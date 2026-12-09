@@ -92,8 +92,8 @@ struct NvtiAtapiQnx {
 int NvtiAtapiQnx::Wakeup()
 {
     NvtiCamPassThru cpt = { 0 };
-    unsigned char sense[18];
     NvtiIov iov[3];
+    unsigned char sense[18];
     int r;
     int res;
 

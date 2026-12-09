@@ -2649,7 +2649,9 @@ matching two, the drafts now hold: `nvma_open.cc` 18, `nv_spu_render_ent.cc` 40,
 - The slot flushes (`nv_gdc_mem_flush.cc`) fill the request `buf, buf2, idx, used2, handle, used, handle2,
   used2x2`: regrename's picks follow the store order. Parked in `park/`: `nv_gdc_mem.cc` (0x8255400 at 40 of 208
   with the request filled `used2x2, used2, buf2, handle, used, idx, buf, handle2`, the original's load order; b26:
-  `req.used2` set in the test 53, a `used2` local or `req` outside the loop 13, an inline submit helper 13-93). Six
+  `req.used2` set in the test 53, a `used2` local or `req` outside the loop 13, an inline submit helper 13-93; m8, scored over the whole body: the draft was 36, and the request filled
+  `buf2, buf, idx, handle, used2, used, handle2, used2x2` gives 34, the best of the store orders a permutation
+  sweep reached). Six
   large decode functions are left in asm.
 - Parked `park/nv_gdc_frame_i16.cc` (`hd_frame_i16`, 0x8252f20, 625 of 720 halfwords),
   `park/nv_gdc_frame_i4.cc` (`hd_frame_i4`, 0x8253500, 340 of 928) and `park/nv_gdc_frame_i8.cc` (`hd_frame_i8`,

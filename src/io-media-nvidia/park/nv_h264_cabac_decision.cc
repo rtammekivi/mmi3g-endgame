@@ -109,8 +109,8 @@ int ga_decision(ga_parser *p, int ctx)
                 value += p->bs.data[p->bs.pos >> 3] * 2 - 255;
                 p->bs.pos += 8;
             }
-            range *= 2;
             value *= 2;
+            range *= 2;
             __asm__ volatile ("" : : "r" (value));
         } while (range <= 0x1ffff);
         c->value = value;

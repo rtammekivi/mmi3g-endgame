@@ -74,7 +74,7 @@ struct DspStream {
     short pad9e;
     int xa0;
     long state;
-    unsigned int remain;
+    long remain;
 };
 
 struct DspCodec {

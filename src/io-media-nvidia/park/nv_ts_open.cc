@@ -129,7 +129,6 @@ int nv_ts_open(NvTsSrc *s, void *arg)
         if (found) {
             if (pcr < s->t.base)
                 pcr += 0x200000000LL;
-            __asm__ volatile ("");
             s->t.start = pcr - s->t.base;
             goto next;
         }
