@@ -285,6 +285,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`bf.s; <arg>; mov.l a,r5; bra; nop; mov.l b,r5` before one shared call**: two calls in an `if`/`else`
   (`if (ret == 0) f(x, a); else f(x, b);`) crossjumped after if-conversion; one call with `ret == 0 ? a : b`
   is if-converted to `mov.l a,r5; bt; mov.l b,r5` (MergePlugin_Start).
+- **A global stored from a known-zero register in its own `bra` block** (`mov.l r11,@r1` beside the shared `mov.l
+  r2,@r1` store): a store written in each arm of nested `if`s, `if (ret == 0) { ret = g(); if (ret != 0) s = 0;
+  else s = 1; } else s = 0;`; `if (ret == 0) ret = g();` before one test merges them (DataBase_Start).
 - **A loop's return block**: loop.c moves a loop exit's `return` block to the last barrier before the target label,
   so for it to land after an arm, that arm must end in a jump (an early `return ret`, btlink_devctl).
 - **A moved exit block also moves reloads**: the block's reloads (SjLj code reloads `this` for every store) run

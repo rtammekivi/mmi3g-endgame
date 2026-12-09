@@ -1071,6 +1071,7 @@
 080abffc src/PSSBSSProcess/DataBase_GetPhonebookTypeId.c
 080ac1b4 src/PSSBSSProcess/DataBase_CountPhonebookEntries.c
 080ac68c src/PSSBSSProcess/DataBase_AddNewPhonebookEntries.c
+080acafc src/PSSBSSProcess/DataBase_Start.c
 080aceb0 src/PSSBSSProcess/BasePlugin_AddPhonebook.c
 080ae478 src/PSSBSSProcess/dconn_Open.c
 080ae4c0 src/PSSBSSProcess/dconn_Close.c
