@@ -1360,14 +1360,16 @@ matching two, the drafts now hold: `nvma_open.cc` 18, `nv_spu_render_ent.cc` 40,
   `FUN_081514a0` (large). `nvma_recs_init.c` copies the template through an inline `unsigned char rec_load(void *dst,
   const void *src)` with `__builtin_expect(src != 0, 0)`, bounds its loop with a local `unsigned int n = 2;` and
   skips with a plain `if ((id >> 4) > 3) continue;`.
-- Parked in `park/`: `FUN_081519c0` (`nvma_open.cc`:
-  info-copy schedule, ~88 lines), `FUN_081504e0` (`nvma_rm_sync.c`, 39: `send` through a local function pointer, `-fno-cprop-registers`, plain
+- Parked in `park/`: `FUN_081519c0` (`nvma_open.cc`, 17 of 145: the m8 sweep's success
+  path as `if (nvma_dev_init(d)) { ...; return d; }` with the close/free after it, and swapped copy stores; left,
+  regrename's picks in the info copy (`x30` through r0 where ours uses r11) and the two failure calls; the best of
+  all 40320 orders of the eight copy stores is 17), `FUN_081504e0` (`nvma_rm_sync.c`, 39: `send` through a local function pointer, `-fno-cprop-registers`, plain
   strict aliasing and the `n[]` stores reordered by a sweep; the 54 notes below are from before) and `FUN_081505c0`
   (`nvma_rm_ops.c`: constants kept in r14/r8; the sync draft's flags give it 81; m4: the original has `m` at
   the frame base and `n` above it, every declaration order is 75-83; m7: `m` then `n` declared, `f` in the
   failure block, gives the original's frame, m@0, n@32, f@68, at 76; left, the original saves r8-r14 where ours
   saves r8-r12: two more pseudos live across the first send, and regrename then uses r8/r9 for the second
-  block's `client`/`handle` loads). In `FUN_081504e0`
+  block's `client`/`handle` loads; m8: `n` or `f` as an initializer list, 108 and 91). In `FUN_081504e0`
   `m.size` stored through `p = &m` gives the `@(24,r11)` stores and `if (!(d->flags & 2)) { second send }` the
   tail; left, ours keeps the `1` of `d->flags = 1` in r13 for `n[2] = 1` where the original rematerialises it and
   holds `0x85` and the send address instead (r14, r13). `-fno-gcse`, `-fno-thread-jumps`, `-fno-cse-skip-blocks`,
@@ -1563,7 +1565,8 @@ matching two, the drafts now hold: `nvma_open.cc` 18, `nv_spu_render_ent.cc` 40,
   `mov.l @(20,r8),r3; mov r3,r0` is the likely cause, so the busy loop should follow once that arm matches. A
   `goto test` into the loop with the arm's own `p = r->put` (local `p`, 23) crossjumps the arm's load into the
   head's, since both get r3 then r0; the original's head loads r0 then copies to r3. `goto retry` around the busy
-  loop, nested `for`/`do while (0)` forms and a pointer local for `dev`, `busy`, `ops` or the handle all stay 23).
+  loop, nested `for`/`do while (0)` forms and a pointer local for `dev`, `busy`, `ops` or the handle all stay 23; m8: rotated `while` forms 88, a `p = r->put` local per iteration 23-50, and the
+  reserve arm with its own copy of the test jumping into the body 82-99; the generic sweep stays at 23).
   `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
   0x8169800, LSDA 0x837c5c0) needed `erase` behind an inline helper (compiled before ThreadProc, so nothrow: no
   call-site store), the client test as `if (client) {...} else`, `void *t = new ...` before `push_back`, an enum
@@ -2910,7 +2913,8 @@ matching two, the drafts now hold: `nvma_open.cc` 18, `nv_spu_render_ent.cc` 40,
   the later calls go through r10 where the original uses the r14 copy, and regrename's temporaries follow from that.
   The r10 is cprop-registers' work (`-fno-cprop-registers` is 154), which carries copies into single-predecessor
   blocks only, so the original's later call block is probably entered from a join that ours lacks;
-  `-fno-regmove`, `-fcse-skip-blocks`, `-fno-thread-jumps`, `-fno-loop-optimize` change nothing). The file-stream parser
+  `-fno-regmove`, `-fcse-skip-blocks`, `-fno-thread-jumps`, `-fno-loop-optimize` change nothing; m8: the last two tests as nested `if`s, as a separate `if` after the
+  `pgc_ok` arm, or with a `goto` to the shared `Look` tail stay 41, the inverted `pgc_ok` test is 177). The file-stream parser
   0x8217700 is left in asm.
 - `nv_ats_obj_dtor.cc`: the inline D1/D0 and their thunks (0x8216bc0..0x8216e80) of a four-base class whose last
   base has an out-of-line destructor. Its vtable group fixes the base layout: primary slots 36, the second base 33
@@ -2984,7 +2988,8 @@ matching two, the drafts now hold: `nvma_open.cc` 18, `nv_spu_render_ent.cc` 40,
   one shared, spilled REG_EQUIV constant that does not die at the add, so regmove does not tie it and reload copies
   `this`; ours has one dying pseudo per path (the regmove dump turns `p = this + t` into `t' = C; t' += this`).
   A base-class `gi_cells` at 0x8760, casts of `(char *)this + 0x8760` in either operand order, plain `&&`, a nested
-  `if` and expects on `has()` don't share it (all 39). SjLj and large functions are left in asm.
+  `if` and expects on `has()` don't share it (all 39). m8: `&cells` in a pointer local before the `cell()` call
+  72, after it or per branch 39; the sweep's early-return swap on the `cell()` test gives 34 (the draft). SjLj and large functions are left in asm.
 - `nv_dec_ctx_vts_load.cc` (0x8204060) loads the VTS IFO the IFO-loader way (`nv_navctx_load.cc`), with the name
   built as a temporary inside the `open` call's arguments; there the name's `str()` is not `throw()`.
 

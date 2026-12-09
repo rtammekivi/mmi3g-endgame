@@ -84,8 +84,8 @@ nvma_dev *nvma_open(void)
     d->x4 = d->x34;
     d->x8 = d->x40;
     d->xc = d->x3c;
-    d->x10 = d->x38;
     d->x14 = d->x44;
+    d->x10 = d->x38;
     d->x18 = d->x48;
     d->b1d = d->b50;
     for (int i = 0; i < d->count; i++)
