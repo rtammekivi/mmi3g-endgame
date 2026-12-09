@@ -344,6 +344,7 @@ object iscore_cbctrl .text 0002ee94 0002ef80 .rodata 00051274 00051300
 object list_pushfree .text 00030dac 00030f2c
 object namelist_find_a .text 00030ff0 00031070
 object list2_freeall_a .text 00031070 000310cc
+object strnode_pushn .text 000310cc 00031184
 object namelist_find_e .text 00031184 000311f8
 object list2_freeall_b .text 000311f8 00031254
 object namelist_find_b .text 0003131c 0003139c
@@ -352,6 +353,7 @@ object namelist_find_c .text 000314e8 00031568
 object tripletlist_add .text 00031568 000315d4
 object list4_freeall .text 000315d4 00031648
 object namelist_find_d .text 00031750 000317d0
+object strnode_push .text 000317d0 00031888
 object list5_freeall .text 00031888 0003191c
 object strarray_reset .text 00031918 0003197c
 object mutex_reset .text 00031c38 00031c90
