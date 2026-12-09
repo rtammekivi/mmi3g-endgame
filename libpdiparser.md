@@ -111,6 +111,10 @@
   Slots 40-52 follow `buf`, `fill` and `tok` (28-36) in pseudo order, so they are reload spill slots; a memory
   local would get a slot when it is expanded, below 28. Written as `struct { int ret, stop, add, first; } s;`, the
   four lands at offset 0, the frame becomes `0x14c` and 1494 lines align against 1577.
+  Not a source pointer either: the `ctx + 0x12fc` base the original keeps in `r8` across the first `PDI_DataLen`
+  (`@(44..60,r8)` for `state1328` to `lastlink`) is SH's address split for `0x1328` (`((off + 4) & ~60) - 4`), and
+  ours builds the same base. `r13` takes about 40 unrelated short-lived values in the original (`mov #0`/`add #1`
+  counters of the inlined scanners), so no single long-lived local sits there to model.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
