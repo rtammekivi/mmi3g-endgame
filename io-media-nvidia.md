@@ -276,15 +276,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - NV ctors (`media_video_base.cc`, `nv_enc.cc`): write stores in natural member order (the scheduler moves the last
   one first), as direct members rather than sub-structs; type pointer fields as pointers, not `int`; put the main
   path first in if/else so regrename sees blocks in source order.
-- `FUN_080dcb00` (PES private-stream parse, `src/io-media-nvidia/park/nv_pes_parser.cc`): normalized-identical
-  with valid/pts and len/pos swapped. A stack `char` local comes from taking its address (`(void)&id`); the tables
-  are `pes_sub_ids=0x082ad4ac` and `pes_sub_skips=0x082ad4b0`. The loaded `*pos`/`*len` copies sit in r7/r3 where
-  the original has r3/r7: global alloc takes the `*len` pseudo first (both are loop-carried, r1/r2 conflict), so
-  the original ranks `*pos` higher. `*len > *pos + 6`, `6 + *pos`, a `while` loop, `switch ((unsigned char)(id =
-  h[3]))`, `(e[n] & 0xf8) != pes_sub_id(type)` and `*len > *pos + 6` loop tests don't swap them (22-54).
-  The `nv_pes_parse.cc` shapes (an `id` zero pinned to r0) and hard-register zeros for `*pos = 0` or a `*len` local
-  in r0-r7 reach 22-170; pairs of `*pos = *pos + k` vs `+=`, `*len > l + 6`, `*pos + l + 6` and `buf + *pos`
-  spellings stay at 22-27.
 - Under q3.3 an `if (p->obj)` priv test matches either with `int r = 0;` before `NvVidPriv *p` or as the plain
   return form, depending on the function.
 - `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): 38 lines, all in the two

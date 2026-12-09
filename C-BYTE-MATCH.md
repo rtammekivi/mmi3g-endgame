@@ -538,6 +538,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   did the same to `mp4_track_dec_config.cc`, 31 to 0). Try dropping every `__builtin_expect` before parking a
   global-allocation order or a store order (`nv_ps_stream_seq_header.cc`: an expect on a by-reference read inline's
   bounds test, 46 to 11; a `long` result code, off the `unsigned` fields' alias set, then let sched2 sink its store).
+  Two loop-carried values swapped between two scratch registers (`*pos`/`*len` copies) are the same rank question:
+  dropping the expect on the header test and adding `__builtin_expect(*pos + 6 < *len, 1)` on the loop condition
+  matched `pes_parse_sub` (`nv_pes_parse.cc`, 21 to 0) after operand orders, local copies and pins had stalled.
 - **Constant-initialised local losing its register to a short pseudo**: a long-lived `char *cmd = 0;` whose
   callee-saved register the original keeps while a short-lived flag (`line == 0` across one call) takes the next
   one: update_equiv_regs doubles `cmd`'s live length for the constant first set, and no ref count makes up for it.

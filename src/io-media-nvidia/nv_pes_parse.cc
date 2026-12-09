@@ -49,3 +49,54 @@ int pes_parse(void *self, const unsigned char *buf, unsigned int len, unsigned i
     }
     return 0x8000000a;
 }
+
+extern const unsigned char pes_sub_ids[4] __asm__("d_082ad4ac");
+extern const unsigned char pes_sub_skips[4] __asm__("d_082ad4b0");
+static inline unsigned char pes_sub_id(const int &t) { return pes_sub_ids[t]; }
+static inline unsigned char pes_sub_skip(const int &t) { return pes_sub_skips[t]; }
+
+int pes_parse_sub(void *self, const unsigned char *buf, unsigned int *len, unsigned int *pos, int *valid, unsigned int *pts, int type) __asm__("FUN_080dcb00");
+int pes_parse_sub(void *self, const unsigned char *buf, unsigned int *len, unsigned int *pos, int *valid, unsigned int *pts, int type)
+{
+    char id = 0;
+    (void)&id;
+    for (*pos = 0; __builtin_expect(*pos + 6 < *len, 1);) {
+        const char *h = (const char *)buf + *pos;
+        if (h[0] != 0 || h[1] != 0 || h[2] != 1)
+            break;
+        id = h[3];
+        switch ((unsigned char)id) {
+        case 0xba:
+            *pos += 14;
+            break;
+        case 0xbb:
+        case 0xbe:
+            *pos += buf[*pos + 4] << 8 | buf[*pos + 5];
+            break;
+        case 0xbd: {
+            unsigned int l = buf[*pos + 4] << 8 | buf[*pos + 5];
+            if (l + 6 < *len)
+                *len = l + *pos + 6;
+            const unsigned char *e = buf + *pos + 6;
+            const unsigned char *b = e + 1;
+            *valid = (unsigned char)(*b++ >> 6) != 0;
+            unsigned int n = *b++ + 3;
+            unsigned int t = (*b++ & 14) << 29;
+            t |= *b++ << 22;
+            t |= (*b++ >> 1) << 15;
+            t |= *b++ << 7;
+            t |= *b >> 1;
+            *pts = t;
+            unsigned char sid = pes_sub_id(type);
+            if ((e[n] & 0xf8) != sid)
+                break;
+            *pos = *pos + pes_sub_skip(type) + n;
+            return 0;
+        }
+        case 0xbf:
+        default:
+            return 0x8000000a;
+        }
+    }
+    return 0x8000000a;
+}
