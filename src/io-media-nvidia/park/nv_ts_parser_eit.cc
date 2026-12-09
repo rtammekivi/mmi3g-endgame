@@ -102,7 +102,7 @@ static inline void ReadDescs(const unsigned char *p, unsigned len, DescList &v)
 
 #define BCD(x) ((((x) >> 4) & 15) * 10 + ((x) & 15))
 
-int CNvTransportParser::ParseEIT(NvTsSection *s, CNvTransportSectionFilter *f)
+int CNvTransportParser::ParseEIT(NvTsSection *const s, CNvTransportSectionFilter *f)
 {
     __asm__ ("" : "+r" (f));
     unsigned len = f->length;
