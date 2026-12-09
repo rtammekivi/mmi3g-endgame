@@ -73,7 +73,12 @@ typedef struct VGIObject {
 } VGIObject;
 
 typedef struct VGIPathCache {
-    int unk00[6];
+    int unk00;
+    void *a;
+    void *b;
+    int unk0c;
+    void *c;
+    int unk14;
     void *unk18;
 } VGIPathCache;
 
@@ -262,7 +267,7 @@ extern void vgiQueueWaitObject(VGIQueue *q, VGISurface *s);
 extern void vgiUnk38054(void *p) __asm__("FUN_00038054");
 extern void vgiFreeTagged2(unsigned tag, void *p) __asm__("FUN_00024ee0");
 extern void vgiUnk40ec4(void *p);
-extern void vgiPathCacheDestroy(VGIPathCache *c) __asm__("FUN_00032d74");
+extern void vgiPathCacheDestroy(VGIPathCache *c);
 extern void vgiPaintInit(VGIPaint *p) __asm__("FUN_0002f4a4");
 extern void vgiPaintCopy(VGIPaint *to, VGIPaint *from) __asm__("FUN_0002f37c");
 extern void vgiContextDestroy(VGIContext *ctx);
