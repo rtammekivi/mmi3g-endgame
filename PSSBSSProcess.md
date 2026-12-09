@@ -877,6 +877,8 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
   Retry (unpark-pss-b13, 13 halfwords): the original loads `pp->List` into r0 (tied with the `List[0]` load) and
   puts `mov #-1,r1` in the `bf.s` slot. A `list` local (96), a go-flag loop (15), a `&` condition, a `while` loop,
   `pPropertyParam` in the test and `const` parameters stay at 13.
+  Retry (unpark-pss-b14): `!pp->List`, `*(pp->List + i)` and a `while` loop stay at 13; a `list` local set at the top
+  or in the test, `(prop = List[i]) != -1` in the loop test and a guarded `do`/`while` are 67-89.
 - RingBuf_Write (08051bb8, 456 bytes, C in out/wip/pss-r1/RingBuf_Write.c): 136 of 232 halfwords. The original
   keeps `src`, `n`, `ret` and the write offset in frame slots and holds `n` (memcpy) or the wrapped length (memmove)
   in r10 across the first of the two split copies, subtracting the first part after the call. Written plainly
