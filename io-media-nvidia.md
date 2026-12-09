@@ -1894,9 +1894,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   shared `part = t->part` or `(table - 32)[type]` is 41-45 and C 15),
   `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
   saved register), `nv_h264_cabac_cbf_cac.cc`
-  (`FUN_081da840`, chroma AC coded_block_flag: size and flow match; `k` and the `0x100` flag sit one register
-  lower, the MBAFF `cur & -2` is computed after the field load, and the B neighbour's `ac` address is formed in
-  the shared tail instead of each predecessor; `-fno-gcse` is closer than without),
+  (`FUN_081da840`, chroma AC coded_block_flag, 170 of 352: size and flow match; `k` and the `0x100` flag sit one
+  register lower and the B neighbour's `ac` address is formed in the shared tail instead of each predecessor;
+  `-fno-gcse` is closer than without),
   `nv_h264p_mb_pred_cabac.cc` (`FUN_081d20a0`, CABAC mb_pred, 286 of 496: `p`/`t` swap r14 and the stack slot,
   the original sets up `c` and `i` before the first `part_pred` call; the `#define c` form of its CAVLC twin
   `nv_h264p_mb_pred.cc` is worse, 429). Large context derivations,
