@@ -102,6 +102,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   A spilled variable slotted after a temporary made while expanding an earlier statement (a 2.95 `i * 28` node
   offset) is declared in a later block (`int first;` in the second loop's body, `unsigned cnt;` in the inner loop's),
   since a pseudo's number is taken when its block is expanded (io-media-nvidia `event_routes.c`).
+  Loop-invariant addresses hoisted by GCSE's PRE (`p + 96` .. `p + 105` for a CDB's byte stores) get their pseudos
+  in hash-bucket order, `(K + offset) % size` with `size = insns / 4 | 1`, so their slots come out rotated
+  (`p+101..105` before `p+64, p+81, p+96..100`) when the function's insn count gives the wrong table size; the
+  `Expression hash table (N buckets` line of a `-dG` dump shows it. Getting the control flow right (a `switch`
+  case, an `__builtin_expect`) changed it from 61 to 63 buckets there and put the slots in the original's order
+  (io-media-nvidia `cd_read10.c`). The preheader insns themselves stay in first-occurrence order.
 - **Callee-saved registers rotated over several loop variables**: one index reused by two loops, or one pointer
   reused by two walks, sums their references and live ranges into one pseudo and moves it up global's priority
   order; give each loop its own variable (`event_routes.c`: `k`/`n` and `s`/`p`, 78 to 0, with the in-place

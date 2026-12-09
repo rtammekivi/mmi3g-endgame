@@ -134,7 +134,7 @@ int atapi_send_cmd(struct atapi *self)
         }
         ok = devctlv(self->fd, 0xc0340c07, n, n, iov, iov, 0) == 0;
         good = self->status == 1;
-        if (ok && good)
+        if (ok & good)
             return 0;
         atapi_check(self, &self->flags, self->sense, &x36, &result, 0);
         if (ok <= 0) {

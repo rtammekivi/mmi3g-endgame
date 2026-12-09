@@ -29,7 +29,7 @@ extern const char s_no_drive_err_cb[] __asm__("s_082a640c");
 
 static __inline__ struct nv_trace *nv_trace_get(void)
 {
-    if (__builtin_expect(*NV_TRACE_GUARD == 0, 1)) {
+    if (*NV_TRACE_GUARD == 0) {
         struct nv_trace *t = NV_TRACE;
         t->x0 = 1;
         t->x4 = 0;
@@ -158,7 +158,7 @@ int cd_read10(struct cd_drive *d, unsigned int lba, unsigned int *count, char *b
         if (d->single)
             break;
         d->single = 1;
-        if (__builtin_expect(r == 0, 1))
+        if (r == 0)
             continue;
         if (!d->retry_once)
             continue;
@@ -171,18 +171,21 @@ int cd_read10(struct cd_drive *d, unsigned int lba, unsigned int *count, char *b
     if (r == 0)
         return 0x8000000a;
     d->vt->reset_cache(d);
-    if (d->err_cb->cb == 0) {
-        nv_trace_print(nv_trace_get(), 1, s_no_drive_err_cb);
+    if (__builtin_expect(d->err_cb->cb != 0, 0)) {
+        struct drive_err_cb *cb = d->err_cb->cb;
+        cb->vt->on_err(cb, 1, d->sense[2] & 15, d->sense[12], d->sense[13], &res);
+        switch (res) {
+        case 0:
+            return 0x8000000a;
+        case 1:
+            return 0x80000040;
+        case 2:
+            return 0x80000041;
+        case 3:
+            return 0x8000004d;
+        }
         return 0x8000000a;
     }
-    d->err_cb->cb->vt->on_err(d->err_cb->cb, 1, d->sense[2] & 15, d->sense[12], d->sense[13], &res);
-    switch (res) {
-    case 1:
-        return 0x80000040;
-    case 2:
-        return 0x80000041;
-    case 3:
-        return 0x8000004d;
-    }
+    nv_trace_print(nv_trace_get(), 1, s_no_drive_err_cb);
     return 0x8000000a;
 }

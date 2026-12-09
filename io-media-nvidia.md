@@ -855,14 +855,21 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   element a user-declared empty destructor to keep the `_Destroy` loop; the iterator `operator+` takes `const int &`
   (the extra `secondChild` copy); a virtual whose result is ignored returns `void`. Export through a free function
   with an `__asm__` label that calls the inline member.
-- `FUN_080aa8c0` (CD CAM READ(10), `src/io-media-nvidia/park/cd_read10.c`): normalized identical but for the
-  pre-loop hoisting of `p + 60`..`p + 124` and the swapped LBA (order and registers, e.g. `p + 124` in r13 vs r14).
-  `ok = r >= 0`, the retry shape, the `SWAP32` spelling and an unsigned count got it there; a packed LBA, goto retry,
-  a `pt` local and statement order don't help.
-- `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`): the original stores the zero at `pt + 48`
-  before the 52-byte fill and interleaves the byte swaps differently, and copies `p` into r9/r11 before adding 114
-  and 125 with 15 in a register. memset sizes, struct-copy zeroing, casts, sense-key spellings and a `cb` local don't
-  help.
+- `FUN_080aa8c0` (CD CAM READ(10), `src/io-media-nvidia/park/cd_read10.c`, 287 of 448 halfwords, 122
+  register-normalized instructions): the block layout and the twelve address spill slots now match. The sense
+  switch has an explicit `case 0` (the original's 4-entry jump table), the error callback test is
+  `__builtin_expect(cb != 0, 0)` (no-callback trace falls through), and that brought GCSE's hash table to 63 buckets,
+  which orders the `p + 64`..`p + 105` slots like the original (C-BYTE-MATCH.md). Left: the preheader schedule (the
+  original computes `p + 124` into r13 and `p + 60` into r10 last, keeps `p` in r14, and shifts `lba << 24` through r0),
+  and the on_err arguments (the original builds `p + 125` and `p + 114` from `p` each; ours derives one from the
+  other, also with the bytes read into locals first). Natural CDB order, `dlen` before `cdb_len`, `goto` to a shared
+  `return`, the expect on `r == 0` or the trace guard and dropping `-fno-thread-jumps` don't help.
+- `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`, 95 halfwords, 42 register-normalized
+  instructions, from 62): the byte stores go in the original's order with the CDB in index order but `cdb[9]` third
+  (as in READ(10)). Left: the original copies `p` to r8 early and builds every `p + N` from r8 (`p + 96` into r4 itself),
+  ours from the incoming r4; and the sense key's `& 15` goes through a register (`mov #15,r6; and r6,r0`). memset
+  sizes, struct-copy zeroing, casts, sense-key spellings (an `unsigned char` local, `unsigned char` callee
+  parameters, `char sense[]`), a `cb` local, a `pt` or `cdb` pointer local and the memset after the swaps don't help.
 - `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`): structure right, 166
   normalized lines off. The original keeps `clock_gettime` in r14 throughout, spills other `this` fields (frame 96
   vs 92), builds `ok && status == 1` branch-free with movt/and, tests `load()` with `shld -31` and leaves a constant
@@ -870,6 +877,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   lines; `&` and other status tests don't help. A `_Bool NV_FAILED` inline on `load()` in the retry loop gives the
   `mov #-31,r9` / `shld` test and the 96-byte frame, and `__builtin_expect(..., 1)` on the timeout test brings it to
   217 halfwords; left: the original keeps `clock_gettime` in r14 for the whole function where ours keeps `usleep`.
+  Now `if (ok & good)` (234 halfwords but 70 register-normalized instructions, from 77): the original's
+  `movt`/`movt`/`and` on the first test. Read off the original since: the status test after the retry block is
+  `negc; and #1; tst`, which q3.3 gives for `if (st != 1 && ok > 0) return 3;` right after an `ok <= 0` branch that
+  returns (cse folds the known `ok > 0` to 1), yet here the retry block rejoins that test (`bra` back); and the retry
+  counter starts from ok's register (`mov r9,r4` for clock id 0, `add #1,r9`), so the original knows `ok == 0` there.
+  `status != 1 && ok > 0` (with and without `ok = 1` after the retry), `while (ok <= 0)`, `if (!ok)`, `_Bool`/`unsigned
+  char` flags and `!`/`& 1`/`^ 1` spellings of the status test don't give it.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
@@ -893,6 +907,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   trace-init blocks and the sink `vt[13]` call through r1 (original r13). The FPGA key is `if (fpga) { r =
   dvd_fpga_key(...); if (NV_SUCCEEDED(r)) d->auth = 1; }` (the original's `not; shld`, 46 to 44); direct
   `nv_trace_obj` stores, `t` outside the guard, `*const d`, a `vt` local, `bool fpga` and a `const` key don't help.
+  Register-normalized it is 2 instructions off (one pool load order); the rest is regrename ticks from the second
+  trace-init block on (`.rnreg`: blocks 3/7/11/15/19 are the five inits). `else if (r == 1)`, an expect on it, the
+  fpga trace after the flag, an empty then-arm for `NV_SUCCEEDED`, a `fail:`/`fail_x:` label tail for the three
+  error returns (163-195 normalized) and a `goto noenc` tail (1 normalized, 73 raw) don't give the original's picks.
 - CSS authentication (`dvd_auth_title.cc`) takes `DvdDrive *const d`.
 - More CNvCss idioms: test errors as `(unsigned)r >> 31`; declare callees `int` when the result is ignored; put key
   pointers in a local right before the call; `NvAtapi::Command` as a real virtual (slot 6) rather than a
@@ -1553,16 +1571,18 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help).
-- Parked: `FUN_081961c0` (0x81961c0-0x8196980, SjLj, LSDA 0x837d0c4), first draft
-  `park/nv_file_dvd_auth_open.cc` (674 of 1008 halfwords; ours 16 bytes longer): `CFileDvd::Open(path, unsigned char
-  layer, int x)`, the `f0` of `nv_file_dvd_open.cc` (same class layout) with `NVMEDIA_RETRY_TIMEOUT` (default 30),
-  `m_path = path`, `m_x1c = 0`, then a `for (;;)` over the CSS object at +8 (slot 0 open with `m_path.c_str()`, 4
-  protected, 2 auth with layer/x, 5 keys, 13 can-retry, 1 close) timed by `clock_gettime` (`puts` on failure,
+- Parked: `FUN_081961c0` (0x81961c0-0x8196980, SjLj, LSDA 0x837d0c4), draft
+  `park/nv_file_dvd_auth_open.cc` (503 of 1008 halfwords, 180 register-normalized): `CFileDvd::Open(path, unsigned
+  char layer, int x)`, the `f0` of `nv_file_dvd_open.cc` (same class layout) with `NVMEDIA_RETRY_TIMEOUT` (default
+  30), `m_path = path`, `m_x1c = 0`, then a `for (;;)` over the CSS object at +8 (slot 0 open with `m_path.c_str()`,
+  4 protected, 2 auth with layer/x, 5 keys, 13 can-retry, 1 close) timed by `clock_gettime` (`puts` on failure,
   `0x8000000a` past the timeout, the "Open retrying Authentication" trace), and after the loop `m_x14->` slot 10 with
-  `m_x1c` and `ReadVds`. Left: the frame is 4 bytes larger (the original has `r` at 92 and the timeout at 96, ours
-  one slot higher); the `const char *e` declared before the timeout gives 674 (730 the other way). The
-  `timespec`s at the top or `t1` inside the loop, `ret`/`r` order, an `int` timeout, a ternary for it and the
-  compare operand flips leave it at 674.
+  `m_x1c` and `ReadVds`. The loop tests `!IsProtected()` first with the can-retry/close/break inside and the
+  auth/keys path in the else arm, which puts the protected path out of line as in the original (674 before);
+  `int r; int ret;` in that order. Left: the frame is 4 bytes larger (`add #-80` against `#-76`; the original has
+  `ret` at 72, `r` at 92 and the timeout at 96, ours one slot higher) and register choice. `__builtin_expect` on
+  `IsProtected` (499 raw, 194), no `ret` in the early returns, the vector pointer at the top, declarations after the
+  timeout and `ret = sv_get` do not shrink the frame.
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 

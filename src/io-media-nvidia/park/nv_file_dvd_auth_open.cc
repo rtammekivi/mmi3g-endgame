@@ -169,8 +169,8 @@ __asm__(".global FUN_081961c0\n.set FUN_081961c0, _ZN8CFileDvd4OpenEPKchi");
 
 int CFileDvd::Open(const char *path, unsigned char layer, int x)
 {
-    int ret;
     int r;
+    int ret;
     const char *e = getenv(s_retry_timeout);
     unsigned timeout = 30;
     if (e)
@@ -207,7 +207,12 @@ int CFileDvd::Open(const char *path, unsigned char layer, int x)
         r = m_css->Open(0, m_path.c_str());
         if (FQ_FAILED(r))
             break;
-        if (m_css->IsProtected()) {
+        if (!m_css->IsProtected()) {
+            if (!m_css->CanRetry()) {
+                m_css->Close();
+                break;
+            }
+        } else {
             r = m_css->Auth(layer, x);
             if (!FQ_FAILED(r)) {
                 r = m_css->GetKeys();
@@ -219,9 +224,6 @@ int CFileDvd::Open(const char *path, unsigned char layer, int x)
             ret = r;
             if (!m_css->CanRetry())
                 return ret;
-        } else if (!m_css->CanRetry()) {
-            m_css->Close();
-            break;
         }
         m_css->Close();
         if (clock_gettime(CLOCK_REALTIME, &t1) == -1)
