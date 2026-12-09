@@ -228,6 +228,7 @@ object vgapicontext .text 0002b424 0002bda0
 object vgbackend .text 0002bda0 0002c720
 object vgimage .text 0002c720 0002cb60
 object vgmath .text 0002d034 0002d1f8
+object vgrecip .text 0002d1f8 0002d2f0
 object vgfixed .text 0002d610 0002d64c
 object vgpaintobj .text 0002f2ac 0002f37c
 object vgobject .text 0002fcb8 0002fdbc
