@@ -377,6 +377,19 @@ aligned lines worse in every register: those values live across calls. ptsw gain
 369 to 282 (`unsigned char *d` as `char *`, aligned 86 to 89), sppch_sdpParse 405/110 to 384/109 (`data` as
 `char *`), sPhone_GcfMsgMgr_Call_DiagExecuteCB 276/173 to 274/171 (`names`/`values` as struct pointers).
 
+Round a39 (out/wip/unpark-pss-a39: `bothsw.py` writes the statement after each `if` join at the end of both arms,
+plain statements and whole `if` statements; `asmdrop.py` drops each asm statement of a draft, a tied launder
+becoming a plain assignment; `greedy.py` combines both for up to four rounds; `relchk.py` from b34) matched
+bt_hciInitSeq (h6.c without its laundering asm) and bt_chCreditSend (`flags |= 0x40` in both arms, its `pm` asm use
+dropped). relchk over every draft of this list finds no wrong same-signature callee: the differing words are
+pool shifts, the known `__udivsi3_i4` import, bt_hciEventIn's second le16_get load and bodies ranges that end
+before a function's last pool word. Greedy gains (aligned lines, drafts in greedy/ and g1/):
+PB_GcfMsgMgr_Call_GetPhonebookCB 21 to 14, DmlMgr_..._SysCallRegisterDmlServiceCB 45 to 41, VCard_ProcessThread 97
+to 77 (its asm uses dropped), sPCtrl_GetInstanceNames 157 to 126, RcCtrl_..._ServiceConnectCB 182 to 110,
+sNetAccess_ProcessThread 172 to 101, sDataAccess_Common_RespCB 759 to 421; none for sNetAccess_UpdateThread (the
+7-halfword r4b draft), AT_Process, sdp_deCheck, sml_b64Encode, AT_strtoul, sNetAccess_RecvSermuxPorts,
+bt_lnkReqDrop, bt_hciEventIn, PB_GcfMsgMgr_Call_DownloadCB, SimService_Init, GPhoneLoader_Poll and DataAccess_Init.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -387,6 +400,13 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   loop and the 120-byte frame in both drafts.
   Round a19: a block-scoped `i` in `case 0`, `(ret != 1) & (count > i)`, `i < count`, a `while` with `i++` at the
   end, no early `i = 0` and `-fno-strength-reduce` stay at 103-118 aligned.
+  Round a39 (out/wip/unpark-pss-a39/da): Ghidra's loop is `if (count != 0) do { ... } while ((ret ^ 1) & (i <
+  count));`, and the original recomputes `&str` (`mov #76,r2; add r14,r2`, call-clobbered) and `&slen` (`mov
+  r14,r10; add #80,r10`) inside the loop and rereads `str` as `@(r0,r14)` after the call: no loop-invariant motion,
+  so the loop may be a `goto` one without loop notes. `i++; if ((ret ^ 1) & (count > i)) goto next;` (g3.c) does
+  recompute both addresses per pass (raw 593 to 420) but still spills `i` (frame 120) and splits the bottom test
+  with `cmp/pl`; `do`/`while`, a `count != 0` guard and a volatile `str` are 106-118. The r9/r10 swap of `m` and
+  the info pointer from +0x160 on is untouched.
 - sDataAccess_Common_RespCB (08064738, 1882 of 1906 halfwords, ~500 op lines): a strcmp
   chain over 13 system call names. Frame (`char buf[200]` at 0, the handlers' address-taken locals in chain order,
   `ret` spilled to 0x13c last) matches with the result handlers (IrmcPull, PbftpPull, the aborts, ServiceWrite,
@@ -819,6 +839,13 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   `yes` (its `mov #1,r0`); the target threads start with a byte load, which may trap and can't be stolen. So the
   original's empty slots suggest dbr did not own the fall-through thread there (fill_eager_delay_slots only steals from
   an owned fall-through), i.e. another branch also reached the leaf's `bra`; not reproduced.
+  Round a39: `__builtin_expect(..., 0)` and `(..., 1)` on each leaf test, the entry tests and the loop's recursive
+  test, on all leaf tests at once, and `switch (__builtin_expect(*p & 0xf8, K))` for five case values leave it at
+  13; a `default:` arm (`goto yes`, `return 1`, `break`, the `yes:` label inside it) with or without the
+  crossjump-edges param is 13-122. In ours the three dispatch copies of `mov #1,r0; bra` come from dbr itself
+  (pre-dbr each leaf is `bt case; bra yes`; the `bra` copies `yes`'s `mov #1,r0` into its slot and the `bt` then
+  steals it from that filled fall-through), so the original's `bt` must have found a label in front of its
+  fall-through (own_thread_p fails on any code label there).
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
