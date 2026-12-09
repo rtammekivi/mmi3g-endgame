@@ -77,10 +77,10 @@ int nvma_vmix_hw_init(nvma_obj *o)
         o->ring = 0;
         return 0;
     }
-    r->end = 0x40000;
     r->flush = flush == 1;
-    r->cur = 0;
+    r->end = 0x40000;
     r->max = 0;
+    r->cur = 0;
     { __typeof__(r->put) *pbv0_ = &(r->put); *pbv0_ = 0; }
     nvma_ring_reserve(r, 4);
     int p = r->put;

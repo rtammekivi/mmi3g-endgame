@@ -154,13 +154,13 @@ void CNvH264PredVP1::dec_p()
     }
     if (hd_failed(get(m184 ? ((slc->flags ^ 1) & 1) : 0, 1, 3, &p, &n)))
         return;
-    unsigned char *d = p;
     ring[3].cnt++;
+    unsigned char *d = p;
     ring[3].wr += 8;
     ring[3].pos += 0x80;
-    *d++ = fl | 2;
     *d++ = 2;
     *d++ = 0;
+    *d++ = fl | 2;
     *d++ = slc->qpc + 1;
     *(short *)d = slc->w;
     d += 2;

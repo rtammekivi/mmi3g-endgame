@@ -47,17 +47,17 @@ void fz_mparser::InitMbFrame(int mb)
         ctx.pos = mb % w2;
         col = mb % w;
     }
-    ctx.col = col;
     ctx.last = mb;
     fz_mmb *m = &ctx.mbs[ctx.pos];
     m->avail = 1;
+    ctx.col = col;
     ctx.cur = m;
     int l = ctx.pos - 1;
     if (l < 0)
         l += w2;
     ctx.left = l;
-    ctx.left |= ctx.mbs[l].avail - 1;
     int t = ctx.pos + 2;
+    ctx.left |= ctx.mbs[l].avail - 1;
     if (t >= w2)
         t -= w2;
     ctx.top = t;

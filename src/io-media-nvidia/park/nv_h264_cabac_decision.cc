@@ -74,9 +74,9 @@ int ga_decision(ga_parser *p, int ctx)
 {
     ga_ctx *c = &p->c;
     unsigned char *s = c->st[ctx];
+    int range = c->range;
     int state = s[0];
     int bit = s[1];
-    int range = c->range;
     int value = c->value;
     const unsigned char *row = ga_lps[state];
     int lps = row[(range >> 15) - 4] << 9;
@@ -86,10 +86,10 @@ int ga_decision(ga_parser *p, int ctx)
         if (range <= 0x1ffff) {
             if ((value & 0x1ff) == 0x100) {
                 range *= 2;
-                value += p->bs.data[p->bs.pos >> 3] * 2 - 255;
-                c->range = range;
-                c->value = value * 2;
                 p->bs.pos += 8;
+                c->range = range;
+                value += p->bs.data[p->bs.pos >> 3] * 2 - 255;
+                c->value = value * 2;
             } else {
                 c->value = value * 2;
                 c->range = range * 2;

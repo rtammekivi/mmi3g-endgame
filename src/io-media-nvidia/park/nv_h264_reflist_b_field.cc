@@ -54,8 +54,8 @@ void hf_rl_ctx::b_field(hf_ref *l0, hf_ref *l1)
     int nb = add_long(tmp1, 0, sps->poc, &hf_rl_ctx::cmp_poc);
     nb = add_short(tmp1, nb, sps->poc + 1, &hf_rl_ctx::cmp_poc);
     int nl = add_long(tmp2, 0, 0x80000000, &hf_rl_ctx::cmp_ltf);
-    int n0 = fields(tmp0, tmp2, na, nl, l0);
     int n1 = fields(tmp1, tmp2, nb, nl, l1);
+    int n0 = fields(tmp0, tmp2, na, nl, l0);
     if (n1 > 1 && n0 == n1) {
         int i;
         for (i = 0; i < n1; i++)

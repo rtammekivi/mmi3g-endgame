@@ -52,8 +52,8 @@ void pm_pred_mv(pm_ctx *c, int part, int b, int d, int e, int ref, pm_mv *out)
             &Cmv, &Cref);
     if (c->mbs[c->idx].part->w != c->mbs[c->idx].part->h) {
         if (c->mbs[c->idx].part->w == 16 && (c->mbs[c->idx].part->h == 8) & (part == 0) && Bref == ref) {
-            out->v[0] = Bmv.v[0];
             out->v[1] = Bmv.v[1];
+            out->v[0] = Bmv.v[0];
             return;
         }
         if (c->mbs[c->idx].part->w == 16 && (c->mbs[c->idx].part->h == 8) & (part == 1) && Aref == ref) {

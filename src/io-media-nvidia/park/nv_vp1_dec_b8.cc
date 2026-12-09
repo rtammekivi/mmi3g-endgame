@@ -121,8 +121,8 @@ void CNvH264PredVP1::dec_b8()
     for (k = 0; k < 4; k++) {
         int x = (k & 1) * 8;
         unsigned char y = ((k >> 1) << 3) << 4;
-        c[0] = fl;
         c[1] = ((3 - k) << 4) | 3;
+        c[0] = fl;
         c[2] = y | x;
         c[3] = slc->bqp8[k] + 1;
         *(short *)(c + 4) = slc->w;
@@ -145,9 +145,9 @@ void CNvH264PredVP1::dec_b8()
     ring[3].cnt++;
     ring[3].wr += 8;
     ring[3].pos += 0x80;
-    *d++ = fl | 2;
     *d++ = 3;
     *d++ = 0;
+    *d++ = fl | 2;
     *d++ = slc->qpc + 1;
     *(short *)d = slc->w;
     d += 2;

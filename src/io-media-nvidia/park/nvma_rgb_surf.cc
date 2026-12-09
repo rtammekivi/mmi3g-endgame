@@ -105,18 +105,18 @@ nvma_surf *nvma_rgb_surf_create(nvma_dev *dev, unsigned short w, unsigned short 
     }
     s->dev = dev;
     s->width = w;
-    s->type = 4;
-    s->owner = dev;
     s->height = h;
+    s->owner = dev;
     nvma_object_init(s);
+    s->type = 4;
+    s->b20 = zero;
     s->w = s->width;
     s->h = s->height;
-    s->b20 = zero;
     s->b21 = 1;
     s->b22 = zero;
     s->b23 = 1;
-    s->b24 = zero;
     s->x28 = -1;
+    s->b24 = zero;
     { __typeof__(s->b25) *pbv1_ = &(s->b25); *pbv1_ = 2; }
     return s;
 }

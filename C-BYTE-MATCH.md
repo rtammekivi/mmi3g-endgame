@@ -99,6 +99,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   field just compared with `-1`) is an `a != 0 && b != 0` test borrowing it, and it keeps that value live in a
   callee-saved register. The original's `movt`/`or` is `if (a == NULL || b == NULL) {} else {...}`.
 - **Loop flag computed at both ends**: a loop whose 0/1 condition is built into one register before the loop and again at the end of the body (`negc`/`and`, then `bra` back to a single `tst; bt` at the top, the body reloading what the condition loaded) is `go = cond; for (;;) { if (!go) break; ...; go = cond; }`. `while (go)` is rotated and gives the entry value its own pseudo; a plain `for` lets cse reuse the condition's load (BssIrmc_Init and its Pbap/Pbftp/Bths siblings).
+- **Loop bound kept as the constant itself (`cmp/hs` against `2` in a register)**: fold turns `i < 2` into `i <= 1` (`cmp/hi` against a `1` that loop opt may share with other stores); a local `unsigned int n = 2; for (i = 0; i < n; i++)` reaches RTL as `ltu i 2`, and cse substitutes the constant only after fold (io-media-nvidia `nvma_recs_init.c`, 37 to 7). The last 7 there were a callee-saved permutation from a `__builtin_expect` on the loop's `continue`, which made the body cold and lowered the count pointer's priority: with expects, check the block-frequency weighting first.
+- **Loop argument loaded before the loop and again after the bottom test** (`mov.l @(8,r4),r1; mov r1,r4` on entry, `mov.l @(8,r11),r4` after the `bt` out, the callee's address loaded ahead of the entry test): the source reads the field inside the loop, `while (n) { recv(s->fd, ...); }`, with an earlier `int fd = s->fd;` used elsewhere (another arm). gcse's load PRE makes the in-loop read redundant on entry (the copy) and reloads it on the back edge; a hand-written `fd = s->fd;` at the end of the loop body gives the address load after the test instead (io-media-nvidia `nv_socket_recv.cc`).
   An entry test on the flag alone (`mov.l @(4,r14),r1; tst r1,r1`, the rest of the condition known true there) with
   the full `negc`/`and` at the bottom branching back to that same `tst` is `c = go2; while (c) { ...; c = q != NULL;
   c = c & go2; }` (MemMgr_GC).
@@ -2303,6 +2305,12 @@ An adjacent-statement swap sweep is as mechanical: swap each pair of neighbourin
 order that crossjumping, cse's choice of a shared constant and sched2 tie-breaks follow, so in a large function
 near its limit of declaration and parameter-order sweeps it still finds a few halfwords per round (PDI_ParseLines,
 4163 to 4229 aligned lines in twelve rounds).
+A statement-swap sweep is the same for order: swap each pair of adjacent simple statements (same indent, no control
+flow), keep the best, repeat. Run over io-media-nvidia's 30-150 parked drafts it moved a third of them, some far
+(`nv_mc_luma.cc` 94 to 7 with `fx = mv[0] & 3` read before `ix`, `nv_h264_reflist_b_field.cc` 141 to 86): sched1
+breaks ties by insn order and cse numbers pseudos in it, so a draft written in Ghidra's order is often one swap off.
+Retry the shapes a draft's notes rule out once a sweep has moved it: `nv_mc_luma.cc`'s last 7 (two spilled values in
+each other's frame slots) went with `int i, j;` declared at the top, which its notes had ruled out before the swap.
 - **A pool constant only the firmware bytes show**: where our object has a relocation in the pool, objmatch masks
   both words, so a wrong constant there (a `return 0` the original writes as `0x8000000e`) shows only as a shifted
   pool. Compare the multiset of pool words each side loads, resolving our relocations to addresses

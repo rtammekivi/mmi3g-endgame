@@ -87,11 +87,11 @@ nvma_dev *nvma_open(void)
     d->nheads = d->count;
     d->x4 = d->x34;
     d->x8 = d->x40;
-    d->b1d = d->b50;
     d->xc = d->x3c;
     d->x10 = d->x38;
-    d->x14 = d->x44;
     d->x18 = d->x48;
+    d->x14 = d->x44;
+    d->b1d = d->b50;
     for (int i = 0; i < d->count; i++)
         d->heads[i] = d->recs[i].head;
     return d;

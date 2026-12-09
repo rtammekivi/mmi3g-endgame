@@ -33,19 +33,19 @@ int nvma_rm_sync(struct nvma_rm_dev *d)
     struct nvma_alloc_msg m;
     struct nvma_alloc_msg *p = &m;
     d->flags = 1;
-    m.client = d->client;
-    m.parent = d->handle;
     m.handle = 0;
+    m.parent = d->handle;
     m.flags = 0x85;
     m.offset = 0;
+    m.client = d->client;
     p->size = 0;
     if (nvma_send(9, p, 32))
         return 0;
+    n[3] = 2;
     d->x2d8 = m.offset;
     n[0] = d->client;
     n[1] = d->handle;
     n[2] = 1;
-    n[3] = 2;
     n[4] = 0;
     n[5] = 0x85;
     n[6] = 0;
@@ -64,16 +64,16 @@ int nvma_rm_sync(struct nvma_rm_dev *d)
 int nvma_sys_alloc(struct nvma_rm_dev *d, int size, int handle, int obj, int flag) __asm__("FUN_081505c0");
 int nvma_sys_alloc(struct nvma_rm_dev *d, int size, int handle, int obj, int flag)
 {
-    struct nvma_alloc_msg m;
     int n[9];
     struct nvma_free_msg f;
+    struct nvma_alloc_msg m;
     int limit = ((size + 0xfff) & ~0xfff) - 1;
     m.client = d->client;
     m.parent = d->handle;
     m.handle = handle;
-    m.flags = ((flag & 1) << 12) | 16;
     m.offset = 0;
     m.size = (unsigned int)limit;
+    m.flags = ((flag & 1) << 12) | 16;
     if (__builtin_expect(nvma_send(10, &m, 32), 0))
         return 0;
     n[0] = d->client;

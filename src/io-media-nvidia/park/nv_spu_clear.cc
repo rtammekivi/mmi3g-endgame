@@ -29,22 +29,22 @@ void fpc_spu_update(FpcSpu *s) __asm__("FUN_080e1b80");
 int fpc_clear(FpcSpu *s) __asm__("FUN_08193d40");
 int fpc_clear(FpcSpu *s)
 {
-    fpc_lock l(s->mutex);
     s->x53c = 0;
     s->x53e = 0;
     s->x540 = 0;
     s->x542 = 0;
+    fpc_lock l(s->mutex);
     { __typeof__(s->c[0]) *pbv0_ = &(s->c[0]); *pbv0_ = 0; }
     s->c[1] = 0;
+    s->c[6] = 0;
     s->c[2] = 0;
     s->c[3] = 0;
     s->c[4] = 0;
     s->c[5] = 0;
-    s->c[6] = 0;
     s->c[7] = 0;
+    s->dirty = 1;
     s->x534 = 0;
     s->x538 = 0;
-    s->dirty = 1;
     s->valid = 0;
     fpc_spu_update(s);
     return 0;

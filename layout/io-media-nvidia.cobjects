@@ -1262,6 +1262,7 @@
 0814fbc0 src/io-media-nvidia/nvma_rm_heap.cc
 0814fca0 src/io-media-nvidia/nvma_dec_regs.cc
 08150160 src/io-media-nvidia/nvma_hw.c
+08150340 src/io-media-nvidia/nvma_recs_init.c
 081506a0 src/io-media-nvidia/nvma_error.cc
 081518e0 src/io-media-nvidia/nvma_fifo_wait.cc
 08151b40 src/io-media-nvidia/nvma_object.cc
@@ -1361,6 +1362,7 @@
 0816dde0 src/io-media-nvidia/nv_socket.cc
 0816e1a0 src/io-media-nvidia/nv_socket_linger.cc
 0816e1e0 src/io-media-nvidia/nv_socket_opts.cc
+0816e420 src/io-media-nvidia/nv_socket_recv.cc
 0816e500 src/io-media-nvidia/nv_socket_io.cc
 0816e660 src/io-media-nvidia/nv_socket_send.cc
 0816e780 src/io-media-nvidia/nv_socket_host_info.cc
@@ -2412,6 +2414,7 @@
 082884c0 src/io-media-nvidia/nv_pred16.cc
 08288760 src/io-media-nvidia/nv_pred16_plane.cc
 08288f80 src/io-media-nvidia/nv_weighted_pred.cc
+08289180 src/io-media-nvidia/nv_mc_luma.cc
 08289340 src/io-media-nvidia/nv_qpel_pel.cc
 08289380 src/io-media-nvidia/nv_mc_copy.cc
 08289500 src/io-media-nvidia/nv_qpel_tap.cc

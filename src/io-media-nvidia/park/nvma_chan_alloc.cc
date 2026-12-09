@@ -69,10 +69,10 @@ nvma_chan *nvma_chan_alloc(nvma_rm_dev *d, unsigned int size)
         n[0] = d->client;
         n[1] = d->handle;
         n[2] = o;
-        n[3] = 2;
         n[4] = n == 0;
-        n[5] = h;
+        n[3] = 2;
         n[6] = n == 0;
+        n[5] = h;
         n[7] = size - 1;
         if (nvma_send(15, n, sizeof(n))) {
             memset(m, 0, sizeof(m));

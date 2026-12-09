@@ -34,7 +34,8 @@ unsigned gv_bbits::get(unsigned n)
     __asm__ volatile ("" : : "r" (n));
     unsigned r = n - left;
     v <<= r;
-    for (; r > 8; r -= 8)
+    unsigned w = 8;
+    for (; r > w; r -= 8)
         v |= buf[bytepos++] << (r - 8);
     left = 8 - r;
     v |= buf[bytepos] >> left;

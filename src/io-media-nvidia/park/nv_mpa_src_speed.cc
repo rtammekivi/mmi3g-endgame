@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-crossjumping */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: __fpscr_values=0x0837a6b4 __divdi3_i4=0x08045630 __udivdi3_i4=0x08045bac __udivsi3_i4=0x0804548c */
 static inline bool NV_FAILED(int r) { return r < 0; }
 
@@ -105,8 +105,8 @@ int nv_mpa_src_set_speed(NvMpaSrc *s, float speed)
     if (f == 0.0) {
         { __typeof__(s->x100) *pbv0_ = &(s->x100); *pbv0_ = 0; }
         s->xfc = 0;
-        s->xf8 = 0;
         s->xf4 = 0;
+        s->xf8 = 0;
         return 0;
     }
     unsigned a = s->cur.x10 * 150;
