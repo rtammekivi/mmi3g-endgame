@@ -340,6 +340,11 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   orders swept); `while` over `nServices > i` or a `&m->services[i]` pointer local keep 13, `for` forms, `do`/`while`,
   `&&` and an explicit `ret = 0` in each error branch are far worse. Left: the loop-entry `cmp/hi` still uses `ret`'s
   zero (r9) where the original compares `i`'s own, and `mov #1,r1` is hoisted above `bf.s` in the Acquire tail.
+  Round a23 (out/wip/unpark-pss-a23, 8 halfwords): `if (*dev == 0) { err = Acquire(...); if (err == 0) acquired =
+  1; } else err = 0;` with no `err = 0` before it makes the `acquired = 1` block end in a jump past the `else`, so
+  ce3 IF-CASE-1 hoists it above the branch and the store fills the `bf.s` slot as in the original; the `r12` occupy
+  block is no longer needed. Left: only the r0/r1/r2 choice for `fail = 1`, the `*dev` reload and the two `found`
+  stores.
 - VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours
@@ -638,6 +643,9 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   (296), `char`/`unsigned` returns and barriers at the loop top/bottom don't help.
   Round a5: `__builtin_expect` on the loop, switch, FCS, error and `left` tests, do-while and goto exits,
   `ret`/`one` variables and `return step` forms leave the `bf.s` slot on `mov #6,r1`.
+  Round a23: the ce3 IF-CASE-1 hoist (fbusl2cTransport_Close's `return 4` last) can't fire: the `return 1`
+  block falls into the epilogue, and `for (;;)`/goto/early-return shapes that give it a jump of its own lose the
+  entry-test copy (288) or the latch-to-top crossjump (277).
 - DialUp_GetGPRSContext (08161f20, C in out/wip/pss-r5c, 323 of 440 halfwords, 12 bytes short): `AT+CGDCONT?`
   over `/dev/<device>`, then two passes per `+CGDCONT: ` line (pass 1 sizes and reallocs the 24-byte entry array
   with its strings behind it, pass 2 fills it). Control flow and the two `switch (field)` (jump table for the field
