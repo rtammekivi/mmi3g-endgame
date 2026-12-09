@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include "pal.h"
 
+int StarRec_PAL_strcmp(const char *a, const char *b);
+
 void *MemMgr_Init(int size, int count);
 void MemMgr_Shutdown(void *mem);
 void *MemMgr_Malloc(void *mem, unsigned int size, void **ref);

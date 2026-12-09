@@ -244,6 +244,7 @@ object hash131 .text 0000be80 0000beac
 object node_new .text 0000c08c 0000c0e0
 object cfg_lookup .text 0000c1d8 0000c230
 object cfg_lookup2 .text 0000c438 0000c490
+object ptrarray_free .text 0000c560 0000c5e4
 object node_free .text 0000c834 0000c888
 object cdm_throwmsg .text 0000c96c 0000c9fc
 object list3_freeall .text 0000df2c 0000df90
@@ -252,6 +253,7 @@ object configmgr_get .text 0000f6f8 0000f938
 object configmgr_deletekey .text 0000ff98 00010008
 object configmgr_freestringarray .text 0001017c 000101e4
 object configmgr_init .text 00010764 000107cc
+object configsvc_deinit .text 00011904 00011988 .rodata 000418c8 000418f8
 object cdchannel_setcb .text 00011b0c 00011b44
 object cdchannel_sendmsg .text 00011c20 00011c94 .rodata 00041a88 00041ab8
 object cdchannel_buffer .text 0001203c 0001214c
@@ -298,11 +300,15 @@ object integrity_text .text 0002c9c4 0002ca2c .rodata 00050330 0005038c
 object integrity_status .text 0002ca2c 0002ca98 .rodata 0005038c 000503d0
 object iscore_cbctrlreset .text 0002ef28 0002ef80 .rodata 000512a0 000512d0
 object list_pushfree .text 00030dac 00030f2c
+object namelist_find_a .text 00030ff0 00031070
 object list2_freeall_a .text 00031070 000310cc
 object list2_freeall_b .text 000311f8 00031254
+object namelist_find_b .text 0003131c 0003139c
 object list2_freeall_c .text 0003139c 000313f8
+object namelist_find_c .text 000314e8 00031568
 object tripletlist_add .text 00031568 000315d4
 object list4_freeall .text 000315d4 00031648
+object namelist_find_d .text 00031750 000317d0
 object strarray_reset .text 00031918 0003197c
 object mutex_reset .text 00031c38 00031c90
 object resource_reset .text 00032214 00032260
