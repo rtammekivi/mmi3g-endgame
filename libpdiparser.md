@@ -314,8 +314,13 @@
   needs; dbr then puts `lines = 0` in the `bf.s` slot (3125). The barrier it lands on is the one after the `!named`
   block, which needs `if (!named) {...; i = 0;} else i++;` (the original's `bf.s; add #1,r8` and `bra` around the
   moved block); `i++;` before `if (!named)` has no barrier there, so the block went before the first loop.
-  `if (named) i++; else {...}` scores 3144. Left there: the original's second-loop zeros are three `mov #0`
-  (`r2` for `cr`'s slot, `r6`, `r3`), ours two.
+  `if (named) i++; else {...}` scores 3144. The second loop's zeros as `cr, lines, wait, nl` give the original's
+  three `mov #0` (3153), and `ScanName`'s `lines` declared after the spilled zeros (`cr, nl, ws, esc, wait, lines`)
+  3163; with `lines` after `cr, nl` only, ours stores two zero registers as the original does (`r3`, `r4`) but in
+  `r4`, `r5`, and scores 3160.
+  Now 3191: a greedy sweep moving one local declaration of a helper to the first or last place per round
+  (`ScanValue` `esc` first and `cr` last, `ScanGroup` `wait` last and `cr` first, `SkipBlankLines` `wait` last,
+  `ScanFold` `soft` first, `ScanQpValue` `lines` then `i` first, `NextParam` `lines` first), each +1 to +9.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

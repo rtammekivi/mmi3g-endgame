@@ -1380,11 +1380,11 @@ static __inline__ void PDI_SkipBlankLines(char *buf, int fill, char **pos, int *
 {
     int i = 0;
     int nl = 0;
-    int wait = 0;
     int cr = 0;
     int ws = 0;
     int other = 0;
     char c;
+    int wait = 0;
 
     if (pos == NULL || len == NULL) {
     } else {
@@ -1447,11 +1447,11 @@ static __inline__ void PDI_SkipBlankLines(char *buf, int fill, char **pos, int *
 
 static __inline__ int PDI_ScanGroup(char *p, int n, char **group, int *grouplen, char **pos, int *len)
 {
-    int i = 0;
     int cr = 0;
-    int wait = 0;
+    int i = 0;
     int ws = 0;
     int nl = 0;
+    int wait = 0;
 
     if (group == NULL || grouplen == NULL || pos == NULL || len == NULL)
         return -2;
@@ -1886,9 +1886,9 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
 
 static __inline__ int PDI_NextParam(char *p, int n, char *last)
 {
+    int lines = 0;
     int ret;
     int i = 0;
-    int lines = 0;
     int semis = 0;
     int colons = 0;
     unsigned int esc = 0;
@@ -1953,12 +1953,12 @@ static __inline__ int PDI_NextParam(char *p, int n, char *last)
 
 static __inline__ int PDI_ScanValue(char *p, int n, char **text, int *textlen, char **pos, int *len)
 {
+    int esc = 0;
     int i = 0;
     int lines = 0;
     int soft = 0;
-    int esc = 0;
-    int cr = 0;
     int wait = 0;
+    int cr = 0;
 
     if (text == NULL || textlen == NULL || pos == NULL || len == NULL)
         return -2;
@@ -2041,9 +2041,9 @@ static __inline__ int PDI_ScanValue(char *p, int n, char **text, int *textlen, c
 static __inline__ int PDI_ScanQpValue(char *p, int n, char **text, int *textlen, char **pos, int *len)
 {
     int i = 0;
+    int lines = 0;
     int cr = 0;
     int soft = 0;
-    int lines = 0;
     int eq = 0;
     int wait = 0;
 
@@ -2134,9 +2134,9 @@ static __inline__ int PDI_ScanQpValue(char *p, int n, char **text, int *textlen,
 
 static __inline__ int PDI_ScanFold(char **pos, int *len, int room, char *buf, int fill, char **text, int *textlen)
 {
+    int soft = 0;
     int i = 0;
     int lines = 0;
-    int soft = 0;
     int esc = 0;
     int wait = 0;
     int cr = 0;

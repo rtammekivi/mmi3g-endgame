@@ -201,6 +201,23 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   outer loop, and `if (last check) goto ok; return ret; ok:` supplies one. The move changes more than layout: a
   block left in the loop gets its own givs for `p + i + 1`-style stores and lengthens the loop, which stops loop.c
   hoisting a constant used twice in it, and both shift register allocation (libpdiparser `ScanQpFold`).
+  To keep a `return` block in the loop without a branch inside it, write the exits as one chain with a shared
+  return after it, `if (a) {...} else if (b) {...} else {...; return 0;} return 1;`: each arm then ends in a jump
+  to a label inside the loop, which is never moved, and jump threading later points it at the return label. To
+  get the move for a `break` block at the end of an arm, the insn after its jump must be the target of the test
+  before it: `if (x > 3) {...; break;} continue;` leaves a bare forwarder that cleanup_cfg threads to the loop's
+  continue label, so nothing moves; `if (x > 3) {...; break;} y = 0; continue;` moves it, and dbr puts `y = 0`
+  in the test's slot. The block lands on the last barrier at the outer depth before the loop's exit label, e.g.
+  the `else` arm's jump of `if (!named) {...; i = 0;} else i++;` before the loop (`bf.s; add #1` and a `bra`
+  around the moved block); with `i++;` before an `if` there is no barrier there and it goes before an earlier loop.
+- **Giv pairs per written expression**: loop.c never combines `DEST_REG` givs whose register is used once
+  (`combine_givs`), so every written `p + i + 1` / `n - i - 1` stored at an exit is its own reduced pair, even
+  with identical expressions. Count the original's pairs in the loop bottom's `add #1`/`add #-1` (registers and
+  frame slots) and write that many expressions; arms with identical stores each add a pair.
+- **Inline parameter order**: an inlined helper's parameter copies are emitted at its entry in declaration order,
+  so the last parameter's pseudo is born a few insns later. Moving a long-lived pointer parameter (`len`) last
+  shortened it enough to outrank a giv pair at `-Os` and take a register (libpdiparser `ScanQpFold`, 736 to 752
+  against 754/740); the callers pass the arguments in the new order.
 - **Flag updates on a copied flags byte**: `mov rF,r0; or #4,r0; mov.b r0,@rP` (the original) after an earlier `f = l->flags;` is `l->flags |= 4;`: cse reuses `f` for the load and the result gets its own pseudo. `l->flags = f | 4;` ties the result to `f`'s register (`mov #4,r1; or r1,rF`, obex_linkConnect, obex_linkEvent).
 - **A tested value loaded again for its use**: `mov.l @r14,r1; tst r1,r1; bt.s out; mov.l @r14,r4` (the use's
   load in the slot) where ours tests and uses one load is a volatile read in the test only: `if (*(struct T *volatile
@@ -372,7 +389,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   those refs to it and raises it in global's order. `int r = 0;` on the result variable (its last mention is the
   `return`) moves those refs off a loop flag; in the original that is the register stored for the other zeros
   before the checks (`mov #0,r3; mov.l r3,@slot`), which reload reuses for a spilled `cr = 0` set right after it
-  (PDI_ParseLines' `ScanMimeParam`).
+  (PDI_ParseLines' `ScanMimeParam`). The zero initializers of spilled locals follow the same rule: reload stores
+  each from the latest register known to hold 0, so the declaration order of `int x = 0;` locals decides which
+  `mov #0,rN` feeds which slot (two zero registers in the original is a register-allocated zero declared after
+  the first spilled ones).
 - **Byte spill slot (2.95)**: a counter spilled to a frame byte (`mov.b @(r0,r14)`, `add #1`, `mov.b`, `extu.b`)
   is not an `unsigned char` local, which SH promotes to SImode (a word slot), but a one-member struct
   `struct { unsigned char v; } i;` (QImode, never promoted). With it the plain `while` loop matched, where
