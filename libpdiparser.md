@@ -438,6 +438,8 @@
   restores `ctx->cur.id` before `stop = 1` and sets `add = 1` before `node = *tok` in case 1.
   Now 4236 (the sweep then stops): `ScanLine`'s `'.'` skip and MIME separator loop step `p++` before `n--`, the
   `memset` branch's case 1 sets `add = 1` before `node = *tok`, and the other branch's case 0 before `state12e4 = 1`.
+  Now 4245: the declaration and parameter greedy again, `NextParam(p, n, last)` with `lines` declared last and
+  `ScanQpValue(n, textlen, pos, p, text, len)`.
   Tried without gain:
   - The entry. The original stores `buf` (`mov.l r6,@(28,r14)`) in a `bra` delay slot before the moved `return -2`
     block. The `goto` forms of the NULL/size checks all compile the same as ours.

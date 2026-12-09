@@ -1895,15 +1895,15 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
     return r;
 }
 
-static __inline__ int PDI_NextParam(char *last, char *p, int n)
+static __inline__ int PDI_NextParam(char *p, int n, char *last)
 {
     int ret;
-    int lines = 0;
     int semis = 0;
     int colons = 0;
     unsigned int esc = 0;
     int cr = 0;
     int i = 0;
+    int lines = 0;
 
     ret = -1;
     if (p == NULL) {
@@ -2053,7 +2053,7 @@ static __inline__ int PDI_ScanValue(char *p, int n, char **text, int *textlen, c
     return -1;
 }
 
-static __inline__ int PDI_ScanQpValue(int n, int *textlen, int *len, char **pos, char *p, char **text)
+static __inline__ int PDI_ScanQpValue(int n, int *textlen, char **pos, char *p, char **text, int *len)
 {
     int i = 0;
     int lines = 0;
@@ -2480,7 +2480,7 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
                 n--;
             }
             r = PDI_ScanMimeParam(p, n, *link, &(*link)->name, &(*link)->namelen, &(*link)->text, &(*link)->len, pos, len);
-            s = PDI_NextParam(&sep, *pos, *len);
+            s = PDI_NextParam(*pos, *len, &sep);
             if (s != 0) {
                 if (s == 2)
                     r = 0;
@@ -2502,7 +2502,7 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
     } else if (qp == 0) {
         r = PDI_ScanValue(p, n, &node->text, &node->len, pos, len);
     } else {
-        r = PDI_ScanQpValue(n, &node->len, len, pos, p, &node->text);
+        r = PDI_ScanQpValue(n, &node->len, pos, p, &node->text, len);
     }
     if (begin != 0 && PDI_TrimLeft(node->text, node->len, (const char **)&node->text, &node->len) < 0)
         return -2;
