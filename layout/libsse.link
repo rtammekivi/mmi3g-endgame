@@ -68,6 +68,7 @@ object release_box3 .text 00024d64 00024db4
 object clear_vec2 .text 00024db4 00024e04
 object vec_new2 .text 00024e04 00024e7c
 object range_stats .text 000254ac 0002552c
+object float_round .text 00025b30 00025c24
 object release_obj .text 00025ca8 00025d10
 object deref_call .text 00025d10 00025d40
 object release_box2 .text 000269fc 00026a4c
