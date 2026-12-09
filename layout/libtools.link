@@ -536,6 +536,9 @@ object src_queue .text 00024b94 00025124
 object bitarray .text 00029268 00029400
 object crypto .text 00029400 000294c8 .data 00081e00 00081f00 .bss 00093284 00093384
 object dynarray .text 000294c8 0002971c
+object avn_init .text 0002971c 0002978c
+object avn_scale_fact .text 00029838 000298dc
+object avn_deinit .text 00029984 00029a00
 object adler32 .text 0002e4cc 0002e5ec
 object compress .text 0002e5ec 0002e6c8 .rodata 00079724 0007972c
 object crc32 .text 0002e6c8 0002e9ac .rodata 0007972c 0007b72c
@@ -559,3 +562,4 @@ gotwalk single
 textalign 2
 dataname .data.rel.local
 datakeep 00081dcc 00081ddc
+provide __fpscr_values
