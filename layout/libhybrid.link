@@ -268,6 +268,7 @@ object vgchecked .text 000396bc 0003971c
 object vgslotnext .text 0003971c 00039790
 object vgtargetcall .text 0003df00 0003df40
 object vgu .text 0003e178 0003e220
+object vgtargetcheck .text 000405bc 00040618
 object vgraster .text 00040a48 00040bc8
 object hgjheap .text 00040bc8 00040d0c
 object hgjheaprun .text 00040d9c 00040dc0
