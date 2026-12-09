@@ -66,6 +66,7 @@ object call_27180 .text 000272d0 00027308
 object null_check .text 00027404 0002741c
 object field_ptr_18 .text 000277e0 0002780c
 object field_ptr_9c .text 00028b44 00028b74
+object release_slots .text 00028f34 00028fdc
 object field_ptr_190 .text 0002a170 0002a1a0
 object field_ptr_5c .text 0002a420 0002a44c
 object field_ptr_21c .text 0002b408 0002b438
