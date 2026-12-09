@@ -1993,7 +1993,7 @@ they wait for a separate agent with a fresh approach.
   `if (m_program != m_progs[i].number) { ...; return 0; } return 0;` (the early-return form keeps an extra frame
   slot), and `operator[]` reads `b` into a local first (`TsProgram *p = b; return p[i];`), which swaps the `12`
   multiplier and the list offset into the original's r13/r4.
-  **Hard-parked.** Rounds h2, h4, h12. `park/nv_ts_packet_parse.cc` (`CNvTransportPacket::Parse`, `FUN_081a5a80`, 4-byte header and adaptation field
+  **Hard-parked.** Rounds h2, h4, h12, hp9. `park/nv_ts_packet_parse.cc` (`CNvTransportPacket::Parse`, `FUN_081a5a80`, 4-byte header and adaptation field
   through `CNvBitReader`, the inline `clear()` is the template one in `nv_fsr_vec_erase.cc`): same size and block
   layout (the bad paths `goto` one `return 0` after the payload `return 1`, `__builtin_expect(len != 0, 1)` puts it
   there). Left: cse follows the scrambling test's jump around the pid test (skip-block) and reuses the `afc` load in
@@ -2002,7 +2002,13 @@ they wait for a separate agent with a fresh approach.
   uses, so the path stops), but their return blocks then get different reload registers for the `-1` call-site and
   the `0` result and crossjumping merges only their tails, where the original has one block. A memory clobber before
   `len = 184` (diagnostic) shows the rest is register renames. Also open: a `mov #0,r8` for `pcr` hoisted into the
-  prologue (rename ticks).
+  prologue (rename ticks). hp9: `-fno-cse-skip-blocks` (a flag other files of this binary use) with the test nested
+  as `if (afc != 1) { if (pid == 0x1fff) break; if (afc == 0) break; }` gives the original's tests without the
+  clobber: `afc == 1` jumps past the `afc == 0` test, `afc` is reloaded for `afc == 2 || afc == 3` and `this` is
+  reloaded r0-indexed (now the park draft, ld -n 56 against 58 for the old draft without its clobber). Left: the
+  payload sum, where ours adds 188 into `buf - len` (r0) and the original adds `buf - len` into the 188 constant in r0
+  (`buf + (188 - len)`, `&buf[188 - len]`, `buf - len + 188` and `(buf + 188) - len` fold to the same RTL), and
+  scheduling in the PCR block. The pool words differing in `sbs.py` are relocations, not a different pool.
   h12, 97 (119 over the whole span; was 232): the `goto bad` tests as `do { ... break; ... } while (0); return 0;`,
   `__asm__ ("" ::: "memory")` before the scrambling test (cse then reloads `this` and `afc` in the `len` block
   as the original does) and the PCR block without the sweep's `"+r"` launders of `base`/`ext`, with `ext =
