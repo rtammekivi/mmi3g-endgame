@@ -871,6 +871,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (status == 1)`/`else if (good)`, or an `ok > 0` arm first) gives 213-322.
   Empty-asm dummies pinned to r8-r14 over every statement pair up to the `devctlv` call (for the r11/r12 pair)
   stay at 181 or worse.
+  Dummies pinned to r0-r7 over the whole body (pairs up to 8 statements apart) stay at 181 too.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
