@@ -240,6 +240,13 @@ Mds_PbDecodeUcs2 61 to 48 (`-fno-if-conversion`, see its entry), sppcrd_write 10
 sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with path length 3 and 4), g_calc 22 to
 20 (`-fno-rerun-cse-after-loop`); no change for the others, the six near-misses included.
 
+Round b26 (scripts in out/wip/unpark-pss-b26: `flip.py` swaps the arms of each `if`/`else`, `tern.py` splits each
+`x = c ? a : b;` into an `if`/`else`, one change per variant) ran over the 3.4 drafts from sChat_Run to the end of
+this list (136 variants). Gains: sppch_chEvent 93 to 91, DataBase_AddPhonebookEntries 123 to 122; none for the
+others. Not retried this round: MD5Transform (one basic block), sppch_init (no draft), the 2.95 io-char drafts
+(tti_canon, io_write, tti_edit), sVCardDyn_PDIParser_PropertyCallback and SMS_GcfMsgMgr_Call_DownloadCB (not
+written), sml_SetCredData and the `add #-8` trio.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -897,6 +904,8 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   Retry (unpark-pss-b25): the arms swapped (`!=`), `f[0x207] == d->csum`, `ack[2] = 4` before the `if` and all
   144 orders of the arms' stores and `ret = f` are 4 aligned lines at best (the mismatch arm's `ack[3]` before
   `f[0x209]` gives the match arm's order but breaks its own).
+  Retry (unpark-pss-b26): the arms as an inline `Psc_AckSet(ack, f, ok[, st])` (13-38), the match arm's stores through
+  `ret` (`ret = f; ret[0x209] = 1;`, 7) and `f` assigned after the declarations (5) do not reorder the arm.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
@@ -984,6 +993,11 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   and static inline move/copy helpers change nothing. Count and new size also swap r6/r8 after the realloc.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) is 46 aligned
   lines at best (`-fno-regmove`, but 175 halfwords), no fix.
+  Retry (unpark-pss-b26, out/wip/unpark-pss-b26/RingBuf_Write.c, 44 aligned lines against 53): the realloc failure arm
+  stores the three zeros before `ret = 2`, so they come from the spilled `ret` (0) like the original's. Left:
+  `newSize` and the `count` load swap r8/r6 in the size update, which renumbers the copy arms. `newSize` in the final
+  modulo (65), `offset` uninitialised (80), `offset` declared before `ret` (90) and the arms of `newBuf == 0` flipped
+  (55) are worse.
 - tti_canon (082395a0, C in out/wip/h3c): the tail is `nbytes = cbp->cnt > nbytes ? nbytes : cbp->cnt; return
   nbytes;` (the original's `mov r9,r1; mov r1,r9; mov r9,r0`). Left: the original keeps the two `*done = 1; goto
   out` blocks (cbuf non-empty, tti_edit non-zero) separate where jump2 cross-jumps them, and a register permutation
@@ -1020,6 +1034,9 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   `i = 0` and the loop and `while` forms don't keep it; `register int ret __asm__("r11")` keeps the room-check
   `ret = 0` (not the `len & 1` one).
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
+  Retry (unpark-pss-b26): the `bf.s out; mov #0,r11` after `len & 1` looks like dbr taking the `fail` block's `ret =
+  0` into the slot, but `goto fail` there leaves the slot empty (28); `__asm__ ("" : "+r" (ret)); ret = 0;` before the
+  room check gives the original's `jsr` slot `mov #0,r11` but loses the `len & 1` one (28, out/wip/unpark-pss-b26).
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
@@ -1041,6 +1058,9 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   `!SendVersion()` and the flag sweep with `-fno-thread-jumps` stay at 10 aligned lines.
   Retry (unpark-pss-b25): case orders (0x0f or 0xef first, 0x43 before 0x2f) and inverted `if`/`else` arms
   around the SetState calls (`version == 0` first, `dlci != 0` first in case 0x0f or 0x43) are 10-35.
+  Retry (unpark-pss-b26): in the original every SetState sibcall shares case 0x0f's tail after its `mov #7,r5` (the
+  0x2f arm enters it with `bf.s X; mov #5,r5` and `bt.s X; mov #2,r5`); ours keeps the 0x2f arm's copy. Arm flips
+  change nothing.
 - bt_coreTxFill (081eac48, ACL/SCO segmenter called from 081eb2cc, C in out/wip/r6d/bt_coreTxFill.c, first
   draft, 576 of 628 halfwords against 564; opcode-level match ratio 0.875): counts the packets (`left / mtu`
   through `__udivsi3_i4`), clamps by `acl` and `d_083d8f58`, then fills pool buffers from `d_083d8ecc` segment by
@@ -1110,6 +1130,12 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   sSMS_DevPropSet (08091010) is `void` in its unit but ends in a sibcall, so the `int` here is right.
   Retry (unpark-pss-b25): without the asm, the storage-dependent property block as a `static __inline__` taking
   `storage` (78), a copy `st = storage` for it (41) and `e` declared first (27) do not flip the allocation.
+  Retry (unpark-pss-b26): a one-asm-use sweep of `storage` puts the missing reference at the head of the last `if (ret
+  == 1)` block: an `"X"` use there is 1 aligned line (the `mov #100,r0` address reload, out/wip/unpark-pss-b26/
+  sSMS_CreateDevice_X.c), `"r"` 2. Natural forms there flip the allocation but keep a test cse cannot fold: `(ret ==
+  1) & (storage <= 3)`, `ret == 1 && storage < 4` or `!= 4` (10, `_bitand.c`); `storage <= 3 && ret == 1` 11. Moving
+  the switch-state block after the `storage <= 3` if/else (32), `!(storage > 3)` (27) and `storage != 1 && ret == 1`
+  (32) do not.
 - _dss_io_write (080bd1a8, C in out/wip/pss-mid14): two instructions. The arms are `s->mode == N && (fbusCmd = buf)
   != 0` (the assignment keeps fold from making `&&` bitwise) and `busy = 1` is the jump-equivalence register. The
   original loads the fbus callback's context from `s + 0xfc` with its own `mov.w` (ours `add #4` from the callback's
@@ -1260,6 +1286,10 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   Retry (unpark-pss-b18): `max-cse-path-length=4` is still needed (79 aligned lines without it, 57 with).
   Retry (unpark-pss-b19): avrcp_connSendKey takes two parameters in its C unit, but the draft's
   three-argument call stays: the two-argument call is 205 aligned lines against 57.
+  Retry (unpark-pss-b26): the Disconnect switch's 48 case orders (with `ev.reason = r` for case 12 or the constant):
+  case 1, 14, 12, default is 54 against 57 (out/wip/unpark-pss-b26/avrcpdev_write.c); the original keeps the 12 for
+  the `cmp/gt` tree in r9 and stores it for one case, case 12 from r0 and case 14's 7, three tails where ours merges
+  two.
 - sppch_chEvent (081e8d88, C in out/wip/r6b): about 241
   lines. Cases 7, 45 and 51/52 are close. In case 50, on the `sdpParse == 0` path, cse reuses the result as the
   zero for `evt.f14 = 0` and the f8 value for `type = 1`, which spills it and `st` (frame 8). The original uses
@@ -1272,6 +1302,8 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   Retry (unpark-pss-b23): 85 aligned lines with `-fno-strict-aliasing --param max-cse-path-length=3`; no new
   shapes tried.
   Retry (unpark-pss-b25): rescored at 85 aligned lines; the case 50 frame (8) is still the first difference.
+  Retry (unpark-pss-b26): with plain flags the `e->local != 0` arms flipped are 91 against 93
+  (out/wip/unpark-pss-b26/sppch_chEvent.c).
 - StarRec_utf8vsnprintf (080fc834, C in out/wip/pss-r3b, 152 of 588 halfwords with `--param max-cse-path-length=3`):
   the control flow, frame (`fmt` and `size` as address-taken local copies of the parameters at @0/@4, `start` @8
   assigned after the `size == 0` test, `go` @12) and the `c`/`s` helpers match. Left: register allocation of the main
@@ -1282,6 +1314,7 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): without `max-cse-path-length=3` it is 81 aligned lines against 82 but 204 halfwords
   against 152, so the flag stays.
+  Retry (unpark-pss-b26): a one-asm-use sweep of `left` and `pad` over every statement is 81 at best.
 - DataBase_AddPhonebookEntries (080ac2c0, C in out/wip/pss-r2b, 434 of 464 halfwords): the inserts loop of 7
   GCFStrArray_Get calls per entry and `INSERT INTO` per row. Control flow and the stack layout (address-taken
   `n`, `ncol`, `err`, `table`, `nrow`, then `s0`..`s6` as separate scalars, not an array) match; `ret` is spilled to the
@@ -1294,6 +1327,8 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   insns) still loses to the quote pointers.
   Retry (unpark-pss-b18): the quote/insert/free block as an inline with its own `ret` (`!= 0`, `== 3` and `|=` at
   the call) is 229-264 lines of a full compare against the draft's 141.
+  Retry (unpark-pss-b26): a one-asm-use sweep of `ret` over every statement moves nothing (123); the `nrow == 1` arms
+  flipped are 122.
 - bt_onStackEvent (081d7044, C in out/wip/unpark-pss-b23/bt_onStackEvent.c): the stack event dispatcher that fills the step
   table and notifies the handlers. Case order is 1, 2-4, 5-6, 7, 15, 16, 17, 8, 11-12, 9-10, 13-14, 18-20; case
   17's reason switch stores its own constant per case (one `cmp/eq` each, root 20), the 1/2/0 mode is a `switch` into
@@ -1346,3 +1381,7 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   closest; `for`, `while`, a `goto` loop, `i = pbId` and file-flag sweeps (cse path length, cse/crossjump/ifcvt/
   loop flags) are not better.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
+  Retry (unpark-pss-b26): a one-asm-use sweep of the create helper's `ret`: a use at the top of the BEGIN-success
+  block takes 205 to 180 aligned lines (out/wip/unpark-pss-b26/MtagPlugin_Exec_use.c), so that `ret` is a reference
+  short there. `ret == 0 &&` before the InsertPhonebook or the ObjectExists test (205, 269) does not add it; the
+  MtagPlugin_Start shape (`began` flag, commit/rollback after an `end:` label) is untried.
