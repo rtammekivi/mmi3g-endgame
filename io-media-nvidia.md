@@ -881,8 +881,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the call inside the test and expects on either test stay at 58 or worse. So does a 40-flag sweep. The CDB
   build as an inline helper shared with READ(10) (`cd_cdb12(d, op, b1, lba - 150, n, len)`, with or without the
   send call inside) gives 97, and the same helper taking `&d->pt` gives 143.
-- `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 181 of 544 halfwords,
-  ~46 register-normalized instructions, from 234/~80): the hoisted `this + 60/67/80/112` spill slots now match.
+- `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 147 of 544 halfwords,
+  40 register-normalized lines, from 181/~46): the open-retry loop is `int failed = 1; while (failed) { ...; if (fd
+  != -1) { t1 and timeout check; failed = 0; } else trace; }`, which gives the original's never-threaded `mov #1,r2;
+  tst; bf` back edge and its exit straight to the status test (C-BYTE-MATCH.md). With it `retry` is declared in the
+  outer loop body before `if (ok <= 0)` (168), `n = 3` goes before the `iov[2]` stores (159), and `-fno-force-mem`
+  puts the four spill slots back in the original's order (150, `-fno-strict-aliasing` 147). Left: the status test
+  after the retry block (the `negc`/`and #1` value test, below), the retry counter (the original starts it from
+  ok's register, `mov r9,r4` for clock id 0; ours zeroes r11; `ok` as the counter gives 164), the final `mov
+  #1,r9` for `timed_out` and the trace-init store order. `ok = 1` in the success arm with the status test as `ok &
+  good`, `!((st != 1) & ok)` or `!failed & ...` (293-436) and moves of every statement don't help.
+  Older notes (181 draft): the hoisted `this + 60/67/80/112` spill slots now match.
   The parameter is `self0`, copied to `self` after `int n, ok, good, r;` at the top, which moves `self`'s pseudo
   from 159 to 170 and rotates the GCSE buckets (C-BYTE-MATCH.md). Also `int` for `FUN_080ab280` (`cd_sense.c`
   returns `int`), `r = devctlv(...); good = ...; ok = r == 0;`, `abort()` before `timed_out = 1` and the bail-out
@@ -913,12 +922,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Empty-asm dummies pinned to r8-r14 over every statement pair up to the `devctlv` call (for the r11/r12 pair)
   stay at 181 or worse.
   Dummies pinned to r0-r7 over the whole body (pairs up to 8 statements apart) stay at 181 too.
-  The open-retry loop's back edge after the trace is `mov #1,r2; tst r2,r2; bf`, a test of a constant 1 that
-  was never threaded. An explicit `failed` flag set in either arm (191-200), `while (failed)` with the flag set
-  before the loop (250), a `break` out of the loop (181) and `ok` as the loop flag (204) don't give it. Nor does
-  `-fno-thread-jumps` (244), although READ(10) in the same unit needs it.
-  Of 40 single flags, `-fno-cse-follow-jumps` gives 172 (170 with `-fno-strict-aliasing`) but reorders the
-  spill slots (68 normalized instructions against 46), so it is not kept.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
