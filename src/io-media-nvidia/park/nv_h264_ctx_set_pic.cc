@@ -14,7 +14,7 @@ struct gc_rel {
     virtual void f1();
     virtual void f2();
     virtual void f3();
-    virtual int Release(int type, void *p);
+    virtual void Release(int type, void *p);
 };
 
 struct gc_src {

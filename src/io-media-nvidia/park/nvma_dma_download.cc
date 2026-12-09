@@ -42,7 +42,7 @@ struct nvma_dev {
 void nv_fifo_wait(nv_fifo *f, int n) __asm__("FUN_081518e0");
 void nv_fifo_kick(nv_fifo *f) __asm__("FUN_081519a0");
 unsigned long long nv_fifo_fence(nv_fifo *f) __asm__("FUN_0814b960");
-int nv_fifo_wait_fence(nv_fifo *f, unsigned long long fence) __asm__("FUN_0814b0c0");
+void nv_fifo_wait_fence(nv_fifo *f, unsigned long long fence) __asm__("FUN_0814b0c0");
 
 void nvma_dma_download(nvma_dev *dev, unsigned char id, unsigned int src, int spitch, unsigned short w, unsigned short h, char *dst, int dpitch) __asm__("FUN_0814ada0");
 void nvma_dma_download(nvma_dev *dev, unsigned char id, unsigned int src, int spitch, unsigned short w, unsigned short h, char *dst, int dpitch)

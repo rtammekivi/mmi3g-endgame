@@ -2242,6 +2242,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the case puts PRED_GOTO (not taken) on it; `continue` puts PRED_CONTINUE (taken). When the goto target is not a
   loop's continue point, wrap the statements up to that label in `do { ... } while (0);` and `continue` there
   (obex_chInput: case 0's `goto next`, `next:` right after the `while (0)`).
+- **A regrename block order that wants an `else` arm after the shared tail**: when rnsim's `--search` fits every
+  pick by moving the fall-through tail's block ahead of the last `else` arm, write that arm after the tail. `else
+  goto L;` with `L:` after the tail's `return` gets the order but also PRED_GOTO, which shifts block frequencies
+  and with them greg's priority order (two pseudos with equal refs swapped). `do { if ... else if ... else break;
+  tail; return ...; } while (0); arm` gives the same order with the draft's frequencies (io-media-nvidia
+  `nv_ats_speed.cc`, 9 to 0; a full expect sweep over the `goto` form stayed at 28).
 - **Spill slots of a big loop in the wrong order**: hoisted invariants and loop copies take slots in pseudo order, so a
   local declared in an inner block (`} else { unsigned len, niov; ...`) slots after invariants that were numbered
   before it. A wait loop as `for (;;) { ret = f(); if (ret == 0) { ... } else { ...; break; } }` and `ret != 0`

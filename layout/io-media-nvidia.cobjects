@@ -2047,6 +2047,7 @@
 082159c0 src/io-media-nvidia/nv_ats_open.cc
 08215cc0 src/io-media-nvidia/nv_ats_offset.cc
 08216020 src/io-media-nvidia/nv_ats_lookup.cc
+08216160 src/io-media-nvidia/nv_ats_speed.cc
 082163c0 src/io-media-nvidia/nv_ats_look.cc
 08216640 src/io-media-nvidia/nv_ats_disc_end.cc
 082166a0 src/io-media-nvidia/nv_ats_next.cc
