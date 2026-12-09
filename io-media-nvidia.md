@@ -2491,13 +2491,16 @@ they wait for a separate agent with a fresh approach.
   In mbpos3 (227) the original lays the `!mbaff` path out first with both MBAFF paths jumping into its tail; a plain
   `if` gets that order but is 16 halfwords longer (235-237). There the original keeps `mb` in r8 and `field` in r6
   across both `__sdivsi3_i4` calls (ours: `mb` in r3, `field` copied to r10); the `-f` sweep doesn't move it.
-- Parked **Hard-parked.** Rounds h1, h2, h4, h6, h7, h8, h10. `park/nv_h264_implicit_wp.cc` (`FUN_081e5800`, implicit weighted-prediction weights): size and flow match;
+- Parked **Hard-parked.** Rounds h1, h2, h4, h6, h7, h8, h10, hp30. `park/nv_h264_implicit_wp.cc` (`FUN_081e5800`, implicit weighted-prediction weights): size and flow match;
   the two references are `gw_ref` struct copies (the four stack slots), the weights are two variables set on both
   paths before one tail, and the current POC's result reuses `cur` (`cur = FramePoc(cur)`, as in the temporal
   direct sibling; 173 to 159; `cpar` for it 174). Left: the original keeps `ref` in r12, `s + 0x23c` in r8 and the
   current POC in r10, ours `ref` in r8, which shifts the frame-path loads; a `sub` pointer local, `*const ref`/`s`,
   reusing `r0.pic`/`cpar` for the other POCs and the parity written as `if`/ternary don't move it.
   Swap and flip sweeps: `nv_h264_implicit_wp.cc` 159 to 142.
+  hp30: without its five asm lines the draft is the same 132. greg ranks `ref` (r10, ~1052: 5 refs over 57 insns)
+  above `cur` (r12, ~339) where the original has `cur` r10 and `ref` r12; asm uses and launders of `cur`, `ref`, `s`,
+  `cpar`, `p0`, `p1` at every statement (greedy, three rounds) reach 127 without flipping them.
 - Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_h264_direct_temporal.cc` (`FUN_081e3320`, temporal direct, the sibling of the implicit weights):
   105 of 416 halfwords, frame, flow, block layout and the global allocation match. The current POC and the parity
   sit in r10/r11 because the POC results reuse their variables (`cpar = FieldPoc(cur, cpar != 0); cur =
