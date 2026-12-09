@@ -1450,7 +1450,7 @@ static __inline__ int PDI_ScanGroup(char *p, int n, char **group, int *grouplen,
     int cr = 0;
     int i = 0;
     int ws = 0;
-    int nl = 0;
+    int nl;
     int wait = 0;
 
     if (group == NULL || grouplen == NULL || pos == NULL || len == NULL)
@@ -1464,6 +1464,7 @@ static __inline__ int PDI_ScanGroup(char *p, int n, char **group, int *grouplen,
     *grouplen = 0;
     *pos = p;
     *len = n;
+    nl = 0;
     for (; n > i; i++) {
         switch (p[i]) {
         case '\r':
@@ -1628,7 +1629,7 @@ fail:
 
 static __inline__ int PDI_ScanParam(char *p, int n, char **name, PDIValue *v, int *textlen, int *namelen, char **text, char **pos, int *len)
 {
-    int i = 0;
+    int i;
 
     if (v == NULL || name == NULL || namelen == NULL || pos == NULL)
         return -2;
@@ -2057,7 +2058,7 @@ static __inline__ int PDI_ScanQpValue(int n, int *textlen, int *len, char **pos,
     int cr = 0;
     int soft = 0;
     int eq = 0;
-    int wait = 0;
+    int wait;
     int esc = 0;
 
     if (text == NULL || textlen == NULL || pos == NULL || len == NULL)
@@ -2071,6 +2072,7 @@ static __inline__ int PDI_ScanQpValue(int n, int *textlen, int *len, char **pos,
     *textlen = 0;
     *pos = p;
     *len = n;
+    wait = 0;
     for (i = 0; i < n; i++) {
         switch (p[i]) {
         case ' ':
@@ -3474,8 +3476,9 @@ ctx->state12dc = rawlen;
                 case 40:
                     if (pdi_properties[40].hook != NULL)
                         pdi_properties[40].hook();
+                    v = (*tok)->values;
                     id = -1;
-                    for (v = (*tok)->values; v != NULL; v = v->next) {
+                    for (; v != NULL; v = v->next) {
                         if (v->type == 2) {
                             PDI_ToUpper(v->text, v->len);
                             PDI_ParamId(v->text, &id);

@@ -410,6 +410,10 @@
   all of them to the `SjisToUtf8To` arm's `tst r0,r0; bt.s; ...; mov #1,r9`, no `negc`; alone -8 on the score but
   the right shape); and both `values.e[k].type = -1` loops use a block-scope `unsigned int k` (the original's
   `add #1; cmp/hi #9` counter in `r2`, where `int i` gave a `dt` loop on the callee-saved `i`, +16).
+  Now 4107: `ScanParam`'s `i` has no initializer (cse used `i`'s zero for the `v->text`/`namelen`/`len` stores;
+  the original reuses the `or`ed NULL-test result, known zero on that path, +8), case 40 loads `v = (*tok)->values`
+  before `id = -1`, and `ScanQpValue`'s `wait` and `ScanGroup`'s `nl` are set to 0 right before their loops (a sweep
+  moving each helper's zero initializer there, `out/tools/geninit.py` in the unpark-libs30 tools; +21, +3).
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
