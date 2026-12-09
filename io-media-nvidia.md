@@ -164,6 +164,11 @@ decode_c alloc and GR init differ in rename picks, and no single or double block
 the others differ in schedule or layout, which the replay doesn't model. A sweep toggling each callee's and virtual's return type between
 `int` and `void` moved none of the eleven left (notes per entry).
 
+h11 matched `nv_dir_first_entry.cc` and `nv_dir_next_entry.cc` (a loop shape, C-BYTE-MATCH.md). The scorers'
+span ends at the last `.bodies` range, and `.bodies` leaves out SjLj landing pads and dispatch code placed after
+a function's literal pool: `GetFirstEntry`'s "420 extra bytes" were those (0x822e8bc-0x822ea60, unlisted in the
+original), not extra code of ours. Compare the whole gap to the next function before chasing a size difference.
+
 ## Code shared with other binaries
 
 - `NvSpy` (efs-system `/usr/sbin`, QNX GCC 3.3.5, unstripped) has the NVIDIA common code byte for byte: about 640
@@ -3022,19 +3027,13 @@ they wait for a separate agent with a fresh approach.
   `__builtin_expect(... != 0, 1)` with the `return` in the `else`. `nv_dir_file_copy.cc` (`FileCopy`): the
   `FILE *`s and the read count declared at the top (their frame slots come before the string temporaries), the
   counters' zero stores after the `if (!out) return` (if-conversion moves them above the branch, so the zero
-  gets r0).
-- Parked in `park/`: `nv_dir_first_entry.cc` (`GetFirstEntry`, 152 of 608 halfwords): flow, frame, call sites
-  and LSDA shape match, and every block up to the loop test renames the same. From the loop test on the original
-  picks other registers (r5/r2/r9 for `*count`/`n`/`&count`, ours r6/r9/r3), and reloads `ent` from its slot for
-  the `ExtractEntry` argument where ours inherits it. A `goto` loop is closest; `while`/`for`/`do`, an `ent`
-  local, inverted `if`/`else` on `ent`, `__builtin_expect` on every test, return-type and counter-type swaps and
-  `-fno-*` flags don't help, nor a `ret` local (180-192). h10: inside the original's 796 bytes all 97 differing
-  halfwords are register names (the rest of the 137 is our 420 extra bytes); the replay maps 144 of 155 chains
-  and the first of 63 differing is at the loop test (bb13, `count`'s chain: r5 in the original, where r4 (tick
-  45) and r6 (35) are free and older in ours), all tick differences; no single block move takes more than 17
-  off. `nv_dir_next_entry.cc` (`GetNextEntry`, first try): the same loop after an extra
-  `CNvUnicode` constructed before the `m_p->dir` test; the original has 4 more bytes of locals below the
-  function context and stores `this` together with the other parameters.
+  gets r0). `nv_dir_first_entry.cc` (`GetFirstEntry`) and `nv_dir_next_entry.cc` (`GetNextEntry`): the loop is
+  `while (n < count && m_p->ent) { ... }` with the `closedir` reset in an `if (n < count)` after it (a `goto` loop
+  with the reset inside, or `while`/`for`/`do` with a `break`, rename the blocks in another order, 119-296).
+  `GetNextEntry` has `n = 0` before an unused `char pad[4]` and the `CNvUnicode` (the original's dead word at
+  @0). Both declare `basic_string<unsigned short>::_Rep::_M_clone` as a specialization, so its linkonce copy and
+  `_S_create`'s `.rodata.str1.4` literal aren't emitted, and bind their LSDAs with `-lsda=` (the linkonce
+  `_M_insert_aux` tables stay in the object otherwise).
 - `nv_dir_enum.cc` (`EnumDirectory` 0x8229360, NvSpy's): `SortDirectory` declared returning `int` (a `void` callee
   changes the regrename chains at the end) and `-nopad` for its unaligned LSDA.
 - `CNvDirectoryMonitor` (vtable group 0x82bca34) D0/D1 and their thunks are linkonce copies in
