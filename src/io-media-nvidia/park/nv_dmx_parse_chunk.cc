@@ -121,7 +121,7 @@ int nv_dmx_parse_chunk(NvDemux *d, unsigned char x)
         if (d->state != 4)
             d->x944--;
     } else {
-        if (!d->ctl)
+        if (__builtin_expect(!d->ctl, 0))
             return 0x8000000a;
         r = nv_dmx_skip(d, d->x478);
         if (r == 1 || r == (int)0x80000012)

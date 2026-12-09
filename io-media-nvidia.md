@@ -668,7 +668,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_081148e0` (6848 bytes, still no draft): the AVI header parser, chunk by chunk through `RIFF`, `LIST`, `avih`,
   `strh` (`vids`/`auds`), `strf`, `dmlh`, `JUNK`, `movi`, `idx1`, `indx` and `ix00`/`ix01`, reading through
   `nv_dmx_read32` (56 calls), `read16`, `read8` and `read`, with `0x8000000a` for malformed input. `FUN_081163a0`
-  (chunk, `nv_dmx_parse_chunk.cc`, 217/640): the header's need inline gives the `clrt` join; left: `x478` in
+  (chunk, `nv_dmx_parse_chunk.cc`, 198/640, `__builtin_expect(!d->ctl, 0)`): the header's need inline gives the `clrt` join; left: `x478` in
   r9 and the 0x43c base in r8 where the original has r8/r9 (an `int`/`unsigned` `n` local and an `unsigned`
   parameter don't swap them), and the counter `x92c` reloaded for its
   `> lim` test (only a volatile read gives the reload). The stream clocks are an inline `nv_dmx_ts(d, i)` over
@@ -1038,6 +1038,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   sequential `be >>= 8` byte stores (member or raw, either group first) are 95-129. Flush: three forms (member,
   cast, `may_alias` cast) of the four DImode stores in every order give 81 at best. Dropping the dummies takes TS
   put audio to 46 and qwords to 16.
+- Tried after the header, AC3 BSI and idx seek matched: one `__builtin_expect(c, 0/1)` per `if`/`while` over
+  every draft from `FUN_080e9260` on moved only the chunk parser (217 to 198). TS process with a `void` fail is 27,
+  with the `i.err` zero laundered through an asm 28, or 72-74 pinned to r11. TS put audio: the assert's `fprintf`
+  address chain spans a call, so regrename only offers it a free call-saved register, and r11 is the only one not
+  live there (the original keeps r0, so r11 must be live in it); `throw()` or `void` on `memcpy`/`fprintf` and
+  `len` spellings don't change that. qwords: `throw()` on `Need`, `int` shift or loop locals, and a laundered or
+  r0/r2 zero are 10-66. mpa start: the order xf4, xf8, x100, xfc, speed, x104 with the reset mask gets the
+  registers but schedules xf8 before x100 (3-4); an asm use extending the `1` chain is 12-59. Deliver: 8 test
+  and 12 update spellings and an `off` local give 47 at best. mp4 stream info: a laundered zero on the "neither"
+  path is 76 (CSE turns the asm's 0 input into `err`), pinned to r6 72. TS put video in the audio's member form
+  is 209.
 
 ## DSP health monitor (0x81409e0 on)
 
