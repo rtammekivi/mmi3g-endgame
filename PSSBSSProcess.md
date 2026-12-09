@@ -971,33 +971,6 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   Retry (unpark-pss-b34, out/wip/unpark-pss-b34/upv): the pool order follows the schedule. `slot = &d->slot` after
   `pcs[0]` with `register char *pcs __asm__("r10")` gives the late spill store but loads 0x94 late (8); hard-register
   memset pointer and `s0` copies are 6-19.
-- Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
-  only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
-  into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
-  Statement orders of the three stores (36 tried, best 8), a value local, a hard-register value and the
-  cse/crossjump/sched flag sweep don't give it.
-  Retry (unpark-pss-b6): `d->frame[0x209]`/`[0x207]` instead of `f[...]` (84-88).
-  Retry (unpark-pss-b11): pre-sched2 order already matches (`mov #4` first); sched2 ranks the `r14` copy at
-  priority 4 over the constant's 3 (the `add #6` costs 1), so a tie needs one more store in each arm's chain.
-  `ack` as a struct (`ack.len`, `ack.status`), an asm-pinned `int`/`char` value, and `ok = cmp; n = 4; if (ok)`
-  (gives the shared `mov #4` slot but keeps `movt; tst`) don't.
-  Retry (unpark-pss-b12): `ack[2] = ack[1] + 3`, a separate `fp = f` for the `f[0x209]` stores stay at 11; an
-  `a = ack` pointer for `a[2]`/`a[3]` and the checksum in a local first are 103-228.
-  Retry (unpark-pss-b13): `const` parameters change nothing; `__attribute__((malloc))` on Psc_FrameBuf gives 43.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) and
-  `-fno-strict-aliasing` change nothing (5 aligned lines).
-  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
-  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
-  Retry (unpark-pss-b25): the arms swapped (`!=`), `f[0x207] == d->csum`, `ack[2] = 4` before the `if` and all
-  144 orders of the arms' stores and `ret = f` are 4 aligned lines at best (the mismatch arm's `ack[3]` before
-  `f[0x209]` gives the match arm's order but breaks its own).
-  Retry (unpark-pss-b26): the arms as an inline `Psc_AckSet(ack, f, ok[, st])` (13-38), the match arm's stores through
-  `ret` (`ret = f; ret[0x209] = 1;`, 7) and `f` assigned after the declarations (5) do not reorder the arm.
-  Retry (unpark-pss-b34, out/wip/unpark-pss-b34/fav): a `v = 4` local before the `if` gives the shared `mov #4` slot
-  but other registers (15); hard-register value or address locals in the arms change nothing (5).
-  Retry (unpark-pss-b27): one-use sweeps of `c`, `d`, `done`, `f` (`"r"` and `"X"`), `ret` and `type` stay at 5.
-  sched2 gives `mov r14,r2` priority 4 and `mov #4,r1` 3 because both chains end in the same `ack[2]` store and
-  only the address chain has the `add #6`, so no extra store in the arm can tie them.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte

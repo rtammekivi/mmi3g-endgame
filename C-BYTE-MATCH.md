@@ -912,6 +912,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   add on its output loses to any independent constant load that follows it (bt_hciInitSeq's `add #49,r8` after
   `__asm__ ("" : "=r" (g) : "0" (&bt_glob))`). Read the class off `-fsched-verbose=6`'s ready lists (highest rank
   last) before sweeping orders.
+- **Byte stores that sched2 reorders past each other**: char stores (alias set 0) conflict with every store, so
+  each chain keeps source order and the priorities follow from it. When the original issues a constant or an
+  address add before a store chain that no statement order gives, compute which dependences would produce its
+  order and drop them with types: a packed enum (`enum __attribute__((packed)) E { ... }`, QImode with its own alias
+  set) or `_Bool` for each byte field that must not conflict. Psc_FrameReadAck's `ack[2] = 4` (the `mov #4` of
+  both arms in the `bf.s` slot) needed the ack length and status as two packed enums in a `struct PscAck` and the
+  frame flag as `*(_Bool *)&f[0x209]`, written first in the mismatch arm (5 aligned lines to 0, after 144 store
+  orders of the char form). A call adds only anti dependences (cost 0) on the stores before it.
 - **Two independent loads issued in the wrong order**: with equal priority, rank_for_schedule prefers the insn with
   more forward dependences before falling back to insn order, and a load counts an anti dependence on every later
   store it may alias. An `int` array element loaded next to frame stores of `int` locals gains those stores and
