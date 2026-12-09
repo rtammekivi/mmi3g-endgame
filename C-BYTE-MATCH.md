@@ -80,6 +80,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   callee-prototype comparison after each rewrite. sppcrd_write's free-slot loop tested an uninitialised `j` for
   four rounds (83 to 53 once it was `i`), and SMS_GcfMsgMgr_Call_DownloadCB called ObjectAccessCore_Device_Delete
   with one argument where its six matched callers pass `(db, id)` (the original loads the id into `r5`).
+- **Trace each field's base register to its variable**: a block whose field offsets match the draft's struct can
+  still read another object. obsrv_event's type 3 block added its offsets to the incoming `r4` (the event, still
+  live from the dispatch) where the draft read the same offsets from the server `p` (109 to 67 aligned lines).
+  A store to a union member (alias set 0) after that forces a reload of an address-taken pointer local that the
+  original keeps in a register; a view pointer to the stored fields (`struct obsrv_res *r = (void *)&p->code`)
+  gave the original's base register (67 to 60).
 - **A local reloaded after a store through a pointer**: a store through a struct pointer never aliases an
   address-taken scalar local (`fixed_scalar_and_varying_struct_p`), a store through a plain `int *` may. An
   original that reloads the local between two such stores writes them through `int *` parameters of an inline

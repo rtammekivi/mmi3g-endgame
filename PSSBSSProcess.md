@@ -305,6 +305,11 @@ attribute) moved none of them.
 Round b34 (scripts and drafts in out/wip/unpark-pss-b34) matched RingBuf_Write (`r->count += n` in both memcpy
 arms) and Psc_Process (`&handler` straight into r10, C-BYTE-MATCH.md). `relchk.py` compares each draft's pool words
 with the firmware's by relocation target: no draft from sChat_Run on calls a wrong same-signature callee.
+Round b35 (scripts and drafts in out/wip/unpark-pss-b35) matched Psc_FrameReadAck and Psc_UrcPpbl by working out
+from `-fsched-verbose=6` which memory dependences the original's schedule lacks (C-BYTE-MATCH.md: packed-enum and
+`_Bool` byte stores, a decl store next to a spill). relchk.py rerun over the rest of the list: io_write's and
+tti_edit's firmware pools hold more call-address words than ours (tti_edit four more of kick at 08232780 and one or
+more of 0823a040/0c0/160/1c0), so the original reloads a callee's address per call in the tails that ours merges.
 
 Round a29 (out/wip/unpark-pss-a29: lt.py, greedy.py over list.txt) swept `long`/`int` and an enum on every integer
 declaration of every draft from the start of this list to bt_scoConnRequest (fields read or stored, locals,
@@ -1023,6 +1028,16 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   move the block out (42). A goto-built loop keeps both blocks in place (`g1.c`, 32) but loses loop.c's hoisting of
   the lock address into r13, and jump merges the entry `lock; test` with the loop bottom; `do { } while (0)` wrappers
   are 25-42.
+  Retry (unpark-pss-b35, out/wip/unpark-pss-b35/tc): loop.c moves the block only when the jump before it lands on
+  the insn right after its `goto` (`next_real_insn (JUMP_LABEL (p)) == our_next`). `while (dev_lock(dev),
+  bup->cnt)` keeps the block in place (the test jumps back to the loop top) but is not rotated: at `-O`
+  duplicate_loop_exit_test refuses the inline lock's BLOCK notes (w1.c, 53). The goto loop of g1.c with the lock
+  address hoisted by hand (`lk = &ttyctrl.lock;` after the entry test, `InterruptLock(lk)`/`InterruptUnlock(lk)` in
+  the loop, h1.c) has the original's blocks and instructions (24): cse makes `lk` a copy of the entry lock's address
+  register (`mov r2,r12` where the original loads the pool word into r13), and dev/nbytes/done/cbp take
+  r9/r11/r10/r13 against r10/r9/r11/r12. A laundering asm on `lk` and an unused label before the in-loop block
+  (jump1 deletes it) change nothing; seven while/for/do forms with the lock and `continue` placed differently
+  (f/f4-f12) are 25-38, all with the block moved and merged.
 - io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
   r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
   register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
@@ -1107,6 +1122,15 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   loop with `i + 1`/`i + 2` locals at the top, `s->v = s->b = 0` inside the helper and `len2 == len` (109). Left:
   the loop swaps `i` and `data` (original r10 and r9), loads `len` before `len2` and places the `d[i] == 9` test
   after the 8 arm, r2/r3 swaps in the type 10 arms, the type 3 block and the tail pool and table order.
+  Retry (unpark-pss-b35, out/wip/unpark-pss-b35/ob9.c, 59): the type 3 block reads the event, not the server:
+  `ev->f224`, `memcpy(p->f128, ev->f124, ev->f223)`, `ev->f124[0]` and `ev->f223` (the original's `add r4,r9`
+  bases are the incoming `ev`; obsrv_evt gains f124[0xff]/f223/f224), 109 to 67. Its tail keeps `&p->code`
+  (p+0x7c) in one register across the `b`/`f88` arms, whose `f88` stores crossjump: `p->code = 15;` then a local
+  `struct obsrv_res { int code; int a; void *b; int f88; } *r = (void *)&p->code` for the rest (60; the union
+  `a` store through `p` has alias set 0 and forces a reload of the address-taken `p`), and `tmr.cb` stored before
+  `tmr.ctx` (59). Left: the app-parameter loop as before, r2/r3 swaps of `p` and `p + 64` in type 10 and in the
+  type 3 tail (the original's `r` is r3), and the case 9 `ev->sub` and type 10 sub 6 byte-table switch indexes in
+  r4 where ours uses r2.
 - sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.
