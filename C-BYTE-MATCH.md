@@ -704,7 +704,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Declare a callee's return type as its matched callers do**: an `int` callee whose value is dropped still
   expands to a `call_value` that sets r0. Regrename sees the call address chain open at the call, so it needs a
   call-saved register (`jsr @r12` where the original has `jsr @r7`), and every later pick shifts. A `void` callee,
-  as in the matched siblings, took io-media-nvidia `nv_pb_image.cc` from 86 to 36.
+  as in the matched siblings, took io-media-nvidia `nv_pb_image.cc` from 86 to 36. `"=z"` dummies an earlier sweep
+  put next to such calls stand in for that r0 set: drop them together with the return type (`nv_h264p_slice_data.cc`,
+  118 to 111). `out/wip/unpark-hp24/voidall.py` tries void/int on every callee whose result is unused, alone,
+  in pairs and all together, with and without the dummies.
 - **`"+r"` launders as priority bumps**: when two global pseudos have each other's registers, a launder
   (`__asm__ ("" : "+r" (x));`) right after the value's last set adds two refs at that block's frequency. That raises
   the value's priority, `floor_log2(refs) * freq / live_length`, without moving its live range. Put it after a
@@ -712,7 +715,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   far more. Count the refs in `.lreg` (`used N times across M insns`): one launder can push a value past the next
   power of two and above a third pseudo too, so bump that one as well (`nv_pb_image.cc`: one on `i * 4` and two on
   `w` give `w`, `i * 4`, `fmt` the original's r9/r10/r11). `out/wip/unpark-hp24/prio.py` prints greg's order with
-  refs, length and summed block frequency.
+  refs, length and summed block frequency. `out/wip/unpark-hp24/lsweep.py` adds one or two launders after each
+  assignment to a local, greedily: over 33 hard-parked drafts it moved `nv_ts_packet_parse.cc` from 180 to 123 and
+  four others by 14-67. The one-step greedy sweep misses combinations: `nv_h264_cabac_cbf_cac.cc` needed launders on
+  three values at once (110 to 62, found with a small grid over the counts).
 - **"orig not renamed" with free candidates**: regrename never picks the chain's own register, and it renames
   whenever any register is free. So an original register equal to our pre-rename one, with r2-r7 free, means the
   original had another register before renaming. Usually the reload register was taken there, and the chain was then
