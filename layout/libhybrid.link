@@ -247,6 +247,7 @@ object vgcopy .text 00035ae4 00035b18
 object vgfield .text 00037728 0003773c
 object vgtablecreate .text 00037858 0003794c
 object vgtable .text 000379c4 00037b1c
+object vgrelease .text 00037cb0 00037d00
 object vgclear .text 000386ac 000386d4
 object vgfence .text 000389e0 00038a24
 object vgfree .text 00038b4c 00038b7c
