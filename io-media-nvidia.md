@@ -1675,7 +1675,7 @@ they wait for a separate agent with a fresh approach.
   ts.tv_nsec = (next - sec * 1000) * 1000000;`.
 - Parked: `FUN_08168ba0`/**Hard-parked.** Rounds m3, m5, m6, m8, m9. `FUN_08168de0` (`park/nv_spy_listener_ctor.cc`, CNvSpyRequestListenerThread
   constructors: the member-struct init stores are scheduled differently; plain body assignments were worse),
-  **Hard-parked.** Rounds m7, m8, m9, m10, m11, m12. `FUN_081608c0` (`park/nvma_ring_term.cc`, 17 of 144: m12: the busy wait as `goto test; body: wait(); test: if
+  **Hard-parked.** Rounds m7, m8, m9, m10, m11, m12, hp2. `FUN_081608c0` (`park/nvma_ring_term.cc`, 17 of 144: m12: the busy wait as `goto test; body: wait(); test: if
   (busy) goto body;` puts its block before the test's, which fits every regrename pick (rnsim); left only the
   reserve arm's own `put` load and the 4-byte pool shift it causes. Before m12: the first wait loop calls through `nvma_ops_obj.wait`
   (`@(0,rN)`), the second through `nvma_ring_ops_obj.wait`; left: the busy loop's registers and the reserve arm reloading `put` into r3 and jumping past the loop head's load; Ghidra's
@@ -1691,7 +1691,10 @@ they wait for a separate agent with a fresh approach.
   and fifo addresses from a hard-register `0x1fc`/`0x200`/`0x2fc` constant 23-46, the plateau sweep with `nothrow`,
   hard-register copies and member offsets stays 23; m10: each `if` arm behind a label after the body, 23; m12, with
   the new busy loop: `while`/`for` pad loops 40-107, a `put`/`p` local loaded in the arm with `goto` into the test or
-  body 83-107, and `void` reserve 64 (frame slot)).
+  body 83-107, and `void` reserve 64 (frame slot); hp2: the original's loop head loads `put` into r0 and copies it
+  to r3, the arm loads r3 and copies to r0, so the two test copies were different RTL before crossjumping kept only
+  `and`/`tst`/`bt` shared; an arm with its own test jumping to the body or to `done`, a `p` local per copy, a
+  `t`/`p` pair in the head and a duplicated `while` are 53-103, `out/wip/unpark-hp2/ring_term_variants.txt`).
   `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
   0x8169800, LSDA 0x837c5c0) needed `erase` behind an inline helper (compiled before ThreadProc, so nothrow: no
   call-site store), the client test as `if (client) {...} else`, `void *t = new ...` before `push_back`, an enum
@@ -2690,13 +2693,16 @@ they wait for a separate agent with a fresh approach.
 - `nv_file_cache_thread.cc` (ThreadFunc 0x824aca0): the pointer-to-member call reads the index through a reference
   to the message (`c.cmd`, `NvNetFileCacheCmdBlock &c = m`) and passes `&m`. Plain `m.cmd` lets gcse's PRE drop the
   index reload after the virtual-call join; `&c` as the argument keeps the reference in r5 from before the join.
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11, m12. `nv_crc_init.cc` (0x824b800, 39 of 96: strength reduction on, the inner `for (int j = 8; j; j--)` gives the
+- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11, m12, hp2. `nv_crc_init.cc` (0x824b800, 39 of 96: strength reduction on, the inner `for (int j = 8; j; j--)` gives the
   `dt` count and the table pointer giv, `r & c->mask` the mask copy; left: `mask`/shift swap r8/r2 and the field
   store order; `mask & init` and `r & mask` off the local are 47, `unsigned long` mask or table fields, `top * 2`,
   `top + top`, a 1-flag sweep and a clamp ternary don't move it; m12: without the draft's `asm volatile` use of
   `c` it is 39 with the original's loop schedule; the original's `mov r9,r8` is a second pseudo for the
   loop's mask, and the table loop as an inline helper with `w`/`top`/`mask` parameters (46 forms), `mask & init`,
-  `-fno-rerun-cse-after-loop`, `-fno-gcse`, `-fno-cse-follow-jumps` and `-fno-rerun-loop-opt` are 39-63),
+  `-fno-rerun-cse-after-loop`, `-fno-gcse`, `-fno-cse-follow-jumps` and `-fno-rerun-loop-opt` are 39-63; hp2: the
+  inner loop reloads `c->poly` in both, so the table store is not known apart from the fields and the original's
+  `r8 = mask` copy is not a hoisted `c->mask` load; a `c->mask` or `mask` local before the loop, laundered or not,
+  and a volatile `c->mask` read lose the table pointer giv and unroll the loop (92-96)),
   **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
   cache destructor (D2, D1, D0 at 0x824a520) is `nv_file_cache_dtor.cc`; its SjLj ctors (0x8249fe0, 0x824a280) are
   left in asm.
@@ -3100,7 +3106,7 @@ they wait for a separate agent with a fresh approach.
 - A sub-struct base (`this + 0x33c`) that the original recomputes after a call where ours keeps it live from the
   entry: each failure site is its own `return fail(...)` rather than a shared `goto fail` (`nv_vplay_load.cc`).
 - **Hard-parked.** Rounds m3, m5, m6, m8, m9. Parked in `park/`: `nv_vplay_find.cc` (`FUN_08207440`, 140, path loop register allocation).
-- **Hard-parked.** Rounds h4, h5, h6, h7, h8, h9, h10, h11. Parked in `park/`: `nv_vplay_span.cc` (`FUN_08209340`,
+- **Hard-parked.** Rounds h4, h5, h6, h7, h8, h9, h10, h11, hp2. Parked in `park/`: `nv_vplay_span.cc` (`FUN_08209340`,
   2; 84 before h6): the original loads `ctl`'s vptr
   right after `ctl()`, which a C-style vtable local reproduces with the first 40 insns, but only in a single-exit form
   that is 16 halfwords short (116); with the separate `a == 5` return it is 183-188; the name
@@ -3156,6 +3162,15 @@ they wait for a separate agent with a fresh approach.
   doesn't show. Hard-register `start`/sum locals without asm (4), one asm on either (3-5), output asms after the
   store (deleted, 7), input-only asms (14-180), a function-pointer local loaded before the store (36-37) and a
   `start` copy between the vptr and slot loads (36-37) don't get it.
+  hp2 (`out/wip/unpark-hp2/`, `inj.py` replays with a tick injected per block and register): on the 4 draft an r2 tick
+  at the start of the `a == 5` block (or of the main tail) gives every one of that block's picks (start r7, sum r3,
+  the `get()` result copy r5, which cprop deletes, vptr r6), so the original renamed some chain into r2 between the
+  title arm and the `start` store. The `e - c` chain (processed first in that block, `add r2,r1` is its last use)
+  fits, but only if it is not r2 before regrename, and local-alloc always gives its pseudo r2 (r1 holds the sum);
+  an `r3`-`r7` register local for it is folded back by cse (21-43), a dummy holding r2 also blocks the rename
+  (23-74). The main tail's `e` reload as an asm-laundered plain local (`vplay_m7.cc`) makes its `e -= c` chain
+  take r2 and the `a == 5` block matches, but the main tail's own picks then shift (8); 168 main-tail spellings
+  (pins, orders, `ee` forms) give 4-50. Taking `start` through `&start` or a laundered copy is 100-173.
   SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
@@ -3198,13 +3213,16 @@ they wait for a separate agent with a fresh approach.
   it gets the `-1` call-site store, the entry getter `throw()`, the file's `void seek(long long)`; the original
   keeps a second copy of `&seg` in its own slot (B+32) for the clear and the `malloc` store, which a local, an
   inline `clear()` or `seg.` accesses don't give),
-  **Hard-parked.** Rounds m3, m10, m11, m12. `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5; the original loads the `0x8000000a` result into r0 before the
+  **Hard-parked.** Rounds m3, m10, m11, m12, hp2. `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5; the original loads the `0x8000000a` result into r0 before the
   first test; separate if-returns 65, a shared `goto fail` 49; m3: Ghidra's shape, one `e` out-parameter for both
   arms and `data` read into a local are 66-99 after a swap and flag sweep; m11: an expected `c == 0` return split
   off the `||` is 19, left `c` in r3 vs r7 and `count` in r7 vs r3 from global allocation; a `cnt` local is 66-97,
   a pin on `c` breaks cse, the store swap is 30; m12: the replay fits every pick once `c`/`count` swap, which is
   greg priority (equal log2 refs; c 4 refs over 35 insns, count 5 over 22): every expect combination on the four
-  tests, `cur` reread for the test or the call, `valid()`, a `count` pointer or local and an r7 pin are 19-97). 22 SjLj
+  tests, `cur` reread for the test or the call, `valid()`, a `count` pointer or local and an r7 pin are 19-97; hp2, from `-dg`: greg takes the ent pointer (170), then `c` (163, 4 refs over 35
+  insns) before `count` (172, 5 refs over 22) and gives `c` r3 first; 3.3's priority is
+  `floor_log2(refs) * freq / live_length`, so `c`'s refs in the entry block outweigh `count`'s shorter range, and the
+  original must have had `count` ahead: fewer `c` refs (3 halves its log2 term) or more `count` block frequency). 22 SjLj
   functions are left in asm.
 - The IFO/BUP loaders 0x81fee40..0x81ffb20 load a file named by `FUN_0825ac00`/`FUN_0825acc0` (28-byte name object,
   `str()` is `FUN_0825ad80`) in `try`/`catch (int e) { ret = e; }`; `nv_navctx_sappt_load.cc` (0x81ff9c0) retries

@@ -2087,6 +2087,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the copy propagation after regrename deletes) leaves the ticks wrong for a later block, pin that block's values
   to the original's registers the same way (to 2 there). The cost: sched2 issues each such asm in a slot of its
   own (SH-4 issues two insns a cycle), which can push a neighbour one slot later.
+  To find which unseen chain is missing, replay with one extra tick injected at a block's start, for each block
+  and register (`out/wip/unpark-hp2/inj.py`): in `nv_vplay_span.cc` an r2 tick before the `a == 5` block gave all
+  its picks. Then look for a chain in an earlier block that could take that register. A plain local laundered by
+  `__asm__("" : "+r" (x))` stays a renamable chain, because only asm operands that were hard registers at expand
+  time are fixed. A pseudo that local-alloc already put in the wanted register can never be renamed into it.
   The same rotation took `nv_ps_stream_mpeg1_header.cc`'s `for (;;)` stuffing loop with a `break` from 165 to
   93, and a long plateau walk from there (two `__builtin_expect`s dropped, 38) and `if (ok) x = off; else x = 0;`
   for `x = ok ? off : 0` matched it. Two details of GCC 3.3's regrename.c for such replays: `do_replace` leaves the REG_DEAD notes naming the
