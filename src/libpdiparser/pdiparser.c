@@ -1860,10 +1860,10 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
                     lines = 0;
                     if ((*textlen) < 4)
                         continue;
+                    r = 0;
                     (*textlen) -= 3;
                     *pos = p + i;
                     *len = n - i;
-                    r = 0;
                 } else {
                     if (nl)
                         (*textlen) -= 1;
