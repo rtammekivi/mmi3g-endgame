@@ -427,6 +427,8 @@
   A `goto` to a label at the loop body's end (`continue; brk: ...; break;`) is threaded or merged before loop.c.
   Now 4159: its `'\n'` case sets `cr = 0` before `wait = 1` (with `cr = 0` last, crossjumping shared the `cr++`
   case's store and jump); the `SkipBlankLines` stretch now matches.
+  Now 4163: the `prop == -1` branch's `case 2` sets `add = 1` first (the original's `mov #1,r0` stored ahead of
+  the `prop` store, with its own `#1` for `state12e4`).
   Tried without gain:
   - The entry. The original stores `buf` (`mov.l r6,@(28,r14)`) in a `bra` delay slot before the moved `return -2`
     block. The `goto` forms of the NULL/size checks all compile the same as ours.

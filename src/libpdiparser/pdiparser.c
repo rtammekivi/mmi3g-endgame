@@ -2917,9 +2917,9 @@ ctx->state12dc = rawlen;
                             }
                             break;
                         case 2:
+                            add = 1;
                             (*tok)->prop = ctx->state1328;
                             ctx->state12e4 = 1;
-                            add = 1;
                             break;
                         }
                         if (add == 1 && (*tok)->len > 0) {
