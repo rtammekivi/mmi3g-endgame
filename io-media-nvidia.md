@@ -367,7 +367,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   but 41 (a `for` loop stays a loop). The first block's leftover is regrename: the original renames `x28` to r2
   and `x16` to r6 (ours r6/r2), which fits `x28` still being live when `x16`'s chain is renamed. `int`/`void` on
   every callee and vtable slot stays at 16 or worse.
-  The three copied pairs as `struct { int a, b; }` members of `NvVidSize`/`NvVidInfo` (no `may_alias` but on `vt`)
+  The three copied pairs as `struct { int a, b; }` members of `NvVidSize`/`NvVidInfo` (`nv_video_configure.cc.pairs`,
+  no `may_alias` but on `vt`)
   with plain one-statement copies (`info.d.a = req->size.d.a; info.c.a = ...; info.f8; info.f12; info.d.b;
   info.c.b`) give the original's entry-block registers and order except that `x16` and `x28` trade places (both
   load and store; 16 overall). All 720 statement orders keep that block at 4 lines or more, triple temporaries on
