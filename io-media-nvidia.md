@@ -172,7 +172,8 @@ rename-order cases; `nv_seg_range.cc`'s and `nv_crc_init.cc`'s first differences
 what is left there is allocation and schedule. The `void` audit over the slice's unused `int` results (each callee
 and all at once) moved `nvma_dma_download.cc` 151 to 142 and `nv_h264_ctx_set_pic.cc` 93 to 91, both callees
 `void` in their matched sources; `void` for `nvma_ring_reserve` (matched as `void`) is 64 in the ring term draft,
-which keeps `int`. No slice draft has an always-inline helper.
+which keeps `int`. The one always-inline helper (`nv_ps_demux_open.cc`'s `Init`) written out in the caller is
+194 against 122.
 
 ## Code shared with other binaries
 
