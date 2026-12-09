@@ -282,6 +282,17 @@ scheduling moves. Matched: GRemoteCtrl_Process (`g->rx[g->f92ec - 1]` under `f92
 sPhonebook_DAPhonebookEntry_EvntCB (`status == 2` returns 0), both by reading the original's branch targets and
 constant loads instead of the draft's.
 
+Round a32 (out/wip/unpark-pss-a32: pk.py, ea.py, ix.py over the `.o`/`.map` that lt.py keeps) scanned every draft
+from DataAccess_Init to bt_scoConnRequest for three patterns: pool constants (by firmware word, matched to ours by
+alignment) the original loads more often than ours, a `bt`/`bf` into another arm's `bra` past its `mov #k`, and
+`mov.w K,r0` index-form accesses only the original has. Pool reloads: bt_chCreditSend (`&bt_glob`, fixed by its
+rewrite), AT_strtoul's in-loop `__udivsi3_i4`, call addresses of bt_hciEventIn, PB_GcfMsgMgr_Call_GetPhonebookCB,
+RcCtrl_..._ServiceConnectCB, SimService_Init and sDataAccess_Common_RespCB (one each), and frame-offset words of
+the spill-heavy drafts (sPCtrl_GetInstanceNames, sDataAccess_Common_RespCB, sPhonebook_BckGrndDwnldStorage). Empty
+arms: none real; the DataAccess_Init, VCard_ProcessThread and sNetAccess_UpdateThread hits are branches past a `mov
+#0` into a register the test already proved 0. Index forms: DataAccess_Call_ExportVCardCB (fixed), the `i = 0`
+store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNetAccess_RecvSermuxPorts.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
