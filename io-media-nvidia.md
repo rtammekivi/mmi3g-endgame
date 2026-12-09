@@ -166,6 +166,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   r13, r14, spans up to 25 statements) give 183 at best with a real shape; a dummy in r14 defined at the start of
   the `nv_sem_count` then-arm and used in the else arm after `m.arg[1]` (live uninitialized over the else arm)
   gives 165 with the pool in place, so a value the original keeps in r14 there is missing.
+  In that arm the original's r14 holds the `0x90` offset for `&v` and then `b`'s value for `m.arg[3]`, both
+  short rename picks, so the dummy only shifts regrename ticks. The original also stores call site -1 right
+  before the ok arm's `nv_sem_count` (`mov.l r9,@(r0,r15)` with r0 = 104), so that callee throws at both calls.
+  The draft without its `throw()` is 227: 225 with `-fno-rerun-cse-after-loop` (the best of 40 single flags), 222
+  with the r0-pinned failure stores. On the 185 draft, an opaque offset on the message's read of `a` so that it
+  doesn't go through `&a` (diagnosis only) gives 187, and a 40-flag sweep stays at 185.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -219,6 +225,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Expects on any one or two of the 18 conditions (with the trace guard) stay at 105; hard-register pins (r0-r14)
   on `fill` or on a zero for it stay at 105, a `mixer` local pinned to r3 gives 103.
   `int`/`void` on every callee and vtable slot stays at 105 or worse.
+  The remaining differences are rename picks: for example, the original has `nv_rect_state_a`'s address in r9,
+  so `memcpy`'s r8 load is scheduled above that call and `&b` comes after the first copy. Ours has it in r8.
+  Flipping the `shown`, std, aspect, render, slot and `running` tests (99-413), the bar rects through pointer
+  locals (474) and a 40-flag sweep don't help.
   The bar rects as struct copies (`nv_rect a = *nv_rect_state_a(...)`) give the same `memcpy` code; `sub` by struct
   assignment of `t`, an initializer, `t.set(...)` or `nv_rect_make` is 431-563.
   `bool` for the mixer's `dirty` byte (its own alias set) gives 110, `short`/`int` 368+, a `long` `mode` 105,
@@ -819,6 +829,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The two success returns reached through labels at the loop end or after the loop (288-295) do not help, nor
   do the `break`s as `goto out;` (287), the retry exit as `if (r != 0 && d->retry_once) { ...; break; }` (285),
   an `else` arm for the no-callback trace (287) or dropping `case 0` (343, shorter).
+  READ CD's error arms (`if (cb != 0) on_err; else trace`, reading `d->err_cb->cb` again for `this`), with the
+  `r == 0` return jumping to a label at the trace arm's `return 0x8000000a`, give the original's tail. That
+  includes the shared constant load and the `err_cb`/`cb` loads in r4/r3. They also move the spill slots
+  (281 halfwords, 156 normalized instructions against 115). `be` computed before the loop (301),
+  `do { } while (1)` (285), the two swaps in the other order (288) and `if (single) *count = 1;` (228 halfwords
+  but 172 normalized; the original stores `*count` unconditionally) don't help.
 - `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`, 58 halfwords, all in the first block;
   on_err as an `int` slot took it from 95, the error arms as `else if (cb != 0) on_err; else trace` from 88: the
   trace init then stores `x4` from the guard byte as the original does): the byte stores go in the original's order with the CDB in index order but `cdb[9]` third
@@ -877,6 +893,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Empty-asm dummies pinned to r8-r14 over every statement pair up to the `devctlv` call (for the r11/r12 pair)
   stay at 181 or worse.
   Dummies pinned to r0-r7 over the whole body (pairs up to 8 statements apart) stay at 181 too.
+  The open-retry loop's back edge after the trace is `mov #1,r2; tst r2,r2; bf`, a test of a constant 1 that
+  was never threaded. An explicit `failed` flag set in either arm (191-200), `while (failed)` with the flag set
+  before the loop (250), a `break` out of the loop (181) and `ok` as the loop flag (204) don't give it. Nor does
+  `-fno-thread-jumps` (244), although READ(10) in the same unit needs it.
+  Of 40 single flags, `-fno-cse-follow-jumps` gives 172 (170 with `-fno-strict-aliasing`) but reorders the
+  spill slots (68 normalized instructions against 46), so it is not kept.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
