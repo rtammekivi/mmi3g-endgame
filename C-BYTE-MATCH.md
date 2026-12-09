@@ -24,6 +24,9 @@ Under GCC 3.3 `-O2 -frename-registers` or `-O`, a single early mismatch cascades
 
 Before rewriting control flow or shuffling locals, verify every callee and parameter type against sibling units in the codebase. Type mismatches are the most common cause of "mysterious" `-frename-registers` and scheduling diffs:
 
+- **Missing argument**: a parameter register the original keeps live up to a call that our prototype doesn't pass
+  (a pointer built in the incoming `r5` with `add #4,r5` in place, ours in r2) is an extra argument: read the
+  callee's matched source. `nv_cfg_set(c)` was `nv_video_cfg_update(c, &p->port)` (`nv_video_cfg_set.cc`, 48 to 0).
 - **`void` vs `int` return type**: declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call). Sweep it per callee: `nv_h264_ctx_skip_mv.cc` went from 59 to 11 with one callee `void`.
 - **`long long` vs two `int`s**: on SH-4, 64-bit arguments change register/stack splitting and live ranges (e.g. `CNvAudioNVTI::a5` dropped from 25/192 diffs to 0 once its `(int, int)` pair became the real `long long` used by its sibling `Submit`).
 - **Argument order of a pointer call**: when a register-allocation diff ends at an indirect call, map each argument register and stack slot back to its value before trusting the draft's prototype: a forwarding call with its arguments permuted gives the same flow and only different registers (`nvma_vmix_render.cc`).
@@ -458,6 +461,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   order decides: the parameter inits all come before the helper body. Put the store into an argument, between the
   inits it goes after: `exec(&g, (g.busy = 1, a), b, ...)` (BssGap_CallLinkPolicySetCB, whose zeroed message struct
   also needed alias set 0 through a one-member union).
+- **Union member store blocking a load**: a store through a union member conflicts with loads of every type the
+  union contains, so a pointer load the original hoists above an `int` store sits after it in ours when the union
+  also holds that pointer type. Write the overlapping member as plain fields and reach the other view through a
+  cast pointer (capture start's stats against its notifier, `nv_capture.cc`, 25 to 15).
 - **One field in alias set 0**: when a stack struct's stores sit in the wrong order against neighbouring loads, a
   union around the whole struct can order all its stores too strictly. Wrapping only the one field
   (`union { void *p; } buf;`) puts just that store in alias set 0 (BssSppcrd_WT_CB_Reject, which also took a `zero`
@@ -1491,6 +1498,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   register. So a short-lived temporary in r2 where the original has r1 usually means the chain started in r1 before
   renaming, and the fix is upstream (reload/local-alloc order, which chain closes last), not in the statement
   using it.
+  The direct fix is a hard register for the chain's own value, the one regrename then has to leave: a zero the
+  original renames into r1 (ours r0, the first free) is `register int z __asm__("r0") = 0; *p = z;` with no asm
+  laundering, which starts the chain in r0 and lets regrename pick r1 (`nv_capture_stop.cc`). Pins to the target
+  register itself or with an asm launder shift other chains. A masked temporary the original keeps in r0 (`and
+  r4,r0; mov.b r0,@r15; mov r0,r4`) that ours renames to r1 matched as `register int t __asm__("r0"); t = c & -8;
+  c = t; id = t;` together with an r0-pinned zero for the address-taken `char id` (`nv_pes_parse.cc`).
   In SjLj C++ a call that may throw ends its basic block, so the chains after it are renamed in a block of their
   own: two chains swapped across a call (the one before it in r5, the one after in r4 where the original has r4/r5)
   are a callee declared `throw()` that the original could throw from. Dropping `throw()` costs no code when the call

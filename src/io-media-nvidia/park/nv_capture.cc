@@ -112,13 +112,8 @@ struct nv_cap {
     nv_sobj *sink;
     char pad378[0x394 - 0x378];
     char reset[0x3b0 - 0x394];
-    union {
-        nv_stats st;
-        struct {
-            char pad[12];
-            nedl_notifier ntf;
-        } n;
-    } u;
+    nv_stats st;
+    char ntfx[0x3f4 - 0x3ec];
     char cfgs[0x494 - 0x3f4];
     nv_vstd *std;
     char pad498[0x510 - 0x498];
@@ -151,7 +146,7 @@ int nv_port_free(void *p) __asm__("FUN_08151fa0");
 int nv_port_setup(nv_cap *self) __asm__("FUN_0809b1a0");
 int nv_port_alloc(nv_cap *self) __asm__("FUN_0809b4a0");
 nv_disp *nv_display_get(nv_cap *self) __asm__("FUN_0816cae0");
-int nv_cfg_set(void *p) __asm__("FUN_080a2d20");
+int nv_cfg_set(void *p, nv_vport *u) __asm__("FUN_080a2d20");
 int nedl_reset_a(void *p, int v) __asm__("FUN_080a0b20");
 int nv_stop_all(nv_cap *self) __asm__("FUN_0809d420");
 void nedl_free_bufs(nv_cap *self) __asm__("FUN_0809bf80");
@@ -182,23 +177,14 @@ static inline nv_trace *nv_trace_get(void)
         nv_trace *t = &nv_trace_obj;
         t->x0 = 1;
         t->x4 = 0;
-        t->level = 3;
+        register int three __asm__("r7") = 3;
+        t->level = three;
         t->size = 0x2000;
         t->buf = (char *)_Znaj(0x2000);
         nv_trace_guard = 1;
         atexit(nv_trace_tcf);
     }
     return &nv_trace_obj;
-}
-
-static inline int nv_port_differs(nv_cap *self, nv_vport *s)
-{
-    nv_vstd *cur = self->std;
-    if (s->force)
-        return 1;
-    if (s->en && s->std != cur->x4)
-        return 1;
-    return 0;
 }
 
 int nv_set_display_mode(nv_cap *self)
@@ -221,44 +207,26 @@ int nv_set_display_mode(nv_cap *self)
     return 0;
 }
 
-int nv_set_video_cfg(nv_cap *self, nv_vcfg *p)
-{
-    int changed = 0;
-    void *c;
-    int idx = p->idx;
-    if (p->port.force || nv_port_differs(self, &p->port))
-        changed = 1;
-    c = self->cfgs + idx * 80;
-    nv_cfg_set(c);
-    if (p->port.force)
-        self->std = (nv_vstd *)c;
-    if (changed)
-        nv_vip_reconfigure(self);
-    nedl_reset_a(self->reset, 1);
-    return 0;
-}
-
 int nv_capture_start(nv_cap *self, nedl_msg *m)
 {
-    int zero = 0;
+    register int zero __asm__("r9") = 0;
     self->running = 1;
     nv_stop_all(self);
-    self->u.st.start = 0;
-    self->u.st.elapsed = 0;
-    self->u.st.frames = 0;
-    self->u.st.dropped = 0;
-    self->u.st.vip_frames = 0;
-    self->u.st.x28 = 0;
-    self->u.st.x30 = 0;
-    __asm__ ("" : "+r" (zero));
-    self->u.st.pending = zero;
+    self->st.start = 0;
+    self->st.elapsed = 0;
+    self->st.frames = 0;
+    self->st.dropped = 0;
+    self->st.vip_frames = 0;
+    self->st.x28 = 0;
+    self->st.x30 = 0;
+    self->st.pending = zero;
     self->x538 = zero;
     if (__builtin_expect(self->sink != 0, 0)) {
         self->sink->vt->release(self->sink);
         self->released = 1;
     }
     nedl_free_bufs(self);
-    nedl_notifier *n = &self->u.n.ntf;
+    nedl_notifier *n = (nedl_notifier *)((char *)self + 0x3bc);
     if (n->obj && n->id != -1)
         n->obj->vt->notify(n->obj, n->id, 6);
     if (self->vip && nv_vip_start(self->vip, self->vip_arg, self->bufs) < 0)
@@ -271,24 +239,3 @@ int nv_capture_start(nv_cap *self, nedl_msg *m)
     }
     return 0;
 }
-
-int nv_capture_stop(nv_cap *self, nedl_msg *m)
-{
-    register char *b __asm__("r2") = (char *)self + 0x4fc;
-    __asm__ ("" : "+r" (b));
-    *(int *)(b + 44) = 0;
-    nedl_notifier *n = &self->u.n.ntf;
-    if (n->obj && n->id != -1)
-        n->obj->vt->notify(n->obj, n->id, 7);
-    if (self->vip && nv_vip_stop(self->vip) < 0)
-        nv_trace_print(nv_trace_get(), 1, s_stop_failed);
-    nv_stop_all(self);
-    nedl_reset_b(self);
-    if (__builtin_expect(self->sink != 0, 0)) {
-        self->sink->vt->release(self->sink);
-        self->released = 1;
-    }
-    nedl_free_bufs(self);
-    return 0;
-}
-
