@@ -546,7 +546,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   is not an `unsigned char` local, which SH promotes to SImode (a word slot), but a one-member struct
   `struct { unsigned char v; } i;` (QImode, never promoted). With it the plain `while` loop matched, where
   the word-slot draft needed `goto` loops and wrappers to get close (io-media-nvidia `mfs_set_param` in
-  `mediafs_2wire_input.c`).
+  `mediafs_2wire_input.c`). The same holds under 3.4 for a nibble stored by `mov.b` and reloaded with `extu.b`
+  (SmsPdu_DecodeAddress, 28 to 12 aligned lines).
+- **A statement after a loop that a zero-trip entry skips** (the entry test's `bt.s` jumps past it, the bottom test
+  and the `break`s land on it) is inside the guard of a do-while: `i = 0; if (i < n) { do { ...; i++; } while (i <
+  n); last = x; }`. A `for` loop followed by the statement has one exit label for all three.
 - **Byte spill slot (3.4) from a switch on a load**: a `mov.b` store of the loaded byte to a frame slot, `exts.b`
   for the compares and a later `mov.b` reload for `*last = ...` is no local at all: `switch (p[i])` with `*last =
   p[i];` keeps the byte a QImode temporary. A `char c = p[i];` local is promoted to SImode and spills to a word
