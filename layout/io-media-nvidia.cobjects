@@ -1464,6 +1464,7 @@
 08180d40 src/io-media-nvidia/nv_disc_read_lba.cc
 08180f00 src/io-media-nvidia/nv_str_icmp.cc
 08181100 src/io-media-nvidia/nv_fs_reader.cc
+08181a20 src/io-media-nvidia/nv_fs_bits_get_b.cc
 08181b60 src/io-media-nvidia/nv_fs_bits.cc
 08181e60 src/io-media-nvidia/nv_endian_val.cc
 08181f00 src/io-media-nvidia/nv_fs_mem.cc

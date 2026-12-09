@@ -2153,7 +2153,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (cse folds the pin) and lives too briefly to be pushed off r1/r2; lengthen a neighbour instead so the constant's
   pseudo overlaps it: a flag passed raw into an inline constructor that negates it (`state(c == 0)`, with `off`
   pinned to r1) stays live across the zero, and the three chains then rename in the original's order
-  (`nv_minirm_gpio_set.cc`, 4 to 0). Pins to the target
+  (`nv_minirm_gpio_set.cc`, 4 to 0). A reload after a call that renames to r11 where the original has r1 (the
+  chain sat in r1 before renaming, so it can't keep it) takes `register unsigned a __asm__ ("r2") = b->avail;`
+  (`nv_fs_bits_get_b.cc`). Pins to the target
   register itself or with an asm launder shift other chains. A masked temporary the original keeps in r0 (`and
   r4,r0; mov.b r0,@r15; mov r0,r4`) that ours renames to r1 matched as `register int t __asm__("r0"); t = c & -8;
   c = t; id = t;` together with an r0-pinned zero for the address-taken `char id` (`nv_pes_parse.cc`).
