@@ -36,31 +36,8 @@ struct nv_fifo_ops {
 };
 extern nv_fifo_ops nv_fifo_ops_obj __asm__("d_082c5438");
 
-struct nv_owner {
-    char pad0[88];
-    nv_fifo *fifo;
-    char pad5c[0x2c8 - 92];
-    int active;
-};
-
-struct nv_sync {
-    char pad0[28];
-    nv_owner *owner;
-    char pad20[68 - 32];
-    unsigned int pending;
-    unsigned long long read_fence;
-    unsigned long long write_fence;
-};
-
 void nv_fifo_wait(nv_fifo *f, int n) __asm__("FUN_081518e0");
 void nv_fifo_kick(nv_fifo *f) __asm__("FUN_081519a0");
-unsigned long long nv_fifo_fence(nv_fifo *f) __asm__("FUN_0814b960");
-
-void nv_fifo_wait_fence(nv_fifo *f, unsigned long long fence) __asm__("FUN_0814b0c0");
-
-void nv_sync_mark(nv_sync *s, unsigned int flags) __asm__("FUN_0814b140");
-
-void nv_sync_wait(nv_sync *s, unsigned int flags) __asm__("FUN_0814b220");
 
 nv_fifo *nv_fifo_open(void *dev, int size) __asm__("FUN_0814b2c0");
 nv_fifo *nv_fifo_open(void *dev, int size)
@@ -68,25 +45,16 @@ nv_fifo *nv_fifo_open(void *dev, int size)
     nv_fifo *f = nv_fifo_ops_obj.create(dev);
     if (!f)
         return 0;
-    {
-        register int ok __asm__ ("r0") = nv_fifo_ops_obj.bind(dev, f->chid, 1);
-        __asm__ ("" : "+r" (f) : "r" (ok));
-        if (!ok)
-            goto fail;
+    if (__builtin_expect(!nv_fifo_ops_obj.bind(dev, f->chid, 1) || !nv_fifo_ops_obj.bind(dev, f->chid, 2) ||
+                             !nv_fifo_ops_obj.bind(dev, f->chid, 4) || !nv_fifo_ops_obj.bind(dev, f->chid, 5),
+                         0)) {
+        nv_fifo_ops_obj.destroy(f);
+        return 0;
     }
-    if (!nv_fifo_ops_obj.bind(dev, f->chid, 2))
-        goto fail;
-    if (!nv_fifo_ops_obj.bind(dev, f->chid, 4))
-        goto fail;
-    if (!nv_fifo_ops_obj.bind(dev, f->chid, 5))
-        goto fail;
     NV_START(f, 0, 0x50, 1);
     NV_OUT(f, 0);
     NV_START(f, 0, 0x60, 1);
     NV_OUT(f, 4);
     nv_fifo_kick(f);
     return f;
-fail:
-    nv_fifo_ops_obj.destroy(f);
-    return 0;
 }

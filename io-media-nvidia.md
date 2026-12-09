@@ -1398,17 +1398,7 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   of `fourcc`, `rect`, `s`, `src` at entry, the `ret` declaration place and the default arm's `ret` launder or order
   don't move the arms' scheduling), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
   draft, frame 68 vs 52),
-  `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation),
-  `FUN_0814b2c0` (`nv_fifo_open.cc`: register renaming in the pushbuffer emits; only the first `NV_START` block's
-  picks differ, the second matches. b27: Ghidra's `||` chain of the four binds with one `destroy` is 103, without
-  the `dev` asm use 31; b28: the callers' `(dev, size)` prototype, `size` unused, keeps 26 and 31; b29: without
-  the asm the `1` takes r9 as in the original and only renames differ; `__builtin_expect` on the `NV_START` and
-  bind tests and r0-r7 pins on the first block's `free`, `put`, constant and zero stay 26-31; b30: the first block's
-  picks are all one register higher in the original, as if its wait arm (call address r3) were renamed before the
-  block; that arm as an `if (0) { w1: wait; goto c1; }` ahead of the test splits the shared `#1` (59). b37: 4 halfwords: without the `dev` asm use, the
-  first bind's result in an r0 local tied to `f` (`__asm__ ("" : "+r" (f) : "r" (ok))`) adds a copy regrename ticks,
-  which fixes the one-higher picks; left are the test block's `free` load (r0 for the original's r2) and the destroy
-  arm's address (r3 for r0); a pinned bind address in r1 is 6.
+  `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation).
   Swap and flip sweeps: `nvma_surface_blit.cc` 312 to 296.
 
 ## NVMA device, errors and objects (0x8150160 on)
