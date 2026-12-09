@@ -1117,46 +1117,6 @@ differs from its first loop on: the original keeps `freeSvc` (8) in r12 and spil
   Retry (unpark-pss-b18): removing any one of g_gpi.c's three dummies is worse (38-44 aligned lines against 36).
   Retry (unpark-pss-b27): asm-use sweep, a use of `best` after line 51 gets 41 to 38.
   Retry (unpark-pss-b36, out/wip/unpark-pss-b36/g_gpi.c): the line-71 dummy without its `r4` pin, 36 to 29.
-- obsrv_event (0820f0f4, the OBEX server event handler, C in out/wip/btprof, 864 of 852 halfwords, ~270
-  register-exact ops off): the outer switch on `ev->type`, its case order (2, 4, 9, 10, 11, 12, 14, 3, 5) and the
-  inner switches match. `p` is a local because `obsrv_destroy(&p)` takes its address. Uses its own `struct obsrv_e`
-  view (fields at 0xb0-0xe4, 0x124-0x248) rather than obsrv.h. Type 10 sub 5 needs one constant per case
-  (`case 0x40: a = 0x40;`), which keeps the compare tree; type 10 sub 6 is the byte-table switch in that order.
-  Left: the type 4 app-parameter loop (the original computes `i + 1` and `i + 2` up front and addresses the local
-  through `&s`), the type 10 sub 1 branch order and its tails, which the original crossjumps into type 11's
-  `state = 3; obsrv_close(p)`, and the scheduling in type 3. Not yet swept.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) is 191 aligned
-  lines at best (`max-cse-path-length=6`), no structural change.
-  Retry (unpark-pss-b28, out/wip/unpark-pss-b28/obsrv_event.c): obsrv_close is `void` in its two matched callers; the
-  draft's `int` declaration made it 200 aligned lines, `void` 189. `int` callback types change nothing.
-  Retry (unpark-pss-b31, out/wip/unpark-pss-b31/obsrv_event.c): the jump table puts the body after case 2 at `ev->type
-  == 5` and the last one at 4; the draft had the two labels swapped. Fixed, still 189.
-  Not rewritten in unpark-pss-b32: the original funnels the `code = k` arms into one shared `obsrv_notify(p)`
-  call (0x794) with `p` reloaded into r4, and keeps two jump tables inside the code; a rewrite starts there.
-  Retry (unpark-pss-b34, out/wip/unpark-pss-b34/ob8.c, 109 aligned lines): the shared notify comes from crossjumping:
-  `obsrv_notify(p)` written in both case 2 arms, each type 10 sub 1 arm with its own `state = 3; obsrv_close(p)`,
-  `unsigned int state`, type 4 as `if (obex_srvSend(...) != 0) code = 16; else {...}`, type 11's `f6c` test first
-  with the respond test inside, `case 0x43` before `case 0x41` in type 10 sub 1 (189 to 122), and the app-parameter
-  loop with `i + 1`/`i + 2` locals at the top, `s->v = s->b = 0` inside the helper and `len2 == len` (109). Left:
-  the loop swaps `i` and `data` (original r10 and r9), loads `len` before `len2` and places the `d[i] == 9` test
-  after the 8 arm, r2/r3 swaps in the type 10 arms, the type 3 block and the tail pool and table order.
-  Retry (unpark-pss-b35, out/wip/unpark-pss-b35/ob9.c, 59): the type 3 block reads the event, not the server:
-  `ev->f224`, `memcpy(p->f128, ev->f124, ev->f223)`, `ev->f124[0]` and `ev->f223` (the original's `add r4,r9`
-  bases are the incoming `ev`; obsrv_evt gains f124[0xff]/f223/f224), 109 to 67. Its tail keeps `&p->code`
-  (p+0x7c) in one register across the `b`/`f88` arms, whose `f88` stores crossjump: `p->code = 15;` then a local
-  `struct obsrv_res { int code; int a; void *b; int f88; } *r = (void *)&p->code` for the rest (60; the union
-  `a` store through `p` has alias set 0 and forces a reload of the address-taken `p`), and `tmr.cb` stored before
-  `tmr.ctx` (59). Left: the app-parameter loop as before, r2/r3 swaps of `p` and `p + 64` in type 10 and in the
-  type 3 tail (the original's `r` is r3), and the case 9 `ev->sub` and type 10 sub 6 byte-table switch indexes in
-  r4 where ours uses r2.
-  Retry (unpark-pss-b36, out/wip/unpark-pss-b36/obsrv_event.c, 6): the app-parameter loop body is a `switch (d[i])`
-  with cases 8 and 9 (59 to 35); type 5 sub 5 tests `ev->len2 == (len = ev->len)` with the function's `len`, shared
-  with sub 1 (16); type 14 stores `state` before `code` (10); the type 3 tail declares `r` before `p->code = 15` (6).
-  Left: the original extends `len` into r1 and copies it to r12 after the `bf`; ours keeps the shared `len` in r8
-  since sub 1 holds it across memcpy. A separate sub 1 variable, a block-local, either compare order or `ev->len`
-  twice loads `len` before `len2` (16-26). The tail's `r` is r3 as in the original but built as `p + 124` before
-  the store; declared after the store it is `(p + 64) + 60` in r2. A `char *` view of p+64, `r->code = 15` and
-  direct field stores are worse.
 - sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.

@@ -608,6 +608,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `if`/`else if` places the second test after the first arm; `switch (d[i]) { case 8: ...; break; case 9: ...;
   break; }` gives the original's compare-both-then-branch order and its loop registers (obsrv_event, 59 to 35).
   Assigning inside the test, `x == (len = y)`, makes `len` the canonical copy for cse instead of `x`.
+- **A compared value extended into a scratch register and copied after the branch** (`extu.w r1,r1; cmp/eq r2,r1;
+  bf; mov r1,r12`, where ours extends straight into a long-lived variable's register): the value is a short-lived
+  hard-register local of the scratch register, with the other operand read first in a comma expression, `(b = ev->len2,
+  a = ev->len, a == b)` with `register unsigned a __asm__("r1")`; the inline taking `a` gets its own copy. A plain
+  local or either compare order loads the operands the other way round (obsrv_event).
+- **A view pointer built from the store's address register** (`add #64,r1; mov.l r2,@(60,r1); mov r1,r3; add
+  #60,r3`, ours `p + 124` before the store): store through the object, then set the view and store the same value
+  again through it, `p->code = 15; r = (struct res *)&p->code; r->code = 15;`. cse builds `r` from the address
+  of the first store and deletes the second (obsrv_event).
 - **Loop weight in global-alloc priority (2.95)**: the ref counts global alloc sorts by are recomputed after sched1,
   weighted by the loop notes around each insn (an insn sched1 moves past a loop note changes weight), so anything
   inside N nested `do { } while (0)` blocks gets weight `N + 1`: wrapping a single isolated assignment (`i = 27;`) or
