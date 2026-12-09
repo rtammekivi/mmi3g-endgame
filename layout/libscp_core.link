@@ -240,6 +240,7 @@ object gcfrouter .text 00008c70 00009034
 object memmgr_release .text 00009288 00009310
 object router_sendmsgbuf .text 00009478 00009504
 object chan_notifyall .text 00009504 00009580
+object router_sendbuilt .text 0000978c 0000982c
 object gcfrouter_query .text 0000b008 0000b04c
 object memmgr_release_checked .text 0000b04c 0000b080
 object gcfrouter_init .text 0000b39c 0000b400
@@ -279,6 +280,7 @@ object gcfmem .text 00015440 00015a10
 object gcfdecollator .text 00015a10 0001603c
 object msgdata_free .text 0001603c 000160c4
 object decollator_setcb .text 000162b4 000162d8
+object msgqueue_pump .text 00016bac 00016c4c
 object cdchannel_wake .text 00016c4c 00016c98
 object hostagent_setsamhandle .text 00016dd0 00016df0
 object hashmask .text 000174d4 00017534
