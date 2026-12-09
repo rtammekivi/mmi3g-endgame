@@ -364,41 +364,6 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   original's `call` in r13 with `ret` spilled means one more call-crossing pseudo held r12 before them: its
   handlers keep frame addresses (`r14 + 0x100`, `+ 0x11c`) in r12 across their calls. The draft is also 122
   halfwords short, so the handler bodies come first.
-- PB_GcfMsgMgr_Call_GetStorageTypesCB (08055c68, C in out/wip/pss-low18, sPhonebook_GetStorageTypes,
-  sPhonebook_PhoneGetPhonebooks and sPhonebook_DAGetPhoneBooks inlined, `const` pb on all three): right size,
-  register-insensitive 15 opcodes, all from `i = 0` of the storage loop. The original stores it after the support
-  loop as `mov #0,r7; mov.l r7,@(r0,r14)` (index form, an output reload of the spilled `i`) and compares `r7`;
-  `unsigned int i = 0` at the declaration stores it in the prologue and reloads it for the test, `for (i = 0;
-  ...)` gives the base form `mov.l r0,@(8,r7)` with a fresh zero for the compare (19 opcodes). `i = 0` before the
-  support loop, `i = k = 0`, `while`, `do`/`while` with an entry test and `i` as the support loop counter (index
-  form after the loop, but `i` in memory inside it) tried. `storageList` has to be `long *` or an enum pointer
-  so that the found loop's `storageList[i]` load is hoisted past the `int` stores. In ours the `for` form's
-  `(set i 0)` gets its value reload in r0 and the base-form address in r7, and postreload turns the compare's
-  reload of `i` into `mov #0,r2`; the original's value in r7 with an `r0` index address looks like `i` copied from
-  another zero register. `i = 0; for (; ...)`, `while` with `i++` at the end, `i` declared in an inner block,
-  `int i`, `numStorages > i`, and `k = i = 0`, `found = i = 0`, `queried = i = 0`, `numPhonebooks = i = 0`
-  tried (15 to 31 opcodes).
-  Round a19: block-scoped counters for the support loop and the inner `k` loop (67 aligned) and
-  `pb->numStorages > i` (21) are worse.
-  Round a30: the Ghidra decompile has the draft's structure; not rewritten.
-  Round a33 (out/wip/unpark-pss-a33): `i` uninitialised and set from a pinned zero before the storage loop,
-  `{ register unsigned int z __asm__ ("r7") = 0; __asm__ ("" : "+r" (z)); i = z; }`, gives the original's index-form
-  store and r7 compare: 15 raw, 13 aligned (from 98/19). Left: the `mov #5` and `mov #3` blocks take r3/r7 where the
-  original uses r2/r1, and the found block's `i = 0` store uses the index form where the original has `mov #0,r7`
-  and the base form via the r3 address it keeps for the `@(8,r3)` load.
-  Round a34 (out/wip/unpark-pss-a34/PB_GcfMsgMgr_Call_GetStorageTypesCB-pin.c, 12 raw, 10 aligned): `ret = 5` and
-  `ret = 3` from pinned `r2` locals (`register int v __asm__ ("r2") = 5; __asm__ ("" : "+r" (v)); ret = v;`) fix
-  the two constant registers; the `ret = 3` pin alone is 13, the `ret = 5` pin alone 598. Left: the original
-  reloads `r14 + 0x13c` once into r3 for the `found = 0` store and the `i` load (`@(4,r3)`, `@(8,r3)`); ours
-  reloads it per insn and reload_combine turns each into an `@(r0,r14)` index form.
-  Round a35 (out/wip/unpark-pss-a35/PB_GcfMsgMgr_Call_GetStorageTypesCB-list.c, 11 raw, 9 aligned): `ret`, `found`,
-  `i`, `queried` are spilled pseudos at 0x13c-0x148 (a local struct for them is 150 off). With `long *list =
-  pb->storageList;` read before `found = 0` the `found` store sets the `r14 + 0x13c` base and the `i` load inherits
-  it (`@(4,rB)`, `@(8,rB)` like the original), but the base is r0 and the zero r2 where the original has r3/r7.
-  Those are reload registers: every insn may use the whole spill set ({r0,r1,r2,r3,r7} here) minus the registers
-  holding live pseudos, handed out round-robin after the last fresh pick, so the original sits two picks further on
-  (block A's base is r7 for its r1 the same way). Dummies holding r0 and r2 over the store give r3/r7 but their asm
-  uses stop the inheritance; dropping any of the a33/a34 pins is worse (13-610).
 - DeviceData_Init (0807a6b4, 0x1160 bytes, sDeviceData_GetConfigParams inlined; unfinished draft in
   out/wip/pss-r1c/DeviceData_Init.c: struct, externs and the inline up to PreferredServiceOrder written, not yet
   compiled). Shape of the rest, from the asm: it is Phonebook_Init's pattern with `calloc(1, 0x748)` instead of

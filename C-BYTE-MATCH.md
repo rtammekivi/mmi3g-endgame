@@ -2532,6 +2532,11 @@ neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvm
   register not holding a live pseudo, and `allocate_reload_reg` walks them from `last_spill_reg`, which only fresh
   picks advance (inherited reloads don't). A reload register two steps off the original's is two fresh picks
   missing earlier in the function, not a register the insn could not use (PB_GcfMsgMgr_Call_GetStorageTypesCB).
+  Each missing pick is a dummy: the `"=z"` dummy (`{ register int z __asm__("r1"); __asm__ volatile ("" : "=z"
+  (z)); }`) adds one, and `__asm__ volatile ("" : "=r" (v));` on a spilled variable just before its next store
+  (`found = 0`) adds another and keeps the base inheritance the store sets up. Sweep the `"=z"` dummy over every
+  statement first, then try the `"=r"` one at the top of the block that is still off (GetStorageTypesCB: 11 to 5 to
+  0 with one `"=z"` at the loop top, one `"=z"` plus `"=r" (found)` at the top of the else arm).
 - **Slot sweeps for allocation-order misses**: put a marker after every statement and try, per slot, a run of N
   empty `__asm__ volatile ("")` (N in 1..19), a hard-register dummy set at one slot and used at a later one (every
   pair, each register), and an asm use or `"+r"` of each local. Each variant compiles in a tenth of a second, so a
