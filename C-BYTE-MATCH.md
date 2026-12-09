@@ -1213,6 +1213,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   register). The original's register for the earlier store's constant means that store came last in the RTL:
   put it last in the source and give it a type of its own alias set (`long *st` among `int` fields) so sched2
   still issues it first (`nv_asf_parser_object.cc`: `x1b8 = 0; x120 = 1; *st = 3;`).
+- **A store run whose base and constant registers swap (regrename) while sched2 sets the order**: same-alias-set
+  stores through two bases keep their RTL order, so the order that gives regrename the original's picks (the
+  constant's store after the last store through the other base, so the constant's chain renames first and takes
+  r0) issues wrongly unless that store has an alias set of its own. `*(volatile long *)&x100 = 1` placed after
+  `xf8 = 0` is issued before it, `volatile` casts on the later fields order them against each other and the float
+  store. A cast-`volatile` store is not the same as a `volatile` field: the field form keeps a MEM_EXPR and
+  schedules differently (15 against 0). Sweep store order jointly with per-store type (plain, `volatile`, `long`,
+  `volatile long`): 12 orders x 1024 types found it after volatile-only sweeps over all 720 orders did not
+  (io-media-nvidia `nv_mpa_src_start.cc`, 2 to 0).
 - **GCC 2.95.3 SH4 `OPTIMIZE_MODE_SWITCHING` block shift (all later pseudos promoted to global-alloc)**: on SH4,
   `toplev.c` runs `find_basic_blocks` + `life_analysis` both before and after `combine_instructions`, and
   `flow.c:allocate_reg_life_data()` does not reset `REG_BASIC_BLOCK(i)`. When `combine` folds away a dead branch

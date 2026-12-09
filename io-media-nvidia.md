@@ -551,18 +551,10 @@ to 195, and `long x100`, 171 to 169), and no `else` initialiser, `||` merge or `
   `nv_mpa_src_time.cc` (get time, 0x80ef540): the frame-time helper is a free inline taking the header's format
   part (`hdr + 8`, the `0x17c` anchor) before the frame count, so the anchor is set up ahead of the count load in
   both arms and only the arms' loads stay out of the cross-jump.
-  Parked in `src/io-media-nvidia/park/`: `FUN_080ef3e0` (start, `nv_mpa_src_start.cc`, 2 halfwords): sched2
-  ties. Only `xfc` and `x104` volatile, with `x100` and `x104` stored through cast `this + off` pointers (no
-  MEM_EXPR), give the `add r8,r5` slot: the `xf4` store then has fewer dependents than the `0xfc` base add. Left:
-  the speed store (`fmov fr0,@r7`) issues after `x104` where the original has it before; at that cycle both have
-  priority 1 and the speed store is data-dependent on the `fmov` load, so `x104` wins the class test. Swept: each
-  field plain, volatile, cast or cast-volatile (4^5) with a plain or volatile speed at positions 0-5, and
-  `may_alias`/`volatile may_alias` casts for every field with the speed at 2-5; making `x104` depend on the speed
-  store raises the `fmov` load's priority above the `xf8`/`xfc` stores (5-7). An empty `asm volatile` right before
-  the `x104` store puts the speed store first, but then `xf8 = 0` issues ahead of `x100` (2; all 720 orders with
-  one or two barriers), or in the original order the `0xbc` base and the `1` swap r2/r0 (7; field forms, pins of
-  either and the greedy pin/asm sweep don't swap them). Earlier: 720 store orders, a union or sub-struct speed, base
-  locals, zero locals, and a `may_alias` sweep over every field;
+  `nv_mpa_src_start.cc` (start, 0x80ef3e0): the speed reset stores `xf4`, `xf8` plain, then `x100` through a
+  `volatile long` cast, `xfc`, the speed and `x104` through `volatile` casts (the fields themselves not
+  `volatile`).
+  Parked in `src/io-media-nvidia/park/`:
   `FUN_080ef880` (set speed, `nv_mpa_src_speed.cc`, 94): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before
   the speed read. `x100` is stored before `xfc` in both constant arms and the rounding test is `a != q * b`; the
   original keeps `x100 = q` inline and the `+ 1` out of line (`bf`), which `==` forms, expects, `a % b` and a
