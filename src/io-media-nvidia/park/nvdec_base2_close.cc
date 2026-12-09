@@ -146,9 +146,11 @@ int fp2_dec_data(Fp2Media *m, Fp2Req *r)
             if (!((unsigned)err >> 31)) {
                 if (r->buf->x16) {
                     fp2_base_err(m)->Data(r->buf);
+                    __asm__ volatile ("" : : "r" (m));
                     return 0;
                 }
                 fp2_base_err(m)->Underrun();
+                __asm__ volatile ("" : : "r" (m));
                 return 0x80000013;
             }
         }

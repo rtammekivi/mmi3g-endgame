@@ -25,6 +25,12 @@ nineteen others; a swap sweep in between (no call statement moved) took `nv_mpeg
 `"+m"` laundering forces the variable into a frame slot: `nv_nav_spu.cc` 109 has an 8-byte frame where the original
 has 4 (`n` spilled, `e` in a register; with only `n` laundered it is 122). The store-across-call audit flags most of these drafts, but nearly all flagged tokens are stack-slot offsets shifted by a different frame
 layout, not stores on the other side of a call.
+b33 ran a greedy source-mutation sweep (`out/wip/unpark-iom-b33/mut.py`: `if`/`else` and early-return arm swaps
+with the expect inverted, loops tested at the bottom behind `goto`, an asm use of each local after each statement,
+adjacent non-call statement swaps, declarations hoisted to the top, expects added or dropped, asm lines dropped;
+three rounds) over the 19 drafts under 40. Besides matching `nv_dev_fwd13.cc` it moved `nvdec_base2_close.cc` 14
+to 9, `nv_sei_mcts.cc` 32 to 30 and `nv_navctx_ifo_load.cc` 62 to 60 (asm uses, now in the drafts); the other
+sixteen stay at their counts below.
 
 ## Code shared with other binaries
 
@@ -598,6 +604,9 @@ layout, not stores on the other side of a call.
   combinations) and all 24 fill-store orders don't move them. In `-dn` the fill pointer's chain (r1 before
   renaming) takes r11 as the lowest free register with tick 0, so the original either had a rename into r11
   earlier (a copy cprop later deleted) or the pointer's pseudo in r11 before regrename.
+  b33: the release block's call address takes r8 where the original has r13 even without the asm use of `out`
+  (8); the `r < 0` and no-memory tails as `goto` targets in either order, or the success fill inside `if (d != 0)`
+  with the no-memory tail after it, are 8-15.
   b23: real `CBuffer` virtuals (`int`/`void` add_ref and release) are 17-21; replaying the ticks, the second
   unlock tail must be renamed before the first and the release address still lands in r8, not r13.
   b24 (2 of 208): asm uses of `n` and `out` after the failure arm's unlock (17 to 8 to 2). Left: the release
@@ -737,6 +746,8 @@ layout, not stores on the other side of a call.
   `i * 8` shifts, `+=`, `do`/`while` forms, a shift local, `p[i]`, an `int` counter and eight outer-loop shapes.
   `NvAStr::p` must be `const char *` so it doesn't alias `cur`. No closer either: `v` declared outside the loop,
   `for (; n != 0; n--)`, `q += 8` after an in-place swap, `n > i` in the byte loop or any compare operand flip.
+  b33: the outer loop as `do`/`while (--n != 0)`, tested at the bottom behind `goto test`, or `n++; while (--n !=
+  0)` is 61-98; `while (n-- != 0)` is the same 10.
   The matched ReadDWords unit (`nv_asf_parser_dwords.cc`) taken verbatim with `unsigned long long` is 16 (its
   `NvRead(p, v, n = sizeof(T))` with `i * 8`, no dummy), and a hard-register pin of any local (r0-r14) is no closer.
   b24: real `NvAsfStream` virtuals, pointer-before-value stores and asm uses of each local after each statement stay
@@ -1396,7 +1407,7 @@ layout, not stores on the other side of a call.
   and `unsigned short` `w`/`pitch` are 201-233),
   `FUN_08153560` (`nv_gr_init.cc`: submit/load addresses preloaded into r13/r8 before the `FUN_081519a0` call; b31: the order bind, set_dst, load, submit, store is 21,
   every order of the five stores stays 21, an r14 pin on the base alone 24, and pins on top of the 21 don't help;
-  the original's pool loads submit first).
+  the original's pool loads submit first; the draft in `park/` now has that order).
 - `FUN_08154e00` (nv_gr_bind) needs its floats set as v[4], v[0], v[1], v[5], v[2], v[3]. `FUN_081565e0`
   (`nvma_vip_alloc.cc`) reads `v->w`/`v->h` in the expressions, `v->pitch * v->h`, and frees and returns in the
   failed-allocation arm (no `goto`). Left in asm: `FUN_08155400`
@@ -1413,7 +1424,8 @@ layout, not stores on the other side of a call.
   b31: an `unsigned hi` local gives the original's copy but scores 32-34, and r0-r14 pins on the draft stay 9;
   b32: the original's `*ts` value is the stored pair itself (no reload), `t = (u64)x4 << 32; *ts = t;` with an asm
   use of `x4` before `*ts = t | x0` gives its `x4` copy into the pair (32), but `x4` then takes r0 and the `ents`
-  reload goes `@(r0,r7)`; volatile `*ts` stores or reads, word stores of `*ts` and an r2-pinned `x4` are 13-66),
+  reload goes `@(r0,r7)`; volatile `*ts` stores or reads, word stores of `*ts` and an r2-pinned `x4` are 13-66;
+  b33: the `t` pair with asm uses of `t`, `ts` or `x4` between its two stores is 22-51),
   `FUN_08156860`
   (`park/nvma_vip_capture.cc`: registers, 0x8000 loaded twice; m4: the original stores `misses = 0` before the
   blit call, but that order is 110 and a swap sweep on it 107).
@@ -1764,7 +1776,9 @@ layout, not stores on the other side of a call.
   tail in an `if (0) { nosink: ... }` block at the top of the sink arm, reached by `goto`, renames that tail
   before the write block and fixes the sink test, the `>> 31` test and the data test, 14; left: the call and vptr
   registers of the Data, Underrun and Error tails; `if (0)` placements of those three tails (915 variants) are
-  21 or worse), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`, 171: the colour
+  21 or worse; b33: asm uses of `m` after the Data and Underrun calls, 9; left: the Data tail's call address
+  renames to r9 where the original reuses `m`'s r10 once it is copied to r4, and the Underrun/Error tails follow;
+  the Data and Underrun arms in either order, with `else` or as early returns, are 11-35), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`, 171: the colour
   word is the by-value `fo_nibs` bitfield struct the device forwarder 18 draft passes, read as `col.n3` etc.; the
   original copies the last stack argument to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
   register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, a `col` local, store orders and `-fno-rename-registers`
@@ -1978,7 +1992,8 @@ layout, not stores on the other side of a call.
   test expands as `sign_extend (mem)` and reloads the field where the original extends r7 again, which keeps
   `mb + 4` live and shifts the arm registers; a local `t`, casts, `switch` forms and `?:` don't help; b26: the
   original crossjumps the two table arms into one `sts macl; add; mov.l @(r0,r3)` tail, but an entry pointer with a
-  shared `part = t->part` or `(table - 32)[type]` is 41-45 and C 15),
+  shared `part = t->part` or `(table - 32)[type]` is 41-45 and C 15; b33: either range test's arms swapped, the
+  `== -2` arms swapped, `(unsigned short)(type - 32) <= 4` ranges and a `?:` for the last two are 15-68),
   `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
   saved register), `nv_h264_cabac_cbf_cac.cc`
   (`FUN_081da840`, chroma AC coded_block_flag, 170 of 352: size and flow match; `k` and the `0x100` flag sit one

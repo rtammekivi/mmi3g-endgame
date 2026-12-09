@@ -2479,6 +2479,12 @@ neighbours' plain flags too, then combine the shapes. nv_ps_stream_deliver.cc sa
 -fno-expensive-optimizations`; on the plain flags `start = buf; p = buf;` (the store before the copy keeps `p` and
 `buf` apart, so `end = buf + size` reuses `buf`'s register and `p` takes r8) gave 25, and with `n += (p - local) -
 cnt` and the `__builtin_expect` dropped it matched, where each of those alone was 51-64.
+Run the structural shapes as a generic mutation sweep too, not only by hand: one generator that swaps every
+`if`/`else` and early-return pair (inverting a `__builtin_expect`), moves each loop test to the bottom behind a
+`goto`, adds an asm use of each local after each statement, swaps adjacent non-call statements, hoists each
+declaration and toggles each expect, applied greedily, costs a few minutes over twenty drafts. It matched
+io-media-nvidia `nv_dev_fwd13.cc` with an arm swap no hand round had tried. Brace single-statement bodies first,
+or a text-based generator misses the loops and arms written without braces.
 An operand-flip sweep is cheap and mechanical: flip each comparison in the draft alone (`a < b` to `b > a`,
 `x != y` to `y != x`), keep the best and repeat. A chain of member-against-parameter tests written `n != arg ||
 this->a != a || ...` against the original's `cmp/eq` order took io-media-nvidia's video player select from 47 to 6
