@@ -66,6 +66,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   statement moves past another: computing a flag before the next byte load (`cr = ...; c = buf[1];` rather than
   after it) lengthens the flag's range and gives the pointer the lower register (SermuxLink_Receive). A byte the
   original tests and masks without an `extu.b` is a `char` local, stored back as `buf[1] = c & 0xef`.
+- **A struct address built in a scratch register, then copied**: `mov r14,r1; add #96,r1; mov.l r9,@r1; mov r1,r11`
+  (an 8-byte ADDRESSOF struct, its first field stored through the purge temp, the rest through the copy) where ours
+  keeps one register: cse2's `make_regs_eqv` makes the later address pseudo canonical only if its last use (counted
+  before cse2 deletes anything) lies past the current cse block. A dead read of the struct after a later label does
+  it: `case 0: if (resp.result != 0) ret = 0;` with `ret` already 0 there, which cse2 then deletes. The single-use
+  temp of the other struct is still merged, so that struct gains refs and ranks higher in global allocation
+  (DD_PhoneRegisterEvents_Call; `-fno-rerun-cse-after-loop` gives the same copy but changes the matched neighbours).
 - **Frame slot order**: spill slots are handed out in pseudo order, so an inline's parameter order (`(p, hdr, q)` for
   slots `@20 p, @24 hdr, @28 q`) and the declaration order of its locals set them.
 - **A `ret` spilled where ours keeps a callee-saved register**: look for a value the original keeps in a callee-saved

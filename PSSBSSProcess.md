@@ -917,19 +917,6 @@ sPhone_OpenCallback 1060 to 961. No other draft moves.
   block); volatile only in the two tests or the cse path flags don't get below 101. Retry 3: a non-volatile
   draft with every cse/ifcvt/crossjump flag and path lengths 1-11 gives 106 at best (`-fno-cse-follow-jumps`), and
   a greedy asm-block search on `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
-- DD_PhoneRegisterEvents_Call (08087bf8, C in out/wip/pss2): 116 halfwords, register pressure: ours spills `prefix`
-  to the frame and sets `ret = 2` in the prologue, where the original keeps `prefix` in r13 and sets `ret` (r8) in
-  the null-test delay slot, reusing r11 (`events`) for `&resp`. A `||` null test gives movt/or; split tests, a
-  switch on the Send result, a `void *` first parameter, an early `return 2` and other `ret` placements tried.
-  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_ddreg.c): a greedy search of barrier-free hard-register dummies
-  (an uninitialised input or a def/use pair per statement, variable and register; r8/r11-r13; `sweep.py`/`greedy.py`
-  there): 116 to 50 (r8 on `prefix` and `m`, r12 on `ret`, r13 on `events`), then flat.
-  Retry (unpark-pss-b14): a `-fno-if-conversion` file flag keeps `ret = 2` out of the prologue and `prefix` in r13
-  (93 raw, 26 aligned); `ret` then shares r11 with `events` and the m test becomes `bf.s`/`bra`. Adding
-  `-fno-rerun-cse-after-loop` gives `ret` r8, the `bt.s`/`mov #2,r8` slot and the original's `mov r1,rN` copy of
-  `&resp` (66 raw, 34 aligned), but the null-test error block moves to the end (crossjumped onto the init-failure
-  call instead of the reverse) and prefix/events/name shift one register. `||` tests give movt/or under every flag
-  set; a `pr = &resp` pointer, store and declaration orders and an early `return 2` change nothing or are worse.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
