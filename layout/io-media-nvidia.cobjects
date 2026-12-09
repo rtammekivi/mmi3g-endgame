@@ -1308,6 +1308,7 @@
 08159960 src/io-media-nvidia/dsp_md5.cc
 08159ba0 src/io-media-nvidia/dsp_md5_sum.cc
 0815bc20 src/io-media-nvidia/nvrm_client.cc
+0815bda0 src/io-media-nvidia/nvrm_open.cc
 0815bf80 src/io-media-nvidia/nvrm_client_list.cc
 0815c0a0 src/io-media-nvidia/nv_rm_clidev_map.cc
 0815c280 src/io-media-nvidia/nv_rm_clidev_mem.cc

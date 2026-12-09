@@ -2519,6 +2519,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   declared after the call it must follow) and use `zero` explicitly: cse never puts a hard register in place of a
   constant, so each `= 0` the original takes from it (a stack argument, a member store, a field store inside an
   inline helper, through an extra parameter) has to name it (`nvti_atapi_disable.cc`, 14 to 2).
+  The same pin splits one zero the original reuses from a fresh one: `nvrm_open.cc` stores a struct field from the
+  first `devctl`'s zero argument (r9) but passes the second `devctl` a new `mov #0`; with `register int zero
+  __asm__("r9") = 0;` before the first call, `zero` as its argument and in the field's initialiser, and a plain `0`
+  for the second call, cse leaves the second constant alone (the zero block then matches).
+- **A `nop` right after a load whose result is tested** (`mov.l @(4,r15),r0; nop; cmp/eq #2,r0`, none in the
+  original): the high word of a `long long` read as `(int)(v.a >> 32)` is a DImode load split after reload, and
+  the dead low half leaves a `nop` insn. Read the word itself, `((int *)&v.a)[1]` (`nvrm_open.cc`, 17 to 0 with
+  the pin above).
 - **`mov #N,rX; add r15,rX` where the original has `mov r15,rX; add #N,rX`**: the frame address `&local + N` was
   hoisted out of a loop by gcse's PRE (`-dG`: `PRE/HOIST: edge`), so its pseudo is a REG_EQUIV that reload
   rematerialises constant first; computed in place it is `mov r15; add #N`. Pinning the argument register or
@@ -2695,6 +2703,11 @@ neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvm
   (`found = 0`) adds another and keeps the base inheritance the store sets up. Sweep the `"=z"` dummy over every
   statement first, then try the `"=r"` one at the top of the block that is still off (GetStorageTypesCB: 11 to 5 to
   0 with one `"=z"` at the loop top, one `"=z"` plus `"=r" (found)` at the top of the else arm).
+- **Greedy mutation sweeps stall on plateaus**: most single mutations leave the count unchanged, and many leave
+  the code unchanged too. Keeping a beam of the best few variants, deduplicated by their generated asm rather than
+  their source, explores the plateau without filling the beam with no-ops; over 16 io-media-nvidia drafts under 40
+  it found nothing a greedy pass had missed, so treat a flat beam as a sign the fix is structural (block order
+  before regrename, a missing reload pick), not a statement shape.
 - **Slot sweeps for allocation-order misses**: put a marker after every statement and try, per slot, a run of N
   empty `__asm__ volatile ("")` (N in 1..19), a hard-register dummy set at one slot and used at a later one (every
   pair, each register), and an asm use or `"+r"` of each local. Each variant compiles in a tenth of a second, so a

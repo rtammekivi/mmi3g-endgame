@@ -36,6 +36,7 @@ int fo_vattr(void *self, W attr, fo_mode_t mode, fo_out *out)
     int h;
     switch (v_size(attr)) {
     case 0:
+        __asm__ volatile ("" : "=r" (v));
         v = &out->v;
         v->width = 720;
         break;

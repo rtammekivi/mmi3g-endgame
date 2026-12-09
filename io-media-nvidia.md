@@ -31,6 +31,16 @@ adjacent non-call statement swaps, declarations hoisted to the top, expects adde
 three rounds) over the 19 drafts under 40. Besides matching `nv_dev_fwd13.cc` it moved `nvdec_base2_close.cc` 14
 to 9, `nv_sei_mcts.cc` 32 to 30 and `nv_navctx_ifo_load.cc` 62 to 60 (asm uses, now in the drafts); the other
 sixteen stay at their counts below.
+b34 extended that sweep (`out/wip/unpark-iom-b34/mut2.py`: `int`/`long`/`unsigned` per struct field, a `"=z"`
+dummy before and after each statement, a `"=r"` dummy before each local's store, r8-r14 pins per constant
+after the last call before its first use, an operand copy into a local before nested tests, two tests with one
+body merged with `||`, `case N: default:`, an initialiser moved into an `else`, dropped or added `-fno-*` flags),
+scored every `R` range of the `.bodies` entry (no cold block was unscored; `nv_navctx_ifo_load.cc` is 22 per
+copy over its ranges, `nv_h264p_mbpart.cc` 14), and ran it greedily and
+as a beam (three variants per round, deduplicated by their asm). It matched nothing; `nv_sei_mcts.cc` went 30
+to 20 (an r13-pinned zero for `bits` and `i`), `nv_dvd_vinfo.cc` 23 to 19, `nv_navctx_ifo_load.cc` 44 to 42 (both copies),
+`nv_vp1_dxva2_end.cc` 25 to 24 (`"=z"`/`"=r"` dummies) and `nv_dmx_idx_merge.cc` 36 to 35 (now in the drafts).
+
 h6 rescored the high-range drafts over the original's whole span (function start to the last `.bodies` range
 before the next function): eleven objects are shorter than the original's code, so objmatch never scored its tail
 (`nv_h264_dblk_filter_mbaff.cc` by 208 bytes, `nvma_surface_blit.cc` 76, `nv_h264_dblk_frame.cc` 60,
@@ -640,6 +650,9 @@ to 195, and `long x100`, 171 to 169), and no `else` initialiser, `||` merge or `
   b26 (fresh rewrites): inline `give_back`/`alloc` helpers, a `goto`-shared failure tail, an early `r < 0` return
   and `(r = get()) >= 0` are 46-152; the clean form keeps the r10/r11 swap. b29: the `!d` arm as a `goto` to a
   tail after the final return is 11 (fill pointer r11), `r < 0` as a `goto` to the restore tail stays 2.
+  b34: the release address as an r13-pinned function-pointer local is 70 (17 without the `n`/`out` uses); any
+  test spelling with the `r < 0` tail first in the source (`!(r >= 0)`, empty then-arm) lets gcse thread the
+  `0x80000012` result past the test (118).
   `CBuffersFixed::get` (`FUN_08106bc0`) and `CBuffersReference::get` (`cbuffers_ref_get.cc`) match as the client
   file's inline get: `pos` stored before `size`, and `ref` cleared as `*(char **)&e->ref` so the store keeps its
   place after `x36`.
@@ -1433,7 +1446,9 @@ to 195, and `long x100`, 171 to 169), and no `else` initialiser, `||` merge or `
   and `unsigned short` `w`/`pitch` are 201-233),
   `FUN_08153560` (`nv_gr_init.cc`: submit/load addresses preloaded into r13/r8 before the `FUN_081519a0` call; b31: the order bind, set_dst, load, submit, store is 21,
   every order of the five stores stays 21, an r14 pin on the base alone 24, and pins on top of the 21 don't help;
-  the original's pool loads submit first; the draft in `park/` now has that order).
+  the original's pool loads submit first; the draft in `park/` now has that order; b34: the original reads
+  `ops->flags` before the `@60` and `surf` stores, but an `int fl = ops->flags;` read at any point of the store
+  block is 21-46 (154 under strict aliasing)).
 - `FUN_08154e00` (nv_gr_bind) needs its floats set as v[4], v[0], v[1], v[5], v[2], v[3]. `FUN_081565e0`
   (`nvma_vip_alloc.cc`) reads `v->w`/`v->h` in the expressions, `v->pitch * v->h`, and frees and returns in the
   failed-allocation arm (no `goto`). Left in asm: `FUN_08155400`
@@ -1451,7 +1466,9 @@ to 195, and `long x100`, 171 to 169), and no `else` initialiser, `||` merge or `
   b32: the original's `*ts` value is the stored pair itself (no reload), `t = (u64)x4 << 32; *ts = t;` with an asm
   use of `x4` before `*ts = t | x0` gives its `x4` copy into the pair (32), but `x4` then takes r0 and the `ents`
   reload goes `@(r0,r7)`; volatile `*ts` stores or reads, word stores of `*ts` and an r2-pinned `x4` are 13-66;
-  b33: the `t` pair with asm uses of `t`, `ts` or `x4` between its two stores is 22-51),
+  b33: the `t` pair with asm uses of `t`, `ts` or `x4` between its two stores is 22-51; b34: without the asm, `t`
+  pairs with an `unsigned long long lo` local, `*ts = *ts | x0`, `+=`, word stores into `t` are 25-97, and 42-81
+  under strict aliasing),
   `FUN_08156860`
   (`park/nvma_vip_capture.cc`: registers, 0x8000 loaded twice; m4: the original stores `misses = 0` before the
   blit call, but that order is 110 and a swap sweep on it 107).
@@ -1494,16 +1511,8 @@ to 195, and `long x100`, 171 to 169), and no `else` initialiser, `||` merge or `
   (`char *const data = m.data`), `s4`/`s5` as an array or declared apart, `-O1`, gcc 3.4 and the single `-f`
   flags (gcse, regmove, cse-follow-jumps, if-conversion, crossjumping, reorder-blocks) don't give it (204 or
   worse).
-- Parked: `FUN_0815bda0` (`park/nvrm_open.cc`: the zeroed 20-byte version struct is stored @4, @0, @12, @8 from two
-  zero registers with a separate zero for devctl's 5th argument; one extra literal). The original stores the
-  `c` word from r9, the first devctl's kept zero argument, and gives the second devctl a fresh `mov #0`; ours
-  passes r9. `memset`, member assignments in any order, `v.a = v.b = 0` and an `unsigned long long z` don't
-  change it; dropping `-fno-if-conversion` costs 62. Nor do a value-initialized `nvrm_version()`, the second
-  devctl through an `nvrm_ioctl` inline (with or without the info argument), its result in a local, `c` stored
-  first or `b` before `a`. In the original the pair zeros are r12/r7 and the 5th argument a third `mov #0` (r6);
-  `sizeof v`, `(int *)0` or `&nvrm_cards[0]` on either devctl and a computed zero for `c` stay at 17, as do
-  field-wise zeroing in either order, a local `fd` and an `unsigned long` `c`; a laundered `info` argument is 32,
-  signed or split `a`/`b` words 42.
+- `nvrm_open.cc`: the version struct's `c` takes the first `devctl`'s zero argument through an r9-pinned `zero`
+  (the second `devctl` gets a plain `0`), and the version test reads the high word as `((int *)&v.a)[1]`.
 
 ## minirm client, NVMA ring and overlay pushbuffer (0x815c0a0 on)
 
@@ -2175,7 +2184,9 @@ to 195, and `long x100`, 171 to 169), and no `else` initialiser, `||` merge or `
   prototype already has; `d->cstride`/`d->stride` reloads, stride stores after `cb`, parameter copies and `void`
   `Reset`/`SetSize` stay at 15 or worse; b30: the loop test as `i++; register int k __asm__ ("r6") = 15; if (i > k)
   break;` gives the `#15` r7, but the `cr` sum then takes the freed r6 (17); pins on the product and sum fold
-  away, and an r6 placeholder live from the second `mul.l` to the test moves global allocation, 100),
+  away, and an r6 placeholder live from the second `mul.l` to the test moves global allocation, 100; b34: in
+  `-dn` the `#15` chain closes last and is renamed first, taking r6 as the lowest tick-0 register; r1-r7 dummies
+  set after the `cr` store and used in a statement-expression loop test, or a `cs` local used there, are 83-92),
   `nv_h264_decode_c_wait.cc` (0x81e8240)
   computes the mask inside the inline (`busy(idx)` shifting after the two loads), which gives it r1,
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`, 66 of 96: an `rp = &mb->ref[list]` pointer and dropping

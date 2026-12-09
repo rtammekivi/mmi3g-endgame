@@ -105,6 +105,7 @@ int ns_ctx::load_atsi(int n)
         atsi.load(s);
     } catch (int e) {
         ret = e;
+        { register int z __asm__("r1"); __asm__ volatile ("" : "=z" (z)); }
     }
     if (retry(ret)) {
         ret = 0;
@@ -135,6 +136,7 @@ int ns_ctx::load_vtsi(int n)
         vtsi.load(s);
     } catch (int e) {
         ret = e;
+        { register int z __asm__("r1"); __asm__ volatile ("" : "=z" (z)); }
     }
     if (retry(ret)) {
         ret = 0;

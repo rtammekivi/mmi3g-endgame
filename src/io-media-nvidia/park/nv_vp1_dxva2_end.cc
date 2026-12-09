@@ -42,6 +42,7 @@ int hd_dxva2::end_pic()
     p.a36 = f44;
     p.a32 = f40;
     { __typeof__(p.a56) *pbv0_ = &(p.a56); *pbv0_ = f52; }
+    { register int z __asm__("r1"); __asm__ volatile ("" : "=z" (z)); }
     p.a16 = f64;
     p.a8 = f60;
     p.a68 = f100;
