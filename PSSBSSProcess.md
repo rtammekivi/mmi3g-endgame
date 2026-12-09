@@ -518,38 +518,6 @@ it scored nothing; it was not started this round.
   stores the spilled flags from a reload register, `msg` from pbData's register); EvtMode's type-1 free/`msg = 0`
   is crossjumped into case 8's failure copy in the original, ours reuses `&msg` and the receive result's zero so
   it stays separate. Inlining ProcessDownload into the case by hand is worse.
-- **Hard-parked.** Rounds pss-low10, a12, a16, a17, a19, a28, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43, a44, hp4. DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB (0804a364, C in out/wip/pss-low10, both helpers inlined): the
-  vendor-table helper matches (non-`const` table); in sDmlMgr_InsertDmlService the original spills `ret` to the frame
-  and keeps `freeSvc` in r12, ours the reverse (`ret` 10 uses over 306 insns, `freeSvc` 5 over 106). `(ret == 1) & (k
-  < 8)` is closer than `ret & ...`; `long`, `const` parameters, a late `ret = 0`, the body written into the caller and
-  `ret` declared at the callback top tried.
-  Round a30: the Ghidra decompile has the draft's structure (the free-slot tests compare against the loop
-  bound recomputed at the end of each iteration); not rewritten.
-  Round a43 (out/wip/unpark-pss-a43/rs/best.c, 178 raw, 20 aligned from the a39 g1 draft's 102/41): `while (ret &
-  (k < 8))` folds the service loop's entry test like the original (the `== 1` form keeps a `bf.s` entry test and
-  spills `freeSvc`), and `(i < m->nServices) & !ret` gives the address loop's bottom-test load order. Left: the
-  service loop's bottom test, `mov.l @(24),r2; mov #7,r3; cmp/hs r8,r3; movt r1; and r2,r1` in the original, where
-  combine knows `ret` is 0/1 and makes ours `cmp/hi; bt.s; and #1,r0` (so the original's flag there is not provably
-  boolean), and the `ret = 1` after the new-entry branch's third strcpy (moving it after the strcpy reallocates `ret`
-  into r13, 245 raw). A do-while, `(k < 8) & ...`, `(ret ^ 1)` and `found`/`ret = found` (IdentifyDevice's shape)
-  are worse.
-  Round a44 (out/wip/unpark-pss-a44/rs): the `bt.s; and #1` is not combine but fold
-  (`fold_binary_op_with_conditional_arg` turns `ret & (k < 8)` into `k < 8 ? ret & 1 : 0` at parse time; casts of
-  the compare are folded too). `while (ret & ({ k < 8; }))` (or an inline `lt8(k)`) keeps the original's
-  `movt; and` bottom test (b1.c, 332 raw / 50 aligned: the 7 then takes r2 and the ret reload r3, the original's
-  r3/r2, and reload's spill-register order shifts the vendor helper's zero/one stores). With `ret = 1` after the third
-  strcpy as well (d1.c, 197/44) the vendor part and reload order match, but `ret` takes r13: its priority (10 refs
-  over 304 insns, 0.0987) is just above `freeSvc` (5/102, 0.0980) and the spilled svc giv (4/82, 0.0976), so `ret`
-  needs about 4 more insns of life or both of them one fewer. Merging the two returns, `return 0` at `m == 0`, `if
-  (ret)`, `ret = 0` as a statement, swapped `k`/`freeSvc` or `i`/`free` inits, a `for` form, and a separate
-  `found`/`ok` variable for either loop (copied back to `ret`) don't get there.
-  Round hp4 (out/wip/unpark-hp4/dm2.c, 5 aligned from d1.c's 44): `__asm__ ("" : : "r" (freeSvc));` right after the
-  service loop (no other spot of 34, nor `"+r"`, nor `k`/`i`) tips the priorities: `ret` spills, `freeSvc` gets r12.
-  Being volatile, the asm flushes cse's table, so the loop-bottom `mov #7,r3` is no longer reused by `freeSvc < 8`;
-  `s7 = 7; k <= s7` with `register unsigned int s7 __asm__ ("r3")` restores the bottom test's r3 but `freeSvc <=
-  s7` (pinned or not) puts `ret` back in r13. Left: that 7, the `m == 0` exit jumping past the `ret` reload where
-  the original reloads it in the `bra` slot (a single-exit chain, `m != 0` nesting or an asm on `ret` there flips
-  `ret` back to r13), and the new-entry `ret = 1` store taking r0 instead of r2.
 - **Hard-parked.** Rounds pss-low9, a5, a10, a16, a17, a19, a28, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43. VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours
@@ -784,7 +752,7 @@ it scored nothing; it was not started this round.
   Round a37: out/wip/unpark-pss-a37/hev holds the draft with a `btstack.h` that has the diff applied to the current
   header (copy it to a `d/` beside lt.py to score): 369 raw, 86 aligned, off from the entry (ours keeps `q` in r2
   and builds `q + 2` in r10 where the original has r3 and r11). Not worked further.
-- **Hard-parked.** Rounds a30, a36, a37, a39, a40, a41, a42, a43, hp4. sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
+- **Hard-parked.** Rounds a30, a36, a37, a39, a40, a41, a42, a43, hp4, hp8. sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
   in r9; `if (c) goto yes; goto no;` with shared `yes`/`no` returns keeps the nil/UUID/text tests branchy (plain
   `return 1/0` pairs become `movt`/`subc` store-flags; the original has none). Left: the original returns straight
   into the epilogue with `r0` in delay slots (`bt.s; mov #0,r0; bra; mov #1,r0`) and gives the loop's `return 0`
@@ -839,6 +807,11 @@ it scored nothing; it was not started this round.
   the loop's `return 0` a second block. The loop exit as `return 0`/`goto no`, both arms of case 0x08 and case
   0x20 inverted, `no`/`yes` order and the trailing `goto yes`, each with crossjump edges 5, 6, 8 and the default
   (96 builds) stay at 9 halfwords.
+  Round hp8: the loop's failure as `goto fail` with a `fail: return 0;` label of its own before, between or after
+  `no`/`yes` (crossjump edges 2-8 or default, with and without `-fno-if-conversion`) is 9 at best (fail before yes,
+  no last, no param), so a separate loop-failure block alone does not give `bf no; bra yes`. `cc.sh` in
+  out/wip/unpark-hp4 compiles with `-Os -fno-gcse` unless given flags; out/wip/unpark-hp8/cc.sh reads the file's
+  `asmtree-cflags`.
 - **Hard-parked.** Rounds a10, a16, a17, a19, a27, a28, a29, a30, a31, a38, a39, a40, a43. bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
@@ -999,23 +972,6 @@ it scored nothing; it was not started this round.
   2.95 reload choices (it picks per insn in REG_ALLOC_ORDER r1, r2, r3, r7, r6, r5, r4, r0, skipping live hard
   registers, and the original has more of them live in r1-r7 there). The forced label and later `dev` reads are
   104-107.
-- **Hard-parked.** Rounds h3c, b17, b26, b37. obex_srvAddHeader (08223d24, C in out/wip/h3c, 48 of 118): `ret = 0` before `if (p != 0)` (no barrier there for
-  loop.c), `len > obex_room(e)` and a `for` search loop with `break` and `if (i < 3)` stores give the original's
-  registers, header tests and loop body. Left: the original re-sets `ret = 0` in the (len&1) and room-check delay
-  slots (ours: cse drops them; with `if (p == 0) ret = 0; else` the first is kept but postreload deletes it after
-  ce hoists the p==0 store) and puts the store block, using the loop's slot address registers, ahead of the loop
-  behind a `bra` to `i = 0`. `goto fail` exits, do/while, `goto`-built loops and the cse/ifcvt flags don't do it.
-  Retry: the original's store block is the search loop's own `if (id == 0) { ...; ret = 1; goto out; }` (it reuses
-  the loop's r2/r3 addresses, 66 as a draft): loop.c moves such a block only to a depth-0 barrier before `out`, which
-  the copied entry test `i > 2` leaves before the loop until cse folds it with `i = 0`. Labels or gotos between
-  `i = 0` and the loop and `while` forms don't keep it; `register int ret __asm__("r11")` keeps the room-check
-  `ret = 0` (not the `len & 1` one).
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-  Retry (unpark-pss-b26): the `bf.s out; mov #0,r11` after `len & 1` looks like dbr taking the `fail` block's `ret =
-  0` into the slot, but `goto fail` there leaves the slot empty (28); `__asm__ ("" : "+r" (ret)); ret = 0;` before the
-  room check gives the original's `jsr` slot `mov #0,r11` but loses the `len & 1` one (28, out/wip/unpark-pss-b26).
-  Retry (unpark-pss-b37): `goto fail` for both the `len & 1` and room-check exits is 44 (`ret` moves to r8, the
-  slots stay empty); greedy asm-use, statement-swap and label-after-return passes stay at 28.
 - **Hard-parked.** Rounds pss-r2, b17, b28, b37. SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
@@ -1044,7 +1000,7 @@ it scored nothing; it was not started this round.
   passed to the count helper) gives the original's frame 72 and keeps `&bt_txGlob` in r11 like the original, but is
   224 overall (`g->` only in the main body 205, only in the helper 211); the 48 orders of `n`, `sent`, `len`, `res`
   as initialisers or statements before `bt_connFind` are 203 or more.
-- **Hard-parked.** Rounds pss-mid11, b6, b17, b18, b27, b36, b37. DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
+- **Hard-parked.** Rounds pss-mid11, b6, b17, b18, b27, b36, b37, hp8. DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
   Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_gpi.c): a greedy search of barrier-free hard-register dummies
@@ -1056,6 +1012,9 @@ it scored nothing; it was not started this round.
   Retry (unpark-pss-b36, out/wip/unpark-pss-b36/g_gpi.c): the line-71 dummy without its `r4` pin, 36 to 29.
   Retry (unpark-pss-b37): greedy asm uses, adjacent swaps and label-after-return on that draft: one more `best` use
   after line 67, 29 to 28 (out/wip/unpark-pss-b37/g_u8/gpi2.best.c).
+  Round hp8: a random sweep (250 combinations) of local, field and parameter signedness, `found` width, declaration
+  orders and the `found && score != 0` form on the plain pss-mid11 draft (41) reaches 38; the dummies of the b37
+  draft still lead.
 - **Hard-parked.** Rounds pss-mid16, b8, b9, b10. sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.
