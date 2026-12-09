@@ -94,6 +94,7 @@ object nearest .text 0002be48 0002bec8
 object field_ptr_2c .text 0002e4b4 0002e4e0
 object release_tree .text 0002e654 0002e6e8
 object field_ptr_168 .text 0002f7c8 0002f7f8
+object release_obj3 .text 0002f7f8 0002f8b8
 object vec_mag2 .text 00030a24 00030a74
 object vec_mag2_acc .text 00030a74 00030ac8
 object mag2_sum .text 00030ac8 00030b1c
