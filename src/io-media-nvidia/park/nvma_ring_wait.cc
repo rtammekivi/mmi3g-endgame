@@ -52,10 +52,12 @@ void nvma_ring_reserve(nvma_ring *r, unsigned int n)
     volatile unsigned int scratch;
     int waited = 0;
     int put = r->put;
+    __asm__ volatile ("" : : "r" (n));
     for (;;) {
         int max = r->max;
         if (r->cur >= max) {
             unsigned int left = r->end - put;
+            __asm__ volatile ("" : : "r" (left));
             if (left > n)
                 return;
             for (;;) {
@@ -78,6 +80,7 @@ void nvma_ring_reserve(nvma_ring *r, unsigned int n)
                 scratch = r->buf[0];
             r->dev->hw.put = 0;
             max = r->max;
+            __asm__ volatile ("" : : "r" (put));
             put = r->put;
         }
         unsigned int avail = max - put;
