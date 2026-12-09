@@ -2755,8 +2755,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - The dump filters the nop delay slot after `jsr`, so a `mov` right after a call runs after it returns. Jump-table
   switches whose cases return 0 matched only with the real cases first. A call written as one nested expression
   merges its stack push into the prologue.
-- Parked in `park/`: `nv_dec_ctx_alt.cc` (0x8203600) (original keeps a dead
-  `v == 15`/`62` test on the v=0 path), `nv_dec_ctx_seek.cc` (0x82037c0: out-of-line fallback and block order). SjLj and large functions are left in asm.
+- `nv_dec_ctx_alt.cc` (0x8203600) assigns `v` in every arm (`v = *a = alt1(p)`, `v = alt2(p)` without a store,
+  `else v = *a;`), so the two `alt1` arms crossjump.
+- Parked in `park/`: `nv_dec_ctx_seek.cc` (0x82037c0: out-of-line fallback and block order). SjLj and large functions are left in asm.
 - `nv_dec_ctx_vts_load.cc` (0x8204060) loads the VTS IFO the IFO-loader way (`nv_navctx_load.cc`), with the name
   built as a temporary inside the `open` call's arguments; there the name's `str()` is not `throw()`.
 

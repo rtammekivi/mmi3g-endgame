@@ -130,6 +130,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A store that should fill a `bra` slot lands in a crossjumped tail**: crossjumping runs before sched2, so arms
   ending `ret = 1; x = 0;` share their tail; writing `x = 0; ret = 1;` keeps the store in each arm and dbr puts it
   in the slot (SapDrv_Response).
+- **One call block reached from two tests** (an `alt1` block at the end that a `v == 62` test and a failed
+  `valid()` test both branch to, where ours has two calls): write the arms alike, `v = *a = alt1(p);` in both, so
+  crossjumping merges them. An arm reaching a different block (`v = alt2(p);`, no store) and the fall-through
+  (`else v = *a;`) assign `v` too (io-media-nvidia `nv_dec_ctx_alt.cc`, 32 to 0).
   A spilled variable slotted after a temporary made while expanding an earlier statement (a 2.95 `i * 28` node
   offset) is declared in a later block (`int first;` in the second loop's body, `unsigned cnt;` in the inner loop's),
   since a pseudo's number is taken when its block is expanded (io-media-nvidia `event_routes.c`).
