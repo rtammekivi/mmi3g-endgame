@@ -1411,8 +1411,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`nvma_tv_mode_fit.cc`: `m` in r6), `FUN_0815e600` (`nvma_vmix_hw_init.cc`: store schedule around the kick),
   `FUN_0815e880`/`FUN_0815ea00` (`nvma_ring_wait.cc`: swapped callee-saved registers; hoisted loads and out-of-line
   loop. Reserve: the cached end reloaded after the buffer store, as Ghidra shows it, gives 59, `n`/0x2fc stay
-  swapped in r9/r10; wait_fence: `while`, `for (;;)` and a local `f` give 44-56, the original hoists 0x33c and the
-  ops pointer above the first test).
+  swapped in r9/r10; wait_fence, 39: the early return under `__builtin_expect(..., 1)` gives the original's layout
+  (loop out of line after the return); left, the original hoists 0x33c and the ops pointer into r12/r13 above the
+  first test. `while`, `for (;;)`, a local `f` whose test cse can thread, and `-fno-gcse`/`-fno-strict-aliasing`
+  dropped give 44-56).
 
 ## NvThreadingQnx (0x8162ec0 on)
 - 0x816a020-0x816d9e0: CNvSpy debug server (proxy, server-thread command handlers, socket I/O, message queue) and
