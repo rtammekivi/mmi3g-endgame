@@ -288,6 +288,17 @@ scheduling moves. Matched: GRemoteCtrl_Process (`g->rx[g->f92ec - 1]` under `f92
 sPhonebook_DAPhonebookEntry_EvntCB (`status == 2` returns 0), both by reading the original's branch targets and
 constant loads instead of the draft's.
 
+Round a32 (out/wip/unpark-pss-a32: pk.py, ea.py, ix.py over the `.o`/`.map` that lt.py keeps) scanned every draft
+from DataAccess_Init to bt_scoConnRequest for three patterns: pool constants (by firmware word, matched to ours by
+alignment) the original loads more often than ours, a `bt`/`bf` into another arm's `bra` past its `mov #k`, and
+`mov.w K,r0` index-form accesses only the original has. Pool reloads: bt_chCreditSend (`&bt_glob`, fixed by its
+rewrite), AT_strtoul's in-loop `__udivsi3_i4`, call addresses of bt_hciEventIn, PB_GcfMsgMgr_Call_GetPhonebookCB,
+RcCtrl_..._ServiceConnectCB, SimService_Init and sDataAccess_Common_RespCB (one each), and frame-offset words of
+the spill-heavy drafts (sPCtrl_GetInstanceNames, sDataAccess_Common_RespCB, sPhonebook_BckGrndDwnldStorage). Empty
+arms: none real; the DataAccess_Init, VCard_ProcessThread and sNetAccess_UpdateThread hits are branches past a `mov
+#0` into a register the test already proved 0. Index forms: DataAccess_Call_ExportVCardCB (fixed), the `i = 0`
+store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNetAccess_RecvSermuxPorts.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -441,6 +452,15 @@ constant loads instead of the draft's.
   (`mov.w 0x154,r0`, `add #-36,r0`, `mov.w 0x12c,r0`) and `sysCallHdr` as `+124` then `@(28)`, which looks like
   addresses formed after expand (reload), not legitimized at expand into ours' shared 0xfc base. A block-local
   `inst`, direct `ctx->inst->opp` arguments, `may_alias`/`long` fields and a `volatile` opp don't change it.
+  Round a32 (out/wip/unpark-pss-a32/DataAccess_Call_ExportVCardCB.c, 10 aligned lines; raw 203 from a pool shift):
+  the index forms are `int` offset locals (C-BYTE-MATCH.md section 4): `int ko = 0x154, ks = 0x130;` with `opp =
+  *(struct DA_oppObj **)((char *)ctx->inst + ko)` and the sysCall argument through `ks` (postreload then makes the
+  second `add #-36,r0`), `int ki = 0x12c` for sysCallId. `response = ret` (0 there) stops the shared zero: with
+  `response = 0` the later `abrt = 0` stores the same callee-saved zero register (`-zero.c`, 16 aligned). Left:
+  `response`'s zero comes from `ret`'s r9 instead of a fresh `mov #0,r1`, `ctx->inst` loads into r3 and is copied to
+  r4, and `parser = opp + 0xb4` is added in a `bf.s` slot instead of right after the opp load. `switch
+  (response)`, nested and reordered response tests, `abrt` declared in its block, `*&abrt = 0`, an early `opp` local
+  and the cse/regmove flags don't help.
 - sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
   copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
   rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.
@@ -686,6 +706,14 @@ constant loads instead of the draft's.
   with the separate `idx` (`out[idx]`, `out[idx + 1]`, `idx += 2`). The `toa` switch needs `int t` (signed `cmp/gt`).
   volatile `lo`/`hi`, a `nib[2]` array, and separate arrays for the low (slot 12) and high nibble (slot 1) with
   `d[0] = e[0]` after the loop tried.
+  Round a32 (out/wip/unpark-pss-a32/SmsPdu_DecodeAddress.c, 77 raw, 28 aligned): rewritten from Ghidra. The case
+  bodies go 0xf0 (strcpy), 0xd0, 0x90 like the original's blocks, with `break`s to one `out[idx] = 0`; an `unsigned
+  char i` declared before `lo` gives the frame slots (p 4, i 8, lo 12), `hi = b >> 4; nib[1] = hi;` in the loop and
+  `nib[0] = lo` after it the slot 1/0 stores, and `out[idx]`/`out[idx + 1]`/`idx += 2` with two separate `== 0xf`
+  breaks the converter reload per iteration. Left: the original spills `lo` as a byte (`mov.b` to slot 12, reloaded
+  and `extu.b` into r9 for the call and the test) where ours spills the promoted SImode `lo`; `out + idx + 1`
+  becomes a loop giv in ours (`out[idx++]` twice instead puts `out + idx` in r8 across the call, 82). An `lo[1]`
+  array, a volatile `lo` and `nib[0]` as the low nibble are 84-133.
 - DialUp_GetGPRSContext (08161f20, C in out/wip/pss-r5c, 323 of 440 halfwords, 12 bytes short): `AT+CGDCONT?`
   over `/dev/<device>`, then two passes per `+CGDCONT: ` line (pass 1 sizes and reallocs the 24-byte entry array
   with its strings behind it, pass 2 fills it). Control flow and the two `switch (field)` (jump table for the field
@@ -740,6 +768,14 @@ constant loads instead of the draft's.
   Round a31: the copies win cse's canonical choice because `r`'s only use is the copy (`make_regs_eqv` keeps the
   register used last), so the original's `r` must have a use after the helper's last use of `a`. Case 26 first,
   `const` on the helper's and the caller's pointers (8 combinations) and an `int m` result are 54-75.
+  Round a32 (out/wip/unpark-pss-a32/bt_hciReqFind.c): `return e;` in the loop, `return 0;` after it with an
+  `__asm__ ("" : : "r" (r))` before it, and case 26 as one `&&` test give `r`/`list` in r9/r10 and the `bt.s; mov
+  #1; mov #0` result (57 raw, 15 aligned); with `-fno-regmove` (no neighbour uses it) the `a` copy takes r4 at the
+  loop top like the original's (35 raw). Case 26 still reads the copies: the dispatch block starts at a label that
+  is also a fall-through target, so cse's jump following (it needs a BARRIER before the target) never carries the
+  `a == r` equivalence from the loop top into case 26. `const` on all four pointers (16 combinations), an inline
+  address-compare helper, a `struct dl *` helper parameter, swapped helper arguments, a `while` loop and the cse
+  flags don't change that.
 - bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
@@ -776,6 +812,16 @@ constant loads instead of the draft's.
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
   `-fno-optimize-sibling-calls` gives 188 of 195; the other flag sets (cse path lengths 1-30 too) do nothing.
+  Round a32 (out/wip/unpark-pss-a32/bt_chCreditSend.c, 30 halfwords, 24 aligned; `-noasm.c` 32): rewritten from
+  the original's branches. `&c->f51`/`&c->f52` are pointer locals (`pm`/`pj`, read as `*pm`), which keeps them in
+  r11/r12 across the joins; the credits zero is `int ret = 0` that also takes both bt_chSendMscSig results and the
+  bt_muxSend result (8 references put it in r10); `h = &bt_glob.mux[*pm].txFree; if (h->next == h) return;` gives
+  the `bt_glob + 0xf1f0` base; `df` is read after the mux test (its `extu.b` lands in that branch's slot); each arm
+  of the `f7a` test has its own `if (!busy) ... &= ~2`. Left: `pm`/`pj` in r12/r11 unless an
+  `__asm__ ("" : : "r" (pm))` follows `pm = &c->f51` (no natural extra `pm` reference found: per-use `c->f51`
+  spellings, `pj = pm + 1`, declaration orders and `ret` types don't move it), the `0xfd` argument mask in r0
+  instead of r1 in the `f7a > 0` arm, and the last block's schedule (`mov #118,r0`, `mov #4,r2` late). Spellings of
+  the `&= ~2` and `|= 0x40` statements don't change them.
 - sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
   in r9; `if (c) goto yes; goto no;` with shared `yes`/`no` returns keeps the nil/UUID/text tests branchy (plain
   `return 1/0` pairs become `movt`/`subc` store-flags; the original has none). Left: the original returns straight
