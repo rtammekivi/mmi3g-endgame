@@ -246,6 +246,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   nedl_free_bufs` gives 51; a distinct pointer type for the notifier's `obj` (so the union no longer aliases the
   `sink` load) and `int` notifier padding change nothing. `cbc0`: an `en` local, `cur` set late, nested tests,
   an `s` local at 56, a late index and constant parameters stay at 48.
+  In the original global alloc gives `s` r5 (`add #4,r5` in place, the incoming register) and the `en` load
+  stays on `p`'s r9; ours gives `s` r2 (first free; its only conflicts are r0/r1) and postreload then reads `en`
+  off r5. An `s` at the top, `en` through `p` in the inline and an `idx` through `s` stay at 48 or reach 57. In
+  `ce60` the zero chain is renamed r1 to r0 (the first tick-0 register); clobbering r0 in an asm before the store
+  gives 12-13, `z` as an asm input 2.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
   `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
   sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first
@@ -254,6 +259,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the `fill` position, a mixer local (also as a hard-register r14) and the 24 rect store orders don't move it.
   One empty asm at the best of 49 slots gives 97; asm uses of the locals, pins in the first block and an
   `int`/`void` callee sweep don't move it. `-fno-if-conversion`/`-fno-if-conversion2` stay at 105.
+  `-dn`: the mixer temp chain (r3 before rename) takes r14 in the original because an earlier-processed chain
+  of the block (the `&t.p0.y` address, ours r9) was renamed into r3 first; ours leaves r3 at tick 0. An
+  `int`/`long`/`unsigned` sweep over all 43 scalar declarations stays at 105.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
@@ -432,6 +440,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   a T join but on the far-branch `bra` (21). By the passes the removed compare has to sit in the `more != 0`
   fallthrough block (postreload's cselib clears at labels) and test a pseudo cse doesn't know equals `more` but
   that ends up in `more`'s register.
+  A laundered copy of `more` (`__asm__ ("" : "+r" (m2))`) tested in the `more != 0` arm keeps its compare
+  through postreload (210-220, 512 halfwords); testing it in both arms stays at 13.
 - NV video queue (`nv_vqueue_*.cc`): the real `<string>` with `-nostdinc` turns `if (NV_FAILED(r)) return r;` into
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
