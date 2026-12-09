@@ -72,8 +72,9 @@ static inline char *sMemMgr_Find(MemPool *p, unsigned int need, unsigned int *ga
     if (p == NULL) {
         ret = (char *)p;
     } else if (p->first == 0) {
-        if (p->room >= need) {
-            *gap = p->room;
+        cur = p->room;
+        if (cur >= need) {
+            *gap = cur;
             ret = p->base;
         }
     } else {
@@ -124,6 +125,7 @@ static inline void sMemMgr_Link(MemPool *p, unsigned int *off, MemBlock *b)
     int go = 1;
     unsigned int n;
     MemBlock *c;
+    unsigned int m;
 
     if (p == NULL || b == NULL)
         return;
@@ -138,16 +140,16 @@ static inline void sMemMgr_Link(MemPool *p, unsigned int *off, MemBlock *b)
                 p->first = *off;
             } else {
                 do {
-                    n = c->next;
-                    if (n > *off) {
-                        b->next = n;
-                        go = 0;
+                    m = c->next;
+                    if (m > *off) {
+                        b->next = m;
                         c->next = *off;
-                    } else if (n == 0) {
+                        go = 0;
+                    } else if (m == 0) {
                         c->next = *off;
                         go = 0;
                     } else {
-                        c = (MemBlock *)((char *)p + n);
+                        c = (MemBlock *)((char *)p + m);
                     }
                 } while (go == 1);
             }
@@ -157,9 +159,10 @@ static inline void sMemMgr_Link(MemPool *p, unsigned int *off, MemBlock *b)
 
 void *MemMgr_Malloc(void *mem, unsigned int size, void **ref)
 {
+    char *ret = NULL;
     int searching = 1;
-    unsigned int gap = 0;
     int bestd = 0x7fffffff;
+    unsigned int gap = 0;
     unsigned int off = 0;
     unsigned int boff = 0;
     MemPool *bp = NULL;
@@ -168,68 +171,76 @@ void *MemMgr_Malloc(void *mem, unsigned int size, void **ref)
     MemPool *q;
     MemPool *nx;
     char *c = NULL;
+    MemBlock *b;
 
-    if (mem == NULL)
-        return NULL;
-    need = (size + 11) / 4 * 4 + 4;
-    off = 28;
-    q = mem;
-    do {
-        c = sMemMgr_Find(q, need, &gap, &off);
-        if (c != NULL && bestd > (int)(gap - need)) {
-            bestd = gap - need;
-            if (bestd == 0)
-                searching = 0;
-            bp = q;
-            boff = off;
-            ((MemBlock *)c)->next = 0;
-            ((MemBlock *)c)->size = need - 12;
-            blk = (MemBlock *)c;
-            if (ref != NULL) {
-                c += 12;
-                *ref = c;
+    if (mem == NULL) {
+    } else {
+        need = (size + 11) / 4 * 4 + 4;
+        off = 28;
+        q = mem;
+        do {
+            b = (MemBlock *)sMemMgr_Find(q, need, &gap, &off);
+            c = (char *)b;
+            if (b != NULL && bestd > (int)(gap - need)) {
+                bestd = gap - need;
+                if (bestd == 0)
+                    searching = 0;
+                bp = q;
+                boff = off;
+                b->next = 0;
+                b->size = need - 12;
+                if (ref != NULL) {
+                    c += 12;
+                    *ref = c;
+                }
+                blk = b;
+                blk->ref = ref;
             }
-            blk->ref = ref;
-        }
-        nx = q->next;
-        if (nx != NULL && searching == 1) {
-            q = nx;
-            off = 16;
-        } else {
-            searching = 0;
-        }
-    } while (q != NULL && searching == 1);
-    if (blk == NULL) {
-        if (((MemPool *)mem)->grow != 0) {
-            if (need + 16 > (unsigned int)((MemPool *)mem)->grow)
-                n = need + 16;
-            else
-                n = ((MemPool *)mem)->grow;
-            bp = internStarRec_PAL_calloc(n, 1);
-            if (bp != NULL) {
-                bp->room = n - 16;
-                if (q != NULL) {
-                    bp->base = (char *)bp + 16;
-                    bp->next = NULL;
-                    bp->first = 0;
-                    blk = (MemBlock *)bp->base;
-                    blk->size = need - 12;
-                    if (ref != NULL) {
-                        c = (char *)blk;
-                        c += 12;
-                        *ref = c;
+            nx = q->next;
+            if (nx != NULL && searching == 1) {
+                q = nx;
+                off = 16;
+            } else {
+                searching = 0;
+            }
+        } while (q != NULL && searching == 1);
+        if (blk == NULL) {
+            if (((MemPool *)mem)->grow != 0) {
+                if (need + 16 > (unsigned int)((MemPool *)mem)->grow)
+                    n = need + 16;
+                else
+                    n = ((MemPool *)mem)->grow;
+                bp = internStarRec_PAL_calloc(n, 1);
+                if (bp != NULL) {
+                    bp->room = n - 16;
+                    if (q != NULL) {
+                        bp->base = (char *)bp + 16;
+                        bp->next = NULL;
+                        bp->first = 0;
+                        blk = (MemBlock *)bp->base;
+                        blk->size = need - 12;
+                        if (ref != NULL)
+                            {
+                            c = (char *)blk;
+                            c += 12;
+                            *ref = c;
+                        }
+                        blk->ref = ref;
+                        q->next = bp;
+                        boff = 16;
                     }
-                    blk->ref = ref;
-                    q->next = bp;
-                    boff = 16;
                 }
             }
         }
-        if (blk == NULL)
-            return NULL;
+        if (blk == NULL) {
+            ret = NULL;
+        } else {
+            sMemMgr_Link(bp, &boff, blk);
+            c = (char *)blk + 12;
+            ret = c;
+        }
     }
-    sMemMgr_Link(bp, &boff, blk);
-    return (char *)blk + 12;
+    return ret;
 }
 
 void *MemMgr_Calloc(void *mem, unsigned int size, void **ref)
