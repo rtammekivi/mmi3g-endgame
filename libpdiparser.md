@@ -118,6 +118,17 @@
   Nor `ctx->name` as a pointer local passed to every `PDI_DataLen`/`memcpy`/`memset`/`PDI_Decode` (`char *name =
   ctx->name;` at the top or after the argument checks): 1239 and 1249 lines align exactly, the draft 1632 by
   the same count.
+  Recount: 109 `bsrf` each, `jsr` 21 against 15 (the crossjumped tails), 505 non-frame loads each, so no field is
+  reloaded more often in the original and no helper is inlined differently; the extra is frame traffic (132 frame
+  stores against 97). The draft in `pdiparser.c` is now 1771 lines aligned (from 1577): parameters `bf`, `fl`, `t`
+  checked in nested `if`s, then `buf = bf; fill = fl; tok = t;` (declared in that order), and the fold path first.
+  That gives the original's checks and its slot stores (`buf` 28 in the `bra` slot, `fill` 32, `tok` 36) with `ctx`
+  in `r11`, but `ret` keeps `r13`, `stop`/`add`/`first` slide to 40-52 and the frame grows by 4. Diagnostic: an
+  `r13` asm variable set and used once at the top only (so `r13` counts as used in global's pass 0) spills `ret`
+  to slot 40 and gives the original's slot use (`@(40)` 33 against 34, `@(36)` 54 against 55; 1846 lines), but
+  moves `ctx` to `r10`. So in the original some pseudo allocated before `ret` held `r13` briefly; the source for it
+  is still unknown. With the new draft the tails' `ret = 0; stop = 0; if (r != 0) { ret = 3; stop = 1; }` drops to
+  1723.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

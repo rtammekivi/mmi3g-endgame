@@ -63,6 +63,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`MemMgr_Malloc`: `n = p->first; ...; cur = n;` put `end` in `r8` and the inline's `need` copy in `r4`).
 - **Frame slot order**: spill slots are handed out in pseudo order, so an inline's parameter order (`(p, hdr, q)` for
   slots `@20 p, @24 hdr, @28 q`) and the declaration order of its locals set them.
+- **Parameters spilled only after the argument checks**: incoming `r6`/`r7`/stack arguments tested in place and stored
+  to their spill slots past the last check (`mov.l r6,@(28,r14)` in a `bra` slot) are locals copied from the
+  parameters once the checks pass (`buf = bf; fill = fl; tok = t;`), declared in slot order (PDI_ParseLines).
 - **Loop written out once before itself**: `mov rP,r9` before the loop label and the same value reloaded into r9 in
   the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
   is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.
@@ -72,7 +75,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   makes the longer-lived pseudo the head of the copy's class and then reverses the copy (`b = p + next; c = b`), so
   `c` needs a reference after `b`'s last one: reuse it where the loop recomputes `b` (`c = (char *)p + off; b =
   (MemBlock *)c;`), or use an existing long-lived local such as the loop flag (`c = p->first + (unsigned int)p; b =
-  (MemBlock *)c;`, MemMgr_GC).
+  (MemBlock *)c;`, MemMgr_GC). An offset added to a pointer that cse knows as `base + k` (`blk = bp->base` after
+  `bp->base = bp + 16`) folds into `bp + (k + 12)`; `c = (char *)blk; c += 12; *ref = c;` keeps the `add #12` on
+  the pointer's own register (MemMgr_Malloc).
 - **A null pointer returned as itself**: `mov rP,r1` ahead of the null test where ours has `mov #0,r1` is `ret = 0;
   if (p == NULL) { ret = (int)p; } else { ...; ret = 1; } return ret;`. An early `return 0;` or `return (int)p;` is
   folded to the constant. A parameter copy the original makes after a field test (`mov r10,r11` in that test's
