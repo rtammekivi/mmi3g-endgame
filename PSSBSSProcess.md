@@ -276,11 +276,15 @@ and sNetAccess_UpdateThread.
   result check tried.
   Asm-run sweep: 154 to 106.
   Flag/expect sweep: no change.
-- VCard_GcfMsgMgr_Call_RecvGetDataCB (0804dc58, C in out/wip/pss-low8, sVCard_Action_RecvGetData inlined): the
-  structure matches. Still different: the `state & 1` test (the original indexes with the base in r0 and ands
-  with 1 in r2), `count` in r1 instead of r7, the second RingBuf_GetCount address hoisted into r7, and the
-  `maxLen == 0` branch's `st = 1` crossjumped into the read path's tail. `!= 1`, a bitfield, a `const` `vc` and
-  four forms of the `min(2 * maxLen, count)` tried.
+- VCard_GcfMsgMgr_Call_RecvGetDataCB (0804dc58, 7 halfwords, C in out/wip/unpark-pss-a13, sVCard_Action_RecvGetData
+  inlined): `if (maxLen * 2 <= count) n = maxLen * 2; else n = count;` keeps `count` in r7 through the min, and its
+  register then serves as the zero for `*pMore = 0` in the `count == 0` arm, which stops that arm crossjumping into the
+  read path (28 aligned lines to 9 halfwords). The locals assigned as statements `obj = 0; count = 0; k = 0xf0;
+  empty = 1; st = 5;` with `k` a top-level `register int k __asm__ ("r1")` give `mov #5,r2`, and an
+  `__asm__ volatile ("")` after them the store order (7). Left: the original issues `mov r8,r12` (the inline's copy
+  of `vc`) right after the count store and puts the `empty = 1` store (`mov.l r5,@(8,r14)`) in the `bf.s` slot of the
+  `state & 1` test; ours issues `mov r8,r12` first and `empty` before the test. All 120 orders of the five
+  assignments with up to two barriers among them, and `empty = 1` inside the `vc != 0` block, stay at 7 or worse.
 - sDmlMgr_IdentifyDevice (0804a190, C in out/wip/pss-low8): 18 halfwords; at the first loop's entry cse takes `ret`'s
   zero in r9 for the `cmp/hi`, so `a` gets r10 and `i` r12 (original r9/r11) and the svc/found stores swap. An inline
   helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried. Two blocks from a
