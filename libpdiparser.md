@@ -415,18 +415,44 @@
   before `id = -1`, and `ScanQpValue`'s `wait` and `ScanGroup`'s `nl` are set to 0 right before their loops (a sweep
   moving each helper's zero initializer there, `out/tools/geninit.py` in the unpark-libs30 tools; +21, +3).
   Now 4108: `ScanValue`'s `soft` is declared one line later (greedy; a second greedy round found nothing more).
+  Now 4114: `NextParam` is `ret = -1; if (p == NULL) ret = -2; else if (n < 0) ret = -2; else {...}` with the loop
+  exits as `return 0;` / `if (lines > 0) return 0; return 2;` (the original's entry branches; 4111), then `i`
+  declared after `cr` (greedy). Its registers still rotate: `ret` is `r9`, `colons` `r8`. In `x1b.c` `ret` got `r3`
+  because its live length is doubled only once (first set `-1`, then `-2`: priority 0.18, allocated early); the
+  draft's `ret = -2` form was quadrupled by the two moved `ret = 0` exit blocks, which precede it in insn order. A
+  sweep of 80 entry, exit and `ret` declaration forms (`out/tools/gennp.py` in the unpark-libs31 tools) found none
+  with `ret` in `r8` and the original's entry.
+  Now 4153: `SkipBlankLines`' `other > 0` block stores in two identical arms (`if (nl == 0) {stores} else {stores}
+  break;`), so `find_and_verify_loops` no longer moves it and flow2 merges the arms; any test there scores the same.
+  A `goto` to a label at the loop body's end (`continue; brk: ...; break;`) is threaded or merged before loop.c.
+  Now 4159: its `'\n'` case sets `cr = 0` before `wait = 1` (with `cr = 0` last, crossjumping shared the `cr++`
+  case's store and jump); the `SkipBlankLines` stretch now matches.
+  Now 4163: the `prop == -1` branch's `case 2` sets `add = 1` first (the original's `mov #1,r0` stored ahead of
+  the `prop` store, with its own `#1` for `state12e4`).
+  Now 4201: a greedy sweep swapping adjacent simple statements (`out/tools/genswap.py`, unpark-libs31 tools):
+  `ScanMimeParam`'s `(*name) += 3;` before `(*namelen) = 0;` and `(*text) += 3;` before `(*textlen) = 0;`,
+  `ScanValue`'s `soft = 0;` before `cr = 0;`, and the MIME separator copy as `q = p; m = n;`.
+  Now 4229, eight more rounds of it: `ScanName` and `ScanGroup` count `ws++` before the `lines = 0`/`nl = 0` reset,
+  `ScanGroup` stores `*group` before `*grouplen`, `ScanMimeParam` sets `v->type = -1` before `(*name) = NULL` and
+  `lines++` before `wait = 1`, `ScanValue`'s `'\r'` case counts `(*textlen)++` before `cr = 1`, and `ParseLines`
+  restores `ctx->cur.id` before `stop = 1` and sets `add = 1` before `node = *tok` in case 1.
+  Now 4236 (the sweep then stops): `ScanLine`'s `'.'` skip and MIME separator loop step `p++` before `n--`, the
+  `memset` branch's case 1 sets `add = 1` before `node = *tok`, and the other branch's case 0 before `state12e4 = 1`.
+  Now 4245: the declaration and parameter greedy again, `NextParam(p, n, last)` with `lines` declared last and
+  `ScanQpValue(n, textlen, pos, p, text, len)`.
   Tried without gain:
   - The entry. The original stores `buf` (`mov.l r6,@(28,r14)`) in a `bra` delay slot before the moved `return -2`
-    block. The `goto` forms of the NULL/size checks all compile the same as ours.
-  - SkipBlankLines' `other > 0` break block. loop.c moves it in ours (to the barrier after the `buf == NULL` arm) but
-    not in the original. The cause is still open.
-  - NextParam's entry. `ret = -1; if (p == NULL) ret = -2; else if (n < 0) ret = -2; else {...}` gives the
-    original's branch shape, but `ret` moves from r8 to r3 and the other registers rotate (4089, 4098 after a greedy
-    round; `x1b.c` in the unpark-libs30 tools).
+    block. The `goto` forms of the NULL/size checks all compile the same as ours, as do `buf = bf;` inside the last
+    check's arm and an explicit `buf = bf; goto start; nomem: return -2; start:` with the fold path's `goto nomem`:
+    cfgcleanup's `merge_blocks_move` joins a block and its single-predecessor jump target before loop.c, so a jump
+    there survives only if it appears after the last expensive cleanup.
   - Fold `room` built from 0x200. `room = 0x200; ... room -= rawlen;` loses about 1300. A block-scope
     `fr = 0x200` is neutral.
-  - The Decode `enc` slot. The original spills `enc` at X+28 and ours at X+32 (spill-slot pseudo order). None of
-    the 29 parameter/local order variants (`gendec.py`) moves it; all score 4108.
+  - The Decode `enc` slot (X+28 in the original, X+32 in ours) is not Decode's pseudo order: `ScanQpValue`, earlier
+    in the body, spills one pseudo more than the original (its `pos` and `len` copies, where the original spills
+    `wait` and keeps `pos` in r8, `len` in r4, and spills one of its three giv pairs instead). `int wait = 0;` at
+    its declaration spills `wait`, but `pos`/`len` (6 refs, live 147/161) stay below the giv pairs; moving both
+    parameters last, `n > i`, or both together do not change that.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
