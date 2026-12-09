@@ -2259,6 +2259,7 @@
 0824f320 src/io-media-nvidia/nv_vp1_dxva2_seq.cc
 0824f3a0 src/io-media-nvidia/nv_vp1_dxva2_resid16.cc
 0824f5e0 src/io-media-nvidia/nv_vp1_dxva2_resid.cc
+0824f7e0 src/io-media-nvidia/nv_vp1_dxva2_build.cc
 0824fb20 src/io-media-nvidia/nv_vp1_dxva2_resid_chroma.cc
 0824fd40 src/io-media-nvidia/nv_vp1_dxva2_stubs.cc
 0824fe40 src/io-media-nvidia/nv_vp1_ctor.cc .gcc_except_table=0837efa6
