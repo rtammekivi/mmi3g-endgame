@@ -22,9 +22,61 @@ export sseProcess 0000bf30 function 572
 object errormsg .text 00001834 000018b8
 object create .text 000019ac 00001a14
 object frameinfo .text 0000232c 00002474
+object in_range3 .text 00002a80 00002a98
+object field_ptr_218 .text 0000f904 0000f934
+object init_limits .text 0001131c 00011344
+object field_ptr_50 .text 00011c08 00011c34
+object get_field_ptr .text 000130e0 0001313c
+object vec_mul .text 0001313c 00013184
+object vec_mac .text 00013184 000131d0
+object vec_mac2 .text 000135f0 0001363c
+object field_ptr_8c .text 00015924 00015952
+object field_ptr_100 .text 00015952 00015980
+object field_ptr_28 .text 0001602c 00016058
+object field_ptr_84 .text 00017544 00017574
+object vec_cmp .text 000197d4 00019828
+object call_30dc0 .text 000198cc 000198f8
+object clear_flags .text 00019ac4 00019ae0
+object field_ptr_64 .text 0001affc 0001b028
+object call_1f750 .text 0001c708 0001c734
+object dispatch_call .text 0001d31c 0001d388
+object dispatch_call2 .text 0001d388 0001d3f8
+object reader_reset .text 0001e79c 0001e7d8
+object mask_a .text 0001ea94 0001ead4
+object mask_test .text 0001f16c 0001f194
 object mstream .text 0001f9f4 0001fecc
+object table_lookup .text 00020b7c 00020bb4 .rodata 0003b1b4 0003b1f4
+object numeric .text 00020bb4 00020c5c
+object get_field_ptr2 .text 00023a90 00023afc
+object release_box .text 00024a28 00024ac8
+object vec_new .text 00024ac8 00024b40
+object vec_new2 .text 00024e04 00024e7c
+object release_obj .text 00025ca8 00025d10
+object deref_call .text 00025d10 00025d40
+object release_box2 .text 000269fc 00026a4c
 object mempool .text 00026b80 00026f34
 object memarray .text 00026f34 000270f4
+object free_all .text 000271c0 0002722c
+object call_27180 .text 000272d0 00027308
+object null_check .text 00027404 0002741c
+object field_ptr_18 .text 000277e0 0002780c
+object field_ptr_9c .text 00028b44 00028b74
+object field_ptr_190 .text 0002a170 0002a1a0
+object field_ptr_5c .text 0002a420 0002a44c
+object field_ptr_21c .text 0002b408 0002b438
+object field_ptr_2c .text 0002e4b4 0002e4e0
+object field_ptr_168 .text 0002f7c8 0002f7f8
+object vec_mag2 .text 00030a24 00030a74
+object vec_mag2_acc .text 00030a74 00030ac8
+object mag2_sum .text 00030ac8 00030b1c
+object copy_complex .text 00030b1c 00030b50
+object fill_float .text 00030d40 00030d64
+object complex_scale .text 00030d64 00030dc0
+object vec_sum .text 00030e4c 00030e94
+object fill_one .text 00030e94 00030eb4
+object get_word .text 00031044 00031060
+object slot_free .text 00031428 0003147c .bss 0003edc0 0003eec0
+object mask_b .text 000316a8 000316e8
 object libgcc .text 0003314c 00033180 .rodata 0003d950 0003d950 .data 0003eafc 0003eb04
 got 0003eafc =__fpscr_values
 textalign 2
