@@ -2005,7 +2005,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `register T s __asm__("r1") = ...; register T *p __asm__("r0") = end; __asm__("" : "+r" (s)); *p = s;`: without
   the asm, cse and combine put the value back in its pseudo and the pin is gone. Any other value the original keeps
   in its pre-rename register can be held the same way (an asm-used pinned local is never renamed), which also
-  takes it out of the tick order (44 to 8 there).
+  takes it out of the tick order (44 to 8 there). When a chain the final code doesn't show (a reload copy that
+  the copy propagation after regrename deletes) leaves the ticks wrong for a later block, pin that block's values
+  to the original's registers the same way (to 2 there). The cost: sched2 issues each such asm in a slot of its
+  own (SH-4 issues two insns a cycle), which can push a neighbour one slot later.
   The same rotation took `nv_ps_stream_mpeg1_header.cc`'s `for (;;)` stuffing loop with a `break` from 165 to
   93, and a long plateau walk from there (two `__builtin_expect`s dropped, 38) and `if (ok) x = off; else x = 0;`
   for `x = ok ? off : 0` matched it. Two details of GCC 3.3's regrename.c for such replays: `do_replace` leaves the REG_DEAD notes naming the
