@@ -1385,7 +1385,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `movt; and`). Left: the original keeps `a`/`b` in r13/r14 and spills `s4`/`s5` (frame 0x3d4), and computes the
   size as `extra + size + ((r15 + 16) - r15)` without folding, rematerializing the data address at each use; ours
   keeps the data pointer in r13, folds the 16 and spills `b` too (0x3d8). A data pointer local, the data as a
-  separate array, a hand-written `devctl` sequence instead of the inline and other declaration orders don't change it.
+  separate array, a hand-written `devctl` sequence instead of the inline, other declaration orders and a `char`
+  object-type count (Ghidra's type for the byte table) don't change it.
   In the query the data pointer lives in a stack slot stored in every `cmd` arm (bbro copies of one store).
   The query without the `d` local (`data` written at each use) and with cases 4 and 6 merged is 310 (323 before).
   For the program, the unfolded `(r15 + 16) - r15`: `(int)` or `unsigned` casts of the difference, `n += ...` in
@@ -1689,7 +1690,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   a `Fp2Priv *p` local is needed for the head), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
   try), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
   the last stack argument `col` to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
-  register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, store orders and `-fno-rename-registers`
+  register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, a `col` local, store orders and `-fno-rename-registers`
   don't change it).
 - `nv_spu_palette.cc` (0x8193aa0): `void` unlock, `int` render set and `Palette`, and `s0[i * 3]` indexing so the
   index is a giv set up after the hoisted `#15` bound.
@@ -2435,7 +2436,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_vp1_dxva2_end.cc` (0x824e0c0: 72-byte stack struct load/store interleave;
   the `int` stores block the `int` field loads, all-`long` fields over-free the schedule (27) and a 1024-combination
   int/long sweep of the used fields bottoms out at 21; b26: the struct as `int a[18]` or an `int[18]` local 26),
-  `nv_vp1_dxva2_build.cc` (0x824f7e0: `o + n` not folded),
+  `nv_vp1_dxva2_build.cc` (0x824f7e0, 172: `o + n` not folded, the original keeps `this + 64` in r8; `q = o + n`
+  before `n += 64` and an `(n + t) * 2` tail don't help),
   `nv_vp1_dec_i.cc` (0x8250400, 61 with `pic` returning `int`: the header bytes through `c1`/`c2`/`c3` pointer locals, stored
   `c2, c3, c1`, put `c` in r7 like the original (local-alloc then has a fourth register live and `c` loses r3);
   left are the header's address registers and the ring updates after it; `long` ring fields, `c = p`
