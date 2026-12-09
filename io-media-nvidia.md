@@ -177,29 +177,24 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
-  to 0x80a01c0): full draft, same size and block layout, 234 of 784 halfwords off. The frame needs the second lock
+  to 0x80a01c0): full draft, same size and block layout, 220 of 784 halfwords off. The frame needs the second lock
   as a separate class with the same `.set` ctor/dtor, one `return r;` at the end, `int ok;` declared before `r`.
   The main path is the fall-through of `if (nv_sem_get(...)) { ... } else { trace }` (no call-site store before the
   `set(1)` mark, as in the original; the `else`-label form adds one), the `vip_lock` constructor throws, and the
   default `-fdefer-pop` (the original addresses frame slots off the unpopped `sp` after `nvma_vip_read`); that gives
-  the double `self` read and the r10/r9 zeroing. Left: in the zeroing block the second `self` load and the `len`
-  store are scheduled after the zero stores (the original hoists them), the `&a`/`&b` spill slots in the
+  the double `self` read and the r10/r9 zeroing. The zeroing block matches with five value-initialised 8-byte
+  structs holding a `nedl_clock *` (`z[k] = nv_zq()` through a cast of `self->id`): their stores keep the `clk`
+  load and the `dst`/`len` stack stores behind them but not the `self` reload (`memset` and union or `may_alias`
+  stores have alias set 0 and hold the reload too; structs without the `nedl_clock *` member let the `clk` load
+  pass, 242; `id` declared as `nv_zq[5]` gives 449). Left: the `&a`/`&b` spill slots in the
   `nv_parse_id` failure block reloaded r0-indexed (the original off an `sp + 0xbc` base, so its pool has no
   0xd8/0xdc words), and the trace-block registers. In the original the trailing `nv_sem_count` in the trace arm
   throws (a store before it); dropping `throw()` there gives that store but 267 overall.
-  Tried this round: `memset` alternatives (`long long`/int/pair stores, a 40-byte struct value-initialised or
-  as a member type: 449-705), `memset` against `dst`/`len`/`s` orders, `&self` taken or escaped (507-677), the
-  marks as inline helpers (no change), `a`/`b`/`c` declaration places and orders, `ok` at nine places, and the
-  33-flag sweep (none below 234). The prototypes other units use (`unsigned` ids for `nv_parse_id`, an `unsigned`
-  `nv_sem_count`, an `int` `nedl_signal`, alone and in pairs) change nothing.
-  Adding, dropping or flipping `__builtin_expect` on any one or two of the 11 conditions (the trace guard too)
-  stays at 234.
-  `int`/`void` on every callee and vtable slot: at best 233 (`void nv_queue_put`).
-  The zero stores come from the inlined `memset`, whose MEM has alias set 0, so sched2 keeps the reload of `self`
-  from its spill slot (a fresh alias set) behind them; the original hoists that reload, so its zeroing had a typed
-  alias set. Five `long long` stores through a cast hoist it, but also the `dst`/`len` stack stores and the
-  `clk` load, which the original keeps after the zeros (242). `long long`/`int` element stores, other element
-  types for `id` and a value-initialised struct member stay at 442-666.
+  Tried before the zeroing fix (at 234): `memset` against `dst`/`len`/`s` orders, `&self` taken or escaped
+  (507-677), the marks as inline helpers (no change), `a`/`b`/`c` declaration places and orders, `ok` at nine
+  places, the 33-flag sweep, the prototypes other units use (`unsigned` ids for `nv_parse_id`, an `unsigned`
+  `nv_sem_count`, an `int` `nedl_signal`), `__builtin_expect` on any one or two of the 11 conditions, and
+  `int`/`void` on every callee and vtable slot (at best 233, `void nv_queue_put`).
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,

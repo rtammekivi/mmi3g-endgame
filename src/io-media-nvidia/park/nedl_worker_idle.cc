@@ -130,6 +130,7 @@ static inline void nedl_count_frame(nedl_worker *self)
 
 static inline bool NV_FAILED(int r) { return r < 0; }
 
+struct nv_zq { nedl_clock *c; int i; };
 int nedl_worker_idle(nedl_worker *self) __asm__("FUN_0809fba0");
 int nedl_worker_idle(nedl_worker *self)
 {
@@ -140,7 +141,7 @@ int nedl_worker_idle(nedl_worker *self)
     if (s->clk && s->clk_id != -1)
         s->clk->vt->set(s->clk, s->clk_id, 2);
     if (nv_sem_get(self->sem, &v, 10)) {
-        memset(self->id, 0, sizeof self->id);
+        { nv_zq *z = (nv_zq *)self->id; z[0] = nv_zq(); z[1] = nv_zq(); z[2] = nv_zq(); z[3] = nv_zq(); z[4] = nv_zq(); }
         void *dst = self->id;
         unsigned len = sizeof self->id;
         s = &self->sched;
