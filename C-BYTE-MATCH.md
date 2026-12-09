@@ -2435,6 +2435,28 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A constant the original holds in a callee-saved register, ours stores straight into a stack argument**: a
   `flag = 0` written before the call is cse'd into the argument; written after it (sched2 still moves it above the
   `jsr`), loop.c hoists the 0 into its own register (`nvti_atapi_disable.cc`).
+  When that still lands in the wrong callee-saved register, pin it (`register int zero __asm__("r13") = 0;`,
+  declared after the call it must follow) and use `zero` explicitly: cse never puts a hard register in place of a
+  constant, so each `= 0` the original takes from it (a stack argument, a member store, a field store inside an
+  inline helper, through an extra parameter) has to name it (`nvti_atapi_disable.cc`, 14 to 2).
+- **`mov #N,rX; add r15,rX` where the original has `mov r15,rX; add #N,rX`**: the frame address `&local + N` was
+  hoisted out of a loop by gcse's PRE (`-dG`: `PRE/HOIST: edge`), so its pseudo is a REG_EQUIV that reload
+  rematerialises constant first; computed in place it is `mov r15; add #N`. Pinning the argument register or
+  laundering the pointer does not stop PRE (`nvti_atapi_disable.cc`, parked on these 2 halfwords).
+- **`mov.l C,r3; mov this,r8; add r3,r8` for a member at a large offset, where ours has `mov.l C,r8; add this,r8`**:
+  the original's constant is a reload register, rematerialised from a shared spilled REG_EQUIV pseudo that does not
+  die at the add, so regmove leaves it untied and reload copies `this`. One constant pseudo per use dies at the add
+  and regmove ties it to the result (`nv_dec_ctx_seek.cc`).
+- **A cold `if` arm with its own copy of a test, ending in a `bra` to the shared conditional branch**: the arms
+  compute the same test in different registers, so crossjumping only merges the branch. Writing the same test in
+  both arms gives the same registers and merges the whole arm; reading the operands into locals in one arm
+  (`unsigned char mask = e->mask; unsigned c = d->caps; id = 1; if ((mask & c) != e->val)`) keeps the arms apart
+  and bb-reorder puts the `id == 1` arm out of line by itself (`nvma_heap_alloc.cc`). Score such a function over
+  every `R` range of its `.bodies` entry: `objmatch.py` stops at the end of a shorter object, so a draft without
+  the cold block scores over fewer halfwords (28 of 112 there, really 28 plus the whole cold block).
+- **Registers that differ only in a block late in the function**: check the flow2 dump (`-da`, `.flow2`) first; if they are all r1-r7
+  there, regrename picked them, and its least-recently-used ticks come from every insn renamed before that block
+  in insn order (before bbro). Fix the earlier structure, not the late block (`nvma_ring_term.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

@@ -29,6 +29,21 @@ extern char nv_trace_guard __asm__("d_0838079c");
 void nv_trace_print(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
 void nvti_atapi_trace_tcf(void) __asm__("FUN_0817e080");
 
+static inline nv_trace *nv_trace_get_z(int z)
+{
+    if (__builtin_expect(nv_trace_guard == 0, 0)) {
+        nv_trace *t = &nv_trace_obj;
+        t->x0 = 1;
+        t->x4 = z;
+        t->level = 3;
+        t->size = 0x2000;
+        t->buf = (char *)_Znaj(0x2000);
+        nv_trace_guard = 1;
+        atexit(nvti_atapi_trace_tcf);
+    }
+    return &nv_trace_obj;
+}
+
 static inline nv_trace *nv_trace_get(void)
 {
     if (__builtin_expect(nv_trace_guard == 0, 0)) {
@@ -82,11 +97,12 @@ int NvtiAtapiQnx::Disable()
 
     if (clock_gettime(0, &ts[0]) == -1)
         puts(s_atapi_clk_start);
+    register int zero __asm__("r13") = 0;
     do {
-        int r = devctl(fd, 0x1000, 0, 0, 0);
+        int r = devctl(fd, 0x1000, 0, 0, (int *)zero);
         failed = 0;
         if (r != 0) {
-            nv_trace_print(nv_trace_get(), 1, s_atapi_decrypt_disable_failed, r);
+            nv_trace_print(nv_trace_get_z(zero), 1, s_atapi_decrypt_disable_failed, r);
             failed = 1;
             close(fd);
             fd = -1;
@@ -99,7 +115,7 @@ int NvtiAtapiQnx::Disable()
         if (clock_gettime(0, &ts[1]) == -1)
             puts(s_atapi_clk_stop);
         if (ts[1].tv_sec - ts[0].tv_sec > retry_timeout) {
-            status = 0;
+            status = zero;
             return 0x8000000a;
         }
     } while (failed);

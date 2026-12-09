@@ -1350,7 +1350,10 @@ layout, not stores on the other side of a call.
   info-copy schedule, ~88 lines), `FUN_081504e0` (`nvma_rm_sync.c`, 39: `send` through a local function pointer, `-fno-cprop-registers`, plain
   strict aliasing and the `n[]` stores reordered by a sweep; the 54 notes below are from before) and `FUN_081505c0`
   (`nvma_rm_ops.c`: constants kept in r14/r8; the sync draft's flags give it 81; m4: the original has `m` at
-  the frame base and `n` above it, every declaration order is 75-83). In `FUN_081504e0`
+  the frame base and `n` above it, every declaration order is 75-83; m7: `m` then `n` declared, `f` in the
+  failure block, gives the original's frame, m@0, n@32, f@68, at 76; left, the original saves r8-r14 where ours
+  saves r8-r12: two more pseudos live across the first send, and regrename then uses r8/r9 for the second
+  block's `client`/`handle` loads). In `FUN_081504e0`
   `m.size` stored through `p = &m` gives the `@(24,r11)` stores and `if (!(d->flags & 2)) { second send }` the
   tail; left, ours keeps the `1` of `d->flags = 1` in r13 for `n[2] = 1` where the original rematerialises it and
   holds `0x85` and the send address instead (r14, r13). `-fno-gcse`, `-fno-thread-jumps`, `-fno-cse-skip-blocks`,
@@ -1380,13 +1383,14 @@ layout, not stores on the other side of a call.
   `d_082c53f8 + 64`; declaring it so gives the original's `mov.l @(0,rN)` loads. Left in asm: `FUN_0814e040`,
   `FUN_0814e580`, `FUN_0814fde0` (large), `FUN_0814f060` (same duplicated block as `FUN_0814ef40`), `FUN_0814f680`
   (same `clrt; movt` as `FUN_0814fa60`).
-- Parked in `park/`: `FUN_0814ef40` (`nvma_heap_alloc.cc`, 30 halfwords: the send
-  block written in line after the caps test in each arm, `e->type` read before the memset; left, the original keeps
-  the `id == 1` arm's caps compare (other registers, so not crossjumped) and branches to the shared `bt`, ours
-  crossjumps it into the other arm; an empty asm in either arm, `-fno-crossjumping` and an `ok` flag are worse;
-  `(d->caps & e->mask)` in the `id == 1` arm stops the crossjump and gives the original's layout, but 42: its
-  registers and the send block's schedule move; the arms swapped, `__builtin_expect` on `id == 1`, a `switch` and
-  `-fno-if-conversion` dropped (40) don't help), `FUN_0814f320` (`nvma_chan_alloc.cc`: same size, 107 diff lines; the original keeps
+- Parked in `park/`: `FUN_0814ef40` (`nvma_heap_alloc.cc`, 23 of 144 halfwords over the whole body: the original's
+  `id == 1` arm is out of line at 0x814f020 with its own caps compare and a `bra` to the shared `bt`; the older
+  drafts scored 28 of 112 only because the scorer stopped at their shorter end. The draft's `if (id != 1)` arm reads
+  `mask` and `caps` into locals before `id = 1`, which keeps the arms apart and gives the layout and the cold arm;
+  the store order (`m[1]`, `m[0]`, `m[6]`, `m[2]`, ... with `m[11]` last) is the best of all 5040 orders. Left: the
+  two arms' registers are swapped (ours: the in-line arm r6/r10/r7/r5, the cold one r5/r1/r6/r0) and the send
+  block loads `handle` before `client`. Loop forms (`for (;;) { if (id == 1) {...} id = 1; }`, `goto again`,
+  `switch`), a `static inline` caps test, an `ok`/`bool` flag and operand-order grids are 28-66), `FUN_0814f320` (`nvma_chan_alloc.cc`: same size, 107 diff lines; the original keeps
   `h` in r14 and the constant 2 in r13, and its send-15 failure path stores a fresh `#2` instead of reusing that
   register, so it is not crossjumped into the send-13 failure; `nvma_error = 2` before `free`, a named `e`, a shared
   `fail2` label, a `const` error and `!d->hw` for the `clrt; movt` fields don't help).
@@ -1535,7 +1539,14 @@ layout, not stores on the other side of a call.
   break; wait(); }` in line, not an unlikely `while`; the first wait loop calls through `nvma_ops_obj.wait`
   (`@(0,rN)`), the second through `nvma_ring_ops_obj.wait`; left: the busy loop's registers and the reserve arm reloading `put` into r3 and jumping past the loop head's load; Ghidra's
   `if (!(put & 15)) goto load; reserve; put = r->put; while (put & 15) {...; load: put = r->put; }`, `while`,
-  `for` with a `put` local, and `% 16` forms give 26-109; the goto form makes the first wait loop multiple-entry, so loop.c skips it, and Ghidra's single-entry `if (get != put) do {...} while (get != put)` hoists both 0x1fc and the ops address (32) where the original hoists only 0x1fc with its back edge on that load; busy-loop forms, a volatile pointer and a function-pointer local give 23 or worse). `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
+  `for` with a `put` local, and `% 16` forms give 26-109; the goto form makes the first wait loop multiple-entry, so loop.c skips it, and Ghidra's single-entry `if (get != put) do {...} while (get != put)` hoists both 0x1fc and the ops address (32) where the original hoists only 0x1fc with its back edge on that load; busy-loop forms, a volatile pointer and a function-pointer local give 23 or worse. m7: in ours the busy loop is
+  "ignored due to multiple entry points" (`-dL`), and all its registers are r1 before regrename, so its r9/r6/r0/r10
+  in the original are regrename's tick order, set by the insns renamed before it: the reserve arm's extra
+  `mov.l @(20,r8),r3; mov r3,r0` is the likely cause, so the busy loop should follow once that arm matches. A
+  `goto test` into the loop with the arm's own `p = r->put` (local `p`, 23) crossjumps the arm's load into the
+  head's, since both get r3 then r0; the original's head loads r0 then copies to r3. `goto retry` around the busy
+  loop, nested `for`/`do while (0)` forms and a pointer local for `dev`, `busy`, `ops` or the handle all stay 23).
+  `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
   0x8169800, LSDA 0x837c5c0) needed `erase` behind an inline helper (compiled before ThreadProc, so nothrow: no
   call-site store), the client test as `if (client) {...} else`, `void *t = new ...` before `push_back`, an enum
   `type` with an `int` thread field for the packet's zero-store order, and the trace object built by placement-new
@@ -1698,11 +1709,15 @@ layout, not stores on the other side of a call.
   the original shares sp+64 for the iov array and `sense[12]`), `nvti_atapi_wakeup.cc` (`FUN_0817d260`, same shape;
   declaring `cpt = {0}, sense[18], iov[3], r` in that order gives the 100-byte frame (cpt 0, sense 52, iov 72, r 96);
   left: the original addresses iov through an sp+64 base not shared with the devctlv argument and zeroes with two
-  registers, r8 and r14), `nvti_atapi_disable.cc` (`FUN_0817cf20`, 14 of 66 left: `struct timespec ts[2]; volatile
-  int retry = 0;` gives ts at 0/8 and retry at 16, `failed = 0` after the `devctl` keeps 0 out of the stack
-  argument; left: 0 and the `nv_trace_print` address swapped between r13 and r14, and GCSE hoisting `&ts[1]` into
-  `mov #8; add r15` (`-fno-gcse` fixes that and breaks the rest); decl orders, `bool`/`char`/`short` failed, expects,
-  `(char *)ts + 8` and separate `t0`/`t1` with an addressed retry ruled out). `FUN_0817d440` (sense analysis,
+  registers, r8 and r14), `nvti_atapi_disable.cc` (`FUN_0817cf20`, 2 of 272 left: `struct timespec ts[2]; volatile
+  int retry = 0;` gives ts at 0/8 and retry at 16; the zero in r13 is `register int zero __asm__("r13") = 0;`
+  declared after the first `clock_gettime`, passed as the `devctl` info pointer and stored to `status`, and the
+  decrypt-failed trace's `x4 = 0` takes it through a second inline trace getter with a zero parameter (a hard
+  register is never cse's replacement for a constant). Left: `&ts[1]` as `mov #8,r5; add r15,r5` where the
+  original has `mov r15,r5; add #8,r5`: gcse PRE hoists `fp + 8` to the loop preheader (`-dG`: `PRE/HOIST: edge
+  (2,3)`), and reload rematerialises the REG_EQUIV constant first. `-fno-gcse` and `--param max-gcse-passes=0` fix
+  it and break the rest (59-65); `ts + 1`, a two-member struct, a pinned `r5`/`r1` pointer, `while (failed)` with
+  `failed = 1` and `for (;;)` with a `break` give the same 2, and laundering the pointer or the clock id is 114). `FUN_0817d440` (sense analysis,
   818 lines) is untried.
 - `nvti_put_ustr.cc` (`CNvBinarySerializer::PutNvUnicode`) indexes both buffers by the loop counter (`d[i]`, `out
   + 4 + i * 2`) and needs `-fno-force-mem`: with it loop.c reduces both to pointers set up in the preheader, which
@@ -2891,7 +2906,12 @@ layout, not stores on the other side of a call.
 - The MP4 atom code (0x8217c80 on) is C. The asm splits at 0x8218322/362/442/702/922/9c2/f84, 0x82190c2 and
   0x8219782 are 2 bytes late. An unrotated top-test loop needs a goto loop; `not; cmp/pz` comes from an inline
   `return r >= 0;`; virtual `Release()` must return `int`.
-- Parked in `park/`: `nv_ats_speed.cc` (0x8216160: block order from the prologue on). The file-stream parser
+- Parked in `park/`: `nv_ats_speed.cc` (0x8216160, 41 of 304 with `-fno-rerun-cse-after-loop`: the block order
+  matches; left, both copies of the `gp_stream_mode` address (r10 and its `mov r10,r14` copy) exist in ours too, but
+  the later calls go through r10 where the original uses the r14 copy, and regrename's temporaries follow from that.
+  The r10 is cprop-registers' work (`-fno-cprop-registers` is 154), which carries copies into single-predecessor
+  blocks only, so the original's later call block is probably entered from a join that ours lacks;
+  `-fno-regmove`, `-fcse-skip-blocks`, `-fno-thread-jumps`, `-fno-loop-optimize` change nothing). The file-stream parser
   0x8217700 is left in asm.
 - `nv_ats_obj_dtor.cc`: the inline D1/D0 and their thunks (0x8216bc0..0x8216e80) of a four-base class whose last
   base has an out-of-line destructor. Its vtable group fixes the base layout: primary slots 36, the second base 33
@@ -2955,7 +2975,13 @@ layout, not stores on the other side of a call.
   `__builtin_expect(cell(&c, &n) != 0, 0)`/`__builtin_expect(!cells.empty(), 1)` give the block order; left: the
   original builds `&cells` as `mov r10,r8; add rC,r8` (ours ties the 0x8760 constant, `mov.l C,r8; add r10,r8`)
   and returns `a`/`a + t` through r0 set before each branch; return forms, `int`/`bool` callee types, an inline
-  `&cells` accessor and the flag sweep don't move it). SjLj and large functions are left in asm.
+  `&cells` accessor and the flag sweep don't move it). m7: `if (cells.empty()) return a; int t = cells.at(41); if
+  (!t) return a; return a + t;` gives the original's r0-before-branch returns exactly (39: only the `&cells` pairs
+  left, each one insn longer). The original's `mov.l C,r3`/`r7` there are reload registers: its 0x8760 pseudo is
+  one shared, spilled REG_EQUIV constant that does not die at the add, so regmove does not tie it and reload copies
+  `this`; ours has one dying pseudo per path (the regmove dump turns `p = this + t` into `t' = C; t' += this`).
+  A base-class `gi_cells` at 0x8760, casts of `(char *)this + 0x8760` in either operand order, plain `&&`, a nested
+  `if` and expects on `has()` don't share it (all 39). SjLj and large functions are left in asm.
 - `nv_dec_ctx_vts_load.cc` (0x8204060) loads the VTS IFO the IFO-loader way (`nv_navctx_load.cc`), with the name
   built as a temporary inside the `open` call's arguments; there the name's `str()` is not `throw()`.
 

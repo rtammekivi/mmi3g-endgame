@@ -44,12 +44,13 @@ int nvma_heap_alloc(nvma_rm_dev *d, int heap, int size, nvma_mem *mem)
     nvma_heap *e = &nvma_heaps[heap];
     if (!id)
         id = 1;
-    if (id == 1) {
-        if ((e->mask & d->caps) != e->val)
+    if (id != 1) {
+        unsigned char mask = e->mask;
+        unsigned int c = d->caps;
+        id = 1;
+        if ((mask & c) != e->val)
             return 0;
     } else {
-        id = 1;
-        __asm__("");
         if ((e->mask & d->caps) != e->val)
             return 0;
     }
@@ -57,11 +58,11 @@ int nvma_heap_alloc(nvma_rm_dev *d, int heap, int size, nvma_mem *mem)
     memset(m, 0, sizeof(m));
     m[1] = d->handle;
     m[0] = d->client;
-    m[9] = 0xc000;
     m[6] = 0xf00;
+    m[2] = 2;
     m[7] = h;
     m[8] = type;
-    m[2] = 2;
+    m[9] = 0xc000;
     m[11] = size;
     if (nvma_send(13, m, sizeof(m)))
         return 0;
