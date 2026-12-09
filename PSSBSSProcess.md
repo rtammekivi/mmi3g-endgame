@@ -791,24 +791,6 @@ and GPhoneLoader_Poll.
   original uses one register for `tok` and the 0/1 result and its zero for the entry clears.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) is 219-222
   aligned lines at best (`-fno-rerun-cse-after-loop`), no structural change.
-- sModem_Common_RespCB (0816635c, C in out/wip/unpark-pss-b2, 110 of 222 halfwords): register allocation. The
-  original keeps the spilled `ret` in r7 for the data/len zero stores and decode's 5th argument, and its `m == 0`
-  path branches into the shared `ret = 1` tail. It has two error tails storing `ret = 1`, one from r1 (busy,
-  getError, calloc, `m == 0`) and one from r7 (getData, error, both decodes). `SendError; ret = 1` order,
-  `error = 0` set before `ret = 0` and reusing `buf = rx->buf` give the best. Declaration orders, the
-  decode/calloc chain shapes and all 128 before/after placements of `ret = 1` around the SendError calls don't.
-  Retry: ours groups decode1 with busy/getError and calloc with decode2 (reload picks r3 for one tail, r7 for the
-  other), not fixed.
-  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_modem.c): a greedy search of barrier-free hard-register dummies
-  (an uninitialised input or a def/use pair per statement, variable and register; r1/r3/r7; `sweep.py`/`greedy.py`
-  there): 110 to 51 halfwords (an r3 `in` dummy on `len` before `rx->len = len`, an r1 pair on `buf`), then flat.
-  Retry (unpark-pss-b9): left is the `"+r" (len)` dummy writing `len` back to its slot (`mov.l r1,@(8,r14)`) where
-  the original only reloads it into r3 in the `bf.s` slot; the same dummy on a copy of `len`, `"r"` inputs and an r3
-  local holding `len` lose the allocation it buys (37-46).
-  Retry (unpark-pss-b17): `-fno-rerun-cse-after-loop` takes the b2 draft from 39 to 27 aligned lines and the b6
-  `g_modem.c` dummies to 9 (out/wip/unpark-pss-b17/sModem_g_flag.c): left are `&len` (the original reloads it as
-  `mov #8,r1; add r14,r1`, an address pseudo spilled to its equivalence) and the `len` load in the `cmp/eq #1` slot.
-  A shared `plen = &len` pointer (22-34), nested/split `&&` tests and declaration orders don't help.
 - SapDrv_Response (081643bc, C in out/wip): 184/358 off and 6 bytes short; control flow, switch and strstr chains
   match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
   s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper

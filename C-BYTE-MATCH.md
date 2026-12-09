@@ -51,6 +51,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     r10,r7` before each) where ours reloads it from the pool per call is an inline parameter passed that constant
     (`PDI_Decode(..., 0x800, ...)` with `size` in the calls): a non-`const` parameter keeps its own pseudo. Fields
     loaded ahead of the inline's first tests are locals initialised from them at its top (PDI_ParseLines).
+  - An address-taken local the original loads ahead of a final `a && b` test (in the first test's delay slot) and
+    stores in its body is an inline's argument: `putRx(m, rx, buf, len)` with both tests inside. Written in place,
+    no dummy or flag reached it, and the dummies that came close were stale once the inline was in
+    (sModem_Common_RespCB).
   - A jump table on an inline's result (`add #2`, `cmp/hi #4`, most entries one target) where ours has `if (r !=
     0) return r;` is a `switch (r)` with one `return r;` per case and default; cases sharing one `return r` give no
     table (PDI_ParseLines after `ScanGroup`).
