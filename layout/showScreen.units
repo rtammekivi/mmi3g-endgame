@@ -1,7 +1,7 @@
-# Link order: `unit <name> <source> <section>=<start>-<end>... <flags>` is built from <source> when it exists, else
-# written from the original by tools/unitasm.py with a label for each `global <name> <address> [<size>]` in its
-# ranges; `lib <soname>` links the stub of layout/so/<soname>. Flags: -gcc=3.4|2.95|nto2.95, -nopad, -isa=<isa>,
-# -I<dir from the repo root>, the rest go to the compiler.
+# Link order: `unit <name> <source> <section>=<start>-<end>... <flags>` is built from <source>; the ranges and the
+# `global <name> <address> [<size>]` lines record where the unit and its symbols sit in the original. `lib <soname>`
+# links the stub of layout/so/<soname> with the sizes of layout/showScreen.imports. Flags: -gcc=3.4|2.95|nto2.95,
+# -nopad, -isa=<isa>, -I<dir from the repo root>, the rest go to the compiler.
 unit showScreen sdcard/showScreen/showScreen.c .text=0804161c-08041f18 .rodata=0804bef8-0804c380 .data=0804d52c-0804d534 .bss=0804d6ac-0804d7b0 -gcc=3.4 -O -Isdcard/showScreen/libimg
 unit GLayermanagerClientQNX sdcard/showScreen/GLayermanagerClientQNX.c .text=08041f18-08042848 .rodata=0804c380-0804c398 .data=0804d534-0804d540 .bss=0804d7b0-0804d7b4 -gcc=3.4 -Os -fno-rerun-cse-after-loop -fno-zero-initialized-in-bss
 unit GLayermanagerClientResourcemanagerClient sdcard/showScreen/GLayermanagerClientResourcemanagerClient.c .text=08042848-080429a0 .rodata=0804c398-0804c3b0 -gcc=3.4 -Os -fno-rerun-cse-after-loop -fno-zero-initialized-in-bss

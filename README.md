@@ -42,8 +42,7 @@ that reads the firmware (a binary still partly in asm, the Java) runs it when `f
 in source build and verify without it.
 
 `sdcard/` holds tools that run from the SD card and ship only with the 3G+ firmware (showScreen). Their originals
-are not in the update: copy one to `orig/sdcard/<name>` for `make <name>-verify`, which checks it against
-`layout/sdcard.sha256`.
+are not in the update and are not needed: `make <name>-verify` checks the build against `layout/sdcard.sha256`.
 
 ## Build
 
