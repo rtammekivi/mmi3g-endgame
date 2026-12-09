@@ -1535,36 +1535,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help).
-- Parked: `FUN_081961c0` (0x81961c0-0x8196980, SjLj, LSDA 0x837d0c4), draft
-  `park/nv_file_dvd_auth_open.cc` (6 of 992 halfwords, one regrename rotation): `CFileDvd::Open(path, unsigned
-  char layer, int x)`, the `f0` of `nv_file_dvd_open.cc` (same class layout) with `NVMEDIA_RETRY_TIMEOUT` (default
-  30), `m_path = path`, `m_x1c = 0`, then a `for (;;)` over the CSS object at +8 (slot 0 open with `m_path.c_str()`,
-  4 protected, 2 auth with layer/x, 5 keys, 13 can-retry, 1 close) timed by `clock_gettime` (`puts` on failure,
-  `0x8000000a` past the timeout, the "Open retrying Authentication" trace), and after the loop `m_x14->` slot 10 with
-  `m_x1c` and `ReadVds`. The loop tests `!IsProtected()` first with the can-retry/close/break inside and the
-  auth/keys path in the else arm (the protected path out of line as in the original); no `ret` local (frame `#-76`,
-  return slot at 72); `m_x14` through a reference local `NvPtr<INvRc> &f` for the open-file test; the
-  not-protected arm as `if (CanRetry()) { } else { Close(); break; }`; `CanRetry` `throw()`; `int Close()` and the
-  `NvTraceInit` placement-new trace init.
-  The auth arm is `if (FQ_FAILED(r)) { if (!CanRetry()) return r; } else { r = GetKeys(); if (!FQ_FAILED(r))
-  break; if (!CanRetry()) return r; }`: each `CanRetry` copy follows its own `r` store and inherits the `sp + 64`
-  base (`mov.l @(12,r2),r3`), and crossjumping merges the two; the `else` label gives the `GetKeys` call-site store.
-  The other loop exits are `goto out;` and the keys success a plain `break` onto `m_x1c = 1; out:` after the loop,
-  which leaves the keys block in place without loop.c moving it (113 with the shared tail, 9 with both).
-  `SetCss` is called through the vtable by hand (`p = m_x14.operator->()`, `fn = (*(fp_t **)p)[10]`,
-  `fn(p, m_x1c)`), which loads the call address before the `this` reload for `m_x1c`: r0 is busy over the call
-  address's chain, so it takes r14 and the `-1` r0 as in the original.
-  Left (6): the `&m_x14` reload, the `this` reload and the vtable load take r1/r12/r3 where the original has
-  r3/r1/r12. Regrename picks the least recently ticked register: with this order the chains go call address,
-  `-1`, `this`, vtable, `&m_x14`, and `this` takes r12 (ticked in the `out:` block before r1). The plain virtual call
-  (args before the vtable load) gives the original's r1/r12/r3 but frees r0 over the call address (9). Either
-  r1 older than r12 or r14 older than r0 on entry would match; both come from the `out:` block, whose code already
-  matches. `int &k`/`int *k` (82), `k` between `p` and `fn` (10), a `vt` local, `this->`, a `NvPtr &` local (6), a
-  member getter (10) and `p->SetCss` forms (9) don't do better.
-  Empty-asm dummy chains over the `out:` tail (r0-r3/r12/r14, volatile uses 10+, uses as an output on `p` or
-  `fn` 6+) don't either.
-  Before: `long`/`unsigned` on `m_x1c` or the parameter, a `k` local before the call (spilled to its own slot,
-  frame `#-80`, 86), `m_x1c != 0` (45), a pointer to member (328) and `throw()` on `SetCss` (16).
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
