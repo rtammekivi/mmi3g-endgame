@@ -218,18 +218,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
-- `FUN_0809cb60`, `FUN_0809cc60` (NvRender capture interface, `src/io-media-nvidia/park/nv_capture.cc`): with
-  `-ffunction-sections` 3 and 13 halfwords. `cb60` hoists the `@(44,r0)` vtable load above the md stores.
-  vt/function-pointer locals, real virtuals, store orders, zero locals, sub-struct pointers and `volatile` don't help.
-  A union-with-`char` `set_mode` field plus a function-pointer local after the md stores gives the original
-  schedule but swaps the vt/value/0x52 registers (12); fn/vt local permutations bottom out at 7; an
-  `int`/`long`/`unsigned` sweep over the md fields stays at 4; empty-asm runs, r0-r8 dummies and asm uses of
-  `self`/`d`/`v` at each slot stay at 4; the `set_mode` load as a function-pointer local at five positions in all
-  24 md store orders, with and without `may_alias` on `nv_disp_vt`, stays at 4. `may_alias` on `nv_mode::a` (the
-  draft) puts the `set_mode` load after the md stores (3), but the `vt` load then waits for the `md.a` store too;
-  the original's `vt` load conflicts with neither. Every `int`/`may_alias`/pointer-union mix over the five fields
-  and a `vt` local at five places stay at 3 or worse; `void`/`int` callees and `nv_display_get(void)` don't move it.
-  `cc60` (the draft): `int nv_stop_all`, the zero for `pending`/`x538` as `register int zero __asm__("r9") = 0;`
+- `FUN_0809cc60` (NvRender capture start, `src/io-media-nvidia/park/nv_capture.cc`): 13 halfwords with
+  `-ffunction-sections`, placed with `--start FUN_0809cc60`.
+  The draft: `int nv_stop_all`, the zero for `pending`/`x538` as `register int zero __asm__("r9") = 0;`
   with no asm (regrename moves it to r13 as in the original), the stats as plain members with the notifier reached
   through `(nedl_notifier *)((char *)self + 0x3bc)` (the union made the `pending` store conflict with the `sink`
   load), and the trace `level` 3 pinned to r7 (renamed to r0). Left are regrename picks in the later blocks: the

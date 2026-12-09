@@ -187,26 +187,6 @@ static inline nv_trace *nv_trace_get(void)
     return &nv_trace_obj;
 }
 
-int nv_set_display_mode(nv_cap *self)
-{
-    nv_disp *d = nv_display_get(self);
-    nv_mode md;
-    md.a = -1;
-    md.b = 0;
-    md.c = 0;
-    md.d = -1;
-    md.e = 0;
-    if (d) {
-        nv_vstd *v = self->std;
-        md.a = v->x4;
-        md.d = v->x0;
-        md.b = v->x48;
-        md.c = v->x52;
-        d->vt->set_mode(d, &md);
-    }
-    return 0;
-}
-
 int nv_capture_start(nv_cap *self, nedl_msg *m)
 {
     register int zero __asm__("r9") = 0;

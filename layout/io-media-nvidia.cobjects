@@ -346,7 +346,7 @@
 0809c860 src/io-media-nvidia/nedl_surf_cmds.cc
 0809c9a0 src/io-media-nvidia/nedl_set_sink.c
 0809c9c0 src/io-media-nvidia/nv_vip_reconfigure.cc
-0809cbc0 src/io-media-nvidia/nv_video_cfg_set.cc
+0809cb60 src/io-media-nvidia/nv_video_cfg_set.cc
 0809ce60 src/io-media-nvidia/nv_capture_stop.cc
 0809cfa0 src/io-media-nvidia/nv_capture_stats.cc
 0809d220 src/io-media-nvidia/nv_capture_set.c

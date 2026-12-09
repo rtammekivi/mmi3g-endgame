@@ -64,11 +64,8 @@ struct nv_vcfg {
     int idx;
 };
 
-typedef int __attribute__((may_alias)) ia;
-typedef void *vp;
-typedef char ca;
 struct nv_mode {
-    ia a;
+    int a;
     int b;
     int c;
     int d;
@@ -76,7 +73,7 @@ struct nv_mode {
 };
 
 struct nv_vstd {
-    int x0;
+    long x0;
     int x4;
     int pad[10];
     int x48;
@@ -145,7 +142,7 @@ int nv_port_stop(nv_cap *self) __asm__("FUN_0809b820");
 int nv_port_free(void *p) __asm__("FUN_08151fa0");
 int nv_port_setup(nv_cap *self) __asm__("FUN_0809b1a0");
 int nv_port_alloc(nv_cap *self) __asm__("FUN_0809b4a0");
-nv_disp *nv_display_get(nv_cap *self) __asm__("FUN_0816cae0");
+nv_disp *nv_display_get(void) __asm__("FUN_0816cae0");
 int nv_cfg_set(void *p, nv_vport *u) __asm__("FUN_080a2d20");
 int nedl_reset_a(void *p, int v) __asm__("FUN_080a0b20");
 int nv_stop_all(nv_cap *self) __asm__("FUN_0809d420");
@@ -178,6 +175,26 @@ static inline int nv_port_differs(nv_cap *self, nv_vport *s)
         return 1;
     if (s->en && s->std != cur->x4)
         return 1;
+    return 0;
+}
+
+int nv_set_display_mode(nv_cap *self)
+{
+    nv_disp *d = nv_display_get();
+    nv_mode md;
+    md.a = -1;
+    md.b = 0;
+    md.c = 0;
+    md.d = -1;
+    md.e = 0;
+    if (d) {
+        nv_vstd *v = self->std;
+        md.a = v->x4;
+        md.d = v->x0;
+        md.b = v->x48;
+        md.c = v->x52;
+        d->vt->set_mode(d, &md);
+    }
     return 0;
 }
 

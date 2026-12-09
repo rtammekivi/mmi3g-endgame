@@ -493,7 +493,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (sml_HandleEvent).
 - **Load issued between stores of the same width**: a field load sched2 lifts above some `int` stores to another
   struct (`mov.l @(8,r9),r0` between `state` stores) has a type with another alias set: `long type;` against `int`
-  fields (DataAccess_Call_CloseCB).
+  fields (DataAccess_Call_CloseCB). The same holds for a source field copied into an address-taken local struct:
+  `long x0` in the source struct let its load pass the local's `int` stores (`nv_video_cfg_set.cc`
+  `nv_set_display_mode`, after `may_alias`, union and pin tries on the destination had stalled).
 - **Inline helper's spilled parameters**: reload gives spill slots in pseudo order, so the helper's parameter order
   decides which slot comes first (`helper(msg, handle)`). A parameter spilled only after the helper's null test is a
   `void *handle` copied into the typed local after it (`if (handle == 0) return 1; c = handle;`). A `= 0` the
