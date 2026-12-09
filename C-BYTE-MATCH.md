@@ -1261,6 +1261,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   goto ok; err = 3; } error = err; return 0; ok: ...; return 1;` (nvma_rgb_surf_map.cc). The same holds for a
   loop's exit block, which goes after an `if (0) { bad: ...; fail: return 0; }` placed ahead of it
   (park/utf8_to_utf16.c).
+  Renames that differ in several later blocks at once can all come from one shared tail written in the wrong
+  place: list the picks from `-dn` with a running tick per register and find the block order that gives the
+  original's picks. The `goto out` notify tail placed inside the first `if` arm that reaches it (`Done(); out:
+  notify(this, 0); return 1; }`), not at the end of the function, renamed its call address first and fixed five
+  blocks after it; bbro still lays the code out the same (io-media-nvidia `nv_ts_process.cc`, 12 to 0).
 - **Field copies issued in another order**: three pointer fields copied into a stack struct whose loads and stores
   sched2 issues last-first in the original take `long` fields with casts at the stores (`ev.bufs[i] =
   (long)c->buf`), which the original's alias sets kept apart from the `void *` loads (nv_h264p_ev_picture.cc).

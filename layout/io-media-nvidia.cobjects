@@ -755,6 +755,7 @@
 080e9580 src/io-media-nvidia/nv_ts_src.cc
 080e95c0 src/io-media-nvidia/nv_ts_seek.cc
 080e9760 src/io-media-nvidia/nv_ts_src_ops.cc
+080e97e0 src/io-media-nvidia/nv_ts_process.cc
 080e99e0 src/io-media-nvidia/nv_ts_src_ctl.cc
 080e9c60 src/io-media-nvidia/nv_ts_src_probe.cc
 080ea420 src/io-media-nvidia/nv_ts_set_pcr.cc

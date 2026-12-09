@@ -1,6 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 static inline bool NV_FAILED(int r) { return r < 0; }
-static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
 
 struct NvTsObj {
     virtual void v0();
@@ -151,7 +150,9 @@ int NvTsSrc:: process()
             nv_release(pp);
         }
         Done();
-        goto out;
+    out:
+        nv_src_notify(this, 0);
+        return 1;
     }
     if (rlen == 0) {
         int n[2];
@@ -160,8 +161,7 @@ int NvTsSrc:: process()
             i.eof = 1;
             return 1;
         }
-        if (r < 0)
-            {
+        if (r < 0) {
             Fail(r);
             goto out;
         }
@@ -184,9 +184,4 @@ int NvTsSrc:: process()
         rlen -= used;
         return 1;
     }
-fail:
-    Fail(r);
-out:
-    nv_src_notify(this, 0);
-    return 1;
 }
