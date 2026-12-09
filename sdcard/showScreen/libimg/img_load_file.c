@@ -3,6 +3,8 @@
 #include <unistd.h>
 #include "img.h"
 
+__SRCVERSION("$IQ: img_load_file.c,v 1.13 $");
+
 int img_load_file(img_lib_t ilib, const char *path, const img_decode_callouts_t *callouts, img_t *img)
 {
     int fd, rc;

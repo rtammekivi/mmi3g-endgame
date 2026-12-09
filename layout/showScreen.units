@@ -1,0 +1,99 @@
+# Link order: `unit <name> <source> <section>=<start>-<end>... <flags>` is built from <source> when it exists, else
+# written from the original by tools/unitasm.py with a label for each `global <name> <address> [<size>]` in its
+# ranges; `lib <soname>` links the stub of layout/so/<soname>. Flags: -gcc=3.4|2.95|nto2.95, -nopad, -isa=<isa>,
+# -I<dir from the repo root>, the rest go to the compiler.
+unit showScreen sdcard/showScreen/showScreen.c .text=0804161c-08041f18 .rodata=0804bef8-0804c380 .data=0804d52c-0804d534 .bss=0804d6ac-0804d7b0 -gcc=3.4 -O -Isdcard/showScreen/libimg
+unit GLayermanagerClientQNX sdcard/showScreen/GLayermanagerClientQNX.c .text=08041f18-08042848 .rodata=0804c380-0804c398 .data=0804d534-0804d540 .bss=0804d7b0-0804d7b4 -gcc=3.4 -Os -fno-rerun-cse-after-loop -fno-zero-initialized-in-bss
+unit GLayermanagerClientResourcemanagerClient sdcard/showScreen/GLayermanagerClientResourcemanagerClient.c .text=08042848-080429a0 .rodata=0804c398-0804c3b0 -gcc=3.4 -Os -fno-rerun-cse-after-loop -fno-zero-initialized-in-bss
+lib libgf.so.1
+unit img_lib sdcard/showScreen/libimg/img_lib.c .text=080429a0-08042a80 .rodata=0804c3b0-0804c3dc .ident=00000000-00000005 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit img_load_file sdcard/showScreen/libimg/img_load_file.c .text=08042a80-08042d20 .ident=00000005-00000023 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit io sdcard/showScreen/libimg/io.c .text=08042d20-080435e0 .ident=00000023-00000035 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit io_fd sdcard/showScreen/libimg/io_fd.c .text=080435e0-08043740 .ident=00000035-0000004a -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit cfgfile sdcard/showScreen/libimg/cfgfile.c .text=08043740-08043b80 .rodata=0804c3dc-0804c3ec .ident=0000004a-00000061 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit codec sdcard/showScreen/libimg/codec.c .text=08043b80-080440c0 .rodata=0804c3ec-0804c400 .ident=00000061-00000076 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit decode sdcard/showScreen/libimg/decode.c .text=080440c0-08044c20 .ident=00000076-0000008d -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit expand sdcard/showScreen/libimg/expand.c .text=08044c20-08045380 .ident=0000008d-000000a3 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit alloc sdcard/showScreen/libimg/alloc.c .text=08045380-08045440 .ident=000000a3-000000b8 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit convert sdcard/showScreen/libimg/convert.c .text=08045440-08045800 .rodata=0804c400-0804c450 .ident=000000b8-000000d0 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit cvt_a8 sdcard/showScreen/libimg/cvt_a8.c .text=08045800-08045be0 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit cvt_abgr8888 sdcard/showScreen/libimg/cvt_abgr8888.c .text=08045be0-08046ec0 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit cvt_argb1555 sdcard/showScreen/libimg/cvt_argb1555.c .text=08046ec0-08048760 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit cvt_argb8888 sdcard/showScreen/libimg/cvt_argb8888.c .text=08048760-08049a60 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit cvt_bgr888 sdcard/showScreen/libimg/cvt_bgr888.c .text=08049a60-0804a0a0 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit cvt_g8 sdcard/showScreen/libimg/cvt_g8.c .text=0804a0a0-0804a840 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit cvt_pal8 sdcard/showScreen/libimg/cvt_pal8.c .text=0804a840-0804a9a0 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit cvt_rgb565 sdcard/showScreen/libimg/cvt_rgb565.c .text=0804a9a0-0804b840 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+unit cvt_rgb888 sdcard/showScreen/libimg/cvt_rgb888.c .text=0804b840-0804be64 -gcc=nto2.95 -O -fno-delayed-branch -fno-function-cse -nopad
+lib libc.so.2
+global main 0804161c 612
+global destructValue 08041f18
+global lmgrConnect 08041f4c
+global lmgrDisconnect 08042038
+global lmgrComponentConnect 08042098
+global lmgrComponentDisconnect 080420ac
+global lmgrHMIConnect 080420c0
+global lmgrHMIDisconnect 080420d4
+global lmgrRegisterDisplayable 080420e8
+global lmgrShowDisplayables 08042160
+global lmgrUnregisterDisplayable 0804222c
+global lmgrResizeDisplayable 0804227c
+global lmgrGetVfb 080422e0
+global lmgrUpdateVfb 08042358
+global lmgrLockDisplay 080423a8
+global lmgrUnlockDisplay 080423f8
+global lmgrSetOpacity 08042448
+global lmgrSetDestinationViewport 080424b8
+global lmgrSetSourceViewport 0804252c
+global lmgrGetDimension 0804259c
+global lmgrScreenshot 0804260c
+global lmgrUpdateVfbRect 080426b4
+global lmgrDebugUpdateVFB 08042724
+global lmgrSetChroma 08042774
+global lmgrSetRefreshRate 080427e0
+global openCtrl 08042848
+global closeCtrl 0804288c
+global sendReceiveCtrl 080428cc
+global TIMEOUT 0804c398
+global img_lib_attach 080429a0
+global img_lib_detach 08042a20
+global img_load_file 08042a80
+global io_open 08042de0
+global io_close 08042f20
+global IO_FD 080435e0
+global img_cfg_read 08043940
+global img_codec_register 08043cc0
+global img_codec_register_dll 08043d20
+global img_codec_deregister 08043d80
+global img_codec_list_byext 08043de0
+global img_codec_list_bymime 08043ea0
+global img_codec_list 08043f40
+global codec_init 08043fa0
+global codec_release 08044040
+global img_codec_get_criteria 080440a0
+global img_decode_validate 08044940
+global img_decode_frame 08044a00
+global img_decode_begin 08044b60
+global img_decode_finish 08044be0
+global img_expand_getfunc 08045080
+global img_alloc 08045380
+global img_cvt_copy8 08045440
+global img_cvt_copy16 08045480
+global img_cvt_copy24 080454c0
+global img_cvt_copy32 08045500
+global img_cvt_swab16 08045540
+global img_cvt_swab24 080455e0
+global img_cvt_swab32 08045660
+global img_cvt_msb32 080456c0
+global img_cvt_lsb32 08045700
+global img_convert_getfunc 08045740
+global img_convert_data 080457a0
+global cvt_a8_getfunc 08045ac0
+global cvt_abgr8888_getfunc 08046540
+global cvt_argb1555_getfunc 08047da0
+global cvt_argb8888_getfunc 080490e0
+global cvt_bgr888_getfunc 08049da0
+global cvt_g8_getfunc 0804a540
+global cvt_pal8_getfunc 0804a8e0
+global cvt_rgb565_getfunc 0804b2a0
+global cvt_rgb888_getfunc 0804bb80

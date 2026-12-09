@@ -3,6 +3,8 @@
 #include <string.h>
 #include "img.h"
 
+__SRCVERSION("$IQ: cfgfile.c,v 1.6 $");
+
 static char *trim(char *s)
 {
     char *e;

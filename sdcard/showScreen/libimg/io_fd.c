@@ -1,6 +1,8 @@
 #include <unistd.h>
 #include "io.h"
 
+__SRCVERSION("$IQ: io_fd.c,v 1.8 $");
+
 static size_t io_fd_read(intptr_t fd, void *buf, size_t n);
 static int io_fd_skip(intptr_t fd, size_t n);
 static int io_fd_unread(intptr_t fd, const void *buf, size_t n);

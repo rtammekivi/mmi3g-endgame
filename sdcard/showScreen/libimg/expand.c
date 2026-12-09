@@ -1,5 +1,7 @@
 #include "img.h"
 
+__SRCVERSION("$IQ: expand.c,v 1.6 $");
+
 static void img_expand_1_8(const uint8_t *src, uint8_t *dst, unsigned n, const uint8_t *palette)
 {
     const uint8_t *pal = palette;

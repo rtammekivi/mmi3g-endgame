@@ -9,7 +9,7 @@ FW_PKG ?= $(CURDIR)/fw
 
 COMPONENTS :=
 TREES :=
-$(foreach f,$(sort $(wildcard src/*/build.mk)),\
+$(foreach f,$(sort $(wildcard src/*/build.mk)) $(sort $(wildcard sdcard/*/build.mk)),\
     $(eval include $f)\
     $(foreach c,$(COMPONENTS),$(if $($c.dir),,$(eval $c.dir := $(patsubst %/,%,$(dir $f))))))
 

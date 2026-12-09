@@ -3,6 +3,8 @@
 #include <string.h>
 #include "io.h"
 
+__SRCVERSION("$IQ: io.c,v 1.5 $");
+
 static int io_stream_alloc_buf(struct stream *s)
 {
     if (s->buf == NULL && (s->bufsize == 0 || (s->buf = malloc(s->bufsize)) == NULL))

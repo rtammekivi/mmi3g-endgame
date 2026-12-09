@@ -1,6 +1,8 @@
 #include <string.h>
 #include "img.h"
 
+__SRCVERSION("$IQ: convert.c,v 1.14 $");
+
 void img_cvt_copy8(const uint8_t *src, uint8_t *dst, unsigned n)
 {
     if (src != dst)

@@ -1,6 +1,8 @@
 #include <stdlib.h>
 #include "img.h"
 
+__SRCVERSION("$IQ: alloc.c,v 1.3 $");
+
 int img_alloc(img_t *img, unsigned *flags)
 {
     uint8_t *mem = NULL;

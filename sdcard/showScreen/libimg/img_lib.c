@@ -1,6 +1,8 @@
 #include <stdlib.h>
 #include "img.h"
 
+__SRCVERSION("$IQ$");
+
 int img_lib_attach(img_lib_t *ilib)
 {
     const char *cfgfile;
