@@ -83,19 +83,18 @@ int ga_cbf_chroma_ac(ga_parser *p, const int n0, int k)
     if (c->mbaff) {
         int x = n & 1;
         int y = (n >> 1) & 1;
-        int A, ia, B;
+        int A, ia0, B;
         if (x == 0) {
             int cur = c->nb.top;
             ga_mb *m = c->nb.mbs;
             int t = ((cur & 1) << 2 | y * 2) >> (m[c->nb.a].field - m[cur].field + 1);
-            ia = t & 1;
             A = c->nb.a | ((t >> 1) & 1);
+            ia0 = t & 1;
         } else {
             A = c->nb.top;
-            __asm__ volatile ("" : : "r" (A));
-            ia = y;
+            ia0 = y;
         }
-        ia = ia * 2 | (x ^ 1);
+        int ia = ia0 * 2 | (x ^ 1);
         if (y == 0) {
             int cur = c->nb.top;
             ga_mb *m = c->nb.mbs;
@@ -106,7 +105,6 @@ int ga_cbf_chroma_ac(ga_parser *p, const int n0, int k)
         } else
             { B = c->nb.top; }
         int ib = n ^ 2;
-        __asm__ volatile ("" : : "r" (n));
         __asm__ volatile ("" : : "r" (ib));
         __asm__ ("" : "+r" (ib));
         if (A >= 0) {
@@ -150,8 +148,7 @@ int ga_cbf_chroma_ac(ga_parser *p, const int n0, int k)
         else
             { b = flag; }
     }
-    int r = ga_decision(p, a + b * 2 + 101);
-    __asm__ volatile ("" : : "r" (r));
+    int r = ga_decision(p, b * 2 + a + 101);
     c->nb.cur->ac[n][k] = r;
     return r;
 }

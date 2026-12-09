@@ -2137,11 +2137,15 @@ they wait for a separate agent with a fresh approach.
   slots (@144..@160), loads the `shr2`/`and3` addresses before the token call and stores trailing-one levels
   through the @160 pointer while later levels go to `level[i]`. A function-scope `zeros` and a `last` local
   move it little; a walking level pointer and the run table as a separate local are untried.
-- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10. `park/nv_h264_cabac_cbf_luma.cc` (`FUN_081da200`, CABAC coded_block_flag ctxIdxInc for luma 4x4,
+- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10, hp7. `park/nv_h264_cabac_cbf_luma.cc` (`FUN_081da200`, CABAC coded_block_flag ctxIdxInc for luma 4x4,
   241 of 448, needs `-fno-gcse -fno-force-mem`): function-scope `ia`/`ib` shared by the MBAFF and plain paths
   and the 4x4 block table as a `#define` cast of 0x082baf2c place the flow; in the A-neighbour block the `112`
   constant and the `y * 2` temporaries land in other registers, which shifts the rest.
   Swap and flip sweeps: `nv_h264_cabac_cbf_luma.cc` 213 to 208.
+  hp7 (177, ld.py -n 24): the original keeps `cat` in r11 for the whole function and spills only `p`; ours spills
+  both, because `a` (r5 in the original) gets r11: the call-argument sum's local pseudo takes r5 in local-alloc
+  while `a` is live, so `a` conflicts with r5. An r11 pin on `cat` spills `flag` instead (235); the argument sum's
+  operand orders, `cat` without `const` and a flag sweep are the same or worse.
 - `nv_h264p_pps.cc` (0x81cf4a0) has two function-scope counters: `i` for the slice-group-id and scaling-list loops,
   `j` for the run-length and rectangle loops; with its own counter the run-length loop swaps `i` and the hoisted
   `0x7e0c` in r9/r10.
@@ -2151,14 +2155,19 @@ they wait for a separate agent with a fresh approach.
   `blkb` loads; `x`/`y` locals with table rereads in the AFF call arguments and a `ctx` pointer per arm, declared
   after the first store, fixed the rest of the shape),
   **Hard-parked.** Rounds h3, h10, m3, m5, m6, m8, m9, m10, m11. `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
-  saved register), **Hard-parked.** Rounds h1, h2, h3, h4, h6, h7, h8, h10. `nv_h264_cabac_cbf_cac.cc`
+  saved register), **Hard-parked.** Rounds h1, h2, h3, h4, h6, h7, h8, h10, hp7. `nv_h264_cabac_cbf_cac.cc`
   (`FUN_081da840`, chroma AC coded_block_flag, 170 of 352: size and flow match; `k` and the `0x100` flag sit one
   register lower and the B neighbour's `ac` address is formed in the shared tail instead of each predecessor;
   `-fno-gcse` is closer than without; h3: the flag read inline at each use is 339, after `int a, b;` or `const k`
   the same 170; h10, 116: an r8 `register` copy of `n` gives the original's entry, `n` in r8 and `c` in r9,
   for the same count; the next difference is the `t & 1` / `t >> 1` split in the `x == 0` arm, where ours `and`s
   with a constant 1 in r4 and the original does `and #1,r0` on `t`; an r0 `t` or `ia`, the two statements swapped,
-  a `t >> 1` local and `unsigned` `t` are 116-197; r9 pins on `c` are 334),
+  a `t >> 1` local and `unsigned` `t` are 116-197; r9 pins on `c` are 334; hp7, 110 (ld.py -n 8, was 18): `ia0`
+  for the `t & 1`/`y` value and `int ia = ia0 * 2 | (x ^ 1)`, `A` before `ia0` in the `x == 0` arm (gives the
+  original's `and #1,r0`), the `A`, `n` and `r` asm uses dropped, and `b * 2 + a + 101`. Left is greg order: the
+  original's `A` (r7) and `ia` (r3) outrank the `y == 0` arm's `cur` and `f`, which take r7/r3 in ours, and every
+  later block renames from there; pins on `ia`, `A`, `B`, `ib`, `__builtin_expect` on each test, the arms of
+  `y == 0` inverted and spellings of the `f` expressions are worse or the same),
   **Hard-parked.** Rounds b24, h2, h4. `nv_h264p_mb_pred_cabac.cc` (`FUN_081d20a0`, CABAC mb_pred, 286 of 496: `p`/`t` swap r14 and the stack slot,
   the original sets up `c` and `i` before the first `part_pred` call; the `#define c` form of its CAVLC twin
   `nv_h264p_mb_pred.cc` is worse, 429). Large context derivations,

@@ -2961,6 +2961,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     `floor_log2(refs) * refs / live_length`, truncated; read the `.lreg` "used N times across M insns" lines (`-da`).
     Insns that vanish after allocation (`s++; s--;`) lengthen the variable's range and drop it below the temporary
     without changing the final code (img_cvt_argb1555oe_a8, 4*19/75 → 4*19/77).
+  - `mov #1,rN; and r0,rN` where the original has `and #1,r0`: the `and` result's pseudo did not get r0. A variable
+    reassigned from itself (`ia = ia * 2 | x`) is one pseudo with the later uses, so give the second value its own
+    name (`int ia = ia0 * 2 | x`), and put the other use of the source value (`t >> 1`) before the `and` so the
+    source dies there and the two can share r0. The operand order of a sum decides which value accumulates:
+    `b * 2 + a + 101` adds into `b`'s register like the original, `a + b * 2 + 101` into `a`'s (io-media-nvidia
+    `nv_h264_cabac_cbf_cac.cc`, 18 to 8 by ld.py, still parked).
   - A field reloaded (or a pointer kept in a copy) at the start of the block after a test with an early exit: cse
     forgot everything there. 2.95's `cse_end_of_basic_block` stops only at a surviving CODE_LABEL or a loop end, so
     wrap the test and exit in `do { if (n == s->bufsize) return 0; } while (0);`, keeping other loads outside the
