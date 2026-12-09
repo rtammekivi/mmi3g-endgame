@@ -197,6 +197,8 @@ generated from the firmware file.
   Parked in asm: `0x42490`, `0x424ec` and `0x42548` (float to int rounding either way, scale by a power of two) and
   `0x422f8` all compute `(x + x) >> 24` into a temporary and move it into the parameter's register (`mov r1,r4`);
   ours adds in place. `0x41e54` (float multiply) differs by `sts mach,r7; nop; mov r7,r0` where the original reads
-  `sts mach,r0` and keeps the sign in `r7` (ours `r8`). `0x7124` (kerning, with a block placed ahead of its loop) and
-  the rest of the heap (`0x3f8f0`, `0x40dc0`, `0x41268`...) and the soft-float group (`0x42074`, `0x420cc`,
-  `0x42190`, `0x42358`) were not tried.
+  `sts mach,r0` and keeps the sign in `r7` (ours `r8`). Also parked: `hgFloatSquare`, `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
+  allocation or `sts mach` reads differ), `hgeglConfigMatches`, `hgeglIsBoolean` (alone it ends at 2 mod 4 and shifts the
+  next unit), `vguRect`, `vguPolygon`, `vgiUnk371e8`. `vgiLock`, `vgiUnlock` and `vgiGetContext` (`0x24688`-`0x2481c`)
+  match mnemonic for mnemonic but four bytes differ. Not tried: `0x3f8f0`, `0x41268`, soft-float `0x42074`, `0x420cc`,
+  `0x42190`, `0x42358`, the non-PIC tail from `0x46bbc` and most of the engine at `0x25xxx`-`0x3exxx`.

@@ -207,7 +207,7 @@ extern void vgiSetError(VGIContext *ctx, int error) __asm__("FUN_0002521c");
 extern int vgiIsAligned(const void *p, int align) __asm__("FUN_00025236");
 extern int vgiIsPath(VGIContext *ctx, VGPath path) __asm__("FUN_0002b86c");
 extern int vgiIsPaint(VGIContext *ctx, VGPaint paint) __asm__("FUN_0002b8b0");
-extern VGIPath *vgiPathObject(VGPath path) __asm__("FUN_00031570");
+extern VGIPath *vgiPathObject(VGPath path);
 extern int vgiPathLength(VGIPath *p, void *cache, int start, int n, float *length) __asm__("FUN_00033f3c");
 extern int vgiPointAlongPath(VGIPath *p, void *cache, int start, int n, float distance, float *point,
     float *tangent) __asm__("FUN_00033fd4");
@@ -244,7 +244,7 @@ extern void vgiFreeTagged(unsigned tag, void *p) __asm__("FUN_00024db8");
 extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
 extern void *vgiTableCreate(void) __asm__("FUN_000378fc");
 extern void *vgiFontCreate(void) __asm__("FUN_000431d4");
-extern void vgiFenceWait(void *fence) __asm__("FUN_00040a48");
+extern void vgiFenceWait(void *fence);
 extern void vgiStateSetSurfaces(VGIState *st, void *fence, VGISurface *draw, VGISurface *read, VGISurface *mask)
     __asm__("FUN_0002a858");
 extern void vgiStateRelease(VGIState *st) __asm__("FUN_0002a8ac");
@@ -261,7 +261,7 @@ extern void vgiQueueWaitSurface(VGIQueue *q, VGISurface *s);
 extern void vgiQueueWaitObject(VGIQueue *q, VGISurface *s);
 extern void vgiUnk38054(void *p) __asm__("FUN_00038054");
 extern void vgiFreeTagged2(unsigned tag, void *p) __asm__("FUN_00024ee0");
-extern void vgiUnk40ec4(void *p) __asm__("FUN_00040ec4");
+extern void vgiUnk40ec4(void *p);
 extern void vgiPathCacheDestroy(VGIPathCache *c) __asm__("FUN_00032d74");
 extern void vgiPaintInit(VGIPaint *p) __asm__("FUN_0002f4a4");
 extern void vgiPaintCopy(VGIPaint *to, VGIPaint *from) __asm__("FUN_0002f37c");
@@ -281,8 +281,8 @@ extern VGIImage *vgiImageCreate(const VGIFormat *f, int w, int h, int stride, ch
 extern void vgiImageDestroy(VGIImage *img);
 extern int vgiUnk371e8(int w) __asm__("FUN_000371e8");
 extern int vgiUnk2c964(void);
-extern void *vgiRasterCreate(int w, int h, void *(*realloc)(void *, unsigned)) __asm__("FUN_00040a84");
-extern int vgiRasterDestroy(void *r) __asm__("FUN_00040b6c");
+extern void *vgiRasterCreate(int w, int h, void *(*realloc)(void *, unsigned));
+extern int vgiRasterDestroy(void *r);
 extern void *vgiReallocTagged(unsigned tag, void *p, unsigned size) __asm__("FUN_00024de8");
 
 static __inline__ int vgiAddSaturate(int a, int b)

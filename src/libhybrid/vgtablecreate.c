@@ -1,7 +1,7 @@
 #include <string.h>
 #include "vgi.h"
 
-extern void vgiPathObjectDestroy(void *p) __asm__("FUN_00031470");
+extern void vgiPathObjectDestroy(void *p);
 
 void vgiImageRelease(VGITableNode *n, int how)
 {

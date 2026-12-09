@@ -186,6 +186,8 @@ export Java_fi_hybrid_commons_HGContext_getExceptionMessage 0000c27c function 64
 export Java_fi_hybrid_commons_HGContext_getExceptionDetails 0000c2bc function 44
 export Java_fi_hybrid_commons_NativeProxy_doFinalize 0000c2e8 function 52
 object fontface .text 00006dd4 0000709c
+object fontkerning .text 00007124 00007278
+object fontpurge .text 00007538 0000758c
 object jni .text 0000758c 0000c31c .rodata 00047960 0004797c
 object platform .text 0000c31c 0000e688 .rodata 0004797c 00047bf8 .data 0004b948 0004b9bc
 object gf .text 0000e688 0000f318 .rodata 00047bf8 00047c64 .data 0004b9bc 0004b9f8
@@ -221,6 +223,9 @@ object hgjmemory .text 0001d508 0001d904 .rodata 00048a44 00048ab0
 object hgjobject .text 0001d904 0001dc5c .rodata 00048ab0 00048ac8
 object hgjstring .text 0001dc5c 0001e774
 object hgegl .text 0001e774 00023714 .rodata 00048ac8 00048b3c
+object hgegl2 .text 00024124 000241d8
+object hgegltable .text 00024370 000243f4
+object hgeglsort .text 00024cfc 00024d80
 object hgeglplat .text 00024d80 000253fc
 object vgpathquery .text 000295a8 00029b24
 object vgpaintapi .text 00029b24 0002a150
@@ -234,14 +239,27 @@ object vgrecip .text 0002d1f8 0002d2f0
 object vgfixed .text 0002d610 0002d64c
 object vgpaintobj .text 0002f2ac 0002f37c
 object vgobject .text 0002fcb8 0002fdbc
+object vgarray .text 00031470 00031598
+object vgcopy .text 00035ae4 00035b18
+object vgfield .text 00037728 0003773c
 object vgtablecreate .text 00037858 0003794c
 object vgtable .text 000379c4 00037b1c
+object vgclear .text 000386ac 000386d4
+object vgfence .text 000389e0 00038a24
+object vgfree .text 00038b4c 00038b7c
+object vgu .text 0003e178 0003e220
+object vgraster .text 00040a48 00040bc8
 object hgjheap .text 00040bc8 00040d0c
 object hgjheaprun .text 00040d9c 00040dc0
+object vgheapcall .text 00040ec4 00040ee4
+object hgjpool .text 00041b98 00041cb0
 object hgunittobyte .text 0004229c 000422f8
 object hgfloat .text 00042440 00042490
 object hgtrig .text 00042b24 00042bbc
 object hgfloatclean .text 00042ea8 00042f20
+object objflag .text 0004604c 0004606c
+object wordbits .text 00046118 000461b0
+object pairfind .text 000462d0 00046304
 object @libimg .text 00046bbc 00046bbc
 textalign 2
 gotwalk single
