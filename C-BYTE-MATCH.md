@@ -396,6 +396,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Stored field reused without a reload**: a 64-bit sum whose operand is still in the registers it was just stored
   from, where ours reloads it from the source object (same type, so the store may alias), adds the member just
   written: `m_pos = p->pos; ... m_end = m_pos + p->size;` (io-media-nvidia `nv_asf_src_data.cc`).
+- **64-bit value from two words with `or` against zero** (`mov #0`, then `or` per half): build it in steps,
+  `unsigned long long t = f->hi; t <<= 32; t |= f->lo;`; the one-expression `(u64)hi << 32 | lo` schedules the halves
+  differently (io-media-nvidia `nvma_layer_flush.cc`, 65 to 7).
 - **Map element base**: fields of a `std::map` element addressed off `node + 16` (the pair) with the `second` offset
   folded into each displacement are `it->second.f` at every use; a `T &c = it->second;` local gives `node + 20`.
 - **Disjoint frame slots per branch (GCC 3.3 C++)**: locals of sibling `if` arms that each get their own slot in the
