@@ -913,7 +913,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `__asm__ ("" : "=r" (g) : "0" (&bt_glob))`). Read the class off `-fsched-verbose=6`'s ready lists (highest rank
   last) before sweeping orders. There the launder had become unnecessary: once the type store went through a cast,
   plain `bt_glob.f31 = 0; bt_glob.f30 = 101;` formed the same `bt_glob + 49` base and matched. After each fix,
-  retry the draft without the workarounds added for earlier differences.
+  retry the draft without the workarounds added for earlier differences. That includes edits a greedy sweep kept,
+  not only asms, pins and flags: a statement a both-arms sweep had copied into two arms cost 262 halfwords once the
+  prologue was fixed (sDataAccess_Common_RespCB, 1321 to 1059 by undoing it).
 - **Two independent loads issued in the wrong order**: with equal priority, rank_for_schedule prefers the insn with
   more forward dependences before falling back to insn order, and a load counts an anti dependence on every later
   store it may alias. An `int` array element loaded next to frame stores of `int` locals gains those stores and
@@ -1501,6 +1503,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `const` on both sides: the 3.4 inliner substitutes the argument for a `T *const` parameter only when the argument
   is itself a read-only declaration, so the caller's parameter is `const char *const address` too. A parameter the
   caller keeps using after the call (`self`) stays a copy (oppserver_reject, oppserver_accept).
+- **Value loaded into an argument register, copied in a delay slot**: `mov.l @r1,r5; tst r5,r5; ...; bt.s; mov
+  r5,r8` then a call with `nop` in its slot, where ours loads into r8 and copies `mov r8,r5` into the `jsr` slot, is
+  two variables: a temporary read for the null test and the first call (`n`, allocated to the argument register
+  because it dies there) and a copy for the later uses (`else if (name = n, m->scPull != 0 && strcmp(m->scPull,
+  name) == 0)`; cse gives the first call `n`, the later blocks keep `name`). sDataAccess_Common_RespCB, 1548 to 1355.
 - **List head read through the loaded pointer**: after `h->next == h`, a second test the original addresses from the
   loaded `next` (`mov.l @(8,r3),r1; mov r3,r2; add #8,r2`) where ours uses `h` is cse's class head: `h` is a
   block-local used only in that first test and the rest of the function names the global (`obex_lists->next`,
@@ -2510,6 +2517,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   result temporary: `r = Send(); if (r != 0)` swapped the registers of a `""`/0 constant pair among the stack
   arguments. Ghidra's per-case copies of a load after the first switch (`uVar2 = resp->type` in each arm) are one
   `switch (resp->type)`. sPhone_ProcessResponseNOK went from 1843 to 25 halfwords with these alone.
+  Before rewriting a long draft for its block order, compare the order of the string and callback addresses its
+  pool loads fetch with the firmware's (out/wip/unpark-pss-a40/border.py, which also prints where the code-size
+  drift between the two changes): when they agree, as in sDataAccess_Common_RespCB, the raw count comes from
+  section sizes, and diffing one drifting section at a time (`secdiff.py`) finds the cause faster than a rewrite.
 - **A register argument loaded in the `jsr` delay slot after a nested call** (`add #-20,r15`, stack arguments
   stored, `jsr inner`, its result stored, then `mov.l @(36,r14),r7` in the outer call's slot): nested in the
   argument list, GCC copies a register argument whose value is a frame MEM (cost over one insn) into a pseudo
