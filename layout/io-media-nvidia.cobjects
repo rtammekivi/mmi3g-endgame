@@ -1241,6 +1241,7 @@
 0814c160 src/io-media-nvidia/nvma_rgb_surf_destroy.cc
 0814c720 src/io-media-nvidia/nvma_rgb_surf_map.cc
 0814c900 src/io-media-nvidia/nvma_rgb_surf_info.cc
+0814cd80 src/io-media-nvidia/nvma_layer_flush.cc
 0814cfc0 src/io-media-nvidia/nvma_layer_sync.cc
 0814d0a0 src/io-media-nvidia/nvma_layer_surf_poll.cc
 0814d1c0 src/io-media-nvidia/nvma_layer_detach.cc

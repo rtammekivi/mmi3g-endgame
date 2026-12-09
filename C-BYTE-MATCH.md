@@ -797,6 +797,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   add #13,r5`, emitted right before its store) that ours issues ahead of the stored value's first copy, where the
   original starts the value first, is a pointer local set before the value: `unsigned char *p = &d[3][1]; unsigned
   v = ...; *p = v;` (io-media-nvidia `nv_pred4_vertical_left4.cc`).
+  Two loads off one pointer issued in the wrong order (`lo` before `hi` of a 64-bit time built as `t = hi; t <<= 32;
+  t |= lo;`) where reading `lo` first in the source reallocates the block: launder the later value with a
+  non-volatile asm, `unsigned lo = f->lo; __asm__ ("" : "+r" (lo)); t |= lo;`. The asm hangs the `lo` chain off one
+  more insn, so the `hi` chain issues first, and unlike an `asm volatile` it does not pin the zero constants below
+  it (io-media-nvidia `nvma_layer_flush.cc`, 7 to 0).
 - **Arms that differ in one constant, each recomputing an address**: `cmp/eq #1; bf.s L; mov r8,r9`, then `mov.l
   A,r11; bra J; add #124,r9` and `L: mov.l B,r11; add #124,r9` where ours if-converts the constant into one register
   is the following block written out in both arms with the constant inline; crossjumping merges the tails from the

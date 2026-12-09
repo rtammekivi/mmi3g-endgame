@@ -1324,13 +1324,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`:
   `FUN_0814c280`/`FUN_0814c4e0` (`nvma_rgb_surf_io.cc`, 173/170: one stack slot more; the original keeps a short
   `y0` copy in a fifth slot; `-fno-strict-aliasing`, a short `y0` local, a rect pointer, a default-first switch and
-  declaration orders don't help), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill),
-  `FUN_0814cd80` (`nvma_layer_flush.cc`, 7 halfwords: the timestamp built as `t = hi; t <<= 32; t |= lo;`; left, the
-  original loads `hi` before `lo` and ors the high word first; a `frame *` local, `hi`/`lo` locals, `t = t << 32 |
-  lo`, `+` and signed fields are worse; also tried: `t = t | lo`, `t = lo | t`, a `(u64)hi << 32` start, a union and
-  word stores, `-fno-strict-aliasing` dropped (35); m3: the time as an inline helper (63-125), every `+`/`^`/`*`
-  spelling, `(unsigned int)` casts, expect on the `caps` test and a 29-flag sweep; an empty `asm volatile` after the
-  `hi` load gives the original's order there but moves the rest (11): sched2 ranks the `lo` chain higher in ours), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy to r8; per-field
+  declaration orders don't help), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy to r8; per-field
   copies 49 and a slot pointer local 59 are worse).
 
 ## NVMA vmix, decoder RPC and RM memory (0x814db60 on)

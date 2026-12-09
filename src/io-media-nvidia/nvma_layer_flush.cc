@@ -63,7 +63,9 @@ void nvma_layer_flush(nvma_layer *l)
             if (id == l->ids[i]) {
                 unsigned long long t = l->frames[i]->hi;
                 t <<= 32;
-                t |= l->frames[i]->lo;
+                unsigned lo = l->frames[i]->lo;
+                __asm__ ("" : "+r" (lo));
+                t |= lo;
                 if (disp->caps & 2)
                     t = nvma_time_conv(t);
                 int o = i ^ 1;
