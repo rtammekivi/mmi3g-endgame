@@ -59,11 +59,17 @@ generated from the firmware file.
   ours shares r8 between src and the second status. Its wrappers `UTF8_To_Latin1_Malloc`, `Latin1_To_UTF8_Malloc`,
   `UTF8_To_UCS2_Malloc` and `UCS2_To_UTF8_Malloc` (`0x20bb4`, `0x20be8`, `0x20e04`, `0x20e38`) call it with `bsrf` and
   no tail call; every `return f(...)` form ours tries ends in a GOT `jmp`, static or not.
+- `CS_Trim` (`0x205c4`): the firmware keeps the length in r9 (callee-saved) and copies the tail pointer into r2 inside
+  the loop with the constants 0 and 32 hoisted into r4/r5; ours keeps the length in r4 and the pointer in r3.
+- `TF_Read_Line_Malloc` (`0x20660`): the firmware tests `(eof | c == 10) || c == 0` with `movt`/`or` and
+  `(**out != 0) | eof` with `negc`/`or`; ours splits both into branches (`bt.s` on `c == 10`). The status doubles as
+  the eof flag (`movt r10`), `*out = rc` on the ferror path.
 - `UniConv_Normalization` (`0x21d08`): ours swaps r10/r11 (output pointer and the stack argument) and returns the
   constant 0 at the end where the firmware returns `r0`.
 - uio (`0x27504`-`0x28ee0`, about 50 functions): the 64-record table at `.bss` `0x92784` (40 bytes each) and the flags
   at `.data` `0x81df4`-`0x81dfc` are GOTOFF-reached, so the region is one object or none. Not started.
-- Untried: SCF (`0x12d54`-`0x15d74`), TEF, the BStr and Io functions, the big SML functions (`Open`, `OpenEx`, `Close`,
+- Untried: SCF (`0x12d54`-`0x15d74`; the getters are done, the rest reach `.rodata` strings through GOTOFF, so it needs
+  a `.rodata` span per object), the TEF `*Data2` and `*33Data2` functions (GOTOFF data), the BStr and Io functions, the big SML functions (`Open`, `OpenEx`, `Close`,
   `CheckNextLine`, `GetColumnScripts`, `SetSortedColumns`, `SetColumnScripts`, `SetHeaderInformation`,
   `Set11HeaderInformation`, `GetColumnSubentries*`; the last four reach `.rodata` strings), UniConv `Init2`,
   `XToUTF8`, `UTF8ToX`, the Hangul and normalization functions, `UC_LetterNumberOther` and the Unicode data
