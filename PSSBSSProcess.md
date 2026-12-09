@@ -302,6 +302,9 @@ sDA_BssOppWrite_callDataComposeFunc with a hard-register base. `struct obex_link
 `f84` (other structs embed it), so the C writes it through a local `struct obex_link_ext`.
 The sweep over the other drafts from sChat_Run on (all but the io-char ones, which 2.95 builds without the
 attribute) moved none of them.
+Round b34 (scripts and drafts in out/wip/unpark-pss-b34) matched RingBuf_Write (`r->count += n` in both memcpy
+arms) and Psc_Process (`&handler` straight into r10, C-BYTE-MATCH.md). `relchk.py` compares each draft's pool words
+with the firmware's by relocation target: no draft from sChat_Run on calls a wrong same-signature callee.
 
 Round a29 (out/wip/unpark-pss-a29: lt.py, greedy.py over list.txt) swept `long`/`int` and an enum on every integer
 declaration of every draft from the start of this list to bt_scoConnRequest (fields read or stored, locals,
@@ -965,6 +968,9 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   `cs[0]`/`raw[0]` stores inside the memset arguments (one, the other or both) stay at 6.
   Retry (unpark-pss-b28): Mds_UrcCusd's direct `raw[0] = empty[0]; memset(raw + 1, ...)` without the `pcs`/`praw`
   pointers is 21-58 against 6.
+  Retry (unpark-pss-b34, out/wip/unpark-pss-b34/upv): the pool order follows the schedule. `slot = &d->slot` after
+  `pcs[0]` with `register char *pcs __asm__("r10")` gives the late spill store but loads 0x94 late (8); hard-register
+  memset pointer and `s0` copies are 6-19.
 - Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
   only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
   into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
@@ -987,6 +993,8 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   `f[0x209]` gives the match arm's order but breaks its own).
   Retry (unpark-pss-b26): the arms as an inline `Psc_AckSet(ack, f, ok[, st])` (13-38), the match arm's stores through
   `ret` (`ret = f; ret[0x209] = 1;`, 7) and `f` assigned after the declarations (5) do not reorder the arm.
+  Retry (unpark-pss-b34, out/wip/unpark-pss-b34/fav): a `v = 4` local before the `if` gives the shared `mov #4` slot
+  but other registers (15); hard-register value or address locals in the arms change nothing (5).
   Retry (unpark-pss-b27): one-use sweeps of `c`, `d`, `done`, `f` (`"r"` and `"X"`), `ret` and `type` stay at 5.
   sched2 gives `mov r14,r2` priority 4 and `mov #4,r1` 3 because both chains end in the same `ack[2]` store and
   only the address chain has the `add #6`, so no extra store in the arm can tie them.
@@ -1042,33 +1050,6 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   there): 950 to 673 (r7/r12 pairs on `a` in rounds 3/4), then flat.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): removing any one of g_md5.c's four dummies is equal or worse (618-687).
-- RingBuf_Write (08051bb8, 456 bytes, C in out/wip/pss-r1/RingBuf_Write.c): 136 of 232 halfwords. The original
-  keeps `src`, `n`, `ret` and the write offset in frame slots and holds `n` (memcpy) or the wrapped length (memmove)
-  in r10 across the first of the two split copies, subtracting the first part after the call. Written plainly
-  (`n - first` as the argument) ours has the same size but keeps the offset in r13; a `rest = n - first` local
-  spills the offset like the original but computes `rest` before the call. A `rest = n` copy is folded into `n`,
-  and static inline move/copy helpers change nothing. Count and new size also swap r6/r8 after the realloc.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) is 46 aligned
-  lines at best (`-fno-regmove`, but 175 halfwords), no fix.
-  Retry (unpark-pss-b26, out/wip/unpark-pss-b26/RingBuf_Write.c, 44 aligned lines against 53): the realloc failure arm
-  stores the three zeros before `ret = 2`, so they come from the spilled `ret` (0) like the original's. Left:
-  `newSize` and the `count` load swap r8/r6 in the size update, which renumbers the copy arms. `newSize` in the final
-  modulo (65), `offset` uninitialised (80), `offset` declared before `ret` (90) and the arms of `newBuf == 0` flipped
-  (55) are worse.
-  Retry (unpark-pss-b32, out/wip/unpark-pss-b32/rb_*.c): the original loads `count` before `size` and keeps
-  `first` in newSize's register (r8, `sub r13,r8` in place), the wrapped length in r10 and `wrapped -= first`
-  after the first memmove. A `cnt = r->count` local before or after newSize (44-48) does not reorder the loads;
-  `wrapped -= first` after the memmove (93) and `newSize -= oldSize` for `first` (108) take `ret` out of its
-  frame slot.
-  Retry (unpark-pss-b33, out/wip/unpark-pss-b33/RingBuf_Write.c, 7 aligned lines): `cnt = r->count` read before
-  `newSize`, `if (cnt == 0) { r->head = 0; offset = 0; }` (the head store then takes the spilled `ret` register),
-  `wrapped = cnt - (oldSize - r->head)`, the split arm as `newSize -= oldSize; wrapped = cnt - newSize;` before the
-  two memmoves, and `register unsigned newSize __asm__("r8")`: as a plain local, global allocation ranks it below
-  the memmove address and the wrapped copy (r10 against r8), and asm uses of it, `blocks` or `cnt` don't reorder
-  them (27 at best). Left: the copy tail's split arm reloads `offset` into r1 where the original takes r3, so dbr
-  can't share the then-arm's `bf.s` slot load (reload's round robin); `r->size >= n + offset` gets r3 there but
-  swaps the compare's two loads (4, RingBuf_Write_cond.c). Split-arm statement orders, a `dst` local, a
-  hard-register `offset` copy and asm uses of `offset`, `n`, `ret`, `src` and `first` at every statement don't.
 - tti_canon (082395a0, C in out/wip/h3c): the tail is `nbytes = cbp->cnt > nbytes ? nbytes : cbp->cnt; return
   nbytes;` (the original's `mov r9,r1; mov r1,r9; mov r9,r0`). Left: the original keeps the two `*done = 1; goto
   out` blocks (cbuf non-empty, tti_edit non-zero) separate where jump2 cross-jumps them, and a register permutation
@@ -1086,6 +1067,11 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   block inside the loop, so in its source the block fails one of that move's tests (a label at its start, a jump
   around it that does not land right after it). A volatile asm in either block stops jump2's merge (2.95
   `find_cross_jump` refuses volatile asms) but not the move (42).
+  Retry (unpark-pss-b34, out/wip/unpark-pss-b34/tcv): an empty volatile asm between two labels (`out1:
+  __asm__ __volatile__(""); out:`, the first block `goto out1`) keeps the labels apart, but `while`/`do` loops still
+  move the block out (42). A goto-built loop keeps both blocks in place (`g1.c`, 32) but loses loop.c's hoisting of
+  the lock address into r13, and jump merges the entry `lock; test` with the loop bottom; `do { } while (0)` wrappers
+  are 25-42.
 - io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
   r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
   register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
@@ -1163,6 +1149,13 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   == 5` and the last one at 4; the draft had the two labels swapped. Fixed, still 189.
   Not rewritten in unpark-pss-b32: the original funnels the `code = k` arms into one shared `obsrv_notify(p)`
   call (0x794) with `p` reloaded into r4, and keeps two jump tables inside the code; a rewrite starts there.
+  Retry (unpark-pss-b34, out/wip/unpark-pss-b34/ob8.c, 109 aligned lines): the shared notify comes from crossjumping:
+  `obsrv_notify(p)` written in both case 2 arms, each type 10 sub 1 arm with its own `state = 3; obsrv_close(p)`,
+  `unsigned int state`, type 4 as `if (obex_srvSend(...) != 0) code = 16; else {...}`, type 11's `f6c` test first
+  with the respond test inside, `case 0x43` before `case 0x41` in type 10 sub 1 (189 to 122), and the app-parameter
+  loop with `i + 1`/`i + 2` locals at the top, `s->v = s->b = 0` inside the helper and `len2 == len` (109). Left:
+  the loop swaps `i` and `data` (original r10 and r9), loads `len` before `len2` and places the `d[i] == 9` test
+  after the 8 arm, r2/r3 swaps in the type 10 arms, the type 3 block and the tail pool and table order.
 - sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.
@@ -1178,41 +1171,6 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   has a register left for `&in.len`. A function-pointer local for the encode calls (set at each point before the
   first call), an asm use of `&in.len`, `in.len = in.size = n` chains and a pair-move sweep of the arm's 22
   statements (window 4) don't give it.
-- Psc_Process (0818778c, C in out/wip/pss-psc and out/wip/pss-park1): one block of 6 instructions, the rest of the 2.2 KB matches. Five
-  inlined phases (HandleReq, ReadFrame with HandleLine/FindUrc/HandleInfo, Poll, Sequence with NextPhase). Before
-  the URC loop the original computes `&handler` straight into r10 (`mov.w 0x2e8,r10; add r14,r10`) and loads the
-  `1` for `st`/`status` into r1 after the `p = line` store; ours builds it in r1 and copies (`mov r1,r10`), which
-  frees no register for the `1` (r3, hoisted to the top). The copy is purge_addressof's `force_operand` temp for
-  FindUrc's `handler` parameter (0x2e8 is no `add` immediate); `p`'s copy (`mov r2,r13`) is in both. Tried:
-  parameter order, `const` parameters, `PscUrcFn handler[1]`, `status`/`st`/`p` init orders, `status` or `st`
-  passed in, `p = d->line` inside HandleLine, HandleLine written into ReadFrame (moves the `d` spill).
-  Cause: cse2 rewrites the `*handler = 0` store to use the temp, because the parameter's last use in the insn stream
-  is before it (loop moved the found block ahead), so the temp does not die at the copy and regmove can't merge
-  them. An empty `__asm__ volatile` use of `handler` right after `*handler = 0` (out/wip/pss-park1) fixes that:
-  3 instructions left, the loop's `psc_urcs` start load sits after the asm barrier instead of before the `p`
-  store. The same use inside or after the loop raises `handler` above the loop pointer (r9/r10 swap);
-  `handler = 0` in HandleLine instead swaps p/handler (r10/r13); a pointer loop, a non-volatile asm with a dead
-  output (deleted by cse1) and `handler != 0` loop tests are worse. Also no better: `"+r"`/`"=r"` non-volatile asms on
-  `handler` (163), `return`/`goto found`/flag/label/`for` forms of the search loop without the asm, asm uses of `t`
-  with or beside `handler`, and asms on `&handler` in HandleLine. Retry (out/wip/unpark-pss-b): `__asm__ volatile ("" :
-  "+r" (t) : "r" (handler));` after `*handler = 0` (`t` the table pointer) loads `psc_urcs` where the original does;
-  only the `bra` delay slot differs (dbr cannot take the store past the asm and fills the slot from the loop instead).
-  The same asm before the store, a non-volatile one, and the `handler` use in or after the loop are worse.
-  Retry (unpark-pss-b12): the out/wip/unpark-pss-b draft is 159 halfwords now, all a 2-byte shift from that `bra`
-  slot. Non-volatile `"+r" (t) : "r" (handler)`, `"+g"`, `"+r"` on both, `"m" (*handler)` inputs and split asms
-  around the store are 169-758; `handler` as a BLKmode struct (`struct { PscUrcFn fn; char end[]; }`) changes the
-  frame (1005).
-  Retry (unpark-pss-b13): `const` parameters on the function and its inline phases change nothing.
-  Retry (unpark-pss-b14): the asm before the store fills the slot but loads `psc_urcs` into r1 plus a copy (12
-  aligned lines); `"r"`/`"+r"` handler-only, non-volatile, and the asm in the loop condition are 15-84.
-  Retry (unpark-pss-b17): `-fno-thread-jumps` adds four `bf.s` slot fills (14 aligned lines); the rest of the sweep
-  changes nothing.
-  Retry (unpark-pss-b18): `t` or a `handler` copy set twice (so they lose their base value) is 7-9 without the asm
-  and 3 with it.
-  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
-  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
-  Retry (unpark-pss-b25): FindUrc's `handler` as `void *` cast at each use (with and without the asm) and
-  `Psc_FindUrc(&p, hp = &handler)` are 7 aligned lines without the asm, 3 with it.
 - avrcpdev_write (081db620, the avrcpdev write op, C in out/wip/avrcpdev_write, generated by its gen_body.py):
   a2dp_streamWrite's shape, 16 inline helpers each with its own 96-byte event (frame 0x5bc: 15 events, the 2-byte key
   at 0x1e0, Connect's `dev` at 0x5a4, five spill slots) calling avrcp_conn*. The frame matches; 2142 against 2148
