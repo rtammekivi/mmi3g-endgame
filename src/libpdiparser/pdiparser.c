@@ -1530,10 +1530,10 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
     int i;
     int cr = 0;
     int nl = 0;
+    int lines = 0;
     int ws = 0;
     int esc = 0;
     int wait = 0;
-    int lines = 0;
 
     if (name == NULL || namelen == NULL || pos == NULL || len == NULL)
         return -2;

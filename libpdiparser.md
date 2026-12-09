@@ -368,6 +368,8 @@
   `lines` and `i` get `r7`, `r6`, `r5`, `r4`, `r9` and the fourth giv spills to `0x130`, which gives the original's
   slots from there on. `cr && nl` (3848) or any `r3` clobber inside the loop (diagnostic, 3870) do the same; a
   preference for `r3` on one of `ScanName`'s spilled locals (diagnostic) moves the five but that local keeps `r3`.
+  Now 3901: `ScanName` declares `i, cr, nl, lines, ws, esc, wait` (the original's two zero registers at its entry,
+  `r3` for `cr`/`nl`, `lines`' `r4` for the rest).
   The fold scanners' givs avoid `r5` and `r8` in pass 0 because their `room` copies prefer them (`room = 0x200 -
   rawlen` ties `room` to the constant's local `r8` and its `r5` argument copy), which is why `pos`/`len` and the
   givs there shift (`ScanFold` givs `r9`/`r10` for `r8`/`r9`). `room = 0x200; ... PDI_DataLen(ctx->name, room);
