@@ -832,13 +832,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   first, a 20-byte frame spilling `this + 0x33c` and x350, and shared `0x8000000a` returns.
 - NV demux (ASF/AVI) source (`nv_dmx_src*.cc`): ctl 0x88, demux 0x8c, ev 0xa20, queue 0xa3c, NvPtrs 0xaa4/0xaa8, dur
   0xaac, step 0xab4, skip 0xabc, trick 0xac0, has_audio 0xac8, video info 0xacc-0xae0, blob flag 0xae4 + 1024 bytes,
-  format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. `FUN_080f8ba0` (set
-  speed, `src/io-media-nvidia/park/nv_dmx_src_set_speed.cc`): `this` in r8, `this + 72` in r9 and the `this + 0xa7c`
-  step base in r10 before the `f < 0` branch in the original; ours computes the base late. A `long long *` step local
-  fixes the prologue but loses the split base. The `step` store in both arms of the expected-false `f < 0` (`-f *
-  90000.0f` / `f * 90000.0f`) gives 53 (68 before; an inline `fabs` helper 54); left `this` in r9 against r8 and the
-  base still late. A step pointer parameter or reference, `f >= 0` first and both arms reading `s->speed` are
-  further. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 295 of 544 halfwords under the plain
+  format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 295 of 544 halfwords under the plain
   flags with `__builtin_expect(trick, 1)`; 348 with `-fno-strict-aliasing`): a sibling of `nv_src_process.cc`;
   the flow is decoded (put the held `pa`/`pb` buffers, the trick-play `step` from `len * 90 / (rate / 8000)` and the
   speed, the `skip` countdown, the backward/forward `find` loops against `t * 9 / 100`, then the demux). The NvPtrs
