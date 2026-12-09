@@ -263,6 +263,12 @@ DataAccess_Init 106 to 104; drafts in that dir. The aligned-line score (difflib)
 RespCB change reads 1336 to 759 with the same 1518 raw halfwords. GRemoteCtrl_Process, bt_hciEventIn (a18 header
 copies), NetAccess_Init, PhoneCtrl_Init and the WBXML decoder compile standalone and did not move.
 
+Round a30 (out/wip/unpark-pss-a30: lt.py/sd.py scoring, us.py asm-use sweep) rewrote the twelve closest drafts
+from a fresh Ghidra decompile and their matched neighbours. Matched: SIMClient_callback, Sermux_Receive (`void`) and
+PB_PhoneRegisterEvents_Call (DD_PhoneRegisterEvents_Call's body). GRemoteCtrl_Process went from 96 to 18 halfwords
+(AT_Process takes the line length). Ghidra's return types and parameter counts were checked against every draft of
+this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -313,6 +319,7 @@ copies), NetAccess_Init, PhoneCtrl_Init and the WBXML decoder compile standalone
   tried (15 to 31 opcodes).
   Round a19: block-scoped counters for the support loop and the inner `k` loop (67 aligned) and
   `pb->numStorages > i` (21) are worse.
+  Round a30: the Ghidra decompile has the draft's structure; not rewritten.
 - DeviceData_Init (0807a6b4, 0x1160 bytes, sDeviceData_GetConfigParams inlined; unfinished draft in
   out/wip/pss-r1c/DeviceData_Init.c: struct, externs and the inline up to PreferredServiceOrder written, not yet
   compiled). Shape of the rest, from the asm: it is Phonebook_Init's pattern with `calloc(1, 0x748)` instead of
@@ -343,6 +350,8 @@ copies), NetAccess_Init, PhoneCtrl_Init and the WBXML decoder compile standalone
   and keeps `freeSvc` in r12, ours the reverse (`ret` 10 uses over 306 insns, `freeSvc` 5 over 106). `(ret == 1) & (k
   < 8)` is closer than `ret & ...`; `long`, `const` parameters, a late `ret = 0`, the body written into the caller and
   `ret` declared at the callback top tried.
+  Round a30: the Ghidra decompile has the draft's structure (the free-slot tests compare against the loop
+  bound recomputed at the end of each iteration); not rewritten.
 - PB_GcfMsgMgr_Call_GetPhonebookCB (08055794, C in out/wip/pss-low8, sPhonebook_GetPhonebook and
   sPhonebook_GetSortId inlined): the original keeps `sortId` in a frame slot (@8, written through `&sortId` in r12
   for JAPAN/CHINA/KOREA, so the frame is 36 bytes) and spills GetSortId's `ret` (@32); ours turns `sortId` back
@@ -479,6 +488,10 @@ copies), NetAccess_Init, PhoneCtrl_Init and the WBXML decoder compile standalone
   Round a26: in the original the `ok` block is `mov #0,r0; bra; nop` and the short path's `bt.s` steals that `mov
   #0,r0`, which the r0-pinned asm forbids; without it, a plain `return 0`, a `"+r"` zero and the per-file flags
   stay at 44-87.
+  Round a30: Ghidra's structure (everything under `if (AT_ArgsInit(...) == 0)`, a shared `code = 100; err:
+  AT_Error(at, code); return 1;` tail, the short path as `if (SendCmd(...) != 0) return 0; AT_Error(at, 100);`
+  or an AT_Hangup helper, an if-chain or a switch on the parse result) is 83-122. The short path really calls
+  AT_Error(at, 100) twice.
 - AT_strtoul (08117080, C in out/wip/unpark-a2/AT_strtoul.c, 131 of 222 halfwords, all from one register choice): a
   24-bit BSD strtoul with `flags` (1 unsigned, 2 neg, 4 overflow, 8 any), `unsigned base`, a `switch` AT_isblank,
   `(base == 1) | (base > 36)`, nested `if`s for the `0x` skip and `(char)x - 55` for letters; everything up to the
@@ -591,6 +604,8 @@ copies), NetAccess_Init, PhoneCtrl_Init and the WBXML decoder compile standalone
   pool load of the message before `mov.l @r8,r4`, which dbr moves into the `bra` slot (the original keeps the r4
   load first and a `nop`). A use of the spilled `result` there instead costs a reload insn (3-6); typed `owner`
   copies, a pinned r4 and barriers bring back the 7.
+  Round a30: a rewrite in sNetAccess_RestoreThread's shape (`if (state == 1) ... else if (state == 2)`, `while (ret
+  != 0 && !err)`, the resetNAD/Wakeup/PowerState tests as one `else if` chain, out/wip/unpark-pss-a30) is 681.
 - sSimService_ResponseCallbck (08156f60, 2084 bytes, first draft out/wip/unpark-pss-a6/sSimService_ResponseCallbck.c, 1000 vs 1042
   halfwords, 402 aligned lines): a strcmp chain over the eight call names at 0x2c-0x48 with the HnWr/HnRd
   SIMSrvr/SIMClnt and HnStrt/StopSimAP handlers inlined.
@@ -606,6 +621,8 @@ copies), NetAccess_Init, PhoneCtrl_Init and the WBXML decoder compile standalone
   &(*qp)->info` (`add #56; @(8)`); `rb`/`len` in r10/r9 with `rb` set before `qp`. Left: the `n->rxq[i]` giv (4
   refs over 73 insns) loses to `qp` (3 over 19) and is spilled where the original spills `qp`. `q = *qp` and
   statement orders, `__builtin_expect` on every test, the type sweep and a flag-pair sweep don't move it.
+  Round a30: written in sNetAccess_XmitSermuxPort's shape (block locals, `h = &q->rxq`, both link store orders) it
+  is 111-117.
 - sNetAccess_ProcessThread (08151344, 1768 bytes, draft out/wip/unpark-pss-a9/sNetAccess_ProcessThread.c, 222
   aligned lines, 654 of 886 halfwords): the loop is the house `while (running != 0 && err == 0)`, the rx check
   calls GetTickCount before `if (rx->used > 15 || now - rx->tick > 99)`, the locals are declared without
@@ -700,6 +717,10 @@ copies), NetAccess_Init, PhoneCtrl_Init and the WBXML decoder compile standalone
   r1 (original r0) and a copy of `r` used for case 26 where the original uses `r` itself and copies it only into r4
   for bt_memeq. An inline bt_memeq helper, `const` parameters, `inline` and one `||` type test don't change it.
   Asm-block search: bare uses of `b` and `r` take 22 to 14, 4 rounds to 11 lines, no match: the shape is off.
+  Round a30: Ghidra's static match helper (out/wip/unpark-pss-a30/bt_hciReqFind-helper.c: `unsigned char t =
+  a->type`, case 17/38 before 26, early returns) is 52: it gives the original's loop-top `mov r9,r4`/`mov r8,r6`
+  argument copies, but uses them for case 26 too, where the original reads `r`/`e` (r9/r8) and the copies serve only
+  bt_memeq; `r`/`list` also come out in r10/r9.
 - bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
@@ -728,6 +749,8 @@ copies), NetAccess_Init, PhoneCtrl_Init and the WBXML decoder compile standalone
   16` for the base), because `g` dies at the `g + 64` add after `p`. The original's `mov r8,r10` before `add
   #49,r8` means its `g + 64` came first. Direct field stores, `g->f31`/`g->f30`, post-decrement and `c` before or
   after `p` are 74-117; `-fno-regmove` fixes nothing else (177).
+  Round a30: the Ghidra decompile shows the draft's structure (its per-case `f17b` stores are the one `++` store
+  before the switch); not rewritten.
 - bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
@@ -747,6 +770,8 @@ copies), NetAccess_Init, PhoneCtrl_Init and the WBXML decoder compile standalone
   The 1024 `goto`/`return` forms of the four case tails, label orders and the loop exit as `goto no`/`return r`/
   `break` don't move it.
   The asm-block search on the 13 (all statements, p/len/depth/n/i/hl) does not move it.
+  Round a30: Ghidra's form (`return (*p & 7) == 0;` and the like per case, `default: return 1;`) with `int`,
+  `unsigned char` or `_Bool` returns, `-fno-if-conversion` and `max-crossjump-edges=6` is 82 at best.
 - sdp_reqValid (081fa680): first draft at 212 lines. `p`/`len` sit in r10/r11 (ours swaps them), the failure exits
   share one `bra; mov #0,r0` block, and the original stores the attribute byte count into the same stack slot as the
   data-element header length. Draft in out/wip/sdp_reqValid.c; the cse flags reach 196 of its halfwords at best.
@@ -763,20 +788,15 @@ copies), NetAccess_Init, PhoneCtrl_Init and the WBXML decoder compile standalone
   Retry: `nothrow` on the earlier callees and the flag sweep (`-fno-if-conversion2` 146 of 198) don't change it.
   Asm-block search: no block improves it (51 lines).
   Round a27: appended to bt_lnkConnDone.c (same-file callees, implicit nothrow) it is 97 aligned lines.
-- GRemoteCtrl_Process (081079b4, C in out/wip/GRemoteCtrl_Process.c, gremotectrl.h changes in
-  out/wip/GRemoteCtrl_Process.gremotectrl.h.diff): the first draft (6 halfwords, out/wip/pss-high10) is lost; the
-  rewrite has the right control flow (single `ret` exit, `rx` as `char`, `f92ec` unsigned) but is 157 halfwords
-  off, 91 with a block-local `struct GRemoteCtrl *g = grc;` used for every access after the `swdl` test
-  (out/wip/GRemoteCtrl_Process-alias.c). What is left there is allocation: the original gives r9 to `grc` and r10
-  to the copy (rx, `f92ec`, RxLine link) and reloads 0x8ee8 for each use (r1 for the read argument, r0 for the
-  `rx[0]` test and the terminating store), ours keeps 0x8ee8 in r10 across the read call and the copy in r9. Single
-  and pair flips of which accesses use `grc` or `g`, the read and the timers as inline helpers, and the retry
-  timer's `t = f28; if (t > 0 && (f28 = t - 1) == 0)` with `cfg.f24 = t` are in that draft.
-  Round a5: `void` Poll/Step and `two = 2;` before the else arm's SendError2Router give 24 aligned lines
-  (out/wip/unpark-pss-a5/grc4.c). All 512 `grc`/`g` combinations compile alike (cse merges them); an inline read helper and flag,
-  expect and asm-run sweeps don't move the 0x8ee8 held across the read call.
-  Round a14: RcssSwDl_Poll (FUN_08100480) is the matched `int RcssSwDl_CheckTimeout`; declared `int` it is 27
-  halfwords against 25, and the original's `jsr @r1` for it fits a `void` declaration in this caller.
+- GRemoteCtrl_Process (081079b4, C in out/wip/unpark-pss-a30/GRemoteCtrl_Process.c with its gremotectrl_grc.h, 18
+  halfwords): FUN_08114d48 is AT_Process, called as `AT_Process(&g->link, g->rx, g->f92ec)`; the earlier drafts
+  passed two arguments (96). What is left is allocation: the original keeps `grc` in r9 and the block-local copy `g`
+  in r10 and reloads 0x8ee8 for each use, ours keeps 0x8ee8 in r10 across the read call (`g` r9, `grc` r8).
+  Using `grc` for the cfg/timer accesses and calls and `g` for the rx accesses (GRemoteCtrl_Process-grc.c) gives
+  the original's r9/r10, but 0x8ee8 still takes a register (r11, `ret` r12; 191 raw, 16 aligned). The cse flags and
+  path lengths 1-8 don't drop the constant register; asm uses of `grc`/`g` at every statement change nothing.
+  RcssSwDl_Poll (FUN_08100480, the matched `int RcssSwDl_CheckTimeout`) is declared `void` here, which fits the
+  original's `jsr @r1` for it; `void` Poll/Step and `two = 2;` before the error call come from round a5.
 - bt_scoConnRequest (081f17a0, C in out/wip/btcore, 75 aligned lines): the link search keeps `l` in r2 where the
   original computes it in r0 and reloads it from the frame for bt_os_memeq, which shifts the loop exit and the
   `fail`/`l + 64` registers (r9/r8, original r8/r9); the abort block stores `tmrCb` through the `bt_glob` register

@@ -30,6 +30,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   An `add #-8,r15` with stores before a call is a fifth and sixth argument, even when the matched callee never
   reads them: give its definition the unused parameters (its code stays the same) and pass them
   (libpdiparser's `PDI_Unescape(..., encoding, charset)`).
+  A callee that is itself still parked has no matched definition to check against: read its draft's parameter
+  list (GRemoteCtrl_Process called AT_Process with two of its three arguments, 96 to 18 halfwords).
 - **A matched sibling's body, verbatim**: for a function of a family (the `*_PhoneRegisterEvents_Call` of each
   module), copy the matched sibling's body and change only names and constants before shaping anything, no-op
   statements included: PB_PhoneRegisterEvents_Call is DD_PhoneRegisterEvents_Call's text with its dead `if
