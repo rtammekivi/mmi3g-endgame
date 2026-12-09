@@ -1046,6 +1046,7 @@
 080a8814 src/PSSBSSProcess/MergePlugin_StripNumber.c
 080a88d0 src/PSSBSSProcess/MergePlugin_SplitNumber.c
 080a8aa0 src/PSSBSSProcess/MergePlugin_NormalizeNumber.c
+080a8b48 src/PSSBSSProcess/MergePlugin_SplitWords.c
 080aabc0 src/PSSBSSProcess/DataBase_AbortPluginExec.c
 080aabd8 src/PSSBSSProcess/Collation_Utf8ToUcs4.c
 080aad6c src/PSSBSSProcess/Collation_LatinMap.c

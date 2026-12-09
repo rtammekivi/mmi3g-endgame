@@ -1073,16 +1073,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) on l2h.c changes
   nothing (17 aligned lines).
   Retry (unpark-pss-b18): removing any one of l2g.c's/l2h.c's three asm uses is worse (34-47 aligned lines).
-- MergePlugin_SplitWords (080a8b48, C in out/wip/unpark-pss-b20/MergePlugin_SplitWords.c, 65 halfwords): register allocation only. The original
-  spills `list`, keeps the word end as an `int` offset (`mov r14,r10; add r12,r10` per reset) and gives `p` r10,
-  `q` r11. An `int` end spills the offset instead of `list`; a `char *` end spills `list` but swaps `p`/`q`. `||` vs
-  separate null checks, declaration orders and `ret &=` tried.
-  Rebuilt (unpark-pss-b20, 8 aligned lines): the three null/length tests as separate `if (...) ok = 0; else if`
-  (`||` folds the null tests into `movt`/`or`), the `q != 0` arm first, a `char *end` and the separator loop as
-  `p = buf; while ((u = strstr(p, seps[i])))` with its own `u`. Then `p` and `q` get r10/r11 and `list` spills;
-  left is the reset (`p = end`, the original recomputes `buf + len`) and `u` in r0 where the original uses `q`'s
-  r11. With `q` in that loop `p`/`q` swap (24); an `int len` spills `len` instead of `list` (24, also with one
-  shared `reset:` label).
 - MtagPlugin_Start (080a6ac4, C in out/wip/pss-r2d-MtagPlugin_Start.c, 1 halfword): the table setup is an inline
   helper with its own `ret` (r11), called from `int ret = 0; if (state != 0) ret = 4; else { ret = helper(); if (ret
   != 0) state = 0; else state = 1; } return ret;`. The outer `ret` is the prologue's `mov #0,r0` that the helper's
