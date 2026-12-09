@@ -238,6 +238,7 @@ export StarRec_Rmss_Init 0003bd2c function 1748
 object gcflexer .text 0000876c 00008c70
 object gcfrouter .text 00008c70 00009034
 object memmgr_release .text 00009288 00009310
+object notify_one .text 00009310 000093c0
 object router_sendmsgbuf .text 00009478 00009504
 object chan_notifyall .text 00009504 00009580
 object router_sendbuilt .text 0000978c 0000982c
@@ -363,6 +364,7 @@ object syscallmgr_abortall .text 00035160 00035208 .rodata 00054960 00054994
 object syscallmgr_header .text 000352c0 00035318
 object syscallmgr_callid .text 000356c0 00035728
 object gcfmsgmgr_discardall .text 00035864 000358ec
+object gcfmsgmgr_abortsyscall .text 00035cdc 00035d8c
 object gcfmsgmgr_abortall .text 00035d8c 00035e14
 object gcfmsgmgr_filllevel .text 00035ed8 00035f38
 object gcfstrarray .text 00036d70 000376b8

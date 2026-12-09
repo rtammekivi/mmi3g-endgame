@@ -141,6 +141,8 @@ static int sGCFRouter_CheckIf(void **fn)
     return ret;
 }
 
+int sGCFRouter_CheckIfPub(void **fn) __attribute__((alias("sGCFRouter_CheckIf")));
+
 static void sGCFRouter_Free(GCFRouterIf **router)
 {
     GCFRouterData *r = NULL;
