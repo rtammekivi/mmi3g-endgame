@@ -3134,7 +3134,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   stores the lengths first): QNX's `SETIOV(&iov[n], addr, len)` macro, `((iov)->iov_base = (void *)(addr),
   (iov)->iov_len = (len))`. Each store's address then stays a frame offset that the SH legitimiser splits into a
   64-aligned base and a displacement, and cse shares that base with other locals near it (`sense[12]`).
-  io-media-nvidia `nvti_atapi_command.cc`: 119 to 81 halfwords, 52 with the pins the old shape had needed dropped.
+  io-media-nvidia `nvti_atapi_command.cc`: 119 to 81 halfwords, 52 with the pins the old shape had needed dropped
+  (matched as CNvAtapiQnx Command in `nvti_atapi_open.cc`, below).
+
+- **A trace getter that is a function-local static**: a guard byte tested, an object's fields stored, `guard = 1`
+  and `atexit(<unit's __tcf>)` is what g++ emits for `static T t;` inside an inline getter, with no expect on the
+  guard test (g++ 3.3 adds none). Write it as the plain test, the stores through a pointer declared inside the
+  `if` and the address taken again for the return: an `__builtin_expect(guard == 0, 0)` the drafts carried moves
+  block frequencies and with them the register priorities of the guard, object and print-call pseudos (the print
+  address in r13 against r14, the object hoisted over the wrong call). io-media-nvidia CNvAtapiQnx Command went
+  52 to 29 that way (a real `static nv_trace t;` with a constructor gives the same code); its matched siblings did
+  not care, so check the expect against every function of the unit that inlines the getter.
+  The rest was regrename order: the memcpy address renamed into r10 because the `18` chain took r7 first, fixed by
+  setting `parts = 3` (in r7 up to devctlv) before the `SETIOV` stores so r7 is busy for them (29 to 7), and three
+  stores before the memcpy written in the order the original's registers give for the reverse closing order (7 to 0).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
