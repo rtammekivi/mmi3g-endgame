@@ -262,6 +262,17 @@
   Now 3098: both `switch (ret)` arms that set `ctx->param` test `if (grouplen > 1) { if (grouplen < 0x40)
   strncpy } else if (param[0] != 0) memset` (the original calls `strncpy` before `memset`). The 109 calls now
   name the same callees in the same order as the original.
+  Still left, tried this round: `wait` keeps `r3` (17 refs) against every init and declaration order of `lines`,
+  `wait`, `cr` and `nl` (including `nl = 0` at its declaration, which makes `nl` the zero holder and drops `wait`
+  to 14 refs but hands `r3` to `n`), splitting `wait`, `lines` or `cr` per loop, block-scoping either loop's
+  `wait`, `for`/`while` and `n > i`/`i < n` for both loops, and `if (wait != 0) wait--; else {...}`. The callback
+  tails hang on the same spill: their reload registers rotate through the function's spill registers 4 at a
+  time, the original's 7 (`r0`-`r4`, `r6`, `r7`, so 7 distinct tails) against our 6 (no `r6`, so every third tail
+  repeats and crossjumping merges it). The original's `r6` reload is the spilled `wait = 0` at `ScanMimeParam`'s
+  entry (`mov #0,r6; mov.l r6,@(44,r4)`), so spilling `wait` should also give the 21 `jsr`. `NextParam`'s entry
+  forms (`return -2` or `goto` for one or both tests, `ret = -1` first, nested or empty arms) all still score at
+  or below the draft. `ScanQpFold`'s pairs are register choices, not an extra giv: `i + 1` parenthesized, an
+  `i++` before the stores, or another test in the identical arms all score lower or the same.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
