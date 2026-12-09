@@ -1623,7 +1623,7 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
     return -1;
 }
 
-static __inline__ int PDI_ScanParam(char *p, int n, char **name, int *len, PDIValue *v, int *textlen, int *namelen, char **text, char **pos)
+static __inline__ int PDI_ScanParam(char *p, int n, char **name, PDIValue *v, int *textlen, int *namelen, char **text, char **pos, int *len)
 {
     int i = 0;
 
@@ -2103,17 +2103,7 @@ static __inline__ int PDI_ScanQpValue(int *textlen, int *len, char **pos, char *
                     *pos = p + i + 1;
                     *textlen -= 3;
                     *len = n - i - 1;
-                } else {
-                    if (p[i] == ' ' || p[i] == '\t') {
-                    } else {
-                        if (soft == 0)
-                            *textlen -= 3;
-                        else
-                            *textlen -= 2;
-                        *pos = p + i;
-                        *len = n - i;
-                        return 0;
-                    }
+                } else if (p[i] == ' ' || p[i] == '\t') {
                     if (soft == 0) {
                         *textlen -= 3;
                         *pos = p + i + 1;
@@ -2123,6 +2113,14 @@ static __inline__ int PDI_ScanQpValue(int *textlen, int *len, char **pos, char *
                         *textlen -= 2;
                         *len = n - i - 1;
                     }
+                } else {
+                    if (soft == 0)
+                        *textlen -= 3;
+                    else
+                        *textlen -= 2;
+                    *pos = p + i;
+                    *len = n - i;
+                    return 0;
                 }
                 return 1;
             }
@@ -2416,7 +2414,7 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
                 link = &node->values;
             if (PDI_NewValue(link) < 0)
                 return -2;
-            r = PDI_ScanParam(p, n, &(*link)->name, len, *link, &(*link)->len, &(*link)->namelen, &(*link)->text, pos);
+            r = PDI_ScanParam(p, n, &(*link)->name, *link, &(*link)->len, &(*link)->namelen, &(*link)->text, pos, len);
             if (r < 0)
                 return r;
             if ((*link)->type == 1 && PDI_Equal((*link)->text, (*link)->len, "QUOTED-PRINTABLE", 16) == 0)

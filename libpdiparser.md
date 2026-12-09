@@ -348,6 +348,10 @@
   order `textlen`, `pos`, `len`.
   Now 3711: the `esc` form of `ScanQpValue`'s `'\n'` case below (`int esc = 0;` declared last, `esc = 0;` before
   `eq = 0;` in `default`), then `ScanQpValue(textlen, len, pos, p, n, text)` and `ScanParam(..., text, pos)`.
+  Now 3736: `ScanQpValue`'s `wait == 0` exits are `ScanQpFold`'s chain (`if (eq == 1) {...} else if (blank) {soft
+  arms} else {...; return 0;} return 1;`, the original's block order), and `ScanParam(p, n, name, v, textlen,
+  namelen, text, pos, len)`. Left there: the original keeps `ScanQpValue`'s `pos`/`len` in `r4`/`r8` and spills two
+  givs; its loop test is `n > i` (`cmp/gt; bf`), which alone drops to 3696.
   `ScanQpValue`'s `'\n'` case is `ScanQpFold`'s form in the original, with an `esc` that is only ever 0 (`tst r0,r0`
   on a `mov #0,r0` reload of its constant equivalence); that gives the original's blocks there but scores 3665 (the
   locals' slots then differ: the original's order is `cr, soft, lines, eq, wait`).
