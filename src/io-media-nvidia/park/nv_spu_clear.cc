@@ -34,7 +34,7 @@ int fpc_clear(FpcSpu *s)
     s->x53e = 0;
     s->x540 = 0;
     s->x542 = 0;
-    s->c[0] = 0;
+    { __typeof__(s->c[0]) *pbv0_ = &(s->c[0]); *pbv0_ = 0; }
     s->c[1] = 0;
     s->c[2] = 0;
     s->c[3] = 0;
