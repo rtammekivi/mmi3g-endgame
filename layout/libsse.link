@@ -34,9 +34,11 @@ object call_30dc0 .text 000198cc 000198f8
 object clear_flags .text 00019ac4 00019ae0
 object field_ptr_64 .text 0001affc 0001b028
 object call_1f750 .text 0001c708 0001c734
+object reader_reset .text 0001e79c 0001e7d8
 object mask_test .text 0001f16c 0001f194
 object mstream .text 0001f9f4 0001fecc
-object is_numeric .text 00020bb4 00020be8
+object table_lookup .text 00020b7c 00020bb4 .rodata 0003b1b4 0003b1f4
+object numeric .text 00020bb4 00020c5c
 object deref_call .text 00025d10 00025d40
 object mempool .text 00026b80 00026f34
 object memarray .text 00026f34 000270f4
