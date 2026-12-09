@@ -60,6 +60,12 @@ generated from the firmware file.
   falling into the epilogue) comes out with `goto add;` / `goto done;`, but the original's `bt.s` slot holds the
   calloc's `mov #1,r4` and its not-registered block loads the string before `mov r12,r5`; ours puts `mov r12,r5` in the
   slot (35 bytes differ).
+- `ConfigMgr_GetValueIntegerElem` / `ConfigMgr_GetValueIntegerElemDef` (`0xfba4`-`0xfca4`): callees are
+  `ConfigMgr_GetValueStringElem(c, section, key, index, &text, &len)` then `strtoi(text, len, value) != 1` -> 3, and
+  the `Def` one calls `ConfigMgr_GetValueIntegerElem` with `value` on the stack and clamps to `min`/`max`, `9` giving
+  `def`. The else-if chain (as `ConfigMgr_GetValueString`) is the right shape for the logic, but the original has
+  `bt.s <end>; mov #1,r8` / `mov #2,r8` in the guards' slots (error blocks out of line, success inline) where ours
+  keeps `bf.s next; bra end; mov #1,r8` (191 bytes differ); a nested success-first form was not tried.
 - `CDispatcher_GetSvcConfig` (`0x14a20`): the draft with `GCFStruct_GetNextFV4Name`, a `return 4;` out of the first
   call's failure and one `||` chain of the four guards has the original's block order and strings, but cse knows the
   second guard's `movt r2` is zero and stores that for `*out = NULL` (4 bytes short), where the original has a fresh
