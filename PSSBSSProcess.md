@@ -262,6 +262,11 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   with `*const` parameters on the helpers and the function (`-const.c`) the frame is 0x13c but `ret` takes r13 and
   `call` r12 (the original: `call` r13, `ret` spilled). The original loads the call name into r5 and copies it to
   r8 in the first strcmp's `bt.s` slot; ours loads it into r8.
+  Round a24 (`-dg` on the `-const.c` draft, 1411 of 1784 halfwords): `call` (160) and `ret` (161) are the last of
+  86 pseudos in global's priority order, so they take what the handler pseudos leave: `call` r12, `ret` r13. The
+  original's `call` in r13 with `ret` spilled means one more call-crossing pseudo held r12 before them: its
+  handlers keep frame addresses (`r14 + 0x100`, `+ 0x11c`) in r12 across their calls. The draft is also 122
+  halfwords short, so the handler bodies come first.
 - PB_GcfMsgMgr_Call_GetStorageTypesCB (08055c68, C in out/wip/pss-low18, sPhonebook_GetStorageTypes,
   sPhonebook_PhoneGetPhonebooks and sPhonebook_DAGetPhoneBooks inlined, `const` pb on all three): right size,
   register-insensitive 15 opcodes, all from `i = 0` of the storage loop. The original stores it after the support
@@ -394,6 +399,12 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   dependence on a call costs 0), so the original's address load had a dependence ours lacks. `void`/`char`/
   `long long` returns of Check, the argument through `p`, a local function pointer or `ph` local, barriers
   (they keep the `add` out of the `jsr` slot), asm uses at every statement and the one-flag sweep don't give it.
+  Round a24 (`-fsched-verbose=9`): the block before sched2 is `t = p`, `r1 = 0x364`, `r4 += r1`, `r0 = Check`,
+  `jsr`. The address load has priority 24 (pcload_si latency 3 into the call), the constant 23 (latency 3 less
+  sh_adjust_cost's 1 for an SImode load feeding a non-call, then the add's 0 into the call). A tie would go to the
+  constant, which has more dependents (4 against 2), so one more cycle on the constant's path or one less on the
+  address's is all that is missing; nothing after the call reaches the add (its other dependents are the `r1 = 1`
+  anti-dependence and the branch), so the original's extra dependence must sit on `r1`/`r4` before the call.
 - fbusTransport_Process (080c2e68, draft out/wip/fbusTransport_Process.c; fbusl2cTransport_Process at 080c2008 is its
   sibling, not started): MsgQ_Get, a switch on the message type, then a switch on `state` (3..7) with the
   `GPhoneTimer_Pending(x6c)` timeout tail shared by three paths. The inner `switch (state)` of message 2 needs
