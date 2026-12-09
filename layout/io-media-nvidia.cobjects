@@ -1828,6 +1828,7 @@
 081e2fe0 src/io-media-nvidia/nv_h264_direct_spatial.cc
 081e32c0 src/io-media-nvidia/nv_h264_min_positive.cc
 081e3660 src/io-media-nvidia/nv_h264_decode_c_refidx.cc
+081e37c0 src/io-media-nvidia/nv_h264_pred_mv.cc
 081e3aa0 src/io-media-nvidia/nv_h264_mvpred.cc
 081e4f60 src/io-media-nvidia/nv_h264_mv_nbrs.cc
 081e5380 src/io-media-nvidia/nv_h264_mv_nbr.cc

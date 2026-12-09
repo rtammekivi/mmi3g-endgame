@@ -2231,12 +2231,9 @@ sixteen stay at their counts below.
   only beats `r` for r13 with an `__asm__` use in the field arm; the rest is regrename: the field arm's Poc call
   takes r10 for the function address where the original takes r11, and the arm keeps `idx & 1` in r3 with a copy
   into r11. Arm order, the parity `if` forms, `*const` parameters and the single `-fno-*` flags don't move it.
-- Parked `park/nv_h264_pred_mv.cc` (`FUN_081e37c0`, motion-vector prediction with the 16x8/8x16 rules): 119 of 368
-  halfwords, prologue, frame and layout match from separate neighbour locals (a `{n, x, y, mv, ref}` struct per
-  neighbour lets cse address `C.ref` and `C.mv` from `&B.ref`) and element-wise `out` copies (the struct copy
-  leaves `out` spilled). The `w == h` call is its own statement in the `else`, kept apart from the shared one by
-  reload's register rotation. Left: renames from the first rule's out-of-line test block on (`movt r7`/`movt r0`
-  against our r4/r5); operand order, `&&` forms, `const` parameters and the `-fno-*` flags don't move it.
+- `nv_h264_pred_mv.cc` (motion-vector prediction with the 16x8/8x16 rules): separate neighbour locals (a `{n, x,
+  y, mv, ref}` struct per neighbour lets cse address `C.ref` and `C.mv` from `&B.ref`), element-wise `out` copies,
+  and the `w == h` call first as its own then-arm, the four rules and the shared call in the `else`.
 
 ## SPU colour conversion and fills (0x81f1040 on)
 
