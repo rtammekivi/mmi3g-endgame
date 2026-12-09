@@ -44,3 +44,17 @@ generated from the firmware file.
 - A `ret` that loses its callee-saved register to a parameter by a factor of two in priority gets the refs from
   `__asm__ ("" : "+r" (ret));` at the top of the branch that does the work (`GCFDecollator_GetGCFMsg`,
   `GCFDecollator_ReadGCFMsg`); at the function's top it is a barrier that moves `ret = 0` ahead of the stack stores.
+- A `ret = 2;` that the first guard already left in `ret` is dropped by cse, while the original keeps its `mov #2,r9`
+  in a `bra` slot; `__asm__ ("" : "+r" (ret));` ahead of it keeps the store (`CDispatcher_AddRespMsgListenerSrc`).
+- Callees local to the library are declared with an `__asm__("FUN_<addr>")` name (`CDispatcher_AddRespMsgListener`
+  calls `FUN_00012674`); exported ones go through the PLT. A `bsrf` target is `pc+4+word`; the 28-byte PLT entries
+  hold the GOT offset at +20, and the `.rela.plt` slot at that offset names the callee.
+- Strings of a unit go in the object line's `.rodata` span (`cdispatcher_send`: `.rodata 00043010 00043098`),
+  first use in source order.
+
+## Parked
+
+- `CDispatcher_AddCtrlMsgListener` (`0x148a4`): block order (calloc failure, `service not registered`, the list insert
+  falling into the epilogue) comes out with `goto add;` / `goto done;`, but the original's `bt.s` slot holds the
+  calloc's `mov #1,r4` and its not-registered block loads the string before `mov r12,r5`; ours puts `mov r12,r5` in the
+  slot (35 bytes differ).
