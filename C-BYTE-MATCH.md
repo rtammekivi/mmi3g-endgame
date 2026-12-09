@@ -2456,6 +2456,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the copy propagation after regrename deletes) leaves the ticks wrong for a later block, pin that block's values
   to the original's registers the same way (to 2 there). The cost: sched2 issues each such asm in a slot of its
   own (SH-4 issues two insns a cycle), which can push a neighbour one slot later.
+  A call address the original keeps in `r0` (`jsr @r0`) while ours is renamed and shifts every later pick: call
+  through `register void (*k)(T *) __asm__ ("r0") = fn; __asm__ ("" : "+r" (k)); k(a);` right before the call
+  (io-media-nvidia `nv_gr_init.cc`, 21 to 11, all registers then the original's). Set it after the block's last
+  `@(r0,rN)` store, or reload has no `r0` left and the compile fails.
+  An asm that only reads a value (`__asm__ ("" : : "z" (zz))`) has no outputs, so GCC treats it as volatile and
+  sched2 as a barrier: nothing below it moves above it. To keep a pinned register live without a barrier, give the
+  asm an in-out operand on a value of the block that is loaded before it and used after (the vtable pointer of the
+  coming call), not on the call's argument, whose move then waits for the asm's cycle (`nv_vp1_dxva2_open.cc`).
   To find which unseen chain is missing, replay with one extra tick injected at a block's start, for each block
   and register (`out/wip/unpark-hp2/inj.py`): in `nv_vplay_span.cc` an r2 tick before the `a == 5` block gave all
   its picks. Then look for a chain in an earlier block that could take that register. A plain local laundered by

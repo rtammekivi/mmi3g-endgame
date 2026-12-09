@@ -86,6 +86,7 @@ int nv_mpa_src_probe(NvMpaSrc *s)
     end = io->data + len;
     while (pos < end) {
         r = nv_mpa_sync(s, end - pos, &s->hdr);
+        __asm__ ("" : "+r" (r));
         if (NV_FAILED(r))
             return r;
         r = nv_ev_tell(s->ev, &pos);
