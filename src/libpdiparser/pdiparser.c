@@ -1035,7 +1035,7 @@ int PDI_DataLen(const char *buf, int len)
     return ret;
 }
 
-int PDI_Unescape(char *text, int len, int *outlen, int size)
+int PDI_Unescape(char *text, int len, int *outlen, int size, unsigned int enc, unsigned int cs)
 {
     int count = 0;
     int ret = 0;
@@ -1710,6 +1710,7 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
     int wait = 0;
     int cr = 0;
     int nl;
+    int r;
     char c;
 
     if (v == NULL || name == NULL || namelen == NULL || pos == NULL)
@@ -1850,8 +1851,6 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
             break;
         }
         if (lines > 0) {
-            int r;
-
             if (wait == 0) {
                 if (p[i] == ' ' || p[i] == '\t') {
                     if ((*textlen) == 3) {
@@ -1861,10 +1860,10 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
                     lines = 0;
                     if ((*textlen) < 4)
                         continue;
+                    r = 0;
                     (*textlen) -= 3;
                     *pos = p + i;
                     *len = n - i;
-                    r = 0;
                 } else {
                     if (nl)
                         (*textlen) -= 1;
@@ -1874,14 +1873,14 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
                     *pos = p + i;
                     *len = n - i;
                 }
-                if (n <= i)
-                    r = -1;
-                return r;
+                break;
             }
             wait--;
         }
     }
-    return -1;
+    if (n <= i)
+        r = -1;
+    return r;
 }
 
 static __inline__ int PDI_NextParam(char *p, int n, char *last)
@@ -2644,11 +2643,11 @@ static __inline__ void PDI_Decode(PDIContext *ctx, char *dst, int size, char *sr
 static __inline__ void PDI_Utf8Clean(char *text, int *len)
 {
     unsigned int n = StarRec_PAL_strlen(text);
+    int bad = 0;
     unsigned int count = 0;
     unsigned int i;
-    int bad = 0;
 
-    if (text != NULL && len != NULL) {
+    if (text != NULL) if (len != NULL) {
         *len = n;
         if (PDI_Utf8IsValid(text) == 0) {
             for (i = 0; n > i; i++) {
@@ -2804,12 +2803,11 @@ ok:
                         case 0:
                             add = 1;
                             first = 1;
-                            if ((*tok)->grouplen < 2) {
-                                if (ctx->param[0] != 0)
-                                    StarRec_PAL_memset(ctx->param, 0, 0x40);
-                            } else if ((*tok)->grouplen < 0x40) {
-                                StarRec_PAL_strncpy(ctx->param, (*tok)->group, (*tok)->grouplen);
-                            }
+                            if ((*tok)->grouplen > 1) {
+                                if ((*tok)->grouplen < 0x40)
+                                    StarRec_PAL_strncpy(ctx->param, (*tok)->group, (*tok)->grouplen);
+                            } else if (ctx->param[0] != 0)
+                                StarRec_PAL_memset(ctx->param, 0, 0x40);
                             if (PDI_ParamValues(*tok, ctx->list, &ctx->state1380, &ctx->state1384) < 0) {
                                 stop = 1;
                                 ret = -2;
@@ -2824,12 +2822,11 @@ ok:
                             add = 1;
                             first = 1;
                             ctx->state1328 = node->prop;
-                            if (node->grouplen < 2) {
-                                if (ctx->param[0] != 0)
-                                    StarRec_PAL_memset(ctx->param, 0, 0x40);
-                            } else if (node->grouplen < 0x40) {
-                                StarRec_PAL_strncpy(ctx->param, node->group, node->grouplen);
-                            }
+                            if (node->grouplen > 1) {
+                                if (node->grouplen < 0x40)
+                                    StarRec_PAL_strncpy(ctx->param, node->group, node->grouplen);
+                            } else if (ctx->param[0] != 0)
+                                StarRec_PAL_memset(ctx->param, 0, 0x40);
                             if (PDI_ParamValues(*tok, ctx->list, &ctx->state1380, &ctx->state1384) < 0) {
                                 stop = 1;
                                 ret = -2;
@@ -2904,8 +2901,8 @@ ok:
                         ctx->state12e0 = StarRec_PAL_strlen(ctx->value);
                         if (encoding != 4) {
                             prop = (*tok)->prop;
-                            if (prop != 6 && prop != 30 && prop != 16 && prop != 15)
-                                PDI_Unescape(ctx->value, ctx->state12e0, &ctx->state12e0, 0x800);
+                            if (prop != 6 && prop != 30 && prop != 16) if (prop != 15)
+                                PDI_Unescape(ctx->value, ctx->state12e0, &ctx->state12e0, 0x800, encoding, charset);
                         }
                         StarRec_PAL_memset(ctx->name, 0, 0x201);
                         ctx->state12dc = PDI_DataLen(ctx->name, 0x200);

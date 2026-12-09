@@ -248,6 +248,31 @@
   `ret = -1; if (p == NULL) ret = -2; else if (n < 0) ret = -2;` still rotates its registers (3007); with `return
   -2` for both tests 3032. Also left from before: `ScanQpFold`'s extra giv pair; cases 31-33 still share one tail
   (16 `jsr` against 21).
+  Now 3043: `ScanMimeParam`'s second loop `break`s out of the `wait == 0` block and ends in `if (n <= i) r = -1;
+  return r;` with `r` a function-level local (the original's loop exit is `mov #-1,r3` into the same `r` as the
+  `0`/`2` results), and the blank-line branch sets `r = 0` right after the `continue` test, which gives `r` `r3`
+  as in the original. `r` shares `r3` with `wait` (they never overlap), so `wait` keeps it; in the original `wait`
+  is spilled, `n` has `r7` and `nl` shares `r3` with `r`. `r = 0` earlier (before `lines = 0`, before or at the
+  top of the `wait == 0` block) or an initializer on `r` scores lower.
+  Now 3050: `Utf8Clean` tests `if (text != NULL) if (len != NULL)` (the original's two `bt.s`; `&&` gave `negc`)
+  with `bad` declared before `count`. Left there: the `len` pointer and the `count` zero swap `r10`/`r13`.
+  Now 3079: `PDI_Unescape` takes two unused parameters and the call passes `encoding` and `charset` (the
+  original's stack arguments), and the property test before it is `if (prop != 6 && prop != 30 && prop != 16) if
+  (prop != 15)` (`negc` for the first pair, branches for 16 and 15). The stack-argument calls now agree.
+  Now 3098: both `switch (ret)` arms that set `ctx->param` test `if (grouplen > 1) { if (grouplen < 0x40)
+  strncpy } else if (param[0] != 0) memset` (the original calls `strncpy` before `memset`). The 109 calls now
+  name the same callees in the same order as the original.
+  Still left, tried this round: `wait` keeps `r3` (17 refs) against every init and declaration order of `lines`,
+  `wait`, `cr` and `nl` (including `nl = 0` at its declaration, which makes `nl` the zero holder and drops `wait`
+  to 14 refs but hands `r3` to `n`), splitting `wait`, `lines` or `cr` per loop, block-scoping either loop's
+  `wait`, `for`/`while` and `n > i`/`i < n` for both loops, and `if (wait != 0) wait--; else {...}`. The callback
+  tails hang on the same spill: their reload registers rotate through the function's spill registers 4 at a
+  time, the original's 7 (`r0`-`r4`, `r6`, `r7`, so 7 distinct tails) against our 6 (no `r6`, so every third tail
+  repeats and crossjumping merges it). The original's `r6` reload is the spilled `wait = 0` at `ScanMimeParam`'s
+  entry (`mov #0,r6; mov.l r6,@(44,r4)`), so spilling `wait` should also give the 21 `jsr`. `NextParam`'s entry
+  forms (`return -2` or `goto` for one or both tests, `ret = -1` first, nested or empty arms) all still score at
+  or below the draft. `ScanQpFold`'s pairs are register choices, not an extra giv: `i + 1` parenthesized, an
+  `i++` before the stores, or another test in the identical arms all score lower or the same.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
