@@ -1261,6 +1261,7 @@
 0814fbc0 src/io-media-nvidia/nvma_rm_heap.cc
 0814fca0 src/io-media-nvidia/nvma_dec_regs.cc
 08150160 src/io-media-nvidia/nvma_hw.c
+08150340 src/io-media-nvidia/nvma_recs_init.c
 081506a0 src/io-media-nvidia/nvma_error.cc
 081518e0 src/io-media-nvidia/nvma_fifo_wait.cc
 08151b40 src/io-media-nvidia/nvma_object.cc

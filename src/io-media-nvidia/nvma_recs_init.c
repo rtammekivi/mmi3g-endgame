@@ -54,13 +54,14 @@ void nvma_recs_init(struct nvma_hdev *d) __asm__("FUN_08150340");
 void nvma_recs_init(struct nvma_hdev *d)
 {
     unsigned int i;
+    unsigned int n = 2;
     d->count = 0;
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < n; i++) {
         struct nvma_rec *r = &d->recs[d->count];
         const struct nvma_rec_tmpl *t = &nvma_rec_tmpls[(unsigned char)i];
         unsigned int id = ((t->a & 15) << 4) | ((t->b & 1) << 3) | (i & 7);
         r->id = id;
-        if (__builtin_expect((id >> 4) > 3, 1))
+        if ((id >> 4) > 3)
             continue;
         r->type = nvma_rec_types[id >> 4];
         r->on = 1;
