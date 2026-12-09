@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-crossjumping -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
 struct nv_trace {
     int x0;
@@ -93,7 +93,7 @@ int NvCdda:: get_toc(cd_toc *out)
         return 0x8000000a;
     }
     if (!out)
-        return 0;
+        return 0x8000000e;
     out->total = *tot;
     out->starts.assign(toc.starts);
     out->ends.assign(toc.ends);

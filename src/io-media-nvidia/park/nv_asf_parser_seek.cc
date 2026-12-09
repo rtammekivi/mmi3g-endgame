@@ -65,7 +65,7 @@ int CNvAsfParser::Seek(unsigned long long p)
         return 0x8000000a;
     }
     unsigned sz = min_packet;
-    if (!sz || sz != max_packet)
+    if (!sz || max_packet != sz)
         return 0x8000000a;
     unsigned long long base = data_start;
     int r;
@@ -78,8 +78,6 @@ int CNvAsfParser::Seek(unsigned long long p)
             if (p != base + data_size)
                 return 0x8000000a;
             r = io->vt->seek(io, p);
-            if (r < 0)
-                return r;
             st = 2;
         }
     } else {

@@ -84,7 +84,6 @@ int nvrm_query(int id, int dev, unsigned cmd, unsigned *p)
     nvrm_client *c = nvrm_find(id, dev);
     if (!c)
         return 2;
-    char *d = data;
     switch (cmd) {
     case 3: {
         s4 = p[4];
@@ -92,19 +91,16 @@ int nvrm_query(int id, int dev, unsigned cmd, unsigned *p)
         a = p[2];
         b = p[3];
         int n = nvrm_obj_words(p[0] & 0xf7ffffff);
-        memcpy(d + 24, (void *)a, (n + ((p[0] & 0x8000000) != 0)) * 4);
+        memcpy(data + 24, (void *)a, (n + ((p[0] & 0x8000000) != 0)) * 4);
         break;
     }
     case 4:
-        a = p[2];
-        b = p[3];
-        break;
     case 6:
         a = p[2];
         b = p[3];
         break;
     }
-    int err = nvrm_xfer(c->fd, 0xc3c80524, &m, d, extra + size, p, size);
+    int err = nvrm_xfer(c->fd, 0xc3c80524, &m, data, extra + size, p, size);
     if (err == 0) {
         err = m.status;
         if (err == 0) {
@@ -126,18 +122,18 @@ int nvrm_query(int id, int dev, unsigned cmd, unsigned *p)
                     n = 1;
                     break;
                 }
-                memcpy((void *)s4, d + 56, n * 4);
+                memcpy((void *)s4, data + 56, n * 4);
                 break;
             }
             case 4:
                 p[2] = a;
                 p[3] = b;
-                memcpy((void *)a, d + 16, *(int *)d * 4);
+                memcpy((void *)a, data + 16, *(int *)data * 4);
                 break;
             case 6:
                 p[2] = a;
                 p[3] = b;
-                memcpy((void *)a, d + 16, *(int *)d * 2);
+                memcpy((void *)a, data + 16, *(int *)data * 2);
                 break;
             }
         }

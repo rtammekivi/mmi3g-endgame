@@ -78,7 +78,7 @@ void gl_Play::select(int arg)
         d = 0;
         e = 0;
     }
-    if (n != arg || this->a != a || this->b != b || this->d != d || this->e != e) {
+    if (arg != n || a != this->a || b != this->b || d != this->d || e != this->e) {
         n = arg;
         this->a = a;
         this->b = b;
@@ -88,7 +88,7 @@ void gl_Play::select(int arg)
         v2()->v2()->v9(0, NvHmsf(), NvHmsf(), NvHmsf(), 0, 0);
         v2()->v2()->v8(n, this->a, this->b, t, this->d, this->e);
     }
-    if (this->c != c) {
+    if (c != this->c) {
         this->c = c;
         v2()->v2()->v13(w0, w1, this->c, w3);
     }

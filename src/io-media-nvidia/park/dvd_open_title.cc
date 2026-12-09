@@ -168,8 +168,11 @@ int dvd_open_title(DvdDrive *d, int a, int b, int c)
         dvd_trace_print(nv_trace_get(), 1, s_no_key);
         return r;
     }
-    if (fpga && NV_SUCCEEDED(dvd_fpga_key(d, d->key)))
-        d->auth = 1;
+    if (fpga) {
+        r = dvd_fpga_key(d, d->key);
+        if (NV_SUCCEEDED(r))
+            d->auth = 1;
+    }
     DvdSink *s = dvd_sink();
     if (s)
         s->vt->key(s, d->key, fpga);

@@ -185,13 +185,14 @@ int NvMpegPsStreamParser:: Audio()
     }
     if (!en[1] || id1[1] != (code & 0xff))
         return Skip();
-    if (x0f0[1]) {
+    int &pend = x0f0[1];
+    if (pend) {
         if (!x128)
             return Skip();
         NvAudioInfo info;
         __builtin_memset(&info, 0, sizeof info);
         info.bitrate = limit;
-        x0f0[1] = 0;
+        pend = 0;
         int f = 2;
         if (fmt == 5)
             f = 5;

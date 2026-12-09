@@ -105,7 +105,7 @@ int mp4_rd_fill(Mp4Rd *r)
             goto out;
         if (!skip)
             break;
-        if (r->count == r->idx) {
+        if (r->idx == r->count) {
             e = -8;
             goto out;
         }
