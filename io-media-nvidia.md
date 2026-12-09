@@ -652,7 +652,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   needs `rem` recomputed after the stream-properties block and the parser's position as `unsigned long` (its own
   alias set, so the `has_props` store doesn't order it). Bitfields as direct members, plain `f >> n` assignments
   and other `Alloc` size/store orders are no closer, nor are `n > i` loop tests (54-56), per-loop `unsigned i`
-  (60) or element pointer locals in either loop.
+  (60) or element pointer locals in either loop. The swap is global-alloc priority (`.lreg`: the pointer 7 refs
+  over 285 insns, `i` 10 over 454): an `__asm__ volatile ("" : : "r" (&o->ext_count))` at the top of the second
+  loop raises it to 9 refs and gives it r10, but `i` then takes r11 ahead of the offset givs (55); asm uses of `i`
+  at every position, alone or paired with the pointer use (1681 pairs), and `int`/`long` counters stay at 52 or worse.
   The u16 readers (`nv_asf_parser_wchars.cc`, `nv_asf_parser_wstr.cc`) take the size-first `NvRead`, a written-out
   `unsigned short` specialization of `NvPutSwapped` (`q[0] = b[1]; q[1] = b[0];`, unrolled in the original), and
   ReadWChars counts down a copy of `n` taken before `Need`. Parked: `FUN_08120020` (`nv_asf_parser_qwords.cc`, 10): the byte loop is `i < n`, and the loop's `Need` takes an r7
@@ -1173,7 +1176,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   change it; dropping `-fno-if-conversion` costs 62. Nor do a value-initialized `nvrm_version()`, the second
   devctl through an `nvrm_ioctl` inline (with or without the info argument), its result in a local, `c` stored
   first or `b` before `a`. In the original the pair zeros are r12/r7 and the 5th argument a third `mov #0` (r6);
-  `sizeof v`, `(int *)0` or `&nvrm_cards[0]` on either devctl and a computed zero for `c` stay at 17.
+  `sizeof v`, `(int *)0` or `&nvrm_cards[0]` on either devctl and a computed zero for `c` stay at 17, as do
+  field-wise zeroing in either order, a local `fd` and an `unsigned long` `c`; a laundered `info` argument is 32,
+  signed or split `a`/`b` words 42.
 
 ## minirm client, NVMA ring and overlay pushbuffer (0x815c0a0 on)
 
@@ -2533,11 +2538,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - Fields past offset 60 reached through a struct pointer (0x33c, +64) need a real sub-struct or pointer local to give
   the original base register. The asm splits around 0x8208f46..0x82095e0 are off; check those objects with
-  `FN=`/`ADDR=`. The asm file `FUN_08208f46.S` holds only `FUN_08209080` (parked `nv_vplay_load.cc` below), as
-  `FUN_081e32c0.S` holds only `FUN_081e3320` (temporal direct): both file names are region starts, not functions.
+  `FN=`/`ADDR=`. The asm file `FUN_081e32c0.S` holds only `FUN_081e3320` (temporal direct): the file name is a
+  region start, not a function.
+- A sub-struct base (`this + 0x33c`) that the original recomputes after a call where ours keeps it live from the
+  entry: each failure site is its own `return fail(...)` rather than a shared `goto fail` (`nv_vplay_load.cc`).
 - Parked in `park/`: `nv_vplay_find.cc`
   (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation),
-  `nv_vplay_load.cc` (`FUN_08209080`: `this+0x33c` kept live), `nv_vplay_spans.cc` (0x8209500/0x8209680, 17 halfwords
+  `nv_vplay_spans.cc` (0x8209500/0x8209680, 17 halfwords
   each: `*start` stored in each arm keeps `s - base` behind its branch; left, sched2 moves `e -= base` above the
   `e > last` branch and lays the clamp block out as the fallthrough, where the original has `bt` to it and the
   `sub` after; arm shapes, `__builtin_expect` either way, `-fno-sched-interblock`/`-spec` and the if-conversion
