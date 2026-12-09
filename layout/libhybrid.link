@@ -266,6 +266,7 @@ object vgfence .text 000389e0 00038a24
 object vgfree .text 00038b4c 00038b7c
 object vgchecked .text 000396bc 0003971c
 object vgslotnext .text 0003971c 00039790
+object vgtargetcall .text 0003df00 0003df40
 object vgu .text 0003e178 0003e220
 object vgraster .text 00040a48 00040bc8
 object hgjheap .text 00040bc8 00040d0c
