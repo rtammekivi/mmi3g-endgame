@@ -789,6 +789,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   store and gives it a dependence chain. The original names the field (`btio_dev.ch` is a `struct bt_ch`, written
   as `d->ch.mtu`, btio_devWrite). A raw store that should conflict keeps a load behind it the same way.
 - **Store order set by field types**: stores sched2 orders differently around a struct init (a spilled flag's zero, an `&val` local's zero) can follow from alias sets: `long val` with an `int` struct field let them settle where the original has them (DataBase_Init's `m->prio = 3` and `val = 0`); try `int`/`long`/pointer variants of the stored fields and locals (bt_stepDiscovery: `unsigned char *f8` for `void *f8` swapped two event stores). An event's `type` store the original issues before loading the value field (`evt.type = 9; evt.value = t->req;`) and a frame address add issued before a field store both came from `long type` in the event structs (fbusl2cTransport_Process, after every store order had been tried with `int`).
+- **Two independent loads issued in the wrong order**: with equal priority, rank_for_schedule prefers the insn with
+  more forward dependences before falling back to insn order, and a load counts an anti dependence on every later
+  store it may alias. An `int` array element loaded next to frame stores of `int` locals gains those stores and
+  wins the tie; a `long *` (or enum) array drops them and lets the other load go first. Moving the loads in the
+  source changes nothing (SMS_GcfMsgMgr_Call_DownloadCB's storage list, `-fsched-verbose=6` lists each insn's
+  dependents). The same type on a struct's list let a field store pass an element load (GetPropertiesCB).
+- **Array base loaded before a call, indexed after it**: `@(r0,rN)` with the base in a callee-saved register loaded
+  in the `jsr` slot and the call result moved to r2 is `l = ctx->list; r = f(x); if (l[i] == r)`. Written as
+  `ctx->list[i] == f(x)` the base-plus-index add is expanded before the call, and combine never merges across a call,
+  so it stays an `add`; `f(x) == ctx->list[i]` loads the base after the call (SMS_GcfMsgMgr_Call_GetPropertiesCB,
+  one `l` per loop to keep the allocation).
 - **Stack-parameter loads held behind field stores**: an incoming stack argument (`mov.l @(36,r15)`) the original
   loads before the register parameters' stores into a freshly allocated object, where ours stores first, has a type
   whose alias set differs from those stores; the caller passed pointers, so sweep `int`/`void *`/`char *` over the
