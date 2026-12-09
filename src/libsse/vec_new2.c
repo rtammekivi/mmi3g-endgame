@@ -6,7 +6,13 @@ typedef struct {
 } Vec;
 
 int mem_bytes(SseMem *m, int n, void **out);
-int fn_24db4(Vec *v) __asm__("FUN_00024db4");
+typedef struct {
+    void *f0;
+    short f4;
+    short f6;
+} Buf;
+
+int clear_vec2(Buf *b);
 
 int vec_new2(SseMem *m, int n, Vec **out)
 {
@@ -22,7 +28,7 @@ int vec_new2(SseMem *m, int n, Vec **out)
                 if (n > 0)
                     ret = mem_alloc(m, n << 2, 4, (void **)v);
                 if (ret == 0)
-                    ret = fn_24db4(v);
+                    ret = clear_vec2((Buf *)v);
             }
         } else
             ret = 0x115;
