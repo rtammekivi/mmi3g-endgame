@@ -280,12 +280,11 @@ int displaySplashScreen(const char *file)
 
 int stopSplashScreen(void)
 {
-    const int numCids = NUM_CIDS;
-    int cids[numCids];
+    int cids[2];
+    int ret = -1;
 
-    cids[0] = SPLASH_CID;
-    cids[1] = 16;
-    cids[2] = 19;
+    cids[0] = 16;
+    cids[1] = 19;
 
     if (lmgrHMIConnect() != LMGR_OK)
     {
@@ -293,16 +292,15 @@ int stopSplashScreen(void)
         return -1;
     }
 
-    lmgrUnregisterDisplayable(SPLASH_CID);
-
-    if (lmgrShowDisplayables(cids, numCids, 0) != LMGR_OK)
+    if (lmgrShowDisplayables(cids, 2, 0) != LMGR_OK)
     {
         puts("An error occured while talking to the layer manager.");
-        return 1;
+        ret = 1;
     }
 
+    lmgrUnregisterDisplayable(SPLASH_CID);
     lmgrHMIDisconnect();
-    return -1;
+    return ret;
 }
 
 static void usage(void)

@@ -41,13 +41,18 @@ decodes `copie_scr.sh` from the card root into `/HBpersistence/copie_scr.sh` and
 mount path. The file is XORed with the keystream of `script_rand` (`src/proc_scriptlauncher/decoder.c`;
 `tools/copie_scr.py`, checked against the first 64 bytes that the cards of 2026-11-13 used on the car); the libc `rand()` stream the first version assumed is wrong, which is why the
 1098 and 1099 cards ran nothing. The script starts with `#!/bin/ksh` and remounts the card writable (`mount -u`).
-It shows a blue "Copying" screen for 3 s while it starts (`showScreen -t 3`, in the background), and at the end a
-green "Copied" screen when `done.txt` and `slog.txt` are on the card or a red "Failed" one when they are not
-(`showScreen -s`: the image stays and the script ends). `bin/showScreen` is the repo's own build
-(`sdcard/showScreen`, `make showScreen`); the images are `lib/logs-*.png`. The display needs an MMI restart (SETUP +
-control knob + top-right soft key) to come back. No screen at all means the script did not run; blue and nothing
-after it means a command hung. `-t` and `-s` have not run on the car (the cards of 2026-11-13 used the key-press
-mode only).
+It shows a blue "Copying" screen for 3 s while it starts (`showScreen -t 3`, in the background), and at the end, for
+8 s, a green "Copied" screen when `done.txt` and `slog.txt` are on the card or a red "Failed" one when they are not.
+`bin/showScreen` is the repo's build (`sdcard/showScreen`, `make showScreen`); the images are `lib/logs-*.png`. No
+screen at all means the script did not run; blue and nothing after it means a command hung.
+
+The original `showScreen` leaves the display broken until the MMI restarts: it shows the layer list `{40, 16, 19}`
+(its own displayable, the HMI, the map) over whatever the HMI had, and its stop unregisters 40 and then asks for
+the same list again. The layer manager has no call that reads the current list, and the HMI sends its own only on
+a context switch. On `a2dp` the stop shows `{16, 19}` first and unregisters 40 after it, so `showScreen` differs
+from the original here (`showScreen.differs`). Not known: what the layer manager did with the unregistered id, and
+whether another context (camera, video) would need its own list. `-t` and this stop have not run on the car; if the
+display does not come back, restart the MMI (SETUP + control knob + top-right soft key).
 Each insert copies `/fs/tmpfs/*.txt`,
 `sloginfo`, `pidin`, the version and an `ls` of `/HBpersistence` into `logs/<n>/` on the card, `done.txt` last. For
 USB it adds `usb.txt` (`usb -vvv`: every device the USB stack enumerated), `usb_mounts.txt` (the `/dev` nodes of the

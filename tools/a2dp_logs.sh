@@ -28,8 +28,8 @@ echo done > $d/done.txt
 if [ -f $sd/bin/showScreen ]; then
     wait
     if [ -f $d/done.txt ] && [ -f $d/slog.txt ]; then
-        $sd/bin/showScreen -s $sd/lib/logs-done.png
+        $sd/bin/showScreen -t 8 $sd/lib/logs-done.png
     else
-        $sd/bin/showScreen -s $sd/lib/logs-fail.png
+        $sd/bin/showScreen -t 8 $sd/lib/logs-fail.png
     fi
 fi
