@@ -1960,8 +1960,8 @@ static __inline__ int PDI_NextParam(char *last, char *p, int n)
 static __inline__ int PDI_ScanValue(char *p, int n, char **text, int *textlen, char **pos, int *len)
 {
     int i = 0;
-    int soft = 0;
     int wait = 0;
+    int soft = 0;
     int lines = 0;
     int esc = 0;
     int cr = 0;

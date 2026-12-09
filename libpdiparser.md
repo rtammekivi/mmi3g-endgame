@@ -414,6 +414,19 @@
   the original reuses the `or`ed NULL-test result, known zero on that path, +8), case 40 loads `v = (*tok)->values`
   before `id = -1`, and `ScanQpValue`'s `wait` and `ScanGroup`'s `nl` are set to 0 right before their loops (a sweep
   moving each helper's zero initializer there, `out/tools/geninit.py` in the unpark-libs30 tools; +21, +3).
+  Now 4108: `ScanValue`'s `soft` is declared one line later (greedy; a second greedy round found nothing more).
+  Tried without gain:
+  - The entry. The original stores `buf` (`mov.l r6,@(28,r14)`) in a `bra` delay slot before the moved `return -2`
+    block. The `goto` forms of the NULL/size checks all compile the same as ours.
+  - SkipBlankLines' `other > 0` break block. loop.c moves it in ours (to the barrier after the `buf == NULL` arm) but
+    not in the original. The cause is still open.
+  - NextParam's entry. `ret = -1; if (p == NULL) ret = -2; else if (n < 0) ret = -2; else {...}` gives the
+    original's branch shape, but `ret` moves from r8 to r3 and the other registers rotate (4089, 4098 after a greedy
+    round; `x1b.c` in the unpark-libs30 tools).
+  - Fold `room` built from 0x200. `room = 0x200; ... room -= rawlen;` loses about 1300. A block-scope
+    `fr = 0x200` is neutral.
+  - The Decode `enc` slot. The original spills `enc` at X+28 and ours at X+32 (spill-slot pseudo order). The
+    parameter/local order variants (`gendec.py`) are untried.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
