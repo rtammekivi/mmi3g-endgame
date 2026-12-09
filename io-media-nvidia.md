@@ -3109,10 +3109,7 @@ they wait for a separate agent with a fresh approach.
 - `mp4_mdhd_read.cc` (0x82215a0): the atom as one flat struct like mvhd's (derived from `Mp4Atom`, the version-0
   high word is stored after `bytes_read`), and `err = 0` in `GET16` before the `bytes_read` add (the `mov #0,r0`
   return value).
-- Parked in `park/`: **Hard-parked.** Rounds h2, h4, h8. `mp4_sl_config_read.cc` (0x821dfa0: `is->ptr` loaded before the stack adjust, through the
-  incoming r5 before its copy to r4; a flat struct, `u8 *ptr` with the decoder-config GET macros and
-  `-fno-strict-aliasing` don't change it),
-  **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_path_info.cc` (0x822af00: argument loads vs call-site store, high words from r0).
+- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_path_info.cc` (0x822af00: argument loads vs call-site store, high words from r0).
 - `CreateTree` 0x81747c0, `DeleteTree` 0x81751e0 and `CleanPath` 0x8175900 (`nv_dir_*_tree.cc`,
   `nv_dir_clean_path.cc`) and `INvNetFile::ParseRemotePath` 0x8183080 (`nv_netfile_parse_path.cc`) are NvSpy's too.
   `NvEnumRequest` has a constructor zeroing `hidden`, `r20`, `fileCount` and `cancel` (the field-store schedule shows

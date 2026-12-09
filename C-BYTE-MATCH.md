@@ -3085,6 +3085,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   r1) share one store even when the original's renamed registers differ. The original's arms differed at greg time
   already; `-fno-crossjumping` exists in q3.3 but also stops the merges the original keeps (`nv_h264dec_pool_alloc.cc`).
 
+- **Stream readers as inline functions returning 0**: a field reader whose callee-saved `err` register is reused as a
+  temporary and set back with `mov #0` partway through a block, and whose 16-bit local read is two plain `mov.b`
+  stores (ours an `and`/`or` read-modify-write of the stack word), is the upstream `err = read16(is, (u8 *)&val);
+  if (err) goto bail;` pattern with an always-zero inline reader. Byte stores written straight into the local
+  (`((u8 *)&v)[0] = p[1];`) hit purge_addressof's register path first; through the inline's pointer parameter they stay
+  memory stores, and each `err = 0` ends `err`'s earlier life. io-media-nvidia `mp4_sl_config_read.cc` went 326 to 0
+  halfwords with readers `gq_rd8/16/32` that re-read `is->ptr` per byte (a cached `u8 *p` is 151), after hp-rounds of
+  prologue scheduling shapes.
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.

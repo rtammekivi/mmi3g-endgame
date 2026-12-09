@@ -28,32 +28,6 @@ struct gq_Desc {
     void (*destroy)(gq_Desc *self);
 };
 
-struct gq_SlSettings {
-    u32 predefined;
-    u32 useAccessUnitStartFlag;
-    u32 useAccessUnitEndFlag;
-    u32 useRandomAccessPointFlag;
-    u32 useRandomAccessUnitsOnlyFlag;
-    u32 usePaddingFlag;
-    u32 useTimestampsFlag;
-    u32 useIdleFlag;
-    u32 durationFlag;
-    u32 timestampResolution;
-    u32 OCRResolution;
-    u32 timestampLength;
-    u32 OCRLength;
-    u32 AULength;
-    u32 instantBitrateLength;
-    u32 degradationPriorityLength;
-    u32 AUSeqNumLength;
-    u32 packetSeqNumLength;
-    u32 timeScale;
-    u32 AUDuration;
-    u32 CUDuration;
-    u64 startDTS;
-    u64 startCTS;
-};
-
 struct gq_SlConfig : gq_Desc {
     u32 predefined;
     u32 useAccessUnitStartFlag;
@@ -85,40 +59,39 @@ extern const char s_082bc1e0[] __asm__("s_082bc1e0");
 
 int gq_sl_read(gq_Desc *s, gq_Stream *is) __asm__("FUN_0821dfa0");
 
-#define GET8(member) \
-    ((u8 *)&self->member)[0] = ((u8 *)is->ptr)[0]; \
-    is->ptr += 1; \
-    is->available -= 1; \
-    self->bytes_read += 1
+static inline int gq_rd8(gq_Stream *is, u8 *d)
+{
+    d[0] = ((u8 *)is->ptr)[0];
+    is->ptr += 1;
+    is->available -= 1;
+    return 0;
+}
 
-#define GET8_V(var) \
-    ((u8 *)&var)[0] = ((u8 *)is->ptr)[0]; \
-    is->ptr += 1; \
-    is->available -= 1; \
-    self->bytes_read += 1
+static inline int gq_rd16(gq_Stream *is, u8 *d)
+{
+    d[0] = ((u8 *)is->ptr)[1];
+    d[1] = ((u8 *)is->ptr)[0];
+    is->ptr += 2;
+    is->available -= 2;
+    return 0;
+}
 
-#define GET16(member) \
-    ((u8 *)&self->member)[0] = ((u8 *)is->ptr)[1]; \
-    ((u8 *)&self->member)[1] = ((u8 *)is->ptr)[0]; \
-    is->ptr += 2; \
-    is->available -= 2; \
-    self->bytes_read += 2
+static inline int gq_rd32(gq_Stream *is, u8 *d)
+{
+    d[0] = ((u8 *)is->ptr)[3];
+    d[1] = ((u8 *)is->ptr)[2];
+    d[2] = ((u8 *)is->ptr)[1];
+    d[3] = ((u8 *)is->ptr)[0];
+    is->ptr += 4;
+    is->available -= 4;
+    return 0;
+}
 
-#define GET16_V(var) \
-    ((u8 *)&var)[0] = ((u8 *)is->ptr)[1]; \
-    ((u8 *)&var)[1] = ((u8 *)is->ptr)[0]; \
-    is->ptr += 2; \
-    is->available -= 2; \
-    self->bytes_read += 2
-
-#define GET32(member) \
-    ((u8 *)&self->member)[0] = ((u8 *)is->ptr)[3]; \
-    ((u8 *)&self->member)[1] = ((u8 *)is->ptr)[2]; \
-    ((u8 *)&self->member)[2] = ((u8 *)is->ptr)[1]; \
-    ((u8 *)&self->member)[3] = ((u8 *)is->ptr)[0]; \
-    is->ptr += 4; \
-    is->available -= 4; \
-    self->bytes_read += 4
+#define GET8(member) err = gq_rd8(is, (u8 *)&self->member); if (err) goto bail; self->bytes_read += 1
+#define GET8_V(var) err = gq_rd8(is, (u8 *)&var); if (err) goto bail; self->bytes_read += 1
+#define GET16(member) err = gq_rd16(is, (u8 *)&self->member); if (err) goto bail; self->bytes_read += 2
+#define GET16_V(var) err = gq_rd16(is, (u8 *)&var); if (err) goto bail; self->bytes_read += 2
+#define GET32(member) err = gq_rd32(is, (u8 *)&self->member); if (err) goto bail; self->bytes_read += 4
 
 static inline int gq_handle_predefined(gq_SlConfig *self)
 {
@@ -167,9 +140,9 @@ int gq_sl_read(gq_Desc *s, gq_Stream *is)
         GET8(AULength);
         GET8(instantBitrateLength);
         GET16_V(lengths);
+        self->degradationPriorityLength = lengths >> 12;
         self->AUSeqNumLength = (lengths >> 7) & 0x1F;
         self->packetSeqNumLength = (lengths >> 2) & 0x1F;
-        self->degradationPriorityLength = lengths >> 12;
     }
     if (self->durationFlag) {
         GET32(timeScale);
