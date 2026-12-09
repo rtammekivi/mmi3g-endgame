@@ -1321,6 +1321,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   it lives past the end of the current cse path and longer than the old one, and a later path over the same insns
   undoes an earlier one's replacement. Which uses keep a gcse copy (`mov r11,r9`) therefore follows from where the
   `-fcse-follow-jumps` paths (`;; Processing block from A to B` in the `.cse2` dump) start and end.
+  A path ends at a used label, and an inline fail tail supplies one: `if (p == 0) { free(buf); return 0; }`
+  ends with a jump and leaves its join label behind it, where `if (p == 0) goto fail_buf;` leaves none, yet
+  crossjumping merges the tail back into the shared one so the layout is the same (io-media-nvidia
+  `cdda_open.c`, 27 to 0, and without the `-fno-rerun-cse-after-loop` the old draft needed).
 - **Index computed after the base load**: an array index (`add #-1; and #3`) the original computes after the
   base pointer's multiply and load, where ours computes it first, is evaluated inside the subscript, not passed in
   as an inline parameter (parameters are set up before the body): `p->map[y][(xl = x - 1) & 3]`, with `xl`

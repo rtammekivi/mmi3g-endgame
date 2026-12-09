@@ -111,50 +111,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - WMS (2.95 `-O2`): a shared `goto fail` vs an inline `return <err>;` per error block changes loop-invariant and CSE
   register choices, not only block layout; error-first blocks with their own unlock let cross-jumping merge arms the
   way the original does (`wms_stop.c`, `wms_set_resource.c`, `wms_poller.c`, `wms_wait_event.c`).
-- `FUN_0808ace0` (cdda open, `src/io-media-nvidia/park/cdda_open.c`): identical but for the trailing-`/` strip loop.
-  The original copies the hoisted `strrchr` address with `mov r11,r9` at the loop top and calls `jsr @r9` in the
-  loop and after it; ours calls `jsr @r11`. `for (;;)`/`break`, if/else in the loop, a scoped loop variable, a
-  comma, `(strrchr)(...)` and storing `p[1]` don't help. The copy means the post-loop call already shared the loop's
-  address pseudo when loop.c hoisted it; a hand-rotated `if (...) do { } while (...)` or plain `while` with the call
-  before it reallocate everything, and `goto` loops (no loop notes) stop the hoisting.
-  A `strrchr` function-pointer local (set before the loop or in its condition, with or without a second copy),
-  `for (p = strrchr(...); ...; p = strrchr(...))` and `!p[1]` don't add the copy.
-  The copies are gcse PRE (a copy after the first occurrence for `calloc`, a reaching register before the loop for
-  `strrchr`). `-fno-rerun-cse-after-loop` (the draft) gives the `strrchr` copy but with the registers swapped and
-  loses the `calloc` copy; without it `calloc` matches (40 lines). `do { } while (0)` around the loop, the post-loop
-  call or the third call change nothing, and no other `-fno-*` helps.
-  Empty-asm runs at each of 82 slots stay at 26; an asm use of `p` or `buf` after the strip loop gives 23.
-  Flag pairs from 22 2.95 options (cse, gcse, loop, regmove, scheduling, `-O1`/`-O3`) on either flag set, and the
-  third call as `strrchr(buf, '\0')`, through a local, or after a `for (;;)` strip loop stay at 27/40. Without the
-  flag ours lacks only the `mov r11,r9`: the original's third call uses the preheader register and the loop and
-  post-loop calls the copy; with the flag ours gives the third call the loop's register.
-  From the dumps (no flag): cse1 loads `strrchr` once into r97 in the loop and all three calls share it; gcse PRE
-  puts the load in the preheader (r286) and leaves `r97 = r286` in the loop. cse2's first path from the loop block
-  follows the `p == 0` exit into the post-loop block and on to the third call (ends at the `*p = 0` label), so
-  `make_regs_eqv` keeps r286 canonical (r97's last use is inside the path) and both later calls switch to r286;
-  the shorter paths (to the back edge, to the exit label) end before r97's last use, make r97 canonical and put
-  the loop call back on r97, and combine then folds the single-use copy away. The original needs a path that holds
-  the copy and the post-loop call but ends before the third call (r97 canonical there), and the third call on
-  r286, i.e. not sharing cse1's r97. Two `break`s out of a `for (;;)`, a `while` with an inner `break`, the
-  post-loop call inside its `if`, and a flipped third-call `if`/`else` (330+, block order) don't change the paths.
-  A second declaration `char *strrchr_a(...) __asm__("strrchr")` is a distinct SYMBOL_REF to 2.95's cse (its
-  name string is a fresh `*strrchr`), so it keeps any one call off cse1's pseudo: on the third call alone the
-  count rises to 63/66 (it gets its own address load, not the preheader register), on the post-loop call 60;
-  every mix over the three calls with and without the flag is worse than the draft. A nested `if` for the
-  third call, a ternary, a block-local result, a `goto` into an `if (0)` block and a comma-reset `p` stay at 27/40
-  or reach 330+.
-  Every callee prototype agrees with its matched definition (`cdda_toc.c`, libc).
-  A 2.95 cse path ends only at a CODE_LABEL (or a loop end before loop.c), so the original likely has a used
-  label between the post-loop call and the third call that ours lacks; none of the shapes above puts one there.
-  Labels from `goto` arms around the third call, a `switch`, `do { } while (0)` with `break`/`continue`, `while`
-  loops left by `goto` and a used label before `strtol` or the post-loop call either change nothing or move the
-  blocks (330+). The strip loop as an inlined `static inline` helper gives the loop-top copy (`mov r8,r11`) but
-  then all three calls share it and the loop's `p` moves to r0 (77); the third-call block as an inline does
-  nothing.
-  Separate pointer variables for the `?` split, the strip loop and the post-loop `p` (all seven mixes, with and
-  without the flag) give 27 at best (`q` for the split, with the flag) and up to 355.
-  The split and strip-loop pointers as block-scoped declarations (`{ char *q; ... }`, each mix with
-  function-scope ones, with and without the flag) stay at 27/40 or reach 66-355.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is
@@ -194,6 +150,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Reload picks spill registers round-robin (`allocate_reload_reg` starts after `last_spill_reg`), so the r13 base
   depends on every earlier reload in insn order; the arms flipped to `if (ok) { ... } else { ... }` give 407.
   `self` as a copy of a `self0` parameter after the locals (with `s` set after it or not) gives 542.
+  Unget per arm with direct returns (608), reference locals for the three `sched` notify blocks and for `sent`
+  (192-193) and the flipped `nv_sem_get` test (614) do not help.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -262,6 +220,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   notifier or guard test stay at 13 or worse. Copies for cprop: the four init stores in all 24 orders (with and
   without the pin, and with `x4` from a zero local or a `char` copy of the guard), the `3` through a second local
   (either one pinned to r0-r7), `new char[0x2000]`/`new char[t->size]` and a `char *b` result local stay at 13-26.
+  r0 pins on the trace pointer, level or string (13/23/24), an r0-pinned `nv_vip_start` result, `throw()` on
+  `nv_trace_print` or `nv_vip_start` and a `ret` local stay at 13.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 99 of 688 halfwords, same size.
   `fill = 0` declared before `v->mode = m` (99, its zero stores the rect's `p0`), set under
   `__builtin_expect(..., 1)`, the sub rect stores `p0.x, p0.y` then `p1` through `nv_point *q1 = &t.p1`, and the
@@ -295,6 +255,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the four `t` stores (plain, through `q1`, through a `q0` for `p0`) give 105 at best, and `short` for `lines`
   or `x218` 376+. In its sched2 dump the `p0.y` store goes first because the `r3` it uses is reset for the 0x1fc
   base right after (anti-dependence, higher priority); the original issues `p0.x` first.
+  A reference local for the mixer, a `ret` local, an empty then-arm on `running` (99) and `else fill = 0` (565)
+  do not help.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
@@ -409,6 +371,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `cmp/eq #1`, so the draft's `int` and `!= 1` stay (`bool` with `!` gives 1161). The other callees of this draft,
   cdda open, the NEDL ctor, capture `cc60`, frame done and worker idle agree with their defining units except
   `unsigned` returns already tried above (`nv_surf_pitch` in `cc60`, `nv_sem_count` in worker idle).
+  A shared `goto fail` tail for the three decoder failures (1443), one `||` test for them (1431), the read
+  failure through an empty then-arm and a label (1156) and the started test as an `if` (1503) do not help.
 - NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
   `this->field` (a pointer local gives `@rN`); a base like `this + 0x1bc` is SH large-offset splitting, not a
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
@@ -872,6 +836,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `return`, the expect on `r == 0` or the trace guard and dropping `-fno-thread-jumps` don't help; nor does an
   `int` on_err slot. Copies of `d`, `lba` or both after the locals (`atapi_send_cmd.c`'s rotation) give the same
   code: the slots already match and cse folds the copies.
+  The two success returns reached through labels at the loop end or after the loop (288-295) do not help.
 - `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`, 88 halfwords, ~38 register-normalized
   instructions, from 62; on_err as an `int` slot took it from 95): the byte stores go in the original's order with the CDB in index order but `cdb[9]` third
   (as in READ(10)). Left: the original copies `p` to r8 early and builds every `p + N` from r8 (`p + 96` into r4 itself),
@@ -883,6 +848,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   turns every `r8` use into `r4`. The original kept that `mov r8,r4`, so some block-0 pseudo had r4 in greg.
   Pinning `l`, `be` or `c` to r4 and a `d = d0` copy of the parameter make it worse. A copy with only
   `cdb[0]` stored through the parameter, and the call argument rebuilt from `&d->pt.cdb[0]`, give the same code.
+  Direct returns per arm, r0 pins on `r` or the sense key, the error callback as a `goto` tail (100), a
+  non-`const` `d` (121), `cdb[0]` through a pointer local (111-122), SWAP24/SWAP32 or `dlen` computed after the
+  first CDB stores (114-131) and a `memset` call (88) do not give a block-0 pseudo r4.
 - `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 181 of 544 halfwords,
   ~46 register-normalized instructions, from 234/~80): the hoisted `this + 60/67/80/112` spill slots now match.
   The parameter is `self0`, copied to `self` after `int n, ok, good, r;` at the top, which moves `self`'s pseudo
@@ -908,6 +876,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The `and #1` means one operand of a bitwise `&` with the `!=` value was a known constant 1 by cse: `good =
   status != 1; if (!(ok & good))` gives the `negc` but tests `ok` in r10 (265); `!(ok & (status != 1))` (367),
   the same with `ok = 1` after the retry block (324) and `((status != 1) & 1) == 0` (181, folded) don't.
+  Exits reached through labels at the loop end (`continue; tmo1: ...` for the reopen timeout 180, the other
+  exits 181) and shared tails after the loop (181-307) leave the register cascade from +0x3a as is.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
