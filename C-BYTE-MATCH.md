@@ -428,6 +428,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   *)&obj == 0) break;`, the other accesses plain. cse records no equivalence for a volatile MEM, and unlike a
   barrier asm nothing stops dbr from filling the slot (sVCard_OppObject_ClearAll; `in->len <= in->pos` in
   sml_b64Encode reloads both fields the same way).
+  A field reload after a store that sched2 still moves freely (the store's constant scheduled late, its priority
+  low) is the same: strict aliasing and a volatile read of only the reloaded pointer
+  (`*out = (*(cg_ent *volatile *)&c->v)[i].p;`). `-fno-strict-aliasing` keeps the reload too, but makes the store
+  feed it and every frame load, which raises the store chain's priority (io-media-nvidia `conn_cache_get.cc`).
 - **A sub-struct base built before a call**: a `mov.w` constant below the field's offset (`vc + 0xfc` into r8, then
   `@(32,r8)` for the field at 0x11c) where ours loads `@(r0,vc)` with the full offset is a pointer local taken
   before the call: `MutexWait((q = &vc->opp)->mutex)` with `q->list` for the later calls. The original rebuilding
@@ -604,7 +608,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   member stores (`f8` stored first) where ours loads them first: `const` on the scalar stack parameter
   (`const int x`), which the greedy `*const` sweep over pointer parameters misses (io-media-nvidia
   `nv_vp1_dxva2_decode.cc`; `const unsigned addr` likewise put a SjLj call's argument load ahead of the call-site
-  store in `park/conn_cache_get.cc`).
+  store in `conn_cache_get.cc`).
 - **A stack parameter updated in its incoming slot**: `e -= c` stored back to the argument slot and the slot reloaded
   for the next use (`sub r14,r8; mov.l r8,@(4,r12); ... mov.l @(4,r12),r14`), never held in a register, is a
   `volatile` parameter (`volatile unsigned int e`). Ours copies it into a callee-saved register at entry, which

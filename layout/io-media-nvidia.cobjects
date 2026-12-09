@@ -2408,6 +2408,7 @@
 08273f20 src/io-media-nvidia/nv_conn_cache.cc .gcc_except_table=0837f8e4
 08274740 src/io-media-nvidia/conn_cache_stale.cc
 08274880 src/io-media-nvidia/nv_ent_list_purge.cc
+08274920 src/io-media-nvidia/conn_cache_get.cc .gcc_except_table=0837f90e
 08274c40 src/io-media-nvidia/nv_ent_list_mark.cc
 08274cc0 src/io-media-nvidia/nv_ent_list_remove.cc .gcc_except_table=0837f914
 08274e40 src/io-media-nvidia/nv_ent_list_clear.cc
