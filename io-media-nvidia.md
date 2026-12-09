@@ -265,6 +265,9 @@ the others differ in schedule or layout, which the replay doesn't model. A sweep
 
 ## Parked
 
+Entries marked `**Hard-parked.**` were tried in 3 or more rounds without a match; regular rounds skip them, and
+they wait for a separate agent with a fresh approach.
+
 - WMS (2.95 `-O2`): a shared `goto fail` vs an inline `return <err>;` per error block changes loop-invariant and CSE
   register choices, not only block layout; error-first blocks with their own unlock let cross-jumping merge arms the
   way the original does (`wms_stop.c`, `wms_set_resource.c`, `wms_poller.c`, `wms_wait_event.c`).
