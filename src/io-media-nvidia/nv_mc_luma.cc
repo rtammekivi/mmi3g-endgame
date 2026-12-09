@@ -16,11 +16,12 @@ struct nv_mc {
 void nv_mc::luma(int w, int h, int x, int y, const int *mv, int n, int m, const unsigned char *src, int stride,
                  unsigned char *dst)
 {
+    int i, j;
     if (off)
         return;
     int ix = (mv[0] >> 2) + x;
-    int fx = mv[0] & 3;
     int iy = (mv[1] >> 2) + y;
+    int fx = mv[0] & 3;
     int fy = mv[1] & 3;
     int idx = fy << 2 | fx;
     if (idx == 0) {
@@ -36,7 +37,7 @@ void nv_mc::luma(int w, int h, int x, int y, const int *mv, int n, int m, const 
             }
         }
     }
-    for (int j = 0; j < m; j++)
-        for (int i = 0; i < n; i++)
+    for (j = 0; j < m; j++)
+        for (i = 0; i < n; i++)
             dst[16 * j + i] = (this->*ops[idx])(w, h, ix + i, iy + j, src, stride);
 }

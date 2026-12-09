@@ -2409,6 +2409,7 @@
 082884c0 src/io-media-nvidia/nv_pred16.cc
 08288760 src/io-media-nvidia/nv_pred16_plane.cc
 08288f80 src/io-media-nvidia/nv_weighted_pred.cc
+08289180 src/io-media-nvidia/nv_mc_luma.cc
 08289340 src/io-media-nvidia/nv_qpel_pel.cc
 08289380 src/io-media-nvidia/nv_mc_copy.cc
 08289500 src/io-media-nvidia/nv_qpel_tap.cc

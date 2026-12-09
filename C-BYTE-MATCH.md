@@ -2251,6 +2251,12 @@ An operand-flip sweep is cheap and mechanical: flip each comparison in the draft
 this->a != a || ...` against the original's `cmp/eq` order took io-media-nvidia's video player select from 47 to 6
 once written `arg != n || a != this->a || ...`; one flip fixed one `cmp/eq` and pushed the others out of order, so
 flip a whole chain together once one link moves.
+A statement-swap sweep is the same for order: swap each pair of adjacent simple statements (same indent, no control
+flow), keep the best, repeat. Run over io-media-nvidia's 30-150 parked drafts it moved a third of them, some far
+(`nv_mc_luma.cc` 94 to 7 with `fx = mv[0] & 3` read before `ix`, `nv_h264_reflist_b_field.cc` 141 to 86): sched1
+breaks ties by insn order and cse numbers pseudos in it, so a draft written in Ghidra's order is often one swap off.
+Retry the shapes a draft's notes rule out once a sweep has moved it: `nv_mc_luma.cc`'s last 7 (two spilled values in
+each other's frame slots) went with `int i, j;` declared at the top, which its notes had ruled out before the swap.
 - **A pool constant only the firmware bytes show**: where our object has a relocation in the pool, objmatch masks
   both words, so a wrong constant there (a `return 0` the original writes as `0x8000000e`) shows only as a shifted
   pool. Compare the multiset of pool words each side loads, resolving our relocations to addresses
