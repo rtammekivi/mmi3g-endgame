@@ -24,6 +24,7 @@ object create .text 000019ac 00001a14
 object frameinfo .text 0000232c 00002474
 object in_range3 .text 00002a80 00002a98
 object field_ptr_218 .text 0000f904 0000f934
+object export_state .text 000110d4 00011150
 object init_limits .text 0001131c 00011344
 object field_ptr_50 .text 00011c08 00011c34
 object get_field_ptr .text 000130e0 0001313c
@@ -37,6 +38,7 @@ object field_ptr_84 .text 00017544 00017574
 object vec_cmp .text 000197d4 00019828
 object call_30dc0 .text 000198cc 000198f8
 object clear_flags .text 00019ac4 00019ae0
+object init_state .text 0001a1f0 0001a228
 object field_ptr_64 .text 0001affc 0001b028
 object call_1f750 .text 0001c708 0001c734
 object dispatch_call .text 0001d31c 0001d388
@@ -53,6 +55,7 @@ object vec_new .text 00024ac8 00024b40
 object release_box3 .text 00024d64 00024db4
 object clear_vec2 .text 00024db4 00024e04
 object vec_new2 .text 00024e04 00024e7c
+object range_stats .text 000254ac 0002552c
 object release_obj .text 00025ca8 00025d10
 object deref_call .text 00025d10 00025d40
 object release_box2 .text 000269fc 00026a4c
