@@ -363,6 +363,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   number of dependent insns, then insn order. A longer chain behind the original's first insn gives it priority:
   `&resp` feeds the `resp.result` store, and a later load that may alias that store (`p->svc` declared `int` with a
   cast at the use, sharing the `int` store's alias set) becomes a true dependence (PCtrl_SimServiceOpen_Call).
+  Before the dependent count, rank_for_schedule prefers an insn that does not data-depend on the one just issued
+  (or depends with latency 1): a reload address add (`mov r14,r1; add #64,r1` for a frame offset past 60) depends on
+  its `mov` with cost 0 and loses an equal-priority tie to any independent store. Lower that store's priority
+  instead: it got it from an output dependence on the store through the add, so a type with its own alias set there
+  (`long flags` among `int` fields) and that store placed before it in the source give the original's order
+  (sPhone_Callback; `-fsched-verbose=6 -dR` prints each insn's priority and the ready lists per cycle).
 - **Exit with its own epilogue jump**: one failure test of a chain that returns through its own `add #4,r14; bra` into the epilogue instead of the shared `return` block is a `return` placed inline between `goto`s: `if (a > 667) goto bad; if (a > 22) goto ok; bad: return 18; ok:` (bt_chConnectReq; a switch with the `return` under `default:` gives the same).
 - **Constant kept in a register**: a local constant the original loads in the prologue (`mov #20,r12`) and adds late after an if-then (`add r8,r12; add #33`) where ours folds the sum is cse following the path through the skipped block: `-fno-cse-skip-blocks` in the file's flags (sdps_rxPdu).
 - **Byte loaded straight into the result register**: `mov.b @r1+,r8; ...; extu.b r8,r8` where ours loads into a
@@ -373,6 +379,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Shift built in place**: a value shifted and or-ed in its own register (`shll2 r3; or r2,r3`) where ours copies it to r0 for `or #3,r0` is a `unsigned char` local, not `unsigned int`; the type also dropped an asm hack on the call result (bt_dlcSendFrame).
 - **Count copied out of a caller-saved register**: a loop count the original keeps in r6 and copies to the return register after the loop is an inline helper's own counter (`static inline int collect(T **const list)`, `n = collect(list);`); a zero stored before it from that return register is the caller's `int n = 0;` (btmgr_devList).
 - **Conditional increment vs `+=`**: `n += (x == 7);` schedules the load of `x` before the increment of `n`, but `if (x == 7) n++;` schedules it after (sPhone_Callback's call-count loop).
+- **Store left in a branch's delay slot**: a frame store the original puts in the `bf.s` slot after a field test is
+  issued after the test's load, so sched2 must be free to sink it: an `&x` local whose type shares the field's alias
+  set (`int empty` against an `unsigned` state) keeps it ahead of the load; `long empty` lets it sink
+  (VCard_GcfMsgMgr_Call_RecvGetDataCB).
 - **Field offset in a register other than r0**: `mov.w 0xf0,r1; mov r8,r0; mov #1,r2; mov.l @(r0,r1),r1` (the base
   copied into r0, the offset in r1) is `register int k __asm__ ("r1") = 0xf0; if (*(unsigned *)((char *)m + k) & 1)`.
   An `__asm__ ("" : "=r" (k) : "0" (0xf0) : "r0")` gives the same registers, but the asm sits between the offset load
