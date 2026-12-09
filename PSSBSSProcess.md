@@ -264,6 +264,10 @@ units' declarations, and each function's own Ghidra signature. Two DataAccess fu
 matched sibling; the other gains are noted per entry. Ghidra's return types agree with every draft; the prototype
 mismatches besides obsrv_close are the known sSMS_DevPropSet and avrcp_connSendKey ones. `int` instead of `void`
 callbacks change nothing for bt_coreTxFill, smltObex_Event, Psc_Process, avrcpdev_write and bt_onStackEvent.
+Round b30 (scripts and drafts in out/wip/unpark-pss-b30: `asmpos.py` puts an asm use before every statement,
+`minperm.py` permutes case bodies, `ops.py` aligns opcodes only) matched SMS_GcfMsgMgr_Call_DownloadCB and
+SMS_GcfMsgMgr_Call_GetPropertiesCB (a `long *` storage list in both) and wrote the first
+sVCardDyn_PDIParser_PropertyCallback draft. The other entries from sChat_Run on were not retried.
 Round b29 (scripts in out/wip/unpark-pss-b29: `sibs.py` runs `tools/callsibs.py` and names each sibling's C file,
 `var.py`/`flags.py` build variants, `wrn.sh` compiles a draft with `-Wall -W`) ran callsibs over every entry from
 sChat_Run on, compiled each latest draft with warnings and reran b28's `protos.py`. Matched siblings at 0.45 or more
@@ -1055,6 +1059,12 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   r10/r11. Left: the original stores `ret` through r0 in the init, the owner and the src arms (ours r1) and lets
   the `self == 0` arm fall through. ret types (long, unsigned, short, char), `ret = 0` as a statement, the first two
   tests merged with `||` and `return (int)ret` stay at 9.
+  Retry (unpark-pss-b30): the original reloads its `ret = 0/1` stores through r0 and r1 in turn (init r0, self arm
+  r1, owner arm r0, dst arm r1, src arm r0): reload's round-robin over two spill registers. Ours has r1 as its only
+  spill register (`-da` greg dump: "Using reg 1" for every reload), so the self and owner arms are identical and
+  crossjump. Some insn of the original needs two reloads at once (C-BYTE-MATCH.md "A reload register one
+  step off"); one asm using both dummies, `ret = 0` in
+  the final arm and asm uses of `ret`/`max` at the end or in the strcat arm are 9-18.
 - sDA_BssOppWrite_callDataComposeFunc (080bbde8, C in out/wip/pssl3, 57 halfwords): register allocation only; the
   `ret`, first-list and second-list locals rotate through r9/r10/r11 against the original. Retry (out/wip/unpark-pss-b):
   without the draft's `asm ("" : "+r" (da))` it is 32 aligned lines: ours then keeps `da + 64` in r13 and spills
@@ -1068,6 +1078,10 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   `len >= 0x1002`, `!(len <= 0x1001)` and the flag sweep change nothing; `srcLen` set later is 42.
   Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
   without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
+  Retry (unpark-pss-b30): left at 5 are the `codec` and `handle` loads, which the original interleaves and ours
+  splits around the asm (a scheduling barrier). Moving the asm to before each of the 56 statements, with `opp`, `da`,
+  `parser`, `ret` or `req`, keeps 5 only at its current place (20 or more elsewhere); an output asm (`"+r"`, `"=r"`
+  with `"0"`) interleaves the loads but cse keeps `da + 64` in r13 (20).
   Retry (unpark-pss-b25): `!(0x1001 >= len)`, `len < 0x1002 ? 0 : 1`, `(int)len` and a signed `len` stay at 24.
   Retry (unpark-pss-b27, out/wip/unpark-pss-b27): the length test as `max < len` with a local `unsigned int max =
   0x1001` gives the original's `cmp/hs; bt` (20); with the statements before the first append ordered `handle`,
@@ -1342,18 +1356,17 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
   Retry (unpark-pss-b25): FindUrc's `handler` as `void *` cast at each use (with and without the asm) and
   `Psc_FindUrc(&p, hp = &handler)` are 7 aligned lines without the asm, 3 with it.
-- sVCardDyn_PDIParser_PropertyCallback (0809dde0, not yet written; asm, string labels and a generator for the
-  declarations and the 38-case id switch in out/wip/pss-low-g/: FUN_0809dde0.s, genpc.py, labs.txt). Shape read
-  from the asm: `(VCardDyn *vc, PDIEvent *ev)`, ev = {int, char *name, id, int *params (-1 ended), charset (0..8),
-  encoding (0..4), PDIList *list}, items {type, value, len, x}. Frame: `ret` 12, param-name out 4, item count out 8,
-  min values 16 (`= 1`), `vc` 20, the debug loop's second `i*16` IV 24, debug name out 0. `data = malloc(80)`
-  {vc, name[32], count, group[32], paramList, valueList}; a debug block (`ev->name && ev->params && ev->list &&
-  vc->parser`, buf1 0x401/buf2 0x101 with `malloc && memset` chains, freed after) prints the property; then
-  GCFStrArray_Init of both lists, a switch on the id doing `strcpy(group, "PROPERTY"); strcpy(name, X); count =
-  1` (NOTE, SOUND, PHOTO, LOGO, KEY take `list->item[0].x`; CLASS, X-CLASS upper-case the value first), the
-  param-name loop (`i < 10 && params[i] != -1`, GetPropParamName failure sends an error without `ret = 2`), the
-  value loop, a second switch giving the minimum value count (N 5, ORG 5, ADR 7, SOUND 5 if no params, else 1),
-  `""` padding, then InsertExtendedData with the 0x4/0x40/0x80 flags and the disconnect tail, `flags |= 0x800`.
+- sVCardDyn_PDIParser_PropertyCallback (0809dde0, first draft unpark-pss-b30,
+  out/wip/unpark-pss-b30/sVCardDyn_PDIParser_PropertyCallback.c, 117 of 1054 aligned lines, from a Ghidra decompile;
+  `genvc.py` writes the 38-case id switch): `(void *arg, PDIEvent *ev)` with `vc = arg` declared after `ret` and
+  `min` (frame slots 12/16/20 as in the original), `dname, pname, n` declared first (slots 0/4/8), the debug
+  switches call `strcat` per case, the debug loop is `for (; i < count; i++)` with the `i > 9` break at the end,
+  `data->complete` stored per case, InsertExtendedData takes `(data->vc, data)`, the min switch's bodies in the order
+  6, 16, 15, 30, default, the param loop's GetPropParamName failure in the `else`, `if (min >= n)`, the skip
+  message after the disconnect tail (`goto skip`), and `flags` a union like VCard's (each `|=` reloads `data->vc`).
+  Left: the three `ret = 2` arms (vc, ev, params) store through r2, r0 and r1 in the original (reload's spill-register
+  round-robin, see DA_vcExport_Encode_strcat) and crossjump in ours; `ev` and the debug index swap r11/r13 and the
+  debug buffers r10/r12; the param index's copy to r12 after the loop; literal pool placement.
 - avrcpdev_write (081db620, the avrcpdev write op, C in out/wip/avrcpdev_write, generated by its gen_body.py):
   a2dp_streamWrite's shape, 16 inline helpers each with its own 96-byte event (frame 0x5bc: 15 events, the 2-byte key
   at 0x1e0, Connect's `dev` at 0x5a4, five spill slots) calling avrcp_conn*. The frame matches; 2142 against 2148
