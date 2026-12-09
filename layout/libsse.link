@@ -67,6 +67,7 @@ object vec_new .text 00024ac8 00024b40
 object release_box3 .text 00024d64 00024db4
 object clear_vec2 .text 00024db4 00024e04
 object vec_new2 .text 00024e04 00024e7c
+object find_peak .text 000253ac 000254ac
 object range_stats .text 000254ac 0002552c
 object float_round .text 00025b30 00025c24
 object release_obj .text 00025ca8 00025d10
@@ -84,6 +85,7 @@ object release_slots .text 00028f34 00028fdc
 object field_ptr_190 .text 0002a170 0002a1a0
 object field_ptr_5c .text 0002a420 0002a44c
 object field_ptr_21c .text 0002b408 0002b438
+object nearest .text 0002be48 0002bec8
 object field_ptr_2c .text 0002e4b4 0002e4e0
 object release_tree .text 0002e654 0002e6e8
 object field_ptr_168 .text 0002f7c8 0002f7f8
