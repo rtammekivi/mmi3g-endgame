@@ -1035,6 +1035,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   wins the tie; a `long *` (or enum) array drops them and lets the other load go first. Moving the loads in the
   source changes nothing (SMS_GcfMsgMgr_Call_DownloadCB's storage list, `-fsched-verbose=6` lists each insn's
   dependents). The same type on a struct's list let a field store pass an element load (GetPropertiesCB).
+- **Zero stores to locals in the wrong order**: the stores that clear a helper's out-parameters (`value = 0; len =
+  0; ...`, each through its own address register) chain only within one alias set (`int` and `unsigned int` share
+  one; `long`, `unsigned long` and each `enum` have their own), and the chain sets their priorities in sched2. The
+  greg dump shows the source order (which store reuses which reload register); when the registers match and only
+  the issue order differs, sweep the locals' types, not their order. DeviceData_Init's `unsigned long len` and
+  `int proto` gave 12 halfwords; `unsigned int len`, `int val` and an `enum` for `proto` matched.
 - **Array base loaded before a call, indexed after it**: `@(r0,rN)` with the base in a callee-saved register loaded
   in the `jsr` slot and the call result moved to r2 is `l = ctx->list; r = f(x); if (l[i] == r)`. Written as
   `ctx->list[i] == f(x)` the base-plus-index add is expanded before the call, and combine never merges across a call,
@@ -1994,6 +2000,27 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   other order in ours cannot be fixed by sched2 (the anti-dependence holds), so the model tells which pre-rename
   order gives every register; a load and store pair interleaved with its neighbour's (`gl hl gs hs`) is a DImode
   or 8-byte struct copy (io-media-nvidia `nedl_cmd22`).
+- **Statement order read off the original's registers**: a run of independent `p.x = this->y;` copies (each a
+  one-load, one-store chain, all in r1 before regrename) gets its registers from regrename's least-recently-used
+  cycle, last statement first. List the cycle the draft's `.rnreg` shows, take the original's register for each
+  copied value, and the statement order is the one whose reversed cycle hands out those registers; a register the
+  cycle offers that the original never uses is one pick skipped because it was busy there (io-media-nvidia
+  `nv_vp1_dxva2_end.cc`, whose ten copies had been hill-climbed to 23 before). With the registers right, sched2's
+  order comes from which loads (those through a base set twice, so of unknown base) depend on which frame stores:
+  give each field of both structs one of three alias sets, `int`, `long` or an enum (`enum E { E0, Emax =
+  0x7fffffff };`, with casts at the stores), and sweep single and paired flips (two rounds, 3 to 0 there).
+- **A call address in r0 with the result unused**: an indirect or virtual callee declared `int` makes the call a
+  `call_value`; local-alloc ties the address pseudo, which dies in the call, to its r0 output, and regrename
+  cannot move a chain that the call itself overwrites, so it stays `jsr @r0`. A `void` callee's address is
+  renamed into the next free register. A direct callee whose address loop-invariant motion hoisted (spilled, then
+  reloaded into r1 at the call) needs `-fno-function-cse` in the file's flags for the same r0 tie
+  (`nv_h264_reflist_reorder_list.cc`).
+- **Two call-saved locals swapped by global's priority**: global ranks allocnos by `log2(refs) * freq /
+  live_length`, so a loop variable updated in place in one arm (`pred -= d;` then `pred = no_wrap;`) is dead between
+  the two and ranks above a counter live through the whole loop. `int t = pred - d;` keeps it live, lowers its
+  rank and gives the counter the lower register (`nv_h264_reflist_reorder_list.cc`, 25 to 10, with `max_pic_num`
+  set first in each arm of the field test). The `-dg` dump's `regs to allocate` line lists the allocnos in rank
+  order.
 - **Regrename ticks from an error block's place**: when every pick in a block is right but one register older or
   newer, count the blocks regrename visits before it: blocks go in insn order before bbro, so a cold failure arm
   that sits early in the source renames its chains first. A `goto fail` to a block at the end ran it last;
@@ -2961,6 +2988,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     forgot everything there. 2.95's `cse_end_of_basic_block` stops only at a surviving CODE_LABEL or a loop end, so
     wrap the test and exit in `do { if (n == s->bufsize) return 0; } while (0);`, keeping other loads outside the
     loop (they'd weigh more in allocation). A memory clobber gives the reload but not the copy (io_stream_ctl).
+  - A one-statement read-modify-write (`d->flags |= alloc`) whose address/field/value registers come out permuted
+    with no ordering fixing it: local-alloc ranks those block-only temporaries. Moving the operands into reused
+    function-scope variables hands them to global-alloc, where the registers they hold in other blocks decide
+    (`n = d->flags; f = alloc; n |= f; d->flags = n;`, img_decode_dflt_setup).
+- **`sts macl,rP; add rBase,rP` (the sum in the product's register)** is an element address used in place
+  (`c->s.mbs[i].tbl`); a named pointer (`T *m = &c->s.mbs[i];`) loads the base into the pointer's own pseudo and adds
+  the product to it (`mov.l @(16,r7),r6; ...; add r4,r6`), which also reorders the entry's loads
+  (`nv_h264_nbr_abc.cc`, 538 to 522).
+- **A second frame slot holding the same address in SjLj code** (`this + 0x78` at both 60 and 64): an inline member
+  helper whose body spans a throwing call (`void Copy(const Cfg &o) { buf.set(new char[o.size]); memcpy(buf.p, ...); }`)
+  keeps its own `this` (and its argument) live across the call, so reload gives them their own slots; the same
+  statements in the caller share one (`nv_video_ipc_thread_ctor.cc`).
+- **Stores of sibling arms merged into one before regrename**: flow2's cfg cleanup crossjumps after global alloc and
+  before regrename, so arms whose stored values all got the same local-alloc register (`*out = ...` in each arm,
+  r1) share one store even when the original's renamed registers differ. The original's arms differed at greg time
+  already; `-fno-crossjumping` exists in q3.3 but also stops the merges the original keeps (`nv_h264dec_pool_alloc.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

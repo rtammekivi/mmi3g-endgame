@@ -2253,6 +2253,7 @@
 0824da60 src/io-media-nvidia/nv_vp1_dxva2_ctor.cc .gcc_except_table=0837ef94
 0824dd40 src/io-media-nvidia/nv_vp1_dxva2_pred.cc
 0824df00 src/io-media-nvidia/nv_vp1_dxva2_lock.cc
+0824e0c0 src/io-media-nvidia/nv_vp1_dxva2_end.cc
 0824e680 src/io-media-nvidia/nv_vp1_dxva2_decode.cc
 0824e820 src/io-media-nvidia/nv_vp1_dxva2_slice.cc
 0824f320 src/io-media-nvidia/nv_vp1_dxva2_seq.cc

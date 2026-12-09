@@ -103,7 +103,7 @@ static int img_decode_dflt_setup(uintptr_t data, img_t *img, unsigned flags)
 {
     struct decoder *d = (struct decoder *)data;
     img_t *uimg = d->uimg;
-    unsigned missing, alloc, n, srcsize, expsize;
+    unsigned missing, alloc, n, srcsize, expsize, f;
     int rc;
 
     if (d->flags & 4)
@@ -112,8 +112,11 @@ static int img_decode_dflt_setup(uintptr_t data, img_t *img, unsigned flags)
     if (missing & IMG_FORMAT) {
         uimg->format = img->format;
         uimg->flags |= IMG_FORMAT;
-    } else if (!(img->format & uimg->format & IMG_FMT_ALPHA)) {
-        uimg->format &= ~IMG_FMT_ALPHA;
+    } else {
+        unsigned t = img->format;
+        f = uimg->format;
+        if (!(t & f & IMG_FMT_ALPHA))
+            uimg->format &= ~IMG_FMT_ALPHA;
     }
     if (missing & IMG_W) {
         uimg->w = img->w;
@@ -131,7 +134,10 @@ static int img_decode_dflt_setup(uintptr_t data, img_t *img, unsigned flags)
     d->flags |= 4;
     if ((rc = img_alloc(uimg, &alloc)) != 0)
         return rc;
-    d->flags |= alloc;
+    n = d->flags;
+    f = alloc;
+    n |= f;
+    d->flags = n;
     if (img->format == uimg->format && img->w <= uimg->w && img->h <= uimg->h) {
         img->access = uimg->access;
         img->flags = (img->flags & ~(IMG_DIRECT | IMG_INDIRECT)) | (uimg->flags & (IMG_DIRECT | IMG_INDIRECT));
