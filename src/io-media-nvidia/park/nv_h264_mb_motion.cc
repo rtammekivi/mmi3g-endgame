@@ -91,7 +91,7 @@ void gm_mb_motion(gm_ctx *c, int part, int sub, gm_mv *mv, gm_mv *mvo, int *ref,
             if (pred[i] == 1) {
                 gm_mv p;
                 gm_pred_mv(c, part, sub, -1, i, ref[i], &p);
-                mv[i].x = p.x + b->blk->mvd[i][part][sub][0];
+                { __typeof__(mv[i].x) *pbv0_ = &(mv[i].x); *pbv0_ = p.x + b->blk->mvd[i][part][sub][0]; }
                 mv[i].y = p.y + b->blk->mvd[i][part][sub][1];
             }
         }
