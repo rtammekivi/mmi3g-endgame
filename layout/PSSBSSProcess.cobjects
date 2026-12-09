@@ -755,6 +755,7 @@
 0808e6d4 src/PSSBSSProcess/sDD_AnalyzeKeyTel.c
 0808e914 src/PSSBSSProcess/sDD_AnalyzeKeyAdr.c
 0808eb9c src/PSSBSSProcess/sDD_AnalyzeKeyClass.c
+0808ee20 src/PSSBSSProcess/sDD_AnalyzeKeyPhoto.c
 0808f144 src/PSSBSSProcess/sDD_AnalyzeKeyDateTime.c
 0808fe34 src/PSSBSSProcess/DeviceData_InsertExtendedData.c
 08090180 src/PSSBSSProcess/dsdk_ListAdd.c

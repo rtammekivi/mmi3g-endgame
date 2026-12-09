@@ -161,6 +161,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   A spilled loop counter stored before the limit reload, with an unfilled `bt` at the bottom test, is the same
   barrier in the increment: `for (; i < e->last; ({ i++; __asm__ volatile (""); }))` (ATResp_CPBRSet, whose
   `buf[0] = 0` before it also needed its zero pinned to `r0`).
+- **A call-address load the original issues early among stack-argument stores** (`mov r14,r1; mov.l f,r0; add
+  #16,r1` against ours with the load after the stores): the store chain outranks the load in sched2 because a stack
+  store may alias the reload of a spilled pointer parameter after it (`mov.l @(20,r14),r1` for `*p`). Declaring that
+  parameter `T *const p` in the definition makes its pseudo and spill slot `RTX_UNCHANGING_P` (`maybe_set_unchanging`
+  does it for `PARM_DECL`s only), alias analysis drops the dependence, the priorities tie and the load goes first.
+  It costs no code; a `const` local does not get the flag (sDD_AnalyzeKeyPhoto, 4 halfwords to 0). Check the
+  priorities with `-dR -fsched-verbose=6`.
 - **Plain `bf` where ours fills the slot from the target-less side**: dbr steals the fall-through block's first insn
   into the branch's delay slot. A barrier opening that block (`__asm__ volatile ("");` right after the `if`) keeps
   the slot empty (GPhoneSrv_LookupOperName).
