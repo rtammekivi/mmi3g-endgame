@@ -806,6 +806,12 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   (a `return` form merges it with sigSent again; char/short/pointer returns don't help) and the shared bt_l2discReq
   call block: postreload rewrites one path's `r4 = r12` to `r4 = r10`, so only `[r0 = f; jsr]` is shared and `mov
   r12,r4` misses the `jsr` slot (`*const` parameters change nothing).
+  Round a26 (out/wip/unpark-pss-a26/bt_l2chCfg.c, 22 raw, 3 aligned lines): bt_l2cfgRsp has one bt_l2discReq call
+  that the `flags & 0x40` failure reaches by `goto disc` after its own `ev.n = 0` store (the label inside `if (b !=
+  0) { ev.n = b | 0x80; disc: bt_l2discReq(c); }`); the shared block then keeps `r4 = r12` and the call matches. Left:
+  case 23 is not a sibcall in the `int` function (`f(c); return;` after a void callee), and in a `void` bt_l2chCfg
+  its sibcalls crossjump with case 18's bt_l2sigSent tail; all 16 void/int prototype mixes of the four callees, a
+  function-pointer `?:`, `return` forms and `max-crossjump-edges` 1-8 tried.
 - bt_scoConnRequest (081f17a0, C in out/wip/btcore, 75 aligned lines): the link search keeps `l` in r2 where the
   original computes it in r0 and reloads it from the frame for bt_os_memeq, which shifts the loop exit and the
   `fail`/`l + 64` registers (r9/r8, original r8/r9); the abort block stores `tmrCb` through the `bt_glob` register
