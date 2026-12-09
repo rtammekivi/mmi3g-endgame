@@ -22,3 +22,33 @@
   `static __inline__` helpers of `mstream_open`.
 - `0x26b80`-`0x270f4` (`mempool.c`, `memarray.c`): the memory pool, static (caller's buffer, bump pointer) or heap
   (`calloc` per block). The bump allocation is a `static __inline__` helper of `mem_alloc`.
+- Leaf and small C objects (`numeric.c`, `vec_*.c`, `field_ptr_*.c`, `release_*.c`, `dispatch_call*.c`): a function
+  still in asm that C calls or tail-calls is `__asm__("FUN_<address>")`, `extern` (PLT call, GOT-slot sibcall) or
+  `static` (`braf` sibcall); a static callee must sit in the same object as its caller (`numeric.c`).
+- Data the original keeps in `.rodata` or `.bss` and reaches through `@GOTOFF` is defined `static` in the C object,
+  with its span on the `object` line (`table_lookup.c` `.rodata`, `slot_free.c` `.bss`); an `extern` to the asm label
+  makes a `@GOT` slot and grows `.got`.
+- Float loops run in single precision through `__fpscr_values` (`lds.l @r1+,fpscr` around the loop). Pointer-walk
+  sources (`*dst++ = *a++ * *b++`, `while (n > 0)`) reproduce the original; indexed ones (`dst[i]`) do not, except the
+  `dst[2 * i]` pairs of `copy_complex.c` and `fill_float.c`.
+- `0x30e94` holds `fill_one` and, from `0x30eb4`, a second function that runs on into `0x30ed0`; the object ends at
+  `0x30eb4`.
+
+Parked (a few tries each; drafts matched the structure, not the registers or schedule):
+- `0x30f44` scratch size: `(n + 2) / 2 * 8 + 16` always compiles to `shar` + `shld 3`; the original is `shll2` then
+  `and #-8` after the sign fix-up (`((n + 2) + sign) << 2 & -8`).
+- `0x1e6c4` reader allocation (`mem_bytes(m, 0xf8, pp)`, then `ff0 = 0x30e`): the original loads the constant `0x30e`
+  into `r1` before the offset `0xf0` in `r0`, GCC loads `r0` first.
+- `0x27bf4` and `0x11f8c` buffer clearing (`fill_one` twice, `0.0f` in `fr12`; `clear_vec` between stores): the
+  delay slot of the last `fill_one` call and the register of the `clear_vec` address (`r1` in the original, `r0` here
+  unless `clear_vec` returns `int`, which then reorders the first call) differ.
+- `0x11344` state reset (`fill_one`, byte store at `+0x4c`, `clear_vec`, `init_limits(o + 48)`): the original loads the
+  `clear_vec` argument before the byte store; any source order puts the store first.
+- `0x18974` loop over `a[i]`, `b[i]` pairs calling `0x30b50`: the original keeps `a` in a stack slot and indexes
+  `@(r0,r9)`; `*(void **)(a + j)` with `j += 4` spills `a` but loses the loop rotation.
+- `0x198f8` ring loop (`b[d]`, `*c++`, `d` wraps through `n`) calling `0x30cb4`: `ring_call` with an `int k = e` copy
+  matches the first function but not the `b` spill; both parked functions need `e` and `a` spilled with `b` in `r13`.
+- `0x30bc0` complex add: the original loads `b[2 * i + 1]` before the store of the first sum and `a[2 * i + 1]` after;
+  operand order and temporaries do not move the load.
+- `0x1e7d8` table release (40 entries from `+0x50`, `*p++`): same shape, registers rotated (`pp` in `r8` in the
+  original, `r9` here); the declaration orders tried did not move them.
