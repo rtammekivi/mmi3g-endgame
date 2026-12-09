@@ -257,7 +257,7 @@ static __inline__ int vgiBits(float f)
     return u.i;
 }
 
-extern int vgiFloatClean(int bits) __asm__("FUN_00042ea8");
+extern int vgiFloatClean(int bits) __asm__("hgFloatClean");
 
 int vgiParamGeti(float *a, int fl, int count, int i)
 {
