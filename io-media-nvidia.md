@@ -2822,9 +2822,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   tests and `f = flags & 0xc0` in its own local. Left: the original keeps `data` in r7 and `&pos` in r3, ANDs the
   flag byte with `0xc0` from a register (pool order `0xb2, 0xc0, 0x80`) and adds the `+= 3` to the third pos value;
   ours folds it into the first (`p + 5`) and uses `and #192,r0`; `char`/`int` flag and byte types, `+=` instead of
-  `|=` and one-expression forms don't help), `nv_spu_render_open.cc` (0x81ef460: hoisted loop limit and store order;
-  the original stores x344dc first and keeps 7 and the malloc address unhoisted; moving each store and all 720
-  orders of the non-lock stores don't help). The large deblock functions and the RLE decoder are left in asm.
+  `|=` and one-expression forms don't help), `nv_spu_render_open.cc` (0x81ef460, 11: the free loop and
+  `state = 5; return r;` written inside the alloc loop's failure test and GCSE on keep 7 and the malloc address
+  unhoisted (24 to 12), the `x344dc` store before `mode`/`state` 11 (all 1440 orders with `a`, `b` first). Left: the
+  original issues `b` and `a` after `x344dc` and `x36` last, and has `7`/`5` in r6/r5 for our r5/r6). The large deblock functions and the RLE decoder are left in asm.
 - `nv_spu_render_reset.cc` (0x81ef560 and 0x81ef660): `long` cur `x4`/`x8`/`pts` for the pool order, the `cur`
   stores before `x24 = 1`, and the mode setter's `if (!mode) fini(r); else { ... }` with the `fini` arm first.
 - `nv_spu_render_info.cc` (0x81ef8e0): `r + 0x344dc` is a pointer whose `+0x3d8` is the hold flag (the

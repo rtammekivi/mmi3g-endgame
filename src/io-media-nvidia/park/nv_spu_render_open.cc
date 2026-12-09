@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-gcse */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: memset=0x08045954 */
 extern "C" void *memset(void *d, int c, unsigned n);
 
@@ -114,25 +114,25 @@ ge_render *ge_render_open(int a, int b, int lock1, int lock2, int x36, const int
     s->lock1 = lock1;
     s->lock2 = lock2;
     s->x36 = x36;
+    r->x344dc = x344dc;
     s->mode = 0;
     s->state = 0;
-    r->x344dc = x344dc;
     r->buf = ge_malloc(0xcfe4);
     if (!r->buf)
         goto fail;
-    int i;
-    for (i = 0; i < 8; i++) {
+    for (int i = 0; i < 8; i++) {
         r->bufs[i] = ge_malloc(0x19500);
-        if (!r->bufs[i])
-            goto cleanup;
+        if (!r->bufs[i]) {
+            for (int j = 0; j < i; j++) {
+                ge_free(r->bufs[j]);
+                r->bufs[j] = 0;
+            }
+            s->state = 5;
+            return r;
+        }
     }
     ge_render_reset(r);
     return r;
-cleanup:
-    for (int j = 0; j < i; j++) {
-        ge_free(r->bufs[j]);
-        r->bufs[j] = 0;
-    }
 fail:
     s->state = 5;
     return r;
