@@ -2496,17 +2496,6 @@ they wait for a separate agent with a fresh approach.
 - Parked in `park/`:
   **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros),
-  **Hard-parked.** Rounds b32, b37, b38, b40, hp3. `nv_h264_reflist_reorder_list.cc` (0x82590a0, 10 of 270 with
-  `-fno-function-cse`; hp3: global ranked `pred` (killed between `pred -= d` and `pred = no_wrap`, so short-lived)
-  above `max` and `i`; `int t = pred - d` and `max_pic_num` set first in each field arm give the original's
-  i/max/pred in r11/r12/r13 and the shared `cur_pic_num` store (25 to 10); `-fno-function-cse` keeps the
-  `reorder_long` address in its block, tied to r0 as in the original. Left, three regrename picks: the
-  `lt_pic_num` push takes r2 where the original has r5, and the `idc == 0` arm's two chains and the
-  `reorder_short` address follow (r4/r5/r0 against r2/r4/r1); with function cse on, the short address gets r1 and
-  the long one r2. The picks follow regrename's block order: with the `idc <= 1` arms first in the source the
-  `idc == 0` arm gets the original's r2/r4, but those arms are then laid out inline (84, 77 with them expected
-  false); the long call moved behind the arms through `goto` and `if (0) { lng: ... }` changes global (84). A
-  `void` `reorder_long`, an `int` `reorder_short` (19), an `lt` local and the usual flags don't help),
   **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10. `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
   `unsigned char : 1` bitfield, read as a byte off the `t + 0x9fc` base (`add #60; mov.b`) as in the original; left,
   the original zero-extends the `a74 && bac` flag (`extu.b`) before the bit-7 insert, with an 8-byte frame; ours

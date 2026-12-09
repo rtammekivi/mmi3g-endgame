@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-function-cse */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct hf_ref {
     int pic;
     int parity;
@@ -32,7 +32,7 @@ struct hf_rl_ctx {
     int reorder(hf_ref *l0, hf_ref *l1);
     void reorder_list(hf_ref *l, int n, hf_reorder_op *ops);
     void reorder_short(hf_ref *l, int idx, int n, int pic_num);
-    int reorder_long(hf_ref *l, int idx, int n, int lt_pic_num);
+    void reorder_long(hf_ref *l, int idx, int n, int lt_pic_num);
 };
 
 void hf_rl_ctx::reorder_list(hf_ref *l, int n, hf_reorder_op *ops)
@@ -51,33 +51,34 @@ void hf_rl_ctx::reorder_list(hf_ref *l, int n, hf_reorder_op *ops)
     int pred = cur_pic_num;
     int i = 0;
     do {
-        int idc = ops[i].idc;
-        if (idc >= 0) {
-            if (idc > 1) {
-                if (idc == 2)
-                    reorder_long(l, i, n, ops[i].lt_pic_num);
-            } else {
-                int no_wrap;
-                if (idc == 0) {
-                    int t = pred - ops[i].abs_diff;
-                    if (t - 1 < 0)
-                        no_wrap = t + max_pic_num - 1;
-                    else
-                        no_wrap = t - 1;
-                } else {
-                    if (pred + ops[i].abs_diff + 1 >= max_pic_num)
-                        no_wrap = pred + ops[i].abs_diff - max_pic_num + 1;
-                    else
-                        no_wrap = pred + ops[i].abs_diff + 1;
-                }
-                pred = no_wrap;
-                int pic_num;
-                if (no_wrap > cur_pic_num)
-                    pic_num = no_wrap - max_pic_num;
+        switch (ops[i].idc) {
+        case 0:
+        case 1: {
+            int no_wrap;
+            if (ops[i].idc == 0) {
+                int t = pred - ops[i].abs_diff;
+                if (t - 1 < 0)
+                    no_wrap = t + max_pic_num - 1;
                 else
-                    pic_num = no_wrap;
-                reorder_short(l, i, n, pic_num);
+                    no_wrap = t - 1;
+            } else {
+                if (pred + ops[i].abs_diff + 1 >= max_pic_num)
+                    no_wrap = pred + ops[i].abs_diff - max_pic_num + 1;
+                else
+                    no_wrap = pred + ops[i].abs_diff + 1;
             }
+            pred = no_wrap;
+            int pic_num;
+            if (no_wrap > cur_pic_num)
+                pic_num = no_wrap - max_pic_num;
+            else
+                pic_num = no_wrap;
+            reorder_short(l, i, n, pic_num);
+            break;
+        }
+        case 2:
+            reorder_long(l, i, n, ops[i].lt_pic_num);
+            break;
         }
     } while (ops[i++].idc != 3);
 }
