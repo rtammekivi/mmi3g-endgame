@@ -229,6 +229,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   joins the crossjumped tail and dbr steals it.
 - **A loop's return block**: loop.c moves a loop exit's `return` block to the last barrier before the target label,
   so for it to land after an arm, that arm must end in a jump (an early `return ret`, btlink_devctl).
+- **A moved exit block also moves reloads**: the block's reloads (SjLj code reloads `this` for every store) run
+  where loop.c put it in the insn chain, so it turns reload's round-robin for the code after that barrier even when
+  the final layout is identical; a block right before the loop puts the first reload after it in r0 instead of r3.
+  `-fno-loop-optimize` with that block matching confirms it. Reach the exit through a label so nothing moves:
+  `if (!failed(r)) goto keys;` and `continue; keys: x = 1; break;` at the loop end, or the exit as the else arm,
+  `if (a || b) { ... } else { x = 1; break; }` (io-media-nvidia `nv_file_dvd_auth_open.cc`, 330 to 113).
 - **Volatile globals**: a byte the original stores early and whose `bra` delay slot gets the next block's load instead (dbr skips a volatile store) is a `volatile` object: obex_connected's `*(volatile unsigned char *)&obex_btState = ev;`. A dead store the original keeps (`o->mapped = 0;` before `o->mapped = 1;`) with the other field stores between them in source order is a struct of `volatile` fields (`nvma_rm_heap_create.cc`).
 - **Byte stores sunk below independent insns**: a header byte store (`f[1] = len + 2`) the original issues late,
   after the next field's address and the following test, where ours issues it right away, is a store through a
@@ -1323,6 +1329,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   it lives past the end of the current cse path and longer than the old one, and a later path over the same insns
   undoes an earlier one's replacement. Which uses keep a gcse copy (`mov r11,r9`) therefore follows from where the
   `-fcse-follow-jumps` paths (`;; Processing block from A to B` in the `.cse2` dump) start and end.
+  A path ends at a used label, and an inline fail tail supplies one: `if (p == 0) { free(buf); return 0; }`
+  ends with a jump and leaves its join label behind it, where `if (p == 0) goto fail_buf;` leaves none, yet
+  crossjumping merges the tail back into the shared one so the layout is the same (io-media-nvidia
+  `cdda_open.c`, 27 to 0, and without the `-fno-rerun-cse-after-loop` the old draft needed).
 - **Index computed after the base load**: an array index (`add #-1; and #3`) the original computes after the
   base pointer's multiply and load, where ours computes it first, is evaluated inside the subscript, not passed in
   as an inline parameter (parameters are set up before the body): `p->map[y][(xl = x - 1) & 3]`, with `xl`

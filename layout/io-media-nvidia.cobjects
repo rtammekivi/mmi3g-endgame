@@ -267,6 +267,7 @@
 0808a3e0 src/io-media-nvidia/fd_streamer.c
 0808a7c0 src/io-media-nvidia/fd_write.c
 0808a920 src/io-media-nvidia/cdda_toc.c
+0808ace0 src/io-media-nvidia/cdda_open.c
 0808b140 src/io-media-nvidia/cdda_size.c
 0808b200 src/io-media-nvidia/cdda_read.c
 0808b780 src/io-media-nvidia/cdda_read_cd.c
