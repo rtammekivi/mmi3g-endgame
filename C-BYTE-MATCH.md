@@ -88,6 +88,19 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (MemBlock *)c;`, MemMgr_GC). An offset added to a pointer that cse knows as `base + k` (`blk = bp->base` after
   `bp->base = bp + 16`) folds into `bp + (k + 12)`; `c = (char *)blk; c += 12; *ref = c;` keeps the `add #12` on
   the pointer's own register (MemMgr_Malloc).
+- **A store at an `if`'s join through a copy, not the pointer it copies** (`mov r3,r13` in the test's delay slot,
+  then `mov.l @(16,r14),r3; mov.l r3,@(8,r13)` past the block): cse skips the `if` block (`-fcse-skip-blocks`) and
+  at the join replaces the copy by the head of its class, the pseudo with the latest last use. A local reused after
+  the loop (`c = (char *)blk + 12; ret = c;`) is that head; the skipped `c += 12` drops it and the inline's result
+  takes over. `ret = (char *)blk + 12;` leaves `blk` the head (MemMgr_Malloc).
+- **Argument copies of an inline in the wrong order** (`add #8,r5` before `mov r13,r6`): the helper's parameter
+  order sets them; `Link(p, b, &off)`, not `Link(p, &off, b)` (MemMgr_Malloc).
+- **A loop variable spilled where ours keeps it in a free register** (`best` at `@(40,r14)`): find the block-local
+  temporaries that hold the remaining registers over its life in the original (`p->first` in `r1`, `*off` in
+  `r7`). A field read several times in one block (`b = p + p->first; g = p->first - o; cur = p->first;`) is one
+  block-local pseudo where a named local carried into the loop is global; `register unsigned int o __asm__("r7");`
+  pins the other. `cur = cur + b->size; cur += 12;` adds into `cur`'s own register, `cur = cur + b->size + 12`
+  into a temporary tied to the load (MemMgr_Malloc).
 - **A null pointer returned as itself**: `mov rP,r1` ahead of the null test where ours has `mov #0,r1` is `ret = 0;
   if (p == NULL) { ret = (int)p; } else { ...; ret = 1; } return ret;`. An early `return 0;` or `return (int)p;` is
   folded to the constant. A parameter copy the original makes after a field test (`mov r10,r11` in that test's

@@ -1,5 +1,0 @@
-== park/MemMgr_Malloc
-@half 1816c 18306
-.Lplt18306:
-@half 18306 183bc
-	.long internStarRec_PAL_calloc@PLT-(.Lplt18306+2-(.))

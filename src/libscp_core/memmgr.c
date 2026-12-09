@@ -66,24 +66,25 @@ static inline char *sMemMgr_Find(MemPool *p, unsigned int need, unsigned int *ga
     char *ret = NULL;
     int go = 1;
     unsigned int best = 0x7fffffff;
-    unsigned int cur, end, g, n;
+    unsigned int cur, end, g;
     MemBlock *b;
+    register unsigned int o __asm__("r7");
 
     if (p == NULL) {
         ret = (char *)p;
     } else if (p->first == 0) {
-        cur = p->room;
-        if (cur >= need) {
-            *gap = cur;
+        g = p->room;
+        if (g >= need) {
+            *gap = g;
             ret = p->base;
         }
     } else {
         *gap = (unsigned int)-1;
-        n = p->first;
-        end = p->room + *off;
-        b = (MemBlock *)((char *)p + n);
-        g = n - *off;
-        cur = n;
+        o = *off;
+        end = p->room + o;
+        b = (MemBlock *)((char *)p + p->first);
+        g = p->first - o;
+        cur = p->first;
         if (g >= need) {
             *gap = g;
             cand = p->base;
@@ -93,15 +94,16 @@ static inline char *sMemMgr_Find(MemPool *p, unsigned int need, unsigned int *ga
                 best = g - need;
         }
         while (go == 1) {
-            n = b->next;
-            if (n == 0) {
+            g = b->next;
+            if (g == 0) {
                 g = end - (cur + b->size) - 12;
                 go = 0;
             } else {
-                g = n - (cur + b->size) - 12;
+                g = g - (cur + b->size) - 12;
             }
             if (g == need || (g > need && best > g - need)) {
-                cur = cur + b->size + 12;
+                cur = cur + b->size;
+                cur += 12;
                 *off = cur;
                 *gap = g;
                 cand = (char *)b + b->size + 12;
@@ -120,7 +122,7 @@ static inline char *sMemMgr_Find(MemPool *p, unsigned int need, unsigned int *ga
     return ret;
 }
 
-static inline void sMemMgr_Link(MemPool *p, unsigned int *off, MemBlock *b)
+static inline void sMemMgr_Link(MemPool *p, MemBlock *b, unsigned int *off)
 {
     int go = 1;
     unsigned int n;
@@ -187,13 +189,13 @@ void *MemMgr_Malloc(void *mem, unsigned int size, void **ref)
                     searching = 0;
                 bp = q;
                 boff = off;
+                blk = b;
                 b->next = 0;
                 b->size = need - 12;
                 if (ref != NULL) {
                     c += 12;
                     *ref = c;
                 }
-                blk = b;
                 blk->ref = ref;
             }
             nx = q->next;
@@ -235,9 +237,8 @@ void *MemMgr_Malloc(void *mem, unsigned int size, void **ref)
         if (blk == NULL) {
             ret = NULL;
         } else {
-            sMemMgr_Link(bp, &boff, blk);
-            c = (char *)blk + 12;
-            ret = c;
+            sMemMgr_Link(bp, blk, &boff);
+            ret = (char *)blk + 12;
         }
     }
     return ret;
