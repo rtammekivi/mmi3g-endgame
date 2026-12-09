@@ -310,6 +310,11 @@ from `-fsched-verbose=6` which memory dependences the original's schedule lacks 
 `_Bool` byte stores, a decl store next to a spill). relchk.py rerun over the rest of the list: io_write's and
 tti_edit's firmware pools hold more call-address words than ours (tti_edit four more of kick at 08232780 and one or
 more of 0823a040/0c0/160/1c0), so the original reloads a callee's address per call in the tails that ours merges.
+Round b36 (scripts and drafts in out/wip/unpark-pss-b36) matched tti_canon and tti_edit (C-BYTE-MATCH.md: forced
+label, call tails kept apart). tti_edit's extra pool words were its own unmerged tails; io_write's firmware call
+sites are the same as ours (two kick, four wait_add), its relchk count was a naming artifact. A pass dropping each
+workaround (asm statement, register pin, volatile cast, flag) from 16 drafts (`drop/`, scores in `drop/scores.txt`)
+gains only g_gpi (below) and StarRec_utf8vsnprintf 82 to 81 by dropping a flag its notes need.
 
 Round a29 (out/wip/unpark-pss-a29: lt.py, greedy.py over list.txt) swept `long`/`int` and an enum on every integer
 declaration of every draft from the start of this list to bt_scoConnRequest (fields read or stored, locals,
@@ -1054,38 +1059,6 @@ differs from its first loop on: the original keeps `freeSvc` (8) in r12 and spil
   there): 950 to 673 (r7/r12 pairs on `a` in rounds 3/4), then flat.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): removing any one of g_md5.c's four dummies is equal or worse (618-687).
-- tti_canon (082395a0, C in out/wip/h3c): the tail is `nbytes = cbp->cnt > nbytes ? nbytes : cbp->cnt; return
-  nbytes;` (the original's `mov r9,r1; mov r1,r9; mov r9,r0`). Left: the original keeps the two `*done = 1; goto
-  out` blocks (cbuf non-empty, tti_edit non-zero) separate where jump2 cross-jumps them, and a register permutation
-  (original dev r10, nbytes r9, cbp r12, lock address r13; ours r9, r12, r13, r10). else/goto/return forms tried.
-  jump.c only treats labels as different when a real insn sits between them (USE/CLOBBER and notes are skipped in
-  cross-jump mode), and the two blocks are the same two insns before the same jump.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) (2.95) changes
-  nothing.
-  Retry (unpark-pss-b32): `for (;;)` with a `break`, a `do`/`while` behind an `if` (25, unchanged), a goto loop
-  (34), `return` instead of `goto out` in the loop (37) and `break` with the unlock behind `if (!bup->cnt)`
-  (48) still merge the two `*done = 1` blocks.
-  Retry (unpark-pss-b33): the in-loop block is not merged in place: loop.c's `find_and_verify_loops` first moves it
-  out of the loop (a block ending in a jump out of the loop behind a conditional jump around it goes to the barrier
-  before the loop, right after the first block), and jump2 then merges the two neighbours. The original keeps the
-  block inside the loop, so in its source the block fails one of that move's tests (a label at its start, a jump
-  around it that does not land right after it). A volatile asm in either block stops jump2's merge (2.95
-  `find_cross_jump` refuses volatile asms) but not the move (42).
-  Retry (unpark-pss-b34, out/wip/unpark-pss-b34/tcv): an empty volatile asm between two labels (`out1:
-  __asm__ __volatile__(""); out:`, the first block `goto out1`) keeps the labels apart, but `while`/`do` loops still
-  move the block out (42). A goto-built loop keeps both blocks in place (`g1.c`, 32) but loses loop.c's hoisting of
-  the lock address into r13, and jump merges the entry `lock; test` with the loop bottom; `do { } while (0)` wrappers
-  are 25-42.
-  Retry (unpark-pss-b35, out/wip/unpark-pss-b35/tc): loop.c moves the block only when the jump before it lands on
-  the insn right after its `goto` (`next_real_insn (JUMP_LABEL (p)) == our_next`). `while (dev_lock(dev),
-  bup->cnt)` keeps the block in place (the test jumps back to the loop top) but is not rotated: at `-O`
-  duplicate_loop_exit_test refuses the inline lock's BLOCK notes (w1.c, 53). The goto loop of g1.c with the lock
-  address hoisted by hand (`lk = &ttyctrl.lock;` after the entry test, `InterruptLock(lk)`/`InterruptUnlock(lk)` in
-  the loop, h1.c) has the original's blocks and instructions (24): cse makes `lk` a copy of the entry lock's address
-  register (`mov r2,r12` where the original loads the pool word into r13), and dev/nbytes/done/cbp take
-  r9/r11/r10/r13 against r10/r9/r11/r12. A laundering asm on `lk` and an unused label before the in-loop block
-  (jump1 deletes it) change nothing; seven while/for/do forms with the lock and `continue` placed differently
-  (f/f4-f12) are 25-38, all with the block moved and merged.
 - io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
   r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
   register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
@@ -1094,14 +1067,10 @@ differs from its first loop on: the original keeps `freeSvc` (8) in r12 and spil
   offsets do not move them.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) (2.95) changes
   nothing.
-- tti_edit (0823a300, C in out/wip/h3c): logic is right (prefix keys, VERASE falls into the VDEL code by `goto`), 752 of
-  992 halfwords. As in tti_canon, the original keeps every `kick(dev); return 0` tail separate where ours cross-jumps
-  them into one; per-branch `return 0`, -fexceptions and the usual -f flags do not stop it. Before jump2 ours has
-  all 9 kick calls like the original, jump2 leaves 5; `-gcc=nto2.95` and -fno-function-cse merge them too, and the
-  insns compared (`mov r10,r4`, the address load, the call) are the same in every tail, so a different argument
-  expression would show in the output.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) (2.95) changes
-  nothing.
+  Retry (unpark-pss-b36, out/wip/unpark-pss-b36/io_write.c, 59 aligned lines): the firmware's call sites match
+  ours. The first difference is the original's `mov.l @r6,r13` for `dev = ocb->attr`, the incoming ocb inherited by
+  reload, where ours reloads ocb from its slot; combine cannot substitute r6 since ocb lives on. Ending with
+  `dev->attr.flags` is 100.
 - obex_srvAddHeader (08223d24, C in out/wip/h3c, 48 of 118): `ret = 0` before `if (p != 0)` (no barrier there for
   loop.c), `len > obex_room(e)` and a `for` search loop with `break` and `if (i < 3)` stores give the original's
   registers, header tests and loop body. Left: the original re-sets `ret = 0` in the (len&1) and room-check delay
@@ -1147,6 +1116,7 @@ differs from its first loop on: the original keeps `freeSvc` (8) in r12 and spil
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): removing any one of g_gpi.c's three dummies is worse (38-44 aligned lines against 36).
   Retry (unpark-pss-b27): asm-use sweep, a use of `best` after line 51 gets 41 to 38.
+  Retry (unpark-pss-b36, out/wip/unpark-pss-b36/g_gpi.c): the line-71 dummy without its `r4` pin, 36 to 29.
 - obsrv_event (0820f0f4, the OBEX server event handler, C in out/wip/btprof, 864 of 852 halfwords, ~270
   register-exact ops off): the outer switch on `ev->type`, its case order (2, 4, 9, 10, 11, 12, 14, 3, 5) and the
   inner switches match. `p` is a local because `obsrv_destroy(&p)` takes its address. Uses its own `struct obsrv_e`
@@ -1179,6 +1149,14 @@ differs from its first loop on: the original keeps `freeSvc` (8) in r12 and spil
   `tmr.ctx` (59). Left: the app-parameter loop as before, r2/r3 swaps of `p` and `p + 64` in type 10 and in the
   type 3 tail (the original's `r` is r3), and the case 9 `ev->sub` and type 10 sub 6 byte-table switch indexes in
   r4 where ours uses r2.
+  Retry (unpark-pss-b36, out/wip/unpark-pss-b36/obsrv_event.c, 6): the app-parameter loop body is a `switch (d[i])`
+  with cases 8 and 9 (59 to 35); type 5 sub 5 tests `ev->len2 == (len = ev->len)` with the function's `len`, shared
+  with sub 1 (16); type 14 stores `state` before `code` (10); the type 3 tail declares `r` before `p->code = 15` (6).
+  Left: the original extends `len` into r1 and copies it to r12 after the `bf`; ours keeps the shared `len` in r8
+  since sub 1 holds it across memcpy. A separate sub 1 variable, a block-local, either compare order or `ev->len`
+  twice loads `len` before `len2` (16-26). The tail's `r` is r3 as in the original but built as `p + 124` before
+  the store; declared after the store it is `(p + 64) + 60` in r2. A `char *` view of p+64, `r->code = 15` and
+  direct field stores are worse.
 - sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.

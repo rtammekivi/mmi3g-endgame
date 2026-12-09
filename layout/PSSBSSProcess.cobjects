@@ -6129,6 +6129,7 @@
 08238ea0 src/PSSBSSProcess/io-char/io_read.c
 082392c0 src/PSSBSSProcess/io-char/tto_findchar.c
 08239320 src/PSSBSSProcess/io-char/tti_raw.c
+082395a0 src/PSSBSSProcess/io-char/tti_canon.c
 082396c0 src/PSSBSSProcess/io-char/tti_pty.c
 08239700 src/PSSBSSProcess/io-char/io_unblock.c .rodata=0839cc14
 08239940 src/PSSBSSProcess/io-char/pstore_create.c
@@ -6137,6 +6138,7 @@
 08239bc0 src/PSSBSSProcess/io-char/pstore_restore_state.c .rodata=0839cd14
 08239e20 src/PSSBSSProcess/io-char/pstore.c .rodata=0839ce28
 0823a040 src/PSSBSSProcess/io-char/tto_echo.c
+0823a300 src/PSSBSSProcess/io-char/tti_edit.c
 0823aae0 src/PSSBSSProcess/libpm/_pm_connect.c
 0823abe0 src/PSSBSSProcess/libpm/pm_valid_hdl.c
 0823ac00 src/PSSBSSProcess/libpm/_pm_pathname.c .rodata=0839ce88

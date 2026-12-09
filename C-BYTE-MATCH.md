@@ -587,6 +587,27 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`tst #0,r0` on a computed value**: `cmp/eq; subc rX,rX; not rX,rX; mov rX,r0; tst #0,r0; bt` is `if (v & m)` where `m` is assigned once, `m = 0`, on a path to the test but uninitialized on another (`int m;`, set inside an earlier `if`). Live at entry, combine cannot fold it; local-alloc gives it a REG_EQUIV constant and reload substitutes `#0`. With `int m = 0;` combine folds the test away, with `m = 0` after the test flow deletes the store and `m` is a stack load. The `subc; not` value is `f() == 2 ? 0 : -1` (bt_onStackEvent draft).
 - **Constant loop test, `mov #1,rX; tst rX,rX; bf top`**: a back edge testing a rematerialised 1, with the loop's success path jumping straight to the exit, is `int failed = 1; while (failed) { ...; if (ok) { ...; failed = 0; } else ...; }`. Jump threading sends the `failed = 0` path to the exit, flow deletes that store, and the one set left gives `failed` a REG_EQUIV 1 that reload loads at the test. A flag set only to 1 (before or in the loop), `while (1)` and `break` forms get folded by gcse cprop or cse to a plain `bra` (`atapi_send_cmd.c`).
 - **Variable reuse for register conflicts**: a value in a later callee-saved register than ours conflicts in the original with the pseudo that holds ours. Reusing that pseudo's variable for an earlier result (`if (id != 0 && (c = lookup(id, l)) != 0) return;`) creates the conflict; two values the original keeps in one register back to back (`id`, then a length `n`) can be one variable, whose summed refs raise its global priority (bt_l2sigReq). The reverse holds too: reusing a loop variable after the loop makes it conflict with everything live there, so two values that share a register in the original (`q` and `n` in r8) end up apart; a fresh variable or one the original already shares (the tail's string in `name`'s register) fixes it. The `-dl` `.lreg` dump gives each pseudo's uses and live length (priority is `log2(uses) * uses / length`), the `-dg` `.greg` dump the conflicts and allocation order (io-media-nvidia `mpa_genre.c`, 2.95 `-O2`). Loop counters that sit in one register across several loops of one function are a guide to which loops share a counter variable: in a hot loop a counter of its own outranks a loop-hoisted invariant that the original gives the lower register, while one shared with a sibling branch's loop is long enough to lose (`nv_h264p_pps.cc`, two counters for four loops). The same holds for a temporary: a byte the original keeps in one register through three loops of a row is one variable declared at the row's top, and per-loop declarations let the head loop's counter outrank it (`nv_spu_blit2_16.cc`).
+- **A hand-hoisted constant cse folds into an earlier register (2.95)**: cse's block runs through the fall-through of
+  conditional jumps up to the next label, so `lk = &ttyctrl.lock;` after an inline lock of the same address becomes
+  `mov r2,r12` where the original loads the pool word fresh (tti_canon's goto loop, which keeps loop.c from hoisting
+  it). A label on that assignment kept alive by a dead asm taking its address, `{ void *x; __asm__ ("" : "=r" (x) :
+  "X" (&&lkl)); }`, ends the cse block there; flow deletes the asm and the label emits nothing. In a `while` loop the
+  same label keeps loop.c from moving an in-loop `*done = 1; goto out;` block out (the backward scan stops at it),
+  but loop.c then hoists the block's constant. tti_canon's remaining permutation was priority: three `"r" (nbytes)`
+  uses and one of `cbp` at the exit (`.lreg` refs over length) put nbytes before dev and cbp before `lk`.
+- **Identical call tails kept apart (2.95 jump2)**: jump2 merges two jumps to one label when at least two insns
+  before them match, but the backward scan of the jump being processed stops at a label. So `call(); L: return
+  0;`, where L is also reached by a branch, keeps the call: each `if` arm ending in its own `return 0;` after its
+  inner `if`s gives `kick(dev); bra ret0` per arm, only the `mov #0,r0` being shared. One `return 0;` after an
+  `else if` chain makes every arm jump to the same label behind identical `mov r10,r4; mov.l kick,r1; jsr` and
+  merges them (tti_edit: 5 of 9 kick calls left). An arm whose call is followed by a plain `return 0;` (no label)
+  still merges; there the original wrote `else if` so the call jumps to the shared `return 0;`.
+  The same function needed `bup->head = bup->tail = x` (the inner store comes first), `&buf[size - 1]` (size
+  loaded before buf, unlike `buf + size - 1`) and the forced-label trick above before a test that reloads `*tail`.
+- **A tag loop over two values is a `switch` (2.95)**: a loop body testing one byte against two constants with
+  `if`/`else if` places the second test after the first arm; `switch (d[i]) { case 8: ...; break; case 9: ...;
+  break; }` gives the original's compare-both-then-branch order and its loop registers (obsrv_event, 59 to 35).
+  Assigning inside the test, `x == (len = y)`, makes `len` the canonical copy for cse instead of `x`.
 - **Loop weight in global-alloc priority (2.95)**: the ref counts global alloc sorts by are recomputed after sched1,
   weighted by the loop notes around each insn (an insn sched1 moves past a loop note changes weight), so anything
   inside N nested `do { } while (0)` blocks gets weight `N + 1`: wrapping a single isolated assignment (`i = 27;`) or
