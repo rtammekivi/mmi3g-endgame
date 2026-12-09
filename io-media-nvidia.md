@@ -13,7 +13,7 @@ than the entries below: `nv_ts_open.cc` 83, `nv_rm_mmap.cc` 95, `nv_file_stream.
 flag sweep after it moved none of the first four. h4 ran the greedy laundering sweep (to convergence) and a
 `volatile`-parameter sweep over the high-range drafts, then laundering of each parameter at entry and a round
 that drops one added asm line or adds/drops one `__builtin_expect` (both alternated with the greedy sweep):
-`nvma_rgb_surf_io.cc` 87/78, `nv_ps_stream_mpeg1_header.cc` 165, `nv_h264_cabac_cbf_cac.cc` 152,
+`nv_ps_stream_mpeg1_header.cc` 165, `nv_h264_cabac_cbf_cac.cc` 152,
 `nv_fs_file_seek.cc` 143, `nvrm_control.cc` 258/183, `nv_nav_spu.cc` 109, `nvma_subpic_upload.cc` 100,
 `nv_h264_cabac_cbf_luma.cc` 187, `nv_h264_mb_motion.cc` 167, `nv_ts_packet_parse.cc` 232, `nv_h264_nbr_c.cc` 348,
 `nv_netdir_enum.cc` 373, `nv_ps_src_put.cc` 385, `nv_mpa_src_probe.cc` 400, `nv_h264dec_pool_alloc.cc` 413,
@@ -1369,7 +1369,11 @@ layout, not stores on the other side of a call.
   off (original fifo r9, `s` r10, `rect` r11, `dev` r12, `st` r14; ours `s` r9 .. `st` r12, fifo r14) and the upload
   frame is 4 bytes short; declaration orders, the `bound` type, `int y0` and the address operand orders don't move it;
   h4, 87/78: a `"+m"` launder of `y0` spills it as the original does, but at @8 with the bound flag at @12, the
-  original's slots swapped), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill; m4: plain stores for the two
+  original's slots swapped; h5, 67/64: every callee-saved pick and the bound flag's slot match with no
+  `src`/`dst` launder at entry, one just before the `src +=`/`dst +=` in the copy arm, `fifo` laundered twice and
+  `ret` declared after `fifo`; left, the original's `y0` is a reload spill (stored through `@(r0,r15)` after the
+  bound flag's slot), ours keeps it in a register: a `"+m"` launder or `volatile` gives the slot before the flag's,
+  and `y0` types, declaration places and operand orders don't spill it), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill; m4: plain stores for the two
   `__typeof__` pointer stores 58-60), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy to r8; per-field
   copies 49 and a slot pointer local 59 are worse; m4: Ghidra's main-path-first order and `k = !(rec[1].queued <
   rec[0].queued)` 47-118, the draft without its `asm volatile` 47).
