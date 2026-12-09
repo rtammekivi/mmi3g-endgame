@@ -2197,6 +2197,11 @@ An operand-flip sweep is cheap and mechanical: flip each comparison in the draft
 this->a != a || ...` against the original's `cmp/eq` order took io-media-nvidia's video player select from 47 to 6
 once written `arg != n || a != this->a || ...`; one flip fixed one `cmp/eq` and pushed the others out of order, so
 flip a whole chain together once one link moves.
+An adjacent-statement swap sweep is as mechanical: swap each pair of neighbouring independent assignments
+(`*grouplen = 0; *group = NULL;`, `ws++; nl = 0;`), keep the best and repeat. Their order sets the pseudo and insn
+order that crossjumping, cse's choice of a shared constant and sched2 tie-breaks follow, so in a large function
+near its limit of declaration and parameter-order sweeps it still finds a few halfwords per round (PDI_ParseLines,
+4163 to 4229 aligned lines in twelve rounds).
 - **A pool constant only the firmware bytes show**: where our object has a relocation in the pool, objmatch masks
   both words, so a wrong constant there (a `return 0` the original writes as `0x8000000e`) shows only as a shifted
   pool. Compare the multiset of pool words each side loads, resolving our relocations to addresses
