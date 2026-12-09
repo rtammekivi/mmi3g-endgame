@@ -393,12 +393,6 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   (`mov.w 0x154,r0`, `add #-36,r0`, `mov.w 0x12c,r0`) and `sysCallHdr` as `+124` then `@(28)`, which looks like
   addresses formed after expand (reload), not legitimized at expand into ours' shared 0xfc base. A block-local
   `inst`, direct `ctx->inst->opp` arguments, `may_alias`/`long` fields and a `volatile` opp don't change it.
-- fbusl2cTransport_Process (080c2008, C in out/wip/unpark-pss-a27, 6 aligned lines): the l2c sibling of
-  fbusTransport_Process, built on its per-state inlines; each `mode2` arm sends its own event (a shared `ev` tail
-  is 53 lines). Left: two one-insn scheduling swaps. In state 5's `x80 == 5` send the original stores `evt.type`
-  before loading `t->req` (ours, with `value` before `type`, loads first; every order of the three stores and
-  block-scoped `evt` tried), and in `req == 2` it does `add r14,r7` before the `link.a` store (all orders of the
-  link, `mode2` and `evt` stores tried).
 - sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
   copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
   rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.
