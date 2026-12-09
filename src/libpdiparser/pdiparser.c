@@ -1806,8 +1806,8 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
         i = 0;
     } else
         i++;
-    lines = 0;
     cr = 0;
+    lines = 0;
     wait = 0;
     nl = 0;
     for (; n > i; i++) {
