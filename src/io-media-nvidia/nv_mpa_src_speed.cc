@@ -28,8 +28,11 @@ struct NvMpaAInfo {
     int x20;
 };
 
-struct NvMpaSrc {
-    void *vt;
+struct NvA0 {
+};
+
+struct NvMpaSrc : virtual NvA0 {
+    virtual void v0();
     char pad4[0x44];
     volatile float speed;
     char pad4c[0x38];
@@ -96,11 +99,10 @@ int nv_mpa_src_set_speed(NvMpaSrc *s, float speed)
     s->x104 = 0;
     float f = s->speed;
     if (f == 1.0) {
+        s->xf8 = 0;
+        s->xf4 = 0;
         s->x100 = 1;
         s->xfc = 1;
-        s->xf8 = 0;
-        { int z_; __asm__ volatile ("" : "=z" (z_)); }
-        s->xf4 = 0;
         return 0;
     }
     if (f == 0.0) {
@@ -113,17 +115,16 @@ int nv_mpa_src_set_speed(NvMpaSrc *s, float speed)
     unsigned a = s->cur.x10 * 150;
     unsigned b = s->cur.x18 * 1000;
     unsigned q = a / b;
-    if (a != q * b)
+    if (__builtin_expect(a != q * b, 0))
         s->x100 = q + 1;
     else
         s->x100 = q;
-    f = s->speed;
-    if (f > 0.0)
-        s->xf8 = ((unsigned)(f + 0.99) - 1) * s->x100;
-    else if (f < 0.0)
-        s->xf8 = ((unsigned)(-f + 0.99) + 1) * s->x100;
+    float g = s->speed;
+    if (g > 0.0)
+        s->xf8 = s->x100 * ((unsigned)(g + 0.99) - 1);
+    else if (g < 0.0)
+        s->xf8 = s->x100 * ((unsigned)(-g + 0.99) + 1);
     s->xf4 = s->xf8;
     s->xfc = s->x100;
-    __asm__ volatile ("" : : "r" (s));
     return 0;
 }
