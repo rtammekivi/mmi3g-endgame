@@ -213,6 +213,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `m_prof` and `m_id` stores (inheritance) where the original reloads it twice (r9, r8), and ours then puts the
   `m3f4` counter's constant 1 in r0 (reload register), so `reload_combine` can't fold the counter store into
   `mov #64,r0; mov.l rX,@(r0,r15)` as the original does (its one-insn-shorter form is the pool shift).
+  Reload forgets inherited registers only at labels and calls, so the original's second reload needs a label, a
+  call or a clobber of the first reload register between the two stores, or two pseudos for the base. Confirmed by
+  a clobber (diagnosis only): `m_id(({ int d; __asm__ ("" : "=r" (d) : "0" (-1) : "r2"); d; }))` gives the
+  original's two reloads (r9, r8), the `@(r0,r15)` counter store and the original's profiler block except one
+  store pair swapped, but 1244 overall: the prologue pool words are then one halfword short, and the next r0
+  fold (the `m4bc` block's `sp + 68` read, `@(r0,r15)` in the original, `@(4,rX)` off `sp + 64` in ours) differs
+  the same way. The original's profiler-body calls also inherit the `this + 0x3bc` reload (slot 76) where ours
+  reloads it twice and the other way round, so inheritance differs throughout. `m_id`/`m_prof` as wrapper
+  structs with inline ctors (108-byte frame, 1708-1716), a plain `asm volatile` there (1162, scheduling
+  barrier) and branches that might leave a label (`m_id(m_prof ? -1 : -1)`, an `if`/`else` statement
+  expression, a `goto`, `p ? p : 0` on the call) fold before reload (1164).
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -384,6 +395,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   *d` local (1158), `NvVq *const q` (1156), `const int type` (1165) and `int r` after the holder (1154 halfwords
   but 502 normalized lines against 500, not kept). The first difference (+0x62) is the `&holder` spill: the
   original stores it `@(r0,r15)`, ours through a second `sp + 0x87c` base, the same r0-busy fold as the NEDL ctor.
+  By `-dg` the holder pointer (`this` of the inlined `NvByteArray` ctor, pseudo 409) is spilled and set by two
+  insns (`= 0x818`, `+= sp`) whose output reloads go through the `sp + 0x87c` base; the original's base-free
+  store needs r0 free for `reload_combine` there, a reload-register choice, so the NEDL ctor's clobber diagnosis
+  has no source counterpart to carry over.
 - NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
   `this->field` (a pointer local gives `@rN`); a base like `this + 0x1bc` is SH large-offset splitting, not a
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
