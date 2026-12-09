@@ -2195,7 +2195,7 @@ they wait for a separate agent with a fresh approach.
   x = 1; else x = 0;` with the 8x8 types (35, 86) taking the sub-macroblock path; `za == 1`, not `za`. The
   mvd one needs `__builtin_abs` (branchless `shll`/`subc`), `if (base == 40) v = 0; else v = 1;` for the
   `movt`/`xor #1`, and one predFlag variable shared by A and B (separate ones swap r5/r6).
-- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, h9, h10. `park/nv_h264p_slice_data.cc` (`FUN_081d0980`, slice_data loop with skip runs, 173 of 608): flow, calls,
+- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, h9, h10, hp30. `park/nv_h264p_slice_data.cc` (`FUN_081d0980`, slice_data loop with skip runs, 173 of 608): flow, calls,
   pool and frame slots match; registers differ from the prologue on. The original keeps `p` in r4 for the
   `&p->bits` add and the CAVLC init call (cprop_hardreg after regrename) because regrename gives `pps` r6 and `sh`
   r7; ours renames `pps` to r4 and reloads `p` from r11. Without `-frename-registers` ours also keeps r4. Replaying
@@ -2212,6 +2212,11 @@ they wait for a separate agent with a fresh approach.
   order r1 r2 r3 r7 r6 r5 r4); the original's r6 fits `pps` having been in r4 already, which needs three more
   values live over its range at local-alloc time. The `skip`/`field`/`qp` statement orders, `qp` operand orders
   and `*const c` don't give that.
+  hp30 (ld 143/47 to 141/44: `start`, then the `sh.mb` product, then `more`/`prev`/`pend`): the prologue and the
+  CABAC/CAVLC init now match up to the `fs_ev_slice` call; rno.py's first difference is the block after it, where
+  the original's `c + off` base for the `mbaff` load takes r7 ("orig reg busy": ours has the product there). The
+  matched callers' `void` for `fs_mb_nbrs`/`fs_cabac_mb` with every `"=z"` dummy dropped is 228/46, single dummies
+  kept 185-232; all 120 orders of the five loop initialisers are 141-150.
 - Parked **Hard-parked.** Rounds b24, h2, h4, hp12. `park/nv_h264p_residual_block.cc` (`FUN_081d2ee0`, CAVLC residual_block: coeff_token, levels,
   total_zeros, run_before, 382 of 496): flow and calls match, frame is 156 bytes against 164. The original keeps
   `p` in r14, spills `total`, `total - 1`, the `ctx` base, the run table offset and a level pointer to their own
