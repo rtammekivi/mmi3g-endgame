@@ -264,6 +264,17 @@ units' declarations, and each function's own Ghidra signature. Two DataAccess fu
 matched sibling; the other gains are noted per entry. Ghidra's return types agree with every draft; the prototype
 mismatches besides obsrv_close are the known sSMS_DevPropSet and avrcp_connSendKey ones. `int` instead of `void`
 callbacks change nothing for bt_coreTxFill, smltObex_Event, Psc_Process, avrcpdev_write and bt_onStackEvent.
+Round b29 (scripts in out/wip/unpark-pss-b29: `sibs.py` runs `tools/callsibs.py` and names each sibling's C file,
+`var.py`/`flags.py` build variants, `wrn.sh` compiles a draft with `-Wall -W`) ran callsibs over every entry from
+sChat_Run on, compiled each latest draft with warnings and reran b28's `protos.py`. Matched siblings at 0.45 or more
+exist only for obex_srvAddHeader (obex_srvClose and the obapp_ calls, whose obsrv.h/obapp.h the draft already
+uses), SMS_GcfMsgMgr_Call_DeleteEntryCB and DataBase_AddPhonebookEntries (both tried in b28),
+SMS_GcfMsgMgr_Call_GetPropertiesCB (GetSupportedStoragesCB), DA_vcExport_Encode_strcat (the CreateSysCallName
+family), sDA_BssOppWrite_callDataComposeFunc (DataAccess_BssFBusServiceWrite_SendCall) and
+DataAccess_GetPhonebookInfo (Sms_FlagString and the `_Common_EvntCB`s, which share only the sprintf/send calls);
+the rest score 0.42 or less. The warnings found sppcrd_write's uninitialised loop index, protos.py the
+one-argument Device_Delete in SMS_GcfMsgMgr_Call_DownloadCB; gains are noted per entry. Psc_Process's FindUrc in
+Mds_FindUrc's statement form (`*handler = 0; status = 1; t = ...; i = 0;`) is 7 without the asm, 11-20 with it.
 
 Round a29 (out/wip/unpark-pss-a29: lt.py, greedy.py over list.txt) swept `long`/`int` and an enum on every integer
 declaration of every draft from the start of this list to bt_scoConnRequest (fields read or stored, locals,
@@ -1037,6 +1048,13 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   sSMS_/sDeviceData_/sPhonebook_CreateSysCallName (matched, same calls) keep `ret` on the frame only because r8-r13
   all hold values; here four values need callee-saved registers, so the original's r12/r13 saves still point at two
   more.
+  Retry (unpark-pss-b29, out/wip/unpark-pss-b29/DA_vcExport_Encode_strcat.c, 9): with plain (non-volatile) `ret`
+  and `max`, two uninitialised hard-register dummies `register int kr12 __asm__("r12"), kr13 __asm__("r13");` used
+  by `__asm__ ("" : : "r" (kr12));` and `(kr13)` before the `return` give the saves, and with r8-r13 taken `ret`
+  and `max` spill to the original's frame slots; an asm use of `dst` before the first strlen puts dst/src in
+  r10/r11. Left: the original stores `ret` through r0 in the init, the owner and the src arms (ours r1) and lets
+  the `self == 0` arm fall through. ret types (long, unsigned, short, char), `ret = 0` as a statement, the first two
+  tests merged with `||` and `return (int)ret` stay at 9.
 - sDA_BssOppWrite_callDataComposeFunc (080bbde8, C in out/wip/pssl3, 57 halfwords): register allocation only; the
   `ret`, first-list and second-list locals rotate through r9/r10/r11 against the original. Retry (out/wip/unpark-pss-b):
   without the draft's `asm ("" : "+r" (da))` it is 32 aligned lines: ours then keeps `da + 64` in r13 and spills
@@ -1063,6 +1081,12 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   req->opp;` are 20-25; `more` as an if/else or a ternary 57-63; the append chain split into `if (ret == 0)` blocks
   25-83. `codec = req->da->codec` keeps the bases apart (5 aligned lines at the best of 120 statement orders) but
   loads `req->da` again.
+  Retry (unpark-pss-b29, out/wip/unpark-pss-b29/sDA_BssOppWrite_callDataComposeFunc.c, 5): `codec = da->codec;`
+  first, then `__asm__ ("" : : "r" (opp));`, then handle, srcLen, coded, len, more (best of 264 orders and asm
+  places); left is the sched2 interleave of the codec load with the handle load and the `parser + 4` copy, which the
+  asm barrier keeps apart. An asm before the encode call, asms taking `parser->data`/handle/codec as inputs (8-10)
+  and the sibling DataAccess_BssFBusServiceWrite_SendCall's `int` length, `int *outLen` and `(unsigned int)len >`
+  test (15) do not help.
 - RingBuf_Write (08051bb8, 456 bytes, C in out/wip/pss-r1/RingBuf_Write.c): 136 of 232 halfwords. The original
   keeps `src`, `n`, `ret` and the write offset in frame slots and holds `n` (memcpy) or the wrapped length (memmove)
   in r10 across the first of the two split copies, subtracting the first part after the call. Written plainly
@@ -1135,6 +1159,15 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   inlines (sPhonebook_DownloadViaAT's style) is 150 to 64 (either one alone changes nothing); case 3's end test as
   Ghidra shows it, `(total != 0 && used == 0) || (total != 0 && used != 0 && read >= used)`, 62. Left: case 3's
   registers (the original zeroes r8 before the two frame tests) and the result arms after sSMS_ProcessDownload.
+  Retry (unpark-pss-b29, out/wip/unpark-pss-b29/SMS_GcfMsgMgr_Call_DownloadCB.c, 2): case 3's end test as two
+  `else if` arms (`total != 0 && used == 0`, then `total != 0 && used != 0 && read >= used`, each `ret = 1; state =
+  0;`, 45); the result arms as `switch (r) { case 1: ... case 2: ... default: ... }` (16); the address-taken locals
+  zeroed by statements in the order entryId, objectId, st, total, used, with `case 5: state = 0; break;` and a
+  separate `default:` after it (8); ObjectAccessCore_Device_Delete takes `(db, devId)` as in its matched callers
+  (7); case 4's sSMS_Insert result in its own `r` (`ret` stays unless `r == 7`, 2). Left: sched2 loads the
+  inlined parameters storage then devId, the original devId first. Swapped parameter order swaps their frame
+  slots (12); `const`, int/unsigned/long types, a `d = devId` copy, decl orders in sSMS_Download and the flag
+  sweep stay at 2.
 - SermuxLink_RecvCtrl (0815df0c, C in out/wip/pss-high6, 76 halfwords): the control-frame handler (`type` 0x63, 0x0f
   and 0xef switch, a `switch (ctrl)` for 0x2f/0x43 inside 0x63). Same instructions; cross-jumping keeps the first
   `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
@@ -1247,6 +1280,12 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   to the setMode call and case 9 to the `&m->data` call (the draft had them swapped; the order of the case bodies is
   7, 8, 4, 0, 1, 5, 2, 3, 9, 6); hsp_write's free-slot search (the loop reuses `i`, `if (i == 2) { ret = -1; break;
   }`, the handle in a `pc` local before the slot stores) and its own `case 6: ret = -1; break;` before `default`.
+  Retry (unpark-pss-b29, out/wip/unpark-pss-b29/sppcrd_write.c, 53): the b28 draft's free-slot loop tested an
+  uninitialised `j < 2`; hsp_write's `i < 2` is 83 to 53. Left is crossjumping: the original merges the `bt end`
+  of the case 7 (`tst r0,r0`) and case 8 (`cmp/eq #1,r0`) tests into case 1's disconnect tail and keeps separate
+  `jsr`s for disconnect and flowOn (only linkConnect and sniff share one), where ours shares one argument/`jsr` tail
+  among flowOn, linkConnect and sniff; `ret` is spilled (`@r14`) in both. The flag sweep (21 `-f` flags and path
+  lengths 1-10) changes nothing.
 - obsrv_event (0820f0f4, the OBEX server event handler, C in out/wip/btprof, 864 of 852 halfwords, ~270
   register-exact ops off): the outer switch on `ev->type`, its case order (2, 4, 9, 10, 11, 12, 14, 3, 5) and the
   inner switches match. `p` is a local because `obsrv_destroy(&p)` takes its address. Uses its own `struct obsrv_e`
@@ -1306,6 +1345,13 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   the `jsr` slot and indexes it `mov r13,r0; @(r0,r8)` after copying the call result to r2, where ours adds in place;
   `const` parameters on sSMS_ReadTEStorages change nothing. Permuting the two storage-entry store groups: the
   failed-read entry stored as storage, totalSize, usedSize, accessType gives 13 (the other 143 orders 15 or worse).
+  Retry (unpark-pss-b29, out/wip/unpark-pss-b29/SMS_GcfMsgMgr_Call_GetPropertiesCB.c, 9): sSMS_ReadTEStorages takes
+  `(m, int *pUsed, int *pTotal)` (called with `&p->usedSize, &p->totalSize`, like SMS_PhoneSMSReadProperty_Call) and
+  tests `GetIDs(...) != 1` first: the scalar stores may alias the address-taken `count`, so it is reloaded for the
+  second store as in the original. Left: the read/write loops (the original copies the call result to r2 to index
+  `ctx->list` through r0), and the failed-read entry's store order. Both compare orders in both loops, a `s` local,
+  `*(list + i)`, `const` on the `list` field and int/unsigned/enum/char/short returns of sSMS_PropertyFromPhone
+  stay at 9.
 - Psc_Process (0818778c, C in out/wip/pss-psc and out/wip/pss-park1): one block of 6 instructions, the rest of the 2.2 KB matches. Five
   inlined phases (HandleReq, ReadFrame with HandleLine/FindUrc/HandleInfo, Poll, Sequence with NextPhase). Before
   the URC loop the original computes `&handler` straight into r10 (`mov.w 0x2e8,r10; add r14,r10`) and loads the
