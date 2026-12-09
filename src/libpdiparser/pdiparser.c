@@ -1707,8 +1707,8 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
     int i;
     int named = 0;
     int lines;
-    int cr;
-    int wait;
+    int wait = 0;
+    int cr = 0;
     int nl;
     char c;
 
@@ -1723,8 +1723,6 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
     v->namelen = 0;
     v->len = 0;
     v->text = NULL;
-    wait = 0;
-    cr = 0;
     lines = 0;
     *pos = p;
     *len = n;
@@ -2456,7 +2454,7 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
             m = n;
             q = p;
             for (i = 0; i < m; i++) {
-                c = p[i];
+                c = q[i];
                 if (c == ':' || c == ';' || c == ' ') {
                 } else if (c == '\n') {
                 } else if (c == '\r') {
@@ -2464,9 +2462,9 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
                 } else
                     break;
                 n--;
-                q++;
+                p++;
             }
-            r = PDI_ScanMimeParam(q, n, *link, &(*link)->name, &(*link)->namelen, &(*link)->text, &(*link)->len, pos, len);
+            r = PDI_ScanMimeParam(p, n, *link, &(*link)->name, &(*link)->namelen, &(*link)->text, &(*link)->len, pos, len);
             s = PDI_NextParam(*pos, *len, &sep);
             if (s != 0) {
                 if (s == 2)
@@ -2704,6 +2702,7 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
     int id;
     int id2;
     int r;
+    int cb;
     int i;
 
     if (ctx != NULL) {
@@ -2764,12 +2763,14 @@ ok:
                 ctx->lastnode = NULL;
                 ctx->lastlink = NULL;
                 ctx->nextlink = NULL;
-                ret = -2;
-                if (PDI_FreeNodes(tok) == 0)
+                if (PDI_FreeNodes(tok) != 0)
+                    ret = -2;
+                else
                     ret = r;
                 if (ctx->nodes != NULL) {
-                    ret = -2;
-                    if (PDI_FreeNodes(&ctx->nodes) == 0)
+                    if (PDI_FreeNodes(&ctx->nodes) != 0)
+                        ret = -2;
+                    else
                         ret = r;
                 }
                 stop = 1;
@@ -2934,304 +2935,364 @@ ok:
                 case 0:
                     if (pdi_properties[0].hook != NULL)
                         pdi_properties[0].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 1:
                     if (pdi_properties[1].hook != NULL)
                         pdi_properties[1].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 2:
                     if (pdi_properties[2].hook != NULL)
                         pdi_properties[2].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 3:
                     if (pdi_properties[3].hook != NULL)
                         pdi_properties[3].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 4:
                     if (pdi_properties[4].hook != NULL)
                         pdi_properties[4].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 5:
                     if (pdi_properties[5].hook != NULL)
                         pdi_properties[5].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 6:
                     if (pdi_properties[6].hook != NULL)
                         pdi_properties[6].hook();
                     PDI_SplitValue((*tok)->prop, ctx->state12e4, &ctx->values, &ctx->state132c);
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 7:
                     if (pdi_properties[7].hook != NULL)
                         pdi_properties[7].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 8:
                     if (pdi_properties[8].hook != NULL)
                         pdi_properties[8].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 9:
                     if (pdi_properties[9].hook != NULL)
                         pdi_properties[9].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 10:
                     if (pdi_properties[10].hook != NULL)
                         pdi_properties[10].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 11:
                     if (pdi_properties[11].hook != NULL)
                         pdi_properties[11].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 12:
                     if (pdi_properties[12].hook != NULL)
                         pdi_properties[12].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 13:
                     if (pdi_properties[13].hook != NULL)
                         pdi_properties[13].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 14:
                     if (pdi_properties[14].hook != NULL)
                         pdi_properties[14].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 15:
                     if (pdi_properties[15].hook != NULL)
                         pdi_properties[15].hook();
                     PDI_SplitValue((*tok)->prop, ctx->state12e4, &ctx->values, &ctx->state132c);
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 16:
                     if (pdi_properties[16].hook != NULL)
                         pdi_properties[16].hook();
                     PDI_SplitValue((*tok)->prop, ctx->state12e4, &ctx->values, &ctx->state132c);
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 17:
                     if (pdi_properties[17].hook != NULL)
                         pdi_properties[17].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 18:
                     if (pdi_properties[18].hook != NULL)
                         pdi_properties[18].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 19:
                     if (pdi_properties[19].hook != NULL)
                         pdi_properties[19].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 20:
                     if (pdi_properties[20].hook != NULL)
                         pdi_properties[20].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 21:
                     if (pdi_properties[21].hook != NULL)
                         pdi_properties[21].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 22:
                     if (pdi_properties[22].hook != NULL)
                         pdi_properties[22].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 23:
                     if (pdi_properties[23].hook != NULL)
                         pdi_properties[23].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 24:
                     if (pdi_properties[24].hook != NULL)
                         pdi_properties[24].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 25:
                     if (pdi_properties[25].hook != NULL)
                         pdi_properties[25].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 26:
                     if (pdi_properties[26].hook != NULL)
                         pdi_properties[26].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 27:
                     if (pdi_properties[27].hook != NULL)
                         pdi_properties[27].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 28:
                     if (pdi_properties[28].hook != NULL)
                         pdi_properties[28].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 29:
                     if (pdi_properties[29].hook != NULL)
                         pdi_properties[29].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 30:
@@ -3240,81 +3301,97 @@ ok:
                     if (PDI_InList(0x44, ctx->cur.list) != 1 && PDI_InList(0x46, ctx->cur.list) != 1
                         && PDI_InList(0x45, ctx->cur.list) != 1)
                         PDI_SplitValue((*tok)->prop, ctx->state12e4, &ctx->values, &ctx->state132c);
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 31:
                     if (pdi_properties[31].hook != NULL)
                         pdi_properties[31].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 32:
                     if (pdi_properties[32].hook != NULL)
                         pdi_properties[32].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 33:
                     if (pdi_properties[33].hook != NULL)
                         pdi_properties[33].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 34:
                     if (pdi_properties[34].hook != NULL)
                         pdi_properties[34].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 35:
                     if (pdi_properties[35].hook != NULL)
                         pdi_properties[35].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 36:
                     if (pdi_properties[36].hook != NULL)
                         pdi_properties[36].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 37:
                     if (pdi_properties[37].hook != NULL)
                         pdi_properties[37].hook();
-                    r = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
+                    cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
                     ret = 0;
-                    if (r != 0)
+                    stop = 0;
+                    if (cb != 0) {
                         ret = 3;
-                    stop = r != 0;
+                        stop = 1;
+                    }
                     first = 0;
                     break;
                 case 38:
