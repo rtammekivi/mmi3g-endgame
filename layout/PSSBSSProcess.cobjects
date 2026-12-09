@@ -1248,6 +1248,7 @@
 080bc080 src/PSSBSSProcess/DataAccess_BssOppPush_SendCall.c
 080bc214 src/PSSBSSProcess/DataAccess_DeviceData_PDIPropertyEvent.c
 080bc34c src/PSSBSSProcess/DataAccess_Phonebook_PDIPropertyEvent.c
+080bc568 src/PSSBSSProcess/sDA_Expand_PDIProperty_ParamList.c
 080bc64c src/PSSBSSProcess/sDA_StrToUpper.c
 080bcdec src/PSSBSSProcess/sPDIPropertyEventComposeFunc_Phonebook.c
 080bd0e0 src/PSSBSSProcess/_dss_io_open.c
@@ -5729,6 +5730,7 @@
 08210010 src/PSSBSSProcess/oppsrv_disconnect.c
 082100b4 src/PSSBSSProcess/oppsrv_refuse.c
 0821019c src/PSSBSSProcess/oppsrv_put.c
+08210220 src/PSSBSSProcess/oppsrv_event.c
 08210478 src/PSSBSSProcess/btraw_create.c
 08210594 src/PSSBSSProcess/btraw_destroy.c
 08210620 src/PSSBSSProcess/btraw_event.c
