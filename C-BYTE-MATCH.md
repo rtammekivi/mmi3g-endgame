@@ -299,6 +299,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   The use of a variable that ends up spilled to a slot past `@(60,r14)` costs a `mov #off,r0` address reload,
   even with an `"X"` constraint. `__asm__ ("" : : "X" (v == 1));` keeps the reference and the longer live range
   but emits nothing (sSMS_CreateDevice, 1 to 0).
+  An asm without outputs is volatile, and a volatile asm flushes cse's whole table (cse.c): a constant cse would
+  have reused across it (a loop-bottom `mov #7,r3` for a test after the loop) is loaded again. Check the lines
+  next to the asm before crediting it with the allocation change (DmlMgr_..._SysCallRegisterDmlServiceCB, 44 to 5).
 - **A `ret` spilled where ours keeps a callee-saved register**: look for a value the original keeps in a callee-saved
   register over the same calls and give it a variable. `room = 0x200 - rawlen;` recomputed in a branch (ours
   tested `0x200 - rawlen` inline) took the register and spilled `ret` to the original's slot (PDI_ParseLines).
