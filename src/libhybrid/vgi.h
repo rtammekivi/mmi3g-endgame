@@ -148,6 +148,8 @@ typedef struct VGIPath {
     int caps;
     int unk20;
     int numSegments;
+    int unk28[2];
+    int unk30;
 } VGIPath;
 
 typedef struct VGIPaint {
@@ -213,7 +215,8 @@ extern int vgiIsAligned(const void *p, int align) __asm__("FUN_00025236");
 extern int vgiIsPath(VGIContext *ctx, VGPath path) __asm__("FUN_0002b86c");
 extern int vgiIsPaint(VGIContext *ctx, VGPaint paint) __asm__("FUN_0002b8b0");
 extern VGIPath *vgiPathObject(VGPath path);
-extern int vgiPathLength(VGIPath *p, void *cache, int start, int n, float *length) __asm__("FUN_00033f3c");
+struct VGILenCache;
+extern int vgiPathLength(VGIPath *p, struct VGILenCache *cache, int start, int n, float *length);
 extern int vgiPointAlongPath(VGIPath *p, void *cache, int start, int n, float distance, float *point,
     float *tangent) __asm__("FUN_00033fd4");
 extern int vgiPathBounds(VGIPath *p, float *minX, float *minY, float *maxX, float *maxY) __asm__("FUN_00032918");
@@ -268,7 +271,7 @@ extern void vgiPathDataDestroy(void *p);
 extern void vgiFreeTagged2(unsigned tag, void *p) __asm__("FUN_00024ee0");
 extern void vgiUnk40ec4(void *p);
 extern void vgiPathCacheDestroy(VGIPathCache *c);
-extern void vgiPaintInit(VGIPaint *p) __asm__("FUN_0002f4a4");
+extern void vgiPaintInit(VGIPaint *p);
 extern void vgiPaintCopy(VGIPaint *to, VGIPaint *from) __asm__("FUN_0002f37c");
 extern void vgiContextDestroy(VGIContext *ctx);
 extern void vgiContextFinish(VGIContext *ctx);
@@ -276,12 +279,14 @@ extern int vgiContextSetTarget(VGIContext *ctx, VGIObject *t);
 extern int vgiIsImage(VGIContext *ctx, VGHandle h);
 extern VGHandle vgiRegisterImage(VGIContext *ctx, void *p);
 extern void vgiReleaseImage(VGIContext *ctx, VGHandle h);
+extern void vgiReleasePath(VGIContext *ctx, VGPath h);
+extern void vgiPathInit(VGIPath *p, int caps);
 extern void vgiContextSetSurfaces(VGIContext *ctx, void *a, void *b);
 extern void vgiFormatToConfig(const VGIFormat *f, VGIConfig *c);
 extern VGIContext *vgiContextCreate(VGIContext *share) __asm__("FUN_0002af58");
 extern int vgiApiTryLock(int a, int b) __asm__("FUN_00024f3e");
 extern void vgiApiUnlock(int a, int b) __asm__("FUN_00024f4c");
-extern void vgiUnk38164(void *p) __asm__("FUN_00038164");
+extern void vgiPendingFlush(void *p);
 extern VGIImage *vgiImageCreate(const VGIFormat *f, int w, int h, int stride, char *data);
 extern void vgiImageDestroy(VGIImage *img);
 extern int vgiUnk371e8(int w) __asm__("FUN_000371e8");

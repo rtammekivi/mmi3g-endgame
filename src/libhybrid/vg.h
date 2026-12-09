@@ -74,12 +74,12 @@ extern void vgMultMatrix(const float *m) __asm__("FUN_000281b8");
 extern void vgClear(int x, int y, int width, int height) __asm__("FUN_00028390");
 extern VGPath vgCreatePath(int format, int datatype, float scale, float bias, int segments, int coords,
     int caps) __asm__("FUN_00028618");
-extern void vgDestroyPath(VGPath path) __asm__("FUN_00028830");
+extern void vgDestroyPath(VGPath path);
 extern void vgAppendPathData(VGPath path, int n, const unsigned char *segments, const void *data)
     __asm__("FUN_00028964");
 extern void vgModifyPathCoords(VGPath path, int start, int n, const void *data) __asm__("FUN_00028b38");
-extern void vgClearPath(VGPath path, int caps) __asm__("FUN_0002878c");
-extern void vgRemovePathCapabilities(VGPath path, int caps) __asm__("FUN_000288c4");
+extern void vgClearPath(VGPath path, int caps);
+extern void vgRemovePathCapabilities(VGPath path, int caps);
 extern float vgPathLength(VGPath path, int start, int n) __asm__("FUN_000295a8");
 extern void vgPointAlongPath(VGPath path, int start, int n, float distance, float *x, float *y, float *tx, float *ty)
     __asm__("FUN_00029704");
