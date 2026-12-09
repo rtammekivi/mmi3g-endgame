@@ -254,6 +254,7 @@ object tcpcom .text 00017a38 000180b4
 object memmgr .text 000180b4 0001887c
 object msgqueue .text 0001fdd8 00020380
 object sam_run .text 00020ff0 0002104c
+object sam_sendctrlmsg2router .text 00021130 000211ac
 object sam_stop .text 000211ac 00021208
 object dynstring .text 000218c4 00021de4
 object paco_storearray .text 00025144 00025194
