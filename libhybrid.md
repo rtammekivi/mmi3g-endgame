@@ -162,8 +162,24 @@ generated from the firmware file.
   handle accessors, the path coordinate count over the segment table at `0x49918` and the Bezier evaluators
   (an inline `a + (b - a) * t` lerp, float code between the `__fpscr_values` switches GCC emits for `-m4`).
 - Left in asm at first sight: the API context's constructor `0x2af58` (1228 bytes), the fixed-point helpers
-  `0x2d1f8`-`0x2d610` and the matrix code from `0x2d64c`. `0x2d958` (matrix times vector) gets within 45 of 78
+  `0x2d2f0`-`0x2d610` and the matrix code from `0x2d64c`. `0x2d958` (matrix times vector) gets within 45 of 78
   with every operand in a local: the original keeps `z` in `fr6` and `m[2]` in `fr4`, and computes `&out[1]` before
   loading the second row.
 - The OpenVG implementation (from `0x27480`) has no strings or structure of a published one (Khronos RI, AmanithVG):
   the only paths are Hybrid's own `libs/hgjava/src/c/core/*.c`, so it is Hybrid's in-house engine, decompiled by hand.
+- `vgrecip.c` (`0x2d1f8`-`0x2d2f0`) is the fixed-point reciprocal over the table at `0x49678`: the struct result is
+  built in one local and copied to another, the early `return o;` of the zero branch keeps its own copy of the
+  result (cross-jumping merges only the tail), and the first table load goes into the result variable
+  (`r = k[0]; r = (r * m + k[1]) >> 14;`).
+- `hgeglplat.c` (`0x24d80`-`0x253fc`) is the EGL layer's platform glue: the allocator wrappers over libc, the
+  mutex and thread stubs, the pixmap and window checks, `hgeglConfigPatch`, `vgiSetError` and the
+  parameter accessors (`vgiParamGeti` and friends). A float read passed to the engine's integer helpers goes
+  through an inline `vgiBits(float)`; written as a union at the call the load is folded into an integer load.
+  A store whose address is computed ahead of the call on its right side is `(int *)((i << 2) + (int)a)`.
+- `vgtablecreate.c` (`0x37858`-`0x3794c`) and `vgtable.c` (`0x379c4`-`0x37b1c`) are the handle tables behind the
+  render queue (256 buckets hashed by `(p >> 2) % 255`, nodes of `refs`, `obj`, `next`, the count at `0x400`). The
+  queue functions called `Add` and `Remove` were each other's: the table's `Add` (`0x37a10`) allocates the node,
+  `Remove` (`0x37a94`) takes the kind it releases with. `vgiTableDestroy` (`0x3794c`) stays asm between the two
+  objects: it matches except for the call address of its `vgiTableRemove` call, `bsrf r0` in the firmware and
+  `r1` here. With `vgiTableRemove` declared `void` it matches, but `vgiQueueRemove`'s three calls then take `r0`
+  where the firmware has `r1`.

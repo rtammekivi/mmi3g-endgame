@@ -233,6 +233,8 @@ object vgrecip .text 0002d1f8 0002d2f0
 object vgfixed .text 0002d610 0002d64c
 object vgpaintobj .text 0002f2ac 0002f37c
 object vgobject .text 0002fcb8 0002fdbc
+object vgtablecreate .text 00037858 0003794c
+object vgtable .text 000379c4 00037b1c
 object @libimg .text 00046bbc 00046bbc
 textalign 2
 gotwalk single

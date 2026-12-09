@@ -118,6 +118,17 @@ typedef struct VGIState {
     VGIBinding bind;
 } VGIState;
 
+typedef struct VGITableNode {
+    int refs;
+    void *obj;
+    struct VGITableNode *next;
+} VGITableNode;
+
+typedef struct VGITable {
+    VGITableNode *bucket[256];
+    int count;
+} VGITable;
+
 typedef struct VGIQueue {
     int unk0;
     int head;
@@ -223,10 +234,11 @@ extern void vgiColorPremultiply(unsigned short *c) __asm__("FUN_0002a3c8");
 extern void vgiColorConvert(unsigned short *c, int flags) __asm__("FUN_0002a40c");
 extern unsigned short vgiLinearToGamma(unsigned short x) __asm__("FUN_0002d034");
 extern unsigned short vgiGammaToLinear(unsigned short x) __asm__("FUN_0002d098");
-extern void vgiImageRelease(VGIImageRef *image, int how) __asm__("FUN_00037858");
+extern void vgiImageRelease(VGITableNode *image, int how) __asm__("FUN_00037858");
 extern VGIImageRef *vgiPaintImage(void *p) __asm__("FUN_0002fcc6");
 extern int vgiQueuePop(VGIQueue *q, int wait) __asm__("FUN_0002ab6c");
-extern void vgiTableDestroy(void *table, int kind) __asm__("FUN_0003794c");
+extern unsigned vgiTableHash(unsigned h) __asm__("FUN_000378d4");
+extern void vgiTableDestroy(VGITable *table, int kind) __asm__("FUN_0003794c");
 extern void vgiFontDestroy(void *font) __asm__("FUN_0004323c");
 extern void vgiFreeTagged(unsigned tag, void *p) __asm__("FUN_00024db8");
 extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
@@ -236,13 +248,13 @@ extern void vgiFenceWait(void *fence) __asm__("FUN_00040a48");
 extern void vgiStateSetSurfaces(VGIState *st, void *fence, VGISurface *draw, VGISurface *read, VGISurface *mask)
     __asm__("FUN_0002a858");
 extern void vgiStateRelease(VGIState *st) __asm__("FUN_0002a8ac");
-extern int vgiTableFind(void *table, void *h) __asm__("FUN_000379c4");
-extern int vgiTableRemove(void *table, void *h) __asm__("FUN_00037a10");
-extern int vgiTableAdd(void *table, void *h) __asm__("FUN_00037a94");
+extern int vgiTableFind(VGITable *table, void *h) __asm__("FUN_000379c4");
+extern int vgiTableAdd(VGITable *table, void *h) __asm__("FUN_00037a10");
+extern int vgiTableRemove(VGITable *table, void *h, int kind) __asm__("FUN_00037a94");
 extern void vgiQueueDestroy(VGIQueue *q);
 extern int vgiQueueFind(VGIQueue *q, void *h, int kind);
-extern int vgiQueueRemove(VGIQueue *q, void *h, int kind);
 extern int vgiQueueAdd(VGIQueue *q, void *h, int kind);
+extern int vgiQueueRemove(VGIQueue *q, void *h, int kind);
 extern void vgiQueuePush(VGIQueue *q, void *fence, VGISurface *draw, VGISurface *read, VGISurface *mask);
 extern void vgiQueueReplace(VGIQueue *q, VGISurface *to, VGISurface *from);
 extern void vgiQueueWaitSurface(VGIQueue *q, VGISurface *s);
