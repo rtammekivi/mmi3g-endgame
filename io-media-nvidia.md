@@ -136,6 +136,17 @@ and an `if` arm moved behind a label after the function's `return` (`goto`); it 
 another pinned local holds. Two plateau runs over the 42 closest drafts moved `nv_ps_parser.cc` 34 to 33,
 `nv_seg_range.cc` 45 to 40, `mp4_stream_info.cc` 39 to 27, `nv_spu_render_ent.cc` 34 to 33 (packed enum on the
 `used` store) and `dsp_ti_read.cc` to 34/44.
+m11 (`out/wip/unpark-iom-m11/`: `mut11.py`, `sw11.py`) adds merged-`||` failure tests, loop rotation and
+unrotation, `||` splits and `else if` swaps to m10's sweep; over the 40 closest drafts it found nothing. Hand
+rewrites from the regrename dump moved `nv_seg_range.cc` 40 to 19, `nv_ats_speed.cc` 41 to 9, `nv_dev_fwd27.cc`
+59 to 26, `nv_dev_fwd29.cc` 70 to 34 and `nv_spu_render_ent.cc` 33 to 32, all without nothrow or shared pins.
+`nv_ps_parser.cc`'s 33 had pins computing `c + c` in r1; the honest draft is 34. `nvma_open.cc` 17 (the heads arm
+after the copy keeps allocation only as `goto alloc` and reschedules the copy, 65; moved arms 118-120),
+`nvma_ring_term.cc` 23 (goto, expect and next forms 99), `mp4_stream_info.cc` 27 (case orders 50-84),
+`nv_gdc_mem.cc` 29 (a `size` local for the zero stores 32-38; the original keeps size 0 in r10 through cse),
+`nvma_rm_sync.cc` 37 (the original holds `d` in r10 and 2 in r8 and rematerialises 1; cse follow-jumps keeps 1 in
+ours) and `nv_crc_init.cc` 38 (the original copies the mask r9 to r8 and loads 0xff into r9; local mask forms
+47-50) did not move.
 
 ## Code shared with other binaries
 
@@ -3058,7 +3069,9 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   blocks only, so the original's later call block is probably entered from a join that ours lacks;
   `-fno-regmove`, `-fcse-skip-blocks`, `-fno-thread-jumps`, `-fno-loop-optimize` change nothing; m8: the last two tests as nested `if`s, as a separate `if` after the
   `pgc_ok` arm, or with a `goto` to the shared `Look` tail stay 41, the inverted `pgc_ok` test is 177; m9: `throw()` on
-  each callee, a hard-register `gp_stream_mode` address at each call and the plateau sweep stay 41). The file-stream parser
+  each callee, a hard-register `gp_stream_mode` address at each call and the plateau sweep stay 41; m11: the later
+  arms nested in the negated `gp_stream_mode` test with a `"+r"` laundered `cur` are 9, left the tail `Look` address
+  in r12 vs r14 and the Seek block's three call addresses). The file-stream parser
   0x8217700 is left in asm.
 - `nv_ats_obj_dtor.cc`: the inline D1/D0 and their thunks (0x8216bc0..0x8216e80) of a four-base class whose last
   base has an out-of-line destructor. Its vtable group fixes the base layout: primary slots 36, the second base 33
@@ -3155,7 +3168,9 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   inline `clear()` or `seg.` accesses don't give),
   `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5; the original loads the `0x8000000a` result into r0 before the
   first test; separate if-returns 65, a shared `goto fail` 49; m3: Ghidra's shape, one `e` out-parameter for both
-  arms and `data` read into a local are 66-99 after a swap and flag sweep). 22 SjLj
+  arms and `data` read into a local are 66-99 after a swap and flag sweep; m11: an expected `c == 0` return split
+  off the `||` is 19, left `c` in r3 vs r7 and `count` in r7 vs r3 from global allocation; a `cnt` local is 66-97,
+  a pin on `c` breaks cse, the store swap is 30). 22 SjLj
   functions are left in asm.
 - The IFO/BUP loaders 0x81fee40..0x81ffb20 load a file named by `FUN_0825ac00`/`FUN_0825acc0` (28-byte name object,
   `str()` is `FUN_0825ad80`) in `try`/`catch (int e) { ret = e; }`; `nv_navctx_sappt_load.cc` (0x81ff9c0) retries
