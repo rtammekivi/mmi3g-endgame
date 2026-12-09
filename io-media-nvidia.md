@@ -1131,7 +1131,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   open 84 to 80, demux seek 349 to 251, MPA header parse 394 to 199, SPU output select 78 to 69 (its `out_id` store
   now follows the `Set` call; check that `Set` doesn't read it). A greedy `throw()` add/drop sweep over the SjLj drafts
   only moved the MPA probe (437 to 431). No pair move, switch-arm order, `enum` field or expect placement moved
-  `nv_mpa_src_start.cc` (2), `nv_ts_put_audio.cc` (2), qwords (10), Parse (18) or GetBuffer (111); for Parse every case-group order and both `0x80000013`/success test orders were tried.
+  `nv_mpa_src_start.cc` (2), `nv_ts_put_audio.cc` (2), qwords (10), Parse (18) or GetBuffer (111); for Parse every case-group order and both `0x80000013`/success test orders were tried, and Ghidra's single
+  `nv_ps_parse_pes(p, priv)` call after the switch is 24 (the original's `not` lands in r7, ours reuses r0).
 - Duplicating each plain store once, twice or three times (cse's 1000-insn flush, C-BYTE-MATCH.md) leaves
   the dmx process, the MPA process, LayerAcquire and SetOutput at their counts.
 - Tried and not kept: mpa start (2) loses because sched2 ranks the `speed` store (class 1, data-dependent on the
