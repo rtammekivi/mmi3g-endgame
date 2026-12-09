@@ -26,6 +26,9 @@ object in_range3 .text 00002a80 00002a98
 object field_ptr_218 .text 0000f904 0000f934
 object init_limits .text 0001131c 00011344
 object field_ptr_50 .text 00011c08 00011c34
+object vec_mul .text 0001313c 00013184
+object vec_mac .text 00013184 000131d0
+object vec_mac2 .text 000135f0 0001363c
 object field_ptr_8c .text 00015924 00015952
 object field_ptr_100 .text 00015952 00015980
 object field_ptr_28 .text 0001602c 00016058
@@ -54,6 +57,7 @@ object field_ptr_2c .text 0002e4b4 0002e4e0
 object field_ptr_168 .text 0002f7c8 0002f7f8
 object copy_complex .text 00030b1c 00030b50
 object fill_float .text 00030d40 00030d64
+object vec_sum .text 00030e4c 00030e94
 object fill_one .text 00030e94 00030eb4
 object get_word .text 00031044 00031060
 object mask_b .text 000316a8 000316e8
