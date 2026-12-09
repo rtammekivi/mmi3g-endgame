@@ -1014,6 +1014,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `mult * (...)` operand order, which put the multiplier load in `r0` off the shared field base. With the virtual
   base an expected-false rounding test (`__builtin_expect(a != q * b, 0)`, out-of-line `q + 1`) finally held,
   and the second speed read needed its own `float` local rather than reassigning the first.
+  The two levers combine to place char stores between two groups: a char store conflicts with every later memory
+  reference, an `-fshort-enums` enum byte field conflicts only with its own enum type and alias set 0. With the
+  object's class given a virtual base (its fields alias set 0) and the struct's byte fields typed as an enum,
+  the bytes still depend on the object's field store but no longer on the stores to unrelated locals
+  (`nvti_atapi_wakeup.cc`: `cpt` bytes versus `x11c` and the `SETIOV` stores, 41 to 19; either lever alone 33/42).
 - **Narrow zero taken from a variable**: a byte store of `0` that the original makes with a fresh `mov #0` while
   ours loads a spilled variable's slot (`mov.b @(r0,r15),r7`) is cse's wider-mode lookup: the `SImode` zero's
   class is replaced by its canonical reg, which is the register that lives longest among those set to that zero. A
