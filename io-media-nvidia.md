@@ -1290,7 +1290,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   inline `unsigned char rec_load(void *dst, const void *src)` with `__builtin_expect(src != 0, 0)`, which keeps `ok`
   live and the `r->data` address ahead of the test; left, the original's `i < 2` test is `cmp/hs` against 2 in r14
   where ours folds it to `cmp/hi` against a 1 that loop opt shares with the `x14`/`x18` stores. `i <= 1`, `int i`,
-  a do-while, `2u`, `static const` and `sizeof` bounds don't change it), `FUN_081504e0`/`FUN_081505c0` (`nvma_rm_ops.c`: constants kept in r14/r8).
+  a do-while, `2u`, `static const` and `sizeof` bounds don't change it), `FUN_081504e0`/`FUN_081505c0` (`nvma_rm_ops.c`: constants kept in r14/r8). In `FUN_081504e0` (76)
+  `m.size` stored through `p = &m` gives the `@(24,r11)` stores and `if (!(d->flags & 2)) { second send }` the
+  tail; left, ours keeps the `1` of `d->flags = 1` in r13 for `n[2] = 1` where the original rematerialises it and
+  holds `0x85` and the send address instead (r14, r13). `-fno-gcse`, `-fno-thread-jumps`, `-fno-cse-skip-blocks`,
+  `-fno-rerun-cse-after-loop` don't help; `-fno-regmove`/`-fno-cse-follow-jumps` give 67-70 with other registers.
 
 ## NVMA fifo, RGB surfaces and display layers (0x814b960 on)
 

@@ -31,14 +31,15 @@ int nvma_rm_sync(struct nvma_rm_dev *d)
 {
     int n[9];
     struct nvma_alloc_msg m;
+    struct nvma_alloc_msg *p = &m;
     d->flags = 1;
     m.client = d->client;
     m.parent = d->handle;
     m.handle = 0;
     m.flags = 0x85;
     m.offset = 0;
-    { __typeof__(m.size) *pbv0_ = &(m.size); *pbv0_ = 0; }
-    if (nvma_send(9, &m, 32))
+    p->size = 0;
+    if (nvma_send(9, p, 32))
         return 0;
     d->x2d8 = m.offset;
     n[0] = d->client;
@@ -52,11 +53,11 @@ int nvma_rm_sync(struct nvma_rm_dev *d)
     n[8] = 0;
     if (nvma_send(15, n, 36))
         return 0;
-    if (d->flags & 2)
-        return 1;
-    n[2] = 2;
-    if (nvma_send(15, n, 36))
-        return 0;
+    if (!(d->flags & 2)) {
+        n[2] = 2;
+        if (nvma_send(15, n, 36))
+            return 0;
+    }
     return 1;
 }
 
