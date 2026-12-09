@@ -108,6 +108,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `Expression hash table (N buckets` line of a `-dG` dump shows it. Getting the control flow right (a `switch`
   case, an `__builtin_expect`) changed it from 61 to 63 buckets there and put the slots in the original's order
   (io-media-nvidia `cd_read10.c`). The preheader insns themselves stay in first-occurrence order.
+  `K` includes the base pseudo's number, so moving the base's regno rotates every bucket by the same amount without
+  touching the code: a parameter copied into a local (`T *p = p0;`) declared after the other register locals at the
+  top of the function (C89 style) takes a regno past theirs (159 to 170, 4 slots in the original's order, 234 to
+  197 halfwords in io-media-nvidia `atapi_send_cmd.c`); declared inside a loop body cse folds it back into the
+  parameter. The `Index N (hash value H)` lines of the same dump give each expression's bucket.
 - **Callee-saved registers rotated over several loop variables**: one index reused by two loops, or one pointer
   reused by two walks, sums their references and live ranges into one pseudo and moves it up global's priority
   order; give each loop its own variable (`event_routes.c`: `k`/`n` and `s`/`p`, 78 to 0, with the in-place
@@ -1795,6 +1800,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after regrename and deletes the copies it leaves dead, through `update_life_info` with `PROP_KILL_DEAD_CODE`;
   bbro crossjumps after it). Moving a statement so that some chain of
   that block takes the register confirms it (io-media-nvidia capture start).
+  An incoming argument register that no chain ever takes, with every `p + N` built from it where the original
+  copies `p` to r8 and builds from r8: if no pseudo got that register in greg, postreload deletes the later
+  `mov r8,r4` for a call as redundant, the entry copy gets no REG_DEAD, the register is live over the whole block
+  and cprop then rewrites the r8 uses to it. The original's kept `mov r8,r4` means a pseudo of that block held r4
+  in greg (io-media-nvidia `park/cd_readcd.c`, still parked).
 - **Which register a reload takes (GCC 3.3/3.4)**: reload1.c `find_reg` gives each reload (a call's address
   scratch, the general register a constant goes through into `fpul`) the register with the lowest spill cost,
   the summed frequency of pseudos allocated there and live across or set by the insn; hard registers live there

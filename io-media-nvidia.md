@@ -863,15 +863,26 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   original computes `p + 124` into r13 and `p + 60` into r10 last, keeps `p` in r14, and shifts `lba << 24` through r0),
   and the on_err arguments (the original builds `p + 125` and `p + 114` from `p` each; ours derives one from the
   other, also with the bytes read into locals first). Natural CDB order, `dlen` before `cdb_len`, `goto` to a shared
-  `return`, the expect on `r == 0` or the trace guard and dropping `-fno-thread-jumps` don't help.
-- `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`, 95 halfwords, 42 register-normalized
-  instructions, from 62): the byte stores go in the original's order with the CDB in index order but `cdb[9]` third
+  `return`, the expect on `r == 0` or the trace guard and dropping `-fno-thread-jumps` don't help; nor does an
+  `int` on_err slot.
+- `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`, 88 halfwords, ~38 register-normalized
+  instructions, from 62; on_err as an `int` slot took it from 95): the byte stores go in the original's order with the CDB in index order but `cdb[9]` third
   (as in READ(10)). Left: the original copies `p` to r8 early and builds every `p + N` from r8 (`p + 96` into r4 itself),
   ours from the incoming r4; and the sense key's `& 15` goes through a register (`mov #15,r6; and r6,r0`). memset
   sizes, struct-copy zeroing, casts, sense-key spellings (an `unsigned char` local, `unsigned char` callee
   parameters, `char sense[]`), a `cb` local, a `pt` or `cdb` pointer local and the memset after the swaps don't help.
-- `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`): structure right, 166
-  normalized lines off. The original keeps `clock_gettime` in r14 throughout, spills other `this` fields (frame 96
+  Why ours uses r4: no pseudo gets r4 in greg, so postreload deletes the call's `mov r8,r4` (r4 still holds `p`),
+  insn 3 (`r8 = r4`) gets no REG_DEAD, r4 stays live over the whole block, regrename can't pick it and cprop then
+  turns every `r8` use into `r4`. The original kept that `mov r8,r4`, so some block-0 pseudo had r4 in greg.
+  Pinning `l`, `be` or `c` to r4 and a `d = d0` copy of the parameter make it worse.
+- `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 181 of 544 halfwords,
+  ~46 register-normalized instructions, from 234/~80): the hoisted `this + 60/67/80/112` spill slots now match.
+  The parameter is `self0`, copied to `self` after `int n, ok, good, r;` at the top, which moves `self`'s pseudo
+  from 159 to 170 and rotates the GCSE buckets (C-BYTE-MATCH.md). Also `int` for `FUN_080ab280` (`cd_sense.c`
+  returns `int`), `r = devctlv(...); good = ...; ok = r == 0;`, `abort()` before `timed_out = 1` and the bail-out
+  trace before its `timed_out = 1`. Left: the status test after the retry block (below), the original's
+  `mov #1,r9` for the final `timed_out` (ours reuses `result`'s register) and the p+64/p+60 r11/r12 pair.
+  Older notes: the original keeps `clock_gettime` in r14 throughout, spills other `this` fields (frame 96
   vs 92), builds `ok && status == 1` branch-free with movt/and, tests `load()` with `shld -31` and leaves a constant
   test on the retry back-edge. `ok = ... == 0`, `if (ok <= 0)`, a do/while retry and a `good` local got it from 374
   lines; `&` and other status tests don't help. A `_Bool NV_FAILED` inline on `load()` in the retry loop gives the
@@ -883,7 +894,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   returns (cse folds the known `ok > 0` to 1), yet here the retry block rejoins that test (`bra` back); and the retry
   counter starts from ok's register (`mov r9,r4` for clock id 0, `add #1,r9`), so the original knows `ok == 0` there.
   `status != 1 && ok > 0` (with and without `ok = 1` after the retry), `while (ok <= 0)`, `if (!ok)`, `_Bool`/`unsigned
-  char` flags and `!`/`& 1`/`^ 1` spellings of the status test don't give it.
+  char` flags and `!`/`& 1`/`^ 1` spellings of the status test don't give it. On the new draft `good = ...; if
+  (good)`, `(status == 1) & 1`, `!(status != 1)`, an expect on it and `&&`/`||` forms with `ok`, with and without `ok =
+  1` in the retry loop, don't either.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
@@ -1573,7 +1586,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `int r; int ret;` in that order. Left: the frame is 4 bytes larger (`add #-80` against `#-76`; the original has
   `ret` at 72, `r` at 92 and the timeout at 96, ours one slot higher) and register choice. `__builtin_expect` on
   `IsProtected` (499 raw, 194), no `ret` in the early returns, the vector pointer at the top, declarations after the
-  timeout and `ret = sv_get` do not shrink the frame.
+  timeout and `ret = sv_get` do not shrink the frame, nor do `int` returns for `Close` (slot 1) and `SetCss`.
+  `m_css` is not `CNvCss` (its slot 0 is `(path, dev)`, the call here passes `(0, path)`).
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 

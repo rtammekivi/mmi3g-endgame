@@ -44,7 +44,7 @@ static __inline__ struct nv_trace *nv_trace_get(void)
 
 struct drive_err_cb;
 struct drive_err_cb_vt {
-    void (*on_err)(struct drive_err_cb *cb, int read, int key, int asc, int ascq, int *res);
+    int (*on_err)(struct drive_err_cb *cb, int read, int key, int asc, int ascq, int *res);
 };
 struct drive_err_cb {
     struct drive_err_cb_vt *vt;

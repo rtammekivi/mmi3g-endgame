@@ -75,7 +75,7 @@ int close(int fd);
 int open(const char *path, int flags, ...);
 void nv_trace_tcf(void) __asm__("FUN_080ac220");
 void nv_trace_print(struct nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
-void atapi_check(struct atapi *self, void *cmd, void *sense, int *a, int *b, int c) __asm__("FUN_080ab280");
+int atapi_check(struct atapi *self, void *cmd, void *sense, int *a, int *b, int c) __asm__("FUN_080ab280");
 
 extern const char s_start[] __asm__("s_082a6458");
 extern const char s_stop[] __asm__("s_082a6440");
@@ -100,21 +100,24 @@ static __inline__ struct nv_trace *nv_trace_get(void)
 
 int atapi_send_cmd(struct atapi *self) __asm__("FUN_080aae40");
 
-int atapi_send_cmd(struct atapi *self)
+int atapi_send_cmd(struct atapi *self0)
 {
     struct timespec start;
     iov_t iov[3];
     int result;
     int x36;
+    int n;
+    int ok;
+    int good;
+    int r;
+    struct atapi *self = self0;
 
     if (clock_gettime(0, &start) == -1)
         puts(s_start);
     for (;;) {
         struct timespec now;
-        int n = 2;
-        int ok;
-        int good;
 
+        n = 2;
         self->x84 = 52;
         self->x76 = self->x152;
         self->x80 = 20;
@@ -132,8 +135,9 @@ int atapi_send_cmd(struct atapi *self)
                 self->x88 = 72;
             }
         }
-        ok = devctlv(self->fd, 0xc0340c07, n, n, iov, iov, 0) == 0;
+        r = devctlv(self->fd, 0xc0340c07, n, n, iov, iov, 0);
         good = self->status == 1;
+        ok = r == 0;
         if (ok & good)
             return 0;
         atapi_check(self, &self->flags, self->sense, &x36, &result, 0);
@@ -175,8 +179,8 @@ int atapi_send_cmd(struct atapi *self)
                 if (clock_gettime(0, &t1) == -1)
                     puts(s_stop);
                 if (t1.tv_sec - t0.tv_sec > self->timeout) {
-                    self->timed_out = 1;
                     self->dev->vt->abort(self->dev);
+                    self->timed_out = 1;
                     return 0x8000000a;
                 }
             }
@@ -186,8 +190,8 @@ int atapi_send_cmd(struct atapi *self)
         if (clock_gettime(0, &now) == -1)
             puts(s_stop);
         if (__builtin_expect(now.tv_sec - start.tv_sec > self->timeout, 1)) {
-            self->timed_out = 1;
             nv_trace_print(nv_trace_get(), 3, s_bail);
+            self->timed_out = 1;
             return 0x8000000a;
         }
     }
