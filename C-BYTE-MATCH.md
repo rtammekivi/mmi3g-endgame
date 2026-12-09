@@ -1417,6 +1417,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the `return K` block is ce3 (IF-CASE-1) hoisting that block, which needs it to end in a jump: the search loop's
   hit leaves with `goto found;` to a `return f(...)` written after `return K;`. `-fno-gcse` then lets the call
   there reuse the loop's hoisted callee register (dvd_css_disc_key.cc).
+- **A shared `return K` block that sits inside a loop**: loop.c (`find_and_verify_loops`) moves the arm of `if (c)
+  return K;` out of its loop to the end of the function, and crossjumping keeps the copy with the highest block
+  index, so the merged block lands at the end. Kept in the loop between the store arm and the latch (`bt ret; ...;
+  bra latch; ret: bra epilogue; mov #K,r0`), every loop's test is an else arm: `if (n < max) { ... } else return K;`.
+  Only the arm after a conditional jump moves, not the one after the then-arm's `bra` (Base64_Encode, 25 to 0).
 - **Block-local registers shifted along r1..r7**: regrename takes the blocks in insn order and each fresh chain
   the free register with the oldest tick, so a failure block that the original renames to the lowest register
   (and the success block's chains one step later) comes before the success path in the insn stream: `if (a && b)

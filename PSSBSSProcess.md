@@ -186,7 +186,7 @@ NetAccess_Init, sPhone_ResponseCallback and sNetAccess_NADPowerThread were not r
 Round a12 (drafts in out/wip/unpark-pss-a12, with psweep.py: a greedy pair-move sweep over every brace block, scored
 by aligned opcode lines). Gains: DmlMgr_..._SysCallRegisterDmlServiceCB 47 to 45 (the syscall strcpy after `ret =
 1`), SmsPdu_DecodeAddress 47 to 45 (`hi = b >> 4` after the first converter call). PB_PhoneRegisterEvents_Call's only
-win moved the resp memset after the resp stores (wrong). No change for Base64_Encode, bt_l2chCfg, bt_hciReqFind,
+win moved the resp memset after the resp stores (wrong). No change for bt_l2chCfg, bt_hciReqFind,
 PB_GcfMsgMgr_Call_GetStorageTypesCB, sPhonebook_DAPhonebookEntry_EvntCB, sDmlMgr_IdentifyDevice,
 sPhone_ReadPhonebookEntryCallback, SIMClient_callback, sdp_deCheck, AT_strtoul,
 Sermux_Receive, AT_Process, bt_lnkReqDrop, sdp_reqValid, sml_b64Encode, btlink_devctl (both halves), bsw and
@@ -222,7 +222,7 @@ from the start of this list to bt_l2chEvent, each relational compare with its op
 DmlMgr_..._SysCallRegisterDmlServiceCB 45 to 42 (the vendor-table helper `unsigned char`), sdp_reqValid raw 196 to
 180 (aligned 73 to 75); btlink_devctl's write helper as `unsigned char` is raw 101 but aligned 37 (and wrong for its
 -1). A one-flag sweep (including `--param max-crossjump-edges=5`) over bt_l2chCfg, bt_hciReqFind, sdp_deCheck,
-Sermux_Receive, SIMClient_callback, sDmlMgr_IdentifyDevice, Base64_Encode, bt_muxTxNext and
+Sermux_Receive, SIMClient_callback, sDmlMgr_IdentifyDevice, bt_muxTxNext and
 sPhonebook_DAPhonebookEntry_EvntCB moved none of them. No draft existed for sDataAccess_Common_RespCB, sNetAccess_WriteCallback and
 GPhoneLoader_Poll (round a20 drafted the last).
 
@@ -425,15 +425,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   uses of every variable at every statement change nothing more.
   Asm-run sweep: 61 to 58.
   Flag/expect sweep: no change.
-- Base64_Encode (08104fc4, C in out/wip): 25/164 halfwords, block layout only: the original places the shared
-  `return
-  4` block of the main and pad loops inside the pad loop and the pad loop's `dst++` in a delay slot before its
-  latch;
-  it also reloads the spilled `i` before `src` after the EncodeChar call. Pad-loop forms and tail nesting
-  don't move
-  it. Reading `*src` in each case instead of a `c` local and a `char *q = dst++` copy fixed the rest.
-  `goto fail` to a `fail: return 4;` kept in any one of the four places (so the others merge into that block) is
-  worse (59-83), and single asm uses of every variable at every statement give nothing below 25.
 - WBXML decoder (080da84c, the input feed after wbxml_InExt in wbxml_out.c's object, no gap: append it there; draft
   out/wip/pss-r3d/wbxml_InFeed.c, 673 of 776 halfwords, control flow first pass only): the loop over
   `wbxml_g.sub->type` (7, 8, 9 tested first, then a 1..6 `braf` table). The original's loop base is `0x83d4550 + 0x87c`

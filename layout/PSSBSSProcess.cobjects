@@ -1486,6 +1486,7 @@
 08104de4 src/PSSBSSProcess/sRcCtrl_SwDlTimerCallback.c
 08104e80 src/PSSBSSProcess/Lock_Init.c
 08104f7c src/PSSBSSProcess/Base64_EncodeChar.c
+08104fc4 src/PSSBSSProcess/Base64_Encode.c
 0810510c src/PSSBSSProcess/Base64_Decode.c
 08105220 src/PSSBSSProcess/utf8_To_base64.c
 08105328 src/PSSBSSProcess/Iso8859_1_ToUtf8.c
