@@ -919,8 +919,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   cselib before it) is merged by crossjumping but leaves the test and gives 169. The original's postreload must
   have seen a write to r4 between insn 3 and the call; local-alloc hands r4 out only after r1, r2, r3, r7, r6 and
   r5 (`REG_ALLOC_ORDER`), so a block-0 pseudo would need six live neighbours there.
-- `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 147 of 544 halfwords,
-  40 register-normalized lines, from 181/~46): the open-retry loop is `int failed = 1; while (failed) { ...; if (fd
+- `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 110 of 544 halfwords,
+  from 147/40 register-normalized lines and 181/~46): the open-retry loop is `int failed = 1; while (failed) { ...; if (fd
   != -1) { t1 and timeout check; failed = 0; } else trace; }`, which gives the original's never-threaded `mov #1,r2;
   tst; bf` back edge and its exit straight to the status test (C-BYTE-MATCH.md). With it `retry` is declared in the
   outer loop body before `if (ok <= 0)` (168), `n = 3` goes before the `iov[2]` stores (159), and `-fno-force-mem`
@@ -929,6 +929,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   ok's register, `mov r9,r4` for clock id 0; ours zeroes r11; `ok` as the counter gives 164), the final `mov
   #1,r9` for `timed_out` and the trace-init store order. `ok = 1` in the success arm with the status test as `ok &
   good`, `!((st != 1) & ok)` or `!failed & ...` (293-436) and moves of every statement don't help.
+  Now 110 halfwords (50 normalized lines): the status test after the retry block as `good = self->status != 1;
+  good &= 1; if (!good) return 0;` gives the original's `negc`/`and #1`/`tst` (one statement `(... != 1) & 1`
+  folds the `and`, 122), and `int retry = ok;` starts the counter from ok's register and gives the final `mov
+  #1,r9` (alone on the 147 draft: 140 halfwords, 38 lines). Left: the extra `good` statement swaps the four
+  spill slots again (`r0` offsets 88/80/92/84 against 80/88/84/92), `result` held in r9 for `cmp/eq #1` (the
+  original loads it into r0, so cse doesn't reuse it for `timed_out = 1`), the clock id `mov r9,r4`
+  (`clock_gettime(retry, ...)` gives it, 109, not kept) and the trace-init store order. `!(result == 1)`,
+  `result - 1`, `unsigned result`, an empty then-arm and an expect on that test stay at 110; `ok`/`good` order,
+  `retry = ok` inside the `if`, `if (!ok)`/`ok == 0` (250-282) and a single-line move sweep of the 110 and 122
+  drafts don't help.
   Older notes (181 draft): the hoisted `this + 60/67/80/112` spill slots now match.
   The parameter is `self0`, copied to `self` after `int n, ok, good, r;` at the top, which moves `self`'s pseudo
   from 159 to 170 and rotates the GCSE buckets (C-BYTE-MATCH.md). Also `int` for `FUN_080ab280` (`cd_sense.c`
