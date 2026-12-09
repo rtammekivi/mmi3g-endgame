@@ -2681,6 +2681,7 @@
 08164328 src/PSSBSSProcess/SapDrv_Close.c
 08164360 src/PSSBSSProcess/SapDrv_SetLinkState.c
 0816437a src/PSSBSSProcess/SapDrv_GetStatus.c
+081643bc src/PSSBSSProcess/SapDrv_Response.c
 0816468c src/PSSBSSProcess/SapDrv_SetIdle.c
 081646b4 src/PSSBSSProcess/SapDrv_Receive.c
 08164718 src/PSSBSSProcess/SapDrv_Init.c
@@ -4941,6 +4942,7 @@
 081e32a8 src/PSSBSSProcess/obex_srvRequest.c
 081e33e4 src/PSSBSSProcess/obex_srvSend.c
 081e3534 src/PSSBSSProcess/obex_abort.c
+081e35d4 src/PSSBSSProcess/obex_srvSendDone.c
 081e36f0 src/PSSBSSProcess/obex_finish.c
 081e372c src/PSSBSSProcess/obex_cliChEvent.c
 081e3868 src/PSSBSSProcess/obex_chEvent.c
