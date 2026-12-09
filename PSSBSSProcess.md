@@ -1178,13 +1178,6 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
   around the store are 169-758; `handler` as a BLKmode struct (`struct { PscUrcFn fn; char end[]; }`) changes the
   frame (1005).
   Retry (unpark-pss-b13): `const` parameters on the function and its inline phases change nothing.
-- SermuxLink_Receive (0815e268, C in out/wip/pss-low-g/SermuxLink_Receive.c, UIH handling as a static
-  `SermuxLink_RecvUIH(l, f, kick)`, EA test `(f[2] & 1) ^ 1`): 13 lines differ. The original rematerialises the `1`
-  for the C/R mask (`not r1,r3; mov #1,r1; and r1,r3`) and keeps the buf copy in r4; ours holds the 1 in r4 and the
-  copy in r3, which also loses the delay-slot fill at `cmp/eq #99`. cr/pf types, declaration orders, `int cr = 1`,
-  if/else and ternary forms of cr and the orders of the address/control statements tried.
-  Retry (unpark-pss-b5): the out/wip draft is 92 lines against src headers, not the 13 noted.
-  Retry (unpark-pss-b13): `const` parameters on it and `SermuxLink_RecvUIH` change nothing.
 - sVCardDyn_PDIParser_PropertyCallback (0809dde0, not yet written; asm, string labels and a generator for the
   declarations and the 38-case id switch in out/wip/pss-low-g/: FUN_0809dde0.s, genpc.py, labs.txt). Shape read
   from the asm: `(VCardDyn *vc, PDIEvent *ev)`, ev = {int, char *name, id, int *params (-1 ended), charset (0..8),

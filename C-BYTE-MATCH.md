@@ -61,6 +61,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   so a pseudo lands in `r4` only in the second pass, once every register already in use conflicts. Ours taking `r8`
   for the original's `r4` means a pseudo the original allocates earlier holds `r8` there: give it that register
   (`MemMgr_Malloc`: `n = p->first; ...; cur = n;` put `end` in `r8` and the inline's `need` copy in `r4`).
+- **Two values swapping registers after every shape is right**: global allocates in `floor_log2(refs) * refs /
+  live_length` order, and two pseudos a hair apart (0.533 against 0.526 in the `.lreg` counts) flip when one
+  statement moves past another: computing a flag before the next byte load (`cr = ...; c = buf[1];` rather than
+  after it) lengthens the flag's range and gives the pointer the lower register (SermuxLink_Receive). A byte the
+  original tests and masks without an `extu.b` is a `char` local, stored back as `buf[1] = c & 0xef`.
 - **Frame slot order**: spill slots are handed out in pseudo order, so an inline's parameter order (`(p, hdr, q)` for
   slots `@20 p, @24 hdr, @28 q`) and the declaration order of its locals set them.
 - **Parameters spilled only after the argument checks**: incoming `r6`/`r7`/stack arguments tested in place and stored
