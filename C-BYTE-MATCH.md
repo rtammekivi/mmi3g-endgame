@@ -649,6 +649,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `while (*++q ...)` put the last test after the head (GPhoneParse_QuotedText).
 - **Out-parameter cleared before the helper's copies**: `*out = 0` stored ahead of an inline helper's parameter copies (`mov r12,r6`) and of its loop counter, with the `m == 0` test after them, is a wrapper `{ *out = 0; return find(m, out); }` whose inner helper starts `int i = 0; ... if (m == 0) return 0;` (OPPCLIENT_callConnectCb, AUDIOPP_Init).
 - **Zero taken from the wrong register**: a reloaded field tested `== 0` becomes the class head for 0 and its register stores the following zeros; the original stores them from an older known-zero (a helper's `fail`). Reading the field through `*(void *volatile *)&inst->io` keeps the reload out of the class (OPPCLIENT_callConnectCb). The reverse, a zero stored from a local's register (`mov #0,r9` into the pointer local, then `mov.l r9,@(48,r8)`), is the local cleared first: `call = 0; inst->calls[6] = 0;` (callFbusReadAbortCb).
+- **Two callee-saved registers swapped between a result and a parameter**: `if (a == 0 || a->f == 0) ret = 1;`
+  written as `if (a == 0) ret = 1; else if (a->f == 0) ret = 1;` compiles to the same code (the arms crossjump)
+  but gives `ret` one more reference, enough to outrank a parameter in global allocation
+  (sDA_Expand_PDIProperty_ParamList: `ret` r8, the parameter r9). A `register ... __asm__` pin a draft used
+  for the same swap can also change unrelated reloads: there it kept the list pointer out of r0.
 - **Redundant null test kept**: an inline helper's `if (m == 0) return 0;` the original still tests after `m` was dereferenced is `-fno-delete-null-pointer-checks` in the file's flags (AUDIOPP_Init; the other audiopp files match with it too).
 - **Return constant issued before a parameter copy**: a prologue `mov #1,r0` (an early `return 1`) that sched2 issues
   ahead of the copy of a parameter into a callee-saved register, where ours copies first, is a tie that insn order
