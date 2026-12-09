@@ -228,14 +228,26 @@
   delay slot and `add #-1` on the exit). The argument checks end in `if (len != NULL) goto ok; ... return ret;
   ok:` so a barrier precedes the `do` loop and the `PDI_NewNode` failure moves out of it as in the original; the
   original also has `buf = bf; bra` before the moved block (`0x24fe`), which no shape tried gives.
-  Left: `ScanMimeParam`'s `v` copy keeps `r13` and `i` takes the caller-saved `r3`, where the original spills `v`
-  (`0xd0`) and gives `i` `r8` (global's priority, -Os: `log2(refs) * refs / live`, `v` 15/180 against `i`
-  30/512; `*text = NULL` for `v->text = NULL` and the like change nothing, cse maps them back); every slot from
-  `0xd0` on is 4 lower. `NextParam`'s entry as `ret = -1; if (p == NULL) ret = -2; else if (n < 0) ret = -2; else
-  while ...` gives the original's branches and its moved `ret = 0` block exactly, but `ret` (9 refs, live 150) is
-  then allocated before the loop's locals and every register rotates (2842); in the draft's form loop.c moves the
-  `ret = 0` blocks above the entry, `ret` lives 288 insns and gets `r8`. The fold scanners return in `r0` with
-  `r = ` after the far jump, the original in `r1` with `mov r1,r8` before it.
+  Now 3030: `ScanLine`'s MIME separator skip indexes the copy and advances `p` (`q = p; for (i = 0; i < m; i++) {
+  c = q[i]; ... n--; p++; }`, then `ScanMimeParam(p, n, ...)`), so the skipped pointer is `ScanLine`'s `p` in `r8`
+  up to the inline entry. That keeps `r8` from `ScanMimeParam`'s parameter copies and gives `i` `r8`, `namelen` `r9`,
+  `p` `r10`, `textlen` `r13`, with `v` spilled to `0xd0` as in the original (slots up to `0xe4` match).
+  `ScanMimeParam`'s `cr` and `wait` are initialized at their declarations (the original's two zero stores at its
+  entry). The callback tails assign their own `cb` (in `r0`) instead of `r`, which took `R0_REGS` preference from
+  them and passed it to the fold scanners' return variables; with both `FreeNodes` tests in the `r < 0` block as
+  `if (PDI_FreeNodes(..) != 0) ret = -2; else ret = r;` the `ctx + 0x12fc` base there no longer crosses the call
+  (the original's `r3`; `ctx->nodes` is reloaded `@(r0,r11)` after it) and `r` gets `r8`, so the fold scanners
+  return as in the original (`mov #k,r1; bra; mov r1,r8`). The tails are `ret = 0; stop = 0; if (cb != 0) { ret =
+  3; stop = 1; }` (+26 now that `ret` is spilled).
+  Left: `ScanMimeParam`'s `wait` takes `r3` by caller-saves (17 refs, 2 calls) where the original spills it to
+  `0xe8` and has `nl` in `r3`; every slot from `0xe8` on is one lower. With `nl` pinned to `r3` (diagnostic) `wait`
+  takes `r6` and `lines` spills: `wait` outranks `lines` because cse makes it the holder of the later zeros (its
+  last use is after `cr`'s). No init order (all 24 for the second loop; declaration or pre-loop for each of
+  `lines`, `cr`, `wait`, in every declaration order) and no `if (wait != 0) wait--; else {...}` form changes it. A
+  result variable in the fold scanners (`int r;`, one `return r`) changes 7 halfwords. `NextParam`'s entry as
+  `ret = -1; if (p == NULL) ret = -2; else if (n < 0) ret = -2;` still rotates its registers (3007); with `return
+  -2` for both tests 3032. Also left from before: `ScanQpFold`'s extra giv pair; cases 31-33 still share one tail
+  (16 `jsr` against 21).
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
