@@ -38,8 +38,8 @@ How much each action was traced:
 
 `tools/log_card.sh <card>` puts a script on the SD card that the MMI runs on every insert: `proc_scriptlauncher`
 decodes `copie_scr.sh` from the card root into `/HBpersistence/copie_scr.sh` and runs `ksh` on it with the card's
-mount path. The file is XORed with a keystream (`tools/copie_scr.py`, checked against the first 64 bytes that the
-cards of 2026-11-13 used on the car); the libc `rand()` stream the first version assumed is wrong, which is why the
+mount path. The file is XORed with the keystream of `script_rand` (`src/proc_scriptlauncher/decoder.c`;
+`tools/copie_scr.py`, checked against the first 64 bytes that the cards of 2026-11-13 used on the car); the libc `rand()` stream the first version assumed is wrong, which is why the
 1098 and 1099 cards ran nothing. The script starts with `#!/bin/ksh` and remounts the card writable (`mount -u`).
 It shows a blue "Copying" screen for 3 s while it starts (`showScreen -t 3`, in the background), and at the end a
 green "Copied" screen when `done.txt` and `slog.txt` are on the card or a red "Failed" one when they are not
