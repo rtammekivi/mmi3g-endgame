@@ -515,8 +515,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   from one local struct with the `MsgQueueStatus`; in the original those three are probably spill slots, see
   C-BYTE-MATCH.md) but allocates the port pointer and `rxq` pointer (r12/r13 in the
   original, swapped here) and the `rb` pointer (r10) differently; declaration orders of the pointers don't change it.
-- sNetAccess_WriteCallback (08150bb0, 1248 bytes, C in out/wip): partial; frame-init zeros and `ret = 1` tails split
-  between r0 and r1 where the original uses r0 throughout, which also stops its crossjumping.
 - sNetAccess_ProcessThread (08151344, 1768 bytes, draft out/wip/unpark-pss-a9/sNetAccess_ProcessThread.c, 222
   aligned lines, 654 of 886 halfwords): the loop is the house `while (running != 0 && err == 0)`, the rx check
   calls GetTickCount before `if (rx->used > 15 || now - rx->tick > 99)`, the locals are declared without
