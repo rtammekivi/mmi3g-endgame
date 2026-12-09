@@ -743,6 +743,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   store and gives it a dependence chain. The original names the field (`btio_dev.ch` is a `struct bt_ch`, written
   as `d->ch.mtu`, btio_devWrite). A raw store that should conflict keeps a load behind it the same way.
 - **Store order set by field types**: stores sched2 orders differently around a struct init (a spilled flag's zero, an `&val` local's zero) can follow from alias sets: `long val` with an `int` struct field let them settle where the original has them (DataBase_Init's `m->prio = 3` and `val = 0`); try `int`/`long`/pointer variants of the stored fields and locals (bt_stepDiscovery: `unsigned char *f8` for `void *f8` swapped two event stores). An event's `type` store the original issues before loading the value field (`evt.type = 9; evt.value = t->req;`) and a frame address add issued before a field store both came from `long type` in the event structs (fbusl2cTransport_Process, after every store order had been tried with `int`).
+- **Stack-parameter loads held behind field stores**: an incoming stack argument (`mov.l @(36,r15)`) the original
+  loads before the register parameters' stores into a freshly allocated object, where ours stores first, has a type
+  whose alias set differs from those stores; the caller passed pointers, so sweep `int`/`void *`/`char *` over the
+  parameters and their fields (io-media-nvidia `nv_spu_render_open.cc`, 11 to 4). The reverse, a pointer-field load
+  the original keeps behind an `int` store, is `-fno-strict-aliasing` (`nvdec_base2_close.cc`).
 - **Address computed ahead of a tied load**: two ready insns that sched2 issues in the other order (ours `mov.l
   @r9,r7` before `add #60,r8`) where nothing in the block orders them: rank_for_schedule goes by priority, then the
   number of dependent insns, then insn order. A longer chain behind the original's first insn gives it priority:
