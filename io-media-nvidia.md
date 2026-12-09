@@ -1620,8 +1620,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   brings the size to 864 (253 of 432 halfwords, the trace print returning `int`). Left: the first block's register
   allocation (the original holds 0x20000/0x40000 in r12/r11) and the trace-init store order; `*const`/`const`
   parameters, `fo_scope_r`, `long` trace fields and an expect on the guard don't help.
-- `FUN_0818b4c0` (id 37, `iface->get(a, &v)`, `*out = v`): the original keeps the result in a frame slot (88-byte frame),
-  ours returns through r1 (84); `park/nv_dev_fwd37.cc`.
+- `FUN_0818b4c0` (id 37, in `nv_dev_fwd33.cc`): `get` fills an 8-byte local (`int v[2]`, `*out = v[0]`), which gives
+  the 88-byte frame and the slot offsets.
 - Parked: `FUN_08188ba0` (`park/nv_dev_fwd13.cc`, id 13, an `NvFaConf` filled from three DVD-audio attribute
   switches, then `Flush`/`Start` as in id 12): all but the landing pad matches; its scope-destructor call uses other
   registers (`r8`/`r12`/`r13` against `r5`/`r8`/`r13`, the `-frename-registers` choice). Case order, `default`

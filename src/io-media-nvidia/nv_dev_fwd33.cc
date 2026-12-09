@@ -37,3 +37,15 @@ int fo_dev_b380(fo_dev *const d, int a, int b)
     fo_scope s(d->trace.tracer, d->trace.ctx, 36);
     return fo_a_ae0(d->a, a, b);
 }
+
+int fo_dev_b4c0(fo_dev *const d, int a, int *out) __asm__("FUN_0818b4c0");
+int fo_dev_b4c0(fo_dev *const d, int a, int *out)
+{
+    fo_scope s(d->trace.tracer, d->trace.ctx, 37);
+    int v[2];
+    int r = d->iface->get(a, v);
+    if (__builtin_expect(r < 0, 1))
+        return r;
+    *out = v[0];
+    return 0;
+}
