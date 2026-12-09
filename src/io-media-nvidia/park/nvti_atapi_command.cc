@@ -100,7 +100,7 @@ int NvtiAtapiQnx::Command(const unsigned char *cdb, int cdblen, void *buf, unsig
 
     if (dir == 2)
         memcpy(m, buf, len);
-    cpt.cam_sense_len = 18;
+    { __typeof__(cpt.cam_sense_len) *pbv0_ = &(cpt.cam_sense_len); *pbv0_ = 18; }
     cpt.cam_timeout = 0;
     cpt.cam_sense_ptr = 52;
     if (dir == 0)
