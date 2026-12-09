@@ -3,17 +3,6 @@
 .Lplt18306:
 @half 18306 183bc
 	.long internStarRec_PAL_calloc@PLT-(.Lplt18306+2-(.))
-== park/MemMgr_Free__
-@half 1840c 1847e
-.Lplt1847e:
-@half 1847e 184b8
-.Lplt184b8:
-@half 184b8 1851a
-.Lplt1851a:
-@half 1851a 18540
-	.long StarRec_PAL_memset@PLT-(.Lplt1847e+2-(.))
-	.long StarRec_PAL_memset@PLT-(.Lplt184b8+2-(.))
-	.long internStarRec_PAL_free@PLT-(.Lplt1851a+2-(.))
 == park/MemMgr_GC
 @half 1858c 1866c
 .Lplt1866c:

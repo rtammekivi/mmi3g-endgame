@@ -249,71 +249,67 @@ void MemMgr_Free__(void *mem, void *ptr)
     register MemBlock *pb __asm__ ("r10");
     register MemBlock *b __asm__ ("r2");
     char *c;
-    int w;
-    register int e1 __asm__ ("r2");
-    register int e2 __asm__ ("r1");
 
-    e1 = mem == NULL;
-    e2 = ref == NULL;
-    if (e2 | e1)
+    if (mem == NULL || ref == NULL)
         return;
-    p = mem;
     if (*ref == NULL)
         return;
-    __asm__ ("" : : "r" (found));
-    while (w = p != NULL, w & (found ^ 1)) {
-        if (p->first != 0) {
-            b = (MemBlock *)((char *)p + p->first);
-            c = (char *)b + 12;
-            if (c == *ref) {
-                p->first = b->next;
-                found = 1;
-                StarRec_PAL_memset(b, 0, b->size + 12);
-                go = 0;
-            } else {
-                c = (char *)b;
-                __asm__ ("" : "+r" (p));
-                pb = b;
-                if (b->next == 0) {
-                    c += 12;
+    p = mem;
+    if (p != NULL) {
+        while (p != NULL && !found) {
+            if (p->first != 0) {
+                b = (MemBlock *)((char *)p + p->first);
+                c = (char *)b + 12;
+                if (c == *ref) {
+                    p->first = b->next;
+                    found = 1;
+                    StarRec_PAL_memset(b, 0, b->size + 12);
                     go = 0;
                 } else {
-                    c = (char *)(b->next + (unsigned int)p + 12);
-                }
-                while (go == 1) {
-                    if (c == *ref) {
-                        c = (char *)p + pb->next;
-                        pb->next = ((MemBlock *)c)->next;
-                        StarRec_PAL_memset(c, 0, ((MemBlock *)c)->size + 12);
+                    c = (char *)b;
+                    pb = b;
+                    if (b->next == 0) {
+                        c += 12;
                         go = 0;
-                        found = 1;
                     } else {
-                        c = (char *)p + pb->next;
-                        pb = (MemBlock *)c;
-                        if (pb->next == 0) {
+                        c = (char *)(b->next + (unsigned int)p + 12);
+                    }
+                    while (go == 1) {
+                        if (c == *ref) {
+                            c = (char *)p + pb->next;
+                            pb->next = ((MemBlock *)c)->next;
+                            StarRec_PAL_memset(c, 0, ((MemBlock *)c)->size + 12);
                             go = 0;
-                            found = 0;
+                            found = 1;
                         } else {
-                            c = (char *)p + pb->next + 12;
+                            c = (char *)p + pb->next;
+                            pb = (MemBlock *)c;
+                            if (pb->next == 0) {
+                                go = 0;
+                                found = 0;
+                            } else {
+                                c = (char *)p + pb->next + 12;
+                            }
                         }
                     }
                 }
             }
+            if (!found) {
+                prev = p;
+                go = 1;
+                p = p->next;
+            }
         }
-        if (!found) {
-            prev = p;
-            go = 1;
-            p = p->next;
-        }
-    }
-    if (p != NULL && prev != NULL) {
-        if (p->first == 0 && p != mem) {
-            prev->next = p->next;
-            internStarRec_PAL_free(p);
+        if (p != NULL && prev != NULL) {
+            if (p->first == 0 && p != mem) {
+                prev->next = p->next;
+                internStarRec_PAL_free(p);
+            }
         }
     }
     if (found == 1)
         *ref = NULL;
+    __asm__ ("" : : "r" (found));
 }
 
 int MemMgr_SetGC(void *mem, int dec)
