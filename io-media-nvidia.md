@@ -1316,7 +1316,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_0814cd80` (`nvma_layer_flush.cc`, 7 halfwords: the timestamp built as `t = hi; t <<= 32; t |= lo;`; left, the
   original loads `hi` before `lo` and ors the high word first; a `frame *` local, `hi`/`lo` locals, `t = t << 32 |
   lo`, `+` and signed fields are worse; also tried: `t = t | lo`, `t = lo | t`, a `(u64)hi << 32` start, a union and
-  word stores, `-fno-strict-aliasing` dropped (35)), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy to r8; per-field
+  word stores, `-fno-strict-aliasing` dropped (35); m3: the time as an inline helper (63-125), every `+`/`^`/`*`
+  spelling, `(unsigned int)` casts, expect on the `caps` test and a 29-flag sweep; an empty `asm volatile` after the
+  `hi` load gives the original's order there but moves the rest (11): sched2 ranks the `lo` chain higher in ours), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy to r8; per-field
   copies 49 and a slot pointer local 59 are worse).
 
 ## NVMA vmix, decoder RPC and RM memory (0x814db60 on)
@@ -1694,8 +1696,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   a `Fp2Priv *p` local is needed for the head; b28: `-fno-strict-aliasing` keeps the `p->sink` load behind the
   `x16` store, and `int *len = &b->x16; *len = b->x8;` gives the whole `Write` setup, 30; left: registers in the
   error tails and the `>> 31` test, which `NV_FAILED`, `>= 0` and expect forms don't change),
-  `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
-  try), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
+  `nv_spu_clear.cc` (SjLj `FUN_08193d40`, 4 of 160: every store after the `fpc_lock` (the earlier draft stored
+  four fields before it), then a swap sweep; left, the `x542` and `c[7]` stores sit in each other's places in the
+  r0-indexed chain, and the source order that gives the original's chain (`x540, x542`, `c[0..7]`) costs 100 by
+  reallocating the zero and base registers; types, duplicated stores and `x540 = x542 = 0` don't help), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
   the last stack argument `col` to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
   register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, store orders and `-fno-rename-registers`
   don't change it).
@@ -2625,7 +2629,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   virtual base `INvDirectory`'s own vptr (0x82bef78). With the destructor in the same file D2 matches too, but
   D1/D0 store the main vptr before the virtual base's (the original the other way round).
 - Parked in `park/`: `nv_bits_get.cc` (0x8231480, 32 of 80: `cur` vs mask load order and the `bits`/`cur` registers; the refill reads `p[0] << 24 | ... | p[3]` off a local `p`, then `ptr = p + 4`; the sibling `show`'s field types, `left` decremented before `cur` is stored, `w` reused for the result, `b = bits - n` locals, `gv_mask[n] & v` and `bits >= n` don't change it), `nv_bbits_get.cc` (0x82318a0, 38: `left` reload, 4 bytes shorter; the loop bound as a local `unsigned w = 8; for (; r > w; r -= 8)` 41 to 38; the loop as `r -= 8; v |= b << r` gives the same
-  code, reusing `n` for `r` 58, Ghidra's shape with `buf` in a local 55-67). The pthread/mutex, catch-block,
+  code, reusing `n` for `r` 58, Ghidra's shape with `buf` in a local 55-67; m3: the draft without its asms in 30 loop/tail shapes (`while (r > 8) { r -= 8; ... }`,
+  `s = r - 8` temporaries, `int`/`unsigned` `left`) 41-49). The pthread/mutex, catch-block,
   NvRefCountImpl and VTT ctor functions (SjLj) are left in asm.
 
 ## Connection and UTF-16 string wrappers (0x8232000 on)

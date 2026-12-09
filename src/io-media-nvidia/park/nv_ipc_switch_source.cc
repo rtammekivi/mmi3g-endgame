@@ -185,19 +185,19 @@ int NvIpcCap:: SwitchSource(void *in_, int *res)
     c.x52 = 0;
     c.x0 = st.busy == 0;
     if (in->x12 == 0 && c.x0 > 0) {
-        c.x32 = 1;
+        c.x48 = in->x28;
         c.x20 = st.busy;
         c.x36 = in->x16;
         c.x40 = in->x20;
         c.x44 = in->x24;
-        c.x48 = in->x28;
+        c.x32 = 1;
     }
     if (in->x32 == 0 && st.busy == 0) {
-        c.x28 = 0;
+        c.x64 = in->x36;
         c.x52 = 1;
         c.x56 = 0;
         c.x60 = 0;
-        c.x64 = in->x36;
+        c.x28 = 0;
         c.x68 = in->x40;
     }
     b->b->vt->configure(b->b, &c);

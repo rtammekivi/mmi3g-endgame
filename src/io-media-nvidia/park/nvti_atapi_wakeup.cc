@@ -91,15 +91,15 @@ struct NvtiAtapiQnx {
 
 int NvtiAtapiQnx::Wakeup()
 {
-    NvtiCamPassThru cpt = { 0 };
-    unsigned char sense[18];
     NvtiIov iov[2];
+    unsigned char sense[18];
+    NvtiCamPassThru cpt = { 0 };
     int res;
 
-    cpt.cam_flags = 0xc0;
+    cpt.cam_cdb[0] = 0x1b;
     cpt.cam_sense_len = 18;
     cpt.cam_cdb_len = 12;
-    cpt.cam_cdb[0] = 0x1b;
+    cpt.cam_flags = 0xc0;
     cpt.cam_cdb[4] = 1;
     cpt.cam_timeout = 0;
     cpt.cam_sense_ptr = 52;

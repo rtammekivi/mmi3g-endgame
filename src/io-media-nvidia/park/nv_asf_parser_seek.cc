@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-cse-skip-blocks */
 
 struct NvAsfStream;
 struct NvAsfStreamVt {
@@ -86,8 +86,8 @@ int CNvAsfParser::Seek(unsigned long long p)
     }
     if (r < 0)
         return r;
-    pos = p;
     state = st;
+    pos = p;
     x32 = 0;
     return 0;
 }

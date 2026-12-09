@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -fno-if-conversion */
 /* asmtree-syms: __sdivsi3_i4=0x08045000 */
 struct fz_mmb {
     int avail;
@@ -49,8 +49,8 @@ void fz_mparser::InitMbFrame(int mb)
     }
     ctx.last = mb;
     fz_mmb *m = &ctx.mbs[ctx.pos];
-    m->avail = 1;
     ctx.col = col;
+    m->avail = 1;
     ctx.cur = m;
     int l = ctx.pos - 1;
     if (l < 0)

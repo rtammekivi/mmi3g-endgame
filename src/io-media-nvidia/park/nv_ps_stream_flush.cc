@@ -105,8 +105,8 @@ struct NvMpegPsStreamParser {
         x154 = 0;
         x15c = 0;
         x174 = 1;
-        x17c = 0;
         x184 = 0;
+        x17c = 0;
     }
 };
 
