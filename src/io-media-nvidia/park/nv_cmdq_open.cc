@@ -92,7 +92,7 @@ int fsq_obj::open(const char * const nm, int a, int b)
     fsq_item it;
     strcpy(it.name, nm);
     it.x100 = a;
-    it.x104 = b;
+    { __typeof__(it.x104) *pbv0_ = &(it.x104); *pbv0_ = b; }
     if (__builtin_expect(b == -1, 0))
         x158 = 1;
     items.push_back(it);
