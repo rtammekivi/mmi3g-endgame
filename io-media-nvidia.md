@@ -2245,8 +2245,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked `park/nv_sprm_proxy_gprm_set.cc` (`FUN_08266240`, the GPRM set/arithmetic op switch): the original keeps
   `r` (the last stack argument) in its stack slot and `g` in r13; ours gives `r` r14 and spills `g` to a frame
   slot. The original branches on `c` and `imm` one at a time, where `c == 0 && imm != 0` if-converts (`movt`,
-  `negc`, `and`); the draft has nested `if`s. Ruled out: `const` and other parameter types, `int`/`unsigned`
-  `g` and `v`.
+  `negc`, `and`); the draft has nested `if`s. The `c == 0` load tests `imm == 0` first with the GPRM read in the
+  then-arm (549 to 540). Left: the original moves `c` to r8, `op` to r11 and `b` to r14 (ours `op` r8, `c` r10, `b`
+  r13) and has no frame. Ruled out: `const` and other parameter types, `int`/`unsigned` `g` and `v`, `w` itself
+  for the loaded value (no `v`), `c == 0 && imm != 0` as one condition (551).
 - `nv_sprm_proxy_gprm.cc` (0x82667a0..0x8266840): the proxy's GPRM read and title register read, through the
   owner base at +4. Parked `park/nv_sprm_proxy_cmds_load.cc` (`FUN_08266840`, SjLj reader of `n` 8-byte commands),
   50 halfwords: `cmd = p` before `this->n = n` gives the original's register-call pool order; the original then

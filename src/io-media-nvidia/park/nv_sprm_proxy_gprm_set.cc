@@ -57,10 +57,10 @@ int pv_proxy::run(int op, int b, int c, unsigned short w, int imm, int r)
 {
     unsigned short v = w;
     if (c == 0) {
-        if (imm != 0)
-            v = pv_sprm_of(title()->disc())->get(r);
-        else
+        if (imm == 0)
             v = pv_gprm_of(title()->disc())->get(r);
+        else
+            v = pv_sprm_of(title()->disc())->get(r);
     }
     unsigned short g = gprm(b);
     int res;
