@@ -448,7 +448,7 @@ entries); the other entries of this slice were not retried.
   recompute both addresses per pass (raw 593 to 420) but still spills `i` (frame 120) and splits the bottom test
   with `cmp/pl`; `do`/`while`, a `count != 0` guard and a volatile `str` are 106-118. The r9/r10 swap of `m` and
   the info pointer from +0x160 on is untouched.
-- sDataAccess_Common_RespCB (08064738, 1882 of 1906 halfwords, ~500 op lines): a strcmp
+- **Hard-parked.** Rounds a23, a24, a40, a41, a42, a43. sDataAccess_Common_RespCB (08064738, 1882 of 1906 halfwords, ~500 op lines): a strcmp
   chain over 13 system call names. Frame (`char buf[200]` at 0, the handlers' address-taken locals in chain order,
   `ret` spilled to 0x13c last) matches with the result handlers (IrmcPull, PbftpPull, the aborts, ServiceWrite,
   OppPush, PbapPull) written as blocks in the function that store `ret = 1`, and the four read handlers
@@ -526,7 +526,7 @@ entries); the other entries of this slice were not retried.
   `ret` declared at the callback top tried.
   Round a30: the Ghidra decompile has the draft's structure (the free-slot tests compare against the loop
   bound recomputed at the end of each iteration); not rewritten.
-- PB_GcfMsgMgr_Call_GetPhonebookCB (08055794, C in out/wip/pss-low8, sPhonebook_GetPhonebook and
+- **Hard-parked.** Rounds a19, a20, a21, a41, a42, a43. PB_GcfMsgMgr_Call_GetPhonebookCB (08055794, C in out/wip/pss-low8, sPhonebook_GetPhonebook and
   sPhonebook_GetSortId inlined): the original keeps `sortId` in a frame slot (@8, written through `&sortId` in r12
   for JAPAN/CHINA/KOREA, so the frame is 36 bytes) and spills GetSortId's `ret` (@32); ours turns `sortId` back
   into a register, drops the EUROPE store and puts `ret` in r12. A pointer local, a `const` parameter, a
@@ -570,7 +570,7 @@ entries); the other entries of this slice were not retried.
   Asm-run sweep: 466 to 438.
   Flag/expect sweep: `max-cse-path-length=5` with an expect on the MutexWait test gives 151 aligned lines but 466
   raw.
-- sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
+- **Hard-parked.** Rounds a25, a26, a27, a35, a43. sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
   copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
   rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.
   The draft in out/wip is 157 of 192 halfwords; `break` instead of the early `return 1` (the `return 1` after the
@@ -780,7 +780,7 @@ entries); the other entries of this slice were not retried.
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.
-- bt_hciEventIn (081ea838, C in out/wip/rp2-btcore with its btstack.h diff naming `aclMtu`/`scoMtu`/`bufCmd`/`f241e`,
+- **Hard-parked.** Rounds a5, a33, a37. bt_hciEventIn (081ea838, C in out/wip/rp2-btcore with its btstack.h diff naming `aclMtu`/`scoMtu`/`bufCmd`/`f241e`,
   86 of 386 aligned lines): HCI event dispatch. Case order 19, 3/44, 5, 15 (`q++`, falling into) 14, 16/26, 0xff; the
   completed-packets loop as `for (j = 0; j < n; j++)` over `q + j * 4` (loop.c makes the `dt` counter and pointer);
   the Read Buffer Size reply as a helper with an `if (*r == 0) { ... } else kick` body; the tail's event struct in a
@@ -794,7 +794,7 @@ entries); the other entries of this slice were not retried.
   Round a37: out/wip/unpark-pss-a37/hev holds the draft with a `btstack.h` that has the diff applied to the current
   header (copy it to a `d/` beside lt.py to score): 369 raw, 86 aligned, off from the entry (ours keeps `q` in r2
   and builds `q + 2` in r10 where the original has r3 and r11). Not worked further.
-- sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
+- **Hard-parked.** Rounds a30, a36, a37, a39, a40, a41, a42, a43. sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
   in r9; `if (c) goto yes; goto no;` with shared `yes`/`no` returns keeps the nil/UUID/text tests branchy (plain
   `return 1/0` pairs become `movt`/`subc` store-flags; the original has none). Left: the original returns straight
   into the epilogue with `r0` in delay slots (`bt.s; mov #0,r0; bra; mov #1,r0`) and gives the loop's `return 0`
