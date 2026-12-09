@@ -107,11 +107,15 @@ int mp4_es_desc_read(Mp4EsDesc *self, Mp4Stream *in)
     }
     if (ocr_flag) {
         GET16(self->ocr_es_id)
+        if (self->bytes_read >= self->size)
+            goto bail;
+        goto body;
     }
     for (;;) {
         Mp4Desc *desc;
-        if (__builtin_expect(self->bytes_read >= self->size, 0))
+        if (self->bytes_read >= self->size)
             break;
+body:
         err = mp4_parse_desc(in, &desc);
         if (err)
             goto bail;

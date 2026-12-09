@@ -784,8 +784,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Atoms (0x8137060 on): create/destroy/serialize/calcSize often need strict aliasing while createFromInputStream
   needs `-fno-strict-aliasing`, so one atom splits into two objects at the read function; sibcall use also differs per
   file. GET16/GET32 into a local go through `u8 *d_ = (u8 *)&dst`. Parked: `FUN_08135740` (ES descriptor read,
-  `park/mp4_es_desc_read.cc`: unrotated loop, err/val swap; the firmware predates the 2000 `streamDependenceFlag`
-  code, and the 2012 upstream shape is worse).
+  `park/mp4_es_desc_read.cc`, 14: the OCR path ends in its own copy of the loop test falling into the body, 139 to
+  14; the firmware predates the 2000 `streamDependenceFlag` code, and the 2012 upstream shape is worse). Left in it
+  and in `mp4_object_desc_read.c`: the copied test's compare issued before the `bytes_read` store (in ours
+  crossjumping leaves the block ending in a jump to the shared `bt`, so sched2 ranks the compare higher), the
+  loop-bottom test's registers and a few case-arm renames.
   Subclass fields loaded before the `bytes_written`/`size` store need strict aliasing and a type outside `u32`'s alias
   set (`long`); reads keep stream order under strict aliasing with the stream ptr as `u32`. A volatile `__asm__ ("" : : "r" (bytes_to_read))` before the loop's `goto again` orders the `bytes_read` store ahead of the `sub`
   (`mp4_ftyp_read.cc`, `mp4_j2k_bpcc_read.cc`); a volatile asm is a scheduling barrier and adds a reference with no code. bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
