@@ -1006,7 +1006,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   original's 0xbc and #67 constants both in r0 cannot come from tick order (the second would see r0 just ticked).
 - Tried in b18: a greedy one-at-a-time operand flip of every comparison (`a < b` to `b > a`, `==`/`!=` operands
   swapped) over every draft from `FUN_080e9260` on and the NVRM, DVD-file and video-player drafts moved the video
-  player select (47 to 6), ASF seek (98 to 86), the index merge, the PS private dispatch, the PS put packet, the MP4
+  player select (since matched), ASF seek (98 to 86), the index merge, the PS private dispatch, the PS put packet, the MP4
   fill and the two big PS parser drafts by a little, nothing else. A pool check of every draft against the
   firmware words (masked where ours has a relocation) found a wrong pool constant. TS put audio, Parse and
   mpa start (2, 18, 2) were not retried.
@@ -2524,10 +2524,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the original base register. The asm splits around 0x8208f46..0x82095e0 are off; check those objects with
   `FN=`/`ADDR=`. The asm file `FUN_08208f46.S` holds only `FUN_08209080` (parked `nv_vplay_load.cc` below), as
   `FUN_081e32c0.S` holds only `FUN_081e3320` (temporal direct): both file names are region starts, not functions.
-- Parked in `park/`: `nv_vplay_sel.cc` (`FUN_08206160`, 6 of 304: the change tests are `arg != n || a !=
-  this->a || ...` and `c != this->c` with the parameters on the left, 47 before; left the `t.Set` address in r2
-  and `&t` in r13 where the original has them the other way round, a regrename choice that a `NvHmsf &` or
-  pointer local, the stores after `Set`, their reverse order and an empty asm don't flip), `nv_vplay_find.cc`
+- Parked in `park/`: `nv_vplay_find.cc`
   (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation),
   `nv_vplay_load.cc` (`FUN_08209080`: `this+0x33c` kept live), `nv_vplay_spans.cc` (0x8209500/0x8209680, 17 halfwords
   each: `*start` stored in each arm keeps `s - base` behind its branch; left, sched2 moves `e -= base` above the

@@ -6,7 +6,7 @@ struct NvHmsf {
     unsigned char f;
     NvHmsf();
     NvHmsf(const NvHmsf &o);
-    void Set(unsigned char h, unsigned char m, unsigned char s, unsigned char f);
+    NvHmsf &Set(unsigned char h, unsigned char m, unsigned char s, unsigned char f);
 };
 
 struct gl_Out {

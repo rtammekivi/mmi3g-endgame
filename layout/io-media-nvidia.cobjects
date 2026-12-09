@@ -1926,6 +1926,7 @@
 08205bc0 src/io-media-nvidia/nv_vid_cfg_set.cc
 08205f20 src/io-media-nvidia/nv_region_mask_ifo.cc
 08206040 src/io-media-nvidia/nv_vplay_a.cc
+08206160 src/io-media-nvidia/nv_vplay_sel.cc
 082063c0 src/io-media-nvidia/nv_vplay_time.cc
 08206540 src/io-media-nvidia/nv_vplay_range.cc
 08206660 src/io-media-nvidia/nv_vplay_set.cc

@@ -1321,6 +1321,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   stays r0 only when none is free; an address chain in r1-r7 dies at the call and can take any free register by
   tick, r0 included. A `jsr @r0` with a call-saved register free in the original therefore had another register
   before regrename (io-media-nvidia `nv_ts_put_audio.cc`, still parked).
+  The reverse, a `jsr` through a call-saved register where ours uses a scratch one (and a neighbouring chain
+  the other way round), is a callee whose result is ignored but not `void`: declare its real return type
+  (`NvHmsf &Set(...)`, io-media-nvidia `nv_vplay_sel.cc`).
   An empty then-arm, `if (err == 1002) ; else { trace; r = X; }` for `if (err != 1002) { ... }`, also reorders
   the pre-bbro blocks with the same final layout: it fixed a whole trace block's renames
   (`park/nedl_worker_idle.cc`, 220 to 192).
