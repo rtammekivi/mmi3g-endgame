@@ -80,7 +80,7 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out) __asm__("FUN_08130b80");
 int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
 {
     Mp4Rates rates = mp4_aac_rates;
-    int err;
+    register int err __asm__("r7");
     Mp4Entry *e;
     err = -2;
     if (out == 0)
@@ -103,12 +103,12 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
             idx = ((p[0] & 7) << 1) | ((p[1] & 0x80) >> 7);
             if (idx == 15) {
                 out->channels = (p[4] & 0x78) >> 3;
-                p = dsi->data + 1;
+                char *q = dsi->data + 1;
                 {
-                    char a0 = *p++;
-                    char a1 = *p++;
-                    char a2 = *p++;
-                    out->rate = ((unsigned char)(a0 << 1) << 16) | (a1 << 9) | (a2 << 1) | ((*p & 0x80) >> 7);
+                    char a0 = *q++;
+                    char a1 = *q++;
+                    char a2 = *q++;
+                    out->rate = ((unsigned char)(a0 << 1) << 16) | (a1 << 9) | (a2 << 1) | ((*q & 0x80) >> 7);
                 }
             } else {
                 u32 ch = (p[1] & 0x78) >> 3;
