@@ -98,21 +98,19 @@ int nv_gr_init(nv_gr *g)
     NV_OUT(f, 3);
     NV_OUT(f, 4);
     NV_OUT(f, 0);
-    nv_fifo_kick(f);
-    nv_gr_surf_ops *surf = (nv_gr_surf_ops *)((char *)g + 124);
-    nv_gr_sync_ops *sync = &g->sync;
-    ops->bind = nv_gr_bind;
-    sync->set_dst = (void *)pb_set_dst;
+    { register void (*k)(nv_fifo *) __asm__ ("r0") = nv_fifo_kick; __asm__ ("" : "+r" (k)); k(f); }
     ops->load = (void *)nv_gr_load;
-    ops->submit = (void *)nv_gr_submit;
+    g->sync.set_dst = (void *)pb_set_dst;
+    unsigned fl = ops->flags;
+    ops->bind = nv_gr_bind;
     ops->store = (void *)nv_gr_store;
-    surf->f8 = (void *)nv_gr_surf8;
-    surf->fc = (void *)nv_gr_surfc;
-    surf->f10 = (void *)nv_gr_surf10;
-    surf->f30 = (void *)nv_gr_surf30;
-    sync->release = (void *)pb_sync_release;
+    ops->submit = (void *)nv_gr_submit;
+    ((nv_gr_surf_ops *)((char *)g + 124))->f8 = (void *)nv_gr_surf8;
+    ((nv_gr_surf_ops *)((char *)g + 124))->fc = (void *)nv_gr_surfc;
+    ((nv_gr_surf_ops *)((char *)g + 124))->f10 = (void *)nv_gr_surf10;
+    ((nv_gr_surf_ops *)((char *)g + 124))->f30 = (void *)nv_gr_surf30;
+    g->sync.release = (void *)pb_sync_release;
     g->ready = 1;
-    ops->flags |= 1;
-    __asm__ volatile ("" : : "r" (handle));
+    ops->flags = fl | 1;
     return 1;
 }
