@@ -50,6 +50,7 @@ object numeric .text 00020bb4 00020c5c
 object get_field_ptr2 .text 00023a90 00023afc
 object release_box .text 00024a28 00024ac8
 object vec_new .text 00024ac8 00024b40
+object vec_new2 .text 00024e04 00024e7c
 object release_obj .text 00025ca8 00025d10
 object deref_call .text 00025d10 00025d40
 object release_box2 .text 000269fc 00026a4c
