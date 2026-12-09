@@ -240,6 +240,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `-fno-loop-optimize` with that block matching confirms it. Reach the exit through a label so nothing moves:
   `if (!failed(r)) goto keys;` and `continue; keys: x = 1; break;` at the loop end, or the exit as the else arm,
   `if (a || b) { ... } else { x = 1; break; }` (io-media-nvidia `nv_file_dvd_auth_open.cc`, 330 to 113).
+- **A join block that inherits a reload**: reload forgets its registers at every label, so a block with two
+  predecessors that still uses a reload register both of them set (`mov.l @(12,r2),r3` off the `sp + 64` base of the
+  store before it) was written once per predecessor, each falling through from its own store, and crossjumping
+  merged the copies after reload: `if (failed(r)) { if (!retry()) return r; } else { r = g(); if (!failed(r))
+  break; if (!retry()) return r; }`. The `else` label also gives `g()` its own call-site store in SjLj code
+  (`nv_file_dvd_auth_open.cc`, 113 to 9).
 - **Volatile globals**: a byte the original stores early and whose `bra` delay slot gets the next block's load instead (dbr skips a volatile store) is a `volatile` object: obex_connected's `*(volatile unsigned char *)&obex_btState = ev;`. A dead store the original keeps (`o->mapped = 0;` before `o->mapped = 1;`) with the other field stores between them in source order is a struct of `volatile` fields (`nvma_rm_heap_create.cc`).
 - **Byte stores sunk below independent insns**: a header byte store (`f[1] = len + 2`) the original issues late,
   after the next field's address and the following test, where ours issues it right away, is a store through a

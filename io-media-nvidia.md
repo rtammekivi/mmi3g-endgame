@@ -151,7 +151,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   depends on every earlier reload in insn order; the arms flipped to `if (ok) { ... } else { ... }` give 407.
   `self` as a copy of a `self0` parameter after the locals (with `s` set after it or not) gives 542.
   Unget per arm with direct returns (608), reference locals for the three `sched` notify blocks and for `sent`
-  (192-193) and the flipped `nv_sem_get` test (614) do not help.
+  (192-193) and the flipped `nv_sem_get` test (614) do not help. `nv_sem_unget` written into both arms of the
+  `err == 1002` test (231), an empty then-arm on the `nv_parse_id` test (192) and the `nv_sem_count` test
+  duplicated into the parse-failure arm (343) don't either.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -222,6 +224,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (either one pinned to r0-r7), `new char[0x2000]`/`new char[t->size]` and a `char *b` result local stay at 13-26.
   r0 pins on the trace pointer, level or string (13/23/24), an r0-pinned `nv_vip_start` result, `throw()` on
   `nv_trace_print` or `nv_vip_start` and a `ret` local stay at 13.
+  The clear block written into both arms of the print test (to be crossjumped, 144 at a 32-halfword larger size:
+  the copies differ after reload and stay apart), `if (!self->clear) return 0;` (13) and split early returns per
+  arm (203) don't help.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 99 of 688 halfwords, same size.
   `fill = 0` declared before `v->mode = m` (99, its zero stores the rect's `p0`), set under
   `__builtin_expect(..., 1)`, the sub rect stores `p0.x, p0.y` then `p1` through `nv_point *q1 = &t.p1`, and the
@@ -256,7 +261,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   or `x218` 376+. In its sched2 dump the `p0.y` store goes first because the `r3` it uses is reset for the 0x1fc
   base right after (anti-dependence, higher priority); the original issues `p0.x` first.
   A reference local for the mixer, a `ret` local, an empty then-arm on `running` (99) and `else fill = 0` (565)
-  do not help.
+  do not help; nor do the two bar-rect `set_a`/`set_b` pairs as one `goto` tail (385) or empty then-arms on the
+  `shown` and `sink` tests (99).
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
@@ -825,8 +831,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   element a user-declared empty destructor to keep the `_Destroy` loop; the iterator `operator+` takes `const int &`
   (the extra `secondChild` copy); a virtual whose result is ignored returns `void`. Export through a free function
   with an `__asm__` label that calls the inline member.
-- `FUN_080aa8c0` (CD CAM READ(10), `src/io-media-nvidia/park/cd_read10.c`, 287 of 448 halfwords, 122
-  register-normalized instructions): the block layout and the twelve address spill slots now match. The sense
+- `FUN_080aa8c0` (CD CAM READ(10), `src/io-media-nvidia/park/cd_read10.c`, 285 of 448 halfwords, 142
+  register-normalized lines, from 154 with `if (r == 0 || !d->retry_once) continue;`): the block layout and the twelve address spill slots now match. The sense
   switch has an explicit `case 0` (the original's 4-entry jump table), the error callback test is
   `__builtin_expect(cb != 0, 0)` (no-callback trace falls through), and that brought GCSE's hash table to 63 buckets,
   which orders the `p + 64`..`p + 105` slots like the original (C-BYTE-MATCH.md). Left: the preheader schedule (the
@@ -836,7 +842,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `return`, the expect on `r == 0` or the trace guard and dropping `-fno-thread-jumps` don't help; nor does an
   `int` on_err slot. Copies of `d`, `lba` or both after the locals (`atapi_send_cmd.c`'s rotation) give the same
   code: the slots already match and cse folds the copies.
-  The two success returns reached through labels at the loop end or after the loop (288-295) do not help.
+  The two success returns reached through labels at the loop end or after the loop (288-295) do not help, nor
+  do the `break`s as `goto out;` (287), the retry exit as `if (r != 0 && d->retry_once) { ...; break; }` (285),
+  an `else` arm for the no-callback trace (287) or dropping `case 0` (343, shorter).
 - `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`, 88 halfwords, ~38 register-normalized
   instructions, from 62; on_err as an `int` slot took it from 95): the byte stores go in the original's order with the CDB in index order but `cdb[9]` third
   (as in READ(10)). Left: the original copies `p` to r8 early and builds every `p + N` from r8 (`p + 96` into r4 itself),
@@ -850,7 +858,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `cdb[0]` stored through the parameter, and the call argument rebuilt from `&d->pt.cdb[0]`, give the same code.
   Direct returns per arm, r0 pins on `r` or the sense key, the error callback as a `goto` tail (100), a
   non-`const` `d` (121), `cdb[0]` through a pointer local (111-122), SWAP24/SWAP32 or `dlen` computed after the
-  first CDB stores (114-131) and a `memset` call (88) do not give a block-0 pseudo r4.
+  first CDB stores (114-131) and a `memset` call (88) do not give a block-0 pseudo r4; nor do a `d0` parameter
+  with `d = d0` and `cdb[0]` stored through `d0` or a `d0->pt.cdb` local (121-135), `cdb[0]` through a
+  `(char *)d + 96` cast (111) or stored right after the `memset` (120).
 - `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 181 of 544 halfwords,
   ~46 register-normalized instructions, from 234/~80): the hoisted `this + 60/67/80/112` spill slots now match.
   The parameter is `self0`, copied to `self` after `int n, ok, good, r;` at the top, which moves `self`'s pseudo
@@ -877,7 +887,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   status != 1; if (!(ok & good))` gives the `negc` but tests `ok` in r10 (265); `!(ok & (status != 1))` (367),
   the same with `ok = 1` after the retry block (324) and `((status != 1) & 1) == 0` (181, folded) don't.
   Exits reached through labels at the loop end (`continue; tmo1: ...` for the reopen timeout 180, the other
-  exits 181) and shared tails after the loop (181-307) leave the register cascade from +0x3a as is.
+  exits 181) and shared tails after the loop (181-307) leave the register cascade from +0x3a as is. The status
+  test written into both arms of `ok <= 0` (`if (status == 1) return 0;` after the retry block and `else if
+  (status == 1)`/`else if (good)`, or an `ok > 0` arm first) gives 213-322.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
@@ -1558,32 +1570,30 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help).
 - Parked: `FUN_081961c0` (0x81961c0-0x8196980, SjLj, LSDA 0x837d0c4), draft
-  `park/nv_file_dvd_auth_open.cc` (113 of 992 halfwords, all register and reload choices): `CFileDvd::Open(path, unsigned
+  `park/nv_file_dvd_auth_open.cc` (9 of 992 halfwords, one regrename pick): `CFileDvd::Open(path, unsigned
   char layer, int x)`, the `f0` of `nv_file_dvd_open.cc` (same class layout) with `NVMEDIA_RETRY_TIMEOUT` (default
   30), `m_path = path`, `m_x1c = 0`, then a `for (;;)` over the CSS object at +8 (slot 0 open with `m_path.c_str()`,
   4 protected, 2 auth with layer/x, 5 keys, 13 can-retry, 1 close) timed by `clock_gettime` (`puts` on failure,
   `0x8000000a` past the timeout, the "Open retrying Authentication" trace), and after the loop `m_x14->` slot 10 with
   `m_x1c` and `ReadVds`. The loop tests `!IsProtected()` first with the can-retry/close/break inside and the
-  auth/keys path in the else arm, which puts the protected path out of line as in the original (674 before);
-  The frame matches (`#-76`) with no `ret` local at all (every `return` returns its value, so the stores go to
-  the return slot at 72); `m_x14` through a reference local `NvPtr<INvRc> &f` for the open-file test (the
-  original builds `this + 20` in the test block); the not-protected arm as `if (CanRetry()) { } else { Close();
-  break; }` (the label gives the `Close` call-site store, 667 to 328); `CanRetry` `throw()` (no store before
-  either call, though one is a jump target). `m_css` slot 0 is `(0, path)` in the original too (`r5` 0, `r6` the
-  `c_str()`), so `DvdCss` is right. The `m_x28 = 0; m_map.clear()` block (`this` reloaded into r3, `&m_map`
-  spilled r0-indexed) needs the keys success out of loop.c's reach: as `if (!FQ_FAILED(r)) { m_x1c = 1; break; }`
-  loop.c moves that exit block to the barrier before the `m_x28` block (C-BYTE-MATCH.md), whose two reloads turn
-  the round-robin so `this` lands in r0 (330); `goto keys;` with `keys: m_x1c = 1; break;` after a `continue;`
-  at the loop end keeps it in place (113, with `int Close()` and the `NvTraceInit` placement-new trace init).
-  Left, all reload round-robin: the `0x8000000a` return store (if-converted before the timeout jump) gets an r0
-  base and becomes `mov #72,r0; @(r0,r15)` where the original keeps `sp + 64` in r4; the trace init's `0x2000`
-  goes through r5 and a copy to r4; the `-1` call-site value before `SetCss` sits in r14; and the original stores
-  the call site again before `GetKeys`, which only label forms give (`if (FQ_FAILED(r)) goto retry;` 140,
-  an empty then-arm on the `Auth` test 518 with a 16-halfword shorter layout). The `||` form `if (FQ_FAILED(r)
-  || FQ_FAILED(r = GetKeys())) { retry } else { m_x1c = 1; break; }` also keeps the block (129).
-  `void Close`, plain trace stores, expects on both tests, the `f` reference, the not-protected arm form, `t0`/`t1`
-  declaration places and orders, a block-local `ret`, `r = 0x8000000a` (156) and swapped timeout compares don't
-  beat 113.
+  auth/keys path in the else arm (the protected path out of line as in the original); no `ret` local (frame `#-76`,
+  return slot at 72); `m_x14` through a reference local `NvPtr<INvRc> &f` for the open-file test; the
+  not-protected arm as `if (CanRetry()) { } else { Close(); break; }`; `CanRetry` `throw()`; `int Close()` and the
+  `NvTraceInit` placement-new trace init.
+  The auth arm is `if (FQ_FAILED(r)) { if (!CanRetry()) return r; } else { r = GetKeys(); if (!FQ_FAILED(r))
+  break; if (!CanRetry()) return r; }`: each `CanRetry` copy follows its own `r` store and inherits the `sp + 64`
+  base (`mov.l @(12,r2),r3`), and crossjumping merges the two; the `else` label gives the `GetKeys` call-site store.
+  The other loop exits are `goto out;` and the keys success a plain `break` onto `m_x1c = 1; out:` after the loop,
+  which leaves the keys block in place without loop.c moving it (113 with the shared tail, 9 with both).
+  Left: before `SetCss` the original has the call address in r14 and the `-1` call-site value in r0, ours the
+  other way round. By `-dn` the call-address chain (r2 after greg) is processed first and takes r0, then the `-1`
+  chain (r1) r14; the original's r0 must have been busy over the call address's range, which needs the `m_x1c`
+  argument load (and its `this` reload through r0) after the call-address load, where expand_call loads it first.
+  `int k = m_x1c;` before the call (or the call as an inline `NvPtr::SetCss(int on)` wrapper) does give the
+  original's `mov #-1,r0`, but `k` then lives across the `operator->` assert branch, gets no REG_EQUIV and is
+  spilled to its own slot (frame `#-80`, 86); the original reloads it from `this + 28` without a slot.
+  `long`/`unsigned` on `m_x1c` or the parameter, a `p`/`k` local in either order (10-86), `m_x1c != 0` (45), a
+  pointer to member (328) and `throw()` on `SetCss` (16) don't do it.
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
