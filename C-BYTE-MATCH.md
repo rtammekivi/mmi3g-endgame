@@ -150,6 +150,21 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   table's size from an environment variable shows it without padding. Over 60 io-media-nvidia q3.3 drafts the PRE
   pseudos came out permuted across sizes 11-99 and not one count moved; it only pays where a
   hoisted value is spilled or ties another pseudo in global's order.
+  The dump is taken after cse and jump, so dead stores, local copies cse folds and other tree-level spellings
+  (`_Bool`/`char` locals, a pointer local for a repeated `p->q`, `!x` for `x == 0`) leave the count alone; in C a
+  `static inline` wrapper around `if (f(...) == -1) g(...);` adds one insn per use without changing the code (the
+  C++ tree inliner adds none). For `(plus (reg R) (const_int K))` the hash value is a constant plus `R + K`
+  (`17619 + (R - 170) + (K - 80)` under q3.3), so for the original's order you can list, per bucket count, the
+  base regnos that give it, and pick the pair (count, regno) the source can reach: the parameter itself (regno
+  159) at 83 buckets instead of a `self0` copy (170) at 79 (`atapi_send_cmd.c`, 96 to 86 halfwords).
+  GCSE does not run at all in a function that calls setjmp (`gcse_main`), which includes every SjLj C++ function
+  with a landing pad: no `Expression hash table` line in its `-dG` dump, so neither the count nor the base regno
+  steers anything there.
+- **A constant kept in its own callee-saved register for later stores**: the original sets `mov #1,r9` before a
+  call and stores r9 for several later `= 1` stores; ours reused a register that a jump equivalence says holds 1
+  (the loaded `result` after `if (result != 1) return ...;`). An assignment of the constant to a variable right
+  after the test (`ok = 1;`) makes cse substitute that variable for the later 1s (io-media-nvidia
+  `atapi_send_cmd.c`).
 - **Callee-saved registers rotated over several loop variables**: one index reused by two loops, or one pointer
   reused by two walks, sums their references and live ranges into one pseudo and moves it up global's priority
   order; give each loop its own variable (`event_routes.c`: `k`/`n` and `s`/`p`, 78 to 0, with the in-place
