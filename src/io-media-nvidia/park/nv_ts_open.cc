@@ -69,7 +69,7 @@ struct NvTsSrc {
 
 int nv_file_seek(void *f, unsigned long long pos) __asm__("FUN_0819bca0");
 int nv_file_open(void *f, void *arg, unsigned long long *size) __asm__("FUN_0819be60");
-int nv_file_read(void *f, int size, int x, unsigned char *buf, int *len) __asm__("FUN_0819cb20");
+int nv_file_read(void *f, unsigned long long n, unsigned char *buf, unsigned long long *got) __asm__("FUN_0819cb20");
 int nv_ts_find_pcr(NvTsSrc *s, unsigned long long pos, long long *pcr) __asm__("FUN_080e9c60");
 int nv_ts_find_sync(NvTsSrc *s, unsigned char *buf, unsigned len, unsigned long long *off) __asm__("FUN_080e9a80");
 int nv_ts_restart(NvTsSrc *s, void *arg, int x) __asm__("FUN_080ea5e0");
@@ -87,14 +87,14 @@ int nv_ts_open(NvTsSrc *s, void *arg)
     if (NV_FAILED(r))
         return r;
     unsigned char buf[0x238];
-    int n;
+    unsigned long long n;
     s->i.type = 0xff;
-    r = nv_file_read(s->file, 0x238, 0, buf, &n);
+    r = nv_file_read(s->file, 0x238, buf, &n);
     if (NV_FAILED(r))
         return r;
     if (!nv_ts_find_sync(s, buf, n, &s->i.first))
         return 0x80000018;
-    s->i.last = (s->i.size - s->i.first) / 188 * 188 + s->i.first - 188;
+    s->i.last = s->i.first + (s->i.size - s->i.first) / 188 * 188 - 188;
     int found = 0;
     unsigned long long end = s->i.first + 0x1cafc0;
     if (end > s->i.last)
