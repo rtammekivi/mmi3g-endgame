@@ -1873,26 +1873,10 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
 - `out/fp_lsda.py SRC.cc ADDR` compares an object's LSDA with the firmware. A SjLj lock ctor/dtor without `throw()`
   gets the call-site -1 stores; a notify-scope `Notify` must return `int`. The decoder assign
   (`nvdec_base2_assign.cc`) keeps the `shld` test of the sink's result from an `NV_FAILED` on the base call's
-  result before it. Parked in `park/`: `nvdec_base2_close.cc` (`FUN_081923c0`, 38: sink load order; b26: an early-return or a single error tail is 62-98;
-  b27: `NV_FAILED` on both tests is 38, the `Write` arguments inline or the `b->x16` store after the locals 57-79,
-  a `Fp2Priv *p` local is needed for the head; b28: `-fno-strict-aliasing` keeps the `p->sink` load behind the
-  `x16` store, and `int *len = &b->x16; *len = b->x8;` gives the whole `Write` setup, 30; left: registers in the
-  error tails and the `>> 31` test, which `NV_FAILED`, `>= 0` and expect forms don't change; b30: the no-sink
-  tail in an `if (0) { nosink: ... }` block at the top of the sink arm, reached by `goto`, renames that tail
-  before the write block and fixes the sink test, the `>> 31` test and the data test, 14; left: the call and vptr
-  registers of the Data, Underrun and Error tails; `if (0)` placements of those three tails (915 variants) are
-  21 or worse; b33: asm uses of `m` after the Data and Underrun calls, 9; left: the Data tail's call address
-  renames to r9 where the original reuses `m`'s r10 once it is copied to r4, and the Underrun/Error tails follow;
-  the Data and Underrun arms in either order, with `else` or as early returns, are 11-35; b35: without the Data
-  tail's asm use of `m`, its `fp2_base_err` address still takes r9 (r10 is free but older-ticked registers win)
-  and the Error tail takes r10 (16); without the Underrun one, 11; an r0 tie over the Data tail's `fp2_base_err`
-  result is 33; `nothrow` on any callee changes nothing; b36: the Data, Underrun, Error and no-sink `fp2_base_err`
-  vcalls through an r0-r14 pinned vptr, with and without the asm uses of `m`, are 9-14; b38 (3, in the draft): the
-  no-sink tail as an expected-false early return and the two error tests merged into one expected-false `||`
-  (`NV_FAILED(err) || (unsigned)(b = r->buf, ..., err = fp2_sink_write(...)) >> 31`, a comma expression for the
-  `Write` setup) with no asm uses; left: the Underrun tail's vptr and call address (r7/r6 for r6/r5), the chains
-  are renamed after the Data tail's, which ticks r5; Underrun first in the source moves it ahead in the layout
-  (12-23), `else` forms, expects on the `x16` test and asm uses of `m` are 3-6), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`, 171: the colour
+  result before it. The decoder Data handler (`nvdec_base2_data.cc`) merges its two error tests into one
+  expected-false `||` (a comma expression for the `Write` setup) and declares the error sink's `Data` `void`:
+  an `int` result tied the slot load to r0, so the `this` copy that cprop later deletes took a tick in r5 and
+  the Underrun tail renamed one register up. Parked in `park/`: `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`, 171: the colour
   word is the by-value `fo_nibs` bitfield struct the device forwarder 18 draft passes, read as `col.n3` etc.; the
   original copies the last stack argument to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
   register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, a `col` local, store orders and `-fno-rename-registers`

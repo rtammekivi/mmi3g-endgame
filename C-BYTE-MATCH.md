@@ -2499,7 +2499,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`r0 = r5; r12 = r0`) renames into r1 at tick 0, cprop leaves only `mov r5,r12`, and every later pick that
   ties on tick 0 goes one register further. The same body written out in the caller has no copy
   (io-media-nvidia `nv_asf_parser_qwords.cc`, 10 to 0, after rounds of pins and loop shapes). Such copies show
-  in `.rnreg` as chains whose register never appears in the output.
+  in `.rnreg` as chains whose register never appears in the output. A vcall whose slot load sits in r0 before
+  renaming (the call address tied to an `int` result) needs `this` copied out of r0 first, and that copy ticks
+  too; declaring the virtual `void` when its result is unused removes it (`nvdec_base2_data.cc`, 3 to 0, where
+  block-order replays found no fit).
   `out/wip/unpark-iom-b39/rnsim.py` replays regrename over the `.flow2` RTL (`-da`) exactly as `regrename.c`
   does (liveness from `merge_overlapping_regs`, REG_DEAD notes left naming the old register), in any block order
   and with chains dropped or forced (`--drop`, `--force`, `--dropsearch`, `--search`); `want.py` reads the
