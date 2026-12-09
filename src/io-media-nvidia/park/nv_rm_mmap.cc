@@ -107,10 +107,12 @@ void *nv_mmap(int fd, unsigned int region, unsigned long long off, unsigned int 
             phys = &c->dev->fb_phys;
             __asm__ ("" : "+r" (phys));
         r = mmap_device_memory(0, len, 0xb00, 65, *phys + off);
+        __asm__ volatile ("" : : "r" (len));
         break;
     }
     case 14: {
         char *name = (char *)malloc(32);
+        __asm__ volatile ("" : : "r" (name));
         sprintf(name, s_shm_fmt, id);
         int sfd = shm_open(name, 2, 0777);
         if (sfd >= 0) {

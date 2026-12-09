@@ -77,12 +77,13 @@ nvma_chan *nvma_chan_alloc(nvma_rm_dev *d, unsigned int size)
         if (nvma_send(15, n, sizeof(n))) {
             memset(m, 0, sizeof(m));
             m[0] = d->client;
-            { __typeof__(m[1]) *pbv0_ = &(m[1]); *pbv0_ = d->handle; }
+            __typeof__(m[1]) *pbv0_ = &(m[1]); *pbv0_ = d->handle;
             m[10] = 1;
             m[8] = 0xf00;
             m[2] = 3;
             m[13] = h;
             nvma_rm_free(12, m);
+            { int z_; __asm__ volatile ("" : "=z" (z_)); }
             free(c);
             nvma_error = 2;
             return 0;

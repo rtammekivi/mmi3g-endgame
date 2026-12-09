@@ -80,6 +80,7 @@ void gf_render_ent(gf_r *r, gf_ent *e)
             gf_msleep(1);
     }
     r->last = r->cur;
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     r->h = 576;
     r->w = 720;
     r->used[r->last] = 1;
@@ -93,6 +94,7 @@ void gf_render_ent(gf_r *r, gf_ent *e)
         r->cur = 0;
     if (s->mode & 4) {
         gf_render_area(r, e, &r->h);
+        __asm__ volatile ("" : : "r" (e));
         return;
     }
     if (s->mode & 0x200) {

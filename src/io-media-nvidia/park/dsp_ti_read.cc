@@ -73,7 +73,7 @@ struct DspStream {
     short x9c;
     short pad9e;
     int xa0;
-    int state;
+    long state;
     unsigned int remain;
 };
 
@@ -202,12 +202,14 @@ int dsp_codec_read(DspWatch *w, DspCodec *c, char *dst, unsigned int *plen)
         else
             avail = 0;
         if (avail > 7) {
-            unsigned int remain = s->remain;
+            unsigned int remain;
             if (remain == 0) {
                 dsp_ring_read(c, (char *)hdr, 8);
                 remain = hdr[1];
                 s->state = hdr[0];
             }
+            else
+                remain = s->remain;
             int state = s->state;
             if (state == 1) {
                 unsigned int n = remain > avail ? avail : remain;
@@ -219,8 +221,8 @@ int dsp_codec_read(DspWatch *w, DspCodec *c, char *dst, unsigned int *plen)
                 got += m;
                 s->remain = remain;
             } else if (state == 2) {
-                s->xa0 = hdr[1];
                 s->remain = 0;
+                s->xa0 = hdr[1];
             } else if (state == 9) {
                 *s->rdp = *s->wrp;
                 *plen = got;

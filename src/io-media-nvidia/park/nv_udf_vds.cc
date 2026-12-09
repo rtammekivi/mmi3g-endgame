@@ -53,6 +53,7 @@ int CNvUdf::ReadVds(UdfInfo *info)
         case 5:
             file.skip(0xbc, 0);
             info->part.start = nv_pf_rd_u32(&file);
+            { int z_; __asm__ volatile ("" : "=z" (z_)); }
             have_pd = 1;
             break;
         case 6:
@@ -64,6 +65,7 @@ int CNvUdf::ReadVds(UdfInfo *info)
             return 0x80000046;
         }
         loc++;
+        { int z_; __asm__ volatile ("" : "=z" (z_)); }
         i++;
         if (i > 256)
             return 0x80000046;

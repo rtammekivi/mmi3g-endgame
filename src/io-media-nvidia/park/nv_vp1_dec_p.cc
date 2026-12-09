@@ -165,10 +165,12 @@ void CNvH264PredVP1::dec_p()
     *(short *)d = slc->w;
     d += 2;
     *(short *)d = slc->h;
+    __asm__ volatile ("" : : "r" (d));
     for (int c = 0; c < 2; c++) {
         if (mb->dc[c]) {
             xf->idct_dc(&slc->dc[c * 4]);
             xf->dequant_dc(&slc->dc[c * 4], pps->qp[1 + c], slc->scale4[1 + c][0]);
+            { int z_; __asm__ volatile ("" : "=z" (z_)); }
         } else {
             hd_s *z = (hd_s *)&slc->dc[c * 4];
             z[0].s = 0;

@@ -31,7 +31,7 @@ void nvti_atapi_trace_tcf(void) __asm__("FUN_0817e080");
 
 static inline nv_trace *nv_trace_get(void)
 {
-    if (__builtin_expect(nv_trace_guard == 0, 0)) {
+    if ((nv_trace_guard == 0)) {
         nv_trace *t = &nv_trace_obj;
         t->x0 = 1;
         t->x4 = 0;
@@ -111,6 +111,8 @@ int NvtiAtapiQnx::Wakeup()
     iov[1].len = 18;
     x11c = 0;
     res = devctlv(fd, 0xc0340c07, 2, 2, iov, iov, 0);
+    __asm__ volatile ("" : : "r" (iov));
+    __asm__ volatile ("" : : "r" (iov));
     if (res == 0 && cpt.cam_status == 1)
         return 0;
     Check(&cpt, sense, &r, &x11c, 0);

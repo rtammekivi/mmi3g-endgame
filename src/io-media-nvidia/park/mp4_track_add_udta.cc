@@ -132,6 +132,7 @@ int mp4_track_add_udta(Mp4Track *t, void *a, u32 b, int n, u64 v)
 mdat:
     {
         void *mdat = t->moov->mdat;
+        __asm__ volatile ("" : : "r" (t));
         Mp4Mdia *mdia;
         Mp4Minf *minf;
         if (!mdat)
@@ -145,6 +146,7 @@ mdat:
         if (minf->mdat)
             goto bail;
         minf->mdat = mdat;
+        __asm__ volatile ("" : : "r" (mdat));
         if (!minf->mdat_set)
             minf->mdat_set = 1;
     }

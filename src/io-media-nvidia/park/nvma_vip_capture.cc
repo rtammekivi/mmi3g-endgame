@@ -159,13 +159,7 @@ int nvma_vip_capture(nvma_vip *v, nvma_surf *s, unsigned long long timeout, unsi
                      unsigned int len)
 {
     for (;;) {
-        if (nvma_vip_next(v, ts)) {
-            v->waited = 0;
-            nvma_vip_blit(v, s, dst, len);
-            v->misses = 0;
-            v->wr = (v->wr + 1) % v->nbuf;
-            return 1;
-        }
+        if (!(nvma_vip_next(v, ts))) {
         if (v->status->state || (v->waited > 60000000 && v->misses <= v->nbuf) || v->waited > 600000000) {
             nvma_vip_ops_obj.enable(v, 0);
             if (!v->status->state)
@@ -173,6 +167,7 @@ int nvma_vip_capture(nvma_vip *v, nvma_surf *s, unsigned long long timeout, unsi
             v->status->state = 0;
             v->waited = 0;
             v->ents[v->wr * 2].state = 0x8000;
+            { int z_; __asm__ volatile ("" : "=z" (z_)); }
             v->ents[v->wr * 2 + 1].state = 0x8000;
             {
                 int n = (v->wr + 1) % v->nbuf;
@@ -185,7 +180,7 @@ int nvma_vip_capture(nvma_vip *v, nvma_surf *s, unsigned long long timeout, unsi
         int err = 7;
         if (r == -1)
             goto fail;
-        if (r == 0) {
+        if (__builtin_expect(!!(r == 0), 0)) {
             v->waited += timeout;
             err = 1002;
             goto fail;
@@ -194,5 +189,13 @@ int nvma_vip_capture(nvma_vip *v, nvma_surf *s, unsigned long long timeout, unsi
     fail:
         nvma_error = err;
         return 0;
-    }
+    
+} 
+            v->waited = 0;
+            nvma_vip_blit(v, s, dst, len);
+            v->misses = 0;
+            v->wr = (v->wr + 1) % v->nbuf;
+            return 1;
+        
+}
 }

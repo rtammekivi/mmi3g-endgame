@@ -59,6 +59,7 @@ void nvma_dma_download(nvma_dev *dev, unsigned char id, unsigned int src, int sp
     else
         NV_OUT(f, 2);
     NV_OUT(f, dev->dl_ctx);
+    __asm__ volatile ("" : : "r" (dev));
     do {
         for (int i = 0; i < 2; i++) {
             if (mask >> i & 1) {
@@ -70,6 +71,7 @@ void nvma_dma_download(nvma_dev *dev, unsigned char id, unsigned int src, int sp
                     dst += dpitch;
                 }
                 mask ^= 1 << i;
+                __asm__ volatile ("" : : "r" (mask));
             }
             if (h) {
                 int n = h;
@@ -85,6 +87,7 @@ void nvma_dma_download(nvma_dev *dev, unsigned char id, unsigned int src, int sp
                 NV_OUT(f, 0);
                 NV_OUT(f, 0x101);
                 NV_OUT(f, n);
+                __asm__ volatile ("" : : "r" (f));
                 NV_START(f, 2, 0x50, 1);
                 NV_OUT(f, fence);
                 nv_fifo_kick(f);

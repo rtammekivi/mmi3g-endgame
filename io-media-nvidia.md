@@ -31,6 +31,13 @@ adjacent non-call statement swaps, declarations hoisted to the top, expects adde
 three rounds) over the 19 drafts under 40. Besides matching `nv_dev_fwd13.cc` it moved `nvdec_base2_close.cc` 14
 to 9, `nv_sei_mcts.cc` 32 to 30 and `nv_navctx_ifo_load.cc` 62 to 60 (asm uses, now in the drafts); the other
 sixteen stay at their counts below.
+m8 rescored the 41-150 slice over every `R` range (`out/wip/unpark-iom-m8/score.py`: `nv_bits_get.cc` is 96, not 44,
+`nv_ats_locate.cc` 339, `nvma_tv_mode_fit.cc` 142; the others within a few) and ran the b33 sweep over it with
+per-field `int`/`long`/`unsigned` swaps, `"=z"` dummies and `else v = init` arms added (three rounds). Besides
+matching two, the drafts now hold: `nvma_open.cc` 18, `nv_spu_render_ent.cc` 40, `nv_ts_open.cc` 56,
+`nv_rm_map_region.cc` 63, `dsp_ti_read.cc` 45, `nvma_vip_capture.cc` 74, `nv_sprm_proxy_exec.cc` 75,
+`nv_h264p_luma_nbr.cc` 92, `nv_ts_restart.cc` 99, `nv_spu_pes_header.cc` 112, `nvma_dma_download.cc` 118,
+`nvti_atapi_wakeup.cc` 129, `nvma_tv_mode_fit.cc` 133, and 1-9 fewer in thirty-eight others.
 
 ## Code shared with other binaries
 

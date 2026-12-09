@@ -132,12 +132,12 @@ int sp_proxy::exec(int a, int *r)
 {
     try {
         sp_buf b(0, r, 0, 8);
+        __asm__ volatile ("" : : "r" (r));
         cur = &b;
-        if (r == 0) {
+        if (!(r == 0)) { res = r; } else {
             flag = 1;
             res = &flag;
-        } else
-            res = r;
+        }
         return run();
     } catch (int e) {
         return e;

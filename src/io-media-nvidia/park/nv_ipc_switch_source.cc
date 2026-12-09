@@ -56,7 +56,7 @@ struct NvIpcCapCfg {
     int pal;
     int changed;
     int src;
-    int x16;
+    long x16;
     int x20;
     int x24;
     int x28;

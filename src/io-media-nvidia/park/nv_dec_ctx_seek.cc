@@ -62,8 +62,7 @@ int gi_ctx::seek_7c0(int a, int c)
     int r = set_attr2(a);
     if (r)
         return r;
-    if (__builtin_expect(cell(&c, &n) != 0, 0) && cells.has(n))
-        return a - cells.off(n);
+    if (!(__builtin_expect(cell(&c, &n) != 0, 0) && cells.has(n))) {
     int r2 = a;
     if (__builtin_expect(!cells.empty(), 1)) {
         int t = cells.at(41);
@@ -71,4 +70,6 @@ int gi_ctx::seek_7c0(int a, int c)
             r2 = a + t;
     }
     return r2;
+
+}  return a - cells.off(n); 
 }

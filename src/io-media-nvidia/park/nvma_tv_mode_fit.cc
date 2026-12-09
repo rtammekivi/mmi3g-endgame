@@ -30,8 +30,9 @@ void nv_mode_fit(char *dev, unsigned char head, nv_mode *m)
 {
     unsigned int bit = 1 << m->std;
     float rate = 60.0f;
+    __asm__ volatile ("" : : "r" (rate));
     nv_res *t = nv_res_default;
-    int n = 2;
+    int n;
     int cls = *(int *)(dev + head * 0x198 + 0x450);
     if (__builtin_expect(cls == 0xc001, 1)) {
         if (bit & 0x38) {
@@ -65,6 +66,8 @@ void nv_mode_fit(char *dev, unsigned char head, nv_mode *m)
             n = 10;
         }
     }
+    else
+        n = 2;
     while (--n) {
         if (t->w >= m->w && t->h >= m->h)
             break;
@@ -75,4 +78,5 @@ void nv_mode_fit(char *dev, unsigned char head, nv_mode *m)
     m->rate = rate;
     m->rate = rate;
     nv_mode_update(m);
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
 }

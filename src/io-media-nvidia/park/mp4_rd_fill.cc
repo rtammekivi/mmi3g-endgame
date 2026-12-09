@@ -118,11 +118,13 @@ int mp4_rd_fill(Mp4Rd *r)
     if (e)
         goto out;
     r->end = (r->start + dur) * r->scale / r->timescale;
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     e = mp4_media_find(r->media, t + dur * r->scale / r->timescale, &end, 0, 0, 0);
     if (e)
         goto out;
     r->nsamples = end - r->cur;
     r->base = r->start * r->scale / r->timescale;
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
 out:
     return e;
 }

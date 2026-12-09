@@ -39,16 +39,16 @@ int nv_file_seek(NvFile *f, long long off, int whence)
     }
     int d = (int)(f->pos - old);
     unsigned ad = d < 0 ? -d : d;
-    if (__builtin_expect(old > f->pos, 0)) {
-        if (f->b.off >= ad) {
-            f->b.off -= ad;
-            f->b.count += ad;
-            return 0;
-        }
-    } else {
+    if (!(__builtin_expect(old > f->pos, 0))) {
         if (ad < f->b.count) {
             f->b.count -= ad;
             f->b.off += ad;
+            return 0;
+        }
+    } else {
+        if (f->b.off >= ad) {
+            f->b.off -= ad;
+            f->b.count += ad;
             return 0;
         }
     }

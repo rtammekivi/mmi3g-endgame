@@ -30,6 +30,7 @@ void na_nbr_a(na_ctx *c, int x, int y, int part, int *omb, int *oblk, int *osub)
 void na_nbr_a(na_ctx *c, int x, int y, int part, int *omb, int *oblk, int *osub)
 {
     na_slice *s = &c->s;
+    __asm__ volatile ("" : : "r" (c));
     na_mb *cur = s->cur;
     int n;
     int blk = 0;

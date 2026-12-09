@@ -81,6 +81,7 @@ int ge_pes_header(ge_render *r, unsigned pts)
     if (code != 1)
         return 1;
     r->sub.pos += 3;
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     switch ((ge_byte(r) >> 4) & 3) {
     case 0:
         break;
@@ -119,5 +120,6 @@ int ge_pes_header(ge_render *r, unsigned pts)
         return 1;
     }
     r->sub.pos += len + 1;
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     return 0;
 }
