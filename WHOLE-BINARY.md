@@ -2592,6 +2592,10 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   (bt_hciAuthEnStep, bt_hciEncStep, bt_chCtlEvent, bt_chDiscEvent, BssGap_BDMHCIEventCB). Try `nothrow` on the callees at lower addresses
   first; a script over every subset of the prototypes settles it in seconds. The callee need not be at a lower address: sdps_l2Event
   needed it on bt_l2Respond (08227d8c), btvnd_cmdDone1 on btvnd_setBaud.
+  When the attribute does not separate them, append the function to the C file that already defines its callees:
+  the inferred nothrow then differs from the attribute's (bt_l2chCfg, after bt_l2confReqSend/bt_l2confRspSend).
+- A `f(c); return;` after a void callee in an `int` function is never a sibcall; a function whose cases end in
+  such calls is `void`, even when its tails then crossjump in a draft compiled apart from its callees (bt_l2chCfg).
 - A call result kept in a scratch register, copied to a callee-saved one right before a second call (`mov r3,r10`
   in the test's delay slot) and stored after it, where ours keeps one callee-saved register throughout: the value
   was saved in a second local before the test and the first variable reused for the second call's result (`one =

@@ -787,31 +787,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   expect and asm-run sweeps don't move the 0x8ee8 held across the read call.
   Round a14: RcssSwDl_Poll (FUN_08100480) is the matched `int RcssSwDl_CheckTimeout`; declared `int` it is 27
   halfwords against 25, and the original's `jsr @r1` for it fits a `void` declaration in this caller.
-- bt_l2chCfg (0822891c, C in out/wip/btcore, 51 of 340 halfwords): the configuration events (4 request, 5 response,
-  18 done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c`
-  and the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is
-  reloaded). `p = bt_glob.sigPkt + 8` before `n = bt_glob.sigLen - 4` gives case 4's r8/r9 registers, and case 18
-  inline in the switch with `c->flags |= 2` gives its `f & 0x30` in r2. Left: a `ret`/`o` register tie, case 5's
-  `a & 1` constant in r0 (ours r1, which move2add turns into 0x80) and the `mov r12,r4` schedule, and the
-  bt_l2sigSent tail, which ours crossjumps with case 23. Callee return types (void/int for sigSent, confRspSend,
-  confReqSend, chDeliver) and three case 23 if/else shapes (48 variants) don't separate the tails.
-  Retry: the asm-block search brings it to 51 (draft refreshed): `__asm__ ("" : "+r" (c));` after `bt_l2cfgRsp(c);`
-  in case 5 and a bare `__asm__ volatile ("" : : "r" (p));` after the option loop in bt_l2cfgReq. Left is the
-  case 18 `bt_l2sigSent` tail crossjumped with case 23's (the original keeps three sibcall epilogues);
-  `-fno-crossjumping` is 212, and a function-pointer `?:`, an `f` local and nested/early-return forms of cases 18
-  and 23 stay at 51.
-  Round a25 (out/wip/unpark-pss-a25, 8 aligned lines, 38 raw): the a24 draft's case 5 asm sits in a `jsr` slot
-  (invalid output); without it, `int` returns for bt_l2chCfg/bt_l2sigSent/bt_l2chDeliver and `return f(...)` in
-  case 18 and both deliver arms keep the bt_l2sigSent sibcall epilogue apart. Left: case 23 is no longer a sibcall
-  (a `return` form merges it with sigSent again; char/short/pointer returns don't help) and the shared bt_l2discReq
-  call block: postreload rewrites one path's `r4 = r12` to `r4 = r10`, so only `[r0 = f; jsr]` is shared and `mov
-  r12,r4` misses the `jsr` slot (`*const` parameters change nothing).
-  Round a26 (out/wip/unpark-pss-a26/bt_l2chCfg.c, 22 raw, 3 aligned lines): bt_l2cfgRsp has one bt_l2discReq call
-  that the `flags & 0x40` failure reaches by `goto disc` after its own `ev.n = 0` store (the label inside `if (b !=
-  0) { ev.n = b | 0x80; disc: bt_l2discReq(c); }`); the shared block then keeps `r4 = r12` and the call matches. Left:
-  case 23 is not a sibcall in the `int` function (`f(c); return;` after a void callee), and in a `void` bt_l2chCfg
-  its sibcalls crossjump with case 18's bt_l2sigSent tail; all 16 void/int prototype mixes of the four callees, a
-  function-pointer `?:`, `return` forms and `max-crossjump-edges` 1-8 tried.
 - bt_scoConnRequest (081f17a0, C in out/wip/btcore, 75 aligned lines): the link search keeps `l` in r2 where the
   original computes it in r0 and reloads it from the frame for bt_os_memeq, which shifts the loop exit and the
   `fail`/`l + 64` registers (r9/r8, original r8/r9); the abort block stores `tmrCb` through the `bt_glob` register
