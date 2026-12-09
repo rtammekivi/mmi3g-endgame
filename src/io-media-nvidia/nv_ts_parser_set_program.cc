@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad */
 /* asmtree-syms: memset=0x08045954 _Znwj=0x08045c60 _ZdlPv=0x08045420 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
 extern "C" void *memset(void *, int, unsigned) throw();
 void *operator new(unsigned n);
@@ -38,7 +38,7 @@ struct TsProgram {
 struct TsProgList {
     TsProgram *b, *e, *c;
     unsigned size() const { return e - b; }
-    TsProgram &operator[](unsigned i) throw() { return b[i]; }
+    TsProgram &operator[](unsigned i) throw() { TsProgram *p = b; return p[i]; }
 };
 
 struct CNvTransportParser {
@@ -79,27 +79,28 @@ int CNvTransportParser::SetProgram(int number)
     for (; i < m_progs.size(); i++)
         if (m_progs[i].number == number)
             break;
-    if (m_progs[i].number == m_program)
+    if (m_program != m_progs[i].number) {
+        m_program = m_progs[i].number;
+        m_xdc = 0;
+        for (unsigned j = 0; j < 0x2000; j++) {
+            INvTsHandler *p = m_pids[j];
+            if (p)
+                p->Release();
+            m_pids[j] = 0;
+        }
+        m_pid1c = 0x1fff;
+        m_pid0c = 0x1fff;
+        m_pid10 = 0x1fff;
+        m_pid14 = 0x1fff;
+        m_pid30 = 0x1fff;
+        m_pid18 = 0x1fff;
+        x4c = 1;
+        ResetPids();
+        memset(m_pids, 0, 0x8000);
+        m_pids[0] = new CNvTransportSectionFilter(this);
+        m_pids[0x1ffb] = new CNvTransportSectionFilter(this);
+        m_pids[2] = new CNvTransportSectionFilter(this);
         return 0;
-    m_program = m_progs[i].number;
-    m_xdc = 0;
-    for (unsigned j = 0; j < 0x2000; j++) {
-        INvTsHandler *p = m_pids[j];
-        if (p)
-            p->Release();
-        m_pids[j] = 0;
     }
-    m_pid1c = 0x1fff;
-    m_pid0c = 0x1fff;
-    m_pid10 = 0x1fff;
-    m_pid14 = 0x1fff;
-    m_pid30 = 0x1fff;
-    m_pid18 = 0x1fff;
-    x4c = 1;
-    ResetPids();
-    memset(m_pids, 0, 0x8000);
-    m_pids[0] = new CNvTransportSectionFilter(this);
-    m_pids[0x1ffb] = new CNvTransportSectionFilter(this);
-    m_pids[2] = new CNvTransportSectionFilter(this);
     return 0;
 }

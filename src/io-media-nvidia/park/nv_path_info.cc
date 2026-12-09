@@ -35,6 +35,7 @@ int gu_path_info(const gu_str *name, gu_info *info)
     int r = stat(path.c_str(), &st);
     if (__builtin_expect(r == 0, 1)) {
         info->size = (unsigned long)st.st_size;
+        { int z_; __asm__ volatile ("" : "=z" (z_)); }
         info->mtime = st.st_mtime;
         char buf[16];
         strftime(buf, 16, gu_date_fmt, gmtime(&st.st_mtime));

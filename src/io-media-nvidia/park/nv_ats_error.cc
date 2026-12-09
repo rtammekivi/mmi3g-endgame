@@ -126,10 +126,13 @@ int go_ats::Error(unsigned int r)
             if (n >= 0)
                 return n;
             void *c = go_cell_list(dvd()->info());
+            __asm__ volatile ("" : : "r" (c));
             int k = go_cell_skip(c, Flag(), 20);
+            __asm__ volatile ("" : : "r" (k));
             if (k == 0)
                 continue;
             int lbn = pf_go_cell_base(c) + k;
+            __asm__ volatile ("" : : "r" (k));
             Stop();
             s = dvd()->sub()->check();
             unsigned int neg = (unsigned int)s >> 31;

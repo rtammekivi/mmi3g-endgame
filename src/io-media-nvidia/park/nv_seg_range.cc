@@ -13,7 +13,7 @@ struct gi_tab {
     unsigned short pos[1604];
     char padff4[0xffc - 0xff4];
     int cur;
-    int data;
+    long data;
 
     int edge(int c, int *a, unsigned int *b) __asm__("FUN_081fdfc0");
     int range(unsigned int n, int *addr, int *len) __asm__("FUN_081fe660");

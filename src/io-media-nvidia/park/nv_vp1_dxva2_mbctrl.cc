@@ -155,7 +155,7 @@ void hd_dxva2::mbs(hd_x *x, hd_mbc *c, unsigned n, unsigned h)
     c->n = (n + 15) >> 4;
     c->f16 = f88 >> 2;
     if (c->intra) {
-        if (!c->type) {
+        if (__builtin_expect(!!(!c->type), 1)) {
           if (c->t8x8) {
             c->i.pm[0] = (slc->pm8[0] & 15) | (slc->pm8[1] & 15) << 4 | (slc->pm8[2] & 15) << 8 | (slc->pm8[3] & 15) << 12;
         } else {

@@ -99,11 +99,12 @@ int nv_mpa_src_set_speed(NvMpaSrc *s, float speed)
         s->x100 = 1;
         s->xfc = 1;
         s->xf8 = 0;
+        { int z_; __asm__ volatile ("" : "=z" (z_)); }
         s->xf4 = 0;
         return 0;
     }
     if (f == 0.0) {
-        { __typeof__(s->x100) *pbv0_ = &(s->x100); *pbv0_ = 0; }
+        __typeof__(s->x100) *pbv0_ = &(s->x100); *pbv0_ = 0;
         s->xfc = 0;
         s->xf4 = 0;
         s->xf8 = 0;
@@ -123,5 +124,6 @@ int nv_mpa_src_set_speed(NvMpaSrc *s, float speed)
         s->xf8 = ((unsigned)(-f + 0.99) + 1) * s->x100;
     s->xf4 = s->xf8;
     s->xfc = s->x100;
+    __asm__ volatile ("" : : "r" (s));
     return 0;
 }

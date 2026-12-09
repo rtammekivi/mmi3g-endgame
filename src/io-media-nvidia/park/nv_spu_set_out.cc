@@ -91,6 +91,7 @@ int fps_set_out(FpsSpu *s, const int id, int a, int b, int c)
     FpsArea area = { a, b };
     cur->x2c = 0;
     FpsBc *bc = &s->bc;
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     if (bc->out)
         bc->out->Set(id, &area);
     s->out_id = id;

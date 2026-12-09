@@ -44,14 +44,16 @@ nv_map *nv_map_region(nv_clidev *c, nv_map **list, int region, unsigned int len,
     unsigned long long base = off & ~0xfffULL;
     unsigned int size = (len + (unsigned int)(off - base) + 0xfff) & ~0xfff;
     void *p = nv_mmap(c->fd, region, base, size, 0, flags, id);
-    if (p == (void *)-1) {
+    if (!(p == (void *)-1)) {
+    if (handle && (c->flags & 2))
+        msync(p, size, 4);
+    return nv_map_add(c, list, region, p, size, 0, handle, id);
+
+} 
         fprintf(_Stderr, s_mmap_failed, base, size >> 10, region);
         int e = *__get_errno_ptr();
         if (e == 11 || e == 12)
             fwrite(s_mmap_hint, 1, 413, _Stderr);
         return 0;
-    }
-    if (handle && (c->flags & 2))
-        msync(p, size, 4);
-    return nv_map_add(c, list, region, p, size, 0, handle, id);
+    
 }

@@ -99,14 +99,15 @@ nvma_layer *nvma_layer_create(nvma_disp *d, unsigned int head, unsigned int fmt,
         }
     }
     cfg.w = w;
-    { __typeof__(cfg.h) *pbv0_ = &(cfg.h); *pbv0_ = h; }
+    __typeof__(cfg.h) *pbv0_ = &(cfg.h); *pbv0_ = h;
     cfg.alpha = alpha;
     nvma_head_cfg(d, head, &cfg);
     l->disp = d;
     l->head2 = head;
     l->ch = cfg.h;
     l->cw = cfg.w;
-    { __typeof__(l->calpha) *pbv1_ = &(l->calpha); *pbv1_ = cfg.alpha; }
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
+    __typeof__(l->calpha) *pbv1_ = &(l->calpha); *pbv1_ = cfg.alpha;
     l->cfg = &cfg;
     if (!nvma_ops_obj.layer_open(l)) {
         free(l);

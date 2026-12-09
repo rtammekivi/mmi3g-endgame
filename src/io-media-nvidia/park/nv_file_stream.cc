@@ -72,6 +72,7 @@ int nv_stream_wr_u64(NvStream *s, const unsigned long long *p)
         unsigned long long x = *p;
         v = (x << 56) | ((x & 0xff00ULL) << 40) | ((x & 0xff0000ULL) << 24) | ((x & 0xff000000ULL) << 8)
             | ((x >> 8) & 0xff000000ULL) | ((x >> 24) & 0xff0000ULL) | ((x >> 40) & 0xff00ULL) | (x >> 56);
+            { int z_; __asm__ volatile ("" : "=z" (z_)); }
         r = s->vt->write(s, &v, &n);
     } else
         r = s->vt->write(s, p, &n);

@@ -128,6 +128,7 @@ void gt_temporal(gt_slice *s, int a, int b, int *mv, int *ref, int *pred)
         int td = gt_clip(-128, 127, p1 - p0);
         int tb = gt_clip(-128, 127, pc - p0);
         int h = td / 2;
+        __asm__ volatile ("" : : "r" (td));
         int tx = (16384 + (h < 0 ? -h : h)) / td;
         int dsf = gt_clip(-1024, 1023, (tb * tx + 32) >> 6);
         mv[0] = (dsf * mvc.x + 128) >> 8;

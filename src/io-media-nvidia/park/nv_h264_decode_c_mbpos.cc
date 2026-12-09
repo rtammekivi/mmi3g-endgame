@@ -57,6 +57,7 @@ void gp_mb_pos(gp_ctx * const d, int mb, int field, unsigned char **dst, int *st
     }
     int p = mb - m * 2;
     *stride = d->pic.stride * 2;
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     dst[0] = d->pic.luma + (py + p) * d->pic.stride + px;
     *w = d->width;
     *f = d->f1914 >> 1;

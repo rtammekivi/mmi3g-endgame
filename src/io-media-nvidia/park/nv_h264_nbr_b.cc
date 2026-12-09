@@ -42,6 +42,7 @@ void na_nbr_b(na_ctx *c, const int x, int y, int part, int *omb, int *oblk, int 
     if (cur->type == 35 || cur->type == 36 || cur->type == 86) {
         a += cur->sub[x][y + 8];
         b += cur->sub[x][y + 12];
+        __asm__ volatile ("" : : "r" (x));
     }
     if (b == 0) {
         n = cur->top;

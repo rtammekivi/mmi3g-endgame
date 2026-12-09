@@ -2530,7 +2530,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`mov #N,rX; add r15,rX` where the original has `mov r15,rX; add #N,rX`**: the frame address `&local + N` was
   hoisted out of a loop by gcse's PRE (`-dG`: `PRE/HOIST: edge`), so its pseudo is a REG_EQUIV that reload
   rematerialises constant first; computed in place it is `mov r15; add #N`. Pinning the argument register or
-  laundering the pointer does not stop PRE (`nvti_atapi_disable.cc`, parked on these 2 halfwords).
+  laundering the pointer does not stop PRE; a base pointer set inside the loop does (`struct timespec *t = ts;` at
+  the top of the body, then `t + 1`): gcse's copy propagation skips hard-register sources, so `t + 1` is not
+  transparent in the loop and is not hoisted, and reload later replaces the REG_EQUIV `t` with `r15` in place
+  (`nvti_atapi_disable.cc`).
 - **`mov.l C,r3; mov this,r8; add r3,r8` for a member at a large offset, where ours has `mov.l C,r8; add this,r8`**:
   the original's constant is a reload register, rematerialised from a shared spilled REG_EQUIV pseudo that does not
   die at the add, so regmove leaves it untied and reload copies `this`. One constant pseudo per use dies at the add
@@ -2544,6 +2547,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   before `id = 1` lands in `id`'s register; 23, 17, 8 to 0 in `nvma_heap_alloc.cc`). Score such a function over
   every `R` range of its `.bodies` entry: `objmatch.py` stops at the end of a shorter object, so a draft without
   the cold block scores over fewer halfwords (28 of 112 there, really 28 plus the whole cold block).
+- **Two constants of an indexed member load in swapped registers** (`mov #12,r4` and the member offset in r13
+  where the original has them the other way round): an inline accessor that reads the member into a local first
+  (`T &operator[](unsigned i) { T *p = b; return p[i]; }` instead of `return b[i];`) adds a pseudo ahead of the
+  others and flips local-alloc's choice (`nv_ts_parser_set_program.cc`, 5 to 1). The `cmp/eq` operand order then
+  follows the source's `!=` operands (`m_program != x`, 1 to 0).
 - **Two loads into a message array in the wrong order**: with strict aliasing, a field load waits for an earlier
   store into an array of the same type. `m[0] = d->client; m[1] = d->handle;` into `int m[]` keeps the original's
   load, store, load, store only when both fields are `int`; a `long` field is free to move above the store, and
@@ -2567,6 +2575,10 @@ Run the structural shapes as a generic mutation sweep too, not only by hand: one
 declaration and toggles each expect, applied greedily, costs a few minutes over twenty drafts. It matched
 io-media-nvidia `nv_dev_fwd13.cc` with an arm swap no hand round had tried. Brace single-statement bodies first,
 or a text-based generator misses the loops and arms written without braces.
+Run it over far-off drafts too, scored over the whole `.bodies` entry: over eighty io-media-nvidia drafts it took
+`nv_h264_pred_mv.cc` from 117 to 0 (the shared call as the then-arm of `if (w == h)`, plus one swapped pair of
+stores) and `nv_ts_parser_set_program.cc` from 112 to 5 (the tail under `if (!=)` instead of an early `return`).
+A count near the function size is often one structural choice, not a long tail of register differences.
 Score over the original's whole body, not over the object: objmatch compares as many bytes as ours has, so a draft
 shorter than the original leaves its tail (cold arms, the last blocks) unscored. Take the span from the function
 start to the end of the last `.bodies` range before the next function, by address (a function can be missing its

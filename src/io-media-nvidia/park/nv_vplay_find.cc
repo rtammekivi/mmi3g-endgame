@@ -82,6 +82,7 @@ int gl_dev_open(gl_Dev *d, int a, int b, int c, int e)
     if (r == 0) {
         gl_path_dir(dir, gl_play_dir(d->get()->play()), b);
         gl_Ctl *ctl = d->get()->ctl();
+        __asm__ volatile ("" : : "r" (ctl));
         ctl->query(gl_path_str(dir), &qa, &qb);
         for (unsigned int i = 0; i < 8; i++) {
             if (gl_dev_find(d, a, i, c, c, &fa, &fb)) {

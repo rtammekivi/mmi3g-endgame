@@ -80,6 +80,7 @@ int go_ats::Locate(int n, void *cells, int *lbn, int *a, int *b)
         int changed = 0;
         int zone = go_disc_zone(go_disc_id(dvd()->disc()));
         int m = go_cell_angle(go_pgc_get(this), n, zone);
+        __asm__ volatile ("" : : "r" (n));
         if (go_cell_multi(go_pgc_get(this), n) != 0 && m != n)
             changed = 1;
         if (go_stream_mode(dvd()->stream(), Flag()) == 0) {
@@ -100,10 +101,12 @@ int go_ats::Locate(int n, void *cells, int *lbn, int *a, int *b)
                     if (pf_go_cells_has(cells, zone) == 0)
                         goto out;
                     *lbn = go_cells_lbn(cells, zone);
+                    __asm__ volatile ("" : : "r" (lbn));
                 } else {
                     if (go_cells_has_first(cells) == 0)
                         goto out;
                     *lbn = go_cells_first(cells);
+                    __asm__ volatile ("" : : "r" (lbn));
                 }
                 return 1;
             }

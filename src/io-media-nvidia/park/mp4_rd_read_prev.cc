@@ -108,6 +108,7 @@ int mp4_rd_read_prev(Mp4Rd *r, void *buf, u32 *len, u32 *flags, u32 *cts, u32 *d
     if (__builtin_expect(*flags & 1, 1)) {
         do {
             e = mp4_media_sync(r->media, r->cur, &l8, len, &n, &f, &r->x68, 0);
+            __asm__ volatile ("" : : "r" (e));
             if (f & 1) {
                 r->cur--;
                 if (r->cur == 0)
@@ -157,6 +158,7 @@ int mp4_rd_read_prev(Mp4Rd *r, void *buf, u32 *len, u32 *flags, u32 *cts, u32 *d
 first:
     r->cur = 1;
     e = 1;
+    __asm__ volatile ("" : : "r" (e));
 out:
     return e;
 }

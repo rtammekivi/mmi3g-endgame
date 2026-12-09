@@ -47,8 +47,10 @@ void gr_copy_ref(gr_ctx *d, gr_mb *const mb, const int list)
     else
         r = *rp;
     int k = list * 32 + r;
+    __asm__ volatile ("" : : "r" (list));
     gr_pic *p = d->pic;
     mb->a = p->a;
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     mb->poc0[list] = p->poc0[k];
     mb->poc1[list] = p->poc1[k];
     mb->b = p->b;

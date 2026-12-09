@@ -90,6 +90,7 @@ int psdo_demux::Open(int arg)
     if (st.obj)
         delete st.obj;
     st.obj = new psdo_reader;
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     st.sub.Open(arg, st.obj);
     st.b4f54 = 0;
     st.b4f58 = 0;

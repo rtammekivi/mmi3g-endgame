@@ -124,9 +124,11 @@ int fo_mattr(void *self, W attr, unsigned mode, fo_out *out)
     switch (m_3(attr)) {
     case 0:
         v->width = 720;
+        __asm__ volatile ("" : : "r" (v));
         break;
     case 1:
         v->width = 704;
+        __asm__ volatile ("" : : "r" (v));
         break;
     case 2:
         v->width = 352;
@@ -196,6 +198,7 @@ aspect:
     }
     v->letterbox = 0;
     v->film = 0;
+    __asm__ volatile ("" : : "r" (v));
     return 1;
 }
 

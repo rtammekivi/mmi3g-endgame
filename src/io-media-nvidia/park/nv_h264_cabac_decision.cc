@@ -84,15 +84,15 @@ int ga_decision(ga_parser *p, int ctx)
     if (value < range) {
         s[0] = row[5];
         if (range <= 0x1ffff) {
-            if ((value & 0x1ff) == 0x100) {
+            if (!((value & 0x1ff) == 0x100)) {
+                c->value = value * 2;
+                c->range = range * 2;
+            } else {
                 range *= 2;
                 p->bs.pos += 8;
                 c->range = range;
                 value += p->bs.data[p->bs.pos >> 3] * 2 - 255;
                 c->value = value * 2;
-            } else {
-                c->value = value * 2;
-                c->range = range * 2;
             }
         } else {
             c->range = range;
@@ -105,12 +105,13 @@ int ga_decision(ga_parser *p, int ctx)
         value -= range;
         range = lps;
         do {
-            if ((value & 0x1ff) == 0x100) {
+            if (__builtin_expect(!!((value & 0x1ff) == 0x100), 0)) {
                 value += p->bs.data[p->bs.pos >> 3] * 2 - 255;
                 p->bs.pos += 8;
             }
-            range *= 2;
             value *= 2;
+            range *= 2;
+            __asm__ volatile ("" : : "r" (value));
         } while (range <= 0x1ffff);
         c->value = value;
         c->range = range;

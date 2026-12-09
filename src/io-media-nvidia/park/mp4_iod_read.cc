@@ -93,6 +93,7 @@ next:
         goto bail;
 body:
     err = mp4_parse_desc(is, &desc);
+    __asm__ volatile ("" : : "r" (err));
     if (err)
         goto bail;
     if (desc->tag >= 0x40 && desc->tag <= 0x5f)

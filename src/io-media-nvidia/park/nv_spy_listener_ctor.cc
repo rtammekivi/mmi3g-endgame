@@ -155,6 +155,7 @@ CNvSpyRequestListenerThread::CNvSpyRequestListenerThread()
     : CNvWorkerThread<NvSpyRequestListenerPacket, 32>(s_thread_name, NvThreadPriority(45)), x112(0), m_bQuit(0)
 {
     nv_socket_create_instance(&m_pSocket);
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     Begin();
 }
 

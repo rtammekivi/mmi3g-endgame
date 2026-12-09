@@ -40,5 +40,6 @@ void hc_crc_ctor2(hc_Crc *c, int bits, unsigned poly, unsigned init, int refin, 
                 r <<= 1;
         }
         c->table[i] = r & c->mask;
+        __asm__ volatile ("" : : "r" (c));
     }
 }

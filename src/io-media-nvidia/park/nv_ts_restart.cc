@@ -35,8 +35,10 @@ static inline bool NV_FAILED(int r) { return r < 0; }
 int nv_ts_restart(ts_src *s, void *arg, int x)
 {
     int r;
+    __asm__ volatile ("" : : "r" (r));
     NvPtr<ts_handle> h;
     r = ts_fs_get()->Open(arg, 0, 0, &h.m_pT, x != 0);
+    __asm__ volatile ("" : : "r" (r));
     if (NV_FAILED(r))
         return r;
     r = ts_file_attach(s->file, h.m_pT);

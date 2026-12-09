@@ -127,20 +127,16 @@ int nv_ts_open(NvTsSrc *s, void *arg)
             }
         }
         if (found) {
-            __asm__ volatile ("" : "=r" (pin_d2));
             if (pcr < s->t.base)
                 pcr += 0x200000000LL;
-            __asm__ volatile ("");
             s->t.start = pcr - s->t.base;
             goto next;
         }
-        __asm__ ("" : : "r" (pin_d2));
     }
     __asm__ volatile ("" : "=r" (pin_d1));
     s->t.start = 0;
 next:
     r = nv_ts_restart(s, arg, 1);
-    __asm__ ("" : : "r" (pin_d1));
     if (NV_FAILED(r))
         return r;
     r = nv_file_seek(s->file, s->i.first);

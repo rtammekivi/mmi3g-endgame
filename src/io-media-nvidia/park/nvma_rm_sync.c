@@ -4,7 +4,7 @@ struct nvma_rm_dev {
     int client;
     int handle;
     char pad2c[0x2d4 - 44];
-    int flags;
+    long flags;
     int x2d8;
 };
 

@@ -50,10 +50,12 @@ void pm_pred_mv(pm_ctx *c, int part, int b, int d, int e, int ref, pm_mv *out)
     int Cref;
     pm_nbrs(c, part, b, d, e, &An, &Ax, &Ay, &Amv, &Aref, &Bn, &Bx, &By, &Bmv, &Bref, &Cn, &Cx, &Cy,
             &Cmv, &Cref);
-    if (c->mbs[c->idx].part->w != c->mbs[c->idx].part->h) {
+    if (c->mbs[c->idx].part->w == c->mbs[c->idx].part->h) {
+        pm_mvpred(c, An, Ax, Ay, Bn, Bx, By, Cn, Cx, Cy, &Amv, &Bmv, &Cmv, Aref, Bref, Cref, ref, out);
+    } else {
         if (c->mbs[c->idx].part->w == 16 && (c->mbs[c->idx].part->h == 8) & (part == 0) && Bref == ref) {
-            out->v[1] = Bmv.v[1];
             out->v[0] = Bmv.v[0];
+            out->v[1] = Bmv.v[1];
             return;
         }
         if (c->mbs[c->idx].part->w == 16 && (c->mbs[c->idx].part->h == 8) & (part == 1) && Aref == ref) {
@@ -72,6 +74,5 @@ void pm_pred_mv(pm_ctx *c, int part, int b, int d, int e, int ref, pm_mv *out)
             return;
         }
         pm_mvpred(c, An, Ax, Ay, Bn, Bx, By, Cn, Cx, Cy, &Amv, &Bmv, &Cmv, Aref, Bref, Cref, ref, out);
-    } else
-        pm_mvpred(c, An, Ax, Ay, Bn, Bx, By, Cn, Cx, Cy, &Amv, &Bmv, &Cmv, Aref, Bref, Cref, ref, out);
+    }
 }

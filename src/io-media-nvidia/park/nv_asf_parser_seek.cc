@@ -73,6 +73,7 @@ int CNvAsfParser::Seek(unsigned long long p)
         if ((flags & 1) || p < base + data_size) {
             p -= (p - base - 50) % sz;
             r = io->vt->seek(io, p);
+            __asm__ volatile ("" : : "r" (p));
             st = 3;
         } else {
             if (p != base + data_size)

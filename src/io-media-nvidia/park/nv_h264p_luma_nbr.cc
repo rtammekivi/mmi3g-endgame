@@ -55,22 +55,23 @@ void fy_luma_nbr(fy_parser *p, int blk, int *mba, int *blka, int *mbb, int *blkb
         fy_ctx *ctx = &p->ctx;
         *mba = ctx->sh.mb;
         if (!ctx->mbaff) {
-            *mbb = ctx->sub.cur->top;
             *blkb = blk + 10;
+            *mbb = ctx->sub.cur->top;
         } else {
             fy_aff_nbr(p, fy_blk_x[blk], fy_blk_y[blk] - 1, 16, mbb, &xn, &yn);
             *blkb = fy_blk_idx[(yn & 12) | (xn >> 2)];
         }
     } else if (y != 0) {
         fy_ctx *ctx = &p->ctx;
-        if (!ctx->mbaff) {
-            *mba = ctx->sub.cur->left;
-            *blka = blk + 5;
-        } else {
+        if (!(!ctx->mbaff)) {
             fy_aff_nbr(p, -1, fy_blk_y[blk], 16, mba, &xn, &yn);
             *blka = fy_blk_idx[(yn & 12) | (xn >> 2)];
+        } else {
+            *mba = ctx->sub.cur->left;
+            *blka = blk + 5;
         }
         *blkb = fy_blk_idx[((y - 4) & 12) | (x >> 2)];
+        __asm__ volatile ("" : : "r" (blkb));
         *mbb = ctx->sh.mb;
     } else {
         fy_ctx *ctx = &p->ctx;

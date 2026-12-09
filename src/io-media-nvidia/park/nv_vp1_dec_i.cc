@@ -168,6 +168,7 @@ void CNvH264PredVP1::dec_i()
     *(short *)d = m164->h;
     ring[3].cnt++;
     ring[3].wr += 8;
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     ring[3].pos += 0x80;
     char *q = m164->sa;
     m270->seq(q, q + 64, n);
