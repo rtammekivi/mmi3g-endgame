@@ -1171,22 +1171,6 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
   without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
-- DataAccess_Call_PhoneBookCancelCB (080b8120, C in out/wip/pss-mid14): the original keeps the final `if (ctx != 0)`
-  before the free; ours loses it to `-fdelete-null-pointer-checks` (a diagnostic build without it keeps the test).
-  Also `m` and the `m + 0xbc` base swap r3/r7. An early return, `ctx != 0 && ctx->m != 0`, nesting, `ctx = 0` after
-  the free and testing `arg` instead tried.
-  Retry (unpark-pss-b5): a file flag `-fno-delete-null-pointer-checks` keeps the final `ctx != 0` test (allowed, not a
-  compiler patch), then the r3/r7 swap is left (114 lines); a hard-register dummy pair on r3/r7 doesn't fix it.
-  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_cancel.c): a greedy search of barrier-free hard-register dummies
-  (an uninitialised input or a def/use pair per statement, variable and register; r1-r3/r7, `-fno-delete-null-pointer-checks`; `sweep.py`/`greedy.py`
-  there): 237 to 83 from the pss-mid14 draft (an r1 pair on `ctx` in the mode-1 arm); `m + 0xbc` is still recomputed where the original reuses r7, and r11/r12 swap.
-  Retry (unpark-pss-b17): the mode test as `mode == 0 ? 1 : mode == 6`, `if (ret != 1) {} else if (ctx->req != 0)` and
-  the flag sweep stay at 51 aligned lines.
-  Retry (unpark-pss-b18): removing either g_cancel.c dummy or its `-fno-delete-null-pointer-checks` is worse
-  (46-53 aligned lines against 45).
-  Retry (unpark-pss-b25): `arg` cast at each use instead of the `ctx` local is unchanged (51 aligned lines).
-  Retry (unpark-pss-b27): asm-use sweep, one use of `arg` after line 99 of the pss-mid14 draft gets 60 to 42 aligned
-  lines; no natural form found.
 - sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
   the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the crdser
   call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours r10, r9,
