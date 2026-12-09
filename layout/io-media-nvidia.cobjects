@@ -783,6 +783,7 @@
 080ef660 src/io-media-nvidia/nv_mpa_src_seek.cc
 080f0140 src/io-media-nvidia/nv_mpa_src_release.cc
 080f0320 src/io-media-nvidia/nv_mpa_src_id3_len.cc .gcc_except_table=0837bd18
+080f0920 src/io-media-nvidia/nv_mpa_src_end.cc
 080f0aa0 src/io-media-nvidia/nv_mpa_src_step.cc
 080f0ba0 src/io-media-nvidia/nv_mpa_src_rate.cc
 080f0d40 src/io-media-nvidia/nv_mpa_src_sync.cc
@@ -908,6 +909,7 @@
 0810e0a0 src/io-media-nvidia/nv_dev_factory.cc
 0810e420 src/io-media-nvidia/nv_map_tree.cc
 0810ec60 src/io-media-nvidia/nv_render_mgr.cc
+0810efa0 src/io-media-nvidia/nv_video_ipc_create.cc .gcc_except_table=0837c2b0
 0810f140 src/io-media-nvidia/nv_render_mgr_ipc.cc
 0810f300 src/io-media-nvidia/nv_render_mgr_zoom.cc
 08110060 src/io-media-nvidia/nv_video_ipc_thread_dtor.cc
@@ -932,6 +934,7 @@
 08114280 src/io-media-nvidia/nv_dmx_idx_seek.cc
 08114360 src/io-media-nvidia/nv_dmx_idx_done.cc
 08114800 src/io-media-nvidia/nv_dmx_idx_next.cc
+081163a0 src/io-media-nvidia/nv_dmx_parse_chunk.cc
 081168a0 src/io-media-nvidia/nv_dmx_ctl_query.cc
 08116e80 src/io-media-nvidia/nv_dmx_read.cc
 08117200 src/io-media-nvidia/nv_asf_parser.cc

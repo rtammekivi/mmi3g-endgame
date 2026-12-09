@@ -512,9 +512,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   either and the greedy pin/asm sweep don't swap them). Earlier: 720 store orders, a union or sub-struct speed, base
   locals, zero locals, and a `may_alias` sweep over every field;
   `FUN_080ef880` (set speed, `nv_mpa_src_speed.cc`): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before
-  the speed read; `FUN_080f0920` (find end, `nv_mpa_src_end.cc`): `s + 0xbc` and `s + 0x17c` in r7/r3 where the
-  original has r3/r7, and the stack slots of `found` and `s + 0xbc` swapped (declaration orders, `found` in the
-  loop block or `bool`, `shift` declared late, `while` for `if`+`do`, six forms of the first compare don't help).
+  the speed read.
   `FUN_080efa20` (process: deliver the held buffer, the `xf4` trick-play sync loop with forward/back sync, step
   and frame skip, the running bitrate average, then read one frame, `park/nv_mpa_src_process.cc`): frame, block
   layout and the loop match, 176 normalized lines left. Needs per-site `{ ...; ret = true; goto out; }` blocks,
@@ -616,12 +614,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `src/io-media-nvidia/park/`: `FUN_081144a0` (`nv_dmx_idx_merge.cc`): ~110 lines, loop counter register and copy scheduling.
   `FUN_081148e0` (6848 bytes, still no draft): the AVI header parser, chunk by chunk through `RIFF`, `LIST`, `avih`,
   `strh` (`vids`/`auds`), `strf`, `dmlh`, `JUNK`, `movi`, `idx1`, `indx` and `ix00`/`ix01`, reading through
-  `nv_dmx_read32` (56 calls), `read16`, `read8` and `read`, with `0x8000000a` for malformed input. `FUN_081163a0`
-  (chunk, `nv_dmx_parse_chunk.cc`, 198/640, `__builtin_expect(!d->ctl, 0)`): the header's need inline gives the `clrt` join; left: `x478` in
-  r9 and the 0x43c base in r8 where the original has r8/r9 (an `int`/`unsigned` `n` local and an `unsigned`
-  parameter don't swap them), and the counter `x92c` reloaded for its
-  `> lim` test (only a volatile read gives the reload). The stream clocks are an inline `nv_dmx_ts(d, i)` over
-  `cnt[i] * rate[i]`: its unfolded `d + 4` index matches.
+  `nv_dmx_read32` (56 calls), `read16`, `read8` and `read`, with `0x8000000a` for malformed input.
   `FUN_081168e0` (seek: per-stream target frames, keyframe search in the index, matching audio chunk, ctl seek;
   `park/nv_dmx_seek.cc`): 349 of 720 halfwords, same size and block layout. The `seekable && t > e` test must be
   nested `if`s (`&&` gives a `negc` flag). Left: the `back` flag takes r12 and `prev` (the stop flag reused for the
@@ -734,7 +727,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_08126160` (Deliver, `park/nv_ps_stream_deliver.cc`):
   ~65 lines, the original keeps `p` in r8 and computes `p - this` once for the test and the new length; ours folds
   `p + n` and drops r8 (160 bytes vs 192). Three spellings of the local-buffer test don't help. Six spellings of the
-  new length (`n += (p - local) - cnt`, `(p + n - local) - cnt`, ...) are no closer.
+  new length (`n += (p - local) - cnt`, `(p + n - local) - cnt`, ...) are no closer. A `used = n` default with
+  `remain = n -= used` in the expected arm takes it from 47 to 43; pinning `p` to r8 gives 59-62.
   Layout: start 88, end 92, cur 96, need 40, code 0x120, hdrlen 0x126, PTS 0x128/0x12c, DTS 0x134/0x138. Parked:
   `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
   (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
@@ -814,7 +808,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (no sibcalls in the original except the 0x8130de0 wrapper) and often `-fno-strict-aliasing`. Parked: `FUN_08130b80` (audio info,
   `park/mp4_stream_info.cc`: fresh zero on the
   "neither" path where ours stores the known-zero `err`; a hard-register zero is CSEd back to it, and expect or
-  nesting on the `err` test and the single `-f` flags don't help), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`: compare operand order and 64-bit maths
+  nesting on the `err` test and the single `-f` flags don't help; a `switch` on the type takes it from 85 to 76, left
+  is the store order of the four zeros and the `@(4,r9)` store sinking into the join), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`: compare operand order and 64-bit maths
   scheduling; `r->smp = 0` store order: 800 orders of the else-arm stores and `long`/union field types don't
   move it), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
   Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
@@ -893,11 +888,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   217 halfwords; left: the original keeps `clock_gettime` in r14 for the whole function where ours keeps `usleep`.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
-- `FUN_0810efa0` (creates the `CNvVideoIpcThread`, `park/nv_video_ipc_create.cc`): same size now, 84 of 208
-  halfwords; block order matches with `__builtin_expect(!thread, 1)`, but the original keeps the `_Znwj` and C1
-  addresses in r9/r8, copies the runnable into r14 before its `Start` call and keeps the `new` result and the 0
-  result in r9/r12. Locals for the thread or runnable (`*const` too), a `void` `Start`, a result local and a
-  `*const self` give identical code.
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
   `__cxa_call_unexpected`), not libstdc++: the COW refcounts are the inlined 3.3.5 header code, and the
   out-of-line `basic_string<unsigned short>` members they call are the `ustr_*.c` objects. The 4 sscanf
@@ -998,6 +988,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and 12 update spellings and an `off` local give 47 at best. mp4 stream info: a laundered zero on the "neither"
   path is 76 (CSE turns the asm's 0 input into `err`), pinned to r6 72. TS put video in the audio's member form
   is 209.
+- Tried after the MPA find end, video IPC create and AVI chunk parse matched: TS put audio with an r1-r7 dummy
+  around `len +=` is 5-29, with an r8-r14 dummy before or after `nv_bq_get` 18-62. qwords: `Need`'s address chain
+  takes r8 (unticked) where the original has r2; r8-r13 dummy pairs across `Need` are 85 or more. TS process: the
+  Parse block's zero (r11 in the original) and the fail-call registers stay. set_param: the original computes
+  `this + 64` in the head and again in each predecessor of the join (PRE-like); with `-fgcse` on it is 73. ID3:
+  test inversions and expect forms are 26 or worse. A single `-f`/`-fno-` flag over every draft (none reach 0):
+  `-fno-gcse` PS src put 410 to 312 and render-mgr output 567 to 503, `-fno-cse-skip-blocks` ASF parser seek 98
+  to 82, `-fno-crossjumping` IOD read 145 to 106, `-fno-if-conversion` PES 480 to 427, `-fno-cprop-registers` TS
+  open 279 to 257, `-fforce-addr` layer acquire 469 to 428 and ASF src read 1384 to 1278, `-fno-strict-aliasing`
+  video IPC thread ctor 974 to 936; not kept in the drafts. Dropping each draft's extra flags makes every one
+  worse.
 
 ## DSP health monitor (0x81409e0 on)
 

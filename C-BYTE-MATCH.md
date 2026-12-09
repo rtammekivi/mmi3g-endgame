@@ -1786,6 +1786,27 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   depends on the store and raises its priority; a union with an `unsigned` word is still set 0. Write that store as
   a mask through a cast, `unsigned w = *(unsigned *)((char *)h + 12) & ~(1u << 25); *(unsigned *)((char *)h + 12)
   = w | v;` (io-media-nvidia `nv_ac3_hdr_parse.cc`, 30 to 0).
+- **Two spill slots swapped between a local and a far-field base** (`s + 0xbc` spilled to @48 and a flag to @56 in
+  the original, ours the other way round): reload gives the unallocated pseudos their slots in pseudo-number order,
+  and a base held across a loop is the pseudo legitimized at its first use inside the loop body, numbered in
+  expansion order. A `while (c)` expands its condition before the body (`if (c) do { } while (c)` expands it
+  last), so the condition's base gets the lower number; a flag declared inside the body after that gets a higher
+  one (`int found = 0;` in the loop, io-media-nvidia `nv_mpa_src_end.cc`, 5 to 0). Check per-file flags first:
+  this draft had lost `-frename-registers` (64 to 8).
+- **Every renamed register of one path off while the block layout matches** (an error path's trace init in
+  call-saved r10-r14 in the original, ours in r0/r2/r4): regrename hands each chain the register renamed longest
+  ago, walking the blocks in their pre-bbro order, so the order the arms were expanded in shows in the registers.
+  `if (__builtin_expect(!x, 1)) { main; return 0; } error; return E;` and `if (__builtin_expect(x != 0, 0)) {
+  error; return E; } main; return 0;` lay out the same after bbro but rename differently (io-media-nvidia
+  `nv_video_ipc_create.cc`, 84 to 6; the last 6 were the `NvTraceInit` constructor shape).
+- **A field reloaded right after its own store, or a flag byte reloaded at every test** (`mov.w 0x92c,r0; mov.l
+  @(r0,r10),r11` after `mov.l r14,@(48,r9)`, where ours reuses the stored value): the read is a different rtx
+  from the store, so cse doesn't forward it. A far field read as `int k = 0x92c; *(unsigned *)((char *)d + k)`
+  keeps the `r0` index (the plain field goes through the `+0x8fc` anchor the store uses). A byte flag whose first
+  load must still pass an `unsigned` store goes through a one-field bitfield struct, `struct B { unsigned v : 8; };
+  ((B *)((char *)d + k8))->v`: a raw `unsigned char` load is alias set 0 and stays behind the store, the bitfield
+  read takes the record's alias set, and neither form is cse'd into the later `d->x928` tests
+  (io-media-nvidia `nv_dmx_parse_chunk.cc`, 198 to 0).
 - **`mov #6,rN; shld rN,rX` for a constant shift**: the count is an `int` local (`int s = 6; cdb[10] = agid << s;`);
   a literal count expands to `shll8; shlr2` or `shll2` steps. Such a count local also moved the other cdb stores and
   a constant held in a callee-saved register across a `memset` call into place, once every cdb store sat after the
