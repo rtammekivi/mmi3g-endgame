@@ -164,15 +164,14 @@ int nvma_vip_alloc(nvma_vip *v)
         nvma_error = 1;
         return 0;
     }
-    unsigned short w = v->w;
-    unsigned short h = v->h;
     v->status = 0;
-    v->pitch = (w * 2 + 127) & -128;
-    unsigned int size = h * v->pitch;
+    v->pitch = (v->w * 2 + 127) & -128;
+    unsigned int size = v->pitch * v->h;
     for (int i = 0; i < v->nbuf; i++) {
         if (!nvma_mem_ops_obj.alloc(dev, 7, size, &v->bufs[i])) {
             nvma_error = 2;
-            goto fail;
+            nvma_vip_free(v);
+            return 0;
         }
     }
     {

@@ -1609,6 +1609,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   The opposite case: identical failure sibcalls (`return fail(t->get()->core(), r);`) where the original
   recomputes a base (`this + 0x33c`) after a call that ours keeps live from the entry are written out per site,
   not shared through `goto fail` (io-media-nvidia `nv_vplay_load.cc`, 53 to 0).
+  When only a register differs in a store just before a jump to the shared fail block (`mov #2,r8` against
+  our `r1`), give that arm its own copy of the tail (`nvma_error = 2; free(v); return 0;`): crossjump still merges
+  it, but the rename pass then picks the original's register (io-media-nvidia `nvma_vip_alloc.cc`, 2 to 0).
   A shared fail block whose argument the original keeps in r0 from several calls: each call's result in its own
   local, copied into one r0-pinned `r` only on the failure path (`int r2 = f(); if (NV_FAILED(r2)) { r = r2; goto
   fail; }`), and an `out:` tail that sets the shared `ret` and jumps back to `return ret` (`mov #1,r1` before

@@ -1274,6 +1274,7 @@
 081561a0 src/io-media-nvidia/nvma_vip_create.cc
 08156340 src/io-media-nvidia/nvma_vip_ops.cc
 08156500 src/io-media-nvidia/nvma_vip_free.cc
+081565e0 src/io-media-nvidia/nvma_vip_alloc.cc
 08156740 src/io-media-nvidia/nvma_vip_start.cc
 08156a00 src/io-media-nvidia/nvma_vip_retire.cc
 08156c60 src/io-media-nvidia/nvma_obj6_create.cc
