@@ -974,6 +974,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   arm's slot. The original keeps them apart when one arm ends with another statement: `ws++; lines = 0;` instead
   of `lines = 0; ws++;` (sched2 restores the order). A `cmp/hi` range test of a jump-table `switch` landing on
   another return path's `bra` to the epilogue is `default: return ret;` (dproto_ParseNode).
+- **Pointer parameter folded to its frame slot by cse**: an inline's `int *out` parameter that the original keeps
+  in a callee-saved register (`mov r14,r12; add #8,r12`, then `mov.l r1,@r12` per arm) while ours stores at
+  `@(8,r14)`: an `__asm__ ("" : "+r" (out));` at the head of the arms that use it hides the address from cse1 and
+  cse2. If cse then substitutes a spilled variable known equal to a stored constant (`*out = 1` becomes a `ret`
+  reload while `ret == 1`), store from a hard-register local, `{ register int one __asm__ ("r1") = 1; *out = one;
+  }` (PB_GcfMsgMgr_Call_GetPhonebookCB, 10 to 0).
 - **Small leftovers of a long Ghidra draft** (sVCardDyn_PDIParser_PropertyCallback, 117 to 0):
   - Decode every jump-table entry and compare its body's string literals with the draft's case: a generated
     switch can drop a case, which then goes to `default` and moves every later body and the pool.

@@ -552,40 +552,6 @@ it scored nothing; it was not started this round.
   needs about 4 more insns of life or both of them one fewer. Merging the two returns, `return 0` at `m == 0`, `if
   (ret)`, `ret = 0` as a statement, swapped `k`/`freeSvc` or `i`/`free` inits, a `for` form, and a separate
   `found`/`ok` variable for either loop (copied back to `ret`) don't get there.
-- **Hard-parked.** Rounds a19, a20, a21, a41, a42, a43. PB_GcfMsgMgr_Call_GetPhonebookCB (08055794, C in out/wip/pss-low8, sPhonebook_GetPhonebook and
-  sPhonebook_GetSortId inlined): the original keeps `sortId` in a frame slot (@8, written through `&sortId` in r12
-  for JAPAN/CHINA/KOREA, so the frame is 36 bytes) and spills GetSortId's `ret` (@32); ours turns `sortId` back
-  into a register, drops the EUROPE store and puts `ret` in r12. A pointer local, a `const` parameter, a
-  `sortId == 0` test and an `int[1]` tried.
-  Round a19: `volatile int sortId` (and a `volatile int *` helper parameter) keeps it in the frame and takes aligned
-  lines from 79 to 54 (raw 305; out/wip/unpark-pss-a19/PB_GcfMsgMgr_Call_GetPhonebookCB-volatile.c), but stores it
-  at @4 directly where the original goes through `&sortId` (r12 = frame + 8) and still keeps GetSortId's `ret` in a
-  register (the original spills it to @32 and reloads it). `sortId[1]`, a `noinline` GetSortId and the call in the
-  `if` change nothing.
-  Round a20: a `sortId == 0` pointer test in the inlined GetSortId keeps `sortId` at @8 without `volatile`: 38
-  aligned; with `-fno-delete-null-pointer-checks --param max-cse-path-length=12` 25 (raw 316;
-  out/wip/unpark-pss-a20/PB_GcfMsgMgr_Call_GetPhonebookCB.c, test after the profile check). Left: the original keeps
-  `&sortId` in r12 for the JAPAN/CHINA/KOREA stores and spills `ret` to @32; ours puts `ret` in r12 (frame 32, not 36).
-  Round a21, read from the original: `ret` starts at 5, `from = start - 1; to = end - 1;` swapped when `start >
-  end`, `start` spills to @16 and `end` sits in r13, EUROPE stores through `@(8,r14)` from the `to` reload, and
-  there is no `sortId == 0` test. Written that way it is worse (42 with the a20 flags, 110 with the `ret = 5` start).
-  Round a41 (out/wip/unpark-pss-a41/gp): the r12 is the inline's `int *sortId` parameter pseudo. A store through it
-  keeps `mem(ptr)` when no cse path from the pointer's set reaches it, and the three stores, alike after reload,
-  crossjump into the one `mov.l r1,@r12`; the EUROPE store is on the path and folds to `@(8,r14)`. Ours folds all
-  four: cse1 where the path reaches, cse2 (`.18.cse2`) the rest, after which the pointer has one use left and its
-  set moves to it. The plain chain (`if (profile == 0) ... else if (europe) *sortId = 0; else if (japan) *sortId = 1;
-  ...`) with an `else if (sortId == 0) ret = 5;` arm after EUROPE (`s7.c`) is 195 raw / 10 aligned (from 247/14):
-  cse1 folds that test and leaves JAPAN-KOREA on `mem(ptr)` exactly like the original, but the fold shortens cse2's
-  path and cse2 folds them. With `-fno-rerun-cse-after-loop` the pointer survives (`v1/v001.c`, frame 40: `pb` then
-  spills too, and EUROPE's strcmp address is its own load where the original shares r11); the test after JAPAN
-  with that flag is 37 raw (`v1/v018.c`). So the original has a jump cse1 cannot fold and cse2 can (or that only
-  later passes remove) before the JAPAN arm. Not found: test positions before/after each arm, `||` with the profile
-  test, an early `return 5`, a shared `*sortId = id` after the chain (frame 32), path lengths 2-20.
-  Round a42 (out/wip/unpark-pss-a42/gp, gen.py and gen2.py on s7.c): three candidates for that jump don't fit. A test
-  of a dummy local read through an inline (`*p` with `p = &z`) is folded by cse1 (addressof memory survives the
-  strcmp calls; 273-286 raw). Comparing two frame addresses (`sortId == (int *)&params` through an extra inline
-  parameter, at each arm) gives frame 32 (250-257). `__builtin_constant_p` is folded to 0 by cse1 itself when gcse
-  is off (cse.c `CONSTANT_P_RTX`).
 - **Hard-parked.** Rounds pss-low9, a5, a10, a16, a17, a19, a28, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43. VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours
