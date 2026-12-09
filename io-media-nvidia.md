@@ -3037,16 +3037,8 @@ the others differ in schedule or layout, which the replay doesn't model. A sweep
 - The MP4 atom code (0x8217c80 on) is C. The asm splits at 0x8218322/362/442/702/922/9c2/f84, 0x82190c2 and
   0x8219782 are 2 bytes late. An unrotated top-test loop needs a goto loop; `not; cmp/pz` comes from an inline
   `return r >= 0;`; virtual `Release()` must return `int`.
-- Parked in `park/`: `nv_ats_speed.cc` (0x8216160, 41 of 304 with `-fno-rerun-cse-after-loop`: the block order
-  matches; left, both copies of the `gp_stream_mode` address (r10 and its `mov r10,r14` copy) exist in ours too, but
-  the later calls go through r10 where the original uses the r14 copy, and regrename's temporaries follow from that.
-  The r10 is cprop-registers' work (`-fno-cprop-registers` is 154), which carries copies into single-predecessor
-  blocks only, so the original's later call block is probably entered from a join that ours lacks;
-  `-fno-regmove`, `-fcse-skip-blocks`, `-fno-thread-jumps`, `-fno-loop-optimize` change nothing; m8: the last two tests as nested `if`s, as a separate `if` after the
-  `pgc_ok` arm, or with a `goto` to the shared `Look` tail stay 41, the inverted `pgc_ok` test is 177; m9: `throw()` on
-  each callee, a hard-register `gp_stream_mode` address at each call and the plateau sweep stay 41; m11: the later
-  arms nested in the negated `gp_stream_mode` test with a `"+r"` laundered `cur` are 9, left the tail `Look` address
-  in r12 vs r14 and the Seek block's three call addresses). The file-stream parser
+- `nv_ats_speed.cc`: the `else` arm after the shared `Look` tail, reached by a `break` out of `do { } while (0)`
+  (a `goto` there carries the goto predictor and swaps `speed` and the `dvd()` base in greg). The file-stream parser
   0x8217700 is left in asm.
 - `nv_ats_obj_dtor.cc`: the inline D1/D0 and their thunks (0x8216bc0..0x8216e80) of a four-base class whose last
   base has an out-of-line destructor. Its vtable group fixes the base layout: primary slots 36, the second base 33
