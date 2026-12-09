@@ -42,10 +42,10 @@ typedef struct GCFRouterData {
     GCFRouterNode *defChannel;
     void *table;
     MsgQueue *queue;
-    int a34;
-    int a38;
-    int a3c;
-    int a40;
+    unsigned int modeIn;
+    unsigned int modeOut;
+    void *monitorCb;
+    void *monitorArg;
 } GCFRouterData;
 
 typedef struct GCFRouterIf {
