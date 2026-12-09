@@ -2084,10 +2084,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   virtual slot 68; `out/gg_gen.py` with `out/gg_head.txt` generates them by shape. The dispatcher `FUN_081f75e0` is a
   66-case switch returning `0x8000000c` by default. Byte getters need `unsigned int v = w[i]; v >>= n;` before the
   cast, or the load narrows to `mov.b`.
-- Parked in `park/`: `nv_proxy_calls_0.cc` (`FUN_081f1fe0`: 132-byte copy plus string, registers). The SjLj ctor
-  0x81f81a0 is left in asm. In the matched wrappers, `const gg_hmsf &`/`const gg_s24 &` (unchanging reference
-  parameters), `enum gg_cmd id` (distinct alias set from `u`), and `union { char *buf; int buf_i; };` fix the
-  remaining `buf=0`/`id`/`out` and parameter spill orders (`nv_proxy_calls_{1,31,40,46,52,65}.cc`).
+- `nv_proxy_calls_0.cc` (`FUN_081f1fe0`, 132-byte copy plus string) needs `strlen` declared `throw()`: no call-site
+  store before it. The SjLj ctor 0x81f81a0 is left in asm. In the matched wrappers, `const gg_hmsf &`/`const gg_s24 &`
+  (unchanging reference parameters), `enum gg_cmd id` (distinct alias set from `u`), and `union { char *buf; int buf_i;
+  };` fix the remaining `buf=0`/`id`/`out` and parameter spill orders (`nv_proxy_calls_{1,31,40,46,52,65}.cc`).
 
 ## Navigation commands (0x820e000 on)
 

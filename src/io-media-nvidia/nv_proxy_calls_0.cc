@@ -1,8 +1,8 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad */
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZdaPv=0x08045984 memcpy=0x0804524c _Znaj=0x08044fdc strlen=0x08045d20 strcpy=0x08044fb8 __movstr_i4_odd=0x0804527c */
 extern "C" void *memcpy(void *d, const void *s, unsigned n);
-extern "C" unsigned strlen(const char *s);
-extern "C" char *strcpy(char *d, const char *s);
+extern "C" unsigned strlen(const char *s) throw();
+extern "C" char *strcpy(char *d, const char *s) throw();
 
 struct gk_hmsf {
     unsigned char h;
