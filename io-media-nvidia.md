@@ -583,7 +583,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   has and ours lacks. Pinned r0-r14 dummy pairs over every statement pair up to 6 apart, a pinned r8 around the
   release (r10), r0-pinned `add_ref`/allocator results and extra dummy chains in the inline get are 8-72.
   b26 (fresh rewrites): inline `give_back`/`alloc` helpers, a `goto`-shared failure tail, an early `r < 0` return
-  and `(r = get()) >= 0` are 46-152; the clean form keeps the r10/r11 swap.
+  and `(r = get()) >= 0` are 46-152; the clean form keeps the r10/r11 swap. b29: the `!d` arm as a `goto` to a
+  tail after the final return is 11 (fill pointer r11), `r < 0` as a `goto` to the restore tail stays 2.
   `CBuffersFixed::get` (`FUN_08106bc0`) and `CBuffersReference::get` (`cbuffers_ref_get.cc`) match as the client
   file's inline get: `pos` stored before `size`, and `ref` cleared as `*(char **)&e->ref` so the store keeps its
   place after `x36`.
@@ -1134,6 +1135,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   now follows the `Set` call; check that `Set` doesn't read it). A greedy `throw()` add/drop sweep over the SjLj drafts
   only moved the MPA probe (437 to 431). No pair move, switch-arm order, `enum` field or expect placement moved
   `nv_mpa_src_start.cc` (2), `nv_ts_put_audio.cc` (2), qwords (10), Parse (18) or GetBuffer (111); for Parse every case-group order and both `0x80000013`/success test orders were tried.
+- b29: swapping one struct field or parameter at a time to `int`, `unsigned`, `void *`, `char *`, `long` or
+  `unsigned char *` in each park draft under 40 halfwords (about 3900 variants) moved none of them.
+  Wrapping each integer literal of those drafts in turn in an r0-r7 pinned register variable (`({ register int k
+  __asm__ ("rN") = 15; k; })`, about 3700 variants) moved only the gpio set (22 to 15, then 4 by hand).
 - Duplicating each plain store once, twice or three times (cse's 1000-insn flush, C-BYTE-MATCH.md) leaves
   the dmx process, the MPA process, LayerAcquire and SetOutput at their counts.
 - Tried and not kept: mpa start (2) loses because sched2 ranks the `speed` store (class 1, data-dependent on the
@@ -1289,7 +1294,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation),
   `FUN_0814b2c0` (`nv_fifo_open.cc`: register renaming in the pushbuffer emits; only the first `NV_START` block's
   picks differ, the second matches. b27: Ghidra's `||` chain of the four binds with one `destroy` is 103, without
-  the `dev` asm use 31; b28: the callers' `(dev, size)` prototype, `size` unused, keeps 26 and 31).
+  the `dev` asm use 31; b28: the callers' `(dev, size)` prototype, `size` unused, keeps 26 and 31; b29: without
+  the asm the `1` takes r9 as in the original and only renames differ; `__builtin_expect` on the `NV_START` and
+  bind tests and r0-r7 pins on the first block's `free`, `put`, constant and zero stay 26-31).
 
 ## NVMA device, errors and objects (0x8150160 on)
 
@@ -1354,7 +1361,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   a 64-bit local, `<<=`/`|=`/`+=` and cast forms give 25-33; b26: the entry as an NV notifier
   `{ u32 ns[2]; u32 info32; u16 info16; u16 status; }` (9 with the asm use, 25 without), `*ts = x4; *ts <<= 32;`
   then `|=`/`+=` (13-25), an entry pointer (38-41); b28: a 64-bit local stored then or-ed and stored again,
-  `hi << 32 | x0` twice, `*ts = *ts | x0` are 25, and `-fno-strict-aliasing` off 16), `FUN_08156860`
+  `hi << 32 | x0` twice, `*ts = *ts | x0` are 25, and `-fno-strict-aliasing` off 16; b29: `t = x4 << 32; *ts =
+  t; t |= x0; *ts = t;` keeps `*ts` in registers as the original but loads `x4` straight into the pair's high
+  word (the original copies it, `mov r2,r5`), 25; r0-r7 pins on the zero, `x4`, `x0` and the entry are 24-38),
+  `FUN_08156860`
   (`park/nvma_vip_capture.cc`: registers, 0x8000 loaded twice).
 
 ## nvDsp resource-manager client (0x8156da0 on)
@@ -2313,7 +2323,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   two words at 0x308/0x30c first, ahead of the vptr and the owner; ours stores them after the six 8-byte
   zeroings. Assigning them in the body, or the 8-byte words through an inline `clear()`, reorders the rest.
   b28: zeroed through `unsigned *p = &g; p[0] = 0; p[1] = 0;` in the body, 23 of 48 (they still go last); a
-  struct pair, `int`/`long`/`void *` types and strict aliasing (29) don't move them up.
+  struct pair, `int`/`long`/`void *` types and strict aliasing (29) don't move them up. b29: as fields (`g = 0;`
+  or `g(0)`) they take the original's `this + 0x2fc` base (`@(12,r3)`) where `p[0]` gives `this + 0x308`, 25;
+  the base then lands in r0 and its anti-dependence on the ranges' r0 keeps the stores last. In the body ahead
+  of plain range stores (no `hl_range` ctor) they issue first but the ranges lose their `this + 8` base (37);
+  `-fschedule-insns`, every body order with and without the ctor, and single/paired `-fno-*` flags don't help.
 - The ATS and DVD-Audio IFO classes (`CAtt_Srpt`, `CAott_Srpt`, `CAtsi`, `CAts_Pgcit`, `CAts_Pgci`, `CSappt`)
   follow the `CTt_Srpt` pattern. In the `CAtt_Srpt`/`CAott_Srpt` loaders the entry stores keep the loop's
   frame-slot loads behind them: the entry arrays sit in an anonymous union (alias set 0).
@@ -2695,12 +2709,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - AVSync wrapper and nvTiAVSync DSP clock, then the Minirm RM/GPIO class with virtual bases. The SjLj factories use
   `new (std::nothrow)` with the ctor bound by `.set _ZN…C1Eii, FUN_…`. The wrapper's C2/C1/dtor at 0x8225fa0..0x8226000
   have the same body as 0x82260a0 and can match as their own object.
-- Parked in `park/`: `nv_minirm_gpio_set.cc` (0x82288a0, 22 halfwords): the gpio message bound to a reference
+- Parked in `park/`: `nv_minirm_gpio_set.cc` (0x82288a0, 4 halfwords): the gpio message bound to a reference
   temporary (`const gt_rm_gpio &g = gt_rm_gpio(...)`) keeps the guard load after its stores. Left: the zero for
   `x4` in r1 (ours r3) and the `gpio` store before the second `tst`, the stacked trace arguments (`state` through
   r6) and the stores of the second and third inlined trace inits; expect forms on the three tests, member-wise,
   reordered or `?:` initialisations, constructor-body stores, `bool off`, the parameters as trace arguments and a
-  placement-new trace init don't help.
+  placement-new trace init don't help. b29: the control op as `register int op __asm__ ("r6") = 15;` (15) and the
+  message's state as `register int on __asm__ ("r1") = !off;` (4) fix the zero, the store order and the trace
+  arguments; left: `off`/`on` in r2/r3 for the original's r3/r2 (pins on `off` in r0-r7, `bool off`, `off == 0`
+  and `off ^ 1` stay at 4 or worse).
 - The players' clock (`FileAudio`'s `clock`) is not this wrapper but the class created by `FUN_08179f40` (0x124
   bytes, ctor `FUN_08178cc0`, vtable 0x82b7314) that holds a wrapper at +0xf4. Its base class (0x80b24c0..0x80b4880)
   posts Start/SetRate/Stop as commands to a clock thread (`au_cmd_post.c`, `au_cmd_send.cc`); the thread loop
