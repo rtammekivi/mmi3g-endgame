@@ -97,6 +97,24 @@ statement, a member offset as a hard-register `(int)&((T *)0)->f` before one acc
 59; the other large gains are the hard-register shapes. `nvma_open.cc` 17, `nvma_ring_term.cc` 23, `nv_ps_parser.cc` 34, `nvma_rm_sync.c` 37
 and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
 
+m10 audited the slice's drafts for sweep results that change what the code does: a pin sharing a register with a
+live pinned local (`mp4_stream_info.cc` returned `out` through `err`'s r7, `nv_dvd_vinfo.cc` stored through a
+constant in `v`'s r5, `nvma_ring_wait.cc` clobbered `put`), an initialiser moved into an `else` after a test that
+reads it (`dsp_ti_read.cc`'s `remain`), and an early statement-order sweep that moved calls
+(`nv_spu_pes_header.cc` read its start code bytes out of order, `nvma_dma_download.cc` pushed three words reversed,
+`nv_h264_ctx_set_pic.cc` released a cleared pointer, `nv_h264_reflist_b_field.cc`, `nv_ps_stream_flush.cc` and
+`nvma_tv_mode_fit.cc` called in another order). The drafts now hold the honest code: `mp4_stream_info.cc` 39,
+`nv_dvd_vinfo.cc` 28/99, `nvma_ring_wait.cc` 39, `dsp_ti_read.cc` 34/53, `nv_spu_pes_header.cc` 125,
+`nvma_dma_download.cc` 151, `nv_h264_ctx_set_pic.cc` 93, `nv_h264_reflist_b_field.cc` 94 (the firmware's first
+`fields` call takes the 0x308 list), `nv_ps_stream_flush.cc` 77, `nvma_tv_mode_fit.cc` 135. `nv_dev_fwd27.cc`'s
+36 needs `throw()` on `ctl`, which drops the call-site store the original makes before it (honest form 59).
+m10's sweep (`out/wip/unpark-iom-m10/`: `mut10.py`, `sw10.py`) adds a packed enum per byte-field store (C;
+`-fshort-enums` in C++; `bool` is 4 bytes in this compiler, so no `_Bool` casts), a pointer view per local
+array or struct store and the reverse, a drop pass over every asm line, pin and `volatile` (singly and in pairs),
+and an `if` arm moved behind a label after the function's `return` (`goto`); it rejects a pin to a register
+another pinned local holds. Two plateau runs over the 42 closest drafts moved `nv_ps_parser.cc` 34 to 33 and
+`nv_seg_range.cc` 45 to 40.
+
 ## Code shared with other binaries
 
 - `NvSpy` (efs-system `/usr/sbin`, QNX GCC 3.3.5, unstripped) has the NVIDIA common code byte for byte: about 640
@@ -1371,7 +1389,8 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   b31: `FUN_081464a0` at 36; forms without the asm are 54-84, `-fno-function-cse` doesn't help and r0-r14 pins
   (call results included) stay at 36; m9: `FUN_08146580` 42, an asm use of `s`, `*plen = got` after the `x9c`
   store and `c->s` through a hard-register member offset; the codec loop's head still loads `@(44,r9)` into r10 a
-  block late and the state-9 arm takes other registers).
+  block late and the state-9 arm takes other registers; that 42 read `remain` before setting it, an
+  initialiser moved into an `else` by the sweep: the honest draft is 53).
 
 ## NVIDIA DSP API and IPC (0x8146d40 on)
 
@@ -1419,7 +1438,11 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   path as `if (nvma_dev_init(d)) { ...; return d; }` with the close/free after it, and swapped copy stores; left,
   regrename's picks in the info copy (`x30` through r0 where ours uses r11) and the two failure calls; the best of
   all 40320 orders of the eight copy stores is 17; m9: hard-register locals for the `close`/`free` addresses in the
-  failure arms 66, an r0/r11 local for `x30`/`x38` 88, `nothrow` per callee and the plateau sweep stay 17), `FUN_081504e0` (`nvma_rm_sync.c`, 39: `send` through a local function pointer, `-fno-cprop-registers`, plain
+  failure arms 66, an r0/r11 local for `x30`/`x38` 88, `nothrow` per callee and the plateau sweep stay 17; m10,
+  from the regrename dump: the heads failure arm is renamed before the copy block, its `free` chain takes r0
+  (tick 0 from the first block) and `close` r3 where the original has r3/r11, which needs r0-r7 picked once before
+  it, as if the arm came after the copy block in insn order; that arm behind a `goto` after the function body
+  changes global allocation (117), the label-arm sweep gives 17-119), `FUN_081504e0` (`nvma_rm_sync.c`, 39: `send` through a local function pointer, `-fno-cprop-registers`, plain
   strict aliasing and the `n[]` stores reordered by a sweep; the 54 notes below are from before) and `FUN_081505c0`
   (`nvma_rm_ops.c`: constants kept in r14/r8; the sync draft's flags give it 81; m4: the original has `m` at
   the frame base and `n` above it, every declaration order is 75-83; m7: `m` then `n` declared, `f` in the
@@ -1624,7 +1647,7 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   loop, nested `for`/`do while (0)` forms and a pointer local for `dev`, `busy`, `ops` or the handle all stay 23; m8: rotated `while` forms 88, a `p = r->put` local per iteration 23-50, and the
   reserve arm with its own copy of the test jumping into the body 82-99; the generic sweep stays at 23; m9: the busy
   and fifo addresses from a hard-register `0x1fc`/`0x200`/`0x2fc` constant 23-46, the plateau sweep with `nothrow`,
-  hard-register copies and member offsets stays 23).
+  hard-register copies and member offsets stays 23; m10: each `if` arm behind a label after the body, 23).
   `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
   0x8169800, LSDA 0x837c5c0) needed `erase` behind an inline helper (compiled before ThreadProc, so nothrow: no
   call-site store), the client test as `if (client) {...} else`, `void *t = new ...` before `push_back`, an enum
@@ -1729,7 +1752,8 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   1..4, 7` labels, return statements and `__builtin_expect` on the AVDP test. Left: the `have_pd` test reuses the
   `r15+64` base of the `have_lvd` test (`@(12,r3)`) where the original reloads it as `mov #76,r0; @(r0,r15)`, as if
   the test were a jump target, and the block before uses r3 for that base instead of r2. Unused labels, nested `if`s,
-  `do`/`while`, `&&`/`||` forms and `__builtin_expect` on either test don't change it.
+  `do`/`while`, `&&`/`||` forms and `__builtin_expect` on either test don't change it. m10: moving each `if`
+  arm behind a label after the function's `return` (what gave the sibling section filter its reload) stays 33.
 - UDF entry open 0x8180a80 (the UDF functions in `nv_udf_find.cc` and `nv_udf_walk.cc` match with `try` around the
   whole body, `catch (int e) { return e; }` and `__builtin_expect` on the error returns).
 - Parked in `park/`: `nv_udf_open.cc` (0x8180a80: a stack `FsFile` of 0x44
@@ -1808,7 +1832,8 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
 - Parked: `FUN_0818a620` (`park/nv_dev_fwd27.cc`, id 27, `NvPtr` at +0x3e0, `->ctl(a, 0, 1, 0x4650, 0)`): all but
   the argument setup matches; the original loads `a` with `mov #68,r0; @(r0,r15)` and shares one `mov #1,r7` with
   the call-site store, ours goes through a `r15+64` base and loads 1 twice. Locals, `const`, `bool`/`long long`
-  argument types and an explicit `operator->()` don't move it.
+  argument types and an explicit `operator->()` don't move it. The draft's `throw()` on `ctl` (36) drops the
+  call-site store before the call, so it cannot reach 0; without it the draft is 59 with the difference above.
 - Parked: `FUN_0818a9e0` (`park/nv_dev_fwd29.cc`, id 29, `FUN_08106c60(b)` gives a request whose `end` is
   `pos + len` or `nv_time_invalid`, `FUN_080e05a0(d->b, r)`, then `r->done()`): the frame (80) and slots
   match once `hr` is declared before `r`. The original writes `pos + len` back to `pos`'s stack slot; only a
@@ -2744,7 +2769,10 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   `buf2, buf, idx, handle, used2, used, handle2, used2x2` gives 34, the best of the store orders a permutation
   sweep reached; m9: `int used2x2`, a `"=z"` dummy before the stores and `used2` before `handle` give 29, and all
   40320 orders of the eight stores after that are 29 or worse, so the order is not what is left: regrename's picks
-  in the head and around the `Submit`/`Free` calls are). Six
+  in the head and around the `Submit`/`Free` calls are; m10: the original's `buf2` load takes r11 because `idx`
+  is dead by then (its `req.idx` store is block 5's first insn, in the `bra` slot); ours stores `idx` third, so
+  r11 is busy and `buf2` gets r7. `req.idx` first gives that slot but 50-54, and an empty asm before `Submit`
+  keeps the `g + 124` add behind the stores but `buf2` stays r7, 40). Six
   large decode functions are left in asm.
 - Parked `park/nv_gdc_frame_i16.cc` (`hd_frame_i16`, 0x8252f20, 625 of 720 halfwords),
   `park/nv_gdc_frame_i4.cc` (`hd_frame_i4`, 0x8253500, 340 of 928) and `park/nv_gdc_frame_i8.cc` (`hd_frame_i8`,
