@@ -738,7 +738,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the test into `not; cmp/pz`; the original's test is `shld` with its zero reused for the stores. The draft (111)
   tests `b->size < b->used + n` (`cmp/hs`) and sets `cur` from a `NvPsBuf *c = &bufs[i]` local whose `mem` it reloads, as
   the original; left is the allocation above (the original also keeps `this + 0x17c` in r14 across the `alloc` call
-  and a separate one in r9 across `deliver`). Expect 0/1 on all five tests changes nothing.
+  and a separate one in r9 across `deliver`). Expect 0/1 on all five tests changes nothing. m3, on the 34 draft: `!NV_SUCCEEDED` on
+  either test (82, 70 after a swap sweep), `cur = b` with no `c` (35), `c` dropped or moved (100-157).
   `FUN_081229c0` (Process: sink seek/size, the state switch 2-8 with inlined Restart, GetNeed/read/Feed loop,
   `park/nv_mpeg_ps_parser_process.cc`): first draft, ~80% normalized (1358 with `rate > start`); frame 52 against 60, and the first seek's
   failure test is a `shld` in the original (`NV_FAILED` as `(unsigned)r >> 31` folds to `cmp/pz` there).
