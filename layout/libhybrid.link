@@ -261,6 +261,7 @@ object vgpathcache .text 00032d58 00032de0
 object vgpathlength .text 00033f3c 00033fd4
 object vgpathinit .text 00034574 000345ac
 object vgcopy .text 00035ae4 00035b18
+object vgstatesetup .text 00037200 0003728c
 object vgfield .text 00037728 0003773c
 object vgtablecreate .text 00037858 0003794c
 object vgtable .text 000379c4 00037b1c
