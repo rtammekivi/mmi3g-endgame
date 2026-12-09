@@ -245,6 +245,7 @@ object router_sendbuilt .text 0000978c 0000982c
 object router_sendcallback .text 0000982c 000098d4
 object gcfrouter_query .text 0000b008 0000b04c
 object memmgr_release_checked .text 0000b04c 0000b080
+object gcfrouter_postmsg .text 0000b230 0000b2e4 .rodata 0003debc 0003dec8
 object gcfrouter_init .text 0000b39c 0000b400
 object gcfrouter_config .text 0000b99c 0000bb68
 object gcfrouter_checkmsg .text 0000bb68 0000bc10
@@ -257,6 +258,7 @@ object node_new .text 0000c08c 0000c0e0
 object cfg_lookup .text 0000c1d8 0000c230
 object cfg_lookup2 .text 0000c438 0000c490
 object ptrarray_free .text 0000c560 0000c5e4
+object list_removebykey .text 0000c6ec 0000c7a4
 object node_close .text 0000c7a4 0000c834
 object node_free .text 0000c834 0000c888
 object cdm_throwmsg .text 0000c96c 0000c9fc
