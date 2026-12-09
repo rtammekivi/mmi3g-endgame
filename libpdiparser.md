@@ -115,6 +115,9 @@
   (`@(44..60,r8)` for `state1328` to `lastlink`) is SH's address split for `0x1328` (`((off + 4) & ~60) - 4`), and
   ours builds the same base. `r13` takes about 40 unrelated short-lived values in the original (`mov #0`/`add #1`
   counters of the inlined scanners), so no single long-lived local sits there to model.
+  Nor `ctx->name` as a pointer local passed to every `PDI_DataLen`/`memcpy`/`memset`/`PDI_Decode` (`char *name =
+  ctx->name;` at the top or after the argument checks): 1239 and 1249 lines align exactly, the draft 1632 by
+  the same count.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

@@ -56,6 +56,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   times the calls it crosses (`CALLER_SAVE_PROFITABLE`), else it spills to its own slot. Count refs in the `-dl`
   dump. A value the original keeps both in a slot (only as a call argument) and in a register (tests, fields) is two
   variables: `from = q + q->first; src = from;` with `memmove(dst, from, src->size + 12)` (MemMgr_GC).
+- **A value in an argument register it was never passed in**: global's first pass skips registers that a
+  conflicting pseudo prefers (`mem` copied from the incoming `r4` prefers `r4`) and callee-saved ones not used yet,
+  so a pseudo lands in `r4` only in the second pass, once every register already in use conflicts. Ours taking `r8`
+  for the original's `r4` means a pseudo the original allocates earlier holds `r8` there: give it that register
+  (`MemMgr_Malloc`: `n = p->first; ...; cur = n;` put `end` in `r8` and the inline's `need` copy in `r4`).
 - **Frame slot order**: spill slots are handed out in pseudo order, so an inline's parameter order (`(p, hdr, q)` for
   slots `@20 p, @24 hdr, @28 q`) and the declaration order of its locals set them.
 - **Loop written out once before itself**: `mov rP,r9` before the loop label and the same value reloaded into r9 in
