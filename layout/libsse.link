@@ -38,6 +38,7 @@ object field_ptr_28 .text 0001602c 00016058
 object reset_limits .text 000162d8 0001632c
 object field_ptr_84 .text 00017544 00017574
 object vec_cmp .text 000197d4 00019828
+object blend_complex .text 00019828 000198cc
 object call_30dc0 .text 000198cc 000198f8
 object clear_flags .text 00019ac4 00019ae0
 object clear_bufs .text 00019ae0 00019b40
