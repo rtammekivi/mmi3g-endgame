@@ -5185,6 +5185,7 @@
 081ecf34 src/PSSBSSProcess/bt_hciNameStep.c
 081ed014 src/PSSBSSProcess/bt_hciInqCancelStep.c
 081ed074 src/PSSBSSProcess/bt_hciInqStep.c
+081ed110 src/PSSBSSProcess/bt_hciInitSeq.c
 081ed2d4 src/PSSBSSProcess/bt_hciResetDone.c
 081ed320 src/PSSBSSProcess/bt_hciCoreEvent.c
 081ed4f8 src/PSSBSSProcess/bt_hciInitDone.c
@@ -5398,6 +5399,7 @@
 081f729c src/PSSBSSProcess/bt_dlcAlloc.c
 081f740c src/PSSBSSProcess/bt_dlcFind.c
 081f7468 src/PSSBSSProcess/bt_dlcDisc.c
+081f74bc src/PSSBSSProcess/bt_chCreditSend.c
 081f76a4 src/PSSBSSProcess/bt_muxTxNext.c
 081f7830 src/PSSBSSProcess/bt_muxTxRun.c
 081f78d0 src/PSSBSSProcess/bt_chEvent.c

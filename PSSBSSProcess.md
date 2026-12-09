@@ -377,6 +377,19 @@ aligned lines worse in every register: those values live across calls. ptsw gain
 369 to 282 (`unsigned char *d` as `char *`, aligned 86 to 89), sppch_sdpParse 405/110 to 384/109 (`data` as
 `char *`), sPhone_GcfMsgMgr_Call_DiagExecuteCB 276/173 to 274/171 (`names`/`values` as struct pointers).
 
+Round a39 (out/wip/unpark-pss-a39: `bothsw.py` writes the statement after each `if` join at the end of both arms,
+plain statements and whole `if` statements; `asmdrop.py` drops each asm statement of a draft, a tied launder
+becoming a plain assignment; `greedy.py` combines both for up to four rounds; `relchk.py` from b34) matched
+bt_hciInitSeq (h6.c without its laundering asm) and bt_chCreditSend (`flags |= 0x40` in both arms, its `pm` asm use
+dropped). relchk over every draft of this list finds no wrong same-signature callee: the differing words are
+pool shifts, the known `__udivsi3_i4` import, bt_hciEventIn's second le16_get load and bodies ranges that end
+before a function's last pool word. Greedy gains (aligned lines, drafts in greedy/ and g1/):
+PB_GcfMsgMgr_Call_GetPhonebookCB 21 to 14, DmlMgr_..._SysCallRegisterDmlServiceCB 45 to 41, VCard_ProcessThread 97
+to 77 (its asm uses dropped), sPCtrl_GetInstanceNames 157 to 126, RcCtrl_..._ServiceConnectCB 182 to 110,
+sNetAccess_ProcessThread 172 to 101, sDataAccess_Common_RespCB 759 to 421; none for sNetAccess_UpdateThread (the
+7-halfword r4b draft), AT_Process, sdp_deCheck, sml_b64Encode, AT_strtoul, sNetAccess_RecvSermuxPorts,
+bt_lnkReqDrop, bt_hciEventIn, PB_GcfMsgMgr_Call_DownloadCB, SimService_Init, GPhoneLoader_Poll and DataAccess_Init.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -387,6 +400,13 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   loop and the 120-byte frame in both drafts.
   Round a19: a block-scoped `i` in `case 0`, `(ret != 1) & (count > i)`, `i < count`, a `while` with `i++` at the
   end, no early `i = 0` and `-fno-strength-reduce` stay at 103-118 aligned.
+  Round a39 (out/wip/unpark-pss-a39/da): Ghidra's loop is `if (count != 0) do { ... } while ((ret ^ 1) & (i <
+  count));`, and the original recomputes `&str` (`mov #76,r2; add r14,r2`, call-clobbered) and `&slen` (`mov
+  r14,r10; add #80,r10`) inside the loop and rereads `str` as `@(r0,r14)` after the call: no loop-invariant motion,
+  so the loop may be a `goto` one without loop notes. `i++; if ((ret ^ 1) & (count > i)) goto next;` (g3.c) does
+  recompute both addresses per pass (raw 593 to 420) but still spills `i` (frame 120) and splits the bottom test
+  with `cmp/pl`; `do`/`while`, a `count != 0` guard and a volatile `str` are 106-118. The r9/r10 swap of `m` and
+  the info pointer from +0x160 on is untouched.
 - sDataAccess_Common_RespCB (08064738, 1882 of 1906 halfwords, ~500 op lines): a strcmp
   chain over 13 system call names. Frame (`char buf[200]` at 0, the handlers' address-taken locals in chain order,
   `ret` spilled to 0x13c last) matches with the result handlers (IrmcPull, PbftpPull, the aborts, ServiceWrite,
@@ -795,64 +815,6 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   Round a37: out/wip/unpark-pss-a37/hev holds the draft with a `btstack.h` that has the diff applied to the current
   header (copy it to a `d/` beside lt.py to score): 369 raw, 86 aligned, off from the entry (ours keeps `q` in r2
   and builds `q + 2` in r10 where the original has r3 and r11). Not worked further.
-- bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
-  saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
-  tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
-  Asm-block search: a `step` use and a bare `0` use take 41 to 28, 4 rounds to 27 lines, no match: the shape is off.
-  Round a14: the draft calls FUN_081e1ef8 as `bt_devInitAddr(bt_glob.f20f4)`, but that is the matched
-  `int db_load(void)`; with it the draft is still 176 of 222 halfwords (the case 3 jump table differs).
-  Round a15 (out/wip/unpark-pss-a15, 121 halfwords, 105 with the old asm uses): the two entry zeros are one
-  `long long` field (`r.fc = 0` at 12..19 is a DImode store from a register pair), the call passes
-  `bt_glob.f20f4` in r4 (declare `int db_load()` unprototyped), and `bt_hciSend(op, len); return;` sits in case
-  7's success block under a `send:` label that the other cases `goto` (the original's send block follows case 7).
-  Round a16 (117 halfwords, 21 aligned lines): cases 2 and 3 of the inner switch as `bt_hciSend(op, 0); return;`
-  (the others keep `goto send`) make cases 3/4 crossjump into case 2's tail like the original; all 256 mixes of
-  direct calls and `goto send` were tried. A `p = &bt_glob.f31` pointer stepped with `*--p` for f30 is 115/20,
-  laundered and volatile-copied `g` pointers 82-115 raw but 25-27 aligned.
-  Left: case 8 addresses `f31`/`f30`/`cur` from a plain `bt_glob` register (`mov r8,r10; add #49,r8; add #64,r10`,
-  so r10 is saved) where ours loads `bt_glob + 49` from the pool (a `g = &bt_glob` pointer at block or function
-  scope folds the same; laundering it through `__asm__("" : "=r" (g) : "0" (&bt_glob))` still
-  loads the pool word, 119), the prologue order, and cases 3/4 crossjumping into case 2's `bra; mov #0,r5`.
-  Round a17 (out/wip/unpark-pss-a17/bt_hciInitSeq.c, 74 halfwords, 20 aligned): case 8 as `p = &bt_glob.f31; c =
-  &bt_glob.cur; *p = 0; *--p = 101; *c = &r; ...; *c = 0;` keeps r10. Left: the prologue order (ours issues `extu.b`
-  and `cmp/eq #1` before the entry zeros) and case 8's base: the original loads `bt_glob` itself and forms `+49`
-  (r8, pre-decremented) and `+64` (r10, for `@(20,r10)`) from it; a laundered `g` gives the base but then postreload
-  turns `g + 64` into `p + 16` in the same register (115).
-  Round a18 (out/wip/unpark-pss-a18/hs): with a laundered `g`, `p = &g->f31` and `g->cur`, combine still has
-  `p = g + 49` and a separate `g + 64` base; regmove then turns `p` into `g` itself (`g += 49`, pre-decrement, `g +
-  16` for the base), because `g` dies at the `g + 64` add after `p`. The original's `mov r8,r10` before `add
-  #49,r8` means its `g + 64` came first. Direct field stores, `g->f31`/`g->f30`, post-decrement and `c` before or
-  after `p` are 74-117; `-fno-regmove` fixes nothing else (177).
-  Round a30: the Ghidra decompile shows the draft's structure (its per-case `f17b` stores are the one `++` store
-  before the switch); not rewritten.
-  Round a31: an `int` or `char` parameter with a cast at the switch, or an `unsigned char` copy, leave the
-  prologue order (74).
-  Round a37 (out/wip/unpark-pss-a37/bt_hciInitSeq-a37.c, 4 raw, 2 aligned): `int bt_hciSend` (the shared send
-  block loads its address into r0), case 8 as `bt_glob.cur = &r;` before the byte stores, and the bytes through a
-  laundered `g` (`__asm__ ("" : "=r" (g) : "0" (&bt_glob)); g->f31 = 0; g->f30 = 101;`) give the original's `+49`
-  pre-decrement base and `+64`/`@(20)` cur base. Left: sched2 issues `add #8,r1` before the `r.dl.prev` store and
-  `mov #101,r1` before `add #49,r8`; all 840 orders of the case 8 stores, the dummy and use sweeps, an r8/r10/r1/r2
-  hard-register `g` and the flag sweep don't move them.
-  Round a38 (out/wip/unpark-pss-a38/hs/h6.c, 2 raw, 1 aligned): `*(signed char *)((char *)&r + 8) = -2;` (the
-  type store without field info, so both `r.dl` stores depend on it and tie with the `add #8,r1`) fixes the first
-  pair. Left: `mov #101,r1` before `add #49,r8`. The laundering asm is the last insn scheduled before them, the add
-  is data-dependent on it (rank class 1) and the constant load isn't, so the constant wins the priority tie; without
-  that asm the add would go first. An untied or volatile asm, a hard-register `r8` `g`, a second laundered pointer
-  for `cur`, and `g->cur` for the cur stores are worse (5-23 aligned).
-- bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
-  `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
-  &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
-  `-fno-optimize-sibling-calls` gives 188 of 195; the other flag sets (cse path lengths 1-30 too) do nothing.
-  Round a32 (out/wip/unpark-pss-a32/bt_chCreditSend.c, 30 halfwords, 24 aligned; `-noasm.c` 32): rewritten from
-  the original's branches. `&c->f51`/`&c->f52` are pointer locals (`pm`/`pj`, read as `*pm`), which keeps them in
-  r11/r12 across the joins; the credits zero is `int ret = 0` that also takes both bt_chSendMscSig results and the
-  bt_muxSend result (8 references put it in r10); `h = &bt_glob.mux[*pm].txFree; if (h->next == h) return;` gives
-  the `bt_glob + 0xf1f0` base; `df` is read after the mux test (its `extu.b` lands in that branch's slot); each arm
-  of the `f7a` test has its own `if (!busy) ... &= ~2`. Left: `pm`/`pj` in r12/r11 unless an
-  `__asm__ ("" : : "r" (pm))` follows `pm = &c->f51` (no natural extra `pm` reference found: per-use `c->f51`
-  spellings, `pj = pm + 1`, declaration orders and `ret` types don't move it), the `0xfd` argument mask in r0
-  instead of r1 in the `f7a > 0` arm, and the last block's schedule (`mov #118,r0`, `mov #4,r2` late). Spellings of
-  the `&= ~2` and `|= 0x40` statements don't change them.
 - sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
   in r9; `if (c) goto yes; goto no;` with shared `yes`/`no` returns keeps the nil/UUID/text tests branchy (plain
   `return 1/0` pairs become `movt`/`subc` store-flags; the original has none). Left: the original returns straight
@@ -877,6 +839,13 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   `yes` (its `mov #1,r0`); the target threads start with a byte load, which may trap and can't be stolen. So the
   original's empty slots suggest dbr did not own the fall-through thread there (fill_eager_delay_slots only steals from
   an owned fall-through), i.e. another branch also reached the leaf's `bra`; not reproduced.
+  Round a39: `__builtin_expect(..., 0)` and `(..., 1)` on each leaf test, the entry tests and the loop's recursive
+  test, on all leaf tests at once, and `switch (__builtin_expect(*p & 0xf8, K))` for five case values leave it at
+  13; a `default:` arm (`goto yes`, `return 1`, `break`, the `yes:` label inside it) with or without the
+  crossjump-edges param is 13-122. In ours the three dispatch copies of `mov #1,r0; bra` come from dbr itself
+  (pre-dbr each leaf is `bt case; bra yes`; the `bra` copies `yes`'s `mov #1,r0` into its slot and the `bt` then
+  steals it from that filled fall-through), so the original's `bt` must have found a label in front of its
+  fall-through (own_thread_p fails on any code label there).
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
