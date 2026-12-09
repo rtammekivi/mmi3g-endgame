@@ -168,6 +168,19 @@
   In the original the `ScanLine` and fold-scanner `pos`/`len` NULL tests read the incoming slots (`0x174`/`0x178`)
   while the bodies use the param copies (`ScanLine` 104/108, fold 56/60): the copies are spilled pseudos there,
   ours get callee-saved registers.
+  Now 2337: `ScanFold`'s `'\n'` case as `if (cr == 1) { lines++; cr = 0; soft = 0; } else { lines++; cr = 0; }` (the
+  original's branch with `cr = 0` in each arm; `if (cr)` if-converts) and its wait test as `if (lines > 0) { if (wait
+  == 0) {...} wait--; }` (`tst`, `add #-1` in the slot, `add #1` back); `ScanMimeParam`'s whitespace test as `if
+  (p[i] == ' ' || p[i] == '\t') {} else {...}` and `ScanLine`'s `'\t'` test as `if (c == ' ' || c == '\t') {} else
+  break;` (`movt`/`or`, ours had `negc`); the MIME separator skip as `if (c == ':' || c == ';' || c == ' ') {} else
+  if (c != '\n' && c != '\r' && c != '\t') break;` (the original's range test `movt`/`or`; it then branches on each
+  of `\n`, `\r`, `\t`, which nested `if`s give but they move `n` out of slot 112 and lose 60 lines); and after
+  `ScanGroup` a `switch (r)` with a separate `return r` for each of -2, -1, 1, 2 and default (the original's jump
+  table at `0x2cdc`, `r` copied to `r10`; `case`s sharing one `return r` give no table). Left there: ours
+  if-converts `ScanGroup`'s `if (nl == 1) return 2; return -1;` (`subc`/`not`/`or`) and rotates its loop
+  differently (`nl` in a slot, `i`/`n` in `r13`/`r10` against the original's `r4`, `r5`/`r6`); `ret = -1` with
+  `if (nl == 1) ret = 2;` branches but spills `ret`. `ScanQpFold`'s `'\n'` case in the `ScanFold` form, with
+  `wait = 1; wait -= eq;` (the original stores 1, then `1 - eq`), drops to 2230-2236.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

@@ -1776,7 +1776,8 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **pos,
             break;
         if (lines == 1) {
             if (wait == 0) {
-                if (c != ' ' && c != '\t')
+                if (c == ' ' || c == '\t') {
+                } else
                     break;
                 if (v->namelen == 3) {
                     v->namelen = 0;
@@ -2069,7 +2070,8 @@ static __inline__ int PDI_ScanQpValue(char *p, int n, char **text, int *textlen,
                     *textlen -= 3;
                     *len = n - i - 1;
                 } else {
-                    if (p[i] != ' ' && p[i] != '\t') {
+                    if (p[i] == ' ' || p[i] == '\t') {
+                    } else {
                         if (soft == 0)
                             *textlen -= 3;
                         else
@@ -2143,10 +2145,14 @@ static __inline__ int PDI_ScanFold(char **pos, int *len, int room, char *buf, in
             (*textlen)++;
             if (esc == 0)
                 soft = 1;
-            lines++;
-            if (cr)
+            if (cr == 1) {
+                lines++;
+                cr = 0;
                 soft = 0;
-            cr = 0;
+            } else {
+                lines++;
+                cr = 0;
+            }
             wait = 1;
             break;
         default:
@@ -2155,23 +2161,26 @@ static __inline__ int PDI_ScanFold(char **pos, int *len, int room, char *buf, in
             (*textlen)++;
             break;
         }
-        if (lines > 0 && wait-- == 0) {
-            if (buf[i] == ' ' || buf[i] == '\t') {
+        if (lines > 0) {
+            if (wait == 0) {
+                if (buf[i] == ' ' || buf[i] == '\t') {
+                    if (soft == 0)
+                        *textlen -= 3;
+                    else
+                        *textlen -= 2;
+                    *pos = buf + i + 1;
+                    *len = fill - i - 1;
+                    return 1;
+                }
                 if (soft == 0)
                     *textlen -= 3;
                 else
                     *textlen -= 2;
-                *pos = buf + i + 1;
-                *len = fill - i - 1;
-                return 1;
+                *pos = buf + i;
+                *len = fill - i;
+                return 0;
             }
-            if (soft == 0)
-                *textlen -= 3;
-            else
-                *textlen -= 2;
-            *pos = buf + i;
-            *len = fill - i;
-            return 0;
+            wait--;
         }
         if (i >= room) {
             (*textlen)--;
@@ -2323,8 +2332,20 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
     if (n == 0)
         return -1;
     r = PDI_ScanGroup(p, n, &node->group, &node->grouplen, pos, len);
-    if (r != 0)
+    switch (r) {
+    case -2:
         return r;
+    case -1:
+        return r;
+    case 0:
+        break;
+    case 1:
+        return r;
+    case 2:
+        return r;
+    default:
+        return r;
+    }
     p = *pos;
     n = *len;
     if (n == 0)
@@ -2402,7 +2423,8 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
             q = p;
             for (i = 0; i < m; i++) {
                 c = p[i];
-                if (c != ':' && c != ';' && c != ' ' && c != '\n' && c != '\r' && c != '\t')
+                if (c == ':' || c == ';' || c == ' ') {
+                } else if (c != '\n' && c != '\r' && c != '\t')
                     break;
                 n--;
                 q++;
