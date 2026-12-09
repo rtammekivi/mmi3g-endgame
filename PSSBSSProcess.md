@@ -998,7 +998,20 @@ it scored nothing; it was not started this round.
   Round hp8: a random sweep (250 combinations) of local, field and parameter signedness, `found` width, declaration
   orders and the `found && score != 0` form on the plain pss-mid11 draft (41) reaches 38; the dummies of the b37
   draft still lead.
-- **Hard-parked.** Rounds pss-mid16, b8, b9, b10. sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
+- **Hard-parked.** Rounds pss-mid16, b8, b9, b10, hp16. sml_SetCredData (080d84d8, C in out/wip/unpark-hp16/sml_SetCredData.c, the whole
+  `sml_auth.c` with it appended, 7 of 268 aligned lines; compare with `cc.sh <file> 080d785c/080d84d8`): hp16
+  has the allocation and control flow. The third in-group stores in the order len, pos, size, data (local-alloc's
+  priority for the three field addresses against the encode address, which global then kicks out of r11); the md5
+  arm a `static __inline__` taking `(c, data, len)` with ctx/digest/buf as its own locals (the `c` copy in r10 and
+  `len` in r12), MD5Init and the first MD5Update written in both arms with `buf`/`c->data` directly (crossjumped,
+  so the first call's address stays out of the cse'd one); the data arm `short dl; char *d;` assigned in the test;
+  the basic arm ending in its own `return ret;`. Left: sched2 in the first store group. The original issues out.size
+  and out.pos (`add #-2,r1`, postreload's move2add, so out.pos follows out.size in the source) before any of the
+  in-field address setups, as if a barrier or block boundary sat after out.pos; `out.size, out.data, out.pos, ...`
+  (out/wip/unpark-hp16/sml_SetCredData_movetoadd.c, 11) gets the `add #-2` but interleaves the setups. Store-order
+  sweeps of all three groups (out.size first), an inline for the in-buffer stores (21) and an empty volatile asm
+  after out.pos (9-11) do not reach it; out.pos before out.data gives the malloc result's r0 to `ret`.
+  Earlier: the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.
   Rescored (unpark-pss-b8): appended to the current sml_auth.c it is 63 of 268 aligned lines.

@@ -189,6 +189,26 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   statement moves past another: computing a flag before the next byte load (`cr = ...; c = buf[1];` rather than
   after it) lengthens the flag's range and gives the pointer the lower register (SermuxLink_Receive). A byte the
   original tests and masks without an `extu.b` is a `char` local, stored back as `buf[1] = c & 0xef`.
+- **A block-local address rebuilt through `r0` where the original keeps it in a callee-saved register**: local-alloc
+  did give it one, and global took it back for a global pseudo (`find_reg` kicks out local allocations of lower
+  priority when nothing is free). The local order is `floor_log2(refs) * refs / (death - birth)`, so the position of
+  each address pseudo's last use picks the one that is kicked: in sml_SetCredData the third `in.len`/`in.size`/
+  `in.pos` store group, reordered so the encode-call address (live to the last call) ranks below the three field
+  addresses, let `n` share r11 with it and kept `&in.len` in r9 (59 to 51 aligned lines). The `.lreg` dump lists
+  local-alloc's picks as `;; Register N in R.`; a pseudo there that is missing from `.greg`'s dispositions was kicked.
+- **A call's address loaded on its own before calls that share a cse'd one**: the first call sits in both arms of
+  an `if`/`else` (`MD5Update(&ctx, buf, strlen(buf))` and `MD5Update(&ctx, c->data, strlen(c->data))`), and
+  crossjumping merges them after cse; written once after the join, cse shares the address with the calls that
+  follow. An arm's value held in a `char *s` set per arm gets its own pseudo and stops the merge; the arms must use
+  the value directly so both tails come out in one register (sml_SetCredData, 43 to 19).
+- **Two block-local values with the same global priority in swapped registers**: ties go to the lower regno. User
+  variables declared without initialisers at the top of the block (`short dl; char *d;`) take their regnos in
+  declaration order; assign them inside the test (`(d = c->data) == 0 || (dl = c->dataLen) == 0`). A `short` keeps
+  the test on the loaded value where `unsigned short` adds an `extu.w`.
+- **A `return ret;` reached by another arm's `return 18`**: a `mov rR,r0; L: bra` whose label a later arm's branch
+  enters (its `mov #18,r0` in the branch's slot) is a `return ret;` at the end of that arm, inside the `if`, not one
+  after the `else if` chain: the chain's end is laid out last, the arm's own return block stays in place and the
+  later return crossjumps onto its jump (sml_SetCredData, 13 to 7).
 - **Every value crossing calls one callee-saved register off**: global hands r8..r14 out in priority order, so
   the fix is the refs of each value, not its statements. A `"+r"` launder adds a use and a set: count them per
   variable against the original's order. In `nvma_rgb_surf_io.cc` (87/78 to 67/64) the original's r9 `fifo` needed
