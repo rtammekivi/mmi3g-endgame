@@ -43,6 +43,15 @@ generated from the firmware file.
   but `best` leaves `@(40,r14)` and the frame shrinks to 40); hard-register pins and `+r` asm runs (at most 230/267,
   at 296 lines). Kept from sweeps: `if (need + 16 > grow) n = need + 16; else n = grow;`, `bestd` after `gap`,
   `bp->first = 0;` after `bp->next = NULL;`, `go = 0;` before `c->next = *off;`.
+  Tried with `MemMgr_GC`'s shapes (C-BYTE-MATCH: copy reversal, a null pointer returned as itself): `if (p == NULL)
+  { ret = (char *)p; } else if ...` plus `g` computed in each arm gives `cur` in `r3` and both tails, but `need`'s
+  inline copy takes `r8` (the original's `mov r9,r4`) and `best` takes `r4` instead of slot `@(40,r14)` (frame 40;
+  201/269 at 300 lines). The original evicts `best` from `r7`, which reload then uses for the `*off` and `best`
+  reloads. `-dl` priorities there: `g` 2.0, `cur` .57, `b` .53, `cand` .19, `ret` .17, `end` .15, `go` .10, `need`
+  .098, `best` .065. The first block's `mov r1,r3` is a reload of `p->first` after `*gap = -1` (the store may alias
+  it) copied to `cur`; `n = p->first; cur = n;` in any order changes nothing. Still open: the caller's `c` is a copy
+  of the search result (`tst r3,r3; bt.s; mov r3,r2`, the block stores through `r3`, `*ref = c + 12` through `r2`),
+  so the result pseudo has to outlive `c` for cse not to reverse the copy.
 - A derived value computed into a fresh register (`mov r8,r1; add #-28,r1`) while the source is stored later is
   computed before that store in the source (`p->room = size - 28; p->size = size;`, `MemMgr_Init`).
 - A field read after a join is reloaded without `volatile`: cse does not carry the stored value over the label,
