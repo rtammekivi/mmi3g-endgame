@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 class hd_dxva2;
 
 struct hd_mb {
@@ -72,53 +72,96 @@ public:
 void hd_dxva2::build(short *o, int *len, unsigned char *w, int *hlen)
 {
     int cnt = 0;
-    { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
     int n = 0;
     int t = 0;
     for (int j = 0; j < slc->nent; j++) {
         hd_ent *e = &slc->ent[j];
         switch (e->type) {
         case 1:
-            *w++ = e->a;
-            *w++ = e->a >> 8;
-            *w++ = e->b;
-            *w++ = e->b >> 8;
+            {
+                unsigned v = e->a;
+                *w = v;
+                v >>= 8;
+                w++;
+                *w = v;
+            }
+            {
+                unsigned v = e->b;
+                w++;
+                *w = v;
+                v >>= 8;
+                w++;
+                *w = v;
+                w++;
+            }
             cnt++;
             break;
         case 2:
-            *w++ = e->c;
-            *w++ = e->c >> 8;
-            *w++ = e->d;
-            *w++ = e->d >> 8;
+            {
+                unsigned v = e->c;
+                *w = v;
+                v >>= 8;
+                w++;
+                *w = v;
+            }
+            {
+                unsigned v = e->d;
+                w++;
+                *w = v;
+                v >>= 8;
+                w++;
+                *w = v;
+                w++;
+            }
             cnt++;
             break;
         case 3:
-            *w++ = e->a;
-            __asm__ volatile ("" : : "r" (e));
-            *w++ = e->a >> 8;
-            *w++ = e->b >> 8;
-            *w++ = e->b;
-            *w++ = e->c >> 8;
-            *w++ = e->c;
-            *w++ = e->d >> 8;
-            *w++ = e->d;
+            {
+                unsigned v = e->a;
+                *w = v;
+                v >>= 8;
+                w++;
+                *w = v;
+            }
+            {
+                unsigned v = e->b;
+                w++;
+                *w = v;
+                v >>= 8;
+                w++;
+                *w = v;
+            }
+            {
+                unsigned v = e->c;
+                w++;
+                *w = v;
+                v >>= 8;
+                w++;
+                *w = v;
+            }
+            {
+                unsigned v = e->d;
+                w++;
+                *w = v;
+                v >>= 8;
+                w++;
+                *w = v;
+                w++;
+            }
             cnt += 2;
             break;
         }
     }
     *hlen = cnt * 4;
-    if (!(mb->f0 & 16)) { __typeof__(o) o__c = o;
+    if (!(mb->f0 & 16)) {
         short b[16];
-        __asm__ volatile ("" : : "r" (b));
-        short *p = o__c + n;
         for (int i = 0; i < 16; i++) {
             if ((mb->cbp4 >> i) & 1) {
-                n += 16;
                 xf->scan4(slc->coef4[i], b, slc->lossless != 0);
                 xf->dequant4(b, pps->qp, slc->scale4);
                 xf->idct4(b);
-                acc->put4(b, p, 4);
-                p += 16;
+                acc->put4(b, o + n, 4);
+                n += 16;
                 cbf[0] |= 1 << (15 - i);
             }
         }

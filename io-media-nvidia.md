@@ -108,7 +108,7 @@ h8 replayed regrename's picks (`out/wip/unpark-iom-h8/rnpsp.py`) and matched `nv
 (`out/wip/unpark-iom-h8/sweep4.py`, mut4.py: h7's mutations plus `storety.py`, a cast type per store and swaps of
 adjacent stores to one base in runs of three or more) walked the 30 closest drafts for 60 steps with plateau
 moves up to 4 above the best, never revisiting an object and backing off to kept states. New counts (in the
-drafts): `nv_mpa_src_process.cc` 126, `nvma_rgb_surf_io.cc` 117, `nv_vp1_dxva2_build.cc` 148,
+drafts): `nv_mpa_src_process.cc` 126, `nvma_rgb_surf_io.cc` 117,
 `nv_src_g_seek.cc` 182, `nv_ps_stream_parse_direct.cc` 164, `nv_cmdq_open.cc` 164, `nv_h264_implicit_wp.cc`
 142, `nv_fs_file_seek.cc` 138, `nvti_atapi_command.cc` 119; the other twenty did not move.
 An exhaustive store sweep after it (`stfull.py`: every order within same-base groups times every per-store cast
@@ -2756,8 +2756,6 @@ they wait for a separate agent with a fresh approach.
   int/long sweep of the used fields bottoms out at 21; b26: the struct as `int a[18]` or an `int[18]` local 26;
   b31: from the 25-halfword draft, an r6 pin gives 24 and a statement-order hill-climb 23; b37: the hill-climb over line moves and field
   types from the 24 draft reaches 23 with a plain store order and no asm, now the draft),
-  **Hard-parked.** Rounds h1, h2, h4, h6, h7, h8, h10. `nv_vp1_dxva2_build.cc` (0x824f7e0, 172: `o + n` not folded, the original keeps `this + 64` in r8; `q = o + n`
-  before `n += 64` and an `(n + t) * 2` tail don't help),
   **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `nv_vp1_dec_i.cc` (0x8250400, 61 with `pic` returning `int`: the header bytes through `c1`/`c2`/`c3` pointer locals, stored
   `c2, c3, c1`, put `c` in r7 like the original (local-alloc then has a fourth register live and `c` loses r3);
   left are the header's address registers and the ring updates after it; `long` ring fields, `c = p`

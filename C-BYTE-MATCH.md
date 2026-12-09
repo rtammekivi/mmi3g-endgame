@@ -1016,6 +1016,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   retry the draft without the workarounds added for earlier differences. That includes edits a greedy sweep kept,
   not only asms, pins and flags: a statement a both-arms sweep had copied into two arms cost 262 halfwords once the
   prologue was fixed (sDataAccess_Common_RespCB, 1321 to 1059 by undoing it).
+- **Two insns freed by the one just issued, taken against rank (3.3 SH-4)**: insns an issue resolves join the
+  ready list behind the existing ones in the order of its forward-dependence list, which runs from the latest insn
+  back, and within the same cycle the list is not re-sorted: the later insn in RTL order goes first, whatever
+  `rank_for_schedule` says (`-fsched-verbose=6` shows ready list `150 914` and `914` issued although `150` has more
+  dependents). After `*w++ = v` the store frees both the `w` add and the `v >> 8` shift; the original's
+  `add #1,r7; shlr8` wanted the shift first in the source: `*w = v; v >>= 8; w++; *w = v;`. A u16 field stored as
+  two bytes with `mov.w`/`extu.w`/`shlr8` is a 32-bit temp (`unsigned v = e->a`); `*w++ = e->a` narrows to a
+  `mov.b` load. When the field's last `w++` sits in a crossjumped tail with the next field's load ahead of it, the
+  increment goes after that load in the source (`unsigned v = e->b; w++; *w = v; ...`): the next field's address
+  reload otherwise sits between them and stops the crossjump (io-media-nvidia `nv_vp1_dxva2_build.cc`, 148 to 0
+  with `acc->put4(b, o + n, 4); n += 16;` in the loop instead of a `p` pointer: strength reduction then keeps the
+  original's `o + n` start in a register, where `n`'s known 0 folds `p = o + n` away).
 - **Byte stores that sched2 reorders past each other**: char stores (alias set 0) conflict with every store, so
   each chain keeps source order and the priorities follow from it. When the original issues a constant or an
   address add before a store chain that no statement order gives, compute which dependences would produce its
