@@ -252,6 +252,7 @@ object gcfdecollator .text 00015a10 0001603c
 object hostagent_setsamhandle .text 00016dd0 00016df0
 object tcpcom .text 00017a38 000180b4
 object memmgr .text 000180b4 0001887c
+object sssmonitor_write .text 0001f8c0 0001f91c
 object msgqueue .text 0001fdd8 00020380
 object sam_run .text 00020ff0 0002104c
 object sam_sendctrlmsg2router .text 00021130 000211ac
