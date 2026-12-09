@@ -1430,6 +1430,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   priorities go to the lower pseudo (allocno order). A local with 3 refs sorts against 2-ref parameter copies at a
   live length 1.5 times theirs; moving its last use earlier by one statement shortens it by one insn
   (DataAccess_GetPhonebookInfo's `v` at 3/88 against `args.a` at 2/58).
+- **Set a local last in its block to shorten it**: a local overwritten in an `if` body is dead from the branch to
+  its set, so `score++; found = 1; v = p->value;` is two insns shorter than `v = p->value; score++; found = 1;`, and
+  sched2 still issues the load first. When only the live length is off (pri.py shows the local one or two insns too
+  long against its neighbour), permute the statements of the blocks that set it, not only the ones that read it
+  (DataAccess_GetPhonebookInfo 2 to 0: `v` 90 to 86 against `args.a` 2/58).
 - **Raw flag in a non-short-circuit test**: `tst; negc` on one operand and an `and` with the other operand unnormalised is `x != 0 && flag == 1`, a flag only ever set to 0 or 1; `&& flag` and `& flag` normalise it or branch (fbus_handleBtRx).
 - **Error block placed last**: a failure branch that loads its message in its own block next to the crossjumped error call, where ours hoists the load above the compare (ce3) and puts the shared call elsewhere, is the last `else` of the chain: `else if (n < max) { ... } else error(m, full);` instead of testing `n >= max` first (fbus_handleBtRx).
 - **Wrong path shares a `flag = 1` tail**: when the original's `mov #1,r0; mov.l r0,@(4,r14)` is entered by a

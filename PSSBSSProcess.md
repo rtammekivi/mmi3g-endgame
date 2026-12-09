@@ -1000,31 +1000,6 @@ it scored nothing; it was not started this round.
   passed to the count helper) gives the original's frame 72 and keeps `&bt_txGlob` in r11 like the original, but is
   224 overall (`g->` only in the main body 205, only in the helper 211); the 48 orders of `n`, `sent`, `len`, `res`
   as initialisers or statements before `bt_connFind` are 203 or more.
-- **Hard-parked.** Rounds pss-mid11, b6, b17, b18, b27, b36, b37, hp8, hp26. DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/unpark-hp26, 2 halfwords; first draft out/wip/pss-mid11): the table match with the struct
-  argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
-  spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
-  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_gpi.c): a greedy search of barrier-free hard-register dummies
-  (an uninitialised input or a def/use pair per statement, variable and register; r4/r12/r13; `sweep.py`/`greedy.py`
-  there): 86 to 56 (r4 pairs on `d` and `v`), then flat.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-  Retry (unpark-pss-b18): removing any one of g_gpi.c's three dummies is worse (38-44 aligned lines against 36).
-  Retry (unpark-pss-b27): asm-use sweep, a use of `best` after line 51 gets 41 to 38.
-  Retry (unpark-pss-b36, out/wip/unpark-pss-b36/g_gpi.c): the line-71 dummy without its `r4` pin, 36 to 29.
-  Retry (unpark-pss-b37): greedy asm uses, adjacent swaps and label-after-return on that draft: one more `best` use
-  after line 67, 29 to 28 (out/wip/unpark-pss-b37/g_u8/gpi2.best.c).
-  Round hp8: a random sweep (250 combinations) of local, field and parameter signedness, `found` width, declaration
-  orders and the `found && score != 0` form on the plain pss-mid11 draft (41) reaches 38; the dummies of the b37
-  draft still lead.
-  Round hp26 (out/wip/unpark-hp26/DataAccess_GetPhonebookInfo.c, no asm, 86 to 2 halfwords): fold turns
-  `found & (score != 0)` into `score != 0 ? found & 1 : 0` (a jump on `score`, then `found` in memory with `and #1`);
-  the original computes it as data (`tst; mov #-1; negc; and r1,r4`), which `if (found == 1 && score != 0) if
-  (score >= bestScore) {` gives (the other operand order branches; a third `&&` operand makes all three a
-  store-flag TRUTH_AND). That puts `found` in r4 and spills the `i * 11` giv like the original. With
-  `best = &DA_pbInfoDefault;` before the default loop, loop-top `score = 0; v = 0; found = 0;` and the update as
-  `value = v; best = ...; bestScore = score;` only those three `mov`s are out of order (the original's order is
-  bestScore, best, value). In that order `v` (3 refs, live length 90, priority 3/90) sorts below `args.a` (2/58) and
-  `args.model` (2/59) and is spilled; it needs a length of 86-87 (87 ties `args.a`, the lower pseudo wins), which
-  no statement order, `found`/`ok` type or nested-if form gives (out/wip/unpark-hp26/DataAccess_GetPhonebookInfo_order.c).
 - **Hard-parked.** Rounds pss-mid16, b8, b9, b10, hp16, hp21. sml_SetCredData (080d84d8, C in out/wip/unpark-hp16/sml_SetCredData.c, the whole
   `sml_auth.c` with it appended, 7 of 268 aligned lines; compare with `cc.sh <file> 080d785c/080d84d8`): hp16
   has the allocation and control flow. The third in-group stores in the order len, pos, size, data (local-alloc's
