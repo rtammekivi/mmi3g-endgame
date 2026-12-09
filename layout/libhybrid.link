@@ -238,6 +238,7 @@ object vggetv .text 00027890 000279d0
 object vgvectorsize .text 000279d0 00027acc
 object vgparam .text 00027acc 00027d14
 object vgparamset .text 00027d14 00027e10
+object vgmatrix .text 00027f84 00028000
 object vgpathquery .text 000295a8 00029b24
 object vgpaintapi .text 00029b24 0002a150
 object vgformat .text 0002a150 0002a6ec
