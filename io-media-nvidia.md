@@ -120,7 +120,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
-  to 0x80a01c0): full draft, same size and block layout, 185 of 784 halfwords off. The frame needs the second lock
+  to 0x80a01c0): full draft, same size and block layout, 177 of 784 halfwords off (185 before the message
+  stores went `arg[2]`, `result`, `cmd`, `arg[0]`, `arg[1]`, `sync`, `arg[3]`, found by a single-line move sweep). The frame needs the second lock
   as a separate class with the same `.set` ctor/dtor, one `return r;` at the end, `int ok;` declared before `r`.
   The main path is the fall-through of `if (nv_sem_get(...)) { ... } else { trace }` (no call-site store before the
   `set(1)` mark, as in the original; the `else`-label form adds one), the `vip_lock` constructor throws, and the
