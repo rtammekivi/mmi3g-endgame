@@ -271,24 +271,3 @@ int nv_capture_start(nv_cap *self, nedl_msg *m)
     }
     return 0;
 }
-
-int nv_capture_stop(nv_cap *self, nedl_msg *m)
-{
-    register char *b __asm__("r2") = (char *)self + 0x4fc;
-    __asm__ ("" : "+r" (b));
-    *(int *)(b + 44) = 0;
-    nedl_notifier *n = &self->u.n.ntf;
-    if (n->obj && n->id != -1)
-        n->obj->vt->notify(n->obj, n->id, 7);
-    if (self->vip && nv_vip_stop(self->vip) < 0)
-        nv_trace_print(nv_trace_get(), 1, s_stop_failed);
-    nv_stop_all(self);
-    nedl_reset_b(self);
-    if (__builtin_expect(self->sink != 0, 0)) {
-        self->sink->vt->release(self->sink);
-        self->released = 1;
-    }
-    nedl_free_bufs(self);
-    return 0;
-}
-

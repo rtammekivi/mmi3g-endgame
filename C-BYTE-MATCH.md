@@ -1474,6 +1474,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   register. So a short-lived temporary in r2 where the original has r1 usually means the chain started in r1 before
   renaming, and the fix is upstream (reload/local-alloc order, which chain closes last), not in the statement
   using it.
+  The direct fix is a hard register for the chain's own value, the one regrename then has to leave: a zero the
+  original renames into r1 (ours r0, the first free) is `register int z __asm__("r0") = 0; *p = z;` with no asm
+  laundering, which starts the chain in r0 and lets regrename pick r1 (`nv_capture_stop.cc`). Pins to the target
+  register itself or with an asm launder shift other chains.
   In SjLj C++ a call that may throw ends its basic block, so the chains after it are renamed in a block of their
   own: two chains swapped across a call (the one before it in r5, the one after in r4 where the original has r4/r5)
   are a callee declared `throw()` that the original could throw from. Dropping `throw()` costs no code when the call

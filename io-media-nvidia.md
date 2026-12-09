@@ -217,16 +217,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
-- `FUN_0809cb60`-`FUN_0809ce60` (NvRender capture interface, `src/io-media-nvidia/park/nv_capture.cc`): `cb60`
+- `FUN_0809cb60`-`FUN_0809cc60` (NvRender capture interface, `src/io-media-nvidia/park/nv_capture.cc`): `cb60`
   hoists the `@(44,r0)` vtable load above the md stores (4 lines); `cbc0` should build `s = p + 4` in r5 before the
   first `force` test, one block differs; `cc60` keeps 0 in r13 and 1 in r11 across `nv_stop_all`, ours
-  rematerialises 0; `ce60` stores `running` (0x528) through base `self + 0x4fc` with `@(44)`, ours r0-indexed.
+  rematerialises 0.
   vt/function-pointer locals, real virtuals, store orders, zero locals, sub-struct pointers and `volatile` don't help.
   For `cb60`, a union-with-`char` `set_mode` field plus a function-pointer local after the md stores gives the
   original schedule but swaps the vt/value/0x52 registers (12); fn/vt local permutations bottom out at 7, and an
   `int`/`long`/`unsigned` sweep over the md fields with and without the union stays at 4.
-  With `-ffunction-sections` the four count 4, 48, 60 and 47 halfwords. For `cb60`, empty-asm runs, r0-r8
-  dummies and asm uses of `self`/`d`/`v` at each slot stay at 4; dropping either expect changes none of the four.
+  With `-ffunction-sections` the three count 4, 48 and 60 halfwords. For `cb60`, empty-asm runs, r0-r8
+  dummies and asm uses of `self`/`d`/`v` at each slot stay at 4; dropping either expect changes none of the three.
   The `set_mode` load as a function-pointer local at each of five positions in all 24 orders of the four `md`
   stores, with and without `may_alias` on `nv_disp_vt`, bottoms out at 4.
   `may_alias` on `nv_mode::a` (the draft; also a union of `int` with a pointer) puts the `set_mode` load after the
@@ -236,21 +236,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   For `cc60` a zero local laundered right before the `pending`/`x538` stores (`__asm__ ("" : "+r" (zero))`, the
   draft) holds 0 in r13 and 1 in r11 across `nv_stop_all` with the `self + 0x4fc` base in r10, as the original
   (60 to 55); left are the `0x3bc` base (r9, the original r8), the sink load scheduled after the zero stores and
-  the renames after it. In `ce60` combine folds the single-use `self + 0x4fc` base into a `0x528` r0 index (the
-  original's base must have had a second use in that block); a `volatile running` gives 46. In `cbc0` global alloc
+  the renames after it. In `cbc0` global alloc
   puts `s` in r2 (no preference for r5), and pinned `register` locals for `s` are ignored (56-57).
-  The draft now counts 3, 48, 51 and 2. `ce60`: the base laundered through an empty asm and pinned to r2
-  (`register char *b __asm__("r2") = (char *)self + 0x4fc; __asm__ ("" : "+r" (b));`) gives the `@(44)` store;
-  left is the `running` zero in r0 where the original has r1 (regrename renames the only renamable entry chain to
-  r0; pinning or laundering the zero fixes it but shifts later renames, 10; a `"z"(0)` input 2). `cc60`: `void
+  The draft now counts 3, 48 and 51. `cc60`: `void
   nedl_free_bufs` gives 51; a distinct pointer type for the notifier's `obj` (so the union no longer aliases the
   `sink` load) and `int` notifier padding change nothing. `cbc0`: an `en` local, `cur` set late, nested tests,
   an `s` local at 56, a late index and constant parameters stay at 48.
   In the original global alloc gives `s` r5 (`add #4,r5` in place, the incoming register) and the `en` load
   stays on `p`'s r9; ours gives `s` r2 (first free; its only conflicts are r0/r1) and postreload then reads `en`
-  off r5. An `s` at the top, `en` through `p` in the inline and an `idx` through `s` stay at 48 or reach 57. In
-  `ce60` the zero chain is renamed r1 to r0 (the first tick-0 register); clobbering r0 in an asm before the store
-  gives 12-13, `z` as an asm input 2.
+  off r5. An `s` at the top, `en` through `p` in the inline and an `idx` through `s` stay at 48 or reach 57.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
   `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
   sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first
