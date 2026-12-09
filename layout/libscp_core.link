@@ -238,12 +238,16 @@ export StarRec_Rmss_Init 0003bd2c function 1748
 object gcflexer .text 0000876c 00008c70
 object gcfrouter .text 00008c70 00009034
 object gcfrouter_config .text 0000b99c 0000bb68
+object hash131 .text 0000be80 0000beac
 object cdm_throwmsg .text 0000c96c 0000c9fc
 object configmgr_get .text 0000f6f8 0000f938
 object configmgr_deletekey .text 0000ff98 00010008
 object configmgr_freestringarray .text 0001017c 000101e4
 object configmgr_init .text 00010764 000107cc
+object cdchannel_setcb .text 00011b0c 00011b44
 object cdchannel_buffer .text 0001203c 0001214c
+object hash_name .text 000121fc 0001222c
+object array_set .text 000122d4 00012314
 object cdispatcher_send .text 000142b4 000143a4 .rodata 00043010 00043098
 object cdispatcher_listen .text 00014730 000148a4 .rodata 000431e0 0004326c
 object cdispatcher_predeinit .text 0001497c 00014a20 .rodata 00043330 000433ac
@@ -251,25 +255,37 @@ object cdispatcher .text 0001516c 000152c8
 object cdc_throwmsg .text 000153b0 00015440
 object gcfmem .text 00015440 00015a10
 object gcfdecollator .text 00015a10 0001603c
+object decollator_setcb .text 000162b4 000162d8
 object hostagent_setsamhandle .text 00016dd0 00016df0
 object tcpcom .text 00017a38 000180b4
 object memmgr .text 000180b4 0001887c
+object sssmonitor_gethandle .text 0001ef2c 0001ef68
 object sssmonitor_write .text 0001f8c0 0001f91c
 object msgqueue .text 0001fdd8 00020380
 object sam_run .text 00020ff0 0002104c
 object sam_sendctrlmsg2router .text 00021130 000211ac
 object sam_stop .text 000211ac 00021208
 object dynstring .text 000218c4 00021de4
+object ucs2strlen .text 00021e74 00021e9c
+object ptr_free .text 00022dd0 00022e10
+object hash_name16 .text 00023144 00023174
+object index_next .text 00024ad0 00024b04
 object paco_storearray .text 00025144 00025194
 object paco_releasearray .text 0002539c 000253ec
+object strcmp_ref .text 00027b1c 00027b54
 object scfservice_deinit .text 0002b194 0002b204
+object refcount_inc .text 00034e04 00034e28
 object syscallmgr_resp .text 00035134 00035160
 object syscallmgr_header .text 000352c0 00035318
 object syscallmgr_callid .text 000356c0 00035728
 object gcfmsgmgr_filllevel .text 00035ed8 00035f38
 object gcfstrarray .text 00036d70 000376b8
+object free_if_empty .text 000376b8 000376f4
 object speechapiserver_setrouter .text 00038110 00038130
 object speechapiserver_stop .text 00038358 00038400
+object setfield28 .text 00038c2c 00038c4c
+object ptrdist .text 000390c8 000390f4
+object stub_ret0 .text 00039b48 00039b58
 object libgcc .text 0003ddd4 0003de00 .rodata 00058a50 00058a50 .data 00059e10 00059e18
 got 00059e10 =__fpscr_values
 textalign 2
