@@ -78,7 +78,7 @@ int nvma_surface_blit(nvma_surface *dst, nvma_buffer *src, const nvma_rect *drec
         p[0].y = spts[0].y;
         p[1].x = spts[1].x;
         p[1].y = spts[0].y;
-        p[2].x = spts[1].x;
+        { __typeof__(p[2].x) *pbv0_ = &(p[2].x); *pbv0_ = spts[1].x; }
         p[2].y = spts[1].y;
         p[3].x = spts[0].x;
         p[3].y = spts[1].y;
