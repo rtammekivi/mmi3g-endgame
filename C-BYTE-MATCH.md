@@ -1875,6 +1875,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   when the call's write to r0 closes it, `build_def_use` marks it caller-save and regrename may only pick call-saved
   registers; a `void` callee lets it die at the call. Check vtable slots too: `void (*eos)(...)` matched
   `nv_src_process.cc` where every hard-register and asm trick had stopped at 10 halfwords.
+  A hand-written vtable call (`fn = (*(fp_t **)p)[10]; fn(p, a);`) that only fakes the call-saved callee register
+  loads the address before the arguments and rotates the neighbouring chains; the plain `p->f(a)` with the slot's
+  real `int` return gives both (io-media-nvidia `nv_file_dvd_auth_open.cc`, 6 to 0).
   Read the type off the callee's matched definition, not off sibling units' declarations (several CNvCss units
   declare `int dvd_select` as `void`). Fix all wrong ones together: a `void` call left in a call-saved register
   elsewhere can let crossjumping merge a now-`void` trace call into its tail and drop a pool entry, which looks
@@ -1896,6 +1899,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `mov r8,r4` for a call as redundant, the entry copy gets no REG_DEAD, the register is live over the whole block
   and cprop then rewrites the r8 uses to it. The original's kept `mov r8,r4` means a pseudo of that block held r4
   in greg (io-media-nvidia `park/cd_readcd.c`, still parked).
+- **Far stack slot as `@(r0,r15)` where the original keeps a base** (`mov.w #K,rX; add r15,rX; mov.l @(d,rX)`):
+  postreload's `reload_combine` folds the base into an r0 index only when its constant load directly precedes the
+  add and r0 is free up to the last use. An unfolded base in the original means r0 held a value across it: an
+  r0-pinned constant for the stores there (`register int m __asm__("r0") = -1; b = m; a = m;`) brings the base
+  back (io-media-nvidia `park/nedl_worker_idle.cc`).
 - **Which register a reload takes (GCC 3.3/3.4)**: reload1.c `find_reg` gives each reload (a call's address
   scratch, the general register a constant goes through into `fpul`) the register with the lowest spill cost,
   the summed frequency of pseudos allocated there and live across or set by the insn; hard registers live there

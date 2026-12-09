@@ -106,7 +106,7 @@ struct INvRc {
     virtual void m7() = 0;
     virtual void m8() = 0;
     virtual void m9() = 0;
-    virtual void SetCss(int on) = 0;
+    virtual int SetCss(int on) = 0;
 };
 
 template <class T> struct NvPtr {
@@ -240,12 +240,7 @@ int CFileDvd::Open(const char *path, unsigned char layer, int x)
     }
     m_x1c = 1;
 out:
-    {
-        INvRc *p = m_x14.operator->();
-        typedef void (*fp_t)(INvRc *, int);
-        fp_t fn = (*(fp_t **)p)[10];
-        fn(p, m_x1c);
-    }
+    m_x14->SetCss(m_x1c);
     r = m_udf.ReadVds(&m_info);
     if (r != 0) {
         m_x14.Release();
