@@ -313,9 +313,10 @@ CHBMediaDriveSpecificImplBase::EHBDriveFirmwareUpdateResult CHBMediaDrivePanaYGF
     static const unsigned int maxRetries = 2;
     mUpdateResult = eUpdateRunning;
     EHBDriveFirmwareUpdateResult ret = eUpdateRunning;
-    (void)&ret;
     mUpdateProgress = 0;
     CHBMediaDriveFile file;
+    if (pageSize == 0)
+        ret = eUpdateRunning;
     bool opened = file.open(fileName.c_str(), CHBMediaDriveFile::eRead);
     if (opened == true) {
         unsigned char command = 0;

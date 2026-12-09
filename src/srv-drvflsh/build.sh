@@ -44,7 +44,6 @@ done
 sed -e 's/\$IQ: slog.c,v 1.17 \$/$IQ$/' -e '/^\t\.global\t__slog_mux$/d' "$sdk/slog-1.17-nopic.s" > slog.s
 "${as[@]}" --isa=sh3e -o slog.o slog.s
 
-[ ! -f "$root/layout/srv-drvflsh.park" ] || python3 -I "$root/tools/parkgen.py" "$original" "$root/layout/srv-drvflsh.park" fw
 : > cplace.txt
 echo "slog slog.o" > members.txt
 : > cobjects.txt
@@ -66,7 +65,6 @@ while read -r addr file rest; do
     langflags=("${cxxflags[@]}")
     case $file in *.c) langflags=($(printf '%s\n' "${cxxflags[@]}" | grep -vx -e -fno-rtti -e -nostdinc++)) ;; esac
     "$gcc/xgcc" -B"$gcc/" "${langflags[@]}" -I"$src" "${flags[@]}" -S -o "c/$name.s" "$root/$file"
-    [ ! -d fw/park ] || python3 -I "$root/tools/splicefn.py" "c/$name.s" fw/park
     keep=$(printf '%s\n' $sections | sed -n 's/^\.gnu\.linkonce\.[a-z]*\.\([^=]*\)=.*/\1/p' | paste -sd,)
     python3 -I "$root/tools/drop_linkonce.py" "c/$name.s" "$keep"
     "${as[@]}" --isa=sh4a -o "c/$name.o" "c/$name.s"
