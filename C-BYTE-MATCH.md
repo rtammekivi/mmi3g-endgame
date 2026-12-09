@@ -198,6 +198,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A store that should fill a `bra` slot lands in a crossjumped tail**: crossjumping runs before sched2, so arms
   ending `ret = 1; x = 0;` share their tail; writing `x = 0; ret = 1;` keeps the store in each arm and dbr puts it
   in the slot (SapDrv_Response).
+- **Identical loads kept in both arms, one of them in the `bra` slot**: crossjumping compares RTL exactly, so arms
+  ending in the same `mov.b @(r0,r11),r1` merge unless their addresses differ in operand order. `t < 0 ?
+  d[-(t % 10)] : (t % 10)[d]` gives `(plus d i)` in one arm and `(plus i d)` in the other: only the store after
+  them is merged, and dbr's backward scan puts the jumping arm's load in its `bra` slot (StarRec_utf8vsnprintf).
+- **A `bt.s` slot holding the next block's zero where ours takes the insn before the branch**: dbr fills from the
+  nearest insn before the branch, so the original had that zero (`mov #0,r9`) ahead of the test: an inline's
+  `int n = 0;` declared before its `if (buf != 0)`, not inside it (StarRec_utf8vsnprintf).
 - **A compare issued before the store ahead of it, at the end of a copied loop test**: sched2 ranks the compare
   above an independent store when the block ends in a jump to the shared conditional branch (the jump uses `T`)
   and below it when the block falls through into that branch (luid order). Blocks are still in source order at
@@ -2094,6 +2101,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   and then the call and tests of the loop head: `while (NV_SUCCEEDED(r = Sync()) && (code = p->code) != A &&
   code != B) { switch ... }`, which `expand_end_loop` rotates, with an `int` Skip (io-media-nvidia
   `nv_ps_stream_parse.cc`, 18 to 0; the replay is `out/wip/unpark-iom-h8/rnpsp.py`).
+  In SjLj C++ with an exception spec, a replay that needs an exit block renamed after the landing-pad and
+  `__cxa_call_unexpected` blocks means it sat behind the spec's failure code at rnreg time, where only loop.c puts
+  it: an in-loop `{ ...; return 0; }` block moved to the barrier after that code (`nv_pgci_pgc_offset.cc`, parked).
   `out/wip/unpark-iom-h9/rno.py` builds that replay from the `-da -dp` dumps of any single-function draft
   (flow2 RTL for liveness, rnreg for the chains, the insn uids for the original's picks) and sorts each differing
   chain into busy (a different register before regrename: fix local-alloc or reload, not the order), tick (an

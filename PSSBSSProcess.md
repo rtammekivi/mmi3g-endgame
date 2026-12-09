@@ -1131,33 +1131,6 @@ PB_GcfMsgMgr_Call_DownloadCB and DmlMgr_..._SysCallRegisterDmlServiceCB were ret
   and `idx` at the top of the event arm, `st = sppch.ch[idx].state` and `evt.fc = 1` each one line later, 55. Left:
   the `idx` scaling and channel base kept across the arm where ours recomputes them, the `mov.l @(8,r4),r4` at
   entry, and the register of the state byte.
-- **Hard-parked.** Rounds pss-r3b, b17, b18, b26, b27, b28, b37, b38. StarRec_utf8vsnprintf (080fc834, C in out/wip/pss-r3b, 152 of 588 halfwords with `--param max-cse-path-length=3`):
-  the control flow, frame (`fmt` and `size` as address-taken local copies of the parameters at @0/@4, `start` @8
-  assigned after the `size == 0` test, `go` @12) and the `c`/`s` helpers match. Left: register allocation of the main
-  loop's `left`/`pad` (original r6/r5, ours r5/r8) and of the inlined `%d` helper (original `val` r10, `pad` copy r8,
-  width copy r6, 0x66666667 kept in r7 and the digit table in r11 across the digit loop; ours `val` r6 and both
-  constants reloaded). Helper parameter orders, declaration and init orders of width/left/pad, `pad` types, a local
-  for the `va_arg` value, `n++` placement and `-fno-*` flag sweeps tried.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-  Retry (unpark-pss-b18): without `max-cse-path-length=3` it is 81 aligned lines against 82 but 204 halfwords
-  against 152, so the flag stays.
-  Retry (unpark-pss-b26): a one-asm-use sweep of `left` and `pad` over every statement is 81 at best.
-  Retry (unpark-pss-b27): asm-use sweep, a use of `p` inside the `%d` helper's digit loop (`sPutInt`, after `*p-- =
-  ...`) gets 82 to 48 aligned lines; RingBuf_Write, DataBase_AddPhonebookEntries and obex_l2Event got nothing.
-  Retry (unpark-pss-b28): the digit store as `*p = d; p--;`, `--p`, `p[0] = d; p -= 1;`, a block-local digit and the
-  ternary flipped are 82-205; no natural form gives the `p` use (48).
-  Retry (unpark-pss-b37, out/wip/unpark-pss-b37/g_u8/u8q6.best.c, 19 aligned lines): the original tests the sign
-  before the divide and computes the remainder and table load in each arm: `if (t < 0) *p = d[-(t % 10)]; else *p =
-  d[t % 10]; p--;` without the `p` use is 24 (main loop's left/pad now r6/r5 like the original), and `unsigned char
-  c = *fmt; switch (c)` with `case '%': *buf++ = c;` gives the `extu.b` and `mov.b r0,@r4`. Greedy asm uses then
-  re-add the `p` use after the digit store (19: the helper's width copy and constant registers match, left/pad go
-  back to r5/r8). Left: left/pad in r5/r8, the order of `mov r6,r12`/`mov r11,r6` around the `va_arg` load, and the
-  two arms' table loads, which ours crossjumps into one after the join (the original keeps one in the `bra` slot;
-  `-fno-crossjumping` is 54). The 120 `sPutInt` parameter orders are 21-22 on the 22 base.
-  Retry (unpark-pss-b38, out/wip/unpark-pss-b38/u8_p7.c, 7 aligned lines): on the 19 draft, `sPutInt(buf, val,
-  left, pad, width, size)` copies width after left/pad, so the width copy (r6) no longer conflicts with `left`, and
-  left/pad get r6/r5 like the original. Left: `add #4,r5` scheduled after the `bt.s` (the original has it before,
-  with `mov #0,r9` in the slot), and the crossjumped digit-table load.
 - **Hard-parked.** Rounds pss-r2b, b17, b18, b26, b28, b37. DataBase_AddPhonebookEntries (080ac2c0, C in out/wip/pss-r2b, 434 of 464 halfwords): the inserts loop of 7
   GCFStrArray_Get calls per entry and `INSERT INTO` per row. Control flow and the stack layout (address-taken
   `n`, `ncol`, `err`, `table`, `nrow`, then `s0`..`s6` as separate scalars, not an array) match; `ret` is spilled to the
