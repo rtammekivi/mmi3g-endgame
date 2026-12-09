@@ -105,6 +105,7 @@ void *nv_mmap(int fd, unsigned int region, unsigned long long off, unsigned int 
             phys = &c->dev->reg_phys;
         else if (region == 13)
             phys = &c->dev->fb_phys;
+            __asm__ ("" : "+r" (phys));
         r = mmap_device_memory(0, len, 0xb00, 65, *phys + off);
         break;
     }

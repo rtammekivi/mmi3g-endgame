@@ -47,6 +47,7 @@ void fz_resid_block(fz_kparser *p, short *c, int max, int sig, int lvl)
             __asm__ ("" : "+m" (eq1));
         }
         int s = -fz_sign(p);
+        __asm__ ("" : "+m" (s));
         c[i] = (lev ^ s) + s + 1;
         do {
             if (--i < 0)

@@ -168,6 +168,7 @@ int go_ats::Error(unsigned int r)
             void *c = go_cell_list(dvd()->info());
             __asm__ ("" : "+r" (c));
             int k = go_cell_skip(c, Flag(), d);
+            __asm__ ("" : "+r" (k));
             if (k != 0)
                 return Seek(pf_go_cell_base(c) + k);
             Stop();
