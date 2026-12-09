@@ -1801,11 +1801,11 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
     i++;
     if (!named) {
         (*namelen) = 0;
-        i = 0;
         (*name) = NULL;
         v->type = -1;
         (*text) = p;
         (*textlen) = 0;
+        i = 0;
     }
     lines = 0;
     nl = 0;
