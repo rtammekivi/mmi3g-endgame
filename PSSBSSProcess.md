@@ -881,7 +881,11 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   Retry (unpark-pss-b24): only the stub enters X in all three originals, so no second call site survives. A second
   sms1 call on the not-found path (4 aligned lines, merged fully into one block), one in a `default:` of the
   Cnmi switch (19), `if (sms == 1)` first (11) and `t = sms; if (t != 1) {loop} Fn(t == 1 ? SmsCmds1 : CnmiCmds)`
-  (24: one push before the test, not threaded) do not split it.
+  (24: one push before the test, not threaded) do not split it. A partner whose code from `mov r9,r4` on is
+  identical but has no `add #-8` before it would give the stub: a 6-argument call right after another one has none
+  (the deferred pop cancels the push; seen with the sms1 call written after the Cnmi call), but that leaves two
+  `jsr`s. Block-local results for MtagPlugin_Start's and MergePlugin_Start's Unidb_ObjectExists/Unidb_Exec tests
+  (all, each alone, all but each) stay at 1 and 6 aligned lines.
 - Psc_UrcPpbl (081855d4, C in out/wip/pss-high-r5): 16 halfwords, prologue order only: the original loads the memset
   address into r9 before computing and spilling `slot = d+0x94`, and stores the spill after the `cs[0]` byte. The
   `slot` assignment at every position before the `(` parse (plain or through a block-local) is 16 or worse (after
