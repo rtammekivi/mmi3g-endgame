@@ -168,7 +168,9 @@ int nedl_worker_idle(nedl_worker *self)
             s->clk->vt->set(s->clk, s->clk_id, 3);
         if (!ok) {
             int err = nv_get_error();
-            if (err != 1002) {
+            if (err == 1002)
+                ;
+            else {
                 nv_trace_print(nv_trace_get(), 1, s_capture_failed, err, (int)ts);
                 r = 0x8000000a;
             }

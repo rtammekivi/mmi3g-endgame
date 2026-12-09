@@ -1319,6 +1319,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   stays r0 only when none is free; an address chain in r1-r7 dies at the call and can take any free register by
   tick, r0 included. A `jsr @r0` with a call-saved register free in the original therefore had another register
   before regrename (io-media-nvidia `nv_ts_put_audio.cc`, still parked).
+  An empty then-arm, `if (err == 1002) ; else { trace; r = X; }` for `if (err != 1002) { ... }`, also reorders
+  the pre-bbro blocks with the same final layout: it fixed a whole trace block's renames
+  (`park/nedl_worker_idle.cc`, 220 to 192).
+- **Scratch register skipped for an address chain**: a block-local chain renamed to a later register than the
+  original's although an older-tick one looks free is blocked by a value live across its range (a `this +
+  0x1fc` base loaded between the chain's def and its store). Store the fields that need no load first, so the
+  chain closes before the base is set: `t.p0.x = 0; t.p0.y = 0;` ahead of `t.p1.x = self->lines;`
+  (io-media-nvidia frame done, see its park entry).
 - **Field copies issued in another order**: three pointer fields copied into a stack struct whose loads and stores
   sched2 issues last-first in the original take `long` fields with casts at the stores (`ev.bufs[i] =
   (long)c->buf`), which the original's alias sets kept apart from the `void *` loads (nv_h264p_ev_picture.cc).

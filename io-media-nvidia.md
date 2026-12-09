@@ -153,6 +153,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   nothing.
   Separate pointer variables for the `?` split, the strip loop and the post-loop `p` (all seven mixes, with and
   without the flag) give 27 at best (`q` for the split, with the flag) and up to 355.
+  The split and strip-loop pointers as block-scoped declarations (`{ char *q; ... }`, each mix with
+  function-scope ones, with and without the flag) stay at 27/40 or reach 66-355.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is
@@ -162,7 +164,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
-  to 0x80a01c0): full draft, same size and block layout, 220 of 784 halfwords off. The frame needs the second lock
+  to 0x80a01c0): full draft, same size and block layout, 192 of 784 halfwords off. The frame needs the second lock
   as a separate class with the same `.set` ctor/dtor, one `return r;` at the end, `int ok;` declared before `r`.
   The main path is the fall-through of `if (nv_sem_get(...)) { ... } else { trace }` (no call-site store before the
   `set(1)` mark, as in the original; the `else`-label form adds one), the `vip_lock` constructor throws, and the
@@ -173,7 +175,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   stores have alias set 0 and hold the reload too; structs without the `nedl_clock *` member let the `clk` load
   pass, 242; `id` declared as `nv_zq[5]` gives 449). Left: the `&a`/`&b` spill slots in the
   `nv_parse_id` failure block reloaded r0-indexed (the original off an `sp + 0xbc` base, so its pool has no
-  0xd8/0xdc words), and the trace-block registers. In the original the trailing `nv_sem_count` in the trace arm
+  0xd8/0xdc words), and in the `!ok` arm's trace init the `0x2000` load and `size` store scheduled first (any
+  order of the four init stores, 192). The trace-block registers match with the error test as an empty
+  then-arm, `if (err == 1002) ; else { print; r = ...; }` (220 to 192); after it the `a`/`b`/`c` declaration
+  places, orders and separate declarations, an empty then-arm on any other test and `int`/`void`/`throw()` on
+  each callee stay at 191-200. In the original the trailing `nv_sem_count` in the trace arm
   throws (a store before it); dropping `throw()` there gives that store but 267 overall.
   Tried before the zeroing fix (at 234): `memset` against `dst`/`len`/`s` orders, `&self` taken or escaped
   (507-677), the marks as inline helpers (no change), `a`/`b`/`c` declaration places and orders, `ok` at nine
@@ -198,6 +204,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Greedy empty asms (one each at six of 72 body slots) reach 1042 halfwords and `int SetCount` 1156; asm uses of
   `this` stay above 1140. Adding or dropping `throw()` on any one callee (greedy) gives no same-size gain.
   The callee prototypes agree with their matched definitions (`nv_video_cfg_init` has `Init`'s ABI).
+  By `-dn` the ctor call address is r1 before rename in ours (renamed to r0) and the `0x3bc` constant r0 (to r5),
+  so the swap is local-alloc's, not regrename's; not retried this round beyond that.
   The pair-move sweep's best moves (`m498`/`m3e8` past the `Init` calls, 980; then `m49c` and the `m3b0` zeros,
   470 for C2 alone) give a 108-byte frame where the original has 104, so they are not kept.
   One shared `unsigned i` for any two or all three init loops gives 1164-1194.
@@ -242,9 +250,21 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The `vip` start test as a nested `if` with an `int r`, a scoped `nv_trace *t`, an expect, an empty `else` arm
   stay at 13; passing the result as a fourth print argument gives 30, and `throw()` or `int`/`void` on any one
   callee 13 or worse.
-- `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
-  `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
-  sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first
+  Block order: the print as a `goto fail` tail after the clear block or in an `if (0)` block ahead of the test
+  (23-29), `goto out` forms, the clear block as the `if` arm and an empty then-arm on the `vip`, `clear`, `sink`,
+  notifier or guard test stay at 13 or worse. Copies for cprop: the four init stores in all 24 orders (with and
+  without the pin, and with `x4` from a zero local or a `char` copy of the guard), the `3` through a second local
+  (either one pinned to r0-r7), `new char[0x2000]`/`new char[t->size]` and a `char *b` result local stay at 13-26.
+- `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 99 of 688 halfwords, same size.
+  `fill = 0` declared before `v->mode = m` (99, its zero stores the rect's `p0`), set under
+  `__builtin_expect(..., 1)`, the sub rect stores `p0.x, p0.y` then `p1` through `nv_point *q1 = &t.p1`, and the
+  std test is `!x0 || (!x8 && x30c)`. With `fill = 0` after the mixer store instead, `p0.x, p0.y` before the `p1`
+  stores gives the original's first-block registers (`&t.p0.y` in r3 because the `0x1fc` base is no longer live
+  across it, the mixer in r14); the `q1` pointer also orders the `memcpy` loads after the `p1` stores (175, first
+  difference at +0x56: sched2 issues the `p0.y` store before `p0.x` and `add #28` before the `lines` load, then
+  later blocks' picks). `sub = t`, `__builtin_memcpy`, a second rect type, a `short[4]` or no scope block for `t`
+  and the order of `v->mode`, the mixer store, `fill` and the rect block (72 mixes) give 99 at best, which loses
+  the first block again. Earlier draft (105): `p0.x, p1.x, p0.y, p1.y` with `fill` after the mixer store. Left: in the first
   block the original loads `mixer` into r14 before `fill`'s `mov #0,r14`, ours sets the zero first; the rest is
   regrename picks (call-address registers r8/r9, test temporaries) and the `nedl_aspect_fit` argument copies. Flags,
   the `fill` position, a mixer local (also as a hard-register r14) and the 24 rect store orders don't move it.
@@ -261,6 +281,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   assignment of `t`, an initializer, `t.set(...)` or `nv_rect_make` is 431-563.
   `bool` for the mixer's `dirty` byte (its own alias set) gives 110, `short`/`int` 368+, a `long` `mode` 105,
   `t` as an anonymous struct type 440; `throw()` or `int`/`void` on any one callee stays at 105.
+  On the 99 draft `throw()` or `int`/`void` on any one callee and an empty then-arm on any one test stay at 99.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS

@@ -200,16 +200,17 @@ int nv_frame_done(nv_cap *self, nvma_surf *v, bool f)
     int m = 1;
     if (!f)
         m = 2;
+    nvma_surf *fill = 0;
     v->mode = m;
     self->mixer->dirty = 1;
-    nvma_surf *fill = 0;
     nv_rect sub;
     {
         nv_rect t;
         t.p0.x = 0;
-        t.p1.x = self->lines;
         t.p0.y = 0;
-        t.p1.y = self->x218;
+        nv_point *q1 = &t.p1;
+        q1->x = self->lines;
+        q1->y = self->x218;
         memcpy(&sub, &t, 8);
     }
     if (__builtin_expect(self->dirty && self->x224 && self->std->x0 == 1, 1))
