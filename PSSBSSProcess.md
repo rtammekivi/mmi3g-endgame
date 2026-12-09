@@ -173,6 +173,9 @@ halfwords; btlink_devctl with `return` in case 0 fixes its tail but breaks the `
 `ctx->error` load gets r2 but moves the stores.
 Round b9 rescored the drafts from SapDrv_Process on against the current headers (out/wip/unpark-pss-b9/bscore.py
 with list.txt): apart from those noted per entry, all are where their notes put them.
+Round b13 swept `*const` on every parameter (including static inline helpers', singles and pairs) of the
+drafts from SapDrv_Process on: only smlc_ItemCreate (167 to 50) and SapDrv_Process (556 to 529, `const d` in
+both it and its message inline) improve.
 
 Round a11 (drafts in out/wip/unpark-pss-a11): sPhone_Callback 8 to 4 halfwords with a laundered zero shared by the
 dial stores (`int z = 0; __asm__ ("" : "+r" (z));`); left the pos/arg store order and the count loop's `add #1,r4`.
@@ -813,6 +816,9 @@ and sNetAccess_UpdateThread.
   occupy/asm-use block search (r0-r2, r8-r10) gets 14 (`Psc_UrcPpbl_occ.c`).
   Retry (unpark-pss-b6): no `slot` local (`d->slot.code` twice, 202) and `slot` from a `static __inline__` getter
   (205 or 16) don't give the late spill.
+  Retry (unpark-pss-b13): the sched2 dump gives the `slot` spill store an output dependence on the `cs[0]` byte
+  store with priority 52 against 51. `const` on `d`, `p`, `status` and `slot`, `char cs[10] = ""` (198) and `slot`
+  set after the cs/raw inits (191-205) don't.
 - Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
   only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
   into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
@@ -825,6 +831,7 @@ and sNetAccess_UpdateThread.
   (gives the shared `mov #4` slot but keeps `movt; tst`) don't.
   Retry (unpark-pss-b12): `ack[2] = ack[1] + 3`, a separate `fp = f` for the `f[0x209]` stores stay at 11; an
   `a = ack` pointer for `a[2]`/`a[3]` and the checksum in a local first are 103-228.
+  Retry (unpark-pss-b13): `const` parameters change nothing; `__attribute__((malloc))` on Psc_FrameBuf gives 43.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
@@ -884,6 +891,9 @@ and sNetAccess_UpdateThread.
 - sDA_Expand_PDIProperty_ParamList (080bc568, C in out/wip/pssl3): the `@(12,r5)` null check loads into r0 and the
   error branch gets the `-1` constant early; the original loads into r1 and sets `ret = 1` in the slot.
   `pPropertyParam` for the List tests, a `while` loop and `i < 10` first tried; the block search finds nothing.
+  Retry (unpark-pss-b13, 13 halfwords): the original loads `pp->List` into r0 (tied with the `List[0]` load) and
+  puts `mov #-1,r1` in the `bf.s` slot. A `list` local (96), a go-flag loop (15), a `&` condition, a `while` loop,
+  `pPropertyParam` in the test and `const` parameters stay at 13.
 - RingBuf_Write (08051bb8, 456 bytes, C in out/wip/pss-r1/RingBuf_Write.c): 136 of 232 halfwords. The original
   keeps `src`, `n`, `ret` and the write offset in frame slots and holds `n` (memcpy) or the wrapped length (memmove)
   in r10 across the first of the two split copies, subtracting the first part after the call. Written plainly
@@ -1044,6 +1054,8 @@ and sNetAccess_UpdateThread.
   original but also empties the three `bf end` slots the original fills (3 halfwords): the backward search from
   `end` then finds no barrier and treats every register as live. The original's `bt` alone sees r6 live, so its
   near label's block lookup (`find_basic_block`) fails where ours succeeds, not the search limit.
+  Retry (unpark-pss-b13): a `switch` on ObjectExists (with and without `default`) and a goto back to a begin label
+  stay at 1.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
@@ -1087,6 +1099,7 @@ and sNetAccess_UpdateThread.
   the constant no r0 preference (r1) and reload copies `s` into r0. Ours is `(plus s C)`, the constant in r0, and
   postreload makes its load `add #4`. Cast, array and `s->mode`-indexed forms of the context read tried.
   Rescored (unpark-pss-b7): the out/wip draft is 139 of 288 halfwords against the current headers.
+  Retry (unpark-pss-b13): the 0xfc constant laundered through an asm as in RcssSwDl_Read gives 234-238.
 - DataAccess_Call_PhoneBookCancelCB (080b8120, C in out/wip/pss-mid14): the original keeps the final `if (ctx != 0)`
   before the free; ours loses it to `-fdelete-null-pointer-checks` (a diagnostic build without it keeps the test).
   Also `m` and the `m + 0xbc` base swap r3/r7. An early return, `ctx != 0 && ctx->m != 0`, nesting, `ctx = 0` after
@@ -1158,6 +1171,10 @@ and sNetAccess_UpdateThread.
   size switch and a `data` local for the 0x1c case are needed. Store orders, a meta pointer local, `while` loop,
   `void *`/`const` field types and `-fno-strict-aliasing` tried.
   Rescored (unpark-pss-b7): the out/wip draft is 167 of 338 halfwords against the current headers.
+  Retry (unpark-pss-b13): `struct smlc_itemSrc *const n` takes it from 167 to 50 halfwords
+  (out/wip/unpark-pss-b13/smlc_ItemCreate.c). Left: the 0x1c/0x21 `bt.s` slot order, the 0x23 store cross-jumped
+  onto the 0x19 one, and the original's in-place `add #52,r10` with `s = cmdId - 36` (`mov r10,r9; add #-36,r9`). A
+  greedy r/v asm-use search reaches 44; `-fno-crossjumping` gives 285.
 - SMS_GcfMsgMgr_Call_GetPropertiesCB (08092614, C in out/wip/pss-mid20, sSMS_ReadTEStorages inlined, 27 ops): needs
   `if (ctx->m != 0) { m = ctx->m;` (avail test and GetControlMode on `m`, the rest on `ctx->m`), the storage test as
   `!= 3` with the TE arm second, `phoneResult != 1` before the success arm and `i++, p++` in the loop. Left: `ctx`
@@ -1189,12 +1206,14 @@ and sNetAccess_UpdateThread.
   slot. Non-volatile `"+r" (t) : "r" (handler)`, `"+g"`, `"+r"` on both, `"m" (*handler)` inputs and split asms
   around the store are 169-758; `handler` as a BLKmode struct (`struct { PscUrcFn fn; char end[]; }`) changes the
   frame (1005).
+  Retry (unpark-pss-b13): `const` parameters on the function and its inline phases change nothing.
 - SermuxLink_Receive (0815e268, C in out/wip/pss-low-g/SermuxLink_Receive.c, UIH handling as a static
   `SermuxLink_RecvUIH(l, f, kick)`, EA test `(f[2] & 1) ^ 1`): 13 lines differ. The original rematerialises the `1`
   for the C/R mask (`not r1,r3; mov #1,r1; and r1,r3`) and keeps the buf copy in r4; ours holds the 1 in r4 and the
   copy in r3, which also loses the delay-slot fill at `cmp/eq #99`. cr/pf types, declaration orders, `int cr = 1`,
   if/else and ternary forms of cr and the orders of the address/control statements tried.
   Retry (unpark-pss-b5): the out/wip draft is 92 lines against src headers, not the 13 noted.
+  Retry (unpark-pss-b13): `const` parameters on it and `SermuxLink_RecvUIH` change nothing.
 - sVCardDyn_PDIParser_PropertyCallback (0809dde0, not yet written; asm, string labels and a generator for the
   declarations and the 38-case id switch in out/wip/pss-low-g/: FUN_0809dde0.s, genpc.py, labs.txt). Shape read
   from the asm: `(VCardDyn *vc, PDIEvent *ev)`, ev = {int, char *name, id, int *params (-1 ended), charset (0..8),
