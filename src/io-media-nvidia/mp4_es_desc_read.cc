@@ -109,13 +109,10 @@ int mp4_es_desc_read(Mp4EsDesc *self, Mp4Stream *in)
         GET16(self->ocr_es_id)
         if (self->bytes_read >= self->size)
             goto bail;
-        goto body;
-    }
+    } else
+        goto test;
     for (;;) {
         Mp4Desc *desc;
-        if (self->bytes_read >= self->size)
-            break;
-body:
         err = mp4_parse_desc(in, &desc);
         if (err)
             goto bail;
@@ -128,17 +125,20 @@ body:
             ADD_DESC(lang_desc)
         case 9:
             SET_DESC(ipi_ptr)
-        case 10:
-            ADD_DESC(ipmp_ptrs)
         case 12:
             SET_DESC(qos)
         case 7:
         case 8:
             ADD_DESC(ipi_data_set)
+        case 10:
+            ADD_DESC(ipmp_ptrs)
         default:
             ADD_DESC(extensions)
         }
         self->bytes_read += desc->size;
+test:
+        if (self->bytes_read >= self->size)
+            goto bail;
     }
 bail:
     return err;

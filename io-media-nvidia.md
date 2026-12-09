@@ -892,15 +892,10 @@ flag sweep after it moved none of the first four.
   MP4GetIndMediaSample to pass the incoming `*out_flags` to the data handler.
   Atoms (0x8137060 on): create/destroy/serialize/calcSize often need strict aliasing while createFromInputStream
   needs `-fno-strict-aliasing`, so one atom splits into two objects at the read function; sibcall use also differs per
-  file. GET16/GET32 into a local go through `u8 *d_ = (u8 *)&dst`. Parked: `FUN_08135740` (ES descriptor read,
-  `park/mp4_es_desc_read.cc`, 14: the OCR path ends in its own copy of the loop test falling into the body, 139 to
-  14; the firmware predates the 2000 `streamDependenceFlag` code, and the 2012 upstream shape is worse). Left in it
-  and in `mp4_object_desc_read.c`: the copied test's compare issued before the `bytes_read` store (in ours
-  crossjumping leaves the block ending in a jump to the shared `bt`, so sched2 ranks the compare higher), the
-  loop-bottom test's registers and a few case-arm renames. b30: the ES draft's case arms in the order 4, 6, 67, 9,
-  10, 12, 7/8, default fix its arm renames (14 to 5, best of all 576 orders that keep the `ADD`/`SET` slots or
-  swap within them); every order of the object descriptor's five arms stays at 13. b31: other loop shapes for the
-  ES draft are 155-259, and r0-r14 pins (call results included) and statement-order hill-climbs stay at 5.
+  file. GET16/GET32 into a local go through `u8 *d_ = (u8 *)&dst`. The ES descriptor read
+  (`mp4_es_desc_read.cc`) has its loop test at the bottom of a `for (;;)`, entered by `goto test` from the no-OCR
+  path, with the OCR path's copy of the test falling into the body; the case arms go 4, 6, 67, 9, 12, 7/8, 10,
+  default.
   Subclass fields loaded before the `bytes_written`/`size` store need strict aliasing and a type outside `u32`'s alias
   set (`long`); reads keep stream order under strict aliasing with the stream ptr as `u32`. A volatile `__asm__ ("" : : "r" (bytes_to_read))` before the loop's `goto again` orders the `bytes_read` store ahead of the `sub`
   (`mp4_ftyp_read.cc`, `mp4_j2k_bpcc_read.cc`); a volatile asm is a scheduling barrier and adds a reference with no code. bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
