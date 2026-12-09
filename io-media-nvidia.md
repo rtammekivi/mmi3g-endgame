@@ -1027,6 +1027,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Deliver offset locals and add_udta `&`-of-flags forms are worse or unchanged; demux seek
   with `NV_SUCCEEDED` tests gives 250-251. Pair-move sweeps from the new bests left Flush 82, READ CD 92, MPA header
   parse 199 and demux seek 251 unchanged.
+- Tried after AcquireCaptureUnit and the disc key matched (removing their dummies; stores after a call with a count
+  local): mpa start with all six reset stores volatile or `may_alias` casts in the order xf4, x100, xf8, xfc, speed, x104
+  gets the original tail (the store chain keeps the `fmov` load behind xfc and puts speed before x104) but lets the
+  `0xbc` base and the `1` swap r2/r0 (7): the shorter base pseudo changes local-alloc, and pins, a speed pointer
+  set early and all 3^6 field forms at either speed position don't restore it. Feed: `a6` gets r0 (as the original)
+  when `x64 = a6` is the last arg store, and the `size` store keeps r9 when it follows `x52 = a7`; with both the
+  head order is still wrong (10-11), and all 5040 orders with `need`/`size` also `long` give 10 at best. READ CD
+  sequential `be >>= 8` byte stores (member or raw, either group first) are 95-129. Flush: three forms (member,
+  cast, `may_alias` cast) of the four DImode stores in every order give 81 at best. Dropping the dummies takes TS
+  put audio to 46 and qwords to 16.
 
 ## DSP health monitor (0x81409e0 on)
 
