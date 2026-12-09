@@ -1178,6 +1178,8 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
   around the store are 169-758; `handler` as a BLKmode struct (`struct { PscUrcFn fn; char end[]; }`) changes the
   frame (1005).
   Retry (unpark-pss-b13): `const` parameters on the function and its inline phases change nothing.
+  Retry (unpark-pss-b14): the asm before the store fills the slot but loads `psc_urcs` into r1 plus a copy (12
+  aligned lines); `"r"`/`"+r"` handler-only, non-volatile, and the asm in the loop condition are 15-84.
 - sVCardDyn_PDIParser_PropertyCallback (0809dde0, not yet written; asm, string labels and a generator for the
   declarations and the 38-case id switch in out/wip/pss-low-g/: FUN_0809dde0.s, genpc.py, labs.txt). Shape read
   from the asm: `(VCardDyn *vc, PDIEvent *ev)`, ev = {int, char *name, id, int *params (-1 ended), charset (0..8),
