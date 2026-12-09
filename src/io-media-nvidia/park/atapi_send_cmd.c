@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-force-mem -fno-strict-aliasing */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c clock_gettime=0x08044fac devctlv=0x08045b58 puts=0x080452ac usleep=0x080451f8 close=0x08045e10 open=0x08045d38 */
 static inline _Bool NV_FAILED(int r) { return r < 0; }
 struct nv_trace {
@@ -129,9 +129,9 @@ int atapi_send_cmd(struct atapi *self0)
             if (self->flags & 0x200000) {
                 self->x88 = self->x136;
             } else {
+                n = 3;
                 iov[2].iov_base = self->data;
                 iov[2].iov_len = self->x92;
-                n = 3;
                 self->x88 = 72;
             }
         }
@@ -141,27 +141,28 @@ int atapi_send_cmd(struct atapi *self0)
         if (ok & good)
             return 0;
         atapi_check(self, &self->flags, self->sense, &x36, &result, 0);
+        int retry = 0;
         if (ok <= 0) {
             struct timespec t0, t1;
-            int retry = 0;
-            int failed;
+            int failed = 1;
 
             if (clock_gettime(0, &t0) == -1)
                 puts(s_start);
-            do {
+            while (failed) {
                 retry++;
                 close(self->fd);
                 usleep(250000);
                 self->fd = open(s_cd0, 0);
-                failed = self->fd == -1;
-                if (failed)
+                if (self->fd != -1) {
+                    if (clock_gettime(0, &t1) == -1)
+                        puts(s_stop);
+                    if (t1.tv_sec - t0.tv_sec > self->timeout) {
+                        self->timed_out = 1;
+                        return 0x8000000a;
+                    }
+                    failed = 0;
+                } else
                     nv_trace_print(nv_trace_get(), 1, s_open_failed, retry);
-            } while (failed);
-            if (clock_gettime(0, &t1) == -1)
-                puts(s_stop);
-            if (t1.tv_sec - t0.tv_sec > self->timeout) {
-                self->timed_out = 1;
-                return 0x8000000a;
             }
         }
         if (self->status == 1)

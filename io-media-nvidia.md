@@ -172,6 +172,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The draft without its `throw()` is 227: 225 with `-fno-rerun-cse-after-loop` (the best of 40 single flags), 222
   with the r0-pinned failure stores. On the 185 draft, an opaque offset on the message's read of `a` so that it
   doesn't go through `&a` (diagnosis only) gives 187, and a 40-flag sweep stays at 185.
+  Without `throw()` on `nv_sem_count` (both calls then store their call site as the original does; 227, 104
+  normalized lines against 132 for the 185 draft), the differences are the two reload folds above (the -1 store
+  before `nv_parse_id` and the `&a`/`&b` reloads) and the message block. On that base: the result held in an
+  `int e`, `< 0` for `NV_FAILED`, separate `a`/`b`/`c` assignments, `a = b = -1`/`b = a = -1`, `a`, `b`, `c` at
+  the function top (227-242), `r` taking the `nv_parse_id` result (255), every statement moved to every slot
+  (the only gains move `a`/`b = -1` into another arm, which changes the code) and 40 single flags (225 with
+  `-fno-rerun-cse-after-loop`) don't get below 225.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -200,6 +207,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the throwing `nv_profiler` call, so it is a stack pseudo (slot 56) and the constant sits in a reload register
   (r0 at reload in ours, renamed to r5 because the rename pass reaches that chain before the call address's).
   `m_prof`/`m_id` assigned in the body give 1640, `m_id` alone 1174.
+  A Ghidra decompile of C2 shows the draft's flow and store order throughout (the `m3f4[2]` vector-ctor
+  countdown, `m4ec` stored from its final -1, the profiler calls through a spilled `this + 0x3bc`). By `-dg` the
+  first block-level difference after the ctor call is reload's: ours reloads slot 56 (`this + 0x3bc`) once for the
+  `m_prof` and `m_id` stores (inheritance) where the original reloads it twice (r9, r8), and ours then puts the
+  `m3f4` counter's constant 1 in r0 (reload register), so `reload_combine` can't fold the counter store into
+  `mov #64,r0; mov.l rX,@(r0,r15)` as the original does (its one-insn-shorter form is the pool shift).
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -363,6 +376,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `unsigned` returns already tried above (`nv_surf_pitch` in capture start, `nv_sem_count` in worker idle).
   A shared `goto fail` tail for the three decoder failures (1443), one `||` test for them (1431), the read
   failure through an empty then-arm and a label (1156) and the started test as an `if` (1503) do not help.
+  A Ghidra decompile matches the draft's flow, call-site stores (12: -1, 3, 3; 38: 2, 1, 1, ...), virtual slots
+  (Init 0, Start 2, GetInfo 7, Parse 9, Flush 11, delete 15) and the `NvDecInfo` field offsets; the callee
+  prototypes agree with `nv_vqueue_duration.cc` and the other users. Rewrites after it: case 12 with nested
+  `got > 11` success (1171), the start-code loop as Ghidra's `while (left > 3) { found = false; ...; if (found)
+  break; }` (1162), the result as `int ret = 0; if (!started) ret = ...` (1187), the decoder through an `INvH264dec
+  *d` local (1158), `NvVq *const q` (1156), `const int type` (1165) and `int r` after the holder (1154 halfwords
+  but 502 normalized lines against 500, not kept). The first difference (+0x62) is the `&holder` spill: the
+  original stores it `@(r0,r15)`, ours through a second `sp + 0x87c` base, the same r0-busy fold as the NEDL ctor.
 - NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
   `this->field` (a pointer local gives `@rN`); a base like `this + 0x1bc` is SH large-offset splitting, not a
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
@@ -890,8 +911,25 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the call inside the test and expects on either test stay at 58 or worse. So does a 40-flag sweep. The CDB
   build as an inline helper shared with READ(10) (`cd_cdb12(d, op, b1, lba - 150, n, len)`, with or without the
   send call inside) gives 97, and the same helper taking `&d->pt` gives 143.
-- `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 181 of 544 halfwords,
-  ~46 register-normalized instructions, from 234/~80): the hoisted `this + 60/67/80/112` spill slots now match.
+  Call forms that hide `d` all fold back to the same code (58): `(char *)&d->pt - 60`, `&d->pt.cdb[0] - 96`,
+  `&d->vt`, an `unsigned long` cast, a `void *` parameter, a one-pointer struct passed by value (set early or
+  right before the call), a `const` function-pointer local, a varargs or unprototyped declaration. Every single
+  statement moved to every slot of the body stays at 56 or worse (`cdb[0]`/`cdb[1]` after `cdb[5]`, 56, still
+  without the `mov r8,r4`). The call written into both arms of an `if (n)`/`if (buf)` (so that a label clears
+  cselib before it) is merged by crossjumping but leaves the test and gives 169. The original's postreload must
+  have seen a write to r4 between insn 3 and the call; local-alloc hands r4 out only after r1, r2, r3, r7, r6 and
+  r5 (`REG_ALLOC_ORDER`), so a block-0 pseudo would need six live neighbours there.
+- `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 147 of 544 halfwords,
+  40 register-normalized lines, from 181/~46): the open-retry loop is `int failed = 1; while (failed) { ...; if (fd
+  != -1) { t1 and timeout check; failed = 0; } else trace; }`, which gives the original's never-threaded `mov #1,r2;
+  tst; bf` back edge and its exit straight to the status test (C-BYTE-MATCH.md). With it `retry` is declared in the
+  outer loop body before `if (ok <= 0)` (168), `n = 3` goes before the `iov[2]` stores (159), and `-fno-force-mem`
+  puts the four spill slots back in the original's order (150, `-fno-strict-aliasing` 147). Left: the status test
+  after the retry block (the `negc`/`and #1` value test, below), the retry counter (the original starts it from
+  ok's register, `mov r9,r4` for clock id 0; ours zeroes r11; `ok` as the counter gives 164), the final `mov
+  #1,r9` for `timed_out` and the trace-init store order. `ok = 1` in the success arm with the status test as `ok &
+  good`, `!((st != 1) & ok)` or `!failed & ...` (293-436) and moves of every statement don't help.
+  Older notes (181 draft): the hoisted `this + 60/67/80/112` spill slots now match.
   The parameter is `self0`, copied to `self` after `int n, ok, good, r;` at the top, which moves `self`'s pseudo
   from 159 to 170 and rotates the GCSE buckets (C-BYTE-MATCH.md). Also `int` for `FUN_080ab280` (`cd_sense.c`
   returns `int`), `r = devctlv(...); good = ...; ok = r == 0;`, `abort()` before `timed_out = 1` and the bail-out
@@ -922,12 +960,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Empty-asm dummies pinned to r8-r14 over every statement pair up to the `devctlv` call (for the r11/r12 pair)
   stay at 181 or worse.
   Dummies pinned to r0-r7 over the whole body (pairs up to 8 statements apart) stay at 181 too.
-  The open-retry loop's back edge after the trace is `mov #1,r2; tst r2,r2; bf`, a test of a constant 1 that
-  was never threaded. An explicit `failed` flag set in either arm (191-200), `while (failed)` with the flag set
-  before the loop (250), a `break` out of the loop (181) and `ok` as the loop flag (204) don't give it. Nor does
-  `-fno-thread-jumps` (244), although READ(10) in the same unit needs it.
-  Of 40 single flags, `-fno-cse-follow-jumps` gives 172 (170 with `-fno-strict-aliasing`) but reorders the
-  spill slots (68 normalized instructions against 46), so it is not kept.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
