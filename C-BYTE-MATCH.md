@@ -2187,7 +2187,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   pinned to r1) stays live across the zero, and the three chains then rename in the original's order
   (`nv_minirm_gpio_set.cc`, 4 to 0). A reload after a call that renames to r11 where the original has r1 (the
   chain sat in r1 before renaming, so it can't keep it) takes `register unsigned a __asm__ ("r2") = b->avail;`
-  (`nv_fs_bits_get_b.cc`). Pins to the target
+  (`nv_fs_bits_get_b.cc`). Sweep the pins mechanically
+  before reading ticks: every initialised declaration and plain assignment of the function rewritten as a pinned
+  local (`register T v __asm__ ("rN") = ...;`, r0-r7), the best kept and the sweep rerun on it; three rounds pinned
+  the same `read(3)` result in three case arms to r1 (`nv_sprm_proxy_cmd.cc`, 36 to 19 to 4 to 0). Pins to the target
   register itself or with an asm launder shift other chains. A masked temporary the original keeps in r0 (`and
   r4,r0; mov.b r0,@r15; mov r0,r4`) that ours renames to r1 matched as `register int t __asm__("r0"); t = c & -8;
   c = t; id = t;` together with an r0-pinned zero for the address-taken `char id` (`nv_pes_parse.cc`).

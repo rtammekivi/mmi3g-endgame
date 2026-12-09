@@ -2274,6 +2274,7 @@
 08260020 src/io-media-nvidia/nv_ifo_field_loads.cc
 08260520 src/io-media-nvidia/nv_sprm_regs.cc
 08261840 src/io-media-nvidia/nv_sprm_proxy.cc
+08262540 src/io-media-nvidia/nv_sprm_proxy_cmd.cc .gcc_except_table=0837f1cc
 08262b60 src/io-media-nvidia/nv_sprm_proxy_nop.cc
 08262b80 src/io-media-nvidia/nv_sprm_proxy_go.cc .gcc_except_table=0837f1e0
 08262dc0 src/io-media-nvidia/nv_sprm_proxy_cmp_go.cc .gcc_except_table=0837f1f4

@@ -2281,15 +2281,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and the inner switch ends in its own `default: return 0x80000044;`. Both change reload's spill-register
   rotation and the rename ticks for the rest of the function; `-fno-expensive-optimizations` got closer
   without them.
-- Parked `park/nv_sprm_proxy_cmd.cc` (`FUN_08262540`, the command executor: a switch on the 3-bit type calling
-  the handlers above): same size and frame, 38 lines off, all renamed registers from case 5 on (its first block
-  takes r6/r3/r5 where the original has r7/r5/r6, as in case 4) and in the Unregister call. What got it there:
-  eight function-level variables in slot order (`ci, si, op, sc, c, so, o, lj`), the type 1 link value and the
-  last `read(3)` of cases 4-6 as block-locals (no slot), `op != 0` tested first, `switch (lj)` with case 0 first
-  (cse then reuses `lj` as the call-site value 1), and `(int)0x80000044` returns. The cmp handlers take `op`,
-  not the 4-bit value. Ruled out for cases 4-6: one shared `k`, `k` declared apart, the read inline in the call.
-  The `-dn` dump shows ours picking r3 (last renamed in case 3) over r5 for case 5's call-site constant: the
-  original renamed a chain to r3 somewhere after case 4's first block, likely a tail crossjumped later in ours.
+- `nv_sprm_proxy_cmd.cc` (`FUN_08262540`, the command executor: a switch on the 3-bit type calling the handlers
+  above): eight function-level variables in slot order (`ci, si, op, sc, c, so, o, lj`), the type 1 link value and
+  the last `read(3)` of cases 4-6 as block-locals (no slot), `op != 0` tested first, `switch (lj)` with case 0
+  first (cse then reuses `lj` as the call-site value 1), `(int)0x80000044` returns, and that `read(3)` result in
+  cases 4-6 as `register unsigned k __asm__ ("r1")` (three greedy pin rounds, 36 to 0). The cmp handlers take
+  `op`, not the 4-bit value.
 - Parked `park/nv_sprm_proxy_link.cc` (`FUN_08263a60`, the second link executor: set domain, SPRM reset and the
   navigator's virtuals 13..31 with arguments): same size and frame (108, slots `a, s, y, x, p, q, n` from 56, then
   the this+4/vtable temporaries of cases 2, 3 and 5), LSDA 0x837f230, 211 of 912 halfwords off. What placed it:
