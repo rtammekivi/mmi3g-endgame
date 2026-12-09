@@ -214,6 +214,19 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   variable against the original's order. In `nvma_rgb_surf_io.cc` (87/78 to 67/64) the original's r9 `fifo` needed
   two launders, and the buffer pointer, which a launder at entry ranked second, needed its one launder moved to just
   before its `+=` in the copy arm (none at all ranked it below `st`).
+- **Launders move the constant pool**: SH `find_barrier` counts every empty asm as one 2-byte insn (and every
+  `bt`/`bf` as 6), so a draft that differs only in where its first literal pool sits (the same words one
+  aligned gap earlier) has too many asm statements before that pool. Put the launders of several values into one
+  asm, `__asm__ ("" : "+r" (A), "+r" (ia));`: same refs, one insn. `nv_h264_cabac_cbf_cac.cc` went from 12 to 0
+  with nine launders merged into six asms and the `cur` uses dropped; ld.py masks branch targets and pool
+  addresses, so check pool positions with an unmasked disassembly.
+- **`base + i * size` with the product as the sum's register**: an original that loads the array base before the
+  multiply (`mov.l @(r0,r9),r10; ...; sts macl,r5; add r10,r5`) is `T *m0 = c->mbs; T *p = (T *)(i * 112 +
+  (int)m0);`. `&c->mbs[i]` multiplies first, and `&m0[i]` or `(char *)m0 + i * 112` add into the base's register.
+- **An `extu.b` on a 0/1 flag**: combine drops the zero-extension of a `char` local it knows is 0 or 1 (`p = a &&
+  b`, `if` arms of 0 and 1, `bool`). An original that keeps `extu.b` before shifting the flag into a bitfield held it
+  in a one-member struct or a one-element array, `struct { unsigned char b; } q; q.b = a && b; o->present = q.b;`
+  (`nv_sei_film_grain_get.cc`, 121 to 82 lines).
 - **A struct address built in a scratch register, then copied**: `mov r14,r1; add #96,r1; mov.l r9,@r1; mov r1,r11`
   (an 8-byte ADDRESSOF struct, its first field stored through the purge temp, the rest through the copy) where ours
   keeps one register: cse2's `make_regs_eqv` makes the later address pseudo canonical only if its last use (counted

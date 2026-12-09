@@ -70,7 +70,6 @@ struct ga_parser {
 };
 
 int ga_decision(ga_parser *p, int ctx) __asm__("FUN_081d99c0");
-int ga_is_inter(int t) __asm__("FUN_0824da40");
 
 int ga_cbf_chroma_ac(ga_parser *p, int n, int k) __asm__("FUN_081da840");
 
@@ -95,12 +94,9 @@ int ga_cbf_chroma_ac(ga_parser *p, int n0, int k)
             ia0 = y;
         }
         ia = ia0 * 2 | (x ^ 1);
-        __asm__ ("" : "+r" (A));
-        __asm__ ("" : "+r" (A));
-        __asm__ ("" : "+r" (A));
-        __asm__ ("" : "+r" (ia));
-        __asm__ ("" : "+r" (ia));
-        __asm__ ("" : "+r" (ia));
+        __asm__ ("" : "+r" (A), "+r" (ia));
+        __asm__ ("" : "+r" (A), "+r" (ia));
+        __asm__ ("" : "+r" (A), "+r" (ia));
         __asm__ ("" : "+r" (ia));
         __asm__ ("" : "+r" (ia));
         __asm__ ("" : "+r" (ia));
@@ -109,13 +105,13 @@ int ga_cbf_chroma_ac(ga_parser *p, int n0, int k)
             ga_mb *m = c->nb.mbs;
             B = cur & -2;
             int f = m[cur].field;
-            if (__builtin_expect(!!((~f & cur & 1) == 0), 1))
-                { B = c->nb.b | (1 ^ (f & m[c->nb.b].field & ~cur)); __asm__ volatile ("" : : "r" (cur));__asm__ volatile ("" : : "r" (cur)); }
+            if ((~f & cur & 1) == 0)
+                { B = c->nb.b | (1 ^ (f & m[c->nb.b].field & ~cur)); }
         } else
             { B = c->nb.top; }
         ib = n ^ 2;
         if (A >= 0) {
-            ga_mb *ma = &c->nb.mbs[A];
+            ga_mb *m0 = c->nb.mbs; ga_mb *ma = (ga_mb *)(A * 112 + (int)m0);
             if (c->blks[ma->blk].flags & 8)
                 { a = 0; }
             else if (c->infos[ma->blk].type == 25)
@@ -127,10 +123,7 @@ int ga_cbf_chroma_ac(ga_parser *p, int n0, int k)
         } else
             { a = flag; }
         if (B >= 0) {
-            ga_mb *mb = c->nb.mbs; mb += B;
-            __asm__ volatile ("" : : "r" (mb));
-            __asm__ volatile ("" : : "r" (mb));
-            __asm__ volatile ("" : : "r" (mb));
+            ga_mb *mb = &c->nb.mbs[B];
             if (c->blks[mb->blk].flags & 8)
                 { b = 0; }
             else if (c->infos[mb->blk].type == 25)

@@ -1119,7 +1119,7 @@ they wait for a separate agent with a fresh approach.
   Swap and flip sweeps: `nv_src_g_seek.cc` 198 to 195.
 - NV demux (ASF/AVI) source (`nv_dmx_src*.cc`): ctl 0x88, demux 0x8c, ev 0xa20, queue 0xa3c, NvPtrs 0xaa4/0xaa8, dur
   0xaac, step 0xab4, skip 0xabc, trick 0xac0, has_audio 0xac8, video info 0xacc-0xae0, blob flag 0xae4 + 1024 bytes,
-  format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 217 of 544 halfwords (295 without pins) under the plain
+  format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10, hp30. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 217 of 544 halfwords (295 without pins) under the plain
   flags with `__builtin_expect(trick, 1)`; 348 with `-fno-strict-aliasing`): a sibling of `nv_src_process.cc`;
   the flow is decoded (put the held `pa`/`pb` buffers, the trick-play `step` from `len * 90 / (rate / 8000)` and the
   speed, the `skip` countdown, the backward/forward `find` loops against `t * 9 / 100`, then the demux). The NvPtrs
@@ -1128,6 +1128,8 @@ they wait for a separate agent with a fresh approach.
   `nv_src_stop` returns `void` as in the siblings (no change). Greedy hard-register occupation pins (r14, r8, r2
   dummies set and used around the put/seek blocks) take it to 217; the rotation is `this`/`&pa`/`r` in r10/r8/r9
   against r14/r9/r8.
+  hp30: the draft without its six pins and their asm lines is 239 (normalized 82 against 83), so the pins only
+  shift registers around an unchanged instruction stream.
 - libstdc++ 3.3 shapes in q3.3 C++ (`vec36_erase.cc`, `nv_event_adjust_heap*.cc`, `au_event_flush.cc`): give the
   element a user-declared empty destructor to keep the `_Destroy` loop; the iterator `operator+` takes `const int &`
   (the extra `secondChild` copy); a virtual whose result is ignored returns `void`. Export through a free function
@@ -1958,7 +1960,7 @@ they wait for a separate agent with a fresh approach.
   `pos`. The request stores and the scope dtor in the landing pad are scheduled differently.
   `FUN_0818a7c0` (id 28) and `FUN_0818abc0` (id 30, `FUN_080e1280(d->c, r)`) are the same shape and wait for it.
   m9's 40 had `FUN_08106c60` declared `nothrow`, but the original stores a call-site index before it; without it 70. hp20, 32 with no pins (`park/`): `if (len) { pos += len; e = pos; } else e = nv_time_invalid;` as a statement writes the sum back to `pos`'s incoming slot and uses it without a reload, as the original (the ternary drops the store); the tail as `if (!NV_FAILED(hr)) goto ok; return hr; ok: r->done(); return hr;` gives the call-site store before `done()` and its `mov #72,r0; @(r0,r15)` reload of `r`, and the `nv_time_invalid` arm matches. Left: the main block's schedule (the original loads `start` before the `end` high store and `d` into r2, ours r1) and one regrename tick that shifts every later pick by one register; moving `d->b` into a local before or between the stores, the `end`/`cur` order, a `start` local and twelve `e` spellings are 32-132. hp29: a virtual base or `may_alias` on `fo_req` (its fields in alias set 0) leaves the main block's schedule as it is (32); twins.py ranks `FUN_0818abc0` 0.93 (asm) and no matched function above 0.72.
-- Parked: **Hard-parked.** Rounds h2, h4, h6, h7, h8. `FUN_081878e0` (`park/nv_dev_fwd3.cc`, id 3, open: `FUN_081961c0` on the interface at +0x23c, on failure
+- Parked: **Hard-parked.** Rounds h2, h4, h6, h7, h8, hp30. `FUN_081878e0` (`park/nv_dev_fwd3.cc`, id 3, open: `FUN_081961c0` on the interface at +0x23c, on failure
   `FUN_08198e60` on the one at +0x218 with `trace.alt = 1` and a trace print, then the sub/a/b/c binds): 832 of 864
   bytes, the flow matches. The original tests the fallback's result with `mov #-31; shld; tst` (a computed
   `hr < 0`), the trace-object init stores `level` first, and the first block's loads schedule differently (one insn
@@ -1967,6 +1969,8 @@ they wait for a separate agent with a fresh approach.
   allocation (the original holds 0x20000/0x40000 in r12/r11) and the trace-init store order; `*const`/`const`
   parameters, `fo_scope_r`, `long` trace fields and an expect on the guard don't help.
   Swap and flip sweeps: `nv_dev_fwd3.cc` 252 to 133.
+  hp30 (100/80): the first difference is after the trace-scope call, where the original stores `trace.alt = 0`
+  before `x1c` and the two `e` words; all 24 orders of those four statements are 100-159 (the draft's order best).
 - `FUN_0818b4c0` (id 37, in `nv_dev_fwd33.cc`): `get` fills an 8-byte local (`int v[2]`, `*out = v[0]`), which gives
   the 88-byte frame and the slot offsets.
 - `FUN_08188ba0` (`nv_dev_fwd13.cc`, id 13): the kind test's error arm goes last, `else if
@@ -2194,7 +2198,7 @@ they wait for a separate agent with a fresh approach.
   x = 1; else x = 0;` with the 8x8 types (35, 86) taking the sub-macroblock path; `za == 1`, not `za`. The
   mvd one needs `__builtin_abs` (branchless `shll`/`subc`), `if (base == 40) v = 0; else v = 1;` for the
   `movt`/`xor #1`, and one predFlag variable shared by A and B (separate ones swap r5/r6).
-- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, h9, h10, hp24. hp24, 111 (was 118): `void` `fs_ev_pair`/`fs_mb_nbrs` (results unused) with all `"=z"` dummies dropped; a void/int sweep over every callee and the launder sweep find nothing else. `park/nv_h264p_slice_data.cc` (`FUN_081d0980`, slice_data loop with skip runs, 173 of 608): flow, calls,
+- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, h9, h10, hp24, hp30. hp24, 111 (was 118): `void` `fs_ev_pair`/`fs_mb_nbrs` (results unused) with all `"=z"` dummies dropped; a void/int sweep over every callee and the launder sweep find nothing else. `park/nv_h264p_slice_data.cc` (`FUN_081d0980`, slice_data loop with skip runs, 173 of 608): flow, calls,
   pool and frame slots match; registers differ from the prologue on. The original keeps `p` in r4 for the
   `&p->bits` add and the CAVLC init call (cprop_hardreg after regrename) because regrename gives `pps` r6 and `sh`
   r7; ours renames `pps` to r4 and reloads `p` from r11. Without `-frename-registers` ours also keeps r4. Replaying
@@ -2211,6 +2215,11 @@ they wait for a separate agent with a fresh approach.
   order r1 r2 r3 r7 r6 r5 r4); the original's r6 fits `pps` having been in r4 already, which needs three more
   values live over its range at local-alloc time. The `skip`/`field`/`qp` statement orders, `qp` operand orders
   and `*const c` don't give that.
+  hp30 (ld 143/47 to 141/44: `start`, then the `sh.mb` product, then `more`/`prev`/`pend`): the prologue and the
+  CABAC/CAVLC init now match up to the `fs_ev_slice` call; rno.py's first difference is the block after it, where
+  the original's `c + off` base for the `mbaff` load takes r7 ("orig reg busy": ours has the product there). The
+  matched callers' `void` for `fs_mb_nbrs`/`fs_cabac_mb` with every `"=z"` dummy dropped is 228/46, single dummies
+  kept 185-232; all 120 orders of the five loop initialisers are 141-150.
 - Parked **Hard-parked.** Rounds b24, h2, h4, hp12. `park/nv_h264p_residual_block.cc` (`FUN_081d2ee0`, CAVLC residual_block: coeff_token, levels,
   total_zeros, run_before, 382 of 496): flow and calls match, frame is 156 bytes against 164. The original keeps
   `p` in r14, spills `total`, `total - 1`, the `ctx` base, the run table offset and a level pointer to their own
@@ -2220,7 +2229,7 @@ they wait for a separate agent with a fresh approach.
   hp12 (ld.py 282/162 to 251/117 by three `__builtin_expect`s): a walking `int *lp = level` for the trailing ones
   (stepped in the `for` header or at the end of the body) gives the same object; loop.c folds it into the `level[i]`
   giv. `15 > prefix ?` for the clamp is the same code.
-- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10, hp7, hp9, hp24. hp24: the call argument accumulated in `cat` (`cat = (cat * 2 + b) * 2 + a + 85`, as the original's r11 sum) keeps `cat` in r11 but spills `flag` (234), because the `112` constant is one pseudo across the `y == 0` arm's inner test (r13 in ours; the original reloads it there and gives r13 to `B`); `-fno-cse-follow-jumps`/`-fno-cse-skip-blocks`, expects and a 106-variant flag sweep keep it. `park/nv_h264_cabac_cbf_luma.cc` (`FUN_081da200`, CABAC coded_block_flag ctxIdxInc for luma 4x4,
+- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10, hp7, hp9, hp24, hp30. hp24: the call argument accumulated in `cat` (`cat = (cat * 2 + b) * 2 + a + 85`, as the original's r11 sum) keeps `cat` in r11 but spills `flag` (234), because the `112` constant is one pseudo across the `y == 0` arm's inner test (r13 in ours; the original reloads it there and gives r13 to `B`); `-fno-cse-follow-jumps`/`-fno-cse-skip-blocks`, expects and a 106-variant flag sweep keep it. `park/nv_h264_cabac_cbf_luma.cc` (`FUN_081da200`, CABAC coded_block_flag ctxIdxInc for luma 4x4,
   241 of 448, needs `-fno-gcse -fno-force-mem`): function-scope `ia`/`ib` shared by the MBAFF and plain paths
   and the 4x4 block table as a `#define` cast of 0x082baf2c place the flow; in the A-neighbour block the `112`
   constant and the `y * 2` temporaries land in other registers, which shifts the rest.
@@ -2234,6 +2243,17 @@ they wait for a separate agent with a fresh approach.
   both, because `a` (r5 in the original) gets r11: the call-argument sum's local pseudo takes r5 in local-alloc
   while `a` is live, so `a` conflicts with r5. An r11 pin on `cat` spills `flag` instead (235); the argument sum's
   operand orders, `cat` without `const` and a flag sweep are the same or worse.
+  hp30 (144, ld -n 20, the draft): the chroma AC twin's matched A-neighbour form `(ga_mb *)(A * 112 + (int)m0)`.
+  The original's tail is `cat = (cat * 2 + b) * 2 + a + 85` in cat's r11 (`out/wip/unpark-hp30/cbf_luma_catacc.cc`,
+  192/37), and its callee-saved set is `c` r8, `n` r9, `ia` r10, `cat` r11, `x`/`ib` r12, `B` r13, `flag` r14 with
+  the `y == 0` arm's shared `112` (a REG_EQUIV pseudo) spilled and rematerialised (`mov #112,r13`, later
+  `mov #112,r1`). In that draft greg ranks the `112` (~543) above `flag` (~459), so `112` takes r13, `B` r14 and
+  `flag` spills; one asm use of `flag` ranks it above `B` (r13, `B` spills); r14/r13 pins on `flag`/`B` (167) and a
+  greedy single-asm sweep over `flag`, `cat`, `A`, `B`, `ia`, `ib`, `x`, `y` (159) don't reach the twin's order.
+- `nv_h264_cabac_cbf_cac.cc` (0x81da840, chroma AC coded_block_flag): the A neighbour is
+  `(ga_mb *)(A * 112 + (int)m0)` with `m0 = c->nb.mbs` read first, the B one `&c->nb.mbs[B]`; `A` and `ia` get
+  their greg priority from three `"+r" (A), "+r" (ia)` and three `"+r" (ia)` asms, few enough that the first
+  constant pool still lands after the B arm's `bra` (each empty asm counts 2 bytes in `find_barrier`).
 - `nv_h264p_pps.cc` (0x81cf4a0) has two function-scope counters: `i` for the slice-group-id and scaling-list loops,
   `j` for the run-length and rectangle loops; with its own counter the run-length loop swaps `i` and the hoisted
   `0x7e0c` in r9/r10.
@@ -2243,23 +2263,7 @@ they wait for a separate agent with a fresh approach.
   `blkb` loads; `x`/`y` locals with table rereads in the AFF call arguments and a `ctx` pointer per arm, declared
   after the first store, fixed the rest of the shape),
   **Hard-parked.** Rounds h3, h10, m3, m5, m6, m8, m9, m10, m11. `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
-  saved register), **Hard-parked.** Rounds h1, h2, h3, h4, h6, h7, h8, h10, hp7, hp9, hp24. hp24, 62 (was 110, ld -n 18): `ib` at function scope shared with the plain path, `"+r"` launders after `ia` (three on `A`, six on `ia`) and two `__asm__ volatile` uses of `cur` at the end of the `y == 0` then-arm put `ia`, `A`, `cur`, `f` in greg order, which gives the original's r3/r7/r6/r5 and every pick through the `y == 0` arm; `mb = c->nb.mbs; mb += B;` with two asm uses of `mb` gives `ma` r5 and `a` r4. Left: in the `A >= 0` block the `mbs` load takes r7 (A died at the multiply) where the original has r10, so `A` must still be live there; `ma` spellings (`A + mbs`, `(char *)` sums, `ma = mbs; ma += A`) and a `blks` local hoisted above `ma` are the same or worse. `nv_h264_cabac_cbf_cac.cc`
-  (`FUN_081da840`, chroma AC coded_block_flag, 170 of 352: size and flow match; `k` and the `0x100` flag sit one
-  register lower and the B neighbour's `ac` address is formed in the shared tail instead of each predecessor;
-  `-fno-gcse` is closer than without; h3: the flag read inline at each use is 339, after `int a, b;` or `const k`
-  the same 170; h10, 116: an r8 `register` copy of `n` gives the original's entry, `n` in r8 and `c` in r9,
-  for the same count; the next difference is the `t & 1` / `t >> 1` split in the `x == 0` arm, where ours `and`s
-  with a constant 1 in r4 and the original does `and #1,r0` on `t`; an r0 `t` or `ia`, the two statements swapped,
-  a `t >> 1` local and `unsigned` `t` are 116-197; r9 pins on `c` are 334; hp7, 110 (ld.py -n 8, was 18): `ia0`
-  for the `t & 1`/`y` value and `int ia = ia0 * 2 | (x ^ 1)`, `A` before `ia0` in the `x == 0` arm (gives the
-  original's `and #1,r0`), the `A`, `n` and `r` asm uses dropped, and `b * 2 + a + 101`. Left is greg order: the
-  original's `A` (r7) and `ia` (r3) outrank the `y == 0` arm's `cur` and `f`, which take r7/r3 in ours, and every
-  later block renames from there; pins on `ia`, `A`, `B`, `ib`, `__builtin_expect` on each test, the arms of
-  `y == 0` inverted and spellings of the `f` expressions are worse or the same; hp9 on hp7's `cac6.cc` (ld -n 8): `A`
-  (r4) loses r7 to the `y == 0` arm's `cur` and `ia * 2 | ...` (r11) loses r3 to its `f`, both allocated earlier;
-  `__builtin_expect` on `x == 0`, `y == 0` or the B-neighbour test moves blocks (27-73), one `cur` shared by both arms
-  takes r5 (11-12), and r7/r3/r11 pins on `A`/`ia`/`B` fix the `y == 0` arm but redo the `x == 0` arm's shifts
-  (18-26); `nv_h264_cabac_cbf_luma.cc` has the same `A` versus `cur` order),
+  saved register),
   **Hard-parked.** Rounds b24, h2, h4. `nv_h264p_mb_pred_cabac.cc` (`FUN_081d20a0`, CABAC mb_pred, 286 of 496: `p`/`t` swap r14 and the stack slot,
   the original sets up `c` and `i` before the first `part_pred` call; the `#define c` form of its CAVLC twin
   `nv_h264p_mb_pred.cc` is worse, 429). Large context derivations,
@@ -2491,13 +2495,16 @@ they wait for a separate agent with a fresh approach.
   In mbpos3 (227) the original lays the `!mbaff` path out first with both MBAFF paths jumping into its tail; a plain
   `if` gets that order but is 16 halfwords longer (235-237). There the original keeps `mb` in r8 and `field` in r6
   across both `__sdivsi3_i4` calls (ours: `mb` in r3, `field` copied to r10); the `-f` sweep doesn't move it.
-- Parked **Hard-parked.** Rounds h1, h2, h4, h6, h7, h8, h10. `park/nv_h264_implicit_wp.cc` (`FUN_081e5800`, implicit weighted-prediction weights): size and flow match;
+- Parked **Hard-parked.** Rounds h1, h2, h4, h6, h7, h8, h10, hp30. `park/nv_h264_implicit_wp.cc` (`FUN_081e5800`, implicit weighted-prediction weights): size and flow match;
   the two references are `gw_ref` struct copies (the four stack slots), the weights are two variables set on both
   paths before one tail, and the current POC's result reuses `cur` (`cur = FramePoc(cur)`, as in the temporal
   direct sibling; 173 to 159; `cpar` for it 174). Left: the original keeps `ref` in r12, `s + 0x23c` in r8 and the
   current POC in r10, ours `ref` in r8, which shifts the frame-path loads; a `sub` pointer local, `*const ref`/`s`,
   reusing `r0.pic`/`cpar` for the other POCs and the parity written as `if`/ternary don't move it.
   Swap and flip sweeps: `nv_h264_implicit_wp.cc` 159 to 142.
+  hp30: without its five asm lines the draft is the same 132. greg ranks `ref` (r10, ~1052: 5 refs over 57 insns)
+  above `cur` (r12, ~339) where the original has `cur` r10 and `ref` r12; asm uses and launders of `cur`, `ref`, `s`,
+  `cpar`, `p0`, `p1` at every statement (greedy, three rounds) reach 127 without flipping them.
 - Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_h264_direct_temporal.cc` (`FUN_081e3320`, temporal direct, the sibling of the implicit weights):
   105 of 416 halfwords, frame, flow, block layout and the global allocation match. The current POC and the parity
   sit in r10/r11 because the POC results reuse their variables (`cpar = FieldPoc(cur, cpar != 0); cur =
@@ -2578,7 +2585,7 @@ they wait for a separate agent with a fresh approach.
 - Parked in `park/`:
   **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros),
-  **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10, hp17, hp24. hp24: the original's `extu.b` with no `and #1` is a zero-extended QImode flag whose value is known to be 0/1; every C local is promoted to SImode, so ours folds the extension (an inline `bool`/`unsigned char` helper, casts, `?:`, nested `if`s: 135-138; a `"+r"` launder keeps the value but adds `and #1`, 196). `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
+  **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10, hp17, hp24, hp30. hp24: the original's `extu.b` with no `and #1` is a zero-extended QImode flag whose value is known to be 0/1; every C local is promoted to SImode, so ours folds the extension (an inline `bool`/`unsigned char` helper, casts, `?:`, nested `if`s: 135-138; a `"+r"` launder keeps the value but adds `and #1`, 196). `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
   `unsigned char : 1` bitfield, read as a byte off the `t + 0x9fc` base (`add #60; mov.b`) as in the original; left,
   the original zero-extends the `a74 && bac` flag (`extu.b`) before the bit-7 insert, with an 8-byte frame; ours
   drops the `extu.b` and spills once more (12). `bool`/`int`/`char` temporaries, an `if` setting it, `? 1 : 0`, a
@@ -2586,6 +2593,12 @@ they wait for a separate agent with a fresh approach.
   `p = 0; if (...) p = 1;`, nested `if`s) and a `bool` still lose the `extu.b` (135-138); the loop copies in
   the original's store order (comp_present, num_intervals, num_values) are 136. pic_timing, spare_pic and the VUI
   slot-0 copy are left in asm.
+  hp30 (ld 121/75 to 82/62, the draft): the flag held in a one-member struct or a one-element array (`struct {
+  unsigned char b; } q; q.b = a74 && bac; o->present = q.b;`) keeps the `extu.b` (combine no longer sees its 0/1
+  range); a one-bit-bitfield struct or a union does too. The prologue and the store run then match; after that,
+  the comp_present/num_intervals/num_values order and dropping the `t`/`c` asm uses help. Left: the second loop keeps
+  `c` in r13 and the `c * 16` giv in a stack slot, ours the other way round (one function-scope `c` for both loops
+  is 134).
 
 ## DVD file names and SPU entries (0x825a000 on)
 
