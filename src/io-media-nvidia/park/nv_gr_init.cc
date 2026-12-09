@@ -113,5 +113,6 @@ int nv_gr_init(nv_gr *g)
     sync->release = (void *)pb_sync_release;
     g->ready = 1;
     ops->flags |= 1;
+    __asm__ volatile ("" : : "r" (handle));
     return 1;
 }
