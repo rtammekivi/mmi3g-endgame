@@ -594,6 +594,7 @@ object ident_verbose .text 000261f4 0002621c .data 00081de8 00081dec
 object ident_str .text 00026294 00026346 .bss 0009277c 00092784
 object ident_str2key .text 000263b8 000263f4
 object ident_strerror .text 000266b8 000266dc .rodata 00078d38 00078d50
+object uio .text 00027504 00028d64 .data 00081df4 00081dfc .bss 00092784 00093184
 object io_wrap .text 00029038 00029268
 object bitarray .text 00029268 00029400
 object crypto .text 00029400 000294c8 .data 00081e00 00081f00 .bss 00093284 00093384
