@@ -976,16 +976,21 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-dg -dl` for a reload or local-alloc pick of r4) puts one there in the first block, two-line moves and
   swaps scored on both measures stay at 57-58, and 1-40 dummy locals at every slot (pseudo-number shifts) and 20
   single flags change nothing.
-- `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 96 of 544 halfwords,
-  25 normalized lines, with `clock_gettime(retry, &t0)` standing in for the original's knowledge that `ok == 0`
-  there; `if (!ok)` gives 271): the four spill slots follow GCSE's expression-table order of `self + 60/67/80/112`,
-  and the table has `max_cuid / 4 | 1` buckets, so they need 312-319 insns at GCSE (79 buckets; 81 swaps
-  them). The draft gets there with insn-neutral spellings: `if (!((good = self->status != 1) & 1))` for the
-  status test, `if ((ok = r == 0) & good)`, the reopen loop as `do { ... } while (failed);` with `failed = 0`
-  before the timeout check, the load-retry loop as `for (;;) { if (!NV_FAILED(...)) break; ...}`, the trace
-  init through `nv_trace_obj.x0 = ...` and `iov[1].iov_base` before `iov[0].iov_len`. Left: the
-  `atapi_check` argument stores, `cmp/pl` placement, the final `mov #1,r9`, the `iov` stores of the
-  `x92` arm and the trace-init stores; single and two-line move sweeps of the 96 draft find nothing. Older (110 halfwords,
+- `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 86 of 544 halfwords,
+  17 normalized lines, with `clock_gettime(retry, &t0)` standing in for the original's knowledge that `ok == 0`
+  there; `if (!ok)` gives 271): the four spill slots follow GCSE's expression-table order of `self + 60/67/80/112`
+  (hash `(17619 + regno - 170 + offset - 80) % buckets` for `self + offset`; the original's order needs `self + 80`
+  in bucket 0-12). The original's `mov #1,r9` before the `now` clock call, the 1 that the trace init and
+  `timed_out` stores use, is `ok = 1;` after the `result != 1` return (ours otherwise reuses the loaded `result`
+  for every later 1). With it the draft takes `self` as the parameter itself (regno 159, no `self0` copy), which
+  needs 83 buckets (328-335 insns); the natural spellings get there: `good = self->status != 1; good &= 1; if
+  (!good)`, `while (failed) { ... }` and `while (NV_FAILED(load(...))) { ... }` (325), plus a `clk(id, &t, msg)`
+  inline for the first four `if (clock_gettime(...) == -1) puts(...)` (+1 insn each, code unchanged; through it the
+  `t1` and `now` calls keep `&t1`/`&now` in a register over the call, so those two stay written out). Left: the
+  `iov` base and the 52 constant in r12/r6 against the original's r11/r9, `cmp/pl` before `add #8,r15`, the
+  guard and the first trace init's `level` store, and the second trace init's store order. Previous draft (96/25,
+  79 buckets with a `self0` copy): `if (!((good = self->status != 1) & 1))`, `if ((ok = r == 0) & good)`, the
+  `do`/`for (;;)` loops. Single and two-line move sweeps of that draft found nothing. Older (110 halfwords,
   from 147/40 register-normalized lines and 181/~46): the open-retry loop is `int failed = 1; while (failed) { ...; if (fd
   != -1) { t1 and timeout check; failed = 0; } else trace; }`, which gives the original's never-threaded `mov #1,r2;
   tst; bf` back edge and its exit straight to the status test (C-BYTE-MATCH.md). With it `retry` is declared in the
