@@ -1311,7 +1311,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_0814c280`/`FUN_0814c4e0` (`nvma_rgb_surf_io.cc`: one stack slot more), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill),
   `FUN_0814cd80` (`nvma_layer_flush.cc`, 7 halfwords: the timestamp built as `t = hi; t <<= 32; t |= lo;`; left, the
   original loads `hi` before `lo` and ors the high word first; a `frame *` local, `hi`/`lo` locals, `t = t << 32 |
-  lo`, `+` and signed fields are worse), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy to r8; per-field
+  lo`, `+` and signed fields are worse; also tried: `t = t | lo`, `t = lo | t`, a `(u64)hi << 32` start, a union and
+  word stores, `-fno-strict-aliasing` dropped (35)), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy to r8; per-field
   copies 49 and a slot pointer local 59 are worse).
 
 ## NVMA vmix, decoder RPC and RM memory (0x814db60 on)
@@ -1323,7 +1324,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `FUN_0814ef40` (`nvma_heap_alloc.cc`, 30 halfwords: the send
   block written in line after the caps test in each arm, `e->type` read before the memset; left, the original keeps
   the `id == 1` arm's caps compare (other registers, so not crossjumped) and branches to the shared `bt`, ours
-  crossjumps it into the other arm; an empty asm in either arm, `-fno-crossjumping` and an `ok` flag are worse), `FUN_0814f320` (`nvma_chan_alloc.cc`: same size, 107 diff lines; the original keeps
+  crossjumps it into the other arm; an empty asm in either arm, `-fno-crossjumping` and an `ok` flag are worse;
+  `(d->caps & e->mask)` in the `id == 1` arm stops the crossjump and gives the original's layout, but 42: its
+  registers and the send block's schedule move; the arms swapped, `__builtin_expect` on `id == 1`, a `switch` and
+  `-fno-if-conversion` dropped (40) don't help), `FUN_0814f320` (`nvma_chan_alloc.cc`: same size, 107 diff lines; the original keeps
   `h` in r14 and the constant 2 in r13, and its send-15 failure path stores a fresh `#2` instead of reusing that
   register, so it is not crossjumped into the send-13 failure; `nvma_error = 2` before `free`, a named `e`, a shared
   `fail2` label, a `const` error and `!d->hw` for the `clrt; movt` fields don't help), `FUN_0814f5c0` (`nvma_surf_free.cc`:
@@ -1453,7 +1457,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   constructors: the member-struct init stores are scheduled differently; plain body assignments were worse),
   `FUN_081608c0` (`park/nvma_ring_term.cc`, 26 of 144: the busy wait is an unrotated `for (;;) { if (!busy)
   break; wait(); }` in line, not an unlikely `while`; left: the first wait loop's `@(0,r10)` ops load, the busy
-  loop's registers and the reserve arm reloading `put` into r3 and jumping past the loop head's load). `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
+  loop's registers and the reserve arm reloading `put` into r3 and jumping past the loop head's load; Ghidra's
+  `if (!(put & 15)) goto load; reserve; put = r->put; while (put & 15) {...; load: put = r->put; }`, `while`,
+  `for` with a `put` local, and `% 16` forms give 26-109). `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
   0x8169800, LSDA 0x837c5c0) needed `erase` behind an inline helper (compiled before ThreadProc, so nothrow: no
   call-site store), the client test as `if (client) {...} else`, `void *t = new ...` before `push_back`, an enum
   `type` with an `int` thread field for the packet's zero-store order, and the trace object built by placement-new
@@ -2393,7 +2399,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   index reload after the virtual-call join; `&c` as the argument keeps the reference in r5 from before the join.
 - Parked in `park/`: `nv_crc_init.cc` (0x824b800, 39 of 96: strength reduction on, the inner `for (int j = 8; j; j--)` gives the
   `dt` count and the table pointer giv, `r & c->mask` the mask copy; left: `mask`/shift swap r8/r2 and the field
-  store order),
+  store order; `mask & init` and `r & mask` off the local are 47, `unsigned long` mask or table fields, `top * 2`,
+  `top + top`, a 1-flag sweep and a clamp ternary don't move it),
   `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
   cache destructor (D2, D1, D0 at 0x824a520) is `nv_file_cache_dtor.cc`; its SjLj ctors (0x8249fe0, 0x824a280) are
   left in asm.
@@ -2604,8 +2611,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (a member struct's `d()` gives two), the cache-get failure test is `__builtin_expect(..., 1)`, and C1 stores the
   virtual base `INvDirectory`'s own vptr (0x82bef78). With the destructor in the same file D2 matches too, but
   D1/D0 store the main vptr before the virtual base's (the original the other way round).
-- Parked in `park/`: `nv_bits_get.cc` (0x8231480, 32 of 80: `cur` vs mask load order and the `bits`/`cur` registers; the refill reads `p[0] << 24 | ... | p[3]` off a local `p`, then `ptr = p + 4`), `nv_bbits_get.cc` (0x82318a0: `left` reload, 4 bytes shorter; the loop as `r -= 8; v |= b << r` gives the same
-  code, reusing `n` for `r` 58). The pthread/mutex, catch-block,
+- Parked in `park/`: `nv_bits_get.cc` (0x8231480, 32 of 80: `cur` vs mask load order and the `bits`/`cur` registers; the refill reads `p[0] << 24 | ... | p[3]` off a local `p`, then `ptr = p + 4`; the sibling `show`'s field types, `left` decremented before `cur` is stored, `w` reused for the result, `b = bits - n` locals, `gv_mask[n] & v` and `bits >= n` don't change it), `nv_bbits_get.cc` (0x82318a0, 38: `left` reload, 4 bytes shorter; the loop bound as a local `unsigned w = 8; for (; r > w; r -= 8)` 41 to 38; the loop as `r -= 8; v |= b << r` gives the same
+  code, reusing `n` for `r` 58, Ghidra's shape with `buf` in a local 55-67). The pthread/mutex, catch-block,
   NvRefCountImpl and VTT ctor functions (SjLj) are left in asm.
 
 ## Connection and UTF-16 string wrappers (0x8232000 on)
