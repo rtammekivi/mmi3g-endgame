@@ -86,7 +86,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   `crt1` locals first. Old (fileset; `.rela.bss` also in testapp-file, testapp-rip, ShowVideoMemory, fdisk, vi,
   qkcp, mmecli, dloader): `.rela.bss`, `.data .dynamic .ctors .dtors .got`, 12-byte PLT entries with zero GOT slots, `FLAGS_1 NOW` without `BIND_NOW`,
   `_GLOBAL_OFFSET_TABLE_` exported as `ABS` in `.dynsym`, locals in the order `crti crtn crtend crt1 crtbegin ...`.
-  Old-layout binaries use the fileset recipe (section 3).
+  Old-layout binaries use the fileset recipe (section 3). `.rela.bss` alone is not the old layout: ld 2.16.1 with
+  `-z nocombreloc` writes it into a new-layout link too (showScreen: 28-byte PLT, `BIND_NOW`, `.ctors .dtors
+  .dynamic .data .got`); check the PLT entry size and section order.
 - C++ shows only indirectly in a stripped binary: a weak `isprint` in `.dynsym` (QNX's `<ctype.h>` defines it as an
   `inline extern "C"` function for C++, emitted out of line at `-O0`), small out-of-line inlines after `main`
   (`rindex` from `<strings.h>`), assignments in conditions that reload the stored value (C++ assignments are lvalues),
@@ -2276,6 +2278,15 @@ one that stops before the next function of the same original object keeps gas's 
 an object against the firmware from an address, skipping removed functions, `tools/objfind.py` finds where each
 function is, and `tools/objplace.py` reads where an object's data sections went from the literal words of its matched
 functions (SH gas stores the addend in place).
+
+A small non-PIC stripped executable, whose library imports all show in `.dynsym` as PLT addresses, can go to
+source one unit at a time with raw bytes instead of fwasm (showScreen, `tools/unitasm.py` and
+`layout/showScreen.units`): a unit without its C file is written from address ranges, only words holding a PLT
+entry or pointing into a copy-relocated object become `.long <import>`, labels are needed only for globals other
+units call or `.dynsym` exports (with their size), and the unit's `.ident` bytes come by offset from the original's
+`.ident` section. Link it `-s`, so crt local-symbol order doesn't matter. The merged `e_flags` follows every
+object's ISA: gas 2.16.1 without `--isa` guesses per object and the merge misses SH3E; showScreen assembles every
+object `--isa=sh3e`.
 
 ## 7. Stock QNX binaries from openQNX source
 

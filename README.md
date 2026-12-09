@@ -41,6 +41,10 @@ ifs-root, ifs-emg and efs-system into `firmware/` and checks every file against 
 that reads the firmware (a binary still partly in asm, the Java) runs it when `firmware/` is missing. Binaries fully
 in source build and verify without it.
 
+`sdcard/` holds tools that run from the SD card and ship only with the 3G+ firmware (showScreen). Their originals
+are not in the update: copy one to `orig/sdcard/<name>` for `make <name>-verify`, which checks it against
+`layout/sdcard.sha256`.
+
 ## Build
 
 ```sh
@@ -152,4 +156,5 @@ buildfile syntax, and the staging tree's `ifs.fixups` restores the few bytes mki
 | `WHOLE-BINARY.md`, `JAVA-BYTE-MATCH.md` | Procedures for rebuilding a native binary or Java code byte for byte |
 | `PLAN.md`, `<binary>.md` | Open work, and notes on the binaries still partly in asm |
 | `FLASHING.md` | Flashing a built card to the car |
-| `fw/`, `firmware/`, `out/`, `.cache/` | Stock update, its unpacked images, build output, fetched sources (ignored) |
+| `sdcard/` | Tools run from the SD card (showScreen), built like `src/` |
+| `fw/`, `firmware/`, `orig/`, `out/`, `.cache/` | Stock update, its unpacked images, SD-card originals, build output, fetched sources (ignored) |
