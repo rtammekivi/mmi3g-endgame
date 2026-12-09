@@ -172,6 +172,11 @@ generated from the firmware file.
   `vgparamset.c` (`vg(Get|Set)Parameter*`) and `vgmatrix.c`, `vgloadmatrix.c` (`vgLoadIdentity`, `vgLoadMatrix`).
   `vgchain.c`, `vgfreeobj.c` (`0x45b58`-`0x45d40`) are the path segment chain, `vgrelease.c`, `vgpathfree.c`,
   `vgslotnext.c`, `vgchecked.c`, `vgfont.c` and `vgpathcache.c` small queue-side helpers.
+  Fifth pass: `vgparamquery.c`, `vgparamstore.c` (parameter dispatch by object kind), `vgdestroypath.c`,
+  `vgclearpath.c`, `vgremovecaps.c`, `vgpathinit.c`, `vgpathidentity.c`, `vgpathlength.c`, `vgfinish.c` (the backend
+  table's finish and flush), `vgbounds.c`, `vgpaintinit.c`, `vgpaintopaque.c`, `vgpendingflush.c`, `vgstatesetup.c`,
+  `vgstatecreate.c`, `vgchainops.c`, `vgtargetcall.c`, `vgtargetcheck.c`, `vgfill.c`, and `hgeglbindvg.c`,
+  `hgeglpost.c` in the EGL block.
 - `vgrecip.c` (`0x2d1f8`-`0x2d2f0`) is the fixed-point reciprocal over the table at `0x49678`: the struct result is
   built in one local and copied to another, the early `return o;` of the zero branch keeps its own copy of the
   result (cross-jumping merges only the tail), and the first table load goes into the result variable
@@ -211,13 +216,29 @@ that unit by 2), `0x431d4` (`vgiHolderCreate`: the original tests the call resul
 original loads `20` into `r0`, ours `r1`), `0x45d40` (`vgiChainListReset`: the second zero store keeps its own
 register in the original, `mov #0,r1` then `mov #0,r2` around a reload of `l->head`; ours shares `r2`), `0x45d90`
 (`vgiChainAdd(l, x0, y0, unused, x1, y1)`: the stack arguments `x1`/`y1` are read from their slots at each use,
-ours cache them in `r9`-`r13`; as a by-value struct or through a pointer it does not change), `0x31598` and
-`0x315e4` (float min/max of a field: the original stores through `fmov fr5,fr1; fmov fr1,@r2`, ours `fmov fr5,@r2`),
-`0x3cc84` (`vgiMapPoint`: the shift gets `r6` and the flag `r3`, the original `r8` and `r0`), `0x4306c` (`hgFloor`
+ours cache them in `r9`-`r13`; as a by-value struct or through a pointer it does not change), `0x3cc84` (`vgiMapPoint`: the shift gets `r6` and the flag `r3`, the original `r8` and `r0`), `0x4306c` (`hgFloor`
 over the float bits: the original works on one `r0` copy of `x` and compares before masking, ours masks first),
 `0x281b8` (`vgMultMatrix`: same nine cleaned values as `vgLoadMatrix` but the local `float[9]` changes which of them
-spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, soft-float `0x42074`, `0x420cc`, `0x42190`,
-`0x42358`, the non-PIC tail from `0x46bbc` and most of the engine at `0x25xxx`-`0x3exxx`.
+spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, `0x41ab0`, `0x41d14`, `0x42190`, `0x42358`, `vgClear` (`0x28390`), `0x23d04`, the non-PIC
+tail from `0x46bbc` (needs its own compile flags) and most of the engine at `0x25xxx`-`0x3exxx`.
+
+Parked in the fifth pass:
+
+- `0x2e9b0` (`vgiNormalize`, unit vector as an 8-byte struct): everything matches but the two products, the original
+  reads `mul.l r4,r7; sts macl,r2; neg r0,r3; mul.l r5,r7`, ours `sts macl,r3` and the `neg` after the second `mul.l`.
+  `0x2ea4c` (same with the exponent passed in a third word): the original keeps the squared length in `r6`, ours `r7`.
+- `0x42074` (float square): the high product is read as `sts mach,r0` and kept there, ours `r7` plus a copy.
+  `0x4269c` and `0x42738` (table square roots): the original uses no callee-saved register, ours five.
+- `0x38a24`: matches except the `mov r8,r4` of the second `vgiFloatToFixed` call, which the original puts after the
+  `fmov fr12,fr5`. `0x3188c` (quadratic roots): `negc` on the sign test and the square root result reloaded from `fpul`.
+- `0x40ee4` (heap lookup by key): the key is copied to `r11` after the bucket test, ours holds it in `r10` from the
+  start, with a `kk = key` local, an inline equality helper or both. `0x3bed4`: the original reuses `r10`/`r11` for the
+  rectangle after the zero pair. `0x2fdbc` (cubic Bezier tangent): the products go through a dead stack slot.
+- `0x652c` (case-insensitive substring search over UTF-16): the original keeps six callee-saved registers, with the
+  first character folded once per outer iteration; plain loops give two or three.
+- `0x23e30` (`hgeglBindGL`): the stack argument `f` is read from its slot at each use, ours caches it in `r13` and
+  spills `native` to `fr12`. `0x28618` (`vgCreatePath`): `datatype` and `scale` swap registers, the original tests
+  the range with `cmp/hs`. `0x27e10` (`vgGetParameterVectorSize`): the paint case ladder and the shared `return` differ.
 
 Facts from the fourth pass:
 
@@ -233,3 +254,20 @@ Facts from the fourth pass:
   0; else { int e = ...; ...; r = e; } return r;` (`vgGetError`).
 - Constants loaded as a pair (`mova; fmov @r0+,fr1; fmov @r0+,fr2`) are two locals assigned right before the stores,
   after the call that precedes them (`vgLoadIdentity`, `vgLoadMatrix`).
+
+Facts from the fifth pass:
+
+- A hidden function referenced by address through `@GOTOFF` is declared `__attribute__((visibility("hidden")))`,
+  or the table gets a GOT entry and the file grows by 4. A data address typed into a declaration (`d_0004a7c4`) is
+  not checked by the function compare: the build verify is.
+- A table of function pointers filled in a struct (`vgchainops.c`) and a `switch` on `n & 7` with `default:` and
+  `case 7:` stacked (Duff's device, `vgwordfill`) compile as is.
+- Float constants loaded as a pair (`vgiPathApplyIdentity`) are `one` and `zero` locals assigned before the stores.
+  A min or max of a field with its address reused is an inline `float o = *d; if (!(v > o)) o = v; *d = o;`, and when
+  the second operand is a load from an array it is taken inside the helper as `s[i]` with the index a parameter.
+- A stack argument pushed after a call that computes a pointer argument needs that pointer in a local first
+  (`vgiParamQuery`); an error exit shared by two tests is a `goto` into the block (`vgiParamStore`).
+- A zero kept across a call in a callee-saved register is a local assigned after the pointer it follows
+  (`vgiPaintInit`: `c = p->color; z = 0;`); `unsigned k = 0x1b00` as a variable keeps `cmp/hs` against one register.
+- Large frames of the EGL binders are one `int buf[N]` with `buf + 24` style pointers at each use.
+
