@@ -217,6 +217,7 @@
 0805bf8c src/PSSBSSProcess/PB_BssPbapDisconnect_Call.c
 0805c06c src/PSSBSSProcess/sPB_BssPbapDisconnect_callDataComposeFunc.c
 0805c0c8 src/PSSBSSProcess/sPB_BssPbapDisconnect_respDataDecompFunc.c
+0805c124 src/PSSBSSProcess/PB_PhoneRegisterEvents_Call.c
 0805c240 src/PSSBSSProcess/sPB_PhoneRegisterEvents_callDataComposeFunc.c
 0805c364 src/PSSBSSProcess/sPB_PhoneRegisterEvents_respDataDecompFunc.c
 0805c3f8 src/PSSBSSProcess/Phonebook_enumFromStr.c
@@ -2527,6 +2528,7 @@
 0815cdd0 src/PSSBSSProcess/GPhoneTimer.c
 0815ce28 src/PSSBSSProcess/Sermux_ResetFrame.c
 0815ce48 src/PSSBSSProcess/Sermux_DispatchFrame.c
+0815cf18 src/PSSBSSProcess/Sermux_Receive.c
 0815d17c src/PSSBSSProcess/Sermux_CalcFCS.c
 0815d1ac src/PSSBSSProcess/DPool.c
 0815d318 src/PSSBSSProcess/MuxPool_Free.c
@@ -2580,6 +2582,7 @@
 0815eb34 src/PSSBSSProcess/SIMClient_continue.c
 0815eb72 src/PSSBSSProcess/SIMClient_handover.c
 0815ebac src/PSSBSSProcess/SIMClient_process.c
+0815ebe8 src/PSSBSSProcess/SIMClient_callback.c
 0815ec70 src/PSSBSSProcess/Modem_DeInit.c
 0815ed2c src/PSSBSSProcess/Modem_Init.c
 0815ef2c src/PSSBSSProcess/Dun_DeInit.c

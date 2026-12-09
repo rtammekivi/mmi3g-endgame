@@ -30,7 +30,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   An `add #-8,r15` with stores before a call is a fifth and sixth argument, even when the matched callee never
   reads them: give its definition the unused parameters (its code stays the same) and pass them
   (libpdiparser's `PDI_Unescape(..., encoding, charset)`).
+  A callee that is itself still parked has no matched definition to check against: read its draft's parameter
+  list (GRemoteCtrl_Process called AT_Process with two of its three arguments, 96 to 18 halfwords).
+- **A matched sibling's body, verbatim**: for a function of a family (the `*_PhoneRegisterEvents_Call` of each
+  module), copy the matched sibling's body and change only names and constants before shaping anything, no-op
+  statements included: PB_PhoneRegisterEvents_Call is DD_PhoneRegisterEvents_Call's text with its dead `if
+  (resp.result != 0) ret = 0;`, after a dozen rounds on a hand-written draft (75 to 0).
 - **`void` vs `int` return type**: declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call). Sweep it per callee: `nv_h264_ctx_skip_mv.cc` went from 59 to 11 with one callee `void`.
+- **The function's own `void`**: a `mov #1,r0` in a loop-exit delay slot with no `mov #N,r0` in the epilogue is
+  the loop's own constant, not a return value: Sermux_Receive is `void` (as Ghidra says), and a `return 1` kept it
+  parked through 20 rounds of slot-fill shapes.
+- **A parameter copied in a later block**: `mov r5,r8` in the delay slot of a `switch` range test, with the calls
+  before it passing the incoming `r5` (`mov r5,r4`), is a block-local copy (`struct SIMClient *c = arg;` inside the
+  `if (ev != 0)` block), not the parameter itself; the entry block's `mov r4,r9; tst r9,r9` then follows too.
+  Asm uses, `self` copies and `-fno-cprop-registers` don't place the copy (SIMClient_callback, 13 to 0).
 - **`long long` vs two `int`s**: on SH-4, 64-bit arguments change register/stack splitting and live ranges (e.g. `CNvAudioNVTI::a5` dropped from 25/192 diffs to 0 once its `(int, int)` pair became the real `long long` used by its sibling `Submit`).
 - **Argument order of a pointer call**: when a register-allocation diff ends at an indirect call, map each argument register and stack slot back to its value before trusting the draft's prototype: a forwarding call with its arguments permuted gives the same flow and only different registers (`nvma_vmix_render.cc`).
 - **Signed vs unsigned**: `cmp/hi` vs `cmp/gt` in a `switch` (`switch (d->flags & 7u)`) or loop bound, `shlr` vs `shar`, `extu` vs `exts`.
