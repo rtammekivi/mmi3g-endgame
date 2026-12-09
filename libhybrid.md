@@ -183,3 +183,20 @@ generated from the firmware file.
   objects: it matches except for the call address of its `vgiTableRemove` call, `bsrf r0` in the firmware and
   `r1` here. With `vgiTableRemove` declared `void` it matches, but `vgiQueueRemove`'s three calls then take `r0`
   where the firmware has `r1`.
+- `fontface.c` (`0x6dd4`-`0x709c`) is the font manager over the T2K scaler (list of faces, lookup by name and style,
+  `hgFontSetSize`, metrics rounded away from zero by an inline `hgRoundOut` on 16.16 values read through the
+  scaler's `int` array at `face + 0x42c`). `0x709c` (`hgFontGetMaxGlyph`) stays asm: it gets within 15 halfwords
+  with the same helper; the original keeps `b` in `r1` (`mov r3,r1; add #64,r1`, then `r2 = b[11]; r1 = b[13]`),
+  ours in `r2`. `hgjheap.c` (`0x40bc8`-`0x40d0c`) and `hgjheaprun.c` (`0x40d9c`-`0x40dc0`) are the heap's cell
+  accessors, free-run list helpers and lookup. `hgHeapRehash` (`0x40d0c`) stays asm: the original copies the bucket
+  base into `r4` after the `memset` (`mov r9,r4`) and hoists `4`, `-27`, `-23` into `r5`, `r8`, `r0`, with the key's
+  address computed ahead of the length test; ours keeps the base in `r9` and hoists into `r4`, `r5`, `r6`. The
+  key mix is `(v << 5) | ((unsigned)v >> 27)` on an `int`: an `unsigned` `v` folds to `rotl` chains.
+- The engine's float helpers: `hgunittobyte.c` (`0x4229c`), `hgfloat.c` (`0x42440`, float bits to int), `hgtrig.c`
+  (`0x42b24`, sin and cos over asm kernels), `hgfloatclean.c` (`0x42ea8`, denormal/NaN and infinity cleaners).
+  Parked in asm: `0x42490`, `0x424ec` and `0x42548` (float to int rounding either way, scale by a power of two) and
+  `0x422f8` all compute `(x + x) >> 24` into a temporary and move it into the parameter's register (`mov r1,r4`);
+  ours adds in place. `0x41e54` (float multiply) differs by `sts mach,r7; nop; mov r7,r0` where the original reads
+  `sts mach,r0` and keeps the sign in `r7` (ours `r8`). `0x7124` (kerning, with a block placed ahead of its loop) and
+  the rest of the heap (`0x3f8f0`, `0x40dc0`, `0x41268`...) and the soft-float group (`0x42074`, `0x420cc`,
+  `0x42190`, `0x42358`) were not tried.

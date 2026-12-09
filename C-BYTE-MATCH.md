@@ -3369,6 +3369,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   setting `parts = 3` (in r7 up to devctlv) before the `SETIOV` stores so r7 is busy for them (29 to 7), and three
   stores before the memcpy written in the order the original's registers give for the reverse closing order (7 to 0).
 
+- **Soft-float bit code** (libhybrid `hgfloat.c`, `hgunittobyte.c`, `hgfloatclean.c`): `(x + x) >> 24` on an `unsigned`
+  gives `add r1,r1; shlr16; shlr8` (the exponent; `(x >> 23) & 255` gives `shld` and `extu.b`). A `mov.w` constant
+  such as `0xff00` is sign-extended, so the source value is `-256`. A mask-then-or on the parameter that goes through
+  a temporary first (`mov r4,r3; and r1,r3; mov r3,r4; or r1,r4`) is `m = x & 0x7fffff; x = m | 0x800000;` with `x`
+  the reused parameter. A constant used twice, loaded only after the first test and kept in a register, is a local
+  assigned after that test (`inf = 0x7f800000;`); initialised at the top it is loaded ahead of the test. A
+  parameter returned unchanged on the early path while the long path reuses its register is `if (c) return
+  f(g(x)); return x;`, not `x = f(g(x));`. `cmp/hi` against a masked value needs the `(unsigned)` cast. Variable
+  shifts by a possibly negative count (`m << e`, `shld`/`shad`) are written as plain C shifts.
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
