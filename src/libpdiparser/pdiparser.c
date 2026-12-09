@@ -1588,13 +1588,13 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
             break;
         case ':':
         case ';':
-            if (esc != 0) {
-                (*namelen)++;
-                break;
+            if (esc == 0) {
+                *pos = p + i;
+                *len = n - i;
+                return 0;
             }
-            *pos = p + i;
-            *len = n - i;
-            return 0;
+            (*namelen)++;
+            break;
         default:
             cr = 0;
             nl = 0;
@@ -1623,7 +1623,7 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
     return -1;
 }
 
-static __inline__ int PDI_ScanParam(char *p, int n, char **name, char **pos, int *len, PDIValue *v, int *textlen, int *namelen, char **text)
+static __inline__ int PDI_ScanParam(char *p, int n, char **name, PDIValue *v, int *textlen, int *namelen, char **text, char **pos, int *len)
 {
     int i = 0;
 
@@ -1682,18 +1682,20 @@ static __inline__ int PDI_ScanParam(char *p, int n, char **name, char **pos, int
         return -1;
     for (i++; n > i; i++) {
         switch (p[i]) {
+        case '\t':
+        case ' ':
+            if ((*textlen) > 0) {
+                (*textlen)++;
+                break;
+            }
+            (*text)++;
+            break;
         case ':':
         case ';':
             *pos = p + i;
             *len = n - i;
             (*textlen) = PDI_TrimRight((*text), (*textlen));
             return 0;
-        case '\t':
-        case ' ':
-            if ((*textlen) < 1) {
-                (*text)++;
-                break;
-            }
         default:
             (*textlen)++;
             break;
@@ -1951,13 +1953,13 @@ static __inline__ int PDI_NextParam(char *last, char *p, int n)
     return ret;
 }
 
-static __inline__ int PDI_ScanValue(char *p, char **text, int *textlen, char **pos, int *len, int n)
+static __inline__ int PDI_ScanValue(int n, char *p, char **text, int *textlen, char **pos, int *len)
 {
-    int esc = 0;
     int i = 0;
-    int lines = 0;
     int soft = 0;
     int wait = 0;
+    int lines = 0;
+    int esc = 0;
     int cr = 0;
 
     if (text == NULL || textlen == NULL || pos == NULL || len == NULL)
@@ -1989,10 +1991,14 @@ static __inline__ int PDI_ScanValue(char *p, char **text, int *textlen, char **p
             (*textlen)++;
             if (esc == 0)
                 soft = 1;
-            if (cr == 1)
+            if (cr == 1) {
+                lines++;
+                cr = 0;
                 soft = 0;
-            cr = 0;
-            lines++;
+            } else {
+                lines++;
+                cr = 0;
+            }
             wait = 1;
             break;
         default:
@@ -2001,23 +2007,26 @@ static __inline__ int PDI_ScanValue(char *p, char **text, int *textlen, char **p
             (*textlen)++;
             break;
         }
-        if (lines > 0 && wait-- == 0) {
-            if (p[i] == ' ' || p[i] == '\t') {
+        if (lines > 0) {
+            if (wait == 0) {
+                if (p[i] == ' ' || p[i] == '\t') {
+                    if (soft == 0)
+                        *textlen -= 3;
+                    else
+                        *textlen -= 2;
+                    *pos = p + i + 1;
+                    *len = n - i - 1;
+                    return 1;
+                }
                 if (soft == 0)
                     *textlen -= 3;
                 else
                     *textlen -= 2;
-                *pos = p + i + 1;
-                *len = n - i - 1;
-                return 1;
+                *pos = p + i;
+                *len = n - i;
+                return 0;
             }
-            if (soft == 0)
-                *textlen -= 3;
-            else
-                *textlen -= 2;
-            *pos = p + i;
-            *len = n - i;
-            return 0;
+            wait--;
         }
         i++;
         if (i > 0x1ff) {
@@ -2038,14 +2047,15 @@ static __inline__ int PDI_ScanValue(char *p, char **text, int *textlen, char **p
     return -1;
 }
 
-static __inline__ int PDI_ScanQpValue(int *len, char *p, int n, char **text, int *textlen, char **pos)
+static __inline__ int PDI_ScanQpValue(int *textlen, int *len, char **pos, char *p, int n, char **text)
 {
-    int lines = 0;
     int i = 0;
+    int lines = 0;
     int cr = 0;
     int soft = 0;
     int eq = 0;
     int wait = 0;
+    int esc = 0;
 
     if (text == NULL || textlen == NULL || pos == NULL || len == NULL)
         return -2;
@@ -2070,13 +2080,18 @@ static __inline__ int PDI_ScanQpValue(int *len, char *p, int n, char **text, int
             break;
         case '\n':
             (*textlen)++;
-            lines++;
-            if (cr == 1)
-                soft = 0;
-            else
+            if (esc == 0)
                 soft = 1;
-            cr = 0;
-            wait = 1 - eq;
+            if (cr == 1) {
+                lines++;
+                cr = 0;
+                soft = 0;
+            } else {
+                lines++;
+                cr = 0;
+            }
+            wait = 1;
+            wait -= eq;
             break;
         case '=':
             eq = 1;
@@ -2084,6 +2099,7 @@ static __inline__ int PDI_ScanQpValue(int *len, char *p, int n, char **text, int
             break;
         default:
             cr = 0;
+            esc = 0;
             eq = 0;
             (*textlen)++;
             break;
@@ -2094,17 +2110,7 @@ static __inline__ int PDI_ScanQpValue(int *len, char *p, int n, char **text, int
                     *pos = p + i + 1;
                     *textlen -= 3;
                     *len = n - i - 1;
-                } else {
-                    if (p[i] == ' ' || p[i] == '\t') {
-                    } else {
-                        if (soft == 0)
-                            *textlen -= 3;
-                        else
-                            *textlen -= 2;
-                        *pos = p + i;
-                        *len = n - i;
-                        return 0;
-                    }
+                } else if (p[i] == ' ' || p[i] == '\t') {
                     if (soft == 0) {
                         *textlen -= 3;
                         *pos = p + i + 1;
@@ -2114,6 +2120,14 @@ static __inline__ int PDI_ScanQpValue(int *len, char *p, int n, char **text, int
                         *textlen -= 2;
                         *len = n - i - 1;
                     }
+                } else {
+                    if (soft == 0)
+                        *textlen -= 3;
+                    else
+                        *textlen -= 2;
+                    *pos = p + i;
+                    *len = n - i;
+                    return 0;
                 }
                 return 1;
             }
@@ -2209,8 +2223,8 @@ static __inline__ int PDI_ScanFold(int *textlen, char **pos, int *len, int room,
         }
         if (i >= room) {
             (*textlen)--;
-            *len = fill - i;
             *pos = buf + i;
+            *len = fill - i;
             return 1;
         }
     }
@@ -2316,12 +2330,8 @@ static __inline__ int PDI_ScanQpFold(int *textlen, char **pos, int room, char *b
             }
             wait--;
         }
-        if (i >= room) {
-            *pos = buf + i;
-            (*textlen)--;
-            *len = fill - i;
-            return 1;
-        }
+        if (i >= room)
+            goto full;
     }
     if (lines == 1) {
         if (soft == 0)
@@ -2332,6 +2342,11 @@ static __inline__ int PDI_ScanQpFold(int *textlen, char **pos, int room, char *b
         *len = fill - i;
     }
     return -1;
+full:
+    *pos = buf + i;
+    (*textlen)--;
+    *len = fill - i;
+    return 1;
 }
 
 static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int fill, PDINode **tok, char **pos, int *len)
@@ -2406,7 +2421,7 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
                 link = &node->values;
             if (PDI_NewValue(link) < 0)
                 return -2;
-            r = PDI_ScanParam(p, n, &(*link)->name, pos, len, *link, &(*link)->len, &(*link)->namelen, &(*link)->text);
+            r = PDI_ScanParam(p, n, &(*link)->name, *link, &(*link)->len, &(*link)->namelen, &(*link)->text, pos, len);
             if (r < 0)
                 return r;
             if ((*link)->type == 1 && PDI_Equal((*link)->text, (*link)->len, "QUOTED-PRINTABLE", 16) == 0)
@@ -2478,9 +2493,9 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
             link = &(*link)->next;
         }
     } else if (qp == 0) {
-        r = PDI_ScanValue(p, &node->text, &node->len, pos, len, n);
+        r = PDI_ScanValue(n, p, &node->text, &node->len, pos, len);
     } else {
-        r = PDI_ScanQpValue(len, p, n, &node->text, &node->len, pos);
+        r = PDI_ScanQpValue(&node->len, len, pos, p, n, &node->text);
     }
     if (begin != 0 && PDI_TrimLeft(node->text, node->len, (const char **)&node->text, &node->len) < 0)
         return -2;
@@ -2492,8 +2507,8 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
     return r;
 }
 
-static __inline__ void PDI_Decode(PDIContext *ctx, char *dst, int size, char *src, int srclen, unsigned int enc,
-                                  unsigned int cs, unsigned int *encoding, unsigned int *charset)
+static __inline__ void PDI_Decode(unsigned int cs, PDIContext *ctx, char *dst, int size, char *src, int srclen,
+                                  unsigned int enc, unsigned int *encoding, unsigned int *charset)
 {
     unsigned int dcs = ctx->charset;
     unsigned int denc = ctx->encoding;
@@ -2680,12 +2695,12 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
     char *buf;
     int fill;
     PDINode **tok;
-    unsigned int encoding = 5;
-    unsigned int charset = 9;
     int ret = -1;
     int stop = 0;
     int add = 0;
+    unsigned int charset = 9;
     int first = 0;
+    unsigned int encoding = 5;
     PDINode **last;
     PDINode *node;
     PDIValue *v;
@@ -2889,7 +2904,7 @@ ok:
                 if ((unsigned int)(prop - 0x26) > 6) if (prop != -1) {
                     if (ctx->state12dc <= 0x200) {
                         StarRec_PAL_memset(ctx->value, 0, 0x801);
-                        PDI_Decode(ctx, ctx->value, 0x800, ctx->name, ctx->state12dc, ctx->state1384, ctx->state1380,
+                        PDI_Decode(ctx->state1380, ctx, ctx->value, 0x800, ctx->name, ctx->state12dc, ctx->state1384,
                                    &encoding, &charset);
                         PDI_Utf8Clean(ctx->value, &ctx->state12e0);
                         ctx->state12e0 = StarRec_PAL_strlen(ctx->value);
@@ -2927,9 +2942,10 @@ ok:
                     if (pdi_properties[0].hook != NULL)
                         pdi_properties[0].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -2939,9 +2955,10 @@ ok:
                     if (pdi_properties[1].hook != NULL)
                         pdi_properties[1].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -2951,9 +2968,10 @@ ok:
                     if (pdi_properties[2].hook != NULL)
                         pdi_properties[2].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -2963,9 +2981,10 @@ ok:
                     if (pdi_properties[3].hook != NULL)
                         pdi_properties[3].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -2975,9 +2994,10 @@ ok:
                     if (pdi_properties[4].hook != NULL)
                         pdi_properties[4].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -2987,9 +3007,10 @@ ok:
                     if (pdi_properties[5].hook != NULL)
                         pdi_properties[5].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3000,9 +3021,10 @@ ok:
                         pdi_properties[6].hook();
                     PDI_SplitValue((*tok)->prop, ctx->state12e4, &ctx->values, &ctx->state132c);
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3012,9 +3034,10 @@ ok:
                     if (pdi_properties[7].hook != NULL)
                         pdi_properties[7].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3024,9 +3047,10 @@ ok:
                     if (pdi_properties[8].hook != NULL)
                         pdi_properties[8].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3036,9 +3060,10 @@ ok:
                     if (pdi_properties[9].hook != NULL)
                         pdi_properties[9].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3048,9 +3073,10 @@ ok:
                     if (pdi_properties[10].hook != NULL)
                         pdi_properties[10].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3060,9 +3086,10 @@ ok:
                     if (pdi_properties[11].hook != NULL)
                         pdi_properties[11].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3072,9 +3099,10 @@ ok:
                     if (pdi_properties[12].hook != NULL)
                         pdi_properties[12].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3084,9 +3112,10 @@ ok:
                     if (pdi_properties[13].hook != NULL)
                         pdi_properties[13].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3096,9 +3125,10 @@ ok:
                     if (pdi_properties[14].hook != NULL)
                         pdi_properties[14].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3109,9 +3139,10 @@ ok:
                         pdi_properties[15].hook();
                     PDI_SplitValue((*tok)->prop, ctx->state12e4, &ctx->values, &ctx->state132c);
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3122,9 +3153,10 @@ ok:
                         pdi_properties[16].hook();
                     PDI_SplitValue((*tok)->prop, ctx->state12e4, &ctx->values, &ctx->state132c);
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3134,9 +3166,10 @@ ok:
                     if (pdi_properties[17].hook != NULL)
                         pdi_properties[17].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3146,9 +3179,10 @@ ok:
                     if (pdi_properties[18].hook != NULL)
                         pdi_properties[18].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3158,9 +3192,10 @@ ok:
                     if (pdi_properties[19].hook != NULL)
                         pdi_properties[19].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3170,9 +3205,10 @@ ok:
                     if (pdi_properties[20].hook != NULL)
                         pdi_properties[20].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3182,9 +3218,10 @@ ok:
                     if (pdi_properties[21].hook != NULL)
                         pdi_properties[21].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3194,9 +3231,10 @@ ok:
                     if (pdi_properties[22].hook != NULL)
                         pdi_properties[22].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3206,9 +3244,10 @@ ok:
                     if (pdi_properties[23].hook != NULL)
                         pdi_properties[23].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3218,9 +3257,10 @@ ok:
                     if (pdi_properties[24].hook != NULL)
                         pdi_properties[24].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3230,9 +3270,10 @@ ok:
                     if (pdi_properties[25].hook != NULL)
                         pdi_properties[25].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3242,9 +3283,10 @@ ok:
                     if (pdi_properties[26].hook != NULL)
                         pdi_properties[26].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3254,9 +3296,10 @@ ok:
                     if (pdi_properties[27].hook != NULL)
                         pdi_properties[27].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3266,9 +3309,10 @@ ok:
                     if (pdi_properties[28].hook != NULL)
                         pdi_properties[28].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3278,9 +3322,10 @@ ok:
                     if (pdi_properties[29].hook != NULL)
                         pdi_properties[29].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3293,9 +3338,10 @@ ok:
                         && PDI_InList(0x45, ctx->cur.list) != 1)
                         PDI_SplitValue((*tok)->prop, ctx->state12e4, &ctx->values, &ctx->state132c);
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3305,9 +3351,10 @@ ok:
                     if (pdi_properties[31].hook != NULL)
                         pdi_properties[31].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3317,9 +3364,10 @@ ok:
                     if (pdi_properties[32].hook != NULL)
                         pdi_properties[32].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3329,9 +3377,10 @@ ok:
                     if (pdi_properties[33].hook != NULL)
                         pdi_properties[33].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3341,9 +3390,10 @@ ok:
                     if (pdi_properties[34].hook != NULL)
                         pdi_properties[34].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3353,9 +3403,10 @@ ok:
                     if (pdi_properties[35].hook != NULL)
                         pdi_properties[35].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3365,9 +3416,10 @@ ok:
                     if (pdi_properties[36].hook != NULL)
                         pdi_properties[36].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }
@@ -3377,9 +3429,10 @@ ok:
                     if (pdi_properties[37].hook != NULL)
                         pdi_properties[37].hook();
                     cb = ((PDICallback)ctx->callback)(ctx->user, &ctx->cur);
-                    ret = 0;
-                    stop = 0;
-                    if (cb != 0) {
+                    if (cb == 0) {
+                        ret = 0;
+                        stop = 0;
+                    } else {
                         ret = 3;
                         stop = 1;
                     }

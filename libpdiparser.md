@@ -335,6 +335,46 @@
   other reloads of that insn while `r6` is free; ours never has such an insn (`.greg` picks only `r0`-`r4`, `r7`).
   The `mov #0,r6` before `ScanMimeParam`'s zero stores is `lines`' own set in both (stored for `wait` by
   inheritance), so it is not that reload.
+  Now 3526: the same greedy over the void helpers, `ScanLine` and `PDI_ParseLines`' own declarations
+  (`ScanValue(n, p, ...)`, `ScanQpValue(len, pos, p, ...)`, `PDI_Decode(cs, ctx, ...)`, `encoding` declared last).
+  Now 3658, 21 `jsr` as the original: every callback tail is `if (cb == 0) { ret = 0; stop = 0; } else { ret = 3;
+  stop = 1; }`. With the stores first, `cb` held `r0` at the first zero reload, so one tail skipped `r0` in the
+  rotation and cases 31/32 merged with 36/37; the `r6` theory above is moot (ours had `r6` in the cycle).
+  Now 3671: `ScanParam`'s second loop has the `' '` case first, `if ((*textlen) > 0) { (*textlen)++; break; }
+  (*text)++; break;` (the original lays it out right after the dispatch). Its frame slots put the `text` and `textlen`
+  copies below `pos` and `len`, which `ScanParam(p, n, name, text, textlen, pos, len, v, namelen)` gives (3630).
+  Now 3684: `ScanQpFold`'s `i >= room` exit is `goto full;` with `full:` after the final `return -1` (the original
+  places that block after the `lines == 1` one; loop.c had moved it before), and `ScanFold`'s exit stores in the
+  order `textlen`, `pos`, `len`.
+  Now 3711: the `esc` form of `ScanQpValue`'s `'\n'` case below (`int esc = 0;` declared last, `esc = 0;` before
+  `eq = 0;` in `default`), then `ScanQpValue(textlen, len, pos, p, n, text)` and `ScanParam(..., text, pos)`.
+  Now 3736: `ScanQpValue`'s `wait == 0` exits are `ScanQpFold`'s chain (`if (eq == 1) {...} else if (blank) {soft
+  arms} else {...; return 0;} return 1;`, the original's block order), and `ScanParam(p, n, name, v, textlen,
+  namelen, text, pos, len)`. Left there: the original keeps `ScanQpValue`'s `pos`/`len` in `r4`/`r8` and spills two
+  givs; its loop test is `n > i` (`cmp/gt; bf`), which alone drops to 3696.
+  Now 3755: `ScanName`'s `':'`/`';'` case is `if (esc == 0) { *pos = p + i; *len = n - i; return 0; }
+  (*namelen)++; break;` (loop.c then moves the return block after the loop's returns, as the original has it), and
+  `ScanQpValue` declares `lines` before `cr`.
+  Now 3759: `ScanValue`'s `'\n'` case is `ScanFold`'s form (`if (cr == 1) {lines++; cr = 0;} else {lines++; cr = 0;}`)
+  and its `lines > 0` exit is `if (lines > 0) { if (wait == 0) {...} wait--; }`, with the locals declared `i, soft, wait,
+  lines, esc, cr`; `ParseLines` declares `ret = -1, stop, add, charset = 9, first, encoding = 5` (the init-order
+  permutations span 3755-3756 alone).
+  `ScanQpValue`'s `'\n'` case is `ScanQpFold`'s form in the original, with an `esc` that is only ever 0 (`tst r0,r0`
+  on a `mov #0,r0` reload of its constant equivalence); that gives the original's blocks there but scores 3665 (the
+  locals' slots then differ: the original's order is `cr, soft, lines, eq, wait`).
+  The missing frame slot is `ScanName`'s fourth giv (`0x130`; every slot after it is 4 lower in ours). The original
+  allocates `namelen` r7, `p` r6, `n` r5, `lines` r4 and `i` r9, ours each one register earlier (`r3`, `r7`, `r6`,
+  `r5`, `i` `r4`), so `i` leaves the givs a register. In ours none of them has a hard conflict with `r3` or a
+  conflicting pseudo preferring it (`-dg` `preferences`), and the original's loop uses `r3` only for reloads, so in
+  the original global's pass 0 must exclude `r3` for all five (a conflicting pseudo with a preference for it). An
+  `asm` clobber of `r3` at `ScanName`'s entry (diagnostic) moves the four but gives `i` `r3` (3670). Declaration
+  orders, `cr = nl = 0`, `nl = cr` and every parameter move leave `namelen` in `r3`.
+  The fold scanners' givs avoid `r5` and `r8` in pass 0 because their `room` copies prefer them (`room = 0x200 -
+  rawlen` ties `room` to the constant's local `r8` and its `r5` argument copy), which is why `pos`/`len` and the
+  givs there shift (`ScanFold` givs `r9`/`r10` for `r8`/`r9`). `room = 0x200; ... PDI_DataLen(ctx->name, room);
+  room -= rawlen;` builds the constant in `room` as the original does but scores 3155: its leading constant set
+  doubles `room`'s live length (`update_equiv_regs`), so `ctx` outranks it, takes `r10`, and `ret` gets `r11`;
+  a separate fold-path `fr` the same (3172).
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
