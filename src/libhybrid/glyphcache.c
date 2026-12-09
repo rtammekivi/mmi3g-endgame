@@ -3,7 +3,7 @@
 #include "hwg.h"
 
 extern int hgFontRender(void *face, short ch, void **bitmap, HWGGlyph *g) __asm__("FUN_00007278");
-extern void hgFontFreeBitmap(void *face) __asm__("FUN_00007538");
+extern void hgFontFreeBitmap(void *face);
 
 static void *hwgGlyphAlloc(void *ctx, int size)
 {

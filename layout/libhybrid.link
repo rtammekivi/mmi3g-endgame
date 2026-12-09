@@ -187,6 +187,7 @@ export Java_fi_hybrid_commons_HGContext_getExceptionDetails 0000c2bc function 44
 export Java_fi_hybrid_commons_NativeProxy_doFinalize 0000c2e8 function 52
 object fontface .text 00006dd4 0000709c
 object fontkerning .text 00007124 00007278
+object fontpurge .text 00007538 0000758c
 object jni .text 0000758c 0000c31c .rodata 00047960 0004797c
 object platform .text 0000c31c 0000e688 .rodata 0004797c 00047bf8 .data 0004b948 0004b9bc
 object gf .text 0000e688 0000f318 .rodata 00047bf8 00047c64 .data 0004b9bc 0004b9f8
