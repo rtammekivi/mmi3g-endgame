@@ -50,6 +50,9 @@ struct NvDmxCtl {
 };
 
 struct NvDmxIdx;
+struct NvDmxByte {
+    unsigned v : 8;
+};
 
 struct NvDemux {
     void *h;
@@ -108,6 +111,7 @@ int nv_dmx_parse_chunk(NvDemux *d, unsigned char x) __asm__("FUN_081163a0");
 int nv_dmx_parse_chunk(NvDemux *d, unsigned char x)
 {
     int r;
+    int k8 = 0x928;
     if (d->state == 4 || (!x && d->x944)) {
         r = nv_dmx_need_ctl(d, d->x478);
         if (r == 1)
@@ -136,9 +140,10 @@ int nv_dmx_parse_chunk(NvDemux *d, unsigned char x)
         if (!d->x924) {
             d->x92c++;
             unsigned lim = 20;
-            if (d->x928)
+            if (((NvDmxByte *)((char *)d + k8))->v)
                 lim = 5;
-            if (d->x92c > lim && !d->x930) {
+            int k = 0x92c;
+            if (*(unsigned *)((char *)d + k) > lim && !d->x930) {
                 long long a = nv_dmx_ts(d, 1);
                 long long b = nv_dmx_ts(d, 0);
                 if (a < b && !d->x928)

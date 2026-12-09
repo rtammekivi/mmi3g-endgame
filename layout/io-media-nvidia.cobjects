@@ -933,6 +933,7 @@
 08114280 src/io-media-nvidia/nv_dmx_idx_seek.cc
 08114360 src/io-media-nvidia/nv_dmx_idx_done.cc
 08114800 src/io-media-nvidia/nv_dmx_idx_next.cc
+081163a0 src/io-media-nvidia/nv_dmx_parse_chunk.cc
 081168a0 src/io-media-nvidia/nv_dmx_ctl_query.cc
 08116e80 src/io-media-nvidia/nv_dmx_read.cc
 08117200 src/io-media-nvidia/nv_asf_parser.cc

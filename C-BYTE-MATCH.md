@@ -1745,6 +1745,14 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   `if (__builtin_expect(!x, 1)) { main; return 0; } error; return E;` and `if (__builtin_expect(x != 0, 0)) {
   error; return E; } main; return 0;` lay out the same after bbro but rename differently (io-media-nvidia
   `nv_video_ipc_create.cc`, 84 to 6; the last 6 were the `NvTraceInit` constructor shape).
+- **A field reloaded right after its own store, or a flag byte reloaded at every test** (`mov.w 0x92c,r0; mov.l
+  @(r0,r10),r11` after `mov.l r14,@(48,r9)`, where ours reuses the stored value): the read is a different rtx
+  from the store, so cse doesn't forward it. A far field read as `int k = 0x92c; *(unsigned *)((char *)d + k)`
+  keeps the `r0` index (the plain field goes through the `+0x8fc` anchor the store uses). A byte flag whose first
+  load must still pass an `unsigned` store goes through a one-field bitfield struct, `struct B { unsigned v : 8; };
+  ((B *)((char *)d + k8))->v`: a raw `unsigned char` load is alias set 0 and stays behind the store, the bitfield
+  read takes the record's alias set, and neither form is cse'd into the later `d->x928` tests
+  (io-media-nvidia `nv_dmx_parse_chunk.cc`, 198 to 0).
 - **`mov #6,rN; shld rN,rX` for a constant shift**: the count is an `int` local (`int s = 6; cdb[10] = agid << s;`);
   a literal count expands to `shll8; shlr2` or `shll2` steps. Such a count local also moved the other cdb stores and
   a constant held in a callee-saved register across a `memset` call into place, once every cdb store sat after the
