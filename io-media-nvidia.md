@@ -2430,7 +2430,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   export `FUN_08252a00/ae0/bc0`. The asm split `FUN_08252ca2.S` is 2 bytes late. The intra copy needs the
   `stride * i + j` multiply order.
 - Parked in `park/`: `nv_gdc_mem.cc` (0x82552c0, 0x8255360,
-  0x8255400: flush-loop registers), `nv_ddsp_c_ctor.cc` (SjLj 0x82524c0/0x8252760, 5 lines: `ops` is an array of pointers
+  0x8255400: flush-loop registers; 0x8255400 at 40 of 208 with the request filled `used2x2, used2, buf2, handle,
+  used, idx, buf, handle2`, the original's load order), `nv_ddsp_c_ctor.cc` (SjLj 0x82524c0/0x8252760, 5 lines: `ops` is an array of pointers
   to member functions, `ops[0..16]` are assigned in index order and `ops[17..29]` in callee address order, and the
   body zeroes `f4`, `f8`, `n`, `buf`; regrename then puts `this+0x33c` in r4 as in the original. Left: the
   original stores `ops[16].f` and `.a` before `ops[15].a`, three stores tied in sched2 at priority 57 with 15

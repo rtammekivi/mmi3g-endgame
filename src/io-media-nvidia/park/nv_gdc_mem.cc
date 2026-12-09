@@ -108,14 +108,14 @@ int he_gdc_mem_get(he_gdc *g, int n, int idx, unsigned char **out, unsigned char
             if (idx > 1)
                 he_gdc_mem_flush2(g);
             he_mem_req req;
-            req.idx = idx;
+            req.used2x2 = s->used2h * 2;
             req.used2 = s->used2;
-            req.buf = s->buf;
+            req.buf2 = s->buf2;
             req.handle = s->handle;
             req.used = s->used;
-            req.buf2 = s->buf2;
+            req.idx = idx;
+            req.buf = s->buf;
             req.handle2 = s->handle2;
-            req.used2x2 = s->used2h * 2;
             g->mem->Submit(&req);
             g->mem->Free(s->handle);
             size = 0;
