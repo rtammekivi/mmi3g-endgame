@@ -250,7 +250,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Expects on any one or two of the 18 conditions (with the trace guard) stay at 105; hard-register pins (r0-r14)
   on `fill` or on a zero for it stay at 105, a `mixer` local pinned to r3 gives 103.
   `int`/`void` on every callee and vtable slot stays at 105 or worse.
-  A single-line move sweep (every statement to every slot of the body) stays at 99.
+  A single-line move sweep (every statement to every slot of the body) stays at 99. So do two-line moves
+  (scored on halfwords and normalized lines together) and pseudo-number shifts (1-30 dummy `int z = 0;`
+  locals at four places before `sub`), so no GCSE or allocation order depends on regnos here.
   The remaining differences are rename picks: for example, the original has `nv_rect_state_a`'s address in r9,
   so `memcpy`'s r8 load is scheduled above that call and `&b` comes after the first copy. Ours has it in r8.
   Flipping the `shown`, std, aspect, render, slot and `running` tests (99-413), the bar rects through pointer
@@ -902,7 +904,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   but 172 normalized; the original stores `*count` unconditionally) don't help.
   A single-line move sweep found the `be` move; on it `cdb[6] = c` right after `cdb_len` gives 185 halfwords
   but 142 lines (then `flags` after `cdb[1]`, 184/146), not kept. The rest of the sweep (moves of `continue`
-  or `break` aside, which change the code) and a frame-done sweep moved nothing.
+  or `break` aside, which change the code) and a frame-done sweep moved nothing. Two-line moves and statement swaps
+  scored on halfwords and normalized lines together give 189-190 only with 101-116 lines. The GCSE table size isn't
+  behind the preheader schedule: dead-cycle padding (other table sizes) gets 184 at best (96 lines), and
+  pseudo-number shifts change nothing.
 - `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`, 58 halfwords, all in the first block;
   on_err as an `int` slot took it from 95, the error arms as `else if (cb != 0) on_err; else trace` from 88: the
   trace init then stores `x4` from the guard byte as the original does): the byte stores go in the original's order with the CDB in index order but `cdb[9]` third
@@ -939,6 +944,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   cselib before it) is merged by crossjumping but leaves the test and gives 169. The original's postreload must
   have seen a write to r4 between insn 3 and the call; local-alloc hands r4 out only after r1, r2, r3, r7, r6 and
   r5 (`REG_ALLOC_ORDER`), so a block-0 pseudo would need six live neighbours there.
+  q3.3's `reload_cse_noop_set_p` has no `cselib_reg_set_mode` check (3.4 has it, which would keep any move back
+  into a never-set argument register), and the binary has ~26 other blocks where q3.3's deletion shows, so the
+  compiler is right. The block's only reload is the `#24` shift count of SWAP32 (`Using reg 1`); with r1-r3 and
+  r5-r7 busy there it would land in r4 and clobber it. No single or two-line move (991 variants, checked by
+  `-dg -dl` for a reload or local-alloc pick of r4) puts one there in the first block, two-line moves and
+  swaps scored on both measures stay at 57-58, and 1-40 dummy locals at every slot (pseudo-number shifts) and 20
+  single flags change nothing.
 - `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 96 of 544 halfwords,
   25 normalized lines, with `clock_gettime(retry, &t0)` standing in for the original's knowledge that `ok == 0`
   there; `if (!ok)` gives 271): the four spill slots follow GCSE's expression-table order of `self + 60/67/80/112`,
