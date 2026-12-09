@@ -175,7 +175,7 @@ int vgiBackendFinish(VGIContext *ctx)
     if (!vgiApiTryLock(1, 1))
         return 0;
     vgiContextFinish(ctx);
-    vgiUnk38164(ctx->unk368);
+    vgiPendingFlush(ctx->unk368);
     vgiApiUnlock(1, 1);
     return 1;
 }

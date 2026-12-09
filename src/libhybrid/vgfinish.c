@@ -28,7 +28,7 @@ void vgiBackendApiFlush(void)
         return;
     }
     vgiContextFinish(ctx);
-    vgiUnk38164(ctx->unk368);
+    vgiPendingFlush(ctx->unk368);
     vgiApiUnlock(1, 1);
     vgiUnlock(1);
 }

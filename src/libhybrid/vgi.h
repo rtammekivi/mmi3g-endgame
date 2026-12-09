@@ -286,7 +286,7 @@ extern void vgiFormatToConfig(const VGIFormat *f, VGIConfig *c);
 extern VGIContext *vgiContextCreate(VGIContext *share) __asm__("FUN_0002af58");
 extern int vgiApiTryLock(int a, int b) __asm__("FUN_00024f3e");
 extern void vgiApiUnlock(int a, int b) __asm__("FUN_00024f4c");
-extern void vgiUnk38164(void *p) __asm__("FUN_00038164");
+extern void vgiPendingFlush(void *p);
 extern VGIImage *vgiImageCreate(const VGIFormat *f, int w, int h, int stride, char *data);
 extern void vgiImageDestroy(VGIImage *img);
 extern int vgiUnk371e8(int w) __asm__("FUN_000371e8");
