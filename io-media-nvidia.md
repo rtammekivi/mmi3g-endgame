@@ -1474,16 +1474,8 @@ sixteen stay at their counts below.
   (`char *const data = m.data`), `s4`/`s5` as an array or declared apart, `-O1`, gcc 3.4 and the single `-f`
   flags (gcse, regmove, cse-follow-jumps, if-conversion, crossjumping, reorder-blocks) don't give it (204 or
   worse).
-- Parked: `FUN_0815bda0` (`park/nvrm_open.cc`: the zeroed 20-byte version struct is stored @4, @0, @12, @8 from two
-  zero registers with a separate zero for devctl's 5th argument; one extra literal). The original stores the
-  `c` word from r9, the first devctl's kept zero argument, and gives the second devctl a fresh `mov #0`; ours
-  passes r9. `memset`, member assignments in any order, `v.a = v.b = 0` and an `unsigned long long z` don't
-  change it; dropping `-fno-if-conversion` costs 62. Nor do a value-initialized `nvrm_version()`, the second
-  devctl through an `nvrm_ioctl` inline (with or without the info argument), its result in a local, `c` stored
-  first or `b` before `a`. In the original the pair zeros are r12/r7 and the 5th argument a third `mov #0` (r6);
-  `sizeof v`, `(int *)0` or `&nvrm_cards[0]` on either devctl and a computed zero for `c` stay at 17, as do
-  field-wise zeroing in either order, a local `fd` and an `unsigned long` `c`; a laundered `info` argument is 32,
-  signed or split `a`/`b` words 42.
+- `nvrm_open.cc`: the version struct's `c` takes the first `devctl`'s zero argument through an r9-pinned `zero`
+  (the second `devctl` gets a plain `0`), and the version test reads the high word as `((int *)&v.a)[1]`.
 
 ## minirm client, NVMA ring and overlay pushbuffer (0x815c0a0 on)
 

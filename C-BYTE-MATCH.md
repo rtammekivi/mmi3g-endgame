@@ -2497,6 +2497,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   declared after the call it must follow) and use `zero` explicitly: cse never puts a hard register in place of a
   constant, so each `= 0` the original takes from it (a stack argument, a member store, a field store inside an
   inline helper, through an extra parameter) has to name it (`nvti_atapi_disable.cc`, 14 to 2).
+  The same pin splits one zero the original reuses from a fresh one: `nvrm_open.cc` stores a struct field from the
+  first `devctl`'s zero argument (r9) but passes the second `devctl` a new `mov #0`; with `register int zero
+  __asm__("r9") = 0;` before the first call, `zero` as its argument and in the field's initialiser, and a plain `0`
+  for the second call, cse leaves the second constant alone (the zero block then matches).
+- **A `nop` right after a load whose result is tested** (`mov.l @(4,r15),r0; nop; cmp/eq #2,r0`, none in the
+  original): the high word of a `long long` read as `(int)(v.a >> 32)` is a DImode load split after reload, and
+  the dead low half leaves a `nop` insn. Read the word itself, `((int *)&v.a)[1]` (`nvrm_open.cc`, 17 to 0 with
+  the pin above).
 - **`mov #N,rX; add r15,rX` where the original has `mov r15,rX; add #N,rX`**: the frame address `&local + N` was
   hoisted out of a loop by gcse's PRE (`-dG`: `PRE/HOIST: edge`), so its pseudo is a REG_EQUIV that reload
   rematerialises constant first; computed in place it is `mov r15; add #N`. Pinning the argument register or

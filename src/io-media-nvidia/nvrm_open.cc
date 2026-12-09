@@ -62,20 +62,21 @@ int nvrm_open(void)
             fprintf(_Stderr, s_perm, s_ctl_dev);
         return 0;
     }
+    register int zero __asm__("r9") = 0;
     nvrm_cards[0].flags = 0x9797fade;
     nvrm_cards[0].a = 2;
-    if (devctl(nvrm_ctl_fd, 0xc0380500, nvrm_cards, 56, 0) < 0) {
+    if (devctl(nvrm_ctl_fd, 0xc0380500, nvrm_cards, 56, (int *)zero) < 0) {
         if (nvrm_cards[0].flags != (int)0xbead2929)
             return 0;
         goto mismatch;
     }
     {
-        nvrm_version v = { 0 };
+        nvrm_version v = { 0, 0, zero };
         if (devctl(nvrm_ctl_fd, 0xc0140503, &v, 20, 0) < 0) {
             fwrite(s_too_old, 1, 87, _Stderr);
             return 0;
         }
-        if ((int)(v.a >> 32) == 2)
+        if (((int *)&v.a)[1] == 2)
             return 1;
     }
 mismatch:
