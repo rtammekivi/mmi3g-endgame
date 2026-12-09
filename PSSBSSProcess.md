@@ -449,7 +449,7 @@ rounds, counted from the entries and from the job lists, score files and drafts 
 (`rcount.py`, `tag.py`), reach 3. DeviceData_Init stays untagged: its draft never compiled, so the sweeps that list
 it scored nothing; it was not started this round.
 
-- **Hard-parked.** Rounds pss-low11, a16, a17, a19, a28, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43. DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
+- **Hard-parked.** Rounds pss-low11, a16, a17, a19, a28, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43, hp31. DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
   in r12 and reloads `str` as `@(r0,r14)`, ours cse's `&str` and `&slen` into callee-saved registers and spills `i`
@@ -466,6 +466,13 @@ it scored nothing; it was not started this round.
   recompute both addresses per pass (raw 593 to 420) but still spills `i` (frame 120) and splits the bottom test
   with `cmp/pl`; `do`/`while`, a `count != 0` guard and a volatile `str` are 106-118. The r9/r10 swap of `m` and
   the info pointer from +0x160 on is untouched.
+  Round hp31 (out/wip/unpark-hp31/DataAccess_Init.c, 94 aligned): `m->pb = 0;` belongs to DataAccess_Init, just
+  before the `sDataAccess_CheckDefValues(m, cfg)` call, not to the inlined function: the store then uses the loaded
+  `m` (`mov.l @r12,r1; add r1,r8`) and the inline parameter is the original's separate copy (`mov r1,r9`), which also
+  fixes the `m` r9/r10 swap (101 to 94 with VCardDyn_Init's `for (i = 0; (ret != 1) & (count > i); i++)`). The
+  drafts' `*&i = 0` makes `i` addressable (an ADDRESSOF `reg/s`), which is the frame-120 spill; without it `i` (6
+  refs, length 134) loses r12 to two loop address pseudos (4/56, 4/60) that the original recomputes in r2. Launders
+  on `m` and the goto loop forms are no better.
 - **Hard-parked.** Rounds a23, a24, a40, a41, a42, a43. sDataAccess_Common_RespCB (08064738, 1882 of 1906 halfwords, ~500 op lines): a strcmp
   chain over 13 system call names. Frame (`char buf[200]` at 0, the handlers' address-taken locals in chain order,
   `ret` spilled to 0x13c last) matches with the result handlers (IrmcPull, PbftpPull, the aborts, ServiceWrite,
@@ -757,7 +764,7 @@ it scored nothing; it was not started this round.
   Round a37: out/wip/unpark-pss-a37/hev holds the draft with a `btstack.h` that has the diff applied to the current
   header (copy it to a `d/` beside lt.py to score): 369 raw, 86 aligned, off from the entry (ours keeps `q` in r2
   and builds `q + 2` in r10 where the original has r3 and r11). Not worked further.
-- **Hard-parked.** Rounds a30, a36, a37, a39, a40, a41, a42, a43, hp4, hp8, hp26. sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
+- **Hard-parked.** Rounds a30, a36, a37, a39, a40, a41, a42, a43, hp4, hp8, hp26, hp31. sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
   in r9; `if (c) goto yes; goto no;` with shared `yes`/`no` returns keeps the nil/UUID/text tests branchy (plain
   `return 1/0` pairs become `movt`/`subc` store-flags; the original has none). Left: the original returns straight
   into the epilogue with `r0` in delay slots (`bt.s; mov #0,r0; bra; mov #1,r0`) and gives the loop's `return 0`
@@ -822,13 +829,16 @@ it scored nothing; it was not started this round.
   its own `r0 = 1; bra` block before dbr, with a label between the two (another branch filled from it); the
   decision tree's leaves all jump to the one default label and nothing at `-Os` copies a block, so the
   original's switch tail is not the one-label default this draft has.
+  Round hp31: `-fno-crossjumping` and `max-crossjump-edges=1`..`4` on out/wip/unpark-hp4/sd/sd0.c are 119-122
+  halfwords (the case tails need crossjumping). The draft's three leaf blocks exist and only their `bt` slots
+  differ, so the original's leaf blocks probably had a second predecessor each (a case's crossjumped `return 1`).
 - **Hard-parked.** Rounds a10, a16, a17, a19, a27, a28, a29, a30, a31, a38, a39, a40, a43. bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
   Retry: `nothrow` on the earlier callees and the flag sweep (`-fno-if-conversion2` 146 of 198) don't change it.
   Asm-block search: no block improves it (51 lines).
   Round a27: appended to bt_lnkConnDone.c (same-file callees, implicit nothrow) it is 97 aligned lines.
-- **Hard-parked.** Rounds b6, b17, b37. sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
+- **Hard-parked.** Rounds b6, b17, b37, hp31. sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
   interpreter. Decoded: `m->rxBuf`/`rxLen` (0x100/0x108) cleared, `timeout = 10000`, the line buffer is a 50-byte
   local whose address and size go into `m` (0x10c/0x110), GCFStrArray_Init of the ABORT list and TimerInit(`&c->timer`,
   1000) (`ret = 1` on failure), `c->state = 1`, a SemaTryWait drain loop (`rc != 1` fails, the original builds it with
@@ -851,6 +861,11 @@ it scored nothing; it was not started this round.
   before the read-line body behind a `bra` from the entry, swaps `ret` and the AddGCFAddr value between r9/r10, puts
   `mov #1,r8` in TimerInit's `jsr` slot with r8 as the zero register, orders the expect's spill stores differently
   and reloads `c` from its slot through a shared `mov.l @(r0,r14),r0` on the `c < 0` return.
+  Round hp31 (out/wip/unpark-hp31/chat*.py): the `'\r'` block (`*buf = 0`, then `bra` to the exit) sits between
+  the read-line loop's entry `bra` and its body, i.e. loop.c moved it to the barrier of a loop entered by a jump
+  (`bt.s` on `size > 0` lands on that `bra`); none of ours has the entry jump. Read-line as `while (size > 0)`,
+  `while (size != 0)`, `for (; size > 0;)`, `for (;;)` with `break`/`return n`, `do` with `return n` and a
+  `goto top` loop: 79-95 on chat11, 122-133 on chat10, no entry jump in any.
 - **Hard-parked.** Rounds b17, b18, b19, b20, b22, b23, b24, b27, b37, hp16, hp26. Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b22/Mds_PbDecodeUcs2.c, 33 aligned lines): `"80"` (strstr `"FFFF"` then
   FUN_08046bc4, else gsm0_To_utf8), `"81"`/`"82"` (malloc `len / 2`, hex decode, Mds_PbDecodeUcs2Ext with base
   `buf[2] << 7` or the u16 at `buf + 2`) and a gsm0_To_utf8 fallback, each a `static __inline__` helper; strncmp's
@@ -954,7 +969,7 @@ it scored nothing; it was not started this round.
   only); the `sms == 1` call first is 15.
   Retry (unpark-pss-b23, b24): see SieHfp_UrcCpin's notes (a crossjump stub like BssGap_CallServiceListGetCB's).
   Round hp4: see SieHfp_UrcCpin's.
-- **Hard-parked.** Rounds h3c, b17, b36, b37, hp26. io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
+- **Hard-parked.** Rounds h3c, b17, b36, b37, hp26, hp31. io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
   r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
   register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
   688 halfwords, all reload register choices (the original loads dev via `@r6` straight from the incoming ocb and
@@ -972,6 +987,11 @@ it scored nothing; it was not started this round.
   registers, and the original has more of them live in r1-r7 there). The forced label and later `dev` reads are
   104-107.
   Round hp26: twins.py finds no copy in the binary (best 082364a0 at 0.25 with registers masked).
+  Round hp31: io_read (matched, same `dev = ocb->attr` start) reloads ocb from its slot, so the original io_write's
+  `mov.l @r6,r13` is postreload's reload_cse replacing a slot load whose address was split like the prologue's
+  stores (`r0 = r14 + 64` inherited, `@(28,r0)`, the same rtx as the store of r6). Ours reloads spilled `ocb` as the
+  address inside `dev`'s load, as one unsplit `mov #92,r1; add r14,r1; mov.l @r1,r1`, which reload_cse cannot
+  match. The original's first `ocb` use was likely a plain copy into a pseudo, reloaded as an operand.
 - **Hard-parked.** Rounds pss-r2, b17, b28, b37. SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
@@ -1000,31 +1020,6 @@ it scored nothing; it was not started this round.
   passed to the count helper) gives the original's frame 72 and keeps `&bt_txGlob` in r11 like the original, but is
   224 overall (`g->` only in the main body 205, only in the helper 211); the 48 orders of `n`, `sent`, `len`, `res`
   as initialisers or statements before `bt_connFind` are 203 or more.
-- **Hard-parked.** Rounds pss-mid11, b6, b17, b18, b27, b36, b37, hp8, hp26. DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/unpark-hp26, 2 halfwords; first draft out/wip/pss-mid11): the table match with the struct
-  argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
-  spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
-  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_gpi.c): a greedy search of barrier-free hard-register dummies
-  (an uninitialised input or a def/use pair per statement, variable and register; r4/r12/r13; `sweep.py`/`greedy.py`
-  there): 86 to 56 (r4 pairs on `d` and `v`), then flat.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-  Retry (unpark-pss-b18): removing any one of g_gpi.c's three dummies is worse (38-44 aligned lines against 36).
-  Retry (unpark-pss-b27): asm-use sweep, a use of `best` after line 51 gets 41 to 38.
-  Retry (unpark-pss-b36, out/wip/unpark-pss-b36/g_gpi.c): the line-71 dummy without its `r4` pin, 36 to 29.
-  Retry (unpark-pss-b37): greedy asm uses, adjacent swaps and label-after-return on that draft: one more `best` use
-  after line 67, 29 to 28 (out/wip/unpark-pss-b37/g_u8/gpi2.best.c).
-  Round hp8: a random sweep (250 combinations) of local, field and parameter signedness, `found` width, declaration
-  orders and the `found && score != 0` form on the plain pss-mid11 draft (41) reaches 38; the dummies of the b37
-  draft still lead.
-  Round hp26 (out/wip/unpark-hp26/DataAccess_GetPhonebookInfo.c, no asm, 86 to 2 halfwords): fold turns
-  `found & (score != 0)` into `score != 0 ? found & 1 : 0` (a jump on `score`, then `found` in memory with `and #1`);
-  the original computes it as data (`tst; mov #-1; negc; and r1,r4`), which `if (found == 1 && score != 0) if
-  (score >= bestScore) {` gives (the other operand order branches; a third `&&` operand makes all three a
-  store-flag TRUTH_AND). That puts `found` in r4 and spills the `i * 11` giv like the original. With
-  `best = &DA_pbInfoDefault;` before the default loop, loop-top `score = 0; v = 0; found = 0;` and the update as
-  `value = v; best = ...; bestScore = score;` only those three `mov`s are out of order (the original's order is
-  bestScore, best, value). In that order `v` (3 refs, live length 90, priority 3/90) sorts below `args.a` (2/58) and
-  `args.model` (2/59) and is spilled; it needs a length of 86-87 (87 ties `args.a`, the lower pseudo wins), which
-  no statement order, `found`/`ok` type or nested-if form gives (out/wip/unpark-hp26/DataAccess_GetPhonebookInfo_order.c).
 - **Hard-parked.** Rounds pss-mid16, b8, b9, b10, hp16, hp21. sml_SetCredData (080d84d8, C in out/wip/unpark-hp16/sml_SetCredData.c, the whole
   `sml_auth.c` with it appended, 7 of 268 aligned lines; compare with `cc.sh <file> 080d785c/080d84d8`): hp16
   has the allocation and control flow. The third in-group stores in the order len, pos, size, data (local-alloc's
@@ -1064,27 +1059,6 @@ it scored nothing; it was not started this round.
   r12 zero, 58-214). Permutations of the six post-barrier statements, chained `in.len = in.size = n` /
   `in.pos = out.len = 0` forms, a second non-volatile `"+r" (p)` asm anywhere in the block (5040), the barrier
   between out.size and out.pos, and `volatile struct sml_buf out` (19-204) stay at 15 or more.
-- **Hard-parked.** Rounds b17, b18, b19, b26. avrcpdev_write (081db620, the avrcpdev write op, C in out/wip/avrcpdev_write, generated by its gen_body.py):
-  a2dp_streamWrite's shape, 16 inline helpers each with its own 96-byte event (frame 0x5bc: 15 events, the 2-byte key
-  at 0x1e0, Connect's `dev` at 0x5a4, five spill slots) calling avrcp_conn*. The frame matches; 2142 against 2148
-  halfwords. Needed so far: Connect's locals in the order found, typeOk, streams, dev; ChanClose tests `ref == 0`
-  first; SendKey and InformBattery set `ret = 1` again when the call returns 0 (their `ret` is r2/r0, not kept across
-  calls), SendKey keeps `msg->press` in a local and `avrcp_keyFromName(name, &key)` nests `if (key) if (name)`; key
-  0x8390050 serves both FORWARD and ANGLE. Left: the zero registers and spill-slot order of Connect's and SendKey's
-  initialisations (streams before press puts the stores in order but swaps their slots), Disconnect's `case 12`
-  (stored from r0 in the original) merging with `case 1` (r9), the RELEASE mask (`add #1; neg` against `not`), the
-  SetValues and SendKey switch body order. Retry 3: `--param max-cse-path-length=4` takes the draft from 1296 to 288
-  of 2148 (the size matches; 1-3 and 5+ are worse), and Connect's locals ordered items, streams, found, typeOk, dev to
-  284. Left first: Connect's zero stores (the original stores `dev` from r0 and its slots are swapped).
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) on top of
-  `max-cse-path-length=4` changes nothing.
-  Retry (unpark-pss-b18): `max-cse-path-length=4` is still needed (79 aligned lines without it, 57 with).
-  Retry (unpark-pss-b19): avrcp_connSendKey takes two parameters in its C unit, but the draft's
-  three-argument call stays: the two-argument call is 205 aligned lines against 57.
-  Retry (unpark-pss-b26): the Disconnect switch's 48 case orders (with `ev.reason = r` for case 12 or the constant):
-  case 1, 14, 12, default is 54 against 57 (out/wip/unpark-pss-b26/avrcpdev_write.c); the original keeps the 12 for
-  the `cmp/gt` tree in r9 and stores it for one case, case 12 from r0 and case 14's 7, three tails where ours merges
-  two.
 - **Hard-parked.** Rounds r6b, b17, b23, b25, b26, b27, b37, hp26. sppch_chEvent (081e8d88, C in out/wip/r6b): about 241
   lines. Cases 7, 45 and 51/52 are close. In case 50, on the `sdpParse == 0` path, cse reuses the result as the
   zero for `evt.f14 = 0` and the f8 value for `type = 1`, which spills it and `st` (frame 8). The original uses
