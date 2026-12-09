@@ -77,7 +77,7 @@ int nv_dmx_parse_list(NvDemux *d) __asm__("FUN_08115be0");
 int nv_dmx_parse_chunk(NvDemux *d, int x) __asm__("FUN_081163a0");
 int nv_dmx_read32(NvDemux *d, unsigned *v) __asm__("FUN_08116fc0");
 int nv_dmx_idx_load(NvDemux *d) __asm__("FUN_081148e0");
-int nv_dmx_idx_seek(NvDemux *d, unsigned char s) __asm__("FUN_08114280");
+int nv_dmx_idx_seek(NvDemux *d, int st) __asm__("FUN_08114280");
 int nv_dmx_idx_done(NvDemux *d) __asm__("FUN_08114360");
 
 static inline int nv_dmx_need_ctl(NvDemux *d, int n)
@@ -104,44 +104,23 @@ static inline int nv_dmx_seek_ctl(NvDemux *d, long long pos)
     return r;
 }
 
-int nv_dmx_parse_hdr(NvDemux *d)
+int nv_dmx_idx_seek(NvDemux *d, int st)
 {
-    int r = nv_dmx_need_ctl(d, 12);
-    if (r == 1)
-        return 1;
-    if (NV_FAILED(r)) {
-        if (d->x4b0)
-            return nv_dmx_idx_done(d);
-        return r;
+    unsigned char s = st;
+    if (__builtin_expect(!((NvDmxIdx **)((char *)d + 0x93c))[0], 0))
+        return 0x8000000a;
+    unsigned lim = d->x484[s];
+    for (int i = 0; i < d->x934; i++) {
+        NvDmxIdx *e = &((NvDmxIdx **)((char *)d + 0x93c))[0][i];
+        if (e->stream == s && lim <= e->off) {
+            int r = nv_dmx_seek_ctl(d, e->pos);
+            if (NV_SUCCEEDED(r)) {
+                d->x928 = s;
+                d->x92c = 0;
+                return 0;
+            }
+            return 0x8000000a;
+        }
     }
-    if (!d->hdr && !d->x4b0) {
-        unsigned tag[2];
-        nv_dmx_read32(d, &tag[0]);
-        nv_dmx_read32(d, &tag[1]);
-        if (tag[0] != 0x46464952)
-            return 0x80000018;
-        nv_dmx_read32(d, &tag[0]);
-        if (tag[0] != 0x20495641 && tag[0] != 0x58495641)
-            return 0x80000018;
-        d->x8f8 = -1;
-        d->hdr = 1;
-        d->x8f0 = 0;
-        d->x4bc[4] = 0;
-        d->x8ec = 0;
-        d->x4bc[3] = 0;
-        d->x8ee = 0;
-        d->x4bc[2] = 0;
-        d->x4bc[1] = 0;
-        d->x4bc[0] = 0;
-        d->x4b8 = 0;
-        d->x4b4 = 0;
-        d->x4bc[8] = 0;
-        d->x4bc[7] = 0;
-        d->x4bc[6] = 0;
-        d->x4bc[5] = 0;
-        d->x8f2 = 0;
-        d->x4bc[9] = 0;
-        d->x4bc[11] = 0;
-    }
-    return nv_dmx_idx_load(d);
+    return 0x8000000a;
 }

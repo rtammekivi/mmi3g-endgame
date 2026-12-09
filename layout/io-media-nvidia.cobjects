@@ -868,6 +868,7 @@
 081044e0 src/io-media-nvidia/nv_ac3_src_seek.cc
 081046e0 src/io-media-nvidia/nv_ac3_src_read.cc
 08104cc0 src/io-media-nvidia/nv_ac3_src_sync.cc
+08104e60 src/io-media-nvidia/nv_ac3_hdr_parse.cc .gcc_except_table=0837c13c
 08105300 src/io-media-nvidia/demux_ac3_create.cc .gcc_except_table=0837c150
 08105400 src/io-media-nvidia/demux_ac3_dtor.cc
 08105880 src/io-media-nvidia/nv_dev_slot.cc
@@ -926,6 +927,8 @@
 08113cc0 src/io-media-nvidia/nv_dmx_core.cc
 08113e60 src/io-media-nvidia/nv_dmx_close.cc
 08113fc0 src/io-media-nvidia/nv_dmx_parse.cc
+08114120 src/io-media-nvidia/nv_dmx_parse_hdr.cc
+08114280 src/io-media-nvidia/nv_dmx_idx_seek.cc
 08114360 src/io-media-nvidia/nv_dmx_idx_done.cc
 08114800 src/io-media-nvidia/nv_dmx_idx_next.cc
 081168a0 src/io-media-nvidia/nv_dmx_ctl_query.cc

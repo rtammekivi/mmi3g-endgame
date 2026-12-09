@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-loop-optimize */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: __fixdfdi=0x08045b10 */
 static inline bool NV_FAILED(int r) { return r < 0; }
 static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
@@ -77,18 +77,17 @@ int nv_dmx_parse_list(NvDemux *d) __asm__("FUN_08115be0");
 int nv_dmx_parse_chunk(NvDemux *d, int x) __asm__("FUN_081163a0");
 int nv_dmx_read32(NvDemux *d, unsigned *v) __asm__("FUN_08116fc0");
 int nv_dmx_idx_load(NvDemux *d) __asm__("FUN_081148e0");
-int nv_dmx_idx_seek(NvDemux *d, int st) __asm__("FUN_08114280");
+int nv_dmx_idx_seek(NvDemux *d, unsigned char s) __asm__("FUN_08114280");
 int nv_dmx_idx_done(NvDemux *d) __asm__("FUN_08114360");
 
 static inline int nv_dmx_need_ctl(NvDemux *d, int n)
 {
     NvDmxCtl *c = d->ctl;
     int r = 0x8000000a;
-    if (__builtin_expect(c != 0, 0)) {
+    if (__builtin_expect(c != 0, 0))
         r = c->vt->need(c, d->h, n);
-        if (__builtin_expect(r == 1, 1))
-            d->need = n;
-    }
+    if (__builtin_expect(r == 1, 1))
+        d->need = n;
     return r;
 }
 
@@ -104,22 +103,44 @@ static inline int nv_dmx_seek_ctl(NvDemux *d, long long pos)
     return r;
 }
 
-int nv_dmx_idx_seek(NvDemux *d, int st)
+int nv_dmx_parse_hdr(NvDemux *d)
 {
-    unsigned char s = st;
-    if (!d->idx)
-        return 0x8000000a;
-    unsigned lim = d->x484[s];
-    for (int i = 0; i < d->x934; i++) {
-        NvDmxIdx *e = &d->idx[i];
-        if (e->stream == s && lim <= e->off) {
-            int r = nv_dmx_seek_ctl(d, e->pos);
-            if (!NV_SUCCEEDED(r))
-                return r;
-            d->x928 = s;
-            d->x92c = 0;
-            return 0;
-        }
+    int r = nv_dmx_need_ctl(d, 12);
+    if (r == 1)
+        return 1;
+    if (NV_FAILED(r)) {
+        if (d->x4b0)
+            return nv_dmx_idx_done(d);
+        return r;
     }
-    return 0x8000000a;
+    if (!d->hdr && !d->x4b0) {
+        unsigned tag[2];
+        nv_dmx_read32(d, &tag[0]);
+        nv_dmx_read32(d, &tag[1]);
+        if (tag[0] != 0x46464952)
+            return 0x80000018;
+        nv_dmx_read32(d, &tag[0]);
+        if (tag[0] != 0x20495641 && tag[0] != 0x58495641)
+            return 0x80000018;
+        d->x8f8 = -1;
+        d->hdr = 1;
+        d->x8f0 = 0;
+        d->x4bc[4] = 0;
+        d->x8ec = 0;
+        d->x4bc[3] = 0;
+        d->x8ee = 0;
+        d->x4bc[2] = 0;
+        d->x4bc[1] = 0;
+        d->x4bc[0] = 0;
+        d->x4b8 = 0;
+        d->x4b4 = 0;
+        d->x4bc[8] = 0;
+        d->x4bc[7] = 0;
+        d->x4bc[6] = 0;
+        d->x4bc[5] = 0;
+        d->x8f2 = 0;
+        d->x4bc[9] = 0;
+        d->x4bc[11] = 0;
+    }
+    return nv_dmx_idx_load(d);
 }

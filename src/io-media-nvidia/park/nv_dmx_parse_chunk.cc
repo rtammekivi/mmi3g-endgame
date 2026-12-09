@@ -91,10 +91,10 @@ int nv_dmx_idx_seek(NvDemux *d, unsigned char s) __asm__("FUN_08114280");
 static inline int nv_dmx_need_ctl(NvDemux *d, int n)
 {
     NvDmxCtl *c = d->ctl;
-    if (__builtin_expect(!c, 1))
-        return 0x8000000a;
-    int r = c->vt->need(c, d->h, n);
-    if (r == 1)
+    int r = 0x8000000a;
+    if (__builtin_expect(c != 0, 0))
+        r = c->vt->need(c, d->h, n);
+    if (__builtin_expect(r == 1, 1))
         d->need = n;
     return r;
 }
@@ -121,7 +121,7 @@ int nv_dmx_parse_chunk(NvDemux *d, unsigned char x)
         if (d->state != 4)
             d->x944--;
     } else {
-        if (!d->ctl)
+        if (__builtin_expect(!d->ctl, 0))
             return 0x8000000a;
         r = nv_dmx_skip(d, d->x478);
         if (r == 1 || r == (int)0x80000012)

@@ -603,18 +603,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   flat init of ~50 fields; the original saves r8-r12 and uses three zero registers. Source in its emitted store order is
   closest (221 normalized lines).
   AVI parse/index (`nv_dmx_parse.cc`, `nv_dmx_idx_*.cc`): ctl 0x46c, need 0x470, state 0x474, rate 0x48c, dur 0x49c,
-  idx 0x93c (20-byte entries), per-stream lists 0x958-0x978; the ctl-seek helper is a `static inline` per file. Parked in
-  `src/io-media-nvidia/park/`: `FUN_08114120` (header, `nv_dmx_parse_hdr.cc`): the null-ctl path of the inlined need
-  folds `r == 1` to `clrt` in the original, and the ctl path jumps to the shared `bt` with T still set by the
-  inline's own compare (early-return inlines, a `bool` need with `int &r` or `bool &one`, expect on either test and
-  the single `-f` flags don't help); `FUN_08114280` (`nv_dmx_idx_seek.cc`): d/s swap r8/r9 and an extra r12
-  for the 0x8fc base; `FUN_081144a0` (`nv_dmx_idx_merge.cc`): ~110 lines, loop counter register and copy scheduling.
+  idx 0x93c (20-byte entries), per-stream lists 0x958-0x978; the ctl-seek helper is a `static inline` per file. The
+  need inline (`nv_dmx_parse_hdr.cc`) tests `r == 1` after the `if (c)` call, outside it. Parked in
+  `src/io-media-nvidia/park/`: `FUN_081144a0` (`nv_dmx_idx_merge.cc`): ~110 lines, loop counter register and copy scheduling.
   `FUN_081148e0` (6848 bytes, still no draft): the AVI header parser, chunk by chunk through `RIFF`, `LIST`, `avih`,
   `strh` (`vids`/`auds`), `strf`, `dmlh`, `JUNK`, `movi`, `idx1`, `indx` and `ix00`/`ix01`, reading through
   `nv_dmx_read32` (56 calls), `read16`, `read8` and `read`, with `0x8000000a` for malformed input. `FUN_081163a0`
-  (chunk, `nv_dmx_parse_chunk.cc`, 248/640): the same `clrt`
-  (no inline or caller form of the need test gives it: the original's join block has no compare, T comes from each
-  path), then d in r10 and the 0x43c base in r9 against ours r9/r8, and the counter `x92c` reloaded for its
+  (chunk, `nv_dmx_parse_chunk.cc`, 198/640, `__builtin_expect(!d->ctl, 0)`): the header's need inline gives the `clrt` join; left: `x478` in
+  r9 and the 0x43c base in r8 where the original has r8/r9 (an `int`/`unsigned` `n` local and an `unsigned`
+  parameter don't swap them), and the counter `x92c` reloaded for its
   `> lim` test (only a volatile read gives the reload). The stream clocks are an inline `nv_dmx_ts(d, i)` over
   `cnt[i] * rate[i]`: its unfolded `d + 4` index matches.
   `FUN_081168e0` (seek: per-stream target frames, keyframe search in the index, matching audio chunk, ctl seek;
@@ -850,11 +847,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   ftyp returns early under 4 bytes, the URN bail tests `if (err && self)`.
 - NV AC3 source (`nv_ac3_src*.cc`): division magic constants can hide a large divisor (0x057619f1 >> 47 is
   `/ 1536000`); set_speed takes `volatile` only on the fields stored twice (0xb0, 0xb8). In read the frame time is
-  written inline (a `blk` member helper schedules the header loads early). Parked `FUN_08104e60` (BSI parse,
-  `park/nv_ac3_hdr_parse.cc`, SjLj `nv_parse`, tables after the `try`): 30 of 592 halfwords off; the original issues
-  `and r10,r14` (fscod) ahead of the `mov.l r10,@(12,r13)` bitfield-word store, ours stores first. Assignment
-  orders, table and field types, a `short` raw array, a separate bitfield struct, the lookups inside the `try` and
-  flag sweeps don't help.
+  written inline (a `blk` member helper schedules the header loads early). The BSI parse
+  (`nv_ac3_hdr_parse.cc`) stores its last bitfield, `lfeon`, as a mask through an `unsigned *` cast of the word.
 - NV source G (vtable 0x82b02ac, `nv_src_g*.cc`, `nv_dmx_src_c.cc`): a `__attribute__((may_alias))` int field keeps a
   load outside a split 64-bit store where file-wide `-fno-strict-aliasing` breaks the NvPtr releases. `FUN_080fd3e0`
   (seek to time, `src/io-media-nvidia/park/nv_src_g_seek.cc`): ~430 normalized lines; `this` in r14 with all pushes
@@ -985,6 +979,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   sequential `be >>= 8` byte stores (member or raw, either group first) are 95-129. Flush: three forms (member,
   cast, `may_alias` cast) of the four DImode stores in every order give 81 at best. Dropping the dummies takes TS
   put audio to 46 and qwords to 16.
+- Tried after the header, AC3 BSI and idx seek matched: one `__builtin_expect(c, 0/1)` per `if`/`while` over
+  every draft from `FUN_080e9260` on moved only the chunk parser (217 to 198). TS process with a `void` fail is 27,
+  with the `i.err` zero laundered through an asm 28, or 72-74 pinned to r11. TS put audio: the assert's `fprintf`
+  address chain spans a call, so regrename only offers it a free call-saved register, and r11 is the only one not
+  live there (the original keeps r0, so r11 must be live in it); `throw()` or `void` on `memcpy`/`fprintf` and
+  `len` spellings don't change that. qwords: `throw()` on `Need`, `int` shift or loop locals, and a laundered or
+  r0/r2 zero are 10-66. mpa start: the order xf4, xf8, x100, xfc, speed, x104 with the reset mask gets the
+  registers but schedules xf8 before x100 (3-4); an asm use extending the `1` chain is 12-59. Deliver: 8 test
+  and 12 update spellings and an `off` local give 47 at best. mp4 stream info: a laundered zero on the "neither"
+  path is 76 (CSE turns the asm's 0 input into `err`), pinned to r6 72. TS put video in the audio's member form
+  is 209.
 
 ## DSP health monitor (0x81409e0 on)
 
