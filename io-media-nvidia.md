@@ -917,14 +917,7 @@ they wait for a separate agent with a fresh approach.
   the zero stores; `__builtin_expect` on both `ntracks == 0` returns shares the epilogue; `dur + dts` in both
   sums and `(p[2] & 0x80) != 0` for the first SPS flag. Swap and flip sweeps: `nv_es_probe.cc` 394 to 357.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
-  buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked in
-  `park/nv_ps_parser.cc` (score each by copying it alone after the header): **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11, m12, hp6. `FUN_081244a0` (GetBuffer, 34 of 160 after a statement-order sweep; the rest is the tail block's schedule, and any further move of its statements is 36-112; m9's plateau sweep with hard-register shapes stays 34): the original saves r14 and allocates b r8, n r12, ok r13 with r9 free for
-  renamed temps; ours n r8, b r9, ok r12. `!NV_SUCCEEDED` on the deliver test gets that allocation (93) but turns
-  the test into `not; cmp/pz`; the original's test is `shld` with its zero reused for the stores. The draft (111)
-  tests `b->size < b->used + n` (`cmp/hs`) and sets `cur` from a `NvPsBuf *c = &bufs[i]` local whose `mem` it reloads, as
-  the original; left is the allocation above (the original also keeps `this + 0x17c` in r14 across the `alloc` call
-  and a separate one in r9 across `deliver`). Expect 0/1 on all five tests changes nothing. m3, on the 34 draft: `!NV_SUCCEEDED` on
-  either test (82, 70 after a swap sweep), `cur = b` with no `c` (35), `c` dropped or moved (100-157).
+  buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked:
   **Hard-parked.** Rounds h2, h4, h8. `FUN_081229c0` (Process: sink seek/size, the state switch 2-8 with inlined Restart, GetNeed/read/Feed loop,
   `park/nv_mpeg_ps_parser_process.cc`): first draft, ~80% normalized (1358 with `rate > start`); frame 52 against 60, and the first seek's
   failure test is a `shld` in the original (`NV_FAILED` as `(unsigned)r >> 31` folds to `cmp/pz` there).

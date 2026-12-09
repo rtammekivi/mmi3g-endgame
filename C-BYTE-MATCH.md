@@ -602,6 +602,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Stored field reused without a reload**: a 64-bit sum whose operand is still in the registers it was just stored
   from, where ours reloads it from the source object (same type, so the store may alias), adds the member just
   written: `m_pos = p->pos; ... m_end = m_pos + p->size;` (io-media-nvidia `nv_asf_src_data.cc`).
+- **One register for two values in a block gives their source order**: regrename runs before sched2, so when the
+  original reuses a register (`mov #1,r4; ... addc r4,r2; ... sts macl,r4`: a `seq++`'s 1, then `&bufs[i]`), the
+  first value's last use preceded the second's definition in the source, however far sched2 moved them apart.
+  `rno.py` shows it as "orig reg busy" on the later chain. Move the later computation below the earlier
+  statement. If that pushes a DImode temporary into `r7:r8` in local-alloc and shifts global, name the 64-bit
+  temporary (`long long q = seq++; ... b->seq = q;`) so it stays short; a two-move statement sweep then finished
+  `nv_ps_parser_get_buffer.cc` (34 to 0).
 - **64-bit value from two words with `or` against zero** (`mov #0`, then `or` per half): build it in steps,
   `unsigned long long t = f->hi; t <<= 32; t |= f->lo;`; the one-expression `(u64)hi << 32 | lo` schedules the halves
   differently (io-media-nvidia `nvma_layer_flush.cc`, 65 to 7).
