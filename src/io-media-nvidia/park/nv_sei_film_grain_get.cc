@@ -32,8 +32,9 @@ int hf_sei_get_film_grain(hf_sei *t, hf_film_grain *o)
 {
     if (!o || !t->done)
         { return 0; }
-    unsigned char p = t->fg_x_a74 && t->fg_x_bac;
-    o->present = p;
+    struct { unsigned char v; } f;
+    f.v = t->fg_x_a74 && t->fg_x_bac;
+    o->present = f.v;
     o->x_a38 = t->fg_x_a38;
     o->model_id = t->model_id;
     o->colour_desc = t->fg_colour_desc;
@@ -45,15 +46,12 @@ int hf_sei_get_film_grain(hf_sei *t, hf_film_grain *o)
     o->matrix = t->fg_matrix;
     o->blending_mode = t->blending_mode;
     o->log2_scale = t->log2_scale;
-    __asm__ volatile ("" : : "r" (t));
     for (int c = 0; c < 4; c++) {
-        o->num_intervals[c] = t->num_intervals[c];
         o->comp_present[c] = t->comp_present[c];
+        o->num_intervals[c] = t->num_intervals[c];
         o->num_values[c] = t->num_values[c];
-        __asm__ volatile ("" : : "r" (c));
     }
     for (int c = 0; c < 3; c++) {
-        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         for (int i = 0; i < 16; i++) {
             o->lower[c][i] = t->lower[c][i];
             o->upper[c][i] = t->upper[c][i];
