@@ -1401,8 +1401,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `std::vector<void*>` members matched by explicit instantiation from the SDK headers. `bool ok = hr >= 0; if (!ok)`
   gives `not; cmp/pz`; `this+124` bases are just displacement limits. The send (`nv_spy_send.cc`) passes `Data()`
   inline as the last argument, so `&order` and `n - 4` are computed before that call. Parked:
-  `FUN_0816c220` (`park/nv_spy_run.cc`: inverted block layout, ~300
-  lines). `CNvSpyServerThread` (`nv_spy_server_thread.cc`): the serializer member derives virtually from its
+  `FUN_0816c220` (`park/nv_spy_run.cc`, 120 of 288: the original hoists the `recv` and trace-object addresses, so
+  loop.c is on (154 to 137 with `-fno-loop-optimize` dropped), `s->msg` is loaded once for `Data()` and `SetSize`,
+  and the failure test is `bool bad = (unsigned)hr >> 31; if (__builtin_expect(bad, 1))` (120). Left: ours also
+  hoists the trace size `0x2000` (r14, the original's `recv` register), tests `hr` with `cmp/pz; negc` where the
+  original has `not; cmp/pz`, drops the loop test on the failure path (the original keeps `tst r9,r9` after `cont
+  = 0`) and loads `memcpy` per call where the original keeps it in r13 for both; `~hr >= 0` gives `not; cmp/pz`
+  (137), `NvTraceInit`, `-fno-builtin-memcpy`, an asm-named `memcpy` and `cont = ok`/`hr >= 0` don't help). `CNvSpyServerThread` (`nv_spy_server_thread.cc`): the serializer member derives virtually from its
   interface, which takes the alias set from every `this->` access, and the interface's inline destructor is virtual.
   The SjLj thread and diag-info handlers (`nv_spy_thread_info.cc`, `nv_spy_diag_info.cc`) need the reply behind a
   union with a char array (a plain struct gets an extra loop giv and stores `err` after the vector loads), the trace

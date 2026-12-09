@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-loop-optimize */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: memcpy=0x0804524c _Znaj=0x08044fdc atexit=0x08045b1c */
 extern "C" void *memcpy(void *d, const void *s, unsigned n);
 extern "C" int atexit(void (*f)(void));
@@ -115,8 +115,8 @@ int nv_spy_run(NvSpyThread *s)
 
     do {
         int hr = nv_spy_recv(s);
-        bool ok = hr >= 0;
-        if (__builtin_expect(!ok, 1)) {
+        bool bad = (unsigned)hr >> 31;
+        if (__builtin_expect(bad, 1)) {
             nv_trace_nop(nv_trace_get(), 3, s_bad_request);
             cont = false;
             s->sock->Close();
@@ -131,8 +131,9 @@ int nv_spy_run(NvSpyThread *s)
                 break;
             }
             cont = (s->*s->cmds[h.cmd])(&h);
-            memcpy(s->msg->Data() + 4, s->reply, 0x1084);
-            s->msg->SetSize(0x1088);
+            INvMsgBuf *m = s->msg;
+            memcpy(m->Data() + 4, s->reply, 0x1084);
+            m->SetSize(0x1088);
             nv_spy_send(s);
         }
     } while (cont);
