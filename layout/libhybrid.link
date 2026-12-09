@@ -231,6 +231,7 @@ object hgeglsort .text 00024cfc 00024d80
 object hgeglplat .text 00024d80 000253fc
 object vgmatrixmode .text 000272e0 00027328
 object vgerror .text 00027480 000274cc
+object vgset .text 000274cc 000275f4
 object vgpathquery .text 000295a8 00029b24
 object vgpaintapi .text 00029b24 0002a150
 object vgformat .text 0002a150 0002a6ec

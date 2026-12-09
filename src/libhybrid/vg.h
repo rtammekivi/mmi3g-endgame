@@ -54,8 +54,8 @@ typedef VGHandle VGPaint;
 #define VG_FILL_PATH 2
 
 extern int vgGetError(void);
-extern void vgSetf(int type, float value) __asm__("FUN_000274cc");
-extern void vgSeti(int type, int value) __asm__("FUN_00027560");
+extern void vgSetf(int type, float value);
+extern void vgSeti(int type, int value);
 extern void vgSetiv(int type, int count, const int *values) __asm__("FUN_000275f4");
 extern void vgSetfv(int type, int count, const float *values) __asm__("FUN_000276a0");
 extern float vgGetf(int type) __asm__("FUN_0002774c");
