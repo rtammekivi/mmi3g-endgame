@@ -1241,6 +1241,7 @@
 0814a200 src/io-media-nvidia/nvma_subpic_destroy.cc
 0814a980 src/io-media-nvidia/nvma_surface_clear.cc
 0814b0c0 src/io-media-nvidia/nvma_fifo_fence.cc
+0814b2c0 src/io-media-nvidia/nv_fifo_open.cc
 0814b420 src/io-media-nvidia/nvma_dev_init.cc
 0814b960 src/io-media-nvidia/nvma_fifo_gr.cc
 0814c000 src/io-media-nvidia/nvma_rgb_surf_create.cc
