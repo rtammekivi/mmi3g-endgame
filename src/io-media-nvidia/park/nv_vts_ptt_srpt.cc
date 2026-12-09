@@ -44,23 +44,23 @@ void vp_srpt::load(sr_stream *const p) throw(int)
     n = p->u16();
     p->skip(2);
     unsigned end = p->u32();
-    if (n == 0)
-        return;
-    if (__builtin_expect(n > 99, 1))
-        throw (int)0x80000043;
-    for (unsigned i = 0; i < n; i++)
-        off[i] = p->u32();
-    for (unsigned i = 0; i < n - 1u; i++)
-        ttu[i].n = (off[i + 1] - off[i]) >> 2;
-    ttu[n - 1].n = (end - off[n - 1] + 1) >> 2;
-    unsigned total = 0;
-    for (unsigned t = 0; t < n; t++) {
-        ttu[t].ptt = &ptt[total];
-        for (unsigned j = 0; j < ttu[t].n; j++) {
-            ttu[t].ptt[j].pgcn = p->u16();
-            p->skip(1);
-            ttu[t].ptt[j].pgn = p->byte();
+    if (n != 0) {
+        if (__builtin_expect(n > 99, 1))
+            throw (int)0x80000043;
+        for (unsigned i = 0; i < n; i++)
+            off[i] = p->u32();
+        for (unsigned i = 0; i < n - 1u; i++)
+            ttu[i].n = (off[i + 1] - off[i]) >> 2;
+        ttu[n - 1].n = (end - off[n - 1] + 1) >> 2;
+        unsigned total = 0;
+        for (unsigned t = 0; t < n; t++) {
+            ttu[t].ptt = &ptt[total];
+            for (unsigned j = 0; j < ttu[t].n; j++) {
+                ttu[t].ptt[j].pgcn = p->u16();
+                p->skip(1);
+                ttu[t].ptt[j].pgn = p->byte();
+            }
+            total += ttu[t].n;
         }
-        total += ttu[t].n;
     }
 }

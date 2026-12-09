@@ -61,6 +61,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`cmp/eq` operand order**: fold's `tree_swap_operands_p` strips casts and moves a bare variable to the second
   operand, so `(unsigned short)h == g.f` and `g.f == (unsigned short)h` both compare `(g.f, h)`. The original's
   `(h, g.f)` order is a variable on the right: `unsigned short b = g.f; if ((unsigned short)h == b)` (bt_coreRxTask).
+- **Each test against the decompile**: a draft condition that GCC cse's into the same compare can still steer
+  block layout. A guard written as `cur <= 0` where Ghidra shows `a != cur` (the earlier `a == cur && b == on`
+  return makes them equal) was 211 of 368; Ghidra's test and arm order was 125 (`nv_nav_spu.cc`). An early-out
+  that Ghidra shows inside one arm (`if (r) { clamp; if (empty) return 1; }`) placed after the join instead
+  changes the layout and size (`nvma_bsurf_upload.cc`, 241 to 200).
 - **`static` linkage in the same TU**: GCC 3.3's `mark_constant_function()` automatically infers `pure`/`const` on already-defined `static` functions. Without `static`, `calls.c` assumes a nested call can clobber addressable stack locals (`&x, &y`) and hoists them into callee-saved registers before the call (e.g. making `HWGDrawable_getFadeWidth` `static` eliminated an extra `r13` save and matched `HWGDrawable_drawShadow` byte for byte).
 
 ## 4. Read C idioms directly from SH-4 patterns
