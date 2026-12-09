@@ -1043,6 +1043,7 @@
 08128c40 src/io-media-nvidia/nv_ps_stream_sys_header.cc
 08128ce0 src/io-media-nvidia/nv_ps_stream_seq_header.cc
 081297e0 src/io-media-nvidia/nv_ps_stream_pts.cc
+08129900 src/io-media-nvidia/nv_ps_stream_mpeg1_header.cc
 08129bc0 src/io-media-nvidia/nv_ps_stream_mpeg2_header.cc
 08129d80 src/io-media-nvidia/nv_h264dec_ctor.cc .gcc_except_table=0837c36a
 0812a960 src/io-media-nvidia/nv_h264dec_init.cc
