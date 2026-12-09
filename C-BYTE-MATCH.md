@@ -3856,5 +3856,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **Null checks of simple parameters that stay branches**: `if (a == NULL || b == NULL)` on two register parameters
   folds into `tst; movt; tst; movt; or`, and `while (n != NULL && rc == 0)` into the `negc` form. An original with
   `bt.s`/`bf` per test is `if (a == NULL) rc = 1; else if (b == NULL) rc = 1; else { ... }` (libtools'
-  `StarRec_LL_*`); a test through memory (`*out != NULL`) never folds. A `mov rX,r3` in the `bt.s` slot of a
+  `StarRec_LL_*`), while the or-form is `StarRec_DynArray_Get`'s plain `||`: try both; a test through memory
+  (`*out != NULL`) never folds. A `mov rX,r3` in the `bt.s` slot of a
   data compare, with r3 the result, is `if (n->data == data) res = n; else ...`, not `res = n` before an `!=` test.

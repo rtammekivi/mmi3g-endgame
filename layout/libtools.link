@@ -519,6 +519,8 @@ export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
 object @fixtypes .data 00081dcc 00081dcc
 object @fixtypes_end .data 00081ddc 00081ddc
 object linked_list .text 0001d750 0001ddec
+object bitarray .text 00029268 00029400
+object dynarray .text 000294c8 0002971c
 object adler32 .text 0002e4cc 0002e5ec
 object compress .text 0002e5ec 0002e6c8 .rodata 00079724 0007972c
 object crc32 .text 0002e6c8 0002e9ac .rodata 0007972c 0007b72c
