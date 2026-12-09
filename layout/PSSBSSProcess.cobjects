@@ -498,6 +498,7 @@
 08076f98 src/PSSBSSProcess/ObjectAccessCore_ObjType_IsExisting.c
 08077004 src/PSSBSSProcess/ObjectAccessCore_CmplxType_GetName.c
 08077100 src/PSSBSSProcess/ObjectAccessCore_OICmplx_GetCount.c
+08077254 src/PSSBSSProcess/ObjectAccessCore_OICmplx_Add.c
 0807766c src/PSSBSSProcess/ObjectAccessCore_OICmplx_GetIDs.c
 080778b8 src/PSSBSSProcess/ObjectAccessCore_OICmplx_Get.c
 08077aa0 src/PSSBSSProcess/ObjectAccessCore_OICmplx_SetField.c

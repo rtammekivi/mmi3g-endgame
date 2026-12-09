@@ -296,15 +296,6 @@ and GPhoneLoader_Poll.
   through `core ? ... : 0` for LastInsertRowid, GetTable and MutexSignal (after the entry `core == 0` test), and spills
   `id` and `q` where ours spills `&res`. Written as ternaries, GCC folds them; an inlined static helper for the rowid
   query and declaration orders tried.
-- ObjectAccessCore_OICmplx_Add (08077254, C in out/wip/unpark-pss-a19, 4 aligned lines, one halfword short): the
-  field struct is 0x108 bytes (`name[256]`, `fieldType` at 0x104, as in ObjectAccessCore_CmplxType_GetFields; the old
-  draft's 108/104 were the hex `mov.w` words read as decimal), and with it the loops come out right without any
-  strength-reduction trick. `rowid = 0` after `err = 0` (not at its declaration) gives the four prologue zero stores
-  from their own `mov #0,r1`. Left: the `ret = 4` block (GetFields != 1 or count mismatch) is `mov #4,r9; bra; mov.l
-  @(28,r14),r4` in the original (dbr stole the `flds` load from the jump target) where ours puts `mov #4,r9` in the
-  `bra` slot; in our `.mach` dump a `block_branch_redirect` sits between the set and the jump. Split/merged
-  `ret = 4` tests, `nflds != nvalues`, `flds = 0` after the free (right length, but an extra store) and the
-  one-flag sweep (`-fno-thread-jumps` 137 raw/5 aligned) don't give it.
 - PB_GcfMsgMgr_Call_GetPhonebookCB (08055794, C in out/wip/pss-low8, sPhonebook_GetPhonebook and
   sPhonebook_GetSortId inlined): the original keeps `sortId` in a frame slot (@8, written through `&sortId` in r12
   for JAPAN/CHINA/KOREA, so the frame is 36 bytes) and spills GetSortId's `ret` (@32); ours turns `sortId` back
