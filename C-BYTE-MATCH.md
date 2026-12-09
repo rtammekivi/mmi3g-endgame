@@ -1346,6 +1346,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   The opposite case: identical failure sibcalls (`return fail(t->get()->core(), r);`) where the original
   recomputes a base (`this + 0x33c`) after a call that ours keeps live from the entry are written out per site,
   not shared through `goto fail` (io-media-nvidia `nv_vplay_load.cc`, 53 to 0).
+  A shared fail block whose argument the original keeps in r0 from several calls: each call's result in its own
+  local, copied into one r0-pinned `r` only on the failure path (`int r2 = f(); if (NV_FAILED(r2)) { r = r2; goto
+  fail; }`), and an `out:` tail that sets the shared `ret` and jumps back to `return ret` (`mov #1,r1` before
+  the `mov r1,r0` exit) instead of returning its own constant (io-media-nvidia `nv_ps_src_process.cc`, 77 to 0).
   The candidates exclude the chain's own register, every register live inside it and, for a chain still open at a
   call, every call-used one. A call address in r0 before regrename (local-alloc ties a single-use address load to
   the call's r0 result) is still open at the call, so it only moves to a free call-saved register (oldest tick) and

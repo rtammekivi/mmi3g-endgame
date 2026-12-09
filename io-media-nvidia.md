@@ -427,13 +427,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   more slot) and `&n` in r14 where the original has r12. `*const` parameters, a `bool` flag and local order don't help. TS seek (`nv_ts_seek.cc`) needs
   `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. TS process (`nv_ts_process.cc`) copies the
   `parse` arguments to locals before `i.err = 0`, and its `out:` notify tail sits inside the `if (i.eof)` arm.
-- `FUN_080ebb60` (PS trick-play process, `src/io-media-nvidia/park/nv_ps_src_process.cc`): blocks match; the original
-  keeps `r` in r0 into the shared fail block and returns through r1, ours copies to r2 and returns in r0. Member form,
-  per-site Fail blocks and flags don't help. The draft (77 of 272) returns through `int ret` (`ret = 0` for
-  0x80000012, else `ret = 1` and the fail test), which gives the `mov #0,r1`/`mov #1,r1`/`mov r1,r0` tail, and
-  stores `cur`/`mode`/`limit` after the backward loop's `break`; left: the seek result copied to r2 before
-  its `shld` test and the limit constants in scratch registers where the original hoists them into r11/r12.
-  `do`/`while` and a per-site fail call don't help.
 - `FUN_080ec280` (PS put packet: SCR drift offset, PTS scaling, trick-play I-frame scan for `00 00 01 b3`/picture
   type, `src/io-media-nvidia/park/nv_ps_src_put.cc`): flow and block order match, ~410 halfwords of register choices.
   The original keeps `s` in r13 and the packet in r14 and spills `s + 0xd3c` (4-byte frame); ours has no frame. In
@@ -670,6 +663,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `i * 8` shifts, `+=`, `do`/`while` forms, a shift local, `p[i]`, an `int` counter and eight outer-loop shapes.
   `NvAStr::p` must be `const char *` so it doesn't alias `cur`. No closer either: `v` declared outside the loop,
   `for (; n != 0; n--)`, `q += 8` after an in-place swap, `n > i` in the byte loop or any compare operand flip.
+  The matched ReadDWords unit (`nv_asf_parser_dwords.cc`) taken verbatim with `unsigned long long` is 16 (its
+  `NvRead(p, v, n = sizeof(T))` with `i * 8`, no dummy), and a hard-register pin of any local (r0-r14) is no closer.
 - NV ES demux (`NvEsDmx`, `nv_es_*.cc`): `NvEsInfo` (88 bytes) at 0, name 0x58, need_hdr 0x70, mode 0x84, per-stream
   obj 0x90, rate 0xa0 (float), type 0xa8 (5 = closed), eos 0xc0, pos 0xd0. `Reset()` needs `throw()` or the ctor gets
   SjLj. Read (`nv_es_demux_read.cc`) needs `__builtin_expect(need_hdr != 0, 1)` on both flags, or `p` and
@@ -1004,8 +999,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `operator->()` local for the `len` or `pts` site and an early `!has_pts` return stay at 2 (one is 69). Parse: the
   original's first `not` takes r7, so its block is renamed after the loop body; `while (NV_SUCCEEDED(r =
   sync(p)))` renames it last but moves the other picks (21), `do`/`while` 20, expects on either unchanged. mpa
-  start without `*const` is 13. PS
-  trick-play process with the `out:` tail in the second `done` arm is 145.
+  start without `*const` is 13.
 - Tried with the regrename source (b17): TS put audio's tick reading above does not hold. The `fprintf` chain is in r0
   before regrename (local-alloc ties the single-use address load to the call's r0 output), so it is still open at the
   call and needs a call-saved register: r0 survives only as "no available registers" (as at the 0x80ea2e0 assert,

@@ -768,6 +768,7 @@
 080eae00 src/io-media-nvidia/nv_src_e_thunks.cc
 080eb040 src/io-media-nvidia/demux_mpgps_ctor.cc .gcc_except_table=0837bc38
 080eb720 src/io-media-nvidia/nv_ps_src.cc
+080ebb60 src/io-media-nvidia/nv_ps_src_process.cc
 080ebd80 src/io-media-nvidia/nv_ps_src_b.cc
 080ebe40 src/io-media-nvidia/nv_ps_src_set_speed.cc
 080ebfa0 src/io-media-nvidia/nv_ps_src_io.cc
