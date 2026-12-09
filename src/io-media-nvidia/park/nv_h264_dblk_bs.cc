@@ -97,6 +97,8 @@ void ge_bs_mb(ge_dblk *d0, int mb)
     } bs;
     register ge_bsf *lv __asm__("r14") = &d->l[0].e[0].f;
     ge_bsf *lh = &d->l[1].e[0].f;
+    __asm__ ("" : "+m" (lh));
+    __asm__ ("" : "+m" (lh));
     ge_sub *s;
 
     int field, left, top;
@@ -160,6 +162,7 @@ void ge_bs_mb(ge_dblk *d0, int mb)
                 n += 4;
             else {
                 unsigned char *f = d->l[0].e[e].f.f;
+                __asm__ ("" : "+m" (f));
                 for (int j = 0; j < 4; j++) {
                     int q = GE_BLK(e, j);
                     if (s->info[mb].mode != 1) {
@@ -194,6 +197,7 @@ void ge_bs_mb(ge_dblk *d0, int mb)
             }
         } else {
             unsigned char *f = d->l[1].e[0].f.f;
+            __asm__ ("" : "+r" (f));
             for (int j = 0; j < 4; j++) {
                 int q = GE_BLK(j, 0);
                 if ((s->mbt[top].cbp >> ge_top_blk[q]) & 1 || (s->mbt[mb].cbp >> q) & 1) {
@@ -214,6 +218,7 @@ void ge_bs_mb(ge_dblk *d0, int mb)
             n += 4;
         else {
             unsigned char *f = d->l[1].e[e].f.f;
+            __asm__ ("" : "+r" (f));
             for (int j = 0; j < 4; j++) {
                 int q = GE_BLK(j, e);
                 unsigned char v = 3;
@@ -241,6 +246,7 @@ void ge_bs_mb(ge_dblk *d0, int mb)
 
     if (d->l[0].e[0].f.b.on) {
         int qp = (s->info[left].qp + s->info[mb].qp + 1) >> 1;
+        __asm__ ("" : "+r" (qp));
         int ib = ge_clip51(qp + boff);
         int ia = ge_clip51(qp + aoff);
         int iu, iv;
@@ -268,6 +274,8 @@ void ge_bs_mb(ge_dblk *d0, int mb)
     if (d->l[1].e[0].f.b.on) {
         int qp = (s->info[top].qp + s->info[mb].qp + 1) >> 1;
         int ia = ge_clip51(qp + aoff);
+        __asm__ ("" : "+r" (ia));
+        __asm__ ("" : "+r" (ia));
         int ib = ge_clip51(qp + boff);
         int iu, iv;
         d->l[1].a0 = ge_ab_tab[0][ia];
@@ -307,6 +315,7 @@ void ge_bs_mb(ge_dblk *d0, int mb)
         d->c[0].u.b = d->c[1].u.b = ge_ab_tab[1][ib];
         iv = ge_clip51(qp + aoff);
         ib = ge_clip51(qp + boff);
+        __asm__ ("" : "+m" (ib));
         d->c[0].v.a = d->c[1].v.a = ge_ab_tab[0][iv];
         d->c[0].v.b = d->c[1].v.b = ge_ab_tab[1][ib];
         for (int k = 4; k < 16; k++) {

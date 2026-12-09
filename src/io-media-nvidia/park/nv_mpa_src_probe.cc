@@ -104,6 +104,7 @@ int nv_mpa_src_probe(NvMpaSrc *s)
         return 0x80000010;
     unsigned long long got;
     r = nv_ev_read_at(s->ev, io->start, buf.p, s->hdr.f.len, &got);
+    __asm__ ("" : "+r" (r));
     if (NV_FAILED(r))
         return r;
     s->has_vbri = nv_mpa_vbri(s->vbri, &s->hdr, buf.p);

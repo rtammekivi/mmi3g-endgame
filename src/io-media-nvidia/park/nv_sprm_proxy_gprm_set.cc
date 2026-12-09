@@ -63,6 +63,7 @@ int pv_proxy::run(int op, int b, int c, unsigned short w, int imm, int r)
             v = pv_sprm_of(title()->disc())->get(r);
     }
     unsigned short g = gprm(b);
+    __asm__ ("" : "+r" (g));
     int res;
     switch (op) {
     case 1:

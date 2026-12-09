@@ -54,8 +54,10 @@ struct CNvH264PredVP1 {
 int CNvH264PredVP1::get(int f, int n, int idx, unsigned char **pp, int *pn)
 {
     hd_ring *r = &ring[idx];
+    __asm__ ("" : "+r" (r));
     unsigned need = 0x480;
     unsigned lim = 0x400;
+    __asm__ ("" : "+r" (lim));
     if (!f) {
         need = n * 36;
         lim = 0x200;
@@ -85,6 +87,7 @@ int CNvH264PredVP1::get(int f, int n, int idx, unsigned char **pp, int *pn)
         hist[4] = 0;
         hist[3] = 0;
         rc = m172->open(&r->id, &r->base, &r->avail);
+        __asm__ ("" : "+m" (rc));
         r->cnt = 0;
         r->wr = 0;
         if (hd_ok(rc)) {

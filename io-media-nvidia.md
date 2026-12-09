@@ -10,7 +10,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 than the entries below: `nv_ts_open.cc` 83, `nv_rm_mmap.cc` 95, `nv_file_stream.cc` 98/102,
 `nv_h264_cabac_coef.cc` 71, `mp4_track_add_udta.cc` 76, `nvma_ring_wait.cc` 39, `nv_h264_cabac_resid8.cc` 119,
 `nv_h264_mb_nbr_frame.cc` 90, `nv_h264_nbr_a.cc` 120, `nv_h264_nbr_b.cc` 139, `nv_ats_error.cc` 123. A swap and
-flag sweep after it moved none of the first four.
+flag sweep after it moved none of the first four. h4 ran the greedy laundering sweep (to convergence) and a
+`volatile`-parameter sweep over the high-range drafts: `nv_vp1_get.cc` 129, `nv_ps_stream_mpeg1_header.cc` 165,
+`nv_h264_cabac_cbf_cac.cc` 154, `nvti_atapi_command.cc` 187, `nvrm_control.cc` 188/277, `nv_nav_spu.cc` 109,
+`nvma_subpic_upload.cc` 117, `nv_spu_render_rle.cc` 253, `nv_h264p_mb_pred_cabac.cc` 273, `nv_ps_src_put.cc` 387,
+`nv_mpa_src_probe.cc` 412, `nv_sprm_proxy_gprm_set.cc` 518, `nv_gdc_frame_i16.cc` 586,
+`nv_mpeg_ps_parser_process.cc` 1148, `nv_mpeg_ps_parser_seek_time.cc` 1529, `nv_h264_dblk_bs.cc` 1683,
+`nv_h264_dblk_filter_mbaff.cc` 2214 (a `volatile` parameter), and 1-2 fewer in five others. The store-across-call
+audit flags most of these drafts, but nearly all flagged tokens are stack-slot offsets shifted by a different frame
+layout, not stores on the other side of a call.
 
 ## Code shared with other binaries
 
@@ -2878,10 +2886,15 @@ flag sweep after it moved none of the first four.
 - A sub-struct base (`this + 0x33c`) that the original recomputes after a call where ours keeps it live from the
   entry: each failure site is its own `return fail(...)` rather than a shared `goto fail` (`nv_vplay_load.cc`).
 - Parked in `park/`: `nv_vplay_find.cc`
-  (`FUN_08207440`, 140) and `nv_vplay_span.cc` (`FUN_08209340`, 162) (path loop register allocation; the original loads `ctl`'s vptr
+  (`FUN_08207440`, 140) and `nv_vplay_span.cc` (`FUN_08209340`, 94) (path loop register allocation; the original loads `ctl`'s vptr
   right after `ctl()`, which a C-style vtable local reproduces with the first 40 insns, but only in a single-exit form
   that is 16 halfwords short (116); with the separate `a == 5` return it is 183-188; the name
-  builders are `void` and the check takes three arguments, as their definitions). SjLj ctors and seven large functions are left in asm.
+  builders are `void` and the check takes three arguments, as their definitions). h4: `e` is a `volatile`
+  parameter (the original stores `e - c` back to its incoming slot and reloads it), which with the vtable local and
+  the separate `a == 5` return gives the frame and the first 0x4e bytes (112); `*volatile` on `start` and `end` too
+  gives 94 but loads `start` early. Left: the title and `a == 5` arms don't crossjump their `*start` and `*end`
+  stores into the shared tails (the original reaches them with `start` in r2 and the sum in r1, and keeps `r15 + 64`
+  in r9 across the `a == 5` calls); `*end` spellings and dropping `-fno-strict-aliasing` don't move it. SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
   `return 0` comes after the `try`/`catch`. Inside the `try` g++ expands the cleanup before the result move and the

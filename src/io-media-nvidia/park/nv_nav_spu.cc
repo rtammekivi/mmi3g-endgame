@@ -54,6 +54,7 @@ int gn_set_spu(char *p, unsigned a, int b)
         return 0;
     }
     unsigned n = gn_spu_count(gn_f(p)->f6());
+    __asm__ ("" : "+m" (n));
     if (a != cur) {
         if (a != 63 && (a >= n || !gn_pg_valid_spu(gn_pg(p), a)))
             return gn_err(p, 0x80000037);
@@ -62,6 +63,7 @@ int gn_set_spu(char *p, unsigned a, int b)
         return gn_apply_spu(p);
     }
     int e = gn_f(p)->f3()->f17(b);
+    __asm__ ("" : "+m" (e));
     if (!e) {
         void *h = gn_spu_attr(gn_f(p)->f6(), a);
         gn_f(p)->f2()->f15(a, n, b, h);

@@ -150,6 +150,7 @@ int nv_ps_src_put(NvPs *s, NvPsPkt *p)
         }
     }
     int r = 0;
+    __asm__ ("" : "+m" (r));
     if (p->kind == 0) {
         r = s->o.ctl->vt->video(s->o.ctl, s->ptr.m_pT);
         s->skip = r != (int)0x80000012;

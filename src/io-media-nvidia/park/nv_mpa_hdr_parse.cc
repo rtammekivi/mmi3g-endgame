@@ -85,6 +85,7 @@ int nv_mpa_hdr_parse(NvMpaHdr *const h, unsigned char *buf)
         return 0;
     }
     int lsf = h->version != 3;
+    __asm__ ("" : "+r" (lsf));
     int l = 3 - h->layer;
     h->samplerate = nv_mpa_srate[h->version][h->srate];
     h->channels = h->mode == 3 ? 1 : 2;

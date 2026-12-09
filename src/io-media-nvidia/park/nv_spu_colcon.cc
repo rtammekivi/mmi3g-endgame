@@ -39,6 +39,7 @@ int gk_colcon(gk_r *r, gk_ent *e)
             return 0;
         unsigned char *p = &e->data[off];
         unsigned y = (p[0] & 3) << 8 | p[1];
+        __asm__ ("" : "+r" (y));
         n = p[2] >> 4;
         off += 4;
         yend = (p[2] & 3) << 8 | p[3];

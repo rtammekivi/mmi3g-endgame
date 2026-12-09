@@ -90,6 +90,7 @@ int nvma_subpic_upload(nvma_subpic *s, const nvma_rect *rect, unsigned int fourc
     switch (fourcc) {
     case 0x34344941:
         src += (r.y0 - rect->y0) * pitch + (r.x0 - rect->x0);
+        __asm__ ("" : "+r" (src));
         dev->upload8(s, fourcc, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0,
                      src, pitch);
         break;
@@ -104,6 +105,7 @@ int nvma_subpic_upload(nvma_subpic *s, const nvma_rect *rect, unsigned int fourc
     default:
         nvma_error = 0x12d;
         ret = 0;
+        __asm__ ("" : "+r" (ret));
         break;
     case 0x56555941:
         src += (r.y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4;

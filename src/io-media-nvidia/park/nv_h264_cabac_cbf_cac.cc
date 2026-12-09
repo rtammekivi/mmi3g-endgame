@@ -104,6 +104,7 @@ int ga_cbf_chroma_ac(ga_parser *p, const int n, int k)
         } else
             B = c->nb.top;
         int ib = n ^ 2;
+        __asm__ ("" : "+r" (ib));
         if (A >= 0) {
             ga_mb *ma = &c->nb.mbs[A];
             if (c->blks[ma->blk].flags & 8)

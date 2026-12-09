@@ -87,6 +87,7 @@ void fy_mb_pred_cabac(fy_parser *p, unsigned int t)
 {
     if (t == 0 || fy_part_pred(t, 0) == 5) {
         fy_ctx *c = &p->ctx;
+        __asm__ ("" : "+r" (c));
         if (fy_part_pred2(t, 0, c->sub.cur_flags->flags & 16) == 3) {
             for (int i = 0; i < 16; i++) {
                 c->sub.cur_res->prev4[i] = fy_pred_flag(p);

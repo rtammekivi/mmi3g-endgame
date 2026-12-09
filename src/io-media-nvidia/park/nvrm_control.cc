@@ -82,6 +82,7 @@ int nvrm_query(int id, int dev, unsigned cmd, unsigned *p)
     if (size > 0x3b8)
         return 5;
     nvrm_client *c = nvrm_find(id, dev);
+    __asm__ ("" : "+r" (c));
     if (!c)
         return 2;
     switch (cmd) {
@@ -114,6 +115,7 @@ int nvrm_query(int id, int dev, unsigned cmd, unsigned *p)
                 switch (p[0] & 0xf7ffffff) {
                 case 18: case 19: case 20:
                     n = 0;
+                    __asm__ ("" : "+m" (n));
                     break;
                 case 29:
                     n = 4;
@@ -155,6 +157,7 @@ int nvrm_program(int id, int dev, unsigned cmd, unsigned *p)
     if (size > 0x3b8)
         return 5;
     nvrm_client *c = nvrm_find(id, dev);
+    __asm__ ("" : "+r" (c));
     if (!c)
         return 2;
     switch (cmd) {
@@ -176,6 +179,7 @@ int nvrm_program(int id, int dev, unsigned cmd, unsigned *p)
     int err = nvrm_xfer(c->fd, 0xc3c80525, &m, data, extra + size, p, size);
     if (err == 0) {
         err = m.status;
+        __asm__ ("" : "+r" (err));
         if (err == 0) {
             if (cmd == 8) {
                 p[2] = a;

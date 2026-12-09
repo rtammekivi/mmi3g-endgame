@@ -511,6 +511,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`const int x`), which the greedy `*const` sweep over pointer parameters misses (io-media-nvidia
   `nv_vp1_dxva2_decode.cc`; `const unsigned addr` likewise put a SjLj call's argument load ahead of the call-site
   store in `park/conn_cache_get.cc`).
+- **A stack parameter updated in its incoming slot**: `e -= c` stored back to the argument slot and the slot reloaded
+  for the next use (`sub r14,r8; mov.l r8,@(4,r12); ... mov.l @(4,r12),r14`), never held in a register, is a
+  `volatile` parameter (`volatile unsigned int e`). Ours copies it into a callee-saved register at entry, which
+  takes the register the original gives another value and spills that one to a new slot instead, so the frame is
+  4 bytes larger (io-media-nvidia `park/nv_vplay_span.cc`, 162 to 112; `*volatile` on the two pointer stack
+  parameters after it, 94).
 - **Two arms' tails shared from the call on**: two cleanup paths whose different call setups (`close(fd)`,
   `fclose(fp)`) jump into one `jsr @r0` and `return` store, with one shared `return 0` block, where ours keeps
   each arm's tail and ce3 hoists the `return 0` store into each test: the arms end in one `return 0;` after the

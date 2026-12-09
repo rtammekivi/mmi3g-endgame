@@ -61,6 +61,7 @@ int gr_render_rle(gr_render *r)
             k = 16;
         }
         bits <<= k;
+        __asm__ ("" : "+r" (bits));
         n += k;
         if (__builtin_expect(x + run > w, 0))
             run = w - x;

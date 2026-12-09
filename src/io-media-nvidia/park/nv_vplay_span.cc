@@ -82,14 +82,15 @@ unsigned int gl_len_b(int m) __asm__("FUN_08267f80");
 unsigned int gl_len_c(int m) __asm__("FUN_08267f60");
 
 int gl_dev_span(gl_Dev *d, int a, int b, unsigned int c, unsigned int e, unsigned int *start, unsigned int *end) __asm__("FUN_08209340");
-int gl_dev_span(gl_Dev *d, int a, int b, unsigned int c, unsigned int e, unsigned int *start, unsigned int *end)
+int gl_dev_span(gl_Dev *d, int a, int b, unsigned int c, volatile unsigned int e, unsigned int *volatile start, unsigned int *volatile end)
 {
     char dir[28];
     unsigned int qa;
     unsigned int qb;
     gl_Ctl *ctl = d->get()->ctl();
+    int (**vt)(gl_Ctl *, const char *, unsigned int *, unsigned int *) = *(int (***)(gl_Ctl *, const char *, unsigned int *, unsigned int *))ctl;
     gl_path_dir(dir, gl_play_dir(d->get()->play()), d->title);
-    ctl->query(gl_path_str(dir), &qa, &qb);
+    vt[7](ctl, gl_path_str(dir), &qa, &qb);
     if (a == 5) {
         *start = qa + c;
         *start += gl_len_c(gl_media_b(d->get()->media()));

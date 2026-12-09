@@ -86,6 +86,8 @@ struct CNvMpegPsParser {
 int CNvMpegPsParser:: Process(void *a)
 {
     unsigned n = 0;
+    __asm__ ("" : "+m" (n));
+    __asm__ ("" : "+r" (n));
     unsigned used = 0;
     int r = 0;
 
@@ -216,8 +218,10 @@ int CNvMpegPsParser:: Process(void *a)
         r = flags.GetNeed(&n);
         if (NV_SUCCEEDED(r) && n) {
             unsigned avail = cur_end - (cur_data + cur_off);
+            __asm__ ("" : "+m" (avail));
             if (n > avail || (state != 5 && state != 1))
                 n = avail;
+                __asm__ ("" : "+r" (n));
             if (n) {
                 r = sink->vt->at_end(sink, a);
                 if (r) {

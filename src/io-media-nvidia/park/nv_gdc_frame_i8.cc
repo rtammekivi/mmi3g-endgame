@@ -131,6 +131,7 @@ void hd_frame_i8(hd_gdc *g)
         }
         for (k = 0; k < 4; k++) {
             int y = (k >> 1) * 4;
+            __asm__ ("" : "+r" (y));
             int x = (k & 1) * 4;
             if ((g->q.mb->ac[c] >> k) & 1) {
                 g->q.xf->scan4(g->q.slc->coefc[c * 4 + k], b, g->q.slc->lossless != 0);
