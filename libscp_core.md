@@ -67,6 +67,15 @@ generated from the firmware file.
   tail-call is `int` with no return.
 - A variable outside the unit's span is `extern T x __asm__("d_<addr>") __attribute__((visibility("hidden")))`; a
   `.rodata` span end is rounded up to 4.
+- A store through a `void *` field followed by a load of a field that the original loads after it keeps the order only when
+  both have the same type (`NItem.name` as `void *` next to `*out = n->payload;`); a `char *` name is hoisted into the
+  `bsrf` slot.
+- `ret = rc;` ahead of `if (rc != 0)` puts the `mov r10,r9` into the guard's `bt.s` slot; inside the block it follows the
+  test.
+- A string pool shared between functions of one unit sits in the first object's `.rodata` span; a later object that is not
+  adjacent reads it as `extern const char k[] __asm__("d_<addr>") __attribute__((visibility("hidden")))`.
+- A callee that is `static` in `gcfrouter.c` and called from another object gets a public alias
+  (`sGCFRouter_FindChannelPub`) declared in the caller with an `__asm__` name.
 
 ## Parked
 
@@ -122,3 +131,23 @@ generated from the firmware file.
   field store order differs.
 - `FUN_0002ccb0` / `FUN_0002cc00` (register update/set calling `FUN_000313f8`): the original keeps zero in `r11` for the
   stack args and has `mov #1,r0` in the guard slot with zero in `r0` for the local; ours matches neither.
+- `PaCo_ReleaseSamplesForChannel` (`0x254a4`): logic matches (`FUN_00024bb8` release under the mutex, `totals[channel - 1]
+  += amount`, `x == NULL ? state == 0 : state != 0` guard), but `ret` takes `r10` and `channel` `r9` where the original has
+  `r9`/`r10`; the ternary guard, a nested `x == NULL &&` / `x != NULL &&` chain and `__asm__ ("" : "+r" (ret))` did not
+  swap them.
+- `FUN_0000e1b8` (`csv field`, calls `FUN_0000e0f8(o, prefix, key, outA, outB)`, then walks `*outA` for the `idx`-th
+  comma separated field and returns it through `outA`/`outB`): the draft with a `done` flag has the right blocks but `ret`
+  sits in `r5` and the counters in `r4`/`r9`, where ours put them in callee-saved registers; the original's `*pp = NULL;
+  *len = 0;` at the end is a `clrt; movt r0` zero.
+- `SpeechApiServer_Run` (`0x38130`): matches except that the original has `ret` in `r11` with a `mov r9,r10` copy of
+  the server loaded from for `data`, and the `mov #5,r1` failure flag set ahead of the load; ours has `ret` in `r10`
+  and `srv` in `r11` (`srv` declared first, `__asm__ ("" : "+r" (srv))` and a `goto` out of the loop tried).
+- `FUN_00032400`, `FUN_00032cc4`, `FUN_000335b4`, `FUN_000342c4` (`ISGcfGdm`/`ISSpm`/`ISPrompter`/`ISRecognizer`
+  version/check senders: mutex, `GCFStruct_Init`, two `GCFStruct_AddGCFAddr` with the service name and the message name,
+  type `3`, value copied from the service, `CDispatcher_SendGCFStruct2Router`, free on failure): the draft with `rc`
+  assigned to `ret` before `if (rc != 0)` has every block; the original issues `mov #0,r9` ahead of `mov r4,r8` in the
+  prologue and has the `pending = 0` store in the `bf.s` slot ahead of the `GCFStruct_Init` address load; ours puts the
+  store after it (declaration order of `ret`/`rc`/`gcf` and the order of the `gcf = NULL` / `pending = 0` stores did not
+  move it).
+- `FUN_0000c0e0`, `FUN_0000c230` (hash list add/remove by name through `FUN_0000be80`/`FUN_0000beac`): not tried beyond
+  reading; the removal has the `negc` chains of a `n != NULL && found == 0` loop with a carried `prev`.
