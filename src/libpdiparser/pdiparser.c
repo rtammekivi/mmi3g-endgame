@@ -3439,17 +3439,6 @@ ok:
                     }
                     first = 0;
                     break;
-                case 38:
-                case 39:
-                case 42:
-                case 43:
-                case 44:
-                    if (pdi_properties[40].hook != NULL)
-                        pdi_properties[40].hook();
-                    first = 0;
-                    stop = 0;
-                    ret = 0;
-                    break;
                 case 40:
                     if (pdi_properties[40].hook != NULL)
                         pdi_properties[40].hook();
@@ -3475,6 +3464,17 @@ ok:
                     id2 = -1;
                     PDI_ToUpper(v->text, v->len);
                     PDI_ParamId(v->text, &id2);
+                    first = 0;
+                    stop = 0;
+                    ret = 0;
+                    break;
+                case 38:
+                case 39:
+                case 42:
+                case 43:
+                case 44:
+                    if (pdi_properties[40].hook != NULL)
+                        pdi_properties[40].hook();
                     first = 0;
                     stop = 0;
                     ret = 0;
