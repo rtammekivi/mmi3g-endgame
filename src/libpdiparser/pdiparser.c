@@ -1401,15 +1401,15 @@ static __inline__ void PDI_SkipBlankLines(char *buf, int fill, char **pos, int *
                     *len = fill - i;
                 }
                 switch (buf[i]) {
+                case '\r':
+                    cr++;
+                    break;
                 case '\n':
                     if (cr == 1) {
                         nl++;
                         wait = 1;
                         cr = 0;
                     }
-                    break;
-                case '\r':
-                    cr++;
                     break;
                 case '\t':
                 case ' ':
@@ -1470,22 +1470,6 @@ static __inline__ int PDI_ScanGroup(char *p, int n, char **group, int *grouplen,
             cr = 1;
             (*grouplen)++;
             break;
-        case '.':
-            *pos = p + i;
-            *len = n - i;
-            return 0;
-        case ':':
-            *grouplen = 0;
-            *group = NULL;
-            return 0;
-        case ' ':
-        case '\t':
-            if (nl == 1) {
-                nl = 0;
-                ws++;
-            }
-            (*grouplen)++;
-            break;
         case '\n':
             (*grouplen)++;
             if (cr != 0) {
@@ -1498,6 +1482,22 @@ static __inline__ int PDI_ScanGroup(char *p, int n, char **group, int *grouplen,
                     wait = 2;
             }
             break;
+        case ' ':
+        case '\t':
+            if (nl == 1) {
+                nl = 0;
+                ws++;
+            }
+            (*grouplen)++;
+            break;
+        case '.':
+            *pos = p + i;
+            *len = n - i;
+            return 0;
+        case ':':
+            *grouplen = 0;
+            *group = NULL;
+            return 0;
         default:
             cr = 0;
             ws = 0;
@@ -1548,27 +1548,10 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
     *len = n;
     for (i = 0; n > i; i++) {
         switch (p[i]) {
-        case ' ':
-        case '\t':
-            if (lines == 1) {
-                lines = 0;
-                ws++;
-            }
-            (*namelen)++;
-            break;
         case '\\':
             esc = 1;
             (*namelen)++;
             break;
-        case ':':
-        case ';':
-            if (esc != 0) {
-                (*namelen)++;
-                break;
-            }
-            *pos = p + i;
-            *len = n - i;
-            return 0;
         case '\r':
             cr = 1;
             (*namelen)++;
@@ -1595,6 +1578,23 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
                 wait = 1;
             }
             break;
+        case ' ':
+        case '\t':
+            if (lines == 1) {
+                lines = 0;
+                ws++;
+            }
+            (*namelen)++;
+            break;
+        case ':':
+        case ';':
+            if (esc != 0) {
+                (*namelen)++;
+                break;
+            }
+            *pos = p + i;
+            *len = n - i;
+            return 0;
         default:
             cr = 0;
             nl = 0;
@@ -1640,13 +1640,6 @@ static __inline__ int PDI_ScanParam(char *p, int n, PDIValue *v, char **name, in
     *len = n;
     for (i = 0; n > i; i++) {
         switch (p[i]) {
-        case '/':
-        case '=':
-            if (i + 1 < n)
-                (*text) = p + i + 1;
-            (*namelen) = PDI_TrimRight((*name), (*namelen));
-            v->type = PDI_ParamLookup((*name), (*namelen));
-            break;
         case ' ':
         case '\t':
             if ((*namelen) < 1)
@@ -1662,6 +1655,13 @@ static __inline__ int PDI_ScanParam(char *p, int n, PDIValue *v, char **name, in
             (*namelen) = PDI_TrimRight((*name), (*namelen));
             v->type = PDI_ParamLookup((*name), (*namelen));
             return 0;
+        case '/':
+        case '=':
+            if (i + 1 < n)
+                (*text) = p + i + 1;
+            (*namelen) = PDI_TrimRight((*name), (*namelen));
+            v->type = PDI_ParamLookup((*name), (*namelen));
+            break;
         default:
             (*namelen)++;
             break;
@@ -1725,12 +1725,9 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
     *len = n;
     for (i = 0; n > i; i++) {
         switch (p[i]) {
-        case ' ':
-        case '\t':
-            if ((*namelen) < 1)
-                (*name)++;
-            else
-                (*namelen)++;
+        case '\r':
+            cr = 1;
+            (*namelen)++;
             break;
         case '\n':
             (*namelen)++;
@@ -1744,9 +1741,12 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
                 lines++;
             }
             break;
-        case '\r':
-            cr = 1;
-            (*namelen)++;
+        case ' ':
+        case '\t':
+            if ((*namelen) < 1)
+                (*name)++;
+            else
+                (*namelen)++;
             break;
         case ';':
             *pos = p + i;
@@ -1883,50 +1883,69 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
 
 static __inline__ int PDI_NextParam(char *p, int n, char *last)
 {
+    int ret;
     int i = 0;
     int lines = 0;
     int semis = 0;
     int colons = 0;
     unsigned int esc = 0;
-    char c;
+    int cr = 0;
 
-    if (p == NULL || n < 0)
-        return -2;
-    while (n > i) {
-        c = p[i];
-        switch (c) {
-        case ':':
-            if (esc == 0) {
-                colons++;
-                *last = c;
+    ret = -2;
+    if (p == NULL) {
+    } else if (n < 0) {
+    } else {
+        ret = -1;
+        while (n > i) {
+            switch (p[i]) {
+            case '\\':
+                esc++;
+                break;
+            case '\r':
+                if (esc == 0)
+                    cr = 1;
+                break;
+            case '\n':
+                if (i != 0) {
+                    if (cr == 1) {
+                        lines++;
+                        cr = 0;
+                    } else {
+                        lines++;
+                        cr = 0;
+                    }
+                }
+                break;
+            case ';':
+                if (esc == 0) {
+                    semis++;
+                    *last = p[i];
+                }
+                break;
+            case ':':
+                if (esc == 0) {
+                    colons++;
+                    *last = p[i];
+                }
+                break;
             }
-            break;
-        case ';':
-            if (esc == 0) {
-                semis++;
-                *last = c;
+            if (p[i] != '\\')
+                esc = 0;
+            if (semis == 1) {
+                ret = 0;
+                break;
             }
-            break;
-        case '\\':
-            esc++;
-            break;
-        case '\n':
-            if (i != 0)
-                lines++;
-            break;
-        }
-        if (p[i] != '\\')
-            esc = 0;
-        if (semis == 1)
-            return 0;
-        i++;
-        if (colons == 1) {
-            if (lines > 0)
-                return 0;
-            return 2;
+            i++;
+            if (colons == 1) {
+                if (lines > 0)
+                    ret = 0;
+                else
+                    ret = 2;
+                break;
+            }
         }
     }
-    return -1;
+    return ret;
 }
 
 static __inline__ int PDI_ScanValue(char *p, int n, char **text, int *textlen, char **pos, int *len)
@@ -1951,16 +1970,16 @@ static __inline__ int PDI_ScanValue(char *p, int n, char **text, int *textlen, c
     *len = n;
     while (n > i) {
         switch (p[i]) {
-        case '\r':
-            cr = 1;
-            (*textlen)++;
-            break;
         case ' ':
         case '\t':
             (*textlen)++;
             break;
         case '\\':
             esc = 1;
+            (*textlen)++;
+            break;
+        case '\r':
+            cr = 1;
             (*textlen)++;
             break;
         case '\n':
@@ -2038,16 +2057,12 @@ static __inline__ int PDI_ScanQpValue(char *p, int n, char **text, int *textlen,
     *len = n;
     for (i = 0; i < n; i++) {
         switch (p[i]) {
-        case '\r':
-            cr = 1;
-            (*textlen)++;
-            break;
-        case '=':
-            eq = 1;
-            (*textlen)++;
-            break;
         case ' ':
         case '\t':
+            (*textlen)++;
+            break;
+        case '\r':
+            cr = 1;
             (*textlen)++;
             break;
         case '\n':
@@ -2059,6 +2074,10 @@ static __inline__ int PDI_ScanQpValue(char *p, int n, char **text, int *textlen,
                 soft = 1;
             cr = 0;
             wait = 1 - eq;
+            break;
+        case '=':
+            eq = 1;
+            (*textlen)++;
             break;
         default:
             cr = 0;
@@ -2132,16 +2151,16 @@ static __inline__ int PDI_ScanFold(char **pos, int *len, int room, char *buf, in
     *len = fill;
     for (i = 0; fill > i; i++) {
         switch (buf[i]) {
-        case '\r':
-            cr = 1;
-            (*textlen)++;
-            break;
         case ' ':
         case '\t':
             (*textlen)++;
             break;
         case '\\':
             esc = 1;
+            (*textlen)++;
+            break;
+        case '\r':
+            cr = 1;
             (*textlen)++;
             break;
         case '\n':
@@ -2220,16 +2239,6 @@ static __inline__ int PDI_ScanQpFold(char **pos, int *len, int room, char *buf, 
     *len = fill;
     for (i = 0; fill > i; i++) {
         switch (buf[i]) {
-        case '\r':
-            (*textlen)++;
-            cr = 1;
-            break;
-        case '\t':
-        case ' ':
-            (*textlen)++;
-            if (i == 0)
-                *buf = '=';
-            break;
         case '\n':
             (*textlen)++;
             if (esc == 0)
@@ -2240,18 +2249,28 @@ static __inline__ int PDI_ScanQpFold(char **pos, int *len, int room, char *buf, 
             cr = 0;
             wait = 1 - eq;
             break;
-        case '=':
-            (*textlen)++;
-            eq = 1;
-            cr = 0;
-            esc = 0;
-            break;
         case '\\':
             (*textlen)++;
             esc = 1;
             cr = 0;
             soft = 0;
             eq = 0;
+            break;
+        case '=':
+            (*textlen)++;
+            eq = 1;
+            cr = 0;
+            esc = 0;
+            break;
+        case '\t':
+        case ' ':
+            (*textlen)++;
+            if (i == 0)
+                *buf = '=';
+            break;
+        case '\r':
+            (*textlen)++;
+            cr = 1;
             break;
         default:
             cr = 0;
@@ -2758,11 +2777,6 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
                                             room -= rawlen;
                                             ctx->state12dc = rawlen;
                                             switch (ret) {
-                                            case 2:
-                                                add = 1;
-                                                (*tok)->prop = ctx->state1328;
-                                                ctx->state12e4 = 1;
-                                                break;
                                             case 0:
                                                 add = 1;
                                                 first = 1;
@@ -2802,6 +2816,11 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
                                                 if ((*tok)->namelen > 1 && (*tok)->namelen < 0x40)
                                                     StarRec_PAL_strncpy(ctx->group, (*tok)->name, (*tok)->namelen);
                                                 ctx->state12e4 = 0;
+                                                break;
+                                            case 2:
+                                                add = 1;
+                                                (*tok)->prop = ctx->state1328;
+                                                ctx->state12e4 = 1;
                                                 break;
                                             }
                                             if (add == 1 && (*tok)->len <= room && (*tok)->len > 0) {
