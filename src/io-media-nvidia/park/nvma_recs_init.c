@@ -41,6 +41,15 @@ extern const unsigned char nvma_rec_types[] __asm__("d_082c53b4");
 void nvma_rec_update(struct nvma_rec *r) __asm__("FUN_08150b80");
 int nvma_rec_probe(int cls, int *out) __asm__("FUN_0815d000");
 
+static inline unsigned char rec_load(void *dst, const void *src)
+{
+    unsigned char ok = 0;
+    if (__builtin_expect(src != 0, 0)) {
+        memcpy(dst, src, 0x80);
+        ok = 1;
+    }
+    return ok;
+}
 void nvma_recs_init(struct nvma_hdev *d) __asm__("FUN_08150340");
 void nvma_recs_init(struct nvma_hdev *d)
 {
@@ -70,12 +79,7 @@ void nvma_recs_init(struct nvma_hdev *d)
             if (!e)
                 continue;
         } else {
-            char ok = 0;
-            if (__builtin_expect(t->data, 1)) {
-                memcpy(r->data, t->data, 0x80);
-                ok = 1;
-            }
-            if (ok)
+            if (rec_load(r->data, t->data))
                 nvma_rec_update(r);
         }
         d->count++;

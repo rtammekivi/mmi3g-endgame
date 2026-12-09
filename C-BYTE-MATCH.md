@@ -2465,6 +2465,10 @@ flip a whole chain together once one link moves.
   An empty `__asm__ ("" : : "r" (ok), "r" (ok));` raises a flag's priority into a callee-saved register; put it
   inside the `if (ok)` it guards, since between two tests it stops jump threading past the second (the
   `bt` displacement changes while an aligned diff that normalises targets still shows a match).
+- **A flag tested after its only setter** (`mov #0,r1` before a test, `mov #1,r1` in the copy path, then `extu.b
+  r1,r0; tst`): the copy and flag are an inline `unsigned char load(void *dst, const void *src)` returning `ok`;
+  `if (load(r->data, t->data)) update(r);`. Written in line, jump threading drops `ok`; the pointer arguments put
+  the `dst` address ahead of the test (io-media-nvidia `nvma_recs_init.c`, 63 to 37).
 - **A `while` entered through its test at the bottom** (`bra` to the test, loop-invariant addresses still hoisted):
   the condition is an inline helper with `if (...) return 1; return 0;`. The inlined `return` leaves a label in the
   exit test, so jump does not copy the test to the top; a plain condition, a statement expression or `?:` is copied

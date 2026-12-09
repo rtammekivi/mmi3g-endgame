@@ -1286,8 +1286,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   needs a `volatile` get pointer. Calls kept out of tail position as `r = f(o); break;`. Left in asm: `FUN_08150b80`,
   `FUN_081514a0` (large).
 - Parked in `park/`: `FUN_081519c0` (`nvma_open.cc`:
-  info-copy schedule, ~88 lines), `FUN_08150340` (`nvma_recs_init.c`: `ok` kept live after memcpy, `i < 2` via
-  `cmp/hs`), `FUN_081504e0`/`FUN_081505c0` (`nvma_rm_ops.c`: constants kept in r14/r8).
+  info-copy schedule, ~88 lines), `FUN_08150340` (`nvma_recs_init.c`, 37 halfwords: the copy is an
+  inline `unsigned char rec_load(void *dst, const void *src)` with `__builtin_expect(src != 0, 0)`, which keeps `ok`
+  live and the `r->data` address ahead of the test; left, the original's `i < 2` test is `cmp/hs` against 2 in r14
+  where ours folds it to `cmp/hi` against a 1 that loop opt shares with the `x14`/`x18` stores. `i <= 1`, `int i`,
+  a do-while, `2u`, `static const` and `sizeof` bounds don't change it), `FUN_081504e0`/`FUN_081505c0` (`nvma_rm_ops.c`: constants kept in r14/r8).
 
 ## NVMA fifo, RGB surfaces and display layers (0x814b960 on)
 
