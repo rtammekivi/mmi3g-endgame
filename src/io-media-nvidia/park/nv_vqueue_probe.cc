@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-cse-skip-blocks */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-cprop-registers -fno-loop-optimize */
 /* asmtree-syms: fprintf=0x0804557c _Stderr=0x08380678 _ZnajRKSt9nothrow_t=0x08045e1c _ZSt7nothrow=0x083806d0 _ZdaPv=0x08045984 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
 namespace std {
 struct nothrow_t {
@@ -235,7 +235,7 @@ int nv_vq_probe(NvVq *q, const char *name, int type)
         int r;
         NvByteArray buf(new (std::nothrow) unsigned char[0x40000]);
         if (__builtin_expect(!buf.p, 0))
-            return 0x80000010;
+            goto nomem;
         FqEv ev;
         nv_ev_init(&ev, 0);
         r = nv_ev_start(&ev, name, 0, 0);
@@ -283,4 +283,6 @@ int nv_vq_probe(NvVq *q, const char *name, int type)
         return q->st.started ? 0 : 0x8000000f;
     }
     }
+nomem:
+    return 0x80000010;
 }
