@@ -2537,7 +2537,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`mov.l C,r3; mov this,r8; add r3,r8` for a member at a large offset, where ours has `mov.l C,r8; add this,r8`**:
   the original's constant is a reload register, rematerialised from a shared spilled REG_EQUIV pseudo that does not
   die at the add, so regmove leaves it untied and reload copies `this`. One constant pseudo per use dies at the add
-  and regmove ties it to the result (`nv_dec_ctx_seek.cc`).
+  and regmove ties it to the result. A hard-register constant per use fixes it: `register int k __asm__("r1") =
+  0x8760; T *cp = (T *)((char *)this + k);` in each block keeps regmove from tying the sum to the constant, and
+  reload copies `this` into the sum's register; the register name only steers allocation (the code uses r3 and r7),
+  so try each. Laundering `this` instead (`T *p = this; __asm__ ("" : "+r" (p));`) gives the same copy and add but
+  costs the asm insn a cycle in sched2, which then issues an argument load before the add (`nv_dec_ctx_seek.cc`,
+  34 to 2 to 0).
 - **A cold `if` arm with its own copy of a test, ending in a `bra` to the shared conditional branch**: the arms
   compute the same test in different registers, so crossjumping only merges the branch. Writing the same test in
   both arms gives the same registers and merges the whole arm; one operand read into a local in one arm keeps

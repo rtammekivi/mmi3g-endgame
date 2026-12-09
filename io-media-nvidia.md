@@ -3019,19 +3019,10 @@ to 195, and `long x100`, 171 to 169), and no `else` initialiser, `||` merge or `
   merges its stack push into the prologue.
 - `nv_dec_ctx_alt.cc` (0x8203600) assigns `v` in every arm (`v = *a = alt1(p)`, `v = alt2(p)` without a store,
   `else v = *a;`), so the two `alt1` arms crossjump.
-- Parked in `park/`: `nv_dec_ctx_seek.cc` (0x82037c0, 36 of 176: the head matches as `nv_navctx_time_seek.cc`'s
-  inline `set_attr2` (int `check`/`apply`, `if (r) return r;` each) with the cells calls as `gi_cells` members, and
-  `__builtin_expect(cell(&c, &n) != 0, 0)`/`__builtin_expect(!cells.empty(), 1)` give the block order; left: the
-  original builds `&cells` as `mov r10,r8; add rC,r8` (ours ties the 0x8760 constant, `mov.l C,r8; add r10,r8`)
-  and returns `a`/`a + t` through r0 set before each branch; return forms, `int`/`bool` callee types, an inline
-  `&cells` accessor and the flag sweep don't move it). m7: `if (cells.empty()) return a; int t = cells.at(41); if
-  (!t) return a; return a + t;` gives the original's r0-before-branch returns exactly (39: only the `&cells` pairs
-  left, each one insn longer). The original's `mov.l C,r3`/`r7` there are reload registers: its 0x8760 pseudo is
-  one shared, spilled REG_EQUIV constant that does not die at the add, so regmove does not tie it and reload copies
-  `this`; ours has one dying pseudo per path (the regmove dump turns `p = this + t` into `t' = C; t' += this`).
-  A base-class `gi_cells` at 0x8760, casts of `(char *)this + 0x8760` in either operand order, plain `&&`, a nested
-  `if` and expects on `has()` don't share it (all 39). m8: `&cells` in a pointer local before the `cell()` call
-  72, after it or per branch 39; the sweep's early-return swap on the `cell()` test gives 34 (the draft). SjLj and large functions are left in asm.
+- `nv_dec_ctx_seek.cc` (0x82037c0) builds `&cells` per block from a hard-register constant (`register int k
+  __asm__("r1") = 0x8760;`, C-BYTE-MATCH.md), so reload copies `this` instead of tying the sum to the constant; the
+  head is `nv_navctx_time_seek.cc`'s inline `set_attr2`, the returns `if (cp->empty()) return a; ... return a + t;`
+  through r0 set before each branch. SjLj and large functions are left in asm.
 - `nv_dec_ctx_vts_load.cc` (0x8204060) loads the VTS IFO the IFO-loader way (`nv_navctx_load.cc`), with the name
   built as a temporary inside the `open` call's arguments; there the name's `str()` is not `throw()`.
 
