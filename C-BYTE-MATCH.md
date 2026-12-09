@@ -2337,6 +2337,11 @@ flow), keep the best, repeat. Run over io-media-nvidia's 30-150 parked drafts it
 breaks ties by insn order and cse numbers pseudos in it, so a draft written in Ghidra's order is often one swap off.
 Retry the shapes a draft's notes rule out once a sweep has moved it: `nv_mc_luma.cc`'s last 7 (two spilled values in
 each other's frame slots) went with `int i, j;` declared at the top, which its notes had ruled out before the swap.
+A greedy swap sweep can get stuck where two stores of an `r0`-indexed chain are in each other's places: the chain
+(`mov.w K,r0; mov.x rN,@(r0,rB)`) keeps source order through sched2, so fix the chain's statements in the original's
+order and sweep every interleaving of the other stores around it, then swap-sweep the best. A plain store order
+that costs 100 because it moves the base and zero registers can be 13 with the other stores placed elsewhere and
+0 after two swaps (io-media-nvidia `nv_spu_clear.cc`, parked at 4).
 - **A pool constant only the firmware bytes show**: where our object has a relocation in the pool, objmatch masks
   both words, so a wrong constant there (a `return 0` the original writes as `0x8000000e`) shows only as a shifted
   pool. Compare the multiset of pool words each side loads, resolving our relocations to addresses

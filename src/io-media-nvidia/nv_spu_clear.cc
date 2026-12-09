@@ -31,12 +31,11 @@ int fpc_clear(FpcSpu *s)
 {
     fpc_lock l(s->mutex);
     s->x534 = 0;
-    s->x538 = 0;
-    s->valid = 0;
     s->x53c = 0;
     s->x53e = 0;
+    s->x538 = 0;
     s->x540 = 0;
-    s->c[7] = 0;
+    s->x542 = 0;
     s->c[0] = 0;
     s->c[1] = 0;
     s->c[2] = 0;
@@ -44,7 +43,8 @@ int fpc_clear(FpcSpu *s)
     s->c[4] = 0;
     s->c[5] = 0;
     s->c[6] = 0;
-    s->x542 = 0;
+    s->c[7] = 0;
+    s->valid = 0;
     s->dirty = 1;
     fpc_spu_update(s);
     return 0;

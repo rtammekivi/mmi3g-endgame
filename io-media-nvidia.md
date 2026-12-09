@@ -1717,11 +1717,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   b27: `NV_FAILED` on both tests is 38, the `Write` arguments inline or the `b->x16` store after the locals 57-79,
   a `Fp2Priv *p` local is needed for the head; b28: `-fno-strict-aliasing` keeps the `p->sink` load behind the
   `x16` store, and `int *len = &b->x16; *len = b->x8;` gives the whole `Write` setup, 30; left: registers in the
-  error tails and the `>> 31` test, which `NV_FAILED`, `>= 0` and expect forms don't change),
-  `nv_spu_clear.cc` (SjLj `FUN_08193d40`, 4 of 160: every store after the `fpc_lock` (the earlier draft stored
-  four fields before it), then a swap sweep; left, the `x542` and `c[7]` stores sit in each other's places in the
-  r0-indexed chain, and the source order that gives the original's chain (`x540, x542`, `c[0..7]`) costs 100 by
-  reallocating the zero and base registers; types, duplicated stores and `x540 = x542 = 0` don't help), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
+  error tails and the `>> 31` test, which `NV_FAILED`, `>= 0` and expect forms don't change), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
   the last stack argument `col` to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
   register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, a `col` local, store orders and `-fno-rename-registers`
   don't change it).
