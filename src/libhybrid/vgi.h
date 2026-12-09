@@ -73,7 +73,12 @@ typedef struct VGIObject {
 } VGIObject;
 
 typedef struct VGIPathCache {
-    int unk00[6];
+    int unk00;
+    void *a;
+    void *b;
+    int unk0c;
+    void *c;
+    int unk14;
     void *unk18;
 } VGIPathCache;
 
@@ -239,7 +244,7 @@ extern VGIImageRef *vgiPaintImage(void *p) __asm__("FUN_0002fcc6");
 extern int vgiQueuePop(VGIQueue *q, int wait) __asm__("FUN_0002ab6c");
 extern unsigned vgiTableHash(unsigned h) __asm__("FUN_000378d4");
 extern void vgiTableDestroy(VGITable *table, int kind) __asm__("FUN_0003794c");
-extern void vgiFontDestroy(void *font) __asm__("FUN_0004323c");
+extern void vgiFontDestroy(void *font);
 extern void vgiFreeTagged(unsigned tag, void *p) __asm__("FUN_00024db8");
 extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
 extern void *vgiTableCreate(void) __asm__("FUN_000378fc");
@@ -259,10 +264,10 @@ extern void vgiQueuePush(VGIQueue *q, void *fence, VGISurface *draw, VGISurface 
 extern void vgiQueueReplace(VGIQueue *q, VGISurface *to, VGISurface *from);
 extern void vgiQueueWaitSurface(VGIQueue *q, VGISurface *s);
 extern void vgiQueueWaitObject(VGIQueue *q, VGISurface *s);
-extern void vgiUnk38054(void *p) __asm__("FUN_00038054");
+extern void vgiPathDataDestroy(void *p);
 extern void vgiFreeTagged2(unsigned tag, void *p) __asm__("FUN_00024ee0");
 extern void vgiUnk40ec4(void *p);
-extern void vgiPathCacheDestroy(VGIPathCache *c) __asm__("FUN_00032d74");
+extern void vgiPathCacheDestroy(VGIPathCache *c);
 extern void vgiPaintInit(VGIPaint *p) __asm__("FUN_0002f4a4");
 extern void vgiPaintCopy(VGIPaint *to, VGIPaint *from) __asm__("FUN_0002f37c");
 extern void vgiContextDestroy(VGIContext *ctx);

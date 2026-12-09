@@ -33,3 +33,15 @@ unsigned hgGetLE32(const unsigned char *p)
 {
     return p[0] | (p[1] << 8) | (p[2] << 16) | (p[3] << 24);
 }
+
+static __inline__ unsigned hgMask(int n)
+{
+    return (1u << n) - 1;
+}
+
+unsigned hgPutBits(unsigned w, int pos, int n, unsigned v)
+{
+    if (n == 32)
+        return v;
+    return (w & ~(hgMask(n) << pos)) | ((v & hgMask(n)) << pos);
+}
