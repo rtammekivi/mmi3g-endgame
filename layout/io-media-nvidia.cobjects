@@ -2169,6 +2169,8 @@
 0822c6c0 src/io-media-nvidia/nv_dir_expand_path.cc .gcc_except_table=0837e6b8
 0822cee0 src/io-media-nvidia/nv_path_remove.cc .gcc_except_table=0837e6dc
 0822d3a0 src/io-media-nvidia/nv_dir_file_copy.cc .gcc_except_table=0837e6f4
+0822e5a0 src/io-media-nvidia/nv_dir_first_entry.cc
+0822ea60 src/io-media-nvidia/nv_dir_next_entry.cc
 0822f0c0 src/io-media-nvidia/nv_dir_entry_new.cc .gcc_except_table=0837e771
 0822f220 src/io-media-nvidia/nv_dir_extract_entry.cc
 0822fba0 src/io-media-nvidia/nv_dirent_vec_insert.cc .gcc_except_table=0837e788

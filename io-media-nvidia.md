@@ -175,6 +175,11 @@ and all at once) moved `nvma_dma_download.cc` 151 to 142 and `nv_h264_ctx_set_pi
 which keeps `int`. The one always-inline helper (`nv_ps_demux_open.cc`'s `Init`) written out in the caller is
 194 against 122.
 
+h11 matched `nv_dir_first_entry.cc` and `nv_dir_next_entry.cc` (a loop shape, C-BYTE-MATCH.md). The scorers'
+span ends at the last `.bodies` range, and `.bodies` leaves out SjLj landing pads and dispatch code placed after
+a function's literal pool: `GetFirstEntry`'s "420 extra bytes" were those (0x822e8bc-0x822ea60, unlisted in the
+original), not extra code of ours. Compare the whole gap to the next function before chasing a size difference.
+
 ## Code shared with other binaries
 
 - `NvSpy` (efs-system `/usr/sbin`, QNX GCC 3.3.5, unstripped) has the NVIDIA common code byte for byte: about 640
@@ -668,7 +673,7 @@ they wait for a separate agent with a fresh approach.
   xfc` give 74 (the best of 24 orders times plain, `volatile`, `long` and `volatile long` casts per store, with and
   without a `"=z"` dummy; the original's arm keeps its own last store where ours crossjumps it into the one arm),
   and per-store casts over the whole function change nothing.
-  `FUN_080efa20` (process: deliver the held buffer, the `xf4` trick-play sync loop with forward/back sync, step
+  **Hard-parked.** Rounds h3, h9, h10. `FUN_080efa20` (process: deliver the held buffer, the `xf4` trick-play sync loop with forward/back sync, step
   and frame skip, the running bitrate average, then read one frame, `park/nv_mpa_src_process.cc`): frame, block
   layout and the loop match, 176 normalized lines left. Needs per-site `{ ...; ret = true; goto out; }` blocks,
   `NV_FAILED(r) && r != 0x80000018` (a plain `<` folds to `|`/`negc`), `NV_FAILED` on the hdr-path test (two more
@@ -1487,7 +1492,7 @@ they wait for a separate agent with a fresh approach.
   whose result is ignored return `void`; `b | (a << 16)` operand order matters. Left in asm: `FUN_0814cbc0` (jump
   table with case code in the .S data).
 - Parked in `park/`:
-  `FUN_0814c280`/`FUN_0814c4e0` (`nvma_rgb_surf_io.cc`, 101/92: `rect = &r` before the default rect's stores (as
+  **Hard-parked.** Rounds h4, h5, h8, h10. `FUN_0814c280`/`FUN_0814c4e0` (`nvma_rgb_surf_io.cc`, 101/92: `rect = &r` before the default rect's stores (as
   in `nvma_bsurf_upload.cc`), a `short y0` local in the copy arm and `src += ...`/`dst += ...` before the call
   (the bound flag then spills as in the original); left, every value crossing the calls is one callee-saved register
   off (original fifo r9, `s` r10, `rect` r11, `dev` r12, `st` r14; ours `s` r9 .. `st` r12, fifo r14) and the upload
@@ -3039,19 +3044,13 @@ they wait for a separate agent with a fresh approach.
   `__builtin_expect(... != 0, 1)` with the `return` in the `else`. `nv_dir_file_copy.cc` (`FileCopy`): the
   `FILE *`s and the read count declared at the top (their frame slots come before the string temporaries), the
   counters' zero stores after the `if (!out) return` (if-conversion moves them above the branch, so the zero
-  gets r0).
-- Parked in `park/`: `nv_dir_first_entry.cc` (`GetFirstEntry`, 152 of 608 halfwords): flow, frame, call sites
-  and LSDA shape match, and every block up to the loop test renames the same. From the loop test on the original
-  picks other registers (r5/r2/r9 for `*count`/`n`/`&count`, ours r6/r9/r3), and reloads `ent` from its slot for
-  the `ExtractEntry` argument where ours inherits it. A `goto` loop is closest; `while`/`for`/`do`, an `ent`
-  local, inverted `if`/`else` on `ent`, `__builtin_expect` on every test, return-type and counter-type swaps and
-  `-fno-*` flags don't help, nor a `ret` local (180-192). h10: inside the original's 796 bytes all 97 differing
-  halfwords are register names (the rest of the 137 is our 420 extra bytes); the replay maps 144 of 155 chains
-  and the first of 63 differing is at the loop test (bb13, `count`'s chain: r5 in the original, where r4 (tick
-  45) and r6 (35) are free and older in ours), all tick differences; no single block move takes more than 17
-  off. `nv_dir_next_entry.cc` (`GetNextEntry`, first try): the same loop after an extra
-  `CNvUnicode` constructed before the `m_p->dir` test; the original has 4 more bytes of locals below the
-  function context and stores `this` together with the other parameters.
+  gets r0). `nv_dir_first_entry.cc` (`GetFirstEntry`) and `nv_dir_next_entry.cc` (`GetNextEntry`): the loop is
+  `while (n < count && m_p->ent) { ... }` with the `closedir` reset in an `if (n < count)` after it (a `goto` loop
+  with the reset inside, or `while`/`for`/`do` with a `break`, rename the blocks in another order, 119-296).
+  `GetNextEntry` has `n = 0` before an unused `char pad[4]` and the `CNvUnicode` (the original's dead word at
+  @0). Both declare `basic_string<unsigned short>::_Rep::_M_clone` as a specialization, so its linkonce copy and
+  `_S_create`'s `.rodata.str1.4` literal aren't emitted, and bind their LSDAs with `-lsda=` (the linkonce
+  `_M_insert_aux` tables stay in the object otherwise).
 - `nv_dir_enum.cc` (`EnumDirectory` 0x8229360, NvSpy's): `SortDirectory` declared returning `int` (a `void` callee
   changes the regrename chains at the end) and `-nopad` for its unaligned LSDA.
 - `CNvDirectoryMonitor` (vtable group 0x82bca34) D0/D1 and their thunks are linkonce copies in
@@ -3097,8 +3096,9 @@ they wait for a separate agent with a fresh approach.
   region start, not a function.
 - A sub-struct base (`this + 0x33c`) that the original recomputes after a call where ours keeps it live from the
   entry: each failure site is its own `return fail(...)` rather than a shared `goto fail` (`nv_vplay_load.cc`).
-- Parked in `park/`: `nv_vplay_find.cc`
-  (`FUN_08207440`, 140) and `nv_vplay_span.cc` (`FUN_08209340`, 84) (path loop register allocation; the original loads `ctl`'s vptr
+- Parked in `park/`: `nv_vplay_find.cc` (`FUN_08207440`, 140, path loop register allocation).
+- **Hard-parked.** Rounds h4, h5, h6, h7, h8, h9, h10, h11. Parked in `park/`: `nv_vplay_span.cc` (`FUN_08209340`,
+  2; 84 before h6): the original loads `ctl`'s vptr
   right after `ctl()`, which a C-style vtable local reproduces with the first 40 insns, but only in a single-exit form
   that is 16 halfwords short (116); with the separate `a == 5` return it is 183-188; the name
   builders are `void` and the check takes three arguments, as their definitions). h4: `e` is a `volatile`
@@ -3144,6 +3144,15 @@ they wait for a separate agent with a fresh approach.
   `qa + c` store before `add r15,r9`, where the original has them the other way round: the `"+r" (sp), "+r" (v)`
   asm takes an issue slot in the cycle where the original issues the `add` with the `gl_media_b` literal load.
   Every placement of the two asms around `v = qa; v += c` (16) and asms after the store are 2-180.
+  h11 (`-fsched-verbose=6`): the asm has no reservation but uses one of the cycle's two issue slots, so the add
+  slips into the store's cycle, where the store wins on priority. Without any asm on that block and with the
+  `get()` `this` (r4) and vptr (r5) locals set before `*start = qa + c` (the call after it), sched2 gives the
+  original's order (4: `out/wip/unpark-iom-h11/vplay_o2.cc`), but regrename then gives `start` r5 and the sum r7
+  (original r7/r3). The replay shows why: r5 was last ticked (22) in the title arm, before that arm's r7 (26) and
+  r3 (27), so the original had r5 busy over the store or renamed a chain into r5 after tick 27 that the final code
+  doesn't show. Hard-register `start`/sum locals without asm (4), one asm on either (3-5), output asms after the
+  store (deleted, 7), input-only asms (14-180), a function-pointer local loaded before the store (36-37) and a
+  `start` copy between the vptr and slot loads (36-37) don't get it.
   SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
