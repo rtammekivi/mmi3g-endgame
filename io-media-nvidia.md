@@ -240,6 +240,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The fill is `int nvma_yuv_surf_fill(nvma_yuv_surf *, const nvma_rect *, unsigned)`: its `int` return gives 104.
   Expects on any one or two conditions stay at 101.
   `int`/`void` on every callee and vtable slot stays at 101 or worse.
+  A `void **p = &self->bufs[i]` cursor per pass gives the same 101; a pointer stepped with `i` 214, `do { } while
+  (++i <= 4)` 109, a `break` on `i + 1 > 4` 116.
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -287,6 +289,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Expects on any one or two of the 18 conditions (with the trace guard) stay at 105; hard-register pins (r0-r14)
   on `fill` or on a zero for it stay at 105, a `mixer` local pinned to r3 gives 103.
   `int`/`void` on every callee and vtable slot stays at 105 or worse.
+  The bar rects as struct copies (`nv_rect a = *nv_rect_state_a(...)`) give the same `memcpy` code; `sub` by struct
+  assignment of `t`, an initializer, `t.set(...)` or `nv_rect_make` is 431-563.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
@@ -363,6 +367,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   but 41 (a `for` loop stays a loop). The first block's leftover is regrename: the original renames `x28` to r2
   and `x16` to r6 (ours r6/r2), which fits `x28` still being live when `x16`'s chain is renamed. `int`/`void` on
   every callee and vtable slot stays at 16 or worse.
+  The three copied pairs as `struct { int a, b; }` members of `NvVidSize`/`NvVidInfo` (no `may_alias` but on `vt`)
+  with plain one-statement copies (`info.d.a = req->size.d.a; info.c.a = ...; info.f8; info.f12; info.d.b;
+  info.c.b`) give the original's entry-block registers and order except that `x16` and `x28` trade places (both
+  load and store; 16 overall). All 720 statement orders keep that block at 4 lines or more, triple temporaries on
+  the pair types are worse (37+), struct copies of a pair 21+, the 3888 sink-block orders stay at 13 lines there
+  (the draft has 12), pairs in the sink struct too and `may_alias` on any pair or float field don't help.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :
@@ -416,11 +426,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   default, 38 in that order (12 first also gives the original's frame slots: `ev`, the 0x800 header, then the
   holder at 0x818), `__builtin_expect` on the `new (nothrow)` null test, `int r;` ahead of an `NvByteArray(p)`
   constructor (the spill order of `r` and `&holder`), an `if (!q->st.dec)` through `operator T *()` after the
-  factory call (it folds the first `operator->` assert) and `-fno-cse-skip-blocks`. Left: the frame is 0x930 (one
-  more 8-byte slot, so the slots above 0x8f8 sit 8 higher), the literal pools fall elsewhere, reload addresses the
+  factory call (it folds the first `operator->` assert) and `-fno-cse-skip-blocks`. Left: ours has a 0x930 frame
+  against the original's 0x928 (one more 8-byte slot, so its slots above 0x8f8 sit 8 higher), the literal pools fall elsewhere, reload addresses the
   `&holder` spill with base+disp where the original uses `@(r0,r15)`, the type-12 header-mismatch return crossjumps
   into a type-38 tail, and registers differ throughout. Single flags other than `-fno-cse-skip-blocks` make it
-  worse. The draft has the 0x928 frame (a function-scope `got` gives 0x920). The original spills the `NV_FAILED` bit of `nv_ev_start`'s result (`shld` into r7, stored at 44 next to
+  worse. One function-scope `got` for both reads gives the 0x928 frame, but the argument save slots then sit 8
+  lower than the original's and the case blocks move (1230). The original spills the `NV_FAILED` bit of `nv_ev_start`'s result (`shld` into r7, stored at 44 next to
   `r` at 36) and keeps `&holder` at an `@(r0,r15)` slot.
   That bit is the known-zero sign value cse stores for the `NvByteArray` destructor's `p = 0` on the `nv_ev_read`
   failure path (C-BYTE-MATCH.md "`shld #-31` sign value stored as a zero"), which also keeps that tail from
