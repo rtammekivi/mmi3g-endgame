@@ -132,8 +132,9 @@ int nv_src_notify(NvPs *s, int x) __asm__("FUN_080f77a0");
 int nv_ps_src_process(NvPs *s) __asm__("FUN_080ebb60");
 int nv_ps_src_process(NvPs *s)
 {
-    int r;
+    register int r __asm__("r0") ;
     long long p;
+    int ret;
     if (s->active) {
         if (s->speed < 0.0) {
             if (s->mode == 2 || (s->mode == 0 && s->limit > s->cur + s->step)) {
@@ -143,9 +144,11 @@ int nv_ps_src_process(NvPs *s)
                         s->ctl->vt->done(s->ctl);
                         goto out;
                     }
-                    r = nv_ps_seek(s->demux, s, d, &p);
-                    if (NV_FAILED(r))
+                    int rr = nv_ps_seek(s->demux, s, d, &p);
+                    if (NV_FAILED(rr)) {
+                        r = rr;
                         goto fail;
+                    }
                     if (p < s->cur)
                         break;
                     s->cur -= s->step;
@@ -159,23 +162,26 @@ int nv_ps_src_process(NvPs *s)
             if (s->cur + s->step < s->limit)
                 s->cur = s->limit;
             long long q;
-            r = nv_ps_get_pos(s->demux, &q);
-            if (NV_FAILED(r))
+            int r2 = nv_ps_get_pos(s->demux, &q);
+            if (NV_FAILED(r2)) {
+                r = r2;
                 goto fail;
+            }
             if (s->cur + s->step >= q) {
                 s->ctl->vt->done(s->ctl);
                 goto out;
             }
-            r = nv_ps_seek(s->demux, s, s->cur + s->step, &p);
-            if (NV_FAILED(r))
+            int r3 = nv_ps_seek(s->demux, s, s->cur + s->step, &p);
+            if (NV_FAILED(r3)) {
+                r = r3;
                 goto fail;
+            }
             s->cur = p;
             s->mode = 0;
             s->limit = 0x8000000000000000LL;
         }
     }
     r = nv_ps_process(s->demux, s);
-    int ret;
     if (r == (int)0x80000012)
         ret = 0;
     else {
@@ -183,10 +189,12 @@ int nv_ps_src_process(NvPs *s)
         if (r < 0)
             goto fail;
     }
+done:
     return ret;
 fail:
     s->ctl->vt->fail(s->ctl, r);
 out:
     nv_src_notify(s, 0);
-    return 1;
+    ret = 1;
+    goto done;
 }

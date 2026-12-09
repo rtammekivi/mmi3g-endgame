@@ -167,28 +167,18 @@ int gl_rx_load(gl_Rx *t, int a)
         return 0x80000045;
     int r = gl_core_load(t->get()->core(), t->f330, t->s.f344);
     if (r != 0)
-        goto fail;
+        return gl_core_fail(t->get()->core(), r);
     if (t->s.f364) {
         r = t->get()->ctl()->v35(t->f330);
         if (r != 0)
-            goto fail;
+            return gl_core_fail(t->get()->core(), r);
         t->s.f364 = 0;
     }
     if (gl_q_next(t->q2d4, t->q32c, 0)) {
         t->s.f364 = 1;
         r = t->get()->ctl()->v20(t->s.f344, t->s.f348, 0, 0);
         if (r != 0)
-            goto fail;
+            return gl_core_fail(t->get()->core(), r);
     }
     return gl_rx_update(t);
-fail:
-    return gl_core_fail(t->get()->core(), r);
 }
-
-
-
-int gl_rx_info(gl_Rx *t) __asm__("FUN_08209280");
-
-int gl_cnt_full(gl_Cnt *c) __asm__("FUN_082092c0");
-
-bool gl_in_range(gl_Cnt *c, int i) __asm__("FUN_08209320");

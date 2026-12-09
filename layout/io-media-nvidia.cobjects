@@ -769,6 +769,7 @@
 080eae00 src/io-media-nvidia/nv_src_e_thunks.cc
 080eb040 src/io-media-nvidia/demux_mpgps_ctor.cc .gcc_except_table=0837bc38
 080eb720 src/io-media-nvidia/nv_ps_src.cc
+080ebb60 src/io-media-nvidia/nv_ps_src_process.cc
 080ebd80 src/io-media-nvidia/nv_ps_src_b.cc
 080ebe40 src/io-media-nvidia/nv_ps_src_set_speed.cc
 080ebfa0 src/io-media-nvidia/nv_ps_src_io.cc
@@ -1948,6 +1949,7 @@
 082085c0 src/io-media-nvidia/nv_vplay_halt.cc
 08208a60 src/io-media-nvidia/nv_vplay_aobs.cc
 08208ba0 src/io-media-nvidia/nv_vplay_rx.cc
+08209080 src/io-media-nvidia/nv_vplay_load.cc
 08209200 src/io-media-nvidia/nv_vplay_rx2.cc
 082095e0 src/io-media-nvidia/nv_vplay_find.cc
 08209dc0 src/io-media-nvidia/nv_vobu_pack_read.cc -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -lsda=FUN_08209dc0=d_0837e484

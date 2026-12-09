@@ -171,7 +171,7 @@ int NvMpegPsStreamParser:: Audio()
         NvChk(rc, Peek16(hdrlen, &w));
         if (__builtin_expect(NV_FAILED(rc), 1))
             return rc;
-        mp3 = (w & 0xffe6) == 0xffe2;
+        int m = 0xffe6; m &= w; mp3 = m == 0xffe2;
     }
     if (id0[1] == 0xff) {
         id0[1] = code & 7;
@@ -186,22 +186,25 @@ int NvMpegPsStreamParser:: Audio()
     if (!en[1] || id1[1] != (code & 0xff))
         return Skip();
     int k = 0xf4;
-    if (*(int *)((char *)this + k)) {
+    register int v __asm__("r7") = *(int *)((char *)this + k);
+    if (v) {
         if (!x128)
             return Skip();
         NvAudioInfo info;
         __builtin_memset(&info, 0, sizeof info);
+        unsigned l = limit;
         *(int *)((char *)this + k) = 0;
-        info.bitrate = limit;
+        int ff = fmt;
+        info.bitrate = l;
         int f = 2;
-        if (fmt == 5)
+        if (ff == 5)
             f = 5;
         if (NV_FAILED(owner->vt->audio(owner, x140, f, &info)))
             return 0x8000000a;
         return 3;
     }
     if (x128 || !x0fc[1]) {
-        x0fc[1] = 0;
+        x0fc[1] = v;
         if (x128 && (!en[0] || x0fc[0] == 1)) {
             rc = SetPosition(Time());
             if (rc)
