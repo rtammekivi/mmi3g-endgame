@@ -393,6 +393,8 @@ static inline void sMemMgr_Merge(MemPool *p, MemPool *q, unsigned int hdr)
     int go = 1;
     unsigned int room;
     unsigned int end;
+    int c;
+
 
     if (p == NULL || q == NULL)
         return;
@@ -410,12 +412,13 @@ static inline void sMemMgr_Merge(MemPool *p, MemPool *q, unsigned int hdr)
         room = end - (off + last->size) - 12;
     }
     while (go == 1) {
-        if (q->first == 0)
-            go = 0;
-        else
+        if (q->first != 0)
             src = (MemBlock *)((char *)q + q->first);
-        if (src != NULL && last != NULL) {
-            if (room >= src->size + 12 && go) {
+        else
+            go = 0;
+        if (src == NULL || last == NULL) {
+        } else {
+            if (c = room >= src->size + 12, c & go) {
                 if (p->first == 0) {
                     q->first = src->next;
                     room = end - (hdr + src->size) - 12;
@@ -429,7 +432,9 @@ static inline void sMemMgr_Merge(MemPool *p, MemPool *q, unsigned int hdr)
                     StarRec_PAL_memmove(dst, src, src->size + 12);
                     last->next = last->size + off + 12;
                 }
-                if (nb != NULL && last != NULL) {
+                if (nb == NULL || last == NULL) {
+                } else {
+
                     off = last->next;
                     last = (MemBlock *)nb;
                     nb += 12;

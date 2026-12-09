@@ -80,6 +80,13 @@ generated from the firmware file.
   at 296 lines: a `go` asm after the best-fit store, the link inline's `n` in `r1`, the search inline's `g` in `r2`). The search inline written `if (p == NULL) { ret = (char *)p; } else
   if (p->first == 0)` gives the original's `bra; mov r10,rN` with `rN` `r2` (223/273); pins on top of it do not
   move `ret` to `r3`.
+  `MemMgr_GC`'s merge inline with the original's test shapes: `if (src == NULL || last == NULL) {} else {...}` and
+  `if (nb == NULL || last == NULL) {} else {...}` (`movt`/`movt`/`or`), `if (q->first != 0) src = ...; else go = 0;`
+  and `c = room >= src->size + 12, c & go` (`movt`/`and r0`): 216/301 of 376 at 374 lines, in the draft. On the
+  asm-run draft the same gives 250/287 at 390 lines with seven asms (`out/wip/unpark-libs13/memmgr-gc-asmruns.c`).
+  Left there: the original keeps `src` in its slot `@(36,r14)` and passes it to the memmove from there, and saves
+  `nb` (`r3`) and a copy of `src` (`r7`) across both memmove calls in `@(48,r14)`/`@(52,r14)` (caller-saves, frame
+  56); ours keeps them in call-saved registers (frame 52).
 - A derived value computed into a fresh register (`mov r8,r1; add #-28,r1`) while the source is stored later is
   computed before that store in the source (`p->room = size - 28; p->size = size;`, `MemMgr_Init`).
 - A field read after a join is reloaded without `volatile`: cse does not carry the stored value over the label,
