@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c memcpy=0x0804524c __movstr_i4_odd=0x0804527c __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
 extern "C" {
 int atexit(void (*fn)(void));
@@ -101,7 +101,7 @@ struct rf_cap {
     int pitch;
     void *buf;
     char pad220[0x228 - 0x220];
-    int dirty;
+    long dirty;
     int surf;
     char pad230[0x244 - 0x230];
     int spu;
@@ -127,7 +127,6 @@ struct rf_cap {
     char pad534[0x53c - 0x534];
     unsigned int late;
     rf_notify *ntf;
-    void set_dirty() { dirty = 1; }
 };
 
 static inline int NV_FAILED(int r) { return r < 0; }
@@ -204,7 +203,7 @@ int nv_render_frame(rf_cap *self, long long ts, int d)
                     if (k++ > 5)
                         break;
                 }
-                self->surf = m.surf;
+                self->surf = *(volatile int *)&m.surf;
                 self->last = m.x24;
                 if (m.x24 != nv_time_invalid)
                     self->on = 1;
@@ -218,8 +217,8 @@ int nv_render_frame(rf_cap *self, long long ts, int d)
                 if (self->spu) {
                     int r = nv_surf_fill(self->fill_surf, 0, nv_surf_pitch(self, self->surf), data,
                                          self->lines * nv_surf_lines(self, self->surf));
+                    self->dirty = 1;
                     int t = b;
-                    self->set_dirty();
                     bool neg = NV_FAILED(t);
                     if (neg) {
                         if (self->ntf)

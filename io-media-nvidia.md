@@ -165,24 +165,20 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
-  to 0x80a01c0): full draft, same size and block layout, 551 of 784 halfwords off (registers and scheduling from the
-  `memset` of the 40-byte id on). The frame needs the second lock as a separate class with the same `.set` ctor/dtor
-  (a `vip_lock` there shares the first lock's slot), one `return r;` at the end (early returns add a return-value
-  slot), `int ok;` declared before `r` (slot order 0xac/0xb0) and `__builtin_expect` on the `nv_sem_get` failure.
-  Left: the original reloads `self` twice around the zeroing (r11 for the id, r1 for `&sched`) with r10/r9 zeros,
-  ours once with r7/r3, and the register choices after it. `-fno-rerun-cse-after-loop` is slightly better (547).
-  `-fno-defer-pop` (now in the draft) matches everything before the zeroing, pool order included (498); moving
-  `s = &self->sched` or `dst` around the `memset` is worse.
-  Greedy empty asms over 56 slots (485), asm uses of `self` (463) and an `int`/`void` sweep of every callee
-  (489) leave the cascade in place. `throw()` on the `vip_lock` constructor and on `nv_sem_count` (the draft)
-  bring it to 408 of 784, with the same cascade from the zeroing on; on any other callee it doesn't help.
-  On top of that, empty-asm runs at 56 slots (404), asm uses of `self`/`s`/`v`/`ok`/`r` (398) and r0-r14 pins
-  over slot pairs six apart (388, r14) leave the cascade; so do `memset(dst, 0, len)` through the locals in any
-  order (490 or worse).
-  The original reads `self` from its frame slot twice (`@(r0,r15)` into r11 for the id base, `@(44,r4)` into r1
-  for `&sched`), as for two spilled pseudos sharing the slot; the zeroing as `long long`, `{long, long}`,
-  `{void *, void *}` or ten `int` stores, the clear and the clock marks as inline helpers taking `self`/`&sched`,
-  and the `memset` before, between or after `dst`/`len` stay at 408 or worse.
+  to 0x80a01c0): full draft, same size and block layout, 234 of 784 halfwords off. The frame needs the second lock
+  as a separate class with the same `.set` ctor/dtor, one `return r;` at the end, `int ok;` declared before `r`.
+  The main path is the fall-through of `if (nv_sem_get(...)) { ... } else { trace }` (no call-site store before the
+  `set(1)` mark, as in the original; the `else`-label form adds one), the `vip_lock` constructor throws, and the
+  default `-fdefer-pop` (the original addresses frame slots off the unpopped `sp` after `nvma_vip_read`); that gives
+  the double `self` read and the r10/r9 zeroing. Left: in the zeroing block the second `self` load and the `len`
+  store are scheduled after the zero stores (the original hoists them), the `&a`/`&b` spill slots in the
+  `nv_parse_id` failure block reloaded r0-indexed (the original off an `sp + 0xbc` base, so its pool has no
+  0xd8/0xdc words), and the trace-block registers. In the original the trailing `nv_sem_count` in the trace arm
+  throws (a store before it); dropping `throw()` there gives that store but 267 overall.
+  Tried this round: `memset` alternatives (`long long`/int/pair stores, a 40-byte struct value-initialised or
+  as a member type: 449-705), `memset` against `dst`/`len`/`s` orders, `&self` taken or escaped (507-677), the
+  marks as inline helpers (no change), `a`/`b`/`c` declaration places and orders, `ok` at nine places, and the
+  33-flag sweep (none below 234).
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -211,6 +207,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The original passes the created surface to the fill straight from r0 (`mov r0,r4`; ours reloads `bufs[i]`): a
   `void *b` local (`self->bufs[i] = b = ...`, test and fill on `b`) gives that and the original's `@(52)` loop
   tail with the `cmp/hi` on the incremented copy, but 153 (158 on the greedy draft); the colour locals on it 179.
+  The call-site stores say `nv_stop_all` throws (the original stores -1 before it and none before `new`; the
+  `throw()` moved the store to `new`), and the rate's ternary goes into a `float f` local before the call (the
+  original loads `self->grab` after the branch). On that, `0xff108000 | v` with `unsigned v = 0x80;` in the loop
+  (the draft; `int`/`unsigned char` `v`, a `volatile` byte and other placements the same) gives 101: the `or`
+  matches but `v` takes r11 and the fill address r3 (the original r2 and r11), and the loop tail then reloads `i`
+  into r0 and the `bufs` cursor r0-indexed. Laundered `v`/`c` (188), `c << 8 | 0x80` (178), `b` with the colour
+  (178) and the 33-flag sweep don't beat it.
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -236,6 +239,18 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the renames after it. In `ce60` combine folds the single-use `self + 0x4fc` base into a `0x528` r0 index (the
   original's base must have had a second use in that block); a `volatile running` gives 46. In `cbc0` global alloc
   puts `s` in r2 (no preference for r5), and pinned `register` locals for `s` are ignored (56-57).
+  The draft now counts 3, 48, 51 and 2. `ce60`: the base laundered through an empty asm and pinned to r2
+  (`register char *b __asm__("r2") = (char *)self + 0x4fc; __asm__ ("" : "+r" (b));`) gives the `@(44)` store;
+  left is the `running` zero in r0 where the original has r1 (regrename renames the only renamable entry chain to
+  r0; pinning or laundering the zero fixes it but shifts later renames, 10; a `"z"(0)` input 2). `cc60`: `void
+  nedl_free_bufs` gives 51; a distinct pointer type for the notifier's `obj` (so the union no longer aliases the
+  `sink` load) and `int` notifier padding change nothing. `cbc0`: an `en` local, `cur` set late, nested tests,
+  an `s` local at 56, a late index and constant parameters stay at 48.
+  In the original global alloc gives `s` r5 (`add #4,r5` in place, the incoming register) and the `en` load
+  stays on `p`'s r9; ours gives `s` r2 (first free; its only conflicts are r0/r1) and postreload then reads `en`
+  off r5. An `s` at the top, `en` through `p` in the inline and an `idx` through `s` stay at 48 or reach 57. In
+  `ce60` the zero chain is renamed r1 to r0 (the first tick-0 register); clobbering r0 in an asm before the store
+  gives 12-13, `z` as an asm input 2.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
   `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
   sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first
@@ -244,19 +259,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the `fill` position, a mixer local (also as a hard-register r14) and the 24 rect store orders don't move it.
   One empty asm at the best of 49 slots gives 97; asm uses of the locals, pins in the first block and an
   `int`/`void` callee sweep don't move it. `-fno-if-conversion`/`-fno-if-conversion2` stay at 105.
-- `FUN_0809da20` (capture render frame, `src/io-media-nvidia/park/nv_render_frame.cc`): SjLj, same size, 20
-  normalized lines. Left: after `nv_surf_fill` the original loads the spilled `self + 0x1fc` base (for `dirty`)
-  and `b` before the pop of the pushed fifth argument, the base through `@(28,r2)` with `r2 = sp + 0xfc` inherited
-  from the `r` store; ours loads it after the pop r0-indexed. The rest follows: the e004 block loads `m.surf`
-  before the base and 0x22c later, the r9 pop and the pool split. Plain `self->dirty = 1` (moves the loads before
-  the pop but keeps the r0 index), a `rf_cap *` copy, `int *` to `dirty`, `b` read after the store, `int`/`!= 0`
-  `neg`, `b < 0` in the temporary and a statement expression don't fix it; neither do `dirty` before `t`, `t` or
-  `neg` before the fill, or `r` declared apart.
-  Empty-asm runs, r0-r13 dummies and asm uses of `self`/`d`/`a`/`b` at each of 66 slots stay at 181 halfwords.
-  Dropping `throw()` from any of the four nothrow callees adds call-site stores (227-271); adding it to the
-  others and `-fno-if-conversion` change nothing.
-  The pair-move sweep's only gain moves `set_dirty()` after the notify (166), where the original stores `dirty`
-  before it; not kept.
+  `-dn`: the mixer temp chain (r3 before rename) takes r14 in the original because an earlier-processed chain
+  of the block (the `&t.p0.y` address, ours r9) was renamed into r3 first; ours leaves r3 at tick 0. An
+  `int`/`long`/`unsigned` sweep over all 43 scalar declarations stays at 105.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
@@ -435,6 +440,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   a T join but on the far-branch `bra` (21). By the passes the removed compare has to sit in the `more != 0`
   fallthrough block (postreload's cselib clears at labels) and test a pseudo cse doesn't know equals `more` but
   that ends up in `more`'s register.
+  A laundered copy of `more` (`__asm__ ("" : "+r" (m2))`) tested in the `more != 0` arm keeps its compare
+  through postreload (210-220, 512 halfwords); testing it in both arms stays at 13.
 - NV video queue (`nv_vqueue_*.cc`): the real `<string>` with `-nostdinc` turns `if (NV_FAILED(r)) return r;` into
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct

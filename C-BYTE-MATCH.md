@@ -1635,6 +1635,25 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   don't (zero stores from other registers), write it as `if (ok) { T obj; ... } else { short path }` instead of
   `if (!ok) { short path; return 0; } T obj; ...` (io-media-nvidia `nv_vqueue_duration.cc`, 84 halfwords to 0);
   the `else`-first order is worse.
+- **A call with no SjLj call-site store after a test on a call's result**: `sjlj_mark_call_sites` stores the
+  call-site number again after every label, so a missing store means no label: the code is the fall-through of
+  the test, `if (f()) { main } else { short }`, even when bbro later places it as a far-branch target. Check each
+  call's store against `throw()` on the callees too (io-media-nvidia `nedl_worker_idle.cc`, 408 to 234 halfwords).
+- **Frame slots addressed off the unpopped `sp` after a call with stack arguments** (`add r15,rB` before the
+  `add #12,r15`, with displacements 12 higher) mean the default deferred pop; `-fno-defer-pop` pops right after
+  the call. The pending pop is emitted at the next inline call, jump or scope with cleanups, so an inline member
+  setter (`set_dirty()`) or an inline test (`NV_FAILED(b)`) straight after the call pops early; write the store
+  plainly and put the inline after the loads (io-media-nvidia `nv_render_frame.cc`).
+- **A load the original hoists above an `int` store (or keeps below it)** is alias sets: `long` and `int` are
+  distinct types to GCC's TBAA, so a field declared `long` no longer conflicts with an `int` local read through
+  its address, and sched2 may move that read above the field store (`long dirty;` in `nv_render_frame.cc`, 11 to
+  2 halfwords). Sweep `int`/`long`/`unsigned` per field and local.
+- **Two independent loads in the other order at a join** (`mov.l @(8,r15),r4` before the `mov.w` offset constant
+  of the store's address): a `volatile` read of the source field (`self->surf = *(volatile int *)&m.surf;`) moves
+  it ahead.
+- **A single-use base register that combine/cse folds into an r0 index** (`mov.w 0x4fc,r2; add r4,r2; mov.l
+  r1,@(44,r2)` in the original, `mov.w 0x528,r0; mov.l r1,@(r0,r4)` in ours): launder the base,
+  `char *b = (char *)self + 0x4fc; __asm__ ("" : "+r" (b)); *(int *)(b + 44) = 0;`.
 - **`mov.l @(n,rP),r5; mov #0,r6` before a call is a 64-bit argument**: an `unsigned` field passed to an `unsigned long long` parameter (an `unsigned long long` member gives two loads), not a `P2 {a, 0}` struct (whose `mov #0,r6` is scheduled first and then fills the delay slot of a preceding `bf`).
 - **A dead `mov.w r5,@r14` before a by-value argument call** is a reference bound to a temporary of another type: `const short &r = (unsigned char)x; op(r);` (`const signed char &r = <char &>`); a same-type reference binds the object and leaves no slot.
 - **`mov.w K,r0; mov.l @(r0,rB),r5` for an int field past displacement 60**: write `int k = K; f(*(int *)(base + k));` with a plain local. A constant offset folds into `base + (K & ~60)` with a shared high part, and a pinned `register int k __asm__("r0")` plus empty asm keeps the index but stops sched2 hoisting the call-address pool loads and the `mov rM,r4` delay-slot filler. The asm form is only right for a second and later put in an arm (`mov.l @(56,rY),r1; mov.w K,r0` after the call).
