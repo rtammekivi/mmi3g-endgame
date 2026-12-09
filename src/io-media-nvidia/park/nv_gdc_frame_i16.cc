@@ -90,8 +90,8 @@ static inline int hd_clip(int v)
 
 void hd_frame_i16(hd_gdc *g)
 {
-    nv_blk8 pc[8];
     nv_blk16 p[16];
+    nv_blk8 pc[8];
     short dc[16];
     short b[16];
     int i, j, k, c, r;

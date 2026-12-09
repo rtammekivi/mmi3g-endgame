@@ -14,10 +14,12 @@ flag sweep after it moved none of the first four. h4 ran the greedy laundering s
 `volatile`-parameter sweep over the high-range drafts: `nv_vp1_get.cc` 129, `nv_ps_stream_mpeg1_header.cc` 165,
 `nv_h264_cabac_cbf_cac.cc` 154, `nvti_atapi_command.cc` 187, `nvrm_control.cc` 188/277, `nv_nav_spu.cc` 109,
 `nvma_subpic_upload.cc` 117, `nv_spu_render_rle.cc` 253, `nv_h264p_mb_pred_cabac.cc` 273, `nv_ps_src_put.cc` 387,
-`nv_mpa_src_probe.cc` 412, `nv_sprm_proxy_gprm_set.cc` 518, `nv_gdc_frame_i16.cc` 586,
-`nv_mpeg_ps_parser_process.cc` 1148, `nv_mpeg_ps_parser_seek_time.cc` 1529, `nv_h264_dblk_bs.cc` 1683,
-`nv_h264_dblk_filter_mbaff.cc` 2214 (a `volatile` parameter), and 1-2 fewer in five others. The store-across-call
-audit flags most of these drafts, but nearly all flagged tokens are stack-slot offsets shifted by a different frame
+`nv_mpa_src_probe.cc` 412, `nv_sprm_proxy_gprm_set.cc` 518, `nv_gdc_frame_i16.cc` 585,
+`nv_mpeg_ps_parser_process.cc` 1130, `nv_mpeg_ps_parser_seek_time.cc` 1529, `nv_h264_dblk_bs.cc` 1683,
+`nv_h264_dblk_filter_mbaff.cc` 2214 (a `volatile` parameter), and 1-2 fewer in five others; a swap sweep after it
+(no call statement moved) took `nv_mpeg_ps_parser_process.cc` from 1148 and `nv_gdc_frame_i16.cc` from 586. A
+`"+m"` laundering forces the variable into a frame slot: `nv_nav_spu.cc` 109 has an 8-byte frame where the original
+has 4 (`n` spilled, `e` in a register; with only `n` laundered it is 122). The store-across-call audit flags most of these drafts, but nearly all flagged tokens are stack-slot offsets shifted by a different frame
 layout, not stores on the other side of a call.
 
 ## Code shared with other binaries
