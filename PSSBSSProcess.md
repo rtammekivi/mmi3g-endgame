@@ -795,50 +795,6 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   Round a37: out/wip/unpark-pss-a37/hev holds the draft with a `btstack.h` that has the diff applied to the current
   header (copy it to a `d/` beside lt.py to score): 369 raw, 86 aligned, off from the entry (ours keeps `q` in r2
   and builds `q + 2` in r10 where the original has r3 and r11). Not worked further.
-- bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
-  saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
-  tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
-  Asm-block search: a `step` use and a bare `0` use take 41 to 28, 4 rounds to 27 lines, no match: the shape is off.
-  Round a14: the draft calls FUN_081e1ef8 as `bt_devInitAddr(bt_glob.f20f4)`, but that is the matched
-  `int db_load(void)`; with it the draft is still 176 of 222 halfwords (the case 3 jump table differs).
-  Round a15 (out/wip/unpark-pss-a15, 121 halfwords, 105 with the old asm uses): the two entry zeros are one
-  `long long` field (`r.fc = 0` at 12..19 is a DImode store from a register pair), the call passes
-  `bt_glob.f20f4` in r4 (declare `int db_load()` unprototyped), and `bt_hciSend(op, len); return;` sits in case
-  7's success block under a `send:` label that the other cases `goto` (the original's send block follows case 7).
-  Round a16 (117 halfwords, 21 aligned lines): cases 2 and 3 of the inner switch as `bt_hciSend(op, 0); return;`
-  (the others keep `goto send`) make cases 3/4 crossjump into case 2's tail like the original; all 256 mixes of
-  direct calls and `goto send` were tried. A `p = &bt_glob.f31` pointer stepped with `*--p` for f30 is 115/20,
-  laundered and volatile-copied `g` pointers 82-115 raw but 25-27 aligned.
-  Left: case 8 addresses `f31`/`f30`/`cur` from a plain `bt_glob` register (`mov r8,r10; add #49,r8; add #64,r10`,
-  so r10 is saved) where ours loads `bt_glob + 49` from the pool (a `g = &bt_glob` pointer at block or function
-  scope folds the same; laundering it through `__asm__("" : "=r" (g) : "0" (&bt_glob))` still
-  loads the pool word, 119), the prologue order, and cases 3/4 crossjumping into case 2's `bra; mov #0,r5`.
-  Round a17 (out/wip/unpark-pss-a17/bt_hciInitSeq.c, 74 halfwords, 20 aligned): case 8 as `p = &bt_glob.f31; c =
-  &bt_glob.cur; *p = 0; *--p = 101; *c = &r; ...; *c = 0;` keeps r10. Left: the prologue order (ours issues `extu.b`
-  and `cmp/eq #1` before the entry zeros) and case 8's base: the original loads `bt_glob` itself and forms `+49`
-  (r8, pre-decremented) and `+64` (r10, for `@(20,r10)`) from it; a laundered `g` gives the base but then postreload
-  turns `g + 64` into `p + 16` in the same register (115).
-  Round a18 (out/wip/unpark-pss-a18/hs): with a laundered `g`, `p = &g->f31` and `g->cur`, combine still has
-  `p = g + 49` and a separate `g + 64` base; regmove then turns `p` into `g` itself (`g += 49`, pre-decrement, `g +
-  16` for the base), because `g` dies at the `g + 64` add after `p`. The original's `mov r8,r10` before `add
-  #49,r8` means its `g + 64` came first. Direct field stores, `g->f31`/`g->f30`, post-decrement and `c` before or
-  after `p` are 74-117; `-fno-regmove` fixes nothing else (177).
-  Round a30: the Ghidra decompile shows the draft's structure (its per-case `f17b` stores are the one `++` store
-  before the switch); not rewritten.
-  Round a31: an `int` or `char` parameter with a cast at the switch, or an `unsigned char` copy, leave the
-  prologue order (74).
-  Round a37 (out/wip/unpark-pss-a37/bt_hciInitSeq-a37.c, 4 raw, 2 aligned): `int bt_hciSend` (the shared send
-  block loads its address into r0), case 8 as `bt_glob.cur = &r;` before the byte stores, and the bytes through a
-  laundered `g` (`__asm__ ("" : "=r" (g) : "0" (&bt_glob)); g->f31 = 0; g->f30 = 101;`) give the original's `+49`
-  pre-decrement base and `+64`/`@(20)` cur base. Left: sched2 issues `add #8,r1` before the `r.dl.prev` store and
-  `mov #101,r1` before `add #49,r8`; all 840 orders of the case 8 stores, the dummy and use sweeps, an r8/r10/r1/r2
-  hard-register `g` and the flag sweep don't move them.
-  Round a38 (out/wip/unpark-pss-a38/hs/h6.c, 2 raw, 1 aligned): `*(signed char *)((char *)&r + 8) = -2;` (the
-  type store without field info, so both `r.dl` stores depend on it and tie with the `add #8,r1`) fixes the first
-  pair. Left: `mov #101,r1` before `add #49,r8`. The laundering asm is the last insn scheduled before them, the add
-  is data-dependent on it (rank class 1) and the constant load isn't, so the constant wins the priority tie; without
-  that asm the add would go first. An untied or volatile asm, a hard-register `r8` `g`, a second laundered pointer
-  for `cur`, and `g->cur` for the cur stores are worse (5-23 aligned).
 - bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
