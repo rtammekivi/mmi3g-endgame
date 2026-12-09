@@ -1045,6 +1045,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   object's class given a virtual base (its fields alias set 0) and the struct's byte fields typed as an enum,
   the bytes still depend on the object's field store but no longer on the stores to unrelated locals
   (`nvti_atapi_wakeup.cc`: `cpt` bytes versus `x11c` and the `SETIOV` stores, 41 to 19; either lever alone 33/42).
+- **Equal-priority ties in sched2 go to the insn with more dependents**: `-dR -fsched-verbose=9` prints each insn's
+  priority and dependent list. Ready insns of equal priority are ranked by their relation to the last scheduled insn
+  (independent first), then by how many insns depend on them, then by source order. Spill stores, `char` stores and
+  stack-parameter loads often tie on priority, so the dependent counts decide. A non-`const` stack parameter's
+  load (the `int` alias set) gets an anti-dependence on every later alias-set-0 store (`char` fields), which lifts it
+  over reload's spill stores. `const` makes the load unchanging and drops those dependences. When dropping `const`
+  makes an earlier typed field store conflict with the loads, declare that field `long`/`unsigned long`: g++ gives it
+  a different alias set from `int`. `nv_spu_set_rect.cc` went from 6 to 0 with non-`const` `y`/`w`/`h` and
+  `unsigned long` `start`/`end`.
 - **Narrow zero taken from a variable**: a byte store of `0` that the original makes with a fresh `mov #0` while
   ours loads a spilled variable's slot (`mov.b @(r0,r15),r7`) is cse's wider-mode lookup: the `SImode` zero's
   class is replaced by its canonical reg, which is the register that lives longest among those set to that zero. A

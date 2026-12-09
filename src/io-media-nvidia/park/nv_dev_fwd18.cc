@@ -20,11 +20,9 @@ struct fo_nibs {
     unsigned n5 : 4;
     unsigned n6 : 4;
     unsigned n7 : 4;
-    fo_nibs() {}
-    fo_nibs(const fo_nibs &o) { *(unsigned *)this = *(const unsigned *)&o; }
 };
 
-int fo_c_b60(char *p, int b, int c, int e, int f, int g, int h, fo_nibs n) __asm__("FUN_08193b60");
+int fo_c_b60(char *p, int b, int c, int e, int f, int g, int h, const fo_nibs *n) __asm__("FUN_08193b60");
 
 int fo_dev_9700(fo_dev *const d, int a, int b, int c, int e, int f, int g, int h, const unsigned int *const w)
     __asm__("FUN_08189700");
@@ -40,5 +38,5 @@ int fo_dev_9700(fo_dev *const d, int a, int b, int c, int e, int f, int g, const
     n.n5 = fo_nib2(w);
     n.n6 = fo_nib1(w);
     n.n7 = fo_nib0(w);
-    return fo_c_b60(d->c, b, c, e, f, g, h, n);
+    return fo_c_b60(d->c, b, c, e, f, g, h, &n);
 }
