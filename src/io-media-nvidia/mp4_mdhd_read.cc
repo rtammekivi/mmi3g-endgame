@@ -30,7 +30,20 @@ struct Mp4Atom {
     void (*destroy)(Mp4Atom *self);
 };
 
-struct Mp4MdhdAtom : Mp4Atom {
+struct Mp4MdhdAtom {
+    u32 type;
+    u8 uuid[16];
+    u32 size;
+    u64 size64;
+    u32 bytes_read;
+    u32 bytes_written;
+    const char *name;
+    Mp4Atom *super;
+    int (*create_from)(Mp4Atom *self, Mp4Atom *proto, Mp4Stream *is);
+    const char *(*get_name)(Mp4Atom *self);
+    int (*serialize)(Mp4Atom *self, char *buf);
+    int (*calc_size)(Mp4Atom *self);
+    void (*destroy)(Mp4Atom *self);
     u32 version;
     u32 flags;
     u64 creation_time;
@@ -43,45 +56,7 @@ struct Mp4MdhdAtom : Mp4Atom {
 
 extern const char s_082bc25c[] __asm__("s_082bc25c");
 
-void *mp4_calloc(u32 n) __asm__("FUN_0816fee0");
-int mp4_create_full_atom(Mp4Atom *a) __asm__("FUN_081365c0");
-int mp4_serialize_full_fields(Mp4Atom *self, char *buffer) __asm__("FUN_081373a0");
-int mp4_calc_full_size(Mp4Atom *self) __asm__("FUN_08137520");
-
-void gr_mdhd_destroy(Mp4Atom *s) __asm__("FUN_082211c0");
 int gr_mdhd_read(Mp4Atom *s, Mp4Atom *proto, Mp4Stream *is) __asm__("FUN_082215a0");
-
-#define PUT_CHECK(n) \
-    if (self->bytes_written + n > self->size) { \
-        err = -4; \
-        goto bail; \
-    }
-
-#define PUT16(m) \
-    PUT_CHECK(2) \
-    *buffer++ = (self->m >> 8) & 0xff; \
-    *buffer++ = self->m & 0xff; \
-    self->bytes_written += 2;
-
-#define PUT32(m) \
-    PUT_CHECK(4) \
-    *buffer++ = (self->m >> 24) & 0xff; \
-    *buffer++ = (self->m >> 16) & 0xff; \
-    *buffer++ = (self->m >> 8) & 0xff; \
-    *buffer++ = self->m & 0xff; \
-    self->bytes_written += 4;
-
-#define PUT64(m) \
-    PUT_CHECK(8) \
-    *buffer++ = (self->m >> 56) & 0xff; \
-    *buffer++ = (self->m >> 48) & 0xff; \
-    *buffer++ = (self->m >> 40) & 0xff; \
-    *buffer++ = (self->m >> 32) & 0xff; \
-    *buffer++ = (self->m >> 24) & 0xff; \
-    *buffer++ = (self->m >> 16) & 0xff; \
-    *buffer++ = (self->m >> 8) & 0xff; \
-    *buffer++ = self->m & 0xff; \
-    self->bytes_written += 8;
 
 #define GET16(m) \
     { \
@@ -91,6 +66,7 @@ int gr_mdhd_read(Mp4Atom *s, Mp4Atom *proto, Mp4Stream *is) __asm__("FUN_082215a
     } \
     is->ptr += 2; \
     is->available -= 2; \
+    err = 0; \
     self->bytes_read += 2
 
 #define GET32_V(x) \

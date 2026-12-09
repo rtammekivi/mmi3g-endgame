@@ -2442,6 +2442,10 @@ each other's frame slots) went with `int i, j;` declared at the top, which its n
   pass; raw byte stores (`((unsigned char *)d)[96] = v`) have none and stay behind it. With the order fixed by
   dependences, a non-volatile hard-register dummy (`__asm__ ("" : "=r" (z))` after the store, used after the bytes)
   steers the allocation without the scheduling barrier a volatile one adds (io-media-nvidia `cd_cmd_ea.c`).
+- **A derived-class field store kept behind a base-class field store** (`self->time = val` issued after the
+  `bytes_read +=` store before it, where the original hoists the high word above it): with `struct D : B` the base
+  field's MEM_EXPR goes through the base subobject, so `nonoverlapping_component_refs_p` can't prove it apart from
+  `D`'s own fields. The same fields in one flat struct are provably disjoint (io-media-nvidia `mp4_mdhd_read.cc`).
 - **One group of stores all ahead of another, each group free inside** (three member-pointer entries of a
   sub-struct before six of the outer object): write the first group through a pointer to the sub-struct
   (`NvIpcNtf *n = &ntf; n->t1[i] = ...`). Its MEM_EXPRs then start from a different base, so sched2 can't tell

@@ -2786,9 +2786,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   statement-expression macro. Bind libc calls by import name (`__asm__("memcpy")`), not by PLT address.
 - SjLj call-site numbers follow the source order of `return`s; read the `mov #n` stores and write the returns in that
   order. The path helpers have no exception spec: `throw()` adds 4 bytes of frame and an extra call site.
+- `mp4_mdhd_read.cc` (0x82215a0): the atom as one flat struct like mvhd's (derived from `Mp4Atom`, the version-0
+  high word is stored after `bytes_read`), and `err = 0` in `GET16` before the `bytes_read` add (the `mov #0,r0`
+  return value).
 - Parked in `park/`: `mp4_sl_config_read.cc` (0x821dfa0: `is->ptr` loaded before the stack adjust),
-  `mp4_mdhd_read.cc` (0x82215a0: version-0 high-word store order), `nv_path_info.cc`
-  (0x822af00: argument loads vs call-site store, high words from r0).
+  `nv_path_info.cc` (0x822af00: argument loads vs call-site store, high words from r0).
 - `CreateTree` 0x81747c0, `DeleteTree` 0x81751e0 and `CleanPath` 0x8175900 (`nv_dir_*_tree.cc`,
   `nv_dir_clean_path.cc`) and `INvNetFile::ParseRemotePath` 0x8183080 (`nv_netfile_parse_path.cc`) are NvSpy's too.
   `NvEnumRequest` has a constructor zeroing `hidden`, `r20`, `fileCount` and `cancel` (the field-store schedule shows
