@@ -3208,7 +3208,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (iov)->iov_len = (len))`. Each store's address then stays a frame offset that the SH legitimiser splits into a
   64-aligned base and a displacement, and cse shares that base with other locals near it (`sense[12]`).
   io-media-nvidia `nvti_atapi_command.cc`: 119 to 81 halfwords, 52 with the pins the old shape had needed dropped
-  (matched as CNvAtapiQnx Command in `nvti_atapi_open.cc`, below).
+  (matched as CNvAtapiQnx Command in `nvti_atapi_open.cc`, below). Once one function of a unit matches, port its
+  statements wholesale to the unit's parked siblings before sweeping: Wakeup, Command without the data iov, went
+  128 to 41 halfwords with Command's `SETIOV`s, `||` failure test, `int r` scoped in it and plain trace getter
+  over a sweep-grown decompiler shape (`if (ok) return 0;`, direct iov stores, `r` at the top).
 - **An indexed load with the index in r0** (`shll2 r0; mov.l @(8,r5),r7; mov.l @(r0,r7),r4`) where ours loads the
   base into r0 or adds the two (`add r5,r4; mov.l @r4`): regclass gives the index operand `R0_REGS` only when the
   other operand is marked as a pointer. Read the array pointer into a pointer local first (`T **pids = m_pids; if
