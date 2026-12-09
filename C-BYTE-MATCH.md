@@ -1763,6 +1763,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   original's picks. The `goto out` notify tail placed inside the first `if` arm that reaches it (`Done(); out:
   notify(this, 0); return 1; }`), not at the end of the function, renamed its call address first and fixed five
   blocks after it; bbro still lays the code out the same (io-media-nvidia `nv_ts_process.cc`, 12 to 0).
+  The `if`/`else` arms swap the same way: a call address the original renames to r9 where ours takes r8 (both
+  untouched, so the lower number wins) had the other arm, whose own call address took r8, renamed first; write it
+  as `if (!a || !b) { other arm } else { this arm }` (io-media-nvidia `mp4_rd_init.cc`, 12 to 0 with
+  `-fno-strict-aliasing`, under which the frame load of a local waits for the struct stores written before it,
+  so its store order follows the source).
   The opposite case: identical failure sibcalls (`return fail(t->get()->core(), r);`) where the original
   recomputes a base (`this + 0x33c`) after a call that ours keeps live from the entry are written out per site,
   not shared through `goto fail` (io-media-nvidia `nv_vplay_load.cc`, 53 to 0).

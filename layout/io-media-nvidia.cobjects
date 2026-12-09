@@ -1062,6 +1062,7 @@
 0812de80 src/io-media-nvidia/mp4_track_dec_config.cc
 0812e1a0 src/io-media-nvidia/mp4_track_audio_info.cc
 0812e7e0 src/io-media-nvidia/mp4_reader_api.cc
+0812ebc0 src/io-media-nvidia/mp4_rd_init.cc
 0812ec60 src/io-media-nvidia/mp4_reader.cc
 0812f2e0 src/io-media-nvidia/mp4_reader_frame.cc
 0812f480 src/io-media-nvidia/mp4_file.cc
