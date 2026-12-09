@@ -889,6 +889,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   lines; `&` and other status tests don't help. A `_Bool NV_FAILED` inline on `load()` in the retry loop gives the
   `mov #-31,r9` / `shld` test and the 96-byte frame, and `__builtin_expect(..., 1)` on the timeout test brings it to
   217 halfwords; left: the original keeps `clock_gettime` in r14 for the whole function where ours keeps `usleep`.
+  Now `if (ok & good)` (234 halfwords but 70 register-normalized instructions, from 77): the original's
+  `movt`/`movt`/`and` on the first test. Read off the original since: the status test after the retry block is
+  `negc; and #1; tst`, which q3.3 gives for `if (st != 1 && ok > 0) return 3;` right after an `ok <= 0` branch that
+  returns (cse folds the known `ok > 0` to 1), yet here the retry block rejoins that test (`bra` back); and the retry
+  counter starts from ok's register (`mov r9,r4` for clock id 0, `add #1,r9`), so the original knows `ok == 0` there.
+  `status != 1 && ok > 0` (with and without `ok = 1` after the retry), `while (ok <= 0)`, `if (!ok)`, `_Bool`/`unsigned
+  char` flags and `!`/`& 1`/`^ 1` spellings of the status test don't give it.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
