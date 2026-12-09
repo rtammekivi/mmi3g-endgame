@@ -155,6 +155,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   so a pseudo lands in `r4` only in the second pass, once every register already in use conflicts. Ours taking `r8`
   for the original's `r4` means a pseudo the original allocates earlier holds `r8` there: give it that register
   (`MemMgr_Malloc`: `n = p->first; ...; cur = n;` put `end` in `r8` and the inline's `need` copy in `r4`).
+- **A one-block temporary in a callee-saved register**: a load used once right after (`mov.l @r2,r8; ... mul.l
+  r4,r8`, with r0-r7 free there) is a variable the source reuses in a later loop that crosses calls. Its pseudo is
+  then global, and its conflicts and call crossings cover every range, so it lands where the later loop's index
+  does: `s = pStorageTypeList[i]; ... storagePbs[s][k]` with the StorageDataV2Reset loop's `s`
+  (PB_GcfMsgMgr_Call_DownloadCB; the two asm uses that had ranked `s` became unnecessary). Its giv register pair and
+  the hoisted constants then swapped by live length: a separate pointer for the store array, set in the inner
+  `for` after the index (`for (k = 0, b = bgDl; ...; k++, b++) ... b->requested = 1`), gives the original's
+  order and schedule; `b = bgDl` as a statement before the `for` is one swapped pair off.
 - **Two values swapping registers after every shape is right**: global allocates in `floor_log2(refs) * refs /
   live_length` order, and two pseudos a hair apart (0.533 against 0.526 in the `.lreg` counts) flip when one
   statement moves past another: computing a flag before the next byte load (`cr = ...; c = buf[1];` rather than
@@ -355,6 +363,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   writes (`(ret == 1) & ...` gives `and r1,rRet`; DataAccess_Call_PhoneBookCancelCB).
   `tst; movt r1; and r8,r1; tst r1,r1` on a 0/1 flag is `(ref == 0) & (flag != 0)`: a bare `(ref == 0) & flag`
   becomes `ref == 0 ? flag & 1 : 0` and branches first (io-media-nvidia spatial direct).
+  That rewrite is fold's `fold_binary_op_with_conditional_arg`, done at parse time for any comparison operand, and
+  casts of the comparison fold away with it. A statement expression hides the comparison from fold:
+  `while (ret & ({ k < 8; }))` keeps `cmp/hs; movt; and rRet,r1; tst` where `ret & (k < 8)` gives `cmp/hi; bt.s;
+  and #1` (DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB's service loop; an inline `lt8(k)` does the same).
 - **`extu.b` before testing an or of chars**: `or; or; extu.b; tst` on `unsigned char` locals is
   `a == 0 && b == 0 && c == 0`: fold_truthop merges it into an or in the char type. `(a | b | c) == 0` is an `int`
   or and needs no extension (PanaYGFD `updateWithNewMechanism`).

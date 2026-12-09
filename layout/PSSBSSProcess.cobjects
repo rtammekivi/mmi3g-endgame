@@ -143,6 +143,7 @@
 08056404 src/PSSBSSProcess/sPhonebook_DownloadViaAT.c
 080568c0 src/PSSBSSProcess/sPhonebook_DownloadViaSyncML.c
 080580a0 src/PSSBSSProcess/Phonebook_BckGrndDwnldWorkerThread.c
+0805823c src/PSSBSSProcess/PB_GcfMsgMgr_Call_DownloadCB.c
 08058664 src/PSSBSSProcess/PB_GcfMsgMgr_Call_SetProfileCB.c
 080587c4 src/PSSBSSProcess/sPhonebook_CreateSysCallName.c
 08058884 src/PSSBSSProcess/PB_PhoneReadPhonebookProperty_Call.c
