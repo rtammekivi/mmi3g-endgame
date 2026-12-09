@@ -227,7 +227,7 @@ bool nv_mpa_src_process(NvMpaSrc *s)
         int rate = s->rate;
         s->res++;
         s->rate = rate + (s->cur.x14 - rate) / s->res;
-        s->synced = 1;
+        { __typeof__(s->synced) *pbv0_ = &(s->synced); *pbv0_ = 1; }
         if (--s->xfc == 0) {
             s->xf4 = s->xf8;
             s->xfc = s->x100;
