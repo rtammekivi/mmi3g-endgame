@@ -1900,6 +1900,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   and then the call and tests of the loop head: `while (NV_SUCCEEDED(r = Sync()) && (code = p->code) != A &&
   code != B) { switch ... }`, which `expand_end_loop` rotates, with an `int` Skip (io-media-nvidia
   `nv_ps_stream_parse.cc`, 18 to 0; the replay is `out/wip/unpark-iom-h8/rnpsp.py`).
+  The same rotation moved `nv_ps_stream_mpeg1_header.cc`'s `for (;;)` stuffing loop with a `break` from 165 to
+  93. Two details of GCC 3.3's regrename.c for such replays: `do_replace` leaves the REG_DEAD notes naming the
+  old register, so a chain's new register counts as live from its def to the end of the block for every chain
+  of that block renamed after it (those that close earlier); and a chain in r0 whose call writes r0 gets no
+  REG_DEAD before the call marks it caller-save, so a call address tied to r0 can only move to a free call-saved
+  register.
   Renames that differ in several later blocks at once can all come from one shared tail written in the wrong
   place: list the picks from `-dn` with a running tick per register and find the block order that gives the
   original's picks. The `goto out` notify tail placed inside the first `if` arm that reaches it (`Done(); out:

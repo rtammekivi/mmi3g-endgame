@@ -558,6 +558,12 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   written out at that site with `fprintf` through an r0-r3/r8 pinned pointer (does not compile as a `||`
   operand) or plain (73) and the h7 sweep (nothrow, `volatile` per field, r8-r14 copies of `data`, pinned
   constants) stay at 2.
+  h8: in regrename the r0 chain is still open at the call (the call writes r0, so no REG_DEAD closes it before
+  the call marks it caller-save), which leaves r11 its only candidate. The original's r0 needs r11 unavailable
+  there (live into the block before renaming, e.g. a copy cprop deletes afterwards) or an address chain started
+  outside r0. A pinned `fprintf` pointer in a statement expression at that site folds back to the r0-tied pseudo
+  (2; laundered with `"+r"`, 7: the asm moves the load), and an r11 clobber or r11 dummy over the assert or an
+  r11-pinned `&i.ob` give 59-166.
 - Base-class member form (`nv_aud_src_get_time.cc`, `nv_aud_src_seek.cc`, `nv_src_d_seek.cc`): use inherited fields
   directly; where the original adds the base offset only inside a branch, take a base pointer local there.
   `step = X; if (rate > N) { step = Y; ... }` defaults fix literal-pool order (`nv_ps_src_set_speed.cc`).
@@ -3032,6 +3038,11 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   after the join takes r9/r2/r14 where the original has r12/r8/r1. Written as one store after a join (a shared `v`
   for both title arms, or a shared `x` for both `*end` stores) it is 62-115; `*start + e` into a local before the
   `*end` store loads `e` before `*start` (93); `e` plain is 180, `end` plain 46.
+  h8: the original's main tail loads the `start` and `end` pointers both into r0 in one block, which regrename
+  gives only on the function's first rename (r0 keeps tick 0); the entry block already renames its call
+  addresses, so those two loads were never renamed (chains open at a block edge or discarded) and the tail is not
+  the block-local chain set ours has. `{ unsigned int s = *start; *end = s + e; }` in the main arm gives the
+  original's r12 base and 42 in the first 0x150 bytes, but 44 in all.
   h7: in the tail block the original's `end` takes r0 over r14 (c's register, tick 0), so r0 still had tick 0 there:
   no chain before the tail was renamed into r0, where ours renames two (entry block and the `!title` arm). The
   tail inside the `!title` arm with the title arm jumping to it (`tail:` label) is 89, inside the title arm 182.
