@@ -1797,7 +1797,6 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
             }
         }
     }
-    i++;
     if (!named) {
         (*namelen) = 0;
         (*name) = NULL;
@@ -1805,7 +1804,8 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
         (*text) = p;
         (*textlen) = 0;
         i = 0;
-    }
+    } else
+        i++;
     lines = 0;
     cr = 0;
     wait = 0;
@@ -1856,13 +1856,15 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
                         (*textlen) = 0;
                         (*text) += 3;
                     }
+                    if ((*textlen) > 3) {
+                        (*textlen) -= 3;
+                        *pos = p + i;
+                        *len = n - i;
+                        r = 0;
+                        break;
+                    }
                     lines = 0;
-                    if ((*textlen) < 4)
-                        continue;
-                    r = 0;
-                    (*textlen) -= 3;
-                    *pos = p + i;
-                    *len = n - i;
+                    continue;
                 } else {
                     if (nl == 0)
                         (*textlen) -= 3;

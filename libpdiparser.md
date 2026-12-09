@@ -307,6 +307,15 @@
   `__asm__ ("" : "+r" (len))` after the checks (diagnostic) gives `pos` `r8` but swaps `len`/`i` (3106). The frame
   is one slot short because `ScanName` (`0x2dac`) keeps all four giv registers where the original spills its second
   `n - 1` to `0x130` (`i` in `r9`, `p` in `r6` against ours `r4`, `r7`).
+  Now 3151: `ScanMimeParam`'s blank-line exit moves before the second loop as in the original. The blank arm ends
+  `if ((*textlen) > 3) { (*textlen) -= 3; *pos = p + i; *len = n - i; r = 0; break; } lines = 0; continue;`: the
+  `lines = 0` after it keeps the `> 3` test's target from being a bare forwarder (cleanup_cfg would thread it to the
+  loop's continue label), so the insn after the block's jump is the test's target, which `find_and_verify_loops`
+  needs; dbr then puts `lines = 0` in the `bf.s` slot (3125). The barrier it lands on is the one after the `!named`
+  block, which needs `if (!named) {...; i = 0;} else i++;` (the original's `bf.s; add #1,r8` and `bra` around the
+  moved block); `i++;` before `if (!named)` has no barrier there, so the block went before the first loop.
+  `if (named) i++; else {...}` scores 3144. Left there: the original's second-loop zeros are three `mov #0`
+  (`r2` for `cr`'s slot, `r6`, `r3`), ours two.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
