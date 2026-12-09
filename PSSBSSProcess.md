@@ -363,6 +363,17 @@ sPhone_ReadPhonebookEntryCallback to 2 and bt_hciInitSeq to 4 raw halfwords (the
 for `sortId`'s pointer (PB_GcfMsgMgr_Call_GetPhonebookCB), `freeSvc` (DmlMgr_..._SysCallRegisterDmlServiceCB) and
 case 8's `g` (bt_hciInitSeq) are all worse.
 
+Round a38 (out/wip/unpark-pss-a38: `nt.py` puts `nothrow` on every subset of up to 9 callee prototypes, otherwise
+singles, pairs and a greedy run, project headers included; `ptsw.py` changes each pointer declaration's pointee,
+`void` to a fresh struct, `char` to `unsigned`/`signed char`, `int` to `long`; `hr.py` sweeps hard-register locals)
+matched sPhone_ReadPhonebookEntryCallback (a separate pointer type for `resp`) and sdp_reqValid (hard-register `r5`
+arguments and `r4` bases, `__builtin_expect` on three tests; C-BYTE-MATCH.md). The `nothrow` sweep over the 31
+3.4 drafts of this list changes no draft's code: none has the sibcall tails it acts on. Hard-register locals in
+place of the remaining asm uses (`pm`, `pj` and `ret` in bt_chCreditSend, `in` in sml_b64Encode) are 47-160
+aligned lines worse in every register: those values live across calls. ptsw gains, none close: bt_hciEventIn raw
+369 to 282 (`unsigned char *d` as `char *`, aligned 86 to 89), sppch_sdpParse 405/110 to 384/109 (`data` as
+`char *`), sPhone_GcfMsgMgr_Call_DiagExecuteCB 276/173 to 274/171 (`names`/`values` as struct pointers).
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -819,6 +830,12 @@ case 8's `g` (bt_hciInitSeq) are all worse.
   pre-decrement base and `+64`/`@(20)` cur base. Left: sched2 issues `add #8,r1` before the `r.dl.prev` store and
   `mov #101,r1` before `add #49,r8`; all 840 orders of the case 8 stores, the dummy and use sweeps, an r8/r10/r1/r2
   hard-register `g` and the flag sweep don't move them.
+  Round a38 (out/wip/unpark-pss-a38/hs/h6.c, 2 raw, 1 aligned): `*(signed char *)((char *)&r + 8) = -2;` (the
+  type store without field info, so both `r.dl` stores depend on it and tie with the `add #8,r1`) fixes the first
+  pair. Left: `mov #101,r1` before `add #49,r8`. The laundering asm is the last insn scheduled before them, the add
+  is data-dependent on it (rank class 1) and the constant load isn't, so the constant wins the priority tie; without
+  that asm the add would go first. An untied or volatile asm, a hard-register `r8` `g`, a second laundered pointer
+  for `cur`, and `g->cur` for the cur stores are worse (5-23 aligned).
 - bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.

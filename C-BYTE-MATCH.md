@@ -904,6 +904,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (and whose address register setup delays a parameter copy past the first test) is another pointer type:
   `struct GcfResp *resp` among the `void *` FV lists, with the inits in slot order and the last list zeroed last
   (sPhone_ReadPhonebookEntryCallback, 2 to 0, after all 720 orders of the `void *` type were 10 at best).
+- **Equal-priority insns after an empty asm**: after priority, rank_for_schedule ranks ready insns by their link to
+  the last scheduled insn: one with no link (or a link costing exactly 1) beats an anti/output-dependent one, which
+  beats a data-dependent one, before the dependent count and insn order. An empty laundering asm costs 0, so an
+  add on its output loses to any independent constant load that follows it (bt_hciInitSeq's `add #49,r8` after
+  `__asm__ ("" : "=r" (g) : "0" (&bt_glob))`). Read the class off `-fsched-verbose=6`'s ready lists (highest rank
+  last) before sweeping orders.
 - **Two independent loads issued in the wrong order**: with equal priority, rank_for_schedule prefers the insn with
   more forward dependences before falling back to insn order, and a load counts an anti dependence on every later
   store it may alias. An `int` array element loaded next to frame stores of `int` locals gains those stores and
