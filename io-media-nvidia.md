@@ -228,6 +228,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   structs with inline ctors (108-byte frame, 1708-1716), a plain `asm volatile` there (1162, scheduling
   barrier) and branches that might leave a label (`m_id(m_prof ? -1 : -1)`, an `if`/`else` statement
   expression, a `goto`, `p ? p : 0` on the call) fold before reload (1164).
+  Per-file flags: `-fno-force-mem`, `-fno-gcse`, `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`,
+  `-fno-expensive-optimizations`, `-fno-caller-saves`, `-fno-rerun-loop-opt` leave it at 1164; `-fno-defer-pop` 1166,
+  `-fno-strict-aliasing` 1230, `-fno-loop-optimize` 1402, `-fno-regmove` 1408, `-fno-rerun-cse-after-loop` 1687,
+  `-O1`/`-Os` 1783+. The first 144 lines match, prologue included, so `-O2` stands. 1-30 dummy locals in the body
+  change nothing, dead-cycle padding in the first init loop (other GCSE table sizes) only makes it worse (1214-1394).
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -406,6 +411,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   insns (`= 0x818`, `+= sp`) whose output reloads go through the `sp + 0x87c` base; the original's base-free
   store needs r0 free for `reload_combine` there, a reload-register choice, so the NEDL ctor's clobber diagnosis
   has no source counterpart to carry over.
+  1-30 dummy locals before the `switch` and dead-cycle padding in the start-code loop leave it at 1156 exactly,
+  so neither pseudo numbers nor the GCSE table size steer it.
 - NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
   `this->field` (a pointer local gives `@rN`); a base like `this + 0x1bc` is SH large-offset splitting, not a
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
