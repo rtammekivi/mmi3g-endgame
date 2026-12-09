@@ -8,7 +8,7 @@ typedef struct SML {
     int mode;
 } SML;
 
-extern int sml_err(int rc) __asm__("FUN_0001ddec");
+extern int sml_err(int rc) __asm__("FUN_0001ddec") __attribute__((const));
 extern int StarRecSCF_GetStreamPos(void *scf, void *pos);
 extern int StarRecSCF_SetStreamPos(void *scf, void *pos);
 extern int StarRecSCF_GetColumnDataByName(void *scf, void *name, void *a, void *b);
