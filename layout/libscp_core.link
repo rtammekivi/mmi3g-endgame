@@ -238,6 +238,7 @@ export StarRec_Rmss_Init 0003bd2c function 1748
 object gcflexer .text 0000876c 00008c70
 object gcfrouter .text 00008c70 00009034
 object memmgr_release .text 00009288 00009310
+object chan_notifyall .text 00009504 00009580
 object gcfrouter_query .text 0000b008 0000b04c
 object memmgr_release_checked .text 0000b04c 0000b080
 object gcfrouter_init .text 0000b39c 0000b400
@@ -293,6 +294,7 @@ object ucs2strlen .text 00021e74 00021e9c
 object membuf_read32 .text 00022d7c 00022dd0
 object ptr_free .text 00022dd0 00022e10
 object membuf_read .text 00022ed4 00022f70
+object bytes_read .text 00022f70 00022fec
 object membuf_readstr .text 00022fec 0002306c
 object holder_free .text 000230f0 00023144
 object hash_name16 .text 00023144 00023174
@@ -309,6 +311,7 @@ object iscore_cbctrlreset .text 0002ef28 0002ef80 .rodata 000512a0 000512d0
 object list_pushfree .text 00030dac 00030f2c
 object namelist_find_a .text 00030ff0 00031070
 object list2_freeall_a .text 00031070 000310cc
+object namelist_find_e .text 00031184 000311f8
 object list2_freeall_b .text 000311f8 00031254
 object namelist_find_b .text 0003131c 0003139c
 object list2_freeall_c .text 0003139c 000313f8
