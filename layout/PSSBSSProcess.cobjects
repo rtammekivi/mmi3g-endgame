@@ -1369,6 +1369,7 @@
 080d8b74 src/PSSBSSProcess/smlc_BuildChal.c
 080d8d2c src/PSSBSSProcess/smlc_CmdItem.c
 080d8e74 src/PSSBSSProcess/smlc_CmdAlert.c
+080d8f44 src/PSSBSSProcess/smlc_ItemCreate.c
 080d91e8 src/PSSBSSProcess/smlc_ItemFree.c
 080d92d0 src/PSSBSSProcess/smlc_ItemStatus.c
 080d94b4 src/PSSBSSProcess/smlc_ItemSend.c
@@ -2530,6 +2531,7 @@
 0815de68 src/PSSBSSProcess/Sermux_QueueCtrl.c
 0815ded8 src/PSSBSSProcess/SermuxLink_SetState.c
 0815e064 src/PSSBSSProcess/SermuxLink_ParseCtrl.c
+0815e268 src/PSSBSSProcess/SermuxLink_Receive.c
 0815e350 src/PSSBSSProcess/SermuxRing_ReadFrame.c
 0815e400 src/PSSBSSProcess/Sermux_GetTxFrame.c
 0815e494 src/PSSBSSProcess/Sermux_Destroy.c
