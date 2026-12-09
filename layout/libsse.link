@@ -28,6 +28,7 @@ object export_state .text 000110d4 00011150
 object release_obj10 .text 00011248 0001131c
 object init_limits .text 0001131c 00011344
 object field_ptr_50 .text 00011c08 00011c34
+object release_obj12 .text 00011e84 00011f8c
 object get_field_ptr .text 000130e0 0001313c
 object vec_mul .text 0001313c 00013184
 object vec_mac .text 00013184 000131d0
