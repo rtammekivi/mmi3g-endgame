@@ -8,7 +8,7 @@ static void img_cvt_g8_argb1555he(const uint8_t *src, uint8_t *dst, unsigned n)
     src += n - 1;
     while (n--) {
         v = *src-- >> 3;
-        *d-- = 0x8000 | v | v << 5 | v << 10;
+        *d-- = (uint16_t)(v | 0x8000) | v << 5 | v << 10;
     }
 }
 
@@ -40,8 +40,8 @@ static void img_cvt_rgb565he_argb1555he(const uint8_t *src, uint8_t *dst, unsign
         }
     }
     while (n--) {
-        v = *s++;
-        *d++ = (v & 0xffc0) >> 1 | (v & 0x1f) | 0x8000;
+        v2 = *s++;
+        *d++ = (v2 & 0xffc0) >> 1 | (v2 & 0x1f) | 0x8000;
     }
 }
 
@@ -61,6 +61,7 @@ static void img_cvt_rgb565oe_argb1555oe(const uint8_t *src, uint8_t *dst, unsign
 {
     img_cvt_swab16(src, dst, n);
     img_cvt_rgb565he_argb1555he(dst, dst, n);
+    img_cvt_swab16(dst, dst, n);
 }
 
 static void img_cvt_xrgb1555he_argb1555he(const uint8_t *src, uint8_t *dst, unsigned n)
@@ -72,8 +73,7 @@ static void img_cvt_xrgb1555he_argb1555he(const uint8_t *src, uint8_t *dst, unsi
 
     if (((uintptr_t)s & 2) == ((uintptr_t)d & 2)) {
         if ((uintptr_t)s & 2) {
-            v = *s++;
-            *d++ = v | 0x8000;
+            *d++ = *s++ | 0x8000;
             n--;
         }
         while (n > 1) {
@@ -191,7 +191,7 @@ static void img_cvt_argb8888he_argb1555he(const uint8_t *src, uint8_t *dst, unsi
     while (n > 1) {
         v1 = *s++;
         v2 = *s++;
-        *(uint32_t *)d = ((v1 & 0x00f80000) >> 9 | (v1 & 0x0000f800) >> 6 | (v1 & 0x000000f8) >> 3 | (v1 & 0x80000000) >> 16) | ((v2 & 0x00f80000) >> 9 | (v2 & 0x0000f800) >> 6 | (v2 & 0x000000f8) >> 3 | (v2 & 0x80000000) >> 16) << 16;
+        *(uint32_t *)d = (v1 & 0x00f80000) >> 9 | (v1 & 0x0000f800) >> 6 | (v1 & 0x000000f8) >> 3 | (v1 & 0x80000000) >> 16 | (v2 & 0x00f80000) << 7 | (v2 & 0x0000f800) << 10 | (v2 & 0x000000f8) << 13 | (v2 & 0x80000000);
         n -= 2;
         d += 2;
     }
@@ -215,7 +215,7 @@ static void img_cvt_argb8888oe_argb1555he(const uint8_t *src, uint8_t *dst, unsi
     while (n > 1) {
         v1 = *s++;
         v2 = *s++;
-        *(uint32_t *)d = ((v1 & 0x0000f800) >> 1 | (v1 & 0x00f80000) >> 14 | (v1 & 0xf8000000) >> 27 | (v1 & 0x00000080) << 8) | ((v2 & 0x0000f800) >> 1 | (v2 & 0x00f80000) >> 14 | (v2 & 0xf8000000) >> 27 | (v2 & 0x00000080) << 8) << 16;
+        *(uint32_t *)d = (v1 & 0x0000f800) >> 1 | (v1 & 0x00f80000) >> 14 | (v1 & 0xf8000000) >> 27 | (v1 & 0x00000080) << 8 | (v2 & 0x0000f800) << 15 | (v2 & 0x00f80000) << 2 | (v2 & 0xf8000000) >> 11 | (v2 & 0x00000080) << 24;
         n -= 2;
         d += 2;
     }
@@ -251,7 +251,7 @@ static void img_cvt_xrgb8888he_argb1555he(const uint8_t *src, uint8_t *dst, unsi
     while (n > 1) {
         v1 = *s++;
         v2 = *s++;
-        *(uint32_t *)d = ((v1 & 0x00f80000) >> 9 | (v1 & 0x0000f800) >> 6 | (v1 & 0x000000f8) >> 3 | 0x8000) | ((v2 & 0x00f80000) >> 9 | (v2 & 0x0000f800) >> 6 | (v2 & 0x000000f8) >> 3 | 0x8000) << 16;
+        *(uint32_t *)d = (v1 & 0x00f80000) >> 9 | (v1 & 0x0000f800) >> 6 | (v1 & 0x000000f8) >> 3 | (v2 & 0x00f80000) << 7 | (v2 & 0x0000f800) << 10 | (v2 & 0x000000f8) << 13 | 0x80008000;
         n -= 2;
         d += 2;
     }
@@ -275,7 +275,7 @@ static void img_cvt_xrgb8888oe_argb1555he(const uint8_t *src, uint8_t *dst, unsi
     while (n > 1) {
         v1 = *s++;
         v2 = *s++;
-        *(uint32_t *)d = ((v1 & 0x0000f800) >> 1 | (v1 & 0x00f80000) >> 14 | (v1 & 0xf8000000) >> 27 | 0x8000) | ((v2 & 0x0000f800) >> 1 | (v2 & 0x00f80000) >> 14 | (v2 & 0xf8000000) >> 27 | 0x8000) << 16;
+        *(uint32_t *)d = (v1 & 0x0000f800) >> 1 | (v1 & 0x00f80000) >> 14 | (v1 & 0xf8000000) >> 27 | (v2 & 0x0000f800) << 15 | (v2 & 0x00f80000) << 2 | (v2 & 0xf8000000) >> 11 | 0x80008000;
         n -= 2;
         d += 2;
     }
@@ -311,7 +311,7 @@ static void img_cvt_abgr8888he_argb1555he(const uint8_t *src, uint8_t *dst, unsi
     while (n > 1) {
         v1 = *s++;
         v2 = *s++;
-        *(uint32_t *)d = ((v1 & 0x000000f8) << 7 | (v1 & 0x0000f800) >> 6 | (v1 & 0x00f80000) >> 19 | (v1 & 0x80000000) >> 16) | ((v2 & 0x000000f8) << 7 | (v2 & 0x0000f800) >> 6 | (v2 & 0x00f80000) >> 19 | (v2 & 0x80000000) >> 16) << 16;
+        *(uint32_t *)d = (v1 & 0x000000f8) << 7 | (v1 & 0x0000f800) >> 6 | (v1 & 0x00f80000) >> 19 | (v1 & 0x80000000) >> 16 | (v2 & 0x000000f8) << 23 | (v2 & 0x0000f800) << 10 | (v2 & 0x00f80000) >> 3 | (v2 & 0x80000000);
         n -= 2;
         d += 2;
     }
@@ -335,7 +335,7 @@ static void img_cvt_abgr8888oe_argb1555he(const uint8_t *src, uint8_t *dst, unsi
     while (n > 1) {
         v1 = *s++;
         v2 = *s++;
-        *(uint32_t *)d = ((v1 & 0xf8000000) >> 17 | (v1 & 0x00f80000) >> 14 | (v1 & 0x0000f800) >> 11 | (v1 & 0x00000080) << 8) | ((v2 & 0xf8000000) >> 17 | (v2 & 0x00f80000) >> 14 | (v2 & 0x0000f800) >> 11 | (v2 & 0x00000080) << 8) << 16;
+        *(uint32_t *)d = (v1 & 0xf8000000) >> 17 | (v1 & 0x00f80000) >> 14 | (v1 & 0x0000f800) >> 11 | (v1 & 0x00000080) << 8 | (v2 & 0xf8000000) >> 1 | (v2 & 0x00f80000) << 2 | (v2 & 0x0000f800) << 5 | (v2 & 0x00000080) << 24;
         n -= 2;
         d += 2;
     }
