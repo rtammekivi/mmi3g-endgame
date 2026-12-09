@@ -1386,7 +1386,10 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   the asm the `1` takes r9 as in the original and only renames differ; `__builtin_expect` on the `NV_START` and
   bind tests and r0-r7 pins on the first block's `free`, `put`, constant and zero stay 26-31; b30: the first block's
   picks are all one register higher in the original, as if its wait arm (call address r3) were renamed before the
-  block; that arm as an `if (0) { w1: wait; goto c1; }` ahead of the test splits the shared `#1` (59).
+  block; that arm as an `if (0) { w1: wait; goto c1; }` ahead of the test splits the shared `#1` (59). b37: 4 halfwords: without the `dev` asm use, the
+  first bind's result in an r0 local tied to `f` (`__asm__ ("" : "+r" (f) : "r" (ok))`) adds a copy regrename ticks,
+  which fixes the one-higher picks; left are the test block's `free` load (r0 for the original's r2) and the destroy
+  arm's address (r3 for r0); a pinned bind address in r1 is 6.
   Swap and flip sweeps: `nvma_surface_blit.cc` 312 to 296.
 
 ## NVMA device, errors and objects (0x8150160 on)
@@ -1460,7 +1463,8 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   every order of the five stores stays 21, an r14 pin on the base alone 24, and pins on top of the 21 don't help;
   the original's pool loads submit first; the draft in `park/` now has that order; b34: the original reads
   `ops->flags` before the `@60` and `surf` stores, but an `int fl = ops->flags;` read at any point of the store
-  block is 21-46 (154 under strict aliasing)).
+  block is 21-46 (154 under strict aliasing); b37: 600 random store orders on devbox bottom out at 27,
+  without the handle asm 30).
 - `FUN_08154e00` (nv_gr_bind) needs its floats set as v[4], v[0], v[1], v[5], v[2], v[3]. `FUN_081565e0`
   (`nvma_vip_alloc.cc`) reads `v->w`/`v->h` in the expressions, `v->pitch * v->h`, and frees and returns in the
   failed-allocation arm (no `goto`). Left in asm: `FUN_08155400`
@@ -2191,7 +2195,8 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   break;` gives the `#15` r7, but the `cr` sum then takes the freed r6 (17); pins on the product and sum fold
   away, and an r6 placeholder live from the second `mul.l` to the test moves global allocation, 100; b34: in
   `-dn` the `#15` chain closes last and is renamed first, taking r6 as the lowest tick-0 register; r1-r7 dummies
-  set after the `cr` store and used in a statement-expression loop test, or a `cs` local used there, are 83-92),
+  set after the `cr` store and used in a statement-expression loop test, or a `cs` local used there, are 83-92; b37: the tick replay needs r6 ticked
+  before tick 3, an extra early rename into r6, so that `#15` takes r7 and `stride >> 1` r6),
   `nv_h264_decode_c_wait.cc` (0x81e8240)
   computes the mask inside the inline (`busy(idx)` shifting after the two loads), which gives it r1,
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`, 66 of 96: an `rp = &mb->ref[list]` pointer and dropping
@@ -2338,7 +2343,7 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch;
   pred and i swap r11/r13: global-alloc ranks pred (7 refs/55 insns) above i (5/128) where the original needs i,
   max, pred; declaration orders, loop shapes and the flags don't help; b32: asm uses of `i` (more refs) are
-  37-73, `i` declared before `pred` 31),
+  37-73, `i` declared before `pred` 31; b37: empty volatile asms before `i = 0` 27),
   `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
   `unsigned char : 1` bitfield, read as a byte off the `t + 0x9fc` base (`add #60; mov.b`) as in the original; left,
   the original zero-extends the `a74 && bac` flag (`extu.b`) before the bit-7 insert, with an 8-byte frame; ours
@@ -2619,7 +2624,8 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
 - Parked in `park/`: `nv_vp1_dxva2_end.cc` (0x824e0c0: 72-byte stack struct load/store interleave;
   the `int` stores block the `int` field loads, all-`long` fields over-free the schedule (27) and a 1024-combination
   int/long sweep of the used fields bottoms out at 21; b26: the struct as `int a[18]` or an `int[18]` local 26;
-  b31: from the 25-halfword draft, an r6 pin gives 24 and a statement-order hill-climb 23),
+  b31: from the 25-halfword draft, an r6 pin gives 24 and a statement-order hill-climb 23; b37: the hill-climb over line moves and field
+  types from the 24 draft reaches 23 with a plain store order and no asm, now the draft),
   `nv_vp1_dxva2_build.cc` (0x824f7e0, 172: `o + n` not folded, the original keeps `this + 64` in r8; `q = o + n`
   before `n += 64` and an `(n + t) * 2` tail don't help),
   `nv_vp1_dec_i.cc` (0x8250400, 61 with `pic` returning `int`: the header bytes through `c1`/`c2`/`c3` pointer locals, stored

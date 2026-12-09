@@ -40,14 +40,13 @@ int hd_dxva2::end_pic()
     hd_pic p;
     memset(&p, 0, sizeof p);
     p.a36 = f44;
-    p.a32 = f40;
-    { __typeof__(p.a56) *pbv0_ = &(p.a56); *pbv0_ = f52; }
-    { register int z __asm__("r1"); __asm__ volatile ("" : "=z" (z)); }
-    p.a16 = f64;
-    p.a8 = f60;
-    p.a68 = f100;
-    p.a48 = f48;
     p.a28 = f88;
+    p.a56 = f52;
+    p.a16 = f64;
+    p.a32 = f40;
+    p.a68 = f100;
+    p.a8 = f60;
+    p.a48 = f48;
     p.a60 = f96;
     p.a20 = f84;
     f124->end(&p);

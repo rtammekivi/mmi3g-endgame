@@ -2431,7 +2431,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   that block takes the register confirms it. Such a vanished copy is a call result moved out of r0 before its
   store: `register char *b __asm__("r0") = (char *)_Znaj(0x2000); __asm__("" : "+r"(t) : "r"(b)); t->buf = b;`
   keeps r0 busy at the asm, so reload copies the result into r1, regrename ticks that copy into the register the
-  later blocks skip, and cprop stores from r0 again (`nv_capture_start.cc`, trace init, 13 to 0). Find the block
+  later blocks skip, and cprop stores from r0 again (`nv_capture_start.cc`, trace init, 13 to 0); a tested bool result works
+  the same way, `if (!ok)` after the tie: `nv_fifo_open.cc` 31 to 4). Find the block
   with an empty-asm dummy first: `register int z __asm__("r0");` with `__asm__("" : "=r"(z))` and `__asm__("" :
   : "r"(z))` swept over statement pairs; a `volatile` use (no outputs) is a sched2 barrier, so finish with an
   asm that has an output.
