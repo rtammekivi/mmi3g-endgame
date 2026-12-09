@@ -519,6 +519,10 @@ export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
 object tef_open .text 00016868 00016978
 object tef_hdr .text 00016978 00016a34
 object tef_state .text 00016a70 00016afc
+object tef_get_data .text 00016afc 00016b30
+object tef_set_data .text 00016b90 00016bc4
+object tef_get33 .text 00016c00 00016c38
+object tef_set33 .text 00016cb0 00016ce8
 object linked_list .text 0001d750 0001ddec
 object sml_wrap .text 0001e6d8 0001e9a0
 object sml_cols .text 0001e9d8 0001eac0
