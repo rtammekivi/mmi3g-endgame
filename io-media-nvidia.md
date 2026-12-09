@@ -1035,6 +1035,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   fill and the two big PS parser drafts by a little, nothing else. A pool check of every draft against the
   firmware words (masked where ours has a relocation) found a wrong pool constant. TS put audio, Parse and
   mpa start (2, 18, 2) were not retried.
+- Tried in b22: every draft from `FUN_080e9260` on with `-fno-strict-aliasing` and `-fno-delete-null-pointer-checks`
+  (alone and together). The null-check flag never helps; `-fno-strict-aliasing` moves 13 drafts by 1-12 and is kept
+  there. A prototype audit against the defining units (void/int, bool, argument count) moved only the video
+  player path drafts; the other mismatches change no code. `nv_obj_create.cc` with a single `ret` exit (the
+  original's r1 result) stays at 16.
 
 ## DSP health monitor (0x81409e0 on)
 
