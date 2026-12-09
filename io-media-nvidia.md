@@ -1896,8 +1896,15 @@ they wait for a separate agent with a fresh approach.
 - `CNvAtapiQnx` Open/Close only match as member functions, the ctors and dtors only as the real hierarchy
   (`INvAtapi`, `INvRefCountImpl : virtual INvRefCount`); `AddRef`
   declared before the destructor keeps the vtable, VTT and the `INvRefCountImpl` linkonce dtors (and their LSDAs)
-  out. Parked in `park/`: **Hard-parked.** Rounds h4, h6, h7, h8, h10. `nvti_atapi_command.cc` (`FUN_0817ca80`, devctlv CAM pass-through:
-  the original shares sp+64 for the iov array and `sense[12]`), **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nvti_atapi_wakeup.cc` (`FUN_0817d260`, same shape;
+  out. Parked in `park/`: **Hard-parked.** Rounds h4, h6, h7, h8, h10, hp13. `nvti_atapi_command.cc` (`FUN_0817ca80`, devctlv CAM pass-through:
+  the original shares sp+64 for the iov array and `sense[12]`; hp13: QNX's `SETIOV(&iov[n], addr, len)` (base before
+  len) gives that sp+64 base and the original's iov store order, 119 to 81; with the old pins dropped (`cdb` r11, `"+r"
+  (m)`, the `parts` use and two `"=z"`) and `sense_len = 18` after `sense_ptr`, 52. Left: the memcpy block's
+  schedule (ours keeps the iov `52` in r8 across the call; the original loads it after into r0 and 18 into r8), and in
+  the failure path the trace object and `nv_trace_print` addresses in r14/r13 against r13/r14 (the original hoists
+  the object load above the `Check` call). The matched siblings' getter (`t` inside the `if`, as in
+  `nvti_atapi_open.cc`) gives the original's fresh return-value loads and guard register but is 62, the same in
+  that TU (Command's original TU) and over every store order), **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nvti_atapi_wakeup.cc` (`FUN_0817d260`, same shape;
   declaring `cpt = {0}, sense[18], iov[3], r` in that order gives the 100-byte frame (cpt 0, sense 52, iov 72, r 96);
   left: the original addresses iov through an sp+64 base not shared with the devctlv argument and zeroes with two
   registers, r8 and r14). `FUN_0817d440` (sense analysis, 818 lines) is untried.
@@ -2429,7 +2436,7 @@ they wait for a separate agent with a fresh approach.
   the original computes `&c->s` into the register that then takes 452 (so the 452 load waits and `c->mbaff` is loaded
   before the `mul.l`); ours keeps 452 apart. No `i` local, `ym = 12` first, a `c->mbaff` local or an `nc_slice *`
   local don't change it (m12's `diag.sh` wants other picks from block 24 on).
-- Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_h264_nbr_c.cc` (`FUN_081e4900`, the C neighbour with the D fallback on its own, from `s->cur`
+- Parked **Hard-parked.** Rounds h2, h4, h8, hp13. `park/nv_h264_nbr_c.cc` (`FUN_081e4900`, the C neighbour with the D fallback on its own, from `s->cur`
   instead of `mbs[idx]`): 376 of 816 halfwords, size and flow match. What placed it: the C and D code of
   `nv_h264_nbr_abc.cc` with a separate `xm` in both (the original copies `xn` to r6 per branch), the 35/36 width
   test re-read from `cur`, `c->s.cur->type != 64` in the flag test, `b` declared before `bc`/`sc` (slot order),
@@ -2438,6 +2445,8 @@ they wait for a separate agent with a fresh approach.
   neighbour index straight into `mc` (r8) and keeps `l` in r6; ours goes through r5, so the r4-r6 and r11-r13
   choices differ from there and the odd-field arm is padded differently.
   Swap and flip sweeps: `nv_h264_nbr_c.cc` 376 to 371.
+  hp13: the h13 `nbr_abc` fix (`#define n (&c->s.mbs[mc])` for the named `nc_mb *n`) is 406 for both C lookups and
+  346 for the first alone (348 before), so not this function's lever.
 - Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_h264_decode_c_mbpos.cc` (`FUN_081e7bc0`) and its three-plane twin `park/nv_h264_decode_c_mbpos3.cc`
   (`FUN_081e79e0`): macroblock address to pixel position and plane pointers. The `/ 16` of the width is a
   `__sdivsi3_i4` call, so the divisor came through an inline function's parameter (`gp_div(d->width, 16)`). Left:
@@ -3091,10 +3100,7 @@ they wait for a separate agent with a fresh approach.
 - `mp4_mdhd_read.cc` (0x82215a0): the atom as one flat struct like mvhd's (derived from `Mp4Atom`, the version-0
   high word is stored after `bytes_read`), and `err = 0` in `GET16` before the `bytes_read` add (the `mov #0,r0`
   return value).
-- Parked in `park/`: **Hard-parked.** Rounds h2, h4, h8. `mp4_sl_config_read.cc` (0x821dfa0: `is->ptr` loaded before the stack adjust, through the
-  incoming r5 before its copy to r4; a flat struct, `u8 *ptr` with the decoder-config GET macros and
-  `-fno-strict-aliasing` don't change it),
-  **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_path_info.cc` (0x822af00: argument loads vs call-site store, high words from r0).
+- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_path_info.cc` (0x822af00: argument loads vs call-site store, high words from r0).
 - `CreateTree` 0x81747c0, `DeleteTree` 0x81751e0 and `CleanPath` 0x8175900 (`nv_dir_*_tree.cc`,
   `nv_dir_clean_path.cc`) and `INvNetFile::ParseRemotePath` 0x8183080 (`nv_netfile_parse_path.cc`) are NvSpy's too.
   `NvEnumRequest` has a constructor zeroing `hidden`, `r20`, `fileCount` and `cancel` (the field-store schedule shows

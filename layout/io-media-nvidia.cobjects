@@ -2102,6 +2102,7 @@
 0821da00 src/io-media-nvidia/mp4_sl_config_new.cc
 0821dac0 src/io-media-nvidia/mp4_sl_config.cc
 0821dd40 src/io-media-nvidia/mp4_sl_config_ser.cc
+0821dfa0 src/io-media-nvidia/mp4_sl_config_read.cc
 0821e2c0 src/io-media-nvidia/mp4_sl_config_destroy.cc
 0821e360 src/io-media-nvidia/mp4_odhd_atom.cc
 0821e480 src/io-media-nvidia/mp4_iods_atom.cc
