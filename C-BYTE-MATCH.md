@@ -710,6 +710,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`WHOLE-BINARY.md`): `outgoing_edges_match` refuses two sibcall blocks whose calls differ in their
   `REG_EH_REGION` note, so that callee's tails only merge among themselves (SermuxLink_RecvCtrl: `nothrow`
   MuxChan_SetF64, after b25-b32 tried arm orders and gotos). Sweep every subset of the prototypes first.
+  It changes nothing in C++ with no cleanup or handler in the function: no call there carries a region note (seven
+  io-media-nvidia drafts, each callee alone and all together); in SjLj functions it changes the call sites.
   A copy whose step is one register too far (`r3` then `r1` where the cycle gives `r0`) had a register live at its
   first reload: `cb = f(); ret = 0; stop = 0; if (cb != 0) {...}` keeps the call result in `r0` across the zero
   stores. `if (cb == 0) { ret = 0; stop = 0; } else { ret = 3; stop = 1; }` tests first and still compiles to the
@@ -1252,6 +1254,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   later arm whose renamed chains the original puts in that register. An asm that ties it to a real value right
   after that value is computed, `__asm__ ("" : "+r" (e) : "r" (z));`, emits nothing and ends `z` there
   (`nv_ps_parser_set_time.cc`: the `this + 0x9bc` base from r5 to r8).
+  The r0 form, `int zz; __asm__ ("" : "=z" (zz));` before a statement and `__asm__ ("" : "+r" (x) : "z" (zz));`
+  after it, takes r0 out of regrename's pool for every chain inside (a constant that takes r0 by tick then goes to
+  the next-oldest register) and leaves global alone, since no call-crossing pseudo can sit in r0. The tie adds an
+  issue slot between `x`'s set and its next use, so sched2 may slip an independent insn in there
+  (`nv_vp1_dxva2_open.cc`, 6 to 2: the `& 127` constant moved from r0 to r5 and the next block's picks followed).
+  A call-saved dummy (r8-r14) over a short range makes global move every pseudo live there (cbuffers 67-83).
+- **Virtual call's vtable chain in the wrong register**: write the call through the vptr with a `register` local,
+  `({ register void **vt_ __asm__ ("r5") = *(void ***)o; ((fn_t)vt_[slot])(o, a); })` (same code as `o->f(a)`). The
+  pin sets the chain's pre-rename register, and regrename never keeps a chain in its own register, so the pin
+  register drops out of that chain's choices and its rename lands elsewhere; sweep it per call site
+  (`nv_vp1_dxva2_open.cc`: r2 on one `top_poc`, 9 to 8; r5 on `bottom_poc`, 8 to 6).
 - **Loop pointer in r8 in a call-free loop**: an iterator the original keeps in r8 in a loop with no call, where
   ours takes a free scratch register and the loop constants shift along r1-r7, is one variable shared with a later
   loop past a call: declare it once and reuse it (`ustr::const_iterator it; for (it = u.begin(); ...)` twice), so
