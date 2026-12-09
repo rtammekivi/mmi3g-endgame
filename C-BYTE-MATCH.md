@@ -1782,6 +1782,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   path; otherwise it folds it into the parameter. The copy must sit before the branch: dbr moves it back into the
   slot, while one taken from the fall-through into a branch to the epilogue is annulled (`bf` and the copy after
   it), since `mark_target_live_regs` counts the registers the epilogue restores as needed (TcpCom_Init).
+  A use before the path's start works too: the jump pass moves a `t = p` ahead of a `while` into the rotated loop
+  test, and an asm use of `t` in the `while` body (laid out before the test) keeps it canonical, so the copy lands
+  in the loop-entry `bra` slot (`bra; mov r4,r8`, PSSBSSProcess fbusTransport_Close). An asm with a `"m"` operand is
+  volatile and flushes cse's whole table, so frame addresses computed before it are recomputed after it.
 - **Loop pointer copied before its loop**: a typed pointer the original copies out of the parameter (`mov r4,r1`)
   ahead of a store loop, where ours coalesces it with the parameter, unmoved by local scope or indexed loops,
   takes the copy's register pinned: `register unsigned *q32 __asm__("r1");` (vgiPixelFill, both loop pointers in
@@ -2021,7 +2025,10 @@ flip a whole chain together once one link moves.
   falling into the epilogue, where ours annuls the slot): ce3's IF-CASE-1 hoists a one-insn THEN block above the
   branch only when that block ends in a jump, not when it falls into the epilogue. Put another return after it in the
   source so the `return 0` block jumps: `if (t != 0) { ...; return 0; } return 4;` instead of an early `if (t == 0)
-  return 4;` (fbusl2cTransport_Close; the `return 4` then hoists by IF-CASE-2).
+  return 4;` (fbusl2cTransport_Close; the `return 4` then hoists by IF-CASE-2). The same goes for a spilled flag set
+  in a nested `if` (`mov #1,r1; bf.s; mov.l r1,@(20,r14)` against ours `bf.s; mov #1,r1` and the store after): an
+  `else` on the outer `if` (`if (*p == 0) { err = f(); if (err == 0) flag = 1; } else err = 0;`) makes the flag block
+  jump past it (sDmlMgr_IdentifyDevice).
 - **Address-taken locals in the wrong slots (GCC 3.4)**: scalars whose address is taken get ADDRESSOF pseudos, and
   purge_addressof hands out their slots, lowest first, in the insn order of the first place each address escapes
   (a copy into a pointer, a call argument); stores to the local itself don't count. Call arguments are expanded
