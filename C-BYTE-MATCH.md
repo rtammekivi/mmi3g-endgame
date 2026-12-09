@@ -2675,6 +2675,18 @@ neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvm
   stores, and an `__asm__ ("" : : "m" (x));` use next to a real insn in an arm (inside the arm's braces: an
   asm alone after an `if` leaves an empty join block that changes jump threading) raises one address pseudo in
   global allocation (prvObjectAccessCore_IntegrityCheck).
+- **`&local` built straight into a callee-saved register** (`mov.w 0x2e8,r10; add r14,r10`, where ours builds it in
+  r1 and copies, `mov r1,r10`): purge_addressof's `force_operand` temp for a frame offset that is no `add`
+  immediate survives when cse2 rewrites a later use to it. Pass the address through a hard-register local of the
+  original's register, `{ char **pp = &p; register PscUrcFn *hp __asm__("r10") = &handler; Psc_FindUrc(pp, hp);
+  }`: no temp and no barrier, where the earlier fix (an asm use after the store) cost the `bra` slot. Taking `&p`
+  in a statement before it keeps the slot order of the two locals, which the hard-register copy otherwise swaps
+  (Psc_Process, 3 aligned lines to 0, with the callee fix below).
+- **Check the pool words against the callees**: the compare masks relocations, so a call to the wrong function of the
+  same signature (`memset` for `StarRec_PAL_memset`) is invisible in the code. It shows only when it makes two pool
+  entries one (ours one word shorter, every later pool load shifted): read the firmware word of each pool slot and
+  compare it with the relocation's `FUN_<address>` (out/wip/unpark-pss-b34/relchk.py also counts the code words of
+  the firmware range against ours).
 - **`mov rB,r0; mov.l @(r0,r1),r6` with a big offset constant in r1**: reload copies operand 0 of a `(plus reg reg)`
   address into r0, so the source has `(plus base k)` with the constant's pseudo `k` kept out of r0. A laundered
   `__asm__ ("" : "=r" (k) : "0" (0x92ec))` followed by an r0 dummy pair on `k`, read as `*(T *)((char *)base + k)`,

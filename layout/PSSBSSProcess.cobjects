@@ -3471,6 +3471,7 @@
 08186f6c src/PSSBSSProcess/Psc_UpdatePolls.c
 081874d8 src/PSSBSSProcess/Psc_Create.c
 08187660 src/PSSBSSProcess/Psc_Destroy.c
+0818778c src/PSSBSSProcess/Psc_Process.c
 081881e0 src/PSSBSSProcess/SieHfp_GetInterface.c
 0818820c src/PSSBSSProcess/SieHfp_MapLookup.c
 08188238 src/PSSBSSProcess/SieHfp_IndCall.c
