@@ -1030,12 +1030,14 @@
 080a687c src/PSSBSSProcess/MtagPlugin_GetPhonebooks.c
 080a6a4c src/PSSBSSProcess/MtagPlugin_CopyStr.c
 080a6aa0 src/PSSBSSProcess/MtagPlugin_Stop.c
+080a6ac4 src/PSSBSSProcess/MtagPlugin_Start.c
 080a6d64 src/PSSBSSProcess/MtagPlugin_PbTypeCheck.c
 080a6e6c src/PSSBSSProcess/MtagPlugin_PhonebookCheck.c
 080a6f74 src/PSSBSSProcess/MtagPlugin_RemovePhonebook.c
 080a7074 src/PSSBSSProcess/MtagPlugin_CountEntries.c
 080a7188 src/PSSBSSProcess/MtagPlugin_GetPhonebookIds.c
 080a7c94 src/PSSBSSProcess/MergePlugin_Stop.c
+080a7cb8 src/PSSBSSProcess/MergePlugin_Start.c
 080a7fc0 src/PSSBSSProcess/MergePlugin_GetPhonebookIds.c
 080a818c src/PSSBSSProcess/MergePlugin_PhonebookCheck.c
 080a8294 src/PSSBSSProcess/MergePlugin_RemovePhonebook.c
@@ -1069,6 +1071,7 @@
 080abffc src/PSSBSSProcess/DataBase_GetPhonebookTypeId.c
 080ac1b4 src/PSSBSSProcess/DataBase_CountPhonebookEntries.c
 080ac68c src/PSSBSSProcess/DataBase_AddNewPhonebookEntries.c
+080acafc src/PSSBSSProcess/DataBase_Start.c
 080aceb0 src/PSSBSSProcess/BasePlugin_AddPhonebook.c
 080ae478 src/PSSBSSProcess/dconn_Open.c
 080ae4c0 src/PSSBSSProcess/dconn_Close.c
