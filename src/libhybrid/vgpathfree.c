@@ -6,7 +6,7 @@ typedef struct VGIPathData {
     void *array;
 } VGIPathData;
 
-extern void vgiPathDataFlush(VGIPathData *d) __asm__("FUN_000380c4");
+extern void vgiPathDataFlush(VGIPathData *d);
 extern void vgiPathObjectDestroy(void *a);
 extern void vgiChainListDestroy(void *l);
 extern void vgiFreeQueued(void *p);

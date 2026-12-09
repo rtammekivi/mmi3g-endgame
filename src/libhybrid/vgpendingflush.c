@@ -8,6 +8,28 @@ typedef struct VGIPending {
     int b[64];
 } VGIPending;
 
+int vgiPathDataFlush(VGIPending *p)
+{
+    int any = 0;
+    int i;
+
+    for (i = 0; i <= 63; i++) {
+        if (p->a[i] != 0) {
+            any = 1;
+            vgiRefRelease((void *)p->d[i]);
+            p->d[i] = 0;
+            p->a[i] = 0;
+        }
+        if (p->b[i] != 0) {
+            any = 1;
+            vgiRefRelease((void *)p->c[i]);
+            p->c[i] = 0;
+            p->b[i] = 0;
+        }
+    }
+    return any;
+}
+
 void vgiPendingFlush(void *ptr)
 {
     VGIPending *p = ptr;

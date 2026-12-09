@@ -267,7 +267,7 @@ object vgtablecreate .text 00037858 0003794c
 object vgtable .text 000379c4 00037b1c
 object vgrelease .text 00037cb0 00037d00
 object vgpathfree .text 00038054 000380c4
-object vgpendingflush .text 00038164 00038204
+object vgpendingflush .text 000380c4 00038204
 object vgclear .text 000386ac 000386d4
 object vgfence .text 000389e0 00038a24
 object vgstatecreate .text 00038abc 00038b4c
