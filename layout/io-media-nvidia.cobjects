@@ -1363,6 +1363,7 @@
 0816ece0 src/io-media-nvidia/nv_socket_accept.cc
 0816f260 src/io-media-nvidia/nv_socket_wait.cc
 0816fe80 src/io-media-nvidia/nv_alloc.cc
+0816ff40 src/io-media-nvidia/nv_obj_create.cc
 08170040 src/io-media-nvidia/nv_fs_get.cc
 081700a0 src/io-media-nvidia/nv_fs_open_qnx.cc .gcc_except_table=0837c6b0
 08170720 src/io-media-nvidia/nv_file_handle_qnx.cc .gcc_except_table=0837c6b8
@@ -2213,6 +2214,7 @@
 082523e0 src/io-media-nvidia/nv_gdc_new.cc .gcc_except_table=0837efb8
 08252a00 src/io-media-nvidia/nv_ddsp_c_dtor.cc .gcc_except_table=0837efca
 08252ca0 src/io-media-nvidia/nv_gdc_queue.cc
+08252d00 src/io-media-nvidia/nv_gdc_decode.cc
 08252e60 src/io-media-nvidia/nv_gdc_intra.cc
 082555a0 src/io-media-nvidia/nv_ddsp_resid.cc
 08256840 src/io-media-nvidia/nv_ddsp_flush.cc
@@ -2392,6 +2394,7 @@
 08286fc0 src/io-media-nvidia/nv_pred_chroma_plane.cc
 082870c0 src/io-media-nvidia/nv_pred8.cc
 08287a20 src/io-media-nvidia/nv_pred4.cc
+08288320 src/io-media-nvidia/nv_pred4_vertical_left4.cc
 082883e0 src/io-media-nvidia/nv_pred4_horizontal_up.cc
 082884c0 src/io-media-nvidia/nv_pred16.cc
 08288760 src/io-media-nvidia/nv_pred16_plane.cc

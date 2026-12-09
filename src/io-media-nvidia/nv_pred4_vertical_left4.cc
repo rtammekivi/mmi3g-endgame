@@ -16,8 +16,9 @@ void pred4_vertical_left4(void *c, const unsigned char *s, int stride, nv_blk4 *
     d[1][1] = d[3][0] = (t1 + 2 * t2 + t3 + 2) >> 2;
     d[0][2] = d[2][1] = (t2 + t3 + 1) >> 1;
     {
+        unsigned char *p = &d[3][1];
         unsigned v = (t2 + 2 * t3 + t3 + 2) >> 2;
-        d[3][1] = v;
+        *p = v;
         d[1][2] = v;
     }
     d[0][3] = d[2][2] = (t3 + t3 + 1) >> 1;

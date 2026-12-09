@@ -78,11 +78,13 @@ void he_gdc_decode(he_gdc *g, int x, void *a, void *b, he_frame *c)
     case 3:
         if ((g->f4 & g->q.c->mask) || (g->f8 & g->q.c->mask)) {
             he_gdc_flush(g);
-            he_job *e = &g->q.buf[g->q.n++].j;
+            int n = g->q.n;
+            he_job *e = &g->q.buf[n].j;
+            g->q.n = ++n;
             e->a = a;
             e->b = b;
             e->c = c;
-            __asm__ volatile ("");
+            __asm__ volatile ("" : : "r"(n));
             return;
         }
         he_gdc_frame_d(g);

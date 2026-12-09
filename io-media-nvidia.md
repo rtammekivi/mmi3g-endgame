@@ -557,6 +557,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   combinations) and all 24 fill-store orders don't move them. In `-dn` the fill pointer's chain (r1 before
   renaming) takes r11 as the lowest free register with tick 0, so the original either had a rename into r11
   earlier (a copy cprop later deleted) or the pointer's pseudo in r11 before regrename.
+  b23: real `CBuffer` virtuals (`int`/`void` add_ref and release) are 17-21; replaying the ticks, the second
+  unlock tail must be renamed before the first and the release address still lands in r8, not r13.
   `CBuffersFixed::get` (`FUN_08106bc0`) and `CBuffersReference::get` (`cbuffers_ref_get.cc`) match as the client
   file's inline get: `pos` stored before `size`, and `ref` cleared as `*(char **)&e->ref` so the store keeps its
   place after `x36`.
@@ -673,7 +675,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   original renamed the `Need` block after them (a different pre-bbro block order). `goto` loops with the `Need`
   at the bottom (65-77) and dummies in r8-r10/r13 across the call (93, they move `n`) are further off, and so are a
   function-pointer local pinned to r2 and asm clobbers of r8-r10/r13 (the address load is emitted after reload,
-  right before the call, so no clobber spans it). Earlier:
+  right before the call, so no clobber spans it).
+  b23: the address chain is r1 before renaming and picks r8 over r2 by tick; an r8-pinned function pointer to the
+  same address makes it r2 and the byte load r0 (8), but only through a second declaration that adds a pool
+  word; declared once and used by both calls, CSE folds the pin away (10). Earlier:
   `i * 8` shifts, `+=`, `do`/`while` forms, a shift local, `p[i]`, an `int` counter and eight outer-loop shapes.
   `NvAStr::p` must be `const char *` so it doesn't alias `cur`. No closer either: `v` declared outside the loop,
   `for (; n != 0; n--)`, `q += 8` after an in-place swap, `n > i` in the byte loop or any compare operand flip.
@@ -752,6 +757,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   local-alloc gives it r1 and `l` r2, and regrename then hands the clear r2; the original's pre-rename clear zero
   was r2. Every order of the five statements, aggregate or value-initialised `info`, a `z` zero (laundered or
   pinned r0-r14), pins of `l`/`ff` and clobbers before the block don't swap them.
+  b23 tick replay: the block renames `l`, clear, hi, lo in that order, and the clear only reaches r13 with r2 and r5
+  both unavailable (r2/r5 dummies over its range do that, 41), but then r13 is ticked before r5 and r2 and the
+  Time() block further on picks r13 where the original has r5/r2. The original's order needs the clear renamed
+  after both memset halves: its store before the second DI store, or in a block of its own that merges later.
+  Clear-first orders give the right registers but sched2 issues the clear first (9-11); `if (v)`/`if (x128)`
+  guards, `v - v` zeros and a real virtual `audio` are no closer.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
   `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
   `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`nv_ps_stream_seq_header.cc`).
@@ -790,7 +801,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
   event 80, free queue 88, message queue 92, params[11] 0x8c, flushing 184. `__builtin_memset` on params gives the
   alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `FUN_0812ad20` (SetParam,
-  `src/io-media-nvidia/park/nv_h264dec_set_param.cc`, 60 of 176): the shared out-of-line 0x8000000a return comes
+  `src/io-media-nvidia/park/nv_h264dec_set_param.cc`, 57 of 176, the decoder a real class with `void attach`
+  and `int release`/`set_param` virtuals): the shared out-of-line 0x8000000a return comes
   from `__builtin_expect(!dec, 0)`. Left: the original computes `this + 64` and `created = 0` in the head, before
   the `i == 0` branch (an edge insertion), and keeps `this` in r11; ours computes the base at its uses and swaps
   r11/r12. With gcse on it is 73; `bool created`, the expect forms and a `dec` local don't help, nor do `j < 11`/
@@ -827,6 +839,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   createFromInputStream, `park/mp4_iod_read.cc`, 96): the URL path's own copy of the loop test as in
   `mp4_object_desc_read.c` (145 to 96); left are self/is in r8/r9 swapped and the profile path, where the original
   also tests the incremented `bytes_read` in place (another copy there, or a `while`, moves the prologue).
+  b23: that copy (either sense, with or without a `for (;;)`/`while` loop as in the ES read) lets gcse PRE copy
+  the `mp4_parse_desc` address onto both loop entry edges, where it lives across the loop in r10 (210-230;
+  116-145 with `-fno-gcse`).
   Harman changed MP4GetMediaSample and
   MP4GetIndMediaSample to pass the incoming `*out_flags` to the data handler.
   Atoms (0x8137060 on): create/destroy/serialize/calcSize often need strict aliasing while createFromInputStream
@@ -1134,8 +1149,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Tried in b22: every draft from `FUN_080e9260` on with `-fno-strict-aliasing` and `-fno-delete-null-pointer-checks`
   (alone and together). The null-check flag never helps; `-fno-strict-aliasing` moves 13 drafts by 1-12 and is kept
   there. A prototype audit against the defining units (void/int, bool, argument count) moved only the video
-  player path drafts; the other mismatches change no code. `nv_obj_create.cc` with a single `ret` exit (the
-  original's r1 result) stays at 16.
+  player path drafts; the other mismatches change no code.
 
 ## DSP health monitor (0x81409e0 on)
 
@@ -1409,8 +1423,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - `timeval` needs an `int tv_usec` and the seconds a separate `unsigned` local; the singleton getter needs
   `*(void **)&obj = vptr` for store order; the buffered read needs `__builtin_expect` on the `count == 0` half of the EOF
-  test. Parked in `park/`: `FUN_0816ff40`/`FUN_0816ffc0` (`nv_obj_create.cc`: the original keeps the result in r1 and
-  the object in r0 for Release, ours the reverse, ~10 lines each), `FUN_081711a0` with hidden GetPos/GetSize
+  test. Parked in `park/`: `FUN_081711a0` with hidden GetPos/GetSize
   (`nv_file_seek.cc`: branch order matches with `__builtin_expect(old > f->pos, 0)`, but the original adds into the
   incoming r5:r6 offset while ours copies it).
 
@@ -2226,6 +2239,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   an inline lock destructor over an out-of-line unlock, a `cg_ent *`/`cg_ent &` for the entry (224), `hr = 0;
   return hr;`, `__builtin_expect` on either found test, `long open` under strict aliasing (226) and the flag sweep.
   `throw()` on the lock, `cg_purge`, `cg_create`, `Connect` or `AddRef`/`Release` all make it worse.
+  b23 (`-fsched-verbose=6`): the found arm's zero has priority 24 against the unlock load's 20 because its store
+  feeds the `begin` reload and the frame load of `out`; it drops below 20 only without those dependences, which
+  strict aliasing gives but then CSE drops the reload. `void`/`long` vtable returns, `void cg_purge`, test and
+  loop-bound spellings, `Take()` in the arm or the test (187-362) and `*out` before `open` (41) don't help.
 - The class is `INvConnectionCacheFactory::CNvConnectionCache` (vtable 0x82c13ec, `_ZTV` 44 bytes lower: the vbase
   offset is its first word), with `INvConnectionCache` as a virtual primary base (vbase offset at -44, C2 takes the
   VTT). `nv_conn_cache.cc` is its C2/C1 and out-of-line D2/D1/D0 (0x8273f20..0x8274740): the constructor assigns
@@ -2337,10 +2354,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `ddsp_c : ddsp_i` (vtable 0x82bfa0c); its D2/D1/D0 bind the vtables with `.set _ZTV6ddsp_c, d_082bfa01 + 3` and
   export `FUN_08252a00/ae0/bc0`. The asm split `FUN_08252ca2.S` is 2 bytes late. The intra copy needs the
   `stride * i + j` multiply order.
-- Parked in `park/`: `nv_gdc_decode.cc` (0x8252d00, 11 halfwords: both appends store `a`, `b`, `c`; an
-  `__asm__ volatile ("")` after the case-3 stores keeps that append from being crossjumped and gives the original's
-  store order. Left: its regrename picks after the flush call, `n`/`buf`/address in r5/r3/r4 against r4/r5/r3;
-  `i`, `q` and push-helper spellings and a late `n++` don't move them), `nv_gdc_mem.cc` (0x82552c0, 0x8255360,
+- Parked in `park/`: `nv_gdc_mem.cc` (0x82552c0, 0x8255360,
   0x8255400: flush-loop registers), `nv_ddsp_c_ctor.cc` (SjLj 0x82524c0/0x8252760, 5 lines: `ops` is an array of pointers
   to member functions, `ops[0..16]` are assigned in index order and `ops[17..29]` in callee address order, and the
   body zeroes `f4`, `f8`, `n`, `buf`; regrename then puts `this+0x33c` in r4 as in the original. Left: the
@@ -2373,16 +2387,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   instead, so registers differ throughout (sd 759 lines).
 - The asm at 0x8288860..0x828b320 is the `ddsp_c` decoder's own code: `ops` members the constructor stores and
   helpers called from its decode functions. The `ops[16..29]` members before it are the 4x4 intra prediction,
-  `nv_pred4.cc` and `nv_pred4_horizontal_up.cc` (free functions taking the context first). The top row is read
+  `nv_pred4.cc`, `nv_pred4_vertical_left4.cc` and `nv_pred4_horizontal_up.cc` (free functions taking the context first). The top row is read
   through `int n = -stride` (`s[n + k]`), the left column through `o = -1; o += stride`, and the DC sum adds the
   left values last to first; the angular modes build `unsigned char e[]` (left reversed, corner, top) and some
   write each tap sum right to left (`e[8] + 2 * e[7] + e[6]`).
-- Parked `park/nv_pred4_vertical_left4.cc` (0x8288320, vertical-left without the top right): the original shifts
-  every `>> 1` logically, which takes `unsigned` taps. The `d[1][2] = d[3][1] = x` row as `unsigned v = x; d[3][1]
-  = v; d[1][2] = v;` gives the original's `d + 6` register (13 to 8; splitting any other row of the 729 combinations
-  doesn't help). Left: sched2 issues the `d + 13` address ahead of the row's value where the original interleaves it
-  after `2 * t3`; other spellings of the sum and an asm barrier don't move it. Ruled out before: statement and
-  chain orders (all 720 of the tail), tap types, `3 * t3`.
 - `nv_pred16.cc` is the 16x16 intra prediction switch and its modes but the plane (0x82884c0..0x8288760); a
   `dc = 128` variable gives the `mov.w` 128. `nv_pred16_plane.cc` clamps straight into `d[y][x]` through the
   `nv_clamp` helper and uses `x` for the gradient loop too (the pixel loop's `x` and row accumulator swap r3/r6

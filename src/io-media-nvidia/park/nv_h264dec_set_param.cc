@@ -48,25 +48,23 @@ struct PtrQueue {
 struct HdOwner;
 
 struct HdDec;
-struct HdDecVt {
-    void (*start)(HdDec *d);
-    int (*set_param)(HdDec *d, int i, int v);
-    int (*set_prop)(HdDec *d, int id, int v);
-    int (*f3)(HdDec *d, int a, int b);
-    int (*f4)(HdDec *d, int a, int b);
-    int (*decode)(HdDec *d, int len, void *buf);
-    int (*f6)(HdDec *d);
-    int (*f7)(HdDec *d);
-    int (*f8)(HdDec *d);
-    int (*f9)(HdDec *d, int a, int b);
-    int (*f10)(HdDec *d);
-    int (*f11)(HdDec *d);
-    int (*attach)(HdDec *d, HdOwner *o);
-    void *v13[2];
-    int (*release)(HdDec *d);
-};
 struct HdDec {
-    HdDecVt *vt;
+    virtual void start();
+    virtual int set_param(int i, int v);
+    virtual int set_prop(int id, int v);
+    virtual void f3();
+    virtual void f4();
+    virtual void f5();
+    virtual void f6();
+    virtual void f7();
+    virtual void f8();
+    virtual void f9();
+    virtual void f10();
+    virtual void f11();
+    virtual void attach(HdOwner *o);
+    virtual void f13();
+    virtual void f14();
+    virtual int release();
 };
 
 struct HdThread;
@@ -140,17 +138,17 @@ int H264Dec::SetParam(int i, int v)
     if (i == 0) {
         if (__builtin_expect(v == 2, 0) && params[0] != 2) {
             if (dec)
-                dec->vt->release(dec);
+                dec->release();
             dec = h264_create2();
             if (dec)
-                dec->vt->attach(dec, owner);
+                dec->attach(owner);
             created = 1;
         } else if (params[0] == 2) {
             if (dec)
-                dec->vt->release(dec);
+                dec->release();
             dec = h264_create();
             if (dec)
-                dec->vt->attach(dec, owner);
+                dec->attach(owner);
             created = 1;
         }
     }
@@ -159,8 +157,8 @@ int H264Dec::SetParam(int i, int v)
         return 0x8000000a;
     if (created) {
         for (int j = 0; j <= 10; j++)
-            dec->vt->set_param(dec, j, params[j]);
+            dec->set_param(j, params[j]);
     } else
-        dec->vt->set_param(dec, i, v);
+        dec->set_param(i, v);
     return 0;
 }

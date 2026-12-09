@@ -652,6 +652,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (sPhone_Callback; `-fsched-verbose=6 -dR` prints each insn's priority and the ready lists per cycle). In
   SMS_PhoneSMSPeekDetail_Call the `req` store issued before `add #96` lost its tie once `long storage` in the request
   struct dropped its output dependence on the later `resp.result` store.
+  Insns made ready together in the middle of a cycle (both anti-dependent on the store just issued) are not
+  re-sorted: the one later in RTL order issues first, whatever the priorities. A reload store address (`mov r7,r5;
+  add #13,r5`, emitted right before its store) that ours issues ahead of the stored value's first copy, where the
+  original starts the value first, is a pointer local set before the value: `unsigned char *p = &d[3][1]; unsigned
+  v = ...; *p = v;` (io-media-nvidia `nv_pred4_vertical_left4.cc`).
 - **Arms that differ in one constant, each recomputing an address**: `cmp/eq #1; bf.s L; mov r8,r9`, then `mov.l
   A,r11; bra J; add #124,r9` and `L: mov.l B,r11; add #124,r9` where ours if-converts the constant into one register
   is the following block written out in both arms with the constant inline; crossjumping merges the tails from the
@@ -1991,11 +1996,19 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   A hand-written vtable call (`fn = (*(fp_t **)p)[10]; fn(p, a);`) that only fakes the call-saved callee register
   loads the address before the arguments and rotates the neighbouring chains; the plain `p->f(a)` with the slot's
   real `int` return gives both (io-media-nvidia `nv_file_dvd_auth_open.cc`, 6 to 0).
+  The same struct-of-pointers call also changes allocation before regrename: the vtable and slot loads are local
+  pseudos live beside the object, local-alloc puts the slot in r0, and the object loses its r0 preference to the
+  function's result variable. A result kept in r1 with `mov r1,r0` at the shared exit, the object left in r0 from
+  the factory call, is a real `virtual void Release()` (io-media-nvidia `nv_obj_create.cc`, 16 to 0).
   Read the type off the callee's matched definition, not off sibling units' declarations (several CNvCss units
   declare `int dvd_select` as `void`). Fix all wrong ones together: a `void` call left in a call-saved register
   elsewhere can let crossjumping merge a now-`void` trace call into its tail and drop a pool entry, which looks
   worse until that call is fixed too (io-media-nvidia `dvd_open_title.cc`: `int` select, `void` trace print,
   `int` sink slot 13, 44 to 5; then `if (NV_SUCCEEDED(f()))` without the `r =` store, 5 to 0).
+  A block whose picks are all right but handed out in the wrong order needs the chain the original renamed first
+  to close last: a counter stored back early (`n = q->n; e = &q->buf[n]; q->n = ++n;`) with an `__asm__ volatile
+  ("" : : "r" (n))` after the block's other stores keeps its chain open past the address chain, so it is renamed
+  first and takes the register the address had taken (io-media-nvidia `nv_gdc_decode.cc`, 11 to 0).
   When every later pick skips one register that the original's earlier code never shows, replay the `.rnreg`
   ticks: one more rename into it is missing, from a chain a later pass removed (`cprop_hardreg_forward` runs right
   after regrename and deletes the copies it leaves dead, through `update_life_info` with `PROP_KILL_DEAD_CODE`;
