@@ -357,6 +357,7 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   in the loop takes r1 (the next in turn) where the original's r2 means r1 was skipped there; `found++`, `|= 1`,
   a reversed if/else, an r2-pinned `found = y` (loses the `xor #1` loop test) and r1 dummies around the store
   (a volatile use stops the `bra` slot fill, `"+r" (i)` shifts `i` to r10) don't give it.
+  Round a25: an asm use of a `one = 1` local stored to `found` changes nothing; `"+r"` on it is 181.
 - VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours
@@ -377,6 +378,9 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
   Asm-run sweep: 61 to 58.
   Flag/expect sweep: no change.
+  Round a25 (out/wip/unpark-pss-a25, 25 aligned lines): volatile reads of `len`/`pos` for the test and the int
+  `min` form give the reloads; `-fno-rerun-cse-after-loop` recomputes both `&pos` and `&cnt` where the original
+  recomputes only `&pos`. `out` r8 and 3 r9 are still swapped; an asm on a `lim` local reshuffles every register.
 - DataAccess_Call_ExportVCardCB (080b8900, C in out/wip/pss-mid9): 166 halfwords; ours keeps a cse'd 0xfc base and a
   zero in r9/r11/r12 across the CheckSendVCardBuf call, the original recomputes 0x130 as 0x154-36 with fresh `mov #0`.
   Unsigned kind, a local opp, a switch on response, -fno-cse-follow-jumps and reordering tried.
@@ -430,6 +434,11 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   at the end), flow2 crossjumps the short path's `tst r9; bf fail` into the cmdTable path's `tst r0; bf fail`
   (87 halfwords). 22 combinations of the two tails and the `ok:` position, `__builtin_expect`, a `"+r"` asm on the
   returned 0 (the move is still dropped) and `-fno-crossjumping` (113) don't give both.
+  Round a25 (out/wip/unpark-pss-a25): the short-path crossjump is a condjump merged on the jump alone (both `bf`s
+  reach `fail`); an `__asm__ volatile ("")` before the short path's `goto fail` keeps it apart, and an r0-pinned zero
+  used by a volatile asm in the `ok` block keeps its `mov #0,r0` out of the bra slot (AT_Process.c). Then the short
+  `bt` is left unfilled and the cmdTable `bf.s` steals `mov r8,r4` (44 raw). `--param max-crossjump-edges` breaks
+  other merges.
 - AT_strtoul (08117080, C in out/wip/unpark-a2/AT_strtoul.c, 131 of 222 halfwords, all from one register choice): a
   24-bit BSD strtoul with `flags` (1 unsigned, 2 neg, 4 overflow, 8 any), `unsigned base`, a `switch` AT_isblank,
   `(base == 1) | (base > 36)`, nested `if`s for the `0x` skip and `(char)x - 55` for letters; everything up to the
@@ -780,6 +789,12 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   case 18 `bt_l2sigSent` tail crossjumped with case 23's (the original keeps three sibcall epilogues);
   `-fno-crossjumping` is 212, and a function-pointer `?:`, an `f` local and nested/early-return forms of cases 18
   and 23 stay at 51.
+  Round a25 (out/wip/unpark-pss-a25, 8 aligned lines, 38 raw): the a24 draft's case 5 asm sits in a `jsr` slot
+  (invalid output); without it, `int` returns for bt_l2chCfg/bt_l2sigSent/bt_l2chDeliver and `return f(...)` in
+  case 18 and both deliver arms keep the bt_l2sigSent sibcall epilogue apart. Left: case 23 is no longer a sibcall
+  (a `return` form merges it with sigSent again; char/short/pointer returns don't help) and the shared bt_l2discReq
+  call block: postreload rewrites one path's `r4 = r12` to `r4 = r10`, so only `[r0 = f; jsr]` is shared and `mov
+  r12,r4` misses the `jsr` slot (`*const` parameters change nothing).
 - bt_scoConnRequest (081f17a0, C in out/wip/btcore, 75 aligned lines): the link search keeps `l` in r2 where the
   original computes it in r0 and reloads it from the frame for bt_os_memeq, which shifts the loop exit and the
   `fail`/`l + 64` registers (r9/r8, original r8/r9); the abort block stores `tmrCb` through the `bt_glob` register

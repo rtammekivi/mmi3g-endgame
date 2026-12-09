@@ -1422,6 +1422,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   index, so the merged block lands at the end. Kept in the loop between the store arm and the latch (`bt ret; ...;
   bra latch; ret: bra epilogue; mov #K,r0`), every loop's test is an else arm: `if (n < max) { ... } else return K;`.
   Only the arm after a conditional jump moves, not the one after the then-arm's `bra` (Base64_Encode, 25 to 0).
+- **Two tests merged into one `bf` to the same target**: crossjumping counts a conditional jump as one insn, so two
+  blocks that each end in a jump to the same label (or its reverse) merge on that jump alone under `-Os`. An
+  `__asm__ volatile ("");` before one of the `goto`s keeps that block apart (AT_Process).
+- **An empty asm in a delay slot**: dbr fills a slot with any insn, including an empty `__asm__`, so a scored draft
+  can have a following `bra` land in a `jsr` slot. Read the output around every asm before trusting a count
+  (bt_l2chCfg).
 - **Block-local registers shifted along r1..r7**: regrename takes the blocks in insn order and each fresh chain
   the free register with the oldest tick, so a failure block that the original renames to the lowest register
   (and the success block's chains one step later) comes before the success path in the insn stream: `if (a && b)
