@@ -92,8 +92,9 @@ int nv_dmx_src_set_speed(NvDmx *s, float sp)
         s->trick = sp < 0.0 || sp > 8.0;
         float f = s->speed;
         if (__builtin_expect(f < 0.0, 0))
-            f = -f;
-        s->step = (long long)(f * 90000.0f);
+            s->step = (long long)(-f * 90000.0f);
+        else
+            s->step = (long long)(f * 90000.0f);
     } else {
         if (!s->fmt)
             return 0x8000000a;

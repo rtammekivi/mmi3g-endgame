@@ -133,7 +133,7 @@ int nv_dmx_idx_merge(NvDemux *d)
             last[k] = -1;
             first[k] = -1;
         }
-        for (; i[1] < d->cnt[1] && i[0] < d->cnt[0]; j++) {
+        for (; i[1] < d->cnt[1] && d->cnt[0] > i[0]; j++) {
             int sel = 0;
             if (d->a970[1] && i[1] < d->cnt[1] && d->a970[1][i[1]].pos < d->a970[0][i[0]].pos)
                 sel = 1;

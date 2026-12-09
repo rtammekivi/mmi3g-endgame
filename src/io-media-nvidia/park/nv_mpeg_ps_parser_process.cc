@@ -159,7 +159,7 @@ int CNvMpegPsParser:: Process(void *a)
             if (pos < end)
                 break;
             if (last < 0) {
-                if (start < rate / 80 + x9b4) {
+                if (rate > start / 80 + x9b4) {
                     end = start;
                     last = start * 1000000 / (rate / 8);
                 }

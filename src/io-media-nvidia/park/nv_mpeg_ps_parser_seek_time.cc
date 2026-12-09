@@ -171,10 +171,10 @@ int CNvMpegPsParser:: SeekTime(void *a, long long t, long long *out)
                 r = Process(a);
             while ((NV_SUCCEEDED(r) || r == (int)0x80000013) && time < 0 && pos < end);
         }
-        while (time > 0 && t > time + 1000000 && end < size - b) {
+        while (time > 0 && t > time + 1000000 && size > end - b) {
             start = pos + (t - time) * b / 1000000 * 3 / 4;
             end = start + b * 5;
-            if (end > size - b) {
+            if (size < end - b) {
                 start = size - b * 5;
                 end = size;
             }

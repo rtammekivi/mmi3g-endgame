@@ -1831,6 +1831,15 @@ neighbours' plain flags too, then combine the shapes. nv_ps_stream_deliver.cc sa
 -fno-expensive-optimizations`; on the plain flags `start = buf; p = buf;` (the store before the copy keeps `p` and
 `buf` apart, so `end = buf + size` reuses `buf`'s register and `p` takes r8) gave 25, and with `n += (p - local) -
 cnt` and the `__builtin_expect` dropped it matched, where each of those alone was 51-64.
+An operand-flip sweep is cheap and mechanical: flip each comparison in the draft alone (`a < b` to `b > a`,
+`x != y` to `y != x`), keep the best and repeat. A chain of member-against-parameter tests written `n != arg ||
+this->a != a || ...` against the original's `cmp/eq` order took io-media-nvidia's video player select from 47 to 6
+once written `arg != n || a != this->a || ...`; one flip fixed one `cmp/eq` and pushed the others out of order, so
+flip a whole chain together once one link moves.
+- **A pool constant only the firmware bytes show**: where our object has a relocation in the pool, objmatch masks
+  both words, so a wrong constant there (a `return 0` the original writes as `0x8000000e`) shows only as a shifted
+  pool. Compare the multiset of pool words each side loads, resolving our relocations to addresses
+  (io-media-nvidia's TOC getter: 54 to 2 with the constant and crossjumping back on).
 
 - **A `bf` whose slot ours leaves to an annulled fall-through insn** (`bf; add #-8,r15` against the original's `bf.s;
   mov r10,r5`) can be ce1 hoisting the `return 1` arm's constant: `-fno-if-conversion` keeps that block apart and dbr

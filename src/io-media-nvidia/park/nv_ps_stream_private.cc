@@ -258,7 +258,7 @@ int NvMpegPsStreamParser:: Private()
         id2[1] = sub;
         x16 = kind;
     }
-    if (!en[slot] || id2[1] != sub)
+    if (!en[slot] || sub != id2[1])
         goto skip;
     if (Peek16(hdrlen + 2, &w) < 0)
         { rc = 0x8000000a; goto out; }

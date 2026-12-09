@@ -96,15 +96,15 @@ int nv_mpa_src_set_speed(NvMpaSrc *s, float speed)
     s->x104 = 0;
     float f = s->speed;
     if (f == 1.0) {
-        s->xfc = 1;
         s->x100 = 1;
+        s->xfc = 1;
         s->xf8 = 0;
         s->xf4 = 0;
         return 0;
     }
     if (f == 0.0) {
-        s->xfc = 0;
         s->x100 = 0;
+        s->xfc = 0;
         s->xf8 = 0;
         s->xf4 = 0;
         return 0;
@@ -112,7 +112,7 @@ int nv_mpa_src_set_speed(NvMpaSrc *s, float speed)
     unsigned a = s->cur.x10 * 150;
     unsigned b = s->cur.x18 * 1000;
     unsigned q = a / b;
-    if (q * b != a)
+    if (a != q * b)
         s->x100 = q + 1;
     else
         s->x100 = q;
