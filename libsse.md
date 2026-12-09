@@ -25,6 +25,9 @@
 - Leaf and small C objects (`numeric.c`, `vec_*.c`, `field_ptr_*.c`, `release_*.c`, `dispatch_call*.c`): a function
   still in asm that C calls or tail-calls is `__asm__("FUN_<address>")`, `extern` (PLT call, GOT-slot sibcall) or
   `static` (`braf` sibcall); a static callee must sit in the same object as its caller (`numeric.c`).
+- A global in `.data`/`.bss`/`.rodata` that the original reaches through a GOT slot is `extern T x __asm__("d_<address>")` with the address the slot's relocation points at (`index_get.c`); `FUN_<address>` for functions.
+- `0x272d0` is `call_27180(a, b)`: it frees `b` only when `a` is a heap pool; callers pass both arguments (`release_obj7.c`, `release_obj8.c`). A call to a global C function is a `bsrf` through its PLT stub, so release families call `fn_27180` as `extern`.
+- Release functions (`release_obj*.c`): `p`/`q` double-pointer pairs, `t = *p; if (t == 0) return 0; o = t;` and a trailing `return 0` for the `mov #0,r0` delay slots; nested `struct` members stand for the `add #64,r1` bases; the 32-entry loops are `i < 32` over `sub.f[i]`.
 - Data the original keeps in `.rodata` or `.bss` and reaches through `@GOTOFF` is defined `static` in the C object,
   with its span on the `object` line (`table_lookup.c` `.rodata`, `slot_free.c` `.bss`); an `extern` to the asm label
   makes a `@GOT` slot and grows `.got`.
@@ -65,3 +68,19 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
 - `0x200b8` hex byte (`"0123456789ABCDEF"` at `0x3b1f4`, `p = out; *p++ = d[b >> 4]; *p++ = d[b & 15]; *p = 0`): the
   text matches, but the string's `.rodata` follows `table_lookup`'s while the function sits before it, so no unit order
   places both.
+- `0x1e8c8` header reader with checksums (`check_params(c, 1, 0)`, magic `0x0a0d0a00` test, `read32`/`skip4`/`read32n`, byte checksum over the 36-byte info and the name, `memcpy(c + 4, a, 36)`): every arm assigns `ret` and the original keeps it in `r10`, `s = c + 48` in `r13`, `sum` in `r11`, `count` in `r9`; all 5040 declaration orders of the locals leave `ret`/`s` in other registers.
+- `0x1ec34` magic and version check (`read32`, `l & 0xffffff00 == 0x0a0d0a00 && l == m`, second `read32`, `ver != l[1]` gives `0x308`, errors `0x309`/`0x30c`): the original lays the second `read32` error block inline and the first one out of line; the nested `if` forms emit both out of line.
+- `0x1edb4` array reader (`1ecc0`, `1ed44`, callback `cb(&c->s, p, n)`, `1ead4`): matches except that the original copies the second call's result `r0` to `r2` before testing it (`mov r0,r2; tst r2,r2; bf.s; mov r2,r0`) and tests the first directly; `t`/`ret` splits and early returns all give the direct test twice.
+- `0x215d8` has no `r4`: it takes its argument in `r0` (bit tests of `r0` against constants, returns 0 to 2); not a C function.
+- `0x25c24` rms of shorts (`e += p[i] * p[i]`, `e / n` through `__sdivsi3_i4`, bitwise integer sqrt, clamp to `0x7fff`): the original keeps `e` in `r8` (the divide result lands in `fpul`); ours leaves it in `r6`; an inlined `isqrt`, a separate quotient local and a count-down loop did not move it.
+- `0x21580` (second function of the `0x2153c` file) (`index_find`: scan `g_table` for `key`, store the index byte, `i = g_count` to stop): the original keeps the count pointer in `r6` and the bound in `r3`; `n = g_count`, `cp = &g_count` variants leave the table pointer in `r6` instead of `r8`.
+- `0x1b16c` `fill_one(o->f60, o->f12, 0.0f)` then `o->f4 = 0`: the original loads `o->f12` into the delay slot of the call and the zero (`mova`/`fmov @r0+,fr5`) before it; ours the other way round.
+- `0x26844` `o->f8 = 0; o->f20 = o->f16; o->f4 = (float)o->f12; fill_one(o->f0, o->f12, 0.0f)`: the original passes `n` as `sts fpul,r5` in the delay slot of the call (the integer stays in `fpul` from the `float` conversion); ours copies `r0` to `r5` first.
+- `0x270f4` second-buffer allocation (`mem_alloc` when `f0c == 0`, else `f1c >= n` test, `f14` max and `f18` sum): matches except that the original loads `m->f0c` after the `*out = 0` store, ours before it.
+- `0xf568` call of `0x10710` with nine arguments (fields `0x214`, `0x120`, `0x14c` ...): the original loads `0x214` first and walks `r0` upward (`add #44`, `add #112`); ours loads in the argument order of the call.
+- `0x137bc` float clamp to `short` (two loops, the second over `a` itself): matches except that `q = s++` lands in `r1` and the value in `r2` (swapped in the original); declaration orders do not move them.
+- `0x1b028` release function with a 12-byte entry loop: the original spills both `p` and `q` and keeps `a` in `r10`; the same source as `release_obj5.c` keeps `p` in a register here.
+- `0x13da4` release function (`free_all` calls with `r5`/`r6` from the object, `0x252` array, `0x188` block): matches except for the branch layout around the second pointer test (`tst r13,r13` in the delay slot of the first `bt.s`, `bt` straight to the final `mov #0,r0`).
+- `0x20010` integer to string (uses the digit string of `table_lookup`'s `.rodata` through `@GOTOFF`): needs the string in the same object, which `0x20b7c` and this function (`0x20010`) cannot share; same constraint as `0x200b8`.
+- `0x30b50` complex subtract `o[i] = a[i] - b[i]` over `n` pairs: loads in the original run `b0`, `a0`, `b1` before the first store; ours stores earlier or swaps `r2`/`r3` for the two pointers; temporaries and operand order tried.
+- `0x30dc0` complex multiply-accumulate with conjugate (`o += a * conj(b)`): the original keeps `a`, `b`, `o` in `r8`, `r9`, `r4`-`r7` with two row pointers per iteration; ours keeps a single index and a different register assignment.
