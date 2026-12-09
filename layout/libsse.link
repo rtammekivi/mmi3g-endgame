@@ -33,6 +33,7 @@ object get_field_ptr .text 000130e0 0001313c
 object vec_mul .text 0001313c 00013184
 object vec_mac .text 00013184 000131d0
 object vec_mac2 .text 000135f0 0001363c
+object call_17b60 .text 000140e8 00014164
 object field_ptr_8c .text 00015924 00015952
 object field_ptr_100 .text 00015952 00015980
 object copy_info2 .text 00015980 000159ec
