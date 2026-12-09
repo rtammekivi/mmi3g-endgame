@@ -2495,6 +2495,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   with an empty-asm dummy first: `register int z __asm__("r0");` with `__asm__("" : "=r"(z))` and `__asm__("" :
   : "r"(z))` swept over statement pairs; a `volatile` use (no outputs) is a sched2 barrier, so finish with an
   asm that has an output.
+  The reverse, an extra tick from a copy cprop deletes: an always-inline template's parameter copied at entry
+  (`r0 = r5; r12 = r0`) renames into r1 at tick 0, cprop leaves only `mov r5,r12`, and every later pick that
+  ties on tick 0 goes one register further. The same body written out in the caller has no copy
+  (io-media-nvidia `nv_asf_parser_qwords.cc`, 10 to 0, after rounds of pins and loop shapes). Such copies show
+  in `.rnreg` as chains whose register never appears in the output.
+  `out/wip/unpark-iom-b39/rnsim.py` replays regrename over the `.flow2` RTL (`-da`) exactly as `regrename.c`
+  does (liveness from `merge_overlapping_regs`, REG_DEAD notes left naming the old register), in any block order
+  and with chains dropped or forced (`--drop`, `--force`, `--dropsearch`, `--search`); `want.py` reads the
+  wanted picks off the diff through `-dp` insn UIDs, and `diag.sh` runs both for a draft.
   An incoming argument register that no chain ever takes, with every `p + N` built from it where the original
   copies `p` to r8 and builds from r8: if no pseudo got that register in greg, postreload deletes the later
   `mov r8,r4` for a call as redundant, the entry copy gets no REG_DEAD, the register is live over the whole block

@@ -105,27 +105,24 @@ struct CNvAsfParser {
         NvRead(sizeof(T), cur, v);
         return 0;
     }
-    template <class T> __attribute__((always_inline)) int ReadSwapped(unsigned n, T **p)
-    {
-        if (n == 0) {
-            *p = 0;
-            return 0;
-        }
-        int r = Need(n * sizeof(T), 0);
-        if (NV_FAILED(r) || r == 1)
-            return r;
-        *p = (T *)cur;
-        unsigned char *q = (unsigned char *)*p;
-        while (n--) {
-            T v;
-            Read(v);
-            q = NvPutSwapped(q, v);
-        }
-        return 0;
-    }
 };
 
 int CNvAsfParser::ReadQWords(unsigned n, unsigned long long **p)
 {
-    return ReadSwapped(n, p);
+    typedef unsigned long long T;
+    if (n == 0) {
+        *p = 0;
+        return 0;
+    }
+    int r = Need(n * sizeof(T), 0);
+    if (NV_FAILED(r) || r == 1)
+        return r;
+    *p = (T *)cur;
+    unsigned char *q = (unsigned char *)*p;
+    while (n--) {
+        T v;
+        Read(v);
+        q = NvPutSwapped(q, v);
+    }
+    return 0;
 }

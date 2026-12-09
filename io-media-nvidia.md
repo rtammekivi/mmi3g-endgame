@@ -821,36 +821,10 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   at every position, alone or paired with the pointer use (1681 pairs), and `int`/`long` counters stay at 52 or worse.
   The u16 readers (`nv_asf_parser_wchars.cc`, `nv_asf_parser_wstr.cc`) take the size-first `NvRead`, a written-out
   `unsigned short` specialization of `NvPutSwapped` (`q[0] = b[1]; q[1] = b[0];`, unrolled in the original), and
-  ReadWChars counts down a copy of `n` taken before `Need`. Parked: `FUN_08120020` (`nv_asf_parser_qwords.cc`, 10): the byte loop is `i < n`, and the loop's `Need` takes an r7
-  hard-register dummy as a third argument (an `asm volatile` output; plain `asm` is hoisted out of the loop), which
-  keeps the `__ashldi3` address chain out of r7 so the `#8` renames to r7 like the original. Left: that `Need`
-  call's address (rename chain 149) takes r8 where the original has r2. r2 has tick 1 there; r7-r10 and r13 are
-  still unticked because blocks 8-10 (byte loop, swap) rename into exactly those registers later, so the
-  original renamed the `Need` block after them (a different pre-bbro block order). `goto` loops with the `Need`
-  at the bottom (65-77) and dummies in r8-r10/r13 across the call (93, they move `n`) are further off, and so are a
-  function-pointer local pinned to r2 and asm clobbers of r8-r10/r13 (the address load is emitted after reload,
-  right before the call, so no clobber spans it).
-  b23: the address chain is r1 before renaming and picks r8 over r2 by tick; an r8-pinned function pointer to the
-  same address makes it r2 and the byte load r0 (8), but only through a second declaration that adds a pool
-  word; declared once and used by both calls, CSE folds the pin away (10). b26: the DWords sibling's `NvRead`
-  and loop as is (16), `Read` with a positive success test or `return r` (16-19), `for` counters (45-75). Earlier:
-  `i * 8` shifts, `+=`, `do`/`while` forms, a shift local, `p[i]`, an `int` counter and eight outer-loop shapes.
-  `NvAStr::p` must be `const char *` so it doesn't alias `cur`. No closer either: `v` declared outside the loop,
-  `for (; n != 0; n--)`, `q += 8` after an in-place swap, `n > i` in the byte loop or any compare operand flip.
-  b33: the outer loop as `do`/`while (--n != 0)`, tested at the bottom behind `goto test`, or `n++; while (--n !=
-  0)` is 61-98; `while (n-- != 0)` is the same 10.
-  b35 tick replay: the byte loop's byte chain (ours r2, original r0) takes r0 only if r2 was ticked after r0's
-  tick 3, i.e. by the loop `Need` address renaming into r2 before it. So the `Need` block does come before the byte
-  loop, and at that block r8 (tick 0, free since `p` is dead) must be busy, not just ticked: in the original a value
-  sat in r8 across that call. The loop rotated so the swap or the whole `Read` comes after it via `goto`
-  (`goto test`, `goto rd`, `if (0) { sw: ... }`) is 66-68.
-  The matched ReadDWords unit (`nv_asf_parser_dwords.cc`) taken verbatim with `unsigned long long` is 16 (its
-  `NvRead(p, v, n = sizeof(T))` with `i * 8`, no dummy), and a hard-register pin of any local (r0-r14) is no closer.
-  b24: real `NvAsfStream` virtuals, pointer-before-value stores and asm uses of each local after each statement stay
-  at 10. b36: an r8 `register` dummy over the loop `Need` (volatile `"=r"` def before, `"+r" (r) : "r"` tie
-  after) is no closer (10): inside the inlined `Read` the local is a pseudo (`[187]` in `-dn`), its chain closes
-  after the address chain's, so regrename renames it first (to r9) and the address takes the freed r8. An asm use
-  of `p` after the loop moves global (80-91); `Read` written out in `ReadQWords` is 83.
+  ReadWChars counts down a copy of `n` taken before `Need`. ReadQWords (`nv_asf_parser_qwords.cc`) is the
+  swap loop written out in the function, not called through an inline template: the inline's parameter copy
+  left an entry `r0 = n` copy chain whose rename took tick 0 (cprop then deleted it), so the loop `Need`
+  address took r8 over r2.
 - NV ES demux (`NvEsDmx`, `nv_es_*.cc`): `NvEsInfo` (88 bytes) at 0, name 0x58, need_hdr 0x70, mode 0x84, per-stream
   obj 0x90, rate 0xa0 (float), type 0xa8 (5 = closed), eos 0xc0, pos 0xd0. `Reset()` needs `throw()` or the ctor gets
   SjLj. Read (`nv_es_demux_read.cc`) needs `__builtin_expect(need_hdr != 0, 1)` on both flags, or `p` and
