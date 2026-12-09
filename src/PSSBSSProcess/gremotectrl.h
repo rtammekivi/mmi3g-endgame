@@ -1,7 +1,7 @@
 struct GRemoteCtrl_Open {
     void *arg;
     int (*func)(void *arg);
-    void *f8;
+    int (*f8)(void *arg, void *buf, int len);
 };
 
 struct SwdlModule {
@@ -39,7 +39,7 @@ struct SwdlVersion {
 };
 
 struct GRemoteCtrl_Cfg {
-    char pad24[0x28 - 0x24];
+    int f24;
     int f28;
     int f2c;
     char timer[3][12];
@@ -202,7 +202,7 @@ struct GRemoteCtrl {
     struct GRemoteCtrl_Cfg cfg;
     struct GRemoteCtrl_Data data;
     unsigned int cmd;
-    char pad8ee8[0x92ec - 0x8ee8];
-    int f92ec;
+    char rx[0x92ec - 0x8ee8];
+    unsigned int f92ec;
     char swdlState[0x94a4 - 0x92f0];
 };

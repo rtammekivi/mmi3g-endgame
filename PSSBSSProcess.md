@@ -274,6 +274,14 @@ PB_PhoneRegisterEvents_Call (DD_PhoneRegisterEvents_Call's body). GRemoteCtrl_Pr
 (AT_Process takes the line length). Ghidra's return types and parameter counts were checked against every draft of
 this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
 
+Round a31 (out/wip/unpark-pss-a31: sib.py, argc2.py, konst.py) compared every entry of this list with all 8905
+firmware functions (normalised opcode sequence and callee order): no near-identical sibling beyond the
+Phonebook/VCard `_DAPhonebookEntry_EvntCB` pair (0.66, the rest 0.52 or less). A per-`jsr` comparison of the
+argument registers and stack stores set before each call found no wrong argument count, only crossjump and
+scheduling moves. Matched: GRemoteCtrl_Process (`g->rx[g->f92ec - 1]` under `f92ec == 1`) and
+sPhonebook_DAPhonebookEntry_EvntCB (`status == 2` returns 0), both by reading the original's branch targets and
+constant loads instead of the draft's.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -374,11 +382,6 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   Round a21, read from the original: `ret` starts at 5, `from = start - 1; to = end - 1;` swapped when `start >
   end`, `start` spills to @16 and `end` sits in r13, EUROPE stores through `@(8,r14)` from the `to` reload, and
   there is no `sortId == 0` test. Written that way it is worse (42 with the a20 flags, 110 with the `ret = 5` start).
-- sPhonebook_DAPhonebookEntry_EvntCB (0805e5b8, C in out/wip/pss-low8): crossjump goes the other way; the original
-  keeps the `m == 0` `ret = 1` block inline and the status==2 path jumps into it, ours the reverse. `goto`, nesting
-  under `status != 2`, wrapping in `if (m != 0)` and `return 1` tried.
-  Round a19: the rest of the chain nested under `else if (status != 2) { ... } else ret = 1;`, braces on both
-  arms, `2 == status` and a late `ret = 0` keep the crossjump direction (5-16 aligned); the flag sweep is worse.
 - sDmlMgr_IdentifyDevice (0804a190, C in out/wip/pss-low8): 18 halfwords; at the first loop's entry cse takes `ret`'s
   zero in r9 for the `cmp/hi`, so `a` gets r10 and `i` r12 (original r9/r11) and the svc/found stores swap. An inline
   helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried. Two blocks from a
@@ -559,6 +562,8 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   `bra; mov #1,r11` tail. `return 1` on that arm fixes the early code but gives `mov #1,r0` and an extra epilogue
   path; `if (err == 0 && Send(...))` after the InitList arm (the -thr draft, 106 halfwords) fixes it too but leaves
   the arm unthreaded. goto, nesting, inverted `if (err == 0)` and `return 1` everywhere don't.
+  Round a31: one `fail:` block shared by the msg==0, type and InitList arms (message in a local, at the end or in
+  the type arm) is 370-410; `return 1` on the InitList arm alone is 124.
 - sPCtrl_GetInstanceNames (0813f394, C in out/wip/pss-r4, logic complete, plain parameters): the block at 0xcc-0xe0
   holds reload spill slots in pseudo order (the `bc` base on every access is reload's legitimised offset), not a
   struct. Ours spills only the r5-r7 parameters (frame 220). The original also spills the loop index and copies both
@@ -726,6 +731,9 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   a->type`, case 17/38 before 26, early returns) is 52: it gives the original's loop-top `mov r9,r4`/`mov r8,r6`
   argument copies, but uses them for case 26 too, where the original reads `r`/`e` (r9/r8) and the copies serve only
   bt_memeq; `r`/`list` also come out in r10/r9.
+  Round a31: the copies win cse's canonical choice because `r`'s only use is the copy (`make_regs_eqv` keeps the
+  register used last), so the original's `r` must have a use after the helper's last use of `a`. Case 26 first,
+  `const` on the helper's and the caller's pointers (8 combinations) and an `int m` result are 54-75.
 - bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
@@ -756,6 +764,8 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   after `p` are 74-117; `-fno-regmove` fixes nothing else (177).
   Round a30: the Ghidra decompile shows the draft's structure (its per-case `f17b` stores are the one `++` store
   before the switch); not rewritten.
+  Round a31: an `int` or `char` parameter with a cast at the switch, or an `unsigned char` copy, leave the
+  prologue order (74).
 - bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
@@ -793,15 +803,6 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   Retry: `nothrow` on the earlier callees and the flag sweep (`-fno-if-conversion2` 146 of 198) don't change it.
   Asm-block search: no block improves it (51 lines).
   Round a27: appended to bt_lnkConnDone.c (same-file callees, implicit nothrow) it is 97 aligned lines.
-- GRemoteCtrl_Process (081079b4, C in out/wip/unpark-pss-a30/GRemoteCtrl_Process.c with its gremotectrl_grc.h, 18
-  halfwords): FUN_08114d48 is AT_Process, called as `AT_Process(&g->link, g->rx, g->f92ec)`; the earlier drafts
-  passed two arguments (96). What is left is allocation: the original keeps `grc` in r9 and the block-local copy `g`
-  in r10 and reloads 0x8ee8 for each use, ours keeps 0x8ee8 in r10 across the read call (`g` r9, `grc` r8).
-  Using `grc` for the cfg/timer accesses and calls and `g` for the rx accesses (GRemoteCtrl_Process-grc.c) gives
-  the original's r9/r10, but 0x8ee8 still takes a register (r11, `ret` r12; 191 raw, 16 aligned). The cse flags and
-  path lengths 1-8 don't drop the constant register; asm uses of `grc`/`g` at every statement change nothing.
-  RcssSwDl_Poll (FUN_08100480, the matched `int RcssSwDl_CheckTimeout`) is declared `void` here, which fits the
-  original's `jsr @r1` for it; `void` Poll/Step and `two = 2;` before the error call come from round a5.
 - bt_scoConnRequest (081f17a0, C in out/wip/btcore, 75 aligned lines): the link search keeps `l` in r2 where the
   original computes it in r0 and reloads it from the frame for bt_os_memeq, which shifts the loop exit and the
   `fail`/`l + 64` registers (r9/r8, original r8/r9); the abort block stores `tmrCb` through the `bt_glob` register
