@@ -25,6 +25,7 @@ object frameinfo .text 0000232c 00002474
 object in_range3 .text 00002a80 00002a98
 object field_ptr_218 .text 0000f904 0000f934
 object export_state .text 000110d4 00011150
+object release_obj10 .text 00011248 0001131c
 object init_limits .text 0001131c 00011344
 object field_ptr_50 .text 00011c08 00011c34
 object get_field_ptr .text 000130e0 0001313c
@@ -42,6 +43,7 @@ object field_ptr_84 .text 00017544 00017574
 object vec_cmp .text 000197d4 00019828
 object blend_complex .text 00019828 000198cc
 object call_30dc0 .text 000198cc 000198f8
+object release_obj11 .text 000199d0 00019ac4
 object clear_flags .text 00019ac4 00019ae0
 object clear_bufs .text 00019ae0 00019b40
 object init_state .text 0001a1f0 0001a228
