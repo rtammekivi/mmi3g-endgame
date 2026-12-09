@@ -553,42 +553,6 @@ entries); the other entries of this slice were not retried.
   strcmp calls; 273-286 raw). Comparing two frame addresses (`sortId == (int *)&params` through an extra inline
   parameter, at each arm) gives frame 32 (250-257). `__builtin_constant_p` is folded to 0 by cse1 itself when gcse
   is off (cse.c `CONSTANT_P_RTX`).
-- sDmlMgr_IdentifyDevice (0804a190, C in out/wip/pss-low8): 18 halfwords; at the first loop's entry cse takes `ret`'s
-  zero in r9 for the `cmp/hi`, so `a` gets r10 and `i` r12 (original r9/r11) and the svc/found stores swap. An inline
-  helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried. Two blocks from a
-  scripted search of occupy and asm-use blocks at every statement get 10 halfwords (out/wip/pss-low-b). The remaining
-  10 are the r0/r1/r2 choice of short-lived values; a three-round block search finds nothing more (out/wip/pss-low-c).
-  Pinned r0/r1/r2 constants and a pinned service test change nothing.
-  Ordering the four loop-setup statements `svc = service; a = addr; found = 0; i = 0;` gets 13 halfwords (all 24
-  orders swept); `while` over `nServices > i` or a `&m->services[i]` pointer local keep 13, `for` forms, `do`/`while`,
-  `&&` and an explicit `ret = 0` in each error branch are far worse. Left: the loop-entry `cmp/hi` still uses `ret`'s
-  zero (r9) where the original compares `i`'s own, and `mov #1,r1` is hoisted above `bf.s` in the Acquire tail.
-  Round a23 (out/wip/unpark-pss-a23, 8 halfwords): `if (*dev == 0) { err = Acquire(...); if (err == 0) acquired =
-  1; } else err = 0;` with no `err = 0` before it makes the `acquired = 1` block end in a jump past the `else`, so
-  ce3 IF-CASE-1 hoists it above the branch and the store fills the `bf.s` slot as in the original; the `r12` occupy
-  block is no longer needed. Left: only the r0/r1/r2 choice for `fail = 1`, the `*dev` reload and the two `found`
-  stores.
-  Round a24 (out/wip/unpark-pss-a24, 2 halfwords): those choices are reload's function-wide round robin over
-  r0/r1/r2 (C-BYTE-MATCH.md). The `err` asm use kept r0 busy from the entry; `__asm__ ("" : "=r" (err));` before
-  `found = 0` frees it for `fail = 1`, and an r2-pinned dummy defined first in the block and used by an asm that
-  does the `svc = service` copy (`"=r" (svc) : "0" (service), "r" (z)`) moves that reload to r0. Left: `found = 1`
-  in the loop takes r1 (the next in turn) where the original's r2 means r1 was skipped there; `found++`, `|= 1`,
-  a reversed if/else, an r2-pinned `found = y` (loses the `xor #1` loop test) and r1 dummies around the store
-  (a volatile use stops the `bra` slot fill, `"+r" (i)` shifts `i` to r10) don't give it.
-  Round a25: an asm use of a `one = 1` local stored to `found` changes nothing; `"+r"` on it is 181.
-  Round a27: `*&found` and a volatile `found` change nothing.
-  Round a28: the draft with no asm at all (`svc = service; a = addr; found = 0; i = 0;`,
-  out/wip/unpark-pss-a28/sDmlMgr_IdentifyDevice-plain.c, 11 halfwords) already gets every reload register (svc r0,
-  `found = 1` r2). What it misses: cse1 puts `ret`'s pseudo into the loop-entry `cmp/hi` for `i`'s zero (the zero
-  class's first register is the one used last, and `ret` lives to the return), so `ret` stays live into the loop and
-  `a`/`i` take r10/r12 for r9/r11. The 24 setup orders, cse path lengths 1-6, the cse flags and `ret`/`acquired`
-  zeroed per branch don't change it.
-  Round a29: `i = 0` joins the qty of `ret`'s zero, and `make_regs_eqv` keeps `ret` canonical because its last use
-  (the return) is the latest, so the compare reads `ret` wherever `ret = 0` is on cse's path. A second result
-  variable, a block-scoped `r` (assigned or returned), early returns, `ret` set only per branch (the compare then
-  takes `acquired`'s zero, 200 halfwords), `i` set before `ret`, an r9-pinned `ret` (then `acquired`), asm-hidden
-  zeros for `i` or `ret`, `"+r"`/`"+m"` asms ending `ret`'s equivalence, and path lengths 1-3 or
-  `-fno-cse-skip-blocks` with all 24 setup orders (103+) don't give `i` its own zero.
 - VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours

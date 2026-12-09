@@ -6,6 +6,7 @@
 08049d9c src/PSSBSSProcess/DmlMgr_GcfMsgMgr_SysCallRemoveDeviceCB.c
 08049ed0 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_StartupCB.c
 08049f28 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_SysCallDeRegisterDmlServiceCB.c
+0804a190 src/PSSBSSProcess/sDmlMgr_IdentifyDevice.c
 0804a6d4 src/PSSBSSProcess/DmlMgr_GcfMsgMgr_SysCallGetDevicePropertiesCB.c
 0804abcc src/PSSBSSProcess/DmlMgrDeviceList_Destroy.c
 0804ac14 src/PSSBSSProcess/DmlMgrDeviceList_InitDevice.c

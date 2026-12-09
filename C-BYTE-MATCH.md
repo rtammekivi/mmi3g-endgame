@@ -1184,6 +1184,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   folded) before cse2 recomputes the last mentions, and an `"X"` asm use costs an address reload. Initialise the
   zero locals as statements after the declarations to set their RTL order without renumbering pseudos
   (sNetAccess_UpdateThread).
+- **Returned variable as the class head**: the returned `ret` always has the latest last mention (the final `r0 =
+  ret` copy), so a dead cycle placed before `return` cannot outrank it. Launder the return through a tied asm and
+  put the cycle after it: `{ int r; unsigned za, zb; __asm__ ("" : "=r" (r) : "0" (ret)); za = zb + i; zb = za;
+  return r; }`. `ret`'s last mention is then the asm and `i`'s the cycle, so the loop-entry compare cse2 rebuilds
+  from loop.c's copied exit test reads `i`'s own zero (sDmlMgr_IdentifyDevice). A plain `r = ret` copy is merged
+  back into `ret` by cse1, and `"+r" (ret)` keeps `ret` the returned pseudo. The `-da` dumps show which cse pass
+  makes the swap: here cse1 already chose `i` with a plain copy, cse2 undid it.
 - **Two callee-saved registers swapped between a result and a parameter**: `if (a == 0 || a->f == 0) ret = 1;`
   written as `if (a == 0) ret = 1; else if (a->f == 0) ret = 1;` compiles to the same code (the arms crossjump)
   but gives `ret` one more reference, enough to outrank a parameter in global allocation
