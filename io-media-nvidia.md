@@ -890,7 +890,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   crossjumping leaves the block ending in a jump to the shared `bt`, so sched2 ranks the compare higher), the
   loop-bottom test's registers and a few case-arm renames. b30: the ES draft's case arms in the order 4, 6, 67, 9,
   10, 12, 7/8, default fix its arm renames (14 to 5, best of all 576 orders that keep the `ADD`/`SET` slots or
-  swap within them); every order of the object descriptor's five arms stays at 13.
+  swap within them); every order of the object descriptor's five arms stays at 13. b31: other loop shapes for the
+  ES draft are 155-259, and r0-r14 pins (call results included) and statement-order hill-climbs stay at 5.
   Subclass fields loaded before the `bytes_written`/`size` store need strict aliasing and a type outside `u32`'s alias
   set (`long`); reads keep stream order under strict aliasing with the stream ptr as `u32`. A volatile `__asm__ ("" : : "r" (bytes_to_read))` before the loop's `goto again` orders the `bytes_read` store ahead of the `sub`
   (`mp4_ftyp_read.cc`, `mp4_j2k_bpcc_read.cc`); a volatile asm is a scheduling barrier and adds a reference with no code. bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
@@ -1276,7 +1277,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `rd = n`, a volatile `"+r"(dst)` asm and `memcpy((char *)((int)dst + (int)end - (int)src), buf, n)` give the size
   and block shape; left: the callee-saved order, rd r8, s r9, n r10, src r11, end r12, buf r13, dst r14 in the
   original; load orders, `end = size + buf` and a non-volatile asm did not change it; codec read down to 5 lines;
-  b27: Ghidra's shape (wrap arm first, `rd = *rdp + n` reloaded in the other) without the asm uses is 90).
+  b27: Ghidra's shape (wrap arm first, `rd = *rdp + n` reloaded in the other) without the asm uses is 90;
+  b31: `FUN_081464a0` at 36; forms without the asm are 54-84, `-fno-function-cse` doesn't help and r0-r14 pins
+  (call results included) stay at 36).
 
 ## NVIDIA DSP API and IPC (0x8146d40 on)
 
@@ -1370,7 +1373,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nvma_cct_xy` (colour temperature to CIE xy in double) needs each branch's four constants assigned in polynomial
   order; another order adds FP register copies before the multiplies.
 - Parked in `park/`: `FUN_08153320` (`nv_pb_image.cc`: constant 1 kept in r14, `pitch`/`h` spilled),
-  `FUN_08153560` (`nv_gr_init.cc`: submit/load addresses preloaded into r13/r8 before the `FUN_081519a0` call).
+  `FUN_08153560` (`nv_gr_init.cc`: submit/load addresses preloaded into r13/r8 before the `FUN_081519a0` call; b31: the order bind, set_dst, load, submit, store is 21,
+  every order of the five stores stays 21, an r14 pin on the base alone 24, and pins on top of the 21 don't help;
+  the original's pool loads submit first).
 - `FUN_08154e00` (nv_gr_bind) needs its floats set as v[4], v[0], v[1], v[5], v[2], v[3]. `FUN_081565e0`
   (`nvma_vip_alloc.cc`) reads `v->w`/`v->h` in the expressions, `v->pitch * v->h`, and frees and returns in the
   failed-allocation arm (no `goto`). Left in asm: `FUN_08155400`
@@ -1383,7 +1388,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   then `|=`/`+=` (13-25), an entry pointer (38-41); b28: a 64-bit local stored then or-ed and stored again,
   `hi << 32 | x0` twice, `*ts = *ts | x0` are 25, and `-fno-strict-aliasing` off 16; b29: `t = x4 << 32; *ts =
   t; t |= x0; *ts = t;` keeps `*ts` in registers as the original but loads `x4` straight into the pair's high
-  word (the original copies it, `mov r2,r5`), 25; r0-r7 pins on the zero, `x4`, `x0` and the entry are 24-38),
+  word (the original copies it, `mov r2,r5`), 25; r0-r7 pins on the zero, `x4`, `x0` and the entry are 24-38;
+  b31: an `unsigned hi` local gives the original's copy but scores 32-34, and r0-r14 pins on the draft stay 9),
   `FUN_08156860`
   (`park/nvma_vip_capture.cc`: registers, 0x8000 loaded twice).
 
@@ -2373,6 +2379,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the base then lands in r0 and its anti-dependence on the ranges' r0 keeps the stores last. In the body ahead
   of plain range stores (no `hl_range` ctor) they issue first but the ranges lose their `this + 8` base (37);
   `-fschedule-insns`, every body order with and without the ctor, and single/paired `-fno-*` flags don't help.
+  b31: `clear()` forms, the owner set in `CHli`, and other body orders are 25-26, and r0-r14 pins stay at 23; the
+  original's pool loads the vptr before `memset`.
 - The ATS and DVD-Audio IFO classes (`CAtt_Srpt`, `CAott_Srpt`, `CAtsi`, `CAts_Pgcit`, `CAts_Pgci`, `CSappt`)
   follow the `CTt_Srpt` pattern. In the `CAtt_Srpt`/`CAott_Srpt` loaders the entry stores keep the loop's
   frame-slot loads behind them: the entry arrays sit in an anonymous union (alias set 0).
@@ -2492,7 +2500,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   argument `const int x`, or the stack argument loads move ahead of the member stores.
 - Parked in `park/`: `nv_vp1_dxva2_end.cc` (0x824e0c0: 72-byte stack struct load/store interleave;
   the `int` stores block the `int` field loads, all-`long` fields over-free the schedule (27) and a 1024-combination
-  int/long sweep of the used fields bottoms out at 21; b26: the struct as `int a[18]` or an `int[18]` local 26),
+  int/long sweep of the used fields bottoms out at 21; b26: the struct as `int a[18]` or an `int[18]` local 26;
+  b31: from the 25-halfword draft, an r6 pin gives 24 and a statement-order hill-climb 23),
   `nv_vp1_dxva2_build.cc` (0x824f7e0, 172: `o + n` not folded, the original keeps `this + 64` in r8; `q = o + n`
   before `n += 64` and an `(n + t) * 2` tail don't help),
   `nv_vp1_dec_i.cc` (0x8250400, 61 with `pic` returning `int`: the header bytes through `c1`/`c2`/`c3` pointer locals, stored
@@ -2635,7 +2644,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and masks with `and #3` in r0, ours hoists the mask 3. Ruled out: mask and shift spellings, `switch`, the rate in
   a variable at each place, `int`/`unsigned` frames, one call versus two, a BCD helper. The original copies `v`
   to r0 for the shift (v stays live), ours shifts `v` in place; computing the rate first, the frame byte as an
-  `unsigned char`, bitfields, `const v` and any `-f` flag don't keep it live.
+  `unsigned char`, bitfields, `const v` and any `-f` flag don't keep it live. b31: regmove ties the shift result
+  to the dying `v` (`-fno-regmove` is 55-60); a ternary, a `k` multiplier, the rate first in several types, a
+  `Set` call in each arm (21-24) and r0-r14 pins stay at 21.
 
 ## Connection transfer and network fetch (0x8246000 on)
 
