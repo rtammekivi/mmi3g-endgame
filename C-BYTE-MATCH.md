@@ -1904,6 +1904,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   used. So a reload in `r0` where ours takes `r1` usually means some insn needed an `R0_REGS` reload (a
   `cmp/eq #imm` on a stack value), which put `r0` in the set; check the `.greg` dump's "Using reg N for reload"
   lines (hgeglContextCreateNative).
+  The turn is function-wide: `last_spill_reg` runs over every reload of the function in insn order through the
+  whole spill set (`r0`, `r1`, `r2`, ... by number), skipping registers a pseudo holds across the insn. So
+  spilled-local stores (`x = 0` for a stack variable) that are each one register off rotate in step: list the
+  `reload_reg_rtx` of every insn in the `.greg` dump and find where the original's sequence skips a register.
+  An uninitialised local used only in an asm (`__asm__ ("" : : "r" (err));`) is live from the function entry and
+  blocks its register for every reload before the asm; give it a `__asm__ ("" : "=r" (err));` just before. To skip
+  a register for one reload, keep a pinned dummy live across it with the reloaded copy itself as the use, which
+  is no barrier: `register int z __asm__("r2"); __asm__ ("" : "=r" (z)); ... __asm__ ("" : "=r" (svc) : "0"
+  (service), "r" (z));` (PSSBSSProcess sDmlMgr_IdentifyDevice, 8 to 2).
 - **Incoming argument register read late**: a load through the incoming register (`mov.l @r6,r2`) after a value
   ours allocates to that register is postreload reusing the parameter's copy; an uninitialised `register int *l6
   __asm__("r6")` as an input of an asm on that value (`__asm__ ("" : "+r" (n) : "r" (l6));`) keeps `r6` live

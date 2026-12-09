@@ -345,6 +345,13 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   ce3 IF-CASE-1 hoists it above the branch and the store fills the `bf.s` slot as in the original; the `r12` occupy
   block is no longer needed. Left: only the r0/r1/r2 choice for `fail = 1`, the `*dev` reload and the two `found`
   stores.
+  Round a24 (out/wip/unpark-pss-a24, 2 halfwords): those choices are reload's function-wide round robin over
+  r0/r1/r2 (C-BYTE-MATCH.md). The `err` asm use kept r0 busy from the entry; `__asm__ ("" : "=r" (err));` before
+  `found = 0` frees it for `fail = 1`, and an r2-pinned dummy defined first in the block and used by an asm that
+  does the `svc = service` copy (`"=r" (svc) : "0" (service), "r" (z)`) moves that reload to r0. Left: `found = 1`
+  in the loop takes r1 (the next in turn) where the original's r2 means r1 was skipped there; `found++`, `|= 1`,
+  a reversed if/else, an r2-pinned `found = y` (loses the `xor #1` loop test) and r1 dummies around the store
+  (a volatile use stops the `bra` slot fill, `"+r" (i)` shifts `i` to r10) don't give it.
 - VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours
