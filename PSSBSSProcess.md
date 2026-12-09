@@ -214,6 +214,19 @@ copies of their headers with the diffs applied (out/wip/unpark-pss-a18/ft3, `ft.
 (bt_hciEventIn raw 369 to 359 with `len` an enum, aligned 86 to 91). DeviceData_Init stops at
 PreferredServiceOrder and does not parse yet.
 
+Round a19 (out/wip/unpark-pss-a19: wc.py, cmpsw.py, fs.py) compared every draft's `mov.w` words with the firmware's
+(objdump prints them in hex: two field loops read `108` for 0x108, which matched sOA_CmplxType_GetFields_SysCallResp
+and fixed ObjectAccessCore_OICmplx_Add's loops; no other draft has a misread constant), then swept, on every draft
+from the start of this list to bt_l2chEvent, each relational compare with its operands swapped (`i < n` against
+`n > i`) and each static helper's return type (`int`, `unsigned char`, `void`). Aligned-line gains only:
+DmlMgr_..._SysCallRegisterDmlServiceCB 45 to 42 (the vendor-table helper `unsigned char`), sdp_reqValid raw 196 to
+180 (aligned 73 to 75); btlink_devctl's write helper as `unsigned char` is raw 101 but aligned 37 (and wrong for its
+-1). A one-flag sweep (including `--param max-crossjump-edges=5`) over bt_l2chCfg, bt_hciReqFind, sdp_deCheck,
+Sermux_Receive, SIMClient_callback, sDmlMgr_IdentifyDevice, Base64_Encode, bt_muxTxNext and
+sPhonebook_DAPhonebookEntry_EvntCB moved none of them. No draft exists for sDataAccess_Common_RespCB,
+ObjectAccessCore_DevGroup_Add, fbusl2cTransport_Close, sPhone_GetWriteError, the AT parser, sNetAccess_WriteCallback
+and GPhoneLoader_Poll.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -222,6 +235,8 @@ PreferredServiceOrder and does not parse yet.
   it with `cmp/pl`, and `_Bool ret` with `!ret & ...` stops the rotation. `do`/`while`, `&&`, declaration orders and a
   cast `&str` tried. `(ret != 1) & (count > i)` with an `int ret` (VCardDyn_Init's loop test) keeps the top-tested
   loop and the 120-byte frame in both drafts.
+  Round a19: a block-scoped `i` in `case 0`, `(ret != 1) & (count > i)`, `i < count`, a `while` with `i++` at the
+  end, no early `i = 0` and `-fno-strength-reduce` stay at 103-118 aligned.
 - sDataAccess_Common_RespCB (08064738, 1882 of 1906 halfwords, ~500 op lines): a strcmp
   chain over 13 system call names. Frame (`char buf[200]` at 0, the handlers' address-taken locals in chain order,
   `ret` spilled to 0x13c last) matches with the result handlers (IrmcPull, PbftpPull, the aborts, ServiceWrite,
@@ -245,6 +260,8 @@ PreferredServiceOrder and does not parse yet.
   another zero register. `i = 0; for (; ...)`, `while` with `i++` at the end, `i` declared in an inner block,
   `int i`, `numStorages > i`, and `k = i = 0`, `found = i = 0`, `queried = i = 0`, `numPhonebooks = i = 0`
   tried (15 to 31 opcodes).
+  Round a19: block-scoped counters for the support loop and the inner `k` loop (67 aligned) and
+  `pb->numStorages > i` (21) are worse.
 - DeviceData_Init (0807a6b4, 0x1160 bytes, sDeviceData_GetConfigParams inlined; unfinished draft in
   out/wip/pss-r1c/DeviceData_Init.c: struct, externs and the inline up to PreferredServiceOrder written, not yet
   compiled). Shape of the rest, from the asm: it is Phonebook_Init's pattern with `calloc(1, 0x748)` instead of
@@ -279,24 +296,30 @@ PreferredServiceOrder and does not parse yet.
   through `core ? ... : 0` for LastInsertRowid, GetTable and MutexSignal (after the entry `core == 0` test), and spills
   `id` and `q` where ours spills `&res`. Written as ternaries, GCC folds them; an inlined static helper for the rowid
   query and declaration orders tried.
-- sOA_CmplxType_GetFields_SysCallResp (0806d2e4, C in out/wip/l4): the field loop is neither strength-reduced (`mul.l`
-  by 108 and the constant load stay in the loop) nor rotated; its exit test runs `cmp/pl` on entry and `cmp/gt` at the
-  bottom, sharing the `movt; and; tst` tail. `for`/`while` rotate and strength-reduce, a `goto` loop keeps one test;
-  condition order and forms don't change it.
-- ObjectAccessCore_OICmplx_Add (08077254, C in out/wip/pss-low8): both field loops have the shape of
-  sOA_CmplxType_GetFields_SysCallResp's (`mov.w` 108 and 104 loaded in the loop, `mul.l`, no reduced pointer,
-  `cmp/pl` entry test). Ours reduces the giv, which also hands `object` r12 and spills `values`; a diagnostic
-  `-fno-strength-reduce` build fixes the registers, leaving the `mov.w` loads, the first four zero stores from r1 and
-  the count-mismatch branch. `while`, `goto`, `for (;;)` with `break`, `do { } while (0)` in the body, two
-  increments, an offset local and `short i` tried.
+- ObjectAccessCore_OICmplx_Add (08077254, C in out/wip/unpark-pss-a19, 4 aligned lines, one halfword short): the
+  field struct is 0x108 bytes (`name[256]`, `fieldType` at 0x104, as in ObjectAccessCore_CmplxType_GetFields; the old
+  draft's 108/104 were the hex `mov.w` words read as decimal), and with it the loops come out right without any
+  strength-reduction trick. `rowid = 0` after `err = 0` (not at its declaration) gives the four prologue zero stores
+  from their own `mov #0,r1`. Left: the `ret = 4` block (GetFields != 1 or count mismatch) is `mov #4,r9; bra; mov.l
+  @(28,r14),r4` in the original (dbr stole the `flds` load from the jump target) where ours puts `mov #4,r9` in the
+  `bra` slot; in our `.mach` dump a `block_branch_redirect` sits between the set and the jump. Split/merged
+  `ret = 4` tests, `nflds != nvalues`, `flds = 0` after the free (right length, but an extra store) and the
+  one-flag sweep (`-fno-thread-jumps` 137 raw/5 aligned) don't give it.
 - PB_GcfMsgMgr_Call_GetPhonebookCB (08055794, C in out/wip/pss-low8, sPhonebook_GetPhonebook and
   sPhonebook_GetSortId inlined): the original keeps `sortId` in a frame slot (@8, written through `&sortId` in r12
   for JAPAN/CHINA/KOREA, so the frame is 36 bytes) and spills GetSortId's `ret` (@32); ours turns `sortId` back
   into a register, drops the EUROPE store and puts `ret` in r12. A pointer local, a `const` parameter, a
   `sortId == 0` test and an `int[1]` tried.
+  Round a19: `volatile int sortId` (and a `volatile int *` helper parameter) keeps it in the frame and takes aligned
+  lines from 79 to 54 (raw 305; out/wip/unpark-pss-a19/PB_GcfMsgMgr_Call_GetPhonebookCB-volatile.c), but stores it
+  at @4 directly where the original goes through `&sortId` (r12 = frame + 8) and still keeps GetSortId's `ret` in a
+  register (the original spills it to @32 and reloads it). `sortId[1]`, a `noinline` GetSortId and the call in the
+  `if` change nothing.
 - sPhonebook_DAPhonebookEntry_EvntCB (0805e5b8, C in out/wip/pss-low8): crossjump goes the other way; the original
   keeps the `m == 0` `ret = 1` block inline and the status==2 path jumps into it, ours the reverse. `goto`, nesting
   under `status != 2`, wrapping in `if (m != 0)` and `return 1` tried.
+  Round a19: the rest of the chain nested under `else if (status != 2) { ... } else ret = 1;`, braces on both
+  arms, `2 == status` and a late `ret = 0` keep the crossjump direction (5-16 aligned); the flag sweep is worse.
 - sDmlMgr_IdentifyDevice (0804a190, C in out/wip/pss-low8): 18 halfwords; at the first loop's entry cse takes `ret`'s
   zero in r9 for the `cmp/hi`, so `a` gets r10 and `i` r12 (original r9/r11) and the svc/found stores swap. An inline
   helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried. Two blocks from a
@@ -330,6 +353,10 @@ PreferredServiceOrder and does not parse yet.
 - DataAccess_Call_ExportVCardCB (080b8900, C in out/wip/pss-mid9): 166 halfwords; ours keeps a cse'd 0xfc base and a
   zero in r9/r11/r12 across the CheckSendVCardBuf call, the original recomputes 0x130 as 0x154-36 with fresh `mov #0`.
   Unsigned kind, a local opp, a switch on response, -fno-cse-follow-jumps and reordering tried.
+  Round a19: the original reads `sysCall` (0x130), `sysCallId` (0x12c) and `opp` (0x154) in index form
+  (`mov.w 0x154,r0`, `add #-36,r0`, `mov.w 0x12c,r0`) and `sysCallHdr` as `+124` then `@(28)`, which looks like
+  addresses formed after expand (reload), not legitimized at expand into ours' shared 0xfc base. A block-local
+  `inst`, direct `ctx->inst->opp` arguments, `may_alias`/`long` fields and a `volatile` opp don't change it.
 - fbusl2cTransport_Close (080c19c4, 31 halfwords) and fbusTransport_Close (080c2820, same body at 0x58/0x364/0x8e0): the
   original sets `ret = 4` in a delay slot, then branches over an out-of-line `return 3` block that the failing close
   call jumps back to. Early returns, a single `ret`, nested ifs and a `for (;;)` with breaks all lay it out straight.
@@ -550,6 +577,8 @@ PreferredServiceOrder and does not parse yet.
   don't move it.
   Round a5: a laundered or copied `self`, `k` pinned to r5, `const` parameters, a copy of `e`, asm uses of `ev` and
   `-fno-cprop-registers` with each: none below the stored 13.
+  Round a19: a separate struct type for the outgoing message, a `long` type field and the body as an inline
+  helper called with `(ev, c)` stay at 13.
 - Sermux_Receive (0815cf18, 612 bytes, C in out/wip/unpark-a3, 19 of 306 halfwords, right size, all registers
   right): one `n` for the case 3/4 length, the FCS header length (`n = f->len > 127 ? 4 : 3`) and the frame length
   (computed before the FCS compare) gives the spilled `len`/`step` (frame 200 with `out[0xc0]`); `*f->wp = c;

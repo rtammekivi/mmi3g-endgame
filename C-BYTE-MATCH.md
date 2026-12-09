@@ -448,7 +448,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   second `cmp/eq`.
 - **A pool word that reads 0 in the firmware column**: objmatch masks the firmware word wherever our object has a
   relocation, so when the pools are shifted the firmware's real constant shows as 0; read the bytes before chasing
-  a symbol that resolves to 0.
+  a symbol that resolves to 0. objdump's `! 108` after a `mov.w` is hex: a loop's `mov.w` multiplier read as decimal
+  108 was a 0x108-byte struct, and with the real size a plain `while` loop matched (sOA_CmplxType_GetFields_SysCallResp,
+  where a `goto` loop had been written to stop the strength reduction that `mov #108` invited).
 - **Global's address loaded after the value stored into it**: `mov.l @(4,rA),r2; mov.l pool,r1; mov.l r2,@(4,r1)`
   where ours loads the pool word first is the field's pointer type: two `char *` fields where ours had `void *`
   and `char *` (sdap_write's `sdap_iter`).

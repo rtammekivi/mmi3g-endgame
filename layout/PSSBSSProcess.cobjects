@@ -373,6 +373,7 @@
 0806cf10 src/PSSBSSProcess/sOA_CmplxType_GetAll_SysCallResp.c
 0806d0d8 src/PSSBSSProcess/sOA_CmplxType_GetAll_GcfMsgMgrCB.c
 0806d19c src/PSSBSSProcess/sOA_CmplxType_GetFields_SysCallCB.c
+0806d2e4 src/PSSBSSProcess/sOA_CmplxType_GetFields_SysCallResp.c
 0806d454 src/PSSBSSProcess/sOA_CmplxType_GetFields_GcfMsgMgrCB.c
 0806d51c src/PSSBSSProcess/sOA_DevGroup_GetCount_SysCallCB.c
 0806d638 src/PSSBSSProcess/sOA_DevGroup_GetCount_SysCallResp.c
