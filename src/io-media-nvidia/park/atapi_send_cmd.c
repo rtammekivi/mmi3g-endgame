@@ -141,7 +141,7 @@ int atapi_send_cmd(struct atapi *self0)
         if (ok & good)
             return 0;
         atapi_check(self, &self->flags, self->sense, &x36, &result, 0);
-        int retry = 0;
+        int retry = ok;
         if (ok <= 0) {
             struct timespec t0, t1;
             int failed = 1;
@@ -165,7 +165,9 @@ int atapi_send_cmd(struct atapi *self0)
                     nv_trace_print(nv_trace_get(), 1, s_open_failed, retry);
             }
         }
-        if (self->status == 1)
+        good = self->status != 1;
+        good &= 1;
+        if (!good)
             return 0;
         if (self->has_dev) {
             struct timespec t0, t1;

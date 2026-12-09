@@ -285,6 +285,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   merged the copies after reload: `if (failed(r)) { if (!retry()) return r; } else { r = g(); if (!failed(r))
   break; if (!retry()) return r; }`. The `else` label also gives `g()` its own call-site store in SjLj code
   (`nv_file_dvd_auth_open.cc`, 113 to 9).
+- **A reload repeated where ours inherits it**: two loads of one spill slot back to back (`mov.l @(56,r15),r9;
+  mov.l @(56,r15),r8`) for two stores off the same spilled base mean reload lost the first register between them
+  (a label, a call, or a write to it). To confirm, put `__asm__ ("" : "=r" (d) : "0" (v) : "rN")` (rN the
+  inherited register, non-volatile so it doesn't block scheduling) between the stores; it is a diagnosis, not
+  the source (io-media-nvidia NEDL ctor).
+- **`negc` then `and #1`**: `mov #-1,rK; cmp/eq #1,r0; negc rK,r0; and #1,r0; tst r0,r0` is a `!=` value masked
+  in a separate statement, `g = st != 1; g &= 1; if (!g) ...`; `(st != 1) & 1` in one expression folds the `and`
+  (io-media-nvidia `atapi_send_cmd.c`).
 - **Volatile globals**: a byte the original stores early and whose `bra` delay slot gets the next block's load instead (dbr skips a volatile store) is a `volatile` object: obex_connected's `*(volatile unsigned char *)&obex_btState = ev;`. A dead store the original keeps (`o->mapped = 0;` before `o->mapped = 1;`) with the other field stores between them in source order is a struct of `volatile` fields (`nvma_rm_heap_create.cc`).
 - **Byte stores sunk below independent insns**: a header byte store (`f[1] = len + 2`) the original issues late,
   after the next field's address and the following test, where ours issues it right away, is a store through a

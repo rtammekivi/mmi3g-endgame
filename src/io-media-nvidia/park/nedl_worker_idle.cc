@@ -193,12 +193,12 @@ int nedl_worker_idle(nedl_worker *self)
             } else {
                 nv_queue_put(self->queue, &v, -1);
                 nedl_msg m;
-                m.sync = 0;
+                m.arg[2] = 0;
                 m.result = 0;
                 m.cmd = 36;
                 m.arg[0] = v;
                 m.arg[1] = a;
-                m.arg[2] = 0;
+                m.sync = 0;
                 m.arg[3] = b;
                 nedl_send_wait(self->nedl, &m);
                 self->sched.sent++;
