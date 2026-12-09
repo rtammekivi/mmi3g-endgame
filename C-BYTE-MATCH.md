@@ -76,6 +76,21 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   that Ghidra shows inside one arm (`if (r) { clamp; if (empty) return 1; }`) placed after the join instead
   changes the layout and size (`nvma_bsurf_upload.cc`, 241 to 200).
 - **`static` linkage in the same TU**: GCC 3.3's `mark_constant_function()` automatically infers `pure`/`const` on already-defined `static` functions. Without `static`, `calls.c` assumes a nested call can clobber addressable stack locals (`&x, &y`) and hoists them into callee-saved registers before the call (e.g. making `HWGDrawable_getFadeWidth` `static` eliminated an extra `r13` save and matched `HWGDrawable_drawShadow` byte for byte).
+- **Recheck a rewritten draft, not only the first one**: compile every parked draft with `-Wall -W` and rerun the
+  callee-prototype comparison after each rewrite. sppcrd_write's free-slot loop tested an uninitialised `j` for
+  four rounds (83 to 53 once it was `i`), and SMS_GcfMsgMgr_Call_DownloadCB called ObjectAccessCore_Device_Delete
+  with one argument where its six matched callers pass `(db, id)` (the original loads the id into `r5`).
+- **A local reloaded after a store through a pointer**: a store through a struct pointer never aliases an
+  address-taken scalar local (`fixed_scalar_and_varying_struct_p`), a store through a plain `int *` may. An
+  original that reloads the local between two such stores writes them through `int *` parameters of an inline
+  helper (`sSMS_ReadTEStorages(m, &p->usedSize, &p->totalSize)` with `*pTotal = count; *pUsed = count;`,
+  SMS_GcfMsgMgr_Call_GetPropertiesCB 13 to 9).
+- **A call result that never reaches `ret`'s register**: when the original tests a call's result twice (`== 1`,
+  `== 7`) without copying it into the register that holds `ret`, the result is a separate local and `ret` changes
+  only in one arm (`r = sSMS_Insert(...); if (r != 1) { state = 5; if (r == 7) { ret = 1; state = 0; } }`).
+- **One more jump-table entry than cases**: a `braf` table that covers `case 5` separately from the range check's
+  default target means `case 5:` and `default:` are two labels with their own bodies, even when both only do
+  `state = 0;` (crossjumping then merges each into a different neighbour).
 
 ## 4. Read C idioms directly from SH-4 patterns
 
