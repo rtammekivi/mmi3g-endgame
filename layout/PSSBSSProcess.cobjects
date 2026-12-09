@@ -217,6 +217,7 @@
 0805bf8c src/PSSBSSProcess/PB_BssPbapDisconnect_Call.c
 0805c06c src/PSSBSSProcess/sPB_BssPbapDisconnect_callDataComposeFunc.c
 0805c0c8 src/PSSBSSProcess/sPB_BssPbapDisconnect_respDataDecompFunc.c
+0805c124 src/PSSBSSProcess/PB_PhoneRegisterEvents_Call.c
 0805c240 src/PSSBSSProcess/sPB_PhoneRegisterEvents_callDataComposeFunc.c
 0805c364 src/PSSBSSProcess/sPB_PhoneRegisterEvents_respDataDecompFunc.c
 0805c3f8 src/PSSBSSProcess/Phonebook_enumFromStr.c

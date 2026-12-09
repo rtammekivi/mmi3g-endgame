@@ -411,16 +411,6 @@ copies), NetAccess_Init, PhoneCtrl_Init and the WBXML decoder compile standalone
   Asm-run sweep: 466 to 438.
   Flag/expect sweep: `max-cse-path-length=5` with an expect on the MutexWait test gives 151 aligned lines but 466
   raw.
-- PB_PhoneRegisterEvents_Call (0805c124, C in out/wip/pss-low7, an older 113-halfword draft in out/wip/pss2): the
-  DD_PhoneRegisterEvents_Call shape. The original gives `ret` r8, shared with the memset address of the prologue,
-  so `ret` is born after the memsets and `m` lands in r9. With `ret = 2` in the `m == 0` arm if-conversion hoists it
-  to the top and spills `device`; `return 2` avoids that but `ret` still loses r8 (61 of 142 halfwords). `ret`
-  initialised, uninitialised or declared first, merged, split and `||` parameter tests, `if (m == 0) ret = 2; else
-  if` chains, all local orders and `= {0}` tried. Repeated rounds of the scripted draft with every cse/ifcvt/crossjump
-  flag and path lengths 1-11 gives 106 at best (`-fno-cse-follow-jumps`), and a greedy asm-block search on
-  `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
-  Asm-run sweep: 61 to 58.
-  Flag/expect sweep: no change.
 - DataAccess_Call_ExportVCardCB (080b8900, C in out/wip/pss-mid9): 166 halfwords; ours keeps a cse'd 0xfc base and a
   zero in r9/r11/r12 across the CheckSendVCardBuf call, the original recomputes 0x130 as 0x154-36 with fresh `mov #0`.
   Unsigned kind, a local opp, a switch on response, -fno-cse-follow-jumps and reordering tried.

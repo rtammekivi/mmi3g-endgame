@@ -30,6 +30,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   An `add #-8,r15` with stores before a call is a fifth and sixth argument, even when the matched callee never
   reads them: give its definition the unused parameters (its code stays the same) and pass them
   (libpdiparser's `PDI_Unescape(..., encoding, charset)`).
+- **A matched sibling's body, verbatim**: for a function of a family (the `*_PhoneRegisterEvents_Call` of each
+  module), copy the matched sibling's body and change only names and constants before shaping anything, no-op
+  statements included: PB_PhoneRegisterEvents_Call is DD_PhoneRegisterEvents_Call's text with its dead `if
+  (resp.result != 0) ret = 0;`, after a dozen rounds on a hand-written draft (75 to 0).
 - **`void` vs `int` return type**: declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call). Sweep it per callee: `nv_h264_ctx_skip_mv.cc` went from 59 to 11 with one callee `void`.
 - **The function's own `void`**: a `mov #1,r0` in a loop-exit delay slot with no `mov #N,r0` in the epilogue is
   the loop's own constant, not a return value: Sermux_Receive is `void` (as Ghidra says), and a `return 1` kept it
