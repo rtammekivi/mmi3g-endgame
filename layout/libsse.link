@@ -33,6 +33,7 @@ object vec_mac .text 00013184 000131d0
 object vec_mac2 .text 000135f0 0001363c
 object field_ptr_8c .text 00015924 00015952
 object field_ptr_100 .text 00015952 00015980
+object copy_info2 .text 00015980 000159ec
 object field_ptr_28 .text 0001602c 00016058
 object reset_limits .text 000162d8 0001632c
 object field_ptr_84 .text 00017544 00017574
@@ -84,6 +85,7 @@ object field_ptr_9c .text 00028b44 00028b74
 object release_slots .text 00028f34 00028fdc
 object field_ptr_190 .text 0002a170 0002a1a0
 object field_ptr_5c .text 0002a420 0002a44c
+object init_obj_b .text 0002a54c 0002a5b8
 object field_ptr_21c .text 0002b408 0002b438
 object nearest .text 0002be48 0002bec8
 object field_ptr_2c .text 0002e4b4 0002e4e0
