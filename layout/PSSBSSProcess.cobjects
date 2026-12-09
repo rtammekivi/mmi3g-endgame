@@ -3400,6 +3400,7 @@
 08185d8c src/PSSBSSProcess/Psc_FrameBuf.c
 08185da0 src/PSSBSSProcess/Psc_FrameRead.c
 08185ea8 src/PSSBSSProcess/Psc_FrameType.c
+08185ec8 src/PSSBSSProcess/Psc_HandleFrame.c
 08186764 src/PSSBSSProcess/Psc_FrameSetType.c
 08186782 src/PSSBSSProcess/Psc_NextSeq.c
 081867ac src/PSSBSSProcess/Psc_FrameSetWord5.c
