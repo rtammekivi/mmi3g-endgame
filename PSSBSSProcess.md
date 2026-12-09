@@ -849,6 +849,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   set after the cs/raw inits (191-205) don't.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing
   (6 aligned lines).
+  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
+  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
 - Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
   only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
   into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
@@ -864,6 +866,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Retry (unpark-pss-b13): `const` parameters change nothing; `__attribute__((malloc))` on Psc_FrameBuf gives 43.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) and
   `-fno-strict-aliasing` change nothing (5 aligned lines).
+  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
+  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
@@ -936,6 +940,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Retry (unpark-pss-b17): without the asm the draft is 24 aligned lines with the current headers
   (out/wip/unpark-pss-b17/sDA_BssOppWrite_noasm.c). Separate `req == 0`/`req->da == 0` tests, `0x1001 < len`,
   `len >= 0x1002`, `!(len <= 0x1001)` and the flag sweep change nothing; `srcLen` set later is 42.
+  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
+  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
 - RingBuf_Write (08051bb8, 456 bytes, C in out/wip/pss-r1/RingBuf_Write.c): 136 of 232 halfwords. The original
   keeps `src`, `n`, `ret` and the write offset in frame slots and holds `n` (memcpy) or the wrapped length (memmove)
   in r10 across the first of the two split copies, subtracting the first part after the call. Written plainly
@@ -1088,6 +1094,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   stay at 1.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) keeps the 1
   halfword (`-fno-cse-follow-jumps` is 8).
+  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
+  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
@@ -1139,6 +1147,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Rescored (unpark-pss-b7): the out/wip draft is 139 of 288 halfwords against the current headers.
   Retry (unpark-pss-b13): the 0xfc constant laundered through an asm as in RcssSwDl_Read gives 234-238.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
+  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
+  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
 - DataAccess_Call_PhoneBookCancelCB (080b8120, C in out/wip/pss-mid14): the original keeps the final `if (ctx != 0)`
   before the free; ours loses it to `-fdelete-null-pointer-checks` (a diagnostic build without it keeps the test).
   Also `m` and the `m + 0xbc` base swap r3/r7. An early return, `ctx != 0 && ctx->m != 0`, nesting, `ctx = 0` after
@@ -1243,6 +1253,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   changes nothing.
   Retry (unpark-pss-b18): `t` or a `handler` copy set twice (so they lose their base value) is 7-9 without the asm
   and 3 with it.
+  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
+  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
 - sVCardDyn_PDIParser_PropertyCallback (0809dde0, not yet written; asm, string labels and a generator for the
   declarations and the 38-case id switch in out/wip/pss-low-g/: FUN_0809dde0.s, genpc.py, labs.txt). Shape read
   from the asm: `(VCardDyn *vc, PDIEvent *ev)`, ev = {int, char *name, id, int *params (-1 ended), charset (0..8),
