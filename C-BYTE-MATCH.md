@@ -31,6 +31,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   reads them: give its definition the unused parameters (its code stays the same) and pass them
   (libpdiparser's `PDI_Unescape(..., encoding, charset)`).
 - **`void` vs `int` return type**: declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call). Sweep it per callee: `nv_h264_ctx_skip_mv.cc` went from 59 to 11 with one callee `void`.
+- **A parameter copied in a later block**: `mov r5,r8` in the delay slot of a `switch` range test, with the calls
+  before it passing the incoming `r5` (`mov r5,r4`), is a block-local copy (`struct SIMClient *c = arg;` inside the
+  `if (ev != 0)` block), not the parameter itself; the entry block's `mov r4,r9; tst r9,r9` then follows too.
+  Asm uses, `self` copies and `-fno-cprop-registers` don't place the copy (SIMClient_callback, 13 to 0).
 - **`long long` vs two `int`s**: on SH-4, 64-bit arguments change register/stack splitting and live ranges (e.g. `CNvAudioNVTI::a5` dropped from 25/192 diffs to 0 once its `(int, int)` pair became the real `long long` used by its sibling `Submit`).
 - **Argument order of a pointer call**: when a register-allocation diff ends at an indirect call, map each argument register and stack slot back to its value before trusting the draft's prototype: a forwarding call with its arguments permuted gives the same flow and only different registers (`nvma_vmix_render.cc`).
 - **Signed vs unsigned**: `cmp/hi` vs `cmp/gt` in a `switch` (`switch (d->flags & 7u)`) or loop bound, `shlr` vs `shar`, `extu` vs `exts`.

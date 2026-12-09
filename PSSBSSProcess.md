@@ -663,21 +663,6 @@ copies), NetAccess_Init, PhoneCtrl_Init and the WBXML decoder compile standalone
   with the separate `idx` (`out[idx]`, `out[idx + 1]`, `idx += 2`). The `toa` switch needs `int t` (signed `cmp/gt`).
   volatile `lo`/`hi`, a `nib[2]` array, and separate arrays for the low (slot 12) and high nibble (slot 1) with
   `d[0] = e[0]` after the loop tried.
-- SIMClient_callback (0815ebe8, C in out/wip/pss-r5b/SIMClient_callback.c, 13 halfwords): two
-  `__asm__ volatile ("" : : "r" (c));` (before `if (ev == 0)` and before the `switch`) give the original's ev r9 /
-  c r8 (c needs 8 refs to outrank ev's 7 over a shorter range). Left: copyprop (`-fcprop-registers`) rewrites the ev
-  reads before the first call to r4 (`tst r4,r4`, `@(8,r4)`), the original reads r9 throughout while its c arguments
-  are still `mov r5,r4`; `-fno-cprop-registers` fixes ev but turns those into `mov r8,r4`. The asm before the test also
-  hoists `mov r5,r8` into the prologue (the original copies c in the range test's delay slot). A `self = c` copy for
-  the callback, pins, `void *` parameters, local copies, `default` first, an unsigned switch and wrapper shapes tried.
-  Retry: one asm use of `c` before the `switch` alone already gives ev r9 / c r8 (15: the c copy goes to the
-  prologue and ev's reads to r4). Two uses over 11 positions (cases, default, end) are no better, and a `self = c`
-  copy for the callback, with or without `-fno-cprop-registers`, is 59-60. Runs of empty asms after every statement
-  don't move it.
-  Round a5: a laundered or copied `self`, `k` pinned to r5, `const` parameters, a copy of `e`, asm uses of `ev` and
-  `-fno-cprop-registers` with each: none below the stored 13.
-  Round a19: a separate struct type for the outgoing message, a `long` type field and the body as an inline
-  helper called with `(ev, c)` stay at 13.
 - Sermux_Receive (0815cf18, 612 bytes, C in out/wip/unpark-a3, 19 of 306 halfwords, right size, all registers
   right): one `n` for the case 3/4 length, the FCS header length (`n = f->len > 127 ? 4 : 3`) and the frame length
   (computed before the FCS compare) gives the spilled `len`/`step` (frame 200 with `out[0xc0]`); `*f->wp = c;
