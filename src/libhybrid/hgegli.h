@@ -250,7 +250,7 @@ extern int hgeglIsBoolean(unsigned v) __asm__("FUN_00023714");
 extern void hgeglSurfaceFormat(int *fmt, HGEGLSurface *sf, const int *attrs, HGEGLState *s) __asm__("FUN_00023d04");
 extern int hgeglConfigMatches(const int *config, const int *wanted) __asm__("FUN_00023726");
 extern int hgeglPixmapMatches(EGLConfig config, void *pixmap) __asm__("FUN_00024fb8");
-extern void hgeglConfigSort(EGLConfig *list, int count, const int *wanted, HGEGLState *s) __asm__("FUN_00024cfc");
+extern void hgeglConfigSort(EGLConfig *list, int count, const int *wanted, HGEGLState *s);
 extern EGLConfig hgeglConfigPick(const int *wanted, EGLConfig *configs, int count, void *pixmap, HGEGLState *s,
     int n) __asm__("FUN_00024be8");
 extern int hgeglDisplayInit(HGEGLDisplay *d) __asm__("FUN_00022d5c");
