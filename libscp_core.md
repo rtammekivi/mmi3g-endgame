@@ -58,3 +58,9 @@ generated from the firmware file.
   falling into the epilogue) comes out with `goto add;` / `goto done;`, but the original's `bt.s` slot holds the
   calloc's `mov #1,r4` and its not-registered block loads the string before `mov r12,r5`; ours puts `mov r12,r5` in the
   slot (35 bytes differ).
+- `CDispatcher_GetSvcConfig` (`0x14a20`): the draft with `GCFStruct_GetNextFV4Name`, a `return 4;` out of the first
+  call's failure and one `||` chain of the four guards has the original's block order and strings, but cse knows the
+  second guard's `movt r2` is zero and stores that for `*out = NULL` (4 bytes short), where the original has a fresh
+  `mov #0,r4` in the first `bf.s` slot and `movt r1` first in the second guard. Its `"CONFIG"` is the shared string at
+  `0x42010` (outside the unit's `.rodata` span); `extern const char k[] __asm__("d_00042010")` with hidden visibility
+  links it.
