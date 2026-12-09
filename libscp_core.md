@@ -32,50 +32,27 @@ generated from the firmware file.
   `ret = 0` in `r1` come before the `ret = 0;` (`sTcp_Close`).
 - Return values that the original sets in a branch delay slot (`mov #3,r0`) are early `return 3;`; one that ends up in
   a call-saved register (`TcpCom_DeInit`'s `ret = sTcp_Close(...)`) is the pseudo that survives the calls.
-- `MemMgr_Malloc`, `MemMgr_Free__` and `MemMgr_GC` (`src/libscp_core/memmgr.c`, bodies in
+- `MemMgr_Malloc` and `MemMgr_GC` (`src/libscp_core/memmgr.c`, bodies in
   `layout/libscp_core.park`): semantic drafts, aligned against the asm. `MemMgr_Malloc` matches 209 of 292
   instructions; the rest is the best-fit search inline's NULL/empty paths (the original returns through `r3`, `mov
   r10,r3` for the pool) and the prologue store order. Declaring `bestd` before `searching` gives the original's first store (`0x7fffffff` to
-  `@(24,r14)`) but not the `mov #1`/`mov #0` interleave after it. `MemMgr_Free__` matches 120 of 152 with `ref`, `p` and `found`
-  pinned to `r11`, `r9` and `r13`: the entry's `movt` pair is swapped, the original reuses the `mem == 0` T bit for the
-  loop entry (`cmp/pl`, `negc`, `and`), the block pointer sits in `r2` (ours `r4`) and the loop's bottom test is `xor
-  #1` on `found` (ours `tst`/`movt`). `MemMgr_GC` matches 170 of 366: a validation pass, then per pool an inlined
+  `@(24,r14)`) but not the `mov #1`/`mov #0` interleave after it. `MemMgr_GC` matches 170 of 366: a validation pass, then per pool an inlined
   compaction and a merge of the next pool's blocks (header 28 for the first pool, 16 after). The original keeps both
   loop flags in frame slots (`@r14`, `@(4,r14)`) and tests them with `negc`/`and r6,r1; tst r1,r1`, where ours keeps
-  them at `@(8,r14)`/`@(12,r14)` and folds the `and` into `tst r1,r3`; its frame is 56 bytes to our 48. For `MemMgr_Free__`, `found`, `ref` and `p` unpinned with
-  `while ((p != NULL) & !found)` give the entry's `movt` order and `cmp/pl r2`, but fold the entry's `& 1` (the
-  original's `and r3,r1` with `go`'s 1), keep `mem` in `r13` instead of `@r14` (118 of 148); the condition as a
-  flag computed at both ends (`w = ...; for (;;) { if (!w) break; ... }`) is worse (133 of 150).
-  The loop test as `w = p != NULL, w & (found ^ 1)` (an `int w`, pins kept) gives the entry's `negc`/`and` with a
-  `1` register (118 of 154); left are the swapped `movt` pair and the `cmp/pl` on the `mem == 0` flag.
+  them at `@(8,r14)`/`@(12,r14)` and folds the `and` into `tst r1,r3`; its frame is 56 bytes to our 48.
   `MemMgr_GC` with `go` and `go2` declared first (slots `@r14` and `@(4,r14)`) and every loop test written `c =
   cond, c & go` gets the validation pass nearly right (266 of 366 lines aligned against 280). Left: the original
   keeps the pool's `q` in `r13` and the compaction's own `go` at `@(16,r14)`, where ours spills `q` and keeps that
   flag in `r13`. A separate flag for the second pass is worse. The same test shape in `MemMgr_Malloc` is worse.
-  Swept without pins over five declaration orders and the loop test as `(p != NULL) & !found`, `&&`, `found == 0`,
-  `found != 1`, `found ^ 1`, `1 - found`, `!((p == NULL) | (found == 1))`: at best 113 differ (`found` pinned to
-  `r13` or behind a `+r` asm, `found != 1`), which still computes both operands at the entry where the original
-  branches on the `mem == 0` flag first and `and`s the rest with `go`'s `1`.
-  Counted with `difflib` over the `objmatch --dis` lines (exact / registers ignored): the `MemMgr_Free__` draft now
-  pins only `ref` (`r11`), sets `pb = b;` in both arms of the first `next == 0` test and writes that else
-  `c = (char *)(b->next + (unsigned int)p + 12);` (132 of 152, from 124). Left: the `movt` pair, the `cmp/pl`
-  entry, the test's polarity (ours falls through into the else) and the original reloading `b->next` in the else.
   `MemMgr_GC` with `q` pinned to `r13` and `b = (MemBlock *)(p->first + (unsigned int)p);` gets 185/269 of 360
   (from 174/255); the original computes that `b` in `r1` and copies it to `r2`, and loads `go` before `b->next`
   (`go & c` changes nothing). `MemMgr_Malloc`: all 120 orders of its five initialised locals give at most 209/261
-  of 291 (206/260 as is).
-  The `MemMgr_Free__` entry's `cmp/pl r2; bt.s` is cse replacing the loop's `p == NULL` test by the `movt` flag of
-  the earlier `mem == NULL` (a 0/1 register copied to T is `cmp/pl`) and jumping straight to the final `found == 1`
-  test; ours retests `r4`. Also tried: `(void)&go; (void)&go2;` and `volatile` flags in `MemMgr_GC` (the frame
-  slots stay 48 bytes; 188 of 366 at best, as is), and in `MemMgr_Free__` without the pin and the `found` asm the
-  tests `(p != NULL) & !found`, `& (found ^ 1)`, `& (found == 0)` with `go` declared first or not (98 of 154 at best
-  against 132 as is).
+  of 291 (206/260 as is). Also tried: `(void)&go; (void)&go2;` and `volatile` flags in `MemMgr_GC` (the frame
+  slots stay 48 bytes; 188 of 366 at best, as is).
   `MemMgr_Malloc`'s `return (char *)p;` under `if (p == NULL)` is folded to `mov #0` and the caller's `c != NULL`
   test threaded past; `if (p == NULL) { ret = (char *)p; } else if (p->first == 0) ...` with one `return ret;` keeps
   the original's `bra; mov r10,rN`, but `ret` and `c` share `r2` where the original tests `ret` in `r3` and copies
-  it to `c` in the `bt.s` slot (210/266 of 291 against 211/262). `MemMgr_Free__`'s `found` asm is what keeps the
-  entry's `negc`/`and`: without it (with or without the `ref` pin) cse folds the first test (97 of 151), and
-  `p != NULL && (w = ..., w & (found ^ 1))` does not give the entry's `cmp/pl` branch (119, 99 without the asm).
+  it to `c` in the `bt.s` slot (210/266 of 291 against 211/262).
   Counted with `difflib` over `objdump` lines of the whole range, pool words included (exact / registers ignored):
   `MemMgr_Malloc`'s grow block as `if (need + 16 > grow) n = need + 16; else n = grow;` gives the original's `cmp/hi;
   bt.s; mov r1,r8` and a fresh `mov #0` for `bp->first`/`bp->next` (where `if (n <= grow)` reused `blk`'s known
@@ -90,29 +67,26 @@ generated from the firmware file.
   into a temporary and copies it (`add r10,r1; mov r1,r2`, `add r11,r2; mov r2,r8`, the `+ 12` from the temporary),
   ours straight into the variable; an inline `sBlk(p, off)` at any subset of the ten sites, an intermediate
   `unsigned int`/pointer local, `(unsigned int)p + off` and `(char *)p + off` change no byte. Frame 56 against 52.
-  `MemMgr_Free__` with `ref == NULL || mem == NULL` gives the `movt r2`/`movt r1` registers but computes `ref`'s
-  first (129 against 132 of 160).
   Pair-move sweeps (two statements moved together, every brace block, three greedy rounds; exact/registers ignored
-  over `objdump` lines without pool words, which reads the previous drafts as 214/266, 127/137 and 208/281): the
+  over `objdump` lines without pool words, which reads the previous drafts as 214/266 and 208/281): the
   draft now has `bestd` declared after `gap`, `bp->first = 0;` after `bp->next = NULL;` in the grow block and `go =
-  0;` before `c->next = *off;` in the link inline (`MemMgr_Malloc` 227/267, at the original's 298 lines), and
-  `found` declared after `go`, `p = mem;` before the `*ref` test and `found = 1;` after the first memset
-  (`MemMgr_Free__` 131/141). No semantically valid pair moves `MemMgr_GC`. The best-fit inline's NULL/empty paths,
-  the prologue's `mov #1`/`0x7fffffff` stores and `Free__`'s entry are still as described above.
+  0;` before `c->next = *off;` in the link inline (`MemMgr_Malloc` 227/267, at the original's 298 lines). No
+  semantically valid pair moves `MemMgr_GC`. The best-fit inline's NULL/empty paths and the prologue's
+  `mov #1`/`0x7fffffff` stores are still as described above.
   Hard-register pin and empty-asm sweeps (every local of the function and its inlines pinned to `r1`-`r11`/`r13`,
-  `__asm__ ("" : "+r" (v))` after every statement, greedy rounds, same counting): `MemMgr_Free__` with `b` in `r2`,
-  `pb` in `r10`, `__asm__ ("" : "+r" (p))` before the `b->next == 0` test and `pb = b;` hoisted above it, and the
-  entry test as `e1 = mem == NULL; e2 = ref == NULL; if (e2 | e1)` with `e1` in `r2` and `e2` in `r1` (the
-  original's `movt r2`/`movt r1`/`or r2,r1`), is 144/145 of 160 at the original's length, in the draft. Left is
-  only the loop entry: the original branches on the mem flag (`cmp/pl r2; bt.s`), then computes the test with
-  `negc` from that `T` and `and`s `go`'s `1` (`r3`); ours tests `p` (`tst r4,r4`) and loads a fresh `mov #1`.
-  `if (!e1) do {...} while (...)`, `while (p != NULL && ...)`, `!e1 &&`, the test as `w & go` (equivalent, `go`
-  is `!found` there) and dropping or moving the `found` asm are all worse (110-143). `MemMgr_GC` gets 242/284 of
+  `__asm__ ("" : "+r" (v))` after every statement, greedy rounds, same counting): `MemMgr_GC` gets 242/284 of
   376 with nine `+r` asms on `go`, `go2`, `nb`, `dst` and `hdr`, but at 392 lines (draft
   `out/wip/unpark-libs12/memmgr-gc-asmruns.c`); `MemMgr_Malloc` moves by at most 3 and loses its length (230/267
   at 296 lines: a `go` asm after the best-fit store, the link inline's `n` in `r1`, the search inline's `g` in `r2`). The search inline written `if (p == NULL) { ret = (char *)p; } else
   if (p->first == 0)` gives the original's `bra; mov r10,rN` with `rN` `r2` (223/273); pins on top of it do not
   move `ret` to `r3`.
+  `MemMgr_GC`'s merge inline with the original's test shapes: `if (src == NULL || last == NULL) {} else {...}` and
+  `if (nb == NULL || last == NULL) {} else {...}` (`movt`/`movt`/`or`), `if (q->first != 0) src = ...; else go = 0;`
+  and `c = room >= src->size + 12, c & go` (`movt`/`and r0`): 216/301 of 376 at 374 lines, in the draft. On the
+  asm-run draft the same gives 250/287 at 390 lines with seven asms (`out/wip/unpark-libs13/memmgr-gc-asmruns.c`).
+  Left there: the original keeps `src` in its slot `@(36,r14)` and passes it to the memmove from there, and saves
+  `nb` (`r3`) and a copy of `src` (`r7`) across both memmove calls in `@(48,r14)`/`@(52,r14)` (caller-saves, frame
+  56); ours keeps them in call-saved registers (frame 52).
 - A derived value computed into a fresh register (`mov r8,r1; add #-28,r1`) while the source is stored later is
   computed before that store in the source (`p->room = size - 28; p->size = size;`, `MemMgr_Init`).
 - A field read after a join is reloaded without `volatile`: cse does not carry the stored value over the label,
