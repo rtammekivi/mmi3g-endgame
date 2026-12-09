@@ -322,6 +322,11 @@ scratch register, view pointer re-store). Its `greedy.py` (aligned score with `A
 combines asm-use insertion, adjacent non-call swaps, asm-use drops and label-after-return moves; it took
 StarRec_utf8vsnprintf to 19 and sppch_chEvent to 55 (entries below).
 
+Round hp16 (out/wip/unpark-hp16: `twins.py` compares opcode sequences, literals masked, with `MASKREG=1` registers
+and immediates too) ran every hard-parked entry against every function in the binary. MD5Transform was sml_auth.c's
+matched copy (now in C); the other hits are known siblings (GsmSia_InitSeqDone for Hfp15_InitSeqDone at 0.62, no
+push-then-`bra` stub in it; DataBase_AddNewPhonebookEntries at 0.62) or below 0.55.
+
 Round a29 (out/wip/unpark-pss-a29: lt.py, greedy.py over list.txt) swept `long`/`int` and an enum on every integer
 declaration of every draft from the start of this list to bt_scoConnRequest (fields read or stored, locals,
 parameters, and the fields of included headers the draft names), then greedily combined the winners. No match;
@@ -841,7 +846,7 @@ it scored nothing; it was not started this round.
   before the read-line body behind a `bra` from the entry, swaps `ret` and the AddGCFAddr value between r9/r10, puts
   `mov #1,r8` in TimerInit's `jsr` slot with r8 as the zero register, orders the expect's spill stores differently
   and reloads `c` from its slot through a shared `mov.l @(r0,r14),r0` on the `c < 0` return.
-- **Hard-parked.** Rounds b17, b18, b19, b20, b22, b23, b24, b27, b37. Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b22/Mds_PbDecodeUcs2.c, 33 aligned lines): `"80"` (strstr `"FFFF"` then
+- **Hard-parked.** Rounds b17, b18, b19, b20, b22, b23, b24, b27, b37, hp16. Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b22/Mds_PbDecodeUcs2.c, 33 aligned lines): `"80"` (strstr `"FFFF"` then
   FUN_08046bc4, else gsm0_To_utf8), `"81"`/`"82"` (malloc `len / 2`, hex decode, Mds_PbDecodeUcs2Ext with base
   `buf[2] << 7` or the u16 at `buf + 2`) and a gsm0_To_utf8 fallback, each a `static __inline__` helper; strncmp's
   address is cse'd into r12. The original keeps in r8, out r9, len r10, max r11, copies `in` to r12 (and `out` to
@@ -879,6 +884,8 @@ it scored nothing; it was not started this round.
   Mds_Dec81's last store moves it (33 to 30).
   Retry (unpark-pss-b37): greedy asm uses, adjacent non-call swaps and asm-use drops over all four functions find
   the same 30 and nothing below it.
+  Round hp16: Dec80 written out in the `"80"` arm of the b37 draft (`s = in` copy, `len` the outer variable, no
+  inline) is 106: the cse'd strncmp address moves and `len` is still copied.
 - **Hard-parked.** Rounds b20, b23, b24, hp4. SieHfp_UrcCpin (08189f54, C in out/wip/unpark-pss-b20/SieHfp_UrcCpin.c): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
@@ -938,23 +945,6 @@ it scored nothing; it was not started this round.
   only); the `sms == 1` call first is 15.
   Retry (unpark-pss-b23, b24): see SieHfp_UrcCpin's notes (a crossjump stub like BssGap_CallServiceListGetCB's).
   Round hp4: see SieHfp_UrcCpin's.
-- **Hard-parked.** Rounds b5, b6, b17, b18. MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and
-  instructions but other registers and spill slots; the original keeps `-21` in r7 from the top and c/d in r11/r12.
-  `register` or not, declaration order, MD5STEP operand order and an RFC-style ROTATE_LEFT don't move it.
-  `-Os`/`-O2`/`-O1` with and without `-fno-gcse`, scheduling, regmove, rename-registers and the 3.3.5 and QNX 3.3
-  compilers stay at 950 or more of 1044 halfwords; ours rematerializes `mov #-21` at each `<< 11` step.
-  Retry: the F and G rounds are Plumb's xor forms (`((c ^ d) & b) ^ d`, `c ^ (d & (b ^ c))`), not RFC 1321's
-  `(x & y) | (~x & z)`, so the RSA md5c.c is not the source. `unsigned long` types, a non-const `in`, `a`-`d`
-  declaration orders and the MD5STEP spacing stay at 950.
-  Retry (unpark-pss-b5): the function is one basic block, so the original's `mov #-21,r7` at the top is sched2
-  hoisting the load of the round-3 `-21` pseudo, which got r7 there (and r7 again for round 4's `-11`); ours leaves
-  that pseudo unallocated and reload rematerializes it. The original's frame is 44 against 40 (one more spill), so it
-  is global-alloc order, not source.
-  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_md5.c): a greedy search of barrier-free hard-register dummies
-  (an uninitialised input or a def/use pair per statement, variable and register; r7/r11/r12 on a-d; `sweep.py`/`greedy.py`
-  there): 950 to 673 (r7/r12 pairs on `a` in rounds 3/4), then flat.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-  Retry (unpark-pss-b18): removing any one of g_md5.c's four dummies is equal or worse (618-687).
 - **Hard-parked.** Rounds h3c, b17, b36, b37. io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
   r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
   register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
@@ -1015,7 +1005,20 @@ it scored nothing; it was not started this round.
   Round hp8: a random sweep (250 combinations) of local, field and parameter signedness, `found` width, declaration
   orders and the `found && score != 0` form on the plain pss-mid11 draft (41) reaches 38; the dummies of the b37
   draft still lead.
-- **Hard-parked.** Rounds pss-mid16, b8, b9, b10. sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
+- **Hard-parked.** Rounds pss-mid16, b8, b9, b10, hp16. sml_SetCredData (080d84d8, C in out/wip/unpark-hp16/sml_SetCredData.c, the whole
+  `sml_auth.c` with it appended, 7 of 268 aligned lines; compare with `cc.sh <file> 080d785c/080d84d8`): hp16
+  has the allocation and control flow. The third in-group stores in the order len, pos, size, data (local-alloc's
+  priority for the three field addresses against the encode address, which global then kicks out of r11); the md5
+  arm a `static __inline__` taking `(c, data, len)` with ctx/digest/buf as its own locals (the `c` copy in r10 and
+  `len` in r12), MD5Init and the first MD5Update written in both arms with `buf`/`c->data` directly (crossjumped,
+  so the first call's address stays out of the cse'd one); the data arm `short dl; char *d;` assigned in the test;
+  the basic arm ending in its own `return ret;`. Left: sched2 in the first store group. The original issues out.size
+  and out.pos (`add #-2,r1`, postreload's move2add, so out.pos follows out.size in the source) before any of the
+  in-field address setups, as if a barrier or block boundary sat after out.pos; `out.size, out.data, out.pos, ...`
+  (out/wip/unpark-hp16/sml_SetCredData_movetoadd.c, 11) gets the `add #-2` but interleaves the setups. Store-order
+  sweeps of all three groups (out.size first), an inline for the in-buffer stores (21) and an empty volatile asm
+  after out.pos (9-11) do not reach it; out.pos before out.data gives the malloc result's r0 to `ret`.
+  Earlier: the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.
   Rescored (unpark-pss-b8): appended to the current sml_auth.c it is 63 of 268 aligned lines.
