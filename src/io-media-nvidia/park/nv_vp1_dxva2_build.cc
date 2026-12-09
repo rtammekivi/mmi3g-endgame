@@ -71,9 +71,10 @@ public:
 
 void hd_dxva2::build(short *o, int *len, unsigned char *w, int *hlen)
 {
+    int cnt = 0;
+    { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
     int n = 0;
     int t = 0;
-    int cnt = 0;
     for (int j = 0; j < slc->nent; j++) {
         hd_ent *e = &slc->ent[j];
         switch (e->type) {
@@ -95,20 +96,21 @@ void hd_dxva2::build(short *o, int *len, unsigned char *w, int *hlen)
             *w++ = e->a;
             __asm__ volatile ("" : : "r" (e));
             *w++ = e->a >> 8;
-            *w++ = e->b;
             *w++ = e->b >> 8;
-            *w++ = e->c;
+            *w++ = e->b;
             *w++ = e->c >> 8;
-            *w++ = e->d;
+            *w++ = e->c;
             *w++ = e->d >> 8;
+            *w++ = e->d;
             cnt += 2;
             break;
         }
     }
     *hlen = cnt * 4;
-    if (!(mb->f0 & 16)) {
+    if (!(mb->f0 & 16)) { __typeof__(o) o__c = o;
         short b[16];
-        short *p = o + n;
+        __asm__ volatile ("" : : "r" (b));
+        short *p = o__c + n;
         for (int i = 0; i < 16; i++) {
             if ((mb->cbp4 >> i) & 1) {
                 n += 16;
@@ -137,5 +139,4 @@ void hd_dxva2::build(short *o, int *len, unsigned char *w, int *hlen)
         { t = tail(o + n); }
     n += t;
     *len = n * 2;
-    __asm__ volatile ("" : : "r" (len));
 }

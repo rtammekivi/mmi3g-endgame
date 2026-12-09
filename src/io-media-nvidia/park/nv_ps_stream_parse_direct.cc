@@ -131,8 +131,8 @@ int NvMpegPsStreamParser:: Parse()
         __asm__ ("" : : "r" (pin_d4));
         x0 += end - start;
         __asm__ ("" : : "r" (pin_d0));
-        end = start;
         cur = start;
+        end = start;
         __asm__ ("" : : "r" (pin_d1));
         return 0;
     }
@@ -175,11 +175,12 @@ int NvMpegPsStreamParser:: Parse()
         x12 = 15;
         __asm__ ("" : : "r" (pin_d5));
         x20 = 15;
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         Read32(cur + 8, &x168);
-        x144 = 4;
-        state = 9;
-        x168 = (x168 >> 14) & 0x3ffff;
+        *(volatile __typeof__(x144) *)&x144 = 4;
+        *(long *)&state = (long)(9);
         limit = x168 * 400;
+        x168 = (x168 >> 14) & 0x3ffff;
         x160 = 0;
         x174 = 0;
         if (NV_FAILED(owner->vt->base(owner, &x17c)))
@@ -188,6 +189,7 @@ int NvMpegPsStreamParser:: Parse()
         owner->vt->stream(owner, x0, limit, 0, 1);
         x0e8 = 1;
         owner->vt->audio(owner, x140, 2, &ainfo);
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         break;
     case 0x1b3:
     case 0x1e0:
@@ -197,13 +199,14 @@ int NvMpegPsStreamParser:: Parse()
         owner->vt->video_mask(owner, 0xffff);
         owner->vt->sub_mask(owner, 0xffff);
         x16 = 15;
-        x20 = 15;
         x12 = 11;
+        x20 = 15;
         SeqHeader(0, 0x80, &vinfo);
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         x144 = 3;
         state = 8;
-        limit = vinfo.bitrate * 400;
         x168 = vinfo.bitrate;
+        limit = vinfo.bitrate * 400;
         x160 = 0;
         x174 = 0;
         if (NV_FAILED(owner->vt->base(owner, &x17c)))

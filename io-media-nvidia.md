@@ -81,6 +81,15 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
 `nvti_atapi_command.cc` 120, `nv_sei_film_grain_get.cc` 135; `nv_ts_put_audio.cc` (2), `nv_ps_stream_parse.cc`
 (18), `nv_vplay_span.cc` (44) and the rest did not move.
 
+h8 replayed regrename's picks (`out/wip/unpark-iom-h8/rnpsp.py`) and matched `nv_ps_stream_parse.cc` and
+`nv_ps_stream_mpeg1_header.cc` with rotated `while` loops (C-BYTE-MATCH.md). Its sweep
+(`out/wip/unpark-iom-h8/sweep4.py`, mut4.py: h7's mutations plus `storety.py`, a cast type per store and swaps of
+adjacent stores to one base in runs of three or more) walked the 30 closest drafts for 60 steps with plateau
+moves up to 4 above the best, never revisiting an object and backing off to kept states. New counts (in the
+drafts): `nv_mpa_src_process.cc` 126, `nvma_rgb_surf_io.cc` 117, `nv_vp1_dxva2_build.cc` 148,
+`nv_src_g_seek.cc` 182, `nv_ps_stream_parse_direct.cc` 164, `nv_cmdq_open.cc` 164, `nv_h264_implicit_wp.cc`
+142, `nv_fs_file_seek.cc` 138, `nvti_atapi_command.cc` 119; the other twenty did not move.
+
 ## Code shared with other binaries
 
 - `NvSpy` (efs-system `/usr/sbin`, QNX GCC 3.3.5, unstripped) has the NVIDIA common code byte for byte: about 640

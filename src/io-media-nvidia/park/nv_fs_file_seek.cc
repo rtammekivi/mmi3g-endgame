@@ -55,17 +55,19 @@ void FsFile::Seek(long long p) throw(int)
     if (!full || t < (unsigned long long)last || t >= (unsigned long long)pos) {
         unsigned long long bs = size;
         __asm__ ("" : "+r" (bs));
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         unsigned long long a = t / bs * bs;
         __asm__ ("" : "+r" (a));
         __asm__ ("" : "+r" (a));
         unsigned long got = 0;
         __asm__ ("" : "+r" (got));
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         int r = src->Read(x20, a, size, data, &got);
         if (r != 0)
-            throw r;
+            { throw r; }
         pos = a + got;
         last = a;
-        full = 1;
+        { register int c__ __asm__("r1") = 1; full = c__; }
         end = data + got;
     }
     unsigned char *c = data + (unsigned)(t - last);
