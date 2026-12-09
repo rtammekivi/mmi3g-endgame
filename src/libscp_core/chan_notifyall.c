@@ -24,7 +24,6 @@ int sNotify_All(NotifyOwner *o, NotifyNode *skip, int arg)
     int ret = 0;
     NotifyData *d;
     NotifyNode *n;
-    NotifyNode **sp = &skip;
 
     if (o == NULL) {
         ret = 2;

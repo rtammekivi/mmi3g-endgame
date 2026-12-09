@@ -248,6 +248,7 @@ object gcfrouter_init .text 0000b39c 0000b400
 object gcfrouter_config .text 0000b99c 0000bb68
 object hash131 .text 0000be80 0000beac
 object hashlist_find2 .text 0000beac 0000bf54
+object hashlist_find3 .text 0000bf54 0000bffc
 object list_removekey .text 0000bffc 0000c08c
 object node_new .text 0000c08c 0000c0e0
 object cfg_lookup .text 0000c1d8 0000c230
@@ -259,6 +260,7 @@ object cdm_throwmsg .text 0000c96c 0000c9fc
 object iscore_checkheader .text 0000da38 0000dad4 .rodata 000404f0 000404fc
 object dynstring_readlines .text 0000dad4 0000db70 .rodata 000404fc 00040500
 object list3_freeall .text 0000df2c 0000df90
+object prefixlist_find .text 0000e050 0000e0f8
 object chain_append .text 0000e320 0000e3a0
 object chain4_append .text 0000e3a0 0000e428
 object configmgr_get .text 0000f6f8 0000f938
@@ -270,6 +272,7 @@ object cdchannel_setcb .text 00011b0c 00011b44
 object cdchannel_sendmsg .text 00011c20 00011c94 .rodata 00041a88 00041ab8
 object cdchannel_buffer .text 0001203c 0001214c
 object hash_name .text 000121fc 0001222c
+object hashlist_find4 .text 0001222c 000122d4
 object array_set .text 000122d4 00012314
 object hashlist_find .text 00012524 000125bc
 object idlist_find .text 00012630 00012674

@@ -20,7 +20,6 @@ int sHashList2_Find(Hash2Owner *o, const char *name, Hash2Node **out)
     int ret = 3;
     Hash2Node *n = NULL;
     unsigned int hash;
-    unsigned int *hp = &hash;
 
     if (o == NULL) {
         ret = 2;
