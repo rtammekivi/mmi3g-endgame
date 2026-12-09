@@ -1501,6 +1501,7 @@
 081884e0 src/io-media-nvidia/nv_dev_fwd9.cc .gcc_except_table=0837cd9a
 08188720 src/io-media-nvidia/nv_dev_fwd10.cc .gcc_except_table=0837cda0
 08188980 src/io-media-nvidia/nv_dev_fwd12.cc .gcc_except_table=0837cda6
+08188ba0 src/io-media-nvidia/nv_dev_fwd13.cc .gcc_except_table=0837cdac
 08188fe0 src/io-media-nvidia/nv_dev_fwd14.cc .gcc_except_table=0837cdb2
 08189280 src/io-media-nvidia/nv_dev_fwd15.cc .gcc_except_table=0837cdb8
 081895c0 src/io-media-nvidia/nv_dev_fwd17.cc .gcc_except_table=0837cdc4

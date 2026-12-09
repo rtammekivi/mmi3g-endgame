@@ -1819,6 +1819,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   as `if (!a || !b) { other arm } else { this arm }` (io-media-nvidia `mp4_rd_init.cc`, 12 to 0 with
   `-fno-strict-aliasing`, under which the frame load of a local waits for the struct stores written before it,
   so its store order follows the source).
+  An `else if` error arm counts too, and the swap moves renames as far as a SjLj landing pad at the end: `else if
+  (__builtin_expect(k == 1, 1)) { c.type = 35; } else return err;` where the draft had the `!= 1` error arm first
+  (io-media-nvidia `nv_dev_fwd13.cc`, 14 to 0; without the expect 37). An arm-swap mutation in a generic sweep
+  found it after many rounds of hand shapes had not.
   The opposite case: identical failure sibcalls (`return fail(t->get()->core(), r);`) where the original
   recomputes a base (`this + 0x33c`) after a call that ours keeps live from the entry are written out per site,
   not shared through `goto fail` (io-media-nvidia `nv_vplay_load.cc`, 53 to 0).

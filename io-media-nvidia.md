@@ -1733,11 +1733,8 @@ layout, not stores on the other side of a call.
   Swap and flip sweeps: `nv_dev_fwd3.cc` 252 to 133.
 - `FUN_0818b4c0` (id 37, in `nv_dev_fwd33.cc`): `get` fills an 8-byte local (`int v[2]`, `*out = v[0]`), which gives
   the 88-byte frame and the slot offsets.
-- Parked: `FUN_08188ba0` (`park/nv_dev_fwd13.cc`, id 13, an `NvFaConf` filled from three DVD-audio attribute
-  switches, then `Flush`/`Start` as in id 12): all but the landing pad matches; its scope-destructor call uses other
-  registers (`r8`/`r12`/`r13` against `r5`/`r8`/`r13`, the `-frename-registers` choice). Case order, `default`
-  placement, switch-to-`if` for the bit depth, direct field stores, the `k` declaration and a `~fo_conf() {}` don't
-  move it.
+- `FUN_08188ba0` (`nv_dev_fwd13.cc`, id 13): the kind test's error arm goes last, `else if
+  (__builtin_expect(k == 1, 1)) { ... } else return ...;`, or the landing pad's registers differ.
 - Ids 8 and 14 (`nv_dev_fwd8.cc`, `nv_dev_fwd14.cc`, 0x468-byte `NvVReq` filled by the DVD video-info parsers):
   in a frame past the displacement range the tracer comes from a `register fo_tracer *tr __asm__("r4")` local
   passed to `fo_scope_r`, whose constructor calls `Log` through the parameter (no `mov.l @r15,r4` reload); the
