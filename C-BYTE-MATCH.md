@@ -134,6 +134,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   field just compared with `-1`) is an `a != 0 && b != 0` test borrowing it, and it keeps that value live in a
   callee-saved register. The original's `movt`/`or` is `if (a == NULL || b == NULL) {} else {...}`.
 - **Loop flag computed at both ends**: a loop whose 0/1 condition is built into one register before the loop and again at the end of the body (`negc`/`and`, then `bra` back to a single `tst; bt` at the top, the body reloading what the condition loaded) is `go = cond; for (;;) { if (!go) break; ...; go = cond; }`. `while (go)` is rotated and gives the entry value its own pseudo; a plain `for` lets cse reuse the condition's load (BssIrmc_Init and its Pbap/Pbftp/Bths siblings).
+- **Loop with an early-exit action, all registers right up to the loop test and renamed differently after it**:
+  regrename picks oldest-ticked registers, so the order the loop's blocks reach it in decides every pick from the
+  test on, and no single block move in the replay shows it. Write the exit test into the loop condition and the
+  action after the loop: `while (n < count && p) { ... } if (n < count) { reset; }`, not a `goto` loop or a
+  `while (n < count)` with `if (!p) { reset; break; }` inside (io-media-nvidia `nv_dir_first_entry.cc`, 137 to 0,
+  and its `GetNextEntry` sibling).
 - **Loop bound kept as the constant itself (`cmp/hs` against `2` in a register)**: fold turns `i < 2` into `i <= 1` (`cmp/hi` against a `1` that loop opt may share with other stores); a local `unsigned int n = 2; for (i = 0; i < n; i++)` reaches RTL as `ltu i 2`, and cse substitutes the constant only after fold (io-media-nvidia `nvma_recs_init.c`, 37 to 7). The last 7 there were a callee-saved permutation from a `__builtin_expect` on the loop's `continue`, which made the body cold and lowered the count pointer's priority: with expects, check the block-frequency weighting first.
 - **Loop argument loaded before the loop and again after the bottom test** (`mov.l @(8,r4),r1; mov r1,r4` on entry, `mov.l @(8,r11),r4` after the `bt` out, the callee's address loaded ahead of the entry test): the source reads the field inside the loop, `while (n) { recv(s->fd, ...); }`, with an earlier `int fd = s->fd;` used elsewhere (another arm). gcse's load PRE makes the in-loop read redundant on entry (the copy) and reloads it on the back edge; a hand-written `fd = s->fd;` at the end of the loop body gives the address load after the test instead (io-media-nvidia `nv_socket_recv.cc`).
   An entry test on the flag alone (`mov.l @(4,r14),r1; tst r1,r1`, the rest of the condition known true there) with
@@ -1201,6 +1207,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Scan loop entered at its increment**: `q++; *q` test blocks with the last test placed above the loop head, the
   entry jumping to the `add #1`, are `for (q++; *q != sep && *q != 0 && (...); q++) ;`; `do q++; while (...)` and
   `while (*++q ...)` put the last test after the head (GPhoneParse_QuotedText).
+- **Two flags from one compare**: `cmp/eq #-1,r0; movt r0; and #1,r0; movt r1; tst r0,r0; bt.s; add #-1,r1` with
+  the `else if` testing `r1 & 1` is two variables set before the `if`: `c = h == -1; o = c - 1; if (c & 1) ... else
+  if (o & 1)`. One flag tested `== 1` and `== 0` (any type, `~c & 1`, a switch) branches once; `o = h != -1` gives
+  `mov #-1; negc` (PB_GcfMsgMgr_Call_DownloadCB).
 - **Out-parameter cleared before the helper's copies**: `*out = 0` stored ahead of an inline helper's parameter copies (`mov r12,r6`) and of its loop counter, with the `m == 0` test after them, is a wrapper `{ *out = 0; return find(m, out); }` whose inner helper starts `int i = 0; ... if (m == 0) return 0;` (OPPCLIENT_callConnectCb, AUDIOPP_Init).
 - **Zero taken from the wrong register**: a reloaded field tested `== 0` becomes the class head for 0 and its register stores the following zeros; the original stores them from an older known-zero (a helper's `fail`). Reading the field through `*(void *volatile *)&inst->io` keeps the reload out of the class (OPPCLIENT_callConnectCb). The reverse, a zero stored from a local's register (`mov #0,r9` into the pointer local, then `mov.l r9,@(48,r8)`), is the local cleared first: `call = 0; inst->calls[6] = 0;` (callFbusReadAbortCb). Sometimes an inlined trace init
   follows a null test, as in `else if (p == 0) trace; else call`, and stores `x4 = 0` from `p`'s register. If the
@@ -1216,6 +1226,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   folded) before cse2 recomputes the last mentions, and an `"X"` asm use costs an address reload. Initialise the
   zero locals as statements after the declarations to set their RTL order without renumbering pseudos
   (sNetAccess_UpdateThread).
+- **Returned variable as the class head**: the returned `ret` always has the latest last mention (the final `r0 =
+  ret` copy), so a dead cycle placed before `return` cannot outrank it. Launder the return through a tied asm and
+  put the cycle after it: `{ int r; unsigned za, zb; __asm__ ("" : "=r" (r) : "0" (ret)); za = zb + i; zb = za;
+  return r; }`. `ret`'s last mention is then the asm and `i`'s the cycle, so the loop-entry compare cse2 rebuilds
+  from loop.c's copied exit test reads `i`'s own zero (sDmlMgr_IdentifyDevice). A plain `r = ret` copy is merged
+  back into `ret` by cse1, and `"+r" (ret)` keeps `ret` the returned pseudo. The `-da` dumps show which cse pass
+  makes the swap: here cse1 already chose `i` with a plain copy, cse2 undid it.
 - **Two callee-saved registers swapped between a result and a parameter**: `if (a == 0 || a->f == 0) ret = 1;`
   written as `if (a == 0) ret = 1; else if (a->f == 0) ret = 1;` compiles to the same code (the arms crossjump)
   but gives `ret` one more reference, enough to outrank a parameter in global allocation
@@ -2252,6 +2269,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the case puts PRED_GOTO (not taken) on it; `continue` puts PRED_CONTINUE (taken). When the goto target is not a
   loop's continue point, wrap the statements up to that label in `do { ... } while (0);` and `continue` there
   (obex_chInput: case 0's `goto next`, `next:` right after the `while (0)`).
+- **A regrename block order that wants an `else` arm after the shared tail**: when rnsim's `--search` fits every
+  pick by moving the fall-through tail's block ahead of the last `else` arm, write that arm after the tail. `else
+  goto L;` with `L:` after the tail's `return` gets the order but also PRED_GOTO, which shifts block frequencies
+  and with them greg's priority order (two pseudos with equal refs swapped). `do { if ... else if ... else break;
+  tail; return ...; } while (0); arm` gives the same order with the draft's frequencies (io-media-nvidia
+  `nv_ats_speed.cc`, 9 to 0; a full expect sweep over the `goto` form stayed at 28).
 - **Spill slots of a big loop in the wrong order**: hoisted invariants and loop copies take slots in pseudo order, so a
   local declared in an inner block (`} else { unsigned len, niov; ...`) slots after invariants that were numbered
   before it. A wait loop as `for (;;) { ret = f(); if (ret == 0) { ... } else { ...; break; } }` and `ret != 0`
