@@ -3627,3 +3627,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   swaps and moves inside function bodies: a swap of two struct members scored 10 lines better and changed the layout
   another unit fills (`nv_asf_src_ext_stream.cc`). `out/wip/unpark-hp12/gsw.py` runs swaps, moves, operand flips,
   expects, launders and `int`/`long`/`unsigned` declaration types greedily with plateau steps.
+- **Score flag sweeps by structure, not raw halfwords**: a flag that fixes block structure can rename a long-lived
+  register and raise the raw count. `-fno-if-conversion` took io-media-nvidia `nv_ps_stream_pes.cc` from 113 to 85
+  register-normalised lines (`ld.py -n`) while raw rose 234 to 290 (`this` from r10 to r12), and opened the way to
+  64; hp12 had dropped it on the raw number. Rank each flag by the `-n` count and the size gap first
+  (`out/wip/unpark-hp18/fsw.py` prints raw, normalised and size delta per draft and flag).
