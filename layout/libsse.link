@@ -77,6 +77,7 @@ object release_box2 .text 000269fc 00026a4c
 object mempool .text 00026b80 00026f34
 object memarray .text 00026f34 000270f4
 object free_all .text 000271c0 0002722c
+object free_all2 .text 0002722c 000272d0
 object call_27180 .text 000272d0 00027308
 object copy_info .text 00027308 00027350
 object null_check .text 00027404 0002741c
