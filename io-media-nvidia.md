@@ -2132,7 +2132,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nv_spu_render_yuv.cc` needs `__fpscr_values=0x0837a6b4`. The 144-byte message item (type +0, name +136, val +140)
   at 0x81f1e20 is what the proxy wrappers send. 0x81f1aa0 is hidden inside `FUN_081f19a0.S`.
 - `nv_spu_render_fill_pal.cc` (0x81f18a0/0x81f19a0) declares the converters `__attribute__((const))`.
-- Parked in `park/`: `nv_spu_render_ent.cc` (0x81f1aa0: `s->mode` loaded after the stores).
+- Parked in `park/`: `nv_spu_render_ent.cc` (0x81f1aa0, 46 of 432 with `-fno-optimize-sibling-calls` and the
+  stores `last, h, w, used, stride`: `s->mode` loaded after the stores; read into a local before the `used` byte
+  store it changes the size (416), after it nothing).
 - Parked `park/nv_spu_colcon.cc` (0x81f0ca0, the CHG_COLCON renderer `nv_spu_render_ent` calls through 0x344fc and
   0x34500): flow and call arguments match, 336 of 368 halfwords differ from +0x2. loop.c hoists `e + 20` out of the
   outer loop into a spilled pseudo, so the frame is 28 bytes against 24 and `e`, `r` and `y` sit one register off
