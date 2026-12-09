@@ -237,6 +237,7 @@ export StarRec_Rmss_DeInit 0003bb7c function 432
 export StarRec_Rmss_Init 0003bd2c function 1748
 object gcflexer .text 0000876c 00008c70
 object gcfrouter .text 00008c70 00009034
+object memmgr_release .text 00009288 00009310
 object gcfrouter_query .text 0000b008 0000b04c
 object gcfrouter_init .text 0000b39c 0000b400
 object gcfrouter_config .text 0000b99c 0000bb68
@@ -249,6 +250,7 @@ object node_free .text 0000c834 0000c888
 object cdm_throwmsg .text 0000c96c 0000c9fc
 object list3_freeall .text 0000df2c 0000df90
 object chain_append .text 0000e320 0000e3a0
+object chain4_append .text 0000e3a0 0000e428
 object configmgr_get .text 0000f6f8 0000f938
 object configmgr_deletekey .text 0000ff98 00010008
 object configmgr_freestringarray .text 0001017c 000101e4
@@ -266,6 +268,7 @@ object cdispatcher .text 0001516c 000152c8
 object cdc_throwmsg .text 000153b0 00015440
 object gcfmem .text 00015440 00015a10
 object gcfdecollator .text 00015a10 0001603c
+object msgdata_free .text 0001603c 000160c4
 object decollator_setcb .text 000162b4 000162d8
 object cdchannel_wake .text 00016c4c 00016c98
 object hostagent_setsamhandle .text 00016dd0 00016df0
