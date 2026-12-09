@@ -1513,6 +1513,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   base pointer's multiply and load, where ours computes it first, is evaluated inside the subscript, not passed in
   as an inline parameter (parameters are set up before the body): `p->map[y][(xl = x - 1) & 3]`, with `xl`
   reused later (nv_h264_dblk_mv_left.cc).
+- **Arguments computed before a call they don't need**: an address and a sum kept in call-saved registers across
+  a getter call whose result becomes the last argument of the next call are that call's other arguments, with the
+  getter written inline as the argument rather than in a local before it (io-media-nvidia `nv_spy_send.cc`,
+  `f(&s->order, n - 4, s->msg->Data())`, together with `*const s`).
 - **1-based array index at `-O0`**: an element address built as base load (`mov.l @r15,r7`), index, the field
   offset `C` into its own register before the multiply, then `macl + base + C` and a small `add #k`, is `a[i - 1].f`
   with the array at `C + sizeof elt` (fold turns `(i - 1) * K + C'` into `i * K + C`). Check the array offset in a

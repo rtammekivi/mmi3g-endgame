@@ -1346,6 +1346,7 @@
 0816b2c0 src/io-media-nvidia/nv_spy_diag_info.cc .gcc_except_table=0837c608
 0816bfa0 src/io-media-nvidia/nv_spy_version.cc
 0816c080 src/io-media-nvidia/nv_spy_handlers.cc
+0816c460 src/io-media-nvidia/nv_spy_send.cc
 0816c4e0 src/io-media-nvidia/nv_spy_recv.cc
 0816c580 src/io-media-nvidia/nv_spy_server_ctor.cc .gcc_except_table=0837c626
 0816c900 src/io-media-nvidia/nv_spy_server.cc

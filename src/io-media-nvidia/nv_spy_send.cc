@@ -67,11 +67,9 @@ struct NvSpyThread {
 };
 
 int nv_spy_send(NvSpyThread *s) __asm__("FUN_0816c460");
-int nv_spy_send(NvSpyThread *s)
+int nv_spy_send(NvSpyThread *const s)
 {
     unsigned n = s->base.msg->Size();
-    char *d = s->base.msg->Data();
-    __asm__ volatile ("" : : "r" (n));
-    nv_put_be32(&s->order, n - 4, d);
+    nv_put_be32(&s->order, n - 4, s->base.msg->Data());
     return s->base.sock->Send(s->base.msg->Data(), &n, 0);
 }
