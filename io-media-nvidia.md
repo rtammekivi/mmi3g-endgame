@@ -1360,7 +1360,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   storing. Left in asm: `FUN_081570c0`, `FUN_08157640` (large). `FUN_081596e0`'s reply check keeps `ev | low` in a
   variable and ORs `0x80`/`0x40` at each use; `0x80 | ev | low` in a variable sets r12 before the `m->id` load. The map
   entry's start/end are `char *` (as `unsigned` the stores schedule differently); a `const` length parameter keeps regmove from adding into it.
-- Parked in `park/`: `FUN_08156da0` (`nvma_bsurf_upload.cc`: register pressure, one round only).
+- Parked in `park/`: `FUN_08156da0` (`nvma_bsurf_upload.cc`, 200 of 352: the empty-rect return sits inside the
+  `if (r)` arm, the clamps are plain `< 0` tests and the edge test has no `__builtin_expect`, which gives the
+  original's out-of-line blocks and size; left: `s`/`r` sit in r9/r8 where the original has r8/r9).
 
 ## NVRM client layer (0x8159ba0 on)
 

@@ -39,14 +39,16 @@ int nvma_bsurf_upload(nvma_bsurf *s, const nvma_rect *r, const char *src, int sp
     nvma_rect rc;
     if (r) {
         memcpy(&rc, r, sizeof rc);
-        if (NV_FAILED(rc.x0))
+        if (rc.x0 < 0)
             rc.x0 = 0;
         if (rc.x1 > s->width)
             rc.x1 = s->width;
-        if (NV_FAILED(rc.y0))
+        if (rc.y0 < 0)
             rc.y0 = 0;
         if (rc.y1 > s->height)
             rc.y1 = s->height;
+        if (rc.x0 >= rc.x1 || rc.y0 >= rc.y1)
+            return 1;
     } else {
         rc.x0 = 0;
         rc.y0 = 0;
@@ -54,11 +56,9 @@ int nvma_bsurf_upload(nvma_bsurf *s, const nvma_rect *r, const char *src, int sp
         rc.y1 = s->height;
         r = &rc;
     }
-    if (__builtin_expect(rc.x0 >= rc.x1 || rc.y0 >= rc.y1, 0))
-        return 1;
     src += (rc.y0 - r->y0) * spitch + (rc.x0 - r->x0) * s->bpp;
     int edge = 0;
-    if (__builtin_expect((d->caps & 1) && (s->width & 1) && rc.x1 == s->width, 1))
+    if ((d->caps & 1) && (s->width & 1) && rc.x1 == s->width)
         edge = 1;
     nvma_dev_copy(d, s->id, (char *)s->base + rc.y0 * s->pitch + rc.x0 * s->bpp, s->pitch, (rc.x1 - rc.x0) * s->bpp, rc.y1 - rc.y0, src, spitch, 1);
     if (edge) {
