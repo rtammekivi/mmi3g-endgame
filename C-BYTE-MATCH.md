@@ -85,6 +85,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (DD_PhoneRegisterEvents_Call; `-fno-rerun-cse-after-loop` gives the same copy but changes the matched neighbours).
 - **Frame slot order**: spill slots are handed out in pseudo order, so an inline's parameter order (`(p, hdr, q)` for
   slots `@20 p, @24 hdr, @28 q`) and the declaration order of its locals set them.
+  A spilled variable slotted after a temporary made while expanding an earlier statement (a 2.95 `i * 28` node
+  offset) is declared in a later block (`int first;` in the second loop's body, `unsigned cnt;` in the inner loop's),
+  since a pseudo's number is taken when its block is expanded (io-media-nvidia `event_routes.c`).
+- **Callee-saved registers rotated over several loop variables**: one index reused by two loops, or one pointer
+  reused by two walks, sums their references and live ranges into one pseudo and moves it up global's priority
+  order; give each loop its own variable (`event_routes.c`: `k`/`n` and `s`/`p`, 78 to 0, with the in-place
+  `add #64` on the non-`const` parameter).
 - **A `ret` spilled where ours keeps a callee-saved register**: look for a value the original keeps in a callee-saved
   register over the same calls and give it a variable. `room = 0x200 - rawlen;` recomputed in a branch (ours
   tested `0x200 - rawlen` inline) took the register and spilled `ret` to the original's slot (PDI_ParseLines).
@@ -808,6 +815,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Constant kept unfolded in shifts**: `mov #-1,r8; ...; mov r8,r4; shlr16 r4; shlr8 r4` is a variable whose
   constant cse never saw: `color = -1; __asm__ ("" : "+r" (color));`. A second such asm raises its ref count when
   it loses its callee-saved register by a little (HWGDrawable_drawSelf).
+- **Colour constant split into an `or`**: `mov.l =0xff108000,r6; mov.w =0x80,r2; or r2,r6` for `0xff108080` is a
+  colour packed by an inlined helper, `nv_ayuv(0xff, 0x10, 0x80, 0x80)` returning `a << 24 | y << 16 | u << 8 |
+  v`: the C++ tree inliner turns the arguments into initialised locals, and cse folds all but the last `or`. A
+  local `unsigned v = 0x80` gives the `or` but not the registers (io-media-nvidia `nv_port_alloc.cc`).
 - **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
   computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
   register. A block where the original loads the address fresh (into its own callee-saved register, or into the
@@ -1701,9 +1712,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   __asm__("r6")` as an input of an asm on that value (`__asm__ ("" : "+r" (n) : "r" (l6));`) keeps `r6` live
   over it (GCFMem_GetMemBlock, parked).
 - **Loads grouped ahead of stores in a field copy**: an original that loads three fields, stores them, then loads
-  the next three, where plain `d.a = s.x;` statements interleave load/store pairs, is a block of temporaries
-  loaded first; whether the next group's loads wait for the stores is alias analysis, so try it under
-  `-fno-strict-aliasing` too (io-media-nvidia video configure, still parked).
+  the next three, where plain `d.a = s.x;` statements interleave load/store pairs, is sched2 moving loads past
+  the stores that alias analysis lets it pass, not temporaries. Keep the plain statements in field order (their
+  order sets regrename's chain order, and so the registers) and give the fields types that separate them: pairs
+  as two-member structs, `int` for one pair and `long` for the other, a distinct struct type on each side of
+  the copy (one shared pair type on both sides undoes it). Same-type fields of the same struct member still
+  conflict, so the loads wait (`nv_video_configure.cc`, 16 to 0).
 - **Index sum built in a copy of the index**: `mov r6,r1; add r7,r1; add #2,r1` (the running index copied, then the
   length added) where ours adds into the dying index or the dying length is a post-increment just before it:
   `p->oa = k++; p->idx[11] = k + (b + 1u) / 2 + 1;` rather than `p->oa = k; ... = k + (b + 1u) / 2 + 2;`
