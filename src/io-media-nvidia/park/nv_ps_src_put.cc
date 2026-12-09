@@ -123,8 +123,6 @@ int nv_ps_src_put(NvPs *s, NvPsPkt *p)
             if (s->gop && s->state == 2)
                 goto drop;
             key = s->pic;
-            __asm__ ("" : "+r" (key));
-            __asm__ ("" : "+r" (key));
             if (p->pts != (long long)0x8000000000000000ULL)
                 s->gop_pts = p->pts;
             for (int i = 0; i < p->len - 6; i++, d++) {
@@ -134,10 +132,9 @@ int nv_ps_src_put(NvPs *s, NvPsPkt *p)
                         key = 1;
                     } else if (d[3] == 0) {
                         int t = (d[5] >> 3) & 7;
-                        { __typeof__(s->pic) *pbv0_ = &(s->pic); *pbv0_ = t; }
+                        s->pic = t;
                         if (t == 1) {
                             key = 1;
-                            __asm__ ("" : "+r" (key));
                             if (s->state == 0)
                                 s->state = 1;
                         } else if (s->state == 1)

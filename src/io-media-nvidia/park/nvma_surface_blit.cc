@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-builtin */
 /* asmtree-syms: memcpy=0x0804524c */
 extern "C" void *memcpy(void *d, const void *s, unsigned int n);
 
@@ -65,8 +65,8 @@ int nvma_surface_blit(nvma_surface *dst, nvma_buffer *src, const nvma_rect *drec
     void *hw = dev->hw;
     int fence = 0;
     nvma_rect r;
-    int k[4];
     nvma_point p[4];
+    int k[4];
     if (drect) {
         memcpy(&r, drect, 8);
     } else {

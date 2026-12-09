@@ -2031,6 +2031,26 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   issues after a following stack reload, where ours stores first, goes through a whole-struct copy:
   `F fl = o->flags; fl.a = ...; fl.b = ...; o->flags = fl;` keeps the same and/or sequence but moves the store
   (CNvAsfParser extended stream properties).
+- **Bitfield word built across calls in one spilled pseudo, then passed by address**: the original's field stores
+  read-modify-write one frame slot and the last one goes straight into a second, addressed slot. `&n` keeps the word
+  in memory (no second slot), and a C++ copy (`T m = n;`) takes `&n` in the trivial copy, so each field store goes
+  through ADDRESSOF and leaves its stage in a new pseudo (one frame slot per call crossed, 28 bytes more frame).
+  A union of the bitfield struct and an `unsigned`, copied through the `unsigned` member into a second union whose
+  struct's address is passed, keeps the first word a plain register the stores modify in place:
+  `union U { T n; unsigned u; } x; x.n.a = f(); ...; U y; y.u = x.u; g(&y.n);` (io-media-nvidia
+  `nv_dev_fwd18.cc`, 213 to 0).
+- **`extu.b` of a 0/1 flag the original keeps**: SH promotes `bool`/`char` scalar locals to SImode, so ours drops
+  the zero extension of a flag set to 0/1 in two arms. A one-member struct local is a QImode register that is not
+  promoted: `struct { unsigned char v; } f; f.v = a && b; o->bit = f.v;` gives `mov #0`/`mov #1` then `extu.b`
+  (io-media-nvidia `nv_sei_film_grain_get.cc`).
+- **`memcpy` calls the original makes for small fixed copies**: GCC inlines a 4- or 8-byte `memcpy` of locals as
+  moves; when the original calls `memcpy` for them (argument setup around `jsr` per copy), compile with
+  `-fno-builtin` (`nvma_surface_blit.cc`, rotating four 4-byte points through a temporary).
+- **C++ `return` under a cleanup**: g++ 3.3 expands a constant `return K` in a scope with a destructor as the
+  destructor call first and the result set after it; a non-constant expression is computed into a pseudo before
+  the call (a call-saved register) and copied to the result after it. An original that loads the constant before
+  the destructor call returned an expression cse could not fold, not a literal or a variable known constant
+  (`park/nv_ts_packet_parse.cc`).
 - **Flag test kept on one edge, folded on another**: a `found` flag test after a search loop that the original
   keeps for the loop's `found = 1` exit while the other arm jumps straight into the shared call, where ours folds the
   test on the loop edge too: cse follows a jump to a label used once and folds the test with the flag's constant.

@@ -652,7 +652,7 @@ they wait for a separate agent with a fresh approach.
   it to 100. TS seek (`nv_ts_seek.cc`) needs
   `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. TS process (`nv_ts_process.cc`) copies the
   `parse` arguments to locals before `i.err = 0`, and its `out:` notify tail sits inside the `if (i.eof)` arm.
-- **Hard-parked.** Rounds h2, h4, h8, hp18, hp24, hp27. hp24, 442 (was 456): launder sweep, `key` x3. `FUN_080ec280` (PS put packet: SCR drift offset, PTS scaling, trick-play I-frame scan for `00 00 01 b3`/picture
+- **Hard-parked.** Rounds h2, h4, h8, hp18, hp24, hp27, hp34. hp24, 442 (was 456): launder sweep, `key` x3. `FUN_080ec280` (PS put packet: SCR drift offset, PTS scaling, trick-play I-frame scan for `00 00 01 b3`/picture
   type, `src/io-media-nvidia/park/nv_ps_src_put.cc`): flow and block order match, ~410 halfwords of register choices.
   The original keeps `s` in r13 and the packet in r14 and spills `s + 0xd3c` (4-byte frame); ours has no frame. In
   the scan loop the original loads `len` and `data` before the GOP test and keeps the counter `i` next to the
@@ -663,6 +663,10 @@ they wait for a separate agent with a fresh approach.
   the prologue's push order, `p->len` reloaded each iteration where the original keeps `len - 6` (a `len` local is
   the `dt` countdown, 71) and the reload registers.
   hp27: strict aliasing (456 to 455) and a virtual base on each struct in turn (vb.py), strict or not, stay 455-456.
+  hp34, 387 (from 442, ld -n 76): the three `key` launders and the `__typeof__` store dropped together. The
+  original's 4-byte frame holds `s + 0xd3c` (the base SH address legitimisation makes for the 64-bit `off` at
+  0xd74, cse-shared with `tracking`/`last`), spilled where ours keeps it in r14 and `p` in r10; the entry launder of
+  `p` and the `"+m"` on `r` still help.
 - **Hard-parked.** Rounds m3, m5, m6, m8, m9. `FUN_080ea5e0` (TS reopen, `park/nv_ts_restart.cc`: `NvPtr` handle, `nv_fs_get()->Open(arg, 0, 0, &h, x != 0)`,
   then `FUN_0819bbe0(s + 0x94, h)`): the original frame is 80 bytes (result 48, `r` 64, `r < 0` flag 68, ? 72,
   `x != 0` 76, computed before the `nv_fs_get` call) and 416 bytes long with two release-and-return exits, the
@@ -1512,13 +1516,18 @@ they wait for a separate agent with a fresh approach.
   (`nvma_mixer_render.cc`) needs its `ret = 0` failure as an `else` after the whole body (its rename tick comes
   last), and a flag set after the test it guards, or jump threading skips the next test of the same pointer.
 - Left in asm: `FUN_081490a0`, `FUN_0814a5e0` (large). Parked in `park/`:
-  **Hard-parked.** Rounds h1, h2, h3, h4, h5, h6, h7, h8, h10, hp25, hp28. `FUN_08149f40` (`nvma_subpic_upload.cc`, 129: `rect = &r` before the default rect's stores and `src += ...` in
+  **Hard-parked.** Rounds h1, h2, h3, h4, h5, h6, h7, h8, h10, hp25, hp28, hp34. `FUN_08149f40` (`nvma_subpic_upload.cc`, 129: `rect = &r` before the default rect's stores and `src += ...` in
   each arm give the original's frame and pitch/`ret` registers; left, `fourcc`/`rect`/`s` sit in r10/r8/r9 where
   the original has r8/r9/r10; earlier, direct returns 299, a `const` pitch 328; h5, 100: the entry picks now match; launders
   of `fourcc`, `rect`, `s`, `src` at entry, the `ret` declaration place and the default arm's `ret` launder or order
-  don't move the arms' scheduling; hp25: the dejunk drop-all pass is ld -n 43 against 48, the arms still scheduled apart; hp28: the default arm is the first block that differs: the original builds `nvma_error` in r13/r14 (`ret`'s and `pitch`'s registers, dead there), ours in r10/r8 (regrename's least-recently-used pick). Dropping every subset of the five asm lines (97 at best, none dropped), `const` masks and a virtual base on each struct are no better), **Hard-parked.** Rounds h1, h2, h4, h8, hp12, hp28. `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
+  don't move the arms' scheduling; hp25: the dejunk drop-all pass is ld -n 43 against 48, the arms still scheduled apart; hp28: the default arm is the first block that differs: the original builds `nvma_error` in r13/r14 (`ret`'s and `pitch`'s registers, dead there), ours in r10/r8 (regrename's least-recently-used pick). Dropping every subset of the five asm lines (97 at best, none dropped), `const` masks and a virtual base on each struct are no better); hp34, 72 (ld -n 28): the `default` arm last in the switch with the `upload32`-less case reaching it by `goto bad`, which gives the original's `nvma_error` registers (r13/r14) without the `"=z"` dummy; each `src +=` split into its `y * pitch` and `x` terms with no launders; the YUV arm's `s->mem.addr + off` offset in an `int off` before the `src` updates. Left: `r.y0`/`rect->y0` in each other's r3/r4 in the 8-bit arm, and the YUV arm's scheduling; locals for either subtrahend, `dy`, the term order, `pitch * (...)` and the 729 launder/form combinations are no better), **Hard-parked.** Rounds h1, h2, h4, h8, hp12, hp28, hp34. `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
   draft, frame 68 vs 52; hp28: `const unsigned int flags` and no `*const` on `spts`, 337 to 328 over the
-  whole span; the closest twin, `FUN_0814a5e0` (0.77), is still asm and too large to match jointly),
+  whole span; the closest twin, `FUN_0814a5e0` (0.77), is still asm and too large to match jointly; hp34, 323
+  (ld -n 170 to 113): the original calls `memcpy` for each 4-byte point move of the rotation loop, which ours
+  inlined; `-fno-builtin` keeps the calls (a `memcpy` declared with another size type does the same), and `p[4]`
+  declared before `k[4]` puts the points at sp+8 and the keys at sp+24 as in the original. Left: the prologue's
+  loads and spills (`dst`/`src`/`dev` slots) and the key rotation's registers; dropping the asm lines, the
+  expects or `const` on `flags` is no better),
   `nvma_dma_download.cc` **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m12. `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation).
   Swap and flip sweeps: `nvma_surface_blit.cc` 312 to 296.
   hp12: `FUN_0814a2e0` with two expected-true tests and `k[4]` declared first, 248 to 235 ld.py lines.
@@ -2002,12 +2011,9 @@ they wait for a separate agent with a fresh approach.
   in a frame past the displacement range the tracer comes from a `register fo_tracer *tr __asm__("r4")` local
   passed to `fo_scope_r`, whose constructor calls `Log` through the parameter (no `mov.l @r15,r4` reload); the
   request field stores follow the scheduled order (`fourcc` first).
-- Parked: **Hard-parked.** Rounds h2, h4, h10, hp28. `FUN_08189700` (`park/nv_dev_fwd18.cc`, id 18, eight `gg_nib` calls into a 4-bit bitfield word passed
-  by address as the 8th argument of `FUN_08193b60`): the original builds the word in a spilled pseudo (r15+76) and
-  copies it to an addressable slot right after the function context (r15+56). A by-value argument with a user copy
-  constructor gets the size (960) but puts both words below the context (+8 on every slot); `&n`, a copy into a
-  second local, a `const int &` parameter over a hand-masked `unsigned` and a converting struct do not. hp28: the callee (`nv_spu_set_rect.cc`) takes `const fpm_nibs *const`, so the draft passes `&n` with
-  no user constructors on `fo_nibs` (213).
+- `FUN_08189700` (`nv_dev_fwd18.cc`, id 18): the nibble word is a union of the bitfield struct and an `unsigned`,
+  filled field by field and copied through the `unsigned` member into a second union whose struct's address is
+  passed; all stack parameters plain `int`.
 - `nv_dvd_vattr.cc` (0x818bac0, DVD video attributes): the size-3 height else-branch is a `goto` to the second
   switch's `default`, whose `return 0` holds an asm use of `mode` (its refs keep `mode` in r11 and the `v_format`
   address in r12), and an empty volatile asm heads the `h == 1` arm so ce3 doesn't hoist its 288.
@@ -2054,7 +2060,7 @@ they wait for a separate agent with a fresh approach.
   `if (m_program != m_progs[i].number) { ...; return 0; } return 0;` (the early-return form keeps an extra frame
   slot), and `operator[]` reads `b` into a local first (`TsProgram *p = b; return p[i];`), which swaps the `12`
   multiplier and the list offset into the original's r13/r4.
-  **Hard-parked.** Rounds h2, h4, h12, hp9, hp24, hp25, hp28. hp24, 123 (was 180, ld -n 34): two `"+r"` launders of `af_len` after its read (launder sweep). `park/nv_ts_packet_parse.cc` (`CNvTransportPacket::Parse`, `FUN_081a5a80`, 4-byte header and adaptation field
+  **Hard-parked.** Rounds h2, h4, h12, hp9, hp24, hp25, hp28, hp34. hp24, 123 (was 180, ld -n 34): two `"+r"` launders of `af_len` after its read (launder sweep). `park/nv_ts_packet_parse.cc` (`CNvTransportPacket::Parse`, `FUN_081a5a80`, 4-byte header and adaptation field
   through `CNvBitReader`, the inline `clear()` is the template one in `nv_fsr_vec_erase.cc`): same size and block
   layout (the bad paths `goto` one `return 0` after the payload `return 1`, `__builtin_expect(len != 0, 1)` puts it
   there). Left: cse follows the scrambling test's jump around the pid test (skip-block) and reuses the `afc` load in
@@ -2080,7 +2086,7 @@ they wait for a separate agent with a fresh approach.
   block; payload spellings (`&buf[188 - len]`, `buf + (188 - len)`, ...) are the same RTL; `const` on `n` or none
   on `buf` 236-283. hp25: `const unsigned char *buf` (no `* const`) on the current draft gives the original's
   prologue spill order (raw 175 to 163, ld -n 56 unchanged); left, the pid and constant `-1` chains renamed one
-  step off (rnreg "orig reg busy" in bb17) and the PCR block's scheduling; pid-test spellings don't help. hp28: with hp24's two `"+r"` launders of `af_len` on top of hp25's draft it is 129 over the whole span (ld -n 31; without them 192/56, one launder 146/28); the launders store `af_len` two extra times, so they are priority hacks, not the source. The return blocks differ: the original sets the final `return 1`'s value (`mov #1,r13`) before the Unregister call and stores it to the result slot in that block, ours sets it after the call and crossjumps the slot store with the `return 0` block. A local for `af_len`, an assignment in the test, `int r` return shapes and 14 single `-fno-*` flags are no better; `* const buf` is 123 raw but ld -n 34.
+  step off (rnreg "orig reg busy" in bb17) and the PCR block's scheduling; pid-test spellings don't help. hp28: with hp24's two `"+r"` launders of `af_len` on top of hp25's draft it is 129 over the whole span (ld -n 31; without them 192/56, one launder 146/28); the launders store `af_len` two extra times, so they are priority hacks, not the source. The return blocks differ: the original sets the final `return 1`'s value (`mov #1,r13`) before the Unregister call and stores it to the result slot in that block, ours sets it after the call and crossjumps the slot store with the `return 0` block. A local for `af_len`, an assignment in the test, `int r` return shapes and 14 single `-fno-*` flags are no better; `* const buf` is 123 raw but ld -n 34. hp34: g++ 3.3 expands a constant `return 1` under the reader's cleanup as the destructor call first and the result set after it; a non-constant return expression is computed into a pseudo before the call and copied after, which is the original's shape (`mov #1,r13` live across the call), so its value was not a constant cse could fold. Every spelling cse can fold stays 129 (`int ret` set early, at `len = 184`, in the block, `true`, a `bool` flag of the payload test and `!pl`/`pl ^ 1`/`pl | 1`/`1 - pl` of it); `ret = 0` before the loop with `ret = 1` at its end and `return ret` after it, `afc == 2`, `afc >> 1`, `afc != 3` and the like put a real pseudo there but move the blocks (154-375).
   `CNvTransportParser` section handlers (0x81a5a80..0x81af060, 300-1500 lines, SjLj) are left in asm; the
   four 52-byte-entry section handlers (0x81af9a0..0x81b0480) are `nv_ts_desc_sections.cc`. The C2/C1 constructor is
   `nv_ts_parser_ctor.cc`: its member list (NIT/SDT/PAT/PMT infos, the two `new[]` tables as a `CNvArray<T>` whose
@@ -2611,13 +2617,19 @@ they wait for a separate agent with a fresh approach.
 - Parked in `park/`:
   **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros),
-  **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10, hp17, hp24, hp30. hp24: the original's `extu.b` with no `and #1` is a zero-extended QImode flag whose value is known to be 0/1; every C local is promoted to SImode, so ours folds the extension (an inline `bool`/`unsigned char` helper, casts, `?:`, nested `if`s: 135-138; a `"+r"` launder keeps the value but adds `and #1`, 196). `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
+  **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10, hp17, hp24, hp30, hp34. hp24: the original's `extu.b` with no `and #1` is a zero-extended QImode flag whose value is known to be 0/1; every C local is promoted to SImode, so ours folds the extension (an inline `bool`/`unsigned char` helper, casts, `?:`, nested `if`s: 135-138; a `"+r"` launder keeps the value but adds `and #1`, 196). `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
   `unsigned char : 1` bitfield, read as a byte off the `t + 0x9fc` base (`add #60; mov.b`) as in the original; left,
   the original zero-extends the `a74 && bac` flag (`extu.b`) before the bit-7 insert, with an 8-byte frame; ours
   drops the `extu.b` and spills once more (12). `bool`/`int`/`char` temporaries, an `if` setting it, `? 1 : 0`, a
   direct bitfield store, `bool`/`unsigned char` bitfields and an `int` field at 0xa38 don't help). hp17: the flag set as a `QImode` local in both arms (`unsigned char p; if (a74 && bac) p = 1; else p = 0;`,
   `p = 0; if (...) p = 1;`, nested `if`s) and a `bool` still lose the `extu.b` (135-138); the loop copies in
-  the original's store order (comp_present, num_intervals, num_values) are 136. pic_timing, spare_pic and the VUI
+  the original's store order (comp_present, num_intervals, num_values) are 136. hp34, 138 (ld -n 75 to 68, all
+  three asm lines gone): the flag in a one-member struct local, `struct { unsigned char v; } f; f.v = a74 && bac;
+  o->present = f.v;`, gives the original's `extu.b` (a struct's QImode register is not promoted like a scalar
+  local), and with it the loop's stores go in the original's order. Left: the `t` reload scheduled after the
+  bitfield word store where the original loads it first, and the 3x16 copy loop keeping `c` in a frame slot
+  (12-byte frame) where the original keeps `c` in r13 and only `c * 16` in the slot; the flag sweep and `c`/`i`/`j`
+  declaration places don't move it. That draft is `out/wip/unpark-hp34/film_grain_hp34_park.cc`; `park/` keeps hp30's (ld -n 62). pic_timing, spare_pic and the VUI
   slot-0 copy are left in asm.
   hp30 (ld 121/75 to 82/62, the draft): the flag held in a one-member struct or a one-element array (`struct {
   unsigned char b; } q; q.b = a74 && bac; o->present = q.b;`) keeps the `extu.b` (combine no longer sees its 0/1
@@ -3026,7 +3038,7 @@ they wait for a separate agent with a fresh approach.
   after the column clamp) and sum `20 * (p + d) + (a - 5 * b) - 5 * e + f`; averaging puts the pel first
   (`(p + clamp(t) + 1) >> 1`); the two-filter averages (`nv_qpel_tap.cc` `qpel_avg_hv`,
   `nv_qpel_hv_right.cc`, `_down`, `_diag`) clamp each sum into its own variable and share the common pel.
-- Parked **Hard-parked.** Rounds h2, h4, high20, hp12, hp28. `park/nv_qpel_hv_center.cc` (`FUN_0828aa60`, the 6x6 centre filter returning the two middle row sums;
+- Parked **Hard-parked.** Rounds h2, h4, high20, hp12, hp28, hp34. `park/nv_qpel_hv_center.cc` (`FUN_0828aa60`, the 6x6 centre filter returning the two middle row sums;
   0x828ad60 is its twin with the taps transposed; the same draft transposed differs throughout from the same
   register symptom): the edge loop reads each pel through an inline `nv_edge(s, stride, w, h, x, y, i - 2,
   j - 2)` that clamps `x + dx` first and adds `y` to the passed `j - 2` (so `y + j - 2` is not folded or
@@ -3038,6 +3050,9 @@ they wait for a separate agent with a fresh approach.
   Swap and flip sweeps: `nv_qpel_hv_center.cc` 342 to 337.
   hp12: the generic sweep found nothing (308 ld.py lines).
   hp28: non-`const` `y`, `y -= 2` before the fast path's offset and dropping the `s` launder are all 366 (from 329); `const` masks and virtual bases on its structs change nothing. The twin 0x828ad60 (0.97) has no draft.
+  hp34: every subset of the three asm lines is 329-338. The first difference is global allocation: the original
+  copies `h` to r3 at entry so the `y` stack parameter's pseudo takes r6 (and the constant 1 r4), where ours leaves
+  `h` in r6 and puts `y` in r9, so `y` outranks `h` in the original's allocation order.
 - `nv_mc_luma.cc` (`FUN_08289180`, luma MC: full-pel 4/8 blocks tail-call `nv_mc_copy.cc`, the rest call the
   `ops[16]` pointer-to-member table at +0xb4 per pel) reads `iy` before `fx` and declares `int i, j;` first.
 - Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_mc_chroma.cc` (`FUN_08288860`, chroma MC of both planes into 8-byte rows, the `luma` arguments
