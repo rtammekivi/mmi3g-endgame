@@ -223,6 +223,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`base + i * size` with the product as the sum's register**: an original that loads the array base before the
   multiply (`mov.l @(r0,r9),r10; ...; sts macl,r5; add r10,r5`) is `T *m0 = c->mbs; T *p = (T *)(i * 112 +
   (int)m0);`. `&c->mbs[i]` multiplies first, and `&m0[i]` or `(char *)m0 + i * 112` add into the base's register.
+- **An `extu.b` on a 0/1 flag**: combine drops the zero-extension of a `char` local it knows is 0 or 1 (`p = a &&
+  b`, `if` arms of 0 and 1, `bool`). An original that keeps `extu.b` before shifting the flag into a bitfield held it
+  in a one-member struct or a one-element array, `struct { unsigned char b; } q; q.b = a && b; o->present = q.b;`
+  (`nv_sei_film_grain_get.cc`, 121 to 82 lines).
 - **A struct address built in a scratch register, then copied**: `mov r14,r1; add #96,r1; mov.l r9,@r1; mov r1,r11`
   (an 8-byte ADDRESSOF struct, its first field stored through the purge temp, the rest through the copy) where ours
   keeps one register: cse2's `make_regs_eqv` makes the later address pseudo canonical only if its last use (counted
