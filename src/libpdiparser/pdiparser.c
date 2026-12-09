@@ -2402,8 +2402,8 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
     if (n == 0)
         return -1;
     if (*p == '.') {
-        n--;
         p++;
+        n--;
     }
     r = PDI_ScanName(p, n, &node->name, &node->namelen, pos, len);
     if (r != 0)
@@ -2476,8 +2476,8 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
                 } else if (c == '\t') {
                 } else
                     break;
-                n--;
                 p++;
+                n--;
             }
             r = PDI_ScanMimeParam(p, n, *link, &(*link)->name, &(*link)->namelen, &(*link)->text, &(*link)->len, pos, len);
             s = PDI_NextParam(&sep, *pos, *len);
@@ -2858,8 +2858,8 @@ ok:
                             ctx->state12e4 = 1;
                             break;
                         case 1:
-                            node = *tok;
                             add = 1;
+                            node = *tok;
                             first = 1;
                             ctx->state1328 = node->prop;
                             if (node->grouplen > 1) {
@@ -2900,8 +2900,8 @@ ctx->state12dc = rawlen;
                         case 0:
                             (*tok)->prop = ctx->state1328;
                             ctx->state1328 = -1;
-                            ctx->state12e4 = 1;
                             add = 1;
+                            ctx->state12e4 = 1;
                             break;
                         case 1:
                             ctx->state12e4 = 0;
