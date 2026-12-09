@@ -69,15 +69,40 @@ generated from the firmware file.
   success block first. `&&` chains and nested `if` with `!= 0 ||` both gave ours.
 - `UniConv_Normalization` (`0x21d08`): ours swaps r10/r11 (output pointer and the stack argument) and returns the
   constant 0 at the end where the firmware returns `r0`.
-- uio (`0x27504`-`0x28ee0`, about 50 functions): the 64-record table at `.bss` `0x92784` (40 bytes each) and the flags
-  at `.data` `0x81df4`-`0x81dfc` are GOTOFF-reached, so the region is one object or none. Not started.
-- Untried: SCF (`0x12d54`-`0x15d74`; the getters are done, the rest reach `.rodata` strings through GOTOFF, so it needs
-  a `.rodata` span per object), the TEF `*Data2` and `*33Data2` functions (GOTOFF data), the BStr and Io functions, the big SML functions (`Open`, `OpenEx`, `Close`,
-  `CheckNextLine`, `GetColumnScripts`, `SetSortedColumns`, `SetColumnScripts`, `SetHeaderInformation`,
-  `Set11HeaderInformation`, `GetColumnSubentries*`; the last four reach `.rodata` strings), UniConv `Init2`,
-  `XToUTF8`, `UTF8ToX`, the Hangul and normalization functions, `UC_LetterNumberOther` and the Unicode data
-  functions (`0x21ea0`-`0x22cac`), the remaining SRC functions (`getInfo`, `*_process`) and the `FUN_*` in
-  `0x29a00`-`0x2e000`.
+- `FUN_00011d6c` (crc32 with a lazily built table, `0x11d6c`-`0x11e0c`): the firmware keeps the table pointer in r3, the
+  index in r7 and the bit counter in r2 and the inner `and #1`/`tst` has `shlr r1` in the `bt.s` slot; ours takes
+  r7/r2/r3 and a plain `bt`. Declaration orders, signed counters and the zlib `c & 1 ? ... : ...` form did not change
+  it. The table is `.bss` `0x9207c` (1 KB), the flag `.data` `0x7efa0`; its wrapper `FUN_00011e0c` is in C.
+- `FUN_0001d6dc` (Io pipe close): the firmware keeps the handle in r9, the status in r11, the pipe copy in r8 and the
+  pointer in r10; ours allocates three registers.
+- `FUN_0001aa38` (Io format get): the firmware tests the mode as `cmp/eq #1`, then `cmp/hs` against 1 and `cmp/eq #2`
+  and shares the `*out = r1` store of modes 1 and 0; `switch`, `if` chain and a single store all come out different.
+- `FUN_0001ab38` (Io buffer alloc): the firmware reuses r4 for `h->buf` (`mov r4,r8` before the `calloc` call); ours
+  loads it straight into r8. Reassigning the parameter did not change it.
+- `StarRec_CC_ControlConfig_Normal` (`0x2a038`) and `StarRec_CC_ChannelConfig_Normal` (`0x2a474`): the firmware
+  hoists `mov #-1,r3` and tests `negc r3,r1`/`tst r1,r1` for the pointer; ours is a plain `tst`/`bt.s` with the
+  stores scheduled in another order.
+- `UC_LetterNumberOther` (`0x22704`): the firmware ends with `mov #64,r2; and r2,r1; tst; movt r2; add #1,r2`;
+  ours folds `(flags & 64) == 0` into `shld`/`xor #1`/`and #1`, also with a signed `flags`.
+- uio (`0x27504`-`0x28ee0`, about 50 functions, the 14 array/scalar wrappers of `0x29038` are done): the 64-record
+  table at `.bss` `0x92784` (40 bytes each) and the flags at `.data` `0x81df4`-`0x81dfc` (last error, verbose) are
+  GOTOFF-reached, and `uio_getVersionMajor` sibcalls `FUN_00027504` (`x >> 24`) with `braf`, so the region wants one
+  object. Not started beyond reading.
+- Channel controller code `0x29a00`-`0x2a038` (`FUN_00029a00`-`FUN_00029fac`): the statics at `.bss` `0x93384`-`0x9339c`
+  (rate, size, three cursors and a buffer pointer) are GOTOFF-reached; 64-bit `dmuls.l`/`subc` arithmetic. Not started.
+- Functions that pass `.rodata` strings through GOTOFF (SCF `GetColumnCnt`, `GetOrgDataLine`, `GetNextOrgDataLine`,
+  `GetHeaderInformation`, `SetSeparator`, the TEF `*Data2`, the Unicode-data users such as `UC_NORMSUPPORT_LNOC`,
+  `FUN_00021f64`): the linker merges identical strings, so `state violation` (`0x3dd10`) and the 16-byte property
+  table at `0x3eb70` have one copy shared by many functions and no `d_<address>` symbol (those exist only where a
+  data word points). One object can own the span; the others would need a label.
+- Untried: the rest of SCF (`CheckNextLine`, `SetHeaderInformation`, `SetColumnDefinition`, `FUN_00014f94`,
+  `FUN_00015e00`), the BStr and Io readers/writers (`IoRead`, `IoWrite`, `IoLine*`, `IoHeader*`, `FUN_0001ce84`,
+  `IoMemInit`, `FUN_0001d5a4`), the big SML functions (`Open`, `OpenEx`, `Close`, `CheckNextLine`,
+  `GetColumnScripts`, `SetSortedColumns`, `SetColumnScripts`, `SetHeaderInformation`, `Set11HeaderInformation`,
+  `GetColumnSubentries*`), UniConv `Init2`, `XToUTF8`, `UTF8ToX`, the Hangul and normalization functions, the Unicode
+  data functions (`0x21fa8`-`0x22690`), the remaining SRC functions (`getInfo`, `*_process`, `FUN_00024244`,
+  `FUN_0002480c`), `FUN_000258c0`-`FUN_00025e58`, the CC functions and the Base64/hex/codec manager `FUN_*` in
+  `0x2ddf4`-`0x2e4cc`.
 
 ## Build facts for C objects
 
@@ -98,3 +123,16 @@ generated from the firmware file.
   the status is set in an `else` (`rc = 2` in a separate block, `bra` over it) or preset (`mov #2,r0` in the slot).
 - `(found == 0) & (n > i)` in a `do`-`while` gives the bitwise `xor #1`/`and` loop test.
 
+- `a == 0 || b == 0 || c == 0` gives `movt`/`or` for the first two and a branch for the third; spelled as a chain of
+  `else if (x == 0) rc = 2;` each it gives the firmware's `bt.s` chain with `mov #2` in the slot (the Io file and
+  memory functions). A `||` in the head where the firmware has the chain adds the `movt`/`or`.
+- A wrapper that tail-calls a function in the same object needs that function `static` to get `braf`; an extern or
+  global callee gives the GOT `jmp` (`StarRec_SRC_Write_close` and `Read_close` call `FUN_000241dc`).
+- A `switch` with a jump table puts the table in `.rodata` when the object also holds other functions: a compiled
+  function outside the object's `.text` range still adds its table to the link (`.rodata` grows). One switch per
+  object when its range is smaller than the file.
+- Library `PipeClose` and friends are truncated in `.dynstr` (`StarRec_PAL_PipeC[...]`): the name is
+  `StarRec_PAL_PipeConnect`; resolve a PLT slot through its `.rela.plt` entry, not the string.
+- `.rodata` of a string-returning function: `object ... .rodata <start> <end>` with the end rounded up to the next
+  string (`ident_strerror`: `0x78d38`-`0x78d50`).
+- A C object name equal to a zlib object (`crc32`) is compiled from the zlib source: use another name.
