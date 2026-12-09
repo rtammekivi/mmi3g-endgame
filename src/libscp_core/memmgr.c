@@ -341,80 +341,99 @@ int MemMgr_GetGC(void *mem)
 
 static inline int sMemMgr_Compact(MemPool *p, unsigned int hdr)
 {
+    int ret = 0;
     int go = 1;
     unsigned int off;
     unsigned int gap;
     MemBlock *b;
     MemBlock *nb;
+    char *c;
+    MemPool *pp;
 
-    if (p == NULL)
-        return 0;
-    if (p->first != 0) {
-        off = p->first;
-        if (off != hdr) {
-            b = (MemBlock *)((char *)p + p->first);
-            p->first = hdr;
-            StarRec_PAL_memmove((char *)p + hdr, b, b->size + 12);
-            off = hdr;
-            b = (MemBlock *)((char *)p + p->first);
-            *b->ref = (char *)b + 12;
-        }
-        b = (MemBlock *)((char *)p + p->first);
-        do {
-            if (b->next != 0) {
-                off += b->size;
-                gap = b->next - off - 12;
-                if (gap == 0) {
-                    off = b->next;
-                } else {
-                    nb = (MemBlock *)((char *)p + b->next);
-                    b->next -= gap;
-                    off = b->next;
-                    StarRec_PAL_memmove((char *)b + b->size + 12, nb, nb->size + 12);
-                    b = (MemBlock *)((char *)p + b->next);
-                    *b->ref = (char *)b + 12;
-                }
-            } else {
-                go = 0;
+    if (p == NULL) {
+        ret = (int)p;
+    } else {
+        pp = p;
+        if (pp->first != 0) {
+            off = pp->first;
+            if (off != hdr) {
+                b = (MemBlock *)((char *)pp + pp->first);
+                gap = b->size + 12;
+                pp->first = hdr;
+                StarRec_PAL_memmove((char *)pp + hdr, b, gap);
+                off = hdr;
+                c = (char *)pp + pp->first;
+                b = (MemBlock *)c;
+                c += 12;
+                *b->ref = c;
             }
-            b = (MemBlock *)((char *)p + off);
-        } while (go == 1);
+            b = (MemBlock *)((char *)pp + pp->first);
+            do {
+                if (b->next != 0) {
+                    off += b->size;
+                    gap = b->next - off - 12;
+                    if (gap == 0) {
+                        off = b->next;
+                    } else {
+                        nb = (MemBlock *)((char *)pp + b->next);
+                        b->next -= gap;
+                        off = b->next;
+                        StarRec_PAL_memmove((char *)b + b->size + 12, nb, nb->size + 12);
+                        c = (char *)pp + b->next;
+                        b = (MemBlock *)c;
+                        c += 12;
+                        *b->ref = c;
+                    }
+                } else {
+                    go = 0;
+                }
+                c = (char *)pp + off;
+                b = (MemBlock *)c;
+            } while (go == 1);
+        }
+        ret = 1;
     }
-    return 1;
+    return ret;
 }
 
-static inline void sMemMgr_Merge(MemPool *p, MemPool *q, unsigned int hdr)
+static inline void sMemMgr_Merge(MemPool *p, unsigned int hdr, MemPool *q)
 {
     MemBlock *last = NULL;
-    char *nb = NULL;
     char *dst = NULL;
-    unsigned int off = 0;
+    char *nb = NULL;
     MemBlock *src = NULL;
+    MemBlock *from = NULL;
     int go = 1;
+    unsigned int off = 0;
     unsigned int room;
     unsigned int end;
     int c;
 
-
     if (p == NULL || q == NULL)
         return;
-    end = hdr + p->room;
-    room = end - hdr;
+    end = p->room + hdr;
     if (p->first != 0) {
         off = p->first;
-        for (;;) {
-            last = (MemBlock *)((char *)p + off);
-            dst = (char *)last + last->size + 12;
-            if (last->next == 0)
-                break;
+        nb = (char *)p + off;
+        last = (MemBlock *)nb;
+        nb = (char *)last + last->size + 12;
+        dst = nb;
+        while (last->next != 0) {
             off = last->next;
+            nb = (char *)p + off;
+            last = (MemBlock *)nb;
+            nb = (char *)last + last->size + 12;
+            dst = nb;
         }
         room = end - (off + last->size) - 12;
+    } else {
+        room = end - hdr;
     }
     while (go == 1) {
-        if (q->first != 0)
-            src = (MemBlock *)((char *)q + q->first);
-        else
+        if (q->first != 0) {
+            from = (MemBlock *)((char *)q + q->first);
+            src = from;
+        } else
             go = 0;
         if (src == NULL || last == NULL) {
         } else {
@@ -422,19 +441,18 @@ static inline void sMemMgr_Merge(MemPool *p, MemPool *q, unsigned int hdr)
                 if (p->first == 0) {
                     q->first = src->next;
                     room = end - (hdr + src->size) - 12;
-                    StarRec_PAL_memmove(dst, src, src->size + 12);
-                    nb = (char *)p + hdr;
+                    StarRec_PAL_memmove(dst, from, src->size + 12);
                     p->first = hdr;
+                    nb = (char *)p + hdr;
                 } else {
                     q->first = src->next;
                     src->next = 0;
                     room = end - (last->size + off + src->size) - 24;
-                    StarRec_PAL_memmove(dst, src, src->size + 12);
+                    StarRec_PAL_memmove(dst, from, src->size + 12);
                     last->next = last->size + off + 12;
                 }
                 if (nb == NULL || last == NULL) {
                 } else {
-
                     off = last->next;
                     last = (MemBlock *)nb;
                     nb += 12;
@@ -465,7 +483,8 @@ int MemMgr_GC(void *mem)
         p = mem;
         do {
             if (p->first != 0) {
-                b = (MemBlock *)(p->first + (unsigned int)p);
+                c = p->first + (unsigned int)p;
+                b = (MemBlock *)c;
                 while (c = b->next != 0, c & go) {
                     if (b->ref == NULL) {
                         ret = -1;
@@ -491,11 +510,10 @@ int MemMgr_GC(void *mem)
                 q = p->next;
                 if (!sMemMgr_Compact(p, hdr)) {
                     go = 0;
-                } else if (q == NULL) {
-                    go = 0;
-                } else {
-                    while (q != NULL && go2) {
-                        sMemMgr_Merge(p, q, hdr);
+                } else if (q != NULL) {
+                    c = go2;
+                    while (c) {
+                        sMemMgr_Merge(p, hdr, q);
                         if (q->first == 0) {
                             cur->next = q->next;
                             internStarRec_PAL_free(q);
@@ -503,13 +521,21 @@ int MemMgr_GC(void *mem)
                         } else {
                             go2 = 0;
                         }
+                        c = q != NULL;
+                        c = c & go2;
                     }
                     p = p->next;
                     hdr = 16;
+                } else {
+                    go = 0;
                 }
             }
             ret = 1;
         }
     }
-    return ret > 0;
+    if (ret > 0)
+        ret = 1;
+    else
+        ret = 0;
+    return ret;
 }

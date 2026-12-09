@@ -45,6 +45,30 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   - A global's address held in a callee-saved register and used once as `@(r0,rN)` while its other fields are stored through folded constants is an inline helper's pointer parameter (`helper(&g, ...)` with `b->field`). One store of several branch constants through that register (`mov rK,@(r0,rN)` after `mov #a,rK`/`mov.w X,rK` in each arm) is a store in every arm, crossjumped, not one store of a temporary (btmgr_start).
   - A parameter copy into a callee-saved register (`mov r4,r8` where the outer value stays live) is an inline helper's parameter; moving a block into a `static inline` taking the pointer fixes the copy (bt_l2chEvent, bt_hciDisconnComplete). A copy taken from the incoming register before the caller's own first test (`mov r4,r5` in that test's delay slot) where ours copies late from the callee-saved copy means that test belongs inside the inline too (obex_disconnected: `if (c->flags & 1) obex_evt.cli = o;` at the top of `obex_down`).
 - **Loop flag computed at both ends**: a loop whose 0/1 condition is built into one register before the loop and again at the end of the body (`negc`/`and`, then `bra` back to a single `tst; bt` at the top, the body reloading what the condition loaded) is `go = cond; for (;;) { if (!go) break; ...; go = cond; }`. `while (go)` is rotated and gives the entry value its own pseudo; a plain `for` lets cse reuse the condition's load (BssIrmc_Init and its Pbap/Pbftp/Bths siblings).
+  An entry test on the flag alone (`mov.l @(4,r14),r1; tst r1,r1`, the rest of the condition known true there) with
+  the full `negc`/`and` at the bottom branching back to that same `tst` is `c = go2; while (c) { ...; c = q != NULL;
+  c = c & go2; }` (MemMgr_GC).
+- **Values saved in frame slots around a call**: `mov.l r3,@(48,r14)` before a `bsrf` and the reload after are
+  caller-saves: a pseudo crossing calls goes to a call-clobbered register only when its `REG_N_REFS` exceeds four
+  times the calls it crosses (`CALLER_SAVE_PROFITABLE`), else it spills to its own slot. Count refs in the `-dl`
+  dump. A value the original keeps both in a slot (only as a call argument) and in a register (tests, fields) is two
+  variables: `from = q + q->first; src = from;` with `memmove(dst, from, src->size + 12)` (MemMgr_GC).
+- **Frame slot order**: spill slots are handed out in pseudo order, so an inline's parameter order (`(p, hdr, q)` for
+  slots `@20 p, @24 hdr, @28 q`) and the declaration order of its locals set them.
+- **Loop written out once before itself**: `mov rP,r9` before the loop label and the same value reloaded into r9 in
+  the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
+  is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.
+  Crossjumping merges the two copies' tails (MemMgr_GC).
+- **A pointer computed into a temporary and copied**: `mov.l @r8,r2; add r11,r2; mov r2,r8; mov.l @(8,r8),r1;
+  add #12,r2` is `c = (char *)p + b->next; b = (MemBlock *)c; c += 12; *b->ref = c;` where `c` outlives `b`. cse
+  makes the longer-lived pseudo the head of the copy's class and then reverses the copy (`b = p + next; c = b`), so
+  `c` needs a reference after `b`'s last one: reuse it where the loop recomputes `b` (`c = (char *)p + off; b =
+  (MemBlock *)c;`), or use an existing long-lived local such as the loop flag (`c = p->first + (unsigned int)p; b =
+  (MemBlock *)c;`, MemMgr_GC).
+- **A null pointer returned as itself**: `mov rP,r1` ahead of the null test where ours has `mov #0,r1` is `ret = 0;
+  if (p == NULL) { ret = (int)p; } else { ...; ret = 1; } return ret;`. An early `return 0;` or `return (int)p;` is
+  folded to the constant. A parameter copy the original makes after a field test (`mov r10,r11` in that test's
+  delay slot) is a local `pp = p;` at the top of the `else`.
 - **Initialization point**: initializing a flag/accumulator (`int flags = 0;`) at the top of a function can force a stack spill if earlier code uses all scratch registers; assign it right before its block instead.
 - **Bitwise `|` / `&` vs `||` / `&&`**: `tst; movt; tst; negc; or; tst; bt` is a non-short-circuit `(a == 0) | (b != 0)`, not `||`. fold decides which `||`/`|` survive: `x || y > 0` with a comparison on the left and a plain local on the right becomes one `|` (fold_truthop, BRANCH_COST 2), `(x == 0 | v)` becomes `x == 0 ? v | 1 : v` and branches per operand, and `x == 0 || v || y > 0` keeps `movt; or; tst; bf` before a separate `cmp/pl` but tests `v != 0` with `negc`. `(z | v) || y > 0` with `z = x == 0` in a local evaluates both sides (fold_truthop, both operands simple); a non-simple right operand keeps the `||` branch: `(0, y) > 0` (bt_lnkRelease).
   `tst; movt r1; and r8,r1; tst r1,r1` on a 0/1 flag is `(ref == 0) & (flag != 0)`: a bare `(ref == 0) & flag`
