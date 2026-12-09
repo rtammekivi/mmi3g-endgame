@@ -680,6 +680,14 @@ constant loads instead of the draft's.
   with the separate `idx` (`out[idx]`, `out[idx + 1]`, `idx += 2`). The `toa` switch needs `int t` (signed `cmp/gt`).
   volatile `lo`/`hi`, a `nib[2]` array, and separate arrays for the low (slot 12) and high nibble (slot 1) with
   `d[0] = e[0]` after the loop tried.
+  Round a32 (out/wip/unpark-pss-a32/SmsPdu_DecodeAddress.c, 77 raw, 28 aligned): rewritten from Ghidra. The case
+  bodies go 0xf0 (strcpy), 0xd0, 0x90 like the original's blocks, with `break`s to one `out[idx] = 0`; an `unsigned
+  char i` declared before `lo` gives the frame slots (p 4, i 8, lo 12), `hi = b >> 4; nib[1] = hi;` in the loop and
+  `nib[0] = lo` after it the slot 1/0 stores, and `out[idx]`/`out[idx + 1]`/`idx += 2` with two separate `== 0xf`
+  breaks the converter reload per iteration. Left: the original spills `lo` as a byte (`mov.b` to slot 12, reloaded
+  and `extu.b` into r9 for the call and the test) where ours spills the promoted SImode `lo`; `out + idx + 1`
+  becomes a loop giv in ours (`out[idx++]` twice instead puts `out + idx` in r8 across the call, 82). An `lo[1]`
+  array, a volatile `lo` and `nib[0]` as the low nibble are 84-133.
 - DialUp_GetGPRSContext (08161f20, C in out/wip/pss-r5c, 323 of 440 halfwords, 12 bytes short): `AT+CGDCONT?`
   over `/dev/<device>`, then two passes per `+CGDCONT: ` line (pass 1 sizes and reallocs the 24-byte entry array
   with its strings behind it, pass 2 fills it). Control flow and the two `switch (field)` (jump table for the field
