@@ -102,12 +102,12 @@ int gl_dev_span(gl_Dev *d, int a, int b, unsigned int c, volatile unsigned int e
         *start += l;
     }
     e -= c;
-    { register unsigned int s __asm__("r1") = *start + e; register unsigned int *p __asm__("r0") = end; __asm__("" : "+r" (s)); *p = s; }
+    { register unsigned int s __asm__("r1") = *start; register unsigned int ee __asm__("r14") = e; __asm__("" : "+r" (ee)); s += ee; register unsigned int *p __asm__("r0") = end; __asm__("" : "+r" (s)); *p = s; }
     return 1;
 
 }
-        *start = qa + c;
-        unsigned int l = gl_len_c(gl_media_b(d->get()->media()));
+        { register unsigned int *sp __asm__("r7") = start; register unsigned int v __asm__("r3") = qa + c; __asm__("" : "+r" (sp), "+r" (v)); *sp = v; }
+        unsigned int l = gl_len_c(gl_media_b(({ gl_Sink *g_ = ({ gl_Src *o_ = (gl_Src *)((char *)d + 4); register gl_Src *ro_ __asm__("r4") = o_; register void **vt_ __asm__("r5") = *(void ***)o_; ((gl_Sink *(*)(gl_Src *))vt_[2])(ro_); }); register void **mv_ __asm__("r4") = *(void ***)g_; __asm__("" : "+r" (mv_)); ((int (*)(gl_Sink *))mv_[6])(g_); })));
         { register unsigned int s __asm__("r1") = *start + l; register unsigned int *p __asm__("r0") = end; *start = s; register unsigned int dc __asm__("r2") = e - c; __asm__("" : "+r" (dc)); s += dc; __asm__("" : "+r" (s)); *p = s; }
         return 1;
 
