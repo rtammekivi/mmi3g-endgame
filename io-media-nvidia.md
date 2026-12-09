@@ -154,6 +154,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (192-193) and the flipped `nv_sem_get` test (614) do not help. `nv_sem_unget` written into both arms of the
   `err == 1002` test (231), an empty then-arm on the `nv_parse_id` test (192) and the `nv_sem_count` test
   duplicated into the parse-failure arm (343) don't either.
+  The trace init's `_Znaj` result held in r0 with an asm use (`register char *b __asm__("r0")`, the capture start fix)
+  in any order of the four init stores stays at 192 (other pins r1-r7 too).
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -221,6 +223,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   A reference local for the mixer, a `ret` local, an empty then-arm on `running` (99) and `else fill = 0` (565)
   do not help; nor do the two bar-rect `set_a`/`set_b` pairs as one `goto` tail (385) or empty then-arms on the
   `shown` and `sink` tests (99).
+  Empty-asm dummy chains (`register int z __asm__("rN")`, r0-r7, def/use over every statement pair of the first
+  block) give 107 or worse.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
@@ -819,6 +823,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   first CDB stores (114-131) and a `memset` call (88) do not give a block-0 pseudo r4; nor do a `d0` parameter
   with `d = d0` and `cdb[0]` stored through `d0` or a `d0->pt.cdb` local (121-135), `cdb[0]` through a
   `(char *)d + 96` cast (111) or stored right after the `memset` (120).
+  `cdb[0]` through an r4-pinned pointer (with or without an asm launder, 111-112) or an r4-pinned copy of `d` (88)
+  don't either.
 - `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 181 of 544 halfwords,
   ~46 register-normalized instructions, from 234/~80): the hoisted `this + 60/67/80/112` spill slots now match.
   The parameter is `self0`, copied to `self` after `int n, ok, good, r;` at the top, which moves `self`'s pseudo
@@ -1553,6 +1559,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   r1 older than r12 or r14 older than r0 on entry would match; both come from the `out:` block, whose code already
   matches. `int &k`/`int *k` (82), `k` between `p` and `fn` (10), a `vt` local, `this->`, a `NvPtr &` local (6), a
   member getter (10) and `p->SetCss` forms (9) don't do better.
+  Empty-asm dummy chains over the `out:` tail (r0-r3/r12/r14, volatile uses 10+, uses as an output on `p` or
+  `fn` 6+) don't either.
   Before: `long`/`unsigned` on `m_x1c` or the parameter, a `k` local before the call (spilled to its own slot,
   frame `#-80`, 86), `m_x1c != 0` (45), a pointer to member (328) and `throw()` on `SetCss` (16).
 
