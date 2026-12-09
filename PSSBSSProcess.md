@@ -449,7 +449,7 @@ rounds, counted from the entries and from the job lists, score files and drafts 
 (`rcount.py`, `tag.py`), reach 3. DeviceData_Init stays untagged: its draft never compiled, so the sweeps that list
 it scored nothing; it was not started this round.
 
-- **Hard-parked.** Rounds pss-low11, a16, a17, a19, a28, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43. DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
+- **Hard-parked.** Rounds pss-low11, a16, a17, a19, a28, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43, hp31. DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
   in r12 and reloads `str` as `@(r0,r14)`, ours cse's `&str` and `&slen` into callee-saved registers and spills `i`
@@ -466,6 +466,13 @@ it scored nothing; it was not started this round.
   recompute both addresses per pass (raw 593 to 420) but still spills `i` (frame 120) and splits the bottom test
   with `cmp/pl`; `do`/`while`, a `count != 0` guard and a volatile `str` are 106-118. The r9/r10 swap of `m` and
   the info pointer from +0x160 on is untouched.
+  Round hp31 (out/wip/unpark-hp31/DataAccess_Init.c, 94 aligned): `m->pb = 0;` belongs to DataAccess_Init, just
+  before the `sDataAccess_CheckDefValues(m, cfg)` call, not to the inlined function: the store then uses the loaded
+  `m` (`mov.l @r12,r1; add r1,r8`) and the inline parameter is the original's separate copy (`mov r1,r9`), which also
+  fixes the `m` r9/r10 swap (101 to 94 with VCardDyn_Init's `for (i = 0; (ret != 1) & (count > i); i++)`). The
+  drafts' `*&i = 0` makes `i` addressable (an ADDRESSOF `reg/s`), which is the frame-120 spill; without it `i` (6
+  refs, length 134) loses r12 to two loop address pseudos (4/56, 4/60) that the original recomputes in r2. Launders
+  on `m` and the goto loop forms are no better.
 - **Hard-parked.** Rounds a23, a24, a40, a41, a42, a43. sDataAccess_Common_RespCB (08064738, 1882 of 1906 halfwords, ~500 op lines): a strcmp
   chain over 13 system call names. Frame (`char buf[200]` at 0, the handlers' address-taken locals in chain order,
   `ret` spilled to 0x13c last) matches with the result handlers (IrmcPull, PbftpPull, the aborts, ServiceWrite,
