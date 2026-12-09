@@ -84,11 +84,10 @@ static inline int nv_dmx_need_ctl(NvDemux *d, int n)
 {
     NvDmxCtl *c = d->ctl;
     int r = 0x8000000a;
-    if (__builtin_expect(c != 0, 0)) {
+    if (__builtin_expect(c != 0, 0))
         r = c->vt->need(c, d->h, n);
-        if (__builtin_expect(r == 1, 1))
-            d->need = n;
-    }
+    if (__builtin_expect(r == 1, 1))
+        d->need = n;
     return r;
 }
 

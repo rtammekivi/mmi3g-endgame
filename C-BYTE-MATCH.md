@@ -1625,6 +1625,11 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   no pointer local and no MEM_EXPR path to share. Then drop the hard-register dummies that got the draft close: an r0
   dummy live across the store keeps reload off the `@(r0,r15)` slot load (io-media-nvidia `nv_ipc_capture_acquire.cc`,
   11 to 0 with both dummies gone).
+- **A `clrt` on one path into a join that tests T without a compare**: gcse's jump bypassing. A join block holding
+  only `T = (r == K); bt` whose predecessor sets `r` to a constant gets that edge redirected past it, with the
+  compare copied onto the edge (folded to `clrt`). Write the test after the branch that sets the constant, not inside
+  the other arm: `r = ERR; if (c) r = f(); if (r == 1) ...` (`-dG` prints `JUMP-BYPASS`; io-media-nvidia
+  `nv_dmx_parse_hdr.cc`, 25 to 0).
 - **`mov #6,rN; shld rN,rX` for a constant shift**: the count is an `int` local (`int s = 6; cdb[10] = agid << s;`);
   a literal count expands to `shll8; shlr2` or `shll2` steps. Such a count local also moved the other cdb stores and
   a constant held in a callee-saved register across a `memset` call into place, once every cdb store sat after the

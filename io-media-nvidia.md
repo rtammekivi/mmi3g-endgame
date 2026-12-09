@@ -662,18 +662,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   flat init of ~50 fields; the original saves r8-r12 and uses three zero registers. Source in its emitted store order is
   closest (221 normalized lines).
   AVI parse/index (`nv_dmx_parse.cc`, `nv_dmx_idx_*.cc`): ctl 0x46c, need 0x470, state 0x474, rate 0x48c, dur 0x49c,
-  idx 0x93c (20-byte entries), per-stream lists 0x958-0x978; the ctl-seek helper is a `static inline` per file. Parked in
-  `src/io-media-nvidia/park/`: `FUN_08114120` (header, `nv_dmx_parse_hdr.cc`): the null-ctl path of the inlined need
-  folds `r == 1` to `clrt` in the original, and the ctl path jumps to the shared `bt` with T still set by the
-  inline's own compare (early-return inlines, a `bool` need with `int &r` or `bool &one`, expect on either test and
-  the single `-f` flags don't help); `FUN_08114280` (`nv_dmx_idx_seek.cc`): d/s swap r8/r9 and an extra r12
+  idx 0x93c (20-byte entries), per-stream lists 0x958-0x978; the ctl-seek helper is a `static inline` per file. The
+  need inline (`nv_dmx_parse_hdr.cc`) tests `r == 1` after the `if (c)` call, outside it. Parked in
+  `src/io-media-nvidia/park/`: `FUN_08114280` (`nv_dmx_idx_seek.cc`): d/s swap r8/r9 and an extra r12
   for the 0x8fc base; `FUN_081144a0` (`nv_dmx_idx_merge.cc`): ~110 lines, loop counter register and copy scheduling.
   `FUN_081148e0` (6848 bytes, still no draft): the AVI header parser, chunk by chunk through `RIFF`, `LIST`, `avih`,
   `strh` (`vids`/`auds`), `strf`, `dmlh`, `JUNK`, `movi`, `idx1`, `indx` and `ix00`/`ix01`, reading through
   `nv_dmx_read32` (56 calls), `read16`, `read8` and `read`, with `0x8000000a` for malformed input. `FUN_081163a0`
-  (chunk, `nv_dmx_parse_chunk.cc`, 248/640): the same `clrt`
-  (no inline or caller form of the need test gives it: the original's join block has no compare, T comes from each
-  path), then d in r10 and the 0x43c base in r9 against ours r9/r8, and the counter `x92c` reloaded for its
+  (chunk, `nv_dmx_parse_chunk.cc`, 217/640): the header's need inline gives the `clrt` join; left: `x478` in
+  r9 and the 0x43c base in r8 where the original has r8/r9 (an `int`/`unsigned` `n` local and an `unsigned`
+  parameter don't swap them), and the counter `x92c` reloaded for its
   `> lim` test (only a volatile read gives the reload). The stream clocks are an inline `nv_dmx_ts(d, i)` over
   `cnt[i] * rate[i]`: its unfolded `d + 4` index matches.
   `FUN_081168e0` (seek: per-stream target frames, keyframe search in the index, matching audio chunk, ctl seek;
