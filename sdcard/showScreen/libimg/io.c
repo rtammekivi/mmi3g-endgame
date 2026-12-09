@@ -302,22 +302,25 @@ static int io_stream_ctl(void *ctx, int cmd, void *arg)
         case 1: {
             size_t *size = arg;
 
-            if ((n = *size) != s->bufsize) {
-                *size = s->bufsize;
-                if (s->buf != NULL) {
-                    if (n < s->pos && io_stream_flush(s) != 0)
+            n = *size;
+            do {
+                if (n == s->bufsize)
+                    return 0;
+            } while (0);
+            *size = s->bufsize;
+            if (s->buf != NULL) {
+                if (n < s->pos && io_stream_flush(s) != 0)
+                    return -1;
+                if (n != 0) {
+                    if ((p = realloc(s->buf, n)) == NULL)
                         return -1;
-                    if (n != 0) {
-                        if ((p = realloc(s->buf, n)) == NULL)
-                            return -1;
-                        s->buf = p;
-                    } else {
-                        free(s->buf);
-                        s->buf = NULL;
-                    }
+                    s->buf = p;
+                } else {
+                    free(s->buf);
+                    s->buf = NULL;
                 }
-                s->bufsize = n;
             }
+            s->bufsize = n;
             break;
         }
         case 2:
