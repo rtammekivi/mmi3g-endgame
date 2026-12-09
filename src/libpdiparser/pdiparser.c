@@ -1623,7 +1623,7 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
     return -1;
 }
 
-static __inline__ int PDI_ScanParam(char *p, int n, char **name, char **pos, int *len, PDIValue *v, int *textlen, int *namelen, char **text)
+static __inline__ int PDI_ScanParam(char *p, int n, char **name, int *len, PDIValue *v, int *textlen, int *namelen, char **text, char **pos)
 {
     int i = 0;
 
@@ -2040,7 +2040,7 @@ static __inline__ int PDI_ScanValue(int n, char *p, char **text, int *textlen, c
     return -1;
 }
 
-static __inline__ int PDI_ScanQpValue(int *len, char **pos, char *p, int n, char **text, int *textlen)
+static __inline__ int PDI_ScanQpValue(int *textlen, int *len, char **pos, char *p, int n, char **text)
 {
     int lines = 0;
     int i = 0;
@@ -2048,6 +2048,7 @@ static __inline__ int PDI_ScanQpValue(int *len, char **pos, char *p, int n, char
     int soft = 0;
     int eq = 0;
     int wait = 0;
+    int esc = 0;
 
     if (text == NULL || textlen == NULL || pos == NULL || len == NULL)
         return -2;
@@ -2072,13 +2073,18 @@ static __inline__ int PDI_ScanQpValue(int *len, char **pos, char *p, int n, char
             break;
         case '\n':
             (*textlen)++;
-            lines++;
-            if (cr == 1)
-                soft = 0;
-            else
+            if (esc == 0)
                 soft = 1;
-            cr = 0;
-            wait = 1 - eq;
+            if (cr == 1) {
+                lines++;
+                cr = 0;
+                soft = 0;
+            } else {
+                lines++;
+                cr = 0;
+            }
+            wait = 1;
+            wait -= eq;
             break;
         case '=':
             eq = 1;
@@ -2086,6 +2092,7 @@ static __inline__ int PDI_ScanQpValue(int *len, char **pos, char *p, int n, char
             break;
         default:
             cr = 0;
+            esc = 0;
             eq = 0;
             (*textlen)++;
             break;
@@ -2409,7 +2416,7 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
                 link = &node->values;
             if (PDI_NewValue(link) < 0)
                 return -2;
-            r = PDI_ScanParam(p, n, &(*link)->name, pos, len, *link, &(*link)->len, &(*link)->namelen, &(*link)->text);
+            r = PDI_ScanParam(p, n, &(*link)->name, len, *link, &(*link)->len, &(*link)->namelen, &(*link)->text, pos);
             if (r < 0)
                 return r;
             if ((*link)->type == 1 && PDI_Equal((*link)->text, (*link)->len, "QUOTED-PRINTABLE", 16) == 0)
@@ -2483,7 +2490,7 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
     } else if (qp == 0) {
         r = PDI_ScanValue(n, p, &node->text, &node->len, pos, len);
     } else {
-        r = PDI_ScanQpValue(len, pos, p, n, &node->text, &node->len);
+        r = PDI_ScanQpValue(&node->len, len, pos, p, n, &node->text);
     }
     if (begin != 0 && PDI_TrimLeft(node->text, node->len, (const char **)&node->text, &node->len) < 0)
         return -2;

@@ -346,6 +346,8 @@
   Now 3684: `ScanQpFold`'s `i >= room` exit is `goto full;` with `full:` after the final `return -1` (the original
   places that block after the `lines == 1` one; loop.c had moved it before), and `ScanFold`'s exit stores in the
   order `textlen`, `pos`, `len`.
+  Now 3711: the `esc` form of `ScanQpValue`'s `'\n'` case below (`int esc = 0;` declared last, `esc = 0;` before
+  `eq = 0;` in `default`), then `ScanQpValue(textlen, len, pos, p, n, text)` and `ScanParam(..., text, pos)`.
   `ScanQpValue`'s `'\n'` case is `ScanQpFold`'s form in the original, with an `esc` that is only ever 0 (`tst r0,r0`
   on a `mov #0,r0` reload of its constant equivalence); that gives the original's blocks there but scores 3665 (the
   locals' slots then differ: the original's order is `cr, soft, lines, eq, wait`).
