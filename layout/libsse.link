@@ -82,6 +82,7 @@ object free_all2 .text 0002722c 000272d0
 object call_27180 .text 000272d0 00027308
 object copy_info .text 00027308 00027350
 object null_check .text 00027404 0002741c
+object release_obj2 .text 0002755c 00027620
 object field_ptr_18 .text 000277e0 0002780c
 object field_ptr_9c .text 00028b44 00028b74
 object release_slots .text 00028f34 00028fdc
