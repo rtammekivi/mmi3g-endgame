@@ -1630,6 +1630,11 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   compare copied onto the edge (folded to `clrt`). Write the test after the branch that sets the constant, not inside
   the other arm: `r = ERR; if (c) r = f(); if (r == 1) ...` (`-dG` prints `JUMP-BYPASS`; io-media-nvidia
   `nv_dmx_parse_hdr.cc`, 25 to 0).
+- **A bitfield-word store the original issues after independent ALU work** (`and r10,r14` before `mov.l
+  r10,@(12,r13)`, ours stores first): GCC 3.3's bitfield read-modify-write MEMs get alias set 0, so every later load
+  depends on the store and raises its priority; a union with an `unsigned` word is still set 0. Write that store as
+  a mask through a cast, `unsigned w = *(unsigned *)((char *)h + 12) & ~(1u << 25); *(unsigned *)((char *)h + 12)
+  = w | v;` (io-media-nvidia `nv_ac3_hdr_parse.cc`, 30 to 0).
 - **`mov #6,rN; shld rN,rX` for a constant shift**: the count is an `int` local (`int s = 6; cdb[10] = agid << s;`);
   a literal count expands to `shll8; shlr2` or `shll2` steps. Such a count local also moved the other cdb stores and
   a constant held in a callee-saved register across a `memset` call into place, once every cdb store sat after the

@@ -75,7 +75,7 @@ int nv_ac3_hdr_parse(nv_ac3_hdr *const h, unsigned char *const buf)
             h->surmixlev = p.bits(2);
         if (h->acmod == 2)
             h->dsurmod = p.bits(2);
-        h->lfeon = p.bits(1);
+        { unsigned v = (p.bits(1) & 1) << 25; unsigned w = *(unsigned *)((char *)h + 12) & ~(1u << 25); *(unsigned *)((char *)h + 12) = w | v; }
     } catch (int) {
         return 0;
     }
