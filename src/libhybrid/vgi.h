@@ -207,7 +207,7 @@ extern void vgiSetError(VGIContext *ctx, int error) __asm__("FUN_0002521c");
 extern int vgiIsAligned(const void *p, int align) __asm__("FUN_00025236");
 extern int vgiIsPath(VGIContext *ctx, VGPath path) __asm__("FUN_0002b86c");
 extern int vgiIsPaint(VGIContext *ctx, VGPaint paint) __asm__("FUN_0002b8b0");
-extern VGIPath *vgiPathObject(VGPath path) __asm__("FUN_00031570");
+extern VGIPath *vgiPathObject(VGPath path);
 extern int vgiPathLength(VGIPath *p, void *cache, int start, int n, float *length) __asm__("FUN_00033f3c");
 extern int vgiPointAlongPath(VGIPath *p, void *cache, int start, int n, float distance, float *point,
     float *tangent) __asm__("FUN_00033fd4");
