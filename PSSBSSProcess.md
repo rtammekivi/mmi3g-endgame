@@ -855,13 +855,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   call and a `cmds` variable don't move it.
   Rebuilt (unpark-pss-b20): 3 aligned lines, the SieHfp_InitSeqDone Cnmi block inside `pin == 2 && pin != st`,
   else `TestBit(flags, 19)` clears it and cancels the CLCC query; then SetParam7(pin) and SetParam27(1).
-- SieHfp_UrcSdbr (08189d14, C in out/wip/unpark-pss-b20/SieHfp_UrcSdbr.c): `default: e.type = 0` reuses the known-zero result of
-  `GPhoneParse_Char(p, status, '(')` (one more spill slot, two delay slots change); the original loads a fresh
-  `mov #0,r1`. Return types, casts, `> 0`, a saved result and an early `e.type = 0` don't fix it.
-  Rebuilt (unpark-pss-b20, 27 aligned lines): `req`/`par` (h+0xc/h+0x58, swapped for h->req/h->param when the
-  job is running) must be declared before `type = 0` and `char buf[161] = ""` (after them: 53). Left is the
-  issue above: the `(` result spilled to 0x18c for the default store, frame 0x194 against 0x190.
-  `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks` and `-fno-rerun-cse-after-loop` are 55-92.
 - Psc_UrcPpbl (081855d4, C in out/wip/pss-high-r5): 16 halfwords, prologue order only: the original loads the memset
   address into r9 before computing and spilling `slot = d+0x94`, and stores the spill after the `cs[0]` byte. The
   `slot` assignment at every position before the `(` parse (plain or through a block-local) is 16 or worse (after
