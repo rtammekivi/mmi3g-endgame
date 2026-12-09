@@ -320,6 +320,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `struct { unsigned char v; } i;` (QImode, never promoted). With it the plain `while` loop matched, where
   the word-slot draft needed `goto` loops and wrappers to get close (io-media-nvidia `mfs_set_param` in
   `mediafs_2wire_input.c`).
+- **Byte spill slot (3.4) from a switch on a load**: a `mov.b` store of the loaded byte to a frame slot, `exts.b`
+  for the compares and a later `mov.b` reload for `*last = ...` is no local at all: `switch (p[i])` with `*last =
+  p[i];` keeps the byte a QImode temporary. A `char c = p[i];` local is promoted to SImode and spills to a word
+  slot that it shares with other pseudos spilled from the same hard register (PDI_ParseLines `NextParam`).
+- **Dead register sets kept**: a variable the original sets in two arms and never reads (`mov #1,r4` in one case,
+  `mov #0,r4` in another) survives a test whose arms are identical: `if (cr == 1) { lines++; cr = 0; } else {
+  lines++; cr = 0; }`. Flow sees `cr` read, and flow2's crossjump merges the arms and drops the test after
+  allocation. It only works when `cr` gets a hard register; spilled, the arms' reload registers differ and the
+  test stays (PDI_ParseLines).
 - **Raw byte reused after a redundant `exts.b`**: `mov.b @(r0,r8),r1; exts.b r1,r0; cmp/pz r0`, then `extu.b r1`
   and a `mov.b r1` store from the raw load (ours: both from r0), is the same one-member struct in a register:
   `struct { char c; } s; s.c = in[i];` with `s.c < 0`, `(unsigned char)s.c` and `buf[0] = s.c` (a promoted
@@ -1802,6 +1811,11 @@ neighbours' plain flags too, then combine the shapes. nv_ps_stream_deliver.cc sa
 `buf` apart, so `end = buf + size` reuses `buf`'s register and `p` takes r8) gave 25, and with `n += (p - local) -
 cnt` and the `__builtin_expect` dropped it matched, where each of those alone was 51-64.
 
+- **Case order**: `case` bodies are emitted in source order whatever the decision tree tests first, and the
+  order moves register allocation in the whole function. Read it off the original's body layout (the targets of
+  the decision tree's `bt`s, sorted by address; a case whose body is only a crossjumped tail has no position). A
+  sweep over the permutations of each `switch`'s case groups is a weaker guide in a function far from matching:
+  in PDI_ParseLines it found the layout's order for some scanners and scored others' wrong orders higher.
 - **A `bf` whose slot ours leaves to an annulled fall-through insn** (`bf; add #-8,r15` against the original's `bf.s;
   mov r10,r5`) can be ce1 hoisting the `return 1` arm's constant: `-fno-if-conversion` keeps that block apart and dbr
   then fills the slot like the original (Unidb_GetTable). Annul-true fills show as a plain `bf` with the insn after it.
