@@ -1045,23 +1045,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   spills `list`, keeps the word end as an `int` offset (`mov r14,r10; add r12,r10` per reset) and gives `p` r10,
   `q` r11. An `int` end spills the offset instead of `list`; a `char *` end spills `list` but swaps `p`/`q`. `||` vs
   separate null checks, declaration orders and `ret &=` tried.
-- sdap_event (081df560, 2392 bytes, C and a sdap.h copy in out/wip/sdap_event; the SDAP search-result callback
-  `(struct sdap_msg *m, unsigned idx)`, a switch on `m->type` 1..6: 1 link setup (the btcli_chEvent link block) and
-  first search, 2 timeout/retry, 3 close and free of the `f4dc`/`f51c` UUID copies, 4 the result PDU walk per `f98`
-  state (`sdp_parse` 08210e70, a collect loop for type 1 and 9 items inlined twice, `sdp_parse2` 08210910,
-  `sdap_sendNext`/`sdap_sendRequest`), 5 error, 6 appends `m->len` bytes to `padcc` up to 0x400). The draft's
-  frame (36, `ev` a 24-byte struct), case order, call sequence and case 1 match in shape; 1000 of 1180 halfwords
-  differ, mostly register naming. The original holds `m` in r8 and `idx` in r12 and mixes `sdap_conns[idx].x`
-  recomputation (`mul.l` per access) with a `&sdap_conns[idx]` pointer in r10 plus the offset in r13 in case 4; the
-  draft writes `sdap_conns[idx]` everywhere and ends up with `m` in r11 and info/link/addr one register high.
-  Not tried: pointer locals per case, `m` copies, asm uses for allocation priority.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing
-  (336 aligned lines); the per-case pointer locals are still untried.
-  Retry (unpark-pss-b18): a `struct sdap_conn *c = &sdap_conns[idx];` local per case (each of cases 1-6 alone,
-  4+5, 1-4, all) is worse in every form (full compare 398 lines base, 404-599 with the locals).
-  Retry (unpark-pss-b19, out/wip/unpark-pss-b19/sdap_v.c): sdp_listFree, sdp_list2Free, sdp_uuidFree and
-  sdp_refFree return `int` in their C units; declared so the draft goes from 336 to 323 aligned lines. Its four
-  jump tables match the original's.
 - MtagPlugin_Start (080a6ac4, C in out/wip/pss-r2d-MtagPlugin_Start.c, 1 halfword): the table setup is an inline
   helper with its own `ret` (r11), called from `int ret = 0; if (state != 0) ret = 4; else { ret = helper(); if (ret
   != 0) state = 0; else state = 1; } return ret;`. The outer `ret` is the prologue's `mov #0,r0` that the helper's

@@ -19,6 +19,34 @@ struct sdap_list {
     struct sdap_attr *items;
 };
 
+struct sdp_list2 {
+    unsigned short count;
+    unsigned *items;
+};
+
+struct sdp_ref {
+    struct sdap_uuid *u;
+};
+
+struct sdp_val {
+    int f0;
+    union {
+        struct sdap_uuid *uuid;
+        struct sdp_ref *ref;
+    } p;
+};
+
+struct sdp_item {
+    unsigned short type;
+    unsigned short pad[3];
+    struct sdp_val *val;
+};
+
+struct sdp_list {
+    unsigned count;
+    struct sdp_item *items[1];
+};
+
 struct sdap_conn {
     int state;
     char pad4[0x88];
@@ -29,19 +57,19 @@ struct sdap_conn {
     unsigned f9c;
     char fa0[0x14];
     int fb4;
-    int fb8;
+    unsigned fb8;
     int info;
     char *fc0;
     char *fc4;
     char *fc8;
     char padcc[0x400];
     int f4cc;
-    int f4d0;
-    int f4d4;
-    int f4d8;
-    int f4dc[15];
+    struct sdp_list2 *f4d0;
+    unsigned f4d4;
+    unsigned f4d8;
+    struct sdp_ref *f4dc[15];
     unsigned short f518;
-    int f51c[15];
+    struct sdap_uuid *f51c[15];
     unsigned idx;
     struct sdap_list *list;
 };
