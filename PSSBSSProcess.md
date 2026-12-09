@@ -116,17 +116,16 @@ ECALL one after it `Ecall_`.
 Functions tried and left in asm, with what differs and what was ruled out. Their near-miss C is in `out/wip/` unless
 noted. Halfword and line counts are the size of the difference.
 
-A sweep of k empty `__asm__ volatile ("")` (k 1-16) after every statement, two greedy rounds, ran over the drafts from
-DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB to GPhoneTask_Process. Gains (raw halfwords) are noted per entry, with
-the drafts in out/wip/unpark-a4; no change for DmlMgr_..._SysCallRegisterDmlServiceCB, sDmlMgr_IdentifyDevice,
-sNetAccess_UpdateThread, PCtrl_BssHfpRemoteFeaturesGet_Call, PB_GcfMsgMgr_Call_GetStorageTypesCB,
-RcssMsgReceive_SmsReadStorages, sPhone_Callback, SIMClient_callback and Sermux_Receive, and at
-most 1-4 for AT_strtoul, PB_GcfMsgMgr_Call_GetPhonebookCB, sNetAccess_RecvSermuxPorts, sPhonebook_BckGrndDwnldStorage,
-AbProfileGetInfo and GPhoneSrv_SyncLines.
+A sweep of k empty `__asm__ volatile ("")` (k 1-16) after every statement, two greedy rounds, ran over the drafts
+from DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB to GPhoneTask_Process. Gains (raw halfwords) are noted per entry,
+with the drafts in out/wip/unpark-a4; no change for DmlMgr_..._SysCallRegisterDmlServiceCB, sDmlMgr_IdentifyDevice,
+sNetAccess_UpdateThread, PB_GcfMsgMgr_Call_GetStorageTypesCB, RcssMsgReceive_SmsReadStorages, sPhone_Callback,
+SIMClient_callback and Sermux_Receive, and at most 1-4 for AT_strtoul, PB_GcfMsgMgr_Call_GetPhonebookCB,
+sNetAccess_RecvSermuxPorts, sPhonebook_BckGrndDwnldStorage and GPhoneSrv_SyncLines.
 
 Round a6 ran gen.py's `usek:` mode (k = 1-6 uses of one variable, with and without a barrier, after every
 statement, each parameter and top-level local in turn; out/wip/unpark-pss-a6/usek) over the closest drafts. No
-change for sDmlMgr_IdentifyDevice, PCtrl_BssHfpRemoteFeaturesGet_Call, PB_GcfMsgMgr_Call_GetStorageTypesCB,
+change for sDmlMgr_IdentifyDevice, PB_GcfMsgMgr_Call_GetStorageTypesCB,
 DataAccess_SCResponse_BssServiceWriteCB, RcssMsgReceive_SmsReadStorages, sPhone_Callback and Sermux_Receive;
 sNetAccess_UpdateThread (lines up to the msleep) only refinds the stored 2-halfword `result` use. Gains in aligned
 lines, none a match: AT_strtoul 14 to 10 (uses of `base` and `nptr`, but 224 halfwords), SIMClient_callback 11 to 10,
@@ -144,11 +143,10 @@ Round a8 shaped the large Ghidra drafts into house-style C (out/wip/unpark-pss-a
 of big switches"): sPhone_ProcessResponseNOK matched, sNetAccess_ProcessThread went from 311 to 229 aligned lines.
 
 Round a9 tried `__attribute__((pure))` and `const` on every non-void callee of each draft (one at a time, then
-greedily combined, with and without `-fno-if-conversion`) and a two-flag sweep over the drafts under 120
-halfwords. Besides the matches, only RcssMsgReceive_AbProfileGetInfo moved (below); a `pure` that helps by deleting
-an unused call does not count. `-fno-if-conversion` alone lowers fbusTransport_Process (210 to 144 aligned),
-VCard_ProcessThread (163 to 155), PB_GcfMsgMgr_Call_GetPhonebookCB (102 to 95) and AT_Process (56 to 50, 36 with
-`-fno-regmove`).
+greedily combined, with and without `-fno-if-conversion`) and a two-flag sweep over the drafts under 120 halfwords. A
+`pure` that helps by deleting an unused call does not count. `-fno-if-conversion` alone lowers fbusTransport_Process
+(210 to 144 aligned), VCard_ProcessThread (163 to 155), PB_GcfMsgMgr_Call_GetPhonebookCB (102 to 95) and AT_Process
+(56 to 50, 36 with `-fno-regmove`).
 
 Round a10 rescored every draft from the start of this list to bt_l2chEvent with `-fno-if-conversion` (aligned lines)
 and re-ran the flag/expect/asm sweeps under it (drafts and `.best.flags` in out/wip/unpark-pss-a10). Gains, flag
@@ -170,27 +168,21 @@ halfwords; btlink_devctl with `return` in case 0 fixes its tail but breaks the `
 Round b9 rescored the drafts from SapDrv_Process on against the current headers (out/wip/unpark-pss-b9/bscore.py
 with list.txt): apart from those noted per entry, all are where their notes put them.
 
-Round a11 (drafts in out/wip/unpark-pss-a11): RcssMsgReceive_AbProfileGetInfo 76 to 20 aligned (98 halfwords) with an
-index loop `info.entry[i]` over the list instead of an entry pointer and `int r = 3; if (ok == 0) r = 0;` at the
-tail; left are the loop's constant registers (the original makes 0x35c in r9 early, `add #16` for 0x36c, r8+8 for
-0x360), a `mov r14,r6` slot and a pool nop; flags, asm runs, asm uses of the `&xxxL` locals and volatile accessL do
-not help, dropping `pure` costs 144. sPhone_Callback 8 to 4 halfwords with a laundered zero shared by the dial stores
-(`int z = 0; __asm__ ("" : "+r" (z));`); left the pos/arg store order and the count loop's `add #1,r4`.
-VCard_GcfMsgMgr_Call_RecvGetDataCB 48 to 40 aligned with the `(plus base k)` state test. btlink_devctl: two 13-aligned halves, case0.c (no `return ret` in the pair connect arm, an
-`__asm__ ("" : : "r" (ret))` before the final return: case 0 right, the loop's `return -1` block misplaced) and
-case1.c (the connect arm keeps `__asm__ ("" : : "r" (ret)); return ret;`: case 1 right, but case 0's join no longer
-crossjumps into case 2's `mov r0,r9` tail); no form found that has both. No gain for sNetAccess_UpdateThread
-(`o`/`m` copies, asm placements on `n`), sDmlMgr_IdentifyDevice (`acquired = 1` forms) and bt_hciReqFind (type byte
-locals: raw 41 but aligned 29). NetAccess_Init, sPhone_ResponseCallback and sNetAccess_NADPowerThread were not
-reached.
+Round a11 (drafts in out/wip/unpark-pss-a11): sPhone_Callback 8 to 4 halfwords with a laundered zero shared by the
+dial stores (`int z = 0; __asm__ ("" : "+r" (z));`); left the pos/arg store order and the count loop's `add #1,r4`.
+VCard_GcfMsgMgr_Call_RecvGetDataCB 48 to 40 aligned with the `(plus base k)` state test. btlink_devctl: two
+13-aligned halves, case0.c (no `return ret` in the pair connect arm, an `__asm__ ("" : : "r" (ret))` before the final
+return: case 0 right, the loop's `return -1` block misplaced) and case1.c (the connect arm keeps `__asm__ ("" : : "r"
+(ret)); return ret;`: case 1 right, but case 0's join no longer crossjumps into case 2's `mov r0,r9` tail); no form
+found that has both. No gain for sNetAccess_UpdateThread (`o`/`m` copies, asm placements on `n`),
+sDmlMgr_IdentifyDevice (`acquired = 1` forms) and bt_hciReqFind (type byte locals: raw 41 but aligned 29).
+NetAccess_Init, sPhone_ResponseCallback and sNetAccess_NADPowerThread were not reached.
 
 Round a12 (drafts in out/wip/unpark-pss-a12, with psweep.py: a greedy pair-move sweep over every brace block, scored
-by aligned opcode lines). Gains: RcCtrl_GcfMsgMgr_Ctrl_ResetCB 7 to 3 aligned, DmlMgr_..._SysCallRegisterDmlServiceCB
-47 to 45 (the syscall strcpy after `ret = 1`), SmsPdu_DecodeAddress 47 to 45 (`hi = b >> 4` after the first
-converter call), PCtrl_BssHfpRemoteFeaturesGet_Call 7 to 5 (`resp.pData` after `resp.pHfpResult`),
-RcssMsgReceive_AbProfileGetInfo 16 to 15 (`imsiL` advanced after the name strncpy), VCard_GcfMsgMgr_Call_RecvGetDataCB
-40 to 28 (`k` as `register int k __asm__ ("r1") = 0xf0;`, declared after `count`). PB_PhoneRegisterEvents_Call's
-only win moved the resp memset after the resp stores (wrong). No change for Base64_Encode, bt_l2chCfg, bt_hciReqFind,
+by aligned opcode lines). Gains: DmlMgr_..._SysCallRegisterDmlServiceCB 47 to 45 (the syscall strcpy after `ret =
+1`), SmsPdu_DecodeAddress 47 to 45 (`hi = b >> 4` after the first converter call), VCard_GcfMsgMgr_Call_RecvGetDataCB
+40 to 28 (`k` as `register int k __asm__ ("r1") = 0xf0;`, declared after `count`). PB_PhoneRegisterEvents_Call's only
+win moved the resp memset after the resp stores (wrong). No change for Base64_Encode, bt_l2chCfg, bt_hciReqFind,
 PB_GcfMsgMgr_Call_GetStorageTypesCB, sPhonebook_DAPhonebookEntry_EvntCB, fbusl2cTransport_Deinit,
 sDmlMgr_IdentifyDevice, sPhone_ProcessNADPower, sPhone_ReadPhonebookEntryCallback, SIMClient_callback, sdp_deCheck,
 AT_strtoul, Sermux_Receive, AT_Process, bt_lnkReqDrop, sdp_reqValid, sml_b64Encode, btlink_devctl (both halves), bsw
@@ -284,11 +276,15 @@ and sNetAccess_UpdateThread.
   result check tried.
   Asm-run sweep: 154 to 106.
   Flag/expect sweep: no change.
-- VCard_GcfMsgMgr_Call_RecvGetDataCB (0804dc58, C in out/wip/pss-low8, sVCard_Action_RecvGetData inlined): the
-  structure matches. Still different: the `state & 1` test (the original indexes with the base in r0 and ands
-  with 1 in r2), `count` in r1 instead of r7, the second RingBuf_GetCount address hoisted into r7, and the
-  `maxLen == 0` branch's `st = 1` crossjumped into the read path's tail. `!= 1`, a bitfield, a `const` `vc` and
-  four forms of the `min(2 * maxLen, count)` tried.
+- VCard_GcfMsgMgr_Call_RecvGetDataCB (0804dc58, 7 halfwords, C in out/wip/unpark-pss-a13, sVCard_Action_RecvGetData
+  inlined): `if (maxLen * 2 <= count) n = maxLen * 2; else n = count;` keeps `count` in r7 through the min, and its
+  register then serves as the zero for `*pMore = 0` in the `count == 0` arm, which stops that arm crossjumping into the
+  read path (28 aligned lines to 9 halfwords). The locals assigned as statements `obj = 0; count = 0; k = 0xf0;
+  empty = 1; st = 5;` with `k` a top-level `register int k __asm__ ("r1")` give `mov #5,r2`, and an
+  `__asm__ volatile ("")` after them the store order (7). Left: the original issues `mov r8,r12` (the inline's copy
+  of `vc`) right after the count store and puts the `empty = 1` store (`mov.l r5,@(8,r14)`) in the `bf.s` slot of the
+  `state & 1` test; ours issues `mov r8,r12` first and `empty` before the test. All 120 orders of the five
+  assignments with up to two barriers among them, and `empty = 1` inside the `vc != 0` block, stay at 7 or worse.
 - sDmlMgr_IdentifyDevice (0804a190, C in out/wip/pss-low8): 18 halfwords; at the first loop's entry cse takes `ret`'s
   zero in r9 for the `cmp/hi`, so `a` gets r10 and `i` r12 (original r9/r11) and the svc/found stores swap. An inline
   helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried. Two blocks from a
@@ -374,12 +370,6 @@ and sNetAccess_UpdateThread.
   built in registers, which `wbxml_g` declared as a member at 0x87c of an object at `d_083d4550` (smlc) reproduces;
   other paths load the 0x83d4dcc literal. The frame pointer (`mov r15,r14`) comes out of GCC unasked. Tags table rows
   are `{page, tag, pad[2], const char *name}`.
-- RcssMsgReceive_AbProfileGetInfo (0810cff8, C in out/wip/unpark-pss-a9, 167 of 648 halfwords, 76 aligned lines):
-  `RcssEnum_ToValue` `pure`, `-fno-if-conversion` and `if (msg->type == 4) { ok = 0; Error } else { Info; return
-  3; }` fix the registers (`&imeiL` r11, `s` r12, `ok` r13) and the first 394 lines. Left: the list loop. The
-  original keeps the cse'd list addresses (`&profileL` in r3, two in r11/r10, two spilled at 0x378/0x37c) for the
-  `L = L->value` updates, tests `profileL` at the top, and walks `info.entry` from a base register advanced by the
-  entry size each iteration (fields at +12, +13, +63, +103, +0x90, +0x94).
 - AT_Process (08114d48, C in out/wip/unpark-a): control flow matches, 113/140 off in registers: the original has
   `at` r8, `len` r9, `line` r10 and builds `line+1` in a temporary on the `len <= 2` path, so `line` stays live; ours
   increments `line` in place. An if/else chain instead of the switch, a single return, goto vs nesting, line/len
@@ -395,11 +385,6 @@ and sNetAccess_UpdateThread.
   against the mask's 2 over 94), so the mask is rematerialised and every register after it shifts. 25 needs a local
   `lim = 25` set after `cutoff` (a plain constant is not hoisted); a `mask` local, an asm use of it (too strong:
   it outranks `acc`/`flags`), `%` for the limit, inline is*/toupper helpers and the loop/cse flags don't fix the mask.
-- RcCtrl_GcfMsgMgr_Ctrl_ResetCB (0811c670, C in out/wip/unpark-a; sRcCtrl_CtrlResetCallback.c calls it
-  sRcCtrl_ResetEvent): the original copies the parameter to r2 in the prologue for the first `rc->nRcData` test in the
-  closing==1 loop. The rewrite also places the -1 stores differently. Round a12 (3 aligned, `f9c.a = 0` after the
-  `f8c.b`/`f8c.a` stores): only the r2 copy is left; a `p = rc` copy for the tests holds `p` over the whole loop
-  (14), `do`/`while`, `goto` and `for (i = 0; ...)` loops are no closer.
 - RcCtrl_GcfMsgMgr_Event_ServiceConnectCB (0811c974, first draft in out/wip/unpark-a3, 6 halfwords short, 48
   opcode blocks off): a `do { mutex; switch (closing); switch (state) } while (state)` loop over 17 states, with
   sRcCtrl_GetServiceDataPtrByName and RcCtrl_CopyRcModel inlined. The local RcModel is copied from an all-zero
@@ -440,6 +425,14 @@ and sNetAccess_UpdateThread.
   ours stores pos first. Pair and full 720-order sweeps of the six stores, 131 int/long/pointer store-type
   combinations, volatile and `long` pos stores, and z/one pinned to r2/r3 (also 2, the `add #64` moves instead) don't
   change it.
+  Round a13 (out/wip/unpark-pss-a13): the stores carry output dependences in source order (pos is an `int` through
+  `p`, which alias analysis can't separate from `cmd`, and `arg.i` is alias set 0), so the order is the source's;
+  `id, type, arg.i, pos, flags` with z pinned to r2 and the one to r3 gets the stores right. Left: the original
+  issues `add #64,r1` before the pos store. Both have priority 19 (pos feeds the flags store by an output
+  dependence), and sched2's tie-break prefers the store, which does not depend on the `mov r14,r1` just issued; the
+  original's order needs pos not to feed the flags store. Raw `int`/`long`/pointer lvalues and sub-struct pointers
+  for pos, arg and flags, a `long` pos, `cmd` through a pointer, `&p->dial` pinned to r8, and all 120 orders of the
+  five stores over these forms stay at 2 or worse.
 - sPhone_GetWriteError: named by an interrupted wave, but no draft exists in out/wip.
 - sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
   the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
@@ -480,20 +473,6 @@ and sNetAccess_UpdateThread.
 - sPCtrl_Connect (08141828, 3612 bytes, first draft out/wip/unpark-pss-a6/sPCtrl_Connect.c, 1902 vs 1806 halfwords): a 27-state
   machine re-entered through the mode check under the mutex each round; sPCtrl_GetServiceByName inlined. The
   errors of states 1-4 share one Error + PCtrlDump tail, the others one Error tail; ours is 96 halfwords long.
-- PCtrl_BssHfpRemoteFeaturesGet_Call (0814910c, 8 halfwords, C in out/wip/pss-r4): one address-taken local struct
-  `{ req; void *arg5; int ret; } l` gives the frame (56) and the entry copy of the 5th argument; `switch (r)` with
-  `case 0: { register int z __asm__("r1") = 0; l.ret = z; }` gives the `bt.s; mov #0,r1`, and `__asm__ ("" : "+r"
-  (pVersion));` at the top the r10/r11 order. Left: `&l.req` is `mov #40,r4; add r14,r4` (reload of a REG_EQUIV
-  pseudo that cse shares with the `l.result`/`l.ret` stores at the top) where the original has `mov r14,r4; add
-  #40,r4`, and the `pVersion`/`pData` stores swap with it. Separate `req` and `{result, ret}` objects break the frame
-  (102); `&l`, pointer stores and the cse flags don't change it. The `&l.req` form is cse sharing `frame + 40` because
-  `req` is BLKmode in memory; an 8-byte `req` alone is an ADDRESSOF candidate and gets the direct `mov r14,r4; add
-  #40,r4` (purge_addressof runs after cse), so the original probably has `req` separate with the 5th argument and
-  `ret` as spilled pseudos (slots 48/52 in pseudo order). That needs a copy of the stack argument without its
-  REG_EQUIV: a typed local copy (`int *pHfpResult = pResult;`), a wrapper around a `static inline` body (also with a
-  `void *const` parameter) and the `max-cse-path-length`/`-fno-cse-*` flags don't keep it (cse merges the copy;
-  path length 3 keeps it but breaks the rest). `{ result; ret; char end[]; }` after `req` puts `req` at 48.
-  Round a5: flag, expect, asm-run and asm-use (1-6 per parameter, with and without a barrier) sweeps stay at 8.
 - sNetAccess_UpdateThread (0814c194, 7 halfwords, C in out/wip/pss-r4b): everything matches but the stores after
   the `msleep(1000)`: the original loads `remain`'s 32 into r0 with the spill base in r2 (state's 1 in r3), ours
   takes base r1 and values r2/r3, and sched2 then hoists the strlen address into r0. These are reload registers,

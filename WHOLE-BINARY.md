@@ -3109,11 +3109,15 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   handlers, each case's own `notify(c); return;` instead of a `break` to one shared call adds a `c` ref per case
   (avrcp_connAvctpEvent: 17 sites lift `c` over a case's pointer). Blanked hex also hides jump-table entries: check
   them raw, since swapped case labels in the decompile (0x17/0x18 there) show only as two swapped offsets.
-- Scalars that sit in frame slots next to an address-taken local (a stack argument copied to a slot at entry, the
-  return value stored at the start and reloaded at the end, a loop counter that is reloaded on each pass) are
-  members of one local struct with it: GCC 3.4 keeps every member of an address-taken aggregate in memory, so
-  `struct { struct Req req; void *arg5; int ret; } l;` with `&l.req` passed reproduces the 56-byte frame and the
-  entry copy that `volatile` and local copies do not (PCtrl_BssHfpRemoteFeaturesGet_Call). Order the stores of a
+- Scalars that sit in frame slots after an address-taken local (a stack argument copied to a slot at entry, the
+  return value stored at the start and reloaded at the end) are spilled pseudos, in pseudo order after the locals.
+  A stack argument copied to a local keeps the incoming slot as its REG_EQUIV and is not copied; an
+  `__asm__ ("" : "+m" (copy));` after the copy's first test puts the copy in a slot of its own
+  (PCtrl_BssHfpRemoteFeaturesGet_Call: `result = pHfpResult;`, the asm after the first memset). Putting them in one
+  struct with the address-taken local gives the frame too, but cse then shares `frame + K` for its address (`mov
+  #K,r4; add r14,r4` where a lone 8-byte local, an ADDRESSOF candidate, gives `mov r14,r4; add #K,r4`). A zero
+  stored from `r1` into such a spilled `ret` is `register int z __asm__ ("r1") = 0; __asm__ ("" : "+r" (z)); ret =
+  z;`. Order the stores of a
   struct the original fills in the order of its decompile, and write `ret = 0` under an `if (r == 0)` chain when the
   original loads `mov #0,r1` in the delay slot instead of reusing the zero result of the call (`switch (r) case 0`).
 - Two diagnostic `asm` uses on different variables fix a swap that one overshoots: a single use on `ret` lifted it
