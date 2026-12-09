@@ -233,6 +233,13 @@ sdp_reqValid 73 to 60 (`-fno-delete-null-pointer-checks -fno-if-conversion`), Di
 (`-fno-if-conversion --param max-crossjump-edges=5`), fbusTransport_Process 149 to 115, bt_hciReqFind 10 to 9;
 raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVCardCB 166 to 113.
 
+Round b22 swept 26 file flags (the cse/crossjump/ifcvt/regmove/sched/loop flags, `max-cse-path-length` 1-8 and 12),
+each alone, with `-fno-strict-aliasing` and with `-fno-delete-null-pointer-checks`, over the 35 compiling drafts
+from SapDrv_Response to the end of this list (drafts and `fsweep2.sh` in out/wip/unpark-pss-b22). Aligned-line gains:
+Mds_PbDecodeUcs2 61 to 48 (`-fno-if-conversion`, see its entry), sppcrd_write 104 to 92 (`-fno-strength-reduce`),
+sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with path length 3 and 4), g_calc 22 to
+20 (`-fno-rerun-cse-after-loop`); no change for the others, the six near-misses included.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -827,7 +834,7 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   original uses one register for `tok` and the 0/1 result and its zero for the entry clears.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) is 219-222
   aligned lines at best (`-fno-rerun-cse-after-loop`), no structural change.
-- SapDrv_Response (081643bc, C in out/wip/unpark-pss-b21/SapDrv_Response.c, 59 aligned lines): 184/358 off and 6 bytes short; control flow, switch and strstr chains
+- SapDrv_Response (081643bc, C in out/wip/unpark-pss-b22/SapDrv_Response.c, 24 aligned lines): 184/358 off and 6 bytes short; control flow, switch and strstr chains
   match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
   s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper
   (`SapDrv_Response_inline.c.txt`) gets the load order but swaps `str` and the strstr pointer (r8/r9).
@@ -841,14 +848,37 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   and an `__asm__ volatile ("" : : "r" (q))` in the devId BUSY arm puts `str` in r8 and strstr in r9. Left: the
   parse loop (the original's `exts.b` on every use of the digit, the `s` copy in r2/r9 that stores BUSY's
   `devId = 0`) and the dbr fill of the `d` copy. The `char c` helper on this draft is 72.
-- AC75_HandleLine (0816e034, C in out/wip/unpark-pss-b21/AC75_HandleLine.c, 123 aligned lines): the code switch
+  Retry (unpark-pss-b22, out/wip/unpark-pss-b22/SapDrv_Response.c, 24): the digit in a `short`, `signed char`, an
+  `int` with `(char)` casts, an address-taken `char` or a `char`-parameter test helper are 72-101 with no `exts.b`
+  (SH's `LOAD_EXTEND_OP` drops the extension of a loaded byte). The `exts.b` on every use comes from
+  `struct { char c; } s;` with the loop test on `int t = s.c` and the add on `s.c` directly. The devId parse goes
+  through `SapDrv_ParseNum(s0, 7)` on its own `char *s0`; the linkCh parse is written in the block in the same shape;
+  `register const char *q __asm__("r8") = str` replaces the BUSY-arm asm; the role and conState BUSY arms store and
+  then `ret = 1` (the store leaves the crossjumped tail and fills the `bra` slot). Left: the prologue `bt.s; mov
+  r4,r12` fill, the devId parse registers (original n r7, digit r6, pointer copy r2 with a `mov r0,r2`; ours r3, r7,
+  r5) and the linkCh BUSY store outside the `bra` slot. Swapping that arm too (26) fixes the store but dbr then fills
+  the BUSY test's `bt.s` from the target (`mov #6,r1`); `if (strstr(..))`, a separate `s =` test, an empty then-arm
+  or moving `simapResult = 16` do not change it (26-38).
+- AC75_HandleLine (0816e034, C in out/wip/unpark-pss-b22/AC75_HandleLine.c, 52 aligned lines): the code switch
   is on an `enum` field (the enum type keeps GCC from the char cost table: pivot 49, not 51). Main body: `status =
   1; p = line;` Parse_Table with the ch==1 table, `fn` path, two GetState early `return 0`s, then
   `struct AC75Ctx c = {&p, &status}` and the memsets, the job5/53 IncCount, ParseCmtPdu and the switch. The
   original reads `c` from its frame slot in every case and has one default block (`*c.status = 2`). Ours keeps
   `c` in registers and copies the default into every branch; a `volatile` `c` gives the memory form but drops `d`'s
   spill and moves `ch` into r11 too early. The by-value helper form (`AC75_Response(d, ch, c)`) is 140.
-- Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b4, ~200 of 232 halfwords): `"80"` (strstr `"FFFF"` then
+  Retry (unpark-pss-b22, out/wip/unpark-pss-b22/AC75_HandleLine.c, 52): everything from the memsets to the switch
+  as `static __inline__ void AC75_Response(struct AC75 *d, int ch, struct AC75Ctx *c)` called with `&c` gives the
+  original's spilled outer `d` with the inner `d`/`ch` copies in r13/r10 (69; parameter order makes no difference),
+  and the table call written twice (`if (ch == 1) GPhoneParse_Table(&p, ac75_urc2Map, &fn); else ...(&p,
+  ac75_urcMap, &fn);`) keeps `&fn` in r10 with a separate `&p` for the first call like the original (52). Left is
+  `c`: the frame is `ptr` 0x374, `d` 0x378, `c` 0x37c, so `c` is a DImode pseudo reload spilled after `d`, where
+  ours is an ADDRESSOF slot (0x374, `c->status` at offset 4 forces it into the stack in purge_addressof); the
+  switch tree's far `bra` follows from the size. Every by-value form (struct parameter, `const` on either or both
+  sides, a compound literal, `char **`/`int *` parameters with `c` built in the inline, field-wise init, `c` set at
+  the top or before the GetState tests, `struct AC75Ctx c = *cp` inside the inline) gives `c` a register pair
+  (15 refs over 155 insns, doubled for DImode, outranks the inner `d`) and spills the inner `d` and `data`: 112-133.
+  The file-flag sweep changes nothing.
+- Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b22/Mds_PbDecodeUcs2.c, 33 aligned lines): `"80"` (strstr `"FFFF"` then
   FUN_08046bc4, else gsm0_To_utf8), `"81"`/`"82"` (malloc `len / 2`, hex decode, Mds_PbDecodeUcs2Ext with base
   `buf[2] << 7` or the u16 at `buf + 2`) and a gsm0_To_utf8 fallback, each a `static __inline__` helper; strncmp's
   address is cse'd into r12. The original keeps in r8, out r9, len r10, max r11, copies `in` to r12 (and `out` to
@@ -870,6 +900,13 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   form (256 variants) is 61 at best; Dec81/82 in single-exit form (`ret = 2` first) is 64-83.
   Retry (unpark-pss-b20, out/wip/unpark-pss-b20/Mds_PbDecodeUcs2_ret.c): the `ret` form of pb_c2 with in/out/max
   pinned is 72 against pb_c2's 61; Dec80 still copies `len` (r13) where the original reuses r10.
+  Retry (unpark-pss-b22, 33): with `-fno-if-conversion` in the file flags that `ret` form is 35 (pb_c2 48), and
+  Dec82 as `if (in == 0 || out == 0) ret = 2; else { ...; if (buf == 0) ret = 1; else { ... } } return ret;` 33.
+  Left: Dec80's `len` copy and its `p = in + 2` computed before the null test (the original builds it after the
+  strlen, `mov r12,r8; add #2,r8`), and Dec81, where the original keeps `ret` in r9 (`mov #2,r9` in the null
+  test's slot, `mov #1,r9` before the malloc) with `out` copied to r13. All 16 pin subsets times the
+  original/`ret = 2`-first/nested single-exit forms of Dec81 and Dec82 are 33 or more, the Dec80 parameter order
+  (24 orders) changes nothing, and `p` set after the strlen is 45.
 - SieHfp_UrcCpin (08189f54, C in out/wip/unpark-pss-b20/SieHfp_UrcCpin.c): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
@@ -889,6 +926,9 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   (6 aligned lines).
   Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
   without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
+  Retry (unpark-pss-b22): `slot = &d->slot` written inside a call argument or an assignment before the parse (each
+  argument of both memsets and of GPhoneParse_Char, the `pcs`/`praw` stores) is 6-23 aligned lines, and the
+  `cs[0]`/`raw[0]` stores inside the memset arguments (one, the other or both) stay at 6.
 - Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
   only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
   into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
