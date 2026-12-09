@@ -111,6 +111,7 @@ int ns_ctx::load_atsi(int n)
         try {
             ns_vbup bup(ns_audio_dir(title()->regs()), n);
             const char *s = bup.str();
+            __asm__ volatile ("" : : "r" (s));
             atsi.load(s);
         } catch (int e) {
             ret = e;
