@@ -155,6 +155,7 @@ int nv_dmx_idx_merge(NvDemux *d)
         d->dur = (long long)((double)(unsigned)(d->x94c + 1) * d->rate + 0.5);
         for (unsigned k = 0; k < 2; k++) {
             NvDmxIdx **p = &d->a958[k];
+            __asm__ volatile ("" : : "r" (k));
             delete[] p[0];
             p[0] = 0;
             delete[] p[6];

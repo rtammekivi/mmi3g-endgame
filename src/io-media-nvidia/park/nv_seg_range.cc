@@ -42,9 +42,11 @@ int gi_tab::range(unsigned int n, int *addr, int *len)
         int s;
         unsigned int t;
         edge(c, &s, &t);
+        __asm__ volatile ("" : : "r" (addr));
         e = t;
     }
     *len = e - a;
     *addr = data + (a << 11);
+    __asm__ volatile ("" : : "r" (e));
     return 0;
 }

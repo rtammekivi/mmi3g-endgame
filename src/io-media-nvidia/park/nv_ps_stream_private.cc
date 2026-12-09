@@ -254,7 +254,7 @@ int NvMpegPsStreamParser:: Private()
         id2[1] = sub;
         x16 = kind;
     } else if ((id1[1] == 0xff || id2[1] == 0xff) && id0[1] == (sub & 7)) {
-        id1[1] = code;
+        { __typeof__(id1[1]) *pbv0_ = &(id1[1]); *pbv0_ = code; }
         id2[1] = sub;
         x16 = kind;
     }

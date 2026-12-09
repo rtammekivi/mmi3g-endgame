@@ -64,6 +64,7 @@ int nv_socket_send(NvSocket *s, const char *buf, unsigned *len, int oob)
     unsigned n = *len;
     unsigned sent = 0;
     int hr = 0;
+    __asm__ volatile ("" : : "r" (hr));
     while (n) {
         int r = send(s->fd, buf + sent, n, flags);
         if (r == -1) {

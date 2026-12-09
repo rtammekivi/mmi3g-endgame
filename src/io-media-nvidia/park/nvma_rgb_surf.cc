@@ -95,7 +95,7 @@ nvma_surf *nvma_rgb_surf_create(nvma_dev *dev, unsigned short w, unsigned short 
     }
     s->hw.id = id;
     s->pitch = w * 4;
-    s->hw.cls = 4;
+    { __typeof__(s->hw.cls) *pbv0_ = &(s->hw.cls); *pbv0_ = 4; }
     s->hw.fmt = 5;
     if (!nvma_ops_obj.alloc(dev, &s->pitch, h, 2, &s->mem)) {
         nvma_error = 2;
@@ -117,6 +117,6 @@ nvma_surf *nvma_rgb_surf_create(nvma_dev *dev, unsigned short w, unsigned short 
     s->b23 = 1;
     s->b24 = zero;
     s->x28 = -1;
-    s->b25 = 2;
+    { __typeof__(s->b25) *pbv1_ = &(s->b25); *pbv1_ = 2; }
     return s;
 }

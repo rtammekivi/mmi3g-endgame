@@ -77,7 +77,7 @@ nvma_chan *nvma_chan_alloc(nvma_rm_dev *d, unsigned int size)
         if (nvma_send(15, n, sizeof(n))) {
             memset(m, 0, sizeof(m));
             m[0] = d->client;
-            m[1] = d->handle;
+            { __typeof__(m[1]) *pbv0_ = &(m[1]); *pbv0_ = d->handle; }
             m[2] = 3;
             m[8] = 0xf00;
             m[10] = 1;

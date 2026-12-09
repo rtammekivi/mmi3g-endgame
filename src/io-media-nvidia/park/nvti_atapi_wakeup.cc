@@ -106,7 +106,7 @@ int NvtiAtapiQnx::Wakeup()
     cpt.cam_dxfer_len = 0;
     iov[0].base = &cpt;
     iov[0].len = 52;
-    iov[1].base = sense;
+    { __typeof__(iov[1].base) *pbv0_ = &(iov[1].base); *pbv0_ = sense; }
     iov[1].len = 18;
     x11c = 0;
     res = devctlv(fd, 0xc0340c07, 2, 2, iov, iov, 0);

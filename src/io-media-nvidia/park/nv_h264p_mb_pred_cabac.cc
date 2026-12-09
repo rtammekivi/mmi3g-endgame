@@ -119,6 +119,6 @@ void fy_mb_pred_cabac(fy_parser *p, unsigned int t)
         for (i = 0; i < c->sub.mbs[c->sh.mb].part->n; i++)
             if (fy_part_pred(t, i) != 0)
                 for (int k = 0; k < 2; k++)
-                    c->sub.cur_res->mvd_l1[i][0][k] = fy_mvd(p, i, 0, 1, k);
+                    { __typeof__(c->sub.cur_res->mvd_l1[i][0][k]) *pbv0_ = &(c->sub.cur_res->mvd_l1[i][0][k]); *pbv0_ = fy_mvd(p, i, 0, 1, k); }
     }
 }

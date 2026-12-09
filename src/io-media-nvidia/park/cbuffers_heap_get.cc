@@ -116,6 +116,8 @@ int cbuffers_heap_get(CBuffersHeap *p, CBuffer **out, unsigned n)
             mutex_lock(p->lock);
             p->avail += n;
             mutex_unlock(p->lock);
+            __asm__ volatile ("" : : "r" (n));
+            __asm__ volatile ("" : : "r" (out));
             return 0x80000010;
         }
         CBuffer *b = *out;

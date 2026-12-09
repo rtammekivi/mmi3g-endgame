@@ -53,15 +53,19 @@ static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
 static const long long NV_TIME_INVALID = (long long)0x8000000000000000ULL;
 
 struct NvPsOwner;
-struct NvPsOwnerVt {
-    int (*begin)(NvPsOwner *s, int id, unsigned n, int *ok);
-    int (*base)(NvPsOwner *s, long long *t);
-    void *v[8];
-    int (*eos)(NvPsOwner *s);
-    int (*error)(NvPsOwner *s, int code);
-};
 struct NvPsOwner {
-    NvPsOwnerVt *vt;
+    virtual int begin(int id, unsigned n, int *ok);
+    virtual void base(long long *t);
+    virtual void _p2();
+    virtual void _p3();
+    virtual void _p4();
+    virtual void _p5();
+    virtual void _p6();
+    virtual void _p7();
+    virtual void _p8();
+    virtual void _p9();
+    virtual void eos();
+    virtual void error(int code);
 };
 
 struct NvMpegPsStreamParser {
@@ -176,7 +180,7 @@ int NvMpegPsStreamParser:: ParseBuffered()
                     end = buf;
                     start = buf;
                     cur = buf;
-                    owner->vt->eos(owner);
+                    owner->eos();
                     nv_trace_nop(nv_trace_get(), 4, s_pes_end, code, x52, len - hdrlen, (unsigned)x56,
                                  x128 ? s_empty : s_none, x128 ? Time() : 0);
                     break;
@@ -274,7 +278,7 @@ int NvMpegPsStreamParser:: ParseBuffered()
         if (r < 0) {
             x118 += size;
             if (x118 > limit) {
-                owner->vt->error(owner, 0x8000001b);
+                owner->error(0x8000001b);
                 return 0x8000000a;
             }
             return 0;
@@ -296,7 +300,7 @@ int NvMpegPsStreamParser:: ParseBuffered()
             return r;
         if (remain) {
             int ok;
-            r = owner->vt->begin(owner, state - 5, remain, &ok);
+            r = owner->begin(state - 5, remain, &ok);
             if (r < 0 && r != (int)0x80000013)
                 return r;
         }
@@ -307,7 +311,7 @@ int NvMpegPsStreamParser:: ParseBuffered()
         if (x128)
             SetPosition(NV_TIME_INVALID);
         if (!x17c)
-            owner->vt->base(owner, &x17c);
+            owner->base(&x17c);
         unsigned char id = state - 8;
         if (!x56) {
             x128 = 0;

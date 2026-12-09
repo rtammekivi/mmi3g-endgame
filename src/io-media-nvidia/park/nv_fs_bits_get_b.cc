@@ -37,6 +37,7 @@ unsigned fs_bits_get_b(FsBits *b, unsigned n) throw(int)
         v |= b->cache >> (32 - b->avail);
     } else {
         v = b->cache >> (32 - b->avail);
+        __asm__ volatile ("" : : "r" (b));
     }
     if (n < 32)
         v &= (1 << n) - 1;

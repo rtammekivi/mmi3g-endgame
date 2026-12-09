@@ -81,13 +81,13 @@ int nvma_vmix_hw_init(nvma_obj *o)
     r->flush = flush == 1;
     r->cur = 0;
     r->max = 0;
-    r->put = 0;
+    { __typeof__(r->put) *pbv0_ = &(r->put); *pbv0_ = 0; }
     nvma_ring_reserve(r, 4);
     int p = r->put;
     r->buf[p++] = 0x32000001;
     r->buf[p++] = 0x71000000;
     r->buf[p++] = 0;
-    r->buf[p++] = 0x70000000;
+    { __typeof__(r->buf[p++]) *pbv1_ = &(r->buf[p++]); *pbv1_ = 0x70000000; }
     r->put = p;
     if (r->put & 15)
         nvma_ring_reserve(r, 16 - (r->put & 15));

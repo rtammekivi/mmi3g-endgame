@@ -131,7 +131,7 @@ int nv_ps_src_put(NvPs *s, NvPsPkt *p)
                         key = 1;
                     } else if (d[3] == 0) {
                         int t = (d[5] >> 3) & 7;
-                        s->pic = t;
+                        { __typeof__(s->pic) *pbv0_ = &(s->pic); *pbv0_ = t; }
                         if (t == 1) {
                             key = 1;
                             if (s->state == 0)

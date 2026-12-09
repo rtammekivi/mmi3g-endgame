@@ -247,7 +247,7 @@ void gd_decode_mb(gd_dec *d)
         blk = &d->cm->blk[0];
         gm_mb_motion(&d->m, 0, 0, blk->mv, blk->mvo, blk->ref, pred);
         blk->pred = pred[1] * 2 | pred[0];
-        blk->x = 0;
+        { __typeof__(blk->x) *pbv0_ = &(blk->x); *pbv0_ = 0; }
         blk->y = 0;
         blk->w = 16;
         blk->h = 16;
@@ -282,7 +282,7 @@ void gd_decode_mb(gd_dec *d)
                     blk->x = px;
                     blk->y = py;
                     blk->w = 8;
-                    blk->h = 8;
+                    { __typeof__(blk->h) *pbv1_ = &(blk->h); *pbv1_ = 8; }
                     gr_sel_ref(d, blk);
                     k++;
                 }
@@ -347,7 +347,7 @@ refs:
         for (i = 0; i <= d->pc->n0 * 2 + 1; i++) {
             gd_ref_get(&d->m, 0, i / 2, &a, &b);
             d->cm->refmask |= 1 << a;
-            d->cm->y[0][i] = d->refs[a].y;
+            { __typeof__(d->cm->y[0][i]) *pbv2_ = &(d->cm->y[0][i]); *pbv2_ = d->refs[a].y; }
             d->cm->u[0][i] = d->refs[a].u;
             d->cm->v[0][i] = d->refs[a].v;
             d->cm->idx[0][i] = a;
@@ -363,7 +363,7 @@ refs:
         for (i = 0; i <= d->pc->n0; i++) {
             gd_ref_get(&d->m, 0, i, &a, &b);
             d->cm->refmask |= 1 << a;
-            d->cm->y[0][i] = d->refs[a].y;
+            { __typeof__(d->cm->y[0][i]) *pbv3_ = &(d->cm->y[0][i]); *pbv3_ = d->refs[a].y; }
             d->cm->u[0][i] = d->refs[a].u;
             d->cm->v[0][i] = d->refs[a].v;
             d->cm->idx[0][i] = a;

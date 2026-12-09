@@ -80,6 +80,7 @@ int gm_ctl::Init(gm_arg *a, int b)
     s64.x40 = 0;
     s64.x44 = 0;
     s64.x48 = 0;
+    __asm__ volatile ("" : : "r" (a));
     s64.x0 = 0;
     s64.x56 = 0;
     s64.x28 = 0;

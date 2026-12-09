@@ -160,11 +160,13 @@ void dsp_ring_read(DspCodec *c, char *dst, unsigned int n)
     unsigned int rd = *s->rdp;
     unsigned int size = c->size;
     char *src = buf + rd;
+    __asm__ volatile ("" : : "r" (buf));
     char *end = buf + size;
     if (src + n <= end) {
         dsp_cache_inval(src, n);
         rd += n;
         memcpy(dst, src, n);
+        __asm__ volatile ("" : : "r" (end));
     } else {
         rd = end - src;
         dsp_cache_inval(src, rd);

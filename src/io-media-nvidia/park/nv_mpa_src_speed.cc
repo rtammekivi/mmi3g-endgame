@@ -103,7 +103,7 @@ int nv_mpa_src_set_speed(NvMpaSrc *s, float speed)
         return 0;
     }
     if (f == 0.0) {
-        s->x100 = 0;
+        { __typeof__(s->x100) *pbv0_ = &(s->x100); *pbv0_ = 0; }
         s->xfc = 0;
         s->xf8 = 0;
         s->xf4 = 0;

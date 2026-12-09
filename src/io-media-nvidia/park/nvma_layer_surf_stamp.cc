@@ -48,6 +48,7 @@ int nvma_layer_surf_stamp(nvma_surf *s, nvma_layer *l, nvma_stamp *out)
         if (s->slots[i].rec[0].queued > s->slots[i].rec[1].queued)
             k = 0;
         *out = s->slots[i].rec[k];
+        __asm__ volatile ("" : : "r" (s));
     }
     return 1;
 }

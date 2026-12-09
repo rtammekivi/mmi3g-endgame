@@ -97,7 +97,7 @@ void df_frame(df_dblk *d, int pic, int sig0, int sig1, int field, int structure,
     s->sig1 = sig1;
     if (s->sw) {
         unsigned int p[3];
-        s->stride = stride;
+        { __typeof__(s->stride) *pbv0_ = &(s->stride); *pbv0_ = stride; }
         s->cstride = stride >> 1;
         if (structure == 1 || structure == 2) {
             s->stride = stride * 2;

@@ -81,6 +81,7 @@ nv_fifo *nv_fifo_open(void *dev)
     NV_START(f, 0, 0x60, 1);
     NV_OUT(f, 4);
     nv_fifo_kick(f);
+    __asm__ volatile ("" : : "r" (dev));
     return f;
 fail:
     nv_fifo_ops_obj.destroy(f);

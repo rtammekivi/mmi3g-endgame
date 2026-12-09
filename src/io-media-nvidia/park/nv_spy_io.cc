@@ -71,6 +71,7 @@ int nv_spy_send(NvSpyThread *s)
 {
     unsigned n = s->base.msg->Size();
     char *d = s->base.msg->Data();
+    __asm__ volatile ("" : : "r" (n));
     nv_put_be32(&s->order, n - 4, d);
     return s->base.sock->Send(s->base.msg->Data(), &n, 0);
 }

@@ -153,6 +153,7 @@ int H264Dec::SetParam(int i, int v)
         }
     }
     params[i] = v;
+    __asm__ volatile ("" : : "r" (created));
     if (__builtin_expect(!dec, 0))
         return 0x8000000a;
     if (created) {

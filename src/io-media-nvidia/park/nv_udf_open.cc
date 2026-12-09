@@ -74,7 +74,7 @@ int ud_udf::open(unsigned len, unsigned lba, ud_node *n)
             f.skip(ea + 0xb0, 0);
             n->ext.x10 = ud_u32(&f);
             n->ext.len = ud_u32(&f);
-            n->ext.off = 0;
+            { __typeof__(n->ext.off) *pbv0_ = &(n->ext.off); *pbv0_ = 0; }
             break;
         case 3:
             n->ext.len = len;

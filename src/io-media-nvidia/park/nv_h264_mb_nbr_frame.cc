@@ -64,6 +64,6 @@ void fz_mparser::InitMbFrame(int mb)
     ctx.top |= ctx.mbs[t].avail - 1;
     if (ctx.col == 0)
         ctx.left = -1;
-    ctx.left2 = ctx.left;
+    { __typeof__(ctx.left2) *pbv0_ = &(ctx.left2); *pbv0_ = ctx.left; }
     ctx.top2 = ctx.top;
 }
