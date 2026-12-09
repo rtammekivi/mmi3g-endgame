@@ -714,6 +714,13 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   and `extu.b` into r9 for the call and the test) where ours spills the promoted SImode `lo`; `out + idx + 1`
   becomes a loop giv in ours (`out[idx++]` twice instead puts `out + idx` in r8 across the call, 82). An `lo[1]`
   array, a volatile `lo` and `nib[0]` as the low nibble are 84-133.
+  Round a33 (out/wip/unpark-pss-a33/SmsPdu_DecodeAddress.c, 13 raw, 9 aligned): `struct { unsigned char v; } lo;`
+  is a QImode pseudo (records are not promoted), which spills as the byte; `{ char c = conv(x); out[idx++] = c; }`
+  gives the `@(r0,r12)` stores; the original skips `nib[0] = lo` on a zero-trip loop, so the loop is `i = 0; if (i
+  < n) { do { ...; i++; } while (i < n); nib[0] = lo.v; }` (`-noasm.c`, 78 raw, 12 aligned). The byte reload of
+  `lo` after the `nib[1]` store needs `__asm__ ("" : : "r" (hi))` after that store (ours otherwise inherits it from
+  r0). Left: the loop-top `p` reload in r1 and the load in r0 (original r0/r1), and the converter-address load after
+  the asm instead of at the loop top.
 - DialUp_GetGPRSContext (08161f20, C in out/wip/pss-r5c, 323 of 440 halfwords, 12 bytes short): `AT+CGDCONT?`
   over `/dev/<device>`, then two passes per `+CGDCONT: ` line (pass 1 sizes and reallocs the 24-byte entry array
   with its strings behind it, pass 2 fills it). Control flow and the two `switch (field)` (jump table for the field
