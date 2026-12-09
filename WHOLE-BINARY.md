@@ -906,7 +906,9 @@ the old-SDK one (test-dev-nvram, ipc-test).
      `asm ("" : : "r" (ret));` before the `return`, or `register int ret asm ("r11")` when one use is not enough.
    - `char buf[N] = "";` emits an N-byte `.rodata` initializer, while the original loaded the first byte from a shared
      empty string and memset the rest. Write it as `buf[0] = empty[0]; memset(buf + 1, 0, N - 1);` with `empty` an
-     extern at the original address (sPhone_AppendEvSmsDeliver).
+     extern at the original address (sPhone_AppendEvSmsDeliver). When the original stores the byte through the
+     buffer address and adds 1 to it in the memset call's slot, go through a copy: `char *b = buf; *b = *empty;
+     memset(b + 1, 0, N - 1);` (SieHfp_UrcSdbr).
    - An empty `asm` emits nothing but counts as an instruction when `sh_reorg` places a constant pool, so one inside
      a pool's range moves the pool (and the `bra` around it) earlier; move it past the pool.
    - A spilled variable reloaded for several stores shares one reload register by inheritance. A separate

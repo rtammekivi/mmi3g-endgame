@@ -844,7 +844,7 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   original uses one register for `tok` and the 0/1 result and its zero for the entry clears.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) is 219-222
   aligned lines at best (`-fno-rerun-cse-after-loop`), no structural change.
-- SapDrv_Response (081643bc, C in out/wip/unpark-pss-b20/SapDrv_Response.c): 184/358 off and 6 bytes short; control flow, switch and strstr chains
+- SapDrv_Response (081643bc, C in out/wip/unpark-pss-b21/SapDrv_Response.c, 59 aligned lines): 184/358 off and 6 bytes short; control flow, switch and strstr chains
   match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
   s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper
   (`SapDrv_Response_inline.c.txt`) gets the load order but swaps `str` and the strstr pointer (r8/r9).
@@ -853,36 +853,18 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   body, and both number parses in a `static __inline__` helper. A `char c` holding the next digit
   (SapDrv_Response_char.c, 112) gets the s[7]-then-s[8] load order but not the original's `exts.b` on every use of
   `c`, its `i` in r4 from the constant 7 load, nor the `s` copy in r9 that stores the BUSY `devId = 0`.
-- AC75_Dial (0816a03c, draft lost): 258/1020 off, structure decoded (0x2e4-byte frame buffer, dial-code switch,
-  inlined debug helper at case 28, final status switch). The original keeps a zero variable in frame slot 0x2f0 and
-  reloads it for several stores (ours folds it), branches separately on `d == 0 || code == 0`, and builds
-  `t->f8 != 0` with `negc`.
-- AC75_HandleLine (0816e034, draft lost): structure right; a `static __inline__` response helper taking `ctx = {&p,
-  &status}` by value gives the original frame (p@0x368 ... ctx@0x37c, `d` spilled) but registers and the else block
-  order are off. `req->code` must be unsigned.
-- Mds_Dial (0817bc08, C in out/wip/unpark-pss-b3, 283 of 782 halfwords): `IsCode == 0` dials, else
-  `GPhoneSrv_GetType`, `flags &= ~8`, `if (t->f8 != 0 && level == 0) ss.code = 0; else { sprintf; GPhoneSs_Parse;
-  if (ss.code == 28) { ss.code = 1; st = 3; dbg(...); } }`, `if (ss.code == 0) st = 2;`, `Mds_SendParam(d, 26)`,
-  then `switch (st)`. The debug block is a `static __inline__` helper with `if (p == 0) return; if (code == 0)
-  return;` (an `||` merges them), which also gives `st`/`req` frame slots and the `level == 0` reuse in r12.
-  Left: the original keeps a separate prologue zero in r10 for the two `dialing` stores and `ss.code = 0`, ours
-  reloads `st`'s 0 from its slot, so level lands in r10 instead of r13 and the sprintf address is cse'd into r13.
-  A `zero`/`lvl = 0` local (before or after `st`), `st` assigned later, volatile `st`, the 28 check after the
-  join and the file-flag sweep don't give it.
-  Retry (unpark-pss-b10, out/wip/unpark-pss-b10/Mds_Dial_pb.c): the pair-move sweep gets 272.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) stays at 54-55
-  aligned lines.
-  Retry (unpark-pss-b18): the original stores `d->dialing = 0` after the GetState test (in the IsCode call's
-  delay slot), not before it; moved there (`dialing` after GetState) the draft is 124 lines of a full compare, but
-  cse then stores the zero from `st`'s spilled slot. A `lvl = 0` local that later takes `level` (four placements)
-  compiles to the same code as without it.
-  Retry (unpark-pss-b19): cse puts every zero into `st`'s class and keeps `st` as its register because its last
-  use (the switch) is latest; the original's r10 zero must be a pseudo set at entry that `st` does not join. `st`
-  address-taken through an inline `int *` (ADDRESSOF in cse1, purged before cse2) compiles the same; with
-  `-fno-rerun-cse-after-loop` too the dialing store takes GetState's known-zero `r0` and `level` gets r13 (59-61);
-  `volatile st` does the same (76). Callee return types match their definitions.
-  Retry (unpark-pss-b20): one plain `z = 0` local reused for both `dialing` stores and `ss.code` compiles the
-  same as without it (44); `register int z __asm__("r10") = 0` (with and without the dialing move) is 121-143.
+  Retry (unpark-pss-b21, 59): block-local copies `struct SapDrv *dd = d; const char *q = str;` at the top of the
+  open arm give the original's late `mov r4,r12`/`mov r6,r8` (a helper taking them as parameters splits `ret`, 113),
+  and an `__asm__ volatile ("" : : "r" (q))` in the devId BUSY arm puts `str` in r8 and strstr in r9. Left: the
+  parse loop (the original's `exts.b` on every use of the digit, the `s` copy in r2/r9 that stores BUSY's
+  `devId = 0`) and the dbr fill of the `d` copy. The `char c` helper on this draft is 72.
+- AC75_HandleLine (0816e034, C in out/wip/unpark-pss-b21/AC75_HandleLine.c, 123 aligned lines): the code switch
+  is on an `enum` field (the enum type keeps GCC from the char cost table: pivot 49, not 51). Main body: `status =
+  1; p = line;` Parse_Table with the ch==1 table, `fn` path, two GetState early `return 0`s, then
+  `struct AC75Ctx c = {&p, &status}` and the memsets, the job5/53 IncCount, ParseCmtPdu and the switch. The
+  original reads `c` from its frame slot in every case and has one default block (`*c.status = 2`). Ours keeps
+  `c` in registers and copies the default into every branch; a `volatile` `c` gives the memory form but drops `d`'s
+  spill and moves `ch` into r11 too early. The by-value helper form (`AC75_Response(d, ch, c)`) is 140.
 - Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b4, ~200 of 232 halfwords): `"80"` (strstr `"FFFF"` then
   FUN_08046bc4, else gsm0_To_utf8), `"81"`/`"82"` (malloc `len / 2`, hex decode, Mds_PbDecodeUcs2Ext with base
   `buf[2] << 7` or the u16 at `buf + 2`) and a gsm0_To_utf8 fallback, each a `static __inline__` helper; strncmp's
@@ -910,13 +892,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   call and a `cmds` variable don't move it.
   Rebuilt (unpark-pss-b20): 3 aligned lines, the SieHfp_InitSeqDone Cnmi block inside `pin == 2 && pin != st`,
   else `TestBit(flags, 19)` clears it and cancels the CLCC query; then SetParam7(pin) and SetParam27(1).
-- SieHfp_UrcSdbr (08189d14, C in out/wip/unpark-pss-b20/SieHfp_UrcSdbr.c): `default: e.type = 0` reuses the known-zero result of
-  `GPhoneParse_Char(p, status, '(')` (one more spill slot, two delay slots change); the original loads a fresh
-  `mov #0,r1`. Return types, casts, `> 0`, a saved result and an early `e.type = 0` don't fix it.
-  Rebuilt (unpark-pss-b20, 27 aligned lines): `req`/`par` (h+0xc/h+0x58, swapped for h->req/h->param when the
-  job is running) must be declared before `type = 0` and `char buf[161] = ""` (after them: 53). Left is the
-  issue above: the `(` result spilled to 0x18c for the default store, frame 0x194 against 0x190.
-  `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks` and `-fno-rerun-cse-after-loop` are 55-92.
 - Psc_UrcPpbl (081855d4, C in out/wip/pss-high-r5): 16 halfwords, prologue order only: the original loads the memset
   address into r9 before computing and spilling `slot = d+0x94`, and stores the spill after the `cs[0]` byte. The
   `slot` assignment at every position before the `(` parse (plain or through a block-local) is 16 or worse (after
@@ -929,6 +904,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   set after the cs/raw inits (191-205) don't.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing
   (6 aligned lines).
+  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
+  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
 - Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
   only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
   into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
@@ -944,6 +921,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Retry (unpark-pss-b13): `const` parameters change nothing; `__attribute__((malloc))` on Psc_FrameBuf gives 43.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) and
   `-fno-strict-aliasing` change nothing (5 aligned lines).
+  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
+  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
@@ -953,7 +932,10 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   functions, in the same inlined block (type test, Cnmi loop, the two FUN_081a588c calls), so it is one shared
   helper or macro. It is no far branch: the sms1 call is split after its push and the `r4 = p` copy (stub `add
   #-8; bra D; mov r11,r4`), D (the rest of its arguments) sits after the Cnmi call and falls into the call both
-  share, so the two halves were separate blocks before sched2. A `t == 1 ? SmsCmds1 : CnmiCmds` argument to one
+  share, so the two halves were separate blocks before sched2 (unpark-pss-b21: X is not the C/S crossjump, `r5 =
+  SmsCmds1` is in it; in the pre-sched2 RTL the push and the `r4` copy are not adjacent, so the split is likely
+  made by sh_reorg/dbr). `-freorder-blocks`, `-fsched2-use-traces`/`superblocks`, `-ftracer`, `-fno-crossjumping`,
+  a duplicated Sms call (fully merged) and ternary/cmds/local forms stay at 3. A `t == 1 ? SmsCmds1 : CnmiCmds` argument to one
   call does evaluate the test after the push (`add #-8; cmp/eq #1`), but nothing threads it (draft
   `SieHfp_InitSeqDone_tern.c` in out/wip/unpark-pss-b4); `cmds` locals, an early `return` and `== 1` order
   don't either, and `-ftracer`/`-fsched2-use-superblocks` only move other blocks.
@@ -1013,6 +995,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Retry (unpark-pss-b17): without the asm the draft is 24 aligned lines with the current headers
   (out/wip/unpark-pss-b17/sDA_BssOppWrite_noasm.c). Separate `req == 0`/`req->da == 0` tests, `0x1001 < len`,
   `len >= 0x1002`, `!(len <= 0x1001)` and the flag sweep change nothing; `srcLen` set later is 42.
+  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
+  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
 - RingBuf_Write (08051bb8, 456 bytes, C in out/wip/pss-r1/RingBuf_Write.c): 136 of 232 halfwords. The original
   keeps `src`, `n`, `ret` and the write offset in frame slots and holds `n` (memcpy) or the wrapped length (memmove)
   in r10 across the first of the two split copies, subtracting the first part after the call. Written plainly
@@ -1072,6 +1056,9 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Retry (unpark-pss-b20, out/wip/unpark-pss-b20/obex_srvSendDone.c, 11): the osd_p4 draft with the first
   `f2ad` store through `*(volatile unsigned char *)&o->f2ad` brings back the per-arm reloads; left is the shared
   `&o->f2ad` in r3 (the original stores through `@(r0,r9)` and recomputes it per arm). A pointer per arm is 18.
+  Retry (unpark-pss-b21): an `unsigned char st = o->f2a4` local with the volatile store stays at 11, the plain store
+  20, `((unsigned char *)o)[0x2ad]` 18, the file-flag sweep no gain. The first store's index form means its sum was
+  not cse-shared with the f124 arm's, while that arm's sum is shared within its EBB.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
@@ -1128,16 +1115,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) on l2h.c changes
   nothing (17 aligned lines).
   Retry (unpark-pss-b18): removing any one of l2g.c's/l2h.c's three asm uses is worse (34-47 aligned lines).
-- MergePlugin_SplitWords (080a8b48, C in out/wip/unpark-pss-b20/MergePlugin_SplitWords.c, 65 halfwords): register allocation only. The original
-  spills `list`, keeps the word end as an `int` offset (`mov r14,r10; add r12,r10` per reset) and gives `p` r10,
-  `q` r11. An `int` end spills the offset instead of `list`; a `char *` end spills `list` but swaps `p`/`q`. `||` vs
-  separate null checks, declaration orders and `ret &=` tried.
-  Rebuilt (unpark-pss-b20, 8 aligned lines): the three null/length tests as separate `if (...) ok = 0; else if`
-  (`||` folds the null tests into `movt`/`or`), the `q != 0` arm first, a `char *end` and the separator loop as
-  `p = buf; while ((u = strstr(p, seps[i])))` with its own `u`. Then `p` and `q` get r10/r11 and `list` spills;
-  left is the reset (`p = end`, the original recomputes `buf + len`) and `u` in r0 where the original uses `q`'s
-  r11. With `q` in that loop `p`/`q` swap (24); an `int len` spills `len` instead of `list` (24, also with one
-  shared `reset:` label).
 - MtagPlugin_Start (080a6ac4, C in out/wip/pss-r2d-MtagPlugin_Start.c, 1 halfword): the table setup is an inline
   helper with its own `ret` (r11), called from `int ret = 0; if (state != 0) ret = 4; else { ret = helper(); if (ret
   != 0) state = 0; else state = 1; } return ret;`. The outer `ret` is the prologue's `mov #0,r0` that the helper's
@@ -1172,6 +1149,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   stay at 1.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) keeps the 1
   halfword (`-fno-cse-follow-jumps` is 8).
+  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
+  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
@@ -1223,6 +1202,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Rescored (unpark-pss-b7): the out/wip draft is 139 of 288 halfwords against the current headers.
   Retry (unpark-pss-b13): the 0xfc constant laundered through an asm as in RcssSwDl_Read gives 234-238.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
+  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
+  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
 - DataAccess_Call_PhoneBookCancelCB (080b8120, C in out/wip/pss-mid14): the original keeps the final `if (ctx != 0)`
   before the free; ours loses it to `-fdelete-null-pointer-checks` (a diagnostic build without it keeps the test).
   Also `m` and the `m + 0xbc` base swap r3/r7. An early return, `ctx != 0 && ctx->m != 0`, nesting, `ctx = 0` after
@@ -1327,6 +1308,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   changes nothing.
   Retry (unpark-pss-b18): `t` or a `handler` copy set twice (so they lose their base value) is 7-9 without the asm
   and 3 with it.
+  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
+  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
 - sVCardDyn_PDIParser_PropertyCallback (0809dde0, not yet written; asm, string labels and a generator for the
   declarations and the 38-case id switch in out/wip/pss-low-g/: FUN_0809dde0.s, genpc.py, labs.txt). Shape read
   from the asm: `(VCardDyn *vc, PDIEvent *ev)`, ev = {int, char *name, id, int *params (-1 ended), charset (0..8),

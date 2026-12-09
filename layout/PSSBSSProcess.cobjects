@@ -1046,6 +1046,7 @@
 080a8814 src/PSSBSSProcess/MergePlugin_StripNumber.c
 080a88d0 src/PSSBSSProcess/MergePlugin_SplitNumber.c
 080a8aa0 src/PSSBSSProcess/MergePlugin_NormalizeNumber.c
+080a8b48 src/PSSBSSProcess/MergePlugin_SplitWords.c
 080aabc0 src/PSSBSSProcess/DataBase_AbortPluginExec.c
 080aabd8 src/PSSBSSProcess/Collation_Utf8ToUcs4.c
 080aad6c src/PSSBSSProcess/Collation_LatinMap.c
@@ -2814,6 +2815,7 @@
 08169ec8 src/PSSBSSProcess/AC75_PbSelect.c
 08169ee8 src/PSSBSSProcess/AC75_PowerOff.c
 08169f64 src/PSSBSSProcess/AC75_SimCmd.c
+0816a03c src/PSSBSSProcess/AC75_Dial.c
 0816a834 src/PSSBSSProcess/AC75_GetImei.c
 0816a908 src/PSSBSSProcess/AC75_GetImsi.c
 0816a9e4 src/PSSBSSProcess/AC75_GetManufacturer.c
@@ -3217,6 +3219,7 @@
 0817ba14 src/PSSBSSProcess/Mds_UrcError.c
 0817ba8c src/PSSBSSProcess/Mds_UrcCmeError.c
 0817bba8 src/PSSBSSProcess/Mds_UrcNoAnswer.c
+0817bc08 src/PSSBSSProcess/Mds_Dial.c
 0817c238 src/PSSBSSProcess/Mds_UrcNoCarrier.c
 0817c2b4 src/PSSBSSProcess/Mds_UrcNoDialtone.c
 0817c314 src/PSSBSSProcess/Mds_UrcInfo.c
@@ -3492,6 +3495,7 @@
 08189c38 src/PSSBSSProcess/SieHfp_UrcCpas.c
 08189ca0 src/PSSBSSProcess/SieHfp_UrcCpbr.c
 08189ccc src/PSSBSSProcess/SieHfp_UrcCpbs.c
+08189d14 src/PSSBSSProcess/SieHfp_UrcSdbr.c
 0818a0d0 src/PSSBSSProcess/SieHfp_UrcCreg.c
 0818a194 src/PSSBSSProcess/SieHfp_UrcCsq.c
 0818a1fc src/PSSBSSProcess/SieHfp_UrcCmgl.c
