@@ -466,12 +466,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   puts the first `open()` success path out of line and hoists `-31` into r9. `NV_FAILED` on every test gives exactly
   that and the `shld` tests (279 of 400 halfwords); left: a frame 4 bytes smaller (0x24c, the original spills one
   more slot) and `&n` in r14 where the original has r12. `*const` parameters, a `bool` flag and local order don't help. TS seek (`nv_ts_seek.cc`) needs
-  `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. `FUN_080e97e0` (TS process, `nv_ts_process.cc`, 12): the
-  `parse` arguments copied to locals before `i.err = 0` (`q = rp; l = rlen;`) give the original's late demux load
-  (the zero in r11), `fail` returns `void`, and the PutA/PutB failures call `Fail(r); goto out;` in place. Left are
-  renames in five blocks (the first `fail` vtable r9 against r3, `rlen` stored through r3 against r5, `rlen -= used`
-  r5 against r10, the crossjumped fail block's base r2 against r9, `eof = 1` r10 against r2); one or two expects on
-  any test change nothing.
+  `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. TS process (`nv_ts_process.cc`) copies the
+  `parse` arguments to locals before `i.err = 0`, and its `out:` notify tail sits inside the `if (i.eof)` arm.
 - `FUN_080ebb60` (PS trick-play process, `src/io-media-nvidia/park/nv_ps_src_process.cc`): blocks match; the original
   keeps `r` in r0 into the shared fail block and returns through r1, ours copies to r2 and returns in r0. Member form,
   per-site Fail blocks and flags don't help. The draft (77 of 272) returns through `int ret` (`ret = 0` for
@@ -958,7 +954,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_h264_mb_start.cc`, `nvma_layer_surf_poll.cc`, `nv_timer_create.cc` and the ftyp/bpcc reads, and brought
   `nvma_vip_next.cc` to 9. Compiler flags (-O1/-O3/-Os and 29 `-fno-*`) don't move it.
 - Swept over the drafts from `FUN_080e9260` on: dropping each `__builtin_expect` (alone, all, all but one),
-  adding one with 0 or 1 to each `if`/`while` (start, qwords, Parse, header, TS process), and runs of empty
+  adding one with 0 or 1 to each `if`/`while` (start, qwords, Parse, header), and runs of empty
   `asm volatile` at each statement (audio, idx seek, open title). Only
   `mp4_track_dec_config.cc`, `nv_ps_stream_seq_header.cc` and `nv_ipc_zoom.cc` moved (all matched); the others
   keep their counts.
@@ -998,8 +994,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   cast, `may_alias` cast) of the four DImode stores in every order give 81 at best. Dropping the dummies takes TS
   put audio to 46 and qwords to 16.
 - Tried after the header, AC3 BSI and idx seek matched: one `__builtin_expect(c, 0/1)` per `if`/`while` over
-  every draft from `FUN_080e9260` on moved only the chunk parser (217 to 198). TS process with a `void` fail is 27,
-  with the `i.err` zero laundered through an asm 28, or 72-74 pinned to r11. TS put audio: the assert's `fprintf`
+  every draft from `FUN_080e9260` on moved only the chunk parser (217 to 198). TS put audio: the assert's `fprintf`
   address chain spans a call, so regrename only offers it a free call-saved register, and r11 is the only one not
   live there (the original keeps r0, so r11 must be live in it); `throw()` or `void` on `memcpy`/`fprintf` and
   `len` spellings don't change that. qwords: `throw()` on `Need`, `int` shift or loop locals, and a laundered or
@@ -1009,8 +1004,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   is 209.
 - Tried after the MPA find end, video IPC create and AVI chunk parse matched: TS put audio with an r1-r7 dummy
   around `len +=` is 5-29, with an r8-r14 dummy before or after `nv_bq_get` 18-62. qwords: `Need`'s address chain
-  takes r8 (unticked) where the original has r2; r8-r13 dummy pairs across `Need` are 85 or more. TS process: the
-  Parse block's zero (r11 in the original) and the fail-call registers stay. set_param: the original computes
+  takes r8 (unticked) where the original has r2; r8-r13 dummy pairs across `Need` are 85 or more. set_param: the original computes
   `this + 64` in the head and again in each predecessor of the join (PRE-like); with `-fgcse` on it is 73. A single `-f`/`-fno-` flag over every draft (none reach 0):
   `-fno-gcse` PS src put 410 to 312 and render-mgr output 567 to 503, `-fno-cse-skip-blocks` ASF parser seek 98
   to 82, `-fno-crossjumping` IOD read 145 to 106, `-fno-if-conversion` PES 480 to 427, `-fno-cprop-registers` TS
