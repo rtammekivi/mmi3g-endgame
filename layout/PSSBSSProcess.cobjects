@@ -1158,6 +1158,7 @@
 080b402c src/PSSBSSProcess/smlt_Next.c
 080b40ec src/PSSBSSProcess/smlt_Kick.c
 080b4120 src/PSSBSSProcess/smlt_Continue.c
+080b4154 src/PSSBSSProcess/smltObex_Event.c
 080b43cc src/PSSBSSProcess/smlt_Append.c
 080b4404 src/PSSBSSProcess/smltObex_Read.c
 080b4488 src/PSSBSSProcess/Unidb_MapResult.c

@@ -1275,24 +1275,6 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   has a register left for `&in.len`. A function-pointer local for the encode calls (set at each point before the
   first call), an asm use of `&in.len`, `in.len = in.size = n` chains and a pair-move sweep of the arm's 22
   statements (window 4) don't give it.
-- smltObex_Event (080b4154, C in out/wip/pss-mid16, 51 halfwords): the OBEX client callback (`ev->obex - 52` is the
-  transport). Matching shape: case order 1, 7, 6, 2 (`down:`), 5, 3, 4, 8, an `r` variable with `if (r != 2)
-  smlt_Next(t)` after the switch, and case 4's else arm as `if (ev->rsp != 0x80) smlt_Next(t)`. Left: ours cross-jumps
-  the case 8 `sub == 3` sibcall epilogue into the `smlt_Next` one (a `bra`), the original keeps both. A `switch
-  (ev->sub)`, `if (r == 2) return`, int return types for the callees and different `obex` address forms tried. Two
-  constant uses after the case 8 `sub == 3` call stop the cross-jump (7 halfwords, out/wip/pss-low-c) but also the
-  sibcall; any asm before the call, or a use of `t`, keeps the cross-jump. `char`/`long long` callee returns, a
-  function-pointer local (loses the sibcall), a volatile pointer and an explicit `return` in the arm tried. Retry:
-  `int`, pointer, varargs and K&R prototypes for obex_srvSendDone, an `int` smlt_Next, an explicit `return` and
-  `-fno-crossjumping` (309) all keep the cross-jump: both sibcalls are `jmp @r1` with one argument in r4, so their insns
-  and call usage match (smlt_Notify's three arguments keep its copy apart).
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-  Retry (unpark-pss-b25): `--param min-crossjump-insns` does not exist in 3.4.
-  Retry (unpark-pss-b31): `int`/`char *` returns for obex_srvSendDone (7) or smlt_Next (5) keep the merged tail.
-  Retry (unpark-pss-b32): the `.flow2` dump shows the sendDone and smlt_Next sibcalls crossjumped on their
-  epilogue and `jmp` (7 common insns). An `int` function with `return obex_srvSendDone(...)` (`sibcall_value`)
-  keeps that tail apart but turns the `void` sibcalls into calls (18); case 3 and case 4 leaving through
-  `r = 0; break;` are 7-20.
 - Psc_Process (0818778c, C in out/wip/pss-psc and out/wip/pss-park1): one block of 6 instructions, the rest of the 2.2 KB matches. Five
   inlined phases (HandleReq, ReadFrame with HandleLine/FindUrc/HandleInfo, Poll, Sequence with NextPhase). Before
   the URC loop the original computes `&handler` straight into r10 (`mov.w 0x2e8,r10; add r14,r10`) and loads the

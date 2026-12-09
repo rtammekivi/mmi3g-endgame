@@ -1644,6 +1644,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `(use (reg:HI r4))` and keeps the copies apart with the same code: `void f(unsigned short t) __asm__("FUN_...")
   __attribute__((renesas));` (smlc_OnEvent's StartTimer; obex_l2Event's `unsigned char` linkEvent splits one of its
   two missing epilogues). `pure`/`const` delete a void call, int/void returns and varargs don't split them.
+  Pointer arguments can't take the `renesas` form: there `nothrow` on one callee splits them
+  (smltObex_Event: `nothrow` smlt_Next, a same-file callee, keeps obex_srvSendDone's tail apart).
 - **Two calls of one callee sharing the sibcall**: a later `if` arm branching into another arm's sibcall block
   (`bra` to its `mov.l @(4,r8),r4`), where ours reloads the argument from the incoming register and only joins
   after it, is one call reached by `goto` from the first arm: `... goto free; } else if (ev->type == 1) { free:
