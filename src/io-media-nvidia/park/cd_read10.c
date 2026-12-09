@@ -158,9 +158,7 @@ int cd_read10(struct cd_drive *d, unsigned int lba, unsigned int *count, char *b
         if (d->single)
             break;
         d->single = 1;
-        if (r == 0)
-            continue;
-        if (!d->retry_once)
+        if (r == 0 || !d->retry_once)
             continue;
         d->retry_once = 0;
         break;
