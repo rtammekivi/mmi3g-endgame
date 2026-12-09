@@ -1148,6 +1148,15 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   inlines (sPhonebook_DownloadViaAT's style) is 150 to 64 (either one alone changes nothing); case 3's end test as
   Ghidra shows it, `(total != 0 && used == 0) || (total != 0 && used != 0 && read >= used)`, 62. Left: case 3's
   registers (the original zeroes r8 before the two frame tests) and the result arms after sSMS_ProcessDownload.
+  Retry (unpark-pss-b29, out/wip/unpark-pss-b29/SMS_GcfMsgMgr_Call_DownloadCB.c, 2): case 3's end test as two
+  `else if` arms (`total != 0 && used == 0`, then `total != 0 && used != 0 && read >= used`, each `ret = 1; state =
+  0;`, 45); the result arms as `switch (r) { case 1: ... case 2: ... default: ... }` (16); the address-taken locals
+  zeroed by statements in the order entryId, objectId, st, total, used, with `case 5: state = 0; break;` and a
+  separate `default:` after it (8); ObjectAccessCore_Device_Delete takes `(db, devId)` as in its matched callers
+  (7); case 4's sSMS_Insert result in its own `r` (`ret` stays unless `r == 7`, 2). Left: sched2 loads the
+  inlined parameters storage then devId, the original devId first. Swapped parameter order swaps their frame
+  slots (12); `const`, int/unsigned/long types, a `d = devId` copy, decl orders in sSMS_Download and the flag
+  sweep stay at 2.
 - SermuxLink_RecvCtrl (0815df0c, C in out/wip/pss-high6, 76 halfwords): the control-frame handler (`type` 0x63, 0x0f
   and 0xef switch, a `switch (ctrl)` for 0x2f/0x43 inside 0x63). Same instructions; cross-jumping keeps the first
   `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
