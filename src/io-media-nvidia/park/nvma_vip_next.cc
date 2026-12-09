@@ -164,9 +164,10 @@ int nvma_vip_next(nvma_vip *v, unsigned long long *ts)
     if (v->ents[i].state)
         return 0;
     if (ts) {
-        *ts = (unsigned long long)v->ents[i].x4 << 32;
-        __asm__ volatile ("" : : "r" (ts));
-        *ts |= v->ents[i].x0;
+        *ts = v->ents[i].x4;
+        *ts <<= 32;
+        { int zz; __asm__ volatile ("" : "=z" (zz)); }
+        *ts |= *(unsigned long long *)&v->ents[i] & 0xffffffffULL;
         if (v->dev->flags & 2)
             *ts = nv_parity64(*ts);
     }

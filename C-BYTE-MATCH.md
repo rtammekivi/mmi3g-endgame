@@ -3076,6 +3076,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   original): the high word of a `long long` read as `(int)(v.a >> 32)` is a DImode load split after reload, and
   the dead low half leaves a `nop` insn. Read the word itself, `((int *)&v.a)[1]` (`nvrm_open.cc`, 17 to 0 with
   the pin above).
+- **A word load through `add rB,rI; mov.l @rI` where ours indexes `@(r0,rI)`, a zero register set ahead of it**:
+  the low word was read as 64 bits and masked, `*ts |= *(unsigned long long *)&e[i] & 0xffffffffULL;`. A DImode
+  address cannot be reg+reg, so the sum gets a register of its own, flow drops the dead high-word load and the
+  `and` leaves a zero high word in its own register, which sched2 hoists. A zero-extended word (`*ts |= e[i].lo`)
+  gives the indexed load with the zero after it. The high half there was `*ts = e[i].hi; *ts <<= 32;`, not
+  `(u64)e[i].hi << 32` (io-media-nvidia `nvma_vip_next.cc`, 9 to 4 with no laundering of `*ts`).
 - **`mov #N,rX; add r15,rX` where the original has `mov r15,rX; add #N,rX`**: the frame address `&local + N` was
   hoisted out of a loop by gcse's PRE (`-dG`: `PRE/HOIST: edge`), so its pseudo is a REG_EQUIV that reload
   rematerialises constant first; computed in place it is `mov r15; add #N`. Pinning the argument register or
