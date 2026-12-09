@@ -1385,6 +1385,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after the loop (`nv_ps_stream_sync.cc`). The same function's `mov r11,r0` placed after the last `bt` (where ours
   hoists it above) and shared by an out-of-line `return r` is one `out: return r;` reached by `goto out`.
 - **Bitwise loop test on an error flag**: a rotated loop whose bottom test is `mov rE,r0; xor #1,r0; cmp/hi; movt; and; tst` is `(err != 1) & (count > i)` (or `!err & ...`); `(err ^ 1) & (count > i)` on an `int err` that is only set to 0 or 1 splits into two branches with a `cmp/pl rE` (VCardDyn_Init's PropertyFilter loop).
+- **`flag & (x != 0)` as data**: `tst x; mov #-1,r1; negc r1,r1; and r1,rFlag; tst rFlag,rFlag; bt` with `rFlag` a
+  0/1 local is `if (flag == 1 && x != 0)` (comparison operands both simple, so fold makes it a TRUTH_AND computed as
+  data). `flag & (x != 0)` becomes `x != 0 ? flag & 1 : 0` in fold (a branch on `x`, then `and #1`), the operands
+  the other way round branch, and a third `&&` operand joins the store-flag too, so put a further test in a nested
+  `if` (DataAccess_GetPhonebookInfo, 86 to 2).
+- **Greg ties by pseudo number**: global's priority is `floor_log2(refs) * refs / live_length`, and equal
+  priorities go to the lower pseudo (allocno order). A local with 3 refs sorts against 2-ref parameter copies at a
+  live length 1.5 times theirs; moving its last use earlier by one statement shortens it by one insn
+  (DataAccess_GetPhonebookInfo's `v` at 3/88 against `args.a` at 2/58).
 - **Raw flag in a non-short-circuit test**: `tst; negc` on one operand and an `and` with the other operand unnormalised is `x != 0 && flag == 1`, a flag only ever set to 0 or 1; `&& flag` and `& flag` normalise it or branch (fbus_handleBtRx).
 - **Error block placed last**: a failure branch that loads its message in its own block next to the crossjumped error call, where ours hoists the load above the compare (ce3) and puts the shared call elsewhere, is the last `else` of the chain: `else if (n < max) { ... } else error(m, full);` instead of testing `n >= max` first (fbus_handleBtRx).
 - **Wrong path shares a `flag = 1` tail**: when the original's `mov #1,r0; mov.l r0,@(4,r14)` is entered by a
