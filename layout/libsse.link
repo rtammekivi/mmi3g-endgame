@@ -84,11 +84,13 @@ object copy_info .text 00027308 00027350
 object null_check .text 00027404 0002741c
 object release_obj2 .text 0002755c 00027620
 object field_ptr_18 .text 000277e0 0002780c
+object release_obj5 .text 00027af8 00027bf4
 object field_ptr_9c .text 00028b44 00028b74
 object release_slots .text 00028f34 00028fdc
 object field_ptr_190 .text 0002a170 0002a1a0
 object field_ptr_5c .text 0002a420 0002a44c
 object init_obj_b .text 0002a54c 0002a5b8
+object release_obj4 .text 0002a820 0002a8c0
 object field_ptr_21c .text 0002b408 0002b438
 object nearest .text 0002be48 0002bec8
 object field_ptr_2c .text 0002e4b4 0002e4e0
