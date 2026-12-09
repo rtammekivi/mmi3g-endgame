@@ -40,6 +40,8 @@ struct a2dp_dbg {
     int rtid;
     unsigned int stk[8];
     int stk_t;
+    int fetch;
+    int stale;
 };
 
 static struct a2dp_dbg *a2dp_dbg_get(struct MediaRm_dev *dev)

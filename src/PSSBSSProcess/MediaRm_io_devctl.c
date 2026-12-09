@@ -110,62 +110,119 @@ static __inline__ int MediaRm_SendCommand(struct MediaRm *m, int dcmd)
     return err;
 }
 
-static __inline__ int MediaRm_GetInfoString(struct MediaRm *m, int dcmd, char **out)
-{
-    int err = 0;
+struct MediaRm_fetch {
+    char pad0[92];
+    int fetch;
+    int stale;
+};
 
-    if (m == 0)
-        err = 1;
-    else {
-        if (m->valid == 0 && MediaRm_BssAvrcpGetMediaInfo_Call(m) == 1)
-            err = 5;
-        if (err == 0)
-            switch (dcmd) {
-            case 0x40010564: *out = m->title; break;
-            case 0x40010565: *out = m->artist; break;
-            case 0x40010566: *out = m->album; break;
-            case 0x40010567: *out = m->genre; break;
-            default: *out = 0; err = 1; break;
-            }
-    }
-    return err;
+void *internStarRec_PAL_calloc(unsigned int n, unsigned int size) __asm__("FUN_08046d14");
+int MediaRm_ResMgr_StatusChange(struct MediaRm *m, int status) __asm__("FUN_081ffd38");
+int pthread_attr_init(void *attr);
+int pthread_attr_setdetachstate(void *attr, int state);
+int pthread_create(int *tid, void *attr, void *(*fn)(void *), void *arg);
+
+static struct MediaRm_fetch *MediaRm_FetchState(struct MediaRm_dev *dev)
+{
+    struct MediaRm_fetch **p = (struct MediaRm_fetch **)((char *)dev + 0x21c);
+
+    if (*p == 0)
+        *p = internStarRec_PAL_calloc(1, sizeof(struct MediaRm_fetch));
+    return *p;
 }
 
-static __inline__ int MediaRm_GetInfoTrack(struct MediaRm *m, int dcmd, int *out)
+static void *MediaRm_FetchThread(void *arg)
 {
-    int err = 0;
+    struct MediaRm_dev *dev = arg;
+    struct MediaRm_fetch *st = MediaRm_FetchState(dev);
+    int r;
+    int n = 0;
 
-    if (m == 0)
-        err = 1;
-    else {
-        if (m->valid == 0 && MediaRm_BssAvrcpGetMediaInfo_Call(m) == 1)
-            err = 5;
-        if (err == 0) {
-            switch (dcmd) {
-            case 0x40040568: *out = m->trackNumber; break;
-            case 0x40040569: *out = m->numTracks; break;
-            default: *out = 0; err = 1; break;
-            }
-        }
-    }
-    return err;
+    do {
+        st->stale = 0;
+        r = MediaRm_BssAvrcpGetMediaInfo_Call(dev->rm);
+        n++;
+    } while (r == 0 && st->stale && n < 3);
+    a2dp_dbg_conn("metafetch", r, n, dev->rm->valid);
+    st->fetch = 0;
+    if (r == 0)
+        MediaRm_ResMgr_StatusChange(dev->rm, 16);
+    return 0;
 }
 
-static __inline__ int MediaRm_GetInfoTime(struct MediaRm *m, int *out)
+static int MediaRm_InfoReady(struct MediaRm_dev *dev, int dcmd)
 {
-    int err = 0;
+    struct MediaRm_fetch *st = MediaRm_FetchState(dev);
+    int attr[64];
+    int tid;
 
-    if (m == 0)
-        err = 1;
-    else {
-        if (m->valid == 0 && MediaRm_BssAvrcpGetMediaInfo_Call(m) == 1)
-            err = 5;
-        if (err == 0) {
-            out[1] = m->duration;
-            out[0] = m->position;
-        }
+    if (st == 0)
+        return 0;
+    if (st->fetch) {
+        if (dcmd == 0x40010565)
+            st->stale = 1;
+        return 0;
     }
-    return err;
+    if (dev->rm->valid)
+        return 1;
+    st->fetch = 1;
+    pthread_attr_init(attr);
+    pthread_attr_setdetachstate(attr, 1);
+    if (pthread_create(&tid, attr, MediaRm_FetchThread, dev) != 0)
+        st->fetch = 0;
+    return 0;
+}
+
+static __inline__ int MediaRm_GetInfoString(struct MediaRm_dev *dev, int dcmd, char **out)
+{
+    struct MediaRm *m = dev->rm;
+
+    switch (dcmd) {
+    case 0x40010564:
+    case 0x40010565:
+    case 0x40010566:
+    case 0x40010567:
+        break;
+    default:
+        *out = 0;
+        return 1;
+    }
+    if (!MediaRm_InfoReady(dev, dcmd)) {
+        *out = 0;
+        return 0;
+    }
+    switch (dcmd) {
+    case 0x40010564: *out = m->title; break;
+    case 0x40010565: *out = m->artist; break;
+    case 0x40010566: *out = m->album; break;
+    default: *out = m->genre; break;
+    }
+    return 0;
+}
+
+static __inline__ int MediaRm_GetInfoTrack(struct MediaRm_dev *dev, int dcmd, int *out)
+{
+    struct MediaRm *m = dev->rm;
+
+    *out = 0;
+    if (dcmd != 0x40040568 && dcmd != 0x40040569)
+        return 1;
+    if (MediaRm_InfoReady(dev, dcmd))
+        *out = dcmd == 0x40040568 ? m->trackNumber : m->numTracks;
+    return 0;
+}
+
+static __inline__ int MediaRm_GetInfoTime(struct MediaRm_dev *dev, int *out)
+{
+    struct MediaRm *m = dev->rm;
+
+    out[0] = 0;
+    out[1] = 0;
+    if (MediaRm_InfoReady(dev, 0x4008056e)) {
+        out[1] = m->duration;
+        out[0] = m->position;
+    }
+    return 0;
 }
 
 #define DATA ((int *)(&msg->i + 1))
@@ -366,7 +423,7 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                     dev->avail &= ~16;
                     if (StarRec_PAL_MutexSignal(dev->mutex) != 0)
                         status = 14;
-                    else if (MediaRm_GetInfoString(m, msg->i.dcmd, &str) != 0)
+                    else if (MediaRm_GetInfoString(dev, msg->i.dcmd, &str) != 0)
                         status = 14;
                     else if (str == 0) {
                         *(char *)p = 0;
@@ -397,7 +454,7 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                     dev->avail &= ~16;
                     if (StarRec_PAL_MutexSignal(dev->mutex) != 0)
                         status = 14;
-                    else if (MediaRm_GetInfoTrack(m, msg->i.dcmd, p) != 0)
+                    else if (MediaRm_GetInfoTrack(dev, msg->i.dcmd, p) != 0)
                         status = 14;
                     else
                         nbytes = 4;
@@ -418,7 +475,7 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                     dev->avail &= ~32;
                     if (StarRec_PAL_MutexSignal(dev->mutex) != 0)
                         status = 14;
-                    else if (MediaRm_GetInfoTime(m, q) != 0)
+                    else if (MediaRm_GetInfoTime(dev, q) != 0)
                         status = 14;
                     else
                         nbytes = 8;

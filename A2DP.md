@@ -1154,6 +1154,21 @@ Card 1099 (2026-12-08; 1098 on the car: audio and the media keys work, no track 
   but left it out of `setViews`, and a screen only passes model updates to the widgets in that list (`ScreenWidget`
   matches `getModelID` over `views`). The label is in the list now. The 1097 list widget had the same gap.
 
+Card 1100 (2026-12-09; 1099 on the car: still no track info, next/previous sometimes hang, once 30 s until audio
+started while the phone played; no logs, `copie_scr.sh` did not run):
+- The hang and the late start fit 1099's own change, not seen in a log: MediaRm's resource manager is one thread
+  (`MediaRm_ResMgrThread`), and a metadata devctl with `valid == 0` ran `MediaRm_BssAvrcpGetMediaInfo_Call` on it,
+  which waits for the phone (limit 60). Until it returned, no read and no transport devctl was served; a failed call
+  left `valid` at 0, so each of the six devctls of one read waited again. 1099 was the first card whose io-media
+  sent these devctls, in `nv_track_open` before the audio starts and on every track event.
+- 1100: the metadata and time devctls never wait. With `valid == 0` they answer empty and start one detached thread
+  (`MediaRm_FetchThread`) that makes the call; when it succeeds it raises the track bit, so io-media reads again and
+  gets the fields. A read that begins while the call runs (devctl `0x565`, the first of a read) repeats the call
+  once it is done. State is two words behind the debug block at `dev + 0x21c` (the patch pages are read-only).
+- `a2dp_dbg.txt`: `metafetch <result> <calls> <valid>` when the thread ends; result 1 is a failed call.
+- Why the phone's attributes did not arrive on 1099 is not known. `metafetch 1` says the call fails; `metafetch 0`
+  followed by `meta load ... n=0` in `iom_dbg.txt` says the phone answered with nothing.
+
 Next/previous: the HMI's skip goes to the zone's `CGMmePlaybackImpl::skipOnPlay` (`FUN_083f793c`). With enhanced
 skip enabled (zone config) and play mode LIBRARY it runs `CGMmePlaybackSkipFSM`, which replays the one-row
 Bluetooth session (stop and a new graph: the phone pauses and resumes). Only modes DEVICE/IPOD call
