@@ -163,6 +163,16 @@ that cprop later deletes took a rename tick the original never made. Of the rest
 decode_c alloc and GR init differ in rename picks, and no single or double block move fits them;
 the others differ in schedule or layout, which the replay doesn't model. A sweep toggling each callee's and virtual's return type between
 `int` and `void` moved none of the eleven left (notes per entry).
+m12 ran b39's `diag.sh` over the fifteen closest drafts of the 41-150 slice (scripts in
+`out/wip/unpark-iom-m12/`). Only `nv_ats_speed.cc` (matched) and `nvma_ring_term.cc` (23 to 17) were pure
+rename-order cases; `nv_seg_range.cc`'s and `nv_crc_init.cc`'s first differences are greg, and for
+`nvma_open.cc`, `mp4_stream_info.cc`, `nv_gdc_mem.cc`, `nv_spu_render_ent.cc`, `nv_ps_parser.cc` and
+`nvma_rm_sync.c` no single block move, drop, force or injected tick fits the picks; `nv_dev_fwd27.cc`,
+`nv_dev_fwd29.cc`, `nv_udf_vds.cc`, `dsp_ti_read.cc` and `nv_h264_cavlc_vlc.cc` already have every pick right, so
+what is left there is allocation and schedule. The `void` audit over the slice's unused `int` results (each callee
+and all at once) moved `nvma_dma_download.cc` 151 to 142 and `nv_h264_ctx_set_pic.cc` 93 to 91, both callees
+`void` in their matched sources; `void` for `nvma_ring_reserve` (matched as `void`) is 64 in the ring term draft,
+which keeps `int`. No slice draft has an always-inline helper.
 
 ## Code shared with other binaries
 
