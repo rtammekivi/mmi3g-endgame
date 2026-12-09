@@ -2164,7 +2164,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after renaming, so the source order of the field stores is free for the final schedule but sets the chain order
   regrename sees. When only rename picks differ in such a block, sweep the store orders (8! runs in minutes on
   devbox): the slot flushes filled the request `buf, buf2, idx, used2, ...`, nowhere near the load order
-  (io-media-nvidia `nv_gdc_mem_flush.cc`, 13 to 0, where hard-register pins only reached 4).
+  (io-media-nvidia `nv_gdc_mem_flush.cc`, 13 to 0, where hard-register pins only reached 4). Member stores through
+  `this` behave the same: a hill-climb of single-line moves and swaps (a few rounds of n^2
+  variants) moved one `s64` zero after the whole `s124` block, which no order within either block finds
+  (`nv_gm_ctl_init.cc`, 22 to 0).
 - **Reading a regrename pick (GCC 3.3 `-frename-registers`)**: `-dn` lists each block's chains; they are renamed in
   reverse order of closing, each to the lowest-numbered register with the smallest tick (a register renamed into
   gets the next tick; the first rename gets tick 0, like untouched registers), and a chain can't keep its own

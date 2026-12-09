@@ -1986,6 +1986,7 @@
 0820c040 src/io-media-nvidia/nv_navq.cc
 0820c640 src/io-media-nvidia/nv_navq_post1.cc
 0820c660 src/io-media-nvidia/nv_ats_obj_ctor.cc
+0820c8e0 src/io-media-nvidia/nv_gm_ctl_init.cc
 0820c9a0 src/io-media-nvidia/nv_navinit.cc
 0820d1e0 src/io-media-nvidia/nv_navctl.cc
 0820d320 src/io-media-nvidia/nv_navctl_go.cc
