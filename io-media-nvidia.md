@@ -1968,11 +1968,12 @@ they wait for a separate agent with a fresh approach.
   in a frame past the displacement range the tracer comes from a `register fo_tracer *tr __asm__("r4")` local
   passed to `fo_scope_r`, whose constructor calls `Log` through the parameter (no `mov.l @r15,r4` reload); the
   request field stores follow the scheduled order (`fourcc` first).
-- Parked: **Hard-parked.** Rounds h2, h4, h10. `FUN_08189700` (`park/nv_dev_fwd18.cc`, id 18, eight `gg_nib` calls into a 4-bit bitfield word passed
+- Parked: **Hard-parked.** Rounds h2, h4, h10, hp28. `FUN_08189700` (`park/nv_dev_fwd18.cc`, id 18, eight `gg_nib` calls into a 4-bit bitfield word passed
   by address as the 8th argument of `FUN_08193b60`): the original builds the word in a spilled pseudo (r15+76) and
   copies it to an addressable slot right after the function context (r15+56). A by-value argument with a user copy
   constructor gets the size (960) but puts both words below the context (+8 on every slot); `&n`, a copy into a
-  second local, a `const int &` parameter over a hand-masked `unsigned` and a converting struct do not.
+  second local, a `const int &` parameter over a hand-masked `unsigned` and a converting struct do not. hp28: the callee (`nv_spu_set_rect.cc`) takes `const fpm_nibs *const`, so the draft passes `&n` with
+  no user constructors on `fo_nibs` (213).
 - `nv_dvd_vattr.cc` (0x818bac0, DVD video attributes): the size-3 height else-branch is a `goto` to the second
   switch's `default`, whose `return 0` holds an asm use of `mode` (its refs keep `mode` in r11 and the `v_format`
   address in r12), and an empty volatile asm heads the `h == 1` arm so ce3 doesn't hoist its 288.
@@ -1988,16 +1989,7 @@ they wait for a separate agent with a fresh approach.
   result before it. The decoder Data handler (`nvdec_base2_data.cc`) merges its two error tests into one
   expected-false `||` (a comma expression for the `Write` setup) and declares the error sink's `Data` `void`:
   an `int` result tied the slot load to r0, so the `this` copy that cprop later deletes took a tick in r5 and
-  the Underrun tail renamed one register up. Parked in `park/`: **Hard-parked.** Rounds h1, h2, h3, h4, h6, h7, h8, h10, hp25. `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`, 171: the colour
-  word is the by-value `fo_nibs` bitfield struct the device forwarder 18 draft passes, read as `col.n3` etc.; the
-  original copies the last stack argument to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
-  register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, a `col` local, store orders and `-fno-rename-registers`
-  don't change it; hp25, 6 halfwords: `col` passed as `const fpm_nibs *const` (the forwarder 18 draft would pass
-  `&n`) gives the frame slot, `const int` `y`/`w`/`h`, `unsigned n7 : 4`, no asms, no `-fno-strict-aliasing`; left,
-  the original loads `y` and `w` before the `start`/`end` spill stores and the `end >> 1` store, ours after;
-  without `const` on `y`/`w`/`h` the loads go there but the `s->end` store moves up (41). All 720 orders of the six
-  rect statements, the `x524`/`x528` pair anywhere, `const` masks over every parameter, non-`char` `c[]` and
-  `may_alias`/union `col` types are no better).
+  the Underrun tail renamed one register up.
 - `nv_spu_palette.cc` (0x8193aa0): `void` unlock, `int` render set and `Palette`, and `s0[i * 3]` indexing so the
   index is a giv set up after the hoisted `#15` bound.
 - The encoder base Open (`nv_dsp_enc_audio_base_open.cc`) is the decoder one with `Load(name, mode, 0)`; the

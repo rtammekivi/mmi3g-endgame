@@ -1553,6 +1553,7 @@
 08193660 src/io-media-nvidia/nv_spu_out_get.cc .gcc_except_table=0837d00a
 081939a0 src/io-media-nvidia/nv_spu_set_mode.cc .gcc_except_table=0837d016
 08193aa0 src/io-media-nvidia/nv_spu_palette.cc
+08193b60 src/io-media-nvidia/nv_spu_set_rect.cc .gcc_except_table=0837d01c
 08193d40 src/io-media-nvidia/nv_spu_clear.cc .gcc_except_table=0837d022
 08193e80 src/io-media-nvidia/nv_spu_push.cc .gcc_except_table=0837d028
 08194040 src/io-media-nvidia/nv_spu_vcalls.cc

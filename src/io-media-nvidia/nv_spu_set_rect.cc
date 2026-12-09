@@ -15,8 +15,8 @@ struct FpmSpu {
     int x524;
     int x528;
     char pad52c[0x534 - 0x52c];
-    unsigned start;
-    unsigned end;
+    unsigned long start;
+    unsigned long end;
     char pad53c[0x53c - 0x53c];
     short x;
     short y;
@@ -39,7 +39,7 @@ struct fpm_nibs {
 void fpm_spu_update(FpmSpu *s) __asm__("FUN_080e1b80");
 
 int fpm_set_rect(FpmSpu *s, unsigned start, unsigned end, int x, int y, int w, int h, const fpm_nibs *col) __asm__("FUN_08193b60");
-int fpm_set_rect(FpmSpu *s, unsigned start, unsigned end, int x, const int y, const int w, const int h, const fpm_nibs *const col)
+int fpm_set_rect(FpmSpu *s, unsigned start, unsigned end, int x, int y, int w, int h, const fpm_nibs *const col)
 {
     fpm_lock l(s->mutex);
     s->start = start / 90;
