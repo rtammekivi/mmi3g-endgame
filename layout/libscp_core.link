@@ -245,10 +245,12 @@ object memmgr_release_checked .text 0000b04c 0000b080
 object gcfrouter_init .text 0000b39c 0000b400
 object gcfrouter_config .text 0000b99c 0000bb68
 object hash131 .text 0000be80 0000beac
+object list_removekey .text 0000bffc 0000c08c
 object node_new .text 0000c08c 0000c0e0
 object cfg_lookup .text 0000c1d8 0000c230
 object cfg_lookup2 .text 0000c438 0000c490
 object ptrarray_free .text 0000c560 0000c5e4
+object node_close .text 0000c7a4 0000c834
 object node_free .text 0000c834 0000c888
 object cdm_throwmsg .text 0000c96c 0000c9fc
 object list3_freeall .text 0000df2c 0000df90
@@ -292,6 +294,7 @@ object sam_sendctrlmsg2router .text 00021130 000211ac
 object sam_stop .text 000211ac 00021208
 object sharedlock_init .text 00021324 00021398
 object dynstring .text 000218c4 00021de4
+object fileextension_check .text 00021de4 00021e74
 object ucs2strlen .text 00021e74 00021e9c
 object membuf_read32 .text 00022d7c 00022dd0
 object ptr_free .text 00022dd0 00022e10
