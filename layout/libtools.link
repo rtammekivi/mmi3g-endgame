@@ -516,7 +516,46 @@ export CSet_UTF8_Encode 0003d6c8 function 116
 export CSet_UTF8hex_To_UTF8 0003d73c function 298
 export CSet_UTF8_To_UTF8hex 0003d866 function 184
 export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
+object scf_errmsg .text 00014304 0001431c
+object scf_sep .text 00014370 0001438c
+object scf_state .text 000143fc 0001441c
+object scf_pos .text 00014db4 00014dd0
+object scf_keys .text 00014e54 00014e78
+object tef_open .text 00016868 00016978
+object tef_hdr .text 00016978 00016a34
+object tef_state .text 00016a70 00016afc
+object tef_get_data .text 00016afc 00016b30
+object tef_set_data .text 00016b90 00016bc4
+object tef_get33 .text 00016c00 00016c38
+object tef_set33 .text 00016cb0 00016ce8
+object bstr_version .text 00019690 000196c0
+object bstr_length .text 00019724 00019760
+object bstr_eob .text 00019898 00019940
+object bstr_setpos .text 00019940 000199d8
+object bstr_read .text 00019a70 00019bd8
+object bstr_overhead .text 0001a178 0001a1a4
 object linked_list .text 0001d750 0001ddec
+object sml_wrap .text 0001e6d8 0001e9a0
+object sml_cols .text 0001e9d8 0001eac0
+object sml_info2 .text 0001f1e4 0001f344
+object sml_state .text 0001f640 0001f6a0
+object uniconv_close .text 0001fa04 0001fa68
+object uniconv_init .text 0001fee8 0001ff60
+object uniconv_info .text 0002049c 00020514
+object te_realloc .text 00020514 000205c4
+object te_hex .text 0002073c 000207bc
+object utf8_code .text 000207bc 00020948
+object latin1_cmp .text 00020948 000209fc
+object latin1 .text 00020a7c 00020bb4
+object latin1_size .text 00020c1c 00020cd4
+object ucs2 .text 00020cd4 00020e04
+object ucs2_size .text 00020e6c 00020f18
+object ucs2_misc .text 00020f18 00021020
+object utf8_char .text 00021020 000210ac
+object uniconv_norm_init .text 00021cbc 00021d08
+object uniconv_norm .text 00021dd8 00021ea0
+object utf8_case .text 000229e4 00022aa4
+object ud_hash_deinit .text 00022cac 00022d00
 object mempool .text 00022d00 00022dc0
 object mempool_alloc .text 00022e78 00023214
 object strconv .text 00023214 00023444 .rodata 00077e4c 00077e6c .data 00081b48 00081b50
@@ -532,7 +571,9 @@ object src_queue_info .text 00023e5c 00023ec4
 object src_queue_ctl .text 00023ec4 00023f94
 object src_setparam .text 000240e8 00024148
 object src_open .text 000244e0 00024598
+object src_paramset .text 00024b04 00024b94
 object src_queue .text 00024b94 00025124
+object src_paramset2 .text 000260f8 000261f4
 object ident_verbose .text 000261f4 0002621c .data 00081de8 00081dec
 object ident_str .text 00026294 00026346 .bss 0009277c 00092784
 object ident_str2key .text 000263b8 000263f4
