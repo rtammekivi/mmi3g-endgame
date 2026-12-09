@@ -422,11 +422,12 @@
   draft's `ret = -2` form was quadrupled by the two moved `ret = 0` exit blocks, which precede it in insn order. A
   sweep of 80 entry, exit and `ret` declaration forms (`out/tools/gennp.py` in the unpark-libs31 tools) found none
   with `ret` in `r8` and the original's entry.
+  Now 4153: `SkipBlankLines`' `other > 0` block stores in two identical arms (`if (nl == 0) {stores} else {stores}
+  break;`), so `find_and_verify_loops` no longer moves it and flow2 merges the arms; any test there scores the same.
+  A `goto` to a label at the loop body's end (`continue; brk: ...; break;`) is threaded or merged before loop.c.
   Tried without gain:
   - The entry. The original stores `buf` (`mov.l r6,@(28,r14)`) in a `bra` delay slot before the moved `return -2`
     block. The `goto` forms of the NULL/size checks all compile the same as ours.
-  - SkipBlankLines' `other > 0` break block. loop.c moves it in ours (to the barrier after the `buf == NULL` arm) but
-    not in the original. The cause is still open.
   - NextParam's entry. `ret = -1; if (p == NULL) ret = -2; else if (n < 0) ret = -2; else {...}` gives the
     original's branch shape, but `ret` moves from r8 to r3 and the other registers rotate (4089, 4098 after a greedy
     round; `x1b.c` in the unpark-libs30 tools).

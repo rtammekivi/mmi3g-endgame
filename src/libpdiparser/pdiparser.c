@@ -1421,8 +1421,13 @@ static __inline__ void PDI_SkipBlankLines(char *buf, int fill, char **pos, int *
                     break;
                 }
                 if (other > 0) {
-                    *pos = buf + i;
-                    *len = fill - i;
+                    if (nl == 0) {
+                        *pos = buf + i;
+                        *len = fill - i;
+                    } else {
+                        *pos = buf + i;
+                        *len = fill - i;
+                    }
                     break;
                 }
                 if (nl > 0) {
