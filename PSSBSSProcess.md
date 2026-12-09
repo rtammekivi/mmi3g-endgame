@@ -1061,7 +1061,7 @@ entries); the other entries of this slice were not retried.
   unchanged (108 aligned lines).
   Retry (unpark-pss-b37, out/wip/unpark-pss-b37/g_u8/SMS_GcfMsgMgr_Call_DeleteEntryCB.best.c): greedy asm uses and
   adjacent non-call swaps take it from 108 to 93 aligned lines.
-- **Hard-parked.** Rounds r6d, b17, b38. bt_coreTxFill (081eac48, ACL/SCO segmenter called from 081eb2cc, C in out/wip/r6d/bt_coreTxFill.c, first
+- bt_coreTxFill (081eac48, ACL/SCO segmenter called from 081eb2cc, C in out/wip/r6d/bt_coreTxFill.c, first
   draft, 576 of 628 halfwords against 564; opcode-level match ratio 0.875): counts the packets (`left / mtu`
   through `__udivsi3_i4`), clamps by `acl` and `d_083d8f58`, then fills pool buffers from `d_083d8ecc` segment by
   segment. Established: `n` is an `unsigned short` whose address goes to an inline count helper (`&n`; a promoted
@@ -1211,7 +1211,7 @@ entries); the other entries of this slice were not retried.
   Retry (unpark-pss-b27): asm-use sweep, a use of `pin` after line 256 gets 59 to 55 aligned lines.
   Retry (unpark-pss-b37): greedy asm uses, adjacent non-call swaps, asm-use drops and label-after-return find the
   same `pin` use and nothing below 55.
-- **Hard-parked.** Rounds pss-r2c, b17, b38. dproto_ParseNode (080af39c, C in out/wip/pss-r2c/dproto_ParseNode.c, 944 against 942 halfwords, ~209
+- dproto_ParseNode (080af39c, C in out/wip/pss-r2c/dproto_ParseNode.c, 944 against 942 halfwords, ~209
   register-insensitive opcode lines): the vCard line parser called by dproto_Parse, with four inlined scanners (group,
   name, value, quoted-printable value) of the shape `(data, len, &out, &outLen, rest, restLen)`. These match the
   original's flow: one `out == 0 || outLen == 0 || rest == 0 || restLen == 0` test, the in-loop fold exit as `return
