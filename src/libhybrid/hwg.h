@@ -162,7 +162,7 @@ typedef struct HWGGlyphCache {
     HWGHash *hash;
 } HWGGlyphCache;
 
-extern void hgFontSetSize(void *face, int size) __asm__("FUN_00006f50");
+extern void hgFontSetSize(void *face, int size);
 typedef struct HWGTextureManager HWGTextureManager;
 typedef struct HWGTextureEntry HWGTextureEntry;
 

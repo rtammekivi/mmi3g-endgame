@@ -21,8 +21,8 @@ typedef struct HWGCompositeBase {
     int count;
 } HWGCompositeBase;
 
-extern int hgFloatClean(int x) __asm__("FUN_00042ea8");
-extern int hgUnitToByte(int x) __asm__("FUN_0004229c");
+extern int hgFloatClean(int x);
+extern int hgUnitToByte(int x);
 extern int hgFloor(int x) __asm__("FUN_0004306c");
 extern int *hgjArrayIntsRW(HGJArray *a, int i, int n);
 extern float *hgjArrayFloatsRW(HGJArray *a, int i, int n);
