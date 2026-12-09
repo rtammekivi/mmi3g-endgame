@@ -1035,7 +1035,7 @@ int PDI_DataLen(const char *buf, int len)
     return ret;
 }
 
-int PDI_Unescape(char *text, int len, int *outlen, int size)
+int PDI_Unescape(char *text, int len, int *outlen, int size, unsigned int enc, unsigned int cs)
 {
     int count = 0;
     int ret = 0;
@@ -2903,8 +2903,8 @@ ok:
                         ctx->state12e0 = StarRec_PAL_strlen(ctx->value);
                         if (encoding != 4) {
                             prop = (*tok)->prop;
-                            if (prop != 6 && prop != 30 && prop != 16 && prop != 15)
-                                PDI_Unescape(ctx->value, ctx->state12e0, &ctx->state12e0, 0x800);
+                            if (prop != 6 && prop != 30 && prop != 16) if (prop != 15)
+                                PDI_Unescape(ctx->value, ctx->state12e0, &ctx->state12e0, 0x800, encoding, charset);
                         }
                         StarRec_PAL_memset(ctx->name, 0, 0x201);
                         ctx->state12dc = PDI_DataLen(ctx->name, 0x200);

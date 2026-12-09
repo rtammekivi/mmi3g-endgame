@@ -27,6 +27,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Missing argument**: a parameter register the original keeps live up to a call that our prototype doesn't pass
   (a pointer built in the incoming `r5` with `add #4,r5` in place, ours in r2) is an extra argument: read the
   callee's matched source. `nv_cfg_set(c)` was `nv_video_cfg_update(c, &p->port)` (`nv_video_cfg_set.cc`, 48 to 0).
+  An `add #-8,r15` with stores before a call is a fifth and sixth argument, even when the matched callee never
+  reads them: give its definition the unused parameters (its code stays the same) and pass them
+  (libpdiparser's `PDI_Unescape(..., encoding, charset)`).
 - **`void` vs `int` return type**: declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call). Sweep it per callee: `nv_h264_ctx_skip_mv.cc` went from 59 to 11 with one callee `void`.
 - **`long long` vs two `int`s**: on SH-4, 64-bit arguments change register/stack splitting and live ranges (e.g. `CNvAudioNVTI::a5` dropped from 25/192 diffs to 0 once its `(int, int)` pair became the real `long long` used by its sibling `Submit`).
 - **Argument order of a pointer call**: when a register-allocation diff ends at an indirect call, map each argument register and stack slot back to its value before trusting the draft's prototype: a forwarding call with its arguments permuted gives the same flow and only different registers (`nvma_vmix_render.cc`).

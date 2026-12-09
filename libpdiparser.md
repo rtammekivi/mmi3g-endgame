@@ -256,6 +256,9 @@
   top of the `wait == 0` block) or an initializer on `r` scores lower.
   Now 3050: `Utf8Clean` tests `if (text != NULL) if (len != NULL)` (the original's two `bt.s`; `&&` gave `negc`)
   with `bad` declared before `count`. Left there: the `len` pointer and the `count` zero swap `r10`/`r13`.
+  Now 3079: `PDI_Unescape` takes two unused parameters and the call passes `encoding` and `charset` (the
+  original's stack arguments), and the property test before it is `if (prop != 6 && prop != 30 && prop != 16) if
+  (prop != 15)` (`negc` for the first pair, branches for 16 and 15). The stack-argument calls now agree.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
