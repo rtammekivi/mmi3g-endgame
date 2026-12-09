@@ -772,14 +772,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   @4/@8. No single `-f` flag, other case orders, a `tloc` temporary for `Time()` (gives `r` r12 but shifts the
   rest) or an `unsigned long long` product help.
   `FUN_08125820` (Parse, the `mode == 0` path of Feed: TS check, Sync, pack/system/audio/video start codes,
-  `park/nv_ps_stream_parse_direct.cc`): 258 of 592 halfwords, block layout and jump table match. Needs
+  `park/nv_ps_stream_parse_direct.cc`): 175 of 592 halfwords (258 without pins), block layout and jump table match. Needs
   `NV_FAILED(r)` as `__builtin_expect`-free `(unsigned)(r) >> 31` (the hoisted `-31` in r8) and
   `!NV_SUCCEEDED(r)` with `__builtin_expect(~(unsigned)(r) >> 31, 1)` for Sync (`not; cmp/pz`, failure out of
   line), and the audio BE32 read as an inline `Read32(p, &x168)` with an expected-false `p + 4 > end`. Left: `r`
   takes r0 and pushes the return pseudo to r1 (`mov r1,r0` before the epilogue; the original copies the
   SystemHeader result to r2 and returns in r0); a separate variable for that result doesn't help. The `code ==
   0x1ba` load goes to r14 against r4, and the audio/video blocks' zero/one constants and `x12`/`x20` stores are
-  scheduled differently.
+  scheduled differently. Greedy hard-register occupation pins (r0, r3, r2, r8, r11 dummies) take it to 175; a
+  separate `SystemHeader` result pinned to r0 or laundered before the return costs 9.
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
   event 80, free queue 88, message queue 92, params[11] 0x8c, flushing 184. `__builtin_memset` on params gives the
   alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `FUN_0812ad20` (SetParam,
@@ -855,12 +856,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   first, a 20-byte frame spilling `this + 0x33c` and x350, and shared `0x8000000a` returns.
 - NV demux (ASF/AVI) source (`nv_dmx_src*.cc`): ctl 0x88, demux 0x8c, ev 0xa20, queue 0xa3c, NvPtrs 0xaa4/0xaa8, dur
   0xaac, step 0xab4, skip 0xabc, trick 0xac0, has_audio 0xac8, video info 0xacc-0xae0, blob flag 0xae4 + 1024 bytes,
-  format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 295 of 544 halfwords under the plain
+  format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 217 of 544 halfwords (295 without pins) under the plain
   flags with `__builtin_expect(trick, 1)`; 348 with `-fno-strict-aliasing`): a sibling of `nv_src_process.cc`;
   the flow is decoded (put the held `pa`/`pb` buffers, the trick-play `step` from `len * 90 / (rate / 8000)` and the
   speed, the `skip` countdown, the backward/forward `find` loops against `t * 9 / 100`, then the demux). The NvPtrs
   need `get()` (the original keeps `&pa`/`&pb` in r9) and the ctl calls go through host inlines. Left: the original
   spills `seek` and the host pointer to the stack (48-byte frame) and keeps `this` in r14; ours holds both in registers.
+  `nv_src_stop` returns `void` as in the siblings (no change). Greedy hard-register occupation pins (r14, r8, r2
+  dummies set and used around the put/seek blocks) take it to 217; the rotation is `this`/`&pa`/`r` in r10/r8/r9
+  against r14/r9/r8.
 - libstdc++ 3.3 shapes in q3.3 C++ (`vec36_erase.cc`, `nv_event_adjust_heap*.cc`, `au_event_flush.cc`): give the
   element a user-declared empty destructor to keep the `_Destroy` loop; the iterator `operator+` takes `const int &`
   (the extra `secondChild` copy); a virtual whose result is ignored returns `void`. Export through a free function

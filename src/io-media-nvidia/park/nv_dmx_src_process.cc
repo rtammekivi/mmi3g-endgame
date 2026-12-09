@@ -88,10 +88,16 @@ struct NvDmxSrc : NvDmxBase, NvDmxHost {
 };
 
 int nv_dmx_process(void *d, NvDmxSrc *s) __asm__("FUN_08113fc0");
-int nv_src_stop(NvDmxSrc *s, int x) __asm__("FUN_080f77a0");
+void nv_src_stop(NvDmxSrc *s, int x) __asm__("FUN_080f77a0");
 
 int NvDmxSrc:: process()
 {
+    register int pin_d0 __asm__ ("r14");
+    register int pin_d1 __asm__ ("r8");
+    register int pin_d2 __asm__ ("r2");
+    register int pin_d3 __asm__ ("r14");
+    register int pin_d4 __asm__ ("r8");
+    register int pin_d5 __asm__ ("r14");
     long long pos = nv_time_invalid;
     int seek = 0;
     int r;
@@ -107,17 +113,22 @@ int NvDmxSrc:: process()
             nv_src_stop(this, 0);
             return 1;
         }
+        __asm__ volatile ("" : "=r" (pin_d1));
         pa.Release();
         if (trick)
             seek = 1;
     }
     if (pb.get()) {
         pos = pb.get()->pts;
+        __asm__ volatile ("" : "=r" (pin_d3));
         if (__builtin_expect(trick, 1)) {
             unsigned q = pb.get()->len * 90 / (rate / 8000);
+            __asm__ volatile ("" : "=r" (pin_d2));
+            __asm__ ("" : : "r" (pin_d3));
             float f = speed;
             if (f < 0.0)
                 f = -f;
+                __asm__ ("" : : "r" (pin_d1));
             step = (unsigned long long)q * (long long)f;
         }
         if (!trick && speed > 1.0) {
@@ -129,11 +140,14 @@ int NvDmxSrc:: process()
             if (f < 0.0)
                 f = -f;
             skip = (unsigned)(f + 0.99);
+            __asm__ ("" : : "r" (pin_d2));
         }
         r = PutB(pb.get());
         if (r == (int)0x80000012)
             return 0;
+        __asm__ volatile ("" : "=r" (pin_d0));
         if (NV_FAILED(r)) {
+            __asm__ ("" : : "r" (pin_d0));
             pb.Release();
             Fail(r);
             nv_src_stop(this, 0);
@@ -142,6 +156,7 @@ int NvDmxSrc:: process()
         pb.Release();
         if (trick && !fourcc)
             seek = 1;
+            __asm__ volatile ("" : "=r" (pin_d4));
     }
     if (seek) {
         if (speed < 0.0) {
@@ -154,6 +169,7 @@ int NvDmxSrc:: process()
                 if (out < pos)
                     break;
                 pos -= step;
+                __asm__ ("" : : "r" (pin_d4));
             }
         } else if (speed > 0.0) {
             for (;;) {
@@ -167,6 +183,7 @@ int NvDmxSrc:: process()
                 pos += step;
             }
         }
+        __asm__ volatile ("" : "=r" (pin_d5));
     }
     r = nv_dmx_process(demux, this);
     if (r == (int)0x80000012)
@@ -175,6 +192,7 @@ int NvDmxSrc:: process()
         goto done;
     if (r >= 0)
         return 1;
+    __asm__ ("" : : "r" (pin_d5));
     Fail(r);
     nv_src_stop(this, 0);
     return 1;
