@@ -39,14 +39,15 @@ struct DvdDrive {
 int dvd_read_disc_key(DvdDrive *d, int agid, unsigned char *key, unsigned char *out) __asm__("FUN_080c9000");
 int dvd_read_disc_key(DvdDrive *d, int agid, unsigned char *key, unsigned char *out)
 {
+    int s = 6;
     unsigned char cdb[12] = { 0 };
     unsigned char buf[0x804];
+    memset(buf, 0, 0x804);
     cdb[0] = 0xad;
     cdb[7] = 2;
-    memset(buf, 0, 0x804);
+    cdb[10] = agid << s;
     cdb[8] = 8;
     cdb[9] = 4;
-    cdb[10] = agid << 6;
     bool ok = d->atapi->Command(cdb, 12, buf, 0x804, 1) >= 0;
     if (ok) {
         for (unsigned int i = 0; i < 0x800; i++)

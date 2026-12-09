@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad */
 /* asmtree-syms: fprintf=0x0804557c _Stderr=0x08380678 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _Znaj=0x08044fdc atexit=0x08045b1c */
 extern "C" int atexit(void (*f)(void));
 extern "C" void *_Znaj(unsigned int n);
@@ -178,7 +178,6 @@ struct NvIpcCap {
 
 int NvIpcCap:: AcquireCaptureUnit(void *in, int *res)
 {
-    register int z1 __asm__("r0");
     Notify(3);
     *res = 0;
     nv_trace_print(nv_trace_get(), 3, s_fmt_s, s_acquiring);
@@ -190,12 +189,10 @@ int NvIpcCap:: AcquireCaptureUnit(void *in, int *res)
         NvIpcCfg cc;
         NvCapCfg c(st.busy);
         b->b->vt->open(b->b, &c);
-        __asm__ volatile ("" : "=r" (z1));
         b->a->vt->open(b->a, s_dot, 0, 1, ipc, blk.x0, &cc);
         NvSink *k = st.sink.operator->();
         k->vt->set(k, 6, st.busy != 0);
-        b->has_a = 1;
-        __asm__ ("" : : "r" (z1));
+        ((NvIpcBlk *)((char *)this + 124))->has_a = 1;
     }
     return 0;
 }

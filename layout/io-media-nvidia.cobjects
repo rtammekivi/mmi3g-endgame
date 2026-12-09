@@ -551,6 +551,7 @@
 080c8300 src/io-media-nvidia/dvd_open.cc
 080c8440 src/io-media-nvidia/dvd_rpc.cc
 080c86c0 src/io-media-nvidia/dvd_css.cc
+080c9000 src/io-media-nvidia/dvd_disc_key.cc
 080c9140 src/io-media-nvidia/dvd_title_key.cc
 080c92a0 src/io-media-nvidia/dvd_atapi.cc
 080c93a0 src/io-media-nvidia/dvd_read_sector.cc
@@ -907,6 +908,7 @@
 08110060 src/io-media-nvidia/nv_video_ipc_thread_dtor.cc
 081109c0 src/io-media-nvidia/nv_ipc_capture_init.cc
 08110be0 src/io-media-nvidia/nv_ipc_capture.cc
+08110ce0 src/io-media-nvidia/nv_ipc_capture_acquire.cc .gcc_except_table=0837c310
 08111640 src/io-media-nvidia/nv_ipc_capture_ops.cc
 081121c0 src/io-media-nvidia/nv_ipc_zoom.cc
 08112300 src/io-media-nvidia/nv_ipc_capture_cb.cc
