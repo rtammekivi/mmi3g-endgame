@@ -3,9 +3,9 @@ typedef struct {
     void *f24;
 } Ctx;
 
-extern int fn_1ef44(void *a, int b) __asm__("FUN_0001ef44");
-extern int fn_1efb0(void *a, int b) __asm__("FUN_0001efb0");
-extern int fn_1f020(void *a, int b) __asm__("FUN_0001f020");
+extern int read_floats(void *a, int b);
+extern int read_int32(void *a, int b);
+extern int read_int16(void *a, int b);
 
 int dispatch_call(int a, unsigned type, Ctx *c)
 {
@@ -13,13 +13,13 @@ int dispatch_call(int a, unsigned type, Ctx *c)
 
     switch (type) {
     case 6:
-        ret = fn_1ef44(c->f24, a);
+        ret = read_floats(c->f24, a);
         break;
     case 4:
-        ret = fn_1efb0(c->f24, a);
+        ret = read_int32(c->f24, a);
         break;
     case 2:
-        ret = fn_1f020(c->f24, a);
+        ret = read_int16(c->f24, a);
         break;
     default:
         ret = 0x301;

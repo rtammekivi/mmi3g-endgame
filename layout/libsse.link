@@ -48,6 +48,7 @@ object reader_reset .text 0001e79c 0001e7d8
 object check_params .text 0001e848 0001e88c
 object reader_tell .text 0001e88c 0001e8c8
 object mask_a .text 0001ea94 0001ead4
+object read_call .text 0001ef44 0001f16c
 object mask_test .text 0001f16c 0001f194
 object mstream .text 0001f9f4 0001fecc
 object table_lookup .text 00020b7c 00020bb4 .rodata 0003b1b4 0003b1f4
