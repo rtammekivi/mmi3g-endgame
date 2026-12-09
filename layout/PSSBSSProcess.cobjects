@@ -1284,6 +1284,7 @@
 080be294 src/PSSBSSProcess/DA_vcExport_Key_CLASS.c
 080be390 src/PSSBSSProcess/DA_vcExport_Key_VERSION.c
 080be48c src/PSSBSSProcess/DA_vcExport_Encode_strcatFold.c
+080be534 src/PSSBSSProcess/DA_vcExport_Encode_strcat.c
 080be5d8 src/PSSBSSProcess/DA_vcExport_Extract_PropParam.c
 080be760 src/PSSBSSProcess/DA_vcExport_Key_KEY.c
 080be8c8 src/PSSBSSProcess/DA_vcExport_Key_NICKNAME.c

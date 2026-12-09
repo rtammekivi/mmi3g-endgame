@@ -1047,31 +1047,6 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   there): 950 to 673 (r7/r12 pairs on `a` in rounds 3/4), then flat.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): removing any one of g_md5.c's four dummies is equal or worse (618-687).
-- DA_vcExport_Encode_strcat (080be534, C in out/wip): the original spills `ret` and `max` to frame slots and saves
-  r12/r13 without using them. `volatile` ret/max gives the frame but not the r12/r13 saves, and swaps dst/src.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing;
-  `if (room != 0) if (room > slen)` and `slen < room` are 20-25 aligned lines.
-  Retry (unpark-pss-b25): an asm clobbering r12/r13 gives the saves (16-17 aligned lines with `volatile`
-  ret/max); dst/src stay swapped, also with parameter copies in either order.
-  Retry (unpark-pss-b27): an asm use of `dst` at the head of the final `else` is 15 aligned lines (r12/r13 still
-  unsaved); no other variable or position helps.
-  Retry (unpark-pss-b28): Ghidra gives four parameters (`self, dst, max, src`). The callee-sequence siblings
-  sSMS_/sDeviceData_/sPhonebook_CreateSysCallName (matched, same calls) keep `ret` on the frame only because r8-r13
-  all hold values; here four values need callee-saved registers, so the original's r12/r13 saves still point at two
-  more.
-  Retry (unpark-pss-b29, out/wip/unpark-pss-b29/DA_vcExport_Encode_strcat.c, 9): with plain (non-volatile) `ret`
-  and `max`, two uninitialised hard-register dummies `register int kr12 __asm__("r12"), kr13 __asm__("r13");` used
-  by `__asm__ ("" : : "r" (kr12));` and `(kr13)` before the `return` give the saves, and with r8-r13 taken `ret`
-  and `max` spill to the original's frame slots; an asm use of `dst` before the first strlen puts dst/src in
-  r10/r11. Left: the original stores `ret` through r0 in the init, the owner and the src arms (ours r1) and lets
-  the `self == 0` arm fall through. ret types (long, unsigned, short, char), `ret = 0` as a statement, the first two
-  tests merged with `||` and `return (int)ret` stay at 9.
-  Retry (unpark-pss-b30): the original reloads its `ret = 0/1` stores through r0 and r1 in turn (init r0, self arm
-  r1, owner arm r0, dst arm r1, src arm r0): reload's round-robin over two spill registers. Ours has r1 as its only
-  spill register (`-da` greg dump: "Using reg 1" for every reload), so the self and owner arms are identical and
-  crossjump. Some insn of the original needs two reloads at once (C-BYTE-MATCH.md "A reload register one
-  step off"); one asm using both dummies, `ret = 0` in
-  the final arm and asm uses of `ret`/`max` at the end or in the strcat arm are 9-18.
 - sDA_BssOppWrite_callDataComposeFunc (080bbde8, C in out/wip/pssl3, 57 halfwords): register allocation only; the
   `ret`, first-list and second-list locals rotate through r9/r10/r11 against the original. Retry (out/wip/unpark-pss-b):
   without the draft's `asm ("" : "+r" (da))` it is 32 aligned lines: ours then keeps `da + 64` in r13 and spills

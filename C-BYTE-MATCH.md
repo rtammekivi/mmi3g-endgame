@@ -778,6 +778,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   itself when read plainly: it stays in its incoming slot and each test reloads it into `r0`. Read through
   `*(volatile int *)&p` the load is a pseudo that local-alloc puts in `r0`, and `r0` leaves the spill set
   (hgeglContextCreateNative).
+  Identical `ret = 1;` arms of a spilled `ret` that crossjump in ours but stay apart in the original (stores
+  through r0 and r1 in turn) are the same case: with only r1 in the spill set every arm's reload is the same
+  insn. The `"=z"` dummy before the `return` gives the rotation (DA_vcExport_Encode_strcat, 9 to 0).
 - **Shared tail of two arms at `-O`**: GCC 3.3 crossjumps at `-O` too. Code jumping from one arm straight into the
   middle of the other's test (the `none` arm into `t->context != 0`, skipping `c->vgContext`), or one call reached
   from two arms that each loaded its function pointer, is the full test or call written in both arms
