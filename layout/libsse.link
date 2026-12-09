@@ -72,6 +72,7 @@ object numeric .text 00020bb4 00020c5c
 object hex_parse .text 00020c5c 00020d0c
 object index_get .text 0002153c 00021580
 object release_obj14 .text 00021bec 00021d18
+object reset_gains .text 00021d18 00021e04
 object get_field_ptr2 .text 00023a90 00023afc
 object release_box .text 00024a28 00024ac8
 object vec_new .text 00024ac8 00024b40
