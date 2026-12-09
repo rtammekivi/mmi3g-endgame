@@ -431,6 +431,14 @@ short path's test, `out:` between the ok block's `ret = 0` and the return, AT_Ok
 C-BYTE-MATCH.md. sdp_deCheck, PB_GcfMsgMgr_Call_GetPhonebookCB and sDataAccess_Common_RespCB were retried (their
 entries); the other entries of this slice were not retried.
 
+Round a43 (out/wip/unpark-pss-a43) matched sDmlMgr_IdentifyDevice (the returned `ret` laundered through a tied asm
+with a dead cycle on `i` after it; C-BYTE-MATCH.md) and swept that dead cycle (`ds.py`: one variable of any
+function in the file per variant, before the last `return`, plain and behind the laundered return) over 24 drafts
+of this slice (`list.txt`, `dsout/res.txt`). No match; raw gains at worse aligned scores only: DataAccess_Init 603
+to 390 (cycle on CheckDefValues' `r`, aligned 105 to 103), PhoneCtrl_Init 1216 to 967 (`cfg`),
+sPhonebook_BckGrndDwnldStorage 1761 to 1552 (ProcessDownload's `timeout`), SimService_Init 428 to 362.
+PB_GcfMsgMgr_Call_DownloadCB and DmlMgr_..._SysCallRegisterDmlServiceCB were retried (their entries).
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -508,6 +516,13 @@ entries); the other entries of this slice were not retried.
   compare (`movt r0; and #1,r0; movt r1; ...; add #-1,r1`, the else-if testing `(r1 & 1)`), where ours branches once.
   Flags typed `unsigned char`, `int`, `_Bool`, an enum and a bitfield, `== 1`/`== 0`, `& 1`, `~c & 1`, a switch on
   the flag and `(requested == 1) & (...)` conditions tried. `ctx` also lands in r10, not r11.
+  Round a43 (out/wip/unpark-pss-a43/dl/p2.c, 11 halfwords): the SIM branch is two flags, `cached = h == -1; other =
+  cached - 1; if (cached & 1) ... else if (other & 1)` (276 to 51; C-BYTE-MATCH.md), and two `__asm__ volatile ("" :
+  : "r" (s))` uses in the StorageDataV2Reset loop give `s` priority over `ctx` and the loop givs (s r8, ctx r11).
+  Left: the type loop's registers. The original loads `pStorageTypeList[i]` into r8 (the parameter's register, dead
+  after loop.c's giv copy `mov r8,r2`) and keeps 12 in r5, 0x398 in r6, the bgDl pointer in r3; ours r1, r6, r5,
+  r2. A block or function-level `t`/`p` local, `*pStorageTypeList++`, `p[k]`, an `unsigned char *p`, the dead-cycle
+  sweep and an asm-use/dummy insertion sweep over the helper (`insw.py`, 420 variants) don't move it.
 - sPhonebook_BckGrndDwnldStorage (08056cb4-080580a0, C in out/wip/pss-low23, 249 op lines, 2554 against 2550
   halfwords): a 5-state loop around sPhonebook_ProcessDownload, which inlines sPhonebook_InitPhonebook, the
   per-service loop over `svcOrder` (EvtModeMultiple/EvtMode, IRMCMultiple/IrMC, PBAP, RemovePhonebook; AT, Fbus and
@@ -526,6 +541,14 @@ entries); the other entries of this slice were not retried.
   `ret` declared at the callback top tried.
   Round a30: the Ghidra decompile has the draft's structure (the free-slot tests compare against the loop
   bound recomputed at the end of each iteration); not rewritten.
+  Round a43 (out/wip/unpark-pss-a43/rs/best.c, 178 raw, 20 aligned from the a39 g1 draft's 102/41): `while (ret &
+  (k < 8))` folds the service loop's entry test like the original (the `== 1` form keeps a `bf.s` entry test and
+  spills `freeSvc`), and `(i < m->nServices) & !ret` gives the address loop's bottom-test load order. Left: the
+  service loop's bottom test, `mov.l @(24),r2; mov #7,r3; cmp/hs r8,r3; movt r1; and r2,r1` in the original, where
+  combine knows `ret` is 0/1 and makes ours `cmp/hi; bt.s; and #1,r0` (so the original's flag there is not provably
+  boolean), and the `ret = 1` after the new-entry branch's third strcpy (moving it after the strcpy reallocates `ret`
+  into r13, 245 raw). A do-while, `(k < 8) & ...`, `(ret ^ 1)` and `found`/`ret = found` (IdentifyDevice's shape)
+  are worse.
 - **Hard-parked.** Rounds a19, a20, a21, a41, a42, a43. PB_GcfMsgMgr_Call_GetPhonebookCB (08055794, C in out/wip/pss-low8, sPhonebook_GetPhonebook and
   sPhonebook_GetSortId inlined): the original keeps `sortId` in a frame slot (@8, written through `&sortId` in r12
   for JAPAN/CHINA/KOREA, so the frame is 36 bytes) and spills GetSortId's `ret` (@32); ours turns `sortId` back

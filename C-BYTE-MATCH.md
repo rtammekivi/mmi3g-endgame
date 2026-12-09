@@ -1187,6 +1187,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Scan loop entered at its increment**: `q++; *q` test blocks with the last test placed above the loop head, the
   entry jumping to the `add #1`, are `for (q++; *q != sep && *q != 0 && (...); q++) ;`; `do q++; while (...)` and
   `while (*++q ...)` put the last test after the head (GPhoneParse_QuotedText).
+- **Two flags from one compare**: `cmp/eq #-1,r0; movt r0; and #1,r0; movt r1; tst r0,r0; bt.s; add #-1,r1` with
+  the `else if` testing `r1 & 1` is two variables set before the `if`: `c = h == -1; o = c - 1; if (c & 1) ... else
+  if (o & 1)`. One flag tested `== 1` and `== 0` (any type, `~c & 1`, a switch) branches once; `o = h != -1` gives
+  `mov #-1; negc` (PB_GcfMsgMgr_Call_DownloadCB).
 - **Out-parameter cleared before the helper's copies**: `*out = 0` stored ahead of an inline helper's parameter copies (`mov r12,r6`) and of its loop counter, with the `m == 0` test after them, is a wrapper `{ *out = 0; return find(m, out); }` whose inner helper starts `int i = 0; ... if (m == 0) return 0;` (OPPCLIENT_callConnectCb, AUDIOPP_Init).
 - **Zero taken from the wrong register**: a reloaded field tested `== 0` becomes the class head for 0 and its register stores the following zeros; the original stores them from an older known-zero (a helper's `fail`). Reading the field through `*(void *volatile *)&inst->io` keeps the reload out of the class (OPPCLIENT_callConnectCb). The reverse, a zero stored from a local's register (`mov #0,r9` into the pointer local, then `mov.l r9,@(48,r8)`), is the local cleared first: `call = 0; inst->calls[6] = 0;` (callFbusReadAbortCb). Sometimes an inlined trace init
   follows a null test, as in `else if (p == 0) trace; else call`, and stores `x4 = 0` from `p`'s register. If the
