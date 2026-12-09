@@ -148,6 +148,12 @@ greedily combined, with and without `-fno-if-conversion`) and a two-flag sweep o
 (210 to 144 aligned), VCard_ProcessThread (163 to 155), PB_GcfMsgMgr_Call_GetPhonebookCB (102 to 95) and AT_Process
 (56 to 50, 36 with `-fno-regmove`).
 
+Round b12 checked every callee prototype in the drafts from the SAP driver entry on against its matched definition.
+The mismatches are all deliberate or neutral: sSMS_CreateDevice tests the result of the `void` sSMS_DevPropSet (an
+`int` that returns its callee's r0), avrcpdev_write passes a third `press` argument the 2-parameter
+avrcp_connSendKey ignores (the 2-argument call is 1392), `void *` returns for bt_memcpy/bt_memset worsen scd_d, and the
+SieHfp_InitSeqDone callees as `void` go from 98 to 104-112.
+
 Round a10 rescored every draft from the start of this list to bt_l2chEvent with `-fno-if-conversion` (aligned lines)
 and re-ran the flag/expect/asm sweeps under it (drafts and `.best.flags` in out/wip/unpark-pss-a10). Gains, flag
 alone then with the sweep: AT_Process 50, 28 (`-fno-regmove` and asm runs); bt_lnkReqDrop 82 to 68, 46; sdp_reqValid
@@ -807,38 +813,6 @@ and sNetAccess_UpdateThread.
   occupy/asm-use block search (r0-r2, r8-r10) gets 14 (`Psc_UrcPpbl_occ.c`).
   Retry (unpark-pss-b6): no `slot` local (`d->slot.code` twice, 202) and `slot` from a `static __inline__` getter
   (205 or 16) don't give the late spill.
-- Psc frame dispatcher 08185ec8 (2.2 KB, first draft out/wip/unpark-pss-b8/Psc_HandleFrame.c, 295 of 1034
-  aligned lines): `(struct Psc *d, unsigned char *f)` returning `res`. `ret = 4`, the
-  Psc_FrameType result as `unsigned int` (the tree compares unsigned), `f104c` cleared (and `f1040 = 8`) unless
-  type 0x180; with `d->state` (0x1034) set, a switch on `(unsigned int)f[2]` copies the reply bytes into
-  `d->info` (0x58) through a `p = f` copy and a running index `i`; otherwise a switch on the type sets the
-  0x104c..0x1055 flags, the SIM state, Psc_SetParam3/9 and `ret` (0 done, 1-3, 4 pending, 5/6 none); the tail
-  completes (0-2), restarts (3) or re-arms the timer (4) of the current GPhoneTask job and sets `f104d = 1`. Ours
-  is shorter; left is the type tree, which balances differently from 0x116 down (the original splits at 0x110, ours
-  at 0x111), and the register order (original d r10, ret r11, state r9).
-  Retry (unpark-pss-b9): the remaining difference is the case set: balance_case_nodes counts ranges twice and picks
-  the pivot by count, so the original has one more case node below 0x110 or one fewer above. Reading the original's
-  compare constants per tree node gives the missing or extra label.
-  Retry (unpark-pss-b10, out/wip/unpark-pss-b10/Psc_HandleFrame.c, 312 to 44 aligned lines): the tree matches with
-  `case 0x158: ret = 4; break;` as its own arm before 0x159's (also `ret = 4`), and two own arms `case 0x402: ret =
-  6; break;` and `case 0x403:` (any value above 0x401 works) that behave like `default` but are not stripped; `info`
-  declared after `p`. Left: crossjump/layout of the `ret = 0` tails (the original's case 9 and 0x117 branch into a
-  `mov #0,r11` block placed between the 0x219 and 0x400 arms; moving the `ret = 0` group there is worse), 0x127's
-  `f[7] == 1` with an `extu.b` the original keeps, 0x219's `f[10 - j]` loop that ours strength-reduces (int/char `j`
-  and index forms don't change it), and 0x400's zero bytes stored from the type register (r2) where ours uses `state`
-  (r9).
-  Retry (unpark-pss-b11, out/wip/unpark-pss-b11/Psc_HandleFrame.c, 44 to 10 aligned lines, all in 0x219's loop):
-  every `ret = 0` value (0x141 ... 0x21b) is its own `case K: ret = 0; break;` arm, so ifcvt hoists `mov #0,r11`
-  into each tree leaf and crossjumping shares the leaves, and the deeper cse paths give 0x190 and 0x400 their fresh
-  zeros; 0x203/0x20b/0x20f set `ret = 0` before `info[k] = f[7]`, 0x213 copies `f[7]` through a `char` local, and
-  0x127 stores `d->f1055 = 1`. Left: the original does not strength-reduce 0x219's source address (`mov r8,r1; sub
-  r0,r1; add #10,r1` per iteration, the destination as `add #1,r2`). A global `-fno-strength-reduce` with `*q++ =
-  f[10 - j]` gives exactly that loop, so loop.c skipped (or found no benefit in) this one source giv; ~40 index, cast,
-  struct-field, pointer, volatile, goto and do/while forms keep reducing it or change the allocation.
-  The `-dL` dump: the source address giv has benefit 8 against `add_cost * biv_count` = 4, so it needs a second `j`
-  increment or a cheaper giv. `f[10 - (unsigned char)j]` (or a `short`/`& 0xff` cast) is no giv and keeps the
-  original's loop, but adds an `extu.b` and a copy (6 aligned lines); `(f - j)[10]`, `s = f + 10; s[-j]`, a user
-  pointer variable and a block-local `k` reduce it.
 - Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
   only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
   into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
@@ -849,6 +823,8 @@ and sNetAccess_UpdateThread.
   priority 4 over the constant's 3 (the `add #6` costs 1), so a tie needs one more store in each arm's chain.
   `ack` as a struct (`ack.len`, `ack.status`), an asm-pinned `int`/`char` value, and `ok = cmp; n = 4; if (ok)`
   (gives the shared `mov #4` slot but keeps `movt; tst`) don't.
+  Retry (unpark-pss-b12): `ack[2] = ack[1] + 3`, a separate `fp = f` for the `f[0x209]` stores stay at 11; an
+  `a = ack` pointer for `a[2]`/`a[3]` and the checksum in a local first are 103-228.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
@@ -990,6 +966,10 @@ and sNetAccess_UpdateThread.
   loads then come out nrow, ncol, err and `err`/`ncol` swap r8/r10 (10 halfwords). All 720 orders of that statement
   and the five initialisations, `"m"`/`"r"`/`(void)&` uses of each local after every statement, and the 360
   orders of initialised declarations (`char sql[512] = "";`, `char **pErr = &err;` ...) don't get below it.
+  Retry (unpark-pss-b12): in the b11 draft the registers already match (ncol r8, err r10) and only the slots of
+  `err`/`ncol` are swapped (0x200/0x204). Pinned pointers (`register char **pErr __asm__("r10") = &err`, first or
+  after the locals, with or without `(void)&ncol`; `register int *pNcol __asm__("r8") = &ncol`) are 103-104, and
+  `__asm__ ("" : : "r" (&ncol))` at the top or after the inits, over all 120 init orders, 101 or worse.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
@@ -1051,7 +1031,7 @@ and sNetAccess_UpdateThread.
   == 2) break;`, the original's `bt` goes to the epilogue), which the address-normalising diff hid; it changes no
   allocation (still 40 without the asm uses, 17 with them). Uses of `f` after
   the case 4/6/27 loops are 39-49, passing `f` to their callbacks 77.
-- sDD_AnalyzeKeyPhoto (0808ee20, C in out/wip/pss-mid10, 4 halfwords): only sched2 placing the
+- sDD_AnalyzeKeyPhoto (0808ee20, draft lost: not in out/wip/pss-mid10, 4 halfwords): only sched2 placing the
   ObjectAccessCore_Blob_Add (080c0ddc) address load after the stack-argument stores instead of before `add #16`.
   Ternary vs if/else arguments, a local copy of `m->photo` or `*pObjectID`, `itemId` scope and parameter types tried.
 - MergePlugin_SplitWords (080a8b48, C in out/wip/pss-mid10, 78 halfwords): register allocation only. The original
@@ -1239,6 +1219,10 @@ and sNetAccess_UpdateThread.
   "+r" (t) : "r" (handler));` after `*handler = 0` (`t` the table pointer) loads `psc_urcs` where the original does;
   only the `bra` delay slot differs (dbr cannot take the store past the asm and fills the slot from the loop instead).
   The same asm before the store, a non-volatile one, and the `handler` use in or after the loop are worse.
+  Retry (unpark-pss-b12): the out/wip/unpark-pss-b draft is 159 halfwords now, all a 2-byte shift from that `bra`
+  slot. Non-volatile `"+r" (t) : "r" (handler)`, `"+g"`, `"+r"` on both, `"m" (*handler)` inputs and split asms
+  around the store are 169-758; `handler` as a BLKmode struct (`struct { PscUrcFn fn; char end[]; }`) changes the
+  frame (1005).
 - SermuxLink_Receive (0815e268, C in out/wip/pss-low-g/SermuxLink_Receive.c, UIH handling as a static
   `SermuxLink_RecvUIH(l, f, kick)`, EA test `(f[2] & 1) ^ 1`): 13 lines differ. The original rematerialises the `1`
   for the C/R mask (`not r1,r3; mov #1,r1; and r1,r3`) and keeps the buf copy in r4; ours holds the 1 in r4 and the

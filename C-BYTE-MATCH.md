@@ -72,6 +72,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   if (p == NULL) { ret = (int)p; } else { ...; ret = 1; } return ret;`. An early `return 0;` or `return (int)p;` is
   folded to the constant. A parameter copy the original makes after a field test (`mov r10,r11` in that test's
   delay slot) is a local `pp = p;` at the top of the `else`.
+- **A loop address recomputed from the counter**: `mov rF,r1; sub r0,r1; add #10,r1` every iteration where ours
+  strength-reduces the address into its own decrementing register is a pointer local set twice in the body,
+  `unsigned char *s = f - j; s += 10; *s` (Psc_HandleFrame). loop.c only takes a register set once as a giv; a
+  single expression (`f[10 - j]`, `(f - j)[10]`, `s = f - j; s[10]`) is one giv with benefit 8 against an add cost
+  of 4, and reduced: the `-dL` dump lists it as `Giv ... mult (-1)`.
 - **Initialization point**: initializing a flag/accumulator (`int flags = 0;`) at the top of a function can force a stack spill if earlier code uses all scratch registers; assign it right before its block instead.
 - **Bitwise `|` / `&` vs `||` / `&&`**: `tst; movt; tst; negc; or; tst; bt` is a non-short-circuit `(a == 0) | (b != 0)`, not `||`. fold decides which `||`/`|` survive: `x || y > 0` with a comparison on the left and a plain local on the right becomes one `|` (fold_truthop, BRANCH_COST 2), `(x == 0 | v)` becomes `x == 0 ? v | 1 : v` and branches per operand, and `x == 0 || v || y > 0` keeps `movt; or; tst; bf` before a separate `cmp/pl` but tests `v != 0` with `negc`. `(z | v) || y > 0` with `z = x == 0` in a local evaluates both sides (fold_truthop, both operands simple); a non-simple right operand keeps the `||` branch: `(0, y) > 0` (bt_lnkRelease).
   `tst; movt r1; and r8,r1; tst r1,r1` on a 0/1 flag is `(ref == 0) & (flag != 0)`: a bare `(ref == 0) & flag`
