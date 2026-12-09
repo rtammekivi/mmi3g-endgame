@@ -16,22 +16,15 @@ struct gi_tab {
     long data;
 
     int edge(int c, int *a, unsigned int *b) __asm__("FUN_081fdfc0");
-    int range(unsigned int n, int *addr, int *len) __asm__("FUN_081fe660");
-
-    bool valid(unsigned int n)
-    {
-        if (cur == 0 || n == 0 || n > ent[cur].count)
-            { return false; }
-        return true;
-    }
+    int range(unsigned int n, long *addr, int *len) __asm__("FUN_081fe660");
 };
 
-int gi_tab::range(unsigned int n, int *addr, int *len)
+int gi_tab::range(unsigned int n, long *addr, int *len)
 {
     int c = cur;
     if (__builtin_expect(c == 0, 0))
         return 0x8000000a;
-    if (n == 0 || n > ent[c].count)
+    if (__builtin_expect(n == 0, 0) || n > ent[c].count)
         return 0x8000000a;
     unsigned int k = ent[c].base + n - 2;
     if (k > 0x643)

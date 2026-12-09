@@ -3241,17 +3241,7 @@ they wait for a separate agent with a fresh approach.
 - Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_seg_load.cc` (`FUN_081fe3e0`, segment load: `malloc` outside the `try` by an asm name so
   it gets the `-1` call-site store, the entry getter `throw()`, the file's `void seek(long long)`; the original
   keeps a second copy of `&seg` in its own slot (B+32) for the clear and the `malloc` store, which a local, an
-  inline `clear()` or `seg.` accesses don't give),
-  **Hard-parked.** Rounds m3, m10, m11, m12, hp2. `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5; the original loads the `0x8000000a` result into r0 before the
-  first test; separate if-returns 65, a shared `goto fail` 49; m3: Ghidra's shape, one `e` out-parameter for both
-  arms and `data` read into a local are 66-99 after a swap and flag sweep; m11: an expected `c == 0` return split
-  off the `||` is 19, left `c` in r3 vs r7 and `count` in r7 vs r3 from global allocation; a `cnt` local is 66-97,
-  a pin on `c` breaks cse, the store swap is 30; m12: the replay fits every pick once `c`/`count` swap, which is
-  greg priority (equal log2 refs; c 4 refs over 35 insns, count 5 over 22): every expect combination on the four
-  tests, `cur` reread for the test or the call, `valid()`, a `count` pointer or local and an r7 pin are 19-97; hp2, from `-dg`: greg takes the ent pointer (170), then `c` (163, 4 refs over 35
-  insns) before `count` (172, 5 refs over 22) and gives `c` r3 first; 3.3's priority is
-  `floor_log2(refs) * freq / live_length`, so `c`'s refs in the entry block outweigh `count`'s shorter range, and the
-  original must have had `count` ahead: fewer `c` refs (3 halves its log2 term) or more `count` block frequency). 22 SjLj
+  inline `clear()` or `seg.` accesses don't give). 22 SjLj
   functions are left in asm.
 - The IFO/BUP loaders 0x81fee40..0x81ffb20 load a file named by `FUN_0825ac00`/`FUN_0825acc0` (28-byte name object,
   `str()` is `FUN_0825ad80`) in `try`/`catch (int e) { ret = e; }`; `nv_navctx_sappt_load.cc` (0x81ff9c0) retries

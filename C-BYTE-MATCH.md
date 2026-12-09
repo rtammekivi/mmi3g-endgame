@@ -2009,6 +2009,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   return block has one predecessor, so if-conversion moves its `r0 = K` above the branch; the `||` arm has two and
   keeps its load. The three tests in one `||` (or two plain `if`s, whose return blocks merge) are 40-60 against 19
   (io-media-nvidia `nv_seg_range.cc`).
+- **Greg order from block frequency**: two pseudos with the same `floor_log2(refs)` swap their hard registers when
+  one's refs sit in blocks the other doesn't reach. `__builtin_expect(n == 0, 0) || n > cnt` raises the frequency
+  of the blocks after the `||`, so `cnt` (refs there) outranks `c` (refs in the entry block) and takes r3 first
+  (`nv_seg_range.cc`, 15 to 0, after five rounds of shape and pin tries; check the `-dg` "regs to allocate" line).
+- **Stores through two out-parameters in the other order**: when the original stores `*len` before `*addr` and the
+  draft's source order (`*addr` first) is the natural one, give the pointers different types (`long *addr` for a
+  `long` value, `int *len`): distinct alias sets let sched2 reorder them, where the swapped source changes the
+  allocation (`nv_seg_range.cc`, 19 to 15; swapped 30).
 - **Same call sequence in two `else if` arms, renamed in each other's registers**: move the later arms inside the
   negated earlier test so they come first in insn order, tests unchanged: `else if (!a) { A } else if (b) { B }
   else if (c) { C }` as `else if (a) { if (b) { B } else if (c) { C } } else { A }`. A `"+r"` laundering of the
