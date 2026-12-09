@@ -23,6 +23,34 @@ static __inline__ void vgiMaxTo(float *d, const float *s, int i)
     *d = o;
 }
 
+static __inline__ void vgiMinValue(float *d, float v)
+{
+    float o = *d;
+    if (!(v > o))
+        o = v;
+    *d = o;
+}
+
+static __inline__ void vgiMaxValue(float *d, float v)
+{
+    float o = *d;
+    if (!(o > v))
+        o = v;
+    *d = o;
+}
+
+void vgiBoundsAddX(VGIBounds *b, float x)
+{
+    vgiMinValue(&b->a0, x);
+    vgiMaxValue(&b->a2, x);
+}
+
+void vgiBoundsAddY(VGIBounds *b, float y)
+{
+    vgiMinValue(&b->a1, y);
+    vgiMaxValue(&b->a3, y);
+}
+
 void vgiBoundsExtend(VGIBounds *b, int second, const float *p)
 {
     if (second) {
