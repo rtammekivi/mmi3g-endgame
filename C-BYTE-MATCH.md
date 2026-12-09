@@ -2449,11 +2449,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   and regmove ties it to the result (`nv_dec_ctx_seek.cc`).
 - **A cold `if` arm with its own copy of a test, ending in a `bra` to the shared conditional branch**: the arms
   compute the same test in different registers, so crossjumping only merges the branch. Writing the same test in
-  both arms gives the same registers and merges the whole arm; reading the operands into locals in one arm
-  (`unsigned char mask = e->mask; unsigned c = d->caps; id = 1; if ((mask & c) != e->val)`) keeps the arms apart
-  and bb-reorder puts the `id == 1` arm out of line by itself (`nvma_heap_alloc.cc`). Score such a function over
+  both arms gives the same registers and merges the whole arm; one operand read into a local in one arm keeps
+  them apart, and bb-reorder puts the `id == 1` arm out of line by itself: `if (id == 1) { if ((e->mask &
+  d->caps) != e->val) return 0; } else { id = 1; unsigned int c = d->caps; if ((e->mask & c) != e->val) return
+  0; }`. Which arm holds the local and where the assignment sits decide which arm gets which registers (the local
+  before `id = 1` lands in `id`'s register; 23, 17, 8 to 0 in `nvma_heap_alloc.cc`). Score such a function over
   every `R` range of its `.bodies` entry: `objmatch.py` stops at the end of a shorter object, so a draft without
   the cold block scores over fewer halfwords (28 of 112 there, really 28 plus the whole cold block).
+- **Two loads into a message array in the wrong order**: with strict aliasing, a field load waits for an earlier
+  store into an array of the same type. `m[0] = d->client; m[1] = d->handle;` into `int m[]` keeps the original's
+  load, store, load, store only when both fields are `int`; a `long` field is free to move above the store, and
+  no store order fixes it (`nvma_heap_alloc.cc`: 4 for the best of 5040 orders with a `long`, 0 with `int`). An
+  existing draft's field types are guesses: try `int`/`long` per field before sweeping statement orders.
 - **Registers that differ only in a block late in the function**: check the flow2 dump (`-da`, `.flow2`) first; if they are all r1-r7
   there, regrename picked them, and its least-recently-used ticks come from every insn renamed before that block
   in insn order (before bbro). Fix the earlier structure, not the late block (`nvma_ring_term.cc`).

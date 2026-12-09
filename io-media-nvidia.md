@@ -1383,14 +1383,10 @@ layout, not stores on the other side of a call.
   `d_082c53f8 + 64`; declaring it so gives the original's `mov.l @(0,rN)` loads. Left in asm: `FUN_0814e040`,
   `FUN_0814e580`, `FUN_0814fde0` (large), `FUN_0814f060` (same duplicated block as `FUN_0814ef40`), `FUN_0814f680`
   (same `clrt; movt` as `FUN_0814fa60`).
-- Parked in `park/`: `FUN_0814ef40` (`nvma_heap_alloc.cc`, 23 of 144 halfwords over the whole body: the original's
-  `id == 1` arm is out of line at 0x814f020 with its own caps compare and a `bra` to the shared `bt`; the older
-  drafts scored 28 of 112 only because the scorer stopped at their shorter end. The draft's `if (id != 1)` arm reads
-  `mask` and `caps` into locals before `id = 1`, which keeps the arms apart and gives the layout and the cold arm;
-  the store order (`m[1]`, `m[0]`, `m[6]`, `m[2]`, ... with `m[11]` last) is the best of all 5040 orders. Left: the
-  two arms' registers are swapped (ours: the in-line arm r6/r10/r7/r5, the cold one r5/r1/r6/r0) and the send
-  block loads `handle` before `client`. Loop forms (`for (;;) { if (id == 1) {...} id = 1; }`, `goto again`,
-  `switch`), a `static inline` caps test, an `ok`/`bool` flag and operand-order grids are 28-66), `FUN_0814f320` (`nvma_chan_alloc.cc`: same size, 107 diff lines; the original keeps
+- `nvma_heap_alloc.cc`: the `id == 1` arm out of line at 0x814f020 with its own caps compare is the plain test
+  in `if (id == 1)`, the other arm `id = 1; unsigned int c = d->caps;` before the same test; `d->handle` is an `int`
+  (as `long` its load no longer waits for the `int` store `m[0] = d->client`).
+- Parked in `park/`: `FUN_0814f320` (`nvma_chan_alloc.cc`: same size, 107 diff lines; the original keeps
   `h` in r14 and the constant 2 in r13, and its send-15 failure path stores a fresh `#2` instead of reusing that
   register, so it is not crossjumped into the send-13 failure; `nvma_error = 2` before `free`, a named `e`, a shared
   `fail2` label, a `const` error and `!d->hw` for the `clrt; movt` fields don't help).

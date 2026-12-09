@@ -2,12 +2,10 @@
 /* asmtree-syms: memset=0x08045954 */
 extern "C" void *memset(void *d, int c, unsigned int n);
 
-extern int nvma_error __asm__("d_0838215c");
-
 struct nvma_rm_dev {
     char pad0[36];
     int client;
-    long handle;
+    int handle;
     char pad2c[0x2d4 - 44];
     unsigned int caps;
     int base;
@@ -32,8 +30,6 @@ struct nvma_mem {
 
 int nvma_next_seq(nvma_rm_dev *d) __asm__("FUN_08152020");
 int nvma_send(int op, void *msg, int len) __asm__("FUN_0815a4a0");
-void nvma_rm_free(int op, void *m) __asm__("FUN_0815b060");
-int nvma_sys_alloc(nvma_rm_dev *d, int size, int handle, int obj, int flag) __asm__("FUN_081505c0");
 
 int nvma_heap_alloc(nvma_rm_dev *d, int heap, int size, nvma_mem *mem) __asm__("FUN_0814ef40");
 int nvma_heap_alloc(nvma_rm_dev *d, int heap, int size, nvma_mem *mem)
@@ -44,22 +40,21 @@ int nvma_heap_alloc(nvma_rm_dev *d, int heap, int size, nvma_mem *mem)
     nvma_heap *e = &nvma_heaps[heap];
     if (!id)
         id = 1;
-    if (id != 1) {
-        unsigned char mask = e->mask;
-        unsigned int c = d->caps;
-        id = 1;
-        if ((mask & c) != e->val)
+    if (id == 1) {
+        if ((e->mask & d->caps) != e->val)
             return 0;
     } else {
-        if ((e->mask & d->caps) != e->val)
+        id = 1;
+        unsigned int c = d->caps;
+        if ((e->mask & c) != e->val)
             return 0;
     }
     int type = e->type;
     memset(m, 0, sizeof(m));
-    m[1] = d->handle;
     m[0] = d->client;
-    m[6] = 0xf00;
+    m[1] = d->handle;
     m[2] = 2;
+    m[6] = 0xf00;
     m[7] = h;
     m[8] = type;
     m[9] = 0xc000;
