@@ -97,6 +97,20 @@ statement, a member offset as a hard-register `(int)&((T *)0)->f` before one acc
 59; the other large gains are the hard-register shapes. `nvma_open.cc` 17, `nvma_ring_term.cc` 23, `nv_ps_parser.cc` 34, `nvma_rm_sync.c` 37
 and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
 
+h8 replayed regrename's picks (`out/wip/unpark-iom-h8/rnpsp.py`) and matched `nv_ps_stream_parse.cc` and
+`nv_ps_stream_mpeg1_header.cc` with rotated `while` loops (C-BYTE-MATCH.md). Its sweep
+(`out/wip/unpark-iom-h8/sweep4.py`, mut4.py: h7's mutations plus `storety.py`, a cast type per store and swaps of
+adjacent stores to one base in runs of three or more) walked the 30 closest drafts for 60 steps with plateau
+moves up to 4 above the best, never revisiting an object and backing off to kept states. New counts (in the
+drafts): `nv_mpa_src_process.cc` 126, `nvma_rgb_surf_io.cc` 117, `nv_vp1_dxva2_build.cc` 148,
+`nv_src_g_seek.cc` 182, `nv_ps_stream_parse_direct.cc` 164, `nv_cmdq_open.cc` 164, `nv_h264_implicit_wp.cc`
+142, `nv_fs_file_seek.cc` 138, `nvti_atapi_command.cc` 119; the other twenty did not move.
+An exhaustive store sweep after it (`stfull.py`: every order within same-base groups times every per-store cast
+type, for runs of three to five stores, up to 3000 variants a run) moved seventeen drafts (plain locals took
+`volatile` casts too): `nv_h264_dblk_frame.cc` 667, `nv_mc_chroma.cc` 824, `nv_ps_stream_parse_buffered.cc` 486,
+`nv_h264_dblk_filter_mbaff.cc` 2283, `nv_ts_parser_input.cc` 555, `nv_ipc_layer_acquire.cc` 414,
+`nv_cdda_configure.cc` 241, `nvma_surface_blit.cc` 328, and 1-9 fewer in nine others.
+
 ## Code shared with other binaries
 
 - `NvSpy` (efs-system `/usr/sbin`, QNX GCC 3.3.5, unstripped) has the NVIDIA common code byte for byte: about 640
@@ -574,6 +588,12 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   written out at that site with `fprintf` through an r0-r3/r8 pinned pointer (does not compile as a `||`
   operand) or plain (73) and the h7 sweep (nothrow, `volatile` per field, r8-r14 copies of `data`, pinned
   constants) stay at 2.
+  h8: in regrename the r0 chain is still open at the call (the call writes r0, so no REG_DEAD closes it before
+  the call marks it caller-save), which leaves r11 its only candidate. The original's r0 needs r11 unavailable
+  there (live into the block before renaming, e.g. a copy cprop deletes afterwards) or an address chain started
+  outside r0. A pinned `fprintf` pointer in a statement expression at that site folds back to the r0-tied pseudo
+  (2; laundered with `"+r"`, 7: the asm moves the load), and an r11 clobber or r11 dummy over the assert or an
+  r11-pinned `&i.ob` give 59-166.
 - Base-class member form (`nv_aud_src_get_time.cc`, `nv_aud_src_seek.cc`, `nv_src_d_seek.cc`): use inherited fields
   directly; where the original adds the base offset only inside a branch, take a base pointer local there.
   `step = X; if (rate > N) { step = Y; ... }` defaults fix literal-pool order (`nv_ps_src_set_speed.cc`).
@@ -837,9 +857,11 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`): Feed (`nv_ps_stream_feed.cc`)
   is `void` and takes the caller's `(long long off, void *cur, int seq)` (the process draft's prototype) for the
   stack arguments, stored `need, seq, off, cur, buf, size`, with `if (!mode) Parse(); else ParseBuffered();`.
-  Layout: start 88, end 92, cur 96, need 40, code 0x120, hdrlen 0x126, PTS 0x128/0x12c, DTS 0x134/0x138. Parked:
-  `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
-  (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
+  Layout: start 88, end 92, cur 96, need 40, code 0x120, hdrlen 0x126, PTS 0x128/0x12c, DTS 0x134/0x138.
+  ReadPts (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
+  `nv_ps_stream_mpeg1_header.cc` (MPEG-1 header, 0x8129900): the stuffing loop is a rotated `while
+  (NV_SUCCEEDED(r = Peek8(off, &b)) && b == 0xff && n <= 15)` and `hdrlen` is set in an `if`/`else` (the
+  `?:` form reloads `r` and drops the `shld` test). Parked:
   `FUN_08129120` (PES header: MPEG-1/2 header by `x148`, the SCR trace, SCR/PTS clock bases at 0x14c-0x184 against
   the file offset at 56, `park/nv_ps_stream_pes.cc`): block layout matches, ~480 of 864 halfwords from scheduling
   and registers of the DImode maths. Found: `int k = 4; cur[k]`, `int ret = 0; if (!priv) ret = r;` for the
@@ -891,18 +913,9 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   the block boundary (`nv_fsr_open.cc`, whose earlier test folds to `cmp/pz` while the later one keeps `shld`;
   `nv_ps_stream_mpeg2_header.cc`, `nv_ps_stream_find.cc` with `!NV_FAILED` in its loop condition); the
   `mov #-31` can still sit right before the `shld`.
-  `FUN_081263e0` (Parse loop: Sync, the 0x1ba/0x1b9 exits, the stream-id switch into the PES parser,
-  `park/nv_ps_stream_parse.cc`): 18 lines with an `asm volatile` ahead of the loop (it keeps the `sync` address
-  after `sts.l pr`), register choice only (r0 vs r3/r5/r6 around the jump table, r4/r5 vs r5/r6
-  for `cur++`); `(unsigned char)`, int/unsigned code, one exit and `goto` forms don't move them. Nor do
-  `NV_FAILED`, `||` exits, a second result variable, `*const p`, `__builtin_expect` on any one or two tests
-  or any single `-f` flag, nor hard-register copies of the `sync` result or of `~r`, nor r0-r14 dummies over any
-  statement pair or asm runs at any statement.
-  h7: the picks follow regrename's oldest-tick rule exactly for ours (block order 1, 2, 3, 4, 5, 13, 9, 10,
-  11 from `-da`); no order of those nine blocks gives all the original's picks (the `0xbc` and `67` constants both
-  r0, `not` r7, jump index r3, `cur++` r5/r6), the closest leave one of the two constants off and all put the
-  `cur++` block just ahead of the block after `sync`. A rotated loop (`while (NV_SUCCEEDED(r = sync(p)))`, or
-  `goto` to a `sync` at the bottom) is 21, the `cur++` block placed ahead of the loop 111.
+  `nv_ps_stream_parse.cc` (Parse loop, 0x81263e0): a `while (NV_SUCCEEDED(r = Sync()) && (code = p->code) != 0x1ba
+  && code != 0x1b9)` loop, which `expand_end_loop` rotates so the switch and its arms come ahead of the Sync block
+  in regrename's walk, and an `int` Skip (its `r0` call address can't be renamed).
   `FUN_08126220` (Flush, `park/nv_ps_stream_flush.cc`): 82 of 224 halfwords. The `x148` switch
   matches with `case 0: default:` (the `x148 == 2 ? 9 : 7` inline in its own arm). The original computes `this+64`
   into r9 between the trace call's argument loads and keeps it for the `x64`/`state` stores; a reference to `x64`
@@ -3054,6 +3067,11 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   after the join takes r9/r2/r14 where the original has r12/r8/r1. Written as one store after a join (a shared `v`
   for both title arms, or a shared `x` for both `*end` stores) it is 62-115; `*start + e` into a local before the
   `*end` store loads `e` before `*start` (93); `e` plain is 180, `end` plain 46.
+  h8: the original's main tail loads the `start` and `end` pointers both into r0 in one block, which regrename
+  gives only on the function's first rename (r0 keeps tick 0); the entry block already renames its call
+  addresses, so those two loads were never renamed (chains open at a block edge or discarded) and the tail is not
+  the block-local chain set ours has. `{ unsigned int s = *start; *end = s + e; }` in the main arm gives the
+  original's r12 base and 42 in the first 0x150 bytes, but 44 in all.
   h7: in the tail block the original's `end` takes r0 over r14 (c's register, tick 0), so r0 still had tick 0 there:
   no chain before the tail was renamed into r0, where ours renames two (entry block and the `!title` arm). The
   tail inside the `!title` arm with the title arm jumping to it (`tail:` label) is 89, inside the title arm 182.

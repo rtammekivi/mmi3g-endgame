@@ -1934,6 +1934,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   character tests further on taking r1/r3) had its body ahead of the read in insn order: a `while (--n != 0 &&
   read(s, &c) >= 0)` loop, which `expand_end_loop` rotates so the test sits at the bottom, not `for (;;)` with
   the two tests as `break`s (io-media-nvidia `nv_file_stream_rd_line.cc`, 18 to 0).
+  When no order of the draft's blocks gives the original's picks, replay the ticks over every block order and
+  also with a chain left out: a call address that stays in r0 without a rename (an `int` callee whose result is
+  ignored, with no call-saved register free) takes no tick. Two chains of one block both renamed into r0 put that
+  block first (the first rename keeps tick 0). The order that fitted ran the switch, its arms, the count block
+  and then the call and tests of the loop head: `while (NV_SUCCEEDED(r = Sync()) && (code = p->code) != A &&
+  code != B) { switch ... }`, which `expand_end_loop` rotates, with an `int` Skip (io-media-nvidia
+  `nv_ps_stream_parse.cc`, 18 to 0; the replay is `out/wip/unpark-iom-h8/rnpsp.py`).
+  The same rotation took `nv_ps_stream_mpeg1_header.cc`'s `for (;;)` stuffing loop with a `break` from 165 to
+  93, and a long plateau walk from there (two `__builtin_expect`s dropped, 38) and `if (ok) x = off; else x = 0;`
+  for `x = ok ? off : 0` matched it. Two details of GCC 3.3's regrename.c for such replays: `do_replace` leaves the REG_DEAD notes naming the
+  old register, so a chain's new register counts as live from its def to the end of the block for every chain
+  of that block renamed after it (those that close earlier); and a chain in r0 whose call writes r0 gets no
+  REG_DEAD before the call marks it caller-save, so a call address tied to r0 can only move to a free call-saved
+  register.
   Renames that differ in several later blocks at once can all come from one shared tail written in the wrong
   place: list the picks from `-dn` with a running tick per register and find the block order that gives the
   original's picks. The `goto out` notify tail placed inside the first `if` arm that reaches it (`Done(); out:

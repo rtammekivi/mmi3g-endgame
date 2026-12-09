@@ -33,8 +33,8 @@ void gq_mb_pos(gq_ctx *d, int mb, int field, unsigned char **dst, int *ls, int *
         *ls = d->ls;
         *cs = d->cs;
         dst[0] = d->plane[0] + py * d->ls + px;
-        dst[1] = d->plane[1] + (py >> 1) * d->cs + (px >> 1);
         dst[2] = d->plane[2] + (py >> 1) * d->cs + (px >> 1);
+        dst[1] = d->plane[1] + (py >> 1) * d->cs + (px >> 1);
         *w = d->width;
         *f = d->f1914;
         *x = px;

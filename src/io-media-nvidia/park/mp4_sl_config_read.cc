@@ -148,7 +148,7 @@ int gq_sl_read(gq_Desc *s, gq_Stream *is)
     if (self->predefined) {
         err = gq_handle_predefined(self);
         if (err)
-            goto bail;
+            { goto bail; }
     } else {
         u32 lengths;
         GET8_V(flags);
@@ -167,9 +167,9 @@ int gq_sl_read(gq_Desc *s, gq_Stream *is)
         GET8(AULength);
         GET8(instantBitrateLength);
         GET16_V(lengths);
-        self->degradationPriorityLength = lengths >> 12;
         self->AUSeqNumLength = (lengths >> 7) & 0x1F;
         self->packetSeqNumLength = (lengths >> 2) & 0x1F;
+        self->degradationPriorityLength = lengths >> 12;
     }
     if (self->durationFlag) {
         GET32(timeScale);
@@ -181,15 +181,15 @@ int gq_sl_read(gq_Desc *s, gq_Stream *is)
         char timestamps[1024];
         timestampLength = 2 * self->timestampLength;
         if (timestampLength & 0x7)
-            timestampLength = 1 + timestampLength / 8;
+            { timestampLength = 1 + timestampLength / 8; }
         else
-            timestampLength /= 8;
+            { timestampLength /= 8; }
         if (timestampLength > 1024) {
             BAILWITHERROR(-1000);
         } else {
             err = is->read_data(is, timestampLength, timestamps, s_082bc1e0);
             if (err)
-                goto bail;
+                { goto bail; }
             self->bytes_read += timestampLength;
         }
     }

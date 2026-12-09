@@ -73,22 +73,17 @@ int NvMpegPsStreamParser:: Mpeg1Header()
     int r = 0;
     unsigned char off = 6;
     unsigned char n = 0;
-    __asm__ ("" : "+m" (n));
-    for (;;) {
-        r = Peek8(off, &b);
-        __asm__ ("" : "+m" (r));
-        if (__builtin_expect(!NV_SUCCEEDED(r) || !(b == 0xff && n <= 15), 0))
-            break;
+    while (NV_SUCCEEDED(r = Peek8(off, &b)) && b == 0xff && n <= 15) {
         off++;
         n++;
     }
-    if (__builtin_expect(NV_FAILED(r), 0))
+    if (NV_FAILED(r))
         return r;
     if ((b & 0xc0) == 0x40) {
         off += 2;
         NvChk(r, Peek8(off, &b));
     }
-    if (__builtin_expect(NV_FAILED(r), 1))
+    if (NV_FAILED(r))
         return r;
     x128 = 0;
     x134 = 0;
@@ -115,6 +110,9 @@ int NvMpegPsStreamParser:: Mpeg1Header()
         return r;
     unsigned char c = 0;
     NvChk(r, Peek8(off - 1, &c));
-    hdrlen = NV_SUCCEEDED(r) ? off : 0;
+    if (NV_SUCCEEDED(r))
+        hdrlen = off;
+    else
+        hdrlen = 0;
     return r;
 }

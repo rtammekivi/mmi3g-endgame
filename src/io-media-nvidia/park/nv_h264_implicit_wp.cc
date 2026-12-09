@@ -85,9 +85,11 @@ void gw_implicit(gw_slice *s, const int *ref, int *logwd, int *w, int *off)
         r0.pic = s->ref[0][ref[0] / 2].pic;
         r0.par = ref[0] & 1 ? (s->sub.idx ^ 1) & 1 : cpar;
         r1.pic = s->ref[1][ref[1] / 2].pic;
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         r1.par = (ref[1] & 1 ? s->sub.idx ^ 1 : s->sub.idx) & 1;
     } else {
         cur = s->dec->Poc();
+        __asm__ volatile ("" : : "r" (cur));
         r0 = s->ref[0][ref[0]];
         cpar = s->bottom;
         __asm__ volatile ("" : : "r" (s));
@@ -110,7 +112,9 @@ void gw_implicit(gw_slice *s, const int *ref, int *logwd, int *w, int *off)
         int h = td / 2;
         int tx = (16384 + (h < 0 ? -h : h)) / td;
         int dsf = gw_clip(-1024, 1023, (tb * tx + 32) >> 6);
+        __asm__ volatile ("" : : "r" (tb));
         int x = dsf >> 2;
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         if (x >= -64 && x <= 128) {
             w0 = 64 - x;
             w1 = x;

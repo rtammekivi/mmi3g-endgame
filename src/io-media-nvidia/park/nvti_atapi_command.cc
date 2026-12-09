@@ -34,11 +34,12 @@ static inline nv_trace *nv_trace_get(void)
         nv_trace *t = &nv_trace_obj;
     if (__builtin_expect(nv_trace_guard == 0, 0)) {
         t->x0 = 1;
-        t->level = 3;
-        t->x4 = 0;
+        { register int c__ __asm__("r0") = 3; t->level = c__; }
         t->size = 0x2000;
+        t->x4 = 0;
         t->buf = (char *)_Znaj(0x2000);
         nv_trace_guard = 1;
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         atexit(nvti_atapi_trace_tcf);
     }
     return &nv_trace_obj;
@@ -112,14 +113,15 @@ int NvtiAtapiQnx::Command(const unsigned char *cdb, int cdblen, void *buf, unsig
     else if (dir == 2)
         { cpt.cam_flags = 0x80; }
     cpt.cam_dxfer_len = len;
+    { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
     cpt.cam_cdb_len = cdblen;
     cpt.cam_data_ptr = 70;
     memcpy(cpt.cam_cdb, cdb__h, cdblen);
     iov[0].len = 52;
     { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
     iov[0].base = &cpt;
-    iov[1].base = sense;
     iov[1].len = 18;
+    iov[1].base = sense;
     iov[2].len = cpt.cam_dxfer_len;
     iov[2].base = m;
     parts = 3;

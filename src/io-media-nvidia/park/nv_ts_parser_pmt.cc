@@ -177,7 +177,7 @@ int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
     unsigned len = f->length;
 
     if (!f->current)
-        return 0;
+        { return 0; }
     m_pmtVersion = f->version;
     int found = 0;
     CNvBitReader br(f->buf, f->fill);
@@ -192,11 +192,11 @@ int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
         ReadDescs(br, f->buf + 12, pil, m_pmt.descs);
     }
     if (m_program == 0xffffffff || m_program == number)
-        found = 1;
+        { found = 1; }
     unsigned pos = pil + 12;
     m_pmt.number = number;
     for (unsigned k = 0; k < m_pmt.es.size(); k++)
-        m_pmt.es[k].descs.clear();
+        { m_pmt.es[k].descs.clear(); }
     m_pmt.es.clear();
     while (pos < len - 1) {
         NvDescIaEs es;
@@ -222,11 +222,11 @@ int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
     if (flag) {
         for (unsigned n = 0; n < m_progs.size(); n++)
             if (m_progs[n].pid == f->pid)
-                m_progs[n].x8 = 1;
+                { m_progs[n].x8 = 1; }
     }
     if (m_listener)
         if (flag)
-            m_listener->OnPMT(&m_pmt);
+            { m_listener->OnPMT(&m_pmt); }
     int audio = 0;
     __asm__ ("" : "+r" (audio));
     int video = 0;
@@ -240,8 +240,8 @@ int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
                 video = 1;
             } else if (m_pmt.es[i].a == 16 || m_pmt.es[i].a == 27) {
                 video = 1;
+                *(volatile __typeof__(m_h264) *)&m_h264 = 1;
                 m_videoPid = m_pmt.es[i].b;
-                m_h264 = 1;
             } else if (m_pmt.es[i].a == 3 || m_pmt.es[i].a == 4) {
                 if (!audio) {
                     m_audioPid = m_pmt.es[i].b;
@@ -272,6 +272,6 @@ int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
         m_pcrPid = pcr;
     }
     if (m_hasVideo == 0)
-        nv_trace_nop(nv_trace_get2(), 3, s_pmt_novideo);
+        { nv_trace_nop(nv_trace_get2(), 3, s_pmt_novideo); }
     return 0;
 }

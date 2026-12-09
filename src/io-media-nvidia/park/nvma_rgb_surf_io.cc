@@ -62,7 +62,7 @@ struct nvma_surf {
     nvma_dev *dev;
     unsigned short width;
     unsigned short height;
-    int pitch;
+    volatile int pitch;
     nvma_plane planes[2];
     unsigned char bound;
     char pad7d[3];
@@ -115,18 +115,19 @@ int nvma_rgb_surf_upload(nvma_surf *s, const nvma_rect *rect, unsigned int fourc
     }
     switch (fourcc) {
     case 0x41524742: {
-        short y0 = r.y0;
-        __asm__ volatile ("" : : "r" (y0));
+        unsigned short y0 = r.y0;
         __asm__ ("" : "+r" (src));
         src += (y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4;
+        __asm__ volatile ("" : : "r" (rect));
+        __asm__ volatile ("" : : "r" (pitch));
         __asm__ volatile ("" : : "r" (rect));
         nvma_dev_copy(dev, s->mem.id, s->mem.addr + y0 * s->pitch + r.x0 * 4, s->pitch, (r.x1 - r.x0) * 4,
                       r.y1 - y0, src, pitch, 1);
         break;
     }
     default:
-        nvma_error = 0x12d;
         ret = 0;
+        nvma_error = 0x12d;
         break;
     }
     if (__builtin_expect(bound, 0))
@@ -168,13 +169,13 @@ int nvma_rgb_surf_download(nvma_surf *s, const nvma_rect *rect, unsigned int fou
         bound = 1;
         st = dev->unbind(fifo, &s->hw);
     }
-    if (fourcc == 0x41524742) {
-        short y0 = r.y0;
+    if (fourcc == 0x41524742) { __typeof__(s) s__c = s;
+        unsigned short y0 = r.y0;
         __asm__ volatile ("" : : "r" (y0));
         __asm__ volatile ("" : : "r" (y0));
         __asm__ ("" : "+r" (dst));
         dst += (y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4;
-        nvma_dev_read(dev, s->mem.id, s->mem.addr + y0 * s->pitch + r.x0 * 4, s->pitch, (r.x1 - r.x0) * 4,
+        nvma_dev_read(dev, s__c->mem.id, s__c->mem.addr + y0 * s__c->pitch + r.x0 * 4, s__c->pitch, (r.x1 - r.x0) * 4,
                       r.y1 - y0, dst, pitch);
     } else
         { nvma_error = 0x12e; }

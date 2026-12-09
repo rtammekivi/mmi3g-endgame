@@ -175,7 +175,7 @@ struct NvIpcCap {
     {
         NvIpcNtf *n = &ntf;
         if (n->obj && n->id != -1)
-            n->obj->vt->notify(n->obj, n->id, what);
+            { n->obj->vt->notify(n->obj, n->id, what); }
     }
 
     int LayerAcquire(void *in, int *res) __asm__("FUN_08110fe0");
@@ -200,10 +200,10 @@ int NvIpcCap:: LayerAcquire(void *in, int *res)
     ps.id = req->id;
     NvSurfCfg c;
     NvDisp *d = nv_display_get();
+    c.x = 1;
     c.w = st.h1;
     c.h = st.h2;
     c.n = ps.id;
-    c.x = 1;
     d->vt->config(d, c);
     blk.layer->vt->attach(blk.layer, this);
     if (st.h2 > 0) {
@@ -221,7 +221,7 @@ int NvIpcCap:: LayerAcquire(void *in, int *res)
         }
         nv_trace_nop(nv_trace_get(), 3, s_acq_wh, buf[0].w, buf[0].h);
         if (ps.count > 4)
-            nv_trace_print(nv_trace_get(), 1, s_err_max);
+            { nv_trace_print(nv_trace_get(), 1, s_err_max); }
         *res = shm_get(st.h1, st.h2, ps.id, ps.count, (void **)&ps.surf);
         if (*res) {
             nv_trace_print(nv_trace_get(), 1, s_fail_acq);

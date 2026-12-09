@@ -111,7 +111,7 @@ static inline int hd_clip(int v)
     if (v >= 0) {
         r = v;
         if (v > 255)
-            r = 255;
+            { r = 255; }
     }
     return r;
 }
@@ -137,8 +137,8 @@ void hd_frame_d(hd_gdc *g)
                         g->q.slc->ry[0][e->ref[0]], g->q.slc->ystride, &p0[e->y][e->x]);
                 hd_wpred16(g, out[0], p0[0], e->llog, e->lw[0], e->lo[0], e->x, e->y, e->w, e->h);
             } else
-                hd_luma(g, g->q.slc->w, g->q.slc->h, g->q.slc->x + e->x, g->q.slc->y + e->y, e->mv[0], e->w, e->h,
-                        g->q.slc->ry[0][e->ref[0]], g->q.slc->ystride, &out[e->y][e->x]);
+                { hd_luma(g, g->q.slc->w, g->q.slc->h, g->q.slc->x + e->x, g->q.slc->y + e->y, e->mv[0], e->w, e->h,
+                        g->q.slc->ry[0][e->ref[0]], g->q.slc->ystride, &out[e->y][e->x]); }
             if (e->clog >= 0) {
                 hd_chroma(g, g->q.slc->w >> 1, g->q.slc->h >> 1, e->x + g->q.slc->x, g->q.slc->y + e->y, e->mv[2],
                           e->w, e->h, g->q.slc->ru[0][e->ref[0]], g->q.slc->rv[0][e->ref[0]], g->q.slc->cstride,
@@ -148,9 +148,9 @@ void hd_frame_d(hd_gdc *g)
                 hd_wpred(g, cout[1][0], c0[1][0], e->clog, e->cw[1][0], e->co[1][0], e->x >> 1, e->y >> 1, e->w >> 1,
                          e->h >> 1);
             } else
-                hd_chroma(g, g->q.slc->w >> 1, g->q.slc->h >> 1, g->q.slc->x + e->x, g->q.slc->y + e->y, e->mv[2],
+                { hd_chroma(g, g->q.slc->w >> 1, g->q.slc->h >> 1, g->q.slc->x + e->x, g->q.slc->y + e->y, e->mv[2],
                           e->w, e->h, g->q.slc->ru[0][e->ref[0]], g->q.slc->rv[0][e->ref[0]], g->q.slc->cstride,
-                          &cout[0][e->y >> 1][e->x >> 1], &cout[1][e->y >> 1][e->x >> 1]);
+                          &cout[0][e->y >> 1][e->x >> 1], &cout[1][e->y >> 1][e->x >> 1]); }
             break;
         case 2:
             if (e->llog >= 0) {
@@ -158,8 +158,8 @@ void hd_frame_d(hd_gdc *g)
                         g->q.slc->ry[1][e->ref[1]], g->q.slc->ystride, &p0[e->y][e->x]);
                 hd_wpred16(g, out[0], p0[0], e->llog, e->lw[1], e->lo[1], e->x, e->y, e->w, e->h);
             } else
-                hd_luma(g, g->q.slc->w, g->q.slc->h, g->q.slc->x + e->x, e->y + g->q.slc->y, e->mv[1], e->w, e->h,
-                        g->q.slc->ry[1][e->ref[1]], g->q.slc->ystride, &out[e->y][e->x]);
+                { hd_luma(g, g->q.slc->w, g->q.slc->h, g->q.slc->x + e->x, e->y + g->q.slc->y, e->mv[1], e->w, e->h,
+                        g->q.slc->ry[1][e->ref[1]], g->q.slc->ystride, &out[e->y][e->x]); }
             if (e->clog >= 0) {
                 hd_chroma(g, g->q.slc->w >> 1, g->q.slc->h >> 1, g->q.slc->x + e->x, g->q.slc->y + e->y, e->mv[3],
                           e->w, e->h, g->q.slc->ru[1][e->ref[1]], g->q.slc->rv[1][e->ref[1]], g->q.slc->cstride,
@@ -169,9 +169,9 @@ void hd_frame_d(hd_gdc *g)
                 hd_wpred(g, cout[1][0], c0[1][0], e->clog, e->cw[1][1], e->co[1][1], e->x >> 1, e->y >> 1, e->w >> 1,
                          e->h >> 1);
             } else
-                hd_chroma(g, g->q.slc->w >> 1, g->q.slc->h >> 1, g->q.slc->x + e->x, e->y + g->q.slc->y, e->mv[3],
+                { hd_chroma(g, g->q.slc->w >> 1, g->q.slc->h >> 1, g->q.slc->x + e->x, e->y + g->q.slc->y, e->mv[3],
                           e->w, e->h, g->q.slc->ru[1][e->ref[1]], g->q.slc->rv[1][e->ref[1]], g->q.slc->cstride,
-                          &cout[0][e->y >> 1][e->x >> 1], &cout[1][e->y >> 1][e->x >> 1]);
+                          &cout[0][e->y >> 1][e->x >> 1], &cout[1][e->y >> 1][e->x >> 1]); }
             break;
         case 3:
             hd_luma(g, g->q.slc->w, g->q.slc->h, g->q.slc->x + e->x, g->q.slc->y + e->y, e->mv[0], e->w, e->h,
@@ -205,16 +205,16 @@ void hd_frame_d(hd_gdc *g)
                 g->q.xf->idct4(b);
                 hd_add4(g, &out[y][x], b, g->q.slc->pl[0] + y * stride + x, stride);
             } else
-                hd_copy4(g, &out[y][x], g->q.slc->pl[0] + y * stride + x, stride);
+                { hd_copy4(g, &out[y][x], g->q.slc->pl[0] + y * stride + x, stride); }
         }
     } else {
         for (i = 0; i < 4; i++) {
             int y = (i & 2) * 4;
             int x = (i & 1) * 8;
             if ((g->q.mb->cbp8 >> i) & 1)
-                g->q.xf->scan8(g->q.slc->coef8[i], b8, g->q.slc->lossless != 0);
+                { g->q.xf->scan8(g->q.slc->coef8[i], b8, g->q.slc->lossless != 0); }
             else
-                hd_memset(b8, 0, 128);
+                { hd_memset(b8, 0, 128); }
             g->q.xf->dequant8(b8, g->q.pps->qp, g->q.slc->scale8);
             g->q.xf->idct8(b8);
             int stride = g->q.slc->ystride;
@@ -238,10 +238,10 @@ void hd_frame_d(hd_gdc *g)
     for (c = 0; c < 2; c++) {
         if (!g->q.mb->dc[c]) {
             short *z = g->q.slc->dc[c];
-            z[0] = 0;
             z[1] = 0;
             z[2] = 0;
             z[3] = 0;
+            z[0] = 0;
         } else {
             g->q.xf->idct_dc(g->q.slc->dc[c]);
             g->q.xf->dequant_dc(g->q.slc->dc[c], g->q.pps->qpc[c], g->q.slc->scale4[c + 1][0]);
@@ -256,12 +256,12 @@ void hd_frame_d(hd_gdc *g)
                     g->q.xf->scan4(g->q.slc->coefc[c * 4 + i], b, g->q.slc->lossless != 0);
                     g->q.xf->dequant4(b, g->q.pps->qpc[c], g->q.slc->scale4[c + 1]);
                 } else
-                    hd_memset(b, 0, 32);
+                    { hd_memset(b, 0, 32); }
                 b[0] = g->q.slc->dc[c][i];
                 g->q.xf->idct4(b);
                 hd_addc(g, &cout[c][y][x], b, g->q.slc->pl[c + 1] + y * g->q.slc->cstride + x, g->q.slc->cstride);
             } else
-                hd_copyc(g, &cout[c][y][x], g->q.slc->pl[c + 1] + y * g->q.slc->cstride + x, g->q.slc->cstride);
+                { hd_copyc(g, &cout[c][y][x], g->q.slc->pl[c + 1] + y * g->q.slc->cstride + x, g->q.slc->cstride); }
         }
     }
 }

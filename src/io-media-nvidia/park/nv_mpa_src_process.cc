@@ -150,9 +150,9 @@ bool nv_mpa_src_process(NvMpaSrc *s)
     if (!s->synced) {
         while (s->xf4) {
             if (s->speed > 0.0)
-                r = nv_mpa_sync(s, 0x8000, &s->cur);
+                { r = nv_mpa_sync(s, 0x8000, &s->cur); }
             else
-                r = nv_mpa_prev(s, 0x8000, &s->cur);
+                { r = nv_mpa_prev(s, 0x8000, &s->cur); }
             if (r == (int)0x8000001c) {
                 s->o.sink->vt->done(s->o.sink);
                 nv_src_notify(s, 0);
@@ -216,6 +216,7 @@ bool nv_mpa_src_process(NvMpaSrc *s)
             s->x104++;
             r = nv_mpa_step(s, s->speed);
             if (NV_FAILED(r) || s->x104 >= s->x108) {
+                { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
                 s->o.sink->vt->done(s->o.sink);
                 nv_src_notify(s, 0);
                 ret = true;
@@ -236,6 +237,7 @@ bool nv_mpa_src_process(NvMpaSrc *s)
         int rate = s->rate;
         s->res++;
         s->rate = rate + (s->cur.x14 - rate) / s->res;
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         { __typeof__(s->synced) *pbv0_ = &(s->synced); *pbv0_ = 1; }
         if (--s->xfc == 0) {
             s->xf4 = s->xf8;
@@ -274,6 +276,7 @@ bool nv_mpa_src_process(NvMpaSrc *s)
     }
     if (r < 0) {
         s->o.sink->vt->fail(s->o.sink, r);
+        __asm__ volatile ("" : : "r" (r));
         nv_src_notify(s, 0);
         s->ptr.release();
         ret = true;

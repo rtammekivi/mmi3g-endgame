@@ -151,7 +151,7 @@ int NvMpegPsStreamParser:: ParseBuffered()
         r = Sync();
         if (__builtin_expect(r < 0, 1)) {
             if (r != (int)0x80000013)
-                state = 3;
+                { state = 3; }
             return 0;
         }
         state = 1;
@@ -160,7 +160,7 @@ int NvMpegPsStreamParser:: ParseBuffered()
         if (cnt - 1 < 127) {
             unsigned n = size;
             if (n > 128 - cnt)
-                n = 128 - cnt;
+                { n = 128 - cnt; }
                 __asm__ ("" : "+r" (n));
             memcpy(local + cnt, buf, n);
             cur = local;
@@ -211,7 +211,7 @@ int NvMpegPsStreamParser:: ParseBuffered()
                 case 0xff:
                     r = Pes(1);
                     if (NV_SUCCEEDED(r))
-                        Skip();
+                        { Skip(); }
                     break;
                 }
             }
@@ -259,8 +259,8 @@ int NvMpegPsStreamParser:: ParseBuffered()
                 unsigned d = cur - start;
                 if (d >= cnt) {
                     d -= cnt;
-                    start = buf;
-                    cnt = 0;
+                    *(volatile __typeof__(start) *)&start = buf;
+                    *(volatile __typeof__(cnt) *)&cnt = 0;
                     cur = buf + d;
                     end = buf + size;
                 } else {
@@ -270,12 +270,12 @@ int NvMpegPsStreamParser:: ParseBuffered()
             }
         }
         if (r != (int)0x80000013 && r != 3)
-            return r;
+            { return r; }
         return 0;
     case 3:
         r = ParseCur();
         if (r == (int)0x80000013)
-            return 0;
+            { return 0; }
         if (r < 0) {
             x118 += size;
             if (x118 > limit) {
@@ -289,30 +289,30 @@ int NvMpegPsStreamParser:: ParseBuffered()
     case 4:
         r = Deliver(cur, remain);
         if (r != 3)
-            state = 1;
+            { state = 1; }
         goto parse;
     case 5:
     case 6:
     case 7:
         r = Payload(state - 5, cur, remain, 0, 0);
         if (NV_SUCCEEDED(r) && !remain)
-            state = 1;
+            { state = 1; }
         if (__builtin_expect(r < 0, 1) && r != (int)0x80000013)
-            return r;
+            { return r; }
         if (remain) {
             int ok;
             r = owner->begin(state - 5, remain, &ok);
             if (r < 0 && r != (int)0x80000013)
-                return r;
+                { return r; }
         }
         return 3;
     case 8:
     case 9:
     case 10: {
         if (x128)
-            SetPosition(NV_TIME_INVALID);
+            { SetPosition(NV_TIME_INVALID); }
         if (!x17c)
-            owner->base(&x17c);
+            { owner->base(&x17c); }
         unsigned char id = state - 8;
         if (!x56) {
             x128 = 0;
@@ -322,10 +322,10 @@ int NvMpegPsStreamParser:: ParseBuffered()
         nv_trace_nop(nv_trace_get(), 4, x128 ? s_es_time : s_es, id, x52, end - cur, (unsigned)x56,
                      (long)(Time() / 1000));
         if (end == cur)
-            return 0;
+            { return 0; }
         r = Payload(id, cur, end - cur, 0, 0);
         if (r != (int)0x80000013)
-            return r;
+            { return r; }
         return 3;
     }
     default:

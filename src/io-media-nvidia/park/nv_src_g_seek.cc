@@ -65,32 +65,32 @@ int nv_src_g_seek_time(NvG *s, long long t, long long *out)
         unsigned idx;
         int r = nv_g_index(s->index, s->x350, s->x338 * 10000 + t2, &idx);
         if (NV_FAILED(r))
-            return r;
+            { return r; }
         pos = idx * s->x350 + s->x35c;
     } else {
         if (__builtin_expect(!s->x350 || !s->x330 || !s->x328, 0))
-            return 0x8000000a;
+            { return 0x8000000a; }
         pos = t2 * s->x328 / s->x330 * s->x350 + s->x35c;
     }
     int r = nv_g_seek(s->demux, pos);
     if (__builtin_expect(NV_FAILED(r), 0))
-        return r;
+        { return r; }
     NvBuf *b;
     if (s->x340) {
-        s->x348 = 1;
+        { register int c__ __asm__("r14") = 1; s->x348 = c__; }
         do {
             r = nv_g_process(s->demux);
             if (NV_FAILED(r))
-                return r;
+                { return r; }
         } while (s->x348 || !(b = s->p2.m_pT));
     } else {
         if (!s->x344)
-            return 0x8000000a;
-        s->x34c = 1;
+            { return 0x8000000a; }
+        { register int c__ __asm__("r3") = 1; s->x34c = c__; }
         do {
             r = nv_g_process(s->demux);
             if (NV_FAILED(r))
-                return r;
+                { return r; }
         } while (s->x34c || !(b = s->p3.m_pT));
     }
     *out = b->pts;
@@ -100,6 +100,6 @@ int nv_src_g_seek_time(NvG *s, long long t, long long *out)
     s->p3.release();
     r = nv_g_seek(s->demux, pos);
     if (NV_FAILED(r))
-        return r;
+        { return r; }
     return 0;
 }

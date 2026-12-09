@@ -73,7 +73,7 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
 
     stride = d->sub.stride;
     if (l[0].e[0].r.m.b.field)
-        stride *= 2;
+        { stride *= 2; }
     half = stride >> 1;
 
     if (l[0].e[0].r.m.b.mask) {
@@ -104,9 +104,9 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
                 int t = (k & m) == 0;
                 int fl = l[0].e[t].r.f[j];
                 if (fl & 1)
-                    ge_luma_h(d, y + off, l[0].e[t].tc[j], a[t], b[t]);
+                    { ge_luma_h(d, y + off, l[0].e[t].tc[j], a[t], b[t]); }
                 else if (fl & 2)
-                    ge_luma_intra_h(d, y + off, a[t], b[t]);
+                    { ge_luma_intra_h(d, y + off, a[t], b[t]); }
                 off += stride;
             }
         for (j = 2; j < 4; j++)
@@ -114,9 +114,9 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
                 int t = (k & m) == 0;
                 int fl = l[0].e[t].r.f[j];
                 if (fl & 1)
-                    ge_luma_h(d, y + off, l[0].e[t].tc[j], a[t + 2], b[t + 2]);
+                    { ge_luma_h(d, y + off, l[0].e[t].tc[j], a[t + 2], b[t + 2]); }
                 else if (fl & 2)
-                    ge_luma_intra_h(d, y + off, a[t + 2], b[t + 2]);
+                    { ge_luma_intra_h(d, y + off, a[t + 2], b[t + 2]); }
                 off += stride;
             }
         e = 2;
@@ -143,7 +143,7 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
                         off += stride;
                     }
                 } else
-                    off += stride * 4;
+                    { off += stride * 4; }
             }
         }
         alpha = l[0].a;
@@ -170,7 +170,7 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
                             off++;
                         }
                     } else
-                        off += 4;
+                        { off += 4; }
                 }
             }
             alpha = l[1].a1;
@@ -201,7 +201,7 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
                         off++;
                     }
                 } else
-                    off += 4;
+                    { off += 4; }
             }
         }
         alpha = l[1].a;
@@ -235,9 +235,9 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
                 int t = (k & 1) == 0;
                 int fl = c[0].r[t].f[j];
                 if (fl & 1)
-                    ge_chroma_h(d, u + off, c[0].u.tc[t][j], a[t], b[t]);
+                    { ge_chroma_h(d, u + off, c[0].u.tc[t][j], a[t], b[t]); }
                 else if (fl & 2)
-                    ge_chroma_intra_h(d, u + off, a[t], b[t]);
+                    { ge_chroma_intra_h(d, u + off, a[t], b[t]); }
                 off += half;
             }
         for (j = 2; j < 4; j++)
@@ -245,9 +245,9 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
                 int t = (k & 1) == 0;
                 int fl = c[0].r[t].f[j];
                 if (fl & 1)
-                    ge_chroma_h(d, u + off, c[0].u.tc[t][j], a[t + 2], b[t + 2]);
+                    { ge_chroma_h(d, u + off, c[0].u.tc[t][j], a[t + 2], b[t + 2]); }
                 else if (fl & 2)
-                    ge_chroma_intra_h(d, u + off, a[t + 2], b[t + 2]);
+                    { ge_chroma_intra_h(d, u + off, a[t + 2], b[t + 2]); }
                 off += half;
             }
         e = 2;
@@ -275,7 +275,7 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
                         off += half;
                     }
                 } else
-                    off += half * 2;
+                    { off += half * 2; }
             }
         }
         alpha = c[0].u.a;
@@ -302,7 +302,7 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
                             off++;
                         }
                     } else
-                        off += 2;
+                        { off += 2; }
                 }
             }
             alpha = c[1].u.a1;
@@ -333,7 +333,7 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
                         off++;
                     }
                 } else
-                    off += 2;
+                    { off += 2; }
             }
         }
         alpha = c[1].u.a;
@@ -367,9 +367,9 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
                 int t = (k & 1) == 0;
                 int fl = c[0].r[t].f[j];
                 if (fl & 1)
-                    ge_chroma_h(d, v + off, c[0].v.tc[t][j], a[t], b[t]);
+                    { ge_chroma_h(d, v + off, c[0].v.tc[t][j], a[t], b[t]); }
                 else if (fl & 2)
-                    ge_chroma_intra_h(d, v + off, a[t], b[t]);
+                    { ge_chroma_intra_h(d, v + off, a[t], b[t]); }
                 off += half;
             }
         for (j = 2; j < 4; j++)
@@ -377,9 +377,9 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
                 int t = (k & 1) == 0;
                 int fl = c[0].r[t].f[j];
                 if (fl & 1)
-                    ge_chroma_h(d, v + off, c[0].v.tc[t][j], a[t + 2], b[t + 2]);
+                    { ge_chroma_h(d, v + off, c[0].v.tc[t][j], a[t + 2], b[t + 2]); }
                 else if (fl & 2)
-                    ge_chroma_intra_h(d, v + off, a[t + 2], b[t + 2]);
+                    { ge_chroma_intra_h(d, v + off, a[t + 2], b[t + 2]); }
                 off += half;
             }
         e = 2;
@@ -407,7 +407,7 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
                         off += half;
                     }
                 } else
-                    off += half * 2;
+                    { off += half * 2; }
             }
         }
         alpha = c[0].v.a;
@@ -434,7 +434,7 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
                             off++;
                         }
                     } else
-                        off += 2;
+                        { off += 2; }
                 }
             }
             alpha = c[1].v.a1;
@@ -444,9 +444,9 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
         alpha = c[1].v.a;
         beta = c[1].v.b;
     } else {
-        e = 1;
-        alpha = c[1].v.a0;
-        beta = c[1].v.b0;
+        *(volatile __typeof__(beta) *)&beta = c[1].v.b0;
+        *(volatile __typeof__(e) *)&e = 1;
+        *(volatile __typeof__(alpha) *)&alpha = c[1].v.a0;
     }
     for (i = e; i < 3; i++) {
         if (c[1].r[i].m.b.on) {
@@ -465,7 +465,7 @@ void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, un
                         off++;
                     }
                 } else
-                    off += 2;
+                    { off += 2; }
             }
         }
         alpha = c[1].v.a;

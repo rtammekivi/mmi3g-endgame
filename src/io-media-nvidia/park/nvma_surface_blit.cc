@@ -78,8 +78,8 @@ int nvma_surface_blit(nvma_surface *dst, nvma_buffer *src, const nvma_rect *drec
     if (spts) {
         p[0].x = spts[0].x;
         p[0].y = spts[0].y;
+        *(volatile __typeof__(p[1].y) *)&p[1].y = spts[0].y;
         p[1].x = spts[1].x;
-        p[1].y = spts[0].y;
         { __typeof__(p[2].x) *pbv0_ = &(p[2].x); *pbv0_ = spts[1].x; }
         p[2].y = spts[1].y;
         p[3].x = spts[0].x;
@@ -131,7 +131,7 @@ int nvma_surface_blit(nvma_surface *dst, nvma_buffer *src, const nvma_rect *drec
         return 0;
     }
     if (!nvma_surface_check(dst))
-        return 0;
+        { return 0; }
     if (r.x1 > r.x0 && r.y1 > r.y0) {
         int sync = 0;
         if (dev->use_fence || dst->sync) {
@@ -140,7 +140,7 @@ int nvma_surface_blit(nvma_surface *dst, nvma_buffer *src, const nvma_rect *drec
         }
         dev->blit(dst, src->id, src->fmt, src->pitch, src->addr, src->width, src->height, &r, p, k);
         if (sync)
-            dev->wait(hw, dst->h, fence);
+            { dev->wait(hw, dst->h, fence); }
     }
     return 1;
 }

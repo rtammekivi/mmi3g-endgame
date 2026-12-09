@@ -91,15 +91,16 @@ int fsq_obj::open(const char * const nm, int a, int b)
         { return 0x80000045; }
     fsq_item it;
     strcpy(it.name, nm);
-    __asm__ volatile ("" : : "r" (nm));
     it.x100 = a;
+    { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
     { __typeof__(it.x104) *pbv0_ = &(it.x104); *pbv0_ = b; }
     if (__builtin_expect(b == -1, 0))
         { x158 = 1; }
     items.push_back(it);
     switch (ctl.state) {
     case 1:
-        ctl.state = 5;
+        { register int c__ __asm__("r6") = 5; ctl.state = c__; }
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         return fsq_next(this);
     case 2:
     case 3:
