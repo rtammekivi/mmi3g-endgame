@@ -742,12 +742,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   == 0)` passed through an inline `same(int x, int y) { return x == y; }`; written in place, fold flips both
   tests and the branch (HWGDrawable_updateFade).
 - **Stores in the reverse order of their addresses**: two zero stores to address-taken locals where the original computes `&value` before `&len` but stores `len` first: sched1 follows the source order of the stores, and each address is computed just before its store. Taking the first address into a pointer before the other store gives both orders: `{ const char **pv = &value; len = 0; *pv = 0; }` (VCardDyn_Init); `value = (len = 0)` evaluates `len` first.
+- **Stack copy for a by-reference argument stored last**: a local's store into its stack slot (for `std::max(fd,
+  m)`) that the original issues after the block's other stores, where ours stores it right after the load, is a
+  second local: `int t = fd; m = std::max(t, m);` (io-media-nvidia `nv_socket_select_lists.cc`, 33 to 0).
 - **`sett; movt` for a constant argument**: a 1 built with `sett; movt` is a store-flag whose compare cse folded to true, e.g. `!err` with `err` known to be 0 there (DataBase_Init's `Config_GetInt(..., 0, 0, !err, 0, &val)`). A plain `1` is `mov #1`, and other zero arguments then pick up a `movt` of an earlier test.
 - **Byte store issued ahead of an address add**: a `mov.b` field store sched2 issues one slot early, with a later
   `*(T *)(p->buf + n)` store in the block, is that cast store: it has no field info, so it conflicts with the byte
   store and gives it a dependence chain. The original names the field (`btio_dev.ch` is a `struct bt_ch`, written
   as `d->ch.mtu`, btio_devWrite). A raw store that should conflict keeps a load behind it the same way.
 - **Store order set by field types**: stores sched2 orders differently around a struct init (a spilled flag's zero, an `&val` local's zero) can follow from alias sets: `long val` with an `int` struct field let them settle where the original has them (DataBase_Init's `m->prio = 3` and `val = 0`); try `int`/`long`/pointer variants of the stored fields and locals (bt_stepDiscovery: `unsigned char *f8` for `void *f8` swapped two event stores). An event's `type` store the original issues before loading the value field (`evt.type = 9; evt.value = t->req;`) and a frame address add issued before a field store both came from `long type` in the event structs (fbusl2cTransport_Process, after every store order had been tried with `int`).
+- **Stack-parameter loads held behind field stores**: an incoming stack argument (`mov.l @(36,r15)`) the original
+  loads before the register parameters' stores into a freshly allocated object, where ours stores first, has a type
+  whose alias set differs from those stores; the caller passed pointers, so sweep `int`/`void *`/`char *` over the
+  parameters and their fields (io-media-nvidia `nv_spu_render_open.cc`, 11 to 4). The reverse, a pointer-field load
+  the original keeps behind an `int` store, is `-fno-strict-aliasing` (`nvdec_base2_close.cc`).
 - **Address computed ahead of a tied load**: two ready insns that sched2 issues in the other order (ours `mov.l
   @r9,r7` before `add #60,r8`) where nothing in the block orders them: rank_for_schedule goes by priority, then the
   number of dependent insns, then insn order. A longer chain behind the original's first insn gives it priority:

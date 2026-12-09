@@ -10,9 +10,9 @@ struct ge_rsub {
     int pal_dirty;
     int x20;
     int x24;
-    int lock1;
-    int lock2;
-    int x36;
+    char *lock1;
+    char *lock2;
+    char *x36;
     int enable;
     int mode;
     int state;
@@ -31,8 +31,8 @@ struct ge_ent {
 };
 
 struct ge_render {
-    long a;
-    int b;
+    void *a;
+    void *b;
     unsigned char *data;
     char pad12[32 - 12];
     int x32;
@@ -102,8 +102,8 @@ void ge_fill_e2(void) __asm__("FUN_081f1500");
 void ge_fill_e3(void) __asm__("FUN_081f1700");
 __asm__(".set ge_fill_e1, FUN_081f1200 + 0x120\n\t.set ge_fill_a1, FUN_081f1200 + 0x160\n\t.set ge_fill_b1, FUN_081f1200 + 0x1a0");
 
-ge_render *ge_render_open(int a, int b, int lock1, int lock2, int x36, int x344dc) __asm__("FUN_081ef460");
-ge_render *ge_render_open(int a, int b, int lock1, int lock2, int x36, const int x344dc)
+ge_render *ge_render_open(void *a, void *b, char *lock1, char *lock2, char *x36, int x344dc) __asm__("FUN_081ef460");
+ge_render *ge_render_open(void *a, void *b, char *lock1, char *lock2, char *x36, const int x344dc)
 {
     ge_render *r = (ge_render *)ge_malloc(sizeof(ge_render));
     if (!r)
