@@ -199,32 +199,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   shifts every pool reference after it by a halfword.
   From the ctor call on, ours keeps the call address in r0 unrenamed and the 0x3bc constant in r5, and the
   following profiler and `m3f4` block is scheduled differently (eight insns there are reordered or missing).
-- `FUN_0809b4a0` (NEDL capture port alloc, `src/io-media-nvidia/park/nv_port_alloc.cc`, SjLj): flow, slots and the
-  `negc` mode argument (an inline `bool nv_pal()` in `nv_pal(std) ? 2 : 1`) match. Left: the surface fill colour is
-  built as `0xff108000 | 0x80` in the original (a `mov.w 0x80; or`); a local for `0x80` gives the `or` but
-  reorders the loop counter update (`c | 0x80` with `c = 0xff108000` in eight forms: the `or` comes back but the
-  loop tail reloads `i` into r0, 99 lines), a folded constant or a hard-register r2 `0x80` keeps the loop; the `new nv_grab` block before the rate call
-  is scheduled differently (`self + 0x1fc` slot and the `mov #1` call-site register).
-  Empty-asm runs, asm uses of `self`/`i`, r0-r13 pins over every slot pair and an `int`/`void` callee sweep
-  stay at 110-114 of 448. `throw()` on `nv_stop_all` (the draft) gives 111; on any other callee it is worse, and
-  so is `-fno-if-conversion`.
-  On top of the `throw()`, an asm use of `self` gives 107 and stacked pins (greedy, `nv_port_alloc.cc.greedy`)
-  87, mostly in the `new nv_grab` block; the colour and loop tail stay as they are.
-  The original passes the created surface to the fill straight from r0 (`mov r0,r4`; ours reloads `bufs[i]`): a
-  `void *b` local (`self->bufs[i] = b = ...`, test and fill on `b`) gives that and the original's `@(52)` loop
-  tail with the `cmp/hi` on the incremented copy, but 153 (158 on the greedy draft); the colour locals on it 179.
-  The call-site stores say `nv_stop_all` throws (the original stores -1 before it and none before `new`; the
-  `throw()` moved the store to `new`), and the rate's ternary goes into a `float f` local before the call (the
-  original loads `self->grab` after the branch). On that, `0xff108000 | v` with `unsigned v = 0x80;` in the loop
-  (the draft; `int`/`unsigned char` `v`, a `volatile` byte and other placements the same) gives 101: the `or`
-  matches but `v` takes r11 and the fill address r3 (the original r2 and r11), and the loop tail then reloads `i`
-  into r0 and the `bufs` cursor r0-indexed. Laundered `v`/`c` (188), `c << 8 | 0x80` (178), `b` with the colour
-  (178) and the 33-flag sweep don't beat it.
-  The fill is `int nvma_yuv_surf_fill(nvma_yuv_surf *, const nvma_rect *, unsigned)`: its `int` return gives 104.
-  Expects on any one or two conditions stay at 101.
-  `int`/`void` on every callee and vtable slot stays at 101 or worse.
-  A `void **p = &self->bufs[i]` cursor per pass gives the same 101; a pointer stepped with `i` 214, `do { } while
-  (++i <= 4)` 109, a `break` on `i + 1 > 4` 116.
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -397,7 +371,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - A pair-move sweep (every block of every draft above from `FUN_08083f20` on, window 6, the capture functions per
   function under `-ffunction-sections`) moved only video configure (now in C) and the capture `cc60` (above) by moves that keep
   the original's order; the other gains reorder calls against the asm (render frame, worker idle 397, capture
-  `cbc0`/`cc60`/`ce60`) or the frame (NEDL ctor). Cdda open, the PES parsers, port alloc, event
+  `cbc0`/`cc60`/`ce60`) or the frame (NEDL ctor). Cdda open, the PES parsers, port alloc (now in C), event
   routes (now in C), frame done and the probe (1221, moves across the switch) don't move. For frame done `fill`
   set by an `if`/`else` or a ternary gives 425 or more.
 - `FUN_080e9260` (TS open/probe, `src/io-media-nvidia/park/nv_ts_open.cc`): flow decoded, ~490 lines off; the original

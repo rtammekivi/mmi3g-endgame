@@ -792,6 +792,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Constant kept unfolded in shifts**: `mov #-1,r8; ...; mov r8,r4; shlr16 r4; shlr8 r4` is a variable whose
   constant cse never saw: `color = -1; __asm__ ("" : "+r" (color));`. A second such asm raises its ref count when
   it loses its callee-saved register by a little (HWGDrawable_drawSelf).
+- **Colour constant split into an `or`**: `mov.l =0xff108000,r6; mov.w =0x80,r2; or r2,r6` for `0xff108080` is a
+  colour packed by an inlined helper, `nv_ayuv(0xff, 0x10, 0x80, 0x80)` returning `a << 24 | y << 16 | u << 8 |
+  v`: the C++ tree inliner turns the arguments into initialised locals, and cse folds all but the last `or`. A
+  local `unsigned v = 0x80` gives the `or` but not the registers (io-media-nvidia `nv_port_alloc.cc`).
 - **Fresh address loads where gcse shares one pseudo**: classic gcse (`-Os`) replaces `&global` by the one reaching
   computation, so every later `cfg[K]` reads one long-lived pseudo that ends up spilled or in a callee-saved
   register. A block where the original loads the address fresh (into its own callee-saved register, or into the

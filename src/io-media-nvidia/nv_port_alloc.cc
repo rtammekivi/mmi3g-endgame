@@ -56,8 +56,9 @@ int nv_get_error(void) __asm__("FUN_08150aa0");
 const char *nv_error_str(int err) __asm__("FUN_081506a0");
 void *nvma_vip_create(void *dev, unsigned int sel, unsigned int fourcc, unsigned int mask) __asm__("FUN_081561a0");
 void *nvma_yuv_surf_create(void *dev, int fourcc, unsigned short w, unsigned short h) __asm__("FUN_08147c20");
-void nvma_surf_fill(void *p, int a, unsigned int color) __asm__("FUN_081482e0");
-int nv_stop_all(nv_cap *self)  throw() __asm__("FUN_0809d420");
+struct nvma_rect;
+int nvma_surf_fill(void *p, const nvma_rect *r, unsigned color) __asm__("FUN_081482e0");
+int nv_stop_all(nv_cap *self) __asm__("FUN_0809d420");
 int nv_grab_set_rate(nv_grab *g, float f) __asm__("FUN_0809f9c0");
 
 int nv_port_alloc(nv_cap *self) __asm__("FUN_0809b4a0");
@@ -78,38 +79,30 @@ static inline nv_trace *nv_trace_get()
     return &nv_trace_obj;
 }
 
+static inline unsigned nv_ayuv(unsigned a, unsigned y, unsigned u, unsigned v)
+{
+    return a << 24 | y << 16 | u << 8 | v;
+}
+
 int nv_port_alloc(nv_cap *self)
 {
-    register int pin_d0 __asm__("r0");register int pin_d1 __asm__("r14");register int pin_d2 __asm__("r0");
-__asm__ volatile ("" : "=r" (pin_d0));__asm__ volatile ("" : "=r" (pin_d1));__asm__ volatile ("" : "=r" (pin_d2));
     unsigned int i;
-
     self->vip = nvma_vip_create(self->nvma, nv_pal(self->std) ? 2 : 1, 0x3231564e, 0);
-
     if (__builtin_expect(!self->vip, 0)) {
-
         nv_trace_print(nv_trace_get(), 1, s_create_failed, nv_error_str(nv_get_error()));
-
         return 0x8000000a;
     }
     for (i = 0; i < 5; i++) {
-
         self->bufs[i] = nvma_yuv_surf_create(self->nvma, 0x3231564e, self->std->x48, self->std->x52);
-
         if (__builtin_expect(!self->bufs[i], 0)) {
-
             nv_trace_print(nv_trace_get(), 1, s_surface_failed, i, nv_error_str(nv_get_error()));
-
             return 0x8000000a;
         }
-        nvma_surf_fill(self->bufs[i], 0, 0xff108080);
-
+        nvma_surf_fill(self->bufs[i], 0, nv_ayuv(0xff, 0x10, 0x80, 0x80));
     }
     nv_stop_all(self);
-__asm__ ("" : : "r" (pin_d0));
     self->grab = new nv_grab(self, self->clock, self->sem, self->queue);
-__asm__ ("" : : "r" (pin_d1));__asm__ ("" : : "r" (pin_d2));
-    nv_grab_set_rate(self->grab, self->std->x4 == 1 ? nv_rate_pal : nv_rate_ntsc);
-
+    float f = self->std->x4 == 1 ? nv_rate_pal : nv_rate_ntsc;
+    nv_grab_set_rate(self->grab, f);
     return 0;
 }
