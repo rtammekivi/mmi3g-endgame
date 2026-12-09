@@ -41,7 +41,7 @@ int hd_dxva2::end_pic()
     memset(&p, 0, sizeof p);
     p.a36 = f44;
     p.a32 = f40;
-    p.a56 = f52;
+    { __typeof__(p.a56) *pbv0_ = &(p.a56); *pbv0_ = f52; }
     p.a16 = f64;
     p.a8 = f60;
     p.a68 = f100;
