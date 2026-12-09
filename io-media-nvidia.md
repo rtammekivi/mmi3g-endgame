@@ -927,14 +927,7 @@ they wait for a separate agent with a fresh approach.
   sums and `(p[2] & 0x80) != 0` for the first SPS flag. Swap and flip sweeps: `nv_es_probe.cc` 394 to 357.
   hp12: `"+r"` launders of `trk` and `slot`, 276 to 257 ld.py lines.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
-  buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked in
-  `park/nv_ps_parser.cc` (score each by copying it alone after the header): **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11, m12, hp6. `FUN_081244a0` (GetBuffer, 34 of 160 after a statement-order sweep; the rest is the tail block's schedule, and any further move of its statements is 36-112; m9's plateau sweep with hard-register shapes stays 34): the original saves r14 and allocates b r8, n r12, ok r13 with r9 free for
-  renamed temps; ours n r8, b r9, ok r12. `!NV_SUCCEEDED` on the deliver test gets that allocation (93) but turns
-  the test into `not; cmp/pz`; the original's test is `shld` with its zero reused for the stores. The draft (111)
-  tests `b->size < b->used + n` (`cmp/hs`) and sets `cur` from a `NvPsBuf *c = &bufs[i]` local whose `mem` it reloads, as
-  the original; left is the allocation above (the original also keeps `this + 0x17c` in r14 across the `alloc` call
-  and a separate one in r9 across `deliver`). Expect 0/1 on all five tests changes nothing. m3, on the 34 draft: `!NV_SUCCEEDED` on
-  either test (82, 70 after a swap sweep), `cur = b` with no `c` (35), `c` dropped or moved (100-157).
+  buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked:
   **Hard-parked.** Rounds h2, h4, h8. `FUN_081229c0` (Process: sink seek/size, the state switch 2-8 with inlined Restart, GetNeed/read/Feed loop,
   `park/nv_mpeg_ps_parser_process.cc`): first draft, ~80% normalized (1358 with `rate > start`); frame 52 against 60, and the first seek's
   failure test is a `shld` in the original (`NV_FAILED` as `(unsigned)r >> 31` folds to `cmp/pz` there).
@@ -1528,7 +1521,7 @@ they wait for a separate agent with a fresh approach.
   from the regrename dump: the heads failure arm is renamed before the copy block, its `free` chain takes r0
   (tick 0 from the first block) and `close` r3 where the original has r3/r11, which needs r0-r7 picked once before
   it, as if the arm came after the copy block in insn order; that arm behind a `goto` after the function body
-  changes global allocation (117), the label-arm sweep gives 17-119; hp6: the heads failure arm after the copy block (a `goto nomem` inside the init arm, both failure arms after the success return, or the count test and the allocation in one `||`) keeps one more callee-saved register (117-119), and without `-fno-strict-aliasing` the int/long field sweep stays at 97), **Hard-parked.** Rounds m3, m5, m8, m9, m10, m11, m12, hp6. `FUN_081504e0` (`nvma_rm_sync.c`, 39: `send` through a local function pointer, `-fno-cprop-registers`, plain
+  changes global allocation (117), the label-arm sweep gives 17-119; hp6: the heads failure arm after the copy block (a `goto nomem` inside the init arm, both failure arms after the success return, or the count test and the allocation in one `||`) keeps one more callee-saved register (117-119), and without `-fno-strict-aliasing` the int/long field sweep stays at 97), **Hard-parked.** Rounds m3, m5, m8, m9, m10, m11, m12, hp6, hp15. `FUN_081504e0` (`nvma_rm_sync.c`, 39: `send` through a local function pointer, `-fno-cprop-registers`, plain
   strict aliasing and the `n[]` stores reordered by a sweep; the 54 notes below are from before) and **Hard-parked.** Rounds m4, m7, m8. `FUN_081505c0`
   (`nvma_rm_ops.c`: constants kept in r14/r8; the sync draft's flags give it 81; m4: the original has `m` at
   the frame base and `n` above it, every declaration order is 75-83; m7: `m` then `n` declared, `f` in the
@@ -1540,7 +1533,8 @@ they wait for a separate agent with a fresh approach.
   holds `0x85` and the send address instead (r14, r13). `-fno-gcse`, `-fno-thread-jumps`, `-fno-cse-skip-blocks`,
   `-fno-rerun-cse-after-loop` don't help; `-fno-regmove`/`-fno-cse-follow-jumps` give 67-70 with other registers.
   m9 (the sync draft is 37 over the whole span): hard-register locals for each `1`, `2` and `0x85` and the plateau
-  sweep with every m9 mutation stay 37.
+  sweep with every m9 mutation stay 37. hp15: the `m` zeros' high half takes r0 because the `client` load's r1 sits
+  inside its range before regrename (the original's is r1); every one- and two-statement move of the `m` stores stays 37.
 
 ## NVMA fifo, RGB surfaces and display layers (0x814b960 on)
 
@@ -3046,9 +3040,9 @@ they wait for a separate agent with a fresh approach.
   (a member struct's `d()` gives two), the cache-get failure test is `__builtin_expect(..., 1)`, and C1 stores the
   virtual base `INvDirectory`'s own vptr (0x82bef78). With the destructor in the same file D2 matches too, but
   D1/D0 store the main vptr before the virtual base's (the original the other way round).
-- Parked in `park/`: **Hard-parked.** Rounds m3, m4, m5, m6, m8, m9. `nv_bits_get.cc` (0x8231480, 32 of 80: `cur` vs mask load order and the `bits`/`cur` registers; the refill reads `p[0] << 24 | ... | p[3]` off a local `p`, then `ptr = p + 4`; the sibling `show`'s field types, `left` decremented before `cur` is stored, `w` reused for the result, `b = bits - n` locals, `gv_mask[n] & v` and `bits >= n` don't change it; m4: Ghidra's arm order, refill first, is 75), **Hard-parked.** Rounds m1, m3, m5, m6, m8, m9, m10, m11, hp10. `nv_bbits_get.cc` (0x82318a0, 38: `left` reload, 4 bytes shorter; the loop bound as a local `unsigned w = 8; for (; r > w; r -= 8)` 41 to 38; the loop as `r -= 8; v |= b << r` gives the same
+- Parked in `park/`: **Hard-parked.** Rounds m3, m4, m5, m6, m8, m9. `nv_bits_get.cc` (0x8231480, 32 of 80: `cur` vs mask load order and the `bits`/`cur` registers; the refill reads `p[0] << 24 | ... | p[3]` off a local `p`, then `ptr = p + 4`; the sibling `show`'s field types, `left` decremented before `cur` is stored, `w` reused for the result, `b = bits - n` locals, `gv_mask[n] & v` and `bits >= n` don't change it; m4: Ghidra's arm order, refill first, is 75), **Hard-parked.** Rounds m1, m3, m5, m6, m8, m9, m10, m11, hp10, hp15. `nv_bbits_get.cc` (0x82318a0, 38: `left` reload, 4 bytes shorter; the loop bound as a local `unsigned w = 8; for (; r > w; r -= 8)` 41 to 38; the loop as `r -= 8; v |= b << r` gives the same
   code, reusing `n` for `r` 58, Ghidra's shape with `buf` in a local 55-67; m3: the draft without its asms in 30 loop/tail shapes (`while (r > 8) { r -= 8; ... }`,
-  `s = r - 8` temporaries, `int`/`unsigned` `left`) 41-49; hp6: the plain shape (`while (r > 8) { r -= 8; v |= buf[bytepos++] << r; }`, no asm) is 50; hp10, 20 without asm: the fast path reads the byte and the mask before the `left` store, with `gv_mask` an enum array so its load is in neither `left`'s nor `bytepos`'s alias set; one `v` declared before the `if`/`else` with a single `return v` makes it the return pseudo (else the tail's `or` ties into the shifted byte, r6); the loop is `unsigned q = r` before `if (r > 8) do { t = q - 8; c = buf[bytepos++]; v |= c << t; q = t; } while (q > w)`, then `r = q`. Left: regrename picks in the slow head (`r` in r1, the original's `mov r3,r1` ahead of the mask load) and loop (`q` r3, `t` r8): `left = 8 - q` (27) lets `t` be renamed but picks r5; `r = n - left` before the byte load loses the r8 pressure (88)). The pthread/mutex, catch-block,
+  `s = r - 8` temporaries, `int`/`unsigned` `left`) 41-49; hp6: the plain shape (`while (r > 8) { r -= 8; v |= buf[bytepos++] << r; }`, no asm) is 50; hp10, 20 without asm: the fast path reads the byte and the mask before the `left` store, with `gv_mask` an enum array so its load is in neither `left`'s nor `bytepos`'s alias set; one `v` declared before the `if`/`else` with a single `return v` makes it the return pseudo (else the tail's `or` ties into the shifted byte, r6); the loop is `unsigned q = r` before `if (r > 8) do { t = q - 8; c = buf[bytepos++]; v |= c << t; q = t; } while (q > w)`, then `r = q`. Left: regrename picks in the slow head (`r` in r1, the original's `mov r3,r1` ahead of the mask load) and loop (`q` r3, `t` r8): `left = 8 - q` (27) lets `t` be renamed but picks r5; `r = n - left` before the byte load loses the r8 pressure (88); hp15: regrename puts the loop's byte and `t` both in r8, so the byte is loaded before `t = q - 8` (that order is 21 with the original's loop schedule), and the join after the loop reads `q` (r3, copied from `r` in the head and from `t` in the loop) where ours reads `t`, which keeps `t` live out and unrenamed; every form whose join reads `q` (`left = 8 - q`, `else q = r`, `t` outside, 20 shapes) merges `q` and `t` and rotates the loop (36)). The pthread/mutex, catch-block,
   NvRefCountImpl and VTT ctor functions (SjLj) are left in asm.
 
 ## Connection and UTF-16 string wrappers (0x8232000 on)

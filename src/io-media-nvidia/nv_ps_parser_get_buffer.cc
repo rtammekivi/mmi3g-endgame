@@ -40,7 +40,7 @@ struct NvPsAStream {
 };
 
 struct NvPsBuf {
-    long busy;
+    int busy;
     int idx;
     int sub;
     void *stream;
@@ -132,17 +132,24 @@ struct CNvMpegPsParser {
     NvPsVStream vs[8];
     NvPsAStream as[2];
 
-    void Reset() __asm__("FUN_08122680");
+    int Reset() __asm__("FUN_08122680");
     int Process(void *a) __asm__("FUN_081229c0");
+    int Seek(void *a, long long pos, long long *out) __asm__("FUN_08124240");
+    int GetPos(long long *out) __asm__("FUN_08124460");
     int GetBuffer(int i, unsigned n, int *ok) __asm__("FUN_081244a0");
     int GetCount(long long *out);
     int Put(int type, int idx, const void *src, unsigned n, int has_pts, long long pts, long long dts, int x,
             void *b) __asm__("FUN_08124600");
+    int RemoveVideo(unsigned i) __asm__("FUN_081247e0");
+    int AddVideo(unsigned i, int type, const NvPsVInfo *p) __asm__("FUN_081248e0");
+    int RemoveAudio(unsigned i) __asm__("FUN_081249e0");
     int AddAudio(int i, int x, int y, const NvPsAInfo *p) __asm__("FUN_08124ac0");
     int X5();
     int X7();
+    int SetInfo(long long a, unsigned rate, int c, int d) __asm__("FUN_08124c00");
     int Eos();
     int SetX(int v);
+    int SetTime(long long t) __asm__("FUN_08124d60");
 };
 
 int CNvMpegPsParser::GetBuffer(int i, unsigned n, int *ok)
@@ -170,16 +177,15 @@ int CNvMpegPsParser::GetBuffer(int i, unsigned n, int *ok)
         if (NV_FAILED(r))
             { return r; }
         b->size = n;
+        b->data = b->mem;
         b->pts = NV_TIME_INVALID;
-        NvPsBuf *c = &bufs[i];
-        { register int k_o __asm__("r1") = (int)&((__typeof__(*b) *)0)->data;
-        (*(__typeof__(b->data) *)((char *)b + k_o)) = b->mem;
-        }
-        cur_off = 0;
         b->used = 0;
+        cur_off = 0;
         b->idx = i;
-        b->seq = seq++;
+        long long q = seq++;
         b->busy = 0;
+        b->seq = q;
+        NvPsBuf *c = &bufs[i];
         cur = c;
         cur_data = c->mem;
         cur_end = c->mem + c->size;
@@ -188,38 +194,3 @@ int CNvMpegPsParser::GetBuffer(int i, unsigned n, int *ok)
     return 0;
 }
 
-int CNvMpegPsParser::GetCount(long long *out)
-{
-    *out = 1;
-    return 0;
-}
-
-int CNvMpegPsParser::X5()
-{
-    return 0;
-}
-
-int CNvMpegPsParser::X7()
-{
-    return 0;
-}
-
-int CNvMpegPsParser::Eos()
-{
-    xa10 = 1;
-    if (state == 4) {
-        end = pos;
-        xa10 = 0;
-        return 0;
-    }
-    if (state == 5 || state == 1)
-        { return sink->vt->eos(sink); }
-    return 0;
-}
-
-int CNvMpegPsParser::SetX(int v)
-{
-    x194 = v;
-    sink->vt->x48(sink);
-    return 0;
-}
