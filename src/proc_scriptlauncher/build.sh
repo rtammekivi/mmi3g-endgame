@@ -2,7 +2,6 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 libc=$root/layout/so/libc.so.2
-original=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/bin/proc_scriptlauncher
 src=$root/src/proc_scriptlauncher
 sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir>}
@@ -51,14 +50,12 @@ add_abs _set_fpscr.o
 "${as[@]}" -o libc.o libc.s
 "$ld" -EL -m shlelf_nto -shared -soname libc.so.2 -o libc.so.2 libc.o
 
-python3 -I "$root/tools/parkgen.py" "$original" "$root/layout/proc_scriptlauncher.park" park
 mapfile -t redef < <("$root/tools/gotorder.py" "$src/proc_scriptlauncher.bssorder")
 units=(options decoder hblog main)
 for name in "${units[@]}"; do
     "$gcc344/xgcc" -B"$gcc344/" -m4 -ml -fno-leading-underscore -O2 -fomit-frame-pointer \
         -I"$QNX_INCLUDE" -D__QNX__ -D__QNXNTO__ -D__SH__ -D__LITTLEENDIAN__ -D__unix__ \
         -D__ELF__ -S -o $name.s "$src/$name.c"
-    python3 -I "$root/tools/splicefn.py" $name.s park
     "${as[@]}" --isa=sh3e -o $name.o $name.s
     sh4-unknown-linux-gnu-objcopy "${redef[@]}" $name.o
     add_abs $name.o

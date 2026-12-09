@@ -44,3 +44,4 @@
 - `mmelauncher`: MME launcher and supervisor
 - `devn-mlb.so`: MOST MediaLB io-net driver
 - `iofs-pfs.so`: MTP Play for Sure filesystem driver
+- `proc_scriptlauncher`: SD/USB copie_scr.sh launcher
