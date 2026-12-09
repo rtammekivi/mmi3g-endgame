@@ -745,16 +745,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   @0/@4/@8 in a 128-byte frame and places the epilogue after the `xa18` path's `return 0`; ours keeps `this` in r14
   (144 bytes) and returns early. Expected-false entry checks move the two error returns out of line as in the
   original.
-- NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`, drafts in
-  `src/io-media-nvidia/park/nv_ps_stream_parser.cc`): `FUN_08125200` (Feed, 10 of 112): `long` x52/x56/x60/x64 fields free the stack-arg loads from the int stores and the head order `need, size, x64, x60, buf, x52, x56` gives 10. Left: prologue store/stack-load order; the original loads `start` for the
-  `start != local` test before the `buf` and `size` stores, ours after `buf`. `buf` as `void *`/`unsigned char *`/
-  `const char *`, `start` read into a local at each of the eight statement positions, or a `bool` of the test
-  don't move it. Our `start` load waits on the x60 store only through an r0 anti-dependence (the value stored there
-  got r0; the original's r0 value is the next one). All 5040 orders of the seven head stores give 13 at best, and
-  hard-register pins of the stored values are renamed away; a greedy sweep of r0-r14 dummies over statement pairs and
-  asm runs on Feed alone leaves it at 14. Also no closer: `end <= cur`, `local != start`, `!(start == local && cur <
-  end)`, `cur = start = b`, `buf` after the test, `long`/`unsigned` stack parameters, the four fields through a
-  `long *` and an `if`/`else` for the Parse call.
+- NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`): Feed (`nv_ps_stream_feed.cc`)
+  is `void` and takes the caller's `(long long off, void *cur, int seq)` (the process draft's prototype) for the
+  stack arguments, stored `need, seq, off, cur, buf, size`, with `if (!mode) Parse(); else ParseBuffered();`.
   Layout: start 88, end 92, cur 96, need 40, code 0x120, hdrlen 0x126, PTS 0x128/0x12c, DTS 0x134/0x138. Parked:
   `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
   (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.

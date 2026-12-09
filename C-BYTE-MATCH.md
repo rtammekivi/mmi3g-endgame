@@ -35,6 +35,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Argument order of a pointer call**: when a register-allocation diff ends at an indirect call, map each argument register and stack slot back to its value before trusting the draft's prototype: a forwarding call with its arguments permuted gives the same flow and only different registers (`nvma_vmix_render.cc`).
 - **Signed vs unsigned**: `cmp/hi` vs `cmp/gt` in a `switch` (`switch (d->flags & 7u)`) or loop bound, `shlr` vs `shar`, `extu` vs `exts`.
   A division or `%` call looks the same either way: resolve the `jsr` target's import name. The patched 3.4.4
+- **Stack parameters**: take their types from a caller's prototype (a matched caller or another draft's) before
+  sweeping store orders. Feed's four `int` stack arguments were `(long long off, void *cur, int seq)` in the
+  process draft's call; with them, a `void` return and its stores in Ghidra's order it matched, where 5040 orders of
+  the `int` form stopped at 13 (io-media-nvidia `nv_ps_stream_feed.cc`).
   `__sdivsi3_i4` clobbers r0-r3, `__udivsi3_i4` r0/r1/r4/r5, so a value the original keeps in r2/r3 across the call
   (ours moves it to r7 or a callee-saved register, which looks like a register swap) means an `unsigned` operand
   (DeviceData_InsertExtendedData: `unsigned int notifyStep`).

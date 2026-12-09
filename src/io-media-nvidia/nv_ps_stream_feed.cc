@@ -71,10 +71,9 @@ struct NvMpegPsStreamParser {
     unsigned need;
     char *buf;
     unsigned size;
-    long x52;
-    long x56;
-    long x60;
-    long x64;
+    int seq;
+    long long off;
+    void *curp;
     int state;
     unsigned remain;
     int x76;
@@ -113,7 +112,7 @@ struct NvMpegPsStreamParser {
     long long x17c;
     long long x184;
 
-    int Feed(char *b, unsigned n, unsigned *used, int a4, int a5, int a6, int a7) __asm__("FUN_08125200");
+    void Feed(char *b, unsigned n, unsigned *used, long long o, void *c, int s) __asm__("FUN_08125200");
     int Sync() __asm__("FUN_081255c0");
     int Parse() __asm__("FUN_08125820");
     int ParseBuffered() __asm__("FUN_08126560");
@@ -129,26 +128,24 @@ struct NvMpegPsStreamParser {
     }
 };
 
-int NvMpegPsStreamParser:: Feed(char *b, unsigned n, unsigned *used, int a4, int a5, int a6, int a7)
+void NvMpegPsStreamParser:: Feed(char *b, unsigned n, unsigned *used, long long o, void *c, int s)
 {
     need = 0;
-    size = n;
-    x64 = a6;
-    x60 = a5;
+    seq = s;
+    off = o;
+    curp = c;
     buf = b;
-    x52 = a7;
-    x56 = a4;
+    size = n;
     if (start != local || cur >= end) {
         start = b;
         cur = b;
         end = b + n;
     }
-    int r = !mode ? Parse() : ParseBuffered();
+    if (!mode) Parse(); else ParseBuffered();
     if (cur == end)
         *used = n;
     else if (start == local)
         *used = 0;
     else
         *used = cur - start;
-    return r;
 }
