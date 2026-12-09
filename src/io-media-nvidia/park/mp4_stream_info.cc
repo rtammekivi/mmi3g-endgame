@@ -160,10 +160,10 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
         break;
     }
     default:
-            out->rate = 0;
             out->bitrate = 0;
             out->channels = 0;
             out->frame = 0;
+            out->rate = 0;
         break;
     }
 bail:

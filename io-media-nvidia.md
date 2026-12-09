@@ -459,13 +459,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   puts the first `open()` success path out of line and hoists `-31` into r9. `NV_FAILED` on every test gives exactly
   that and the `shld` tests (279 of 400 halfwords); left: a frame 4 bytes smaller (0x24c, the original spills one
   more slot) and `&n` in r14 where the original has r12. `*const` parameters, a `bool` flag and local order don't help. TS seek (`nv_ts_seek.cc`) needs
-  `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. `FUN_080e97e0` (TS process, `nv_ts_process.cc`): a member with host inlines
-  and a `{ Fail(r); goto out; }` per site is 19 raw lines off: the original loads demux after rp/rlen before `parse`.
-  `-fno-strict-aliasing` fixes that but breaks the NvPtr release order. The late demux load follows from the
-  original's `i.err = 0` zero in r11 (ours r5), which pins `this+124` behind the store; a direct `demux->parse`,
-  rp/rlen locals, `int n` and `!rlen` don't move it, nor does a hard-register zero (`register int z
-  __asm__("rN") = 0; i.err = z;` for r1-r3, r7, r11). A void/int sweep over `release`, `done`, `fail` and
-  `nv_src_notify` gives 27 at best (`fail` void).
+  `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. `FUN_080e97e0` (TS process, `nv_ts_process.cc`, 12): the
+  `parse` arguments copied to locals before `i.err = 0` (`q = rp; l = rlen;`) give the original's late demux load
+  (the zero in r11), `fail` returns `void`, and the PutA/PutB failures call `Fail(r); goto out;` in place. Left are
+  renames in five blocks (the first `fail` vtable r9 against r3, `rlen` stored through r3 against r5, `rlen -= used`
+  r5 against r10, the crossjumped fail block's base r2 against r9, `eof = 1` r10 against r2); one or two expects on
+  any test change nothing.
 - `FUN_080ebb60` (PS trick-play process, `src/io-media-nvidia/park/nv_ps_src_process.cc`): blocks match; the original
   keeps `r` in r0 into the shared fail block and returns through r1, ours copies to r2 and returns in r0. Member form,
   per-site Fail blocks and flags don't help. The draft (77 of 272) returns through `int ret` (`ret = 0` for
@@ -820,8 +819,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (no sibcalls in the original except the 0x8130de0 wrapper) and often `-fno-strict-aliasing`. Parked: `FUN_08130b80` (audio info,
   `park/mp4_stream_info.cc`: fresh zero on the
   "neither" path where ours stores the known-zero `err`; a hard-register zero is CSEd back to it, and expect or
-  nesting on the `err` test and the single `-f` flags don't help; a `switch` on the type takes it from 85 to 76, left
-  is the store order of the four zeros and the `@(4,r9)` store sinking into the join), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`: compare operand order and 64-bit maths
+  nesting on the `err` test and the single `-f` flags don't help; a `switch` on the type takes it from 85 to 76 and
+  the default arm's zeros written bitrate, channels, frame, rate (18 of the 24 orders) give the original store
+  order (72); left are `err` in r6 against r7, the fresh zero and the AMR arms' renames, and the `@(4,r9)` store
+  sinking into the join; `err` declaration order or type, an `if`-set -2 and `!= 0` tests don't move them), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`: compare operand order and 64-bit maths
   scheduling; `r->smp = 0` store order: 800 orders of the else-arm stores and `long`/union field types don't
   move it), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
   Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
@@ -873,8 +874,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. `FUN_080f8ba0` (set
   speed, `src/io-media-nvidia/park/nv_dmx_src_set_speed.cc`): `this` in r8, `this + 72` in r9 and the `this + 0xa7c`
   step base in r10 before the `f < 0` branch in the original; ours computes the base late. A `long long *` step local
-  fixes the prologue but loses the split base. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 348 of 560 halfwords with the source's
-  `-fno-strict-aliasing`): a sibling of `nv_src_process.cc`;
+  fixes the prologue but loses the split base. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 295 of 544 halfwords under the plain
+  flags with `__builtin_expect(trick, 1)`; 348 with `-fno-strict-aliasing`): a sibling of `nv_src_process.cc`;
   the flow is decoded (put the held `pa`/`pb` buffers, the trick-play `step` from `len * 90 / (rate / 8000)` and the
   speed, the `skip` countdown, the backward/forward `find` loops against `t * 9 / 100`, then the demux). The NvPtrs
   need `get()` (the original keeps `&pa`/`&pb` in r9) and the ctl calls go through host inlines. Left: the original
@@ -1009,6 +1010,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   open 279 to 257, `-fforce-addr` layer acquire 469 to 428 and ASF src read 1384 to 1278, `-fno-strict-aliasing`
   video IPC thread ctor 974 to 936; not kept in the drafts. Dropping each draft's extra flags makes every one
   worse.
+- Tried after Deliver and ID3 matched: a call-target check over every draft from `FUN_080e9260` on finds no wrong
+  callee (the ASF src read calls `__fixsfdi` once where the original calls it twice), and adding or dropping each
+  flag a draft differs in from its matched neighbours moves none. mpa start: the speed store is data-dependent on the
+  pool `fmov` load at cost 0 (`sh_adjust_cost` lowers a PCFLOAD dependence), so the class test issues x104 first; a
+  volatile chain xf8, xfc, speed, x104 (casts) fixes the schedule, but regrename then handles the `1` chain (closed
+  at x100) after the 0xbc base chain (closed at xf8) and swaps r0/r2 (7); `1`/base pins and five shapes of the rate
+  test are 7-13. TS put audio: the last assert's `fprintf` chain crosses its own call (the call writes r0), so only
+  call-saved registers qualify, and r11 is free there in the original too: its chain was not r0 before regrename. A
+  laundered function pointer in a per-site `operator->` keeps the `REG_EQUIV` (7-8); shapes of the `bq_get` block
+  stay at 2. set_param: every combination of the two flags, both expects, `bool created` and the `i > 10` forms is
+  60 or worse. MPA header parse: `goto bad`, an ok flag or `throw 0` for the returns inside the `try` are 463-566.
 
 ## DSP health monitor (0x81409e0 on)
 
