@@ -980,6 +980,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and 12 update spellings and an `off` local give 47 at best. mp4 stream info: a laundered zero on the "neither"
   path is 76 (CSE turns the asm's 0 input into `err`), pinned to r6 72. TS put video in the audio's member form
   is 209.
+- Tried after the MPA find end, video IPC create and AVI chunk parse matched: TS put audio with an r1-r7 dummy
+  around `len +=` is 5-29, with an r8-r14 dummy before or after `nv_bq_get` 18-62. qwords: `Need`'s address chain
+  takes r8 (unticked) where the original has r2; r8-r13 dummy pairs across `Need` are 85 or more. TS process: the
+  Parse block's zero (r11 in the original) and the fail-call registers stay. set_param: the original computes
+  `this + 64` in the head and again in each predecessor of the join (PRE-like); with `-fgcse` on it is 73. ID3:
+  test inversions and expect forms are 26 or worse. A single `-f`/`-fno-` flag over every draft (none reach 0):
+  `-fno-gcse` PS src put 410 to 312 and render-mgr output 567 to 503, `-fno-cse-skip-blocks` ASF parser seek 98
+  to 82, `-fno-crossjumping` IOD read 145 to 106, `-fno-if-conversion` PES 480 to 427, `-fno-cprop-registers` TS
+  open 279 to 257, `-fforce-addr` layer acquire 469 to 428 and ASF src read 1384 to 1278, `-fno-strict-aliasing`
+  video IPC thread ctor 974 to 936; not kept in the drafts. Dropping each draft's extra flags makes every one
+  worse.
 
 ## DSP health monitor (0x81409e0 on)
 
