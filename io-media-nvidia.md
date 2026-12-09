@@ -2566,7 +2566,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   export `FUN_08252a00/ae0/bc0`. The asm split `FUN_08252ca2.S` is 2 bytes late. The intra copy needs the
   `stride * i + j` multiply order. The constructor's pointer-to-member table is two member arrays, `ops[16]` and
   `pred[14]` (the 4x4 intra prediction); one 30-entry array schedules `ops[15].a` too early.
-- Parked in `park/`: `nv_gdc_mem.cc` (0x82552c0, 0x8255360, 0x8255400: flush-loop registers; 0x8255400 at 40 of 208
+- The slot flushes (`nv_gdc_mem_flush.cc`) fill the request `buf, buf2, idx, used2, handle, used, handle2,
+  used2x2`: regrename's picks follow the store order. Parked in `park/`: `nv_gdc_mem.cc` (0x8255400 at 40 of 208
   with the request filled `used2x2, used2, buf2, handle, used, idx, buf, handle2`, the original's load order; b26:
   `req.used2` set in the test 53, a `used2` local or `req` outside the loop 13, an inline submit helper 13-93). Six
   large decode functions are left in asm.

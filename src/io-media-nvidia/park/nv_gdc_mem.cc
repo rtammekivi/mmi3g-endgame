@@ -43,61 +43,15 @@ struct he_gdc {
     he_mem *mem;
 };
 
-int he_gdc_mem_flush4(he_gdc *g) __asm__("FUN_082552c0");
 int he_gdc_mem_flush2(he_gdc *g) __asm__("FUN_08255360");
 int he_gdc_mem_get(he_gdc *g, int n, int idx, unsigned char **out, unsigned char **out2) __asm__("FUN_08255400");
-
-int he_gdc_mem_flush4(he_gdc *g)
-{
-    for (int i = 0; i < 4; i++) {
-        he_slot *s = &g->slot[i];
-        if (s->size && s->used2) {
-            he_mem_req req;
-            req.idx = i;
-            req.used2 = s->used2;
-            req.buf = s->buf;
-            req.handle = s->handle;
-            req.used = s->used;
-            req.buf2 = s->buf2;
-            req.handle2 = s->handle2;
-            req.used2x2 = s->used2h * 2;
-            g->mem->Submit(&req);
-            g->mem->Free(s->handle);
-            g->mem->Free2(s->handle2);
-            s->size = 0;
-        }
-    }
-    return 0;
-}
-
-int he_gdc_mem_flush2(he_gdc *g)
-{
-    for (int i = 0; i < 2; i++) {
-        he_slot *s = &g->slot[i];
-        if (s->size && s->used2) {
-            he_mem_req req;
-            req.idx = i;
-            req.used2 = s->used2;
-            req.buf = s->buf;
-            req.handle = s->handle;
-            req.used = s->used;
-            req.buf2 = s->buf2;
-            req.handle2 = s->handle2;
-            req.used2x2 = s->used2h * 2;
-            g->mem->Submit(&req);
-            g->mem->Free(s->handle);
-            g->mem->Free2(s->handle2);
-            s->size = 0;
-        }
-    }
-    return 0;
-}
 
 static inline int he_ok(int r)
 {
     return r >= 0;
 }
 
+int he_gdc_mem_flush2(he_gdc *g) __asm__("FUN_08255360");
 int he_gdc_mem_get(he_gdc *g, int n, int idx, unsigned char **out, unsigned char **out2)
 {
     he_slot *s = &g->slot[idx];
