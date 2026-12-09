@@ -516,6 +516,8 @@ export CSet_UTF8_Encode 0003d6c8 function 116
 export CSet_UTF8hex_To_UTF8 0003d73c function 298
 export CSet_UTF8_To_UTF8hex 0003d866 function 184
 export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
+object crc_wrap .text 00011e0c 00011e38
+object scf_wrap .text 00012be8 00012c10
 object scf_errmsg .text 00014304 0001431c
 object scf_sep .text 00014370 0001438c
 object scf_state .text 000143fc 0001441c
@@ -583,6 +585,7 @@ object src_queue_ctl .text 00023ec4 00023f94
 object src_setparam .text 000240e8 00024148
 object src_close .text 00024148 00024244
 object src_open .text 000244e0 00024598
+object free_wrap .text 00024ae0 00024b04
 object src_paramset .text 00024b04 00024b94
 object src_queue .text 00024b94 00025124
 object src_paramset2 .text 000260f8 000261f4
