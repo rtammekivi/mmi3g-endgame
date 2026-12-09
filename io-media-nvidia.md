@@ -776,7 +776,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Hidden 0x8130de0 is a sibcall and needs its own object.
   From 0x8133700 on (lists, handles, descriptors) the library does sibcall: no `-fno-optimize-sibling-calls`; a
   tag range checked with `if` before a switch keeps a sibcall a GNU case range would merge. `FUN_08134180` (IOD
-  createFromInputStream, `park/mp4_iod_read.cc`): self/is swap r8/r9 and the original's duplicated loop-bottom test.
+  createFromInputStream, `park/mp4_iod_read.cc`, 96): the URL path's own copy of the loop test as in
+  `mp4_object_desc_read.c` (145 to 96); left are self/is in r8/r9 swapped and the profile path, where the original
+  also tests the incremented `bytes_read` in place (another copy there, or a `while`, moves the prologue).
   Harman changed MP4GetMediaSample and
   MP4GetIndMediaSample to pass the incoming `*out_flags` to the data handler.
   Atoms (0x8137060 on): create/destroy/serialize/calcSize often need strict aliasing while createFromInputStream
@@ -2438,9 +2440,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `CNvDirectory::FileCopy` is static, and `CNvNetDirectory : virtual INvDirectory` (empty) keeps the size stores
   ahead of the `GetFileSize` vptr load. Diffing the r15-relative slot offsets both sides use finds a missing
   pseudo: the first offset where they part is its slot.
-- Parked in `park/`: `mp4_object_desc_read.c` (0x8223e80: loop-test registers, same shape as the iod read;
-  the original duplicates `bytes_read += desc->size` and the test into the default case where ours crossjumps it;
-  `-fno-crossjumping` is 63, `while`/`for` loops 125).
+- Parked in `park/`: `mp4_object_desc_read.c` (0x8223e80, 13): the URL path ends in its own copy of the loop test
+  (`if (bytes_read < size) goto body; goto bail;`, crossjumped down to the shared `bt`), which takes it from 26 to 13
+  and to the original's size. Left: loop-test registers and the URL tail's store issued after the compare;
+  a size local, an asm barrier and other test spellings don't move it (`-fno-crossjumping` 62, `while` 125).
 - `nv_conn_req_mtime.cc` (0x823b4c0) and `nv_conn_req_expand.cc` (0x823e500) follow `nv_conn_req_info.cc`. The
   file-time request copies the caller's file info in through a reference with `unsigned long` words; its response
   derives from the generic response (out-of-line C2/D2/`Deserialize`), and the out-of-line file-info destructor

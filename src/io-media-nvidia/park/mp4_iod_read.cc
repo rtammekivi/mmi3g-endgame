@@ -78,6 +78,9 @@ int mp4_iod_create_from(Mp4Desc *s, Mp4Stream *is)
         if (err)
             goto bail;
         self->bytes_read += self->url_len;
+        if (self->bytes_read < self->size)
+            goto body;
+        goto bail;
     } else {
         GET8(od_profile);
         GET8(scene_profile);
@@ -88,6 +91,7 @@ int mp4_iod_create_from(Mp4Desc *s, Mp4Stream *is)
 next:
     if (self->bytes_read >= self->size)
         goto bail;
+body:
     err = mp4_parse_desc(is, &desc);
     if (err)
         goto bail;
