@@ -220,6 +220,7 @@ object hgjmemory .text 0001d508 0001d904 .rodata 00048a44 00048ab0
 object hgjobject .text 0001d904 0001dc5c .rodata 00048ab0 00048ac8
 object hgjstring .text 0001dc5c 0001e774
 object hgegl .text 0001e774 00023714 .rodata 00048ac8 00048b3c
+object hgeglplat .text 00024d80 000253fc
 object vgpathquery .text 000295a8 00029b24
 object vgpaintapi .text 00029b24 0002a150
 object vgformat .text 0002a150 0002a6ec
@@ -228,9 +229,12 @@ object vgapicontext .text 0002b424 0002bda0
 object vgbackend .text 0002bda0 0002c720
 object vgimage .text 0002c720 0002cb60
 object vgmath .text 0002d034 0002d1f8
+object vgrecip .text 0002d1f8 0002d2f0
 object vgfixed .text 0002d610 0002d64c
 object vgpaintobj .text 0002f2ac 0002f37c
 object vgobject .text 0002fcb8 0002fdbc
+object vgtablecreate .text 00037858 0003794c
+object vgtable .text 000379c4 00037b1c
 object @libimg .text 00046bbc 00046bbc
 textalign 2
 gotwalk single
