@@ -516,13 +516,32 @@ export CSet_UTF8_Encode 0003d6c8 function 116
 export CSet_UTF8hex_To_UTF8 0003d73c function 298
 export CSet_UTF8_To_UTF8hex 0003d866 function 184
 export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
-object @fixtypes .data 00081dcc 00081dcc
-object @fixtypes_end .data 00081ddc 00081ddc
 object linked_list .text 0001d750 0001ddec
 object mempool .text 00022d00 00022dc0
 object mempool_alloc .text 00022e78 00023214
+object strconv .text 00023214 00023444 .rodata 00077e4c 00077e6c .data 00081b48 00081b50
+object @fixtypes .data 00081dcc 00081dcc
+object @fixtypes_end .data 00081ddc 00081ddc
+object str_case .text 00023444 000235b6
+object str_edit .text 000235e0 00023810
+object str_buf .text 00023810 00023a2c
+object field_value .text 00023a2c 00023ab4
+object src_read .text 00023ab4 00023b6c
+object src_write_param .text 00023ce0 00023d34
+object src_queue_info .text 00023e5c 00023ec4
+object src_queue_ctl .text 00023ec4 00023f94
+object src_setparam .text 000240e8 00024148
+object src_open .text 000244e0 00024598
+object src_queue .text 00024b94 00025124
+object ident_verbose .text 000261f4 0002621c .data 00081de8 00081dec
+object ident_str .text 00026294 00026346 .bss 0009277c 00092784
+object ident_str2key .text 000263b8 000263f4
 object bitarray .text 00029268 00029400
+object crypto .text 00029400 000294c8 .data 00081e00 00081f00 .bss 00093284 00093384
 object dynarray .text 000294c8 0002971c
+object avn_init .text 0002971c 0002978c
+object avn_scale_fact .text 00029838 000298dc
+object avn_deinit .text 00029984 00029a00
 object adler32 .text 0002e4cc 0002e5ec
 object compress .text 0002e5ec 0002e6c8 .rodata 00079724 0007972c
 object crc32 .text 0002e6c8 0002e9ac .rodata 0007972c 0007b72c
@@ -546,3 +565,4 @@ gotwalk single
 textalign 2
 dataname .data.rel.local
 datakeep 00081dcc 00081ddc
+provide __fpscr_values
