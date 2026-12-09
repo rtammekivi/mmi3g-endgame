@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-regmove -fno-expensive-optimizations */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c memcpy=0x0804524c memset=0x08045954 */
 struct nv_trace {
     int x0;
@@ -140,16 +140,16 @@ int NvMpegPsStreamParser:: Deliver(char *p, unsigned n)
     unsigned used;
 
     if (n && cnt && (unsigned)(p - local) + n >= cnt) {
-        n = (p - local) + n - cnt;
-        p = buf;
+        n += (p - local) - cnt;
         start = buf;
+        p = buf;
         if (cur >= local && cur < local + cnt)
             cur = buf;
         end = buf + size;
         cnt = 0;
     }
     used = n;
-    if (__builtin_expect(p + n > end, 1)) {
+    if (p + n > end) {
         used = end - p;
         need = p + n - end;
         state = 4;
