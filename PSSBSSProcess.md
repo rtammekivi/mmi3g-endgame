@@ -933,17 +933,6 @@ PreferredServiceOrder and does not parse yet.
   block); volatile only in the two tests or the cse path flags don't get below 101. Retry 3: a non-volatile
   draft with every cse/ifcvt/crossjump flag and path lengths 1-11 gives 106 at best (`-fno-cse-follow-jumps`), and
   a greedy asm-block search on `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
-- SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
-  out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
-  match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
-  r14,r12; add #96,r12`), ours through the `r14 + 64` base of the req stores and sets r12 by `mov #96; add r14`.
-  Statement and declaration orders, `long` fields, a BLKmode resp and `pSMSEntry` for the clears tried. Repeated
-  rounds of the scripted occupy/asm-use/constant-use search get 53 halfwords (out/wip/pss-low-c).
-  Retry (unpark-pss-b15, out/wip/unpark-pss-b15/SMS_PhoneSMSPeekDetail_Call.c, 2 halfwords; the same C is 2 off
-  at ReadDetail's 08095990 too): the resp stores and clears are an inline `sInitResp(&resp, pSMSEntry)` (`r->entry =
-  e; r->result = 0; r->entry->name[0] = 0; ...`), which gives the `r14 + 96` base for both stores. Left: sched2 issues
-  the `req.index` store before `add #96,r12` (both priority 44; the original has the add first). Store orders,
-  helper `const`s, a `sInitReq` helper and clear orders don't change it.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
@@ -954,24 +943,6 @@ PreferredServiceOrder and does not parse yet.
 - SMS_GcfMsgMgr_Call_DownloadCB (080931d0-08093778, 0x5a8 bytes, frame 0x218): one function with sSMS_Download and
   the sSMS_ProcessDownload state machine inlined; `bodies` splits it at 080932fa, 08093518, 080935a0, 080936b4 and
   08093710. Not started.
-- sDataAccess_SetEventDestinationCallback (080675fc, C in out/wip/pss-low5): 170 halfwords from a register swap:
-  the original gives `ret` r10 and the event name r11, ours the reverse (and ours if-converts the event choice).
-  A ternary, an inner-scope or earlier-declared `ev` and a `void *` parameter alias tried. Retry (out/wip/unpark-pss-b):
-  `register const char *ev __asm__("r11")` gives 16 lines: `call` then takes r11 (the original r9, reused for `m +
-  124`), `m` is copied at entry instead of in the `call == 0` test's delay slot, and the event choice stays
-  if-converted. `call` pinned to r9, `switch`/inverted/preset forms of the choice and the body as an inline helper don't
-  fix that.
-  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_sdec.c): a greedy search of barrier-free hard-register dummies
-  (an uninitialised input or a def/use pair per statement, variable and register; r9-r11; `sweep.py`/`greedy.py`
-  there): 170 to 89 from the pss-low5 draft, then flat.
-  Retry (unpark-pss-b10, out/wip/unpark-pss-b10/sdec_pb.c): the pair-move sweep on the pss-low5 draft gets 99
-  (`int ret = 0;` declared after `dest`); `call` pinned to r9 on top of that doesn't fix the rest.
-  Retry (unpark-pss-b15, out/wip/unpark-pss-b15/sDataAccess_SetEventDestinationCallback.c, 111): `m` copied in the
-  `call == 0` test's delay slot is a local copy after the `m` test (`else { da = m; if (call == 0) ...`, `da` in the
-  body after the `call[0]` check), which gives the original's prologue, frame stores and test blocks. Left: ce1 and
-  ce3 both if-convert the event choice (`-fno-if-conversion -fno-if-conversion2` gives 27 with `ret`/`ev` r10/r11
-  swapped, but changes the matched neighbour sDataAccess_OpenCallback); preset, ternary, `!=` and
-  `__builtin_expect` forms of the choice stay converted.
 - SermuxLink_RecvCtrl (0815df0c, C in out/wip/pss-high6, 76 halfwords): the control-frame handler (`type` 0x63, 0x0f
   and 0xef switch, a `switch (ctrl)` for 0x2f/0x43 inside 0x63). Same instructions; cross-jumping keeps the first
   `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
@@ -1063,13 +1034,6 @@ PreferredServiceOrder and does not parse yet.
   Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_gpi.c): a greedy search of barrier-free hard-register dummies
   (an uninitialised input or a def/use pair per statement, variable and register; r4/r12/r13; `sweep.py`/`greedy.py`
   there): 86 to 56 (r4 pairs on `d` and `v`), then flat.
-- smlp_Write (080b1e44, C in out/wip/pss-mid11, ~150 halfwords): GCC copies `ev` into r3 at entry and uses it for
-  the switch, where the original keeps r5 and reuses it for `&ev->f` (`add #4,r5`). Separate null checks and
-  per-case `smlp_SetMode` calls (for the crossjumped tails) are right; a `void *` handle, an asm use of `ev` and a
-  signed switch tried.
-  Retry (unpark-pss-b15, out/wip/unpark-pss-b15/smlp_Write.c, 146): the body after the two null tests as an inline
-  `sWrite(h, ev)` moves the `h` copy after the tests as in the original; `ev` still goes to r3 (its pseudo prefers
-  R0_REGS and has no r5 preference) where the original keeps r5 and adds in place (`add #4,r5` for `ev->f`).
 - sDeviceData_CalcStorageInfoAndServiceType (08080310, C in out/wip/pss-mid11, 87 halfwords): structure matches
   (`int i = 0` gives the entry zero reused for `*serviceType = 0`, single `goto out` exit, indexed count loop);
   `serviceType` and the case 0/2/3 `m->background` load swap r10/r11, which renumbers everything after. Declaration
