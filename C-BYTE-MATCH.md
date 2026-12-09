@@ -507,6 +507,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `find_reg` then takes the lowest-numbered preferred register (copy preferences first), not `REG_ALLOC_ORDER`: with
   the base's r1 and the loaded value's r4 among its preferences it gets r1 unless it conflicts with r1 somewhere
   (iofs-pfs MtpDevice_Disconnect, parked).
+  The other side of preferences: in pass 0 `find_reg` skips every register some conflicting pseudo prefers, even
+  one allocated later or spilled. A loop's pseudos that take a callee-saved register while a free caller-saved one
+  sits unused (or skip `r8` for `r9`) are avoiding such a preference; the `-dg` dump's `N preferences:` and `N
+  conflicts:` lines name the pseudo (libpdiparser: an inline's `room` copy tied to a constant in `r8` and an `r5`
+  argument kept a loop's givs off both).
 - **Frame block that is spill slots**: words after all locals, reached through one base below the first slot
   (`mov.w #0xbc,r0; add r14,r0; mov.l r5,@(16,r0)`), and reloaded right after a store (`i++`), are reload's spill
   slots in pseudo order, not a struct or volatile locals (those are allocated at their declaration, and cse keeps a
