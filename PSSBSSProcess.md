@@ -1039,24 +1039,6 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   `i = 0` and the loop and `while` forms don't keep it; `register int ret __asm__("r11")` keeps the room-check
   `ret = 0` (not the `len & 1` one).
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-- obex_srvSendDone (081e35d4, C in out/wip/h3c): the 2/3 test needs goto form (|| and switch fold to a range check); the
-  original re-reads o->f2ad from memory after the f2a0/f124 stores, ours forwards the stored f2a4 value (reading f124
-  through a pointer brings the reload back but changes the register allocation) Reading `f2ad` through a volatile
-  pointer everywhere gives the reloads (79 of 142, the address is still cse'd where the original recomputes it per
-  block); volatile only in the two tests or the cse path flags don't get below 101. Retry 3: a non-volatile
-  draft with every cse/ifcvt/crossjump flag and path lengths 1-11 gives 106 at best (`-fno-cse-follow-jumps`), and
-  a greedy asm-block search on `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-  Retry (unpark-pss-b19, out/wip/unpark-pss-b19/osd_p4.c): with plain `f2ad` accesses, `p = &o->f124` set
-  inside the `f124 != 0` arm (`unsigned short *p = 0;` at the top) brings back the `f2ad` reload after the stores
-  (18 aligned lines against 20 volatile, 24 plain); left is `&o->f2ad`, which ours cse's into r7 for the whole
-  function where the original recomputes it per block and stores the first `f2ad` through `@(r0,r9)`.
-  Retry (unpark-pss-b20, out/wip/unpark-pss-b20/obex_srvSendDone.c, 11): the osd_p4 draft with the first
-  `f2ad` store through `*(volatile unsigned char *)&o->f2ad` brings back the per-arm reloads; left is the shared
-  `&o->f2ad` in r3 (the original stores through `@(r0,r9)` and recomputes it per arm). A pointer per arm is 18.
-  Retry (unpark-pss-b21): an `unsigned char st = o->f2a4` local with the volatile store stays at 11, the plain store
-  20, `((unsigned char *)o)[0x2ad]` 18, the file-flag sweep no gain. The first store's index form means its sum was
-  not cse-shared with the f124 arm's, while that arm's sum is shared within its EBB.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.

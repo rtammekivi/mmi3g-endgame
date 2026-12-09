@@ -167,6 +167,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (MemBlock *)c;`, MemMgr_GC). An offset added to a pointer that cse knows as `base + k` (`blk = bp->base` after
   `bp->base = bp + 16`) folds into `bp + (k + 12)`; `c = (char *)blk; c += 12; *ref = c;` keeps the `add #12` on
   the pointer's own register (MemMgr_Malloc).
+- **A far field stored through `@(r0,rB)` and its address recomputed in every later arm**, where ours forms
+  `rB + 0x2ad` once and reuses it: the store sits in each arm of the test that guards it, `if (o->f2a4 == 2)
+  o->f2ad = 2; else if (o->f2a4 == 3) o->f2ad = 3; else goto out;`. The join after the arms starts a new cse block,
+  reload legitimizes each store with the `r0` index and crossjumping merges them (obex_srvSendDone).
 - **A store at an `if`'s join through a copy, not the pointer it copies** (`mov r3,r13` in the test's delay slot,
   then `mov.l @(16,r14),r3; mov.l r3,@(8,r13)` past the block): cse skips the `if` block (`-fcse-skip-blocks`) and
   at the join replaces the copy by the head of its class, the pseudo with the latest last use. A local reused after
