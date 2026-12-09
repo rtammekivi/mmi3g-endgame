@@ -2069,6 +2069,21 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   return block has one predecessor, so if-conversion moves its `r0 = K` above the branch; the `||` arm has two and
   keeps its load. The three tests in one `||` (or two plain `if`s, whose return blocks merge) are 40-60 against 19
   (io-media-nvidia `nv_seg_range.cc`).
+- **Greg order from block frequency**: two pseudos with the same `floor_log2(refs)` swap their hard registers when
+  one's refs sit in blocks the other doesn't reach. `__builtin_expect(n == 0, 0) || n > cnt` raises the frequency
+  of the blocks after the `||`, so `cnt` (refs there) outranks `c` (refs in the entry block) and takes r3 first
+  (`nv_seg_range.cc`, 15 to 0, after five rounds of shape and pin tries; check the `-dg` "regs to allocate" line).
+- **Stores through two out-parameters in the other order**: when the original stores `*len` before `*addr` and the
+  draft's source order (`*addr` first) is the natural one, give the pointers different types (`long *addr` for a
+  `long` value, `int *len`): distinct alias sets let sched2 reorder them, where the swapped source changes the
+  allocation (`nv_seg_range.cc`, 19 to 15; swapped 30).
+- **Loop invariants hoisted in body order**: loop.c moves invariants to the preheader in the order they appear in
+  the body, and one insn of live length is enough to swap two otherwise equal greg allocnos. A field the body reads
+  only at its end (`table[i] = r & c->mask`) hoists after the `w - 8` shift and loses r2 to it; read into a local
+  at the top of the body (`unsigned m = c->mask;`) it hoists first and the shift takes r2 (`nv_crc_init.cc`, 39 to
+  16). It only hoists at all when the loop's store can't alias the field (`unsigned long table[]` against
+  `unsigned mask`), and `mask & init` with `init` still live for a later `crc = init` store copies `mask` for the
+  `and` (`mov r9,r8; and r7,r8`) where `init & mask` with `init` dead ands in place.
 - **Same call sequence in two `else if` arms, renamed in each other's registers**: move the later arms inside the
   negated earlier test so they come first in insn order, tests unchanged: `else if (!a) { A } else if (b) { B }
   else if (c) { C }` as `else if (a) { if (b) { B } else if (c) { C } } else { A }`. A `"+r"` laundering of the
