@@ -962,6 +962,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   = -1;`. A jump-table entry that points at the `mov #-1` whose store the range check reaches by dbr (`bra X + 2;
   mov #-1,r1`) is `case 6: default:` with one body, even when a sibling has its own `case 6:`. With both, the asm
   uses and `"=z"` dummies a draft needed are gone (sppcrd_write, 39 aligned lines to 0).
+- **Spilled local loaded through its own address register**: a test of a spilled pseudo at a slot past the
+  `@(disp,Rn)` range reloads the value and its `r14 + 64` base into one register, which reload_combine then folds
+  into `mov #64,r0; mov.l @(r0,r14),r1`; the original's `mov #64,r0; add r14,r0; mov.l @(0,r0),r1` keeps the base
+  in `r0` for the next slot's reload (`@(12,r0)`). Copy the local into a hard-register local first, `{ register
+  int c __asm__("r1") = cr; if (c != 0) ... }`: the load is then a plain move into a live hard register, which
+  reload cannot also use for the address. An asm copy (`"+r"`) gives the same code but adds 2 pre-dbr bytes
+  (dproto_ParseNode's quoted-printable scanner).
+- **Two arms' identical last store**: arms that both end by storing a reload register through `@(r0,r14)` (`cr =
+  1;` and `ws++;`, different slots in `r0`) are crossjumped into one store, and dbr then jumps into the other
+  arm's slot. The original keeps them apart when one arm ends with another statement: `ws++; lines = 0;` instead
+  of `lines = 0; ws++;` (sched2 restores the order). A `cmp/hi` range test of a jump-table `switch` landing on
+  another return path's `bra` to the epilogue is `default: return ret;` (dproto_ParseNode).
 - **Small leftovers of a long Ghidra draft** (sVCardDyn_PDIParser_PropertyCallback, 117 to 0):
   - Decode every jump-table entry and compare its body's string literals with the draft's case: a generated
     switch can drop a case, which then goes to `default` and moves every later body and the pool.

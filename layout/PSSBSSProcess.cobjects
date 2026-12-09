@@ -1115,6 +1115,7 @@
 080af14c src/PSSBSSProcess/dproto_SplitLine.c
 080af31c src/PSSBSSProcess/dproto_NewList.c
 080af360 src/PSSBSSProcess/dproto_NewItem.c
+080af39c src/PSSBSSProcess/dproto_ParseNode.c
 080afaf8 src/PSSBSSProcess/dproto_Parse.c
 080afc34 src/PSSBSSProcess/dproto_GetParams.c
 080b0060 src/PSSBSSProcess/dproto_Convert.c
