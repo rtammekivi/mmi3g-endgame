@@ -1294,8 +1294,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`nvma_mixer_render.cc`) needs its `ret = 0` failure as an `else` after the whole body (its rename tick comes
   last), and a flag set after the test it guards, or jump threading skips the next test of the same pointer.
 - Left in asm: `FUN_081490a0`, `FUN_0814a5e0` (large). Parked in `park/`:
-  `FUN_08149f40` (`nvma_subpic_upload.cc`, 213: stack-arg pitch kept in r14 and `ret` in r13 where ours spills it
-  (frame 8 vs 12); direct returns 299, a `const` pitch 328), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
+  `FUN_08149f40` (`nvma_subpic_upload.cc`, 129: `rect = &r` before the default rect's stores and `src += ...` in
+  each arm give the original's frame and pitch/`ret` registers; left, `fourcc`/`rect`/`s` sit in r10/r8/r9 where
+  the original has r8/r9/r10; earlier, direct returns 299, a `const` pitch 328), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
   draft, frame 68 vs 52),
   `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation),
   `FUN_0814b2c0` (`nv_fifo_open.cc`: register renaming in the pushbuffer emits; only the first `NV_START` block's

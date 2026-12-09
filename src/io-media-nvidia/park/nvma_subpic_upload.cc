@@ -81,22 +81,24 @@ int nvma_subpic_upload(nvma_subpic *s, const nvma_rect *rect, unsigned int fourc
         if (r.x0 >= r.x1 || r.y0 >= r.y1)
             return 1;
     } else {
+        rect = &r;
         r.x0 = 0;
         r.y0 = 0;
         r.x1 = s->width;
         r.y1 = s->height;
-        rect = &r;
     }
     switch (fourcc) {
     case 0x34344941:
+        src += (r.y0 - rect->y0) * pitch + (r.x0 - rect->x0);
         dev->upload8(s, fourcc, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0,
-                     src + (r.y0 - rect->y0) * pitch + (r.x0 - rect->x0), pitch);
+                     src, pitch);
         break;
     case 0x41424752:
     case 0x41524742:
         if (dev->upload32) {
+            src += (r.y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4;
             dev->upload32(s, fourcc, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0,
-                          src + (r.y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4, pitch);
+                          src, pitch);
             break;
         }
     default:
@@ -104,8 +106,9 @@ int nvma_subpic_upload(nvma_subpic *s, const nvma_rect *rect, unsigned int fourc
         ret = 0;
         break;
     case 0x56555941:
+        src += (r.y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4;
         nvma_dev_copy(dev, s->mem.id, s->mem.addr + r.y0 * s->pitch + r.x0 * 4, s->pitch, (r.x1 - r.x0) * 4,
-                      r.y1 - r.y0, src + (r.y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4, pitch, 1);
+                      r.y1 - r.y0, src, pitch, 1);
         break;
     }
     return ret;
