@@ -4824,6 +4824,7 @@
 081db3a8 src/PSSBSSProcess/avrcpdev_open.c
 081db4a8 src/PSSBSSProcess/avrcpdev_close.c
 081db52c src/PSSBSSProcess/avrcp_findAddr.c
+081db620 src/PSSBSSProcess/avrcpdev_write.c
 081dc6e8 src/PSSBSSProcess/avrcp_connDeinit.c
 081dc7d4 src/PSSBSSProcess/avrcp_tgDeinit.c
 081dc860 src/PSSBSSProcess/avrcp_ctDeinit.c
