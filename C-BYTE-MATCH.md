@@ -511,6 +511,21 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   __asm__("r6"); __asm__ volatile ("" : : "r" (z));` in the fall-through block (after its first load, so the
   block keeps its load order). It emits nothing. A volatile asm in the target block also stops the steal, but sched2
   then issues the insns with no register input (literal loads) first after it (RcssMsgReceive_CallList).
+- **`bt.s` slot filled from the fall-through after a call test**: `tst r0,r0; bt.s fail; mov r10,r4` (the next
+  call's argument), where ours steals the fail block's `mov #0,r0`, means dbr predicted the failure branch not
+  taken. 3.4's call heuristic makes a guarded block holding a call unlikely, so the branch past it counts as taken;
+  `if (__builtin_expect(!f(p, n), 0)) goto fail;` flips it. Where the next block has no call (or the target is an
+  already filled `bra`) the plain form fills from the fall-through as well (sdp_reqValid's case 4 and 6 tests).
+- **`add #1` on one arm where the original recomputes**: `bt.s L; add #-3,r5` then `add #1,r5` on the fall-through
+  is dbr's compensation for a target insn it put in the slot (the arms were `r5 -= 3` and `r5 -= 2` on one shared
+  `mov r11,r5`). The original's `mov r11,r5; add #-2,r5` arm sets the argument register from scratch, so the steal
+  needs no fix-up: build the argument in a hard-register local, `{ register int r __asm__("r5") = len; if (mode ==
+  0xff) r -= 3; else r = len - 2; n = r; }` (cse rewrites any pseudo spelling into the shared form). A two-step
+  `r -= off; r -= 3;` per arm gives the original's `mov r11,r5; sub r8,r5; ... add #-3` (sdp_reqValid).
+- **Call argument `p + K` rebuilt for each call**: `mov r10,r4; jsr; add #6,r4` before two calls, where ours keeps
+  `p + 6` in a callee-saved register, is the base copied into the argument register at each call: `{ register
+  unsigned char *b __asm__("r4") = p; f(b + 6, n); }`. A hard register holding `p + 6` itself still gets a shared
+  pseudo; one holding `p` is clobbered by the call, so cse can't reuse `b + 6` (sdp_reqValid).
 - **Stored field reused without a reload**: a 64-bit sum whose operand is still in the registers it was just stored
   from, where ours reloads it from the source object (same type, so the store may alias), adds the member just
   written: `m_pos = p->pos; ... m_end = m_pos + p->size;` (io-media-nvidia `nv_asf_src_data.cc`).

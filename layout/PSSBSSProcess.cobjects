@@ -5446,6 +5446,7 @@
 081fa344 src/PSSBSSProcess/sdp_deLen.c
 081fa508 src/PSSBSSProcess/sdp_uuidListValid.c
 081fa598 src/PSSBSSProcess/sdp_attrListValid.c
+081fa680 src/PSSBSSProcess/sdp_reqValid.c
 081fa840 src/PSSBSSProcess/sdp_deSizeIdx.c
 081fa888 src/PSSBSSProcess/sdp_putUuid32.c
 081fa8c8 src/PSSBSSProcess/sdp_uuidCmp.c

@@ -857,18 +857,6 @@ case 8's `g` (bt_hciInitSeq) are all worse.
   `yes` (its `mov #1,r0`); the target threads start with a byte load, which may trap and can't be stolen. So the
   original's empty slots suggest dbr did not own the fall-through thread there (fill_eager_delay_slots only steals from
   an owned fall-through), i.e. another branch also reached the leaf's `bra`; not reproduced.
-- sdp_reqValid (081fa680): first draft at 212 lines. `p`/`len` sit in r10/r11 (ours swaps them), the failure exits
-  share one `bra; mov #0,r0` block, and the original stores the attribute byte count into the same stack slot as the
-  data-element header length. Draft in out/wip/sdp_reqValid.c; the cse flags reach 196 of its halfwords at best.
-  Round a21: 51 aligned with `-fno-if-conversion` (out/wip/unpark-pss-a21/sdp_reqValid.c): if/else `n = len - 3` /
-  `len - 2`, an asm use of `p` after case 6's `sdp_deLen`, and the tail `if (len < off) return 0; switch (mode)
-  ...; return 1;`. Left: case 4's `p + 6` is cse'd into r8 where the original adds 6 twice, case 6 keeps `p + off`
-  in r9 and recomputes `+ 2`, and case 2's success `bf.s tail; add #2,r8` layout.
-  Round a22 (out/wip/unpark-pss-a22/sdp_reqValid.c, `-DV=n`): case 4 written as a nested success arm, `&p[6]`,
-  a block-local `q = p + 6`, and `off = 6` with `p + off` keep the shared `p + 6` (31-33 by out/wip/unpark-pss-a22/al.py's
-  aligned count, 161 raw); the cse path flags and `-fno-delete-null-pointer-checks` don't change it either.
-  Round a33: callers declare `unsigned char nattr`, but the firmware's `extu.w` makes `unsigned short hdr` right;
-  no rewrite closer.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
