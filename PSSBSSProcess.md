@@ -287,6 +287,8 @@ Round b31 (scripts in out/wip/unpark-pss-b31: `ins.py` inserts a line before eve
 the case-to-body order of each jump table, `jt.py` lists a firmware table's bodies with their string literals)
 matched DA_vcExport_Encode_strcat, sVCardDyn_PDIParser_PropertyCallback and sSMS_CreateDevice (C-BYTE-MATCH.md).
 `jtlist.sh` over the drafts from sChat_Run on finds one other table that differs: obsrv_event's cases 4 and 5 (fixed, no gain).
+Round b32 (scripts in out/wip/unpark-pss-b32: `greedy.sh` runs ins.py insertion rounds on devbox) matched sppcrd_write
+(C-BYTE-MATCH.md: one `ret = -1` for two tests, `case 6: default:`).
 
 Round a29 (out/wip/unpark-pss-a29: lt.py, greedy.py over list.txt) swept `long`/`int` and an enum on every integer
 declaration of every draft from the start of this list to bt_scoConnRequest (fields read or stored, locals,
@@ -1212,35 +1214,6 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): removing any one of g_gpi.c's three dummies is worse (38-44 aligned lines against 36).
   Retry (unpark-pss-b27): asm-use sweep, a use of `best` after line 51 gets 41 to 38.
-- sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
-  the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the crdser
-  call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours r10, r9,
-  r12). Declaration orders and case 4 as `ret = -1; if (... == 0) ret = len` or an else-if chain tried. Retry: the
-  remaining blocks are crossjump/layout: the original's call arms branch to one shared `bt`-and-store-`-1` block with
-  the `tst r0`/`cmp/eq #1` in the delay slot. Asm-block search: occupying `found` after case 0's `f28 = slot`, a
-  use of `ret` before case 1's ctlOff and occupying `j` after case 0's `j == 2` test give 91, so the case 0/1 shapes are
-  off. No flag moves it.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-  Retry (unpark-pss-b23): 92 aligned lines with `-fno-strength-reduce`; no new shapes tried.
-  Retry (unpark-pss-b24): every `if (crdser_x(...) != k)` with the result in a block-local first (all, each alone,
-  all but each) stays at 92; `default:` first (111), `return -1` (92), `case 6:` with it (92).
-  Retry (unpark-pss-b27): asm-use sweep, the use of `ret` before case 1's ctlOff is still the best single use (104 to
-  69 aligned lines on the current draft).
-  Retry (unpark-pss-b28, out/wip/unpark-pss-b28/sppcrd_write.c, 104 to 83 aligned lines): the jump table sends case 8
-  to the setMode call and case 9 to the `&m->data` call (the draft had them swapped; the order of the case bodies is
-  7, 8, 4, 0, 1, 5, 2, 3, 9, 6); hsp_write's free-slot search (the loop reuses `i`, `if (i == 2) { ret = -1; break;
-  }`, the handle in a `pc` local before the slot stores) and its own `case 6: ret = -1; break;` before `default`.
-  Retry (unpark-pss-b29, out/wip/unpark-pss-b29/sppcrd_write.c, 53): the b28 draft's free-slot loop tested an
-  uninitialised `j < 2`; hsp_write's `i < 2` is 83 to 53. Left is crossjumping: the original merges the `bt end`
-  of the case 7 (`tst r0,r0`) and case 8 (`cmp/eq #1,r0`) tests into case 1's disconnect tail and keeps separate
-  `jsr`s for disconnect and flowOn (only linkConnect and sniff share one), where ours shares one argument/`jsr` tail
-  among flowOn, linkConnect and sniff; `ret` is spilled (`@r14`) in both. The flag sweep (21 `-f` flags and path
-  lengths 1-10) changes nothing.
-  Retry (unpark-pss-b31, out/wip/unpark-pss-b31/sppcrd_write.c, 39): the `ret = -1` stores rotate over r0-r3 in
-  both and decide which arms crossjump (the original's flowOn arm stores through r1, the shared linkConnect/sniff
-  tail through r3). A sweep of the `"=z"` r0 dummy (r1-r3) and asm uses of `ret`, `found` and `slot` before every
-  statement gives 39 at best (`__asm__ ("" : : "r" (ret));` before case 1's ctlOff call); the dummy before the
-  `return` alone is 56.
 - obsrv_event (0820f0f4, the OBEX server event handler, C in out/wip/btprof, 864 of 852 halfwords, ~270
   register-exact ops off): the outer switch on `ev->type`, its case order (2, 4, 9, 10, 11, 12, 14, 3, 5) and the
   inner switches match. `p` is a local because `obsrv_destroy(&p)` takes its address. Uses its own `struct obsrv_e`

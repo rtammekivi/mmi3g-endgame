@@ -4888,6 +4888,7 @@
 081dff38 src/PSSBSSProcess/sppcrd_deinit.c
 081dffb8 src/PSSBSSProcess/sppcrd_open.c
 081e0038 src/PSSBSSProcess/sppcrd_close.c
+081e0088 src/PSSBSSProcess/sppcrd_write.c
 081e038c src/PSSBSSProcess/sppcrdctrl_open.c .rodata=083866b8
 081e045c src/PSSBSSProcess/sppcrdctrl_close.c
 081e0514 src/PSSBSSProcess/sppcrd_connNotify.c

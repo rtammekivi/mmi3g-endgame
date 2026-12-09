@@ -793,6 +793,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   where ours stores another local's zero register (`mov.l r9,@(12,r14)`, cse found `data = 0` first) is declared
   before the other zero-initialised locals; that also restarts the rotation the later `ret = 2` arms follow
   (sVCardDyn_PDIParser_PropertyCallback).
+  Before steering that rotation, count the `ret = -1` stores: each one is a reload, so one too many shifts every
+  later arm. Two failure tests that share one `mov.l rN,@r14` block, the first entering it with `bt.s X; mov
+  #-1,rN` (dbr) and the second falling into it, are one assignment: `else if (f12 > 1 || disconnect(...) != 0) ret
+  = -1;`. A jump-table entry that points at the `mov #-1` whose store the range check reaches by dbr (`bra X + 2;
+  mov #-1,r1`) is `case 6: default:` with one body, even when a sibling has its own `case 6:`. With both, the asm
+  uses and `"=z"` dummies a draft needed are gone (sppcrd_write, 39 aligned lines to 0).
 - **Small leftovers of a long Ghidra draft** (sVCardDyn_PDIParser_PropertyCallback, 117 to 0):
   - Decode every jump-table entry and compare its body's string literals with the draft's case: a generated
     switch can drop a case, which then goes to `default` and moves every later body and the pool.
