@@ -765,21 +765,21 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Retry: the asm-block search on `c`/`ev`/`r`/`why` gets 179, but its best block (an asm after case 5's
   `bt_l2chCfg(c, 4)`) turns the original's sibcall into a call, so it only points at the case 5/6 region.
 - The SAP driver event state machine (08164984, 640 halfwords with pools, frame 180; C in
-  out/wip/unpark-pss-b6/SapDrv_Process.c, 600 halfwords, 556 differ): `d == 0`, then `open = d->open` (kept in r12 for
-  the `link.cause == 30` store) `!= 1` return 0; MsgQ_Get(`d->q`, &msg) with `n < 0` and `n > 0` tested apart; the
-  message handling is an inline taking `d` and `&msg` (the original copies both): `result != 6` goes through a byte
-  jump table (0: codes 22/23 with SendDisconnect/SendConnect and `f28 = 2`, 2/3: SetLinkState by `code == 23`, the
-  rest SetLinkState 3), `result == 6` with `simapResult == 16` takes the `link` bit-fields (role, conState, cause)
-  and a byte table on `d->state` 2..6. Then a halfword table on `d->state` 2..6 (Receive while idle, the
-  discPending/discImmediate timers at `sub + 0xc`/`0x10`, the retry count `f28`, callbacks with a `{3, 0}` event).
-  The frame is event 0, msg 16 (144 bytes), a second event 160, the Receive length 176, as in the draft. Left: the
-  register naming (`d` r10 with its copy r9 in the original, the reverse in ours) and the arm layout after the
-  first table. Round b15: a local `s = d` made after the `open != 1` test and used for the rest stays at 556 (602
-  halfwords); ours still copies r4 to r9 before MsgQ_Get, the original copies r4 to r10 in the open test's `bt.s`
-  slot and r10 to r9 later.
-  Retry (unpark-pss-b17): `-fno-cse-skip-blocks` takes the b6 draft from 235 to 138 aligned lines (557 of 608
-  halfwords; the arm layout after the first table still differs), `max-cse-path-length=2`/`3` 143-147;
-  `-fno-thread-jumps` changes nothing.
+  out/wip/unpark-pss-b18/SapDrv_Process.c, 16 halfwords differ, plain `-Os -fno-gcse`): `d == 0`, then `open =
+  d->open` (r12, the `link.cause == 30` store) `!= 1`, both `goto out` to the one `return 0`; MsgQ_Get(`d->q`, &msg)
+  with `n < 0` and `n > 0` tested apart; the message handling is an inline taking `d` and `&msg`. `result != 6` is
+  a byte table (0: codes 22/23, each with the `simapResult != 0` arm first; 2/3: `if (code == 23)
+  SetLinkState(d, 2); else SetLinkState(d, 3);`, not a `?:`), `result == 6` reads the link word through `s =
+  (struct SapStatus *)&m->simapResult` (`{simapResult, link}`), and `s` must be set twice (`= 0` at the inline's
+  top) so alias analysis loses its frame base and every bit-field read reloads like the original. The state switch
+  in the link arm has cases 2, 3, 4 and 6 (the b6 draft had lost the `case 6:` label, which made it a compare tree).
+  Left: (1) the original copies `d` r4 to r10 in the open test's `bt.s` slot, ours at entry; a `p = d` copy after
+  the `d == 0` test gives that (out/wip/unpark-pss-b18/SapDrv_Process_copy.c) but then sched2 orders the
+  `ev.data`/`ev.len` zero stores before the `p->state` load (36 lines), and a `void *` parameter, an inline for the
+  rest and `p` set at other points don't; (2) in case 6 the original stores `sub.f04 = 0` before `ev2.f04 = 1` (dbr
+  then takes the event store into the `bra` slot) with the value in r1 and `&d->sub` in r2: source order
+  `sub.f04` first swaps r1/r2, `ev2.f04` first (the draft) swaps the stores; `f`/value locals, a `sub` pointer
+  and `?:` don't. `-fno-cse-skip-blocks` (round b17) is stale for this draft (+12 lines).
 - sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
   interpreter. Decoded: `m->rxBuf`/`rxLen` (0x100/0x108) cleared, `timeout = 10000`, the line buffer is a 50-byte
   local whose address and size go into `m` (0x10c/0x110), GCFStrArray_Init of the ABORT list and TimerInit(`&c->timer`,
@@ -793,24 +793,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   original uses one register for `tok` and the 0/1 result and its zero for the entry clears.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) is 219-222
   aligned lines at best (`-fno-rerun-cse-after-loop`), no structural change.
-- sModem_Common_RespCB (0816635c, C in out/wip/unpark-pss-b2, 110 of 222 halfwords): register allocation. The
-  original keeps the spilled `ret` in r7 for the data/len zero stores and decode's 5th argument, and its `m == 0`
-  path branches into the shared `ret = 1` tail. It has two error tails storing `ret = 1`, one from r1 (busy,
-  getError, calloc, `m == 0`) and one from r7 (getData, error, both decodes). `SendError; ret = 1` order,
-  `error = 0` set before `ret = 0` and reusing `buf = rx->buf` give the best. Declaration orders, the
-  decode/calloc chain shapes and all 128 before/after placements of `ret = 1` around the SendError calls don't.
-  Retry: ours groups decode1 with busy/getError and calloc with decode2 (reload picks r3 for one tail, r7 for the
-  other), not fixed.
-  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_modem.c): a greedy search of barrier-free hard-register dummies
-  (an uninitialised input or a def/use pair per statement, variable and register; r1/r3/r7; `sweep.py`/`greedy.py`
-  there): 110 to 51 halfwords (an r3 `in` dummy on `len` before `rx->len = len`, an r1 pair on `buf`), then flat.
-  Retry (unpark-pss-b9): left is the `"+r" (len)` dummy writing `len` back to its slot (`mov.l r1,@(8,r14)`) where
-  the original only reloads it into r3 in the `bf.s` slot; the same dummy on a copy of `len`, `"r"` inputs and an r3
-  local holding `len` lose the allocation it buys (37-46).
-  Retry (unpark-pss-b17): `-fno-rerun-cse-after-loop` takes the b2 draft from 39 to 27 aligned lines and the b6
-  `g_modem.c` dummies to 9 (out/wip/unpark-pss-b17/sModem_g_flag.c): left are `&len` (the original reloads it as
-  `mov #8,r1; add r14,r1`, an address pseudo spilled to its equivalence) and the `len` load in the `cmp/eq #1` slot.
-  A shared `plen = &len` pointer (22-34), nested/split `&&` tests and declaration orders don't help.
 - SapDrv_Response (081643bc, C in out/wip): 184/358 off and 6 bytes short; control flow, switch and strstr chains
   match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
   s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper
@@ -834,6 +816,10 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Retry (unpark-pss-b10, out/wip/unpark-pss-b10/Mds_Dial_pb.c): the pair-move sweep gets 272.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) stays at 54-55
   aligned lines.
+  Retry (unpark-pss-b18): the original stores `d->dialing = 0` after the GetState test (in the IsCode call's
+  delay slot), not before it; moved there (`dialing` after GetState) the draft is 124 lines of a full compare, but
+  cse then stores the zero from `st`'s spilled slot. A `lvl = 0` local that later takes `level` (four placements)
+  compiles to the same code as without it.
 - Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b4, ~200 of 232 halfwords): `"80"` (strstr `"FFFF"` then
   FUN_08046bc4, else gsm0_To_utf8), `"81"`/`"82"` (malloc `len / 2`, hex decode, Mds_PbDecodeUcs2Ext with base
   `buf[2] << 7` or the u16 at `buf + 2`) and a gsm0_To_utf8 fallback, each a `static __inline__` helper; strncmp's
@@ -842,6 +828,12 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   from a `p = in + 2`. Pinning in/out/len/max (all 16 subsets) gets the prologue but not the helper copies.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing
   (84 aligned lines).
+  Retry (unpark-pss-b18): dropping the `len` pin (`register int len __asm__("r10")`) alone takes the draft from 84
+  to 64 aligned lines (out/wip/unpark-pss-b18/Mds_PbDecodeUcs2.c); dropping any other pin with it is worse. The
+  original has no sibcalls: the "80" path's fallback and the final gsm0_To_utf8 share one `jsr` and the
+  FUN_08046bc4 call `bra`s into it, which `int ret; if ... ret = Dec80(...); else if ... else ret = gsm0(...);
+  return ret;` gives (Mds_PbDecodeUcs2_ret.c, shared tail right, registers further off: 92 lines of a full compare
+  against 90).
 - SieHfp_UrcCpin (08189f54, C in out/wip): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
@@ -916,6 +908,7 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   (an uninitialised input or a def/use pair per statement, variable and register; r7/r11/r12 on a-d; `sweep.py`/`greedy.py`
   there): 950 to 673 (r7/r12 pairs on `a` in rounds 3/4), then flat.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
+  Retry (unpark-pss-b18): removing any one of g_md5.c's four dummies is equal or worse (618-687).
 - sppch_init (081e81ac, C in out/wip/pss-high10 with its sppch.h diff): 166/266, structure right (`ret = 11; goto
   out`, a shared `fail: ret = 1`, `dl_init` inline, an `rf` pointer for the two zeroed words). Left is the channel
   loop's allocation: ours keeps `&sppch` in a callee-saved register that cse shares with the code after the loop,
@@ -1045,6 +1038,7 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   the case 4/6/27 loops are 39-49, passing `f` to their callbacks 77.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) on l2h.c changes
   nothing (17 aligned lines).
+  Retry (unpark-pss-b18): removing any one of l2g.c's/l2h.c's three asm uses is worse (34-47 aligned lines).
 - MergePlugin_SplitWords (080a8b48, C in out/wip/pss-mid10, 78 halfwords): register allocation only. The original
   spills `list`, keeps the word end as an `int` offset (`mov r14,r10; add r12,r10` per reset) and gives `p` r10,
   `q` r11. An `int` end spills the offset instead of `list`; a `char *` end spills `list` but swaps `p`/`q`. `||` vs
@@ -1061,6 +1055,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Not tried: pointer locals per case, `m` copies, asm uses for allocation priority.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing
   (336 aligned lines); the per-case pointer locals are still untried.
+  Retry (unpark-pss-b18): a `struct sdap_conn *c = &sdap_conns[idx];` local per case (each of cases 1-6 alone,
+  4+5, 1-4, all) is worse in every form (full compare 398 lines base, 404-599 with the locals).
 - MtagPlugin_Start (080a6ac4, C in out/wip/pss-r2d-MtagPlugin_Start.c, 1 halfword): the table setup is an inline
   helper with its own `ret` (r11), called from `int ret = 0; if (state != 0) ret = 4; else { ret = helper(); if (ret
   != 0) state = 0; else state = 1; } return ret;`. The outer `ret` is the prologue's `mov #0,r0` that the helper's
@@ -1102,6 +1098,7 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   (an uninitialised input or a def/use pair per statement, variable and register; r4/r12/r13; `sweep.py`/`greedy.py`
   there): 86 to 56 (r4 pairs on `d` and `v`), then flat.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
+  Retry (unpark-pss-b18): removing any one of g_gpi.c's three dummies is worse (38-44 aligned lines against 36).
 - sDeviceData_CalcStorageInfoAndServiceType (08080310, C in out/wip/pss-mid11, 87 halfwords): structure matches
   (`int i = 0` gives the entry zero reused for `*serviceType = 0`, single `goto out` exit, indexed count loop);
   `serviceType` and the case 0/2/3 `m->background` load swap r10/r11, which renumbers everything after. Declaration
@@ -1111,6 +1108,7 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   (an uninitialised input or a def/use pair per statement, variable and register; r10/r11; `sweep.py`/`greedy.py`
   there): 87 to 44 (r10 on `ret` before the exit, on `serviceType` after the first test), then flat.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
+  Retry (unpark-pss-b18): removing either g_calc.c dummy is equal or worse (22-26 aligned lines against 22).
 - sSMS_CreateDevice (0809148c, C in out/wip/pss-mid12, 115 halfwords): control flow matches (`storage <= 3` with the
   unknown-storage error in the `else` at the end, `storage == 1 || storage == 2` range test); the original spills
   `storage` and keeps the SmsStorage_toStr result `e` in r13 for `dev.name[63] = 0`, ours the reverse. In `.lreg`
@@ -1130,6 +1128,7 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Retry (unpark-pss-b17): without the `"X"` asm, `storage == 1 | storage == 2`, a split `ret == 1` test,
   `3 >= storage`, `1 != storage`, `storage - 1 <= 1` and swapped `||` operands are all 27 aligned lines; the asm
   before the unknown-storage `else` is 9; the flag sweep changes nothing.
+  Retry (unpark-pss-b18): the b6 draft without its `"X"` asm is 27 aligned lines against 3.
 - _dss_io_write (080bd1a8, C in out/wip/pss-mid14): two instructions. The arms are `s->mode == N && (fbusCmd = buf)
   != 0` (the assignment keeps fold from making `&&` bitwise) and `busy = 1` is the jump-equivalence register. The
   original loads the fbus callback's context from `s + 0xfc` with its own `mov.w` (ours `add #4` from the callback's
@@ -1152,6 +1151,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   there): 237 to 83 from the pss-mid14 draft (an r1 pair on `ctx` in the mode-1 arm); `m + 0xbc` is still recomputed where the original reuses r7, and r11/r12 swap.
   Retry (unpark-pss-b17): the mode test as `mode == 0 ? 1 : mode == 6`, `if (ret != 1) {} else if (ctx->req != 0)` and
   the flag sweep stay at 51 aligned lines.
+  Retry (unpark-pss-b18): removing either g_cancel.c dummy or its `-fno-delete-null-pointer-checks` is worse
+  (46-53 aligned lines against 45).
 - sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
   the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the crdser
   call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours r10, r9,
@@ -1241,6 +1242,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   aligned lines); `"r"`/`"+r"` handler-only, non-volatile, and the asm in the loop condition are 15-84.
   Retry (unpark-pss-b17): `-fno-thread-jumps` adds four `bf.s` slot fills (14 aligned lines); the rest of the sweep
   changes nothing.
+  Retry (unpark-pss-b18): `t` or a `handler` copy set twice (so they lose their base value) is 7-9 without the asm
+  and 3 with it.
 - sVCardDyn_PDIParser_PropertyCallback (0809dde0, not yet written; asm, string labels and a generator for the
   declarations and the 38-case id switch in out/wip/pss-low-g/: FUN_0809dde0.s, genpc.py, labs.txt). Shape read
   from the asm: `(VCardDyn *vc, PDIEvent *ev)`, ev = {int, char *name, id, int *params (-1 ended), charset (0..8),
@@ -1267,6 +1270,7 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   284. Left first: Connect's zero stores (the original stores `dev` from r0 and its slots are swapped).
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) on top of
   `max-cse-path-length=4` changes nothing.
+  Retry (unpark-pss-b18): `max-cse-path-length=4` is still needed (79 aligned lines without it, 57 with).
 - sppch_chEvent (081e8d88, C in out/wip/r6b): about 241
   lines. Cases 7, 45 and 51/52 are close. In case 50, on the `sdpParse == 0` path, cse reuses the result as the
   zero for `evt.f14 = 0` and the f8 value for `type = 1`, which spills it and `st` (frame 8). The original uses
@@ -1284,6 +1288,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   constants reloaded). Helper parameter orders, declaration and init orders of width/left/pad, `pad` types, a local
   for the `va_arg` value, `n++` placement and `-fno-*` flag sweeps tried.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
+  Retry (unpark-pss-b18): without `max-cse-path-length=3` it is 81 aligned lines against 82 but 204 halfwords
+  against 152, so the flag stays.
 - DataBase_AddPhonebookEntries (080ac2c0, C in out/wip/pss-r2b, 434 of 464 halfwords): the inserts loop of 7
   GCFStrArray_Get calls per entry and `INSERT INTO` per row. Control flow and the stack layout (address-taken
   `n`, `ncol`, `err`, `table`, `nrow`, then `s0`..`s6` as separate scalars, not an array) match; `ret` is spilled to the
@@ -1294,6 +1300,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Retry (unpark-pss-b17): the seven GCFStrArray_Get tests as separate `else if` arms (more `ret = 1` references)
   compile the same; separate entry checks are worse (141); the flag sweep changes nothing. `ret` (22 refs over 624
   insns) still loses to the quote pointers.
+  Retry (unpark-pss-b18): the quote/insert/free block as an inline with its own `ret` (`!= 0`, `== 3` and `|=` at
+  the call) is 229-264 lines of a full compare against the draft's 141.
 - bt_onStackEvent (081d7044, C in out/wip/r6c/bt_onStackEvent.c): the stack event dispatcher that fills the step
   table and notifies the handlers. Case order is 1, 2-4, 5-6, 7, 15, 16, 17, 8, 11-12, 9-10, 13-14, 18-20; case
   17's reason switch stores its own constant per case (one `cmp/eq` each, root 20), the 1/2/0 mode is a `switch` into
