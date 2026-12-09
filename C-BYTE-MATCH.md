@@ -748,7 +748,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   stores: a later store at the same offset from the same register after `add #60,r2` looks like the same address,
   and the dependent count breaks the tie. Array elements (`t->w[17]`, `t->w[33]`) don't tell them apart; named fields
   do (nonoverlapping component refs), which drops the dependences (fbusl2cTransport_Deinit: `int w[16]` then
-  `int f40, f44, ...`).
+  `int f40, f44, ...`). Two member arrays also count as distinct fields: a 30-entry table that schedules one
+  element's store early is two arrays split there (io-media-nvidia `nv_ddsp_c_ctor.cc`, `ops[16]` and `pred[14]`).
 - **Exit with its own epilogue jump**: one failure test of a chain that returns through its own `add #4,r14; bra` into the epilogue instead of the shared `return` block is a `return` placed inline between `goto`s: `if (a > 667) goto bad; if (a > 22) goto ok; bad: return 18; ok:` (bt_chConnectReq; a switch with the `return` under `default:` gives the same).
 - **Constant kept in a register**: a local constant the original loads in the prologue (`mov #20,r12`) and adds late after an if-then (`add r8,r12; add #33`) where ours folds the sum is cse following the path through the skipped block: `-fno-cse-skip-blocks` in the file's flags (sdps_rxPdu).
 - **Byte loaded straight into the result register**: `mov.b @r1+,r8; ...; extu.b r8,r8` where ours loads into a
@@ -1539,6 +1540,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   base pointer's multiply and load, where ours computes it first, is evaluated inside the subscript, not passed in
   as an inline parameter (parameters are set up before the body): `p->map[y][(xl = x - 1) & 3]`, with `xl`
   reused later (nv_h264_dblk_mv_left.cc).
+- **Arguments computed before a call they don't need**: an address and a sum kept in call-saved registers across
+  a getter call whose result becomes the last argument of the next call are that call's other arguments, with the
+  getter written inline as the argument rather than in a local before it (io-media-nvidia `nv_spy_send.cc`,
+  `f(&s->order, n - 4, s->msg->Data())`, together with `*const s`).
 - **1-based array index at `-O0`**: an element address built as base load (`mov.l @r15,r7`), index, the field
   offset `C` into its own register before the multiply, then `macl + base + C` and a small `add #k`, is `a[i - 1].f`
   with the array at `C + sizeof elt` (fold turns `(i - 1) * K + C'` into `i * K + C`). Check the array offset in a
@@ -1776,6 +1781,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   where the source stores the constant 0 is an inlined `if (r < 0) return r; f->mode = 0; return 0;`. cse reuses
   the known-zero sign value for the 0, which keeps combine from folding to `cmp/pz`; the single-exit form
   `if (r >= 0) { f->mode = mode; r = 0; } return r;` gets jump-threaded instead (`nv_file_stdio_read.cc`).
+  A `shld` sign test of a later result can also come from the inline `NV_FAILED` on an earlier test, whose `-31`
+  cse carries over: a draft with a plain `err < 0` there and asm uses stacked by sweeps sat at 15, while the
+  plain form with `NV_FAILED` on both tests matched (io-media-nvidia `nvdec_base2_assign.cc`).
 - **Live-length crossover via nested `do { } while (0)` (GCC 2.95 `-O2`)**: when two variables both appear in a block
   and the one with fewer refs (`r_a < r_b`) has a shorter live length (`L_a < L_b`), wrapping that block in deeply
   nested `do { } while (0)` blocks adds the same `+K` to both ref counts until `(r_a + K)/L_a > (r_b + K)/L_b`,

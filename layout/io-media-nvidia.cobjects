@@ -1346,6 +1346,7 @@
 0816b2c0 src/io-media-nvidia/nv_spy_diag_info.cc .gcc_except_table=0837c608
 0816bfa0 src/io-media-nvidia/nv_spy_version.cc
 0816c080 src/io-media-nvidia/nv_spy_handlers.cc
+0816c460 src/io-media-nvidia/nv_spy_send.cc
 0816c4e0 src/io-media-nvidia/nv_spy_recv.cc
 0816c580 src/io-media-nvidia/nv_spy_server_ctor.cc .gcc_except_table=0837c626
 0816c900 src/io-media-nvidia/nv_spy_server.cc
@@ -1507,6 +1508,7 @@
 08191c40 src/io-media-nvidia/nv_dsp_enc_audio_base_open.cc .gcc_except_table=0837cfc4
 08192080 src/io-media-nvidia/nvdec2_close.cc
 081921c0 src/io-media-nvidia/nvdec_base2_ops.cc
+08192280 src/io-media-nvidia/nvdec_base2_assign.cc
 081924e0 src/io-media-nvidia/nvdec_base2_tcf.cc
 081925c0 src/io-media-nvidia/nv_spu_dec_ctor.cc .gcc_except_table=0837cfd0
 08192c00 src/io-media-nvidia/nv_spu_dec_dtor.cc .gcc_except_table=0837cfe0
@@ -2072,6 +2074,7 @@
 08221200 src/io-media-nvidia/mp4_mdhd_ops.cc
 082218c0 src/io-media-nvidia/mp4_mdat_size.cc
 08221900 src/io-media-nvidia/mp4_mdat_finish.cc
+082219a0 src/io-media-nvidia/mp4_mdat_atom.c
 08221b60 src/io-media-nvidia/mp4_mdat_destroy.cc
 08221be0 src/io-media-nvidia/mp4_mdat_ops.cc
 08221e80 src/io-media-nvidia/mp4_mdat_read.cc
@@ -2212,6 +2215,7 @@
 082514a0 src/io-media-nvidia/nv_vp1_flush.cc
 08252240 src/io-media-nvidia/nv_vp1_set.cc
 082523e0 src/io-media-nvidia/nv_gdc_new.cc .gcc_except_table=0837efb8
+082524c0 src/io-media-nvidia/nv_ddsp_c_ctor.cc .gcc_except_table=0837efbe
 08252a00 src/io-media-nvidia/nv_ddsp_c_dtor.cc .gcc_except_table=0837efca
 08252ca0 src/io-media-nvidia/nv_gdc_queue.cc
 08252d00 src/io-media-nvidia/nv_gdc_decode.cc
