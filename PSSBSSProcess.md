@@ -1075,8 +1075,6 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) on l2h.c changes
   nothing (17 aligned lines).
   Retry (unpark-pss-b18): removing any one of l2g.c's/l2h.c's three asm uses is worse (34-47 aligned lines).
-- MergePlugin_Start (080a7cb8, C in out/wip/pss-r2d-MergePlugin_Start.c, 6 aligned lines): MtagPlugin_Start's shape;
-  the `if (ret != 0) goto end;` before the delete-trigger block is `bt` over `bra end; nop` in the original.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.

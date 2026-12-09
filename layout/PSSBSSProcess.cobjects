@@ -1037,6 +1037,7 @@
 080a7074 src/PSSBSSProcess/MtagPlugin_CountEntries.c
 080a7188 src/PSSBSSProcess/MtagPlugin_GetPhonebookIds.c
 080a7c94 src/PSSBSSProcess/MergePlugin_Stop.c
+080a7cb8 src/PSSBSSProcess/MergePlugin_Start.c
 080a7fc0 src/PSSBSSProcess/MergePlugin_GetPhonebookIds.c
 080a818c src/PSSBSSProcess/MergePlugin_PhonebookCheck.c
 080a8294 src/PSSBSSProcess/MergePlugin_RemovePhonebook.c

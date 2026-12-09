@@ -280,6 +280,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A `bt` to a near `bra` with an empty slot** (ours fills it from the fall-through): the order of an earlier
   `if`/`else` sets which blocks dbr's liveness search finds. `if (state == 0) { ...; } else ret = 4;` left the slot
   empty where `if (state != 0) ret = 4; else { ... }` filled it, with the same code otherwise (MtagPlugin_Start).
+  A far `bt` over `bra end; nop` whose slot ours fills from the target is `if (ret == 0 && f() != 103) {...}`, not
+  `if (ret != 0) goto end; if (f() != 103) {...}`, which predicts the jump at exactly 50% (MergePlugin_Start).
+- **`bf.s; <arg>; mov.l a,r5; bra; nop; mov.l b,r5` before one shared call**: two calls in an `if`/`else`
+  (`if (ret == 0) f(x, a); else f(x, b);`) crossjumped after if-conversion; one call with `ret == 0 ? a : b`
+  is if-converted to `mov.l a,r5; bt; mov.l b,r5` (MergePlugin_Start).
 - **A loop's return block**: loop.c moves a loop exit's `return` block to the last barrier before the target label,
   so for it to land after an arm, that arm must end in a jump (an early `return ret`, btlink_devctl).
 - **A moved exit block also moves reloads**: the block's reloads (SjLj code reloads `this` for every store) run
