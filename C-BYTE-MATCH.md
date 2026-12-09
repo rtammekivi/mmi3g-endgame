@@ -276,6 +276,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   outer loop, and `if (last check) goto ok; return ret; ok:` supplies one. The move changes more than layout: a
   block left in the loop gets its own givs for `p + i + 1`-style stores and lengthens the loop, which stops loop.c
   hoisting a constant used twice in it, and both shift register allocation (libpdiparser `ScanQpFold`).
+  The same holds for a failure path: an alloc loop whose limit `7` and call address the original reloads per pass
+  (ours hoists both) had its free loop and `state = 5; return r;` written inside the failure test, not behind a
+  `goto` after the loop (io-media-nvidia `nv_spu_render_open.cc`, 24 to 12). Conversely, a draft carrying
+  `-fno-loop-optimize` whose original loads call or global addresses into callee-saved registers in the prologue
+  and calls through them inside the loop had loop.c on (`nv_spy_run.cc`, 154 to 137 without the flag).
   To keep a `return` block in the loop without a branch inside it, write the exits as one chain with a shared
   return after it, `if (a) {...} else if (b) {...} else {...; return 0;} return 1;`: each arm then ends in a jump
   to a label inside the loop, which is never moved, and jump threading later points it at the return label. To

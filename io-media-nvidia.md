@@ -1220,6 +1220,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   next, both MP4 descriptor reads), channel alloc and every other draft from `FUN_080e9260` on up to 60 halfwords:
   the PRE pseudos permute but no count moves (the nine largest permuters emit identical assembly). ddsp_c ctor,
   conn_cache_get, PGC offset and spy io run no GCSE pass (SjLj, or too small).
+- Tried in b27 over every draft under 40 halfwords (the near-misses included): each parameter of each function made
+  `*const`/`const`, or copied into a local at the top (`int n = n0;`, which matched the reference-list adds), one at
+  a time; no count moved. The C++ near-misses compiled as C (`out/toc.py`) keep their counts, and their neighbours
+  are C++ too. CBuffersHeap get without its `out` asm use is 8 (with it 2).
 
 ## DSP health monitor (0x81409e0 on)
 
@@ -1252,7 +1256,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_081464a0`/`FUN_08146580` (`dsp_ti_read.cc`, 107 lines: the wrap path reuses `rd` as the first length, then
   `rd = n`, a volatile `"+r"(dst)` asm and `memcpy((char *)((int)dst + (int)end - (int)src), buf, n)` give the size
   and block shape; left: the callee-saved order, rd r8, s r9, n r10, src r11, end r12, buf r13, dst r14 in the
-  original; load orders, `end = size + buf` and a non-volatile asm did not change it; codec read down to 5 lines).
+  original; load orders, `end = size + buf` and a non-volatile asm did not change it; codec read down to 5 lines;
+  b27: Ghidra's shape (wrap arm first, `rd = *rdp + n` reloaded in the other) without the asm uses is 90).
 
 ## NVIDIA DSP API and IPC (0x8146d40 on)
 
@@ -1280,7 +1285,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_08149f40` (`nvma_subpic_upload.cc`: stack-arg pitch kept in r14), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
   draft, frame 68 vs 52),
   `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation),
-  `FUN_0814b2c0` (`nv_fifo_open.cc`: register renaming in the pushbuffer emits).
+  `FUN_0814b2c0` (`nv_fifo_open.cc`: register renaming in the pushbuffer emits; only the first `NV_START` block's
+  picks differ, the second matches. b27: Ghidra's `||` chain of the four binds with one `destroy` is 103, without
+  the `dev` asm use 31).
 
 ## NVMA device, errors and objects (0x8150160 on)
 
@@ -1651,7 +1658,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `out/fp_lsda.py SRC.cc ADDR` compares an object's LSDA with the firmware. A SjLj lock ctor/dtor without `throw()`
   gets the call-site -1 stores; a notify-scope `Notify` must return `int`. The decoder assign
   (`nvdec_base2_assign.cc`) keeps the `shld` test of the sink's result from an `NV_FAILED` on the base call's
-  result before it. Parked in `park/`: `nvdec_base2_close.cc` (`FUN_081923c0`, 38: sink load order; b26: an early-return or a single error tail is 62-98), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
+  result before it. Parked in `park/`: `nvdec_base2_close.cc` (`FUN_081923c0`, 38: sink load order; b26: an early-return or a single error tail is 62-98;
+  b27: `NV_FAILED` on both tests is 38, the `Write` arguments inline or the `b->x16` store after the locals 57-79,
+  a `Fp2Priv *p` local is needed for the head), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
   try), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
   the last stack argument `col` to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
   register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, store orders and `-fno-rename-registers`
@@ -1995,7 +2004,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   chain takes r11 where the original has r6, which needs the `d->h` store (r10) after the vtable load and r11-r13
   busy. Ruled out as well: all 60 orders of the five loop stores with `f` before or after them, `int`/`void`
   returns of `Reset`, `SetSize` and `gd_reset_refs`, an `ops` local, and one `__builtin_expect` per condition,
-  `*const`/`const` parameters and the single `-fno-*` flags), `nv_h264_decode_c_wait.cc` (0x81e8240)
+  `*const`/`const` parameters and the single `-fno-*` flags; b27: the caller passes `(d, w, hc)`, which this
+  prototype already has; `d->cstride`/`d->stride` reloads, stride stores after `cb`, parameter copies and `void`
+  `Reset`/`SetSize` stay at 15 or worse), `nv_h264_decode_c_wait.cc` (0x81e8240)
   computes the mask inside the inline (`busy(idx)` shifting after the two loads), which gives it r1,
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`, 66 of 96: an `rp = &mb->ref[list]` pointer and dropping
   `-fno-schedule-insns2` gave 74 to 66. The original copies `d` to r2 at entry, keeps `mb` in r8 and `list` in r9
@@ -2114,7 +2125,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `(gm_base *)base_` over a `char base_[4]`. `nv_navq.cc` is generated by `out/gm_gen.py`.
 - Parked in `park/`: `nv_navinit.cc` (0x820c8e0, 22: the `s64` stores before the `s124` ones and no asm use
   (30 to 22); left: the `s124` base takes r0 and its `-1` store issues first where the original computes `this+64`
-  into r0 first; all 24 orders of the `s124` stores and inline `Reset()` members are 22 or worse). SjLj and the large functions 0x820aca0, 0x820caa0, 0x820cf00 are left in asm.
+  into r0 first; all 24 orders of the `s124` stores and inline `Reset()` members are 22 or worse. b27: the original
+  stores strictly in source order through reload bases (`@(0,r0)` for `x0`); raw `*(int *)((char *)this + K)`
+  stores keep that order but put the `s64` base in r5 and the `s124` base in r0 (25), `gm_s64 *p`/`gm_s124 *q`
+  pointer locals likewise (24), member arrays for either struct 22). SjLj and the large functions 0x820aca0, 0x820caa0, 0x820cf00 are left in asm.
 
 ## SEI, VUI, reference lists and scaling (0x8256000 on)
 
@@ -2124,7 +2138,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`:
   `nv_sei_mcts.cc` (0x8257c40, 32: the original saves r14 and keeps `ue` there and `un` in r13 with r12 saved but
   unused, as if the loop's hoisted `un` copy was renamed away after reload; ours loads `un` twice into r12; the
-  `unsigned char` width local gave 35 to 32), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
+  `unsigned char` width local gave 35 to 32; b27: Ghidra's `char` counter over the returned `ue` value and a guarded
+  `do`/`while` are 35-60, with if-conversion back on worse), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros),
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch;
   pred and i swap r11/r13: global-alloc ranks pred (7 refs/55 insns) above i (5/128) where the original needs i,
