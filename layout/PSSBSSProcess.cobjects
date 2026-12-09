@@ -462,6 +462,7 @@
 08073af4 src/PSSBSSProcess/ObjectAccessCore_CmplxType_GetAll.c
 08073c3c src/PSSBSSProcess/ObjectAccessCore_CmplxType_GetFields.c
 08073e9c src/PSSBSSProcess/ObjectAccessCore_DevGroup_GetCount.c
+08073f64 src/PSSBSSProcess/ObjectAccessCore_DevGroup_Add.c
 08074134 src/PSSBSSProcess/ObjectAccessCore_DevGroup_GetIDs.c
 08074244 src/PSSBSSProcess/ObjectAccessCore_DevGroup_IsExisting.c
 080742b0 src/PSSBSSProcess/ObjectAccessCore_DevGroup_Get.c
