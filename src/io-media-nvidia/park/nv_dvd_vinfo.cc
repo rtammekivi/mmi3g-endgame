@@ -24,7 +24,7 @@ struct fo_vinfo {
 
 struct fo_out {
     int pad;
-    int mode;
+    long mode;
     char pad2[0x43c - 8];
     fo_vinfo v;
 };
@@ -120,10 +120,13 @@ int fo_mattr(void *self, W attr, unsigned mode, fo_out *out) __asm__("FUN_0818bc
 int fo_mattr(void *self, W attr, unsigned mode, fo_out *out)
 {
     __typeof__(&m_12) pf_m_12 = &m_12;
-    fo_vinfo *v = &out->v;
+    register fo_vinfo *v __asm__("r5") = &out->v;
+    __asm__ volatile ("" : : "r" (out));
     switch (m_3(attr)) {
     case 0:
-        v->width = 720;
+        { register int k_l __asm__("r5") = 720;
+        v->width = k_l;
+        }
         __asm__ volatile ("" : : "r" (v));
         break;
     case 1:
@@ -134,10 +137,14 @@ int fo_mattr(void *self, W attr, unsigned mode, fo_out *out)
         v->width = 352;
         break;
     case 3:
-        v->width = 352;
+        { register int k_l __asm__("r2") = 352;
+        v->width = k_l;
+        }
         switch (pf_m_12(attr)) {
         case 0:
-            v->height = 240;
+            { register int k_l __asm__("r5") = 240;
+            v->height = k_l;
+            }
             break;
         case 1:
             v->height = 288;
@@ -198,7 +205,6 @@ aspect:
     }
     v->letterbox = 0;
     v->film = 0;
-    __asm__ volatile ("" : : "r" (v));
     return 1;
 }
 

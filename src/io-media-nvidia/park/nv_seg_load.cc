@@ -82,11 +82,14 @@ int gs_ctx::load(unsigned n)
     if (r)
         return r;
     g->buf = (char *)gs_malloc(len << 11);
+    register __typeof__(0x8000000a) k_0x8000000a __asm__("r10") = 0x8000000a;
     if (!g->buf)
-        return 0x8000000a;
+        return k_0x8000000a;
     try {
         gs_file *f = media()->open(gs_name(gs_play_dir(media()->regs()), 7, 0, 0).str(), 0);
-        f->seek(off << 11);
+        { register __typeof__(f) f_h __asm__("r3") = f;
+        f_h->seek(off << 11);
+        }
         f->read(g->buf, len << 11);
     } catch (int e) {
         return e;

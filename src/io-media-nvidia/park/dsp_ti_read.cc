@@ -225,8 +225,11 @@ int dsp_codec_read(DspWatch *w, DspCodec *c, char *dst, unsigned int *plen)
                 s->xa0 = hdr[1];
             } else if (state == 9) {
                 *s->rdp = *s->wrp;
+                __asm__ volatile ("" : : "r" (s));
+                { register int k_o __asm__("r1") = (int)&((__typeof__(*c) *)0)->s;
+                (*(__typeof__(c->s) *)((char *)c + k_o)).x9c = 1;
+                }
                 *plen = got;
-                c->s.x9c = 1;
                 return 0;
             } else {
                 return -1;

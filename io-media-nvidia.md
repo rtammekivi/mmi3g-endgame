@@ -8,7 +8,7 @@ per test, `NV_FAILED` for `< 0` tests, `int` for `void` callees, `long` per `int
 while the count drops), so a draft's cflags may carry a `-fno-*` that only lowered its count. An
 `__asm__ ("" : "+r" (x));` line in a draft is a laundering-sweep result too; the m4 sweep left these counts, newer
 than the entries below: `nv_ts_open.cc` 83, `nv_rm_mmap.cc` 95, `nv_file_stream.cc` 98/102,
-`nv_h264_cabac_coef.cc` 71, `mp4_track_add_udta.cc` 76, `nvma_ring_wait.cc` 39, `nv_h264_cabac_resid8.cc` 119,
+`nv_h264_cabac_coef.cc` 71, `mp4_track_add_udta.cc` 76, `nvma_ring_wait.cc` 39,
 `nv_h264_mb_nbr_frame.cc` 90, `nv_h264_nbr_a.cc` 120, `nv_h264_nbr_b.cc` 139, `nv_ats_error.cc` 123. A swap and
 flag sweep after it moved none of the first four. h4 ran the greedy laundering sweep (to convergence) and a
 `volatile`-parameter sweep over the high-range drafts, then laundering of each parameter at entry and a round
@@ -82,6 +82,20 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
 `nv_h264_dpb_store.cc` 119 (a `volatile` `count` and pinned `ref_t` constants), `nv_h264_mb_motion.cc` 157,
 `nvti_atapi_command.cc` 120, `nv_sei_film_grain_get.cc` 135; `nv_ts_put_audio.cc` (2), `nv_ps_stream_parse.cc`
 (18), `nv_vplay_span.cc` (44) and the rest did not move.
+
+m9 ran m8's sweep over the 41-150 slice with plateau steps (equal or up to 4 worse, a new object each step; scripts
+in `out/wip/unpark-iom-m9/`: `mut9.py`, `sw9.py`) and new mutations: `__attribute__((nothrow))`/`throw()` per
+callee and function-pointer member and on all at once, a hard-register copy of a pointer before one field access,
+a hard-register declaration of each asm-used local, a hard-register constant after each call or right before its
+statement, a member offset as a hard-register `(int)&((T *)0)->f` before one access, and `((int *)&x)[1]` for
+`x >> 32`; then it dropped each extra `-f` flag once more. Besides matching two, the drafts now hold:
+`mp4_stream_info.cc` 20, `nv_ts_section_packet.cc` 29, `nv_udf_vds.cc` 33 (without `-fno-strict-aliasing`),
+`nv_spu_render_ent.cc` 34, `nv_dev_fwd27.cc` 36, `nv_dev_fwd29.cc` 40, `dsp_ti_read.cc` 42, `nv_ipc_switch_source.cc`
+57, `nv_rm_map_region.cc` 57, `nvma_vmix_hw_init.cc` 61, `nv_sprm_proxy_exec.cc` 62, `nv_mpa_src_speed.cc` 74,
+`nv_path_info.cc` 79, `nv_udf_open.cc` 79, `nv_dvd_vinfo.cc` 91, `nv_ts_restart.cc` 97 (without `-fno-regmove`),
+`nv_spu_pes_header.cc` 98, and 1-17 fewer in twenty others. `throw()` on every callee took `nv_dev_fwd27.cc` from
+59; the other large gains are the hard-register shapes. `nvma_open.cc` 17, `nvma_ring_term.cc` 23, `nv_ps_parser.cc` 34, `nvma_rm_sync.c` 37
+and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
 
 ## Code shared with other binaries
 
@@ -584,7 +598,10 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   `FUN_080ef880` (set speed, `nv_mpa_src_speed.cc`, 94): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before
   the speed read. `x100` is stored before `xfc` in both constant arms and the rounding test is `a != q * b`; the
   original keeps `x100 = q` inline and the `+ 1` out of line (`bf`), which `==` forms, expects, `a % b` and a
-  ternary don't give.
+  ternary don't give. m9: the draft was 79 over the whole span; the zero arm's stores as plain `x100, xf8, xf4,
+  xfc` give 74 (the best of 24 orders times plain, `volatile`, `long` and `volatile long` casts per store, with and
+  without a `"=z"` dummy; the original's arm keeps its own last store where ours crossjumps it into the one arm),
+  and per-store casts over the whole function change nothing.
   `FUN_080efa20` (process: deliver the held buffer, the `xf4` trick-play sync loop with forward/back sync, step
   and frame skip, the running bitrate average, then read one frame, `park/nv_mpa_src_process.cc`): frame, block
   layout and the loop match, 176 normalized lines left. Needs per-site `{ ...; ret = true; goto out; }` blocks,
@@ -802,7 +819,7 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   sums and `(p[2] & 0x80) != 0` for the first SPS flag. Swap and flip sweeps: `nv_es_probe.cc` 394 to 357.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
   buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked in
-  `park/nv_ps_parser.cc` (score each by copying it alone after the header): `FUN_081244a0` (GetBuffer, 34 of 160 after a statement-order sweep; the rest is the tail block's schedule, and any further move of its statements is 36-112): the original saves r14 and allocates b r8, n r12, ok r13 with r9 free for
+  `park/nv_ps_parser.cc` (score each by copying it alone after the header): `FUN_081244a0` (GetBuffer, 34 of 160 after a statement-order sweep; the rest is the tail block's schedule, and any further move of its statements is 36-112; m9's plateau sweep with hard-register shapes stays 34): the original saves r14 and allocates b r8, n r12, ok r13 with r9 free for
   renamed temps; ours n r8, b r9, ok r12. `!NV_SUCCEEDED` on the deliver test gets that allocation (93) but turns
   the test into `not; cmp/pz`; the original's test is `shld` with its zero reused for the stores. The draft (111)
   tests `b->size < b->used + n` (`cmp/hs`) and sets `cur` from a `NvPsBuf *c = &bufs[i]` local whose `mem` it reloads, as
@@ -1352,7 +1369,9 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   original; load orders, `end = size + buf` and a non-volatile asm did not change it; codec read down to 5 lines;
   b27: Ghidra's shape (wrap arm first, `rd = *rdp + n` reloaded in the other) without the asm uses is 90;
   b31: `FUN_081464a0` at 36; forms without the asm are 54-84, `-fno-function-cse` doesn't help and r0-r14 pins
-  (call results included) stay at 36).
+  (call results included) stay at 36; m9: `FUN_08146580` 42, an asm use of `s`, `*plen = got` after the `x9c`
+  store and `c->s` through a hard-register member offset; the codec loop's head still loads `@(44,r9)` into r10 a
+  block late and the state-9 arm takes other registers).
 
 ## NVIDIA DSP API and IPC (0x8146d40 on)
 
@@ -1399,7 +1418,8 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
 - Parked in `park/`: `FUN_081519c0` (`nvma_open.cc`, 17 of 145: the m8 sweep's success
   path as `if (nvma_dev_init(d)) { ...; return d; }` with the close/free after it, and swapped copy stores; left,
   regrename's picks in the info copy (`x30` through r0 where ours uses r11) and the two failure calls; the best of
-  all 40320 orders of the eight copy stores is 17), `FUN_081504e0` (`nvma_rm_sync.c`, 39: `send` through a local function pointer, `-fno-cprop-registers`, plain
+  all 40320 orders of the eight copy stores is 17; m9: hard-register locals for the `close`/`free` addresses in the
+  failure arms 66, an r0/r11 local for `x30`/`x38` 88, `nothrow` per callee and the plateau sweep stay 17), `FUN_081504e0` (`nvma_rm_sync.c`, 39: `send` through a local function pointer, `-fno-cprop-registers`, plain
   strict aliasing and the `n[]` stores reordered by a sweep; the 54 notes below are from before) and `FUN_081505c0`
   (`nvma_rm_ops.c`: constants kept in r14/r8; the sync draft's flags give it 81; m4: the original has `m` at
   the frame base and `n` above it, every declaration order is 75-83; m7: `m` then `n` declared, `f` in the
@@ -1410,6 +1430,8 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   tail; left, ours keeps the `1` of `d->flags = 1` in r13 for `n[2] = 1` where the original rematerialises it and
   holds `0x85` and the send address instead (r14, r13). `-fno-gcse`, `-fno-thread-jumps`, `-fno-cse-skip-blocks`,
   `-fno-rerun-cse-after-loop` don't help; `-fno-regmove`/`-fno-cse-follow-jumps` give 67-70 with other registers.
+  m9 (the sync draft is 37 over the whole span): hard-register locals for each `1`, `2` and `0x85` and the plateau
+  sweep with every m9 mutation stay 37.
 
 ## NVMA fifo, RGB surfaces and display layers (0x814b960 on)
 
@@ -1600,7 +1622,9 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   `goto test` into the loop with the arm's own `p = r->put` (local `p`, 23) crossjumps the arm's load into the
   head's, since both get r3 then r0; the original's head loads r0 then copies to r3. `goto retry` around the busy
   loop, nested `for`/`do while (0)` forms and a pointer local for `dev`, `busy`, `ops` or the handle all stay 23; m8: rotated `while` forms 88, a `p = r->put` local per iteration 23-50, and the
-  reserve arm with its own copy of the test jumping into the body 82-99; the generic sweep stays at 23).
+  reserve arm with its own copy of the test jumping into the body 82-99; the generic sweep stays at 23; m9: the busy
+  and fifo addresses from a hard-register `0x1fc`/`0x200`/`0x2fc` constant 23-46, the plateau sweep with `nothrow`,
+  hard-register copies and member offsets stays 23).
   `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
   0x8169800, LSDA 0x837c5c0) needed `erase` behind an inline helper (compiled before ThreadProc, so nothrow: no
   call-site store), the client test as `if (client) {...} else`, `void *t = new ...` before `push_back`, an enum
@@ -2099,9 +2123,11 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   `nv_h264_cabac_residual.cc` (`FUN_081d6740`, CABAC residual dispatch, 275 of 480 with `-fno-gcse`: prologue
   and branches match; every loop sits one register off, the 4x4 path's `1 << b8` goes to a callee-saved register
   instead of r4, the 16x16 path forms `blk` as `b8*128` where the original multiplies `(b8*4)*32`, and hoists the
-  call address; `n = b8 * 4` in that path makes the outer loop reduce `n`), `nv_h264_cabac_resid8.cc`
-  (`FUN_081d6dc0`, 8x8 residual, 127 of 256: the original spills both `eq1` and `gt1` and keeps 426 in r8; arrays,
-  `*const` and expect placement don't move it). 0x81d7a00 is left in asm.
+  call address; `n = b8 * 4` in that path makes the outer loop reduce `n`). 0x81d7a00 is left in asm.
+- `nv_h264_cabac_resid8.cc` (0x81d6dc0, 8x8 residual): the zero-level arm first with a plain test, `lev = 0` before
+  the `eq1` update, `eq1 = 0` before the `gt1` update, an asm use of `k` after the unary loop, and a plain `int s =
+  -fz_sign(this); c[i] = (lev ^ s) + s + 1;` (a `"+m"`-laundered or hard-register `s` puts the sum in a new
+  register instead of `lev`'s).
 - `nv_h264_mb_part_nbrs.cc` (0x81d71c0) inlines `FUN_081d7140` as an early-return helper: with an `r = -1` default,
   cse skips the `if` block and shares the two store addresses. The outer loop's `x8`/`y8` come before `t >>= 2`, so
   `h2` inherits the reload of `t` and regrename gives `t` the older register.
@@ -2292,6 +2318,10 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   store schedule (all 24 orders of the four stores give 85-86) and the original crossjumping its two sibcall tails
   (the second loads the target into r1 and branches into the first's `mov r9,r4 ... jmp @r1`; ours has two
   epilogues with the address in r3). `s->mode` read into a local before the `used` byte store changes the size).
+  m9: 34 over the whole span with the `w`/`h` stores through a hard-register member offset (`r1`) and an `r_h` copy
+  of `r` for `sub`; the asm use of `e` after `gf_render_area` keeps that call out of sibcall position and scores
+  better than the sibcall (dropping it is 83: two epilogues, the address loads scheduled after `lds.l pr`, so they
+  do not crossjump); `throw()` on both tail callees changes nothing.
 - Parked `park/nv_spu_colcon.cc` (0x81f0ca0, the CHG_COLCON renderer `nv_spu_render_ent` calls through 0x344fc and
   0x34500): flow and call arguments match, 336 of 368 halfwords differ from +0x2. loop.c hoists `e + 20` out of the
   outer loop into a spilled pseudo, so the frame is 28 bytes against 24 and `e`, `r` and `y` sit one register off
@@ -2717,7 +2747,9 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   with the request filled `used2x2, used2, buf2, handle, used, idx, buf, handle2`, the original's load order; b26:
   `req.used2` set in the test 53, a `used2` local or `req` outside the loop 13, an inline submit helper 13-93; m8, scored over the whole body: the draft was 36, and the request filled
   `buf2, buf, idx, handle, used2, used, handle2, used2x2` gives 34, the best of the store orders a permutation
-  sweep reached). Six
+  sweep reached; m9: `int used2x2`, a `"=z"` dummy before the stores and `used2` before `handle` give 29, and all
+  40320 orders of the eight stores after that are 29 or worse, so the order is not what is left: regrename's picks
+  in the head and around the `Submit`/`Free` calls are). Six
   large decode functions are left in asm.
 - Parked `park/nv_gdc_frame_i16.cc` (`hd_frame_i16`, 0x8252f20, 625 of 720 halfwords),
   `park/nv_gdc_frame_i4.cc` (`hd_frame_i4`, 0x8253500, 340 of 928) and `park/nv_gdc_frame_i8.cc` (`hd_frame_i8`,
@@ -2982,7 +3014,8 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   The r10 is cprop-registers' work (`-fno-cprop-registers` is 154), which carries copies into single-predecessor
   blocks only, so the original's later call block is probably entered from a join that ours lacks;
   `-fno-regmove`, `-fcse-skip-blocks`, `-fno-thread-jumps`, `-fno-loop-optimize` change nothing; m8: the last two tests as nested `if`s, as a separate `if` after the
-  `pgc_ok` arm, or with a `goto` to the shared `Look` tail stay 41, the inverted `pgc_ok` test is 177). The file-stream parser
+  `pgc_ok` arm, or with a `goto` to the shared `Look` tail stay 41, the inverted `pgc_ok` test is 177; m9: `throw()` on
+  each callee, a hard-register `gp_stream_mode` address at each call and the plateau sweep stay 41). The file-stream parser
   0x8217700 is left in asm.
 - `nv_ats_obj_dtor.cc`: the inline D1/D0 and their thunks (0x8216bc0..0x8216e80) of a four-base class whose last
   base has an out-of-line destructor. Its vtable group fixes the base layout: primary slots 36, the second base 33
@@ -3056,19 +3089,10 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   merges its stack push into the prologue.
 - `nv_dec_ctx_alt.cc` (0x8203600) assigns `v` in every arm (`v = *a = alt1(p)`, `v = alt2(p)` without a store,
   `else v = *a;`), so the two `alt1` arms crossjump.
-- Parked in `park/`: `nv_dec_ctx_seek.cc` (0x82037c0, 36 of 176: the head matches as `nv_navctx_time_seek.cc`'s
-  inline `set_attr2` (int `check`/`apply`, `if (r) return r;` each) with the cells calls as `gi_cells` members, and
-  `__builtin_expect(cell(&c, &n) != 0, 0)`/`__builtin_expect(!cells.empty(), 1)` give the block order; left: the
-  original builds `&cells` as `mov r10,r8; add rC,r8` (ours ties the 0x8760 constant, `mov.l C,r8; add r10,r8`)
-  and returns `a`/`a + t` through r0 set before each branch; return forms, `int`/`bool` callee types, an inline
-  `&cells` accessor and the flag sweep don't move it). m7: `if (cells.empty()) return a; int t = cells.at(41); if
-  (!t) return a; return a + t;` gives the original's r0-before-branch returns exactly (39: only the `&cells` pairs
-  left, each one insn longer). The original's `mov.l C,r3`/`r7` there are reload registers: its 0x8760 pseudo is
-  one shared, spilled REG_EQUIV constant that does not die at the add, so regmove does not tie it and reload copies
-  `this`; ours has one dying pseudo per path (the regmove dump turns `p = this + t` into `t' = C; t' += this`).
-  A base-class `gi_cells` at 0x8760, casts of `(char *)this + 0x8760` in either operand order, plain `&&`, a nested
-  `if` and expects on `has()` don't share it (all 39). m8: `&cells` in a pointer local before the `cell()` call
-  72, after it or per branch 39; the sweep's early-return swap on the `cell()` test gives 34 (the draft). SjLj and large functions are left in asm.
+- `nv_dec_ctx_seek.cc` (0x82037c0) builds `&cells` per block from a hard-register constant (`register int k
+  __asm__("r1") = 0x8760;`, C-BYTE-MATCH.md), so reload copies `this` instead of tying the sum to the constant; the
+  head is `nv_navctx_time_seek.cc`'s inline `set_attr2`, the returns `if (cp->empty()) return a; ... return a + t;`
+  through r0 set before each branch. SjLj and large functions are left in asm.
 - `nv_dec_ctx_vts_load.cc` (0x8204060) loads the VTS IFO the IFO-loader way (`nv_navctx_load.cc`), with the name
   built as a temporary inside the `open` call's arguments; there the name's `str()` is not `throw()`.
 

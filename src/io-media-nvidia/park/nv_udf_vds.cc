@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce= -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce= */
 /* asmtree-syms: __cxa_begin_catch=0x08045114 __cxa_end_catch=0x08045ab0 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
 struct CNvParseFile {
     void seek(int a, unsigned long long pos) __asm__("FUN_08182ac0");
@@ -52,7 +52,9 @@ int CNvUdf::ReadVds(UdfInfo *info)
             break;
         case 5:
             file.skip(0xbc, 0);
-            info->part.start = nv_pf_rd_u32(&file);
+            { register __typeof__(info) info_h __asm__("r1") = info;
+            info_h->part.start = nv_pf_rd_u32(&file);
+            }
             { int z_; __asm__ volatile ("" : "=z" (z_)); }
             have_pd = 1;
             break;

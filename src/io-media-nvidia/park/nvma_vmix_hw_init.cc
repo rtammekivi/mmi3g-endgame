@@ -79,24 +79,31 @@ int nvma_vmix_hw_init(nvma_obj *o)
     }
     r->flush = flush == 1;
     r->end = 0x40000;
-    r->max = 0;
     r->cur = 0;
-    { __typeof__(r->put) *pbv0_ = &(r->put); *pbv0_ = 0; }
+    r->max = 0;
+    __typeof__(r->put) *pbv0_ = &(r->put); *pbv0_ = 0;
     nvma_ring_reserve(r, 4);
+    register __typeof__(0x32000001) k_0x32000001 __asm__("r14") = 0x32000001;
+    register __typeof__(0x71000000) k_0x71000000 __asm__("r4") = 0x71000000;
+    register __typeof__(0x10000000) k_0x10000000 __asm__("r1") = 0x10000000;
     int p = r->put;
-    r->buf[p++] = 0x32000001;
-    r->buf[p++] = 0x71000000;
+    r->buf[p++] = k_0x32000001;
+    r->buf[p++] = k_0x71000000;
     r->buf[p++] = 0;
-    { __typeof__(r->buf[p++]) *pbv1_ = &(r->buf[p++]); *pbv1_ = 0x70000000; }
+    __typeof__(r->buf[p++]) *pbv1_ = &(r->buf[p++]); *pbv1_ = 0x70000000;
     r->put = p;
     if (r->put & 15)
         nvma_ring_reserve(r, 16 - (r->put & 15));
     while (r->put & 15)
-        r->buf[r->put++] = 0x10000000;
+        r->buf[r->put++] = k_0x10000000;
     nvma_ring_kick(r);
-    r->op0 = (void *)nvma_ring_free;
+    { register __typeof__(r) r_h __asm__("r1") = r;
+    r_h->op0 = (void *)nvma_ring_free;
+    }
     r->op1 = (void *)nvma_ring_op1;
     r->op2 = (void *)nvma_ring_wait_fence;
-    r->op3 = (void *)nvma_ring_op3;
+    { register __typeof__(r) r_h __asm__("r1") = r;
+    r_h->op3 = (void *)nvma_ring_op3;
+    }
     return 1;
 }

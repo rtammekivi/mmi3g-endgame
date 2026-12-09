@@ -14,7 +14,7 @@ struct fo_req {
 
 struct fo_buf;
 
-fo_req *fo_buf_req(fo_buf *b) __asm__("FUN_08106c60");
+fo_req *fo_buf_req(fo_buf *b) __asm__("FUN_08106c60") __attribute__((nothrow));
 int fo_aq_put(void *q, fo_req *r) __asm__("FUN_080e05a0");
 
 static inline bool NV_FAILED(int r) { return r < 0; }
@@ -26,7 +26,9 @@ int fo_dev_a9e0(fo_dev *const d, fo_buf *b, int x, int y, volatile unsigned pos,
     int hr;
     fo_req *r = fo_buf_req(b);
     long long e = len ? (long long)(pos += len) : nv_time_invalid;
-    r->end = e;
+    { register __typeof__(r) r_h __asm__("r14") = r;
+    r_h->end = e;
+    }
     r->cur = r->start;
     hr = fo_aq_put(d->b, r);
     __asm__ volatile ("" : : "r" (hr));

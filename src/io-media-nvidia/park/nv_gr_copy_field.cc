@@ -36,18 +36,27 @@ void nv_gr_copy_field(Pb *pb, VidSrc *src, unsigned short w, VidSurf *const s, u
 {
     if (pb->free <= 1)
         pb_make_room(pb, 1);
-    pb->buf[pb->put++] = 0x42304;
+    { register int k_l __asm__("r5") = 0x42304;
+    pb->buf[pb->put++] = k_l;
+    }
     pb->free -= 2;
     pb->buf[pb->put++] = 0;
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     if (pb->free <= 1)
         pb_make_room(pb, 1);
-    pb->buf[pb->put++] = 0x4222c;
+    { register int k_l __asm__("r7") = 0x4222c;
+    pb->buf[pb->put++] = k_l;
+    }
     pb->free -= 2;
     pb->buf[pb->put++] = 0;
     if (interlaced) {
-        nv_gr_copy_rect(pb, src->offset, w * 2, s->handle, s->offset, s->pitch * 2, x, h / 2);
+        { register __typeof__(s) s_h __asm__("r14") = s;
+        nv_gr_copy_rect(pb, src->offset, w * 2, s_h->handle, s_h->offset, s_h->pitch * 2, x, h / 2);
+        }
         nv_gr_copy_rect(pb, src->offset + w, w * 2, s->handle + s->pitch, s->offset + s->pitch, s->pitch * 2, x, h / 2);
     } else {
         nv_gr_copy_rect(pb, src->offset, w, s->handle, s->offset, s->pitch, x, h);
+        __asm__ volatile ("" : : "r" (src));
+        __asm__ volatile ("" : : "r" (s));
     }
 }

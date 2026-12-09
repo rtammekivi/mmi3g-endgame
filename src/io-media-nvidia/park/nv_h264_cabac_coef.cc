@@ -20,6 +20,7 @@ void fz_resid_block(fz_kparser *p, short *c, int max, int sig, int lvl)
     int eq1 = 1, gt1 = 5;
     for (;;) {
         int lev;
+        { int z_; __asm__ volatile ("" : "=z" (z_)); }
         if (!fz_decision(p, lvl + eq1)) {
             if (eq1 > 0 && eq1 < 4)
                 eq1++;
@@ -28,6 +29,7 @@ void fz_resid_block(fz_kparser *p, short *c, int max, int sig, int lvl)
             int k = 12;
             do {
                 lev = 13 - k;
+                __asm__ volatile ("" : : "r" (k));
                 if (!fz_decision(p, lvl + gt1))
                     goto have;
             } while (--k >= 0);

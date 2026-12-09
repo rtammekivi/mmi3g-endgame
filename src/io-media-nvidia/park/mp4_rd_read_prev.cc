@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-optimize-sibling-calls -fno-strict-aliasing -fno-defer-pop */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -fno-defer-pop */
 /* asmtree-syms: __udivdi3_i4=0x08045bac memcpy=0x0804524c */
 typedef unsigned u32;
 typedef unsigned long long u64;
@@ -121,7 +121,9 @@ int mp4_rd_read_prev(Mp4Rd *r, void *buf, u32 *len, u32 *flags, u32 *cts, u32 *d
     if (e)
         goto out;
     if (r->mode) {
-        e = mp4_track_atom(r->track, 0x6d706f64, &atom);
+        { register int k_l __asm__("r4") = 0x6d706f64;
+        e = mp4_track_atom(r->track, k_l, &atom);
+        }
         if (e)
             goto out;
         if (atom) {

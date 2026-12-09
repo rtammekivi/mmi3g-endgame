@@ -185,8 +185,9 @@ void fz_cparser::BuildTotalZeros()
         for (int j = 0; j < 15; j++) {
             unsigned code = fz_bits(fz_tz_codes[i][j]);
             int len = strlen(fz_tz_codes[i][j]);
+            register __typeof__(1) k_1 __asm__("r7") = 1;
             if (len) {
-                unsigned k = code << (9 - len), end = k + (1 << (9 - len));
+                unsigned k = code << (9 - len), end = k + (k_1 << (9 - len));
                 for (; k < end; k++)
                     ctx.set_tz(j, k, i, len);
             }

@@ -62,14 +62,18 @@ int gi_ctx::seek_7c0(int a, int c)
     int r = set_attr2(a);
     if (r)
         return r;
-    if (!(__builtin_expect(cell(&c, &n) != 0, 0) && cells.has(n))) {
-    int r2 = a;
-    if (__builtin_expect(!cells.empty(), 1)) {
-        int t = cells.at(41);
-        if (t)
-            r2 = a + t;
+    if (__builtin_expect(cell(&c, &n) != 0, 0)) {
+        register int k __asm__("r1") = 0x8760;
+        gi_cells *cp = (gi_cells *)((char *)this + k);
+        if (cp->has(n))
+            return a - cp->off(n);
     }
-    return r2;
-
-}  return a - cells.off(n); 
+    register int k __asm__("r1") = 0x8760;
+    gi_cells *cp = (gi_cells *)((char *)this + k);
+    if (cp->empty())
+        return a;
+    int t = cp->at(41);
+    if (!t)
+        return a;
+    return a + t;
 }

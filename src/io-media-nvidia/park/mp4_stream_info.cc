@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-optimize-sibling-calls -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 /* asmtree-syms: __movstr_i4_even=0x0804506c */
 typedef unsigned u32;
 
@@ -92,15 +92,14 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
     case 0x6d703461: {
             Mp4Mp4vEntry *a = (Mp4Mp4vEntry *)e;
             Mp4DecCfg *cfg = a->esds->esd->cfg;
-            u32 br = cfg->bitrate;
+            register u32 br __asm__("r5") = cfg->bitrate;
             Mp4Dsi *dsi = cfg->dsi;
-            char *p;
+            register char *p __asm__("r3");
             unsigned char idx;
             if (br == 0)
                 br = 3000;
             out->bitrate = br;
             p = dsi->data;
-            __asm__ volatile ("" : : "r" (p));
             idx = ((p[0] & 7) << 1) | ((p[1] & 0x80) >> 7);
             if (idx == 15) {
                 out->channels = (p[4] & 0x78) >> 3;
@@ -110,14 +109,15 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
                     char a1 = *q++;
                     char a2 = *q++;
                     out->rate = ((unsigned char)(a0 << 1) << 16) | (a1 << 9) | (a2 << 1) | ((*q & 0x80) >> 7);
-                    __asm__ volatile ("" : : "r" (br));
                 }
             } else {
                 u32 ch = (p[1] & 0x78) >> 3;
                 out->rate = rates.v[idx];
                 out->channels = ch;
             }
-            out->frame = 0;
+            { register __typeof__(out) out_h __asm__("r7") = out;
+            out_h->frame = 0;
+            }
         break;
     }
     case 0x73616d72: {

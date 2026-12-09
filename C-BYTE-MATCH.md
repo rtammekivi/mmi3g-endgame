@@ -2599,7 +2599,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`mov.l C,r3; mov this,r8; add r3,r8` for a member at a large offset, where ours has `mov.l C,r8; add this,r8`**:
   the original's constant is a reload register, rematerialised from a shared spilled REG_EQUIV pseudo that does not
   die at the add, so regmove leaves it untied and reload copies `this`. One constant pseudo per use dies at the add
-  and regmove ties it to the result (`nv_dec_ctx_seek.cc`).
+  and regmove ties it to the result. A hard-register constant per use fixes it: `register int k __asm__("r1") =
+  0x8760; T *cp = (T *)((char *)this + k);` in each block keeps regmove from tying the sum to the constant, and
+  reload copies `this` into the sum's register; the register name only steers allocation (the code uses r3 and r7),
+  so try each. Laundering `this` instead (`T *p = this; __asm__ ("" : "+r" (p));`) gives the same copy and add but
+  costs the asm insn a cycle in sched2, which then issues an argument load before the add (`nv_dec_ctx_seek.cc`,
+  34 to 2 to 0).
 - **A cold `if` arm with its own copy of a test, ending in a `bra` to the shared conditional branch**: the arms
   compute the same test in different registers, so crossjumping only merges the branch. Writing the same test in
   both arms gives the same registers and merges the whole arm; one operand read into a local in one arm keeps
@@ -2649,6 +2654,15 @@ eleven io-media-nvidia drafts were 10-208 bytes short.
 When a greedy sweep stops, let it take a few plateau steps: accept the best variant that scores the same or up to
 four halfwords worse as long as its object is one not seen before (hash the function bytes), and keep the best
 seen. On io-media-nvidia drafts the greedy sweep had settled, that went on from 152 to 116, 141 to 118 and 204 to 172.
+Hard-register mutations widen a settled sweep: a `register T x_h __asm__("rN") = x;` copy of a pointer before one
+field access, a local's declaration made `register ... __asm__("rN")` in place of an asm use, a constant or member
+offset (`(int)&((T *)0)->f`) in a hard-register local right before the statement that uses it, with N over the
+registers the original function uses. The register name mostly steers allocation rather than fixing it. On the
+41-150 io-media-nvidia drafts with plateau steps they took 49 to 19, 78 to 29, 59 to 36 and 86 to 40.
+Each kept asm use, pin or `"+m"` laundering was the best choice when it was added, not necessarily after later
+changes: once a draft is close, retry dropping each one (`nv_h264_cabac_resid8.cc`: replacing a `"+m"`-laundered
+then r9-pinned `s` with a plain local went from 19 to 0). Keep statement swaps away from lines with `++`/`--`: two
+`*q++` declarations swap the bytes they read and still lower a count.
 A `-fno-*` flag an earlier flag sweep left in a draft can block the shape a later structural change needs: after
 any source sweep, drop each extra flag once more. Without `-fno-strict-aliasing` a vptr load can move above a store
 through an `unsigned *`. The original did that, so dropping the flag took io-media-nvidia `nv_vplay_span.cc` from 52

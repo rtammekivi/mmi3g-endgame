@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -fno-gcse */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-gcse */
 /* asmtree-syms: free=0x08045e64 */
 extern "C" void free(void *p);
 
@@ -21,7 +21,7 @@ struct nvma_ring {
     nvma_dev *dev;
     int cur;
     int max;
-    int end;
+    unsigned int end;
     int put;
     unsigned int *buf;
     unsigned char flush;
@@ -51,7 +51,7 @@ void nvma_ring_reserve(nvma_ring *r, unsigned int n)
 {
     volatile unsigned int scratch;
     int waited = 0;
-    int put = r->put;
+    register int put __asm__("r3") = r->put;
     __asm__ volatile ("" : : "r" (n));
     for (;;) {
         int max = r->max;
@@ -64,7 +64,9 @@ void nvma_ring_reserve(nvma_ring *r, unsigned int n)
             for (;;) {
                 if (max)
                     break;
-                max = r->dev->hw.get >> 2;
+                { register __typeof__(r) r_h __asm__("r3") = r;
+                max = r_h->dev->hw.get >> 2;
+                }
                 r->max = max;
             }
             if (left == n)

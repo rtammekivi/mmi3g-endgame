@@ -74,8 +74,9 @@ void nvma_dma_download(nvma_dev *dev, unsigned char id, unsigned int src, int sp
                 __asm__ volatile ("" : : "r" (mask));
             }
             if (h) {
-                int n = h;
+                register int n __asm__("r9") = h;
                 unsigned long long fence = nv_fifo_fence(f);
+                __asm__ volatile ("" : : "r" (f));
                 if (n > lines)
                     n = lines;
                 NV_START(f, 2, 0x30c, 8);
