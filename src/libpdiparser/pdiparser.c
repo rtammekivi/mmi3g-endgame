@@ -1511,18 +1511,20 @@ static __inline__ int PDI_ScanGroup(char *p, int n, char **group, int *grouplen,
                     goto found;
                 if (nl == 1)
                     return 2;
-                return -1;
+                goto fail;
             }
             wait--;
         }
     }
     if (nl == 1)
         return 2;
-    return -1;
+    goto fail;
 found:
     *pos = p + i + 1;
     *len = n - i - 1;
     return 1;
+fail:
+    return -1;
 }
 
 static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, char **pos, int *len)

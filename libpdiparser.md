@@ -394,6 +394,11 @@
   `r8`/`r9` and `wait` `r10`, ours `r9`/`r10` and `wait` `r8`: the givs outrank `wait` and skip `r8` for `room`'s
   preference. In `ScanQpFold` `pos` (refs 7) and `len` come after the givs and land in pass 1 (`r5`, `r8`); an
   extra use of either (diagnostic) moves it ahead of the givs but into `r4`, taking `i`'s register.
+  Now 3984: `ScanGroup` ends `if (nl == 1) return 2; goto fail; found: ...; return 1; fail: return -1;` with the
+  in-loop `return -1` also `goto fail`. The `-1` block is then the last before the inline's return label, so the
+  after-loop test's arms are not adjacent and ce1 leaves them as branches (no `subc`/`not`/`or`), and flow2 crossjumps
+  the in-loop test into it (`bra; cmp/eq #1,r0`): that stretch now matches exactly. The `ws > 0` return written
+  inline (loop.c moves it to the same place) scores 3983.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
