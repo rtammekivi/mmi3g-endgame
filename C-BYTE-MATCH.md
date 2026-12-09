@@ -1941,6 +1941,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   and then the call and tests of the loop head: `while (NV_SUCCEEDED(r = Sync()) && (code = p->code) != A &&
   code != B) { switch ... }`, which `expand_end_loop` rotates, with an `int` Skip (io-media-nvidia
   `nv_ps_stream_parse.cc`, 18 to 0; the replay is `out/wip/unpark-iom-h8/rnpsp.py`).
+  `out/wip/unpark-iom-h9/rno.py` builds that replay from the `-da -dp` dumps of any single-function draft
+  (flow2 RTL for liveness, rnreg for the chains, the insn uids for the original's picks) and sorts each differing
+  chain into busy (a different register before regrename: fix local-alloc or reload, not the order), tick (an
+  order or earlier-pick difference) or not renamed. A chain the original never renamed although ours does can sit
+  in a store that crossjumping (flow2, before regrename) shared between two arms: that store is its own block, so
+  its registers are the pre-rename ones and both arms must agree on them before regrename
+  (io-media-nvidia `nv_vplay_span.cc`, still parked).
   The same rotation took `nv_ps_stream_mpeg1_header.cc`'s `for (;;)` stuffing loop with a `break` from 165 to
   93, and a long plateau walk from there (two `__builtin_expect`s dropped, 38) and `if (ok) x = off; else x = 0;`
   for `x = ok ? off : 0` matched it. Two details of GCC 3.3's regrename.c for such replays: `do_replace` leaves the REG_DEAD notes naming the

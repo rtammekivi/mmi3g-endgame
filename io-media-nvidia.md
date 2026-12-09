@@ -110,6 +110,15 @@ type, for runs of three to five stores, up to 3000 variants a run) moved sevente
 `volatile` casts too): `nv_h264_dblk_frame.cc` 667, `nv_mc_chroma.cc` 824, `nv_ps_stream_parse_buffered.cc` 486,
 `nv_h264_dblk_filter_mbaff.cc` 2283, `nv_ts_parser_input.cc` 555, `nv_ipc_layer_acquire.cc` 414,
 `nv_cdda_configure.cc` 241, `nvma_surface_blit.cc` 328, and 1-9 fewer in nine others.
+h9 matched `nv_ts_put_audio.cc` (an r11 pin held over the assert call, C-BYTE-MATCH.md) and built a regrename
+replay over any draft (`out/wip/unpark-iom-h9/rno.py SRC FN`): it reads the `.26.flow2` RTL and the `.28.rnreg`
+chains, replays the picks (it reproduces the draft's own picks exactly for single-function files), takes the
+original's register per chain through the `-dp` insn uids and classifies each differing chain as busy (the
+original's register is live there in ours: a pre-rename difference), tick (free but older-ticked in ours: an
+order or earlier-pick difference) or not renamed. `--orders` tries every single-block move, `--skip` every
+dropped chain, `--vb N,M` prints candidates and ticks per chain. On the slice nearly every first differing chain
+is a pre-rename (local-alloc or reload) difference, not a block order: no single-block move takes more than 4 of
+39 differing chains off `nv_mpa_src_process.cc` or 23 of 51 off `nv_h264p_slice_data.cc`.
 
 ## Code shared with other binaries
 
@@ -613,6 +622,10 @@ type, for runs of three to five stores, up to 3000 variants a run) moved sevente
   h3 (217): the success-path release of the delivered buffer reads `vt` before clearing `m_pT` (`drop()`; under
   `-fno-strict-aliasing` sched2 can't hoist the load over the store), the other three releases keep the plain
   order (each one switched is 242-378).
+  h9 replay: the first differing chain (in regrename's order) is `nv_src_notify`'s address in the deliver-failure
+  arm, r6 in the original where ours takes r2: r1 and r2 were both unavailable there before renaming (the
+  original's next two picks, r7 and r10, follow from that alone). An r1-r7 pinned notify pointer at that site
+  gives 197-207.
   `FUN_080f0460` (first-frame probe and VBRI/Xing detect, `nv_mpa_src_probe.cc`, SjLj with a `new[]` holder): the
   flow and the 160-byte frame match, 437 of 608 halfwords are stack-slot and register choices. The original keeps
   `s + 0xbc` in a slot set right after the register call and builds `end` in registers before storing it; ours
@@ -2038,6 +2051,9 @@ type, for runs of three to five stores, up to 3000 variants a run) moved sevente
   r7; ours renames `pps` to r4 and reloads `p` from r11. Without `-frename-registers` ours also keeps r4. Replaying
   the `.rnreg` dump with r4 unavailable in block 0 gives the original's `pps` r6 and `sh` r7: the incoming r4
   stays live through the prologue block in the original (ours copies it to r11 at entry and frees it).
+  h9 replay: after block 0 the first differing chain is in the skip-run block (the `uses 228-1247` chain): the
+  original's r7 is busy in ours from a chain allocated to r7 before regrename, so local-alloc differs there too;
+  moving any single block changes at most 23 of the 51 differing chains.
   Prologue statement and `qp` operand permutations, a `pps` local, `*const p`, `#define c` and the `-f` sweep
   don't move it. What placed the rest: a `qp` local passed to the CABAC init, `for (;;) { if (aligned) break; }`
   for the alignment loop (both callee addresses hoisted), `for (int i = 0; i < run; i++)` for the skip run (`dt`
@@ -3054,6 +3070,12 @@ type, for runs of three to five stores, up to 3000 variants a run) moved sevente
   h7: in the tail block the original's `end` takes r0 over r14 (c's register, tick 0), so r0 still had tick 0 there:
   no chain before the tail was renamed into r0, where ours renames two (entry block and the `!title` arm). The
   tail inside the `!title` arm with the title arm jumping to it (`tail:` label) is 89, inside the title arm 182.
+  h9: the replay reproduces all 61 of the draft's picks; its tail and `a == 5` chains differ because the original
+  crossjumped the `*end` store before regrename (flow2), so `mov.l r1,@r0` at 0x8209414 is a block of its own whose
+  r1/r0 are never renamed. That needs `end` in r0 and the sum in r1 before regrename in both arms; ours has `end`
+  in r3 in both and the sum in r1 (tail) and r2 (`a == 5`). Nine `a == 5` tail spellings (an `e - c` local, the sum
+  in a local, `e -= c`, an `end` copy, r1/r0-pinned sum or `end`) and every `volatile` combination of `e`,
+  `start` and `end` (44-188) don't crossjump.
   SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
