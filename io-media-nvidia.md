@@ -1685,7 +1685,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked: `FUN_0818bac0`/`FUN_0818bce0` (`park/nv_dvd_vinfo.cc`, DVD video attributes: `mode` and the `v_format` address
   swap r11/r12, and the size-3 height else-branch doesn't share the `mov #0,r1` tail; 33 with an asm use of `mode`
   in case 1, which also keeps that case's `add r10,r8` out of the shared tail, 40 without; b28: the size-3 heights
-  as a `switch`, nested `if`s or `h != 0` first, one `v = &out->v` before the switch and `(int)mode` are 40-112). The hidden a_coding switch at
+  as a `switch`, nested `if`s or `h != 0` first, one `v = &out->v` before the switch and `(int)mode` are 40-112; m3: `FUN_0818bce0` 145 to 117 calling `m_12` through a local function pointer;
+  `-fno-if-conversion -fno-rename-registers` give it 112 but `FUN_0818bac0` 67). The hidden a_coding switch at
   0x818bee0 (labelled `FUN_0818bee4`) is `fo_acoding` in that file and needs a matched 0x818bce0.
 
 ## SPU, decoder base and audio format (0x818bfc0 on)

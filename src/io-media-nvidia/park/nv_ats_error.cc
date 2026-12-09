@@ -95,6 +95,7 @@ struct go_ats : go_b0, go_base {
 
 int go_ats::Error(unsigned int r)
 {
+    __typeof__(&go_cell_base) pf_go_cell_base = &go_cell_base;
     int hard = 0;
     switch (r) {
     case 0x8000001d:
@@ -128,7 +129,7 @@ int go_ats::Error(unsigned int r)
             int k = go_cell_skip(c, Flag(), 20);
             if (k == 0)
                 continue;
-            int lbn = go_cell_base(c) + k;
+            int lbn = pf_go_cell_base(c) + k;
             Stop();
             s = dvd()->sub()->check();
             unsigned int neg = (unsigned int)s >> 31;
@@ -167,7 +168,7 @@ int go_ats::Error(unsigned int r)
             void *c = go_cell_list(dvd()->info());
             int k = go_cell_skip(c, Flag(), d);
             if (k != 0)
-                return Seek(go_cell_base(c) + k);
+                return Seek(pf_go_cell_base(c) + k);
             Stop();
         }
     }

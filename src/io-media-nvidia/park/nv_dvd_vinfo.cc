@@ -118,6 +118,7 @@ aspect:
 int fo_mattr(void *self, W attr, unsigned mode, fo_out *out) __asm__("FUN_0818bce0");
 int fo_mattr(void *self, W attr, unsigned mode, fo_out *out)
 {
+    __typeof__(&m_12) pf_m_12 = &m_12;
     fo_vinfo *v = &out->v;
     switch (m_3(attr)) {
     case 0:
@@ -131,7 +132,7 @@ int fo_mattr(void *self, W attr, unsigned mode, fo_out *out)
         break;
     case 3:
         v->width = 352;
-        switch (m_12(attr)) {
+        switch (pf_m_12(attr)) {
         case 0:
             v->height = 240;
             break;
@@ -145,7 +146,7 @@ int fo_mattr(void *self, W attr, unsigned mode, fo_out *out)
     default:
         return 0;
     }
-    switch (m_12(attr)) {
+    switch (pf_m_12(attr)) {
     case 0:
         v->height = 480;
         break;
@@ -166,7 +167,7 @@ aspect:
     default:
         return 0;
     }
-    switch (m_12(attr)) {
+    switch (pf_m_12(attr)) {
     case 0:
         v->fps = 29.97f;
         break;

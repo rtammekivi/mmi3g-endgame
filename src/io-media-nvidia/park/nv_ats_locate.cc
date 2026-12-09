@@ -65,6 +65,7 @@ go_pgc *go_pgc_get(go_ats *a) __asm__("FUN_082145e0");
 
 int go_ats::Locate(int n, void *cells, int *lbn, int *a, int *b)
 {
+    __typeof__(&go_cells_has) pf_go_cells_has = &go_cells_has;
     *a = n;
     *b = 0;
     int base = go_cells_base(cells);
@@ -84,7 +85,7 @@ int go_ats::Locate(int n, void *cells, int *lbn, int *a, int *b)
         if (go_stream_mode(dvd()->stream(), Flag()) == 0) {
             if (changed) {
                 n = m;
-                if (go_cells_has(cells, zone) == 0)
+                if (pf_go_cells_has(cells, zone) == 0)
                     goto out;
                 *lbn = go_cells_lbn(cells, zone);
             }
@@ -96,7 +97,7 @@ int go_ats::Locate(int n, void *cells, int *lbn, int *a, int *b)
             if (go_cells_single(cells) != 0) {
                 if (changed) {
                     *a = m;
-                    if (go_cells_has(cells, zone) == 0)
+                    if (pf_go_cells_has(cells, zone) == 0)
                         goto out;
                     *lbn = go_cells_lbn(cells, zone);
                 } else {
