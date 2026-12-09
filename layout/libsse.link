@@ -34,10 +34,12 @@ object vec_mac2 .text 000135f0 0001363c
 object field_ptr_8c .text 00015924 00015952
 object field_ptr_100 .text 00015952 00015980
 object field_ptr_28 .text 0001602c 00016058
+object reset_limits .text 000162d8 0001632c
 object field_ptr_84 .text 00017544 00017574
 object vec_cmp .text 000197d4 00019828
 object call_30dc0 .text 000198cc 000198f8
 object clear_flags .text 00019ac4 00019ae0
+object clear_bufs .text 00019ae0 00019b40
 object init_state .text 0001a1f0 0001a228
 object field_ptr_64 .text 0001affc 0001b028
 object call_1f750 .text 0001c708 0001c734
