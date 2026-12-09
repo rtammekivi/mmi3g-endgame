@@ -724,22 +724,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   `len - 2`, an asm use of `p` after case 6's `sdp_deLen`, and the tail `if (len < off) return 0; switch (mode)
   ...; return 1;`. Left: case 4's `p + 6` is cse'd into r8 where the original adds 6 twice, case 6 keeps `p + off`
   in r9 and recomputes `+ 2`, and case 2's success `bf.s tail; add #2,r8` layout.
-- bt_muxSend (081f6a28): header written backwards with `((u8 *)f)[57 - n--]`, the original keeps `m` in r11, `dlci` in
-  r9 and the frame in r10 where ours swaps them (r10/r11/r9), and its block layout differs after the length bytes.
-  Declaration orders, `n` as ternary or `(len > 127) + 3`, and a `void *` frame parameter did not change it;
-  `-fno-cse-follow-jumps -fno-cse-skip-blocks` is 149 of 196 and still has the register swap. The original's address
-  and control bytes are if/else arms each storing `[57 - n--]` with `dlci` shifted in place (`shll2 r9` per arm, `or`
-  at the join); written that way (also `dlci = dlci << 2 | 3`) it is 167 plain, the swap unchanged.
-  Retry: the draft in out/wip/pss-bt2 is 196 plain, 149 with the cse flags; the asm-block search reaches 141 (an
-  `n` block after the length bytes) or 144 (`"+r"` on `dlci` at the top, which moves the frame to r9 but not to r10),
-  so the if/else-arm shape is still the thing to rebuild.
-  Round a21: 2 aligned lines (raw 4; out/wip/unpark-pss-a21/bt_muxSend.c, plain `-Os -fno-gcse`). Stores go
-  through `static inline unsigned char *at(void *f, int i)` (fold turns `B(f)[57 - n]` into `(f - n) + 57`), the
-  start is `c = 0; n = f->len > 127 ? 4 : 3;`, `len = f->len` is read once with the high-byte arm's `len << 1` and
-  the else arm's `| 1` byte reading `f->len` again (keeps the `mov.w @r1,r3; extu.w r3,r2` pair). Left: the join
-  after the length arms is `f->hlen = hl` then the crossjumped last byte store, ours the byte store first. The last
-  byte through a merged `v`/`i` local, `len` reused for it, `f->hlen` in each arm, a `hdr[]` field (MEM_EXPR alias),
-  `-fno-if-conversion2`/`-fno-reorder-blocks`/`-fno-thread-jumps` tried.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.

@@ -399,8 +399,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `register struct dev_hdr *p __asm__("r0") = &msg->h;` (io-media-nvidia `graph_devctl.c` set handlers).
 - **Indexed byte store kept as `@(r0,base)` (3.4)**: `((unsigned char *)f)[57 - n]` folds to `(f - n) + 57`
   (`sub; add #57; mov.b @rN`) where the original has `neg; add #57,r0; mov.b @(r0,r10)`. A
-  `static inline unsigned char *at(void *f, int i) { return (unsigned char *)f + i; }` keeps the index whole
-  (PSSBSSProcess bt_muxSend).
+  `static inline unsigned char *at(void *f, int i) { return (unsigned char *)f + i; }` keeps the index whole, and
+  so does an array field at offset 0 (`union { struct dl dl; unsigned char hdr[12]; } u;`, `f->u.hdr[57 - n]`).
+- **Two stores in a join that sched2 keeps in source order where the original swaps them (3.4)**: a store
+  through a `char *` has no MEM_EXPR, so it conflicts with every field store of the same base whatever the alias
+  sets. Written as an array field of the struct (`f->u.hdr[i]`), both MEMs carry COMPONENT_REFs of different
+  fields, `nonoverlapping_component_refs_p` drops the output dependence, and sched2 issues the store with the
+  longer address chain (`mov r10,r1; add #31,r1; mov.b r6,@r1`) first. A bitfield wrapper struct for the bytes
+  frees the order too but also stops the reload of a `char` field the original re-reads after the store
+  (PSSBSSProcess bt_muxSend: `f->hlen = hl` before the crossjumped last header byte).
 - **Blocking `R0_REGS` so `b`/`i` take `r3`/`r2` and a hoisted constant takes `r7` (2.95 SH-4)**: in indexed byte
   loops (`mov.b @(r0, rN)`), both base `b` and index `i` get `pref R0_REGS`; when the loaded byte is narrowed to
   `GENERAL_REGS` (`(unsigned char)b[i] == ' '`, local-allocated to `r1`), whichever of `b`/`i` allocates first takes
