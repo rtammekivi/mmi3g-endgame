@@ -1002,6 +1002,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   own fields conflict with everything while the pair outside it (a buffer's vtable load over the smart pointer's
   `m_pT = 0`) stays free to move (`nv_mpa_src_process.cc`, 126 to 0 together with dropping every sweep asm, found
   through its twin `nv_ac3_src_read.cc`, which has the same `: virtual` source class).
+  Its sibling `nv_mpa_src_speed.cc` went 74 to 0 once the twin search ran with registers masked (`MASKREG=1`,
+  `TH=0.5`): the matched `nv_cdda_demux_set_speed.cc` gave the store order of each constant arm and the
+  `mult * (...)` operand order, which put the multiplier load in `r0` off the shared field base. With the virtual
+  base an expected-false rounding test (`__builtin_expect(a != q * b, 0)`, out-of-line `q + 1`) finally held,
+  and the second speed read needed its own `float` local rather than reassigning the first.
 - **Narrow zero taken from a variable**: a byte store of `0` that the original makes with a fresh `mov #0` while
   ours loads a spilled variable's slot (`mov.b @(r0,r15),r7`) is cse's wider-mode lookup: the `SImode` zero's
   class is replaced by its canonical reg, which is the register that lives longest among those set to that zero. A

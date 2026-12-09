@@ -691,16 +691,11 @@ they wait for a separate agent with a fresh approach.
   `nv_mpa_src_start.cc` (start, 0x80ef3e0): the speed reset stores `xf4`, `xf8` plain, then `x100` through a
   `volatile long` cast, `xfc`, the speed and `x104` through `volatile` casts (the fields themselves not
   `volatile`).
+  `nv_mpa_src_speed.cc` (set speed, 0x80ef880): `cdx_demux::set_speed`'s body (`nv_cdda_demux_set_speed.cc`) with
+  a virtual base, `x100 * (...)` operand order, an expected-false rounding test and a second `float` local.
   `nv_mpa_src_process.cc` (process, 0x80efa20): `nv_ac3_src_read.cc`'s shape (`NV_FAILED` on every failure test,
   plain `release()`), strict aliasing with `NvMpaSrc : virtual NvA0` and `volatile` `speed`/`x104`.
   Parked in `src/io-media-nvidia/park/`:
-  **Hard-parked.** Rounds m3, m5, m6, m8, m9. `FUN_080ef880` (set speed, `nv_mpa_src_speed.cc`, 94): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before
-  the speed read. `x100` is stored before `xfc` in both constant arms and the rounding test is `a != q * b`; the
-  original keeps `x100 = q` inline and the `+ 1` out of line (`bf`), which `==` forms, expects, `a % b` and a
-  ternary don't give. m9: the draft was 79 over the whole span; the zero arm's stores as plain `x100, xf8, xf4,
-  xfc` give 74 (the best of 24 orders times plain, `volatile`, `long` and `volatile long` casts per store, with and
-  without a `"=z"` dummy; the original's arm keeps its own last store where ours crossjumps it into the one arm),
-  and per-store casts over the whole function change nothing.
   **Hard-parked.** Rounds h1, h2, h4, hp12. `FUN_080f0460` (first-frame probe and VBRI/Xing detect, `nv_mpa_src_probe.cc`, SjLj with a `new[]` holder): the
   flow and the 160-byte frame match, 437 of 608 halfwords are stack-slot and register choices. The original keeps
   `s + 0xbc` in a slot set right after the register call and builds `end` in registers before storing it; ours
