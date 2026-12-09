@@ -1,0 +1,11 @@
+== wait_medialauncher
+@half 1a60 1ad4
+	.long	select
+== read_medialauncher
+@half 1ca0 1d18
+	.long	memset
+	.long	ret
+	.long	read
+	.long	medialauncher_event
+	.long	hb_info
+@word 1d2c
