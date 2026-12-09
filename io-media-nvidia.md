@@ -13,7 +13,7 @@ than the entries below: `nv_ts_open.cc` 83, `nv_rm_mmap.cc` 95, `nv_file_stream.
 flag sweep after it moved none of the first four. h4 ran the greedy laundering sweep (to convergence) and a
 `volatile`-parameter sweep over the high-range drafts, then laundering of each parameter at entry and a round
 that drops one added asm line or adds/drops one `__builtin_expect` (both alternated with the greedy sweep):
-`nv_vp1_get.cc` 82, `nvma_rgb_surf_io.cc` 87/78, `nv_ps_stream_mpeg1_header.cc` 165, `nv_h264_cabac_cbf_cac.cc` 152,
+`nv_ps_stream_mpeg1_header.cc` 165, `nv_h264_cabac_cbf_cac.cc` 152,
 `nv_fs_file_seek.cc` 143, `nvrm_control.cc` 258/183, `nv_nav_spu.cc` 109, `nvma_subpic_upload.cc` 100,
 `nv_h264_cabac_cbf_luma.cc` 187, `nv_h264_mb_motion.cc` 167, `nv_ts_packet_parse.cc` 232, `nv_h264_nbr_c.cc` 348,
 `nv_netdir_enum.cc` 373, `nv_ps_src_put.cc` 385, `nv_mpa_src_probe.cc` 400, `nv_h264dec_pool_alloc.cc` 413,
@@ -1321,7 +1321,9 @@ layout, not stores on the other side of a call.
 - Left in asm: `FUN_081490a0`, `FUN_0814a5e0` (large). Parked in `park/`:
   `FUN_08149f40` (`nvma_subpic_upload.cc`, 129: `rect = &r` before the default rect's stores and `src += ...` in
   each arm give the original's frame and pitch/`ret` registers; left, `fourcc`/`rect`/`s` sit in r10/r8/r9 where
-  the original has r8/r9/r10; earlier, direct returns 299, a `const` pitch 328), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
+  the original has r8/r9/r10; earlier, direct returns 299, a `const` pitch 328; h5, 100: the entry picks now match; launders
+  of `fourcc`, `rect`, `s`, `src` at entry, the `ret` declaration place and the default arm's `ret` launder or order
+  don't move the arms' scheduling), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
   draft, frame 68 vs 52),
   `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation),
   `FUN_0814b2c0` (`nv_fifo_open.cc`: register renaming in the pushbuffer emits; only the first `NV_START` block's
@@ -1363,7 +1365,11 @@ layout, not stores on the other side of a call.
   off (original fifo r9, `s` r10, `rect` r11, `dev` r12, `st` r14; ours `s` r9 .. `st` r12, fifo r14) and the upload
   frame is 4 bytes short; declaration orders, the `bound` type, `int y0` and the address operand orders don't move it;
   h4, 87/78: a `"+m"` launder of `y0` spills it as the original does, but at @8 with the bound flag at @12, the
-  original's slots swapped), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill; m4: plain stores for the two
+  original's slots swapped; h5, 67/64: every callee-saved pick and the bound flag's slot match with no
+  `src`/`dst` launder at entry, one just before the `src +=`/`dst +=` in the copy arm, `fifo` laundered twice and
+  `ret` declared after `fifo`; left, the original's `y0` is a reload spill (stored through `@(r0,r15)` after the
+  bound flag's slot), ours keeps it in a register: a `"+m"` launder or `volatile` gives the slot before the flag's,
+  and `y0` types, declaration places and operand orders don't spill it), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill; m4: plain stores for the two
   `__typeof__` pointer stores 58-60), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy to r8; per-field
   copies 49 and a slot pointer local 59 are worse; m4: Ghidra's main-path-first order and `k = !(rec[1].queued <
   rec[0].queued)` 47-118, the draft without its `asm volatile` 47).
@@ -2250,7 +2256,9 @@ layout, not stores on the other side of a call.
   `a != cur` choosing the stream switch over the `f17` toggle and the `f17` success path inside `if (!e)` give the
   original layout; left are renames of the vtable/`this` copies at the virtual calls. `gn_f` as a macro 122 (125
   inline); swap and operand-flip sweeps find nothing that keeps the call order (102 swaps `gn_dec_reset` and
-  `gn_spu_set`); the `== 5` path as the enclosing `if` 134). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
+  `gn_spu_set`); the `== 5` path as the enclosing `if` 134; h5: without the `"+m"` launders `n` is a reload spill in the original's
+  4-byte frame (122, the draft keeps the 109 with the 8-byte frame), and from there an r0-r7 pin of each call result,
+  the `!= 5` arm as a `goto` target after the last return (133) and the `e != 0` return first (147) don't help). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
   `goto` to the tail call placed inside the `switch` after `default:` (`nv_nav_seek_ptt.cc`): regrename walks
   blocks in source order, and placed after the switch's renames r0 is no longer the oldest free register.
   Bookmark resume 0x820fb60, 0x8210f60 and the trace-macro functions 0x8210b60/0x8211dc0 are left in asm.
@@ -2543,7 +2551,9 @@ layout, not stores on the other side of a call.
 - `CNvH264PredVP1DXVA2` (vtable 0x82bf908) and `CNvH264PredVP1` (0x82bf9ac) derive from `ddsp_i`. A declared but
   undefined `virtual void key()` keeps the vtables and the inline `ddsp_i` dtor from being emitted. Cross-jumping a
   shared call site needed `ref = 0;` before the call. `decode` (`nv_vp1_dxva2_decode.cc`) needs its first stack
-  argument `const int x`, or the stack argument loads move ahead of the member stores.
+  argument `const int x`, or the stack argument loads move ahead of the member stores. `get` (`nv_vp1_get.cc`) takes
+  `nv_vp1_flush.cc`'s field types with the cmdbuf stores in its order after `b.idx`, `rc = 0` in an `else` arm and
+  `r` laundered after the need/lim block.
 - Parked in `park/`: `nv_vp1_dxva2_end.cc` (0x824e0c0: 72-byte stack struct load/store interleave;
   the `int` stores block the `int` field loads, all-`long` fields over-free the schedule (27) and a 1024-combination
   int/long sweep of the used fields bottoms out at 21; b26: the struct as `int a[18]` or an `int[18]` local 26;
@@ -2554,13 +2564,7 @@ layout, not stores on the other side of a call.
   `c2, c3, c1`, put `c` in r7 like the original (local-alloc then has a fourth register live and `c` loses r3);
   left are the header's address registers and the ring updates after it; `long` ring fields, `c = p`
   placement, an `hd_hdr` overlay, the `ring[3]` order and every order of the `c1`/`c2`/`c3` declarations and
-  stores don't help), `nv_vp1_get.cc` (0x82515e0, 159: one extra saved register, ours keeps `this + idx * 36` live for the base load;
-  h3: `(char *)this + 12 + idx * 36` spellings, `unsigned idx` and an `avail` local (Ghidra's) don't help;
-  `*const`, `ring + idx`, the avail test and cmdbuf field orders don't help; h4, 91: `r` laundered after its
-  computation (stops the `this + idx * 36` cse, saved registers and frame match) and the failure test as
-  `__builtin_expect(!hd_ok(rc), 0)` (the original's success path falls through), 82 after the sweeps; left, `idx` and `avail`/`rc` swap
-  r10/r8 and ours loads a second zero for the `hist` stores where the original reuses `rc`'s register; the
-  need/lim declaration and assignment orders, a chained `hist` zeroing and `hist[i] = rc` don't help). Eight large spill-heavy functions are left in asm.
+  stores don't help). Eight large spill-heavy functions are left in asm.
 - `nv_vp1_dxva2_slice.cc` (0x824e820): the 0x360-byte slice record is a packed struct written through a
   `put16(unsigned char *, unsigned short)` helper, except the first `top` store, which is a plain packed field
   assignment; `o--; o->cnt++` for the repeat path and a separate `int i` per loop.
@@ -2906,7 +2910,7 @@ layout, not stores on the other side of a call.
 - A sub-struct base (`this + 0x33c`) that the original recomputes after a call where ours keeps it live from the
   entry: each failure site is its own `return fail(...)` rather than a shared `goto fail` (`nv_vplay_load.cc`).
 - Parked in `park/`: `nv_vplay_find.cc`
-  (`FUN_08207440`, 140) and `nv_vplay_span.cc` (`FUN_08209340`, 94) (path loop register allocation; the original loads `ctl`'s vptr
+  (`FUN_08207440`, 140) and `nv_vplay_span.cc` (`FUN_08209340`, 84) (path loop register allocation; the original loads `ctl`'s vptr
   right after `ctl()`, which a C-style vtable local reproduces with the first 40 insns, but only in a single-exit form
   that is 16 halfwords short (116); with the separate `a == 5` return it is 183-188; the name
   builders are `void` and the check takes three arguments, as their definitions). h4: `e` is a `volatile`
@@ -2914,7 +2918,11 @@ layout, not stores on the other side of a call.
   the separate `a == 5` return gives the frame and the first 0x4e bytes (112); `*volatile` on `start` and `end` too
   gives 94 but loads `start` early. Left: the title and `a == 5` arms don't crossjump their `*start` and `*end`
   stores into the shared tails (the original reaches them with `start` in r2 and the sum in r1, and keeps `r15 + 64`
-  in r9 across the `a == 5` calls); `*end` spellings and dropping `-fno-strict-aliasing` don't move it. SjLj ctors and seven large functions are left in asm.
+  in r9 across the `a == 5` calls); `*end` spellings and dropping `-fno-strict-aliasing` don't move it. h5, 84 (a
+  576-variant sweep of the arm shapes): only `e` and `end` `volatile`, the `!d->title` arm first and each `*start +=`
+  with the length in a local first. Left: the original crossjumps both title arms into one `*start` store through
+  r2 (ours reloads `start` into r0 in the `!title` arm, so the stores already differ before regrename) and the
+  `a == 5` arm into the `*end` store; `*start = len + *start`, `*start += len()` and an `e - c` local are worse. SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
   `return 0` comes after the `try`/`catch`. Inside the `try` g++ expands the cleanup before the result move and the
