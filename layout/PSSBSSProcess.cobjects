@@ -4853,6 +4853,7 @@
 081df11c src/PSSBSSProcess/sdap_sendRequest.c
 081df21c src/PSSBSSProcess/sdap_nextRecord.c .rodata=08386620
 081df4b4 src/PSSBSSProcess/sdap_sendNext.c
+081df560 src/PSSBSSProcess/sdap_event.c
 081dfe88 src/PSSBSSProcess/sppcrd_slotReset.c
 081dfea4 src/PSSBSSProcess/sppcrd_init.c
 081dff38 src/PSSBSSProcess/sppcrd_deinit.c

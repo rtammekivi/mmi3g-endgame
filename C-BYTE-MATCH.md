@@ -123,7 +123,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Callee-saved registers rotated over several loop variables**: one index reused by two loops, or one pointer
   reused by two walks, sums their references and live ranges into one pseudo and moves it up global's priority
   order; give each loop its own variable (`event_routes.c`: `k`/`n` and `s`/`p`, 78 to 0, with the in-place
-  `add #64` on the non-`const` parameter).
+  `add #64` on the non-`const` parameter). Splitting only one of a pair can also swap the two registers back: a
+  pre-pass loop written with `p`/`q` gives the main loop's `p`/`q` each other's registers, and with its own `u`
+  for the match (keeping `p`) they come out right (MergePlugin_SplitWords, 24 to 8 aligned lines).
 - **A `ret` spilled where ours keeps a callee-saved register**: look for a value the original keeps in a callee-saved
   register over the same calls and give it a variable. `room = 0x200 - rawlen;` recomputed in a branch (ours
   tested `0x200 - rawlen` inline) took the register and spilled `ret` to the original's slot (PDI_ParseLines).
@@ -498,6 +500,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `enum` fields bring the lost order back: SapDrv_Process needed `p = d` after the `d == 0` test for the `bt.s` slot
   copy, then `enum` `state` (loaded before the `int` event zero stores) and `enum` `sub.f04` (stored before the
   `int` `ev2.f04`) for the two orders the copy and the source order got wrong.
+  A parameter's field loaded ahead of the zero stores into an address-taken local struct (`mov.l @r4,r2` right
+  after the register saves, before `ev.type = 0`) means the stored field is an `enum` (sdap_event's `ev.type`).
 - **The same constant loaded twice into one register**: `mov #1,r1; mov.l r1,@(16,r2); ...; mov.l @r1,r1;
   mov.l r1,@(24,r2); mov #1,r1; mov.l r1,@(28,r2)`, where ours loads `1` once into its own register for both
   stores, is one local reused for every value stored: `v = 1; o->state = v; v = *h; o->handle = v; v = 1;
@@ -1946,6 +1950,21 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   __asm__ volatile ("" : : "r" (x));` right after the assignment. Without it the caller's copy merges with the
   inline's spilled local; a use after the call instead gives it a callee-saved register (sNetAccess_WriteCallback,
   73 to 2 halfwords, with the zero-initialiser order found by moving each statement once).
+- **Global array of structs indexed by a parameter** (`conns[idx].f` with a `mul.l` per block): fields the original
+  reaches as `mov.w #off,r0; mov.l @(r0,rC)` through an element base `rC` are still written `conns[idx].f`; cse
+  rebases the indexed address onto a `c = &conns[idx]` pseudo, while `c->f` legitimizes to `add #124; @(28,r)` and
+  lets sched2 swap two field accesses that the shared `r0` chain keeps in order. Use `c` only where the original
+  adds a small offset to the base (`mov r9,r8; add #4,r8` for `&c->link`). A field address built as `base + off`
+  then `add #4` (ours one `base+4` pool constant) is a pointer set before a call and its field taken after it:
+  combine does not fold across the call (sdap_event).
+- **A loop counter's `mov #0` at the top of a block, ahead of calls**, with the zero stores in between loading a
+  fresh `mov #0`: a plain `for (i = 0; ...)` inside the later `if`; ce3 moves the one-insn `i = 0` into the test
+  block and sched2 hoists it over the calls. An `i = 0;` written early lets cse take it for the zero stores. A
+  counter the original keeps in the same register as another loop's is one variable for both (sdap_event).
+- **Switch case bodies laid out in another order than the value tests**: bodies follow source order, so a `case
+  2:` body before `case 4:` in the layout is written first; the case-value compare tree does not change.
+- **`mov #-8; tst r2,r1` on a sign-extended byte, then `extu.b` for a `switch (x & 7)`**: `*(unsigned char *)p &
+  ~7` and `switch (*(unsigned char *)p & 7)`; a `char` field with `& 0xf8` gives `and #248` (sdap_event).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
