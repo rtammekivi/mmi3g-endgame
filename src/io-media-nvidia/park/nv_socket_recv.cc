@@ -61,6 +61,7 @@ int nv_socket_recv(NvSocket *s, char *buf, unsigned *len, int peek) __asm__("FUN
 int nv_socket_recv(NvSocket *s, char *buf, unsigned *len, int peek)
 {
     int flags = peek ? 2 : 0;
+    __asm__ volatile ("" : : "r" (len));
     unsigned n = *len;
     unsigned got = 0;
     if (!peek) {
