@@ -425,6 +425,8 @@
   Now 4153: `SkipBlankLines`' `other > 0` block stores in two identical arms (`if (nl == 0) {stores} else {stores}
   break;`), so `find_and_verify_loops` no longer moves it and flow2 merges the arms; any test there scores the same.
   A `goto` to a label at the loop body's end (`continue; brk: ...; break;`) is threaded or merged before loop.c.
+  Now 4159: its `'\n'` case sets `cr = 0` before `wait = 1` (with `cr = 0` last, crossjumping shared the `cr++`
+  case's store and jump); the `SkipBlankLines` stretch now matches.
   Tried without gain:
   - The entry. The original stores `buf` (`mov.l r6,@(28,r14)`) in a `bra` delay slot before the moved `return -2`
     block. The `goto` forms of the NULL/size checks all compile the same as ours.

@@ -1407,8 +1407,8 @@ static __inline__ void PDI_SkipBlankLines(char *buf, int fill, char **pos, int *
                 case '\n':
                     if (cr == 1) {
                         nl++;
-                        wait = 1;
                         cr = 0;
+                        wait = 1;
                     }
                     break;
                 case '\t':
