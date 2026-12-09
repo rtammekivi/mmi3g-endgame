@@ -920,6 +920,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   both arms in the `bf.s` slot) needed the ack length and status as two packed enums in a `struct PscAck` and the
   frame flag as `*(_Bool *)&f[0x209]`, written first in the mismatch arm (5 aligned lines to 0, after 144 store
   orders of the char form). A call adds only anti dependences (cost 0) on the stores before it.
+- **Spill store ordered by an indirect byte store**: a spill of a variable's home pseudo carries the variable as its
+  MEM_EXPR, so `nonoverlapping_memrefs_p` separates it from a store whose MEM_EXPR is another decl (`cs[0] = x`),
+  not from one through a pointer (`pcs[0] = x`, which conflicts and chains the spill after it). That chain raised
+  the priority of `slot`'s address load over the memset address in Psc_UrcPpbl's prologue; `pcs = cs; cs[0] =
+  empty[0]; memset(pcs + 1, ...)` matched (6 aligned lines to 0).
 - **Two independent loads issued in the wrong order**: with equal priority, rank_for_schedule prefers the insn with
   more forward dependences before falling back to insn order, and a load counts an anti dependence on every later
   store it may alias. An `int` array element loaded next to frame stores of `int` locals gains those stores and

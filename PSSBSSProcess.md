@@ -949,28 +949,6 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   identical but has no `add #-8` before it would give the stub: a 6-argument call right after another one has none
   (the deferred pop cancels the push; seen with the sms1 call written after the Cnmi call), but that leaves two
   `jsr`s.
-- Psc_UrcPpbl (081855d4, C in out/wip/pss-high-r5): 16 halfwords, prologue order only: the original loads the memset
-  address into r9 before computing and spilling `slot = d+0x94`, and stores the spill after the `cs[0]` byte. The
-  `slot` assignment at every position before the `(` parse (plain or through a block-local) is 16 or worse (after
-  `pcs[0] = ...` `slot` takes r10 and `pcs` spills), a `__typeof__(memset) *` local changes nothing, and one
-  occupy/asm-use block search (r0-r2, r8-r10) gets 14 (`Psc_UrcPpbl_occ.c`).
-  Retry (unpark-pss-b6): no `slot` local (`d->slot.code` twice, 202) and `slot` from a `static __inline__` getter
-  (205 or 16) don't give the late spill.
-  Retry (unpark-pss-b13): the sched2 dump gives the `slot` spill store an output dependence on the `cs[0]` byte
-  store with priority 52 against 51. `const` on `d`, `p`, `status` and `slot`, `char cs[10] = ""` (198) and `slot`
-  set after the cs/raw inits (191-205) don't.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing
-  (6 aligned lines).
-  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
-  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
-  Retry (unpark-pss-b22): `slot = &d->slot` written inside a call argument or an assignment before the parse (each
-  argument of both memsets and of GPhoneParse_Char, the `pcs`/`praw` stores) is 6-23 aligned lines, and the
-  `cs[0]`/`raw[0]` stores inside the memset arguments (one, the other or both) stay at 6.
-  Retry (unpark-pss-b28): Mds_UrcCusd's direct `raw[0] = empty[0]; memset(raw + 1, ...)` without the `pcs`/`praw`
-  pointers is 21-58 against 6.
-  Retry (unpark-pss-b34, out/wip/unpark-pss-b34/upv): the pool order follows the schedule. `slot = &d->slot` after
-  `pcs[0]` with `register char *pcs __asm__("r10")` gives the late spill store but loads 0x94 late (8); hard-register
-  memset pointer and `s0` copies are 6-19.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
