@@ -158,6 +158,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   in any order of the four init stores stays at 192 (other pins r1-r7 too). The `NvTraceInit` placement-new init
   (`nv_file_dvd_auth_open.cc`'s) matches the trace block (185); left are the `&a`/`&b` spill words and, before
   `nv_parse_id`, the original's `sp + 64` base for the `-1` call-site store where ours folds it to `@(r0,r15)`.
+  Both unfolded bases mean r0 was busy there: `reload_combine` folds `rX = K; rX += sp; @(d,rX)` into
+  `@(r0,r15)` only while r0 is free. An r0-pinned `-1` for the failure stores (`register int m __asm__("r0") = -1;
+  b = m; a = m;`) gives the original's failure block exactly (`0xbc` bases in r13 and r0, `-1` in r12) but 212
+  overall: the message block still reads `a` through the spilled `&a` (0xd8) where the original loads it from its
+  home at `sp + 0x9c` (and `b` through 0xdc). Orders of the `m` stores stay at 211+. Empty-asm dummies (r0-r3,
+  r13, r14, spans up to 25 statements) give 183 at best with a real shape; a dummy in r14 defined at the start of
+  the `nv_sem_count` then-arm and used in the else arm after `m.arg[1]` (live uninitialized over the else arm)
+  gives 165 with the pool in place, so a value the original keeps in r14 there is missing.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -215,6 +223,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   assignment of `t`, an initializer, `t.set(...)` or `nv_rect_make` is 431-563.
   `bool` for the mixer's `dirty` byte (its own alias set) gives 110, `short`/`int` 368+, a `long` `mode` 105,
   `t` as an anonymous struct type 440; `throw()` or `int`/`void` on any one callee stays at 105.
+  Empty-asm dummy chains (r0-r3, r14, def/use pairs up to 10 statements apart over the whole body), the
+  `NvTraceInit` trace init and the sink/profiler calls as real virtuals (any `int`/`void` mix) stay at 99 or worse.
   On the 99 draft `throw()` or `int`/`void` on any one callee and an empty then-arm on any one test stay at 99.
   A second local to mix the two drafts (`fill` zeroed after the mixer store and `fill2` for the conditional
   set and the render call, either zero-initialised or copied from `fill`, early or late) gives 175 or 425; a
@@ -827,6 +837,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `(char *)d + 96` cast (111) or stored right after the `memset` (120).
   `cdb[0]` through an r4-pinned pointer (with or without an asm launder, 111-112) or an r4-pinned copy of `d` (88)
   don't either.
+  Empty-asm dummy chains in r0-r7 over every statement pair up to 8 apart give 85 at best (all inside the
+  no-callback trace arm), the source as C++ stays at 88, and the sense bytes read into locals in any order
+  (`int`, `unsigned`, `unsigned char`) give 88-90.
 - `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 181 of 544 halfwords,
   ~46 register-normalized instructions, from 234/~80): the hoisted `this + 60/67/80/112` spill slots now match.
   The parameter is `self0`, copied to `self` after `int n, ok, good, r;` at the top, which moves `self`'s pseudo
