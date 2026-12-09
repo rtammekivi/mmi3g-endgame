@@ -1037,6 +1037,13 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   sSMS_/sDeviceData_/sPhonebook_CreateSysCallName (matched, same calls) keep `ret` on the frame only because r8-r13
   all hold values; here four values need callee-saved registers, so the original's r12/r13 saves still point at two
   more.
+  Retry (unpark-pss-b29, out/wip/unpark-pss-b29/DA_vcExport_Encode_strcat.c, 9): with plain (non-volatile) `ret`
+  and `max`, two uninitialised hard-register dummies `register int kr12 __asm__("r12"), kr13 __asm__("r13");` used
+  by `__asm__ ("" : : "r" (kr12));` and `(kr13)` before the `return` give the saves, and with r8-r13 taken `ret`
+  and `max` spill to the original's frame slots; an asm use of `dst` before the first strlen puts dst/src in
+  r10/r11. Left: the original stores `ret` through r0 in the init, the owner and the src arms (ours r1) and lets
+  the `self == 0` arm fall through. ret types (long, unsigned, short, char), `ret = 0` as a statement, the first two
+  tests merged with `||` and `return (int)ret` stay at 9.
 - sDA_BssOppWrite_callDataComposeFunc (080bbde8, C in out/wip/pssl3, 57 halfwords): register allocation only; the
   `ret`, first-list and second-list locals rotate through r9/r10/r11 against the original. Retry (out/wip/unpark-pss-b):
   without the draft's `asm ("" : "+r" (da))` it is 32 aligned lines: ours then keeps `da + 64` in r13 and spills
