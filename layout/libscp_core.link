@@ -247,6 +247,7 @@ object cfg_lookup2 .text 0000c438 0000c490
 object node_free .text 0000c834 0000c888
 object cdm_throwmsg .text 0000c96c 0000c9fc
 object list3_freeall .text 0000df2c 0000df90
+object chain_append .text 0000e320 0000e3a0
 object configmgr_get .text 0000f6f8 0000f938
 object configmgr_deletekey .text 0000ff98 00010008
 object configmgr_freestringarray .text 0001017c 000101e4
@@ -271,6 +272,7 @@ object locked_op .text 00017948 000179c0
 object locked_free .text 000179c0 00017a38
 object tcpcom .text 00017a38 000180b4
 object memmgr .text 000180b4 0001887c
+object monitorsvc_setcomstatus .text 00018b84 00018c04 .rodata 00043d50 00043dc8
 object sssmonitor_gcftext .text 000191dc 00019240 .rodata 00044164 0004416c
 object sssmonitor_gethandle .text 0001ef2c 0001ef68
 object sssmonitor_write .text 0001f8c0 0001f91c
