@@ -2,6 +2,8 @@
 #include <string.h>
 #include "img.h"
 
+__SRCVERSION("$IQ: decode.c,v 1.12 $");
+
 struct decoder {
     img_decode_callouts_t callouts;
     img_t img;

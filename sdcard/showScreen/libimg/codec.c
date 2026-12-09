@@ -3,6 +3,8 @@
 #include <string.h>
 #include "img.h"
 
+__SRCVERSION("$IQ: codec.c,v 1.7 $");
+
 static struct codec *codec_create_and_link(img_lib_t ilib, const char *exts, const char *mimes)
 {
     struct codec *c;
