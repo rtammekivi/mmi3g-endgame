@@ -57,8 +57,16 @@ generated from the firmware file.
   `need` reaches `r4` only in global's pass 1: pass 0 skips `r4` because `mem` (it conflicts) prefers it, and `end`
   now takes `r8` first. Left: the original loads `p->first` into a local `r1` and `*off` into `r7`, so `b`/`cur` sit
   in `r6`/`r3`; ours keeps `n` in `r3`, `*off` in local `r1`, `b`/`cur` in `r7`/`r6`. Also the join (`ret` and `c`
-  coalesce in `r2`, no copy), the grow path's `*ref = blk + 12` (cse folds it to `bp + 28`, the original adds 12 to
-  the base register; the earlier draft too) and the prologue zeros. Ruled out this round: all 720 orders of that
+  coalesce in `r2`, no copy) and the prologue zeros. The grow path's `*ref = blk + 12` matches as `c = (char *)blk;
+  c += 12; *ref = c;` (cse folded `blk + 12` to `bp + 28`); with `c += 12; *ref = c;` in the search arm and `char *c
+  = NULL;` it is the draft (dl.py 218/281 of 298 against 217/280; ours 302 lines). Ruled out this round (from that
+  draft or the one before): `p->first` and `*off` in named locals (`first`, `o`) in every order of the six
+  statements, each with the loop's `n` shared, coalesced into `g` (`g = b->next; if (g == 0) ...`) or a fresh local
+  (600 variants, none above 217: a separate loop `n` frees a register and `best` leaves `@(40,r14)`); the caller as
+  `b = Find(); c = (char *)b;` with stores through `b` and `b->ref = ref`; `return mem;`/`blk`/`bp` for the early
+  return. A `char *ret = NULL;` declared first with one `return ret;` (`if (mem == NULL) {} else {...}`) gives the
+  original's prologue (`mov #1,r1`, the three zero stores through `r0`) but `ret` crosses the calls and takes a
+  frame slot (frame 52, 169/242); declared after `blk` it keeps the frame but loses the prologue. Earlier: all 720 orders of that
   block's six statements with `n` or a fresh local for `p->first` and `g` or a fresh one for the first gap (best
   227/273); the caller as `b = Find(); c = b`, `c = Find(); b = c`, `c = (char *)b` in the block, `*ref = (char *)b
   + 12`, each with the four null forms, `return cand;`/`ret = cand;` and `char *c = NULL;` (the caller's shape never

@@ -167,7 +167,7 @@ void *MemMgr_Malloc(void *mem, unsigned int size, void **ref)
     unsigned int need, n;
     MemPool *q;
     MemPool *nx;
-    char *c;
+    char *c = NULL;
 
     if (mem == NULL)
         return NULL;
@@ -185,8 +185,10 @@ void *MemMgr_Malloc(void *mem, unsigned int size, void **ref)
             ((MemBlock *)c)->next = 0;
             ((MemBlock *)c)->size = need - 12;
             blk = (MemBlock *)c;
-            if (ref != NULL)
-                *ref = c + 12;
+            if (ref != NULL) {
+                c += 12;
+                *ref = c;
+            }
             blk->ref = ref;
         }
         nx = q->next;
@@ -212,8 +214,11 @@ void *MemMgr_Malloc(void *mem, unsigned int size, void **ref)
                     bp->first = 0;
                     blk = (MemBlock *)bp->base;
                     blk->size = need - 12;
-                    if (ref != NULL)
-                        *ref = (char *)blk + 12;
+                    if (ref != NULL) {
+                        c = (char *)blk;
+                        c += 12;
+                        *ref = c;
+                    }
                     blk->ref = ref;
                     q->next = bp;
                     boff = 16;
