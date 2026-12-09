@@ -523,6 +523,8 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   against the mask's 2 over 94), so the mask is rematerialised and every register after it shifts. 25 needs a local
   `lim = 25` set after `cutoff` (a plain constant is not hoisted); a `mask` local, an asm use of it (too strong:
   it outranks `acc`/`flags`), `%` for the limit, inline is*/toupper helpers and the loop/cse flags don't fix the mask.
+  Round a33 (out/wip/unpark-pss-a33/AT_strtoul-goto.c): a goto loop (no loop notes) keeps the in-loop udiv
+  address reload like the original but loses the mask/25 hoists, 153 raw.
 - RcCtrl_GcfMsgMgr_Event_ServiceConnectCB (0811c974, first draft in out/wip/unpark-a3, 6 halfwords short, 48
   opcode blocks off): a `do { mutex; switch (closing); switch (state) } while (state)` loop over 17 states, with
   sRcCtrl_GetServiceDataPtrByName and RcCtrl_CopyRcModel inlined. The local RcModel is copied from an all-zero
@@ -754,6 +756,7 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   `r = q + 3` in r13 and computes `&bt_glob.aclMtu` before the call (a `g = &bt_glob` pointer, `T *const` and a
   `(q, r)` helper don't change it). The flag sweep is no closer.
   Round a5: flag and `__builtin_expect` sweeps with the header diff applied stay above the stored draft.
+  Round a33: pk.py shows the original reloading the le16_get address where ours keeps it in a register; not fixed.
 - bt_hciReqFind (081ec3c4): the inlined request compare keeps its result in r0 and loads both type bytes before
   extending them; ours keeps the result in r2, if-converts `a->f28 == b->f28` to `movt` and orders the cases
   differently.
@@ -850,6 +853,8 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   Round a22 (out/wip/unpark-pss-a22/sdp_reqValid.c, `-DV=n`): case 4 written as a nested success arm, `&p[6]`,
   a block-local `q = p + 6`, and `off = 6` with `p + off` keep the shared `p + 6` (31-33 by out/wip/unpark-pss-a22/al.py's
   aligned count, 161 raw); the cse path flags and `-fno-delete-null-pointer-checks` don't change it either.
+  Round a33: callers declare `unsigned char nattr`, but the firmware's `extu.w` makes `unsigned short hdr` right;
+  no rewrite closer.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
