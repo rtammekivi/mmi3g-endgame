@@ -1530,12 +1530,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `__attribute__((__packed__))` as in the SDK. `nv_socket_recv.cc` loads `int fd = s->fd;` first for the peek
   arm and reads `s->fd` inside `while (n)`: gcse's load PRE then gives the entry copy and the back-edge reload, and
   the `recv` address lands ahead of the `n` test; the peek arm returns `0x8000004e` for `EAGAIN`, else
-  `0x8000000a`. Parked in `park/`: `FUN_0816e5c0` (`nv_socket_send.cc`, 2 of 80: `int fd = s->fd;` before the
-  branch, `if (n) for (;;) { ...; if (!n) break; fd = s->fd; }`, the errno test `__builtin_expect(..., 1)`, the
-  flag from a `bool oob` as `oob ? 1 : 0`; left: the `send` address load sits after the `n` test where the original
-  has it before (gcse inserts it on the split entry edge). recv's `while (n) { send(s->fd, ...) }` shape gives 35
-  here with or without the draft's flags: with no other use of the entry `fd`, its load is dead and the loop
-  rotates without it; `goto` loops, `if (n)`/`do`/block wrappers and `-fno-gcse` don't move it)).
+  `0x8000000a`. `nv_socket_send_buf.cc` (`FUN_0816e5c0`) loads `int fd = s->fd;` before the branch, calls `send`
+  through a local function pointer (its address loaded ahead of the `n` test), tests `__builtin_expect(n != 0, 1)`
+  and ends the `for (;;)` body with `fd = s->fd; continue;`.
   `nv_socket_select_lists.cc` (0x816efc0) passes a second copy of each fd to `std::max` (`int t = fd; maxfd =
   std::max(t, maxfd);`).
 

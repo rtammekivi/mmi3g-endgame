@@ -2316,6 +2316,10 @@ each other's frame slots) went with `int i, j;` declared at the top, which its n
   pool. Compare the multiset of pool words each side loads, resolving our relocations to addresses
   (io-media-nvidia's TOC getter: 54 to 2 with the constant and crossjumping back on).
 
+- **A callee address loaded before the loop's entry test** where ours loads it after (gcse placing it on the
+  split entry edge): call through a local function pointer set before the test (`int (*snd)(...) = send;`); a
+  trailing `continue;` in the `for (;;)` body and `__builtin_expect(n != 0, 1)` on the entry test then fixed the
+  rest (io-media-nvidia `nv_socket_send_buf.cc`, 2 to 0).
 - **Case order**: `case` bodies are emitted in source order whatever the decision tree tests first, and the
   order moves register allocation in the whole function. Read it off the original's body layout (the targets of
   the decision tree's `bt`s, sorted by address; a case whose body is only a crossjumped tail has no position). A
