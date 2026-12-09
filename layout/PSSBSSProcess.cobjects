@@ -52,6 +52,7 @@
 0804d3bc src/PSSBSSProcess/sVCard_OppObject_Trigger.c
 0804d42c src/PSSBSSProcess/sVCard_Action_PullComplete.c
 0804d518 src/PSSBSSProcess/sVCard_Action_PullStart.c
+0804dc58 src/PSSBSSProcess/VCard_GcfMsgMgr_Call_RecvGetDataCB.c
 0804e000 src/PSSBSSProcess/VCard_GcfMsgMgr_Call_RecvAcceptCB.c
 0804e1c8 src/PSSBSSProcess/VCard_DASetEventDestination_Call.c
 0804e30c src/PSSBSSProcess/sVCard_DASetEventDest_callDataCompFunc.c
@@ -1219,6 +1220,7 @@
 080b9cf4 src/PSSBSSProcess/DataAccess_SCResponse_BssIrmcAbortCB.c
 080b9dcc src/PSSBSSProcess/DataAccess_SCResponse_BssPBFTPAbortCB.c
 080b9ea4 src/PSSBSSProcess/DataAccess_SCResponse_BssPBAPAbortCB.c
+080b9f7c src/PSSBSSProcess/DataAccess_SCResponse_BssServiceWriteCB.c
 080ba1a0 src/PSSBSSProcess/DataAccess_Handle_IrmcEvntCB.c
 080ba200 src/PSSBSSProcess/DataAccess_Handle_FBusEvntCB.c
 080ba29c src/PSSBSSProcess/DataAccess_Phonebook_OppEvntPullCB.c

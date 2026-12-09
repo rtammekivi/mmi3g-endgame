@@ -437,8 +437,31 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Conditional increment vs `+=`**: `n += (x == 7);` schedules the load of `x` before the increment of `n`, but `if (x == 7) n++;` schedules it after (sPhone_Callback's call-count loop).
 - **Store left in a branch's delay slot**: a frame store the original puts in the `bf.s` slot after a field test is
   issued after the test's load, so sched2 must be free to sink it: an `&x` local whose type shares the field's alias
-  set (`int empty` against an `unsigned` state) keeps it ahead of the load; `long empty` lets it sink
+  set (`int empty` against an `unsigned` state) keeps it ahead of the load; `long empty` lets it sink. With an alias
+  set 0 load the store goes after the load in the source (`int t = *(T *)((char *)vc + k); empty = 1; if (t & 1)`)
   (VCard_GcfMsgMgr_Call_RecvGetDataCB).
+- **Constant for a spilled variable issued early**: a spill slot has a fresh alias set, so its store never orders
+  against a field load and the constant feeding it gets a low priority (ours issues `mov #5,r2` after an
+  independent `mov r8,r0`). A load in alias set 0 (a `may_alias` typedef) conflicts with every store before it,
+  the spill store included, which puts the constant on the load's chain. The extra dependents it also gives to
+  other frame stores can then win a tie against an earlier load: a `may_alias` type on that load too (anti
+  dependences to the later stores) restores the order (VCard_GcfMsgMgr_Call_RecvGetDataCB: the state word and
+  `ctx->maxLen`).
+- **Zero stores issued after a constant store the original puts last**: frame struct stores (`ev.a = 0; ev.b = 0;`)
+  that sched2 issues after `ev.type = 3` because the type store's register is reused for the callback address load
+  get that load's priority with a `may_alias` type on the zeroed fields: they then conflict with the callback and
+  userdata loads. The zero register that cse took from `ctx->error` lands in r2 once `ev.type = 3` comes first in
+  the source (its constant occupies r1). The `r4 = &ev` / `r0 = m` argument moves came out in the original's order
+  only with the callback declared `int (*)(...)`, its result unused (DataAccess_SCResponse_BssServiceWriteCB).
+- **Zero-filled local copied with `memcpy` from .rodata**: a `memcpy(local, d_xxx, N)` from an all-zero constant at
+  function entry is a struct with a `char` array initialised from a string, `struct { char s[96]; } m = {""};`
+  (a string is never "mostly zeros", so the constructor goes to the constant pool); `char m[96] = ""` is a byte
+  copy and a `memset` (sPCtrl_Connect).
+- **Two separate `mov #0` registers storing adjacent frame words** at entry are one 8-byte field (`long long`) set
+  to 0: the DImode move uses a register pair (bt_hciInitSeq's request struct).
+- **Check a crossjumped tail's callee**: a `bra` into another arm's call where ours shares the error tail means the
+  call is that arm's function: the unhandled-service message goes through `CDispatcher_SendInfo2Router`, not
+  `SendError2Router` (DataAccess_SCResponse_BssServiceWriteCB, pool word at the target).
 - **Field offset in a register other than r0**: `mov.w 0xf0,r1; mov r8,r0; mov #1,r2; mov.l @(r0,r1),r1` (the base
   copied into r0, the offset in r1) is `register int k __asm__ ("r1") = 0xf0; if (*(unsigned *)((char *)m + k) & 1)`.
   An `__asm__ ("" : "=r" (k) : "0" (0xf0) : "r0")` gives the same registers, but the asm sits between the offset load
