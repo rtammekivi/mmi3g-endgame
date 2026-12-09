@@ -549,11 +549,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `s + 0xbc` in a slot set right after the register call and builds `end` in registers before storing it; ours
   builds `end` in its slot. `end` before `pos` fixes the frame size; a `len` local, a data local, `const`, and
   `*const` pointers don't help.
-  `FUN_080f01c0` (ID3 header size, `nv_mpa_src_id3.cc`): 28 lines of renames. The original stores the 0 of
-  `return 0` and the caught `e` through one shared `mov.l r1,@(48,r15)`; ours keeps 0 in r14 so the catch path
-  gets its own store (`r` set in both arms, `int &e`, a local `r = 0`, an `int` length don't help).
-  `register int r __asm__ ("r1") = 0; __asm__ ("" : "+r" (r)); return r;` gives the shared store and the original
-  literal pool, but 20 lines of `-frename-registers` choices are left (r10/r5/r6/r2/r14/r9 against r11/r14/r4/r5/r3/r10).
   In a `do`/`while` body, `if (NV_FAILED(r)) continue;` and `if (!NV_FAILED(r)) { ... }` swap two call-saved
   registers (get rate, `nv_mpa_src_rate.cc`).
   `FUN_080f1040` (frame header parse, `nv_mpa_hdr_parse.cc`, SjLj `nv_parse` reads into bitfields, then the table
@@ -955,8 +950,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_h264_mb_start.cc`, `nvma_layer_surf_poll.cc`, `nv_timer_create.cc` and the ftyp/bpcc reads, and brought
   `nvma_vip_next.cc` to 9. Compiler flags (-O1/-O3/-Os and 29 `-fno-*`) don't move it.
 - Swept over the drafts from `FUN_080e9260` on: dropping each `__builtin_expect` (alone, all, all but one),
-  adding one with 0 or 1 to each `if`/`while` (start, qwords, Parse, header, ID3, TS process), and runs of empty
-  `asm volatile` at each statement (audio, ID3, idx seek, open title). Only
+  adding one with 0 or 1 to each `if`/`while` (start, qwords, Parse, header, TS process), and runs of empty
+  `asm volatile` at each statement (audio, idx seek, open title). Only
   `mp4_track_dec_config.cc`, `nv_ps_stream_seq_header.cc` and `nv_ipc_zoom.cc` moved (all matched); the others
   keep their counts.
 - Swept again over every draft from `FUN_080e9260` on (all but the AVI parser): runs of 1-8 empty `asm volatile`
@@ -1008,8 +1003,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   around `len +=` is 5-29, with an r8-r14 dummy before or after `nv_bq_get` 18-62. qwords: `Need`'s address chain
   takes r8 (unticked) where the original has r2; r8-r13 dummy pairs across `Need` are 85 or more. TS process: the
   Parse block's zero (r11 in the original) and the fail-call registers stay. set_param: the original computes
-  `this + 64` in the head and again in each predecessor of the join (PRE-like); with `-fgcse` on it is 73. ID3:
-  test inversions and expect forms are 26 or worse. A single `-f`/`-fno-` flag over every draft (none reach 0):
+  `this + 64` in the head and again in each predecessor of the join (PRE-like); with `-fgcse` on it is 73. A single `-f`/`-fno-` flag over every draft (none reach 0):
   `-fno-gcse` PS src put 410 to 312 and render-mgr output 567 to 503, `-fno-cse-skip-blocks` ASF parser seek 98
   to 82, `-fno-crossjumping` IOD read 145 to 106, `-fno-if-conversion` PES 480 to 427, `-fno-cprop-registers` TS
   open 279 to 257, `-fforce-addr` layer acquire 469 to 428 and ASF src read 1384 to 1278, `-fno-strict-aliasing`

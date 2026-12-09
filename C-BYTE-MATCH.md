@@ -1561,6 +1561,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   use) where ours keeps it in a register is live across a later throwing call. A callback that branches back to the
   next test (`bra` to the `x0` load) is `if (a) f(n); if (b) g(n);`, not `else if` (io-media-nvidia
   `nv_trace_vprint.cc`).
+- **One return slot store for the try's success and the catch**: when the original stores the `0` of the success
+  return and the caught value through one `mov.l rN,@(k,r15)` and ours keeps the 0 in a call-saved register with its
+  own store, the success path falls out of the `try` and returns after it: `try { ...; *size = n + 10; } catch (int
+  e) { return e; } return 0;` (io-media-nvidia `nv_mpa_src_id3.cc`, 26 to 0; a pinned `r1` zero only got 20 lines).
 - **Nothrow libc import under its own name**: a hand `extern "C" int vsprintf(...) throw();` still gets a call-site
   store (the builtin's declaration wins); `int nv_vsprintf(...) throw() __asm__("vsprintf");` keeps it nothrow and
   links to the import (io-media-nvidia `nv_trace_vprint.cc`).

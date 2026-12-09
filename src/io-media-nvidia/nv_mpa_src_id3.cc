@@ -35,8 +35,8 @@ int nv_mpa_id3_size(NvMpaSrc *s, unsigned long long *size)
             return 1;
         fs_bits_skip(&s->rd, 16);
         *size = nv_mpa_id3_len(s) + 10;
-        return 0;
     } catch (int e) {
         return e;
     }
+    return 0;
 }
