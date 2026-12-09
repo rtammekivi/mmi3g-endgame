@@ -254,6 +254,15 @@ others. Not retried this round: MD5Transform (one basic block), sppch_init (no d
 (tti_canon, io_write, tti_edit), sVCardDyn_PDIParser_PropertyCallback and SMS_GcfMsgMgr_Call_DownloadCB (not
 written), sml_SetCredData and the `add #-8` trio.
 
+Round a29 (out/wip/unpark-pss-a29: lt.py, greedy.py over list.txt) swept `long`/`int` and an enum on every integer
+declaration of every draft from the start of this list to bt_scoConnRequest (fields read or stored, locals,
+parameters, and the fields of included headers the draft names), then greedily combined the winners. No match;
+gains: sDataAccess_Common_RespCB 478 to 462 `diff --minimal` lines (`long type` in `struct DataAccess`, `long id` in
+`DA_call`), sPhone_GcfMsgMgr_Call_DiagExecuteCB 173 to 164 aligned, sPhonebook_BckGrndDwnldStorage 491 to 484,
+DataAccess_Init 106 to 104; drafts in that dir. The aligned-line score (difflib) swings on long functions: the
+RespCB change reads 1336 to 759 with the same 1518 raw halfwords. GRemoteCtrl_Process, bt_hciEventIn (a18 header
+copies), NetAccess_Init, PhoneCtrl_Init and the WBXML decoder compile standalone and did not move.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -386,6 +395,12 @@ written), sml_SetCredData and the `add #-8` trio.
   class's first register is the one used last, and `ret` lives to the return), so `ret` stays live into the loop and
   `a`/`i` take r10/r12 for r9/r11. The 24 setup orders, cse path lengths 1-6, the cse flags and `ret`/`acquired`
   zeroed per branch don't change it.
+  Round a29: `i = 0` joins the qty of `ret`'s zero, and `make_regs_eqv` keeps `ret` canonical because its last use
+  (the return) is the latest, so the compare reads `ret` wherever `ret = 0` is on cse's path. A second result
+  variable, a block-scoped `r` (assigned or returned), early returns, `ret` set only per branch (the compare then
+  takes `acquired`'s zero, 200 halfwords), `i` set before `ret`, an r9-pinned `ret` (then `acquired`), asm-hidden
+  zeros for `i` or `ret`, `"+r"`/`"+m"` asms ending `ret`'s equivalence, and path lengths 1-3 or
+  `-fno-cse-skip-blocks` with all 24 setup orders (103+) don't give `i` its own zero.
 - VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours
@@ -595,6 +610,12 @@ written), sml_SetCredData and the `add #-8` trio.
   from one local struct with the `MsgQueueStatus`; in the original those three are probably spill slots, see
   C-BYTE-MATCH.md) but allocates the port pointer and `rxq` pointer (r12/r13 in the
   original, swapped here) and the `rb` pointer (r10) differently; declaration orders of the pointers don't change it.
+  Round a29 rewrite (out/wip/unpark-pss-a29/sNetAccess_RecvSermuxPorts.c, 70 raw, 34 aligned): plain `i`, `port`
+  and `qp` locals (spill slots 12/16/20) give the rotated loop; `s = &n->sermux` with `s->port[i + 1]` gives the
+  `n + 0x3d4` then `+ 60` giv base with offsets 32/68; `avail` is in a sub-struct at 0x38 read through `ri =
+  &(*qp)->info` (`add #56; @(8)`); `rb`/`len` in r10/r9 with `rb` set before `qp`. Left: the `n->rxq[i]` giv (4
+  refs over 73 insns) loses to `qp` (3 over 19) and is spilled where the original spills `qp`. `q = *qp` and
+  statement orders, `__builtin_expect` on every test, the type sweep and a flag-pair sweep don't move it.
 - sNetAccess_ProcessThread (08151344, 1768 bytes, draft out/wip/unpark-pss-a9/sNetAccess_ProcessThread.c, 222
   aligned lines, 654 of 886 halfwords): the loop is the house `while (running != 0 && err == 0)`, the rx check
   calls GetTickCount before `if (rx->used > 15 || now - rx->tick > 99)`, the locals are declared without

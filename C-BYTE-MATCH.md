@@ -1271,6 +1271,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   where ours loads straight into the callee-saved register is `T *d = NULL;`, the test on `*handle == NULL` and
   `d = *handle;` in the else, with fields past the displacement range written `d->t.x` (the legitimized base gives
   `@(0,r8)` for offset 0; a `t = &d->t` pointer gives `@r8`) (StarRec_ANS_Decoder_DeInit).
+- **`add #56; mov.l @(8,r1)` for a field at 0x40**: SImode legitimizing splits an offset as `off & ~60`, which gives
+  `add #64; @(0,r)`; a split at another point is a sub-struct read through a pointer local (`ri = &q->info;
+  ri->avail` with `info` at 0x38) (sNetAccess_RecvSermuxPorts).
 - **Register copy of a pointer that cse should have dropped**: `mov r1,r3` with the old register reused right after
   is a copy `p = last;` whose source variable changes later (`last = e->next; p->next = last;`): cse keeps the
   older register as class head and substitutes it for every use of a plain copy, then deletes the copy. When the
