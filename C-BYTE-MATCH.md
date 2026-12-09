@@ -1754,6 +1754,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   where the source stores the constant 0 is an inlined `if (r < 0) return r; f->mode = 0; return 0;`. cse reuses
   the known-zero sign value for the 0, which keeps combine from folding to `cmp/pz`; the single-exit form
   `if (r >= 0) { f->mode = mode; r = 0; } return r;` gets jump-threaded instead (`nv_file_stdio_read.cc`).
+  A `shld` sign test of a later result can also come from the inline `NV_FAILED` on an earlier test, whose `-31`
+  cse carries over: a draft with a plain `err < 0` there and asm uses stacked by sweeps sat at 15, while the
+  plain form with `NV_FAILED` on both tests matched (io-media-nvidia `nvdec_base2_assign.cc`).
 - **Live-length crossover via nested `do { } while (0)` (GCC 2.95 `-O2`)**: when two variables both appear in a block
   and the one with fewer refs (`r_a < r_b`) has a shorter live length (`L_a < L_b`), wrapping that block in deeply
   nested `do { } while (0)` blocks adds the same `+K` to both ref counts until `(r_a + K)/L_a > (r_b + K)/L_b`,
