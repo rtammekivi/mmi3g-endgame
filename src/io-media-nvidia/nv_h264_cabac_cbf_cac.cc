@@ -70,16 +70,15 @@ struct ga_parser {
 };
 
 int ga_decision(ga_parser *p, int ctx) __asm__("FUN_081d99c0");
-int ga_is_inter(int t) __asm__("FUN_0824da40");
 
 int ga_cbf_chroma_ac(ga_parser *p, int n, int k) __asm__("FUN_081da840");
 
-int ga_cbf_chroma_ac(ga_parser *p, const int n0, int k)
+int ga_cbf_chroma_ac(ga_parser *p, int n0, int k)
 {
     register const int n __asm__("r8") = n0;
     ga_ctx *c = &p->c;
     int flag = (*c->x72 >> 8) & 1;
-    int a, b;
+    int a, b, ia, ib;
     if (c->mbaff) {
         int x = n & 1;
         int y = (n >> 1) & 1;
@@ -94,21 +93,25 @@ int ga_cbf_chroma_ac(ga_parser *p, const int n0, int k)
             A = c->nb.top;
             ia0 = y;
         }
-        int ia = ia0 * 2 | (x ^ 1);
+        ia = ia0 * 2 | (x ^ 1);
+        __asm__ ("" : "+r" (A), "+r" (ia));
+        __asm__ ("" : "+r" (A), "+r" (ia));
+        __asm__ ("" : "+r" (A), "+r" (ia));
+        __asm__ ("" : "+r" (ia));
+        __asm__ ("" : "+r" (ia));
+        __asm__ ("" : "+r" (ia));
         if (y == 0) {
             int cur = c->nb.top;
             ga_mb *m = c->nb.mbs;
             B = cur & -2;
             int f = m[cur].field;
-            if (__builtin_expect(!!((~f & cur & 1) == 0), 1))
+            if ((~f & cur & 1) == 0)
                 { B = c->nb.b | (1 ^ (f & m[c->nb.b].field & ~cur)); }
         } else
             { B = c->nb.top; }
-        int ib = n ^ 2;
-        __asm__ volatile ("" : : "r" (ib));
-        __asm__ ("" : "+r" (ib));
+        ib = n ^ 2;
         if (A >= 0) {
-            ga_mb *ma = &c->nb.mbs[A];
+            ga_mb *m0 = c->nb.mbs; ga_mb *ma = (ga_mb *)(A * 112 + (int)m0);
             if (c->blks[ma->blk].flags & 8)
                 { a = 0; }
             else if (c->infos[ma->blk].type == 25)
@@ -121,7 +124,6 @@ int ga_cbf_chroma_ac(ga_parser *p, const int n0, int k)
             { a = flag; }
         if (B >= 0) {
             ga_mb *mb = &c->nb.mbs[B];
-            __asm__ volatile ("" : : "r" (mb));
             if (c->blks[mb->blk].flags & 8)
                 { b = 0; }
             else if (c->infos[mb->blk].type == 25)
@@ -134,7 +136,7 @@ int ga_cbf_chroma_ac(ga_parser *p, const int n0, int k)
             { b = flag; }
     } else {
         int ia = n ^ 1;
-        int ib = n ^ 2;
+        ib = n ^ 2;
         if (n & 1)
             { a = c->nb.cur->ac[ia][k]; }
         else if (c->nb.a >= 0)
