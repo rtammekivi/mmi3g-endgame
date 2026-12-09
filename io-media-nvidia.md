@@ -368,20 +368,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   original branches on twice (`r >= 0 || r == 0x80000013`) is `if (__builtin_expect(r < 0, 0) && r != X) {
   error(r); return 0; } return 1;`; the `||` forms go branch-free or re-store the call site. The data `int r` is
   declared at the top (its slot then sits below the exception pointer's), the command branch keeps its own.
-- `FUN_080e3b40` (source process, `src/io-media-nvidia/park/nv_src_process.cc`): a member of `NvSrcN : NvSrcBaseN,
-  NvSrcHostN` with `Poll`/`Eos`/`Error` inlines, 10 of 496 halfwords. `poll` takes the buffer (`Poll(ptr.get())`),
-  `nv_src_stop` is `void`, and the EOS block jumps (`goto stop`) into the error block's stop/release tail. The
-  callees are the common file API: `nv_ev_tell(ev, unsigned long long *pos)` and `nv_ev_read(ev, 0x800ULL, buf,
-  unsigned long long *got)`, so the EOS test is `r == 0x8000001c && got == 0` on a 64-bit `got` (the two-word test
-  with its T join that the old `rd.more`/`rd.len` draft could not get). Without other help that is 29; an r7
-  dummy set by an `asm volatile` after the read and used in the error arm (from the old draft) gives 10. Left: the
-  `Error` call address (r8 in the original, ours r7), the `ptr->len` store register (r7, ours r4) and the EOS
-  block's `this + 124`/vt/`eos` registers (r7/r0/r2, ours r0/r2/r8). The dummy in r1-r6, its use in the EOS block,
-  before the `len` store or after `Error`, `!got`, `got == 0` first and an expect on the error test stay at 10 or
-  worse. Its bigger sibling `FUN_080e52e0` shares the block and stays in asm.
-  The read is `fr_rd_get_data(d, int, int, void *, long long *)` (`nv_file_dir_read.cc`): that form, a signed
-  `nv_ev_tell`, a `bool` return, a nested EOS test, `int`/`long`/pointer types for the `NvBuf` fields and
-  expects on any one or two conditions stay at 10 (`int nv_src_stop` 76, a `goto out` single exit 314).
 - NV video queue (`nv_vqueue_*.cc`): the real `<string>` with `-nostdinc` turns `if (NV_FAILED(r)) return r;` into
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
@@ -420,10 +406,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - A pair-move sweep (every block of every draft above from `FUN_08083f20` on, window 6, the capture functions per
   function under `-ffunction-sections`) moved only video configure and the capture `cc60` (above) by moves that keep
   the original's order; the other gains reorder calls against the asm (render frame, worker idle 397, capture
-  `cbc0`/`cc60`/`ce60`) or the frame (NEDL ctor). Source process, cdda open, the PES parsers, port alloc, event
+  `cbc0`/`cc60`/`ce60`) or the frame (NEDL ctor). Cdda open, the PES parsers, port alloc, event
   routes, frame done and the probe (1221, moves across the switch) don't move. For the 2.95 event routes `register`
-  on any local or `g` changes nothing and a plain `g` gives 78; for source process an `else` on the success tail or
-  the poll release stays at 13 and a duplicated stop/release tail in the EOS block gives 55; for frame done `fill`
+  on any local or `g` changes nothing and a plain `g` gives 78; for frame done `fill`
   set by an `if`/`else` or a ternary gives 425 or more.
 - `FUN_080e9260` (TS open/probe, `src/io-media-nvidia/park/nv_ts_open.cc`): flow decoded, ~490 lines off; the original
   puts the first `open()` success path out of line and hoists `-31` into r9. `NV_FAILED` on every test gives exactly
@@ -865,7 +850,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   speed, `src/io-media-nvidia/park/nv_dmx_src_set_speed.cc`): `this` in r8, `this + 72` in r9 and the `this + 0xa7c`
   step base in r10 before the `f < 0` branch in the original; ours computes the base late. A `long long *` step local
   fixes the prologue but loses the split base. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 348 of 560 halfwords with the source's
-  `-fno-strict-aliasing`): a sibling of `FUN_080e3b40`;
+  `-fno-strict-aliasing`): a sibling of `nv_src_process.cc`;
   the flow is decoded (put the held `pa`/`pb` buffers, the trick-play `step` from `len * 90 / (rate / 8000)` and the
   speed, the `skip` countdown, the backward/forward `find` loops against `t * 9 / 100`, then the demux). The NvPtrs
   need `get()` (the original keeps `&pa`/`&pb` in r9) and the ctl calls go through host inlines. Left: the original
