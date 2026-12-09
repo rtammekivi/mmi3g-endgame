@@ -33,6 +33,7 @@ object field_ptr_8c .text 00015924 00015952
 object field_ptr_100 .text 00015952 00015980
 object field_ptr_28 .text 0001602c 00016058
 object field_ptr_84 .text 00017544 00017574
+object vec_cmp .text 000197d4 00019828
 object call_30dc0 .text 000198cc 000198f8
 object clear_flags .text 00019ac4 00019ae0
 object field_ptr_64 .text 0001affc 0001b028
@@ -43,7 +44,9 @@ object mask_test .text 0001f16c 0001f194
 object mstream .text 0001f9f4 0001fecc
 object table_lookup .text 00020b7c 00020bb4 .rodata 0003b1b4 0003b1f4
 object numeric .text 00020bb4 00020c5c
+object release_box .text 00024a28 00024ac8
 object deref_call .text 00025d10 00025d40
+object release_box2 .text 000269fc 00026a4c
 object mempool .text 00026b80 00026f34
 object memarray .text 00026f34 000270f4
 object call_27180 .text 000272d0 00027308
@@ -55,6 +58,7 @@ object field_ptr_5c .text 0002a420 0002a44c
 object field_ptr_21c .text 0002b408 0002b438
 object field_ptr_2c .text 0002e4b4 0002e4e0
 object field_ptr_168 .text 0002f7c8 0002f7f8
+object vec_mag2 .text 00030a24 00030a74
 object copy_complex .text 00030b1c 00030b50
 object fill_float .text 00030d40 00030d64
 object vec_sum .text 00030e4c 00030e94
