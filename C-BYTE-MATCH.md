@@ -1035,6 +1035,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   wins the tie; a `long *` (or enum) array drops them and lets the other load go first. Moving the loads in the
   source changes nothing (SMS_GcfMsgMgr_Call_DownloadCB's storage list, `-fsched-verbose=6` lists each insn's
   dependents). The same type on a struct's list let a field store pass an element load (GetPropertiesCB).
+- **Zero stores to locals in the wrong order**: the stores that clear a helper's out-parameters (`value = 0; len =
+  0; ...`, each through its own address register) chain only within one alias set (`int` and `unsigned int` share
+  one; `long`, `unsigned long` and each `enum` have their own), and the chain sets their priorities in sched2. The
+  greg dump shows the source order (which store reuses which reload register); when the registers match and only
+  the issue order differs, sweep the locals' types, not their order. DeviceData_Init's `unsigned long len` and
+  `int proto` gave 12 halfwords; `unsigned int len`, `int val` and an `enum` for `proto` matched.
 - **Array base loaded before a call, indexed after it**: `@(r0,rN)` with the base in a callee-saved register loaded
   in the `jsr` slot and the call result moved to r2 is `l = ctx->list; r = f(x); if (l[i] == r)`. Written as
   `ctx->list[i] == f(x)` the base-plus-index add is expanded before the call, and combine never merges across a call,
