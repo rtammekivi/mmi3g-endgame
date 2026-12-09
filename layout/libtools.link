@@ -533,6 +533,9 @@ object src_queue_ctl .text 00023ec4 00023f94
 object src_setparam .text 000240e8 00024148
 object src_open .text 000244e0 00024598
 object src_queue .text 00024b94 00025124
+object ident_verbose .text 000261f4 0002621c .data 00081de8 00081dec
+object ident_str .text 00026294 00026346 .bss 0009277c 00092784
+object ident_str2key .text 000263b8 000263f4
 object bitarray .text 00029268 00029400
 object crypto .text 00029400 000294c8 .data 00081e00 00081f00 .bss 00093284 00093384
 object dynarray .text 000294c8 0002971c
