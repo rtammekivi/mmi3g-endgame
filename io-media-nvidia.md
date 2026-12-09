@@ -919,6 +919,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   trace-init blocks and the sink `vt[13]` call through r1 (original r13). The FPGA key is `if (fpga) { r =
   dvd_fpga_key(...); if (NV_SUCCEEDED(r)) d->auth = 1; }` (the original's `not; shld`, 46 to 44); direct
   `nv_trace_obj` stores, `t` outside the guard, `*const d`, a `vt` local, `bool fpga` and a `const` key don't help.
+  Register-normalized it is 2 instructions off (one pool load order); the rest is regrename ticks from the second
+  trace-init block on (`.rnreg`: blocks 3/7/11/15/19 are the five inits). `else if (r == 1)`, an expect on it, the
+  fpga trace after the flag, an empty then-arm for `NV_SUCCEEDED`, a `fail:`/`fail_x:` label tail for the three
+  error returns (163-195 normalized) and a `goto noenc` tail (1 normalized, 73 raw) don't give the original's picks.
 - CSS authentication (`dvd_auth_title.cc`) takes `DvdDrive *const d`.
 - More CNvCss idioms: test errors as `(unsigned)r >> 31`; declare callees `int` when the result is ignored; put key
   pointers in a local right before the call; `NvAtapi::Command` as a real virtual (slot 6) rather than a
