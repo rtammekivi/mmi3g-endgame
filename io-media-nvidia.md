@@ -151,6 +151,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   blocks (330+). The strip loop as an inlined `static inline` helper gives the loop-top copy (`mov r8,r11`) but
   then all three calls share it and the loop's `p` moves to r0 (77); the third-call block as an inline does
   nothing.
+  Separate pointer variables for the `?` split, the strip loop and the post-loop `p` (all seven mixes, with and
+  without the flag) give 27 at best (`q` for the split, with the flag) and up to 355.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is
@@ -178,6 +180,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   places, the 33-flag sweep, the prototypes other units use (`unsigned` ids for `nv_parse_id`, an `unsigned`
   `nv_sem_count`, an `int` `nedl_signal`), `__builtin_expect` on any one or two of the 11 conditions, and
   `int`/`void` on every callee and vtable slot (at best 233, `void nv_queue_put`).
+  The spill-slot words: at greg both `&a`/`&b` reloads use an `sp + 0xbc` base (in r0 and r2), and postreload
+  folds them into `mov.w 0xd8/0xdc,r0; @(r0,r15)`; the original's first base reload is in r13, which that fold
+  can't use, so the difference is reload's register choice there (its extra pool words shift every later
+  literal). `a = b = -1` and the other orders of the two `-1` stores change nothing; adding or dropping `throw()`
+  or `int`/`void` on any one callee gives 219 at best (`void nv_sem_unget`).
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -193,6 +200,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The callee prototypes agree with their matched definitions (`nv_video_cfg_init` has `Init`'s ABI).
   The pair-move sweep's best moves (`m498`/`m3e8` past the `Init` calls, 980; then `m49c` and the `m3b0` zeros,
   470 for C2 alone) give a 108-byte frame where the original has 104, so they are not kept.
+  One shared `unsigned i` for any two or all three init loops gives 1164-1194.
   The first real difference is the `nv_rect_state` ctor call at +0x394: by regrename the original's call address
   sat in r0 before renaming (a `void` call, so it moved to r5) and the following 0x3bc constant renamed into r0;
   ours has the two the other way round. Ours also has one more insn (`mov #0,r2`) before the first pool, which
@@ -231,6 +239,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   zero, on the `x0` or the guard's `1`, the guard as `bool`/`signed char`/a byte of a `long long`, `t->size` as
   the `_Znaj` argument, a size local, `return t` inside the `if`, a caller-side `t` local and `!nv_trace_guard`
   stay at 13-27; none of them leaves such a copy.
+  The `vip` start test as a nested `if` with an `int r`, a scoped `nv_trace *t`, an expect, an empty `else` arm
+  stay at 13; passing the result as a fourth print argument gives 30, and `throw()` or `int`/`void` on any one
+  callee 13 or worse.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
   `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
   sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first
@@ -248,6 +259,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `int`/`void` on every callee and vtable slot stays at 105 or worse.
   The bar rects as struct copies (`nv_rect a = *nv_rect_state_a(...)`) give the same `memcpy` code; `sub` by struct
   assignment of `t`, an initializer, `t.set(...)` or `nv_rect_make` is 431-563.
+  `bool` for the mixer's `dirty` byte (its own alias set) gives 110, `short`/`int` 368+, a `long` `mode` 105,
+  `t` as an anonymous struct type 440; `throw()` or `int`/`void` on any one callee stays at 105.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
