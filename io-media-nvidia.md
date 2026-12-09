@@ -501,10 +501,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and its `cmp/pz` as the original. Left: `r` in r11 and the `this + 64` base in r10 (the original the other way
   round), and the fill stores scheduled differently. An `int r` result variable in the inline with an asm launder
   before its `return` gives 43 but the same swap; an expect sweep over all five tests, an r10-pinned `r` and
-  `__asm__ volatile ("")` forms don't help. Four empty volatile asms at the head of the success path (one to three
-  don't) and an r0 occupation pin from the allocation to the length stores swap them (17); left are the fill pointer
-  in r12 against r11, its `@(12)`/`@(4)` stores in the other order (statement order and splitting the pin don't
-  move them) and the unlock tails' call registers.
+  `__asm__ volatile ("")` forms don't help. The swap is global's priority order: `this + 64` (9 refs over 79
+  insns) narrowly outranks `r`, and five empty volatile asms at the head of the success path lengthen its range
+  enough (four with no pin don't; 46 to 18, no pins). An empty volatile asm between the length and data stores with
+  `pos` before `data` in the source gives the original's store order (17). Left: regrename only, the fill pointer
+  in r12 against r11 and the unlock tails' call registers; void/int over add_ref, release, lock and unlock (16
+  combinations) and all 24 fill-store orders don't move them. In `-dn` the fill pointer's chain (r1 before
+  renaming) takes r11 as the lowest free register with tick 0, so the original either had a rename into r11
+  earlier (a copy cprop later deleted) or the pointer's pseudo in r11 before regrename.
   `CBuffersFixed::get` (`FUN_08106bc0`) and `CBuffersReference::get` (`cbuffers_ref_get.cc`) match as the client
   file's inline get: `pos` stored before `size`, and `ref` cleared as `*(char **)&e->ref` so the store keeps its
   place after `x36`.
