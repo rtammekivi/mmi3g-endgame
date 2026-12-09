@@ -132,6 +132,8 @@ object vec_sum .text 00030e4c 00030e94
 object fill_one .text 00030e94 00030eb4
 object pool_init .text 00030f80 00030fec
 object get_word .text 00031044 00031060
+object transform_copy .text 000311c4 00031258
+object transform_load .text 00031258 000312e8
 object slot_free .text 00031428 0003147c .bss 0003edc0 0003eec0
 object mask_b .text 000316a8 000316e8
 object libgcc .text 0003314c 00033180 .rodata 0003d950 0003d950 .data 0003eafc 0003eb04
