@@ -322,6 +322,11 @@ scratch register, view pointer re-store). Its `greedy.py` (aligned score with `A
 combines asm-use insertion, adjacent non-call swaps, asm-use drops and label-after-return moves; it took
 StarRec_utf8vsnprintf to 19 and sppch_chEvent to 55 (entries below).
 
+Round hp16 (out/wip/unpark-hp16: `twins.py` compares opcode sequences, literals masked, with `MASKREG=1` registers
+and immediates too) ran every hard-parked entry against every function in the binary. MD5Transform was sml_auth.c's
+matched copy (now in C); the other hits are known siblings (GsmSia_InitSeqDone for Hfp15_InitSeqDone at 0.62, no
+push-then-`bra` stub in it; DataBase_AddNewPhonebookEntries at 0.62) or below 0.55.
+
 Round a29 (out/wip/unpark-pss-a29: lt.py, greedy.py over list.txt) swept `long`/`int` and an enum on every integer
 declaration of every draft from the start of this list to bt_scoConnRequest (fields read or stored, locals,
 parameters, and the fields of included headers the draft names), then greedily combined the winners. No match;
@@ -841,7 +846,7 @@ it scored nothing; it was not started this round.
   before the read-line body behind a `bra` from the entry, swaps `ret` and the AddGCFAddr value between r9/r10, puts
   `mov #1,r8` in TimerInit's `jsr` slot with r8 as the zero register, orders the expect's spill stores differently
   and reloads `c` from its slot through a shared `mov.l @(r0,r14),r0` on the `c < 0` return.
-- **Hard-parked.** Rounds b17, b18, b19, b20, b22, b23, b24, b27, b37. Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b22/Mds_PbDecodeUcs2.c, 33 aligned lines): `"80"` (strstr `"FFFF"` then
+- **Hard-parked.** Rounds b17, b18, b19, b20, b22, b23, b24, b27, b37, hp16. Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b22/Mds_PbDecodeUcs2.c, 33 aligned lines): `"80"` (strstr `"FFFF"` then
   FUN_08046bc4, else gsm0_To_utf8), `"81"`/`"82"` (malloc `len / 2`, hex decode, Mds_PbDecodeUcs2Ext with base
   `buf[2] << 7` or the u16 at `buf + 2`) and a gsm0_To_utf8 fallback, each a `static __inline__` helper; strncmp's
   address is cse'd into r12. The original keeps in r8, out r9, len r10, max r11, copies `in` to r12 (and `out` to
@@ -879,6 +884,8 @@ it scored nothing; it was not started this round.
   Mds_Dec81's last store moves it (33 to 30).
   Retry (unpark-pss-b37): greedy asm uses, adjacent non-call swaps and asm-use drops over all four functions find
   the same 30 and nothing below it.
+  Round hp16: Dec80 written out in the `"80"` arm of the b37 draft (`s = in` copy, `len` the outer variable, no
+  inline) is 106: the cse'd strncmp address moves and `len` is still copied.
 - **Hard-parked.** Rounds b20, b23, b24, hp4. SieHfp_UrcCpin (08189f54, C in out/wip/unpark-pss-b20/SieHfp_UrcCpin.c): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
