@@ -1453,6 +1453,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the `return K` block is ce3 (IF-CASE-1) hoisting that block, which needs it to end in a jump: the search loop's
   hit leaves with `goto found;` to a `return f(...)` written after `return K;`. `-fno-gcse` then lets the call
   there reuse the loop's hoisted callee register (dvd_css_disc_key.cc).
+- **A shared `return K` block that sits inside a loop**: loop.c (`find_and_verify_loops`) moves the arm of `if (c)
+  return K;` out of its loop to the end of the function, and crossjumping keeps the copy with the highest block
+  index, so the merged block lands at the end. Kept in the loop between the store arm and the latch (`bt ret; ...;
+  bra latch; ret: bra epilogue; mov #K,r0`), every loop's test is an else arm: `if (n < max) { ... } else return K;`.
+  Only the arm after a conditional jump moves, not the one after the then-arm's `bra` (Base64_Encode, 25 to 0).
+- **Two tests merged into one `bf` to the same target**: crossjumping counts a conditional jump as one insn, so two
+  blocks that each end in a jump to the same label (or its reverse) merge on that jump alone under `-Os`. An
+  `__asm__ volatile ("");` before one of the `goto`s keeps that block apart (AT_Process).
+- **An empty asm in a delay slot**: dbr fills a slot with any insn, including an empty `__asm__`, so a scored draft
+  can have a following `bra` land in a `jsr` slot. Read the output around every asm before trusting a count
+  (bt_l2chCfg).
 - **Block-local registers shifted along r1..r7**: regrename takes the blocks in insn order and each fresh chain
   the free register with the oldest tick, so a failure block that the original renames to the lowest register
   (and the success block's chains one step later) comes before the success path in the insn stream: `if (a && b)
@@ -1822,6 +1833,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   test, and an asm use of `t` in the `while` body (laid out before the test) keeps it canonical, so the copy lands
   in the loop-entry `bra` slot (`bra; mov r4,r8`, PSSBSSProcess fbusTransport_Close). An asm with a `"m"` operand is
   volatile and flushes cse's whole table, so frame addresses computed before it are recomputed after it.
+- **Argument constant loaded before the call address** (`mov.w 0x364,r1; mov.l f,r0; jsr @r0; add r1,r4` where
+  ours loads `f` first): sched2 ranks the address load one above the constant, since sh_adjust_cost takes a cycle
+  off an SImode load feeding a non-call and an argument's latency into a call is 0. Pass the address and the
+  argument's base through one asm, `int (*chk)(T *) = f; T *b = t; __asm__ ("" : "+r" (chk), "+r" (b));
+  chk(b->field);`: the address load then feeds a non-call too, and the `add` comes after the asm, so it still
+  fills the `jsr` slot (an asm on `chk` alone keeps the `add` before it and out of the slot; fbusTransport_Close).
 - **Loop pointer copied before its loop**: a typed pointer the original copies out of the parameter (`mov r4,r1`)
   ahead of a store loop, where ours coalesces it with the parameter, unmoved by local scope or indexed loops,
   takes the copy's register pinned: `register unsigned *q32 __asm__("r1");` (vgiPixelFill, both loop pointers in
