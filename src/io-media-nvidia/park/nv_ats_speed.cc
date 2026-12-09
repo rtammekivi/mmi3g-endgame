@@ -52,26 +52,29 @@ int gp_ats::Speed(int speed)
 {
     int r;
     int cur = Flag();
+    __asm__ ("" : "+r" (cur));
     gp_disc_set(dvd()->disc(), speed);
     if (__builtin_expect(cur == 0x10000, 0)) {
         if (gp_stream_mode(dvd()->stream(), speed) != 0 && gp_disc_type(dvd()->disc()) != 8 && x72 == 0)
-            return gp_play_pg(dvd()->stream(), speed);
-    } else if (gp_stream_mode(dvd()->stream(), cur) == 0) {
+            { return gp_play_pg(dvd()->stream(), speed); }
+    } else if (gp_stream_mode(dvd()->stream(), cur) != 0) {
+        if (speed == 0x10000 && gp_pgc_ok(gp_pgc_get(this), CurPg())) {
+            r = Look(speed);
+            if (r)
+                { return Jump(r); }
+            return Seek(gp_pgc_lbn(gp_title_pgc(dvd()->info())));
+        } else if (gp_stream_mode(dvd()->stream(), speed) != 0 && x72 == 0)
+            { return gp_play_pg(dvd()->stream(), speed); }
+    } else {
         r = Look(speed);
         if (__builtin_expect(r, 0))
-            return Jump(r);
+            { return Jump(r); }
         if (__builtin_expect(gp_stream_mode(dvd()->stream(), speed) != 0, 1))
-            return Seek(gp_pgc_lbn(gp_title_pgc(dvd()->info())));
+            { return Seek(gp_pgc_lbn(gp_title_pgc(dvd()->info()))); }
         return Resume();
-    } else if (speed == 0x10000 && gp_pgc_ok(gp_pgc_get(this), CurPg())) {
-        r = Look(speed);
-        if (r)
-            return Jump(r);
-        return Seek(gp_pgc_lbn(gp_title_pgc(dvd()->info())));
-    } else if (gp_stream_mode(dvd()->stream(), speed) != 0 && x72 == 0)
-        return gp_play_pg(dvd()->stream(), speed);
+    }
     r = Look(speed);
     if (r)
-        return Jump(r);
+        { return Jump(r); }
     return Resume();
 }

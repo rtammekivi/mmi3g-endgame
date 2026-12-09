@@ -13,5 +13,11 @@ int fo_dev_a620(fo_dev *const d, int a) __asm__("FUN_0818a620");
 int fo_dev_a620(fo_dev *const d, int a)
 {
     fo_scope s(d->trace.tracer, d->trace.ctx, 27);
-    return (*(NvPtr<fo_ctl> *)d->p3e0)->ctl(a, 0, 1, 0x4650, 0);
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
+    register __typeof__(0) k_0 __asm__("r13") = 0;
+    register int k_o __asm__("r1") = (int)&((__typeof__(*d) *)k_0)->p3e0;
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
+    register __typeof__(1) k_1 __asm__("r7") = 1;
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
+    return (*(NvPtr<fo_ctl> *)(*(__typeof__(d->p3e0) *)((char *)d + k_o)))->ctl(a, k_0, k_1, 0x4650, k_0);
 }
