@@ -534,6 +534,8 @@ object bstr_eob .text 00019898 00019940
 object bstr_setpos .text 00019940 000199d8
 object bstr_read .text 00019a70 00019bd8
 object bstr_overhead .text 0001a178 0001a1a4
+object io_basic .text 0001ca80 0001cb68
+object io_file .text 0001cb68 0001ccc0
 object linked_list .text 0001d750 0001ddec
 object sml_wrap .text 0001e6d8 0001e9a0
 object sml_cols .text 0001e9d8 0001eac0
