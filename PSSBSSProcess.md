@@ -1127,6 +1127,7 @@ Psc_FrameReadAck; gains are noted per entry.
   there): 86 to 56 (r4 pairs on `d` and `v`), then flat.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): removing any one of g_gpi.c's three dummies is worse (38-44 aligned lines against 36).
+  Retry (unpark-pss-b27): asm-use sweep, a use of `best` after line 51 gets 41 to 38.
 - sSMS_CreateDevice (0809148c, C in out/wip/pss-mid12, 115 halfwords): control flow matches (`storage <= 3` with the
   unknown-storage error in the `else` at the end, `storage == 1 || storage == 2` range test); the original spills
   `storage` and keeps the SmsStorage_toStr result `e` in r13 for `dev.name[63] = 0`, ours the reverse. In `.lreg`
@@ -1189,6 +1190,8 @@ Psc_FrameReadAck; gains are noted per entry.
   Retry (unpark-pss-b18): removing either g_cancel.c dummy or its `-fno-delete-null-pointer-checks` is worse
   (46-53 aligned lines against 45).
   Retry (unpark-pss-b25): `arg` cast at each use instead of the `ctx` local is unchanged (51 aligned lines).
+  Retry (unpark-pss-b27): asm-use sweep, one use of `arg` after line 99 of the pss-mid14 draft gets 60 to 42 aligned
+  lines; no natural form found.
 - sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
   the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the crdser
   call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours r10, r9,
@@ -1201,6 +1204,8 @@ Psc_FrameReadAck; gains are noted per entry.
   Retry (unpark-pss-b23): 92 aligned lines with `-fno-strength-reduce`; no new shapes tried.
   Retry (unpark-pss-b24): every `if (crdser_x(...) != k)` with the result in a block-local first (all, each alone,
   all but each) stays at 92; `default:` first (111), `return -1` (92), `case 6:` with it (92).
+  Retry (unpark-pss-b27): asm-use sweep, the use of `ret` before case 1's ctlOff is still the best single use (104 to
+  69 aligned lines on the current draft).
 - obsrv_event (0820f0f4, the OBEX server event handler, C in out/wip/btprof, 864 of 852 halfwords, ~270
   register-exact ops off): the outer switch on `ev->type`, its case order (2, 4, 9, 10, 11, 12, 14, 3, 5) and the
   inner switches match. `p` is a local because `obsrv_destroy(&p)` takes its address. Uses its own `struct obsrv_e`
@@ -1248,6 +1253,10 @@ Psc_FrameReadAck; gains are noted per entry.
   declaration orders tried.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b25): `arg` cast at each use instead of the `ctx` local is 70 aligned lines against 68.
+  Retry (unpark-pss-b27, out/wip/unpark-pss-b27/SMS_GcfMsgMgr_Call_GetPropertiesCB.c): the read-list loop as `for
+  (...) if (match) break; if (j < numRead) p->accessType = 1;` gets 68 to 25 aligned lines (an asm use of `j` before
+  its `break` gives 26); the same shape on the write loop, `j = numRead` instead of `break`, a `p->accessType == 0`
+  loop condition and swapped compares are worse.
 - Psc_Process (0818778c, C in out/wip/pss-psc and out/wip/pss-park1): one block of 6 instructions, the rest of the 2.2 KB matches. Five
   inlined phases (HandleReq, ReadFrame with HandleLine/FindUrc/HandleInfo, Poll, Sequence with NextPhase). Before
   the URC loop the original computes `&handler` straight into r10 (`mov.w 0x2e8,r10; add r14,r10`) and loads the
@@ -1330,6 +1339,7 @@ Psc_FrameReadAck; gains are noted per entry.
   Retry (unpark-pss-b25): rescored at 85 aligned lines; the case 50 frame (8) is still the first difference.
   Retry (unpark-pss-b26): with plain flags the `e->local != 0` arms flipped are 91 against 93
   (out/wip/unpark-pss-b26/sppch_chEvent.c).
+  Retry (unpark-pss-b27): asm-use sweep, a use of `e` after line 158 gets 91 to 78 aligned lines.
 - StarRec_utf8vsnprintf (080fc834, C in out/wip/pss-r3b, 152 of 588 halfwords with `--param max-cse-path-length=3`):
   the control flow, frame (`fmt` and `size` as address-taken local copies of the parameters at @0/@4, `start` @8
   assigned after the `size == 0` test, `go` @12) and the `c`/`s` helpers match. Left: register allocation of the main
@@ -1341,6 +1351,8 @@ Psc_FrameReadAck; gains are noted per entry.
   Retry (unpark-pss-b18): without `max-cse-path-length=3` it is 81 aligned lines against 82 but 204 halfwords
   against 152, so the flag stays.
   Retry (unpark-pss-b26): a one-asm-use sweep of `left` and `pad` over every statement is 81 at best.
+  Retry (unpark-pss-b27): asm-use sweep, a use of `p` inside the `%d` helper's digit loop (`sPutInt`, after `*p-- =
+  ...`) gets 82 to 48 aligned lines; RingBuf_Write, DataBase_AddPhonebookEntries and obex_l2Event got nothing.
 - DataBase_AddPhonebookEntries (080ac2c0, C in out/wip/pss-r2b, 434 of 464 halfwords): the inserts loop of 7
   GCFStrArray_Get calls per entry and `INSERT INTO` per row. Control flow and the stack layout (address-taken
   `n`, `ncol`, `err`, `table`, `nrow`, then `s0`..`s6` as separate scalars, not an array) match; `ret` is spilled to the
@@ -1379,6 +1391,7 @@ Psc_FrameReadAck; gains are noted per entry.
   bt_nameRequest and the slot malloc (32 combinations, 59-60) do not spill it.
   Retry (unpark-pss-b25): a malloc function-pointer local in the slot inline (declared before or after the slot
   pointer, with or without the `name` pin) and `s = bt_getSlots()` in the loop header stay at 59-60.
+  Retry (unpark-pss-b27): asm-use sweep, a use of `pin` after line 256 gets 59 to 55 aligned lines.
 - dproto_ParseNode (080af39c, C in out/wip/pss-r2c/dproto_ParseNode.c, 944 against 942 halfwords, ~209
   register-insensitive opcode lines): the vCard line parser called by dproto_Parse, with four inlined scanners (group,
   name, value, quoted-printable value) of the shape `(data, len, &out, &outLen, rest, restLen)`. These match the
