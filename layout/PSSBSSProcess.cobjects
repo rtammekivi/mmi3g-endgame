@@ -1548,6 +1548,7 @@
 0810ce24 src/PSSBSSProcess/RcssMsgReceive_SmsSendStored.c
 0810cec0 src/PSSBSSProcess/RcssMsgReceive_SmsWrite.c
 0810cf5c src/PSSBSSProcess/RcssMsgReceive_AbPassWdTime.c
+0810cff8 src/PSSBSSProcess/RcssMsgReceive_AbProfileGetInfo.c
 0810d510 src/PSSBSSProcess/RcssMsgReceive_AbChanged.c
 0810d5d8 src/PSSBSSProcess/RcssMsgReceive_AbEntry.c
 0810d90c src/PSSBSSProcess/RcssMsgReceive_AbCfgWnd.c

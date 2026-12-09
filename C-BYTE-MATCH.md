@@ -374,6 +374,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   An `__asm__ ("" : "=r" (k) : "0" (0xf0) : "r0")` gives the same registers, but the asm sits between the offset load
   and the `mov r8,r0` reload (its r0 clobber orders them), so sched2 issues the `& 1` constant first
   (VCard_GcfMsgMgr_Call_RecvAcceptCB).
+- **Read the original's data flow before trusting a draft's statements**: a list loop whose slot loads and stores
+  don't pair up (one list read but never advanced, another stored twice) is a copy-paste bug in the original
+  (`imeiL = imsiL->next;`), and only the buggy statement matches. A value one call site reloads after the call while
+  the draft's `pure` prototype keeps it in a register needs a second, non-`pure` declaration of the callee under the
+  same `__asm__` name for that call (RcssMsgReceive_AbProfileGetInfo, 15 aligned lines to 1). Its last line, a `bt.s`
+  slot the original fills with the fall-through's first insn where ours steals one from the target, was dbr reading
+  the branch as unlikely: `if (__builtin_expect(f(...) != 0, 1))` on that one error test.
 - **Parameter copied to a scratch register in the prologue**: `mov r4,r2` among the register saves, used once much
   later (one arm's first loop test, `@(16,r2)`) while the rest of the function reads the parameter from r4 or its
   spill slot, is a hard-register copy declared first, `register T *p __asm__ ("r2") = rc;`, used only in that test
