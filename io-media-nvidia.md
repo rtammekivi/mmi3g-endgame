@@ -2433,7 +2433,7 @@ they wait for a separate agent with a fresh approach.
   the original computes `&c->s` into the register that then takes 452 (so the 452 load waits and `c->mbaff` is loaded
   before the `mul.l`); ours keeps 452 apart. No `i` local, `ym = 12` first, a `c->mbaff` local or an `nc_slice *`
   local don't change it (m12's `diag.sh` wants other picks from block 24 on).
-- Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_h264_nbr_c.cc` (`FUN_081e4900`, the C neighbour with the D fallback on its own, from `s->cur`
+- Parked **Hard-parked.** Rounds h2, h4, h8, hp13. `park/nv_h264_nbr_c.cc` (`FUN_081e4900`, the C neighbour with the D fallback on its own, from `s->cur`
   instead of `mbs[idx]`): 376 of 816 halfwords, size and flow match. What placed it: the C and D code of
   `nv_h264_nbr_abc.cc` with a separate `xm` in both (the original copies `xn` to r6 per branch), the 35/36 width
   test re-read from `cur`, `c->s.cur->type != 64` in the flag test, `b` declared before `bc`/`sc` (slot order),
@@ -2442,6 +2442,8 @@ they wait for a separate agent with a fresh approach.
   neighbour index straight into `mc` (r8) and keeps `l` in r6; ours goes through r5, so the r4-r6 and r11-r13
   choices differ from there and the odd-field arm is padded differently.
   Swap and flip sweeps: `nv_h264_nbr_c.cc` 376 to 371.
+  hp13: the h13 `nbr_abc` fix (`#define n (&c->s.mbs[mc])` for the named `nc_mb *n`) is 406 for both C lookups and
+  346 for the first alone (348 before), so not this function's lever.
 - Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_h264_decode_c_mbpos.cc` (`FUN_081e7bc0`) and its three-plane twin `park/nv_h264_decode_c_mbpos3.cc`
   (`FUN_081e79e0`): macroblock address to pixel position and plane pointers. The `/ 16` of the width is a
   `__sdivsi3_i4` call, so the divisor came through an inline function's parameter (`gp_div(d->width, 16)`). Left:
