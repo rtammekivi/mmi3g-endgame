@@ -2624,6 +2624,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the test (before the preceding `if`): in the same block combine links the copy to the compare and drops the
   `exts.w` as redundant after a sign-extending load (`nv_h264p_mbpart.cc`, 14 to 0; the same local declared at
   the top of the function splits the value over two registers, 9-12).
+- **A constant set in the taken arm where ours sets it before the branch** (`mov.w 288,r1; bt` against `bt X; bra
+  fail; X: mov.w 288,r1`): ce3 (`-fif-conversion2`, after reload) hoists a cheap set into the test block when the
+  other path kills the register. An empty `__asm__ volatile ("");` heading that arm stops it. In the failing arm
+  instead it adds a `.align 5` before the next label (`barrier_align` counts the asm against its credit).
+  An asm use of a parameter in a cold `return 0` block raises its refs for global's priority without touching the
+  hot path's schedule, where the same use in a hot arm reorders its loads (`nv_dvd_vattr.cc`, `mode` r11 against
+  the `v_format` address r12).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

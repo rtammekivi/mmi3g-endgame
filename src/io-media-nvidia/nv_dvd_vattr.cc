@@ -1,0 +1,114 @@
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+typedef const unsigned short *W;
+typedef unsigned fo_mode_t;
+
+int v_format(W p) __asm__("FUN_0812c5c0");
+int v_aspect(W p) __asm__("FUN_0812c5e0");
+int v_size(W p) __asm__("FUN_0812c680");
+int v_letterbox(W p) __asm__("FUN_0812c6a0");
+int v_film(W p) __asm__("FUN_0812c6c0");
+
+struct fo_vinfo {
+    int pad[3];
+    int width;
+    int height;
+    float aspect;
+    float fps;
+    int letterbox;
+    int film;
+};
+
+struct fo_out {
+    int pad;
+    int mode;
+    char pad2[0x43c - 8];
+    fo_vinfo v;
+};
+
+int fo_vattr(void *self, W attr, fo_mode_t mode, fo_out *out) __asm__("FUN_0818bac0");
+int fo_vattr(void *self, W attr, fo_mode_t mode, fo_out *out)
+{
+    fo_vinfo *v;
+    int h;
+    switch (v_size(attr)) {
+    case 0:
+        v = &out->v;
+        v->width = 720;
+        break;
+    case 1:
+        v = &out->v;
+        v->width = 704;
+        break;
+    case 2:
+        v = &out->v;
+        v->width = 352;
+        break;
+    case 3:
+        v = &out->v;
+        v->width = 352;
+        h = v_format(attr);
+        if (h == 0)
+            v->height = 240;
+        else if (h == 1) {
+            __asm__ volatile ("");
+            v->height = 288;
+        } else
+            goto fail;
+        goto aspect;
+    default:
+        return 0;
+    }
+    switch (v_format(attr)) {
+    case 0:
+        v->height = 480;
+        break;
+    case 1:
+        v->height = 576;
+        break;
+    default:
+    fail:
+        __asm__ volatile ("" : : "r" (mode));
+        return 0;
+    }
+aspect:
+    switch (v_aspect(attr)) {
+    case 0:
+        out->v.aspect = 4.0f / 3.0f;
+        break;
+    case 3:
+        out->v.aspect = 16.0f / 9.0f;
+        break;
+    default:
+        return 0;
+    }
+    switch (v_format(attr)) {
+    case 0:
+        out->v.fps = 29.97f;
+        break;
+    case 1:
+        out->v.fps = 25.0f;
+        break;
+    default:
+        return 0;
+    }
+    switch (mode) {
+    case 0:
+        out->mode = 0;
+        break;
+    case 1:
+        out->mode = 2;
+        break;
+    case 2:
+        out->mode = 1;
+        break;
+    case 3:
+        out->mode = 0;
+        break;
+    default:
+        return 0;
+    }
+    fo_vinfo *w = &out->v;
+    w->letterbox = v_letterbox(attr);
+    w->film = v_film(attr);
+    return 1;
+}

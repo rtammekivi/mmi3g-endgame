@@ -1520,6 +1520,7 @@
 0818b660 src/io-media-nvidia/nv_obj_ready.cc
 0818b6a0 src/io-media-nvidia/nv_dev_fwd38.cc .gcc_except_table=0837ce3c
 0818b820 src/io-media-nvidia/nv_fwd28.cc
+0818bac0 src/io-media-nvidia/nv_dvd_vattr.cc
 0818bfc0 src/io-media-nvidia/nv_audio_fmt_fill.cc
 0818c180 src/io-media-nvidia/nv_aud_thunks.cc
 0818c6a0 src/io-media-nvidia/nv_dsp_audio_base_ctor.cc .gcc_except_table=0837ce70

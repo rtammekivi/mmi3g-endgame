@@ -1813,11 +1813,11 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   copies it to an addressable slot right after the function context (r15+56). A by-value argument with a user copy
   constructor gets the size (960) but puts both words below the context (+8 on every slot); `&n`, a copy into a
   second local, a `const int &` parameter over a hand-masked `unsigned` and a converting struct do not.
-- Parked: `FUN_0818bac0`/`FUN_0818bce0` (`park/nv_dvd_vinfo.cc`, DVD video attributes: `mode` and the `v_format` address
-  swap r11/r12, and the size-3 height else-branch doesn't share the `mov #0,r1` tail; 33 with an asm use of `mode`
-  in case 1, which also keeps that case's `add r10,r8` out of the shared tail, 40 without; b28: the size-3 heights
-  as a `switch`, nested `if`s or `h != 0` first, one `v = &out->v` before the switch and `(int)mode` are 40-112; m3: `FUN_0818bce0` 145 to 117 calling `m_12` through a local function pointer;
-  `-fno-if-conversion -fno-rename-registers` give it 112 but `FUN_0818bac0` 67). The hidden a_coding switch at
+- `nv_dvd_vattr.cc` (0x818bac0, DVD video attributes): the size-3 height else-branch is a `goto` to the second
+  switch's `default`, whose `return 0` holds an asm use of `mode` (its refs keep `mode` in r11 and the `v_format`
+  address in r12), and an empty volatile asm heads the `h == 1` arm so ce3 doesn't hoist its 288.
+- Parked: `FUN_0818bce0` (`park/nv_dvd_vinfo.cc`, DVD menu attributes, 95; m3: 145 to 117 calling `m_12` through a
+  local function pointer; `-fno-if-conversion -fno-rename-registers` give 112). The hidden a_coding switch at
   0x818bee0 (labelled `FUN_0818bee4`) is `fo_acoding` in that file and needs a matched 0x818bce0.
 
 ## SPU, decoder base and audio format (0x818bfc0 on)
