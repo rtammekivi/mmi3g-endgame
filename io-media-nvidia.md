@@ -1418,12 +1418,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`nv_rm_mmap.cc`: one more callee-saved register and preloaded call addresses; `nv_rm_map_add.cc` took `long`
   `start`/`end` fields for its store interleave), `FUN_0815cdc0`
   (`nvma_tv_mode_fit.cc`: `m` in r6), `FUN_0815e600` (`nvma_vmix_hw_init.cc`: store schedule around the kick),
-  `FUN_0815e880`/`FUN_0815ea00` (`nvma_ring_wait.cc`: swapped callee-saved registers; hoisted loads and out-of-line
-  loop. Reserve: the cached end reloaded after the buffer store, as Ghidra shows it, gives 59, `n`/0x2fc stay
-  swapped in r9/r10; wait_fence, 39: the early return under `__builtin_expect(..., 1)` gives the original's layout
-  (loop out of line after the return); left, the original hoists 0x33c and the ops pointer into r12/r13 above the
-  first test. `while`, `for (;;)`, a local `f` whose test cse can thread, and `-fno-gcse`/`-fno-strict-aliasing`
-  dropped give 44-56).
+  `FUN_0815e880` (`nvma_ring_wait.cc`: swapped callee-saved registers. Reserve: the cached end reloaded after the
+  buffer store, as Ghidra shows it, gives 59, `n`/0x2fc stay swapped in r9/r10). `nvma_ring_wait_fence.cc` returns
+  early under `__builtin_expect(..., 1)` and loops `while ((r->fence = r->dev->hw.fence + r->fence_base) < target)`:
+  the assignment in the loop test hoists 0x33c and the ops address above the first test.
 
 ## NvThreadingQnx (0x8162ec0 on)
 - 0x816a020-0x816d9e0: CNvSpy debug server (proxy, server-thread command handlers, socket I/O, message queue) and

@@ -102,16 +102,3 @@ void nvma_ring_reserve(nvma_ring *r, unsigned int n)
         waited = 1;
     }
 }
-
-void nvma_ring_wait_fence(nvma_ring *r, unsigned long long target) __asm__("FUN_0815ea00");
-void nvma_ring_wait_fence(nvma_ring *r, unsigned long long target)
-{
-    if (__builtin_expect(r->fence >= target, 1))
-        return;
-    for (;;) {
-        r->fence = r->fence_base + r->dev->hw.fence;
-        if (r->fence >= target)
-            return;
-        nvma_ring_ops_obj.wait(r->handle);
-    }
-}
