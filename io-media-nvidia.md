@@ -107,7 +107,8 @@ reads it (`dsp_ti_read.cc`'s `remain`), and an early statement-order sweep that 
 `nv_dvd_vinfo.cc` 28/99, `nvma_ring_wait.cc` 39, `dsp_ti_read.cc` 34/53, `nv_spu_pes_header.cc` 125,
 `nvma_dma_download.cc` 151, `nv_h264_ctx_set_pic.cc` 93, `nv_h264_reflist_b_field.cc` 94 (the firmware's first
 `fields` call takes the 0x308 list), `nv_ps_stream_flush.cc` 77, `nvma_tv_mode_fit.cc` 135. `nv_dev_fwd27.cc`'s
-36 needs `throw()` on `ctl`, which drops the call-site store the original makes before it (honest form 59).
+36 and `nv_dev_fwd29.cc`'s 40 had a callee made nothrow where the original stores a call-site index before the
+call (honest forms 59 and 70).
 m10's sweep (`out/wip/unpark-iom-m10/`: `mut10.py`, `sw10.py`) adds a packed enum per byte-field store (C;
 `-fshort-enums` in C++; `bool` is 4 bytes in this compiler, so no `_Bool` casts), a pointer view per local
 array or struct store and the reverse, a drop pass over every asm line, pin and `volatile` (singly and in pairs),
@@ -1832,14 +1833,17 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
 - Parked: `FUN_0818a620` (`park/nv_dev_fwd27.cc`, id 27, `NvPtr` at +0x3e0, `->ctl(a, 0, 1, 0x4650, 0)`): all but
   the argument setup matches; the original loads `a` with `mov #68,r0; @(r0,r15)` and shares one `mov #1,r7` with
   the call-site store, ours goes through a `r15+64` base and loads 1 twice. Locals, `const`, `bool`/`long long`
-  argument types and an explicit `operator->()` don't move it. The draft's `throw()` on `ctl` (36) drops the
-  call-site store before the call, so it cannot reach 0; without it the draft is 59 with the difference above.
+  argument types and an explicit `operator->()` don't move it. m9's `throw()` on `ctl` (36) dropped the call-site
+  store the original makes before the call; the draft is back to 59 with the difference above. The original's
+  `mov #68,r0; @(r0,r15)` is the form of an input reload of a spilled pseudo (the reload move goes through the move
+  expander), ours a stack-slot MEM substituted into the argument move (`LEGITIMIZE_RELOAD_ADDRESS`'s `r15+64` base).
 - Parked: `FUN_0818a9e0` (`park/nv_dev_fwd29.cc`, id 29, `FUN_08106c60(b)` gives a request whose `end` is
   `pos + len` or `nv_time_invalid`, `FUN_080e05a0(d->b, r)`, then `r->done()`): the frame (80) and slots
   match once `hr` is declared before `r`. The original writes `pos + len` back to `pos`'s stack slot; only a
   `volatile` `pos` does that here (a struct by value writes through a base register), and it adds a re-read of
   `pos`. The request stores and the scope dtor in the landing pad are scheduled differently.
   `FUN_0818a7c0` (id 28) and `FUN_0818abc0` (id 30, `FUN_080e1280(d->c, r)`) are the same shape and wait for it.
+  m9's 40 had `FUN_08106c60` declared `nothrow`, but the original stores a call-site index before it; without it 70.
 - Parked: `FUN_081878e0` (`park/nv_dev_fwd3.cc`, id 3, open: `FUN_081961c0` on the interface at +0x23c, on failure
   `FUN_08198e60` on the one at +0x218 with `trace.alt = 1` and a trace print, then the sub/a/b/c binds): 832 of 864
   bytes, the flow matches. The original tests the fallback's result with `mov #-31; shld; tst` (a computed
