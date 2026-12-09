@@ -2972,6 +2972,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   - A call result reused across later loops that the original keeps out of their callee-saved register: give it
     its own block-local (`unsigned index`), and `if (ok) { ... } else return index;` for the original's branch
     direction (img_decode_dflt_choose_format).
+  - A long-lived variable that takes r0 from a short temporary wanting it (`and #imm,r0`): global ranks by
+    `floor_log2(refs) * refs / live_length`, truncated; read the `.lreg` "used N times across M insns" lines (`-da`).
+    Insns that vanish after allocation (`s++; s--;`) lengthen the variable's range and drop it below the temporary
+    without changing the final code (img_cvt_argb1555oe_a8, 4*19/75 → 4*19/77).
+  - A field reloaded (or a pointer kept in a copy) at the start of the block after a test with an early exit: cse
+    forgot everything there. 2.95's `cse_end_of_basic_block` stops only at a surviving CODE_LABEL or a loop end, so
+    wrap the test and exit in `do { if (n == s->bufsize) return 0; } while (0);`, keeping other loads outside the
+    loop (they'd weigh more in allocation). A memory clobber gives the reload but not the copy (io_stream_ctl).
 - **`sts macl,rP; add rBase,rP` (the sum in the product's register)** is an element address used in place
   (`c->s.mbs[i].tbl`); a named pointer (`T *m = &c->s.mbs[i];`) loads the base into the pointer's own pseudo and adds
   the product to it (`mov.l @(16,r7),r6; ...; add r4,r6`), which also reorders the entry's loads
