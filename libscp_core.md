@@ -51,6 +51,11 @@ generated from the firmware file.
 - Callees local to the library are declared with an `__asm__("FUN_<addr>")` name (`CDispatcher_AddRespMsgListener`
   calls `FUN_00012674`); exported ones go through the PLT. A `bsrf` target is `pc+4+word`; the 28-byte PLT entries
   hold the GOT offset at +20, and the `.rela.plt` slot at that offset names the callee.
+- A local that the original copies out of a tested load (`mov.l @r5,r1; tst r1,r1; ... mov r1,r8` in the `bf.s` slot) is
+  assigned in the else block after an `else if (*array == NULL)` test; `else if ((p = *array) == NULL)` loads straight
+  into `r8` (`ConfigMgr_FreeStringArray`).
+- A callee that sits in a matched C object is an ordinary non-`static` function of that file, declared in the caller's
+  file; an `__asm__("FUN_<addr>")` name only links to a function that is still in an asm unit (`sGCFRouter_ReadLock`).
 - Strings of a unit go in the object line's `.rodata` span (`cdispatcher_send`: `.rodata 00043010 00043098`),
   first use in source order.
 
@@ -72,3 +77,13 @@ generated from the firmware file.
   `mov #0,r4` in the first `bf.s` slot and `movt r1` first in the second guard. Its `"CONFIG"` is the shared string at
   `0x42010` (outside the unit's `.rodata` span); `extern const char k[] __asm__("d_00042010")` with hidden visibility
   links it.
+- `CDChannel_SendError2Router` (`0x11988`), `CDChannel_SendInfo2Router` (`0x11fc8`), `CDChannel_SendMsg2Router`
+  (`0x11ef4`), `CDChannel_DeInit` (`0x1214c`): the draft with `CDChannel` -> `d = chan->d` (`rif`, `ident`, `state` at
+  16/0/24/28), `||` of the null checks and `d->rif->sendError(d->rif, chan, d->ident->id, text)` has the original's
+  blocks, but the original keeps `d` in `r4` and copies it (`mov r4,r1` in a `bf.s` slot) for the later `d->ident` load
+  while `chan` sits in `r3`; ours puts `d` in `r3`/`r9` and `chan` in `r6`, no copy. Locals for `d`/`rif`, a chain of
+  `else if`, `chan->d` spelled out each time and a second `d = chan->d` after the test did not change it. `DeInit` has the
+  same copy (`mov r4,r8`) plus `r1 = *pp` held across the `->d` load.
+- `GCFRouter_SetDefaultChannel` (`0xb91c`): logic matches (`FindChannel` is `FUN_00008e98`, `SemaWait`/`SemaSignal` on
+  `data->sema`), but `ret` gets `r9` and `data` `r8` where the original has `ret` in `r8`; declaration order and
+  `ret = 12;` before the wait did not move it.
