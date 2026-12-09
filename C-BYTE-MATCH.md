@@ -616,6 +616,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   parameter itself (`w += 1; w &= 0xfffe;`, `w <<= 16;`, `NV_OUT(f, fmt |= C)`): each in-place step also adds refs
   and raises the pseudo's global priority, which decides which other values spill. A local copy (`unsigned v = fmt;`)
   is just another single-use equivalence and changes nothing (io-media-nvidia `park/nv_pb_image.cc`, 157 to 102).
+- **A field reloaded after a test that jumps past a block**: the original reloads a member (`afc`) for a later test,
+  while ours reuses the load because cse's skip-blocks follows the jump around a test. The original's `afc == 1`
+  path jumps past an `afc == 0` test that the other path runs right after loading `afc`. The file is
+  `-fno-cse-skip-blocks`, with the tests nested (`if (afc != 1) { if (pid == 0x1fff) break; if (afc == 0) break; }`).
+  The flag alone turns the `||` form into a reloading join block (io-media-nvidia `park/nv_ts_packet_parse.cc`).
 - **A store's value computed after its address**: `a[i++] = x |= C` expands the address (`i * 4` into r0 for
   `@(r0,rn)`) before the right-hand side, so `C`'s local is born while r0 is live and gets another register, which
   lets sched2 hoist its pool load; `x |= C;` as a statement before the store hands `C` r0 and keeps the load late
