@@ -54,6 +54,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `add #-N,r15`/`add #N,r15` pair is a call's argument push and pop. Calls get as many arguments as were set since
   the last call (the `min` variant: `new` plus constructor factories), and a call through `r0` returns `int`.
 - Rerun a lifter on the pruned tree with the leaf directory as output; it adds only functions that match.
+- Code with unfilled delay slots (`nop` after every `rts`/`jsr`/`jmp`, epilogue `mov.l @r15+,r14; rts; nop`) is the
+  same compiler with `-fno-delayed-branch`; most of 0x8a30000-0x8cb0000 is built that way. `liftstraight.py` and
+  `liftgoto.py` take `--nodelay` for it (outputs in `leaf/nd/`, run with `leaf/nd` as the output directory).
 
 ## Classes
 
