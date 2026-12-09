@@ -2717,12 +2717,10 @@ they wait for a separate agent with a fresh approach.
   argument `const int x`, or the stack argument loads move ahead of the member stores. `get` (`nv_vp1_get.cc`) takes
   `nv_vp1_flush.cc`'s field types with the cmdbuf stores in its order after `b.idx`, `rc = 0` in an `else` arm and
   `r` laundered after the need/lim block.
-- **Hard-parked.** Rounds b26, b31, b34, b37, b38, b40. Parked in `park/`: `nv_vp1_dxva2_end.cc` (0x824e0c0: 72-byte stack struct load/store interleave;
-  the `int` stores block the `int` field loads, all-`long` fields over-free the schedule (27) and a 1024-combination
-  int/long sweep of the used fields bottoms out at 21; b26: the struct as `int a[18]` or an `int[18]` local 26;
-  b31: from the 25-halfword draft, an r6 pin gives 24 and a statement-order hill-climb 23; b37: the hill-climb over line moves and field
-  types from the 24 draft reaches 23 with a plain store order and no asm, now the draft),
-  `nv_vp1_dxva2_build.cc` (0x824f7e0, 172: `o + n` not folded, the original keeps `this + 64` in r8; `q = o + n`
+- `nv_vp1_dxva2_end.cc`: regrename's picks fix the statement order (each chain takes the least recently used
+  register, so the order is read off the original's registers) and `end()` returns `int` (the call address then
+  stays in r0); the schedule comes from per-field `int`/`long`/enum types on both structs.
+- Parked in `park/`: `nv_vp1_dxva2_build.cc` (0x824f7e0, 172: `o + n` not folded, the original keeps `this + 64` in r8; `q = o + n`
   before `n += 64` and an `(n + t) * 2` tail don't help),
   **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `nv_vp1_dec_i.cc` (0x8250400, 61 with `pic` returning `int`: the header bytes through `c1`/`c2`/`c3` pointer locals, stored
   `c2, c3, c1`, put `c` in r7 like the original (local-alloc then has a fourth register live and `c` loses r3);

@@ -2,8 +2,20 @@
 /* asmtree-syms: memset=0x08045954 */
 extern "C" void *memset(void *, int, unsigned int);
 
+enum hd_e { hd_e0, hd_emax = 0x7fffffff };
+
 struct hd_pic {
-    int a0, a4, a8, a12, a16, a20, a24, a28, a32, a36, a40, a44, a48, a52, a56, a60, a64, a68;
+    int a0, a4;
+    long a8;
+    int a12, a16;
+    long a20;
+    int a24;
+    hd_e a28;
+    int a32, a36, a40, a44;
+    long a48;
+    int a52, a56;
+    long a60;
+    int a64, a68;
 };
 
 class hd_acc {
@@ -16,18 +28,17 @@ public:
     virtual void v5();
     virtual void v6();
     virtual void v7();
-    virtual void end(hd_pic *p);
+    virtual int end(hd_pic *p);
 };
 
 class hd_dxva2 {
 public:
     virtual int v0();
-    int f4, f8, f12, f16, f20;
-    int f24;
-    int f28, f32, f36;
-    int f40, f44, f48, f52, f56, f60;
-    int f64, f68, f72, f76, f80, f84, f88, f92, f96, f100, f104;
-    int f108, f112, f116, f120;
+    int f4, f8, f12, f16, f20, f24, f28, f32, f36, f40, f44;
+    long f48;
+    int f52, f56, f60, f64, f68, f72, f76, f80, f84, f88, f92;
+    long f96;
+    int f100, f104, f108, f112, f116, f120;
     hd_acc *f124;
     int f128, f132, f136, f140, f144, f148;
     int end_pic() __asm__("FUN_0824e0c0");
@@ -40,15 +51,15 @@ int hd_dxva2::end_pic()
     hd_pic p;
     memset(&p, 0, sizeof p);
     p.a36 = f44;
-    p.a28 = f88;
-    p.a56 = f52;
-    p.a16 = f64;
     p.a32 = f40;
-    p.a68 = f100;
-    p.a8 = f60;
     p.a48 = f48;
+    p.a56 = f52;
+    p.a8 = f60;
+    p.a16 = f64;
     p.a60 = f96;
+    p.a68 = f100;
     p.a20 = f84;
+    p.a28 = (hd_e)f88;
     f124->end(&p);
     f68 = 0;
     f92 = 0;

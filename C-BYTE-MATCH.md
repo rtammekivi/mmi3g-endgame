@@ -1964,6 +1964,21 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   other order in ours cannot be fixed by sched2 (the anti-dependence holds), so the model tells which pre-rename
   order gives every register; a load and store pair interleaved with its neighbour's (`gl hl gs hs`) is a DImode
   or 8-byte struct copy (io-media-nvidia `nedl_cmd22`).
+- **Statement order read off the original's registers**: a run of independent `p.x = this->y;` copies (each a
+  one-load, one-store chain, all in r1 before regrename) gets its registers from regrename's least-recently-used
+  cycle, last statement first. List the cycle the draft's `.rnreg` shows, take the original's register for each
+  copied value, and the statement order is the one whose reversed cycle hands out those registers; a register the
+  cycle offers that the original never uses is one pick skipped because it was busy there (io-media-nvidia
+  `nv_vp1_dxva2_end.cc`, whose ten copies had been hill-climbed to 23 before). With the registers right, sched2's
+  order comes from which loads (those through a base set twice, so of unknown base) depend on which frame stores:
+  give each field of both structs one of three alias sets, `int`, `long` or an enum (`enum E { E0, Emax =
+  0x7fffffff };`, with casts at the stores), and sweep single and paired flips (two rounds, 3 to 0 there).
+- **A call address in r0 with the result unused**: an indirect or virtual callee declared `int` makes the call a
+  `call_value`; local-alloc ties the address pseudo, which dies in the call, to its r0 output, and regrename
+  cannot move a chain that the call itself overwrites, so it stays `jsr @r0`. A `void` callee's address is
+  renamed into the next free register. A direct callee whose address loop-invariant motion hoisted (spilled, then
+  reloaded into r1 at the call) needs `-fno-function-cse` in the file's flags for the same r0 tie
+  (`nv_h264_reflist_reorder_list.cc`).
 - **Regrename ticks from an error block's place**: when every pick in a block is right but one register older or
   newer, count the blocks regrename visits before it: blocks go in insn order before bbro, so a cold failure arm
   that sits early in the source renames its chains first. A `goto fail` to a block at the end ran it last;
