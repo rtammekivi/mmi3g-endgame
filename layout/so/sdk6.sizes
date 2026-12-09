@@ -1,0 +1,8 @@
+strerror 80
+getpid 40
+select 792
+__stackavail 48
+__get_errno_ptr 40
+strncmp 52
+fclose 380
+strlen 32
