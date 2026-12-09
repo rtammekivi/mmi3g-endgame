@@ -397,6 +397,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   declared after the other locals and tested as `b + s`. A struct pointer the original keeps in r0 for
   `@(4,r0)` loads, where ours folds the field into the parent's offset, is a hard-register local
   `register struct dev_hdr *p __asm__("r0") = &msg->h;` (io-media-nvidia `graph_devctl.c` set handlers).
+- **Indexed byte store kept as `@(r0,base)` (3.4)**: `((unsigned char *)f)[57 - n]` folds to `(f - n) + 57`
+  (`sub; add #57; mov.b @rN`) where the original has `neg; add #57,r0; mov.b @(r0,r10)`. A
+  `static inline unsigned char *at(void *f, int i) { return (unsigned char *)f + i; }` keeps the index whole
+  (PSSBSSProcess bt_muxSend).
 - **Blocking `R0_REGS` so `b`/`i` take `r3`/`r2` and a hoisted constant takes `r7` (2.95 SH-4)**: in indexed byte
   loops (`mov.b @(r0, rN)`), both base `b` and index `i` get `pref R0_REGS`; when the loaded byte is narrowed to
   `GENERAL_REGS` (`(unsigned char)b[i] == ' '`, local-allocated to `r1`), whichever of `b`/`i` allocates first takes
@@ -1917,6 +1921,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   not one shared local: the shared one lands in `r6` and the reloads take `r3` (hglMeshCreate).
 - **`movt; tst; movt; neg` then `tst r1,rOk`**: `if (ok) { m = f(); if (m == 0) ok = 0; } if (!ok) ...` with `m`
   still in `r0` on the success path; `ok = m != 0;` gives `negc` and a store (hglMeshCreate).
+- **A spilled inline result reloaded straight into the argument register** (`mov.l @(52,r14),r7; tst r7,r7`
+  before a call taking it in r7) where ours reloads into r0 and copies (`mov r0,r7`): `x = inline(...);
+  __asm__ volatile ("" : : "r" (x));` right after the assignment. Without it the caller's copy merges with the
+  inline's spilled local; a use after the call instead gives it a callee-saved register (sNetAccess_WriteCallback,
+  73 to 2 halfwords, with the zero-initialiser order found by moving each statement once).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

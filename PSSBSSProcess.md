@@ -312,6 +312,9 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   aligned; with `-fno-delete-null-pointer-checks --param max-cse-path-length=12` 25 (raw 316;
   out/wip/unpark-pss-a20/PB_GcfMsgMgr_Call_GetPhonebookCB.c, test after the profile check). Left: the original keeps
   `&sortId` in r12 for the JAPAN/CHINA/KOREA stores and spills `ret` to @32; ours puts `ret` in r12 (frame 32, not 36).
+  Round a21, read from the original: `ret` starts at 5, `from = start - 1; to = end - 1;` swapped when `start >
+  end`, `start` spills to @16 and `end` sits in r13, EUROPE stores through `@(8,r14)` from the `to` reload, and
+  there is no `sortId == 0` test. Written that way it is worse (42 with the a20 flags, 110 with the `ret = 5` start).
 - sPhonebook_DAPhonebookEntry_EvntCB (0805e5b8, C in out/wip/pss-low8): crossjump goes the other way; the original
   keeps the `m == 0` `ret = 1` block inline and the status==2 path jumps into it, ours the reverse. `goto`, nesting
   under `status != 2`, wrapping in `if (m != 0)` and `return 1` tried.
@@ -365,6 +368,13 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   return 0;` with `-fno-if-conversion` is one halfword off: ours annuls the `bf` where the original has `bf.s` with
   `mov #0,r0` in its slot. Without `-fno-if-conversion`, and with `-fno-crossjumping` or `-fno-loop-optimize`, it is
   laid out straight again.
+  Round a21 (variants in out/wip/unpark-pss-a21/fbusl2cTransport_Close-variants.c): ours fills the slot as an
+  annul-true `mov #0,r0` because dbr's `mark_target_live_regs` on the `bra; mov #3,r0` target counts r0 live (the
+  set in a filled delay slot is not seen), so the original's `mov #0,r0` sat before the branch (backward fill): `ret
+  = 0` after the compare and before the jump, in r0. A pinned `register int r __asm__("r0")` with `r = 0` before
+  the test and `{ r = 3; break; }` gets the slot (9 halfwords: the close result is copied to r1, and the early
+  `return 3` merges into the loop body). `ret = 0` after the call (ret lands in r1), an empty then-arm, `if (c >=
+  0) ret = 0`, `ret = c >= 0 ? 0 : ret` and a barrier before `return` don't.
 - fbusTransport_Process (080c2e68, draft out/wip/fbusTransport_Process.c; fbusl2cTransport_Process at 080c2008 is its
   sibling, not started): MsgQ_Get, a switch on the message type, then a switch on `state` (3..7) with the
   `GPhoneTimer_Pending(x6c)` timeout tail shared by three paths. The inner `switch (state)` of message 2 needs
@@ -447,8 +457,16 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   the main switch in block order and the NOK inversions is out/wip/unpark-pss-a8/sPhone_ProcessResponse.c (5280
   of 6626); it still needs the outer/inner split written as two functions. Annotated asm (`*.an`) is in
   out/wip/unpark-pss-a6.
-- sPhone_GetWriteError: no symbol, string or asm function has this name. The unlisted asm function next to the
-  phone callbacks, 08135668 (about 0x9a4 bytes, the DIAG_* strings), is sPhone_GcfMsgMgr_Call_DiagExecuteCB.
+- sPhone_GcfMsgMgr_Call_DiagExecuteCB (08135668, 1294 halfwords; listed before as sPhone_GetWriteError, which has
+  no symbol or string): sPhone_GcfMsgMgr_Call_DiagOpenCB's shape (C in
+  out/wip/unpark-pss-a21/sPhone_GcfMsgMgr_Call_DiagExecuteCB.c) with a `switch (diagOpened)` (case 1 first; the
+  original's `cmp/hs r12,r0` is cse's `status` for the 1 of the decision tree), a strcmp chain into a spilled `which`
+  and a `switch (which)` whose cases add result pairs `if (Add(values, buf) != 0 || Add(names, key) != 0) { result =
+  SYSERR; err = 1; }` behind `if (err == 0)`. The case bodies match; left is allocation: the original has err r9
+  (its zero also stores the four locals), d r10, result r11, status r12, `&names` r13 and `which` spilled (frame
+  124). Ours at the default path length cse's `&str` into a register from its `str = 0` store and spills `result`
+  (682 aligned); `--param max-cse-path-length=5` gives the original size and 196 aligned, but `which` gets r13 and
+  the `cmp/hs` takes `mov #1`.
 - sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
   the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
   lists declared first. Left: crossjumping keeps the InitList failure's `Err; err = 1` tail and sends the msg==0 and
@@ -515,8 +533,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   from one local struct with the `MsgQueueStatus`; in the original those three are probably spill slots, see
   C-BYTE-MATCH.md) but allocates the port pointer and `rxq` pointer (r12/r13 in the
   original, swapped here) and the `rb` pointer (r10) differently; declaration orders of the pointers don't change it.
-- sNetAccess_WriteCallback (08150bb0, 1248 bytes, C in out/wip): partial; frame-init zeros and `ret = 1` tails split
-  between r0 and r1 where the original uses r0 throughout, which also stops its crossjumping.
 - sNetAccess_ProcessThread (08151344, 1768 bytes, draft out/wip/unpark-pss-a9/sNetAccess_ProcessThread.c, 222
   aligned lines, 654 of 886 halfwords): the loop is the house `while (running != 0 && err == 0)`, the rx check
   calls GetTickCount before `if (rx->used > 15 || now - rx->tick > 99)`, the locals are declared without
@@ -704,6 +720,10 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
 - sdp_reqValid (081fa680): first draft at 212 lines. `p`/`len` sit in r10/r11 (ours swaps them), the failure exits
   share one `bra; mov #0,r0` block, and the original stores the attribute byte count into the same stack slot as the
   data-element header length. Draft in out/wip/sdp_reqValid.c; the cse flags reach 196 of its halfwords at best.
+  Round a21: 51 aligned with `-fno-if-conversion` (out/wip/unpark-pss-a21/sdp_reqValid.c): if/else `n = len - 3` /
+  `len - 2`, an asm use of `p` after case 6's `sdp_deLen`, and the tail `if (len < off) return 0; switch (mode)
+  ...; return 1;`. Left: case 4's `p + 6` is cse'd into r8 where the original adds 6 twice, case 6 keeps `p + off`
+  in r9 and recomputes `+ 2`, and case 2's success `bf.s tail; add #2,r8` layout.
 - bt_muxSend (081f6a28): header written backwards with `((u8 *)f)[57 - n--]`, the original keeps `m` in r11, `dlci` in
   r9 and the frame in r10 where ours swaps them (r10/r11/r9), and its block layout differs after the length bytes.
   Declaration orders, `n` as ternary or `(len > 127) + 3`, and a `void *` frame parameter did not change it;
@@ -713,6 +733,13 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Retry: the draft in out/wip/pss-bt2 is 196 plain, 149 with the cse flags; the asm-block search reaches 141 (an
   `n` block after the length bytes) or 144 (`"+r"` on `dlci` at the top, which moves the frame to r9 but not to r10),
   so the if/else-arm shape is still the thing to rebuild.
+  Round a21: 2 aligned lines (raw 4; out/wip/unpark-pss-a21/bt_muxSend.c, plain `-Os -fno-gcse`). Stores go
+  through `static inline unsigned char *at(void *f, int i)` (fold turns `B(f)[57 - n]` into `(f - n) + 57`), the
+  start is `c = 0; n = f->len > 127 ? 4 : 3;`, `len = f->len` is read once with the high-byte arm's `len << 1` and
+  the else arm's `| 1` byte reading `f->len` again (keeps the `mov.w @r1,r3; extu.w r3,r2` pair). Left: the join
+  after the length arms is `f->hlen = hl` then the crossjumped last byte store, ours the byte store first. The last
+  byte through a merged `v`/`i` local, `len` reused for it, `f->hlen` in each arm, a `hdr[]` field (MEM_EXPR alias),
+  `-fno-if-conversion2`/`-fno-reorder-blocks`/`-fno-thread-jumps` tried.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
