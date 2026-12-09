@@ -74,7 +74,7 @@ void nc_nbr_abc(nc_ctx *c, int x, int y, int part, int *oma, int *oba, int *osa,
     sa = 0;
     int ym = 0;
     int ci = c->s.idx;
-    nc_mb *m = &c->s.mbs[ci];
+#define m (&c->s.mbs[ci])
     unsigned a = m->tbl->x[x];
     int b = m->tbl->y[x];
     short type = c->s.cur->type;
@@ -113,11 +113,12 @@ void nc_nbr_abc(nc_ctx *c, int x, int y, int part, int *oma, int *oba, int *osa,
                 ym = (b >> 1) + ((i & 1) << 3);
         }
         if (ma >= 0) {
-            nc_mb *n = &c->s.mbs[ma];
+#define n (&c->s.mbs[ma])
             ba = n->tbl->blk[(ym >> 2) & 3][3];
             if (n->tbl->t == 4 || n->type == -2 || n->type == 64)
                 sa = c->s.mbs[ma].sub[ba]->blk[((ym & 4) >> 1) | 1];
         }
+#undef n
     } else {
         ma = c->s.idx;
         ba = c->s.mbs[ma].tbl->blk[b >> 2][(a - 4) >> 2];
@@ -127,10 +128,11 @@ void nc_nbr_abc(nc_ctx *c, int x, int y, int part, int *oma, int *oba, int *osa,
 
     if (b == 0) {
         int i = c->s.idx;
-        mb = c->s.mbs[i].top;
+        nc_mb *q = &c->s.mbs[i];
+        mb = q->top;
         ym = 12;
         if (c->mbaff) {
-            if (c->s.mbs[i].field) {
+            if (q->field) {
                 if (i & 1)
                     mb++;
                 else if (mb >= 0 && !c->s.mbs[mb].field)
@@ -190,7 +192,7 @@ void nc_nbr_abc(nc_ctx *c, int x, int y, int part, int *oma, int *oba, int *osa,
         }
     }
     if (mc >= 0) {
-        nc_mb *n = &c->s.mbs[mc];
+#define n (&c->s.mbs[mc])
         bc = n->tbl->blk[(ym >> 2) & 3][(xn >> 2) & 3];
         if (n->type == -2 || n->type == 64 || n->tbl->t == 4) {
             int k = (xn & ~3) != n->tbl->x[bc];
@@ -203,6 +205,7 @@ void nc_nbr_abc(nc_ctx *c, int x, int y, int part, int *oma, int *oba, int *osa,
         if (mc >= 0)
             goto out;
     }
+#undef n
 
     xn = a - 1;
     yn = b - 1;
@@ -305,7 +308,7 @@ void nc_nbr_abc(nc_ctx *c, int x, int y, int part, int *oma, int *oba, int *osa,
         ym = yn;
     }
     if (mc >= 0) {
-        nc_mb *n = &c->s.mbs[mc];
+#define n (&c->s.mbs[mc])
         bc = n->tbl->blk[(ym >> 2) & 3][(xn >> 2) & 3];
         sc = 0;
         if (__builtin_expect(n->type == -2 || n->type == 64 || n->tbl->t == 4, 0)) {
@@ -315,6 +318,7 @@ void nc_nbr_abc(nc_ctx *c, int x, int y, int part, int *oma, int *oba, int *osa,
             sc = n->sub[bc]->blk[k];
         }
     }
+#undef n
 out:
     *oma = ma;
     *oba = ba;

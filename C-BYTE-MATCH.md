@@ -2951,6 +2951,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   - A call result reused across later loops that the original keeps out of their callee-saved register: give it
     its own block-local (`unsigned index`), and `if (ok) { ... } else return index;` for the original's branch
     direction (img_decode_dflt_choose_format).
+- **`sts macl,rP; add rBase,rP` (the sum in the product's register)** is an element address used in place
+  (`c->s.mbs[i].tbl`); a named pointer (`T *m = &c->s.mbs[i];`) loads the base into the pointer's own pseudo and adds
+  the product to it (`mov.l @(16,r7),r6; ...; add r4,r6`), which also reorders the entry's loads
+  (`nv_h264_nbr_abc.cc`, 538 to 522).
+- **A second frame slot holding the same address in SjLj code** (`this + 0x78` at both 60 and 64): an inline member
+  helper whose body spans a throwing call (`void Copy(const Cfg &o) { buf.set(new char[o.size]); memcpy(buf.p, ...); }`)
+  keeps its own `this` (and its argument) live across the call, so reload gives them their own slots; the same
+  statements in the caller share one (`nv_video_ipc_thread_ctor.cc`).
+- **Stores of sibling arms merged into one before regrename**: flow2's cfg cleanup crossjumps after global alloc and
+  before regrename, so arms whose stored values all got the same local-alloc register (`*out = ...` in each arm,
+  r1) share one store even when the original's renamed registers differ. The original's arms differed at greg time
+  already; `-fno-crossjumping` exists in q3.3 but also stops the merges the original keeps (`nv_h264dec_pool_alloc.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
