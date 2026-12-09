@@ -2573,7 +2573,7 @@ they wait for a separate agent with a fresh approach.
 - Parked in `park/`:
   **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros),
-  **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10, hp17. `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
+  **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10, hp17, hp30. `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
   `unsigned char : 1` bitfield, read as a byte off the `t + 0x9fc` base (`add #60; mov.b`) as in the original; left,
   the original zero-extends the `a74 && bac` flag (`extu.b`) before the bit-7 insert, with an 8-byte frame; ours
   drops the `extu.b` and spills once more (12). `bool`/`int`/`char` temporaries, an `if` setting it, `? 1 : 0`, a
@@ -2581,6 +2581,12 @@ they wait for a separate agent with a fresh approach.
   `p = 0; if (...) p = 1;`, nested `if`s) and a `bool` still lose the `extu.b` (135-138); the loop copies in
   the original's store order (comp_present, num_intervals, num_values) are 136. pic_timing, spare_pic and the VUI
   slot-0 copy are left in asm.
+  hp30 (ld 121/75 to 82/62, the draft): the flag held in a one-member struct or a one-element array (`struct {
+  unsigned char b; } q; q.b = a74 && bac; o->present = q.b;`) keeps the `extu.b` (combine no longer sees its 0/1
+  range); a one-bit-bitfield struct or a union does too. The prologue and the store run then match; after that,
+  the comp_present/num_intervals/num_values order and dropping the `t`/`c` asm uses help. Left: the second loop keeps
+  `c` in r13 and the `c * 16` giv in a stack slot, ours the other way round (one function-scope `c` for both loops
+  is 134).
 
 ## DVD file names and SPU entries (0x825a000 on)
 
