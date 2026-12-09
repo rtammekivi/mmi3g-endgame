@@ -1680,7 +1680,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`nvdec_base2_assign.cc`) keeps the `shld` test of the sink's result from an `NV_FAILED` on the base call's
   result before it. Parked in `park/`: `nvdec_base2_close.cc` (`FUN_081923c0`, 38: sink load order; b26: an early-return or a single error tail is 62-98;
   b27: `NV_FAILED` on both tests is 38, the `Write` arguments inline or the `b->x16` store after the locals 57-79,
-  a `Fp2Priv *p` local is needed for the head), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
+  a `Fp2Priv *p` local is needed for the head; b28: `-fno-strict-aliasing` keeps the `p->sink` load behind the
+  `x16` store, and `int *len = &b->x16; *len = b->x8;` gives the whole `Write` setup, 30; left: registers in the
+  error tails and the `>> 31` test, which `NV_FAILED`, `>= 0` and expect forms don't change),
+  `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
   try), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
   the last stack argument `col` to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
   register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, store orders and `-fno-rename-registers`
