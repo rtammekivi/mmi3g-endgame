@@ -462,6 +462,7 @@
 08073af4 src/PSSBSSProcess/ObjectAccessCore_CmplxType_GetAll.c
 08073c3c src/PSSBSSProcess/ObjectAccessCore_CmplxType_GetFields.c
 08073e9c src/PSSBSSProcess/ObjectAccessCore_DevGroup_GetCount.c
+08073f64 src/PSSBSSProcess/ObjectAccessCore_DevGroup_Add.c
 08074134 src/PSSBSSProcess/ObjectAccessCore_DevGroup_GetIDs.c
 08074244 src/PSSBSSProcess/ObjectAccessCore_DevGroup_IsExisting.c
 080742b0 src/PSSBSSProcess/ObjectAccessCore_DevGroup_Get.c
@@ -498,6 +499,7 @@
 08076f98 src/PSSBSSProcess/ObjectAccessCore_ObjType_IsExisting.c
 08077004 src/PSSBSSProcess/ObjectAccessCore_CmplxType_GetName.c
 08077100 src/PSSBSSProcess/ObjectAccessCore_OICmplx_GetCount.c
+08077254 src/PSSBSSProcess/ObjectAccessCore_OICmplx_Add.c
 0807766c src/PSSBSSProcess/ObjectAccessCore_OICmplx_GetIDs.c
 080778b8 src/PSSBSSProcess/ObjectAccessCore_OICmplx_Get.c
 08077aa0 src/PSSBSSProcess/ObjectAccessCore_OICmplx_SetField.c
@@ -2405,12 +2407,15 @@
 081577c0 src/PSSBSSProcess/AT_Init.c
 08157852 src/PSSBSSProcess/AT_DeInit.c
 08157874 src/PSSBSSProcess/AT_SelectParser.c
+08157908 src/PSSBSSProcess/AT_Parse.c
+08157a40 src/PSSBSSProcess/AT_ParseSet.c
 08157cfc src/PSSBSSProcess/AT_ParseLiteral.c
 08157da0 src/PSSBSSProcess/AT_ParseOptional.c
 08157e34 src/PSSBSSProcess/AT_ParseParam.c
 08158134 src/PSSBSSProcess/AT_ParseSkip.c
 081581d8 src/PSSBSSProcess/AT_ArgsInit.c
 08158244 src/PSSBSSProcess/AT_ArgsAppendString.c
+08158330 src/PSSBSSProcess/AT_ParamString.c
 08158454 src/PSSBSSProcess/AT_ArgsAppendInt.c
 0815852c src/PSSBSSProcess/AT_ParamInt.c
 08158618 src/PSSBSSProcess/AT_ParamCount.c

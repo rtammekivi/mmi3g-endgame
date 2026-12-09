@@ -675,6 +675,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (sDA_Expand_PDIProperty_ParamList: `ret` r8, the parameter r9). A `register ... __asm__` pin a draft used
   for the same swap can also change unrelated reloads: there it kept the list pointer out of r0.
 - **Redundant null test kept**: an inline helper's `if (m == 0) return 0;` the original still tests after `m` was dereferenced is `-fno-delete-null-pointer-checks` in the file's flags (AUDIOPP_Init; the other audiopp files match with it too).
+  `p ? p->f : 0` ternaries the original still tests after an entry `p == 0` else-if chain need that flag and
+  `--param max-cse-path-length=2` besides (cse's followed jump otherwise knows `p != 0`); writing the entry test as one
+  `||` instead turns it into `movt`/`or` (ObjectAccessCore_DevGroup_Add).
+- **Status setter skipped by one branch**: `mov #4,r9; bra L; <load from L>` where ours puts `mov #4,r9` in the `bra` slot: check where the branches into the block land. If one lands on the `bra` itself, that path keeps the callee's status and only the other sets 4 (`if ((ret = f()) != 1) ; else if (n != m) ret = 4; else ...`); the merged `f() != 1 || n != m` sets 4 on both (ObjectAccessCore_OICmplx_Add).
 - **Return constant issued before a parameter copy**: a prologue `mov #1,r0` (an early `return 1`) that sched2 issues
   ahead of the copy of a parameter into a callee-saved register, where ours copies first, is a tie that insn order
   decides: ifcvt puts the if-converted `r0 = 1` right before the jump, after the entry copies. A hard-register local
@@ -1025,6 +1029,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after the loop body's `bra` back to the top, where ours branches over an inline `bra exit; mov #4` at the last
   test, come from the last test written as `if (i < *len) out[i++] = lo; else return 4;`: its `else` block is laid
   out after the loop body and the other `return 4`s crossjump into it (bt_utf8ToUtf16).
+- **Counter decremented at the loop head**: a loop whose `else` arm ends `bra L` with `L` an `add #-1,rI` right
+  before the loop test, fallen into from `mov rN,rI` (`i = n - 1`), is `i--` written last in that arm
+  (`off += len + 8; i--;`), crossjumped with the initialiser's decrement; `i--` first keeps them apart
+  (AT_ParamString). A local that cse uses as a register for `-1` or `0` is a spilled pseudo the original reloads
+  (`negc` with `@(20,r14)` holding `id = -1`, AT_Parse).
 - **Constants loaded in an interleaved order**: two narrowed sums whose constants the original loads in the order
   `0x3ff, 0xd800, 0xdc00` (the `and` of one between the parts of the other) are `int` partial sums added into the
   `short` results afterwards: `h = a + b; l = cp & 0x3ff; hi = h + 0xd800; lo = l + 0xdc00;`. One expression per
