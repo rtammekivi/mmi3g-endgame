@@ -992,6 +992,7 @@
 0811fd80 src/io-media-nvidia/nv_asf_parser_bytes.cc
 0811fe60 src/io-media-nvidia/nv_asf_parser_wchars.cc
 0811ff40 src/io-media-nvidia/nv_asf_parser_dwords.cc
+08120020 src/io-media-nvidia/nv_asf_parser_qwords.cc
 08120120 src/io-media-nvidia/nv_asf_parser_astr.cc
 081201e0 src/io-media-nvidia/nv_asf_parser_wstr.cc
 081202c0 src/io-media-nvidia/nv_asf_parser_guid.cc
@@ -1322,6 +1323,7 @@
 0815cc60 src/io-media-nvidia/nv_rm_client_free.cc
 0815d000 src/io-media-nvidia/nvma_rec_probe.cc
 0815d420 src/io-media-nvidia/nvma_obj8.cc
+0815e880 src/io-media-nvidia/nvma_ring_reserve.cc
 0815e980 src/io-media-nvidia/nvma_ring_kick.cc
 0815ea00 src/io-media-nvidia/nvma_ring_wait_fence.cc
 0815ea80 src/io-media-nvidia/nvma_ring_free.cc
@@ -1538,6 +1540,7 @@
 08192080 src/io-media-nvidia/nvdec2_close.cc
 081921c0 src/io-media-nvidia/nvdec_base2_ops.cc
 08192280 src/io-media-nvidia/nvdec_base2_assign.cc
+081923c0 src/io-media-nvidia/nvdec_base2_data.cc
 081924e0 src/io-media-nvidia/nvdec_base2_tcf.cc
 081925c0 src/io-media-nvidia/nv_spu_dec_ctor.cc .gcc_except_table=0837cfd0
 08192c00 src/io-media-nvidia/nv_spu_dec_dtor.cc .gcc_except_table=0837cfe0

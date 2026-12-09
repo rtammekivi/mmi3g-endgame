@@ -89,7 +89,7 @@ struct Fp2Req {
 struct Fp2Err {
     virtual void f0();
     virtual void f4();
-    virtual int Data(Fp2Buf *b);
+    virtual void Data(Fp2Buf *b);
     virtual void Error(int err);
     virtual void Underrun();
 };
