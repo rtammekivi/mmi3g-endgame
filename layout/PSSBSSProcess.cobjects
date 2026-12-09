@@ -5971,7 +5971,8 @@
 08228370 src/PSSBSSProcess/bt_l2txNext.c
 08228428 src/PSSBSSProcess/bt_lnkFlush.c
 082284e8 src/PSSBSSProcess/bt_aclRx.c
-08228778 src/PSSBSSProcess/bt_l2confSend.c
+08228778 src/PSSBSSProcess/bt_l2secCb.c
+082287b4 src/PSSBSSProcess/bt_l2confSend.c
 08228fcc src/PSSBSSProcess/bt_l2sigRsp.c
 08229150 src/PSSBSSProcess/bt_l2sigReq.c
 082294a8 src/PSSBSSProcess/bt_l2init.c

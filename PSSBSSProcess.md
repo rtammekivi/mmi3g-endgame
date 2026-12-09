@@ -792,15 +792,6 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   function or block scope don't fix it.
   Retry: `nothrow` on the earlier callees and the flag sweep don't change it.
   Asm-block search: a `fail` occupy and an r1-pinned `l` block take 50 to 34, 4 rounds to 26 lines, no match.
-- bt_l2chEvent (08228bd8, 1 of 504 halfwords; out/wip/unpark-pss-a26/bt_l2chEvent.c is bt_l2confSend.c with it
-  appended): the L2CAP channel state machine, `switch (ev)` (16/17, 21, 1, 6, 22) with `switch (c->st)` as default.
-  It needs the same unit as bt_l2confReqSend and bt_l2chCfg (their inferred nothrow keeps the sibcall tails apart),
-  the shared `close: bt_l2chClose(c, why);` after the outer switch at the end of the function, and case 6's
-  `if (ev.n == 0) bt_l2chClose(c, 1); else bt_l2chClose(c, ev.n);`. The connect-wait state is a static inline with
-  `short reason`. Left: its le16 reason `(le16_get(..) | 0x40)` is `exts.w r0,r0` where the original has `extu.w
-  r0,r0`. The join keeps `extu.w r0,r5` only for a sign-promoted `reason`. Unsigned/int `reason`, casts, `& 0xffff`,
-  an `unsigned short` temporary and an inline wrapper with each parameter type all drop that join `extu.w` or keep
-  the `exts.w`.
 - sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
   interpreter. Decoded: `m->rxBuf`/`rxLen` (0x100/0x108) cleared, `timeout = 10000`, the line buffer is a 50-byte
   local whose address and size go into `m` (0x10c/0x110), GCFStrArray_Init of the ABORT list and TimerInit(`&c->timer`,

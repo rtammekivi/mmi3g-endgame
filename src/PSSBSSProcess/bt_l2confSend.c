@@ -9,21 +9,10 @@ struct bt_secEv {
 
 void bt_memcpy(void *d, const void *s, int n) __asm__("FUN_081d5c38");
 struct bt_l2pkt *bt_l2pktGet(int a) __asm__("FUN_08229894");
-void bt_l2chEvent(struct bt_l2ch *c, int ev) __asm__("FUN_08228bd8");
+void bt_l2chEvent(struct bt_l2ch *c, unsigned int ev) __asm__("FUN_08228bd8");
 int bt_l2confRsp(struct bt_l2ch *c, struct bt_l2pkt *p, unsigned short result, unsigned short flags) __asm__("FUN_08228150");
 void bt_l2secCb(struct bt_secEv *e) __asm__("FUN_08228778");
 void bt_l2confRspSend(struct bt_l2ch *c) __asm__("FUN_082287b4");
-
-void bt_l2secCb(struct bt_secEv *e)
-{
-    struct bt_l2ch *c = (struct bt_l2ch *)((char *)e->sec - 0x38);
-
-    c->flags &= ~1;
-    if (e->code == 0x28)
-        bt_l2chEvent(c, 19);
-    else if (e->code == 0x29)
-        bt_l2chEvent(c, 20);
-}
 
 void bt_l2confRspSend(struct bt_l2ch *c)
 {
@@ -187,4 +176,190 @@ void bt_l2chCfg(struct bt_l2ch *c, unsigned int ev)
             bt_l2confReqSend(c);
         return;
     }
+}
+
+int bt_lnkReqStart(struct bt_sec *r) __asm__("FUN_081f0ae8");
+int bt_lnkReqCancel(struct bt_sec *r) __asm__("FUN_081f0bd8");
+int bt_l2connReq(struct bt_l2ch *c) __asm__("FUN_08227b04");
+int bt_l2connRsp(struct bt_l2ch *c) __asm__("FUN_08227cb0");
+int bt_l2discRsp(struct bt_l2ch *c) __asm__("FUN_08227ff8");
+void bt_l2chFree(struct bt_l2ch *c) __asm__("FUN_08229814");
+void bt_l2chClose(struct bt_l2ch *c, unsigned short reason) __asm__("FUN_082299a4");
+void bt_l2cfgTimer(struct bt_l2ch *c) __asm__("FUN_08229c34");
+
+static inline void bt_l2chConnWait(struct bt_l2ch *c, unsigned int ev)
+{
+    int r;
+    int reason;
+
+    if (ev == 3) {
+        switch (le16_get(bt_glob.sigPkt + 8)) {
+        case 0:
+            c->st = 4;
+            c->rcid = le16_get(bt_glob.sigPkt + 4);
+            bt_l2confReqSend(c);
+            return;
+        case 1:
+            c->rcid = le16_get(bt_glob.sigPkt + 4);
+            bt_l2cfgTimer(c);
+            return;
+        default:
+            *&reason = le16_get(bt_glob.sigPkt + 8) | 0x40;
+            break;
+        }
+    } else if (ev == 23 || ev == 19 || ev == 11) {
+        c->flags &= ~0x1000;
+        r = bt_l2connReq(c);
+        if (r == 2)
+            return;
+        reason = r == 23 ? 0x81 : 0;
+    } else if (ev == 20)
+        reason = 5;
+    else
+        return;
+    bt_l2chClose(c, reason);
+}
+
+void bt_l2chEvent(struct bt_l2ch *c, unsigned int ev)
+{
+    int r;
+    unsigned short why;
+
+    if (c->cid == 0)
+        return;
+    {
+        struct bt_lnk *l = c->lnk;
+
+        bt_glob.ev.lnk = l;
+    }
+    bt_glob.ev.reg = c->reg;
+    switch (ev) {
+    case 16:
+    case 17:
+        if ((unsigned char)(c->st - 8) <= 1) {
+            c->st = 0;
+            bt_l2chDeliver(c, 7, 16);
+            bt_l2chFree(c);
+        } else {
+            if (c->flags & 1) {
+                c->flags &= ~1;
+                bt_lnkReqCancel(&c->sec);
+            }
+            why = 2;
+            goto close;
+        }
+        break;
+    case 21:
+        why = 3;
+        goto close;
+    case 1:
+        why = 0;
+        goto close;
+    case 6:
+        if (c->flags & 1) {
+            c->flags &= ~1;
+            bt_lnkReqCancel(&c->sec);
+        }
+        if (c->st == 6)
+            c->st = 7;
+        else if (c->st != 7) {
+            c->st = 7;
+            bt_l2chDeliver(c, 3, 0);
+        }
+        bt_l2discRsp(c);
+        break;
+    case 22:
+        if (c->st == 5)
+            bt_l2chDeliver(c, 8, 0);
+        break;
+    default:
+        switch (c->st) {
+        case 0:
+        case 1:
+            if (ev == 2) {
+                c->st = 3;
+                c->sec.f14 = 1;
+                c->sec.addr = c->lnk;
+                c->sec.psm = c->reg->psm;
+                c->sec.cb = (void *)bt_l2secCb;
+                r = bt_lnkReqStart(&c->sec);
+                if (r == 2) {
+                    c->flags |= 0x401;
+                    c->result = 1;
+                    bt_l2cfgTimer(c);
+                    bt_l2connRsp(c);
+                } else if (r == 1) {
+                    c->flags |= 0x400;
+                    c->result = 3;
+                    bt_l2connRsp(c);
+                } else
+                    bt_l2chDeliver(c, 1, 0);
+            } else if (ev == 18) {
+                if (c->st == 1 && c->cnt == 0)
+                    bt_l2chClose(c, c->result);
+            }
+            break;
+        case 2:
+            bt_l2chConnWait(c, ev);
+            break;
+        case 3:
+            if (ev == 18) {
+                if (c->result == 0) {
+                    c->st = 4;
+                    bt_l2confReqSend(c);
+                } else if (c->result != 1)
+                    bt_l2chClose(c, 1);
+            } else if (ev == 19) {
+                c->flags &= ~0x401;
+                bt_l2timerStop(c);
+                bt_l2chDeliver(c, 1, 0);
+            } else if (ev == 20) {
+                c->flags &= ~1;
+                c->result = 3;
+                bt_l2timerStop(c);
+                bt_l2connRsp(c);
+            } else if (ev == 23 || ev == 11) {
+                c->flags &= ~0x2000;
+                bt_l2connRsp(c);
+            }
+            break;
+        case 4:
+            bt_l2chCfg(c, ev);
+            break;
+        case 5:
+            if (ev == 4) {
+                c->st = 4;
+                c->flags &= ~0x70;
+                bt_l2chDeliver(c, 9, 0);
+                bt_l2confReqSend(c);
+                bt_l2chCfg(c, 4);
+            }
+            break;
+        case 6:
+            if (ev == 23)
+                bt_l2discReq(c);
+            else if (ev == 7) {
+                if (bt_glob.ev.n == 0)
+                    bt_l2chClose(c, 1);
+                else
+                    bt_l2chClose(c, bt_glob.ev.n);
+            }
+            break;
+        case 7:
+            if (ev == 18) {
+                if (c->cnt == 0 && ((c->flags >> 13) ^ 1) & 1)
+                    bt_l2chClose(c, 1);
+            } else if (ev == 23)
+                bt_l2discRsp(c);
+            break;
+        case 8:
+        case 9:
+            if (ev != 18)
+                bt_l2chFree(c);
+            break;
+        }
+    }
+    return;
+close:
+    bt_l2chClose(c, why);
 }
