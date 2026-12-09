@@ -144,7 +144,7 @@ int atapi_send_cmd(struct atapi *self0)
             struct timespec t0, t1;
             int failed = 1;
 
-            if (clock_gettime(0, &t0) == -1)
+            if (clock_gettime(retry, &t0) == -1)
                 puts(s_start);
             do {
                 retry++;
