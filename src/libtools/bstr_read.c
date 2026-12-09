@@ -7,6 +7,7 @@ typedef struct BStr {
     int pos;
 } BStr;
 
+extern int StarRec_BStrReadInt16(BStr *h, short *out);
 extern int StarRec_BStrReadChar(BStr *h, char *out);
 extern int StarRec_IoSeek(void *io, int off, int whence);
 
