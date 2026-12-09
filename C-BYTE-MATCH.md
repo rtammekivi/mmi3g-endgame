@@ -402,6 +402,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`bf.s; <arg>; mov.l a,r5; bra; nop; mov.l b,r5` before one shared call**: two calls in an `if`/`else`
   (`if (ret == 0) f(x, a); else f(x, b);`) crossjumped after if-conversion; one call with `ret == 0 ? a : b`
   is if-converted to `mov.l a,r5; bt; mov.l b,r5` (MergePlugin_Start).
+- **Callee-saved registers permuted around a call after an `if`/`else`**: a value set in both arms and used by one
+  call after the join (`&m`, computed per arm) is a global pseudo with a long range that global-alloc ranks last.
+  The call written in each arm (`nvma_rm_free(12, m);` / `nvma_rm_free(10, m);`, crossjumped back into one tail)
+  makes it block-local, and local-alloc hands it r8 before global allocation runs (io-media-nvidia
+  `nvma_rm_obj_destroy.cc`, 25 to 0).
 - **A global stored from a known-zero register in its own `bra` block** (`mov.l r11,@r1` beside the shared `mov.l
   r2,@r1` store): a store written in each arm of nested `if`s, `if (ret == 0) { ret = g(); if (ret != 0) s = 0;
   else s = 1; } else s = 0;`; `if (ret == 0) ret = g();` before one test merges them (DataBase_Start).
@@ -2188,6 +2193,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   0.99);` with an inline `fabs` written as an `if`. A pointer local gets the place but gives `@rN` (io-media-nvidia
   `nv_dmx_src_set_speed.cc`, which also needed `*(volatile int *)&` on a test and a store to keep them ordered
   against a `volatile` field).
+- **Independent stores into a stack struct steer regrename**: sched2 reorders loads and stores that don't alias
+  after renaming, so the source order of the field stores is free for the final schedule but sets the chain order
+  regrename sees. When only rename picks differ in such a block, sweep the store orders (8! runs in minutes on
+  devbox): the slot flushes filled the request `buf, buf2, idx, used2, ...`, nowhere near the load order
+  (io-media-nvidia `nv_gdc_mem_flush.cc`, 13 to 0, where hard-register pins only reached 4). Member stores through
+  `this` behave the same: a hill-climb of single-line moves and swaps (a few rounds of n^2
+  variants) moved one `s64` zero after the whole `s124` block, which no order within either block finds
+  (`nv_gm_ctl_init.cc`, 22 to 0).
 - **Reading a regrename pick (GCC 3.3 `-frename-registers`)**: `-dn` lists each block's chains; they are renamed in
   reverse order of closing, each to the lowest-numbered register with the smallest tick (a register renamed into
   gets the next tick; the first rename gets tick 0, like untouched registers), and a chain can't keep its own
@@ -2207,7 +2220,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   pinned to r1) stays live across the zero, and the three chains then rename in the original's order
   (`nv_minirm_gpio_set.cc`, 4 to 0). A reload after a call that renames to r11 where the original has r1 (the
   chain sat in r1 before renaming, so it can't keep it) takes `register unsigned a __asm__ ("r2") = b->avail;`
-  (`nv_fs_bits_get_b.cc`). Pins to the target
+  (`nv_fs_bits_get_b.cc`). Sweep the pins mechanically
+  before reading ticks: every initialised declaration and plain assignment of the function rewritten as a pinned
+  local (`register T v __asm__ ("rN") = ...;`, r0-r7), the best kept and the sweep rerun on it; three rounds pinned
+  the same `read(3)` result in three case arms to r1 (`nv_sprm_proxy_cmd.cc`, 36 to 19 to 4 to 0). Pins to the target
   register itself or with an asm launder shift other chains. A masked temporary the original keeps in r0 (`and
   r4,r0; mov.b r0,@r15; mov r0,r4`) that ours renames to r1 matched as `register int t __asm__("r0"); t = c & -8;
   c = t; id = t;` together with an r0-pinned zero for the address-taken `char id` (`nv_pes_parse.cc`).

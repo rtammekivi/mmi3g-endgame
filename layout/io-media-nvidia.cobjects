@@ -1260,6 +1260,7 @@
 0814ea00 src/io-media-nvidia/nvma_dec_rpc.cc
 0814ec40 src/io-media-nvidia/nvma_mem_alloc.cc
 0814f2a0 src/io-media-nvidia/nvma_heap_free.cc
+0814f5c0 src/io-media-nvidia/nvma_rm_obj_destroy.cc
 0814f880 src/io-media-nvidia/nvma_rm_ctl.cc
 0814fa60 src/io-media-nvidia/nvma_rm_heap_create.cc
 0814fbc0 src/io-media-nvidia/nvma_rm_heap.cc
@@ -1989,6 +1990,7 @@
 0820c040 src/io-media-nvidia/nv_navq.cc
 0820c640 src/io-media-nvidia/nv_navq_post1.cc
 0820c660 src/io-media-nvidia/nv_ats_obj_ctor.cc
+0820c8e0 src/io-media-nvidia/nv_gm_ctl_init.cc
 0820c9a0 src/io-media-nvidia/nv_navinit.cc
 0820d1e0 src/io-media-nvidia/nv_navctl.cc
 0820d320 src/io-media-nvidia/nv_navctl_go.cc
@@ -2242,6 +2244,7 @@
 08252ca0 src/io-media-nvidia/nv_gdc_queue.cc
 08252d00 src/io-media-nvidia/nv_gdc_decode.cc
 08252e60 src/io-media-nvidia/nv_gdc_intra.cc
+082552c0 src/io-media-nvidia/nv_gdc_mem_flush.cc
 082555a0 src/io-media-nvidia/nv_ddsp_resid.cc
 08256840 src/io-media-nvidia/nv_ddsp_flush.cc
 08256a00 src/io-media-nvidia/nv_sei_vui_dtor.cc
@@ -2277,6 +2280,7 @@
 08260020 src/io-media-nvidia/nv_ifo_field_loads.cc
 08260520 src/io-media-nvidia/nv_sprm_regs.cc
 08261840 src/io-media-nvidia/nv_sprm_proxy.cc
+08262540 src/io-media-nvidia/nv_sprm_proxy_cmd.cc .gcc_except_table=0837f1cc
 08262b60 src/io-media-nvidia/nv_sprm_proxy_nop.cc
 08262b80 src/io-media-nvidia/nv_sprm_proxy_go.cc .gcc_except_table=0837f1e0
 08262dc0 src/io-media-nvidia/nv_sprm_proxy_cmp_go.cc .gcc_except_table=0837f1f4

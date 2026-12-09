@@ -117,7 +117,7 @@ int pc_proxy::exec() throw(int)
         o = cur->read(4);
         ci = cur->bit();
         {
-            unsigned k = cur->read(3);
+            register unsigned k __asm__ ("r1") = cur->read(3);
             return set_cmp_jump(si, o, ci, k);
         }
     case 5:
@@ -125,7 +125,7 @@ int pc_proxy::exec() throw(int)
         o = cur->read(4);
         ci = cur->bit();
         {
-            unsigned k = cur->read(3);
+            register unsigned k __asm__ ("r1") = cur->read(3);
             return cmp_run(si, o, ci, k);
         }
     case 6:
@@ -133,7 +133,7 @@ int pc_proxy::exec() throw(int)
         o = cur->read(4);
         ci = cur->bit();
         {
-            unsigned k = cur->read(3);
+            register unsigned k __asm__ ("r1") = cur->read(3);
             return cmp_run_jump(si, o, ci, k);
         }
     default:

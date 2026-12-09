@@ -24,7 +24,6 @@ void nvma_rm_obj_destroy(nvma_rm_obj *o)
     nvma_rm_dev *d = o->dev;
     int q[3];
     int m[24];
-    int op;
     q[0] = d->client;
     q[1] = d->handle;
     q[2] = o->handle;
@@ -38,7 +37,7 @@ void nvma_rm_obj_destroy(nvma_rm_obj *o)
         m[8] = 0xf00;
         m[10] = 1;
         m[13] = h;
-        op = 12;
+        nvma_rm_free(12, m);
     } else {
         int h = o->handle;
         int h1 = h + 1;
@@ -47,9 +46,7 @@ void nvma_rm_obj_destroy(nvma_rm_obj *o)
         m[2] = h + 2;
         nvma_rm_free(3, m);
         m[2] = h1;
-        op = 10;
+        nvma_rm_free(10, m);
     }
-    nvma_rm_free(op, m);
     free(o);
-__asm__ volatile ("" : : "r" (m));
 }

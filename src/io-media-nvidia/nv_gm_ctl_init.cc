@@ -78,11 +78,11 @@ int gm_ctl::Init(gm_arg *a, int b)
     s64.x48 = 0;
     s64.x0 = 0;
     s64.x56 = 0;
-    s64.x28 = 0;
     s124.x16 = 0;
     s124.x44 = -1;
     s124.x56 = 0;
     s124.x4 = 0;
+    s64.x28 = 0;
     int err = gm_check(sub()->get()->f40(), a);
     if (err)
         return err;

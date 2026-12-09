@@ -899,7 +899,8 @@ flag sweep after it moved none of the first four.
   crossjumping leaves the block ending in a jump to the shared `bt`, so sched2 ranks the compare higher), the
   loop-bottom test's registers and a few case-arm renames. b30: the ES draft's case arms in the order 4, 6, 67, 9,
   10, 12, 7/8, default fix its arm renames (14 to 5, best of all 576 orders that keep the `ADD`/`SET` slots or
-  swap within them); every order of the object descriptor's five arms stays at 13.
+  swap within them); every order of the object descriptor's five arms stays at 13. b31: other loop shapes for the
+  ES draft are 155-259, and r0-r14 pins (call results included) and statement-order hill-climbs stay at 5.
   Subclass fields loaded before the `bytes_written`/`size` store need strict aliasing and a type outside `u32`'s alias
   set (`long`); reads keep stream order under strict aliasing with the stream ptr as `u32`. A volatile `__asm__ ("" : : "r" (bytes_to_read))` before the loop's `goto again` orders the `bytes_read` store ahead of the `sub`
   (`mp4_ftyp_read.cc`, `mp4_j2k_bpcc_read.cc`); a volatile asm is a scheduling barrier and adds a reference with no code. bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
@@ -1287,7 +1288,9 @@ flag sweep after it moved none of the first four.
   `rd = n`, a volatile `"+r"(dst)` asm and `memcpy((char *)((int)dst + (int)end - (int)src), buf, n)` give the size
   and block shape; left: the callee-saved order, rd r8, s r9, n r10, src r11, end r12, buf r13, dst r14 in the
   original; load orders, `end = size + buf` and a non-volatile asm did not change it; codec read down to 5 lines;
-  b27: Ghidra's shape (wrap arm first, `rd = *rdp + n` reloaded in the other) without the asm uses is 90).
+  b27: Ghidra's shape (wrap arm first, `rd = *rdp + n` reloaded in the other) without the asm uses is 90;
+  b31: `FUN_081464a0` at 36; forms without the asm are 54-84, `-fno-function-cse` doesn't help and r0-r14 pins
+  (call results included) stay at 36).
 
 ## NVIDIA DSP API and IPC (0x8146d40 on)
 
@@ -1370,9 +1373,7 @@ flag sweep after it moved none of the first four.
   `-fno-if-conversion` dropped (40) don't help), `FUN_0814f320` (`nvma_chan_alloc.cc`: same size, 107 diff lines; the original keeps
   `h` in r14 and the constant 2 in r13, and its send-15 failure path stores a fresh `#2` instead of reusing that
   register, so it is not crossjumped into the send-13 failure; `nvma_error = 2` before `free`, a named `e`, a shared
-  `fail2` label, a `const` error and `!d->hw` for the `clrt; movt` fields don't help), `FUN_0814f5c0` (`nvma_surf_free.cc`:
-  callee-saved permutation, the original has &m r8, h r9, d r10, o r11, fn r12 where global-alloc ranks &m
-  (6 refs/132 insns) last; a shared h, pointer locals, asm uses and an r8 pin don't help).
+  `fail2` label, a `const` error and `!d->hw` for the `clrt; movt` fields don't help).
 
 ## NV graphics pushbuffer emits (0x81520c0 on)
 
@@ -1383,7 +1384,9 @@ flag sweep after it moved none of the first four.
 - Parked in `park/`: `FUN_08153320` (`nv_pb_image.cc`: constant 1 kept in r14, `pitch`/`h` spilled, and the
   original computes `(w + 1) & 0xfffe` at entry; locals for it, the whole last word or `pitch << 16` at the top
   and `unsigned short` `w`/`pitch` are 201-233),
-  `FUN_08153560` (`nv_gr_init.cc`: submit/load addresses preloaded into r13/r8 before the `FUN_081519a0` call).
+  `FUN_08153560` (`nv_gr_init.cc`: submit/load addresses preloaded into r13/r8 before the `FUN_081519a0` call; b31: the order bind, set_dst, load, submit, store is 21,
+  every order of the five stores stays 21, an r14 pin on the base alone 24, and pins on top of the 21 don't help;
+  the original's pool loads submit first).
 - `FUN_08154e00` (nv_gr_bind) needs its floats set as v[4], v[0], v[1], v[5], v[2], v[3]. `FUN_081565e0`
   (`nvma_vip_alloc.cc`) reads `v->w`/`v->h` in the expressions, `v->pitch * v->h`, and frees and returns in the
   failed-allocation arm (no `goto`). Left in asm: `FUN_08155400`
@@ -1396,7 +1399,8 @@ flag sweep after it moved none of the first four.
   then `|=`/`+=` (13-25), an entry pointer (38-41); b28: a 64-bit local stored then or-ed and stored again,
   `hi << 32 | x0` twice, `*ts = *ts | x0` are 25, and `-fno-strict-aliasing` off 16; b29: `t = x4 << 32; *ts =
   t; t |= x0; *ts = t;` keeps `*ts` in registers as the original but loads `x4` straight into the pair's high
-  word (the original copies it, `mov r2,r5`), 25; r0-r7 pins on the zero, `x4`, `x0` and the entry are 24-38),
+  word (the original copies it, `mov r2,r5`), 25; r0-r7 pins on the zero, `x4`, `x0` and the entry are 24-38;
+  b31: an `unsigned hi` local gives the original's copy but scores 32-34, and r0-r14 pins on the draft stay 9),
   `FUN_08156860`
   (`park/nvma_vip_capture.cc`: registers, 0x8000 loaded twice; m4: the original stores `misses = 0` before the
   blit call, but that order is 110 and a swap sweep on it 107).
@@ -2242,12 +2246,8 @@ flag sweep after it moved none of the first four.
 - Callee return types pick the call register: `FUN_082073c0` and virtual slot 17 in 0x820d1e0 must return `int` even
   when unused. A sub-object member (`go_base base;`) gets devirtualised into undefined direct calls; use
   `(gm_base *)base_` over a `char base_[4]`. `nv_navq.cc` is generated by `out/gm_gen.py`.
-- Parked in `park/`: `nv_navinit.cc` (0x820c8e0, 22: the `s64` stores before the `s124` ones and no asm use
-  (30 to 22); left: the `s124` base takes r0 and its `-1` store issues first where the original computes `this+64`
-  into r0 first; all 24 orders of the `s124` stores and inline `Reset()` members are 22 or worse. b27: the original
-  stores strictly in source order through reload bases (`@(0,r0)` for `x0`); raw `*(int *)((char *)this + K)`
-  stores keep that order but put the `s64` base in r5 and the `s124` base in r0 (25), `gm_s64 *p`/`gm_s124 *q`
-  pointer locals likewise (24), member arrays for either struct 22). SjLj and the large functions 0x820aca0, 0x820caa0, 0x820cf00 are left in asm.
+- `nv_gm_ctl_init.cc` stores `s64.x28` last, after the `s124` block (a hill-climb over the store order). SjLj and
+  the large functions 0x820aca0, 0x820caa0, 0x820cf00 are left in asm.
 
 ## SEI, VUI, reference lists and scaling (0x8256000 on)
 
@@ -2315,15 +2315,12 @@ flag sweep after it moved none of the first four.
   and the inner switch ends in its own `default: return 0x80000044;`. Both change reload's spill-register
   rotation and the rename ticks for the rest of the function; `-fno-expensive-optimizations` got closer
   without them.
-- Parked `park/nv_sprm_proxy_cmd.cc` (`FUN_08262540`, the command executor: a switch on the 3-bit type calling
-  the handlers above): same size and frame, 38 lines off, all renamed registers from case 5 on (its first block
-  takes r6/r3/r5 where the original has r7/r5/r6, as in case 4) and in the Unregister call. What got it there:
-  eight function-level variables in slot order (`ci, si, op, sc, c, so, o, lj`), the type 1 link value and the
-  last `read(3)` of cases 4-6 as block-locals (no slot), `op != 0` tested first, `switch (lj)` with case 0 first
-  (cse then reuses `lj` as the call-site value 1), and `(int)0x80000044` returns. The cmp handlers take `op`,
-  not the 4-bit value. Ruled out for cases 4-6: one shared `k`, `k` declared apart, the read inline in the call.
-  The `-dn` dump shows ours picking r3 (last renamed in case 3) over r5 for case 5's call-site constant: the
-  original renamed a chain to r3 somewhere after case 4's first block, likely a tail crossjumped later in ours.
+- `nv_sprm_proxy_cmd.cc` (`FUN_08262540`, the command executor: a switch on the 3-bit type calling the handlers
+  above): eight function-level variables in slot order (`ci, si, op, sc, c, so, o, lj`), the type 1 link value and
+  the last `read(3)` of cases 4-6 as block-locals (no slot), `op != 0` tested first, `switch (lj)` with case 0
+  first (cse then reuses `lj` as the call-site value 1), `(int)0x80000044` returns, and that `read(3)` result in
+  cases 4-6 as `register unsigned k __asm__ ("r1")` (three greedy pin rounds, 36 to 0). The cmp handlers take
+  `op`, not the 4-bit value.
 - Parked `park/nv_sprm_proxy_link.cc` (`FUN_08263a60`, the second link executor: set domain, SPRM reset and the
   navigator's virtuals 13..31 with arguments): same size and frame (108, slots `a, s, y, x, p, q, n` from 56, then
   the this+4/vtable temporaries of cases 2, 3 and 5), LSDA 0x837f230, 211 of 912 halfwords off. What placed it:
@@ -2410,6 +2407,8 @@ flag sweep after it moved none of the first four.
   the base then lands in r0 and its anti-dependence on the ranges' r0 keeps the stores last. In the body ahead
   of plain range stores (no `hl_range` ctor) they issue first but the ranges lose their `this + 8` base (37);
   `-fschedule-insns`, every body order with and without the ctor, and single/paired `-fno-*` flags don't help.
+  b31: `clear()` forms, the owner set in `CHli`, and other body orders are 25-26, and r0-r14 pins stay at 23; the
+  original's pool loads the vptr before `memset`.
 - The ATS and DVD-Audio IFO classes (`CAtt_Srpt`, `CAott_Srpt`, `CAtsi`, `CAts_Pgcit`, `CAts_Pgci`, `CSappt`)
   follow the `CTt_Srpt` pattern. In the `CAtt_Srpt`/`CAott_Srpt` loaders the entry stores keep the loop's
   frame-slot loads behind them: the entry arrays sit in an anonymous union (alias set 0).
@@ -2529,7 +2528,8 @@ flag sweep after it moved none of the first four.
   argument `const int x`, or the stack argument loads move ahead of the member stores.
 - Parked in `park/`: `nv_vp1_dxva2_end.cc` (0x824e0c0: 72-byte stack struct load/store interleave;
   the `int` stores block the `int` field loads, all-`long` fields over-free the schedule (27) and a 1024-combination
-  int/long sweep of the used fields bottoms out at 21; b26: the struct as `int a[18]` or an `int[18]` local 26),
+  int/long sweep of the used fields bottoms out at 21; b26: the struct as `int a[18]` or an `int[18]` local 26;
+  b31: from the 25-halfword draft, an r6 pin gives 24 and a statement-order hill-climb 23),
   `nv_vp1_dxva2_build.cc` (0x824f7e0, 172: `o + n` not folded, the original keeps `this + 64` in r8; `q = o + n`
   before `n += 64` and an `(n + t) * 2` tail don't help),
   `nv_vp1_dec_i.cc` (0x8250400, 61 with `pic` returning `int`: the header bytes through `c1`/`c2`/`c3` pointer locals, stored
@@ -2597,7 +2597,8 @@ flag sweep after it moved none of the first four.
   export `FUN_08252a00/ae0/bc0`. The asm split `FUN_08252ca2.S` is 2 bytes late. The intra copy needs the
   `stride * i + j` multiply order. The constructor's pointer-to-member table is two member arrays, `ops[16]` and
   `pred[14]` (the 4x4 intra prediction); one 30-entry array schedules `ops[15].a` too early.
-- Parked in `park/`: `nv_gdc_mem.cc` (0x82552c0, 0x8255360, 0x8255400: flush-loop registers; 0x8255400 at 40 of 208
+- The slot flushes (`nv_gdc_mem_flush.cc`) fill the request `buf, buf2, idx, used2, handle, used, handle2,
+  used2x2`: regrename's picks follow the store order. Parked in `park/`: `nv_gdc_mem.cc` (0x8255400 at 40 of 208
   with the request filled `used2x2, used2, buf2, handle, used, idx, buf, handle2`, the original's load order; b26:
   `req.used2` set in the test 53, a `used2` local or `req` outside the loop 13, an inline submit helper 13-93). Six
   large decode functions are left in asm.
@@ -2672,7 +2673,9 @@ flag sweep after it moved none of the first four.
   and masks with `and #3` in r0, ours hoists the mask 3. Ruled out: mask and shift spellings, `switch`, the rate in
   a variable at each place, `int`/`unsigned` frames, one call versus two, a BCD helper. The original copies `v`
   to r0 for the shift (v stays live), ours shifts `v` in place; computing the rate first, the frame byte as an
-  `unsigned char`, bitfields, `const v` and any `-f` flag don't keep it live.
+  `unsigned char`, bitfields, `const v` and any `-f` flag don't keep it live. b31: regmove ties the shift result
+  to the dying `v` (`-fno-regmove` is 55-60); a ternary, a `k` multiplier, the rate first in several types, a
+  `Set` call in each arm (21-24) and r0-r14 pins stay at 21.
 
 ## Connection transfer and network fetch (0x8246000 on)
 
