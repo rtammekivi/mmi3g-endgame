@@ -1260,6 +1260,12 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   to the setMode call and case 9 to the `&m->data` call (the draft had them swapped; the order of the case bodies is
   7, 8, 4, 0, 1, 5, 2, 3, 9, 6); hsp_write's free-slot search (the loop reuses `i`, `if (i == 2) { ret = -1; break;
   }`, the handle in a `pc` local before the slot stores) and its own `case 6: ret = -1; break;` before `default`.
+  Retry (unpark-pss-b29, out/wip/unpark-pss-b29/sppcrd_write.c, 53): the b28 draft's free-slot loop tested an
+  uninitialised `j < 2`; hsp_write's `i < 2` is 83 to 53. Left is crossjumping: the original merges the `bt end`
+  of the case 7 (`tst r0,r0`) and case 8 (`cmp/eq #1,r0`) tests into case 1's disconnect tail and keeps separate
+  `jsr`s for disconnect and flowOn (only linkConnect and sniff share one), where ours shares one argument/`jsr` tail
+  among flowOn, linkConnect and sniff; `ret` is spilled (`@r14`) in both. The flag sweep (21 `-f` flags and path
+  lengths 1-10) changes nothing.
 - obsrv_event (0820f0f4, the OBEX server event handler, C in out/wip/btprof, 864 of 852 halfwords, ~270
   register-exact ops off): the outer switch on `ev->type`, its case order (2, 4, 9, 10, 11, 12, 14, 3, 5) and the
   inner switches match. `p` is a local because `obsrv_destroy(&p)` takes its address. Uses its own `struct obsrv_e`
