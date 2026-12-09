@@ -294,6 +294,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   original computes as `cmp/pl ro; negc` from that spilled flag is the source's `mode != 0` (not `!ro`).
 - **Constant argument set before a branch**: a call argument the original loads into its argument register before an `if`/`else` (and reuses as the value of a store in one arm) is a local assigned that constant before the branch (`code = 1; if (...) { state = 1; fail = 0; } else ...; cb(code, fail);`, btvnd_cmdDone). A parameter tested `ev == 1` gets substituted for that constant and kept in a callee-saved register; `(ev ^ 1) == 0` hides the equality.
 - **Constant load hoisted above a branch**: ours `mov.l X,r1; bf L` where the original branches first and loads X in its own block is ce3 (`-fif-conversion2`, IF-CASE-1 in the `-da` dump) moving a one-insn THEN block, left after crossjumping, into the test. A `-fno-if-conversion2` build confirms it; in the source the failure path does something: `if (a == 0 || f(a) > 18) { ret = -1; break; }`, not two plain `break`s (bt_ctl).
+  ce3 can't move the block when its register is one the test reads (`tst r0,r0` with the constant reloaded into
+  r0), so an original that keeps it out of line may only differ in reload's register; in an SjLj function a
+  `goto` to a `return C;` label at the function end does the same without the flag (`nv_vqueue_probe.cc`).
 - **Parameter spilled late**: a parameter the original copies to another register, or stores to its stack slot, only after the early `return`s means the body after those checks is an inline helper. Its parameters are new pseudos (`if (buf == 0) return 3; ... return helper(buf, &pos, out);`, sdpp_parseAttrs). Nested `ret = 0` reloads of a value already known to be 0 also point to inline helpers that each have their own `int ret = 0;`.
 - **Byte parameter spilled in one arm**: an `unsigned char` parameter stored with `mov.l` to a frame slot inside one `switch` arm and reloaded there without `extu.b` is that arm's inline helper taking it as `int`. A delay slot in another arm that loads the argument register (`mov r10,r4`) early for a shared tail call, where ours loads it at each exit, is also an inline helper around that arm's if chain (bt_muxRxFrame).
 - **Separate compares for same-bodied cases**: case labels that share one body get merged into ranges (`add #-64; cmp/hi`). If the original tests every value with its own `cmp/eq` and then joins, each case stores its own constant (`case 0x40: a = 0x40; break;`); cse turns the constants into the switch value and crossjumping merges the arms. The same goes for an `else if` arm the original keeps that does the same thing as the `else`: write it as a `switch` with both labels.
@@ -1480,6 +1483,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `reload` assigns spill slots in pseudo-number order. In `smart->field`, the inlined `this` is numbered before the
   return value; binding the return value to a local (`T *p = smart.operator->(); ... p->field`) allocates `p`'s pseudo
   before expanding `operator->()`, putting the returned pointer at the lower stack slot (`nv_cmdq_play.cc`).
+  Those spill slots sit above the locals, so an SjLj frame a slot too large may hold one stack pseudo too many, not
+  a wrong local: list them (pseudos of the `.lreg` dump missing from the `.greg` "Register dispositions") and map the
+  original's slot uses before moving declarations. A cse flag adds or drops such pseudos (`nv_vqueue_probe.cc`).
 - **Balanced `regrename` conflict steering (GCC 3.3 `-frename-registers`)**: an empty `__asm__ volatile ("" : : : "rX")`
   inside a chain's live range forbids `regrename` from picking `rX` for that chain without emitting instructions. If
   `rX` is callee-saved, clobbering `rX` alone sets `regs_ever_live[rX] = 1` before `global_alloc` and biases its

@@ -191,6 +191,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   can't use, so the difference is reload's register choice there (its extra pool words shift every later
   literal). `a = b = -1` and the other orders of the two `-1` stores change nothing; adding or dropping `throw()`
   or `int`/`void` on any one callee gives 219 at best (`void nv_sem_unget`).
+  Reload picks spill registers round-robin (`allocate_reload_reg` starts after `last_spill_reg`), so the r13 base
+  depends on every earlier reload in insn order; the arms flipped to `if (ok) { ... } else { ... }` give 407.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -215,6 +217,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   shifts every pool reference after it by a halfword.
   From the ctor call on, ours keeps the call address in r0 unrenamed and the 0x3bc constant in r5, and the
   following profiler and `m3f4` block is scheduled differently (eight insns there are reordered or missing).
+  The 0x3bc constant is not local-alloc's: `this + 0x3bc` (pseudo for the `m_prof`/`m_id` stores) lives across
+  the throwing `nv_profiler` call, so it is a stack pseudo (slot 56) and the constant sits in a reload register
+  (r0 at reload in ours, renamed to r5 because the rename pass reaches that chain before the call address's).
+  `m_prof`/`m_id` assigned in the body give 1640, `m_id` alone 1174.
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -282,6 +288,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `bool` for the mixer's `dirty` byte (its own alias set) gives 110, `short`/`int` 368+, a `long` `mode` 105,
   `t` as an anonymous struct type 440; `throw()` or `int`/`void` on any one callee stays at 105.
   On the 99 draft `throw()` or `int`/`void` on any one callee and an empty then-arm on any one test stay at 99.
+  A second local to mix the two drafts (`fill` zeroed after the mixer store and `fill2` for the conditional
+  set and the render call, either zero-initialised or copied from `fill`, early or late) gives 175 or 425; a
+  `zero` local for the `p0` stores 421, the conditional set as a ternary 563. On the 175 variant the 72 orders of
+  the four `t` stores (plain, through `q1`, through a `q0` for `p0`) give 105 at best, and `short` for `lines`
+  or `x218` 376+. In its sched2 dump the `p0.y` store goes first because the `r3` it uses is reset for the 0x1fc
+  base right after (anti-dependence, higher priority); the original issues `p0.x` first.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
@@ -370,27 +382,28 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
   out-parameter as ints through a cast to stop TBAA reordering.
 - `FUN_080e70a0` (`nv_vq_probe`, `src/io-media-nvidia/park/nv_vqueue_probe.cc`, SjLj, LSDA 0x837bb9f): full draft,
-  1226 of 1888 halfwords off, same size. The block layout needs `switch (__builtin_expect(type, 38))` with cases 12,
+  1156 of 1888 halfwords off, same size. The block layout needs `switch (__builtin_expect(type, 38))` with cases 12,
   default, 38 in that order (12 first also gives the original's frame slots: `ev`, the 0x800 header, then the
   holder at 0x818), `__builtin_expect` on the `new (nothrow)` null test, `int r;` ahead of an `NvByteArray(p)`
-  constructor (the spill order of `r` and `&holder`), an `if (!q->st.dec)` through `operator T *()` after the
-  factory call (it folds the first `operator->` assert) and `-fno-cse-skip-blocks`. Left: ours has a 0x930 frame
-  against the original's 0x928 (one more 8-byte slot, so its slots above 0x8f8 sit 8 higher), the literal pools fall elsewhere, reload addresses the
-  `&holder` spill with base+disp where the original uses `@(r0,r15)`, the type-12 header-mismatch return crossjumps
-  into a type-38 tail, and registers differ throughout. Single flags other than `-fno-cse-skip-blocks` make it
-  worse. One function-scope `got` for both reads gives the 0x928 frame, but the argument save slots then sit 8
-  lower than the original's and the case blocks move (1230). The original spills the `NV_FAILED` bit of `nv_ev_start`'s result (`shld` into r7, stored at 44 next to
-  `r` at 36) and keeps `&holder` at an `@(r0,r15)` slot.
-  That bit is the known-zero sign value cse stores for the `NvByteArray` destructor's `p = 0` on the `nv_ev_read`
-  failure path (C-BYTE-MATCH.md "`shld #-31` sign value stored as a zero"), which also keeps that tail from
-  crossjumping into the start-failure one. Without `-fno-cse-skip-blocks` ours gets the `shld` too, but the `new`
-  null-test block moves up (3712 bytes); the null-test spellings and `-fno-crossjumping`/`-fno-reorder-blocks`
-  don't move it back.
+  constructor (the spill order of `r` and `&holder`) and an `if (!q->st.dec)` through `operator T *()` after the
+  factory call (it folds the first `operator->` assert).
+  The frame needs the default cse: with `-fno-cse-skip-blocks` (the older draft) it is 0x930, without it the
+  original's 0x928 with every stack pseudo in place (return value 0x888, arguments 0x88c-0x894, `r` 0x8a0,
+  `&holder` 0x8a4, the spilled `NV_FAILED` bit of `nv_ev_start`'s result at 0x8a8, the `SjLj` context pointer
+  0x920). The flag drops the sign spill (C-BYTE-MATCH.md "`shld #-31` sign value stored as a zero") but adds three
+  other stack pseudos, so a one-`got` frame only looked right. Without the flag the `new` null test's
+  `return 0x80000010` had its constant load hoisted above the branch by if-conversion after reload
+  (`find_if_case`, the block's only insn): the original loads it into r0, which the `tst r0,r0` uses, so it stays
+  out of line and crossjumps into the factory-null tail. The null test as `goto nomem;` to a `nomem: return
+  0x80000010;` at the function end keeps it out of line (1168; the factory test as a goto too, 1340); then
+  `-fno-cprop-registers` and `-fno-loop-optimize` (single flags on that draft) give 1156. Left: the `&holder` spill
+  is stored base+disp where the original folds it to `@(r0,r15)` (its 0x818 in r8), the `shld` works in place in
+  r0 where the original copies to r7, and reload/rename register choices throughout.
   Greedy empty asms over 64 slots (1223), asm uses of `q`/`type` (1206) and an `int`/`void` callee sweep
-  leave it as is. Adding or dropping `throw()` on each callee (greedy) gains one halfword (`ev_reset`, not kept).
+  leave the older flag draft as is. Adding or dropping `throw()` on each callee (greedy) gains one halfword (`ev_reset`, not kept).
   `nv_ev_start` is `fr_dir_open(FrDir *, int, long long off)` (`nv_file_dir_ops.cc`); a `long long` zero for its
   two `int` zeros gives the same code.
-  `int`/`void` on each callee stays at 1226 or worse.
+  `int`/`void` on each callee stays at 1226 or worse (flag draft).
 - NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
   `this->field` (a pointer local gives `@rN`); a base like `this + 0x1bc` is SH large-offset splitting, not a
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
