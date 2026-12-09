@@ -21,9 +21,11 @@ screen() {
     nix shell --inputs-from "$root" nixpkgs#imagemagick -c magick -size 800x480 xc:black \
         -fill "$2" -draw 'rectangle 0,0 800,90' -font "$font" -fill white \
         -pointsize 44 -annotate +40+62 'A2DP logs' -pointsize 64 -annotate +40+220 "$3" \
-        -pointsize 30 -annotate +40+320 "$4" -depth 8 "PNG24:$card/lib/logs-$1.png"
+        -pointsize 30 -interline-spacing 14 -annotate +40+310 "$4" -depth 8 "PNG24:$card/lib/logs-$1.png"
 }
-screen done 'rgb(20,120,50)' 'Copied' 'Press any button, then remove the card.'
-screen fail 'rgb(160,30,30)' 'Failed' 'Nothing was written to the card. Press any button.'
+restart=$'Remove the card, then restart the MMI:\nSETUP + control knob + top-right soft key.'
+screen run 'rgb(40,90,160)' 'Copying' 'Do not remove the card.'
+screen done 'rgb(20,120,50)' 'Copied' "$restart"
+screen fail 'rgb(160,30,30)' 'Failed' $'Nothing was written to the card.\n'"$restart"
 cp "$cache/script/bin/showScreen" "$card/bin/showScreen"
 python3 -I "$root/tools/copie_scr.py" "$root/tools/a2dp_logs.sh" "$card/copie_scr.sh"

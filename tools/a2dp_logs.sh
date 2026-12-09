@@ -1,6 +1,9 @@
 #!/bin/ksh
 sd=$1
 mount -u $sd
+if [ -f $sd/bin/showScreen ]; then
+    $sd/bin/showScreen -t 3 $sd/lib/logs-run.png &
+fi
 n=1
 while [ -d $sd/logs/$n ]; do
     n=$((n + 1))
@@ -23,9 +26,10 @@ pidin arg > $d/pidin_arg.txt 2>&1
 } > $d/usb_mounts.txt 2>&1
 echo done > $d/done.txt
 if [ -f $sd/bin/showScreen ]; then
+    wait
     if [ -f $d/done.txt ] && [ -f $d/slog.txt ]; then
-        $sd/bin/showScreen $sd/lib/logs-done.png
+        $sd/bin/showScreen -s $sd/lib/logs-done.png
     else
-        $sd/bin/showScreen $sd/lib/logs-fail.png
+        $sd/bin/showScreen -s $sd/lib/logs-fail.png
     fi
 fi
