@@ -243,6 +243,9 @@ object hgunittobyte .text 0004229c 000422f8
 object hgfloat .text 00042440 00042490
 object hgtrig .text 00042b24 00042bbc
 object hgfloatclean .text 00042ea8 00042f20
+object objflag .text 0004604c 0004606c
+object wordbits .text 00046118 000461b0
+object pairfind .text 000462d0 00046304
 object @libimg .text 00046bbc 00046bbc
 textalign 2
 gotwalk single
