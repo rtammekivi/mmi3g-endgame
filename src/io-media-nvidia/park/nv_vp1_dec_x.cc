@@ -194,7 +194,7 @@ void hx_vp1::dec_x()
     ring[0].wr += slc->nent * 28;
     if (!(mb->f0 & 16)) {
         for (int i = 0; i < 4; i++) {
-            if (mb->cbp4 & (15 << (i * 4))) {
+            if ((15 << (i * 4)) & mb->cbp4) {
                 d0->n |= 1 << i;
                 hx_memset(o, 0, 128);
                 for (int j = i * 4; j < i * 4 + 4; j++) {

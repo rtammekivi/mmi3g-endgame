@@ -149,7 +149,7 @@ void hd_frame_i16(hd_gdc *g)
             for (r = 0; r < 4; r++)
                 for (j = 0; j < 4; j++)
                     g->q.slc->pl[1 + c][g->q.slc->cstride * (y + r) + x + j] =
-                        hd_clip(pc[y + r][x + j] + b[r * 4 + j]);
+                        hd_clip(b[r * 4 + j] + pc[y + r][x + j]);
         }
     }
 }

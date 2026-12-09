@@ -196,7 +196,7 @@ int nv_es_probe(NvEsDmx *d)
         d->dur[slot] = (dur + dts) * 1000000 / scale;
         nsamp = 0;
         mp4_media_sample_count(media, &nsamp);
-        d->rate[slot] = (float)(nsamp * scale) / (float)(dur + dts);
+        d->rate[slot] = (float)(nsamp * scale) / (float)(dts + dur);
         mp4_media_decoder_info(media, 1, &otype, &stype, &bufsize, 0, &d->max_bitrate, &d->avg_bitrate, 0);
     }
     d->ntracks = n;

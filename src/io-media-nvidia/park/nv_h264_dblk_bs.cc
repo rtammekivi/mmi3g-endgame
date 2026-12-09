@@ -113,14 +113,14 @@ void ge_bs_mb(ge_dblk *d0, int mb)
         ge_memcpy(&d->c[1].f[1], &d->l[1].e[2].f, 4);
         return;
     }
-    aoff = s->info[mb].aoff * 2;
     slice = s->info[mb].mode == 2 ? s->info[mb].slice : -1;
+    aoff = s->info[mb].aoff * 2;
     boff = s->info[mb].boff * 2;
     field = s->field == 1;
     mvlim = field ? 2 : 4;
 
     left = mb % s->mbw ? mb - 1 : -2;
-    if (slice >= 0 && left >= 0 && s->info[left].slice != slice)
+    if (slice >= 0 && left >= 0 && slice != s->info[left].slice)
         left = -1;
     n = 0;
     if (left >= 0) {
@@ -241,19 +241,19 @@ void ge_bs_mb(ge_dblk *d0, int mb)
 
     if (d->l[0].e[0].f.b.on) {
         int qp = (s->info[left].qp + s->info[mb].qp + 1) >> 1;
-        int ia = ge_clip51(qp + aoff);
         int ib = ge_clip51(qp + boff);
+        int ia = ge_clip51(qp + aoff);
         int iu, iv;
         d->l[0].a0 = ge_ab_tab[0][ia];
         d->l[0].b0 = ge_ab_tab[1][ib];
         qp = (s->info[left].qpc[0] + s->info[mb].qpc[0] + 1) >> 1;
+        ib = ge_clip51(qp + boff);
         iu = ge_clip51(qp + aoff);
-        d->c[0].u.a0 = ge_ab_tab[0][iu];
-        ib = ge_clip51(qp + boff);
-        d->c[0].u.b0 = ge_ab_tab[1][ib];
         qp = (s->info[left].qpc[1] + s->info[mb].qpc[1] + 1) >> 1;
-        iv = ge_clip51(qp + aoff);
+        d->c[0].u.a0 = ge_ab_tab[0][iu];
+        d->c[0].u.b0 = ge_ab_tab[1][ib];
         ib = ge_clip51(qp + boff);
+        iv = ge_clip51(qp + aoff);
         d->c[0].v.a0 = ge_ab_tab[0][iv];
         d->c[0].v.b0 = ge_ab_tab[1][ib];
         for (int k = 0; k < 4; k++) {
@@ -274,13 +274,13 @@ void ge_bs_mb(ge_dblk *d0, int mb)
         d->l[1].b0 = ge_ab_tab[1][ib];
         qp = (s->info[top].qpc[0] + s->info[mb].qpc[0] + 1) >> 1;
         iu = ge_clip51(qp + aoff);
-        d->c[1].u.a0 = ge_ab_tab[0][iu];
         ib = ge_clip51(qp + boff);
+        d->c[1].u.a0 = ge_ab_tab[0][iu];
         d->c[1].u.b0 = ge_ab_tab[1][ib];
         qp = (s->info[top].qpc[1] + s->info[mb].qpc[1] + 1) >> 1;
         iv = ge_clip51(qp + aoff);
-        d->c[1].v.a0 = ge_ab_tab[0][iv];
         ib = ge_clip51(qp + boff);
+        d->c[1].v.a0 = ge_ab_tab[0][iv];
         d->c[1].v.b0 = ge_ab_tab[1][ib];
         for (int k = 0; k < 4; k++) {
             if (d->l[1].e[0].f.f[k] & 1) {
@@ -294,8 +294,8 @@ void ge_bs_mb(ge_dblk *d0, int mb)
     if (d->l[0].e[1].f.b.on || d->l[0].e[2].f.b.on || d->l[0].e[3].f.b.on ||
         d->l[1].e[1].f.b.on || d->l[1].e[2].f.b.on || d->l[1].e[3].f.b.on) {
         int qp = (s->info[mb].qp + s->info[mb].qp) >> 1;
-        int ib = ge_clip51(qp + boff);
         int ia = ge_clip51(qp + aoff);
+        int ib = ge_clip51(qp + boff);
         int iu, iv;
         d->l[0].a = d->l[1].a = ge_ab_tab[0][ia];
         d->l[0].b = d->l[1].b = ge_ab_tab[1][ib];

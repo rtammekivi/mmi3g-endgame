@@ -144,11 +144,11 @@ psdc_demux::psdc_demux() : CNvThread(psdc_name, 0, 0)
     t[0] = 0;
     t[1] = 0;
     t[2] = 0;
-    ref.obj = psdc_new_obj();
     t[3] = 0;
     t[4] = 0;
-    ref.obj->Init(&arg);
     t[5] = 0;
+    ref.obj = psdc_new_obj();
+    ref.obj->Init(&arg);
     Create(0);
 }
 

@@ -186,8 +186,8 @@ int NvMpegPsStreamParser:: Parse()
             x17c = 0;
         ainfo.bitrate = limit;
         owner->vt->stream(owner, x0, limit, 0, 1);
-        owner->vt->audio(owner, x140, 2, &ainfo);
         x0e8 = 1;
+        owner->vt->audio(owner, x140, 2, &ainfo);
         break;
     case 0x1b3:
     case 0x1e0:

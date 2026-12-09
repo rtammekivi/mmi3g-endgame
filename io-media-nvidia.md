@@ -659,7 +659,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   buffer, video format at 0xbc, profiler names via `m_trace`): the original spills `this + 0x78` twice (one copy for
   the buffer swap, one for the `memcpy`), ours once, which shifts every later stack slot; it also re-reads
   `m_trace.tracer` after the 0x120-0x138 zero stores where ours keeps the call result. Inline `Alloc`/`CopyData`
-  helpers and `operator=` don't give the second copy. Swap sweep: `nv_video_ipc_thread_ctor.cc` 487 to 442.
+  helpers and `operator=` don't give the second copy. Swap and flip sweeps: `nv_video_ipc_thread_ctor.cc` 487 to 442.
 - CNvAsfParser (`nv_asf_parser*.cc`, `nv_asf_type_data.cc`): stream +0, state +4, pos +8, callback +16/+20, buf/size
   +24/+28, cur +36, data start +64, packet flags/min/max 0x108-0x110. GUIDs are `d_082b1ea3 + 1 + 16 * i`; two compares
   against neighbouring GUIDs need separate `.set` symbols or GCC shares one base. Parked in
@@ -730,7 +730,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   open: the fail path's `bt` to the `r ? 0x8000000a : 0` test where ours has `bf` to the return (every `if`/`goto`
   form and `__builtin_expect` tried). Typed `Mp4Track *`/`Mp4Media *` locals let the `d->file` load schedule above
   the zero stores; `__builtin_expect` on both `ntracks == 0` returns shares the epilogue; `dur + dts` in both
-  sums and `(p[2] & 0x80) != 0` for the first SPS flag. Swap sweep: `nv_es_probe.cc` 394 to 360.
+  sums and `(p[2] & 0x80) != 0` for the first SPS flag. Swap and flip sweeps: `nv_es_probe.cc` 394 to 357.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
   buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked in
   `park/nv_ps_parser.cc` (score each by copying it alone after the header): `FUN_081244a0` (GetBuffer, 34 of 160 after a statement-order sweep; the rest is the tail block's schedule, and any further move of its statements is 36-112): the original saves r14 and allocates b r8, n r12, ok r13 with r9 free for
@@ -746,7 +746,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the time is within reach, `park/nv_mpeg_ps_parser_seek_time.cc`): ~58% normalized (1559 after `end` operand flips). The original spills `this`, `a` and `t` to
   @0/@4/@8 in a 128-byte frame and places the epilogue after the `xa18` path's `return 0`; ours keeps `this` in r14
   (144 bytes) and returns early. Expected-false entry checks move the two error returns out of line as in the
-  original. Swap sweep: `nv_mpeg_ps_parser_seek_time.cc` 1558 to 1554.
+  original. Swap and flip sweeps: `nv_mpeg_ps_parser_seek_time.cc` 1558 to 1554.
 - NvMpegPsStreamParser (inner parser at +4 of CNvMpegPsParser, `nv_ps_stream_*.cc`): Feed (`nv_ps_stream_feed.cc`)
   is `void` and takes the caller's `(long long off, void *cur, int seq)` (the process draft's prototype) for the
   stack arguments, stored `need, seq, off, cur, buf, size`, with `if (!mode) Parse(); else ParseBuffered();`.
@@ -825,8 +825,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   0x1ba` load goes to r14 against r4, and the audio/video blocks' zero/one constants and `x12`/`x20` stores are
   scheduled differently. Greedy hard-register occupation pins (r0, r3, r2, r8, r11 dummies) take it to 175; a
   separate `SystemHeader` result pinned to r0 or laundered before the return costs 9.
-  Swap sweep: `nv_ps_stream_parse_direct.cc` 175 to 174. Swap sweep: `nv_ps_stream_parse_buffered.cc` 515 to 469.
-  Swap sweep: `nv_ps_stream_pes.cc` 480 to 417.
+  Swap and flip sweeps: `nv_ps_stream_pes.cc` 480 to 417.
+  Swap and flip sweeps: `nv_ps_stream_parse_buffered.cc` 515 to 513.
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
   event 80, free queue 88, message queue 92, params[11] 0x8c, flushing 184. `__builtin_memset` on params gives the
   alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `FUN_0812ad20` (SetParam,
@@ -914,7 +914,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   load outside a split 64-bit store where file-wide `-fno-strict-aliasing` breaks the NvPtr releases. `FUN_080fd3e0`
   (seek to time, `src/io-media-nvidia/park/nv_src_g_seek.cc`): ~430 normalized lines; `this` in r14 with all pushes
   first, a 20-byte frame spilling `this + 0x33c` and x350, and shared `0x8000000a` returns.
-  Swap sweep: `nv_src_g_seek.cc` 198 to 195.
+  Swap and flip sweeps: `nv_src_g_seek.cc` 198 to 195.
 - NV demux (ASF/AVI) source (`nv_dmx_src*.cc`): ctl 0x88, demux 0x8c, ev 0xa20, queue 0xa3c, NvPtrs 0xaa4/0xaa8, dur
   0xaac, step 0xab4, skip 0xabc, trick 0xac0, has_audio 0xac8, video info 0xacc-0xae0, blob flag 0xae4 + 1024 bytes,
   format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 217 of 544 halfwords (295 without pins) under the plain
@@ -1295,7 +1295,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_0814b2c0` (`nv_fifo_open.cc`: register renaming in the pushbuffer emits; only the first `NV_START` block's
   picks differ, the second matches. b27: Ghidra's `||` chain of the four binds with one `destroy` is 103, without
   the `dev` asm use 31; b28: the callers' `(dev, size)` prototype, `size` unused, keeps 26 and 31).
-  Swap sweep: `nvma_surface_blit.cc` 312 to 296.
+  Swap and flip sweeps: `nvma_surface_blit.cc` 312 to 296.
 
 ## NVMA device, errors and objects (0x8150160 on)
 
@@ -1600,7 +1600,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `t / bs * bs` into one 8-byte slot (sp+76) and copies it to another (sp+84) used by the read, `last` and `pos`;
   ours computes straight into one. Copy variables, an inline align helper, an inline refill, a reference to or the
   address of `a`, direct size conversions, a signed `a`, `q = t / bs` then `a = q * bs` and a chained
-  `last = a` all lose the copy in cse/gcse; 197 of 288). Swap sweep: `nv_fs_file_seek.cc` 197 to 193.
+  `last = a` all lose the copy in cse/gcse; 197 of 288). Swap and flip sweeps: `nv_fs_file_seek.cc` 197 to 193.
 - `FsFile::Advance` (`nv_fs_file_advance.cc`) needs the read count as `unsigned long`: as `unsigned` its zero store
   schedules after the `&pos` spill's offset load.
 
@@ -1678,7 +1678,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   brings the size to 864 (253 of 432 halfwords, the trace print returning `int`). Left: the first block's register
   allocation (the original holds 0x20000/0x40000 in r12/r11) and the trace-init store order; `*const`/`const`
   parameters, `fo_scope_r`, `long` trace fields and an expect on the guard don't help.
-  Swap sweep: `nv_dev_fwd3.cc` 252 to 139.
+  Swap and flip sweeps: `nv_dev_fwd3.cc` 252 to 133.
 - `FUN_0818b4c0` (id 37, in `nv_dev_fwd33.cc`): `get` fills an 8-byte local (`int v[2]`, `*out = v[0]`), which gives
   the 88-byte frame and the slot offsets.
 - Parked: `FUN_08188ba0` (`park/nv_dev_fwd13.cc`, id 13, an `NvFaConf` filled from three DVD-audio attribute
@@ -1801,8 +1801,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   literal pool and float code match. Left: the original stores `f` before `s` in the prologue, and reload and
   rename registers differ throughout, the BCD time decode included. `*const` parameters, the order of the
   `len`/`br` locals, `int` vs `unsigned` for `len` and `k`, a 16-flag sweep and a shift-based BCD decode (876) don't
-  help. Swap sweep: `nv_ts_parser_input.cc` 588 to 570. Swap sweep: `nv_ts_parser_pmt.cc` 1714 to 1693.
-  Swap sweep: `nv_ts_parser_eit.cc` 815 to 811.
+  help. Swap and flip sweeps: `nv_ts_parser_input.cc` 588 to 570.
+  Swap and flip sweeps: `nv_ts_parser_pmt.cc` 1714 to 1698.
 
 ## PTS tracking, DVD file, stream device, command queue and file-source reader (0x81942c0 on)
 
@@ -1865,7 +1865,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_ps_demux_ctor.cc` (C2/C1 0x81cd4a0/0x81cd8c0; its D2/D1/D0 are `nv_ps_demux_dtor.cc`: the first loop stores
   `this+0x84` (state `obj`) every iteration from its own zero register; only a cast access to `bufs` keeps that store
   in the loop, and then `obj`'s address is still `this+68+64` instead of `this+0x84`).
-  Swap sweep: `nv_ps_demux_ctor.cc` 371 to 285.
 
 ## H.264 bitstream parser and CABAC (0x81cecc0 on)
 
@@ -1908,12 +1907,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   slots (@144..@160), loads the `shr2`/`and3` addresses before the token call and stores trailing-one levels
   through the @160 pointer while later levels go to `level[i]`. A function-scope `zeros` and a `last` local
   move it little; a walking level pointer and the run table as a separate local are untried.
-  Swap sweep: `nv_h264p_residual_block.cc` 380 to 379.
 - Parked `park/nv_h264_cabac_cbf_luma.cc` (`FUN_081da200`, CABAC coded_block_flag ctxIdxInc for luma 4x4,
   241 of 448, needs `-fno-gcse -fno-force-mem`): function-scope `ia`/`ib` shared by the MBAFF and plain paths
   and the 4x4 block table as a `#define` cast of 0x082baf2c place the flow; in the A-neighbour block the `112`
   constant and the `y * 2` temporaries land in other registers, which shifts the rest.
-  Swap sweep: `nv_h264_cabac_cbf_luma.cc` 213 to 208.
+  Swap and flip sweeps: `nv_h264_cabac_cbf_luma.cc` 213 to 208.
 - `nv_h264p_pps.cc` (0x81cf4a0) has two function-scope counters: `i` for the slice-group-id and scaling-list loops,
   `j` for the run-length and rectangle loops; with its own counter the run-length loop swaps `i` and the hoisted
   `0x7e0c` in r9/r10.
@@ -2076,7 +2074,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   block layout match, the rest is allocation and scheduling. What placed it: a store per class arm (the original
   crossjumps the `ecc` stores; one variable is if-converted, a `switch` is a table), and `pc->x54` loaded before
   the `ci`/`cm` stores. Left: the original computes `&d->m` at entry and spills it (sp+52); a `m` local at the top
-  gets it r11 and is worse (682 vs 606 structural lines). Swap sweep: `nv_h264_decode_c_mb.cc` 1383 to 1378.
+  gets it r11 and is worse (682 vs 606 structural lines). Swap and flip sweeps: `nv_h264_decode_c_mb.cc` 1383 to 1382.
 - Parked `park/nv_h264_decode_c_start.cc` (`FUN_081e6360`, picture start: PPS copy with the slice-group ids,
   slice header copy, field geometry, the free-picture wait, plane pointers and structure): 45 of 416 halfwords,
   size, flow and pool match. What placed it: `b0` read back from the info struct (`info.c`, the original reloads it
@@ -2117,7 +2115,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the odd-field `yn > 7` arm written as `mc = l; ym = yn; mc = mc + 1; ym = ym * 2 - 15` (the original recomputes
   both there) and no `__builtin_expect` on the D lookup. Left: in the MBAFF D arms the original loads the
   neighbour index straight into `mc` (r8) and keeps `l` in r6; ours goes through r5, so the r4-r6 and r11-r13
-  choices differ from there and the odd-field arm is padded differently. Swap sweep: `nv_h264_nbr_c.cc` 376 to 371.
+  choices differ from there and the odd-field arm is padded differently.
+  Swap and flip sweeps: `nv_h264_nbr_c.cc` 376 to 371.
 - Parked `park/nv_h264_decode_c_mbpos.cc` (`FUN_081e7bc0`) and its three-plane twin `park/nv_h264_decode_c_mbpos3.cc`
   (`FUN_081e79e0`): macroblock address to pixel position and plane pointers. The `/ 16` of the width is a
   `__sdivsi3_i4` call, so the divisor came through an inline function's parameter (`gp_div(d->width, 16)`). Left:
@@ -2132,7 +2131,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   direct sibling; 173 to 159; `cpar` for it 174). Left: the original keeps `ref` in r12, `s + 0x23c` in r8 and the
   current POC in r10, ours `ref` in r8, which shifts the frame-path loads; a `sub` pointer local, `*const ref`/`s`,
   reusing `r0.pic`/`cpar` for the other POCs and the parity written as `if`/ternary don't move it.
-  Swap sweep: `nv_h264_implicit_wp.cc` 159 to 142.
+  Swap and flip sweeps: `nv_h264_implicit_wp.cc` 159 to 142.
 - Parked `park/nv_h264_direct_temporal.cc` (`FUN_081e3320`, temporal direct, the sibling of the implicit weights):
   105 of 416 halfwords, frame, flow, block layout and the global allocation match. The current POC and the parity
   sit in r10/r11 because the POC results reuse their variables (`cpar = FieldPoc(cur, cpar != 0); cur =
@@ -2158,7 +2157,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   outer loop into a spilled pseudo, so the frame is 28 bytes against 24 and `e`, `r` and `y` sit one register off
   everywhere after. Ruled out: `x` per blit arm, one blit call with conditional arguments, a `p` pointer against
   `e->data[off]` indexing, declaration order, and the `-f` flag sweep (`-fno-gcse` gets closest at 312).
-  Swap sweep: `nv_spu_colcon.cc` 336 to 323.
+  Swap and flip sweeps: `nv_spu_colcon.cc` 336 to 323.
 
 ## Marshalling proxy (0x81f1fe0 on)
 
@@ -2461,7 +2460,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `hc_Buf::release()` (the `&b[c]` pointer kept across the free call). Left: registers throughout; the reuse path's
   two `*out` stores share one register before reload in ours, so crossjumping merges them, and regrename differs from
   there on. Ruled out: `switch`, arm orders, the sum's operand order and an `unsigned` base.
-  Swap sweep: `nv_h264dec_pool_alloc.cc` 451 to 445.
+  Swap and flip sweeps: `nv_h264dec_pool_alloc.cc` 451 to 445.
 
 ## VP1 DXVA2 prediction (0x824e000 on)
 
@@ -2517,7 +2516,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `d0`/`q0` kept and `d++`, `if (ac)` with `memset` in the `else`. Left: sched2 orders around the calls of the
   residual loops and the `k` compare in the first loop. Ruled out: the tail through a byte pointer, locals or
   `&slc->ent[k]`, `e` as a reference, `const`, a helper or `"+r"`, `"+r"` on `k`.
-  Swap sweep: `nv_vp1_dec_x.cc` 316 to 314.
+  Swap and flip sweeps: `nv_vp1_dec_x.cc` 316 to 293.
 - Parked `park/nv_vp1_dxva2_open.cc` (vtable slot 0 at 0x824e180, fills a packed `DXVA_PicParams_H264`, 9 of 640
   halfwords): flow, frame and all but three blocks match. Shape levers that got it there: `r < 0 ||
   __builtin_expect(size < 0x410, 1)`, `hp_ctx *const ctx`, nested `?:` for the `cur.flag`/`mbaff` bits, the entry
@@ -2553,7 +2552,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   spilled givs and `c` at the slot after `k`; ours puts `c` first. `dec_b`'s flat `dc[c * 4 + k]` and `hd_s` zeroing
   (360) and the i16 counter declaration orders (all 120) don't move it. Left in i16: the original's frame is 0x1c0 against 0x1b8, it spills `j`, `k`, `y`, three
   `g->q` copies and `i * 4`, and does not strength-reduce `k * 32`. i8 is the shape only: `k` lands one slot low.
-  Swap sweep: `nv_gdc_frame_i16.cc` 625 to 613. Swap sweep: `nv_gdc_frame_i8.cc` 594 to 588.
+  Swap and flip sweeps: `nv_gdc_frame_i16.cc` 625 to 613. Swap and flip sweeps: `nv_gdc_frame_i8.cc` 594 to 509.
 - Parked `park/nv_gdc_frame_d.cc` (`he_gdc_frame_d`, 0x82541c0, first draft): the 0x68-byte entry loop runs luma
   and chroma MC per entry type with weighted prediction when the log weight is `>= 0`, then the 4x4 or 8x8 luma
   residual (the 8x8 add is inline, eight clamped pels per row) and the chroma residual. Block layout and calls
@@ -2561,7 +2560,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   chroma block counter, one counter shared by the luma 4x4, 8x8 block and chroma sub-block loops, then the
   hoisted `g->q` and local-array addresses (`cout`, `c0`, `p1`, `c1`), so `int r, k, c, i;` at the top. Left:
   ours keeps that shared counter and the row counter in registers and spills the coefficient buffer addresses
-  instead, so registers differ throughout (sd 759 lines).
+  instead, so registers differ throughout (sd 759 lines). Swap and flip sweeps: `nv_gdc_frame_d.cc` 2008 to 1413.
 - The asm at 0x8288860..0x828b320 is the `ddsp_c` decoder's own code: `ops` members the constructor stores and
   helpers called from its decode functions. The `ops[16..29]` members before it are the 4x4 intra prediction,
   `nv_pred4.cc`, `nv_pred4_vertical_left4.cc` and `nv_pred4_horizontal_up.cc` (free functions taking the context first). The top row is read
@@ -2597,7 +2596,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   differently from there on. Ruled out: `const` parameters, the edge loop's index spelling and
   a column pointer, `__builtin_expect`, the row sums written out or through an `unsigned` helper, the
   fast-path test's order and spelling, `w - 1`/`h - 1` hoisted, `nv_edge` parameter orders.
-  Swap sweep: `nv_qpel_hv_center.cc` 342 to 337.
+  Swap and flip sweeps: `nv_qpel_hv_center.cc` 342 to 337.
 - `nv_mc_luma.cc` (`FUN_08289180`, luma MC: full-pel 4/8 blocks tail-call `nv_mc_copy.cc`, the rest call the
   `ops[16]` pointer-to-member table at +0xb4 per pel) reads `iy` before `fx` and declares `int i, j;` first.
 - Parked `park/nv_mc_chroma.cc` (`FUN_08288860`, chroma MC of both planes into 8-byte rows, the `luma` arguments
@@ -2788,7 +2787,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-*` flags don't help, nor a `ret` local (180-192). `nv_dir_next_entry.cc` (`GetNextEntry`, first try): the same loop after an extra
   `CNvUnicode` constructed before the `m_p->dir` test; the original has 4 more bytes of locals below the
   function context and stores `this` together with the other parameters.
-  Swap sweep: `nv_dir_next_entry.cc` 475 to 468.
 - `nv_dir_enum.cc` (`EnumDirectory` 0x8229360, NvSpy's): `SortDirectory` declared returning `int` (a `void` callee
   changes the regrename chains at the end) and `-nopad` for its unaligned LSDA.
 - `CNvDirectoryMonitor` (vtable group 0x82bca34) D0/D1 and their thunks are linkonce copies in
@@ -2855,7 +2853,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   across the cases into the shared error block, copies each `dev()` result (`mov r0,r7; mov r7,r4`) before the
   vtable load, and keeps a separate `f380 = 0` block (`clrt; movt`). `-fno-crossjumping` gives 364; inline
   `dev()`/`dec()` wrappers, the case 4 arm order and the `f380` forms don't move it.
-  Swap sweep: `nv_vplay_feed.cc` 364 to 352.
 
 ## Decoder context and video config (0x8202000 on)
 
@@ -2963,13 +2960,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   after the two memsets. Left: ours slots `mvlim`/`slice` before `aoff`/`boff` (declaration orders don't move
   it), keeps the clip results in registers where the original spills `ia`, and the memset address takes r11 (r10).
   `-fno-gcse` and `-fno-loop-optimize` lower the size but break the loop hoisting; the clip as an if-chain folds
-  to the same code as the ternary. Swap sweep: `nv_h264_dblk_bs.cc` 1762 to 1745.
+  to the same code as the ternary. Swap and flip sweeps: `nv_h264_dblk_bs.cc` 1762 to 1744.
 - Parked `park/nv_spu_render_rle.cc` (0x81f0260, 2-bit SPU RLE decoder into the interlaced bitmap): 298 of 432
   halfwords, flow, frame and slot order match (`pos` is `int`, the rest of the counters `unsigned short`). Left: the
   original gives the colour `c` r11 and keeps the byte index `o` in r7 with a caller-save around the `memset`; ours
   gives `o` r14 and spills `c`, which shifts every register after. Ruled out: `c` as `int`/`unsigned char`,
   declaration order and placement, statement order in the code split, `&&` operand order, a `run >> 2` local.
-  Swap sweep: `nv_spu_render_rle.cc` 262 to 258.
+  Swap and flip sweeps: `nv_spu_render_rle.cc` 262 to 258.
 - Parked `park/nv_h264_dblk_filter_mbaff.cc` (0x81ed680, the MBAFF twin of `nv_h264_dblk_filter_mb.cc`): six
   sections like 0x81ecee0, each with a mixed-edge part first (left edge: `e[(k & mask) == 0]` per row with
   alpha/beta from two 4-entry `int` arrays at sp0/sp16, swapped for chroma; top edge: `n` over both fields with

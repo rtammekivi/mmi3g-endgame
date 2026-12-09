@@ -92,8 +92,8 @@ int fr_residual_block(fr_parser *p, short *coef, int max, int type, int blk, int
                 v = &p->ctx.tzc[last][fr_peek3(&p->bits)];
             else
                 v = &p->ctx.tz[last][fr_peek9(&p->bits)];
-            fr_skip(&p->bits, v->len);
             zeros = v->val;
+            fr_skip(&p->bits, v->len);
         }
         for (i = 0; i < last; i++) {
             if (zeros > 0) {

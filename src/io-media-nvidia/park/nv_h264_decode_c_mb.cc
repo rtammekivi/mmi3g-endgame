@@ -332,8 +332,8 @@ void gd_decode_mb(gd_dec *d)
                     blk->y = d->info[d->mb].part->py[j];
                     blk->w = d->info[d->mb].part->w;
                     blk->h = d->info[d->mb].part->h;
-                    k++;
                     gr_sel_ref(d, blk);
+                    k++;
                 }
             }
         }

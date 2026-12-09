@@ -104,7 +104,7 @@ void hd_frame_i8(hd_gdc *g)
         int y = (k & 2) * 4;
         if (!g->nopred)
             pred8(g, g->q.slc->imode8[k], g->q.slc->pl[0] + g->q.slc->ystride * y + x, g->q.slc->ystride, p,
-                  (g->q.slc->top == 0) & (y == 0), (g->q.slc->left == 0) & (x == 0));
+                  (y == 0) & (g->q.slc->top == 0), (x == 0) & (g->q.slc->left == 0));
         if ((g->q.mb->cbp8 >> k) & 1) {
             g->q.xf->scan8(g->q.slc->coef8[k], b8, g->q.slc->lossless != 0);
             g->q.xf->dequant8(b8, g->q.pps->qp, g->q.slc->scale8);
@@ -143,7 +143,7 @@ void hd_frame_i8(hd_gdc *g)
             for (r = 0; r < 4; r++)
                 for (i = 0; i < 4; i++)
                     g->q.slc->pl[1 + c][g->q.slc->cstride * (y + r) + x + i] =
-                        hd_clip(pc[y + r][x + i] + b[r * 4 + i]);
+                        hd_clip(b[r * 4 + i] + pc[y + r][x + i]);
         }
     }
 }

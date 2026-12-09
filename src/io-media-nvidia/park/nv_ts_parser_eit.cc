@@ -112,8 +112,8 @@ int CNvTransportParser::ParseEIT(NvTsSection *s, CNvTransportSectionFilter *f)
     s->tsid = br.Read(16);
     s->onid = br.Read(16);
     br.Skip(8);
-    unsigned pos = 14;
     s->last_table = br.Read(8);
+    unsigned pos = 14;
     for (unsigned k = 0; k < s->events.size(); k++)
         s->events[k].descs.clear();
     s->events.clear();

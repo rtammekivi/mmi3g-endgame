@@ -193,8 +193,8 @@ int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
     }
     if (m_program == 0xffffffff || m_program == number)
         found = 1;
-    m_pmt.number = number;
     unsigned pos = pil + 12;
+    m_pmt.number = number;
     for (unsigned k = 0; k < m_pmt.es.size(); k++)
         m_pmt.es[k].descs.clear();
     m_pmt.es.clear();
@@ -208,8 +208,8 @@ int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
         if (eil != 0) {
             ReadDescs(br, f->buf + pos + 5, eil, es.descs);
         }
-        m_pmt.es.push_back(es);
         pos += eil + 5;
+        m_pmt.es.push_back(es);
     }
     int flag = 0;
     for (i = 0; i < m_pmt.es.size(); i++) {

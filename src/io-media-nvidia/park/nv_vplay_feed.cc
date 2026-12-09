@@ -211,8 +211,8 @@ int vp_rx::run()
                 r = vp_ctl_set(dev()->ctl(it.a), it.f, 0);
                 if (r)
                     goto err;
-                r = dev()->dec()->play(it.a);
                 busy = 1;
+                r = dev()->dec()->play(it.a);
                 if (r)
                     goto err;
                 continue;
