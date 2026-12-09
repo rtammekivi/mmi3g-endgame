@@ -1347,7 +1347,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (likely a reload spill register from an earlier pass) takes a dummy live through the whole body: `register int
   keep __asm__("r13");`, set by `__asm__ volatile ("" : "=r" (keep));` after the declarations and used by `__asm__
   ("" : : "r" (keep));` before the closing brace. A bare `"r13"` clobber also adds the save but shifts the
-  allocation (2.95 `-O1`, `mm_text_swap.c`).
+  allocation (2.95 `-O1`, `mm_text_swap.c`). Leave the `"=r"` def out when the head must schedule freely: an
+  uninitialised `keep` with only the closing use is live from entry and still pushes the later pseudos up one
+  register (GCC 3.3, `nv_sei_mcts.cc`: r12 saved unused, `un` r13 and `ue` r14; with the head def, 2).
   The separate `"=r"` and use asms are a scheduling barrier (the use has no output, so it is volatile) and dbr's
   slot search stops at them. Without a barrier: an uninitialised hard-register local as an input of an asm that
   already has a live output, `register int x __asm__("r9"); __asm__ ("" : "+r" (z) : "r" (x));`. `x` is live from
@@ -2453,7 +2455,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   that block takes the register confirms it. Such a vanished copy is a call result moved out of r0 before its
   store: `register char *b __asm__("r0") = (char *)_Znaj(0x2000); __asm__("" : "+r"(t) : "r"(b)); t->buf = b;`
   keeps r0 busy at the asm, so reload copies the result into r1, regrename ticks that copy into the register the
-  later blocks skip, and cprop stores from r0 again (`nv_capture_start.cc`, trace init, 13 to 0). Find the block
+  later blocks skip, and cprop stores from r0 again (`nv_capture_start.cc`, trace init, 13 to 0); a tested bool result works
+  the same way, `if (!ok)` after the tie: `nv_fifo_open.cc` 31 to 4). Find the block
   with an empty-asm dummy first: `register int z __asm__("r0");` with `__asm__("" : "=r"(z))` and `__asm__("" :
   : "r"(z))` swept over statement pairs; a `volatile` use (no outputs) is a sched2 barrier, so finish with an
   asm that has an output.
@@ -2646,6 +2649,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Registers that differ only in a block late in the function**: check the flow2 dump (`-da`, `.flow2`) first; if they are all r1-r7
   there, regrename picked them, and its least-recently-used ticks come from every insn renamed before that block
   in insn order (before bbro). Fix the earlier structure, not the late block (`nvma_ring_term.cc`).
+- **A `short` field tested again from its register (`exts.w r7,r0; cmp/eq #-2,r0`) where ours reloads it**: under
+  `-fno-force-mem` a compare expands as `sign_extend (mem)`, which cse can't match to the earlier HImode load, and
+  a `short` local is promoted to SImode. A hard-register local is not promoted: `register short t __asm__ ("r0")
+  = mb->type;` becomes a copy of the earlier load, and regrename moves it off r0. Declare it one block ahead of
+  the test (before the preceding `if`): in the same block combine links the copy to the compare and drops the
+  `exts.w` as redundant after a sign-extending load (`nv_h264p_mbpart.cc`, 14 to 0; the same local declared at
+  the top of the function splits the value over two registers, 9-12).
+- **A constant set in the taken arm where ours sets it before the branch** (`mov.w 288,r1; bt` against `bt X; bra
+  fail; X: mov.w 288,r1`): ce3 (`-fif-conversion2`, after reload) hoists a cheap set into the test block when the
+  other path kills the register. An empty `__asm__ volatile ("");` heading that arm stops it. In the failing arm
+  instead it adds a `.align 5` before the next label (`barrier_align` counts the asm against its credit).
+  An asm use of a parameter in a cold `return 0` block raises its refs for global's priority without touching the
+  hot path's schedule, where the same use in a hot arm reorders its loads (`nv_dvd_vattr.cc`, `mode` r11 against
+  the `v_format` address r12).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

@@ -1405,7 +1405,10 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   the asm the `1` takes r9 as in the original and only renames differ; `__builtin_expect` on the `NV_START` and
   bind tests and r0-r7 pins on the first block's `free`, `put`, constant and zero stay 26-31; b30: the first block's
   picks are all one register higher in the original, as if its wait arm (call address r3) were renamed before the
-  block; that arm as an `if (0) { w1: wait; goto c1; }` ahead of the test splits the shared `#1` (59).
+  block; that arm as an `if (0) { w1: wait; goto c1; }` ahead of the test splits the shared `#1` (59). b37: 4 halfwords: without the `dev` asm use, the
+  first bind's result in an r0 local tied to `f` (`__asm__ ("" : "+r" (f) : "r" (ok))`) adds a copy regrename ticks,
+  which fixes the one-higher picks; left are the test block's `free` load (r0 for the original's r2) and the destroy
+  arm's address (r3 for r0); a pinned bind address in r1 is 6.
   Swap and flip sweeps: `nvma_surface_blit.cc` 312 to 296.
 
 ## NVMA device, errors and objects (0x8150160 on)
@@ -1482,7 +1485,8 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   every order of the five stores stays 21, an r14 pin on the base alone 24, and pins on top of the 21 don't help;
   the original's pool loads submit first; the draft in `park/` now has that order; b34: the original reads
   `ops->flags` before the `@60` and `surf` stores, but an `int fl = ops->flags;` read at any point of the store
-  block is 21-46 (154 under strict aliasing)).
+  block is 21-46 (154 under strict aliasing); b37: 600 random store orders on devbox bottom out at 27,
+  without the handle asm 30).
 - `FUN_08154e00` (nv_gr_bind) needs its floats set as v[4], v[0], v[1], v[5], v[2], v[3]. `FUN_081565e0`
   (`nvma_vip_alloc.cc`) reads `v->w`/`v->h` in the expressions, `v->pitch * v->h`, and frees and returns in the
   failed-allocation arm (no `goto`). Left in asm: `FUN_08155400`
@@ -1837,11 +1841,11 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   copies it to an addressable slot right after the function context (r15+56). A by-value argument with a user copy
   constructor gets the size (960) but puts both words below the context (+8 on every slot); `&n`, a copy into a
   second local, a `const int &` parameter over a hand-masked `unsigned` and a converting struct do not.
-- Parked: `FUN_0818bac0`/`FUN_0818bce0` (`park/nv_dvd_vinfo.cc`, DVD video attributes: `mode` and the `v_format` address
-  swap r11/r12, and the size-3 height else-branch doesn't share the `mov #0,r1` tail; 33 with an asm use of `mode`
-  in case 1, which also keeps that case's `add r10,r8` out of the shared tail, 40 without; b28: the size-3 heights
-  as a `switch`, nested `if`s or `h != 0` first, one `v = &out->v` before the switch and `(int)mode` are 40-112; m3: `FUN_0818bce0` 145 to 117 calling `m_12` through a local function pointer;
-  `-fno-if-conversion -fno-rename-registers` give it 112 but `FUN_0818bac0` 67). The hidden a_coding switch at
+- `nv_dvd_vattr.cc` (0x818bac0, DVD video attributes): the size-3 height else-branch is a `goto` to the second
+  switch's `default`, whose `return 0` holds an asm use of `mode` (its refs keep `mode` in r11 and the `v_format`
+  address in r12), and an empty volatile asm heads the `h == 1` arm so ce3 doesn't hoist its 288.
+- Parked: `FUN_0818bce0` (`park/nv_dvd_vinfo.cc`, DVD menu attributes, 95; m3: 145 to 117 calling `m_12` through a
+  local function pointer; `-fno-if-conversion -fno-rename-registers` give 112). The hidden a_coding switch at
   0x818bee0 (labelled `FUN_0818bee4`) is `fo_acoding` in that file and needs a matched 0x818bce0.
 
 ## SPU, decoder base and audio format (0x818bfc0 on)
@@ -2069,13 +2073,6 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   corner non-AFF arms, reload gives ours different registers there so they stay apart and sched2 hoists the
   `blkb` loads; `x`/`y` locals with table rereads in the AFF call arguments and a `ctx` pointer per arm, declared
   after the first store, fixed the rest of the shape),
-  `nv_h264p_mbpart.cc` (`FUN_081d11e0`, 15 of 80: `#define c`, every test reading `mb->type`, one `m` local
-  for the four sub stores and `-fno-force-mem` give the HImode `t` in r7 with `exts.w` per use; left: the `== -2`
-  test expands as `sign_extend (mem)` and reloads the field where the original extends r7 again, which keeps
-  `mb + 4` live and shifts the arm registers; a local `t`, casts, `switch` forms and `?:` don't help; b26: the
-  original crossjumps the two table arms into one `sts macl; add; mov.l @(r0,r3)` tail, but an entry pointer with a
-  shared `part = t->part` or `(table - 32)[type]` is 41-45 and C 15; b33: either range test's arms swapped, the
-  `== -2` arms swapped, `(unsigned short)(type - 32) <= 4` ranges and a `?:` for the last two are 15-68),
   `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
   saved register), `nv_h264_cabac_cbf_cac.cc`
   (`FUN_081da840`, chroma AC coded_block_flag, 170 of 352: size and flow match; `k` and the `0x100` flag sit one
@@ -2224,7 +2221,8 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   break;` gives the `#15` r7, but the `cr` sum then takes the freed r6 (17); pins on the product and sum fold
   away, and an r6 placeholder live from the second `mul.l` to the test moves global allocation, 100; b34: in
   `-dn` the `#15` chain closes last and is renamed first, taking r6 as the lowest tick-0 register; r1-r7 dummies
-  set after the `cr` store and used in a statement-expression loop test, or a `cs` local used there, are 83-92),
+  set after the `cr` store and used in a statement-expression loop test, or a `cs` local used there, are 83-92; b37: the tick replay needs r6 ticked
+  before tick 3, an extra early rename into r6, so that `#15` takes r7 and `stride >> 1` r6),
   `nv_h264_decode_c_wait.cc` (0x81e8240)
   computes the mask inside the inline (`busy(idx)` shifting after the two loads), which gives it r1,
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`, 66 of 96: an `rp = &mb->ref[list]` pointer and dropping
@@ -2370,17 +2368,12 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   `FUN_08258b60 + 0xe0/0x120/0x1e0/0x240/0x280`. The hidden setter at 0x8256820 is inside `FUN_08255960.S`.
 - The reference-list adds (`nv_h264_reflist_add.cc`) copy the incoming `n` into a local (`int n = n0;`).
 - Parked in `park/`:
-  `nv_sei_mcts.cc` (0x8257c40, 32: the original saves r14 and keeps `ue` there and `un` in r13 with r12 saved but
-  unused, as if the loop's hoisted `un` copy was renamed away after reload; ours loads `un` twice into r12; the
-  `unsigned char` width local gave 35 to 32; b27: Ghidra's `char` counter over the returned `ue` value and a guarded
-  `do`/`while` are 35-60, with if-conversion back on worse; b32: the matched spare_pic's `I()`/`L()` field macros
-  are the same 32; with if-conversion on (61) `un` is loaded once ahead of the loop test as in the original, but
-  the `nb` `extu.b` moves above the test, and passing `bits` straight to the call doesn't move it back), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
+  `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros),
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch;
   pred and i swap r11/r13: global-alloc ranks pred (7 refs/55 insns) above i (5/128) where the original needs i,
   max, pred; declaration orders, loop shapes and the flags don't help; b32: asm uses of `i` (more refs) are
-  37-73, `i` declared before `pred` 31),
+  37-73, `i` declared before `pred` 31; b37: empty volatile asms before `i = 0` 27),
   `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
   `unsigned char : 1` bitfield, read as a byte off the `t + 0x9fc` base (`add #60; mov.b`) as in the original; left,
   the original zero-extends the `a74 && bac` flag (`extu.b`) before the bit-7 insert, with an 8-byte frame; ours
@@ -2661,7 +2654,8 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
 - Parked in `park/`: `nv_vp1_dxva2_end.cc` (0x824e0c0: 72-byte stack struct load/store interleave;
   the `int` stores block the `int` field loads, all-`long` fields over-free the schedule (27) and a 1024-combination
   int/long sweep of the used fields bottoms out at 21; b26: the struct as `int a[18]` or an `int[18]` local 26;
-  b31: from the 25-halfword draft, an r6 pin gives 24 and a statement-order hill-climb 23),
+  b31: from the 25-halfword draft, an r6 pin gives 24 and a statement-order hill-climb 23; b37: the hill-climb over line moves and field
+  types from the 24 draft reaches 23 with a plain store order and no asm, now the draft),
   `nv_vp1_dxva2_build.cc` (0x824f7e0, 172: `o + n` not folded, the original keeps `this + 64` in r8; `q = o + n`
   before `n += 64` and an `(n + t) * 2` tail don't help),
   `nv_vp1_dec_i.cc` (0x8250400, 61 with `pic` returning `int`: the header bytes through `c1`/`c2`/`c3` pointer locals, stored

@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-if-conversion */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct hf_bits;
 unsigned int hf_bs_read8(hf_bits *b) __asm__("FUN_081daf60");
 unsigned int hf_bs_un(hf_bits *b, unsigned char n) __asm__("FUN_081dafa0");
@@ -93,18 +93,16 @@ extern "C" void hf_sei_mcts(hf_sei *t, int size) __asm__("FUN_08257c40");
 
 void hf_sei_mcts(hf_sei *t, int size)
 {
-    register int zero __asm__("r13") = 0;
+    register int x __asm__ ("r12");
     t->num_sg = hf_bs_ue(t->bs);
-    int bits = zero;
+    int bits = 0;
     for (unsigned int n = t->num_sg; n; n >>= 1)
         bits++;
-    unsigned char nb = bits;
-    __asm__ volatile ("" : : "r" (nb));
-    for (int i = zero; i <= t->num_sg; i++)
-        hf_bs_un(t->bs, nb);
+    for (int i = 0; i <= t->num_sg; i++)
+        hf_bs_un(t->bs, bits);
     t->mcs_exact = hf_bs_un(t->bs, 1);
     t->ps_rect_flag = hf_bs_un(t->bs, 1);
-    { register int z __asm__("r1"); __asm__ volatile ("" : "=z" (z)); }
     if (t->ps_rect_flag)
         t->ps_id = hf_bs_ue(t->bs);
+    __asm__ volatile ("" : : "r" (x));
 }

@@ -68,8 +68,12 @@ nv_fifo *nv_fifo_open(void *dev, int size)
     nv_fifo *f = nv_fifo_ops_obj.create(dev);
     if (!f)
         return 0;
-    if (!nv_fifo_ops_obj.bind(dev, f->chid, 1))
-        goto fail;
+    {
+        register int ok __asm__ ("r0") = nv_fifo_ops_obj.bind(dev, f->chid, 1);
+        __asm__ ("" : "+r" (f) : "r" (ok));
+        if (!ok)
+            goto fail;
+    }
     if (!nv_fifo_ops_obj.bind(dev, f->chid, 2))
         goto fail;
     if (!nv_fifo_ops_obj.bind(dev, f->chid, 4))
@@ -81,7 +85,6 @@ nv_fifo *nv_fifo_open(void *dev, int size)
     NV_START(f, 0, 0x60, 1);
     NV_OUT(f, 4);
     nv_fifo_kick(f);
-    __asm__ volatile ("" : : "r" (dev));
     return f;
 fail:
     nv_fifo_ops_obj.destroy(f);

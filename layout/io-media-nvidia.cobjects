@@ -1520,6 +1520,7 @@
 0818b660 src/io-media-nvidia/nv_obj_ready.cc
 0818b6a0 src/io-media-nvidia/nv_dev_fwd38.cc .gcc_except_table=0837ce3c
 0818b820 src/io-media-nvidia/nv_fwd28.cc
+0818bac0 src/io-media-nvidia/nv_dvd_vattr.cc
 0818bfc0 src/io-media-nvidia/nv_audio_fmt_fill.cc
 0818c180 src/io-media-nvidia/nv_aud_thunks.cc
 0818c6a0 src/io-media-nvidia/nv_dsp_audio_base_ctor.cc .gcc_except_table=0837ce70
@@ -1731,6 +1732,7 @@
 081d0540 src/io-media-nvidia/nv_h264p_pwt.cc
 081d0800 src/io-media-nvidia/nv_h264p_marking.cc
 081d0e40 src/io-media-nvidia/nv_h264p_mb_nbrs.cc
+081d11e0 src/io-media-nvidia/nv_h264p_mbpart.cc
 081d1280 src/io-media-nvidia/nv_h264p_mb_start.cc
 081d1340 src/io-media-nvidia/nv_h264p_mb_cabac.cc
 081d1700 src/io-media-nvidia/nv_h264p_mb_cavlc.cc
@@ -2269,6 +2271,7 @@
 082573c0 src/io-media-nvidia/nv_sei_payloads.cc
 08257660 src/io-media-nvidia/nv_sei_spare_pic.cc
 082578e0 src/io-media-nvidia/nv_sei_subseq.cc
+08257c40 src/io-media-nvidia/nv_sei_mcts.cc
 08257d00 src/io-media-nvidia/nv_sei_film_grain.cc
 08257f40 src/io-media-nvidia/nv_sei_stereo.cc
 082580a0 src/io-media-nvidia/nv_sei_vui.cc
