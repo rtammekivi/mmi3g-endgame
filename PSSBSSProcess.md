@@ -613,7 +613,8 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
   7's success block under a `send:` label that the other cases `goto` (the original's send block follows case 7).
   Left: case 8 addresses `f31`/`f30`/`cur` from a plain `bt_glob` register (`mov r8,r10; add #49,r8; add #64,r10`,
   so r10 is saved) where ours loads `bt_glob + 49` from the pool (a `g = &bt_glob` pointer at block or function
-  scope folds the same), the prologue order, and cases 3/4 crossjumping into case 2's `bra; mov #0,r5`.
+  scope folds the same; laundering it through `__asm__("" : "=r" (g) : "0" (&bt_glob))` still
+  loads the pool word, 119), the prologue order, and cases 3/4 crossjumping into case 2's `bra; mov #0,r5`.
 - bt_muxTxNext (081f76a4, C in out/wip/pss-bt2, 84 of 198 halfwords): round-robin over the mux DLC list. The loop
   matches with the empty-queue test written in the `while` condition (`while (txq empty || !ready(m))`, threaded
   straight to the advance) and the rest of the readiness test as a static inline that returns a materialised flag
