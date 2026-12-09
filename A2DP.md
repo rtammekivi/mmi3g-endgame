@@ -44,7 +44,7 @@ mount path. The file is XORed with the keystream of `script_rand` (`src/proc_scr
 It shows a blue "Copying" screen for 3 s while it starts (`showScreen -t 3`, in the background), and at the end a
 green "Copied" screen when `done.txt` and `slog.txt` are on the card or a red "Failed" one when they are not
 (`showScreen -s`: the image stays and the script ends). `bin/showScreen` is the repo's own build
-(`sdcard/showScreen`, `make out/build/showScreen/showScreen`); the images are `lib/logs-*.png`. The display needs an MMI restart (SETUP +
+(`sdcard/showScreen`, `make showScreen`); the images are `lib/logs-*.png`. The display needs an MMI restart (SETUP +
 control knob + top-right soft key) to come back. No screen at all means the script did not run; blue and nothing
 after it means a command hung. `-t` and `-s` have not run on the car (the cards of 2026-11-13 used the key-press
 mode only).

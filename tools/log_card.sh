@@ -5,7 +5,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 [ $# -eq 1 ] || { echo "usage: log_card.sh <card directory>" >&2; exit 1; }
 card=$1
 show=$root/out/build/showScreen/showScreen
-[ -f "$show" ] || { echo "$show missing: make out/build/showScreen/showScreen" >&2; exit 1; }
+[ -f "$show" ] || { echo "$show missing: make showScreen" >&2; exit 1; }
 
 font=$(nix build --no-link --print-out-paths --inputs-from "$root" nixpkgs#dejavu_fonts.minimal)/share/fonts/truetype/DejaVuSans.ttf
 mkdir -p "$card/bin" "$card/lib"
