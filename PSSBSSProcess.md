@@ -209,7 +209,10 @@ the `n += x != 0` / `if (x) n++` forms over every draft from the start of this l
 gains only: bt_chCreditSend 106 to 104 (`credits` enum), fbusTransport_Process 149 to 134 (`x2c` long), SimService_Init
 74 to 73; raw only: sppch_sdpParse 405 to 381.
 The drafts that need their own header diffs (DeviceData_Init, GRemoteCtrl_Process, bt_hciEventIn) did not compile
-standalone and were not swept.
+standalone and were not swept. Round a18 gave GRemoteCtrl_Process (grc4.c, grc2.best.c) and bt_hciEventIn
+copies of their headers with the diffs applied (out/wip/unpark-pss-a18/ft3, `ft.py ft3`): no aligned gain
+(bt_hciEventIn raw 369 to 359 with `len` an enum, aligned 86 to 91). DeviceData_Init stops at
+PreferredServiceOrder and does not parse yet.
 
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
@@ -381,6 +384,13 @@ standalone and were not swept.
   fall-through of a `(ne r0 0)` jump); the original jumps to the return-0 block on zero in both. 30 source forms of
   the two tails, `ret` for `r`, narrower cmdTable return types and a 704-combo flag sweep (singles and pairs) leave
   it at 5.
+  Round a18 (out/wip/unpark-pss-a18/at): the `mov #0,r0` goes in postreload's move2add, which reads the `bf` on
+  `(ne r0 0)` as `r0 = 0` on the fall-through (C-BYTE-MATCH.md). In the original the short path's `bt.s; mov #0,r0`
+  is dbr stealing from the cmdTable path's return-0 block, so the short path jumps to that block, and the label in
+  front of it keeps the move. Written that way (`goto ok` from the short path, from AT_Ok, or the return-0 block
+  at the end), flow2 crossjumps the short path's `tst r9; bf fail` into the cmdTable path's `tst r0; bf fail`
+  (87 halfwords). 22 combinations of the two tails and the `ok:` position, `__builtin_expect`, a `"+r"` asm on the
+  returned 0 (the move is still dropped) and `-fno-crossjumping` (113) don't give both.
 - AT_strtoul (08117080, C in out/wip/unpark-a2/AT_strtoul.c, 131 of 222 halfwords, all from one register choice): a
   24-bit BSD strtoul with `flags` (1 unsigned, 2 neg, 4 overflow, 8 any), `unsigned base`, a `switch` AT_isblank,
   `(base == 1) | (base > 36)`, nested `if`s for the `0x` skip and `(char)x - 55` for letters; everything up to the
@@ -624,6 +634,11 @@ standalone and were not swept.
   and `cmp/eq #1` before the entry zeros) and case 8's base: the original loads `bt_glob` itself and forms `+49`
   (r8, pre-decremented) and `+64` (r10, for `@(20,r10)`) from it; a laundered `g` gives the base but then postreload
   turns `g + 64` into `p + 16` in the same register (115).
+  Round a18 (out/wip/unpark-pss-a18/hs): with a laundered `g`, `p = &g->f31` and `g->cur`, combine still has
+  `p = g + 49` and a separate `g + 64` base; regmove then turns `p` into `g` itself (`g += 49`, pre-decrement, `g +
+  16` for the base), because `g` dies at the `g + 64` add after `p`. The original's `mov r8,r10` before `add
+  #49,r8` means its `g + 64` came first. Direct field stores, `g->f31`/`g->f30`, post-decrement and `c` before or
+  after `p` are 74-117; `-fno-regmove` fixes nothing else (177).
 - bt_muxTxNext (081f76a4, C in out/wip/pss-bt2, 84 of 198 halfwords): round-robin over the mux DLC list. The loop
   matches with the empty-queue test written in the `while` condition (`while (txq empty || !ready(m))`, threaded
   straight to the advance) and the rest of the readiness test as a static inline that returns a materialised flag

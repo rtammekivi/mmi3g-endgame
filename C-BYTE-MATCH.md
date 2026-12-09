@@ -1928,6 +1928,11 @@ cnt` and the `__builtin_expect` dropped it matched, where each of those alone wa
 - **`mov.l @(n,rP),r5; mov #0,r6` before a call is a 64-bit argument**: an `unsigned` field passed to an `unsigned long long` parameter (an `unsigned long long` member gives two loads), not a `P2 {a, 0}` struct (whose `mov #0,r6` is scheduled first and then fills the delay slot of a preceding `bf`).
 - **A dead `mov.w r5,@r14` before a by-value argument call** is a reference bound to a temporary of another type: `const short &r = (unsigned char)x; op(r);` (`const signed char &r = <char &>`); a same-type reference binds the object and leaves no slot.
 - **`mov.w K,r0; mov.l @(r0,rB),r5` for an int field past displacement 60**: write `int k = K; f(*(int *)(base + k));` with a plain local. A constant offset folds into `base + (K & ~60)` with a shared high part, and a pinned `register int k __asm__("r0")` plus empty asm keeps the index but stops sched2 hoisting the call-address pool loads and the `mov rM,r4` delay-slot filler. The asm form is only right for a second and later put in an arm (`mov.l @(56,rY),r1; mov.w K,r0` after the call).
+- **`mov #0,r0` dropped after `tst r0,r0; bf`**: postreload move2add takes a conditional jump on `(ne rX 0)` as an
+  implicit `rX = 0` on its fall-through and deletes a following `return 0`'s `mov #0,r0` (unless a label stands
+  between). A label there (the return-0 block also reached by a `goto` from elsewhere) keeps the move, but flow2's
+  crossjump then merges any other `tst; bf` whose two edges go to the same blocks, whatever register it tests
+  (AT_Process, open).
 - **`add #-N,r0` between two `@(r0,rB)` loads** is postreload move2add of the second constant: both are plain `int k` locals in one scope, the second access just `*(char *)(y + 137)`.
 - **A `char` parameter shifted in place in its callee-saved copy** (`extu.b r5,r8` at entry, `add r8,r8; or r0,r8`
   in the arms, one `extu.b r8,r8` at the join, then `mov r8,r5` into a call): the copy is an `unsigned int` local
