@@ -129,6 +129,14 @@
   moves `ctx` to `r10`. So in the original some pseudo allocated before `ret` held `r13` briefly; the source for it
   is still unknown. With the new draft the tails' `ret = 0; stop = 0; if (r != 0) { ret = 3; stop = 1; }` drops to
   1723.
+  Now 2054 lines aligned, frame `0x150` as the original, `ret` in slot 40 (30 uses against 34) and `ctx` in `r11`,
+  without any asm: the property branch with the `memset` (`prop != -1`, written first) recomputes `room = 0x200 -
+  rawlen;` after its `PDI_DataLen` and tests `(*tok)->len <= room` (1955; `room` then takes the callee-saved
+  register `ret` had), and both branches are `switch (ret)` (cases 2, 0, 1 in the `memset` branch, 0, 1, 2 in the
+  other). Left: the original also keeps the copy destination `ctx->name + rawlen` in `r13` from right after each
+  `PDI_DataLen` (and the name offset in `r9`), but a `dst` local for it gets a frame slot (frame `0x154`, 1818-1896);
+  `node->len = room - 1` for `0x1ff - rawlen` and the `ret = 0; stop = 0; if (r != 0) {...}` tails (1960-1995)
+  score lower.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

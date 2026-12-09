@@ -63,6 +63,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`MemMgr_Malloc`: `n = p->first; ...; cur = n;` put `end` in `r8` and the inline's `need` copy in `r4`).
 - **Frame slot order**: spill slots are handed out in pseudo order, so an inline's parameter order (`(p, hdr, q)` for
   slots `@20 p, @24 hdr, @28 q`) and the declaration order of its locals set them.
+- **A `ret` spilled where ours keeps a callee-saved register**: look for a value the original keeps in a callee-saved
+  register over the same calls and give it a variable. `room = 0x200 - rawlen;` recomputed in a branch (ours
+  tested `0x200 - rawlen` inline) took the register and spilled `ret` to the original's slot (PDI_ParseLines).
+- **A zero returned from the prologue's stores**: an early `return NULL` whose `r0` is the zero the initialised locals
+  are stored from (`mov #0,r0; mov.l r0,@r14; ...; bf.s; ...; bra` to the epilogue) is `char *ret = NULL;` declared
+  first with one `return ret;`. To keep `ret` out of a frame slot, assign it on every path past the first test
+  (`if (blk == NULL) ret = NULL; else { ...; ret = c; }`) so it does not cross the calls (MemMgr_Malloc).
+- **Two registers for one variable's reads**: a pointer walk whose first read sits in one register and the loop's read
+  in another (`mov.l @r11,r2` then `mov.l @r3,r1` in the loop) reads into two variables (`n = p->first;` and `m =
+  c->next;`); one variable gets one register for both (MemMgr_Malloc's `sMemMgr_Link`).
 - **Parameters spilled only after the argument checks**: incoming `r6`/`r7`/stack arguments tested in place and stored
   to their spill slots past the last check (`mov.l r6,@(28,r14)` in a `bra` slot) are locals copied from the
   parameters once the checks pass (`buf = bf; fill = fl; tok = t;`), declared in slot order (PDI_ParseLines).

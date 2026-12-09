@@ -2709,43 +2709,36 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
                                         }
                                     }
                                     if ((unsigned int)((*tok)->prop - 0x26) > 6) {
-                                        if ((*tok)->prop == -1) {
+                                        if ((*tok)->prop != -1) {
+                                            StarRec_PAL_memset(ctx->name, 0, 0x201);
                                             rawlen = PDI_DataLen(ctx->name, 0x200);
                                             room = 0x200 - rawlen;
                                             ctx->state12dc = rawlen;
-                                            if (ret == 1) {
-                                                ctx->state12e4 = 0;
-                                                node = *tok;
+                                            switch (ret) {
+                                            case 2:
                                                 add = 1;
-                                                if (node->len > room) {
-                                                    node->len = 0x1ff - rawlen;
-                                                    node->prop = ctx->state1328;
-                                                } else if (room - node->len < 0x50) {
-                                                    node->prop = ctx->state1328;
-                                                }
-                                            } else if (ret == 0) {
-                                                (*tok)->prop = ctx->state1328;
-                                                ctx->state1328 = -1;
-                                                ctx->state12e4 = 1;
-                                                add = 1;
-                                            } else if (ret == 2) {
                                                 (*tok)->prop = ctx->state1328;
                                                 ctx->state12e4 = 1;
+                                                break;
+                                            case 0:
                                                 add = 1;
-                                            }
-                                            if (add == 1 && (*tok)->len > 0) {
-                                                if (PDI_InList(0x12, ctx->cur.list) == 1) {
-                                                    node = *tok;
-                                                    PDI_TrimLeft(node->text, node->len, (const char **)&node->text, &node->len);
+                                                first = 1;
+                                                if ((*tok)->grouplen < 2) {
+                                                    if (ctx->param[0] != 0)
+                                                        StarRec_PAL_memset(ctx->param, 0, 0x40);
+                                                } else if ((*tok)->grouplen < 0x40) {
+                                                    StarRec_PAL_strncpy(ctx->param, (*tok)->group, (*tok)->grouplen);
                                                 }
-                                                StarRec_PAL_memcpy(ctx->name + rawlen, (*tok)->text, (*tok)->len);
-                                                ctx->state12dc = PDI_DataLen(ctx->name, 0x200);
-                                            }
-                                        } else {
-                                            StarRec_PAL_memset(ctx->name, 0, 0x201);
-                                            rawlen = PDI_DataLen(ctx->name, 0x200);
-                                            ctx->state12dc = rawlen;
-                                            if (ret == 1) {
+                                                if (PDI_ParamValues(*tok, ctx->list, &ctx->state1380, &ctx->state1384) < 0) {
+                                                    stop = 1;
+                                                    ret = -2;
+                                                }
+                                                StarRec_PAL_memset(ctx->group, 0, 0x40);
+                                                if ((*tok)->namelen > 0 && (*tok)->namelen < 0x40)
+                                                    StarRec_PAL_strncpy(ctx->group, (*tok)->name, (*tok)->namelen);
+                                                ctx->state12e4 = 1;
+                                                break;
+                                            case 1:
                                                 node = *tok;
                                                 add = 1;
                                                 first = 1;
@@ -2766,29 +2759,45 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
                                                 if ((*tok)->namelen > 1 && (*tok)->namelen < 0x40)
                                                     StarRec_PAL_strncpy(ctx->group, (*tok)->name, (*tok)->namelen);
                                                 ctx->state12e4 = 0;
-                                            } else if (ret == 0) {
-                                                add = 1;
-                                                first = 1;
-                                                if ((*tok)->grouplen < 2) {
-                                                    if (ctx->param[0] != 0)
-                                                        StarRec_PAL_memset(ctx->param, 0, 0x40);
-                                                } else if ((*tok)->grouplen < 0x40) {
-                                                    StarRec_PAL_strncpy(ctx->param, (*tok)->group, (*tok)->grouplen);
-                                                }
-                                                if (PDI_ParamValues(*tok, ctx->list, &ctx->state1380, &ctx->state1384) < 0) {
-                                                    stop = 1;
-                                                    ret = -2;
-                                                }
-                                                StarRec_PAL_memset(ctx->group, 0, 0x40);
-                                                if ((*tok)->namelen > 0 && (*tok)->namelen < 0x40)
-                                                    StarRec_PAL_strncpy(ctx->group, (*tok)->name, (*tok)->namelen);
+                                                break;
+                                            }
+                                            if (add == 1 && (*tok)->len <= room && (*tok)->len > 0) {
+                                                StarRec_PAL_memcpy(ctx->name + rawlen, (*tok)->text, (*tok)->len);
+                                                ctx->state12dc = PDI_DataLen(ctx->name, 0x200);
+                                            }
+                                        } else {
+                                            rawlen = PDI_DataLen(ctx->name, 0x200);
+                                            room = 0x200 - rawlen;
+                                            ctx->state12dc = rawlen;
+                                            switch (ret) {
+                                            case 0:
+                                                (*tok)->prop = ctx->state1328;
+                                                ctx->state1328 = -1;
                                                 ctx->state12e4 = 1;
-                                            } else if (ret == 2) {
                                                 add = 1;
+                                                break;
+                                            case 1:
+                                                ctx->state12e4 = 0;
+                                                node = *tok;
+                                                add = 1;
+                                                if (node->len > room) {
+                                                    node->len = 0x1ff - rawlen;
+                                                    node->prop = ctx->state1328;
+                                                } else if (room - node->len < 0x50) {
+                                                    node->prop = ctx->state1328;
+                                                }
+                                                break;
+                                            case 2:
                                                 (*tok)->prop = ctx->state1328;
                                                 ctx->state12e4 = 1;
+                                                add = 1;
+                                                break;
                                             }
-                                            if (add == 1 && (*tok)->len <= 0x200 - rawlen && (*tok)->len > 0) {
+                                            if (add == 1 && (*tok)->len > 0) {
+                                                if (PDI_InList(0x12, ctx->cur.list) == 1) {
+                                                    node = *tok;
+                                                    PDI_TrimLeft(node->text, node->len, (const char **)&node->text, &node->len);
+                                                }
                                                 StarRec_PAL_memcpy(ctx->name + rawlen, (*tok)->text, (*tok)->len);
                                                 ctx->state12dc = PDI_DataLen(ctx->name, 0x200);
                                             }
