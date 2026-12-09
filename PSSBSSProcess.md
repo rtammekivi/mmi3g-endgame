@@ -450,6 +450,9 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   used by a volatile asm in the `ok` block keeps its `mov #0,r0` out of the bra slot (AT_Process.c). Then the short
   `bt` is left unfilled and the cmdTable `bf.s` steals `mov r8,r4` (44 raw). `--param max-crossjump-edges` breaks
   other merges.
+  Round a26: in the original the `ok` block is `mov #0,r0; bra; nop` and the short path's `bt.s` steals that `mov
+  #0,r0`, which the r0-pinned asm forbids; without it, a plain `return 0`, a `"+r"` zero and the per-file flags
+  stay at 44-87.
 - AT_strtoul (08117080, C in out/wip/unpark-a2/AT_strtoul.c, 131 of 222 halfwords, all from one register choice): a
   24-bit BSD strtoul with `flags` (1 unsigned, 2 neg, 4 overflow, 8 any), `unsigned base`, a `switch` AT_isblank,
   `(base == 1) | (base > 36)`, nested `if`s for the `0x` skip and `(char)x - 55` for letters; everything up to the
