@@ -59,6 +59,15 @@ generated from the firmware file.
 - Strings of a unit go in the object line's `.rodata` span (`cdispatcher_send`: `.rodata 00043010 00043098`),
   first use in source order.
 
+- A merged `||` chain (`a == NULL || b == NULL || *b != NULL`) puts the failure block as the fall-through; use it when
+  the original's failure block precedes the success block (`locked_op`, `membuf_read`). A redundant
+  `else if (b != NULL)` after `if (a == NULL || b == NULL)` reproduces a `cmp/pl`.
+- An error test that the original issues first is the first `else if` (`else if (f() != 0) { error; ret = 1; } else {...}`).
+- `unsigned char` locals give the `extu.b` placement of byte readers; a void function that the original does not
+  tail-call is `int` with no return.
+- A variable outside the unit's span is `extern T x __asm__("d_<addr>") __attribute__((visibility("hidden")))`; a
+  `.rodata` span end is rounded up to 4.
+
 ## Parked
 
 - `CDispatcher_AddCtrlMsgListener` (`0x148a4`): block order (calloc failure, `service not registered`, the list insert
@@ -87,3 +96,17 @@ generated from the firmware file.
 - `GCFRouter_SetDefaultChannel` (`0xb91c`): logic matches (`FindChannel` is `FUN_00008e98`, `SemaWait`/`SemaSignal` on
   `data->sema`), but `ret` gets `r9` and `data` `r8` where the original has `ret` in `r8`; declaration order and
   `ret = 12;` before the wait did not move it.
+- `ConfigMgr_DeInit` (`0x1068c`): all but the section loop matches; the original keeps the chain in `r1` with
+  `mov.l @r1,r5` ahead of the pool load, ours uses `r5` for the section and the load lands in the `bsrf` slot.
+- `FUN_00038470` (pool pop-tail under the mutex): 3 bytes; the original has `mov r1,r2` in the `bt.s` slot before
+  `mov r1,r9`, ours has the two swapped; source order did not change it.
+- `FUN_000125bc` (entry add, calloc 16): original `o` in `r13`, `c` in `r11`; field store permutations match either
+  the registers or the store order, not both.
+- `FUN_000160c4` (drain list with `FUN_0001603c`): original has `ret` in `r2` and `x` in `r10` with an extra `r8`; ours
+  has `ret` in `r3`.
+- `FUN_00038cb4` (pool post, calloc 12, calls `FUN_000384e4`): 4 bytes; original `mov.l r9,@r0` precedes `mov r0,r5`.
+- `FUN_000178c4` (locked op with out param): original `ret` r8, `o` r9, `out` r10, `a` r11; ours allocates differently.
+- `FUN_00025984`, `FUN_00026688`, `FUN_00026c5c`, `FUN_00026f38`, `FUN_00027454`, `FUN_00027854` (SCFService setters
+  sending `SCF_SERVICE_ERROR` through `FUN_000257c8`): the nested `svc == NULL` / `text == NULL` / `SendGCFResp != 0`
+  form has the original's blocks; the original has `mov r4,r8` in the `bf.s` slot and `mov r12,r6` later, ours copies
+  `r4` early and puts `mov r12,r6` in the slot.
