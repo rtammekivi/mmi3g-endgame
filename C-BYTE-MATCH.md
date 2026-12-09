@@ -408,8 +408,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `register struct dev_hdr *p __asm__("r0") = &msg->h;` (io-media-nvidia `graph_devctl.c` set handlers).
 - **Indexed byte store kept as `@(r0,base)` (3.4)**: `((unsigned char *)f)[57 - n]` folds to `(f - n) + 57`
   (`sub; add #57; mov.b @rN`) where the original has `neg; add #57,r0; mov.b @(r0,r10)`. A
-  `static inline unsigned char *at(void *f, int i) { return (unsigned char *)f + i; }` keeps the index whole
-  (PSSBSSProcess bt_muxSend).
+  `static inline unsigned char *at(void *f, int i) { return (unsigned char *)f + i; }` keeps the index whole, and
+  so does an array field at offset 0 (`union { struct dl dl; unsigned char hdr[12]; } u;`, `f->u.hdr[57 - n]`).
+- **Two stores in a join that sched2 keeps in source order where the original swaps them (3.4)**: a store
+  through a `char *` has no MEM_EXPR, so it conflicts with every field store of the same base whatever the alias
+  sets. Written as an array field of the struct (`f->u.hdr[i]`), both MEMs carry COMPONENT_REFs of different
+  fields, `nonoverlapping_component_refs_p` drops the output dependence, and sched2 issues the store with the
+  longer address chain (`mov r10,r1; add #31,r1; mov.b r6,@r1`) first. A bitfield wrapper struct for the bytes
+  frees the order too but also stops the reload of a `char` field the original re-reads after the store
+  (PSSBSSProcess bt_muxSend: `f->hlen = hl` before the crossjumped last header byte).
 - **Blocking `R0_REGS` so `b`/`i` take `r3`/`r2` and a hoisted constant takes `r7` (2.95 SH-4)**: in indexed byte
   loops (`mov.b @(r0, rN)`), both base `b` and index `i` get `pref R0_REGS`; when the loaded byte is narrowed to
   `GENERAL_REGS` (`(unsigned char)b[i] == ' '`, local-allocated to `r1`), whichever of `b`/`i` allocates first takes
@@ -1966,6 +1973,11 @@ flip a whole chain together once one link moves.
 - **A `bf` whose slot ours leaves to an annulled fall-through insn** (`bf; add #-8,r15` against the original's `bf.s;
   mov r10,r5`) can be ce1 hoisting the `return 1` arm's constant: `-fno-if-conversion` keeps that block apart and dbr
   then fills the slot like the original (Unidb_GetTable). Annul-true fills show as a plain `bf` with the insn after it.
+- **A return constant the original sets between the compare and the branch** (`cmp/pz r0; bf.s fail; mov #0,r0`
+  falling into the epilogue, where ours annuls the slot): ce3's IF-CASE-1 hoists a one-insn THEN block above the
+  branch only when that block ends in a jump, not when it falls into the epilogue. Put another return after it in the
+  source so the `return 0` block jumps: `if (t != 0) { ...; return 0; } return 4;` instead of an early `if (t == 0)
+  return 4;` (fbusl2cTransport_Close; the `return 4` then hoists by IF-CASE-2).
 - **Address-taken locals in the wrong slots (GCC 3.4)**: scalars whose address is taken get ADDRESSOF pseudos, and
   purge_addressof hands out their slots, lowest first, in the insn order of the first place each address escapes
   (a copy into a pointer, a call argument); stores to the local itself don't count. Call arguments are expanded

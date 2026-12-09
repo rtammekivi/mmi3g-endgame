@@ -1307,6 +1307,7 @@
 080c18bc src/PSSBSSProcess/DbResult_toStr.c
 080c18d8 src/PSSBSSProcess/fbusl2cTransport_InitOps.c
 080c191c src/PSSBSSProcess/fbusl2cTransport_Open.c
+080c19c4 src/PSSBSSProcess/fbusl2cTransport_Close.c
 080c1a1c src/PSSBSSProcess/fbusl2cTransport_Request.c
 080c1bdc src/PSSBSSProcess/fbusl2cTransport_Notify.c
 080c1ed4 src/PSSBSSProcess/fbusl2cTransport_Write.c
@@ -5338,6 +5339,7 @@
 081f6558 src/PSSBSSProcess/bt_chL2Event.c
 081f6774 src/PSSBSSProcess/bt_chDiscingEvent.c
 081f6870 src/PSSBSSProcess/bt_chUaEvent.c
+081f6a28 src/PSSBSSProcess/bt_muxSend.c
 081f6c10 src/PSSBSSProcess/bt_chInit.c
 081f6cc0 src/PSSBSSProcess/bt_nop.c
 081f6cce src/PSSBSSProcess/bt_chValid.c
