@@ -67,6 +67,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   process draft's call; with them, a `void` return and its stores in Ghidra's order it matched, where 5040 orders of
   the `int` form stopped at 13 (io-media-nvidia `nv_ps_stream_feed.cc`).
 - **Argument order of a pointer call**: when a register-allocation diff ends at an indirect call, map each argument register and stack slot back to its value before trusting the draft's prototype: a forwarding call with its arguments permuted gives the same flow and only different registers (`nvma_vmix_render.cc`).
+- **Parameter order of a mixed int/float callee**: float and int arguments take `fr5`/`r5` independently of their
+  position, but the order of the argument loads follows the prototype. A call whose delay slot holds `mov.l @(n,rO),r5`
+  with `fmov fr12,fr5` or the constant load ahead of it, where ours leaves the `fr5` move in the slot, is a callee
+  declared `(float *p, float v, int n)`, not `(p, n, v)`: the caller's own prototype may order the parameters
+  differently from the callee's definition (libsse `fill_one`/`fill_float`: six reset functions went from a
+  delay-slot swap to identical).
+- **Clamp through a pointer**: `v < lo ? lo : v > hi ? hi : v` stored through `short *p = &o->f;` set in the
+  `if` arm gives `mov.w ...,r7; add r4,r7` ahead and one store at the end with `r1` holding the choice; the two-`if`
+  form stores `v` through `@(r0,r4)` (libsse `adapt_params.c`).
+- **Constants loaded before the first field read** (`mov #18,r2; mov.w ...,r3` ahead of everything, stores of them
+  later): the source declares `int a = 18; int b = 5000;` at the top of the arm and stores `a`/`b`; a chained
+  `x = y = 18` or literals load them next to the stores (libsse `export_levels.c`).
 - **Signed vs unsigned**: `cmp/hi` vs `cmp/gt` in a `switch` (`switch (d->flags & 7u)`) or loop bound, `shlr` vs `shar`, `extu` vs `exts`.
   A division or `%` call looks the same either way: resolve the `jsr` target's import name. The patched 3.4.4
   `__sdivsi3_i4` clobbers r0-r3, `__udivsi3_i4` r0/r1/r4/r5, so a value the original keeps in r2/r3 across the call
