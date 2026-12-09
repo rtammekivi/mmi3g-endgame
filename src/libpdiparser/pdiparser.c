@@ -1623,7 +1623,7 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
     return -1;
 }
 
-static __inline__ int PDI_ScanParam(char *p, int n, PDIValue *v, char **name, int *namelen, char **text, int *textlen, char **pos, int *len)
+static __inline__ int PDI_ScanParam(char *p, int n, char **name, char **pos, int *len, PDIValue *v, int *textlen, int *namelen, char **text)
 {
     int i = 0;
 
@@ -2038,7 +2038,7 @@ static __inline__ int PDI_ScanValue(char *p, int n, char **text, int *textlen, c
     return -1;
 }
 
-static __inline__ int PDI_ScanQpValue(char *p, int n, char **text, int *textlen, char **pos, int *len)
+static __inline__ int PDI_ScanQpValue(int *len, char *p, int n, char **text, int *textlen, char **pos)
 {
     int i = 0;
     int lines = 0;
@@ -2219,7 +2219,7 @@ static __inline__ int PDI_ScanFold(char **pos, int *len, int room, char *buf, in
     return -1;
 }
 
-static __inline__ int PDI_ScanQpFold(char **pos, int room, char *buf, int fill, char **text, int *textlen, int *len)
+static __inline__ int PDI_ScanQpFold(int *textlen, char **pos, int room, char *buf, int fill, char **text, int *len)
 {
     int i = 0;
     int cr = 0;
@@ -2406,7 +2406,7 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
                 link = &node->values;
             if (PDI_NewValue(link) < 0)
                 return -2;
-            r = PDI_ScanParam(p, n, *link, &(*link)->name, &(*link)->namelen, &(*link)->text, &(*link)->len, pos, len);
+            r = PDI_ScanParam(p, n, &(*link)->name, pos, len, *link, &(*link)->len, &(*link)->namelen, &(*link)->text);
             if (r < 0)
                 return r;
             if ((*link)->type == 1 && PDI_Equal((*link)->text, (*link)->len, "QUOTED-PRINTABLE", 16) == 0)
@@ -2480,7 +2480,7 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
     } else if (qp == 0) {
         r = PDI_ScanValue(p, n, &node->text, &node->len, pos, len);
     } else {
-        r = PDI_ScanQpValue(p, n, &node->text, &node->len, pos, len);
+        r = PDI_ScanQpValue(len, p, n, &node->text, &node->len, pos);
     }
     if (begin != 0 && PDI_TrimLeft(node->text, node->len, (const char **)&node->text, &node->len) < 0)
         return -2;
@@ -2744,7 +2744,7 @@ ok:
                 if (ctx->state1384 != 3)
                     r = PDI_ScanFold(pos, len, room, buf, fill, &(*tok)->text, &(*tok)->len);
                 else
-                    r = PDI_ScanQpFold(pos, room, buf, fill, &(*tok)->text, &(*tok)->len, len);
+                    r = PDI_ScanQpFold(&(*tok)->len, pos, room, buf, fill, &(*tok)->text, len);
             } else {
                 r = PDI_ScanLine(buf, fill, tok, pos, len);
             }
