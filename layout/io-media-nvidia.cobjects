@@ -681,6 +681,7 @@
 080dc420 src/io-media-nvidia/nv_sbc_dsp_create.cc .gcc_except_table=0837b93c
 080dc560 src/io-media-nvidia/nv_sbc_dsp_dtor.cc
 080dc920 src/io-media-nvidia/nv_pes_parser_dtor.cc
+080dc9a0 src/io-media-nvidia/nv_pes_parse.cc
 080dcca0 src/io-media-nvidia/media_video_base_ctor.cc .gcc_except_table=0837b94e
 080dd140 src/io-media-nvidia/media_video_base_dtor.cc .gcc_except_table=0837b962
 080dd680 src/io-media-nvidia/nv_video_base.cc

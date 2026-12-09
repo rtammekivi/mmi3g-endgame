@@ -293,38 +293,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - NV ctors (`media_video_base.cc`, `nv_enc.cc`): write stores in natural member order (the scheduler moves the last
   one first), as direct members rather than sub-structs; type pointer fields as pointers, not `int`; put the main
   path first in if/else so regrename sees blocks in source order.
-- `FUN_080dc9a0`, `FUN_080dcb00` (PES audio header and private-stream parse, `src/io-media-nvidia/park/
-  nv_pes_parser.cc`): `9a0` is 2 instructions off (zero for the stack `id` from r1, ours r2; `mov r0,r4` vs
-  `exts.b`); `b00` is normalized-identical with valid/pts and len/pos swapped. A stack `char` local comes from taking
-  its address (`(void)&id` or an inline taking `const char &`); the tables are `pes_sub_ids=0x082ad4ac` and
-  `pes_sub_skips=0x082ad4b0`. Char signedness, mask forms, loop and valid forms don't help; an `int c` drops the
-  `exts.b` but masks with `0xf8` instead of `-8` (20 lines), `c &= ~7` / `(char)0xf8` forms stay at 6-12;
-  the assignment chain orders (`id = c = c & 0xf8`, `c &= 0xf8; id = c`, `id &= 0xf8; c = id`) don't move it.
-  `int c` with `c = id = c & ~7` drops the `exts.b` but the `and` lands in r1 where the original has r0 (6), and
-  `-fno-expensive-optimizations` gives 5; nothing reaches below 3. A hard-register `id` zero (`register char z
-  __asm__("r1") = 0; char id = z;`) and an `int m = c & -8` temporary don't move it either.
-  `int c` with an `int t = c & -8; id = t; c = t;` block gives the original's `mov r0,r4` copy and no `exts.b`,
-  but regrename moves the temporary from r0 (greg) to r1 (6 lines); the top `id` zero has the same rename problem
-  (r1 before rename, r2 after). Initialising `*pos`/`id` before the `for` is much worse (67).
-  `c = id = (char)((unsigned char)c & 0xf8)` keeps the 3-line state with the masked value in r0; `c & (char)-8`
-  drops the `exts.b` but moves the `and` to r1 (6). In `b00` the loaded `*pos`/`*len` copies sit in r7/r3 where the
-  original has r3/r7; `*len > *pos + 6`, `6 + *pos`, a `while` loop and `switch ((unsigned char)(id = h[3]))` don't
-  swap them.
-  `-dn` shows the `id` zero chain starts in r1, so regrename can't keep r1 (a chain's own register is unavailable
-  to it) and takes the lowest tick-0 register, r2; the original's chain must start elsewhere. Ten spellings of the
-  `id`/`*pos` zero initialisation (comma, chained, `while`, a shared zero local) stay at 3 or reach 67.
-  `-dn` shows the three entry chains (`id` zero 16-17, `*pos` zero 23-24, the `6` 352-353) all in r1 and
-  apart; renaming gives the original only if the `id` zero is set before and stored after the `*pos` zero (local
-  alloc then puts it in r2 and rename moves it to r1). A separate `char z = 0` with `id = z` after `*pos = 0`
-  (in or before the `for`) is merged by cse into one zero (89); laundering it (`"+r"`/`"=r" : "0"`) keeps the
-  order of the entry stores wrong (26-29).
-  For `9a0`, empty asms at 20 slots, r0-r7 pins over every slot pair and an `int`/`void` callee sweep stay at 25
-  halfwords.
-  In `b00`, `(e[n] & 0xf8) != pes_sub_id(type)` (for the `cmp/eq` operand order) and `*len > *pos + 6` loop tests
-  are worse (28-54).
-  A `volatile char id` (in place of the address-taken one) with `char`/`signed char`/`short`/`int` `c`, six
-  mask-and-assign spellings, both test forms and the `*pos`/`id` zero orders (`*pos = id = 0`, a separate
-  `*pos = 0` first, comma inits) stays at 4 for `9a0` alone (the draft 3), or 36-66.
+- `FUN_080dcb00` (PES private-stream parse, `src/io-media-nvidia/park/nv_pes_parser.cc`): normalized-identical
+  with valid/pts and len/pos swapped. A stack `char` local comes from taking its address (`(void)&id`); the tables
+  are `pes_sub_ids=0x082ad4ac` and `pes_sub_skips=0x082ad4b0`. The loaded `*pos`/`*len` copies sit in r7/r3 where
+  the original has r3/r7: global alloc takes the `*len` pseudo first (both are loop-carried, r1/r2 conflict), so
+  the original ranks `*pos` higher. `*len > *pos + 6`, `6 + *pos`, a `while` loop, `switch ((unsigned char)(id =
+  h[3]))`, `(e[n] & 0xf8) != pes_sub_id(type)` and `*len > *pos + 6` loop tests don't swap them (22-54).
+  The `nv_pes_parse.cc` shapes (an `id` zero pinned to r0) and hard-register zeros for `*pos = 0` or a `*len` local
+  in r0-r7 reach 22-170; pairs of `*pos = *pos + k` vs `+=`, `*len > l + 6`, `*pos + l + 6` and `buf + *pos`
+  spellings stay at 22-27.
 - Under q3.3 an `if (p->obj)` priv test matches either with `int r = 0;` before `NvVidPriv *p` or as the plain
   return form, depending on the function.
 - `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): 38 lines, all in the two
