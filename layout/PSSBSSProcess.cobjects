@@ -660,6 +660,7 @@
 08087914 src/PSSBSSProcess/sDD_PhoneReadIMSI_respDataDecompFunc.c
 080879e4 src/PSSBSSProcess/DD_PhoneReadSIMID_Call.c
 08087b28 src/PSSBSSProcess/sDD_PhoneReadSIMID_respDataDecompFunc.c
+08087bf8 src/PSSBSSProcess/DD_PhoneRegisterEvents_Call.c
 08087d18 src/PSSBSSProcess/sDD_PhoneRegisterEvents_callDataComposeFunc.c
 08087e3c src/PSSBSSProcess/sDD_PhoneRegisterEvents_respDataDecompFunc.c
 08087ed0 src/PSSBSSProcess/DD_SimuCallstackChanged_Event.c
