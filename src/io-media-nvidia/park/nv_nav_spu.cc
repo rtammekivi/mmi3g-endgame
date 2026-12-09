@@ -40,10 +40,7 @@ void *gn_ctx_dec(void *p) __asm__("FUN_08202dc0");
 void gn_dec_reset(void *d) __asm__("FUN_0826ccc0");
 int gn_apply_spu(char *p) __asm__("FUN_08213f40");
 
-static inline gn_If *gn_f(char *p)
-{
-    return ((gn_If *)(p + 8))->f2();
-}
+#define gn_f(p) (((gn_If *)((p) + 8))->f2())
 
 int gn_set_spu(char *p, unsigned a, int b) __asm__("FUN_0820e280");
 int gn_set_spu(char *p, unsigned a, int b)
