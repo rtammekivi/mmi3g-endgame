@@ -41,6 +41,7 @@ object export_thresholds .text 00014d20 00014e20
 object field_ptr_8c .text 00015924 00015952
 object field_ptr_100 .text 00015952 00015980
 object copy_info2 .text 00015980 000159ec
+object init_types3 .text 000159ec 00015ab0
 object release_obj8 .text 00015ab0 00015bc4
 object clear_rows .text 00015bc4 00015c74
 object field_ptr_28 .text 0001602c 00016058
