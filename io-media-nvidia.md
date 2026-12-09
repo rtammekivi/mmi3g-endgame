@@ -2205,10 +2205,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `negc`, `and`); the draft has nested `if`s. Ruled out: `const` and other parameter types, `int`/`unsigned`
   `g` and `v`.
 - `nv_sprm_proxy_gprm.cc` (0x82667a0..0x8266840): the proxy's GPRM read and title register read, through the
-  owner base at +4. Parked `park/nv_sprm_proxy_cmds_load.cc` (`FUN_08266840`, SjLj reader of `n` 8-byte commands):
-  the original computes `i << 3` in every pass with no frame slot for it; ours strength-reduces `i * 8` into its own
-  frame slot (frame 68, not 64). An `unsigned short i` drops the slot but adds `extu.w`; `int`, the bound from
-  `this->n`, `cmd + i` and `&cmd[i]` don't help.
+  owner base at +4. Parked `park/nv_sprm_proxy_cmds_load.cc` (`FUN_08266840`, SjLj reader of `n` 8-byte commands),
+  50 halfwords: `cmd = p` before `this->n = n` gives the original's register-call pool order; the original then
+  stores `n` before `cmd`, reloads `n` from its slot for the test and stores `i = 0` after both, and the loop body
+  swaps the registers of `s`/`this` and `i`. Ruled out: an inline setter, `int n`, `-fno-strict-aliasing`, a
+  `volatile` member, a `this` copy, a `while` or unrotated loop, a local copy of `n`, `i << 3`.
 - The typeinfo names give the IFO table classes: `CVtsi_Mat`, `CVts_Ptt_Srpt`, `CVts_Pgcit`, `CVtsm_Pgci_Ut` and
   `CVts_Tmapt` (the `CVtsi` members), `CVmgi` with `CVmgi_Mat`, `CTt_Srpt`, `CVmgm_Pgci_Ut`, `CPtl_Mait`, `CVts_Atrt`
   and `CTxtdt_Mg`; the two `*_Pgci_Ut` derive from `CPgci_Ut` (0x8269e80). Each is one object: C2/C1, loader,

@@ -17,8 +17,8 @@ struct pg_cmds {
 
 void pg_cmds::load(pg_stream *s, unsigned char (*p)[8], unsigned n) throw(int)
 {
-    this->n = n;
     cmd = p;
+    this->n = n;
     for (unsigned i = 0; i < n; i++)
         s->read(cmd[i], 8);
 }
