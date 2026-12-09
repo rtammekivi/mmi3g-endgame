@@ -1,23 +1,24 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: __movstr_i4_even=0x0804506c */
-struct NvPair { int a, b; };
+struct NvVidDim { int a, b; };
+struct NvVidCrop { long a, b; };
+struct NvReqDim { int a, b; };
+struct NvReqCrop { long a, b; };
 struct NvVidInfo {
-    NvPair d;
+    NvVidDim d;
     float f8;
     float f12;
     int mode;
-    NvPair c;
+    NvVidCrop c;
     int x28;
     int pad32;
 };
 
 struct NvVidInfo2 {
-    int x0;
-    int x4;
+    NvVidDim d;
     float f8;
     float f12;
-    int x16;
-    int x20;
+    NvVidCrop c;
 };
 
 struct NvVidObj;
@@ -61,10 +62,10 @@ struct NvVidReqA {
 
 struct NvVidSize {
     int pad[3];
-    NvPair d;
+    NvReqDim d;
     float f20;
     float f24;
-    NvPair c;
+    NvReqCrop c;
 };
 
 struct NvVidReq {
@@ -107,13 +108,23 @@ int nv_vid_configure(NvVid *v, NvVidReq *req) __asm__("FUN_080ddc00");
 int nv_vid_configure(NvVid *v, NvVidReq *req)
 {
     NvVidInfo info;
-    info.d.a=req->size.d.a;info.c.a=req->size.c.a;info.f8=req->size.f20;info.f12=req->size.f24;info.d.b=req->size.d.b;info.c.b=req->size.c.b;
+    info.d.a = req->size.d.a;
+    info.d.b = req->size.d.b;
+    info.f8 = req->size.f20;
+    info.f12 = req->size.f24;
+    info.c.a = req->size.c.a;
+    info.c.b = req->size.c.b;
     info.x28 = v->vt->f21(v);
     NvVidSink *sink;
     nv_vid_get_sink(&sink);
     if (sink) {
         NvVidInfo2 i2;
-        {float b1=req->size.f24;int a1=req->size.d.a;i2.x0=a1;int c1=req->size.c.a;i2.x16=c1;i2.f8=b1;}NvVidSinkVt *svt=sink->vt;{float b2=req->size.f20;int a2=req->size.d.b;int c2=req->size.c.b;i2.f12=b2;i2.x4=a2;i2.x20=c2;}svt->info(sink, &i2);if(0)
+        i2.d.a = req->size.d.a;
+        i2.d.b = req->size.d.b;
+        i2.f8 = req->size.f24;
+        i2.f12 = req->size.f20;
+        i2.c.a = req->size.c.a;
+        i2.c.b = req->size.c.b;
         sink->vt->info(sink, &i2);
     }
     switch (req->mode) {

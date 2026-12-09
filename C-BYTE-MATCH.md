@@ -1673,9 +1673,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   __asm__("r6")` as an input of an asm on that value (`__asm__ ("" : "+r" (n) : "r" (l6));`) keeps `r6` live
   over it (GCFMem_GetMemBlock, parked).
 - **Loads grouped ahead of stores in a field copy**: an original that loads three fields, stores them, then loads
-  the next three, where plain `d.a = s.x;` statements interleave load/store pairs, is a block of temporaries
-  loaded first; whether the next group's loads wait for the stores is alias analysis, so try it under
-  `-fno-strict-aliasing` too (io-media-nvidia video configure, still parked).
+  the next three, where plain `d.a = s.x;` statements interleave load/store pairs, is sched2 moving loads past
+  the stores that alias analysis lets it pass, not temporaries. Keep the plain statements in field order (their
+  order sets regrename's chain order, and so the registers) and give the fields types that separate them: pairs
+  as two-member structs, `int` for one pair and `long` for the other, a distinct struct type on each side of
+  the copy (one shared pair type on both sides undoes it). Same-type fields of the same struct member still
+  conflict, so the loads wait (`nv_video_configure.cc`, 16 to 0).
 - **Index sum built in a copy of the index**: `mov r6,r1; add r7,r1; add #2,r1` (the running index copied, then the
   length added) where ours adds into the dying index or the dying length is a post-increment just before it:
   `p->oa = k++; p->idx[11] = k + (b + 1u) / 2 + 1;` rather than `p->oa = k; ... = k + (b + 1u) / 2 + 2;`

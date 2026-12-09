@@ -330,50 +330,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   path first in if/else so regrename sees blocks in source order.
 - Under q3.3 an `if (p->obj)` priv test matches either with `int r = 0;` before `NvVidPriv *p` or as the plain
   return form, depending on the function.
-- `FUN_080ddc00` (video configure, `src/io-media-nvidia/park/nv_video_configure.cc`): 38 lines, all in the two
-  field-copy blocks (entry `info` and the sink's `i2`). The real layout fixed the rest: the request is the 0x468-byte
-  `NvVReq` copied whole (`v->cfg = *req`, `__movstr_i4_even` with r6 = 0x8c), the fields after it are plain members
-  (the `this + 0x93c` base is SH's address legitimization), `long long` at 0x974 stored after the `int` at 0x970,
-  float addresses through `req->size.f20` (no `s` pointer), one `info.mode = req->mode;` per case so the cases stay
-  a tree, `__builtin_expect(NV_FAILED(r), 1)` on `mode()` and plain `NV_FAILED` after, and the sink's floats swapped
-  (`i2.f8 = f24`). Left: the original copies in triples (load x12, f20, x28; three stores; load x16, f24, x32; three
-  stores) and loads the vtable after them; ours loads in source order. Statement orders of both blocks, the triple
-  order, the 30-flag sweep and `-fno-strict-aliasing` don't change it.
-  Each triple as a block of temporaries loaded before the stores, under `-fno-strict-aliasing`, gives the original
-  load/store grouping (strict aliasing lets the float chain go first); the draft's orders (first triple loads
-  `x12, x28, f20`, stores `x0, x20, f8`; second stores `f12, x4, x24`) and `sink->vt` read into a local before the
-  `i2` block leave 23 lines, all regrename picks in both blocks. A sweep over all 1296 load/store orders of the
-  first block (both aliasing modes) stays at 7 lines there; a `put3` inline and reused function-scope temporaries
-  are worse.
-  A sweep of all 1296 load/store orders of the sink block's triples, with `sink->vt` read at five positions,
-  gives 20 (the draft: `f24, x12, x28` loaded, stored `x0, x16, f8`; `svt` between the triples; second triple
-  loads `f20, x16, x32`, stores `f12, x4, x20`); the sink block is then left with x28/x16 in r5/r0 where the
-  original has r0/r5. In the entry block `-dn` shows the second triple's `x16` chain starting in r3 and taking r2
-  (lowest tick 0); the original's r6 needs r2, r3 and r5 all busy there. Empty-asm runs (they lengthen `x32` and
-  flip local-alloc to `x16` r2, which then renames to r3), hard-register dummies in the entry block (80+, they
-  move the base-register cse), loads-before-stores across both triples (33) and dropping the expect don't help.
-  Asm runs, asm uses (`"r"`, `"+r"`, `"f"`, `"+f"`) of every local at 58 slots and pins in the two copy blocks
-  reach 19 at best; `long` for any local or `NvVidSize`/`NvVidInfo` int field (with and without
-  `-fno-strict-aliasing`) and an `int`/`void` callee sweep stay at 20.
-  Strict aliasing with `may_alias` on `NvVid::vt`, `NvVidInfo::x4`/`f8` and `NvVidSize::x12`/`f20` (greedy sweep,
-  the draft) gives 17; all 1296 load/store orders of either block's triples and the 720/5040 orders of plain
-  one-statement copies stay at 17 or above.
-  The pair-move sweep moved the sink block's `x28` load after `x12` (16, the draft); a second round on it and an
-  aggregate initializer for `i2` (a temporary and a copy, larger frame) don't help.
-  Expects on any one or two conditions and `int`/`long` with and without `may_alias` on the `NvVidSize` ints and
-  the `may_alias` fields stay at 16 (the draft).
-  The copied fields as arrays (`int w[2]; float f[2]; int c[2]` at 12/20/28 of `NvVidSize`, the same in the info
-  and sink structs, the sink taking `f[1 - i]`) written per index give the triple grouping without temporaries
-  but 41 (a `for` loop stays a loop). The first block's leftover is regrename: the original renames `x28` to r2
-  and `x16` to r6 (ours r6/r2), which fits `x28` still being live when `x16`'s chain is renamed. `int`/`void` on
-  every callee and vtable slot stays at 16 or worse.
-  The three copied pairs as `struct { int a, b; }` members of `NvVidSize`/`NvVidInfo` (`nv_video_configure.cc.pairs`,
-  no `may_alias` but on `vt`)
-  with plain one-statement copies (`info.d.a = req->size.d.a; info.c.a = ...; info.f8; info.f12; info.d.b;
-  info.c.b`) give the original's entry-block registers and order except that `x16` and `x28` trade places (both
-  load and store; 16 overall). All 720 statement orders keep that block at 4 lines or more, triple temporaries on
-  the pair types are worse (37+), struct copies of a pair 21+, the 3888 sink-block orders stay at 13 lines there
-  (the draft has 12), pairs in the sink struct too and `may_alias` on any pair or float field don't help.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :
@@ -450,13 +406,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `T **`; `if (t != A) { if (__builtin_expect(t != B, 0)) return err; v = ...; } else v = ...;` gives an out-of-line
   block plus shared store; merging conditions into one `||` gives a shared `mov #0,r0` exit.
 - Swept over the q3.3 drafts from `FUN_0809a6a0` to `FUN_080e6740` (not the NEDL ctor or the probe): a greedy
-  `may_alias` sweep (one field at a time, stacked) moved only video configure (above) and by one halfword the
+  `may_alias` sweep (one field at a time, stacked) moved only video configure (now in C) and by one halfword the
   capture interface (`nv_mode::a`), frame done (`x218`) and port alloc (`grab`), not kept. Duplicating one store
   statement in place (count shift for cse's 1000-insn flush, which matched `CMediaAudioBase`) over the ctors, frame
   done, render frame, worker idle, the probe, cdda open and the metadata get changes nothing. `-f[no-]strict-aliasing`
   leaves the 2.95 drafts as they are.
 - A pair-move sweep (every block of every draft above from `FUN_08083f20` on, window 6, the capture functions per
-  function under `-ffunction-sections`) moved only video configure and the capture `cc60` (above) by moves that keep
+  function under `-ffunction-sections`) moved only video configure (now in C) and the capture `cc60` (above) by moves that keep
   the original's order; the other gains reorder calls against the asm (render frame, worker idle 397, capture
   `cbc0`/`cc60`/`ce60`) or the frame (NEDL ctor). Cdda open, the PES parsers, port alloc, event
   routes, frame done and the probe (1221, moves across the switch) don't move. For the 2.95 event routes `register`

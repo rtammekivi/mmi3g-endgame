@@ -692,6 +692,7 @@
 080dd800 src/io-media-nvidia/nv_video_base_b.cc
 080dda40 src/io-media-nvidia/nv_video_data.cc
 080ddba0 src/io-media-nvidia/nv_video_base_c.cc
+080ddc00 src/io-media-nvidia/nv_video_configure.cc
 080ddec0 src/io-media-nvidia/nv_video_base_d.cc
 080de080 src/io-media-nvidia/media_video_base.cc
 080deb20 src/io-media-nvidia/nv_dev_holder.cc
