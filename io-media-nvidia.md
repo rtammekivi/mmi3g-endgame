@@ -1716,7 +1716,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   b27: `NV_FAILED` on both tests is 38, the `Write` arguments inline or the `b->x16` store after the locals 57-79,
   a `Fp2Priv *p` local is needed for the head; b28: `-fno-strict-aliasing` keeps the `p->sink` load behind the
   `x16` store, and `int *len = &b->x16; *len = b->x8;` gives the whole `Write` setup, 30; left: registers in the
-  error tails and the `>> 31` test, which `NV_FAILED`, `>= 0` and expect forms don't change),
+  error tails and the `>> 31` test, which `NV_FAILED`, `>= 0` and expect forms don't change; b30: the no-sink
+  tail in an `if (0) { nosink: ... }` block at the top of the sink arm, reached by `goto`, renames that tail
+  before the write block and fixes the sink test, the `>> 31` test and the data test, 14; left: the call and vptr
+  registers of the Data, Underrun and Error tails; `if (0)` placements of those three tails (915 variants) are
+  21 or worse),
   `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
   try), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
   the last stack argument `col` to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
