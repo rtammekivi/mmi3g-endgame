@@ -635,26 +635,6 @@ case 8's `g` (bt_hciInitSeq) are all worse.
   one-element arrays or structs and max-cse-path-length 1-30 the allocation stays off. The original's order (err r9
   before status, the case 2 call-address pseudo in r9 pushing `d` to r10) needs `err` and `result` allocated before
   `status`.
-- sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
-  the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
-  lists declared first. Left: crossjumping keeps the InitList failure's `Err; err = 1` tail and sends the msg==0 and
-  type arms to it, where the original keeps the msg==0 copy (0x8133a52) and also points handle==0 at its
-  `bra; mov #1,r11` tail. `return 1` on that arm fixes the early code but gives `mov #1,r0` and an extra epilogue
-  path; `if (err == 0 && Send(...))` after the InitList arm (the -thr draft, 106 halfwords) fixes it too but leaves
-  the arm unthreaded. goto, nesting, inverted `if (err == 0)` and `return 1` everywhere don't.
-  Round a31: one `fail:` block shared by the msg==0, type and InitList arms (message in a local, at the end or in
-  the type arm) is 370-410; `return 1` on the InitList arm alone is 124.
-  Round a36 (out/wip/unpark-pss-a36/sPhone_ReadPhonebookEntryCallback-asm.c, 95 raw, 7 aligned): an empty volatile
-  asm after the InitList and Resp failure messages keeps both arms apart. Left: the original's InitList failure
-  jumps into the msg==0 copy at 0x8133a52 (`bra; mov.l @r10,r4`) where ours keeps its own Err call, and the entry
-  stores are scheduled one pair differently.
-  Round a37 (out/wip/unpark-pss-a37/sPhone_ReadPhonebookEntryCallback-a37.c, 2 raw, 2 aligned): the type arm hosts
-  the shared `Err; err = 1` tail: its `err = 1` is a `fail:` label that the msg==0 and InitList arms `goto` (with
-  no asm on the InitList arm), so they jump into it as the fall-through block's crossjump partners; the zero
-  initialisations as statements in the order `indexList numberList numberTypeList categoryList nameList result
-  resp book first last respId`. Left: the reload chain over the 92..112 slots starts at 92 and ends at 112 (nameList
-  in the `bt.s` slot) in the original, ours starts at 96 and ends at respId's 92; respId first with nameList last
-  reorders the `first`/`resp` stores (10 at best over all orders of the middle five), and the dummy sweeps don't move it.
 - sPCtrl_GetInstanceNames (0813f394, C in out/wip/pss-r4, logic complete, plain parameters): the block at 0xcc-0xe0
   holds reload spill slots in pseudo order (the `bc` base on every access is reload's legitimised offset), not a
   struct. Ours spills only the r5-r7 parameters (frame 220). The original also spills the loop index and copies both

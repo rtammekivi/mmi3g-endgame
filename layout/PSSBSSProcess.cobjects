@@ -2143,6 +2143,7 @@
 081335c4 src/PSSBSSProcess/sPhone_PeikerWriteThread.c
 08133710 src/PSSBSSProcess/sPhone_PeikerReadFunc.c
 08133828 src/PSSBSSProcess/sPhone_GetPhonebooksCallback.c
+081339e8 src/PSSBSSProcess/sPhone_ReadPhonebookEntryCallback.c
 08133e28 src/PSSBSSProcess/sPhone_DownloadPhonebookCallback.c
 081340e8 src/PSSBSSProcess/sPhone_ReadPhonebookPropertyCallback.c
 081343b4 src/PSSBSSProcess/sPhone_DeletePhonebookCallback.c

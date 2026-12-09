@@ -883,6 +883,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   store and gives it a dependence chain. The original names the field (`btio_dev.ch` is a `struct bt_ch`, written
   as `d->ch.mtu`, btio_devWrite). A raw store that should conflict keeps a load behind it the same way.
 - **Store order set by field types**: stores sched2 orders differently around a struct init (a spilled flag's zero, an `&val` local's zero) can follow from alias sets: `long val` with an `int` struct field let them settle where the original has them (DataBase_Init's `m->prio = 3` and `val = 0`); try `int`/`long`/pointer variants of the stored fields and locals (bt_stepDiscovery: `unsigned char *f8` for `void *f8` swapped two event stores). An event's `type` store the original issues before loading the value field (`evt.type = 9; evt.value = t->req;`) and a frame address add issued before a field store both came from `long type` in the event structs (fbusl2cTransport_Process, after every store order had been tried with `int`).
+- **Entry zero-stores to `&x` locals**: locals whose addresses go to getter calls get their frame slots in the order
+  of those `&x` uses, not by declaration, and their zero initialisations conflict in sched2 when they have the same
+  pointer type, so they keep source order. One `void *` among several that the original stores out of that order
+  (and whose address register setup delays a parameter copy past the first test) is another pointer type:
+  `struct GcfResp *resp` among the `void *` FV lists, with the inits in slot order and the last list zeroed last
+  (sPhone_ReadPhonebookEntryCallback, 2 to 0, after all 720 orders of the `void *` type were 10 at best).
 - **Two independent loads issued in the wrong order**: with equal priority, rank_for_schedule prefers the insn with
   more forward dependences before falling back to insn order, and a load counts an anti dependence on every later
   store it may alias. An `int` array element loaded next to frame stores of `int` locals gains those stores and
