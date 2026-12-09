@@ -405,6 +405,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   constant, which has more dependents (4 against 2), so one more cycle on the constant's path or one less on the
   address's is all that is missing; nothing after the call reaches the add (its other dependents are the `r1 = 1`
   anti-dependence and the branch), so the original's extra dependence must sit on `r1`/`r4` before the call.
+  An asm that reads an r0-pinned dummy and passes the argument through (`"+r" (ph) : "r" (z)`) makes the address
+  load wait and gives the original's load order, but the asm then keeps the `add` out of the `jsr` slot (31).
 - fbusTransport_Process (080c2e68, draft out/wip/fbusTransport_Process.c; fbusl2cTransport_Process at 080c2008 is its
   sibling, not started): MsgQ_Get, a switch on the message type, then a switch on `state` (3..7) with the
   `GPhoneTimer_Pending(x6c)` timeout tail shared by three paths. The inner `switch (state)` of message 2 needs
