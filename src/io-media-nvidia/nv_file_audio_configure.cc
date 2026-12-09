@@ -1,10 +1,8 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad */
-/* asmtree-syms: open=0x08045d38 close=0x08045e10 fprintf=0x0804557c _Znaj=0x08044fdc atexit=0x08045b1c memcpy=0x0804524c strlen=0x08045d20 _ZNSs6assignEPKcj=0x08044fe8 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
+/* asmtree-syms: fprintf=0x0804557c _Znaj=0x08044fdc atexit=0x08045b1c memcpy=0x0804524c strlen=0x08045d20 _ZNSs6assignEPKcj=0x08044fe8 __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
 #include "nv_file_audio.h"
 
 extern "C" void iom_dbg_line(const char *line, int len);
-extern "C" int open(const char *path, int flags, ...);
-extern "C" int close(int fd);
 
 extern const char s_fa_demux_failed[] __asm__("s_082a9950");
 extern const char s_fa_conf_failed[] __asm__("s_082a997c");
@@ -70,16 +68,11 @@ int nv_file_audio_configure(NvFileAudio *const f, const char *url, int arg)
     f->saved = 0.0f;
     f->pts = 0x7fffffffffffffffLL;
     if (url[0] == 'B' && url[1] == 'T' && url[2] == '@') {
-        int fd = open("/HBpersistence/a2dp_rate0", 0);
-        if (fd >= 0)
-            close(fd);
-        else {
-            f->speed = 1.0f;
-            nv_demux_speed(&f->demux, 0, 1.0f);
-            f->clock->SetRate(1.0f);
-            iom_dbg_line("configure live rate 1\n", 22);
-            return 0;
-        }
+        f->speed = 1.0f;
+        nv_demux_speed(&f->demux, 0, 1.0f);
+        f->clock->SetRate(1.0f);
+        iom_dbg_line("configure live rate 1\n", 22);
+        return 0;
     }
     f->speed = 0.0f;
     nv_demux_speed(&f->demux, 0, 1.0f);

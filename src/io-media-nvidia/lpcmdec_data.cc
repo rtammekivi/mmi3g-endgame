@@ -123,8 +123,7 @@ int lpcmdec_data(NvMedia *m, NvDataReq *r)
         if (r->time != nv_time_invalid) {
             valid = 1;
             t = (int)r->time;
-        } else
-            t = 0x4254504d;
+        }
         sink_time(p->sink, r->buf, r->len, valid, t);
     }
     return 0;

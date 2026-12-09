@@ -1,8 +1,6 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-/* asmtree-syms: puts=0x080452ac malloc=0x08045300 free=0x08045e64 memset=0x08045954 memcpy=0x0804524c open=0x08045d38 close=0x08045e10 time=0x080459d8 sprintf=0x08045aec */
+/* asmtree-syms: puts=0x080452ac malloc=0x08045300 free=0x08045e64 memset=0x08045954 memcpy=0x0804524c time=0x080459d8 sprintf=0x08045aec */
 extern "C" int puts(const char *s);
-extern "C" int open(const char *path, int flags, ...);
-extern "C" int close(int fd);
 extern "C" long time(long *t);
 extern "C" int sprintf(char *buf, const char *fmt, ...);
 extern "C" void iom_dbg_line(const char *line, int len);
@@ -162,20 +160,6 @@ int dsp_send_data(DspWatch *w, DspCodec *c, const void *src, unsigned int len, b
     int rc = 0;
     unsigned int pos = *c->s.wrp;
     int hdr[2];
-    if (!valid && ts == 0x4254504d) {
-        int fd = open("/HBpersistence/a2dp_nopts", 0);
-        if (fd >= 0)
-            close(fd);
-        else if ((fd = open("/HBpersistence/a2dp_pts0", 0)) >= 0) {
-            close(fd);
-            valid = true;
-            ts = 0;
-        } else {
-            unsigned int n = c->s.x94;
-            valid = true;
-            ts = n / 49 * 25 + n % 49 * 25 / 49;
-        }
-    }
     if ((unsigned int)c->s.x94 < 0x100000) {
         char line[160];
         iom_dbg_line(line, sprintf(line, "t=%ld send type=%x len=%u valid=%d ts=%d sent=%u first=%d\n", time(0), c->type,

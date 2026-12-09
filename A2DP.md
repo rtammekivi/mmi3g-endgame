@@ -1181,6 +1181,12 @@ started while the phone played; no logs, `copie_scr.sh` did not run):
   gets the fields. A read that begins while the call runs (devctl `0x565`, the first of a read) repeats the call
   once it is done. State is two words behind the debug block at `dev + 0x21c` (the patch pages are read-only).
 - `a2dp_dbg.txt`: `metafetch <result> <calls> <valid>` when the thread ends; result 1 is a failed call.
+- Removed on 1100, since SBC through the DSP's decoder is what plays: `pss_pcm.cfg` and the `/HBpersistence/a2dp_pcm`
+  switch (the stack's own decoder never gave audio), the timestamp `dsp_send_data` made up for PCM blocks without
+  one and the mark `lpcmdec_data` set for it (WAV and other LPCM sources are stock again), and the switches
+  `a2dp_rate0`, `a2dp_norestart`, `a2dp_nopts`, `a2dp_pts0`. Their default branches stay: Configure sets rate 1 for a
+  `BT@` URL, and a set-speed of 1.0 on a non-seekable source restarts the clock. The notes above that name these
+  files describe the earlier cards.
 - Why the phone's attributes did not arrive on 1099 is not known. `metafetch 1` says the call fails; `metafetch 0`
   followed by `meta load ... n=0` in `iom_dbg.txt` says the phone answered with nothing.
 
