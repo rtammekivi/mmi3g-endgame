@@ -1306,6 +1306,13 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   the `jsr` slot and indexes it `mov r13,r0; @(r0,r8)` after copying the call result to r2, where ours adds in place;
   `const` parameters on sSMS_ReadTEStorages change nothing. Permuting the two storage-entry store groups: the
   failed-read entry stored as storage, totalSize, usedSize, accessType gives 13 (the other 143 orders 15 or worse).
+  Retry (unpark-pss-b29, out/wip/unpark-pss-b29/SMS_GcfMsgMgr_Call_GetPropertiesCB.c, 9): sSMS_ReadTEStorages takes
+  `(m, int *pUsed, int *pTotal)` (called with `&p->usedSize, &p->totalSize`, like SMS_PhoneSMSReadProperty_Call) and
+  tests `GetIDs(...) != 1` first: the scalar stores may alias the address-taken `count`, so it is reloaded for the
+  second store as in the original. Left: the read/write loops (the original copies the call result to r2 to index
+  `ctx->list` through r0), and the failed-read entry's store order. Both compare orders in both loops, a `s` local,
+  `*(list + i)`, `const` on the `list` field and int/unsigned/enum/char/short returns of sSMS_PropertyFromPhone
+  stay at 9.
 - Psc_Process (0818778c, C in out/wip/pss-psc and out/wip/pss-park1): one block of 6 instructions, the rest of the 2.2 KB matches. Five
   inlined phases (HandleReq, ReadFrame with HandleLine/FindUrc/HandleInfo, Poll, Sequence with NextPhase). Before
   the URC loop the original computes `&handler` straight into r10 (`mov.w 0x2e8,r10; add r14,r10`) and loads the
