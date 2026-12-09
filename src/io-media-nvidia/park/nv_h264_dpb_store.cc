@@ -38,7 +38,7 @@ struct gc_dpb {
     int field;
     int nal_type;
     int hc;
-    int count;
+    volatile int count;
     gc_fs fs[17];
     gc_pic *cur;
     int x162c;
@@ -79,7 +79,8 @@ int gc_dpb_store(gc_dpb *d)
         }
         if (!d->s4 || !d->s8) {
             d->cur->flags |= 1;
-            d->cur->ref_t = 1;
+            { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
+            { register int c__ __asm__("r2") = 1; d->cur->ref_t = c__; }
         }
         if (!d->s4 || d->s8) {
             d->cur->flags |= 2;
@@ -111,7 +112,7 @@ int gc_dpb_store(gc_dpb *d)
         gc_dpb_bump(d);
     }
     if (!d->s4 || !d->s8) {
-        d->cur->ref_t = 1;
+        { register int c__ __asm__("r14") = 1; d->cur->ref_t = c__; }
         d->cur->flags |= 1;
     }
     if (!d->s4 || d->s8) {

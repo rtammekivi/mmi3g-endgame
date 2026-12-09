@@ -45,9 +45,10 @@ int hf_sei_get_film_grain(hf_sei *t, hf_film_grain *o)
     o->matrix = t->fg_matrix;
     o->blending_mode = t->blending_mode;
     o->log2_scale = t->log2_scale;
+    __asm__ volatile ("" : : "r" (t));
     for (int c = 0; c < 4; c++) {
-        o->comp_present[c] = t->comp_present[c];
         o->num_intervals[c] = t->num_intervals[c];
+        o->comp_present[c] = t->comp_present[c];
         o->num_values[c] = t->num_values[c];
         __asm__ volatile ("" : : "r" (c));
     }

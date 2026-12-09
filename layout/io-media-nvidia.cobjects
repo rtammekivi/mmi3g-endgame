@@ -788,6 +788,7 @@
 080ee880 src/io-media-nvidia/demux_mp4_dtor.cc
 080eeec0 src/io-media-nvidia/demux_mp3_ctor.cc .gcc_except_table=0837bcf0
 080ef2e0 src/io-media-nvidia/nv_mpa_src.cc
+080ef3e0 src/io-media-nvidia/nv_mpa_src_start.cc
 080ef540 src/io-media-nvidia/nv_mpa_src_time.cc
 080ef620 src/io-media-nvidia/nv_mpa_src_ainfo.cc
 080ef660 src/io-media-nvidia/nv_mpa_src_seek.cc
