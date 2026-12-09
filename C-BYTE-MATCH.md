@@ -1832,6 +1832,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   as `if (!a || !b) { other arm } else { this arm }` (io-media-nvidia `mp4_rd_init.cc`, 12 to 0 with
   `-fno-strict-aliasing`, under which the frame load of a local waits for the struct stores written before it,
   so its store order follows the source).
+  An `else if` error arm counts too, and the swap moves renames as far as a SjLj landing pad at the end: `else if
+  (__builtin_expect(k == 1, 1)) { c.type = 35; } else return err;` where the draft had the `!= 1` error arm first
+  (io-media-nvidia `nv_dev_fwd13.cc`, 14 to 0; without the expect 37). An arm-swap mutation in a generic sweep
+  found it after many rounds of hand shapes had not.
   The opposite case: identical failure sibcalls (`return fail(t->get()->core(), r);`) where the original
   recomputes a base (`this + 0x33c`) after a call that ours keeps live from the entry are written out per site,
   not shared through `goto fail` (io-media-nvidia `nv_vplay_load.cc`, 53 to 0).
@@ -2498,6 +2502,12 @@ neighbours' plain flags too, then combine the shapes. nv_ps_stream_deliver.cc sa
 -fno-expensive-optimizations`; on the plain flags `start = buf; p = buf;` (the store before the copy keeps `p` and
 `buf` apart, so `end = buf + size` reuses `buf`'s register and `p` takes r8) gave 25, and with `n += (p - local) -
 cnt` and the `__builtin_expect` dropped it matched, where each of those alone was 51-64.
+Run the structural shapes as a generic mutation sweep too, not only by hand: one generator that swaps every
+`if`/`else` and early-return pair (inverting a `__builtin_expect`), moves each loop test to the bottom behind a
+`goto`, adds an asm use of each local after each statement, swaps adjacent non-call statements, hoists each
+declaration and toggles each expect, applied greedily, costs a few minutes over twenty drafts. It matched
+io-media-nvidia `nv_dev_fwd13.cc` with an arm swap no hand round had tried. Brace single-statement bodies first,
+or a text-based generator misses the loops and arms written without braces.
 An operand-flip sweep is cheap and mechanical: flip each comparison in the draft alone (`a < b` to `b > a`,
 `x != y` to `y != x`), keep the best and repeat. A chain of member-against-parameter tests written `n != arg ||
 this->a != a || ...` against the original's `cmp/eq` order took io-media-nvidia's video player select from 47 to 6

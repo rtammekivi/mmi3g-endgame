@@ -97,6 +97,7 @@ void hf_sei_mcts(hf_sei *t, int size)
     int bits = 0;
     for (unsigned int n = t->num_sg; n; n >>= 1)
         bits++;
+    __asm__ volatile ("" : : "r" (bits));
     unsigned char nb = bits;
     for (int i = 0; i <= t->num_sg; i++)
         hf_bs_un(t->bs, nb);

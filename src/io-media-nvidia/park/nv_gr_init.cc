@@ -101,9 +101,9 @@ int nv_gr_init(nv_gr *g)
     nv_fifo_kick(f);
     nv_gr_surf_ops *surf = (nv_gr_surf_ops *)((char *)g + 124);
     nv_gr_sync_ops *sync = &g->sync;
-    ops->load = (void *)nv_gr_load;
     ops->bind = nv_gr_bind;
     sync->set_dst = (void *)pb_set_dst;
+    ops->load = (void *)nv_gr_load;
     ops->submit = (void *)nv_gr_submit;
     ops->store = (void *)nv_gr_store;
     surf->f8 = (void *)nv_gr_surf8;

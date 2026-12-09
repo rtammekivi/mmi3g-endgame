@@ -141,6 +141,7 @@ int ns_ctx::load_vtsi(int n)
         try {
             ns_bup bup(ns_play_dir(title()->regs()), n);
             const char *s = bup.str();
+            __asm__ volatile ("" : : "r" (s));
             vtsi.load(s);
         } catch (int e) {
             ret = e;

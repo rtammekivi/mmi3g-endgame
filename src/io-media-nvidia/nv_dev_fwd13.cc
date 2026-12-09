@@ -1,6 +1,6 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 */
-#include "../nv_dev_fwd.h"
+#include "nv_dev_fwd.h"
 
 struct fo_conf {
     int type;
@@ -81,10 +81,10 @@ int fo_dev_8ba0(fo_dev *const d, const unsigned char *a)
         c.f60 = 1;
         c.f56 = 0;
         c.f64 = 1;
-    } else if (__builtin_expect(k != 1, 0)) {
-        return 0x8000000a;
-    } else {
+    } else if (__builtin_expect(k == 1, 1)) {
         c.type = 35;
+    } else {
+        return 0x8000000a;
     }
     if (d->x18)
         fo_b_close(d->b);
