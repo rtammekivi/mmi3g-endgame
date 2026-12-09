@@ -1327,7 +1327,9 @@ layout, not stores on the other side of a call.
 - Left in asm: `FUN_081490a0`, `FUN_0814a5e0` (large). Parked in `park/`:
   `FUN_08149f40` (`nvma_subpic_upload.cc`, 129: `rect = &r` before the default rect's stores and `src += ...` in
   each arm give the original's frame and pitch/`ret` registers; left, `fourcc`/`rect`/`s` sit in r10/r8/r9 where
-  the original has r8/r9/r10; earlier, direct returns 299, a `const` pitch 328), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
+  the original has r8/r9/r10; earlier, direct returns 299, a `const` pitch 328; h5, 100: the entry picks now match; launders
+  of `fourcc`, `rect`, `s`, `src` at entry, the `ret` declaration place and the default arm's `ret` launder or order
+  don't move the arms' scheduling), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
   draft, frame 68 vs 52),
   `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation),
   `FUN_0814b2c0` (`nv_fifo_open.cc`: register renaming in the pushbuffer emits; only the first `NV_START` block's
@@ -2258,7 +2260,9 @@ layout, not stores on the other side of a call.
   `a != cur` choosing the stream switch over the `f17` toggle and the `f17` success path inside `if (!e)` give the
   original layout; left are renames of the vtable/`this` copies at the virtual calls. `gn_f` as a macro 122 (125
   inline); swap and operand-flip sweeps find nothing that keeps the call order (102 swaps `gn_dec_reset` and
-  `gn_spu_set`); the `== 5` path as the enclosing `if` 134). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
+  `gn_spu_set`); the `== 5` path as the enclosing `if` 134; h5: without the `"+m"` launders `n` is a reload spill in the original's
+  4-byte frame (122, the draft keeps the 109 with the 8-byte frame), and from there an r0-r7 pin of each call result,
+  the `!= 5` arm as a `goto` target after the last return (133) and the `e != 0` return first (147) don't help). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
   `goto` to the tail call placed inside the `switch` after `default:` (`nv_nav_seek_ptt.cc`): regrename walks
   blocks in source order, and placed after the switch's renames r0 is no longer the oldest free register.
   Bookmark resume 0x820fb60, 0x8210f60 and the trace-macro functions 0x8210b60/0x8211dc0 are left in asm.
