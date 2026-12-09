@@ -153,7 +153,10 @@ int nv_dmx_seek(NvDemux *d, long long t, long long e, long long *out)
             found = 1;
             vframe = x->off;
             vpos = x->pos;
+            __asm__ ("" : "+r" (vpos));
+            __asm__ ("" : "+r" (vpos));
             vi = i;
+            __asm__ ("" : "+r" (vi));
             if (prev)
                 break;
         }

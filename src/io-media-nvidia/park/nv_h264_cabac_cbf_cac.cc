@@ -74,12 +74,12 @@ int ga_is_inter(int t) __asm__("FUN_0824da40");
 
 int ga_cbf_chroma_ac(ga_parser *p, int n, int k) __asm__("FUN_081da840");
 
-int ga_cbf_chroma_ac(ga_parser *p, const int n0, int k)
+int ga_cbf_chroma_ac(ga_parser *p, int n0, int k)
 {
     register const int n __asm__("r8") = n0;
     ga_ctx *c = &p->c;
     int flag = (*c->x72 >> 8) & 1;
-    int a, b;
+    int a, b, ia, ib;
     if (c->mbaff) {
         int x = n & 1;
         int y = (n >> 1) & 1;
@@ -94,19 +94,26 @@ int ga_cbf_chroma_ac(ga_parser *p, const int n0, int k)
             A = c->nb.top;
             ia0 = y;
         }
-        int ia = ia0 * 2 | (x ^ 1);
+        ia = ia0 * 2 | (x ^ 1);
+        __asm__ ("" : "+r" (A));
+        __asm__ ("" : "+r" (A));
+        __asm__ ("" : "+r" (A));
+        __asm__ ("" : "+r" (ia));
+        __asm__ ("" : "+r" (ia));
+        __asm__ ("" : "+r" (ia));
+        __asm__ ("" : "+r" (ia));
+        __asm__ ("" : "+r" (ia));
+        __asm__ ("" : "+r" (ia));
         if (y == 0) {
             int cur = c->nb.top;
             ga_mb *m = c->nb.mbs;
             B = cur & -2;
             int f = m[cur].field;
             if (__builtin_expect(!!((~f & cur & 1) == 0), 1))
-                { B = c->nb.b | (1 ^ (f & m[c->nb.b].field & ~cur)); }
+                { B = c->nb.b | (1 ^ (f & m[c->nb.b].field & ~cur)); __asm__ volatile ("" : : "r" (cur));__asm__ volatile ("" : : "r" (cur)); }
         } else
             { B = c->nb.top; }
-        int ib = n ^ 2;
-        __asm__ volatile ("" : : "r" (ib));
-        __asm__ ("" : "+r" (ib));
+        ib = n ^ 2;
         if (A >= 0) {
             ga_mb *ma = &c->nb.mbs[A];
             if (c->blks[ma->blk].flags & 8)
@@ -120,7 +127,9 @@ int ga_cbf_chroma_ac(ga_parser *p, const int n0, int k)
         } else
             { a = flag; }
         if (B >= 0) {
-            ga_mb *mb = &c->nb.mbs[B];
+            ga_mb *mb = c->nb.mbs; mb += B;
+            __asm__ volatile ("" : : "r" (mb));
+            __asm__ volatile ("" : : "r" (mb));
             __asm__ volatile ("" : : "r" (mb));
             if (c->blks[mb->blk].flags & 8)
                 { b = 0; }
@@ -134,7 +143,7 @@ int ga_cbf_chroma_ac(ga_parser *p, const int n0, int k)
             { b = flag; }
     } else {
         int ia = n ^ 1;
-        int ib = n ^ 2;
+        ib = n ^ 2;
         if (n & 1)
             { a = c->nb.cur->ac[ia][k]; }
         else if (c->nb.a >= 0)
