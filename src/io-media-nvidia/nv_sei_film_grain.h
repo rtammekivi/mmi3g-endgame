@@ -29,7 +29,7 @@ struct hf_sei {
     char pa1c[0xa28 - 0xa1c];
     unsigned int model_id;
     char pa2c[0xa38 - 0xa2c];
-    unsigned char fg_x_a38;
+    unsigned char fg_x_a38 : 1;
     char pa39[3];
     int num_intervals[4];
     int num_values[4];

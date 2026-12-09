@@ -227,6 +227,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   stepping `n`). The copy is a fresh pseudo, and the original's register choices across the loop came only with it
   (io-media-nvidia `nv_h264_reflist_add.cc`, 17 to 0 where declaration orders, loop shapes and rename replays
   didn't move it).
+- **A pointer parameter's register and a spilled local swapped** (a flag spilled across the calls where ours spills
+  the pointer argument passed last): the original advances the parameter in place (`dst += y * pitch + x * 4;
+  f(..., dst, pitch)`), not an expression in the argument list; the extra set and use raise its priority over the
+  flag (io-media-nvidia `nvma_rgb_surf_io.cc`, `nvma_subpic_upload.cc`, 170 to 92 and 213 to 129).
 - **A loaded value one reference short in global's order** (an asm use of it flips two callee-saved registers):
   under `-Os` every block has the same frequency, so the priority is `floor_log2(refs) * refs / live_length`; a
   sweep of one asm use over every statement shows where the missing reference is. An arm with a nested optional
@@ -1351,6 +1355,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`add #56; mov.l @(8,r1)` for a field at 0x40**: SImode legitimizing splits an offset as `off & ~60`, which gives
   `add #64; @(0,r)`; a split at another point is a sub-struct read through a pointer local (`ri = &q->info;
   ri->avail` with `info` at 0x38) (sNetAccess_RecvSermuxPorts).
+- **`add #60,rN; mov.b @rN` off an SImode-split base** (`t + 0x9fc` shared with word fields, where a `char` field
+  gives `mov.b @(r0,rN)` with the full offset): a narrow bitfield (`unsigned char f : 1`). The bitfield MEM is
+  legitimized in the word mode first and narrowed to a byte after, so it keeps the word split (io-media-nvidia
+  `nv_sei_film_grain_get.cc`).
 - **Register copy of a pointer that cse should have dropped**: `mov r1,r3` with the old register reused right after
   is a copy `p = last;` whose source variable changes later (`last = e->next; p->next = last;`): cse keeps the
   older register as class head and substitutes it for every use of a plain copy, then deletes the copy. When the

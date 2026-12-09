@@ -1728,8 +1728,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_spu_clear.cc` (SjLj `FUN_08193d40`, 4 of 160: every store after the `fpc_lock` (the earlier draft stored
   four fields before it), then a swap sweep; left, the `x542` and `c[7]` stores sit in each other's places in the
   r0-indexed chain, and the source order that gives the original's chain (`x540, x542`, `c[0..7]`) costs 100 by
-  reallocating the zero and base registers; types, duplicated stores and `x540 = x542 = 0` don't help), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
-  the last stack argument `col` to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
+  reallocating the zero and base registers; types, duplicated stores and `x540 = x542 = 0` don't help), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`, 171: the colour
+  word is the by-value `fo_nibs` bitfield struct the device forwarder 18 draft passes, read as `col.n3` etc.; the
+  original copies the last stack argument to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
   register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, a `col` local, store orders and `-fno-rename-registers`
   don't change it).
 - `nv_spu_palette.cc` (0x8193aa0): `void` unlock, `int` render set and `Palette`, and `s0[i * 3]` indexing so the
@@ -2028,7 +2029,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-cse-skip-blocks` with the pair's neighbour in its own `t`/`l`. The blk 2 arm's `0x100` sits in r8, loaded
   after the flag load that regrename also put in r8, so sched2 can't hoist it: `register int k asm("r8")` set after
   the flag is read into its own local. A plain `k` set there takes r4; set before the load, sched2 hoists it.
-- Parked in `park/`: `nv_h264_dpb_store.cc` (`FUN_081de5e0`: d+0x15fc base kept in r12),
+- Parked in `park/`: `nv_h264_dpb_store.cc` (`FUN_081de5e0`: d+0x15fc base kept in r12; the original
+  computes it for the non-field `d->cur` test and reuses it (r12) after the full/bump loop for `out_idx` and `cur`,
+  ours reads `d->cur` r0-indexed there; h3: without the `__builtin_expect` on the field-pair call the flow and
+  size match but the r12 save is missing (223 halfwords, all shifted); `cur` locals per block and the `-f` sweep
+  don't make the base),
   `nv_h264_ctx_set_pic.cc` (`FUN_081e0780`). The top-right test 0x81e1e20 (`nv_h264_ctx_nbr_cr.cc`) needed the availability test written
   out per branch with its own locals, so cross-jumping merges only the `sts macl` tail; so did its luma twin
   0x81e1620 (`nv_h264_ctx_nbr_tr.cc`, with the `blk <= 4` sibcall expected true). Seven untried functions are left in asm.
@@ -2228,10 +2233,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch;
   pred and i swap r11/r13: global-alloc ranks pred (7 refs/55 insns) above i (5/128) where the original needs i,
   max, pred; declaration orders, loop shapes and the flags don't help),
-  `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct: the original zero-extends
-  the `a74 && bac` flag (`extu.b`) before the bit-7 insert and reads 0xa38 as a byte, with an 8-byte frame; ours
-  drops the `extu.b` and spills once more (12). An `unsigned char`/`bool` temporary, `bool`/`unsigned char`
-  bitfields and a char field at 0xa38 don't help). pic_timing, spare_pic and the VUI slot-0 copy are left in asm.
+  `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
+  `unsigned char : 1` bitfield, read as a byte off the `t + 0x9fc` base (`add #60; mov.b`) as in the original; left,
+  the original zero-extends the `a74 && bac` flag (`extu.b`) before the bit-7 insert, with an 8-byte frame; ours
+  drops the `extu.b` and spills once more (12). `bool`/`int`/`char` temporaries, an `if` setting it, `? 1 : 0`, a
+  direct bitfield store, `bool`/`unsigned char` bitfields and an `int` field at 0xa38 don't help). pic_timing, spare_pic and the VUI slot-0 copy are left in asm.
 
 ## DVD file names and SPU entries (0x825a000 on)
 
@@ -2501,6 +2507,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   left are the header's address registers and the ring updates after it; `long` ring fields, `c = p`
   placement, an `hd_hdr` overlay, the `ring[3]` order and every order of the `c1`/`c2`/`c3` declarations and
   stores don't help), `nv_vp1_get.cc` (0x82515e0, 159: one extra saved register, ours keeps `this + idx * 36` live for the base load;
+  h3: `(char *)this + 12 + idx * 36` spellings, `unsigned idx` and an `avail` local (Ghidra's) don't help;
   `*const`, `ring + idx`, the avail test and cmdbuf field orders don't help). Eight large spill-heavy functions are left in asm.
 - `nv_vp1_dxva2_slice.cc` (0x824e820): the 0x360-byte slice record is a packed struct written through a
   `put16(unsigned char *, unsigned short)` helper, except the first `top` store, which is a plain packed field
@@ -2792,7 +2799,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `mp4_mdhd_read.cc` (0x82215a0): the atom as one flat struct like mvhd's (derived from `Mp4Atom`, the version-0
   high word is stored after `bytes_read`), and `err = 0` in `GET16` before the `bytes_read` add (the `mov #0,r0`
   return value).
-- Parked in `park/`: `mp4_sl_config_read.cc` (0x821dfa0: `is->ptr` loaded before the stack adjust),
+- Parked in `park/`: `mp4_sl_config_read.cc` (0x821dfa0: `is->ptr` loaded before the stack adjust, through the
+  incoming r5 before its copy to r4; a flat struct, `u8 *ptr` with the decoder-config GET macros and
+  `-fno-strict-aliasing` don't change it),
   `nv_path_info.cc` (0x822af00: argument loads vs call-site store, high words from r0).
 - `CreateTree` 0x81747c0, `DeleteTree` 0x81751e0 and `CleanPath` 0x8175900 (`nv_dir_*_tree.cc`,
   `nv_dir_clean_path.cc`) and `INvNetFile::ParseRemotePath` 0x8183080 (`nv_netfile_parse_path.cc`) are NvSpy's too.
