@@ -5,7 +5,12 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 
 The drafts in `park/` hold the best variant of a greedy sweep (`*const` per pointer parameter, `__builtin_expect`
 per test, `NV_FAILED` for `< 0` tests, `int` for `void` callees, `long` per `int` field, 16 `-f` flags, repeated
-while the count drops), so a draft's cflags may carry a `-fno-*` that only lowered its count.
+while the count drops), so a draft's cflags may carry a `-fno-*` that only lowered its count. An
+`__asm__ ("" : "+r" (x));` line in a draft is a laundering-sweep result too; the m4 sweep left these counts, newer
+than the entries below: `nv_ts_open.cc` 83, `nv_rm_mmap.cc` 95, `nv_file_stream.cc` 98/102,
+`nv_h264_cabac_coef.cc` 71, `mp4_track_add_udta.cc` 76, `nvma_ring_wait.cc` 39, `nv_h264_cabac_resid8.cc` 119,
+`nv_h264_mb_nbr_frame.cc` 90, `nv_h264_nbr_a.cc` 120, `nv_h264_nbr_b.cc` 139, `nv_ats_error.cc` 123. A swap and
+flag sweep after it moved none of the first four.
 
 ## Code shared with other binaries
 
@@ -1309,7 +1314,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `FUN_081519c0` (`nvma_open.cc`:
   info-copy schedule, ~88 lines), `FUN_081504e0` (`nvma_rm_sync.c`, 39: `send` through a local function pointer, `-fno-cprop-registers`, plain
   strict aliasing and the `n[]` stores reordered by a sweep; the 54 notes below are from before) and `FUN_081505c0`
-  (`nvma_rm_ops.c`: constants kept in r14/r8; the sync draft's flags give it 81). In `FUN_081504e0`
+  (`nvma_rm_ops.c`: constants kept in r14/r8; the sync draft's flags give it 81; m4: the original has `m` at
+  the frame base and `n` above it, every declaration order is 75-83). In `FUN_081504e0`
   `m.size` stored through `p = &m` gives the `@(24,r11)` stores and `if (!(d->flags & 2)) { second send }` the
   tail; left, ours keeps the `1` of `d->flags = 1` in r13 for `n[2] = 1` where the original rematerialises it and
   holds `0x85` and the send address instead (r14, r13). `-fno-gcse`, `-fno-thread-jumps`, `-fno-cse-skip-blocks`,
@@ -1324,8 +1330,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`:
   `FUN_0814c280`/`FUN_0814c4e0` (`nvma_rgb_surf_io.cc`, 173/170: one stack slot more; the original keeps a short
   `y0` copy in a fifth slot; `-fno-strict-aliasing`, a short `y0` local, a rect pointer, a default-first switch and
-  declaration orders don't help), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy to r8; per-field
-  copies 49 and a slot pointer local 59 are worse).
+  declaration orders don't help), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill; m4: plain stores for the two
+  `__typeof__` pointer stores 58-60), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy to r8; per-field
+  copies 49 and a slot pointer local 59 are worse; m4: Ghidra's main-path-first order and `k = !(rec[1].queued <
+  rec[0].queued)` 47-118, the draft without its `asm volatile` 47).
 
 ## NVMA vmix, decoder RPC and RM memory (0x814db60 on)
 
@@ -1368,7 +1376,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   t; t |= x0; *ts = t;` keeps `*ts` in registers as the original but loads `x4` straight into the pair's high
   word (the original copies it, `mov r2,r5`), 25; r0-r7 pins on the zero, `x4`, `x0` and the entry are 24-38),
   `FUN_08156860`
-  (`park/nvma_vip_capture.cc`: registers, 0x8000 loaded twice).
+  (`park/nvma_vip_capture.cc`: registers, 0x8000 loaded twice; m4: the original stores `misses = 0` before the
+  blit call, but that order is 110 and a swap sweep on it 107).
 
 ## nvDsp resource-manager client (0x8156da0 on)
 
@@ -1431,7 +1440,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   one 64-bit expression gives 76, operand orders, a split size and a 32-bit difference none), `FUN_0815cac0`
   (`nv_rm_mmap.cc`: one more callee-saved register and preloaded call addresses; `nv_rm_map_add.cc` took `long`
   `start`/`end` fields for its store interleave), `FUN_0815cdc0`
-  (`nvma_tv_mode_fit.cc`: `m` in r6), `FUN_0815e600` (`nvma_vmix_hw_init.cc`: store schedule around the kick),
+  (`nvma_tv_mode_fit.cc`: `m` in r6; m4: the original
+  calls `nv_mode_update` with `jsr` (no sibcall), stores `rate` before it and again in the slot, saves only r8/fr12
+  and places the `0xc001` arm last; the test without expect 135, `-fno-optimize-sibling-calls` 145), `FUN_0815e600` (`nvma_vmix_hw_init.cc`: store schedule around the kick),
   `FUN_0815e880` (`nvma_ring_wait.cc`: swapped callee-saved registers. Reserve: the cached end reloaded after the
   buffer store, as Ghidra shows it, gives 59, `n`/0x2fc stay swapped in r9/r10). `nvma_ring_wait_fence.cc` returns
   early under `__builtin_expect(..., 1)` and loops `while ((r->fence = r->dev->hw.fence + r->fence_base) < target)`:
@@ -2656,7 +2667,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (a member struct's `d()` gives two), the cache-get failure test is `__builtin_expect(..., 1)`, and C1 stores the
   virtual base `INvDirectory`'s own vptr (0x82bef78). With the destructor in the same file D2 matches too, but
   D1/D0 store the main vptr before the virtual base's (the original the other way round).
-- Parked in `park/`: `nv_bits_get.cc` (0x8231480, 32 of 80: `cur` vs mask load order and the `bits`/`cur` registers; the refill reads `p[0] << 24 | ... | p[3]` off a local `p`, then `ptr = p + 4`; the sibling `show`'s field types, `left` decremented before `cur` is stored, `w` reused for the result, `b = bits - n` locals, `gv_mask[n] & v` and `bits >= n` don't change it), `nv_bbits_get.cc` (0x82318a0, 38: `left` reload, 4 bytes shorter; the loop bound as a local `unsigned w = 8; for (; r > w; r -= 8)` 41 to 38; the loop as `r -= 8; v |= b << r` gives the same
+- Parked in `park/`: `nv_bits_get.cc` (0x8231480, 32 of 80: `cur` vs mask load order and the `bits`/`cur` registers; the refill reads `p[0] << 24 | ... | p[3]` off a local `p`, then `ptr = p + 4`; the sibling `show`'s field types, `left` decremented before `cur` is stored, `w` reused for the result, `b = bits - n` locals, `gv_mask[n] & v` and `bits >= n` don't change it; m4: Ghidra's arm order, refill first, is 75), `nv_bbits_get.cc` (0x82318a0, 38: `left` reload, 4 bytes shorter; the loop bound as a local `unsigned w = 8; for (; r > w; r -= 8)` 41 to 38; the loop as `r -= 8; v |= b << r` gives the same
   code, reusing `n` for `r` 58, Ghidra's shape with `buf` in a local 55-67; m3: the draft without its asms in 30 loop/tail shapes (`while (r > 8) { r -= 8; ... }`,
   `s = r - 8` temporaries, `int`/`unsigned` `left`) 41-49). The pthread/mutex, catch-block,
   NvRefCountImpl and VTT ctor functions (SjLj) are left in asm.
