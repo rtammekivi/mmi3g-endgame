@@ -829,6 +829,10 @@ reached.
   r0,r1; add #10,r1` per iteration, the destination as `add #1,r2`). A global `-fno-strength-reduce` with `*q++ =
   f[10 - j]` gives exactly that loop, so loop.c skipped (or found no benefit in) this one source giv; ~40 index, cast,
   struct-field, pointer, volatile, goto and do/while forms keep reducing it or change the allocation.
+  The `-dL` dump: the source address giv has benefit 8 against `add_cost * biv_count` = 4, so it needs a second `j`
+  increment or a cheaper giv. `f[10 - (unsigned char)j]` (or a `short`/`& 0xff` cast) is no giv and keeps the
+  original's loop, but adds an `extu.b` and a copy (6 aligned lines); `(f - j)[10]`, `s = f + 10; s[-j]`, a user
+  pointer variable and a block-local `k` reduce it.
 - Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
   only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
   into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
