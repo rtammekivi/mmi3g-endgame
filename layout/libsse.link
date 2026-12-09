@@ -35,6 +35,7 @@ object clear_flags .text 00019ac4 00019ae0
 object field_ptr_64 .text 0001affc 0001b028
 object call_1f750 .text 0001c708 0001c734
 object reader_reset .text 0001e79c 0001e7d8
+object mask_a .text 0001ea94 0001ead4
 object mask_test .text 0001f16c 0001f194
 object mstream .text 0001f9f4 0001fecc
 object table_lookup .text 00020b7c 00020bb4 .rodata 0003b1b4 0003b1f4
@@ -42,6 +43,7 @@ object numeric .text 00020bb4 00020c5c
 object deref_call .text 00025d10 00025d40
 object mempool .text 00026b80 00026f34
 object memarray .text 00026f34 000270f4
+object call_27180 .text 000272d0 00027308
 object null_check .text 00027404 0002741c
 object field_ptr_18 .text 000277e0 0002780c
 object field_ptr_9c .text 00028b44 00028b74
@@ -52,7 +54,9 @@ object field_ptr_2c .text 0002e4b4 0002e4e0
 object field_ptr_168 .text 0002f7c8 0002f7f8
 object copy_complex .text 00030b1c 00030b50
 object fill_float .text 00030d40 00030d64
+object fill_one .text 00030e94 00030eb4
 object get_word .text 00031044 00031060
+object mask_b .text 000316a8 000316e8
 object libgcc .text 0003314c 00033180 .rodata 0003d950 0003d950 .data 0003eafc 0003eb04
 got 0003eafc =__fpscr_values
 textalign 2
