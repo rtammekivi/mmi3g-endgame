@@ -335,6 +335,8 @@
   other reloads of that insn while `r6` is free; ours never has such an insn (`.greg` picks only `r0`-`r4`, `r7`).
   The `mov #0,r6` before `ScanMimeParam`'s zero stores is `lines`' own set in both (stored for `wait` by
   inheritance), so it is not that reload.
+  Now 3526: the same greedy over the void helpers, `ScanLine` and `PDI_ParseLines`' own declarations
+  (`ScanValue(n, p, ...)`, `ScanQpValue(len, pos, p, ...)`, `PDI_Decode(cs, ctx, ...)`, `encoding` declared last).
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

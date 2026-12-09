@@ -1951,7 +1951,7 @@ static __inline__ int PDI_NextParam(char *last, char *p, int n)
     return ret;
 }
 
-static __inline__ int PDI_ScanValue(char *p, char **text, int *textlen, char **pos, int *len, int n)
+static __inline__ int PDI_ScanValue(int n, char *p, char **text, int *textlen, char **pos, int *len)
 {
     int esc = 0;
     int i = 0;
@@ -2038,7 +2038,7 @@ static __inline__ int PDI_ScanValue(char *p, char **text, int *textlen, char **p
     return -1;
 }
 
-static __inline__ int PDI_ScanQpValue(int *len, char *p, int n, char **text, int *textlen, char **pos)
+static __inline__ int PDI_ScanQpValue(int *len, char **pos, char *p, int n, char **text, int *textlen)
 {
     int lines = 0;
     int i = 0;
@@ -2478,9 +2478,9 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
             link = &(*link)->next;
         }
     } else if (qp == 0) {
-        r = PDI_ScanValue(p, &node->text, &node->len, pos, len, n);
+        r = PDI_ScanValue(n, p, &node->text, &node->len, pos, len);
     } else {
-        r = PDI_ScanQpValue(len, p, n, &node->text, &node->len, pos);
+        r = PDI_ScanQpValue(len, pos, p, n, &node->text, &node->len);
     }
     if (begin != 0 && PDI_TrimLeft(node->text, node->len, (const char **)&node->text, &node->len) < 0)
         return -2;
@@ -2492,8 +2492,8 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
     return r;
 }
 
-static __inline__ void PDI_Decode(PDIContext *ctx, char *dst, int size, char *src, int srclen, unsigned int enc,
-                                  unsigned int cs, unsigned int *encoding, unsigned int *charset)
+static __inline__ void PDI_Decode(unsigned int cs, PDIContext *ctx, char *dst, int size, char *src, int srclen,
+                                  unsigned int enc, unsigned int *encoding, unsigned int *charset)
 {
     unsigned int dcs = ctx->charset;
     unsigned int denc = ctx->encoding;
@@ -2680,7 +2680,6 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
     char *buf;
     int fill;
     PDINode **tok;
-    unsigned int encoding = 5;
     unsigned int charset = 9;
     int ret = -1;
     int stop = 0;
@@ -2697,6 +2696,7 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
     int r;
     int cb;
     int i;
+    unsigned int encoding = 5;
 
     if (ctx != NULL) {
         if (bf != NULL) {
@@ -2889,7 +2889,7 @@ ok:
                 if ((unsigned int)(prop - 0x26) > 6) if (prop != -1) {
                     if (ctx->state12dc <= 0x200) {
                         StarRec_PAL_memset(ctx->value, 0, 0x801);
-                        PDI_Decode(ctx, ctx->value, 0x800, ctx->name, ctx->state12dc, ctx->state1384, ctx->state1380,
+                        PDI_Decode(ctx->state1380, ctx, ctx->value, 0x800, ctx->name, ctx->state12dc, ctx->state1384,
                                    &encoding, &charset);
                         PDI_Utf8Clean(ctx->value, &ctx->state12e0);
                         ctx->state12e0 = StarRec_PAL_strlen(ctx->value);
