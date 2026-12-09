@@ -269,6 +269,14 @@ PB_PhoneRegisterEvents_Call (DD_PhoneRegisterEvents_Call's body). GRemoteCtrl_Pr
 (AT_Process takes the line length). Ghidra's return types and parameter counts were checked against every draft of
 this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
 
+Round a31 (out/wip/unpark-pss-a31: sib.py, argc2.py, konst.py) compared every entry of this list with all 8905
+firmware functions (normalised opcode sequence and callee order): no near-identical sibling beyond the
+Phonebook/VCard `_DAPhonebookEntry_EvntCB` pair (0.66, the rest 0.52 or less). A per-`jsr` comparison of the
+argument registers and stack stores set before each call found no wrong argument count, only crossjump and
+scheduling moves. Matched: GRemoteCtrl_Process (`g->rx[g->f92ec - 1]` under `f92ec == 1`) and
+sPhonebook_DAPhonebookEntry_EvntCB (`status == 2` returns 0), both by reading the original's branch targets and
+constant loads instead of the draft's.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -549,6 +557,8 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   `bra; mov #1,r11` tail. `return 1` on that arm fixes the early code but gives `mov #1,r0` and an extra epilogue
   path; `if (err == 0 && Send(...))` after the InitList arm (the -thr draft, 106 halfwords) fixes it too but leaves
   the arm unthreaded. goto, nesting, inverted `if (err == 0)` and `return 1` everywhere don't.
+  Round a31: one `fail:` block shared by the msg==0, type and InitList arms (message in a local, at the end or in
+  the type arm) is 370-410; `return 1` on the InitList arm alone is 124.
 - sPCtrl_GetInstanceNames (0813f394, C in out/wip/pss-r4, logic complete, plain parameters): the block at 0xcc-0xe0
   holds reload spill slots in pseudo order (the `bc` base on every access is reload's legitimised offset), not a
   struct. Ours spills only the r5-r7 parameters (frame 220). The original also spills the loop index and copies both
@@ -716,6 +726,9 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   a->type`, case 17/38 before 26, early returns) is 52: it gives the original's loop-top `mov r9,r4`/`mov r8,r6`
   argument copies, but uses them for case 26 too, where the original reads `r`/`e` (r9/r8) and the copies serve only
   bt_memeq; `r`/`list` also come out in r10/r9.
+  Round a31: the copies win cse's canonical choice because `r`'s only use is the copy (`make_regs_eqv` keeps the
+  register used last), so the original's `r` must have a use after the helper's last use of `a`. Case 26 first,
+  `const` on the helper's and the caller's pointers (8 combinations) and an `int m` result are 54-75.
 - bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
@@ -746,6 +759,8 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   after `p` are 74-117; `-fno-regmove` fixes nothing else (177).
   Round a30: the Ghidra decompile shows the draft's structure (its per-case `f17b` stores are the one `++` store
   before the switch); not rewritten.
+  Round a31: an `int` or `char` parameter with a cast at the switch, or an `unsigned char` copy, leave the
+  prologue order (74).
 - bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
