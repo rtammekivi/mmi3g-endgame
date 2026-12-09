@@ -3192,6 +3192,10 @@ parameter sweep added: single drops each cost a little when the pins hold each o
 `nv_cmdq_open.cc` went 164 to 19 with all its pins and `"=z"` dummies dropped (the two `__builtin_expect`s kept) and
 to 0 with the `*const` dropped from its string parameter, after seven rounds of sweeps on top of them.
 `out/wip/unpark-hp17/jsweep.py` scores every subset of up to two drops and of all but up to two.
+A swap sweep on the stripped draft can then pass the original, and moves of a declaration further than one line
+(`out/wip/unpark-hp17/swsweep.py` with `MOVE=1`) find what adjacent swaps can't: `nv_spu_render_rle.cc` went 253
+with its launder and expect, 295 stripped, 239 with three declarations moved down; the launder and expect re-added
+on top were worse.
 Keep statement swaps away from lines with `++`/`--`: two
 `*q++` declarations swap the bytes they read and still lower a count.
 A `-fno-*` flag an earlier flag sweep left in a draft can block the shape a later structural change needs: after
