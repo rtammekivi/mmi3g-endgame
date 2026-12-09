@@ -123,6 +123,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `__attribute__((const))` on any one callee is worse or unchanged (71-369).
   The callee prototypes agree with their matched definitions (`ev_list_add` takes the list at offset 0 of the
   entry; `MmEventPost` and `ev_prio_cmp` are only passed as addresses).
+  Each local's declaration moved to the front or the end, and the 24 orders of `i`/`j`/`k`/`m` as separate
+  declarations, leave the count as it is.
 - WMS (2.95 `-O2`): a shared `goto fail` vs an inline `return <err>;` per error block changes loop-invariant and CSE
   register choices, not only block layout; error-first blocks with their own unlock let cross-jumping merge arms the
   way the original does (`wms_stop.c`, `wms_set_resource.c`, `wms_poller.c`, `wms_wait_event.c`).
@@ -161,6 +163,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Every callee prototype agrees with its matched definition (`cdda_toc.c`, libc).
   A 2.95 cse path ends only at a CODE_LABEL (or a loop end before loop.c), so the original likely has a used
   label between the post-loop call and the third call that ours lacks; none of the shapes above puts one there.
+  Labels from `goto` arms around the third call, a `switch`, `do { } while (0)` with `break`/`continue`, `while`
+  loops left by `goto` and a used label before `strtol` or the post-loop call either change nothing or move the
+  blocks (330+). The strip loop as an inlined `static inline` helper gives the loop-top copy (`mov r8,r11`) but
+  then all three calls share it and the loop's `p` moves to r0 (77); the third-call block as an inline does
+  nothing.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is
@@ -188,6 +195,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Adding, dropping or flipping `__builtin_expect` on any one or two of the 11 conditions (the trace guard too)
   stays at 234.
   `int`/`void` on every callee and vtable slot: at best 233 (`void nv_queue_put`).
+  The zero stores come from the inlined `memset`, whose MEM has alias set 0, so sched2 keeps the reload of `self`
+  from its spill slot (a fresh alias set) behind them; the original hoists that reload, so its zeroing had a typed
+  alias set. Five `long long` stores through a cast hoist it, but also the `dst`/`len` stack stores and the
+  `clk` load, which the original keeps after the zeros (242). `long long`/`int` element stores, other element
+  types for `id` and a value-initialised struct member stay at 442-666.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -207,6 +219,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   sat in r0 before renaming (a `void` call, so it moved to r5) and the following 0x3bc constant renamed into r0;
   ours has the two the other way round. Ours also has one more insn (`mov #0,r2`) before the first pool, which
   shifts every pool reference after it by a halfword.
+  From the ctor call on, ours keeps the call address in r0 unrenamed and the 0x3bc constant in r5, and the
+  following profiler and `m3f4` block is scheduled differently (eight insns there are reordered or missing).
 - `FUN_0809b4a0` (NEDL capture port alloc, `src/io-media-nvidia/park/nv_port_alloc.cc`, SjLj): flow, slots and the
   `negc` mode argument (an inline `bool nv_pal()` in `nv_pal(std) ? 2 : 1`) match. Left: the surface fill colour is
   built as `0xff108000 | 0x80` in the original (a `mov.w 0x80; or`); a local for `0x80` gives the `or` but
@@ -255,6 +269,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   gives 15 without the r7 pin (the 3 then lands in r7 itself); a plain `int zero` gives the r13 zero without
   the pin but 54; a function-scope `t`, a `char *b` copy of the buffer, one `int one` for both `1` stores,
   `-fno-cprop-registers` and `int`/`void` on every callee and vtable slot stay at 13-56.
+  By the replay only r7 needs the extra tick (a chain can't keep its own register, so the `clear` test then
+  leaves r1 for r4 by itself), and it has to come from a chain closing after the `level` store, so the 3 takes
+  r0 without the pin. `copyprop_hardreg_forward` deletes the copies it makes dead (it ends with
+  `update_life_info (..., PROP_KILL_DEAD_CODE)`), so the candidate is a copy of r11's `1` (or another value)
+  renamed into r7 whose use cprop moved back to the older register. Hard-register pins (r0-r13) on the `x4`
+  zero, on the `x0` or the guard's `1`, the guard as `bool`/`signed char`/a byte of a `long long`, `t->size` as
+  the `_Znaj` argument, a size local, `return t` inside the `if`, a caller-side `t` local and `!nv_trace_guard`
+  stay at 13-27; none of them leaves such a copy.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
   `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
   sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first
