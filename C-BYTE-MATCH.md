@@ -1970,6 +1970,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   elsewhere can let crossjumping merge a now-`void` trace call into its tail and drop a pool entry, which looks
   worse until that call is fixed too (io-media-nvidia `dvd_open_title.cc`: `int` select, `void` trace print,
   `int` sink slot 13, 44 to 5; then `if (NV_SUCCEEDED(f()))` without the `r =` store, 5 to 0).
+  A block whose picks are all right but handed out in the wrong order needs the chain the original renamed first
+  to close last: a counter stored back early (`n = q->n; e = &q->buf[n]; q->n = ++n;`) with an `__asm__ volatile
+  ("" : : "r" (n))` after the block's other stores keeps its chain open past the address chain, so it is renamed
+  first and takes the register the address had taken (io-media-nvidia `nv_gdc_decode.cc`, 11 to 0).
   When every later pick skips one register that the original's earlier code never shows, replay the `.rnreg`
   ticks: one more rename into it is missing, from a chain a later pass removed (`cprop_hardreg_forward` runs right
   after regrename and deletes the copies it leaves dead, through `update_life_info` with `PROP_KILL_DEAD_CODE`;
