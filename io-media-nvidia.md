@@ -853,7 +853,10 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   stack arguments, stored `need, seq, off, cur, buf, size`, with `if (!mode) Parse(); else ParseBuffered();`.
   Layout: start 88, end 92, cur 96, need 40, code 0x120, hdrlen 0x126, PTS 0x128/0x12c, DTS 0x134/0x138. Parked:
   `FUN_08129900` (MPEG-1 header, ~290 lines: `b == 0xff` becomes a signed compare). ReadPts
-  (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test.
+  (`nv_ps_stream_pts.cc`) has `__builtin_expect(..., 0)` on the first marker-bit test. h8: the stuffing loop
+  as `while (NV_SUCCEEDED(r = Peek8(off, &b)) && b == 0xff && n <= 15) { off++; n++; }` (rotated, as the
+  matched Parse loop) is 93 of 704 (165 as `for (;;)` with a `break`); left: the failure return block sits after
+  the `(b & 0xc0) == 0x40` test where the original has it later, and r10/r11 swap for `this + 64`.
   `FUN_08129120` (PES header: MPEG-1/2 header by `x148`, the SCR trace, SCR/PTS clock bases at 0x14c-0x184 against
   the file offset at 56, `park/nv_ps_stream_pes.cc`): block layout matches, ~480 of 864 halfwords from scheduling
   and registers of the DImode maths. Found: `int k = 4; cur[k]`, `int ret = 0; if (!priv) ret = r;` for the
