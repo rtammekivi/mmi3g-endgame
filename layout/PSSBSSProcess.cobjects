@@ -521,6 +521,7 @@
 08079b48 src/PSSBSSProcess/ObjectAccessCore_ToIntArray.c
 08079be4 src/PSSBSSProcess/ObjectAccessCore_Exists.c
 08079c74 src/PSSBSSProcess/ObjectAccessCore_FreeCb.c
+08079c8c src/PSSBSSProcess/prvObjectAccessCore_IntegrityCheck.c
 08079d80 src/PSSBSSProcess/ObjectAccessCore_Destroy.c
 08079e20 src/PSSBSSProcess/ObjectAccessCore_Create.c
 08079ec4 src/PSSBSSProcess/ObjectAccessCore_Begin.c

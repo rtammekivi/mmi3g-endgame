@@ -939,37 +939,6 @@ and sNetAccess_UpdateThread.
   r14,r12; add #96,r12`), ours through the `r14 + 64` base of the req stores and sets r12 by `mov #96; add r14`.
   Statement and declaration orders, `long` fields, a BLKmode resp and `pSMSEntry` for the clears tried. Repeated
   rounds of the scripted occupy/asm-use/constant-use search get 53 halfwords (out/wip/pss-low-c).
-- prvObjectAccessCore_IntegrityCheck (08079c8c, C in out/wip/pss-mid4): 10 halfwords; the error path's
-  `FreeResult(&err)` reuses the `&err` register only when the address comes from a `char **pErr = &err` local, and
-  then `err` and `ncol` swap frame slots (0x200/0x204) and r10/r11. All orders of the five declarations and
-  initialisations tried. Retry: all 120 orders of the four zero initialisations with every `pErr = &err` position, and
-  `pErr` set in the `else` arm or inside the call, stay at 10 or worse.
-  Retry (unpark-pss-b7, out/wip/unpark-pss-b7/prvObjectAccessCore_IntegrityCheck.c, 21): the slots follow the order
-  the locals become addressable; `pErr = &err` makes `err` first (0x200), the original has `ncol` 0x200 and `err` 0x204,
-  i.e. declaration order. `__asm__ ("" : "=m" (ncol));` before `pErr = &err` gives the original slots, but the four
-  address registers then rotate (ncol r11, result r9, nrow r8; original r8, r11, r9); all 24 declaration orders times
-  the statement orders of the asm, `pErr` and the four clears stay at 12 or worse. A `pNcol = &ncol` pointer gives the
-  slots too but keeps a copy.
-  Retry (unpark-pss-b8): `nrow > 0`/`ncol == 1` test forms (nested, inverted, `<= 0 ||`) are 21-55, and a sweep of
-  `__asm__ ("" : : "m" (x))` uses of each local at every statement (raising one address pseudo's priority) gets 13
-  at best: the rotation of the four address registers stays.
-  Retry (unpark-pss-b9, out/wip/unpark-pss-b9/ic4a.c, 8 halfwords): `__asm__ ("" : "=m" (ncol));` both first and
-  after `result = 0; pErr = &err;`, plus `__asm__ ("" : : "m" (ncol));` at the head of the `r != 0` arm, gives the
-  original's slots and all four registers. Left: the prologue computes `&ncol` (r8) before `pErr` (r10) and stores
-  `nrow` before `err`; all 720 orders of the init statements and `"=m"`/`"m"` uses of `err` don't change it.
-  Retry (unpark-pss-b10): the address loads come out in the order of each local's first use, and the `"=m"
-  (ncol)` asm is the first use of `ncol` (ours: ncol, result, err, nrow; original: nrow, err, result, ncol). A
-  pair-move sweep (every two of the 12 top statements, window 8) stays at 8; `"=V"`/`"+m"`/`"=g"` constraints, an
-  asm on `ncol` and `err` together, the asm after `nrow = 0`, and no `pErr` (`&err` twice) are 8 to 73.
-  Retry (unpark-pss-b11, out/wip/unpark-pss-b11/prvObjectAccessCore_IntegrityCheck.c): `(void)&ncol;` as the first
-  statement instead of the `"=m"` asms keeps the original's slots without an early address load; the three address
-  loads then come out nrow, ncol, err and `err`/`ncol` swap r8/r10 (10 halfwords). All 720 orders of that statement
-  and the five initialisations, `"m"`/`"r"`/`(void)&` uses of each local after every statement, and the 360
-  orders of initialised declarations (`char sql[512] = "";`, `char **pErr = &err;` ...) don't get below it.
-  Retry (unpark-pss-b12): in the b11 draft the registers already match (ncol r8, err r10) and only the slots of
-  `err`/`ncol` are swapped (0x200/0x204). Pinned pointers (`register char **pErr __asm__("r10") = &err`, first or
-  after the locals, with or without `(void)&ncol`; `register int *pNcol __asm__("r8") = &ncol`) are 103-104, and
-  `__asm__ ("" : : "r" (&ncol))` at the top or after the inits, over all 120 init orders, 101 or worse.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
