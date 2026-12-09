@@ -567,33 +567,12 @@ type, for runs of three to five stores, up to 3000 variants a run) moved sevente
 - NV TS source layout: 0x1d4 PCR-valid flag, 0x1d8 PCR (`long long`), 0x1c4/0x1c8 NvPtr output buffers (data +12, len
   +16, pts +20), err at 0x1e8. `nv_ts_src_probe.cc` needs `-fno-strict-aliasing` and an `unsigned long long` size
   for FUN_0819cd00.
-- `FUN_080e9d40`, `FUN_080ea0a0` (TS put video/audio, `src/io-media-nvidia/park/nv_ts_put_video.cc`,
-  `nv_ts_put_audio.cc`): video spills `&oa` into a second slot across the assert fprintf (12-byte frame vs 8); audio
-  as a member with `NvTsObj *o = i.ob.m_pT` takes its first `ob` test r0-indexed off `this` (as the original) from
-  an r0 dummy set by a volatile asm after `i.type = id` and used after the second test (any of r0, r3-r7); a cast
-  pointer, `i.ob.get()`, nested ifs and the field read in the test don't do it. `pcr_valid` is
-  `__attribute__((may_alias))`: in alias set 0 its load conflicts with the `data` spill slot, so sched2 issues the
-  spill store first as the original does (2 of 448). Left: the assert block after `nv_bq_get` takes r11 for the
-  `fprintf` address where the original keeps r0. That chain is r0 before regrename, which picks the register with
-  the oldest tick; ours renamed the `len +=` chain to r0 just before. The `if (!p) { if (fprintf(...)) --*0; }`
-  form there keeps r0 but drops the `&&` result reload; pinned `fprintf` pointers, r11/r12-r14 dummies inside the
-  assert, `__builtin_expect` on either test, seven assert forms at each of the five `i.ob->` sites (alone or in
-  pairs), other `len`/`memcpy` spellings, a pin/asm greedy sweep and a
-  `may_alias` sweep over every field don't. Mechanism: each assert's `fprintf` pseudo is set once and used once, so
-  local-alloc's `update_equiv_regs` moves its load next to the call (new insn uids 994-999) and ties it to the
-  call's r0 output; regrename can't keep a chain in its own register, so it picks r11. For the original's r0 the
-  chain must start in another register (a pseudo used twice or a reload), with r0 the oldest tick.
-  h7: `nothrow` on each callee (`fprintf`, `memcpy`, `put_b`, `release`, the `FUN_` callees), `-fno-exceptions`,
-  an asm use of `flush` after the `len = 0` store (keeps r11 busy there but reallocates the entry, 72), the assert
-  written out at that site with `fprintf` through an r0-r3/r8 pinned pointer (does not compile as a `||`
-  operand) or plain (73) and the h7 sweep (nothrow, `volatile` per field, r8-r14 copies of `data`, pinned
-  constants) stay at 2.
-  h8: in regrename the r0 chain is still open at the call (the call writes r0, so no REG_DEAD closes it before
-  the call marks it caller-save), which leaves r11 its only candidate. The original's r0 needs r11 unavailable
-  there (live into the block before renaming, e.g. a copy cprop deletes afterwards) or an address chain started
-  outside r0. A pinned `fprintf` pointer in a statement expression at that site folds back to the r0-tied pseudo
-  (2; laundered with `"+r"`, 7: the asm moves the load), and an r11 clobber or r11 dummy over the assert or an
-  r11-pinned `&i.ob` give 59-166.
+- `FUN_080e9d40` (TS put video, `src/io-media-nvidia/park/nv_ts_put_video.cc`): spills `&oa` into a second slot
+  across the assert fprintf (12-byte frame vs 8). Its audio sibling `nv_ts_put_audio.cc` is in C: `NvTsObj *o =
+  i.ob.m_pT` with an r0 dummy (a volatile asm after `i.type = id`, used after the second test) for the r0-indexed
+  first `ob` test, `pcr_valid` `__attribute__((may_alias))` for the spill-store order, and the assert after
+  `nv_bq_get` with r11 held by an asm-set pinned local over the `fprintf` call, so regrename finds no candidate and
+  keeps the address in r0 (C-BYTE-MATCH.md).
 - Base-class member form (`nv_aud_src_get_time.cc`, `nv_aud_src_seek.cc`, `nv_src_d_seek.cc`): use inherited fields
   directly; where the original adds the base offset only inside a branch, take a base pointer local there.
   `step = X; if (rate > N) { step = Y; ... }` defaults fix literal-pool order (`nv_ps_src_set_speed.cc`).

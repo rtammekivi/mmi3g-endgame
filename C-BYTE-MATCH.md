@@ -1976,8 +1976,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   call, every call-used one. A call address in r0 before regrename (local-alloc ties a single-use address load to
   the call's r0 result) is still open at the call, so it only moves to a free call-saved register (oldest tick) and
   stays r0 only when none is free; an address chain in r1-r7 dies at the call and can take any free register by
-  tick, r0 included. A `jsr @r0` with a call-saved register free in the original therefore had another register
-  before regrename (io-media-nvidia `nv_ts_put_audio.cc`, still parked).
+  tick, r0 included. A `jsr @r0` where ours renames to the one free call-saved register (r11) keeps r0 when that
+  register is busy over the call: `register int k __asm__ ("r11"); __asm__ ("" : "=r" (k));` before the call and
+  `__asm__ volatile ("" : : "r" (k));` after it, both inside the cold arm, emit nothing and leave no candidate
+  (io-media-nvidia `nv_ts_put_audio.cc`, 2 to 0). Restarting the chain outside r0 instead (a `void`-typed alias of
+  the callee) renames it into r0 and moves r0's tick for every later block; a `"+z"` launder of the address keeps
+  r0 but costs the load its scheduling priority, since an asm consumer has dependence cost 0 (`insn_cost`), so
+  sched2 no longer issues the address load first.
   The reverse, a `jsr` through a call-saved register where ours uses a scratch one (and a neighbouring chain
   the other way round), is a callee whose result is ignored but not `void`: declare its real return type
   (`NvHmsf &Set(...)`, io-media-nvidia `nv_vplay_sel.cc`).
