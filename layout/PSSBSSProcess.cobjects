@@ -803,6 +803,7 @@
 08091f84 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SetDevGroupCB.c
 080920cc src/PSSBSSProcess/SMS_GcfMsgMgr_Call_GetAvailableStoragesCB.c
 080922d4 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_SwitchCB.c
+08092614 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_GetPropertiesCB.c
 0809298c src/PSSBSSProcess/sSMS_CheckAvailability.c
 08092b00 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneLockStateCB.c
 08092b94 src/PSSBSSProcess/SMS_GcfMsgMgr_Event_PhoneSimStateCB.c

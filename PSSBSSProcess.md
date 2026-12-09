@@ -1307,32 +1307,6 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   and call usage match (smlt_Notify's three arguments keep its copy apart).
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b25): `--param min-crossjump-insns` does not exist in 3.4.
-- SMS_GcfMsgMgr_Call_GetPropertiesCB (08092614, C in out/wip/pss-mid20, sSMS_ReadTEStorages inlined, 27 ops): needs
-  `if (ctx->m != 0) { m = ctx->m;` (avail test and GetControlMode on `m`, the rest on `ctx->m`), the storage test as
-  `!= 3` with the TE arm second, `phoneResult != 1` before the success arm and `i++, p++` in the loop. Left: `ctx`
-  and the inner loop index swap r10/r11; the inner loops load `ctx->list` in the `jsr` slot and index it with
-  `mov r13,r0; @(r0,r8)` where ours adds in the slot; the TE arm reloads `count` for the second store (ours
-  if-converts the -1/count arms into one store pair). Swapped compare operands, `volatile`/`unsigned` count and
-  declaration orders tried.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-  Retry (unpark-pss-b25): `arg` cast at each use instead of the `ctx` local is 70 aligned lines against 68.
-  Retry (unpark-pss-b27, out/wip/unpark-pss-b27/SMS_GcfMsgMgr_Call_GetPropertiesCB.c): the read-list loop as `for
-  (...) if (match) break; if (j < numRead) p->accessType = 1;` gets 68 to 25 aligned lines (an asm use of `j` before
-  its `break` gives 26); the same shape on the write loop, `j = numRead` instead of `break`, a `p->accessType == 0`
-  loop condition and swapped compares are worse.
-  Retry (unpark-pss-b28, out/wip/unpark-pss-b28/SMS_GcfMsgMgr_Call_GetPropertiesCB.c, 13): the read loop as `if
-  (match) { p->accessType = 1; break; }` (GetSupportedStoragesCB's shape) with one of the two compares written
-  `sSMS_PropertyFromPhone(...) == ctx->list[i]` (both swapped is 127). Left: the original loads `ctx->list` into r8 in
-  the `jsr` slot and indexes it `mov r13,r0; @(r0,r8)` after copying the call result to r2, where ours adds in place;
-  `const` parameters on sSMS_ReadTEStorages change nothing. Permuting the two storage-entry store groups: the
-  failed-read entry stored as storage, totalSize, usedSize, accessType gives 13 (the other 143 orders 15 or worse).
-  Retry (unpark-pss-b29, out/wip/unpark-pss-b29/SMS_GcfMsgMgr_Call_GetPropertiesCB.c, 9): sSMS_ReadTEStorages takes
-  `(m, int *pUsed, int *pTotal)` (called with `&p->usedSize, &p->totalSize`, like SMS_PhoneSMSReadProperty_Call) and
-  tests `GetIDs(...) != 1` first: the scalar stores may alias the address-taken `count`, so it is reloaded for the
-  second store as in the original. Left: the read/write loops (the original copies the call result to r2 to index
-  `ctx->list` through r0), and the failed-read entry's store order. Both compare orders in both loops, a `s` local,
-  `*(list + i)`, `const` on the `list` field and int/unsigned/enum/char/short returns of sSMS_PropertyFromPhone
-  stay at 9.
 - Psc_Process (0818778c, C in out/wip/pss-psc and out/wip/pss-park1): one block of 6 instructions, the rest of the 2.2 KB matches. Five
   inlined phases (HandleReq, ReadFrame with HandleLine/FindUrc/HandleInfo, Poll, Sequence with NextPhase). Before
   the URC loop the original computes `&handler` straight into r10 (`mov.w 0x2e8,r10; add r14,r10`) and loads the
