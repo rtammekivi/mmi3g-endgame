@@ -178,6 +178,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (the loaded `result` after `if (result != 1) return ...;`). An assignment of the constant to a variable right
   after the test (`ok = 1;`) makes cse substitute that variable for the later 1s (io-media-nvidia
   `atapi_send_cmd.c`).
+- **A large offset reloaded from the pool where ours keeps it in a callee-saved register across a call**: the
+  later use is not a plain constant index. `rx[n - 1]` under `n == 1 && ...` folds to `rx + 0x8ee8` only in cse,
+  after the lookup that would reuse the earlier `rx + n` constant, so each use loads its own (GRemoteCtrl_Process:
+  `g->f92ec == 1 && g->rx[g->f92ec - 1] != 0`, not `g->rx[0]`; 16 to 0). Address spellings, labels and flags don't
+  stop the reuse.
 - **Callee-saved registers rotated over several loop variables**: one index reused by two loops, or one pointer
   reused by two walks, sums their references and live ranges into one pseudo and moves it up global's priority
   order; give each loop its own variable (`event_routes.c`: `k`/`n` and `s`/`p`, 78 to 0, with the in-place

@@ -1528,6 +1528,7 @@
 08107594 src/PSSBSSProcess/GRemoteCtrl_Name.c
 081075d8 src/PSSBSSProcess/GRemoteCtrl_CurName.c
 081076fc src/PSSBSSProcess/GRemoteCtrl_Props.c
+081079b4 src/PSSBSSProcess/GRemoteCtrl_Process.c
 08107b68 src/PSSBSSProcess/RcssEnum_ToValue.c
 08107d0c src/PSSBSSProcess/RcssMsgHandleEvent.c
 08107da0 src/PSSBSSProcess/RcssMsgHandleResp.c

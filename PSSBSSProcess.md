@@ -788,15 +788,6 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   Retry: `nothrow` on the earlier callees and the flag sweep (`-fno-if-conversion2` 146 of 198) don't change it.
   Asm-block search: no block improves it (51 lines).
   Round a27: appended to bt_lnkConnDone.c (same-file callees, implicit nothrow) it is 97 aligned lines.
-- GRemoteCtrl_Process (081079b4, C in out/wip/unpark-pss-a30/GRemoteCtrl_Process.c with its gremotectrl_grc.h, 18
-  halfwords): FUN_08114d48 is AT_Process, called as `AT_Process(&g->link, g->rx, g->f92ec)`; the earlier drafts
-  passed two arguments (96). What is left is allocation: the original keeps `grc` in r9 and the block-local copy `g`
-  in r10 and reloads 0x8ee8 for each use, ours keeps 0x8ee8 in r10 across the read call (`g` r9, `grc` r8).
-  Using `grc` for the cfg/timer accesses and calls and `g` for the rx accesses (GRemoteCtrl_Process-grc.c) gives
-  the original's r9/r10, but 0x8ee8 still takes a register (r11, `ret` r12; 191 raw, 16 aligned). The cse flags and
-  path lengths 1-8 don't drop the constant register; asm uses of `grc`/`g` at every statement change nothing.
-  RcssSwDl_Poll (FUN_08100480, the matched `int RcssSwDl_CheckTimeout`) is declared `void` here, which fits the
-  original's `jsr @r1` for it; `void` Poll/Step and `two = 2;` before the error call come from round a5.
 - bt_scoConnRequest (081f17a0, C in out/wip/btcore, 75 aligned lines): the link search keeps `l` in r2 where the
   original computes it in r0 and reloads it from the frame for bt_os_memeq, which shifts the loop exit and the
   `fail`/`l + 64` registers (r9/r8, original r8/r9); the abort block stores `tmrCb` through the `bt_glob` register
