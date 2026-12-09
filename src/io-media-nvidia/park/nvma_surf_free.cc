@@ -51,4 +51,5 @@ void nvma_rm_obj_destroy(nvma_rm_obj *o)
     }
     nvma_rm_free(op, m);
     free(o);
+    __asm__ volatile ("" : : "r" (m));
 }
