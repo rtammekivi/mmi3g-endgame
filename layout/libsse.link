@@ -56,6 +56,7 @@ object release_obj11 .text 000199d0 00019ac4
 object clear_flags .text 00019ac4 00019ae0
 object clear_bufs .text 00019ae0 00019b40
 object init_state .text 0001a1f0 0001a228
+object init_types6 .text 0001af00 0001affc
 object field_ptr_64 .text 0001affc 0001b028
 object clear_buf60 .text 0001b16c 0001b1b8
 object follow_range .text 0001bbf8 0001bcb8
