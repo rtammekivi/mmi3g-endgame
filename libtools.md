@@ -2,7 +2,7 @@
 
 StarRec support library (`usr/lib/libtools.so`): linked lists, strings and character set conversion, the uio
 reader/writer, SML/SCF/TEF stream formats, the ANS decoder and zlib 1.2.2. `make libtools` is byte identical; zlib
-is built from its source, the PDI parser and character set code (`0x35e4c`-`0x3dbe8`) from C, as are the linked lists, bit and dynamic arrays and the memory and string pools; the rest is asm
+is built from its source, the PDI parser and character set code (`0x35e4c`-`0x3dbe8`) from C, as are the linked lists, bit and dynamic arrays, the memory and string pools, number, string and ident conversions, the SRC queue, CRYPTO and most of avn; the rest is asm
 generated from the firmware file.
 
 - Link: `crti crtbegin <units/objects> libpal_core.so libm.so.2 libasound.so.2 libsocket.so.2 libgcc.a libc.so.2
@@ -38,3 +38,29 @@ generated from the firmware file.
   take r2/r1 where the firmware has r1/r2, and the zero stores (`mov #0,r1` in the firmware, the r2 flag ours).
   `buf == NULL || p == NULL`, reordered stores and a nested `if` did not change it. It stays asm between the
   `mempool` and `mempool_alloc` objects.
+- `FUN_000235b6` (skip whitespace, `0x235b6`-`0x235e0`): the loop tests at the bottom behind an entry `bra` with a dead
+  `tst r0,r0` in the `bf.s` slot; `(c==' ')|(c=='\t')`, `for(;;)` and `while` forms give an inverted layout or `exts.b`.
+  It stays asm between `str_case` and `str_edit`.
+- `avn_ComputeMax` (`0x2978c`): the firmware spills `a` at entry, keeps the sum in r10 and the maximum in r13, and
+  shares r7 between the sum and the constant 0; our locals allocate differently. It calls `clamp_abs` (dynarray.c).
+- `avn_GetScaleFact` (`0x298dc`): the firmware forms `r4+8` and `r4+12` with separate `fmov @r1`/`@r4`; ours uses
+  `fmov @r4+`.
+- `avn_Scale` (`0x29920`): the firmware loads `0x7fff` inside the loop and forms -32768 with `not`; ours hoists the
+  constant into r7.
+- `ident_key2chars` (`0x2621c`) and `ident_chars2key` (`0x26346`): only the order of the constant loads and register
+  numbers differ.
+- uio (`0x27504`-`0x28ee0`, about 50 functions): the 64-record table at `.bss` `0x92784` (40 bytes each) and the flags
+  at `.data` `0x81df4`-`0x81dfc` are GOTOFF-reached, so the region is one object or none. Not started.
+- Untried: SCF (`0x12d54`-`0x15d74`), TEF, the BStr and Io functions, SML (`0x1e09c`-`0x1f640`, the thin wrappers
+  around SCF are `tst`/`negc` null checks then `FUN_0001ddec`), UniConv and UTF8 (`0x1fa04`-`0x22cac`), the
+  remaining SRC functions (`getInfo`, `*_process`) and the `FUN_*` in `0x29a00`-`0x2e000`.
+
+## Build facts for C objects
+
+- `@fixtypes`/`@fixtypes_end` (`.data` `0x81dcc`/`0x81ddc`) sit after every object whose `.data` is below `0x81dcc`
+  and before any above it; listing them first adds two RELATIVE relocs and shifts everything.
+- A C function called from asm or another object is global with `__asm__("FUN_xxxxxxxx")`; asm callees are declared
+  `extern ... __asm__("FUN_xxxxxxxx")`.
+- Statics in `.data` need an explicit `= 0`; `.bss` ones stay uninitialised. Objects with float code need
+  `provide __fpscr_values`.
+- `int rc = err; if (h) rc = f(h); return rc;` keeps the `bsrf` instead of a GOT sibcall.
