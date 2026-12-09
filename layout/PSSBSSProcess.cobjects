@@ -1323,6 +1323,7 @@
 080c2a58 src/PSSBSSProcess/fbusTransport_Notify.c
 080c2d58 src/PSSBSSProcess/fbusTransport_Write.c
 080c2de4 src/PSSBSSProcess/fbusTransport_ReadCb.c
+080c2e68 src/PSSBSSProcess/fbusTransport_Process.c
 080c3238 src/PSSBSSProcess/fbusTransport_Init.c
 080c3318 src/PSSBSSProcess/FbusPhonet_core.c
 080c33e0 src/PSSBSSProcess/FbusPhonet_Notify.c
@@ -5972,7 +5973,8 @@
 08228370 src/PSSBSSProcess/bt_l2txNext.c
 08228428 src/PSSBSSProcess/bt_lnkFlush.c
 082284e8 src/PSSBSSProcess/bt_aclRx.c
-08228778 src/PSSBSSProcess/bt_l2confSend.c
+08228778 src/PSSBSSProcess/bt_l2secCb.c
+082287b4 src/PSSBSSProcess/bt_l2confSend.c
 08228fcc src/PSSBSSProcess/bt_l2sigRsp.c
 08229150 src/PSSBSSProcess/bt_l2sigReq.c
 082294a8 src/PSSBSSProcess/bt_l2init.c

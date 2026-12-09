@@ -781,7 +781,8 @@ the old-SDK one (test-dev-nvram, ipc-test).
      out of place. A function whose static locals' `__tcf_*` sit before functions it calls is defined before
      them: the cleanups come where it is parsed, its body after its callees (srv-drvflsh `attachAtaDrive`). A static
      helper inlined into a wrapper gives the same layout, but its parameter copies take the spill slots below
-     the return value's.
+     the return value's. A function that calls one at a higher address cannot share its unit: appending
+     bt_l2chEvent to bt_l2confSend.c moved its caller bt_l2secCb behind it, so bt_l2secCb is a unit of its own.
    - sched2 reorders stores through different base registers only when alias analysis can tell the `MEM_EXPR`s
      apart: stores written as `l->dl.next = ...` next to `l->q8c...` are hoisted above them, while the same stores
      through a pointer (`struct dl *d = &l->dl; d->next = d->prev = 0;`) keep source order, as the original has

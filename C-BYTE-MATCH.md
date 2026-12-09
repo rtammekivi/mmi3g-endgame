@@ -1338,6 +1338,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the enclosing `{` (supervise's "Starting QDB").
 - **`x == 1` kept as `cmp/eq #1; movt`** where ours folds it to `and` (combine's nonzero_bits sees `x` only ever 0 or
   1) is a variable reused from a non-boolean value, e.g. the element count set by `count_tokens()` (supervise).
+- **Frame slots of inline and block locals (GCC 3.4)**: a static inline's locals are freed when its body ends, and a
+  later local of the same struct type takes the slot; one of another type (an anonymous struct of the same layout)
+  never does. Per-state static inlines that take `t` give the original's `mov r9,rN` parameter copies in dispatch
+  delay slots, and a shared tail reached from several states with such a copy is a small inline called in each,
+  crossjumped (fbusTransport_Process: message and state-6 events share @12, the state-7 event sits last).
+- **Extended twice: `extu.w` in an arm and again at the join** (`or #64,r0; bra j; extu.w r0,r0` ... `j: extu.w
+  r0,r5` for an `unsigned short` parameter): a `short` local gives `exts.w` in the arm, an `unsigned short` one drops
+  the join extension at expand, and an `int` one loses it in combine, whose nonzero_bits sees every set within 16
+  bits. An `int` local stored through its address in that arm keeps both: `*&reason = le16_get(p) | 0x40;`
+  (bt_l2chEvent, after sweeping 600 type and cast combinations).
 - **An inline `<stdio.h>` `getc` emitted out of line** (`.gnu.linkonce.t`) while `std::strchr` still inlines needs a
   lower `-finline-limit` (26-34 for mmelauncher).
 - **A global's address reloaded at a loop head while a callee address is hoisted above its exit test**, where ours
