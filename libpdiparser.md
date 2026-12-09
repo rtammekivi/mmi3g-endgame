@@ -370,6 +370,9 @@
   preference for `r3` on one of `ScanName`'s spilled locals (diagnostic) moves the five but that local keeps `r3`.
   Now 3901: `ScanName` declares `i, cr, nl, lines, ws, esc, wait` (the original's two zero registers at its entry,
   `r3` for `cr`/`nl`, `lines`' `r4` for the rest).
+  Now 3923: `PDI_Decode`'s default arm is `if (cs == 8) { if (PDI_SjisToUtf8To(...) != 0) copy = 1; } else copy =
+  1;` and its final test `if (copy == 1 && size >= srclen)` (the original's shared `tst r0,r0; bt.s; mov #1,r9;
+  cmp/eq #1,r0; cmp/ge` tail; ours had `negc`). The other arms keep `copy = f(...) != 0;` (as `if`s: 3916).
   The fold scanners' givs avoid `r5` and `r8` in pass 0 because their `room` copies prefer them (`room = 0x200 -
   rawlen` ties `room` to the constant's local `r8` and its `r5` argument copy), which is why `pos`/`len` and the
   givs there shift (`ScanFold` givs `r9`/`r10` for `r8`/`r9`). `room = 0x200; ... PDI_DataLen(ctx->name, room);

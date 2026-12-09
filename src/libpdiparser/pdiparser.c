@@ -2632,13 +2632,14 @@ static __inline__ void PDI_Decode(unsigned int cs, PDIContext *ctx, char *dst, i
             copy = 1;
             break;
         default:
-            if (cs == 8)
-                copy = PDI_SjisToUtf8To(src, srclen, dst, size) != 0;
-            else
+            if (cs == 8) {
+                if (PDI_SjisToUtf8To(src, srclen, dst, size) != 0)
+                    copy = 1;
+            } else
                 copy = 1;
             break;
         }
-        if (copy && srclen <= size) {
+        if (copy == 1 && size >= srclen) {
             if (PDI_Utf8IsValid(src) == 1)
                 StarRec_PAL_strncpy(dst, src, size);
             else
