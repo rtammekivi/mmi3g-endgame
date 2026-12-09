@@ -2537,6 +2537,21 @@ Run the structural shapes as a generic mutation sweep too, not only by hand: one
 declaration and toggles each expect, applied greedily, costs a few minutes over twenty drafts. It matched
 io-media-nvidia `nv_dev_fwd13.cc` with an arm swap no hand round had tried. Brace single-statement bodies first,
 or a text-based generator misses the loops and arms written without braces.
+Score over the original's whole body, not over the object: objmatch compares as many bytes as ours has, so a draft
+shorter than the original leaves its tail (cold arms, the last blocks) unscored. Take the span from the function
+start to the end of the last `.bodies` range before the next function, by address (a function can be missing its
+`F` line and have its ranges listed under the next one), and count every halfword past either end as different;
+eleven io-media-nvidia drafts were 10-208 bytes short.
+When a greedy sweep stops, let it take a few plateau steps: accept the best variant that scores the same or up to
+four halfwords worse as long as its object is one not seen before (hash the function bytes), and keep the best
+seen. On io-media-nvidia drafts the greedy sweep had settled, that went on from 152 to 116, 141 to 118 and 204 to 172.
+A `-fno-*` flag an earlier flag sweep left in a draft can block the shape a later structural change needs: after
+any source sweep, drop each extra flag once more. Without `-fno-strict-aliasing` a vptr load can move above a store
+through an `unsigned *`. The original did that, so dropping the flag took io-media-nvidia `nv_vplay_span.cc` from 52
+to 44 halfwords; under the flag it had made no difference.
+An arm that should crossjump into another arm's store may need nothing more than the other block order. Putting
+the `a != 5` path first (`if (!(a == 5)) { ... }`, then the `a == 5` arm) merged the title arm into the shared
+`*start` store (84 to 52). Rewriting it as one store after a join, with a shared local, made it worse (102).
 An operand-flip sweep is cheap and mechanical: flip each comparison in the draft alone (`a < b` to `b > a`,
 `x != y` to `y != x`), keep the best and repeat. A chain of member-against-parameter tests written `n != arg ||
 this->a != a || ...` against the original's `cmp/eq` order took io-media-nvidia's video player select from 47 to 6

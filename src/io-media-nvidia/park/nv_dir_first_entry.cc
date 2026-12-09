@@ -63,7 +63,7 @@ int CNvDirectory::GetFirstEntry(const CNvUnicode &path, unsigned &count, gd_vec 
             NvDirectoryEntry e;
         loop:
             if (n < count) {
-                
+
                 if (!m_p->ent) {
                     closedir(m_p->dir);
                     m_p->dir = 0;
@@ -75,6 +75,7 @@ int CNvDirectory::GetFirstEntry(const CNvUnicode &path, unsigned &count, gd_vec 
                     n++;
                 }
                 m_p->ent = readdir(m_p->dir);
+                { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
                 goto loop;
             }
         out:;

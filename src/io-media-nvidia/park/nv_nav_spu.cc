@@ -48,7 +48,7 @@ int gn_set_spu(char *p, unsigned a, int b)
     int cur = gn_spu_cur(gn_cfg_sub(gn_f(p)->f10()));
     int on = gn_spu_on(gn_cfg_sub(gn_f(p)->f10()));
     if (a == cur && b == on)
-        return 0;
+        { return 0; }
     if (gn_cfg_state(gn_f(p)->f10()) != 5) {
         gn_spu_set(gn_cfg_sub(gn_f(p)->f10()), a, b);
         return 0;
@@ -57,9 +57,11 @@ int gn_set_spu(char *p, unsigned a, int b)
     __asm__ ("" : "+m" (n));
     if (a != cur) {
         if (a != 63 && (a >= n || !gn_pg_valid_spu(gn_pg(p), a)))
-            return gn_err(p, 0x80000037);
+            { return gn_err(p, 0x80000037); }
         gn_dec_reset(gn_ctx_dec(gn_f(p)->f6()));
+        __asm__ volatile ("" : : "r" (p));
         gn_spu_set(gn_cfg_sub(gn_f(p)->f10()), a, b);
+        __asm__ volatile ("" : : "r" (a));
         return gn_apply_spu(p);
     }
     int e = gn_f(p)->f3()->f17(b);

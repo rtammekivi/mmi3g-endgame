@@ -27,6 +27,7 @@ void nv_image_setup(nv_fifo *f, int i, unsigned offset, volatile unsigned pitch,
 {
     NV_START(f, 1, 0x218 + i * 4, 1);
     NV_OUT(f, offset);
+    __asm__ volatile ("" : : "r" (f));
     NV_START(f, 1, 0x220 + i * 4, 1);
     NV_OUT(f, fmt | 0x33001050);
     NV_START(f, 1, 0x228 + i * 4, 1);

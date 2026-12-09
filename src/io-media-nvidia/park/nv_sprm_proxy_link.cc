@@ -133,6 +133,7 @@ int pk_proxy::link(int c) throw(int)
             p = cur->read(7);
             cur->skip(1);
             q = cur->read(7);
+            { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
             cur->skip(4);
             { unsigned r = cur->read(4); return v27(q, p, r); }
         case 3:
@@ -144,7 +145,7 @@ int pk_proxy::link(int c) throw(int)
         }
     case 8:
         if (pk_disc_pos(title()->disc()) == 7)
-            return 0;
+            { return 0; }
         cur->skip(1);
         x = cur->read(15);
         y = cur->read(8);
@@ -172,7 +173,7 @@ int pk_proxy::link(int c) throw(int)
         return v31(n, 1);
     case 11:
         if (pk_disc_ok(title()->disc()) == 0)
-            return 0;
+            { return 0; }
         return v13();
     case 10:
         pk_set_dom(title()->dom());
@@ -181,5 +182,6 @@ int pk_proxy::link(int c) throw(int)
         cur->skip(9);
         { unsigned m = cur->read(7); return v31(n, m); }
     }
+    { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
     return (int)0x80000044;
 }

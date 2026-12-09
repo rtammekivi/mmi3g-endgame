@@ -72,15 +72,15 @@ int nvma_subpic_upload(nvma_subpic *s, const nvma_rect *rect, unsigned int fourc
     if (rect) {
         memcpy(&r, rect, 8);
         if (r.x0 < 0)
-            r.x0 = 0;
+            { r.x0 = 0; }
         if (r.x1 > s->width)
-            r.x1 = s->width;
+            { r.x1 = s->width; }
         if (r.y0 < 0)
-            r.y0 = 0;
+            { r.y0 = 0; }
         if (r.y1 > s->height)
-            r.y1 = s->height;
+            { r.y1 = s->height; }
         if (r.x0 >= r.x1 || r.y0 >= r.y1)
-            return 1;
+            { return 1; }
     } else {
         rect = &r;
         r.x0 = 0;
@@ -105,11 +105,13 @@ int nvma_subpic_upload(nvma_subpic *s, const nvma_rect *rect, unsigned int fourc
         }
     default:
         nvma_error = 0x12d;
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         ret = 0;
         __asm__ ("" : "+r" (ret));
         break;
     case 0x56555941:
         src += (r.y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4;
+        __asm__ volatile ("" : : "r" (src));
         nvma_dev_copy(dev, s->mem.id, s->mem.addr + r.y0 * s->pitch + r.x0 * 4, s->pitch, (r.x1 - r.x0) * 4,
                       r.y1 - r.y0, src, pitch, 1);
         break;

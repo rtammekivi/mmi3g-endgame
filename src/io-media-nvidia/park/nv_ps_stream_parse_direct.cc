@@ -100,9 +100,9 @@ struct NvMpegPsStreamParser {
     void Read32(char *p, unsigned *v)
     {
         if (__builtin_expect(p + 4 > end, 0))
-            need = p + 4 - end;
+            { need = p + 4 - end; }
         else
-            *v = (unsigned char)p[0] << 24 | (unsigned char)p[1] << 16 | (unsigned char)p[2] << 8 | (unsigned char)p[3];
+            { *v = (unsigned char)p[0] << 24 | (unsigned char)p[1] << 16 | (unsigned char)p[2] << 8 | (unsigned char)p[3]; }
     }
     int SeqHeader(unsigned off, unsigned limit, NvVideoSeqInfo *o) __asm__("FUN_08128ce0");
 };
@@ -139,10 +139,10 @@ int NvMpegPsStreamParser:: Parse()
     if (code == 0x1ba) {
         x144 = 1;
         if (NV_FAILED(PackHeader()))
-            return 0;
+            { return 0; }
         __asm__ volatile ("" : "=r" (pin_d3));
         if (NV_FAILED(Find()))
-            return 0;
+            { return 0; }
     }
     x140 = 0;
     __asm__ ("" : : "r" (pin_d3));
@@ -154,10 +154,10 @@ int NvMpegPsStreamParser:: Parse()
     case 0x1bb:
         r = SystemHeader();
         if (r == (int)0x80000013)
-            return 0;
+            { return 0; }
         __asm__ volatile ("" : "=r" (pin_d2));
         if (NV_FAILED(r))
-            return r;
+            { return r; }
         mode = 1;
         x144 = 1;
         break;
@@ -166,7 +166,7 @@ int NvMpegPsStreamParser:: Parse()
     case 0x1d0: case 0x1d1: case 0x1d2: case 0x1d3: case 0x1d4: case 0x1d5: case 0x1d6: case 0x1d7:
         mode = 1;
         if (x144 == 1)
-            break;
+            { break; }
         x140 = code & 7;
         owner->vt->audio_mask(owner, 0xffff);
         __asm__ volatile ("" : "=r" (pin_d5));
@@ -183,7 +183,7 @@ int NvMpegPsStreamParser:: Parse()
         x160 = 0;
         x174 = 0;
         if (NV_FAILED(owner->vt->base(owner, &x17c)))
-            x17c = 0;
+            { x17c = 0; }
         ainfo.bitrate = limit;
         owner->vt->stream(owner, x0, limit, 0, 1);
         x0e8 = 1;
@@ -193,7 +193,7 @@ int NvMpegPsStreamParser:: Parse()
     case 0x1e0:
         mode = 1;
         if (x144 == 1)
-            break;
+            { break; }
         owner->vt->video_mask(owner, 0xffff);
         owner->vt->sub_mask(owner, 0xffff);
         x16 = 15;
@@ -207,8 +207,9 @@ int NvMpegPsStreamParser:: Parse()
         x160 = 0;
         x174 = 0;
         if (NV_FAILED(owner->vt->base(owner, &x17c)))
-            x17c = 0;
+            { x17c = 0; }
         owner->vt->stream(owner, x0, limit, 0, 1);
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         x0e8 = 1;
         owner->vt->video(owner, x140, limit, 1, &vinfo);
         break;

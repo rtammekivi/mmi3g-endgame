@@ -31,11 +31,11 @@ void nvti_atapi_trace_tcf(void) __asm__("FUN_0817e080");
 
 static inline nv_trace *nv_trace_get(void)
 {
-    if (__builtin_expect(nv_trace_guard == 0, 0)) {
         nv_trace *t = &nv_trace_obj;
+    if (__builtin_expect(nv_trace_guard == 0, 0)) {
         t->x0 = 1;
-        t->x4 = 0;
         t->level = 3;
+        t->x4 = 0;
         t->size = 0x2000;
         t->buf = (char *)_Znaj(0x2000);
         nv_trace_guard = 1;
@@ -91,31 +91,32 @@ struct NvtiAtapiQnx {
 
 int NvtiAtapiQnx::Command(const unsigned char *cdb, int cdblen, void *buf, unsigned len, int dir)
 {
+    void *m = mem;
     NvtiCamPassThru cpt = { 0 };
     unsigned char sense[18] = { 0 };
     NvtiIov iov[3];
-    void *m = mem;
     __asm__ ("" : "+r" (m));
     int parts;
     int res;
 
     if (dir == 2)
-        memcpy(m, buf, len);
+        { memcpy(m, buf, len); }
     { __typeof__(cpt.cam_sense_len) *pbv0_ = &(cpt.cam_sense_len); *pbv0_ = 18; }
     cpt.cam_timeout = 0;
     cpt.cam_sense_ptr = 52;
     if (dir == 0)
-        cpt.cam_flags = 0xc0;
+        { cpt.cam_flags = 0xc0; }
     else if (dir == 1)
-        cpt.cam_flags = 0x40;
+        { cpt.cam_flags = 0x40; }
     else if (dir == 2)
-        cpt.cam_flags = 0x80;
+        { cpt.cam_flags = 0x80; }
     cpt.cam_dxfer_len = len;
     cpt.cam_cdb_len = cdblen;
     cpt.cam_data_ptr = 70;
     memcpy(cpt.cam_cdb, cdb, cdblen);
-    iov[0].base = &cpt;
     iov[0].len = 52;
+    { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
+    iov[0].base = &cpt;
     iov[1].base = sense;
     iov[1].len = 18;
     iov[2].base = m;
@@ -128,18 +129,21 @@ int NvtiAtapiQnx::Command(const unsigned char *cdb, int cdblen, void *buf, unsig
     }
     x11c = 0;
     res = devctlv(fd, 0xc0340c07, parts, parts, iov, iov, 0);
-    if (res == 0 && cpt.cam_status == 1) {
-        if (dir == 1)
-            memcpy(buf, m, len);
-        return 0;
-    }
+    if (!(res == 0 && cpt.cam_status == 1)) {
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
     int r;
     Check(&cpt, sense, &r, &x11c, 0);
     nv_trace_print(nv_trace_get(), 1, s_atapi_devctl_failed, res, cpt.cam_status);
     nv_trace_print(nv_trace_get(), 1, s_atapi_sense, sense[2] & 15, sense[12], sense[13]);
     if (__builtin_expect(res != 0, 1)) {
         if (Reset() < 0)
-            return 0x8000000b;
+            { return 0x8000000b; }
     }
     return 0x8000000b;
+
+}
+        if (dir == 1)
+            { memcpy(buf, m, len); }
+        return 0;
+
 }

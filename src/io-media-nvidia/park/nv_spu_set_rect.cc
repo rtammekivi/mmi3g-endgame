@@ -33,7 +33,7 @@ struct fpm_nibs {
     unsigned n4 : 4;
     unsigned n5 : 4;
     unsigned n6 : 4;
-    unsigned n7 : 4;
+    int n7 : 4;
     fpm_nibs() {}
     fpm_nibs(const fpm_nibs &o) { *(unsigned *)this = *(const unsigned *)&o; }
 };
@@ -44,6 +44,7 @@ int fpm_set_rect(FpmSpu *s, unsigned start, unsigned end, int x, int y, int w, i
 int fpm_set_rect(FpmSpu * const s, unsigned start, const unsigned end, int x, int y, int w, int h, fpm_nibs col)
 {
     fpm_lock l(s->mutex);
+    __asm__ volatile ("" : : "r" (s));
     s->start = start / 90;
     s->end = end / 90;
     s->x = x;
@@ -54,10 +55,15 @@ int fpm_set_rect(FpmSpu * const s, unsigned start, const unsigned end, int x, in
     s->c[1] = col.n2;
     s->c[2] = col.n1;
     s->c[3] = col.n0;
+    { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
     s->c[4] = col.n7;
+    __asm__ volatile ("" : : "r" (s));
     s->c[5] = col.n6;
+    __asm__ volatile ("" : : "r" (s));
     s->c[6] = col.n5;
+    { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
     s->c[7] = col.n4;
+    __asm__ volatile ("" : : "r" (s));
     s->x524 = 1;
     s->x528 = 1;
     fpm_spu_update(s);

@@ -56,25 +56,26 @@ int gc_dpb_store(gc_dpb *d) __asm__("FUN_081de5e0");
 int gc_dpb_store(gc_dpb *d)
 {
     int i;
+    __asm__ volatile ("" : : "r" (i));
 
     if (__builtin_expect(d->field, 1))
-        gc_dpb_field_pair(d);
+        { gc_dpb_field_pair(d); }
     if (d->nal_type == 5 && d->no_output) {
         for (i = 0; i < d->count; i++)
-            d->fs[i].flags = 0;
+            { d->fs[i].flags = 0; }
     }
     for (i = 0; i < d->count; i++) {
         if ((!(d->fs[i].flags & 1) || (!d->fs[i].ref_t && !d->fs[i].out_t)) && (!(d->fs[i].flags & 2) || (!d->fs[i].ref_b && !d->fs[i].out_b)))
-            d->fs[i].flags = 0;
+            { d->fs[i].flags = 0; }
     }
     if ((d->nal_type == 5 && !d->no_output) || d->idr) {
         while (!gc_dpb_empty(d))
-            gc_dpb_bump(d);
+            { gc_dpb_bump(d); }
     }
     if (d->field) {
         if (!d->cur->flags) {
             while (gc_dpb_full(d))
-                gc_dpb_bump(d);
+                { gc_dpb_bump(d); }
         }
         if (!d->s4 || !d->s8) {
             d->cur->flags |= 1;
@@ -89,19 +90,22 @@ int gc_dpb_store(gc_dpb *d)
     if (d->cur->flags) {
         d->cur->flags = 3;
         d->cur->ref_t = 1;
+        __asm__ volatile ("" : : "r" (d));
         d->cur->ref_b = 1;
         return 0;
     }
     while (gc_dpb_full(d)) {
         for (i = 0; i < d->count; i++) {
             if ((d->fs[i].flags & 1) && d->fs[i].ref_t && d->fs[i].poc_t <= d->cur->poc)
-                break;
+                { break; }
             if ((d->fs[i].flags & 2) && d->fs[i].ref_b && d->fs[i].poc_b <= d->cur->poc)
-                break;
+                { break; }
         }
         if (i >= d->count) {
+            { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
             int idx = d->out_idx;
             gc_dpb_output(d, idx, d->fs[idx].flags, d->fs[idx].poc);
+            __asm__ volatile ("" : : "r" (d));
             return 0;
         }
         gc_dpb_bump(d);
@@ -111,8 +115,9 @@ int gc_dpb_store(gc_dpb *d)
         d->cur->flags |= 1;
     }
     if (!d->s4 || d->s8) {
-        d->cur->ref_b = 1;
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         d->cur->flags |= 2;
+        d->cur->ref_b = 1;
     }
     return 0;
 }

@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct gl_Ctl {
     virtual void v0();
     virtual void v1();
@@ -91,15 +91,9 @@ int gl_dev_span(gl_Dev *d, int a, int b, unsigned int c, volatile unsigned int e
     int (**vt)(gl_Ctl *, const char *, unsigned int *, unsigned int *) = *(int (***)(gl_Ctl *, const char *, unsigned int *, unsigned int *))ctl;
     gl_path_dir(dir, gl_play_dir(d->get()->play()), d->title);
     vt[7](ctl, gl_path_str(dir), &qa, &qb);
-    if (a == 5) {
-        *start = qa + c;
-        unsigned int l = gl_len_c(gl_media_b(d->get()->media()));
-        *start += l;
-        *end = *start + (e - c);
-        return 1;
-    }
+    if (!(a == 5)) {
     if (b)
-        return 0;
+        { return 0; }
     if (!d->title) {
         *start = qa + (gl_len_a(gl_media_a(d->get()->media())) + c);
     } else {
@@ -110,6 +104,14 @@ int gl_dev_span(gl_Dev *d, int a, int b, unsigned int c, volatile unsigned int e
     e -= c;
     *end = *start + e;
     return 1;
+
+}
+        *start = qa + c;
+        unsigned int l = gl_len_c(gl_media_b(d->get()->media()));
+        *start += l;
+        *end = *start + (e - c);
+        return 1;
+
 }
 
 int gl_dev_span5(gl_Dev *d, int a, unsigned int i, unsigned int s, unsigned int e, unsigned int *start, unsigned int *end) __asm__("FUN_08209500");

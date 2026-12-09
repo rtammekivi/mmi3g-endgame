@@ -93,6 +93,7 @@ void hd_dxva2::build(short *o, int *len, unsigned char *w, int *hlen)
             break;
         case 3:
             *w++ = e->a;
+            __asm__ volatile ("" : : "r" (e));
             *w++ = e->a >> 8;
             *w++ = e->b;
             *w++ = e->b >> 8;
@@ -133,7 +134,8 @@ void hd_dxva2::build(short *o, int *len, unsigned char *w, int *hlen)
         }
     }
     if (mb->f8 || mb->f6)
-        t = tail(o + n);
+        { t = tail(o + n); }
     n += t;
     *len = n * 2;
+    __asm__ volatile ("" : : "r" (len));
 }
