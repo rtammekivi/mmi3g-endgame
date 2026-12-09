@@ -567,6 +567,7 @@ object ucs2_misc .text 00020f18 00021020
 object utf8_char .text 00021020 000210ac
 object uniconv_norm_init .text 00021cbc 00021d08
 object uniconv_norm .text 00021dd8 00021ea0
+object utf8_class .text 00022764 000228e4
 object utf8_case .text 000229e4 00022aa4
 object ud_hash_deinit .text 00022cac 00022d00
 object mempool .text 00022d00 00022dc0
