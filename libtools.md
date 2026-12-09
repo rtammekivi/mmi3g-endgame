@@ -2,7 +2,7 @@
 
 StarRec support library (`usr/lib/libtools.so`): linked lists, strings and character set conversion, the uio
 reader/writer, SML/SCF/TEF stream formats, the ANS decoder and zlib 1.2.2. `make libtools` is byte identical; zlib
-is built from its source, the PDI parser and character set code (`0x35e4c`-`0x3dbe8`) from C, the rest is asm
+is built from its source, the PDI parser and character set code (`0x35e4c`-`0x3dbe8`) from C, as are the linked lists, bit and dynamic arrays and the memory and string pools; the rest is asm
 generated from the firmware file.
 
 - Link: `crti crtbegin <units/objects> libpal_core.so libm.so.2 libasound.so.2 libsocket.so.2 libgcc.a libc.so.2
@@ -34,3 +34,7 @@ generated from the firmware file.
 ## Parked
 
 - `PDI_ParseLines` (`0x37360`-`0x39cf4`): the function parked in libpdiparser, same C and same difference.
+- `mempool_newpool` (`0x22dc0`-`0x22e78`): matches except the two `movt` flags of `p == NULL || buf == NULL`, which
+  take r2/r1 where the firmware has r1/r2, and the zero stores (`mov #0,r1` in the firmware, the r2 flag ours).
+  `buf == NULL || p == NULL`, reordered stores and a nested `if` did not change it. It stays asm between the
+  `mempool` and `mempool_alloc` objects.
