@@ -1891,8 +1891,15 @@ they wait for a separate agent with a fresh approach.
 - `CNvAtapiQnx` Open/Close only match as member functions, the ctors and dtors only as the real hierarchy
   (`INvAtapi`, `INvRefCountImpl : virtual INvRefCount`); `AddRef`
   declared before the destructor keeps the vtable, VTT and the `INvRefCountImpl` linkonce dtors (and their LSDAs)
-  out. Parked in `park/`: **Hard-parked.** Rounds h4, h6, h7, h8, h10. `nvti_atapi_command.cc` (`FUN_0817ca80`, devctlv CAM pass-through:
-  the original shares sp+64 for the iov array and `sense[12]`), **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nvti_atapi_wakeup.cc` (`FUN_0817d260`, same shape;
+  out. Parked in `park/`: **Hard-parked.** Rounds h4, h6, h7, h8, h10, hp13. `nvti_atapi_command.cc` (`FUN_0817ca80`, devctlv CAM pass-through:
+  the original shares sp+64 for the iov array and `sense[12]`; hp13: QNX's `SETIOV(&iov[n], addr, len)` (base before
+  len) gives that sp+64 base and the original's iov store order, 119 to 81; with the old pins dropped (`cdb` r11, `"+r"
+  (m)`, the `parts` use and two `"=z"`) and `sense_len = 18` after `sense_ptr`, 52. Left: the memcpy block's
+  schedule (ours keeps the iov `52` in r8 across the call; the original loads it after into r0 and 18 into r8), and in
+  the failure path the trace object and `nv_trace_print` addresses in r14/r13 against r13/r14 (the original hoists
+  the object load above the `Check` call). The matched siblings' getter (`t` inside the `if`, as in
+  `nvti_atapi_open.cc`) gives the original's fresh return-value loads and guard register but is 62, the same in
+  that TU (Command's original TU) and over every store order), **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nvti_atapi_wakeup.cc` (`FUN_0817d260`, same shape;
   declaring `cpt = {0}, sense[18], iov[3], r` in that order gives the 100-byte frame (cpt 0, sense 52, iov 72, r 96);
   left: the original addresses iov through an sp+64 base not shared with the devctlv argument and zeroes with two
   registers, r8 and r14). `FUN_0817d440` (sense analysis, 818 lines) is untried.

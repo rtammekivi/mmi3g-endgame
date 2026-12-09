@@ -90,22 +90,24 @@ struct NvtiAtapiQnx {
     int Check(NvtiCamPassThru *cpt, unsigned char *sense, int *a, int *b, int c) __asm__("FUN_0817d440");
 };
 
+#define SETIOV(_iov, _addr, _len) ((_iov)->base = (void *)(_addr), (_iov)->len = (_len))
+
 int NvtiAtapiQnx::Command(const unsigned char *cdb, int cdblen, void *buf, unsigned len, int dir)
 {
-    register __typeof__(cdb) cdb__h __asm__("r11") = cdb;
+    __typeof__(cdb) cdb__h = cdb;
     void *m = mem;
     NvtiCamPassThru cpt = { 0 };
     unsigned char sense[18] = { 0 };
     NvtiIov iov[3];
-    __asm__ ("" : "+r" (m));
+
     int parts;
     int res;
 
     if (dir == 2)
         { memcpy(m, buf, len); }
-    { __typeof__(cpt.cam_sense_len) *pbv0_ = &(cpt.cam_sense_len); *pbv0_ = 18; }
     cpt.cam_timeout = 0;
     cpt.cam_sense_ptr = 52;
+    cpt.cam_sense_len = 18;
     if (dir == 0)
         { cpt.cam_flags = 0xc0; }
     else if (dir == 1)
@@ -113,19 +115,15 @@ int NvtiAtapiQnx::Command(const unsigned char *cdb, int cdblen, void *buf, unsig
     else if (dir == 2)
         { cpt.cam_flags = 0x80; }
     cpt.cam_dxfer_len = len;
-    { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
+
     cpt.cam_cdb_len = cdblen;
     cpt.cam_data_ptr = 70;
     memcpy(cpt.cam_cdb, cdb__h, cdblen);
-    iov[0].len = 52;
-    { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
-    iov[0].base = &cpt;
-    iov[1].len = 18;
-    iov[1].base = sense;
-    iov[2].len = cpt.cam_dxfer_len;
-    iov[2].base = m;
+    SETIOV(&iov[0], &cpt, 52);
+    SETIOV(&iov[1], sense, 18);
+    SETIOV(&iov[2], m, cpt.cam_dxfer_len);
     parts = 3;
-    __asm__ volatile ("" : : "r" (parts));
+
     if (cdb__h[0] == 0x28) {
         cpt.cam_data_ptr = mem_phys;
         cpt.cam_flags |= 0x200000;
@@ -134,7 +132,7 @@ int NvtiAtapiQnx::Command(const unsigned char *cdb, int cdblen, void *buf, unsig
     x11c = 0;
     res = devctlv(fd, 0xc0340c07, parts, parts, iov, iov, 0);
     if (!(res == 0 && cpt.cam_status == 1)) {
-        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
+
     int r;
     Check(&cpt, sense, &r, &x11c, 0);
     nv_trace_print(nv_trace_get(), 1, s_atapi_devctl_failed, res, cpt.cam_status);
