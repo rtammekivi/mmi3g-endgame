@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-regmove */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: memset=0x08045954 */
 typedef unsigned int size_t;
 extern "C" void *memset(void *s, int c, size_t n);
@@ -40,7 +40,7 @@ int fz_xparser::fz_resid_luma_8x8(short *c, int blk, int frame)
     int eq1 = 1, gt1 = 5;
     for (;;) {
         int lev;
-        if ((!fz_decision(this, 426 + eq1))) {
+        if (!fz_decision(this, 426 + eq1)) {
             lev = 0;
             eq1 += eq1 > 0 && eq1 < 4;
         } else {
@@ -65,7 +65,7 @@ int fz_xparser::fz_resid_luma_8x8(short *c, int blk, int frame)
             eq1 = 0;
             gt1 += gt1 <= 8;
         }
-        register int s __asm__("r9") = -fz_sign(this);
+        int s = -fz_sign(this);
         c[i] = (lev ^ s) + s + 1;
         do {
             if (--i < 0)

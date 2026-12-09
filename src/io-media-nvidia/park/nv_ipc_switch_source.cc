@@ -176,10 +176,10 @@ int NvIpcCap:: SwitchSource(void *in_, int *res)
     }
     c.x0 = off;
     __asm__ volatile ("" : : "r" (off));
-    c.changed = changed;
     c.src = st.busy;
-    c.x16 = off;
+    c.changed = changed;
     c.x20 = 1;
+    c.x16 = off;
     c.x24 = off;
     c.x28 = 1;
     c.x32 = 0;

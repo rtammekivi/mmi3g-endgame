@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-optimize-sibling-calls -fno-strict-aliasing -fno-defer-pop */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -fno-defer-pop */
 /* asmtree-syms: __udivdi3_i4=0x08045bac memcpy=0x0804524c */
 typedef unsigned u32;
 typedef unsigned long long u64;

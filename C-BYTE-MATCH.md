@@ -2592,6 +2592,15 @@ eleven io-media-nvidia drafts were 10-208 bytes short.
 When a greedy sweep stops, let it take a few plateau steps: accept the best variant that scores the same or up to
 four halfwords worse as long as its object is one not seen before (hash the function bytes), and keep the best
 seen. On io-media-nvidia drafts the greedy sweep had settled, that went on from 152 to 116, 141 to 118 and 204 to 172.
+Hard-register mutations widen a settled sweep: a `register T x_h __asm__("rN") = x;` copy of a pointer before one
+field access, a local's declaration made `register ... __asm__("rN")` in place of an asm use, a constant or member
+offset (`(int)&((T *)0)->f`) in a hard-register local right before the statement that uses it, with N over the
+registers the original function uses. The register name mostly steers allocation rather than fixing it. On the
+41-150 io-media-nvidia drafts with plateau steps they took 49 to 19, 78 to 29, 59 to 36 and 86 to 40.
+Each kept asm use, pin or `"+m"` laundering was the best choice when it was added, not necessarily after later
+changes: once a draft is close, retry dropping each one (`nv_h264_cabac_resid8.cc`: replacing a `"+m"`-laundered
+then r9-pinned `s` with a plain local went from 19 to 0). Keep statement swaps away from lines with `++`/`--`: two
+`*q++` declarations swap the bytes they read and still lower a count.
 A `-fno-*` flag an earlier flag sweep left in a draft can block the shape a later structural change needs: after
 any source sweep, drop each extra flag once more. Without `-fno-strict-aliasing` a vptr load can move above a store
 through an `unsigned *`. The original did that, so dropping the flag took io-media-nvidia `nv_vplay_span.cc` from 52
