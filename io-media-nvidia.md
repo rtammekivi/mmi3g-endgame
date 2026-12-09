@@ -2912,7 +2912,7 @@ layout, not stores on the other side of a call.
 - A sub-struct base (`this + 0x33c`) that the original recomputes after a call where ours keeps it live from the
   entry: each failure site is its own `return fail(...)` rather than a shared `goto fail` (`nv_vplay_load.cc`).
 - Parked in `park/`: `nv_vplay_find.cc`
-  (`FUN_08207440`, 140) and `nv_vplay_span.cc` (`FUN_08209340`, 94) (path loop register allocation; the original loads `ctl`'s vptr
+  (`FUN_08207440`, 140) and `nv_vplay_span.cc` (`FUN_08209340`, 84) (path loop register allocation; the original loads `ctl`'s vptr
   right after `ctl()`, which a C-style vtable local reproduces with the first 40 insns, but only in a single-exit form
   that is 16 halfwords short (116); with the separate `a == 5` return it is 183-188; the name
   builders are `void` and the check takes three arguments, as their definitions). h4: `e` is a `volatile`
@@ -2920,7 +2920,11 @@ layout, not stores on the other side of a call.
   the separate `a == 5` return gives the frame and the first 0x4e bytes (112); `*volatile` on `start` and `end` too
   gives 94 but loads `start` early. Left: the title and `a == 5` arms don't crossjump their `*start` and `*end`
   stores into the shared tails (the original reaches them with `start` in r2 and the sum in r1, and keeps `r15 + 64`
-  in r9 across the `a == 5` calls); `*end` spellings and dropping `-fno-strict-aliasing` don't move it. SjLj ctors and seven large functions are left in asm.
+  in r9 across the `a == 5` calls); `*end` spellings and dropping `-fno-strict-aliasing` don't move it. h5, 84 (a
+  576-variant sweep of the arm shapes): only `e` and `end` `volatile`, the `!d->title` arm first and each `*start +=`
+  with the length in a local first. Left: the original crossjumps both title arms into one `*start` store through
+  r2 (ours reloads `start` into r0 in the `!title` arm, so the stores already differ before regrename) and the
+  `a == 5` arm into the `*end` store; `*start = len + *start`, `*start += len()` and an `e - c` local are worse. SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
   `return 0` comes after the `try`/`catch`. Inside the `try` g++ expands the cleanup before the result move and the
