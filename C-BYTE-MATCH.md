@@ -2063,6 +2063,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   and then the call and tests of the loop head: `while (NV_SUCCEEDED(r = Sync()) && (code = p->code) != A &&
   code != B) { switch ... }`, which `expand_end_loop` rotates, with an `int` Skip (io-media-nvidia
   `nv_ps_stream_parse.cc`, 18 to 0; the replay is `out/wip/unpark-iom-h8/rnpsp.py`).
+  In SjLj C++ with an exception spec, a replay that needs an exit block renamed after the landing-pad and
+  `__cxa_call_unexpected` blocks means it sat behind the spec's failure code at rnreg time, where only loop.c puts
+  it: an in-loop `{ ...; return 0; }` block moved to the barrier after that code (`nv_pgci_pgc_offset.cc`, parked).
   `out/wip/unpark-iom-h9/rno.py` builds that replay from the `-da -dp` dumps of any single-function draft
   (flow2 RTL for liveness, rnreg for the chains, the insn uids for the original's picks) and sorts each differing
   chain into busy (a different register before regrename: fix local-alloc or reload, not the order), tick (an
