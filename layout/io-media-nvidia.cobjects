@@ -2156,6 +2156,7 @@
 08231e80 src/io-media-nvidia/nv_netdir_ctor.cc .gcc_except_table=0837e88c
 082329e0 src/io-media-nvidia/nv_conn_link.cc
 08232be0 src/io-media-nvidia/nv_conn_close.cc
+08232c20 src/io-media-nvidia/nv_conn_link_call.cc
 08232e20 src/io-media-nvidia/nv_conn_link_version.cc .gcc_except_table=0837e8c8
 08232fa0 src/io-media-nvidia/nv_conn_open.cc
 082330c0 src/io-media-nvidia/nv_conn_req.cc .gcc_except_table=0837e8d0

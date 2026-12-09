@@ -2704,10 +2704,10 @@ flag sweep after it moved none of the first four.
   The `std::basic_string<unsigned short>` wrappers include the SDK C++ headers and bind `_S_empty_rep_storage` to
   `d_083807e8` and `_Rep::_M_destroy` to `FUN_08063618` through explicit specializations plus `.set`, so no
   `.gnu.linkonce.b` copy is emitted.
-- Parked in `park/`: `nv_conn_link_call.cc` (call 0x8232c20 with
-  `-finline-functions`: `err` in r11 vs r0; appended to `nv_conn_link.cc` with that flag the other three stay
-  identical and the call scores 205 of 256: the inlined send's failure path follows its test in the original and the
-  success path in ours), `nv_ustr_lookup_vec.cc` (0x8238aa0, 167 of 752:
+- `nv_conn_link_call.cc` inlines `static inline` copies of attach and send; its send tests
+  `gw_failed(wait_write(...))` where the out-of-line send in `nv_conn_link.cc` needs `< 0` (each form puts the
+  other's failure block on the wrong side), and the first send's result is only tested, not kept in `err`.
+- Parked in `park/`: `nv_ustr_lookup_vec.cc` (0x8238aa0, 167 of 752:
   all three parameters `T *const` fix the prologue store order; left, the inlined string destructor after the
   `gx_fallback` return renames one step up from its first chain on (the `__gthread_active_p` flag in r6/r7/r11
   where the original has r5/r6/r7), every earlier pick matching, and `void`/`int` callee returns don't help).
