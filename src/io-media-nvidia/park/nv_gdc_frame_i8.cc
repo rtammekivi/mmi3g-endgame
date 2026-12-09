@@ -93,8 +93,8 @@ static inline int hd_clip(int v)
 
 void hd_frame_i8(hd_gdc *g)
 {
-    nv_blk8 pc[8];
     nv_blk8 p[8];
+    nv_blk8 pc[8];
     short b[16];
     short b8[64];
     int i, r, k, c;
@@ -130,9 +130,8 @@ void hd_frame_i8(hd_gdc *g)
             z[2] = 0;
         }
         for (k = 0; k < 4; k++) {
-            int y = (k >> 1) * 4;
-            __asm__ ("" : "+r" (y));
             int x = (k & 1) * 4;
+            int y = (k >> 1) * 4;
             if ((g->q.mb->ac[c] >> k) & 1) {
                 g->q.xf->scan4(g->q.slc->coefc[c * 4 + k], b, g->q.slc->lossless != 0);
                 g->q.xf->dequant4(b, g->q.pps->qpc[c], g->q.slc->scale4[c + 1]);

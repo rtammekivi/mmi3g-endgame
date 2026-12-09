@@ -82,7 +82,7 @@ void fy_residual_cavlc(fy_parser *p)
         if (!(c->sub.cur_flags->flags & 16) || !c->pps->cabac) {
             int bit = 1 << i8;
             for (i4 = 0; i4 < 4; i4++, n++) {
-                if (c->cbp & bit) {
+                if (__builtin_expect(c->cbp & bit, 0)) {
                     int r;
                     if (fy_part_pred(c->sub.cur->type, 0) == 5)
                         r = fy_residual(p, &c->sub.cur_res->coef4[n][1], 15, 1, n, 0);
@@ -91,7 +91,7 @@ void fy_residual_cavlc(fy_parser *p)
                     int nz = r != 0;
                     c->sub.cur_flags->nz8 |= nz << i8;
                     c->sub.cur_flags->nz4 |= nz << n;
-                    if (!c->pps->cabac && (c->sub.cur_flags->flags & 16))
+                    if (__builtin_expect(!c->pps->cabac && (c->sub.cur_flags->flags & 16), 1))
                         for (k = 0; k < 16; k++)
                             c->sub.cur_res->coef8[i8][k * 4 + i4] = c->sub.cur_res->coef4[n][k];
                 }
@@ -125,7 +125,7 @@ void fy_residual_cavlc(fy_parser *p)
                 int t = c->sub.cur_flags->cdc[k];
                 c->sub.cur_flags->cdc[k] = fy_residual(p, c->sub.cur_res->cdc[k], 4, 3, 0, k) ? t | 1 : t;
             }
-        if (__builtin_expect(c->cbp_c & 2, 0))
+        if (c->cbp_c & 2)
             for (k = 0; k < 2; k++)
                 for (b = 0; b < 4; b++)
                     c->sub.cur_flags->cac[k] |= fy_residual(p, &c->sub.cur_res->cac[k][b][1], 15, 4, b, k) << b;

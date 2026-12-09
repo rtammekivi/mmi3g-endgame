@@ -247,6 +247,7 @@ CNvVideoIpcThread::CNvVideoIpcThread(const NvVideoIpcCfg &cfg)
     m_if1 = nv_iface_get1();
     m_if3 = nv_iface_get3();
     m_if2 = nv_iface_get2();
+    __asm__ ("" : "+r" (m_if2));
     m_if2->Attach(m_cfg.g);
     nv_obj_b_create(&m_sink, 0);
     Start(0);

@@ -72,9 +72,9 @@ int nv_mpa_src_probe(NvMpaSrc *s)
     int r = nv_ev_seek(s->ev, io->data);
     if (NV_FAILED(r))
         return r;
+    unsigned long long pos = io->data;
     unsigned long long len = 0x8000;
     unsigned long long end = io->data + len;
-    unsigned long long pos = io->data;
     NvMpaHdr h;
     while (pos < end) {
         r = nv_mpa_sync(s, end - pos, &s->hdr);
@@ -84,6 +84,7 @@ int nv_mpa_src_probe(NvMpaSrc *s)
         if (NV_FAILED(r))
             return r;
         r = nv_ev_seek(s->ev, pos + s->hdr.f.len - 4);
+        __asm__ ("" : "+r" (r));
         if (NV_FAILED(r))
             return r;
         r = nv_mpa_sync(s, 4, &h);
@@ -104,7 +105,6 @@ int nv_mpa_src_probe(NvMpaSrc *s)
         return 0x80000010;
     unsigned long long got;
     r = nv_ev_read_at(s->ev, io->start, buf.p, s->hdr.f.len, &got);
-    __asm__ ("" : "+r" (r));
     if (NV_FAILED(r))
         return r;
     s->has_vbri = nv_mpa_vbri(s->vbri, &s->hdr, buf.p);

@@ -58,7 +58,7 @@ int gc_dpb_store(gc_dpb *d)
     int i;
     __asm__ volatile ("" : : "r" (i));
 
-    if (__builtin_expect(d->field, 1))
+    if (d->field)
         { gc_dpb_field_pair(d); }
     if (d->nal_type == 5 && d->no_output) {
         for (i = 0; i < d->count; i++)

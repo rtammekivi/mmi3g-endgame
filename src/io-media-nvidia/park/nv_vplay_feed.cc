@@ -140,6 +140,7 @@ int vp_rx::run()
         case 0:
         start:
             busy = 1;
+            __asm__ ("" : "+r" (busy));
             r = dev()->dec()->play(it.a);
             if (r)
                 goto err;
@@ -159,6 +160,7 @@ int vp_rx::run()
                 }
             }
             r = dev()->dec()->seek(it.a, it.b, it.c, it.f, it.g);
+            __asm__ ("" : "+r" (r));
             if (r == (int)0x80000012) {
                 f35c = 0;
                 continue;
@@ -199,7 +201,7 @@ int vp_rx::run()
             continue;
         case 4:
             f37c = it.d;
-            if (st.pos < 0 || st.pos > (int)last)
+            if (__builtin_expect(st.pos < 0 || st.pos > (int)last, 1))
                 f380 = 1;
             else
                 f380 = 0;
@@ -218,8 +220,8 @@ int vp_rx::run()
                 continue;
             }
             if (!f364) {
-                busy = 1;
                 prev = it;
+                busy = 1;
                 r = dev()->dec()->open(prev.c, prev.d, 0, f364);
                 if (r)
                     goto err;

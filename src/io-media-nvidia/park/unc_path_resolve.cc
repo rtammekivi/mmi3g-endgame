@@ -56,6 +56,7 @@ int unc_path_resolve(const nv_uni *in, nv_uni *const out, unsigned *addr)
                 *out = in->Mid(pos, (unsigned)-1);
             } else
                 ip = 0;
+            __asm__ ("" : "+r" (ip));
         }
         if (addr)
             *addr = ip;

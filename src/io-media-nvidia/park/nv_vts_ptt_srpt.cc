@@ -42,6 +42,7 @@ void vp_srpt::load(sr_stream *const p) throw(int)
 {
     unsigned off[100];
     n = p->u16();
+    __asm__ ("" : "+r" (n));
     p->skip(2);
     unsigned end = p->u32();
     if (n != 0) {

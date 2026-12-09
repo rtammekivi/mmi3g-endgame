@@ -1014,6 +1014,7 @@
 08122940 src/io-media-nvidia/nv_mpeg_ps_parser_restart.cc
 08124240 src/io-media-nvidia/nv_ps_parser_seek.cc
 08124460 src/io-media-nvidia/nv_ps_parser_get_pos.cc
+081244a0 src/io-media-nvidia/nv_ps_parser_get_buffer.cc
 08124600 src/io-media-nvidia/nv_ps_parser_put.cc
 081247e0 src/io-media-nvidia/nv_ps_parser_remove_video.cc
 081248e0 src/io-media-nvidia/nv_ps_parser_add_video.cc

@@ -540,6 +540,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   i; }; z[k] = Z();` through a cast of the buffer): the struct's alias set holds its members' sets, the zeros still
   go out as `r10`/`r9` DImode pairs (io-media-nvidia `nedl_worker_idle.cc`). Union members and `may_alias` stay in
   alias set 0 like `memset`.
+  A block behind a `memset` keeps all its memory ops in RTL order, so regrename's closing order for chains that
+  end at stores is fixed too; a register pick that needs another closing order there has to come from the
+  pre-rename registers (which chains are live or own which register), not from statement order
+  (io-media-nvidia `nv_ps_stream_audio.cc`).
+- **Zero-extension high word in r0 early**: an `add rB,rA; mov.l @rA` address where ours uses `@(r0,rA)` can
+  mean r0 already holds a value set before the load. Expand sets a zero-extension's high word after the low
+  load, so `t |= x` with a 32-bit `x` cannot put the zero there (io-media-nvidia `nvma_vip_next.cc`).
 - **Frame access ordered behind a store through the parameter**: a frame slot load or store the original keeps
   after a store through the incoming pointer (`h->pollCpas = 0;` then the spilled counters), where ours schedules
   it first, means the pointer is a local copy of the parameter: `int f(struct X *d, ...) { struct X *h = d;`. The
@@ -602,6 +609,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Stored field reused without a reload**: a 64-bit sum whose operand is still in the registers it was just stored
   from, where ours reloads it from the source object (same type, so the store may alias), adds the member just
   written: `m_pos = p->pos; ... m_end = m_pos + p->size;` (io-media-nvidia `nv_asf_src_data.cc`).
+- **One register for two values in a block gives their source order**: regrename runs before sched2, so when the
+  original reuses a register (`mov #1,r4; ... addc r4,r2; ... sts macl,r4`: a `seq++`'s 1, then `&bufs[i]`), the
+  first value's last use preceded the second's definition in the source, however far sched2 moved them apart.
+  `rno.py` shows it as "orig reg busy" on the later chain. Move the later computation below the earlier
+  statement. If that pushes a DImode temporary into `r7:r8` in local-alloc and shifts global, name the 64-bit
+  temporary (`long long q = seq++; ... b->seq = q;`) so it stays short; a two-move statement sweep then finished
+  `nv_ps_parser_get_buffer.cc` (34 to 0).
 - **64-bit value from two words with `or` against zero** (`mov #0`, then `or` per half): build it in steps,
   `unsigned long long t = f->hi; t <<= 32; t |= f->lo;`; the one-expression `(u64)hi << 32 | lo` schedules the halves
   differently (io-media-nvidia `nvma_layer_flush.cc`, 65 to 7).
@@ -3144,6 +3158,19 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (iov)->iov_len = (len))`. Each store's address then stays a frame offset that the SH legitimiser splits into a
   64-aligned base and a displacement, and cse shares that base with other locals near it (`sense[12]`).
   io-media-nvidia `nvti_atapi_command.cc`: 119 to 81 halfwords, 52 with the pins the old shape had needed dropped.
+- **An indexed load with the index in r0** (`shll2 r0; mov.l @(8,r5),r7; mov.l @(r0,r7),r4`) where ours loads the
+  base into r0 or adds the two (`add r5,r4; mov.l @r4`): regclass gives the index operand `R0_REGS` only when the
+  other operand is marked as a pointer. Read the array pointer into a pointer local first (`T **pids = m_pids; if
+  (pids[i]) { T *f = pids[i]; f->Call(); }`); `m_pids[i]` written directly, `*(i + m_pids)` or `i[m_pids]` don't
+  change it (io-media-nvidia `nv_ts_parser_input.cc`).
+- **Post-increment byte loads** (`mov.b @r2+` four times) where ours has `mov.b @r2; add #3,r2; ...; add #-3,r2`:
+  the expressions read the bytes out of address order. Compute the values in the order of their bytes (`b = (p[1] <<
+  8) + p[2];` before `c = (p[3] << 8) + p[4];`), and the loads become one walking chain (`nv_ts_parser_input.cc`'s
+  PTS read, 83 to 68 normalized lines).
+- **A `bt` straight to the loop tail** for a skip arm (`if (bad) { n -= 188; p += 188; continue; }`) where ours
+  branches to a `bra` trampoline: our copy of the tail's two statements crossjumps into the real tail only partly,
+  because reload gave the copies other registers. Write the arm as `goto next;` to a label before the one tail
+  (`nv_ts_parser_input.cc`, 349 to 319 ld.py lines with the pointer local above).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
@@ -3607,3 +3634,11 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **Loop-invariant loads hoisted ahead of a loop whose body reads them conditionally** come from locals read before
   the loop; when the copies of the parameters (`mov rT,r5`, a spilled `tm`) also show, the loop and what follows
   it are an inline helper, forced with `__attribute__((always_inline))` when it is too big for GCC 3.3's limit.
+- **Move mutations alongside swaps**: an adjacent-swap sweep stops when a statement must pass several neighbours and
+  every step on the way scores worse. A mutation that moves one statement to each other position in its run (same
+  indent, no calls, neither statement writing what another reads) finds those: io-media-nvidia
+  `nv_ps_stream_pes.cc`'s clearing stores with `x138 = 0` last of four (248 to 234 ld.py lines),
+  `nv_ts_parser_input.cc`'s `m_x3c = 0` after `m_started = 1` and two declarations moved down (319 to 222). Keep
+  swaps and moves inside function bodies: a swap of two struct members scored 10 lines better and changed the layout
+  another unit fills (`nv_asf_src_ext_stream.cc`). `out/wip/unpark-hp12/gsw.py` runs swaps, moves, operand flips,
+  expects, launders and `int`/`long`/`unsigned` declaration types greedily with plateau steps.
