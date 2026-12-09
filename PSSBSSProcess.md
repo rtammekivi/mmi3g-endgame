@@ -1148,34 +1148,6 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   Left: ours is 64 bytes longer and keeps fewer values spilled (frame and register allocation not yet aligned,
   `handle` r11 against r13).
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-- obex_l2Event (081e7508, the obex link manager's L2CAP event handler, C in out/wip/a2s/obex_l2Event.c; it needs
-  `unsigned short f84` after `f7c` in `struct obex_link`): 98 lines in a text diff of 652 halfwords. Established:
-  the cases are in source order 4, 6, 14, 7, 27, 5, 24, 16, 15, 19, 18, 9, 99; the list head is the constant
-  `(char *)&obex_mgr + 16`, not `&obex_mgr.links` (base register plus 16) or `obex_links` (cse can't relate it to
-  `ev->reg`); the loops load `next` before the end test (`l = head->next, next = l->next`); case 4 keeps `ev->reg`
-  in `l` and uses `obex_mgr` by name (cse turns it into `l`); case 9's `f0c != 0` arm is the `else`; case 99 tests
-  a `d = ev->dev` local and ends `if (p == LINKS) p = 0;`. Left: the original keeps `f` (r10) live through cases
-  4, 6, 27 and 24, so `next` takes r11 and case 24's result r8; ours reuses r10 for them. Making `r` a function
-  local (out/wip/a2s/obex_l2Event_r.c) gives `next` r11 but swaps `ev`/`f` (r9/r10). Declaration orders, `f`
-  types and updates, `f` passed to the case-4/6 callbacks, and an asm use of `ev` at every statement don't fix it.
-  The original also has four sibcall epilogues (timerStart+bt_scoReject, linkEvent, linkRearm, devUnpark+devResume)
-  where ours crossjumps them into two (all are `sibcalli`, result unused); `return f(...)`, int and void return
-  types and the crossjump params don't split them.
-  Rescored (unpark-pss-b8, out/wip/unpark-pss-b8 with its obexlink.h): 49 aligned lines of 598.
-  Retry (unpark-pss-b9, out/wip/unpark-pss-b9/l2g.c): `__attribute__((renesas))` on obex_linkEvent (its `unsigned
-  char` argument then leaves the call usage HImode) keeps the timerStart sibcall epilogue apart: 40. A greedy search
-  of empty asm uses then gets 17 (`f` at the top and after case 7, `next` after case 5's linkEvent: an uninitialised
-  use makes `next` live from the entry, so it conflicts with `f` and takes r11); the case 5 use also turns two
-  sibcalls into calls, so the real source has some other reason for `next` to conflict with `f`.
-  Retry (unpark-pss-b10, out/wip/unpark-pss-b10/l2h.c): case 9's `obex_linkSetup(...) == 2` leaves the loop (`if (r
-  == 2) break;`, the original's `bt` goes to the epilogue), which the address-normalising diff hid; it changes no
-  allocation (still 40 without the asm uses, 17 with them). Uses of `f` after
-  the case 4/6/27 loops are 39-49, passing `f` to their callbacks 77.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) on l2h.c changes
-  nothing (17 aligned lines).
-  Retry (unpark-pss-b18): removing any one of l2g.c's/l2h.c's three asm uses is worse (34-47 aligned lines).
-  Retry (unpark-pss-b32): every callee's return type swapped (`void`, `int`, `char *`, `unsigned char`,
-  `short`; out/wip/unpark-pss-b32/rtsw.py) stays at 17.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
