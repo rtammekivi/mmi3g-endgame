@@ -1401,6 +1401,11 @@ static __inline__ void PDI_SkipBlankLines(char *buf, int fill, char **pos, int *
                     *len = fill - i;
                 }
                 switch (buf[i]) {
+                case '\t':
+                case ' ':
+                    if (nl == 0)
+                        ws++;
+                    break;
                 case '\n':
                     if (cr == 1) {
                         nl++;
@@ -1410,11 +1415,6 @@ static __inline__ void PDI_SkipBlankLines(char *buf, int fill, char **pos, int *
                     break;
                 case '\r':
                     cr++;
-                    break;
-                case '\t':
-                case ' ':
-                    if (nl == 0)
-                        ws++;
                     break;
                 default:
                     other++;
@@ -1470,14 +1470,6 @@ static __inline__ int PDI_ScanGroup(char *p, int n, char **group, int *grouplen,
             cr = 1;
             (*grouplen)++;
             break;
-        case '.':
-            *pos = p + i;
-            *len = n - i;
-            return 0;
-        case ':':
-            *grouplen = 0;
-            *group = NULL;
-            return 0;
         case ' ':
         case '\t':
             if (nl == 1) {
@@ -1498,6 +1490,14 @@ static __inline__ int PDI_ScanGroup(char *p, int n, char **group, int *grouplen,
                     wait = 2;
             }
             break;
+        case ':':
+            *grouplen = 0;
+            *group = NULL;
+            return 0;
+        case '.':
+            *pos = p + i;
+            *len = n - i;
+            return 0;
         default:
             cr = 0;
             ws = 0;
@@ -1548,27 +1548,10 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
     *len = n;
     for (i = 0; n > i; i++) {
         switch (p[i]) {
-        case ' ':
-        case '\t':
-            if (lines == 1) {
-                lines = 0;
-                ws++;
-            }
-            (*namelen)++;
-            break;
         case '\\':
             esc = 1;
             (*namelen)++;
             break;
-        case ':':
-        case ';':
-            if (esc != 0) {
-                (*namelen)++;
-                break;
-            }
-            *pos = p + i;
-            *len = n - i;
-            return 0;
         case '\r':
             cr = 1;
             (*namelen)++;
@@ -1595,6 +1578,23 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
                 wait = 1;
             }
             break;
+        case ' ':
+        case '\t':
+            if (lines == 1) {
+                lines = 0;
+                ws++;
+            }
+            (*namelen)++;
+            break;
+        case ':':
+        case ';':
+            if (esc != 0) {
+                (*namelen)++;
+                break;
+            }
+            *pos = p + i;
+            *len = n - i;
+            return 0;
         default:
             cr = 0;
             nl = 0;
@@ -1883,50 +1883,69 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
 
 static __inline__ int PDI_NextParam(char *p, int n, char *last)
 {
+    int ret;
     int i = 0;
     int lines = 0;
     int semis = 0;
     int colons = 0;
     unsigned int esc = 0;
-    char c;
+    int cr = 0;
 
-    if (p == NULL || n < 0)
-        return -2;
-    while (n > i) {
-        c = p[i];
-        switch (c) {
-        case ':':
-            if (esc == 0) {
-                colons++;
-                *last = c;
+    ret = -2;
+    if (p == NULL) {
+    } else if (n < 0) {
+    } else {
+        ret = -1;
+        while (n > i) {
+            switch (p[i]) {
+            case '\\':
+                esc++;
+                break;
+            case '\r':
+                if (esc == 0)
+                    cr = 1;
+                break;
+            case '\n':
+                if (i != 0) {
+                    if (cr == 1) {
+                        lines++;
+                        cr = 0;
+                    } else {
+                        lines++;
+                        cr = 0;
+                    }
+                }
+                break;
+            case ';':
+                if (esc == 0) {
+                    semis++;
+                    *last = p[i];
+                }
+                break;
+            case ':':
+                if (esc == 0) {
+                    colons++;
+                    *last = p[i];
+                }
+                break;
             }
-            break;
-        case ';':
-            if (esc == 0) {
-                semis++;
-                *last = c;
+            if (p[i] != '\\')
+                esc = 0;
+            if (semis == 1) {
+                ret = 0;
+                break;
             }
-            break;
-        case '\\':
-            esc++;
-            break;
-        case '\n':
-            if (i != 0)
-                lines++;
-            break;
-        }
-        if (p[i] != '\\')
-            esc = 0;
-        if (semis == 1)
-            return 0;
-        i++;
-        if (colons == 1) {
-            if (lines > 0)
-                return 0;
-            return 2;
+            i++;
+            if (colons == 1) {
+                if (lines > 0)
+                    ret = 0;
+                else
+                    ret = 2;
+                break;
+            }
         }
     }
-    return -1;
+    return ret;
 }
 
 static __inline__ int PDI_ScanValue(char *p, int n, char **text, int *textlen, char **pos, int *len)

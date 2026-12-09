@@ -194,12 +194,20 @@
   if (c == '\t') {} else break;`. Left: `ScanGroup`'s final `nl` test still if-converts (`nl` in a slot, the
   original's `r4`; a `ret = -1` variable branches but spills it, 2527); its loop bottom is `bf.s` out with a `bra`
   back where the original has `bt.s` back. `SkipBlankLines`' `other > 0` break block is moved before the loop in ours
-  (`return`, `!= 0`, `else if`, or `other == 0` in the loop condition: none keep it inline). `NextParam` in the
-  original has a `'\r'` case setting a dead register (`if (esc == 0) x = 1;`, `x = 0` with `lines++`), keeps `p[i]`
-  as a spilled byte (`mov.b` to a slot, `exts.b` for the switch) and tests `p == NULL`/`n < 0` with branches into
-  one `ret = -2` block, with its loop unrotated (top test, `bra` back) and `semis`/`colons` exits setting `ret`;
-  rewrites to that shape (`ret` variable, `for (;;)` with the test inside, a `cr` variable, `switch (p[i])`) score
-  2506-2532: GCC deletes `cr`.
+  (`return`, `!= 0`, `else if`, or `other == 0` in the loop condition: none keep it inline).
+  Now 2584, frame `0x150` as the original: the two missing slots were `NextParam`'s, its `last` pointer (`0xec`)
+  and the byte at `0x14c`, which is `p[i]` as a QImode temporary (`switch (p[i])`, `*last = p[i]`; a `char c`
+  local is promoted to SImode and shared `i`'s word slot). Its dead `cr` is `case '\r': if (esc == 0) cr = 1;` and
+  `case '\n': if (i != 0) { if (cr == 1) { lines++; cr = 0; } else { lines++; cr = 0; } }`: flow keeps `cr`, and
+  flow2's crossjump drops the test once both arms got the same registers. `NextParam` is now `ret = -2; if (p ==
+  NULL) {} else if (n < 0) {} else { ret = -1; while (n > i) {...} }` with exits setting `ret` and its cases in the
+  order `'\\'`, `'\r'`, `'\n'`, `';'`, `':'` (bodies are emitted in source order), which gives the original's loop
+  exactly (every register); left there is the entry, where the original sets `ret = -1` first and jumps from both
+  tests to one `ret = -2` block (`ret = -1` first in any form moves `ret` from `r8` and shifts the loop's registers).
+  Case orders from the original's body layout also gained in `ScanName` (`'\\'`, `'\r'`, `'\n'`, `' '`, `':'`),
+  `ScanGroup` (`'\r'`, `' '`, `'\n'`, `':'`, `'.'`) and `SkipBlankLines` (`'\t'`, `'\n'`, `'\r'`).
+  The original's `PDI_NewNode` failure in `ScanLine` jumps back to a `return -2` block right after the argument
+  checks (`0x2502`); ours has no such block.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
