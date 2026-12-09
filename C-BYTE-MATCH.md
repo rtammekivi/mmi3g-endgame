@@ -2485,6 +2485,17 @@ near its limit of declaration and parameter-order sweeps it still finds a few ha
   member conflicts with every type in the union, where a cast to a plain struct view (`((struct put *)pkt)->meta`)
   conflicts only with its own field type, and pointer fields of different types (`void *` against `char *`) don't
   conflict. Sweep the field types and statement orders together (smlc_ItemCreate).
+  Stores through a pointer local have no decl MEM_EXPR, so only their type separates them: two zero words written
+  `int *rf = &c->req; rf[0] = 0; rf[1] = 0;` conflict with `c->inuse = 0` (an `int` field) and sched2 then issues
+  that store ahead of the `c->state` byte; as the request's list pointers (`void **q = c->req.dl;`) they don't, and
+  the byte goes first like the original (sppch_init).
+- **A table filled by `memcpy` and then patched**: model it as an array of its element struct (`attrs[1].val = a;
+  attrs[6].val = b;` for an 84-byte SDP list of seven 12-byte entries, its count 7 stored next). A pad-based struct
+  with named pointer fields lets sched2 move the patches past the record's byte store; raw `*(T **)(buf + 16)`
+  casts keep the source order but lose the shared `@(disp,base)` addresses (sppch_init).
+- **`cmp/hs len,K; bt` where ours has `cmp/hi K,len; bf`**: the SH branch expanders turn any test of a register
+  against a constant into GTU with `bt`/`bf`; the GEU form needs a non-constant operand at expand time, a local
+  `unsigned int max = 0x1001; ... else if (max < len)` (sDA_BssOppWrite_callDataComposeFunc).
 - **A shared tail store the original keeps in each case** (`bra end; mov.w r1,@r2` where ours jumps onto another
   case's identical store): crossjumping runs before sched2, so a case that ends with another statement in the source
   (`list = &pkt->alert.list;` after the store) does not match, and sched2 then moves that statement up again

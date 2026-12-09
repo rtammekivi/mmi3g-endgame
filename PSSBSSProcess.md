@@ -250,9 +250,14 @@ gcse_main never runs (no `-dG` dump).
 Round b26 (scripts in out/wip/unpark-pss-b26: `flip.py` swaps the arms of each `if`/`else`, `tern.py` splits each
 `x = c ? a : b;` into an `if`/`else`, one change per variant) ran over the 3.4 drafts from sChat_Run to the end of
 this list (136 variants). Gains: sppch_chEvent 93 to 91, DataBase_AddPhonebookEntries 123 to 122; none for the
-others. Not retried this round: MD5Transform (one basic block), sppch_init (no draft), the 2.95 io-char drafts
+others. Not retried this round: MD5Transform (one basic block), sppch_init (no draft, now in C), the 2.95 io-char drafts
 (tti_canon, io_write, tti_edit), sVCardDyn_PDIParser_PropertyCallback and SMS_GcfMsgMgr_Call_DownloadCB (not
 written), sml_SetCredData and the `add #-8` trio.
+Round b27 (scripts in out/wip/unpark-pss-b27: `allgen.py` puts one `__asm__ ("" : : "r" (v))` use of every parameter
+and local after every statement of every function in a draft, `runman.sh` scores a manifest, `greedy.sh` moves one
+statement at a time) swept the 3.4 drafts from sChat_Run on. No gain for smltObex_Event, Psc_Process (all its inline
+phases), Psc_UrcPpbl, SermuxLink_RecvCtrl, _dss_io_write, obex_srvAddHeader, sSMS_CreateDevice and
+Psc_FrameReadAck; gains are noted per entry.
 
 Round a29 (out/wip/unpark-pss-a29: lt.py, greedy.py over list.txt) swept `long`/`int` and an enum on every integer
 declaration of every draft from the start of this list to bt_scoConnRequest (fields read or stored, locals,
@@ -852,6 +857,8 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   Dec80 call (114-136), and `-fno-rerun-cse-after-loop` with the cse path flags (33-86) do not beat 33.
   Retry (unpark-pss-b24): the three strncmp results and Dec80's strstr result in block-locals, and Dec81's `out`
   copied between the `in`/`out` null tests (all 32 combinations) stay at 33.
+  Retry (unpark-pss-b27): one-use sweeps over every variable of the draft and its three helpers: only `ret` after
+  Mds_Dec81's last store moves it (33 to 30).
 - SieHfp_UrcCpin (08189f54, C in out/wip/unpark-pss-b20/SieHfp_UrcCpin.c): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
@@ -908,6 +915,9 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   `f[0x209]` gives the match arm's order but breaks its own).
   Retry (unpark-pss-b26): the arms as an inline `Psc_AckSet(ack, f, ok[, st])` (13-38), the match arm's stores through
   `ret` (`ret = f; ret[0x209] = 1;`, 7) and `f` assigned after the declarations (5) do not reorder the arm.
+  Retry (unpark-pss-b27): one-use sweeps of `c`, `d`, `done`, `f` (`"r"` and `"X"`), `ret` and `type` stay at 5.
+  sched2 gives `mov r14,r2` priority 4 and `mov #4,r1` 3 because both chains end in the same `ack[2]` store and
+  only the address chain has the `add #6`, so no extra store in the arm can tie them.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
@@ -960,19 +970,14 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   there): 950 to 673 (r7/r12 pairs on `a` in rounds 3/4), then flat.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): removing any one of g_md5.c's four dummies is equal or worse (618-687).
-- sppch_init (081e81ac, C in out/wip/pss-high10 with its sppch.h diff): 166/266, structure right (`ret = 11; goto
-  out`, a shared `fail: ret = 1`, `dl_init` inline, an `rf` pointer for the two zeroed words). Left is the channel
-  loop's allocation: ours keeps `&sppch` in a callee-saved register that cse shares with the code after the loop,
-  so the rfEvent address is rematerialised; the original loads `&sppch` into the base register (`add r4,r8`), keeps
-  rfEvent in r12 and reloads `&sppch` after the loop. A `c` pointer, `break` with a test after the loop, an inline
-  loop helper, a function-pointer local and do/while don't fix it.
-  The out/wip/pss-high10 draft is gone.
 - DA_vcExport_Encode_strcat (080be534, C in out/wip): the original spills `ret` and `max` to frame slots and saves
   r12/r13 without using them. `volatile` ret/max gives the frame but not the r12/r13 saves, and swaps dst/src.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing;
   `if (room != 0) if (room > slen)` and `slen < room` are 20-25 aligned lines.
   Retry (unpark-pss-b25): an asm clobbering r12/r13 gives the saves (16-17 aligned lines with `volatile`
   ret/max); dst/src stay swapped, also with parameter copies in either order.
+  Retry (unpark-pss-b27): an asm use of `dst` at the head of the final `else` is 15 aligned lines (r12/r13 still
+  unsaved); no other variable or position helps.
 - sDA_BssOppWrite_callDataComposeFunc (080bbde8, C in out/wip/pssl3, 57 halfwords): register allocation only; the
   `ret`, first-list and second-list locals rotate through r9/r10/r11 against the original. Retry (out/wip/unpark-pss-b):
   without the draft's `asm ("" : "+r" (da))` it is 32 aligned lines: ours then keeps `da + 64` in r13 and spills
@@ -987,6 +992,12 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
   without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
   Retry (unpark-pss-b25): `!(0x1001 >= len)`, `len < 0x1002 ? 0 : 1`, `(int)len` and a signed `len` stay at 24.
+  Retry (unpark-pss-b27, out/wip/unpark-pss-b27): the length test as `max < len` with a local `unsigned int max =
+  0x1001` gives the original's `cmp/hs; bt` (20); with the statements before the first append ordered `handle`,
+  `len = 0`, `srcLen`, `coded`, `codec`, `more` it is 15 (`sda6.c`, best of all 720 orders). An asm-use sweep finds
+  any asm after `codec = da->codec` flips the allocation (6, `sda5.c`): the volatile asm flushes cse's table, so the
+  `da + 64` base is not shared with the encode calls; left is the barrier keeping the `handle`/`codec` loads apart
+  from the strlen setup.
 - RingBuf_Write (08051bb8, 456 bytes, C in out/wip/pss-r1/RingBuf_Write.c): 136 of 232 halfwords. The original
   keeps `src`, `n`, `ret` and the write offset in frame slots and holds `n` (memcpy) or the wrapped length (memmove)
   in r10 across the first of the two split copies, subtracting the first part after the call. Written plainly
@@ -1049,7 +1060,10 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
 - SMS_GcfMsgMgr_Call_DownloadCB (080931d0-08093778, 0x5a8 bytes, frame 0x218): one function with sSMS_Download and
   the sSMS_ProcessDownload state machine inlined; `bodies` splits it at 080932fa, 08093518, 080935a0, 080936b4 and
-  08093710. Not started.
+  08093710. First draft (unpark-pss-b27, out/wip/unpark-pss-b27/SMS_GcfMsgMgr_Call_DownloadCB.c, from Ghidra and the
+  SwitchStatusCB shape): 150 aligned lines, same size, with the CreateDevice test written `if (ret != 1) error; else
+  {...}`; the control flow up to the download loop matches, the rest is register allocation (the original keeps the
+  download state in r13, ours on the stack). sSMS_Download takes `(m, count, storages, &results)` (the count is loaded first).
 - SermuxLink_RecvCtrl (0815df0c, C in out/wip/pss-high6, 76 halfwords): the control-frame handler (`type` 0x63, 0x0f
   and 0xef switch, a `switch (ctrl)` for 0x2f/0x43 inside 0x63). Same instructions; cross-jumping keeps the first
   `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
@@ -1108,6 +1122,7 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   there): 86 to 56 (r4 pairs on `d` and `v`), then flat.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): removing any one of g_gpi.c's three dummies is worse (38-44 aligned lines against 36).
+  Retry (unpark-pss-b27): asm-use sweep, a use of `best` after line 51 gets 41 to 38.
 - sSMS_CreateDevice (0809148c, C in out/wip/pss-mid12, 115 halfwords): control flow matches (`storage <= 3` with the
   unknown-storage error in the `else` at the end, `storage == 1 || storage == 2` range test); the original spills
   `storage` and keeps the SmsStorage_toStr result `e` in r13 for `dev.name[63] = 0`, ours the reverse. In `.lreg`
@@ -1138,6 +1153,11 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   1) & (storage <= 3)`, `ret == 1 && storage < 4` or `!= 4` (10, `_bitand.c`); `storage <= 3 && ret == 1` 11. Moving
   the switch-state block after the `storage <= 3` if/else (32), `!(storage > 3)` (27) and `storage != 1 && ret == 1`
   (32) do not.
+  Retry (unpark-pss-b27): the `.lreg`/`.greg` dumps show three pseudos for r12/r13: `storage` (7 refs over 91
+  insns, 0.154), the `&storageStr` base (4/60, 0.133) and `e` (3/26, 0.115); the original spills `storage`, so it
+  ranks last. The `"X"` use works by stretching `storage` to 125 insns (regmove can no longer fold the range test's
+  `storage - 1` into it). A fifth `e` reference instead pushes the `&storageStr` base out (44); `__builtin_expect` on
+  the `e` test changes nothing (`-Os` frequencies are flat). One-use sweeps of `e`, `ret` and `sw` stay at 27.
 - _dss_io_write (080bd1a8, C in out/wip/pss-mid14): two instructions. The arms are `s->mode == N && (fbusCmd = buf)
   != 0` (the assignment keeps fold from making `&&` bitwise) and `busy = 1` is the jump-equivalence register. The
   original loads the fbus callback's context from `s + 0xfc` with its own `mov.w` (ours `add #4` from the callback's
@@ -1165,6 +1185,8 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   Retry (unpark-pss-b18): removing either g_cancel.c dummy or its `-fno-delete-null-pointer-checks` is worse
   (46-53 aligned lines against 45).
   Retry (unpark-pss-b25): `arg` cast at each use instead of the `ctx` local is unchanged (51 aligned lines).
+  Retry (unpark-pss-b27): asm-use sweep, one use of `arg` after line 99 of the pss-mid14 draft gets 60 to 42 aligned
+  lines; no natural form found.
 - sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
   the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the crdser
   call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours r10, r9,
@@ -1177,6 +1199,8 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   Retry (unpark-pss-b23): 92 aligned lines with `-fno-strength-reduce`; no new shapes tried.
   Retry (unpark-pss-b24): every `if (crdser_x(...) != k)` with the result in a block-local first (all, each alone,
   all but each) stays at 92; `default:` first (111), `return -1` (92), `case 6:` with it (92).
+  Retry (unpark-pss-b27): asm-use sweep, the use of `ret` before case 1's ctlOff is still the best single use (104 to
+  69 aligned lines on the current draft).
 - obsrv_event (0820f0f4, the OBEX server event handler, C in out/wip/btprof, 864 of 852 halfwords, ~270
   register-exact ops off): the outer switch on `ev->type`, its case order (2, 4, 9, 10, 11, 12, 14, 3, 5) and the
   inner switches match. `p` is a local because `obsrv_destroy(&p)` takes its address. Uses its own `struct obsrv_e`
@@ -1224,6 +1248,10 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   declaration orders tried.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b25): `arg` cast at each use instead of the `ctx` local is 70 aligned lines against 68.
+  Retry (unpark-pss-b27, out/wip/unpark-pss-b27/SMS_GcfMsgMgr_Call_GetPropertiesCB.c): the read-list loop as `for
+  (...) if (match) break; if (j < numRead) p->accessType = 1;` gets 68 to 25 aligned lines (an asm use of `j` before
+  its `break` gives 26); the same shape on the write loop, `j = numRead` instead of `break`, a `p->accessType == 0`
+  loop condition and swapped compares are worse.
 - Psc_Process (0818778c, C in out/wip/pss-psc and out/wip/pss-park1): one block of 6 instructions, the rest of the 2.2 KB matches. Five
   inlined phases (HandleReq, ReadFrame with HandleLine/FindUrc/HandleInfo, Poll, Sequence with NextPhase). Before
   the URC loop the original computes `&handler` straight into r10 (`mov.w 0x2e8,r10; add r14,r10`) and loads the
@@ -1306,6 +1334,7 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   Retry (unpark-pss-b25): rescored at 85 aligned lines; the case 50 frame (8) is still the first difference.
   Retry (unpark-pss-b26): with plain flags the `e->local != 0` arms flipped are 91 against 93
   (out/wip/unpark-pss-b26/sppch_chEvent.c).
+  Retry (unpark-pss-b27): asm-use sweep, a use of `e` after line 158 gets 91 to 78 aligned lines.
 - StarRec_utf8vsnprintf (080fc834, C in out/wip/pss-r3b, 152 of 588 halfwords with `--param max-cse-path-length=3`):
   the control flow, frame (`fmt` and `size` as address-taken local copies of the parameters at @0/@4, `start` @8
   assigned after the `size == 0` test, `go` @12) and the `c`/`s` helpers match. Left: register allocation of the main
@@ -1317,6 +1346,8 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   Retry (unpark-pss-b18): without `max-cse-path-length=3` it is 81 aligned lines against 82 but 204 halfwords
   against 152, so the flag stays.
   Retry (unpark-pss-b26): a one-asm-use sweep of `left` and `pad` over every statement is 81 at best.
+  Retry (unpark-pss-b27): asm-use sweep, a use of `p` inside the `%d` helper's digit loop (`sPutInt`, after `*p-- =
+  ...`) gets 82 to 48 aligned lines; RingBuf_Write, DataBase_AddPhonebookEntries and obex_l2Event got nothing.
 - DataBase_AddPhonebookEntries (080ac2c0, C in out/wip/pss-r2b, 434 of 464 halfwords): the inserts loop of 7
   GCFStrArray_Get calls per entry and `INSERT INTO` per row. Control flow and the stack layout (address-taken
   `n`, `ncol`, `err`, `table`, `nrow`, then `s0`..`s6` as separate scalars, not an array) match; `ret` is spilled to the
@@ -1355,6 +1386,7 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   bt_nameRequest and the slot malloc (32 combinations, 59-60) do not spill it.
   Retry (unpark-pss-b25): a malloc function-pointer local in the slot inline (declared before or after the slot
   pointer, with or without the `name` pin) and `s = bt_getSlots()` in the loop header stay at 59-60.
+  Retry (unpark-pss-b27): asm-use sweep, a use of `pin` after line 256 gets 59 to 55 aligned lines.
 - dproto_ParseNode (080af39c, C in out/wip/pss-r2c/dproto_ParseNode.c, 944 against 942 halfwords, ~209
   register-insensitive opcode lines): the vCard line parser called by dproto_Parse, with four inlined scanners (group,
   name, value, quoted-printable value) of the shape `(data, len, &out, &outLen, rest, restLen)`. These match the
@@ -1387,3 +1419,5 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   block takes 205 to 180 aligned lines (out/wip/unpark-pss-b26/MtagPlugin_Exec_use.c), so that `ret` is a reference
   short there. `ret == 0 &&` before the InsertPhonebook or the ObjectExists test (205, 269) does not add it; the
   MtagPlugin_Start shape (`began` flag, commit/rollback after an `end:` label) is untried.
+  Retry (unpark-pss-b27): `ret = 0;` at the top of the BEGIN-success block is 205, and `ret` left uninitialised with
+  that assignment 218.
