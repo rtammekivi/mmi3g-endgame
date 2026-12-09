@@ -995,6 +995,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after the loop body's `bra` back to the top, where ours branches over an inline `bra exit; mov #4` at the last
   test, come from the last test written as `if (i < *len) out[i++] = lo; else return 4;`: its `else` block is laid
   out after the loop body and the other `return 4`s crossjump into it (bt_utf8ToUtf16).
+- **Counter decremented at the loop head**: a loop whose `else` arm ends `bra L` with `L` an `add #-1,rI` right
+  before the loop test, fallen into from `mov rN,rI` (`i = n - 1`), is `i--` written last in that arm
+  (`off += len + 8; i--;`), crossjumped with the initialiser's decrement; `i--` first keeps them apart
+  (AT_ParamString). A local that cse uses as a register for `-1` or `0` is a spilled pseudo the original reloads
+  (`negc` with `@(20,r14)` holding `id = -1`, AT_Parse).
 - **Constants loaded in an interleaved order**: two narrowed sums whose constants the original loads in the order
   `0x3ff, 0xd800, 0xdc00` (the `and` of one between the parts of the other) are `int` partial sums added into the
   `short` results afterwards: `h = a + b; l = cp & 0x3ff; hi = h + 0xd800; lo = l + 0xdc00;`. One expression per
