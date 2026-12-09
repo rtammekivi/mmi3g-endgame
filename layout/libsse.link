@@ -43,7 +43,10 @@ object field_ptr_64 .text 0001affc 0001b028
 object call_1f750 .text 0001c708 0001c734
 object dispatch_call .text 0001d31c 0001d388
 object dispatch_call2 .text 0001d388 0001d3f8
+object reader_open .text 0001e71c 0001e79c
 object reader_reset .text 0001e79c 0001e7d8
+object check_params .text 0001e848 0001e88c
+object reader_tell .text 0001e88c 0001e8c8
 object mask_a .text 0001ea94 0001ead4
 object mask_test .text 0001f16c 0001f194
 object mstream .text 0001f9f4 0001fecc
