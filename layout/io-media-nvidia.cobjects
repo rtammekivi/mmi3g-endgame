@@ -2447,6 +2447,7 @@
 0828a740 src/io-media-nvidia/nv_qpel_avg_v2.cc
 0828a7a0 src/io-media-nvidia/nv_qpel_hv_diag.cc
 0828b060 src/io-media-nvidia/nv_weighted_pred16.cc
+0828b260 src/io-media-nvidia/nv_hmsf_bcd.cc
 0828b320 src/io-media-nvidia/nv_uop_video.cc
 0828d7e0 src/io-media-nvidia/nv_uop_base.cc
 0828e6a0 src/io-media-nvidia/nv_uop_base_dtor.cc

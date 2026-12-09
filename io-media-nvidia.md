@@ -2661,14 +2661,9 @@ flag sweep after it moved none of the first four.
   the four coefficients and `o` in slots, and computes `i << 3` per row where ours strength-reduces it), so
   registers and spills differ throughout. Untried: the coefficient terms' orders per path.
 - `nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0) also runs its gradient loop on `x`.
-- `nv_weighted_pred16.cc` (0x828b060) is `nv_weighted_pred.cc` with 16-byte rows; Parked `park/nv_hmsf_bcd.cc` (0x828b260, a BCD time word to
-  `NvHmsf::Set` with 25/30 fps frames): left is the frame-rate test, where the original hoists the `-6` shift count
-  and masks with `and #3` in r0, ours hoists the mask 3. Ruled out: mask and shift spellings, `switch`, the rate in
-  a variable at each place, `int`/`unsigned` frames, one call versus two, a BCD helper. The original copies `v`
-  to r0 for the shift (v stays live), ours shifts `v` in place; computing the rate first, the frame byte as an
-  `unsigned char`, bitfields, `const v` and any `-f` flag don't keep it live. b31: regmove ties the shift result
-  to the dying `v` (`-fno-regmove` is 55-60); a ternary, a `k` multiplier, the rate first in several types, a
-  `Set` call in each arm (21-24) and r0-r14 pins stay at 21.
+- `nv_weighted_pred16.cc` (0x828b060) is `nv_weighted_pred.cc` with 16-byte rows; `nv_hmsf_bcd.cc` (0x828b260, a BCD time word to
+  `NvHmsf::Set`) keeps `v` live past the frame-rate shift with an asm use, so the shift result gets its own
+  register (r0) where regmove would tie it to the dying `v`.
 
 ## Connection transfer and network fetch (0x8246000 on)
 
