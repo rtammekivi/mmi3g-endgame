@@ -1169,8 +1169,8 @@ case 8's `g` (bt_hciInitSeq) are all worse.
   `unsigned int state`, type 4 as `if (obex_srvSend(...) != 0) code = 16; else {...}`, type 11's `f6c` test first
   with the respond test inside, `case 0x43` before `case 0x41` in type 10 sub 1 (189 to 122), and the app-parameter
   loop with `i + 1`/`i + 2` locals at the top, `s->v = s->b = 0` inside the helper and `len2 == len` (109). Left:
-  the loop still keeps `s.v` zeroing in another register than the original's `i = 0` r10, r2/r3 swaps in the type 10
-  arms, the type 3 block and the tail pool and table order.
+  the loop swaps `i` and `data` (original r10 and r9), loads `len` before `len2` and places the `d[i] == 9` test
+  after the 8 arm, r2/r3 swaps in the type 10 arms, the type 3 block and the tail pool and table order.
 - sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.
