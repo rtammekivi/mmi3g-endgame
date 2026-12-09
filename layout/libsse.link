@@ -107,6 +107,7 @@ object release_obj13 .text 0002d540 0002d66c
 object reset_filter .text 0002d66c 0002d714
 object field_ptr_2c .text 0002e4b4 0002e4e0
 object release_tree .text 0002e654 0002e6e8
+object export_params .text 0002f184 0002f264
 object field_ptr_168 .text 0002f7c8 0002f7f8
 object release_obj3 .text 0002f7f8 0002f8b8
 object vec_mag2 .text 00030a24 00030a74
