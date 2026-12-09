@@ -1,3 +1,2 @@
 # <function> <start> <end>: a function of a C unit kept as the original's code (tools/unitasm.py park)
-io_stream_ctl 080434a0 080435c4
 img_decode_dflt_setup 08044340 080445ac

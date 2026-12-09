@@ -2949,6 +2949,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     `floor_log2(refs) * refs / live_length`, truncated; read the `.lreg` "used N times across M insns" lines (`-da`).
     Insns that vanish after allocation (`s++; s--;`) lengthen the variable's range and drop it below the temporary
     without changing the final code (img_cvt_argb1555oe_a8, 4*19/75 → 4*19/77).
+  - A field reloaded (or a pointer kept in a copy) at the start of the block after a test with an early exit: cse
+    forgot everything there. 2.95's `cse_end_of_basic_block` stops only at a surviving CODE_LABEL or a loop end, so
+    wrap the test and exit in `do { if (n == s->bufsize) return 0; } while (0);`, keeping other loads outside the
+    loop (they'd weigh more in allocation). A memory clobber gives the reload but not the copy (io_stream_ctl).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
