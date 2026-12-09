@@ -809,6 +809,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   address-taken through an inline `int *` (ADDRESSOF in cse1, purged before cse2) compiles the same; with
   `-fno-rerun-cse-after-loop` too the dialing store takes GetState's known-zero `r0` and `level` gets r13 (59-61);
   `volatile st` does the same (76). Callee return types match their definitions.
+  Retry (unpark-pss-b20): one plain `z = 0` local reused for both `dialing` stores and `ss.code` compiles the
+  same as without it (44); `register int z __asm__("r10") = 0` (with and without the dialing move) is 121-143.
 - Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b4, ~200 of 232 halfwords): `"80"` (strstr `"FFFF"` then
   FUN_08046bc4, else gsm0_To_utf8), `"81"`/`"82"` (malloc `len / 2`, hex decode, Mds_PbDecodeUcs2Ext with base
   `buf[2] << 7` or the u16 at `buf + 2`) and a gsm0_To_utf8 fallback, each a `static __inline__` helper; strncmp's
@@ -829,6 +831,8 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   locals `const` gives the `mov r8,r12` copy; left in Dec80 are the `len` copy (ours r13, the original reuses r10)
   and `p` in r12 instead of r8. A sweep of `const` on in/out/max of each inline, pinned or not, chain or `ret`
   form (256 variants) is 61 at best; Dec81/82 in single-exit form (`ret = 2` first) is 64-83.
+  Retry (unpark-pss-b20, out/wip/unpark-pss-b20/Mds_PbDecodeUcs2_ret.c): the `ret` form of pb_c2 with in/out/max
+  pinned is 72 against pb_c2's 61; Dec80 still copies `len` (r13) where the original reuses r10.
 - SieHfp_UrcCpin (08189f54, draft lost): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
@@ -985,6 +989,9 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   inside the `f124 != 0` arm (`unsigned short *p = 0;` at the top) brings back the `f2ad` reload after the stores
   (18 aligned lines against 20 volatile, 24 plain); left is `&o->f2ad`, which ours cse's into r7 for the whole
   function where the original recomputes it per block and stores the first `f2ad` through `@(r0,r9)`.
+  Retry (unpark-pss-b20, out/wip/unpark-pss-b20/obex_srvSendDone.c, 11): the osd_p4 draft with the first
+  `f2ad` store through `*(volatile unsigned char *)&o->f2ad` brings back the per-arm reloads; left is the shared
+  `&o->f2ad` in r3 (the original stores through `@(r0,r9)` and recomputes it per arm). A pointer per arm is 18.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
