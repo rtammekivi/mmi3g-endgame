@@ -1955,11 +1955,11 @@ static __inline__ int PDI_NextParam(char *last, char *p, int n)
 
 static __inline__ int PDI_ScanValue(int n, char *p, char **text, int *textlen, char **pos, int *len)
 {
-    int esc = 0;
     int i = 0;
-    int lines = 0;
     int soft = 0;
     int wait = 0;
+    int lines = 0;
+    int esc = 0;
     int cr = 0;
 
     if (text == NULL || textlen == NULL || pos == NULL || len == NULL)
@@ -1991,10 +1991,14 @@ static __inline__ int PDI_ScanValue(int n, char *p, char **text, int *textlen, c
             (*textlen)++;
             if (esc == 0)
                 soft = 1;
-            if (cr == 1)
+            if (cr == 1) {
+                lines++;
+                cr = 0;
                 soft = 0;
-            cr = 0;
-            lines++;
+            } else {
+                lines++;
+                cr = 0;
+            }
             wait = 1;
             break;
         default:
@@ -2003,23 +2007,26 @@ static __inline__ int PDI_ScanValue(int n, char *p, char **text, int *textlen, c
             (*textlen)++;
             break;
         }
-        if (lines > 0 && wait-- == 0) {
-            if (p[i] == ' ' || p[i] == '\t') {
+        if (lines > 0) {
+            if (wait == 0) {
+                if (p[i] == ' ' || p[i] == '\t') {
+                    if (soft == 0)
+                        *textlen -= 3;
+                    else
+                        *textlen -= 2;
+                    *pos = p + i + 1;
+                    *len = n - i - 1;
+                    return 1;
+                }
                 if (soft == 0)
                     *textlen -= 3;
                 else
                     *textlen -= 2;
-                *pos = p + i + 1;
-                *len = n - i - 1;
-                return 1;
+                *pos = p + i;
+                *len = n - i;
+                return 0;
             }
-            if (soft == 0)
-                *textlen -= 3;
-            else
-                *textlen -= 2;
-            *pos = p + i;
-            *len = n - i;
-            return 0;
+            wait--;
         }
         i++;
         if (i > 0x1ff) {
@@ -2688,11 +2695,12 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
     char *buf;
     int fill;
     PDINode **tok;
-    unsigned int charset = 9;
     int ret = -1;
     int stop = 0;
     int add = 0;
+    unsigned int charset = 9;
     int first = 0;
+    unsigned int encoding = 5;
     PDINode **last;
     PDINode *node;
     PDIValue *v;
@@ -2704,7 +2712,6 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
     int r;
     int cb;
     int i;
-    unsigned int encoding = 5;
 
     if (ctx != NULL) {
         if (bf != NULL) {

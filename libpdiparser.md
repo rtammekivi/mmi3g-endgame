@@ -355,6 +355,10 @@
   Now 3755: `ScanName`'s `':'`/`';'` case is `if (esc == 0) { *pos = p + i; *len = n - i; return 0; }
   (*namelen)++; break;` (loop.c then moves the return block after the loop's returns, as the original has it), and
   `ScanQpValue` declares `lines` before `cr`.
+  Now 3759: `ScanValue`'s `'\n'` case is `ScanFold`'s form (`if (cr == 1) {lines++; cr = 0;} else {lines++; cr = 0;}`)
+  and its `lines > 0` exit is `if (lines > 0) { if (wait == 0) {...} wait--; }`, with the locals declared `i, soft, wait,
+  lines, esc, cr`; `ParseLines` declares `ret = -1, stop, add, charset = 9, first, encoding = 5` (the init-order
+  permutations span 3755-3756 alone).
   `ScanQpValue`'s `'\n'` case is `ScanQpFold`'s form in the original, with an `esc` that is only ever 0 (`tst r0,r0`
   on a `mov #0,r0` reload of its constant equivalence); that gives the original's blocks there but scores 3665 (the
   locals' slots then differ: the original's order is `cr, soft, lines, eq, wait`).
