@@ -2588,27 +2588,10 @@ they wait for a separate agent with a fresh approach.
 - `nv_pgc_load.cc` (`FUN_0826b720`, `CPgc` load: header, then each table seeked to or zeroed): `void seek(long long)`,
   and each count argument computed into a local before the table's `load` call, so `this` is loaded for the count
   first and reused for the table address.
-- `nv_pgci_ut.cc` covers `CPgci_Ut` from its C2 to `find_entry`; `pgc_offset` (0x826a380) and the implicit D1/D0
-  stay in asm. `nv_pgci_ctor.cc` is the `CPgci` C2/C1 (0x826a5e0); its D1/D0 sit at 0x826c280 behind the `nv_pgc_*`
+- `nv_pgci_ut.cc` covers `CPgci_Ut` from its C2 to `pgc_offset` and the implicit D1/D0 behind it.
+  `nv_pgci_ctor.cc` is the `CPgci` C2/C1 (0x826a5e0); its D1/D0 sit at 0x826c280 behind the `nv_pgc_*`
   objects. The stream's `seek` is `void seek(long long)` throughout.
-- `nv_ptl_mait.cc` (`CPtl_Mait::load`, 0x8269a20) matched once `seek` took one `long long`. Parked in `park/`:
-  **Hard-parked.** Rounds b24, b26, b32, b35, b36, b38, b40, hp1. hp1: replaying regrename (b39's `rnsim.py`) over the asm-free draft (`*off = start + o;`) with the found block renamed after the landing-pad, Resume and `__cxa_call_unexpected` blocks gives every pick of the original (zero r9, `off` r6, sum r10, the two `-1` call-site stores r5/r2, the Unregister address r0): at rnreg time the found block sat after the exception-spec failure code, falling into the return label, and bb-reorder (after sched2 in 3.3) moved it back. loop.c does move a found block written inside the loop (`if (cat & mask & 0xffff) { *off = start + o; return 0; }`, the else arm by `goto` or a second copy) behind that code, but those shapes change the `else` test into an `extu.w` form and the layout (34-172); the binary's per-file flag variants (`-fno-strict-aliasing`, `-fno-optimize-sibling-calls`, `-fno-regmove`, `-fno-gcse`, `-fno-cse-skip-blocks`, `-fpcc-struct-return`, no `-frename-registers`) singly and in pairs are no better. b40: the found exit with no dummy, `int r = 0` before the sum, a `po` copy, an asm use of `o` after the store and `start` in a local stay 6-78. `nv_pgci_pgc_offset.cc` (`FUN_0826a380`): with `seek(long long)`, the `mask == 0xffff` arm unlikely and the
-  angle-block loop written `for (;;) { if (cat & mask & 0xffff) break; ... }` (a `while` rotates its test to the
-  bottom) only the found exit differs: the original loads `off` (stack argument) before storing the result 0,
-  ours after, and the registers after it. Tried: a copy of `off` or `start`, `o += start`, result and `off` types,
-  `const`/`*const` parameters, `__builtin_expect` on each loop test. b24: `off` in a pointer or reference local
-  before the sum, a `start` copy and `int r = 0` before the store stay at 12.
-  b26: in `-dn` both forms load `off` before the result store; regrename gives our load r2 (the dead `o`), so
-  sched2 keeps it behind the add, where the original's r6 is free. `int`/`long` `*off` and `o + start` stay at
-  12; a reference `off` is 185, a single-exit `hr` form with a shared `found:` 122, a store in each found exit 46.
-  b32: the `if`/`else` arms swapped (`!= 1` first) 55, `while` forms of the angle loop 173-186.
-  b35: in the found exit, `off` copied into an r0-r14 `register` local, the sum pinned to r0-r14, both together
-  (225 pairs) and `int r = 0; return r;` stay at 8 or worse.
-  b36 (6, in the draft): an r9 `register` dummy (`"=r"` def, then `"+r" (off) : "r" (d)` after the sum) gives the
-  Unregister address r0 like the original; the found block itself still differs. Tick replay of that block (r5
-  52, r2 53, r1 54, r9 55, r0 56, r6 57, r10 58): the original's zero r9, `off` r6, sum r10 need r5 busy over the
-  whole block and r2 (`o`) live past the result store, which neither dummies in r3/r5-r10 nor an asm use of `o`
-  give (6-8).
+- `nv_ptl_mait.cc` (`CPtl_Mait::load`, 0x8269a20) matched once `seek` took one `long long`.
 - `nv_pgc_angle_index.cc` (0x826b6a0): `j = c` set before the test, `i = c` in the first arm of an inverted
   test (`!= 1`), and `c -= i; return c + 1;` so the result is computed in `c`'s register.
 - The `CHli` unit (0x826c740..0x826d500) is in C except its C2/C1. Parked `park/nv_hli_ctor.cc` (C2/C1, vtable 0x82c1000): the original stores the

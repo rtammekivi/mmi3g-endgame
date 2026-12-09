@@ -2096,6 +2096,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   index, so the merged block lands at the end. Kept in the loop between the store arm and the latch (`bt ret; ...;
   bra latch; ret: bra epilogue; mov #K,r0`), every loop's test is an else arm: `if (n < max) { ... } else return K;`.
   Only the arm after a conditional jump moves, not the one after the then-arm's `bra` (Base64_Encode, 25 to 0).
+- **A found exit that falls into the SjLj return label behind the exception-spec code**: a `throw()` function's
+  `__cxa_call_unexpected` block ends the body, so a found block placed after it at rnreg time (registers ticked
+  after the landing pads) was written inside its loop (`if (hit) { *off = start + o; return 0; }`), where loop.c
+  moves it to the end; the `else` arm keeps its own copy after the `if`, which crossjumping merges. The loop then
+  must not end its then-arm: cse follows a jump only to a label preceded by a barrier, and a NOTE_INSN_LOOP_END
+  right before the `else` label stops it, so the else test lost the shared `0xffff` and combine made it `extu.w`.
+  One loop exit as `break` to a `return K;` after the loop puts a barrier there (`nv_pgci_ut.cc`
+  `pgc_offset`, 6 to 0 after 9 rounds of register dummies).
 - **A loop's first test scheduled among the prologue pushes** (`mov.l r8,@-r15; tst r5,r5; mov.l r9,@-r15 ...;
   bt.s; mov r15,r14`, where ours tests after `add #-N,r15`): sched-deps makes the insn after a NOTE_INSN_LOOP_BEG a
   barrier, so a do-while or `for` whose body starts with that test keeps it below the prologue. The original's loop
