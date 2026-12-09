@@ -639,6 +639,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   uses and one of `cbp` at the exit (`.lreg` refs over length) put nbytes before dev and cbp before `lk`.
   This is 2.95 only: 3.4's first jump pass deletes the asm and turns the label into a NOTE_INSN_DELETED_LABEL
   before cse runs, so the block does not end there (sChat_Run, obex_srvAddHeader).
+- **A search loop's hit block above the loop, behind a `bra` to its init**: write it there. `goto search; found:
+  ...; ret = 1; goto out; search: for (i = 0; i < 3; i++) if (e->hdr[i].id == 0) goto found;` keeps the loop's
+  address registers in the hit block and the rotated loop without an entry test (obex_srvAddHeader, 28 to 5). A
+  check before it that reads `bt out; bra search` where ours inverts to `bf search; bra out` is `if (len <= room)
+  goto search; goto out;`.
+- **A conditional branch's slot holding the first insn of an owned exit block** (`bf.s out; mov #0,r11`, with the
+  same `ret = 0` also in the shared `fail` block that falls into `out`): dbr stole it from a block of its own, `odd:
+  ret = 0; goto out;`, used by that branch only. Keeping that block needs cse not to drop the store (an `__asm__
+  ("" : "+r" (ret));` before the test), if-conversion not to hoist it above the branch where postreload then
+  deletes it (`-fno-if-conversion`), and flow2 not to crossjump it into `fail` (`--param max-crossjump-edges=3`,
+  below the exit's predecessor count) (obex_srvAddHeader, 2 to 0).
 - **Identical call tails kept apart (2.95 jump2)**: jump2 merges two jumps to one label when at least two insns
   before them match, but the backward scan of the jump being processed stops at a label. So `call(); L: return
   0;`, where L is also reached by a branch, keeps the call: each `if` arm ending in its own `return 0;` after its
@@ -3207,6 +3218,21 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   reloads its spilled operand (a fresh pick per arm), and crossjumping after reload merges the two copies back into
   one tail when their registers agree. RingBuf_Write's `r->count += n;` in both memcpy arms put the split arm's
   `offset` reload in r3 like the then-arm's, with no barrier (7 aligned lines to 0).
+  A constant stored to a spilled variable whose register is off the cycle while every later pick matches (`mov
+  #1,r2; mov.l r2,@(24,r14)` against ours `r0`, the following reloads one step behind) is not a reload at all: the
+  constant lives in its own pseudo, so the store takes no pick. `register int one __asm__ ("r2"); one = 1; __asm__
+  ("" : : "r" (one)); ret = one;` (the asm stops combine folding the copy) gives it (DmlMgr_..._SysCallRegister
+  DmlServiceCB, 2 to 0).
+- **Lengthening a live range without code**: each empty `__asm__ volatile ("")` is an insn, so k of them where a
+  variable is live add k to its `REG_LIVE_LENGTH` and lower its global priority (`floor_log2(refs) * refs /
+  live_length` at `-Os`) without touching its refs. Put them where cse has nothing left to reuse (after an
+  assignment that starts a fresh block, not between a constant and its reuse): three after `i = 0;` dropped `ret`
+  (10 refs, 306 to 309 insns) below the spilled giv it had to lose to, where an asm use of the competitor had cost a
+  cse'd constant (DmlMgr_..._SysCallRegisterDmlServiceCB).
+- **An inline's result compared through its own register**: `ret` spilled and reloaded at the join into r0 for
+  `cmp/pl r0`, where ours reloads into the cycle's next register: combine folds `retvar = ret; t = retvar > 0` into
+  the compare when the inline has a single `return ret;`. Two returns keep the copy but let cse use the constant on
+  the early path; `n = f(...); __asm__ ("" : : "r" (n)); if (n <= 0)` keeps a single exit and its own pseudo.
 - **Greedy mutation sweeps stall on plateaus**: most single mutations leave the count unchanged, and many leave
   the code unchanged too. Keeping a beam of the best few variants, deduplicated by their generated asm rather than
   their source, explores the plateau without filling the beam with no-ops; over 16 io-media-nvidia drafts under 40

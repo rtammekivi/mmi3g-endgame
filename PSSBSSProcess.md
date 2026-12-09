@@ -518,38 +518,6 @@ it scored nothing; it was not started this round.
   stores the spilled flags from a reload register, `msg` from pbData's register); EvtMode's type-1 free/`msg = 0`
   is crossjumped into case 8's failure copy in the original, ours reuses `&msg` and the receive result's zero so
   it stays separate. Inlining ProcessDownload into the case by hand is worse.
-- **Hard-parked.** Rounds pss-low10, a12, a16, a17, a19, a28, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43, a44, hp4. DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB (0804a364, C in out/wip/pss-low10, both helpers inlined): the
-  vendor-table helper matches (non-`const` table); in sDmlMgr_InsertDmlService the original spills `ret` to the frame
-  and keeps `freeSvc` in r12, ours the reverse (`ret` 10 uses over 306 insns, `freeSvc` 5 over 106). `(ret == 1) & (k
-  < 8)` is closer than `ret & ...`; `long`, `const` parameters, a late `ret = 0`, the body written into the caller and
-  `ret` declared at the callback top tried.
-  Round a30: the Ghidra decompile has the draft's structure (the free-slot tests compare against the loop
-  bound recomputed at the end of each iteration); not rewritten.
-  Round a43 (out/wip/unpark-pss-a43/rs/best.c, 178 raw, 20 aligned from the a39 g1 draft's 102/41): `while (ret &
-  (k < 8))` folds the service loop's entry test like the original (the `== 1` form keeps a `bf.s` entry test and
-  spills `freeSvc`), and `(i < m->nServices) & !ret` gives the address loop's bottom-test load order. Left: the
-  service loop's bottom test, `mov.l @(24),r2; mov #7,r3; cmp/hs r8,r3; movt r1; and r2,r1` in the original, where
-  combine knows `ret` is 0/1 and makes ours `cmp/hi; bt.s; and #1,r0` (so the original's flag there is not provably
-  boolean), and the `ret = 1` after the new-entry branch's third strcpy (moving it after the strcpy reallocates `ret`
-  into r13, 245 raw). A do-while, `(k < 8) & ...`, `(ret ^ 1)` and `found`/`ret = found` (IdentifyDevice's shape)
-  are worse.
-  Round a44 (out/wip/unpark-pss-a44/rs): the `bt.s; and #1` is not combine but fold
-  (`fold_binary_op_with_conditional_arg` turns `ret & (k < 8)` into `k < 8 ? ret & 1 : 0` at parse time; casts of
-  the compare are folded too). `while (ret & ({ k < 8; }))` (or an inline `lt8(k)`) keeps the original's
-  `movt; and` bottom test (b1.c, 332 raw / 50 aligned: the 7 then takes r2 and the ret reload r3, the original's
-  r3/r2, and reload's spill-register order shifts the vendor helper's zero/one stores). With `ret = 1` after the third
-  strcpy as well (d1.c, 197/44) the vendor part and reload order match, but `ret` takes r13: its priority (10 refs
-  over 304 insns, 0.0987) is just above `freeSvc` (5/102, 0.0980) and the spilled svc giv (4/82, 0.0976), so `ret`
-  needs about 4 more insns of life or both of them one fewer. Merging the two returns, `return 0` at `m == 0`, `if
-  (ret)`, `ret = 0` as a statement, swapped `k`/`freeSvc` or `i`/`free` inits, a `for` form, and a separate
-  `found`/`ok` variable for either loop (copied back to `ret`) don't get there.
-  Round hp4 (out/wip/unpark-hp4/dm2.c, 5 aligned from d1.c's 44): `__asm__ ("" : : "r" (freeSvc));` right after the
-  service loop (no other spot of 34, nor `"+r"`, nor `k`/`i`) tips the priorities: `ret` spills, `freeSvc` gets r12.
-  Being volatile, the asm flushes cse's table, so the loop-bottom `mov #7,r3` is no longer reused by `freeSvc < 8`;
-  `s7 = 7; k <= s7` with `register unsigned int s7 __asm__ ("r3")` restores the bottom test's r3 but `freeSvc <=
-  s7` (pinned or not) puts `ret` back in r13. Left: that 7, the `m == 0` exit jumping past the `ret` reload where
-  the original reloads it in the `bra` slot (a single-exit chain, `m != 0` nesting or an asm on `ret` there flips
-  `ret` back to r13), and the new-entry `ret = 1` store taking r0 instead of r2.
 - **Hard-parked.** Rounds pss-low9, a5, a10, a16, a17, a19, a28, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43. VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours
