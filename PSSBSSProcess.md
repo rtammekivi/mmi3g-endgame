@@ -899,6 +899,9 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   `-fno-strict-aliasing` change nothing (5 aligned lines).
   Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
   without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
+  Retry (unpark-pss-b25): the arms swapped (`!=`), `f[0x207] == d->csum`, `ack[2] = 4` before the `if` and all
+  144 orders of the arms' stores and `ret = f` are 4 aligned lines at best (the mismatch arm's `ack[3]` before
+  `f[0x209]` gives the match arm's order but breaks its own).
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
@@ -962,6 +965,8 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   r12/r13 without using them. `volatile` ret/max gives the frame but not the r12/r13 saves, and swaps dst/src.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing;
   `if (room != 0) if (room > slen)` and `slen < room` are 20-25 aligned lines.
+  Retry (unpark-pss-b25): an asm clobbering r12/r13 gives the saves (16-17 aligned lines with `volatile`
+  ret/max); dst/src stay swapped, also with parameter copies in either order.
 - sDA_BssOppWrite_callDataComposeFunc (080bbde8, C in out/wip/pssl3, 57 halfwords): register allocation only; the
   `ret`, first-list and second-list locals rotate through r9/r10/r11 against the original. Retry (out/wip/unpark-pss-b):
   without the draft's `asm ("" : "+r" (da))` it is 32 aligned lines: ours then keeps `da + 64` in r13 and spills
@@ -975,6 +980,7 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   `len >= 0x1002`, `!(len <= 0x1001)` and the flag sweep change nothing; `srcLen` set later is 42.
   Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
   without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
+  Retry (unpark-pss-b25): `!(0x1001 >= len)`, `len < 0x1002 ? 0 : 1`, `(int)len` and a signed `len` stay at 24.
 - RingBuf_Write (08051bb8, 456 bytes, C in out/wip/pss-r1/RingBuf_Write.c): 136 of 232 halfwords. The original
   keeps `src`, `n`, `ret` and the write offset in frame slots and holds `n` (memcpy) or the wrapped length (memmove)
   in r10 across the first of the two split copies, subtracting the first part after the call. Written plainly
@@ -1038,6 +1044,8 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   rounds of the scripted occupy/asm-use/constant-use search get 46 halfwords (out/wip/pss-low-c).
   Retry (unpark-pss-b17): an empty then-arm for `SendVersion != 0`, `return` after either SetState sibcall,
   `!SendVersion()` and the flag sweep with `-fno-thread-jumps` stay at 10 aligned lines.
+  Retry (unpark-pss-b25): case orders (0x0f or 0xef first, 0x43 before 0x2f) and inverted `if`/`else` arms
+  around the SetState calls (`version == 0` first, `dlci != 0` first in case 0x0f or 0x43) are 10-35.
 - bt_coreTxFill (081eac48, ACL/SCO segmenter called from 081eb2cc, C in out/wip/r6d/bt_coreTxFill.c, first
   draft, 576 of 628 halfwords against 564; opcode-level match ratio 0.875): counts the packets (`left / mtu`
   through `__udivsi3_i4`), clamps by `acl` and `d_083d8f58`, then fills pool buffers from `d_083d8ecc` segment by
@@ -1107,6 +1115,11 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   the `numResults` load, and the `!background` arms' store order. A block-local `bg` per case, `*serviceType = bg`,
   local copies of `serviceType`/`storageInfo`/`m` (all orders), the order of the other arms' stores and a shared
   `goto st` for cases 1-10 (43) do not move the registers.
+  Retry (unpark-pss-b25): each parameter subset as `void *`/`unsigned int *` cast at every use (22), the entry
+  store/`found`/`i` orders, `*serviceType = 0` hoisted out of the case 0/2/3, 11 and default `if`/`else` arms (7
+  combinations), `__builtin_expect` on 8 tests and `-fno-guess-branch-probability` keep the swap. The greg order
+  ranks `serviceType` (17 refs over 179 insns) above the case 0/2/3 background load (3 refs over 15); an asm use
+  of that load (a 4th ref) flips them, so the original's background value has one more reference.
 - sSMS_CreateDevice (0809148c, C in out/wip/pss-mid12, 115 halfwords): control flow matches (`storage <= 3` with the
   unknown-storage error in the `else` at the end, `storage == 1 || storage == 2` range test); the original spills
   `storage` and keeps the SmsStorage_toStr result `e` in r13 for `dev.name[63] = 0`, ours the reverse. In `.lreg`
@@ -1129,6 +1142,8 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   Retry (unpark-pss-b18): the b6 draft without its `"X"` asm is 27 aligned lines against 3.
   Retry (unpark-pss-b19): `storage` renamed as a parameter and copied at the top or after the locals is 23-41.
   sSMS_DevPropSet (08091010) is `void` in its unit but ends in a sibcall, so the `int` here is right.
+  Retry (unpark-pss-b25): without the asm, the storage-dependent property block as a `static __inline__` taking
+  `storage` (78), a copy `st = storage` for it (41) and `e` declared first (27) do not flip the allocation.
 - _dss_io_write (080bd1a8, C in out/wip/pss-mid14): two instructions. The arms are `s->mode == N && (fbusCmd = buf)
   != 0` (the assignment keeps fold from making `&&` bitwise) and `busy = 1` is the jump-equivalence register. The
   original loads the fbus callback's context from `s + 0xfc` with its own `mov.w` (ours `add #4` from the callback's
@@ -1155,6 +1170,7 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   the flag sweep stay at 51 aligned lines.
   Retry (unpark-pss-b18): removing either g_cancel.c dummy or its `-fno-delete-null-pointer-checks` is worse
   (46-53 aligned lines against 45).
+  Retry (unpark-pss-b25): `arg` cast at each use instead of the `ctx` local is unchanged (51 aligned lines).
 - sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
   the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the crdser
   call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours r10, r9,
@@ -1210,6 +1226,7 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   `-fno-crossjumping` (309) all keep the cross-jump: both sibcalls are `jmp @r1` with one argument in r4, so their insns
   and call usage match (smlt_Notify's three arguments keep its copy apart).
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
+  Retry (unpark-pss-b25): `--param min-crossjump-insns` does not exist in 3.4.
 - SMS_GcfMsgMgr_Call_GetPropertiesCB (08092614, C in out/wip/pss-mid20, sSMS_ReadTEStorages inlined, 27 ops): needs
   `if (ctx->m != 0) { m = ctx->m;` (avail test and GetControlMode on `m`, the rest on `ctx->m`), the storage test as
   `!= 3` with the TE arm second, `phoneResult != 1` before the success arm and `i++, p++` in the loop. Left: `ctx`
@@ -1218,6 +1235,7 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   if-converts the -1/count arms into one store pair). Swapped compare operands, `volatile`/`unsigned` count and
   declaration orders tried.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
+  Retry (unpark-pss-b25): `arg` cast at each use instead of the `ctx` local is 70 aligned lines against 68.
 - Psc_Process (0818778c, C in out/wip/pss-psc and out/wip/pss-park1): one block of 6 instructions, the rest of the 2.2 KB matches. Five
   inlined phases (HandleReq, ReadFrame with HandleLine/FindUrc/HandleInfo, Poll, Sequence with NextPhase). Before
   the URC loop the original computes `&handler` straight into r10 (`mov.w 0x2e8,r10; add r14,r10`) and loads the
@@ -1251,6 +1269,8 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   and 3 with it.
   Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
   without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
+  Retry (unpark-pss-b25): FindUrc's `handler` as `void *` cast at each use (with and without the asm) and
+  `Psc_FindUrc(&p, hp = &handler)` are 7 aligned lines without the asm, 3 with it.
 - sVCardDyn_PDIParser_PropertyCallback (0809dde0, not yet written; asm, string labels and a generator for the
   declarations and the 38-case id switch in out/wip/pss-low-g/: FUN_0809dde0.s, genpc.py, labs.txt). Shape read
   from the asm: `(VCardDyn *vc, PDIEvent *ev)`, ev = {int, char *name, id, int *params (-1 ended), charset (0..8),
@@ -1291,6 +1311,7 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   lines at best (`max-cse-path-length=3`, 93 plain).
   Retry (unpark-pss-b23): 85 aligned lines with `-fno-strict-aliasing --param max-cse-path-length=3`; no new
   shapes tried.
+  Retry (unpark-pss-b25): rescored at 85 aligned lines; the case 50 frame (8) is still the first difference.
 - StarRec_utf8vsnprintf (080fc834, C in out/wip/pss-r3b, 152 of 588 halfwords with `--param max-cse-path-length=3`):
   the control flow, frame (`fmt` and `size` as address-taken local copies of the parameters at @0/@4, `start` @8
   assigned after the `size == 0` test, `go` @12) and the `c`/`s` helpers match. Left: register allocation of the main
@@ -1335,6 +1356,8 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   (60) the slot pointer takes r12 instead of being spilled. `bt_getSlots()` called before `bt_setReq` or passed
   into `bt_addConn` (63-95) and block-local results for bt_findNamed, bt_releaseNamed, bt_notifyHandlers,
   bt_nameRequest and the slot malloc (32 combinations, 59-60) do not spill it.
+  Retry (unpark-pss-b25): a malloc function-pointer local in the slot inline (declared before or after the slot
+  pointer, with or without the `name` pin) and `s = bt_getSlots()` in the loop header stay at 59-60.
 - dproto_ParseNode (080af39c, C in out/wip/pss-r2c/dproto_ParseNode.c, 944 against 942 halfwords, ~209
   register-insensitive opcode lines): the vCard line parser called by dproto_Parse, with four inlined scanners (group,
   name, value, quoted-printable value) of the shape `(data, len, &out, &outLen, rest, restLen)`. These match the
