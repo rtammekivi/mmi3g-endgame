@@ -2377,6 +2377,7 @@
 0814bce0 src/PSSBSSProcess/sNetAccess_NADPowerStateToString.c
 0814bd50 src/PSSBSSProcess/sNetAccess_SendGCFResp.c
 0814bdd4 src/PSSBSSProcess/sNetAccess_RestoreThread.c
+0814c194 src/PSSBSSProcess/sNetAccess_UpdateThread.c
 0814c818 src/PSSBSSProcess/sNetAccess_OpenCallback.c
 0814cccc src/PSSBSSProcess/sNetAccess_CloseCallback.c
 0814cfb8 src/PSSBSSProcess/sNetAccess_ReadCallback.c

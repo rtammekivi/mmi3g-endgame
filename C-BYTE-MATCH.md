@@ -1149,6 +1149,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   follows a null test, as in `else if (p == 0) trace; else call`, and stores `x4 = 0` from `p`'s register. If the
   original stores it from the guard byte's register, write the arms the other way round:
   `else if (p != 0) call; else trace` (`cd_readcd.c`, 88 to 58).
+- **Zero from a spilled local's reload, without its store first**: stores of 0 the original makes from a fresh
+  reload register (`mov #0,r1`, an input reload of a spilled zero local) need that spilled local to be cse's class
+  head for 0, i.e. the latest last mention (`REGNO_LAST_UID`) of the zero locals set so far. When the only candidate
+  that wins on its own (the returned `result`) would put its own store first, give another spilled zero local
+  (`count`) a later last mention with a dead cycle at the function end, `{ int a, b; a = b + count; b = a; }`:
+  `b` is uninitialised so neither cse pass folds it, the two insns use each other so `delete_trivially_dead_insns`
+  keeps them through cse2, and life1 deletes both before reload. A plain dead copy or `z - count` is gone (or
+  folded) before cse2 recomputes the last mentions, and an `"X"` asm use costs an address reload. Initialise the
+  zero locals as statements after the declarations to set their RTL order without renumbering pseudos
+  (sNetAccess_UpdateThread).
 - **Two callee-saved registers swapped between a result and a parameter**: `if (a == 0 || a->f == 0) ret = 1;`
   written as `if (a == 0) ret = 1; else if (a->f == 0) ret = 1;` compiles to the same code (the arms crossjump)
   but gives `ret` one more reference, enough to outrank a parameter in global allocation

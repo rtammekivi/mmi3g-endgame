@@ -765,37 +765,6 @@ differs from its first loop on: the original keeps `freeSvc` (8) in r12 and spil
   slot), and `model` is `struct { char s[96]; } model = {""};`, which copies the 96 zero bytes at d_08337ad1
   with `memcpy` like the original (`char model[96] = ""` is a byte store and `memset`).
   Round a16: `*const` parameters are 742 aligned lines (751 plain) but more raw halfwords.
-- sNetAccess_UpdateThread (0814c194, 7 halfwords, C in out/wip/pss-r4b): everything matches but the stores after
-  the `msleep(1000)`: the original loads `remain`'s 32 into r0 with the spill base in r2 (state's 1 in r3), ours
-  takes base r1 and values r2/r3, and sched2 then hoists the strlen address into r0. These are reload registers,
-  picked round-robin (`last_spill_reg` in reload1.c) over the spill regs, so the original made one more fresh
-  reload register choice before this point. With `state = 1;` first and `written`/`nread` declared after `count`
-  (their zero then comes from spilled `result`, reload r1) the stores match, but `result`'s own zero store moves
-  ahead of them (2 halfwords). Declaration orders (all 720 of the six initialised locals), statement orders around
-  the msleep, dead initialisers, `n`'s placement and the file-flag sweep don't give both. Getting here took
-  `end` merged into `ret`, the `K\r` TryWait result in `left`, a `switch (state)`, `if (n->updDone == 0) if
-  (timeout > 0)` nested, `Info(...); err = 1;` order and the final loop as `if ((sema = n->updSema) != 0) for (;;)
-  { if (TryWait(sema) != 0) break; ...; sema = n->updSema; }`.
-  Round a5: `state = 1; remain = 32;` in that order with one `__asm__ ("" : : "r" (n));` at the top of the MutexWait
-  failure block gives the stores (2 aligned lines, out/wip/unpark-pss-a5/ut/UpdateThread.best.c), but that block then schedules the
-  pool load of the message before `mov.l @r8,r4`, which dbr moves into the `bra` slot (the original keeps the r4
-  load first and a `nop`). A use of the spilled `result` there instead costs a reload insn (3-6); typed `owner`
-  copies, a pinned r4 and barriers bring back the 7.
-  Round a30: a rewrite in sNetAccess_RestoreThread's shape (`if (state == 1) ... else if (state == 2)`, `while (ret
-  != 0 && !err)`, the resetNAD/Wakeup/PowerState tests as one `else if` chain, out/wip/unpark-pss-a30) is 681.
-  Round a34: `remain`'s 32 or `state`'s 1 from pinned `r0`/`r3` locals (with an asm use) move nothing or
-  reallocate from +0x42 (76).
-  Round a41 (out/wip/unpark-pss-a41/ut, greg and `-fsched-verbose=6` dumps): the +0xca stores are reload choices.
-  Reload hands out registers round-robin from `last_spill_reg`; with `state = 1;` before `remain = 32;` the state
-  store's base and value take r2/r3 and remain's value wraps to r0 (the original) once one more pick of r1 comes
-  earlier, and `written`/`nread` declared after `count` give that pick: their zero is an input reload of the
-  spilled `result` (`r1 = 0`, insn 2097). That draft (`u2.c`, 2 halfwords) is left with the prologue order: the
-  three stores `result` @60 (the output reload of `result = 0`, from err's r13), `written` @52 and `nread` @56 all
-  have priority 17 and the same two dependents (the memcpy call and the branch), so rank_for_schedule falls to
-  luid and issues them in RTL order (60, 52, 56, the last into the `jsr` slot), where the original issues 56, 52,
-  60. That is RTL order nread, written, then result's store, but `result` must be set before them for cse to give
-  them its zero. All 720 orders of the six initialised locals on u2, `result = 0` as a statement after the
-  declarations (the zero then comes from r12 and the `mov #0,r1` is gone, 692) and repeated initialisations leave it.
 - sSimService_ResponseCallbck (08156f60, 2084 bytes, first draft out/wip/unpark-pss-a6/sSimService_ResponseCallbck.c, 1000 vs 1042
   halfwords, 402 aligned lines): a strcmp chain over the eight call names at 0x2c-0x48 with the HnWr/HnRd
   SIMSrvr/SIMClnt and HnStrt/StopSimAP handlers inlined.
