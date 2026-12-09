@@ -763,21 +763,21 @@ and GPhoneLoader_Poll.
   Retry: the asm-block search on `c`/`ev`/`r`/`why` gets 179, but its best block (an asm after case 5's
   `bt_l2chCfg(c, 4)`) turns the original's sibcall into a call, so it only points at the case 5/6 region.
 - The SAP driver event state machine (08164984, 640 halfwords with pools, frame 180; C in
-  out/wip/unpark-pss-b6/SapDrv_Process.c, 600 halfwords, 556 differ): `d == 0`, then `open = d->open` (kept in r12 for
-  the `link.cause == 30` store) `!= 1` return 0; MsgQ_Get(`d->q`, &msg) with `n < 0` and `n > 0` tested apart; the
-  message handling is an inline taking `d` and `&msg` (the original copies both): `result != 6` goes through a byte
-  jump table (0: codes 22/23 with SendDisconnect/SendConnect and `f28 = 2`, 2/3: SetLinkState by `code == 23`, the
-  rest SetLinkState 3), `result == 6` with `simapResult == 16` takes the `link` bit-fields (role, conState, cause)
-  and a byte table on `d->state` 2..6. Then a halfword table on `d->state` 2..6 (Receive while idle, the
-  discPending/discImmediate timers at `sub + 0xc`/`0x10`, the retry count `f28`, callbacks with a `{3, 0}` event).
-  The frame is event 0, msg 16 (144 bytes), a second event 160, the Receive length 176, as in the draft. Left: the
-  register naming (`d` r10 with its copy r9 in the original, the reverse in ours) and the arm layout after the
-  first table. Round b15: a local `s = d` made after the `open != 1` test and used for the rest stays at 556 (602
-  halfwords); ours still copies r4 to r9 before MsgQ_Get, the original copies r4 to r10 in the open test's `bt.s`
-  slot and r10 to r9 later.
-  Retry (unpark-pss-b17): `-fno-cse-skip-blocks` takes the b6 draft from 235 to 138 aligned lines (557 of 608
-  halfwords; the arm layout after the first table still differs), `max-cse-path-length=2`/`3` 143-147;
-  `-fno-thread-jumps` changes nothing.
+  out/wip/unpark-pss-b18/SapDrv_Process.c, 16 halfwords differ, plain `-Os -fno-gcse`): `d == 0`, then `open =
+  d->open` (r12, the `link.cause == 30` store) `!= 1`, both `goto out` to the one `return 0`; MsgQ_Get(`d->q`, &msg)
+  with `n < 0` and `n > 0` tested apart; the message handling is an inline taking `d` and `&msg`. `result != 6` is
+  a byte table (0: codes 22/23, each with the `simapResult != 0` arm first; 2/3: `if (code == 23)
+  SetLinkState(d, 2); else SetLinkState(d, 3);`, not a `?:`), `result == 6` reads the link word through `s =
+  (struct SapStatus *)&m->simapResult` (`{simapResult, link}`), and `s` must be set twice (`= 0` at the inline's
+  top) so alias analysis loses its frame base and every bit-field read reloads like the original. The state switch
+  in the link arm has cases 2, 3, 4 and 6 (the b6 draft had lost the `case 6:` label, which made it a compare tree).
+  Left: (1) the original copies `d` r4 to r10 in the open test's `bt.s` slot, ours at entry; a `p = d` copy after
+  the `d == 0` test gives that (out/wip/unpark-pss-b18/SapDrv_Process_copy.c) but then sched2 orders the
+  `ev.data`/`ev.len` zero stores before the `p->state` load (36 lines), and a `void *` parameter, an inline for the
+  rest and `p` set at other points don't; (2) in case 6 the original stores `sub.f04 = 0` before `ev2.f04 = 1` (dbr
+  then takes the event store into the `bra` slot) with the value in r1 and `&d->sub` in r2: source order
+  `sub.f04` first swaps r1/r2, `ev2.f04` first (the draft) swaps the stores; `f`/value locals, a `sub` pointer
+  and `?:` don't. `-fno-cse-skip-blocks` (round b17) is stale for this draft (+12 lines).
 - sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
   interpreter. Decoded: `m->rxBuf`/`rxLen` (0x100/0x108) cleared, `timeout = 10000`, the line buffer is a 50-byte
   local whose address and size go into `m` (0x10c/0x110), GCFStrArray_Init of the ABORT list and TimerInit(`&c->timer`,
