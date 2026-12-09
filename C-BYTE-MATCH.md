@@ -30,15 +30,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   An `add #-8,r15` with stores before a call is a fifth and sixth argument, even when the matched callee never
   reads them: give its definition the unused parameters (its code stays the same) and pass them
   (libpdiparser's `PDI_Unescape(..., encoding, charset)`).
+  Check each callee's prototype against its own draft too: values computed into `r5`/`r6` just before a call (a
+  stored width, a product) are its arguments even when the callee is still parked (`gd_alloc_pics(d, w, hc)`,
+  io-media-nvidia `nv_h264_decode_c_sps.cc`, 27 to 0).
 - **`void` vs `int` return type**: declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call). Sweep it per callee: `nv_h264_ctx_skip_mv.cc` went from 59 to 11 with one callee `void`.
 - **`long long` vs two `int`s**: on SH-4, 64-bit arguments change register/stack splitting and live ranges (e.g. `CNvAudioNVTI::a5` dropped from 25/192 diffs to 0 once its `(int, int)` pair became the real `long long` used by its sibling `Submit`).
-- **Argument order of a pointer call**: when a register-allocation diff ends at an indirect call, map each argument register and stack slot back to its value before trusting the draft's prototype: a forwarding call with its arguments permuted gives the same flow and only different registers (`nvma_vmix_render.cc`).
-- **Signed vs unsigned**: `cmp/hi` vs `cmp/gt` in a `switch` (`switch (d->flags & 7u)`) or loop bound, `shlr` vs `shar`, `extu` vs `exts`.
-  A division or `%` call looks the same either way: resolve the `jsr` target's import name. The patched 3.4.4
 - **Stack parameters**: take their types from a caller's prototype (a matched caller or another draft's) before
   sweeping store orders. Feed's four `int` stack arguments were `(long long off, void *cur, int seq)` in the
   process draft's call; with them, a `void` return and its stores in Ghidra's order it matched, where 5040 orders of
   the `int` form stopped at 13 (io-media-nvidia `nv_ps_stream_feed.cc`).
+- **Argument order of a pointer call**: when a register-allocation diff ends at an indirect call, map each argument register and stack slot back to its value before trusting the draft's prototype: a forwarding call with its arguments permuted gives the same flow and only different registers (`nvma_vmix_render.cc`).
+- **Signed vs unsigned**: `cmp/hi` vs `cmp/gt` in a `switch` (`switch (d->flags & 7u)`) or loop bound, `shlr` vs `shar`, `extu` vs `exts`.
+  A division or `%` call looks the same either way: resolve the `jsr` target's import name. The patched 3.4.4
   `__sdivsi3_i4` clobbers r0-r3, `__udivsi3_i4` r0/r1/r4/r5, so a value the original keeps in r2/r3 across the call
   (ours moves it to r7 or a callee-saved register, which looks like a register swap) means an `unsigned` operand
   (DeviceData_InsertExtendedData: `unsigned int notifyStep`).
@@ -127,13 +130,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`exts.b` on every use of a loaded byte**: SH loads already sign-extend (`LOAD_EXTEND_OP`), so a `char`, `short`,
   cast or address-taken digit never keeps the extension. It survives when the byte lives in a one-member struct,
   `struct { char c; } s; s.c = p[i]; t = s.c;`, with the test on `int t` and the arithmetic on `s.c` (SapDrv_Response).
-- **A store that should fill a `bra` slot lands in a crossjumped tail**: crossjumping runs before sched2, so arms
-  ending `ret = 1; x = 0;` share their tail; writing `x = 0; ret = 1;` keeps the store in each arm and dbr puts it
-  in the slot (SapDrv_Response).
 - **One call block reached from two tests** (an `alt1` block at the end that a `v == 62` test and a failed
   `valid()` test both branch to, where ours has two calls): write the arms alike, `v = *a = alt1(p);` in both, so
   crossjumping merges them. An arm reaching a different block (`v = alt2(p);`, no store) and the fall-through
   (`else v = *a;`) assign `v` too (io-media-nvidia `nv_dec_ctx_alt.cc`, 32 to 0).
+- **A store that should fill a `bra` slot lands in a crossjumped tail**: crossjumping runs before sched2, so arms
+  ending `ret = 1; x = 0;` share their tail; writing `x = 0; ret = 1;` keeps the store in each arm and dbr puts it
+  in the slot (SapDrv_Response).
   A spilled variable slotted after a temporary made while expanding an earlier statement (a 2.95 `i * 28` node
   offset) is declared in a later block (`int first;` in the second loop's body, `unsigned cnt;` in the inner loop's),
   since a pseudo's number is taken when its block is expanded (io-media-nvidia `event_routes.c`).

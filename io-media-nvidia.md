@@ -1979,10 +1979,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nv_h264_decode_c_endpic.cc` (0x81e6800): the hot path is the `if` arm (`pic != 0 && skip == 0` expected
   true, `Output(-1)` in the `else`) and the MBAFF arm comes before the frame arm, so regrename reaches the
   cold `Output` block and the used-mask arm after the others.
-- Parked in `park/`: `nv_h264_decode_c_sps.cc`
-  (`FUN_081e6240`: SetInfo setup registers, the original has the vtable in r5, x34 r2, x38 r7 and the base r6;
-  info-store and k/x34/x38 orders and long fields don't help),
-  `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation; the loop body's
+- `nv_h264_decode_c_sps.cc` (0x81e6240) passes `w` and the `hc` product to the picture allocator
+  (`gd_alloc_pics(d, w, hc)`, the allocator's own prototype) and multiplies `w * h`.
+- Parked in `park/`: `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation; the loop body's
   `#15`, `stride >> 1` and product take r6/r2/r7 for the original's r7/r6/r2, and the `Reset`/`SetSize` vtable
   chains after the loop are off too, so the original's ticks differ before the loop; local copies of `stride >>
   1`, `f->cb`, operand orders and the `f` pointer's place don't help. Replaying the `.rnreg` dump, the loop body
