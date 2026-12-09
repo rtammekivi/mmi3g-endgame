@@ -240,6 +240,7 @@ object hgjheap .text 00040bc8 00040d0c
 object hgjheaprun .text 00040d9c 00040dc0
 object hgunittobyte .text 0004229c 000422f8
 object hgfloat .text 00042440 00042490
+object hgtrig .text 00042b24 00042bbc
 object hgfloatclean .text 00042ea8 00042f20
 object @libimg .text 00046bbc 00046bbc
 textalign 2
