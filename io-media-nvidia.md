@@ -1627,8 +1627,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 ## SPU, decoder base and audio format (0x818bfc0 on)
 
 - `out/fp_lsda.py SRC.cc ADDR` compares an object's LSDA with the firmware. A SjLj lock ctor/dtor without `throw()`
-  gets the call-site -1 stores; a notify-scope `Notify` must return `int`. Parked in `park/`: `nvdec_base2_close.cc` (`FUN_08192280` tail
-  materialises `err >> 31` with `shld` + `tst`; `FUN_081923c0` sink load order), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
+  gets the call-site -1 stores; a notify-scope `Notify` must return `int`. The decoder assign
+  (`nvdec_base2_assign.cc`) keeps the `shld` test of the sink's result from an `NV_FAILED` on the base call's
+  result before it. Parked in `park/`: `nvdec_base2_close.cc` (`FUN_081923c0` sink load order), `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
   try), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
   the last stack argument `col` to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
   register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, store orders and `-fno-rename-registers`

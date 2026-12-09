@@ -123,25 +123,6 @@ Fp2Err *fp2_base_err(Fp2Media *m) __asm__("FUN_080e3240");
 int fp2_sink_write(Fp2Sink *s, int a, int *b, int *c) __asm__("FUN_08225dc0");
 
 int fp2_dec_assign(Fp2Media *m, Fp2Req *r) __asm__("FUN_08192280");
-int fp2_dec_assign(Fp2Media *m, Fp2Req *r)
-{
-    fp2_trace_nop(fp2_trace_get(), 3, fp2_s_assign, m->priv.name.c_str(), r->x12);
-    m->priv.Note(5);
-    int err = fp2_base_assign(m, r);
-    if (err < 0)
-        return err;
-    if (m->priv.sink) {
-        Fp2Info info;
-        info.x4 = r->x4;
-        info.x20 = r->x8;
-        err = m->priv.sink->Info(&info, sizeof(info));
-        __asm__ volatile ("" : : "r" (err));
-        if (NV_FAILED(err) & 1)
-            return err;
-    }
-    return 0;
-}
-
 int fp2_dec_data(Fp2Media *m, Fp2Req *r) __asm__("FUN_081923c0");
 int fp2_dec_data(Fp2Media *m, Fp2Req *r)
 {
