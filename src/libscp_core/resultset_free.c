@@ -28,14 +28,16 @@ int sResultSet_Free(ResultSet *r)
             internStarRec_PAL_free(r->second);
             r->second = NULL;
         }
-        if ((p = r->names) != NULL) {
+        if (r->names != NULL) {
+            p = r->names;
             while (*p != NULL) {
                 internStarRec_PAL_free(*p++);
             }
             internStarRec_PAL_free(r->names);
             r->names = NULL;
         }
-        if ((p = r->values) != NULL) {
+        if (r->values != NULL) {
+            p = r->values;
             while (*p != NULL) {
                 internStarRec_PAL_free(*p++);
             }

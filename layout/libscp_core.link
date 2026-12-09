@@ -372,6 +372,7 @@ object isspm_cbdummy .text 00033028 00033068 .rodata 00053728 00053754
 object resource3_reset .text 00033330 00033384
 object isprompter_cbdummy .text 00033918 00033958 .rodata 00053b60 00053b90
 object config_dupstring .text 00033c20 00033cb4
+object resultset_free .text 00033e08 00033ed4
 object isrecognizer_cbdummy .text 00034628 00034668 .rodata 00054044 00054074
 object refcount_inc .text 00034e04 00034e28
 object syscallmgr_resp .text 00035134 00035160
