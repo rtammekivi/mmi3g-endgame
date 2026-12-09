@@ -722,6 +722,7 @@
 080e30e0 src/io-media-nvidia/nv_buf_queue.cc
 080e32a0 src/io-media-nvidia/demux_sbc_ctor.cc .gcc_except_table=0837baa4
 080e3920 src/io-media-nvidia/nv_stream_src.cc
+080e3b40 src/io-media-nvidia/nv_src_process.cc
 080e3f20 src/io-media-nvidia/nv_src_release.cc
 080e3fa0 src/io-media-nvidia/demux_sbc_create.cc .gcc_except_table=0837bad9
 080e40e0 src/io-media-nvidia/nv_ref_release.cc

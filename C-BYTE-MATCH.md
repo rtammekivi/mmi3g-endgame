@@ -1567,6 +1567,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   own: two chains swapped across a call (the one before it in r5, the one after in r4 where the original has r4/r5)
   are a callee declared `throw()` that the original could throw from. Dropping `throw()` costs no code when the call
   already sits under the right call-site store (`CMediaVideoBase` C2/C1, `nv_render_signal()` in an initializer).
+  A call address renamed into r8-r14 where the original takes a free low register (or the reverse) is the callee's
+  return type: when the address sits in r0 before renaming and the call returns a value, the chain is still open
+  when the call's write to r0 closes it, `build_def_use` marks it caller-save and regrename may only pick call-saved
+  registers; a `void` callee lets it die at the call. Check vtable slots too: `void (*eos)(...)` matched
+  `nv_src_process.cc` where every hard-register and asm trick had stopped at 10 halfwords.
+  When every later pick skips one register that the original's earlier code never shows, replay the `.rnreg`
+  ticks: one more rename into it is missing, from a chain a later pass removed (`cprop_hardreg_forward` runs right
+  after regrename and can leave a copy dead; bbro crossjumps after it). Moving a statement so that some chain of
+  that block takes the register confirms it (io-media-nvidia capture start).
 - **Which register a reload takes (GCC 3.3/3.4)**: reload1.c `find_reg` gives each reload (a call's address
   scratch, the general register a constant goes through into `fpul`) the register with the lowest spill cost,
   the summed frequency of pseudos allocated there and live across or set by the insn; hard registers live there

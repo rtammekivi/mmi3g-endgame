@@ -159,6 +159,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   third call, a ternary, a block-local result, a `goto` into an `if (0)` block and a comma-reset `p` stay at 27/40
   or reach 330+.
   Every callee prototype agrees with its matched definition (`cdda_toc.c`, libc).
+  A 2.95 cse path ends only at a CODE_LABEL (or a loop end before loop.c), so the original likely has a used
+  label between the post-loop call and the third call that ours lacks; none of the shapes above puts one there.
 - NEDL/NV q3.3 C++ that matched (`nedl_thread.cc`, `nedl_capture_*.cc`, `nv_capture_stats.cc`): the notifier test
   as a local `nedl_notifier *n = &self->ntf; if (n->obj && n->id != -1) n->obj->vt->notify(n->obj, n->id, 4);`;
   vtable calls through C function-pointer vtables, not `virtual`; callees declared `int` even when the result is
@@ -185,6 +187,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_sem_count`, an `int` `nedl_signal`, alone and in pairs) change nothing.
   Adding, dropping or flipping `__builtin_expect` on any one or two of the 11 conditions (the trace guard too)
   stays at 234.
+  `int`/`void` on every callee and vtable slot: at best 233 (`void nv_queue_put`).
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -200,6 +203,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The callee prototypes agree with their matched definitions (`nv_video_cfg_init` has `Init`'s ABI).
   The pair-move sweep's best moves (`m498`/`m3e8` past the `Init` calls, 980; then `m49c` and the `m3b0` zeros,
   470 for C2 alone) give a 108-byte frame where the original has 104, so they are not kept.
+  The first real difference is the `nv_rect_state` ctor call at +0x394: by regrename the original's call address
+  sat in r0 before renaming (a `void` call, so it moved to r5) and the following 0x3bc constant renamed into r0;
+  ours has the two the other way round. Ours also has one more insn (`mov #0,r2`) before the first pool, which
+  shifts every pool reference after it by a halfword.
 - `FUN_0809b4a0` (NEDL capture port alloc, `src/io-media-nvidia/park/nv_port_alloc.cc`, SjLj): flow, slots and the
   `negc` mode argument (an inline `bool nv_pal()` in `nv_pal(std) ? 2 : 1`) match. Left: the surface fill colour is
   built as `0xff108000 | 0x80` in the original (a `mov.w 0x80; or`); a local for `0x80` gives the `or` but
@@ -223,6 +230,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (178) and the 33-flag sweep don't beat it.
   The fill is `int nvma_yuv_surf_fill(nvma_yuv_surf *, const nvma_rect *, unsigned)`: its `int` return gives 104.
   Expects on any one or two conditions stay at 101.
+  `int`/`void` on every callee and vtable slot stays at 101 or worse.
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -239,6 +247,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   nvma_rect *, unsigned, const char *, int)` for the fill), `long` on any of ten `nv_cap` fields and expects on
   any one or two conditions stay at 13; `three` pinned to another register gives 15-30, the `pending` zero in
   r8-r14 22-54 and an `int` `nv_trace_print` 17.
+  By the `.rnreg` ticks the print call (r2) and the `clear` test (r4) skip r7 in the original, so r7 was renamed
+  into after r0 in the trace-init block, yet no r7 is left there: `nv_trace_guard = 1;` before the `_Znaj` call
+  makes its `1` take r7 and gives 14 with the print and clear blocks identical (only the init block's order
+  differs). So some chain there was renamed to r7 and later removed (a copy `cprop_hardreg_forward` made dead, or a
+  block crossjumped in bbro, both after regrename). The `NvTraceInit` placement-new init of `nv_obj_start.cc`
+  gives 15 without the r7 pin (the 3 then lands in r7 itself); a plain `int zero` gives the r13 zero without
+  the pin but 54; a function-scope `t`, a `char *b` copy of the buffer, one `int one` for both `1` stores,
+  `-fno-cprop-registers` and `int`/`void` on every callee and vtable slot stay at 13-56.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 105 of 688 halfwords, same size.
   `fill = 0` declared before the sub rect (its zero stores the rect's `p0`), set under `__builtin_expect(..., 1)`, the
   sub rect stores in `p0.x, p1.x, p0.y, p1.y` order, and the std test is `!x0 || (!x8 && x30c)`. Left: in the first
@@ -253,6 +269,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `unsigned` or a char type (158-361) and `int` returns for the rect-state setters and the black bar don't help.
   Expects on any one or two of the 18 conditions (with the trace guard) stay at 105; hard-register pins (r0-r14)
   on `fill` or on a zero for it stay at 105, a `mixer` local pinned to r3 gives 103.
+  `int`/`void` on every callee and vtable slot stays at 105 or worse.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
@@ -324,6 +341,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   aggregate initializer for `i2` (a temporary and a copy, larger frame) don't help.
   Expects on any one or two conditions and `int`/`long` with and without `may_alias` on the `NvVidSize` ints and
   the `may_alias` fields stay at 16 (the draft).
+  The copied fields as arrays (`int w[2]; float f[2]; int c[2]` at 12/20/28 of `NvVidSize`, the same in the info
+  and sink structs, the sink taking `f[1 - i]`) written per index give the triple grouping without temporaries
+  but 41 (a `for` loop stays a loop). The first block's leftover is regrename: the original renames `x28` to r2
+  and `x16` to r6 (ours r6/r2), which fits `x28` still being live when `x16`'s chain is renamed. `int`/`void` on
+  every callee and vtable slot stays at 16 or worse.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :
@@ -368,20 +390,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   original branches on twice (`r >= 0 || r == 0x80000013`) is `if (__builtin_expect(r < 0, 0) && r != X) {
   error(r); return 0; } return 1;`; the `||` forms go branch-free or re-store the call site. The data `int r` is
   declared at the top (its slot then sits below the exception pointer's), the command branch keeps its own.
-- `FUN_080e3b40` (source process, `src/io-media-nvidia/park/nv_src_process.cc`): a member of `NvSrcN : NvSrcBaseN,
-  NvSrcHostN` with `Poll`/`Eos`/`Error` inlines, 10 of 496 halfwords. `poll` takes the buffer (`Poll(ptr.get())`),
-  `nv_src_stop` is `void`, and the EOS block jumps (`goto stop`) into the error block's stop/release tail. The
-  callees are the common file API: `nv_ev_tell(ev, unsigned long long *pos)` and `nv_ev_read(ev, 0x800ULL, buf,
-  unsigned long long *got)`, so the EOS test is `r == 0x8000001c && got == 0` on a 64-bit `got` (the two-word test
-  with its T join that the old `rd.more`/`rd.len` draft could not get). Without other help that is 29; an r7
-  dummy set by an `asm volatile` after the read and used in the error arm (from the old draft) gives 10. Left: the
-  `Error` call address (r8 in the original, ours r7), the `ptr->len` store register (r7, ours r4) and the EOS
-  block's `this + 124`/vt/`eos` registers (r7/r0/r2, ours r0/r2/r8). The dummy in r1-r6, its use in the EOS block,
-  before the `len` store or after `Error`, `!got`, `got == 0` first and an expect on the error test stay at 10 or
-  worse. Its bigger sibling `FUN_080e52e0` shares the block and stays in asm.
-  The read is `fr_rd_get_data(d, int, int, void *, long long *)` (`nv_file_dir_read.cc`): that form, a signed
-  `nv_ev_tell`, a `bool` return, a nested EOS test, `int`/`long`/pointer types for the `NvBuf` fields and
-  expects on any one or two conditions stay at 10 (`int nv_src_stop` 76, a `goto out` single exit 314).
 - NV video queue (`nv_vqueue_*.cc`): the real `<string>` with `-nostdinc` turns `if (NV_FAILED(r)) return r;` into
   `cmp/pz`, so use the hand-written string struct (`nv_stream_src.cc`); write large-offset fields flat (`q->st.x`) so
   GCC splits the bases itself; a separate store per switch case keeps cross-jumped r0-indexed tails; write a struct
@@ -406,6 +414,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   leave it as is. Adding or dropping `throw()` on each callee (greedy) gains one halfword (`ev_reset`, not kept).
   `nv_ev_start` is `fr_dir_open(FrDir *, int, long long off)` (`nv_file_dir_ops.cc`); a `long long` zero for its
   two `int` zeros gives the same code.
+  `int`/`void` on each callee stays at 1226 or worse.
 - NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
   `this->field` (a pointer local gives `@rN`); a base like `this + 0x1bc` is SH large-offset splitting, not a
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
@@ -420,10 +429,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - A pair-move sweep (every block of every draft above from `FUN_08083f20` on, window 6, the capture functions per
   function under `-ffunction-sections`) moved only video configure and the capture `cc60` (above) by moves that keep
   the original's order; the other gains reorder calls against the asm (render frame, worker idle 397, capture
-  `cbc0`/`cc60`/`ce60`) or the frame (NEDL ctor). Source process, cdda open, the PES parsers, port alloc, event
+  `cbc0`/`cc60`/`ce60`) or the frame (NEDL ctor). Cdda open, the PES parsers, port alloc, event
   routes, frame done and the probe (1221, moves across the switch) don't move. For the 2.95 event routes `register`
-  on any local or `g` changes nothing and a plain `g` gives 78; for source process an `else` on the success tail or
-  the poll release stays at 13 and a duplicated stop/release tail in the EOS block gives 55; for frame done `fill`
+  on any local or `g` changes nothing and a plain `g` gives 78; for frame done `fill`
   set by an `if`/`else` or a ternary gives 425 or more.
 - `FUN_080e9260` (TS open/probe, `src/io-media-nvidia/park/nv_ts_open.cc`): flow decoded, ~490 lines off; the original
   puts the first `open()` success path out of line and hoists `-31` into r9. `NV_FAILED` on every test gives exactly
@@ -859,7 +867,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   speed, `src/io-media-nvidia/park/nv_dmx_src_set_speed.cc`): `this` in r8, `this + 72` in r9 and the `this + 0xa7c`
   step base in r10 before the `f < 0` branch in the original; ours computes the base late. A `long long *` step local
   fixes the prologue but loses the split base. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 348 of 560 halfwords with the source's
-  `-fno-strict-aliasing`): a sibling of `FUN_080e3b40`;
+  `-fno-strict-aliasing`): a sibling of `nv_src_process.cc`;
   the flow is decoded (put the held `pa`/`pb` buffers, the trick-play `step` from `len * 90 / (rate / 8000)` and the
   speed, the `skip` countdown, the backward/forward `find` loops against `t * 9 / 100`, then the demux). The NvPtrs
   need `get()` (the original keeps `&pa`/`&pb` in r9) and the ctl calls go through host inlines. Left: the original

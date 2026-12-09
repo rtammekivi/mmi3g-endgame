@@ -99,7 +99,7 @@ struct NvOwnerVt {
     void *v[3];
     int (*poll)(NvOwner *o, NvBuf *b);
     void *v4;
-    int (*eos)(NvOwner *o);
+    void (*eos)(NvOwner *o);
     void (*error)(NvOwner *o, int r);
 };
 struct NvOwner {
@@ -181,15 +181,12 @@ int NvSrcN:: process()
     }
     ptr->pts = 0;
     ptr->dur = 0;
-    register int pin_d0 __asm__("r7");
     r = nv_ev_read(ev, 0x800, (void *)ptr->id, &got);
-    __asm__ volatile ("" : "=r" (pin_d0));
     if (r == (int)0x8000001c && got == 0) {
         Eos();
         goto stop;
     }
     if (NV_FAILED(r) && r != (int)0x8000001c) {
-        __asm__ ("" : : "r" (pin_d0));
         Error(r);
     stop:
         nv_src_stop(this, 0);
