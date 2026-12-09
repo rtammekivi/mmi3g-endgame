@@ -2658,6 +2658,11 @@ neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvm
   (`found = 0`) adds another and keeps the base inheritance the store sets up. Sweep the `"=z"` dummy over every
   statement first, then try the `"=r"` one at the top of the block that is still off (GetStorageTypesCB: 11 to 5 to
   0 with one `"=z"` at the loop top, one `"=z"` plus `"=r" (found)` at the top of the else arm).
+- **Greedy mutation sweeps stall on plateaus**: most single mutations leave the count unchanged, and many leave
+  the code unchanged too. Keeping a beam of the best few variants, deduplicated by their generated asm rather than
+  their source, explores the plateau without filling the beam with no-ops; over 16 io-media-nvidia drafts under 40
+  it found nothing a greedy pass had missed, so treat a flat beam as a sign the fix is structural (block order
+  before regrename, a missing reload pick), not a statement shape.
 - **Slot sweeps for allocation-order misses**: put a marker after every statement and try, per slot, a run of N
   empty `__asm__ volatile ("")` (N in 1..19), a hard-register dummy set at one slot and used at a later one (every
   pair, each register), and an asm use or `"+r"` of each local. Each variant compiles in a tenth of a second, so a
