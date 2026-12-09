@@ -2123,16 +2123,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - The B-list compare keys are hidden inside `FUN_08258b60`; callers reach them with `.set` to
   `FUN_08258b60 + 0xe0/0x120/0x1e0/0x240/0x280`. The hidden setter at 0x8256820 is inside `FUN_08255960.S`.
+- The reference-list adds (`nv_h264_reflist_add.cc`) copy the incoming `n` into a local (`int n = n0;`).
 - Parked in `park/`:
   `nv_sei_mcts.cc` (0x8257c40, 32: the original saves r14 and keeps `ue` there and `un` in r13 with r12 saved but
   unused, as if the loop's hoisted `un` copy was renamed away after reload; ours loads `un` twice into r12; the
   `unsigned char` width local gave 35 to 32), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
-  zeros), `nv_h264_reflist_add.cc` (0x8258e40, 0x8258f20, 17 each: `lim = best` before `n++` gives the
-  exit block's renames (`best` reload r9, the `0` r12). Left: the spilled `&dpb_size` address takes r1 where the
-  original has r3, and the `best`/`bi` constants r6/r3 for r7/r6. Replaying the `.rnreg` dump, the original needs
-  r1 out of reach for the block 1-2 chains and the exit block's: no ban, own-register or block order reproduces it.
-  Swept: orders of the `best`/`bi`/`i`/`v` declarations, the four exit statements, `v` scope, compare operand
-  order, and `while`/`for (;;)`/`for (; n < 32; n++)` outer loops),
+  zeros),
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch;
   pred and i swap r11/r13: global-alloc ranks pred (7 refs/55 insns) above i (5/128) where the original needs i,
   max, pred; declaration orders, loop shapes and the flags don't help),

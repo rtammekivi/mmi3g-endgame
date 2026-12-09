@@ -171,6 +171,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `add #64` on the non-`const` parameter). Splitting only one of a pair can also swap the two registers back: a
   pre-pass loop written with `p`/`q` gives the main loop's `p`/`q` each other's registers, and with its own `u`
   for the match (keeping `p`) they come out right (MergePlugin_SplitWords, 24 to 8 aligned lines).
+- **A parameter updated in the loop and returned**: try a local copy of it (`int n = n0;` at the top, the loop
+  stepping `n`). The copy is a fresh pseudo, and the original's register choices across the loop came only with it
+  (io-media-nvidia `nv_h264_reflist_add.cc`, 17 to 0 where declaration orders, loop shapes and rename replays
+  didn't move it).
 - **A loaded value one reference short in global's order** (an asm use of it flips two callee-saved registers):
   under `-Os` every block has the same frequency, so the priority is `floor_log2(refs) * refs / live_length`; a
   sweep of one asm use over every statement shows where the missing reference is. An arm with a nested optional

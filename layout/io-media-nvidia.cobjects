@@ -2237,6 +2237,7 @@
 08258a20 src/io-media-nvidia/nv_h264_reflist_fields.cc
 08258a60 src/io-media-nvidia/nv_h264_reflist_pick.cc
 08258b60 src/io-media-nvidia/nv_h264_reflist_blist.cc
+08258e40 src/io-media-nvidia/nv_h264_reflist_add.cc
 08259000 src/io-media-nvidia/nv_h264_reflist_reorder.cc
 082591c0 src/io-media-nvidia/nv_h264_reflist_modify.cc
 08259420 src/io-media-nvidia/nv_h264_scaling.cc

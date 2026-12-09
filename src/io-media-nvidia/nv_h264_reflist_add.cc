@@ -52,8 +52,9 @@ struct hf_rl_ctx {
     int add_asc(hf_ref *l, int n, int lim, hf_ref_key key);
 };
 
-int hf_rl_ctx::add_desc(hf_ref *l, int n, int lim, hf_ref_key key)
+int hf_rl_ctx::add_desc(hf_ref *l, int n0, int lim, hf_ref_key key)
 {
+    int n = n0;
     while (n < 32) {
         int best = 0x80000000;
         int bi = -1;
@@ -76,8 +77,9 @@ int hf_rl_ctx::add_desc(hf_ref *l, int n, int lim, hf_ref_key key)
     return n;
 }
 
-int hf_rl_ctx::add_asc(hf_ref *l, int n, int lim, hf_ref_key key)
+int hf_rl_ctx::add_asc(hf_ref *l, int n0, int lim, hf_ref_key key)
 {
+    int n = n0;
     while (n < 32) {
         int best = 0x7fffffff;
         int bi = -1;
