@@ -1316,6 +1316,7 @@
 080c1bdc src/PSSBSSProcess/fbusl2cTransport_Notify.c
 080c1ed4 src/PSSBSSProcess/fbusl2cTransport_Write.c
 080c1f70 src/PSSBSSProcess/fbusl2cTransport_ReadCb.c
+080c2008 src/PSSBSSProcess/fbusl2cTransport_Process.c
 080c24ec src/PSSBSSProcess/fbusl2cTransport_Init.c
 080c25cc src/PSSBSSProcess/fbusl2cTransport_Deinit.c
 080c2688 src/PSSBSSProcess/fbusTransport_InitOps.c

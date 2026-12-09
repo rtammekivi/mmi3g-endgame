@@ -240,6 +240,14 @@ Mds_PbDecodeUcs2 61 to 48 (`-fno-if-conversion`, see its entry), sppcrd_write 10
 sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with path length 3 and 4), g_calc 22 to
 20 (`-fno-rerun-cse-after-loop`); no change for the others, the six near-misses included.
 
+Round a28 (out/wip/unpark-pss-a28: pc.py over list.txt, pcopy.py, addr.py) swept, over the 35 compiling drafts from
+the start of this list to bt_scoConnRequest, a local copy of each pointer parameter (`T *p = p_0;`, singles and all)
+and `*&x = ...` on each assignment to a local. Gains (raw/aligned, drafts in that dir): VCard_ProcessThread 438/109
+to 433/97 (`vc` copied), DataAccess_Init 598/111 to 593/106 (`*&i`), sNetAccess_RecvSermuxPorts 45 to 39 aligned
+(`*&rb`), bt_scoConnRequest 56 to 50 aligned (raw 266 to 268), AT_strtoul raw 131 to 124, sPhonebook_BckGrndDwnldStorage
+497 to 491 aligned. GCSE's hash-table size can't order anything here: every Harman file builds with `-fno-gcse`, and
+gcse_main never runs (no `-dG` dump).
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -366,6 +374,12 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   (a volatile use stops the `bra` slot fill, `"+r" (i)` shifts `i` to r10) don't give it.
   Round a25: an asm use of a `one = 1` local stored to `found` changes nothing; `"+r"` on it is 181.
   Round a27: `*&found` and a volatile `found` change nothing.
+  Round a28: the draft with no asm at all (`svc = service; a = addr; found = 0; i = 0;`,
+  out/wip/unpark-pss-a28/sDmlMgr_IdentifyDevice-plain.c, 11 halfwords) already gets every reload register (svc r0,
+  `found = 1` r2). What it misses: cse1 puts `ret`'s pseudo into the loop-entry `cmp/hi` for `i`'s zero (the zero
+  class's first register is the one used last, and `ret` lives to the return), so `ret` stays live into the loop and
+  `a`/`i` take r10/r12 for r9/r11. The 24 setup orders, cse path lengths 1-6, the cse flags and `ret`/`acquired`
+  zeroed per branch don't change it.
 - VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours
@@ -393,12 +407,6 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   (`mov.w 0x154,r0`, `add #-36,r0`, `mov.w 0x12c,r0`) and `sysCallHdr` as `+124` then `@(28)`, which looks like
   addresses formed after expand (reload), not legitimized at expand into ours' shared 0xfc base. A block-local
   `inst`, direct `ctx->inst->opp` arguments, `may_alias`/`long` fields and a `volatile` opp don't change it.
-- fbusl2cTransport_Process (080c2008, C in out/wip/unpark-pss-a27, 6 aligned lines): the l2c sibling of
-  fbusTransport_Process, built on its per-state inlines; each `mode2` arm sends its own event (a shared `ev` tail
-  is 53 lines). Left: two one-insn scheduling swaps. In state 5's `x80 == 5` send the original stores `evt.type`
-  before loading `t->req` (ours, with `value` before `type`, loads first; every order of the three stores and
-  block-scoped `evt` tried), and in `req == 2` it does `add r14,r7` before the `link.a` store (all orders of the
-  link, `mode2` and `evt` stores tried).
 - sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
   copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
   rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.
