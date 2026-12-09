@@ -42,6 +42,8 @@ object clear_flags .text 00019ac4 00019ae0
 object clear_bufs .text 00019ae0 00019b40
 object init_state .text 0001a1f0 0001a228
 object field_ptr_64 .text 0001affc 0001b028
+object map_type .text 0001c5a8 0001c604
+object type_table .text 0001c604 0001c708
 object call_1f750 .text 0001c708 0001c734
 object call_1f85c .text 0001c734 0001c774
 object dispatch_call .text 0001d31c 0001d388
