@@ -112,7 +112,7 @@ int fr_residual_block(fr_parser *p, short *coef, int max, int type, int blk, int
                 run[i] = 0;
             zeros -= run[i];
         }
-        run[last] = zeros;
+        { __typeof__(run[last]) *pbv0_ = &(run[last]); *pbv0_ = zeros; }
         int n = -1;
         for (i = last; i >= 0; i--) {
             n += run[i] + 1;
