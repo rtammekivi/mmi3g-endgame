@@ -1582,16 +1582,18 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help).
-- Parked: `FUN_081961c0` (0x81961c0-0x8196980, SjLj, LSDA 0x837d0c4), first draft
-  `park/nv_file_dvd_auth_open.cc` (674 of 1008 halfwords; ours 16 bytes longer): `CFileDvd::Open(path, unsigned char
-  layer, int x)`, the `f0` of `nv_file_dvd_open.cc` (same class layout) with `NVMEDIA_RETRY_TIMEOUT` (default 30),
-  `m_path = path`, `m_x1c = 0`, then a `for (;;)` over the CSS object at +8 (slot 0 open with `m_path.c_str()`, 4
-  protected, 2 auth with layer/x, 5 keys, 13 can-retry, 1 close) timed by `clock_gettime` (`puts` on failure,
+- Parked: `FUN_081961c0` (0x81961c0-0x8196980, SjLj, LSDA 0x837d0c4), draft
+  `park/nv_file_dvd_auth_open.cc` (503 of 1008 halfwords, 180 register-normalized): `CFileDvd::Open(path, unsigned
+  char layer, int x)`, the `f0` of `nv_file_dvd_open.cc` (same class layout) with `NVMEDIA_RETRY_TIMEOUT` (default
+  30), `m_path = path`, `m_x1c = 0`, then a `for (;;)` over the CSS object at +8 (slot 0 open with `m_path.c_str()`,
+  4 protected, 2 auth with layer/x, 5 keys, 13 can-retry, 1 close) timed by `clock_gettime` (`puts` on failure,
   `0x8000000a` past the timeout, the "Open retrying Authentication" trace), and after the loop `m_x14->` slot 10 with
-  `m_x1c` and `ReadVds`. Left: the frame is 4 bytes larger (the original has `r` at 92 and the timeout at 96, ours
-  one slot higher); the `const char *e` declared before the timeout gives 674 (730 the other way). The
-  `timespec`s at the top or `t1` inside the loop, `ret`/`r` order, an `int` timeout, a ternary for it and the
-  compare operand flips leave it at 674.
+  `m_x1c` and `ReadVds`. The loop tests `!IsProtected()` first with the can-retry/close/break inside and the
+  auth/keys path in the else arm, which puts the protected path out of line as in the original (674 before);
+  `int r; int ret;` in that order. Left: the frame is 4 bytes larger (`add #-80` against `#-76`; the original has
+  `ret` at 72, `r` at 92 and the timeout at 96, ours one slot higher) and register choice. `__builtin_expect` on
+  `IsProtected` (499 raw, 194), no `ret` in the early returns, the vector pointer at the top, declarations after the
+  timeout and `ret = sv_get` do not shrink the frame.
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
