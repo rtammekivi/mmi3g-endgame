@@ -302,6 +302,9 @@ sDA_BssOppWrite_callDataComposeFunc with a hard-register base. `struct obex_link
 `f84` (other structs embed it), so the C writes it through a local `struct obex_link_ext`.
 The sweep over the other drafts from sChat_Run on (all but the io-char ones, which 2.95 builds without the
 attribute) moved none of them.
+Round b34 (scripts and drafts in out/wip/unpark-pss-b34) matched RingBuf_Write (`r->count += n` in both memcpy
+arms) and Psc_Process (`&handler` straight into r10, C-BYTE-MATCH.md). `relchk.py` compares each draft's pool words
+with the firmware's by relocation target: no draft from sChat_Run on calls a wrong same-signature callee.
 
 Round a29 (out/wip/unpark-pss-a29: lt.py, greedy.py over list.txt) swept `long`/`int` and an enum on every integer
 declaration of every draft from the start of this list to bt_scoConnRequest (fields read or stored, locals,
@@ -980,6 +983,9 @@ case 8's `g` (bt_hciInitSeq) are all worse.
   `cs[0]`/`raw[0]` stores inside the memset arguments (one, the other or both) stay at 6.
   Retry (unpark-pss-b28): Mds_UrcCusd's direct `raw[0] = empty[0]; memset(raw + 1, ...)` without the `pcs`/`praw`
   pointers is 21-58 against 6.
+  Retry (unpark-pss-b34, out/wip/unpark-pss-b34/upv): the pool order follows the schedule. `slot = &d->slot` after
+  `pcs[0]` with `register char *pcs __asm__("r10")` gives the late spill store but loads 0x94 late (8); hard-register
+  memset pointer and `s0` copies are 6-19.
 - Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
   only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
   into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
@@ -1002,6 +1008,8 @@ case 8's `g` (bt_hciInitSeq) are all worse.
   `f[0x209]` gives the match arm's order but breaks its own).
   Retry (unpark-pss-b26): the arms as an inline `Psc_AckSet(ack, f, ok[, st])` (13-38), the match arm's stores through
   `ret` (`ret = f; ret[0x209] = 1;`, 7) and `f` assigned after the declarations (5) do not reorder the arm.
+  Retry (unpark-pss-b34, out/wip/unpark-pss-b34/fav): a `v = 4` local before the `if` gives the shared `mov #4` slot
+  but other registers (15); hard-register value or address locals in the arms change nothing (5).
   Retry (unpark-pss-b27): one-use sweeps of `c`, `d`, `done`, `f` (`"r"` and `"X"`), `ret` and `type` stay at 5.
   sched2 gives `mov r14,r2` priority 4 and `mov #4,r1` 3 because both chains end in the same `ack[2]` store and
   only the address chain has the `add #6`, so no extra store in the arm can tie them.
@@ -1074,6 +1082,11 @@ case 8's `g` (bt_hciInitSeq) are all worse.
   block inside the loop, so in its source the block fails one of that move's tests (a label at its start, a jump
   around it that does not land right after it). A volatile asm in either block stops jump2's merge (2.95
   `find_cross_jump` refuses volatile asms) but not the move (42).
+  Retry (unpark-pss-b34, out/wip/unpark-pss-b34/tcv): an empty volatile asm between two labels (`out1:
+  __asm__ __volatile__(""); out:`, the first block `goto out1`) keeps the labels apart, but `while`/`do` loops still
+  move the block out (42). A goto-built loop keeps both blocks in place (`g1.c`, 32) but loses loop.c's hoisting of
+  the lock address into r13, and jump merges the entry `lock; test` with the loop bottom; `do { } while (0)` wrappers
+  are 25-42.
 - io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
   r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
   register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
@@ -1151,6 +1164,13 @@ case 8's `g` (bt_hciInitSeq) are all worse.
   == 5` and the last one at 4; the draft had the two labels swapped. Fixed, still 189.
   Not rewritten in unpark-pss-b32: the original funnels the `code = k` arms into one shared `obsrv_notify(p)`
   call (0x794) with `p` reloaded into r4, and keeps two jump tables inside the code; a rewrite starts there.
+  Retry (unpark-pss-b34, out/wip/unpark-pss-b34/ob8.c, 109 aligned lines): the shared notify comes from crossjumping:
+  `obsrv_notify(p)` written in both case 2 arms, each type 10 sub 1 arm with its own `state = 3; obsrv_close(p)`,
+  `unsigned int state`, type 4 as `if (obex_srvSend(...) != 0) code = 16; else {...}`, type 11's `f6c` test first
+  with the respond test inside, `case 0x43` before `case 0x41` in type 10 sub 1 (189 to 122), and the app-parameter
+  loop with `i + 1`/`i + 2` locals at the top, `s->v = s->b = 0` inside the helper and `len2 == len` (109). Left:
+  the loop still keeps `s.v` zeroing in another register than the original's `i = 0` r10, r2/r3 swaps in the type 10
+  arms, the type 3 block and the tail pool and table order.
 - sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.
