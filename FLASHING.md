@@ -8,8 +8,8 @@ How a card built here gets onto the 3G High (K0257).
   `ifs-root` and `efs-system` only.
 - The update only offers a module whose version differs from the installed one, so `version.txt` gets a new
   `ifs-root`/`efs-system` number for every card.
-- Copy the card directory to the root of a FAT32 SD card and compare every file afterwards.
-- Remove `copie_scr.sh` from the card first if an older card left one: the MMI runs it on insert.
+- Start from an empty FAT32 SD card: a leftover `copie_scr.sh` runs on insert. Copy the contents of the card
+  directory to its root and compare every file afterwards.
 
 ## Update
 
