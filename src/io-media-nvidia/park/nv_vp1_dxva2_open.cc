@@ -149,6 +149,9 @@ struct hp_dxva2 {
     int open(hp_src *src, hp_ctx *ctx, hp_pps *pps, hp_fmt *fmt) __asm__("FUN_0824e180");
 };
 
+typedef int (*hp_fn1)(hp_src *, int);
+#define HP_VCALL(reg, o, slot, a) ({ register void **vt_ __asm__(reg) = *(void ***)(o); ((hp_fn1)vt_[slot])((o), (a)); })
+
 static inline bool hp_st(hp_src *s, int i)
 {
     return s->long_term(i) == 0;
@@ -206,8 +209,11 @@ int hp_dxva2::open(hp_src *src, hp_ctx *const ctx, hp_pps *pps, hp_fmt *fmt)
             goto done;
         }
     } else {
+        int zz;
+        __asm__ ("" : "=z" (zz));
         int idx = pp->cur.idx;
-        pp->cur_poc[0] = src->top_poc(idx);
+        __asm__ ("" : "+r" (idx) : "z" (zz));
+        pp->cur_poc[0] = HP_VCALL("r2", src, 19, idx);
     }
     pp->cur_poc[1] = src->bottom_poc(pp->cur.idx);
 done:
