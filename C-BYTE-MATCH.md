@@ -186,6 +186,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   its neighbours, wrap only the statement that sets it: a call result moved into a temporary inside the wrapper
   (`do { p = memchr(path, '/', len); } while (0);`). The `.lreg` counts and lengths give each pseudo's priority, so
   the needed ref count can be computed before trying (io-media-nvidia `mm_resolve.c`).
+- **Block frequency in global-alloc priority (3.3)**: GCC 3.3 weights refs by block frequency, so a
+  `__builtin_expect` that makes the pre-loop blocks colder drops a pointer used only there below a byte compared in
+  the loop. Two call-saved values swapped (`d` in r8, `s` in r9 where the original has r9/r8) flipped with
+  `__builtin_expect(!d->idx, 0)` on the early-out (io-media-nvidia `nv_dmx_idx_seek.cc`).
 - **Byte spill slot (2.95)**: a counter spilled to a frame byte (`mov.b @(r0,r14)`, `add #1`, `mov.b`, `extu.b`)
   is not an `unsigned char` local, which SH promotes to SImode (a word slot), but a one-member struct
   `struct { unsigned char v; } i;` (QImode, never promoted). With it the plain `while` loop matched, where

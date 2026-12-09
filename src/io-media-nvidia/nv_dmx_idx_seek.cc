@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-loop-optimize */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: __fixdfdi=0x08045b10 */
 static inline bool NV_FAILED(int r) { return r < 0; }
 static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
@@ -107,18 +107,19 @@ static inline int nv_dmx_seek_ctl(NvDemux *d, long long pos)
 int nv_dmx_idx_seek(NvDemux *d, int st)
 {
     unsigned char s = st;
-    if (!d->idx)
+    if (__builtin_expect(!((NvDmxIdx **)((char *)d + 0x93c))[0], 0))
         return 0x8000000a;
     unsigned lim = d->x484[s];
     for (int i = 0; i < d->x934; i++) {
-        NvDmxIdx *e = &d->idx[i];
+        NvDmxIdx *e = &((NvDmxIdx **)((char *)d + 0x93c))[0][i];
         if (e->stream == s && lim <= e->off) {
             int r = nv_dmx_seek_ctl(d, e->pos);
-            if (!NV_SUCCEEDED(r))
-                return r;
-            d->x928 = s;
-            d->x92c = 0;
-            return 0;
+            if (NV_SUCCEEDED(r)) {
+                d->x928 = s;
+                d->x92c = 0;
+                return 0;
+            }
+            return 0x8000000a;
         }
     }
     return 0x8000000a;
