@@ -295,6 +295,18 @@
   Global's order at `-Os` is `floor_log2(refs) * refs / live` with the `.lreg` lengths doubled once per leading
   same-constant set (C-BYTE-MATCH); for `nl` to take `r3` it must outrank `lines`, which it can only as the result
   variable's partner in `r3` (merging `nl` into `r` scores 3032-3063).
+  Now 3120, from the r-holder draft: `ScanQpFold`'s exits in the `wait == 0` block are one chain, `if (eq == 1)
+  {stores} else if (blank) {soft arms} else {...; return 0;} return 1;`. The `eq` block then ends in a jump to the
+  shared `return 1` inside the loop, which `find_and_verify_loops` never moves (it only moves a block that jumps out
+  of the loop); jump threading later points it at the return label, as in the original. That gives the original's
+  three giv pairs: loop.c never combines single-use `DEST_REG` givs (`combine_givs`), so each written `buf + i + 1`
+  / `fill - i - 1` is its own pair, and the identical arms were the fourth. An inner `for (;;)` around the `eq`
+  stores keeps it inline too (same code). Its `len` copy then lost its register to the `soft == 0` pair (`len` 736
+  against 754); `len` as `ScanQpFold`'s last parameter (its copy emitted last, live 186) gives it `r8`, frame
+  `0x14c`. Left there: the original has `pos` `r8`, `len` `r9`, `i` `r4` (ours `pos` `r5`, `len` `r8`); a dummy
+  `__asm__ ("" : "+r" (len))` after the checks (diagnostic) gives `pos` `r8` but swaps `len`/`i` (3106). The frame
+  is one slot short because `ScanName` (`0x2dac`) keeps all four giv registers where the original spills its second
+  `n - 1` to `0x130` (`i` in `r9`, `p` in `r6` against ours `r4`, `r7`).
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

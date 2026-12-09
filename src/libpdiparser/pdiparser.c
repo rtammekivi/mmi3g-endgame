@@ -1706,11 +1706,11 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
 {
     int i;
     int named = 0;
-    int lines;
-    int wait = 0;
+    int lines = 0;
     int cr = 0;
+    int wait = 0;
     int nl;
-    int r;
+    int r = 0;
     char c;
 
     if (v == NULL || name == NULL || namelen == NULL || pos == NULL)
@@ -1724,7 +1724,6 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
     v->namelen = 0;
     v->len = 0;
     v->text = NULL;
-    lines = 0;
     *pos = p;
     *len = n;
     for (i = 0; n > i; i++) {
@@ -1807,8 +1806,8 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
         (*textlen) = 0;
         i = 0;
     }
-    cr = 0;
     lines = 0;
+    cr = 0;
     wait = 0;
     nl = 0;
     for (; n > i; i++) {
@@ -1823,8 +1822,8 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
             if (cr == 1) {
                 lines++;
                 cr = 0;
-                wait = 1;
                 nl = 0;
+                wait = 1;
             } else {
                 lines++;
                 cr = 0;
@@ -1865,10 +1864,10 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
                     *pos = p + i;
                     *len = n - i;
                 } else {
-                    if (nl)
-                        (*textlen) -= 1;
-                    else
+                    if (nl == 0)
                         (*textlen) -= 3;
+                    else
+                        (*textlen) -= 1;
                     r = 2;
                     *pos = p + i;
                     *len = n - i;
@@ -2218,7 +2217,7 @@ static __inline__ int PDI_ScanFold(char **pos, int *len, int room, char *buf, in
     return -1;
 }
 
-static __inline__ int PDI_ScanQpFold(char **pos, int *len, int room, char *buf, int fill, char **text, int *textlen)
+static __inline__ int PDI_ScanQpFold(char **pos, int room, char *buf, int fill, char **text, int *textlen, int *len)
 {
     int i = 0;
     int cr = 0;
@@ -2289,18 +2288,10 @@ static __inline__ int PDI_ScanQpFold(char **pos, int *len, int room, char *buf, 
         if (lines > 0) {
             if (wait == 0) {
                 if (eq == 1) {
-                    if (buf[i] == ' ') {
-                        *pos = buf + i + 1;
-                        *textlen -= 3;
-                        *len = fill - i - 1;
-                    } else {
-                        *pos = buf + i + 1;
-                        *textlen -= 3;
-                        *len = fill - i - 1;
-                    }
-                    return 1;
-                }
-                if (buf[i] == ' ' || buf[i] == '\t') {
+                    *pos = buf + i + 1;
+                    *textlen -= 3;
+                    *len = fill - i - 1;
+                } else if (buf[i] == ' ' || buf[i] == '\t') {
                     if (soft == 0) {
                         *textlen -= 3;
                         *pos = buf + i + 1;
@@ -2310,15 +2301,16 @@ static __inline__ int PDI_ScanQpFold(char **pos, int *len, int room, char *buf, 
                         *textlen -= 2;
                         *len = fill - i - 1;
                     }
-                    return 1;
+                } else {
+                    if (soft == 0)
+                        *textlen -= 3;
+                    else
+                        *textlen -= 2;
+                    *pos = buf + i;
+                    *len = fill - i;
+                    return 0;
                 }
-                if (soft == 0)
-                    *textlen -= 3;
-                else
-                    *textlen -= 2;
-                *pos = buf + i;
-                *len = fill - i;
-                return 0;
+                return 1;
             }
             wait--;
         }
@@ -2750,7 +2742,7 @@ ok:
                 if (ctx->state1384 != 3)
                     r = PDI_ScanFold(pos, len, room, buf, fill, &(*tok)->text, &(*tok)->len);
                 else
-                    r = PDI_ScanQpFold(pos, len, room, buf, fill, &(*tok)->text, &(*tok)->len);
+                    r = PDI_ScanQpFold(pos, room, buf, fill, &(*tok)->text, &(*tok)->len, len);
             } else {
                 r = PDI_ScanLine(buf, fill, tok, pos, len);
             }
