@@ -2046,14 +2046,23 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `call_value`; local-alloc ties the address pseudo, which dies in the call, to its r0 output, and regrename
   cannot move a chain that the call itself overwrites, so it stays `jsr @r0`. A `void` callee's address is
   renamed into the next free register. A direct callee whose address loop-invariant motion hoisted (spilled, then
-  reloaded into r1 at the call) needs `-fno-function-cse` in the file's flags for the same r0 tie
-  (`nv_h264_reflist_reorder_list.cc`).
+  reloaded into r1 at the call) needs `-fno-function-cse` in the file's flags for the same r0 tie. The reverse
+  holds too: a `void` callee's address renamed into r0 because r0 was the oldest free register; the `int` call
+  sets r0 and keeps rename from picking it (`nv_h264_reflist_reorder_list.cc` matched that way, without the flag).
 - **Two call-saved locals swapped by global's priority**: global ranks allocnos by `log2(refs) * freq /
   live_length`, so a loop variable updated in place in one arm (`pred -= d;` then `pred = no_wrap;`) is dead between
   the two and ranks above a counter live through the whole loop. `int t = pred - d;` keeps it live, lowers its
   rank and gives the counter the lower register (`nv_h264_reflist_reorder_list.cc`, 25 to 10, with `max_pic_num`
   set first in each arm of the field test). The `-dg` dump's `regs to allocate` line lists the allocnos in rank
   order.
+- **Arms laid out in one order but renamed in another: a `switch`**: regrename walks the blocks in insn order
+  before bb-reorder lays them out, so an arm whose picks need it renamed after a later arm, while the layout and
+  the tests stay those of `if (x > 1) { if (x == 2) a(); } else b();`, is a `switch` with the `case 0: case 1:`
+  body first: the compare tree is the same `cmp/pz`, `cmp/gt 1`, `cmp/eq 2`, and the case bodies follow in source
+  order. `switch (ops[i].idc)` with the field re-read inside (`ops[i].idc == 0`) kept loop.c's givs; a local
+  `idc` merged the address givs (84). The last pick was a call address in r0: an `int` callee's call sets r0, so
+  rename can't give its address r0; its matched definition was `void` (`nv_h264_reflist_reorder_list.cc`, 10 to
+  0, after the same order failed through `goto`, `if (0)` and expect-steered `if`/`else`).
 - **Regrename ticks from an error block's place**: when every pick in a block is right but one register older or
   newer, count the blocks regrename visits before it: blocks go in insn order before bbro, so a cold failure arm
   that sits early in the source renames its chains first. A `goto fail` to a block at the end ran it last;
@@ -2171,6 +2180,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   index, so the merged block lands at the end. Kept in the loop between the store arm and the latch (`bt ret; ...;
   bra latch; ret: bra epilogue; mov #K,r0`), every loop's test is an else arm: `if (n < max) { ... } else return K;`.
   Only the arm after a conditional jump moves, not the one after the then-arm's `bra` (Base64_Encode, 25 to 0).
+- **A found exit that falls into the SjLj return label behind the exception-spec code**: a `throw()` function's
+  `__cxa_call_unexpected` block ends the body, so a found block placed after it at rnreg time (registers ticked
+  after the landing pads) was written inside its loop (`if (hit) { *off = start + o; return 0; }`), where loop.c
+  moves it to the end; the `else` arm keeps its own copy after the `if`, which crossjumping merges. The loop then
+  must not end its then-arm: cse follows a jump only to a label preceded by a barrier, and a NOTE_INSN_LOOP_END
+  right before the `else` label stops it, so the else test lost the shared `0xffff` and combine made it `extu.w`.
+  One loop exit as `break` to a `return K;` after the loop puts a barrier there (`nv_pgci_ut.cc`
+  `pgc_offset`, 6 to 0 after 9 rounds of register dummies).
 - **A loop's first test scheduled among the prologue pushes** (`mov.l r8,@-r15; tst r5,r5; mov.l r9,@-r15 ...;
   bt.s; mov r15,r14`, where ours tests after `add #-N,r15`): sched-deps makes the insn after a NOTE_INSN_LOOP_BEG a
   barrier, so a do-while or `for` whose body starts with that test keeps it below the prologue. The original's loop

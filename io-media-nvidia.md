@@ -2330,7 +2330,7 @@ they wait for a separate agent with a fresh approach.
   cold `Output` block and the used-mask arm after the others.
 - `nv_h264_decode_c_sps.cc` (0x81e6240) passes `w` and the `hc` product to the picture allocator
   (`gd_alloc_pics(d, w, hc)`, the allocator's own prototype) and multiplies `w * h`.
-- **Hard-parked.** Rounds b27, b30, b34, b37, b38, b39, b40, hp1. hp1: the binary's per-file flag variants (`-fno-strict-aliasing`, `-fno-optimize-sibling-calls`, `-fno-regmove`, `-fno-gcse`, `-fno-cse-skip-blocks`, `-fpcc-struct-return`, no `-frename-registers`) singly and in pairs are no better (15). b40: an `alloc` local, a `gd_dec *` copy, `ww`/`hh` copies, `unsigned *sp`, an `int r` result and inline helpers (`Alloc` wrapper, `d->alloc` getter, failure test) at the loop head stay 15-64 (helpers with parameters move the `base`/`stride` slots, 21); with the `SetSize` vtable slot loaded into a function pointer before the `w`/`h` stores r10 becomes busy over its chain, but r11-r13 are still free (15). Parked in `park/`: `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation; the loop body's
+- **Hard-parked.** Rounds b27, b30, b34, b37, b38, b39, b40, hp1, hp5. hp5: the size test as an early `return 1`, `goto`, nested `if`s, `!(a && b)`, `h` tested first and expects on either half (15-97), and `h << 4` written in place of `h16` at the call or everywhere (15) don't move it. hp1: the binary's per-file flag variants (`-fno-strict-aliasing`, `-fno-optimize-sibling-calls`, `-fno-regmove`, `-fno-gcse`, `-fno-cse-skip-blocks`, `-fpcc-struct-return`, no `-frename-registers`) singly and in pairs are no better (15). b40: an `alloc` local, a `gd_dec *` copy, `ww`/`hh` copies, `unsigned *sp`, an `int r` result and inline helpers (`Alloc` wrapper, `d->alloc` getter, failure test) at the loop head stay 15-64 (helpers with parameters move the `base`/`stride` slots, 21); with the `SetSize` vtable slot loaded into a function pointer before the `w`/`h` stores r10 becomes busy over its chain, but r11-r13 are still free (15). Parked in `park/`: `nv_h264_decode_c_alloc.cc` (`FUN_081e6ac0`: three-register loop permutation; the loop body's
   `#15`, `stride >> 1` and product take r6/r2/r7 for the original's r7/r6/r2, and the `Reset`/`SetSize` vtable
   chains after the loop are off too, so the original's ticks differ before the loop; local copies of `stride >>
   1`, `f->cb`, operand orders and the `f` pointer's place don't help. Replaying the `.rnreg` dump, the loop body
@@ -2511,17 +2511,6 @@ they wait for a separate agent with a fresh approach.
 - Parked in `park/`:
   **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros),
-  **Hard-parked.** Rounds b32, b37, b38, b40, hp3. `nv_h264_reflist_reorder_list.cc` (0x82590a0, 10 of 270 with
-  `-fno-function-cse`; hp3: global ranked `pred` (killed between `pred -= d` and `pred = no_wrap`, so short-lived)
-  above `max` and `i`; `int t = pred - d` and `max_pic_num` set first in each field arm give the original's
-  i/max/pred in r11/r12/r13 and the shared `cur_pic_num` store (25 to 10); `-fno-function-cse` keeps the
-  `reorder_long` address in its block, tied to r0 as in the original. Left, three regrename picks: the
-  `lt_pic_num` push takes r2 where the original has r5, and the `idc == 0` arm's two chains and the
-  `reorder_short` address follow (r4/r5/r0 against r2/r4/r1); with function cse on, the short address gets r1 and
-  the long one r2. The picks follow regrename's block order: with the `idc <= 1` arms first in the source the
-  `idc == 0` arm gets the original's r2/r4, but those arms are then laid out inline (84, 77 with them expected
-  false); the long call moved behind the arms through `goto` and `if (0) { lng: ... }` changes global (84). A
-  `void` `reorder_long`, an `int` `reorder_short` (19), an `lt` local and the usual flags don't help),
   **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10. `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
   `unsigned char : 1` bitfield, read as a byte off the `t + 0x9fc` base (`add #60; mov.b`) as in the original; left,
   the original zero-extends the `a74 && bac` flag (`extu.b`) before the bit-7 insert, with an 8-byte frame; ours
@@ -2642,27 +2631,10 @@ they wait for a separate agent with a fresh approach.
 - `nv_pgc_load.cc` (`FUN_0826b720`, `CPgc` load: header, then each table seeked to or zeroed): `void seek(long long)`,
   and each count argument computed into a local before the table's `load` call, so `this` is loaded for the count
   first and reused for the table address.
-- `nv_pgci_ut.cc` covers `CPgci_Ut` from its C2 to `find_entry`; `pgc_offset` (0x826a380) and the implicit D1/D0
-  stay in asm. `nv_pgci_ctor.cc` is the `CPgci` C2/C1 (0x826a5e0); its D1/D0 sit at 0x826c280 behind the `nv_pgc_*`
+- `nv_pgci_ut.cc` covers `CPgci_Ut` from its C2 to `pgc_offset` and the implicit D1/D0 behind it.
+  `nv_pgci_ctor.cc` is the `CPgci` C2/C1 (0x826a5e0); its D1/D0 sit at 0x826c280 behind the `nv_pgc_*`
   objects. The stream's `seek` is `void seek(long long)` throughout.
-- `nv_ptl_mait.cc` (`CPtl_Mait::load`, 0x8269a20) matched once `seek` took one `long long`. Parked in `park/`:
-  **Hard-parked.** Rounds b24, b26, b32, b35, b36, b38, b40, hp1. hp1: replaying regrename (b39's `rnsim.py`) over the asm-free draft (`*off = start + o;`) with the found block renamed after the landing-pad, Resume and `__cxa_call_unexpected` blocks gives every pick of the original (zero r9, `off` r6, sum r10, the two `-1` call-site stores r5/r2, the Unregister address r0): at rnreg time the found block sat after the exception-spec failure code, falling into the return label, and bb-reorder (after sched2 in 3.3) moved it back. loop.c does move a found block written inside the loop (`if (cat & mask & 0xffff) { *off = start + o; return 0; }`, the else arm by `goto` or a second copy) behind that code, but those shapes change the `else` test into an `extu.w` form and the layout (34-172); the binary's per-file flag variants (`-fno-strict-aliasing`, `-fno-optimize-sibling-calls`, `-fno-regmove`, `-fno-gcse`, `-fno-cse-skip-blocks`, `-fpcc-struct-return`, no `-frename-registers`) singly and in pairs are no better. b40: the found exit with no dummy, `int r = 0` before the sum, a `po` copy, an asm use of `o` after the store and `start` in a local stay 6-78. `nv_pgci_pgc_offset.cc` (`FUN_0826a380`): with `seek(long long)`, the `mask == 0xffff` arm unlikely and the
-  angle-block loop written `for (;;) { if (cat & mask & 0xffff) break; ... }` (a `while` rotates its test to the
-  bottom) only the found exit differs: the original loads `off` (stack argument) before storing the result 0,
-  ours after, and the registers after it. Tried: a copy of `off` or `start`, `o += start`, result and `off` types,
-  `const`/`*const` parameters, `__builtin_expect` on each loop test. b24: `off` in a pointer or reference local
-  before the sum, a `start` copy and `int r = 0` before the store stay at 12.
-  b26: in `-dn` both forms load `off` before the result store; regrename gives our load r2 (the dead `o`), so
-  sched2 keeps it behind the add, where the original's r6 is free. `int`/`long` `*off` and `o + start` stay at
-  12; a reference `off` is 185, a single-exit `hr` form with a shared `found:` 122, a store in each found exit 46.
-  b32: the `if`/`else` arms swapped (`!= 1` first) 55, `while` forms of the angle loop 173-186.
-  b35: in the found exit, `off` copied into an r0-r14 `register` local, the sum pinned to r0-r14, both together
-  (225 pairs) and `int r = 0; return r;` stay at 8 or worse.
-  b36 (6, in the draft): an r9 `register` dummy (`"=r"` def, then `"+r" (off) : "r" (d)` after the sum) gives the
-  Unregister address r0 like the original; the found block itself still differs. Tick replay of that block (r5
-  52, r2 53, r1 54, r9 55, r0 56, r6 57, r10 58): the original's zero r9, `off` r6, sum r10 need r5 busy over the
-  whole block and r2 (`o`) live past the result store, which neither dummies in r3/r5-r10 nor an asm use of `o`
-  give (6-8).
+- `nv_ptl_mait.cc` (`CPtl_Mait::load`, 0x8269a20) matched once `seek` took one `long long`.
 - `nv_pgc_angle_index.cc` (0x826b6a0): `j = c` set before the test, `i = c` in the first arm of an inverted
   test (`!= 1`), and `c -= i; return c + 1;` so the result is computed in `c`'s register.
 - The `CHli` unit (0x826c740..0x826d500) is in C except its C2/C1. Parked `park/nv_hli_ctor.cc` (C2/C1, vtable 0x82c1000): the original stores the
@@ -2731,7 +2703,7 @@ they wait for a separate agent with a fresh approach.
 - `nv_ent_list_remove.cc` (0x8274cc0) matches once `erase` is a plain `throw()` function bound to the vector
   `erase` address: the original treats that call as nothrow, so the `-1` call-site value and the `erase` and unlock
   addresses load before it in one block. `throw()` on the explicit `erase` specialization is ignored.
-- **Hard-parked.** Rounds b23, b24, b26, b35, b38, b40, hp1. hp1: the binary's per-file flag variants (`-fno-strict-aliasing`, `-fno-optimize-sibling-calls`, `-fno-regmove`, `-fno-gcse`, `-fno-cse-skip-blocks`, `-fpcc-struct-return`, no `-frename-registers`) singly and in pairs are no better (5). b40: under strict aliasing, `open` in an anonymous union with a `cg_ent *`, `cg_ent **`, `cg_sock *` or `void *` keeps the `begin` reload but the store still feeds the `out` frame load and the call-site store (priority 24 against the unlock load's 20), 5. Parked `park/conn_cache_get.cc` (0x8274920, get or open a pooled socket, SjLj, 5 instructions): `const unsigned
+- **Hard-parked.** Rounds b23, b24, b26, b35, b38, b40, hp1, hp5. hp5: `-fno-function-cse`, `-fschedule-insns` and `-fno-rerun-loop-opt` leave it at 5 (`-fno-strength-reduce`, `-fno-loop-optimize`, `-fno-gcse`, `-fno-cse-follow-jumps` 182-340); in the found arm the zero's store must feed neither the `begin` reload nor the `out` frame load (priority 24 and 21 against the unlock load's 20) while the reload stays. hp1: the binary's per-file flag variants (`-fno-strict-aliasing`, `-fno-optimize-sibling-calls`, `-fno-regmove`, `-fno-gcse`, `-fno-cse-skip-blocks`, `-fpcc-struct-return`, no `-frename-registers`) singly and in pairs are no better (5). b40: under strict aliasing, `open` in an anonymous union with a `cg_ent *`, `cg_ent **`, `cg_sock *` or `void *` keeps the `begin` reload but the store still feeds the `out` frame load and the call-site store (priority 24 against the unlock load's 20), 5. Parked `park/conn_cache_get.cc` (0x8274920, get or open a pooled socket, SjLj, 5 instructions): `const unsigned
   addr` puts the `Connect` address load ahead of the port and call-site stores. Left: in the found arm the original
   issues the unlock address load second, ours last: sched2 ranks the `open = 0` zero above it because the `open`
   store precedes the `v` begin load (alias set 0). Needs `-fno-strict-aliasing` (or `open` in an anonymous union
@@ -2850,7 +2822,7 @@ they wait for a separate agent with a fresh approach.
   residual loops and the `k` compare in the first loop. Ruled out: the tail through a byte pointer, locals or
   `&slc->ent[k]`, `e` as a reference, `const`, a helper or `"+r"`, `"+r"` on `k`.
   Swap and flip sweeps: `nv_vp1_dec_x.cc` 316 to 293.
-- **Hard-parked.** Rounds b30, b35, b36, b38, b39, b40, hp1. hp1: the binary's per-file flag variants (`-fno-strict-aliasing`, `-fno-optimize-sibling-calls`, `-fno-regmove`, `-fno-gcse`, `-fno-cse-skip-blocks`, `-fpcc-struct-return`, no `-frename-registers`) singly and in pairs are no better (2). b40 (replay over the tie-less draft): an r0 tick anywhere in blocks 16-19 (after the refs body, before the `field_pic` arms) fixes every pick, but no chain there can pick r0 (older registers are free), and the refs body's byte store cannot follow the vptr load (char store, alias set 0). The vptr pinned to r0-r7 and loaded before `idx`, or a function pointer local, are 8-15: the vptr chain is renamed before the `& 127` constant and frees r0. `!hp_st` as an argument comma, a `void **vt` local and the long-term slot loaded before the store are 74-152. Parked `park/nv_vp1_dxva2_open.cc` (vtable slot 0 at 0x824e180, fills a packed `DXVA_PicParams_H264`, 2 of 640
+- **Hard-parked.** Rounds b30, b35, b36, b38, b39, b40, hp1, hp5. hp5: in the asm-free draft the refs body renames the long-term vtable chain (closes at the slot load) before the `idx` byte chain (closes at its store), so r0 ticks before r5; the reverse needs the `idx` store after the slot load in the RTL, and sched2 would then have to hoist it back. The store through a comma in `long_term`'s argument (inside `hp_st`) does land after the slot load (81-105), but bitfield stores keep alias set 0 here (a plain `struct` instead of the union, `unsigned short` bit-fields), so sched2 keeps it there; `if`/`else` stores per arm fold the 127 into `or #127` (153-157). hp1: the binary's per-file flag variants (`-fno-strict-aliasing`, `-fno-optimize-sibling-calls`, `-fno-regmove`, `-fno-gcse`, `-fno-cse-skip-blocks`, `-fpcc-struct-return`, no `-frename-registers`) singly and in pairs are no better (2). b40 (replay over the tie-less draft): an r0 tick anywhere in blocks 16-19 (after the refs body, before the `field_pic` arms) fixes every pick, but no chain there can pick r0 (older registers are free), and the refs body's byte store cannot follow the vptr load (char store, alias set 0). The vptr pinned to r0-r7 and loaded before `idx`, or a function pointer local, are 8-15: the vptr chain is renamed before the `& 127` constant and frees r0. `!hp_st` as an argument comma, a `void **vt` local and the long-term slot loaded before the store are 74-152. Parked `park/nv_vp1_dxva2_open.cc` (vtable slot 0 at 0x824e180, fills a packed `DXVA_PicParams_H264`, 2 of 640
   halfwords): flow, frame and all but three blocks match. Shape levers that got it there: `r < 0 ||
   __builtin_expect(size < 0x410, 1)`, `hp_ctx *const ctx`, nested `?:` for the `cur.flag`/`mbaff` bits, the entry
   byte written whole (`refs[i].b = 0xff`), the long-term bit through an inline `bool` helper, the `CurrFieldOrderCnt`
