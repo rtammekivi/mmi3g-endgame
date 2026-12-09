@@ -883,11 +883,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   217 halfwords; left: the original keeps `clock_gettime` in r14 for the whole function where ours keeps `usleep`.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
-- `FUN_0810efa0` (creates the `CNvVideoIpcThread`, `park/nv_video_ipc_create.cc`): same size now, 84 of 208
-  halfwords; block order matches with `__builtin_expect(!thread, 1)`, but the original keeps the `_Znwj` and C1
-  addresses in r9/r8, copies the runnable into r14 before its `Start` call and keeps the `new` result and the 0
-  result in r9/r12. Locals for the thread or runnable (`*const` too), a `void` `Start`, a result local and a
-  `*const self` give identical code.
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
   `__cxa_call_unexpected`), not libstdc++: the COW refcounts are the inlined 3.3.5 header code, and the
   out-of-line `basic_string<unsigned short>` members they call are the `ustr_*.c` objects. The 4 sscanf
