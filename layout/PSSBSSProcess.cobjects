@@ -791,6 +791,7 @@
 08091058 src/PSSBSSProcess/sSMS_DevPropCompare.c
 080910ac src/PSSBSSProcess/sSMS_DevPropGetStorage.c
 08091120 src/PSSBSSProcess/sSMS_GetDeviceID.c
+0809148c src/PSSBSSProcess/sSMS_CreateDevice.c
 080916bc src/PSSBSSProcess/sSMS_OpenDevice.c
 08091738 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_WriteSCACB.c
 080917fc src/PSSBSSProcess/SMS_GcfMsgMgr_Call_ReadSCACB.c
@@ -927,6 +928,7 @@
 0809d588 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushStartCB.c
 0809d750 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushDataCB.c
 0809dae0 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Call_CloseCB.c
+0809dde0 src/PSSBSSProcess/sVCardDyn_PDIParser_PropertyCallback.c
 0809e7d8 src/PSSBSSProcess/VCardDyn_DASetEventDestination_Call.c
 0809e920 src/PSSBSSProcess/sVCardDyn_DASetEventDest_callDataCompFunc.c
 0809e97c src/PSSBSSProcess/sVCardDyn_DASetEventDest_respDataDecompFunc.c
@@ -1284,6 +1286,7 @@
 080be294 src/PSSBSSProcess/DA_vcExport_Key_CLASS.c
 080be390 src/PSSBSSProcess/DA_vcExport_Key_VERSION.c
 080be48c src/PSSBSSProcess/DA_vcExport_Encode_strcatFold.c
+080be534 src/PSSBSSProcess/DA_vcExport_Encode_strcat.c
 080be5d8 src/PSSBSSProcess/DA_vcExport_Extract_PropParam.c
 080be760 src/PSSBSSProcess/DA_vcExport_Key_KEY.c
 080be8c8 src/PSSBSSProcess/DA_vcExport_Key_NICKNAME.c
