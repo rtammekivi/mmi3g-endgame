@@ -177,6 +177,11 @@ which keeps `int`. The one always-inline helper (`nv_ps_demux_open.cc`'s `Init`)
 m13 counted the rounds per entry of the 41-150 slice from the sweep job lists in `out/wip/unpark-iom-m*/`: m3, m5,
 m6 (a flag sweep), m8 and m9 scored every draft of the slice, m10 and m11 the 40-42 closest, m12 fifteen. Every
 entry still parked had 5 or more, so all of them are now hard-parked and the slice has no regular entries left.
+hp10 (`out/wip/unpark-hp10/mut10.py`) swept signedness per type (`int`/`unsigned`, `char`/`unsigned char`), an enum
+per `int` field (own alias set), commutative operand swaps, swapped declarators (`a = x, b = y`), loop counters
+hoisted to the function top and single `-f` flags over `nvma_open.cc` (17), `nvma_ring_term.cc` (17),
+`nv_dev_fwd27.cc` (26), `mp4_stream_info.cc` (27), `nv_gdc_mem.cc` (29), `nv_spu_render_ent.cc` (32),
+`nv_udf_vds.cc` (33), `nv_dev_fwd29.cc` (34) and `nvma_rm_sync.c` (37), greedy and with plateau steps: none moved.
 
 h11 matched `nv_dir_first_entry.cc` and `nv_dir_next_entry.cc` (a loop shape, C-BYTE-MATCH.md). The scorers'
 span ends at the last `.bodies` range, and `.bodies` leaves out SjLj landing pads and dispatch code placed after
