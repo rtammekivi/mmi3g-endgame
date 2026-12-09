@@ -31,8 +31,11 @@ struct NvMpaIo {
     unsigned long long start;
 };
 
-struct NvMpaSrc {
-    void *vt;
+struct NvA0 {
+};
+
+struct NvMpaSrc : virtual NvA0 {
+    virtual void v0();
     char pada4[0xa4];
     char ev[0x14];
     NvMpaIo io;
@@ -68,14 +71,19 @@ int nv_mpa_xing(void *x, NvMpaHdr *h, unsigned char *buf) __asm__("FUN_080f1bc0"
 int nv_mpa_src_probe(NvMpaSrc *s) __asm__("FUN_080f0460");
 int nv_mpa_src_probe(NvMpaSrc *s)
 {
-    NvMpaIo *io = &s->io;
-    int r = nv_ev_seek(s->ev, io->data);
+    int r;
+    NvMpaIo *io;
+    unsigned long long pos;
+    unsigned long long len;
+    unsigned long long end;
+    NvMpaHdr h;
+    io = &s->io;
+    r = nv_ev_seek(s->ev, io->data);
     if (NV_FAILED(r))
         return r;
-    unsigned long long pos = io->data;
-    unsigned long long len = 0x8000;
-    unsigned long long end = io->data + len;
-    NvMpaHdr h;
+    pos = io->data;
+    len = 0x8000;
+    end = io->data + len;
     while (pos < end) {
         r = nv_mpa_sync(s, end - pos, &s->hdr);
         if (NV_FAILED(r))
@@ -84,7 +92,6 @@ int nv_mpa_src_probe(NvMpaSrc *s)
         if (NV_FAILED(r))
             return r;
         r = nv_ev_seek(s->ev, pos + s->hdr.f.len - 4);
-        __asm__ ("" : "+r" (r));
         if (NV_FAILED(r))
             return r;
         r = nv_mpa_sync(s, 4, &h);

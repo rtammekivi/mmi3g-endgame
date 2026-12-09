@@ -696,7 +696,7 @@ they wait for a separate agent with a fresh approach.
   `nv_mpa_src_process.cc` (process, 0x80efa20): `nv_ac3_src_read.cc`'s shape (`NV_FAILED` on every failure test,
   plain `release()`), strict aliasing with `NvMpaSrc : virtual NvA0` and `volatile` `speed`/`x104`.
   Parked in `src/io-media-nvidia/park/`:
-  **Hard-parked.** Rounds h1, h2, h4, hp12. `FUN_080f0460` (first-frame probe and VBRI/Xing detect, `nv_mpa_src_probe.cc`, SjLj with a `new[]` holder): the
+  **Hard-parked.** Rounds h1, h2, h4, hp12, hp27. `FUN_080f0460` (first-frame probe and VBRI/Xing detect, `nv_mpa_src_probe.cc`, SjLj with a `new[]` holder): the
   flow and the 160-byte frame match, 437 of 608 halfwords are stack-slot and register choices. The original keeps
   `s + 0xbc` in a slot set right after the register call and builds `end` in registers before storing it; ours
   builds `end` in its slot. `end` before `pos` fixes the frame size; a `len` local, a data local, `const`, and
@@ -704,6 +704,12 @@ they wait for a separate agent with a fresh approach.
   hp12: `pos` read before the preceding statement and the `r` launder moved into the loop, 355 to 301 ld.py lines.
   In a `do`/`while` body, `if (NV_FAILED(r)) continue;` and `if (!NV_FAILED(r)) { ... }` swap two call-saved
   registers (get rate, `nv_mpa_src_rate.cc`).
+  hp27 (453 to 434 halfwords, ld.py 301 to 296): `NvMpaSrc : virtual NvA0` (strict), no `"+r"` launder and all
+  locals declared at the top with `int r` before `NvMpaIo *io` give the original's slots (`r` at sp+108, `io` at
+  112); the 720 orders of `r`, `io`, `pos`, `len`, `end`, `h` all score 434-435. Left: the original loads `s` once
+  after the register call and builds both `io` and `ev` from it, and hoists `nv_ev_seek`'s address into r8 ahead of
+  the register call; ours reloads `s` and is 2 bytes longer there. A local `ev`, a `d = io->data` copy, `bool`
+  `nv_mpa_hdr_same` and dropping the virtual base change nothing or are worse; no twin (masked twins.py under 0.45).
   **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10, hp12. `FUN_080f1040` (frame header parse, `nv_mpa_hdr_parse.cc`, SjLj `nv_parse` reads into bitfields, then the table
   lookups after the `try`): same size and block layout, 413 lines of renames. The original reloads `h` with
   `mov #80,r0; mov.l @(r0,r15)` for each bitfield store and loads the next `bits` address before it; ours stores
