@@ -229,6 +229,7 @@ object hgeglcaveat .text 000249a4 000249e2
 object hgeglconformant .text 000249e2 000249fc
 object hgeglsort .text 00024cfc 00024d80
 object hgeglplat .text 00024d80 000253fc
+object vgmatrixmode .text 000272e0 00027328
 object vgerror .text 00027480 000274cc
 object vgpathquery .text 000295a8 00029b24
 object vgpaintapi .text 00029b24 0002a150
