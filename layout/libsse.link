@@ -23,13 +23,27 @@ object errormsg .text 00001834 000018b8
 object create .text 000019ac 00001a14
 object frameinfo .text 0000232c 00002474
 object in_range3 .text 00002a80 00002a98
+object field_ptr_218 .text 0000f904 0000f934
 object init_limits .text 0001131c 00011344
+object field_ptr_50 .text 00011c08 00011c34
+object field_ptr_8c .text 00015924 00015952
+object field_ptr_100 .text 00015952 00015980
+object field_ptr_28 .text 0001602c 00016058
+object field_ptr_84 .text 00017544 00017574
 object clear_flags .text 00019ac4 00019ae0
+object field_ptr_64 .text 0001affc 0001b028
 object mask_test .text 0001f16c 0001f194
 object mstream .text 0001f9f4 0001fecc
 object mempool .text 00026b80 00026f34
 object memarray .text 00026f34 000270f4
 object null_check .text 00027404 0002741c
+object field_ptr_18 .text 000277e0 0002780c
+object field_ptr_9c .text 00028b44 00028b74
+object field_ptr_190 .text 0002a170 0002a1a0
+object field_ptr_5c .text 0002a420 0002a44c
+object field_ptr_21c .text 0002b408 0002b438
+object field_ptr_2c .text 0002e4b4 0002e4e0
+object field_ptr_168 .text 0002f7c8 0002f7f8
 object fill_float .text 00030d40 00030d64
 object get_word .text 00031044 00031060
 object libgcc .text 0003314c 00033180 .rodata 0003d950 0003d950 .data 0003eafc 0003eb04
