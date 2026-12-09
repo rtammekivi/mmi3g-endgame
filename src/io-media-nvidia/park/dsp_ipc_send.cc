@@ -91,5 +91,6 @@ int ipc_send(int *c, int cmd, void *msg, int len, void *reply, int rlen)
         return 0x80000000;
     if (reply)
         memcpy(reply, r.data, rlen);
+        __asm__ volatile ("" : : "r" (n));
     return 0;
 }
