@@ -2563,7 +2563,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (a member struct's `d()` gives two), the cache-get failure test is `__builtin_expect(..., 1)`, and C1 stores the
   virtual base `INvDirectory`'s own vptr (0x82bef78). With the destructor in the same file D2 matches too, but
   D1/D0 store the main vptr before the virtual base's (the original the other way round).
-- Parked in `park/`: `nv_bits_get.cc` (0x8231480: `cur` vs mask load order), `nv_bbits_get.cc` (0x82318a0: `left` reload, 4 bytes shorter). The pthread/mutex, catch-block,
+- Parked in `park/`: `nv_bits_get.cc` (0x8231480, 32 of 80: `cur` vs mask load order and the `bits`/`cur` registers; the refill reads `p[0] << 24 | ... | p[3]` off a local `p`, then `ptr = p + 4`), `nv_bbits_get.cc` (0x82318a0: `left` reload, 4 bytes shorter). The pthread/mutex, catch-block,
   NvRefCountImpl and VTT ctor functions (SjLj) are left in asm.
 
 ## Connection and UTF-16 string wrappers (0x8232000 on)
