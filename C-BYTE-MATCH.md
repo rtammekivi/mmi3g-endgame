@@ -1284,6 +1284,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   original's picks. The `goto out` notify tail placed inside the first `if` arm that reaches it (`Done(); out:
   notify(this, 0); return 1; }`), not at the end of the function, renamed its call address first and fixed five
   blocks after it; bbro still lays the code out the same (io-media-nvidia `nv_ts_process.cc`, 12 to 0).
+  An empty then-arm, `if (err == 1002) ; else { trace; r = X; }` for `if (err != 1002) { ... }`, also reorders
+  the pre-bbro blocks with the same final layout: it fixed a whole trace block's renames
+  (`park/nedl_worker_idle.cc`, 220 to 192).
+- **Scratch register skipped for an address chain**: a block-local chain renamed to a later register than the
+  original's although an older-tick one looks free is blocked by a value live across its range (a `this +
+  0x1fc` base loaded between the chain's def and its store). Store the fields that need no load first, so the
+  chain closes before the base is set: `t.p0.x = 0; t.p0.y = 0;` ahead of `t.p1.x = self->lines;`
+  (io-media-nvidia frame done, see its park entry).
 - **Field copies issued in another order**: three pointer fields copied into a stack struct whose loads and stores
   sched2 issues last-first in the original take `long` fields with casts at the stores (`ev.bufs[i] =
   (long)c->buf`), which the original's alias sets kept apart from the `void *` loads (nv_h264p_ev_picture.cc).
