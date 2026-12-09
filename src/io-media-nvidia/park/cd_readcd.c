@@ -144,10 +144,10 @@ int cd_readcd(struct cd_drive *const d, unsigned int lba, unsigned int n, char *
     r = cd_send_passthru(d);
     if (__builtin_expect((unsigned int)~r >> 31, 0)) {
         memcpy(buf, d->pt_data, n * 2352);
-    } else if (d->err_cb->cb == 0) {
-        nv_trace_print(nv_trace_get(), 1, s_no_drive_err_cb);
-    } else {
+    } else if (d->err_cb->cb != 0) {
         d->err_cb->cb->vt->on_err(d->err_cb->cb, 0, d->sense[2] & 15, d->sense[12], d->sense[13], &res);
+    } else {
+        nv_trace_print(nv_trace_get(), 1, s_no_drive_err_cb);
     }
     return r;
 }

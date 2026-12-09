@@ -819,8 +819,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The two success returns reached through labels at the loop end or after the loop (288-295) do not help, nor
   do the `break`s as `goto out;` (287), the retry exit as `if (r != 0 && d->retry_once) { ...; break; }` (285),
   an `else` arm for the no-callback trace (287) or dropping `case 0` (343, shorter).
-- `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`, 88 halfwords, ~38 register-normalized
-  instructions, from 62; on_err as an `int` slot took it from 95): the byte stores go in the original's order with the CDB in index order but `cdb[9]` third
+- `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`, 58 halfwords, all in the first block;
+  on_err as an `int` slot took it from 95, the error arms as `else if (cb != 0) on_err; else trace` from 88: the
+  trace init then stores `x4` from the guard byte as the original does): the byte stores go in the original's order with the CDB in index order but `cdb[9]` third
   (as in READ(10)). Left: the original copies `p` to r8 early and builds every `p + N` from r8 (`p + 96` into r4 itself),
   ours from the incoming r4; and the sense key's `& 15` goes through a register (`mov #15,r6; and r6,r0`). memset
   sizes, struct-copy zeroing, casts, sense-key spellings (an `unsigned char` local, `unsigned char` callee
@@ -840,6 +841,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Empty-asm dummy chains in r0-r7 over every statement pair up to 8 apart give 85 at best (all inside the
   no-callback trace arm), the source as C++ stays at 88, and the sense bytes read into locals in any order
   (`int`, `unsigned`, `unsigned char`) give 88-90.
+  On the 58 draft: an `asm volatile` with an input operand before the call (it clears postreload's cselib table)
+  keeps `mov r8,r4` and gives the original's r8 bases (diagnosis only, 173 overall); an `ASM_INPUT` `asm volatile("")`
+  doesn't. Unpinned and r0-r4-pinned dummy chains, the source as C++, `d0` copies, a `dlen` local, `lba -= 150`,
+  the call inside the test and expects on either test stay at 58 or worse.
 - `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 181 of 544 halfwords,
   ~46 register-normalized instructions, from 234/~80): the hoisted `this + 60/67/80/112` spill slots now match.
   The parameter is `self0`, copied to `self` after `int n, ok, good, r;` at the top, which moves `self`'s pseudo
