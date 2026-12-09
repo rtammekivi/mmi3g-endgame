@@ -1759,6 +1759,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   path; otherwise it folds it into the parameter. The copy must sit before the branch: dbr moves it back into the
   slot, while one taken from the fall-through into a branch to the epilogue is annulled (`bf` and the copy after
   it), since `mark_target_live_regs` counts the registers the epilogue restores as needed (TcpCom_Init).
+  A use before the path's start works too: the jump pass moves a `t = p` ahead of a `while` into the rotated loop
+  test, and an asm use of `t` in the `while` body (laid out before the test) keeps it canonical, so the copy lands
+  in the loop-entry `bra` slot (`bra; mov r4,r8`, PSSBSSProcess fbusTransport_Close). An asm with a `"m"` operand is
+  volatile and flushes cse's whole table, so frame addresses computed before it are recomputed after it.
 - **Loop pointer copied before its loop**: a typed pointer the original copies out of the parameter (`mov r4,r1`)
   ahead of a store loop, where ours coalesces it with the parameter, unmoved by local scope or indexed loops,
   takes the copy's register pinned: `register unsigned *q32 __asm__("r1");` (vgiPixelFill, both loop pointers in

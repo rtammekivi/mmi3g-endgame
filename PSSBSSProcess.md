@@ -252,6 +252,16 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   three entry checks share one `ret = 1` store where the original has three (r2/r1/r0); `service == 1 ||
   service == 2` folds to a range test the original does not have; scheduling in most handlers. Helpers with
   `int *ret`, or `ret = H()` for every handler, put `ret` in a register or a slot at 0xc8.
+  Round a23 redrafted it from Ghidra (out/wip/unpark-pss-a23/sDataAccess_Common_RespCB.c, 1880 of 1906
+  halfwords): the chain tests 0x108 (pull, type 0 IrMC / 6 PBFTP), 0x110 (abort), 0x114 || 0x120 (service write),
+  0x130 (SysCallMgr_RecvResp when opened and `opp->state == 1`), 0x12c (OPP push), 0x118 || 0x124 (service read),
+  0x10c, 0x128, 0x13c (IrMC/OPP/PBAP read), 0x134 (PBAP pull), 0x140 (PBAP abort), 0x11c (`fbus->f4 = 0`), else the
+  sprintf/Info; the callbacks are the matched DataAccess_SCResponse_* functions. IrMC abort, PBAP abort and PBAP pull
+  share the "InsertSysCall(BssIrmcPullCB) failed" string, which crossjumping merges. With plain helper parameters
+  `ret` spills to 0x13c like the original but the helpers' `m`/`call` copies spill to 0x140/0x148 (frame 0x150);
+  with `*const` parameters on the helpers and the function (`-const.c`) the frame is 0x13c but `ret` takes r13 and
+  `call` r12 (the original: `call` r13, `ret` spilled). The original loads the call name into r5 and copies it to
+  r8 in the first strcmp's `bt.s` slot; ours loads it into r8.
 - PB_GcfMsgMgr_Call_GetStorageTypesCB (08055c68, C in out/wip/pss-low18, sPhonebook_GetStorageTypes,
   sPhonebook_PhoneGetPhonebooks and sPhonebook_DAGetPhoneBooks inlined, `const` pb on all three): right size,
   register-insensitive 15 opcodes, all from `i = 0` of the storage loop. The original stores it after the support
@@ -364,6 +374,14 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   `t` in ours (cse2 makes the older `p` canonical for a `t = p` copy, so the copy goes); a block-local `t = p`, `for
   (t = p; ...)`, an inline helper taking `t`, `void *` and the cse flags keep it in the prologue. A pinned `register
   ... __asm__("r8")` copy or a `"+r"` laundered one moves it to the slot but breaks the loop body (25-31).
+  Round a23 (out/wip/unpark-pss-a23/fbusTransport_Close.c, 2 halfwords): `if (p != 0) { t = p; ret = 3; while
+  (({ ... })) { __asm__ ("" : : "r" (t)); return ret; } return 0; }`. The jump pass moves `t = p` into the
+  rotated loop test, and cse keeps `t` (not `p`) canonical only when `t` is used before that block starts: the
+  asm in the `while` body, laid out before the test, gives the original's `bra; mov r4,r8`. Left: the original
+  loads 0x364 (`mov.w`) before the Check address; sched2 ranks the call-address load 24 against 23 (an argument's
+  dependence on a call costs 0), so the original's address load had a dependence ours lacks. `void`/`char`/
+  `long long` returns of Check, the argument through `p`, a local function pointer or `ph` local, barriers
+  (they keep the `add` out of the `jsr` slot), asm uses at every statement and the one-flag sweep don't give it.
 - fbusTransport_Process (080c2e68, draft out/wip/fbusTransport_Process.c; fbusl2cTransport_Process at 080c2008 is its
   sibling, not started): MsgQ_Get, a switch on the message type, then a switch on `state` (3..7) with the
   `GPhoneTimer_Pending(x6c)` timeout tail shared by three paths. The inner `switch (state)` of message 2 needs
@@ -465,6 +483,15 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   `err` in the notOpen arm and `status` in the diagF38 arm), raw 250; a parameter renamed and copied after the
   locals, `d` assigned late, declaration orders, end-of-function uses and the cse/ifcvt flags don't reorder the
   four.
+  Round a23: the original reads `str` as `mov #116,r0; @(r0,r14)` and stores `which` through reload's `r14 + 64`
+  base, so both are pseudos without a hard register (reload substitutes the address's REG_EQUIV). Ours keeps the
+  chain's `&str` pseudo (5 refs over 44 insns, priority above `d`) in r9: the `"m" (which)` asm is a volatile asm,
+  which flushes cse's table, so the entry `str = 0` store's `fp + 116` is not reused there. Without the asm (or with
+  it at the top or end) `&str` joins the entry store and `which` spills like the original, but `result` spills too
+  (`d` r9, `status` r10, `err` r11). With `status` and `&names` uses at the end, a `switch (status)`, `str`/`which` as
+  one-element arrays or structs and max-cse-path-length 1-30 the allocation stays off. The original's order (err r9
+  before status, the case 2 call-address pseudo in r9 pushing `d` to r10) needs `err` and `result` allocated before
+  `status`.
 - sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
   the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
   lists declared first. Left: crossjumping keeps the InitList failure's `Err; err = 1` tail and sends the msg==0 and
