@@ -264,7 +264,7 @@ extern void vgiQueuePush(VGIQueue *q, void *fence, VGISurface *draw, VGISurface 
 extern void vgiQueueReplace(VGIQueue *q, VGISurface *to, VGISurface *from);
 extern void vgiQueueWaitSurface(VGIQueue *q, VGISurface *s);
 extern void vgiQueueWaitObject(VGIQueue *q, VGISurface *s);
-extern void vgiUnk38054(void *p) __asm__("FUN_00038054");
+extern void vgiPathDataDestroy(void *p);
 extern void vgiFreeTagged2(unsigned tag, void *p) __asm__("FUN_00024ee0");
 extern void vgiUnk40ec4(void *p);
 extern void vgiPathCacheDestroy(VGIPathCache *c);

@@ -7,7 +7,7 @@ void vgiContextDestroy(VGIContext *ctx)
     vgiImageRelease(ctx->image, 2);
     if (--ctx->handles->unk0 == 0)
         vgiQueueDestroy(ctx->handles);
-    vgiUnk38054(ctx->unk368);
+    vgiPathDataDestroy(ctx->unk368);
     vgiFreeTagged2(0xbabe07ca, ctx->unk4ac);
     vgiUnk40ec4(ctx->unk36c);
     vgiPathCacheDestroy(&ctx->pathCache);
