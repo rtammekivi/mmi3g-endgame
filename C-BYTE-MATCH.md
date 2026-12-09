@@ -1995,6 +1995,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   and then the call and tests of the loop head: `while (NV_SUCCEEDED(r = Sync()) && (code = p->code) != A &&
   code != B) { switch ... }`, which `expand_end_loop` rotates, with an `int` Skip (io-media-nvidia
   `nv_ps_stream_parse.cc`, 18 to 0; the replay is `out/wip/unpark-iom-h8/rnpsp.py`).
+  `out/wip/unpark-iom-h9/rno.py` builds that replay from the `-da -dp` dumps of any single-function draft
+  (flow2 RTL for liveness, rnreg for the chains, the insn uids for the original's picks) and sorts each differing
+  chain into busy (a different register before regrename: fix local-alloc or reload, not the order), tick (an
+  order or earlier-pick difference) or not renamed. A chain the original never renamed although ours does can sit
+  in a store that crossjumping (flow2, before regrename) shared between two arms: that store is its own block, so
+  its registers are the pre-rename ones and both arms must agree on them before regrename
+  (io-media-nvidia `nv_vplay_span.cc`, still parked).
   The same rotation took `nv_ps_stream_mpeg1_header.cc`'s `for (;;)` stuffing loop with a `break` from 165 to
   93, and a long plateau walk from there (two `__builtin_expect`s dropped, 38) and `if (ok) x = off; else x = 0;`
   for `x = ok ? off : 0` matched it. Two details of GCC 3.3's regrename.c for such replays: `do_replace` leaves the REG_DEAD notes naming the
@@ -2030,8 +2037,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   call, every call-used one. A call address in r0 before regrename (local-alloc ties a single-use address load to
   the call's r0 result) is still open at the call, so it only moves to a free call-saved register (oldest tick) and
   stays r0 only when none is free; an address chain in r1-r7 dies at the call and can take any free register by
-  tick, r0 included. A `jsr @r0` with a call-saved register free in the original therefore had another register
-  before regrename (io-media-nvidia `nv_ts_put_audio.cc`, still parked).
+  tick, r0 included. A `jsr @r0` where ours renames to the one free call-saved register (r11) keeps r0 when that
+  register is busy over the call: `register int k __asm__ ("r11"); __asm__ ("" : "=r" (k));` before the call and
+  `__asm__ volatile ("" : : "r" (k));` after it, both inside the cold arm, emit nothing and leave no candidate
+  (io-media-nvidia `nv_ts_put_audio.cc`, 2 to 0). Restarting the chain outside r0 instead (a `void`-typed alias of
+  the callee) renames it into r0 and moves r0's tick for every later block; a `"+z"` launder of the address keeps
+  r0 but costs the load its scheduling priority, since an asm consumer has dependence cost 0 (`insn_cost`), so
+  sched2 no longer issues the address load first.
   The reverse, a `jsr` through a call-saved register where ours uses a scratch one (and a neighbouring chain
   the other way round), is a callee whose result is ignored but not `void`: declare its real return type
   (`NvHmsf &Set(...)`, io-media-nvidia `nv_vplay_sel.cc`).

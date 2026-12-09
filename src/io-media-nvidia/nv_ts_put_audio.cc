@@ -21,6 +21,16 @@ template <class T> struct NvPtr {
         return m_pT;
     }
     T *get() { return m_pT; }
+    T *fresh()
+    {
+        if (!m_pT) {
+            register int k __asm__("r11");
+            __asm__ ("" : "=r" (k));
+            fprintf(NV_STDERR, s_assert, s_nvptr_h, 0x85, s_m_pt) && --*(volatile int *)0;
+            __asm__ volatile ("" : : "r" (k));
+        }
+        return m_pT;
+    }
     void Release()
     {
         T *p = m_pT;
@@ -155,7 +165,7 @@ int NvTsSrc:: put_audio(const unsigned char *data, unsigned len, int id, int has
         r = nv_bq_get(q, &i.ob);
         if (r < 0)
             return nv_ts_done(this, r);
-        i.ob->len = 0;
+        i.ob.fresh()->len = 0;
     }
     memcpy(i.ob->data + i.ob->len, data, len);
     i.ob->len += len;
