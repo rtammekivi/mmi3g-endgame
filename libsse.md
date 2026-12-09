@@ -52,3 +52,16 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
   operand order and temporaries do not move the load.
 - `0x1e7d8` table release (40 entries from `+0x50`, `*p++`): same shape, registers rotated (`pp` in `r8` in the
   original, `r9` here); the declaration orders tried did not move them.
+- `0x28514` rational (`o->f4 + o->f12 / (o->f16 * (t * t) + 1.0f)`, `t = o->f20 * x`): every operand order gives the right
+  loads but `fr1`/`fr2` swapped for the first product and the `1.0f` register.
+- `0x30c30` complex multiply (`dst[2i] = b0*a0 - b1*a1`, `dst[2i+1] = a0*b1 + a1*b0`, indexed): the original loads `b`
+  first into `fr1`, `a` into `fr2`, `b1`/`a1` into `fr3`/`fr4` and reloads `a0`/`b0` for the second sum; all 64
+  operand and name orders give the pointers in the other registers.
+- `0x2815c` three-point smoothing (`a[i] = (prev + p[0] + p[1]) / 3`, ends `(c + a[k]) * 0.5f`): matches except the
+  first load sits in the delay slot of the `n > 2` test and `r7 = k - 1` comes after the constant load.
+- `0x1c448` double release (`0x1e7d8(a, p + 44)`, `0x27180(a, p)`, then four `0x27180` calls of the second pointer's
+  fields): the original puts `tst r11,r11` in the delay slot of the first pointer's `bt.s`; every nesting tried emits
+  a plain `bt`.
+- `0x200b8` hex byte (`"0123456789ABCDEF"` at `0x3b1f4`, `p = out; *p++ = d[b >> 4]; *p++ = d[b & 15]; *p = 0`): the
+  text matches, but the string's `.rodata` follows `table_lookup`'s while the function sits before it, so no unit order
+  places both.
