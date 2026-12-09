@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-loop-optimize */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: socket=0x08045b88 close=0x08045e10 htonl=0x08045798 htons=0x08045c30 bind=0x08045120 connect=0x080459fc __get_errno_ptr=0x08045684 getpeername=0x08045a80 ntohs=0x080459a8 ntohl=0x080455b8 getsockname=0x08045258 listen=0x08045ce4 setsockopt=0x0804518c getsockopt=0x08045204 recv=0x080458dc recvfrom=0x08045918 send=0x08045abc sendto=0x080456a8 fcntl=0x08045db0 gethostname=0x08045ae0 gethostbyname=0x08045be8 strcpy=0x08044fb8 memcpy=0x0804524c inet_ntoa=0x08045a20 */
 extern "C" {
 int socket(int domain, int type, int protocol);
@@ -60,34 +60,28 @@ struct Linger {
 int nv_socket_recv(NvSocket *s, char *buf, unsigned *len, int peek) __asm__("FUN_0816e420");
 int nv_socket_recv(NvSocket *s, char *buf, unsigned *len, int peek)
 {
-    unsigned got = 0;
-    unsigned n = *len;
     int fd = s->fd;
+    unsigned n = *len;
     int flags = peek ? 2 : 0;
+    unsigned got = 0;
     if (!peek) {
-        if (n) {
-            for (;;) {
-                int r = recv(fd, buf + got, n, flags);
-                if (r == -1) {
-                    if (__builtin_expect(*__get_errno_ptr() != 11, 1))
-                        return 0x8000000a;
-                } else {
-                    if (r == 0)
-                        return 0x8000000a;
-                    n -= r;
-                    got += r;
-                }
-                if (!n)
-                    break;
-                fd = s->fd;
+        while (n) {
+            int r = recv(s->fd, buf + got, n, flags);
+            if (r == -1) {
+                if (__builtin_expect(*__get_errno_ptr() != 11, 1))
+                    return 0x8000000a;
+            } else {
+                if (r == 0)
+                    return 0x8000000a;
+                n -= r;
+                got += r;
             }
         }
     } else {
         if (recv(fd, buf, n, flags) == -1) {
-            int ret = 0x8000004e;
-            if (*__get_errno_ptr() != 11)
-                ret = 0x8000000a;
-            return ret;
+            if (*__get_errno_ptr() == 11)
+                return 0x8000004e;
+            return 0x8000000a;
         }
     }
     return 0;

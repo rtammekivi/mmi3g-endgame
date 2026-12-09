@@ -1509,13 +1509,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - Socket API wrappers (vtable 0x82b6090), q3.3 C++. `int fd = s->fd;` copied before the other locals fixes the
   get/setsockopt schedules; `bool` parameters give `movt; xor` where int tests give `negc`; `struct in_addr` must be
-  `__attribute__((__packed__))` as in the SDK. Parked in `park/`: `FUN_0816e420`, `FUN_0816e5c0` (`nv_socket_recv.cc`, 37
-  of 112, and `nv_socket_send.cc`, 2 of 80: `int fd = s->fd;` before the branch, `if (n) for (;;) { ...; if (!n)
-  break; fd = s->fd; }` with the `-1` and `0` results in an if/else, the errno test `__builtin_expect(..., 1)`,
-  send's flag from a `bool oob` as `oob ? 1 : 0`, recv's peek error through a `ret` local; left in both: the
-  `send`/`recv` address load sits after the `n` test where the original has it before, and no loop form,
-  `-fno-loop-optimize` or a function-pointer local moves it; recv's `fd` lands in r4 where the original loads r1
-  and copies), `FUN_0816efc0` (`nv_socket_select_lists.cc`: constant register setup,
+  `__attribute__((__packed__))` as in the SDK. `nv_socket_recv.cc` loads `int fd = s->fd;` first for the peek
+  arm and reads `s->fd` inside `while (n)`: gcse's load PRE then gives the entry copy and the back-edge reload, and
+  the `recv` address lands ahead of the `n` test; the peek arm returns `0x8000004e` for `EAGAIN`, else
+  `0x8000000a`. Parked in `park/`: `FUN_0816e5c0` (`nv_socket_send.cc`, 2 of 80: `int fd = s->fd;` before the
+  branch, `if (n) for (;;) { ...; if (!n) break; fd = s->fd; }`, the errno test `__builtin_expect(..., 1)`, the
+  flag from a `bool oob` as `oob ? 1 : 0`; left: the `send` address load sits after the `n` test where the original
+  has it before (gcse inserts it on the split entry edge). recv's `while (n) { send(s->fd, ...) }` shape gives 35
+  here with or without the draft's flags: with no other use of the entry `fd`, its load is dead and the loop
+  rotates without it; `goto` loops, `if (n)`/`do`/block wrappers and `-fno-gcse` don't move it), `FUN_0816efc0` (`nv_socket_select_lists.cc`: constant register setup,
   ~79 lines).
 
 ## CNvSocket wait, allocators and CNvFileHandleQnx (0x816f260 on)

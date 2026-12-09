@@ -1361,6 +1361,7 @@
 0816dde0 src/io-media-nvidia/nv_socket.cc
 0816e1a0 src/io-media-nvidia/nv_socket_linger.cc
 0816e1e0 src/io-media-nvidia/nv_socket_opts.cc
+0816e420 src/io-media-nvidia/nv_socket_recv.cc
 0816e500 src/io-media-nvidia/nv_socket_io.cc
 0816e660 src/io-media-nvidia/nv_socket_send.cc
 0816e780 src/io-media-nvidia/nv_socket_host_info.cc
