@@ -89,6 +89,7 @@ object vec_new2 .text 00024e04 00024e7c
 object find_peak .text 000253ac 000254ac
 object range_stats .text 000254ac 0002552c
 object level_curve .text 000258b4 0002597c
+object level_db .text 0002597c 00025a40
 object float_round .text 00025b30 00025c24
 object release_obj .text 00025ca8 00025d10
 object deref_call .text 00025d10 00025d40
