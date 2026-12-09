@@ -250,6 +250,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Expects on any one or two of the 18 conditions (with the trace guard) stay at 105; hard-register pins (r0-r14)
   on `fill` or on a zero for it stay at 105, a `mixer` local pinned to r3 gives 103.
   `int`/`void` on every callee and vtable slot stays at 105 or worse.
+  A single-line move sweep (every statement to every slot of the body) stays at 99.
   The remaining differences are rename picks: for example, the original has `nv_rect_state_a`'s address in r9,
   so `memcpy`'s r8 load is scheduled above that call and `&b` comes after the first copy. Ours has it in r8.
   Flipping the `shown`, std, aspect, render, slot and `running` tests (99-413), the bar rects through pointer
