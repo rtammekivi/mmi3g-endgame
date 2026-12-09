@@ -246,6 +246,8 @@ object gcfrouter_query .text 0000b008 0000b04c
 object memmgr_release_checked .text 0000b04c 0000b080
 object gcfrouter_init .text 0000b39c 0000b400
 object gcfrouter_config .text 0000b99c 0000bb68
+object gcfrouter_checkmsg .text 0000bb68 0000bc10
+object gcfrouter_routectrlmsg .text 0000bc10 0000bcb8
 object hash131 .text 0000be80 0000beac
 object hashlist_find2 .text 0000beac 0000bf54
 object hashlist_find3 .text 0000bf54 0000bffc
@@ -355,6 +357,7 @@ object config_dupstring .text 00033c20 00033cb4
 object isrecognizer_cbdummy .text 00034628 00034668 .rodata 00054044 00054074
 object refcount_inc .text 00034e04 00034e28
 object syscallmgr_resp .text 00035134 00035160
+object syscallmgr_abortall .text 00035160 00035208 .rodata 00054960 00054994
 object syscallmgr_header .text 000352c0 00035318
 object syscallmgr_callid .text 000356c0 00035728
 object gcfmsgmgr_discardall .text 00035864 000358ec
