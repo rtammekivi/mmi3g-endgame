@@ -496,6 +496,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   is the following block written out in both arms with the constant inline; crossjumping merges the tails from the
   first differing insn on. Preset, ternary and `__builtin_expect` forms of a chosen variable stay if-converted
   (sDataAccess_SetEventDestinationCallback: the DeRegister/Register pair in each arm of `type == 1`).
+- **A parameter adjusted in place in its incoming register**: `add #4,r5` on the incoming pointer where ours copies
+  it to r3 first: global drops a pseudo's hard-register preference outside its preferred class, and one `cmp/eq
+  #-4,r0` (`&ev->f == 0` folded to `ev == -4`) makes that class R0_REGS. A null test the original keeps on a pointer
+  already dereferenced (`tst r8,r8`) means `-fno-delete-null-pointer-checks` in the file's flags; then `d = ev->f;
+  if (h == 0) ...; if (d == 0) ...` keeps the add, and block-scoped `int *d` per case lets each take the original's
+  register (smlp_Write). Its argument loads after the request struct stores needed `int val` (not `void *`) in that
+  struct and the `h->pending = 0` store, issued after the next field load, a `long` field.
 - **Store run out of source order**: a run of independent zero stores that sched2 issues with some offsets first
   (`@(4,r2)`, `@(12,r2)` ahead of `@(0,r2)`) while the original keeps source order has an extra dependent on those
   stores: a later store at the same offset from the same register after `add #60,r2` looks like the same address,

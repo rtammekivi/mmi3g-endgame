@@ -1025,13 +1025,6 @@ standalone and were not swept.
   Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_gpi.c): a greedy search of barrier-free hard-register dummies
   (an uninitialised input or a def/use pair per statement, variable and register; r4/r12/r13; `sweep.py`/`greedy.py`
   there): 86 to 56 (r4 pairs on `d` and `v`), then flat.
-- smlp_Write (080b1e44, C in out/wip/pss-mid11, ~150 halfwords): GCC copies `ev` into r3 at entry and uses it for
-  the switch, where the original keeps r5 and reuses it for `&ev->f` (`add #4,r5`). Separate null checks and
-  per-case `smlp_SetMode` calls (for the crossjumped tails) are right; a `void *` handle, an asm use of `ev` and a
-  signed switch tried.
-  Retry (unpark-pss-b15, out/wip/unpark-pss-b15/smlp_Write.c, 146): the body after the two null tests as an inline
-  `sWrite(h, ev)` moves the `h` copy after the tests as in the original; `ev` still goes to r3 (its pseudo prefers
-  R0_REGS and has no r5 preference) where the original keeps r5 and adds in place (`add #4,r5` for `ev->f`).
 - sDeviceData_CalcStorageInfoAndServiceType (08080310, C in out/wip/pss-mid11, 87 halfwords): structure matches
   (`int i = 0` gives the entry zero reused for `*serviceType = 0`, single `goto out` exit, indexed count loop);
   `serviceType` and the case 0/2/3 `m->background` load swap r10/r11, which renumbers everything after. Declaration
