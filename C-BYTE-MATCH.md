@@ -1211,7 +1211,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   order without emitting code (GPhoneCall_Start).
 - **A statement repeated in both arms adds the ref a rank needs**: `if (c) { ...; p = buf + len; } else p = buf +
   len;` keeps both assignments until crossjump merges them after allocation, so `len` gets the extra ref that puts
-  it in a register over a spilled parameter (MergePlugin_SplitWords, 8 lines to 4). A pointer reused in two loops
+  it in a register over a spilled parameter (MergePlugin_SplitWords, 8 lines to 4). It is the natural source of a
+  ref that an `__asm__ ("" : : "r" (p))` use stood in for: bt_chCreditSend's trailing `flags |= 0x40` in both arms
+  of the `f7a <= 0` test gave `pm` its rank, and the draft matched once the asm was dropped. A sweep that copies the
+  statement after each join into both arms is cheap (out/wip/unpark-pss-a39/bothsw.py). A pointer reused in two loops
   that outranks its partner there lost to it after `__asm__ volatile ("" : : "r" (q));` (uninitialised on the first
   pass) at the top of the outer loop body: the use stretches `q`'s live length back to the loop head.
 - **Priority tie between two address pseudos**: when two cse'd frame addresses (`&type` 6 refs over 54 insns,

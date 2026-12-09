@@ -795,20 +795,6 @@ aligned lines worse in every register: those values live across calls. ptsw gain
   Round a37: out/wip/unpark-pss-a37/hev holds the draft with a `btstack.h` that has the diff applied to the current
   header (copy it to a `d/` beside lt.py to score): 369 raw, 86 aligned, off from the entry (ours keeps `q` in r2
   and builds `q + 2` in r10 where the original has r3 and r11). Not worked further.
-- bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
-  `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
-  &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
-  `-fno-optimize-sibling-calls` gives 188 of 195; the other flag sets (cse path lengths 1-30 too) do nothing.
-  Round a32 (out/wip/unpark-pss-a32/bt_chCreditSend.c, 30 halfwords, 24 aligned; `-noasm.c` 32): rewritten from
-  the original's branches. `&c->f51`/`&c->f52` are pointer locals (`pm`/`pj`, read as `*pm`), which keeps them in
-  r11/r12 across the joins; the credits zero is `int ret = 0` that also takes both bt_chSendMscSig results and the
-  bt_muxSend result (8 references put it in r10); `h = &bt_glob.mux[*pm].txFree; if (h->next == h) return;` gives
-  the `bt_glob + 0xf1f0` base; `df` is read after the mux test (its `extu.b` lands in that branch's slot); each arm
-  of the `f7a` test has its own `if (!busy) ... &= ~2`. Left: `pm`/`pj` in r12/r11 unless an
-  `__asm__ ("" : : "r" (pm))` follows `pm = &c->f51` (no natural extra `pm` reference found: per-use `c->f51`
-  spellings, `pj = pm + 1`, declaration orders and `ret` types don't move it), the `0xfd` argument mask in r0
-  instead of r1 in the `f7a > 0` arm, and the last block's schedule (`mov #118,r0`, `mov #4,r2` late). Spellings of
-  the `&= ~2` and `|= 0x40` statements don't change them.
 - sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
   in r9; `if (c) goto yes; goto no;` with shared `yes`/`no` returns keeps the nil/UUID/text tests branchy (plain
   `return 1/0` pairs become `movt`/`subc` store-flags; the original has none). Left: the original returns straight

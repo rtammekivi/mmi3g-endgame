@@ -5399,6 +5399,7 @@
 081f729c src/PSSBSSProcess/bt_dlcAlloc.c
 081f740c src/PSSBSSProcess/bt_dlcFind.c
 081f7468 src/PSSBSSProcess/bt_dlcDisc.c
+081f74bc src/PSSBSSProcess/bt_chCreditSend.c
 081f76a4 src/PSSBSSProcess/bt_muxTxNext.c
 081f7830 src/PSSBSSProcess/bt_muxTxRun.c
 081f78d0 src/PSSBSSProcess/bt_chEvent.c
