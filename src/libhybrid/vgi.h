@@ -244,7 +244,7 @@ extern VGIImageRef *vgiPaintImage(void *p) __asm__("FUN_0002fcc6");
 extern int vgiQueuePop(VGIQueue *q, int wait) __asm__("FUN_0002ab6c");
 extern unsigned vgiTableHash(unsigned h) __asm__("FUN_000378d4");
 extern void vgiTableDestroy(VGITable *table, int kind) __asm__("FUN_0003794c");
-extern void vgiFontDestroy(void *font) __asm__("FUN_0004323c");
+extern void vgiFontDestroy(void *font);
 extern void vgiFreeTagged(unsigned tag, void *p) __asm__("FUN_00024db8");
 extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
 extern void *vgiTableCreate(void) __asm__("FUN_000378fc");

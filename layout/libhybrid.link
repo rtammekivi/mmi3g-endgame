@@ -258,6 +258,7 @@ object hgunittobyte .text 0004229c 000422f8
 object hgfloat .text 00042440 00042490
 object hgtrig .text 00042b24 00042bbc
 object hgfloatclean .text 00042ea8 00042f20
+object vgfont .text 0004323c 00043290
 object objflag .text 0004604c 0004606c
 object wordbits .text 00046118 000461e4
 object pairfind .text 000462d0 00046304
