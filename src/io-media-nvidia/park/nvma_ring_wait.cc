@@ -64,9 +64,7 @@ void nvma_ring_reserve(nvma_ring *r, unsigned int n)
             for (;;) {
                 if (max)
                     break;
-                { register __typeof__(r) r_h __asm__("r3") = r;
-                max = r_h->dev->hw.get >> 2;
-                }
+                max = r->dev->hw.get >> 2;
                 r->max = max;
             }
             if (left == n)

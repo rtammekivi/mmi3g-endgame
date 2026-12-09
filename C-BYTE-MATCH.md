@@ -456,6 +456,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (a label, a call, or a write to it). To confirm, put `__asm__ ("" : "=r" (d) : "0" (v) : "rN")` (rN the
   inherited register, non-volatile so it doesn't block scheduling) between the stores; it is a diagnosis, not
   the source (io-media-nvidia NEDL ctor).
+- **An out-of-line arm that reloads a spilled pointer the test just loaded**: bbro moves a fall-through `then` arm
+  after the function body, but reload ran on the source order and inherited the test's register across the
+  conditional jump. The original's arm started at a label: `if (c) goto app; ... return; app: ...` with the arm
+  after the function's `return` (io-media-nvidia `nv_ts_section_packet.cc`, 29 to 0, after the sweep's pins that
+  had approximated it were dropped: with the pins it stayed at 16).
 - **`negc` then `and #1`**: `mov #-1,rK; cmp/eq #1,r0; negc rK,r0; and #1,r0; tst r0,r0` is a `!=` value masked
   in a separate statement, `g = st != 1; g &= 1; if (!g) ...`; `(st != 1) & 1` in one expression folds the `and`
   (io-media-nvidia `atapi_send_cmd.c`).
@@ -2779,6 +2784,16 @@ drop what an earlier sweep added to get around the misplaced store (`-fforce-add
 `fourcc2`/`w`/`h` copies before it, read back from the object where the original reads the parameters again.
 With the stores on the right side of the call, `-fno-strict-aliasing` and a permutation of three or four
 neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvma_yuv_surf_create.cc`).
+Audit a swept draft for mutations that change what it does, since a lower count can come from wrong code: a pin
+to a register another pinned local still holds (a copy of `out` in `err`'s r7 returned `out`), an initialiser
+moved into an `else` after a test that reads it, identical calls swapped (three `ge_byte` reads combined in
+another order), a store moved past the call that reads it, and `throw()` on a callee in SjLj code, which drops
+the call-site store the original makes (the LSDA then differs too). Have the generator reject the first two, and
+check the casts it adds against the target: QNX GCC's `bool`/`_Bool` is 4 bytes, so a `_Bool` cast there is a
+word store, not a byte store with its own alias set (use a packed enum, or `-fshort-enums` in C++).
+An `if` arm moved behind a label after the function's `return` (`if (c) goto L; ... return; L: arm`) is a cheap
+generic mutation: it makes the arm a jump target before reload, so reload stops inheriting into it, and bbro still
+places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, from the draft before its pins).
 - **A pool constant only the firmware bytes show**: where our object has a relocation in the pool, objmatch masks
   both words, so a wrong constant there (a `return 0` the original writes as `0x8000000e`) shows only as a shifted
   pool. Compare the multiset of pool words each side loads, resolving our relocations to addresses

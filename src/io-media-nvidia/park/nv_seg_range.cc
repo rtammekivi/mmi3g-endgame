@@ -21,7 +21,7 @@ struct gi_tab {
     bool valid(unsigned int n)
     {
         if (cur == 0 || n == 0 || n > ent[cur].count)
-            return false;
+            { return false; }
         return true;
     }
 };
@@ -29,11 +29,11 @@ struct gi_tab {
 int gi_tab::range(unsigned int n, int *addr, int *len)
 {
     if (!valid(n))
-        return 0x8000000a;
+        { return 0x8000000a; }
     int c = cur;
     unsigned int k = ent[c].base + n - 2;
     if (k > 0x643)
-        return 0x8000000a;
+        { return 0x8000000a; }
     unsigned int a = pos[k + 4] & 0x3ff;
     unsigned int e;
     if (n < ent[c].count - 1u) {
@@ -42,11 +42,9 @@ int gi_tab::range(unsigned int n, int *addr, int *len)
         int s;
         unsigned int t;
         edge(c, &s, &t);
-        __asm__ volatile ("" : : "r" (addr));
         e = t;
     }
-    *len = e - a;
     *addr = data + (a << 11);
-    __asm__ volatile ("" : : "r" (e));
+    *len = e - a;
     return 0;
 }

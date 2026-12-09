@@ -151,8 +151,8 @@ int NvMpegPsStreamParser:: Flush()
     for (unsigned i = 0; i < 3; i++)
         x0fc[i] = 1;
     if (x144 == 3) {
-        state = 8;
         ResetTimes();
+        state = 8;
     } else if (x144 == 4) {
         ResetTimes();
         state = 9;

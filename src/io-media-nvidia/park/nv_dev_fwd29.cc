@@ -14,7 +14,7 @@ struct fo_req {
 
 struct fo_buf;
 
-fo_req *fo_buf_req(fo_buf *b) __asm__("FUN_08106c60") __attribute__((nothrow));
+fo_req *fo_buf_req(fo_buf *b) __asm__("FUN_08106c60");
 int fo_aq_put(void *q, fo_req *r) __asm__("FUN_080e05a0");
 
 static inline bool NV_FAILED(int r) { return r < 0; }

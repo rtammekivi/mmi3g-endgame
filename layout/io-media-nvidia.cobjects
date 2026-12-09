@@ -1612,6 +1612,7 @@
 081a5500 src/io-media-nvidia/nv_fsr_vec.cc
 081a5960 src/io-media-nvidia/nv_fsr_vec_erase.cc
 081a5ec0 src/io-media-nvidia/nv_ts_section_filter.cc
+081a6020 src/io-media-nvidia/nv_ts_section_packet.cc .gcc_except_table=0837d462
 081a6300 src/io-media-nvidia/nv_ts_section_append.cc
 081a6400 src/io-media-nvidia/nv_ts_parser_ctor.cc .gcc_except_table=0837d468
 081a8040 src/io-media-nvidia/nv_ts_parser_set_program.cc .gcc_except_table=0837d4b8
