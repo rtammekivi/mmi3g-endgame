@@ -121,7 +121,7 @@ from DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB to GPhoneTask_Process. Gains (
 with the drafts in out/wip/unpark-a4; no change for DmlMgr_..._SysCallRegisterDmlServiceCB, sDmlMgr_IdentifyDevice,
 sNetAccess_UpdateThread, PB_GcfMsgMgr_Call_GetStorageTypesCB, RcssMsgReceive_SmsReadStorages,
 SIMClient_callback and Sermux_Receive, and at most 1-4 for AT_strtoul, PB_GcfMsgMgr_Call_GetPhonebookCB,
-sNetAccess_RecvSermuxPorts, sPhonebook_BckGrndDwnldStorage and GPhoneSrv_SyncLines.
+sNetAccess_RecvSermuxPorts and sPhonebook_BckGrndDwnldStorage.
 
 Round a6 ran gen.py's `usek:` mode (k = 1-6 uses of one variable, with and without a barrier, after every
 statement, each parameter and top-level local in turn; out/wip/unpark-pss-a6/usek) over the closest drafts. No
@@ -510,20 +510,6 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
   08156f60 and EvntMsgListener 08156d80) inlined; then ThreadCreate of the timer and process threads.
   Asm-run sweep: 428 to 357.
   Flag/expect sweep: no change.
-- GPhoneSrv_SyncLines (0815bbd8, 1508 bytes, C in out/wip/unpark-a3, 756 vs 754 halfwords, ~50 op lines off,
-  registers right): compares `lines[7]` (0x3684) with `prev[7]` (0x2c90) into a per-line `changed` mask, counts
-  lines per `used` state into `cnt[10]`, copies lines to prev, updates `active`, sends one 0x174-byte message per
-  changed line (`GPhone_SendBlob` type 6, `more = --n != 0`), packs `cnt` into the bitfield word at 0x40a0 (with an
-  empty `for (i = 0; i < 10; i++);` before NotifyParam(2)) and notifies the current line and `lineUsed[i]`. The
-  lines are `d->lines[i].x` throughout (a line pointer local adds `+124` bases); `f4078`/`f164` need a type other
-  than `int` so the `f4078` load hoists over the field stores. Left: scheduling in the prologue (`active`'s `and #1`),
-  the first loop's `i++`/`cnt[]++` interleave, the changed-count loop (`tst; subc; add #1` in the original; `!= 0`,
-  `? 1 : 0`, `!(== 0)`, `1 - (== 0)`, `> 0` give `negc`), the message fill order and the bitfield masks' order.
-  Retry: `{ int t = changed == 0; n += 1 - t; }` gives `movt; sub` (fewer diffs, 276 raw) but not the original's
-  `tst; subc; add #1`; `-(changed == 0) + 1` in a temporary gets the `subc` but moves `i` to r13.
-  Round a15 (out/wip/unpark-pss-a15, 201 raw halfwords from 402): the cleared line's name/text memsets are
-  `StarRec_PAL_memset` (FUN_08047174), the message line is copied with `StarRec_PAL_memcpy` (a struct assignment
-  becomes a `memcpy` libcall), and the first test is `d->lines[i].used != p->used`.
 - SmsPdu_DecodeAddress (0815a568, C in out/wip/smsat/SmsPdu_DecodeAddress.c, ~115 halfwords): the BCD digit loop; the
   original keeps the nibbles in frame slots (16-byte frame: pointer 4, loop counter 8, low nibble 12, high nibble 1),
   stores the low one into slot 0 only after the loop, reloads the converter address each iteration and indexes `out`
