@@ -23,15 +23,21 @@ extern "C" void *_Znaj(unsigned int n);
 void nv_trace_tcf(void) __asm__("FUN_080a0d20");
 void nv_trace_print(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
 
+struct nv_place {
+};
+inline void *operator new(unsigned int, void *p, nv_place) { return p; }
+struct NvTraceInit {
+    int x0;
+    int x4;
+    int level;
+    const int size;
+    char *buf;
+    NvTraceInit() : x0(1), x4(0), level(3), size(0x2000), buf(new char[0x2000]) {}
+};
 static inline nv_trace *nv_trace_get()
 {
     if (nv_trace_guard == 0) {
-        nv_trace *t = &nv_trace_obj;
-        t->x0 = 1;
-        t->x4 = 0;
-        t->level = 3;
-        t->size = 0x2000;
-        t->buf = (char *)_Znaj(0x2000);
+        new (&nv_trace_obj, nv_place()) NvTraceInit;
         nv_trace_guard = 1;
         atexit(nv_trace_tcf);
     }

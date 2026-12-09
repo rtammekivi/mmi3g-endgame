@@ -120,7 +120,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
-  to 0x80a01c0): full draft, same size and block layout, 192 of 784 halfwords off. The frame needs the second lock
+  to 0x80a01c0): full draft, same size and block layout, 185 of 784 halfwords off. The frame needs the second lock
   as a separate class with the same `.set` ctor/dtor, one `return r;` at the end, `int ok;` declared before `r`.
   The main path is the fall-through of `if (nv_sem_get(...)) { ... } else { trace }` (no call-site store before the
   `set(1)` mark, as in the original; the `else`-label form adds one), the `vip_lock` constructor throws, and the
@@ -155,7 +155,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `err == 1002` test (231), an empty then-arm on the `nv_parse_id` test (192) and the `nv_sem_count` test
   duplicated into the parse-failure arm (343) don't either.
   The trace init's `_Znaj` result held in r0 with an asm use (`register char *b __asm__("r0")`, the capture start fix)
-  in any order of the four init stores stays at 192 (other pins r1-r7 too).
+  in any order of the four init stores stays at 192 (other pins r1-r7 too). The `NvTraceInit` placement-new init
+  (`nv_file_dvd_auth_open.cc`'s) matches the trace block (185); left are the `&a`/`&b` spill words and, before
+  `nv_parse_id`, the original's `sp + 64` base for the `-1` call-site store where ours folds it to `@(r0,r15)`.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
