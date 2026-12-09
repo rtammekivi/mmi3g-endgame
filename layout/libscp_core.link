@@ -237,6 +237,7 @@ export StarRec_Rmss_DeInit 0003bb7c function 432
 export StarRec_Rmss_Init 0003bd2c function 1748
 object gcflexer .text 0000876c 00008c70
 object gcfrouter .text 00008c70 00009034
+object cdispatcher_send .text 000142b4 000143a4 .rodata 00043010 00043098
 object cdispatcher .text 0001516c 000152c8
 object gcfmem .text 00015440 00015a10
 object gcfdecollator .text 00015a10 0001603c
