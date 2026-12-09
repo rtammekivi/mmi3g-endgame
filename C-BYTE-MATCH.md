@@ -142,6 +142,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   and its `GetNextEntry` sibling).
 - **Loop bound kept as the constant itself (`cmp/hs` against `2` in a register)**: fold turns `i < 2` into `i <= 1` (`cmp/hi` against a `1` that loop opt may share with other stores); a local `unsigned int n = 2; for (i = 0; i < n; i++)` reaches RTL as `ltu i 2`, and cse substitutes the constant only after fold (io-media-nvidia `nvma_recs_init.c`, 37 to 7). The last 7 there were a callee-saved permutation from a `__builtin_expect` on the loop's `continue`, which made the body cold and lowered the count pointer's priority: with expects, check the block-frequency weighting first.
 - **Loop argument loaded before the loop and again after the bottom test** (`mov.l @(8,r4),r1; mov r1,r4` on entry, `mov.l @(8,r11),r4` after the `bt` out, the callee's address loaded ahead of the entry test): the source reads the field inside the loop, `while (n) { recv(s->fd, ...); }`, with an earlier `int fd = s->fd;` used elsewhere (another arm). gcse's load PRE makes the in-loop read redundant on entry (the copy) and reloads it on the back edge; a hand-written `fd = s->fd;` at the end of the loop body gives the address load after the test instead (io-media-nvidia `nv_socket_recv.cc`).
+- **Loop counter copied before the entry test** (`mov r2,r3` ahead of `cmp/hs r7,r2; bt`, the loop counting in r3
+  while r2 becomes the pointer giv): `unsigned q = k; if (k < end) { do { ...q...; q++; } while (q < end); k = q; }`.
+  The dead `k = q` after the loop keeps `q` its own pseudo, so loop.c builds the giv from `k` in place; without it
+  the copy lands in the preheader. The same shape fixed a bit reader's slow-path loop (`r = q` used after it). Loops
+  whose copy sits in the preheader stay plain `for (; k < end; k++)`; there a k/end register swap was the
+  declaration order, `unsigned end = (code << s) + (1 << s), k = code << s;` (io-media-nvidia
+  `nv_h264_cavlc_total_zeros.cc` 42 to 0 with `int i, j;` shared by both loop nests, `nv_h264_cavlc_coeff_table.cc`
+  128 to 0).
+- **A table load ordered against two kinds of field store**: a table element type puts its loads in an alias set; when
+  the original moves a `const unsigned` table load across an `int` store in one path and an `unsigned long` store in
+  another, neither type fits. An enum element type (`enum m { m_max = 0xffffffffu }; extern const m tab[];`) has an
+  alias set of its own (`nv_bbits_get.cc` draft).
+- **`or` tied to the wrong operand at a shared return**: `or r7,r6` with the result in the shifted operand where the
+  original has `or r4,r7` into the accumulator: declare the result variable once before the `if`/`else` and end in
+  one `return v;`, so the accumulator is the return pseudo; a `v` per arm with its own `return` lets local-alloc
+  tie the other operand (`nv_bbits_get.cc` draft, 33 to 21).
   An entry test on the flag alone (`mov.l @(4,r14),r1; tst r1,r1`, the rest of the condition known true there) with
   the full `negc`/`and` at the bottom branching back to that same `tst` is `c = go2; while (c) { ...; c = q != NULL;
   c = c & go2; }` (MemMgr_GC).
@@ -1529,6 +1545,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   an independent ready insn of equal priority (cost-0 dependence, class 1 against 3 in `rank_for_schedule`), so a
   tie between two dependent insns lets an unrelated insn in between: the tie needs a spot where nothing else is
   ready (`nv_vp1_dxva2_open.cc` stays at 2 for this).
+  An insn that becomes ready inside a cycle joins the ready list at its low end without a resort, so it loses to
+  anything already ready that cycle. An extra `"r"` input loaded in the previous cycle delays an asm by one cycle
+  (`: "r" (gl_media_b)` in `nv_vplay_span.cc` moves `add r15,r9` ahead of the store), but the store it feeds then
+  waits a cycle and any free literal load takes the second slot first.
   A `register` local declared inside an inline function becomes a pseudo after inlining (`-dn` shows it as
   `rN [pseudo]`), so its dummy chain is renamed like any other: a dummy whose last use comes after another chain's
   end is renamed first and frees its register for that chain (qwords' r8 dummy over a call just moves to r9).

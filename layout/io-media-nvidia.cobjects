@@ -1766,6 +1766,8 @@
 081d4cc0 src/io-media-nvidia/nv_h264_nal_dispatch.cc
 081d4f80 src/io-media-nvidia/nv_h264_fmo.cc
 081d59c0 src/io-media-nvidia/nv_h264_cavlc_tables.cc
+081d5b60 src/io-media-nvidia/nv_h264_cavlc_coeff_table.cc
+081d5ec0 src/io-media-nvidia/nv_h264_cavlc_total_zeros.cc
 081d6020 src/io-media-nvidia/nv_h264_cavlc_run_before.cc
 081d6100 src/io-media-nvidia/nv_h264_cavlc_coeff_token.cc
 081d63e0 src/io-media-nvidia/nv_h264_cavlc_read.cc

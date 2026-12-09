@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-cprop-registers -fno-regmove */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-regmove */
 struct gl_Ctl {
     virtual void v0();
     virtual void v1();
@@ -80,10 +80,10 @@ int gl_dev_open(gl_Dev *d, int a, int b, int c, int e)
     int fb;
     int r = gl_dev_check(d, a, b);
     if (r == 0) {
-        gl_path_dir(dir, gl_play_dir(d->get()->play()), b);
         gl_Ctl *ctl = d->get()->ctl();
-        __asm__ volatile ("" : : "r" (ctl));
-        ctl->query(gl_path_str(dir), &qa, &qb);
+        int (**vt)(gl_Ctl *, const char *, int *, int *) = *(int (***)(gl_Ctl *, const char *, int *, int *))ctl;
+        gl_path_dir(dir, gl_play_dir(d->get()->play()), b);
+        vt[7](ctl, gl_path_str(dir), &qa, &qb);
         register __typeof__(1) k_1 __asm__("r5") = 1;
         for (unsigned int i = 0; i < 8; i++) {
             if (gl_dev_find(d, a, i, c, c, &fa, &fb)) {
