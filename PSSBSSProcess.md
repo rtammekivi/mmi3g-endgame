@@ -835,6 +835,10 @@ reached.
   Statement orders of the three stores (36 tried, best 8), a value local, a hard-register value and the
   cse/crossjump/sched flag sweep don't give it.
   Retry (unpark-pss-b6): `d->frame[0x209]`/`[0x207]` instead of `f[...]` (84-88).
+  Retry (unpark-pss-b11): pre-sched2 order already matches (`mov #4` first); sched2 ranks the `r14` copy at
+  priority 4 over the constant's 3 (the `add #6` costs 1), so a tie needs one more store in each arm's chain.
+  `ack` as a struct (`ack.len`, `ack.status`), an asm-pinned `int`/`char` value, and `ok = cmp; n = 4; if (ok)`
+  (gives the shared `mov #4` slot but keeps `movt; tst`) don't.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
