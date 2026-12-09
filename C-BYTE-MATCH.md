@@ -396,6 +396,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   against 754/740); the callers pass the arguments in the new order. In a large function with many inlined helpers
   this is a strong lever on its own: a greedy sweep moving one parameter (or one local declaration) of one helper
   first or last per round, keeping the best, moved PDI_ParseLines from 3153 to 3506 matched lines.
+  The copy order also decides conflicts: a copy `w' = w` emitted while the outer `left` is still live (its own copy
+  comes later) conflicts with `left`, so the two can't share a register. When the original copies into a register
+  the caller's value just vacated (`mov r6,r12; mov r5,r8; mov r11,r6`), move that parameter after the ones whose
+  register it reuses (StarRec_utf8vsnprintf, 19 to 7 aligned lines). The greg dump's `conflicts:` lines show it.
 - **Flag updates on a copied flags byte**: `mov rF,r0; or #4,r0; mov.b r0,@rP` (the original) after an earlier `f = l->flags;` is `l->flags |= 4;`: cse reuses `f` for the load and the result gets its own pseudo. `l->flags = f | 4;` ties the result to `f`'s register (`mov #4,r1; or r1,rF`, obex_linkConnect, obex_linkEvent).
 - **A tested value loaded again for its use**: `mov.l @r14,r1; tst r1,r1; bt.s out; mov.l @r14,r4` (the use's
   load in the slot) where ours tests and uses one load is a volatile read in the test only: `if (*(struct T *volatile
@@ -1351,6 +1355,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   register). The original's register for the earlier store's constant means that store came last in the RTL:
   put it last in the source and give it a type of its own alias set (`long *st` among `int` fields) so sched2
   still issues it first (`nv_asf_parser_object.cc`: `x1b8 = 0; x120 = 1; *st = 3;`).
+  Base-pointer locals initialised ahead of such a run (`sync = &g->sync`) open their chains before the first
+  store, so a register the original reuses for the base (the hoisted constant's r8 after its store) stays busy;
+  written in place at each store, the base starts after it (`nv_gr_init.cc`). A constant that must already be in
+  a call-saved register before the call can't come from a `void *ld = f;` local before it: one set and one use
+  make it `REG_EQUIV`, and `update_equiv_regs` moves the set back next to its use.
 - **A store run whose base and constant registers swap (regrename) while sched2 sets the order**: same-alias-set
   stores through two bases keep their RTL order, so the order that gives regrename the original's picks (the
   constant's store after the last store through the other base, so the constant's chain renames first and takes
@@ -2239,6 +2248,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the case puts PRED_GOTO (not taken) on it; `continue` puts PRED_CONTINUE (taken). When the goto target is not a
   loop's continue point, wrap the statements up to that label in `do { ... } while (0);` and `continue` there
   (obex_chInput: case 0's `goto next`, `next:` right after the `while (0)`).
+- **A regrename block order that wants an `else` arm after the shared tail**: when rnsim's `--search` fits every
+  pick by moving the fall-through tail's block ahead of the last `else` arm, write that arm after the tail. `else
+  goto L;` with `L:` after the tail's `return` gets the order but also PRED_GOTO, which shifts block frequencies
+  and with them greg's priority order (two pseudos with equal refs swapped). `do { if ... else if ... else break;
+  tail; return ...; } while (0); arm` gives the same order with the draft's frequencies (io-media-nvidia
+  `nv_ats_speed.cc`, 9 to 0; a full expect sweep over the `goto` form stayed at 28).
 - **Spill slots of a big loop in the wrong order**: hoisted invariants and loop copies take slots in pseudo order, so a
   local declared in an inner block (`} else { unsigned len, niov; ...`) slots after invariants that were numbered
   before it. A wait loop as `for (;;) { ret = f(); if (ret == 0) { ... } else { ...; break; } }` and `ret != 0`
