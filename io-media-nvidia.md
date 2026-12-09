@@ -1832,7 +1832,7 @@ they wait for a separate agent with a fresh approach.
   `nv_fs_mem.cc`) and `FsFile` (0x82b82b8, `nv_fs_file*.cc`, dtors in `nv_strm_buf_dtor.cc`) on top. The `throw(int)`
   readers each have a `cmp/eq #-1` landing pad (`__cxa_call_unexpected`); their LSDAs stay in asm through `-lsda=`.
   `FsFile`'s base init only matches with `const int order` set by a mem-initializer, `FsMem`'s only with a plain
-  assignment. Left in asm: `FsFile::Seek` 0x8182c00, the base and `FsMem` D1/D0 at 0x8183000..0x8183060, and the
+  assignment. Left in asm: the base and `FsMem` D1/D0 at 0x8183000..0x8183060, and the
   UDF catch-block users 0x81802e0, 0x8180840 and 0x8180a80 (`nv_udf_find.cc` and `nv_udf_walk.cc` match
   with `try` around the whole body, `catch (int e) { return e; }` and `__builtin_expect` on the error returns).
   catch-block user 0x8180140..0x8180a80.
@@ -1849,11 +1849,8 @@ they wait for a separate agent with a fresh approach.
   bytes, `switch (__builtin_expect(at, 3))`; case 3 loads the `&n->ext` slot twice where the original loads it once
   and crossjumps the `off` store into the shared tail; store orders, `e = &n->ext`, an `off` variable and the
   field types don't fix it).
-- Parked in `park/`: **Hard-parked.** Rounds h1, h2, h4, h8, h10. `nv_fs_file_seek.cc` (0x8182c00, `FsFile::Seek`: frame 96 vs 104; the original computes
-  `t / bs * bs` into one 8-byte slot (sp+76) and copies it to another (sp+84) used by the read, `last` and `pos`;
-  ours computes straight into one. Copy variables, an inline align helper, an inline refill, a reference to or the
-  address of `a`, direct size conversions, a signed `a`, `q = t / bs` then `a = q * bs` and a chained
-  `last = a` all lose the copy in cse/gcse; 197 of 288). Swap and flip sweeps: `nv_fs_file_seek.cc` 197 to 193.
+- `FsFile::Seek` (`nv_fs_file_seek.cc`) aligns the position as `r = t % size; a = t - r;`: the remainder's
+  `__udivdi3` and its spilled product come before `a`'s slot, which is the copy the read, `last` and `pos` use.
 - `FsFile::Advance` (`nv_fs_file_advance.cc`) needs the read count as `unsigned long`: as `unsigned` its zero store
   schedules after the `&pos` spill's offset load.
 

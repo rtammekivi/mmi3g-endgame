@@ -1493,6 +1493,7 @@
 08182a00 src/io-media-nvidia/nv_strm_buf_dtor.cc
 08182ac0 src/io-media-nvidia/nv_fs_file_set.cc
 08182bc0 src/io-media-nvidia/nv_bitpos.cc
+08182c00 src/io-media-nvidia/nv_fs_file_seek.cc
 08182e60 src/io-media-nvidia/nv_fs_file_word.cc
 08182ea0 src/io-media-nvidia/nv_fs_file_advance.cc
 08183080 src/io-media-nvidia/nv_netfile_parse_path.cc .gcc_except_table=0837cccc

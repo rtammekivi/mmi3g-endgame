@@ -202,6 +202,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   struct whose slot sits after a spilled parameter's is a register pseudo that reload spilled; a field at a nonzero
   offset read through a pointer (`c->status` after inlining `f(&c)`) forces it into an ADDRESSOF slot instead.
   Two spilled pointer parameters at one `rB + K` base are not a struct: pass `&p, &status` to two parameters.
+  A spilled 64-bit value copied from one slot into a later one (an SjLj function spills everything) is a variable
+  declared after the expression it copies: `a = t / bs * bs` declares `a` first, so its slot comes first and the
+  product goes straight into it; `r = t % size; a = t - r;` makes `__udivdi3`'s zero-extended divisor, the product
+  and then `a` (io-media-nvidia `FsFile::Seek`, five rounds of copy shapes, 138 to 0 with the stores after the read
+  in the original's order).
 - **A spilled frame address stored twice** (the constant, then after `add r14` the sum, where the original adds in
   a scratch register and stores once): `f(..., &p)` gives the inline's parameter two sets and regmove ties the
   constant to it. An assignment to an outer local inside one argument (`f(d, ch, &p, ps = &status)`) gives both

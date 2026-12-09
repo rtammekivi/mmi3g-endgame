@@ -53,21 +53,15 @@ void FsFile::Seek(long long p) throw(int)
 {
     unsigned long long t = len + p;
     if (!full || t < (unsigned long long)last || t >= (unsigned long long)pos) {
-        unsigned long long bs = size;
-        __asm__ ("" : "+r" (bs));
-        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
-        unsigned long long a = t / bs * bs;
-        __asm__ ("" : "+r" (a));
-        __asm__ ("" : "+r" (a));
+        unsigned long long r = t % size;
+        unsigned long long a = t - r;
         unsigned long got = 0;
-        __asm__ ("" : "+r" (got));
-        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
-        int r = src->Read(x20, a, size, data, &got);
-        if (r != 0)
-            { throw r; }
-        pos = a + got;
+        int e = src->Read(x20, a, size, data, &got);
+        if (e != 0)
+            throw e;
         last = a;
-        { register int c__ __asm__("r1") = 1; full = c__; }
+        pos = a + got;
+        full = 1;
         end = data + got;
     }
     unsigned char *c = data + (unsigned)(t - last);
@@ -75,3 +69,5 @@ void FsFile::Seek(long long p) throw(int)
     cur = c - off;
     SetVal(Word(), 32 - off * 8);
 }
+
+extern "C" void FUN_08182c00(void) __attribute__((alias("_ZN6FsFile4SeekEx")));
