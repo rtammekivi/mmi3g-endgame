@@ -156,8 +156,8 @@ void nc_nbr_c(nc_ctx *c, int x, int y, int part, int *omc, int *obc, int *osc)
                             mc = l;
                             ym = yn & 15;
                         } else {
-                            mc = c->s.cur->topl + 1;
                             ym = (yn & 7) * 2;
+                            mc = c->s.cur->topl + 1;
                         }
                     }
                 } else if (c->s.idx & 1) {
@@ -203,8 +203,8 @@ void nc_nbr_c(nc_ctx *c, int x, int y, int part, int *omc, int *obc, int *osc)
                         if (!c->s.mbs[l].field) {
                             ym = yn * 2;
                             if (yn > 7) {
-                                mc = l + 1;
                                 ym = yn * 2 - 16;
+                                mc = l + 1;
                             }
                         }
                     }

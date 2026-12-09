@@ -237,8 +237,8 @@ int NvMpegPsStreamParser:: ParseBuffered()
                 break;
             }
             if (__builtin_expect(NV_FAILED(r), 1)) {
-                nv_trace_nop(nv_trace_get(), 1, s_bad_start, code, x52);
                 cur++;
+                nv_trace_nop(nv_trace_get(), 1, s_bad_start, code, x52);
                 if (cur >= end) {
                     state = 2;
                     return 0;
@@ -246,8 +246,8 @@ int NvMpegPsStreamParser:: ParseBuffered()
                 int rs = Sync();
                 if (NV_FAILED(rs)) {
                     if (rs != (int)0x80000013) {
-                        nv_trace_nop(nv_trace_get(), 1, s_bad_resync);
                         end = start;
+                        nv_trace_nop(nv_trace_get(), 1, s_bad_resync);
                         cur = start;
                     }
                     state = 2;

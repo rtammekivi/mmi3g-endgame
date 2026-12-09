@@ -259,8 +259,8 @@ void gd_decode_mb(gd_dec *d)
             for (j = 0; j < 4; j++) {
                 gd_mbinfo *mi = &d->info[d->mb];
                 gd_seq *seq = d->seq;
-                int px = mi->part->px[j];
                 int py = mi->part->py[j];
+                int px = mi->part->px[j];
                 gd_sub *sub = mi->subs[j];
                 if (!seq->direct8x8) {
                     for (i = 0; i < 4; i++) {
@@ -332,8 +332,8 @@ void gd_decode_mb(gd_dec *d)
                     blk->y = d->info[d->mb].part->py[j];
                     blk->w = d->info[d->mb].part->w;
                     blk->h = d->info[d->mb].part->h;
-                    gr_sel_ref(d, blk);
                     k++;
+                    gr_sel_ref(d, blk);
                 }
             }
         }

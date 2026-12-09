@@ -99,8 +99,8 @@ int ga_cbf_luma(ga_parser *p, const int cat, int n)
         if (y == 0) {
             int cur = c->nb.top;
             ga_mb *m = c->nb.mbs;
-            int f = m[cur].field;
             B = cur & -2;
+            int f = m[cur].field;
             if ((~f & cur & 1) == 0)
                 B = c->nb.b | (1 ^ (f & m[c->nb.b].field & ~cur));
         } else

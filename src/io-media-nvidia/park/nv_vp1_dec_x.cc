@@ -303,8 +303,8 @@ void hx_vp1::dec_x()
             xf->dequant_dc(slc->dc[i], pps->qpc[i], slc->scale4[i + 1][0]);
         }
         for (int j = 0; j < 4; j++) {
-            int y = (j >> 1) * 4;
             int x = (j & 1) * 4;
+            int y = (j >> 1) * 4;
             int ac = (mb->ac[i] >> j) & 1;
             if (ac || mb->dc[i]) {
                 mask |= i + 1;

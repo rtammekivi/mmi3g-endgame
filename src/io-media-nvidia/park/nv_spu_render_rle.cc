@@ -30,8 +30,8 @@ int gr_render_rle(gr_render *r)
 {
     unsigned int bits = 0;
     unsigned short line = 0;
-    unsigned char *data = r->buf;
     unsigned short w = r->slots.w;
+    unsigned char *data = r->buf;
     unsigned short h = r->slots.h;
     int row = 0;
     int o = 0;
@@ -53,15 +53,15 @@ int gr_render_rle(gr_render *r)
         unsigned int c;
         if (bits >> 24) {
             k = gr_len[bits >> 24];
-            run = (bits >> (34 - k)) & (unsigned char)((1 << (k >> 1)) - 1);
             c = (bits >> (32 - k)) & 3;
+            run = (bits >> (34 - k)) & (unsigned char)((1 << (k >> 1)) - 1);
         } else {
             c = (bits >> 16) & 3;
             run = w;
             k = 16;
         }
-        n += k;
         bits <<= k;
+        n += k;
         if (__builtin_expect(x + run > w, 0))
             run = w - x;
         while ((x & 3) && run) {
@@ -76,8 +76,8 @@ int gr_render_rle(gr_render *r)
                 out[o++] |= c;
                 break;
             }
-            x++;
             run--;
+            x++;
         }
         if (run >> 2) {
             memset(out + o, fill[c], run >> 2);

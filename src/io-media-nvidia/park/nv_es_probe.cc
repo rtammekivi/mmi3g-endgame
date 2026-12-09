@@ -129,8 +129,8 @@ int nv_es_probe(NvEsDmx *d)
     d->need_hdr = 1;
     d->need_audio = 0;
     nv_es_reset(d);
-    d->ntracks = 0;
     trk = 0;
+    d->ntracks = 0;
     media = 0;
     h = 0;
     if (d->file) {
@@ -167,8 +167,8 @@ int nv_es_probe(NvEsDmx *d)
             slot = 0;
             break;
         case 0x61766331:
-            d->type[0] = 2;
             slot = 0;
+            d->type[0] = 2;
             break;
         case 0x73323633:
             d->type[0] = 1;
@@ -179,8 +179,8 @@ int nv_es_probe(NvEsDmx *d)
             slot = 1;
             break;
         case 0x73616d72:
-            d->type[1] = 3;
             slot = 1;
+            d->type[1] = 3;
             break;
         default:
             n--;

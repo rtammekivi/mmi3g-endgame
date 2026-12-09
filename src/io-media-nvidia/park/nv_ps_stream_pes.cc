@@ -123,8 +123,8 @@ int NvMpegPsStreamParser:: Pes(int priv)
 {
     int r;
 
-    x138 = 0;
     x128 = 0;
+    x138 = 0;
     x134 = 0;
     x12c = 0;
     hdrlen = 0;
@@ -191,8 +191,8 @@ int NvMpegPsStreamParser:: Pes(int priv)
         if (x128 && x17c != 0) {
             unsigned long long p = fileoff;
             if (x184 < p && x12c * 100 / 9 < x174 && x12c > 18000) {
-                x174 = x17c;
                 x154 = x12c - x14c - 18000;
+                x174 = x17c;
                 x14c += x154;
                 x160 = ScrTime();
                 x184 = p;

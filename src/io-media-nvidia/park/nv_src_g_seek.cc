@@ -94,9 +94,9 @@ int nv_src_g_seek_time(NvG *s, long long t, long long *out)
         } while (s->x34c || !(b = s->p3.m_pT));
     }
     *out = b->pts;
+    s->p2.release();
     s->p0.release();
     s->p1.release();
-    s->p2.release();
     s->p3.release();
     r = nv_g_seek(s->demux, pos);
     if (NV_FAILED(r))

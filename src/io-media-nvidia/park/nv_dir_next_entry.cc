@@ -63,8 +63,8 @@ int CNvDirectory::GetNextEntry(unsigned &count, gd_vec &v)
                 goto out;
             }
             if (gd_ok(ExtractEntry(m_p->ent, m_p->path, e))) {
-                v.push_back(e);
                 n++;
+                v.push_back(e);
             }
             m_p->ent = readdir(m_p->dir);
             goto loop;

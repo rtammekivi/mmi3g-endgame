@@ -242,8 +242,8 @@ CNvVideoIpcThread::CNvVideoIpcThread(const NvVideoIpcCfg &cfg)
 {
     m_120 = 0;
     m_128 = 0;
-    m_134 = 0;
     m_trace.Init();
+    m_134 = 0;
     m_if1 = nv_iface_get1();
     m_if3 = nv_iface_get3();
     m_if2 = nv_iface_get2();
