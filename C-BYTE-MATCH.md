@@ -541,6 +541,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   sits unused (or skip `r8` for `r9`) are avoiding such a preference; the `-dg` dump's `N preferences:` and `N
   conflicts:` lines name the pseudo (libpdiparser: an inline's `room` copy tied to a constant in `r8` and an `r5`
   argument kept a loop's givs off both).
+  A loop's variables that all skip the same caller-saved register, which the original's loop then uses only for
+  reload temporaries, can also be avoiding a short pseudo inside the loop that global allocated first (high
+  priority, `r1`/`r2` taken by other temporaries there). Any such temporary does it: `x == 1 & y == 1` for `x & y`
+  copies `y` into a pseudo for the compare, which took `r3` and moved five variables and a spilled giv to the
+  original's registers (libpdiparser `ScanName`). An `asm` clobber of the register inside the loop is the
+  diagnostic; one at the loop entry misses the variables set later.
 - **Frame block that is spill slots**: words after all locals, reached through one base below the first slot
   (`mov.w #0xbc,r0; add r14,r0; mov.l r5,@(16,r0)`), and reloaded right after a store (`i++`), are reload's spill
   slots in pseudo order, not a struct or volatile locals (those are allocated at their declaration, and cse keeps a
