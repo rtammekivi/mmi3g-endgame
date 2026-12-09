@@ -252,6 +252,7 @@ object configmgr_deletekey .text 0000ff98 00010008
 object configmgr_freestringarray .text 0001017c 000101e4
 object configmgr_init .text 00010764 000107cc
 object cdchannel_setcb .text 00011b0c 00011b44
+object cdchannel_sendmsg .text 00011c20 00011c94 .rodata 00041a88 00041ab8
 object cdchannel_buffer .text 0001203c 0001214c
 object hash_name .text 000121fc 0001222c
 object array_set .text 000122d4 00012314
@@ -295,6 +296,7 @@ object list2_freeall_a .text 00031070 000310cc
 object list2_freeall_b .text 000311f8 00031254
 object list2_freeall_c .text 0003139c 000313f8
 object tripletlist_add .text 00031568 000315d4
+object list4_freeall .text 000315d4 00031648
 object strarray_reset .text 00031918 0003197c
 object mutex_reset .text 00031c38 00031c90
 object resource_reset .text 00032214 00032260
