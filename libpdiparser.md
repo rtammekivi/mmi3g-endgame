@@ -377,6 +377,10 @@
   block order, right before `default`).
   Now 3962: `ScanLine`'s `"VCARD"` test is `if (r == -1) { if (begin == 2 && PDI_Equal(...) == 0) {...; return 0;}
   } return r;` (the original's `cmp/eq #-1; bf.s` and `cmp/eq #2; bf.s`; `r == -1 && begin == 2` gave `movt`/`and`).
+  Now 3975: a greedy sweep of declaration and inline-parameter moves (`ScanValue`, `ScanQpValue`, `ScanFold`
+  parameter orders, `ScanFold`'s `cr` first, `Utf8Clean`'s `count` last), each one to five lines. Moving the
+  `ret`/`stop`/`add` initialisers to give the original's entry stores (`0` in `r1` to three slots, `-1` in `r2`)
+  scores lower (3883-3892).
   The fold scanners' givs avoid `r5` and `r8` in pass 0 because their `room` copies prefer them (`room = 0x200 -
   rawlen` ties `room` to the constant's local `r8` and its `r5` argument copy), which is why `pos`/`len` and the
   givs there shift (`ScanFold` givs `r9`/`r10` for `r8`/`r9`). `room = 0x200; ... PDI_DataLen(ctx->name, room);

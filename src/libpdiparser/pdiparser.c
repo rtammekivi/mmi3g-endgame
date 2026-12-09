@@ -1953,7 +1953,7 @@ static __inline__ int PDI_NextParam(char *last, char *p, int n)
     return ret;
 }
 
-static __inline__ int PDI_ScanValue(int n, char *p, char **text, int *textlen, char **pos, int *len)
+static __inline__ int PDI_ScanValue(char *p, int n, char **text, int *textlen, char **pos, int *len)
 {
     int i = 0;
     int soft = 0;
@@ -2047,7 +2047,7 @@ static __inline__ int PDI_ScanValue(int n, char *p, char **text, int *textlen, c
     return -1;
 }
 
-static __inline__ int PDI_ScanQpValue(int *textlen, int *len, char **pos, char *p, int n, char **text)
+static __inline__ int PDI_ScanQpValue(int n, int *textlen, int *len, char **pos, char *p, char **text)
 {
     int i = 0;
     int lines = 0;
@@ -2146,14 +2146,14 @@ static __inline__ int PDI_ScanQpValue(int *textlen, int *len, char **pos, char *
     return -1;
 }
 
-static __inline__ int PDI_ScanFold(int *textlen, char **pos, int *len, int room, char *buf, int fill, char **text)
+static __inline__ int PDI_ScanFold(int *textlen, char **pos, int *len, int room, int fill, char **text, char *buf)
 {
+    int cr = 0;
     int soft = 0;
     int i = 0;
     int lines = 0;
     int esc = 0;
     int wait = 0;
-    int cr = 0;
 
     if (text == NULL || textlen == NULL || pos == NULL || len == NULL)
         return -2;
@@ -2493,9 +2493,9 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
             link = &(*link)->next;
         }
     } else if (qp == 0) {
-        r = PDI_ScanValue(n, p, &node->text, &node->len, pos, len);
+        r = PDI_ScanValue(p, n, &node->text, &node->len, pos, len);
     } else {
-        r = PDI_ScanQpValue(&node->len, len, pos, p, n, &node->text);
+        r = PDI_ScanQpValue(n, &node->len, len, pos, p, &node->text);
     }
     if (begin != 0 && PDI_TrimLeft(node->text, node->len, (const char **)&node->text, &node->len) < 0)
         return -2;
@@ -2654,10 +2654,10 @@ static __inline__ void PDI_Decode(unsigned int cs, PDIContext *ctx, char *dst, i
 
 static __inline__ void PDI_Utf8Clean(char *text, int *len)
 {
-    unsigned int count = 0;
     unsigned int n = StarRec_PAL_strlen(text);
     int bad = 0;
     unsigned int i;
+    unsigned int count = 0;
 
     if (text != NULL) if (len != NULL) {
         *len = n;
@@ -2760,7 +2760,7 @@ ok:
                     tok = last;
                 }
                 if (ctx->state1384 != 3)
-                    r = PDI_ScanFold(&(*tok)->len, pos, len, room, buf, fill, &(*tok)->text);
+                    r = PDI_ScanFold(&(*tok)->len, pos, len, room, fill, &(*tok)->text, buf);
                 else
                     r = PDI_ScanQpFold(&(*tok)->len, pos, room, buf, fill, &(*tok)->text, len);
             } else {
