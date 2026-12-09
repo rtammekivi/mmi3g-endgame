@@ -1062,6 +1062,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Field reloaded after an unrelated store**: when `-fno-strict-aliasing` fixes it, the load's type shares an alias
   set with the store in the original. An integer field (`unsigned int list`, cast at use) against an `unsigned` store
   made case 2 of sdap_write reload `m->list`.
+- **Load sunk below the spill stores**: a field load the original issues ahead of the prologue's spill stores of
+  initialised locals (`mov.l @(8,r5),r9` before `mov.l r2,@(48,r0)`), where ours sinks it to the call, is
+  `-fno-strict-aliasing`: the spill slots then conflict with the load and keep greg's order. Under the flag, a
+  `d->srv` argument loaded between two of the stores that set up the call (`msg.type = 0` before it, `msg.f2e0 = 15`
+  and `p = &msg` after) is the stores written inside the argument: `SendData(d->srv, 9, (msg.f2e0 = 15, p = &msg,
+  &p), sizeof msg)` (AC75_Dial).
 - **Inline parameter that is the caller's register**: an inline helper that tests and stores the caller's own
   pointer register (`mov.b @r8`, `mov.l r8,@(12,r14)`) where ours copies it into a new register first is a
   `const` on both sides: the 3.4 inliner substitutes the argument for a `T *const` parameter only when the argument

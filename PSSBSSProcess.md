@@ -798,10 +798,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   body, and both number parses in a `static __inline__` helper. A `char c` holding the next digit
   (SapDrv_Response_char.c, 112) gets the s[7]-then-s[8] load order but not the original's `exts.b` on every use of
   `c`, its `i` in r4 from the constant 7 load, nor the `s` copy in r9 that stores the BUSY `devId = 0`.
-- AC75_Dial (0816a03c, draft lost): 258/1020 off, structure decoded (0x2e4-byte frame buffer, dial-code switch,
-  inlined debug helper at case 28, final status switch). The original keeps a zero variable in frame slot 0x2f0 and
-  reloads it for several stores (ours folds it), branches separately on `d == 0 || code == 0`, and builds
-  `t->f8 != 0` with `negc`.
 - AC75_HandleLine (0816e034, draft lost): structure right; a `static __inline__` response helper taking `ctx = {&p,
   &status}` by value gives the original frame (p@0x368 ... ctx@0x37c, `d` spilled) but registers and the else block
   order are off. `req->code` must be unsigned.
