@@ -2879,13 +2879,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   tests and `f = flags & 0xc0` in its own local. Left: the original keeps `data` in r7 and `&pos` in r3, ANDs the
   flag byte with `0xc0` from a register (pool order `0xb2, 0xc0, 0x80`) and adds the `+= 3` to the third pos value;
   ours folds it into the first (`p + 5`) and uses `and #192,r0`; `char`/`int` flag and byte types, `+=` instead of
-  `|=` and one-expression forms don't help), `nv_spu_render_open.cc` (0x81ef460, 4: the free loop and
-  `state = 5; return r;` written inside the alloc loop's failure test and GCSE on keep 7 and the malloc address
-  unhoisted (24 to 12), the `x344dc` store before `mode`/`state` 11 (all 1440 orders with `a`, `b` first).
-  The caller passes pointers into its object; with the parameters (and fields) typed so that the stack parameters'
-  alias sets differ from `b`'s store (`void *`/`char *`/`int` mixes, 12 of 729 at 4) the stack loads issue before
-  the `b`/`a` stores as in the original. Left: `7`/`5` in r6/r5 for our r5/r6; store orders, loop forms,
-  `goto fail` and callee `void`/`int` returns don't swap them). The large deblock functions and the RLE decoder are left in asm.
+  `|=` and one-expression forms don't help). The large deblock functions and the RLE decoder are left in asm.
+- `nv_spu_render_open.cc` (0x81ef460): parameters typed so the stack loads issue before the `b`/`a` stores, the
+  free loop and `state = 5; return r;` inside the alloc loop's failure test, and the loop as `for (;;) { ...; i++;
+  register int k __asm__ ("r5") = 7; if (i > k) break; }`: the `7` chain starts in r5, so regrename has to move it
+  to r6 and leaves r5 for the failure block's `5`.
 - `nv_spu_render_reset.cc` (0x81ef560 and 0x81ef660): `long` cur `x4`/`x8`/`pts` for the pool order, the `cur`
   stores before `x24 = 1`, and the mode setter's `if (!mode) fini(r); else { ... }` with the `fini` arm first.
 - `nv_spu_render_info.cc` (0x81ef8e0): `r + 0x344dc` is a pointer whose `+0x3d8` is the hold flag (the
