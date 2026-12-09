@@ -126,11 +126,13 @@ psdc_demux::psdc_demux() : CNvThread(psdc_name, 0, 0)
 
     for (i = 0; i < 32; i++) {
         cur = 0;
+        __asm__ ("" : "+r" (cur));
         bufs[i] = 0;
     }
     for (i = 0; i < 256; i++)
         ents[i] = 0;
     b7da0 = 0;
+    __asm__ ("" : "+r" (b7da0));
     started = 0;
     b4f3c = 0;
     f4ed8[0] = 0;

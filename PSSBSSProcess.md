@@ -757,7 +757,7 @@ it scored nothing; it was not started this round.
   Round a37: out/wip/unpark-pss-a37/hev holds the draft with a `btstack.h` that has the diff applied to the current
   header (copy it to a `d/` beside lt.py to score): 369 raw, 86 aligned, off from the entry (ours keeps `q` in r2
   and builds `q + 2` in r10 where the original has r3 and r11). Not worked further.
-- **Hard-parked.** Rounds a30, a36, a37, a39, a40, a41, a42, a43, hp4, hp8. sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
+- **Hard-parked.** Rounds a30, a36, a37, a39, a40, a41, a42, a43, hp4, hp8, hp26. sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
   in r9; `if (c) goto yes; goto no;` with shared `yes`/`no` returns keeps the nil/UUID/text tests branchy (plain
   `return 1/0` pairs become `movt`/`subc` store-flags; the original has none). Left: the original returns straight
   into the epilogue with `r0` in delay slots (`bt.s; mov #0,r0; bra; mov #1,r0`) and gives the loop's `return 0`
@@ -817,6 +817,11 @@ it scored nothing; it was not started this round.
   no last, no param), so a separate loop-failure block alone does not give `bf no; bra yes`. `cc.sh` in
   out/wip/unpark-hp4 compiles with `-Os -fno-gcse` unless given flags; out/wip/unpark-hp8/cc.sh reads the file's
   `asmtree-cflags`.
+  Round hp26: GCC 3.3.5 and QNX 3.3 at `-Os -fno-gcse` are 176 (no other compiler); no twin in the binary
+  (twins.py). The leaves' unfilled `bt` followed by `mov #1,r0; bra 4ec; add #4,r14` mean each dispatch leaf had
+  its own `r0 = 1; bra` block before dbr, with a label between the two (another branch filled from it); the
+  decision tree's leaves all jump to the one default label and nothing at `-Os` copies a block, so the
+  original's switch tail is not the one-label default this draft has.
 - **Hard-parked.** Rounds a10, a16, a17, a19, a27, a28, a29, a30, a31, a38, a39, a40, a43. bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
@@ -846,7 +851,7 @@ it scored nothing; it was not started this round.
   before the read-line body behind a `bra` from the entry, swaps `ret` and the AddGCFAddr value between r9/r10, puts
   `mov #1,r8` in TimerInit's `jsr` slot with r8 as the zero register, orders the expect's spill stores differently
   and reloads `c` from its slot through a shared `mov.l @(r0,r14),r0` on the `c < 0` return.
-- **Hard-parked.** Rounds b17, b18, b19, b20, b22, b23, b24, b27, b37, hp16. Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b22/Mds_PbDecodeUcs2.c, 33 aligned lines): `"80"` (strstr `"FFFF"` then
+- **Hard-parked.** Rounds b17, b18, b19, b20, b22, b23, b24, b27, b37, hp16, hp26. Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b22/Mds_PbDecodeUcs2.c, 33 aligned lines): `"80"` (strstr `"FFFF"` then
   FUN_08046bc4, else gsm0_To_utf8), `"81"`/`"82"` (malloc `len / 2`, hex decode, Mds_PbDecodeUcs2Ext with base
   `buf[2] << 7` or the u16 at `buf + 2`) and a gsm0_To_utf8 fallback, each a `static __inline__` helper; strncmp's
   address is cse'd into r12. The original keeps in r8, out r9, len r10, max r11, copies `in` to r12 (and `out` to
@@ -886,6 +891,10 @@ it scored nothing; it was not started this round.
   the same 30 and nothing below it.
   Round hp16: Dec80 written out in the `"80"` arm of the b37 draft (`s = in` copy, `len` the outer variable, no
   inline) is 106: the cse'd strncmp address moves and `len` is still copied.
+  Round hp26: the b37 draft with every pin, the `ret` asm, the `const` qualifiers and `-fno-if-conversion` dropped
+  is 198 raw halfwords (b37's 172); plain `static` helpers inline the same. `const` on the outer parameters and on
+  each helper's in/out/max (1024 combinations, devbox) leaves every variant at 198: without the pins the inliner's
+  parameter substitution does not change the RTL. No twin in the binary (twins.py, best 0.25).
 - **Hard-parked.** Rounds b20, b23, b24, hp4. SieHfp_UrcCpin (08189f54, C in out/wip/unpark-pss-b20/SieHfp_UrcCpin.c): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
@@ -945,7 +954,7 @@ it scored nothing; it was not started this round.
   only); the `sms == 1` call first is 15.
   Retry (unpark-pss-b23, b24): see SieHfp_UrcCpin's notes (a crossjump stub like BssGap_CallServiceListGetCB's).
   Round hp4: see SieHfp_UrcCpin's.
-- **Hard-parked.** Rounds h3c, b17, b36, b37. io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
+- **Hard-parked.** Rounds h3c, b17, b36, b37, hp26. io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
   r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
   register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
   688 halfwords, all reload register choices (the original loads dev via `@r6` straight from the incoming ocb and
@@ -962,6 +971,7 @@ it scored nothing; it was not started this round.
   2.95 reload choices (it picks per insn in REG_ALLOC_ORDER r1, r2, r3, r7, r6, r5, r4, r0, skipping live hard
   registers, and the original has more of them live in r1-r7 there). The forced label and later `dev` reads are
   104-107.
+  Round hp26: twins.py finds no copy in the binary (best 082364a0 at 0.25 with registers masked).
 - **Hard-parked.** Rounds pss-r2, b17, b28, b37. SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
@@ -990,7 +1000,7 @@ it scored nothing; it was not started this round.
   passed to the count helper) gives the original's frame 72 and keeps `&bt_txGlob` in r11 like the original, but is
   224 overall (`g->` only in the main body 205, only in the helper 211); the 48 orders of `n`, `sent`, `len`, `res`
   as initialisers or statements before `bt_connFind` are 203 or more.
-- **Hard-parked.** Rounds pss-mid11, b6, b17, b18, b27, b36, b37, hp8. DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
+- **Hard-parked.** Rounds pss-mid11, b6, b17, b18, b27, b36, b37, hp8, hp26. DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/unpark-hp26, 2 halfwords; first draft out/wip/pss-mid11): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
   Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_gpi.c): a greedy search of barrier-free hard-register dummies
@@ -1005,6 +1015,16 @@ it scored nothing; it was not started this round.
   Round hp8: a random sweep (250 combinations) of local, field and parameter signedness, `found` width, declaration
   orders and the `found && score != 0` form on the plain pss-mid11 draft (41) reaches 38; the dummies of the b37
   draft still lead.
+  Round hp26 (out/wip/unpark-hp26/DataAccess_GetPhonebookInfo.c, no asm, 86 to 2 halfwords): fold turns
+  `found & (score != 0)` into `score != 0 ? found & 1 : 0` (a jump on `score`, then `found` in memory with `and #1`);
+  the original computes it as data (`tst; mov #-1; negc; and r1,r4`), which `if (found == 1 && score != 0) if
+  (score >= bestScore) {` gives (the other operand order branches; a third `&&` operand makes all three a
+  store-flag TRUTH_AND). That puts `found` in r4 and spills the `i * 11` giv like the original. With
+  `best = &DA_pbInfoDefault;` before the default loop, loop-top `score = 0; v = 0; found = 0;` and the update as
+  `value = v; best = ...; bestScore = score;` only those three `mov`s are out of order (the original's order is
+  bestScore, best, value). In that order `v` (3 refs, live length 90, priority 3/90) sorts below `args.a` (2/58) and
+  `args.model` (2/59) and is spilled; it needs a length of 86-87 (87 ties `args.a`, the lower pseudo wins), which
+  no statement order, `found`/`ok` type or nested-if form gives (out/wip/unpark-hp26/DataAccess_GetPhonebookInfo_order.c).
 - **Hard-parked.** Rounds pss-mid16, b8, b9, b10, hp16, hp21. sml_SetCredData (080d84d8, C in out/wip/unpark-hp16/sml_SetCredData.c, the whole
   `sml_auth.c` with it appended, 7 of 268 aligned lines; compare with `cc.sh <file> 080d785c/080d84d8`): hp16
   has the allocation and control flow. The third in-group stores in the order len, pos, size, data (local-alloc's
@@ -1065,7 +1085,7 @@ it scored nothing; it was not started this round.
   case 1, 14, 12, default is 54 against 57 (out/wip/unpark-pss-b26/avrcpdev_write.c); the original keeps the 12 for
   the `cmp/gt` tree in r9 and stores it for one case, case 12 from r0 and case 14's 7, three tails where ours merges
   two.
-- **Hard-parked.** Rounds r6b, b17, b23, b25, b26, b27, b37. sppch_chEvent (081e8d88, C in out/wip/r6b): about 241
+- **Hard-parked.** Rounds r6b, b17, b23, b25, b26, b27, b37, hp26. sppch_chEvent (081e8d88, C in out/wip/r6b): about 241
   lines. Cases 7, 45 and 51/52 are close. In case 50, on the `sdpParse == 0` path, cse reuses the result as the
   zero for `evt.f14 = 0` and the f8 value for `type = 1`, which spills it and `st` (frame 8). The original uses
   fresh constants. A switch on the result, narrower return types, and each of `-fno-cse-follow-jumps`,
@@ -1084,6 +1104,9 @@ it scored nothing; it was not started this round.
   and `idx` at the top of the event arm, `st = sppch.ch[idx].state` and `evt.fc = 1` each one line later, 55. Left:
   the `idx` scaling and channel base kept across the arm where ours recomputes them, the `mov.l @(8,r4),r4` at
   entry, and the register of the state byte.
+  Round hp26: the b37 draft without its two asm uses is 439 raw halfwords against 294 (the case 50 frame appears
+  first). A `struct sppch_chan *c = &sppch.ch[idx];` per arm (the sppch_linkEvent idiom) is 416 and 444 halfwords
+  long against the original's 482, so the original indexes `sppch.ch[idx]` throughout.
 - **Hard-parked.** Rounds pss-r2b, b17, b18, b26, b28, b37. DataBase_AddPhonebookEntries (080ac2c0, C in out/wip/pss-r2b, 434 of 464 halfwords): the inserts loop of 7
   GCFStrArray_Get calls per entry and `INSERT INTO` per row. Control flow and the stack layout (address-taken
   `n`, `ncol`, `err`, `table`, `nrow`, then `s0`..`s6` as separate scalars, not an array) match; `ret` is spilled to the
@@ -1102,7 +1125,7 @@ it scored nothing; it was not started this round.
   its declaration order, separate `else if` Gets and `(ret == 0) & (count <= 9999)` give 122-123.
   Retry (unpark-pss-b37, out/wip/unpark-pss-b37/g_u8/DataBase_AddPhonebookEntries.best.c): greedy asm uses and
   adjacent non-call swaps, 123 to 112.
-- **Hard-parked.** Rounds b17, b23, b24, b25, b27, b37. bt_onStackEvent (081d7044, C in out/wip/unpark-pss-b23/bt_onStackEvent.c): the stack event dispatcher that fills the step
+- **Hard-parked.** Rounds b17, b23, b24, b25, b27, b37, hp26. bt_onStackEvent (081d7044, C in out/wip/unpark-pss-b23/bt_onStackEvent.c): the stack event dispatcher that fills the step
   table and notifies the handlers. Case order is 1, 2-4, 5-6, 7, 15, 16, 17, 8, 11-12, 9-10, 13-14, 18-20; case
   17's reason switch stores its own constant per case (one `cmp/eq` each, root 20), the 1/2/0 mode is a `switch` into
   a local, and case 7's name request is an inline taking the event by value (two 24-byte frame copies) around
@@ -1129,6 +1152,9 @@ it scored nothing; it was not started this round.
   Retry (unpark-pss-b27): asm-use sweep, a use of `pin` after line 256 gets 59 to 55 aligned lines.
   Retry (unpark-pss-b37): greedy asm uses, adjacent non-call swaps, asm-use drops and label-after-return find the
   same `pin` use and nothing below 55.
+  Round hp26: without the pins, the `pin` asm and the file flags the b37 draft is 318-375 raw halfwords (264 with
+  them). The dead `cmp/eq #2; subc; not; mov r1,r0; tst #0,r0; bt` is not `> 0`, `>= 1`, `== 1`, `== 2`, `& 1` or
+  `& 0x100` on the inline's `0`/`-1` result (`cmp/pl` or a branch on the call).
 - **Hard-parked.** Rounds pss-r2d, b17, b26, b27. MtagPlugin_Exec (080a7354, C in out/wip/pss-r2d-MtagPlugin_Exec.c, 573 of 1184 halfwords, frame 0xc7c matches):
   the Mtag plugin's `exec(handle, cmd, params, values)`, a `switch` with the cases in the order 8 (remove all), 7
   (phonebook ids), 0 (create), 5 (remove), 3 (entries), 4 (count), 1/2 (`ret = 4`), 6/default (`ret = 1`); 0 and
