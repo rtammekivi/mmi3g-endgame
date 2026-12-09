@@ -151,6 +151,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   anonymous union with a `char` member so it is in alias set 0 (`nedl_frame_in.cc`); `__attribute__((may_alias))` on
   the field does the same. A parameter's spill store issued before an independent `add` where ours issues it after
   is the same case: the store only wins the sched2 tie when a later field load depends on it (`nv_ts_put_audio.cc`).
+  The other way round, a field store the original issues ahead of an independent constant load or `add` (ours
+  delays it) gains priority from a later load of an addressed local that may alias it: `may_alias` on the stored
+  fields, not `-fno-strict-aliasing`, which also reorders the NvPtr release (io-media-nvidia `nv_src_d_process.cc`).
 - **Frame access ordered behind a store through the parameter**: a frame slot load or store the original keeps
   after a store through the incoming pointer (`h->pollCpas = 0;` then the spilled counters), where ours schedules
   it first, means the pointer is a local copy of the parameter: `int f(struct X *d, ...) { struct X *h = d;`. The
