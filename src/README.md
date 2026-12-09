@@ -28,6 +28,7 @@
 - `testapp-file`: io-media test player
 - `testapp-rip`: io-media test ripper
 - `ShowVideoMemory`: free video memory printer
+- `showScreen` (`sdcard/`): SD-card splash image viewer
 - `libsysutil.so`: HMI thread and time JNI
 - `libpal_audio.so`: StarRec io-audio in/out
 - `libaoi.so.1`: MME addon interface system

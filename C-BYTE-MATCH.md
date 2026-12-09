@@ -2980,6 +2980,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     forgot everything there. 2.95's `cse_end_of_basic_block` stops only at a surviving CODE_LABEL or a loop end, so
     wrap the test and exit in `do { if (n == s->bufsize) return 0; } while (0);`, keeping other loads outside the
     loop (they'd weigh more in allocation). A memory clobber gives the reload but not the copy (io_stream_ctl).
+  - A one-statement read-modify-write (`d->flags |= alloc`) whose address/field/value registers come out permuted
+    with no ordering fixing it: local-alloc ranks those block-only temporaries. Moving the operands into reused
+    function-scope variables hands them to global-alloc, where the registers they hold in other blocks decide
+    (`n = d->flags; f = alloc; n |= f; d->flags = n;`, img_decode_dflt_setup).
 - **`sts macl,rP; add rBase,rP` (the sum in the product's register)** is an element address used in place
   (`c->s.mbs[i].tbl`); a named pointer (`T *m = &c->s.mbs[i];`) loads the base into the pointer's own pseudo and adds
   the product to it (`mov.l @(16,r7),r6; ...; add r4,r6`), which also reorders the entry's loads
