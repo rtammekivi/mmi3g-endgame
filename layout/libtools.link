@@ -608,6 +608,8 @@ object trees .text 00032bd0 00034260 .rodata 0007cd14 0007d744 .data 00081f7c 00
 object uncompr .text 00034260 000342f4 .rodata 0007d744 0007d74c
 object zutil .text 000342f4 000343ac .rodata 0007d74c 0007d7d8 .data 00081fb8 00081fe0
 object ans_decoder .text 000343ac 000345f8
+object ans_hdr .text 00034e4c 00034e9c
+object ans_enc_size .text 00035190 000351c0
 object pdiparser .text 00035e4c 00039cf4 .rodata 0007d7d8 0007dd10 .data 00081fe0 0008275c
 object codec .text 00039cf4 0003d264 .rodata 0007dd10 0007dd90 .data 0008275c 00091bbc
 object utf8 .text 0003d264 0003dbe8 .rodata 0007dd90 0007de80
