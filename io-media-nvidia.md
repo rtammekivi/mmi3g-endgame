@@ -1313,8 +1313,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `d_082c53f8 + 64`; declaring it so gives the original's `mov.l @(0,rN)` loads. Left in asm: `FUN_0814e040`,
   `FUN_0814e580`, `FUN_0814fde0` (large), `FUN_0814f060` (same duplicated block as `FUN_0814ef40`), `FUN_0814f680`
   (same `clrt; movt` as `FUN_0814fa60`).
-- Parked in `park/`: `FUN_0814ef40` (`nvma_heap_alloc.cc`: heap-caps block
-  duplicated for `id == 1`), `FUN_0814f320` (`nvma_chan_alloc.cc`: same size, 107 diff lines; the original keeps
+- Parked in `park/`: `FUN_0814ef40` (`nvma_heap_alloc.cc`, 30 halfwords: the send
+  block written in line after the caps test in each arm, `e->type` read before the memset; left, the original keeps
+  the `id == 1` arm's caps compare (other registers, so not crossjumped) and branches to the shared `bt`, ours
+  crossjumps it into the other arm; an empty asm in either arm, `-fno-crossjumping` and an `ok` flag are worse), `FUN_0814f320` (`nvma_chan_alloc.cc`: same size, 107 diff lines; the original keeps
   `h` in r14 and the constant 2 in r13, and its send-15 failure path stores a fresh `#2` instead of reusing that
   register, so it is not crossjumped into the send-13 failure; `nvma_error = 2` before `free`, a named `e`, a shared
   `fail2` label, a `const` error and `!d->hw` for the `clrt; movt` fields don't help), `FUN_0814f5c0` (`nvma_surf_free.cc`:

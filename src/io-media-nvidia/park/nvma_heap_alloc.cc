@@ -35,46 +35,38 @@ int nvma_send(int op, void *msg, int len) __asm__("FUN_0815a4a0");
 void nvma_rm_free(int op, void *m) __asm__("FUN_0815b060");
 int nvma_sys_alloc(nvma_rm_dev *d, int size, int handle, int obj, int flag) __asm__("FUN_081505c0");
 
-static inline int nvma_heap_try(nvma_rm_dev *d, nvma_heap *e, int size, int h, int *offset)
+int nvma_heap_alloc(nvma_rm_dev *d, int heap, int size, nvma_mem *mem) __asm__("FUN_0814ef40");
+int nvma_heap_alloc(nvma_rm_dev *d, int heap, int size, nvma_mem *mem)
 {
+    unsigned char id = mem->id;
     int m[24];
-    if ((e->mask & d->caps) != e->val)
-        return 0;
+    int h = nvma_next_seq(d);
+    nvma_heap *e = &nvma_heaps[heap];
+    if (!id)
+        id = 1;
+    if (id == 1) {
+        if ((e->mask & d->caps) != e->val)
+            return 0;
+    } else {
+        id = 1;
+        __asm__("");
+        if ((e->mask & d->caps) != e->val)
+            return 0;
+    }
+    int type = e->type;
     memset(m, 0, sizeof(m));
     m[0] = d->client;
     m[1] = d->handle;
     m[2] = 2;
     m[6] = 0xf00;
     m[7] = h;
-    m[8] = e->type;
+    m[8] = type;
     m[9] = 0xc000;
     m[11] = size;
     if (nvma_send(13, m, sizeof(m)))
         return 0;
-    *offset = m[14];
-    return 1;
-}
-
-int nvma_heap_alloc(nvma_rm_dev *d, int heap, int size, nvma_mem *mem) __asm__("FUN_0814ef40");
-int nvma_heap_alloc(nvma_rm_dev *d, int heap, int size, nvma_mem *mem)
-{
-    unsigned char id = mem->id;
-    int offset;
-    int h = nvma_next_seq(d);
-    nvma_heap *e = &nvma_heaps[heap];
-    int ok;
-    if (__builtin_expect(!id, 0))
-        id = 1;
-    if (id == 1) {
-        ok = nvma_heap_try(d, e, size, h, &offset);
-    } else {
-        id = 1;
-        ok = nvma_heap_try(d, e, size, h, &offset);
-    }
-    if (!ok)
-        return 0;
     mem->handle = h;
-    mem->offset = offset;
+    mem->offset = m[14];
     mem->id = id;
     return 1;
 }
