@@ -135,6 +135,7 @@ int fp2_dec_assign(Fp2Media *m, Fp2Req *r)
         info.x4 = r->x4;
         info.x20 = r->x8;
         err = m->priv.sink->Info(&info, sizeof(info));
+        __asm__ volatile ("" : : "r" (err));
         if (NV_FAILED(err) & 1)
             return err;
     }
