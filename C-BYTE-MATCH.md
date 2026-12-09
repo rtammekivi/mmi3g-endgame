@@ -369,6 +369,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   instead: it got it from an output dependence on the store through the add, so a type with its own alias set there
   (`long flags` among `int` fields) and that store placed before it in the source give the original's order
   (sPhone_Callback; `-fsched-verbose=6 -dR` prints each insn's priority and the ready lists per cycle).
+- **Store run out of source order**: a run of independent zero stores that sched2 issues with some offsets first
+  (`@(4,r2)`, `@(12,r2)` ahead of `@(0,r2)`) while the original keeps source order has an extra dependent on those
+  stores: a later store at the same offset from the same register after `add #60,r2` looks like the same address,
+  and the dependent count breaks the tie. Array elements (`t->w[17]`, `t->w[33]`) don't tell them apart; named fields
+  do (nonoverlapping component refs), which drops the dependences (fbusl2cTransport_Deinit: `int w[16]` then
+  `int f40, f44, ...`).
 - **Exit with its own epilogue jump**: one failure test of a chain that returns through its own `add #4,r14; bra` into the epilogue instead of the shared `return` block is a `return` placed inline between `goto`s: `if (a > 667) goto bad; if (a > 22) goto ok; bad: return 18; ok:` (bt_chConnectReq; a switch with the `return` under `default:` gives the same).
 - **Constant kept in a register**: a local constant the original loads in the prologue (`mov #20,r12`) and adds late after an if-then (`add r8,r12; add #33`) where ours folds the sum is cse following the path through the skipped block: `-fno-cse-skip-blocks` in the file's flags (sdps_rxPdu).
 - **Byte loaded straight into the result register**: `mov.b @r1+,r8; ...; extu.b r8,r8` where ours loads into a

@@ -181,10 +181,15 @@ by aligned opcode lines). Gains: DmlMgr_..._SysCallRegisterDmlServiceCB 47 to 45
 1`), SmsPdu_DecodeAddress 47 to 45 (`hi = b >> 4` after the first converter call), VCard_GcfMsgMgr_Call_RecvGetDataCB
 40 to 28 (`k` as `register int k __asm__ ("r1") = 0xf0;`, declared after `count`). PB_PhoneRegisterEvents_Call's only
 win moved the resp memset after the resp stores (wrong). No change for Base64_Encode, bt_l2chCfg, bt_hciReqFind,
-PB_GcfMsgMgr_Call_GetStorageTypesCB, sPhonebook_DAPhonebookEntry_EvntCB, fbusl2cTransport_Deinit,
-sDmlMgr_IdentifyDevice, sPhone_ProcessNADPower, sPhone_ReadPhonebookEntryCallback, SIMClient_callback, sdp_deCheck,
-AT_strtoul, Sermux_Receive, AT_Process, bt_lnkReqDrop, sdp_reqValid, sml_b64Encode, btlink_devctl (both halves), bsw
-and sNetAccess_UpdateThread.
+PB_GcfMsgMgr_Call_GetStorageTypesCB, sPhonebook_DAPhonebookEntry_EvntCB, sDmlMgr_IdentifyDevice,
+sPhone_ProcessNADPower, sPhone_ReadPhonebookEntryCallback, SIMClient_callback, sdp_deCheck, AT_strtoul,
+Sermux_Receive, AT_Process, bt_lnkReqDrop, sdp_reqValid, sml_b64Encode, btlink_devctl (both halves), bsw and
+sNetAccess_UpdateThread.
+
+Round a14 (out/wip/unpark-pss-a14/protochk.py) compared the callee prototypes of every draft from the start of this
+list to bt_l2chEvent with the matched definitions at the same address: apart from function pointers and
+unprototyped Ghidra declarations, only bt_hciInitSeq and GRemoteCtrl_Process differ (noted there, no gain).
+sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`, which is `void` (one argument).
 
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
@@ -340,10 +345,6 @@ and sNetAccess_UpdateThread.
   `for (;;)`, `while (1)`, `do while (1)`, `while (state != 99)`, `do while (0)`, a goto layout and the call inside a
   `while` condition do not give the out-of-line `return 3` block after the `bra`. Neither do a `fail: return 3;`
   label placed before the body (`goto start; fail: ...; start:`) nor a `switch (0)` case holding it (31-41).
-- fbusl2cTransport_Deinit (080c25cc, 34 halfwords): with a `void *` parameter copied into a zero-initialised local
-  after the null test (fbusTransport_Deinit's form) it still reorders its w[16..23] stores. Store orders, an unsigned
-  -1 and storing through the parameter tried. One block from a scripted search of occupy and asm-use blocks at every
-  statement gets 15 halfwords (out/wip/pss-low-b).
 - fbusTransport_Process (080c2e68, draft out/wip/fbusTransport_Process.c; fbusl2cTransport_Process at 080c2008 is its
   sibling, not started): MsgQ_Get, a switch on the message type, then a switch on `state` (3..7) with the
   `GPhoneTimer_Pending(x6c)` timeout tail shared by three paths. The inner `switch (state)` of message 2 needs
@@ -617,6 +618,8 @@ and sNetAccess_UpdateThread.
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
   Asm-block search: a `step` use and a bare `0` use take 41 to 28, 4 rounds to 27 lines, no match: the shape is off.
+  Round a14: the draft calls FUN_081e1ef8 as `bt_devInitAddr(bt_glob.f20f4)`, but that is the matched
+  `int db_load(void)`; with it the draft is still 176 of 222 halfwords (the case 3 jump table differs).
 - bt_muxTxNext (081f76a4, C in out/wip/pss-bt2, 84 of 198 halfwords): round-robin over the mux DLC list. The loop
   matches with the empty-queue test written in the `while` condition (`while (txq empty || !ready(m))`, threaded
   straight to the advance) and the rest of the readiness test as a static inline that returns a materialised flag
@@ -677,6 +680,8 @@ and sNetAccess_UpdateThread.
   Round a5: `void` Poll/Step and `two = 2;` before the else arm's SendError2Router give 24 aligned lines
   (out/wip/unpark-pss-a5/grc4.c). All 512 `grc`/`g` combinations compile alike (cse merges them); an inline read helper and flag,
   expect and asm-run sweeps don't move the 0x8ee8 held across the read call.
+  Round a14: RcssSwDl_Poll (FUN_08100480) is the matched `int RcssSwDl_CheckTimeout`; declared `int` it is 27
+  halfwords against 25, and the original's `jsr @r1` for it fits a `void` declaration in this caller.
 - bt_l2chCfg (0822891c, C in out/wip/btcore, 51 of 340 halfwords): the configuration events (4 request, 5 response,
   18 done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c`
   and the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is
