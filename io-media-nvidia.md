@@ -1975,12 +1975,9 @@ they wait for a separate agent with a fresh approach.
   in a frame past the displacement range the tracer comes from a `register fo_tracer *tr __asm__("r4")` local
   passed to `fo_scope_r`, whose constructor calls `Log` through the parameter (no `mov.l @r15,r4` reload); the
   request field stores follow the scheduled order (`fourcc` first).
-- Parked: **Hard-parked.** Rounds h2, h4, h10, hp28. `FUN_08189700` (`park/nv_dev_fwd18.cc`, id 18, eight `gg_nib` calls into a 4-bit bitfield word passed
-  by address as the 8th argument of `FUN_08193b60`): the original builds the word in a spilled pseudo (r15+76) and
-  copies it to an addressable slot right after the function context (r15+56). A by-value argument with a user copy
-  constructor gets the size (960) but puts both words below the context (+8 on every slot); `&n`, a copy into a
-  second local, a `const int &` parameter over a hand-masked `unsigned` and a converting struct do not. hp28: the callee (`nv_spu_set_rect.cc`) takes `const fpm_nibs *const`, so the draft passes `&n` with
-  no user constructors on `fo_nibs` (213).
+- `FUN_08189700` (`nv_dev_fwd18.cc`, id 18): the nibble word is a union of the bitfield struct and an `unsigned`,
+  filled field by field and copied through the `unsigned` member into a second union whose struct's address is
+  passed; all stack parameters plain `int`.
 - `nv_dvd_vattr.cc` (0x818bac0, DVD video attributes): the size-3 height else-branch is a `goto` to the second
   switch's `default`, whose `return 0` holds an asm use of `mode` (its refs keep `mode` in r11 and the `v_format`
   address in r12), and an empty volatile asm heads the `h == 1` arm so ce3 doesn't hoist its 288.

@@ -2000,6 +2000,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   issues after a following stack reload, where ours stores first, goes through a whole-struct copy:
   `F fl = o->flags; fl.a = ...; fl.b = ...; o->flags = fl;` keeps the same and/or sequence but moves the store
   (CNvAsfParser extended stream properties).
+- **Bitfield word built across calls in one spilled pseudo, then passed by address**: the original's field stores
+  read-modify-write one frame slot and the last one goes straight into a second, addressed slot. `&n` keeps the word
+  in memory (no second slot), and a C++ copy (`T m = n;`) takes `&n` in the trivial copy, so each field store goes
+  through ADDRESSOF and leaves its stage in a new pseudo (one frame slot per call crossed, 28 bytes more frame).
+  A union of the bitfield struct and an `unsigned`, copied through the `unsigned` member into a second union whose
+  struct's address is passed, keeps the first word a plain register the stores modify in place:
+  `union U { T n; unsigned u; } x; x.n.a = f(); ...; U y; y.u = x.u; g(&y.n);` (io-media-nvidia
+  `nv_dev_fwd18.cc`, 213 to 0).
 - **Flag test kept on one edge, folded on another**: a `found` flag test after a search loop that the original
   keeps for the loop's `found = 1` exit while the other arm jumps straight into the shared call, where ours folds the
   test on the loop edge too: cse follows a jump to a label used once and folds the test with the flag's constant.
