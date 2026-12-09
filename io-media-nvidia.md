@@ -939,7 +939,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   cselib before it) is merged by crossjumping but leaves the test and gives 169. The original's postreload must
   have seen a write to r4 between insn 3 and the call; local-alloc hands r4 out only after r1, r2, r3, r7, r6 and
   r5 (`REG_ALLOC_ORDER`), so a block-0 pseudo would need six live neighbours there.
-- `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 110 of 544 halfwords,
+- `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 97 of 544 halfwords,
+  26 normalized lines): the four spill slots follow GCSE's expression-table order of `self + 60/67/80/112`,
+  and the table has `max_cuid / 4 | 1` buckets, so they need 312-319 insns at GCSE (79 buckets; 81 swaps
+  them). The draft gets there with insn-neutral spellings: `if (!((good = self->status != 1) & 1))` for the
+  status test, `if ((ok = r == 0) & good)`, the reopen loop as `do { ... } while (failed);` with `failed = 0`
+  before the timeout check, the load-retry loop as `for (;;) { if (!NV_FAILED(...)) break; ...}`, the trace
+  init through `nv_trace_obj.x0 = ...` and `iov[1].iov_base` before `iov[0].iov_len`. Left: the
+  `atapi_check` argument stores, `cmp/pl` placement, the final `mov #1,r9`, the `iov` stores of the
+  `x92` arm, the clock id `mov r9,r4` and the trace-init stores. Older (110 halfwords,
   from 147/40 register-normalized lines and 181/~46): the open-retry loop is `int failed = 1; while (failed) { ...; if (fd
   != -1) { t1 and timeout check; failed = 0; } else trace; }`, which gives the original's never-threaded `mov #1,r2;
   tst; bf` back edge and its exit straight to the status test (C-BYTE-MATCH.md). With it `retry` is declared in the

@@ -86,12 +86,11 @@ extern const char s_open_failed[] __asm__("s_082a6470");
 static __inline__ struct nv_trace *nv_trace_get(void)
 {
     if (nv_trace_guard == 0) {
-        struct nv_trace *t = &nv_trace_obj;
-        t->x0 = 1;
-        t->x4 = 0;
-        t->level = 3;
-        t->size = 0x2000;
-        t->buf = _Znaj(0x2000);
+        nv_trace_obj.x0 = 1;
+        nv_trace_obj.x4 = 0;
+        nv_trace_obj.level = 3;
+        nv_trace_obj.size = 0x2000;
+        nv_trace_obj.buf = _Znaj(0x2000);
         nv_trace_guard = 1;
         atexit(nv_trace_tcf);
     }
@@ -122,8 +121,8 @@ int atapi_send_cmd(struct atapi *self0)
         self->x76 = self->x152;
         self->x80 = 20;
         iov[0].iov_base = &self->flags;
-        iov[0].iov_len = 52;
         iov[1].iov_base = self->sense;
+        iov[0].iov_len = 52;
         iov[1].iov_len = 20;
         if (self->x92) {
             if (self->flags & 0x200000) {
@@ -137,8 +136,7 @@ int atapi_send_cmd(struct atapi *self0)
         }
         r = devctlv(self->fd, 0xc0340c07, n, n, iov, iov, 0);
         good = self->status == 1;
-        ok = r == 0;
-        if (ok & good)
+        if ((ok = r == 0) & good)
             return 0;
         atapi_check(self, &self->flags, self->sense, &x36, &result, 0);
         int retry = ok;
@@ -148,7 +146,7 @@ int atapi_send_cmd(struct atapi *self0)
 
             if (clock_gettime(0, &t0) == -1)
                 puts(s_start);
-            while (failed) {
+            do {
                 retry++;
                 close(self->fd);
                 usleep(250000);
@@ -156,18 +154,16 @@ int atapi_send_cmd(struct atapi *self0)
                 if (self->fd != -1) {
                     if (clock_gettime(0, &t1) == -1)
                         puts(s_stop);
+                    failed = 0;
                     if (t1.tv_sec - t0.tv_sec > self->timeout) {
                         self->timed_out = 1;
                         return 0x8000000a;
                     }
-                    failed = 0;
                 } else
                     nv_trace_print(nv_trace_get(), 1, s_open_failed, retry);
-            }
+            } while (failed);
         }
-        good = self->status != 1;
-        good &= 1;
-        if (!good)
+        if (!((good = self->status != 1) & 1))
             return 0;
         if (self->has_dev) {
             struct timespec t0, t1;
@@ -175,7 +171,9 @@ int atapi_send_cmd(struct atapi *self0)
             usleep(250000);
             if (clock_gettime(0, &t0) == -1)
                 puts(s_start);
-            while (NV_FAILED(self->dev->vt->load(self->dev, self->x172, self->x176, self->x168))) {
+            for (;;) {
+                if (!NV_FAILED(self->dev->vt->load(self->dev, self->x172, self->x176, self->x168)))
+                    break;
                 if (self->dev->vt->retry(self->dev) == 0)
                     return 0x8000000a;
                 usleep(250000);
