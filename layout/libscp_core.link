@@ -237,6 +237,8 @@ export StarRec_Rmss_DeInit 0003bb7c function 432
 export StarRec_Rmss_Init 0003bd2c function 1748
 object gcflexer .text 0000876c 00008c70
 object gcfrouter .text 00008c70 00009034
+object gcfrouter_query .text 0000b008 0000b04c
+object gcfrouter_init .text 0000b39c 0000b400
 object gcfrouter_config .text 0000b99c 0000bb68
 object hash131 .text 0000be80 0000beac
 object cdm_throwmsg .text 0000c96c 0000c9fc
@@ -256,6 +258,7 @@ object cdc_throwmsg .text 000153b0 00015440
 object gcfmem .text 00015440 00015a10
 object gcfdecollator .text 00015a10 0001603c
 object decollator_setcb .text 000162b4 000162d8
+object cdchannel_wake .text 00016c4c 00016c98
 object hostagent_setsamhandle .text 00016dd0 00016df0
 object tcpcom .text 00017a38 000180b4
 object memmgr .text 000180b4 0001887c
@@ -268,12 +271,15 @@ object sam_stop .text 000211ac 00021208
 object dynstring .text 000218c4 00021de4
 object ucs2strlen .text 00021e74 00021e9c
 object ptr_free .text 00022dd0 00022e10
+object membuf_readstr .text 00022fec 0002306c
 object hash_name16 .text 00023144 00023174
 object index_next .text 00024ad0 00024b04
 object paco_storearray .text 00025144 00025194
 object paco_releasearray .text 0002539c 000253ec
 object strcmp_ref .text 00027b1c 00027b54
 object scfservice_deinit .text 0002b194 0002b204
+object list_pushfree .text 00030dac 00030f2c
+object resource_reset .text 00032214 00032260
 object refcount_inc .text 00034e04 00034e28
 object syscallmgr_resp .text 00035134 00035160
 object syscallmgr_header .text 000352c0 00035318
