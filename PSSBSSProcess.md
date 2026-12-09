@@ -617,59 +617,6 @@ differs from its first loop on: the original keeps `freeSvc` (8) in r12 and spil
   built in registers, which `wbxml_g` declared as a member at 0x87c of an object at `d_083d4550` (smlc) reproduces;
   other paths load the 0x83d4dcc literal. The frame pointer (`mov r15,r14`) comes out of GCC unasked. Tags table rows
   are `{page, tag, pad[2], const char *name}`.
-- AT_Process (08114d48, C in out/wip/unpark-a): control flow matches, 113/140 off in registers: the original has
-  `at` r8, `len` r9, `line` r10 and builds `line+1` in a temporary on the `len <= 2` path, so `line` stays live; ours
-  increments `line` in place. An if/else chain instead of the switch, a single return, goto vs nesting, line/len
-  types, `*(line+1)`, a `line` copy and a hand-inlined helper don't change it. In the rewrite `len`, `ret` and `&cmd`
-  share r9 and `&args` is r11 in the original.
-  Asm-run sweep: 113 to 94.
-  Flag/expect sweep: `-fno-regmove` gives fewer aligned lines (46) but more raw halfwords.
-  Round a17 (out/wip/unpark-pss-a17/AT_Process.c, 5 halfwords with `-fno-if-conversion`): the short path's result is
-  its own block-local `r` (it shares r9 with the dead `len`, `&args` then gets r11), and the AT_Parse result is a
-  `switch` with `case 0`, `case 5` and `default` (the original's `tst; bt.s; cmp/eq #5; bt.s; bra` dispatch). Left:
-  the two "zero returns 0, else `goto fail`" tails come out with swapped shapes: ours jumps to `fail` on nonzero in
-  the short path and lets postreload move2add drop the cmdTable path's `mov #0,r0` (`r0` is known zero on the
-  fall-through of a `(ne r0 0)` jump); the original jumps to the return-0 block on zero in both. 30 source forms of
-  the two tails, `ret` for `r`, narrower cmdTable return types and a 704-combo flag sweep (singles and pairs) leave
-  it at 5.
-  Round a18 (out/wip/unpark-pss-a18/at): the `mov #0,r0` goes in postreload's move2add, which reads the `bf` on
-  `(ne r0 0)` as `r0 = 0` on the fall-through (C-BYTE-MATCH.md). In the original the short path's `bt.s; mov #0,r0`
-  is dbr stealing from the cmdTable path's return-0 block, so the short path jumps to that block, and the label in
-  front of it keeps the move. Written that way (`goto ok` from the short path, from AT_Ok, or the return-0 block
-  at the end), flow2 crossjumps the short path's `tst r9; bf fail` into the cmdTable path's `tst r0; bf fail`
-  (87 halfwords). 22 combinations of the two tails and the `ok:` position, `__builtin_expect`, a `"+r"` asm on the
-  returned 0 (the move is still dropped) and `-fno-crossjumping` (113) don't give both.
-  Round a25 (out/wip/unpark-pss-a25): the short-path crossjump is a condjump merged on the jump alone (both `bf`s
-  reach `fail`); an `__asm__ volatile ("")` before the short path's `goto fail` keeps it apart, and an r0-pinned zero
-  used by a volatile asm in the `ok` block keeps its `mov #0,r0` out of the bra slot (AT_Process.c). Then the short
-  `bt` is left unfilled and the cmdTable `bf.s` steals `mov r8,r4` (44 raw). `--param max-crossjump-edges` breaks
-  other merges.
-  Round a26: in the original the `ok` block is `mov #0,r0; bra; nop` and the short path's `bt.s` steals that `mov
-  #0,r0`, which the r0-pinned asm forbids; without it, a plain `return 0`, a `"+r"` zero and the per-file flags
-  stay at 44-87.
-  Round a30: Ghidra's structure (everything under `if (AT_ArgsInit(...) == 0)`, a shared `code = 100; err:
-  AT_Error(at, code); return 1;` tail, the short path as `if (SendCmd(...) != 0) return 0; AT_Error(at, 100);`
-  or an AT_Hangup helper, an if-chain or a switch on the parse result) is 83-122. The short path really calls
-  AT_Error(at, 100) twice.
-  Round a35 (out/wip/unpark-pss-a35/AT_Process-r1.c, 5 raw, 4 aligned): the a25 draft with the `ok` zero as
-  `register int z __asm__("r1") = 0; __asm__ ("" : "+r" (z)); return z;` lets the short `bt.s` steal the zero and
-  the cmdTable `bf.s` take it too, but in r1 with a `mov r1,r0` before the `bra`; the same `"+r"` on an r0 zero
-  gives the original's `mov #0,r0; bra; nop` block with the short `bt` unfilled again (44), a volatile store of the
-  zero 92.
-  Round a36 (out/wip/unpark-pss-a36/at/): the r0-pinned `ok` zero leaves the short `bt` unfilled whatever keeps it
-  from crossjumping (the volatile asm, an `"=r"` dummy on r2 or r4, an `"r" (at)` use), so the asm is not what blocks
-  the steal; `"=z"`, volatile and `"=r"` dummy sweeps over both drafts, a `ret` variable for the zero (`ret = 0; ok:
-  return ret;`, 4-6 aligned) and the short path jumping to the AT_Ok path's `return 0` (6) don't give both slots.
-  Round a37: the `ok` zero as a hard-register local with no asm (r0, r1 or r2) or a plain `return 0` all fold to
-  the same 85 raw: without an insn using it, move2add drops the move whatever register it is pinned to.
-  Round a41: the original's `ok` block (`mov #0,r0; bra; nop` at e00, nothing in the final code jumps to e00
-  or e02) says three things about the RTL before dbr: a label sits before `mov #0,r0` (the short path's target,
-  which also stops move2add, as labels reset it); dbr's backward fill of the `bra` stopped, which a code label
-  between `mov #0,r0` and the `bra` does (`stop_search_p` with labels) while the forward steal from the short
-  `bt` passes labels and redirects through the `bra` to e2c; and the cmdTable `bf` (to `fail`) left the
-  fall-through's `mov #0,r0` alone, which happens when r0 counts as live at `fail` or the fall-through is not
-  owned. `ok: ret = 0; out: return ret;` with AT_Ok's path as `ret = 0; goto out;` (a path entering between the
-  zero and the jump) brings back the crossjump of the short path's test into the cmdTable one (82-88 raw).
 - AT_strtoul (08117080, C in out/wip/unpark-a2/AT_strtoul.c, 131 of 222 halfwords, all from one register choice): a
   24-bit BSD strtoul with `flags` (1 unsigned, 2 neg, 4 overflow, 8 any), `unsigned base`, a `switch` AT_isblank,
   `(base == 1) | (base > 36)`, nested `if`s for the `0x` skip and `(char)x - 55` for letters; everything up to the
