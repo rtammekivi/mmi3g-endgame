@@ -178,7 +178,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Tried this round: `memset` alternatives (`long long`/int/pair stores, a 40-byte struct value-initialised or
   as a member type: 449-705), `memset` against `dst`/`len`/`s` orders, `&self` taken or escaped (507-677), the
   marks as inline helpers (no change), `a`/`b`/`c` declaration places and orders, `ok` at nine places, and the
-  33-flag sweep (none below 234).
+  33-flag sweep (none below 234). The prototypes other units use (`unsigned` ids for `nv_parse_id`, an `unsigned`
+  `nv_sem_count`, an `int` `nedl_signal`, alone and in pairs) change nothing.
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -245,7 +246,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `int`/`void` callee sweep don't move it. `-fno-if-conversion`/`-fno-if-conversion2` stay at 105.
   `-dn`: the mixer temp chain (r3 before rename) takes r14 in the original because an earlier-processed chain
   of the block (the `&t.p0.y` address, ours r9) was renamed into r3 first; ours leaves r3 at tick 0. An
-  `int`/`long`/`unsigned` sweep over all 43 scalar declarations stays at 105.
+  `int`/`long`/`unsigned` sweep over all 43 scalar declarations stays at 105. The `bool f` parameter as `int`,
+  `unsigned` or a char type (158-361) and `int` returns for the rect-state setters and the black bar don't help.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
