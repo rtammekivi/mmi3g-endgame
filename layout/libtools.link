@@ -516,6 +516,7 @@ export CSet_UTF8_Encode 0003d6c8 function 116
 export CSet_UTF8hex_To_UTF8 0003d73c function 298
 export CSet_UTF8_To_UTF8hex 0003d866 function 184
 export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
+object tef_open .text 00016868 00016978
 object linked_list .text 0001d750 0001ddec
 object sml_wrap .text 0001e6d8 0001e9a0
 object sml_cols .text 0001e9d8 0001eac0
