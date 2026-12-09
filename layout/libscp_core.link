@@ -336,6 +336,7 @@ object tracer_deinit .text 00023208 000232c0
 object tracer_gettraceobject .text 00023bd8 00023ca8
 object index_next .text 00024ad0 00024b04
 object paco_storearray .text 00025144 00025194
+object paco_storeinfo .text 000252ec 0002539c
 object paco_releasearray .text 0002539c 000253ec
 object strcmp_ref .text 00027b1c 00027b54
 object ll_drain .text 0002b120 0002b194
