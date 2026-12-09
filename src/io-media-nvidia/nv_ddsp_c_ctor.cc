@@ -54,7 +54,8 @@ struct ddsp_c : ddsp_i {
     int f8;
     char slots[0x90];
     char pad9c[0xb4 - 0x9c];
-    void (ddsp_c::*ops[30])();
+    void (ddsp_c::*ops[16])();
+    void (ddsp_c::*pred[14])();
     char x1a4[0x190];
     char pad334[0x33c - 0x334];
     int n;
@@ -87,20 +88,20 @@ ddsp_c::ddsp_c() : conv(he_conv_new())
     ops[13] = &ddsp_c::he_op_0828a4a0;
     ops[14] = &ddsp_c::he_op_0828a740;
     ops[15] = &ddsp_c::he_op_0828a7a0;
-    ops[16] = &ddsp_c::he_op_08287a20;
-    ops[17] = &ddsp_c::he_op_08287aa0;
-    ops[25] = &ddsp_c::he_op_08287b20;
-    ops[26] = &ddsp_c::he_op_08287b40;
-    ops[27] = &ddsp_c::he_op_08287b80;
-    ops[18] = &ddsp_c::he_op_08287bc0;
-    ops[19] = &ddsp_c::he_op_08287c20;
-    ops[28] = &ddsp_c::he_op_08287d20;
-    ops[20] = &ddsp_c::he_op_08287de0;
-    ops[21] = &ddsp_c::he_op_08287f20;
-    ops[22] = &ddsp_c::he_op_08288080;
-    ops[23] = &ddsp_c::he_op_082881c0;
-    ops[29] = &ddsp_c::he_op_08288320;
-    ops[24] = &ddsp_c::he_op_082883e0;
+    pred[0] = &ddsp_c::he_op_08287a20;
+    pred[1] = &ddsp_c::he_op_08287aa0;
+    pred[9] = &ddsp_c::he_op_08287b20;
+    pred[10] = &ddsp_c::he_op_08287b40;
+    pred[11] = &ddsp_c::he_op_08287b80;
+    pred[2] = &ddsp_c::he_op_08287bc0;
+    pred[3] = &ddsp_c::he_op_08287c20;
+    pred[12] = &ddsp_c::he_op_08287d20;
+    pred[4] = &ddsp_c::he_op_08287de0;
+    pred[5] = &ddsp_c::he_op_08287f20;
+    pred[6] = &ddsp_c::he_op_08288080;
+    pred[7] = &ddsp_c::he_op_082881c0;
+    pred[13] = &ddsp_c::he_op_08288320;
+    pred[8] = &ddsp_c::he_op_082883e0;
 }
 
 __asm__(".set _ZTV6ddsp_i, d_082bf962 + 2\n\t"

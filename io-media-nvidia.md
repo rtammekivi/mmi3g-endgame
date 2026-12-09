@@ -2412,19 +2412,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - `ddsp_c : ddsp_i` (vtable 0x82bfa0c); its D2/D1/D0 bind the vtables with `.set _ZTV6ddsp_c, d_082bfa01 + 3` and
   export `FUN_08252a00/ae0/bc0`. The asm split `FUN_08252ca2.S` is 2 bytes late. The intra copy needs the
-  `stride * i + j` multiply order.
-- Parked in `park/`: `nv_gdc_mem.cc` (0x82552c0, 0x8255360,
-  0x8255400: flush-loop registers), `nv_ddsp_c_ctor.cc` (SjLj 0x82524c0/0x8252760, 5 lines: `ops` is an array of pointers
-  to member functions, `ops[0..16]` are assigned in index order and `ops[17..29]` in callee address order, and the
-  body zeroes `f4`, `f8`, `n`, `buf`; regrename then puts `this+0x33c` in r4 as in the original. Left: the
-  original stores `ops[16].f` and `.a` before `ops[15].a`, three stores tied in sched2 at priority 57 with 15
-  dependents each; all n/buf/f4/f8/memset orders, moving any one ops line (best 9) and sorting all 30 by address
-  (168) did not fix it. sched2 ranks the three stores and the following `this` reload equal on every key down to
-  insn order, so the original must have the `ops[15].a` store after the `ops[16]` stores and that reload in insn
-  order (there is no sched1), or fewer forward memory dependences. Ruled out: the callee as a base-class member or a
-  second base's, `ops` wrapped in a struct, stores through a `pmf *` local (538), clearing `ops[15]` first, the
-  `.f`/`.a` words written through a `he_op` view with the `.a` store moved later (326-570, the struct stores change
-  every alias set), and a 480-variant hill-climb over the body's statement order). Six large decode functions are left in asm.
+  `stride * i + j` multiply order. The constructor's pointer-to-member table is two member arrays, `ops[16]` and
+  `pred[14]` (the 4x4 intra prediction); one 30-entry array schedules `ops[15].a` too early.
+- Parked in `park/`: `nv_gdc_mem.cc` (0x82552c0, 0x8255360, 0x8255400: flush-loop registers). Six large decode functions are left in asm.
 - Parked `park/nv_gdc_frame_i16.cc` (`hd_frame_i16`, 0x8252f20, 625 of 720 halfwords),
   `park/nv_gdc_frame_i4.cc` (`hd_frame_i4`, 0x8253500, 340 of 928) and `park/nv_gdc_frame_i8.cc` (`hd_frame_i8`,
   0x8253c40, first draft, 596 of 704). The clamp needs `int m = 255` inside the inline (the constant is loaded
