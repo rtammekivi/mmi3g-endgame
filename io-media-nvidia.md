@@ -792,7 +792,7 @@ they wait for a separate agent with a fresh approach.
   AVI parse/index (`nv_dmx_parse.cc`, `nv_dmx_idx_*.cc`): ctl 0x46c, need 0x470, state 0x474, rate 0x48c, dur 0x49c,
   idx 0x93c (20-byte entries), per-stream lists 0x958-0x978; the ctl-seek helper is a `static inline` per file. The
   need inline (`nv_dmx_parse_hdr.cc`) tests `r == 1` after the `if (c)` call, outside it. Parked in
-  `src/io-media-nvidia/park/`: **Hard-parked.** Rounds b28, b34, b38, b40. `FUN_081144a0` (`nv_dmx_idx_merge.cc`, 36 with an asm use of `k`): the merge loop's test is `i[1] <
+  `src/io-media-nvidia/park/`: **Hard-parked.** Rounds b28, b34, b38, b40, hp3. `FUN_081144a0` (`nv_dmx_idx_merge.cc`, 36 with an asm use of `k`): the merge loop's test is `i[1] <
   d->cnt[1] && d->cnt[0] > i[0]` (59 before); left the init loop's counter (r10 against r7) and copy scheduling.
   `2 > k` init loops, `int`/`unsigned` counters, element pointer locals and init store orders don't help.
   The original's init counter is in r10 and `j` in r11 (call-saved); one `k` for both loops (57), the init loop
@@ -803,7 +803,13 @@ they wait for a separate agent with a fresh approach.
   between), as if one `k` served both loops: one `unsigned k` without the asm uses gives `k` r10 and `d` r9, but
   the init loop's constants then move up one register (0/1/-1 in r5/r6/r7:r8 for r0/r4/r5:r6), 57, which a
   6-round statement hill-climb, `j`/`k` declaration places and init store orders don't move; `k` set before
-  the `new` call 66, an r10 hard-register `k` loses strength reduction (295).
+  the `new` call 66, an r10 hard-register `k` loses strength reduction (295). hp3: without the asm uses the init
+  loop's schedule matches and only its registers differ (`k`, the `8 * k` offset and the `i` pointer in r7/r2/r3
+  against r10/r3/r7; global gives them the next free register in r1, r2, r3, r7 order, so in the original
+  something else holds r2 there, and the address reload then renames into r2); `total` kept live past the loop
+  takes a call-saved register instead (89). `i[0] < d->cnt[0]` gives the original's `cmp/hs` merge tests but
+  moves the copy block's constant 20 out of r0 (47); `!(i[0] >= ...)`, `!(d->cnt[0] <= ...)` and
+  `-fno-thread-jumps`/`-fno-cse-follow-jumps`/`-fno-if-conversion` don't change either form.
   `FUN_081148e0` (6848 bytes, still no draft): the AVI header parser, chunk by chunk through `RIFF`, `LIST`, `avih`,
   `strh` (`vids`/`auds`), `strf`, `dmlh`, `JUNK`, `movi`, `idx1`, `indx` and `ix00`/`ix01`, reading through
   `nv_dmx_read32` (56 calls), `read16`, `read8` and `read`, with `0x8000000a` for malformed input.
@@ -2490,10 +2496,17 @@ they wait for a separate agent with a fresh approach.
 - Parked in `park/`:
   **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros),
-  **Hard-parked.** Rounds b32, b37, b38, b40. `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch;
-  pred and i swap r11/r13: global-alloc ranks pred (7 refs/55 insns) above i (5/128) where the original needs i,
-  max, pred; declaration orders, loop shapes and the flags don't help; b32: asm uses of `i` (more refs) are
-  37-73, `i` declared before `pred` 31; b37: empty volatile asms before `i = 0` 27),
+  **Hard-parked.** Rounds b32, b37, b38, b40, hp3. `nv_h264_reflist_reorder_list.cc` (0x82590a0, 10 of 270 with
+  `-fno-function-cse`; hp3: global ranked `pred` (killed between `pred -= d` and `pred = no_wrap`, so short-lived)
+  above `max` and `i`; `int t = pred - d` and `max_pic_num` set first in each field arm give the original's
+  i/max/pred in r11/r12/r13 and the shared `cur_pic_num` store (25 to 10); `-fno-function-cse` keeps the
+  `reorder_long` address in its block, tied to r0 as in the original. Left, three regrename picks: the
+  `lt_pic_num` push takes r2 where the original has r5, and the `idc == 0` arm's two chains and the
+  `reorder_short` address follow (r4/r5/r0 against r2/r4/r1); with function cse on, the short address gets r1 and
+  the long one r2. The picks follow regrename's block order: with the `idc <= 1` arms first in the source the
+  `idc == 0` arm gets the original's r2/r4, but those arms are then laid out inline (84, 77 with them expected
+  false); the long call moved behind the arms through `goto` and `if (0) { lng: ... }` changes global (84). A
+  `void` `reorder_long`, an `int` `reorder_short` (19), an `lt` local and the usual flags don't help),
   **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10. `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
   `unsigned char : 1` bitfield, read as a byte off the `t + 0x9fc` base (`add #60; mov.b`) as in the original; left,
   the original zero-extends the `a74 && bac` flag (`extu.b`) before the bit-7 insert, with an 8-byte frame; ours
@@ -2786,12 +2799,10 @@ they wait for a separate agent with a fresh approach.
   argument `const int x`, or the stack argument loads move ahead of the member stores. `get` (`nv_vp1_get.cc`) takes
   `nv_vp1_flush.cc`'s field types with the cmdbuf stores in its order after `b.idx`, `rc = 0` in an `else` arm and
   `r` laundered after the need/lim block.
-- **Hard-parked.** Rounds b26, b31, b34, b37, b38, b40. Parked in `park/`: `nv_vp1_dxva2_end.cc` (0x824e0c0: 72-byte stack struct load/store interleave;
-  the `int` stores block the `int` field loads, all-`long` fields over-free the schedule (27) and a 1024-combination
-  int/long sweep of the used fields bottoms out at 21; b26: the struct as `int a[18]` or an `int[18]` local 26;
-  b31: from the 25-halfword draft, an r6 pin gives 24 and a statement-order hill-climb 23; b37: the hill-climb over line moves and field
-  types from the 24 draft reaches 23 with a plain store order and no asm, now the draft),
-  **Hard-parked.** Rounds h1, h2, h4, h6, h7, h8, h10. `nv_vp1_dxva2_build.cc` (0x824f7e0, 172: `o + n` not folded, the original keeps `this + 64` in r8; `q = o + n`
+- `nv_vp1_dxva2_end.cc`: regrename's picks fix the statement order (each chain takes the least recently used
+  register, so the order is read off the original's registers) and `end()` returns `int` (the call address then
+  stays in r0); the schedule comes from per-field `int`/`long`/enum types on both structs.
+- Parked in `park/`: **Hard-parked.** Rounds h1, h2, h4, h6, h7, h8, h10. `nv_vp1_dxva2_build.cc` (0x824f7e0, 172: `o + n` not folded, the original keeps `this + 64` in r8; `q = o + n`
   before `n += 64` and an `(n + t) * 2` tail don't help),
   **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `nv_vp1_dec_i.cc` (0x8250400, 61 with `pic` returning `int`: the header bytes through `c1`/`c2`/`c3` pointer locals, stored
   `c2, c3, c1`, put `c` in r7 like the original (local-alloc then has a fourth register live and `c` loses r3);
@@ -3295,13 +3306,15 @@ they wait for a separate agent with a fresh approach.
   `str()` is `FUN_0825ad80`) in `try`/`catch (int e) { ret = e; }`; `nv_navctx_sappt_load.cc` (0x81ff9c0) retries
   `CSappt::load(name, i)` eight times. `nv_navctx_load.cc` and `nv_navctx_vmg_load.cc` need `str()` and `retry`
   `throw()`, `const char *s = name.str();` ahead of the load and a `return ret` in each arm of the `retry` test.
-  **Hard-parked.** Rounds b28, b33, b34, b38, b40. Parked: `park/nv_navctx_ifo_load.cc` (0x81ff2c0, 0x81ff520, the name built inside the `try`): only the BUP arm's
+  **Hard-parked.** Rounds b28, b33, b34, b38, b40, hp3. Parked: `park/nv_navctx_ifo_load.cc` (0x81ff2c0, 0x81ff520, the name built inside the `try`): only the BUP arm's
   registers differ (frame base in r2 where the original renames it to r9 and hoists it over `__cxa_begin_catch`);
   `ret = 0` placement, temporaries, `const`/`unsigned` `n`, `__builtin_expect` and the return structure do not move
   it; b28: `n` copied to a local, `if (!retry(ret))` first, a nested `n != cur` body, `s` outside the `try`, the
   directory or `regs()` in a local, `load(name.str())` in place and a `self` pointer are 32-176. b38: the matched
   `load_amgi`/`load_vmg` bodies verbatim (name outside the `try`, `ret = 0` after `str()`) are 282, with the name
-  built in the `try` 116-118.
+  built in the `try` 116-118. hp3: the 21 per copy are all regrename picks in the BUP arm and its landing pad
+  (ours r10, r5, r9, r6, r8, r13, r11, r12, r6 against r6, r9, r6, r5, r11, r8, r12, r13, r5), not a shifted
+  cycle, so a different set of chains is live there; not worked further.
 
 ## Decoder media interface and queues (0x81f8940 on)
 

@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-function-cse */
 struct hf_ref {
     int pic;
     int parity;
@@ -42,11 +42,11 @@ void hf_rl_ctx::reorder_list(hf_ref *l, int n, hf_reorder_op *ops)
     int cur_pic_num;
 
     if (!field_pic) {
-        cur_pic_num = frame_num;
         max_pic_num = max_frame_num;
+        cur_pic_num = frame_num;
     } else {
-        cur_pic_num = 2 * frame_num + 1;
         max_pic_num = 2 * max_frame_num;
+        cur_pic_num = 2 * frame_num + 1;
     }
     int pred = cur_pic_num;
     int i = 0;
@@ -59,11 +59,11 @@ void hf_rl_ctx::reorder_list(hf_ref *l, int n, hf_reorder_op *ops)
             } else {
                 int no_wrap;
                 if (idc == 0) {
-                    pred -= ops[i].abs_diff;
-                    if (pred - 1 < 0)
-                        no_wrap = pred + max_pic_num - 1;
+                    int t = pred - ops[i].abs_diff;
+                    if (t - 1 < 0)
+                        no_wrap = t + max_pic_num - 1;
                     else
-                        no_wrap = pred - 1;
+                        no_wrap = t - 1;
                 } else {
                     if (pred + ops[i].abs_diff + 1 >= max_pic_num)
                         no_wrap = pred + ops[i].abs_diff - max_pic_num + 1;
