@@ -1394,7 +1394,10 @@ flag sweep after it moved none of the first four.
   `hi << 32 | x0` twice, `*ts = *ts | x0` are 25, and `-fno-strict-aliasing` off 16; b29: `t = x4 << 32; *ts =
   t; t |= x0; *ts = t;` keeps `*ts` in registers as the original but loads `x4` straight into the pair's high
   word (the original copies it, `mov r2,r5`), 25; r0-r7 pins on the zero, `x4`, `x0` and the entry are 24-38;
-  b31: an `unsigned hi` local gives the original's copy but scores 32-34, and r0-r14 pins on the draft stay 9),
+  b31: an `unsigned hi` local gives the original's copy but scores 32-34, and r0-r14 pins on the draft stay 9;
+  b32: the original's `*ts` value is the stored pair itself (no reload), `t = (u64)x4 << 32; *ts = t;` with an asm
+  use of `x4` before `*ts = t | x0` gives its `x4` copy into the pair (32), but `x4` then takes r0 and the `ents`
+  reload goes `@(r0,r7)`; volatile `*ts` stores or reads, word stores of `*ts` and an r2-pinned `x4` are 13-66),
   `FUN_08156860`
   (`park/nvma_vip_capture.cc`: registers, 0x8000 loaded twice; m4: the original stores `misses = 0` before the
   blit call, but that order is 110 and a swap sweep on it 107).
@@ -2251,11 +2254,14 @@ flag sweep after it moved none of the first four.
   `nv_sei_mcts.cc` (0x8257c40, 32: the original saves r14 and keeps `ue` there and `un` in r13 with r12 saved but
   unused, as if the loop's hoisted `un` copy was renamed away after reload; ours loads `un` twice into r12; the
   `unsigned char` width local gave 35 to 32; b27: Ghidra's `char` counter over the returned `ue` value and a guarded
-  `do`/`while` are 35-60, with if-conversion back on worse), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
+  `do`/`while` are 35-60, with if-conversion back on worse; b32: the matched spare_pic's `I()`/`L()` field macros
+  are the same 32; with if-conversion on (61) `un` is loaded once ahead of the loop test as in the original, but
+  the `nb` `extu.b` moves above the test, and passing `bits` straight to the call doesn't move it back), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros),
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch;
   pred and i swap r11/r13: global-alloc ranks pred (7 refs/55 insns) above i (5/128) where the original needs i,
-  max, pred; declaration orders, loop shapes and the flags don't help),
+  max, pred; declaration orders, loop shapes and the flags don't help; b32: asm uses of `i` (more refs) are
+  37-73, `i` declared before `pred` 31),
   `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
   `unsigned char : 1` bitfield, read as a byte off the `t + 0x9fc` base (`add #60; mov.b`) as in the original; left,
   the original zero-extends the `a74 && bac` flag (`extu.b`) before the bit-7 insert, with an 8-byte frame; ours
@@ -2389,6 +2395,7 @@ flag sweep after it moved none of the first four.
   b26: in `-dn` both forms load `off` before the result store; regrename gives our load r2 (the dead `o`), so
   sched2 keeps it behind the add, where the original's r6 is free. `int`/`long` `*off` and `o + start` stay at
   12; a reference `off` is 185, a single-exit `hr` form with a shared `found:` 122, a store in each found exit 46.
+  b32: the `if`/`else` arms swapped (`!= 1` first) 55, `while` forms of the angle loop 173-186.
 - `nv_pgc_angle_index.cc` (0x826b6a0): `j = c` set before the test, `i = c` in the first arm of an inverted
   test (`!= 1`), and `c -= i; return c + 1;` so the result is computed in `c`'s register.
 - The `CHli` unit (0x826c740..0x826d500) is in C except its C2/C1. Parked `park/nv_hli_ctor.cc` (C2/C1, vtable 0x82c1000): the original stores the
