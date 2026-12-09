@@ -319,6 +319,7 @@
 08067868 src/PSSBSSProcess/sDataAccess_Common_EvntCB.c
 08067960 src/PSSBSSProcess/sDataAccess_Handle_ImrcEvnt.c
 08067ad8 src/PSSBSSProcess/sDataAccess_Handle_FBusEvnt.c
+08067c50 src/PSSBSSProcess/sDataAccess_Handle_OppPullEvnt.c
 08067eb8 src/PSSBSSProcess/DA_Append_VCProperty_ParamList.c
 08068744 src/PSSBSSProcess/DataAccess_DeviceData_VCEntryEvent.c
 08068cf4 src/PSSBSSProcess/DataAccess_VCardParser_DeviceData.c

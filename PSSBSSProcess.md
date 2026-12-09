@@ -286,22 +286,6 @@ sPhone_OpenCallback 1060 to 961. No other draft moves.
 - sPhonebook_DAPhonebookEntry_EvntCB (0805e5b8, C in out/wip/pss-low8): crossjump goes the other way; the original
   keeps the `m == 0` `ret = 1` block inline and the status==2 path jumps into it, ours the reverse. `goto`, nesting
   under `status != 2`, wrapping in `if (m != 0)` and `return 1` tried.
-- sDataAccess_Handle_OppPullEvnt (08067c50, C in out/wip/pss-low8): ev/e/evName get r9/r11/r10 (original
-  r10/r9/r11) and the object fill stores in another order. Declaration permutations, an `int` `e` and one shared
-  result check tried.
-  Asm-run sweep: 154 to 106.
-  Flag/expect sweep: no change.
-  Round a15 (out/wip/unpark-pss-a15, 18 halfwords): the `m->mode` test and both InsertEvent calls are written out
-  in each arm (the original's pullStart arm branches into the pullComplete arm's copies), and one
-  `__asm__ volatile ("" : : "r" (e));` after `e->obj = obj;` gives e/ev their registers. Left: that asm is a
-  barrier, so the fill block schedules differently (the original computes `obj + 124` before the `e->obj` store
-  and loads `1` twice, ours once); the asm anywhere else, `"+r"` forms and `obj = e->obj = ...` are 32-97.
-  Round a16 (16 halfwords, 10 aligned lines): the fill written as `m->oppObject->state = 1; e->obj =
-  m->oppObject; m->oppObject->handle = ...` with `__asm__ ("" : "+r" (e));` after the memset gives e/ev their
-  registers with no barrier in the fill. Left: ours reloads `m->oppObject` after the `e->obj` store and shares one
-  `mov #1`; the original loads it once and sets 1 twice (probably a spilled constant pseudo rematerialised by
-  reload). An `obj` local, a `void *` `e->obj` and every placement of the three `e` stores among the field stores
-  (432 variants) are 84-97.
 - sDmlMgr_IdentifyDevice (0804a190, C in out/wip/pss-low8): 18 halfwords; at the first loop's entry cse takes `ret`'s
   zero in r9 for the `cmp/hi`, so `a` gets r10 and `i` r12 (original r9/r11) and the svc/found stores swap. An inline
   helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried. Two blocks from a

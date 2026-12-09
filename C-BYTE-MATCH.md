@@ -389,6 +389,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   set in C++), not `int` or `unsigned`; `may_alias` and `volatile` go the other way (nv_ps_parser_add_audio.cc).
   The same holds in GCC 3.4 C: an `enum` field of a local struct let sched2 issue its store first, where an `int` one
   sank below the other `int` field stores (GPhoneSrv_SyncLines' `GPhoneBlob.type`).
+- **The same constant loaded twice into one register**: `mov #1,r1; mov.l r1,@(16,r2); ...; mov.l @r1,r1;
+  mov.l r1,@(24,r2); mov #1,r1; mov.l r1,@(28,r2)`, where ours loads `1` once into its own register for both
+  stores, is one local reused for every value stored: `v = 1; o->state = v; v = *h; o->handle = v; v = 1;
+  o->pulling = v;`. Overwriting `v` drops it from cse's class of `1`, so the second `v = 1` stays a load, and the one
+  pseudo puts every value in the same register. A field reload in between (`m->obj` reread after a store of the
+  same pointer type) goes with a block-local `o = m->obj` (sDataAccess_Handle_OppPullEvnt).
 - **`movt` stored where a constant 1 belongs**: after a `negc` store-flag (`x != k`) the T bit is known to be 1, so
   `a = x != 2; b = 1;` stores `b` with `movt` (io-media-nvidia stream parser Init draft); `b = x == 2` costs a
   second `cmp/eq`.
