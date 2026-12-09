@@ -2274,8 +2274,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   is the high word, loaded ahead of `this`), and the angle-block test is `__builtin_expect(..., 0)`.
 - Parked `park/nv_vts_ptt_srpt.cc` (`CVts_Ptt_Srpt` loader, 0x8268320, first draft): the logic is complete
   (offsets into a stack `off[100]`, per-title counts, then the PTT entries at +0x324), but the frame slots differ
-  from the start (the original keeps `this` below `p` and `&n` above it, ours `this` first) and ours is 32 bytes
-  longer. The original stores `p` at the lowest slot of the main block and `this` at +60 off the function-context
+  from the start (the original keeps `this` below `p` and `&n` above it, ours `this` first; frame 0x204 vs 0x200).
+  The body nested in `if (n != 0)` instead of an early return is 341 of 400; the throw test without the
+  `__builtin_expect(.., 1)` grows it to 416 and a `vp_ttu *` walk doesn't help. The original stores `p` at the lowest slot of the main block and `this` at +60 off the function-context
   base, ours `this` then `p` in one block. Ruled out: one `i` (or `i, j, t, total`, `end`) declared at the top
   before or after `off`, a plain `sr_stream *p`.
 - Parked in `park/`: `nv_sprm_proxy_exec.cc` (`FUN_082623e0`, try/catch around `run()`): the original keeps a
