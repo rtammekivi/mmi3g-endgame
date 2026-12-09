@@ -429,6 +429,9 @@
   case's store and jump); the `SkipBlankLines` stretch now matches.
   Now 4163: the `prop == -1` branch's `case 2` sets `add = 1` first (the original's `mov #1,r0` stored ahead of
   the `prop` store, with its own `#1` for `state12e4`).
+  Now 4201: a greedy sweep swapping adjacent simple statements (`out/tools/genswap.py`, unpark-libs31 tools):
+  `ScanMimeParam`'s `(*name) += 3;` before `(*namelen) = 0;` and `(*text) += 3;` before `(*textlen) = 0;`,
+  `ScanValue`'s `soft = 0;` before `cr = 0;`, and the MIME separator copy as `q = p; m = n;`.
   Tried without gain:
   - The entry. The original stores `buf` (`mov.l r6,@(28,r14)`) in a `bra` delay slot before the moved `return -2`
     block. The `goto` forms of the NULL/size checks all compile the same as ours.
