@@ -456,6 +456,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (a label, a call, or a write to it). To confirm, put `__asm__ ("" : "=r" (d) : "0" (v) : "rN")` (rN the
   inherited register, non-volatile so it doesn't block scheduling) between the stores; it is a diagnosis, not
   the source (io-media-nvidia NEDL ctor).
+- **An out-of-line arm that reloads a spilled pointer the test just loaded**: bbro moves a fall-through `then` arm
+  after the function body, but reload ran on the source order and inherited the test's register across the
+  conditional jump. The original's arm started at a label: `if (c) goto app; ... return; app: ...` with the arm
+  after the function's `return` (io-media-nvidia `nv_ts_section_packet.cc`, 29 to 0, after the sweep's pins that
+  had approximated it were dropped: with the pins it stayed at 16).
 - **`negc` then `and #1`**: `mov #-1,rK; cmp/eq #1,r0; negc rK,r0; and #1,r0; tst r0,r0` is a `!=` value masked
   in a separate statement, `g = st != 1; g &= 1; if (!g) ...`; `(st != 1) & 1` in one expression folds the `and`
   (io-media-nvidia `atapi_send_cmd.c`).

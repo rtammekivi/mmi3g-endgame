@@ -89,7 +89,7 @@ callee and function-pointer member and on all at once, a hard-register copy of a
 a hard-register declaration of each asm-used local, a hard-register constant after each call or right before its
 statement, a member offset as a hard-register `(int)&((T *)0)->f` before one access, and `((int *)&x)[1]` for
 `x >> 32`; then it dropped each extra `-f` flag once more. Besides matching two, the drafts now hold:
-`mp4_stream_info.cc` 20, `nv_ts_section_packet.cc` 29, `nv_udf_vds.cc` 33 (without `-fno-strict-aliasing`),
+`mp4_stream_info.cc` 20, `nv_udf_vds.cc` 33 (without `-fno-strict-aliasing`),
 `nv_spu_render_ent.cc` 34, `nv_dev_fwd27.cc` 36, `nv_dev_fwd29.cc` 40, `dsp_ti_read.cc` 42, `nv_ipc_switch_source.cc`
 57, `nv_rm_map_region.cc` 57, `nvma_vmix_hw_init.cc` 61, `nv_sprm_proxy_exec.cc` 62, `nv_mpa_src_speed.cc` 74,
 `nv_path_info.cc` 79, `nv_udf_open.cc` 79, `nv_dvd_vinfo.cc` 91, `nv_ts_restart.cc` 97 (without `-fno-regmove`),
@@ -1893,12 +1893,7 @@ and `nv_ats_speed.cc` 41 did not move (twelve rounds; their entries below).
   instantiations land at the end of the unit in source order; a hidden function between them must be a template
   member too. The descriptor parsers bind `std::vector<unsigned char>::_M_insert_aux` to asm `FUN_081c11c0` via
   `extern template` + `.set`.
-- Parked in `park/`: `nv_ts_section_packet.cc` (`FUN_081a6020`, section filter packet input, 151 lines): in the
-  continuity branch of the non-PUSI path the original reloads the packet pointer from its slot, ours reuses the
-  compare's register, and the renames drift from there. The PUSI arm first in the source, `T *const p` and the
-  `{off, 0}` local struct (the slot pair at 80/84) are needed; a free function, a cc copy, an inline append
-  helper, `__builtin_expect` on the PUSI test and other cc-update forms were no better.
-  `nv_ts_parser_set_program.cc` (`SetProgram(int)`, the matched `Start` behind a program-number search): a `throw()`
+- `nv_ts_parser_set_program.cc` (`SetProgram(int)`, the matched `Start` behind a program-number search): a `throw()`
   on the program list's inline `operator[]` puts the exception pointer at the lowest slot; the body is
   `if (m_program != m_progs[i].number) { ...; return 0; } return 0;` (the early-return form keeps an extra frame
   slot), and `operator[]` reads `b` into a local first (`TsProgram *p = b; return p[i];`), which swaps the `12`

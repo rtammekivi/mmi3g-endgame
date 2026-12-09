@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad -nostdinc -D__GNUC__=3 -D__GNUC_MINOR__=3 -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -I.cache/qnx-target/usr/include/c++/3.3.5 -I.cache/qnx-target/usr/include/c++/3.3.5/sh-unknown-nto-qnx6.3.0 -I.cache/qnx-target/usr/include */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -nopad */
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _ZNSt24__default_alloc_templateILb1ELi0EE10deallocateEPvj=0x08045ac8 */
 struct CNvBitReader {
     CNvBitReader(const unsigned char *p, unsigned len);
@@ -79,12 +79,11 @@ void CNvTransportSectionFilter::OnPacket(CNvTransportPacket *const p)
         Append(p->payload + h.off + 1, p->len - h.off - 1);
         cc = p->cc;
     } else {
-        if (((++cc & 15) == p->cc)) {
-            cc &= 15;
-            { register __typeof__(p) p_h __asm__("r5") = p;
-            __asm__ volatile ("" : : "r" (p));
-            Append(p_h->payload, p_h->len);
-            }
-        }
+        if (((++cc & 15) == p->cc))
+            goto app;
     }
+    return;
+app:
+    cc &= 15;
+    Append(p->payload, p->len);
 }
