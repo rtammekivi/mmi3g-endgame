@@ -2045,13 +2045,6 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   corner non-AFF arms, reload gives ours different registers there so they stay apart and sched2 hoists the
   `blkb` loads; `x`/`y` locals with table rereads in the AFF call arguments and a `ctx` pointer per arm, declared
   after the first store, fixed the rest of the shape),
-  `nv_h264p_mbpart.cc` (`FUN_081d11e0`, 15 of 80: `#define c`, every test reading `mb->type`, one `m` local
-  for the four sub stores and `-fno-force-mem` give the HImode `t` in r7 with `exts.w` per use; left: the `== -2`
-  test expands as `sign_extend (mem)` and reloads the field where the original extends r7 again, which keeps
-  `mb + 4` live and shifts the arm registers; a local `t`, casts, `switch` forms and `?:` don't help; b26: the
-  original crossjumps the two table arms into one `sts macl; add; mov.l @(r0,r3)` tail, but an entry pointer with a
-  shared `part = t->part` or `(table - 32)[type]` is 41-45 and C 15; b33: either range test's arms swapped, the
-  `== -2` arms swapped, `(unsigned short)(type - 32) <= 4` ranges and a `?:` for the last two are 15-68),
   `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
   saved register), `nv_h264_cabac_cbf_cac.cc`
   (`FUN_081da840`, chroma AC coded_block_flag, 170 of 352: size and flow match; `k` and the `0x100` flag sit one

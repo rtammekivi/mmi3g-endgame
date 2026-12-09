@@ -55,12 +55,15 @@ void fy_mb_parts(fy_parser *p)
 
     if (mb->type >= 32 && mb->type <= 36)
         part = fy_p_types[mb->type - 32].part;
-    else if (mb->type >= 64 && mb->type <= 86)
-        part = fy_b_types[mb->type - 64].part;
-    else if (mb->type == -2)
-        part = &fy_part_b_direct;
-    else
-        part = &fy_part_16x16;
+    else {
+        register short t __asm__ ("r0") = mb->type;
+        if (t >= 64 && t <= 86)
+            part = fy_b_types[t - 64].part;
+        else if (t == -2)
+            part = &fy_part_b_direct;
+        else
+            part = &fy_part_16x16;
+    }
     mb->part = part;
     fy_mbd *m = c->cur.mbd;
     m->sub[0] = &fy_part_8x8;

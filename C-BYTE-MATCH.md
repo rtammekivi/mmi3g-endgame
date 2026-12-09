@@ -2617,6 +2617,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Registers that differ only in a block late in the function**: check the flow2 dump (`-da`, `.flow2`) first; if they are all r1-r7
   there, regrename picked them, and its least-recently-used ticks come from every insn renamed before that block
   in insn order (before bbro). Fix the earlier structure, not the late block (`nvma_ring_term.cc`).
+- **A `short` field tested again from its register (`exts.w r7,r0; cmp/eq #-2,r0`) where ours reloads it**: under
+  `-fno-force-mem` a compare expands as `sign_extend (mem)`, which cse can't match to the earlier HImode load, and
+  a `short` local is promoted to SImode. A hard-register local is not promoted: `register short t __asm__ ("r0")
+  = mb->type;` becomes a copy of the earlier load, and regrename moves it off r0. Declare it one block ahead of
+  the test (before the preceding `if`): in the same block combine links the copy to the compare and drops the
+  `exts.w` as redundant after a sign-extending load (`nv_h264p_mbpart.cc`, 14 to 0; the same local declared at
+  the top of the function splits the value over two registers, 9-12).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
