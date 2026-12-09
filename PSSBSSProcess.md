@@ -773,29 +773,6 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   `(q, r)` helper don't change it). The flag sweep is no closer.
   Round a5: flag and `__builtin_expect` sweeps with the header diff applied stay above the stored draft.
   Round a33: pk.py shows the original reloading the le16_get address where ours keeps it in a register; not fixed.
-- bt_hciReqFind (081ec3c4): the inlined request compare keeps its result in r0 and loads both type bytes before
-  extending them; ours keeps the result in r2, if-converts `a->f28 == b->f28` to `movt` and orders the cases
-  differently.
-  Retry (draft in out/wip/bt_hciReqFind.c, 67 of 86): a static match helper with explicit returns and case 17/38
-  before case 26 gets the dispatch and block layout; left are `r`/`list` in r10/r9 (original r9/r10), the result in
-  r1 (original r0) and a copy of `r` used for case 26 where the original uses `r` itself and copies it only into r4
-  for bt_memeq. An inline bt_memeq helper, `const` parameters, `inline` and one `||` type test don't change it.
-  Asm-block search: bare uses of `b` and `r` take 22 to 14, 4 rounds to 11 lines, no match: the shape is off.
-  Round a30: Ghidra's static match helper (out/wip/unpark-pss-a30/bt_hciReqFind-helper.c: `unsigned char t =
-  a->type`, case 17/38 before 26, early returns) is 52: it gives the original's loop-top `mov r9,r4`/`mov r8,r6`
-  argument copies, but uses them for case 26 too, where the original reads `r`/`e` (r9/r8) and the copies serve only
-  bt_memeq; `r`/`list` also come out in r10/r9.
-  Round a31: the copies win cse's canonical choice because `r`'s only use is the copy (`make_regs_eqv` keeps the
-  register used last), so the original's `r` must have a use after the helper's last use of `a`. Case 26 first,
-  `const` on the helper's and the caller's pointers (8 combinations) and an `int m` result are 54-75.
-  Round a32 (out/wip/unpark-pss-a32/bt_hciReqFind.c): `return e;` in the loop, `return 0;` after it with an
-  `__asm__ ("" : : "r" (r))` before it, and case 26 as one `&&` test give `r`/`list` in r9/r10 and the `bt.s; mov
-  #1; mov #0` result (57 raw, 15 aligned); with `-fno-regmove` (no neighbour uses it) the `a` copy takes r4 at the
-  loop top like the original's (35 raw). Case 26 still reads the copies: the dispatch block starts at a label that
-  is also a fall-through target, so cse's jump following (it needs a BARRIER before the target) never carries the
-  `a == r` equivalence from the loop top into case 26. `const` on all four pointers (16 combinations), an inline
-  address-compare helper, a `struct dl *` helper parameter, swapped helper arguments, a `while` loop and the cse
-  flags don't change that.
 - bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
