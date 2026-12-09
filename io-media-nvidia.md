@@ -652,6 +652,11 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   arm, r6 in the original where ours takes r2: r1 and r2 were both unavailable there before renaming (the
   original's next two picks, r7 and r10, follow from that alone). An r1-r7 pinned notify pointer at that site
   gives 197-207.
+  h10: r1/r2/r3 held by empty asms over any span of that arm (100 placements, `volatile` or not) and an asm-held
+  notify pointer in r6/r2/r3 (with or without an r7 `fail` pointer) are 205-230: the arm's picks set the ticks
+  the `drop()` block after it reads, whose vtable then leaves the original's r11. What the replay needs is r2
+  newer than r6/r7/r10 in that arm, i.e. a chain the final code doesn't show (a reload copy the copy propagation
+  after regrename deletes) renamed into r2 first.
   `FUN_080f0460` (first-frame probe and VBRI/Xing detect, `nv_mpa_src_probe.cc`, SjLj with a `new[]` holder): the
   flow and the 160-byte frame match, 437 of 608 halfwords are stack-slot and register choices. The original keeps
   `s + 0xbc` in a slot set right after the register call and builds `end` in registers before storing it; ours
@@ -1484,7 +1489,10 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   `src`/`dst` launder at entry, one just before the `src +=`/`dst +=` in the copy arm, `fifo` laundered twice and
   `ret` declared after `fifo`; left, the original's `y0` is a reload spill (stored through `@(r0,r15)` after the
   bound flag's slot), ours keeps it in a register: a `"+m"` launder or `volatile` gives the slot before the flag's,
-  and `y0` types, declaration places and operand orders don't spill it), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill; m4: plain stores for the two
+  and `y0` types, declaration places and operand orders don't spill it; h10, 56/61 (the h8 counts): the replay,
+  now per function, finds only 8/4 differing chains of the 48/39 it can map, the rest is the copy arm's address
+  maths, which reload schedules around the `y0` spill; `short`/`unsigned short`/`int`/`volatile short` `y0` times
+  three statement orders, with and without the launders, are 56-109), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill; m4: plain stores for the two
   `__typeof__` pointer stores 58-60), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy to r8; per-field
   copies 49 and a slot pointer local 59 are worse; m4: Ghidra's main-path-first order and `k = !(rec[1].queued <
   rec[0].queued)` 47-118, the draft without its `asm volatile` 47).
@@ -2119,7 +2127,10 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   (`FUN_081da840`, chroma AC coded_block_flag, 170 of 352: size and flow match; `k` and the `0x100` flag sit one
   register lower and the B neighbour's `ac` address is formed in the shared tail instead of each predecessor;
   `-fno-gcse` is closer than without; h3: the flag read inline at each use is 339, after `int a, b;` or `const k`
-  the same 170),
+  the same 170; h10, 116: an r8 `register` copy of `n` gives the original's entry, `n` in r8 and `c` in r9,
+  for the same count; the next difference is the `t & 1` / `t >> 1` split in the `x == 0` arm, where ours `and`s
+  with a constant 1 in r4 and the original does `and #1,r0` on `t`; an r0 `t` or `ia`, the two statements swapped,
+  a `t >> 1` local and `unsigned` `t` are 116-197; r9 pins on `c` are 334),
   `nv_h264p_mb_pred_cabac.cc` (`FUN_081d20a0`, CABAC mb_pred, 286 of 496: `p`/`t` swap r14 and the stack slot,
   the original sets up `c` and `i` before the first `part_pred` call; the `#define c` form of its CAVLC twin
   `nv_h264p_mb_pred.cc` is worse, 429). Large context derivations,
@@ -3025,7 +3036,11 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   picks other registers (r5/r2/r9 for `*count`/`n`/`&count`, ours r6/r9/r3), and reloads `ent` from its slot for
   the `ExtractEntry` argument where ours inherits it. A `goto` loop is closest; `while`/`for`/`do`, an `ent`
   local, inverted `if`/`else` on `ent`, `__builtin_expect` on every test, return-type and counter-type swaps and
-  `-fno-*` flags don't help, nor a `ret` local (180-192). `nv_dir_next_entry.cc` (`GetNextEntry`, first try): the same loop after an extra
+  `-fno-*` flags don't help, nor a `ret` local (180-192). h10: inside the original's 796 bytes all 97 differing
+  halfwords are register names (the rest of the 137 is our 420 extra bytes); the replay maps 144 of 155 chains
+  and the first of 63 differing is at the loop test (bb13, `count`'s chain: r5 in the original, where r4 (tick
+  45) and r6 (35) are free and older in ours), all tick differences; no single block move takes more than 17
+  off. `nv_dir_next_entry.cc` (`GetNextEntry`, first try): the same loop after an extra
   `CNvUnicode` constructed before the `m_p->dir` test; the original has 4 more bytes of locals below the
   function context and stores `this` together with the other parameters.
 - `nv_dir_enum.cc` (`EnumDirectory` 0x8229360, NvSpy's): `SortDirectory` declared returning `int` (a `void` callee
