@@ -784,6 +784,7 @@
 080ef620 src/io-media-nvidia/nv_mpa_src_ainfo.cc
 080ef660 src/io-media-nvidia/nv_mpa_src_seek.cc
 080f0140 src/io-media-nvidia/nv_mpa_src_release.cc
+080f01c0 src/io-media-nvidia/nv_mpa_src_id3.cc .gcc_except_table=0837bd08
 080f0320 src/io-media-nvidia/nv_mpa_src_id3_len.cc .gcc_except_table=0837bd18
 080f0920 src/io-media-nvidia/nv_mpa_src_end.cc
 080f0aa0 src/io-media-nvidia/nv_mpa_src_step.cc
@@ -1018,6 +1019,7 @@
 08125cc0 src/io-media-nvidia/nv_ps_stream_payload_pkt.cc
 08125d00 src/io-media-nvidia/nv_ps_stream_payload.cc
 081260a0 src/io-media-nvidia/nv_ps_stream_skip.cc
+08126160 src/io-media-nvidia/nv_ps_stream_deliver.cc
 08127360 src/io-media-nvidia/nv_ps_stream_lpcm.cc
 08127440 src/io-media-nvidia/nv_ps_stream_ac3.cc .gcc_except_table=0837c35e
 08127760 src/io-media-nvidia/nv_ps_stream_dts.cc .gcc_except_table=0837c364

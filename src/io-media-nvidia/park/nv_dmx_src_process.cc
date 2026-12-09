@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -linkonce= */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce= */
 /* asmtree-syms: __fpscr_values=0x0837a6b4 __fixsfdi=0x08045804 __udivsi3_i4=0x0804548c __divdi3=0x08045630 */
 static inline bool NV_FAILED(int r) { return r < 0; }
 
@@ -113,7 +113,7 @@ int NvDmxSrc:: process()
     }
     if (pb.get()) {
         pos = pb.get()->pts;
-        if (trick) {
+        if (__builtin_expect(trick, 1)) {
             unsigned q = pb.get()->len * 90 / (rate / 8000);
             float f = speed;
             if (f < 0.0)

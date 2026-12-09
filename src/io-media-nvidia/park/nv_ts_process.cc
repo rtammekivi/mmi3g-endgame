@@ -14,7 +14,7 @@ struct NvTsCtl {
     virtual int put_b(NvTsObj *o);
     virtual void v4();
     virtual int done();
-    virtual int fail(int err);
+    virtual void fail(int err);
 };
 
 struct NvTsDemux {
@@ -91,7 +91,7 @@ struct NvTsHost {
     int PutA(NvTsObj *o) { return ctl->put_a(o); }
     int PutB(NvTsObj *o) { return ctl->put_b(o); }
     int Done() { return ctl->done(); }
-    int Fail(int r) { return ctl->fail(r); }
+    void Fail(int r) { ctl->fail(r); }
     int Parse(unsigned char *p, int n) { return demux->parse(p, n); }
 };
 
@@ -133,7 +133,8 @@ int NvTsSrc:: process()
                 return 0;
             if (NV_FAILED(r)) {
                 nv_release(pp);
-                goto fail;
+                Fail(r);
+                goto out;
             }
             nv_release(pp);
         }
@@ -144,7 +145,8 @@ int NvTsSrc:: process()
                 return 0;
             if (__builtin_expect(NV_FAILED(r), 1)) {
                 nv_release(pp);
-                goto fail;
+                Fail(r);
+                goto out;
             }
             nv_release(pp);
         }
@@ -166,9 +168,11 @@ int NvTsSrc:: process()
         rp = pkt;
         rlen = n[0];
     }
-    i.err = 0;
     {
-        int used = Parse(rp, rlen);
+        unsigned char *q = rp;
+        int l = rlen;
+        i.err = 0;
+        int used = Parse(q, l);
         int e = i.err;
         if (e == (int)0x80000012)
             return 0;
