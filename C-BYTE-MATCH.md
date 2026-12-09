@@ -1266,6 +1266,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   original's picks. The `goto out` notify tail placed inside the first `if` arm that reaches it (`Done(); out:
   notify(this, 0); return 1; }`), not at the end of the function, renamed its call address first and fixed five
   blocks after it; bbro still lays the code out the same (io-media-nvidia `nv_ts_process.cc`, 12 to 0).
+  The candidates exclude the chain's own register, every register live inside it and, for a chain still open at a
+  call, every call-used one. A call address in r0 before regrename (local-alloc ties a single-use address load to
+  the call's r0 result) is still open at the call, so it only moves to a free call-saved register (oldest tick) and
+  stays r0 only when none is free; an address chain in r1-r7 dies at the call and can take any free register by
+  tick, r0 included. A `jsr @r0` with a call-saved register free in the original therefore had another register
+  before regrename (io-media-nvidia `nv_ts_put_audio.cc`, still parked).
 - **Field copies issued in another order**: three pointer fields copied into a stack struct whose loads and stores
   sched2 issues last-first in the original take `long` fields with casts at the stores (`ev.bufs[i] =
   (long)c->buf`), which the original's alias sets kept apart from the `void *` loads (nv_h264p_ev_picture.cc).

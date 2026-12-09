@@ -1030,6 +1030,17 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   sync(p)))` renames it last but moves the other picks (21), `do`/`while` 20, expects on either unchanged. mpa
   start without `*const` is 13. CD-DA get_toc: `if (out) { ... }` 96, `__builtin_expect(!out, 0/1)` 54/117. PS
   trick-play process with the `out:` tail in the second `done` arm is 145.
+- Tried with the regrename source (b17): TS put audio's tick reading above does not hold. The `fprintf` chain is in r0
+  before regrename (local-alloc ties the single-use address load to the call's r0 output), so it is still open at the
+  call and needs a call-saved register: r0 survives only as "no available registers" (as at the 0x80ea2e0 assert,
+  where r8-r14 are all live). For the original's r0 at the `bq_get` assert, r11 must be live there too; in ours that
+  block's live set is r8-r10, r12-r14. A `void` cast of `fprintf` with the result read from a hard-register r0 asm
+  gives a chain that dies at the call and takes r0 by tick there, but then r0 is ticked too early for the 0x80ea320
+  block (68); the `bq_get` block moved after the `memcpy` with `goto` (to the end, or into `if (0)` blocks after the
+  `memcpy`, `len +=` or `pts` lines) is 24-280, `flush`/`id` asm uses after the assert 72-114, laundered per-site
+  `operator->` copies 7-9. Parse: `count:` in an `if (0)` block at the loop top or before the `switch`, a `goto top`
+  loop, `||` on the 0x1ba/0x1b9 exits and `if (!NV_SUCCEEDED(r)) goto count` (24 variants) are 18 or worse; the
+  original's 0xbc and #67 constants both in r0 cannot come from tick order (the second would see r0 just ticked).
 
 ## DSP health monitor (0x81409e0 on)
 
@@ -1158,12 +1169,18 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   inline nvrm_find(id, dev)` returning the node or 0. The RM control senders `FUN_0815b5a0`/`FUN_0815b940` use the
   same shape but dispatch through `braf` tables with case code in the .S data; they and `FUN_08159c00`,
   `FUN_0815a4a0`, `FUN_0815b060` (large) stay in asm.
-- Parked, no draft: `FUN_0815b5a0` (0x815b5a0-0x815b940, 928 bytes) and `FUN_0815b940` (0x815b940-0x815bc20, 736
-  bytes, before `nvrm_client.cc`), RM control senders `(client, object, cmd, params)`: look the command's parameter
-  size up in a `{cmd, size}` table (`FUN_0815bd00` with "QUERY"/0x8374ec0 and "PROGRAM"/0x8374f32), fail with 5 above 0x3b8 bytes, find the client node in the list at 0x8382248 (2 when
-  missing), copy the parameters into a 0x3bc-byte message on a 0x3d4/0x3d8-byte frame and `devctl` it
-  (0xc3c80524/0xc3c80525), with per-command cases (1, 8, above 8) that fix up pointers (`& 0xf7ffffff`) and copy the
-  reply back. Each other's twin; no matched sibling has the shape.
+- Parked: `FUN_0815b5a0` (query, 0x815b5a0-0x815b940) and `FUN_0815b940` (program, 0x815b940-0x815bc20, before
+  `nvrm_client.cc`), the RM control senders `(client, object, cmd, params)`, first draft `park/nvrm_control.cc` (both
+  in one file; score each alone, query 323 of ~460, program 204 of 384). `getExtraParamSize` gives the parameter size
+  (5 above 0x3b8), `nvrm_find` the client (2), a 16-byte header with the data after it is `devctl`'d
+  (0xc3c80524/0xc3c80525) through an inline that copies the parameters in and out, and `switch (cmd)` covers the
+  pointer fix-ups (query 3/4/6, program 8 and 1/16; GCC's decision tree, the object-type `switch` a byte `braf`
+  table). The status tail is nested `if (err == 0) { err = m.status; if (err == 0) { ... } }` (`&&` gives
+  `movt; and`). Left: the original keeps `a`/`b` in r13/r14 and spills `s4`/`s5` (frame 0x3d4), and computes the
+  size as `extra + size + ((r15 + 16) - r15)` without folding, rematerializing the data address at each use; ours
+  keeps the data pointer in r13, folds the 16 and spills `b` too (0x3d8). A data pointer local, the data as a
+  separate array, a hand-written `devctl` sequence instead of the inline and other declaration orders don't change it.
+  In the query the data pointer lives in a stack slot stored in every `cmd` arm (bbro copies of one store).
 - Parked: `FUN_0815bda0` (`park/nvrm_open.cc`: the zeroed 20-byte version struct is stored @4, @0, @12, @8 from two
   zero registers with a separate zero for devctl's 5th argument; one extra literal). The original stores the
   `c` word from r9, the first devctl's kept zero argument, and gives the second devctl a fresh `mov #0`; ours
@@ -1551,12 +1568,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help).
-- Parked, no draft: `FUN_081961c0` (0x81961c0-0x8196980, 1984 bytes, SjLj C++ between `nv_file_dvd_open.cc` and
-  `nv_dvd_file.cc`): the DVD file open that `FUN_081878e0` calls on the interface at +0x23c. It reads
-  `NVMEDIA_RETRY_TIMEOUT` (`getenv`/`atoi`), finds the path (`FUN_080acb00`, `NvStr3List::FindPath`), opens it with
-  `gu_path::open_file`, reads the UDF volume (`CNvUdf::ReadVds`), retries the CSS authentication against
-  `clock_gettime` ("Open retrying Authentication", "Err clk gettime start/stop" traces), and clears a `DvdEntry` map
-  (`FUN_08197da0`) on failure.
+- Parked: `FUN_081961c0` (0x81961c0-0x8196980, SjLj, LSDA 0x837d0c4), first draft
+  `park/nv_file_dvd_auth_open.cc` (674 of 1008 halfwords; ours 16 bytes longer): `CFileDvd::Open(path, unsigned char
+  layer, int x)`, the `f0` of `nv_file_dvd_open.cc` (same class layout) with `NVMEDIA_RETRY_TIMEOUT` (default 30),
+  `m_path = path`, `m_x1c = 0`, then a `for (;;)` over the CSS object at +8 (slot 0 open with `m_path.c_str()`, 4
+  protected, 2 auth with layer/x, 5 keys, 13 can-retry, 1 close) timed by `clock_gettime` (`puts` on failure,
+  `0x8000000a` past the timeout, the "Open retrying Authentication" trace), and after the loop `m_x14->` slot 10 with
+  `m_x1c` and `ReadVds`. Left: the frame is 4 bytes larger (the original has `r` at 92 and the timeout at 96, ours
+  one slot higher); the `const char *e` declared before the timeout gives 674 (730 the other way).
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
