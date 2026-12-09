@@ -131,8 +131,8 @@ void gt_temporal(gt_slice *s, int a, int b, int *mv, int *ref, int *pred)
         int tx = (16384 + (h < 0 ? -h : h)) / td;
         int dsf = gt_clip(-1024, 1023, (tb * tx + 32) >> 6);
         mv[0] = (dsf * mvc.x + 128) >> 8;
-        mv[2] = mv[0] - mvc.x;
         mv[1] = (dsf * mvc.y + 128) >> 8;
+        mv[2] = mv[0] - mvc.x;
         mv[3] = mv[1] - mvc.y;
     }
     ref[0] = r;

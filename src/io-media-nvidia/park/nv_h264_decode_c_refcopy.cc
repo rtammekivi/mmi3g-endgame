@@ -46,8 +46,8 @@ void gr_copy_ref(gr_ctx *d, gr_mb *const mb, const int list)
         r = *rp >> 1;
     else
         r = *rp;
-    gr_pic *p = d->pic;
     int k = list * 32 + r;
+    gr_pic *p = d->pic;
     mb->a = p->a;
     mb->poc0[list] = p->poc0[k];
     mb->poc1[list] = p->poc1[k];

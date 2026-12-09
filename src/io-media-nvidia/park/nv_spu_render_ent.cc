@@ -79,10 +79,10 @@ void gf_render_ent(gf_r *r, gf_ent *e)
         if (++i >= r->n)
             gf_msleep(1);
     }
-    r->last = r->cur;
-    r->used[r->last] = 1;
-    r->w = 720;
     r->h = 576;
+    r->last = r->cur;
+    r->w = 720;
+    r->used[r->last] = 1;
     r->stride = 720;
     if (s->mode & 16)
         r->stride = 1440;

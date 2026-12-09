@@ -105,8 +105,8 @@ int nv_mpa_src_set_speed(NvMpaSrc *s, float speed)
     if (f == 0.0) {
         { __typeof__(s->x100) *pbv0_ = &(s->x100); *pbv0_ = 0; }
         s->xfc = 0;
-        s->xf8 = 0;
         s->xf4 = 0;
+        s->xf8 = 0;
         return 0;
     }
     unsigned a = s->cur.x10 * 150;

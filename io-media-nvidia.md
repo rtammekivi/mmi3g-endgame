@@ -731,7 +731,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   sums and `(p[2] & 0x80) != 0` for the first SPS flag.
 - CNvMpegPsParser (vtable 0x82b2378, `nv_mpeg_ps_parser_*.cc`, `nv_ps_parser_*.cc`): sink at 0x190, state 0x198, input
   buffer 0x1a0 (0x800), 64-bit times 0x9bc-0xa04, video streams 0xae8 (8 x 32), audio 0xbe8 (28 each). Parked in
-  `park/nv_ps_parser.cc` (score each by copying it alone after the header): `FUN_081244a0` (GetBuffer, 116 of 160): the original saves r14 and allocates b r8, n r12, ok r13 with r9 free for
+  `park/nv_ps_parser.cc` (score each by copying it alone after the header): `FUN_081244a0` (GetBuffer, 34 of 160 after a statement-order sweep; the rest is the tail block's schedule, and any further move of its statements is 36-112): the original saves r14 and allocates b r8, n r12, ok r13 with r9 free for
   renamed temps; ours n r8, b r9, ok r12. `!NV_SUCCEEDED` on the deliver test gets that allocation (93) but turns
   the test into `not; cmp/pz`; the original's test is `shld` with its zero reused for the stores. The draft (111)
   tests `b->size < b->used + n` (`cmp/hs`) and sets `cur` from a `NvPsBuf *c = &bufs[i]` local whose `mem` it reloads, as
@@ -1295,7 +1295,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   const void *src)` with `__builtin_expect(src != 0, 0)`, bounds its loop with a local `unsigned int n = 2;` and
   skips with a plain `if ((id >> 4) > 3) continue;`.
 - Parked in `park/`: `FUN_081519c0` (`nvma_open.cc`:
-  info-copy schedule, ~88 lines), `FUN_081504e0`/`FUN_081505c0` (`nvma_rm_ops.c`: constants kept in r14/r8). In `FUN_081504e0` (76)
+  info-copy schedule, ~88 lines), `FUN_081504e0`/`FUN_081505c0` (`nvma_rm_ops.c`: constants kept in r14/r8). In `FUN_081504e0` (54 after a statement-order sweep)
   `m.size` stored through `p = &m` gives the `@(24,r11)` stores and `if (!(d->flags & 2)) { second send }` the
   tail; left, ours keeps the `1` of `d->flags = 1` in r13 for `n[2] = 1` where the original rematerialises it and
   holds `0x85` and the send address instead (r14, r13). `-fno-gcse`, `-fno-thread-jumps`, `-fno-cse-skip-blocks`,
@@ -2440,7 +2440,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   explicit `case 1..31` don't move it. The `ri` byte copy renames differently. Ruled out: a switch for the
   sub-shapes (it gives a decision tree), `int`/`~0xffff` masks, a `sh = j * 2` local, `v` declared earlier,
   byte-pointer stores.
-- Parked `park/nv_vp1_dec_p.cc` (`CNvH264PredVP1::dec_p`, 0x8250600; 145 of 704 halfwords). Levers: the luma
+- Parked `park/nv_vp1_dec_p.cc` (`CNvH264PredVP1::dec_p`, 0x8250600; 94 of 704 halfwords after a statement-order sweep). Levers: the luma
   `put` is vtable slot 0 (`put4`, as in `dec_b`), both `put` offsets as their own `int o` statement, one `k`
   declared with `i` at the top and reused as the chroma block counter, `unsigned x`, the chroma `ring[3]` updates
   right after `d = p`. Left: the luma header's `c[1]`/`c[2]` and `w`/`h` store schedule, and in the chroma header

@@ -143,14 +143,14 @@ int NvMpegPsStreamParser:: Flush()
     x128 = 0;
     pos = NV_TIME_INVALID;
     x138 = 0;
-    x14c = 0;
     x134 = 0;
     x12c = 0;
+    x14c = 0;
     for (unsigned i = 0; i < 3; i++)
         x0fc[i] = 1;
     if (x144 == 3) {
-        ResetTimes();
         state = 8;
+        ResetTimes();
     } else if (x144 == 4) {
         ResetTimes();
         state = 9;

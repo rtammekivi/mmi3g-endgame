@@ -57,10 +57,10 @@ inline void psdo_state::Init(int a)
 {
     f7114 = 0;
     f7118 = 0;
-    f7d38 = 0;
     f6c60 = 0;
     f5c = 0;
     f60 = 0;
+    f7d38 = 0;
     arg = a;
     f7d40 = 1;
     f7d58 = 0;

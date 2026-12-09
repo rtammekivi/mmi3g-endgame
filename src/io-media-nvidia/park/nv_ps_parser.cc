@@ -171,13 +171,13 @@ int CNvMpegPsParser::GetBuffer(int i, unsigned n, int *ok)
             return r;
         b->size = n;
         b->pts = NV_TIME_INVALID;
+        NvPsBuf *c = &bufs[i];
         b->data = b->mem;
         b->used = 0;
         cur_off = 0;
         b->idx = i;
-        b->busy = 0;
         b->seq = seq++;
-        NvPsBuf *c = &bufs[i];
+        b->busy = 0;
         cur = c;
         cur_data = c->mem;
         cur_end = c->mem + c->size;

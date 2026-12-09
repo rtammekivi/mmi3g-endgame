@@ -49,10 +49,10 @@ int CNvDescriptorParser::ParseLanguage(CNvDescriptor *d, std::vector<NvDescLang>
     unsigned char *p = d->getData();
     unsigned len = d->getLength() - 2;
 
-    p += 2;
     CNvBitReader br(p, len);
     unsigned n = len / 4;
     unsigned char *q = p;
+    p += 2;
     for (unsigned k = 0; k < n; k++) {
         NvDescLang l;
         *(int *)l.lang = 0;

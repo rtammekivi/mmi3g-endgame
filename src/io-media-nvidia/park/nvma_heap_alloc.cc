@@ -55,8 +55,8 @@ int nvma_heap_alloc(nvma_rm_dev *d, int heap, int size, nvma_mem *mem)
     }
     int type = e->type;
     memset(m, 0, sizeof(m));
-    m[0] = d->client;
     m[1] = d->handle;
+    m[0] = d->client;
     m[2] = 2;
     m[6] = 0xf00;
     m[7] = h;

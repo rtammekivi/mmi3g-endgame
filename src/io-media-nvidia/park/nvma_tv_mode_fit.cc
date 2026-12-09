@@ -73,6 +73,6 @@ void nv_mode_fit(char *dev, unsigned char head, nv_mode *m)
     m->w = t->w;
     m->h = t->h;
     m->rate = rate;
-    nv_mode_update(m);
     m->rate = rate;
+    nv_mode_update(m);
 }

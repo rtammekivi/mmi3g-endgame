@@ -26,8 +26,8 @@ void gp_mb_pos(gp_ctx *d, int mb, int field, unsigned char **dst, int *stride, i
 void gp_mb_pos(gp_ctx * const d, int mb, int field, unsigned char **dst, int *stride, int *x, int *y, int *w, int *f)
 {
     if (!d->mbaff) {
-        gp_pic *p = &d->pic;
         int n = gp_div(d->width, 16);
+        gp_pic *p = &d->pic;
         int px = mb % n * 16;
         int py = mb / n * 16;
         *stride = p->stride;
@@ -47,12 +47,12 @@ void gp_mb_pos(gp_ctx * const d, int mb, int field, unsigned char **dst, int *st
         gp_pic *p = &d->pic;
         py += (mb - m * 2) * 16;
         *stride = p->stride;
+        *y = py;
         dst[0] = p->luma + py * p->stride + px;
         *w = d->width;
+        *x = px;
         dst[1] = p->chroma + (py >> 1) * p->stride + px;
         *f = d->f1914;
-        *x = px;
-        *y = py;
         return;
     }
     int p = mb - m * 2;

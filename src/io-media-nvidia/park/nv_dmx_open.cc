@@ -89,11 +89,11 @@ int nv_dmx_open(NvDemux *d, NvDmxCtl *ctl)
     d->a970[0] = 0;
     d->x978 = 0;
     d->x984 = 0;
-    d->x980 = 0;
     d->x968 = 0;
     d->x96c = 0;
     d->a958[1] = 0;
     d->a958[0] = 0;
+    d->x980 = 0;
     d->x964 = 0;
     d->x960 = 0;
     d->x93c = 0;

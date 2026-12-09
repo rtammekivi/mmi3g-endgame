@@ -161,8 +161,8 @@ int nvma_vip_capture(nvma_vip *v, nvma_surf *s, unsigned long long timeout, unsi
     for (;;) {
         if (nvma_vip_next(v, ts)) {
             v->waited = 0;
-            v->misses = 0;
             nvma_vip_blit(v, s, dst, len);
+            v->misses = 0;
             v->wr = (v->wr + 1) % v->nbuf;
             return 1;
         }

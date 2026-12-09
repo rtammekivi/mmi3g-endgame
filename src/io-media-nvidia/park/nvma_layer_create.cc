@@ -117,10 +117,10 @@ nvma_layer *nvma_layer_create(nvma_disp *d, unsigned int head, unsigned int fmt,
     l->owner = d;
     l->type = 1;
     nvma_object_init(l);
-    l->head = head;
     l->fmt = fmt;
     l->w = l->cw;
     l->h = l->ch;
+    l->head = head;
     l->alpha = l->calpha;
     return l;
 }

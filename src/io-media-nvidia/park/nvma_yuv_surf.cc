@@ -94,8 +94,8 @@ nvma_yuv_surf *nvma_yuv_surf_create(nvma_dev *dev, int fourcc, unsigned short w,
         return 0;
     }
     s->hw.id = id;
-    s->hw.cls = 4;
     s->hw.fmt = 5;
+    s->hw.cls = 4;
     if (!nvma_ops_obj.alloc_linear(dev, 0, size, &s->mem)) {
         nvma_error = 2;
         nvma_dev_id_free(dev, s->hw.id);

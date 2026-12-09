@@ -114,16 +114,16 @@ void gc_ctx_set_pic(gc_ctx *c, int a, int b, int x, gc_bufs bf)
         if (b == 0)
             t = 1;
     }
-    c->x234 = t;
     int k = 2 * c->src->Index();
+    c->x234 = t;
     for (j = 0; j < 2; j++) {
         if (j == 0 && c->x22c && c->x230)
             continue;
         if (j == 1 && c->x22c && !c->x230)
             break;
         if (c->y[k + j]) {
-            c->rel->Release(0, c->y[k + j]);
             c->y[k + j] = 0;
+            c->rel->Release(0, c->y[k + j]);
         }
         if (c->c[k + j]) {
             c->rel->Release(1, c->c[k + j]);

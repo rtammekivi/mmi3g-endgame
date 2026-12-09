@@ -112,8 +112,8 @@ int he_gdc_mem_get(he_gdc *g, int n, int idx, unsigned char **out, unsigned char
             req.used2 = s->used2;
             req.buf2 = s->buf2;
             req.handle = s->handle;
-            req.used = s->used;
             req.idx = idx;
+            req.used = s->used;
             req.buf = s->buf;
             req.handle2 = s->handle2;
             g->mem->Submit(&req);
