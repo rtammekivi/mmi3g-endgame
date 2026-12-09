@@ -1220,6 +1220,7 @@
 08147840 src/io-media-nvidia/dsp_ipc_server.cc
 081478e0 src/io-media-nvidia/dsp_ipc_server_run.cc
 081479c0 src/io-media-nvidia/dsp_ipc_stop.cc
+08147b00 src/io-media-nvidia/dsp_ipc_send.cc
 08147bc0 src/io-media-nvidia/dsp_ipc_close.cc
 081482e0 src/io-media-nvidia/nvma_yuv_surf_fill.cc
 08148520 src/io-media-nvidia/nvma_yuv_surf_size.cc

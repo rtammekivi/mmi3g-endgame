@@ -1262,11 +1262,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `dsp_amixer_create.cc`: `FUN_081598a0` takes the slot id pointer as a third argument (`&(*out)->id`),
   `FUN_08159600` returns `void` there, and the size is read through the message pointer (`r->size`). The rename
   choices gave all three away (`WHOLE-BINARY.md`, "GCC 3.3.5 `-frename-registers`").
-- Parked in `park/`: `FUN_08147b00`
-  (`dsp_ipc_send.cc`: `int n = len + 20;` before the memcpy fixes the prologue; left: the original computes `&m`
-  once into r6 for both `r5` and `&r = &m + 0x414`, ours twice; a struct or array holding both messages,
-  `&m + 1`, a pointer local for `&r` and an asm-opaque `&m` before the call or inside a statement expression in the
-  argument (56) did not change it), `FUN_08147c20` (`nvma_yuv_surf.cc`: `pitch` kept in memory, frame 12 vs
+- `dsp_ipc_send.cc`: `int n = len + 20;` before the memcpy and the reply size as its own local after it
+  (`int rn = rlen + 20;`) give the argument setup that computes `&m` once.
+- Parked in `park/`: `FUN_08147c20` (`nvma_yuv_surf.cc`: `pitch` kept in memory, frame 12 vs
   8).
 
 ## NVMA layer (0x8148e80 on)

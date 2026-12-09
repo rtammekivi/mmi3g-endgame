@@ -87,10 +87,10 @@ int ipc_send(int *c, int cmd, void *msg, int len, void *reply, int rlen)
     m.cmd = cmd;
     int n = len + 20;
     memcpy(m.data, msg, len);
-    if (MsgSend(*c, &m, n, &r, rlen + 20) < 0)
+    int rn = rlen + 20;
+    if (MsgSend(*c, &m, n, &r, rn) < 0)
         return 0x80000000;
     if (reply)
         memcpy(reply, r.data, rlen);
-        __asm__ volatile ("" : : "r" (n));
     return 0;
 }

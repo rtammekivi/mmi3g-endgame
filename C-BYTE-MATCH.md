@@ -2198,6 +2198,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   2:` body before `case 4:` in the layout is written first; the case-value compare tree does not change.
 - **`mov #-8; tst r2,r1` on a sign-extended byte, then `extu.b` for a `switch (x & 7)`**: `*(unsigned char *)p &
   ~7` and `switch (*(unsigned char *)p & 7)`; a `char` field with `& 0xf8` gives `and #248` (sdap_event).
+- **A call's argument setup in another order, a callee address in a register the original reuses**: an
+  argument written inline (`MsgSend(*c, &m, n, &r, rlen + 20)`) is expanded right before the call; as a local
+  set after the preceding call (`int rn = rlen + 20;`) it is computed earlier, which reorders the setup and frees
+  the register of a dead argument local for the call address (io-media-nvidia `dsp_ipc_send.cc`, 49 to 0). A
+  `-fno-*` flag in a draft's cflags can hide the original's shape: `-fno-strength-reduce` dropped the `dt` count
+  and pointer givs that `nv_crc_init.cc` needs.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
