@@ -154,6 +154,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (192-193) and the flipped `nv_sem_get` test (614) do not help. `nv_sem_unget` written into both arms of the
   `err == 1002` test (231), an empty then-arm on the `nv_parse_id` test (192) and the `nv_sem_count` test
   duplicated into the parse-failure arm (343) don't either.
+  The trace init's `_Znaj` result held in r0 with an asm use (`register char *b __asm__("r0")`, the capture start fix)
+  in any order of the four init stores stays at 192 (other pins r1-r7 too).
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -185,48 +187,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
-- `FUN_0809cc60` (NvRender capture start, `src/io-media-nvidia/park/nv_capture.cc`): 13 halfwords with
-  `-ffunction-sections`, placed with `--start FUN_0809cc60`.
-  The draft: `int nv_stop_all`, the zero for `pending`/`x538` as `register int zero __asm__("r9") = 0;`
-  with no asm (regrename moves it to r13 as in the original), the stats as plain members with the notifier reached
-  through `(nedl_notifier *)((char *)self + 0x3bc)` (the union made the `pending` store conflict with the `sink`
-  load), and the trace `level` 3 pinned to r7 (renamed to r0). Left are regrename picks in the later blocks: the
-  print call address (r2 in the original, ours r7, so the original had r7 ticked or busy there), the `clear` test
-  (r4, ours r2) and the clear block's `lines`/`macl` registers and `mov #0,r12` order. Pins on the print address
-  and the `clear` value (r1-r7 pairs) and `asm volatile` clobbers around the print call stay at 12-17.
-  The real prototypes (`unsigned nv_surf_fourcc(void *, int)` for the pitch, `nvma_subpic_upload(s, const
-  nvma_rect *, unsigned, const char *, int)` for the fill), `long` on any of ten `nv_cap` fields and expects on
-  any one or two conditions stay at 13; `three` pinned to another register gives 15-30, the `pending` zero in
-  r8-r14 22-54 and an `int` `nv_trace_print` 17.
-  By the `.rnreg` ticks the print call (r2) and the `clear` test (r4) skip r7 in the original, so r7 was renamed
-  into after r0 in the trace-init block, yet no r7 is left there: `nv_trace_guard = 1;` before the `_Znaj` call
-  makes its `1` take r7 and gives 14 with the print and clear blocks identical (only the init block's order
-  differs). So some chain there was renamed to r7 and later removed (a copy `cprop_hardreg_forward` made dead, or a
-  block crossjumped in bbro, both after regrename). The `NvTraceInit` placement-new init of `nv_obj_start.cc`
-  gives 15 without the r7 pin (the 3 then lands in r7 itself); a plain `int zero` gives the r13 zero without
-  the pin but 54; a function-scope `t`, a `char *b` copy of the buffer, one `int one` for both `1` stores,
-  `-fno-cprop-registers` and `int`/`void` on every callee and vtable slot stay at 13-56.
-  By the replay only r7 needs the extra tick (a chain can't keep its own register, so the `clear` test then
-  leaves r1 for r4 by itself), and it has to come from a chain closing after the `level` store, so the 3 takes
-  r0 without the pin. `copyprop_hardreg_forward` deletes the copies it makes dead (it ends with
-  `update_life_info (..., PROP_KILL_DEAD_CODE)`), so the candidate is a copy of r11's `1` (or another value)
-  renamed into r7 whose use cprop moved back to the older register. Hard-register pins (r0-r13) on the `x4`
-  zero, on the `x0` or the guard's `1`, the guard as `bool`/`signed char`/a byte of a `long long`, `t->size` as
-  the `_Znaj` argument, a size local, `return t` inside the `if`, a caller-side `t` local and `!nv_trace_guard`
-  stay at 13-27; none of them leaves such a copy.
-  The `vip` start test as a nested `if` with an `int r`, a scoped `nv_trace *t`, an expect, an empty `else` arm
-  stay at 13; passing the result as a fourth print argument gives 30, and `throw()` or `int`/`void` on any one
-  callee 13 or worse.
-  Block order: the print as a `goto fail` tail after the clear block or in an `if (0)` block ahead of the test
-  (23-29), `goto out` forms, the clear block as the `if` arm and an empty then-arm on the `vip`, `clear`, `sink`,
-  notifier or guard test stay at 13 or worse. Copies for cprop: the four init stores in all 24 orders (with and
-  without the pin, and with `x4` from a zero local or a `char` copy of the guard), the `3` through a second local
-  (either one pinned to r0-r7), `new char[0x2000]`/`new char[t->size]` and a `char *b` result local stay at 13-26.
-  r0 pins on the trace pointer, level or string (13/23/24), an r0-pinned `nv_vip_start` result, `throw()` on
-  `nv_trace_print` or `nv_vip_start` and a `ret` local stay at 13.
-  The clear block written into both arms of the print test (to be crossjumped, 144 at a 32-halfword larger size:
-  the copies differ after reload and stay apart), `if (!self->clear) return 0;` (13) and split early returns per
-  arm (203) don't help.
 - `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 99 of 688 halfwords, same size.
   `fill = 0` declared before `v->mode = m` (99, its zero stores the rect's `p0`), set under
   `__builtin_expect(..., 1)`, the sub rect stores `p0.x, p0.y` then `p1` through `nv_point *q1 = &t.p1`, and the
@@ -263,6 +223,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   A reference local for the mixer, a `ret` local, an empty then-arm on `running` (99) and `else fill = 0` (565)
   do not help; nor do the two bar-rect `set_a`/`set_b` pairs as one `goto` tail (385) or empty then-arms on the
   `shown` and `sink` tests (99).
+  Empty-asm dummy chains (`register int z __asm__("rN")`, r0-r7, def/use over every statement pair of the first
+  block) give 107 or worse.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
@@ -375,8 +337,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `int`/`void` on each callee stays at 1226 or worse (flag draft).
   `nv_sync_wait` is `bool nv_event_wait(CNvEvent *, unsigned)` in its unit, but the original tests its result with
   `cmp/eq #1`, so the draft's `int` and `!= 1` stay (`bool` with `!` gives 1161). The other callees of this draft,
-  cdda open, the NEDL ctor, capture `cc60`, frame done and worker idle agree with their defining units except
-  `unsigned` returns already tried above (`nv_surf_pitch` in `cc60`, `nv_sem_count` in worker idle).
+  cdda open, the NEDL ctor, capture start, frame done and worker idle agree with their defining units except
+  `unsigned` returns already tried above (`nv_surf_pitch` in capture start, `nv_sem_count` in worker idle).
   A shared `goto fail` tail for the three decoder failures (1443), one `||` test for them (1431), the read
   failure through an empty then-arm and a label (1156) and the started test as an `if` (1503) do not help.
 - NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
@@ -391,7 +353,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   done, render frame, worker idle, the probe, cdda open and the metadata get changes nothing. `-f[no-]strict-aliasing`
   leaves the 2.95 drafts as they are.
 - A pair-move sweep (every block of every draft above from `FUN_08083f20` on, window 6, the capture functions per
-  function under `-ffunction-sections`) moved only video configure (now in C) and the capture `cc60` (above) by moves that keep
+  function under `-ffunction-sections`) moved only video configure and capture start (both now in C) by moves that keep
   the original's order; the other gains reorder calls against the asm (render frame, worker idle 397, capture
   `cbc0`/`cc60`/`ce60`) or the frame (NEDL ctor). Cdda open, the PES parsers, port alloc (now in C), event
   routes (now in C), frame done and the probe (1221, moves across the switch) don't move. For frame done `fill`
@@ -861,6 +823,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   first CDB stores (114-131) and a `memset` call (88) do not give a block-0 pseudo r4; nor do a `d0` parameter
   with `d = d0` and `cdb[0]` stored through `d0` or a `d0->pt.cdb` local (121-135), `cdb[0]` through a
   `(char *)d + 96` cast (111) or stored right after the `memset` (120).
+  `cdb[0]` through an r4-pinned pointer (with or without an asm launder, 111-112) or an r4-pinned copy of `d` (88)
+  don't either.
 - `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 181 of 544 halfwords,
   ~46 register-normalized instructions, from 234/~80): the hoisted `this + 60/67/80/112` spill slots now match.
   The parameter is `self0`, copied to `self` after `int n, ok, good, r;` at the top, which moves `self`'s pseudo
@@ -890,6 +854,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   exits 181) and shared tails after the loop (181-307) leave the register cascade from +0x3a as is. The status
   test written into both arms of `ok <= 0` (`if (status == 1) return 0;` after the retry block and `else if
   (status == 1)`/`else if (good)`, or an `ok > 0` arm first) gives 213-322.
+  Empty-asm dummies pinned to r8-r14 over every statement pair up to the `devctlv` call (for the r11/r12 pair)
+  stay at 181 or worse.
 - Format table (`nv_tab.h`, the object at 0x08380fc0: 32 28-byte slots from +8, lock at 0x39c, `T12` list at 0x388
   with its lock at 0x394).
 - 0x80b63a0-0x80ba1c0 are Harman's `nv_uni` constructors (C2/C1 pairs over `basic_string<unsigned short>`, SjLj,
@@ -1570,7 +1536,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help).
 - Parked: `FUN_081961c0` (0x81961c0-0x8196980, SjLj, LSDA 0x837d0c4), draft
-  `park/nv_file_dvd_auth_open.cc` (9 of 992 halfwords, one regrename pick): `CFileDvd::Open(path, unsigned
+  `park/nv_file_dvd_auth_open.cc` (6 of 992 halfwords, one regrename rotation): `CFileDvd::Open(path, unsigned
   char layer, int x)`, the `f0` of `nv_file_dvd_open.cc` (same class layout) with `NVMEDIA_RETRY_TIMEOUT` (default
   30), `m_path = path`, `m_x1c = 0`, then a `for (;;)` over the CSS object at +8 (slot 0 open with `m_path.c_str()`,
   4 protected, 2 auth with layer/x, 5 keys, 13 can-retry, 1 close) timed by `clock_gettime` (`puts` on failure,
@@ -1585,15 +1551,20 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   base (`mov.l @(12,r2),r3`), and crossjumping merges the two; the `else` label gives the `GetKeys` call-site store.
   The other loop exits are `goto out;` and the keys success a plain `break` onto `m_x1c = 1; out:` after the loop,
   which leaves the keys block in place without loop.c moving it (113 with the shared tail, 9 with both).
-  Left: before `SetCss` the original has the call address in r14 and the `-1` call-site value in r0, ours the
-  other way round. By `-dn` the call-address chain (r2 after greg) is processed first and takes r0, then the `-1`
-  chain (r1) r14; the original's r0 must have been busy over the call address's range, which needs the `m_x1c`
-  argument load (and its `this` reload through r0) after the call-address load, where expand_call loads it first.
-  `int k = m_x1c;` before the call (or the call as an inline `NvPtr::SetCss(int on)` wrapper) does give the
-  original's `mov #-1,r0`, but `k` then lives across the `operator->` assert branch, gets no REG_EQUIV and is
-  spilled to its own slot (frame `#-80`, 86); the original reloads it from `this + 28` without a slot.
-  `long`/`unsigned` on `m_x1c` or the parameter, a `p`/`k` local in either order (10-86), `m_x1c != 0` (45), a
-  pointer to member (328) and `throw()` on `SetCss` (16) don't do it.
+  `SetCss` is called through the vtable by hand (`p = m_x14.operator->()`, `fn = (*(fp_t **)p)[10]`,
+  `fn(p, m_x1c)`), which loads the call address before the `this` reload for `m_x1c`: r0 is busy over the call
+  address's chain, so it takes r14 and the `-1` r0 as in the original.
+  Left (6): the `&m_x14` reload, the `this` reload and the vtable load take r1/r12/r3 where the original has
+  r3/r1/r12. Regrename picks the least recently ticked register: with this order the chains go call address,
+  `-1`, `this`, vtable, `&m_x14`, and `this` takes r12 (ticked in the `out:` block before r1). The plain virtual call
+  (args before the vtable load) gives the original's r1/r12/r3 but frees r0 over the call address (9). Either
+  r1 older than r12 or r14 older than r0 on entry would match; both come from the `out:` block, whose code already
+  matches. `int &k`/`int *k` (82), `k` between `p` and `fn` (10), a `vt` local, `this->`, a `NvPtr &` local (6), a
+  member getter (10) and `p->SetCss` forms (9) don't do better.
+  Empty-asm dummy chains over the `out:` tail (r0-r3/r12/r14, volatile uses 10+, uses as an output on `p` or
+  `fn` 6+) don't either.
+  Before: `long`/`unsigned` on `m_x1c` or the parameter, a `k` local before the call (spilled to its own slot,
+  frame `#-80`, 86), `m_x1c != 0` (45), a pointer to member (328) and `throw()` on `SetCss` (16).
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 

@@ -240,7 +240,12 @@ int CFileDvd::Open(const char *path, unsigned char layer, int x)
     }
     m_x1c = 1;
 out:
-    m_x14->SetCss(m_x1c);
+    {
+        INvRc *p = m_x14.operator->();
+        typedef void (*fp_t)(INvRc *, int);
+        fp_t fn = (*(fp_t **)p)[10];
+        fn(p, m_x1c);
+    }
     r = m_udf.ReadVds(&m_info);
     if (r != 0) {
         m_x14.Release();

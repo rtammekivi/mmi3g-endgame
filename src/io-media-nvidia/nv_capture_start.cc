@@ -177,10 +177,11 @@ static inline nv_trace *nv_trace_get(void)
         nv_trace *t = &nv_trace_obj;
         t->x0 = 1;
         t->x4 = 0;
-        register int three __asm__("r7") = 3;
-        t->level = three;
+        t->level = 3;
         t->size = 0x2000;
-        t->buf = (char *)_Znaj(0x2000);
+        register char *b __asm__("r0") = (char *)_Znaj(0x2000);
+        __asm__("" : "+r"(t) : "r"(b));
+        t->buf = b;
         nv_trace_guard = 1;
         atexit(nv_trace_tcf);
     }
