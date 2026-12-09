@@ -1758,6 +1758,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   goto ok; err = 3; } error = err; return 0; ok: ...; return 1;` (nvma_rgb_surf_map.cc). The same holds for a
   loop's exit block, which goes after an `if (0) { bad: ...; fail: return 0; }` placed ahead of it
   (park/utf8_to_utf16.c).
+  A loop whose first block after a read call renames to a higher register than ours (r4 against r1, the
+  character tests further on taking r1/r3) had its body ahead of the read in insn order: a `while (--n != 0 &&
+  read(s, &c) >= 0)` loop, which `expand_end_loop` rotates so the test sits at the bottom, not `for (;;)` with
+  the two tests as `break`s (io-media-nvidia `nv_file_stream_rd_line.cc`, 18 to 0).
   Renames that differ in several later blocks at once can all come from one shared tail written in the wrong
   place: list the picks from `-dn` with a running tick per register and find the block order that gives the
   original's picks. The `goto out` notify tail placed inside the first `if` arm that reaches it (`Done(); out:

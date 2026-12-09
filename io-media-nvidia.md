@@ -1646,14 +1646,13 @@ flag sweep after it moved none of the first four.
   and rd_u32 (`nv_file_stream_rd_u32.cc`, with an inline `sw32()` for the swap) get from a
   `union { long long v; int w[2]; }` set low word first under strict aliasing; rd_u24
   (`nv_file_stream_rd_u24.cc`) keeps buffer and count in one frame struct, so the stores address `r15` directly, and
-  needs the high word in alias set 0 (`union { int v; char c; } hi`) so it conflicts with the vtable load), rd_line (18 lines: rename ticks and the
-  `-1` seek arguments loaded early; the vbase call reads `off` first and the vptr through `@(r0,rN)`; rd_str's
-  `while` with the call in the condition is worse), wr_u64 and rd_u64 (~100 lines: the original keeps each
+  needs the high word in alias set 0 (`union { int v; char c; } hi`) so it conflicts with the vtable load), wr_u64 and rd_u64 (~100 lines: the original keeps each
   64-bit mask constant in one register for both of its uses and saves r14; the masked terms in source order
   `(x & 0xffULL) << 56 | ... | (x >> 56)` are closest). Try strict aliasing first on the rest: wr_u16 and wr_line
   only needed that, wr_u32 (`nv_file_stream_wr_u32.cc`) that and the `sw32()` inline. rd_f32
   (`nv_file_stream_rd_f32.cc`) copies the bytes through `*d++` and needs `__builtin_expect(r < 0, 1)` on the
-  plain read's test for the original's branch sense.
+  plain read's test for the original's branch sense. rd_line (`nv_file_stream_rd_line.cc`) is rd_str's `while`
+  with the read in the condition; the `for (;;)` with the tests as `break`s renames the loop body's chains first.
 - CNvFileHandleLinux, CNvFileHandleQnx and CNvFileHandleCommon ctors/dtors (`nv_file_handle_*.cc`, classes in
   `nv_file_handle.h`). The Linux Open (`nv_fs_open.cc`) needs `switch (__builtin_expect(access, 1))`, so ce3
   hoists the likely arm's `strcat` arguments into the test, and `const int &err = int(*__get_errno_ptr())` for the
