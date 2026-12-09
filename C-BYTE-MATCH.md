@@ -1785,6 +1785,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   when the call's write to r0 closes it, `build_def_use` marks it caller-save and regrename may only pick call-saved
   registers; a `void` callee lets it die at the call. Check vtable slots too: `void (*eos)(...)` matched
   `nv_src_process.cc` where every hard-register and asm trick had stopped at 10 halfwords.
+  Read the type off the callee's matched definition, not off sibling units' declarations (several CNvCss units
+  declare `int dvd_select` as `void`). Fix all wrong ones together: a `void` call left in a call-saved register
+  elsewhere can let crossjumping merge a now-`void` trace call into its tail and drop a pool entry, which looks
+  worse until that call is fixed too (io-media-nvidia `dvd_open_title.cc`: `int` select, `void` trace print,
+  `int` sink slot 13, 44 to 5; then `if (NV_SUCCEEDED(f()))` without the `r =` store, 5 to 0).
   When every later pick skips one register that the original's earlier code never shows, replay the `.rnreg`
   ticks: one more rename into it is missing, from a chain a later pass removed (`cprop_hardreg_forward` runs right
   after regrename and deletes the copies it leaves dead, through `update_life_info` with `PROP_KILL_DEAD_CODE`;

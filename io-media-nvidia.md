@@ -902,15 +902,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `m_pT || (fprintf(stderr, "%s:%d: NV_ASSERT failed: %s\n", "common/include/NvPtr.h", 0x85, "m_pT") &&
   --*(volatile int *)0)`, and interface calls need a member wrapper so `this` is its result; `__builtin_expect(x,
   1)` fixes block order.
-- `FUN_080c7e80` (CNvCss open title, `src/io-media-nvidia/park/dvd_open_title.cc`): flow and pool match (needs `int
-  k[2] = {a, c}` and NV_FAILED); renamed registers differ: the trace object in r13 (original r9) in the inline
-  trace-init blocks and the sink `vt[13]` call through r1 (original r13). The FPGA key is `if (fpga) { r =
-  dvd_fpga_key(...); if (NV_SUCCEEDED(r)) d->auth = 1; }` (the original's `not; shld`, 46 to 44); direct
-  `nv_trace_obj` stores, `t` outside the guard, `*const d`, a `vt` local, `bool fpga` and a `const` key don't help.
-  Register-normalized it is 2 instructions off (one pool load order); the rest is regrename ticks from the second
-  trace-init block on (`.rnreg`: blocks 3/7/11/15/19 are the five inits). `else if (r == 1)`, an expect on it, the
-  fpga trace after the flag, an empty then-arm for `NV_SUCCEEDED`, a `fail:`/`fail_x:` label tail for the three
-  error returns (163-195 normalized) and a `goto noenc` tail (1 normalized, 73 raw) don't give the original's picks.
 - CSS authentication (`dvd_auth_title.cc`) takes `DvdDrive *const d`.
 - More CNvCss idioms: test errors as `(unsigned)r >> 31`; declare callees `int` when the result is ignored; put key
   pointers in a local right before the call; `NvAtapi::Command` as a real virtual (slot 6) rather than a
