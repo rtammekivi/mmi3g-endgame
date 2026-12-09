@@ -330,6 +330,17 @@ store through a cast (`volsw.py`). Aligned gains, no match: bt_scoConnRequest 50
 with every `return 0` as one `goto` (raw 188 and 171, `-goto.c` drafts); the volatile stores only trade aligned
 lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
 
+Round a36 (out/wip/unpark-pss-a36: `insw.py` inserts one line before every statement and scores each variant,
+`greedy.sh` repeats it on the best, `batch.sh` runs it over list.txt) matched PB_GcfMsgMgr_Call_GetStorageTypesCB and
+swept three dummies (the `"=z"` r0 output, an empty volatile asm, a dead `"=r"` output) over 29 drafts of this list,
+greedy up to four rounds on the closest twelve. Aligned gains, no match (`-greedy.c` drafts): bt_scoConnRequest 34 to
+26, sPhone_ReadPhonebookEntryCallback 15 to 7, PB_GcfMsgMgr_Call_GetPhonebookCB 38 to 21, bt_hciInitSeq 20 to 12,
+PB_GcfMsgMgr_Call_DownloadCB 71 to 61, GPhoneLoader_Poll 117 to 107; AT_strtoul raw 153 to 72 (aligned 38 to 36). No
+change for sdp_deCheck, bt_chCreditSend, sml_b64Encode, DmlMgr_..._SysCallRegisterDmlServiceCB, sNetAccess_RecvSermuxPorts
+and sdp_reqValid; the long drafts (DataAccess_Init, sPhonebook_BckGrndDwnldStorage, VCard_ProcessThread,
+RcCtrl_..._ServiceConnectCB, sNetAccess_UpdateThread and the sPhone/NetAccess/SimService drafts) only trade raw
+for aligned lines.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -535,6 +546,10 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   the cmdTable `bf.s` take it too, but in r1 with a `mov r1,r0` before the `bra`; the same `"+r"` on an r0 zero
   gives the original's `mov #0,r0; bra; nop` block with the short `bt` unfilled again (44), a volatile store of the
   zero 92.
+  Round a36 (out/wip/unpark-pss-a36/at/): the r0-pinned `ok` zero leaves the short `bt` unfilled whatever keeps it
+  from crossjumping (the volatile asm, an `"=r"` dummy on r2 or r4, an `"r" (at)` use), so the asm is not what blocks
+  the steal; `"=z"`, volatile and `"=r"` dummy sweeps over both drafts, a `ret` variable for the zero (`ret = 0; ok:
+  return ret;`, 4-6 aligned) and the short path jumping to the AT_Ok path's `return 0` (6) don't give both slots.
 - AT_strtoul (08117080, C in out/wip/unpark-a2/AT_strtoul.c, 131 of 222 halfwords, all from one register choice): a
   24-bit BSD strtoul with `flags` (1 unsigned, 2 neg, 4 overflow, 8 any), `unsigned base`, a `switch` AT_isblank,
   `(base == 1) | (base > 36)`, nested `if`s for the `0x` skip and `(char)x - 55` for letters; everything up to the
@@ -605,6 +620,10 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   the arm unthreaded. goto, nesting, inverted `if (err == 0)` and `return 1` everywhere don't.
   Round a31: one `fail:` block shared by the msg==0, type and InitList arms (message in a local, at the end or in
   the type arm) is 370-410; `return 1` on the InitList arm alone is 124.
+  Round a36 (out/wip/unpark-pss-a36/sPhone_ReadPhonebookEntryCallback-asm.c, 95 raw, 7 aligned): an empty volatile
+  asm after the InitList and Resp failure messages keeps both arms apart. Left: the original's InitList failure
+  jumps into the msg==0 copy at 0x8133a52 (`bra; mov.l @r10,r4`) where ours keeps its own Err call, and the entry
+  stores are scheduled one pair differently.
 - sPCtrl_GetInstanceNames (0813f394, C in out/wip/pss-r4, logic complete, plain parameters): the block at 0xcc-0xe0
   holds reload spill slots in pseudo order (the `bc` base on every access is reload's legitimised offset), not a
   struct. Ours spills only the r5-r7 parameters (frame 220). The original also spills the loop index and copies both
@@ -761,6 +780,14 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   case 2's tail with `bra; mov r1,r0`, and the out-of-range `bt` then shares that tail instead of its own `bra end;
   mov r9,r0`. One-asm sweeps (volatile, use, `"+r"` of `ret` after every line, two rounds), a `default:` arm,
   `r = write(); ret = r;` and five write-helper shapes don't move either draft.
+  Round a36 (out/wip/unpark-pss-a36/btlink_devctl-h16.c, 6 raw, 2 aligned): case 0's tail was branch distance, not
+  crossjumping. The write helper's `return -1` `bf` was out of range for sh_reorg (pre-dbr lengths, C-BYTE-MATCH.md)
+  and went through case 0's own `bra`. From a34's draft, the connect arm falls into the shared `goto out` with no
+  asm and `out:` has no asm: every tail and case 0 then match. Left: without the asm uses `ret` ranks below the
+  `e + 10` base (r10/r9 swapped), and moving `ret = -1` after `bt_str2addr` fixes that but leaves the `mov #-1,r9`
+  in the call's slot instead of before the `s == 0` test. Any asm left in the pair helper breaks the distance again;
+  `register`, declaration order, `return ret` for `s == 0`, a second `ret = -1` and `ret = 0` hoisted from the arms
+  don't move the allocation.
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.
@@ -838,6 +865,9 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   The asm-block search on the 13 (all statements, p/len/depth/n/i/hl) does not move it.
   Round a30: Ghidra's form (`return (*p & 7) == 0;` and the like per case, `default: return 1;`) with `int`,
   `unsigned char` or `_Bool` returns, `-fno-if-conversion` and `max-crossjump-edges=6` is 82 at best.
+  Round a36: the `"=z"`/volatile/`"=r"` dummy sweep, a `default:` arm (`return 1` or `goto yes`) and
+  `-fno-guess-branch-probability` don't move it. The three unfilled `bt`s before `mov #1,r0; bra; add #4,r14` are
+  filled from the fall-through in ours: the original either predicted them taken or did not own that block.
 - sdp_reqValid (081fa680): first draft at 212 lines. `p`/`len` sit in r10/r11 (ours swaps them), the failure exits
   share one `bra; mov #0,r0` block, and the original stores the attribute byte count into the same stack slot as the
   data-element header length. Draft in out/wip/sdp_reqValid.c; the cse flags reach 196 of its halfwords at best.
@@ -864,6 +894,11 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   Retry: `nothrow` on the earlier callees and the flag sweep don't change it.
   Asm-block search: a `fail` occupy and an r1-pinned `l` block take 50 to 34, 4 rounds to 26 lines, no match.
   Round a27: appended to bt_scoAlloc.c (same-file callees) it is 90 aligned lines.
+  Round a36 (out/wip/unpark-pss-a36/bt_scoConnRequest-z.c, 53 raw, 26 aligned): a `"=z"` dummy at the top of the
+  abort block and a volatile asm after it put the link search right. Left: `fail` and the `l + 64` base swapped
+  (r9/r8); the abort block's zero stores use a fresh `r2` where the original reuses `fail`'s `r8` (a plain `fail =
+  0` gets that but is 223 raw), and `bt_glob.tmrCb` goes through the `bt_glob` register (`mov.w 0x15c; @(r0,r3)`)
+  where the original loads the pool word `bt_glob+0x13c` and stores `@(32,r1)` (`g->tmrCb` and a cast don't).
 - sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
   interpreter. Decoded: `m->rxBuf`/`rxLen` (0x100/0x108) cleared, `timeout = 10000`, the line buffer is a 50-byte
   local whose address and size go into `m` (0x10c/0x110), GCFStrArray_Init of the ABORT list and TimerInit(`&c->timer`,
