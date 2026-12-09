@@ -264,6 +264,17 @@ units' declarations, and each function's own Ghidra signature. Two DataAccess fu
 matched sibling; the other gains are noted per entry. Ghidra's return types agree with every draft; the prototype
 mismatches besides obsrv_close are the known sSMS_DevPropSet and avrcp_connSendKey ones. `int` instead of `void`
 callbacks change nothing for bt_coreTxFill, smltObex_Event, Psc_Process, avrcpdev_write and bt_onStackEvent.
+Round b29 (scripts in out/wip/unpark-pss-b29: `sibs.py` runs `tools/callsibs.py` and names each sibling's C file,
+`var.py`/`flags.py` build variants, `wrn.sh` compiles a draft with `-Wall -W`) ran callsibs over every entry from
+sChat_Run on, compiled each latest draft with warnings and reran b28's `protos.py`. Matched siblings at 0.45 or more
+exist only for obex_srvAddHeader (obex_srvClose and the obapp_ calls, whose obsrv.h/obapp.h the draft already
+uses), SMS_GcfMsgMgr_Call_DeleteEntryCB and DataBase_AddPhonebookEntries (both tried in b28),
+SMS_GcfMsgMgr_Call_GetPropertiesCB (GetSupportedStoragesCB), DA_vcExport_Encode_strcat (the CreateSysCallName
+family), sDA_BssOppWrite_callDataComposeFunc (DataAccess_BssFBusServiceWrite_SendCall) and
+DataAccess_GetPhonebookInfo (Sms_FlagString and the `_Common_EvntCB`s, which share only the sprintf/send calls);
+the rest score 0.42 or less. The warnings found sppcrd_write's uninitialised loop index, protos.py the
+one-argument Device_Delete in SMS_GcfMsgMgr_Call_DownloadCB; gains are noted per entry. Psc_Process's FindUrc in
+Mds_FindUrc's statement form (`*handler = 0; status = 1; t = ...; i = 0;`) is 7 without the asm, 11-20 with it.
 
 Round a29 (out/wip/unpark-pss-a29: lt.py, greedy.py over list.txt) swept `long`/`int` and an enum on every integer
 declaration of every draft from the start of this list to bt_scoConnRequest (fields read or stored, locals,
