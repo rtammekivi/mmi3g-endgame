@@ -361,6 +361,11 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   Round a19: block-scoped counters for the support loop and the inner `k` loop (67 aligned) and
   `pb->numStorages > i` (21) are worse.
   Round a30: the Ghidra decompile has the draft's structure; not rewritten.
+  Round a33 (out/wip/unpark-pss-a33): `i` uninitialised and set from a pinned zero before the storage loop,
+  `{ register unsigned int z __asm__ ("r7") = 0; __asm__ ("" : "+r" (z)); i = z; }`, gives the original's index-form
+  store and r7 compare: 15 raw, 13 aligned (from 98/19). Left: the `mov #5` and `mov #3` blocks take r3/r7 where the
+  original uses r2/r1, and the found block's `i = 0` store uses the index form where the original has `mov #0,r7`
+  and the base form via the r3 address it keeps for the `@(8,r3)` load.
 - DeviceData_Init (0807a6b4, 0x1160 bytes, sDeviceData_GetConfigParams inlined; unfinished draft in
   out/wip/pss-r1c/DeviceData_Init.c: struct, externs and the inline up to PreferredServiceOrder written, not yet
   compiled). Shape of the rest, from the asm: it is Phonebook_Init's pattern with `calloc(1, 0x748)` instead of
@@ -456,22 +461,6 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   Asm-run sweep: 466 to 438.
   Flag/expect sweep: `max-cse-path-length=5` with an expect on the MutexWait test gives 151 aligned lines but 466
   raw.
-- DataAccess_Call_ExportVCardCB (080b8900, C in out/wip/pss-mid9): 166 halfwords; ours keeps a cse'd 0xfc base and a
-  zero in r9/r11/r12 across the CheckSendVCardBuf call, the original recomputes 0x130 as 0x154-36 with fresh `mov #0`.
-  Unsigned kind, a local opp, a switch on response, -fno-cse-follow-jumps and reordering tried.
-  Round a19: the original reads `sysCall` (0x130), `sysCallId` (0x12c) and `opp` (0x154) in index form
-  (`mov.w 0x154,r0`, `add #-36,r0`, `mov.w 0x12c,r0`) and `sysCallHdr` as `+124` then `@(28)`, which looks like
-  addresses formed after expand (reload), not legitimized at expand into ours' shared 0xfc base. A block-local
-  `inst`, direct `ctx->inst->opp` arguments, `may_alias`/`long` fields and a `volatile` opp don't change it.
-  Round a32 (out/wip/unpark-pss-a32/DataAccess_Call_ExportVCardCB.c, 10 aligned lines; raw 203 from a pool shift):
-  the index forms are `int` offset locals (C-BYTE-MATCH.md section 4): `int ko = 0x154, ks = 0x130;` with `opp =
-  *(struct DA_oppObj **)((char *)ctx->inst + ko)` and the sysCall argument through `ks` (postreload then makes the
-  second `add #-36,r0`), `int ki = 0x12c` for sysCallId. `response = ret` (0 there) stops the shared zero: with
-  `response = 0` the later `abrt = 0` stores the same callee-saved zero register (`-zero.c`, 16 aligned). Left:
-  `response`'s zero comes from `ret`'s r9 instead of a fresh `mov #0,r1`, `ctx->inst` loads into r3 and is copied to
-  r4, and `parser = opp + 0xb4` is added in a `bf.s` slot instead of right after the opp load. `switch
-  (response)`, nested and reordered response tests, `abrt` declared in its block, `*&abrt = 0`, an early `opp` local
-  and the cse/regmove flags don't help.
 - sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
   copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
   rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.
@@ -545,6 +534,8 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   against the mask's 2 over 94), so the mask is rematerialised and every register after it shifts. 25 needs a local
   `lim = 25` set after `cutoff` (a plain constant is not hoisted); a `mask` local, an asm use of it (too strong:
   it outranks `acc`/`flags`), `%` for the limit, inline is*/toupper helpers and the loop/cse flags don't fix the mask.
+  Round a33 (out/wip/unpark-pss-a33/AT_strtoul-goto.c): a goto loop (no loop notes) keeps the in-loop udiv
+  address reload like the original but loses the mask/25 hoists, 153 raw.
 - RcCtrl_GcfMsgMgr_Event_ServiceConnectCB (0811c974, first draft in out/wip/unpark-a3, 6 halfwords short, 48
   opcode blocks off): a `do { mutex; switch (closing); switch (state) } while (state)` loop over 17 states, with
   sRcCtrl_GetServiceDataPtrByName and RcCtrl_CopyRcModel inlined. The local RcModel is copied from an all-zero
@@ -725,6 +716,13 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   and `extu.b` into r9 for the call and the test) where ours spills the promoted SImode `lo`; `out + idx + 1`
   becomes a loop giv in ours (`out[idx++]` twice instead puts `out + idx` in r8 across the call, 82). An `lo[1]`
   array, a volatile `lo` and `nib[0]` as the low nibble are 84-133.
+  Round a33 (out/wip/unpark-pss-a33/SmsPdu_DecodeAddress.c, 13 raw, 9 aligned): `struct { unsigned char v; } lo;`
+  is a QImode pseudo (records are not promoted), which spills as the byte; `{ char c = conv(x); out[idx++] = c; }`
+  gives the `@(r0,r12)` stores; the original skips `nib[0] = lo` on a zero-trip loop, so the loop is `i = 0; if (i
+  < n) { do { ...; i++; } while (i < n); nib[0] = lo.v; }` (`-noasm.c`, 78 raw, 12 aligned). The byte reload of
+  `lo` after the `nib[1]` store needs `__asm__ ("" : : "r" (hi))` after that store (ours otherwise inherits it from
+  r0). Left: the loop-top `p` reload in r1 and the load in r0 (original r0/r1), and the converter-address load after
+  the asm instead of at the loop top.
 - DialUp_GetGPRSContext (08161f20, C in out/wip/pss-r5c, 323 of 440 halfwords, 12 bytes short): `AT+CGDCONT?`
   over `/dev/<device>`, then two passes per `+CGDCONT: ` line (pass 1 sizes and reallocs the 24-byte entry array
   with its strings behind it, pass 2 fills it). Control flow and the two `switch (field)` (jump table for the field
@@ -751,6 +749,11 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   mov r1,r0` and the shift runs on (207). An asm block after case 0's assignment gives 41; a second block search, the
   result shapes `-(r != 11)`, `(r == 11) - 1`, `ret = n; if (r != 2) ...` (12 forms) and the flag sweep don't move it.
   The connect arm returns `r9` in the original where ours folds `mov #1,r0` (an `"+r"` asm on `ret` fixes that alone).
+  Round a33 (out/wip/unpark-pss-a33/btlink_devctl.c, 127 raw, 6 aligned): the pair loop's `return -1` is a `goto
+  fail` to a `fail: return -1;` after the helper's `return ret`, which puts its block after the connect arm like the
+  original's. Left: the original's second `bra; mov r9,r0` tail after that block (the respond path's join), which
+  ours shares with the connect arm's; the connect arm's own `__asm__; return ret;` gives the tail but breaks case
+  0's crossjump again (`-connret.c`, 207).
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.
@@ -764,6 +767,7 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   `r = q + 3` in r13 and computes `&bt_glob.aclMtu` before the call (a `g = &bt_glob` pointer, `T *const` and a
   `(q, r)` helper don't change it). The flag sweep is no closer.
   Round a5: flag and `__builtin_expect` sweeps with the header diff applied stay above the stored draft.
+  Round a33: pk.py shows the original reloading the le16_get address where ours keeps it in a register; not fixed.
 - bt_hciReqFind (081ec3c4): the inlined request compare keeps its result in r0 and loads both type bytes before
   extending them; ours keeps the result in r2, if-converts `a->f28 == b->f28` to `movt` and orders the cases
   differently.
@@ -860,6 +864,8 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   Round a22 (out/wip/unpark-pss-a22/sdp_reqValid.c, `-DV=n`): case 4 written as a nested success arm, `&p[6]`,
   a block-local `q = p + 6`, and `off = 6` with `p + off` keep the shared `p + 6` (31-33 by out/wip/unpark-pss-a22/al.py's
   aligned count, 161 raw); the cse path flags and `-fno-delete-null-pointer-checks` don't change it either.
+  Round a33: callers declare `unsigned char nattr`, but the firmware's `extu.w` makes `unsigned short hdr` right;
+  no rewrite closer.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
