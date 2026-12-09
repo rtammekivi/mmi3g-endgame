@@ -273,6 +273,28 @@
   forms (`return -2` or `goto` for one or both tests, `ret = -1` first, nested or empty arms) all still score at
   or below the draft. `ScanQpFold`'s pairs are register choices, not an extra giv: `i + 1` parenthesized, an
   `i++` before the stores, or another test in the identical arms all score lower or the same.
+  Now 3103: `i = 0;` last in the `!named` block (the original stores `named`'s zero to `*name` and `*textlen`), and
+  the second loop's zeros as `cr, lines, wait, nl` with the `'\n'` arm `lines++; cr = 0; wait = 1; nl = 0;`.
+  `wait` keeps `r3` because cse makes it the holder of the zeros stored to `v->namelen`, `v->len` and `v->text`
+  after the checks (17 refs; 14 without them): it is the zero variable whose last mention is latest. In the original
+  that holder is a register variable, `r3` stored to `cr`'s slot before the checks: `int r = 0;` (the result) does it,
+  and with `lines`/`cr`/`wait` initialised at their declarations (`named, lines, cr, wait, nl, r`) global gives
+  exactly the original's `n` r7, `lines` r6, `nl` r3, `r` r3, `wait` and `cr` spilled, `wait` at `0xe8`, every slot
+  to `0x124` as the original, and `if (nl == 0) ... -= 3; else ... -= 1;` gives its branch. That draft
+  (`out/wip/unpark-libs26/pdiparser-rholder.c`) scores 3090: the frame becomes `0x154`, since the slot `wait` gains
+  was offset in the draft by an extra one in `ScanQpFold` (the loop-top fold path, seg 2), which spills four giv
+  slots (three copies of `fill - 1`, one of `buf + 1`) where the original spills one pair: the identical-arms `eq`
+  block gives a fourth giv pair (the original has three: `eq`, blank `soft == 0` spilled, blank `soft != 0`).
+  Without the identical arms loop.c moves the `eq` block out; with them only around one store, or merged with the
+  blank block, it drops to 2915-3051, on either draft. The original also moves `ScanMimeParam`'s blank-line exit
+  (`r = 0; ...; break;`) before the second loop (after the `!named` block, which then ends in `bra`), which
+  `find_and_verify_loops` does for a block whose conditional jump lands right after it when a barrier precedes the
+  target; ours keeps it inline, and `if (textlen > 3) {...; break;} continue;` compiles the same. The callback tails
+  stay at 16 `jsr` in both drafts: their rotation lacks `r6` because ours never picks `r6` as a spill register
+  (`Using reg 6` never appears in the `.greg` dump), not because of `wait`.
+  Global's order at `-Os` is `floor_log2(refs) * refs / live` with the `.lreg` lengths doubled once per leading
+  same-constant set (C-BYTE-MATCH); for `nl` to take `r3` it must outrank `lines`, which it can only as the result
+  variable's partner in `r3` (merging `nl` into `r` scores 3032-3063).
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
