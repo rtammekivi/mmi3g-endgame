@@ -86,6 +86,7 @@ object range_stats .text 000254ac 0002552c
 object float_round .text 00025b30 00025c24
 object release_obj .text 00025ca8 00025d10
 object deref_call .text 00025d10 00025d40
+object init_ramp .text 00026844 000268b0
 object release_box2 .text 000269fc 00026a4c
 object mempool .text 00026b80 00026f34
 object memarray .text 00026f34 000270f4
