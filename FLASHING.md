@@ -15,8 +15,13 @@ How a card built here gets onto the 3G High (K0257).
 
 1. Card into SD slot 1, MMI fully booted.
 2. Red engineering menu → Update → SD1 → Standard. The main unit's `ifs-root` and `efs-system` are pre-selected.
-3. Start download. The unit flashes and restarts by itself.
-4. Over serial: `cat /etc/version/ifs-root-version.txt` shows the card's version.
+3. Start download. The unit restarts into the update.
+4. "Unable to read Metainfo, Errorcode 0" after that restart: Retry. The SD card was not mounted yet; code 0 gets
+   no automatic retry.
+5. The unit flashes and restarts by itself.
+6. Device summary: Continue. "Start Diagnosis Tester: Main Unit/ Version Update": Abort documentation. It waits
+   for a dealer tester's version upload; stock cards show it too.
+7. Over serial: `cat /etc/version/ifs-root-version.txt` shows the card's version.
 
 The customer update (without the red menu) needs an `AudiUpdate.txt` and is not used.
 
