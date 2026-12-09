@@ -75,9 +75,9 @@ int ge_pes_header(ge_render *r, unsigned pts)
 {
     unsigned code;
 
+    code = ge_byte(r) << 16;
     code |= ge_byte(r) << 8;
     code |= ge_byte(r);
-    code = ge_byte(r) << 16;
     register __typeof__(0) k_0 __asm__("r4") = 0;
     if (code != 1)
         return 1;
@@ -87,8 +87,8 @@ int ge_pes_header(ge_render *r, unsigned pts)
     case 0:
         break;
     case 1:
-        r->x40 = k_0;
         ge_descramble(3, r->data, (unsigned char)r->x40, k_0);
+        r->x40 = k_0;
         break;
     case 2:
         break;
@@ -97,8 +97,8 @@ int ge_pes_header(ge_render *r, unsigned pts)
     case 17:
         break;
     }
-    unsigned char len = ge_byte(r);
     char flags = ge_byte(r);
+    unsigned char len = ge_byte(r);
     register __typeof__(5) k_5 __asm__("r5") = 5;
     switch (flags & 0xc0) {
     case 0x80: {

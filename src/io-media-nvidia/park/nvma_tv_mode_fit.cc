@@ -77,7 +77,7 @@ void nv_mode_fit(char *dev, unsigned char head, nv_mode *m)
     m->w = t->w;
     m->h = t->h;
     m->rate = rate;
-    m->rate = rate;
     nv_mode_update(m);
+    m->rate = rate;
     { int z_; __asm__ volatile ("" : "=z" (z_)); }
 }

@@ -63,8 +63,8 @@ void nvma_dma_download(nvma_dev *dev, unsigned char id, unsigned int src, int sp
     do {
         for (int i = 0; i < 2; i++) {
             if (mask >> i & 1) {
-                const char *p = dev->dl.base + (i << 15);
                 nv_fifo_wait_fence(f, dev->dl_fence[i]);
+                const char *p = dev->dl.base + (i << 15);
                 while (cnt[i]--) {
                     memcpy(dst, p, w);
                     p += w;
@@ -74,8 +74,8 @@ void nvma_dma_download(nvma_dev *dev, unsigned char id, unsigned int src, int sp
                 __asm__ volatile ("" : : "r" (mask));
             }
             if (h) {
-                register int n __asm__("r9") = h;
                 unsigned long long fence = nv_fifo_fence(f);
+                register int n __asm__("r9") = h;
                 __asm__ volatile ("" : : "r" (f));
                 if (n > lines)
                     n = lines;
@@ -85,9 +85,9 @@ void nvma_dma_download(nvma_dev *dev, unsigned char id, unsigned int src, int sp
                 NV_OUT(f, spitch);
                 NV_OUT(f, w);
                 NV_OUT(f, w);
-                NV_OUT(f, 0);
-                NV_OUT(f, 0x101);
                 NV_OUT(f, n);
+                NV_OUT(f, 0x101);
+                NV_OUT(f, 0);
                 __asm__ volatile ("" : : "r" (f));
                 NV_START(f, 2, 0x50, 1);
                 NV_OUT(f, fence);

@@ -173,12 +173,13 @@ void dsp_ring_read(DspCodec *c, char *dst, unsigned int n)
         n -= rd;
         memcpy(dst, src, rd);
         rd = n;
+        { int z_; __asm__ volatile ("" : "=z" (z_)); }
         dsp_cache_inval(buf, n);
         __asm__ __volatile__("" : "+r"(dst));
         memcpy((char *)((int)dst + (int)end - (int)src), buf, n);
     }
     if (rd >= size)
-        rd = 0;
+        { rd = 0; }
     *s->rdp = rd;
 }
 
@@ -196,26 +197,24 @@ int dsp_codec_read(DspWatch *w, DspCodec *c, char *dst, unsigned int *plen)
         unsigned int size = c->size;
         unsigned int avail = wr - rd;
         if (wr < rd)
-            avail = size - rd + wr;
+            { avail = size - rd + wr; }
         if (__builtin_expect(avail > 64, 1))
-            avail -= 64;
+            { avail -= 64; }
         else
-            avail = 0;
+            { avail = 0; }
         if (avail > 7) {
-            unsigned int remain;
+            unsigned int remain = s->remain;
             if (remain == 0) {
                 dsp_ring_read(c, (char *)hdr, 8);
                 remain = hdr[1];
                 s->state = hdr[0];
             }
-            else
-                remain = s->remain;
             int state = s->state;
             if (state == 1) {
                 unsigned int n = remain > avail ? avail : remain;
                 unsigned int m = want - got;
                 if (m > n)
-                    m = n;
+                    { m = n; }
                 dsp_ring_read(c, dst + got, m);
                 remain -= m;
                 got += m;

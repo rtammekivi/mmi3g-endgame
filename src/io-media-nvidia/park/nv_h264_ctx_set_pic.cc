@@ -124,8 +124,8 @@ void gc_ctx_set_pic(gc_ctx *c, int a, int b, int x, gc_bufs bf)
         if (j == 1 && c->x22c && !c->x230)
             break;
         if (c->y[k + j]) {
-            c->y[k + j] = 0;
             c->rel->Release(0, c->y[k + j]);
+            c->y[k + j] = 0;
         }
         if (__builtin_expect(!!(c->c[k + j]), 1)) {
             c->rel->Release(1, c->c[k + j]);

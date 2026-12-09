@@ -40,7 +40,7 @@ struct NvPsAStream {
 };
 
 struct NvPsBuf {
-    int busy;
+    long busy;
     int idx;
     int sub;
     void *stream;
@@ -152,9 +152,9 @@ int CNvMpegPsParser::GetBuffer(int i, unsigned n, int *ok)
     if (b->data && b->size < b->used + n) {
         int r = sink->vt->deliver(sink, b);
         if (b->used == 0)
-            b->busy = 0;
+            { b->busy = 0; }
         if (NV_FAILED(r))
-            return r;
+            { return r; }
         b->mem = 0;
         b->data = 0;
         b->size = 0;
@@ -168,19 +168,25 @@ int CNvMpegPsParser::GetBuffer(int i, unsigned n, int *ok)
     if (!b->mem) {
         int r = sink->vt->alloc(sink, i, n, &b->mem, &b->x24);
         if (NV_FAILED(r))
-            return r;
+            { return r; }
         b->size = n;
         b->pts = NV_TIME_INVALID;
         NvPsBuf *c = &bufs[i];
-        b->data = b->mem;
-        b->used = 0;
+        { register int k_o __asm__("r1") = (int)&((__typeof__(*b) *)0)->data;
+        (*(__typeof__(b->data) *)((char *)b + k_o)) = b->mem;
+        }
         cur_off = 0;
+        b->used = 0;
         b->idx = i;
         b->seq = seq++;
         b->busy = 0;
         cur = c;
         cur_data = c->mem;
-        cur_end = c->mem + c->size;
+        { register int k_o __asm__("r1") = (int)&((__typeof__(*c) *)0)->size;
+        { register __typeof__(c) c_h __asm__("r1") = c;
+        cur_end = c_h->mem + (*(__typeof__(c_h->size) *)((char *)c + k_o));
+        }
+        }
     }
     *ok = b->data != 0;
     return 0;
@@ -211,7 +217,7 @@ int CNvMpegPsParser::Eos()
         return 0;
     }
     if (state == 5 || state == 1)
-        return sink->vt->eos(sink);
+        { return sink->vt->eos(sink); }
     return 0;
 }
 

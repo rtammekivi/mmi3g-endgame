@@ -55,9 +55,9 @@ void hf_rl_ctx::b_field(hf_ref *l0, hf_ref *l1)
     nb = add_short(tmp1, nb, sps->poc + 1, &hf_rl_ctx::cmp_poc);
     register __typeof__(0x80000000) k_0x80000000 __asm__("r7") = 0x80000000;
     int nl = add_long(tmp2, 0, k_0x80000000, &hf_rl_ctx::cmp_ltf);
-    int n1 = fields(tmp1, tmp2, nb, nl, l1);
-    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     int n0 = fields(tmp0, tmp2, na, nl, l0);
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
+    int n1 = fields(tmp1, tmp2, nb, nl, l1);
     { int z_; __asm__ volatile ("" : "=z" (z_)); }
     if (n1 > 1 && n0 == n1) {
         int i;
