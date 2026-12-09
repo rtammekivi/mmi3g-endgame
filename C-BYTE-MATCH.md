@@ -1919,6 +1919,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   optimisation folds the second test into `bt bad`), so a field loaded before it is reused after it;
   `if (a && b) return 0;` in an SjLj or cleanup function keeps two uses and stops the path there, and the field is
   loaded again (park/nv_ts_packet_parse.cc).
+  With one shared exit, an `__asm__ ("" ::: "memory")` before the test that must reload stops the path too: in an
+  SjLj function `this` is reloaded from its frame slot after it, as in the original (nv_ts_packet_parse.cc, 225
+  to 97 with the next item).
+- **Launders on SjLj-resident locals cost stack round trips**: in an SjLj function a local live across a throwing
+  call lives in a frame slot, and `__asm__ ("" : "+r" (x))` on it adds a reload and a store (two for a 64-bit
+  local). Sweep-added launders that lowered a windowed count can hide this when the windowed scorer stops short of
+  the shifted tail; drop them and rescore over the whole gap (nv_ts_packet_parse.cc's PCR block).
+- **A loop counter the original keeps in a frame slot**: when the original reloads an offset from `@(n,r15)` and
+  recomputes `base + off + K` per use where ours hoists `base + K` out of the loop into a spilled pseudo,
+  `__asm__ ("" : "+m" (off));` at the top of the loop forces the slot and stops the hoisting (nv_spu_colcon.cc:
+  frame and size then match).
 - **SjLj error cleanup at `-O0`**: nested `if (!init()) { ...; } destroy();` blocks match where `if (init()) goto
   fail_x;` does not: the label after the `bf`/`bra` resets the call-site store and adds extra `mov #-1` stores
   (nVAudio_create, nvaudio_create.cc).

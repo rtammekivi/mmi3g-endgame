@@ -35,6 +35,7 @@ int gk_colcon(gk_r *r, gk_ent *e)
     unsigned n;
     unsigned off = 0;
     for (;;) {
+        __asm__ ("" : "+m" (off));
         if (e->data[off] == 15 && e->data[off + 1] == 0xff && e->data[off + 2] == 0xff && e->data[off + 3] == 0xff)
             return 0;
         unsigned char *p = &e->data[off];
