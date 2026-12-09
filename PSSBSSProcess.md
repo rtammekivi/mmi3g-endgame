@@ -203,6 +203,14 @@ lines only: AT_Process 47 to 22 (`const char *const line`, raw 113 to 121), sPCt
 (all, raw 273 to 283). Raw only, aligned worse: PhoneCtrl_Init 1216 to 198 (all, aligned 107 to 1056) and
 sPhone_OpenCallback 1060 to 961. No other draft moves.
 
+Round a17 (out/wip/unpark-pss-a17: ft.py and its output ft.out) swept the type of every struct field a draft
+stores to (fields defined in the draft only: `enum`, `may_alias`, `long`, flipped signedness, one at a time) and
+the `n += x != 0` / `if (x) n++` forms over every draft from the start of this list to bt_l2chEvent. Aligned-line
+gains only: bt_chCreditSend 106 to 104 (`credits` enum), fbusTransport_Process 149 to 134 (`x2c` long), SimService_Init
+74 to 73; raw only: sPhone_ProcessNADPower 170 to 114 (`type` may_alias, aligned 14 to 16), sppch_sdpParse 405 to 381.
+The drafts that need their own header diffs (DeviceData_Init, GRemoteCtrl_Process, bt_hciEventIn) did not compile
+standalone and were not swept.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -365,6 +373,14 @@ sPhone_OpenCallback 1060 to 961. No other draft moves.
   share r9 and `&args` is r11 in the original.
   Asm-run sweep: 113 to 94.
   Flag/expect sweep: `-fno-regmove` gives fewer aligned lines (46) but more raw halfwords.
+  Round a17 (out/wip/unpark-pss-a17/AT_Process.c, 5 halfwords with `-fno-if-conversion`): the short path's result is
+  its own block-local `r` (it shares r9 with the dead `len`, `&args` then gets r11), and the AT_Parse result is a
+  `switch` with `case 0`, `case 5` and `default` (the original's `tst; bt.s; cmp/eq #5; bt.s; bra` dispatch). Left:
+  the two "zero returns 0, else `goto fail`" tails come out with swapped shapes: ours jumps to `fail` on nonzero in
+  the short path and lets postreload move2add drop the cmdTable path's `mov #0,r0` (`r0` is known zero on the
+  fall-through of a `(ne r0 0)` jump); the original jumps to the return-0 block on zero in both. 30 source forms of
+  the two tails, `ret` for `r`, narrower cmdTable return types and a 704-combo flag sweep (singles and pairs) leave
+  it at 5.
 - AT_strtoul (08117080, C in out/wip/unpark-a2/AT_strtoul.c, 131 of 222 halfwords, all from one register choice): a
   24-bit BSD strtoul with `flags` (1 unsigned, 2 neg, 4 overflow, 8 any), `unsigned base`, a `switch` AT_isblank,
   `(base == 1) | (base > 36)`, nested `if`s for the `0x` skip and `(char)x - 55` for letters; everything up to the
@@ -609,6 +625,11 @@ sPhone_OpenCallback 1060 to 961. No other draft moves.
   so r10 is saved) where ours loads `bt_glob + 49` from the pool (a `g = &bt_glob` pointer at block or function
   scope folds the same; laundering it through `__asm__("" : "=r" (g) : "0" (&bt_glob))` still
   loads the pool word, 119), the prologue order, and cases 3/4 crossjumping into case 2's `bra; mov #0,r5`.
+  Round a17 (out/wip/unpark-pss-a17/bt_hciInitSeq.c, 74 halfwords, 20 aligned): case 8 as `p = &bt_glob.f31; c =
+  &bt_glob.cur; *p = 0; *--p = 101; *c = &r; ...; *c = 0;` keeps r10. Left: the prologue order (ours issues `extu.b`
+  and `cmp/eq #1` before the entry zeros) and case 8's base: the original loads `bt_glob` itself and forms `+49`
+  (r8, pre-decremented) and `+64` (r10, for `@(20,r10)`) from it; a laundered `g` gives the base but then postreload
+  turns `g + 64` into `p + 16` in the same register (115).
 - bt_muxTxNext (081f76a4, C in out/wip/pss-bt2, 84 of 198 halfwords): round-robin over the mux DLC list. The loop
   matches with the empty-queue test written in the `while` condition (`while (txq empty || !ready(m))`, threaded
   straight to the advance) and the rest of the readiness test as a static inline that returns a materialised flag
