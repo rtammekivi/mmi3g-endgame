@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-if-conversion -fno-strict-aliasing */
 /* asmtree-syms: fprintf=0x0804557c __divdi3=0x08045630 __divdi3_i4=0x08045630 */
 extern "C" {
 int fprintf(void *f, const char *fmt, ...);
@@ -125,7 +125,7 @@ int nv_ps_src_put(NvPs *s, NvPsPkt *p)
             key = s->pic;
             if (p->pts != (long long)0x8000000000000000ULL)
                 s->gop_pts = p->pts;
-            for (int i = 0; p->len > i - 6; i++, d++) {
+            for (int i = 0; i < p->len - 6; i++, d++) {
                 if (d[0] == 0 && d[1] == 0 && d[2] == 1) {
                     if (d[3] == 0xb3) {
                         s->pic = 1;

@@ -645,12 +645,16 @@ they wait for a separate agent with a fresh approach.
   it to 100. TS seek (`nv_ts_seek.cc`) needs
   `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. TS process (`nv_ts_process.cc`) copies the
   `parse` arguments to locals before `i.err = 0`, and its `out:` notify tail sits inside the `if (i.eof)` arm.
-- **Hard-parked.** Rounds h2, h4, h8. `FUN_080ec280` (PS put packet: SCR drift offset, PTS scaling, trick-play I-frame scan for `00 00 01 b3`/picture
+- **Hard-parked.** Rounds h2, h4, h8, hp18. `FUN_080ec280` (PS put packet: SCR drift offset, PTS scaling, trick-play I-frame scan for `00 00 01 b3`/picture
   type, `src/io-media-nvidia/park/nv_ps_src_put.cc`): flow and block order match, ~410 halfwords of register choices.
   The original keeps `s` in r13 and the packet in r14 and spills `s + 0xd3c` (4-byte frame); ours has no frame. In
   the scan loop the original loads `len` and `data` before the GOP test and keeps the counter `i` next to the
   pointer; a hoisted `len` local turns the loop into a `dt` countdown, `d[i]` indexing isn't strength-reduced,
   and `long` fields, `volatile` speed and `unsigned i` don't help; `p->len > i` is 409.
+  hp18 (ld.py 274/82 to 224/62): `-fno-if-conversion -fno-strict-aliasing` (the size gap from 18 lines to 2) and the
+  scan test `i < p->len - 6` (the original's `add #-6; cmp/ge`; the old `p->len > i - 6` was `i < len + 6`). Left:
+  the prologue's push order, `p->len` reloaded each iteration where the original keeps `len - 6` (a `len` local is
+  the `dt` countdown, 71) and the reload registers.
 - **Hard-parked.** Rounds m3, m5, m6, m8, m9. `FUN_080ea5e0` (TS reopen, `park/nv_ts_restart.cc`: `NvPtr` handle, `nv_fs_get()->Open(arg, 0, 0, &h, x != 0)`,
   then `FUN_0819bbe0(s + 0x94, h)`): the original frame is 80 bytes (result 48, `r` 64, `r < 0` flag 68, ? 72,
   `x != 0` 76, computed before the `nv_fs_get` call) and 416 bytes long with two release-and-return exits, the
@@ -944,7 +948,7 @@ they wait for a separate agent with a fresh approach.
   `nv_ps_stream_mpeg1_header.cc` (MPEG-1 header, 0x8129900): the stuffing loop is a rotated `while
   (NV_SUCCEEDED(r = Peek8(off, &b)) && b == 0xff && n <= 15)` and `hdrlen` is set in an `if`/`else` (the
   `?:` form reloads `r` and drops the `shld` test). Parked:
-  **Hard-parked.** Rounds h2, h4, h8, hp12. `FUN_08129120` (PES header: MPEG-1/2 header by `x148`, the SCR trace, SCR/PTS clock bases at 0x14c-0x184 against
+  **Hard-parked.** Rounds h2, h4, h8, hp12, hp18. `FUN_08129120` (PES header: MPEG-1/2 header by `x148`, the SCR trace, SCR/PTS clock bases at 0x14c-0x184 against
   the file offset at 56, `park/nv_ps_stream_pes.cc`): block layout matches, ~480 of 864 halfwords from scheduling
   and registers of the DImode maths. Found: `int k = 4; cur[k]`, `int ret = 0; if (!priv) ret = r;` for the
   failed-header return, `x15c ? x15c / 27 : 0` (its join makes the `x17c` reload), `x184 < p`. Left: the
@@ -956,6 +960,18 @@ they wait for a separate agent with a fresh approach.
   `__builtin_expect`s (`x174 == 0` true, `v` false, `Time()` true). The default-return speculation stays with a
   `switch`, `!= 2` arms, a `goto` to a label after the final return, `r = K; return r;` and `-fno-if-conversion2`;
   `-fno-if-conversion` is 290.
+  hp18 (ld.py 234/113 to 267/64, raw worse only from `this` in r12 against r10): `-fno-if-conversion` gives the
+  dispatch exactly (the `Mpeg2Header` address hoisted over `bt` by ce3 after crossjumping, the default out of line).
+  Then: `unsigned d = x15c` read with `s` and nested `if (s == 0) if (d == 0 && ...)` (the load sits in the first
+  test block, reused after the `__divdi3`), `v += q` with `long long q = d ? d / 27 : 0` separate (fold distributes
+  `a + (c ? b : 0)` into the arms, and the separate join makes the `x17c` reload), `if (v >= x174 && (v = x17c + (v -
+  x174)) != 0) x174 = v; else x174 = 1;` (the original jumps from the `v >= x174` test straight to `x174 = 1`; gcse
+  jump bypassing does not see through the DImode zero), and the `Time()` test as a macro on a local, `long long u =
+  x12c * 100 / 9; if (NV_PS_TIME(u))` (fold pushes `!= 0` into the `?:` arm and makes `x17c != x174 - u`, which
+  an inline method's return variable hides; `__builtin_expect(Time(), 1)` also truncated it to 32 bits). Left:
+  `this` in r12, the `x160` zero-then-copy (`mov #0,r2; mov #0,r3; bf; mov r0,r2; mov r1,r3`: a separate local, a
+  store-then-overwrite and `if`/`else` are 69-85), and the first pool's entries. With if-conversion on, the same
+  source is 214/107: `this` takes r10, the dispatch speculation returns.
   A `shld` test outside a loop also survives when CSE reuses the known-zero result as a later `0`
   (`id2[0] = 0`, `short w = 0`), which needs an unbroken CSE path from the test (`nv_ps_stream_video.cc`).
   **Hard-parked.** Rounds h2, h4, h8. `FUN_08127a40` (private stream 1 dispatch, `park/nv_ps_stream_private.cc`): layout and code match, 326
@@ -1581,7 +1597,7 @@ they wait for a separate agent with a fresh approach.
   `FUN_08152ea0` (double-precision 3x3 matrix code).
 - `nvma_cct_xy` (colour temperature to CIE xy in double) needs each branch's four constants assigned in polynomial
   order; another order adds FP register copies before the multiplies.
-- Parked in `park/`: **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10, hp9, hp17. `FUN_08153320` (`nv_pb_image.cc`: constant 1 kept in r14, `pitch`/`h` spilled, and the
+- Parked in `park/`: **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10, hp9, hp17, hp18. `FUN_08153320` (`nv_pb_image.cc`: constant 1 kept in r14, `pitch`/`h` spilled, and the
   original computes `(w + 1) & 0xfffe` at entry; locals for it, the whole last word or `pitch << 16` at the top
   and `unsigned short` `w`/`pitch` are 201-233; hp9, 102 (ld -n 10): the stack parameters `w` and `fmt` are
   modified in place (`w += 1; w &= 0xfffe;` at the top, `NV_OUT(f, fmt |= 0x33001050)`, `w <<= 16` before the last
@@ -1589,7 +1605,9 @@ they wait for a separate agent with a fresh approach.
   (4 refs, priority above `i * 4`) takes r10 and `i * 4` r11, the original the other way round, and the cmd1/cmd2
   `free` temporaries sit in r7/r0 where the original has r0/r7; `fmt |= ...` in cmd1 instead swaps those two back
   (ld -n 18) but puts the `or` in the wrong block; hp17: `NV_START`/`NV_OUT` are xf86-video-nv's `NVDmaStart`/`NVDmaNext`
-  verbatim, and the original also ORs `0x42000` onto `0x218 + i * 4`, so the method/tag split is right),
+  verbatim, and the original also ORs `0x42000` onto `0x218 + i * 4`, so the method/tag split is right; hp18: the code is the NV10 texture setup of xf86-video-nv/nouveau,
+  `TX_OFFSET, TX_FORMAT, TX_ENABLE, TX_NPOT_PITCH, TX_FILTER, TX_NPOT_SIZE` with `w = (width + 1) & ~1` first; a
+  `w` local in that form, `unsigned short` or `int`, is 30-43, the flag sweep 10 at best),
   **Hard-parked.** Rounds b31, b34, b37, b38, b39, b40, hp1, hp11. hp11: strict aliasing (for an early `flags` read, plain, as a local after the kick or through a volatile read) changes the NV_START fifo code from the prologue on (159-180); a volatile `flags` read under `-fno-strict-aliasing` stays at 21. hp1: the original's kick address keeps r0 although `set_dst` takes r0 after the call, which fits the kick call ending a basic block at rnreg time (its chain renamed before the post-call block's); a label after the kick kept by a dead `&&label` asm changes nothing, because flow deletes the label before rnreg; the binary's per-file flag variants (`-fno-strict-aliasing`, `-fno-optimize-sibling-calls`, `-fno-regmove`, `-fno-gcse`, `-fno-cse-skip-blocks`, `-fpcc-struct-return`, no `-frename-registers`) singly and in pairs are no better (21 and 35). b40: with `ops->load` stored first after the kick and `surf`/`sync` written in place (no locals, no handle asm), sync takes r8 like the original (21, `out/wip/unpark-iom-b40/gr/best.cc`); adding `unsigned fl = ops->flags` right after the `set_dst` store and `ops->flags = fl | 1` at the end gives every post-call register of the original (35, `fl.cc`), but the kick's address chain is then renamed to r5 (r0 ticked by `set_dst` first), so neither it nor the `load` address is hoisted over the `jsr`. The original's kick address stays in r0 because it was loaded early (live over the last NV_START stores) or not renamed; a `void *ld` or function pointer local before the kick is moved back to its use by local-alloc's `update_equiv_regs` (one set, one use). `FUN_08153560` (`nv_gr_init.cc`: submit/load addresses preloaded into r13/r8 before the `FUN_081519a0` call; b31: the order bind, set_dst, load, submit, store is 21,
   every order of the five stores stays 21, an r14 pin on the base alone 24, and pins on top of the 21 don't help;
   the original's pool loads submit first; the draft in `park/` now has that order; b34: the original reads
@@ -3284,7 +3302,7 @@ they wait for a separate agent with a fresh approach.
   `goto` out of the bits scope, ternaries and the `-f` sweep don't move the exit. `off = i * 0x800` is 243 (16
   short); returning 0 first on `0x1b9` keeps the original's return-`ret` registers (r7/r0) but moves the catch
   block; a register-asm zero on the in-loop `return 0` is 221 at the same size.
-- Parked **Hard-parked.** Rounds h2, h4, h8, hp12. `park/nv_vplay_feed.cc` (`FUN_08209760`, the video player's command loop: queue get under the 0x58
+- Parked **Hard-parked.** Rounds h2, h4, h8, hp12, hp18. `park/nv_vplay_feed.cc` (`FUN_08209760`, the video player's command loop: queue get under the 0x58
   mutex, then a five-way switch on the item type feeding the decoder slots 20 and 29-35): 454 of 816 halfwords and
   32 short. Block layout and the jump table match up to case 4; the original keeps `this+4` in one register
   across the cases into the shared error block, copies each `dev()` result (`mov r0,r7; mov r7,r4`) before the
@@ -3295,6 +3313,11 @@ they wait for a separate agent with a fresh approach.
   is a T-bit store whose compare cse folds on the in-range path; `f380 = a || b`, `?:`, an `if`/`else` with `= pos >
   last`, `!(..&&..)`, a `bool` field and a local (`o = 0; if (..) o = 1;`) all give `mov #0`. galloc: `this + 4` is
   one gcse pseudo set in nine blocks (r10, crossing 37 calls) where the original's is r11.
+  hp18: `clrt` only comes from cse folding a T-setting compare to a known constant, so the `0` arm computes a
+  comparison cse can decide on that path but that is not the jump's own (an identical one reuses T: `if (..) f380 =
+  1; else f380 = pos > last;` is 100 with a bare `movt`). Not it: `pos < 0` (a `shld #-31`), `last < pos`,
+  `!(pos <= last)`, `!in`/`out != 0` over an `&&`/`||` value, `bool` locals, `__builtin_expect` on either half (100-164).
+  The flag sweep moves nothing.
 
 ## Decoder context and video config (0x8202000 on)
 
