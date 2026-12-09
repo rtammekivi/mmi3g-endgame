@@ -131,7 +131,7 @@ void h264dec_ddtor(char *p) __asm__("FUN_0812a6e0");
 
 int H264Dec::SetParam(int i, int v)
 {
-    int created = 0;
+    register int created __asm__("r12") = 0;
 
     if (i > 10)
         return 0x8000000a;

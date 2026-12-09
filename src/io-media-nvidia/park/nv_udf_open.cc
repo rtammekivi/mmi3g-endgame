@@ -65,21 +65,27 @@ int ud_udf::open(unsigned len, unsigned lba, ud_node *n)
         f.seek(0, (lba + len) << 11);
         f.skip(27, 0);
         n->ext.x18 = ud_u8(&f) == 4;
-        f.skip(0xa8, 0);
+        register __typeof__(0xa8) k_0xa8 __asm__("r4") = 0xa8;
+        f.skip(k_0xa8, 0);
         unsigned ea = ud_u32(&f);
         f.skip(34, 0);
         unsigned at = ud_u16(&f) & 7;
         switch (__builtin_expect(at, 3)) {
         case 0:
-            f.skip(ea + 0xb0, 0);
+            { register int k_l __asm__("r3") = 0xb0;
+            f.skip(ea + k_l, 0);
+            }
             n->ext.x10 = ud_u32(&f);
             n->ext.len = ud_u32(&f);
             { __typeof__(n->ext.off) *pbv0_ = &(n->ext.off); *pbv0_ = 0; }
             break;
         case 3:
             n->ext.len = len;
+            { int z_; __asm__ volatile ("" : "=z" (z_)); }
             n->ext.x10 = ea;
-            n->ext.off = ea + 0xb0;
+            { register int k_l __asm__("r3") = 0xb0;
+            n->ext.off = ea + k_l;
+            }
             break;
         default:
             return 0x80000043;

@@ -3,10 +3,10 @@
 #include "../nv_dev_fwd.h"
 
 struct fo_ctl {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(); virtual void v11();
-    virtual int ctl(int a, int b, int c, int d, int e);
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4() throw();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9() throw();
+    virtual void v10(); virtual void v11() throw();
+    virtual int ctl(int a, int b, int c, int d, int e) throw();
 };
 
 int fo_dev_a620(fo_dev *const d, int a) __asm__("FUN_0818a620");

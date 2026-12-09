@@ -115,7 +115,9 @@ void gc_ctx_set_pic(gc_ctx *c, int a, int b, int x, gc_bufs bf)
             t = 1;
     }
     int k = 2 * c->src->Index();
-    c->x234 = t;
+    { register __typeof__(c) c_h __asm__("r8") = c;
+    c_h->x234 = t;
+    }
     for (j = 0; j < 2; j++) {
         if (j == 0 && c->x22c && c->x230)
             continue;

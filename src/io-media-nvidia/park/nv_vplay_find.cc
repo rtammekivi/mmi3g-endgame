@@ -84,9 +84,10 @@ int gl_dev_open(gl_Dev *d, int a, int b, int c, int e)
         gl_Ctl *ctl = d->get()->ctl();
         __asm__ volatile ("" : : "r" (ctl));
         ctl->query(gl_path_str(dir), &qa, &qb);
+        register __typeof__(1) k_1 __asm__("r5") = 1;
         for (unsigned int i = 0; i < 8; i++) {
             if (gl_dev_find(d, a, i, c, c, &fa, &fb)) {
-                gl_path_file(file, gl_play_dir(d->get()->play()), a, b, i + 1);
+                gl_path_file(file, gl_play_dir(d->get()->play()), a, b, i + k_1);
                 return d->get()->ctl()->load(gl_path_str(file), fa, e);
             }
             if (!d->get()->ctl()->more())

@@ -44,7 +44,9 @@ nv_map *nv_map_region(nv_clidev *c, nv_map **list, int region, unsigned int len,
     unsigned long long base = off & ~0xfffULL;
     unsigned int size = (len + (unsigned int)(off - base) + 0xfff) & ~0xfff;
     void *p = nv_mmap(c->fd, region, base, size, 0, flags, id);
-    if (!(p == (void *)-1)) {
+    __asm__ volatile ("" : : "r" (base));
+    register __typeof__(1) k_1 __asm__("r14") = 1;
+    if (!(p == (void *)-k_1)) {
     if (handle && (c->flags & 2))
         msync(p, size, 4);
     return nv_map_add(c, list, region, p, size, 0, handle, id);

@@ -50,13 +50,14 @@ int nv_stream_rd_u64(NvStream *s, unsigned long long *p)
 {
     long long n = 8;
     int r = s->vt->read(s, p, &n);
+    register __typeof__(24) k_24 __asm__("r4") = 24;
     if (r < 0)
         return r;
     if (s->swap) {
         unsigned long long v = *p;
         __asm__ ("" : "+m" (v));
-        *p = (v << 56) | ((v & 0xff00ULL) << 40) | ((v & 0xff0000ULL) << 24) | ((v & 0xff000000ULL) << 8)
-            | ((v >> 8) & 0xff000000ULL) | ((v >> 24) & 0xff0000ULL) | ((v >> 40) & 0xff00ULL) | (v >> 56);
+        *p = (v << 56) | ((v & 0xff00ULL) << 40) | ((v & 0xff0000ULL) << k_24) | ((v & 0xff000000ULL) << 8)
+            | ((v >> 8) & 0xff000000ULL) | ((v >> k_24) & 0xff0000ULL) | ((v >> 40) & 0xff00ULL) | (v >> 56);
     }
     return 0;
 }

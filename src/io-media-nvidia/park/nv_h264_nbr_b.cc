@@ -33,11 +33,12 @@ void na_nbr_b(na_ctx *c, const int x, int y, int part, int *omb, int *oblk, int 
 void na_nbr_b(na_ctx *c, const int x, int y, int part, int *omb, int *oblk, int *osub)
 {
     na_slice *s = &c->s;
+    __asm__ volatile ("" : : "r" (c));
     na_mb *cur = s->cur;
     int n;
     int blk = 0;
-    int sub = 0;
     unsigned a = cur->tbl[x + 20];
+    int sub = 0;
     int b = cur->tbl[x + 24];
     if (cur->type == 35 || cur->type == 36 || cur->type == 86) {
         a += cur->sub[x][y + 8];

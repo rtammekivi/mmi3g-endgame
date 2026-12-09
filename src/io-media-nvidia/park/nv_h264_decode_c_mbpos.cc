@@ -27,7 +27,8 @@ void gp_mb_pos(gp_ctx * const d, int mb, int field, unsigned char **dst, int *st
 {
     if (!d->mbaff) {
         int n = gp_div(d->width, 16);
-        gp_pic *p = &d->pic;
+        register __typeof__(d) d_h __asm__("r5") = d;
+        gp_pic *p = &d_h->pic;
         int px = mb % n * 16;
         int py = mb / n * 16;
         *stride = p->stride;

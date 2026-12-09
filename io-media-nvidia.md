@@ -574,7 +574,10 @@ to 195, and `long x100`, 171 to 169), and no `else` initialiser, `||` merge or `
   `FUN_080ef880` (set speed, `nv_mpa_src_speed.cc`, 94): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before
   the speed read. `x100` is stored before `xfc` in both constant arms and the rounding test is `a != q * b`; the
   original keeps `x100 = q` inline and the `+ 1` out of line (`bf`), which `==` forms, expects, `a % b` and a
-  ternary don't give.
+  ternary don't give. m9: the draft was 79 over the whole span; the zero arm's stores as plain `x100, xf8, xf4,
+  xfc` give 74 (the best of 24 orders times plain, `volatile`, `long` and `volatile long` casts per store, with and
+  without a `"=z"` dummy; the original's arm keeps its own last store where ours crossjumps it into the one arm),
+  and per-store casts over the whole function change nothing.
   `FUN_080efa20` (process: deliver the held buffer, the `xf4` trick-play sync loop with forward/back sync, step
   and frame skip, the running bitrate average, then read one frame, `park/nv_mpa_src_process.cc`): frame, block
   layout and the loop match, 176 normalized lines left. Needs per-site `{ ...; ret = true; goto out; }` blocks,
@@ -2683,7 +2686,9 @@ to 195, and `long x100`, 171 to 169), and no `else` initialiser, `||` merge or `
   with the request filled `used2x2, used2, buf2, handle, used, idx, buf, handle2`, the original's load order; b26:
   `req.used2` set in the test 53, a `used2` local or `req` outside the loop 13, an inline submit helper 13-93; m8, scored over the whole body: the draft was 36, and the request filled
   `buf2, buf, idx, handle, used2, used, handle2, used2x2` gives 34, the best of the store orders a permutation
-  sweep reached). Six
+  sweep reached; m9: `int used2x2`, a `"=z"` dummy before the stores and `used2` before `handle` give 29, and all
+  40320 orders of the eight stores after that are 29 or worse, so the order is not what is left: regrename's picks
+  in the head and around the `Submit`/`Free` calls are). Six
   large decode functions are left in asm.
 - Parked `park/nv_gdc_frame_i16.cc` (`hd_frame_i16`, 0x8252f20, 625 of 720 halfwords),
   `park/nv_gdc_frame_i4.cc` (`hd_frame_i4`, 0x8253500, 340 of 928) and `park/nv_gdc_frame_i8.cc` (`hd_frame_i8`,

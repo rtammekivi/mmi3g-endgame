@@ -79,9 +79,12 @@ void CNvTransportSectionFilter::OnPacket(CNvTransportPacket *const p)
         Append(p->payload + h.off + 1, p->len - h.off - 1);
         cc = p->cc;
     } else {
-        if (__builtin_expect((++cc & 15) == p->cc, 1)) {
+        if (((++cc & 15) == p->cc)) {
             cc &= 15;
-            Append(p->payload, p->len);
+            { register __typeof__(p) p_h __asm__("r5") = p;
+            __asm__ volatile ("" : : "r" (p));
+            Append(p_h->payload, p_h->len);
+            }
         }
     }
 }

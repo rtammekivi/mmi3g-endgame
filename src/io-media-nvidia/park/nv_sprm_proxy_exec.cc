@@ -132,10 +132,11 @@ int sp_proxy::exec(int a, int *r)
 {
     try {
         sp_buf b(0, r, 0, 8);
-        __asm__ volatile ("" : : "r" (r));
+        register __typeof__(1) k_1 __asm__("r9") = 1;
+        { int z_; __asm__ volatile ("" : "=z" (z_)); }
         cur = &b;
         if (!(r == 0)) { res = r; } else {
-            flag = 1;
+            flag = k_1;
             res = &flag;
         }
         return run();

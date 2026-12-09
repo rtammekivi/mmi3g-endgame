@@ -39,7 +39,9 @@ int gu_path_info(const gu_str *name, gu_info *info)
         info->mtime = st.st_mtime;
         char buf[16];
         strftime(buf, 16, gu_date_fmt, gmtime(&st.st_mtime));
-        gu_str_assign(&info->date, buf);
+        { register __typeof__(info) info_h __asm__("r10") = info;
+        gu_str_assign(&info_h->date, buf);
+        }
         return 0;
     }
     return 0x8000000a;

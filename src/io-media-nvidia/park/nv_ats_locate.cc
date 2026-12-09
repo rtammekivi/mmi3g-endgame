@@ -70,7 +70,7 @@ int go_ats::Locate(int n, void *cells, int *lbn, int *a, int *b)
     *b = 0;
     int base = go_cells_base(cells);
     int r;
-    if (Flag() < 0)
+    if (__builtin_expect(!!(Flag() < 0), 1))
         r = go_cell_fwd(go_pgc_get(this), n, base);
     else
         r = go_cell_back(go_pgc_get(this), n, base);
@@ -84,11 +84,13 @@ int go_ats::Locate(int n, void *cells, int *lbn, int *a, int *b)
         if (go_cell_multi(go_pgc_get(this), n) != 0 && m != n)
             changed = 1;
         if (go_stream_mode(dvd()->stream(), Flag()) == 0) {
-            if (changed) {
+            if (__builtin_expect(!!(changed), 1)) {
                 n = m;
                 if (pf_go_cells_has(cells, zone) == 0)
                     goto out;
                 *lbn = go_cells_lbn(cells, zone);
+                __asm__ volatile ("" : : "r" (lbn));
+                __asm__ volatile ("" : : "r" (zone));
             }
             int k = Skip(cells, Flag());
             base += k;
@@ -98,6 +100,7 @@ int go_ats::Locate(int n, void *cells, int *lbn, int *a, int *b)
             if (go_cells_single(cells) != 0) {
                 if (changed) {
                     *a = m;
+                    __asm__ volatile ("" : : "r" (a));
                     if (pf_go_cells_has(cells, zone) == 0)
                         goto out;
                     *lbn = go_cells_lbn(cells, zone);
@@ -111,6 +114,7 @@ int go_ats::Locate(int n, void *cells, int *lbn, int *a, int *b)
                 return 1;
             }
             base += go_cells_count(cells) + 1;
+            __asm__ volatile ("" : : "r" (cells));
         }
         *lbn = base;
         return 1;

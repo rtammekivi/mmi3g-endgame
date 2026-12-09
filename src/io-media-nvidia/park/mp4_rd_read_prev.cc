@@ -121,7 +121,9 @@ int mp4_rd_read_prev(Mp4Rd *r, void *buf, u32 *len, u32 *flags, u32 *cts, u32 *d
     if (e)
         goto out;
     if (r->mode) {
-        e = mp4_track_atom(r->track, 0x6d706f64, &atom);
+        { register int k_l __asm__("r4") = 0x6d706f64;
+        e = mp4_track_atom(r->track, k_l, &atom);
+        }
         if (e)
             goto out;
         if (atom) {

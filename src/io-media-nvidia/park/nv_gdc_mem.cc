@@ -7,7 +7,7 @@ struct he_mem_req {
     unsigned used;
     void *buf2;
     int handle2;
-    unsigned long used2x2;
+    int used2x2;
     int pad[10];
 };
 
@@ -62,11 +62,12 @@ int he_gdc_mem_get(he_gdc *g, int n, int idx, unsigned char **out, unsigned char
             if (idx > 1)
                 he_gdc_mem_flush2(g);
             he_mem_req req;
+            { int z_; __asm__ volatile ("" : "=z" (z_)); }
             req.buf2 = s->buf2;
             req.buf = s->buf;
             req.idx = idx;
-            req.handle = s->handle;
             req.used2 = s->used2;
+            req.handle = s->handle;
             req.used = s->used;
             req.handle2 = s->handle2;
             req.used2x2 = s->used2h * 2;

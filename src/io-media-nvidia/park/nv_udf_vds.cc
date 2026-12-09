@@ -52,7 +52,9 @@ int CNvUdf::ReadVds(UdfInfo *info)
             break;
         case 5:
             file.skip(0xbc, 0);
-            info->part.start = nv_pf_rd_u32(&file);
+            { register __typeof__(info) info_h __asm__("r1") = info;
+            info_h->part.start = nv_pf_rd_u32(&file);
+            }
             { int z_; __asm__ volatile ("" : "=z" (z_)); }
             have_pd = 1;
             break;

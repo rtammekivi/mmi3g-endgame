@@ -143,8 +143,10 @@ void CNvH264PredVP1::dec_b8()
     get(m184 ? ((slc->flags ^ 1) & 1) : 0, 1, 3, &p, &n);
     unsigned char *d = p;
     ring[3].cnt++;
+    { register int k_l __asm__("r3") = 0x80;
     ring[3].wr += 8;
-    ring[3].pos += 0x80;
+    ring[3].pos += k_l;
+    }
     *d++ = 3;
     *d++ = 0;
     *d++ = fl | 2;

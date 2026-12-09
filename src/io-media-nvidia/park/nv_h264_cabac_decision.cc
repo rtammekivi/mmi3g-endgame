@@ -90,9 +90,10 @@ int ga_decision(ga_parser *p, int ctx)
             } else {
                 range *= 2;
                 p->bs.pos += 8;
-                c->range = range;
                 value += p->bs.data[p->bs.pos >> 3] * 2 - 255;
+                c->range = range;
                 c->value = value * 2;
+                __asm__ volatile ("" : : "r" (value));
             }
         } else {
             c->range = range;
@@ -113,7 +114,9 @@ int ga_decision(ga_parser *p, int ctx)
             range *= 2;
             __asm__ volatile ("" : : "r" (value));
         } while (range <= 0x1ffff);
-        c->value = value;
+        { register __typeof__(c) c_h __asm__("r4") = c;
+        c_h->value = value;
+        }
         c->range = range;
     }
     return bit;

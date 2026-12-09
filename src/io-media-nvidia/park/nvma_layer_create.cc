@@ -115,8 +115,9 @@ nvma_layer *nvma_layer_create(nvma_disp *d, unsigned int head, unsigned int fmt,
     }
     d->used |= 1 << head;
     d->used_fmts |= 1 << l->port;
-    l->owner = d;
     l->type = 1;
+    __asm__ volatile ("" : : "r" (l));
+    l->owner = d;
     nvma_object_init(l);
     l->fmt = fmt;
     l->w = l->cw;

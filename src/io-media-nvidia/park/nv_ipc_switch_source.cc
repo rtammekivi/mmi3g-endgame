@@ -169,12 +169,13 @@ int NvIpcCap:: SwitchSource(void *in_, int *res)
     NvDisp *d = nv_display_get();
     d->vt->source(d, st.busy);
     NvIpcCapCfg c;
-    int off = 0;
-    if (__builtin_expect(st.busy == 0, 0)) {
+    register int off __asm__("r3") = 0;
+    if ((st.busy == 0)) {
         c.pal = in->format == 2;
         off = 1;
     }
     c.x0 = off;
+    __asm__ volatile ("" : : "r" (off));
     c.changed = changed;
     c.src = st.busy;
     c.x16 = off;
@@ -195,6 +196,7 @@ int NvIpcCap:: SwitchSource(void *in_, int *res)
     if (in->x32 == 0 && st.busy == 0) {
         c.x64 = in->x36;
         c.x52 = 1;
+        { int z_; __asm__ volatile ("" : "=z" (z_)); }
         c.x56 = 0;
         c.x60 = 0;
         c.x28 = 0;

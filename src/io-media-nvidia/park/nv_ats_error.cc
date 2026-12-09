@@ -126,8 +126,9 @@ int go_ats::Error(unsigned int r)
             if (n >= 0)
                 return n;
             void *c = go_cell_list(dvd()->info());
+            register __typeof__(20) k_20 __asm__("r7") = 20;
             __asm__ volatile ("" : : "r" (c));
-            int k = go_cell_skip(c, Flag(), 20);
+            int k = go_cell_skip(c, Flag(), k_20);
             __asm__ volatile ("" : : "r" (k));
             if (k == 0)
                 continue;

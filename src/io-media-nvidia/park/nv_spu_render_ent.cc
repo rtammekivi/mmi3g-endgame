@@ -69,7 +69,8 @@ void gf_render_next(gf_r *r, gf_ent *e) __asm__("FUN_081f0ca0");
 void gf_render_ent(gf_r *r, gf_ent *e) __asm__("FUN_081f1aa0");
 void gf_render_ent(gf_r *r, gf_ent *e)
 {
-    gf_rsub *s = &r->sub;
+    register __typeof__(r) r_h __asm__("r14") = r;
+    gf_rsub *s = &r_h->sub;
     if (s->mode & 4)
         return;
     int i = 0;
@@ -81,9 +82,9 @@ void gf_render_ent(gf_r *r, gf_ent *e)
     }
     r->last = r->cur;
     { int z_; __asm__ volatile ("" : "=z" (z_)); }
-    r->h = 576;
     r->w = 720;
     r->used[r->last] = 1;
+    r->h = 576;
     r->stride = 720;
     if (s->mode & 16)
         r->stride = 1440;
