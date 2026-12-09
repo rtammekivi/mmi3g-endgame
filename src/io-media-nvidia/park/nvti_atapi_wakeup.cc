@@ -91,9 +91,10 @@ struct NvtiAtapiQnx {
 
 int NvtiAtapiQnx::Wakeup()
 {
-    NvtiIov iov[2];
-    unsigned char sense[18];
     NvtiCamPassThru cpt = { 0 };
+    unsigned char sense[18];
+    NvtiIov iov[3];
+    int r;
     int res;
 
     cpt.cam_cdb[0] = 0x1b;
@@ -106,13 +107,12 @@ int NvtiAtapiQnx::Wakeup()
     cpt.cam_dxfer_len = 0;
     iov[0].base = &cpt;
     iov[0].len = 52;
-    { __typeof__(iov[1].base) *pbv0_ = &(iov[1].base); *pbv0_ = sense; }
+    iov[1].base = sense;
     iov[1].len = 18;
     x11c = 0;
     res = devctlv(fd, 0xc0340c07, 2, 2, iov, iov, 0);
     if (res == 0 && cpt.cam_status == 1)
         return 0;
-    int r;
     Check(&cpt, sense, &r, &x11c, 0);
     nv_trace_print(nv_trace_get(), 1, s_atapi_wakeup_failed, res, cpt.cam_status);
     nv_trace_print(nv_trace_get(), 1, s_atapi_sense, sense[2] & 15, sense[12], sense[13]);

@@ -58,7 +58,7 @@ again:
     }
     nvma_ring_kick(r);
     while (r->dev->hw.get != r->dev->hw.put)
-        nvma_ring_ops_obj.wait(r->handle);
+        nvma_ops_obj.wait(r->handle);
     for (;;) {
         if (!r->dev->busy)
             break;

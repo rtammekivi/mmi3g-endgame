@@ -463,7 +463,8 @@ flag sweep after it moved none of the first four.
   `x != 0` 76, computed before the `nv_fs_get` call) and 416 bytes long with two release-and-return exits, the
   attach-fail one reusing the flag slot's zero for `h = 0`. Explicit returns with an inline `NV_FAILED` give 448
   bytes (three exits) or 384 (two); a `bool b` local in any position, `if (r >= 0)` forms and a `bool` parameter
-  don't make the 72/76 slots.
+  don't make the 72/76 slots. The original computes `x != 0` as `tst; movt; xor #1`; a local `int z = x == 0`
+  before the `NvPtr` with `Open(..., !z)` gives 96 of 112, but it stores `z`, not the final value (m5).
 - NV TS source layout: 0x1d4 PCR-valid flag, 0x1d8 PCR (`long long`), 0x1c4/0x1c8 NvPtr output buffers (data +12, len
   +16, pts +20), err at 0x1e8. `nv_ts_src_probe.cc` needs `-fno-strict-aliasing` and an `unsigned long long` size
   for FUN_0819cd00.
@@ -1127,6 +1128,8 @@ flag sweep after it moved none of the first four.
   `0x54c` offset before `0x4fc` and stores both raw offsets (`0x4fc`, `0xbc`) to the stack slots it later fills
   with `s + offset`; all 120 orders of the five head statements, an inline `FpsBc::set` and plain `s->` accesses
   don't give that, nor does a member function `FpsSpu::set_out` or an inline taking `cur`/`bc` as parameters (119).
+  `s->out_id = id` after the `FpsScope` gives 224 bytes against 240; the original builds the first call's flag
+  argument with `sett; movt` (m5, 69-70 over the head orders).
 - A volatile `__asm__ ("" : : "r" (x))` adds a reference and is a scheduling barrier; swept over every statement
   boundary and the commonest locals (greedy, up to five insertions) it matched `mp4_open.cc`, `mp4_track_map_time.cc`,
   `nv_h264_mb_start.cc`, `nvma_layer_surf_poll.cc`, `nv_timer_create.cc` and the ftyp/bpcc reads, and brought
@@ -1460,7 +1463,9 @@ flag sweep after it moved none of the first four.
   `start`/`end` fields for its store interleave), `FUN_0815cdc0`
   (`nvma_tv_mode_fit.cc`: `m` in r6; m4: the original
   calls `nv_mode_update` with `jsr` (no sibcall), stores `rate` before it and again in the slot, saves only r8/fr12
-  and places the `0xc001` arm last; the test without expect 135, `-fno-optimize-sibling-calls` 145), `FUN_0815e600` (`nvma_vmix_hw_init.cc`: store schedule around the kick),
+  and places the `0xc001` arm last; the test without expect 135, `-fno-optimize-sibling-calls` 145; m5:
+  `m->rate = rate; nv_mode_update(m); m->rate = rate;` gives the `jsr` shape at 256 bytes against 224, with `m`
+  copied to r9 where the original keeps it in r6, `t` in r5 and `n` in r8), `FUN_0815e600` (`nvma_vmix_hw_init.cc`: store schedule around the kick),
   `FUN_0815e880` (`nvma_ring_wait.cc`: swapped callee-saved registers. Reserve: the cached end reloaded after the
   buffer store, as Ghidra shows it, gives 59, `n`/0x2fc stay swapped in r9/r10). `nvma_ring_wait_fence.cc` returns
   early under `__builtin_expect(..., 1)` and loops `while ((r->fence = r->dev->hw.fence + r->fence_base) < target)`:
@@ -1506,9 +1511,9 @@ flag sweep after it moved none of the first four.
   ts.tv_nsec = (next - sec * 1000) * 1000000;`.
 - Parked: `FUN_08168ba0`/`FUN_08168de0` (`park/nv_spy_listener_ctor.cc`, CNvSpyRequestListenerThread
   constructors: the member-struct init stores are scheduled differently; plain body assignments were worse),
-  `FUN_081608c0` (`park/nvma_ring_term.cc`, 26 of 144: the busy wait is an unrotated `for (;;) { if (!busy)
-  break; wait(); }` in line, not an unlikely `while`; left: the first wait loop's `@(0,r10)` ops load, the busy
-  loop's registers and the reserve arm reloading `put` into r3 and jumping past the loop head's load; Ghidra's
+  `FUN_081608c0` (`park/nvma_ring_term.cc`, 23 of 144: the busy wait is an unrotated `for (;;) { if (!busy)
+  break; wait(); }` in line, not an unlikely `while`; the first wait loop calls through `nvma_ops_obj.wait`
+  (`@(0,rN)`), the second through `nvma_ring_ops_obj.wait`; left: the busy loop's registers and the reserve arm reloading `put` into r3 and jumping past the loop head's load; Ghidra's
   `if (!(put & 15)) goto load; reserve; put = r->put; while (put & 15) {...; load: put = r->put; }`, `while`,
   `for` with a `put` local, and `% 16` forms give 26-109). `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
   0x8169800, LSDA 0x837c5c0) needed `erase` behind an inline helper (compiled before ThreadProc, so nothrow: no
@@ -1670,8 +1675,14 @@ flag sweep after it moved none of the first four.
   (`INvAtapi`, `INvRefCountImpl : virtual INvRefCount`); `AddRef`
   declared before the destructor keeps the vtable, VTT and the `INvRefCountImpl` linkonce dtors (and their LSDAs)
   out. Parked in `park/`: `nvti_atapi_command.cc` (`FUN_0817ca80`, devctlv CAM pass-through:
-  the original shares sp+64 for the iov array and `sense[12]`), `nvti_atapi_wakeup.cc` (`FUN_0817d260`, same shape),
-  `nvti_atapi_disable.cc` (`FUN_0817cf20`: `retry` at sp+16 and 0 held in r13). `FUN_0817d440` (sense analysis,
+  the original shares sp+64 for the iov array and `sense[12]`), `nvti_atapi_wakeup.cc` (`FUN_0817d260`, same shape;
+  declaring `cpt = {0}, sense[18], iov[3], r` in that order gives the 100-byte frame (cpt 0, sense 52, iov 72, r 96);
+  left: the original addresses iov through an sp+64 base not shared with the devctlv argument and zeroes with two
+  registers, r8 and r14), `nvti_atapi_disable.cc` (`FUN_0817cf20`, 14 of 66 left: `struct timespec ts[2]; volatile
+  int retry = 0;` gives ts at 0/8 and retry at 16, `failed = 0` after the `devctl` keeps 0 out of the stack
+  argument; left: 0 and the `nv_trace_print` address swapped between r13 and r14, and GCSE hoisting `&ts[1]` into
+  `mov #8; add r15` (`-fno-gcse` fixes that and breaks the rest); decl orders, `bool`/`char`/`short` failed, expects,
+  `(char *)ts + 8` and separate `t0`/`t1` with an addressed retry ruled out). `FUN_0817d440` (sense analysis,
   818 lines) is untried.
 - `nvti_put_ustr.cc` (`CNvBinarySerializer::PutNvUnicode`) indexes both buffers by the loop counter (`d[i]`, `out
   + 4 + i * 2`) and needs `-fno-force-mem`: with it loop.c reduces both to pointers set up in the preheader, which
@@ -2189,9 +2200,11 @@ flag sweep after it moved none of the first four.
 - `nv_spu_render_yuv.cc` needs `__fpscr_values=0x0837a6b4`. The 144-byte message item (type +0, name +136, val +140)
   at 0x81f1e20 is what the proxy wrappers send. 0x81f1aa0 is hidden inside `FUN_081f19a0.S`.
 - `nv_spu_render_fill_pal.cc` (0x81f18a0/0x81f19a0) declares the converters `__attribute__((const))`.
-- Parked in `park/`: `nv_spu_render_ent.cc` (0x81f1aa0, 46 of 432 with `-fno-optimize-sibling-calls` and the
-  stores `last, h, w, used, stride`: `s->mode` loaded after the stores; read into a local before the `used` byte
-  store it changes the size (416), after it nothing).
+- Parked in `park/`: `nv_spu_render_ent.cc` (0x81f1aa0, 85 of 432 by count with the same size: the original
+  sibcalls, so the draft lost `-fno-optimize-sibling-calls` (46 with it, but the tails are wrong). Left: the head
+  store schedule (all 24 orders of the four stores give 85-86) and the original crossjumping its two sibcall tails
+  (the second loads the target into r1 and branches into the first's `mov r9,r4 ... jmp @r1`; ours has two
+  epilogues with the address in r3). `s->mode` read into a local before the `used` byte store changes the size).
 - Parked `park/nv_spu_colcon.cc` (0x81f0ca0, the CHG_COLCON renderer `nv_spu_render_ent` calls through 0x344fc and
   0x34500): flow and call arguments match, 336 of 368 halfwords differ from +0x2. loop.c hoists `e + 20` out of the
   outer loop into a spilled pseudo, so the frame is 28 bytes against 24 and `e`, `r` and `y` sit one register off
@@ -2721,10 +2734,10 @@ flag sweep after it moved none of the first four.
   The `std::basic_string<unsigned short>` wrappers include the SDK C++ headers and bind `_S_empty_rep_storage` to
   `d_083807e8` and `_Rep::_M_destroy` to `FUN_08063618` through explicit specializations plus `.set`, so no
   `.gnu.linkonce.b` copy is emitted.
-- Parked in `park/`: `nv_conn_link_call.cc` (call 0x8232c20 with
-  `-finline-functions`: `err` in r11 vs r0; appended to `nv_conn_link.cc` with that flag the other three stay
-  identical and the call scores 205 of 256: the inlined send's failure path follows its test in the original and the
-  success path in ours), `nv_ustr_lookup_vec.cc` (0x8238aa0, 167 of 752:
+- `nv_conn_link_call.cc` inlines `static inline` copies of attach and send; its send tests
+  `gw_failed(wait_write(...))` where the out-of-line send in `nv_conn_link.cc` needs `< 0` (each form puts the
+  other's failure block on the wrong side), and the first send's result is only tested, not kept in `err`.
+- Parked in `park/`: `nv_ustr_lookup_vec.cc` (0x8238aa0, 167 of 752:
   all three parameters `T *const` fix the prologue store order; left, the inlined string destructor after the
   `gx_fallback` return renames one step up from its first chain on (the `__gthread_active_p` flag in r6/r7/r11
   where the original has r5/r6/r7), every earlier pick matching, and `void`/`int` callee returns don't help).

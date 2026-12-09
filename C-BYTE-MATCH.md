@@ -2369,7 +2369,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   set after the preceding call (`int rn = rlen + 20;`) it is computed earlier, which reorders the setup and frees
   the register of a dead argument local for the call address (io-media-nvidia `dsp_ipc_send.cc`, 49 to 0). A
   `-fno-*` flag in a draft's cflags can hide the original's shape: `-fno-strength-reduce` dropped the `dt` count
-  and pointer givs that `nv_crc_init.cc` needs.
+  and pointer givs that `nv_crc_init.cc` needs. A stale `-fno-optimize-sibling-calls` hides the `jmp @r1` tails of
+  an original that sibcalls (`nv_spu_render_ent.cc`); check the neighbours before trusting a draft's flags.
+- **A body that repeats an earlier function of its TU, calls to the later ones**: the original inlined the earlier
+  functions (GCC inlines a function defined above its caller). When one test spelling can't match both the
+  out-of-line copy and the inlined one (`x < 0` against `gw_failed(x)` put the failure block on opposite sides),
+  give the caller its own TU with `static inline` copies (io-media-nvidia `nv_conn_link_call.cc`).
+- **An `err = 0` held in a callee-saved register across calls**: the first call's result is only tested (`if
+  (failed(f()))`), not stored in `err`, so the initial 0 stays live across the calls.
+- **A constant the original holds in a callee-saved register, ours stores straight into a stack argument**: a
+  `flag = 0` written before the call is cse'd into the argument; written after it (sched2 still moves it above the
+  `jsr`), loop.c hoists the 0 into its own register (`nvti_atapi_disable.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

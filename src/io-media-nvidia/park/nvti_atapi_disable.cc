@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-regmove */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c open=0x08045d38 close=0x08045e10 devctl=0x08045690 usleep=0x080451f8 clock_gettime=0x08044fac puts=0x080452ac */
 extern "C" {
 struct timespec {
@@ -35,8 +35,8 @@ static inline nv_trace *nv_trace_get(void)
         nv_trace *t = &nv_trace_obj;
         t->x0 = 1;
         t->x4 = 0;
-        t->size = 0x2000;
         t->level = 3;
+        t->size = 0x2000;
         t->buf = (char *)_Znaj(0x2000);
         nv_trace_guard = 1;
         atexit(nvti_atapi_trace_tcf);
@@ -76,15 +76,15 @@ struct NvtiAtapiQnx {
 
 int NvtiAtapiQnx::Disable()
 {
-    struct timespec t0, t1;
+    struct timespec ts[2];
     volatile int retry = 0;
     int failed;
 
-    if (clock_gettime(0, &t0) == -1)
+    if (clock_gettime(0, &ts[0]) == -1)
         puts(s_atapi_clk_start);
     do {
-        failed = 0;
         int r = devctl(fd, 0x1000, 0, 0, 0);
+        failed = 0;
         if (r != 0) {
             nv_trace_print(nv_trace_get(), 1, s_atapi_decrypt_disable_failed, r);
             failed = 1;
@@ -96,9 +96,9 @@ int NvtiAtapiQnx::Disable()
                 nv_trace_print(nv_trace_get(), 1, s_atapi_open_retry, path, retry);
             retry++;
         }
-        if (clock_gettime(0, &t1) == -1)
+        if (clock_gettime(0, &ts[1]) == -1)
             puts(s_atapi_clk_stop);
-        if (t1.tv_sec - t0.tv_sec > retry_timeout) {
+        if (ts[1].tv_sec - ts[0].tv_sec > retry_timeout) {
             status = 0;
             return 0x8000000a;
         }
