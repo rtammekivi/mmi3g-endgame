@@ -124,6 +124,9 @@ static int sGCFRouter_FindChannel(GCFRouterData *r, void *channel, GCFRouterNode
     return ret;
 }
 
+int sGCFRouter_FindChannelPub(GCFRouterData *r, void *channel, GCFRouterNode **found)
+    __attribute__((alias("sGCFRouter_FindChannel")));
+
 static int sGCFRouter_CheckIf(void **fn)
 {
     int ret = 0;
