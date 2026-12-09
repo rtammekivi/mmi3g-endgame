@@ -378,6 +378,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   declared after the other locals and tested as `b + s`. A struct pointer the original keeps in r0 for
   `@(4,r0)` loads, where ours folds the field into the parent's offset, is a hard-register local
   `register struct dev_hdr *p __asm__("r0") = &msg->h;` (io-media-nvidia `graph_devctl.c` set handlers).
+- **Indexed byte store kept as `@(r0,base)` (3.4)**: `((unsigned char *)f)[57 - n]` folds to `(f - n) + 57`
+  (`sub; add #57; mov.b @rN`) where the original has `neg; add #57,r0; mov.b @(r0,r10)`. A
+  `static inline unsigned char *at(void *f, int i) { return (unsigned char *)f + i; }` keeps the index whole
+  (PSSBSSProcess bt_muxSend).
 - **Blocking `R0_REGS` so `b`/`i` take `r3`/`r2` and a hoisted constant takes `r7` (2.95 SH-4)**: in indexed byte
   loops (`mov.b @(r0, rN)`), both base `b` and index `i` get `pref R0_REGS`; when the loaded byte is narrowed to
   `GENERAL_REGS` (`(unsigned char)b[i] == ' '`, local-allocated to `r1`), whichever of `b`/`i` allocates first takes

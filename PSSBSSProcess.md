@@ -312,6 +312,9 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   aligned; with `-fno-delete-null-pointer-checks --param max-cse-path-length=12` 25 (raw 316;
   out/wip/unpark-pss-a20/PB_GcfMsgMgr_Call_GetPhonebookCB.c, test after the profile check). Left: the original keeps
   `&sortId` in r12 for the JAPAN/CHINA/KOREA stores and spills `ret` to @32; ours puts `ret` in r12 (frame 32, not 36).
+  Round a21, read from the original: `ret` starts at 5, `from = start - 1; to = end - 1;` swapped when `start >
+  end`, `start` spills to @16 and `end` sits in r13, EUROPE stores through `@(8,r14)` from the `to` reload, and
+  there is no `sortId == 0` test. Written that way it is worse (42 with the a20 flags, 110 with the `ret = 5` start).
 - sPhonebook_DAPhonebookEntry_EvntCB (0805e5b8, C in out/wip/pss-low8): crossjump goes the other way; the original
   keeps the `m == 0` `ret = 1` block inline and the status==2 path jumps into it, ours the reverse. `goto`, nesting
   under `status != 2`, wrapping in `if (m != 0)` and `return 1` tried.
@@ -717,6 +720,10 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
 - sdp_reqValid (081fa680): first draft at 212 lines. `p`/`len` sit in r10/r11 (ours swaps them), the failure exits
   share one `bra; mov #0,r0` block, and the original stores the attribute byte count into the same stack slot as the
   data-element header length. Draft in out/wip/sdp_reqValid.c; the cse flags reach 196 of its halfwords at best.
+  Round a21: 51 aligned with `-fno-if-conversion` (out/wip/unpark-pss-a21/sdp_reqValid.c): if/else `n = len - 3` /
+  `len - 2`, an asm use of `p` after case 6's `sdp_deLen`, and the tail `if (len < off) return 0; switch (mode)
+  ...; return 1;`. Left: case 4's `p + 6` is cse'd into r8 where the original adds 6 twice, case 6 keeps `p + off`
+  in r9 and recomputes `+ 2`, and case 2's success `bf.s tail; add #2,r8` layout.
 - bt_muxSend (081f6a28): header written backwards with `((u8 *)f)[57 - n--]`, the original keeps `m` in r11, `dlci` in
   r9 and the frame in r10 where ours swaps them (r10/r11/r9), and its block layout differs after the length bytes.
   Declaration orders, `n` as ternary or `(len > 127) + 3`, and a `void *` frame parameter did not change it;
@@ -726,6 +733,13 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Retry: the draft in out/wip/pss-bt2 is 196 plain, 149 with the cse flags; the asm-block search reaches 141 (an
   `n` block after the length bytes) or 144 (`"+r"` on `dlci` at the top, which moves the frame to r9 but not to r10),
   so the if/else-arm shape is still the thing to rebuild.
+  Round a21: 2 aligned lines (raw 4; out/wip/unpark-pss-a21/bt_muxSend.c, plain `-Os -fno-gcse`). Stores go
+  through `static inline unsigned char *at(void *f, int i)` (fold turns `B(f)[57 - n]` into `(f - n) + 57`), the
+  start is `c = 0; n = f->len > 127 ? 4 : 3;`, `len = f->len` is read once with the high-byte arm's `len << 1` and
+  the else arm's `| 1` byte reading `f->len` again (keeps the `mov.w @r1,r3; extu.w r3,r2` pair). Left: the join
+  after the length arms is `f->hlen = hl` then the crossjumped last byte store, ours the byte store first. The last
+  byte through a merged `v`/`i` local, `len` reused for it, `f->hlen` in each arm, a `hdr[]` field (MEM_EXPR alias),
+  `-fno-if-conversion2`/`-fno-reorder-blocks`/`-fno-thread-jumps` tried.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
