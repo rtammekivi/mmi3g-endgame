@@ -1960,6 +1960,11 @@ flip a whole chain together once one link moves.
 - **A `bf` whose slot ours leaves to an annulled fall-through insn** (`bf; add #-8,r15` against the original's `bf.s;
   mov r10,r5`) can be ce1 hoisting the `return 1` arm's constant: `-fno-if-conversion` keeps that block apart and dbr
   then fills the slot like the original (Unidb_GetTable). Annul-true fills show as a plain `bf` with the insn after it.
+- **A return constant the original sets between the compare and the branch** (`cmp/pz r0; bf.s fail; mov #0,r0`
+  falling into the epilogue, where ours annuls the slot): ce3's IF-CASE-1 hoists a one-insn THEN block above the
+  branch only when that block ends in a jump, not when it falls into the epilogue. Put another return after it in the
+  source so the `return 0` block jumps: `if (t != 0) { ...; return 0; } return 4;` instead of an early `if (t == 0)
+  return 4;` (fbusl2cTransport_Close; the `return 4` then hoists by IF-CASE-2).
 - **Address-taken locals in the wrong slots (GCC 3.4)**: scalars whose address is taken get ADDRESSOF pseudos, and
   purge_addressof hands out their slots, lowest first, in the insn order of the first place each address escapes
   (a copy into a pointer, a call argument); stores to the local itself don't count. Call arguments are expanded

@@ -357,24 +357,13 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   (`mov.w 0x154,r0`, `add #-36,r0`, `mov.w 0x12c,r0`) and `sysCallHdr` as `+124` then `@(28)`, which looks like
   addresses formed after expand (reload), not legitimized at expand into ours' shared 0xfc base. A block-local
   `inst`, direct `ctx->inst->opp` arguments, `may_alias`/`long` fields and a `volatile` opp don't change it.
-- fbusl2cTransport_Close (080c19c4, 31 halfwords) and fbusTransport_Close (080c2820, same body at 0x58/0x364/0x8e0): the
-  original sets `ret = 4` in a delay slot, then branches over an out-of-line `return 3` block that the failing close
-  call jumps back to. Early returns, a single `ret`, nested ifs and a `for (;;)` with breaks all lay it out straight.
-  `for (;;)`, `while (1)`, `do while (1)`, `while (state != 99)`, `do while (0)`, a goto layout and the call inside a
-  `while` condition do not give the out-of-line `return 3` block after the `bra`. Neither do a `fail: return 3;`
-  label placed before the body (`goto start; fail: ...; start:`) nor a `switch (0)` case holding it (31-41).
-  Round a20 (out/wip/unpark-pss-a20/fbusl2cTransport_Close.c): it is a rotated loop. `ret = 3; while (({
-  FbusPhonet_Check(...); if (t->state <= 1) return ret; t->state = 2; _dss_io_close(t->fd) < 0; })) return ret;
-  return 0;` with `-fno-if-conversion` is one halfword off: ours annuls the `bf` where the original has `bf.s` with
-  `mov #0,r0` in its slot. Without `-fno-if-conversion`, and with `-fno-crossjumping` or `-fno-loop-optimize`, it is
-  laid out straight again.
-  Round a21 (variants in out/wip/unpark-pss-a21/fbusl2cTransport_Close-variants.c): ours fills the slot as an
-  annul-true `mov #0,r0` because dbr's `mark_target_live_regs` on the `bra; mov #3,r0` target counts r0 live (the
-  set in a filled delay slot is not seen), so the original's `mov #0,r0` sat before the branch (backward fill): `ret
-  = 0` after the compare and before the jump, in r0. A pinned `register int r __asm__("r0")` with `r = 0` before
-  the test and `{ r = 3; break; }` gets the slot (9 halfwords: the close result is copied to r1, and the early
-  `return 3` merges into the loop body). `ret = 0` after the call (ret lands in r1), an empty then-arm, `if (c >=
-  0) ret = 0`, `ret = c >= 0 ? 0 : ret` and a barrier before `return` don't.
+- fbusTransport_Close (080c2820, draft out/wip/unpark-pss-a22/fbusTransport_Close.c): the body of the matched
+  fbusl2cTransport_Close (`if (t != 0) { ret = 3; while (({ ... })) return ret; return 0; } return 4;`) at
+  0x58/0x364/0x8e0. Left: the original copies `t` into r8 in the `bra` slot after the null test (`bra; mov r4,r8`)
+  and loads 0x364 before the Check address; ours copies it in the prologue. The parameter's pseudo is the loop's
+  `t` in ours (cse2 makes the older `p` canonical for a `t = p` copy, so the copy goes); a block-local `t = p`, `for
+  (t = p; ...)`, an inline helper taking `t`, `void *` and the cse flags keep it in the prologue. A pinned `register
+  ... __asm__("r8")` copy or a `"+r"` laundered one moves it to the slot but breaks the loop body (25-31).
 - fbusTransport_Process (080c2e68, draft out/wip/fbusTransport_Process.c; fbusl2cTransport_Process at 080c2008 is its
   sibling, not started): MsgQ_Get, a switch on the message type, then a switch on `state` (3..7) with the
   `GPhoneTimer_Pending(x6c)` timeout tail shared by three paths. The inner `switch (state)` of message 2 needs
