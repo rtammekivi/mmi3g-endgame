@@ -239,6 +239,7 @@ object gcflexer .text 0000876c 00008c70
 object gcfrouter .text 00008c70 00009034
 object memmgr_release .text 00009288 00009310
 object notify_one .text 00009310 000093c0
+object memmgr_alloc .text 000093c0 00009478
 object router_sendmsgbuf .text 00009478 00009504
 object chan_notifyall .text 00009504 00009580
 object router_sendbuilt .text 0000978c 0000982c
