@@ -132,5 +132,15 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   with the same `$GCC_3_4_4_SJLJ` flags and SJLJ model, and `layout/srv-drvflsh.cobjects` gives no unit its own flags.
   No source shape found keeps a zero register live past `ret`'s read, so the swap likely needs a compiler-side
   difference that does not show in the other functions.
+  Round after that, plain `ret` (no `(void)&ret`): the zero reaches `command` along cse1's path from the entry,
+  which skips the inlined `c_str()` null block. A label between `ret = 0` and `command = 0` that keeps a use through
+  cse1 starts a new cse block and gives the firmware's `mov #0`: a `__builtin_constant_p(fileCRC)` goto around
+  `open()` (purged only after gcse), or a backward `goto` to before `open()` or before the `command` decl whose
+  `bool again = false` test cse folds in the later block. Every such split recomputes `file`'s address
+  (`r15+0x23c`) in the second block and spills it: frame `0x31c` against `0x318`, 2218-2272 halfwords. A forward `goto`
+  that cse folds in the same block (`if (ret != eUpdateRunning)`) changes nothing: cse runs on past a label whose
+  uses drop to 0. Also no change: five `c_str()` shapes (`if`/`?:`, either order, a local copy), empty
+  `do {} while (0)` and unused labels (removed before cse). `ret`'s last use is the `r0` copy after the unregister
+  call and every path stops at the `opened` join label, so `ret` is canonical whenever it joins the zero class.
 - `CHBMediaDrivePanaYGFD63790::updateWithNewMechanism` (0x0805a154): the same function, the same draft and the same
   swap left.

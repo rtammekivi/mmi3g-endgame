@@ -943,6 +943,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   user `int z = 0;` declared first whose last use comes after every other zero's keeps the canonical; it is set once,
   so reload rematerialises `mov #0`. Under `-fno-strict-aliasing` types never separate a spill-slot load from a
   frame store: only MEM_EXPRs do, and a spill slot has one only for a decl's own pseudo (srv-drvflsh.md).
+  A new cse block also gives the fresh zero, but only a label whose jump survives the block ends it: cse goes on
+  past a label whose uses it folded to 0. A backward `goto` folded in the later block leaves no code, but values
+  cse shared across the split (a frame address) get a second pseudo.
 - **Size gap**: count mnemonics, `mov #imm` values and `jsr`/`bsrf` sites on both sides before looking for missing
   source. Extra `mov #104,r0`-style immediates are `@(r0,r14)` frame accesses past 60 (allocation); fewer call
   sites with the same callees are crossjumped tails (libpdiparser.md, `PDI_ParseLines`).
