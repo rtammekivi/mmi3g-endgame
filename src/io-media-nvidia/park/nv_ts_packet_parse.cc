@@ -44,7 +44,7 @@ struct CNvTransportPacket {
     const unsigned char *payload;
 };
 
-int CNvTransportPacket::Parse(const unsigned char * const buf, unsigned n)
+int CNvTransportPacket::Parse(const unsigned char *buf, unsigned n)
 {
     clear();
     CNvBitReader br(buf, n);
