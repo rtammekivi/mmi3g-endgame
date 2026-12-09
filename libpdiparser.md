@@ -254,6 +254,8 @@
   as in the original. `r` shares `r3` with `wait` (they never overlap), so `wait` keeps it; in the original `wait`
   is spilled, `n` has `r7` and `nl` shares `r3` with `r`. `r = 0` earlier (before `lines = 0`, before or at the
   top of the `wait == 0` block) or an initializer on `r` scores lower.
+  Now 3050: `Utf8Clean` tests `if (text != NULL) if (len != NULL)` (the original's two `bt.s`; `&&` gave `negc`)
+  with `bad` declared before `count`. Left there: the `len` pointer and the `count` zero swap `r10`/`r13`.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

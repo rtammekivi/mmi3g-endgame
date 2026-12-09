@@ -2643,11 +2643,11 @@ static __inline__ void PDI_Decode(PDIContext *ctx, char *dst, int size, char *sr
 static __inline__ void PDI_Utf8Clean(char *text, int *len)
 {
     unsigned int n = StarRec_PAL_strlen(text);
+    int bad = 0;
     unsigned int count = 0;
     unsigned int i;
-    int bad = 0;
 
-    if (text != NULL && len != NULL) {
+    if (text != NULL) if (len != NULL) {
         *len = n;
         if (PDI_Utf8IsValid(text) == 0) {
             for (i = 0; n > i; i++) {
