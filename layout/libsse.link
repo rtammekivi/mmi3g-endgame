@@ -70,6 +70,7 @@ object field_ptr_190 .text 0002a170 0002a1a0
 object field_ptr_5c .text 0002a420 0002a44c
 object field_ptr_21c .text 0002b408 0002b438
 object field_ptr_2c .text 0002e4b4 0002e4e0
+object release_tree .text 0002e654 0002e6e8
 object field_ptr_168 .text 0002f7c8 0002f7f8
 object vec_mag2 .text 00030a24 00030a74
 object vec_mag2_acc .text 00030a74 00030ac8
@@ -79,6 +80,7 @@ object fill_float .text 00030d40 00030d64
 object complex_scale .text 00030d64 00030dc0
 object vec_sum .text 00030e4c 00030e94
 object fill_one .text 00030e94 00030eb4
+object pool_init .text 00030f80 00030fec
 object get_word .text 00031044 00031060
 object slot_free .text 00031428 0003147c .bss 0003edc0 0003eec0
 object mask_b .text 000316a8 000316e8
