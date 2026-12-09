@@ -927,6 +927,7 @@
 0809d588 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushStartCB.c
 0809d750 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Event_BssOppServerPushDataCB.c
 0809dae0 src/PSSBSSProcess/VCardDyn_GcfMsgMgr_Call_CloseCB.c
+0809dde0 src/PSSBSSProcess/sVCardDyn_PDIParser_PropertyCallback.c
 0809e7d8 src/PSSBSSProcess/VCardDyn_DASetEventDestination_Call.c
 0809e920 src/PSSBSSProcess/sVCardDyn_DASetEventDest_callDataCompFunc.c
 0809e97c src/PSSBSSProcess/sVCardDyn_DASetEventDest_respDataDecompFunc.c

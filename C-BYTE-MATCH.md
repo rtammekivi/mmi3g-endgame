@@ -781,6 +781,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   Identical `ret = 1;` arms of a spilled `ret` that crossjump in ours but stay apart in the original (stores
   through r0 and r1 in turn) are the same case: with only r1 in the spill set every arm's reload is the same
   insn. The `"=z"` dummy before the `return` gives the rotation (DA_vcExport_Encode_strcat, 9 to 0).
+  A spilled `ret` whose `= 0` init the original stores through a reload register (`mov #0,r0; mov.l r0,@(12,r14)`)
+  where ours stores another local's zero register (`mov.l r9,@(12,r14)`, cse found `data = 0` first) is declared
+  before the other zero-initialised locals; that also restarts the rotation the later `ret = 2` arms follow
+  (sVCardDyn_PDIParser_PropertyCallback).
+- **Small leftovers of a long Ghidra draft** (sVCardDyn_PDIParser_PropertyCallback, 117 to 0):
+  - Decode every jump-table entry and compare its body's string literals with the draft's case: a generated
+    switch can drop a case, which then goes to `default` and moves every later body and the pool.
+  - A loop index the original copies to another callee-saved register after the loop (`mov r8,r12`, then `r8`
+    reused by the next loop) is a copy into its own local (`np = j;`) read later instead of the index.
+  - The call address of a call whose result is ignored in `r0` where ours has `r1`: the callee returns a value
+    (`char *sVCardDyn_ToUpper`, not `void`).
+  - A conditional branch that takes its delay slot from the target (`bt.s out` with out's `tst r9,r9`, entering
+    at out + 2) where ours takes the fallthrough insn: the original wrote the shared tail in both arms (`if (ret
+    != 0) { Info; Disconnect; } else { ...; if (flags & 4) { Disconnect; } }`) and crossjumping merged them.
 - **Shared tail of two arms at `-O`**: GCC 3.3 crossjumps at `-O` too. Code jumping from one arm straight into the
   middle of the other's test (the `none` arm into `t->context != 0`, skipping `c->vgContext`), or one call reached
   from two arms that each loaded its function pointer, is the full test or call written in both arms
