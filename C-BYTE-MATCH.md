@@ -229,6 +229,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   joins the crossjumped tail and dbr steals it.
 - **A loop's return block**: loop.c moves a loop exit's `return` block to the last barrier before the target label,
   so for it to land after an arm, that arm must end in a jump (an early `return ret`, btlink_devctl).
+- **A moved exit block also moves reloads**: the block's reloads (SjLj code reloads `this` for every store) run
+  where loop.c put it in the insn chain, so it turns reload's round-robin for the code after that barrier even when
+  the final layout is identical; a block right before the loop puts the first reload after it in r0 instead of r3.
+  `-fno-loop-optimize` with that block matching confirms it. Reach the exit through a label so nothing moves:
+  `if (!failed(r)) goto keys;` and `continue; keys: x = 1; break;` at the loop end, or the exit as the else arm,
+  `if (a || b) { ... } else { x = 1; break; }` (io-media-nvidia `nv_file_dvd_auth_open.cc`, 330 to 113).
 - **Volatile globals**: a byte the original stores early and whose `bra` delay slot gets the next block's load instead (dbr skips a volatile store) is a `volatile` object: obex_connected's `*(volatile unsigned char *)&obex_btState = ev;`. A dead store the original keeps (`o->mapped = 0;` before `o->mapped = 1;`) with the other field stores between them in source order is a struct of `volatile` fields (`nvma_rm_heap_create.cc`).
 - **Byte stores sunk below independent insns**: a header byte store (`f[1] = len + 2`) the original issues late,
   after the next field's address and the following test, where ours issues it right away, is a store through a

@@ -33,15 +33,23 @@ extern "C" void *_Znaj(unsigned int n);
 void fq_trace_print(fq_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
 void fq_trace_tcf(void) __asm__("FUN_08197ce0");
 
+struct fq_place {
+};
+inline void *operator new(unsigned int, void *p, fq_place) { return p; }
+
+struct NvTraceInit {
+    int x0;
+    int x4;
+    int level;
+    const int size;
+    char *buf;
+    NvTraceInit() : x0(1), x4(0), level(3), size(0x2000), buf(new char[0x2000]) {}
+};
+
 static inline fq_trace *fq_trace_get(void)
 {
     if (__builtin_expect(fq_trace_guard == 0, 0)) {
-        fq_trace *t = &fq_trace_obj;
-        t->x0 = 1;
-        t->x4 = 0;
-        t->level = 3;
-        t->size = 0x2000;
-        t->buf = (char *)_Znaj(0x2000);
+        new (&fq_trace_obj, fq_place()) NvTraceInit;
         fq_trace_guard = 1;
         atexit(fq_trace_tcf);
     }
@@ -120,7 +128,7 @@ template <class T> struct NvPtr {
 
 struct DvdCss {
     virtual int Open(int a, const char *path) = 0;
-    virtual void Close() = 0;
+    virtual int Close() = 0;
     virtual int Auth(unsigned char layer, int x) = 0;
     virtual void m3() = 0;
     virtual int IsProtected() = 0;
@@ -212,13 +220,10 @@ int CFileDvd::Open(const char *path, unsigned char layer, int x)
             }
         } else {
             r = m_css->Auth(layer, x);
-            if (FQ_FAILED(r)) {
-            } else {
+            if (!FQ_FAILED(r)) {
                 r = m_css->GetKeys();
-                if (!FQ_FAILED(r)) {
-                    m_x1c = 1;
-                    break;
-                }
+                if (!FQ_FAILED(r))
+                    goto keys;
             }
             if (!m_css->CanRetry())
                 return r;
@@ -229,6 +234,10 @@ int CFileDvd::Open(const char *path, unsigned char layer, int x)
         if ((unsigned)(t1.tv_sec - t0.tv_sec) > timeout)
             return 0x8000000a;
         fq_trace_print(fq_trace_get(), 1, s_retrying);
+        continue;
+    keys:
+        m_x1c = 1;
+        break;
     }
     m_x14->SetCss(m_x1c);
     r = m_udf.ReadVds(&m_info);
