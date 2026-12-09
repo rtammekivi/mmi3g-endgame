@@ -518,7 +518,7 @@ it scored nothing; it was not started this round.
   stores the spilled flags from a reload register, `msg` from pbData's register); EvtMode's type-1 free/`msg = 0`
   is crossjumped into case 8's failure copy in the original, ours reuses `&msg` and the receive result's zero so
   it stays separate. Inlining ProcessDownload into the case by hand is worse.
-- **Hard-parked.** Rounds pss-low10, a12, a16, a17, a19, a28, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43, a44. DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB (0804a364, C in out/wip/pss-low10, both helpers inlined): the
+- **Hard-parked.** Rounds pss-low10, a12, a16, a17, a19, a28, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43, a44, hp4. DmlMgr_GcfMsgMgr_SysCallRegisterDmlServiceCB (0804a364, C in out/wip/pss-low10, both helpers inlined): the
   vendor-table helper matches (non-`const` table); in sDmlMgr_InsertDmlService the original spills `ret` to the frame
   and keeps `freeSvc` in r12, ours the reverse (`ret` 10 uses over 306 insns, `freeSvc` 5 over 106). `(ret == 1) & (k
   < 8)` is closer than `ret & ...`; `long`, `const` parameters, a late `ret = 0`, the body written into the caller and
@@ -543,40 +543,13 @@ it scored nothing; it was not started this round.
   needs about 4 more insns of life or both of them one fewer. Merging the two returns, `return 0` at `m == 0`, `if
   (ret)`, `ret = 0` as a statement, swapped `k`/`freeSvc` or `i`/`free` inits, a `for` form, and a separate
   `found`/`ok` variable for either loop (copied back to `ret`) don't get there.
-- **Hard-parked.** Rounds a19, a20, a21, a41, a42, a43. PB_GcfMsgMgr_Call_GetPhonebookCB (08055794, C in out/wip/pss-low8, sPhonebook_GetPhonebook and
-  sPhonebook_GetSortId inlined): the original keeps `sortId` in a frame slot (@8, written through `&sortId` in r12
-  for JAPAN/CHINA/KOREA, so the frame is 36 bytes) and spills GetSortId's `ret` (@32); ours turns `sortId` back
-  into a register, drops the EUROPE store and puts `ret` in r12. A pointer local, a `const` parameter, a
-  `sortId == 0` test and an `int[1]` tried.
-  Round a19: `volatile int sortId` (and a `volatile int *` helper parameter) keeps it in the frame and takes aligned
-  lines from 79 to 54 (raw 305; out/wip/unpark-pss-a19/PB_GcfMsgMgr_Call_GetPhonebookCB-volatile.c), but stores it
-  at @4 directly where the original goes through `&sortId` (r12 = frame + 8) and still keeps GetSortId's `ret` in a
-  register (the original spills it to @32 and reloads it). `sortId[1]`, a `noinline` GetSortId and the call in the
-  `if` change nothing.
-  Round a20: a `sortId == 0` pointer test in the inlined GetSortId keeps `sortId` at @8 without `volatile`: 38
-  aligned; with `-fno-delete-null-pointer-checks --param max-cse-path-length=12` 25 (raw 316;
-  out/wip/unpark-pss-a20/PB_GcfMsgMgr_Call_GetPhonebookCB.c, test after the profile check). Left: the original keeps
-  `&sortId` in r12 for the JAPAN/CHINA/KOREA stores and spills `ret` to @32; ours puts `ret` in r12 (frame 32, not 36).
-  Round a21, read from the original: `ret` starts at 5, `from = start - 1; to = end - 1;` swapped when `start >
-  end`, `start` spills to @16 and `end` sits in r13, EUROPE stores through `@(8,r14)` from the `to` reload, and
-  there is no `sortId == 0` test. Written that way it is worse (42 with the a20 flags, 110 with the `ret = 5` start).
-  Round a41 (out/wip/unpark-pss-a41/gp): the r12 is the inline's `int *sortId` parameter pseudo. A store through it
-  keeps `mem(ptr)` when no cse path from the pointer's set reaches it, and the three stores, alike after reload,
-  crossjump into the one `mov.l r1,@r12`; the EUROPE store is on the path and folds to `@(8,r14)`. Ours folds all
-  four: cse1 where the path reaches, cse2 (`.18.cse2`) the rest, after which the pointer has one use left and its
-  set moves to it. The plain chain (`if (profile == 0) ... else if (europe) *sortId = 0; else if (japan) *sortId = 1;
-  ...`) with an `else if (sortId == 0) ret = 5;` arm after EUROPE (`s7.c`) is 195 raw / 10 aligned (from 247/14):
-  cse1 folds that test and leaves JAPAN-KOREA on `mem(ptr)` exactly like the original, but the fold shortens cse2's
-  path and cse2 folds them. With `-fno-rerun-cse-after-loop` the pointer survives (`v1/v001.c`, frame 40: `pb` then
-  spills too, and EUROPE's strcmp address is its own load where the original shares r11); the test after JAPAN
-  with that flag is 37 raw (`v1/v018.c`). So the original has a jump cse1 cannot fold and cse2 can (or that only
-  later passes remove) before the JAPAN arm. Not found: test positions before/after each arm, `||` with the profile
-  test, an early `return 5`, a shared `*sortId = id` after the chain (frame 32), path lengths 2-20.
-  Round a42 (out/wip/unpark-pss-a42/gp, gen.py and gen2.py on s7.c): three candidates for that jump don't fit. A test
-  of a dummy local read through an inline (`*p` with `p = &z`) is folded by cse1 (addressof memory survives the
-  strcmp calls; 273-286 raw). Comparing two frame addresses (`sortId == (int *)&params` through an extra inline
-  parameter, at each arm) gives frame 32 (250-257). `__builtin_constant_p` is folded to 0 by cse1 itself when gcse
-  is off (cse.c `CONSTANT_P_RTX`).
+  Round hp4 (out/wip/unpark-hp4/dm2.c, 5 aligned from d1.c's 44): `__asm__ ("" : : "r" (freeSvc));` right after the
+  service loop (no other spot of 34, nor `"+r"`, nor `k`/`i`) tips the priorities: `ret` spills, `freeSvc` gets r12.
+  Being volatile, the asm flushes cse's table, so the loop-bottom `mov #7,r3` is no longer reused by `freeSvc < 8`;
+  `s7 = 7; k <= s7` with `register unsigned int s7 __asm__ ("r3")` restores the bottom test's r3 but `freeSvc <=
+  s7` (pinned or not) puts `ret` back in r13. Left: that 7, the `m == 0` exit jumping past the `ret` reload where
+  the original reloads it in the `bra` slot (a single-exit chain, `m != 0` nesting or an asm on `ret` there flips
+  `ret` back to r13), and the new-entry `ret = 1` store taking r0 instead of r2.
 - **Hard-parked.** Rounds pss-low9, a5, a10, a16, a17, a19, a28, a29, a30, a31, a35, a36, a37, a38, a39, a40, a43. VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours
@@ -811,7 +784,7 @@ it scored nothing; it was not started this round.
   Round a37: out/wip/unpark-pss-a37/hev holds the draft with a `btstack.h` that has the diff applied to the current
   header (copy it to a `d/` beside lt.py to score): 369 raw, 86 aligned, off from the entry (ours keeps `q` in r2
   and builds `q + 2` in r10 where the original has r3 and r11). Not worked further.
-- **Hard-parked.** Rounds a30, a36, a37, a39, a40, a41, a42, a43. sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
+- **Hard-parked.** Rounds a30, a36, a37, a39, a40, a41, a42, a43, hp4. sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
   in r9; `if (c) goto yes; goto no;` with shared `yes`/`no` returns keeps the nil/UUID/text tests branchy (plain
   `return 1/0` pairs become `movt`/`subc` store-flags; the original has none). Left: the original returns straight
   into the epilogue with `r0` in delay slots (`bt.s; mov #0,r0; bra; mov #1,r0`) and gives the loop's `return 0`
@@ -860,6 +833,12 @@ it scored nothing; it was not started this round.
   with every early exit a `goto out` keeps `ret` in r12 across the calls (92-140). In the original every `return
   1` is its own `mov #1,r0; bra` copy (the three dispatch leaves, case 0x08/0x10, the loop exit) while the three
   bool-returning cases share a crossjumped tail, so the crossjump limit and the per-copy labels both matter.
+  Round hp4 (out/wip/unpark-hp4/sd): the original's tail before dbr reads as `L31: bf no; bra yes; no: r0 = 0; bra
+  L1; yes: r0 = 1; L1:`, with the loop's `return 0` crossjumped into `no` (its `bra` filled from the target because
+  dbr's redirect of the `bf` put a label after `mov #0,r0`); ours is `bt yes` falling into its own `no` copy, with
+  the loop's `return 0` a second block. The loop exit as `return 0`/`goto no`, both arms of case 0x08 and case
+  0x20 inverted, `no`/`yes` order and the trailing `goto yes`, each with crossjump edges 5, 6, 8 and the default
+  (96 builds) stay at 9 halfwords.
 - **Hard-parked.** Rounds a10, a16, a17, a19, a27, a28, a29, a30, a31, a38, a39, a40, a43. bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
@@ -927,7 +906,7 @@ it scored nothing; it was not started this round.
   Mds_Dec81's last store moves it (33 to 30).
   Retry (unpark-pss-b37): greedy asm uses, adjacent non-call swaps and asm-use drops over all four functions find
   the same 30 and nothing below it.
-- **Hard-parked.** Rounds b20, b23, b24. SieHfp_UrcCpin (08189f54, C in out/wip/unpark-pss-b20/SieHfp_UrcCpin.c): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
+- **Hard-parked.** Rounds b20, b23, b24, hp4. SieHfp_UrcCpin (08189f54, C in out/wip/unpark-pss-b20/SieHfp_UrcCpin.c): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
   Rebuilt (unpark-pss-b20): 3 aligned lines, the SieHfp_InitSeqDone Cnmi block inside `pin == 2 && pin != st`,
@@ -944,7 +923,12 @@ it scored nothing; it was not started this round.
   identical but has no `add #-8` before it would give the stub: a 6-argument call right after another one has none
   (the deferred pop cancels the push; seen with the sms1 call written after the Cnmi call), but that leaves two
   `jsr`s.
-- **Hard-parked.** Rounds b3, b4, b5, b7, b17, b19, b21, b23, b24. SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
+  Round hp4: before dbr the stub is `add #-8,r15; bra X` with X starting at `mov r9,r4` (dbr filled the `bra` from
+  its target), so the kept copy of the sms1 call is the one at X and the branch site lost everything after its
+  push. flow2 crossjumps, then combine_stack_adjustments, then ce3 crossjumps again (toplev.c), so a partner whose
+  push was cancelled against a preceding pop between the two would be merged in ce3 with the push left at the
+  branch site; the partner's own entry must then disappear, and no source shape found does that.
+- **Hard-parked.** Rounds b3, b4, b5, b7, b17, b19, b21, b23, b24, hp4. SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
   shift): `struct SieHfp *p = h;`, `if (type != 1) { loop; Cnmi call } else Sms1 call`, a case 2/0/3 switch. The
@@ -972,13 +956,15 @@ it scored nothing; it was not started this round.
   `void` in their C units but this caller needs them `int`: any of the 7 `void` combinations is worse (8-21 aligned
   lines against 3), as is `void` for FUN_081a588c, 081a3538, 081a3800 or GPhoneAtReq_Set (5-8).
   Retry (unpark-pss-b23, b24): see SieHfp_UrcCpin's notes (a crossjump stub like BssGap_CallServiceListGetCB's).
-- **Hard-parked.** Rounds b8, b20, b23, b24. Hfp15_InitSeqDone (0818b5c4, C in out/wip/unpark-pss-b20/Hfp15_InitSeqDone.c): the `type == 1` call's `add #-8,r15` placement, same as
+  Round hp4: see SieHfp_UrcCpin's.
+- **Hard-parked.** Rounds b8, b20, b23, b24, hp4. Hfp15_InitSeqDone (0818b5c4, C in out/wip/unpark-pss-b20/Hfp15_InitSeqDone.c): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
   Retry (unpark-pss-b8): the matched SieHfp_/Hfp15_ neighbours all build with plain `-Os -fno-gcse`, and ours
   never splits the sms1 block, so there is no `bra` target for an empty asm to act on.
   Rebuilt (unpark-pss-b20): the SieHfp_InitSeqDone draft with Hfp15 offsets is 3 aligned lines (the sms1 stub
   only); the `sms == 1` call first is 15.
   Retry (unpark-pss-b23, b24): see SieHfp_UrcCpin's notes (a crossjump stub like BssGap_CallServiceListGetCB's).
+  Round hp4: see SieHfp_UrcCpin's.
 - **Hard-parked.** Rounds b5, b6, b17, b18. MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and
   instructions but other registers and spill slots; the original keeps `-21` in r7 from the top and c/d in r11/r12.
   `register` or not, declaration order, MD5STEP operand order and an RFC-style ROTATE_LEFT don't move it.
@@ -1170,30 +1156,6 @@ it scored nothing; it was not started this round.
   Retry (unpark-pss-b27): asm-use sweep, a use of `pin` after line 256 gets 59 to 55 aligned lines.
   Retry (unpark-pss-b37): greedy asm uses, adjacent non-call swaps, asm-use drops and label-after-return find the
   same `pin` use and nothing below 55.
-- **Hard-parked.** Rounds pss-r2c, b17, b39. dproto_ParseNode (080af39c, C in out/wip/pss-r2c/dproto_ParseNode.c, 944 against 942 halfwords, ~209
-  register-insensitive opcode lines): the vCard line parser called by dproto_Parse, with four inlined scanners (group,
-  name, value, quoted-printable value) of the shape `(data, len, &out, &outLen, rest, restLen)`. These match the
-  original's flow: one `out == 0 || outLen == 0 || rest == 0 || restLen == 0` test, the in-loop fold exit as `return
-  lines != 1 ? -1 : X` and the after-loop one as `lines == 1 ? X : -1` (so crossjumping merges them), a 5-case
-  `switch` with one `return ret;` per case for the group result (jump table, not bit tests), and a nested `if (ret ==
-  -1) if (beginEnd == 2 && ...)` at the end. Left: in the group scanner the original copies `rest` to r13, keeps
-  `lines` in r5 and builds `len - i - 1` in r10 in place (`add #-1,r10`); ours copies len to r5, puts `lines` in r13
-  and spills the `rest` copy (frame 84 instead of 80, every later slot 4 off). In the LF cases the original loads `cr`
-  after the `(*outLen)++` store, ours before it. `break` instead of the in-loop return, `i < len`, `const`
-  parameters and separate locals for the second half (frame 76) tried.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) is 181 at best
-  (`max-cse-path-length=4`), no structural change.
-  Retry (unpark-pss-b39, out/wip/unpark-pss-b39/dproto_ParseNode.c, 10 aligned lines, same length): zero locals
-  declared `cr, lines, ws, fold` in every scanner (184 to 64, the group scanner's registers and frame 80 match),
-  `int i = 0;` first in the value and QP scanners (zeros from `i`'s register), a `"=z"` dummy at the top of each
-  `case '\n'` (cr reload r1, zero r0), `cr = 0;` before `*outLen -= 2;` in the QP LF arm and an explicit `return
-  -1;` after the nested vCard test. Left: the QP LF arm's `cr` value reload shares the `r14 + 64` address register,
-  so `eq` reloads its own base (indexed `mov #76,r0` loads where the original has `add r14,r0`, `@(0,r0)`,
-  `@(12,r0)`), the `'\r'` store gets dbr-threaded into the ws arm's identical store, and the end keeps one extra
-  `bra; mov #-1,r0` block. Not it: helper parameter orders (720, all and group only), case orders of the group
-  switch, zero inits as statements (top, after the checks, before the loop), `"m"`/address asm uses of the QP
-  slots, NewItem/NewList/SkipWs `return -2` arms behind labels, ten end shapes, greedy asm uses, swaps, label arms
-  and `"=z"` dummies over all five functions (plateau at 10).
 - **Hard-parked.** Rounds pss-r2d, b17, b26, b27. MtagPlugin_Exec (080a7354, C in out/wip/pss-r2d-MtagPlugin_Exec.c, 573 of 1184 halfwords, frame 0xc7c matches):
   the Mtag plugin's `exec(handle, cmd, params, values)`, a `switch` with the cases in the order 8 (remove all), 7
   (phonebook ids), 0 (create), 5 (remove), 3 (entries), 4 (count), 1/2 (`ret = 4`), 6/default (`ret = 1`); 0 and
