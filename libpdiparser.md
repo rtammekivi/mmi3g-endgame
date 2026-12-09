@@ -137,6 +137,15 @@
   `PDI_DataLen` (and the name offset in `r9`), but a `dst` local for it gets a frame slot (frame `0x154`, 1818-1896);
   `node->len = room - 1` for `0x1ff - rawlen` and the `ret = 0; stop = 0; if (r != 0) {...}` tails (1960-1995)
   score lower.
+  Now 2076: the copy destination is `dst = ctx->name + rawlen;` right after each `PDI_DataLen`, a block-scope
+  `register char *dst __asm__("r13");` per branch (a plain local, one per branch or shared, takes a frame slot:
+  1850-1923; pinned in one branch only, 1690-2056). That gives the original's `mov r11,r13; add r0,r13; add
+  r9,r13`. The `prop == -1` branch also as `room = 0x200; rawlen = PDI_DataLen(ctx->name, room); room -= rawlen;`
+  and `if (room >= node->len) { room -= node->len; if (room < 0x50) ...} else { node->len = room - 1; ...}` (the
+  original's `cmp/ge`, `sub r1,r10`); the same `room = 0x200` form in the `memset` branch or the loop-top
+  `PDI_DataLen` drops to 1750-1865. Left there: `r9`/`r10` swapped against the original (ours `0x8d8` in `r10`,
+  the cse'd `(*tok)->prop` in `r10`, the `0x200` constant in `r9` copied into `room` in `r8`; the original builds
+  `room` in the constant's own `r10`).
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

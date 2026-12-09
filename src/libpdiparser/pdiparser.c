@@ -2710,8 +2710,10 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
                                     }
                                     if ((unsigned int)((*tok)->prop - 0x26) > 6) {
                                         if ((*tok)->prop != -1) {
+                                            register char *dst __asm__("r13");
                                             StarRec_PAL_memset(ctx->name, 0, 0x201);
                                             rawlen = PDI_DataLen(ctx->name, 0x200);
+                                            dst = ctx->name + rawlen;
                                             room = 0x200 - rawlen;
                                             ctx->state12dc = rawlen;
                                             switch (ret) {
@@ -2762,12 +2764,15 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
                                                 break;
                                             }
                                             if (add == 1 && (*tok)->len <= room && (*tok)->len > 0) {
-                                                StarRec_PAL_memcpy(ctx->name + rawlen, (*tok)->text, (*tok)->len);
+                                                StarRec_PAL_memcpy(dst, (*tok)->text, (*tok)->len);
                                                 ctx->state12dc = PDI_DataLen(ctx->name, 0x200);
                                             }
                                         } else {
-                                            rawlen = PDI_DataLen(ctx->name, 0x200);
-                                            room = 0x200 - rawlen;
+                                            register char *dst __asm__("r13");
+                                            room = 0x200;
+                                            rawlen = PDI_DataLen(ctx->name, room);
+                                            dst = ctx->name + rawlen;
+                                            room -= rawlen;
                                             ctx->state12dc = rawlen;
                                             switch (ret) {
                                             case 0:
@@ -2780,10 +2785,12 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
                                                 ctx->state12e4 = 0;
                                                 node = *tok;
                                                 add = 1;
-                                                if (node->len > room) {
-                                                    node->len = 0x1ff - rawlen;
-                                                    node->prop = ctx->state1328;
-                                                } else if (room - node->len < 0x50) {
+                                                if (room >= node->len) {
+                                                    room -= node->len;
+                                                    if (room < 0x50)
+                                                        node->prop = ctx->state1328;
+                                                } else {
+                                                    node->len = room - 1;
                                                     node->prop = ctx->state1328;
                                                 }
                                                 break;
@@ -2798,7 +2805,7 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
                                                     node = *tok;
                                                     PDI_TrimLeft(node->text, node->len, (const char **)&node->text, &node->len);
                                                 }
-                                                StarRec_PAL_memcpy(ctx->name + rawlen, (*tok)->text, (*tok)->len);
+                                                StarRec_PAL_memcpy(dst, (*tok)->text, (*tok)->len);
                                                 ctx->state12dc = PDI_DataLen(ctx->name, 0x200);
                                             }
                                         }
