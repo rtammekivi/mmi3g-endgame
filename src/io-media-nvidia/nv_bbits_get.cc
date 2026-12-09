@@ -36,18 +36,21 @@ unsigned gv_bbits::get(unsigned n)
         v = buf[bytepos++] & gv_mask[left];
         unsigned r = n - left;
         v <<= r;
+        __asm__ ("" : "+r" (v));
         unsigned q = r;
+        __asm__ ("" : "+r" (q));
+        __asm__ ("" : "+r" (q));
         if (r > 8) {
             unsigned w = 8;
             do {
-                unsigned t = q - 8;
                 unsigned c = buf[bytepos++];
+                unsigned t = q - 8;
                 v |= c << t;
                 q = t;
             } while (q > w);
-            r = q;
+            __asm__("" : "+r" (q));
         }
-        left = 8 - r;
+        left = 8 - q;
         v |= buf[bytepos] >> left;
     }
     return v;

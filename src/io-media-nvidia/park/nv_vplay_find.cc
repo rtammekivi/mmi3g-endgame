@@ -66,7 +66,7 @@ int gl_dev_check(gl_Dev *d, int a, int b) __asm__("FUN_08208880");
 int gl_dev_find(gl_Dev *d, int a, unsigned int i, int c, int e, int *x, int *y) __asm__("FUN_082095e0");
 char *gl_play_dir(gl_Play *p) __asm__("FUN_082069c0");
 void gl_path_dir(char *buf, const char *dir, int b) __asm__("FUN_0825a900");
-int gl_path_file(char *buf, const char *dir, int a, int b, unsigned int n) __asm__("FUN_0825aaa0");
+void gl_path_file(char *buf, const char *dir, int a, int b, unsigned int n) __asm__("FUN_0825aaa0");
 char *gl_path_str(char *buf) __asm__("FUN_0825ad80");
 
 int gl_dev_open(gl_Dev *d, int a, int b, int c, int e) __asm__("FUN_08207440");
