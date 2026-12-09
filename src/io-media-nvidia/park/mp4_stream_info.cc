@@ -100,6 +100,7 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
                 br = 3000;
             out->bitrate = br;
             p = dsi->data;
+            __asm__ volatile ("" : : "r" (p));
             idx = ((p[0] & 7) << 1) | ((p[1] & 0x80) >> 7);
             if (idx == 15) {
                 out->channels = (p[4] & 0x78) >> 3;
@@ -109,6 +110,7 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
                     char a1 = *q++;
                     char a2 = *q++;
                     out->rate = ((unsigned char)(a0 << 1) << 16) | (a1 << 9) | (a2 << 1) | ((*q & 0x80) >> 7);
+                    __asm__ volatile ("" : : "r" (br));
                 }
             } else {
                 u32 ch = (p[1] & 0x78) >> 3;
