@@ -399,6 +399,11 @@
   after-loop test's arms are not adjacent and ce1 leaves them as branches (no `subc`/`not`/`or`), and flow2 crossjumps
   the in-loop test into it (`bra; cmp/eq #1,r0`): that stretch now matches exactly. The `ws > 0` return written
   inline (loop.c moves it to the same place) scores 3983.
+  Now 4042: `ScanName` ends the same way (`if (lines == 1) return 2; fail: return -1;`, the in-loop `return -1` a
+  `goto fail`), the `memset` branch tests `room >= (*tok)->len` (the original's `cmp/ge`), and the three
+  `ctx->state12dc = PDI_DataLen(ctx->name, 0x200);` after the copies are `rawlen = PDI_DataLen(...); ctx->state12dc
+  = rawlen;` (+56): the original stores `mov r0,r1; mov.w #0x12dc,r0; mov.l r1,@(r0,r11)`, where the direct store
+  built the `ctx + 0x12bc` base in a callee-saved register before the call.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

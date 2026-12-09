@@ -1615,13 +1615,14 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
                 }
                 if (lines == 1)
                     return 2;
-                return -1;
+                goto fail;
             }
             wait--;
         }
     }
     if (lines == 1)
         return 2;
+fail:
     return -1;
 }
 
@@ -2858,9 +2859,10 @@ ok:
                             ctx->state12e4 = 1;
                             break;
                         }
-                        if (add == 1 && (*tok)->len <= room && (*tok)->len > 0) {
+                        if (add == 1 && room >= (*tok)->len && (*tok)->len > 0) {
                             StarRec_PAL_memcpy(dst, (*tok)->text, (*tok)->len);
-                            ctx->state12dc = PDI_DataLen(ctx->name, 0x200);
+                            rawlen = PDI_DataLen(ctx->name, 0x200);
+ctx->state12dc = rawlen;
                         }
                     } else {
                         register char *dst __asm__("r13");
@@ -2901,7 +2903,8 @@ ok:
                                 PDI_TrimLeft(node->text, node->len, (const char **)&node->text, &node->len);
                             }
                             StarRec_PAL_memcpy(dst, (*tok)->text, (*tok)->len);
-                            ctx->state12dc = PDI_DataLen(ctx->name, 0x200);
+                            rawlen = PDI_DataLen(ctx->name, 0x200);
+ctx->state12dc = rawlen;
                         }
                     }
                 }
@@ -2919,7 +2922,8 @@ ok:
                                 PDI_Unescape(ctx->value, ctx->state12e0, &ctx->state12e0, 0x800, encoding, charset);
                         }
                         StarRec_PAL_memset(ctx->name, 0, 0x201);
-                        ctx->state12dc = PDI_DataLen(ctx->name, 0x200);
+                        rawlen = PDI_DataLen(ctx->name, 0x200);
+ctx->state12dc = rawlen;
                         if (first == 1) {
                             ctx->state132c = -1;
                             StarRec_PAL_memset(&ctx->values, 0, sizeof(PDIList));
