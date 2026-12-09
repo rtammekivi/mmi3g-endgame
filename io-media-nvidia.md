@@ -860,7 +860,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   On the 58 draft: an `asm volatile` with an input operand before the call (it clears postreload's cselib table)
   keeps `mov r8,r4` and gives the original's r8 bases (diagnosis only, 173 overall); an `ASM_INPUT` `asm volatile("")`
   doesn't. Unpinned and r0-r4-pinned dummy chains, the source as C++, `d0` copies, a `dlen` local, `lba -= 150`,
-  the call inside the test and expects on either test stay at 58 or worse.
+  the call inside the test and expects on either test stay at 58 or worse. So does a 40-flag sweep. The CDB
+  build as an inline helper shared with READ(10) (`cd_cdb12(d, op, b1, lba - 150, n, len)`, with or without the
+  send call inside) gives 97, and the same helper taking `&d->pt` gives 143.
 - `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 181 of 544 halfwords,
   ~46 register-normalized instructions, from 234/~80): the hoisted `this + 60/67/80/112` spill slots now match.
   The parameter is `self0`, copied to `self` after `int n, ok, good, r;` at the top, which moves `self`'s pseudo
