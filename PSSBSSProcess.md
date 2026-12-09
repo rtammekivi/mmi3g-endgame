@@ -174,8 +174,7 @@ halfwords; btlink_devctl with `return` in case 0 fixes its tail but breaks the `
 Round b9 rescored the drafts from SapDrv_Process on against the current headers (out/wip/unpark-pss-b9/bscore.py
 with list.txt): apart from those noted per entry, all are where their notes put them.
 
-Round a11 (drafts in out/wip/unpark-pss-a11): VCard_GcfMsgMgr_Call_RecvGetDataCB 48 to 40 aligned with the `(plus
-base k)` state test. btlink_devctl: two 13-aligned halves, case0.c (no `return ret` in the pair connect arm, an
+Round a11 (drafts in out/wip/unpark-pss-a11): btlink_devctl: two 13-aligned halves, case0.c (no `return ret` in the pair connect arm, an
 `__asm__ ("" : : "r" (ret))` before the final return: case 0 right, the loop's `return -1` block misplaced) and
 case1.c (the connect arm keeps `__asm__ ("" : : "r" (ret)); return ret;`: case 1 right, but case 0's join no longer
 crossjumps into case 2's `mov r0,r9` tail); no form found that has both. No gain for sNetAccess_UpdateThread (`o`/`m` copies, asm placements on `n`),
@@ -184,8 +183,7 @@ NetAccess_Init, sPhone_ResponseCallback and sNetAccess_NADPowerThread were not r
 
 Round a12 (drafts in out/wip/unpark-pss-a12, with psweep.py: a greedy pair-move sweep over every brace block, scored
 by aligned opcode lines). Gains: DmlMgr_..._SysCallRegisterDmlServiceCB 47 to 45 (the syscall strcpy after `ret =
-1`), SmsPdu_DecodeAddress 47 to 45 (`hi = b >> 4` after the first converter call), VCard_GcfMsgMgr_Call_RecvGetDataCB
-40 to 28 (`k` as `register int k __asm__ ("r1") = 0xf0;`, declared after `count`). PB_PhoneRegisterEvents_Call's only
+1`), SmsPdu_DecodeAddress 47 to 45 (`hi = b >> 4` after the first converter call). PB_PhoneRegisterEvents_Call's only
 win moved the resp memset after the resp stores (wrong). No change for Base64_Encode, bt_l2chCfg, bt_hciReqFind,
 PB_GcfMsgMgr_Call_GetStorageTypesCB, sPhonebook_DAPhonebookEntry_EvntCB, sDmlMgr_IdentifyDevice,
 sPhone_ProcessNADPower, sPhone_ReadPhonebookEntryCallback, SIMClient_callback, sdp_deCheck, AT_strtoul,
@@ -285,24 +283,6 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
   result check tried.
   Asm-run sweep: 154 to 106.
   Flag/expect sweep: no change.
-- VCard_GcfMsgMgr_Call_RecvGetDataCB (0804dc58, 4 halfwords, C in out/wip/unpark-pss-a14, sVCard_Action_RecvGetData
-  inlined): `if (maxLen * 2 <= count) n = maxLen * 2; else n = count;` keeps `count` in r7 through the min, and its
-  register then serves as the zero for `*pMore = 0` in the `count == 0` arm, which stops that arm crossjumping into the
-  read path (28 aligned lines to 9 halfwords). The locals assigned as statements `obj = 0; count = 0; k = 0xf0;
-  empty = 1; st = 5;` with `k` a top-level `register int k __asm__ ("r1")` give `mov #5,r2`, and an
-  `__asm__ volatile ("")` after them the store order (7). Left: the original issues `mov r8,r12` (the inline's copy
-  of `vc`) right after the count store and puts the `empty = 1` store (`mov.l r5,@(8,r14)`) in the `bf.s` slot of the
-  `state & 1` test; ours issues `mov r8,r12` first and `empty` before the test. All 120 orders of the five
-  assignments with up to two barriers among them, and `empty = 1` inside the `vc != 0` block, stay at 7 or worse.
-  Round a14: `long empty` (and `long *` in StarRec_LL_isEmpty) lets sched2 sink the empty store into the slot, and
-  without the barrier `obj = 0; count = 0; k = 0xf0; st = 5; empty = 1;` gets 4 (all 840 orders and barrier spots).
-  Left: the original issues `mov #5,r2` and the obj store before `mov r8,r0` and the count store. In the
-  `-fsched-verbose=6` dump `r2 = 5` has priority 4 and the `r0 = r8` reload 5; the original's order needs the `st`
-  store to depend on the state load (true memory dependence, priority 6). An addressable `st` (`__asm__ ("" : : "m"
-  (st))`) gives exactly that schedule, but moves `st` from the @28 spill slot into the locals and shifts the frame
-  (276); `volatile int st`, `int *st` into a caller `ret` (every caller declaration order), and the inline written
-  into the caller are far worse. A spill slot has a fresh alias set, so nothing aliases it: whatever puts `st` at @28
-  in memory is not found.
 - sDmlMgr_IdentifyDevice (0804a190, C in out/wip/pss-low8): 18 halfwords; at the first loop's entry cse takes `ret`'s
   zero in r9 for the `cmp/hi`, so `a` gets r10 and `i` r12 (original r9/r11) and the svc/found stores swap. An inline
   helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried. Two blocks from a

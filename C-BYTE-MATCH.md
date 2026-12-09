@@ -420,8 +420,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Conditional increment vs `+=`**: `n += (x == 7);` schedules the load of `x` before the increment of `n`, but `if (x == 7) n++;` schedules it after (sPhone_Callback's call-count loop).
 - **Store left in a branch's delay slot**: a frame store the original puts in the `bf.s` slot after a field test is
   issued after the test's load, so sched2 must be free to sink it: an `&x` local whose type shares the field's alias
-  set (`int empty` against an `unsigned` state) keeps it ahead of the load; `long empty` lets it sink
+  set (`int empty` against an `unsigned` state) keeps it ahead of the load; `long empty` lets it sink. With an alias
+  set 0 load the store goes after the load in the source (`int t = *(T *)((char *)vc + k); empty = 1; if (t & 1)`)
   (VCard_GcfMsgMgr_Call_RecvGetDataCB).
+- **Constant for a spilled variable issued early**: a spill slot has a fresh alias set, so its store never orders
+  against a field load and the constant feeding it gets a low priority (ours issues `mov #5,r2` after an
+  independent `mov r8,r0`). A load in alias set 0 (a `may_alias` typedef) conflicts with every store before it,
+  the spill store included, which puts the constant on the load's chain. The extra dependents it also gives to
+  other frame stores can then win a tie against an earlier load: a `may_alias` type on that load too (anti
+  dependences to the later stores) restores the order (VCard_GcfMsgMgr_Call_RecvGetDataCB: the state word and
+  `ctx->maxLen`).
 - **Field offset in a register other than r0**: `mov.w 0xf0,r1; mov r8,r0; mov #1,r2; mov.l @(r0,r1),r1` (the base
   copied into r0, the offset in r1) is `register int k __asm__ ("r1") = 0xf0; if (*(unsigned *)((char *)m + k) & 1)`.
   An `__asm__ ("" : "=r" (k) : "0" (0xf0) : "r0")` gives the same registers, but the asm sits between the offset load
