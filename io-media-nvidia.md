@@ -1285,7 +1285,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation),
   `FUN_0814b2c0` (`nv_fifo_open.cc`: register renaming in the pushbuffer emits; only the first `NV_START` block's
   picks differ, the second matches. b27: Ghidra's `||` chain of the four binds with one `destroy` is 103, without
-  the `dev` asm use 31).
+  the `dev` asm use 31; b28: the callers' `(dev, size)` prototype, `size` unused, keeps 26 and 31).
 
 ## NVMA device, errors and objects (0x8150160 on)
 

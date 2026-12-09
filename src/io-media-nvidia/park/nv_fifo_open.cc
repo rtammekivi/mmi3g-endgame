@@ -62,8 +62,8 @@ void nv_sync_mark(nv_sync *s, unsigned int flags) __asm__("FUN_0814b140");
 
 void nv_sync_wait(nv_sync *s, unsigned int flags) __asm__("FUN_0814b220");
 
-nv_fifo *nv_fifo_open(void *dev) __asm__("FUN_0814b2c0");
-nv_fifo *nv_fifo_open(void *dev)
+nv_fifo *nv_fifo_open(void *dev, int size) __asm__("FUN_0814b2c0");
+nv_fifo *nv_fifo_open(void *dev, int size)
 {
     nv_fifo *f = nv_fifo_ops_obj.create(dev);
     if (!f)
