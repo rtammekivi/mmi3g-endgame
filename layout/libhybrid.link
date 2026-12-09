@@ -230,6 +230,7 @@ object hgeglconformant .text 000249e2 000249fc
 object hgeglsort .text 00024cfc 00024d80
 object hgeglplat .text 00024d80 000253fc
 object vgparamquery .text 00027054 00027188
+object vgparamstore .text 00027188 000272e0
 object vgmatrixmode .text 000272e0 00027328
 object vgfinish .text 00027328 00027480
 object vgerror .text 00027480 000274cc

@@ -1,8 +1,7 @@
 #include "vgi.h"
 #include "vg.h"
 
-extern void vgiParamStore(VGIContext *ctx, VGHandle object, int type, int count, const void *values, int isFloat)
-    __asm__("FUN_00027188");
+extern void vgiParamStore(VGIContext *ctx, VGHandle object, int type, int count, const void *values, int isFloat);
 
 void vgSetParameteri(VGHandle object, int type, int value)
 {
