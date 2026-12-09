@@ -323,6 +323,7 @@ object scanner_seek .text 0002306c 00023174
 object holder_free .text 000230f0 00023144
 object hash_name16 .text 00023144 00023174
 object dynstring_namefmt .text 00023174 00023208 .rodata 000486dc 000486ec
+object tracer_deinit .text 00023208 000232c0
 object index_next .text 00024ad0 00024b04
 object paco_storearray .text 00025144 00025194
 object paco_releasearray .text 0002539c 000253ec
