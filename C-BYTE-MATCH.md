@@ -2505,7 +2505,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   block-order replays found no fit).
   `out/wip/unpark-iom-b39/rnsim.py` replays regrename over the `.flow2` RTL (`-da`) exactly as `regrename.c`
   does (liveness from `merge_overlapping_regs`, REG_DEAD notes left naming the old register), in any block order
-  and with chains dropped or forced (`--drop`, `--force`, `--dropsearch`, `--search`); `want.py` reads the
+  with chains dropped or forced and extra renames injected at a block start for a copy only the original had
+  (`--drop`, `--force`, `--dropsearch`, `--injsearch`, `--search`); `want.py` reads the
   wanted picks off the diff through `-dp` insn UIDs, and `diag.sh` runs both for a draft.
   An incoming argument register that no chain ever takes, with every `p + N` built from it where the original
   copies `p` to r8 and builds from r8: if no pseudo got that register in greg, postreload deletes the later

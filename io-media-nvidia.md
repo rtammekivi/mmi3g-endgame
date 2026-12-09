@@ -137,6 +137,13 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
 `nv_seg_range.cc` 45 to 40, `mp4_stream_info.cc` 39 to 27, `nv_spu_render_ent.cc` 34 to 33 (packed enum on the
 `used` store) and `dsp_ti_read.cc` to 34/44.
 
+b39 replayed regrename exactly (`out/wip/unpark-iom-b39/rnsim.py` over the `-da` `.flow2` RTL, C-BYTE-MATCH.md)
+and matched `nv_asf_parser_qwords.cc` and `nvdec_base2_data.cc` (was `nvdec_base2_close.cc`): in both, a copy
+that cprop later deletes took a rename tick the original never made. Of the rest, VP1 open, PS stream audio,
+decode_c alloc and GR init differ in rename picks, and no single or double block move fits them;
+the others differ in schedule or layout, which the replay doesn't model. A sweep toggling each callee's and virtual's return type between
+`int` and `void` moved none of the eleven left (notes per entry).
+
 ## Code shared with other binaries
 
 - `NvSpy` (efs-system `/usr/sbin`, QNX GCC 3.3.5, unstripped) has the NVIDIA common code byte for byte: about 640
@@ -909,6 +916,8 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   clear's store must close before the second DI store. The memset split 8+8 or 12+4/8 around the clear (`memset
   (&info, 0, 8); l; clear; memset(+8, 0, 8)`) gives the clear r13, but the pair then comes out r5/r2 and sched2
   issues the clear before the second pair (8-10; 12+8 gets all three registers right but keeps an `@20` zero, 26).
+  b39: the replay confirms it: renaming the two memset zeros before the clear (the clear's store closing first)
+  gives all three picks; no block move or dropped chain does. Return-type toggles of every callee stay at 5.
   A `"+r" (z) : "r" (l)` tie on the clear's zero, an asm-laundered `l`, and a true hard-register `"=r"`
   r13 clear zero (72) are no closer.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
@@ -1501,6 +1510,11 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   block is 21-46 (154 under strict aliasing); b37: 600 random store orders on devbox bottom out at 27,
   without the handle asm 30; b38: the three failure tests merged into one or two `||` tests, with or without an
   expect, lay the `return 0` out inline, 152-154).
+  b39: the original keeps the `nv_gr_load` address in r8 across the kick call (stored after it), so the kick's
+  address finds no call-saved register and stays in r0 (`jsr @r0`): before renaming that address was already
+  live over the call. `goto fail` to a label after `return 1` on any subset of the three tests (with or without
+  expects, with or without the `handle` asm) is 21-174; an `int` kick, and an address local before the kick
+  plain (30) or laundered (87-93), don't give it.
 - `FUN_08154e00` (nv_gr_bind) needs its floats set as v[4], v[0], v[1], v[5], v[2], v[3]. `FUN_081565e0`
   (`nvma_vip_alloc.cc`) reads `v->w`/`v->h` in the expressions, `v->pitch * v->h`, and frees and returns in the
   failed-allocation arm (no `goto`). Left in asm: `FUN_08155400`
@@ -2229,6 +2243,9 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   before tick 3, an extra early rename into r6, so that `#15` takes r7 and `stride >> 1` r6; b38: expects on the
   `Alloc` and size tests, the failure as `goto fail` to a shared `return 0` or as an `else`, and an early
   `return 1` stay 15-23),
+  b39: in the replay one extra rename into r6 at the `Alloc` loop head (a chain cprop deleted, as in b37) fixes
+  the loop body; the `Reset`/`SetSize` block still needs r10-r13 busy over the `SetSize` vtable chain. Body in an
+  always-inline helper (whole or the realloc part), parameter copies and `w16`/`h16` order stay at 15-54.
   `nv_h264_decode_c_wait.cc` (0x81e8240)
   computes the mask inside the inline (`busy(idx)` shifting after the two loads), which gives it r1,
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`, 66 of 96: an `rp = &mb->ref[list]` pointer and dropping
@@ -2735,6 +2752,11 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   on the `mov`'s path or moves something else: the tie on `pp`, `this`, `src`, `&pp->cur` or as an input of those
   (8-46), `"=r" : "0"` and `"+z"` forms (2-8), the `"=z"` def merged with a `"+r"` on `src` or `pp` to issue it
   early (8-31), and a tie on the raw byte before the `& 127` (the constant then takes r0 again, 12-43).
+  b39 (replay over the tie-less `HP_VCALL` draft, 8): forcing only the `& 127` constant to r5 fixes every pick,
+  and no block order does; r0's tick 106 comes from the refs body's long-term vptr chain, renamed before the byte
+  store's chain (r5, 107) because the store closes first. The vptr and slot loaded into locals ahead of the store
+  (`hp_fn1 lt = vt[24]` before `refs[i].idx = u`) are 97-138; the vcall spelled as a function pointer local,
+  `vt` local or r0/r2 pins without the tie are 8-11.
 
 ## VP1 prediction and ddsp_c decoder (0x8252000 on)
 
