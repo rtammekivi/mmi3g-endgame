@@ -44,3 +44,31 @@ generated from the firmware file.
 - A `ret` that loses its callee-saved register to a parameter by a factor of two in priority gets the refs from
   `__asm__ ("" : "+r" (ret));` at the top of the branch that does the work (`GCFDecollator_GetGCFMsg`,
   `GCFDecollator_ReadGCFMsg`); at the function's top it is a barrier that moves `ret = 0` ahead of the stack stores.
+- A `ret = 2;` that the first guard already left in `ret` is dropped by cse, while the original keeps its `mov #2,r9`
+  in a `bra` slot; `__asm__ ("" : "+r" (ret));` ahead of it keeps the store (`CDispatcher_AddRespMsgListenerSrc`).
+- A guard that is plain `tst`/`bt.s` branches into one `mov #2` block (`key == NULL`, `*key == 0`, `value == NULL`,
+  `len == NULL`) is one `else if` per test, each with `ret = 2;`; `||` gives `movt`/`or` (`ConfigMgr_GetValueString`).
+- Callees local to the library are declared with an `__asm__("FUN_<addr>")` name (`CDispatcher_AddRespMsgListener`
+  calls `FUN_00012674`); exported ones go through the PLT. A `bsrf` target is `pc+4+word`; the 28-byte PLT entries
+  hold the GOT offset at +20, and the `.rela.plt` slot at that offset names the callee.
+- Strings of a unit go in the object line's `.rodata` span (`cdispatcher_send`: `.rodata 00043010 00043098`),
+  first use in source order.
+
+## Parked
+
+- `CDispatcher_AddCtrlMsgListener` (`0x148a4`): block order (calloc failure, `service not registered`, the list insert
+  falling into the epilogue) comes out with `goto add;` / `goto done;`, but the original's `bt.s` slot holds the
+  calloc's `mov #1,r4` and its not-registered block loads the string before `mov r12,r5`; ours puts `mov r12,r5` in the
+  slot (35 bytes differ).
+- `ConfigMgr_GetValueIntegerElem` / `ConfigMgr_GetValueIntegerElemDef` (`0xfba4`-`0xfca4`): callees are
+  `ConfigMgr_GetValueStringElem(c, section, key, index, &text, &len)` then `strtoi(text, len, value) != 1` -> 3, and
+  the `Def` one calls `ConfigMgr_GetValueIntegerElem` with `value` on the stack and clamps to `min`/`max`, `9` giving
+  `def`. The else-if chain (as `ConfigMgr_GetValueString`) is the right shape for the logic, but the original has
+  `bt.s <end>; mov #1,r8` / `mov #2,r8` in the guards' slots (error blocks out of line, success inline) where ours
+  keeps `bf.s next; bra end; mov #1,r8` (191 bytes differ); a nested success-first form was not tried.
+- `CDispatcher_GetSvcConfig` (`0x14a20`): the draft with `GCFStruct_GetNextFV4Name`, a `return 4;` out of the first
+  call's failure and one `||` chain of the four guards has the original's block order and strings, but cse knows the
+  second guard's `movt r2` is zero and stores that for `*out = NULL` (4 bytes short), where the original has a fresh
+  `mov #0,r4` in the first `bf.s` slot and `movt r1` first in the second guard. Its `"CONFIG"` is the shared string at
+  `0x42010` (outside the unit's `.rodata` span); `extern const char k[] __asm__("d_00042010")` with hidden visibility
+  links it.
