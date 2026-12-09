@@ -5063,6 +5063,7 @@
 081e8094 src/PSSBSSProcess/obex_linkSetTimeout.c
 081e8108 src/PSSBSSProcess/obex_linkWake.c
 081e8168 src/PSSBSSProcess/obex_linkSetF5d.c
+081e81ac src/PSSBSSProcess/sppch_init.c
 081e83c0 src/PSSBSSProcess/sppch_deinit.c
 081e8450 src/PSSBSSProcess/sppch_alloc.c
 081e84f0 src/PSSBSSProcess/sppch_connect.c
