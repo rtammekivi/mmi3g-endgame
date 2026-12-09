@@ -1910,7 +1910,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nv_h264_slice_mbinit.cc` (0x81d7780): the `mov r3,r7` before the mbaff test is a `dm = &x->dim` local
   assigned after the flag load and used only by the MBAFF loop, with `-fno-gcse` (cprop would merge the copy).
 - Parked in `park/`: `nv_h264_cavlc_vlc.cc` (0x81d5b60..0x81d6020: loop counter r2 vs r3; with the tables' `-O3 -fno-gcse` 0x81d5ec0
-  is closer, a 12-byte frame against 8), `nv_h264_cabac_coef.cc` (`FUN_081d6fc0`:
+  is closer, a 12-byte frame against 8; separate `k`/`end` locals and its own loop variable leave it at 51),
+  `nv_h264_cabac_coef.cc` (`FUN_081d6fc0`:
   `lvl` kept on the stack in the original), `nv_h264_mb_nbr_frame.cc` (`FUN_081d78e0`: register allocation).
   `nv_h264_cabac_residual.cc` (`FUN_081d6740`, CABAC residual dispatch, 275 of 480 with `-fno-gcse`: prologue
   and branches match; every loop sits one register off, the 4x4 path's `1 << b8` goes to a callee-saved register
