@@ -68,6 +68,7 @@
 08063290 src/io-media-nvidia/nvm_callback_bases.cc
 08063388 src/io-media-nvidia/nv_props_assign.cc
 080635c4 src/io-media-nvidia/nv_vector_dtor.cc
+08063618 src/io-media-nvidia/nv_ustr_rep_destroy.cc .gcc_except_table=0837a7ac
 08063758 src/io-media-nvidia/nv_destroy_aux.cc
 0806376c src/io-media-nvidia/nv_vector_iter.cc
 0806383c src/io-media-nvidia/nv_holder.cc

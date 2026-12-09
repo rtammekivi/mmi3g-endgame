@@ -184,6 +184,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   fields, not `-fno-strict-aliasing`, which also reorders the NvPtr release (io-media-nvidia `nv_src_d_process.cc`).
   An inlined `memset`/`__builtin_memset` stores with alias set 0, so every later load (spill-slot reloads too, which
   have their own alias sets) stays behind its stores; typed stores of the same zeros let them pass.
+  When the original lets a spill-slot reload pass the zeros but keeps a pointer field load and local stores behind
+  them, zero through value-initialised 8-byte structs whose members have those types (`struct Z { clock *c; int
+  i; }; z[k] = Z();` through a cast of the buffer): the struct's alias set holds its members' sets, the zeros still
+  go out as `r10`/`r9` DImode pairs (io-media-nvidia `nedl_worker_idle.cc`). Union members and `may_alias` stay in
+  alias set 0 like `memset`.
 - **Frame access ordered behind a store through the parameter**: a frame slot load or store the original keeps
   after a store through the incoming pointer (`h->pollCpas = 0;` then the spilled counters), where ours schedules
   it first, means the pointer is a local copy of the parameter: `int f(struct X *d, ...) { struct X *h = d;`. The

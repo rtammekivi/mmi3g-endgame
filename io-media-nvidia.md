@@ -177,29 +177,24 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
-  to 0x80a01c0): full draft, same size and block layout, 234 of 784 halfwords off. The frame needs the second lock
+  to 0x80a01c0): full draft, same size and block layout, 220 of 784 halfwords off. The frame needs the second lock
   as a separate class with the same `.set` ctor/dtor, one `return r;` at the end, `int ok;` declared before `r`.
   The main path is the fall-through of `if (nv_sem_get(...)) { ... } else { trace }` (no call-site store before the
   `set(1)` mark, as in the original; the `else`-label form adds one), the `vip_lock` constructor throws, and the
   default `-fdefer-pop` (the original addresses frame slots off the unpopped `sp` after `nvma_vip_read`); that gives
-  the double `self` read and the r10/r9 zeroing. Left: in the zeroing block the second `self` load and the `len`
-  store are scheduled after the zero stores (the original hoists them), the `&a`/`&b` spill slots in the
+  the double `self` read and the r10/r9 zeroing. The zeroing block matches with five value-initialised 8-byte
+  structs holding a `nedl_clock *` (`z[k] = nv_zq()` through a cast of `self->id`): their stores keep the `clk`
+  load and the `dst`/`len` stack stores behind them but not the `self` reload (`memset` and union or `may_alias`
+  stores have alias set 0 and hold the reload too; structs without the `nedl_clock *` member let the `clk` load
+  pass, 242; `id` declared as `nv_zq[5]` gives 449). Left: the `&a`/`&b` spill slots in the
   `nv_parse_id` failure block reloaded r0-indexed (the original off an `sp + 0xbc` base, so its pool has no
   0xd8/0xdc words), and the trace-block registers. In the original the trailing `nv_sem_count` in the trace arm
   throws (a store before it); dropping `throw()` there gives that store but 267 overall.
-  Tried this round: `memset` alternatives (`long long`/int/pair stores, a 40-byte struct value-initialised or
-  as a member type: 449-705), `memset` against `dst`/`len`/`s` orders, `&self` taken or escaped (507-677), the
-  marks as inline helpers (no change), `a`/`b`/`c` declaration places and orders, `ok` at nine places, and the
-  33-flag sweep (none below 234). The prototypes other units use (`unsigned` ids for `nv_parse_id`, an `unsigned`
-  `nv_sem_count`, an `int` `nedl_signal`, alone and in pairs) change nothing.
-  Adding, dropping or flipping `__builtin_expect` on any one or two of the 11 conditions (the trace guard too)
-  stays at 234.
-  `int`/`void` on every callee and vtable slot: at best 233 (`void nv_queue_put`).
-  The zero stores come from the inlined `memset`, whose MEM has alias set 0, so sched2 keeps the reload of `self`
-  from its spill slot (a fresh alias set) behind them; the original hoists that reload, so its zeroing had a typed
-  alias set. Five `long long` stores through a cast hoist it, but also the `dst`/`len` stack stores and the
-  `clk` load, which the original keeps after the zeros (242). `long long`/`int` element stores, other element
-  types for `id` and a value-initialised struct member stay at 442-666.
+  Tried before the zeroing fix (at 234): `memset` against `dst`/`len`/`s` orders, `&self` taken or escaped
+  (507-677), the marks as inline helpers (no change), `a`/`b`/`c` declaration places and orders, `ok` at nine
+  places, the 33-flag sweep, the prototypes other units use (`unsigned` ids for `nv_parse_id`, an `unsigned`
+  `nv_sem_count`, an `int` `nedl_signal`), `__builtin_expect` on any one or two of the 11 conditions, and
+  `int`/`void` on every callee and vtable slot (at best 233, `void nv_queue_put`).
 - `FUN_08096800`/`FUN_080970a0` (`Nedl::Nedl` C2/C1, `src/io-media-nvidia/park/nedl_ctor.cc`): flow, member
   layout, profiler block, loops, handler table, landing pads and LSDA match; 1164 of 1916 lines differ, all register
   and schedule cascade. The first 144 lines match: the member stores before `m310` need `long` for `m220`, `m224`,
@@ -245,6 +240,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   The fill is `int nvma_yuv_surf_fill(nvma_yuv_surf *, const nvma_rect *, unsigned)`: its `int` return gives 104.
   Expects on any one or two conditions stay at 101.
   `int`/`void` on every callee and vtable slot stays at 101 or worse.
+  A `void **p = &self->bufs[i]` cursor per pass gives the same 101; a pointer stepped with `i` 214, `do { } while
+  (++i <= 4)` 109, a `break` on `i + 1 > 4` 116.
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -292,6 +289,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Expects on any one or two of the 18 conditions (with the trace guard) stay at 105; hard-register pins (r0-r14)
   on `fill` or on a zero for it stay at 105, a `mixer` local pinned to r3 gives 103.
   `int`/`void` on every callee and vtable slot stays at 105 or worse.
+  The bar rects as struct copies (`nv_rect a = *nv_rect_state_a(...)`) give the same `memcpy` code; `sub` by struct
+  assignment of `t`, an initializer, `t.set(...)` or `nv_rect_make` is 431-563.
 - "Copy q before `add #N`" (`mov r4,rX; add #N,rX`) comes from converting `this` to a base class at offset N inside a
   member function (`nv_vqueue_put.cc`: `struct NvVq : NvVqBase, NvVqHost` with member `put` labelled
   `__asm__("FUN_080e6de0")`); a free function with `static_cast` emits a null check instead. Try it on TS/PS
@@ -368,6 +367,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   but 41 (a `for` loop stays a loop). The first block's leftover is regrename: the original renames `x28` to r2
   and `x16` to r6 (ours r6/r2), which fits `x28` still being live when `x16`'s chain is renamed. `int`/`void` on
   every callee and vtable slot stays at 16 or worse.
+  The three copied pairs as `struct { int a, b; }` members of `NvVidSize`/`NvVidInfo` (`nv_video_configure.cc.pairs`,
+  no `may_alias` but on `vt`)
+  with plain one-statement copies (`info.d.a = req->size.d.a; info.c.a = ...; info.f8; info.f12; info.d.b;
+  info.c.b`) give the original's entry-block registers and order except that `x16` and `x28` trade places (both
+  load and store; 16 overall). All 720 statement orders keep that block at 4 lines or more, triple temporaries on
+  the pair types are worse (37+), struct copies of a pair 21+, the 3888 sink-block orders stay at 13 lines there
+  (the draft has 12), pairs in the sink struct too and `may_alias` on any pair or float field don't help.
 - Mangled names the C++ calls or emits (base ctors like `_ZN7CThreadC2EPKcii`, vtables) don't resolve through
   `asmtree-syms` in build.sh: alias them to layout names with `__asm__(".set _ZN7CThreadC2EPKcii, FUN_08166c80")`
   (`enc_audio_source_queue.cc`). Constructors that only match as real C++ are written out of class, `X::X() :
@@ -421,11 +427,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   default, 38 in that order (12 first also gives the original's frame slots: `ev`, the 0x800 header, then the
   holder at 0x818), `__builtin_expect` on the `new (nothrow)` null test, `int r;` ahead of an `NvByteArray(p)`
   constructor (the spill order of `r` and `&holder`), an `if (!q->st.dec)` through `operator T *()` after the
-  factory call (it folds the first `operator->` assert) and `-fno-cse-skip-blocks`. Left: the frame is 0x930 (one
-  more 8-byte slot, so the slots above 0x8f8 sit 8 higher), the literal pools fall elsewhere, reload addresses the
+  factory call (it folds the first `operator->` assert) and `-fno-cse-skip-blocks`. Left: ours has a 0x930 frame
+  against the original's 0x928 (one more 8-byte slot, so its slots above 0x8f8 sit 8 higher), the literal pools fall elsewhere, reload addresses the
   `&holder` spill with base+disp where the original uses `@(r0,r15)`, the type-12 header-mismatch return crossjumps
   into a type-38 tail, and registers differ throughout. Single flags other than `-fno-cse-skip-blocks` make it
-  worse. The draft has the 0x928 frame (a function-scope `got` gives 0x920). The original spills the `NV_FAILED` bit of `nv_ev_start`'s result (`shld` into r7, stored at 44 next to
+  worse. One function-scope `got` for both reads gives the 0x928 frame, but the argument save slots then sit 8
+  lower than the original's and the case blocks move (1230). The original spills the `NV_FAILED` bit of `nv_ev_start`'s result (`shld` into r7, stored at 44 next to
   `r` at 36) and keeps `&holder` at an `@(r0,r15)` slot.
   That bit is the known-zero sign value cse stores for the `NvByteArray` destructor's `p = 0` on the `nv_ev_read`
   failure path (C-BYTE-MATCH.md "`shld #-31` sign value stored as a zero"), which also keeps that tail from
@@ -1536,6 +1543,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help).
+- Left in asm, not tried: `FUN_081961c0` (1984 bytes after `nv_file_dvd_open.cc`, the open `FUN_081878e0` calls on
+  the interface at +0x23c).
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
