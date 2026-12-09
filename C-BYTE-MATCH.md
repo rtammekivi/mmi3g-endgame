@@ -614,6 +614,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `path = p; path++;` gives the original's `mov; add`. A local-alloc tie inside one block (the loaded `mode` and its
   `and` result in r2, the mask in r1, ours the other way round) takes a block-scoped
   `register unsigned m __asm__("r2") = o->mode;` (io-media-nvidia `mm_resolve.c`).
+- **Loaded byte in `r0` where the original has `r1` (3.4)**: `mov.b @r0+,r1; extu.b r1,r2` against ours `mov.b
+  @r1+,r0; extu.b r0,r2` (the spilled pointer's reload register and the byte's swapped). local-alloc ties the
+  load's QImode temporary to the `extu.b` result when it dies there, and the result prefers `r0` for a later `and
+  #15`; local and type changes of the byte keep the tie. A hard-register local for the load gives the original:
+  `register unsigned char t __asm__ ("r1") = *p++; unsigned char b = t;` (SmsPdu_DecodeAddress, 12 to 0).
+- **Spilled local reloaded from its slot where ours reuses the register that stored it**: postreload's cselib
+  knows the slot holds that register's value until something invalidates memory. A volatile store between them
+  (`*(volatile unsigned char *)&nib[1] = hi;`) does that without the scheduling barrier of an empty volatile asm
+  (SmsPdu_DecodeAddress).
 - **Partial sum kept apart (2.95)**: `mov r3,r2; add #8,r2; add r2,r1` (`(a + 8)` in a new register, then added
   into `b`'s) where every one-expression form reassociates to `(b + 8) + a` is a local `unsigned s = a + 8;`
   declared after the other locals and tested as `b + s`. A struct pointer the original keeps in r0 for
