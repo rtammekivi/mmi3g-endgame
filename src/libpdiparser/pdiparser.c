@@ -1807,10 +1807,10 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
         (*textlen) = 0;
         i = 0;
     }
-    lines = 0;
-    nl = 0;
     cr = 0;
+    lines = 0;
     wait = 0;
+    nl = 0;
     for (; n > i; i++) {
         switch (p[i]) {
         case '\r':
@@ -1822,9 +1822,9 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
             (*textlen)++;
             if (cr == 1) {
                 lines++;
-                nl = 0;
                 cr = 0;
                 wait = 1;
+                nl = 0;
             } else {
                 lines++;
                 cr = 0;
