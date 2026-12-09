@@ -2500,7 +2500,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`mov #N,rX; add r15,rX` where the original has `mov r15,rX; add #N,rX`**: the frame address `&local + N` was
   hoisted out of a loop by gcse's PRE (`-dG`: `PRE/HOIST: edge`), so its pseudo is a REG_EQUIV that reload
   rematerialises constant first; computed in place it is `mov r15; add #N`. Pinning the argument register or
-  laundering the pointer does not stop PRE (`nvti_atapi_disable.cc`, parked on these 2 halfwords).
+  laundering the pointer does not stop PRE; a base pointer set inside the loop does (`struct timespec *t = ts;` at
+  the top of the body, then `t + 1`): gcse's copy propagation skips hard-register sources, so `t + 1` is not
+  transparent in the loop and is not hoisted, and reload later replaces the REG_EQUIV `t` with `r15` in place
+  (`nvti_atapi_disable.cc`).
 - **`mov.l C,r3; mov this,r8; add r3,r8` for a member at a large offset, where ours has `mov.l C,r8; add this,r8`**:
   the original's constant is a reload register, rematerialised from a shared spilled REG_EQUIV pseudo that does not
   die at the add, so regmove leaves it untied and reload copies `this`. One constant pseudo per use dies at the add

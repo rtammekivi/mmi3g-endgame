@@ -1455,6 +1455,7 @@
 0817c0e0 src/io-media-nvidia/nvti_atapi_ctor.cc .gcc_except_table=0837c990
 0817c800 src/io-media-nvidia/nvti_atapi_open.cc
 0817cda0 src/io-media-nvidia/nvti_atapi_decrypt.cc
+0817cf20 src/io-media-nvidia/nvti_atapi_disable.cc
 0817d140 src/io-media-nvidia/nvti_atapi_clear_status.cc
 0817d160 src/io-media-nvidia/nvti_atapi_reset.cc
 0817e080 src/io-media-nvidia/nvti_atapi_thunks.cc

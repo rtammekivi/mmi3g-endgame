@@ -99,6 +99,7 @@ int NvtiAtapiQnx::Disable()
         puts(s_atapi_clk_start);
     register int zero __asm__("r13") = 0;
     do {
+        struct timespec *t = ts;
         int r = devctl(fd, 0x1000, 0, 0, (int *)zero);
         failed = 0;
         if (r != 0) {
@@ -112,7 +113,7 @@ int NvtiAtapiQnx::Disable()
                 nv_trace_print(nv_trace_get(), 1, s_atapi_open_retry, path, retry);
             retry++;
         }
-        if (clock_gettime(0, &ts[1]) == -1)
+        if (clock_gettime(0, t + 1) == -1)
             puts(s_atapi_clk_stop);
         if (ts[1].tv_sec - ts[0].tv_sec > retry_timeout) {
             status = zero;

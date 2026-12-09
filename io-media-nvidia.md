@@ -1719,16 +1719,12 @@ sixteen stay at their counts below.
   the original shares sp+64 for the iov array and `sense[12]`), `nvti_atapi_wakeup.cc` (`FUN_0817d260`, same shape;
   declaring `cpt = {0}, sense[18], iov[3], r` in that order gives the 100-byte frame (cpt 0, sense 52, iov 72, r 96);
   left: the original addresses iov through an sp+64 base not shared with the devctlv argument and zeroes with two
-  registers, r8 and r14), `nvti_atapi_disable.cc` (`FUN_0817cf20`, 2 of 272 left: `struct timespec ts[2]; volatile
-  int retry = 0;` gives ts at 0/8 and retry at 16; the zero in r13 is `register int zero __asm__("r13") = 0;`
-  declared after the first `clock_gettime`, passed as the `devctl` info pointer and stored to `status`, and the
-  decrypt-failed trace's `x4 = 0` takes it through a second inline trace getter with a zero parameter (a hard
-  register is never cse's replacement for a constant). Left: `&ts[1]` as `mov #8,r5; add r15,r5` where the
-  original has `mov r15,r5; add #8,r5`: gcse PRE hoists `fp + 8` to the loop preheader (`-dG`: `PRE/HOIST: edge
-  (2,3)`), and reload rematerialises the REG_EQUIV constant first. `-fno-gcse` and `--param max-gcse-passes=0` fix
-  it and break the rest (59-65); `ts + 1`, a two-member struct, a pinned `r5`/`r1` pointer, `while (failed)` with
-  `failed = 1` and `for (;;)` with a `break` give the same 2, and laundering the pointer or the clock id is 114). `FUN_0817d440` (sense analysis,
-  818 lines) is untried.
+  registers, r8 and r14). `FUN_0817d440` (sense analysis, 818 lines) is untried.
+- `nvti_atapi_disable.cc`: `struct timespec ts[2]; volatile int retry = 0;` gives ts at 0/8 and retry at 16; the
+  zero in r13 is `register int zero __asm__("r13") = 0;` declared after the first `clock_gettime`, and the
+  decrypt-failed trace's `x4 = 0` takes it through a second inline trace getter with a zero parameter. The stop
+  time goes through `struct timespec *t = ts;` at the top of the loop body (`t + 1`), which keeps gcse PRE from
+  hoisting `fp + 8`.
 - `nvti_put_ustr.cc` (`CNvBinarySerializer::PutNvUnicode`) indexes both buffers by the loop counter (`d[i]`, `out
   + 4 + i * 2`) and needs `-fno-force-mem`: with it loop.c reduces both to pointers set up in the preheader, which
   frees `out`'s register for the string.
