@@ -1048,7 +1048,7 @@ PB_GcfMsgMgr_Call_DownloadCB and DmlMgr_..._SysCallRegisterDmlServiceCB were ret
   unchanged (108 aligned lines).
   Retry (unpark-pss-b37, out/wip/unpark-pss-b37/g_u8/SMS_GcfMsgMgr_Call_DeleteEntryCB.best.c): greedy asm uses and
   adjacent non-call swaps take it from 108 to 93 aligned lines.
-- bt_coreTxFill (081eac48, ACL/SCO segmenter called from 081eb2cc, C in out/wip/r6d/bt_coreTxFill.c, first
+- **Hard-parked.** Rounds r6d, b17, b39. bt_coreTxFill (081eac48, ACL/SCO segmenter called from 081eb2cc, C in out/wip/r6d/bt_coreTxFill.c, first
   draft, 576 of 628 halfwords against 564; opcode-level match ratio 0.875): counts the packets (`left / mtu`
   through `__udivsi3_i4`), clamps by `acl` and `d_083d8f58`, then fills pool buffers from `d_083d8ecc` segment by
   segment. Established: `n` is an `unsigned short` whose address goes to an inline count helper (`&n`; a promoted
@@ -1059,6 +1059,11 @@ PB_GcfMsgMgr_Call_DownloadCB and DmlMgr_..._SysCallRegisterDmlServiceCB were ret
   Left: ours is 64 bytes longer and keeps fewer values spilled (frame and register allocation not yet aligned,
   `handle` r11 against r13).
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
+  Retry (unpark-pss-b39, out/wip/unpark-pss-b39/bt_coreTxFill.c): 194 aligned lines at the start; greedy asm uses,
+  swaps and label arms reach 166 with uses of `i` (twice) and `done`. `g->` for every `bt_txGlob.` access (and `g`
+  passed to the count helper) gives the original's frame 72 and keeps `&bt_txGlob` in r11 like the original, but is
+  224 overall (`g->` only in the main body 205, only in the helper 211); the 48 orders of `n`, `sent`, `len`, `res`
+  as initialisers or statements before `bt_connFind` are 203 or more.
 - **Hard-parked.** Rounds pss-mid11, b6, b17, b18, b27, b36, b37. DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
@@ -1198,7 +1203,7 @@ PB_GcfMsgMgr_Call_DownloadCB and DmlMgr_..._SysCallRegisterDmlServiceCB were ret
   Retry (unpark-pss-b27): asm-use sweep, a use of `pin` after line 256 gets 59 to 55 aligned lines.
   Retry (unpark-pss-b37): greedy asm uses, adjacent non-call swaps, asm-use drops and label-after-return find the
   same `pin` use and nothing below 55.
-- dproto_ParseNode (080af39c, C in out/wip/pss-r2c/dproto_ParseNode.c, 944 against 942 halfwords, ~209
+- **Hard-parked.** Rounds pss-r2c, b17, b39. dproto_ParseNode (080af39c, C in out/wip/pss-r2c/dproto_ParseNode.c, 944 against 942 halfwords, ~209
   register-insensitive opcode lines): the vCard line parser called by dproto_Parse, with four inlined scanners (group,
   name, value, quoted-printable value) of the shape `(data, len, &out, &outLen, rest, restLen)`. These match the
   original's flow: one `out == 0 || outLen == 0 || rest == 0 || restLen == 0` test, the in-loop fold exit as `return
@@ -1211,6 +1216,17 @@ PB_GcfMsgMgr_Call_DownloadCB and DmlMgr_..._SysCallRegisterDmlServiceCB were ret
   parameters and separate locals for the second half (frame 76) tried.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) is 181 at best
   (`max-cse-path-length=4`), no structural change.
+  Retry (unpark-pss-b39, out/wip/unpark-pss-b39/dproto_ParseNode.c, 10 aligned lines, same length): zero locals
+  declared `cr, lines, ws, fold` in every scanner (184 to 64, the group scanner's registers and frame 80 match),
+  `int i = 0;` first in the value and QP scanners (zeros from `i`'s register), a `"=z"` dummy at the top of each
+  `case '\n'` (cr reload r1, zero r0), `cr = 0;` before `*outLen -= 2;` in the QP LF arm and an explicit `return
+  -1;` after the nested vCard test. Left: the QP LF arm's `cr` value reload shares the `r14 + 64` address register,
+  so `eq` reloads its own base (indexed `mov #76,r0` loads where the original has `add r14,r0`, `@(0,r0)`,
+  `@(12,r0)`), the `'\r'` store gets dbr-threaded into the ws arm's identical store, and the end keeps one extra
+  `bra; mov #-1,r0` block. Not it: helper parameter orders (720, all and group only), case orders of the group
+  switch, zero inits as statements (top, after the checks, before the loop), `"m"`/address asm uses of the QP
+  slots, NewItem/NewList/SkipWs `return -2` arms behind labels, ten end shapes, greedy asm uses, swaps, label arms
+  and `"=z"` dummies over all five functions (plateau at 10).
 - **Hard-parked.** Rounds pss-r2d, b17, b26, b27. MtagPlugin_Exec (080a7354, C in out/wip/pss-r2d-MtagPlugin_Exec.c, 573 of 1184 halfwords, frame 0xc7c matches):
   the Mtag plugin's `exec(handle, cmd, params, values)`, a `switch` with the cases in the order 8 (remove all), 7
   (phonebook ids), 0 (create), 5 (remove), 3 (entries), 4 (count), 1/2 (`ret = 4`), 6/default (`ret = 1`); 0 and

@@ -661,6 +661,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   each from the latest register known to hold 0, so the declaration order of `int x = 0;` locals decides which
   `mov #0,rN` feeds which slot (two zero registers in the original is a register-allocated zero declared after
   the first spilled ones).
+  With several copies of one inlined scanner, sweep the order of their `int x = 0;` locals in every copy at once
+  (24 orders): `cr, lines, ws, fold` moved `lines` ahead of the loop's `len - i - 1` giv in global's order, so the
+  giv took the dead caller `len`'s register and the `rest` copy got one, 184 to 64 aligned lines
+  (dproto_ParseNode). A copy whose zeros come from the loop index's register (`mov #0,r8` early, then
+  `mov.l r8,@(52,r14)` and `*outLen = 0` from r8) declares `int i = 0;` first and keeps `for (i = 0; ...)`.
+- **Two spilled slots past @(60,r14) read through one base**: `mov #64,r0; add r14,r0; mov.l @(0,r0),r1; ...;
+  mov.l @(12,r0),r0` is the second load inheriting the first one's address reload. Where ours reloads the value
+  into the address register (`r1 = r14 + 64; r1 = @(r1)`, see the `.greg` "Reloads for insn" lines) the base is
+  gone, the second load reloads its own, and postreload turns both into `mov #K,r0; mov.l @(r0,r14)`. The original's
+  value reload took the next round-robin register instead of sharing; no source shape or `"=z"` dummy position
+  reproduced that (dproto_ParseNode's quoted-printable scanner).
 - **Byte spill slot (2.95)**: a counter spilled to a frame byte (`mov.b @(r0,r14)`, `add #1`, `mov.b`, `extu.b`)
   is not an `unsigned char` local, which SH promotes to SImode (a word slot), but a one-member struct
   `struct { unsigned char v; } i;` (QImode, never promoted). With it the plain `while` loop matched, where
