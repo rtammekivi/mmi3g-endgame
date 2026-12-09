@@ -53,6 +53,12 @@ b35 worked the eight closest by hand. `nv_vp1_dxva2_open.cc` went 9 to 2 (pinned
 cleanup and makes `conn_cache_get.cc` worse (139-269). b34's sweep rerun on the new vp1 draft found nothing.
 b36 matched `cbuffers_heap_get.cc` and took `nv_pgci_pgc_offset.cc` to 6; vp1 open, PS stream audio, qwords, VIP next
 and the base2 close stay (notes per entry).
+b38 matched `nv_fifo_open.cc` (failure tests merged into one expected-false `||`, C-BYTE-MATCH.md) and took
+`nvdec_base2_close.cc` to 3 the same way. Every combination of none/0/1 `__builtin_expect` per `if` (one test at
+a time where a draft has more than six; `out/wip/unpark-iom-b38/expsweep.py`) moved none of `nv_asf_parser_qwords.cc`
+(10), `nv_gr_init.cc` (21), `nv_vp1_dxva2_end.cc` (23), `nv_h264_reflist_reorder_list.cc` (25),
+`nv_pgci_pgc_offset.cc` (6), `nv_ps_stream_audio.cc` (5), `nvma_vip_next.cc` (9), `nv_dmx_idx_merge.cc` (35),
+`nv_vp1_dxva2_open.cc` (2) or `conn_cache_get.cc` (5).
 
 h6 rescored the high-range drafts over the original's whole span (function start to the last `.bodies` range
 before the next function): eleven objects are shorter than the original's code, so objmatch never scored its tail
@@ -723,6 +729,11 @@ type, for runs of three to five stores, up to 3000 variants a run) moved sevente
   counting with `j` (262-270) and `i[0] < d->cnt[0]` back (69) are worse. b28 (without the asm use, 48): a
   do-while init, `k` declared at the top, `j` before the arrays, a `while` with `j++` in the body, an `unsigned *`
   per entry don't change it; `j` set in the `for` or after the init loop 262, an entry pointer for `d->idx[j]` 271.
+  b38: the original's init counter shares r10 with the delete loop's counter (both call-saved, `j * 20` in r10
+  between), as if one `k` served both loops: one `unsigned k` without the asm uses gives `k` r10 and `d` r9, but
+  the init loop's constants then move up one register (0/1/-1 in r5/r6/r7:r8 for r0/r4/r5:r6), 57, which a
+  6-round statement hill-climb, `j`/`k` declaration places and init store orders don't move; `k` set before
+  the `new` call 66, an r10 hard-register `k` loses strength reduction (295).
   `FUN_081148e0` (6848 bytes, still no draft): the AVI header parser, chunk by chunk through `RIFF`, `LIST`, `avih`,
   `strh` (`vids`/`auds`), `strf`, `dmlh`, `JUNK`, `movi`, `idx1`, `indx` and `ix00`/`ix01`, reading through
   `nv_dmx_read32` (56 calls), `read16`, `read8` and `read`, with `0x8000000a` for malformed input.
@@ -1411,17 +1422,7 @@ type, for runs of three to five stores, up to 3000 variants a run) moved sevente
   of `fourcc`, `rect`, `s`, `src` at entry, the `ret` declaration place and the default arm's `ret` launder or order
   don't move the arms' scheduling), `FUN_0814a2e0` (`nvma_surface_blit.cc`: first
   draft, frame 68 vs 52),
-  `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation),
-  `FUN_0814b2c0` (`nv_fifo_open.cc`: register renaming in the pushbuffer emits; only the first `NV_START` block's
-  picks differ, the second matches. b27: Ghidra's `||` chain of the four binds with one `destroy` is 103, without
-  the `dev` asm use 31; b28: the callers' `(dev, size)` prototype, `size` unused, keeps 26 and 31; b29: without
-  the asm the `1` takes r9 as in the original and only renames differ; `__builtin_expect` on the `NV_START` and
-  bind tests and r0-r7 pins on the first block's `free`, `put`, constant and zero stay 26-31; b30: the first block's
-  picks are all one register higher in the original, as if its wait arm (call address r3) were renamed before the
-  block; that arm as an `if (0) { w1: wait; goto c1; }` ahead of the test splits the shared `#1` (59). b37: 4 halfwords: without the `dev` asm use, the
-  first bind's result in an r0 local tied to `f` (`__asm__ ("" : "+r" (f) : "r" (ok))`) adds a copy regrename ticks,
-  which fixes the one-higher picks; left are the test block's `free` load (r0 for the original's r2) and the destroy
-  arm's address (r3 for r0); a pinned bind address in r1 is 6.
+  `FUN_0814aac0`/`FUN_0814ada0` (`nvma_dma_upload.cc`, `nvma_dma_download.cc`: register and stack allocation).
   Swap and flip sweeps: `nvma_surface_blit.cc` 312 to 296.
 
 ## NVMA device, errors and objects (0x8150160 on)
@@ -1499,7 +1500,8 @@ type, for runs of three to five stores, up to 3000 variants a run) moved sevente
   the original's pool loads submit first; the draft in `park/` now has that order; b34: the original reads
   `ops->flags` before the `@60` and `surf` stores, but an `int fl = ops->flags;` read at any point of the store
   block is 21-46 (154 under strict aliasing); b37: 600 random store orders on devbox bottom out at 27,
-  without the handle asm 30).
+  without the handle asm 30; b38: the three failure tests merged into one or two `||` tests, with or without an
+  expect, lay the `return 0` out inline, 152-154).
 - `FUN_08154e00` (nv_gr_bind) needs its floats set as v[4], v[0], v[1], v[5], v[2], v[3]. `FUN_081565e0`
   (`nvma_vip_alloc.cc`) reads `v->w`/`v->h` in the expressions, `v->pitch * v->h`, and frees and returns in the
   failed-allocation arm (no `goto`). Left in asm: `FUN_08155400`
@@ -1517,6 +1519,7 @@ type, for runs of three to five stores, up to 3000 variants a run) moved sevente
   b32: the original's `*ts` value is the stored pair itself (no reload), `t = (u64)x4 << 32; *ts = t;` with an asm
   use of `x4` before `*ts = t | x0` gives its `x4` copy into the pair (32), but `x4` then takes r0 and the `ents`
   reload goes `@(r0,r7)`; volatile `*ts` stores or reads, word stores of `*ts` and an r2-pinned `x4` are 13-66;
+  b38: `t |= x0`, `*ts = t | x0`, `*ts = t = ...` and a separate `lo` local are 25, `t += x0` 31;
   b33: the `t` pair with asm uses of `t`, `ts` or `x4` between its two stores is 22-51; b34: without the asm, `t`
   pairs with an `unsigned long long lo` local, `*ts = *ts | x0`, `+=`, word stores into `t` are 25-97, and 42-81
   under strict aliasing; b35: r0 held over the `x0` load by an `"=z"` def and a `"+r" (x0) : "z"` tie, or the
@@ -1880,7 +1883,12 @@ type, for runs of three to five stores, up to 3000 variants a run) moved sevente
   tail's asm use of `m`, its `fp2_base_err` address still takes r9 (r10 is free but older-ticked registers win)
   and the Error tail takes r10 (16); without the Underrun one, 11; an r0 tie over the Data tail's `fp2_base_err`
   result is 33; `nothrow` on any callee changes nothing; b36: the Data, Underrun, Error and no-sink `fp2_base_err`
-  vcalls through an r0-r14 pinned vptr, with and without the asm uses of `m`, are 9-14), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`, 171: the colour
+  vcalls through an r0-r14 pinned vptr, with and without the asm uses of `m`, are 9-14; b38 (3, in the draft): the
+  no-sink tail as an expected-false early return and the two error tests merged into one expected-false `||`
+  (`NV_FAILED(err) || (unsigned)(b = r->buf, ..., err = fp2_sink_write(...)) >> 31`, a comma expression for the
+  `Write` setup) with no asm uses; left: the Underrun tail's vptr and call address (r7/r6 for r6/r5), the chains
+  are renamed after the Data tail's, which ticks r5; Underrun first in the source moves it ahead in the layout
+  (12-23), `else` forms, expects on the `x16` test and asm uses of `m` are 3-6), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`, 171: the colour
   word is the by-value `fo_nibs` bitfield struct the device forwarder 18 draft passes, read as `col.n3` etc.; the
   original copies the last stack argument to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
   register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, a `col` local, store orders and `-fno-rename-registers`
@@ -2235,7 +2243,9 @@ type, for runs of three to five stores, up to 3000 variants a run) moved sevente
   away, and an r6 placeholder live from the second `mul.l` to the test moves global allocation, 100; b34: in
   `-dn` the `#15` chain closes last and is renamed first, taking r6 as the lowest tick-0 register; r1-r7 dummies
   set after the `cr` store and used in a statement-expression loop test, or a `cs` local used there, are 83-92; b37: the tick replay needs r6 ticked
-  before tick 3, an extra early rename into r6, so that `#15` takes r7 and `stride >> 1` r6),
+  before tick 3, an extra early rename into r6, so that `#15` takes r7 and `stride >> 1` r6; b38: expects on the
+  `Alloc` and size tests, the failure as `goto fail` to a shared `return 0` or as an `else`, and an early
+  `return 1` stay 15-23),
   `nv_h264_decode_c_wait.cc` (0x81e8240)
   computes the mask inside the inline (`busy(idx)` shifting after the two loads), which gives it r1,
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`, 66 of 96: an `rp = &mb->ref[list]` pointer and dropping
@@ -3129,7 +3139,9 @@ type, for runs of three to five stores, up to 3000 variants a run) moved sevente
   registers differ (frame base in r2 where the original renames it to r9 and hoists it over `__cxa_begin_catch`);
   `ret = 0` placement, temporaries, `const`/`unsigned` `n`, `__builtin_expect` and the return structure do not move
   it; b28: `n` copied to a local, `if (!retry(ret))` first, a nested `n != cur` body, `s` outside the `try`, the
-  directory or `regs()` in a local, `load(name.str())` in place and a `self` pointer are 32-176.
+  directory or `regs()` in a local, `load(name.str())` in place and a `self` pointer are 32-176. b38: the matched
+  `load_amgi`/`load_vmg` bodies verbatim (name outside the `try`, `ret = 0` after `str()`) are 282, with the name
+  built in the `try` 116-118.
 
 ## Decoder media interface and queues (0x81f8940 on)
 
