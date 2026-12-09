@@ -93,16 +93,18 @@ extern "C" void hf_sei_mcts(hf_sei *t, int size) __asm__("FUN_08257c40");
 
 void hf_sei_mcts(hf_sei *t, int size)
 {
+    register int zero __asm__("r13") = 0;
     t->num_sg = hf_bs_ue(t->bs);
-    int bits = 0;
+    int bits = zero;
     for (unsigned int n = t->num_sg; n; n >>= 1)
         bits++;
-    __asm__ volatile ("" : : "r" (bits));
     unsigned char nb = bits;
-    for (int i = 0; i <= t->num_sg; i++)
+    __asm__ volatile ("" : : "r" (nb));
+    for (int i = zero; i <= t->num_sg; i++)
         hf_bs_un(t->bs, nb);
     t->mcs_exact = hf_bs_un(t->bs, 1);
     t->ps_rect_flag = hf_bs_un(t->bs, 1);
+    { register int z __asm__("r1"); __asm__ volatile ("" : "=z" (z)); }
     if (t->ps_rect_flag)
         t->ps_id = hf_bs_ue(t->bs);
 }

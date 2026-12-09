@@ -130,6 +130,8 @@ int nv_dmx_idx_merge(NvDemux *d)
         int j = 0;
         for (unsigned k = 0; k < 2; k++) {
             i[k] = 0;
+            __asm__ volatile ("" : : "r" (k));
+            __asm__ volatile ("" : : "r" (k));
             last[k] = -1;
             first[k] = -1;
         }
