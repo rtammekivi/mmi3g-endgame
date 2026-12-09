@@ -346,6 +346,7 @@ object integrity_send .text 0002d1c4 0002d27c .rodata 00050400 0005041c
 object iscore_cbdummy .text 0002dbd0 0002dc10 .rodata 000505d0 000505fc
 object iscore_cbctrl .text 0002ee94 0002ef80 .rodata 00051274 00051300
 object list_pushfree .text 00030dac 00030f2c
+object typednode_push .text 00030f2c 00030ff0
 object namelist_find_a .text 00030ff0 00031070
 object list2_freeall_a .text 00031070 000310cc
 object strnode_pushn .text 000310cc 00031184
