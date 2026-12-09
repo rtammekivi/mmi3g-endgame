@@ -1895,6 +1895,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `mov r8,r4` for a call as redundant, the entry copy gets no REG_DEAD, the register is live over the whole block
   and cprop then rewrites the r8 uses to it. The original's kept `mov r8,r4` means a pseudo of that block held r4
   in greg (io-media-nvidia `park/cd_readcd.c`, still parked).
+- **Far stack slot as `@(r0,r15)` where the original keeps a base** (`mov.w #K,rX; add r15,rX; mov.l @(d,rX)`):
+  postreload's `reload_combine` folds the base into an r0 index only when its constant load directly precedes the
+  add and r0 is free up to the last use. An unfolded base in the original means r0 held a value across it: an
+  r0-pinned constant for the stores there (`register int m __asm__("r0") = -1; b = m; a = m;`) brings the base
+  back (io-media-nvidia `park/nedl_worker_idle.cc`).
 - **Which register a reload takes (GCC 3.3/3.4)**: reload1.c `find_reg` gives each reload (a call's address
   scratch, the general register a constant goes through into `fpul`) the register with the lowest spill cost,
   the summed frequency of pseudos allocated there and live across or set by the insn; hard registers live there
