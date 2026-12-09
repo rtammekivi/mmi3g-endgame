@@ -1386,7 +1386,8 @@ static __inline__ void PDI_SkipBlankLines(char *buf, int fill, char **pos, int *
     int other = 0;
     char c;
 
-    if (pos != NULL && len != NULL) {
+    if (pos == NULL || len == NULL) {
+    } else {
         if (buf == NULL) {
             *pos = NULL;
             *len = 0;
@@ -2104,7 +2105,7 @@ static __inline__ int PDI_ScanQpValue(char *p, int n, char **text, int *textlen,
     return -1;
 }
 
-static __inline__ int PDI_ScanFold(char *buf, int fill, int room, char **text, int *textlen, char **pos, int *len)
+static __inline__ int PDI_ScanFold(char **pos, int *len, int room, char *buf, int fill, char **text, int *textlen)
 {
     int i = 0;
     int lines = 0;
@@ -2184,7 +2185,7 @@ static __inline__ int PDI_ScanFold(char *buf, int fill, int room, char **text, i
     return -1;
 }
 
-static __inline__ int PDI_ScanQpFold(char *buf, int fill, int room, char **text, int *textlen, char **pos, int *len)
+static __inline__ int PDI_ScanQpFold(char **pos, int *len, int room, char *buf, int fill, char **text, int *textlen)
 {
     int i = 0;
     int cr = 0;
@@ -2297,9 +2298,6 @@ static __inline__ int PDI_ScanQpFold(char *buf, int fill, int room, char **text,
 
 static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int fill, PDINode **tok, char **pos, int *len)
 {
-    PDIValue **link = NULL;
-    int begin = 0;
-    int qp = 0;
     PDINode *node;
     char *p;
     int n;
@@ -2310,6 +2308,9 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
     char *q;
     char c;
     char sep;
+    int qp = 0;
+    PDIValue **link = NULL;
+    int begin = 0;
 
     *pos = buf;
     *len = fill;
@@ -2669,10 +2670,10 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
                                         tok = last;
                                     }
                                     node = *tok;
-                                    if (ctx->state1384 == 3)
-                                        r = PDI_ScanQpFold(buf, fill, room, &node->text, &node->len, pos, len);
+                                    if (ctx->state1384 != 3)
+                                        r = PDI_ScanFold(pos, len, room, buf, fill, &node->text, &node->len);
                                     else
-                                        r = PDI_ScanFold(buf, fill, room, &node->text, &node->len, pos, len);
+                                        r = PDI_ScanQpFold(pos, len, room, buf, fill, &node->text, &node->len);
                                 } else {
                                     r = PDI_ScanLine(buf, fill, tok, pos, len);
                                 }
