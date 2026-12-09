@@ -1324,6 +1324,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `--param max-cse-path-length` first (bt_scoAdd matched with 4). The same goes for a tested value (`l->started & 1`)
   that ours keeps in a callee-saved register as the zero for stores after a run of `if (f() != 0) ret = -N;` blocks,
   spilling `ret` (GPhoneLoader_Start, 4 to 7).
+- **Base address recomputed per use, loads interleaved**: a large-offset field (`add #64,r1; mov.l @(20,r1)`) whose
+  `p + 64` base the original rebuilds at each use, where ours keeps it in a callee-saved register for later
+  fields, and where a volatile asm after the first load fixes the base but keeps sched2 from interleaving that
+  load with the next ones: read the field through a hard-register copy, `{ register struct T *q __asm__("r1") =
+  p; v = q->f; }`. cse records no expression over a hard register that a call clobbers, so the base is not
+  shared, and there is no barrier (sDA_BssOppWrite_callDataComposeFunc, 5 aligned lines to 0; any of r1-r7 works).
 - **Early return sharing the final constant load**: an early `return K` that branches to the function's last
   `mov.l =K,r0` block where ours returns from a register cse knows holds K (`mov r1,r0` after a `cmp/eq r1,r0`
   against K) is the rest nested under the inverted test with one `return K` at the end: `if (find(h) == K) { for

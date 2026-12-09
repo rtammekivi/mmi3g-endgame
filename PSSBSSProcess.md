@@ -1067,47 +1067,6 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   there): 950 to 673 (r7/r12 pairs on `a` in rounds 3/4), then flat.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): removing any one of g_md5.c's four dummies is equal or worse (618-687).
-- sDA_BssOppWrite_callDataComposeFunc (080bbde8, C in out/wip/pssl3, 57 halfwords): register allocation only; the
-  `ret`, first-list and second-list locals rotate through r9/r10/r11 against the original. Retry (out/wip/unpark-pss-b):
-  without the draft's `asm ("" : "+r" (da))` it is 32 aligned lines: ours then keeps `da + 64` in r13 and spills
-  `srcLen`, the original recomputes `da + 64` per use, keeps `srcLen` in r13 and tests the length as `0x1001 >= len`
-  (`cmp/hs`). With the asm, `ret` pinned to r9 is 42; pinning `da` or `parser` is worse, and the asm at other statements
-  changes nothing.
-  Retry (unpark-pss-b5): an uninitialised hard-register dummy (r9-r11) on `ret`/`da`/`parser`/`len` at every statement
-  changes nothing.
-  Retry (unpark-pss-b17): without the asm the draft is 24 aligned lines with the current headers
-  (out/wip/unpark-pss-b17/sDA_BssOppWrite_noasm.c). Separate `req == 0`/`req->da == 0` tests, `0x1001 < len`,
-  `len >= 0x1002`, `!(len <= 0x1001)` and the flag sweep change nothing; `srcLen` set later is 42.
-  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
-  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
-  Retry (unpark-pss-b30): left at 5 are the `codec` and `handle` loads, which the original interleaves and ours
-  splits around the asm (a scheduling barrier). Moving the asm to before each of the 56 statements, with `opp`, `da`,
-  `parser`, `ret` or `req`, keeps 5 only at its current place (20 or more elsewhere); an output asm (`"+r"`, `"=r"`
-  with `"0"`) interleaves the loads but cse keeps `da + 64` in r13 (20).
-  Retry (unpark-pss-b25): `!(0x1001 >= len)`, `len < 0x1002 ? 0 : 1`, `(int)len` and a signed `len` stay at 24.
-  Retry (unpark-pss-b27, out/wip/unpark-pss-b27): the length test as `max < len` with a local `unsigned int max =
-  0x1001` gives the original's `cmp/hs; bt` (20); with the statements before the first append ordered `handle`,
-  `len = 0`, `srcLen`, `coded`, `codec`, `more` it is 15 (`sda6.c`, best of all 720 orders). An asm-use sweep finds
-  any asm after `codec = da->codec` flips the allocation (6, `sda5.c`): the volatile asm flushes cse's table, so the
-  `da + 64` base is not shared with the encode calls; left is the barrier keeping the `handle`/`codec` loads apart
-  from the strlen setup.
-  Retry (unpark-pss-b28): the asm works because cse_insn flushes its whole hash table at a volatile asm, so the codec
-  load's `da + 64` base starts a new cse path; the matching path-length param (1-8) breaks other blocks. At the asm's
-  place `do { } while (0);`, empty `while`/`for`/`switch`, `if (opp == 0) goto out;`, `(void)opp;` and `opp =
-  req->opp;` are 20-25; `more` as an if/else or a ternary 57-63; the append chain split into `if (ret == 0)` blocks
-  25-83. `codec = req->da->codec` keeps the bases apart (5 aligned lines at the best of 120 statement orders) but
-  loads `req->da` again.
-  Retry (unpark-pss-b29, out/wip/unpark-pss-b29/sDA_BssOppWrite_callDataComposeFunc.c, 5): `codec = da->codec;`
-  first, then `__asm__ ("" : : "r" (opp));`, then handle, srcLen, coded, len, more (best of 264 orders and asm
-  places); left is the sched2 interleave of the codec load with the handle load and the `parser + 4` copy, which the
-  asm barrier keeps apart. An asm before the encode call, asms taking `parser->data`/handle/codec as inputs (8-10)
-  and the sibling DataAccess_BssFBusServiceWrite_SendCall's `int` length, `int *outLen` and `(unsigned int)len >`
-  test (15) do not help.
-  Retry (unpark-pss-b31): without the asm, every grouping of the append chain into `if (ret == 0)` blocks (64
-  forms, to push the encodes past the cse path) is 20-57; the codec read through a `static` getter (20-27),
-  `*(volatile int *)&da->codec` (20, 5 with the asm) and a `volatile` codec (42) don't keep the bases apart, and the
-  one-flag sweep on the asm-less draft stays at 20 or worse.
-  Retry (unpark-pss-b32): without the asm, `more` as an if/else or a ternary is 58 and a goto-built `more` 20.
 - RingBuf_Write (08051bb8, 456 bytes, C in out/wip/pss-r1/RingBuf_Write.c): 136 of 232 halfwords. The original
   keeps `src`, `n`, `ret` and the write offset in frame slots and holds `n` (memcpy) or the wrapped length (memmove)
   in r10 across the first of the two split copies, subtracting the first part after the call. Written plainly

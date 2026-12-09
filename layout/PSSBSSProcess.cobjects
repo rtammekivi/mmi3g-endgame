@@ -1261,6 +1261,7 @@
 080bb9f4 src/PSSBSSProcess/DataAccess_SendEvnt_OppInfo.c
 080bbbb4 src/PSSBSSProcess/DataAccess_SendEvnt_OppData.c
 080bbce8 src/PSSBSSProcess/DataAccess_OppWrite_Call.c
+080bbde8 src/PSSBSSProcess/sDA_BssOppWrite_callDataComposeFunc.c
 080bbfe4 src/PSSBSSProcess/sDA_BssOppWrite_respDataDecompFunc.c
 080bc080 src/PSSBSSProcess/DataAccess_BssOppPush_SendCall.c
 080bc214 src/PSSBSSProcess/DataAccess_DeviceData_PDIPropertyEvent.c
