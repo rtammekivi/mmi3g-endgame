@@ -1427,8 +1427,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   ts.tv_nsec = (next - sec * 1000) * 1000000;`.
 - Parked: `FUN_08168ba0`/`FUN_08168de0` (`park/nv_spy_listener_ctor.cc`, CNvSpyRequestListenerThread
   constructors: the member-struct init stores are scheduled differently; plain body assignments were worse),
-  `FUN_081608c0` (`park/nvma_ring_term.cc`: unused 4-byte frame,
-  fill and busy loops left unrotated). `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
+  `FUN_081608c0` (`park/nvma_ring_term.cc`, 26 of 144: the busy wait is an unrotated `for (;;) { if (!busy)
+  break; wait(); }` in line, not an unlikely `while`; left: the first wait loop's `@(0,r10)` ops load, the busy
+  loop's registers and the reserve arm reloading `put` into r3 and jumping past the loop head's load). `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
   0x8169800, LSDA 0x837c5c0) needed `erase` behind an inline helper (compiled before ThreadProc, so nothrow: no
   call-site store), the client test as `if (client) {...} else`, `void *t = new ...` before `push_back`, an enum
   `type` with an `int` thread field for the packet's zero-store order, and the trace object built by placement-new

@@ -59,7 +59,10 @@ again:
     nvma_ring_kick(r);
     while (r->dev->hw.get != r->dev->hw.put)
         nvma_ring_ops_obj.wait(r->handle);
-    while (__builtin_expect(r->dev->busy, 0))
+    for (;;) {
+        if (!r->dev->busy)
+            break;
         nvma_ring_ops_obj.wait(r->handle);
+    }
     r->fence = r->fence_cur;
 }
