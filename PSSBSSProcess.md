@@ -363,6 +363,17 @@ sPhone_ReadPhonebookEntryCallback to 2 and bt_hciInitSeq to 4 raw halfwords (the
 for `sortId`'s pointer (PB_GcfMsgMgr_Call_GetPhonebookCB), `freeSvc` (DmlMgr_..._SysCallRegisterDmlServiceCB) and
 case 8's `g` (bt_hciInitSeq) are all worse.
 
+Round a38 (out/wip/unpark-pss-a38: `nt.py` puts `nothrow` on every subset of up to 9 callee prototypes, otherwise
+singles, pairs and a greedy run, project headers included; `ptsw.py` changes each pointer declaration's pointee,
+`void` to a fresh struct, `char` to `unsigned`/`signed char`, `int` to `long`; `hr.py` sweeps hard-register locals)
+matched sPhone_ReadPhonebookEntryCallback (a separate pointer type for `resp`) and sdp_reqValid (hard-register `r5`
+arguments and `r4` bases, `__builtin_expect` on three tests; C-BYTE-MATCH.md). The `nothrow` sweep over the 31
+3.4 drafts of this list changes no draft's code: none has the sibcall tails it acts on. Hard-register locals in
+place of the remaining asm uses (`pm`, `pj` and `ret` in bt_chCreditSend, `in` in sml_b64Encode) are 47-160
+aligned lines worse in every register: those values live across calls. ptsw gains, none close: bt_hciEventIn raw
+369 to 282 (`unsigned char *d` as `char *`, aligned 86 to 89), sppch_sdpParse 405/110 to 384/109 (`data` as
+`char *`), sPhone_GcfMsgMgr_Call_DiagExecuteCB 276/173 to 274/171 (`names`/`values` as struct pointers).
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -635,26 +646,6 @@ case 8's `g` (bt_hciInitSeq) are all worse.
   one-element arrays or structs and max-cse-path-length 1-30 the allocation stays off. The original's order (err r9
   before status, the case 2 call-address pseudo in r9 pushing `d` to r10) needs `err` and `result` allocated before
   `status`.
-- sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
-  the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
-  lists declared first. Left: crossjumping keeps the InitList failure's `Err; err = 1` tail and sends the msg==0 and
-  type arms to it, where the original keeps the msg==0 copy (0x8133a52) and also points handle==0 at its
-  `bra; mov #1,r11` tail. `return 1` on that arm fixes the early code but gives `mov #1,r0` and an extra epilogue
-  path; `if (err == 0 && Send(...))` after the InitList arm (the -thr draft, 106 halfwords) fixes it too but leaves
-  the arm unthreaded. goto, nesting, inverted `if (err == 0)` and `return 1` everywhere don't.
-  Round a31: one `fail:` block shared by the msg==0, type and InitList arms (message in a local, at the end or in
-  the type arm) is 370-410; `return 1` on the InitList arm alone is 124.
-  Round a36 (out/wip/unpark-pss-a36/sPhone_ReadPhonebookEntryCallback-asm.c, 95 raw, 7 aligned): an empty volatile
-  asm after the InitList and Resp failure messages keeps both arms apart. Left: the original's InitList failure
-  jumps into the msg==0 copy at 0x8133a52 (`bra; mov.l @r10,r4`) where ours keeps its own Err call, and the entry
-  stores are scheduled one pair differently.
-  Round a37 (out/wip/unpark-pss-a37/sPhone_ReadPhonebookEntryCallback-a37.c, 2 raw, 2 aligned): the type arm hosts
-  the shared `Err; err = 1` tail: its `err = 1` is a `fail:` label that the msg==0 and InitList arms `goto` (with
-  no asm on the InitList arm), so they jump into it as the fall-through block's crossjump partners; the zero
-  initialisations as statements in the order `indexList numberList numberTypeList categoryList nameList result
-  resp book first last respId`. Left: the reload chain over the 92..112 slots starts at 92 and ends at 112 (nameList
-  in the `bt.s` slot) in the original, ours starts at 96 and ends at respId's 92; respId first with nameList last
-  reorders the `first`/`resp` stores (10 at best over all orders of the middle five), and the dummy sweeps don't move it.
 - sPCtrl_GetInstanceNames (0813f394, C in out/wip/pss-r4, logic complete, plain parameters): the block at 0xcc-0xe0
   holds reload spill slots in pseudo order (the `bc` base on every access is reload's legitimised offset), not a
   struct. Ours spills only the r5-r7 parameters (frame 220). The original also spills the loop index and copies both
@@ -839,6 +830,12 @@ case 8's `g` (bt_hciInitSeq) are all worse.
   pre-decrement base and `+64`/`@(20)` cur base. Left: sched2 issues `add #8,r1` before the `r.dl.prev` store and
   `mov #101,r1` before `add #49,r8`; all 840 orders of the case 8 stores, the dummy and use sweeps, an r8/r10/r1/r2
   hard-register `g` and the flag sweep don't move them.
+  Round a38 (out/wip/unpark-pss-a38/hs/h6.c, 2 raw, 1 aligned): `*(signed char *)((char *)&r + 8) = -2;` (the
+  type store without field info, so both `r.dl` stores depend on it and tie with the `add #8,r1`) fixes the first
+  pair. Left: `mov #101,r1` before `add #49,r8`. The laundering asm is the last insn scheduled before them, the add
+  is data-dependent on it (rank class 1) and the constant load isn't, so the constant wins the priority tie; without
+  that asm the add would go first. An untied or volatile asm, a hard-register `r8` `g`, a second laundered pointer
+  for `cur`, and `g->cur` for the cur stores are worse (5-23 aligned).
 - bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
@@ -877,18 +874,6 @@ case 8's `g` (bt_hciInitSeq) are all worse.
   `yes` (its `mov #1,r0`); the target threads start with a byte load, which may trap and can't be stolen. So the
   original's empty slots suggest dbr did not own the fall-through thread there (fill_eager_delay_slots only steals from
   an owned fall-through), i.e. another branch also reached the leaf's `bra`; not reproduced.
-- sdp_reqValid (081fa680): first draft at 212 lines. `p`/`len` sit in r10/r11 (ours swaps them), the failure exits
-  share one `bra; mov #0,r0` block, and the original stores the attribute byte count into the same stack slot as the
-  data-element header length. Draft in out/wip/sdp_reqValid.c; the cse flags reach 196 of its halfwords at best.
-  Round a21: 51 aligned with `-fno-if-conversion` (out/wip/unpark-pss-a21/sdp_reqValid.c): if/else `n = len - 3` /
-  `len - 2`, an asm use of `p` after case 6's `sdp_deLen`, and the tail `if (len < off) return 0; switch (mode)
-  ...; return 1;`. Left: case 4's `p + 6` is cse'd into r8 where the original adds 6 twice, case 6 keeps `p + off`
-  in r9 and recomputes `+ 2`, and case 2's success `bf.s tail; add #2,r8` layout.
-  Round a22 (out/wip/unpark-pss-a22/sdp_reqValid.c, `-DV=n`): case 4 written as a nested success arm, `&p[6]`,
-  a block-local `q = p + 6`, and `off = 6` with `p + off` keep the shared `p + 6` (31-33 by out/wip/unpark-pss-a22/al.py's
-  aligned count, 161 raw); the cse path flags and `-fno-delete-null-pointer-checks` don't change it either.
-  Round a33: callers declare `unsigned char nattr`, but the firmware's `extu.w` makes `unsigned short hdr` right;
-  no rewrite closer.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.

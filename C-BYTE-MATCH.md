@@ -511,6 +511,21 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   __asm__("r6"); __asm__ volatile ("" : : "r" (z));` in the fall-through block (after its first load, so the
   block keeps its load order). It emits nothing. A volatile asm in the target block also stops the steal, but sched2
   then issues the insns with no register input (literal loads) first after it (RcssMsgReceive_CallList).
+- **`bt.s` slot filled from the fall-through after a call test**: `tst r0,r0; bt.s fail; mov r10,r4` (the next
+  call's argument), where ours steals the fail block's `mov #0,r0`, means dbr predicted the failure branch not
+  taken. 3.4's call heuristic makes a guarded block holding a call unlikely, so the branch past it counts as taken;
+  `if (__builtin_expect(!f(p, n), 0)) goto fail;` flips it. Where the next block has no call (or the target is an
+  already filled `bra`) the plain form fills from the fall-through as well (sdp_reqValid's case 4 and 6 tests).
+- **`add #1` on one arm where the original recomputes**: `bt.s L; add #-3,r5` then `add #1,r5` on the fall-through
+  is dbr's compensation for a target insn it put in the slot (the arms were `r5 -= 3` and `r5 -= 2` on one shared
+  `mov r11,r5`). The original's `mov r11,r5; add #-2,r5` arm sets the argument register from scratch, so the steal
+  needs no fix-up: build the argument in a hard-register local, `{ register int r __asm__("r5") = len; if (mode ==
+  0xff) r -= 3; else r = len - 2; n = r; }` (cse rewrites any pseudo spelling into the shared form). A two-step
+  `r -= off; r -= 3;` per arm gives the original's `mov r11,r5; sub r8,r5; ... add #-3` (sdp_reqValid).
+- **Call argument `p + K` rebuilt for each call**: `mov r10,r4; jsr; add #6,r4` before two calls, where ours keeps
+  `p + 6` in a callee-saved register, is the base copied into the argument register at each call: `{ register
+  unsigned char *b __asm__("r4") = p; f(b + 6, n); }`. A hard register holding `p + 6` itself still gets a shared
+  pseudo; one holding `p` is clobbered by the call, so cse can't reuse `b + 6` (sdp_reqValid).
 - **Stored field reused without a reload**: a 64-bit sum whose operand is still in the registers it was just stored
   from, where ours reloads it from the source object (same type, so the store may alias), adds the member just
   written: `m_pos = p->pos; ... m_end = m_pos + p->size;` (io-media-nvidia `nv_asf_src_data.cc`).
@@ -885,6 +900,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   store and gives it a dependence chain. The original names the field (`btio_dev.ch` is a `struct bt_ch`, written
   as `d->ch.mtu`, btio_devWrite). A raw store that should conflict keeps a load behind it the same way.
 - **Store order set by field types**: stores sched2 orders differently around a struct init (a spilled flag's zero, an `&val` local's zero) can follow from alias sets: `long val` with an `int` struct field let them settle where the original has them (DataBase_Init's `m->prio = 3` and `val = 0`); try `int`/`long`/pointer variants of the stored fields and locals (bt_stepDiscovery: `unsigned char *f8` for `void *f8` swapped two event stores). An event's `type` store the original issues before loading the value field (`evt.type = 9; evt.value = t->req;`) and a frame address add issued before a field store both came from `long type` in the event structs (fbusl2cTransport_Process, after every store order had been tried with `int`).
+- **Entry zero-stores to `&x` locals**: locals whose addresses go to getter calls get their frame slots in the order
+  of those `&x` uses, not by declaration, and their zero initialisations conflict in sched2 when they have the same
+  pointer type, so they keep source order. One `void *` among several that the original stores out of that order
+  (and whose address register setup delays a parameter copy past the first test) is another pointer type:
+  `struct GcfResp *resp` among the `void *` FV lists, with the inits in slot order and the last list zeroed last
+  (sPhone_ReadPhonebookEntryCallback, 2 to 0, after all 720 orders of the `void *` type were 10 at best).
+- **Equal-priority insns after an empty asm**: after priority, rank_for_schedule ranks ready insns by their link to
+  the last scheduled insn: one with no link (or a link costing exactly 1) beats an anti/output-dependent one, which
+  beats a data-dependent one, before the dependent count and insn order. An empty laundering asm costs 0, so an
+  add on its output loses to any independent constant load that follows it (bt_hciInitSeq's `add #49,r8` after
+  `__asm__ ("" : "=r" (g) : "0" (&bt_glob))`). Read the class off `-fsched-verbose=6`'s ready lists (highest rank
+  last) before sweeping orders.
 - **Two independent loads issued in the wrong order**: with equal priority, rank_for_schedule prefers the insn with
   more forward dependences before falling back to insn order, and a load counts an anti dependence on every later
   store it may alias. An `int` array element loaded next to frame stores of `int` locals gains those stores and
