@@ -1536,6 +1536,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help).
+- Left in asm, not tried: `FUN_081961c0` (1984 bytes after `nv_file_dvd_open.cc`, the open `FUN_081878e0` calls on
+  the interface at +0x23c).
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
