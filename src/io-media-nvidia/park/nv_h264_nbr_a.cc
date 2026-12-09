@@ -35,6 +35,7 @@ void na_nbr_a(na_ctx *c, int x, int y, int part, int *omb, int *oblk, int *osub)
     int blk = 0;
     int sub = 0;
     int a = cur->tbl[x + 20];
+    __asm__ ("" : "+r" (a));
     int b = cur->tbl[x + 24];
     if (cur->type == 35 || cur->type == 36 || cur->type == 86) {
         a += cur->sub[x][y + 8];

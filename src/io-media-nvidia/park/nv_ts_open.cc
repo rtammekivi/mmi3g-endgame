@@ -114,6 +114,7 @@ int nv_ts_open(NvTsSrc *s, void *arg)
         if (NV_FAILED(r))
             return r;
         found = 0;
+        __asm__ ("" : "+r" (found));
         __asm__ volatile ("" : "=r" (pin_d0));
         unsigned long long lim = s->i.first;
         if (s->i.last - s->i.first > 0x1cafc0)

@@ -59,6 +59,7 @@ void na_nbr_b(na_ctx *c, const int x, int y, int part, int *omb, int *oblk, int 
         }
         if (n >= 0) {
             na_mb *m = &c->s.mbs[n];
+            __asm__ ("" : "+r" (m));
             blk = m->tbl[(a >> 2) + 16];
             if (m->type == -2 || m->type == 64 || m->tbl[0] == 4)
                 sub = m->sub[blk][(((a >> 2) & 1) | 2) + 4];

@@ -117,6 +117,7 @@ void *nv_mmap(int fd, unsigned int region, unsigned long long off, unsigned int 
             int prot = 0x300;
             if (__builtin_expect(t == 0 || t == 2, 0))
                 prot |= 0x800;
+                __asm__ ("" : "+m" (prot));
             r = mmap(0, len, prot, 1, sfd, 0);
             close(sfd);
         }

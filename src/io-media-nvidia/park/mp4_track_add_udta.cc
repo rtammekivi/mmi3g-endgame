@@ -95,6 +95,7 @@ int mp4_track_add_udta(Mp4Track *t, void *a, u32 b, int n, u64 v) __asm__("FUN_0
 int mp4_track_add_udta(Mp4Track *t, void *a, u32 b, int n, u64 v)
 {
     int err = 0;
+    __asm__ ("" : "+r" (err));
     Mp4Udta *udta;
     Mp4UdtaRec *rec;
     bool z;

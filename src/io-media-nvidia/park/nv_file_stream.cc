@@ -54,6 +54,7 @@ int nv_stream_rd_u64(NvStream *s, unsigned long long *p)
         return r;
     if (s->swap) {
         unsigned long long v = *p;
+        __asm__ ("" : "+m" (v));
         *p = (v << 56) | ((v & 0xff00ULL) << 40) | ((v & 0xff0000ULL) << 24) | ((v & 0xff000000ULL) << 8)
             | ((v >> 8) & 0xff000000ULL) | ((v >> 24) & 0xff0000ULL) | ((v >> 40) & 0xff00ULL) | (v >> 56);
     }
@@ -100,6 +101,7 @@ int nv_stream_wr_u64(NvStream *s, const unsigned long long *p)
     unsigned long long v;
     int r;
     long long n = 8;
+    __asm__ ("" : "+r" (n));
     if (s->swap) {
         unsigned long long x = *p;
         v = (x << 56) | ((x & 0xff00ULL) << 40) | ((x & 0xff0000ULL) << 24) | ((x & 0xff000000ULL) << 8)
