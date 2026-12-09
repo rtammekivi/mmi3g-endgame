@@ -2202,6 +2202,7 @@
 0813c6e4 src/PSSBSSProcess/sPhone_AppendPhonebookEntryEvent.c
 0813c7a8 src/PSSBSSProcess/sPhone_AppendPrivacyMode.c
 0813c7f4 src/PSSBSSProcess/sPhone_SetDriverModeCallback.c
+0813c9e4 src/PSSBSSProcess/sPhone_ProcessNADPower.c
 0813cc8c src/PSSBSSProcess/sPhone_EventCallback.c
 0813e300 src/PSSBSSProcess/sPhone_ModemOpenCallback.c
 0813e3fc src/PSSBSSProcess/sPhone_ModemCloseCallback.c
