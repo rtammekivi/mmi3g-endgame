@@ -212,7 +212,7 @@ int NvIpcCap:: LayerAcquire(void *in, int *res)
             nv_trace_print(nv_trace_get(), 1, s_fail_conn);
             goto out;
         }
-        st.layer_on = 1;
+        { __typeof__(st.layer_on) *pbv0_ = &(st.layer_on); *pbv0_ = 1; }
         nv_trace_nop(nv_trace_get(), 3, s_connected, st.client, st.memory, st.off);
         blk.layer->vt->count(blk.layer, &ps.count);
         for (unsigned i = 0; i < ps.count; i++) {
