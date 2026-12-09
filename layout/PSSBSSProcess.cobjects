@@ -3219,6 +3219,7 @@
 0817ba14 src/PSSBSSProcess/Mds_UrcError.c
 0817ba8c src/PSSBSSProcess/Mds_UrcCmeError.c
 0817bba8 src/PSSBSSProcess/Mds_UrcNoAnswer.c
+0817bc08 src/PSSBSSProcess/Mds_Dial.c
 0817c238 src/PSSBSSProcess/Mds_UrcNoCarrier.c
 0817c2b4 src/PSSBSSProcess/Mds_UrcNoDialtone.c
 0817c314 src/PSSBSSProcess/Mds_UrcInfo.c

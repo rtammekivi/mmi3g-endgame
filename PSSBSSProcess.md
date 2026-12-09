@@ -810,33 +810,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   original reads `c` from its frame slot in every case and has one default block (`*c.status = 2`). Ours keeps
   `c` in registers and copies the default into every branch; a `volatile` `c` gives the memory form but drops `d`'s
   spill and moves `ch` into r11 too early. The by-value helper form (`AC75_Response(d, ch, c)`) is 140.
-- Mds_Dial (0817bc08, C in out/wip/unpark-pss-b21/Mds_Dial.c, 25 aligned lines): `IsCode == 0` dials, else
-  `GPhoneSrv_GetType`, `flags &= ~8`, `if (t->f8 != 0 && level == 0) ss.code = 0; else { sprintf; GPhoneSs_Parse;
-  if (ss.code == 28) { ss.code = 1; st = 3; dbg(...); } }`, `if (ss.code == 0) st = 2;`, `Mds_SendParam(d, 26)`,
-  then `switch (st)`. The debug block is a `static __inline__` helper with `if (p == 0) return; if (code == 0)
-  return;` (an `||` merges them), which also gives `st`/`req` frame slots and the `level == 0` reuse in r12.
-  Left: the original keeps a separate prologue zero in r10 for the two `dialing` stores and `ss.code = 0`, ours
-  reloads `st`'s 0 from its slot, so level lands in r10 instead of r13 and the sprintf address is cse'd into r13.
-  A `zero`/`lvl = 0` local (before or after `st`), `st` assigned later, volatile `st`, the 28 check after the
-  join and the file-flag sweep don't give it.
-  Retry (unpark-pss-b21): AC75_Dial's shape (`-fno-strict-aliasing -fno-delete-null-pointer-checks`, `ret =
-  GPhoneJob_Start(...)` in a case 0/1/2/3/default switch, the SendData stores in the argument) takes it from 44 to
-  25. Left: the helper's `text` (`msg.text`) gets r13 where the original recomputes `mov #4; add r14` per sprintf.
-  `char *const` parameters and passing `&msg` (67) don't fix it.
-  Retry (unpark-pss-b10, out/wip/unpark-pss-b10/Mds_Dial_pb.c): the pair-move sweep gets 272.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) stays at 54-55
-  aligned lines.
-  Retry (unpark-pss-b18): the original stores `d->dialing = 0` after the GetState test (in the IsCode call's
-  delay slot), not before it; moved there (`dialing` after GetState) the draft is 124 lines of a full compare, but
-  cse then stores the zero from `st`'s spilled slot. A `lvl = 0` local that later takes `level` (four placements)
-  compiles to the same code as without it.
-  Retry (unpark-pss-b19): cse puts every zero into `st`'s class and keeps `st` as its register because its last
-  use (the switch) is latest; the original's r10 zero must be a pseudo set at entry that `st` does not join. `st`
-  address-taken through an inline `int *` (ADDRESSOF in cse1, purged before cse2) compiles the same; with
-  `-fno-rerun-cse-after-loop` too the dialing store takes GetState's known-zero `r0` and `level` gets r13 (59-61);
-  `volatile st` does the same (76). Callee return types match their definitions.
-  Retry (unpark-pss-b20): one plain `z = 0` local reused for both `dialing` stores and `ss.code` compiles the
-  same as without it (44); `register int z __asm__("r10") = 0` (with and without the dialing move) is 121-143.
 - Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b4, ~200 of 232 halfwords): `"80"` (strstr `"FFFF"` then
   FUN_08046bc4, else gsm0_To_utf8), `"81"`/`"82"` (malloc `len / 2`, hex decode, Mds_PbDecodeUcs2Ext with base
   `buf[2] << 7` or the u16 at `buf + 2`) and a gsm0_To_utf8 fallback, each a `static __inline__` helper; strncmp's
