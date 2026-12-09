@@ -31,11 +31,13 @@ unsigned gv_bbits::get(unsigned n)
         return (buf[bytepos] >> left) & gv_mask[n];
     }
     unsigned v = buf[bytepos++] & gv_mask[left];
+    __asm__ volatile ("" : : "r" (n));
     unsigned r = n - left;
     v <<= r;
     for (; r > 8; r -= 8)
         v |= buf[bytepos++] << (r - 8);
     left = 8 - r;
     v |= buf[bytepos] >> left;
+    __asm__ volatile ("" : : "r" (v));
     return v;
 }
