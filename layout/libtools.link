@@ -532,6 +532,8 @@ object ucs2 .text 00020cd4 00020e04
 object ucs2_size .text 00020e6c 00020f18
 object ucs2_misc .text 00020f18 00021020
 object utf8_char .text 00021020 000210ac
+object uniconv_norm_init .text 00021cbc 00021d08
+object uniconv_norm .text 00021dd8 00021ea0
 object mempool .text 00022d00 00022dc0
 object mempool_alloc .text 00022e78 00023214
 object strconv .text 00023214 00023444 .rodata 00077e4c 00077e6c .data 00081b48 00081b50
