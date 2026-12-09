@@ -866,6 +866,8 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   Retry (unpark-pss-b23): `p` declared and set after the strlen with or without a `register ... __asm__("r8")`
   pin (pins in inlines change nothing), each of the 8 outer pin subsets, an outer `in` copy pinned to r12/r8 for the
   Dec80 call (114-136), and `-fno-rerun-cse-after-loop` with the cse path flags (33-86) do not beat 33.
+  Retry (unpark-pss-b24): the three strncmp results and Dec80's strstr result in block-locals, and Dec81's `out`
+  copied between the `in`/`out` null tests (all 32 combinations) stay at 33.
 - SieHfp_UrcCpin (08189f54, C in out/wip/unpark-pss-b20/SieHfp_UrcCpin.c): the `add #-8,r15` of the SMS-type-1 call sits at the branch site in the
   original (`bf L; add #-8,r15; bra X`), ours schedules it into the call block. `==`/`!=` swaps, a goto to a shared
   call and a `cmds` variable don't move it.
@@ -876,6 +878,10 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   BssGap_RespServiceListGet calls differing only in `r4` are crossjumped and the `add #-4` of each copy stays at its
   site. So the stub here probably marks the sms1 call's remainder as a crossjump target shared with a second,
   identical call; no such second call was found. No varargs, alloca, 64-bit or struct-return local is involved.
+  Retry (unpark-pss-b24): only the stub enters X in all three originals, so no second call site survives. A second
+  sms1 call on the not-found path (4 aligned lines, merged fully into one block), one in a `default:` of the
+  Cnmi switch (19), `if (sms == 1)` first (11) and `t = sms; if (t != 1) {loop} Fn(t == 1 ? SmsCmds1 : CnmiCmds)`
+  (24: one push before the test, not threaded) do not split it.
 - Psc_UrcPpbl (081855d4, C in out/wip/pss-high-r5): 16 halfwords, prologue order only: the original loads the memset
   address into r9 before computing and spilling `slot = d+0x94`, and stores the spill after the `cs[0]` byte. The
   `slot` assignment at every position before the `(` parse (plain or through a block-local) is 16 or worse (after
@@ -937,14 +943,14 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   Retry (unpark-pss-b19): GPhoneInd_QueryCIND, GPhoneClcc_Query (081a23e0) and GPhoneCpin_Query (081a3048) are
   `void` in their C units but this caller needs them `int`: any of the 7 `void` combinations is worse (8-21 aligned
   lines against 3), as is `void` for FUN_081a588c, 081a3538, 081a3800 or GPhoneAtReq_Set (5-8).
-  Retry (unpark-pss-b23): see SieHfp_UrcCpin's b23 note (a crossjump stub like BssGap_CallServiceListGetCB's).
+  Retry (unpark-pss-b23, b24): see SieHfp_UrcCpin's notes (a crossjump stub like BssGap_CallServiceListGetCB's).
 - Hfp15_InitSeqDone (0818b5c4, C in out/wip/unpark-pss-b20/Hfp15_InitSeqDone.c): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_InitSeqDone and SieHfp_UrcCpin.
   Retry (unpark-pss-b8): the matched SieHfp_/Hfp15_ neighbours all build with plain `-Os -fno-gcse`, and ours
   never splits the sms1 block, so there is no `bra` target for an empty asm to act on.
   Rebuilt (unpark-pss-b20): the SieHfp_InitSeqDone draft with Hfp15 offsets is 3 aligned lines (the sms1 stub
   only); the `sms == 1` call first is 15.
-  Retry (unpark-pss-b23): see SieHfp_UrcCpin's b23 note (a crossjump stub like BssGap_CallServiceListGetCB's).
+  Retry (unpark-pss-b23, b24): see SieHfp_UrcCpin's notes (a crossjump stub like BssGap_CallServiceListGetCB's).
 - MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and
   instructions but other registers and spill slots; the original keeps `-21` in r7 from the top and c/d in r11/r12.
   `register` or not, declaration order, MD5STEP operand order and an RFC-style ROTATE_LEFT don't move it.
@@ -1147,6 +1153,13 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   `*serviceType = 0` store goes through r11 instead of the incoming r7, and the `full` arm branches to the stopped
   arm's `storageInfo`/`serviceType = 0` tail instead of the default case's (`bf.s` filled from that target). Without
   the `ret` dummy (14) `mov #6,r1` is crossjumped too; `!full` first is 14.
+  Retry (unpark-pss-b24, out/wip/unpark-pss-b24/g_calc.c, 11 aligned lines, no dummy): without the `ret` dummy a
+  sweep of the two-store order in every `storageInfo`/`serviceType = 0` arm (256) gives the original's crossjumps with
+  `*storageInfo = 2;` first in case 0/2/3's `!background` arm and the default's `!background` arm (21 to 11).
+  Left: `serviceType` r10 and the background load r11 (swapped), the entry `*serviceType = 0` store issued before
+  the `numResults` load, and the `!background` arms' store order. A block-local `bg` per case, `*serviceType = bg`,
+  local copies of `serviceType`/`storageInfo`/`m` (all orders), the order of the other arms' stores and a shared
+  `goto st` for cases 1-10 (43) do not move the registers.
 - sSMS_CreateDevice (0809148c, C in out/wip/pss-mid12, 115 halfwords): control flow matches (`storage <= 3` with the
   unknown-storage error in the `else` at the end, `storage == 1 || storage == 2` range test); the original spills
   `storage` and keeps the SmsStorage_toStr result `e` in r13 for `dev.name[63] = 0`, ours the reverse. In `.lreg`
@@ -1205,6 +1218,8 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   off. No flag moves it.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b23): 92 aligned lines with `-fno-strength-reduce`; no new shapes tried.
+  Retry (unpark-pss-b24): every `if (crdser_x(...) != k)` with the result in a block-local first (all, each alone,
+  all but each) stays at 92; `default:` first (111), `return -1` (92), `case 6:` with it (92).
 - obsrv_event (0820f0f4, the OBEX server event handler, C in out/wip/btprof, 864 of 852 halfwords, ~270
   register-exact ops off): the outer switch on `ev->type`, its case order (2, 4, 9, 10, 11, 12, 14, 3, 5) and the
   inner switches match. `p` is a local because `obsrv_destroy(&p)` takes its address. Uses its own `struct obsrv_e`
@@ -1368,6 +1383,11 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   --param max-cse-path-length=4`): `register char *name __asm__("r12")` (67) and case 7's lookup into a block-local
   `register char *nm __asm__("r9")` copied to `name` after the `if` (59) give the original's two names. Left: the
   frame (72 against 76, the slot pointer not spilled) and the malloc address cse'd into r12.
+  Retry (unpark-pss-b24): the original keeps the cse'd malloc address in r12, which the `register char *name
+  __asm__("r12")` pin takes away (cse1 does share it, reload rematerializes the unallocated pseudo); without the pin
+  (60) the slot pointer takes r12 instead of being spilled. `bt_getSlots()` called before `bt_setReq` or passed
+  into `bt_addConn` (63-95) and block-local results for bt_findNamed, bt_releaseNamed, bt_notifyHandlers,
+  bt_nameRequest and the slot malloc (32 combinations, 59-60) do not spill it.
 - dproto_ParseNode (080af39c, C in out/wip/pss-r2c/dproto_ParseNode.c, 944 against 942 halfwords, ~209
   register-insensitive opcode lines): the vCard line parser called by dproto_Parse, with four inlined scanners (group,
   name, value, quoted-printable value) of the shape `(data, len, &out, &outLen, rest, restLen)`. These match the
