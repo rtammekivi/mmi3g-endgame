@@ -2211,8 +2211,8 @@ static __inline__ int PDI_ScanFold(int *textlen, char **pos, int *len, int room,
         }
         if (i >= room) {
             (*textlen)--;
-            *len = fill - i;
             *pos = buf + i;
+            *len = fill - i;
             return 1;
         }
     }
@@ -2318,12 +2318,8 @@ static __inline__ int PDI_ScanQpFold(int *textlen, char **pos, int room, char *b
             }
             wait--;
         }
-        if (i >= room) {
-            *pos = buf + i;
-            (*textlen)--;
-            *len = fill - i;
-            return 1;
-        }
+        if (i >= room)
+            goto full;
     }
     if (lines == 1) {
         if (soft == 0)
@@ -2334,6 +2330,11 @@ static __inline__ int PDI_ScanQpFold(int *textlen, char **pos, int room, char *b
         *len = fill - i;
     }
     return -1;
+full:
+    *pos = buf + i;
+    (*textlen)--;
+    *len = fill - i;
+    return 1;
 }
 
 static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int fill, PDINode **tok, char **pos, int *len)
