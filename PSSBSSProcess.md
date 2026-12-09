@@ -938,23 +938,6 @@ it scored nothing; it was not started this round.
   only); the `sms == 1` call first is 15.
   Retry (unpark-pss-b23, b24): see SieHfp_UrcCpin's notes (a crossjump stub like BssGap_CallServiceListGetCB's).
   Round hp4: see SieHfp_UrcCpin's.
-- **Hard-parked.** Rounds b5, b6, b17, b18. MD5Transform (08231760, C in out/wip): Colin Plumb's MD5 (byteReverse/Init/Update/Final match), same size and
-  instructions but other registers and spill slots; the original keeps `-21` in r7 from the top and c/d in r11/r12.
-  `register` or not, declaration order, MD5STEP operand order and an RFC-style ROTATE_LEFT don't move it.
-  `-Os`/`-O2`/`-O1` with and without `-fno-gcse`, scheduling, regmove, rename-registers and the 3.3.5 and QNX 3.3
-  compilers stay at 950 or more of 1044 halfwords; ours rematerializes `mov #-21` at each `<< 11` step.
-  Retry: the F and G rounds are Plumb's xor forms (`((c ^ d) & b) ^ d`, `c ^ (d & (b ^ c))`), not RFC 1321's
-  `(x & y) | (~x & z)`, so the RSA md5c.c is not the source. `unsigned long` types, a non-const `in`, `a`-`d`
-  declaration orders and the MD5STEP spacing stay at 950.
-  Retry (unpark-pss-b5): the function is one basic block, so the original's `mov #-21,r7` at the top is sched2
-  hoisting the load of the round-3 `-21` pseudo, which got r7 there (and r7 again for round 4's `-11`); ours leaves
-  that pseudo unallocated and reload rematerializes it. The original's frame is 44 against 40 (one more spill), so it
-  is global-alloc order, not source.
-  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_md5.c): a greedy search of barrier-free hard-register dummies
-  (an uninitialised input or a def/use pair per statement, variable and register; r7/r11/r12 on a-d; `sweep.py`/`greedy.py`
-  there): 950 to 673 (r7/r12 pairs on `a` in rounds 3/4), then flat.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-  Retry (unpark-pss-b18): removing any one of g_md5.c's four dummies is equal or worse (618-687).
 - **Hard-parked.** Rounds h3c, b17, b36, b37. io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
   r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
   register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of

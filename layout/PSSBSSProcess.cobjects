@@ -6108,6 +6108,7 @@
 08231168 src/PSSBSSProcess/obex_authResponse.c
 082312fc src/PSSBSSProcess/obex_authChallenge.c .rodata=0839c1a8
 082316e4 src/PSSBSSProcess/MD5Init.c
+08231760 src/PSSBSSProcess/MD5Transform.c
 08231f8c src/PSSBSSProcess/MD5Update.c
 08232154 src/PSSBSSProcess/btpool_clear.c
 08232700 src/PSSBSSProcess/io-char/tx_inject.c
