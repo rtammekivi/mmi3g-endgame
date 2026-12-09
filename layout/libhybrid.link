@@ -235,6 +235,7 @@ object vgset .text 000274cc 000275f4
 object vgsetv .text 000275f4 0002774c
 object vgget .text 0002774c 00027890
 object vggetv .text 00027890 000279d0
+object vgvectorsize .text 000279d0 00027acc
 object vgpathquery .text 000295a8 00029b24
 object vgpaintapi .text 00029b24 0002a150
 object vgformat .text 0002a150 0002a6ec

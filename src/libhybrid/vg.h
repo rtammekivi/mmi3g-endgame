@@ -62,7 +62,7 @@ extern float vgGetf(int type);
 extern int vgGeti(int type);
 extern void vgGetiv(int type, int count, int *values);
 extern void vgGetfv(int type, int count, float *values);
-extern int vgGetVectorSize(int type) __asm__("FUN_000279d0");
+extern int vgGetVectorSize(int type);
 extern int vgGetParameteri(VGHandle object, int type) __asm__("FUN_00027b98");
 extern void vgGetParameterfv(VGHandle object, int type, int count, float *values) __asm__("FUN_00027c5c");
 extern void vgSetParameteri(VGHandle object, int type, int value) __asm__("FUN_00027d14");
