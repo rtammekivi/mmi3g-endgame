@@ -353,6 +353,7 @@ object list2_freeall_a .text 00031070 000310cc
 object strnode_pushn .text 000310cc 00031184
 object namelist_find_e .text 00031184 000311f8
 object list2_freeall_b .text 000311f8 00031254
+object strnode_push2 .text 00031254 0003131c
 object namelist_find_b .text 0003131c 0003139c
 object list2_freeall_c .text 0003139c 000313f8
 object namelist_find_c .text 000314e8 00031568
