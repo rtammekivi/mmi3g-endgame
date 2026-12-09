@@ -1159,12 +1159,6 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   `state = 3; obsrv_close(p)`, and the scheduling in type 3. Not yet swept.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) is 191 aligned
   lines at best (`max-cse-path-length=6`), no structural change.
-- sml_TransportEvent (080b3794, C in out/wip/pss-mid16, ~200 halfwords): a `void *p` parameter with `s = p` declared
-  after the event local gives the prologue's two copies of `s` (r8, r11). Left: case 4 indexes the target table with
-  a zero register (`mov #0,r3`, then `shld` by 4) for `targets[0]` and keeps that block before the case. A loop over
-  the transports, an `int i = 0`, and storing `tgt` first tried.
-  Retry (unpark-pss-b17): `phase == 4`/`phase == 0` as separate arms is 44, `status == 0` split off 33, the flag sweep
-  no change.
 - sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.

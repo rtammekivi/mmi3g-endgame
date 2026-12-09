@@ -178,6 +178,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
   is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.
   Crossjumping merges the two copies' tails (MemMgr_GC).
+- **An `if` body laid out before its test, indexing with a zero register**: `bt.s back; mov #0,r3` to a block
+  above that computes `targets[r3]` with a shift and stores `r3` (where ours folds the index to 0) is a one-entry
+  search loop, `for (i = 0; i < 1; i++) if (e->t == s->transports[i]) { ...[i]...; s->tgt = i; break; }`: the
+  body sits before the test and cse does not carry `i = 0` into it (sml_TransportEvent).
 - **A pointer the original uses in place where ours copies it** (`mov r12,r8` at a case's top): a typed local
   `t = data` gets its own pseudo; casts on the one variable (`((struct T *)data)->len`) keep it (AC75_HandleLine).
 - **A pointer computed into a temporary and copied**: `mov.l @r8,r2; add r11,r2; mov r2,r8; mov.l @(8,r8),r1;
