@@ -8,7 +8,7 @@ struct hc_Crc {
     int refout;
     unsigned xorout;
     unsigned mask;
-    unsigned table[256];
+    unsigned long table[256];
 };
 
 void hc_crc_ctor2(hc_Crc *c, int bits, unsigned poly, unsigned init, int refin, int refout,
@@ -24,14 +24,15 @@ void hc_crc_ctor2(hc_Crc *c, int bits, unsigned poly, unsigned init, int refin, 
     c->width = w;
     unsigned top = 1 << (w - 1);
     unsigned mask = (top << 1) - 1;
-    c->xorout = xorout;
-    c->crc = init;
     c->poly = poly & mask;
     c->mask = mask;
-    c->init = init & mask;
+    c->init = mask & init;
+    c->crc = init;
     c->refin = refin;
     c->refout = refout;
+    c->xorout = xorout;
     for (unsigned i = 0; i < 256; i++) {
+        unsigned m = c->mask;
         unsigned r = i << (w - 8);
         for (int j = 8; j; j--) {
             if (r & top)
@@ -39,7 +40,6 @@ void hc_crc_ctor2(hc_Crc *c, int bits, unsigned poly, unsigned init, int refin, 
             else
                 r <<= 1;
         }
-        c->table[i] = r & c->mask;
-        __asm__ volatile ("" : : "r" (c));
+        c->table[i] = r & m;
     }
 }

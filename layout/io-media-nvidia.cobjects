@@ -2241,6 +2241,7 @@
 0824b040 src/io-media-nvidia/nv_msg_queue_put.cc
 0824b580 src/io-media-nvidia/nv_msg_queue_get.cc
 0824b660 src/io-media-nvidia/nv_crc.cc
+0824b800 src/io-media-nvidia/nv_crc_init.cc
 0824b8c0 src/io-media-nvidia/nv_crc_update.cc
 0824ba40 src/io-media-nvidia/nv_msleep.cc
 0824bae0 src/io-media-nvidia/nv_mutex_handle.cc

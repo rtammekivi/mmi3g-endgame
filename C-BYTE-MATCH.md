@@ -2017,6 +2017,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   draft's source order (`*addr` first) is the natural one, give the pointers different types (`long *addr` for a
   `long` value, `int *len`): distinct alias sets let sched2 reorder them, where the swapped source changes the
   allocation (`nv_seg_range.cc`, 19 to 15; swapped 30).
+- **Loop invariants hoisted in body order**: loop.c moves invariants to the preheader in the order they appear in
+  the body, and one insn of live length is enough to swap two otherwise equal greg allocnos. A field the body reads
+  only at its end (`table[i] = r & c->mask`) hoists after the `w - 8` shift and loses r2 to it; read into a local
+  at the top of the body (`unsigned m = c->mask;`) it hoists first and the shift takes r2 (`nv_crc_init.cc`, 39 to
+  16). It only hoists at all when the loop's store can't alias the field (`unsigned long table[]` against
+  `unsigned mask`), and `mask & init` with `init` still live for a later `crc = init` store copies `mask` for the
+  `and` (`mov r9,r8; and r7,r8`) where `init & mask` with `init` dead ands in place.
 - **Same call sequence in two `else if` arms, renamed in each other's registers**: move the later arms inside the
   negated earlier test so they come first in insn order, tests unchanged: `else if (!a) { A } else if (b) { B }
   else if (c) { C }` as `else if (a) { if (b) { B } else if (c) { C } } else { A }`. A `"+r"` laundering of the

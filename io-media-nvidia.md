@@ -2721,17 +2721,7 @@ they wait for a separate agent with a fresh approach.
 - `nv_file_cache_thread.cc` (ThreadFunc 0x824aca0): the pointer-to-member call reads the index through a reference
   to the message (`c.cmd`, `NvNetFileCacheCmdBlock &c = m`) and passes `&m`. Plain `m.cmd` lets gcse's PRE drop the
   index reload after the virtual-call join; `&c` as the argument keeps the reference in r5 from before the join.
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11, m12, hp2. `nv_crc_init.cc` (0x824b800, 39 of 96: strength reduction on, the inner `for (int j = 8; j; j--)` gives the
-  `dt` count and the table pointer giv, `r & c->mask` the mask copy; left: `mask`/shift swap r8/r2 and the field
-  store order; `mask & init` and `r & mask` off the local are 47, `unsigned long` mask or table fields, `top * 2`,
-  `top + top`, a 1-flag sweep and a clamp ternary don't move it; m12: without the draft's `asm volatile` use of
-  `c` it is 39 with the original's loop schedule; the original's `mov r9,r8` is a second pseudo for the
-  loop's mask, and the table loop as an inline helper with `w`/`top`/`mask` parameters (46 forms), `mask & init`,
-  `-fno-rerun-cse-after-loop`, `-fno-gcse`, `-fno-cse-follow-jumps` and `-fno-rerun-loop-opt` are 39-63; hp2: the
-  inner loop reloads `c->poly` in both, so the table store is not known apart from the fields and the original's
-  `r8 = mask` copy is not a hoisted `c->mask` load; a `c->mask` or `mask` local before the loop, laundered or not,
-  and a volatile `c->mask` read lose the table pointer giv and unroll the loop (92-96)),
-  **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
+- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
   cache destructor (D2, D1, D0 at 0x824a520) is `nv_file_cache_dtor.cc`; its SjLj ctors (0x8249fe0, 0x824a280) are
   left in asm.
 - Parked `park/nv_h264dec_pool_alloc.cc` (`hc_Pool` slot 2 at 0x824c7c0, 451 of 688 halfwords): one arm per pool
