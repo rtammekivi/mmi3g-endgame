@@ -456,6 +456,15 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   124). Ours at the default path length cse's `&str` into a register from its `str = 0` store and spills `result`
   (682 aligned); `--param max-cse-path-length=5` gives the original size and 196 aligned, but `which` gets r13 and
   the `cmp/hs` takes `mov #1`.
+  Round a22 (out/wip/unpark-pss-a22/sPhone_GcfMsgMgr_Call_DiagExecuteCB.c, `-DV=9`, plain flags): `__asm__ ("" : :
+  "m" (which))` before the strcmp chain spills `which` (frame 124, the `cmp/hs` on `status`); `case 2` before `case
+  0` in the diagOpened switch gives the original's body order; the locals declared bare and zeroed `err = 0; names =
+  0; values = 0; str = 0; which = 0;` share err's zero for the four stores. Left: status r9, err r11, `&names` r12,
+  result r13 (the original err r9, result r11, status r12, `&names` r13), 1030 raw (2 halfwords short), aligned 183.
+  A greedy asm-use sweep over 144 statements x 6 variables (out/wip/unpark-pss-a22/greedy.py) reaches 174 (uses of
+  `err` in the notOpen arm and `status` in the diagF38 arm), raw 250; a parameter renamed and copied after the
+  locals, `d` assigned late, declaration orders, end-of-function uses and the cse/ifcvt flags don't reorder the
+  four.
 - sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
   the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
   lists declared first. Left: crossjumping keeps the InitList failure's `Err; err = 1` tail and sends the msg==0 and
@@ -713,6 +722,9 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   `len - 2`, an asm use of `p` after case 6's `sdp_deLen`, and the tail `if (len < off) return 0; switch (mode)
   ...; return 1;`. Left: case 4's `p + 6` is cse'd into r8 where the original adds 6 twice, case 6 keeps `p + off`
   in r9 and recomputes `+ 2`, and case 2's success `bf.s tail; add #2,r8` layout.
+  Round a22 (out/wip/unpark-pss-a22/sdp_reqValid.c, `-DV=n`): case 4 written as a nested success arm, `&p[6]`,
+  a block-local `q = p + 6`, and `off = 6` with `p + off` keep the shared `p + 6` (31-33 by out/wip/unpark-pss-a22/al.py's
+  aligned count, 161 raw); the cse path flags and `-fno-delete-null-pointer-checks` don't change it either.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
