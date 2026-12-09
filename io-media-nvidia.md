@@ -1156,7 +1156,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   passes r9. `memset`, member assignments in any order, `v.a = v.b = 0` and an `unsigned long long z` don't
   change it; dropping `-fno-if-conversion` costs 62. Nor do a value-initialized `nvrm_version()`, the second
   devctl through an `nvrm_ioctl` inline (with or without the info argument), its result in a local, `c` stored
-  first or `b` before `a`.
+  first or `b` before `a`. In the original the pair zeros are r12/r7 and the 5th argument a third `mov #0` (r6);
+  `sizeof v`, `(int *)0` or `&nvrm_cards[0]` on either devctl and a computed zero for `c` stay at 17.
 
 ## minirm client, NVMA ring and overlay pushbuffer (0x815c0a0 on)
 
