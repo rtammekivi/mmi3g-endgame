@@ -128,5 +128,9 @@ Bodies spliced from `layout/srv-drvflsh.park`:
   `make_regs_eqv` makes `z` canonical only when its last use is strictly later than `ret`'s, which nothing in the
   body can be: `ret` is read after the unregister call. A destructor of an
   object declared first runs before that call too, and its member would sit in memory.
+  The compiler is ruled out as a difference within the binary: both functions sit in units whose other methods match
+  with the same `$GCC_3_4_4_SJLJ` flags and SJLJ model, and `layout/srv-drvflsh.cobjects` gives no unit its own flags.
+  No source shape found keeps a zero register live past `ret`'s read, so the swap likely needs a compiler-side
+  difference that does not show in the other functions.
 - `CHBMediaDrivePanaYGFD63790::updateWithNewMechanism` (0x0805a154): the same function, the same draft and the same
   swap left.

@@ -106,6 +106,11 @@
   pdiparser-tails.c`, 1634 of 5322 lines aligned by `difflib` against 1577 as is, frame `0x168`), but the frame
   stays too large. Flags for the unit: `-O1` 724 aligned (6222 lines), `-fno-crossjumping` 1340 (6002 lines); the
   neighbouring functions all match with the unit's `-Os`, so the flags are not the cause.
+  `ret`, `stop`, `add` and `first` are not address-taken or a local struct. The only frame addresses the original
+  passes to calls are `&slot12`/`&slot16` (the decode pair) and `&id`/`&id2` (slots 20, 24), the same as ours.
+  Slots 40-52 follow `buf`, `fill` and `tok` (28-36) in pseudo order, so they are reload spill slots; a memory
+  local would get a slot when it is expanded, below 28. Written as `struct { int ret, stop, add, first; } s;`, the
+  four lands at offset 0, the frame becomes `0x14c` and 1494 lines align against 1577.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
