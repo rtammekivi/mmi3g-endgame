@@ -88,7 +88,7 @@ struct gd_dec {
 };
 
 void gd_set_params(gd_dec *d, const gd_params *src) __asm__("FUN_081e6240");
-int gd_alloc_pics(gd_dec *d) __asm__("FUN_081e6ac0");
+int gd_alloc_pics(gd_dec *d, int w, int h) __asm__("FUN_081e6ac0");
 int gd_set_scaling(void *dst, const void *src) __asm__("FUN_08259420");
 
 void gd_set_params(gd_dec *d, const gd_params *src)
@@ -115,9 +115,9 @@ void gd_set_params(gd_dec *d, const gd_params *src)
     d->ctx.dim.w8 = w << 3;
     int h = d->ctx.pa->sps.dim.hm1 + 1;
     d->ctx.dim.h = h;
-    d->ctx.dim.wh = h * w;
+    d->ctx.dim.wh = w * h;
     d->ctx.dim.hc = (2 - d->ctx.pa->sps.dim.fmo) * h;
-    gd_alloc_pics(d);
+    gd_alloc_pics(d, w, d->ctx.dim.hc);
     d->m.Init(d->ctx.w, d->ctx.dim.hc, d->ctx.pa->sps.dim.xc, d->ctx.pa->sps.dim.x8);
     gd_set_scaling(d->scal, d->ctx.pa->scal);
 }

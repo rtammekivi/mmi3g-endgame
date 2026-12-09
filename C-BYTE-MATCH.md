@@ -32,6 +32,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (libpdiparser's `PDI_Unescape(..., encoding, charset)`).
   A callee that is itself still parked has no matched definition to check against: read its draft's parameter
   list (GRemoteCtrl_Process called AT_Process with two of its three arguments, 96 to 18 halfwords).
+  Check each callee's prototype against its own draft too: values computed into `r5`/`r6` just before a call (a
+  stored width, a product) are its arguments even when the callee is still parked (`gd_alloc_pics(d, w, hc)`,
+  io-media-nvidia `nv_h264_decode_c_sps.cc`, 27 to 0).
 - **A matched sibling's body, verbatim**: for a function of a family (the `*_PhoneRegisterEvents_Call` of each
   module), copy the matched sibling's body and change only names and constants before shaping anything, no-op
   statements included: PB_PhoneRegisterEvents_Call is DD_PhoneRegisterEvents_Call's text with its dead `if
@@ -45,6 +48,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `if (ev != 0)` block), not the parameter itself; the entry block's `mov r4,r9; tst r9,r9` then follows too.
   Asm uses, `self` copies and `-fno-cprop-registers` don't place the copy (SIMClient_callback, 13 to 0).
 - **`long long` vs two `int`s**: on SH-4, 64-bit arguments change register/stack splitting and live ranges (e.g. `CNvAudioNVTI::a5` dropped from 25/192 diffs to 0 once its `(int, int)` pair became the real `long long` used by its sibling `Submit`).
+- **Stack parameters**: take their types from a caller's prototype (a matched caller or another draft's) before
+  sweeping store orders. Feed's four `int` stack arguments were `(long long off, void *cur, int seq)` in the
+  process draft's call; with them, a `void` return and its stores in Ghidra's order it matched, where 5040 orders of
+  the `int` form stopped at 13 (io-media-nvidia `nv_ps_stream_feed.cc`).
 - **Argument order of a pointer call**: when a register-allocation diff ends at an indirect call, map each argument register and stack slot back to its value before trusting the draft's prototype: a forwarding call with its arguments permuted gives the same flow and only different registers (`nvma_vmix_render.cc`).
 - **Signed vs unsigned**: `cmp/hi` vs `cmp/gt` in a `switch` (`switch (d->flags & 7u)`) or loop bound, `shlr` vs `shar`, `extu` vs `exts`.
   A division or `%` call looks the same either way: resolve the `jsr` target's import name. The patched 3.4.4
@@ -136,6 +143,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`exts.b` on every use of a loaded byte**: SH loads already sign-extend (`LOAD_EXTEND_OP`), so a `char`, `short`,
   cast or address-taken digit never keeps the extension. It survives when the byte lives in a one-member struct,
   `struct { char c; } s; s.c = p[i]; t = s.c;`, with the test on `int t` and the arithmetic on `s.c` (SapDrv_Response).
+- **One call block reached from two tests** (an `alt1` block at the end that a `v == 62` test and a failed
+  `valid()` test both branch to, where ours has two calls): write the arms alike, `v = *a = alt1(p);` in both, so
+  crossjumping merges them. An arm reaching a different block (`v = alt2(p);`, no store) and the fall-through
+  (`else v = *a;`) assign `v` too (io-media-nvidia `nv_dec_ctx_alt.cc`, 32 to 0).
 - **A store that should fill a `bra` slot lands in a crossjumped tail**: crossjumping runs before sched2, so arms
   ending `ret = 1; x = 0;` share their tail; writing `x = 0; ret = 1;` keeps the store in each arm and dbr puts it
   in the slot (SapDrv_Response).
@@ -184,6 +195,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `add #64` on the non-`const` parameter). Splitting only one of a pair can also swap the two registers back: a
   pre-pass loop written with `p`/`q` gives the main loop's `p`/`q` each other's registers, and with its own `u`
   for the match (keeping `p`) they come out right (MergePlugin_SplitWords, 24 to 8 aligned lines).
+- **A parameter updated in the loop and returned**: try a local copy of it (`int n = n0;` at the top, the loop
+  stepping `n`). The copy is a fresh pseudo, and the original's register choices across the loop came only with it
+  (io-media-nvidia `nv_h264_reflist_add.cc`, 17 to 0 where declaration orders, loop shapes and rename replays
+  didn't move it).
 - **A loaded value one reference short in global's order** (an asm use of it flips two callee-saved registers):
   under `-Os` every block has the same frequency, so the priority is `floor_log2(refs) * refs / live_length`; a
   sweep of one asm use over every statement shows where the missing reference is. An arm with a nested optional
@@ -274,6 +289,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   outer loop, and `if (last check) goto ok; return ret; ok:` supplies one. The move changes more than layout: a
   block left in the loop gets its own givs for `p + i + 1`-style stores and lengthens the loop, which stops loop.c
   hoisting a constant used twice in it, and both shift register allocation (libpdiparser `ScanQpFold`).
+  The same holds for a failure path: an alloc loop whose limit `7` and call address the original reloads per pass
+  (ours hoists both) had its free loop and `state = 5; return r;` written inside the failure test, not behind a
+  `goto` after the loop (io-media-nvidia `nv_spu_render_open.cc`, 24 to 12). Conversely, a draft carrying
+  `-fno-loop-optimize` whose original loads call or global addresses into callee-saved registers in the prologue
+  and calls through them inside the loop had loop.c on (`nv_spy_run.cc`, 154 to 137 without the flag).
   To keep a `return` block in the loop without a branch inside it, write the exits as one chain with a shared
   return after it, `if (a) {...} else if (b) {...} else {...; return 0;} return 1;`: each arm then ends in a jump
   to a label inside the loop, which is never moved, and jump threading later points it at the return label. To

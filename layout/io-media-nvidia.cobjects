@@ -1022,6 +1022,7 @@
 081250a0 src/io-media-nvidia/nv_ps_stream_nop.cc
 081250c0 src/io-media-nvidia/nv_ps_stream_enable.cc
 08125180 src/io-media-nvidia/nv_ps_stream_get_need.cc
+08125200 src/io-media-nvidia/nv_ps_stream_feed.cc
 081252e0 src/io-media-nvidia/nv_ps_stream_init.cc
 08125420 src/io-media-nvidia/nv_ps_stream_reset_times.cc
 08125480 src/io-media-nvidia/nv_ps_stream_set_position.cc
@@ -1819,6 +1820,7 @@
 081e5de0 src/io-media-nvidia/nv_h264_decode_c_ctor.cc
 081e5fa0 src/io-media-nvidia/nv_h264_decode_c_open.cc .gcc_except_table=0837de34
 081e6140 src/io-media-nvidia/nv_h264_decode_c_close.cc
+081e6240 src/io-media-nvidia/nv_h264_decode_c_sps.cc
 081e66a0 src/io-media-nvidia/nv_h264_decode_c_slice.cc
 081e6700 src/io-media-nvidia/nv_h264_decode_c_mbs.cc
 081e6800 src/io-media-nvidia/nv_h264_decode_c_endpic.cc
@@ -1925,6 +1927,7 @@
 08202860 src/io-media-nvidia/nv_navctx_info_load.cc .gcc_except_table=0837e3bc
 08202be0 src/io-media-nvidia/nv_dec_ctx_get.cc
 082034e0 src/io-media-nvidia/nv_dec_ctx_pg.cc
+08203600 src/io-media-nvidia/nv_dec_ctx_alt.cc
 08203740 src/io-media-nvidia/nv_dec_ctx_play.cc
 08203920 src/io-media-nvidia/nv_dec_ctx_seg.cc
 082039a0 src/io-media-nvidia/nv_dec_ctx_ats_load.cc .gcc_except_table=0837e3d0
@@ -2241,6 +2244,7 @@
 08258a20 src/io-media-nvidia/nv_h264_reflist_fields.cc
 08258a60 src/io-media-nvidia/nv_h264_reflist_pick.cc
 08258b60 src/io-media-nvidia/nv_h264_reflist_blist.cc
+08258e40 src/io-media-nvidia/nv_h264_reflist_add.cc
 08259000 src/io-media-nvidia/nv_h264_reflist_reorder.cc
 082591c0 src/io-media-nvidia/nv_h264_reflist_modify.cc
 08259420 src/io-media-nvidia/nv_h264_scaling.cc

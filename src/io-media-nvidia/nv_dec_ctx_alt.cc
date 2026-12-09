@@ -40,13 +40,14 @@ int gj_ctx_600(char *p, int *a, int *out)
     int v = 0;
     if (s == 5) {
         v = *a;
-        if (__builtin_expect(v == 62, 1))
-            *a = gj_ctx_alt1(p);
+        if (v == 62)
+            v = *a = gj_ctx_alt1(p);
         else if (v == 63)
-            *a = gj_ctx_alt2(p);
+            v = gj_ctx_alt2(p);
         else if (!gj_pg_valid2(gj_ctx_02d20(p), v))
-            *a = gj_ctx_alt1(p);
-        v = *a;
+            v = *a = gj_ctx_alt1(p);
+        else
+            v = *a;
     }
     if (v == 62)
         return 0;
