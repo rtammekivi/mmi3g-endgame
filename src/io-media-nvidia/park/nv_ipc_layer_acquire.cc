@@ -195,9 +195,9 @@ int NvIpcCap:: LayerAcquire(void *in, int *res)
         nv_trace_print(nv_trace_get(), 1, s_err_reacq);
         return 0;
     }
+    ps.id = req->id;
     st.h1 = req->h1;
     st.h2 = req->h2;
-    ps.id = req->id;
     NvSurfCfg c;
     NvDisp *d = nv_display_get();
     c.x = 1;

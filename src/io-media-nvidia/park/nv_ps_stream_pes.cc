@@ -124,9 +124,9 @@ int NvMpegPsStreamParser:: Pes(int priv)
     int r;
 
     x128 = 0;
-    x138 = 0;
     x134 = 0;
     x12c = 0;
+    x138 = 0;
     hdrlen = 0;
     x140 = 0;
     if (__builtin_expect(cur + 6 > end, 0)) {
@@ -163,7 +163,7 @@ int NvMpegPsStreamParser:: Pes(int priv)
         if (x128 && x17c == 0) {
             long long t;
             if (__builtin_expect(~(unsigned)owner->vt->pos(owner, &t) >> 31, 1)) {
-                if (x174 == 0) {
+                if (__builtin_expect(x174 == 0, 1)) {
                     long long s = x14c;
                     if (s == 0 && x15c == 0 && x128 && x12c > 18000) {
                         s = x12c - 18000;
@@ -172,11 +172,11 @@ int NvMpegPsStreamParser:: Pes(int priv)
                     x17c = 0;
                     long long v = s * 100 / 9 + (x15c ? x15c / 27 : 0);
                     v = v >= x174 ? x17c + (v - x174) : 0;
-                    if (v)
+                    if (__builtin_expect(v, 0))
                         x174 = v;
                     else
                         x174 = 1;
-                    if (Time())
+                    if (__builtin_expect(Time(), 1))
                         x174 += 1;
                     x160 = 0;
                 }

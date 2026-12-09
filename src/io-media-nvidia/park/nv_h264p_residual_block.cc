@@ -75,11 +75,11 @@ int fr_residual_block(fr_parser *p, short *coef, int max, int type, int blk, int
                     code += (1 << (prefix - 3)) - 4096;
                 if (i == t1s && t1s < 3)
                     code += 2;
-                if (code & 1)
+                if (__builtin_expect(code & 1, 0))
                     level[i] = (-code - 1) >> 1;
                 else
                     level[i] = (code + 2) >> 1;
-                if (sl == 0)
+                if (__builtin_expect(sl == 0, 0))
                     sl = 1;
                 int a = level[i] < 0 ? -level[i] : level[i];
                 if (a > 3 << (sl - 1) && sl < 6)
@@ -101,7 +101,7 @@ int fr_residual_block(fr_parser *p, short *coef, int max, int type, int blk, int
                 int k = zeros - 1 > 6 ? 6 : zeros - 1;
                 fr_vlc *v = &p->ctx.run[k][fr_peek3(&p->bits)];
                 run[i] = v->val;
-                if (v->len)
+                if (__builtin_expect(v->len, 0))
                     fr_skip(&p->bits, v->len);
                 else {
                     fr_skip(&p->bits, 3);

@@ -3068,6 +3068,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   r1) share one store even when the original's renamed registers differ. The original's arms differed at greg time
   already; `-fno-crossjumping` exists in q3.3 but also stops the merges the original keeps (`nv_h264dec_pool_alloc.cc`).
 
+- **An indexed load with the index in r0** (`shll2 r0; mov.l @(8,r5),r7; mov.l @(r0,r7),r4`) where ours loads the
+  base into r0 or adds the two (`add r5,r4; mov.l @r4`): regclass gives the index operand `R0_REGS` only when the
+  other operand is marked as a pointer. Read the array pointer into a pointer local first (`T **pids = m_pids; if
+  (pids[i]) { T *f = pids[i]; f->Call(); }`); `m_pids[i]` written directly, `*(i + m_pids)` or `i[m_pids]` don't
+  change it (io-media-nvidia `nv_ts_parser_input.cc`).
+- **Post-increment byte loads** (`mov.b @r2+` four times) where ours has `mov.b @r2; add #3,r2; ...; add #-3,r2`:
+  the expressions read the bytes out of address order. Compute the values in the order of their bytes (`b = (p[1] <<
+  8) + p[2];` before `c = (p[3] << 8) + p[4];`), and the loads become one walking chain (`nv_ts_parser_input.cc`'s
+  PTS read, 83 to 68 normalized lines).
+- **A `bt` straight to the loop tail** for a skip arm (`if (bad) { n -= 188; p += 188; continue; }`) where ours
+  branches to a `bra` trampoline: our copy of the tail's two statements crossjumps into the real tail only partly,
+  because reload gave the copies other registers. Write the arm as `goto next;` to a label before the one tail
+  (`nv_ts_parser_input.cc`, 349 to 319 ld.py lines with the pointer local above).
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
@@ -3515,3 +3529,11 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **Loop-invariant loads hoisted ahead of a loop whose body reads them conditionally** come from locals read before
   the loop; when the copies of the parameters (`mov rT,r5`, a spilled `tm`) also show, the loop and what follows
   it are an inline helper, forced with `__attribute__((always_inline))` when it is too big for GCC 3.3's limit.
+- **Move mutations alongside swaps**: an adjacent-swap sweep stops when a statement must pass several neighbours and
+  every step on the way scores worse. A mutation that moves one statement to each other position in its run (same
+  indent, no calls, neither statement writing what another reads) finds those: io-media-nvidia
+  `nv_ps_stream_pes.cc`'s clearing stores with `x138 = 0` last of four (248 to 234 ld.py lines),
+  `nv_ts_parser_input.cc`'s `m_x3c = 0` after `m_started = 1` and two declarations moved down (319 to 222). Keep
+  swaps and moves inside function bodies: a swap of two struct members scored 10 lines better and changed the layout
+  another unit fills (`nv_asf_src_ext_stream.cc`). `out/wip/unpark-hp12/gsw.py` runs swaps, moves, operand flips,
+  expects, launders and `int`/`long`/`unsigned` declaration types greedily with plateau steps.

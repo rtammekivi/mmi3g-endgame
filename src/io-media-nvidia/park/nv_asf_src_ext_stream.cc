@@ -39,6 +39,9 @@ struct NvAvItem {
     {
         memcpy(id.b, g.b, 16);
         size = s;
+        __asm__ ("" : "+r" (size));
+        __asm__ ("" : "+r" (size));
+        __asm__ ("" : "+r" (size));
     }
     NvAvItem(const unsigned char *g, unsigned short s)
     {
@@ -165,7 +168,7 @@ template <int N> int CDemuxAsf::OnExtStream(NvAsfExtStream *o)
     }
     if (o->has_props) {
         int r = OnStreamProps(&o->props);
-        if (r < 0)
+        if (__builtin_expect(r < 0, 1))
             return r;
     }
     return 0;

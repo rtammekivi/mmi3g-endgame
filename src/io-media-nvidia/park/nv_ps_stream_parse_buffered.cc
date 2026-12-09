@@ -80,7 +80,7 @@ struct NvMpegPsStreamParser {
     NvPsOwner *owner;
     unsigned need;
     char *buf;
-    unsigned size;
+    long size;
     int x52;
     long long x56;
     int x64;
@@ -176,8 +176,8 @@ int NvMpegPsStreamParser:: ParseBuffered()
                     break;
                 case 0xb9:
                     cnt = 0;
-                    x0ec = 1;
                     len = 0;
+                    x0ec = 1;
                     end = buf;
                     start = buf;
                     cur = buf;
@@ -232,6 +232,7 @@ int NvMpegPsStreamParser:: ParseBuffered()
                         start = buf;
                         end = buf + size;
                         cur = buf + d;
+                        __asm__ ("" : "+r" (cur));
                         cnt = 0;
                     }
                 }
@@ -240,7 +241,7 @@ int NvMpegPsStreamParser:: ParseBuffered()
             if (__builtin_expect(NV_FAILED(r), 1)) {
                 nv_trace_nop(nv_trace_get(), 1, s_bad_start, code, x52);
                 cur++;
-                if (cur >= end) {
+                if (end <= cur) {
                     state = 2;
                     return 0;
                 }
@@ -249,6 +250,7 @@ int NvMpegPsStreamParser:: ParseBuffered()
                     if (rs != (int)0x80000013) {
                         nv_trace_nop(nv_trace_get(), 1, s_bad_resync);
                         cur = start;
+                        __asm__ ("" : "+r" (cur));
                         end = start;
                     }
                     state = 2;
@@ -261,8 +263,8 @@ int NvMpegPsStreamParser:: ParseBuffered()
                     d -= cnt;
                     *(volatile __typeof__(start) *)&start = buf;
                     *(volatile __typeof__(cnt) *)&cnt = 0;
-                    cur = buf + d;
                     end = buf + size;
+                    cur = buf + d;
                 } else {
                     cnt -= d;
                     memmove(local, local + d, cnt);
@@ -315,9 +317,9 @@ int NvMpegPsStreamParser:: ParseBuffered()
             { owner->base(&x17c); }
         unsigned char id = state - 8;
         if (!x56) {
-            x128 = 0;
             x12c = NV_TIME_INVALID;
             x17c = 1000;
+            x128 = 0;
         }
         nv_trace_nop(nv_trace_get(), 4, x128 ? s_es_time : s_es, id, x52, end - cur, (unsigned)x56,
                      (long)(Time() / 1000));
@@ -331,6 +333,8 @@ int NvMpegPsStreamParser:: ParseBuffered()
     default:
         nv_trace_nop(nv_trace_get(), 1, s_bad_state);
         state = 1;
+        __asm__ ("" : "+r" (state));
+        __asm__ ("" : "+r" (state));
         goto parse;
     }
 }

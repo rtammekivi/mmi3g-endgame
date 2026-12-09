@@ -64,8 +64,8 @@ int nvma_surface_blit(nvma_surface *dst, nvma_buffer *src, const nvma_rect *drec
     __asm__ ("" : "+r" (dev));
     void *hw = dev->hw;
     int fence = 0;
-    int k[4];
     nvma_rect r;
+    int k[4];
     nvma_point p[4];
     if (drect) {
         memcpy(&r, drect, 8);
@@ -132,9 +132,9 @@ int nvma_surface_blit(nvma_surface *dst, nvma_buffer *src, const nvma_rect *drec
     }
     if (!nvma_surface_check(dst))
         { return 0; }
-    if (r.x1 > r.x0 && r.y1 > r.y0) {
+    if (__builtin_expect(r.x1 > r.x0 && r.y1 > r.y0, 1)) {
         int sync = 0;
-        if (dev->use_fence || dst->sync) {
+        if (__builtin_expect(dev->use_fence || dst->sync, 1)) {
             sync = 1;
             fence = dev->fence(hw, dst->h);
         }
