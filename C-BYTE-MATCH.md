@@ -685,6 +685,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Cleanup paths sharing a tail**: crossjumping runs before sched2 and redirects the lower-numbered block into the higher one's matching tail, so the pre-schedule order of a path's last stores decides where it joins. A `bra` that skips fewer stores than the original's joins a host path whose store before the shared run differs from the original's: reorder the host (the latest path with that tail, found in the `-da` `.sched2` labels), not the jumper. A store through a cse'd address register (`@r12`) never matches one through a fresh `@r1`, so ending a path with it keeps the path out of every crossjump; one ending with `ret = 2` does the same but sorts that store last on ties (bt_stepDiscovery).
 - **Switch default landing on another path's `bra`**: an out-of-range `bt` for a `switch` default goes to the first later `bra` to the same label within 262 bytes (sh.c `split_branches`); a `bf; bra` pair means no such jump. Which path's jump it lands on follows from the crossjumps above (bt_stepDiscovery).
 - **Switch arms left as full copies**: at `-Os` block reordering is off (`-fno-reorder-blocks` changes nothing), so arms sit in source order and only cfgcleanup's block merging moves them. Identical arms the original keeps as separate copies, each reloading the same values into a rotating set of registers, share a spilled pseudo: the reloads differ per copy, so crossjumping cannot merge them. Ours merges them while that value has a hard register (PDI_ParseLines). The rotation (`r7 r3 r0 r4 r1 r6 r2` for successive copies of a `mov #0` stored to the slot) is reload's spill-register round robin, so it identifies the spilled variable; the flags do not cause it.
+- **Sibcall tails of different callees**: a sibcall is `jmp @r1` with the address loaded by a separate insn, so
+  flow2 crossjumps the epilogue and `jmp` of any two sibcalls with the same argument registers, whatever they
+  call; a later iteration then merges the address loads (1 common insn) of the same callee. The `-da` `.flow2`
+  dump lists each step (`Cross jumping from bb 32 to bb 34; 10 common insns`); which arm keeps a call's address
+  load follows from that order, not from the source order of the arms alone (SermuxLink_RecvCtrl).
   A copy whose step is one register too far (`r3` then `r1` where the cycle gives `r0`) had a register live at its
   first reload: `cb = f(); ret = 0; stop = 0; if (cb != 0) {...}` keeps the call result in `r0` across the zero
   stores. `if (cb == 0) { ret = 0; stop = 0; } else { ret = 3; stop = 1; }` tests first and still compiles to the
@@ -814,6 +819,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   where ours stores another local's zero register (`mov.l r9,@(12,r14)`, cse found `data = 0` first) is declared
   before the other zero-initialised locals; that also restarts the rotation the later `ret = 2` arms follow
   (sVCardDyn_PDIParser_PropertyCallback).
+  Before steering that rotation, count the `ret = -1` stores: each one is a reload, so one too many shifts every
+  later arm. Two failure tests that share one `mov.l rN,@r14` block, the first entering it with `bt.s X; mov
+  #-1,rN` (dbr) and the second falling into it, are one assignment: `else if (f12 > 1 || disconnect(...) != 0) ret
+  = -1;`. A jump-table entry that points at the `mov #-1` whose store the range check reaches by dbr (`bra X + 2;
+  mov #-1,r1`) is `case 6: default:` with one body, even when a sibling has its own `case 6:`. With both, the asm
+  uses and `"=z"` dummies a draft needed are gone (sppcrd_write, 39 aligned lines to 0).
 - **Small leftovers of a long Ghidra draft** (sVCardDyn_PDIParser_PropertyCallback, 117 to 0):
   - Decode every jump-table entry and compare its body's string literals with the draft's case: a generated
     switch can drop a case, which then goes to `default` and moves every later body and the pool.

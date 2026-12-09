@@ -287,6 +287,12 @@ Round b31 (scripts in out/wip/unpark-pss-b31: `ins.py` inserts a line before eve
 the case-to-body order of each jump table, `jt.py` lists a firmware table's bodies with their string literals)
 matched DA_vcExport_Encode_strcat, sVCardDyn_PDIParser_PropertyCallback and sSMS_CreateDevice (C-BYTE-MATCH.md).
 `jtlist.sh` over the drafts from sChat_Run on finds one other table that differs: obsrv_event's cases 4 and 5 (fixed, no gain).
+Round b32 (scripts in out/wip/unpark-pss-b32: `greedy.sh` runs ins.py insertion rounds on devbox, `scan.sh` lists
+each draft's `jsr`/`jmp` registers against the original's with `jsrreg.py`, `rtsw.py` swaps each callee's return
+type) matched sppcrd_write (C-BYTE-MATCH.md: one `ret = -1` for two tests, `case 6: default:`). The `jsr` scan
+over the drafts from sChat_Run on shows `r0`/`r1` call-address swaps in obex_l2Event, sppch_chEvent,
+SMS_GcfMsgMgr_Call_DeleteEntryCB, DataBase_AddPhonebookEntries and sChat_Run; `rtsw.py` on each finds no return type
+that moves them (sChat_Run 222 to 221 aligned lines with a `void` StarRec_PAL_Sleep).
 
 Round a29 (out/wip/unpark-pss-a29: lt.py, greedy.py over list.txt) swept `long`/`int` and an enum on every integer
 declaration of every draft from the start of this list to bt_scoConnRequest (fields read or stored, locals,
@@ -1101,6 +1107,7 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   forms, to push the encodes past the cse path) is 20-57; the codec read through a `static` getter (20-27),
   `*(volatile int *)&da->codec` (20, 5 with the asm) and a `volatile` codec (42) don't keep the bases apart, and the
   one-flag sweep on the asm-less draft stays at 20 or worse.
+  Retry (unpark-pss-b32): without the asm, `more` as an if/else or a ternary is 58 and a goto-built `more` 20.
 - RingBuf_Write (08051bb8, 456 bytes, C in out/wip/pss-r1/RingBuf_Write.c): 136 of 232 halfwords. The original
   keeps `src`, `n`, `ret` and the write offset in frame slots and holds `n` (memcpy) or the wrapped length (memmove)
   in r10 across the first of the two split copies, subtracting the first part after the call. Written plainly
@@ -1114,6 +1121,11 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   `newSize` and the `count` load swap r8/r6 in the size update, which renumbers the copy arms. `newSize` in the final
   modulo (65), `offset` uninitialised (80), `offset` declared before `ret` (90) and the arms of `newBuf == 0` flipped
   (55) are worse.
+  Retry (unpark-pss-b32, out/wip/unpark-pss-b32/rb_*.c): the original loads `count` before `size` and keeps
+  `first` in newSize's register (r8, `sub r13,r8` in place), the wrapped length in r10 and `wrapped -= first`
+  after the first memmove. A `cnt = r->count` local before or after newSize (44-48) does not reorder the loads;
+  `wrapped -= first` after the memmove (93) and `newSize -= oldSize` for `first` (108) take `ret` out of its
+  frame slot.
 - tti_canon (082395a0, C in out/wip/h3c): the tail is `nbytes = cbp->cnt > nbytes ? nbytes : cbp->cnt; return
   nbytes;` (the original's `mov r9,r1; mov r1,r9; mov r9,r0`). Left: the original keeps the two `*done = 1; goto
   out` blocks (cbuf non-empty, tti_edit non-zero) separate where jump2 cross-jumps them, and a register permutation
@@ -1122,6 +1134,9 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   cross-jump mode), and the two blocks are the same two insns before the same jump.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) (2.95) changes
   nothing.
+  Retry (unpark-pss-b32): `for (;;)` with a `break`, a `do`/`while` behind an `if` (25, unchanged), a goto loop
+  (34), `return` instead of `goto out` in the loop (37) and `break` with the unlock behind `if (!bup->cnt)`
+  (48) still merge the two `*done = 1` blocks.
 - io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
   r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
   register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
@@ -1176,6 +1191,11 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   Retry (unpark-pss-b26): in the original every SetState sibcall shares case 0x0f's tail after its `mov #7,r5` (the
   0x2f arm enters it with `bf.s X; mov #5,r5` and `bt.s X; mov #2,r5`); ours keeps the 0x2f arm's copy. Arm flips
   change nothing.
+  Retry (unpark-pss-b32, out/wip/unpark-pss-b32/srv_*.c): the `.flow2` dump shows flow2 first crossjumps every
+  2-argument sibcall into case 0x0f's SetF64 tail (the original's shape), then in iteration 2 merges the
+  SetState address loads: 5-arm into 2-arm, then case 0x0f's into the 2-arm's, so the 2-arm keeps
+  `mov.l SetState,r1` where the original keeps case 0x0f's. Case 0x43 as `goto` into case 0x0f (10), case 0x0f
+  first (34) and one SetState call with a `k` of 5 or 2 (12) don't change that order.
 - bt_coreTxFill (081eac48, ACL/SCO segmenter called from 081eb2cc, C in out/wip/r6d/bt_coreTxFill.c, first
   draft, 576 of 628 halfwords against 564; opcode-level match ratio 0.875): counts the packets (`left / mtu`
   through `__udivsi3_i4`), clamps by `acl` and `d_083d8f58`, then fills pool buffers from `d_083d8ecc` segment by
@@ -1213,6 +1233,8 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) on l2h.c changes
   nothing (17 aligned lines).
   Retry (unpark-pss-b18): removing any one of l2g.c's/l2h.c's three asm uses is worse (34-47 aligned lines).
+  Retry (unpark-pss-b32): every callee's return type swapped (`void`, `int`, `char *`, `unsigned char`,
+  `short`; out/wip/unpark-pss-b32/rtsw.py) stays at 17.
 - DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
@@ -1222,35 +1244,6 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): removing any one of g_gpi.c's three dummies is worse (38-44 aligned lines against 36).
   Retry (unpark-pss-b27): asm-use sweep, a use of `best` after line 51 gets 41 to 38.
-- sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
-  the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the crdser
-  call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours r10, r9,
-  r12). Declaration orders and case 4 as `ret = -1; if (... == 0) ret = len` or an else-if chain tried. Retry: the
-  remaining blocks are crossjump/layout: the original's call arms branch to one shared `bt`-and-store-`-1` block with
-  the `tst r0`/`cmp/eq #1` in the delay slot. Asm-block search: occupying `found` after case 0's `f28 = slot`, a
-  use of `ret` before case 1's ctlOff and occupying `j` after case 0's `j == 2` test give 91, so the case 0/1 shapes are
-  off. No flag moves it.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-  Retry (unpark-pss-b23): 92 aligned lines with `-fno-strength-reduce`; no new shapes tried.
-  Retry (unpark-pss-b24): every `if (crdser_x(...) != k)` with the result in a block-local first (all, each alone,
-  all but each) stays at 92; `default:` first (111), `return -1` (92), `case 6:` with it (92).
-  Retry (unpark-pss-b27): asm-use sweep, the use of `ret` before case 1's ctlOff is still the best single use (104 to
-  69 aligned lines on the current draft).
-  Retry (unpark-pss-b28, out/wip/unpark-pss-b28/sppcrd_write.c, 104 to 83 aligned lines): the jump table sends case 8
-  to the setMode call and case 9 to the `&m->data` call (the draft had them swapped; the order of the case bodies is
-  7, 8, 4, 0, 1, 5, 2, 3, 9, 6); hsp_write's free-slot search (the loop reuses `i`, `if (i == 2) { ret = -1; break;
-  }`, the handle in a `pc` local before the slot stores) and its own `case 6: ret = -1; break;` before `default`.
-  Retry (unpark-pss-b29, out/wip/unpark-pss-b29/sppcrd_write.c, 53): the b28 draft's free-slot loop tested an
-  uninitialised `j < 2`; hsp_write's `i < 2` is 83 to 53. Left is crossjumping: the original merges the `bt end`
-  of the case 7 (`tst r0,r0`) and case 8 (`cmp/eq #1,r0`) tests into case 1's disconnect tail and keeps separate
-  `jsr`s for disconnect and flowOn (only linkConnect and sniff share one), where ours shares one argument/`jsr` tail
-  among flowOn, linkConnect and sniff; `ret` is spilled (`@r14`) in both. The flag sweep (21 `-f` flags and path
-  lengths 1-10) changes nothing.
-  Retry (unpark-pss-b31, out/wip/unpark-pss-b31/sppcrd_write.c, 39): the `ret = -1` stores rotate over r0-r3 in
-  both and decide which arms crossjump (the original's flowOn arm stores through r1, the shared linkConnect/sniff
-  tail through r3). A sweep of the `"=z"` r0 dummy (r1-r3) and asm uses of `ret`, `found` and `slot` before every
-  statement gives 39 at best (`__asm__ ("" : : "r" (ret));` before case 1's ctlOff call); the dummy before the
-  `return` alone is 56.
 - obsrv_event (0820f0f4, the OBEX server event handler, C in out/wip/btprof, 864 of 852 halfwords, ~270
   register-exact ops off): the outer switch on `ev->type`, its case order (2, 4, 9, 10, 11, 12, 14, 3, 5) and the
   inner switches match. `p` is a local because `obsrv_destroy(&p)` takes its address. Uses its own `struct obsrv_e`
@@ -1265,6 +1258,8 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   draft's `int` declaration made it 200 aligned lines, `void` 189. `int` callback types change nothing.
   Retry (unpark-pss-b31, out/wip/unpark-pss-b31/obsrv_event.c): the jump table puts the body after case 2 at `ev->type
   == 5` and the last one at 4; the draft had the two labels swapped. Fixed, still 189.
+  Not rewritten in unpark-pss-b32: the original funnels the `code = k` arms into one shared `obsrv_notify(p)`
+  call (0x794) with `p` reloaded into r4, and keeps two jump tables inside the code; a rewrite starts there.
 - sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.
@@ -1294,6 +1289,10 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b25): `--param min-crossjump-insns` does not exist in 3.4.
   Retry (unpark-pss-b31): `int`/`char *` returns for obex_srvSendDone (7) or smlt_Next (5) keep the merged tail.
+  Retry (unpark-pss-b32): the `.flow2` dump shows the sendDone and smlt_Next sibcalls crossjumped on their
+  epilogue and `jmp` (7 common insns). An `int` function with `return obex_srvSendDone(...)` (`sibcall_value`)
+  keeps that tail apart but turns the `void` sibcalls into calls (18); case 3 and case 4 leaving through
+  `r = 0; break;` are 7-20.
 - Psc_Process (0818778c, C in out/wip/pss-psc and out/wip/pss-park1): one block of 6 instructions, the rest of the 2.2 KB matches. Five
   inlined phases (HandleReq, ReadFrame with HandleLine/FindUrc/HandleInfo, Poll, Sequence with NextPhase). Before
   the URC loop the original computes `&handler` straight into r10 (`mov.w 0x2e8,r10; add r14,r10`) and loads the
