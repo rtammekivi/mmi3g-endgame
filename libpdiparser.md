@@ -209,13 +209,33 @@
   ':'`, `ScanParam` `' ' ',' '/'`, `ScanMimeParam` `'\r' '\n' ' ' ';' '/'`, `ScanValue`/`ScanFold` `'\\' '\r'
   '\n'`, `ScanQpValue` `'\r' '\n' '='`; a `' '` whose body is only the shared `(*len)++` tail can sit anywhere),
   and the `memset` branch's `switch (ret)` is 0, 1, 2. Case-order sweeps scored up to 2663 with orders the layout
-  rules out. Not applied: `ScanQpFold` in its layout order `'\\' '\r' '\n' ' ' '='` (now `'\n' '\\' '=' '\t'
-  '\r'`) matches its own code better (+16) but then its `len` copy spills (`0x4c`; the original keeps the copies of
-  `pos`/`len` in `r8`/`r9`, `room` in `0x4c`), shifting every later slot by 4 (2453). Ours keeps a cse'd zero in
-  `r9` across its argument tests where the original uses `r4`.
-  The original's `PDI_NewNode` failure on the fold path (`0x2578`) jumps back to the `return -2` block at `0x2502`,
-  right after the argument checks: loop.c's `find_and_verify_loops` moved it out of the `do` loop to the last
-  barrier before its target. Ours leaves it inline, so a condition of that move fails in ours.
+  rules out.
+  Now 2888, every slot up to `0xcc` as the original (named from a `-dg` dump with `slotnames.py`, the original's
+  read from its code): `ScanQpFold` is in its layout order `'\\' '\r' '\n' ' ' '='`. Its `len` copy spilled because
+  ours moved the `eq == 1` return out of the loop (loop.c's `find_and_verify_loops`), so that block got no givs, the
+  loop got shorter and loop.c hoisted the `'='` constant into `r2`; the original keeps the block inline. An internal
+  branch with identical arms (`if (buf[i] == ' ') {A} else {A}` around the block's three stores) stops the move,
+  but each arm gets its own giv pair (ours 4 pairs, the original 3); the same branch around only the `textlen`,
+  `len` or `pos` store, or a shared `return 1` after an `if`/`else if` chain, scores far lower (2650-2718). Its
+  `'\n'` case is `ScanFold`'s form with `wait = 1; wait -= eq;`. `ScanName`'s `wait == 1` exit is `if (ws > 0)
+  {...return 1;} if (lines == 1) return 2; return -1;` (the `ws > 0` return then leaves the loop as in the
+  original and loses its giv pair; `n`, `i` get registers). Locals declared in the original's slot order:
+  `ScanLine` `n, node, p` and `link, begin, qp`, `ScanGroup` `i, cr, wait, ws, nl`, `ScanMimeParam`'s `lines`,
+  `cr`, `wait` assigned just before its loop (as initializers cse used `wait` for every later zero, giving it 5
+  more refs than `lines`, which then lost its register). The fold calls pass `&(*tok)->text, &(*tok)->len` (no
+  `node = *tok` before the `if`; +86), `ScanParam`'s and `ScanMimeParam`'s `i + 1 < n` and `ScanMimeParam`'s second-loop `i >= n`
+  are `n > i + 1` and `n <= i`, and `NextParam`'s `i++` follows the `colons` test (the original's `add #1` in the
+  delay slot and `add #-1` on the exit). The argument checks end in `if (len != NULL) goto ok; ... return ret;
+  ok:` so a barrier precedes the `do` loop and the `PDI_NewNode` failure moves out of it as in the original; the
+  original also has `buf = bf; bra` before the moved block (`0x24fe`), which no shape tried gives.
+  Left: `ScanMimeParam`'s `v` copy keeps `r13` and `i` takes the caller-saved `r3`, where the original spills `v`
+  (`0xd0`) and gives `i` `r8` (global's priority, -Os: `log2(refs) * refs / live`, `v` 15/180 against `i`
+  30/512; `*text = NULL` for `v->text = NULL` and the like change nothing, cse maps them back); every slot from
+  `0xd0` on is 4 lower. `NextParam`'s entry as `ret = -1; if (p == NULL) ret = -2; else if (n < 0) ret = -2; else
+  while ...` gives the original's branches and its moved `ret = 0` block exactly, but `ret` (9 refs, live 150) is
+  then allocated before the loop's locals and every register rotates (2842); in the draft's form loop.c moves the
+  `ret = 0` blocks above the entry, `ret` lives 288 insns and gets `r8`. The fold scanners return in `r0` with
+  `r = ` after the far jump, the original in `r1` with `mov r1,r8` before it.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

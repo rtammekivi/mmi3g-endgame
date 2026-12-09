@@ -175,6 +175,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `{0, 0}`, not `long long` stores, whose alias set lets the scheduler reorder them (`nv_h264_decode_c_ctor.cc`).
 - **`tst; subc rX,rX; not; and`**: ce1's store-flag mask on `if (test) x = 0;` (x keeps its old value otherwise), `x &= -(!test)`; `and #1` when x is known to be 1 (`ret = 1; ... if (memcmp(...) == 0) ret = 0;`, sdap_uuidCmp; `if (i == 2) l = 0;`, btlink_infoOpen). No `!= 0` or `?:` spelling gives it (those expand to `negc` with a `-1` register). The THEN block must belong to one test: a `default: return ret;` in the same switch shares the join with the other cases' `ret = 0` blocks and ce1 converts none of them (`0 IF blocks converted` in the `-da` `.ce1` dump).
 - **`break` block inline vs after the loop**: loop.c (`find_and_verify_loops`, the `.loop` dump) moves a loop's `x = 5; break;` block to a barrier at the depth of the exit label, e.g. the one after a later `return`. The original keeping it inline before the increment means no such barrier: nest the rest under `if (ret == 0) { ... }` instead of `if (ret != 0) return ret;` (bths_deinit, hsp_deinit, sppcrd_deinit). `-fno-loop-optimize` confirms the pass.
+  The move needs a conditional jump right before the block (no label between: a branch inside the block, even with
+  identical arms that crossjumping later merges, keeps it inline) and a barrier at the target's loop depth before
+  or after the target; with nested-`if` argument checks that all fall to a final `return` there is none before an
+  outer loop, and `if (last check) goto ok; return ret; ok:` supplies one. The move changes more than layout: a
+  block left in the loop gets its own givs for `p + i + 1`-style stores and lengthens the loop, which stops loop.c
+  hoisting a constant used twice in it, and both shift register allocation (libpdiparser `ScanQpFold`).
 - **Flag updates on a copied flags byte**: `mov rF,r0; or #4,r0; mov.b r0,@rP` (the original) after an earlier `f = l->flags;` is `l->flags |= 4;`: cse reuses `f` for the load and the result gets its own pseudo. `l->flags = f | 4;` ties the result to `f`'s register (`mov #4,r1; or r1,rF`, obex_linkConnect, obex_linkEvent).
 - **A tested value loaded again for its use**: `mov.l @r14,r1; tst r1,r1; bt.s out; mov.l @r14,r4` (the use's
   load in the slot) where ours tests and uses one load is a volatile read in the test only: `if (*(struct T *volatile

@@ -2259,11 +2259,16 @@ static __inline__ int PDI_ScanQpFold(char **pos, int *len, int room, char *buf, 
             (*textlen)++;
             if (esc == 0)
                 soft = 1;
-            if (cr == 1)
+            if (cr == 1) {
+                lines++;
+                cr = 0;
                 soft = 0;
-            lines++;
-            cr = 0;
-            wait = 1 - eq;
+            } else {
+                lines++;
+                cr = 0;
+            }
+            wait = 1;
+            wait -= eq;
             break;
         case '\t':
         case ' ':
