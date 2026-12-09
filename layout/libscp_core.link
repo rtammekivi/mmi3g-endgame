@@ -267,6 +267,8 @@ object decollator_setcb .text 000162b4 000162d8
 object cdchannel_wake .text 00016c4c 00016c98
 object hostagent_setsamhandle .text 00016dd0 00016df0
 object hashmask .text 000174d4 00017534
+object locked_op .text 00017948 000179c0
+object locked_free .text 000179c0 00017a38
 object tcpcom .text 00017a38 000180b4
 object memmgr .text 000180b4 0001887c
 object sssmonitor_gcftext .text 000191dc 00019240 .rodata 00044164 0004416c
@@ -279,7 +281,9 @@ object sam_stop .text 000211ac 00021208
 object sharedlock_init .text 00021324 00021398
 object dynstring .text 000218c4 00021de4
 object ucs2strlen .text 00021e74 00021e9c
+object membuf_read32 .text 00022d7c 00022dd0
 object ptr_free .text 00022dd0 00022e10
+object membuf_read .text 00022ed4 00022f70
 object membuf_readstr .text 00022fec 0002306c
 object holder_free .text 000230f0 00023144
 object hash_name16 .text 00023144 00023174
