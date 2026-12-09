@@ -2205,7 +2205,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the method id on entry. The D0/D1 dtors and thunks after them (0x825f340..0x825fc80) are left in asm.
   Methods 0 and 1 (`nv_vplay_scope_play.cc`, 0x825bac0) also check the disc type and set a busy word at +16; their
   switch is plain, with each case returning on its own.
-- Parked in `park/`: `nv_spu_blit.cc` (0x825a160: register choice; hides 0x825a2e0).
+- Parked in `park/`: `nv_spu_blit.cc` (0x825a160: register choice; hides 0x825a2e0; m3: `dst` read first,
+  `x & 3` hoisted or folded into `x`, `do`/`while (--h)` and `for (; h > 0; h--)` rows are 51-166).
 - `nv_spu_ent_add.cc` (0x825a4c0) queues a decoded subpicture into the eight 0x6860-byte entries at 0x108; the
   entry's `t` is `long` (its store sinks below the lock load), and the byte stores follow the source order
   `seq, shown, id, t, used`.
@@ -2844,7 +2845,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   keeps a second copy of `&seg` in its own slot (B+32) for the clear and the `malloc` store, which a local, an
   inline `clear()` or `seg.` accesses don't give),
   `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5; the original loads the `0x8000000a` result into r0 before the
-  first test; separate if-returns 65, a shared `goto fail` 49). 22 SjLj
+  first test; separate if-returns 65, a shared `goto fail` 49; m3: Ghidra's shape, one `e` out-parameter for both
+  arms and `data` read into a local are 66-99 after a swap and flag sweep). 22 SjLj
   functions are left in asm.
 - The IFO/BUP loaders 0x81fee40..0x81ffb20 load a file named by `FUN_0825ac00`/`FUN_0825acc0` (28-byte name object,
   `str()` is `FUN_0825ad80`) in `try`/`catch (int e) { ret = e; }`; `nv_navctx_sappt_load.cc` (0x81ff9c0) retries

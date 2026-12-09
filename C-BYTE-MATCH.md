@@ -2319,7 +2319,9 @@ each other's frame slots) went with `int i, j;` declared at the top, which its n
 - **A callee address loaded before the loop's entry test** where ours loads it after (gcse placing it on the
   split entry edge): call through a local function pointer set before the test (`int (*snd)(...) = send;`); a
   trailing `continue;` in the `for (;;)` body and `__builtin_expect(n != 0, 1)` on the entry test then fixed the
-  rest (io-media-nvidia `nv_socket_send_buf.cc`, 2 to 0). Loop invariants (a field offset, a global's address)
+  rest (io-media-nvidia `nv_socket_send_buf.cc`, 2 to 0). A sweep that calls each direct callee of a draft through such
+  a local (`__typeof__(&f) pf = &f;` at the top) moved 4 of 97 io-media-nvidia drafts (`nv_dvd_vinfo.cc` 145 to
+  117). Loop invariants (a field offset, a global's address)
   set above an early-return guard: write the loop as `while ((x = expr) < limit) body;` after the guard, not
   `for (;;) { x = expr; if (x >= limit) return; body; }` (`nvma_ring_wait_fence.cc`, 39 to 0); the operand order
   of `expr` then sets the `addc` order.
