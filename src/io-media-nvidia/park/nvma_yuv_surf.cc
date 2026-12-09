@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -fforce-addr */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fforce-addr */
 /* asmtree-syms: calloc=0x08045510 free=0x08045e64 */
 extern "C" void *calloc(unsigned int n, unsigned int size);
 extern "C" void free(void *p);
