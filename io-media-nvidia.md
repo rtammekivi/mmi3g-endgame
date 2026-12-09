@@ -1535,7 +1535,7 @@ layout, not stores on the other side of a call.
   break; wait(); }` in line, not an unlikely `while`; the first wait loop calls through `nvma_ops_obj.wait`
   (`@(0,rN)`), the second through `nvma_ring_ops_obj.wait`; left: the busy loop's registers and the reserve arm reloading `put` into r3 and jumping past the loop head's load; Ghidra's
   `if (!(put & 15)) goto load; reserve; put = r->put; while (put & 15) {...; load: put = r->put; }`, `while`,
-  `for` with a `put` local, and `% 16` forms give 26-109). `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
+  `for` with a `put` local, and `% 16` forms give 26-109; the goto form makes the first wait loop multiple-entry, so loop.c skips it, and Ghidra's single-entry `if (get != put) do {...} while (get != put)` hoists both 0x1fc and the ops address (32) where the original hoists only 0x1fc with its back edge on that load; busy-loop forms, a volatile pointer and a function-pointer local give 23 or worse). `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
   0x8169800, LSDA 0x837c5c0) needed `erase` behind an inline helper (compiled before ThreadProc, so nothrow: no
   call-site store), the client test as `if (client) {...} else`, `void *t = new ...` before `push_back`, an enum
   `type` with an `int` thread field for the packet's zero-store order, and the trace object built by placement-new
@@ -2950,7 +2950,12 @@ layout, not stores on the other side of a call.
   merges its stack push into the prologue.
 - `nv_dec_ctx_alt.cc` (0x8203600) assigns `v` in every arm (`v = *a = alt1(p)`, `v = alt2(p)` without a store,
   `else v = *a;`), so the two `alt1` arms crossjump.
-- Parked in `park/`: `nv_dec_ctx_seek.cc` (0x82037c0: out-of-line fallback and block order). SjLj and large functions are left in asm.
+- Parked in `park/`: `nv_dec_ctx_seek.cc` (0x82037c0, 36 of 176: the head matches as `nv_navctx_time_seek.cc`'s
+  inline `set_attr2` (int `check`/`apply`, `if (r) return r;` each) with the cells calls as `gi_cells` members, and
+  `__builtin_expect(cell(&c, &n) != 0, 0)`/`__builtin_expect(!cells.empty(), 1)` give the block order; left: the
+  original builds `&cells` as `mov r10,r8; add rC,r8` (ours ties the 0x8760 constant, `mov.l C,r8; add r10,r8`)
+  and returns `a`/`a + t` through r0 set before each branch; return forms, `int`/`bool` callee types, an inline
+  `&cells` accessor and the flag sweep don't move it). SjLj and large functions are left in asm.
 - `nv_dec_ctx_vts_load.cc` (0x8204060) loads the VTS IFO the IFO-loader way (`nv_navctx_load.cc`), with the name
   built as a temporary inside the `open` call's arguments; there the name's `str()` is not `throw()`.
 

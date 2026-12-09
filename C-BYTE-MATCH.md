@@ -2424,6 +2424,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   functions (GCC inlines a function defined above its caller). When one test spelling can't match both the
   out-of-line copy and the inlined one (`x < 0` against `gw_failed(x)` put the failure block on opposite sides),
   give the caller its own TU with `static inline` copies (io-media-nvidia `nv_conn_link_call.cc`).
+- **The same `tst r0,r0` twice in a row, the first branching to a block placed after the function body**: an
+  inline helper's `return r;` merging with the caller's own `if (r) return r;`. Jump threading would join the two
+  tests if the caller wrote them; behind the inline's return the second test stays and the helper's tail goes out
+  of line. Only `-fno-thread-jumps` gave that shape on the caller's flat code; the matched sibling's inline
+  `set_attr2` (io-media-nvidia `nv_navctx_time_seek.cc`) gave it on the plain flags (`nv_dec_ctx_seek.cc`, 85 to 36).
+  When a flag fixes one spot, grep the matched siblings for the same callees before keeping the flag.
 - **An `err = 0` held in a callee-saved register across calls**: the first call's result is only tested (`if
   (failed(f()))`), not stored in `err`, so the initial 0 stays live across the calls.
 - **A constant the original holds in a callee-saved register, ours stores straight into a stack argument**: a
