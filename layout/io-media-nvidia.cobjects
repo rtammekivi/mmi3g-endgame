@@ -552,6 +552,7 @@
 080c7b00 src/io-media-nvidia/dvd_close.cc
 080c7b40 src/io-media-nvidia/dvd_region.cc
 080c7d20 src/io-media-nvidia/dvd_drive_ops.cc
+080c7e80 src/io-media-nvidia/dvd_open_title.cc
 080c81c0 src/io-media-nvidia/dvd_decrypt.cc
 080c8300 src/io-media-nvidia/dvd_open.cc
 080c8440 src/io-media-nvidia/dvd_rpc.cc

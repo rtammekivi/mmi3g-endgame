@@ -22,7 +22,7 @@ int fprintf(void *f, const char *fmt, ...);
 
 void dvd_trace_tcf(void) __asm__("FUN_080ca460");
 void dvd_trace_nop(struct nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080acae0");
-int dvd_trace_print(struct nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
+void dvd_trace_print(struct nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
 
 extern const char s_rpc_failed[] __asm__("s_082a8984");
 extern const char s_fpga_env[] __asm__("s_082a89b4");
@@ -86,7 +86,7 @@ template <class T> struct NvPtr {
 struct DvdSink;
 struct DvdSinkVt {
     void *v[13];
-    void (*key)(DvdSink *s, char *key, int fpga);
+    int (*key)(DvdSink *s, char *key, int fpga);
 };
 struct DvdSink {
     DvdSinkVt *vt;
@@ -122,7 +122,7 @@ int dvd_rpc_state(DvdDrive *d, int *type, int *mask) __asm__("FUN_080c8480");
 int dvd_rpc_set(DvdDrive *d, int region) __asm__("FUN_080c8580");
 int dvd_rpc_key(DvdDrive *d, int a, int *b, int *mask) __asm__("FUN_080c86c0");
 int dvd_auth_start(DvdDrive *d) __asm__("FUN_080c88a0");
-void dvd_select(DvdDrive *d) __asm__("FUN_080c9320");
+int dvd_select(DvdDrive *d) __asm__("FUN_080c9320");
 int dvd_find_sector(DvdDrive *d, int x, int b, int *lba) __asm__("FUN_080c97e0");
 int dvd_auth_title(DvdDrive *d) __asm__("FUN_080c9920");
 int dvd_auth_disc(DvdDrive *d) __asm__("FUN_080c9a60");
@@ -169,8 +169,7 @@ int dvd_open_title(DvdDrive *d, int a, int b, int c)
         return r;
     }
     if (fpga) {
-        r = dvd_fpga_key(d, d->key);
-        if (NV_SUCCEEDED(r))
+        if (NV_SUCCEEDED(dvd_fpga_key(d, d->key)))
             d->auth = 1;
     }
     DvdSink *s = dvd_sink();
