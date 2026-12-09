@@ -876,10 +876,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   and the on_err arguments (the original builds `p + 125` and `p + 114` from `p` each; ours derives one from the
   other, also with the bytes read into locals first). Natural CDB order, `dlen` before `cdb_len`, `goto` to a shared
   `return`, the expect on `r == 0` or the trace guard and dropping `-fno-thread-jumps` don't help.
-- `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`): the original stores the zero at `pt + 48`
-  before the 52-byte fill and interleaves the byte swaps differently, and copies `p` into r9/r11 before adding 114
-  and 125 with 15 in a register. memset sizes, struct-copy zeroing, casts, sense-key spellings and a `cb` local don't
-  help.
+- `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`, 95 halfwords, 42 register-normalized
+  instructions, from 62): the byte stores go in the original's order with the CDB in index order but `cdb[9]` third
+  (as in READ(10)). Left: the original copies `p` to r8 early and builds every `p + N` from r8 (`p + 96` into r4 itself),
+  ours from the incoming r4; and the sense key's `& 15` goes through a register (`mov #15,r6; and r6,r0`). memset
+  sizes, struct-copy zeroing, casts, sense-key spellings (an `unsigned char` local, `unsigned char` callee
+  parameters, `char sense[]`), a `cb` local, a `pt` or `cdb` pointer local and the memset after the swaps don't help.
 - `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`): structure right, 166
   normalized lines off. The original keeps `clock_gettime` in r14 throughout, spills other `this` fields (frame 96
   vs 92), builds `ok && status == 1` branch-free with movt/and, tests `load()` with `shld -31` and leaves a constant
