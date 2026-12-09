@@ -415,6 +415,13 @@
   before `id = -1`, and `ScanQpValue`'s `wait` and `ScanGroup`'s `nl` are set to 0 right before their loops (a sweep
   moving each helper's zero initializer there, `out/tools/geninit.py` in the unpark-libs30 tools; +21, +3).
   Now 4108: `ScanValue`'s `soft` is declared one line later (greedy; a second greedy round found nothing more).
+  Now 4114: `NextParam` is `ret = -1; if (p == NULL) ret = -2; else if (n < 0) ret = -2; else {...}` with the loop
+  exits as `return 0;` / `if (lines > 0) return 0; return 2;` (the original's entry branches; 4111), then `i`
+  declared after `cr` (greedy). Its registers still rotate: `ret` is `r9`, `colons` `r8`. In `x1b.c` `ret` got `r3`
+  because its live length is doubled only once (first set `-1`, then `-2`: priority 0.18, allocated early); the
+  draft's `ret = -2` form was quadrupled by the two moved `ret = 0` exit blocks, which precede it in insn order. A
+  sweep of 80 entry, exit and `ret` declaration forms (`out/tools/gennp.py` in the unpark-libs31 tools) found none
+  with `ret` in `r8` and the original's entry.
   Tried without gain:
   - The entry. The original stores `buf` (`mov.l r6,@(28,r14)`) in a `bra` delay slot before the moved `return -2`
     block. The `goto` forms of the NULL/size checks all compile the same as ours.

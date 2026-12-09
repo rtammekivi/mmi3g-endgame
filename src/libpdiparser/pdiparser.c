@@ -1892,19 +1892,20 @@ static __inline__ int PDI_ScanMimeParam(char *p, int n, PDIValue *v, char **name
 
 static __inline__ int PDI_NextParam(char *last, char *p, int n)
 {
-    int lines = 0;
     int ret;
-    int i = 0;
+    int lines = 0;
     int semis = 0;
     int colons = 0;
     unsigned int esc = 0;
     int cr = 0;
+    int i = 0;
 
-    ret = -2;
+    ret = -1;
     if (p == NULL) {
+        ret = -2;
     } else if (n < 0) {
+        ret = -2;
     } else {
-        ret = -1;
         while (n > i) {
             switch (p[i]) {
             case '\\':
@@ -1940,16 +1941,12 @@ static __inline__ int PDI_NextParam(char *last, char *p, int n)
             }
             if (p[i] != '\\')
                 esc = 0;
-            if (semis == 1) {
-                ret = 0;
-                break;
-            }
+            if (semis == 1)
+                return 0;
             if (colons == 1) {
                 if (lines > 0)
-                    ret = 0;
-                else
-                    ret = 2;
-                break;
+                    return 0;
+                return 2;
             }
             i++;
         }
