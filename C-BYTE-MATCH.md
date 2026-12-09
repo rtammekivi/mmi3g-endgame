@@ -645,6 +645,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   takes the register the original gives another value and spills that one to a new slot instead, so the frame is
   4 bytes larger (io-media-nvidia `park/nv_vplay_span.cc`, 162 to 112; `*volatile` on the two pointer stack
   parameters after it, 94).
+- **A stack parameter's sum stored back and used without a reload** (SjLj, `mov.l @(r0,r15),r1; add r3,r1;
+  mov.l r1,@(r0,r15)`, then `r1` stored elsewhere): the update is a statement inside an `if`
+  (`if (len) { pos += len; e = pos; } else e = K;`). As a ternary (`len ? (long long)(pos += len) : K`) the
+  write-back is dropped, and a `volatile` parameter adds a reload (io-media-nvidia `nv_dev_fwd29.cc`).
+- **SjLj call-site index stored again before a later call**: `sjlj_mark_call_sites` skips the store only when no
+  label lies between the two calls in expansion order, so `if (!failed(hr)) r->done();` reuses the previous index.
+  `if (!failed(hr)) goto ok; return hr; ok: r->done(); return hr;` stores it again. Because that block is then no
+  longer the fall-through of the one before it, reload also stops inheriting that block's `r15 + 64` base and
+  reloads a spilled pointer through `mov #72,r0; mov.l @(r0,r15),rN`, as the original does (`nv_dev_fwd29.cc`).
 - **Stack parameters loaded at entry and changed in place**: incoming stack arguments the original loads into
   callee-saved registers in the prologue (`mov.l @(40,r15),r9; add #1,r9; and r0,r9`, `mov.l @(48,r15),r11` with a
   later `or r5,r11`) where ours reads them next to their one use are parameters the source assigns. A stack

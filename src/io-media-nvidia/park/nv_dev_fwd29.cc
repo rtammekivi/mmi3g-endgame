@@ -19,21 +19,20 @@ int fo_aq_put(void *q, fo_req *r) __asm__("FUN_080e05a0");
 
 static inline bool NV_FAILED(int r) { return r < 0; }
 
-int fo_dev_a9e0(fo_dev *const d, fo_buf *b, int x, int y, volatile unsigned pos, unsigned len) __asm__("FUN_0818a9e0");
+int fo_dev_a9e0(fo_dev *const d, fo_buf *b, int x, int y, unsigned pos, unsigned len) __asm__("FUN_0818a9e0");
 int fo_dev_a9e0(fo_dev *const d, fo_buf *b, int x, int y, unsigned pos, unsigned len)
 {
     fo_scope s(d->trace.tracer, d->trace.ctx, 29);
     int hr;
     fo_req *r = fo_buf_req(b);
-    long long e = len ? (long long)(pos += len) : nv_time_invalid;
-    { register __typeof__(r) r_h __asm__("r14") = r;
-    r_h->end = e;
-    }
+    long long e;
+    if (len) { pos += len; e = pos; } else e = nv_time_invalid;
+    r->end = e;
     r->cur = r->start;
     hr = fo_aq_put(d->b, r);
-    if (__builtin_expect(!(hr < 0), 0)) {
+    if (!NV_FAILED(hr)) goto ok;
+    return hr;
+ok:
     r->done();
     return hr;
-
-}  return hr; 
 }
