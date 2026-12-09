@@ -1063,6 +1063,12 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   req->opp;` are 20-25; `more` as an if/else or a ternary 57-63; the append chain split into `if (ret == 0)` blocks
   25-83. `codec = req->da->codec` keeps the bases apart (5 aligned lines at the best of 120 statement orders) but
   loads `req->da` again.
+  Retry (unpark-pss-b29, out/wip/unpark-pss-b29/sDA_BssOppWrite_callDataComposeFunc.c, 5): `codec = da->codec;`
+  first, then `__asm__ ("" : : "r" (opp));`, then handle, srcLen, coded, len, more (best of 264 orders and asm
+  places); left is the sched2 interleave of the codec load with the handle load and the `parser + 4` copy, which the
+  asm barrier keeps apart. An asm before the encode call, asms taking `parser->data`/handle/codec as inputs (8-10)
+  and the sibling DataAccess_BssFBusServiceWrite_SendCall's `int` length, `int *outLen` and `(unsigned int)len >`
+  test (15) do not help.
 - RingBuf_Write (08051bb8, 456 bytes, C in out/wip/pss-r1/RingBuf_Write.c): 136 of 232 halfwords. The original
   keeps `src`, `n`, `ret` and the write offset in frame slots and holds `n` (memcpy) or the wrapped length (memmove)
   in r10 across the first of the two split copies, subtracting the first part after the call. Written plainly
