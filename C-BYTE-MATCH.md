@@ -1260,6 +1260,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   issue slot between `x`'s set and its next use, so sched2 may slip an independent insn in there
   (`nv_vp1_dxva2_open.cc`, 6 to 2: the `& 127` constant moved from r0 to r5 and the next block's picks followed).
   A call-saved dummy (r8-r14) over a short range makes global move every pseudo live there (cbuffers 67-83).
+  In sched2 an asm (even an empty one) issues only as the first insn of a cycle, and an insn fed by it ranks below
+  an independent ready insn of equal priority (cost-0 dependence, class 1 against 3 in `rank_for_schedule`), so a
+  tie between two dependent insns lets an unrelated insn in between: the tie needs a spot where nothing else is
+  ready (`nv_vp1_dxva2_open.cc` stays at 2 for this).
+  A `register` local declared inside an inline function becomes a pseudo after inlining (`-dn` shows it as
+  `rN [pseudo]`), so its dummy chain is renamed like any other: a dummy whose last use comes after another chain's
+  end is renamed first and frees its register for that chain (qwords' r8 dummy over a call just moves to r9).
+  Only an asm operand that was a hard register at expand time is never renamed.
 - **Virtual call's vtable chain in the wrong register**: write the call through the vptr with a `register` local,
   `({ register void **vt_ __asm__ ("r5") = *(void ***)o; ((fn_t)vt_[slot])(o, a); })` (same code as `o->f(a)`). The
   pin sets the chain's pre-rename register, and regrename never keeps a chain in its own register, so the pin
