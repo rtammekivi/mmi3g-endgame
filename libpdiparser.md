@@ -404,6 +404,12 @@
   `ctx->state12dc = PDI_DataLen(ctx->name, 0x200);` after the copies are `rawlen = PDI_DataLen(...); ctx->state12dc
   = rawlen;` (+56): the original stores `mov r0,r1; mov.w #0x12dc,r0; mov.l r1,@(r0,r11)`, where the direct store
   built the `ctx + 0x12bc` base in a callee-saved register before the call.
+  Now 4073: `PDI_Decode`'s UTF-16 BOM skip is two arms, `if (srclen > 1 && fe ff) {src += 2; srclen -= 2;} else
+  if (srclen > 1 && ff fe) {...}` (cse keeps each arm's loaded `src`/`srclen` and flow2 crossjumps the two adjust
+  blocks into the original's one, +15); every decoder arm is `if (f(...) != 0) copy = 1;` (the original branches
+  all of them to the `SjisToUtf8To` arm's `tst r0,r0; bt.s; ...; mov #1,r9`, no `negc`; alone -8 on the score but
+  the right shape); and both `values.e[k].type = -1` loops use a block-scope `unsigned int k` (the original's
+  `add #1; cmp/hi #9` counter in `r2`, where `int i` gave a `dt` loop on the callee-saved `i`, +16).
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

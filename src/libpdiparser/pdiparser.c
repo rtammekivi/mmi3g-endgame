@@ -2542,22 +2542,28 @@ static __inline__ void PDI_Decode(unsigned int cs, PDIContext *ctx, char *dst, i
                 }
                 break;
             case 2:
-                copy = PDI_Utf16ToUtf8To(src, srclen, dst, size) != 0;
+                if (PDI_Utf16ToUtf8To(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             case 3:
-                copy = PDI_Latin1ToUtf8To(src, srclen, dst, size) != 0;
+                if (PDI_Latin1ToUtf8To(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             case 5:
-                copy = PDI_GreekToUtf8To(src, srclen, dst, size) != 0;
+                if (PDI_GreekToUtf8To(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             case 7:
-                copy = PDI_Latin9ToUtf8To(src, srclen, dst, size) != 0;
+                if (PDI_Latin9ToUtf8To(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             case 8:
-                copy = PDI_SjisToUtf8To(src, srclen, dst, size) != 0;
+                if (PDI_SjisToUtf8To(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             default:
-                copy = PDI_Latin1ToUtf8To(src, srclen, dst, size) != 0;
+                if (PDI_Latin1ToUtf8To(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             }
             break;
@@ -2577,27 +2583,35 @@ static __inline__ void PDI_Decode(unsigned int cs, PDIContext *ctx, char *dst, i
                 }
                 break;
             case 2:
-                if ((srclen > 1 && (unsigned char)src[0] == 0xfe && (unsigned char)src[1] == 0xff)
-                    || (srclen > 1 && (unsigned char)src[0] == 0xff && (unsigned char)src[1] == 0xfe)) {
+                if (srclen > 1 && (unsigned char)src[0] == 0xfe && (unsigned char)src[1] == 0xff) {
+                    src += 2;
+                    srclen -= 2;
+                } else if (srclen > 1 && (unsigned char)src[0] == 0xff && (unsigned char)src[1] == 0xfe) {
                     src += 2;
                     srclen -= 2;
                 }
-                copy = PDI_Utf16ToUtf8To(src, srclen, dst, size) != 0;
+                if (PDI_Utf16ToUtf8To(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             case 3:
-                copy = PDI_Latin1ToUtf8To(src, srclen, dst, size) != 0;
+                if (PDI_Latin1ToUtf8To(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             case 5:
-                copy = PDI_GreekToUtf8To(src, srclen, dst, size) != 0;
+                if (PDI_GreekToUtf8To(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             case 7:
-                copy = PDI_Latin9ToUtf8To(src, srclen, dst, size) != 0;
+                if (PDI_Latin9ToUtf8To(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             case 8:
-                copy = PDI_SjisToUtf8To(src, srclen, dst, size) != 0;
+                if (PDI_SjisToUtf8To(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             default:
-                copy = PDI_Latin1ToUtf8To(src, srclen, dst, size) != 0;
+                if (PDI_Latin1ToUtf8To(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             }
             break;
@@ -2609,25 +2623,32 @@ static __inline__ void PDI_Decode(unsigned int cs, PDIContext *ctx, char *dst, i
                 copy = 1;
                 break;
             case 1:
-                copy = PDI_QpDecodeTo(src, srclen, dst, size) != 0;
+                if (PDI_QpDecodeTo(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             case 2:
-                copy = PDI_Utf16ToUtf8To(src, srclen, dst, size) != 0;
+                if (PDI_Utf16ToUtf8To(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             case 3:
-                copy = PDI_QpLatin1DecodeTo(src, srclen, dst, size) != 0;
+                if (PDI_QpLatin1DecodeTo(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             case 5:
-                copy = PDI_GreekToUtf8To(src, srclen, dst, size) != 0;
+                if (PDI_GreekToUtf8To(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             case 7:
-                copy = PDI_QpLatin9DecodeTo(src, srclen, dst, size) != 0;
+                if (PDI_QpLatin9DecodeTo(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             case 8:
-                copy = PDI_QpSjisDecodeTo(src, srclen, dst, size) != 0;
+                if (PDI_QpSjisDecodeTo(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             default:
-                copy = PDI_QpLatin1DecodeTo(src, srclen, dst, size) != 0;
+                if (PDI_QpLatin1DecodeTo(src, srclen, dst, size) != 0)
+                    copy = 1;
                 break;
             }
             break;
@@ -2928,8 +2949,11 @@ ctx->state12dc = rawlen;
                             ctx->state132c = -1;
                             StarRec_PAL_memset(&ctx->values, 0, sizeof(PDIList));
                             ctx->values.count = 0;
-                            for (i = 0; i < 10; i++)
-                                ctx->values.e[i].type = -1;
+                            {
+                                unsigned int k;
+                                for (k = 0; k < 10; k++)
+                                    ctx->values.e[k].type = -1;
+                            }
                         }
                         ctx->values.count = 1;
                         ctx->values.e[0].type = -1;
@@ -3504,8 +3528,11 @@ ctx->state12dc = rawlen;
                     StarRec_PAL_memset(ctx->list, -1, 0x28);
                     StarRec_PAL_memset(&ctx->values, 0, sizeof(PDIList));
                     ctx->values.count = 0;
-                    for (i = 0; i < 10; i++)
-                        ctx->values.e[i].type = -1;
+                    {
+                        unsigned int k;
+                        for (k = 0; k < 10; k++)
+                            ctx->values.e[k].type = -1;
+                    }
                     ctx->cur.prop = -1;
                     ctx->cur.group = ctx->group;
                     ctx->state1328 = -1;
