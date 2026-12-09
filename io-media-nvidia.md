@@ -2541,15 +2541,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - A sub-struct base (`this + 0x33c`) that the original recomputes after a call where ours keeps it live from the
   entry: each failure site is its own `return fail(...)` rather than a shared `goto fail` (`nv_vplay_load.cc`).
 - Parked in `park/`: `nv_vplay_find.cc`
-  (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation),
-  `nv_vplay_spans.cc` (0x8209500/0x8209680, 2 halfwords each; `-DNO5`/`-DNO7` compile one alone): the hoist of
-  `e -= base` (and `s -= base`) above its branch is ce2's `find_if_case_1`/`_2`, which moves an arm whose result is
-  dead on the other path. `s` is a plain parameter rewritten in place with an asm use of `s` before `s = 0`, and
-  an asm use of `e` at the top of the clamp keeps `e` live there; an `__asm__ volatile ("")` after `*start = s`
-  keeps the store ahead of the `e > last` compare. Left: the clamp loads `0x80` before `#36` (the reload of
-  `0x80` is only anti-dependent on the clamp's asm, the `#36` load truly through its barrier); the asm after the
-  address or the store gives `e`'s r4 to neither, and `-fno-guess-branch-probability` or per-path `*end` stores
-  are worse. SjLj ctors and seven large functions are left in asm.
+  (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation). SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
   `return 0` comes after the `try`/`catch`. Inside the `try` g++ expands the cleanup before the result move and the
