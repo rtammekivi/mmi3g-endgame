@@ -267,7 +267,11 @@ callbacks change nothing for bt_coreTxFill, smltObex_Event, Psc_Process, avrcpde
 Round b30 (scripts and drafts in out/wip/unpark-pss-b30: `asmpos.py` puts an asm use before every statement,
 `minperm.py` permutes case bodies, `ops.py` aligns opcodes only) matched SMS_GcfMsgMgr_Call_DownloadCB and
 SMS_GcfMsgMgr_Call_GetPropertiesCB (a `long *` storage list in both) and wrote the first
-sVCardDyn_PDIParser_PropertyCallback draft. The other entries from sChat_Run on were not retried.
+sVCardDyn_PDIParser_PropertyCallback draft. `longsw.py` (each `int`/`unsigned` declaration of a draft as `long`, one
+at a time, over the drafts in `lslist.txt`) moved none of Psc_UrcPpbl, Psc_FrameReadAck, sSMS_CreateDevice,
+DataAccess_GetPhonebookInfo, smltObex_Event, SermuxLink_RecvCtrl, obex_srvAddHeader, SMS_GcfMsgMgr_Call_DeleteEntryCB,
+RingBuf_Write, sppcrd_write, DA_vcExport_Encode_strcat, sDA_BssOppWrite_callDataComposeFunc, SieHfp_UrcCpin and
+Mds_PbDecodeUcs2 (fields in shared headers were not swept). No other entry was retried.
 Round b29 (scripts in out/wip/unpark-pss-b29: `sibs.py` runs `tools/callsibs.py` and names each sibling's C file,
 `var.py`/`flags.py` build variants, `wrn.sh` compiles a draft with `-Wall -W`) ran callsibs over every entry from
 sChat_Run on, compiled each latest draft with warnings and reran b28's `protos.py`. Matched siblings at 0.45 or more
