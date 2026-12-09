@@ -60,26 +60,35 @@ struct Linger {
 int nv_socket_recv(NvSocket *s, char *buf, unsigned *len, int peek) __asm__("FUN_0816e420");
 int nv_socket_recv(NvSocket *s, char *buf, unsigned *len, int peek)
 {
-    int flags = peek ? 2 : 0;
-    __asm__ volatile ("" : : "r" (len));
-    unsigned n = *len;
     unsigned got = 0;
+    unsigned n = *len;
+    int fd = s->fd;
+    int flags = peek ? 2 : 0;
     if (!peek) {
-        while (__builtin_expect(n, 0)) {
-            int r = recv(s->fd, buf + got, n, flags);
-            if (r == -1) {
-                if (*__get_errno_ptr() != 11)
-                    return 0x8000000a;
-                continue;
+        if (n) {
+            for (;;) {
+                int r = recv(fd, buf + got, n, flags);
+                if (r == -1) {
+                    if (__builtin_expect(*__get_errno_ptr() != 11, 1))
+                        return 0x8000000a;
+                } else {
+                    if (r == 0)
+                        return 0x8000000a;
+                    n -= r;
+                    got += r;
+                }
+                if (!n)
+                    break;
+                fd = s->fd;
             }
-            if (r == 0)
-                return 0x8000000a;
-            n -= r;
-            got += r;
         }
     } else {
-        if (recv(s->fd, buf, n, flags) == -1)
-            return *__get_errno_ptr() == 11 ? 0x8000004e : 0x8000000a;
+        if (recv(fd, buf, n, flags) == -1) {
+            int ret = 0x8000004e;
+            if (*__get_errno_ptr() != 11)
+                ret = 0x8000000a;
+            return ret;
+        }
     }
     return 0;
 }

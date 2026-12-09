@@ -1485,8 +1485,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - Socket API wrappers (vtable 0x82b6090), q3.3 C++. `int fd = s->fd;` copied before the other locals fixes the
   get/setsockopt schedules; `bool` parameters give `movt; xor` where int tests give `negc`; `struct in_addr` must be
-  `__attribute__((__packed__))` as in the SDK. Parked in `park/`: `FUN_0816e420` (`nv_socket_recv.cc`: fd loaded once before the peek branch, errno address kept
-  out of r14), `FUN_0816e5c0` (`nv_socket_send.cc`: same loop shape), `FUN_0816e780` (`nv_socket_host_info.cc`:
+  `__attribute__((__packed__))` as in the SDK. Parked in `park/`: `FUN_0816e420`, `FUN_0816e5c0` (`nv_socket_recv.cc`, 37
+  of 112, and `nv_socket_send.cc`, 2 of 80: `int fd = s->fd;` before the branch, `if (n) for (;;) { ...; if (!n)
+  break; fd = s->fd; }` with the `-1` and `0` results in an if/else, the errno test `__builtin_expect(..., 1)`,
+  send's flag from a `bool oob` as `oob ? 1 : 0`, recv's peek error through a `ret` local; left in both: the
+  `send`/`recv` address load sits after the `n` test where the original has it before, and no loop form,
+  `-fno-loop-optimize` or a function-pointer local moves it; recv's `fd` lands in r4 where the original loads r1
+  and copies), `FUN_0816e780` (`nv_socket_host_info.cc`:
   address loop registers and stack temp base), `FUN_0816efc0` (`nv_socket_select_lists.cc`: constant register setup,
   ~79 lines).
 
