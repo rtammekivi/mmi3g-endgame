@@ -1022,6 +1022,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   laundered function pointer in a per-site `operator->` keeps the `REG_EQUIV` (7-8); shapes of the `bq_get` block
   stay at 2. set_param: every combination of the two flags, both expects, `bool created` and the `i > 10` forms is
   60 or worse. MPA header parse: `goto bad`, an ok flag or `throw 0` for the returns inside the `try` are 463-566.
+- Tried after TS process matched (a regrename tick table from `-dn`, C-BYTE-MATCH.md): TS put audio's last assert
+  chain starts in r0 and stays there only while r0's tick is older than r11's (set by the `len +=` assert just
+  before); ours ticks r0 with the `len +=` store chain in between. The pts value computed before `i.ob->`, an
+  `operator->()` local for the `len` or `pts` site and an early `!has_pts` return stay at 2 (one is 69). Parse: the
+  original's first `not` takes r7, so its block is renamed after the loop body; `while (NV_SUCCEEDED(r =
+  sync(p)))` renames it last but moves the other picks (21), `do`/`while` 20, expects on either unchanged. mpa
+  start without `*const` is 13. CD-DA get_toc: `if (out) { ... }` 96, `__builtin_expect(!out, 0/1)` 54/117. PS
+  trick-play process with the `out:` tail in the second `done` arm is 145.
 
 ## DSP health monitor (0x81409e0 on)
 
