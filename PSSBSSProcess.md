@@ -934,24 +934,6 @@ standalone and were not swept.
 - SMS_GcfMsgMgr_Call_DownloadCB (080931d0-08093778, 0x5a8 bytes, frame 0x218): one function with sSMS_Download and
   the sSMS_ProcessDownload state machine inlined; `bodies` splits it at 080932fa, 08093518, 080935a0, 080936b4 and
   08093710. Not started.
-- sDataAccess_SetEventDestinationCallback (080675fc, C in out/wip/pss-low5): 170 halfwords from a register swap:
-  the original gives `ret` r10 and the event name r11, ours the reverse (and ours if-converts the event choice).
-  A ternary, an inner-scope or earlier-declared `ev` and a `void *` parameter alias tried. Retry (out/wip/unpark-pss-b):
-  `register const char *ev __asm__("r11")` gives 16 lines: `call` then takes r11 (the original r9, reused for `m +
-  124`), `m` is copied at entry instead of in the `call == 0` test's delay slot, and the event choice stays
-  if-converted. `call` pinned to r9, `switch`/inverted/preset forms of the choice and the body as an inline helper don't
-  fix that.
-  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_sdec.c): a greedy search of barrier-free hard-register dummies
-  (an uninitialised input or a def/use pair per statement, variable and register; r9-r11; `sweep.py`/`greedy.py`
-  there): 170 to 89 from the pss-low5 draft, then flat.
-  Retry (unpark-pss-b10, out/wip/unpark-pss-b10/sdec_pb.c): the pair-move sweep on the pss-low5 draft gets 99
-  (`int ret = 0;` declared after `dest`); `call` pinned to r9 on top of that doesn't fix the rest.
-  Retry (unpark-pss-b15, out/wip/unpark-pss-b15/sDataAccess_SetEventDestinationCallback.c, 111): `m` copied in the
-  `call == 0` test's delay slot is a local copy after the `m` test (`else { da = m; if (call == 0) ...`, `da` in the
-  body after the `call[0]` check), which gives the original's prologue, frame stores and test blocks. Left: ce1 and
-  ce3 both if-convert the event choice (`-fno-if-conversion -fno-if-conversion2` gives 27 with `ret`/`ev` r10/r11
-  swapped, but changes the matched neighbour sDataAccess_OpenCallback); preset, ternary, `!=` and
-  `__builtin_expect` forms of the choice stay converted.
 - SermuxLink_RecvCtrl (0815df0c, C in out/wip/pss-high6, 76 halfwords): the control-frame handler (`type` 0x63, 0x0f
   and 0xef switch, a `switch (ctrl)` for 0x2f/0x43 inside 0x63). Same instructions; cross-jumping keeps the first
   `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original

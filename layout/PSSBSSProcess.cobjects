@@ -315,6 +315,7 @@
 080670ac src/PSSBSSProcess/sDataAccess_ConnectCallback.c
 080671f8 src/PSSBSSProcess/sDataAccess_CloseCallback.c
 08067344 src/PSSBSSProcess/sDataAccess_OpenCallback.c
+080675fc src/PSSBSSProcess/sDataAccess_SetEventDestinationCallback.c
 080677c4 src/PSSBSSProcess/sDataAccess_DummyCallback.c
 08067868 src/PSSBSSProcess/sDataAccess_Common_EvntCB.c
 08067960 src/PSSBSSProcess/sDataAccess_Handle_ImrcEvnt.c

@@ -491,6 +491,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (sPhone_Callback; `-fsched-verbose=6 -dR` prints each insn's priority and the ready lists per cycle). In
   SMS_PhoneSMSPeekDetail_Call the `req` store issued before `add #96` lost its tie once `long storage` in the request
   struct dropped its output dependence on the later `resp.result` store.
+- **Arms that differ in one constant, each recomputing an address**: `cmp/eq #1; bf.s L; mov r8,r9`, then `mov.l
+  A,r11; bra J; add #124,r9` and `L: mov.l B,r11; add #124,r9` where ours if-converts the constant into one register
+  is the following block written out in both arms with the constant inline; crossjumping merges the tails from the
+  first differing insn on. Preset, ternary and `__builtin_expect` forms of a chosen variable stay if-converted
+  (sDataAccess_SetEventDestinationCallback: the DeRegister/Register pair in each arm of `type == 1`).
 - **Store run out of source order**: a run of independent zero stores that sched2 issues with some offsets first
   (`@(4,r2)`, `@(12,r2)` ahead of `@(0,r2)`) while the original keeps source order has an extra dependent on those
   stores: a later store at the same offset from the same register after `add #60,r2` looks like the same address,
