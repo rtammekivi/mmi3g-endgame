@@ -2584,6 +2584,14 @@ neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvm
   `__asm__ ("" : "=r" (k) : "0" (0x92ec))` followed by an r0 dummy pair on `k`, read as `*(T *)((char *)base + k)`,
   gives it; arguments computed before it go in `register ... __asm__("r4")`/`("r5")` locals so their own constant
   reloads come before `k` is born and keep r1 (RcssSwDl_Read).
+- **`mov.l =sym+K,rN; mov.l rX,@(d,rN)` for a far global field**: the original legitimised `g->f` (offset over 60)
+  into a pool constant `sym + (off - d)` and a small displacement; ours, with `g` in a register, gets
+  `mov.w off,r0; mov.l rX,@(r0,rG)` (postreload merges `g + (off - d)` into an index), and a laundering asm gives
+  the pool load but its insn shifts sched2. A hard-register local for the base gives both: `{ register char *b
+  __asm__("r1") = (char *)&bt_glob.tmrCb - 32; *(void **)(b + 32) = 0; }` (bt_scoConnRequest). That function also
+  needed the stored zero from `fail = 0` (plain, so cse reuses its register for the stores), `l == (k = s->lnk)`
+  for the `cmp/eq` order, two asm uses of `fail` after its last test to outrank the `l + 64` base, and none of the
+  barriers earlier rounds had added.
 - **A reload register one step off (r3 where the original has r0)**: reload hands out spill registers round-robin
   (`allocate_reload_reg` from `last_spill_reg`) over the set `find_reg` ever chose in the function. An insn with
   two reloads where a local's pseudo holds the preferred register (r2) adds another one (r3) to that set, and every

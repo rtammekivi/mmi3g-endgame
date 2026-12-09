@@ -5288,6 +5288,7 @@
 081f15dc src/PSSBSSProcess/bt_hciScoChanged.c
 081f16d0 src/PSSBSSProcess/bt_hciC26Step.c
 081f1768 src/PSSBSSProcess/bt_scoAlloc.c
+081f17a0 src/PSSBSSProcess/bt_scoConnRequest.c
 081f1a00 src/PSSBSSProcess/bt_scoNotify.c
 081f1a98 src/PSSBSSProcess/bt_hciScoRejectStep.c
 081f1b5c src/PSSBSSProcess/bt_hciScoAcceptStep.c
