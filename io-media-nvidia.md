@@ -1200,6 +1200,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   An `__asm__ volatile ("" : : "r" (x))` after each statement for each local and parameter (single, then the best
   twelve stacked) over every draft up to 60 halfwords moved 22: CBuffersHeap get 17 to 2, VIP next 25 to 9 (the
   `.greedy` form), spy io 37 to 19, gr init 52 to 35 and smaller steps. All kept in `park/`; no other draft moved.
+- Tried in b25: the GCSE expression-table size (C-BYTE-MATCH.md, `cd_read10.c`) set to every odd size from 11 to
+  2x the function's own by a diagnostic cc1, over the near-misses (CBuffersHeap get, PS stream audio, qwords, VIP
+  next, both MP4 descriptor reads), channel alloc and every other draft from `FUN_080e9260` on up to 60 halfwords:
+  the PRE pseudos permute but no count moves (the nine largest permuters emit identical assembly). ddsp_c ctor,
+  conn_cache_get, PGC offset and spy io run no GCSE pass (SjLj, or too small).
 
 ## DSP health monitor (0x81409e0 on)
 

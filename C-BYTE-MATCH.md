@@ -146,6 +146,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   count with spellings that leave the code alone: an assignment inside the test (`if ((ok = r == 0) & good)`),
   `do { } while (f)` for a loop whose first test is known true, `for (;;) { if (!c) break; ... }` for a `while (c)`
   (io-media-nvidia `atapi_send_cmd.c`, 325 to 319 insns, 110 to 97 halfwords).
+  Check first that the order matters at all: a diagnostic cc1 whose `alloc_hash_table` takes the expression
+  table's size from an environment variable shows it without padding. Over 60 io-media-nvidia q3.3 drafts the PRE
+  pseudos came out permuted across sizes 11-99 and not one count moved; it only pays where a
+  hoisted value is spilled or ties another pseudo in global's order.
 - **Callee-saved registers rotated over several loop variables**: one index reused by two loops, or one pointer
   reused by two walks, sums their references and live ranges into one pseudo and moves it up global's priority
   order; give each loop its own variable (`event_routes.c`: `k`/`n` and `s`/`p`, 78 to 0, with the in-place
