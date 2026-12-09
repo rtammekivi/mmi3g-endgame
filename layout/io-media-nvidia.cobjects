@@ -1363,6 +1363,7 @@
 0816ece0 src/io-media-nvidia/nv_socket_accept.cc
 0816f260 src/io-media-nvidia/nv_socket_wait.cc
 0816fe80 src/io-media-nvidia/nv_alloc.cc
+0816ff40 src/io-media-nvidia/nv_obj_create.cc
 08170040 src/io-media-nvidia/nv_fs_get.cc
 081700a0 src/io-media-nvidia/nv_fs_open_qnx.cc .gcc_except_table=0837c6b0
 08170720 src/io-media-nvidia/nv_file_handle_qnx.cc .gcc_except_table=0837c6b8

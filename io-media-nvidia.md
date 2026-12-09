@@ -1072,8 +1072,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Tried in b22: every draft from `FUN_080e9260` on with `-fno-strict-aliasing` and `-fno-delete-null-pointer-checks`
   (alone and together). The null-check flag never helps; `-fno-strict-aliasing` moves 13 drafts by 1-12 and is kept
   there. A prototype audit against the defining units (void/int, bool, argument count) moved only the video
-  player path drafts; the other mismatches change no code. `nv_obj_create.cc` with a single `ret` exit (the
-  original's r1 result) stays at 16.
+  player path drafts; the other mismatches change no code.
 
 ## DSP health monitor (0x81409e0 on)
 
@@ -1347,8 +1346,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - `timeval` needs an `int tv_usec` and the seconds a separate `unsigned` local; the singleton getter needs
   `*(void **)&obj = vptr` for store order; the buffered read needs `__builtin_expect` on the `count == 0` half of the EOF
-  test. Parked in `park/`: `FUN_0816ff40`/`FUN_0816ffc0` (`nv_obj_create.cc`: the original keeps the result in r1 and
-  the object in r0 for Release, ours the reverse, ~10 lines each), `FUN_081711a0` with hidden GetPos/GetSize
+  test. Parked in `park/`: `FUN_081711a0` with hidden GetPos/GetSize
   (`nv_file_seek.cc`: branch order matches with `__builtin_expect(old > f->pos, 0)`, but the original adds into the
   incoming r5:r6 offset while ours copies it).
 

@@ -1,11 +1,9 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-struct NvUnk;
-struct NvUnkVt {
-    void *v[3];
-    unsigned long (*release)(NvUnk *o);
-};
 struct NvUnk {
-    NvUnkVt *vt;
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void release();
 };
 
 NvUnk *nv_obj_a_new(void *arg, int *hr) __asm__("FUN_08226dc0");
@@ -22,7 +20,7 @@ int nv_obj_a_create(NvUnk **out, void *arg)
     if (!o)
         return 0x80000010;
     if (hr < 0) {
-        o->vt->release(o);
+        o->release();
         *out = 0;
         return 0x8000000a;
     }
@@ -40,7 +38,7 @@ int nv_obj_b_create(NvUnk **out, void *arg)
     if (!o)
         return 0x80000010;
     if (hr < 0) {
-        o->vt->release(o);
+        o->release();
         *out = 0;
         return 0x8000000a;
     }

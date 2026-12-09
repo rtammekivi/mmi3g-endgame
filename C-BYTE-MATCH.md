@@ -1965,6 +1965,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   A hand-written vtable call (`fn = (*(fp_t **)p)[10]; fn(p, a);`) that only fakes the call-saved callee register
   loads the address before the arguments and rotates the neighbouring chains; the plain `p->f(a)` with the slot's
   real `int` return gives both (io-media-nvidia `nv_file_dvd_auth_open.cc`, 6 to 0).
+  The same struct-of-pointers call also changes allocation before regrename: the vtable and slot loads are local
+  pseudos live beside the object, local-alloc puts the slot in r0, and the object loses its r0 preference to the
+  function's result variable. A result kept in r1 with `mov r1,r0` at the shared exit, the object left in r0 from
+  the factory call, is a real `virtual void Release()` (io-media-nvidia `nv_obj_create.cc`, 16 to 0).
   Read the type off the callee's matched definition, not off sibling units' declarations (several CNvCss units
   declare `int dvd_select` as `void`). Fix all wrong ones together: a `void` call left in a call-saved register
   elsewhere can let crossjumping merge a now-`void` trace call into its tail and drop a pool entry, which looks
