@@ -5948,6 +5948,7 @@
 082239f0 src/PSSBSSProcess/obapp_cliSend.c
 08223a84 src/PSSBSSProcess/obex_srvConnect.c
 08223c38 src/PSSBSSProcess/obex_srvClose.c
+08223d24 src/PSSBSSProcess/obex_srvAddHeader.c
 08223e10 src/PSSBSSProcess/obapp_slotAlloc.c
 08223efc src/PSSBSSProcess/obapp_srvEvent.c
 08223f4c src/PSSBSSProcess/obapp_srvReset.c

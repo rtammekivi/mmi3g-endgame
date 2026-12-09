@@ -999,23 +999,6 @@ it scored nothing; it was not started this round.
   2.95 reload choices (it picks per insn in REG_ALLOC_ORDER r1, r2, r3, r7, r6, r5, r4, r0, skipping live hard
   registers, and the original has more of them live in r1-r7 there). The forced label and later `dev` reads are
   104-107.
-- **Hard-parked.** Rounds h3c, b17, b26, b37. obex_srvAddHeader (08223d24, C in out/wip/h3c, 48 of 118): `ret = 0` before `if (p != 0)` (no barrier there for
-  loop.c), `len > obex_room(e)` and a `for` search loop with `break` and `if (i < 3)` stores give the original's
-  registers, header tests and loop body. Left: the original re-sets `ret = 0` in the (len&1) and room-check delay
-  slots (ours: cse drops them; with `if (p == 0) ret = 0; else` the first is kept but postreload deletes it after
-  ce hoists the p==0 store) and puts the store block, using the loop's slot address registers, ahead of the loop
-  behind a `bra` to `i = 0`. `goto fail` exits, do/while, `goto`-built loops and the cse/ifcvt flags don't do it.
-  Retry: the original's store block is the search loop's own `if (id == 0) { ...; ret = 1; goto out; }` (it reuses
-  the loop's r2/r3 addresses, 66 as a draft): loop.c moves such a block only to a depth-0 barrier before `out`, which
-  the copied entry test `i > 2` leaves before the loop until cse folds it with `i = 0`. Labels or gotos between
-  `i = 0` and the loop and `while` forms don't keep it; `register int ret __asm__("r11")` keeps the room-check
-  `ret = 0` (not the `len & 1` one).
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-  Retry (unpark-pss-b26): the `bf.s out; mov #0,r11` after `len & 1` looks like dbr taking the `fail` block's `ret =
-  0` into the slot, but `goto fail` there leaves the slot empty (28); `__asm__ ("" : "+r" (ret)); ret = 0;` before the
-  room check gives the original's `jsr` slot `mov #0,r11` but loses the `len & 1` one (28, out/wip/unpark-pss-b26).
-  Retry (unpark-pss-b37): `goto fail` for both the `len & 1` and room-check exits is 44 (`ret` moves to r8, the
-  slots stay empty); greedy asm-use, statement-swap and label-after-return passes stay at 28.
 - **Hard-parked.** Rounds pss-r2, b17, b28, b37. SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
