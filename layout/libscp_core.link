@@ -241,11 +241,13 @@ object memmgr_release .text 00009288 00009310
 object router_sendmsgbuf .text 00009478 00009504
 object chan_notifyall .text 00009504 00009580
 object router_sendbuilt .text 0000978c 0000982c
+object router_sendcallback .text 0000982c 000098d4
 object gcfrouter_query .text 0000b008 0000b04c
 object memmgr_release_checked .text 0000b04c 0000b080
 object gcfrouter_init .text 0000b39c 0000b400
 object gcfrouter_config .text 0000b99c 0000bb68
 object hash131 .text 0000be80 0000beac
+object hashlist_find2 .text 0000beac 0000bf54
 object list_removekey .text 0000bffc 0000c08c
 object node_new .text 0000c08c 0000c0e0
 object cfg_lookup .text 0000c1d8 0000c230
@@ -322,6 +324,7 @@ object scfservice_deinit .text 0002b194 0002b204
 object timerlist_free .text 0002bd0c 0002bda0
 object integrity_text .text 0002c9c4 0002ca2c .rodata 00050330 0005038c
 object integrity_status .text 0002ca2c 0002ca98 .rodata 0005038c 000503d0
+object iscore_abort .text 0002cfd8 0002d078
 object iscore_cbdummy .text 0002dbd0 0002dc10 .rodata 000505d0 000505fc
 object iscore_cbctrl .text 0002ee94 0002ef80 .rodata 00051274 00051300
 object list_pushfree .text 00030dac 00030f2c
