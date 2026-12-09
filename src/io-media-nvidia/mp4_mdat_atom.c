@@ -4,7 +4,9 @@ typedef unsigned u32;
 typedef unsigned char u8;
 typedef unsigned long long u64;
 
-struct Mp4Stream;
+typedef struct Mp4Stream Mp4Stream;
+typedef struct Mp4Atom Mp4Atom;
+typedef struct Mp4MdatAtom Mp4MdatAtom;
 
 struct Mp4Atom {
     u32 type;
@@ -22,7 +24,21 @@ struct Mp4Atom {
     void (*destroy)(Mp4Atom *self);
 };
 
-struct Mp4MdatAtom : Mp4Atom {
+struct Mp4MdatAtom {
+    u32 type;
+    u8 uuid[16];
+    u32 size;
+    u64 size64;
+    u32 bytes_read;
+    u32 bytes_written;
+    const char *name;
+    struct Mp4Atom *super;
+    int (*create_from)(Mp4Atom *self, Mp4Atom *proto, Mp4Stream *is);
+    const char *(*get_name)(Mp4Atom *self);
+    int (*serialize)(Mp4Atom *self, char *buf);
+    int (*calc_size)(Mp4Atom *self);
+    void (*destroy)(Mp4Atom *self);
+
     int (*add_data)(Mp4MdatAtom *self, char **h);
     int (*write_to_file)(Mp4MdatAtom *self, void *fp);
     char *data;
@@ -32,7 +48,7 @@ struct Mp4MdatAtom : Mp4Atom {
     u32 x415c;
 };
 
-extern "C" char *strcpy(char *d, const char *s);
+char *strcpy(char *d, const char *s);
 
 extern const char s_082bc26c[] __asm__("s_082bc26c");
 extern const char s_082bc278[] __asm__("s_082bc278");
@@ -44,8 +60,6 @@ void mp4_free(void *p) __asm__("FUN_0816ff20");
 int mp4_create_base_atom(Mp4Atom *a) __asm__("FUN_08136540");
 void *mp4_fopen(const char *name, const char *mode) __asm__("FUN_08224480");
 u64 mp4_fwrite(const void *p, u64 size, void *fp, u64 n) __asm__("FUN_082244c0");
-int mp4_fclose(void *fp) __asm__("FUN_082244e0");
-int mp4_fseek(void *fp, long off, int whence) __asm__("FUN_08224500");
 
 void gr_mdat_destroy(Mp4Atom *s) __asm__("FUN_08221b60");
 int gr_mdat_serialize(Mp4Atom *s, char *buffer) __asm__("FUN_08221be0");
@@ -57,11 +71,11 @@ int gr_mdat_calc_size(Mp4Atom *s) __asm__("FUN_082218c0");
 static inline void gr_put32(u32 v, void *fp)
 {
     int i;
+    char *p = (char *)&v;
     for (i = 3; i >= 0; i--)
-        mp4_fwrite((char *)&v + i, 1, fp, 1);
+        mp4_fwrite(p + i, 1, fp, 1);
 }
 
-int gr_mdat_finish(Mp4MdatAtom *self) __asm__("FUN_08221900");
 int gr_create_mdat_atom(Mp4MdatAtom **outAtom) __asm__("FUN_082219a0");
 int gr_create_mdat_atom(Mp4MdatAtom **outAtom)
 {
@@ -98,19 +112,15 @@ int gr_mdat_open(Mp4MdatAtom *self, const char *filename) __asm__("FUN_08221a60"
 int gr_mdat_open(Mp4MdatAtom *self, const char *filename)
 {
     int err;
-    void *fp;
     err = 0;
-    char *b = (char *)self + 64;
     strcpy(self->filename, filename);
-    __asm__ ("" : : "r" (b));
-    fp = mp4_fopen(filename, s_082bc278);
-    *(void **)(b + 24) = fp;
-    if (__builtin_expect(fp == 0, 1)) {
+    self->fp = mp4_fopen(filename, s_082bc278);
+    if (self->fp == 0) {
         err = -2;
     } else {
-        mp4_fwrite(gr_mdat_hdr, 1, fp, 24);
-        gr_put32(*(u64 *)(b + 16) + 8, *(void **)(b + 24));
-        gr_put32(self->type, *(void **)(b + 24));
+        mp4_fwrite(gr_mdat_hdr, 1, self->fp, 24);
+        gr_put32(self->data_size + 8, self->fp);
+        gr_put32(self->type, self->fp);
     }
     return err;
 }

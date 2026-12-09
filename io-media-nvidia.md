@@ -881,7 +881,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`mp4_ftyp_read.cc`, `mp4_j2k_bpcc_read.cc`); a volatile asm is a scheduling barrier and adds a reference with no code. bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
   `1` store behind `bits[0] = 0`.
   A flat atom struct (base fields copied in, not `: Mp4Atom`) keeps `bytes_read` apart from subclass fields even under
-  `-fno-strict-aliasing`. Harman changes: dref
+  `-fno-strict-aliasing`. The library is C: a `.cc` draft that schedules or picks argument registers differently
+  can match as `.c` with the flat struct (`mp4_mdat_atom.c`, 27 to 0; its byte writer indexes a `char *p = (char *)&v`
+  local). Harman changes: dref
   read replaces non-`url ` entries with a url atom; urn destroy frees only +108; co64 calcSize omits the +4.
   The free, elst, mp4a, samr and avcC atoms match as plain C on q3.3's cc1 (as `.cc` the create store order differs);
   co64 addOffset needs a `u64 offset` parameter. mp4a/samr use the QuickTime-extended layout (version @88, v1/v2
@@ -2635,13 +2637,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - SjLj call-site numbers follow the source order of `return`s; read the `mov #n` stores and write the returns in that
   order. The path helpers have no exception spec: `throw()` adds 4 bytes of frame and an extra call site.
 - Parked in `park/`: `mp4_sl_config_read.cc` (0x821dfa0: `is->ptr` loaded before the stack adjust),
-  `mp4_mdhd_read.cc` (0x82215a0: version-0 high-word store order),
-  `mp4_mdat_atom.cc` (0x82219a0/0x8221a60, 27 of 224: the create's stores come out in source order in the
-  original, with all six pool loads (destroy first) hoisted ahead of them; ours loads `create_from` first and
-  sinks the `destroy` store through `self+64` behind `serialize`. The layout is right (checked against the pool
-  words), `-fschedule-insns` and statement permutations (best 21) don't give it; open takes `this+64`
-  before `strcpy` with an asm use of it after the call, but the original builds it from the `self` copy after
-  the `strcpy` argument), `nv_path_info.cc`
+  `mp4_mdhd_read.cc` (0x82215a0: version-0 high-word store order), `nv_path_info.cc`
   (0x822af00: argument loads vs call-site store, high words from r0).
 - `CreateTree` 0x81747c0, `DeleteTree` 0x81751e0 and `CleanPath` 0x8175900 (`nv_dir_*_tree.cc`,
   `nv_dir_clean_path.cc`) and `INvNetFile::ParseRemotePath` 0x8183080 (`nv_netfile_parse_path.cc`) are NvSpy's too.
