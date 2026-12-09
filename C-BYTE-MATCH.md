@@ -1296,6 +1296,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   issue slot between `x`'s set and its next use, so sched2 may slip an independent insn in there
   (`nv_vp1_dxva2_open.cc`, 6 to 2: the `& 127` constant moved from r0 to r5 and the next block's picks followed).
   A call-saved dummy (r8-r14) over a short range makes global move every pseudo live there (cbuffers 67-83).
+  In sched2 an asm (even an empty one) issues only as the first insn of a cycle, and an insn fed by it ranks below
+  an independent ready insn of equal priority (cost-0 dependence, class 1 against 3 in `rank_for_schedule`), so a
+  tie between two dependent insns lets an unrelated insn in between: the tie needs a spot where nothing else is
+  ready (`nv_vp1_dxva2_open.cc` stays at 2 for this).
+  A `register` local declared inside an inline function becomes a pseudo after inlining (`-dn` shows it as
+  `rN [pseudo]`), so its dummy chain is renamed like any other: a dummy whose last use comes after another chain's
+  end is renamed first and frees its register for that chain (qwords' r8 dummy over a call just moves to r9).
+  Only an asm operand that was a hard register at expand time is never renamed.
 - **Virtual call's vtable chain in the wrong register**: write the call through the vptr with a `register` local,
   `({ register void **vt_ __asm__ ("r5") = *(void ***)o; ((fn_t)vt_[slot])(o, a); })` (same code as `o->f(a)`). The
   pin sets the chain's pre-rename register, and regrename never keeps a chain in its own register, so the pin
@@ -2860,6 +2868,14 @@ neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvm
   the original keeps `r` in a call-saved register and returns through `cmp/pz`. The caller's success path inside
   `if (__builtin_expect(r >= 0, 1)) { ... }` with the failure after it keeps the join (io-media-nvidia
   `cbuffers_heap_get.cc`, 141 to 46; `cbuffers_ref_get.cc` matched that way).
+  When the failure arm must come first (its block renamed before the success path's, so its ticks land earlier),
+  launder the constant inside the inline instead, `int k = K; __asm__ ("" : "+r" (k)); return k;`: the bypass
+  has no constant to thread, so `if (r < 0) { tail } ...` keeps the join and puts the tail first in block order
+  (`cbuffers_heap_get.cc`, 2 to 0). A laundered `r` after the call hides the success path's 0 too (107).
+- **Two call-saved pseudos swapped by global**: empty `asm volatile ("")` lines in a cold block where only the
+  higher-ranked one is live lengthen its range and drop its priority without new refs; one asm use of the other in
+  a hot block or three in cold ones overshoot (the log2 of its ref count steps up past a third pseudo). Two
+  asms after the `r < 0` tail's unlock put `n` in r9 and `r` in r10 (`cbuffers_heap_get.cc`).
 - **An arm's one-insn update hoisted above its own branch** (`sub r5,r7; bf L` where the original branches first,
   or `sub; bf end` with the clamp block as the fallthrough): ce2's IF-CASE-1/IF-CASE-2 move a cheap arm into the
   test block when what it sets is dead on the other path. An asm use of the variable on the other path keeps it

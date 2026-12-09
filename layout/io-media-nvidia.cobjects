@@ -894,6 +894,7 @@
 08106c60 src/io-media-nvidia/cbuffers_fixed.cc
 08106cc0 src/io-media-nvidia/cbuffers_heap_ctor.cc .gcc_except_table=0837c19c
 08106ec0 src/io-media-nvidia/cbuffers_heap.cc
+08106f00 src/io-media-nvidia/cbuffers_heap_get.cc
 081070a0 src/io-media-nvidia/cbuffers_heap_free.cc
 08107180 src/io-media-nvidia/cbuffers_ref.cc
 08107240 src/io-media-nvidia/cbuffers_ref_get.cc

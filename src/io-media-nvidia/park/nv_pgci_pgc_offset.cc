@@ -119,7 +119,11 @@ int CPgci_Ut::pgc_offset(sr_stream *p, unsigned i, unsigned mask, unsigned *off)
         }
     } else if (!(cat & mask & 0xffff))
         return 0x8000002d;
-    *off = start + o;
+    register int d __asm__("r9");
+    __asm__ ("" : "=r" (d));
+    unsigned s = start + o;
+    __asm__ ("" : "+r" (off) : "r" (d));
+    *off = s;
     return 0;
 }
 
