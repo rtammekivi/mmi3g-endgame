@@ -8,7 +8,7 @@ int wait_remove(TTYWAIT **queue, int rcvid, int *offset);
 int FUN_082358a0(resmgr_context_t *ctp, TTYWAIT **queue, struct _client_info *cinfo, int nonblock, TTYWAIT **wpp);
 void FUN_08235b00(void *unused, TTYWAIT **queue);
 TTYWAIT *wait_add(TTYWAIT **queue, resmgr_context_t *ctp, int offset);
-int tti_canon(TTYDEV *dev, int nbytes, int *done) __asm__("FUN_082395a0");
+int tti_canon(TTYDEV *dev, int nbytes, int *done);
 int tti_raw(TTYDEV *dev, int nbytes, int cnt, int min, int time, int timeout, int *done);
 void tti_unpage(TTYDEV *dev);
 int iochar_pm_activate(TTYDEV *dev, unsigned flags);

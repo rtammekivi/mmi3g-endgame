@@ -975,38 +975,6 @@ bt_lnkReqDrop, bt_hciEventIn, PB_GcfMsgMgr_Call_DownloadCB, SimService_Init, GPh
   there): 950 to 673 (r7/r12 pairs on `a` in rounds 3/4), then flat.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): removing any one of g_md5.c's four dummies is equal or worse (618-687).
-- tti_canon (082395a0, C in out/wip/h3c): the tail is `nbytes = cbp->cnt > nbytes ? nbytes : cbp->cnt; return
-  nbytes;` (the original's `mov r9,r1; mov r1,r9; mov r9,r0`). Left: the original keeps the two `*done = 1; goto
-  out` blocks (cbuf non-empty, tti_edit non-zero) separate where jump2 cross-jumps them, and a register permutation
-  (original dev r10, nbytes r9, cbp r12, lock address r13; ours r9, r12, r13, r10). else/goto/return forms tried.
-  jump.c only treats labels as different when a real insn sits between them (USE/CLOBBER and notes are skipped in
-  cross-jump mode), and the two blocks are the same two insns before the same jump.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) (2.95) changes
-  nothing.
-  Retry (unpark-pss-b32): `for (;;)` with a `break`, a `do`/`while` behind an `if` (25, unchanged), a goto loop
-  (34), `return` instead of `goto out` in the loop (37) and `break` with the unlock behind `if (!bup->cnt)`
-  (48) still merge the two `*done = 1` blocks.
-  Retry (unpark-pss-b33): the in-loop block is not merged in place: loop.c's `find_and_verify_loops` first moves it
-  out of the loop (a block ending in a jump out of the loop behind a conditional jump around it goes to the barrier
-  before the loop, right after the first block), and jump2 then merges the two neighbours. The original keeps the
-  block inside the loop, so in its source the block fails one of that move's tests (a label at its start, a jump
-  around it that does not land right after it). A volatile asm in either block stops jump2's merge (2.95
-  `find_cross_jump` refuses volatile asms) but not the move (42).
-  Retry (unpark-pss-b34, out/wip/unpark-pss-b34/tcv): an empty volatile asm between two labels (`out1:
-  __asm__ __volatile__(""); out:`, the first block `goto out1`) keeps the labels apart, but `while`/`do` loops still
-  move the block out (42). A goto-built loop keeps both blocks in place (`g1.c`, 32) but loses loop.c's hoisting of
-  the lock address into r13, and jump merges the entry `lock; test` with the loop bottom; `do { } while (0)` wrappers
-  are 25-42.
-  Retry (unpark-pss-b35, out/wip/unpark-pss-b35/tc): loop.c moves the block only when the jump before it lands on
-  the insn right after its `goto` (`next_real_insn (JUMP_LABEL (p)) == our_next`). `while (dev_lock(dev),
-  bup->cnt)` keeps the block in place (the test jumps back to the loop top) but is not rotated: at `-O`
-  duplicate_loop_exit_test refuses the inline lock's BLOCK notes (w1.c, 53). The goto loop of g1.c with the lock
-  address hoisted by hand (`lk = &ttyctrl.lock;` after the entry test, `InterruptLock(lk)`/`InterruptUnlock(lk)` in
-  the loop, h1.c) has the original's blocks and instructions (24): cse makes `lk` a copy of the entry lock's address
-  register (`mov r2,r12` where the original loads the pool word into r13), and dev/nbytes/done/cbp take
-  r9/r11/r10/r13 against r10/r9/r11/r12. A laundering asm on `lk` and an unused label before the in-loop block
-  (jump1 deletes it) change nothing; seven while/for/do forms with the lock and `continue` placed differently
-  (f/f4-f12) are 25-38, all with the block moved and merged.
 - io_write (082321a0, C in out/wip/h3c): blocks, frame slots and callee-saved registers match (dev r13, pmd r9, n
   r12, ctp/msg/ocb spilled). The copy loop needs `ctp->iov[i].iov_base`/`.iov_len` (GETIOV macros keep ctp in a
   register) and the tail needs a second copy of n (`len = n`) for head/wait_add while `cnt += n` keeps n. Left: 161 of
@@ -1016,7 +984,7 @@ bt_lnkReqDrop, bt_hciEventIn, PB_GcfMsgMgr_Call_DownloadCB, SimService_Init, GPh
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) (2.95) changes
   nothing.
 - tti_edit (0823a300, C in out/wip/h3c): logic is right (prefix keys, VERASE falls into the VDEL code by `goto`), 752 of
-  992 halfwords. As in tti_canon, the original keeps every `kick(dev); return 0` tail separate where ours cross-jumps
+  992 halfwords. The original keeps every `kick(dev); return 0` tail separate where ours cross-jumps
   them into one; per-branch `return 0`, -fexceptions and the usual -f flags do not stop it. Before jump2 ours has
   all 9 kick calls like the original, jump2 leaves 5; `-gcc=nto2.95` and -fno-function-cse merge them too, and the
   insns compared (`mov r10,r4`, the address load, the call) are the same in every tail, so a different argument

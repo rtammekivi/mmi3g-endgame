@@ -6129,6 +6129,7 @@
 08238ea0 src/PSSBSSProcess/io-char/io_read.c
 082392c0 src/PSSBSSProcess/io-char/tto_findchar.c
 08239320 src/PSSBSSProcess/io-char/tti_raw.c
+082395a0 src/PSSBSSProcess/io-char/tti_canon.c
 082396c0 src/PSSBSSProcess/io-char/tti_pty.c
 08239700 src/PSSBSSProcess/io-char/io_unblock.c .rodata=0839cc14
 08239940 src/PSSBSSProcess/io-char/pstore_create.c
