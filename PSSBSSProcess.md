@@ -752,7 +752,7 @@ it scored nothing; it was not started this round.
   Round a37: out/wip/unpark-pss-a37/hev holds the draft with a `btstack.h` that has the diff applied to the current
   header (copy it to a `d/` beside lt.py to score): 369 raw, 86 aligned, off from the entry (ours keeps `q` in r2
   and builds `q + 2` in r10 where the original has r3 and r11). Not worked further.
-- **Hard-parked.** Rounds a30, a36, a37, a39, a40, a41, a42, a43, hp4. sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
+- **Hard-parked.** Rounds a30, a36, a37, a39, a40, a41, a42, a43, hp4, hp8. sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
   in r9; `if (c) goto yes; goto no;` with shared `yes`/`no` returns keeps the nil/UUID/text tests branchy (plain
   `return 1/0` pairs become `movt`/`subc` store-flags; the original has none). Left: the original returns straight
   into the epilogue with `r0` in delay slots (`bt.s; mov #0,r0; bra; mov #1,r0`) and gives the loop's `return 0`
@@ -807,6 +807,11 @@ it scored nothing; it was not started this round.
   the loop's `return 0` a second block. The loop exit as `return 0`/`goto no`, both arms of case 0x08 and case
   0x20 inverted, `no`/`yes` order and the trailing `goto yes`, each with crossjump edges 5, 6, 8 and the default
   (96 builds) stay at 9 halfwords.
+  Round hp8: the loop's failure as `goto fail` with a `fail: return 0;` label of its own before, between or after
+  `no`/`yes` (crossjump edges 2-8 or default, with and without `-fno-if-conversion`) is 9 at best (fail before yes,
+  no last, no param), so a separate loop-failure block alone does not give `bf no; bra yes`. `cc.sh` in
+  out/wip/unpark-hp4 compiles with `-Os -fno-gcse` unless given flags; out/wip/unpark-hp8/cc.sh reads the file's
+  `asmtree-cflags`.
 - **Hard-parked.** Rounds a10, a16, a17, a19, a27, a28, a29, a30, a31, a38, a39, a40, a43. bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
@@ -995,7 +1000,7 @@ it scored nothing; it was not started this round.
   passed to the count helper) gives the original's frame 72 and keeps `&bt_txGlob` in r11 like the original, but is
   224 overall (`g->` only in the main body 205, only in the helper 211); the 48 orders of `n`, `sent`, `len`, `res`
   as initialisers or statements before `bt_connFind` are 203 or more.
-- **Hard-parked.** Rounds pss-mid11, b6, b17, b18, b27, b36, b37. DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
+- **Hard-parked.** Rounds pss-mid11, b6, b17, b18, b27, b36, b37, hp8. DataAccess_GetPhonebookInfo (080bd3e8, C in out/wip/pss-mid11, 86 halfwords): the table match with the struct
   argument. The original spills `args.model` (frame 116) and the `i * 11` giv and keeps `v`/`found` in r12/r4; ours
   spills `v` and `found`. Indexed loop (needed for the `bra` entry), declaration orders and `found` types tried.
   Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_gpi.c): a greedy search of barrier-free hard-register dummies
@@ -1007,6 +1012,9 @@ it scored nothing; it was not started this round.
   Retry (unpark-pss-b36, out/wip/unpark-pss-b36/g_gpi.c): the line-71 dummy without its `r4` pin, 36 to 29.
   Retry (unpark-pss-b37): greedy asm uses, adjacent swaps and label-after-return on that draft: one more `best` use
   after line 67, 29 to 28 (out/wip/unpark-pss-b37/g_u8/gpi2.best.c).
+  Round hp8: a random sweep (250 combinations) of local, field and parameter signedness, `found` width, declaration
+  orders and the `found && score != 0` form on the plain pss-mid11 draft (41) reaches 38; the dummies of the b37
+  draft still lead.
 - **Hard-parked.** Rounds pss-mid16, b8, b9, b10. sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.
