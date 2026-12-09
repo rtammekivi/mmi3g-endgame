@@ -576,6 +576,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `src/io-media-nvidia/park/`: `FUN_081144a0` (`nv_dmx_idx_merge.cc`, 48): the merge loop's test is `i[1] <
   d->cnt[1] && d->cnt[0] > i[0]` (59 before); left the init loop's counter (r10 against r7) and copy scheduling.
   `2 > k` init loops, `int`/`unsigned` counters, element pointer locals and init store orders don't help.
+  The original's init counter is in r10 and `j` in r11 (call-saved); one `k` for both loops (57), the init loop
+  counting with `j` (262-270) and `i[0] < d->cnt[0]` back (69) are worse.
   `FUN_081148e0` (6848 bytes, still no draft): the AVI header parser, chunk by chunk through `RIFF`, `LIST`, `avih`,
   `strh` (`vids`/`auds`), `strf`, `dmlh`, `JUNK`, `movi`, `idx1`, `indx` and `ix00`/`ix01`, reading through
   `nv_dmx_read32` (56 calls), `read16`, `read8` and `read`, with `0x8000000a` for malformed input.
@@ -714,16 +716,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `sub != id2[1]` gives 324 (a one-at-a-time operand flip of every compare).
   `en[1]` takes its `mov.w #0x10c,r0; @(r0,r10)` form from `en[slot]` with `int slot = 1`; `x0f0[1]` gets the
   `r0` form without it.
-  `FUN_08126f40` (audio packet handler, `park/nv_ps_stream_audio.cc`): 22 lines apart register-normalized. The
-  original reads and clears `x0f0[1]` as `mov.w #0xf4,r0; @(r0,r11)` twice, ours CSE-shares an `r11+0xbc` base
-  (`@(56,rN)`); a `for (;;)` around the `x0f0[1]` branch gives the `r0` form but cuts the CSE path into the
-  `else` block (`this+0xfc`, the known 0), and an index variable or inline accessors don't help. The shift result
-  of the first test gets r7 where the original has r3. `x0f0[slot]` with `int slot = 1` (the form that gives
-  `en[1]` its `r0` index in the private-stream dispatch) puts `this+0xf4` in a register instead. The format test needs the body inside
-  `if (fmt == 9 || fmt == 2 || fmt == 5) { ... } return Skip();` (then `movt; or`), `x16` read through `int &fmt`.
-  No single `-f` flag (cse, gcse, regmove, scheduling, `-fforce-addr`) moves the 44. `int &pend = x0f0[1]` gives 43
-  (`this+0xf4` in a register, not the `r0` form); `long`/`unsigned` `x0f0`, `info` declared before the test, an
-  `NvAudioInfo()` value-init and an `(unsigned char)code` test don't help.
+  `FUN_08126f40` (audio packet handler, `park/nv_ps_stream_audio.cc`, 16 of 528): `x0f0[1]` read and cleared as
+  `*(int *)((char *)this + k)` with `int k = 0xf4` gives the original's `mov.w #0xf4,r0; @(r0,r11)` twice (43
+  to 17; `int &pend` and `volatile` forms keep a base register), the clear ahead of `info.bitrate = limit` 16. The
+  format test needs the body inside `if (fmt == 9 || fmt == 2 || fmt == 5) { ... } return Skip();` (then `movt;
+  or`), `x16` read through `int &fmt`. Left: regrename picks only: the `x0f0[1]` value in r2 (original r7, which
+  the `x128 || !x0fc[1]` block then reuses as its zero), the info block's memset zero and the clear's zero
+  swapped (r13/r2), and `w`/`0xffe6` swapped (r12/r6); operand flips of the `w` test and moving the clear
+  before the memset don't fix them.
   The `mov #-31; shld` tests come from a bool inline (`NV_FAILED(r) { return r < 0; }`, `NV_SUCCEEDED` adds the
   `not`) inside a loop: loop.c hoists the `-31` into a register before combine, which then can't fold it to
   `cmp/pz`; the same inline outside the loop gives `cmp/pz` (`nv_ps_stream_seq_header.cc`).
