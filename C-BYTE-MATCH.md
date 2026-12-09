@@ -51,6 +51,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     r10,r7` before each) where ours reloads it from the pool per call is an inline parameter passed that constant
     (`PDI_Decode(..., 0x800, ...)` with `size` in the calls): a non-`const` parameter keeps its own pseudo. Fields
     loaded ahead of the inline's first tests are locals initialised from them at its top (PDI_ParseLines).
+  - A jump table on an inline's result (`add #2`, `cmp/hi #4`, most entries one target) where ours has `if (r !=
+    0) return r;` is a `switch (r)` with one `return r;` per case and default; cases sharing one `return r` give no
+    table (PDI_ParseLines after `ScanGroup`).
+- **`negc` on a value register**: `negc rN` where `rN` holds a value cse knows equals `-1` on that path (a loaded
+  field just compared with `-1`) is an `a != 0 && b != 0` test borrowing it, and it keeps that value live in a
+  callee-saved register. The original's `movt`/`or` is `if (a == NULL || b == NULL) {} else {...}`.
 - **Loop flag computed at both ends**: a loop whose 0/1 condition is built into one register before the loop and again at the end of the body (`negc`/`and`, then `bra` back to a single `tst; bt` at the top, the body reloading what the condition loaded) is `go = cond; for (;;) { if (!go) break; ...; go = cond; }`. `while (go)` is rotated and gives the entry value its own pseudo; a plain `for` lets cse reuse the condition's load (BssIrmc_Init and its Pbap/Pbftp/Bths siblings).
   An entry test on the flag alone (`mov.l @(4,r14),r1; tst r1,r1`, the rest of the condition known true there) with
   the full `negc`/`and` at the bottom branching back to that same `tst` is `c = go2; while (c) { ...; c = q != NULL;
