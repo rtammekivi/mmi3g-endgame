@@ -156,6 +156,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `add #64` on the non-`const` parameter). Splitting only one of a pair can also swap the two registers back: a
   pre-pass loop written with `p`/`q` gives the main loop's `p`/`q` each other's registers, and with its own `u`
   for the match (keeping `p`) they come out right (MergePlugin_SplitWords, 24 to 8 aligned lines).
+- **A loaded value one reference short in global's order** (an asm use of it flips two callee-saved registers):
+  under `-Os` every block has the same frequency, so the priority is `floor_log2(refs) * refs / live_length`; a
+  sweep of one asm use over every statement shows where the missing reference is. An arm with a nested optional
+  call, `else { if (i != last) f(); a = 2; b = 0; }`, written as two arms, `else if (i != last) { f(); a = 2; b =
+  0; } else { a = 2; b = 0; }`, adds it (sDeviceData_CalcStorageInfoAndServiceType).
 - **A `ret` spilled where ours keeps a callee-saved register**: look for a value the original keeps in a callee-saved
   register over the same calls and give it a variable. `room = 0x200 - rawlen;` recomputed in a branch (ours
   tested `0x200 - rawlen` inline) took the register and spilled `ret` to the original's slot (PDI_ParseLines).
@@ -618,6 +623,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `int` `ev2.f04`) for the two orders the copy and the source order got wrong.
   A parameter's field loaded ahead of the zero stores into an address-taken local struct (`mov.l @r4,r2` right
   after the register saves, before `ev.type = 0`) means the stored field is an `enum` (sdap_event's `ev.type`).
+  The same holds for an out parameter: a load the original issues between two stores through `int *` parameters
+  (`*a = 0; n = m->count; *b = 2;`) means the second points to an `enum` (`enum StorageInfo *storageInfo`,
+  sDeviceData_CalcStorageInfoAndServiceType).
 - **The same constant loaded twice into one register**: `mov #1,r1; mov.l r1,@(16,r2); ...; mov.l @r1,r1;
   mov.l r1,@(24,r2); mov #1,r1; mov.l r1,@(28,r2)`, where ours loads `1` once into its own register for both
   stores, is one local reused for every value stored: `v = 1; o->state = v; v = *h; o->handle = v; v = 1;

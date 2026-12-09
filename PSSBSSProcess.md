@@ -1086,35 +1086,6 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   there): 86 to 56 (r4 pairs on `d` and `v`), then flat.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): removing any one of g_gpi.c's three dummies is worse (38-44 aligned lines against 36).
-- sDeviceData_CalcStorageInfoAndServiceType (08080310, C in out/wip/unpark-pss-b23/g_calc.c, 12 aligned lines): structure matches
-  (`int i = 0` gives the entry zero reused for `*serviceType = 0`, single `goto out` exit, indexed count loop);
-  `serviceType` and the case 0/2/3 `m->background` load swap r10/r11, which renumbers everything after. Declaration
-  orders and a `bg` local tried.
-  Retry (unpark-pss-b5): hard-register dummies on r10/r11 (uninitialised or as a def/use pair) are 71 at best.
-  Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_calc.c): a greedy search of barrier-free hard-register dummies
-  (an uninitialised input or a def/use pair per statement, variable and register; r10/r11; `sweep.py`/`greedy.py`
-  there): 87 to 44 (r10 on `ret` before the exit, on `serviceType` after the first test), then flat.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-  Retry (unpark-pss-b18): removing either g_calc.c dummy is equal or worse (22-26 aligned lines against 22).
-  Retry (unpark-pss-b23, out/wip/unpark-pss-b23/g_calc.c, 12 aligned lines with plain flags): the `results[n]
-  == 11` loop as `static __inline__ int sDeviceData_HasResult(const int *results, int num, int value)` called
-  with 11 keeps the constant in r7 across the loop like the original (20 to 13); `-fno-rerun-cse-after-loop` then
-  costs one (`add #0` in the count), and the `serviceType` dummy is no longer needed. Left: the first
-  `*serviceType = 0` store goes through r11 instead of the incoming r7, and the `full` arm branches to the stopped
-  arm's `storageInfo`/`serviceType = 0` tail instead of the default case's (`bf.s` filled from that target). Without
-  the `ret` dummy (14) `mov #6,r1` is crossjumped too; `!full` first is 14.
-  Retry (unpark-pss-b24, out/wip/unpark-pss-b24/g_calc.c, 11 aligned lines, no dummy): without the `ret` dummy a
-  sweep of the two-store order in every `storageInfo`/`serviceType = 0` arm (256) gives the original's crossjumps with
-  `*storageInfo = 2;` first in case 0/2/3's `!background` arm and the default's `!background` arm (21 to 11).
-  Left: `serviceType` r10 and the background load r11 (swapped), the entry `*serviceType = 0` store issued before
-  the `numResults` load, and the `!background` arms' store order. A block-local `bg` per case, `*serviceType = bg`,
-  local copies of `serviceType`/`storageInfo`/`m` (all orders), the order of the other arms' stores and a shared
-  `goto st` for cases 1-10 (43) do not move the registers.
-  Retry (unpark-pss-b25): each parameter subset as `void *`/`unsigned int *` cast at every use (22), the entry
-  store/`found`/`i` orders, `*serviceType = 0` hoisted out of the case 0/2/3, 11 and default `if`/`else` arms (7
-  combinations), `__builtin_expect` on 8 tests and `-fno-guess-branch-probability` keep the swap. The greg order
-  ranks `serviceType` (17 refs over 179 insns) above the case 0/2/3 background load (3 refs over 15); an asm use
-  of that load (a 4th ref) flips them, so the original's background value has one more reference.
 - sSMS_CreateDevice (0809148c, C in out/wip/pss-mid12, 115 halfwords): control flow matches (`storage <= 3` with the
   unknown-storage error in the `else` at the end, `storage == 1 || storage == 2` range test); the original spills
   `storage` and keeps the SmsStorage_toStr result `e` in r13 for `dev.name[63] = 0`, ours the reverse. In `.lreg`
