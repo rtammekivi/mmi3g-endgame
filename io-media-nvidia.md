@@ -582,6 +582,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   avail r14 and release r13 need r13 ticked once before block 6 (the `new` address's r8), a rename the original
   has and ours lacks. Pinned r0-r14 dummy pairs over every statement pair up to 6 apart, a pinned r8 around the
   release (r10), r0-pinned `add_ref`/allocator results and extra dummy chains in the inline get are 8-72.
+  b30: the avail sum (renamed before the release in that block) must see r13 busy and the release must see it
+  free; an r13 placeholder (`=r` asm after the release, use after the unlock) moves `out` off r13 in global (67),
+  and the `r < 0` tail as an early `if (0)` block or a leading `if (r < 0)` is 29-152.
   b26 (fresh rewrites): inline `give_back`/`alloc` helpers, a `goto`-shared failure tail, an early `r < 0` return
   and `(r = get()) >= 0` are 46-152; the clean form keeps the r10/r11 swap. b29: the `!d` arm as a `goto` to a
   tail after the final return is 11 (fill pointer r11), `r < 0` as a `goto` to the restore tail stays 2.
@@ -885,7 +888,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   14; the firmware predates the 2000 `streamDependenceFlag` code, and the 2012 upstream shape is worse). Left in it
   and in `mp4_object_desc_read.c`: the copied test's compare issued before the `bytes_read` store (in ours
   crossjumping leaves the block ending in a jump to the shared `bt`, so sched2 ranks the compare higher), the
-  loop-bottom test's registers and a few case-arm renames.
+  loop-bottom test's registers and a few case-arm renames. b30: the ES draft's case arms in the order 4, 6, 67, 9,
+  10, 12, 7/8, default fix its arm renames (14 to 5, best of all 576 orders that keep the `ADD`/`SET` slots or
+  swap within them); every order of the object descriptor's five arms stays at 13.
   Subclass fields loaded before the `bytes_written`/`size` store need strict aliasing and a type outside `u32`'s alias
   set (`long`); reads keep stream order under strict aliasing with the stream ptr as `u32`. A volatile `__asm__ ("" : : "r" (bytes_to_read))` before the loop's `goto again` orders the `bytes_read` store ahead of the `sub`
   (`mp4_ftyp_read.cc`, `mp4_j2k_bpcc_read.cc`); a volatile asm is a scheduling barrier and adds a reference with no code. bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
@@ -1302,7 +1307,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   picks differ, the second matches. b27: Ghidra's `||` chain of the four binds with one `destroy` is 103, without
   the `dev` asm use 31; b28: the callers' `(dev, size)` prototype, `size` unused, keeps 26 and 31; b29: without
   the asm the `1` takes r9 as in the original and only renames differ; `__builtin_expect` on the `NV_START` and
-  bind tests and r0-r7 pins on the first block's `free`, `put`, constant and zero stay 26-31).
+  bind tests and r0-r7 pins on the first block's `free`, `put`, constant and zero stay 26-31; b30: the first block's
+  picks are all one register higher in the original, as if its wait arm (call address r3) were renamed before the
+  block; that arm as an `if (0) { w1: wait; goto c1; }` ahead of the test splits the shared `#1` (59).
   Swap and flip sweeps: `nvma_surface_blit.cc` 312 to 296.
 
 ## NVMA device, errors and objects (0x8150160 on)
@@ -1597,15 +1604,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `r15+64` base of the `have_lvd` test (`@(12,r3)`) where the original reloads it as `mov #76,r0; @(r0,r15)`, as if
   the test were a jump target, and the block before uses r3 for that base instead of r2. Unused labels, nested `if`s,
   `do`/`while`, `&&`/`||` forms and `__builtin_expect` on either test don't change it.
-- Parked in `park/`: `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
-  UDF entry open 0x8180a80 (the UDF functions in `nv_udf_find.cc` and `nv_udf_walk.cc` match with `try` around the
+- UDF entry open 0x8180a80 (the UDF functions in `nv_udf_find.cc` and `nv_udf_walk.cc` match with `try` around the
   whole body, `catch (int e) { return e; }` and `__builtin_expect` on the error returns).
 - Parked in `park/`: `nv_udf_open.cc` (0x8180a80: a stack `FsFile` of 0x44
   bytes, `switch (__builtin_expect(at, 3))`; case 3 loads the `&n->ext` slot twice where the original loads it once
   and crossjumps the `off` store into the shared tail; store orders, `e = &n->ext`, an `off` variable and the
-  field types don't fix it), `nv_fs_bits_get_b.cc` (0x8181a20: after the refill `b`/`avail` in r1/r11 instead of r11/r1;
-  block order, `__builtin_expect`, temporaries and `*const` don't move them; b26: `v = v | ...`, a shift local,
-  `+=` and operand orders are 10-14).
+  field types don't fix it).
 - Parked in `park/`: `nv_fs_file_seek.cc` (0x8182c00, `FsFile::Seek`: frame 96 vs 104; the original computes
   `t / bs * bs` into one 8-byte slot (sp+76) and copies it to another (sp+84) used by the read, `last` and `pos`;
   ours computes straight into one. Copy variables, an inline align helper, an inline refill, a reference to or the
@@ -1721,7 +1725,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   b27: `NV_FAILED` on both tests is 38, the `Write` arguments inline or the `b->x16` store after the locals 57-79,
   a `Fp2Priv *p` local is needed for the head; b28: `-fno-strict-aliasing` keeps the `p->sink` load behind the
   `x16` store, and `int *len = &b->x16; *len = b->x8;` gives the whole `Write` setup, 30; left: registers in the
-  error tails and the `>> 31` test, which `NV_FAILED`, `>= 0` and expect forms don't change),
+  error tails and the `>> 31` test, which `NV_FAILED`, `>= 0` and expect forms don't change; b30: the no-sink
+  tail in an `if (0) { nosink: ... }` block at the top of the sink arm, reached by `goto`, renames that tail
+  before the write block and fixes the sink test, the `>> 31` test and the data test, 14; left: the call and vptr
+  registers of the Data, Underrun and Error tails; `if (0)` placements of those three tails (915 variants) are
+  21 or worse),
   `nv_spu_clear.cc` (SjLj `FUN_08193d40`, 4 of 160: every store after the `fpc_lock` (the earlier draft stored
   four fields before it), then a swap sweep; left, the `x542` and `c[7]` stores sit in each other's places in the
   r0-indexed chain, and the source order that gives the original's chain (`x540, x542`, `c[0..7]`) costs 100 by
@@ -2074,7 +2082,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   returns of `Reset`, `SetSize` and `gd_reset_refs`, an `ops` local, and one `__builtin_expect` per condition,
   `*const`/`const` parameters and the single `-fno-*` flags; b27: the caller passes `(d, w, hc)`, which this
   prototype already has; `d->cstride`/`d->stride` reloads, stride stores after `cb`, parameter copies and `void`
-  `Reset`/`SetSize` stay at 15 or worse), `nv_h264_decode_c_wait.cc` (0x81e8240)
+  `Reset`/`SetSize` stay at 15 or worse; b30: the loop test as `i++; register int k __asm__ ("r6") = 15; if (i > k)
+  break;` gives the `#15` r7, but the `cr` sum then takes the freed r6 (17); pins on the product and sum fold
+  away, and an r6 placeholder live from the second `mul.l` to the test moves global allocation, 100),
+  `nv_h264_decode_c_wait.cc` (0x81e8240)
   computes the mask inside the inline (`busy(idx)` shifting after the two loads), which gives it r1,
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`, 66 of 96: an `rp = &mb->ref[list]` pointer and dropping
   `-fno-schedule-insns2` gave 74 to 66. The original copies `d` to r2 at entry, keeps `mb` in r8 and `list` in r9
@@ -2549,7 +2560,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   r1, but the constant then takes r0 (10 halfwords). Ruled out: argument spellings and temporaries at each call,
   parameter and return types of the `hp_src` virtuals, C-style `const` vtables, `-fno-*` flags, other `?:`/`if`
   shapes of the refs body, `unsigned`/`char`/`b & 127` for `idx`, the `hp_desc` declared earlier, swapped
-  `poc`/`refs` statement orders.
+  `poc`/`refs` statement orders. b30: `idx` pinned to r0-r7 is 9 or 47.
 
 ## VP1 prediction and ddsp_c decoder (0x8252000 on)
 
@@ -2757,15 +2768,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - AVSync wrapper and nvTiAVSync DSP clock, then the Minirm RM/GPIO class with virtual bases. The SjLj factories use
   `new (std::nothrow)` with the ctor bound by `.set _ZN…C1Eii, FUN_…`. The wrapper's C2/C1/dtor at 0x8225fa0..0x8226000
   have the same body as 0x82260a0 and can match as their own object.
-- Parked in `park/`: `nv_minirm_gpio_set.cc` (0x82288a0, 4 halfwords): the gpio message bound to a reference
-  temporary (`const gt_rm_gpio &g = gt_rm_gpio(...)`) keeps the guard load after its stores. Left: the zero for
-  `x4` in r1 (ours r3) and the `gpio` store before the second `tst`, the stacked trace arguments (`state` through
-  r6) and the stores of the second and third inlined trace inits; expect forms on the three tests, member-wise,
-  reordered or `?:` initialisations, constructor-body stores, `bool off`, the parameters as trace arguments and a
-  placement-new trace init don't help. b29: the control op as `register int op __asm__ ("r6") = 15;` (15) and the
-  message's state as `register int on __asm__ ("r1") = !off;` (4) fix the zero, the store order and the trace
-  arguments; left: `off`/`on` in r2/r3 for the original's r3/r2 (pins on `off` in r0-r7, `bool off`, `off == 0`
-  and `off ^ 1` stay at 4 or worse).
 - The players' clock (`FileAudio`'s `clock`) is not this wrapper but the class created by `FUN_08179f40` (0x124
   bytes, ctor `FUN_08178cc0`, vtable 0x82b7314) that holds a wrapper at +0xf4. Its base class (0x80b24c0..0x80b4880)
   posts Start/SetRate/Stop as commands to a clock thread (`au_cmd_post.c`, `au_cmd_send.cc`); the thread loop

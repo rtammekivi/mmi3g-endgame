@@ -124,19 +124,19 @@ body:
             SET_DESC(decoder_config)
         case 6:
             SET_DESC(sl_config)
-        case 7:
-        case 8:
-            ADD_DESC(ipi_data_set)
+        case 67:
+            ADD_DESC(lang_desc)
         case 9:
             SET_DESC(ipi_ptr)
         case 10:
             ADD_DESC(ipmp_ptrs)
         case 12:
             SET_DESC(qos)
+        case 7:
+        case 8:
+            ADD_DESC(ipi_data_set)
         default:
             ADD_DESC(extensions)
-        case 67:
-            ADD_DESC(lang_desc)
         }
         self->bytes_read += desc->size;
     }

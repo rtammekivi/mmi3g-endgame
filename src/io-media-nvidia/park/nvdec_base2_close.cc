@@ -126,10 +126,16 @@ int fp2_dec_assign(Fp2Media *m, Fp2Req *r) __asm__("FUN_08192280");
 int fp2_dec_data(Fp2Media *m, Fp2Req *r) __asm__("FUN_081923c0");
 int fp2_dec_data(Fp2Media *m, Fp2Req *r)
 {
+    int err;
     Fp2Priv *p = &m->priv;
     p->Note(6);
     if (p->sink) {
-        int err = fp2_base_data(m, r);
+        if (0) {
+        nosink:
+            fp2_base_err(m)->Error(0x8000001a);
+            return 0x8000001a;
+        }
+        err = fp2_base_data(m, r);
         if (!NV_FAILED(err)) {
             Fp2Buf *b = r->buf;
             int *len = &b->x16;
@@ -149,6 +155,5 @@ int fp2_dec_data(Fp2Media *m, Fp2Req *r)
         fp2_base_err(m)->Error(err);
         return err;
     }
-    fp2_base_err(m)->Error(0x8000001a);
-    return 0x8000001a;
+    goto nosink;
 }
