@@ -1614,6 +1614,11 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   (`NvIpcNtf *n = &ntf; n->t1[i] = ...`). Its MEM_EXPRs then start from a different base, so sched2 can't tell
   them from the outer `t2[i]` stores, while the offsets inside each group still prove them disjoint
   (io-media-nvidia `nv_ipc_capture_init.cc`).
+- **One `mov.w K,r1; add r8,r1` base for several far fields where ours rebuilds it per store**: with the object in a
+  `register ... __asm__("r8")` local, each far field address is legitimized on its own and cse does not share the
+  base. An `int *t = (int *)((char *)s + K);` local with `t[n] = 0` stores gives one base, and raw stores also keep
+  their source order. A constant the original loads early into another register (`mov #1,r2` ahead of a run of zero
+  stores) is a block-local `register int one __asm__("r2") = 1;` stored once (smlp_Init).
 - **`not r0,rN; mov #0,r0; cmp/pz rN; bt` with the error return out of line** is the success test first:
   `if (__builtin_expect(NV_SUCCEEDED(r), 1)) return 0; return err;` (`NV_SUCCEEDED` a `bool` inline `r >= 0`);
   the failure test first with any expect puts the wrong constant in line (io-media-nvidia `dvd_read_sector.cc`,

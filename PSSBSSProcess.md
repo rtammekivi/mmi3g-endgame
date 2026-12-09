@@ -943,14 +943,6 @@ reached.
   Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_ddreg.c): a greedy search of barrier-free hard-register dummies
   (an uninitialised input or a def/use pair per statement, variable and register; r8/r11-r13; `sweep.py`/`greedy.py`
   there): 116 to 50 (r8 on `prefix` and `m`, r12 on `ret`, r13 on `events`), then flat.
-- smlp_Init (080b1c30, C in out/wip/pss-mid; smlp_Open and smltObex_Send are in C with a late block-local copy):
-  the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
-  the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
-  typed locals, initialised locals, chained clears, nested and single-exit shapes and operand swaps tried.
-  Retry (unpark-pss-b10, out/wip/unpark-pss-b10): the pair-move sweep gets 45 of 66 (`f64 = 0` after `mode = 2`,
-  `state = 1` after `pending = 0`; smlp_Init_pb.c). A block-local `register struct smlp *s __asm__("r8") = h` after
-  the `h == 0` test, all stores through `s` (si1.c), gives the prologue and the delay-slot copy; left: the original
-  sets `mov #1,r2` before the f64 clears and stores `state` through r1, and the 0x14fc-based store order.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
@@ -979,6 +971,11 @@ reached.
   (ncol)` asm is the first use of `ncol` (ours: ncol, result, err, nrow; original: nrow, err, result, ncol). A
   pair-move sweep (every two of the 12 top statements, window 8) stays at 8; `"=V"`/`"+m"`/`"=g"` constraints, an
   asm on `ncol` and `err` together, the asm after `nrow = 0`, and no `pErr` (`&err` twice) are 8 to 73.
+  Retry (unpark-pss-b11, out/wip/unpark-pss-b11/prvObjectAccessCore_IntegrityCheck.c): `(void)&ncol;` as the first
+  statement instead of the `"=m"` asms keeps the original's slots without an early address load; the three address
+  loads then come out nrow, ncol, err and `err`/`ncol` swap r8/r10 (10 halfwords). All 720 orders of that statement
+  and the five initialisations, `"m"`/`"r"`/`(void)&` uses of each local after every statement, and the 360
+  orders of initialised declarations (`char sql[512] = "";`, `char **pErr = &err;` ...) don't get below it.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
