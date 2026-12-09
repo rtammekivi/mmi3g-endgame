@@ -510,19 +510,6 @@ PB_GcfMsgMgr_Call_DownloadCB and DmlMgr_..._SysCallRegisterDmlServiceCB were ret
   Cfg{AT,IRMC,PBFTP,FBUS,SYNCML,AccAT} count blocks with block-local `n`/`v[]` (CfgSYNCML is a `switch` whose
   `case 9:` sets 3/30), then the GetBuf/GCFMsgMgr/SharedMem x4 (sizes 4,4,4,8)/SysCallMgr/EventMgr/MsgQueue/
   StrArray x2/RegisterCallbacks/RegisterOpenedCB x2 else-if chain; pp, owner, ret, m spilled at 168..180.
-- PB_GcfMsgMgr_Call_DownloadCB (0805823c, C in out/wip/pss-low15, sPhonebook_GetCachedStorages inlined): the
-  k < 6 / k == 6 download is a `switch (k)` with `case 0 ... 5:`, the type loop walks `char *p` with `*p++`, and the
-  SIM handle is loaded before the phone test. Left: the SIM branch. The original computes the flag twice from one
-  compare (`movt r0; and #1,r0; movt r1; ...; add #-1,r1`, the else-if testing `(r1 & 1)`), where ours branches once.
-  Flags typed `unsigned char`, `int`, `_Bool`, an enum and a bitfield, `== 1`/`== 0`, `& 1`, `~c & 1`, a switch on
-  the flag and `(requested == 1) & (...)` conditions tried. `ctx` also lands in r10, not r11.
-  Round a43 (out/wip/unpark-pss-a43/dl/p2.c, 11 halfwords): the SIM branch is two flags, `cached = h == -1; other =
-  cached - 1; if (cached & 1) ... else if (other & 1)` (276 to 51; C-BYTE-MATCH.md), and two `__asm__ volatile ("" :
-  : "r" (s))` uses in the StorageDataV2Reset loop give `s` priority over `ctx` and the loop givs (s r8, ctx r11).
-  Left: the type loop's registers. The original loads `pStorageTypeList[i]` into r8 (the parameter's register, dead
-  after loop.c's giv copy `mov r8,r2`) and keeps 12 in r5, 0x398 in r6, the bgDl pointer in r3; ours r1, r6, r5,
-  r2. A block or function-level `t`/`p` local, `*pStorageTypeList++`, `p[k]`, an `unsigned char *p`, the dead-cycle
-  sweep and an asm-use/dummy insertion sweep over the helper (`insw.py`, 420 variants) don't move it.
 - sPhonebook_BckGrndDwnldStorage (08056cb4-080580a0, C in out/wip/pss-low23, 249 op lines, 2554 against 2550
   halfwords): a 5-state loop around sPhonebook_ProcessDownload, which inlines sPhonebook_InitPhonebook, the
   per-service loop over `svcOrder` (EvtModeMultiple/EvtMode, IRMCMultiple/IrMC, PBAP, RemovePhonebook; AT, Fbus and
