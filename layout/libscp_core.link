@@ -246,6 +246,7 @@ object router_sendbuilt .text 0000978c 0000982c
 object router_sendcallback .text 0000982c 000098d4
 object gcfrouter_query .text 0000b008 0000b04c
 object memmgr_release_checked .text 0000b04c 0000b080
+object router_parsesend .text 0000b080 0000b170
 object router_queuemsg .text 0000b170 0000b230
 object gcfrouter_postmsg .text 0000b230 0000b39c .rodata 0003debc 0003dec8
 object gcfrouter_init .text 0000b39c 0000b400
