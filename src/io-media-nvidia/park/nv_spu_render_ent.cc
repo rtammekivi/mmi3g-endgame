@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-optimize-sibling-calls */
 struct gf_ent {
     char pad0[12];
     unsigned start;
@@ -79,8 +79,8 @@ void gf_render_ent(gf_r *r, gf_ent *e)
         if (++i >= r->n)
             gf_msleep(1);
     }
-    r->h = 576;
     r->last = r->cur;
+    r->h = 576;
     r->w = 720;
     r->used[r->last] = 1;
     r->stride = 720;

@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-cprop-registers -fno-regmove */
 struct gl_Ctl {
     virtual void v0();
     virtual void v1();
@@ -80,8 +80,8 @@ int gl_dev_open(gl_Dev *d, int a, int b, int c, int e)
     int fb;
     int r = gl_dev_check(d, a, b);
     if (r == 0) {
-        gl_Ctl *ctl = d->get()->ctl();
         gl_path_dir(dir, gl_play_dir(d->get()->play()), b);
+        gl_Ctl *ctl = d->get()->ctl();
         ctl->query(gl_path_str(dir), &qa, &qb);
         for (unsigned int i = 0; i < 8; i++) {
             if (gl_dev_find(d, a, i, c, c, &fa, &fb)) {

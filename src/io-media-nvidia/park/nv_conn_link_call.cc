@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -finline-functions */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -finline-functions -fno-if-conversion */
 struct gw_buf;
 struct gw_buf_vt {
     void *s0[7];
@@ -82,13 +82,14 @@ int gw_link_recv(gw_link *l) __asm__("FUN_08232ae0");
 int gw_link_call(gw_link *l, int arg) __asm__("FUN_08232c20");
 int gw_link_call(gw_link *l, int arg)
 {
+    __typeof__(&gw_link_send) pf_gw_link_send = &gw_link_send;
     int err = 0;
     if (l->dev) {
-        err = gw_link_send(l);
+        err = pf_gw_link_send(l);
         if (gw_failed(err)) {
             err = gw_link_attach(l, l->dev, arg);
             if (gw_ok(err))
-                err = gw_link_send(l);
+                err = pf_gw_link_send(l);
         }
         if (gw_ok(err))
             err = gw_link_recv(l);

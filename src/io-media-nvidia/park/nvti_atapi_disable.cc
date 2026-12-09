@@ -35,8 +35,8 @@ static inline nv_trace *nv_trace_get(void)
         nv_trace *t = &nv_trace_obj;
         t->x0 = 1;
         t->x4 = 0;
-        t->level = 3;
         t->size = 0x2000;
+        t->level = 3;
         t->buf = (char *)_Znaj(0x2000);
         nv_trace_guard = 1;
         atexit(nvti_atapi_trace_tcf);

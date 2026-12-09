@@ -1308,6 +1308,7 @@
 0815d000 src/io-media-nvidia/nvma_rec_probe.cc
 0815d420 src/io-media-nvidia/nvma_obj8.cc
 0815e980 src/io-media-nvidia/nvma_ring_kick.cc
+0815ea00 src/io-media-nvidia/nvma_ring_wait_fence.cc
 0815ea80 src/io-media-nvidia/nvma_ring_free.cc
 0815eae0 src/io-media-nvidia/nv_pb_overlay_planar_field.cc
 0815efa0 src/io-media-nvidia/nv_pb_overlay.cc
@@ -1364,6 +1365,7 @@
 0816e1e0 src/io-media-nvidia/nv_socket_opts.cc
 0816e420 src/io-media-nvidia/nv_socket_recv.cc
 0816e500 src/io-media-nvidia/nv_socket_io.cc
+0816e5c0 src/io-media-nvidia/nv_socket_send_buf.cc
 0816e660 src/io-media-nvidia/nv_socket_send.cc
 0816e780 src/io-media-nvidia/nv_socket_host_info.cc
 0816e8c0 src/io-media-nvidia/nv_socket_util.cc

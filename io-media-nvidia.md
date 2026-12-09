@@ -739,7 +739,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the test into `not; cmp/pz`; the original's test is `shld` with its zero reused for the stores. The draft (111)
   tests `b->size < b->used + n` (`cmp/hs`) and sets `cur` from a `NvPsBuf *c = &bufs[i]` local whose `mem` it reloads, as
   the original; left is the allocation above (the original also keeps `this + 0x17c` in r14 across the `alloc` call
-  and a separate one in r9 across `deliver`). Expect 0/1 on all five tests changes nothing.
+  and a separate one in r9 across `deliver`). Expect 0/1 on all five tests changes nothing. m3, on the 34 draft: `!NV_SUCCEEDED` on
+  either test (82, 70 after a swap sweep), `cur = b` with no `c` (35), `c` dropped or moved (100-157).
   `FUN_081229c0` (Process: sink seek/size, the state switch 2-8 with inlined Restart, GetNeed/read/Feed loop,
   `park/nv_mpeg_ps_parser_process.cc`): first draft, ~80% normalized (1358 with `rate > start`); frame 52 against 60, and the first seek's
   failure test is a `shld` in the original (`NV_FAILED` as `(unsigned)r >> 31` folds to `cmp/pz` there).
@@ -1308,7 +1309,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   const void *src)` with `__builtin_expect(src != 0, 0)`, bounds its loop with a local `unsigned int n = 2;` and
   skips with a plain `if ((id >> 4) > 3) continue;`.
 - Parked in `park/`: `FUN_081519c0` (`nvma_open.cc`:
-  info-copy schedule, ~88 lines), `FUN_081504e0`/`FUN_081505c0` (`nvma_rm_ops.c`: constants kept in r14/r8). In `FUN_081504e0` (54 after a statement-order sweep)
+  info-copy schedule, ~88 lines), `FUN_081504e0` (`nvma_rm_sync.c`, 39: `send` through a local function pointer, `-fno-cprop-registers`, plain
+  strict aliasing and the `n[]` stores reordered by a sweep; the 54 notes below are from before) and `FUN_081505c0`
+  (`nvma_rm_ops.c`: constants kept in r14/r8; the sync draft's flags give it 81). In `FUN_081504e0`
   `m.size` stored through `p = &m` gives the `@(24,r11)` stores and `if (!(d->flags & 2)) { second send }` the
   tail; left, ours keeps the `1` of `d->flags = 1` in r13 for `n[2] = 1` where the original rematerialises it and
   holds `0x85` and the send address instead (r14, r13). `-fno-gcse`, `-fno-thread-jumps`, `-fno-cse-skip-blocks`,
@@ -1327,7 +1330,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `FUN_0814cd80` (`nvma_layer_flush.cc`, 7 halfwords: the timestamp built as `t = hi; t <<= 32; t |= lo;`; left, the
   original loads `hi` before `lo` and ors the high word first; a `frame *` local, `hi`/`lo` locals, `t = t << 32 |
   lo`, `+` and signed fields are worse; also tried: `t = t | lo`, `t = lo | t`, a `(u64)hi << 32` start, a union and
-  word stores, `-fno-strict-aliasing` dropped (35)), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy to r8; per-field
+  word stores, `-fno-strict-aliasing` dropped (35); m3: the time as an inline helper (63-125), every `+`/`^`/`*`
+  spelling, `(unsigned int)` casts, expect on the `caps` test and a 29-flag sweep; an empty `asm volatile` after the
+  `hi` load gives the original's order there but moves the rest (11): sched2 ranks the `lo` chain higher in ours), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy to r8; per-field
   copies 49 and a slot pointer local 59 are worse).
 
 ## NVMA vmix, decoder RPC and RM memory (0x814db60 on)
@@ -1435,12 +1440,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (`nv_rm_mmap.cc`: one more callee-saved register and preloaded call addresses; `nv_rm_map_add.cc` took `long`
   `start`/`end` fields for its store interleave), `FUN_0815cdc0`
   (`nvma_tv_mode_fit.cc`: `m` in r6), `FUN_0815e600` (`nvma_vmix_hw_init.cc`: store schedule around the kick),
-  `FUN_0815e880`/`FUN_0815ea00` (`nvma_ring_wait.cc`: swapped callee-saved registers; hoisted loads and out-of-line
-  loop. Reserve: the cached end reloaded after the buffer store, as Ghidra shows it, gives 59, `n`/0x2fc stay
-  swapped in r9/r10; wait_fence, 39: the early return under `__builtin_expect(..., 1)` gives the original's layout
-  (loop out of line after the return); left, the original hoists 0x33c and the ops pointer into r12/r13 above the
-  first test. `while`, `for (;;)`, a local `f` whose test cse can thread, and `-fno-gcse`/`-fno-strict-aliasing`
-  dropped give 44-56).
+  `FUN_0815e880` (`nvma_ring_wait.cc`: swapped callee-saved registers. Reserve: the cached end reloaded after the
+  buffer store, as Ghidra shows it, gives 59, `n`/0x2fc stay swapped in r9/r10). `nvma_ring_wait_fence.cc` returns
+  early under `__builtin_expect(..., 1)` and loops `while ((r->fence = r->dev->hw.fence + r->fence_base) < target)`:
+  the assignment in the loop test hoists 0x33c and the ops address above the first test.
 
 ## NvThreadingQnx (0x8162ec0 on)
 - 0x816a020-0x816d9e0: CNvSpy debug server (proxy, server-thread command handlers, socket I/O, message queue) and
@@ -1547,12 +1550,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `__attribute__((__packed__))` as in the SDK. `nv_socket_recv.cc` loads `int fd = s->fd;` first for the peek
   arm and reads `s->fd` inside `while (n)`: gcse's load PRE then gives the entry copy and the back-edge reload, and
   the `recv` address lands ahead of the `n` test; the peek arm returns `0x8000004e` for `EAGAIN`, else
-  `0x8000000a`. Parked in `park/`: `FUN_0816e5c0` (`nv_socket_send.cc`, 2 of 80: `int fd = s->fd;` before the
-  branch, `if (n) for (;;) { ...; if (!n) break; fd = s->fd; }`, the errno test `__builtin_expect(..., 1)`, the
-  flag from a `bool oob` as `oob ? 1 : 0`; left: the `send` address load sits after the `n` test where the original
-  has it before (gcse inserts it on the split entry edge). recv's `while (n) { send(s->fd, ...) }` shape gives 35
-  here with or without the draft's flags: with no other use of the entry `fd`, its load is dead and the loop
-  rotates without it; `goto` loops, `if (n)`/`do`/block wrappers and `-fno-gcse` don't move it)).
+  `0x8000000a`. `nv_socket_send_buf.cc` (`FUN_0816e5c0`) loads `int fd = s->fd;` before the branch, calls `send`
+  through a local function pointer (its address loaded ahead of the `n` test), tests `__builtin_expect(n != 0, 1)`
+  and ends the `for (;;)` body with `fd = s->fd; continue;`.
   `nv_socket_select_lists.cc` (0x816efc0) passes a second copy of each fd to `std::max` (`int t = fd; maxfd =
   std::max(t, maxfd);`).
 
@@ -1704,7 +1704,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked: `FUN_0818bac0`/`FUN_0818bce0` (`park/nv_dvd_vinfo.cc`, DVD video attributes: `mode` and the `v_format` address
   swap r11/r12, and the size-3 height else-branch doesn't share the `mov #0,r1` tail; 33 with an asm use of `mode`
   in case 1, which also keeps that case's `add r10,r8` out of the shared tail, 40 without; b28: the size-3 heights
-  as a `switch`, nested `if`s or `h != 0` first, one `v = &out->v` before the switch and `(int)mode` are 40-112). The hidden a_coding switch at
+  as a `switch`, nested `if`s or `h != 0` first, one `v = &out->v` before the switch and `(int)mode` are 40-112; m3: `FUN_0818bce0` 145 to 117 calling `m_12` through a local function pointer;
+  `-fno-if-conversion -fno-rename-registers` give it 112 but `FUN_0818bac0` 67). The hidden a_coding switch at
   0x818bee0 (labelled `FUN_0818bee4`) is `fo_acoding` in that file and needs a matched 0x818bce0.
 
 ## SPU, decoder base and audio format (0x818bfc0 on)
@@ -1717,8 +1718,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   a `Fp2Priv *p` local is needed for the head; b28: `-fno-strict-aliasing` keeps the `p->sink` load behind the
   `x16` store, and `int *len = &b->x16; *len = b->x8;` gives the whole `Write` setup, 30; left: registers in the
   error tails and the `>> 31` test, which `NV_FAILED`, `>= 0` and expect forms don't change),
-  `nv_spu_clear.cc` (SjLj `FUN_08193d40`, one
-  try), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
+  `nv_spu_clear.cc` (SjLj `FUN_08193d40`, 4 of 160: every store after the `fpc_lock` (the earlier draft stored
+  four fields before it), then a swap sweep; left, the `x542` and `c[7]` stores sit in each other's places in the
+  r0-indexed chain, and the source order that gives the original's chain (`x540, x542`, `c[0..7]`) costs 100 by
+  reallocating the zero and base registers; types, duplicated stores and `x540 = x542 = 0` don't help), `nv_spu_set_rect.cc` (SjLj `FUN_08193b60`, rect and colour nibbles under the `fpm_lock`: the original copies
   the last stack argument `col` to a frame slot next to `x` at entry and reloads it per nibble, ours keeps it in a
   register (frame 88 vs 92); `*const` on `s`/`col`, a reference `col`, a `col` local, store orders and `-fno-rename-registers`
   don't change it).
@@ -2153,7 +2156,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `nv_spu_render_yuv.cc` needs `__fpscr_values=0x0837a6b4`. The 144-byte message item (type +0, name +136, val +140)
   at 0x81f1e20 is what the proxy wrappers send. 0x81f1aa0 is hidden inside `FUN_081f19a0.S`.
 - `nv_spu_render_fill_pal.cc` (0x81f18a0/0x81f19a0) declares the converters `__attribute__((const))`.
-- Parked in `park/`: `nv_spu_render_ent.cc` (0x81f1aa0: `s->mode` loaded after the stores).
+- Parked in `park/`: `nv_spu_render_ent.cc` (0x81f1aa0, 46 of 432 with `-fno-optimize-sibling-calls` and the
+  stores `last, h, w, used, stride`: `s->mode` loaded after the stores; read into a local before the `used` byte
+  store it changes the size (416), after it nothing).
 - Parked `park/nv_spu_colcon.cc` (0x81f0ca0, the CHG_COLCON renderer `nv_spu_render_ent` calls through 0x344fc and
   0x34500): flow and call arguments match, 336 of 368 halfwords differ from +0x2. loop.c hoists `e + 20` out of the
   outer loop into a spilled pseudo, so the frame is 28 bytes against 24 and `e`, `r` and `y` sit one register off
@@ -2225,7 +2230,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the method id on entry. The D0/D1 dtors and thunks after them (0x825f340..0x825fc80) are left in asm.
   Methods 0 and 1 (`nv_vplay_scope_play.cc`, 0x825bac0) also check the disc type and set a busy word at +16; their
   switch is plain, with each case returning on its own.
-- Parked in `park/`: `nv_spu_blit.cc` (0x825a160: register choice; hides 0x825a2e0).
+- Parked in `park/`: `nv_spu_blit.cc` (0x825a160: register choice; hides 0x825a2e0; m3: `dst` read first,
+  `x & 3` hoisted or folded into `x`, `do`/`while (--h)` and `for (; h > 0; h--)` rows are 51-166).
 - `nv_spu_ent_add.cc` (0x825a4c0) queues a decoded subpicture into the eight 0x6860-byte entries at 0x108; the
   entry's `t` is `long` (its store sinks below the lock load), and the byte stores follow the source order
   `seq, shown, id, t, used`.
@@ -2663,7 +2669,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   virtual base `INvDirectory`'s own vptr (0x82bef78). With the destructor in the same file D2 matches too, but
   D1/D0 store the main vptr before the virtual base's (the original the other way round).
 - Parked in `park/`: `nv_bits_get.cc` (0x8231480, 32 of 80: `cur` vs mask load order and the `bits`/`cur` registers; the refill reads `p[0] << 24 | ... | p[3]` off a local `p`, then `ptr = p + 4`; the sibling `show`'s field types, `left` decremented before `cur` is stored, `w` reused for the result, `b = bits - n` locals, `gv_mask[n] & v` and `bits >= n` don't change it), `nv_bbits_get.cc` (0x82318a0, 38: `left` reload, 4 bytes shorter; the loop bound as a local `unsigned w = 8; for (; r > w; r -= 8)` 41 to 38; the loop as `r -= 8; v |= b << r` gives the same
-  code, reusing `n` for `r` 58, Ghidra's shape with `buf` in a local 55-67). The pthread/mutex, catch-block,
+  code, reusing `n` for `r` 58, Ghidra's shape with `buf` in a local 55-67; m3: the draft without its asms in 30 loop/tail shapes (`while (r > 8) { r -= 8; ... }`,
+  `s = r - 8` temporaries, `int`/`unsigned` `left`) 41-49). The pthread/mutex, catch-block,
   NvRefCountImpl and VTT ctor functions (SjLj) are left in asm.
 
 ## Connection and UTF-16 string wrappers (0x8232000 on)
@@ -2877,7 +2884,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   keeps a second copy of `&seg` in its own slot (B+32) for the clear and the `malloc` store, which a local, an
   inline `clear()` or `seg.` accesses don't give),
   `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5; the original loads the `0x8000000a` result into r0 before the
-  first test; separate if-returns 65, a shared `goto fail` 49). 22 SjLj
+  first test; separate if-returns 65, a shared `goto fail` 49; m3: Ghidra's shape, one `e` out-parameter for both
+  arms and `data` read into a local are 66-99 after a swap and flag sweep). 22 SjLj
   functions are left in asm.
 - The IFO/BUP loaders 0x81fee40..0x81ffb20 load a file named by `FUN_0825ac00`/`FUN_0825acc0` (28-byte name object,
   `str()` is `FUN_0825ad80`) in `try`/`catch (int e) { ret = e; }`; `nv_navctx_sappt_load.cc` (0x81ff9c0) retries
