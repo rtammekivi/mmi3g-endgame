@@ -504,9 +504,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   either and the greedy pin/asm sweep don't swap them). Earlier: 720 store orders, a union or sub-struct speed, base
   locals, zero locals, and a `may_alias` sweep over every field;
   `FUN_080ef880` (set speed, `nv_mpa_src_speed.cc`): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before
-  the speed read; `FUN_080f0920` (find end, `nv_mpa_src_end.cc`): `s + 0xbc` and `s + 0x17c` in r7/r3 where the
-  original has r3/r7, and the stack slots of `found` and `s + 0xbc` swapped (declaration orders, `found` in the
-  loop block or `bool`, `shift` declared late, `while` for `if`+`do`, six forms of the first compare don't help).
+  the speed read.
   `FUN_080efa20` (process: deliver the held buffer, the `xf4` trick-play sync loop with forward/back sync, step
   and frame skip, the running bitrate average, then read one frame, `park/nv_mpa_src_process.cc`): frame, block
   layout and the loop match, 176 normalized lines left. Needs per-site `{ ...; ret = true; goto out; }` blocks,

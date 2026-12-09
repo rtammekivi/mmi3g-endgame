@@ -1732,6 +1732,13 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   depends on the store and raises its priority; a union with an `unsigned` word is still set 0. Write that store as
   a mask through a cast, `unsigned w = *(unsigned *)((char *)h + 12) & ~(1u << 25); *(unsigned *)((char *)h + 12)
   = w | v;` (io-media-nvidia `nv_ac3_hdr_parse.cc`, 30 to 0).
+- **Two spill slots swapped between a local and a far-field base** (`s + 0xbc` spilled to @48 and a flag to @56 in
+  the original, ours the other way round): reload gives the unallocated pseudos their slots in pseudo-number order,
+  and a base held across a loop is the pseudo legitimized at its first use inside the loop body, numbered in
+  expansion order. A `while (c)` expands its condition before the body (`if (c) do { } while (c)` expands it
+  last), so the condition's base gets the lower number; a flag declared inside the body after that gets a higher
+  one (`int found = 0;` in the loop, io-media-nvidia `nv_mpa_src_end.cc`, 5 to 0). Check per-file flags first:
+  this draft had lost `-frename-registers` (64 to 8).
 - **`mov #6,rN; shld rN,rX` for a constant shift**: the count is an `int` local (`int s = 6; cdb[10] = agid << s;`);
   a literal count expands to `shll8; shlr2` or `shll2` steps. Such a count local also moved the other cdb stores and
   a constant held in a callee-saved register across a `memset` call into place, once every cdb store sat after the
