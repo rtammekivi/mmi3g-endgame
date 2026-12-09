@@ -40,6 +40,7 @@ object clear_flags .text 00019ac4 00019ae0
 object field_ptr_64 .text 0001affc 0001b028
 object call_1f750 .text 0001c708 0001c734
 object dispatch_call .text 0001d31c 0001d388
+object dispatch_call2 .text 0001d388 0001d3f8
 object reader_reset .text 0001e79c 0001e7d8
 object mask_a .text 0001ea94 0001ead4
 object mask_test .text 0001f16c 0001f194
@@ -53,6 +54,7 @@ object deref_call .text 00025d10 00025d40
 object release_box2 .text 000269fc 00026a4c
 object mempool .text 00026b80 00026f34
 object memarray .text 00026f34 000270f4
+object free_all .text 000271c0 0002722c
 object call_27180 .text 000272d0 00027308
 object null_check .text 00027404 0002741c
 object field_ptr_18 .text 000277e0 0002780c
