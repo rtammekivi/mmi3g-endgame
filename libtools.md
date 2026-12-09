@@ -2,7 +2,8 @@
 
 StarRec support library (`usr/lib/libtools.so`): linked lists, strings and character set conversion, the uio
 reader/writer, SML/SCF/TEF stream formats, the ANS decoder and zlib 1.2.2. `make libtools` is byte identical; zlib
-is built from its source, the PDI parser and character set code (`0x35e4c`-`0x3dbe8`) from C, as are the linked lists, bit and dynamic arrays, the memory and string pools, number, string and ident conversions, the SRC queue, CRYPTO and most of avn; the rest is asm
+is built from its source, the PDI parser and character set code (`0x35e4c`-`0x3dbe8`) from C, as are the linked lists, bit and dynamic arrays, the memory and string pools, number, string and ident conversions, the SRC queue and parameter set addresses, CRYPTO, most of avn, the thin SML wrappers, UniConv init and info
+functions and the UTF8, Latin1 and UCS2 conversions; the rest is asm
 generated from the firmware file.
 
 - Link: `crti crtbegin <units/objects> libpal_core.so libm.so.2 libasound.so.2 libsocket.so.2 libgcc.a libc.so.2
@@ -49,11 +50,25 @@ generated from the firmware file.
   constant into r7.
 - `ident_key2chars` (`0x2621c`) and `ident_chars2key` (`0x26346`): only the order of the constant loads and register
   numbers differ.
+- `StarRecSML_GetSortedColumnCnt` (`0x1e9a0`): the firmware keeps the status in r3 and the count in r7 (`mov #0,r7` in
+  the `bt.s` slot); ours swaps them. Declaration order, `*out = 0` for the count and an inner block did not change it.
+- `StarRecSML_GetHeaderInformation` (`0x1f048`): the firmware ends the call with `bra` and the `add #12,r15` stack
+  pop in its slot, `mov #2,r0` after it and the frame pop `add #4,r14` at the join; ours pops before the `bra` and
+  duplicates `add #4,r14` into the slot. `return` and `rc` forms behave the same.
+- `FUN_000209fc` (`convert_malloc`, `0x209fc`): firmware keeps src in r11, conv in r13 and the second status in r8;
+  ours shares r8 between src and the second status. Its wrappers `UTF8_To_Latin1_Malloc`, `Latin1_To_UTF8_Malloc`,
+  `UTF8_To_UCS2_Malloc` and `UCS2_To_UTF8_Malloc` (`0x20bb4`, `0x20be8`, `0x20e04`, `0x20e38`) call it with `bsrf` and
+  no tail call; every `return f(...)` form ours tries ends in a GOT `jmp`, static or not.
+- `UniConv_Normalization` (`0x21d08`): ours swaps r10/r11 (output pointer and the stack argument) and returns the
+  constant 0 at the end where the firmware returns `r0`.
 - uio (`0x27504`-`0x28ee0`, about 50 functions): the 64-record table at `.bss` `0x92784` (40 bytes each) and the flags
   at `.data` `0x81df4`-`0x81dfc` are GOTOFF-reached, so the region is one object or none. Not started.
-- Untried: SCF (`0x12d54`-`0x15d74`), TEF, the BStr and Io functions, SML (`0x1e09c`-`0x1f640`, the thin wrappers
-  around SCF are `tst`/`negc` null checks then `FUN_0001ddec`), UniConv and UTF8 (`0x1fa04`-`0x22cac`), the
-  remaining SRC functions (`getInfo`, `*_process`) and the `FUN_*` in `0x29a00`-`0x2e000`.
+- Untried: SCF (`0x12d54`-`0x15d74`), TEF, the BStr and Io functions, the big SML functions (`Open`, `OpenEx`, `Close`,
+  `CheckNextLine`, `GetColumnScripts`, `SetSortedColumns`, `SetColumnScripts`, `SetHeaderInformation`,
+  `Set11HeaderInformation`, `GetColumnSubentries*`; the last four reach `.rodata` strings), UniConv `Init2`,
+  `XToUTF8`, `UTF8ToX`, the Hangul and normalization functions, `UC_LetterNumberOther` and the Unicode data
+  functions (`0x21ea0`-`0x22cac`), the remaining SRC functions (`getInfo`, `*_process`) and the `FUN_*` in
+  `0x29a00`-`0x2e000`.
 
 ## Build facts for C objects
 
@@ -64,3 +79,13 @@ generated from the firmware file.
 - Statics in `.data` need an explicit `= 0`; `.bss` ones stay uninitialised. Objects with float code need
   `provide __fpscr_values`.
 - `int rc = err; if (h) rc = f(h); return rc;` keeps the `bsrf` instead of a GOT sibcall.
+- Data still in asm is reached with `extern T x[] __asm__("d_<address>")`: `StarRec_SRC_AddrOf*ParamSet` return the GOT slot
+  of `d_00081c90` and the like, and the GOT slots come out in the right buckets.
+- A callee that is a pure status mapper (`FUN_0001ddec`) needs `__attribute__((const))`: nested in a call with stack
+  arguments, the pop of the inner call is then deferred past the outer call like the firmware does.
+- `(c & 0xc0)` on a byte loaded through `@(r0,rn)` gives `and #192,r0` only with `(unsigned char)` on the load; `unsigned
+  char lead, mask` (not `unsigned int`) fixed the register numbers of `UTF8_Code`.
+- `(a == 0 || b == 0)` gives `movt`/`or`, `(a != 0 && b != 0)` the `negc` form; the result shape depends on whether
+  the status is set in an `else` (`rc = 2` in a separate block, `bra` over it) or preset (`mov #2,r0` in the slot).
+- `(found == 0) & (n > i)` in a `do`-`while` gives the bitwise `xor #1`/`and` loop test.
+
