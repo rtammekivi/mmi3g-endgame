@@ -2123,6 +2123,7 @@
 08227cc0 src/io-media-nvidia/nv_gpio_ctor.cc .gcc_except_table=0837e57a
 082282e0 src/io-media-nvidia/nv_gpio_dtor.cc .gcc_except_table=0837e58a
 08228840 src/io-media-nvidia/nv_minirm_value.cc
+082288a0 src/io-media-nvidia/nv_minirm_gpio_set.cc
 08228a40 src/io-media-nvidia/nv_minirm_inline.cc
 08228d60 src/io-media-nvidia/nv_minirm_str_obj.cc .gcc_except_table=0837e5b0
 08229360 src/io-media-nvidia/nv_dir_enum.cc .gcc_except_table=0837e5e4

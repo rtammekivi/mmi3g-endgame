@@ -52,7 +52,7 @@ struct gt_rm_gpio {
     unsigned int gpio;
     int x4;
     int state;
-    gt_rm_gpio(unsigned int a, int b, int c) : gpio(a), x4(b), state(c) {}
+    gt_rm_gpio(unsigned int a, int b, int c) : gpio(a), x4(b) , state(c == 0) {}
 };
 
 int gt_rm_control(int client, int handle, int op, void *msg) __asm__("FUN_0815b940");
@@ -64,12 +64,10 @@ int gt_rm_set_gpio(gt_rm_dev *const d, unsigned int gpio, int state)
         gt_trace_print(gt_trace_get(), 1, gt_s_gpio_invalid, 9);
         return 0x8000000a;
     }
-    int off = state == 0;
-    register int on __asm__ ("r1") = !off;
-    const gt_rm_gpio &g = gt_rm_gpio(gpio, 0, on);
+    register int off __asm__ ("r1") = state == 0;
+    const gt_rm_gpio &g = gt_rm_gpio(gpio, 0, off);
     gt_trace_nop(gt_trace_get(), 3, gt_s_gpio_write, g.gpio, g.state);
-    register int op __asm__ ("r6") = 15;
-    int err = gt_rm_control(d->rm.client, 0x10000000, op, (void *)&g);
+    int err = gt_rm_control(d->rm.client, 0x10000000, 15, (void *)&g);
     if (__builtin_expect(err != 0, 0)) {
         gt_trace_print(gt_trace_get(), 1, gt_s_gpio_failed, err);
         return 0x8000000a;

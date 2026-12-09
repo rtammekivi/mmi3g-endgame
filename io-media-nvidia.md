@@ -2735,15 +2735,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - AVSync wrapper and nvTiAVSync DSP clock, then the Minirm RM/GPIO class with virtual bases. The SjLj factories use
   `new (std::nothrow)` with the ctor bound by `.set _ZN…C1Eii, FUN_…`. The wrapper's C2/C1/dtor at 0x8225fa0..0x8226000
   have the same body as 0x82260a0 and can match as their own object.
-- Parked in `park/`: `nv_minirm_gpio_set.cc` (0x82288a0, 4 halfwords): the gpio message bound to a reference
-  temporary (`const gt_rm_gpio &g = gt_rm_gpio(...)`) keeps the guard load after its stores. Left: the zero for
-  `x4` in r1 (ours r3) and the `gpio` store before the second `tst`, the stacked trace arguments (`state` through
-  r6) and the stores of the second and third inlined trace inits; expect forms on the three tests, member-wise,
-  reordered or `?:` initialisations, constructor-body stores, `bool off`, the parameters as trace arguments and a
-  placement-new trace init don't help. b29: the control op as `register int op __asm__ ("r6") = 15;` (15) and the
-  message's state as `register int on __asm__ ("r1") = !off;` (4) fix the zero, the store order and the trace
-  arguments; left: `off`/`on` in r2/r3 for the original's r3/r2 (pins on `off` in r0-r7, `bool off`, `off == 0`
-  and `off ^ 1` stay at 4 or worse).
 - The players' clock (`FileAudio`'s `clock`) is not this wrapper but the class created by `FUN_08179f40` (0x124
   bytes, ctor `FUN_08178cc0`, vtable 0x82b7314) that holds a wrapper at +0xf4. Its base class (0x80b24c0..0x80b4880)
   posts Start/SetRate/Stop as commands to a clock thread (`au_cmd_post.c`, `au_cmd_send.cc`); the thread loop
