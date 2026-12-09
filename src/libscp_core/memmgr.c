@@ -69,19 +69,20 @@ static inline char *sMemMgr_Find(MemPool *p, unsigned int need, unsigned int *ga
     unsigned int cur, end, g, n;
     MemBlock *b;
 
-    if (p == NULL)
-        return (char *)p;
-    if (p->first == 0) {
+    if (p == NULL) {
+        ret = (char *)p;
+    } else if (p->first == 0) {
         if (p->room >= need) {
             *gap = p->room;
             ret = p->base;
         }
     } else {
         *gap = (unsigned int)-1;
-        cur = p->first;
+        n = p->first;
         end = p->room + *off;
-        b = (MemBlock *)((char *)p + cur);
-        g = cur - *off;
+        b = (MemBlock *)((char *)p + n);
+        g = n - *off;
+        cur = n;
         if (g >= need) {
             *gap = g;
             cand = p->base;
@@ -93,12 +94,11 @@ static inline char *sMemMgr_Find(MemPool *p, unsigned int need, unsigned int *ga
         while (go == 1) {
             n = b->next;
             if (n == 0) {
-                g = end;
+                g = end - (cur + b->size) - 12;
                 go = 0;
             } else {
-                g = n;
+                g = n - (cur + b->size) - 12;
             }
-            g = g - (cur + b->size) - 12;
             if (g == need || (g > need && best > g - need)) {
                 cur = cur + b->size + 12;
                 *off = cur;
