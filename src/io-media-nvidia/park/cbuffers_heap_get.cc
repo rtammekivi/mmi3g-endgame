@@ -91,6 +91,7 @@ static inline int cbuffers_get(CBuffersHeap *p, CBuffer **out)
 int cbuffers_heap_get(CBuffersHeap *p, CBuffer **out, unsigned n) __asm__("FUN_08106f00");
 int cbuffers_heap_get(CBuffersHeap *p, CBuffer **out, unsigned n)
 {
+    register int pin_d1 __asm__ ("r0");
     mutex_lock(p->lock);
     if (__builtin_expect(n > p->avail, 0)) {
         p->waiting = 1;
@@ -101,7 +102,12 @@ int cbuffers_heap_get(CBuffersHeap *p, CBuffer **out, unsigned n)
     mutex_unlock(p->lock);
     int r = cbuffers_get(p, out);
     if (__builtin_expect(r >= 0, 1)) {
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
+        __asm__ volatile ("");
         char *d;
+        __asm__ volatile ("" : "=r" (pin_d1));
         if (__builtin_expect(p->use_new != 0, 1))
             d = new (std::nothrow) char[n];
         else
@@ -116,6 +122,7 @@ int cbuffers_heap_get(CBuffersHeap *p, CBuffer **out, unsigned n)
         CBuffer *b = *out;
         b->size = n;
         b->len = n;
+        __asm__ ("" : : "r" (pin_d1));
         b->data = d;
         b->pos = d;
         return 0;

@@ -425,9 +425,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   puts the first `open()` success path out of line and hoists `-31` into r9. `NV_FAILED` on every test gives exactly
   that and the `shld` tests. The read is `nv_ev_read` (`FUN_0819cb20`, 64-bit size and `unsigned long long *got`),
   which gives the 0x250 frame and `&n` in r12, and `last` is `first + (size - first) / 188 * 188 - 188` (187 of
-  400 halfwords, all after 0x80e93d4). Left: `&pcr` built as `mov r15,r9; add r5,r9` (one insn more, which shifts
+  400 halfwords without pins, all after 0x80e93d4). Left: `&pcr` built as `mov r15,r9; add r5,r9` (one insn more, which shifts
   the pool) where the original loads 0x240 into r9 and adds r15, and the backward loop starting from the `last`
-  loaded for `lim` where the original reloads it after the `lim` branch. TS seek (`nv_ts_seek.cc`) needs
+  loaded for `lim` where the original reloads it after the `lim` branch. Greedy hard-register occupation pins (r0
+  around the `lim` set, r3 around the `found` arm, r14 around `t.start = 0`) and a barrier after the `pcr` wrap take
+  it to 100. TS seek (`nv_ts_seek.cc`) needs
   `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. TS process (`nv_ts_process.cc`) copies the
   `parse` arguments to locals before `i.err = 0`, and its `out:` notify tail sits inside the `if (i.eof)` arm.
 - `FUN_080ec280` (PS put packet: SCR drift offset, PTS scaling, trick-play I-frame scan for `00 00 01 b3`/picture
@@ -544,13 +546,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   holder (+12, inline dtor `if (p) delete[] p; p = 0`), the queue (+16, built from `&cb` and the count), the queue
   callback (+64, `throw()` dtor) and the mutex (+72); the body of the dtor is `Destroy()`. A dummy first virtual
   keeps the vtable out.
-  Parked in `src/io-media-nvidia/park/`: `FUN_08106f00` (`CBuffersHeap::get`, `cbuffers_heap_get.cc`, 46 of 208): the
+  Parked in `src/io-media-nvidia/park/`: `FUN_08106f00` (`CBuffersHeap::get`, `cbuffers_heap_get.cc`, 17 of 208): the
   threading of the constant result into the fail block was gcse's jump bypass; the client file's inline get
   (`cbuffers_ref_get.cc`) with the caller's success path inside `if (__builtin_expect(r >= 0, 1))` keeps the join
   and its `cmp/pz` as the original. Left: `r` in r11 and the `this + 64` base in r10 (the original the other way
   round), and the fill stores scheduled differently. An `int r` result variable in the inline with an asm launder
   before its `return` gives 43 but the same swap; an expect sweep over all five tests, an r10-pinned `r` and
-  `__asm__ volatile ("")` forms don't help.
+  `__asm__ volatile ("")` forms don't help. Four empty volatile asms at the head of the success path (one to three
+  don't) and an r0 occupation pin from the allocation to the length stores swap them (17); left are the fill pointer
+  in r12 against r11, its `@(12)`/`@(4)` stores in the other order (statement order and splitting the pin don't
+  move them) and the unlock tails' call registers.
   `CBuffersFixed::get` (`FUN_08106bc0`) and `CBuffersReference::get` (`cbuffers_ref_get.cc`) match as the client
   file's inline get: `pos` stored before `size`, and `ref` cleared as `*(char **)&e->ref` so the store keeps its
   place after `x36`.

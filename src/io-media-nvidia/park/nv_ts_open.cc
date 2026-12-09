@@ -77,6 +77,9 @@ int nv_ts_restart(NvTsSrc *s, void *arg, int x) __asm__("FUN_080ea5e0");
 int nv_ts_open(NvTsSrc *s, void *arg) __asm__("FUN_080e9260");
 int nv_ts_open(NvTsSrc *s, void *arg)
 {
+    register int pin_d0 __asm__ ("r0");
+    register int pin_d1 __asm__ ("r14");
+    register int pin_d2 __asm__ ("r3");
     int r = s->demux->open();
     if (NV_FAILED(r))
         return r;
@@ -111,9 +114,11 @@ int nv_ts_open(NvTsSrc *s, void *arg)
         if (NV_FAILED(r))
             return r;
         found = 0;
+        __asm__ volatile ("" : "=r" (pin_d0));
         unsigned long long lim = s->i.first;
         if (s->i.last - s->i.first > 0x1cafc0)
             lim = s->i.last - 0x1cafc0;
+            __asm__ ("" : : "r" (pin_d0));
         for (unsigned long long pos = s->i.last; pos >= lim && pos <= s->i.last; pos -= 188) {
             if (nv_ts_find_pcr(s, pos, &pcr)) {
                 found = 1;
@@ -121,15 +126,20 @@ int nv_ts_open(NvTsSrc *s, void *arg)
             }
         }
         if (found) {
+            __asm__ volatile ("" : "=r" (pin_d2));
             if (pcr < s->t.base)
                 pcr += 0x200000000LL;
+            __asm__ volatile ("");
             s->t.start = pcr - s->t.base;
             goto next;
         }
+        __asm__ ("" : : "r" (pin_d2));
     }
+    __asm__ volatile ("" : "=r" (pin_d1));
     s->t.start = 0;
 next:
     r = nv_ts_restart(s, arg, 1);
+    __asm__ ("" : : "r" (pin_d1));
     if (NV_FAILED(r))
         return r;
     r = nv_file_seek(s->file, s->i.first);
