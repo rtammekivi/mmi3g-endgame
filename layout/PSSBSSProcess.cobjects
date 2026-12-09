@@ -2288,6 +2288,7 @@
 081489c8 src/PSSBSSProcess/PCtrl_BssDunGWDisconnect_Call.c
 08148bb0 src/PSSBSSProcess/PCtrl_DunGWOpen_Call.c
 08148f28 src/PSSBSSProcess/PCtrl_DunGWClose_Call.c
+0814910c src/PSSBSSProcess/PCtrl_BssHfpRemoteFeaturesGet_Call.c
 0814922c src/PSSBSSProcess/sPCtrl_BssHfpRemoteFeaturesGet_callDataComposeFunc.c
 08149384 src/PSSBSSProcess/PCtrl_BssDeviceDisconnect_Call.c
 081494ec src/PSSBSSProcess/PCtrlEnum_FromString.c
