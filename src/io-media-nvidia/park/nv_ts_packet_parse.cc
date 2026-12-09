@@ -59,15 +59,16 @@ int CNvTransportPacket::Parse(const unsigned char * const buf, unsigned n)
     scrambling = br.Read(2);
     afc = br.Read(2);
     cc = br.Read(4);
-    if (error == 1)
-        goto bad;
-    if (start != 0 && pid == 0x1fff)
-        goto bad;
-    if ((afc != 1 && pid == 0x1fff) || afc == 0)
-        goto bad;
-    if (scrambling != 0 && (pid <= 1 || pid == 0x1fff))
-        goto bad;
-    {
+    do {
+        if (error == 1)
+            break;
+        if (start != 0 && pid == 0x1fff)
+            break;
+        if ((afc != 1 && pid == 0x1fff) || afc == 0)
+            break;
+        __asm__ ("" ::: "memory");
+        if (scrambling != 0 && (pid <= 1 || pid == 0x1fff))
+            break;
         len = 184;
         if (afc == 2 || afc == 3) {
             af_len = br.Read(8);
@@ -83,11 +84,8 @@ int CNvTransportPacket::Parse(const unsigned char * const buf, unsigned n)
                 if (pcr_flag) {
                     unsigned long long base = br.Read(32);
                     base = (base << 1) | br.Read(1);
-                    __asm__ ("" : "+r" (base));
                     br.Read(6);
-                    unsigned long long ext = br.Read(1);
-                    ext <<= 8;
-                    __asm__ ("" : "+r" (ext));
+                    unsigned long long ext = (unsigned long long)br.Read(1) << 8;
                     ext |= br.Read(8);
                     pcr = base * 300 + ext;
                 }
@@ -101,9 +99,9 @@ int CNvTransportPacket::Parse(const unsigned char * const buf, unsigned n)
             payload = buf + 188 - len;
             if (__builtin_expect(len != 0, 1))
                 return 1;
-        bad:
-            return 0;
+            break;
         }
         return 1;
-    }
+    } while (0);
+    return 0;
 }
