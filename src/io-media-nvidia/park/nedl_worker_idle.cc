@@ -195,11 +195,11 @@ int nedl_worker_idle(nedl_worker *self)
                 nedl_msg m;
                 m.arg[2] = 0;
                 m.result = 0;
-                m.cmd = 36;
-                m.arg[0] = v;
                 m.arg[1] = a;
+                m.arg[0] = v;
                 m.sync = 0;
                 m.arg[3] = b;
+                m.cmd = 36;
                 nedl_send_wait(self->nedl, &m);
                 self->sched.sent++;
             }

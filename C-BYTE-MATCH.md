@@ -140,6 +140,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   top of the function (C89 style) takes a regno past theirs (159 to 170, 4 slots in the original's order, 234 to
   197 halfwords in io-media-nvidia `atapi_send_cmd.c`); declared inside a loop body cse folds it back into the
   parameter. The `Index N (hash value H)` lines of the same dump give each expression's bucket.
+  The insn count is the number of `insn`/`call_insn`/`jump_insn` lines in the `-dF` (addressof) dump. To find
+  the size the original had, pad with a dead cycle that survives cse (`za = zb + 1; zb = za + 1;` in a loop,
+  flow deletes it later) or push the base's regno with dummy `int z = 0;` locals (diagnosis only), then reach that
+  count with spellings that leave the code alone: an assignment inside the test (`if ((ok = r == 0) & good)`),
+  `do { } while (f)` for a loop whose first test is known true, `for (;;) { if (!c) break; ... }` for a `while (c)`
+  (io-media-nvidia `atapi_send_cmd.c`, 325 to 319 insns, 110 to 97 halfwords).
 - **Callee-saved registers rotated over several loop variables**: one index reused by two loops, or one pointer
   reused by two walks, sums their references and live ranges into one pseudo and moves it up global's priority
   order; give each loop its own variable (`event_routes.c`: `k`/`n` and `s`/`p`, 78 to 0, with the in-place

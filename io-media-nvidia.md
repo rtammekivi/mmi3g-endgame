@@ -120,8 +120,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-regmove` in the cflags fixed `FUN_0809c7a0` (`nedl_surf_info.cc`); one shared loop counter for two loops
   fixed `FUN_0809d420`.
 - `FUN_0809fba0` (NEDL worker capture step, `src/io-media-nvidia/park/nedl_worker_idle.cc`, SjLj, LSDA 0x837a986,
-  to 0x80a01c0): full draft, same size and block layout, 177 of 784 halfwords off (185 before the message
-  stores went `arg[2]`, `result`, `cmd`, `arg[0]`, `arg[1]`, `sync`, `arg[3]`, found by a single-line move sweep). The frame needs the second lock
+  to 0x80a01c0): full draft, same size and block layout, 176 of 784 halfwords off, 106 normalized lines (185
+  before the message stores went `arg[2]`, `result`, `arg[1]`, `arg[0]`, `sync`, `arg[3]`, `cmd`, found by move
+  and swap sweeps; the sweeps' other gains, 168, put a store or `sent++` after `nedl_send_wait`, which the
+  original does after the call). Two-line moves, swaps and 1-40 dummy locals (pseudo-number shifts) find nothing
+  else. The frame needs the second lock
   as a separate class with the same `.set` ctor/dtor, one `return r;` at the end, `int ok;` declared before `r`.
   The main path is the fall-through of `if (nv_sem_get(...)) { ... } else { trace }` (no call-site store before the
   `set(1)` mark, as in the original; the `else`-label form adds one), the `vip_lock` constructor throws, and the
@@ -225,6 +228,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   structs with inline ctors (108-byte frame, 1708-1716), a plain `asm volatile` there (1162, scheduling
   barrier) and branches that might leave a label (`m_id(m_prof ? -1 : -1)`, an `if`/`else` statement
   expression, a `goto`, `p ? p : 0` on the call) fold before reload (1164).
+  Per-file flags: `-fno-force-mem`, `-fno-gcse`, `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`,
+  `-fno-expensive-optimizations`, `-fno-caller-saves`, `-fno-rerun-loop-opt` leave it at 1164; `-fno-defer-pop` 1166,
+  `-fno-strict-aliasing` 1230, `-fno-loop-optimize` 1402, `-fno-regmove` 1408, `-fno-rerun-cse-after-loop` 1687,
+  `-O1`/`-Os` 1783+. The first 144 lines match, prologue included, so `-O2` stands. 1-30 dummy locals in the body
+  change nothing, dead-cycle padding in the first init loop (other GCSE table sizes) only makes it worse (1214-1394).
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -250,7 +258,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Expects on any one or two of the 18 conditions (with the trace guard) stay at 105; hard-register pins (r0-r14)
   on `fill` or on a zero for it stay at 105, a `mixer` local pinned to r3 gives 103.
   `int`/`void` on every callee and vtable slot stays at 105 or worse.
-  A single-line move sweep (every statement to every slot of the body) stays at 99.
+  A single-line move sweep (every statement to every slot of the body) stays at 99. So do two-line moves
+  (scored on halfwords and normalized lines together) and pseudo-number shifts (1-30 dummy `int z = 0;`
+  locals at four places before `sub`), so no GCSE or allocation order depends on regnos here.
   The remaining differences are rename picks: for example, the original has `nv_rect_state_a`'s address in r9,
   so `memcpy`'s r8 load is scheduled above that call and `&b` comes after the first copy. Ours has it in r8.
   Flipping the `shown`, std, aspect, render, slot and `running` tests (99-413), the bar rects through pointer
@@ -401,6 +411,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   insns (`= 0x818`, `+= sp`) whose output reloads go through the `sp + 0x87c` base; the original's base-free
   store needs r0 free for `reload_combine` there, a reload-register choice, so the NEDL ctor's clobber diagnosis
   has no source counterpart to carry over.
+  1-30 dummy locals before the `switch` and dead-cycle padding in the start-code loop leave it at 1156 exactly,
+  so neither pseudo numbers nor the GCSE table size steer it.
 - NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
   `this->field` (a pointer local gives `@rN`); a base like `this + 0x1bc` is SH large-offset splitting, not a
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
@@ -917,7 +929,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   but 172 normalized; the original stores `*count` unconditionally) don't help.
   A single-line move sweep found the `be` move; on it `cdb[6] = c` right after `cdb_len` gives 185 halfwords
   but 142 lines (then `flags` after `cdb[1]`, 184/146), not kept. The rest of the sweep (moves of `continue`
-  or `break` aside, which change the code) and a frame-done sweep moved nothing.
+  or `break` aside, which change the code) and a frame-done sweep moved nothing. Two-line moves and statement swaps
+  scored on halfwords and normalized lines together give 189-190 only with 101-116 lines. The GCSE table size isn't
+  behind the preheader schedule: dead-cycle padding (other table sizes) gets 184 at best (96 lines), and
+  pseudo-number shifts change nothing.
 - `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`, 58 halfwords, all in the first block;
   on_err as an `int` slot took it from 95, the error arms as `else if (cb != 0) on_err; else trace` from 88: the
   trace init then stores `x4` from the guard byte as the original does): the byte stores go in the original's order with the CDB in index order but `cdb[9]` third
@@ -954,7 +969,23 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   cselib before it) is merged by crossjumping but leaves the test and gives 169. The original's postreload must
   have seen a write to r4 between insn 3 and the call; local-alloc hands r4 out only after r1, r2, r3, r7, r6 and
   r5 (`REG_ALLOC_ORDER`), so a block-0 pseudo would need six live neighbours there.
-- `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 110 of 544 halfwords,
+  q3.3's `reload_cse_noop_set_p` has no `cselib_reg_set_mode` check (3.4 has it, which would keep any move back
+  into a never-set argument register), and the binary has ~26 other blocks where q3.3's deletion shows, so the
+  compiler is right. The block's only reload is the `#24` shift count of SWAP32 (`Using reg 1`); with r1-r3 and
+  r5-r7 busy there it would land in r4 and clobber it. No single or two-line move (991 variants, checked by
+  `-dg -dl` for a reload or local-alloc pick of r4) puts one there in the first block, two-line moves and
+  swaps scored on both measures stay at 57-58, and 1-40 dummy locals at every slot (pseudo-number shifts) and 20
+  single flags change nothing.
+- `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 96 of 544 halfwords,
+  25 normalized lines, with `clock_gettime(retry, &t0)` standing in for the original's knowledge that `ok == 0`
+  there; `if (!ok)` gives 271): the four spill slots follow GCSE's expression-table order of `self + 60/67/80/112`,
+  and the table has `max_cuid / 4 | 1` buckets, so they need 312-319 insns at GCSE (79 buckets; 81 swaps
+  them). The draft gets there with insn-neutral spellings: `if (!((good = self->status != 1) & 1))` for the
+  status test, `if ((ok = r == 0) & good)`, the reopen loop as `do { ... } while (failed);` with `failed = 0`
+  before the timeout check, the load-retry loop as `for (;;) { if (!NV_FAILED(...)) break; ...}`, the trace
+  init through `nv_trace_obj.x0 = ...` and `iov[1].iov_base` before `iov[0].iov_len`. Left: the
+  `atapi_check` argument stores, `cmp/pl` placement, the final `mov #1,r9`, the `iov` stores of the
+  `x92` arm and the trace-init stores; single and two-line move sweeps of the 96 draft find nothing. Older (110 halfwords,
   from 147/40 register-normalized lines and 181/~46): the open-retry loop is `int failed = 1; while (failed) { ...; if (fd
   != -1) { t1 and timeout check; failed = 0; } else trace; }`, which gives the original's never-threaded `mov #1,r2;
   tst; bf` back edge and its exit straight to the status test (C-BYTE-MATCH.md). With it `retry` is declared in the
