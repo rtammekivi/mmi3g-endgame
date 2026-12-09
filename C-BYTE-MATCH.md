@@ -517,6 +517,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   A spilled loop counter stored before the limit reload, with an unfilled `bt` at the bottom test, is the same
   barrier in the increment: `for (; i < e->last; ({ i++; __asm__ volatile (""); }))` (ATResp_CPBRSet, whose
   `buf[0] = 0` before it also needed its zero pinned to `r0`).
+- **Argument move before the call-address load** (`mov r8,r4; mov.l f,r0` after an earlier call, ours the other
+  way): the load outranks the move (latency 3, both output-depend on the previous call). Pin the argument and fence
+  both sides: `memset(...); __asm__ volatile (""); { register int a __asm__("r4") = fd; __asm__ volatile ("");
+  *p = f(a, ...); }`. Without the first barrier the second one raises the priority of the prologue's `mov r4,r8`.
+  A global result kept in a callee-saved register (`mov.l &g,r9` before the first call, every access `@r9`) is an
+  `int *p = &g;` local used for the stores and tests (read_medialauncher, proc_scriptlauncher).
+- **Constants in a higher register while an inline memset's DImode zero (`r1:r2`) is live**: `mov #4,r3` with the
+  stores interleaved into the memset's, where ours reuses `r1` after it, is a pinned local set before the memset:
+  `register long t __asm__("r3"); t = 4; tv.tv_sec = t; t = 0; tv.tv_usec = t; FD_ZERO(&rfds);`. No statement order
+  or initializer gives it (wait_medialauncher, proc_scriptlauncher).
 - **A call-address load the original issues early among stack-argument stores** (`mov r14,r1; mov.l f,r0; add
   #16,r1` against ours with the load after the stores): the store chain outranks the load in sched2 because a stack
   store may alias the reload of a spilled pointer parameter after it (`mov.l @(20,r14),r1` for `*p`). Declaring that

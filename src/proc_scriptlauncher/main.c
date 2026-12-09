@@ -71,9 +71,12 @@ int wait_medialauncher(int fd)
     fd_set rfds;
     struct timeval tv;
     int n;
+    register long t __asm__("r3");
 
-    tv.tv_sec = 4;
-    tv.tv_usec = 0;
+    t = 4;
+    tv.tv_sec = t;
+    t = 0;
+    tv.tv_usec = t;
     FD_ZERO(&rfds);
     FD_SET(fd, &rfds);
     n = select(fd + 1, &rfds, NULL, NULL, &tv);
@@ -133,11 +136,17 @@ int medialauncher_event(char *event, int len)
 int read_medialauncher(int fd)
 {
     char buf[200];
+    int *p = &ret;
 
     memset(buf, 0, sizeof(buf));
-    ret = read(fd, buf, sizeof(buf));
-    if (ret != 0) {
-        if (ret < 0)
+    __asm__ volatile ("");
+    {
+        register int a __asm__("r4") = fd;
+        __asm__ volatile ("");
+        *p = read(a, buf, sizeof(buf));
+    }
+    if (*p != 0) {
+        if (*p < 0)
             hb_info("could not read from medialauncher!\n");
         else
             medialauncher_event(buf, sizeof(buf));
