@@ -541,8 +541,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   holder (+12, inline dtor `if (p) delete[] p; p = 0`), the queue (+16, built from `&cb` and the count), the queue
   callback (+64, `throw()` dtor) and the mutex (+72); the body of the dtor is `Destroy()`. A dummy first virtual
   keeps the vtable out.
-  Parked in `src/io-media-nvidia/park/`: `FUN_08106f00` (`CBuffersHeap::get`, `cbuffers_heap_get.cc`): q3.3 threads
-  the constant result into the fail block where the original keeps it in r10 and tests `cmp/pz`.
+  Parked in `src/io-media-nvidia/park/`: `FUN_08106f00` (`CBuffersHeap::get`, `cbuffers_heap_get.cc`, 46 of 208): the
+  threading of the constant result into the fail block was gcse's jump bypass; the client file's inline get
+  (`cbuffers_ref_get.cc`) with the caller's success path inside `if (__builtin_expect(r >= 0, 1))` keeps the join
+  and its `cmp/pz` as the original. Left: `r` in r11 and the `this + 64` base in r10 (the original the other way
+  round), and the fill stores scheduled differently. An `int r` result variable in the inline with an asm launder
+  before its `return` gives 43 but the same swap; an expect sweep over all five tests, an r10-pinned `r` and
+  `__asm__ volatile ("")` forms don't help.
   `CBuffersFixed::get` (`FUN_08106bc0`) and `CBuffersReference::get` (`cbuffers_ref_get.cc`) match as the client
   file's inline get: `pos` stored before `size`, and `ref` cleared as `*(char **)&e->ref` so the store keeps its
   place after `x36`.

@@ -74,16 +74,16 @@ char *nv_heap_alloc(unsigned n) __asm__("FUN_0816fec0");
 static inline int cbuffers_get(CBuffersHeap *p, CBuffer **out)
 {
     CBuffer *e;
-    if (__builtin_expect(!q_get(&p->q, &e, 0), 0))
+    if (!q_get(&p->q, &e, 0))
         return 0x80000012;
     e->vt->add_ref(e);
-    e->size = p->esize;
     e->pos = e->data;
+    e->size = p->esize;
     e->len = p->esize;
     e->time = nv_time_invalid;
     e->t2 = 0;
     e->x36 = 0;
-    e->ref = 0;
+    *(char **)&e->ref = 0;
     *out = e;
     return 0;
 }
@@ -100,28 +100,28 @@ int cbuffers_heap_get(CBuffersHeap *p, CBuffer **out, unsigned n)
     p->avail -= n;
     mutex_unlock(p->lock);
     int r = cbuffers_get(p, out);
-    if (__builtin_expect(r < 0, 0)) {
-        mutex_lock(p->lock);
-        p->avail += n;
-        mutex_unlock(p->lock);
-        return r;
+    if (__builtin_expect(r >= 0, 1)) {
+        char *d;
+        if (__builtin_expect(p->use_new != 0, 1))
+            d = new (std::nothrow) char[n];
+        else
+            d = nv_heap_alloc(n);
+        if (__builtin_expect(!d, 0)) {
+            (*out)->vt->release(*out);
+            mutex_lock(p->lock);
+            p->avail += n;
+            mutex_unlock(p->lock);
+            return 0x80000010;
+        }
+        CBuffer *b = *out;
+        b->size = n;
+        b->len = n;
+        b->data = d;
+        b->pos = d;
+        return 0;
     }
-    char *d;
-    if (__builtin_expect(p->use_new != 0, 1))
-        d = new (std::nothrow) char[n];
-    else
-        d = nv_heap_alloc(n);
-    if (__builtin_expect(!d, 0)) {
-        (*out)->vt->release(*out);
-        mutex_lock(p->lock);
-        p->avail += n;
-        mutex_unlock(p->lock);
-        return 0x80000010;
-    }
-    CBuffer *b = *out;
-    b->size = n;
-    b->len = n;
-    b->data = d;
-    b->pos = d;
-    return 0;
+    mutex_lock(p->lock);
+    p->avail += n;
+    mutex_unlock(p->lock);
+    return r;
 }
