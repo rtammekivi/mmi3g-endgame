@@ -31,7 +31,7 @@ struct fsq_scope {
     fsq_scope(fsq_notify *nn, int i, int w, int start) : n(nn), what(w), id(i)
     {
         if (n && id != -1)
-            { __typeof__(n) n__c = n; n__c->Notify(id, start); }
+            { fsq_notify *p = n; p->Notify(id, start); }
     }
     ~fsq_scope()
     {
@@ -84,23 +84,21 @@ static inline void fsq_release(fsq_unk *&p)
     }
 }
 
-int fsq_obj::open(const char * const nm, int a, int b)
+int fsq_obj::open(const char *nm, int a, int b)
 {
     fsq_scope sc(notify, notify_id, 6, 3);
     if (__builtin_expect(x158 != 0, 0))
-        { return 0x80000045; }
+        return 0x80000045;
     fsq_item it;
     strcpy(it.name, nm);
     it.x100 = a;
-    { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
-    { __typeof__(it.x104) *pbv0_ = &(it.x104); *pbv0_ = b; }
+    it.x104 = b;
     if (__builtin_expect(b == -1, 0))
-        { x158 = 1; }
+        x158 = 1;
     items.push_back(it);
     switch (ctl.state) {
     case 1:
-        { register int c__ __asm__("r6") = 5; ctl.state = c__; }
-        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
+        ctl.state = 5;
         return fsq_next(this);
     case 2:
     case 3:

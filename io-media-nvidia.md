@@ -1581,14 +1581,15 @@ they wait for a separate agent with a fresh approach.
   `FUN_08152ea0` (double-precision 3x3 matrix code).
 - `nvma_cct_xy` (colour temperature to CIE xy in double) needs each branch's four constants assigned in polynomial
   order; another order adds FP register copies before the multiplies.
-- Parked in `park/`: **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10, hp9. `FUN_08153320` (`nv_pb_image.cc`: constant 1 kept in r14, `pitch`/`h` spilled, and the
+- Parked in `park/`: **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10, hp9, hp17. `FUN_08153320` (`nv_pb_image.cc`: constant 1 kept in r14, `pitch`/`h` spilled, and the
   original computes `(w + 1) & 0xfffe` at entry; locals for it, the whole last word or `pitch << 16` at the top
   and `unsigned short` `w`/`pitch` are 201-233; hp9, 102 (ld -n 10): the stack parameters `w` and `fmt` are
   modified in place (`w += 1; w &= 0xfffe;` at the top, `NV_OUT(f, fmt |= 0x33001050)`, `w <<= 16` before the last
   word), which drops their `REG_EQUIV` and gives the original's entry loads, spills and r8/r9/r12-r14; left, `fmt`
   (4 refs, priority above `i * 4`) takes r10 and `i * 4` r11, the original the other way round, and the cmd1/cmd2
   `free` temporaries sit in r7/r0 where the original has r0/r7; `fmt |= ...` in cmd1 instead swaps those two back
-  (ld -n 18) but puts the `or` in the wrong block),
+  (ld -n 18) but puts the `or` in the wrong block; hp17: `NV_START`/`NV_OUT` are xf86-video-nv's `NVDmaStart`/`NVDmaNext`
+  verbatim, and the original also ORs `0x42000` onto `0x218 + i * 4`, so the method/tag split is right),
   **Hard-parked.** Rounds b31, b34, b37, b38, b39, b40, hp1, hp11. hp11: strict aliasing (for an early `flags` read, plain, as a local after the kick or through a volatile read) changes the NV_START fifo code from the prologue on (159-180); a volatile `flags` read under `-fno-strict-aliasing` stays at 21. hp1: the original's kick address keeps r0 although `set_dst` takes r0 after the call, which fits the kick call ending a basic block at rnreg time (its chain renamed before the post-call block's); a label after the kick kept by a dead `&&label` asm changes nothing, because flow deletes the label before rnreg; the binary's per-file flag variants (`-fno-strict-aliasing`, `-fno-optimize-sibling-calls`, `-fno-regmove`, `-fno-gcse`, `-fno-cse-skip-blocks`, `-fpcc-struct-return`, no `-frename-registers`) singly and in pairs are no better (21 and 35). b40: with `ops->load` stored first after the kick and `surf`/`sync` written in place (no locals, no handle asm), sync takes r8 like the original (21, `out/wip/unpark-iom-b40/gr/best.cc`); adding `unsigned fl = ops->flags` right after the `set_dst` store and `ops->flags = fl | 1` at the end gives every post-call register of the original (35, `fl.cc`), but the kick's address chain is then renamed to r5 (r0 ticked by `set_dst` first), so neither it nor the `load` address is hoisted over the `jsr`. The original's kick address stays in r0 because it was loaded early (live over the last NV_START stores) or not renamed; a `void *ld` or function pointer local before the kick is moved back to its use by local-alloc's `update_equiv_regs` (one set, one use). `FUN_08153560` (`nv_gr_init.cc`: submit/load addresses preloaded into r13/r8 before the `FUN_081519a0` call; b31: the order bind, set_dst, load, submit, store is 21,
   every order of the five stores stays 21, an r14 pin on the base alone 24, and pins on top of the 21 don't help;
   the original's pool loads submit first; the draft in `park/` now has that order; b34: the original reads
@@ -1843,7 +1844,7 @@ they wait for a separate agent with a fresh approach.
   `nv_fs_mem.cc`) and `FsFile` (0x82b82b8, `nv_fs_file*.cc`, dtors in `nv_strm_buf_dtor.cc`) on top. The `throw(int)`
   readers each have a `cmp/eq #-1` landing pad (`__cxa_call_unexpected`); their LSDAs stay in asm through `-lsda=`.
   `FsFile`'s base init only matches with `const int order` set by a mem-initializer, `FsMem`'s only with a plain
-  assignment. Left in asm: `FsFile::Seek` 0x8182c00, the base and `FsMem` D1/D0 at 0x8183000..0x8183060, and the
+  assignment. Left in asm: the base and `FsMem` D1/D0 at 0x8183000..0x8183060, and the
   UDF catch-block users 0x81802e0, 0x8180840 and 0x8180a80 (`nv_udf_find.cc` and `nv_udf_walk.cc` match
   with `try` around the whole body, `catch (int e) { return e; }` and `__builtin_expect` on the error returns).
   catch-block user 0x8180140..0x8180a80.
@@ -1860,11 +1861,8 @@ they wait for a separate agent with a fresh approach.
   bytes, `switch (__builtin_expect(at, 3))`; case 3 loads the `&n->ext` slot twice where the original loads it once
   and crossjumps the `off` store into the shared tail; store orders, `e = &n->ext`, an `off` variable and the
   field types don't fix it).
-- Parked in `park/`: **Hard-parked.** Rounds h1, h2, h4, h8, h10. `nv_fs_file_seek.cc` (0x8182c00, `FsFile::Seek`: frame 96 vs 104; the original computes
-  `t / bs * bs` into one 8-byte slot (sp+76) and copies it to another (sp+84) used by the read, `last` and `pos`;
-  ours computes straight into one. Copy variables, an inline align helper, an inline refill, a reference to or the
-  address of `a`, direct size conversions, a signed `a`, `q = t / bs` then `a = q * bs` and a chained
-  `last = a` all lose the copy in cse/gcse; 197 of 288). Swap and flip sweeps: `nv_fs_file_seek.cc` 197 to 193.
+- `FsFile::Seek` (`nv_fs_file_seek.cc`) aligns the position as `r = t % size; a = t - r;`: the remainder's
+  `__udivdi3` and its spilled product come before `a`'s slot, which is the copy the read, `last` and `pos` use.
 - `FsFile::Advance` (`nv_fs_file_advance.cc`) needs the read count as `unsigned long`: as `unsigned` its zero store
   schedules after the `&pos` spill's offset load.
 
@@ -1907,15 +1905,7 @@ they wait for a separate agent with a fresh approach.
 - `CNvAtapiQnx` Open/Close only match as member functions, the ctors and dtors only as the real hierarchy
   (`INvAtapi`, `INvRefCountImpl : virtual INvRefCount`); `AddRef`
   declared before the destructor keeps the vtable, VTT and the `INvRefCountImpl` linkonce dtors (and their LSDAs)
-  out. Parked in `park/`: **Hard-parked.** Rounds h4, h6, h7, h8, h10, hp13. `nvti_atapi_command.cc` (`FUN_0817ca80`, devctlv CAM pass-through:
-  the original shares sp+64 for the iov array and `sense[12]`; hp13: QNX's `SETIOV(&iov[n], addr, len)` (base before
-  len) gives that sp+64 base and the original's iov store order, 119 to 81; with the old pins dropped (`cdb` r11, `"+r"
-  (m)`, the `parts` use and two `"=z"`) and `sense_len = 18` after `sense_ptr`, 52. Left: the memcpy block's
-  schedule (ours keeps the iov `52` in r8 across the call; the original loads it after into r0 and 18 into r8), and in
-  the failure path the trace object and `nv_trace_print` addresses in r14/r13 against r13/r14 (the original hoists
-  the object load above the `Check` call). The matched siblings' getter (`t` inside the `if`, as in
-  `nvti_atapi_open.cc`) gives the original's fresh return-value loads and guard register but is 62, the same in
-  that TU (Command's original TU) and over every store order), **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nvti_atapi_wakeup.cc` (`FUN_0817d260`, same shape;
+  out. Command is in `nvti_atapi_open.cc` (its unit), with the trace getter's guard test unexpected. Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nvti_atapi_wakeup.cc` (`FUN_0817d260`, same shape;
   declaring `cpt = {0}, sense[18], iov[3], r` in that order gives the 100-byte frame (cpt 0, sense 52, iov 72, r 96);
   left: the original addresses iov through an sp+64 base not shared with the devctlv argument and zeroes with two
   registers, r8 and r14). `FUN_0817d440` (sense analysis, 818 lines) is untried.
@@ -2124,10 +2114,9 @@ they wait for a separate agent with a fresh approach.
   `nv_cdda_demux_set_pos.cc` (0x81a3ae0): `this` stays in r14 and `seek` is spilled once the test is
   `__builtin_expect(seek, 1) && end` (block frequencies weigh global allocation); `p = (unsigned)(s * 4)` keeps the
   64-bit copy of `s`, and `flush` returns `int`.
-- Parked in `park/`: **Hard-parked.** Rounds h1, h2, h4, h6, h7, h8, h10. `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
-  with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
-  `*const` parameters, a free function, `insert(end(), it)`, case order, an `int *` to `x158`
-  and the usual `-fno-*` flags don't help; 193 of 496).
+- `nv_cmdq_open.cc` (SjLj 0x81a1440) keeps the scope guard's start notification through a local copy of `n`
+  (`fsq_notify *p = n; p->Notify(id, start);`) and a plain `const char *` name: a `*const` one moves its
+  parameter spill in the function-context stores.
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
@@ -2357,7 +2346,7 @@ they wait for a separate agent with a fresh approach.
   the `int` loads above the `long` stores. The statement orders inside the field-init blocks came from a
   permutation sweep. `gc_dpb_full`, `picnum` and `sliding` are `throw()` (no call-site store in front). Both LSDAs
   end unaligned (`-nopad`).
-- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8. `park/nv_h264_mb_motion.cc` (`FUN_081e24e0`, per-partition motion: skip, direct or the two lists with
+- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, hp17. `park/nv_h264_mb_motion.cc` (`FUN_081e24e0`, per-partition motion: skip, direct or the two lists with
   `pred_mv` plus mvd, then the MBAFF fix-up and the store into the macroblock): block order, calls and size match
   (288 of 464 halfwords; the size came from writing the `field` arm of the fix-up first). The original keeps `c` in
   r13 and `part` in r14, loads the `part_pred` address at each call and computes `c + 0x23c` twice (r11 hoisted out
@@ -2365,7 +2354,10 @@ they wait for a separate agent with a fresh approach.
   `part` spilled. `b` per iteration or outside the loop, `-fno-function-cse`, the `-fno-*` flags and
   `__builtin_expect` per condition don't change it. h4: `mv` laundered at entry (`__asm__ ("" : "+r" (mv));`)
   167; the original spills `sub` and `mv` at entry and keeps `c`, ours still spills `c` and keeps the `part_pred`
-  address in r12; a `goto` list loop (no loop.c hoisting) is 210.
+  address in r12; a `goto` list loop (no loop.c hoisting) is 210. hp17: the hoisted address is `gm_pred_mv`'s: loop.c moves it
+  (life 5, `savings * lifetime * threshold` over the loop's 127 insns) and leaves both `part_pred` loads; the
+  original also shares one `sub_pred` address register across its two calls, so its loop is larger or the
+  `pred_mv` call's argument setup shorter than ours; without the asm lines and expects it is 267.
 - Intra 4x4 and 8x8 mode loops (0x81e0a00, 0x81e1720 matched): a `b = &c->b` local stops loop strength reduction of
   the table pointers, so write `c->b.x` everywhere. The neighbour check matched only as a macro that assigns the
   caller's variable (an inline function's return value got its own register). The DC fallback's `movt; xor` and `movt;
@@ -2568,11 +2560,14 @@ they wait for a separate agent with a fresh approach.
 - Parked in `park/`:
   **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros),
-  **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10. `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
+  **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10, hp17. `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
   `unsigned char : 1` bitfield, read as a byte off the `t + 0x9fc` base (`add #60; mov.b`) as in the original; left,
   the original zero-extends the `a74 && bac` flag (`extu.b`) before the bit-7 insert, with an 8-byte frame; ours
   drops the `extu.b` and spills once more (12). `bool`/`int`/`char` temporaries, an `if` setting it, `? 1 : 0`, a
-  direct bitfield store, `bool`/`unsigned char` bitfields and an `int` field at 0xa38 don't help). pic_timing, spare_pic and the VUI slot-0 copy are left in asm.
+  direct bitfield store, `bool`/`unsigned char` bitfields and an `int` field at 0xa38 don't help). hp17: the flag set as a `QImode` local in both arms (`unsigned char p; if (a74 && bac) p = 1; else p = 0;`,
+  `p = 0; if (...) p = 1;`, nested `if`s) and a `bool` still lose the `extu.b` (135-138); the loop copies in
+  the original's store order (comp_present, num_intervals, num_values) are 136. pic_timing, spare_pic and the VUI
+  slot-0 copy are left in asm.
 
 ## DVD file names and SPU entries (0x825a000 on)
 
@@ -3054,10 +3049,13 @@ they wait for a separate agent with a fresh approach.
 - `nv_conn_link_call.cc` inlines `static inline` copies of attach and send; its send tests
   `gw_failed(wait_write(...))` where the out-of-line send in `nv_conn_link.cc` needs `< 0` (each form puts the
   other's failure block on the wrong side), and the first send's result is only tested, not kept in `err`.
-- Parked in `park/`: **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10. `nv_ustr_lookup_vec.cc` (0x8238aa0, 167 of 752:
+- Parked in `park/`: **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10, hp17. `nv_ustr_lookup_vec.cc` (0x8238aa0, 167 of 752:
   all three parameters `T *const` fix the prologue store order; left, the inlined string destructor after the
   `gx_fallback` return renames one step up from its first chain on (the `__gthread_active_p` flag in r6/r7/r11
-  where the original has r5/r6/r7), every earlier pick matching, and `void`/`int` callee returns don't help).
+  where the original has r5/r6/r7), every earlier pick matching, and `void`/`int` callee returns don't help). hp17: the first difference is the `gx_fallback` result's frame
+  store, which the original schedules after the string pointer load (`mov.l @r8+,r12`) and ours right after the
+  call, so `&s` goes through r0 in ours; the header's real `__gthread_active_p` and a `void *const` local
+  stand-in are the same 167, and dropping the `*const` and expects is worse.
   Virtual-base ctors/dtors and ~1100-line methods are left in asm.
 - **Hard-parked.** Rounds h2, h4, h12, h13, hp12. Parked `park/nv_netdir_enum.cc` (0x8237500, the network `EnumDirectory(path, NvEnumRequest &, vector<NvEnumResult>
   &)` batch loop that recursive 0x8238200 calls; 402 of 1664 halfwords, same size). Found: `NV_SUCCEEDED` as an
@@ -3408,12 +3406,15 @@ they wait for a separate agent with a fresh approach.
   it), keeps the clip results in registers where the original spills `ia`, and the memset address takes r11 (r10).
   `-fno-gcse` and `-fno-loop-optimize` lower the size but break the loop hoisting; the clip as an if-chain folds
   to the same code as the ternary. Swap and flip sweeps: `nv_h264_dblk_bs.cc` 1762 to 1744.
-- Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_spu_render_rle.cc` (0x81f0260, 2-bit SPU RLE decoder into the interlaced bitmap): 298 of 432
+- Parked **Hard-parked.** Rounds h2, h4, h8, hp17. `park/nv_spu_render_rle.cc` (0x81f0260, 2-bit SPU RLE decoder into the interlaced bitmap): 298 of 432
   halfwords, flow, frame and slot order match (`pos` is `int`, the rest of the counters `unsigned short`). Left: the
   original gives the colour `c` r11 and keeps the byte index `o` in r7 with a caller-save around the `memset`; ours
   gives `o` r14 and spills `c`, which shifts every register after. Ruled out: `c` as `int`/`unsigned char`,
   declaration order and placement, statement order in the code split, `&&` operand order, a `run >> 2` local.
-  Swap and flip sweeps: `nv_spu_render_rle.cc` 262 to 258.
+  Swap and flip sweeps: `nv_spu_render_rle.cc` 262 to 258. hp17: the original holds `n` in r14 and `x` in r10
+  from the entry (ours r11/r14); without the `bits` launder and the expect it is 295 (253 with them). Swap and
+  move sweeps from there (declarations `x`, `w`, `row` moved down) reach 239, the draft now; the launder or the
+  expect on top of it are 243-282.
 - Parked **Hard-parked.** Rounds h2, h4, h8. `park/nv_h264_dblk_filter_mbaff.cc` (0x81ed680, the MBAFF twin of `nv_h264_dblk_filter_mb.cc`): six
   sections like 0x81ecee0, each with a mixed-edge part first (left edge: `e[(k & mask) == 0]` per row with
   alpha/beta from two 4-entry `int` arrays at sp0/sp16, swapped for chroma; top edge: `n` over both fields with

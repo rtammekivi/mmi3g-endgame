@@ -1494,6 +1494,7 @@
 08182a00 src/io-media-nvidia/nv_strm_buf_dtor.cc
 08182ac0 src/io-media-nvidia/nv_fs_file_set.cc
 08182bc0 src/io-media-nvidia/nv_bitpos.cc
+08182c00 src/io-media-nvidia/nv_fs_file_seek.cc
 08182e60 src/io-media-nvidia/nv_fs_file_word.cc
 08182ea0 src/io-media-nvidia/nv_fs_file_advance.cc
 08183080 src/io-media-nvidia/nv_netfile_parse_path.cc .gcc_except_table=0837cccc
@@ -1596,6 +1597,7 @@
 081a0fe0 src/io-media-nvidia/nv_cmdq_start.cc .gcc_except_table=0837d388
 081a11a0 src/io-media-nvidia/nv_cmdq_reset.cc .gcc_except_table=0837d38e
 081a12e0 src/io-media-nvidia/nv_cmdq_stop.cc .gcc_except_table=0837d394
+081a1440 src/io-media-nvidia/nv_cmdq_open.cc .gcc_except_table=0837d39a
 081a1820 src/io-media-nvidia/nv_cmdq_next.cc
 081a1980 src/io-media-nvidia/nv_cmdq_play.cc .gcc_except_table=0837d3a0
 081a1f80 src/io-media-nvidia/nv_cmdq_read.cc .gcc_except_table=0837d3a6

@@ -227,6 +227,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   struct whose slot sits after a spilled parameter's is a register pseudo that reload spilled; a field at a nonzero
   offset read through a pointer (`c->status` after inlining `f(&c)`) forces it into an ADDRESSOF slot instead.
   Two spilled pointer parameters at one `rB + K` base are not a struct: pass `&p, &status` to two parameters.
+  A spilled 64-bit value copied from one slot into a later one (an SjLj function spills everything) is a variable
+  declared after the expression it copies: `a = t / bs * bs` declares `a` first, so its slot comes first and the
+  product goes straight into it; `r = t % size; a = t - r;` makes `__udivdi3`'s zero-extended divisor, the product
+  and then `a` (io-media-nvidia `FsFile::Seek`, five rounds of copy shapes, 138 to 0 with the stores after the read
+  in the original's order).
 - **A spilled frame address stored twice** (the constant, then after `add r14` the sum, where the original adds in
   a scratch register and stores once): `f(..., &p)` gives the inline's parameter two sets and regmove ties the
   constant to it. An assignment to an outer local inside one argument (`f(d, ch, &p, ps = &status)`) gives both
@@ -3176,7 +3181,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   stores the lengths first): QNX's `SETIOV(&iov[n], addr, len)` macro, `((iov)->iov_base = (void *)(addr),
   (iov)->iov_len = (len))`. Each store's address then stays a frame offset that the SH legitimiser splits into a
   64-aligned base and a displacement, and cse shares that base with other locals near it (`sense[12]`).
-  io-media-nvidia `nvti_atapi_command.cc`: 119 to 81 halfwords, 52 with the pins the old shape had needed dropped.
+  io-media-nvidia `nvti_atapi_command.cc`: 119 to 81 halfwords, 52 with the pins the old shape had needed dropped
+  (matched as CNvAtapiQnx Command in `nvti_atapi_open.cc`, below).
 - **An indexed load with the index in r0** (`shll2 r0; mov.l @(8,r5),r7; mov.l @(r0,r7),r4`) where ours loads the
   base into r0 or adds the two (`add r5,r4; mov.l @r4`): regclass gives the index operand `R0_REGS` only when the
   other operand is marked as a pointer. Read the array pointer into a pointer local first (`T **pids = m_pids; if
@@ -3190,6 +3196,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   branches to a `bra` trampoline: our copy of the tail's two statements crossjumps into the real tail only partly,
   because reload gave the copies other registers. Write the arm as `goto next;` to a label before the one tail
   (`nv_ts_parser_input.cc`, 349 to 319 ld.py lines with the pointer local above).
+- **A trace getter that is a function-local static**: a guard byte tested, an object's fields stored, `guard = 1`
+  and `atexit(<unit's __tcf>)` is what g++ emits for `static T t;` inside an inline getter, with no expect on the
+  guard test (g++ 3.3 adds none). Write it as the plain test, the stores through a pointer declared inside the
+  `if` and the address taken again for the return: an `__builtin_expect(guard == 0, 0)` the drafts carried moves
+  block frequencies and with them the register priorities of the guard, object and print-call pseudos (the print
+  address in r13 against r14, the object hoisted over the wrong call). io-media-nvidia CNvAtapiQnx Command went
+  52 to 29 that way (a real `static nv_trace t;` with a constructor gives the same code); its matched siblings did
+  not care, so check the expect against every function of the unit that inlines the getter.
+  The rest was regrename order: the memcpy address renamed into r10 because the `18` chain took r7 first, fixed by
+  setting `parts = 3` (in r7 up to devctlv) before the `SETIOV` stores so r7 is busy for them (29 to 7), and three
+  stores before the memcpy written in the order the original's registers give for the reverse closing order (7 to 0).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
@@ -3224,7 +3241,16 @@ registers the original function uses. The register name mostly steers allocation
 41-150 io-media-nvidia drafts with plateau steps they took 49 to 19, 78 to 29, 59 to 36 and 86 to 40.
 Each kept asm use, pin or `"+m"` laundering was the best choice when it was added, not necessarily after later
 changes: once a draft is close, retry dropping each one (`nv_h264_cabac_resid8.cc`: replacing a `"+m"`-laundered
-then r9-pinned `s` with a plain local went from 19 to 0). Keep statement swaps away from lines with `++`/`--`: two
+then r9-pinned `s` with a plain local went from 19 to 0). Drop them all at once too, and every `*const` a
+parameter sweep added: single drops each cost a little when the pins hold each other up. io-media-nvidia
+`nv_cmdq_open.cc` went 164 to 19 with all its pins and `"=z"` dummies dropped (the two `__builtin_expect`s kept) and
+to 0 with the `*const` dropped from its string parameter, after seven rounds of sweeps on top of them.
+`out/wip/unpark-hp17/jsweep.py` scores every subset of up to two drops and of all but up to two.
+A swap sweep on the stripped draft can then pass the original, and moves of a declaration further than one line
+(`out/wip/unpark-hp17/swsweep.py` with `MOVE=1`) find what adjacent swaps can't: `nv_spu_render_rle.cc` went 253
+with its launder and expect, 295 stripped, 239 with three declarations moved down; the launder and expect re-added
+on top were worse.
+Keep statement swaps away from lines with `++`/`--`: two
 `*q++` declarations swap the bytes they read and still lower a count.
 A `-fno-*` flag an earlier flag sweep left in a draft can block the shape a later structural change needs: after
 any source sweep, drop each extra flag once more. Without `-fno-strict-aliasing` a vptr load can move above a store
