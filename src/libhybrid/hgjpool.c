@@ -25,7 +25,7 @@ static __inline__ int hgIsNull(void *p)
     return p == 0;
 }
 
-void hgPoolInit(HGPool *h)
+void hgHeapClear(HGPool *h)
 {
     int n = sizeof(HGPool);
 
@@ -34,7 +34,7 @@ void hgPoolInit(HGPool *h)
     h->unk20 = n;
 }
 
-HGPool *hgPoolCreate(void *(*alloc)(int), void *a, void (*free)(void *))
+HGPool *hgHeapCreate(void *(*alloc)(int), void *a, void (*free)(void *))
 {
     HGPool *h;
 
@@ -43,14 +43,14 @@ HGPool *hgPoolCreate(void *(*alloc)(int), void *a, void (*free)(void *))
     h = alloc(sizeof(HGPool));
     if (h == 0)
         return 0;
-    hgPoolInit(h);
+    hgHeapClear(h);
     h->alloc = alloc;
     h->unk04 = a;
     h->free = free;
     return h;
 }
 
-int hgPoolDestroy(HGPool *h)
+int hgHeapDestroy(HGPool *h)
 {
     HGPoolNode *n = h->nodes;
     int r = h->size != sizeof(HGPool);
