@@ -87,10 +87,17 @@ void gf_render_ent(gf_r *r, gf_ent *e)
     (*(__typeof__(r->w) *)((char *)r + k_o)) = 720;
     }
     *(enum E10a *)&(r->used[r->last]) = (enum E10a)(1);
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
     { register int k_o __asm__("r1") = (int)&((__typeof__(*r) *)0)->h;
-    (*(__typeof__(r->h) *)((char *)r + k_o)) = 576;
+    { register int k_o __asm__("r6") = (int)&((__typeof__(*r) *)0)->h;
+    { register int k_o __asm__("r1") = (int)&((__typeof__(*r) *)0)->h;
+    (*(__typeof__((*(__typeof__((*(__typeof__(r->h) *)((char *)r + k_o))) *)((char *)r + k_o))) *)((char *)r + k_o)) = 576;
+    { int z_; __asm__ volatile ("" : "=z" (z_)); }
+    }
+    }
     }
     r->stride = 720;
+    __asm__ volatile ("" : : "r" (r));
     if (s->mode & 16)
         { r->stride = 1440; }
     else if (s->mode & 40)

@@ -182,11 +182,7 @@ int CNvMpegPsParser::GetBuffer(int i, unsigned n, int *ok)
         b->busy = 0;
         cur = c;
         cur_data = c->mem;
-        { register int k_o __asm__("r1") = (int)&((__typeof__(*c) *)0)->size;
-        { register __typeof__(c) c_h __asm__("r1") = c;
-        cur_end = c_h->mem + (*(__typeof__(c_h->size) *)((char *)c + k_o));
-        }
-        }
+        cur_end = c->mem + c->size;
     }
     *ok = b->data != 0;
     return 0;

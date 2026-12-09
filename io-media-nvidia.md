@@ -145,6 +145,17 @@ and an `if` arm moved behind a label after the function's `return` (`goto`); it 
 another pinned local holds. Two plateau runs over the 42 closest drafts moved `nv_ps_parser.cc` 34 to 33,
 `nv_seg_range.cc` 45 to 40, `mp4_stream_info.cc` 39 to 27, `nv_spu_render_ent.cc` 34 to 33 (packed enum on the
 `used` store) and `dsp_ti_read.cc` to 34/44.
+m11 (`out/wip/unpark-iom-m11/`: `mut11.py`, `sw11.py`) adds merged-`||` failure tests, loop rotation and
+unrotation, `||` splits and `else if` swaps to m10's sweep; over the 40 closest drafts it found nothing. Hand
+rewrites from the regrename dump moved `nv_seg_range.cc` 40 to 19, `nv_ats_speed.cc` 41 to 9, `nv_dev_fwd27.cc`
+59 to 26, `nv_dev_fwd29.cc` 70 to 34 and `nv_spu_render_ent.cc` 33 to 32, all without nothrow or shared pins.
+`nv_ps_parser.cc`'s 33 had pins computing `c + c` in r1; the honest draft is 34. `nvma_open.cc` 17 (the heads arm
+after the copy keeps allocation only as `goto alloc` and reschedules the copy, 65; moved arms 118-120),
+`nvma_ring_term.cc` 23 (goto, expect and next forms 99), `mp4_stream_info.cc` 27 (case orders 50-84),
+`nv_gdc_mem.cc` 29 (a `size` local for the zero stores 32-38; the original keeps size 0 in r10 through cse),
+`nvma_rm_sync.cc` 37 (the original holds `d` in r10 and 2 in r8 and rematerialises 1; cse follow-jumps keeps 1 in
+ours) and `nv_crc_init.cc` 38 (the original copies the mask r9 to r8 and loads 0xff into r9; local mask forms
+47-50) did not move.
 
 ## Code shared with other binaries
 
@@ -1602,9 +1613,7 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   calls `nv_mode_update` with `jsr` (no sibcall), stores `rate` before it and again in the slot, saves only r8/fr12
   and places the `0xc001` arm last; the test without expect 135, `-fno-optimize-sibling-calls` 145; m5:
   `m->rate = rate; nv_mode_update(m); m->rate = rate;` gives the `jsr` shape at 256 bytes against 224, with `m`
-  copied to r9 where the original keeps it in r6, `t` in r5 and `n` in r8), `FUN_0815e600` (`nvma_vmix_hw_init.cc`: store schedule around the kick),
-  `FUN_0815e880` (`nvma_ring_wait.cc`: swapped callee-saved registers. Reserve: the cached end reloaded after the
-  buffer store, as Ghidra shows it, gives 59, `n`/0x2fc stay swapped in r9/r10). `nvma_ring_wait_fence.cc` returns
+  copied to r9 where the original keeps it in r6, `t` in r5 and `n` in r8), `FUN_0815e600` (`nvma_vmix_hw_init.cc`: store schedule around the kick). `nvma_ring_wait_fence.cc` returns
   early under `__builtin_expect(..., 1)` and loops `while ((r->fence = r->dev->hw.fence + r->fence_base) < target)`:
   the assignment in the loop test hoists 0x33c and the ops address above the first test.
 
@@ -2155,7 +2164,7 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
 - `nv_h264_slice_mbinit.cc` (0x81d7780): the `mov r3,r7` before the mbaff test is a `dm = &x->dim` local
   assigned after the flag load and used only by the MBAFF loop, with `-fno-gcse` (cprop would merge the copy).
 - Parked in `park/`: `nv_h264_cavlc_vlc.cc` (0x81d5b60..0x81d6020: loop counter r2 vs r3; with the tables' `-O3 -fno-gcse` 0x81d5ec0
-  is closer, a 12-byte frame against 8; separate `k`/`end` locals and its own loop variable leave it at 51),
+  is closer, a 12-byte frame against 8; separate `k`/`end` locals and its own loop variable leave it at 51; m11: without the r7 pin on `k_1` 0x81d5ec0 is 42),
   `nv_h264_cabac_coef.cc` (`FUN_081d6fc0`:
   `lvl` kept on the stack in the original), `nv_h264_mb_nbr_frame.cc` (`FUN_081d78e0`: register allocation).
   `nv_h264_cabac_residual.cc` (`FUN_081d6740`, CABAC residual dispatch, 275 of 480 with `-fno-gcse`: prologue
@@ -3055,7 +3064,9 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   blocks only, so the original's later call block is probably entered from a join that ours lacks;
   `-fno-regmove`, `-fcse-skip-blocks`, `-fno-thread-jumps`, `-fno-loop-optimize` change nothing; m8: the last two tests as nested `if`s, as a separate `if` after the
   `pgc_ok` arm, or with a `goto` to the shared `Look` tail stay 41, the inverted `pgc_ok` test is 177; m9: `throw()` on
-  each callee, a hard-register `gp_stream_mode` address at each call and the plateau sweep stay 41). The file-stream parser
+  each callee, a hard-register `gp_stream_mode` address at each call and the plateau sweep stay 41; m11: the later
+  arms nested in the negated `gp_stream_mode` test with a `"+r"` laundered `cur` are 9, left the tail `Look` address
+  in r12 vs r14 and the Seek block's three call addresses). The file-stream parser
   0x8217700 is left in asm.
 - `nv_ats_obj_dtor.cc`: the inline D1/D0 and their thunks (0x8216bc0..0x8216e80) of a four-base class whose last
   base has an out-of-line destructor. Its vtable group fixes the base layout: primary slots 36, the second base 33
@@ -3158,7 +3169,9 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   inline `clear()` or `seg.` accesses don't give),
   `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5; the original loads the `0x8000000a` result into r0 before the
   first test; separate if-returns 65, a shared `goto fail` 49; m3: Ghidra's shape, one `e` out-parameter for both
-  arms and `data` read into a local are 66-99 after a swap and flag sweep). 22 SjLj
+  arms and `data` read into a local are 66-99 after a swap and flag sweep; m11: an expected `c == 0` return split
+  off the `||` is 19, left `c` in r3 vs r7 and `count` in r7 vs r3 from global allocation; a `cnt` local is 66-97,
+  a pin on `c` breaks cse, the store swap is 30). 22 SjLj
   functions are left in asm.
 - The IFO/BUP loaders 0x81fee40..0x81ffb20 load a file named by `FUN_0825ac00`/`FUN_0825acc0` (28-byte name object,
   `str()` is `FUN_0825ad80`) in `try`/`catch (int e) { ret = e; }`; `nv_navctx_sappt_load.cc` (0x81ff9c0) retries

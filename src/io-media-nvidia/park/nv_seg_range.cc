@@ -28,9 +28,11 @@ struct gi_tab {
 
 int gi_tab::range(unsigned int n, int *addr, int *len)
 {
-    if (!valid(n))
-        { return 0x8000000a; }
     int c = cur;
+    if (__builtin_expect(c == 0, 0))
+        return 0x8000000a;
+    if (n == 0 || n > ent[c].count)
+        return 0x8000000a;
     unsigned int k = ent[c].base + n - 2;
     if (k > 0x643)
         { return 0x8000000a; }

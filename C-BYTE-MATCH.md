@@ -1894,6 +1894,26 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   expect the same `||` chain lays the arm out inline (78). Tests with work between them merge through a comma
   expression: `NV_FAILED(err) || (unsigned)(b = r->buf, b->x16 = b->x8, err = write(...)) >> 31` took
   `nvdec_base2_close.cc` from 9 to 3, where 915 `if (0)` placements of its error tails had not.
+- **Split an `||` when only its first test speculates the result**: a return constant loaded into r0 before the
+  first test, with the later tests branching to a block that loads it again, is the first test on its own and
+  expected false: `if (__builtin_expect(c == 0, 0)) return K; if (n == 0 || n > cnt) return K;`. The first
+  return block has one predecessor, so if-conversion moves its `r0 = K` above the branch; the `||` arm has two and
+  keeps its load. The three tests in one `||` (or two plain `if`s, whose return blocks merge) are 40-60 against 19
+  (io-media-nvidia `nv_seg_range.cc`).
+- **Same call sequence in two `else if` arms, renamed in each other's registers**: move the later arms inside the
+  negated earlier test so they come first in insn order, tests unchanged: `else if (!a) { A } else if (b) { B }
+  else if (c) { C }` as `else if (a) { if (b) { B } else if (c) { C } } else { A }`. A `"+r"` laundering of the
+  call result the change pushed into another callee-saved register then restored the allocation
+  (io-media-nvidia `nv_ats_speed.cc`, 41 to 9).
+- **Inner loops loop.c must not see**: an inner `for (;;) { if (x) break; ... }` that loop.c optimizes gets its own
+  preheader copy of a constant the outer loop also hoists (an `add #0x2fc` offset), and the outer copy loses the
+  uses that set its allocation priority: two callee-saved registers swap. Inner loops written `l: if (!x) { ...;
+  goto l; }` have no loop notes, keep the constant per iteration (`mov.l #0x10000000` inside the body) and use the
+  one hoisted register. In the same function `max = r->max = expr;` gave the load into r0 copied to `max`, `int
+  next = put + 1; r->put = next; put = next;` the `mov; add #1; ...; mov` back, `cur` read into a local before
+  `max` the original's load order, and one `left` reused for `end - put` and later `max - put` the shared register
+  two locals did not get (io-media-nvidia `nvma_ring_reserve.cc`, from the draft's 39 with pins and asm uses
+  to 0 with none).
 - **Conditional branch onto another `bt`/`bf`**: a `bf` whose target is the second test's `bt` (a label between a
   compare and its jump, T coming from two paths) is a crossjump: `flow_find_cross_jump` counts a matching
   conditional jump as an insn, so two blocks ending in the same jump with the same successors merge on the jump
