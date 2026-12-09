@@ -5779,6 +5779,7 @@
 0820edc8 src/PSSBSSProcess/obsrv_setPath.c
 0820ee6c src/PSSBSSProcess/obsrv_disconnect.c
 0820ef80 src/PSSBSSProcess/obsrv_create.c
+0820f0f4 src/PSSBSSProcess/obsrv_event.c
 0820f7c0 src/PSSBSSProcess/obsrv_pullEntry.c
 0820f934 src/PSSBSSProcess/obsrv_pullPhonebook.c
 0820fa40 src/PSSBSSProcess/obsrv_pullList.c

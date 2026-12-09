@@ -595,6 +595,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   same label keeps loop.c from moving an in-loop `*done = 1; goto out;` block out (the backward scan stops at it),
   but loop.c then hoists the block's constant. tti_canon's remaining permutation was priority: three `"r" (nbytes)`
   uses and one of `cbp` at the exit (`.lreg` refs over length) put nbytes before dev and cbp before `lk`.
+  This is 2.95 only: 3.4's first jump pass deletes the asm and turns the label into a NOTE_INSN_DELETED_LABEL
+  before cse runs, so the block does not end there (sChat_Run, obex_srvAddHeader).
 - **Identical call tails kept apart (2.95 jump2)**: jump2 merges two jumps to one label when at least two insns
   before them match, but the backward scan of the jump being processed stops at a label. So `call(); L: return
   0;`, where L is also reached by a branch, keeps the call: each `if` arm ending in its own `return 0;` after its
@@ -608,6 +610,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `if`/`else if` places the second test after the first arm; `switch (d[i]) { case 8: ...; break; case 9: ...;
   break; }` gives the original's compare-both-then-branch order and its loop registers (obsrv_event, 59 to 35).
   Assigning inside the test, `x == (len = y)`, makes `len` the canonical copy for cse instead of `x`.
+- **A compared value extended into a scratch register and copied after the branch** (`extu.w r1,r1; cmp/eq r2,r1;
+  bf; mov r1,r12`, where ours extends straight into a long-lived variable's register): the value is a short-lived
+  hard-register local of the scratch register, with the other operand read first in a comma expression, `(b = ev->len2,
+  a = ev->len, a == b)` with `register unsigned a __asm__("r1")`; the inline taking `a` gets its own copy. A plain
+  local or either compare order loads the operands the other way round (obsrv_event).
+- **A view pointer built from the store's address register** (`add #64,r1; mov.l r2,@(60,r1); mov r1,r3; add
+  #60,r3`, ours `p + 124` before the store): store through the object, then set the view and store the same value
+  again through it, `p->code = 15; r = (struct res *)&p->code; r->code = 15;`. cse builds `r` from the address
+  of the first store and deletes the second (obsrv_event).
 - **Loop weight in global-alloc priority (2.95)**: the ref counts global alloc sorts by are recomputed after sched1,
   weighted by the loop notes around each insn (an insn sched1 moves past a loop note changes weight), so anything
   inside N nested `do { } while (0)` blocks gets weight `N + 1`: wrapping a single isolated assignment (`i = 27;`) or
@@ -653,6 +664,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   for the compares and a later `mov.b` reload for `*last = ...` is no local at all: `switch (p[i])` with `*last =
   p[i];` keeps the byte a QImode temporary. A `char c = p[i];` local is promoted to SImode and spills to a word
   slot that it shares with other pseudos spilled from the same hard register (PDI_ParseLines `NextParam`).
+- **Case that stores its own switch value**: `extu.b r1,r0` before the compares and a case storing `mov.b r0,@rN`
+  (no `mov #k`) is `unsigned char c = *fmt; switch (c)` with that case writing `c`, not the literal; `*fmt` there
+  reloads through the pointer (StarRec_utf8vsnprintf, `case '%': *buf++ = c;`).
+- **Sign test before a divide, two remainder copies**: `cmp/pz; bt` ahead of the `dmuls` by 0x66666667, each arm
+  computing its own remainder (`q * 10 - t` and `t - q * 10`) and the table load, is `if (t < 0) *p = d[-(t % 10)];
+  else *p = d[t % 10]; p--;`. The ternary in the index (`d[t < 0 ? -(t % 10) : t % 10]`) or around the loads
+  (`?:`, a block-local `ch`) changes the allocation of the whole helper (StarRec_utf8vsnprintf, 47 to 24).
 - **Dead register sets kept**: a variable the original sets in two arms and never reads (`mov #1,r4` in one case,
   `mov #0,r4` in another) survives a test whose arms are identical: `if (cr == 1) { lines++; cr = 0; } else {
   lines++; cr = 0; }`. Flow sees `cr` read, and flow2's crossjump merges the arms and drops the test after
@@ -2042,7 +2060,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   order or earlier-pick difference) or not renamed. A chain the original never renamed although ours does can sit
   in a store that crossjumping (flow2, before regrename) shared between two arms: that store is its own block, so
   its registers are the pre-rename ones and both arms must agree on them before regrename
-  (io-media-nvidia `nv_vplay_span.cc`, still parked).
+  (io-media-nvidia `nv_vplay_span.cc`, still parked). Give both arms the same pinned locals for the store,
+  `register T s __asm__("r1") = ...; register T *p __asm__("r0") = end; __asm__("" : "+r" (s)); *p = s;`: without
+  the asm, cse and combine put the value back in its pseudo and the pin is gone. Any other value the original keeps
+  in its pre-rename register can be held the same way (an asm-used pinned local is never renamed), which also
+  takes it out of the tick order (44 to 8 there). When a chain the final code doesn't show (a reload copy that
+  the copy propagation after regrename deletes) leaves the ticks wrong for a later block, pin that block's values
+  to the original's registers the same way (to 2 there). The cost: sched2 issues each such asm in a slot of its
+  own (SH-4 issues two insns a cycle), which can push a neighbour one slot later.
   The same rotation took `nv_ps_stream_mpeg1_header.cc`'s `for (;;)` stuffing loop with a `break` from 165 to
   93, and a long plateau walk from there (two `__builtin_expect`s dropped, 38) and `if (ok) x = off; else x = 0;`
   for `x = ok ? off : 0` matched it. Two details of GCC 3.3's regrename.c for such replays: `do_replace` leaves the REG_DEAD notes naming the
