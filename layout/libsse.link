@@ -109,6 +109,7 @@ object clear_pair .text 00027bf4 00027c54
 object field_ptr_9c .text 00028b44 00028b74
 object release_slots .text 00028f34 00028fdc
 object clamp_adapt .text 00028fdc 0002907c
+object init_adapt .text 0002907c 00029140
 object field_ptr_190 .text 0002a170 0002a1a0
 object export_shorts .text 0002a1a0 0002a294
 object field_ptr_5c .text 0002a420 0002a44c
