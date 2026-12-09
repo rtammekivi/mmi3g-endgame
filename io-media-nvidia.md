@@ -798,7 +798,7 @@ they wait for a separate agent with a fresh approach.
   AVI parse/index (`nv_dmx_parse.cc`, `nv_dmx_idx_*.cc`): ctl 0x46c, need 0x470, state 0x474, rate 0x48c, dur 0x49c,
   idx 0x93c (20-byte entries), per-stream lists 0x958-0x978; the ctl-seek helper is a `static inline` per file. The
   need inline (`nv_dmx_parse_hdr.cc`) tests `r == 1` after the `if (c)` call, outside it. Parked in
-  `src/io-media-nvidia/park/`: **Hard-parked.** Rounds b28, b34, b38, b40, hp3, hp14, hp22. hp22: hp18's flag sweep (draft, asm-free and expect-free) and a virtual base on `NvDmxCtl`/`NvDemux` pads (35-75) move nothing; no twin above 0.30. hp14: the draft with `i[0] < d->cnt[0]` (cmp/hs) and the `k` asm uses is 46: the init loop then differs only in `k` (r2) and the `16 + 8k` address (r10) swapped against the original's r10/r2, plus the first store's slot in the schedule. `FUN_081144a0` (`nv_dmx_idx_merge.cc`, 36 with an asm use of `k`): the merge loop's test is `i[1] <
+  `src/io-media-nvidia/park/`: **Hard-parked.** Rounds b28, b34, b38, b40, hp3, hp14, hp22, hp27. hp22: hp18's flag sweep (draft, asm-free and expect-free) and a virtual base on `NvDmxCtl`/`NvDemux` pads (35-75) move nothing; no twin above 0.30. hp14: the draft with `i[0] < d->cnt[0]` (cmp/hs) and the `k` asm uses is 46: the init loop then differs only in `k` (r2) and the `16 + 8k` address (r10) swapped against the original's r10/r2, plus the first store's slot in the schedule. `FUN_081144a0` (`nv_dmx_idx_merge.cc`, 36 with an asm use of `k`): the merge loop's test is `i[1] <
   d->cnt[1] && d->cnt[0] > i[0]` (59 before); left the init loop's counter (r10 against r7) and copy scheduling.
   `2 > k` init loops, `int`/`unsigned` counters, element pointer locals and init store orders don't help.
   The original's init counter is in r10 and `j` in r11 (call-saved); one `k` for both loops (57), the init loop
@@ -816,6 +816,7 @@ they wait for a separate agent with a fresh approach.
   takes a call-saved register instead (89). `i[0] < d->cnt[0]` gives the original's `cmp/hs` merge tests but
   moves the copy block's constant 20 out of r0 (47); `!(i[0] >= ...)`, `!(d->cnt[0] <= ...)` and
   `-fno-thread-jumps`/`-fno-cse-follow-jumps`/`-fno-if-conversion` don't change either form.
+  hp27: strict aliasing alone is 35, an `NvDmxCtlVt` virtual base 35, an `NvVB` in `NvDemux`'s pad 75, the asm-free draft 48.
   `FUN_081148e0` (6848 bytes, still no draft): the AVI header parser, chunk by chunk through `RIFF`, `LIST`, `avih`,
   `strh` (`vids`/`auds`), `strf`, `dmlh`, `JUNK`, `movi`, `idx1`, `indx` and `ix00`/`ix01`, reading through
   `nv_dmx_read32` (56 calls), `read16`, `read8` and `read`, with `0x8000000a` for malformed input.
@@ -1545,7 +1546,7 @@ they wait for a separate agent with a fresh approach.
   whose result is ignored return `void`; `b | (a << 16)` operand order matters. Left in asm: `FUN_0814cbc0` (jump
   table with case code in the .S data).
 - Parked in `park/`:
-  **Hard-parked.** Rounds h4, h5, h8, h10, hp14, hp19, hp22. hp22: the draft without its launders and `volatile` is 96/94 (and 92 for the download under `-fno-strict-aliasing`); `nvma_dev` in alias set 0 (an `NvVB` member in its first pad) takes the pair to 115 in sum (from 117), the flag sweep nothing. hp19: the upload's copy arm written in the original's evaluation order, `int off = r.y0 * s->pitch + r.x0 * 4; src += (r.y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4;` with `s->mem.addr + off` in the call, no launders and a plain `int pitch`, already has the original's 20-byte frame and `y0` spilled as a short at @16 (68; `short y0`/`int y0`/`dst` locals, `src +=` split or in the argument and source-first orders are 78-93); a greedy launder sweep over it gives 54 (`+r` of `s` and `rect` at the arm's top, of `src` after the clamp), but the plain `pitch` puts the download at 64, so the pair stays at 56/61. hp14: the copy arm written in matched `nvma_bsurf_upload.cc`'s shape (no launders, `p` or `y0` locals, plain or `volatile` `pitch`) is 94-99: every callee-saved pick moves one register. The original reads `s->pitch` once (r7, used for the multiply and the argument), while the draft's `volatile` reads it twice. `FUN_0814c280`/`FUN_0814c4e0` (`nvma_rgb_surf_io.cc`, 101/92: `rect = &r` before the default rect's stores (as
+  **Hard-parked.** Rounds h4, h5, h8, h10, hp14, hp19, hp22, hp27. hp22: the draft without its launders and `volatile` is 96/94 (and 92 for the download under `-fno-strict-aliasing`); `nvma_dev` in alias set 0 (an `NvVB` member in its first pad) takes the pair to 115 in sum (from 117), the flag sweep nothing. hp19: the upload's copy arm written in the original's evaluation order, `int off = r.y0 * s->pitch + r.x0 * 4; src += (r.y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4;` with `s->mem.addr + off` in the call, no launders and a plain `int pitch`, already has the original's 20-byte frame and `y0` spilled as a short at @16 (68; `short y0`/`int y0`/`dst` locals, `src +=` split or in the argument and source-first orders are 78-93); a greedy launder sweep over it gives 54 (`+r` of `s` and `rect` at the arm's top, of `src` after the clamp), but the plain `pitch` puts the download at 64, so the pair stays at 56/61. hp14: the copy arm written in matched `nvma_bsurf_upload.cc`'s shape (no launders, `p` or `y0` locals, plain or `volatile` `pitch`) is 94-99: every callee-saved pick moves one register. The original reads `s->pitch` once (r7, used for the multiply and the argument), while the draft's `volatile` reads it twice. `FUN_0814c280`/`FUN_0814c4e0` (`nvma_rgb_surf_io.cc`, 101/92: `rect = &r` before the default rect's stores (as
   in `nvma_bsurf_upload.cc`), a `short y0` local in the copy arm and `src += ...`/`dst += ...` before the call
   (the bound flag then spills as in the original); left, every value crossing the calls is one callee-saved register
   off (original fifo r9, `s` r10, `rect` r11, `dev` r12, `st` r14; ours `s` r9 .. `st` r12, fifo r14) and the upload
@@ -1562,6 +1563,7 @@ they wait for a separate agent with a fresh approach.
   `__typeof__` pointer stores 58-60), **Hard-parked.** Rounds m1, m3, m4, m5, m6, m8, m9, m10, m11. `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy to r8; per-field
   copies 49 and a slot pointer local 59 are worse; m4: Ghidra's main-path-first order and `k = !(rec[1].queued <
   rec[0].queued)` 47-118, the draft without its `asm volatile` 47).
+  hp27: strict aliasing alone is 56/61; virtual bases on `nvma_plane`/`nvma_surf` stay 117 in sum (`nvma_dev`, hp22's, 115).
 
 ## NVMA vmix, decoder RPC and RM memory (0x814db60 on)
 
@@ -3366,7 +3368,7 @@ they wait for a separate agent with a fresh approach.
   `str()` is `FUN_0825ad80`) in `try`/`catch (int e) { ret = e; }`; `nv_navctx_sappt_load.cc` (0x81ff9c0) retries
   `CSappt::load(name, i)` eight times. `nv_navctx_load.cc` and `nv_navctx_vmg_load.cc` need `str()` and `retry`
   `throw()`, `const char *s = name.str();` ahead of the load and a `return ret` in each arm of the `retry` test.
-  **Hard-parked.** Rounds b28, b33, b34, b38, b40, hp3, hp11, hp19, hp22. hp22: hp18's flag sweep over the draft and its asm-free form moves nothing; a virtual base on any `ns_*` struct is 74-246. hp19: rnreg runs before bbro, so the BUP arm is renamed in source order, before the `cur = n` tail; moving it after the tail (`if (retry(ret)) goto bup;`, the tail duplicated in both arms, `if (!retry(ret)) {...} else {...}`) is 71-147 per copy over the whole span (the draft 32, 21 scored to the last `.bodies` range). hp11: both functions appended to `nv_navctx_load.cc` (their neighbours `load_amgi`/`load_vmgi`, which stay matched) score the same as alone, with and without the draft's asm lines; the `load_amgi` shape with the `n` test is 169. Parked: `park/nv_navctx_ifo_load.cc` (0x81ff2c0, 0x81ff520, the name built inside the `try`): only the BUP arm's
+  **Hard-parked.** Rounds b28, b33, b34, b38, b40, hp3, hp11, hp19, hp22, hp27. hp22: hp18's flag sweep over the draft and its asm-free form moves nothing; a virtual base on any `ns_*` struct is 74-246. hp19: rnreg runs before bbro, so the BUP arm is renamed in source order, before the `cur = n` tail; moving it after the tail (`if (retry(ret)) goto bup;`, the tail duplicated in both arms, `if (!retry(ret)) {...} else {...}`) is 71-147 per copy over the whole span (the draft 32, 21 scored to the last `.bodies` range). hp11: both functions appended to `nv_navctx_load.cc` (their neighbours `load_amgi`/`load_vmgi`, which stay matched) score the same as alone, with and without the draft's asm lines; the `load_amgi` shape with the `n` test is 169. Parked: `park/nv_navctx_ifo_load.cc` (0x81ff2c0, 0x81ff520, the name built inside the `try`): only the BUP arm's
   registers differ (frame base in r2 where the original renames it to r9 and hoists it over `__cxa_begin_catch`);
   `ret = 0` placement, temporaries, `const`/`unsigned` `n`, `__builtin_expect` and the return structure do not move
   it; b28: `n` copied to a local, `if (!retry(ret))` first, a nested `n != cur` body, `s` outside the `try`, the
@@ -3375,6 +3377,7 @@ they wait for a separate agent with a fresh approach.
   built in the `try` 116-118. hp3: the 21 per copy are all regrename picks in the BUP arm and its landing pad
   (ours r10, r5, r9, r6, r8, r13, r11, r12, r6 against r6, r9, r6, r5, r11, r8, r12, r13, r5), not a shifted
   cycle, so a different set of chains is live there; not worked further.
+  hp27: strict aliasing is the same 32/32; an `NvVB` member in a pad of `ns_ctx` 74 in sum, of the name structs 246; without its asm 32/32.
 
 ## Decoder media interface and queues (0x81f8940 on)
 
