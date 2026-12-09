@@ -1345,6 +1345,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   register). The original's register for the earlier store's constant means that store came last in the RTL:
   put it last in the source and give it a type of its own alias set (`long *st` among `int` fields) so sched2
   still issues it first (`nv_asf_parser_object.cc`: `x1b8 = 0; x120 = 1; *st = 3;`).
+  Base-pointer locals initialised ahead of such a run (`sync = &g->sync`) open their chains before the first
+  store, so a register the original reuses for the base (the hoisted constant's r8 after its store) stays busy;
+  written in place at each store, the base starts after it (`nv_gr_init.cc`). A constant that must already be in
+  a call-saved register before the call can't come from a `void *ld = f;` local before it: one set and one use
+  make it `REG_EQUIV`, and `update_equiv_regs` moves the set back next to its use.
 - **A store run whose base and constant registers swap (regrename) while sched2 sets the order**: same-alias-set
   stores through two bases keep their RTL order, so the order that gives regrename the original's picks (the
   constant's store after the last store through the other base, so the constant's chain renames first and takes
