@@ -375,6 +375,8 @@
   cmp/eq #1,r0; cmp/ge` tail; ours had `negc`). The other arms keep `copy = f(...) != 0;` (as `if`s: 3916).
   Now 3956: the callback switch has `case 38: case 39: case 42: case 43: case 44:` after `case 41` (the original's
   block order, right before `default`).
+  Now 3962: `ScanLine`'s `"VCARD"` test is `if (r == -1) { if (begin == 2 && PDI_Equal(...) == 0) {...; return 0;}
+  } return r;` (the original's `cmp/eq #-1; bf.s` and `cmp/eq #2; bf.s`; `r == -1 && begin == 2` gave `movt`/`and`).
   The fold scanners' givs avoid `r5` and `r8` in pass 0 because their `room` copies prefer them (`room = 0x200 -
   rawlen` ties `room` to the constant's local `r8` and its `r5` argument copy), which is why `pos`/`len` and the
   givs there shift (`ScanFold` givs `r9`/`r10` for `r8`/`r9`). `room = 0x200; ... PDI_DataLen(ctx->name, room);

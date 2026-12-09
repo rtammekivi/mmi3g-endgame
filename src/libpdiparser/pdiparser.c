@@ -2499,10 +2499,12 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
     }
     if (begin != 0 && PDI_TrimLeft(node->text, node->len, (const char **)&node->text, &node->len) < 0)
         return -2;
-    if (r == -1 && begin == 2 && PDI_Equal("VCARD", 5, node->text, node->len) == 0) {
-        *pos = NULL;
-        *len = 0;
-        r = 0;
+    if (r == -1) {
+        if (begin == 2 && PDI_Equal("VCARD", 5, node->text, node->len) == 0) {
+            *pos = NULL;
+            *len = 0;
+            return 0;
+        }
     }
     return r;
 }
