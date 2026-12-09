@@ -15,7 +15,6 @@ pic=(--defsym __PIC__=1)
 rm -rf "$out"
 mkdir -p "$out"
 cd "$out"
-[ ! -f "$root/layout/libscp_core.park" ] || python3 -I "$root/tools/parkgen.py" "$original" "$root/layout/libscp_core.park" fw
 "$root/tools/fwasm.sh" "$original" libscp_core - "$out"
 
 for name in crti crtn crtbegin crtend; do
@@ -56,7 +55,6 @@ for name in "${objects[@]}"; do
         -Os -fPIC -ffunction-sections -fno-gcse -fno-unit-at-a-time -fno-zero-initialized-in-bss -I"$src" \
         -I"$root/src/libparsercreator" -I"$root/src/libpal_audio" -S -o objs/$name.s "$c"
     sed -i 's/^\t\.section\t\.data\.rel.*/\t.data/' objs/$name.s
-    [ ! -d fw/park ] || python3 -I "$root/tools/splicefn.py" objs/$name.s fw/park
     "${as[@]}" --isa=sh3e -o objs/$name.o objs/$name.s
 done
 
