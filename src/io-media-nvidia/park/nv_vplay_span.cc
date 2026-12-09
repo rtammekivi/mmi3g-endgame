@@ -102,14 +102,13 @@ int gl_dev_span(gl_Dev *d, int a, int b, unsigned int c, volatile unsigned int e
         *start += l;
     }
     e -= c;
-    *end = *start + e;
+    { register unsigned int s __asm__("r1") = *start + e; register unsigned int *p __asm__("r0") = end; __asm__("" : "+r" (s)); *p = s; }
     return 1;
 
 }
         *start = qa + c;
         unsigned int l = gl_len_c(gl_media_b(d->get()->media()));
-        *start += l;
-        *end = *start + (e - c);
+        { register unsigned int s __asm__("r1") = *start + l; register unsigned int *p __asm__("r0") = end; *start = s; register unsigned int dc __asm__("r2") = e - c; __asm__("" : "+r" (dc)); s += dc; __asm__("" : "+r" (s)); *p = s; }
         return 1;
 
 }

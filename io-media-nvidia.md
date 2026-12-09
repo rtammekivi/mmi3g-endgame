@@ -3114,6 +3114,16 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   in r3 in both and the sum in r1 (tail) and r2 (`a == 5`). Nine `a == 5` tail spellings (an `e - c` local, the sum
   in a local, `e -= c`, an `end` copy, r1/r0-pinned sum or `end`) and every `volatile` combination of `e`,
   `start` and `end` (44-188) don't crossjump.
+  h10, 8: both arms end in `{ register unsigned int s __asm__("r1") = ...; register unsigned int *p __asm__("r0")
+  = end; ...; __asm__("" : "+r" (s)); *p = s; }`, so flow2 crossjumps the store with r1/r0 in both (without the asm
+  combine replaces `s` by its pseudo, r2; 25), and the `a == 5` arm's `e - c` in an asm-held r2 local (the
+  original's r2 there, which regrename now leaves alone) matches that whole arm. Left: the main tail's `e` temp,
+  `start` and `e` reload take r2/r8/r0 where the original has r8/r0/r14. Reload copies the `r15 + 64` base out of r0
+  for the r0 `end` load, and that copy chain takes r14 (tick 0) first; an r14 pin on the reload fixes the tail
+  (it is then exactly the original's) but leaves r2's tick old, so four `a == 5` head chains shift (14). In the
+  original r2 must be ticked in the tail after r3 (27), which only that invisible copy chain could do. r0/r8/r14
+  pins per tail value (53 variants), `"r2"`-`"r7"` clobbers keeping `end` out of r2-r7, and an r0 `"=z"` dummy
+  over the tail (47-71) are no better.
   SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
