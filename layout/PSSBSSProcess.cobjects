@@ -1221,6 +1221,7 @@
 080b7ab4 src/PSSBSSProcess/DataAccess_Call_SelectModelCB.c
 080b7bf8 src/PSSBSSProcess/DataAccess_Call_GetPhoneBooksCB.c
 080b7d54 src/PSSBSSProcess/DataAccess_Call_ReadPhoneBookCB.c
+080b8120 src/PSSBSSProcess/DataAccess_Call_PhoneBookCancelCB.c
 080b83b0 src/PSSBSSProcess/DataAccess_Call_GetPhonebookInfoCB.c
 080b84cc src/PSSBSSProcess/DataAccess_Call_GetSystemStatusCB.c
 080b85a4 src/PSSBSSProcess/DataAccess_DataSync_EventCB.c
@@ -1263,6 +1264,7 @@
 080bcdec src/PSSBSSProcess/sPDIPropertyEventComposeFunc_Phonebook.c
 080bd0e0 src/PSSBSSProcess/_dss_io_open.c
 080bd198 src/PSSBSSProcess/_dss_io_close.c
+080bd1a8 src/PSSBSSProcess/_dss_io_write.c
 080bd518 src/PSSBSSProcess/DataAccess_GcfAppend_PbTypeList.c
 080bd738 src/PSSBSSProcess/sDataAccess_CheckPhonebookType.c
 080bd8c8 src/PSSBSSProcess/DA_vcExport_Type_TERMINATE.c

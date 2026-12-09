@@ -39,6 +39,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   module), copy the matched sibling's body and change only names and constants before shaping anything, no-op
   statements included: PB_PhoneRegisterEvents_Call is DD_PhoneRegisterEvents_Call's text with its dead `if
   (resp.result != 0) ret = 0;`, after a dozen rounds on a hand-written draft (75 to 0).
+  Where no body is close, take the sibling's declarations: a struct or callback another matched unit already
+  declares carries types found the hard way. DataAccess_Call_PhoneBookCancelCB needed
+  DataAccess_SCResponse_BssServiceWriteCB's event struct (`may_alias` fields, so the callback is reloaded after
+  the stores) and its `int`-returning callbacks (an `int` call result takes `r0`, which lets the `l2cCb == 0` error
+  call and the callback call be crossjumped into one `jsr @r0`): 46 to 0 with three statement-order fixes.
+  The same two types took _dss_io_write from 12 to 0: its parked note blamed `(plus C s)` against `(plus s C)`
+  address operand order, which was only the register choice the `void` callback type left.
+  Search for siblings by callee sequence, not by name: `tools/callsibs.py <name> <firmware-bin> <addr>` ranks
+  the binary's functions by the similarity of their `jsr`/`bsr` target lists and size, across modules.
 - **`void` vs `int` return type**: declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call). Sweep it per callee: `nv_h264_ctx_skip_mv.cc` went from 59 to 11 with one callee `void`.
 - **The function's own `void`**: a `mov #1,r0` in a loop-exit delay slot with no `mov #N,r0` in the epilogue is
   the loop's own constant, not a return value: Sermux_Receive is `void` (as Ghidra says), and a `return 1` kept it
@@ -278,6 +287,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   of 4, and reduced: the `-dL` dump lists it as `Giv ... mult (-1)`.
 - **Initialization point**: initializing a flag/accumulator (`int flags = 0;`) at the top of a function can force a stack spill if earlier code uses all scratch registers; assign it right before its block instead.
 - **Bitwise `|` / `&` vs `||` / `&&`**: `tst; movt; tst; negc; or; tst; bt` is a non-short-circuit `(a == 0) | (b != 0)`, not `||`. fold decides which `||`/`|` survive: `x || y > 0` with a comparison on the left and a plain local on the right becomes one `|` (fold_truthop, BRANCH_COST 2), `(x == 0 | v)` becomes `x == 0 ? v | 1 : v` and branches per operand, and `x == 0 || v || y > 0` keeps `movt; or; tst; bf` before a separate `cmp/pl` but tests `v != 0` with `negc`. `(z | v) || y > 0` with `z = x == 0` in a local evaluates both sides (fold_truthop, both operands simple); a non-simple right operand keeps the `||` branch: `(0, y) > 0` (bt_lnkRelease).
+  `mov #-1,r1; tst rX,rX; negc r1,r1; and rRet,r1; tst r1,r1` with `rRet` a 0/1 `ret` is `(p->x != 0) & (ret == 1)`:
+  combine drops the `== 1` because `ret` only ever holds 0 or 1, and the operand order picks which register `and`
+  writes (`(ret == 1) & ...` gives `and r1,rRet`; DataAccess_Call_PhoneBookCancelCB).
   `tst; movt r1; and r8,r1; tst r1,r1` on a 0/1 flag is `(ref == 0) & (flag != 0)`: a bare `(ref == 0) & flag`
   becomes `ref == 0 ? flag & 1 : 0` and branches first (io-media-nvidia spatial direct).
 - **`extu.b` before testing an or of chars**: `or; or; extu.b; tst` on `unsigned char` locals is
