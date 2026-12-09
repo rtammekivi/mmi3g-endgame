@@ -106,6 +106,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (DD_PhoneRegisterEvents_Call; `-fno-rerun-cse-after-loop` gives the same copy but changes the matched neighbours).
 - **Frame slot order**: spill slots are handed out in pseudo order, so an inline's parameter order (`(p, hdr, q)` for
   slots `@20 p, @24 hdr, @28 q`) and the declaration order of its locals set them.
+  Address-taken scalars and small structs get their slots in purge_addressof, before reload's spill slots, so a
+  struct whose slot sits after a spilled parameter's is a register pseudo that reload spilled; a field at a nonzero
+  offset read through a pointer (`c->status` after inlining `f(&c)`) forces it into an ADDRESSOF slot instead
+  (AC75_HandleLine, open).
+- **A parameter spilled while one block uses a register copy** (`mov.l @(r0,r14),r13` once at the block's start,
+  the slot reloaded everywhere else): the block is a `static __inline__` helper taking that parameter, called after
+  the early returns; the helper's copy gets the register and the outer pseudo loses it (AC75_HandleLine).
+- **A frame address passed fresh to the first call but kept in another register for the later ones**: a call with
+  a `?:` argument written once (`f(&p, ch == 1 ? a : b, &fn)`) lets cse share `&p` with the following calls; the
+  call written in both arms of an `if`/`else` gives the first call its own address (AC75_HandleLine).
+- **`exts.b` on every use of a loaded byte**: SH loads already sign-extend (`LOAD_EXTEND_OP`), so a `char`, `short`,
+  cast or address-taken digit never keeps the extension. It survives when the byte lives in a one-member struct,
+  `struct { char c; } s; s.c = p[i]; t = s.c;`, with the test on `int t` and the arithmetic on `s.c` (SapDrv_Response).
+- **A store that should fill a `bra` slot lands in a crossjumped tail**: crossjumping runs before sched2, so arms
+  ending `ret = 1; x = 0;` share their tail; writing `x = 0; ret = 1;` keeps the store in each arm and dbr puts it
+  in the slot (SapDrv_Response).
   A spilled variable slotted after a temporary made while expanding an earlier statement (a 2.95 `i * 28` node
   offset) is declared in a later block (`int first;` in the second loop's body, `unsigned cnt;` in the inner loop's),
   since a pseudo's number is taken when its block is expanded (io-media-nvidia `event_routes.c`).
