@@ -348,6 +348,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   An asm without outputs is volatile, and a volatile asm flushes cse's whole table (cse.c): a constant cse would
   have reused across it (a loop-bottom `mov #7,r3` for a test after the loop) is loaded again. Check the lines
   next to the asm before crediting it with the allocation change (DmlMgr_..._SysCallRegisterDmlServiceCB, 44 to 5).
+  Only an asm whose pattern is a bare ASM_OPERANDS (inputs, no outputs) flushes it: `asm volatile ("")` and
+  `asm volatile ("" : "+r" (p))` don't, and both are sched2 barriers. The `"+r"` form also gives `p` two more refs,
+  which can lift its global-allocation priority over a pseudo it competes with for r0 (sml_SetCredData, hp21).
+- **Telling a note barrier from an asm barrier**: a run of dependent insns with nothing paired beside it, followed by
+  the rest of the block, means a sched2 barrier. An asm owns its whole cycle, so the next block's first insn starts a
+  new cycle; a loop-note barrier (MOVE_BARRIER on the next real insn) can let that insn pair with what follows. Loop notes
+  also end cse1's block, so a constant cse reused from a branch test (a zero strcmp result) is lost after them.
 - **A `ret` spilled where ours keeps a callee-saved register**: look for a value the original keeps in a callee-saved
   register over the same calls and give it a variable. `room = 0x200 - rawlen;` recomputed in a branch (ours
   tested `0x200 - rawlen` inline) took the register and spilled `ret` to the original's slot (PDI_ParseLines).
