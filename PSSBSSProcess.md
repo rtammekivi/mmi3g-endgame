@@ -347,6 +347,13 @@ and sdp_reqValid; the long drafts (DataAccess_Init, sPhonebook_BckGrndDwnldStora
 RcCtrl_..._ServiceConnectCB, sNetAccess_UpdateThread and the sPhone/NetAccess/SimService drafts) only trade raw
 for aligned lines.
 
+Round a37 (out/wip/unpark-pss-a37: `blkgreedy.py` moves lines inside a block greedily, `insf.py` is insw.py with
+the inserted lines read from a file, `fl.py` a one-flag sweep, `hperm*.py`/`rpo*.py` statement permutations)
+matched btlink_devctl and bt_scoConnRequest with hard-register locals (C-BYTE-MATCH.md) and took
+sPhone_ReadPhonebookEntryCallback to 2 and bt_hciInitSeq to 4 raw halfwords (their entries). Hard-register locals
+for `sortId`'s pointer (PB_GcfMsgMgr_Call_GetPhonebookCB), `freeSvc` (DmlMgr_..._SysCallRegisterDmlServiceCB) and
+case 8's `g` (bt_hciInitSeq) are all worse.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -556,6 +563,8 @@ for aligned lines.
   from crossjumping (the volatile asm, an `"=r"` dummy on r2 or r4, an `"r" (at)` use), so the asm is not what blocks
   the steal; `"=z"`, volatile and `"=r"` dummy sweeps over both drafts, a `ret` variable for the zero (`ret = 0; ok:
   return ret;`, 4-6 aligned) and the short path jumping to the AT_Ok path's `return 0` (6) don't give both slots.
+  Round a37: the `ok` zero as a hard-register local with no asm (r0, r1 or r2) or a plain `return 0` all fold to
+  the same 85 raw: without an insn using it, move2add drops the move whatever register it is pinned to.
 - AT_strtoul (08117080, C in out/wip/unpark-a2/AT_strtoul.c, 131 of 222 halfwords, all from one register choice): a
   24-bit BSD strtoul with `flags` (1 unsigned, 2 neg, 4 overflow, 8 any), `unsigned base`, a `switch` AT_isblank,
   `(base == 1) | (base > 36)`, nested `if`s for the `0x` skip and `(char)x - 55` for letters; everything up to the
@@ -630,6 +639,13 @@ for aligned lines.
   asm after the InitList and Resp failure messages keeps both arms apart. Left: the original's InitList failure
   jumps into the msg==0 copy at 0x8133a52 (`bra; mov.l @r10,r4`) where ours keeps its own Err call, and the entry
   stores are scheduled one pair differently.
+  Round a37 (out/wip/unpark-pss-a37/sPhone_ReadPhonebookEntryCallback-a37.c, 2 raw, 2 aligned): the type arm hosts
+  the shared `Err; err = 1` tail: its `err = 1` is a `fail:` label that the msg==0 and InitList arms `goto` (with
+  no asm on the InitList arm), so they jump into it as the fall-through block's crossjump partners; the zero
+  initialisations as statements in the order `indexList numberList numberTypeList categoryList nameList result
+  resp book first last respId`. Left: the reload chain over the 92..112 slots starts at 92 and ends at 112 (nameList
+  in the `bt.s` slot) in the original, ours starts at 96 and ends at respId's 92; respId first with nameList last
+  reorders the `first`/`resp` stores (10 at best over all orders of the middle five), and the dummy sweeps don't move it.
 - sPCtrl_GetInstanceNames (0813f394, C in out/wip/pss-r4, logic complete, plain parameters): the block at 0xcc-0xe0
   holds reload spill slots in pseudo order (the `bc` base on every access is reload's legitimised offset), not a
   struct. Ours spills only the r5-r7 parameters (frame 220). The original also spills the loop index and copies both
@@ -759,41 +775,6 @@ for aligned lines.
   helpers 0x144 with extra spills.
   Round a20: out/wip/unpark-pss-a20/GPhoneLoader_Poll.c, ReadLine inlined after the matched GPhoneSrv_ReadLine, a
   bitfield flag struct and the handler table at `d_083a0907+70061`: raw 498 of 554, aligned 117.
-- btlink_devctl (081d5550, C in out/wip/btlink_devctl.c): reshaped. Case 0 and case 1 are inline helpers whose
-  results go to `ret` through one shared `mov r0,r9` (write(c, ptr, arg) with `ret = -1; if (r == 2) ret = n; else if
-  (r == 11) ret = 0;`, pair(c, ptr) owning `a` with nested `if (c->f4 == 0)`, `if (e) {...} else {...; return ret;}`),
-  the messages are block-scoped per case (`case 4: { struct btlink_msg m4; ...`, that gives the frame), case 6 sets
-  `ret = 0` after its `if`. With `-fno-if-conversion` only case 0's ifcvt'd `subc r9,r1; not` and case 1's first exit
-  differ (29 of 278); with if-conversion case 0's tail is `mov r1,r0; bra; mov r0,r9` against the original's `bra;
-  mov r1,r0` and the shift runs on (207). An asm block after case 0's assignment gives 41; a second block search, the
-  result shapes `-(r != 11)`, `(r == 11) - 1`, `ret = n; if (r != 2) ...` (12 forms) and the flag sweep don't move it.
-  The connect arm returns `r9` in the original where ours folds `mov #1,r0` (an `"+r"` asm on `ret` fixes that alone).
-  Round a33 (out/wip/unpark-pss-a33/btlink_devctl.c, 127 raw, 6 aligned): the pair loop's `return -1` is a `goto
-  fail` to a `fail: return -1;` after the helper's `return ret`, which puts its block after the connect arm like the
-  original's. Left: the original's second `bra; mov r9,r0` tail after that block (the respond path's join), which
-  ours shares with the connect arm's; the connect arm's own `__asm__; return ret;` gives the tail but breaks case
-  0's crossjump again (`-connret.c`, 207).
-  Round a34 (out/wip/unpark-pss-a34/btlink_devctl-out.c, 8 aligned): the original's three pair tails are the
-  connect arm's own `__asm__ ("" : : "r" (ret)); return ret;`, `fail: return -1;`, then the shared `return ret`,
-  written as `goto out;` after the `c->f4 == 0` block with `out:` after `fail:`; flow2 crossjumps the connect
-  arm's `mov r9,r0` into the later block and dbr steals it back into the arm's `bra`. That tail matches. Left:
-  case 0 no longer joins case 2's `mov r0,r9`: its early `return -1` targets case 0's own return jump, so dbr
-  fills that `bra` from the target (`bra; mov r0,r9`) instead of with `mov r1,r0`, and case 2's `bra` steals the
-  epilogue's `mov r9,r0`.
-  Round a35 (out/wip/unpark-pss-a35/btlink_devctl-bw2.c, 40 raw, 8 aligned): a34's draft plus `__asm__ ("" : :
-  "r" (ret));` after case 0's assignment puts case 2's tail back (`bra end; mov r0,r9`, every pair tail jumping to
-  it) and fixes all but case 0: its tail is `mov r1,r0; mov r0,r9; bra end; mov r9,r0` where the original jumps to
-  case 2's tail with `bra; mov r1,r0`, and the out-of-range `bt` then shares that tail instead of its own `bra end;
-  mov r9,r0`. One-asm sweeps (volatile, use, `"+r"` of `ret` after every line, two rounds), a `default:` arm,
-  `r = write(); ret = r;` and five write-helper shapes don't move either draft.
-  Round a36 (out/wip/unpark-pss-a36/btlink_devctl-h16.c, 6 raw, 2 aligned): case 0's tail was branch distance, not
-  crossjumping. The write helper's `return -1` `bf` was out of range for sh_reorg (pre-dbr lengths, C-BYTE-MATCH.md)
-  and went through case 0's own `bra`. From a34's draft, the connect arm falls into the shared `goto out` with no
-  asm and `out:` has no asm: every tail and case 0 then match. Left: without the asm uses `ret` ranks below the
-  `e + 10` base (r10/r9 swapped), and moving `ret = -1` after `bt_str2addr` fixes that but leaves the `mov #-1,r9`
-  in the call's slot instead of before the `s == 0` test. Any asm left in the pair helper breaks the distance again;
-  `register`, declaration order, `return ret` for `s == 0`, a second `ret = -1` and `ret = 0` hoisted from the arms
-  don't move the allocation.
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.
@@ -808,6 +789,9 @@ for aligned lines.
   `(q, r)` helper don't change it). The flag sweep is no closer.
   Round a5: flag and `__builtin_expect` sweeps with the header diff applied stay above the stored draft.
   Round a33: pk.py shows the original reloading the le16_get address where ours keeps it in a register; not fixed.
+  Round a37: out/wip/unpark-pss-a37/hev holds the draft with a `btstack.h` that has the diff applied to the current
+  header (copy it to a `d/` beside lt.py to score): 369 raw, 86 aligned, off from the entry (ours keeps `q` in r2
+  and builds `q + 2` in r10 where the original has r3 and r11). Not worked further.
 - bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
@@ -840,6 +824,12 @@ for aligned lines.
   before the switch); not rewritten.
   Round a31: an `int` or `char` parameter with a cast at the switch, or an `unsigned char` copy, leave the
   prologue order (74).
+  Round a37 (out/wip/unpark-pss-a37/bt_hciInitSeq-a37.c, 4 raw, 2 aligned): `int bt_hciSend` (the shared send
+  block loads its address into r0), case 8 as `bt_glob.cur = &r;` before the byte stores, and the bytes through a
+  laundered `g` (`__asm__ ("" : "=r" (g) : "0" (&bt_glob)); g->f31 = 0; g->f30 = 101;`) give the original's `+49`
+  pre-decrement base and `+64`/`@(20)` cur base. Left: sched2 issues `add #8,r1` before the `r.dl.prev` store and
+  `mov #101,r1` before `add #49,r8`; all 840 orders of the case 8 stores, the dummy and use sweeps, an r8/r10/r1/r2
+  hard-register `g` and the flag sweep don't move them.
 - bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
@@ -874,6 +864,10 @@ for aligned lines.
   Round a36: the `"=z"`/volatile/`"=r"` dummy sweep, a `default:` arm (`return 1` or `goto yes`) and
   `-fno-guess-branch-probability` don't move it. The three unfilled `bt`s before `mov #1,r0; bra; add #4,r14` are
   filled from the fall-through in ours: the original either predicted them taken or did not own that block.
+  Round a37: before dbr each leaf is `bt case; bra yes`, and ours fills the `bt` slot by following that `bra` into
+  `yes` (its `mov #1,r0`); the target threads start with a byte load, which may trap and can't be stolen. So the
+  original's empty slots suggest dbr did not own the fall-through thread there (fill_eager_delay_slots only steals from
+  an owned fall-through), i.e. another branch also reached the leaf's `bra`; not reproduced.
 - sdp_reqValid (081fa680): first draft at 212 lines. `p`/`len` sit in r10/r11 (ours swaps them), the failure exits
   share one `bra; mov #0,r0` block, and the original stores the attribute byte count into the same stack slot as the
   data-element header length. Draft in out/wip/sdp_reqValid.c; the cse flags reach 196 of its halfwords at best.
@@ -892,19 +886,6 @@ for aligned lines.
   Retry: `nothrow` on the earlier callees and the flag sweep (`-fno-if-conversion2` 146 of 198) don't change it.
   Asm-block search: no block improves it (51 lines).
   Round a27: appended to bt_lnkConnDone.c (same-file callees, implicit nothrow) it is 97 aligned lines.
-- bt_scoConnRequest (081f17a0, C in out/wip/btcore, 75 aligned lines): the link search keeps `l` in r2 where the
-  original computes it in r0 and reloads it from the frame for bt_os_memeq, which shifts the loop exit and the
-  `fail`/`l + 64` registers (r9/r8, original r8/r9); the abort block stores `tmrCb` through the `bt_glob` register
-  (`@(r0,r3)`) where the original loads `bt_glob+0x13c`. Loop forms, index types and a `g = &bt_glob` pointer at
-  function or block scope don't fix it.
-  Retry: `nothrow` on the earlier callees and the flag sweep don't change it.
-  Asm-block search: a `fail` occupy and an r1-pinned `l` block take 50 to 34, 4 rounds to 26 lines, no match.
-  Round a27: appended to bt_scoAlloc.c (same-file callees) it is 90 aligned lines.
-  Round a36 (out/wip/unpark-pss-a36/bt_scoConnRequest-z.c, 53 raw, 26 aligned): a `"=z"` dummy at the top of the
-  abort block and a volatile asm after it put the link search right. Left: `fail` and the `l + 64` base swapped
-  (r9/r8); the abort block's zero stores use a fresh `r2` where the original reuses `fail`'s `r8` (a plain `fail =
-  0` gets that but is 223 raw), and `bt_glob.tmrCb` goes through the `bt_glob` register (`mov.w 0x15c; @(r0,r3)`)
-  where the original loads the pool word `bt_glob+0x13c` and stores `@(32,r1)` (`g->tmrCb` and a cast don't).
 - sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
   interpreter. Decoded: `m->rxBuf`/`rxLen` (0x100/0x108) cleared, `timeout = 10000`, the line buffer is a 50-byte
   local whose address and size go into `m` (0x10c/0x110), GCFStrArray_Init of the ABORT list and TimerInit(`&c->timer`,

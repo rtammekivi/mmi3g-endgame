@@ -4706,6 +4706,7 @@
 081d5450 src/PSSBSSProcess/btlink_connect.c
 081d54ec src/PSSBSSProcess/btlink_checkState.c
 081d5510 src/PSSBSSProcess/btlink_close.c
+081d5550 src/PSSBSSProcess/btlink_devctl.c
 081d577c src/PSSBSSProcess/btlink_open.c
 081d5810 src/PSSBSSProcess/btlink_dump.c
 081d595c src/PSSBSSProcess/btlink_read.c
@@ -5287,6 +5288,7 @@
 081f15dc src/PSSBSSProcess/bt_hciScoChanged.c
 081f16d0 src/PSSBSSProcess/bt_hciC26Step.c
 081f1768 src/PSSBSSProcess/bt_scoAlloc.c
+081f17a0 src/PSSBSSProcess/bt_scoConnRequest.c
 081f1a00 src/PSSBSSProcess/bt_scoNotify.c
 081f1a98 src/PSSBSSProcess/bt_hciScoRejectStep.c
 081f1b5c src/PSSBSSProcess/bt_hciScoAcceptStep.c

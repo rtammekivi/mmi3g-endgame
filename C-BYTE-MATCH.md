@@ -697,6 +697,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   final `bra; mov` slot is then a copy stolen from the tail, 4 bytes pre-dbr, instead of its own move, 6). Find the
   margin by deleting a statement between the two: when the redirect goes away the rest is distance
   (btlink_devctl: the write helper's `return -1` had to reach case 2's `ret = r` join past the pair helper).
+  Where such a helper still needs a register-priority push that an asm use would give, pin the variable instead:
+  `register int ret __asm__("r9");` costs no insns, so the range holds (btlink_devctl's pair helper, `ret = -1`
+  before the `s == 0` test: 6 halfwords to 0).
 - **Switch arms left as full copies**: at `-Os` block reordering is off (`-fno-reorder-blocks` changes nothing), so arms sit in source order and only cfgcleanup's block merging moves them. Identical arms the original keeps as separate copies, each reloading the same values into a rotating set of registers, share a spilled pseudo: the reloads differ per copy, so crossjumping cannot merge them. Ours merges them while that value has a hard register (PDI_ParseLines). The rotation (`r7 r3 r0 r4 r1 r6 r2` for successive copies of a `mov #0` stored to the slot) is reload's spill-register round robin, so it identifies the spilled variable; the flags do not cause it.
 - **Sibcall tails of different callees**: a sibcall is `jmp @r1` with the address loaded by a separate insn, so
   flow2 crossjumps the epilogue and `jmp` of any two sibcalls with the same argument registers, whatever they
@@ -2635,6 +2638,14 @@ neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvm
   `__asm__ ("" : "=r" (k) : "0" (0x92ec))` followed by an r0 dummy pair on `k`, read as `*(T *)((char *)base + k)`,
   gives it; arguments computed before it go in `register ... __asm__("r4")`/`("r5")` locals so their own constant
   reloads come before `k` is born and keep r1 (RcssSwDl_Read).
+- **`mov.l =sym+K,rN; mov.l rX,@(d,rN)` for a far global field**: the original legitimised `g->f` (offset over 60)
+  into a pool constant `sym + (off - d)` and a small displacement; ours, with `g` in a register, gets
+  `mov.w off,r0; mov.l rX,@(r0,rG)` (postreload merges `g + (off - d)` into an index), and a laundering asm gives
+  the pool load but its insn shifts sched2. A hard-register local for the base gives both: `{ register char *b
+  __asm__("r1") = (char *)&bt_glob.tmrCb - 32; *(void **)(b + 32) = 0; }` (bt_scoConnRequest). That function also
+  needed the stored zero from `fail = 0` (plain, so cse reuses its register for the stores), `l == (k = s->lnk)`
+  for the `cmp/eq` order, two asm uses of `fail` after its last test to outrank the `l + 64` base, and none of the
+  barriers earlier rounds had added.
 - **A reload register one step off (r3 where the original has r0)**: reload hands out spill registers round-robin
   (`allocate_reload_reg` from `last_spill_reg`) over the set `find_reg` ever chose in the function. An insn with
   two reloads where a local's pseudo holds the preferred register (r2) adds another one (r3) to that set, and every
