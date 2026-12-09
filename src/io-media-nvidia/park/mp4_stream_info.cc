@@ -88,77 +88,83 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
     err = mp4_rd_entry(r, &e);
     if (err)
         goto bail;
-    if (__builtin_expect(e->type == 0x6d703461, 0)) {
-        Mp4Mp4vEntry *a = (Mp4Mp4vEntry *)e;
-        Mp4DecCfg *cfg = a->esds->esd->cfg;
-        u32 br = cfg->bitrate;
-        Mp4Dsi *dsi = cfg->dsi;
-        char *p;
-        unsigned char idx;
-        if (br == 0)
-            br = 3000;
-        out->bitrate = br;
-        p = dsi->data;
-        idx = ((p[0] & 7) << 1) | ((p[1] & 0x80) >> 7);
-        if (idx == 15) {
-            out->channels = (p[4] & 0x78) >> 3;
-            p = dsi->data + 1;
-            {
-                char a0 = *p++;
-                char a1 = *p++;
-                char a2 = *p++;
-                out->rate = ((unsigned char)(a0 << 1) << 16) | (a1 << 9) | (a2 << 1) | ((*p & 0x80) >> 7);
+    switch (e->type) {
+    case 0x6d703461: {
+            Mp4Mp4vEntry *a = (Mp4Mp4vEntry *)e;
+            Mp4DecCfg *cfg = a->esds->esd->cfg;
+            u32 br = cfg->bitrate;
+            Mp4Dsi *dsi = cfg->dsi;
+            char *p;
+            unsigned char idx;
+            if (br == 0)
+                br = 3000;
+            out->bitrate = br;
+            p = dsi->data;
+            idx = ((p[0] & 7) << 1) | ((p[1] & 0x80) >> 7);
+            if (idx == 15) {
+                out->channels = (p[4] & 0x78) >> 3;
+                p = dsi->data + 1;
+                {
+                    char a0 = *p++;
+                    char a1 = *p++;
+                    char a2 = *p++;
+                    out->rate = ((unsigned char)(a0 << 1) << 16) | (a1 << 9) | (a2 << 1) | ((*p & 0x80) >> 7);
+                }
+            } else {
+                u32 ch = (p[1] & 0x78) >> 3;
+                out->rate = rates.v[idx];
+                out->channels = ch;
             }
-        } else {
-            u32 ch = (p[1] & 0x78) >> 3;
-            out->rate = rates.v[idx];
-            out->channels = ch;
-        }
-        out->frame = 0;
-    } else if (e->type == 0x73616d72) {
-        Mp4Amr *amr = ((Mp4SamrEntry *)e)->amr;
-        amr->frame = 16;
-        out->channels = err;
-        out->rate = err;
-        switch (amr->mode) {
-        case 0:
-            out->bitrate = 4750;
-            out->frame = amr->frame * 13;
-            break;
-        case 1:
-            out->bitrate = 5150;
-            out->frame = amr->frame * 14;
-            break;
-        case 2:
-            out->bitrate = 5900;
-            out->frame = amr->frame * 16;
-            break;
-        case 3:
-            out->bitrate = 6700;
-            out->frame = amr->frame * 18;
-            break;
-        case 4:
-            out->bitrate = 7400;
-            out->frame = amr->frame * 20;
-            break;
-        case 5:
-            out->bitrate = 7950;
-            out->frame = amr->frame * 21;
-            break;
-        case 6:
-            out->bitrate = 10200;
-            out->frame = amr->frame * 27;
-            break;
-        default:
-            out->bitrate = err;
-            out->frame = err;
-            break;
-        }
-    } else {
-        out->rate = 0;
-        out->bitrate = 0;
-        out->channels = 0;
-        out->frame = 0;
+            out->frame = 0;
+        break;
+    }
+    case 0x73616d72: {
+            Mp4Amr *amr = ((Mp4SamrEntry *)e)->amr;
+            amr->frame = 16;
+            out->channels = err;
+            out->rate = err;
+            switch (amr->mode) {
+            case 0:
+                out->bitrate = 4750;
+                out->frame = amr->frame * 13;
+                break;
+            case 1:
+                out->bitrate = 5150;
+                out->frame = amr->frame * 14;
+                break;
+            case 2:
+                out->bitrate = 5900;
+                out->frame = amr->frame * 16;
+                break;
+            case 3:
+                out->bitrate = 6700;
+                out->frame = amr->frame * 18;
+                break;
+            case 4:
+                out->bitrate = 7400;
+                out->frame = amr->frame * 20;
+                break;
+            case 5:
+                out->bitrate = 7950;
+                out->frame = amr->frame * 21;
+                break;
+            case 6:
+                out->bitrate = 10200;
+                out->frame = amr->frame * 27;
+                break;
+            default:
+                out->bitrate = err;
+                out->frame = err;
+                break;
+            }
+        break;
+    }
+    default:
+            out->rate = 0;
+            out->bitrate = 0;
+            out->channels = 0;
+            out->frame = 0;
+        break;
     }
 bail:
     return err;

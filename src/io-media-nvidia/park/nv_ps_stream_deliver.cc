@@ -148,15 +148,14 @@ int NvMpegPsStreamParser:: Deliver(char *p, unsigned n)
         end = buf + size;
         cnt = 0;
     }
+    used = n;
     if (__builtin_expect(p + n > end, 1)) {
         used = end - p;
         need = p + n - end;
         state = 4;
-        remain = n - used;
-    } else {
-        used = n;
+        remain = n -= used;
+    } else
         remain = 0;
-    }
     if (cur < p + used)
         cur = p + used;
     return remain ? 3 : 0;
