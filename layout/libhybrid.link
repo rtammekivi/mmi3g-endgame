@@ -285,6 +285,7 @@ object hgtrig .text 00042b24 00042bbc
 object hgfloatclean .text 00042ea8 00042f20
 object vgfont .text 0004323c 00043290
 object vgfreeobj .text 00045b58 00045b88
+object vgchainops .text 00045b88 00045c24
 object vgchain .text 00045c24 00045d40
 object objflag .text 0004604c 0004606c
 object wordbits .text 00046118 000461e4
