@@ -951,7 +951,7 @@ they wait for a separate agent with a fresh approach.
   `nv_ps_stream_mpeg1_header.cc` (MPEG-1 header, 0x8129900): the stuffing loop is a rotated `while
   (NV_SUCCEEDED(r = Peek8(off, &b)) && b == 0xff && n <= 15)` and `hdrlen` is set in an `if`/`else` (the
   `?:` form reloads `r` and drops the `shld` test). Parked:
-  **Hard-parked.** Rounds h2, h4, h8, hp12. `FUN_08129120` (PES header: MPEG-1/2 header by `x148`, the SCR trace, SCR/PTS clock bases at 0x14c-0x184 against
+  **Hard-parked.** Rounds h2, h4, h8, hp12, hp18. `FUN_08129120` (PES header: MPEG-1/2 header by `x148`, the SCR trace, SCR/PTS clock bases at 0x14c-0x184 against
   the file offset at 56, `park/nv_ps_stream_pes.cc`): block layout matches, ~480 of 864 halfwords from scheduling
   and registers of the DImode maths. Found: `int k = 4; cur[k]`, `int ret = 0; if (!priv) ret = r;` for the
   failed-header return, `x15c ? x15c / 27 : 0` (its join makes the `x17c` reload), `x184 < p`. Left: the
@@ -963,6 +963,18 @@ they wait for a separate agent with a fresh approach.
   `__builtin_expect`s (`x174 == 0` true, `v` false, `Time()` true). The default-return speculation stays with a
   `switch`, `!= 2` arms, a `goto` to a label after the final return, `r = K; return r;` and `-fno-if-conversion2`;
   `-fno-if-conversion` is 290.
+  hp18 (ld.py 234/113 to 267/64, raw worse only from `this` in r12 against r10): `-fno-if-conversion` gives the
+  dispatch exactly (the `Mpeg2Header` address hoisted over `bt` by ce3 after crossjumping, the default out of line).
+  Then: `unsigned d = x15c` read with `s` and nested `if (s == 0) if (d == 0 && ...)` (the load sits in the first
+  test block, reused after the `__divdi3`), `v += q` with `long long q = d ? d / 27 : 0` separate (fold distributes
+  `a + (c ? b : 0)` into the arms, and the separate join makes the `x17c` reload), `if (v >= x174 && (v = x17c + (v -
+  x174)) != 0) x174 = v; else x174 = 1;` (the original jumps from the `v >= x174` test straight to `x174 = 1`; gcse
+  jump bypassing does not see through the DImode zero), and the `Time()` test as a macro on a local, `long long u =
+  x12c * 100 / 9; if (NV_PS_TIME(u))` (fold pushes `!= 0` into the `?:` arm and makes `x17c != x174 - u`, which
+  an inline method's return variable hides; `__builtin_expect(Time(), 1)` also truncated it to 32 bits). Left:
+  `this` in r12, the `x160` zero-then-copy (`mov #0,r2; mov #0,r3; bf; mov r0,r2; mov r1,r3`: a separate local, a
+  store-then-overwrite and `if`/`else` are 69-85), and the first pool's entries. With if-conversion on, the same
+  source is 214/107: `this` takes r10, the dispatch speculation returns.
   A `shld` test outside a loop also survives when CSE reuses the known-zero result as a later `0`
   (`id2[0] = 0`, `short w = 0`), which needs an unbroken CSE path from the test (`nv_ps_stream_video.cc`).
   **Hard-parked.** Rounds h2, h4, h8. `FUN_08127a40` (private stream 1 dispatch, `park/nv_ps_stream_private.cc`): layout and code match, 326

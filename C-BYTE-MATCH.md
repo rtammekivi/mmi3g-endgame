@@ -2024,6 +2024,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   macro, not an inline function: fold distributes `(a ? b : c) == 0` and `> 0` into the arms. A test byte the
   original reloads into the argument register in every use (`extu.b r1,r5`) is one variable assigned inside each use
   (`((st) = (c)->f20) == 0 ? 0 : ...`) and passed on as the call argument (obex_xfer).
+  The same holds for a DImode select: a `cmp/eq` of one operand against the rearranged rest (`x17c != x174 - u`)
+  where ours adds and tests the sum is `if (M(u))` on a macro `M(t) ((t) >= a ? b + ((t) - a) : 0)` with `u` a local;
+  `__builtin_expect(f(), 1)` on a `long long` also tests only the low word (its argument is `long`). Fold
+  distributes `x + (c ? y : 0)` into the arms too; a separate `q = c ? y : 0; x += q;` keeps one join
+  (io-media-nvidia `nv_ps_stream_pes.cc`).
 - **Call result compared without extension**: a function-pointer result clamped with `cmp/hi` and no `extu.w` after
   the call returns `unsigned short`; cast the pointer (`((unsigned short (*)(void *))ops->f4)(ctx)`) (obex_xfer).
 - **Constant loaded before its store address**: `mov #16,r1` ahead of `mov rB,r2; add #3,r2` where ours computes the
