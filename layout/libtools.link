@@ -524,6 +524,8 @@ object sml_state .text 0001f640 0001f6a0
 object uniconv_close .text 0001fa04 0001fa68
 object uniconv_init .text 0001fee8 0001ff60
 object uniconv_info .text 0002049c 00020514
+object te_realloc .text 00020514 000205c4
+object te_hex .text 0002073c 000207bc
 object utf8_code .text 000207bc 00020948
 object latin1_cmp .text 00020948 000209fc
 object latin1 .text 00020a7c 00020bb4
