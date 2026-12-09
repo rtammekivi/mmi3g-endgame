@@ -337,6 +337,9 @@
   inheritance), so it is not that reload.
   Now 3526: the same greedy over the void helpers, `ScanLine` and `PDI_ParseLines`' own declarations
   (`ScanValue(n, p, ...)`, `ScanQpValue(len, pos, p, ...)`, `PDI_Decode(cs, ctx, ...)`, `encoding` declared last).
+  Now 3658, 21 `jsr` as the original: every callback tail is `if (cb == 0) { ret = 0; stop = 0; } else { ret = 3;
+  stop = 1; }`. With the stores first, `cb` held `r0` at the first zero reload, so one tail skipped `r0` in the
+  rotation and cases 31/32 merged with 36/37; the `r6` theory above is moot (ours had `r6` in the cycle).
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
