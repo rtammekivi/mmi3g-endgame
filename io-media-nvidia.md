@@ -2090,9 +2090,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   division call clobbers none) without saving `field`. A plane sub-struct pointer gives `@(r0,rN)` off the wrong base.
 - Parked `park/nv_h264_implicit_wp.cc` (`FUN_081e5800`, implicit weighted-prediction weights): size and flow match;
   the two references are `gw_ref` struct copies (the four stack slots), the weights are two variables set on both
-  paths before one tail. Left: the original keeps `ref` in r12, `s + 0x23c` in r8 and the current POC in r10, ours
-  `ref` in r8, which shifts the frame-path loads; a `sub` pointer local, `*const ref` and the parity written as
-  `if`/ternary don't move it.
+  paths before one tail, and the current POC's result reuses `cur` (`cur = FramePoc(cur)`, as in the temporal
+  direct sibling; 173 to 159; `cpar` for it 174). Left: the original keeps `ref` in r12, `s + 0x23c` in r8 and the
+  current POC in r10, ours `ref` in r8, which shifts the frame-path loads; a `sub` pointer local, `*const ref`/`s`,
+  reusing `r0.pic`/`cpar` for the other POCs and the parity written as `if`/ternary don't move it.
 - Parked `park/nv_h264_direct_temporal.cc` (`FUN_081e3320`, temporal direct, the sibling of the implicit weights):
   105 of 416 halfwords, frame, flow, block layout and the global allocation match. The current POC and the parity
   sit in r10/r11 because the POC results reuse their variables (`cpar = FieldPoc(cur, cpar != 0); cur =

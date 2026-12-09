@@ -92,20 +92,20 @@ void gw_implicit(gw_slice *s, const int *ref, int *logwd, int *w, int *off)
         cpar = s->bottom;
         r1 = s->ref[1][ref[1]];
     }
-    int pc, p0, p1;
+    int p0, p1;
     if (s->mbaff_off == 0 && !s->sub.cur->field) {
-        pc = s->dec->FramePoc(cur);
+        cur = s->dec->FramePoc(cur);
         p0 = s->dec->FramePoc(r0.pic);
         p1 = s->dec->FramePoc(r1.pic);
     } else {
-        pc = s->dec->FieldPoc(cur, cpar != 0);
+        cur = s->dec->FieldPoc(cur, cpar != 0);
         p0 = s->dec->FieldPoc(r0.pic, r0.par != 0);
         p1 = s->dec->FieldPoc(r1.pic, r1.par != 0);
     }
     int w0, w1;
     if (p1 != p0 && !s->dec->IsLong(r0.pic, r0.par != 0) && !s->dec->IsLong(r1.pic, r1.par != 0)) {
         int td = gw_clip(-128, 127, p1 - p0);
-        int tb = gw_clip(-128, 127, pc - p0);
+        int tb = gw_clip(-128, 127, cur - p0);
         int h = td / 2;
         int tx = (16384 + (h < 0 ? -h : h)) / td;
         int dsf = gw_clip(-1024, 1023, (tb * tx + 32) >> 6);
