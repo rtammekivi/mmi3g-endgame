@@ -405,6 +405,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Stored field reused without a reload**: a 64-bit sum whose operand is still in the registers it was just stored
   from, where ours reloads it from the source object (same type, so the store may alias), adds the member just
   written: `m_pos = p->pos; ... m_end = m_pos + p->size;` (io-media-nvidia `nv_asf_src_data.cc`).
+- **64-bit value from two words with `or` against zero** (`mov #0`, then `or` per half): build it in steps,
+  `unsigned long long t = f->hi; t <<= 32; t |= f->lo;`; the one-expression `(u64)hi << 32 | lo` schedules the halves
+  differently (io-media-nvidia `nvma_layer_flush.cc`, 65 to 7).
 - **Map element base**: fields of a `std::map` element addressed off `node + 16` (the pair) with the `second` offset
   folded into each displacement are `it->second.f` at every use; a `T &c = it->second;` local gives `node + 20`.
 - **Disjoint frame slots per branch (GCC 3.3 C++)**: locals of sibling `if` arms that each get their own slot in the
@@ -628,6 +631,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Frame 4 bytes short**: list every r15-relative offset each side touches (resolve `mov #n,rX; add r15,rX` bases)
   and diff the lists; the first offset where they part is the missing pseudo's slot, and the instruction using it
   names the value (`nv_conn_req_file_copy.cc`: a call's result reused `r` where the original has a second `int`).
+  A frame 4 bytes larger in ours can be a `memcpy` into a small local passed by value: pass the dereferenced pointer
+  instead (`inet_ntoa(*(struct in_addr *)p)`, io-media-nvidia `nv_socket_host_info.cc`, 70 to 0).
 - **Store issued too late**: a store sched2 places later than the original (an independent compare goes first) gains priority from an output dependence: give it the alias set of a later store in the block (`void *arg` stored before a `void *` global field, bt_secModeSet). A global's address loaded in the compare block, before the branch, is a block-local `g = &glob` with a store in every arm. The reverse, a frame store issued before a constant load the original puts first, drops that priority with a type unlike the later stores (`void *type` among `int` fields, obsrv_putStart).
 - **A field load the original keeps after a frame store** (the load last before the `jsr`, in a crossjumped tail):
   give the field the stored local's type, so they share an alias set: `void *srv` with `void *ptr` stored first,
@@ -1624,6 +1629,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   The opposite case: identical failure sibcalls (`return fail(t->get()->core(), r);`) where the original
   recomputes a base (`this + 0x33c`) after a call that ours keeps live from the entry are written out per site,
   not shared through `goto fail` (io-media-nvidia `nv_vplay_load.cc`, 53 to 0).
+  When only a register differs in a store just before a jump to the shared fail block (`mov #2,r8` against
+  our `r1`), give that arm its own copy of the tail (`nvma_error = 2; free(v); return 0;`): crossjump still merges
+  it, but the rename pass then picks the original's register (io-media-nvidia `nvma_vip_alloc.cc`, 2 to 0).
   A shared fail block whose argument the original keeps in r0 from several calls: each call's result in its own
   local, copied into one r0-pinned `r` only on the failure path (`int r2 = f(); if (NV_FAILED(r2)) { r = r2; goto
   fail; }`), and an `out:` tail that sets the shared `ret` and jumps back to `return ret` (`mov #1,r1` before
@@ -2221,6 +2229,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   2:` body before `case 4:` in the layout is written first; the case-value compare tree does not change.
 - **`mov #-8; tst r2,r1` on a sign-extended byte, then `extu.b` for a `switch (x & 7)`**: `*(unsigned char *)p &
   ~7` and `switch (*(unsigned char *)p & 7)`; a `char` field with `& 0xf8` gives `and #248` (sdap_event).
+- **A call's argument setup in another order, a callee address in a register the original reuses**: an
+  argument written inline (`MsgSend(*c, &m, n, &r, rlen + 20)`) is expanded right before the call; as a local
+  set after the preceding call (`int rn = rlen + 20;`) it is computed earlier, which reorders the setup and frees
+  the register of a dead argument local for the call address (io-media-nvidia `dsp_ipc_send.cc`, 49 to 0). A
+  `-fno-*` flag in a draft's cflags can hide the original's shape: `-fno-strength-reduce` dropped the `dt` count
+  and pointer givs that `nv_crc_init.cc` needs.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
@@ -2414,6 +2428,8 @@ flip a whole chain together once one link moves.
 - **A frame one slot larger in SjLj code** can be a `ret` local: SjLj keeps every pseudo on the stack, so `ret`
   gets a slot next to the return-value slot. Return the values directly (`return r;`, `return 0x8000000a;`) and
   the stores go to the return slot as in the original (`nv_file_dvd_auth_open.cc`, `add #-80` to `#-76`).
+  An out-parameter local the callee fills can also be wider than it looks: `int v[2]` with `*out = v[0]` gives the
+  original's extra 4 bytes and slot offsets where `int v` does not (io-media-nvidia `FUN_0818b4c0`, 88-byte frame).
 - **`this + N` built in a test block and used only by a later out-of-line call** (`add #20,r5` before
   `mov.l @(20,r0),r6; tst`) is a reference or pointer local to the member: `NvPtr<T> &f = m_x14; if (f.m_pT == 0)
   r = open(&f.m_pT);` keeps the address pseudo while cse folds the test load back to `@(20,this)`.
@@ -2480,6 +2496,10 @@ flip a whole chain together once one link moves.
   An empty `__asm__ ("" : : "r" (ok), "r" (ok));` raises a flag's priority into a callee-saved register; put it
   inside the `if (ok)` it guards, since between two tests it stops jump threading past the second (the
   `bt` displacement changes while an aligned diff that normalises targets still shows a match).
+- **A flag tested after its only setter** (`mov #0,r1` before a test, `mov #1,r1` in the copy path, then `extu.b
+  r1,r0; tst`): the copy and flag are an inline `unsigned char load(void *dst, const void *src)` returning `ok`;
+  `if (load(r->data, t->data)) update(r);`. Written in line, jump threading drops `ok`; the pointer arguments put
+  the `dst` address ahead of the test (io-media-nvidia `nvma_recs_init.c`, 63 to 37).
 - **A `while` entered through its test at the bottom** (`bra` to the test, loop-invariant addresses still hoisted):
   the condition is an inline helper with `if (...) return 1; return 0;`. The inlined `return` leaves a label in the
   exit test, so jump does not copy the test to the top; a plain condition, a statement expression or `?:` is copied

@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strength-reduce */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 struct hc_Crc {
     unsigned width;
     unsigned poly;
@@ -33,12 +33,12 @@ void hc_crc_ctor2(hc_Crc *c, int bits, unsigned poly, unsigned init, int refin, 
     c->refout = refout;
     for (unsigned i = 0; i < 256; i++) {
         unsigned r = i << (w - 8);
-        for (unsigned j = 0; j < 8; j++) {
+        for (int j = 8; j; j--) {
             if (r & top)
                 r = (r << 1) ^ c->poly;
             else
                 r <<= 1;
         }
-        c->table[i] = r & mask;
+        c->table[i] = r & c->mask;
     }
 }

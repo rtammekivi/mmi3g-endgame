@@ -61,7 +61,9 @@ void nvma_layer_flush(nvma_layer *l)
         nvma_ops_obj.poll(disp, l->chan, &id, &more);
         for (int i = 0; i < 2; i++) {
             if (id == l->ids[i]) {
-                unsigned long long t = ((unsigned long long)l->frames[i]->hi << 32) | l->frames[i]->lo;
+                unsigned long long t = l->frames[i]->hi;
+                t <<= 32;
+                t |= l->frames[i]->lo;
                 if (disp->caps & 2)
                     t = nvma_time_conv(t);
                 int o = i ^ 1;

@@ -1220,6 +1220,7 @@
 08147840 src/io-media-nvidia/dsp_ipc_server.cc
 081478e0 src/io-media-nvidia/dsp_ipc_server_run.cc
 081479c0 src/io-media-nvidia/dsp_ipc_stop.cc
+08147b00 src/io-media-nvidia/dsp_ipc_send.cc
 08147bc0 src/io-media-nvidia/dsp_ipc_close.cc
 081482e0 src/io-media-nvidia/nvma_yuv_surf_fill.cc
 08148520 src/io-media-nvidia/nvma_yuv_surf_size.cc
@@ -1273,6 +1274,7 @@
 081561a0 src/io-media-nvidia/nvma_vip_create.cc
 08156340 src/io-media-nvidia/nvma_vip_ops.cc
 08156500 src/io-media-nvidia/nvma_vip_free.cc
+081565e0 src/io-media-nvidia/nvma_vip_alloc.cc
 08156740 src/io-media-nvidia/nvma_vip_start.cc
 08156a00 src/io-media-nvidia/nvma_vip_retire.cc
 08156c60 src/io-media-nvidia/nvma_obj6_create.cc
@@ -1360,6 +1362,7 @@
 0816e1e0 src/io-media-nvidia/nv_socket_opts.cc
 0816e500 src/io-media-nvidia/nv_socket_io.cc
 0816e660 src/io-media-nvidia/nv_socket_send.cc
+0816e780 src/io-media-nvidia/nv_socket_host_info.cc
 0816e8c0 src/io-media-nvidia/nv_socket_util.cc
 0816ece0 src/io-media-nvidia/nv_socket_accept.cc
 0816f260 src/io-media-nvidia/nv_socket_wait.cc
@@ -1859,6 +1862,7 @@
 081f18a0 src/io-media-nvidia/nv_spu_render_fill_pal.cc
 081f1e00 src/io-media-nvidia/nv_spu_render_hide.cc
 081f1e20 src/io-media-nvidia/nv_spu_item.cc
+081f1fe0 src/io-media-nvidia/nv_proxy_calls_0.cc .gcc_except_table=0837de94
 081f2180 src/io-media-nvidia/nv_proxy_calls_1.cc .gcc_except_table=0837de9a
 081f22c0 src/io-media-nvidia/nv_proxy_calls_2.cc .gcc_except_table=0837dea0
 081f2400 src/io-media-nvidia/nv_proxy_calls_3.cc .gcc_except_table=0837dea6

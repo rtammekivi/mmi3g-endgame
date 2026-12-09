@@ -57,28 +57,29 @@ struct Linger {
     int linger;
 };
 
-int nv_socket_send(NvSocket *s, const char *buf, unsigned *len, int oob) __asm__("FUN_0816e5c0");
-int nv_socket_send(NvSocket *s, const char *buf, unsigned *len, int oob)
+int nv_socket_send(NvSocket *s, const char *buf, unsigned *len, bool oob) __asm__("FUN_0816e5c0");
+int nv_socket_send(NvSocket *s, const char *buf, unsigned *len, bool oob)
 {
     int flags = oob ? 1 : 0;
     unsigned n = *len;
     unsigned sent = 0;
-    int hr = 0;
-    __asm__ volatile ("" : : "r" (hr));
-    while (n) {
-        int r = send(s->fd, buf + sent, n, flags);
-        if (r == -1) {
-            if (*__get_errno_ptr() == 11)
-                continue;
-            hr = 0x8000000a;
-            break;
+    int fd = s->fd;
+    if (n) {
+        for (;;) {
+            int r = send(fd, buf + sent, n, flags);
+            if (r == -1) {
+                if (__builtin_expect(*__get_errno_ptr() != 11, 1))
+                    return 0x8000000a;
+            } else {
+                if (r == 0)
+                    return 0x8000000a;
+                n -= r;
+                sent += r;
+            }
+            if (!n)
+                break;
+            fd = s->fd;
         }
-        if (__builtin_expect(r == 0, 1)) {
-            hr = 0x8000000a;
-            break;
-        }
-        n -= r;
-        sent += r;
     }
-    return hr;
+    return 0;
 }
