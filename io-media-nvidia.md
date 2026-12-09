@@ -1559,9 +1559,14 @@ they wait for a separate agent with a fresh approach.
   `FUN_08152ea0` (double-precision 3x3 matrix code).
 - `nvma_cct_xy` (colour temperature to CIE xy in double) needs each branch's four constants assigned in polynomial
   order; another order adds FP register copies before the multiplies.
-- Parked in `park/`: **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10. `FUN_08153320` (`nv_pb_image.cc`: constant 1 kept in r14, `pitch`/`h` spilled, and the
+- Parked in `park/`: **Hard-parked.** Rounds h2, h3, h4, h6, h7, h8, h10, hp9. `FUN_08153320` (`nv_pb_image.cc`: constant 1 kept in r14, `pitch`/`h` spilled, and the
   original computes `(w + 1) & 0xfffe` at entry; locals for it, the whole last word or `pitch << 16` at the top
-  and `unsigned short` `w`/`pitch` are 201-233),
+  and `unsigned short` `w`/`pitch` are 201-233; hp9, 102 (ld -n 10): the stack parameters `w` and `fmt` are
+  modified in place (`w += 1; w &= 0xfffe;` at the top, `NV_OUT(f, fmt |= 0x33001050)`, `w <<= 16` before the last
+  word), which drops their `REG_EQUIV` and gives the original's entry loads, spills and r8/r9/r12-r14; left, `fmt`
+  (4 refs, priority above `i * 4`) takes r10 and `i * 4` r11, the original the other way round, and the cmd1/cmd2
+  `free` temporaries sit in r7/r0 where the original has r0/r7; `fmt |= ...` in cmd1 instead swaps those two back
+  (ld -n 18) but puts the `or` in the wrong block),
   **Hard-parked.** Rounds b31, b34, b37, b38, b39, b40, hp1. hp1: the original's kick address keeps r0 although `set_dst` takes r0 after the call, which fits the kick call ending a basic block at rnreg time (its chain renamed before the post-call block's); a label after the kick kept by a dead `&&label` asm changes nothing, because flow deletes the label before rnreg; the binary's per-file flag variants (`-fno-strict-aliasing`, `-fno-optimize-sibling-calls`, `-fno-regmove`, `-fno-gcse`, `-fno-cse-skip-blocks`, `-fpcc-struct-return`, no `-frename-registers`) singly and in pairs are no better (21 and 35). b40: with `ops->load` stored first after the kick and `surf`/`sync` written in place (no locals, no handle asm), sync takes r8 like the original (21, `out/wip/unpark-iom-b40/gr/best.cc`); adding `unsigned fl = ops->flags` right after the `set_dst` store and `ops->flags = fl | 1` at the end gives every post-call register of the original (35, `fl.cc`), but the kick's address chain is then renamed to r5 (r0 ticked by `set_dst` first), so neither it nor the `load` address is hoisted over the `jsr`. The original's kick address stays in r0 because it was loaded early (live over the last NV_START stores) or not renamed; a `void *ld` or function pointer local before the kick is moved back to its use by local-alloc's `update_equiv_regs` (one set, one use). `FUN_08153560` (`nv_gr_init.cc`: submit/load addresses preloaded into r13/r8 before the `FUN_081519a0` call; b31: the order bind, set_dst, load, submit, store is 21,
   every order of the five stores stays 21, an r14 pin on the base alone 24, and pins on top of the 21 don't help;
   the original's pool loads submit first; the draft in `park/` now has that order; b34: the original reads
@@ -2162,11 +2167,16 @@ they wait for a separate agent with a fresh approach.
   slots (@144..@160), loads the `shr2`/`and3` addresses before the token call and stores trailing-one levels
   through the @160 pointer while later levels go to `level[i]`. A function-scope `zeros` and a `last` local
   move it little; a walking level pointer and the run table as a separate local are untried.
-- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10. `park/nv_h264_cabac_cbf_luma.cc` (`FUN_081da200`, CABAC coded_block_flag ctxIdxInc for luma 4x4,
+- Parked **Hard-parked.** Rounds h2, h4, h6, h7, h8, h10, hp7, hp9. `park/nv_h264_cabac_cbf_luma.cc` (`FUN_081da200`, CABAC coded_block_flag ctxIdxInc for luma 4x4,
   241 of 448, needs `-fno-gcse -fno-force-mem`): function-scope `ia`/`ib` shared by the MBAFF and plain paths
   and the 4x4 block table as a `#define` cast of 0x082baf2c place the flow; in the A-neighbour block the `112`
   constant and the `y * 2` temporaries land in other registers, which shifts the rest.
-  Swap and flip sweeps: `nv_h264_cabac_cbf_luma.cc` 213 to 208.
+  Swap and flip sweeps: `nv_h264_cabac_cbf_luma.cc` 213 to 208. hp9 (hp7's 146, ld -n 24): the first difference
+  is the prologue, the original keeps `cat` in r11 and spills only `p`; ours spills both, because `a` takes r11:
+  the call-argument sum is a local pseudo given r5 by local-alloc while `a` is live, so `a` cannot have the
+  original's r5. `cat` modified in place (`cat = cat * 2 + b`, `cat *= 2` chains) gives it a register but spills
+  `flag` instead (24-46), an r11 pin on `cat` likewise (37); `A` gets r4 for the same reason as in the chroma AC twin
+  (`cur` of the `y == 0` arm takes r7 first).
 - `nv_h264p_pps.cc` (0x81cf4a0) has two function-scope counters: `i` for the slice-group-id and scaling-list loops,
   `j` for the run-length and rectangle loops; with its own counter the run-length loop swaps `i` and the hoisted
   `0x7e0c` in r9/r10.
@@ -2176,14 +2186,18 @@ they wait for a separate agent with a fresh approach.
   `blkb` loads; `x`/`y` locals with table rereads in the AFF call arguments and a `ctx` pointer per arm, declared
   after the first store, fixed the rest of the shape),
   **Hard-parked.** Rounds h3, h10, m3, m5, m6, m8, m9, m10, m11. `nv_h264_cabac_decision.cc` (`FUN_081d99c0`: one more
-  saved register), **Hard-parked.** Rounds h1, h2, h3, h4, h6, h7, h8, h10. `nv_h264_cabac_cbf_cac.cc`
+  saved register), **Hard-parked.** Rounds h1, h2, h3, h4, h6, h7, h8, h10, hp7, hp9. `nv_h264_cabac_cbf_cac.cc`
   (`FUN_081da840`, chroma AC coded_block_flag, 170 of 352: size and flow match; `k` and the `0x100` flag sit one
   register lower and the B neighbour's `ac` address is formed in the shared tail instead of each predecessor;
   `-fno-gcse` is closer than without; h3: the flag read inline at each use is 339, after `int a, b;` or `const k`
   the same 170; h10, 116: an r8 `register` copy of `n` gives the original's entry, `n` in r8 and `c` in r9,
   for the same count; the next difference is the `t & 1` / `t >> 1` split in the `x == 0` arm, where ours `and`s
   with a constant 1 in r4 and the original does `and #1,r0` on `t`; an r0 `t` or `ia`, the two statements swapped,
-  a `t >> 1` local and `unsigned` `t` are 116-197; r9 pins on `c` are 334),
+  a `t >> 1` local and `unsigned` `t` are 116-197; r9 pins on `c` are 334; hp9 on hp7's `cac6.cc` (ld -n 8): `A`
+  (r4) loses r7 to the `y == 0` arm's `cur` and `ia * 2 | ...` (r11) loses r3 to its `f`, both allocated earlier;
+  `__builtin_expect` on `x == 0`, `y == 0` or the B-neighbour test moves blocks (27-73), one `cur` shared by both arms
+  takes r5 (11-12), and r7/r3/r11 pins on `A`/`ia`/`B` fix the `y == 0` arm but redo the `x == 0` arm's shifts
+  (18-26); `nv_h264_cabac_cbf_luma.cc` has the same `A` versus `cur` order),
   **Hard-parked.** Rounds b24, h2, h4. `nv_h264p_mb_pred_cabac.cc` (`FUN_081d20a0`, CABAC mb_pred, 286 of 496: `p`/`t` swap r14 and the stack slot,
   the original sets up `c` and `i` before the first `part_pred` call; the `#define c` form of its CAVLC twin
   `nv_h264p_mb_pred.cc` is worse, 429). Large context derivations,

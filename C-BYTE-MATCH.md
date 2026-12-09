@@ -608,6 +608,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   takes the register the original gives another value and spills that one to a new slot instead, so the frame is
   4 bytes larger (io-media-nvidia `park/nv_vplay_span.cc`, 162 to 112; `*volatile` on the two pointer stack
   parameters after it, 94).
+- **Stack parameters loaded at entry and changed in place**: incoming stack arguments the original loads into
+  callee-saved registers in the prologue (`mov.l @(40,r15),r9; add #1,r9; and r0,r9`, `mov.l @(48,r15),r11` with a
+  later `or r5,r11`) where ours reads them next to their one use are parameters the source assigns. A stack
+  parameter's pseudo carries a `REG_EQUIV` to its slot, so if it gets no register, or has one set and one use,
+  `update_equiv_regs`/reload read the slot at the use; a second set drops the equivalence. Write the update on the
+  parameter itself (`w += 1; w &= 0xfffe;`, `w <<= 16;`, `NV_OUT(f, fmt |= C)`): each in-place step also adds refs
+  and raises the pseudo's global priority, which decides which other values spill. A local copy (`unsigned v = fmt;`)
+  is just another single-use equivalence and changes nothing (io-media-nvidia `park/nv_pb_image.cc`, 157 to 102).
+- **A store's value computed after its address**: `a[i++] = x |= C` expands the address (`i * 4` into r0 for
+  `@(r0,rn)`) before the right-hand side, so `C`'s local is born while r0 is live and gets another register, which
+  lets sched2 hoist its pool load; `x |= C;` as a statement before the store hands `C` r0 and keeps the load late
+  (io-media-nvidia `park/nv_pb_image.cc`).
 - **Two arms' tails shared from the call on**: two cleanup paths whose different call setups (`close(fd)`,
   `fclose(fp)`) jump into one `jsr @r0` and `return` store, with one shared `return 0` block, where ours keeps
   each arm's tail and ce3 hoists the `return 0` store into each test: the arms end in one `return 0;` after the
