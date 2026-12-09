@@ -1191,7 +1191,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Delay slot filled from the branch target**: `bt.s L+2` with a copy of `L`'s first insn in the slot, where ours
   leaves the slot empty, is a branch predicted taken. Testing a pointer variable (`p != NULL`) predicts the
   fall-through (pointer heuristic); testing the field itself (`if (q->last != NULL) { p = q->last; ...`) does not
-  (`MsgQueue_Reset`).
+  (`MsgQueue_Reset`). A call result tested directly (`else if (strstr(s, k) != 0)`) is 50% as well: the original
+  filling from the fall-through is `else { char *b = strstr(s, k); if (b != 0) ... }` (SapDrv_Response).
+- **Two copies of a call result before its test** (`tst r0,r0; mov r0,r2; bt.s; mov r0,r9`), `r9` the zero a
+  failure arm stores across a later call and `r2` the pointer of the success arm's loop, where ours copies the loop
+  pointer late inside the arm: a hard-register local takes the result and the tested variable copies it,
+  `register const char *p __asm__("r2") = f(); s0 = (char *)p; if (s0 != 0) n = parse(p);` (SapDrv_Response).
+- **Copy of a parameter in the second test's delay slot**: `bt.s; mov r4,r12` after `d->open` where ours copies at
+  the top of the else arm: the block-local copy is declared between the tests, `if (d == 0) ret = 2; else { struct
+  X *dd = d; if (d->open != 1) ret = 1; else { ... } }`, so sched2 ends the test block with it and dbr fills the slot
+  (SapDrv_Response).
 - **Block-local zero in the first callee-saved register**: a call-crossing `mov #0` that local-alloc puts in r8,
   ahead of the global pointer the original keeps there, moves out of the way with the pointer pinned:
   `register MsgQueue *q __asm__ ("r8");` (`MsgQueue_DeInit`).

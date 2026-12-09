@@ -834,31 +834,6 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   original uses one register for `tok` and the 0/1 result and its zero for the entry clears.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) is 219-222
   aligned lines at best (`-fno-rerun-cse-after-loop`), no structural change.
-- SapDrv_Response (081643bc, C in out/wip/unpark-pss-b22/SapDrv_Response.c, 24 aligned lines): 184/358 off and 6 bytes short; control flow, switch and strstr chains
-  match. The two number-parse loops differ: the original keeps an extra copy of the found pointer, loads s[7] before
-  s[8] and adds a redundant `exts.b`; its sap_role block does `mov r0,r2; add #9,r2`. A static inline parse helper
-  (`SapDrv_Response_inline.c.txt`) gets the load order but swaps `str` and the strstr pointer (r8/r9).
-  Rebuilt (unpark-pss-b20, 99 aligned lines): `ret` single exit, `switch (kind)` with `kind` unsigned (cases 0,
-  1, 2 give the `cmp/hs` reusing `d->open`'s 1), `switch ((unsigned)msg.code)` with the 22/23 body before the case 1
-  body, and both number parses in a `static __inline__` helper. A `char c` holding the next digit
-  (SapDrv_Response_char.c, 112) gets the s[7]-then-s[8] load order but not the original's `exts.b` on every use of
-  `c`, its `i` in r4 from the constant 7 load, nor the `s` copy in r9 that stores the BUSY `devId = 0`.
-  Retry (unpark-pss-b21, 59): block-local copies `struct SapDrv *dd = d; const char *q = str;` at the top of the
-  open arm give the original's late `mov r4,r12`/`mov r6,r8` (a helper taking them as parameters splits `ret`, 113),
-  and an `__asm__ volatile ("" : : "r" (q))` in the devId BUSY arm puts `str` in r8 and strstr in r9. Left: the
-  parse loop (the original's `exts.b` on every use of the digit, the `s` copy in r2/r9 that stores BUSY's
-  `devId = 0`) and the dbr fill of the `d` copy. The `char c` helper on this draft is 72.
-  Retry (unpark-pss-b22, out/wip/unpark-pss-b22/SapDrv_Response.c, 24): the digit in a `short`, `signed char`, an
-  `int` with `(char)` casts, an address-taken `char` or a `char`-parameter test helper are 72-101 with no `exts.b`
-  (SH's `LOAD_EXTEND_OP` drops the extension of a loaded byte). The `exts.b` on every use comes from
-  `struct { char c; } s;` with the loop test on `int t = s.c` and the add on `s.c` directly. The devId parse goes
-  through `SapDrv_ParseNum(s0, 7)` on its own `char *s0`; the linkCh parse is written in the block in the same shape;
-  `register const char *q __asm__("r8") = str` replaces the BUSY-arm asm; the role and conState BUSY arms store and
-  then `ret = 1` (the store leaves the crossjumped tail and fills the `bra` slot). Left: the prologue `bt.s; mov
-  r4,r12` fill, the devId parse registers (original n r7, digit r6, pointer copy r2 with a `mov r0,r2`; ours r3, r7,
-  r5) and the linkCh BUSY store outside the `bra` slot. Swapping that arm too (26) fixes the store but dbr then fills
-  the BUSY test's `bt.s` from the target (`mov #6,r1`); `if (strstr(..))`, a separate `s =` test, an empty then-arm
-  or moving `simapResult = 16` do not change it (26-38).
 - AC75_HandleLine (0816e034, C in out/wip/unpark-pss-b22/AC75_HandleLine.c, 52 aligned lines): the code switch
   is on an `enum` field (the enum type keeps GCC from the char cost table: pivot 49, not 51). Main body: `status =
   1; p = line;` Parse_Table with the ch==1 table, `fn` path, two GetState early `return 0`s, then
