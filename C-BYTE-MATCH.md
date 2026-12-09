@@ -676,6 +676,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`const int x`), which the greedy `*const` sweep over pointer parameters misses (io-media-nvidia
   `nv_vp1_dxva2_decode.cc`; `const unsigned addr` likewise put a SjLj call's argument load ahead of the call-site
   store in `conn_cache_get.cc`).
+- **A stack parameter copied to its own frame slot at entry**: the original loads an incoming stack argument once and
+  stores it to a new frame slot (frame 4 bytes larger), then reloads it from there; ours reloads the incoming slot.
+  Reload uses a spilled pseudo's `REG_EQUIV` slot only if that MEM is not `RTX_UNCHANGING_P` (reload1.c), so a
+  `const` parameter (`const T *const p`) is spilled to a fresh slot instead. The original may pass the value by
+  pointer: a by-value struct (`fpm_nibs col`) became `const fpm_nibs *const col` (io-media-nvidia
+  `park/nv_spu_set_rect.cc`, now 6 halfwords off). Unchanging loads also drop their dependences on stores, so `const`
+  on scalar stack parameters moves their loads (see the entry above).
 - **A stack parameter updated in its incoming slot**: `e -= c` stored back to the argument slot and the slot reloaded
   for the next use (`sub r14,r8; mov.l r8,@(4,r12); ... mov.l @(4,r12),r14`), never held in a register, is a
   `volatile` parameter (`volatile unsigned int e`). Ours copies it into a callee-saved register at entry, which
@@ -3225,7 +3232,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (iov)->iov_len = (len))`. Each store's address then stays a frame offset that the SH legitimiser splits into a
   64-aligned base and a displacement, and cse shares that base with other locals near it (`sense[12]`).
   io-media-nvidia `nvti_atapi_command.cc`: 119 to 81 halfwords, 52 with the pins the old shape had needed dropped
-  (matched as CNvAtapiQnx Command in `nvti_atapi_open.cc`, below).
+  (matched as CNvAtapiQnx Command in `nvti_atapi_open.cc`, below). Once one function of a unit matches, port its
+  statements wholesale to the unit's parked siblings before sweeping: Wakeup, Command without the data iov, went
+  128 to 41 halfwords with Command's `SETIOV`s, `||` failure test, `int r` scoped in it and plain trace getter
+  over a sweep-grown decompiler shape (`if (ok) return 0;`, direct iov stores, `r` at the top).
 - **An indexed load with the index in r0** (`shll2 r0; mov.l @(8,r5),r7; mov.l @(r0,r7),r4`) where ours loads the
   base into r0 or adds the two (`add r5,r4; mov.l @r4`): regclass gives the index operand `R0_REGS` only when the
   other operand is marked as a pointer. Read the array pointer into a pointer local first (`T **pids = m_pids; if
