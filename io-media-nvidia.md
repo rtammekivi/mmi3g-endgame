@@ -582,6 +582,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   avail r14 and release r13 need r13 ticked once before block 6 (the `new` address's r8), a rename the original
   has and ours lacks. Pinned r0-r14 dummy pairs over every statement pair up to 6 apart, a pinned r8 around the
   release (r10), r0-pinned `add_ref`/allocator results and extra dummy chains in the inline get are 8-72.
+  b30: the avail sum (renamed before the release in that block) must see r13 busy and the release must see it
+  free; an r13 placeholder (`=r` asm after the release, use after the unlock) moves `out` off r13 in global (67),
+  and the `r < 0` tail as an early `if (0)` block or a leading `if (r < 0)` is 29-152.
   b26 (fresh rewrites): inline `give_back`/`alloc` helpers, a `goto`-shared failure tail, an early `r < 0` return
   and `(r = get()) >= 0` are 46-152; the clean form keeps the r10/r11 swap. b29: the `!d` arm as a `goto` to a
   tail after the final return is 11 (fill pointer r11), `r < 0` as a `goto` to the restore tail stays 2.
@@ -1300,7 +1303,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   picks differ, the second matches. b27: Ghidra's `||` chain of the four binds with one `destroy` is 103, without
   the `dev` asm use 31; b28: the callers' `(dev, size)` prototype, `size` unused, keeps 26 and 31; b29: without
   the asm the `1` takes r9 as in the original and only renames differ; `__builtin_expect` on the `NV_START` and
-  bind tests and r0-r7 pins on the first block's `free`, `put`, constant and zero stay 26-31).
+  bind tests and r0-r7 pins on the first block's `free`, `put`, constant and zero stay 26-31; b30: the first block's
+  picks are all one register higher in the original, as if its wait arm (call address r3) were renamed before the
+  block; that arm as an `if (0) { w1: wait; goto c1; }` ahead of the test splits the shared `#1` (59).
 
 ## NVMA device, errors and objects (0x8150160 on)
 
@@ -2068,7 +2073,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   returns of `Reset`, `SetSize` and `gd_reset_refs`, an `ops` local, and one `__builtin_expect` per condition,
   `*const`/`const` parameters and the single `-fno-*` flags; b27: the caller passes `(d, w, hc)`, which this
   prototype already has; `d->cstride`/`d->stride` reloads, stride stores after `cb`, parameter copies and `void`
-  `Reset`/`SetSize` stay at 15 or worse), `nv_h264_decode_c_wait.cc` (0x81e8240)
+  `Reset`/`SetSize` stay at 15 or worse; b30: the loop test as `i++; register int k __asm__ ("r6") = 15; if (i > k)
+  break;` gives the `#15` r7, but the `cr` sum then takes the freed r6 (17); pins on the product and sum fold
+  away, and an r6 placeholder live from the second `mul.l` to the test moves global allocation, 100),
+  `nv_h264_decode_c_wait.cc` (0x81e8240)
   computes the mask inside the inline (`busy(idx)` shifting after the two loads), which gives it r1,
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`, 66 of 96: an `rp = &mb->ref[list]` pointer and dropping
   `-fno-schedule-insns2` gave 74 to 66. The original copies `d` to r2 at entry, keeps `mb` in r8 and `list` in r9
@@ -2533,7 +2541,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   r1, but the constant then takes r0 (10 halfwords). Ruled out: argument spellings and temporaries at each call,
   parameter and return types of the `hp_src` virtuals, C-style `const` vtables, `-fno-*` flags, other `?:`/`if`
   shapes of the refs body, `unsigned`/`char`/`b & 127` for `idx`, the `hp_desc` declared earlier, swapped
-  `poc`/`refs` statement orders.
+  `poc`/`refs` statement orders. b30: `idx` pinned to r0-r7 is 9 or 47.
 
 ## VP1 prediction and ddsp_c decoder (0x8252000 on)
 
