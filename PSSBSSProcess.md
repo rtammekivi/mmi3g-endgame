@@ -366,6 +366,11 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   store and r7 compare: 15 raw, 13 aligned (from 98/19). Left: the `mov #5` and `mov #3` blocks take r3/r7 where the
   original uses r2/r1, and the found block's `i = 0` store uses the index form where the original has `mov #0,r7`
   and the base form via the r3 address it keeps for the `@(8,r3)` load.
+  Round a34 (out/wip/unpark-pss-a34/PB_GcfMsgMgr_Call_GetStorageTypesCB-pin.c, 12 raw, 10 aligned): `ret = 5` and
+  `ret = 3` from pinned `r2` locals (`register int v __asm__ ("r2") = 5; __asm__ ("" : "+r" (v)); ret = v;`) fix
+  the two constant registers; the `ret = 3` pin alone is 13, the `ret = 5` pin alone 598. Left: the original
+  reloads `r14 + 0x13c` once into r3 for the `found = 0` store and the `i` load (`@(4,r3)`, `@(8,r3)`); ours
+  reloads it per insn and reload_combine turns each into an `@(r0,r14)` index form.
 - DeviceData_Init (0807a6b4, 0x1160 bytes, sDeviceData_GetConfigParams inlined; unfinished draft in
   out/wip/pss-r1c/DeviceData_Init.c: struct, externs and the inline up to PreferredServiceOrder written, not yet
   compiled). Shape of the rest, from the asm: it is Phonebook_Init's pattern with `calloc(1, 0x748)` instead of
@@ -536,6 +541,10 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   it outranks `acc`/`flags`), `%` for the limit, inline is*/toupper helpers and the loop/cse flags don't fix the mask.
   Round a33 (out/wip/unpark-pss-a33/AT_strtoul-goto.c): a goto loop (no loop notes) keeps the in-loop udiv
   address reload like the original but loses the mask/25 hoists, 153 raw.
+  Round a34: loop.c hoists all three of 9, 0xffffff and the udiv address (`-dL`); global then gives the udiv
+  pseudo (2 refs over 90 insns) r3 ahead of `mask` (2 over 96), and the others are rematerialised. Another `mask`
+  reference (an asm use at five places) or `mask`/`lim` in hard registers (r3/r12) reallocate the whole
+  function (33-38 aligned).
 - RcCtrl_GcfMsgMgr_Event_ServiceConnectCB (0811c974, first draft in out/wip/unpark-a3, 6 halfwords short, 48
   opcode blocks off): a `do { mutex; switch (closing); switch (state) } while (state)` loop over 17 states, with
   sRcCtrl_GetServiceDataPtrByName and RcCtrl_CopyRcModel inlined. The local RcModel is copied from an all-zero
@@ -644,6 +653,8 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   copies, a pinned r4 and barriers bring back the 7.
   Round a30: a rewrite in sNetAccess_RestoreThread's shape (`if (state == 1) ... else if (state == 2)`, `while (ret
   != 0 && !err)`, the resetNAD/Wakeup/PowerState tests as one `else if` chain, out/wip/unpark-pss-a30) is 681.
+  Round a34: `remain`'s 32 or `state`'s 1 from pinned `r0`/`r3` locals (with an asm use) move nothing or
+  reallocate from +0x42 (76).
 - sSimService_ResponseCallbck (08156f60, 2084 bytes, first draft out/wip/unpark-pss-a6/sSimService_ResponseCallbck.c, 1000 vs 1042
   halfwords, 402 aligned lines): a strcmp chain over the eight call names at 0x2c-0x48 with the HnWr/HnRd
   SIMSrvr/SIMClnt and HnStrt/StopSimAP handlers inlined.
@@ -702,27 +713,6 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   08156f60 and EvntMsgListener 08156d80) inlined; then ThreadCreate of the timer and process threads.
   Asm-run sweep: 428 to 357.
   Flag/expect sweep: no change.
-- SmsPdu_DecodeAddress (0815a568, C in out/wip/smsat/SmsPdu_DecodeAddress.c, ~115 halfwords): the BCD digit loop; the
-  original keeps the nibbles in frame slots (16-byte frame: pointer 4, loop counter 8, low nibble 12, high nibble 1),
-  stores the low one into slot 0 only after the loop, reloads the converter address each iteration and indexes `out`
-  with the separate `idx` (`out[idx]`, `out[idx + 1]`, `idx += 2`). The `toa` switch needs `int t` (signed `cmp/gt`).
-  volatile `lo`/`hi`, a `nib[2]` array, and separate arrays for the low (slot 12) and high nibble (slot 1) with
-  `d[0] = e[0]` after the loop tried.
-  Round a32 (out/wip/unpark-pss-a32/SmsPdu_DecodeAddress.c, 77 raw, 28 aligned): rewritten from Ghidra. The case
-  bodies go 0xf0 (strcpy), 0xd0, 0x90 like the original's blocks, with `break`s to one `out[idx] = 0`; an `unsigned
-  char i` declared before `lo` gives the frame slots (p 4, i 8, lo 12), `hi = b >> 4; nib[1] = hi;` in the loop and
-  `nib[0] = lo` after it the slot 1/0 stores, and `out[idx]`/`out[idx + 1]`/`idx += 2` with two separate `== 0xf`
-  breaks the converter reload per iteration. Left: the original spills `lo` as a byte (`mov.b` to slot 12, reloaded
-  and `extu.b` into r9 for the call and the test) where ours spills the promoted SImode `lo`; `out + idx + 1`
-  becomes a loop giv in ours (`out[idx++]` twice instead puts `out + idx` in r8 across the call, 82). An `lo[1]`
-  array, a volatile `lo` and `nib[0]` as the low nibble are 84-133.
-  Round a33 (out/wip/unpark-pss-a33/SmsPdu_DecodeAddress.c, 13 raw, 9 aligned): `struct { unsigned char v; } lo;`
-  is a QImode pseudo (records are not promoted), which spills as the byte; `{ char c = conv(x); out[idx++] = c; }`
-  gives the `@(r0,r12)` stores; the original skips `nib[0] = lo` on a zero-trip loop, so the loop is `i = 0; if (i
-  < n) { do { ...; i++; } while (i < n); nib[0] = lo.v; }` (`-noasm.c`, 78 raw, 12 aligned). The byte reload of
-  `lo` after the `nib[1]` store needs `__asm__ ("" : : "r" (hi))` after that store (ours otherwise inherits it from
-  r0). Left: the loop-top `p` reload in r1 and the load in r0 (original r0/r1), and the converter-address load after
-  the asm instead of at the loop top.
 - DialUp_GetGPRSContext (08161f20, C in out/wip/pss-r5c, 323 of 440 halfwords, 12 bytes short): `AT+CGDCONT?`
   over `/dev/<device>`, then two passes per `+CGDCONT: ` line (pass 1 sizes and reallocs the 24-byte entry array
   with its strings behind it, pass 2 fills it). Control flow and the two `switch (field)` (jump table for the field
@@ -754,6 +744,13 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   original's. Left: the original's second `bra; mov r9,r0` tail after that block (the respond path's join), which
   ours shares with the connect arm's; the connect arm's own `__asm__; return ret;` gives the tail but breaks case
   0's crossjump again (`-connret.c`, 207).
+  Round a34 (out/wip/unpark-pss-a34/btlink_devctl-out.c, 8 aligned): the original's three pair tails are the
+  connect arm's own `__asm__ ("" : : "r" (ret)); return ret;`, `fail: return -1;`, then the shared `return ret`,
+  written as `goto out;` after the `c->f4 == 0` block with `out:` after `fail:`; flow2 crossjumps the connect
+  arm's `mov r9,r0` into the later block and dbr steals it back into the arm's `bra`. That tail matches. Left:
+  case 0 no longer joins case 2's `mov r0,r9`: its early `return -1` targets case 0's own return jump, so dbr
+  fills that `bra` from the target (`bra; mov r0,r9`) instead of with `mov r1,r0`, and case 2's `bra` steals the
+  epilogue's `mov r9,r0`.
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.

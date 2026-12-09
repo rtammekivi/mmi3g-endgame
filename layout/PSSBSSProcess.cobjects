@@ -2462,6 +2462,7 @@
 0815a370 src/PSSBSSProcess/SmsPdu_GetUserData.c
 0815a468 src/PSSBSSProcess/SmsPdu_Unpack7bit.c
 0815a520 src/PSSBSSProcess/SmsPdu_SemiOctetToChar.c
+0815a568 src/PSSBSSProcess/SmsPdu_DecodeAddress.c
 0815a6cc src/PSSBSSProcess/SmsPdu_CharToSemiOctet.c
 0815a6ec src/PSSBSSProcess/SmsPdu_EncodeAddress.c
 0815a7c0 src/PSSBSSProcess/SmsPdu_UserDataToUtf8.c
