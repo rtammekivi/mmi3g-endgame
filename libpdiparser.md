@@ -425,8 +425,8 @@
     round; `x1b.c` in the unpark-libs30 tools).
   - Fold `room` built from 0x200. `room = 0x200; ... room -= rawlen;` loses about 1300. A block-scope
     `fr = 0x200` is neutral.
-  - The Decode `enc` slot. The original spills `enc` at X+28 and ours at X+32 (spill-slot pseudo order). The
-    parameter/local order variants (`gendec.py`) are untried.
+  - The Decode `enc` slot. The original spills `enc` at X+28 and ours at X+32 (spill-slot pseudo order). None of
+    the 29 parameter/local order variants (`gendec.py`) moves it; all score 4108.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
