@@ -313,10 +313,11 @@ object paco_releasearray .text 0002539c 000253ec
 object strcmp_ref .text 00027b1c 00027b54
 object ll_drain .text 0002b120 0002b194
 object scfservice_deinit .text 0002b194 0002b204
+object timerlist_free .text 0002bd0c 0002bda0
 object integrity_text .text 0002c9c4 0002ca2c .rodata 00050330 0005038c
 object integrity_status .text 0002ca2c 0002ca98 .rodata 0005038c 000503d0
 object iscore_cbdummy .text 0002dbd0 0002dc10 .rodata 000505d0 000505fc
-object iscore_cbctrlreset .text 0002ef28 0002ef80 .rodata 000512a0 000512d0
+object iscore_cbctrl .text 0002ee94 0002ef80 .rodata 00051274 00051300
 object list_pushfree .text 00030dac 00030f2c
 object namelist_find_a .text 00030ff0 00031070
 object list2_freeall_a .text 00031070 000310cc
@@ -338,6 +339,7 @@ object resource_clear .text 00032a6c 00032abc
 object isspm_cbdummy .text 00033028 00033068 .rodata 00053728 00053754
 object resource3_reset .text 00033330 00033384
 object isprompter_cbdummy .text 00033918 00033958 .rodata 00053b60 00053b90
+object config_dupstring .text 00033c20 00033cb4
 object isrecognizer_cbdummy .text 00034628 00034668 .rodata 00054044 00054074
 object refcount_inc .text 00034e04 00034e28
 object syscallmgr_resp .text 00035134 00035160
