@@ -74,8 +74,9 @@ int ga_is_inter(int t) __asm__("FUN_0824da40");
 
 int ga_cbf_chroma_ac(ga_parser *p, int n, int k) __asm__("FUN_081da840");
 
-int ga_cbf_chroma_ac(ga_parser *p, const int n, int k)
+int ga_cbf_chroma_ac(ga_parser *p, const int n0, int k)
 {
+    register const int n __asm__("r8") = n0;
     ga_ctx *c = &p->c;
     int flag = (*c->x72 >> 8) & 1;
     int a, b;
