@@ -524,6 +524,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   i; }; z[k] = Z();` through a cast of the buffer): the struct's alias set holds its members' sets, the zeros still
   go out as `r10`/`r9` DImode pairs (io-media-nvidia `nedl_worker_idle.cc`). Union members and `may_alias` stay in
   alias set 0 like `memset`.
+  A block behind a `memset` keeps all its memory ops in RTL order, so regrename's closing order for chains that
+  end at stores is fixed too; a register pick that needs another closing order there has to come from the
+  pre-rename registers (which chains are live or own which register), not from statement order
+  (io-media-nvidia `nv_ps_stream_audio.cc`).
+- **Zero-extension high word in r0 early**: an `add rB,rA; mov.l @rA` address where ours uses `@(r0,rA)` can
+  mean r0 already holds a value set before the load. Expand sets a zero-extension's high word after the low
+  load, so `t |= x` with a 32-bit `x` cannot put the zero there (io-media-nvidia `nvma_vip_next.cc`).
 - **Frame access ordered behind a store through the parameter**: a frame slot load or store the original keeps
   after a store through the incoming pointer (`h->pollCpas = 0;` then the spilled counters), where ours schedules
   it first, means the pointer is a local copy of the parameter: `int f(struct X *d, ...) { struct X *h = d;`. The
