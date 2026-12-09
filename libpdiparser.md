@@ -248,6 +248,9 @@
   `ret = -1; if (p == NULL) ret = -2; else if (n < 0) ret = -2;` still rotates its registers (3007); with `return
   -2` for both tests 3032. Also left from before: `ScanQpFold`'s extra giv pair; cases 31-33 still share one tail
   (16 `jsr` against 21).
+  Now 3033: `ScanMimeParam`'s second loop `break`s out of the `wait == 0` block and ends in `if (n <= i) r = -1;
+  return r;` with `r` a function-level local (the original's loop exit is `mov #-1,r3` into the same `r` as the
+  `0`/`2` results; ours still gives `r` `r2`).
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
