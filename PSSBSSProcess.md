@@ -378,9 +378,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
   Asm-run sweep: 61 to 58.
   Flag/expect sweep: no change.
-  Round a25 (out/wip/unpark-pss-a25, 25 aligned lines): volatile reads of `len`/`pos` for the test and the int
-  `min` form give the reloads; `-fno-rerun-cse-after-loop` recomputes both `&pos` and `&cnt` where the original
-  recomputes only `&pos`. `out` r8 and 3 r9 are still swapped; an asm on a `lim` local reshuffles every register.
 - DataAccess_Call_ExportVCardCB (080b8900, C in out/wip/pss-mid9): 166 halfwords; ours keeps a cse'd 0xfc base and a
   zero in r9/r11/r12 across the CheckSendVCardBuf call, the original recomputes 0x130 as 0x154-36 with fresh `mov #0`.
   Unsigned kind, a local opp, a switch on response, -fno-cse-follow-jumps and reordering tried.
@@ -406,6 +403,20 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   uses of every variable at every statement change nothing more.
   Asm-run sweep: 61 to 58.
   Flag/expect sweep: no change.
+  Round a25 (out/wip/unpark-pss-a25, 25 aligned lines): volatile reads of `len`/`pos` for the test and the int
+  `min` form give the reloads; `-fno-rerun-cse-after-loop` recomputes both `&pos` and `&cnt` where the original
+  recomputes only `&pos`. `out` r8 and 3 r9 are still swapped; an asm on a `lim` local reshuffles every register.
+  Round a26 (out/wip/unpark-pss-a26/sml_b64Encode.c, 151 raw, 8 aligned lines, all in the copy loop's preheader):
+  the outer loop is a `goto top` loop (`if (in) goto top;` at the end, `goto out` to the final `return 1`), not a
+  do-while. A do-while's LOOP_BEG note makes its first insn a sched2 barrier, so the `in == 0` test stays after the
+  prologue; with no loop notes it moves up between the pushes like the original's, and `out`/`in`/3 take r9/r4/r8
+  (with an `__asm__ volatile ("" : : "r" (in))` in the copy loop instead of the top, and an empty asm after the
+  `goto out` that keeps the `bt; bra; mov #1,r0` slot). Left: cse2 turns both hoisted copy-loop addresses into copies
+  of the earlier `in + 10` and `sv + 4` pseudos, so `sv + 4` takes r7 and `&pos` is `mov r0,r8`; the original copies
+  only `sv + 4` (`mov r0,r5`) and recomputes `in + 10` into r7. Flushing asms after the test or after `d`, volatile
+  struct fields, a `&sv->cnt` pointer local (with and without `-fno-rerun-cse-after-loop`), six copy-loop forms and
+  the flag sweep don't separate the two. Base64_Encode is no sibling (other signature, no shared return block in a
+  loop).
 - WBXML decoder (080da84c, the input feed after wbxml_InExt in wbxml_out.c's object, no gap: append it there; draft
   out/wip/pss-r3d/wbxml_InFeed.c, 673 of 776 halfwords, control flow first pass only): the loop over
   `wbxml_g.sub->type` (7, 8, 9 tested first, then a 1..6 `braf` table). The original's loop base is `0x83d4550 + 0x87c`
