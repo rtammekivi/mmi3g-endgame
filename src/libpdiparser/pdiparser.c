@@ -2441,16 +2441,18 @@ static __inline__ __attribute__((always_inline)) int PDI_ScanLine(char *buf, int
     return r;
 }
 
-static __inline__ void PDI_Decode(PDIContext *ctx, char *dst, char *src, int srclen, unsigned int enc,
+static __inline__ void PDI_Decode(PDIContext *ctx, char *dst, int size, char *src, int srclen, unsigned int enc,
                                   unsigned int cs, unsigned int *encoding, unsigned int *charset)
 {
+    unsigned int dcs = ctx->charset;
+    unsigned int denc = ctx->encoding;
     int copy = 0;
 
-    if (dst != NULL && src != NULL) {
+    if (dst != NULL) if (src != NULL) {
         if (enc > 4)
-            enc = ctx->encoding;
+            enc = denc;
         if (cs > 8)
-            cs = ctx->charset;
+            cs = dcs;
         switch (enc) {
         case 0:
         case 1:
@@ -2469,22 +2471,22 @@ static __inline__ void PDI_Decode(PDIContext *ctx, char *dst, char *src, int src
                 }
                 break;
             case 2:
-                copy = PDI_Utf16ToUtf8To(src, srclen, dst, 0x800) != 0;
+                copy = PDI_Utf16ToUtf8To(src, srclen, dst, size) != 0;
                 break;
             case 3:
-                copy = PDI_Latin1ToUtf8To(src, srclen, dst, 0x800) != 0;
+                copy = PDI_Latin1ToUtf8To(src, srclen, dst, size) != 0;
                 break;
             case 5:
-                copy = PDI_GreekToUtf8To(src, srclen, dst, 0x800) != 0;
+                copy = PDI_GreekToUtf8To(src, srclen, dst, size) != 0;
                 break;
             case 7:
-                copy = PDI_Latin9ToUtf8To(src, srclen, dst, 0x800) != 0;
+                copy = PDI_Latin9ToUtf8To(src, srclen, dst, size) != 0;
                 break;
             case 8:
-                copy = PDI_SjisToUtf8To(src, srclen, dst, 0x800) != 0;
+                copy = PDI_SjisToUtf8To(src, srclen, dst, size) != 0;
                 break;
             default:
-                copy = PDI_Latin1ToUtf8To(src, srclen, dst, 0x800) != 0;
+                copy = PDI_Latin1ToUtf8To(src, srclen, dst, size) != 0;
                 break;
             }
             break;
@@ -2509,22 +2511,22 @@ static __inline__ void PDI_Decode(PDIContext *ctx, char *dst, char *src, int src
                     src += 2;
                     srclen -= 2;
                 }
-                copy = PDI_Utf16ToUtf8To(src, srclen, dst, 0x800) != 0;
+                copy = PDI_Utf16ToUtf8To(src, srclen, dst, size) != 0;
                 break;
             case 3:
-                copy = PDI_Latin1ToUtf8To(src, srclen, dst, 0x800) != 0;
+                copy = PDI_Latin1ToUtf8To(src, srclen, dst, size) != 0;
                 break;
             case 5:
-                copy = PDI_GreekToUtf8To(src, srclen, dst, 0x800) != 0;
+                copy = PDI_GreekToUtf8To(src, srclen, dst, size) != 0;
                 break;
             case 7:
-                copy = PDI_Latin9ToUtf8To(src, srclen, dst, 0x800) != 0;
+                copy = PDI_Latin9ToUtf8To(src, srclen, dst, size) != 0;
                 break;
             case 8:
-                copy = PDI_SjisToUtf8To(src, srclen, dst, 0x800) != 0;
+                copy = PDI_SjisToUtf8To(src, srclen, dst, size) != 0;
                 break;
             default:
-                copy = PDI_Latin1ToUtf8To(src, srclen, dst, 0x800) != 0;
+                copy = PDI_Latin1ToUtf8To(src, srclen, dst, size) != 0;
                 break;
             }
             break;
@@ -2536,25 +2538,25 @@ static __inline__ void PDI_Decode(PDIContext *ctx, char *dst, char *src, int src
                 copy = 1;
                 break;
             case 1:
-                copy = PDI_QpDecodeTo(src, srclen, dst, 0x800) != 0;
+                copy = PDI_QpDecodeTo(src, srclen, dst, size) != 0;
                 break;
             case 2:
-                copy = PDI_Utf16ToUtf8To(src, srclen, dst, 0x800) != 0;
+                copy = PDI_Utf16ToUtf8To(src, srclen, dst, size) != 0;
                 break;
             case 3:
-                copy = PDI_QpLatin1DecodeTo(src, srclen, dst, 0x800) != 0;
+                copy = PDI_QpLatin1DecodeTo(src, srclen, dst, size) != 0;
                 break;
             case 5:
-                copy = PDI_GreekToUtf8To(src, srclen, dst, 0x800) != 0;
+                copy = PDI_GreekToUtf8To(src, srclen, dst, size) != 0;
                 break;
             case 7:
-                copy = PDI_QpLatin9DecodeTo(src, srclen, dst, 0x800) != 0;
+                copy = PDI_QpLatin9DecodeTo(src, srclen, dst, size) != 0;
                 break;
             case 8:
-                copy = PDI_QpSjisDecodeTo(src, srclen, dst, 0x800) != 0;
+                copy = PDI_QpSjisDecodeTo(src, srclen, dst, size) != 0;
                 break;
             default:
-                copy = PDI_QpLatin1DecodeTo(src, srclen, dst, 0x800) != 0;
+                copy = PDI_QpLatin1DecodeTo(src, srclen, dst, size) != 0;
                 break;
             }
             break;
@@ -2565,16 +2567,16 @@ static __inline__ void PDI_Decode(PDIContext *ctx, char *dst, char *src, int src
             break;
         default:
             if (cs == 8)
-                copy = PDI_SjisToUtf8To(src, srclen, dst, 0x800) != 0;
+                copy = PDI_SjisToUtf8To(src, srclen, dst, size) != 0;
             else
                 copy = 1;
             break;
         }
-        if (copy && srclen <= 0x800) {
+        if (copy && srclen <= size) {
             if (PDI_Utf8IsValid(src) == 1)
-                StarRec_PAL_strncpy(dst, src, 0x800);
+                StarRec_PAL_strncpy(dst, src, size);
             else
-                PDI_Utf8CopyChars(dst, "\0", 0x800);
+                PDI_Utf8CopyChars(dst, "\0", size);
         }
     }
     *encoding = enc;
@@ -2712,9 +2714,10 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
                                         if ((*tok)->prop != -1) {
                                             register char *dst __asm__("r13");
                                             StarRec_PAL_memset(ctx->name, 0, 0x201);
-                                            rawlen = PDI_DataLen(ctx->name, 0x200);
+                                            room = 0x200;
+                                            rawlen = PDI_DataLen(ctx->name, room);
                                             dst = ctx->name + rawlen;
-                                            room = 0x200 - rawlen;
+                                            room -= rawlen;
                                             ctx->state12dc = rawlen;
                                             switch (ret) {
                                             case 2:
@@ -2811,10 +2814,10 @@ static int PDI_ParseLines(PDIContext *ctx, int state, char *bf, int fl, PDINode 
                                         }
                                     }
                                     prop = (*tok)->prop;
-                                    if ((unsigned int)(prop - 0x26) > 6 && prop != -1) {
+                                    if ((unsigned int)(prop - 0x26) > 6) if (prop != -1) {
                                         if (ctx->state12dc <= 0x200) {
                                             StarRec_PAL_memset(ctx->value, 0, 0x801);
-                                            PDI_Decode(ctx, ctx->value, ctx->name, ctx->state12dc, ctx->state1384, ctx->state1380,
+                                            PDI_Decode(ctx, ctx->value, 0x800, ctx->name, ctx->state12dc, ctx->state1384, ctx->state1380,
                                                        &encoding, &charset);
                                             PDI_Utf8Clean(ctx->value, &ctx->state12e0);
                                             ctx->state12e0 = StarRec_PAL_strlen(ctx->value);

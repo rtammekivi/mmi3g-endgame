@@ -146,6 +146,16 @@
   `PDI_DataLen` drops to 1750-1865. Left there: `r9`/`r10` swapped against the original (ours `0x8d8` in `r10`,
   the cse'd `(*tok)->prop` in `r10`, the `0x200` constant in `r9` copied into `room` in `r8`; the original builds
   `room` in the constant's own `r10`).
+  Now 2163: the `memset` branch also as `room = 0x200; rawlen = PDI_DataLen(ctx->name, room); ... room -= rawlen;`
+  (alone 2074) puts `0x8d8` in `r9` and `room` in `r10` in both property branches as in the original; `PDI_Decode`
+  takes the `0x800` limit as a parameter (`size`, the original's `r10` loaded before the `memset`), tests `dst` and
+  `src` as nested `if`s and reads `ctx->charset`/`ctx->encoding` into locals before them (the original's loads ahead
+  of the tests; the `enc` slot becomes its `0x118`), and the post-switch test is `if ((unsigned int)(prop - 0x26) >
+  6) if (prop != -1)` (the original's branches, not `negc`). Left: the loop-top fold path loads `0x200` into a local
+  (`r8`) copied to `room`, where the original builds it in `room`'s `r10` with the `0x12fc` base in `r8`; ours also
+  keeps `ctx->state1328` in `r8` there. The same `room = 0x200` form there (or `room = 0x200; ...
+  PDI_DataLen(ctx->name, 0x200)`) spills `room` and moves `ctx` to `r10` (1752); `int lim = 0x200; ... room = lim;
+  room -= rawlen;`, a `const` `lim`, or moving the subtraction change no byte.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
