@@ -360,6 +360,19 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `__builtin_expect` that makes the pre-loop blocks colder drops a pointer used only there below a byte compared in
   the loop. Two call-saved values swapped (`d` in r8, `s` in r9 where the original has r9/r8) flipped with
   `__builtin_expect(!d->idx, 0)` on the early-out (io-media-nvidia `nv_dmx_idx_seek.cc`).
+- **Global-alloc priority at `-Os` (3.4)**: `optimize_size` weighs every ref with `REG_FREQ_MAX`, so the order is
+  `floor_log2(refs) * refs / live_length` with no loop or branch weight. The `.lreg` length is not the plain count:
+  `update_equiv_regs` doubles it for each set of the pseudo, in insn order, to the same constant as the first set,
+  until a set to another value (`x = 0;` at the top and `x = 0;` before a loop, then `x = 1;`, gives four times
+  the length). A diagnostic `cc1` whose `dump_conflicts` prints each allocno's refs, length, calls and priority
+  (a few lines in `global.c`, built once on devbox, used for `-dg` dumps only) shows the order directly
+  (PDI_ParseLines).
+- **Zeros stored right after the checks come from the latest-dying zero variable**: cse makes every pseudo set to
+  0 one quantity and uses the one whose last mention is latest (`make_regs_eqv`) for each `*p = 0;`, which adds
+  those refs to it and raises it in global's order. `int r = 0;` on the result variable (its last mention is the
+  `return`) moves those refs off a loop flag; in the original that is the register stored for the other zeros
+  before the checks (`mov #0,r3; mov.l r3,@slot`), which reload reuses for a spilled `cr = 0` set right after it
+  (PDI_ParseLines' `ScanMimeParam`).
 - **Byte spill slot (2.95)**: a counter spilled to a frame byte (`mov.b @(r0,r14)`, `add #1`, `mov.b`, `extu.b`)
   is not an `unsigned char` local, which SH promotes to SImode (a word slot), but a one-member struct
   `struct { unsigned char v; } i;` (QImode, never promoted). With it the plain `while` loop matched, where
