@@ -1323,7 +1323,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (likely a reload spill register from an earlier pass) takes a dummy live through the whole body: `register int
   keep __asm__("r13");`, set by `__asm__ volatile ("" : "=r" (keep));` after the declarations and used by `__asm__
   ("" : : "r" (keep));` before the closing brace. A bare `"r13"` clobber also adds the save but shifts the
-  allocation (2.95 `-O1`, `mm_text_swap.c`).
+  allocation (2.95 `-O1`, `mm_text_swap.c`). Leave the `"=r"` def out when the head must schedule freely: an
+  uninitialised `keep` with only the closing use is live from entry and still pushes the later pseudos up one
+  register (GCC 3.3, `nv_sei_mcts.cc`: r12 saved unused, `un` r13 and `ue` r14; with the head def, 2).
   The separate `"=r"` and use asms are a scheduling barrier (the use has no output, so it is volatile) and dbr's
   slot search stops at them. Without a barrier: an uninitialised hard-register local as an input of an asm that
   already has a live output, `register int x __asm__("r9"); __asm__ ("" : "+r" (z) : "r" (x));`. `x` is live from

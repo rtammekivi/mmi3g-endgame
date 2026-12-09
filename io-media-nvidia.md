@@ -2333,12 +2333,7 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   `FUN_08258b60 + 0xe0/0x120/0x1e0/0x240/0x280`. The hidden setter at 0x8256820 is inside `FUN_08255960.S`.
 - The reference-list adds (`nv_h264_reflist_add.cc`) copy the incoming `n` into a local (`int n = n0;`).
 - Parked in `park/`:
-  `nv_sei_mcts.cc` (0x8257c40, 32: the original saves r14 and keeps `ue` there and `un` in r13 with r12 saved but
-  unused, as if the loop's hoisted `un` copy was renamed away after reload; ours loads `un` twice into r12; the
-  `unsigned char` width local gave 35 to 32; b27: Ghidra's `char` counter over the returned `ue` value and a guarded
-  `do`/`while` are 35-60, with if-conversion back on worse; b32: the matched spare_pic's `I()`/`L()` field macros
-  are the same 32; with if-conversion on (61) `un` is loaded once ahead of the loop test as in the original, but
-  the `nb` `extu.b` moves above the test, and passing `bits` straight to the call doesn't move it back), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
+  `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros),
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch;
   pred and i swap r11/r13: global-alloc ranks pred (7 refs/55 insns) above i (5/128) where the original needs i,
