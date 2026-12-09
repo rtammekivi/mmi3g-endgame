@@ -430,6 +430,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   other frame stores can then win a tie against an earlier load: a `may_alias` type on that load too (anti
   dependences to the later stores) restores the order (VCard_GcfMsgMgr_Call_RecvGetDataCB: the state word and
   `ctx->maxLen`).
+- **Zero stores issued after a constant store the original puts last**: frame struct stores (`ev.a = 0; ev.b = 0;`)
+  that sched2 issues after `ev.type = 3` because the type store's register is reused for the callback address load
+  get that load's priority with a `may_alias` type on the zeroed fields: they then conflict with the callback and
+  userdata loads. The zero register that cse took from `ctx->error` lands in r2 once `ev.type = 3` comes first in
+  the source (its constant occupies r1). The `r4 = &ev` / `r0 = m` argument moves came out in the original's order
+  only with the callback declared `int (*)(...)`, its result unused (DataAccess_SCResponse_BssServiceWriteCB).
+- **Check a crossjumped tail's callee**: a `bra` into another arm's call where ours shares the error tail means the
+  call is that arm's function: the unhandled-service message goes through `CDispatcher_SendInfo2Router`, not
+  `SendError2Router` (DataAccess_SCResponse_BssServiceWriteCB, pool word at the target).
 - **Field offset in a register other than r0**: `mov.w 0xf0,r1; mov r8,r0; mov #1,r2; mov.l @(r0,r1),r1` (the base
   copied into r0, the offset in r1) is `register int k __asm__ ("r1") = 0xf0; if (*(unsigned *)((char *)m + k) & 1)`.
   An `__asm__ ("" : "=r" (k) : "0" (0xf0) : "r0")` gives the same registers, but the asm sits between the offset load
