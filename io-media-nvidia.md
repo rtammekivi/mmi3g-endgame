@@ -691,6 +691,8 @@ they wait for a separate agent with a fresh approach.
   `nv_mpa_src_start.cc` (start, 0x80ef3e0): the speed reset stores `xf4`, `xf8` plain, then `x100` through a
   `volatile long` cast, `xfc`, the speed and `x104` through `volatile` casts (the fields themselves not
   `volatile`).
+  `nv_mpa_src_process.cc` (process, 0x80efa20): `nv_ac3_src_read.cc`'s shape (`NV_FAILED` on every failure test,
+  plain `release()`), strict aliasing with `NvMpaSrc : virtual NvA0` and `volatile` `speed`/`x104`.
   Parked in `src/io-media-nvidia/park/`:
   **Hard-parked.** Rounds m3, m5, m6, m8, m9. `FUN_080ef880` (set speed, `nv_mpa_src_speed.cc`, 94): `this + 72` in r6 and `s + 0xfc` in r8, x104 store before
   the speed read. `x100` is stored before `xfc` in both constant arms and the rounding test is `a != q * b`; the
@@ -699,27 +701,6 @@ they wait for a separate agent with a fresh approach.
   xfc` give 74 (the best of 24 orders times plain, `volatile`, `long` and `volatile long` casts per store, with and
   without a `"=z"` dummy; the original's arm keeps its own last store where ours crossjumps it into the one arm),
   and per-store casts over the whole function change nothing.
-  **Hard-parked.** Rounds h3, h9, h10. `FUN_080efa20` (process: deliver the held buffer, the `xf4` trick-play sync loop with forward/back sync, step
-  and frame skip, the running bitrate average, then read one frame, `park/nv_mpa_src_process.cc`): frame, block
-  layout and the loop match, 176 normalized lines left. Needs per-site `{ ...; ret = true; goto out; }` blocks,
-  `NV_FAILED(r) && r != 0x80000018` (a plain `<` folds to `|`/`negc`), `NV_FAILED` on the hdr-path test (two more
-  loop insns, so the pass-2 loop no longer hoists `0x8000001c` into r14 over `s + 0x17c`), a `volatile` `x104`
-  (its increment before the speed load) and `int rate = s->rate` before `res++` (r13 across the division). Left:
-  the original copies the `ev_read` result to r8 for its fail block where ours uses r0 (a shared fail label gives
-  the copy but moves everything else), the `0x80000012` test constant hoisted into r9 ahead of `queue_get`, the
-  `synced = 1` offset in r0 before the division and the 64-bit timestamp maths scheduling.
-  h3 (217): the success-path release of the delivered buffer reads `vt` before clearing `m_pT` (`drop()`; under
-  `-fno-strict-aliasing` sched2 can't hoist the load over the store), the other three releases keep the plain
-  order (each one switched is 242-378).
-  h9 replay: the first differing chain (in regrename's order) is `nv_src_notify`'s address in the deliver-failure
-  arm, r6 in the original where ours takes r2: r1 and r2 were both unavailable there before renaming (the
-  original's next two picks, r7 and r10, follow from that alone). An r1-r7 pinned notify pointer at that site
-  gives 197-207.
-  h10: r1/r2/r3 held by empty asms over any span of that arm (100 placements, `volatile` or not) and an asm-held
-  notify pointer in r6/r2/r3 (with or without an r7 `fail` pointer) are 205-230: the arm's picks set the ticks
-  the `drop()` block after it reads, whose vtable then leaves the original's r11. What the replay needs is r2
-  newer than r6/r7/r10 in that arm, i.e. a chain the final code doesn't show (a reload copy the copy propagation
-  after regrename deletes) renamed into r2 first.
   **Hard-parked.** Rounds h1, h2, h4, hp12. `FUN_080f0460` (first-frame probe and VBRI/Xing detect, `nv_mpa_src_probe.cc`, SjLj with a `new[]` holder): the
   flow and the 160-byte frame match, 437 of 608 halfwords are stack-slot and register choices. The original keeps
   `s + 0xbc` in a slot set right after the register call and builds `end` in registers before storing it; ours
