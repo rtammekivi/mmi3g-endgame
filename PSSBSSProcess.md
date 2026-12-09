@@ -188,7 +188,7 @@ by aligned opcode lines). Gains: DmlMgr_..._SysCallRegisterDmlServiceCB 47 to 45
 1`), SmsPdu_DecodeAddress 47 to 45 (`hi = b >> 4` after the first converter call). PB_PhoneRegisterEvents_Call's only
 win moved the resp memset after the resp stores (wrong). No change for Base64_Encode, bt_l2chCfg, bt_hciReqFind,
 PB_GcfMsgMgr_Call_GetStorageTypesCB, sPhonebook_DAPhonebookEntry_EvntCB, sDmlMgr_IdentifyDevice,
-sPhone_ProcessNADPower, sPhone_ReadPhonebookEntryCallback, SIMClient_callback, sdp_deCheck, AT_strtoul,
+sPhone_ReadPhonebookEntryCallback, SIMClient_callback, sdp_deCheck, AT_strtoul,
 Sermux_Receive, AT_Process, bt_lnkReqDrop, sdp_reqValid, sml_b64Encode, btlink_devctl (both halves), bsw and
 sNetAccess_UpdateThread.
 
@@ -207,7 +207,7 @@ Round a17 (out/wip/unpark-pss-a17: ft.py and its output ft.out) swept the type o
 stores to (fields defined in the draft only: `enum`, `may_alias`, `long`, flipped signedness, one at a time) and
 the `n += x != 0` / `if (x) n++` forms over every draft from the start of this list to bt_l2chEvent. Aligned-line
 gains only: bt_chCreditSend 106 to 104 (`credits` enum), fbusTransport_Process 149 to 134 (`x2c` long), SimService_Init
-74 to 73; raw only: sPhone_ProcessNADPower 170 to 114 (`type` may_alias, aligned 14 to 16), sppch_sdpParse 405 to 381.
+74 to 73; raw only: sppch_sdpParse 405 to 381.
 The drafts that need their own header diffs (DeviceData_Init, GRemoteCtrl_Process, bt_hciEventIn) did not compile
 standalone and were not swept.
 
@@ -431,12 +431,6 @@ standalone and were not swept.
   (with `else { inst->type = 0; ... }`) or threads all but the fall-through InitInstData arm (`if (err == 0) {
   inst->type = 0; ...}` after the chain). `max-cse-path-length` 2-30 does not change it. Init store order
   (types, 5000, f58, f50, f54, info, owner, stop) not checked yet; the zero for them comes from reloaded `ret`.
-- sPhone_ProcessNADPower (0813c9e4, 170 halfwords, C in out/wip/pss-r4, GetNADIODump inlined with split
-  AddGCFAddr else-if arms): registers and the IODump part match; `union { int v; }` for the event value orders its
-  store. Left: the OFF branch's `r != 0 && r != 3` error is inline in ours where the original jumps out (`bf` to the
-  error, `bra` to the shared `tst r13`), which shifts every block after it; the CHECK arm's `nadPower = 1` store is
-  crossjumped with ON's (`-fno-crossjumping` splits it but breaks the error tails). Inverting the test, swapping
-  `err = 1` with the call and a goto to the dump test are worse. FUN_0804855c named Timer_Stop is a guess.
 - sPhone_ResponseCallback (0813ce14, 2678 halfwords to the next entry; Ghidra-derived draft out/wip/unpark-pss-a7,
   2408): annotated asm in out/wip/unpark-pss-a6. Round a12: aligned, the draft is 1740 of 2040 lines off; the frame is
   0x2a4 (the draft's 128), with eight int locals at 0x210-0x234 and a flag at 0x238 zeroed in the prologue before the
