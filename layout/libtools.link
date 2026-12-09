@@ -516,6 +516,8 @@ export CSet_UTF8_Encode 0003d6c8 function 116
 export CSet_UTF8hex_To_UTF8 0003d73c function 298
 export CSet_UTF8_To_UTF8hex 0003d866 function 184
 export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
+object crc_wrap .text 00011e0c 00011e38
+object scf_wrap .text 00012be8 00012c10
 object scf_errmsg .text 00014304 0001431c
 object scf_sep .text 00014370 0001438c
 object scf_state .text 000143fc 0001441c
@@ -534,6 +536,17 @@ object bstr_eob .text 00019898 00019940
 object bstr_setpos .text 00019940 000199d8
 object bstr_read .text 00019a70 00019bd8
 object bstr_overhead .text 0001a178 0001a1a4
+object io_fmt .text 0001a880 0001a8d4
+object io_buf .text 0001ae9c 0001aef4
+object io_basic .text 0001ca80 0001cb68
+object io_file .text 0001cb68 0001ccc0
+object io_seek .text 0001ccc0 0001ce84
+object io_fileinit .text 0001d094 0001d194
+object io_mem .text 0001d194 0001d2ac
+object io_mem_get .text 0001d308 0001d364
+object io_pipe .text 0001d4ac 0001d55c
+object io_stub .text 0001d55c 0001d5a4
+object io_pipe_connect .text 0001d69c 0001d6dc
 object linked_list .text 0001d750 0001ddec
 object sml_wrap .text 0001e6d8 0001e9a0
 object sml_cols .text 0001e9d8 0001eac0
@@ -554,6 +567,7 @@ object ucs2_misc .text 00020f18 00021020
 object utf8_char .text 00021020 000210ac
 object uniconv_norm_init .text 00021cbc 00021d08
 object uniconv_norm .text 00021dd8 00021ea0
+object utf8_class .text 00022764 000228e4
 object utf8_case .text 000229e4 00022aa4
 object ud_hash_deinit .text 00022cac 00022d00
 object mempool .text 00022d00 00022dc0
@@ -570,13 +584,17 @@ object src_write_param .text 00023ce0 00023d34
 object src_queue_info .text 00023e5c 00023ec4
 object src_queue_ctl .text 00023ec4 00023f94
 object src_setparam .text 000240e8 00024148
+object src_close .text 00024148 00024244
 object src_open .text 000244e0 00024598
+object free_wrap .text 00024ae0 00024b04
 object src_paramset .text 00024b04 00024b94
 object src_queue .text 00024b94 00025124
 object src_paramset2 .text 000260f8 000261f4
 object ident_verbose .text 000261f4 0002621c .data 00081de8 00081dec
 object ident_str .text 00026294 00026346 .bss 0009277c 00092784
 object ident_str2key .text 000263b8 000263f4
+object ident_strerror .text 000266b8 000266dc .rodata 00078d38 00078d50
+object io_wrap .text 00029038 00029268
 object bitarray .text 00029268 00029400
 object crypto .text 00029400 000294c8 .data 00081e00 00081f00 .bss 00093284 00093384
 object dynarray .text 000294c8 0002971c
@@ -595,6 +613,8 @@ object trees .text 00032bd0 00034260 .rodata 0007cd14 0007d744 .data 00081f7c 00
 object uncompr .text 00034260 000342f4 .rodata 0007d744 0007d74c
 object zutil .text 000342f4 000343ac .rodata 0007d74c 0007d7d8 .data 00081fb8 00081fe0
 object ans_decoder .text 000343ac 000345f8
+object ans_hdr .text 00034e4c 00034e9c
+object ans_enc_size .text 00035190 000351c0
 object pdiparser .text 00035e4c 00039cf4 .rodata 0007d7d8 0007dd10 .data 00081fe0 0008275c
 object codec .text 00039cf4 0003d264 .rodata 0007dd10 0007dd90 .data 0008275c 00091bbc
 object utf8 .text 0003d264 0003dbe8 .rodata 0007dd90 0007de80
