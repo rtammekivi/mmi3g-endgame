@@ -54,6 +54,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   - A jump table on an inline's result (`add #2`, `cmp/hi #4`, most entries one target) where ours has `if (r !=
     0) return r;` is a `switch (r)` with one `return r;` per case and default; cases sharing one `return r` give no
     table (PDI_ParseLines after `ScanGroup`).
+  - Field addresses of a struct pointer (`v + 4`, `v + 8`, `v + 12`) built at an inline's top into slots or
+    registers, NULL-tested beside `v` and used for the field accesses after a few initial stores through `v`, are
+    pointer parameters the caller passes (`helper(p, n, v, &v->name, &v->namelen, ...)`); `&v->name == NULL` tests
+    on `v` alone fold away (PDI_ParseLines `ScanParam`, +67 lines).
+- **Comparison operand order on SH**: `i < n` expands to `cmp/ge` with the branch inverted, `n > i` to `cmp/gt`. A
+  rotated loop's back branch `cmp/gt rI,rN; bt top` is `for (...; n > i; ...)` (`i < n` gives `cmp/ge rN,rI; bf
+  top`), and `cmp/gt; bf` over an `if` body is `if (n > i + 1)`. Check each loop: one function can mix both
+  spellings. A step repeated at the loop bottom before the test (`n--; p++; cmp/pl` at entry and again before the
+  back branch) is the step in the `for` header, `for (n--, p++; n > 0; n--, p++)`, not `n--; p++; if (n < 1) break;`
+  inside `for (;;)` (PDI_ParseLines).
+- **Case ranges in a byte test**: `cmp/ge K; bf ok; cmp/gt K+1; bf hit; add #-L; cmp/hi #M; bt ok` on an `extu.b`
+  value is a `switch` with consecutive labels (`case 0xc0: case 0xc1: case 0xf5: ... case 0xff:`), which GCC merges
+  into ranges. A case that jumps past the default's flag test straight to its store repeats that store in its own
+  body (`bad = 1; text[i] = 0;`), crossjumped with the default's (PDI_ParseLines `Utf8Clean`).
 - **`negc` on a value register**: `negc rN` where `rN` holds a value cse knows equals `-1` on that path (a loaded
   field just compared with `-1`) is an `a != 0 && b != 0` test borrowing it, and it keeps that value live in a
   callee-saved register. The original's `movt`/`or` is `if (a == NULL || b == NULL) {} else {...}`.

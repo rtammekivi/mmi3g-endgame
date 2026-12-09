@@ -181,6 +181,25 @@
   differently (`nl` in a slot, `i`/`n` in `r13`/`r10` against the original's `r4`, `r5`/`r6`); `ret = -1` with
   `if (nl == 1) ret = 2;` branches but spills `ret`. `ScanQpFold`'s `'\n'` case in the `ScanFold` form, with
   `wait = 1; wait -= eq;` (the original stores 1, then `1 - eq`), drops to 2230-2236.
+  Now 2532 (frame `0x148` against `0x150`): `ScanParam` and `ScanMimeParam` take `(p, n, v, &v->name, &v->namelen,
+  &v->text, &v->len, pos, len)` and use the pointers after their `v->...` initial stores (the original's slots for
+  `v + 4`, `+ 12`, `+ 16`, `r13` for `+ 8`; +100); the scanner loops are `for (i = 0; n > i; i++)` (`cmp/gt; bt`
+  back, `i < n` gives `cmp/ge; bf`), as are `ScanParam`'s `if (n > i + 1)` and `NextParam`'s `while (n > i)`, but
+  not the MIME separator loop (`i < m`, `cmp/ge` in the original too); the `;` parameter loop is `for (n--, p++; n >
+  0; n--, p++)` (the original repeats `n--; p++; cmp/pl` at the bottom and keeps `ScanParam`'s `cmp/pl` entry test);
+  `Utf8Clean` is a `switch ((unsigned char)text[i])` with `case 0xc0: case 0xc1: case 0xf5: ... case 0xff:` (`bad = 1;
+  text[i] = 0;`) and the old test in `default`; `ScanGroup`'s `wait == 1` exit with `ws > 0` is a `goto found` to a
+  block after the final return (the original's `pos`/`len` in `r10`/`r13` and one giv pair) and repeats `if (nl ==
+  1) return 2; return -1;` there; `ScanMimeParam`'s separator test is `if (c == '\n') {} else if (c == '\r') {} else
+  if (c == '\t') {} else break;`. Left: `ScanGroup`'s final `nl` test still if-converts (`nl` in a slot, the
+  original's `r4`; a `ret = -1` variable branches but spills it, 2527); its loop bottom is `bf.s` out with a `bra`
+  back where the original has `bt.s` back. `SkipBlankLines`' `other > 0` break block is moved before the loop in ours
+  (`return`, `!= 0`, `else if`, or `other == 0` in the loop condition: none keep it inline). `NextParam` in the
+  original has a `'\r'` case setting a dead register (`if (esc == 0) x = 1;`, `x = 0` with `lines++`), keeps `p[i]`
+  as a spilled byte (`mov.b` to a slot, `exts.b` for the switch) and tests `p == NULL`/`n < 0` with branches into
+  one `ret = -2` block, with its loop unrotated (top test, `bra` back) and `semis`/`colons` exits setting `ret`;
+  rewrites to that shape (`ret` variable, `for (;;)` with the test inside, a `cr` variable, `switch (p[i])`) score
+  2506-2532: GCC deletes `cr`.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
