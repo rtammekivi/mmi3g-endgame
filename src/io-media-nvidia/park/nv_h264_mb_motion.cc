@@ -64,6 +64,7 @@ void gm_mv_field(gm_ctx *c, gm_mv *src, int idx, int list, gm_mv *dst) __asm__("
 void gm_mb_motion(gm_ctx *c, int part, int sub, gm_mv *mv, gm_mv *mvo, int *ref, int *pred) __asm__("FUN_081e24e0");
 void gm_mb_motion(gm_ctx *c, int part, int sub, gm_mv *mv, gm_mv *mvo, int *ref, int *pred)
 {
+    __asm__ ("" : "+r" (mv));
     gm_pb *b;
     gm_mbi *mb;
     int i;

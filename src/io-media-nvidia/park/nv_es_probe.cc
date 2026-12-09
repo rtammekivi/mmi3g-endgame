@@ -269,7 +269,7 @@ int nv_es_probe(NvEsDmx *d)
     }
     d->sink->Info(&d->info);
 fail:
-    if (h && mp4_dispose_handle(h))
+    if (__builtin_expect(h && mp4_dispose_handle(h), 0))
         return 0x8000000a;
     return r ? 0x8000000a : 0;
 }

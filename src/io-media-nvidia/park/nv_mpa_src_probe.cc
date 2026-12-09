@@ -108,7 +108,7 @@ int nv_mpa_src_probe(NvMpaSrc *s)
     if (NV_FAILED(r))
         return r;
     s->has_vbri = nv_mpa_vbri(s->vbri, &s->hdr, buf.p);
-    if (s->has_vbri)
+    if (__builtin_expect(s->has_vbri, 0))
         s->has_xing = 0;
     else
         s->has_xing = nv_mpa_xing(s->xing, &s->hdr, buf.p);

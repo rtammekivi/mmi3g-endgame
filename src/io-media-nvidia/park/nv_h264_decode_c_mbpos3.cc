@@ -23,6 +23,8 @@ void gq_mb_pos(gq_ctx *d, int mb, int field, unsigned char **dst, int *ls, int *
 void gq_mb_pos(gq_ctx *d, int mb, int field, unsigned char **dst, int *ls, int *cs, int *top, int *x, int *y,
                int *w, int *f)
 {
+    __asm__ ("" : "+r" (top));
+    __asm__ ("" : "+r" (top));
     if (__builtin_expect(!d->mbaff, 0)) {
         int n = gq_div(d->width, 16);
         int px = mb % n * 16;

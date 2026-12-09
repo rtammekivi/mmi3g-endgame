@@ -104,6 +104,7 @@ static inline void ReadDescs(const unsigned char *p, unsigned len, DescList &v)
 
 int CNvTransportParser::ParseEIT(NvTsSection *s, CNvTransportSectionFilter *f)
 {
+    __asm__ ("" : "+r" (f));
     unsigned len = f->length;
     CNvBitReader br(f->buf, f->fill);
     br.Skip(24);
@@ -114,6 +115,7 @@ int CNvTransportParser::ParseEIT(NvTsSection *s, CNvTransportSectionFilter *f)
     br.Skip(8);
     s->last_table = br.Read(8);
     unsigned pos = 14;
+    __asm__ ("" : "+r" (pos));
     for (unsigned k = 0; k < s->events.size(); k++)
         s->events[k].descs.clear();
     s->events.clear();

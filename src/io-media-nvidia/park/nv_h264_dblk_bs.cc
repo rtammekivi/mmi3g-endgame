@@ -166,7 +166,7 @@ void ge_bs_mb(ge_dblk *d0, int mb)
                 for (int j = 0; j < 4; j++) {
                     int q = GE_BLK(e, j);
                     if (s->info[mb].mode != 1) {
-                        if ((s->mbt[mb].cbp >> ge_left_blk[q]) & 1 || (s->mbt[mb].cbp >> q) & 1) {
+                        if (__builtin_expect((s->mbt[mb].cbp >> ge_left_blk[q]) & 1 || (s->mbt[mb].cbp >> q) & 1, 0)) {
                             bs.b[n] = 2;
                             f[j] = 1;
                         } else if (ge_mv_left(d, mb, mb, e, j, 4, mvlim)) {

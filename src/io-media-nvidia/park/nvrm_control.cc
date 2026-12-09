@@ -71,6 +71,7 @@ static inline __attribute__((always_inline)) int nvrm_obj_words(unsigned t)
 int nvrm_query(int id, int dev, unsigned cmd, unsigned *p) __asm__("FUN_0815b5a0");
 int nvrm_query(int id, int dev, unsigned cmd, unsigned *p)
 {
+    __asm__ ("" : "+r" (dev));
     nvrm_ctl_msg m;
     char data[0x3b8];
     int extra;
@@ -104,7 +105,7 @@ int nvrm_query(int id, int dev, unsigned cmd, unsigned *p)
     int err = nvrm_xfer(c->fd, 0xc3c80524, &m, data, extra + size, p, size);
     if (err == 0) {
         err = m.status;
-        if (err == 0) {
+        if (__builtin_expect(err == 0, 0)) {
             switch (cmd) {
             case 3: {
                 p[2] = a;
@@ -146,6 +147,7 @@ int nvrm_query(int id, int dev, unsigned cmd, unsigned *p)
 int nvrm_program(int id, int dev, unsigned cmd, unsigned *p) __asm__("FUN_0815b940");
 int nvrm_program(int id, int dev, unsigned cmd, unsigned *p)
 {
+    __asm__ ("" : "+r" (dev));
     nvrm_ctl_msg m;
     char data[0x3b8];
     int extra;

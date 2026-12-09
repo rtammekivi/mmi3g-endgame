@@ -2436,7 +2436,15 @@ neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvm
   a local (`__typeof__(&f) pf = &f;` at the top) moved 4 of 97 io-media-nvidia drafts (`nv_dvd_vinfo.cc` 145 to
   117); a second pass over the next round's drafts moved none. A sweep that launders one local after one of its
   assignments (`__asm__ ("" : "+r" (x));` or `"+m"`, one variant per assignment) moved 12 of 92 (`nv_ts_open.cc`
-  100 to 83, `nv_h264_cabac_coef.cc` 85 to 71 over two passes) and matched `nvma_layer_flush.cc`.
+  100 to 83, `nv_h264_cabac_coef.cc` 85 to 71 over two passes) and matched `nvma_layer_flush.cc`. Run greedily to
+  convergence over 63 large drafts it moved 26, the large spill-heavy ones most (`nv_mpeg_ps_parser_process.cc`
+  1358 to 1148 in four rounds). Check the frame of a `"+m"` winner: it puts the local in a slot, and a lower count
+  can come with a frame larger than the original's (`nv_nav_spu.cc`). Parameters have no assignment to launder
+  after: a variant per parameter with `__asm__ ("" : "+r" (p));` as the body's first statement took
+  `nv_h264_mb_motion.cc` from 275 to 167 (`mv`). A greedy sweep keeps a lever that only pays without another one:
+  after it, re-run the single levers it is blind to, dropping each added asm line and adding or dropping each
+  `__builtin_expect`. `nv_vp1_get.cc` went 129 to 91 with its `"+m"` and one `"+r"` launder dropped and the failure test as
+  `__builtin_expect(..., 0)`; dropping the `"+m"` alone was 151, the expect alone 135.
   Loop invariants (a field offset, a global's address)
   set above an early-return guard: write the loop as `while ((x = expr) < limit) body;` after the guard, not
   `for (;;) { x = expr; if (x >= limit) return; body; }` (`nvma_ring_wait_fence.cc`, 39 to 0); the operand order

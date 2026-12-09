@@ -109,8 +109,10 @@ void hd_frame_i16(hd_gdc *g)
             k = i * 4 + j;
             int x = (((k & 4) >> 1) | (k & 1)) * 4;
             __asm__ ("" : "+r" (x));
+            __asm__ ("" : "+r" (x));
             int y = (((k & 8) >> 2) | ((k & 2) >> 1)) * 4;
-            if ((g->q.mb->cbp4 >> k) & 1) {
+            __asm__ ("" : "+r" (y));
+            if (__builtin_expect((g->q.mb->cbp4 >> k) & 1, 0)) {
                 g->q.xf->scan4(g->q.slc->coef4[k], b, g->q.slc->lossless != 0);
                 g->q.xf->dequant4(b, g->q.pps->qp, g->q.slc->scale4[0]);
             } else {

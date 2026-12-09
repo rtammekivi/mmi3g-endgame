@@ -243,7 +243,7 @@ void gd_decode_mb(gd_dec *d)
         d->cm->f28 = gc_ctx_mode16_fix(&d->m, d->cm->mode16);
     d->cm->avail = gd_mb_avail(&d->m);
     t = d->ci->type;
-    if (t == -1) {
+    if (__builtin_expect(t == -1, 0)) {
         blk = &d->cm->blk[0];
         gm_mb_motion(&d->m, 0, 0, blk->mv, blk->mvo, blk->ref, pred);
         blk->pred = pred[1] * 2 | pred[0];
@@ -259,6 +259,7 @@ void gd_decode_mb(gd_dec *d)
             for (j = 0; j < 4; j++) {
                 gd_mbinfo *mi = &d->info[d->mb];
                 gd_seq *seq = d->seq;
+                __asm__ ("" : "+r" (seq));
                 int py = mi->part->py[j];
                 int px = mi->part->px[j];
                 gd_sub *sub = mi->subs[j];
@@ -368,7 +369,7 @@ refs:
             d->cm->v[0][i] = d->refs[a].v;
             d->cm->idx[0][i] = a;
             d->cm->fld[0][i] = 0;
-            if (d->pc->x14 && b) {
+            if (__builtin_expect(d->pc->x14 && b, 1)) {
                 d->cm->y[0][i] += d->ls >> 1;
                 d->cm->u[0][i] += d->cs >> 1;
                 d->cm->v[0][i] += d->cs >> 1;
@@ -376,7 +377,7 @@ refs:
             }
         }
     }
-    if (d->pc->type != 1)
+    if (__builtin_expect(d->pc->type != 1, 0))
         return;
     if (d->ci->field) {
         for (i = 0; i <= d->pc->n1 * 2 + 1; i++) {

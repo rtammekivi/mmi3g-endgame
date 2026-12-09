@@ -85,6 +85,7 @@ struct CNvMpegPsParser {
 
 int CNvMpegPsParser:: Process(void *a)
 {
+    __asm__ ("" : "+r" (a));
     unsigned n = 0;
     __asm__ ("" : "+m" (n));
     __asm__ ("" : "+r" (n));

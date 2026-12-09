@@ -76,6 +76,7 @@ int ga_cbf_chroma_ac(ga_parser *p, int n, int k) __asm__("FUN_081da840");
 
 int ga_cbf_chroma_ac(ga_parser *p, const int n, int k)
 {
+    __asm__ ("" : "+r" (k));
     ga_ctx *c = &p->c;
     int flag = (*c->x72 >> 8) & 1;
     int a, b;

@@ -97,6 +97,7 @@ struct NvPs {
 int nv_ps_src_put(NvPs *s, NvPsPkt *p) __asm__("FUN_080ec280");
 int nv_ps_src_put(NvPs *s, NvPsPkt *p)
 {
+    __asm__ ("" : "+r" (p));
     if (!p->valid) {
         s->ptr.release();
         return 0;

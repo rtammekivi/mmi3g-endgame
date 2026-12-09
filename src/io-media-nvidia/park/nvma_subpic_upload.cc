@@ -65,6 +65,7 @@ int nvma_subpic_fill(nvma_subpic *s, const nvma_rect *rect, int color) __asm__("
 int nvma_subpic_upload(nvma_subpic *s, const nvma_rect *rect, unsigned int fourcc, const char *src, int pitch) __asm__("FUN_08149f40");
 int nvma_subpic_upload(nvma_subpic *s, const nvma_rect *rect, unsigned int fourcc, const char *src, int pitch)
 {
+    __asm__ ("" : "+r" (fourcc));
     int ret = 1;
     nvma_dev *dev = s->dev;
     nvma_rect r;
