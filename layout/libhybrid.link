@@ -243,6 +243,7 @@ object vgtablecreate .text 00037858 0003794c
 object vgtable .text 000379c4 00037b1c
 object vgfence .text 000389e0 00038a24
 object vgfree .text 00038b4c 00038b7c
+object vgu .text 0003e178 0003e220
 object vgraster .text 00040a48 00040bc8
 object hgjheap .text 00040bc8 00040d0c
 object hgjheaprun .text 00040d9c 00040dc0
