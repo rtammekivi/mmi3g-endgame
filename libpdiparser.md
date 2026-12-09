@@ -321,6 +321,20 @@
   Now 3191: a greedy sweep moving one local declaration of a helper to the first or last place per round
   (`ScanValue` `esc` first and `cr` last, `ScanGroup` `wait` last and `cr` first, `SkipBlankLines` `wait` last,
   `ScanFold` `soft` first, `ScanQpValue` `lines` then `i` first, `NextParam` `lines` first), each +1 to +9.
+  Now 3506: the same greedy over the helpers' parameter orders (one parameter moved first or last per round,
+  callers reordered to match). `ScanParam` as `(p, n, name, pos, len, v, textlen, namelen, text)` alone gave +238
+  (3191 to 3429, all over the function, `jsr` 16 to 18): its parameter copies are born in that order, which moves
+  their global priorities. Also `NextParam(last, p, n)`, `ScanValue(p, text, textlen, pos, len, n)`,
+  `ScanQpValue(len, p, n, text, textlen, pos)`, `ScanFold(textlen, pos, len, room, buf, fill, text)`,
+  `ScanQpFold(textlen, pos, room, buf, fill, text, len)`, then another declaration-order round (`SkipBlankLines`
+  `cr` first, `ScanMimeParam` `cr` first, ...). Adjacent swaps of parameters and declarations find nothing more,
+  and reordering the helpers' NULL tests only +3 (against the original's test order, not taken). These orders are
+  priority levers, not the original's source; the frame is still `0x14c` (the `ScanName` slot).
+  The callback tails' `r6`: reload adds a register to the spill set only when `find_reg` picks it for some insn,
+  which in `REG_ALLOC_ORDER` (`r1 r2 r3 r7 r6 r5 r4 r0`) needs `r1`, `r2`, `r3`, `r7` all held by live pseudos or
+  other reloads of that insn while `r6` is free; ours never has such an insn (`.greg` picks only `r0`-`r4`, `r7`).
+  The `mov #0,r6` before `ScanMimeParam`'s zero stores is `lines`' own set in both (stored for `wait` by
+  inheritance), so it is not that reload.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.

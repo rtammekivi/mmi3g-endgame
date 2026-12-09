@@ -217,7 +217,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Inline parameter order**: an inlined helper's parameter copies are emitted at its entry in declaration order,
   so the last parameter's pseudo is born a few insns later. Moving a long-lived pointer parameter (`len`) last
   shortened it enough to outrank a giv pair at `-Os` and take a register (libpdiparser `ScanQpFold`, 736 to 752
-  against 754/740); the callers pass the arguments in the new order.
+  against 754/740); the callers pass the arguments in the new order. In a large function with many inlined helpers
+  this is a strong lever on its own: a greedy sweep moving one parameter (or one local declaration) of one helper
+  first or last per round, keeping the best, moved PDI_ParseLines from 3153 to 3506 matched lines.
 - **Flag updates on a copied flags byte**: `mov rF,r0; or #4,r0; mov.b r0,@rP` (the original) after an earlier `f = l->flags;` is `l->flags |= 4;`: cse reuses `f` for the load and the result gets its own pseudo. `l->flags = f | 4;` ties the result to `f`'s register (`mov #4,r1; or r1,rF`, obex_linkConnect, obex_linkEvent).
 - **A tested value loaded again for its use**: `mov.l @r14,r1; tst r1,r1; bt.s out; mov.l @r14,r4` (the use's
   load in the slot) where ours tests and uses one load is a volatile read in the test only: `if (*(struct T *volatile
