@@ -244,3 +244,73 @@ int vgiIsAligned(const void *p, int align)
 {
     return ((int)p & (align - 1)) == 0;
 }
+
+typedef union VGIFloat {
+    int i;
+    float f;
+} VGIFloat;
+
+static __inline__ int vgiBits(float f)
+{
+    VGIFloat u;
+    u.f = f;
+    return u.i;
+}
+
+extern int vgiFloatClean(int bits) __asm__("FUN_00042ea8");
+
+int vgiParamGeti(float *a, int fl, int count, int i)
+{
+    if ((a == 0) | (i >= count))
+        return 0;
+    if (fl) {
+        return vgiFtoi(vgiFloatClean(vgiBits(a[i])));
+    }
+    return ((int *)a)[i];
+}
+
+void vgiParamSeti(float *a, int fl, int count, int i, int v)
+{
+    if (i >= count)
+        return;
+    if (fl)
+        a[i] = v;
+    else
+        ((int *)a)[i] = v;
+}
+
+void vgiParamSetu(float *a, int fl, int count, int i, unsigned v)
+{
+    if (i >= count)
+        return;
+    if (fl)
+        a[i] = v;
+    else
+        ((unsigned *)a)[i] = v;
+}
+
+float vgiParamGetf(float *a, int fl, int count, int i)
+{
+    if ((a == 0) | (i >= count))
+        return 0.0f;
+    if (fl) {
+        VGIFloat r;
+        float f;
+        r.i = vgiFloatClean(vgiBits(a[i]));
+        f = r.f;
+        return f;
+    }
+    return ((int *)a)[i];
+}
+
+void vgiParamSetf(float *a, int fl, int count, int i, float v)
+{
+    if (i >= count)
+        return;
+    if (fl) {
+        a[i] = v;
+    } else {
+        int *p = (int *)((i << 2) + (int)a);
+        *p = vgiFtoi(vgiBits(v));
+    }
+}
