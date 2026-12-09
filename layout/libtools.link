@@ -527,6 +527,7 @@ object uniconv_info .text 0002049c 00020514
 object utf8_code .text 000207bc 00020948
 object latin1_cmp .text 00020948 000209fc
 object latin1 .text 00020a7c 00020bb4
+object latin1_size .text 00020c1c 00020cd4
 object mempool .text 00022d00 00022dc0
 object mempool_alloc .text 00022e78 00023214
 object strconv .text 00023214 00023444 .rodata 00077e4c 00077e6c .data 00081b48 00081b50
