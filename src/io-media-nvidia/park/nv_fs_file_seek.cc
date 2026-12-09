@@ -54,8 +54,12 @@ void FsFile::Seek(long long p) throw(int)
     unsigned long long t = len + p;
     if (!full || t < (unsigned long long)last || t >= (unsigned long long)pos) {
         unsigned long long bs = size;
+        __asm__ ("" : "+r" (bs));
         unsigned long long a = t / bs * bs;
+        __asm__ ("" : "+r" (a));
+        __asm__ ("" : "+r" (a));
         unsigned long got = 0;
+        __asm__ ("" : "+r" (got));
         int r = src->Read(x20, a, size, data, &got);
         if (r != 0)
             throw r;

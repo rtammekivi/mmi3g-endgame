@@ -39,6 +39,7 @@ int fr_residual_block(fr_parser *p, short *coef, int max, int type, int blk, int
 
 int fr_residual_block(fr_parser *p, short *coef, int max, int type, int blk, int comp)
 {
+    __asm__ ("" : "+r" (p));
     int level[16];
     int run[16];
     int i, zeros;

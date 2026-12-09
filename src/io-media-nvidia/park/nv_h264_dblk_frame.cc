@@ -89,6 +89,7 @@ void df_frame(df_dblk *d, int pic, int sig0, int sig1, int field, int structure,
 void df_frame(df_dblk *d, int pic, int sig0, int sig1, int field, int structure, int mbw, unsigned int mbh,
               unsigned int stride, unsigned char *base)
 {
+    __asm__ ("" : "+r" (d));
     df_sub *s = &d->sub;
     int mb = 0;
     s->field = field;

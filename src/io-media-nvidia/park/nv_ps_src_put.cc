@@ -97,6 +97,7 @@ struct NvPs {
 int nv_ps_src_put(NvPs *s, NvPsPkt *p) __asm__("FUN_080ec280");
 int nv_ps_src_put(NvPs *s, NvPsPkt *p)
 {
+    __asm__ ("" : "+r" (p));
     if (!p->valid) {
         s->ptr.release();
         return 0;
@@ -150,6 +151,7 @@ int nv_ps_src_put(NvPs *s, NvPsPkt *p)
         }
     }
     int r = 0;
+    __asm__ ("" : "+m" (r));
     if (p->kind == 0) {
         r = s->o.ctl->vt->video(s->o.ctl, s->ptr.m_pT);
         s->skip = r != (int)0x80000012;

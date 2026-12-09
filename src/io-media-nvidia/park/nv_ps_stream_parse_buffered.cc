@@ -161,6 +161,7 @@ int NvMpegPsStreamParser:: ParseBuffered()
             unsigned n = size;
             if (n > 128 - cnt)
                 n = 128 - cnt;
+                __asm__ ("" : "+r" (n));
             memcpy(local + cnt, buf, n);
             cur = local;
             start = local;

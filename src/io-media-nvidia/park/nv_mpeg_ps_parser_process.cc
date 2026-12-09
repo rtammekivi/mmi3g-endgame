@@ -85,9 +85,12 @@ struct CNvMpegPsParser {
 
 int CNvMpegPsParser:: Process(void *a)
 {
+    __asm__ ("" : "+r" (a));
     unsigned n = 0;
-    unsigned used = 0;
+    __asm__ ("" : "+m" (n));
+    __asm__ ("" : "+r" (n));
     int r = 0;
+    unsigned used = 0;
 
     if (!sink)
         return 0x8000000a;
@@ -116,12 +119,12 @@ int CNvMpegPsParser:: Process(void *a)
                     Restart();
                     pos = 0;
                 }
+                xa18 = 1;
                 t0 = 0;
                 p0 = 0;
-                xa18 = 1;
                 if (rate == 0) {
-                    last = NV_TIME_MAX;
                     xa0c = 0;
+                    last = NV_TIME_MAX;
                 } else if (size == 0)
                     last = size;
                 else if (size > 0x10c6f7a0b5dLL)
@@ -145,8 +148,8 @@ int CNvMpegPsParser:: Process(void *a)
                 start = 0;
             if (NV_SUCCEEDED(sink->vt->seek(sink, a, start))) {
                 Restart();
-                end = size;
                 pos = start;
+                end = size;
                 flags.Set(0, 0);
                 flags.Set(1, 0);
                 state = 4;
@@ -160,8 +163,8 @@ int CNvMpegPsParser:: Process(void *a)
                 break;
             if (last < 0) {
                 if (rate > start / 80 + x9b4) {
-                    end = start;
                     last = start * 1000000 / (rate / 8);
+                    end = start;
                 }
             }
             if (last < 0 && xa0c) {
@@ -190,8 +193,8 @@ int CNvMpegPsParser:: Process(void *a)
             if (NV_FAILED(r))
                 return r;
             Restart();
-            pos = 0;
             size = end;
+            pos = 0;
             flags.Set(0, 1);
             flags.Set(1, 1);
             r = sink->vt->start(sink);
@@ -216,8 +219,10 @@ int CNvMpegPsParser:: Process(void *a)
         r = flags.GetNeed(&n);
         if (NV_SUCCEEDED(r) && n) {
             unsigned avail = cur_end - (cur_data + cur_off);
+            __asm__ ("" : "+m" (avail));
             if (n > avail || (state != 5 && state != 1))
                 n = avail;
+                __asm__ ("" : "+r" (n));
             if (n) {
                 r = sink->vt->at_end(sink, a);
                 if (r) {
@@ -257,8 +262,8 @@ int CNvMpegPsParser:: Process(void *a)
                     cur_off -= used;
                 } else {
                     cur_off = 0;
-                    cur = inbuf;
                     cur_data = inbuf;
+                    cur = inbuf;
                     cur_end = inbuf + sizeof(inbuf);
                 }
             }

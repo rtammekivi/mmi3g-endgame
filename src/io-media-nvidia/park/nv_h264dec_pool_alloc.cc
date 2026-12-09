@@ -79,7 +79,7 @@ int hc_Pool::alloc(int type, unsigned flags, unsigned size, unsigned char **out)
             return 0;
         }
     } else if (type == 1) {
-        if (last1 == -1) {
+        if (__builtin_expect(last1 == -1, 1)) {
             q1.get(&c, -1);
             if (b1[c].size != size) {
                 b1[c].release();
@@ -122,7 +122,7 @@ int hc_Pool::alloc(int type, unsigned flags, unsigned size, unsigned char **out)
                     return 0x8000000a;
             }
             memset(b2[c].base, 0, size * 0xf64);
-            if (flags & 1) {
+            if (__builtin_expect(flags & 1, 0)) {
                 b2[c].ref1++;
                 b2[c].ref2++;
                 last2 = c;

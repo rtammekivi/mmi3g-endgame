@@ -288,6 +288,7 @@ int NvMpegPsStreamParser:: Private()
     }
     if (rc == 0 || rc == (int)0x80000013)
         rc = 3;
+        __asm__ ("" : "+r" (rc));
     goto out;
 skip:
     rc = Skip();

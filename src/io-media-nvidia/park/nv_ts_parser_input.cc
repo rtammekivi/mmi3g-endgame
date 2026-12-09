@@ -224,7 +224,7 @@ int CNvTransportParser::Input(const unsigned char *buf, unsigned len)
         } else if (m_pids[pkt.pid]) {
             m_pids[pkt.pid]->OnPacket(&pkt);
         }
-        if (pkt.pid == 2)
+        if (__builtin_expect(pkt.pid == 2, 1))
             nv_trace_nop(nv_trace_get(), 3, s_ts_sdt);
         p += 188;
         n -= 188;

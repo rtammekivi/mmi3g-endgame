@@ -229,7 +229,7 @@ int NvIpcCap:: LayerAcquire(void *in, int *res)
         }
         for (unsigned j = 0; j < ps.count; j++) {
             *res = shm_cmd(st.h1, st.h2, ps.id, j, buf[j].off, buf[0].w, buf[0].h, buf[j].pitch, 0, &ps.handle[j]);
-            if (*res) {
+            if (__builtin_expect(*res, 0)) {
                 nv_trace_print(nv_trace_get(), 1, s_fail_set);
                 goto out;
             }

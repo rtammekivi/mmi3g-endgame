@@ -95,6 +95,7 @@ int NvtiAtapiQnx::Command(const unsigned char *cdb, int cdblen, void *buf, unsig
     unsigned char sense[18] = { 0 };
     NvtiIov iov[3];
     void *m = mem;
+    __asm__ ("" : "+r" (m));
     int parts;
     int res;
 

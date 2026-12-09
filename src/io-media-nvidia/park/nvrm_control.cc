@@ -71,6 +71,7 @@ static inline __attribute__((always_inline)) int nvrm_obj_words(unsigned t)
 int nvrm_query(int id, int dev, unsigned cmd, unsigned *p) __asm__("FUN_0815b5a0");
 int nvrm_query(int id, int dev, unsigned cmd, unsigned *p)
 {
+    __asm__ ("" : "+r" (dev));
     nvrm_ctl_msg m;
     char data[0x3b8];
     int extra;
@@ -82,6 +83,7 @@ int nvrm_query(int id, int dev, unsigned cmd, unsigned *p)
     if (size > 0x3b8)
         return 5;
     nvrm_client *c = nvrm_find(id, dev);
+    __asm__ ("" : "+r" (c));
     if (!c)
         return 2;
     switch (cmd) {
@@ -103,7 +105,7 @@ int nvrm_query(int id, int dev, unsigned cmd, unsigned *p)
     int err = nvrm_xfer(c->fd, 0xc3c80524, &m, data, extra + size, p, size);
     if (err == 0) {
         err = m.status;
-        if (err == 0) {
+        if (__builtin_expect(err == 0, 0)) {
             switch (cmd) {
             case 3: {
                 p[2] = a;
@@ -114,6 +116,7 @@ int nvrm_query(int id, int dev, unsigned cmd, unsigned *p)
                 switch (p[0] & 0xf7ffffff) {
                 case 18: case 19: case 20:
                     n = 0;
+                    __asm__ ("" : "+m" (n));
                     break;
                 case 29:
                     n = 4;
@@ -144,6 +147,7 @@ int nvrm_query(int id, int dev, unsigned cmd, unsigned *p)
 int nvrm_program(int id, int dev, unsigned cmd, unsigned *p) __asm__("FUN_0815b940");
 int nvrm_program(int id, int dev, unsigned cmd, unsigned *p)
 {
+    __asm__ ("" : "+r" (dev));
     nvrm_ctl_msg m;
     char data[0x3b8];
     int extra;
@@ -155,6 +159,7 @@ int nvrm_program(int id, int dev, unsigned cmd, unsigned *p)
     if (size > 0x3b8)
         return 5;
     nvrm_client *c = nvrm_find(id, dev);
+    __asm__ ("" : "+r" (c));
     if (!c)
         return 2;
     switch (cmd) {
@@ -176,6 +181,7 @@ int nvrm_program(int id, int dev, unsigned cmd, unsigned *p)
     int err = nvrm_xfer(c->fd, 0xc3c80525, &m, data, extra + size, p, size);
     if (err == 0) {
         err = m.status;
+        __asm__ ("" : "+r" (err));
         if (err == 0) {
             if (cmd == 8) {
                 p[2] = a;

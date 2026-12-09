@@ -248,6 +248,7 @@ void hd_frame_d(hd_gdc *g)
         }
         for (i = 0; i < 4; i++) {
             int x = (i & 1) * 4;
+            __asm__ ("" : "+r" (x));
             int y = (i >> 1) * 4;
             int ac = (g->q.mb->ac[c] >> i) & 1;
             if (ac || g->q.mb->dc[c]) {

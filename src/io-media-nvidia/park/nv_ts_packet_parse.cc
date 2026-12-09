@@ -83,9 +83,11 @@ int CNvTransportPacket::Parse(const unsigned char * const buf, unsigned n)
                 if (pcr_flag) {
                     unsigned long long base = br.Read(32);
                     base = (base << 1) | br.Read(1);
+                    __asm__ ("" : "+r" (base));
                     br.Read(6);
                     unsigned long long ext = br.Read(1);
                     ext <<= 8;
+                    __asm__ ("" : "+r" (ext));
                     ext |= br.Read(8);
                     pcr = base * 300 + ext;
                 }

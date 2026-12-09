@@ -54,6 +54,7 @@ struct CNvH264PredVP1 {
 int CNvH264PredVP1::get(int f, int n, int idx, unsigned char **pp, int *pn)
 {
     hd_ring *r = &ring[idx];
+    __asm__ ("" : "+r" (r));
     unsigned need = 0x480;
     unsigned lim = 0x400;
     if (!f) {
@@ -78,6 +79,7 @@ int CNvH264PredVP1::get(int f, int n, int idx, unsigned char **pp, int *pn)
         r->avail = 0;
     }
     int rc = 0;
+    __asm__ ("" : "+r" (rc));
     if (__builtin_expect(!r->avail, 1)) {
         hist[2] = 0;
         hist[1] = 0;
@@ -99,7 +101,7 @@ int CNvH264PredVP1::get(int f, int n, int idx, unsigned char **pp, int *pn)
             }
         }
     }
-    if (!hd_ok(rc)) {
+    if (__builtin_expect(!hd_ok(rc), 0)) {
         *pp = 0;
         *pn = 0;
         return 0x8000000a;

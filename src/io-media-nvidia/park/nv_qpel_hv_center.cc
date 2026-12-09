@@ -18,6 +18,7 @@ static inline int nv_tap6(int a, int b, int p, int d, int e, int f)
 
 unsigned char qpel_hv_c(void *c, int w, int h, int x, const int y, const unsigned char *s, int stride, int *t2, int *t3)
 {
+    __asm__ ("" : "+r" (s));
     unsigned char b[6][6];
     int i, j;
     if (x > 1 && y > 1 && x < w - 4 && y < h - 4) {
@@ -43,6 +44,8 @@ unsigned char qpel_hv_c(void *c, int w, int h, int x, const int y, const unsigne
     int r5 = nv_tap6(b[5][0], b[5][1], b[5][2], b[5][3], b[5][4], b[5][5]);
     int r3 = nv_tap6(b[3][0], b[3][1], b[3][2], b[3][3], b[3][4], b[3][5]);
     int r4 = nv_tap6(b[4][0], b[4][1], b[4][2], b[4][3], b[4][4], b[4][5]);
+    __asm__ ("" : "+r" (r4));
+    __asm__ ("" : "+r" (r4));
     int v = nv_clamp(nv_tap6(r0, r1, r2, r3, r4, r5) + 512 >> 10, 0, 255);
     *t2 = r2;
     *t3 = r3;

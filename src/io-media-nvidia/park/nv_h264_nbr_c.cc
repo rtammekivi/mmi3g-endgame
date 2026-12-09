@@ -80,7 +80,7 @@ void nc_nbr_c(nc_ctx *c, int x, int y, int part, int *omc, int *obc, int *osc)
             w = 16;
             if (part != 4)
                 w = c->s.mbs[c->s.idx].sub[x]->w;
-        } else if (cur->type == 35 || cur->type == 36)
+        } else if (__builtin_expect(cur->type == 35 || cur->type == 36, 0))
             w = cur->sub[x]->w;
         else
             w = cur->tbl->w;
@@ -126,7 +126,7 @@ void nc_nbr_c(nc_ctx *c, int x, int y, int part, int *omc, int *obc, int *osc)
             ym = yn;
         }
     }
-    if (mc >= 0) {
+    if (__builtin_expect(mc >= 0, 1)) {
         nc_mb *n = &c->s.mbs[mc];
         bc = n->tbl->blk[(ym >> 2) & 3][(xm >> 2) & 3];
         if (n->type == -2 || n->type == 64 || n->tbl->t == 4) {
@@ -147,12 +147,12 @@ void nc_nbr_c(nc_ctx *c, int x, int y, int part, int *omc, int *obc, int *osc)
         if (yn < 0) {
             if (c->mbaff) {
                 if (c->s.cur->field) {
-                    if (c->s.idx & 1) {
+                    if (__builtin_expect(c->s.idx & 1, 1)) {
                         mc = c->s.cur->topl + 1;
                         ym = yn & 15;
                     } else {
                         int l = c->s.cur->topl;
-                        if (l >= 0 && c->s.mbs[l].field) {
+                        if (__builtin_expect(l >= 0 && c->s.mbs[l].field, 0)) {
                             mc = l;
                             ym = yn & 15;
                         } else {
@@ -162,7 +162,7 @@ void nc_nbr_c(nc_ctx *c, int x, int y, int part, int *omc, int *obc, int *osc)
                     }
                 } else if (c->s.idx & 1) {
                     int l = c->s.cur->left;
-                    if (l >= 0 && c->s.mbs[l].field) {
+                    if (__builtin_expect(l >= 0 && c->s.mbs[l].field, 0)) {
                         mc = l + 1;
                         ym = (yn + 16) >> 1;
                     } else {
@@ -183,7 +183,7 @@ void nc_nbr_c(nc_ctx *c, int x, int y, int part, int *omc, int *obc, int *osc)
             int l = c->s.cur->left;
             if (l >= 0) {
                 mc = l;
-                if (c->s.cur->field) {
+                if (__builtin_expect(c->s.cur->field, 0)) {
                     if (c->s.idx & 1) {
                         mc = l + 1;
                         ym = yn;
@@ -218,6 +218,7 @@ void nc_nbr_c(nc_ctx *c, int x, int y, int part, int *omc, int *obc, int *osc)
                     if (c->s.mbs[l].field) {
                         mc = l + 1;
                         ym = yn >> 1;
+                        __asm__ ("" : "+r" (ym));
                     }
                 }
             }

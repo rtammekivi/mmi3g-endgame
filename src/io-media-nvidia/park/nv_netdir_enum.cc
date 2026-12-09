@@ -140,6 +140,7 @@ int CNvNetDirectory::EnumDirectory(const CNvUnicode &path, NvEnumRequest &req, s
             more = false;
         else
             r = FindNext(count, entries);
+            __asm__ ("" : "+r" (r));
     }
     return 0;
 }

@@ -146,7 +146,7 @@ int CNvmRenderManager::SetOutput(NvOutCfg *c)
     NvRect r = {0, 0, {c->width, c->height}};
     rect = r;
     NvOutInfo info;
-    if (o->vt->create(o, s_path, c->direct ? (NvRenderCb *)this : 0, c->direct == 0, rect.size, &info) < 0)
+    if (__builtin_expect(o->vt->create(o, s_path, c->direct ? (NvRenderCb *)this : 0, c->direct == 0, rect.size, &info) < 0, 1))
         return 0x8000000a;
     id = info.id;
     NvOutMode m = {1, c->width, c->height};

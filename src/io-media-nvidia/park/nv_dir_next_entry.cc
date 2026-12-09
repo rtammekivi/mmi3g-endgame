@@ -51,6 +51,8 @@ __asm__(".set _ZN10CNvUnicodeC1ERKS_j, FUN_080b7040\n"
 int CNvDirectory::GetNextEntry(unsigned &count, gd_vec &v)
 {
     unsigned n = 0;
+    __asm__ ("" : "+r" (n));
+    __asm__ ("" : "+m" (n));
     CNvUnicode s;
     if (m_p->dir) {
         NvDirectoryEntry e;

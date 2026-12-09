@@ -91,8 +91,10 @@ int CNvMpegPsParser:: SeekTime(void *a, long long t, long long *out)
     long long sz = size;
     long long ls = last;
     long long rt = rate;
+    __asm__ ("" : "+r" (rt));
     if (tm > 5000000) {
         long long p = pos;
+        __asm__ ("" : "+r" (p));
         if (p > rt * 5 / 8 && t < (tm + ls) / 2) {
             ls = tm;
             sz = p;

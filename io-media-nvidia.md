@@ -10,7 +10,21 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 than the entries below: `nv_ts_open.cc` 83, `nv_rm_mmap.cc` 95, `nv_file_stream.cc` 98/102,
 `nv_h264_cabac_coef.cc` 71, `mp4_track_add_udta.cc` 76, `nvma_ring_wait.cc` 39, `nv_h264_cabac_resid8.cc` 119,
 `nv_h264_mb_nbr_frame.cc` 90, `nv_h264_nbr_a.cc` 120, `nv_h264_nbr_b.cc` 139, `nv_ats_error.cc` 123. A swap and
-flag sweep after it moved none of the first four.
+flag sweep after it moved none of the first four. h4 ran the greedy laundering sweep (to convergence) and a
+`volatile`-parameter sweep over the high-range drafts, then laundering of each parameter at entry and a round
+that drops one added asm line or adds/drops one `__builtin_expect` (both alternated with the greedy sweep):
+`nv_vp1_get.cc` 82, `nvma_rgb_surf_io.cc` 87/78, `nv_ps_stream_mpeg1_header.cc` 165, `nv_h264_cabac_cbf_cac.cc` 152,
+`nv_fs_file_seek.cc` 143, `nvrm_control.cc` 258/183, `nv_nav_spu.cc` 109, `nvma_subpic_upload.cc` 100,
+`nv_h264_cabac_cbf_luma.cc` 187, `nv_h264_mb_motion.cc` 167, `nv_ts_packet_parse.cc` 232, `nv_h264_nbr_c.cc` 348,
+`nv_netdir_enum.cc` 373, `nv_ps_src_put.cc` 385, `nv_mpa_src_probe.cc` 400, `nv_h264dec_pool_alloc.cc` 413,
+`nv_dir_next_entry.cc` 422, `nv_sprm_proxy_gprm_set.cc` 518, `nv_gdc_frame_i16.cc` 572,
+`nv_mpeg_ps_parser_process.cc` 1127, `nv_ts_parser_pmt.cc` 1482, `nv_mpeg_ps_parser_seek_time.cc` 1529,
+`nv_h264_dblk_bs.cc` 1682, `nv_h264_dblk_filter_mbaff.cc` 2214 (a `volatile` parameter), and 1-10 fewer in
+nineteen others; a swap sweep in between (no call statement moved) took `nv_mpeg_ps_parser_process.cc` from 1148 and
+`nv_gdc_frame_i16.cc` from 586. A
+`"+m"` laundering forces the variable into a frame slot: `nv_nav_spu.cc` 109 has an 8-byte frame where the original
+has 4 (`n` spilled, `e` in a register; with only `n` laundered it is 122). The store-across-call audit flags most of these drafts, but nearly all flagged tokens are stack-slot offsets shifted by a different frame
+layout, not stores on the other side of a call.
 
 ## Code shared with other binaries
 
@@ -1353,7 +1367,9 @@ flag sweep after it moved none of the first four.
   in `nvma_bsurf_upload.cc`), a `short y0` local in the copy arm and `src += ...`/`dst += ...` before the call
   (the bound flag then spills as in the original); left, every value crossing the calls is one callee-saved register
   off (original fifo r9, `s` r10, `rect` r11, `dev` r12, `st` r14; ours `s` r9 .. `st` r12, fifo r14) and the upload
-  frame is 4 bytes short; declaration orders, the `bound` type, `int y0` and the address operand orders don't move it), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill; m4: plain stores for the two
+  frame is 4 bytes short; declaration orders, the `bound` type, `int y0` and the address operand orders don't move it;
+  h4, 87/78: a `"+m"` launder of `y0` spills it as the original does, but at @8 with the bound flag at @12, the
+  original's slots swapped), `FUN_0814c980` (`nvma_layer_create.cc`: `fmt` vs `h` spill; m4: plain stores for the two
   `__typeof__` pointer stores 58-60), `FUN_0814cec0` (`nvma_layer_surf_stamp.cc`: `l` copy to r8; per-field
   copies 49 and a slot pointer local 59 are worse; m4: Ghidra's main-path-first order and `k = !(rec[1].queued <
   rec[0].queued)` 47-118, the draft without its `asm volatile` 47).
@@ -2079,7 +2095,9 @@ flag sweep after it moved none of the first four.
   r13 and `part` in r14, loads the `part_pred` address at each call and computes `c + 0x23c` twice (r11 hoisted out
   of the list loop, r8 in the second `part_pred` call's blocks); ours hoists the function address, which leaves
   `part` spilled. `b` per iteration or outside the loop, `-fno-function-cse`, the `-fno-*` flags and
-  `__builtin_expect` per condition don't change it.
+  `__builtin_expect` per condition don't change it. h4: `mv` laundered at entry (`__asm__ ("" : "+r" (mv));`)
+  167; the original spills `sub` and `mv` at entry and keeps `c`, ours still spills `c` and keeps the `part_pred`
+  address in r12; a `goto` list loop (no loop.c hoisting) is 210.
 - Intra 4x4 and 8x8 mode loops (0x81e0a00, 0x81e1720 matched): a `b = &c->b` local stops loop strength reduction of
   the table pointers, so write `c->b.x` everywhere. The neighbour check matched only as a macro that assigns the
   caller's variable (an inline function's return value got its own register). The DC fallback's `movt; xor` and `movt;
@@ -2538,7 +2556,11 @@ flag sweep after it moved none of the first four.
   placement, an `hd_hdr` overlay, the `ring[3]` order and every order of the `c1`/`c2`/`c3` declarations and
   stores don't help), `nv_vp1_get.cc` (0x82515e0, 159: one extra saved register, ours keeps `this + idx * 36` live for the base load;
   h3: `(char *)this + 12 + idx * 36` spellings, `unsigned idx` and an `avail` local (Ghidra's) don't help;
-  `*const`, `ring + idx`, the avail test and cmdbuf field orders don't help). Eight large spill-heavy functions are left in asm.
+  `*const`, `ring + idx`, the avail test and cmdbuf field orders don't help; h4, 91: `r` laundered after its
+  computation (stops the `this + idx * 36` cse, saved registers and frame match) and the failure test as
+  `__builtin_expect(!hd_ok(rc), 0)` (the original's success path falls through), 82 after the sweeps; left, `idx` and `avail`/`rc` swap
+  r10/r8 and ours loads a second zero for the `hist` stores where the original reuses `rc`'s register; the
+  need/lim declaration and assignment orders, a chained `hist` zeroing and `hist[i] = rc` don't help). Eight large spill-heavy functions are left in asm.
 - `nv_vp1_dxva2_slice.cc` (0x824e820): the 0x360-byte slice record is a packed struct written through a
   `put16(unsigned char *, unsigned short)` helper, except the first `top` store, which is a plain packed field
   assignment; `o--; o->cnt++` for the repeat path and a separate `int i` per loop.
@@ -2894,10 +2916,15 @@ flag sweep after it moved none of the first four.
 - A sub-struct base (`this + 0x33c`) that the original recomputes after a call where ours keeps it live from the
   entry: each failure site is its own `return fail(...)` rather than a shared `goto fail` (`nv_vplay_load.cc`).
 - Parked in `park/`: `nv_vplay_find.cc`
-  (`FUN_08207440`, 140) and `nv_vplay_span.cc` (`FUN_08209340`, 162) (path loop register allocation; the original loads `ctl`'s vptr
+  (`FUN_08207440`, 140) and `nv_vplay_span.cc` (`FUN_08209340`, 94) (path loop register allocation; the original loads `ctl`'s vptr
   right after `ctl()`, which a C-style vtable local reproduces with the first 40 insns, but only in a single-exit form
   that is 16 halfwords short (116); with the separate `a == 5` return it is 183-188; the name
-  builders are `void` and the check takes three arguments, as their definitions). SjLj ctors and seven large functions are left in asm.
+  builders are `void` and the check takes three arguments, as their definitions). h4: `e` is a `volatile`
+  parameter (the original stores `e - c` back to its incoming slot and reloads it), which with the vtable local and
+  the separate `a == 5` return gives the frame and the first 0x4e bytes (112); `*volatile` on `start` and `end` too
+  gives 94 but loads `start` early. Left: the title and `a == 5` arms don't crossjump their `*start` and `*end`
+  stores into the shared tails (the original reaches them with `start` in r2 and the sum in r1, and keeps `r15 + 64`
+  in r9 across the `a == 5` calls); `*end` spellings and dropping `-fno-strict-aliasing` don't move it. SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
   `return 0` comes after the `try`/`catch`. Inside the `try` g++ expands the cleanup before the result move and the

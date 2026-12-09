@@ -73,8 +73,10 @@ int NvMpegPsStreamParser:: Mpeg1Header()
     int r = 0;
     unsigned char off = 6;
     unsigned char n = 0;
+    __asm__ ("" : "+m" (n));
     for (;;) {
         r = Peek8(off, &b);
+        __asm__ ("" : "+m" (r));
         if (__builtin_expect(!NV_SUCCEEDED(r) || !(b == 0xff && n <= 15), 0))
             break;
         off++;

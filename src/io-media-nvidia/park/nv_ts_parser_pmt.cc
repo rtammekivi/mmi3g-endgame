@@ -212,6 +212,7 @@ int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
         m_pmt.es.push_back(es);
     }
     int flag = 0;
+    __asm__ ("" : "+m" (flag));
     for (i = 0; i < m_pmt.es.size(); i++) {
         if (m_pmt.es[i].a == 1 || m_pmt.es[i].a == 2 || m_pmt.es[i].a == 16 || m_pmt.es[i].a == 27) {
             flag = 1;
@@ -227,12 +228,13 @@ int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
         if (flag)
             m_listener->OnPMT(&m_pmt);
     int audio = 0;
+    __asm__ ("" : "+r" (audio));
     int video = 0;
     if (m_hasVideo == 0)
     if (found)
     if (flag) {
         for (i = 0; i < m_pmt.es.size(); i++) {
-            if (m_pmt.es[i].a == 1 || m_pmt.es[i].a == 2) {
+            if (__builtin_expect(m_pmt.es[i].a == 1 || m_pmt.es[i].a == 2, 1)) {
                 m_videoPid = m_pmt.es[i].b;
                 nv_trace_nop(nv_trace_get2(), 3, s_pmt_video, m_videoPid);
                 video = 1;

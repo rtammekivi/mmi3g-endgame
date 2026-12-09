@@ -62,7 +62,7 @@ void ge_chroma_intra_h(ge_dblk *d, unsigned char *pix, unsigned char alpha, unsi
 void ge_chroma_intra_v(ge_dblk *d, unsigned char *pix, unsigned char alpha, unsigned char beta, int stride) __asm__("FUN_081ef3c0");
 
 void ge_filter_mbaff(ge_dblk *d, unsigned char *y, unsigned char *u, unsigned char *v, ge_mlbs *l, ge_mcbs *c) __asm__("FUN_081ed680");
-void ge_filter_mbaff(ge_dblk *d, unsigned char *y, unsigned char *u, unsigned char *v, ge_mlbs *l, ge_mcbs *c)
+void ge_filter_mbaff(ge_dblk *volatile d, unsigned char *y, unsigned char *u, unsigned char *v, ge_mlbs *l, ge_mcbs *c)
 {
     unsigned char *f;
     int n, j;

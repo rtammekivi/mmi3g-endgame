@@ -59,7 +59,9 @@ int nvma_surface_check(nvma_surface *s) __asm__("FUN_0814a260");
 int nvma_surface_blit(nvma_surface *dst, nvma_buffer *src, const nvma_rect *drect, const nvma_point *spts, const int *keys, unsigned int flags) __asm__("FUN_0814a2e0");
 int nvma_surface_blit(nvma_surface *dst, nvma_buffer *src, const nvma_rect *drect, const nvma_point *const spts, const int *keys, unsigned int flags)
 {
+    __asm__ ("" : "+r" (drect));
     nvma_dev *dev = dst->dev;
+    __asm__ ("" : "+r" (dev));
     void *hw = dev->hw;
     int fence = 0;
     int k[4];

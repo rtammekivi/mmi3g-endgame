@@ -96,12 +96,12 @@ int ga_cbf_luma(ga_parser *p, const int cat, int n)
             ya = y;
         }
         ia = ga_blk4x4[ya * 4 + ((x - 1) & 3)];
-        if (y == 0) {
+        if (__builtin_expect(y == 0, 1)) {
             int cur = c->nb.top;
             ga_mb *m = c->nb.mbs;
             B = cur & -2;
             int f = m[cur].field;
-            if ((~f & cur & 1) == 0)
+            if (__builtin_expect((~f & cur & 1) == 0, 1))
                 B = c->nb.b | (1 ^ (f & m[c->nb.b].field & ~cur));
         } else
             B = c->nb.top;

@@ -90,8 +90,8 @@ static inline int hd_clip(int v)
 
 void hd_frame_i16(hd_gdc *g)
 {
-    nv_blk8 pc[8];
     nv_blk16 p[16];
+    nv_blk8 pc[8];
     short dc[16];
     short b[16];
     int i, j, k, c, r;
@@ -108,8 +108,11 @@ void hd_frame_i16(hd_gdc *g)
         for (j = 0; j < 4; j++) {
             k = i * 4 + j;
             int x = (((k & 4) >> 1) | (k & 1)) * 4;
+            __asm__ ("" : "+r" (x));
+            __asm__ ("" : "+r" (x));
             int y = (((k & 8) >> 2) | ((k & 2) >> 1)) * 4;
-            if ((g->q.mb->cbp4 >> k) & 1) {
+            __asm__ ("" : "+r" (y));
+            if (__builtin_expect((g->q.mb->cbp4 >> k) & 1, 0)) {
                 g->q.xf->scan4(g->q.slc->coef4[k], b, g->q.slc->lossless != 0);
                 g->q.xf->dequant4(b, g->q.pps->qp, g->q.slc->scale4[0]);
             } else {
@@ -137,7 +140,9 @@ void hd_frame_i16(hd_gdc *g)
         }
         for (k = 0; k < 4; k++) {
             int x = (k & 1) * 4;
+            __asm__ ("" : "+r" (x));
             int y = (k >> 1) * 4;
+            __asm__ ("" : "+r" (y));
             if ((g->q.mb->ac[c] >> k) & 1) {
                 g->q.xf->scan4(g->q.slc->coefc[c * 4 + k], b, g->q.slc->lossless != 0);
                 g->q.xf->dequant4(b, g->q.pps->qpc[c], g->q.slc->scale4[c + 1]);

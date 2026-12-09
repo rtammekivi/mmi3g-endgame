@@ -524,6 +524,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`const int x`), which the greedy `*const` sweep over pointer parameters misses (io-media-nvidia
   `nv_vp1_dxva2_decode.cc`; `const unsigned addr` likewise put a SjLj call's argument load ahead of the call-site
   store in `park/conn_cache_get.cc`).
+- **A stack parameter updated in its incoming slot**: `e -= c` stored back to the argument slot and the slot reloaded
+  for the next use (`sub r14,r8; mov.l r8,@(4,r12); ... mov.l @(4,r12),r14`), never held in a register, is a
+  `volatile` parameter (`volatile unsigned int e`). Ours copies it into a callee-saved register at entry, which
+  takes the register the original gives another value and spills that one to a new slot instead, so the frame is
+  4 bytes larger (io-media-nvidia `park/nv_vplay_span.cc`, 162 to 112; `*volatile` on the two pointer stack
+  parameters after it, 94).
 - **Two arms' tails shared from the call on**: two cleanup paths whose different call setups (`close(fd)`,
   `fclose(fp)`) jump into one `jsr @r0` and `return` store, with one shared `return 0` block, where ours keeps
   each arm's tail and ce3 hoists the `return 0` store into each test: the arms end in one `return 0;` after the
@@ -2483,7 +2489,15 @@ neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvm
   a local (`__typeof__(&f) pf = &f;` at the top) moved 4 of 97 io-media-nvidia drafts (`nv_dvd_vinfo.cc` 145 to
   117); a second pass over the next round's drafts moved none. A sweep that launders one local after one of its
   assignments (`__asm__ ("" : "+r" (x));` or `"+m"`, one variant per assignment) moved 12 of 92 (`nv_ts_open.cc`
-  100 to 83, `nv_h264_cabac_coef.cc` 85 to 71 over two passes) and matched `nvma_layer_flush.cc`.
+  100 to 83, `nv_h264_cabac_coef.cc` 85 to 71 over two passes) and matched `nvma_layer_flush.cc`. Run greedily to
+  convergence over 63 large drafts it moved 26, the large spill-heavy ones most (`nv_mpeg_ps_parser_process.cc`
+  1358 to 1148 in four rounds). Check the frame of a `"+m"` winner: it puts the local in a slot, and a lower count
+  can come with a frame larger than the original's (`nv_nav_spu.cc`). Parameters have no assignment to launder
+  after: a variant per parameter with `__asm__ ("" : "+r" (p));` as the body's first statement took
+  `nv_h264_mb_motion.cc` from 275 to 167 (`mv`). A greedy sweep keeps a lever that only pays without another one:
+  after it, re-run the single levers it is blind to, dropping each added asm line and adding or dropping each
+  `__builtin_expect`. `nv_vp1_get.cc` went 129 to 91 with its `"+m"` and one `"+r"` launder dropped and the failure test as
+  `__builtin_expect(..., 0)`; dropping the `"+m"` alone was 151, the expect alone 135.
   Loop invariants (a field offset, a global's address)
   set above an early-return guard: write the loop as `while ((x = expr) < limit) body;` after the guard, not
   `for (;;) { x = expr; if (x >= limit) return; body; }` (`nvma_ring_wait_fence.cc`, 39 to 0); the operand order
