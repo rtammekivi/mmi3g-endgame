@@ -181,6 +181,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A store that should fill a `bra` slot lands in a crossjumped tail**: crossjumping runs before sched2, so arms
   ending `ret = 1; x = 0;` share their tail; writing `x = 0; ret = 1;` keeps the store in each arm and dbr puts it
   in the slot (SapDrv_Response).
+- **A compare issued before the store ahead of it, at the end of a copied loop test**: sched2 ranks the compare
+  above an independent store when the block ends in a jump to the shared conditional branch (the jump uses `T`)
+  and below it when the block falls through into that branch (luid order). Blocks are still in source order at
+  sched2, so the copy that falls into the crossjumped `bt` must come right before the loop body in the source:
+  put the loop test at the bottom (`for (;;) { body; test: if (n >= size) goto bail; }`, entered by `goto test`)
+  and let the early path end in its own test. bb-reorder places the blocks afterwards; `__builtin_expect` on the
+  early path's guard moves it back out of line (io-media-nvidia `mp4_es_desc_read.cc`, 5 to 0 with an arm-order
+  sweep; `mp4_object_desc_read.c`, 13 to 0).
   A spilled variable slotted after a temporary made while expanding an earlier statement (a 2.95 `i * 28` node
   offset) is declared in a later block (`int first;` in the second loop's body, `unsigned cnt;` in the inner loop's),
   since a pseudo's number is taken when its block is expanded (io-media-nvidia `event_routes.c`).

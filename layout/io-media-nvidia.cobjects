@@ -2110,6 +2110,7 @@
 082230c0 src/io-media-nvidia/mp4_rewrite_od_frame.c
 082233c0 src/io-media-nvidia/mp4_sl_packet.c
 08223620 src/io-media-nvidia/mp4_object_desc.c
+08223e80 src/io-media-nvidia/mp4_object_desc_read.c
 08224080 src/io-media-nvidia/mp4_object_desc_destroy.c
 08224400 src/io-media-nvidia/mp4_stdio.c
 082245a0 src/io-media-nvidia/mp4_movie_file.c

@@ -83,7 +83,7 @@ int gs_od_read(gs_Desc *s, gs_Stream *is)
     self->bytes_read += 2;
     self->od_id = val >> 6;
     urlflag = val & (1 << 5) ? 1 : 0;
-    if (urlflag) {
+    if (__builtin_expect(urlflag, 0)) {
         *(u8 *)&self->url_len = *is->ptr;
         is->ptr++;
         is->available--;
@@ -97,14 +97,12 @@ int gs_od_read(gs_Desc *s, gs_Stream *is)
         if (err)
             goto bail;
         self->bytes_read += self->url_len;
-        if (self->bytes_read < self->size)
-            goto body;
-        goto bail;
-    }
-next:
-    if (self->bytes_read < self->size) {
+        if (self->bytes_read >= self->size)
+            goto bail;
+    } else
+        goto test;
+    for (;;) {
         gs_Desc *desc;
-body:
         err = mp4_parse_desc(is, &desc);
         if (err)
             goto bail;
@@ -142,7 +140,9 @@ body:
             }
         }
         self->bytes_read += desc->size;
-        goto next;
+test:
+        if (self->bytes_read >= self->size)
+            goto bail;
     }
 bail:
     return err;

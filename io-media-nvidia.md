@@ -2778,13 +2778,8 @@ flag sweep after it moved none of the first four.
   `CNvDirectory::FileCopy` is static, and `CNvNetDirectory : virtual INvDirectory` (empty) keeps the size stores
   ahead of the `GetFileSize` vptr load. Diffing the r15-relative slot offsets both sides use finds a missing
   pseudo: the first offset where they part is its slot.
-- Parked in `park/`: `mp4_object_desc_read.c` (0x8223e80, 13): the URL path ends in its own copy of the loop test
-  (`if (bytes_read < size) goto body; goto bail;`, crossjumped down to the shared `bt`), which takes it from 26 to 13
-  and to the original's size. Left: loop-test registers and the URL tail's store issued after the compare;
-  a size local, an asm barrier and other test spellings don't move it (`-fno-crossjumping` 62, `while` 125).
-  b24: a `bytes_read` pointer, the sum and `size` in locals before the store, pointer-before-value stores and asm
-  uses of each local after each statement stay at 13; the same sweeps leave the ES read at 14. b26: both
-  compiled as C (flat structs) keep their counts.
+- `mp4_object_desc_read.c` (0x8223e80): the loop test at the bottom as in the ES read, the URL path's copy of it
+  falling into the body under `__builtin_expect(urlflag, 0)`.
 - `nv_conn_req_mtime.cc` (0x823b4c0) and `nv_conn_req_expand.cc` (0x823e500) follow `nv_conn_req_info.cc`. The
   file-time request copies the caller's file info in through a reference with `unsigned long` words; its response
   derives from the generic response (out-of-line C2/D2/`Deserialize`), and the out-of-line file-info destructor
