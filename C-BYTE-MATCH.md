@@ -734,6 +734,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   == 0)` passed through an inline `same(int x, int y) { return x == y; }`; written in place, fold flips both
   tests and the branch (HWGDrawable_updateFade).
 - **Stores in the reverse order of their addresses**: two zero stores to address-taken locals where the original computes `&value` before `&len` but stores `len` first: sched1 follows the source order of the stores, and each address is computed just before its store. Taking the first address into a pointer before the other store gives both orders: `{ const char **pv = &value; len = 0; *pv = 0; }` (VCardDyn_Init); `value = (len = 0)` evaluates `len` first.
+- **Stack copy for a by-reference argument stored last**: a local's store into its stack slot (for `std::max(fd,
+  m)`) that the original issues after the block's other stores, where ours stores it right after the load, is a
+  second local: `int t = fd; m = std::max(t, m);` (io-media-nvidia `nv_socket_select_lists.cc`, 33 to 0).
 - **`sett; movt` for a constant argument**: a 1 built with `sett; movt` is a store-flag whose compare cse folded to true, e.g. `!err` with `err` known to be 0 there (DataBase_Init's `Config_GetInt(..., 0, 0, !err, 0, &val)`). A plain `1` is `mov #1`, and other zero arguments then pick up a `movt` of an earlier test.
 - **Byte store issued ahead of an address add**: a `mov.b` field store sched2 issues one slot early, with a later
   `*(T *)(p->buf + n)` store in the block, is that cast store: it has no field info, so it conflicts with the byte

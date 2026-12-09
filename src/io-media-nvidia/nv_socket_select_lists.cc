@@ -30,17 +30,20 @@ int nv_socket_select(NvSocket *s, NvSelectList *r, NvSelectList *w, NvSelectList
     for (it = r->begin(); it != r->end(); ++it) {
         int fd = it->fd;
         FD_SET(fd, &rs);
-        maxfd = std::max(fd, maxfd);
+        int t = fd;
+        maxfd = std::max(t, maxfd);
     }
     for (it = w->begin(); it != w->end(); ++it) {
         int fd = it->fd;
         FD_SET(fd, &ws);
-        maxfd = std::max(fd, maxfd);
+        int t = fd;
+        maxfd = std::max(t, maxfd);
     }
     for (it = x->begin(); it != x->end(); ++it) {
         int fd = it->fd;
         FD_SET(fd, &xs);
-        maxfd = std::max(fd, maxfd);
+        int t = fd;
+        maxfd = std::max(t, maxfd);
     }
     if (select(maxfd + 1, &rs, &ws, &xs, &tv) == -1)
         return 0x8000000a;
