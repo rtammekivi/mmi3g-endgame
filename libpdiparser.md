@@ -394,6 +394,39 @@
   `r8`/`r9` and `wait` `r10`, ours `r9`/`r10` and `wait` `r8`: the givs outrank `wait` and skip `r8` for `room`'s
   preference. In `ScanQpFold` `pos` (refs 7) and `len` come after the givs and land in pass 1 (`r5`, `r8`); an
   extra use of either (diagnostic) moves it ahead of the givs but into `r4`, taking `i`'s register.
+  Now 3984: `ScanGroup` ends `if (nl == 1) return 2; goto fail; found: ...; return 1; fail: return -1;` with the
+  in-loop `return -1` also `goto fail`. The `-1` block is then the last before the inline's return label, so the
+  after-loop test's arms are not adjacent and ce1 leaves them as branches (no `subc`/`not`/`or`), and flow2 crossjumps
+  the in-loop test into it (`bra; cmp/eq #1,r0`): that stretch now matches exactly. The `ws > 0` return written
+  inline (loop.c moves it to the same place) scores 3983.
+  Now 4042: `ScanName` ends the same way (`if (lines == 1) return 2; fail: return -1;`, the in-loop `return -1` a
+  `goto fail`), the `memset` branch tests `room >= (*tok)->len` (the original's `cmp/ge`), and the three
+  `ctx->state12dc = PDI_DataLen(ctx->name, 0x200);` after the copies are `rawlen = PDI_DataLen(...); ctx->state12dc
+  = rawlen;` (+56): the original stores `mov r0,r1; mov.w #0x12dc,r0; mov.l r1,@(r0,r11)`, where the direct store
+  built the `ctx + 0x12bc` base in a callee-saved register before the call.
+  Now 4073: `PDI_Decode`'s UTF-16 BOM skip is two arms, `if (srclen > 1 && fe ff) {src += 2; srclen -= 2;} else
+  if (srclen > 1 && ff fe) {...}` (cse keeps each arm's loaded `src`/`srclen` and flow2 crossjumps the two adjust
+  blocks into the original's one, +15); every decoder arm is `if (f(...) != 0) copy = 1;` (the original branches
+  all of them to the `SjisToUtf8To` arm's `tst r0,r0; bt.s; ...; mov #1,r9`, no `negc`; alone -8 on the score but
+  the right shape); and both `values.e[k].type = -1` loops use a block-scope `unsigned int k` (the original's
+  `add #1; cmp/hi #9` counter in `r2`, where `int i` gave a `dt` loop on the callee-saved `i`, +16).
+  Now 4107: `ScanParam`'s `i` has no initializer (cse used `i`'s zero for the `v->text`/`namelen`/`len` stores;
+  the original reuses the `or`ed NULL-test result, known zero on that path, +8), case 40 loads `v = (*tok)->values`
+  before `id = -1`, and `ScanQpValue`'s `wait` and `ScanGroup`'s `nl` are set to 0 right before their loops (a sweep
+  moving each helper's zero initializer there, `out/tools/geninit.py` in the unpark-libs30 tools; +21, +3).
+  Now 4108: `ScanValue`'s `soft` is declared one line later (greedy; a second greedy round found nothing more).
+  Tried without gain:
+  - The entry. The original stores `buf` (`mov.l r6,@(28,r14)`) in a `bra` delay slot before the moved `return -2`
+    block. The `goto` forms of the NULL/size checks all compile the same as ours.
+  - SkipBlankLines' `other > 0` break block. loop.c moves it in ours (to the barrier after the `buf == NULL` arm) but
+    not in the original. The cause is still open.
+  - NextParam's entry. `ret = -1; if (p == NULL) ret = -2; else if (n < 0) ret = -2; else {...}` gives the
+    original's branch shape, but `ret` moves from r8 to r3 and the other registers rotate (4089, 4098 after a greedy
+    round; `x1b.c` in the unpark-libs30 tools).
+  - Fold `room` built from 0x200. `room = 0x200; ... room -= rawlen;` loses about 1300. A block-scope
+    `fr = 0x200` is neutral.
+  - The Decode `enc` slot. The original spills `enc` at X+28 and ours at X+32 (spill-slot pseudo order). None of
+    the 29 parameter/local order variants (`gendec.py`) moves it; all score 4108.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
