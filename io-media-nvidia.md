@@ -1826,14 +1826,11 @@ sixteen stay at their counts below.
   compare's register, and the renames drift from there. The PUSI arm first in the source, `T *const p` and the
   `{off, 0}` local struct (the slot pair at 80/84) are needed; a free function, a cc copy, an inline append
   helper, `__builtin_expect` on the PUSI test and other cc-update forms were no better.
-  `park/nv_ts_parser_set_program.cc` (`SetProgram(int)`, slot 5, `FUN_081a8040`, ~110 lines: the matched `Start`
-  (`nv_ts_parser_start.cc`) behind a program-number search). A `throw()` on the program list's inline `operator[]`
-  (or `size()`) makes the exception pointer before the release loop, at the lowest slot as in the original. Left: the
-  search block's registers (the `12` multiplier and the list offset swap r4/r13), the frame is 4 bytes larger, and
-  the third filter's new-expression pointer and its constructor's `this` keep two slots where the original merges
-  them (the trailing `m_xe4 = 0` in `Start` keeps its cleanup flag a real slot; here the flag folds). A `T *const t =
-  this` copy, a named or reference result for the search, an `int` index, a user-declared filter-base constructor and
-  a member with a virtual base (alias set 0) don't help.
+  `nv_ts_parser_set_program.cc` (`SetProgram(int)`, the matched `Start` behind a program-number search): a `throw()`
+  on the program list's inline `operator[]` puts the exception pointer at the lowest slot; the body is
+  `if (m_program != m_progs[i].number) { ...; return 0; } return 0;` (the early-return form keeps an extra frame
+  slot), and `operator[]` reads `b` into a local first (`TsProgram *p = b; return p[i];`), which swaps the `12`
+  multiplier and the list offset into the original's r13/r4.
   `park/nv_ts_packet_parse.cc` (`CNvTransportPacket::Parse`, `FUN_081a5a80`, 4-byte header and adaptation field
   through `CNvBitReader`, the inline `clear()` is the template one in `nv_fsr_vec_erase.cc`): same size and block
   layout (the bad paths `goto` one `return 0` after the payload `return 1`, `__builtin_expect(len != 0, 1)` puts it

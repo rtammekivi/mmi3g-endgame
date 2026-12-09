@@ -2517,6 +2517,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   before `id = 1` lands in `id`'s register; 23, 17, 8 to 0 in `nvma_heap_alloc.cc`). Score such a function over
   every `R` range of its `.bodies` entry: `objmatch.py` stops at the end of a shorter object, so a draft without
   the cold block scores over fewer halfwords (28 of 112 there, really 28 plus the whole cold block).
+- **Two constants of an indexed member load in swapped registers** (`mov #12,r4` and the member offset in r13
+  where the original has them the other way round): an inline accessor that reads the member into a local first
+  (`T &operator[](unsigned i) { T *p = b; return p[i]; }` instead of `return b[i];`) adds a pseudo ahead of the
+  others and flips local-alloc's choice (`nv_ts_parser_set_program.cc`, 5 to 1). The `cmp/eq` operand order then
+  follows the source's `!=` operands (`m_program != x`, 1 to 0).
 - **Two loads into a message array in the wrong order**: with strict aliasing, a field load waits for an earlier
   store into an array of the same type. `m[0] = d->client; m[1] = d->handle;` into `int m[]` keeps the original's
   load, store, load, store only when both fields are `int`; a `long` field is free to move above the store, and
@@ -2540,6 +2545,10 @@ Run the structural shapes as a generic mutation sweep too, not only by hand: one
 declaration and toggles each expect, applied greedily, costs a few minutes over twenty drafts. It matched
 io-media-nvidia `nv_dev_fwd13.cc` with an arm swap no hand round had tried. Brace single-statement bodies first,
 or a text-based generator misses the loops and arms written without braces.
+Run it over far-off drafts too, scored over the whole `.bodies` entry: over eighty io-media-nvidia drafts it took
+`nv_h264_pred_mv.cc` from 117 to 0 (the shared call as the then-arm of `if (w == h)`, plus one swapped pair of
+stores) and `nv_ts_parser_set_program.cc` from 112 to 5 (the tail under `if (!=)` instead of an early `return`).
+A count near the function size is often one structural choice, not a long tail of register differences.
 An operand-flip sweep is cheap and mechanical: flip each comparison in the draft alone (`a < b` to `b > a`,
 `x != y` to `y != x`), keep the best and repeat. A chain of member-against-parameter tests written `n != arg ||
 this->a != a || ...` against the original's `cmp/eq` order took io-media-nvidia's video player select from 47 to 6
