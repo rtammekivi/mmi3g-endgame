@@ -256,6 +256,7 @@ object vgrecip .text 0002d1f8 0002d2f0
 object vgfixed .text 0002d610 0002d64c
 object vgpaintobj .text 0002f2ac 0002f37c
 object vgpaintinit .text 0002f4a4 0002f580
+object vgpaintopaque .text 0002f580 0002f650
 object vgobject .text 0002fcb8 0002fdbc
 object vgarray .text 00031470 00031598
 object vgpathcache .text 00032d58 00032de0
