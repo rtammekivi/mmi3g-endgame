@@ -41,6 +41,7 @@ int fo_vattr(void *self, W attr, fo_mode_t mode, fo_out *out)
         break;
     case 1:
         v = &out->v;
+        __asm__ volatile ("" : : "r" (mode));
         v->width = 704;
         break;
     case 2:
