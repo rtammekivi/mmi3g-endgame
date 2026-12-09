@@ -1095,6 +1095,7 @@
 080b0060 src/PSSBSSProcess/dproto_Convert.c
 080b1bb4 src/PSSBSSProcess/smlp_InitOps.c
 080b1bf8 src/PSSBSSProcess/smlp_SetMode.c
+080b1c30 src/PSSBSSProcess/smlp_Init.c
 080b1cc8 src/PSSBSSProcess/smlp_Deinit.c
 080b1d0c src/PSSBSSProcess/smlp_Open.c
 080b1d84 src/PSSBSSProcess/smlp_Close.c

@@ -827,12 +827,28 @@ and sNetAccess_UpdateThread.
   `f[7] == 1` with an `extu.b` the original keeps, 0x219's `f[10 - j]` loop that ours strength-reduces (int/char `j`
   and index forms don't change it), and 0x400's zero bytes stored from the type register (r2) where ours uses `state`
   (r9).
+  Retry (unpark-pss-b11, out/wip/unpark-pss-b11/Psc_HandleFrame.c, 44 to 10 aligned lines, all in 0x219's loop):
+  every `ret = 0` value (0x141 ... 0x21b) is its own `case K: ret = 0; break;` arm, so ifcvt hoists `mov #0,r11`
+  into each tree leaf and crossjumping shares the leaves, and the deeper cse paths give 0x190 and 0x400 their fresh
+  zeros; 0x203/0x20b/0x20f set `ret = 0` before `info[k] = f[7]`, 0x213 copies `f[7]` through a `char` local, and
+  0x127 stores `d->f1055 = 1`. Left: the original does not strength-reduce 0x219's source address (`mov r8,r1; sub
+  r0,r1; add #10,r1` per iteration, the destination as `add #1,r2`). A global `-fno-strength-reduce` with `*q++ =
+  f[10 - j]` gives exactly that loop, so loop.c skipped (or found no benefit in) this one source giv; ~40 index, cast,
+  struct-field, pointer, volatile, goto and do/while forms keep reducing it or change the allocation.
+  The `-dL` dump: the source address giv has benefit 8 against `add_cost * biv_count` = 4, so it needs a second `j`
+  increment or a cheaper giv. `f[10 - (unsigned char)j]` (or a `short`/`& 0xff` cast) is no giv and keeps the
+  original's loop, but adds an `extu.b` and a copy (6 aligned lines); `(f - j)[10]`, `s = f + 10; s[-j]`, a user
+  pointer variable and a block-local `k` reduce it.
 - Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
   only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
   into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.
   Statement orders of the three stores (36 tried, best 8), a value local, a hard-register value and the
   cse/crossjump/sched flag sweep don't give it.
   Retry (unpark-pss-b6): `d->frame[0x209]`/`[0x207]` instead of `f[...]` (84-88).
+  Retry (unpark-pss-b11): pre-sched2 order already matches (`mov #4` first); sched2 ranks the `r14` copy at
+  priority 4 over the constant's 3 (the `add #6` costs 1), so a tie needs one more store in each arm's chain.
+  `ack` as a struct (`ack.len`, `ack.status`), an asm-pinned `int`/`char` value, and `ok = cmp; n = 4; if (ok)`
+  (gives the shared `mov #4` slot but keeps `movt; tst`) don't.
 - SieHfp_InitSeqDone (081883c8, C in out/wip): the `type == 1` call's `add #-8,r15` placement, same as
   SieHfp_UrcCpin. Needed so far: `while (cmds[i] && strncmp(cmds[i], s_cnmi, 7) != 0) i++;`, an int-declared
   GPhoneInd_QueryCIND and an unsigned `type`. Best draft (out/wip/unpark-pss-b3, 98 halfwords, mostly a 2-byte
@@ -941,14 +957,6 @@ and sNetAccess_UpdateThread.
   Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_ddreg.c): a greedy search of barrier-free hard-register dummies
   (an uninitialised input or a def/use pair per statement, variable and register; r8/r11-r13; `sweep.py`/`greedy.py`
   there): 116 to 50 (r8 on `prefix` and `m`, r12 on `ret`, r13 on `events`), then flat.
-- smlp_Init (080b1c30, C in out/wip/pss-mid; smlp_Open and smltObex_Send are in C with a late block-local copy):
-  the same late copy as smlp_Deinit; the original copies `h` to r8 (r10) in the first call's delay slot or after
-  the first field test, ours at entry. It also shares one zero register for all its clears. `void *` parameters with
-  typed locals, initialised locals, chained clears, nested and single-exit shapes and operand swaps tried.
-  Retry (unpark-pss-b10, out/wip/unpark-pss-b10): the pair-move sweep gets 45 of 66 (`f64 = 0` after `mode = 2`,
-  `state = 1` after `pending = 0`; smlp_Init_pb.c). A block-local `register struct smlp *s __asm__("r8") = h` after
-  the `h == 0` test, all stores through `s` (si1.c), gives the prologue and the delay-slot copy; left: the original
-  sets `mov #1,r2` before the f64 clears and stores `state` through r1, and the 0x14fc-based store order.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
@@ -977,6 +985,11 @@ and sNetAccess_UpdateThread.
   (ncol)` asm is the first use of `ncol` (ours: ncol, result, err, nrow; original: nrow, err, result, ncol). A
   pair-move sweep (every two of the 12 top statements, window 8) stays at 8; `"=V"`/`"+m"`/`"=g"` constraints, an
   asm on `ncol` and `err` together, the asm after `nrow = 0`, and no `pErr` (`&err` twice) are 8 to 73.
+  Retry (unpark-pss-b11, out/wip/unpark-pss-b11/prvObjectAccessCore_IntegrityCheck.c): `(void)&ncol;` as the first
+  statement instead of the `"=m"` asms keeps the original's slots without an early address load; the three address
+  loads then come out nrow, ncol, err and `err`/`ncol` swap r8/r10 (10 halfwords). All 720 orders of that statement
+  and the five initialisations, `"m"`/`"r"`/`(void)&` uses of each local after every statement, and the 360
+  orders of initialised declarations (`char sql[512] = "";`, `char **pErr = &err;` ...) don't get below it.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
