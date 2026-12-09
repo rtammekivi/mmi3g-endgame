@@ -173,8 +173,8 @@ static inline void ReadDescs(CNvBitReader &br, const unsigned char *p, unsigned 
 int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
 {
     unsigned i;
-    unsigned len = f->length;
     i = 0;
+    unsigned len = f->length;
 
     if (!f->current)
         return 0;
@@ -193,8 +193,8 @@ int CNvTransportParser::OnPMTSection(CNvTransportSectionFilter *f)
     }
     if (m_program == 0xffffffff || m_program == number)
         found = 1;
-    m_pmt.number = number;
     unsigned pos = pil + 12;
+    m_pmt.number = number;
     for (unsigned k = 0; k < m_pmt.es.size(); k++)
         m_pmt.es[k].descs.clear();
     m_pmt.es.clear();

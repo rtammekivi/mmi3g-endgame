@@ -50,22 +50,23 @@ int nvma_bsurf_upload(nvma_bsurf *s, const nvma_rect *r, const char *src, int sp
         if (rc.x0 >= rc.x1 || rc.y0 >= rc.y1)
             return 1;
     } else {
+        r = &rc;
         rc.x0 = 0;
         rc.y0 = 0;
         rc.x1 = s->width;
         rc.y1 = s->height;
-        r = &rc;
     }
-    src += (rc.y0 - r->y0) * spitch + (rc.x0 - r->x0) * s->bpp;
+    int ry = r->y0;
+    const char *p = src + (rc.y0 - ry) * spitch + (rc.x0 - r->x0) * s->bpp;
     int edge = 0;
     if ((d->caps & 1) && (s->width & 1) && rc.x1 == s->width)
         edge = 1;
-    nvma_dev_copy(d, s->id, (char *)s->base + rc.y0 * s->pitch + rc.x0 * s->bpp, s->pitch, (rc.x1 - rc.x0) * s->bpp, rc.y1 - rc.y0, src, spitch, 1);
+    nvma_dev_copy(d, s->id, (char *)s->base + s->pitch * rc.y0 + s->bpp * rc.x0, s->pitch, (rc.x1 - rc.x0) * s->bpp, rc.y1 - rc.y0, p, spitch, 1);
     if (edge) {
         if (s->id == 1)
             nv_gr_blit(d, s->bpp, 1, 1, s->base, s->base, s->pitch, s->pitch, s->width - 1, rc.y0, s->width, rc.y0, 1, rc.y1 - rc.y0);
         else
-            nvma_dev_copy(d, 2, (char *)s->base + rc.y0 * s->pitch + (s->width - 1) * s->bpp, s->pitch, s->bpp, rc.y1 - rc.y0, src + (rc.x1 - rc.x0 - 1) * s->bpp, spitch, 1);
+            nvma_dev_copy(d, 2, (char *)s->base + s->pitch * rc.y0 + s->bpp * (s->width - 1), s->pitch, s->bpp, rc.y1 - rc.y0, p + (rc.x1 - rc.x0 - 1) * s->bpp, spitch, 1);
     }
     return 1;
 }

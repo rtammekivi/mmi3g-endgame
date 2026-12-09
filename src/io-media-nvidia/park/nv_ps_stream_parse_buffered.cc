@@ -247,8 +247,8 @@ int NvMpegPsStreamParser:: ParseBuffered()
                 if (NV_FAILED(rs)) {
                     if (rs != (int)0x80000013) {
                         nv_trace_nop(nv_trace_get(), 1, s_bad_resync);
-                        end = start;
                         cur = start;
+                        end = start;
                     }
                     state = 2;
                     return 0;
@@ -260,8 +260,8 @@ int NvMpegPsStreamParser:: ParseBuffered()
                     d -= cnt;
                     start = buf;
                     cnt = 0;
-                    end = buf + size;
                     cur = buf + d;
+                    end = buf + size;
                 } else {
                     cnt -= d;
                     memmove(local, local + d, cnt);

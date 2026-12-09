@@ -81,8 +81,8 @@ void gw_implicit(gw_slice *s, const int *ref, int *logwd, int *w, int *off)
     gw_ref r0, r1;
     if (s->mbaff_off == 0 && s->sub.cur->field) {
         cur = s->dec->Poc();
-        r0.pic = s->ref[0][ref[0] / 2].pic;
         cpar = s->sub.idx & 1;
+        r0.pic = s->ref[0][ref[0] / 2].pic;
         r0.par = ref[0] & 1 ? (s->sub.idx ^ 1) & 1 : cpar;
         r1.pic = s->ref[1][ref[1] / 2].pic;
         r1.par = (ref[1] & 1 ? s->sub.idx ^ 1 : s->sub.idx) & 1;

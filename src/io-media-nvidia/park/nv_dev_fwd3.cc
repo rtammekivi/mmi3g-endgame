@@ -50,10 +50,10 @@ int fo_dev_78e0(fo_dev *const d, int a, unsigned char b, int c, int *e)
 {
     fo_scope s(d->trace.tracer, d->trace.ctx, 3);
     int hr;
-    d->trace.alt = 0;
     d->x1c = c;
     e[0] = 0x20000;
     e[1] = 0x40000;
+    d->trace.alt = 0;
     hr = fo_open_main(d->pad218 + 0x24, a, b, e + 2);
     if (NV_FAILED(hr)) {
         hr = fo_open_alt(d->pad218, a);

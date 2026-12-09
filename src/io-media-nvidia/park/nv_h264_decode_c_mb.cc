@@ -259,8 +259,8 @@ void gd_decode_mb(gd_dec *d)
             for (j = 0; j < 4; j++) {
                 gd_mbinfo *mi = &d->info[d->mb];
                 gd_seq *seq = d->seq;
-                int px = mi->part->px[j];
                 int py = mi->part->py[j];
+                int px = mi->part->px[j];
                 gd_sub *sub = mi->subs[j];
                 if (!seq->direct8x8) {
                     for (i = 0; i < 4; i++) {

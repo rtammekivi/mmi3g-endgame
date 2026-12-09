@@ -62,9 +62,9 @@ int nvma_surface_blit(nvma_surface *dst, nvma_buffer *src, const nvma_rect *drec
     nvma_dev *dev = dst->dev;
     void *hw = dev->hw;
     int fence = 0;
+    int k[4];
     nvma_rect r;
     nvma_point p[4];
-    int k[4];
     if (drect) {
         memcpy(&r, drect, 8);
     } else {

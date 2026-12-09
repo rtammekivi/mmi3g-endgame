@@ -92,13 +92,13 @@ int hc_Pool::alloc(int type, unsigned flags, unsigned size, unsigned char **out)
             if (flags & 1) {
                 b1[c].ref1++;
                 b1[c].ref2++;
-                last1 = c;
                 *out = b1[c].base;
+                last1 = c;
             } else if (flags & 2) {
                 b1[c].ref1++;
                 b1[c].ref2++;
-                last1 = c;
                 *out = b1[c].base + (b1[c].size >> 1) * 0x1c4;
+                last1 = c;
             } else {
                 b1[c].ref1++;
                 *out = b1[c].base;

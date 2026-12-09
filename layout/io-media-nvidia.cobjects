@@ -1280,6 +1280,7 @@
 08156740 src/io-media-nvidia/nvma_vip_start.cc
 08156a00 src/io-media-nvidia/nvma_vip_retire.cc
 08156c60 src/io-media-nvidia/nvma_obj6_create.cc
+08156da0 src/io-media-nvidia/nvma_bsurf_upload.cc
 08157060 src/io-media-nvidia/nvma_obj6_destroy.cc
 08157ae0 src/io-media-nvidia/nvdsp_rm_query.cc
 08157de0 src/io-media-nvidia/nvdsp_msg_write.cc

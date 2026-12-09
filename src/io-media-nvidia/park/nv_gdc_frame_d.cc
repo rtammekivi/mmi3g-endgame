@@ -140,7 +140,7 @@ void hd_frame_d(hd_gdc *g)
                 hd_luma(g, g->q.slc->w, g->q.slc->h, g->q.slc->x + e->x, g->q.slc->y + e->y, e->mv[0], e->w, e->h,
                         g->q.slc->ry[0][e->ref[0]], g->q.slc->ystride, &out[e->y][e->x]);
             if (e->clog >= 0) {
-                hd_chroma(g, g->q.slc->w >> 1, g->q.slc->h >> 1, g->q.slc->x + e->x, g->q.slc->y + e->y, e->mv[2],
+                hd_chroma(g, g->q.slc->w >> 1, g->q.slc->h >> 1, e->x + g->q.slc->x, g->q.slc->y + e->y, e->mv[2],
                           e->w, e->h, g->q.slc->ru[0][e->ref[0]], g->q.slc->rv[0][e->ref[0]], g->q.slc->cstride,
                           &c0[0][e->y >> 1][e->x >> 1], &c0[1][e->y >> 1][e->x >> 1]);
                 hd_wpred(g, cout[0][0], c0[0][0], e->clog, e->cw[0][0], e->co[0][0], e->x >> 1, e->y >> 1, e->w >> 1,
@@ -158,7 +158,7 @@ void hd_frame_d(hd_gdc *g)
                         g->q.slc->ry[1][e->ref[1]], g->q.slc->ystride, &p0[e->y][e->x]);
                 hd_wpred16(g, out[0], p0[0], e->llog, e->lw[1], e->lo[1], e->x, e->y, e->w, e->h);
             } else
-                hd_luma(g, g->q.slc->w, g->q.slc->h, g->q.slc->x + e->x, g->q.slc->y + e->y, e->mv[1], e->w, e->h,
+                hd_luma(g, g->q.slc->w, g->q.slc->h, g->q.slc->x + e->x, e->y + g->q.slc->y, e->mv[1], e->w, e->h,
                         g->q.slc->ry[1][e->ref[1]], g->q.slc->ystride, &out[e->y][e->x]);
             if (e->clog >= 0) {
                 hd_chroma(g, g->q.slc->w >> 1, g->q.slc->h >> 1, g->q.slc->x + e->x, g->q.slc->y + e->y, e->mv[3],
@@ -169,7 +169,7 @@ void hd_frame_d(hd_gdc *g)
                 hd_wpred(g, cout[1][0], c0[1][0], e->clog, e->cw[1][1], e->co[1][1], e->x >> 1, e->y >> 1, e->w >> 1,
                          e->h >> 1);
             } else
-                hd_chroma(g, g->q.slc->w >> 1, g->q.slc->h >> 1, g->q.slc->x + e->x, g->q.slc->y + e->y, e->mv[3],
+                hd_chroma(g, g->q.slc->w >> 1, g->q.slc->h >> 1, g->q.slc->x + e->x, e->y + g->q.slc->y, e->mv[3],
                           e->w, e->h, g->q.slc->ru[1][e->ref[1]], g->q.slc->rv[1][e->ref[1]], g->q.slc->cstride,
                           &cout[0][e->y >> 1][e->x >> 1], &cout[1][e->y >> 1][e->x >> 1]);
             break;
@@ -209,8 +209,8 @@ void hd_frame_d(hd_gdc *g)
         }
     } else {
         for (i = 0; i < 4; i++) {
-            int x = (i & 1) * 8;
             int y = (i & 2) * 4;
+            int x = (i & 1) * 8;
             if ((g->q.mb->cbp8 >> i) & 1)
                 g->q.xf->scan8(g->q.slc->coef8[i], b8, g->q.slc->lossless != 0);
             else
@@ -221,8 +221,8 @@ void hd_frame_d(hd_gdc *g)
             unsigned char *d = g->q.slc->pl[0] + y * stride + x;
             unsigned char *p = &out[y][x];
             for (r = 0; r < 8; r++) {
-                d[0] = hd_clip(p[0] + b8[r * 8 + 0]);
-                d[1] = hd_clip(p[1] + b8[r * 8 + 1]);
+                d[0] = hd_clip(b8[r * 8 + 0] + p[0]);
+                d[1] = hd_clip(b8[r * 8 + 1] + p[1]);
                 d[2] = hd_clip(p[2] + b8[r * 8 + 2]);
                 d[3] = hd_clip(p[3] + b8[r * 8 + 3]);
                 d[4] = hd_clip(p[4] + b8[r * 8 + 4]);

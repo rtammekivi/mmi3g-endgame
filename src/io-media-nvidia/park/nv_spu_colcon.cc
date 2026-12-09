@@ -40,8 +40,8 @@ int gk_colcon(gk_r *r, gk_ent *e)
         unsigned char *p = &e->data[off];
         unsigned y = (p[0] & 3) << 8 | p[1];
         n = p[2] >> 4;
-        yend = (p[2] & 3) << 8 | p[3];
         off += 4;
+        yend = (p[2] & 3) << 8 | p[3];
         if (y <= 1 || yend > 574)
             return 1;
         int k = 0;

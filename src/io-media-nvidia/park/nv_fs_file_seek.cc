@@ -59,8 +59,8 @@ void FsFile::Seek(long long p) throw(int)
         int r = src->Read(x20, a, size, data, &got);
         if (r != 0)
             throw r;
-        last = a;
         pos = a + got;
+        last = a;
         full = 1;
         end = data + got;
     }
