@@ -245,11 +245,18 @@ object cdispatcher_predeinit .text 0001497c 00014a20 .rodata 00043330 000433ac
 object cdispatcher .text 0001516c 000152c8
 object gcfmem .text 00015440 00015a10
 object gcfdecollator .text 00015a10 0001603c
+object hostagent_setsamhandle .text 00016dd0 00016df0
 object tcpcom .text 00017a38 000180b4
 object memmgr .text 000180b4 0001887c
 object msgqueue .text 0001fdd8 00020380
 object dynstring .text 000218c4 00021de4
+object paco_storearray .text 00025144 00025194
+object paco_releasearray .text 0002539c 000253ec
+object syscallmgr_resp .text 00035134 00035160
+object syscallmgr_header .text 000352c0 00035318
+object syscallmgr_callid .text 000356c0 00035728
 object gcfstrarray .text 00036d70 000376b8
+object speechapiserver_setrouter .text 00038110 00038130
 object libgcc .text 0003ddd4 0003de00 .rodata 00058a50 00058a50 .data 00059e10 00059e18
 got 00059e10 =__fpscr_values
 textalign 2
