@@ -1253,11 +1253,12 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   (...) if (match) break; if (j < numRead) p->accessType = 1;` gets 68 to 25 aligned lines (an asm use of `j` before
   its `break` gives 26); the same shape on the write loop, `j = numRead` instead of `break`, a `p->accessType == 0`
   loop condition and swapped compares are worse.
-  Retry (unpark-pss-b28, out/wip/unpark-pss-b28/SMS_GcfMsgMgr_Call_GetPropertiesCB.c, 20): the read loop as `if
+  Retry (unpark-pss-b28, out/wip/unpark-pss-b28/SMS_GcfMsgMgr_Call_GetPropertiesCB.c, 13): the read loop as `if
   (match) { p->accessType = 1; break; }` (GetSupportedStoragesCB's shape) with one of the two compares written
   `sSMS_PropertyFromPhone(...) == ctx->list[i]` (both swapped is 127). Left: the original loads `ctx->list` into r8 in
   the `jsr` slot and indexes it `mov r13,r0; @(r0,r8)` after copying the call result to r2, where ours adds in place;
-  `const` parameters on sSMS_ReadTEStorages change nothing.
+  `const` parameters on sSMS_ReadTEStorages change nothing. Permuting the two storage-entry store groups: the
+  failed-read entry stored as storage, totalSize, usedSize, accessType gives 13 (the other 143 orders 15 or worse).
 - Psc_Process (0818778c, C in out/wip/pss-psc and out/wip/pss-park1): one block of 6 instructions, the rest of the 2.2 KB matches. Five
   inlined phases (HandleReq, ReadFrame with HandleLine/FindUrc/HandleInfo, Poll, Sequence with NextPhase). Before
   the URC loop the original computes `&handler` straight into r10 (`mov.w 0x2e8,r10; add r14,r10`) and loads the
