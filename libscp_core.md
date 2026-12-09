@@ -72,6 +72,18 @@ generated from the firmware file.
   + 12`, each with the four null forms, `return cand;`/`ret = cand;` and `char *c = NULL;` (the caller's shape never
   changes a byte); `c += 12; *ref = c;`; `*off` read into a local kept live into the loop by an asm (diagnostic, no
   byte moves); `-fno-cse-skip-blocks`/`-fno-cse-follow-jumps` (diagnostic, the `+ 12` folds anyway).
+  Now 261/286 of 298 (ours 300 lines), prologue, join and `sMemMgr_Link` exact. What got there: `char *ret = NULL;`
+  first with `if (mem == NULL) {} else {...} return ret;` and the end as `if (blk == NULL) { ret = NULL; } else {
+  Link; c = (char *)blk + 12; ret = c; }` (`ret` dead on the else path, so no slot; the reused `c` gives the join's
+  `mov r5,r3; tst r3,r3; bt.s; mov r3,r2`); `blk = b; blk->ref = ref;` after the `if (ref != NULL)` block (else
+  `blk->ref` goes through `b`); `bestd` declared before `gap` (store order); `sMemMgr_Link`'s loop reading
+  `c->next` into its own `m` (not the top's `n`) with `c->next = *off; go = 0;` in both arms; the empty-pool test
+  as `cur = p->room; if (cur >= need) { *gap = cur; ...}`. Left: the else block of `sMemMgr_Find` has `n` in `r3`
+  and `cur` in `r7` where the original has `p->first` in a temporary `r1`, `*off` in `r7`, `cur` in `r3` (so the
+  loop exit puts `ret = cand` in a delay slot), and the `&boff` `add #8,r5` one slot late. Ruled out on this
+  draft: the 94 orders/forms of the else block's first statements (`n`, `cur`, `g` or direct `p->first`, `o =
+  *off`), each also with the loop's `b->next` in a separate `m`, in `g`, or not named (none above 261); all 120
+  declaration orders of `cur, end, g, n, b`; `p->room` in `g`, `n` or `end`.
 - A derived value computed into a fresh register (`mov r8,r1; add #-28,r1`) while the source is stored later is
   computed before that store in the source (`p->room = size - 28; p->size = size;`, `MemMgr_Init`).
 - A field read after a join is reloaded without `volatile`: cse does not carry the stored value over the label,
