@@ -520,6 +520,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   the original copies the `ev_read` result to r8 for its fail block where ours uses r0 (a shared fail label gives
   the copy but moves everything else), the `0x80000012` test constant hoisted into r9 ahead of `queue_get`, the
   `synced = 1` offset in r0 before the division and the 64-bit timestamp maths scheduling.
+  h3 (217): the success-path release of the delivered buffer reads `vt` before clearing `m_pT` (`drop()`; under
+  `-fno-strict-aliasing` sched2 can't hoist the load over the store), the other three releases keep the plain
+  order (each one switched is 242-378).
   `FUN_080f0460` (first-frame probe and VBRI/Xing detect, `nv_mpa_src_probe.cc`, SjLj with a `new[]` holder): the
   flow and the 160-byte frame match, 437 of 608 halfwords are stack-slot and register choices. The original keeps
   `s + 0xbc` in a slot set right after the register call and builds `end` in registers before storing it; ours
