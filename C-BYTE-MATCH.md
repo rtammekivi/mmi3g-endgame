@@ -590,6 +590,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   same label keeps loop.c from moving an in-loop `*done = 1; goto out;` block out (the backward scan stops at it),
   but loop.c then hoists the block's constant. tti_canon's remaining permutation was priority: three `"r" (nbytes)`
   uses and one of `cbp` at the exit (`.lreg` refs over length) put nbytes before dev and cbp before `lk`.
+- **Identical call tails kept apart (2.95 jump2)**: jump2 merges two jumps to one label when at least two insns
+  before them match, but the backward scan of the jump being processed stops at a label. So `call(); L: return
+  0;`, where L is also reached by a branch, keeps the call: each `if` arm ending in its own `return 0;` after its
+  inner `if`s gives `kick(dev); bra ret0` per arm, only the `mov #0,r0` being shared. One `return 0;` after an
+  `else if` chain makes every arm jump to the same label behind identical `mov r10,r4; mov.l kick,r1; jsr` and
+  merges them (tti_edit: 5 of 9 kick calls left). An arm whose call is followed by a plain `return 0;` (no label)
+  still merges; there the original wrote `else if` so the call jumps to the shared `return 0;`.
+  The same function needed `bup->head = bup->tail = x` (the inner store comes first), `&buf[size - 1]` (size
+  loaded before buf, unlike `buf + size - 1`) and the forced-label trick above before a test that reloads `*tail`.
 - **Loop weight in global-alloc priority (2.95)**: the ref counts global alloc sorts by are recomputed after sched1,
   weighted by the loop notes around each insn (an insn sched1 moves past a loop note changes weight), so anything
   inside N nested `do { } while (0)` blocks gets weight `N + 1`: wrapping a single isolated assignment (`i = 27;`) or

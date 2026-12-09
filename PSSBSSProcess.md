@@ -983,14 +983,6 @@ bt_lnkReqDrop, bt_hciEventIn, PB_GcfMsgMgr_Call_DownloadCB, SimService_Init, GPh
   offsets do not move them.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) (2.95) changes
   nothing.
-- tti_edit (0823a300, C in out/wip/h3c): logic is right (prefix keys, VERASE falls into the VDEL code by `goto`), 752 of
-  992 halfwords. The original keeps every `kick(dev); return 0` tail separate where ours cross-jumps
-  them into one; per-branch `return 0`, -fexceptions and the usual -f flags do not stop it. Before jump2 ours has
-  all 9 kick calls like the original, jump2 leaves 5; `-gcc=nto2.95` and -fno-function-cse merge them too, and the
-  insns compared (`mov r10,r4`, the address load, the call) are the same in every tail, so a different argument
-  expression would show in the output.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) (2.95) changes
-  nothing.
 - obex_srvAddHeader (08223d24, C in out/wip/h3c, 48 of 118): `ret = 0` before `if (p != 0)` (no barrier there for
   loop.c), `len > obex_room(e)` and a `for` search loop with `break` and `if (i < 3)` stores give the original's
   registers, header tests and loop body. Left: the original re-sets `ret = 0` in the (len&1) and room-check delay

@@ -19,7 +19,7 @@ int FUN_082358a0(resmgr_context_t *ctp, TTYWAIT **queue, struct _client_info *ci
 void FUN_08235b00(void *unused, TTYWAIT **queue);
 TTYWAIT *wait_add(TTYWAIT **queue, resmgr_context_t *ctp, int offset);
 int iochar_pm_activate(TTYDEV *dev, unsigned flags);
-int tti_edit(TTYDEV *dev, unsigned c) __asm__("FUN_0823a300");
+int tti_edit(TTYDEV *dev, unsigned c);
 extern int pmd_lock_shared_x(pmd_attr_t *pmd) __asm__("FUN_0823b280");
 extern int pmd_unlock_shared_x(pmd_attr_t *pmd) __asm__("FUN_0823b320");
 

@@ -1,7 +1,7 @@
 /* cflags: -gcc=2.95 -O -fno-delayed-branch */
 #include "iochar.h"
 
-int tti_edit(TTYDEV *dev, unsigned c) __asm__("FUN_0823a300");
+int tti_edit(TTYDEV *dev, unsigned c);
 
 int tti_canon(TTYDEV *dev, int nbytes, int *done)
 {
