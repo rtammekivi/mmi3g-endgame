@@ -1741,7 +1741,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`delete` at `-O0`**: `delete p` already tests for null; an explicit `if (p) delete p;` gives a second test.
 - **`-frename-registers` choices**: regrename (before sched2) walks blocks in index order and, per block, the
   chains in reverse order of their last use, giving each the lowest-numbered free register with the oldest tick
-  (never its own); chains live across a block edge stay put. The first renamed chain of a function takes r0, and
+  (never its own); chains live across a block edge stay put. The first renamed chain of a function takes r0 (at tick 0, so r0 still counts as untouched for the next pick), and
   `-da` `.rnreg` lists every chain and its pick. A register that differs only there comes from an earlier block's
   chains or the reload registers, not from the statement itself.
   Chains close in insn order, so a store moved after another use flips which of two chains renames first:
