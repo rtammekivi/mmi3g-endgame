@@ -3187,7 +3187,12 @@ registers the original function uses. The register name mostly steers allocation
 41-150 io-media-nvidia drafts with plateau steps they took 49 to 19, 78 to 29, 59 to 36 and 86 to 40.
 Each kept asm use, pin or `"+m"` laundering was the best choice when it was added, not necessarily after later
 changes: once a draft is close, retry dropping each one (`nv_h264_cabac_resid8.cc`: replacing a `"+m"`-laundered
-then r9-pinned `s` with a plain local went from 19 to 0). Keep statement swaps away from lines with `++`/`--`: two
+then r9-pinned `s` with a plain local went from 19 to 0). Drop them all at once too, and every `*const` a
+parameter sweep added: single drops each cost a little when the pins hold each other up. io-media-nvidia
+`nv_cmdq_open.cc` went 164 to 19 with all its pins and `"=z"` dummies dropped (the two `__builtin_expect`s kept) and
+to 0 with the `*const` dropped from its string parameter, after seven rounds of sweeps on top of them.
+`out/wip/unpark-hp17/jsweep.py` scores every subset of up to two drops and of all but up to two.
+Keep statement swaps away from lines with `++`/`--`: two
 `*q++` declarations swap the bytes they read and still lower a count.
 A `-fno-*` flag an earlier flag sweep left in a draft can block the shape a later structural change needs: after
 any source sweep, drop each extra flag once more. Without `-fno-strict-aliasing` a vptr load can move above a store

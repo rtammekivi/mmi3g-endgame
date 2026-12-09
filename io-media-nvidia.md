@@ -2093,10 +2093,9 @@ they wait for a separate agent with a fresh approach.
   `nv_cdda_demux_set_pos.cc` (0x81a3ae0): `this` stays in r14 and `seek` is spilled once the test is
   `__builtin_expect(seek, 1) && end` (block frequencies weigh global allocation); `p = (unsigned)(s * 4)` keeps the
   64-bit copy of `s`, and `flush` returns `int`.
-- Parked in `park/`: **Hard-parked.** Rounds h1, h2, h4, h6, h7, h8, h10. `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
-  with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
-  `*const` parameters, a free function, `insert(end(), it)`, case order, an `int *` to `x158`
-  and the usual `-fno-*` flags don't help; 193 of 496).
+- `nv_cmdq_open.cc` (SjLj 0x81a1440) keeps the scope guard's start notification through a local copy of `n`
+  (`fsq_notify *p = n; p->Notify(id, start);`) and a plain `const char *` name: a `*const` one moves its
+  parameter spill in the function-context stores.
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
