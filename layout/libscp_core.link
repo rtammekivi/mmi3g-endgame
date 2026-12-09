@@ -239,6 +239,7 @@ object gcflexer .text 0000876c 00008c70
 object gcfrouter .text 00008c70 00009034
 object memmgr_release .text 00009288 00009310
 object gcfrouter_query .text 0000b008 0000b04c
+object memmgr_release_checked .text 0000b04c 0000b080
 object gcfrouter_init .text 0000b39c 0000b400
 object gcfrouter_config .text 0000b99c 0000bb68
 object hash131 .text 0000be80 0000beac
@@ -301,6 +302,7 @@ object strcmp_ref .text 00027b1c 00027b54
 object scfservice_deinit .text 0002b194 0002b204
 object integrity_text .text 0002c9c4 0002ca2c .rodata 00050330 0005038c
 object integrity_status .text 0002ca2c 0002ca98 .rodata 0005038c 000503d0
+object iscore_cbdummy .text 0002dbd0 0002dc10 .rodata 000505d0 000505fc
 object iscore_cbctrlreset .text 0002ef28 0002ef80 .rodata 000512a0 000512d0
 object list_pushfree .text 00030dac 00030f2c
 object namelist_find_a .text 00030ff0 00031070
@@ -314,8 +316,13 @@ object list4_freeall .text 000315d4 00031648
 object namelist_find_d .text 00031750 000317d0
 object strarray_reset .text 00031918 0003197c
 object mutex_reset .text 00031c38 00031c90
+object iscommon_cbdummy .text 00031f18 00031f58 .rodata 00052ea4 00052ed0
 object resource_reset .text 00032214 00032260
+object isgcfgdm_cbdummy .text 00032764 000327a4 .rodata 000532d0 000532fc
+object isspm_cbdummy .text 00033028 00033068 .rodata 00053728 00053754
 object resource3_reset .text 00033330 00033384
+object isprompter_cbdummy .text 00033918 00033958 .rodata 00053b60 00053b90
+object isrecognizer_cbdummy .text 00034628 00034668 .rodata 00054044 00054074
 object refcount_inc .text 00034e04 00034e28
 object syscallmgr_resp .text 00035134 00035160
 object syscallmgr_header .text 000352c0 00035318
