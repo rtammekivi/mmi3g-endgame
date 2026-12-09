@@ -545,6 +545,7 @@
 0807a40c src/PSSBSSProcess/ObjectAccessCore_FreeTable.c
 0807a470 src/PSSBSSProcess/ObjectAccessCore_SetCallback.c
 0807a48c src/PSSBSSProcess/DeviceData_DeInit.c
+0807a6b4 src/PSSBSSProcess/DeviceData_Init.c
 0807b844 src/PSSBSSProcess/DD_GcfMsgMgr_Event_StartupCB.c
 0807b89c src/PSSBSSProcess/DeviceData_IsValidAddress.c .rodata=08288634
 0807b8e4 src/PSSBSSProcess/sDeviceData_DeleteMsgQueueData.c

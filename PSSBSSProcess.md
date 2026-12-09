@@ -211,11 +211,10 @@ stores to (fields defined in the draft only: `enum`, `may_alias`, `long`, flippe
 the `n += x != 0` / `if (x) n++` forms over every draft from the start of this list to bt_l2chEvent. Aligned-line
 gains only: bt_chCreditSend 106 to 104 (`credits` enum), fbusTransport_Process 149 to 134 (`x2c` long), SimService_Init
 74 to 73; raw only: sppch_sdpParse 405 to 381.
-The drafts that need their own header diffs (DeviceData_Init, GRemoteCtrl_Process, bt_hciEventIn) did not compile
+The drafts that need their own header diffs (GRemoteCtrl_Process, bt_hciEventIn) did not compile
 standalone and were not swept. Round a18 gave GRemoteCtrl_Process (grc4.c, grc2.best.c) and bt_hciEventIn
 copies of their headers with the diffs applied (out/wip/unpark-pss-a18/ft3, `ft.py ft3`): no aligned gain
-(bt_hciEventIn raw 369 to 359 with `len` an enum, aligned 86 to 91). DeviceData_Init stops at
-PreferredServiceOrder and does not parse yet.
+(bt_hciEventIn raw 369 to 359 with `len` an enum, aligned 86 to 91).
 
 Round a19 (out/wip/unpark-pss-a19: wc.py, cmpsw.py, fs.py) compared every draft's `mov.w` words with the firmware's
 (objdump prints them in hex: two field loops read `108` for 0x108, which matched sOA_CmplxType_GetFields_SysCallResp
@@ -502,14 +501,6 @@ PB_GcfMsgMgr_Call_DownloadCB and DmlMgr_..._SysCallRegisterDmlServiceCB were ret
   Round a42 (out/wip/unpark-pss-a42/rc/f1.c): a second use of the type-6 test's label (a forced label, `static void
   *const keep = &&t6;`, which counts in `LABEL_NUSES`, so cse does not follow the jump into it) makes the arm
   reload `m->type` (1326 raw). The original's arm still knows `m->type`, so its barrier is not a second label use.
-- DeviceData_Init (0807a6b4, 0x1160 bytes, sDeviceData_GetConfigParams inlined; unfinished draft in
-  out/wip/pss-r1c/DeviceData_Init.c: struct, externs and the inline up to PreferredServiceOrder written, not yet
-  compiled). Shape of the rest, from the asm: it is Phonebook_Init's pattern with `calloc(1, 0x748)` instead of
-  malloc+memset, `strcpy(m->region, "EUROPE")`, `m->f80 = m->f84 = 0`, an int `val` at frame 96 for most
-  Config_GetInt reads, the flow thresholds `m->inQueueSize * val / 100` (unsigned, DImode spills at 184..196),
-  Cfg{AT,IRMC,PBFTP,FBUS,SYNCML,AccAT} count blocks with block-local `n`/`v[]` (CfgSYNCML is a `switch` whose
-  `case 9:` sets 3/30), then the GetBuf/GCFMsgMgr/SharedMem x4 (sizes 4,4,4,8)/SysCallMgr/EventMgr/MsgQueue/
-  StrArray x2/RegisterCallbacks/RegisterOpenedCB x2 else-if chain; pp, owner, ret, m spilled at 168..180.
 - PB_GcfMsgMgr_Call_DownloadCB (0805823c, C in out/wip/pss-low15, sPhonebook_GetCachedStorages inlined): the
   k < 6 / k == 6 download is a `switch (k)` with `case 0 ... 5:`, the type loop walks `char *p` with `*p++`, and the
   SIM handle is loaded before the phone test. Left: the SIM branch. The original computes the flag twice from one
