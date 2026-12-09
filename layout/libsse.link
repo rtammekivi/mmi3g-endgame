@@ -23,6 +23,7 @@ object errormsg .text 00001834 000018b8
 object create .text 000019ac 00001a14
 object frameinfo .text 0000232c 00002474
 object in_range3 .text 00002a80 00002a98
+object copy_bufs .text 0000ad78 0000ae54
 object field_ptr_218 .text 0000f904 0000f934
 object export_state .text 000110d4 00011150
 object release_obj10 .text 00011248 0001131c
