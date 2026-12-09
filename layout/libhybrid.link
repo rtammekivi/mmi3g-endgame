@@ -255,6 +255,7 @@ object vgmath .text 0002d034 0002d1f8
 object vgrecip .text 0002d1f8 0002d2f0
 object vgfixed .text 0002d610 0002d64c
 object vgpaintobj .text 0002f2ac 0002f37c
+object vgpaintinit .text 0002f4a4 0002f580
 object vgobject .text 0002fcb8 0002fdbc
 object vgarray .text 00031470 00031598
 object vgpathcache .text 00032d58 00032de0
@@ -268,6 +269,7 @@ object vgtable .text 000379c4 00037b1c
 object vgrelease .text 00037cb0 00037d00
 object vgpathfree .text 00038054 000380c4
 object vgpendingflush .text 000380c4 00038204
+object vgpathidentity .text 00038608 000386ac
 object vgclear .text 000386ac 000386d4
 object vgfence .text 000389e0 00038a24
 object vgstatecreate .text 00038abc 00038b4c
