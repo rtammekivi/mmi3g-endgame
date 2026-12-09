@@ -1515,7 +1515,7 @@ flag sweep after it moved none of the first four.
   break; wait(); }` in line, not an unlikely `while`; the first wait loop calls through `nvma_ops_obj.wait`
   (`@(0,rN)`), the second through `nvma_ring_ops_obj.wait`; left: the busy loop's registers and the reserve arm reloading `put` into r3 and jumping past the loop head's load; Ghidra's
   `if (!(put & 15)) goto load; reserve; put = r->put; while (put & 15) {...; load: put = r->put; }`, `while`,
-  `for` with a `put` local, and `% 16` forms give 26-109). `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
+  `for` with a `put` local, and `% 16` forms give 26-109; the goto form makes the first wait loop multiple-entry, so loop.c skips it, and Ghidra's single-entry `if (get != put) do {...} while (get != put)` hoists both 0x1fc and the ops address (32) where the original hoists only 0x1fc with its back edge on that load; busy-loop forms, a volatile pointer and a function-pointer local give 23 or worse). `nv_spy_listener_run.cc` (CNvSpyRequestListenerThread ThreadProc
   0x8169800, LSDA 0x837c5c0) needed `erase` behind an inline helper (compiled before ThreadProc, so nothrow: no
   call-site store), the client test as `if (client) {...} else`, `void *t = new ...` before `push_back`, an enum
   `type` with an `int` thread field for the packet's zero-store order, and the trace object built by placement-new
