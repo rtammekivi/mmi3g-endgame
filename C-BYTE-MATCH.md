@@ -599,6 +599,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   still merges; there the original wrote `else if` so the call jumps to the shared `return 0;`.
   The same function needed `bup->head = bup->tail = x` (the inner store comes first), `&buf[size - 1]` (size
   loaded before buf, unlike `buf + size - 1`) and the forced-label trick above before a test that reloads `*tail`.
+- **A tag loop over two values is a `switch` (2.95)**: a loop body testing one byte against two constants with
+  `if`/`else if` places the second test after the first arm; `switch (d[i]) { case 8: ...; break; case 9: ...;
+  break; }` gives the original's compare-both-then-branch order and its loop registers (obsrv_event, 59 to 35).
+  Assigning inside the test, `x == (len = y)`, makes `len` the canonical copy for cse instead of `x`.
 - **Loop weight in global-alloc priority (2.95)**: the ref counts global alloc sorts by are recomputed after sched1,
   weighted by the loop notes around each insn (an insn sched1 moves past a loop note changes weight), so anything
   inside N nested `do { } while (0)` blocks gets weight `N + 1`: wrapping a single isolated assignment (`i = 27;`) or
