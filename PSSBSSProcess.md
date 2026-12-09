@@ -365,6 +365,13 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   return 0;` with `-fno-if-conversion` is one halfword off: ours annuls the `bf` where the original has `bf.s` with
   `mov #0,r0` in its slot. Without `-fno-if-conversion`, and with `-fno-crossjumping` or `-fno-loop-optimize`, it is
   laid out straight again.
+  Round a21 (variants in out/wip/unpark-pss-a21/fbusl2cTransport_Close-variants.c): ours fills the slot as an
+  annul-true `mov #0,r0` because dbr's `mark_target_live_regs` on the `bra; mov #3,r0` target counts r0 live (the
+  set in a filled delay slot is not seen), so the original's `mov #0,r0` sat before the branch (backward fill): `ret
+  = 0` after the compare and before the jump, in r0. A pinned `register int r __asm__("r0")` with `r = 0` before
+  the test and `{ r = 3; break; }` gets the slot (9 halfwords: the close result is copied to r1, and the early
+  `return 3` merges into the loop body). `ret = 0` after the call (ret lands in r1), an empty then-arm, `if (c >=
+  0) ret = 0`, `ret = c >= 0 ? 0 : ret` and a barrier before `return` don't.
 - fbusTransport_Process (080c2e68, draft out/wip/fbusTransport_Process.c; fbusl2cTransport_Process at 080c2008 is its
   sibling, not started): MsgQ_Get, a switch on the message type, then a switch on `state` (3..7) with the
   `GPhoneTimer_Pending(x6c)` timeout tail shared by three paths. The inner `switch (state)` of message 2 needs
@@ -447,8 +454,16 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   the main switch in block order and the NOK inversions is out/wip/unpark-pss-a8/sPhone_ProcessResponse.c (5280
   of 6626); it still needs the outer/inner split written as two functions. Annotated asm (`*.an`) is in
   out/wip/unpark-pss-a6.
-- sPhone_GetWriteError: no symbol, string or asm function has this name. The unlisted asm function next to the
-  phone callbacks, 08135668 (about 0x9a4 bytes, the DIAG_* strings), is sPhone_GcfMsgMgr_Call_DiagExecuteCB.
+- sPhone_GcfMsgMgr_Call_DiagExecuteCB (08135668, 1294 halfwords; listed before as sPhone_GetWriteError, which has
+  no symbol or string): sPhone_GcfMsgMgr_Call_DiagOpenCB's shape (C in
+  out/wip/unpark-pss-a21/sPhone_GcfMsgMgr_Call_DiagExecuteCB.c) with a `switch (diagOpened)` (case 1 first; the
+  original's `cmp/hs r12,r0` is cse's `status` for the 1 of the decision tree), a strcmp chain into a spilled `which`
+  and a `switch (which)` whose cases add result pairs `if (Add(values, buf) != 0 || Add(names, key) != 0) { result =
+  SYSERR; err = 1; }` behind `if (err == 0)`. The case bodies match; left is allocation: the original has err r9
+  (its zero also stores the four locals), d r10, result r11, status r12, `&names` r13 and `which` spilled (frame
+  124). Ours at the default path length cse's `&str` into a register from its `str = 0` store and spills `result`
+  (682 aligned); `--param max-cse-path-length=5` gives the original size and 196 aligned, but `which` gets r13 and
+  the `cmp/hs` takes `mov #1`.
 - sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
   the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
   lists declared first. Left: crossjumping keeps the InitList failure's `Err; err = 1` tail and sends the msg==0 and
