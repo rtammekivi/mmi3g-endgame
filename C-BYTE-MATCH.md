@@ -108,8 +108,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   slots `@20 p, @24 hdr, @28 q`) and the declaration order of its locals set them.
   Address-taken scalars and small structs get their slots in purge_addressof, before reload's spill slots, so a
   struct whose slot sits after a spilled parameter's is a register pseudo that reload spilled; a field at a nonzero
-  offset read through a pointer (`c->status` after inlining `f(&c)`) forces it into an ADDRESSOF slot instead
-  (AC75_HandleLine, open).
+  offset read through a pointer (`c->status` after inlining `f(&c)`) forces it into an ADDRESSOF slot instead.
+  Two spilled pointer parameters at one `rB + K` base are not a struct: pass `&p, &status` to two parameters.
+- **A spilled frame address stored twice** (the constant, then after `add r14` the sum, where the original adds in
+  a scratch register and stores once): `f(..., &p)` gives the inline's parameter two sets and regmove ties the
+  constant to it. An assignment to an outer local inside one argument (`f(d, ch, &p, ps = &status)`) gives both
+  parameters a single set (AC75_HandleLine).
 - **A parameter spilled while one block uses a register copy** (`mov.l @(r0,r14),r13` once at the block's start,
   the slot reloaded everywhere else): the block is a `static __inline__` helper taking that parameter, called after
   the early returns; the helper's copy gets the register and the outer pseudo loses it (AC75_HandleLine).
@@ -159,6 +163,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
   is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.
   Crossjumping merges the two copies' tails (MemMgr_GC).
+- **A pointer the original uses in place where ours copies it** (`mov r12,r8` at a case's top): a typed local
+  `t = data` gets its own pseudo; casts on the one variable (`((struct T *)data)->len`) keep it (AC75_HandleLine).
 - **A pointer computed into a temporary and copied**: `mov.l @r8,r2; add r11,r2; mov r2,r8; mov.l @(8,r8),r1;
   add #12,r2` is `c = (char *)p + b->next; b = (MemBlock *)c; c += 12; *b->ref = c;` where `c` outlives `b`. cse
   makes the longer-lived pseudo the head of the copy's class and then reverses the copy (`b = p + next; c = b`), so
@@ -564,6 +570,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   and diff the lists; the first offset where they part is the missing pseudo's slot, and the instruction using it
   names the value (`nv_conn_req_file_copy.cc`: a call's result reused `r` where the original has a second `int`).
 - **Store issued too late**: a store sched2 places later than the original (an independent compare goes first) gains priority from an output dependence: give it the alias set of a later store in the block (`void *arg` stored before a `void *` global field, bt_secModeSet). A global's address loaded in the compare block, before the branch, is a block-local `g = &glob` with a store in every arm. The reverse, a frame store issued before a constant load the original puts first, drops that priority with a type unlike the later stores (`void *type` among `int` fields, obsrv_putStart).
+- **A field load the original keeps after a frame store** (the load last before the `jsr`, in a crossjumped tail):
+  give the field the stored local's type, so they share an alias set: `void *srv` with `void *ptr` stored first,
+  and an `int` field stored before them as `void *` (AC75_HandleLine's `SendData(d->srv, 9, &ptr, ...)`).
 - **A field load hoisted above an `int` store in the original only**: the loaded field is an `enum` (its own alias
   set in C++), not `int` or `unsigned`; `may_alias` and `volatile` go the other way (nv_ps_parser_add_audio.cc).
   The same holds in GCC 3.4 C: an `enum` field of a local struct let sched2 issue its store first, where an `int` one

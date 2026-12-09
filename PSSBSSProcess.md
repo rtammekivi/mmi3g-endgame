@@ -834,32 +834,6 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   original uses one register for `tok` and the 0/1 result and its zero for the entry clears.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) is 219-222
   aligned lines at best (`-fno-rerun-cse-after-loop`), no structural change.
-- AC75_HandleLine (0816e034, C in out/wip/unpark-pss-b23/AC75_HandleLine.c, 29 aligned lines): the code switch
-  is on an `enum` field (the enum type keeps GCC from the char cost table: pivot 49, not 51). Main body: `status =
-  1; p = line;` Parse_Table with the ch==1 table, `fn` path, two GetState early `return 0`s, then
-  `struct AC75Ctx c = {&p, &status}` and the memsets, the job5/53 IncCount, ParseCmtPdu and the switch. The
-  original reads `c` from its frame slot in every case and has one default block (`*c.status = 2`). Ours keeps
-  `c` in registers and copies the default into every branch; a `volatile` `c` gives the memory form but drops `d`'s
-  spill and moves `ch` into r11 too early. The by-value helper form (`AC75_Response(d, ch, c)`) is 140.
-  Retry (unpark-pss-b22, out/wip/unpark-pss-b22/AC75_HandleLine.c, 52): everything from the memsets to the switch
-  as `static __inline__ void AC75_Response(struct AC75 *d, int ch, struct AC75Ctx *c)` called with `&c` gives the
-  original's spilled outer `d` with the inner `d`/`ch` copies in r13/r10 (69; parameter order makes no difference),
-  and the table call written twice (`if (ch == 1) GPhoneParse_Table(&p, ac75_urc2Map, &fn); else ...(&p,
-  ac75_urcMap, &fn);`) keeps `&fn` in r10 with a separate `&p` for the first call like the original (52). Left is
-  `c`: the frame is `ptr` 0x374, `d` 0x378, `c` 0x37c, so `c` is a DImode pseudo reload spilled after `d`, where
-  ours is an ADDRESSOF slot (0x374, `c->status` at offset 4 forces it into the stack in purge_addressof); the
-  switch tree's far `bra` follows from the size. Every by-value form (struct parameter, `const` on either or both
-  sides, a compound literal, `char **`/`int *` parameters with `c` built in the inline, field-wise init, `c` set at
-  the top or before the GetState tests, `struct AC75Ctx c = *cp` inside the inline) gives `c` a register pair
-  (15 refs over 155 insns, doubled for DImode, outranks the inner `d`) and spills the inner `d` and `data`: 112-133.
-  The file-flag sweep changes nothing.
-  Retry (unpark-pss-b23, out/wip/unpark-pss-b23/AC75_HandleLine.c, 29): no struct at all: the inline takes
-  `char **cp, int *cs` and the call passes `&p, &status`. Each parameter is set in two insns (`0x370`, then `+= r14`),
-  so it gets no REG_EQUIV and reload spills both after `d`, at the original's 0x37c/0x380. Left: the spill slots are
-  stored twice (the constant, then the sum) where the original stores each finished address once through one `r14 +
-  0x37c` base (a DImode store), and some scheduling. Laundering each address through `__asm__ ("" : "=r" (x) : "0"
-  (&p))` gives it a register (111). By-value `c` declared at the top and used in the `fn` path or the final
-  tests (134-171), `const` struct parameter and argument (118-148): no gain.
 - Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b22/Mds_PbDecodeUcs2.c, 33 aligned lines): `"80"` (strstr `"FFFF"` then
   FUN_08046bc4, else gsm0_To_utf8), `"81"`/`"82"` (malloc `len / 2`, hex decode, Mds_PbDecodeUcs2Ext with base
   `buf[2] << 7` or the u16 at `buf + 2`) and a gsm0_To_utf8 fallback, each a `static __inline__` helper; strncmp's
