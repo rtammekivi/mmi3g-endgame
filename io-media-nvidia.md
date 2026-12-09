@@ -545,12 +545,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   bases come from a libstdc++-style iterator `explicit It(long long *const &i)`; `-fno-strict-aliasing` in ops/track.
 - `nv_cdda_set_conf.cc` and `nv_cdda_close.cc`: the scope stores `what` and `id` before the tracer pointer only when
   the pointer is stored as an `int` in the scope's constructor body (`*(int *)&n = (int)nn;`).
-- Parked `park/nv_cdda_get_toc.cc` (`FUN_0810b320`, id 4, copies the TOC total and both `vector<long long>`s out),
-  2 of 288: `long long *tot = &toc.total`, `if (!out) return 0x8000000e;` (a pool word our relocation masked) and
-  crossjumping on (no `-fno-crossjumping`), which shares the result slot store like the original. Left: the trace
-  init loads `_Znaj`'s address after the 0x2000 constant; sched2 ranks the constant first (two dependents, the
-  `size` store and the call). `__builtin_expect` on the guard or the total, the placement-new `NvTraceInit`, the
-  init's store orders, `new char[]`, `t` hoisted, `bool` guard and the single `-f` flags don't move it.
 - Parked `park/nv_cdda_configure.cc` (`FUN_0810ab40`, id 3: demux configure/info, track check, audio conf, queue
   start, `PlayTrack`), 285/1024 after the head matches: the `GetConf(&conf)` call loads the vtable before the `0x8c`
   spill store in the original, and the reset tail reloads `this` twice (into r4 for `&pos`, into r0 for the float
@@ -997,7 +991,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `operator->()` local for the `len` or `pts` site and an early `!has_pts` return stay at 2 (one is 69). Parse: the
   original's first `not` takes r7, so its block is renamed after the loop body; `while (NV_SUCCEEDED(r =
   sync(p)))` renames it last but moves the other picks (21), `do`/`while` 20, expects on either unchanged. mpa
-  start without `*const` is 13. CD-DA get_toc: `if (out) { ... }` 96, `__builtin_expect(!out, 0/1)` 54/117. PS
+  start without `*const` is 13. PS
   trick-play process with the `out:` tail in the second `done` arm is 145.
 - Tried with the regrename source (b17): TS put audio's tick reading above does not hold. The `fprintf` chain is in r0
   before regrename (local-alloc ties the single-use address load to the call's r0 output), so it is still open at the
@@ -1014,7 +1008,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   swapped) over every draft from `FUN_080e9260` on and the NVRM, DVD-file and video-player drafts moved the video
   player select (47 to 6), ASF seek (98 to 86), the index merge, the PS private dispatch, the PS put packet, the MP4
   fill and the two big PS parser drafts by a little, nothing else. A pool check of every draft against the
-  firmware words (masked where ours has a relocation) found the TOC getter's 0x8000000e. TS put audio, Parse and
+  firmware words (masked where ours has a relocation) found a wrong pool constant. TS put audio, Parse and
   mpa start (2, 18, 2) were not retried.
 
 ## DSP health monitor (0x81409e0 on)

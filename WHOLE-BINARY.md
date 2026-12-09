@@ -5362,7 +5362,9 @@ and its choices say what the source was.
   release block falls through is `if (T *p = m_pT) { m_pT = 0; p->Release(); }` (`park/nv_error_log.cc`).
 - When one copy of an inline differs from its twins in one scheduled constant (the `_Znaj` address load before the
   `0x2000` that is both the size store and the argument), give that call site its own copy of the inline with the
-  constant in a local behind `__asm__ ("" : "+r" (n))` (`dsp_boot_deinit.cc`).
+  constant in a local behind `__asm__ ("" : "+r" (n))` used for both (`dsp_boot_deinit.cc`). It also fixes an SjLj
+  init block where the placement-new `NvTraceInit` form does not (`nv_cdda_get_toc.cc`); the local feeding only one
+  of the two uses is ~100 halfwords off.
 - `register T x __asm__ ("rN")` alone does not survive `-frename-registers`: regrename moves the chain like any
   other. Adding `__asm__ ("" : "+r" (x))` pins it, but the asm also reorders the neighbouring constants.
 - An `__asm__ ("" : : "r" (x))` input after the store lifts a loop counter's global-allocation priority (the
