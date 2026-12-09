@@ -148,6 +148,8 @@ typedef struct VGIPath {
     int caps;
     int unk20;
     int numSegments;
+    int unk28[2];
+    int unk30;
 } VGIPath;
 
 typedef struct VGIPaint {
@@ -276,6 +278,8 @@ extern int vgiContextSetTarget(VGIContext *ctx, VGIObject *t);
 extern int vgiIsImage(VGIContext *ctx, VGHandle h);
 extern VGHandle vgiRegisterImage(VGIContext *ctx, void *p);
 extern void vgiReleaseImage(VGIContext *ctx, VGHandle h);
+extern void vgiReleasePath(VGIContext *ctx, VGPath h);
+extern void vgiPathInit(VGIPath *p, int caps);
 extern void vgiContextSetSurfaces(VGIContext *ctx, void *a, void *b);
 extern void vgiFormatToConfig(const VGIFormat *f, VGIConfig *c);
 extern VGIContext *vgiContextCreate(VGIContext *share) __asm__("FUN_0002af58");
