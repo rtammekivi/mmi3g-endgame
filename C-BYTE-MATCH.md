@@ -1173,6 +1173,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after the loop body's `bra` back to the top, where ours branches over an inline `bra exit; mov #4` at the last
   test, come from the last test written as `if (i < *len) out[i++] = lo; else return 4;`: its `else` block is laid
   out after the loop body and the other `return 4`s crossjump into it (bt_utf8ToUtf16).
+- **Else arm laid out before the statement after the `if`**: `if (x == 2) {A} ...` where the original puts the
+  failure block between A and the update that follows A (`bra` from A over it) is `if (x == 2) {A} else {B;
+  return;} C;`, with C after the `if`/`else`, not inside the `== 2` arm. A volatile asm that pinned a register in
+  the wrong shape breaks the right one, so drop it when the block structure changes (bt_muxTxNext).
 - **Counter decremented at the loop head**: a loop whose `else` arm ends `bra L` with `L` an `add #-1,rI` right
   before the loop test, fallen into from `mov rN,rI` (`i = n - 1`), is `i--` written last in that arm
   (`off += len + 8; i--;`), crossjumped with the initialiser's decrement; `i--` first keeps them apart
@@ -1509,6 +1513,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   index, so the merged block lands at the end. Kept in the loop between the store arm and the latch (`bt ret; ...;
   bra latch; ret: bra epilogue; mov #K,r0`), every loop's test is an else arm: `if (n < max) { ... } else return K;`.
   Only the arm after a conditional jump moves, not the one after the then-arm's `bra` (Base64_Encode, 25 to 0).
+- **A loop's first test scheduled among the prologue pushes** (`mov.l r8,@-r15; tst r5,r5; mov.l r9,@-r15 ...;
+  bt.s; mov r15,r14`, where ours tests after `add #-N,r15`): sched-deps makes the insn after a NOTE_INSN_LOOP_BEG a
+  barrier, so a do-while or `for` whose body starts with that test keeps it below the prologue. The original's loop
+  has no loop notes: a `goto top` loop (`top: ... if (in) goto top;`). It also moved the parameter registers into
+  place (sml_b64Encode).
 - **Two tests merged into one `bf` to the same target**: crossjumping counts a conditional jump as one insn, so two
   blocks that each end in a jump to the same label (or its reverse) merge on that jump alone under `-Os`. An
   `__asm__ volatile ("");` before one of the `goto`s keeps that block apart (AT_Process).

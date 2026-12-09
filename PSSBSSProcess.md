@@ -222,7 +222,7 @@ from the start of this list to bt_l2chEvent, each relational compare with its op
 DmlMgr_..._SysCallRegisterDmlServiceCB 45 to 42 (the vendor-table helper `unsigned char`), sdp_reqValid raw 196 to
 180 (aligned 73 to 75); btlink_devctl's write helper as `unsigned char` is raw 101 but aligned 37 (and wrong for its
 -1). A one-flag sweep (including `--param max-crossjump-edges=5`) over bt_l2chCfg, bt_hciReqFind, sdp_deCheck,
-Sermux_Receive, SIMClient_callback, sDmlMgr_IdentifyDevice, bt_muxTxNext and
+Sermux_Receive, SIMClient_callback, sDmlMgr_IdentifyDevice and
 sPhonebook_DAPhonebookEntry_EvntCB moved none of them. No draft existed for sDataAccess_Common_RespCB, sNetAccess_WriteCallback and
 GPhoneLoader_Poll (round a20 drafted the last).
 
@@ -385,9 +385,6 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   `o`/`kind` (two rounds) 76: the shape is still wrong, not the allocation.
   Asm-run sweep: 61 to 58.
   Flag/expect sweep: no change.
-  Round a25 (out/wip/unpark-pss-a25, 25 aligned lines): volatile reads of `len`/`pos` for the test and the int
-  `min` form give the reloads; `-fno-rerun-cse-after-loop` recomputes both `&pos` and `&cnt` where the original
-  recomputes only `&pos`. `out` r8 and 3 r9 are still swapped; an asm on a `lim` local reshuffles every register.
 - DataAccess_Call_ExportVCardCB (080b8900, C in out/wip/pss-mid9): 166 halfwords; ours keeps a cse'd 0xfc base and a
   zero in r9/r11/r12 across the CheckSendVCardBuf call, the original recomputes 0x130 as 0x154-36 with fresh `mov #0`.
   Unsigned kind, a local opp, a switch on response, -fno-cse-follow-jumps and reordering tried.
@@ -413,6 +410,20 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   uses of every variable at every statement change nothing more.
   Asm-run sweep: 61 to 58.
   Flag/expect sweep: no change.
+  Round a25 (out/wip/unpark-pss-a25, 25 aligned lines): volatile reads of `len`/`pos` for the test and the int
+  `min` form give the reloads; `-fno-rerun-cse-after-loop` recomputes both `&pos` and `&cnt` where the original
+  recomputes only `&pos`. `out` r8 and 3 r9 are still swapped; an asm on a `lim` local reshuffles every register.
+  Round a26 (out/wip/unpark-pss-a26/sml_b64Encode.c, 151 raw, 8 aligned lines, all in the copy loop's preheader):
+  the outer loop is a `goto top` loop (`if (in) goto top;` at the end, `goto out` to the final `return 1`), not a
+  do-while. A do-while's LOOP_BEG note makes its first insn a sched2 barrier, so the `in == 0` test stays after the
+  prologue; with no loop notes it moves up between the pushes like the original's, and `out`/`in`/3 take r9/r4/r8
+  (with an `__asm__ volatile ("" : : "r" (in))` in the copy loop instead of the top, and an empty asm after the
+  `goto out` that keeps the `bt; bra; mov #1,r0` slot). Left: cse2 turns both hoisted copy-loop addresses into copies
+  of the earlier `in + 10` and `sv + 4` pseudos, so `sv + 4` takes r7 and `&pos` is `mov r0,r8`; the original copies
+  only `sv + 4` (`mov r0,r5`) and recomputes `in + 10` into r7. Flushing asms after the test or after `d`, volatile
+  struct fields, a `&sv->cnt` pointer local (with and without `-fno-rerun-cse-after-loop`), six copy-loop forms and
+  the flag sweep don't separate the two. Base64_Encode is no sibling (other signature, no shared return block in a
+  loop).
 - WBXML decoder (080da84c, the input feed after wbxml_InExt in wbxml_out.c's object, no gap: append it there; draft
   out/wip/pss-r3d/wbxml_InFeed.c, 673 of 776 halfwords, control flow first pass only): the loop over
   `wbxml_g.sub->type` (7, 8, 9 tested first, then a 1..6 `braf` table). The original's loop base is `0x83d4550 + 0x87c`
@@ -446,6 +457,9 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   used by a volatile asm in the `ok` block keeps its `mov #0,r0` out of the bra slot (AT_Process.c). Then the short
   `bt` is left unfilled and the cmdTable `bf.s` steals `mov r8,r4` (44 raw). `--param max-crossjump-edges` breaks
   other merges.
+  Round a26: in the original the `ok` block is `mov #0,r0; bra; nop` and the short path's `bt.s` steals that `mov
+  #0,r0`, which the r0-pinned asm forbids; without it, a plain `return 0`, a `"+r"` zero and the per-file flags
+  stay at 44-87.
 - AT_strtoul (08117080, C in out/wip/unpark-a2/AT_strtoul.c, 131 of 222 halfwords, all from one register choice): a
   24-bit BSD strtoul with `flags` (1 unsigned, 2 neg, 4 overflow, 8 any), `unsigned base`, a `switch` AT_isblank,
   `(base == 1) | (base > 36)`, nested `if`s for the `0x` skip and `(char)x - 55` for letters; everything up to the
@@ -723,18 +737,6 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   16` for the base), because `g` dies at the `g + 64` add after `p`. The original's `mov r8,r10` before `add
   #49,r8` means its `g + 64` came first. Direct field stores, `g->f31`/`g->f30`, post-decrement and `c` before or
   after `p` are 74-117; `-fno-regmove` fixes nothing else (177).
-- bt_muxTxNext (081f76a4, C in out/wip/pss-bt2, 84 of 198 halfwords): round-robin over the mux DLC list. The loop
-  matches with the empty-queue test written in the `while` condition (`while (txq empty || !ready(m))`, threaded
-  straight to the advance) and the rest of the readiness test as a static inline that returns a materialised flag
-  (`if (x) return 1; return 0;` for the credit check, `?:` for the 0x10 bit); an `__asm__ volatile ("" : : "r" (m))`
-  before the `dl_pop` puts `m` in r10. Left: after the loop the original computes `&bt_glob.mux[m].f104` once into
-  r11 before the state tests and reloads `*r11` after the calls, and its two failure tests share the `flags &= ~8`
-  tail; ours indexes `@(r0,base)` and recomputes the base after `dl_pop`. A `struct dl **cur` local, the after-loop
-  expressions without `d`/`c` and the asm elsewhere are 90-128.
-  Retry: a `struct dl **cur = &bt_glob.mux[m].f104` after the loop (the original's r11) folds into one
-  `G + 0xf1b4` constant and loses the shared `G + m * 0x760` base (r9) that f13c and the flags use after the calls;
-  the volatile asm on `m` flushes cse there. if/else, `goto out` and nested forms with `cur` are 112-175; the
-  asm-block search (two rounds, m/start/c/d/f/cur) reaches 85 from the plain draft, so the shape is still wrong.
 - bt_chCreditSend (081f74bc): over 200 lines. The original zeroes r10 in the prologue and keeps it for the frame's
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
@@ -783,25 +785,6 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   expect and asm-run sweeps don't move the 0x8ee8 held across the read call.
   Round a14: RcssSwDl_Poll (FUN_08100480) is the matched `int RcssSwDl_CheckTimeout`; declared `int` it is 27
   halfwords against 25, and the original's `jsr @r1` for it fits a `void` declaration in this caller.
-- bt_l2chCfg (0822891c, C in out/wip/btcore, 51 of 340 halfwords): the configuration events (4 request, 5 response,
-  18 done, 23 retry). Case 4 and 5 bodies are static helpers (their parameter copies are the original's spilled `c`
-  and the `mov r4,r12` copy for bt_l2discReq), the option writes go through `o = c->opt` (alias set 0, so `c->reg` is
-  reloaded). `p = bt_glob.sigPkt + 8` before `n = bt_glob.sigLen - 4` gives case 4's r8/r9 registers, and case 18
-  inline in the switch with `c->flags |= 2` gives its `f & 0x30` in r2. Left: a `ret`/`o` register tie, case 5's
-  `a & 1` constant in r0 (ours r1, which move2add turns into 0x80) and the `mov r12,r4` schedule, and the
-  bt_l2sigSent tail, which ours crossjumps with case 23. Callee return types (void/int for sigSent, confRspSend,
-  confReqSend, chDeliver) and three case 23 if/else shapes (48 variants) don't separate the tails.
-  Retry: the asm-block search brings it to 51 (draft refreshed): `__asm__ ("" : "+r" (c));` after `bt_l2cfgRsp(c);`
-  in case 5 and a bare `__asm__ volatile ("" : : "r" (p));` after the option loop in bt_l2cfgReq. Left is the
-  case 18 `bt_l2sigSent` tail crossjumped with case 23's (the original keeps three sibcall epilogues);
-  `-fno-crossjumping` is 212, and a function-pointer `?:`, an `f` local and nested/early-return forms of cases 18
-  and 23 stay at 51.
-  Round a25 (out/wip/unpark-pss-a25, 8 aligned lines, 38 raw): the a24 draft's case 5 asm sits in a `jsr` slot
-  (invalid output); without it, `int` returns for bt_l2chCfg/bt_l2sigSent/bt_l2chDeliver and `return f(...)` in
-  case 18 and both deliver arms keep the bt_l2sigSent sibcall epilogue apart. Left: case 23 is no longer a sibcall
-  (a `return` form merges it with sigSent again; char/short/pointer returns don't help) and the shared bt_l2discReq
-  call block: postreload rewrites one path's `r4 = r12` to `r4 = r10`, so only `[r0 = f; jsr]` is shared and `mov
-  r12,r4` misses the `jsr` slot (`*const` parameters change nothing).
 - bt_scoConnRequest (081f17a0, C in out/wip/btcore, 75 aligned lines): the link search keeps `l` in r2 where the
   original computes it in r0 and reloads it from the frame for bt_os_memeq, which shifts the loop exit and the
   `fail`/`l + 64` registers (r9/r8, original r8/r9); the abort block stores `tmrCb` through the `bt_glob` register
@@ -809,18 +792,15 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   function or block scope don't fix it.
   Retry: `nothrow` on the earlier callees and the flag sweep don't change it.
   Asm-block search: a `fail` occupy and an r1-pinned `l` block take 50 to 34, 4 rounds to 26 lines, no match.
-- bt_l2chEvent (08228bd8, C in out/wip/btcore, 196 of 490 halfwords, 53 aligned lines): the L2CAP channel state
-  machine, `switch (ev)` with cases 16/17, 21, 1, 6, 22 in that order and `switch (c->st)` as default. The
-  wait-for-connect-response state is a static inline (the original's `c` copy in r8) with one `bt_l2chClose(c,
-  reason)` for its failures (`short reason`), and the closing state tests `((c->flags >> 13) ^ 1) & 1` (the original's
-  `xor #1`). The three outer closes share one `close: bt_l2chClose(c, why)` reached by `goto` (the original's `mov
-  r9,r4` close tail), `c->lnk` goes through a block local, and `n = ev.n; if (n == 0) n = 1;` for case 6. Left: sibcall
-  tails crossjump differently (the original keeps separate epilogues for `bt_l2confReqSend` and `bt_l2chCfg`), case
-  6's `n == 0` path (the original branches to the shared `mov #1,r5`), and the le16 error reason is `exts.w` where the
-  original has `extu.w r0,r0` then `extu.w r0,r5` (unsigned/int/char `reason` and `(unsigned short)` casts move it to
-  r5 or don't change it). Callee return types (void/int/char), if/else and `?:` forms of `ev.n` don't fix them.
-  Retry: the asm-block search on `c`/`ev`/`r`/`why` gets 179, but its best block (an asm after case 5's
-  `bt_l2chCfg(c, 4)`) turns the original's sibcall into a call, so it only points at the case 5/6 region.
+- bt_l2chEvent (08228bd8, 1 of 504 halfwords; out/wip/unpark-pss-a26/bt_l2chEvent.c is bt_l2confSend.c with it
+  appended): the L2CAP channel state machine, `switch (ev)` (16/17, 21, 1, 6, 22) with `switch (c->st)` as default.
+  It needs the same unit as bt_l2confReqSend and bt_l2chCfg (their inferred nothrow keeps the sibcall tails apart),
+  the shared `close: bt_l2chClose(c, why);` after the outer switch at the end of the function, and case 6's
+  `if (ev.n == 0) bt_l2chClose(c, 1); else bt_l2chClose(c, ev.n);`. The connect-wait state is a static inline with
+  `short reason`. Left: its le16 reason `(le16_get(..) | 0x40)` is `exts.w r0,r0` where the original has `extu.w
+  r0,r0`. The join keeps `extu.w r0,r5` only for a sign-promoted `reason`. Unsigned/int `reason`, casts, `& 0xffff`,
+  an `unsigned short` temporary and an inline wrapper with each parameter type all drop that join `extu.w` or keep
+  the `exts.w`.
 - sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
   interpreter. Decoded: `m->rxBuf`/`rxLen` (0x100/0x108) cleared, `timeout = 10000`, the line buffer is a 50-byte
   local whose address and size go into `m` (0x10c/0x110), GCFStrArray_Init of the ABORT list and TimerInit(`&c->timer`,
