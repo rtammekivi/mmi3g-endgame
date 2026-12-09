@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
 /* asmtree-syms: __gxx_personality_sj0=0x08045c24 _Unwind_SjLj_Register=0x08295200 _Unwind_SjLj_Unregister=0x082952a0 _Unwind_SjLj_Resume=0x082958a0 _Znaj=0x08044fdc atexit=0x08045b1c */
 #include "../nv_dev_fwd.h"
 
@@ -58,26 +58,26 @@ int fo_dev_78e0(fo_dev *const d, int a, unsigned char b, int c, int *e)
     if (NV_FAILED(hr)) {
         hr = fo_open_alt(d->pad218, a);
         if (NV_FAILED(hr))
-            return hr;
+            { return hr; }
         d->iface = (fo_iface *)d->pad218;
         d->trace.alt = 1;
         nv_trace_print(nv_trace_get(), 3, s_open_fmt, s_open_arg);
     } else
-        d->iface = (fo_iface *)(d->pad218 + 0x24);
+        { d->iface = (fo_iface *)(d->pad218 + 0x24); }
     hr = fo_sub_bind(d->sub, d->iface);
     if (hr)
-        return hr;
+        { return hr; }
     hr = fo_a_bind(d->a, d->pad0 + 12, ((NvPtr<fo_any> *)d->p3e0)->m_pT);
     if (hr)
-        return hr;
+        { return hr; }
     hr = fo_a_fourcc(d->a, 0x4745504d);
     if (hr)
-        return hr;
+        { return hr; }
     hr = fo_b_bind(d->b, d->pad0 + 16, ((NvPtr<fo_any> *)d->p3e0)->m_pT);
     if (hr)
-        return hr;
+        { return hr; }
     hr = fo_c_bind(d->c, d->pad0 + 20, ((NvPtr<fo_any> *)d->p3e0)->m_pT);
     if (hr)
-        return hr;
+        { return hr; }
     return 0;
 }

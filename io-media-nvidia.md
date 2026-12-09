@@ -31,6 +31,26 @@ adjacent non-call statement swaps, declarations hoisted to the top, expects adde
 three rounds) over the 19 drafts under 40. Besides matching `nv_dev_fwd13.cc` it moved `nvdec_base2_close.cc` 14
 to 9, `nv_sei_mcts.cc` 32 to 30 and `nv_navctx_ifo_load.cc` 62 to 60 (asm uses, now in the drafts); the other
 sixteen stay at their counts below.
+h6 rescored the high-range drafts over the original's whole span (function start to the last `.bodies` range
+before the next function): eleven objects are shorter than the original's code, so objmatch never scored its tail
+(`nv_h264_dblk_filter_mbaff.cc` by 208 bytes, `nvma_surface_blit.cc` 76, `nv_h264_dblk_frame.cc` 60,
+`nvma_dma_upload.cc` 46 and 257 to 280, `nv_spu_colcon.cc` 44, `nv_mc_chroma.cc` 30, `nv_h264p_residual_block.cc`
+28, `nv_cmdq_open.cc` 16, `nv_h264_implicit_wp.cc` 12, `nv_sprm_proxy_gprm_set.cc` 10, `nv_render_mgr_output.cc`
+10). It then ran b33's sweep plus struct-field and local type swaps (int/long/unsigned/`char *`, char and short
+signedness), a `"=z"` dummy after each statement and before each return, `else v = K` for an initialiser, a
+`__typeof__` copy of one operand in one arm, `||`/`&&` merges and splits and `case N: default:` merges
+(`out/wip/unpark-iom-h6/mut2.py`), greedy and then with plateau steps (equal or up to 4 worse, a new object each
+step), over the 30 closest drafts, then dropped each extra `-f` flag. New counts (whole span; the drafts carry the
+results): `nv_vplay_span.cc` 44, `nv_h264_cabac_cbf_cac.cc` 116, `nv_h264p_slice_data.cc` 118,
+`nvti_atapi_command.cc` 127, `nv_sei_film_grain_get.cc` 136, `nv_dir_first_entry.cc` 137, `nv_sprm_proxy_link.cc`
+144, `nv_h264_dpb_store.cc` 149, `nv_spu_set_rect.cc` 151, `nv_cmdq_open.cc` 169, `nv_error_log.cc` 172,
+`nv_h264_cabac_cbf_luma.cc` 177 (without `-fno-force-mem`), `nvrm_control.cc` 243/165, `nv_nav_spu.cc` 90,
+`nvma_subpic_upload.cc` 97, `nvma_rgb_surf_io.cc` 64/62, `nv_dev_fwd3.cc` 131 (without `-fno-strict-aliasing`),
+and 1-3 fewer in four others. `nv_mpa_src_start.cc`, `nv_ts_put_audio.cc` (2), `nv_ps_stream_parse.cc` (18),
+`nv_ps_stream_mpeg1_header.cc`, `nv_h264_mb_motion.cc`, `nv_ustr_lookup_vec.cc`, `nv_src_g_seek.cc`,
+`nv_mpa_hdr_parse.cc` and `nv_dmx_src_process.cc` did not move. Most gains are `"=z"` dummies, asm uses and arm
+swaps; of the new shapes only `nv_cmdq_open.cc`'s took any (a `__typeof__` copy of `n` in the scope ctor's arm, 201
+to 195, and `long x100`, 171 to 169), and no `else` initialiser, `||` merge or `case` merge lowered a count.
 
 ## Code shared with other binaries
 
@@ -2950,7 +2970,15 @@ sixteen stay at their counts below.
   576-variant sweep of the arm shapes): only `e` and `end` `volatile`, the `!d->title` arm first and each `*start +=`
   with the length in a local first. Left: the original crossjumps both title arms into one `*start` store through
   r2 (ours reloads `start` into r0 in the `!title` arm, so the stores already differ before regrename) and the
-  `a == 5` arm into the `*end` store; `*start = len + *start`, `*start += len()` and an `e - c` local are worse. SjLj ctors and seven large functions are left in asm.
+  `a == 5` arm into the `*end` store; `*start = len + *start`, `*start += len()` and an `e - c` local are worse.
+  h6, 44: the `a != 5` path first (`if (!(a == 5)) { ... return 1; }` with the `a == 5` arm after it) makes the
+  title arm crossjump into the `*start` store as the original (52), and without `-fno-strict-aliasing` the title
+  arm loads the vptr before the `*start = qa + c` store as the original (44). Left: the `a == 5` arm still doesn't
+  crossjump into the `*end` store (ours holds the sum in r11 and `end` in r10, the original r1/r0) and the tail
+  after the join takes r9/r2/r14 where the original has r12/r8/r1. Written as one store after a join (a shared `v`
+  for both title arms, or a shared `x` for both `*end` stores) it is 62-115; `*start + e` into a local before the
+  `*end` store loads `e` before `*start` (93); `e` plain is 180, `end` plain 46.
+  SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
   `return 0` comes after the `try`/`catch`. Inside the `try` g++ expands the cleanup before the result move and the

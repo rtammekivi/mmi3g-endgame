@@ -5,7 +5,7 @@
 
 struct fsq_item {
     char name[256];
-    int x100;
+    long x100;
     int x104;
 };
 
@@ -31,12 +31,12 @@ struct fsq_scope {
     fsq_scope(fsq_notify *nn, int i, int w, int start) : n(nn), what(w), id(i)
     {
         if (n && id != -1)
-            n->Notify(id, start);
+            { __typeof__(n) n__c = n; n__c->Notify(id, start); }
     }
     ~fsq_scope()
     {
         if (n && id != -1)
-            n->Notify(id, what);
+            { n->Notify(id, what); }
     }
 };
 
@@ -88,13 +88,14 @@ int fsq_obj::open(const char * const nm, int a, int b)
 {
     fsq_scope sc(notify, notify_id, 6, 3);
     if (__builtin_expect(x158 != 0, 0))
-        return 0x80000045;
+        { return 0x80000045; }
     fsq_item it;
     strcpy(it.name, nm);
+    __asm__ volatile ("" : : "r" (nm));
     it.x100 = a;
     { __typeof__(it.x104) *pbv0_ = &(it.x104); *pbv0_ = b; }
     if (__builtin_expect(b == -1, 0))
-        x158 = 1;
+        { x158 = 1; }
     items.push_back(it);
     switch (ctl.state) {
     case 1:

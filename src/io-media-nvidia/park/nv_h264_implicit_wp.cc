@@ -90,6 +90,7 @@ void gw_implicit(gw_slice *s, const int *ref, int *logwd, int *w, int *off)
         cur = s->dec->Poc();
         r0 = s->ref[0][ref[0]];
         cpar = s->bottom;
+        __asm__ volatile ("" : : "r" (s));
         r1 = s->ref[1][ref[1]];
     }
     int p0, p1;

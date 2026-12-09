@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-gcse -fno-force-mem -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-gcse -fno-strict-aliasing */
 struct ga_mb {
     int x0;
     int type;
@@ -102,65 +102,65 @@ int ga_cbf_luma(ga_parser *p, const int cat, int n)
             B = cur & -2;
             int f = m[cur].field;
             if (__builtin_expect((~f & cur & 1) == 0, 1))
-                B = c->nb.b | (1 ^ (f & m[c->nb.b].field & ~cur));
+                { B = c->nb.b | (1 ^ (f & m[c->nb.b].field & ~cur)); }
         } else
-            B = c->nb.top;
+            { B = c->nb.top; }
         ib = ga_blk4x4[((y - 1) & 3) * 4 + x];
         if (__builtin_expect(A >= 0, 1)) {
             ga_mb *ma = &c->nb.mbs[A];
             int fl = c->blks[ma->blk].flags;
             if (fl & 8)
-                a = 0;
+                { a = 0; }
             else if (c->infos[ma->blk].type == 25)
-                a = 1;
-            else if ((ma->cbp >> (ia >> 2)) & 1) {
+                { a = 1; }
+            else if (__builtin_expect(!!((ma->cbp >> (ia >> 2)) & 1), 1)) {
                 if (fl & 16)
-                    a = 1;
+                    { a = 1; }
                 else
-                    a = ma->luma[ia];
+                    { a = ma->luma[ia]; }
             } else
-                a = 0;
+                { a = 0; }
         } else
-            a = flag;
+            { a = flag; }
         if (B >= 0) {
             ga_mb *mb = &c->nb.mbs[B];
             int fl = c->blks[mb->blk].flags;
             if (fl & 8)
-                b = 0;
+                { b = 0; }
             else if (c->infos[mb->blk].type == 25)
-                b = 1;
+                { b = 1; }
             else if ((mb->cbp >> (ib >> 2)) & 1) {
                 if (fl & 16)
-                    b = 1;
+                    { b = 1; }
                 else
-                    b = mb->luma[ib];
+                    { b = mb->luma[ib]; }
             } else
-                b = 0;
+                { b = 0; }
         } else
-            b = flag;
+            { b = flag; }
     } else {
         ia = n ^ ((n & 1) << 2) ^ 5;
         ib = n ^ ((n & 2) << 2) ^ 10;
         if (n & 5)
-            a = c->nb.cur->luma[ia];
+            { a = c->nb.cur->luma[ia]; }
         else if (c->nb.a >= 0) {
             ga_mb *ma = &c->nb.mbs[c->nb.a];
             if (c->blks[ma->blk].flags & 16)
-                a = (ma->cbp >> (ia >> 2)) & 1;
+                { a = (ma->cbp >> (ia >> 2)) & 1; }
             else
-                a = ma->luma[ia];
+                { a = ma->luma[ia]; }
         } else
-            a = flag;
+            { a = flag; }
         if (n & 10)
-            b = c->nb.cur->luma[ib];
+            { b = c->nb.cur->luma[ib]; }
         else if (c->nb.b >= 0) {
             ga_mb *mb = &c->nb.mbs[c->nb.b];
             if (c->blks[mb->blk].flags & 16)
-                b = (mb->cbp >> (ib >> 2)) & 1;
+                { b = (mb->cbp >> (ib >> 2)) & 1; }
             else
-                b = mb->luma[ib];
+                { b = mb->luma[ib]; }
         } else
-            b = flag;
+            { b = flag; }
     }
     int r = ga_decision(p, a + b * 2 + cat * 4 + 85);
     c->nb.cur->luma[n] = r;

@@ -28,19 +28,21 @@ static inline nvrm_client *nvrm_find(int id, int dev)
 {
     for (nvrm_client *c = nvrm_clients; c; c = c->next)
         if (c->id == id && (!dev || c->dev == dev))
-            return c;
+            { return c; }
     return 0;
 }
 
 static inline int nvrm_xfer(int fd, int cmd, void *m, void *d, int len, void *p, unsigned size)
 {
     int n = len + ((char *)d - (char *)m);
+    __asm__ volatile ("" : : "r" (d));
+    __asm__ volatile ("" : : "r" (n));
     if (size)
-        memcpy(d, p, size);
+        { memcpy(d, p, size); }
     if (devctl(fd, cmd, m, n, 0) < 0)
-        return 1;
+        { return 1; }
     if (size)
-        memcpy(p, d, size);
+        { memcpy(p, d, size); }
     return 0;
 }
 
@@ -81,15 +83,16 @@ int nvrm_query(int id, int dev, unsigned cmd, unsigned *p)
     m.cmd = cmd;
     unsigned size = getExtraParamSize(s_query, cmd, (const unsigned short *)0x08374ec0, &extra);
     if (size > 0x3b8)
-        return 5;
+        { return 5; }
     nvrm_client *c = nvrm_find(id, dev);
-    __asm__ ("" : "+r" (c));
     if (!c)
-        return 2;
+        { return 2; }
     switch (cmd) {
     case 3: {
         s4 = p[4];
+        __asm__ volatile ("" : : "r" (p));
         s5 = p[5];
+        __asm__ volatile ("" : : "r" (p));
         a = p[2];
         b = p[3];
         int n = nvrm_obj_words(p[0] & 0xf7ffffff);
@@ -157,15 +160,16 @@ int nvrm_program(int id, int dev, unsigned cmd, unsigned *p)
     m.cmd = cmd;
     unsigned size = getExtraParamSize(s_program, cmd, (const unsigned short *)0x08374f32, &extra);
     if (size > 0x3b8)
-        return 5;
+        { return 5; }
     nvrm_client *c = nvrm_find(id, dev);
     __asm__ ("" : "+r" (c));
     if (!c)
-        return 2;
+        { return 2; }
     switch (cmd) {
     case 8: {
         s4 = p[4];
         s5 = p[5];
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         a = p[2];
         b = p[3];
         int n = nvrm_obj_words(p[0] & 0xf7ffffff);
@@ -175,7 +179,7 @@ int nvrm_program(int id, int dev, unsigned cmd, unsigned *p)
     case 1:
     case 16:
         if (p[26] > 0 && p[26] < 20000)
-            p[26] *= 10;
+            { p[26] *= 10; }
         break;
     }
     int err = nvrm_xfer(c->fd, 0xc3c80525, &m, data, extra + size, p, size);
@@ -186,10 +190,10 @@ int nvrm_program(int id, int dev, unsigned cmd, unsigned *p)
             if (cmd == 8) {
                 p[2] = a;
                 p[3] = b;
-                p[4] = s4;
                 p[5] = s5;
+                p[4] = s4;
                 if ((p[0] & 0xf7ffffff) == 0x1d)
-                    memcpy((void *)s4, data + 56, 16);
+                    { memcpy((void *)s4, data + 56, 16); }
             }
         }
     }

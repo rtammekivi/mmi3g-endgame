@@ -76,7 +76,6 @@ int ga_cbf_chroma_ac(ga_parser *p, int n, int k) __asm__("FUN_081da840");
 
 int ga_cbf_chroma_ac(ga_parser *p, const int n, int k)
 {
-    __asm__ ("" : "+r" (k));
     ga_ctx *c = &p->c;
     int flag = (*c->x72 >> 8) & 1;
     int a, b;
@@ -88,10 +87,11 @@ int ga_cbf_chroma_ac(ga_parser *p, const int n, int k)
             int cur = c->nb.top;
             ga_mb *m = c->nb.mbs;
             int t = ((cur & 1) << 2 | y * 2) >> (m[c->nb.a].field - m[cur].field + 1);
-            A = c->nb.a | ((t >> 1) & 1);
             ia = t & 1;
+            A = c->nb.a | ((t >> 1) & 1);
         } else {
             A = c->nb.top;
+            __asm__ volatile ("" : : "r" (A));
             ia = y;
         }
         ia = ia * 2 | (x ^ 1);
@@ -100,53 +100,57 @@ int ga_cbf_chroma_ac(ga_parser *p, const int n, int k)
             ga_mb *m = c->nb.mbs;
             B = cur & -2;
             int f = m[cur].field;
-            if ((~f & cur & 1) == 0)
-                B = c->nb.b | (1 ^ (f & m[c->nb.b].field & ~cur));
+            if (__builtin_expect(!!((~f & cur & 1) == 0), 1))
+                { B = c->nb.b | (1 ^ (f & m[c->nb.b].field & ~cur)); }
         } else
-            B = c->nb.top;
+            { B = c->nb.top; }
         int ib = n ^ 2;
+        __asm__ volatile ("" : : "r" (n));
+        __asm__ volatile ("" : : "r" (ib));
         __asm__ ("" : "+r" (ib));
         if (A >= 0) {
             ga_mb *ma = &c->nb.mbs[A];
             if (c->blks[ma->blk].flags & 8)
-                a = 0;
+                { a = 0; }
             else if (c->infos[ma->blk].type == 25)
-                a = 1;
+                { a = 1; }
             else if ((ma->cbp >> 4) == 2)
-                a = ma->ac[ia][k];
+                { a = ma->ac[ia][k]; }
             else
-                a = 0;
+                { a = 0; }
         } else
-            a = flag;
+            { a = flag; }
         if (B >= 0) {
             ga_mb *mb = &c->nb.mbs[B];
+            __asm__ volatile ("" : : "r" (mb));
             if (c->blks[mb->blk].flags & 8)
-                b = 0;
+                { b = 0; }
             else if (c->infos[mb->blk].type == 25)
-                b = 1;
+                { b = 1; }
             else if ((mb->cbp >> 4) == 2)
-                b = mb->ac[ib][k];
+                { b = mb->ac[ib][k]; }
             else
-                b = 0;
+                { b = 0; }
         } else
-            b = flag;
+            { b = flag; }
     } else {
         int ia = n ^ 1;
         int ib = n ^ 2;
         if (n & 1)
-            a = c->nb.cur->ac[ia][k];
+            { a = c->nb.cur->ac[ia][k]; }
         else if (c->nb.a >= 0)
-            a = c->nb.mbs[c->nb.a].ac[ia][k];
+            { a = c->nb.mbs[c->nb.a].ac[ia][k]; }
         else
-            a = flag;
+            { a = flag; }
         if (n & 2)
-            b = c->nb.cur->ac[ib][k];
+            { b = c->nb.cur->ac[ib][k]; }
         else if (c->nb.b >= 0)
-            b = c->nb.mbs[c->nb.b].ac[ib][k];
+            { b = c->nb.mbs[c->nb.b].ac[ib][k]; }
         else
-            b = flag;
+            { b = flag; }
     }
     int r = ga_decision(p, a + b * 2 + 101);
+    __asm__ volatile ("" : : "r" (r));
     c->nb.cur->ac[n][k] = r;
     return r;
 }

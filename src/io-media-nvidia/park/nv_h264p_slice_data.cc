@@ -81,27 +81,28 @@ void fs_slice_data(fs_parser *p)
     c->sh.field = 0;
     int qp = c->pps->qp + c->slice->qp_delta + 26;
     c->sh.qp = qp;
-    if (c->pps->cabac) {
+    if (!(c->pps->cabac)) { fs_cavlc_init(p, c->slice->first_mb); } else {
         for (;;) {
             if (fs_aligned(&p->bits))
-                break;
+                { break; }
             fs_expect(&p->bits, 1, 1);
         }
         fs_cabac_init(p, c->slice->first_mb, c->slice->type, qp, c->slice->x68);
-    } else
-        fs_cavlc_init(p, c->slice->first_mb);
+    }
     fs_ev_slice(p, c->slice);
+    pend = 0;
     prev = 0;
     start = c->cnt.n;
-    pend = 0;
     c->sh.mb = c->slice->first_mb * (1 + c->mbaff);
     more = 1;
     do {
         if ((unsigned)(c->cnt.n - start) > 99) {
+            { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
             fs_ev_pair(p, start, c->cnt.n);
             start = c->cnt.n;
         }
         if (c->pps->cabac) {
+            { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
             fs_mb_nbrs(p);
             fs_cabac_mb(p, c->sh.mb);
         }
@@ -116,11 +117,12 @@ void fs_slice_data(fs_parser *p)
                         fs_mb_init(p);
                         c->sh.mb++;
                         pend = 0;
+                        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
                     }
                     if (c->mbaff && (c->sh.mb & 1) == 0)
-                        pend = 1;
+                        { pend = 1; }
                     else
-                        fs_mb_init(p);
+                        { fs_mb_init(p); }
                     c->sh.mb = fs_next_mb(p, c->sh.mb);
                 }
                 more = fs_more_rbsp(p);
@@ -131,13 +133,14 @@ void fs_slice_data(fs_parser *p)
                         c->sh.mb--;
                         c->sh.field = -1;
                         fs_mb_init(p);
+                        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
                         c->sh.mb++;
                         pend = 0;
                     }
                     if (c->mbaff && (c->sh.mb & 1) == 0)
-                        pend = 1;
+                        { pend = 1; }
                     else
-                        fs_mb_init(p);
+                        { fs_mb_init(p); }
                 }
                 more = !skip;
             }
@@ -155,14 +158,14 @@ void fs_slice_data(fs_parser *p)
             fs_mb_start(p);
         }
         if (!c->pps->cabac)
-            more = fs_more_rbsp(p);
+            { more = fs_more_rbsp(p); }
         else {
             if (c->slice->type != 2 && c->slice->type != 4)
-                prev = skip;
+                { prev = skip; }
             if (c->mbaff && (c->sh.mb & 1) == 0)
-                more = 1;
+                { more = 1; }
             else
-                more = !fs_end_of_slice(p);
+                { more = !fs_end_of_slice(p); }
         }
         c->sh.mb = fs_next_mb(p, c->sh.mb);
     } while (more);
