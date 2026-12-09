@@ -537,6 +537,9 @@ object bstr_overhead .text 0001a178 0001a1a4
 object io_basic .text 0001ca80 0001cb68
 object io_file .text 0001cb68 0001ccc0
 object io_seek .text 0001ccc0 0001ce84
+object io_fileinit .text 0001d094 0001d194
+object io_mem .text 0001d194 0001d2ac
+object io_mem_get .text 0001d308 0001d364
 object linked_list .text 0001d750 0001ddec
 object sml_wrap .text 0001e6d8 0001e9a0
 object sml_cols .text 0001e9d8 0001eac0
