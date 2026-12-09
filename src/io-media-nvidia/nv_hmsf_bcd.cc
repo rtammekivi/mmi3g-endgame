@@ -15,7 +15,9 @@ NvHmsf &nv_hmsf_bcd(NvHmsf *t, unsigned v)
     unsigned char m = (v >> 20 & 15) * 10 + (v >> 16 & 15);
     unsigned char s = (v >> 12 & 15) * 10 + (v >> 8 & 15);
     unsigned char f = (v >> 4 & 3) * 10 + (v & 15);
-    if ((v >> 6 & 3) == 1)
+    unsigned w = v >> 6;
+    __asm__ volatile ("" : : "r" (v));
+    if ((w & 3) == 1)
         f *= 6;
     else
         f *= 5;

@@ -1062,6 +1062,7 @@
 0812de80 src/io-media-nvidia/mp4_track_dec_config.cc
 0812e1a0 src/io-media-nvidia/mp4_track_audio_info.cc
 0812e7e0 src/io-media-nvidia/mp4_reader_api.cc
+0812ebc0 src/io-media-nvidia/mp4_rd_init.cc
 0812ec60 src/io-media-nvidia/mp4_reader.cc
 0812f2e0 src/io-media-nvidia/mp4_reader_frame.cc
 0812f480 src/io-media-nvidia/mp4_file.cc
@@ -1098,6 +1099,7 @@
 08134da0 src/io-media-nvidia/mp4_es_desc.cc
 08135060 src/io-media-nvidia/mp4_es_desc_size.cc
 08135320 src/io-media-nvidia/mp4_es_desc_serialize.cc
+08135740 src/io-media-nvidia/mp4_es_desc_read.cc
 08135a20 src/io-media-nvidia/mp4_iod_destroy.cc
 08135d20 src/io-media-nvidia/mp4_parse_desc.cc
 08135f40 src/io-media-nvidia/mp4_default_desc.cc
@@ -1403,6 +1405,7 @@
 08173500 src/io-media-nvidia/nv_file_stream_rd_s64.cc
 08173520 src/io-media-nvidia/nv_file_stream_rd_f32.cc
 081735a0 src/io-media-nvidia/nv_file_stream_rd_str.cc
+08173640 src/io-media-nvidia/nv_file_stream_rd_line.cc
 08173740 src/io-media-nvidia/nv_file_stream_wr8.cc
 081737e0 src/io-media-nvidia/nv_file_stream_wr_s16.cc
 08173800 src/io-media-nvidia/nv_file_stream_wr_u32.cc
@@ -2109,6 +2112,7 @@
 082230c0 src/io-media-nvidia/mp4_rewrite_od_frame.c
 082233c0 src/io-media-nvidia/mp4_sl_packet.c
 08223620 src/io-media-nvidia/mp4_object_desc.c
+08223e80 src/io-media-nvidia/mp4_object_desc_read.c
 08224080 src/io-media-nvidia/mp4_object_desc_destroy.c
 08224400 src/io-media-nvidia/mp4_stdio.c
 082245a0 src/io-media-nvidia/mp4_movie_file.c
@@ -2443,6 +2447,7 @@
 0828a740 src/io-media-nvidia/nv_qpel_avg_v2.cc
 0828a7a0 src/io-media-nvidia/nv_qpel_hv_diag.cc
 0828b060 src/io-media-nvidia/nv_weighted_pred16.cc
+0828b260 src/io-media-nvidia/nv_hmsf_bcd.cc
 0828b320 src/io-media-nvidia/nv_uop_video.cc
 0828d7e0 src/io-media-nvidia/nv_uop_base.cc
 0828e6a0 src/io-media-nvidia/nv_uop_base_dtor.cc

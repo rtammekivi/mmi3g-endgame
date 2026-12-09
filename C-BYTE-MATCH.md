@@ -181,6 +181,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A store that should fill a `bra` slot lands in a crossjumped tail**: crossjumping runs before sched2, so arms
   ending `ret = 1; x = 0;` share their tail; writing `x = 0; ret = 1;` keeps the store in each arm and dbr puts it
   in the slot (SapDrv_Response).
+- **A compare issued before the store ahead of it, at the end of a copied loop test**: sched2 ranks the compare
+  above an independent store when the block ends in a jump to the shared conditional branch (the jump uses `T`)
+  and below it when the block falls through into that branch (luid order). Blocks are still in source order at
+  sched2, so the copy that falls into the crossjumped `bt` must come right before the loop body in the source:
+  put the loop test at the bottom (`for (;;) { body; test: if (n >= size) goto bail; }`, entered by `goto test`)
+  and let the early path end in its own test. bb-reorder places the blocks afterwards; `__builtin_expect` on the
+  early path's guard moves it back out of line (io-media-nvidia `mp4_es_desc_read.cc`, 5 to 0 with an arm-order
+  sweep; `mp4_object_desc_read.c`, 13 to 0).
   A spilled variable slotted after a temporary made while expanding an earlier statement (a 2.95 `i * 28` node
   offset) is declared in a later block (`int first;` in the second loop's body, `unsigned cnt;` in the inner loop's),
   since a pseudo's number is taken when its block is expanded (io-media-nvidia `event_routes.c`).
@@ -996,6 +1004,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Parameter copied into two registers**: a parameter the original copies into two callee-saved registers in the prologue, one used only by a few calls and the other everywhere else, is `T *self = g;` with those calls taking `g` and the rest `self`. cse makes `self` the class head (it lives longer) and leaves `g` where its path stops; the rerun cse pass (`.18.cse2`) then merges them back into one, so the file's flags need `-fno-rerun-cse-after-loop` (BssGap_CallRadioStatusGetCB).
 - **Post-loop address tied to the wrong operand**: a `base + i * size` recomputed after a loop whose sum the original builds in the product's register (`mov.l =glob,r1; add r1,r2`) where ours adds into the base's is the cse pass rerun after loop.c: `-fno-rerun-cse-after-loop` in the file's flags (bt_connRemove).
 - **Shared constant loaded first in a store run**: a `mov #2,rN` the original issues ahead of a run of field stores (and in a register above the one a spill reload takes) where ours loads it mid-run is a local assigned the constant well before the stores (`st = 2;` ahead of an earlier test, `*mode = st; o->f2ad = st;`): SH has no store of an immediate, so cse keeps the pseudo and its earlier birth changes local-alloc's pick (obex_srvSend).
+  The same for a shift: `mov rv,r0; shld r1,r0; and #3,r0` with the count hoisted, where ours shifts the dying
+  `v` in place and hoists the mask, is `w = v >> 6; __asm__ volatile ("" : : "r" (v)); if ((w & 3) == 1)`; the use
+  must sit between the shift and the test (io-media-nvidia `nv_hmsf_bcd.cc`, 21 to 0).
 - **Zero taken from the wrong register**: cse stores a later `= 0` from the oldest pseudo it knows is zero on the path, else from a call result a `!= 0` test just proved zero (ours `mov r0,r9` after the test, `mov.l r9,@r1` later). An original that uses a long-lived zero (`mov #0,r11` at the top, reused for `iter = 0`) has a zero variable declared first; one that is otherwise unused survives cse only through a self-use, so it is the sibling functions' `int ok = 0; ... iter = 0; ok = 1; while (...) { sent = 0; ...; ok = ok && sent; }` with the result dropped (flow deletes the rest). The same `ok` explains a fresh `mov #0,r2` where ours reuses a test result: with every callee-saved register taken, `ok` is spilled and reload rematerialises its constant (BssGap_BDMEventCB's inlined event senders).
 - **Address-taken pair in declaration order**: an `int` slot zeroed with one `mov.l` that comes before an `unsigned short` and the arrays, where ours puts the `int` after them, is a struct of two `unsigned short` (`= {0}`): alignment 2 makes it BLKmode on SH, so it takes its slot at its declaration, while an address-taken `int` is an ADDRESSOF pseudo placed late. `volatile` gives the slot too but pins the store's order.
 - **Constant address in a register of its own**: a string address the original keeps in an extra callee-saved register (one more save in the prologue) where ours reuses a register freed just before is an inline helper's parameter listed before the one whose computation frees that register (`copy(req, s_data, &g->list)`): the inliner initialises parameters in order, so the constant's pseudo is born while `g` is still live (BssGap_CallSendDataCB). The reverse holds too: a frame address (`msg.text`) the original rematerialises per use (`mov #4,r4; add r14,r4`) where ours gives it the register a copied parameter frees goes before that parameter (`dbg(d, number + 5, msg.text, level)`): born while the caller's `level` is live, it gets no register and reload rematerialises it (Mds_Dial).
@@ -1783,11 +1794,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   goto ok; err = 3; } error = err; return 0; ok: ...; return 1;` (nvma_rgb_surf_map.cc). The same holds for a
   loop's exit block, which goes after an `if (0) { bad: ...; fail: return 0; }` placed ahead of it
   (park/utf8_to_utf16.c).
+  A loop whose first block after a read call renames to a higher register than ours (r4 against r1, the
+  character tests further on taking r1/r3) had its body ahead of the read in insn order: a `while (--n != 0 &&
+  read(s, &c) >= 0)` loop, which `expand_end_loop` rotates so the test sits at the bottom, not `for (;;)` with
+  the two tests as `break`s (io-media-nvidia `nv_file_stream_rd_line.cc`, 18 to 0).
   Renames that differ in several later blocks at once can all come from one shared tail written in the wrong
   place: list the picks from `-dn` with a running tick per register and find the block order that gives the
   original's picks. The `goto out` notify tail placed inside the first `if` arm that reaches it (`Done(); out:
   notify(this, 0); return 1; }`), not at the end of the function, renamed its call address first and fixed five
   blocks after it; bbro still lays the code out the same (io-media-nvidia `nv_ts_process.cc`, 12 to 0).
+  The `if`/`else` arms swap the same way: a call address the original renames to r9 where ours takes r8 (both
+  untouched, so the lower number wins) had the other arm, whose own call address took r8, renamed first; write it
+  as `if (!a || !b) { other arm } else { this arm }` (io-media-nvidia `mp4_rd_init.cc`, 12 to 0 with
+  `-fno-strict-aliasing`, under which the frame load of a local waits for the struct stores written before it,
+  so its store order follows the source).
   The opposite case: identical failure sibcalls (`return fail(t->get()->core(), r);`) where the original
   recomputes a base (`this + 0x33c`) after a call that ours keeps live from the entry are written out per site,
   not shared through `goto fail` (io-media-nvidia `nv_vplay_load.cc`, 53 to 0).

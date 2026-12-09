@@ -126,31 +126,3 @@ int mp4_rd_fill(Mp4Rd *r)
 out:
     return e;
 }
-
-int mp4_rd_init(Mp4Rd *r)
-{
-    Mp4Edts *ed = r->track->edts;
-    int e;
-    if (ed && ed->smp) {
-        r->smp = ed->smp;
-        r->count = r->smp->count(r->smp);
-        r->idx = 1;
-        r->x68 = 1;
-        e = mp4_rd_fill(r);
-    } else {
-        u32 n;
-        e = mp4_media_nsamples(r->media, &n);
-        if (!e) {
-            r->smp = 0;
-            r->count = 1;
-            r->idx = 0;
-            r->cur = 1;
-            r->nsamples = n;
-            r->start = 0;
-            r->x68 = 1;
-            r->base = 0;
-        }
-    }
-    return e;
-}
-

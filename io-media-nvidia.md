@@ -885,9 +885,8 @@ layout, not stores on the other side of a call.
   the default arm's zeros written bitrate, channels, frame, rate (18 of the 24 orders) give the original store
   order (72); left are `err` in r6 against r7, the fresh zero and the AMR arms' renames, and the `@(4,r9)` store
   sinking into the join; `err` declaration order or type, an `if`-set -2 and `!= 0` tests don't move them; a
-  second pointer `q` for the DSI bytes and `err` pinned to r7 take it to 52, greedy pin stacking on top doesn't), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`, `r->idx == r->count` 104 to 103: compare operand order and 64-bit maths
-  scheduling; `r->smp = 0` store order: 800 orders of the else-arm stores and `long`/union field types don't
-  move it), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
+  second pointer `q` for the DSI bytes and `err` pinned to r7 take it to 52, greedy pin stacking on top doesn't), `FUN_0812ea20` (`park/mp4_rd_fill.cc`, `r->idx == r->count` 104 to 103: compare operand order and 64-bit maths
+  scheduling; 91 once the reader init left the file), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
   Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
   take other registers). Under it `x->f & m` expands with the register first (`tst r3,r0`); a block-local `u32 s =
   x->f;` inside the loop gives `tst r0,r3`. A pointer that should lose global allocation to a later byte value is
@@ -906,15 +905,10 @@ layout, not stores on the other side of a call.
   MP4GetIndMediaSample to pass the incoming `*out_flags` to the data handler.
   Atoms (0x8137060 on): create/destroy/serialize/calcSize often need strict aliasing while createFromInputStream
   needs `-fno-strict-aliasing`, so one atom splits into two objects at the read function; sibcall use also differs per
-  file. GET16/GET32 into a local go through `u8 *d_ = (u8 *)&dst`. Parked: `FUN_08135740` (ES descriptor read,
-  `park/mp4_es_desc_read.cc`, 14: the OCR path ends in its own copy of the loop test falling into the body, 139 to
-  14; the firmware predates the 2000 `streamDependenceFlag` code, and the 2012 upstream shape is worse). Left in it
-  and in `mp4_object_desc_read.c`: the copied test's compare issued before the `bytes_read` store (in ours
-  crossjumping leaves the block ending in a jump to the shared `bt`, so sched2 ranks the compare higher), the
-  loop-bottom test's registers and a few case-arm renames. b30: the ES draft's case arms in the order 4, 6, 67, 9,
-  10, 12, 7/8, default fix its arm renames (14 to 5, best of all 576 orders that keep the `ADD`/`SET` slots or
-  swap within them); every order of the object descriptor's five arms stays at 13. b31: other loop shapes for the
-  ES draft are 155-259, and r0-r14 pins (call results included) and statement-order hill-climbs stay at 5.
+  file. GET16/GET32 into a local go through `u8 *d_ = (u8 *)&dst`. The ES descriptor read
+  (`mp4_es_desc_read.cc`) has its loop test at the bottom of a `for (;;)`, entered by `goto test` from the no-OCR
+  path, with the OCR path's copy of the test falling into the body; the case arms go 4, 6, 67, 9, 12, 7/8, 10,
+  default.
   Subclass fields loaded before the `bytes_written`/`size` store need strict aliasing and a type outside `u32`'s alias
   set (`long`); reads keep stream order under strict aliasing with the stream ptr as `u32`. A volatile `__asm__ ("" : : "r" (bytes_to_read))` before the loop's `goto again` orders the `bytes_read` store ahead of the `sub`
   (`mp4_ftyp_read.cc`, `mp4_j2k_bpcc_read.cc`); a volatile asm is a scheduling barrier and adds a reference with no code. bpcc create (`mp4_j2k_bpcc_create.cc`) has `count` in an anonymous union, which orders its
@@ -1416,7 +1410,10 @@ layout, not stores on the other side of a call.
   `hi << 32 | x0` twice, `*ts = *ts | x0` are 25, and `-fno-strict-aliasing` off 16; b29: `t = x4 << 32; *ts =
   t; t |= x0; *ts = t;` keeps `*ts` in registers as the original but loads `x4` straight into the pair's high
   word (the original copies it, `mov r2,r5`), 25; r0-r7 pins on the zero, `x4`, `x0` and the entry are 24-38;
-  b31: an `unsigned hi` local gives the original's copy but scores 32-34, and r0-r14 pins on the draft stay 9),
+  b31: an `unsigned hi` local gives the original's copy but scores 32-34, and r0-r14 pins on the draft stay 9;
+  b32: the original's `*ts` value is the stored pair itself (no reload), `t = (u64)x4 << 32; *ts = t;` with an asm
+  use of `x4` before `*ts = t | x0` gives its `x4` copy into the pair (32), but `x4` then takes r0 and the `ents`
+  reload goes `@(r0,r7)`; volatile `*ts` stores or reads, word stores of `*ts` and an r2-pinned `x4` are 13-66),
   `FUN_08156860`
   (`park/nvma_vip_capture.cc`: registers, 0x8000 loaded twice; m4: the original stores `misses = 0` before the
   blit call, but that order is 110 and a swap sweep on it 107).
@@ -1668,14 +1665,13 @@ layout, not stores on the other side of a call.
   and rd_u32 (`nv_file_stream_rd_u32.cc`, with an inline `sw32()` for the swap) get from a
   `union { long long v; int w[2]; }` set low word first under strict aliasing; rd_u24
   (`nv_file_stream_rd_u24.cc`) keeps buffer and count in one frame struct, so the stores address `r15` directly, and
-  needs the high word in alias set 0 (`union { int v; char c; } hi`) so it conflicts with the vtable load), rd_line (18 lines: rename ticks and the
-  `-1` seek arguments loaded early; the vbase call reads `off` first and the vptr through `@(r0,rN)`; rd_str's
-  `while` with the call in the condition is worse), wr_u64 and rd_u64 (~100 lines: the original keeps each
+  needs the high word in alias set 0 (`union { int v; char c; } hi`) so it conflicts with the vtable load), wr_u64 and rd_u64 (~100 lines: the original keeps each
   64-bit mask constant in one register for both of its uses and saves r14; the masked terms in source order
   `(x & 0xffULL) << 56 | ... | (x >> 56)` are closest). Try strict aliasing first on the rest: wr_u16 and wr_line
   only needed that, wr_u32 (`nv_file_stream_wr_u32.cc`) that and the `sw32()` inline. rd_f32
   (`nv_file_stream_rd_f32.cc`) copies the bytes through `*d++` and needs `__builtin_expect(r < 0, 1)` on the
-  plain read's test for the original's branch sense.
+  plain read's test for the original's branch sense. rd_line (`nv_file_stream_rd_line.cc`) is rd_str's `while`
+  with the read in the condition; the `for (;;)` with the tests as `break`s renames the loop body's chains first.
 - CNvFileHandleLinux, CNvFileHandleQnx and CNvFileHandleCommon ctors/dtors (`nv_file_handle_*.cc`, classes in
   `nv_file_handle.h`). The Linux Open (`nv_fs_open.cc`) needs `switch (__builtin_expect(access, 1))`, so ce3
   hoists the likely arm's `strcat` arguments into the test, and `const int &err = int(*__get_errno_ptr())` for the
@@ -2276,11 +2272,14 @@ layout, not stores on the other side of a call.
   `nv_sei_mcts.cc` (0x8257c40, 32: the original saves r14 and keeps `ue` there and `un` in r13 with r12 saved but
   unused, as if the loop's hoisted `un` copy was renamed away after reload; ours loads `un` twice into r12; the
   `unsigned char` width local gave 35 to 32; b27: Ghidra's `char` counter over the returned `ue` value and a guarded
-  `do`/`while` are 35-60, with if-conversion back on worse), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
+  `do`/`while` are 35-60, with if-conversion back on worse; b32: the matched spare_pic's `I()`/`L()` field macros
+  are the same 32; with if-conversion on (61) `un` is loaded once ahead of the loop test as in the original, but
+  the `nb` `extu.b` moves above the test, and passing `bits` straight to the call doesn't move it back), `nv_h264_reflist_b_field.cc` (0x82588a0: hoisted pointer-to-member
   zeros),
   `nv_h264_reflist_reorder_list.cc` (0x82590a0: `cur_pic_num` stored per branch;
   pred and i swap r11/r13: global-alloc ranks pred (7 refs/55 insns) above i (5/128) where the original needs i,
-  max, pred; declaration orders, loop shapes and the flags don't help),
+  max, pred; declaration orders, loop shapes and the flags don't help; b32: asm uses of `i` (more refs) are
+  37-73, `i` declared before `pred` 31),
   `nv_sei_film_grain_get.cc` (0x8258460, film grain export into a bitfield/byte struct, 183: 0xa38 is an
   `unsigned char : 1` bitfield, read as a byte off the `t + 0x9fc` base (`add #60; mov.b`) as in the original; left,
   the original zero-extends the `a74 && bac` flag (`extu.b`) before the bit-7 insert, with an 8-byte frame; ours
@@ -2414,6 +2413,7 @@ layout, not stores on the other side of a call.
   b26: in `-dn` both forms load `off` before the result store; regrename gives our load r2 (the dead `o`), so
   sched2 keeps it behind the add, where the original's r6 is free. `int`/`long` `*off` and `o + start` stay at
   12; a reference `off` is 185, a single-exit `hr` form with a shared `found:` 122, a store in each found exit 46.
+  b32: the `if`/`else` arms swapped (`!= 1` first) 55, `while` forms of the angle loop 173-186.
 - `nv_pgc_angle_index.cc` (0x826b6a0): `j = c` set before the test, `i = c` in the first arm of an inverted
   test (`!= 1`), and `c -= i; return c + 1;` so the result is computed in `c`'s register.
 - The `CHli` unit (0x826c740..0x826d500) is in C except its C2/C1. Parked `park/nv_hli_ctor.cc` (C2/C1, vtable 0x82c1000): the original stores the
@@ -2690,14 +2690,9 @@ layout, not stores on the other side of a call.
   the four coefficients and `o` in slots, and computes `i << 3` per row where ours strength-reduces it), so
   registers and spills differ throughout. Untried: the coefficient terms' orders per path.
 - `nv_pred_chroma_plane.cc` (chroma plane, 0x8286fc0) also runs its gradient loop on `x`.
-- `nv_weighted_pred16.cc` (0x828b060) is `nv_weighted_pred.cc` with 16-byte rows; Parked `park/nv_hmsf_bcd.cc` (0x828b260, a BCD time word to
-  `NvHmsf::Set` with 25/30 fps frames): left is the frame-rate test, where the original hoists the `-6` shift count
-  and masks with `and #3` in r0, ours hoists the mask 3. Ruled out: mask and shift spellings, `switch`, the rate in
-  a variable at each place, `int`/`unsigned` frames, one call versus two, a BCD helper. The original copies `v`
-  to r0 for the shift (v stays live), ours shifts `v` in place; computing the rate first, the frame byte as an
-  `unsigned char`, bitfields, `const v` and any `-f` flag don't keep it live. b31: regmove ties the shift result
-  to the dying `v` (`-fno-regmove` is 55-60); a ternary, a `k` multiplier, the rate first in several types, a
-  `Set` call in each arm (21-24) and r0-r14 pins stay at 21.
+- `nv_weighted_pred16.cc` (0x828b060) is `nv_weighted_pred.cc` with 16-byte rows; `nv_hmsf_bcd.cc` (0x828b260, a BCD time word to
+  `NvHmsf::Set`) keeps `v` live past the frame-rate shift with an asm use, so the shift result gets its own
+  register (r0) where regmove would tie it to the dying `v`.
 
 ## Connection transfer and network fetch (0x8246000 on)
 
@@ -2805,13 +2800,8 @@ layout, not stores on the other side of a call.
   `CNvDirectory::FileCopy` is static, and `CNvNetDirectory : virtual INvDirectory` (empty) keeps the size stores
   ahead of the `GetFileSize` vptr load. Diffing the r15-relative slot offsets both sides use finds a missing
   pseudo: the first offset where they part is its slot.
-- Parked in `park/`: `mp4_object_desc_read.c` (0x8223e80, 13): the URL path ends in its own copy of the loop test
-  (`if (bytes_read < size) goto body; goto bail;`, crossjumped down to the shared `bt`), which takes it from 26 to 13
-  and to the original's size. Left: loop-test registers and the URL tail's store issued after the compare;
-  a size local, an asm barrier and other test spellings don't move it (`-fno-crossjumping` 62, `while` 125).
-  b24: a `bytes_read` pointer, the sum and `size` in locals before the store, pointer-before-value stores and asm
-  uses of each local after each statement stay at 13; the same sweeps leave the ES read at 14. b26: both
-  compiled as C (flat structs) keep their counts.
+- `mp4_object_desc_read.c` (0x8223e80): the loop test at the bottom as in the ES read, the URL path's copy of it
+  falling into the body under `__builtin_expect(urlflag, 0)`.
 - `nv_conn_req_mtime.cc` (0x823b4c0) and `nv_conn_req_expand.cc` (0x823e500) follow `nv_conn_req_info.cc`. The
   file-time request copies the caller's file info in through a reference with `unsigned long` words; its response
   derives from the generic response (out-of-line C2/D2/`Deserialize`), and the out-of-line file-info destructor

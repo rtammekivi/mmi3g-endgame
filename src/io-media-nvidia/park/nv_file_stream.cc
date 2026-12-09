@@ -61,40 +61,6 @@ int nv_stream_rd_u64(NvStream *s, unsigned long long *p)
     return 0;
 }
 
-int nv_stream_rd_line(NvStream *s, char *buf, int size) __asm__("FUN_08173640");
-int nv_stream_rd_line(NvStream *s, char *buf, int size)
-{
-    if (!buf)
-        return 0x8000000e;
-    *buf = 0;
-    if (size <= 0)
-        return 0x8000000f;
-    char *d = buf;
-    bool any = false;
-    for (;;) {
-        if (--size == 0)
-            break;
-        char c;
-        if (!NV_SUCCEEDED(s->vt->rd_s8(s, &c)))
-            break;
-        any = true;
-        if (c != '\r' && c != '\n') {
-            *d++ = c;
-            continue;
-        }
-        if (c == '\r' && NV_SUCCEEDED(s->vt->rd_s8(s, &c)) && c != '\n') {
-            int off = *(int *)((char *)s->vt - 148);
-            NvFileBaseVt *bv = *(NvFileBaseVt **)((char *)s + off);
-            bv->seek((NvFileBase *)((char *)s + off), -1, 2);
-        }
-        break;
-    }
-    *d = 0;
-    if (any)
-        return 0;
-    return 0x8000000a;
-}
-
 int nv_stream_wr_u64(NvStream *s, const unsigned long long *p) __asm__("FUN_081738a0");
 int nv_stream_wr_u64(NvStream *s, const unsigned long long *p)
 {
