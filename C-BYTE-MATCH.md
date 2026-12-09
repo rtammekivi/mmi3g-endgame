@@ -2001,7 +2001,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   order or earlier-pick difference) or not renamed. A chain the original never renamed although ours does can sit
   in a store that crossjumping (flow2, before regrename) shared between two arms: that store is its own block, so
   its registers are the pre-rename ones and both arms must agree on them before regrename
-  (io-media-nvidia `nv_vplay_span.cc`, still parked).
+  (io-media-nvidia `nv_vplay_span.cc`, still parked). Give both arms the same pinned locals for the store,
+  `register T s __asm__("r1") = ...; register T *p __asm__("r0") = end; __asm__("" : "+r" (s)); *p = s;`: without
+  the asm, cse and combine put the value back in its pseudo and the pin is gone. Any other value the original keeps
+  in its pre-rename register can be held the same way (an asm-used pinned local is never renamed), which also
+  takes it out of the tick order (44 to 8 there).
   The same rotation took `nv_ps_stream_mpeg1_header.cc`'s `for (;;)` stuffing loop with a `break` from 165 to
   93, and a long plateau walk from there (two `__builtin_expect`s dropped, 38) and `if (ok) x = off; else x = 0;`
   for `x = ok ? off : 0` matched it. Two details of GCC 3.3's regrename.c for such replays: `do_replace` leaves the REG_DEAD notes naming the
