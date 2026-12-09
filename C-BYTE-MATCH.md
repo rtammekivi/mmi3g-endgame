@@ -120,7 +120,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Callee-saved registers rotated over several loop variables**: one index reused by two loops, or one pointer
   reused by two walks, sums their references and live ranges into one pseudo and moves it up global's priority
   order; give each loop its own variable (`event_routes.c`: `k`/`n` and `s`/`p`, 78 to 0, with the in-place
-  `add #64` on the non-`const` parameter).
+  `add #64` on the non-`const` parameter). Splitting only one of a pair can also swap the two registers back: a
+  pre-pass loop written with `p`/`q` gives the main loop's `p`/`q` each other's registers, and with its own `u`
+  for the match (keeping `p`) they come out right (MergePlugin_SplitWords, 24 to 8 aligned lines).
 - **A `ret` spilled where ours keeps a callee-saved register**: look for a value the original keeps in a callee-saved
   register over the same calls and give it a variable. `room = 0x200 - rawlen;` recomputed in a branch (ours
   tested `0x200 - rawlen` inline) took the register and spilled `ret` to the original's slot (PDI_ParseLines).
