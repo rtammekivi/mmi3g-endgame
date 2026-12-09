@@ -821,6 +821,14 @@ reached.
   `f[7] == 1` with an `extu.b` the original keeps, 0x219's `f[10 - j]` loop that ours strength-reduces (int/char `j`
   and index forms don't change it), and 0x400's zero bytes stored from the type register (r2) where ours uses `state`
   (r9).
+  Retry (unpark-pss-b11, out/wip/unpark-pss-b11/Psc_HandleFrame.c, 44 to 10 aligned lines, all in 0x219's loop):
+  every `ret = 0` value (0x141 ... 0x21b) is its own `case K: ret = 0; break;` arm, so ifcvt hoists `mov #0,r11`
+  into each tree leaf and crossjumping shares the leaves, and the deeper cse paths give 0x190 and 0x400 their fresh
+  zeros; 0x203/0x20b/0x20f set `ret = 0` before `info[k] = f[7]`, 0x213 copies `f[7]` through a `char` local, and
+  0x127 stores `d->f1055 = 1`. Left: the original does not strength-reduce 0x219's source address (`mov r8,r1; sub
+  r0,r1; add #10,r1` per iteration, the destination as `add #1,r2`). A global `-fno-strength-reduce` with `*q++ =
+  f[10 - j]` gives exactly that loop, so loop.c skipped (or found no benefit in) this one source giv; ~40 index, cast,
+  struct-field, pointer, volatile, goto and do/while forms keep reducing it or change the allocation.
 - Psc_FrameReadAck (08186d7c, C in out/wip/pss-r5, 11 halfwords): the ack-frame arms after the checksum compare
   only. The original issues `mov #4,r1` before the `r14+6` address of `ack[2] = 4` (so dbr takes it from both arms
   into the `bf.s` slot) and `r14+7` for `ack[3]` before the `f[0x209]` store; ours computes each address first.

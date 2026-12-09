@@ -1583,6 +1583,14 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   break;` that behaves like `default` but is a separate insn, so it is not stripped) over all K and score by the
   sequence of the tree's `mov.w` constants. Two arms with the same body (`ret = 4;`) stay separate nodes, where two
   labels on one arm form a range (Psc_HandleFrame: 0x158 its own `ret = 4` arm, plus own arms at 0x402 and 0x403).
+- **Tree leaves that set the result before the compare's branch** (`cmp/eq r1,r2; bra L; mov #0,r11` with `L: bt
+  end; mov #6,r11` for the default): each value is its own arm (`case K: ret = 0; break;`), not one arm with many
+  labels. A single-predecessor arm lets ifcvt hoist its store into the leaf, and crossjumping then shares the
+  leaves. The labels also count as cse path entries (a jump is followed only to a single-use label after a
+  barrier, at most 9 per path with the default `max-cse-path-length`), so an arm past that depth stores fresh
+  constants instead of a register cse knows to be zero (Psc_HandleFrame).
+- **An `extu.b` kept before `cmp/eq #1,r0` on a reloaded byte**: the arm stores the constant (`if (f[7] == 1)
+  d->x = 1;`), not the byte again; cse then reuses the compared, zero-extended register for the store.
 - **An asm run that only works from N copies on**: cse flushes its hash table after every 1000 insns of a block
   (`cse_basic_block`), so in a long straight run of stores the count of RTL insns before a point decides where the
   constants and base addresses are rebuilt. When N empty asms help only for N at or above some k, the original has
