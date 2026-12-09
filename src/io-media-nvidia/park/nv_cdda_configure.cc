@@ -210,8 +210,7 @@ int NvCdda::configure(void *a, unsigned track, int c)
     }
     if (r == 0) {
         r = q.Start(&conf);
-        __asm__ ("" : "+r" (r));
-        if (__builtin_expect(NV_FAILED(r), 0)) {
+        if (NV_FAILED(r)) {
             nv_trace_print(nv_trace_get(), 1, s_no_cfg);
             return r;
         }

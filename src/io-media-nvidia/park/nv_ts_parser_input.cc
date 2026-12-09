@@ -88,9 +88,9 @@ struct CNvTsListener {
 
 static inline int nv_pes_ts(const unsigned char *p, unsigned long long *t)
 {
-    unsigned a = p[0];
-    unsigned c = (p[3] << 8) + p[4];
+    int a = p[0];
     unsigned b = (p[1] << 8) + p[2];
+    unsigned c = (p[3] << 8) + p[4];
     if ((b & 1) && __builtin_expect(c & 1, 0)) {
         *t = ((unsigned long long)((a >> 3) & 1) << 32) | (((a & 6) << 29) + (((b >> 1) & 0x7fff) << 15) + (c >> 1));
         return 1;
@@ -163,16 +163,13 @@ int CNvTransportParser::Input(const unsigned char *buf, unsigned len)
     const unsigned char *p = buf;
 
     while ((p = FindSync(p, &n)) != 0 && n > 187) {
-        if (!pkt.Parse(p, n) || pkt.pid == 0x1fff) {
-            n -= 188;
-            p += 188;
-            continue;
-        }
+        if (!pkt.Parse(p, n) || pkt.pid == 0x1fff)
+            goto next;
         if (pkt.pid == m_pcrPid && pkt.pcr != 0) {
             if (!m_started) {
-                m_x3c = 0;
                 m_started = 1;
                 m_first = pkt.pcr;
+                m_x3c = 0;
             }
             m_pcr = pkt.pcr;
             if (m_listener)
@@ -195,10 +192,10 @@ int CNvTransportParser::Input(const unsigned char *buf, unsigned len)
             m_last = m_pcr;
         }
         if (pkt.pid == m_audioPid || pkt.pid == m_videoPid) {
-            unsigned long long pts = 0;
-            unsigned long long dts = 0;
             int hasDts = 0;
             int hasPts = 0;
+            unsigned long long pts = 0;
+            unsigned long long dts = 0;
             int changed = 0;
             int video = pkt.pid == m_videoPid;
             if (pkt.start) {
@@ -221,11 +218,16 @@ int CNvTransportParser::Input(const unsigned char *buf, unsigned len)
             }
             if (r < 0)
                 { return len - n; }
-        } else if (m_pids[pkt.pid]) {
-            m_pids[pkt.pid]->OnPacket(&pkt);
+        } else {
+            CNvTransportSectionFilter **pids = m_pids;
+            if (pids[pkt.pid]) {
+                CNvTransportSectionFilter *f = pids[pkt.pid];
+                f->OnPacket(&pkt);
+            }
         }
-        if (__builtin_expect(pkt.pid == 2, 1))
+        if (pkt.pid == 2)
             { nv_trace_nop(nv_trace_get(), 3, s_ts_sdt); }
+    next:
         p += 188;
         n -= 188;
     }

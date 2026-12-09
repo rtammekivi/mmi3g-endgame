@@ -3138,6 +3138,19 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (iov)->iov_len = (len))`. Each store's address then stays a frame offset that the SH legitimiser splits into a
   64-aligned base and a displacement, and cse shares that base with other locals near it (`sense[12]`).
   io-media-nvidia `nvti_atapi_command.cc`: 119 to 81 halfwords, 52 with the pins the old shape had needed dropped.
+- **An indexed load with the index in r0** (`shll2 r0; mov.l @(8,r5),r7; mov.l @(r0,r7),r4`) where ours loads the
+  base into r0 or adds the two (`add r5,r4; mov.l @r4`): regclass gives the index operand `R0_REGS` only when the
+  other operand is marked as a pointer. Read the array pointer into a pointer local first (`T **pids = m_pids; if
+  (pids[i]) { T *f = pids[i]; f->Call(); }`); `m_pids[i]` written directly, `*(i + m_pids)` or `i[m_pids]` don't
+  change it (io-media-nvidia `nv_ts_parser_input.cc`).
+- **Post-increment byte loads** (`mov.b @r2+` four times) where ours has `mov.b @r2; add #3,r2; ...; add #-3,r2`:
+  the expressions read the bytes out of address order. Compute the values in the order of their bytes (`b = (p[1] <<
+  8) + p[2];` before `c = (p[3] << 8) + p[4];`), and the loads become one walking chain (`nv_ts_parser_input.cc`'s
+  PTS read, 83 to 68 normalized lines).
+- **A `bt` straight to the loop tail** for a skip arm (`if (bad) { n -= 188; p += 188; continue; }`) where ours
+  branches to a `bra` trampoline: our copy of the tail's two statements crossjumps into the real tail only partly,
+  because reload gave the copies other registers. Write the arm as `goto next;` to a label before the one tail
+  (`nv_ts_parser_input.cc`, 349 to 319 ld.py lines with the pointer local above).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
@@ -3601,3 +3614,11 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **Loop-invariant loads hoisted ahead of a loop whose body reads them conditionally** come from locals read before
   the loop; when the copies of the parameters (`mov rT,r5`, a spilled `tm`) also show, the loop and what follows
   it are an inline helper, forced with `__attribute__((always_inline))` when it is too big for GCC 3.3's limit.
+- **Move mutations alongside swaps**: an adjacent-swap sweep stops when a statement must pass several neighbours and
+  every step on the way scores worse. A mutation that moves one statement to each other position in its run (same
+  indent, no calls, neither statement writing what another reads) finds those: io-media-nvidia
+  `nv_ps_stream_pes.cc`'s clearing stores with `x138 = 0` last of four (248 to 234 ld.py lines),
+  `nv_ts_parser_input.cc`'s `m_x3c = 0` after `m_started = 1` and two declarations moved down (319 to 222). Keep
+  swaps and moves inside function bodies: a swap of two struct members scored 10 lines better and changed the layout
+  another unit fills (`nv_asf_src_ext_stream.cc`). `out/wip/unpark-hp12/gsw.py` runs swaps, moves, operand flips,
+  expects, launders and `int`/`long`/`unsigned` declaration types greedily with plateau steps.
