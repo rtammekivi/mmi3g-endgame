@@ -44,6 +44,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   DataAccess_SCResponse_BssServiceWriteCB's event struct (`may_alias` fields, so the callback is reloaded after
   the stores) and its `int`-returning callbacks (an `int` call result takes `r0`, which lets the `l2cCb == 0` error
   call and the callback call be crossjumped into one `jsr @r0`): 46 to 0 with three statement-order fixes.
+  The same two types took _dss_io_write from 12 to 0: its parked note blamed `(plus C s)` against `(plus s C)`
+  address operand order, which was only the register choice the `void` callback type left.
   Search for siblings by callee sequence, not by name: `tools/callsibs.py <name> <firmware-bin> <addr>` ranks
   the binary's functions by the similarity of their `jsr`/`bsr` target lists and size, across modules.
 - **`void` vs `int` return type**: declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call). Sweep it per callee: `nv_h264_ctx_skip_mv.cc` went from 59 to 11 with one callee `void`.

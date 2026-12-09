@@ -1158,19 +1158,6 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   ranks last. The `"X"` use works by stretching `storage` to 125 insns (regmove can no longer fold the range test's
   `storage - 1` into it). A fifth `e` reference instead pushes the `&storageStr` base out (44); `__builtin_expect` on
   the `e` test changes nothing (`-Os` frequencies are flat). One-use sweeps of `e`, `ret` and `sw` stay at 27.
-- _dss_io_write (080bd1a8, C in out/wip/pss-mid14): two instructions. The arms are `s->mode == N && (fbusCmd = buf)
-  != 0` (the assignment keeps fold from making `&&` bitwise) and `busy = 1` is the jump-equivalence register. The
-  original loads the fbus callback's context from `s + 0xfc` with its own `mov.w` (ours `add #4` from the callback's
-  0xf8) and calls the l2c callback through r0, sharing the error call's `jsr`. A context local, a raw offset and the
-  event fill in an inline helper (four frame slots) tried.
-  In the RTL the original's context address is `(plus C s)` with the 0xfc constant as the base: regclass then gives
-  the constant no r0 preference (r1) and reload copies `s` into r0. Ours is `(plus s C)`, the constant in r0, and
-  postreload makes its load `add #4`. Cast, array and `s->mode`-indexed forms of the context read tried.
-  Rescored (unpark-pss-b7): the out/wip draft is 139 of 288 halfwords against the current headers.
-  Retry (unpark-pss-b13): the 0xfc constant laundered through an asm as in RcssSwDl_Read gives 234-238.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
-  Retry (unpark-pss-b21): the file-flag sweep (17 flags and `--param max-cse-path-length=1..10`, each with and
-  without `-fno-strict-aliasing`, `-fno-delete-null-pointer-checks` among them) changes nothing.
 - sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
   the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the crdser
   call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours r10, r9,
