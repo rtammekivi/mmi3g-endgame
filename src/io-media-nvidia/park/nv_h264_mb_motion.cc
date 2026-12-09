@@ -72,26 +72,29 @@ void gm_mb_motion(gm_ctx *c, int part, int sub, gm_mv *mv, gm_mv *mvo, int *ref,
 
     if (__builtin_expect(t == -1, 0)) {
         gm_skip_mv(c, mv, ref);
-        pred[0] = 1;
+        { register int c__ __asm__("r0") = 1; pred[0] = c__; }
         ref[1] = -1;
-        pred[1] = 0;
+        { register int c__ __asm__("r6") = 0; pred[1] = c__; }
     } else if (t == -2 || t == 64 || (t == 86 && c->b.mb->sub[part] == 4)) {
         gm_ctx_mc(c, part, sub, mv, ref, pred);
     } else {
         b = &c->b;
+        { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
         for (i = 0; i < 2; i++) {
-            if (gm_part_pred(b->mb->type, part) == (i == 0 ? 0 : 1) || gm_part_pred(b->mb->type, part) == 2
+            { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
+            if (__builtin_expect(!!(!(gm_part_pred(b->mb->type, part) == (i == 0 ? 0 : 1) || gm_part_pred(b->mb->type, part) == 2
                 || (b->mbs[b->cur].part->n == 4
-                    && (gm_sub_pred(b->mb->sub[part]) == (i == 0 ? 0 : 1) || gm_sub_pred(b->mb->sub[part]) == 2))) {
+                    && (gm_sub_pred(b->mb->sub[part]) == (i == 0 ? 0 : 1) || gm_sub_pred(b->mb->sub[part]) == 2)))), 1)) {
+                { register int c__ __asm__("r4") = -1; ref[i] = c__; }
+                pred[i] = 0;
+            } else {
                 ref[i] = b->blk->ref[i][part];
                 pred[i] = 1;
-            } else {
-                ref[i] = -1;
-                pred[i] = 0;
             }
             if (pred[i] == 1) {
                 gm_mv p;
                 gm_pred_mv(c, part, sub, -1, i, ref[i], &p);
+                __asm__ volatile ("" : : "r" (part));
                 { __typeof__(mv[i].x) *pbv0_ = &(mv[i].x); *pbv0_ = p.x + b->blk->mvd[i][part][sub][0]; }
                 mv[i].y = p.y + b->blk->mvd[i][part][sub][1];
             }
@@ -99,7 +102,7 @@ void gm_mb_motion(gm_ctx *c, int part, int sub, gm_mv *mv, gm_mv *mvo, int *ref,
     }
     for (i = 0; i < 2; i++)
         if (pred[i] == 1)
-            gm_mv_field(c, &mv[i], ref[i], i, &mvo[i]);
+            { gm_mv_field(c, &mv[i], ref[i], i, &mvo[i]); }
     b = &c->b;
     mb = b->mb;
     for (i = 0; i < 2; i++) {
@@ -112,7 +115,7 @@ void gm_mb_motion(gm_ctx *c, int part, int sub, gm_mv *mv, gm_mv *mvo, int *ref,
                 mb->r[i][part].pic = c->list[i][ref[i] / 2].pic;
                 mb->r[i][part].par = b->cur % 2 != ref[i] % 2;
             } else
-                mb->r[i][part] = c->list[i][ref[i]];
+                { mb->r[i][part] = c->list[i][ref[i]]; }
         }
     }
 }

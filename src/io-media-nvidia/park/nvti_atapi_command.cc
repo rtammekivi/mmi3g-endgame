@@ -91,6 +91,7 @@ struct NvtiAtapiQnx {
 
 int NvtiAtapiQnx::Command(const unsigned char *cdb, int cdblen, void *buf, unsigned len, int dir)
 {
+    register __typeof__(cdb) cdb__h __asm__("r11") = cdb;
     void *m = mem;
     NvtiCamPassThru cpt = { 0 };
     unsigned char sense[18] = { 0 };
@@ -113,16 +114,17 @@ int NvtiAtapiQnx::Command(const unsigned char *cdb, int cdblen, void *buf, unsig
     cpt.cam_dxfer_len = len;
     cpt.cam_cdb_len = cdblen;
     cpt.cam_data_ptr = 70;
-    memcpy(cpt.cam_cdb, cdb, cdblen);
+    memcpy(cpt.cam_cdb, cdb__h, cdblen);
     iov[0].len = 52;
     { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
     iov[0].base = &cpt;
     iov[1].base = sense;
     iov[1].len = 18;
-    iov[2].base = m;
     iov[2].len = cpt.cam_dxfer_len;
+    iov[2].base = m;
     parts = 3;
-    if (cdb[0] == 0x28) {
+    __asm__ volatile ("" : : "r" (parts));
+    if (cdb__h[0] == 0x28) {
         cpt.cam_data_ptr = mem_phys;
         cpt.cam_flags |= 0x200000;
         parts = 2;

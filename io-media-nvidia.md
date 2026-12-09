@@ -62,6 +62,14 @@ and 1-3 fewer in four others. `nv_mpa_src_start.cc`, `nv_ts_put_audio.cc` (2), `
 swaps; of the new shapes only `nv_cmdq_open.cc`'s took any (a `__typeof__` copy of `n` in the scope ctor's arm, 201
 to 195, and `long x100`, 171 to 169), and no `else` initialiser, `||` merge or `case` merge lowered a count.
 
+h7 matched `nv_mpa_src_start.cc` by hand (store order and per-store cast types; see its entry), then extended h6's
+sweep (`out/wip/unpark-iom-h7/mut3.py`: `nothrow` per called prototype, `volatile` toggled per struct field, an
+r8-r14 hard-register copy per pointer parameter, an r0-r14 pinned register per `x = K;` constant) and ran it with
+plateau steps over the 30 closest drafts, then again over the 13 closest. New counts (in the drafts):
+`nv_h264_dpb_store.cc` 119 (a `volatile` `count` and pinned `ref_t` constants), `nv_h264_mb_motion.cc` 157,
+`nvti_atapi_command.cc` 120, `nv_sei_film_grain_get.cc` 135; `nv_ts_put_audio.cc` (2), `nv_ps_stream_parse.cc`
+(18), `nv_vplay_span.cc` (44) and the rest did not move.
+
 ## Code shared with other binaries
 
 - `NvSpy` (efs-system `/usr/sbin`, QNX GCC 3.3.5, unstripped) has the NVIDIA common code byte for byte: about 640
@@ -534,6 +542,11 @@ to 195, and `long x100`, 171 to 169), and no `else` initialiser, `||` merge or `
   local-alloc's `update_equiv_regs` moves its load next to the call (new insn uids 994-999) and ties it to the
   call's r0 output; regrename can't keep a chain in its own register, so it picks r11. For the original's r0 the
   chain must start in another register (a pseudo used twice or a reload), with r0 the oldest tick.
+  h7: `nothrow` on each callee (`fprintf`, `memcpy`, `put_b`, `release`, the `FUN_` callees), `-fno-exceptions`,
+  an asm use of `flush` after the `len = 0` store (keeps r11 busy there but reallocates the entry, 72), the assert
+  written out at that site with `fprintf` through an r0-r3/r8 pinned pointer (does not compile as a `||`
+  operand) or plain (73) and the h7 sweep (nothrow, `volatile` per field, r8-r14 copies of `data`, pinned
+  constants) stay at 2.
 - Base-class member form (`nv_aud_src_get_time.cc`, `nv_aud_src_seek.cc`, `nv_src_d_seek.cc`): use inherited fields
   directly; where the original adds the base offset only inside a branch, take a base pointer local there.
   `step = X; if (rate > N) { step = Y; ... }` defaults fix literal-pool order (`nv_ps_src_set_speed.cc`).
@@ -868,6 +881,11 @@ to 195, and `long x100`, 171 to 169), and no `else` initialiser, `||` merge or `
   `NV_FAILED`, `||` exits, a second result variable, `*const p`, `__builtin_expect` on any one or two tests
   or any single `-f` flag, nor hard-register copies of the `sync` result or of `~r`, nor r0-r14 dummies over any
   statement pair or asm runs at any statement.
+  h7: the picks follow regrename's oldest-tick rule exactly for ours (block order 1, 2, 3, 4, 5, 13, 9, 10,
+  11 from `-da`); no order of those nine blocks gives all the original's picks (the `0xbc` and `67` constants both
+  r0, `not` r7, jump index r3, `cur++` r5/r6), the closest leave one of the two constants off and all put the
+  `cur++` block just ahead of the block after `sync`. A rotated loop (`while (NV_SUCCEEDED(r = sync(p)))`, or
+  `goto` to a `sync` at the bottom) is 21, the `cur++` block placed ahead of the loop 111.
   `FUN_08126220` (Flush, `park/nv_ps_stream_flush.cc`): 82 of 224 halfwords. The `x148` switch
   matches with `case 0: default:` (the `x148 == 2 ? 9 : 7` inline in its own arm). The original computes `this+64`
   into r9 between the trace call's argument loads and keeps it for the `x64`/`state` stores; a reference to `x64`
@@ -2981,6 +2999,9 @@ to 195, and `long x100`, 171 to 169), and no `else` initialiser, `||` merge or `
   after the join takes r9/r2/r14 where the original has r12/r8/r1. Written as one store after a join (a shared `v`
   for both title arms, or a shared `x` for both `*end` stores) it is 62-115; `*start + e` into a local before the
   `*end` store loads `e` before `*start` (93); `e` plain is 180, `end` plain 46.
+  h7: in the tail block the original's `end` takes r0 over r14 (c's register, tick 0), so r0 still had tick 0 there:
+  no chain before the tail was renamed into r0, where ours renames two (entry block and the `!title` arm). The
+  tail inside the `!title` arm with the title arm jumping to it (`tail:` label) is 89, inside the title arm 182.
   SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
