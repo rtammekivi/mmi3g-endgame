@@ -791,6 +791,7 @@
 08091058 src/PSSBSSProcess/sSMS_DevPropCompare.c
 080910ac src/PSSBSSProcess/sSMS_DevPropGetStorage.c
 08091120 src/PSSBSSProcess/sSMS_GetDeviceID.c
+0809148c src/PSSBSSProcess/sSMS_CreateDevice.c
 080916bc src/PSSBSSProcess/sSMS_OpenDevice.c
 08091738 src/PSSBSSProcess/SMS_GcfMsgMgr_Call_WriteSCACB.c
 080917fc src/PSSBSSProcess/SMS_GcfMsgMgr_Call_ReadSCACB.c

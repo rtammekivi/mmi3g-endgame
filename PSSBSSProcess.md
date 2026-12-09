@@ -283,6 +283,10 @@ DataAccess_GetPhonebookInfo (Sms_FlagString and the `_Common_EvntCB`s, which sha
 the rest score 0.42 or less. The warnings found sppcrd_write's uninitialised loop index, protos.py the
 one-argument Device_Delete in SMS_GcfMsgMgr_Call_DownloadCB; gains are noted per entry. Psc_Process's FindUrc in
 Mds_FindUrc's statement form (`*handler = 0; status = 1; t = ...; i = 0;`) is 7 without the asm, 11-20 with it.
+Round b31 (scripts in out/wip/unpark-pss-b31: `ins.py` inserts a line before every statement, `jtcmp.py` compares
+the case-to-body order of each jump table, `jt.py` lists a firmware table's bodies with their string literals)
+matched DA_vcExport_Encode_strcat, sVCardDyn_PDIParser_PropertyCallback and sSMS_CreateDevice (C-BYTE-MATCH.md).
+`jtlist.sh` over the drafts from sChat_Run on finds one other table that differs: obsrv_event's cases 4 and 5 (fixed, no gain).
 
 Round a29 (out/wip/unpark-pss-a29: lt.py, greedy.py over list.txt) swept `long`/`int` and an enum on every integer
 declaration of every draft from the start of this list to bt_scoConnRequest (fields read or stored, locals,
@@ -1083,6 +1087,10 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   asm barrier keeps apart. An asm before the encode call, asms taking `parser->data`/handle/codec as inputs (8-10)
   and the sibling DataAccess_BssFBusServiceWrite_SendCall's `int` length, `int *outLen` and `(unsigned int)len >`
   test (15) do not help.
+  Retry (unpark-pss-b31): without the asm, every grouping of the append chain into `if (ret == 0)` blocks (64
+  forms, to push the encodes past the cse path) is 20-57; the codec read through a `static` getter (20-27),
+  `*(volatile int *)&da->codec` (20, 5 with the asm) and a `volatile` codec (42) don't keep the bases apart, and the
+  one-flag sweep on the asm-less draft stays at 20 or worse.
 - RingBuf_Write (08051bb8, 456 bytes, C in out/wip/pss-r1/RingBuf_Write.c): 136 of 232 halfwords. The original
   keeps `src`, `n`, `ret` and the write offset in frame slots and holds `n` (memcpy) or the wrapped length (memmove)
   in r10 across the first of the two split copies, subtracting the first part after the call. Written plainly
@@ -1204,41 +1212,6 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): removing any one of g_gpi.c's three dummies is worse (38-44 aligned lines against 36).
   Retry (unpark-pss-b27): asm-use sweep, a use of `best` after line 51 gets 41 to 38.
-- sSMS_CreateDevice (0809148c, C in out/wip/pss-mid12, 115 halfwords): control flow matches (`storage <= 3` with the
-  unknown-storage error in the `else` at the end, `storage == 1 || storage == 2` range test); the original spills
-  `storage` and keeps the SmsStorage_toStr result `e` in r13 for `dev.name[63] = 0`, ours the reverse. In `.lreg`
-  `storage` has 7 refs over 91 insns (regmove folds the range test's `storage - 1` into it), `e` 3 over 26; an extra
-  use of `storage` at the end flips it (all else then matches), but a `"g"`/`"r"` asm use costs a reload. No `e`,
-  declaration orders, a `switch`, `int` storage and sequential `if (ret == 1)` blocks tried. Repeated rounds of the
-  scripted occupy/asm-use/constant-use search get 65 halfwords (out/wip/pss-low-c). Retry (out/wip/unpark-pss-b):
-  `__asm__ volatile ("" : : "X" (storage));` as the first statement of the last `if (ret == 1)` block flips the
-  allocation with no register reload; left is the address reload of its stack operand (`mov #100,r0`, 2 halfwords).
-  `"r"` there costs a load, two uses or `"+X"` overshoot, uses inside the tests are worse and `e` pinned to r13 is 73.
-  Retry (unpark-pss-b5): natural extra uses (`ret == 1 && storage <= 3`, `!= 4`, `(int)storage >= 0` on the last
-  block) are not folded (109-133), and hard-register dummies on `ret`/`e`/`swStr` from r8-r13 stay at 114 or worse.
-  Retry (unpark-pss-b6): with the current headers the `"X"` use is 80, not 2; before `if (ret == 1)` (after the
-  btaddr/imei block) it is 32 (out/wip/unpark-pss-b6): left are the `mov #100,r0` address reload of the asm operand and
-  the dbr fill of the `ret == 1 && (storage == 1 || storage == 2)` test it disturbs. `"g"` is the same, `"+X"` and
-  `"r"`/`"+r"` uses anywhere don't flip it.
-  Retry (unpark-pss-b17): without the `"X"` asm, `storage == 1 | storage == 2`, a split `ret == 1` test,
-  `3 >= storage`, `1 != storage`, `storage - 1 <= 1` and swapped `||` operands are all 27 aligned lines; the asm
-  before the unknown-storage `else` is 9; the flag sweep changes nothing.
-  Retry (unpark-pss-b18): the b6 draft without its `"X"` asm is 27 aligned lines against 3.
-  Retry (unpark-pss-b19): `storage` renamed as a parameter and copied at the top or after the locals is 23-41.
-  sSMS_DevPropSet (08091010) is `void` in its unit but ends in a sibcall, so the `int` here is right.
-  Retry (unpark-pss-b25): without the asm, the storage-dependent property block as a `static __inline__` taking
-  `storage` (78), a copy `st = storage` for it (41) and `e` declared first (27) do not flip the allocation.
-  Retry (unpark-pss-b26): a one-asm-use sweep of `storage` puts the missing reference at the head of the last `if (ret
-  == 1)` block: an `"X"` use there is 1 aligned line (the `mov #100,r0` address reload, out/wip/unpark-pss-b26/
-  sSMS_CreateDevice_X.c), `"r"` 2. Natural forms there flip the allocation but keep a test cse cannot fold: `(ret ==
-  1) & (storage <= 3)`, `ret == 1 && storage < 4` or `!= 4` (10, `_bitand.c`); `storage <= 3 && ret == 1` 11. Moving
-  the switch-state block after the `storage <= 3` if/else (32), `!(storage > 3)` (27) and `storage != 1 && ret == 1`
-  (32) do not.
-  Retry (unpark-pss-b27): the `.lreg`/`.greg` dumps show three pseudos for r12/r13: `storage` (7 refs over 91
-  insns, 0.154), the `&storageStr` base (4/60, 0.133) and `e` (3/26, 0.115); the original spills `storage`, so it
-  ranks last. The `"X"` use works by stretching `storage` to 125 insns (regmove can no longer fold the range test's
-  `storage - 1` into it). A fifth `e` reference instead pushes the `&storageStr` base out (44); `__builtin_expect` on
-  the `e` test changes nothing (`-Os` frequencies are flat). One-use sweeps of `e`, `ret` and `sw` stay at 27.
 - sppcrd_write (081e0088, C in out/wip/pss-high13): 252 halfwords. The original keeps more separate `ret = -1` tails:
   the switch range check and the case 9/case 1 `f12 > 1` arms each load -1 and branch to their own store, and the crdser
   call arms don't share one `jsr` tail. The counters are also rotated (`found` r9, `i` r10, offset r11; ours r10, r9,
@@ -1263,6 +1236,11 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   `jsr`s for disconnect and flowOn (only linkConnect and sniff share one), where ours shares one argument/`jsr` tail
   among flowOn, linkConnect and sniff; `ret` is spilled (`@r14`) in both. The flag sweep (21 `-f` flags and path
   lengths 1-10) changes nothing.
+  Retry (unpark-pss-b31, out/wip/unpark-pss-b31/sppcrd_write.c, 39): the `ret = -1` stores rotate over r0-r3 in
+  both and decide which arms crossjump (the original's flowOn arm stores through r1, the shared linkConnect/sniff
+  tail through r3). A sweep of the `"=z"` r0 dummy (r1-r3) and asm uses of `ret`, `found` and `slot` before every
+  statement gives 39 at best (`__asm__ ("" : : "r" (ret));` before case 1's ctlOff call); the dummy before the
+  `return` alone is 56.
 - obsrv_event (0820f0f4, the OBEX server event handler, C in out/wip/btprof, 864 of 852 halfwords, ~270
   register-exact ops off): the outer switch on `ev->type`, its case order (2, 4, 9, 10, 11, 12, 14, 3, 5) and the
   inner switches match. `p` is a local because `obsrv_destroy(&p)` takes its address. Uses its own `struct obsrv_e`
@@ -1275,6 +1253,8 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   lines at best (`max-cse-path-length=6`), no structural change.
   Retry (unpark-pss-b28, out/wip/unpark-pss-b28/obsrv_event.c): obsrv_close is `void` in its two matched callers; the
   draft's `int` declaration made it 200 aligned lines, `void` 189. `int` callback types change nothing.
+  Retry (unpark-pss-b31, out/wip/unpark-pss-b31/obsrv_event.c): the jump table puts the body after case 2 at `ev->type
+  == 5` and the last one at 4; the draft had the two labels swapped. Fixed, still 189.
 - sml_SetCredData (080d84d8, C in out/wip/pss-mid16 as a tail for `sml_auth.c`, ~49 ops): the basic-auth arm returns
   through r1 (`ret` copied to r0 at one exit) while the md5 and plain arms set r0 directly, and keeps the malloc
   result in r0 for `out.data`. A `ret` variable, a static (inline) helper for the basic arm and store orders tried.
@@ -1303,6 +1283,7 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   and call usage match (smlt_Notify's three arguments keep its copy apart).
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b25): `--param min-crossjump-insns` does not exist in 3.4.
+  Retry (unpark-pss-b31): `int`/`char *` returns for obex_srvSendDone (7) or smlt_Next (5) keep the merged tail.
 - Psc_Process (0818778c, C in out/wip/pss-psc and out/wip/pss-park1): one block of 6 instructions, the rest of the 2.2 KB matches. Five
   inlined phases (HandleReq, ReadFrame with HandleLine/FindUrc/HandleInfo, Poll, Sequence with NextPhase). Before
   the URC loop the original computes `&handler` straight into r10 (`mov.w 0x2e8,r10; add r14,r10`) and loads the

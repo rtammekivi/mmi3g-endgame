@@ -251,6 +251,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   sweep of one asm use over every statement shows where the missing reference is. An arm with a nested optional
   call, `else { if (i != last) f(); a = 2; b = 0; }`, written as two arms, `else if (i != last) { f(); a = 2; b =
   0; } else { a = 2; b = 0; }`, adds it (sDeviceData_CalcStorageInfoAndServiceType).
+  The use of a variable that ends up spilled to a slot past `@(60,r14)` costs a `mov #off,r0` address reload,
+  even with an `"X"` constraint. `__asm__ ("" : : "X" (v == 1));` keeps the reference and the longer live range
+  but emits nothing (sSMS_CreateDevice, 1 to 0).
 - **A `ret` spilled where ours keeps a callee-saved register**: look for a value the original keeps in a callee-saved
   register over the same calls and give it a variable. `room = 0x200 - rawlen;` recomputed in a branch (ours
   tested `0x200 - rawlen` inline) took the register and spilled `ret` to the original's slot (PDI_ParseLines).
