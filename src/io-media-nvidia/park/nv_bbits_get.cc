@@ -1,5 +1,6 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-extern const unsigned gv_mask[] __asm__("d_082bec08");
+enum gv_maskv { gv_mask_max = 0xffffffffu };
+extern const gv_maskv gv_mask[] __asm__("d_082bec08");
 
 struct gv_bbits {
     const unsigned char *buf;
@@ -26,18 +27,28 @@ unsigned gv_bbits::get(unsigned n)
         left = 8;
         bytepos++;
     }
+    unsigned v;
     if (__builtin_expect(n <= (unsigned)left, 1)) {
-        left -= n;
-        return (buf[bytepos] >> left) & gv_mask[n];
+        int l = left - n;
+        v = (buf[bytepos] >> l) & gv_mask[n];
+        left = l;
+    } else {
+        v = buf[bytepos++] & gv_mask[left];
+        unsigned r = n - left;
+        v <<= r;
+        unsigned q = r;
+        if (r > 8) {
+            unsigned w = 8;
+            do {
+                unsigned t = q - 8;
+                unsigned c = buf[bytepos++];
+                v |= c << t;
+                q = t;
+            } while (q > w);
+            r = q;
+        }
+        left = 8 - r;
+        v |= buf[bytepos] >> left;
     }
-    unsigned v = buf[bytepos++] & gv_mask[left];
-    register unsigned r __asm__("r8") = n - left;
-    v <<= r;
-    unsigned w = 8;
-    ; goto mt1; for (;;) { v |= buf[bytepos++] << (r - 8);   r -= 8; mt1: if (!( r > w)) break; }
-    left = 8 - r;
-    __asm__ volatile ("" : : "r" (left));
-    v |= buf[bytepos] >> left;
-    __asm__ volatile ("" : : "r" (v));
     return v;
 }
