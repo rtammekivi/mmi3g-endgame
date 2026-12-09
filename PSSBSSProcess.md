@@ -223,9 +223,15 @@ DmlMgr_..._SysCallRegisterDmlServiceCB 45 to 42 (the vendor-table helper `unsign
 180 (aligned 73 to 75); btlink_devctl's write helper as `unsigned char` is raw 101 but aligned 37 (and wrong for its
 -1). A one-flag sweep (including `--param max-crossjump-edges=5`) over bt_l2chCfg, bt_hciReqFind, sdp_deCheck,
 Sermux_Receive, SIMClient_callback, sDmlMgr_IdentifyDevice, Base64_Encode, bt_muxTxNext and
-sPhonebook_DAPhonebookEntry_EvntCB moved none of them. No draft exists for sDataAccess_Common_RespCB,
-ObjectAccessCore_DevGroup_Add, fbusl2cTransport_Close, sPhone_GetWriteError, the AT parser, sNetAccess_WriteCallback
-and GPhoneLoader_Poll.
+sPhonebook_DAPhonebookEntry_EvntCB moved none of them. No draft existed for sDataAccess_Common_RespCB, sNetAccess_WriteCallback and
+GPhoneLoader_Poll (round a20 drafted the last).
+
+Round a20 (out/wip/unpark-pss-a20) swept every flag pair over the drafts of this list on top of each draft's best
+flags. No match; aligned-line gains: bt_muxSend 99 to 89 (`-fno-delete-null-pointer-checks -fno-cse-follow-jumps
+-fno-cse-skip-blocks`), VCard_ProcessThread 110 to 77 (`-fno-if-conversion --param max-cse-path-length=4`),
+sdp_reqValid 73 to 60 (`-fno-delete-null-pointer-checks -fno-if-conversion`), DialUp_GetGPRSContext 161 to 137
+(`-fno-if-conversion --param max-crossjump-edges=5`), fbusTransport_Process 149 to 115, bt_hciReqFind 10 to 9;
+raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVCardCB 166 to 113.
 
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
@@ -302,6 +308,10 @@ and GPhoneLoader_Poll.
   at @4 directly where the original goes through `&sortId` (r12 = frame + 8) and still keeps GetSortId's `ret` in a
   register (the original spills it to @32 and reloads it). `sortId[1]`, a `noinline` GetSortId and the call in the
   `if` change nothing.
+  Round a20: a `sortId == 0` pointer test in the inlined GetSortId keeps `sortId` at @8 without `volatile`: 38
+  aligned; with `-fno-delete-null-pointer-checks --param max-cse-path-length=12` 25 (raw 316;
+  out/wip/unpark-pss-a20/PB_GcfMsgMgr_Call_GetPhonebookCB.c, test after the profile check). Left: the original keeps
+  `&sortId` in r12 for the JAPAN/CHINA/KOREA stores and spills `ret` to @32; ours puts `ret` in r12 (frame 32, not 36).
 - sPhonebook_DAPhonebookEntry_EvntCB (0805e5b8, C in out/wip/pss-low8): crossjump goes the other way; the original
   keeps the `m == 0` `ret = 1` block inline and the status==2 path jumps into it, ours the reverse. `goto`, nesting
   under `status != 2`, wrapping in `if (m != 0)` and `return 1` tried.
@@ -350,6 +360,11 @@ and GPhoneLoader_Poll.
   `for (;;)`, `while (1)`, `do while (1)`, `while (state != 99)`, `do while (0)`, a goto layout and the call inside a
   `while` condition do not give the out-of-line `return 3` block after the `bra`. Neither do a `fail: return 3;`
   label placed before the body (`goto start; fail: ...; start:`) nor a `switch (0)` case holding it (31-41).
+  Round a20 (out/wip/unpark-pss-a20/fbusl2cTransport_Close.c): it is a rotated loop. `ret = 3; while (({
+  FbusPhonet_Check(...); if (t->state <= 1) return ret; t->state = 2; _dss_io_close(t->fd) < 0; })) return ret;
+  return 0;` with `-fno-if-conversion` is one halfword off: ours annuls the `bf` where the original has `bf.s` with
+  `mov #0,r0` in its slot. Without `-fno-if-conversion`, and with `-fno-crossjumping` or `-fno-loop-optimize`, it is
+  laid out straight again.
 - fbusTransport_Process (080c2e68, draft out/wip/fbusTransport_Process.c; fbusl2cTransport_Process at 080c2008 is its
   sibling, not started): MsgQ_Get, a switch on the message type, then a switch on `state` (3..7) with the
   `GPhoneTimer_Pending(x6c)` timeout tail shared by three paths. The inner `switch (state)` of message 2 needs
@@ -432,7 +447,8 @@ and GPhoneLoader_Poll.
   the main switch in block order and the NOK inversions is out/wip/unpark-pss-a8/sPhone_ProcessResponse.c (5280
   of 6626); it still needs the outer/inner split written as two functions. Annotated asm (`*.an`) is in
   out/wip/unpark-pss-a6.
-- sPhone_GetWriteError: named by an interrupted wave, but no draft exists in out/wip.
+- sPhone_GetWriteError: no symbol, string or asm function has this name. The unlisted asm function next to the
+  phone callbacks, 08135668 (about 0x9a4 bytes, the DIAG_* strings), is sPhone_GcfMsgMgr_Call_DiagExecuteCB.
 - sPhone_ReadPhonebookEntryCallback (081339e8, C in out/wip/pss-r4): the Edit callback's shape with a read arm in
   the cmd union (`type = 41`, book/first/last/entries/count). Frame and entry stores match with `respId` and the five
   lists declared first. Left: crossjumping keeps the InitList failure's `Err; err = 1` tail and sends the msg==0 and
@@ -594,6 +610,8 @@ and GPhoneLoader_Poll.
 - GPhoneLoader_Poll (08162d2c, 1148 bytes, C in out/wip): first drafts; the original frame (0x128) holds two
   128-byte trace buffers and address-taken `line`/`code` from an inlined ReadLine. Flat C gives 0x118, static inline
   helpers 0x144 with extra spills.
+  Round a20: out/wip/unpark-pss-a20/GPhoneLoader_Poll.c, ReadLine inlined after the matched GPhoneSrv_ReadLine, a
+  bitfield flag struct and the handler table at `d_083a0907+70061`: raw 498 of 554, aligned 117.
 - btlink_devctl (081d5550, C in out/wip/btlink_devctl.c): reshaped. Case 0 and case 1 are inline helpers whose
   results go to `ret` through one shared `mov r0,r9` (write(c, ptr, arg) with `ret = -1; if (r == 2) ret = n; else if
   (r == 11) ret = 0;`, pair(c, ptr) owning `a` with nested `if (c->f4 == 0)`, `if (e) {...} else {...; return ret;}`),
