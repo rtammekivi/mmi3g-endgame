@@ -2314,6 +2314,13 @@ A statement-swap sweep is the same for order: swap each pair of adjacent simple 
 flow), keep the best, repeat. Run over io-media-nvidia's 30-150 parked drafts it moved a third of them, some far
 (`nv_mc_luma.cc` 94 to 7 with `fx = mv[0] & 3` read before `ix`, `nv_h264_reflist_b_field.cc` 141 to 86): sched1
 breaks ties by insn order and cse numbers pseudos in it, so a draft written in Ghidra's order is often one swap off.
+A swap that crosses a call moves the call: objmatch masks pool relocations, so a halfword gain from swapping two
+calls can be a wrong call order. Check the order of call targets (pool words and vtable offsets per `jsr`) against
+the original before keeping one. Once the swaps settle, try the shapes they point at: in `nvma_bsurf_upload.cc` a
+swap sweep (200 to 109, `r = &rc` before the default rect's stores) left a parameter adjusted in place (`src +=
+...`) in the wrong callee-saved register; a new local for the adjusted pointer gave 11, flipping four `a * b`
+operands 2, and the subtrahend field read into an `int` first (`int ry = r->y0; ... (rc.y0 - ry)`, its load
+scheduled before the minuend's) matched.
 Retry the shapes a draft's notes rule out once a sweep has moved it: `nv_mc_luma.cc`'s last 7 (two spilled values in
 each other's frame slots) went with `int i, j;` declared at the top, which its notes had ruled out before the swap.
 - **A pool constant only the firmware bytes show**: where our object has a relocation in the pool, objmatch masks
