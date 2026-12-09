@@ -100,11 +100,11 @@ int nvma_rgb_surf_upload(nvma_surf *s, const nvma_rect *rect, unsigned int fourc
         if (r.x0 >= r.x1 || r.y0 >= r.y1)
             return 1;
     } else {
+        rect = &r;
         r.x0 = 0;
         r.y0 = 0;
         r.x1 = s->width;
         r.y1 = s->height;
-        rect = &r;
     }
     int bound = 0;
     if (dev->bound || s->bound) {
@@ -112,10 +112,13 @@ int nvma_rgb_surf_upload(nvma_surf *s, const nvma_rect *rect, unsigned int fourc
         st = dev->unbind(fifo, &s->hw);
     }
     switch (fourcc) {
-    case 0x41524742:
-        nvma_dev_copy(dev, s->mem.id, s->mem.addr + r.y0 * s->pitch + r.x0 * 4, s->pitch, (r.x1 - r.x0) * 4,
-                      r.y1 - r.y0, src + (r.y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4, pitch, 1);
+    case 0x41524742: {
+        short y0 = r.y0;
+        src += (y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4;
+        nvma_dev_copy(dev, s->mem.id, s->mem.addr + y0 * s->pitch + r.x0 * 4, s->pitch, (r.x1 - r.x0) * 4,
+                      r.y1 - y0, src, pitch, 1);
         break;
+    }
     default:
         nvma_error = 0x12d;
         ret = 0;
@@ -147,21 +150,23 @@ int nvma_rgb_surf_download(nvma_surf *s, const nvma_rect *rect, unsigned int fou
         if (r.x0 >= r.x1 || r.y0 >= r.y1)
             return 1;
     } else {
+        rect = &r;
         r.x0 = 0;
         r.y0 = 0;
         r.x1 = s->width;
         r.y1 = s->height;
-        rect = &r;
     }
     int bound = 0;
     if (dev->bound || s->bound) {
         bound = 1;
         st = dev->unbind(fifo, &s->hw);
     }
-    if (fourcc == 0x41524742)
-        nvma_dev_read(dev, s->mem.id, s->mem.addr + r.y0 * s->pitch + r.x0 * 4, s->pitch, (r.x1 - r.x0) * 4,
-                      r.y1 - r.y0, dst + (r.y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4, pitch);
-    else
+    if (fourcc == 0x41524742) {
+        short y0 = r.y0;
+        dst += (y0 - rect->y0) * pitch + (r.x0 - rect->x0) * 4;
+        nvma_dev_read(dev, s->mem.id, s->mem.addr + y0 * s->pitch + r.x0 * 4, s->pitch, (r.x1 - r.x0) * 4,
+                      r.y1 - y0, dst, pitch);
+    } else
         nvma_error = 0x12e;
     if (bound)
         dev->unbind_done(fifo, &s->hw, st);

@@ -2091,6 +2091,7 @@
 082209a0 src/io-media-nvidia/mp4_minf_media.cc
 08221140 src/io-media-nvidia/mp4_mdhd_atom.cc
 08221200 src/io-media-nvidia/mp4_mdhd_ops.cc
+082215a0 src/io-media-nvidia/mp4_mdhd_read.cc
 082218c0 src/io-media-nvidia/mp4_mdat_size.cc
 08221900 src/io-media-nvidia/mp4_mdat_finish.cc
 082219a0 src/io-media-nvidia/mp4_mdat_atom.c

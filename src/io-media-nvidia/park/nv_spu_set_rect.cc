@@ -25,10 +25,23 @@ struct FpmSpu {
     unsigned char c[8];
 };
 
+struct fpm_nibs {
+    unsigned n0 : 4;
+    unsigned n1 : 4;
+    unsigned n2 : 4;
+    unsigned n3 : 4;
+    unsigned n4 : 4;
+    unsigned n5 : 4;
+    unsigned n6 : 4;
+    unsigned n7 : 4;
+    fpm_nibs() {}
+    fpm_nibs(const fpm_nibs &o) { *(unsigned *)this = *(const unsigned *)&o; }
+};
+
 void fpm_spu_update(FpmSpu *s) __asm__("FUN_080e1b80");
 
-int fpm_set_rect(FpmSpu *s, unsigned start, unsigned end, int x, int y, int w, int h, unsigned *col) __asm__("FUN_08193b60");
-int fpm_set_rect(FpmSpu * const s, unsigned start, const unsigned end, int x, int y, int w, int h, unsigned * col)
+int fpm_set_rect(FpmSpu *s, unsigned start, unsigned end, int x, int y, int w, int h, fpm_nibs col) __asm__("FUN_08193b60");
+int fpm_set_rect(FpmSpu * const s, unsigned start, const unsigned end, int x, int y, int w, int h, fpm_nibs col)
 {
     fpm_lock l(s->mutex);
     s->start = start / 90;
@@ -37,14 +50,14 @@ int fpm_set_rect(FpmSpu * const s, unsigned start, const unsigned end, int x, in
     s->y = y;
     s->w = w;
     s->h = h;
-    s->c[0] = *col >> 12 & 15;
-    s->c[1] = *col >> 8 & 15;
-    s->c[2] = *col >> 4 & 15;
-    s->c[3] = *col & 15;
-    s->c[4] = *col >> 28;
-    s->c[5] = *col >> 24 & 15;
-    s->c[6] = *col >> 20 & 15;
-    s->c[7] = *col >> 16 & 15;
+    s->c[0] = col.n3;
+    s->c[1] = col.n2;
+    s->c[2] = col.n1;
+    s->c[3] = col.n0;
+    s->c[4] = col.n7;
+    s->c[5] = col.n6;
+    s->c[6] = col.n5;
+    s->c[7] = col.n4;
     s->x524 = 1;
     s->x528 = 1;
     fpm_spu_update(s);

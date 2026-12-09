@@ -1,4 +1,5 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-syms: __sdivsi3_i4=0x08045000 */
 struct gq_ctx {
     char pad[0x18f8];
     int width;

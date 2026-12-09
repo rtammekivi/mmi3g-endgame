@@ -49,6 +49,15 @@ template <class T> struct NvPtr {
             p->vt->release(p);
         }
     }
+    void drop()
+    {
+        T *p = m_pT;
+        if (p) {
+            typeof(p->vt) vt = p->vt;
+            m_pT = 0;
+            vt->release(p);
+        }
+    }
 };
 
 struct NvSink;
@@ -136,7 +145,7 @@ bool nv_mpa_src_process(NvMpaSrc *s)
             ret = true;
             goto out;
         }
-        s->ptr.release();
+        s->ptr.drop();
     }
     if (!s->synced) {
         while (s->xf4) {
