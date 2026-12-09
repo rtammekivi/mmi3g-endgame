@@ -2803,12 +2803,11 @@ ok:
                         case 0:
                             add = 1;
                             first = 1;
-                            if ((*tok)->grouplen < 2) {
-                                if (ctx->param[0] != 0)
-                                    StarRec_PAL_memset(ctx->param, 0, 0x40);
-                            } else if ((*tok)->grouplen < 0x40) {
-                                StarRec_PAL_strncpy(ctx->param, (*tok)->group, (*tok)->grouplen);
-                            }
+                            if ((*tok)->grouplen > 1) {
+                                if ((*tok)->grouplen < 0x40)
+                                    StarRec_PAL_strncpy(ctx->param, (*tok)->group, (*tok)->grouplen);
+                            } else if (ctx->param[0] != 0)
+                                StarRec_PAL_memset(ctx->param, 0, 0x40);
                             if (PDI_ParamValues(*tok, ctx->list, &ctx->state1380, &ctx->state1384) < 0) {
                                 stop = 1;
                                 ret = -2;
@@ -2823,12 +2822,11 @@ ok:
                             add = 1;
                             first = 1;
                             ctx->state1328 = node->prop;
-                            if (node->grouplen < 2) {
-                                if (ctx->param[0] != 0)
-                                    StarRec_PAL_memset(ctx->param, 0, 0x40);
-                            } else if (node->grouplen < 0x40) {
-                                StarRec_PAL_strncpy(ctx->param, node->group, node->grouplen);
-                            }
+                            if (node->grouplen > 1) {
+                                if (node->grouplen < 0x40)
+                                    StarRec_PAL_strncpy(ctx->param, node->group, node->grouplen);
+                            } else if (ctx->param[0] != 0)
+                                StarRec_PAL_memset(ctx->param, 0, 0x40);
                             if (PDI_ParamValues(*tok, ctx->list, &ctx->state1380, &ctx->state1384) < 0) {
                                 stop = 1;
                                 ret = -2;

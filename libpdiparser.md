@@ -259,6 +259,9 @@
   Now 3079: `PDI_Unescape` takes two unused parameters and the call passes `encoding` and `charset` (the
   original's stack arguments), and the property test before it is `if (prop != 6 && prop != 30 && prop != 16) if
   (prop != 15)` (`negc` for the first pair, branches for 16 and 15). The stack-argument calls now agree.
+  Now 3098: both `switch (ret)` arms that set `ctx->param` test `if (grouplen > 1) { if (grouplen < 0x40)
+  strncpy } else if (param[0] != 0) memset` (the original calls `strncpy` before `memset`). The 109 calls now
+  name the same callees in the same order as the original.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
