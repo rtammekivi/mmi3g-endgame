@@ -1123,14 +1123,6 @@ PreferredServiceOrder and does not parse yet.
   `int`, pointer, varargs and K&R prototypes for obex_srvSendDone, an `int` smlt_Next, an explicit `return` and
   `-fno-crossjumping` (309) all keep the cross-jump: both sibcalls are `jmp @r1` with one argument in r4, so their insns
   and call usage match (smlt_Notify's three arguments keep its copy apart).
-- oppsrv_event (08210220, C in out/wip/pss-high14 with its `oppsrv.h`): the original keeps `ev` in r4 and copies p
-  and ev to r11/r13 for case 7 (an inlined put helper) and to r5 for case 1; ours keeps ev in r8 for the whole
-  function (p in r9), so most of it is a register shift. Inline helpers for cases 1 and 7, (p, ev) and (p, sub, ev)
-  signatures, a local name pointer and the sub test outside the inline don't change it.
-  Retry (269 of 292): cse folds the inline's parameter copies back into the outer `p`/`ev` (make_regs_eqv keeps the
-  older pseudo canonical unless the copy outlives it), so ev crosses case 7's calls. A dead `ev = 0`/`p = 0` at the
-  end of the put helper, `p0`/`ev0` parameters copied into locals, a separate `p` copy in the connect helper and
-  `*const p` all compile identically; case 7 moved last in the switch is 266, and with `-fno-cse-follow-jumps` 244.
 - SMS_GcfMsgMgr_Call_GetPropertiesCB (08092614, C in out/wip/pss-mid20, sSMS_ReadTEStorages inlined, 27 ops): needs
   `if (ctx->m != 0) { m = ctx->m;` (avail test and GetControlMode on `m`, the rest on `ctx->m`), the storage test as
   `!= 3` with the TE arm second, `phoneResult != 1` before the success arm and `i++, p++` in the loop. Left: `ctx`

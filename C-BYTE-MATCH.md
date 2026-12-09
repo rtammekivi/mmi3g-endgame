@@ -517,6 +517,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   if (h == 0) ...; if (d == 0) ...` keeps the add, and block-scoped `int *d` per case lets each take the original's
   register (smlp_Write). Its argument loads after the request struct stores needed `int val` (not `void *`) in that
   struct and the `h->pending = 0` store, issued after the next field load, a `long` field.
+- **An inline's parameter copies used only after a join**: the original copies the outer `p`/`ev` into callee-saved
+  registers at an inline's top, keeps using the outer ones (still in `r4`) up to the first call and the copies
+  after a later join, where ours keeps the outer values in callee-saved registers for the whole function. cse
+  replaces a parameter copy by the older pseudo wherever its path reaches, and a path follows every single-use
+  label. `if (buf != 0 && f(buf) != 0) { free(buf); buf = 0; } if (buf == 0) ...` gets its `buf == 0` edge
+  threaded straight to the failure arm, so all labels are single-use and the path covers the whole inline; the
+  original's `bt` to the `tst` of `buf` means `-fno-thread-jumps` in the file's flags (oppsrv_event, the other
+  oppsrv functions match with it too). A case whose test uses the outer register and whose stores after the
+  `if`/`else` join use the `r4` argument copy is the same pattern: that case body is an inline taking `p`.
+  Pointers into the event the original builds before the first call (`ev + 12` in r12) are locals set at the
+  inline's top (`name = ev->name;`).
 - **Store run out of source order**: a run of independent zero stores that sched2 issues with some offsets first
   (`@(4,r2)`, `@(12,r2)` ahead of `@(0,r2)`) while the original keeps source order has an extra dependent on those
   stores: a later store at the same offset from the same register after `add #60,r2` looks like the same address,

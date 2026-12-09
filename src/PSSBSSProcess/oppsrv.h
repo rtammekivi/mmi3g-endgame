@@ -7,8 +7,10 @@ struct oppsrv_ev {
     unsigned int b;
 };
 
+struct oppsrv_oev;
+
 struct oppsrv {
-    void (*event)(void *ev);
+    void (*event)(struct oppsrv_oev *ev);
     char pad4[0x68 - 4];
     int (*cb)(struct oppsrv_ev *ev, void *ctx);
     void *ctx;
@@ -32,7 +34,8 @@ extern struct oppsrv_ops oppsrv_ops __asm__("d_083d30a8");
 int oppsrv_connectCb(void) __asm__("FUN_0821018a");
 int oppsrv_put(struct oppsrv *p, void *data, unsigned short len) __asm__("FUN_0821019c");
 int oppsrv_getCb(void) __asm__("FUN_08210210");
-void oppsrv_event(void *ev) __asm__("FUN_08210220");
+struct oppsrv_oev;
+void oppsrv_event(struct oppsrv_oev *ev) __asm__("FUN_08210220");
 int obex_srvListen(struct oppsrv *p, struct oppsrv_ops *ops) __asm__("FUN_08225888");
 int obex_srvAccept(struct oppsrv *p) __asm__("FUN_0822482c");
 int obex_srvRespond(struct oppsrv *p, int code) __asm__("FUN_08223570");

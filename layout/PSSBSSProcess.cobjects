@@ -5728,6 +5728,7 @@
 08210010 src/PSSBSSProcess/oppsrv_disconnect.c
 082100b4 src/PSSBSSProcess/oppsrv_refuse.c
 0821019c src/PSSBSSProcess/oppsrv_put.c
+08210220 src/PSSBSSProcess/oppsrv_event.c
 08210478 src/PSSBSSProcess/btraw_create.c
 08210594 src/PSSBSSProcess/btraw_destroy.c
 08210620 src/PSSBSSProcess/btraw_event.c
