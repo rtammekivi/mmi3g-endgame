@@ -926,6 +926,12 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
   Retry (unpark-pss-b6, out/wip/unpark-pss-b6/g_ddreg.c): a greedy search of barrier-free hard-register dummies
   (an uninitialised input or a def/use pair per statement, variable and register; r8/r11-r13; `sweep.py`/`greedy.py`
   there): 116 to 50 (r8 on `prefix` and `m`, r12 on `ret`, r13 on `events`), then flat.
+  Retry (unpark-pss-b14): a `-fno-if-conversion` file flag keeps `ret = 2` out of the prologue and `prefix` in r13
+  (93 raw, 26 aligned); `ret` then shares r11 with `events` and the m test becomes `bf.s`/`bra`. Adding
+  `-fno-rerun-cse-after-loop` gives `ret` r8, the `bt.s`/`mov #2,r8` slot and the original's `mov r1,rN` copy of
+  `&resp` (66 raw, 34 aligned), but the null-test error block moves to the end (crossjumped onto the init-failure
+  call instead of the reverse) and prefix/events/name shift one register. `||` tests give movt/or under every flag
+  set; a `pr = &resp` pointer, store and declaration orders and an early `return 2` change nothing or are worse.
 - SMS_PhoneSMSPeekDetail_Call (080956cc) and SMS_PhoneSMSReadDetail_Call (08095990), PeekDetail's C in
   out/wip/pss-mid4: with `int *const pResult` and `struct SMSEntry *const pSMSEntry` the entry copy and registers
   match; 55 halfwords from the resp stores on: the original stores `resp.entry` through `r12 = r14 + 96` (`mov
