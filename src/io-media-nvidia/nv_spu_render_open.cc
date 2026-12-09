@@ -120,7 +120,7 @@ ge_render *ge_render_open(void *a, void *b, char *lock1, char *lock2, char *x36,
     r->buf = ge_malloc(0xcfe4);
     if (!r->buf)
         goto fail;
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0;; ) {
         r->bufs[i] = ge_malloc(0x19500);
         if (!r->bufs[i]) {
             for (int j = 0; j < i; j++) {
@@ -130,6 +130,10 @@ ge_render *ge_render_open(void *a, void *b, char *lock1, char *lock2, char *x36,
             s->state = 5;
             return r;
         }
+        i++;
+        register int k __asm__ ("r5") = 7;
+        if (i > k)
+            break;
     }
     ge_render_reset(r);
     return r;

@@ -2144,7 +2144,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   using it.
   The direct fix is a hard register for the chain's own value, the one regrename then has to leave: a zero the
   original renames into r1 (ours r0, the first free) is `register int z __asm__("r0") = 0; *p = z;` with no asm
-  laundering, which starts the chain in r0 and lets regrename pick r1 (`nv_capture_stop.cc`). Pins to the target
+  laundering, which starts the chain in r0 and lets regrename pick r1 (`nv_capture_stop.cc`). A loop bound works
+  the same way: `for (;;) { ...; i++; register int k __asm__ ("r5") = 7; if (i > k) break; }` keeps `cmp/gt` and
+  `bf` while the `7` leaves r5 for r6 (`i <= k` or `i < k` in the `for` test swap the operands into `cmp/ge`;
+  io-media-nvidia `nv_spu_render_open.cc`). A constant argument pinned to its own argument register
+  (`register int op __asm__ ("r6") = 15; f(a, b, op, p);`) shifts the neighbouring picks too (park
+  `nv_minirm_gpio_set.cc`, 22 to 15). Pins to the target
   register itself or with an asm launder shift other chains. A masked temporary the original keeps in r0 (`and
   r4,r0; mov.b r0,@r15; mov r0,r4`) that ours renames to r1 matched as `register int t __asm__("r0"); t = c & -8;
   c = t; id = t;` together with an r0-pinned zero for the address-taken `char id` (`nv_pes_parse.cc`).
