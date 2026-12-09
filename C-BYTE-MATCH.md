@@ -2917,6 +2917,34 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   An asm use of a parameter in a cold `return 0` block raises its refs for global's priority without touching the
   hot path's schedule, where the same use in a hot arm reorders its loads (`nv_dvd_vattr.cc`, `mode` r11 against
   the `v_format` address r12).
+- **GCC 2.95 (QNX libimg in showScreen)**:
+  - An `extu.w` after the first terms of a pixel expression comes from HImode narrowing: the pixel is `uint16_t v`
+    and the expression one flat OR (`(v & 0xf800) >> 8 | (v & 0xe000) >> 13 | ... | 0xff000000`); parenthesised
+    groups reorder the ORs. No `extu.w` and masks in shared `mov.l` pool words mean a `uint32_t` pixel variable,
+    one for head, loop and tail alike.
+  - A 2×16-in-32 pair store is one flat OR with the second pixel's shifts folded (`(v2 & 0xf800) << 10`), not
+    `e(v1) | e(v2) << 16`, which computes the half and shifts it once.
+  - An OR with a constant that comes first in the original (`or r7,r3` before the shifted terms) needs a cast:
+    `(uint16_t)(v | 0x8000) | v << 5 | v << 10`.
+  - Counter arithmetic before the first body with no entry test (`add #-1`, body, `add #-1; cmp/eq #-1; bf`) is
+    `n--; ...; do { } while (n--);`. With a hoisted loop constant, `while (n--)` gives the same rotated shape
+    (test duplicated at the top); without one it jumps to the bottom test.
+  - A callee-saved register the original doesn't use, with otherwise equal code, can be a term that folds to zero
+    (`(v & 0xff) >> 16`): its hoisted constant still takes a register. Drop the dead term.
+  - A local stored to its stack slot once after a loop that keeps it in a register is `load_mems`: its address is
+    taken (`*(uint16_t *)&v = ...`).
+  - A rotate written on `uint16_t` becomes `swap.b`; the original's `shlr8; shll8; or` needs an `unsigned` value.
+  - Switch case bodies keep source order while the compare tree follows the sorted values, and jump optimisation
+    crossjumps identical `return f;` bodies between switches; an emulator over the getfunc
+    (`out/showScreen-work/gfemu.py`) gives the case → body map. It misses some compare trees: check every
+    function of the unit is reached.
+  - A value computed into one register and copied (`mov r2,r7; and r1,r7`) where ours operates in place:
+    `a & (a ^ b)` rather than `(a ^ b) & a` (img_decode_dflt_setup).
+  - `x = bpp; x *= n;` keeps the product in `x`'s register (`mul.l r1,r10; sts macl,r10`), where
+    `x = bpp * n` goes through a temporary.
+  - A call result reused across later loops that the original keeps out of their callee-saved register: give it
+    its own block-local (`unsigned index`), and `if (ok) { ... } else return index;` for the original's branch
+    direction (img_decode_dflt_choose_format).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
