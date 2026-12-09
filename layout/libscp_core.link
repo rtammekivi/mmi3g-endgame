@@ -284,10 +284,11 @@ object locked_op .text 00017948 000179c0
 object locked_free .text 000179c0 00017a38
 object tcpcom .text 00017a38 000180b4
 object memmgr .text 000180b4 0001887c
-object monitorsvc_filenamecmp .text 0001887c 0001890c .rodata 00043a3c 00043adc
+object monitorsvc_cmp .text 0001887c 000189a0 .rodata 00043a3c 00043b60
 object monitorsvc_setcomstatus .text 00018b84 00018c04 .rodata 00043d50 00043dc8
 object sssmonitor_gcftext .text 000191dc 00019240 .rodata 00044164 0004416c
 object sssmonitor_gethandle .text 0001ef2c 0001ef68
+object sssmonitor_receive .text 0001f12c 0001f1c0
 object sssmonitor_write .text 0001f8c0 0001f91c
 object msgqueue .text 0001fdd8 00020380
 object sam_run .text 00020ff0 0002104c
@@ -305,6 +306,7 @@ object membuf_readstr .text 00022fec 0002306c
 object scanner_seek .text 0002306c 00023174
 object holder_free .text 000230f0 00023144
 object hash_name16 .text 00023144 00023174
+object dynstring_namefmt .text 00023174 00023208 .rodata 000486dc 000486ec
 object index_next .text 00024ad0 00024b04
 object paco_storearray .text 00025144 00025194
 object paco_releasearray .text 0002539c 000253ec
