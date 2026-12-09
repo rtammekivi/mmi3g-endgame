@@ -1,8 +1,7 @@
 #include "vgi.h"
 #include "vg.h"
 
-extern void vgiParamQuery(VGIContext *ctx, VGHandle object, int type, int count, void *values, int isFloat)
-    __asm__("FUN_00027054");
+extern void vgiParamQuery(VGIContext *ctx, VGHandle object, int type, int count, void *values, int isFloat);
 
 static __inline__ int vgiTypeIs(int a, int b)
 {
