@@ -242,6 +242,7 @@
 0805e298 src/PSSBSSProcess/sPhonebook_SetEventDestination_SysCallCB.c
 0805e43c src/PSSBSSProcess/sPhonebook_PhoneSimState_EvntCB.c
 0805e520 src/PSSBSSProcess/sPhonebook_Startup_EvntCB.c
+0805e5b8 src/PSSBSSProcess/sPhonebook_DAPhonebookEntry_EvntCB.c
 0805e824 src/PSSBSSProcess/PB_PhoneDownloadPhonebook_Call.c
 0805e9a8 src/PSSBSSProcess/sPhonebook_PhonePhonebookEntry_EvntCB.c
 0805eb80 src/PSSBSSProcess/Phonebook_DAReadPhoneBook_Call.c

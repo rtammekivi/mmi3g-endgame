@@ -369,11 +369,6 @@ this list: no other is off. sDmlMgr_IdentifyDevice was not retried.
   Round a21, read from the original: `ret` starts at 5, `from = start - 1; to = end - 1;` swapped when `start >
   end`, `start` spills to @16 and `end` sits in r13, EUROPE stores through `@(8,r14)` from the `to` reload, and
   there is no `sortId == 0` test. Written that way it is worse (42 with the a20 flags, 110 with the `ret = 5` start).
-- sPhonebook_DAPhonebookEntry_EvntCB (0805e5b8, C in out/wip/pss-low8): crossjump goes the other way; the original
-  keeps the `m == 0` `ret = 1` block inline and the status==2 path jumps into it, ours the reverse. `goto`, nesting
-  under `status != 2`, wrapping in `if (m != 0)` and `return 1` tried.
-  Round a19: the rest of the chain nested under `else if (status != 2) { ... } else ret = 1;`, braces on both
-  arms, `2 == status` and a late `ret = 0` keep the crossjump direction (5-16 aligned); the flag sweep is worse.
 - sDmlMgr_IdentifyDevice (0804a190, C in out/wip/pss-low8): 18 halfwords; at the first loop's entry cse takes `ret`'s
   zero in r9 for the `cmp/hi`, so `a` gets r10 and `i` r12 (original r9/r11) and the svc/found stores swap. An inline
   helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried. Two blocks from a
