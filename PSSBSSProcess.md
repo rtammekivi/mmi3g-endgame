@@ -350,6 +350,11 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   Round a19: block-scoped counters for the support loop and the inner `k` loop (67 aligned) and
   `pb->numStorages > i` (21) are worse.
   Round a30: the Ghidra decompile has the draft's structure; not rewritten.
+  Round a33 (out/wip/unpark-pss-a33): `i` uninitialised and set from a pinned zero before the storage loop,
+  `{ register unsigned int z __asm__ ("r7") = 0; __asm__ ("" : "+r" (z)); i = z; }`, gives the original's index-form
+  store and r7 compare: 15 raw, 13 aligned (from 98/19). Left: the `mov #5` and `mov #3` blocks take r3/r7 where the
+  original uses r2/r1, and the found block's `i = 0` store uses the index form where the original has `mov #0,r7`
+  and the base form via the r3 address it keeps for the `@(8,r3)` load.
 - DeviceData_Init (0807a6b4, 0x1160 bytes, sDeviceData_GetConfigParams inlined; unfinished draft in
   out/wip/pss-r1c/DeviceData_Init.c: struct, externs and the inline up to PreferredServiceOrder written, not yet
   compiled). Shape of the rest, from the asm: it is Phonebook_Init's pattern with `calloc(1, 0x748)` instead of
