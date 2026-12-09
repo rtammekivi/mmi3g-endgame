@@ -14,6 +14,17 @@ VARIANTS = {"": FLAGS, "_nosib": FLAGS + " -fno-optimize-sibling-calls", "_nofp"
             "_nosib_nofp": FLAGS + " -fno-optimize-sibling-calls -fomit-frame-pointer"}
 
 
+NODELAY = False
+
+
+def use_nodelay():
+    global FLAGS, NODELAY
+    NODELAY = True
+    FLAGS = FLAGS.replace("-fdelayed-branch", "-fno-delayed-branch")
+    for k in VARIANTS:
+        VARIANTS[k] = VARIANTS[k].replace("-fdelayed-branch", "-fno-delayed-branch")
+
+
 def flags_for(kind):
     return VARIANTS[max((s for s in VARIANTS if kind.endswith(s)), key=len)]
 
@@ -168,8 +179,13 @@ class Lifter:
             if ins[k] == "rts" or ins[k].startswith(("jsr ", "jmp ")):
                 if k + 1 == len(ins) or ins[k + 1].startswith(("jsr", "jmp", "rts", "b")):
                     raise Bail()
-                ins[k], ins[k + 1] = ins[k + 1], ins[k]
-                k += 1
+                if NODELAY:
+                    if ins[k + 1] != "nop":
+                        raise Bail()
+                    del ins[k + 1]
+                else:
+                    ins[k], ins[k + 1] = ins[k + 1], ins[k]
+                    k += 1
             k += 1
         body = []
         for i in ins:
@@ -375,7 +391,10 @@ def main():
     ap.add_argument("--as", dest="asm_bin", required=True)
     ap.add_argument("--objdump", default="sh4-unknown-linux-gnu-objdump")
     ap.add_argument("--misses", help="write the candidates that did not match here")
+    ap.add_argument("--nodelay", action="store_true", help="functions built with -fno-delayed-branch")
     args = ap.parse_args()
+    if args.nodelay:
+        use_nodelay()
     skip = set(open(args.exclude).read().split()) if args.exclude else set()
     for f in os.listdir(args.outdir):
         if f.endswith(".cc"):
