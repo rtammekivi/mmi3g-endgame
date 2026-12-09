@@ -1396,12 +1396,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   inline as `(s->off[i] / 2) & 1` and `(short)(s->off[i] / 2) >> 1` so they reload after each store. Left in asm:
   `FUN_0815d020`, `FUN_0815db60` (large), `FUN_0815d560`, `FUN_0815d860`, `FUN_0815e100` (`braf` jump tables with case
   code in the .S data).
-- Parked in `park/`: `FUN_0815c120` (`nv_rm_map_region.cc`: offset high word in r11), `FUN_0815cac0`
+- Parked in `park/`: `FUN_0815c120` (`nv_rm_map_region.cc`: offset high word in r11; the size as
+  one 64-bit expression gives 76, operand orders, a split size and a 32-bit difference none), `FUN_0815cac0`
   (`nv_rm_mmap.cc`: one more callee-saved register and preloaded call addresses; `nv_rm_map_add.cc` took `long`
   `start`/`end` fields for its store interleave), `FUN_0815cdc0`
   (`nvma_tv_mode_fit.cc`: `m` in r6), `FUN_0815e600` (`nvma_vmix_hw_init.cc`: store schedule around the kick),
   `FUN_0815e880`/`FUN_0815ea00` (`nvma_ring_wait.cc`: swapped callee-saved registers; hoisted loads and out-of-line
-  loop).
+  loop. Reserve: the cached end reloaded after the buffer store, as Ghidra shows it, gives 59, `n`/0x2fc stay
+  swapped in r9/r10; wait_fence: `while`, `for (;;)` and a local `f` give 44-56, the original hoists 0x33c and the
+  ops pointer above the first test).
 
 ## NvThreadingQnx (0x8162ec0 on)
 - 0x816a020-0x816d9e0: CNvSpy debug server (proxy, server-thread command handlers, socket I/O, message queue) and
@@ -1512,7 +1515,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `*(void **)&obj = vptr` for store order; the buffered read needs `__builtin_expect` on the `count == 0` half of the EOF
   test. Parked in `park/`: `FUN_081711a0` with hidden GetPos/GetSize
   (`nv_file_seek.cc`: branch order matches with `__builtin_expect(old > f->pos, 0)`, but the original adds into the
-  incoming r5:r6 offset while ours copies it).
+  incoming r5:r6 offset while ours copies it; a plain `if (f->fd == -1)` puts the error return out of line as in the
+  original but scores 66, ours holding `old` in r6:r7 against the original's r7:r8; `+= off`, `off + old` and an
+  if-chain for the switch don't move it).
 
 ## Marshal strings, refcounted buffers, GUID and AES (0x817e640 on)
 
@@ -2003,7 +2008,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `nv_h264_decode_c_refcopy.cc` (`FUN_081e7ea0`, 66 of 96: an `rp = &mb->ref[list]` pointer and dropping
   `-fno-schedule-insns2` gave 74 to 66. The original copies `d` to r2 at entry, keeps `mb` in r8 and `list` in r9
   (ours swaps them) and shares one `list << 2` register between both `ref` arms and the `poc0` store base, its
-  field arm reading `list` from r6; cond/store order variants, an inline `ref` helper and the flags don't help). The 21 large decode functions are left in asm.
+  field arm reading `list` from r6; cond/store order variants, an inline `ref` helper and the flags don't help;
+  per-arm `mb->ref[list]` 70, a ternary 69, `gr_ctx *const d` 77). The 21 large decode functions are left in asm.
 - Parked `park/nv_h264_decode_c_mb.cc` (`FUN_081e6c40`, per-macroblock setup called from `nv_h264_decode_c_mbs.cc`:
   QP and chroma QP, scaling lists, plane pointers, intra modes, motion per partition into 104-byte blocks at
   +0x5c0, then the reference plane pointers per list): a structural draft, 1407 of 1744 halfwords; size, flow and
@@ -2582,7 +2588,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (a member struct's `d()` gives two), the cache-get failure test is `__builtin_expect(..., 1)`, and C1 stores the
   virtual base `INvDirectory`'s own vptr (0x82bef78). With the destructor in the same file D2 matches too, but
   D1/D0 store the main vptr before the virtual base's (the original the other way round).
-- Parked in `park/`: `nv_bits_get.cc` (0x8231480, 32 of 80: `cur` vs mask load order and the `bits`/`cur` registers; the refill reads `p[0] << 24 | ... | p[3]` off a local `p`, then `ptr = p + 4`), `nv_bbits_get.cc` (0x82318a0: `left` reload, 4 bytes shorter). The pthread/mutex, catch-block,
+- Parked in `park/`: `nv_bits_get.cc` (0x8231480, 32 of 80: `cur` vs mask load order and the `bits`/`cur` registers; the refill reads `p[0] << 24 | ... | p[3]` off a local `p`, then `ptr = p + 4`), `nv_bbits_get.cc` (0x82318a0: `left` reload, 4 bytes shorter; the loop as `r -= 8; v |= b << r` gives the same
+  code, reusing `n` for `r` 58). The pthread/mutex, catch-block,
   NvRefCountImpl and VTT ctor functions (SjLj) are left in asm.
 
 ## Connection and UTF-16 string wrappers (0x8232000 on)
@@ -2592,7 +2599,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `d_083807e8` and `_Rep::_M_destroy` to `FUN_08063618` through explicit specializations plus `.set`, so no
   `.gnu.linkonce.b` copy is emitted.
 - Parked in `park/`: `nv_conn_link_call.cc` (call 0x8232c20 with
-  `-finline-functions`: `err` in r11 vs r0), `nv_ustr_lookup_vec.cc` (0x8238aa0, 167 of 752:
+  `-finline-functions`: `err` in r11 vs r0; appended to `nv_conn_link.cc` with that flag the other three stay
+  identical and the call scores 205 of 256: the inlined send's failure path follows its test in the original and the
+  success path in ours), `nv_ustr_lookup_vec.cc` (0x8238aa0, 167 of 752:
   all three parameters `T *const` fix the prologue store order; left, the inlined string destructor after the
   `gx_fallback` return renames one step up from its first chain on (the `__gthread_active_p` flag in r6/r7/r11
   where the original has r5/r6/r7), every earlier pick matching, and `void`/`int` callee returns don't help).
@@ -2792,7 +2801,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   it gets the `-1` call-site store, the entry getter `throw()`, the file's `void seek(long long)`; the original
   keeps a second copy of `&seg` in its own slot (B+32) for the clear and the `malloc` store, which a local, an
   inline `clear()` or `seg.` accesses don't give),
-  `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5). 22 SjLj
+  `nv_seg_range.cc` (`FUN_081fe660`: `n` in r3 vs r5; the original loads the `0x8000000a` result into r0 before the
+  first test; separate if-returns 65, a shared `goto fail` 49). 22 SjLj
   functions are left in asm.
 - The IFO/BUP loaders 0x81fee40..0x81ffb20 load a file named by `FUN_0825ac00`/`FUN_0825acc0` (28-byte name object,
   `str()` is `FUN_0825ad80`) in `try`/`catch (int e) { ret = e; }`; `nv_navctx_sappt_load.cc` (0x81ff9c0) retries
