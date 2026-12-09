@@ -794,18 +794,15 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   function or block scope don't fix it.
   Retry: `nothrow` on the earlier callees and the flag sweep don't change it.
   Asm-block search: a `fail` occupy and an r1-pinned `l` block take 50 to 34, 4 rounds to 26 lines, no match.
-- bt_l2chEvent (08228bd8, C in out/wip/btcore, 196 of 490 halfwords, 53 aligned lines): the L2CAP channel state
-  machine, `switch (ev)` with cases 16/17, 21, 1, 6, 22 in that order and `switch (c->st)` as default. The
-  wait-for-connect-response state is a static inline (the original's `c` copy in r8) with one `bt_l2chClose(c,
-  reason)` for its failures (`short reason`), and the closing state tests `((c->flags >> 13) ^ 1) & 1` (the original's
-  `xor #1`). The three outer closes share one `close: bt_l2chClose(c, why)` reached by `goto` (the original's `mov
-  r9,r4` close tail), `c->lnk` goes through a block local, and `n = ev.n; if (n == 0) n = 1;` for case 6. Left: sibcall
-  tails crossjump differently (the original keeps separate epilogues for `bt_l2confReqSend` and `bt_l2chCfg`), case
-  6's `n == 0` path (the original branches to the shared `mov #1,r5`), and the le16 error reason is `exts.w` where the
-  original has `extu.w r0,r0` then `extu.w r0,r5` (unsigned/int/char `reason` and `(unsigned short)` casts move it to
-  r5 or don't change it). Callee return types (void/int/char), if/else and `?:` forms of `ev.n` don't fix them.
-  Retry: the asm-block search on `c`/`ev`/`r`/`why` gets 179, but its best block (an asm after case 5's
-  `bt_l2chCfg(c, 4)`) turns the original's sibcall into a call, so it only points at the case 5/6 region.
+- bt_l2chEvent (08228bd8, 1 of 504 halfwords; out/wip/unpark-pss-a26/bt_l2chEvent.c is bt_l2confSend.c with it
+  appended): the L2CAP channel state machine, `switch (ev)` (16/17, 21, 1, 6, 22) with `switch (c->st)` as default.
+  It needs the same unit as bt_l2confReqSend and bt_l2chCfg (their inferred nothrow keeps the sibcall tails apart),
+  the shared `close: bt_l2chClose(c, why);` after the outer switch at the end of the function, and case 6's
+  `if (ev.n == 0) bt_l2chClose(c, 1); else bt_l2chClose(c, ev.n);`. The connect-wait state is a static inline with
+  `short reason`. Left: its le16 reason `(le16_get(..) | 0x40)` is `exts.w r0,r0` where the original has `extu.w
+  r0,r0`. The join keeps `extu.w r0,r5` only for a sign-promoted `reason`. Unsigned/int `reason`, casts, `& 0xffff`,
+  an `unsigned short` temporary and an inline wrapper with each parameter type all drop that join `extu.w` or keep
+  the `exts.w`.
 - sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
   interpreter. Decoded: `m->rxBuf`/`rxLen` (0x100/0x108) cleared, `timeout = 10000`, the line buffer is a 50-byte
   local whose address and size go into `m` (0x10c/0x110), GCFStrArray_Init of the ABORT list and TimerInit(`&c->timer`,
