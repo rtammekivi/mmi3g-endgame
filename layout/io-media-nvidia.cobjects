@@ -2237,6 +2237,7 @@
 08250160 src/io-media-nvidia/nv_vp1_dtor.cc
 08250b80 src/io-media-nvidia/nv_vp1_dec_b.cc
 082514a0 src/io-media-nvidia/nv_vp1_flush.cc
+082515e0 src/io-media-nvidia/nv_vp1_get.cc
 08252240 src/io-media-nvidia/nv_vp1_set.cc
 082523e0 src/io-media-nvidia/nv_gdc_new.cc .gcc_except_table=0837efb8
 082524c0 src/io-media-nvidia/nv_ddsp_c_ctor.cc .gcc_except_table=0837efbe

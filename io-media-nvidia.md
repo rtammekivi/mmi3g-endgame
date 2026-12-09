@@ -13,7 +13,7 @@ than the entries below: `nv_ts_open.cc` 83, `nv_rm_mmap.cc` 95, `nv_file_stream.
 flag sweep after it moved none of the first four. h4 ran the greedy laundering sweep (to convergence) and a
 `volatile`-parameter sweep over the high-range drafts, then laundering of each parameter at entry and a round
 that drops one added asm line or adds/drops one `__builtin_expect` (both alternated with the greedy sweep):
-`nv_vp1_get.cc` 82, `nvma_rgb_surf_io.cc` 87/78, `nv_ps_stream_mpeg1_header.cc` 165, `nv_h264_cabac_cbf_cac.cc` 152,
+`nvma_rgb_surf_io.cc` 87/78, `nv_ps_stream_mpeg1_header.cc` 165, `nv_h264_cabac_cbf_cac.cc` 152,
 `nv_fs_file_seek.cc` 143, `nvrm_control.cc` 258/183, `nv_nav_spu.cc` 109, `nvma_subpic_upload.cc` 100,
 `nv_h264_cabac_cbf_luma.cc` 187, `nv_h264_mb_motion.cc` 167, `nv_ts_packet_parse.cc` 232, `nv_h264_nbr_c.cc` 348,
 `nv_netdir_enum.cc` 373, `nv_ps_src_put.cc` 385, `nv_mpa_src_probe.cc` 400, `nv_h264dec_pool_alloc.cc` 413,
@@ -2543,7 +2543,9 @@ layout, not stores on the other side of a call.
 - `CNvH264PredVP1DXVA2` (vtable 0x82bf908) and `CNvH264PredVP1` (0x82bf9ac) derive from `ddsp_i`. A declared but
   undefined `virtual void key()` keeps the vtables and the inline `ddsp_i` dtor from being emitted. Cross-jumping a
   shared call site needed `ref = 0;` before the call. `decode` (`nv_vp1_dxva2_decode.cc`) needs its first stack
-  argument `const int x`, or the stack argument loads move ahead of the member stores.
+  argument `const int x`, or the stack argument loads move ahead of the member stores. `get` (`nv_vp1_get.cc`) takes
+  `nv_vp1_flush.cc`'s field types with the cmdbuf stores in its order after `b.idx`, `rc = 0` in an `else` arm and
+  `r` laundered after the need/lim block.
 - Parked in `park/`: `nv_vp1_dxva2_end.cc` (0x824e0c0: 72-byte stack struct load/store interleave;
   the `int` stores block the `int` field loads, all-`long` fields over-free the schedule (27) and a 1024-combination
   int/long sweep of the used fields bottoms out at 21; b26: the struct as `int a[18]` or an `int[18]` local 26;
@@ -2554,13 +2556,7 @@ layout, not stores on the other side of a call.
   `c2, c3, c1`, put `c` in r7 like the original (local-alloc then has a fourth register live and `c` loses r3);
   left are the header's address registers and the ring updates after it; `long` ring fields, `c = p`
   placement, an `hd_hdr` overlay, the `ring[3]` order and every order of the `c1`/`c2`/`c3` declarations and
-  stores don't help), `nv_vp1_get.cc` (0x82515e0, 159: one extra saved register, ours keeps `this + idx * 36` live for the base load;
-  h3: `(char *)this + 12 + idx * 36` spellings, `unsigned idx` and an `avail` local (Ghidra's) don't help;
-  `*const`, `ring + idx`, the avail test and cmdbuf field orders don't help; h4, 91: `r` laundered after its
-  computation (stops the `this + idx * 36` cse, saved registers and frame match) and the failure test as
-  `__builtin_expect(!hd_ok(rc), 0)` (the original's success path falls through), 82 after the sweeps; left, `idx` and `avail`/`rc` swap
-  r10/r8 and ours loads a second zero for the `hist` stores where the original reuses `rc`'s register; the
-  need/lim declaration and assignment orders, a chained `hist` zeroing and `hist[i] = rc` don't help). Eight large spill-heavy functions are left in asm.
+  stores don't help). Eight large spill-heavy functions are left in asm.
 - `nv_vp1_dxva2_slice.cc` (0x824e820): the 0x360-byte slice record is a packed struct written through a
   `put16(unsigned char *, unsigned short)` helper, except the first `top` store, which is a plain packed field
   assignment; `o--; o->cnt++` for the repeat path and a separate `int i` per loop.

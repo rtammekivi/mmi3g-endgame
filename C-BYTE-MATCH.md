@@ -2234,6 +2234,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `this` behave the same: a hill-climb of single-line moves and swaps (a few rounds of n^2
   variants) moved one `s64` zero after the whole `s124` block, which no order within either block finds
   (`nv_gm_ctl_init.cc`, 22 to 0).
+- **Struct copy fields: types and order together**: a stack request filled field by field from a struct (`b.x =
+  r->x;` seven times) with loads and stores interleaved in the original needed both the matched sibling's pointer
+  types on two fields (type-based aliasing lets sched2 hoist those loads past the `int` stores) and the statement
+  order that gives regrename's picks (chains rename in reverse statement order from the oldest-tick pool, so the
+  order assigns the registers and the types then set the schedule). Single-line moves over the all-`int` struct
+  never changed the count; a joint sweep of orders and field types did (io-media-nvidia `nv_vp1_get.cc`, 19 to 0).
+- **A zero initialiser that cse reuses**: `int rc = 0; if (!x) { p->a = 0; ...; rc = f(); }` gives the zero a
+  register that cse takes for the arm's zero stores, and a later `~rc` test can't fold to `-1` on the skip path.
+  The original's arm storing through the register that its `tst` just proved zero, and a `mov #-1` on the other
+  path, is `rc = 0;` in an `else` arm (`nv_vp1_get.cc`: 50 to 21, and an r8/r10 swap of two values went with it).
 - **Reading a regrename pick (GCC 3.3 `-frename-registers`)**: `-dn` lists each block's chains; they are renamed in
   reverse order of closing, each to the lowest-numbered register with the smallest tick (a register renamed into
   gets the next tick; the first rename gets tick 0, like untouched registers), and a chain can't keep its own
