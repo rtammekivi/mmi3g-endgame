@@ -110,3 +110,15 @@ generated from the firmware file.
   sending `SCF_SERVICE_ERROR` through `FUN_000257c8`): the nested `svc == NULL` / `text == NULL` / `SendGCFResp != 0`
   form has the original's blocks; the original has `mov r4,r8` in the `bf.s` slot and `mov r12,r6` later, ours copies
   `r4` early and puts `mov r12,r6` in the slot.
+- `ISCommon_DeInit` (`0x32158`), `ISGcfGdm_DeInit` (`0x329b0`), `ISPrompter_DeInit` (`0x33b64`), `ISRecognizer_DeInit`
+  (`0x34874`), `ISSpm_DeInit` (`0x33274`): chain `pp == NULL`, `*pp == NULL`, `MutexWait(s->mutex)`, `sX_Reset(s)`,
+  `MutexDeInit(&s->mutex)`, each failure sending `X_DeInit(): ... failed.` through `CDispatcher_SendError2Router(s->disp, ...)`
+  with `ret = 1`, else `free(s); *pp = NULL`. The original loads `*pp` into `r4`, tests it and copies to `r8` after the
+  test (the mutex arg reads `r4`), ours loads straight into `r8`; `s = *pp` placement, `(*pp)->mutex` and a `&&` guard
+  did not change it (the `&&` form swaps `ret`/`pp` registers).
+- `FUN_0002d148` (`svc_setmode`): the zero stored to the stack local lands in `r1`, the original uses `r0`; the
+  `mov r4,r8` / `mov r6,r9` order differs.
+- `FUN_000376f4` (pool add waiter): pool and waiter registers are swapped (ours `r8`/`r9`, original `r9`/`r8`) and the
+  field store order differs.
+- `FUN_0002ccb0` / `FUN_0002cc00` (register update/set calling `FUN_000313f8`): the original keeps zero in `r11` for the
+  stack args and has `mov #1,r0` in the guard slot with zero in `r0` for the local; ours matches neither.
