@@ -1791,6 +1791,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   test, and an asm use of `t` in the `while` body (laid out before the test) keeps it canonical, so the copy lands
   in the loop-entry `bra` slot (`bra; mov r4,r8`, PSSBSSProcess fbusTransport_Close). An asm with a `"m"` operand is
   volatile and flushes cse's whole table, so frame addresses computed before it are recomputed after it.
+- **Argument constant loaded before the call address** (`mov.w 0x364,r1; mov.l f,r0; jsr @r0; add r1,r4` where
+  ours loads `f` first): sched2 ranks the address load one above the constant, since sh_adjust_cost takes a cycle
+  off an SImode load feeding a non-call and an argument's latency into a call is 0. Pass the address and the
+  argument's base through one asm, `int (*chk)(T *) = f; T *b = t; __asm__ ("" : "+r" (chk), "+r" (b));
+  chk(b->field);`: the address load then feeds a non-call too, and the `add` comes after the asm, so it still
+  fills the `jsr` slot (an asm on `chk` alone keeps the `add` before it and out of the slot; fbusTransport_Close).
 - **Loop pointer copied before its loop**: a typed pointer the original copies out of the parameter (`mov r4,r1`)
   ahead of a store loop, where ours coalesces it with the parameter, unmoved by local scope or indexed loops,
   takes the copy's register pinned: `register unsigned *q32 __asm__("r1");` (vgiPixelFill, both loop pointers in

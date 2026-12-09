@@ -1317,6 +1317,7 @@
 080c2688 src/PSSBSSProcess/fbusTransport_InitOps.c
 080c26cc src/PSSBSSProcess/fbusTransport_Deinit.c
 080c2778 src/PSSBSSProcess/fbusTransport_Open.c
+080c2820 src/PSSBSSProcess/fbusTransport_Close.c
 080c2878 src/PSSBSSProcess/fbusTransport_Request.c
 080c2a58 src/PSSBSSProcess/fbusTransport_Notify.c
 080c2d58 src/PSSBSSProcess/fbusTransport_Write.c

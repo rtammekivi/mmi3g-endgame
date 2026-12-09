@@ -384,29 +384,6 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   (`mov.w 0x154,r0`, `add #-36,r0`, `mov.w 0x12c,r0`) and `sysCallHdr` as `+124` then `@(28)`, which looks like
   addresses formed after expand (reload), not legitimized at expand into ours' shared 0xfc base. A block-local
   `inst`, direct `ctx->inst->opp` arguments, `may_alias`/`long` fields and a `volatile` opp don't change it.
-- fbusTransport_Close (080c2820, draft out/wip/unpark-pss-a22/fbusTransport_Close.c): the body of the matched
-  fbusl2cTransport_Close (`if (t != 0) { ret = 3; while (({ ... })) return ret; return 0; } return 4;`) at
-  0x58/0x364/0x8e0. Left: the original copies `t` into r8 in the `bra` slot after the null test (`bra; mov r4,r8`)
-  and loads 0x364 before the Check address; ours copies it in the prologue. The parameter's pseudo is the loop's
-  `t` in ours (cse2 makes the older `p` canonical for a `t = p` copy, so the copy goes); a block-local `t = p`, `for
-  (t = p; ...)`, an inline helper taking `t`, `void *` and the cse flags keep it in the prologue. A pinned `register
-  ... __asm__("r8")` copy or a `"+r"` laundered one moves it to the slot but breaks the loop body (25-31).
-  Round a23 (out/wip/unpark-pss-a23/fbusTransport_Close.c, 2 halfwords): `if (p != 0) { t = p; ret = 3; while
-  (({ ... })) { __asm__ ("" : : "r" (t)); return ret; } return 0; }`. The jump pass moves `t = p` into the
-  rotated loop test, and cse keeps `t` (not `p`) canonical only when `t` is used before that block starts: the
-  asm in the `while` body, laid out before the test, gives the original's `bra; mov r4,r8`. Left: the original
-  loads 0x364 (`mov.w`) before the Check address; sched2 ranks the call-address load 24 against 23 (an argument's
-  dependence on a call costs 0), so the original's address load had a dependence ours lacks. `void`/`char`/
-  `long long` returns of Check, the argument through `p`, a local function pointer or `ph` local, barriers
-  (they keep the `add` out of the `jsr` slot), asm uses at every statement and the one-flag sweep don't give it.
-  Round a24 (`-fsched-verbose=9`): the block before sched2 is `t = p`, `r1 = 0x364`, `r4 += r1`, `r0 = Check`,
-  `jsr`. The address load has priority 24 (pcload_si latency 3 into the call), the constant 23 (latency 3 less
-  sh_adjust_cost's 1 for an SImode load feeding a non-call, then the add's 0 into the call). A tie would go to the
-  constant, which has more dependents (4 against 2), so one more cycle on the constant's path or one less on the
-  address's is all that is missing; nothing after the call reaches the add (its other dependents are the `r1 = 1`
-  anti-dependence and the branch), so the original's extra dependence must sit on `r1`/`r4` before the call.
-  An asm that reads an r0-pinned dummy and passes the argument through (`"+r" (ph) : "r" (z)`) makes the address
-  load wait and gives the original's load order, but the asm then keeps the `add` out of the `jsr` slot (31).
 - fbusTransport_Process (080c2e68, draft out/wip/fbusTransport_Process.c; fbusl2cTransport_Process at 080c2008 is its
   sibling, not started): MsgQ_Get, a switch on the message type, then a switch on `state` (3..7) with the
   `GPhoneTimer_Pending(x6c)` timeout tail shared by three paths. The inner `switch (state)` of message 2 needs
