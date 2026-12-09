@@ -185,7 +185,7 @@ locals: raw 41 but aligned 29). NetAccess_Init, sPhone_ResponseCallback and sNet
 reached.
 
 Round a12 (drafts in out/wip/unpark-pss-a12, with psweep.py: a greedy pair-move sweep over every brace block, scored
-by aligned opcode lines). Gains: RcCtrl_GcfMsgMgr_Ctrl_ResetCB 7 to 3 aligned, DmlMgr_..._SysCallRegisterDmlServiceCB
+by aligned opcode lines). Gains: DmlMgr_..._SysCallRegisterDmlServiceCB
 47 to 45 (the syscall strcpy after `ret = 1`), SmsPdu_DecodeAddress 47 to 45 (`hi = b >> 4` after the first
 converter call), PCtrl_BssHfpRemoteFeaturesGet_Call 7 to 5 (`resp.pData` after `resp.pHfpResult`),
 RcssMsgReceive_AbProfileGetInfo 16 to 15 (`imsiL` advanced after the name strncpy), VCard_GcfMsgMgr_Call_RecvGetDataCB
@@ -395,11 +395,6 @@ and sNetAccess_UpdateThread.
   against the mask's 2 over 94), so the mask is rematerialised and every register after it shifts. 25 needs a local
   `lim = 25` set after `cutoff` (a plain constant is not hoisted); a `mask` local, an asm use of it (too strong:
   it outranks `acc`/`flags`), `%` for the limit, inline is*/toupper helpers and the loop/cse flags don't fix the mask.
-- RcCtrl_GcfMsgMgr_Ctrl_ResetCB (0811c670, C in out/wip/unpark-a; sRcCtrl_CtrlResetCallback.c calls it
-  sRcCtrl_ResetEvent): the original copies the parameter to r2 in the prologue for the first `rc->nRcData` test in the
-  closing==1 loop. The rewrite also places the -1 stores differently. Round a12 (3 aligned, `f9c.a = 0` after the
-  `f8c.b`/`f8c.a` stores): only the r2 copy is left; a `p = rc` copy for the tests holds `p` over the whole loop
-  (14), `do`/`while`, `goto` and `for (i = 0; ...)` loops are no closer.
 - RcCtrl_GcfMsgMgr_Event_ServiceConnectCB (0811c974, first draft in out/wip/unpark-a3, 6 halfwords short, 48
   opcode blocks off): a `do { mutex; switch (closing); switch (state) } while (state)` loop over 17 states, with
   sRcCtrl_GetServiceDataPtrByName and RcCtrl_CopyRcModel inlined. The local RcModel is copied from an all-zero

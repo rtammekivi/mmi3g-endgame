@@ -374,6 +374,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   An `__asm__ ("" : "=r" (k) : "0" (0xf0) : "r0")` gives the same registers, but the asm sits between the offset load
   and the `mov r8,r0` reload (its r0 clobber orders them), so sched2 issues the `& 1` constant first
   (VCard_GcfMsgMgr_Call_RecvAcceptCB).
+- **Parameter copied to a scratch register in the prologue**: `mov r4,r2` among the register saves, used once much
+  later (one arm's first loop test, `@(16,r2)`) while the rest of the function reads the parameter from r4 or its
+  spill slot, is a hard-register copy declared first, `register T *p __asm__ ("r2") = rc;`, used only in that test
+  (`if (i < p->n) do { ... } while (i < rc->n);`). Declared after `unsigned int i = 0;` the `mov #0` is issued first;
+  an ordinary `p = rc` copy is a pseudo held over the whole loop (RcCtrl_GcfMsgMgr_Ctrl_ResetCB).
 - **Register taken by a later pseudo**: when ours gives a long-lived pointer the register of a parameter that died earlier and the original gives it the next one, a short-lived local that conflicts with the pointer must take that register first: an asm use of the local raises it (`reg` in btmgr_disconnect). Then check case order: a shared `ret = 5` block falls in after a case only when that case's label comes first in the switch.
 - **Where an asm use goes**: an `__asm__` use added for register allocation is an insn sched2 sees, and it ends its
   cycle, so placed inside a block it can reorder the block's independent insns. The use counts the same anywhere in

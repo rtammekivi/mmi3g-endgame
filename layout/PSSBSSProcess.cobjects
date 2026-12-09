@@ -1885,6 +1885,7 @@
 0811c1a4 src/PSSBSSProcess/RcCtrl_GcfMsgMgr_Call_SendDataCB.c
 0811c2a8 src/PSSBSSProcess/RcCtrl_GcfMsgMgr_Event_DisconnectedCB.c
 0811c410 src/PSSBSSProcess/RcCtrl_GcfMsgMgr_Call_GetRcsCB.c
+0811c670 src/PSSBSSProcess/RcCtrl_GcfMsgMgr_Ctrl_ResetCB.c
 0811c7fc src/PSSBSSProcess/RcCtrl_GcfMsgMgr_Event_ConDisconSCOCB.c
 0811d090 src/PSSBSSProcess/RcCtrl_RcSwdl_Call.c
 0811d1dc src/PSSBSSProcess/sRcCtrl_RcSwdl_callDataComposeFunc.c
