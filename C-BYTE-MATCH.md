@@ -436,6 +436,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   userdata loads. The zero register that cse took from `ctx->error` lands in r2 once `ev.type = 3` comes first in
   the source (its constant occupies r1). The `r4 = &ev` / `r0 = m` argument moves came out in the original's order
   only with the callback declared `int (*)(...)`, its result unused (DataAccess_SCResponse_BssServiceWriteCB).
+- **Zero-filled local copied with `memcpy` from .rodata**: a `memcpy(local, d_xxx, N)` from an all-zero constant at
+  function entry is a struct with a `char` array initialised from a string, `struct { char s[96]; } m = {""};`
+  (a string is never "mostly zeros", so the constructor goes to the constant pool); `char m[96] = ""` is a byte
+  copy and a `memset` (sPCtrl_Connect).
+- **Two separate `mov #0` registers storing adjacent frame words** at entry are one 8-byte field (`long long`) set
+  to 0: the DImode move uses a register pair (bt_hciInitSeq's request struct).
 - **Check a crossjumped tail's callee**: a `bra` into another arm's call where ours shares the error tail means the
   call is that arm's function: the unhandled-service message goes through `CDispatcher_SendInfo2Router`, not
   `SendError2Router` (DataAccess_SCResponse_BssServiceWriteCB, pool word at the target).

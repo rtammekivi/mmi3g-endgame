@@ -282,6 +282,11 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
   result check tried.
   Asm-run sweep: 154 to 106.
   Flag/expect sweep: no change.
+  Round a15 (out/wip/unpark-pss-a15, 18 halfwords): the `m->mode` test and both InsertEvent calls are written out
+  in each arm (the original's pullStart arm branches into the pullComplete arm's copies), and one
+  `__asm__ volatile ("" : : "r" (e));` after `e->obj = obj;` gives e/ev their registers. Left: that asm is a
+  barrier, so the fill block schedules differently (the original computes `obj + 124` before the `e->obj` store
+  and loads `1` twice, ours once); the asm anywhere else, `"+r"` forms and `obj = e->obj = ...` are 32-97.
 - sDmlMgr_IdentifyDevice (0804a190, C in out/wip/pss-low8): 18 halfwords; at the first loop's entry cse takes `ret`'s
   zero in r9 for the `cmp/hi`, so `a` gets r10 and `i` r12 (original r9/r11) and the svc/found stores swap. An inline
   helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried. Two blocks from a
@@ -428,6 +433,9 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
 - sPCtrl_Connect (08141828, 3612 bytes, first draft out/wip/unpark-pss-a6/sPCtrl_Connect.c, 1902 vs 1806 halfwords): a 27-state
   machine re-entered through the mode check under the mutex each round; sPCtrl_GetServiceByName inlined. The
   errors of states 1-4 share one Error + PCtrlDump tail, the others one Error tail; ours is 96 halfwords long.
+  Round a15 (out/wip/unpark-pss-a15): `StarRec_PAL_memcpy` is FUN_08048e38 (the draft had the libc `memcpy`
+  slot), and `model` is `struct { char s[96]; } model = {""};`, which copies the 96 zero bytes at d_08337ad1
+  with `memcpy` like the original (`char model[96] = ""` is a byte store and `memset`).
 - sNetAccess_UpdateThread (0814c194, 7 halfwords, C in out/wip/pss-r4b): everything matches but the stores after
   the `msleep(1000)`: the original loads `remain`'s 32 into r0 with the spill base in r2 (state's 1 in r3), ours
   takes base r1 and values r2/r3, and sched2 then hoists the strlen address into r0. These are reload registers,
@@ -510,6 +518,9 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
   `? 1 : 0`, `!(== 0)`, `1 - (== 0)`, `> 0` give `negc`), the message fill order and the bitfield masks' order.
   Retry: `{ int t = changed == 0; n += 1 - t; }` gives `movt; sub` (fewer diffs, 276 raw) but not the original's
   `tst; subc; add #1`; `-(changed == 0) + 1` in a temporary gets the `subc` but moves `i` to r13.
+  Round a15 (out/wip/unpark-pss-a15, 201 raw halfwords from 402): the cleared line's name/text memsets are
+  `StarRec_PAL_memset` (FUN_08047174), the message line is copied with `StarRec_PAL_memcpy` (a struct assignment
+  becomes a `memcpy` libcall), and the first test is `d->lines[i].used != p->used`.
 - SmsPdu_DecodeAddress (0815a568, C in out/wip/smsat/SmsPdu_DecodeAddress.c, ~115 halfwords): the BCD digit loop; the
   original keeps the nibbles in frame slots (16-byte frame: pointer 4, loop counter 8, low nibble 12, high nibble 1),
   stores the low one into slot 0 only after the loop, reloads the converter address each iteration and indexes `out`
@@ -596,6 +607,13 @@ sPhone_ResponseCallback's Ghidra draft declares `int sPhone_ResetPeikerFrame()`,
   Asm-block search: a `step` use and a bare `0` use take 41 to 28, 4 rounds to 27 lines, no match: the shape is off.
   Round a14: the draft calls FUN_081e1ef8 as `bt_devInitAddr(bt_glob.f20f4)`, but that is the matched
   `int db_load(void)`; with it the draft is still 176 of 222 halfwords (the case 3 jump table differs).
+  Round a15 (out/wip/unpark-pss-a15, 121 halfwords, 105 with the old asm uses): the two entry zeros are one
+  `long long` field (`r.fc = 0` at 12..19 is a DImode store from a register pair), the call passes
+  `bt_glob.f20f4` in r4 (declare `int db_load()` unprototyped), and `bt_hciSend(op, len); return;` sits in case
+  7's success block under a `send:` label that the other cases `goto` (the original's send block follows case 7).
+  Left: case 8 addresses `f31`/`f30`/`cur` from a plain `bt_glob` register (`mov r8,r10; add #49,r8; add #64,r10`,
+  so r10 is saved) where ours loads `bt_glob + 49` from the pool (a `g = &bt_glob` pointer at block or function
+  scope folds the same), the prologue order, and cases 3/4 crossjumping into case 2's `bra; mov #0,r5`.
 - bt_muxTxNext (081f76a4, C in out/wip/pss-bt2, 84 of 198 halfwords): round-robin over the mux DLC list. The loop
   matches with the empty-queue test written in the `while` condition (`while (txq empty || !ready(m))`, threaded
   straight to the advance) and the rest of the readiness test as a static inline that returns a materialised flag
