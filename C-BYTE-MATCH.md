@@ -683,7 +683,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **One global store reached with different constants**: switch arms that end `bra L` with `mov #k,rN` in the slot, and `L` storing `rN` to a global, are one variable stored after the switch (`case 3: v = 1; break; ... } g = v;`). An early exit that gets the same `bra L; mov #0,rN` without a `mov #0` of its own jumps to the join's `v = 0` (dbr steals it into the slot): `case 4: if (idx != 0xff) { ... } v = 0; break;` (sppch_rfEvent).
 - **Array element address added in two steps**: `mov.l &arr[0],rN; add macl,rN; add #member,rN` where ours folds the member offset into one literal is a pointer to the element first: `ch = &sppch.ch[idx]; l = &ch->link;` (sppch_rfEvent).
 - **Cleanup paths sharing a tail**: crossjumping runs before sched2 and redirects the lower-numbered block into the higher one's matching tail, so the pre-schedule order of a path's last stores decides where it joins. A `bra` that skips fewer stores than the original's joins a host path whose store before the shared run differs from the original's: reorder the host (the latest path with that tail, found in the `-da` `.sched2` labels), not the jumper. A store through a cse'd address register (`@r12`) never matches one through a fresh `@r1`, so ending a path with it keeps the path out of every crossjump; one ending with `ret = 2` does the same but sorts that store last on ties (bt_stepDiscovery).
-- **Switch default landing on another path's `bra`**: an out-of-range `bt` for a `switch` default goes to the first later `bra` to the same label within 262 bytes (sh.c `split_branches`); a `bf; bra` pair means no such jump. Which path's jump it lands on follows from the crossjumps above (bt_stepDiscovery).
+- **Switch default landing on another path's `bra`** (and any far `bt`/`bf`): an out-of-range `bt` for a `switch` default goes to the first later `bra` to the same label within 262 bytes (sh.c `split_branches`); a `bf; bra` pair means no such jump. Which path's jump it lands on follows from the crossjumps above (bt_stepDiscovery).
+  The range is judged before dbr: every unfilled delay slot counts 2 bytes and every empty `__asm__` counts as one
+  2-byte insn, so a `bt`/`bf` that reaches its target in the original's final code can still be redirected in ours
+  through a later `bra` to the same label (the `bra` then gets a `block_branch_redirect` insn in front, which keeps
+  its slot from filling backwards). Removing a few pre-dbr bytes between the branch and its target fixes it with no
+  other change: drop asm uses there, and write a path that ends like a shared tail as a `goto` to that tail (its
+  final `bra; mov` slot is then a copy stolen from the tail, 4 bytes pre-dbr, instead of its own move, 6). Find the
+  margin by deleting a statement between the two: when the redirect goes away the rest is distance
+  (btlink_devctl: the write helper's `return -1` had to reach case 2's `ret = r` join past the pair helper).
 - **Switch arms left as full copies**: at `-Os` block reordering is off (`-fno-reorder-blocks` changes nothing), so arms sit in source order and only cfgcleanup's block merging moves them. Identical arms the original keeps as separate copies, each reloading the same values into a rotating set of registers, share a spilled pseudo: the reloads differ per copy, so crossjumping cannot merge them. Ours merges them while that value has a hard register (PDI_ParseLines). The rotation (`r7 r3 r0 r4 r1 r6 r2` for successive copies of a `mov #0` stored to the slot) is reload's spill-register round robin, so it identifies the spilled variable; the flags do not cause it.
 - **Sibcall tails of different callees**: a sibcall is `jmp @r1` with the address loaded by a separate insn, so
   flow2 crossjumps the epilogue and `jmp` of any two sibcalls with the same argument registers, whatever they
@@ -2583,6 +2591,11 @@ neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvm
   register not holding a live pseudo, and `allocate_reload_reg` walks them from `last_spill_reg`, which only fresh
   picks advance (inherited reloads don't). A reload register two steps off the original's is two fresh picks
   missing earlier in the function, not a register the insn could not use (PB_GcfMsgMgr_Call_GetStorageTypesCB).
+  Each missing pick is a dummy: the `"=z"` dummy (`{ register int z __asm__("r1"); __asm__ volatile ("" : "=z"
+  (z)); }`) adds one, and `__asm__ volatile ("" : "=r" (v));` on a spilled variable just before its next store
+  (`found = 0`) adds another and keeps the base inheritance the store sets up. Sweep the `"=z"` dummy over every
+  statement first, then try the `"=r"` one at the top of the block that is still off (GetStorageTypesCB: 11 to 5 to
+  0 with one `"=z"` at the loop top, one `"=z"` plus `"=r" (found)` at the top of the else arm).
 - **Slot sweeps for allocation-order misses**: put a marker after every statement and try, per slot, a run of N
   empty `__asm__ volatile ("")` (N in 1..19), a hard-register dummy set at one slot and used at a later one (every
   pair, each register), and an asm use or `"+r"` of each local. Each variant compiles in a tenth of a second, so a
