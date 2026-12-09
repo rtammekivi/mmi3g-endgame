@@ -2277,8 +2277,11 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   left values last to first; the angular modes build `unsigned char e[]` (left reversed, corner, top) and some
   write each tap sum right to left (`e[8] + 2 * e[7] + e[6]`).
 - Parked `park/nv_pred4_vertical_left4.cc` (0x8288320, vertical-left without the top right): the original shifts
-  every `>> 1` logically, which takes `unsigned` taps; left is the `d + 6` address register (r2 in the original,
-  r1 reused in ours). Ruled out: statement and chain orders (all 720 of the tail), tap types, `3 * t3`.
+  every `>> 1` logically, which takes `unsigned` taps. The `d[1][2] = d[3][1] = x` row as `unsigned v = x; d[3][1]
+  = v; d[1][2] = v;` gives the original's `d + 6` register (13 to 8; splitting any other row of the 729 combinations
+  doesn't help). Left: sched2 issues the `d + 13` address ahead of the row's value where the original interleaves it
+  after `2 * t3`; other spellings of the sum and an asm barrier don't move it. Ruled out before: statement and
+  chain orders (all 720 of the tail), tap types, `3 * t3`.
 - `nv_pred16.cc` is the 16x16 intra prediction switch and its modes but the plane (0x82884c0..0x8288760); a
   `dc = 128` variable gives the `mov.w` 128. `nv_pred16_plane.cc` clamps straight into `d[y][x]` through the
   `nv_clamp` helper and uses `x` for the gradient loop too (the pixel loop's `x` and row accumulator swap r3/r6
@@ -2545,7 +2548,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - A sub-struct base (`this + 0x33c`) that the original recomputes after a call where ours keeps it live from the
   entry: each failure site is its own `return fail(...)` rather than a shared `goto fail` (`nv_vplay_load.cc`).
 - Parked in `park/`: `nv_vplay_find.cc`
-  (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation). SjLj ctors and seven large functions are left in asm.
+  (`FUN_08207440`, 140) and `nv_vplay_span.cc` (`FUN_08209340`, 164) (path loop register allocation; the name
+  builders are `void` and the check takes three arguments, as their definitions). SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
   `return 0` comes after the `try`/`catch`. Inside the `try` g++ expands the cleanup before the result move and the
