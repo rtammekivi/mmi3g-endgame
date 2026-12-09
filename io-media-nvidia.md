@@ -1150,6 +1150,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   inline nvrm_find(id, dev)` returning the node or 0. The RM control senders `FUN_0815b5a0`/`FUN_0815b940` use the
   same shape but dispatch through `braf` tables with case code in the .S data; they and `FUN_08159c00`,
   `FUN_0815a4a0`, `FUN_0815b060` (large) stay in asm.
+- Parked, no draft: `FUN_0815b5a0` (0x815b5a0-0x815b940, 928 bytes) and `FUN_0815b940` (0x815b940-0x815bc20, 736
+  bytes, before `nvrm_client.cc`), RM control senders `(client, object, cmd, params)`: look the command's parameter
+  size up in a `{cmd, size}` table (`FUN_0815bd00` with "QUERY"/0x8374ec0 and "PROGRAM"/0x8374f32), fail with 5 above 0x3b8 bytes, find the client node in the list at 0x8382248 (2 when
+  missing), copy the parameters into a 0x3bc-byte message on a 0x3d4/0x3d8-byte frame and `devctl` it
+  (0xc3c80524/0xc3c80525), with per-command cases (1, 8, above 8) that fix up pointers (`& 0xf7ffffff`) and copy the
+  reply back. Each other's twin; no matched sibling has the shape.
 - Parked: `FUN_0815bda0` (`park/nvrm_open.cc`: the zeroed 20-byte version struct is stored @4, @0, @12, @8 from two
   zero registers with a separate zero for devctl's 5th argument; one extra literal). The original stores the
   `c` word from r9, the first devctl's kept zero argument, and gives the second devctl a fresh `mov #0`; ours
@@ -1537,8 +1543,12 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - Parked in `park/`: `nv_cmdq_open.cc` (SjLj 0x81a1440: flow and blocks match
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help).
-- Left in asm, not tried: `FUN_081961c0` (1984 bytes after `nv_file_dvd_open.cc`, the open `FUN_081878e0` calls on
-  the interface at +0x23c).
+- Parked, no draft: `FUN_081961c0` (0x81961c0-0x8196980, 1984 bytes, SjLj C++ between `nv_file_dvd_open.cc` and
+  `nv_dvd_file.cc`): the DVD file open that `FUN_081878e0` calls on the interface at +0x23c. It reads
+  `NVMEDIA_RETRY_TIMEOUT` (`getenv`/`atoi`), finds the path (`FUN_080acb00`, `NvStr3List::FindPath`), opens it with
+  `gu_path::open_file`, reads the UDF volume (`CNvUdf::ReadVds`), retries the CSS authentication against
+  `clock_gettime` ("Open retrying Authentication", "Err clk gettime start/stop" traces), and clears a `DvdEntry` map
+  (`FUN_08197da0`) on failure.
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 
@@ -2506,7 +2516,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 
 - Fields past offset 60 reached through a struct pointer (0x33c, +64) need a real sub-struct or pointer local to give
   the original base register. The asm splits around 0x8208f46..0x82095e0 are off; check those objects with
-  `FN=`/`ADDR=`.
+  `FN=`/`ADDR=`. The asm file `FUN_08208f46.S` holds only `FUN_08209080` (parked `nv_vplay_load.cc` below), as
+  `FUN_081e32c0.S` holds only `FUN_081e3320` (temporal direct): both file names are region starts, not functions.
 - Parked in `park/`: `nv_vplay_sel.cc` (`FUN_08206160`), `nv_vplay_find.cc`
   (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation),
   `nv_vplay_load.cc` (`FUN_08209080`: `this+0x33c` kept live), `nv_vplay_spans.cc` (0x8209500/0x8209680, 17 halfwords
