@@ -550,6 +550,7 @@
 080c8300 src/io-media-nvidia/dvd_open.cc
 080c8440 src/io-media-nvidia/dvd_rpc.cc
 080c86c0 src/io-media-nvidia/dvd_css.cc
+080c9000 src/io-media-nvidia/dvd_disc_key.cc
 080c9140 src/io-media-nvidia/dvd_title_key.cc
 080c92a0 src/io-media-nvidia/dvd_atapi.cc
 080c93a0 src/io-media-nvidia/dvd_read_sector.cc

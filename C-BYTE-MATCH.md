@@ -1619,6 +1619,10 @@ When a function is within a few dozen halfwords and 5–10 plausible C shapes ex
   no pointer local and no MEM_EXPR path to share. Then drop the hard-register dummies that got the draft close: an r0
   dummy live across the store keeps reload off the `@(r0,r15)` slot load (io-media-nvidia `nv_ipc_capture_acquire.cc`,
   11 to 0 with both dummies gone).
+- **`mov #6,rN; shld rN,rX` for a constant shift**: the count is an `int` local (`int s = 6; cdb[10] = agid << s;`);
+  a literal count expands to `shll8; shlr2` or `shll2` steps. Such a count local also moved the other cdb stores and
+  a constant held in a callee-saved register across a `memset` call into place, once every cdb store sat after the
+  call (io-media-nvidia `dvd_disc_key.cc`, 44 to 0).
 - **A `return 0` block shared through a jump while ours repeats `mov #0,r0`**: sched2 slid our `mov #0,r0`
   between the early-return stores, so crossjumping could no longer merge the tails. One exit
   (`if (n != 0) { ... } else { ...stores... } return 0;`) puts the `mov #0,r0` in a join block of its own

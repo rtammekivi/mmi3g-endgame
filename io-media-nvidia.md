@@ -968,10 +968,6 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   k[2] = {a, c}` and NV_FAILED); renamed registers differ: the trace object in r13 (original r9) in the inline
   trace-init blocks and the sink `vt[13]` call through r1 (original r13).
 - CSS authentication (`dvd_auth_title.cc`) takes `DvdDrive *const d`.
-- `FUN_080c9000` (DVD READ DISC KEY, `src/io-media-nvidia/park/dvd_disc_key.cc`): around `memset(buf, 0, 0x804)`
-  the original loads 0xad into r8 before the call, shifts `agid << 6` after it and zeroes the cdb @8, @0, @4; ours
-  shifts first and loads 0xad after. cdb store orders, `= {0}`/`{0xad}`, builtin and library memset, an `op` local,
-  declaration order, `agid` types and C don't help.
 - More CNvCss idioms: test errors as `(unsigned)r >> 31`; declare callees `int` when the result is ignored; put key
   pointers in a local right before the call; `NvAtapi::Command` as a real virtual (slot 6) rather than a
   function-pointer wrapper; results as `bool ok = ... >= 0`; unrolled byte copies; helpers returning `void`
@@ -1017,7 +1013,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-strict-aliasing` helps only the ES probe (437 to 394) and the dmx process (364 to 348), now in their drafts.
 - A pair-move sweep (two statements at a time, every pair of positions within 6-10 lines, `out/t2/pairsw.py` in the
   unpark-iom-b10 wip) over every draft from `FUN_080e9260` on matched Init and Seek and moved these drafts (now in
-  `park/`): Flush 108 to 82, Feed 14 to 13, READ CD 126 to 92, READ(10) sector 53 to 31 (since matched), disc key 46 to 44, demux
+  `park/`): Flush 108 to 82, Feed 14 to 13, READ CD 126 to 92, READ(10) sector 53 to 31 and disc key 46 to 44 (both since matched), demux
   open 84 to 80, demux seek 349 to 251, MPA header parse 394 to 199, SPU output select 78 to 69 (its `out_id` store
   now follows the `Set` call; check that `Set` doesn't read it). A greedy `throw()` add/drop sweep over the SjLj drafts
   only moved the MPA probe (437 to 431). No pair move, switch-arm order, `enum` field or expect placement moved
@@ -1028,8 +1024,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   float constant load) behind the x104 store (class 3); TS put audio (2) with a `void` release gives 53; qwords (10)
   with a counter copy 100, without its dummy 16; READ CD with raw cdb byte stores in the order 0, 1, 9, 2-8 gets the
   original store order but puts `d` in r4 instead of r8 (118-126); the member form with the `ldf` head order 95;
-  disc key (44) as unsigned, op-local or pinned op gives 46-103 (the original keeps 0xad in r8 across the memset call
-  and shifts agid after it); Deliver offset locals and add_udta `&`-of-flags forms are worse or unchanged; demux seek
+  Deliver offset locals and add_udta `&`-of-flags forms are worse or unchanged; demux seek
   with `NV_SUCCEEDED` tests gives 250-251. Pair-move sweeps from the new bests left Flush 82, READ CD 92, MPA header
   parse 199 and demux seek 251 unchanged.
 
