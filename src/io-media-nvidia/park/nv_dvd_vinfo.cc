@@ -124,9 +124,7 @@ int fo_mattr(void *self, W attr, unsigned mode, fo_out *out)
     __asm__ volatile ("" : : "r" (out));
     switch (m_3(attr)) {
     case 0:
-        { register int k_l __asm__("r5") = 720;
-        v->width = k_l;
-        }
+        v->width = 720;
         __asm__ volatile ("" : : "r" (v));
         break;
     case 1:
@@ -142,9 +140,7 @@ int fo_mattr(void *self, W attr, unsigned mode, fo_out *out)
         }
         switch (pf_m_12(attr)) {
         case 0:
-            { register int k_l __asm__("r5") = 240;
-            v->height = k_l;
-            }
+            v->height = 240;
             break;
         case 1:
             v->height = 288;

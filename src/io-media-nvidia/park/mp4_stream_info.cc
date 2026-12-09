@@ -115,9 +115,7 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
                 out->rate = rates.v[idx];
                 out->channels = ch;
             }
-            { register __typeof__(out) out_h __asm__("r7") = out;
-            out_h->frame = 0;
-            }
+            out->frame = 0;
         break;
     }
     case 0x73616d72: {
