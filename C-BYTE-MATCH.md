@@ -1086,6 +1086,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   counter's compare in the `bra` slot, is a guarded `do`/`while` testing a hard-register zero: `register int z
   __asm__("r1") = 0; i = 0; if (z < len) do { ... i++; } while (i < len);`. A plain `0 < len` folds to `cmp/pl`, and
   `for`/`while` share one compare on `i` (bt_genPin; its `tmp[strlen(tmp) - 1]` index is an `unsigned n` local).
+  A path into a loop that ends in its own loads and compare and then `bra`s to the loop test's `bt` is a source copy
+  of the test on that path, `if (n < size) goto body; goto out;`, crossjumped down to the branch (io-media-nvidia
+  `mp4_object_desc_read.c`, 26 to 13).
 - **Status in the second scratch register**: a loaded value the original keeps in r2 across a test, with the else
   arm's first insn in the `bf.s` slot, where ours gets r1, conflicts in the original with a block-local load that
   local-alloc gives r1 first: the source loads the other field before storing the value (`int st = ev->status; if (st
@@ -2093,7 +2096,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
-When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
+When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
 A `-fno-*` flag a greedy sweep left in a draft can hide the right source: sweep statement shapes under the matched
 neighbours' plain flags too, then combine the shapes. nv_ps_stream_deliver.cc sat at 43 with `-fno-regmove
 -fno-expensive-optimizations`; on the plain flags `start = buf; p = buf;` (the store before the copy keeps `p` and
@@ -2223,9 +2226,11 @@ flip a whole chain together once one link moves.
 - **An arm's one-insn update hoisted above its own branch** (`sub r5,r7; bf L` where the original branches first,
   or `sub; bf end` with the clamp block as the fallthrough): ce2's IF-CASE-1/IF-CASE-2 move a cheap arm into the
   test block when what it sets is dead on the other path. An asm use of the variable on the other path keeps it
-  live there and the arm in place: `if (s >= base) s -= base; else { __asm__ ("" : : "r" (s)); s = 0; }` and
-  `if (e > last) { __asm__ ("" : : "r" (e)); *end = ...; return 1; } e -= base;`. An asm volatile right after
-  the store before the next compare keeps the store first (io-media-nvidia `nv_vplay_spans.cc`, 17 to 2).
+  live there and the arm in place: `if (s >= base) s -= base; else { __asm__ ("" : : "r" (s)); s = 0; }`. An
+  asm volatile right after the store before the next compare keeps the store first. For an arm that falls through
+  to the join, an empty `__asm__ ("")` at its top does the same without touching the other path, where an asm use
+  there flips sched2's order of its loads: `if (e > last) { *end = ...; return 1; } __asm__ (""); e -= base;`
+  (io-media-nvidia `nv_vplay_span5.cc`, 17 to 0).
 - **A bitfield-word store the original issues after independent ALU work** (`and r10,r14` before `mov.l
   r10,@(12,r13)`, ours stores first): GCC 3.3's bitfield read-modify-write MEMs get alias set 0, so every later load
   depends on the store and raises its priority; a union with an `unsigned` word is still set 0. Write that store as

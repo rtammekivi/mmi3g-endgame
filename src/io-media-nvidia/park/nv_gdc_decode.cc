@@ -80,8 +80,9 @@ void he_gdc_decode(he_gdc *g, int x, void *a, void *b, he_frame *c)
             he_gdc_flush(g);
             he_job *e = &g->q.buf[g->q.n++].j;
             e->a = a;
-            e->c = c;
             e->b = b;
+            e->c = c;
+            __asm__ volatile ("");
             return;
         }
         he_gdc_frame_d(g);

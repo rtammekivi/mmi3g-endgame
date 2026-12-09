@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-gcse */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-gcse -fno-strict-aliasing */
 struct gp_pic {
     unsigned char *luma;
     unsigned char chroma[0x1c54 - 0x19f8];

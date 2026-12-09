@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -frename-registers -fno-gcse -fomit-frame-pointer */
+/* asmtree-cflags: -gcc=q3.3 -O2 -frename-registers -fno-gcse -fomit-frame-pointer -fno-strict-aliasing */
 struct fz_ycoef {
     short blk[16][16];
     short dc[16];

@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 static const long long NV_TIME_INVALID = (long long)0x8000000000000000ULL;
 
 #define NV_FAILED(r) ((unsigned)(r) >> 31)

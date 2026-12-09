@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
 struct gl_Ctl {
     virtual void v0();
     virtual void v1();
@@ -73,7 +73,7 @@ struct gl_Dev : gl_Base, gl_Src, gl_Base3 {
 };
 
 char *gl_play_dir(gl_Play *p) __asm__("FUN_082069c0");
-int gl_path_dir(char *buf, const char *dir, int b) __asm__("FUN_0825a900");
+void gl_path_dir(char *buf, const char *dir, int b) __asm__("FUN_0825a900");
 char *gl_path_str(char *buf) __asm__("FUN_0825ad80");
 int gl_media_a(int m) __asm__("FUN_08202be0");
 int gl_media_b(int m) __asm__("FUN_08202c00");
