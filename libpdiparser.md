@@ -383,6 +383,13 @@
   room -= rawlen;` builds the constant in `room` as the original does but scores 3155: its leading constant set
   doubles `room`'s live length (`update_equiv_regs`), so `ctx` outranks it, takes `r10`, and `ret` gets `r11`;
   a separate fold-path `fr` the same (3172).
+  Rechecked at 3901: that form now scores 3362 (`room` refs 22, live 484 after the doubling: priority 1818 against
+  `ctx`'s 3078). Only a set to a constant before the first non-constant set in insn order doubles (`no_equiv` stops
+  it), so the doubling comes from the fold path's `room = 0x200` being `room`'s first set; `room = -rawlen; room +=
+  0x200;` and `room = rawlen; room = 0x200 - room;` compile as the draft. In `ScanFold` the original's givs take
+  `r8`/`r9` and `wait` `r10`, ours `r9`/`r10` and `wait` `r8`: the givs outrank `wait` and skip `r8` for `room`'s
+  preference. In `ScanQpFold` `pos` (refs 7) and `len` come after the givs and land in pass 1 (`r5`, `r8`); an
+  extra use of either (diagnostic) moves it ahead of the givs but into `r4`, taking `i`'s register.
 
 - Park files are generated from the original image (`linkso.py ... <original .so> ... --park`), not the rebuilt
   one, which has no bytes for removed asm. They lose the `.align 2` a constant pool gives the function's section; add it before the GOT word.
