@@ -46,6 +46,8 @@ static void img_cvt_argb1555oe_a8(const uint8_t *src, uint8_t *dst, unsigned n)
         if (odd) {
             *dst++ = (*s & 0x0080) ? 0xff : 0x00;
             s++;
+            s--;
+            s++;
             n--;
         }
         while (n > 1) {
