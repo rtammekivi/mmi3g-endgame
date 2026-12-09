@@ -1,5 +1,4 @@
 /* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
-static inline bool NV_FAILED(int r) { return r < 0; }
 static inline bool NV_SUCCEEDED(int r) { return r >= 0; }
 
 struct NvPsParser {
@@ -11,21 +10,14 @@ struct NvPsParser {
 
 int nv_ps_stream_sync(NvPsParser *p) __asm__("FUN_081255c0");
 int nv_ps_parse_pes(NvPsParser *p, int priv) __asm__("FUN_08129120");
-void nv_ps_stream_skip(NvPsParser *p) __asm__("FUN_081260a0");
+int nv_ps_stream_skip(NvPsParser *p) __asm__("FUN_081260a0");
 
 int nv_ps_parse_cur(NvPsParser *p) __asm__("FUN_081263e0");
 int nv_ps_parse_cur(NvPsParser *p)
 {
-__asm__ volatile ("");
-    for (;;) {
-        int r = nv_ps_stream_sync(p);
-        if (!NV_SUCCEEDED(r))
-            return r;
-        unsigned code = p->code;
-        if (code == 0x1ba)
-            return r;
-        if (code == 0x1b9)
-            return r;
+    int r;
+    unsigned code;
+    while (NV_SUCCEEDED(r = nv_ps_stream_sync(p)) && (code = p->code) != 0x1ba && code != 0x1b9) {
         switch (code & 0xff) {
         case 0xbd:
         case 0xc0: case 0xc1: case 0xc2: case 0xc3: case 0xc4: case 0xc5: case 0xc6: case 0xc7:
@@ -53,4 +45,5 @@ __asm__ volatile ("");
     count:
         p->cur++;
     }
+    return r;
 }

@@ -898,18 +898,9 @@ plateau steps over the 30 closest drafts, then again over the 13 closest. New co
   the block boundary (`nv_fsr_open.cc`, whose earlier test folds to `cmp/pz` while the later one keeps `shld`;
   `nv_ps_stream_mpeg2_header.cc`, `nv_ps_stream_find.cc` with `!NV_FAILED` in its loop condition); the
   `mov #-31` can still sit right before the `shld`.
-  `FUN_081263e0` (Parse loop: Sync, the 0x1ba/0x1b9 exits, the stream-id switch into the PES parser,
-  `park/nv_ps_stream_parse.cc`): 18 lines with an `asm volatile` ahead of the loop (it keeps the `sync` address
-  after `sts.l pr`), register choice only (r0 vs r3/r5/r6 around the jump table, r4/r5 vs r5/r6
-  for `cur++`); `(unsigned char)`, int/unsigned code, one exit and `goto` forms don't move them. Nor do
-  `NV_FAILED`, `||` exits, a second result variable, `*const p`, `__builtin_expect` on any one or two tests
-  or any single `-f` flag, nor hard-register copies of the `sync` result or of `~r`, nor r0-r14 dummies over any
-  statement pair or asm runs at any statement.
-  h7: the picks follow regrename's oldest-tick rule exactly for ours (block order 1, 2, 3, 4, 5, 13, 9, 10,
-  11 from `-da`); no order of those nine blocks gives all the original's picks (the `0xbc` and `67` constants both
-  r0, `not` r7, jump index r3, `cur++` r5/r6), the closest leave one of the two constants off and all put the
-  `cur++` block just ahead of the block after `sync`. A rotated loop (`while (NV_SUCCEEDED(r = sync(p)))`, or
-  `goto` to a `sync` at the bottom) is 21, the `cur++` block placed ahead of the loop 111.
+  `nv_ps_stream_parse.cc` (Parse loop, 0x81263e0): a `while (NV_SUCCEEDED(r = Sync()) && (code = p->code) != 0x1ba
+  && code != 0x1b9)` loop, which `expand_end_loop` rotates so the switch and its arms come ahead of the Sync block
+  in regrename's walk, and an `int` Skip (its `r0` call address can't be renamed).
   `FUN_08126220` (Flush, `park/nv_ps_stream_flush.cc`): 82 of 224 halfwords. The `x148` switch
   matches with `case 0: default:` (the `x148 == 2 ? 9 : 7` inline in its own arm). The original computes `this+64`
   into r9 between the trace call's argument loads and keeps it for the `x64`/`state` stores; a reference to `x64`
