@@ -731,6 +731,11 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   mov r1,r0` and the shift runs on (207). An asm block after case 0's assignment gives 41; a second block search, the
   result shapes `-(r != 11)`, `(r == 11) - 1`, `ret = n; if (r != 2) ...` (12 forms) and the flag sweep don't move it.
   The connect arm returns `r9` in the original where ours folds `mov #1,r0` (an `"+r"` asm on `ret` fixes that alone).
+  Round a33 (out/wip/unpark-pss-a33/btlink_devctl.c, 127 raw, 6 aligned): the pair loop's `return -1` is a `goto
+  fail` to a `fail: return -1;` after the helper's `return ret`, which puts its block after the connect arm like the
+  original's. Left: the original's second `bra; mov r9,r0` tail after that block (the respond path's join), which
+  ours shares with the connect arm's; the connect arm's own `__asm__; return ret;` gives the tail but breaks case
+  0's crossjump again (`-connret.c`, 207).
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.
