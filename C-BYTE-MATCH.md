@@ -1057,6 +1057,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   counter's compare in the `bra` slot, is a guarded `do`/`while` testing a hard-register zero: `register int z
   __asm__("r1") = 0; i = 0; if (z < len) do { ... i++; } while (i < len);`. A plain `0 < len` folds to `cmp/pl`, and
   `for`/`while` share one compare on `i` (bt_genPin; its `tmp[strlen(tmp) - 1]` index is an `unsigned n` local).
+  A path into a loop that ends in its own loads and compare and then `bra`s to the loop test's `bt` is a source copy
+  of the test on that path, `if (n < size) goto body; goto out;`, crossjumped down to the branch (io-media-nvidia
+  `mp4_object_desc_read.c`, 26 to 13).
 - **Status in the second scratch register**: a loaded value the original keeps in r2 across a test, with the else
   arm's first insn in the `bf.s` slot, where ours gets r1, conflicts in the original with a block-local load that
   local-alloc gives r1 first: the source loads the other field before storing the value (`int st = ev->status; if (st
