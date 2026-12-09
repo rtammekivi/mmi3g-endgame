@@ -733,6 +733,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   assignment to a local, greedily: over 33 hard-parked drafts it moved `nv_ts_packet_parse.cc` from 180 to 123 and
   four others by 14-67. The one-step greedy sweep misses combinations: `nv_h264_cabac_cbf_cac.cc` needed launders on
   three values at once (110 to 62, found with a small grid over the counts).
+  The sweep only pays once the block structure is right: on a draft whose loop had the wrong live-out value it found
+  nothing, after a hand fix it went 20 to 0 in two steps. io-media-nvidia `nv_bbits_get.cc`: the original's loop
+  temporary `t` dies in the loop and `q` carries the count out; with `left = 8 - q` after the loop and a launder on
+  `q` behind the loop (inside the `if`), the loop's code was the original's and only global allocation differed (`q`
+  r2, `t` r3, the original r3/r8); two launders on `q = r` and one on `v` put `q` ahead of `t` in greg's order.
+  Fix the shape by hand (`rno.py` lists which chains are live out), then run the launder sweep.
 - **"orig not renamed" with free candidates**: regrename never picks the chain's own register, and it renames
   whenever any register is free. So an original register equal to our pre-rename one, with r2-r7 free, means the
   original had another register before renaming. Usually the reload register was taken there, and the chain was then
