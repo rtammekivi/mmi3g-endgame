@@ -46,6 +46,8 @@ generated from the firmware file.
   `GCFDecollator_ReadGCFMsg`); at the function's top it is a barrier that moves `ret = 0` ahead of the stack stores.
 - A `ret = 2;` that the first guard already left in `ret` is dropped by cse, while the original keeps its `mov #2,r9`
   in a `bra` slot; `__asm__ ("" : "+r" (ret));` ahead of it keeps the store (`CDispatcher_AddRespMsgListenerSrc`).
+- A guard that is plain `tst`/`bt.s` branches into one `mov #2` block (`key == NULL`, `*key == 0`, `value == NULL`,
+  `len == NULL`) is one `else if` per test, each with `ret = 2;`; `||` gives `movt`/`or` (`ConfigMgr_GetValueString`).
 - Callees local to the library are declared with an `__asm__("FUN_<addr>")` name (`CDispatcher_AddRespMsgListener`
   calls `FUN_00012674`); exported ones go through the PLT. A `bsrf` target is `pc+4+word`; the 28-byte PLT entries
   hold the GOT offset at +20, and the `.rela.plt` slot at that offset names the callee.
