@@ -2006,6 +2006,10 @@ flip a whole chain together once one link moves.
   the decision tree's `bt`s, sorted by address; a case whose body is only a crossjumped tail has no position). A
   sweep over the permutations of each `switch`'s case groups is a weaker guide in a function far from matching:
   in PDI_ParseLines it found the layout's order for some scanners and scored others' wrong orders higher.
+- **Decision tree pivot**: when all case values are in 0..127 and none is a control character other than `\0`,
+  `\t`, `\n`, `\b`, `\f` or `\v`, GCC balances the tree by a character cost table, unless the index is an `enum` type. An original that splits at another pivot (`cmp/hi #49` first
+  where ours tests 51) switches on an enum; an enum with no negative values is unsigned, so it also gives the
+  `cmp/hi` compares (AC75_HandleLine).
 - **A `bf` whose slot ours leaves to an annulled fall-through insn** (`bf; add #-8,r15` against the original's `bf.s;
   mov r10,r5`) can be ce1 hoisting the `return 1` arm's constant: `-fno-if-conversion` keeps that block apart and dbr
   then fills the slot like the original (Unidb_GetTable). Annul-true fills show as a plain `bf` with the insn after it.

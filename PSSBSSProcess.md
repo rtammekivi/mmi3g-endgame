@@ -798,10 +798,14 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   body, and both number parses in a `static __inline__` helper. A `char c` holding the next digit
   (SapDrv_Response_char.c, 112) gets the s[7]-then-s[8] load order but not the original's `exts.b` on every use of
   `c`, its `i` in r4 from the constant 7 load, nor the `s` copy in r9 that stores the BUSY `devId = 0`.
-- AC75_HandleLine (0816e034, draft lost): structure right; a `static __inline__` response helper taking `ctx = {&p,
-  &status}` by value gives the original frame (p@0x368 ... ctx@0x37c, `d` spilled) but registers and the else block
-  order are off. `req->code` must be unsigned.
-- Mds_Dial (0817bc08, C in out/wip/unpark-pss-b3, 283 of 782 halfwords): `IsCode == 0` dials, else
+- AC75_HandleLine (0816e034, C in out/wip/unpark-pss-b21/AC75_HandleLine.c, 123 aligned lines): the code switch
+  is on an `enum` field (the enum type keeps GCC from the char cost table: pivot 49, not 51). Main body: `status =
+  1; p = line;` Parse_Table with the ch==1 table, `fn` path, two GetState early `return 0`s, then
+  `struct AC75Ctx c = {&p, &status}` and the memsets, the job5/53 IncCount, ParseCmtPdu and the switch. The
+  original reads `c` from its frame slot in every case and has one default block (`*c.status = 2`). Ours keeps
+  `c` in registers and copies the default into every branch; a `volatile` `c` gives the memory form but drops `d`'s
+  spill and moves `ch` into r11 too early. The by-value helper form (`AC75_Response(d, ch, c)`) is 140.
+- Mds_Dial (0817bc08, C in out/wip/unpark-pss-b21/Mds_Dial.c, 25 aligned lines): `IsCode == 0` dials, else
   `GPhoneSrv_GetType`, `flags &= ~8`, `if (t->f8 != 0 && level == 0) ss.code = 0; else { sprintf; GPhoneSs_Parse;
   if (ss.code == 28) { ss.code = 1; st = 3; dbg(...); } }`, `if (ss.code == 0) st = 2;`, `Mds_SendParam(d, 26)`,
   then `switch (st)`. The debug block is a `static __inline__` helper with `if (p == 0) return; if (code == 0)
@@ -810,6 +814,10 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   reloads `st`'s 0 from its slot, so level lands in r10 instead of r13 and the sprintf address is cse'd into r13.
   A `zero`/`lvl = 0` local (before or after `st`), `st` assigned later, volatile `st`, the 28 check after the
   join and the file-flag sweep don't give it.
+  Retry (unpark-pss-b21): AC75_Dial's shape (`-fno-strict-aliasing -fno-delete-null-pointer-checks`, `ret =
+  GPhoneJob_Start(...)` in a case 0/1/2/3/default switch, the SendData stores in the argument) takes it from 44 to
+  25. Left: the helper's `text` (`msg.text`) gets r13 where the original recomputes `mov #4; add r14` per sprintf.
+  `char *const` parameters and passing `&msg` (67) don't fix it.
   Retry (unpark-pss-b10, out/wip/unpark-pss-b10/Mds_Dial_pb.c): the pair-move sweep gets 272.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) stays at 54-55
   aligned lines.
@@ -887,7 +895,10 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   functions, in the same inlined block (type test, Cnmi loop, the two FUN_081a588c calls), so it is one shared
   helper or macro. It is no far branch: the sms1 call is split after its push and the `r4 = p` copy (stub `add
   #-8; bra D; mov r11,r4`), D (the rest of its arguments) sits after the Cnmi call and falls into the call both
-  share, so the two halves were separate blocks before sched2. A `t == 1 ? SmsCmds1 : CnmiCmds` argument to one
+  share, so the two halves were separate blocks before sched2 (unpark-pss-b21: X is not the C/S crossjump, `r5 =
+  SmsCmds1` is in it; in the pre-sched2 RTL the push and the `r4` copy are not adjacent, so the split is likely
+  made by sh_reorg/dbr). `-freorder-blocks`, `-fsched2-use-traces`/`superblocks`, `-ftracer`, `-fno-crossjumping`,
+  a duplicated Sms call (fully merged) and ternary/cmds/local forms stay at 3. A `t == 1 ? SmsCmds1 : CnmiCmds` argument to one
   call does evaluate the test after the push (`add #-8; cmp/eq #1`), but nothing threads it (draft
   `SieHfp_InitSeqDone_tern.c` in out/wip/unpark-pss-b4); `cmds` locals, an early `return` and `== 1` order
   don't either, and `-ftracer`/`-fsched2-use-superblocks` only move other blocks.
@@ -1006,6 +1017,9 @@ raw only: sPhonebook_DAPhonebookEntry_EvntCB 212 to 78, DataAccess_Call_ExportVC
   Retry (unpark-pss-b20, out/wip/unpark-pss-b20/obex_srvSendDone.c, 11): the osd_p4 draft with the first
   `f2ad` store through `*(volatile unsigned char *)&o->f2ad` brings back the per-arm reloads; left is the shared
   `&o->f2ad` in r3 (the original stores through `@(r0,r9)` and recomputes it per arm). A pointer per arm is 18.
+  Retry (unpark-pss-b21): an `unsigned char st = o->f2a4` local with the volatile store stays at 11, the plain store
+  20, `((unsigned char *)o)[0x2ad]` 18, the file-flag sweep no gain. The first store's index form means its sum was
+  not cse-shared with the f124 arm's, while that arm's sum is shared within its EBB.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
