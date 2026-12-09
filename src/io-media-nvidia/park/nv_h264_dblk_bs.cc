@@ -123,7 +123,7 @@ void ge_bs_mb(ge_dblk *d0, int mb)
 
     left = mb % s->mbw ? mb - 1 : -2;
     if (slice >= 0 && left >= 0 && slice != s->info[left].slice)
-        left = -1;
+        { left = -1; }
     n = 0;
     if (left >= 0) {
         if ((s->mbt[left].flags & 0x100) || (s->mbt[mb].flags & 0x100)) {
@@ -159,7 +159,7 @@ void ge_bs_mb(ge_dblk *d0, int mb)
     } else {
         for (int e = 1; e < 4; e++) {
             if ((s->mbt[mb].flags & 0x10) && (e & 1))
-                n += 4;
+                { n += 4; }
             else {
                 unsigned char *f = d->l[0].e[e].f.f;
                 __asm__ ("" : "+m" (f));
@@ -183,9 +183,9 @@ void ge_bs_mb(ge_dblk *d0, int mb)
 
     top = mb - s->mbw;
     if (mb < s->mbw)
-        top = -2;
+        { top = -2; }
     if (slice >= 0 && top >= 0 && s->info[top].slice != slice)
-        top = -1;
+        { top = -1; }
     if (top >= 0) {
         if ((s->mbt[top].flags & 0x100) || (s->mbt[mb].flags & 0x100)) {
             if (field) {
@@ -215,7 +215,7 @@ void ge_bs_mb(ge_dblk *d0, int mb)
     n = 4;
     for (int e = 1; e < 4; e++) {
         if ((s->mbt[mb].flags & 0x10) && (e & 1))
-            n += 4;
+            { n += 4; }
         else {
             unsigned char *f = d->l[1].e[e].f.f;
             __asm__ ("" : "+r" (f));
@@ -224,11 +224,11 @@ void ge_bs_mb(ge_dblk *d0, int mb)
                 unsigned char v = 3;
                 if (!(s->mbt[mb].flags & 0x100)) {
                     if ((s->mbt[mb].cbp >> ge_top_blk[q]) & 1 || (s->mbt[mb].cbp >> q) & 1)
-                        v = 2;
+                        { v = 2; }
                     else if (ge_mv_top(d, mb, mb, j, e, 4, mvlim))
-                        v = 1;
+                        { v = 1; }
                     else
-                        goto next;
+                        { goto next; }
                 }
                 bs.b[16 + n] = v;
                 f[j] = 1;
@@ -293,7 +293,7 @@ void ge_bs_mb(ge_dblk *d0, int mb)
         for (int k = 0; k < 4; k++) {
             if (d->l[1].e[0].f.f[k] & 1) {
                 int t = bs.b[16 + k] - 1;
-                d->l[1].e[0].tc[k] = ge_tc0_tab[t][ia];
+                *(volatile __typeof__(d->l[1].e[0].tc[k]) *)&d->l[1].e[0].tc[k] = ge_tc0_tab[t][ia];
                 d->c[1].u.tc[0][k] = ge_tc0_tab[t][iu];
                 d->c[1].v.tc[0][k] = ge_tc0_tab[t][iv];
             }
@@ -320,9 +320,9 @@ void ge_bs_mb(ge_dblk *d0, int mb)
         d->c[0].v.b = d->c[1].v.b = ge_ab_tab[1][ib];
         for (int k = 4; k < 16; k++) {
             if (d->l[0].e[k >> 2].f.f[k & 3] & 1)
-                d->l[0].e[k >> 2].tc[k & 3] = ge_tc0_tab[bs.b[k] - 1][ia];
+                { d->l[0].e[k >> 2].tc[k & 3] = ge_tc0_tab[bs.b[k] - 1][ia]; }
             if (d->l[1].e[k >> 2].f.f[k & 3] & 1)
-                d->l[1].e[k >> 2].tc[k & 3] = ge_tc0_tab[bs.b[16 + k] - 1][ia];
+                { d->l[1].e[k >> 2].tc[k & 3] = ge_tc0_tab[bs.b[16 + k] - 1][ia]; }
         }
         for (int k = 8; k < 12; k++) {
             if (d->l[0].e[k >> 2].f.f[k & 3] & 1) {

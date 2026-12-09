@@ -13,7 +13,7 @@ static inline int clip(int v, int hi)
     if (v >= 0) {
         r = v;
         if (v > hi)
-            r = hi;
+            { r = hi; }
     }
     return r;
 }
@@ -23,11 +23,11 @@ void nv_mc::chroma(int w, int h, int x, int y, const int *mv, int n, int m, cons
 {
     int i, j, ix, iy, fx, fy;
     if (off)
-        return;
+        { return; }
     fx = mv[0] & 7;
-    ix = (mv[0] >> 3) + (x >> 1);
-    iy = (mv[1] >> 3) + (y >> 1);
+    *(volatile __typeof__(ix) *)&ix = (mv[0] >> 3) + (x >> 1);
     fy = mv[1] & 7;
+    *(volatile __typeof__(iy) *)&iy = (mv[1] >> 3) + (y >> 1);
     if (ix >= 0 && iy >= 0 && ix < w - 9 && iy < h - 9) {
         int row = stride * iy;
         if (fx && fy) {

@@ -101,28 +101,28 @@ static inline int nv_pes_ts(const unsigned char *p, unsigned long long *t)
 static inline int nv_pes_has_pts(const unsigned char *p)
 {
     if (p)
-        return (p[7] & 0x80) != 0;
+        { return (p[7] & 0x80) != 0; }
     return 0;
 }
 
 static inline int nv_pes_has_dts(const unsigned char *p)
 {
     if (p)
-        return (p[7] >> 6) & 1;
+        { return (p[7] >> 6) & 1; }
     return 0;
 }
 
 static inline int nv_pes_pts(const unsigned char *p, unsigned long long *t)
 {
     if (!nv_pes_has_pts(p))
-        return 0;
+        { return 0; }
     return nv_pes_ts(p + 9, t);
 }
 
 static inline int nv_pes_dts(const unsigned char *p, unsigned long long *t)
 {
     if (!nv_pes_has_dts(p))
-        return 0;
+        { return 0; }
     return nv_pes_ts(p + 14, t);
 }
 
@@ -170,27 +170,27 @@ int CNvTransportParser::Input(const unsigned char *buf, unsigned len)
         }
         if (pkt.pid == m_pcrPid && pkt.pcr != 0) {
             if (!m_started) {
-                m_first = pkt.pcr;
                 m_x3c = 0;
                 m_started = 1;
+                m_first = pkt.pcr;
             }
             m_pcr = pkt.pcr;
             if (m_listener)
-                m_listener->OnPcr(pkt.pcr);
+                { m_listener->OnPcr(pkt.pcr); }
             long long diff;
             if (m_pcr > m_last)
-                diff = m_pcr - m_last;
+                { diff = m_pcr - m_last; }
             else
-                diff = m_pcr - m_last + 0x25800000000LL;
+                { diff = m_pcr - m_last + 0x25800000000LL; }
             if (m_seamless) {
                 m_seamless = 0;
                 nv_trace_nop(nv_trace_get(), 4, s_ts_seamless, diff);
                 if (m_listener)
-                    m_listener->OnDiscontinuity(m_last, m_pcr);
+                    { m_listener->OnDiscontinuity(m_last, m_pcr); }
             } else if (diff > 0x80befc0) {
                 nv_trace_nop(nv_trace_get(), 4, s_ts_scr, diff);
                 if (m_listener)
-                    m_listener->OnDiscontinuity(m_last, m_pcr);
+                    { m_listener->OnDiscontinuity(m_last, m_pcr); }
             }
             m_last = m_pcr;
         }
@@ -213,19 +213,19 @@ int CNvTransportParser::Input(const unsigned char *buf, unsigned len)
             int r = 1;
             if (m_listener) {
                 if (video)
-                    r = m_listener->OnVideo(pkt.payload, pkt.len, m_mpeg4 ? 0x10 : 0xe0, hasPts, pts, hasDts,
-                                            dts, changed);
+                    { r = m_listener->OnVideo(pkt.payload, pkt.len, m_mpeg4 ? 0x10 : 0xe0, hasPts, pts, hasDts,
+                                            dts, changed); }
                 else
-                    r = m_listener->OnAudio(pkt.payload, pkt.len, m_audioType, hasPts, pts, hasDts, dts,
-                                            changed);
+                    { r = m_listener->OnAudio(pkt.payload, pkt.len, m_audioType, hasPts, pts, hasDts, dts,
+                                            changed); }
             }
             if (r < 0)
-                return len - n;
+                { return len - n; }
         } else if (m_pids[pkt.pid]) {
             m_pids[pkt.pid]->OnPacket(&pkt);
         }
         if (__builtin_expect(pkt.pid == 2, 1))
-            nv_trace_nop(nv_trace_get(), 3, s_ts_sdt);
+            { nv_trace_nop(nv_trace_get(), 3, s_ts_sdt); }
         p += 188;
         n -= 188;
     }

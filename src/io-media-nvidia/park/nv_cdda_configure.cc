@@ -82,12 +82,12 @@ struct cd_scope {
     {
         *(int *)&t = (int)tr;
         if (t && ctx != -1)
-            t->Log(ctx, id);
+            { t->Log(ctx, id); }
     }
     ~cd_scope()
     {
         if (t && ctx != -1)
-            t->Log(ctx, code);
+            { t->Log(ctx, code); }
     }
 };
 
@@ -167,10 +167,10 @@ struct NvCdda {
     int configure(void *a, unsigned track, int c) __asm__("FUN_0810ab40");
     void reset_pos()
     {
-        pos = 0;
+        *(volatile __typeof__(pos) *)&pos = 0;
         saved = 0.0f;
+        *(volatile __typeof__(speed) *)&speed = 0.0f;
         start = 0x7fffffffffffffffLL;
-        speed = 0.0f;
     }
 };
 
@@ -203,7 +203,7 @@ int NvCdda::configure(void *a, unsigned track, int c)
     memcpy(p, &tmp, 94);
     r = demux->GetConf(&conf);
     if (!conf.channels || !conf.rate)
-        return 0x80000018;
+        { return 0x80000018; }
     if (NV_FAILED(r)) {
         nv_trace_print(nv_trace_get(), 1, s_no_conf);
         return r;

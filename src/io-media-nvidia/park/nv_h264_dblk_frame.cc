@@ -124,11 +124,11 @@ void df_frame(df_dblk *d, int pic, int sig0, int sig1, int field, int structure,
                     void *c = d->mc;
                     df_bs_mbaff(d, mb++);
                     if (s->filter)
-                        df_filter_mbaff(d, y, u, v, l, c);
+                        { df_filter_mbaff(d, y, u, v, l, c); }
                     df_bs_mbaff(d, mb++);
                     unsigned char *y2, *u2, *v2;
                     if (((unsigned char *)l)[4] & 32) {
-                        y2 = y + s->stride;
+                        *(volatile __typeof__(y2) *)&y2 = y + s->stride;
                         u2 = u + s->cstride;
                         v2 = v + s->cstride;
                     } else {
@@ -137,7 +137,7 @@ void df_frame(df_dblk *d, int pic, int sig0, int sig1, int field, int structure,
                         v2 = v + (s->cstride << 3);
                     }
                     if (s->filter)
-                        df_filter_mbaff(d, y2, u2, v2, l, c);
+                        { df_filter_mbaff(d, y2, u2, v2, l, c); }
                     y += 16;
                     u += 8;
                     v += 8;
@@ -156,7 +156,7 @@ void df_frame(df_dblk *d, int pic, int sig0, int sig1, int field, int structure,
                     void *c = d->c;
                     df_bs_mb(d, mb++);
                     if (s->filter)
-                        df_filter_mb(d, y, u, v, l, c);
+                        { df_filter_mb(d, y, u, v, l, c); }
                     y += 16;
                     u += 8;
                     v += 8;
@@ -198,11 +198,11 @@ void df_frame(df_dblk *d, int pic, int sig0, int sig1, int field, int structure,
                 j.handle = handle;
                 unsigned int n = size / per;
                 if (n > 2)
-                    n &= ~1;
+                    { n &= ~1; }
                 end = row + n;
                 j.buf = buf;
                 if (end > mbh)
-                    end = mbh;
+                    { end = mbh; }
                 j.y0 = row * step;
                 j.y1 = end * step;
                 unsigned int k = mbw * n;
@@ -226,7 +226,7 @@ void df_frame(df_dblk *d, int pic, int sig0, int sig1, int field, int structure,
                 end = row + size / per;
                 j.buf = buf;
                 if (end > mbh)
-                    end = mbh;
+                    { end = mbh; }
                 j.y0 = row * step;
                 j.y1 = end * step;
                 unsigned int k = mbw * (size / per);

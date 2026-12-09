@@ -202,26 +202,26 @@ void gd_decode_mb(gd_dec *d)
     d->ci->x10 = d->pc->x58;
     d->ci->x12 = d->pc->x5c;
     if (d->ci->field == -1)
-        d->ci->field = gc_ctx_mb_x6(&d->m, d->mb);
+        { d->ci->field = gc_ctx_mb_x6(&d->m, d->mb); }
     if (d->field)
-        gd_dbk_setup(d, d->mb, d->pos, d->info);
+        { gd_dbk_setup(d, d->mb, d->pos, d->info); }
     qp = 0;
     if (d->ci->type != 25)
-        qp = d->ci->qp;
+        { qp = d->ci->qp; }
     cb = gd_qp_clip(&d->m, qp, d->pps->cb_off);
     cr = gd_qp_clip(&d->m, qp, d->pps->cr_off);
     gc_ctx_set_mb(&d->m, d->mb);
     t = d->ci->type;
     if (t < 0)
-        d->cm->cls = 3;
+        { d->cm->cls = 3; }
     else if (t == 0)
-        d->cm->cls = 2;
+        { d->cm->cls = 2; }
     else if (t <= 24)
-        d->cm->cls = 1;
+        { d->cm->cls = 1; }
     else if (t == 25)
-        d->cm->cls = 0;
+        { d->cm->cls = 0; }
     else
-        d->cm->cls = 3;
+        { d->cm->cls = 3; }
     d->cm->xed0 = d->pc->x14 | d->ci->field;
     d->ci->qp = qp;
     d->ci->cqp[1] = cr;
@@ -231,16 +231,16 @@ void gd_decode_mb(gd_dec *d)
               &d->cm->yy, &d->cm->w, &d->cm->f);
     if (d->ci->type == 0) {
         if (d->pos[d->mb].flags & 16)
-            gc_intra8_modes(&d->m, d->cm->modes8, &d->cm->flag8, d->cm->rem8);
+            { gc_intra8_modes(&d->m, d->cm->modes8, &d->cm->flag8, d->cm->rem8); }
         else if (d->field)
-            gj_intra4x4_modes_mbaff(&d->m, d->cm->imodes, d->cm->modes, d->cm->rem);
+            { gj_intra4x4_modes_mbaff(&d->m, d->cm->imodes, d->cm->modes, d->cm->rem); }
         else
-            gi_intra4x4_modes(&d->m, d->cm->imodes, d->cm->modes, d->cm->rem);
+            { gi_intra4x4_modes(&d->m, d->cm->imodes, d->cm->modes, d->cm->rem); }
     }
     if (ga_is_i16(d->ci->type))
-        d->cm->f24 = gc_ctx_mode_fix(&d->m, (d->ci->type - 1) % 4);
+        { d->cm->f24 = gc_ctx_mode_fix(&d->m, (d->ci->type - 1) % 4); }
     if ((d->pos[d->mb].flags & 0x100) && d->ci->type != 25)
-        d->cm->f28 = gc_ctx_mode16_fix(&d->m, d->cm->mode16);
+        { d->cm->f28 = gc_ctx_mode16_fix(&d->m, d->cm->mode16); }
     d->cm->avail = gd_mb_avail(&d->m);
     t = d->ci->type;
     if (__builtin_expect(t == -1, 0)) {
@@ -278,7 +278,7 @@ void gd_decode_mb(gd_dec *d)
                 } else {
                     blk = &d->cm->blk[k];
                     for (i = 0; i < 4; i++)
-                        gm_mb_motion(&d->m, j, i, blk->mv, blk->mvo, blk->ref, pred);
+                        { gm_mb_motion(&d->m, j, i, blk->mv, blk->mvo, blk->ref, pred); }
                     blk->pred = pred[1] * 2 | pred[0];
                     blk->x = px;
                     blk->y = py;
@@ -290,7 +290,7 @@ void gd_decode_mb(gd_dec *d)
             }
         } else {
             if (!ga_is_inter(t))
-                goto refs;
+                { goto refs; }
             k = 0;
             if (d->info[d->mb].part->n == 4) {
                 for (j = 0; j < 4; j++) {
@@ -302,7 +302,7 @@ void gd_decode_mb(gd_dec *d)
                     if (seq->direct8x8 && d->ci->subt[j] == 4) {
                         blk = &d->cm->blk[k];
                         for (i = 0; i < sub->n; i++)
-                            gm_mb_motion(&d->m, j, i, blk->mv, blk->mvo, blk->ref, pred);
+                            { gm_mb_motion(&d->m, j, i, blk->mv, blk->mvo, blk->ref, pred); }
                         blk->x = px;
                         blk->y = py;
                         blk->w = 8;
@@ -342,7 +342,7 @@ void gd_decode_mb(gd_dec *d)
     }
 refs:
     if (!ga_is_inter(d->ci->type))
-        return;
+        { return; }
     d->cm->refmask = 0;
     if (d->ci->field) {
         for (i = 0; i <= d->pc->n0 * 2 + 1; i++) {
@@ -378,7 +378,7 @@ refs:
         }
     }
     if (__builtin_expect(d->pc->type != 1, 0))
-        return;
+        { return; }
     if (d->ci->field) {
         for (i = 0; i <= d->pc->n1 * 2 + 1; i++) {
             gd_ref_get(&d->m, 1, i / 2, &a, &b);
@@ -402,7 +402,7 @@ refs:
             d->cm->y[1][i] = d->refs[a].y;
             d->cm->u[1][i] = d->refs[a].u;
             d->cm->v[1][i] = d->refs[a].v;
-            d->cm->idx[1][i] = a;
+            *(volatile __typeof__(d->cm->idx[1][i]) *)&d->cm->idx[1][i] = a;
             d->cm->fld[1][i] = 0;
             if (d->pc->x14 && b) {
                 d->cm->y[1][i] += d->ls >> 1;

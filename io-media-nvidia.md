@@ -89,6 +89,11 @@ moves up to 4 above the best, never revisiting an object and backing off to kept
 drafts): `nv_mpa_src_process.cc` 126, `nvma_rgb_surf_io.cc` 117, `nv_vp1_dxva2_build.cc` 148,
 `nv_src_g_seek.cc` 182, `nv_ps_stream_parse_direct.cc` 164, `nv_cmdq_open.cc` 164, `nv_h264_implicit_wp.cc`
 142, `nv_fs_file_seek.cc` 138, `nvti_atapi_command.cc` 119; the other twenty did not move.
+An exhaustive store sweep after it (`stfull.py`: every order within same-base groups times every per-store cast
+type, for runs of three to five stores, up to 3000 variants a run) moved seventeen drafts (plain locals took
+`volatile` casts too): `nv_h264_dblk_frame.cc` 667, `nv_mc_chroma.cc` 824, `nv_ps_stream_parse_buffered.cc` 486,
+`nv_h264_dblk_filter_mbaff.cc` 2283, `nv_ts_parser_input.cc` 555, `nv_ipc_layer_acquire.cc` 414,
+`nv_cdda_configure.cc` 241, `nvma_surface_blit.cc` 328, and 1-9 fewer in nine others.
 
 ## Code shared with other binaries
 
