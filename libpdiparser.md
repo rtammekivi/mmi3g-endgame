@@ -352,6 +352,9 @@
   arms} else {...; return 0;} return 1;`, the original's block order), and `ScanParam(p, n, name, v, textlen,
   namelen, text, pos, len)`. Left there: the original keeps `ScanQpValue`'s `pos`/`len` in `r4`/`r8` and spills two
   givs; its loop test is `n > i` (`cmp/gt; bf`), which alone drops to 3696.
+  Now 3755: `ScanName`'s `':'`/`';'` case is `if (esc == 0) { *pos = p + i; *len = n - i; return 0; }
+  (*namelen)++; break;` (loop.c then moves the return block after the loop's returns, as the original has it), and
+  `ScanQpValue` declares `lines` before `cr`.
   `ScanQpValue`'s `'\n'` case is `ScanQpFold`'s form in the original, with an `esc` that is only ever 0 (`tst r0,r0`
   on a `mov #0,r0` reload of its constant equivalence); that gives the original's blocks there but scores 3665 (the
   locals' slots then differ: the original's order is `cr, soft, lines, eq, wait`).

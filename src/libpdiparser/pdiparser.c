@@ -1588,13 +1588,13 @@ static __inline__ int PDI_ScanName(char *p, int n, char **name, int *namelen, ch
             break;
         case ':':
         case ';':
-            if (esc != 0) {
-                (*namelen)++;
-                break;
+            if (esc == 0) {
+                *pos = p + i;
+                *len = n - i;
+                return 0;
             }
-            *pos = p + i;
-            *len = n - i;
-            return 0;
+            (*namelen)++;
+            break;
         default:
             cr = 0;
             nl = 0;
@@ -2042,8 +2042,8 @@ static __inline__ int PDI_ScanValue(int n, char *p, char **text, int *textlen, c
 
 static __inline__ int PDI_ScanQpValue(int *textlen, int *len, char **pos, char *p, int n, char **text)
 {
-    int lines = 0;
     int i = 0;
+    int lines = 0;
     int cr = 0;
     int soft = 0;
     int eq = 0;
