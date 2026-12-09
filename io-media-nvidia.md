@@ -878,8 +878,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   element a user-declared empty destructor to keep the `_Destroy` loop; the iterator `operator+` takes `const int &`
   (the extra `secondChild` copy); a virtual whose result is ignored returns `void`. Export through a free function
   with an `__asm__` label that calls the inline member.
-- `FUN_080aa8c0` (CD CAM READ(10), `src/io-media-nvidia/park/cd_read10.c`, 285 of 448 halfwords, 142
-  register-normalized lines, from 154 with `if (r == 0 || !d->retry_once) continue;`): the block layout and the twelve address spill slots now match. The sense
+- `FUN_080aa8c0` (CD CAM READ(10), `src/io-media-nvidia/park/cd_read10.c`, 191 of 448 halfwords, 122
+  register-normalized lines with `be = SWAP32(lba)` after the `cdb[0]`/`cdb[1]` stores (from 285/142; 142 from 154 with `if (r == 0 || !d->retry_once) continue;`): the block layout and the twelve address spill slots now match. The sense
   switch has an explicit `case 0` (the original's 4-entry jump table), the error callback test is
   `__builtin_expect(cb != 0, 0)` (no-callback trace falls through), and that brought GCSE's hash table to 63 buckets,
   which orders the `p + 64`..`p + 105` slots like the original (C-BYTE-MATCH.md). Left: the preheader schedule (the
@@ -898,6 +898,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   (281 halfwords, 156 normalized instructions against 115). `be` computed before the loop (301),
   `do { } while (1)` (285), the two swaps in the other order (288) and `if (single) *count = 1;` (228 halfwords
   but 172 normalized; the original stores `*count` unconditionally) don't help.
+  A single-line move sweep found the `be` move; on it `cdb[6] = c` right after `cdb_len` gives 185 halfwords
+  but 142 lines (then `flags` after `cdb[1]`, 184/146), not kept. The rest of the sweep (moves of `continue`
+  or `break` aside, which change the code) and a frame-done sweep moved nothing.
 - `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`, 58 halfwords, all in the first block;
   on_err as an `int` slot took it from 95, the error arms as `else if (cb != 0) on_err; else trace` from 88: the
   trace init then stores `x4` from the guard byte as the original does): the byte stores go in the original's order with the CDB in index order but `cdb[9]` third

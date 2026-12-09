@@ -128,12 +128,12 @@ int cd_read10(struct cd_drive *d, unsigned int lba, unsigned int *count, char *b
         *count = d->single ? 1 : *count;
         __builtin_memset(&d->pt, 0, sizeof(d->pt));
         c = SWAP24(*count);
-        be = SWAP32(lba);
         d->pt.cdb_len = 12;
         d->pt.dlen = *count << 11;
         d->pt.flags = 0x200040;
         d->pt.cdb[0] = 0x28;
         d->pt.cdb[1] = 0;
+        be = SWAP32(lba);
         d->pt.cdb[9] = 0xf0;
         d->pt.cdb[2] = be;
         d->pt.cdb[3] = be >> 8;
