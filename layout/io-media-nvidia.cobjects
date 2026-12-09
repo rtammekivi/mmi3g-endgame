@@ -1236,6 +1236,7 @@
 0814b0c0 src/io-media-nvidia/nvma_fifo_fence.cc
 0814b420 src/io-media-nvidia/nvma_dev_init.cc
 0814b960 src/io-media-nvidia/nvma_fifo_gr.cc
+0814c000 src/io-media-nvidia/nvma_rgb_surf_create.cc
 0814c160 src/io-media-nvidia/nvma_rgb_surf_destroy.cc
 0814c720 src/io-media-nvidia/nvma_rgb_surf_map.cc
 0814c900 src/io-media-nvidia/nvma_rgb_surf_info.cc
