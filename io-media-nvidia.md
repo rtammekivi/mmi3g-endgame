@@ -2311,16 +2311,10 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   instead, so registers differ throughout (sd 759 lines).
 - The asm at 0x8288860..0x828b320 is the `ddsp_c` decoder's own code: `ops` members the constructor stores and
   helpers called from its decode functions. The `ops[16..29]` members before it are the 4x4 intra prediction,
-  `nv_pred4.cc` and `nv_pred4_horizontal_up.cc` (free functions taking the context first). The top row is read
+  `nv_pred4.cc`, `nv_pred4_vertical_left4.cc` and `nv_pred4_horizontal_up.cc` (free functions taking the context first). The top row is read
   through `int n = -stride` (`s[n + k]`), the left column through `o = -1; o += stride`, and the DC sum adds the
   left values last to first; the angular modes build `unsigned char e[]` (left reversed, corner, top) and some
   write each tap sum right to left (`e[8] + 2 * e[7] + e[6]`).
-- Parked `park/nv_pred4_vertical_left4.cc` (0x8288320, vertical-left without the top right): the original shifts
-  every `>> 1` logically, which takes `unsigned` taps. The `d[1][2] = d[3][1] = x` row as `unsigned v = x; d[3][1]
-  = v; d[1][2] = v;` gives the original's `d + 6` register (13 to 8; splitting any other row of the 729 combinations
-  doesn't help). Left: sched2 issues the `d + 13` address ahead of the row's value where the original interleaves it
-  after `2 * t3`; other spellings of the sum and an asm barrier don't move it. Ruled out before: statement and
-  chain orders (all 720 of the tail), tap types, `3 * t3`.
 - `nv_pred16.cc` is the 16x16 intra prediction switch and its modes but the plane (0x82884c0..0x8288760); a
   `dc = 128` variable gives the `mov.w` 128. `nv_pred16_plane.cc` clamps straight into `d[y][x]` through the
   `nv_clamp` helper and uses `x` for the gradient loop too (the pixel loop's `x` and row accumulator swap r3/r6

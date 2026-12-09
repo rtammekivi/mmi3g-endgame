@@ -2392,6 +2392,7 @@
 08286fc0 src/io-media-nvidia/nv_pred_chroma_plane.cc
 082870c0 src/io-media-nvidia/nv_pred8.cc
 08287a20 src/io-media-nvidia/nv_pred4.cc
+08288320 src/io-media-nvidia/nv_pred4_vertical_left4.cc
 082883e0 src/io-media-nvidia/nv_pred4_horizontal_up.cc
 082884c0 src/io-media-nvidia/nv_pred16.cc
 08288760 src/io-media-nvidia/nv_pred16_plane.cc

@@ -639,6 +639,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (sPhone_Callback; `-fsched-verbose=6 -dR` prints each insn's priority and the ready lists per cycle). In
   SMS_PhoneSMSPeekDetail_Call the `req` store issued before `add #96` lost its tie once `long storage` in the request
   struct dropped its output dependence on the later `resp.result` store.
+  Insns made ready together in the middle of a cycle (both anti-dependent on the store just issued) are not
+  re-sorted: the one later in RTL order issues first, whatever the priorities. A reload store address (`mov r7,r5;
+  add #13,r5`, emitted right before its store) that ours issues ahead of the stored value's first copy, where the
+  original starts the value first, is a pointer local set before the value: `unsigned char *p = &d[3][1]; unsigned
+  v = ...; *p = v;` (io-media-nvidia `nv_pred4_vertical_left4.cc`).
 - **Arms that differ in one constant, each recomputing an address**: `cmp/eq #1; bf.s L; mov r8,r9`, then `mov.l
   A,r11; bra J; add #124,r9` and `L: mov.l B,r11; add #124,r9` where ours if-converts the constant into one register
   is the following block written out in both arms with the constant inline; crossjumping merges the tails from the
