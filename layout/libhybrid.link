@@ -258,6 +258,7 @@ object vgpaintobj .text 0002f2ac 0002f37c
 object vgobject .text 0002fcb8 0002fdbc
 object vgarray .text 00031470 00031598
 object vgpathcache .text 00032d58 00032de0
+object vgpathlength .text 00033f3c 00033fd4
 object vgpathinit .text 00034574 000345ac
 object vgcopy .text 00035ae4 00035b18
 object vgfield .text 00037728 0003773c

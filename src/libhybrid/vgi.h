@@ -215,7 +215,8 @@ extern int vgiIsAligned(const void *p, int align) __asm__("FUN_00025236");
 extern int vgiIsPath(VGIContext *ctx, VGPath path) __asm__("FUN_0002b86c");
 extern int vgiIsPaint(VGIContext *ctx, VGPaint paint) __asm__("FUN_0002b8b0");
 extern VGIPath *vgiPathObject(VGPath path);
-extern int vgiPathLength(VGIPath *p, void *cache, int start, int n, float *length) __asm__("FUN_00033f3c");
+struct VGILenCache;
+extern int vgiPathLength(VGIPath *p, struct VGILenCache *cache, int start, int n, float *length);
 extern int vgiPointAlongPath(VGIPath *p, void *cache, int start, int n, float distance, float *point,
     float *tangent) __asm__("FUN_00033fd4");
 extern int vgiPathBounds(VGIPath *p, float *minX, float *minY, float *maxX, float *maxY) __asm__("FUN_00032918");
