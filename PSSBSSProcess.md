@@ -835,7 +835,7 @@ it scored nothing; it was not started this round.
   Retry: `nothrow` on the earlier callees and the flag sweep (`-fno-if-conversion2` 146 of 198) don't change it.
   Asm-block search: no block improves it (51 lines).
   Round a27: appended to bt_lnkConnDone.c (same-file callees, implicit nothrow) it is 97 aligned lines.
-- **Hard-parked.** Rounds b6, b17, b37. sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
+- **Hard-parked.** Rounds b6, b17, b37, hp31. sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
   interpreter. Decoded: `m->rxBuf`/`rxLen` (0x100/0x108) cleared, `timeout = 10000`, the line buffer is a 50-byte
   local whose address and size go into `m` (0x10c/0x110), GCFStrArray_Init of the ABORT list and TimerInit(`&c->timer`,
   1000) (`ret = 1` on failure), `c->state = 1`, a SemaTryWait drain loop (`rc != 1` fails, the original builds it with
@@ -858,6 +858,11 @@ it scored nothing; it was not started this round.
   before the read-line body behind a `bra` from the entry, swaps `ret` and the AddGCFAddr value between r9/r10, puts
   `mov #1,r8` in TimerInit's `jsr` slot with r8 as the zero register, orders the expect's spill stores differently
   and reloads `c` from its slot through a shared `mov.l @(r0,r14),r0` on the `c < 0` return.
+  Round hp31 (out/wip/unpark-hp31/chat*.py): the `'\r'` block (`*buf = 0`, then `bra` to the exit) sits between
+  the read-line loop's entry `bra` and its body, i.e. loop.c moved it to the barrier of a loop entered by a jump
+  (`bt.s` on `size > 0` lands on that `bra`); none of ours has the entry jump. Read-line as `while (size > 0)`,
+  `while (size != 0)`, `for (; size > 0;)`, `for (;;)` with `break`/`return n`, `do` with `return n` and a
+  `goto top` loop: 79-95 on chat11, 122-133 on chat10, no entry jump in any.
 - **Hard-parked.** Rounds b17, b18, b19, b20, b22, b23, b24, b27, b37, hp16, hp26. Mds_PbDecodeUcs2 (08179590, C in out/wip/unpark-pss-b22/Mds_PbDecodeUcs2.c, 33 aligned lines): `"80"` (strstr `"FFFF"` then
   FUN_08046bc4, else gsm0_To_utf8), `"81"`/`"82"` (malloc `len / 2`, hex decode, Mds_PbDecodeUcs2Ext with base
   `buf[2] << 7` or the u16 at `buf + 2`) and a gsm0_To_utf8 fallback, each a `static __inline__` helper; strncmp's
