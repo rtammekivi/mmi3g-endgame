@@ -413,6 +413,12 @@ of sNetAccess_UpdateThread (a sched2 luid tie), PB_GcfMsgMgr_Call_GetPhonebookCB
 swaps the IrMC abort's zero), AT_Process and sdp_deCheck (dbr). DmlMgr_..._SysCallRegisterDmlServiceCB's a39 draft
 differs from its first loop on: the original keeps `freeSvc` (8) in r12 and spills `k`, ours the reverse.
 
+Round a42 (out/wip/unpark-pss-a42) followed a41's leads: sNetAccess_UpdateThread matched (zero inits as statements
+and a dead cycle that makes the spilled `count` cse's class head for 0) and AT_Process matched (`ret = 0` before the
+short path's test, `out:` between the ok block's `ret = 0` and the return, AT_Ok entering at `ok:`); both in
+C-BYTE-MATCH.md. sdp_deCheck, PB_GcfMsgMgr_Call_GetPhonebookCB and sDataAccess_Common_RespCB were retried (their
+entries); the other entries of this slice were not retried.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -473,6 +479,9 @@ differs from its first loop on: the original keeps `freeSvc` (8) in r12 and spil
   `--param max-cse-path-length` 3-12 nor `-fno-rerun-cse-after-loop` moves it (the chain's `&&` labels have two
   uses, so the abort's path already starts at the abort test). Untried: shapes that put a second jump on the
   `m->type == 6` label or a barrier-less fall into it without reloading `m->type`.
+  Round a42 (out/wip/unpark-pss-a42/rc/f1.c): a second use of the type-6 test's label (a forced label, `static void
+  *const keep = &&t6;`, which counts in `LABEL_NUSES`, so cse does not follow the jump into it) makes the arm
+  reload `m->type` (1326 raw). The original's arm still knows `m->type`, so its barrier is not a second label use.
 - DeviceData_Init (0807a6b4, 0x1160 bytes, sDeviceData_GetConfigParams inlined; unfinished draft in
   out/wip/pss-r1c/DeviceData_Init.c: struct, externs and the inline up to PreferredServiceOrder written, not yet
   compiled). Shape of the rest, from the asm: it is Phonebook_Init's pattern with `calloc(1, 0x748)` instead of
@@ -534,6 +543,11 @@ differs from its first loop on: the original keeps `freeSvc` (8) in r12 and spil
   with that flag is 37 raw (`v1/v018.c`). So the original has a jump cse1 cannot fold and cse2 can (or that only
   later passes remove) before the JAPAN arm. Not found: test positions before/after each arm, `||` with the profile
   test, an early `return 5`, a shared `*sortId = id` after the chain (frame 32), path lengths 2-20.
+  Round a42 (out/wip/unpark-pss-a42/gp, gen.py and gen2.py on s7.c): three candidates for that jump don't fit. A test
+  of a dummy local read through an inline (`*p` with `p = &z`) is folded by cse1 (addressof memory survives the
+  strcmp calls; 273-286 raw). Comparing two frame addresses (`sortId == (int *)&params` through an extra inline
+  parameter, at each arm) gives frame 32 (250-257). `__builtin_constant_p` is folded to 0 by cse1 itself when gcse
+  is off (cse.c `CONSTANT_P_RTX`).
 - sDmlMgr_IdentifyDevice (0804a190, C in out/wip/pss-low8): 18 halfwords; at the first loop's entry cse takes `ret`'s
   zero in r9 for the `cmp/hi`, so `a` gets r10 and `i` r12 (original r9/r11) and the svc/found stores swap. An inline
   helper, `-fno-cse-*`, `ret`/`i` initialisers, `found ^ 1` and an `asm` `"+r"` on `i` tried. Two blocks from a
@@ -846,6 +860,13 @@ differs from its first loop on: the original keeps `freeSvc` (8) in r12 and spil
   mov #1,r0` then come from jumping to the `mov #1,r0` of such a block (dbr copies it into the slot and follows
   the `bra`), and 4dc (`bf.s; mov #0,r0; bra; mov #1,r0`) is a crossjumped return-bool tail. The unfilled `bt`s
   mean the fall-through was not owned (a label before `mov #1,r0`) or r0 counted as live at the case targets.
+  Round a42 (out/wip/unpark-pss-a42/sd): AT_Process's form (value set, label, return; C-BYTE-MATCH.md) does not carry
+  over. An `int ret` with `yes: ret = 1; out: return ret;`, `no`/the loop's failure as `ret = 0; goto out;` or
+  `return 0`, and the loop's success as `ret = 1; goto out;` (30 combinations) all compile to the base's 13: cse
+  and reload fold `ret` back into the return register and the `out` block threads away. `int ret = 0;` at the top
+  with every early exit a `goto out` keeps `ret` in r12 across the calls (92-140). In the original every `return
+  1` is its own `mov #1,r0; bra` copy (the three dispatch leaves, case 0x08/0x10, the loop exit) while the three
+  bool-returning cases share a crossjumped tail, so the crossjump limit and the per-copy labels both matter.
 - bt_lnkReqDrop (081eed44): 38-case switch. The original saves r9 but never uses it and shares one `return 0` block;
   compare cases return through `bt.s`/`bra` pairs. An `int ret = 1` returned everywhere saves r9 but keeps it live;
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
