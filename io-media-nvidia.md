@@ -867,10 +867,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   element a user-declared empty destructor to keep the `_Destroy` loop; the iterator `operator+` takes `const int &`
   (the extra `secondChild` copy); a virtual whose result is ignored returns `void`. Export through a free function
   with an `__asm__` label that calls the inline member.
-- `FUN_080aa8c0` (CD CAM READ(10), `src/io-media-nvidia/park/cd_read10.c`): normalized identical but for the
-  pre-loop hoisting of `p + 60`..`p + 124` and the swapped LBA (order and registers, e.g. `p + 124` in r13 vs r14).
-  `ok = r >= 0`, the retry shape, the `SWAP32` spelling and an unsigned count got it there; a packed LBA, goto retry,
-  a `pt` local and statement order don't help.
+- `FUN_080aa8c0` (CD CAM READ(10), `src/io-media-nvidia/park/cd_read10.c`, 287 of 448 halfwords, 122
+  register-normalized instructions): the block layout and the twelve address spill slots now match. The sense
+  switch has an explicit `case 0` (the original's 4-entry jump table), the error callback test is
+  `__builtin_expect(cb != 0, 0)` (no-callback trace falls through), and that brought GCSE's hash table to 63 buckets,
+  which orders the `p + 64`..`p + 105` slots like the original (C-BYTE-MATCH.md). Left: the preheader schedule (the
+  original computes `p + 124` into r13 and `p + 60` into r10 last, keeps `p` in r14, and shifts `lba << 24` through r0),
+  and the on_err arguments (the original builds `p + 125` and `p + 114` from `p` each; ours derives one from the
+  other, also with the bytes read into locals first). Natural CDB order, `dlen` before `cdb_len`, `goto` to a shared
+  `return`, the expect on `r == 0` or the trace guard and dropping `-fno-thread-jumps` don't help.
 - `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`): the original stores the zero at `pt + 48`
   before the 52-byte fill and interleaves the byte swaps differently, and copies `p` into r9/r11 before adding 114
   and 125 with 15 in a register. memset sizes, struct-copy zeroing, casts, sense-key spellings and a `cb` local don't
