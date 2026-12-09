@@ -734,6 +734,14 @@ constant loads instead of the draft's.
   Round a31: the copies win cse's canonical choice because `r`'s only use is the copy (`make_regs_eqv` keeps the
   register used last), so the original's `r` must have a use after the helper's last use of `a`. Case 26 first,
   `const` on the helper's and the caller's pointers (8 combinations) and an `int m` result are 54-75.
+  Round a32 (out/wip/unpark-pss-a32/bt_hciReqFind.c): `return e;` in the loop, `return 0;` after it with an
+  `__asm__ ("" : : "r" (r))` before it, and case 26 as one `&&` test give `r`/`list` in r9/r10 and the `bt.s; mov
+  #1; mov #0` result (57 raw, 15 aligned); with `-fno-regmove` (no neighbour uses it) the `a` copy takes r4 at the
+  loop top like the original's (35 raw). Case 26 still reads the copies: the dispatch block starts at a label that
+  is also a fall-through target, so cse's jump following (it needs a BARRIER before the target) never carries the
+  `a == r` equivalence from the loop top into case 26. `const` on all four pointers (16 combinations), an inline
+  address-compare helper, a `struct dl *` helper parameter, swapped helper arguments, a `while` loop and the cse
+  flags don't change that.
 - bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.
@@ -770,6 +778,16 @@ constant loads instead of the draft's.
   `credits = 0` store far below, holds `&c->f51`/`&c->f52` in r11/r12 and indexes the DLC flags as `@(r0 = 0xf0b8,
   &bt_glob + (m * 118 + j) * 16)`; a zero-initialised local and a single flags load did not reproduce that plan.
   `-fno-optimize-sibling-calls` gives 188 of 195; the other flag sets (cse path lengths 1-30 too) do nothing.
+  Round a32 (out/wip/unpark-pss-a32/bt_chCreditSend.c, 30 halfwords, 24 aligned; `-noasm.c` 32): rewritten from
+  the original's branches. `&c->f51`/`&c->f52` are pointer locals (`pm`/`pj`, read as `*pm`), which keeps them in
+  r11/r12 across the joins; the credits zero is `int ret = 0` that also takes both bt_chSendMscSig results and the
+  bt_muxSend result (8 references put it in r10); `h = &bt_glob.mux[*pm].txFree; if (h->next == h) return;` gives
+  the `bt_glob + 0xf1f0` base; `df` is read after the mux test (its `extu.b` lands in that branch's slot); each arm
+  of the `f7a` test has its own `if (!busy) ... &= ~2`. Left: `pm`/`pj` in r12/r11 unless an
+  `__asm__ ("" : : "r" (pm))` follows `pm = &c->f51` (no natural extra `pm` reference found: per-use `c->f51`
+  spellings, `pj = pm + 1`, declaration orders and `ret` types don't move it), the `0xfd` argument mask in r0
+  instead of r1 in the `f7a > 0` arm, and the last block's schedule (`mov #118,r0`, `mov #4,r2` late). Spellings of
+  the `&= ~2` and `|= 0x40` statements don't change them.
 - sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
   in r9; `if (c) goto yes; goto no;` with shared `yes`/`no` returns keeps the nil/UUID/text tests branchy (plain
   `return 1/0` pairs become `movt`/`subc` store-flags; the original has none). Left: the original returns straight

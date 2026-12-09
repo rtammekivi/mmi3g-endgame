@@ -197,6 +197,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A test whose branch skips the `ret = 1` it seems to share**: a `bt` into the `bra` of another arm's `mov #1,rR;
   bra end` (the instruction after the `mov`) returns the initial value. The arm is empty, not `ret = 1`
   (sPhonebook_DAPhonebookEntry_EvntCB: `else if (status == 2) ;`, where `ret = 1` crossjumps the other way).
+- **A field address held in a callee-saved register after a join**: cse forgets `c + 81` at every label, so the
+  original reading `@r11` in a block several branches join is a pointer local (`unsigned char *pm = &c->f51;`, then
+  `*pm`), not `c->f51` (bt_chCreditSend). The same block-local forgetting keeps an inline parameter's copy in a block
+  whose label is also a fall-through target: cse follows a jump only into a target preceded by a BARRIER.
 - **Callee-saved registers rotated over several loop variables**: one index reused by two loops, or one pointer
   reused by two walks, sums their references and live ranges into one pseudo and moves it up global's priority
   order; give each loop its own variable (`event_routes.c`: `k`/`n` and `s`/`p`, 78 to 0, with the in-place
