@@ -692,6 +692,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   final `bra; mov` slot is then a copy stolen from the tail, 4 bytes pre-dbr, instead of its own move, 6). Find the
   margin by deleting a statement between the two: when the redirect goes away the rest is distance
   (btlink_devctl: the write helper's `return -1` had to reach case 2's `ret = r` join past the pair helper).
+  Where such a helper still needs a register-priority push that an asm use would give, pin the variable instead:
+  `register int ret __asm__("r9");` costs no insns, so the range holds (btlink_devctl's pair helper, `ret = -1`
+  before the `s == 0` test: 6 halfwords to 0).
 - **Switch arms left as full copies**: at `-Os` block reordering is off (`-fno-reorder-blocks` changes nothing), so arms sit in source order and only cfgcleanup's block merging moves them. Identical arms the original keeps as separate copies, each reloading the same values into a rotating set of registers, share a spilled pseudo: the reloads differ per copy, so crossjumping cannot merge them. Ours merges them while that value has a hard register (PDI_ParseLines). The rotation (`r7 r3 r0 r4 r1 r6 r2` for successive copies of a `mov #0` stored to the slot) is reload's spill-register round robin, so it identifies the spilled variable; the flags do not cause it.
 - **Sibcall tails of different callees**: a sibcall is `jmp @r1` with the address loaded by a separate insn, so
   flow2 crossjumps the epilogue and `jmp` of any two sibcalls with the same argument registers, whatever they

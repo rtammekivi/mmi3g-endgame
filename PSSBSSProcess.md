@@ -759,41 +759,6 @@ for aligned lines.
   helpers 0x144 with extra spills.
   Round a20: out/wip/unpark-pss-a20/GPhoneLoader_Poll.c, ReadLine inlined after the matched GPhoneSrv_ReadLine, a
   bitfield flag struct and the handler table at `d_083a0907+70061`: raw 498 of 554, aligned 117.
-- btlink_devctl (081d5550, C in out/wip/btlink_devctl.c): reshaped. Case 0 and case 1 are inline helpers whose
-  results go to `ret` through one shared `mov r0,r9` (write(c, ptr, arg) with `ret = -1; if (r == 2) ret = n; else if
-  (r == 11) ret = 0;`, pair(c, ptr) owning `a` with nested `if (c->f4 == 0)`, `if (e) {...} else {...; return ret;}`),
-  the messages are block-scoped per case (`case 4: { struct btlink_msg m4; ...`, that gives the frame), case 6 sets
-  `ret = 0` after its `if`. With `-fno-if-conversion` only case 0's ifcvt'd `subc r9,r1; not` and case 1's first exit
-  differ (29 of 278); with if-conversion case 0's tail is `mov r1,r0; bra; mov r0,r9` against the original's `bra;
-  mov r1,r0` and the shift runs on (207). An asm block after case 0's assignment gives 41; a second block search, the
-  result shapes `-(r != 11)`, `(r == 11) - 1`, `ret = n; if (r != 2) ...` (12 forms) and the flag sweep don't move it.
-  The connect arm returns `r9` in the original where ours folds `mov #1,r0` (an `"+r"` asm on `ret` fixes that alone).
-  Round a33 (out/wip/unpark-pss-a33/btlink_devctl.c, 127 raw, 6 aligned): the pair loop's `return -1` is a `goto
-  fail` to a `fail: return -1;` after the helper's `return ret`, which puts its block after the connect arm like the
-  original's. Left: the original's second `bra; mov r9,r0` tail after that block (the respond path's join), which
-  ours shares with the connect arm's; the connect arm's own `__asm__; return ret;` gives the tail but breaks case
-  0's crossjump again (`-connret.c`, 207).
-  Round a34 (out/wip/unpark-pss-a34/btlink_devctl-out.c, 8 aligned): the original's three pair tails are the
-  connect arm's own `__asm__ ("" : : "r" (ret)); return ret;`, `fail: return -1;`, then the shared `return ret`,
-  written as `goto out;` after the `c->f4 == 0` block with `out:` after `fail:`; flow2 crossjumps the connect
-  arm's `mov r9,r0` into the later block and dbr steals it back into the arm's `bra`. That tail matches. Left:
-  case 0 no longer joins case 2's `mov r0,r9`: its early `return -1` targets case 0's own return jump, so dbr
-  fills that `bra` from the target (`bra; mov r0,r9`) instead of with `mov r1,r0`, and case 2's `bra` steals the
-  epilogue's `mov r9,r0`.
-  Round a35 (out/wip/unpark-pss-a35/btlink_devctl-bw2.c, 40 raw, 8 aligned): a34's draft plus `__asm__ ("" : :
-  "r" (ret));` after case 0's assignment puts case 2's tail back (`bra end; mov r0,r9`, every pair tail jumping to
-  it) and fixes all but case 0: its tail is `mov r1,r0; mov r0,r9; bra end; mov r9,r0` where the original jumps to
-  case 2's tail with `bra; mov r1,r0`, and the out-of-range `bt` then shares that tail instead of its own `bra end;
-  mov r9,r0`. One-asm sweeps (volatile, use, `"+r"` of `ret` after every line, two rounds), a `default:` arm,
-  `r = write(); ret = r;` and five write-helper shapes don't move either draft.
-  Round a36 (out/wip/unpark-pss-a36/btlink_devctl-h16.c, 6 raw, 2 aligned): case 0's tail was branch distance, not
-  crossjumping. The write helper's `return -1` `bf` was out of range for sh_reorg (pre-dbr lengths, C-BYTE-MATCH.md)
-  and went through case 0's own `bra`. From a34's draft, the connect arm falls into the shared `goto out` with no
-  asm and `out:` has no asm: every tail and case 0 then match. Left: without the asm uses `ret` ranks below the
-  `e + 10` base (r10/r9 swapped), and moving `ret = -1` after `bt_str2addr` fixes that but leaves the `mov #-1,r9`
-  in the call's slot instead of before the `s == 0` test. Any asm left in the pair helper breaks the distance again;
-  `register`, declaration order, `return ret` for `s == 0`, a second `ret = -1` and `ret = 0` hoisted from the arms
-  don't move the allocation.
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.

@@ -4706,6 +4706,7 @@
 081d5450 src/PSSBSSProcess/btlink_connect.c
 081d54ec src/PSSBSSProcess/btlink_checkState.c
 081d5510 src/PSSBSSProcess/btlink_close.c
+081d5550 src/PSSBSSProcess/btlink_devctl.c
 081d577c src/PSSBSSProcess/btlink_open.c
 081d5810 src/PSSBSSProcess/btlink_dump.c
 081d595c src/PSSBSSProcess/btlink_read.c
