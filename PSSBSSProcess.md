@@ -365,6 +365,7 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   a reversed if/else, an r2-pinned `found = y` (loses the `xor #1` loop test) and r1 dummies around the store
   (a volatile use stops the `bra` slot fill, `"+r" (i)` shifts `i` to r10) don't give it.
   Round a25: an asm use of a `one = 1` local stored to `found` changes nothing; `"+r"` on it is 181.
+  Round a27: `*&found` and a volatile `found` change nothing.
 - VCard_ProcessThread (0804d7cc, C in out/wip/pss-low9, sVCard_OppObject_ReadData and _DeleteLast inlined with
   `const` parameters): about 120 of 483 lines, all register allocation. The original holds the `0xfc` of `vc + 0xfc`
   in r11 from the loop top to ReadData's MutexWait (`add r9,r11`) and spills `del` to the frame (44 bytes, ours
@@ -392,10 +393,12 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   (`mov.w 0x154,r0`, `add #-36,r0`, `mov.w 0x12c,r0`) and `sysCallHdr` as `+124` then `@(28)`, which looks like
   addresses formed after expand (reload), not legitimized at expand into ours' shared 0xfc base. A block-local
   `inst`, direct `ctx->inst->opp` arguments, `may_alias`/`long` fields and a `volatile` opp don't change it.
-- fbusl2cTransport_Process (080c2008, 1252 bytes, not started): the l2c sibling of fbusTransport_Process; take
-  src/PSSBSSProcess/fbusTransport_Process.c (per-state inlines) as the base. Frame 0x16d0, fields shifted (`state`
-  t+0x70, `x68` t+0x80, deadline t+0x88, `phonet` t+0x368, `rx` t+0xbc, `rxlen` t+0x35c), and state 5 sends an
-  event when `x68 == 5`.
+- fbusl2cTransport_Process (080c2008, C in out/wip/unpark-pss-a27, 6 aligned lines): the l2c sibling of
+  fbusTransport_Process, built on its per-state inlines; each `mode2` arm sends its own event (a shared `ev` tail
+  is 53 lines). Left: two one-insn scheduling swaps. In state 5's `x80 == 5` send the original stores `evt.type`
+  before loading `t->req` (ours, with `value` before `type`, loads first; every order of the three stores and
+  block-scoped `evt` tried), and in `req == 2` it does `add r14,r7` before the `link.a` store (all orders of the
+  link, `mode2` and `evt` stores tried).
 - sml_b64Encode (080d76dc): the original re-reads `in->len`/`in->pos` after the `len <= pos` return and computes the
   copy count as an int `min(len - pos, 3 - cnt)` before narrowing; ours keeps `out` in r8 instead of r9 and does not
   rotate the copy loop. Ternary, int temporary, MIN macro, `while (n)` and `for` loops all tried.
@@ -420,6 +423,7 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   struct fields, a `&sv->cnt` pointer local (with and without `-fno-rerun-cse-after-loop`), six copy-loop forms and
   the flag sweep don't separate the two. Base64_Encode is no sibling (other signature, no shared return block in a
   loop).
+  Round a27: `in + 10` and `pos`-pointer forms of the copy loop are unchanged; `"+r" (in)` is worse.
 - WBXML decoder (080da84c, the input feed after wbxml_InExt in wbxml_out.c's object, no gap: append it there; draft
   out/wip/pss-r3d/wbxml_InFeed.c, 673 of 776 halfwords, control flow first pass only): the loop over
   `wbxml_g.sub->type` (7, 8, 9 tested first, then a 1..6 `braf` table). The original's loop base is `0x83d4550 + 0x87c`
@@ -670,6 +674,8 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   nothing.
   Asm-run sweep: 323 to 260.
   Flag/expect sweep: `-fno-crossjumping` gives 211 aligned lines, raw no better.
+  Round a27 (out/wip/unpark-pss-a27): an inline query helper gives 250 of 251 halfwords off; the `free` address is
+  cse'd into r12 where the original rematerialises it.
 - GPhoneLoader_Poll (08162d2c, 1148 bytes, C in out/wip): first drafts; the original frame (0x128) holds two
   128-byte trace buffers and address-taken `line`/`code` from an inlined ReadLine. Flat C gives 0x118, static inline
   helpers 0x144 with extra spills.
@@ -767,6 +773,7 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   plain `return 1` drops the r9 save; a `ret` set per case uses it.
   Retry: `nothrow` on the earlier callees and the flag sweep (`-fno-if-conversion2` 146 of 198) don't change it.
   Asm-block search: no block improves it (51 lines).
+  Round a27: appended to bt_lnkConnDone.c (same-file callees, implicit nothrow) it is 97 aligned lines.
 - GRemoteCtrl_Process (081079b4, C in out/wip/GRemoteCtrl_Process.c, gremotectrl.h changes in
   out/wip/GRemoteCtrl_Process.gremotectrl.h.diff): the first draft (6 halfwords, out/wip/pss-high10) is lost; the
   rewrite has the right control flow (single `ret` exit, `rx` as `char`, `f92ec` unsigned) but is 157 halfwords
@@ -788,6 +795,7 @@ sppch_chEvent 93 to 85 and bt_onStackEvent 94 to 88 (`-fno-strict-aliasing` with
   function or block scope don't fix it.
   Retry: `nothrow` on the earlier callees and the flag sweep don't change it.
   Asm-block search: a `fail` occupy and an r1-pinned `l` block take 50 to 34, 4 rounds to 26 lines, no match.
+  Round a27: appended to bt_scoAlloc.c (same-file callees) it is 90 aligned lines.
 - sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
   interpreter. Decoded: `m->rxBuf`/`rxLen` (0x100/0x108) cleared, `timeout = 10000`, the line buffer is a 50-byte
   local whose address and size go into `m` (0x10c/0x110), GCFStrArray_Init of the ABORT list and TimerInit(`&c->timer`,
