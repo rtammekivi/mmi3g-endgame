@@ -20,6 +20,9 @@ int sKeyList_Lookup(void *o, const char *prefix, const char *key, void **outA, v
     int ret = 0;
     void *node = NULL;
     LookupEntry *entry = NULL;
+    LookupPair *pair;
+    void *a;
+    void *b;
 
     if (o == NULL) {
         ret = 2;
@@ -47,8 +50,11 @@ int sKeyList_Lookup(void *o, const char *prefix, const char *key, void **outA, v
                 ret = sPrefixList_Find(node, key, &entry);
                 if (ret == 0) {
                     if (entry != NULL && entry->type != 2) {
-                        *outA = entry->pair->a;
-                        *outB = entry->pair->b;
+                        pair = entry->pair;
+                        a = pair->a;
+                        b = pair->b;
+                        *outA = a;
+                        *outB = b;
                     } else {
                         ret = 9;
                     }
