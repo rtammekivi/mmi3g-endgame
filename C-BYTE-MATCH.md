@@ -1846,7 +1846,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `if (__builtin_expect(!a() || !b() || !c() || !d(), 0)) { destroy(f); return 0; }` puts it right after the
   tests, its call address takes r0 at a low tick, and the pushbuffer blocks after it get the original's picks
   (io-media-nvidia `nv_fifo_open.cc`, 4 to 0, replacing an r0 tie that only faked the extra tick). Without the
-  expect the same `||` chain lays the arm out inline (78).
+  expect the same `||` chain lays the arm out inline (78). Tests with work between them merge through a comma
+  expression: `NV_FAILED(err) || (unsigned)(b = r->buf, b->x16 = b->x8, err = write(...)) >> 31` took
+  `nvdec_base2_close.cc` from 9 to 3, where 915 `if (0)` placements of its error tails had not.
 - **Conditional branch onto another `bt`/`bf`**: a `bf` whose target is the second test's `bt` (a label between a
   compare and its jump, T coming from two paths) is a crossjump: `flow_find_cross_jump` counts a matching
   conditional jump as an insn, so two blocks ending in the same jump with the same successors merge on the jump

@@ -129,33 +129,22 @@ int fp2_dec_data(Fp2Media *m, Fp2Req *r)
     int err;
     Fp2Priv *p = &m->priv;
     p->Note(6);
-    if (p->sink) {
-        if (0) {
-        nosink:
-            fp2_base_err(m)->Error(0x8000001a);
-            return 0x8000001a;
-        }
-        err = fp2_base_data(m, r);
-        if (!NV_FAILED(err)) {
-            Fp2Buf *b = r->buf;
-            int *len = &b->x16;
-            *len = b->x8;
-            int a = b->x12;
-            int *out = &b->x20;
-            err = fp2_sink_write(p->sink, a, len, out);
-            if (!((unsigned)err >> 31)) {
-                if (r->buf->x16) {
-                    fp2_base_err(m)->Data(r->buf);
-                    __asm__ volatile ("" : : "r" (m));
-                    return 0;
-                }
-                fp2_base_err(m)->Underrun();
-                __asm__ volatile ("" : : "r" (m));
-                return 0x80000013;
-            }
-        }
+    if (__builtin_expect(!p->sink, 0)) {
+        fp2_base_err(m)->Error(0x8000001a);
+        return 0x8000001a;
+    }
+    err = fp2_base_data(m, r);
+    Fp2Buf *b;
+    if (__builtin_expect(NV_FAILED(err) ||
+                             (unsigned)(b = r->buf, b->x16 = b->x8, err = fp2_sink_write(p->sink, b->x12, &b->x16, &b->x20)) >> 31,
+                         0)) {
         fp2_base_err(m)->Error(err);
         return err;
     }
-    goto nosink;
+    if (r->buf->x16) {
+        fp2_base_err(m)->Data(r->buf);
+        return 0;
+    }
+    fp2_base_err(m)->Underrun();
+    return 0x80000013;
 }
