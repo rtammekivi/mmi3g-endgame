@@ -1682,18 +1682,20 @@ static __inline__ int PDI_ScanParam(char *p, int n, char **name, char **pos, int
         return -1;
     for (i++; n > i; i++) {
         switch (p[i]) {
+        case '\t':
+        case ' ':
+            if ((*textlen) > 0) {
+                (*textlen)++;
+                break;
+            }
+            (*text)++;
+            break;
         case ':':
         case ';':
             *pos = p + i;
             *len = n - i;
             (*textlen) = PDI_TrimRight((*text), (*textlen));
             return 0;
-        case '\t':
-        case ' ':
-            if ((*textlen) < 1) {
-                (*text)++;
-                break;
-            }
         default:
             (*textlen)++;
             break;
