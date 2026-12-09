@@ -41,10 +41,11 @@ decodes `copie_scr.sh` from the card root into `/HBpersistence/copie_scr.sh` and
 mount path. The file is XORed with a keystream (`tools/copie_scr.py`, checked against the first 64 bytes that the
 cards of 2026-11-13 used on the car); the libc `rand()` stream the first version assumed is wrong, which is why the
 1098 and 1099 cards ran nothing. The script starts with `#!/bin/ksh` and remounts the card writable (`mount -u`).
-When it is done it shows a "Copied" screen (`bin/showScreen` from DrGER2/MMI3G-Navdb-Unblocker, fetched into
-`.cache` at a pinned revision, and `lib/logs-done.png`); the screen stays until a button is pressed, and the display
-needs an MMI restart (SETUP + control knob + top-right soft key) to come back. No screen means the script did not
-run. Each insert copies `/fs/tmpfs/*.txt`,
+At the end it shows a green "Copied" screen when `done.txt` and `slog.txt` are on the card and a red "Failed" one
+when they are not (`bin/showScreen` from DrGER2/MMI3G-Navdb-Unblocker, fetched into `.cache` at a pinned revision,
+`lib/logs-done.png`, `lib/logs-fail.png`); the screen stays until a button is pressed, and the display needs an MMI
+restart (SETUP + control knob + top-right soft key) to come back. No screen means the script did not run or a
+command hung. Each insert copies `/fs/tmpfs/*.txt`,
 `sloginfo`, `pidin`, the version and an `ls` of `/HBpersistence` into `logs/<n>/` on the card, `done.txt` last. For
 USB it adds `usb.txt` (`usb -vvv`: every device the USB stack enumerated), `usb_mounts.txt` (the `/dev` nodes of the
 stack and its block devices, `/fs`, `mount`, `df`) and `pidin_arg.txt` (the drivers running, with arguments). The
