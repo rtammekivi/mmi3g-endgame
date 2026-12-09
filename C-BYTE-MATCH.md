@@ -2703,6 +2703,10 @@ neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvm
   (`found = 0`) adds another and keeps the base inheritance the store sets up. Sweep the `"=z"` dummy over every
   statement first, then try the `"=r"` one at the top of the block that is still off (GetStorageTypesCB: 11 to 5 to
   0 with one `"=z"` at the loop top, one `"=z"` plus `"=r" (found)` at the top of the else arm).
+  The missing picks can also be a statement after an `if`/`else` that the original wrote in both arms: each copy
+  reloads its spilled operand (a fresh pick per arm), and crossjumping after reload merges the two copies back into
+  one tail when their registers agree. RingBuf_Write's `r->count += n;` in both memcpy arms put the split arm's
+  `offset` reload in r3 like the then-arm's, with no barrier (7 aligned lines to 0).
 - **Greedy mutation sweeps stall on plateaus**: most single mutations leave the count unchanged, and many leave
   the code unchanged too. Keeping a beam of the best few variants, deduplicated by their generated asm rather than
   their source, explores the plateau without filling the beam with no-ops; over 16 io-media-nvidia drafts under 40

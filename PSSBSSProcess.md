@@ -1057,33 +1057,6 @@ case 8's `g` (bt_hciInitSeq) are all worse.
   there): 950 to 673 (r7/r12 pairs on `a` in rounds 3/4), then flat.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b18): removing any one of g_md5.c's four dummies is equal or worse (618-687).
-- RingBuf_Write (08051bb8, 456 bytes, C in out/wip/pss-r1/RingBuf_Write.c): 136 of 232 halfwords. The original
-  keeps `src`, `n`, `ret` and the write offset in frame slots and holds `n` (memcpy) or the wrapped length (memmove)
-  in r10 across the first of the two split copies, subtracting the first part after the call. Written plainly
-  (`n - first` as the argument) ours has the same size but keeps the offset in r13; a `rest = n - first` local
-  spills the offset like the original but computes `rest` before the call. A `rest = n` copy is folded into `n`,
-  and static inline move/copy helpers change nothing. Count and new size also swap r6/r8 after the realloc.
-  Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) is 46 aligned
-  lines at best (`-fno-regmove`, but 175 halfwords), no fix.
-  Retry (unpark-pss-b26, out/wip/unpark-pss-b26/RingBuf_Write.c, 44 aligned lines against 53): the realloc failure arm
-  stores the three zeros before `ret = 2`, so they come from the spilled `ret` (0) like the original's. Left:
-  `newSize` and the `count` load swap r8/r6 in the size update, which renumbers the copy arms. `newSize` in the final
-  modulo (65), `offset` uninitialised (80), `offset` declared before `ret` (90) and the arms of `newBuf == 0` flipped
-  (55) are worse.
-  Retry (unpark-pss-b32, out/wip/unpark-pss-b32/rb_*.c): the original loads `count` before `size` and keeps
-  `first` in newSize's register (r8, `sub r13,r8` in place), the wrapped length in r10 and `wrapped -= first`
-  after the first memmove. A `cnt = r->count` local before or after newSize (44-48) does not reorder the loads;
-  `wrapped -= first` after the memmove (93) and `newSize -= oldSize` for `first` (108) take `ret` out of its
-  frame slot.
-  Retry (unpark-pss-b33, out/wip/unpark-pss-b33/RingBuf_Write.c, 7 aligned lines): `cnt = r->count` read before
-  `newSize`, `if (cnt == 0) { r->head = 0; offset = 0; }` (the head store then takes the spilled `ret` register),
-  `wrapped = cnt - (oldSize - r->head)`, the split arm as `newSize -= oldSize; wrapped = cnt - newSize;` before the
-  two memmoves, and `register unsigned newSize __asm__("r8")`: as a plain local, global allocation ranks it below
-  the memmove address and the wrapped copy (r10 against r8), and asm uses of it, `blocks` or `cnt` don't reorder
-  them (27 at best). Left: the copy tail's split arm reloads `offset` into r1 where the original takes r3, so dbr
-  can't share the then-arm's `bf.s` slot load (reload's round robin); `r->size >= n + offset` gets r3 there but
-  swaps the compare's two loads (4, RingBuf_Write_cond.c). Split-arm statement orders, a `dst` local, a
-  hard-register `offset` copy and asm uses of `offset`, `n`, `ret`, `src` and `first` at every statement don't.
 - tti_canon (082395a0, C in out/wip/h3c): the tail is `nbytes = cbp->cnt > nbytes ? nbytes : cbp->cnt; return
   nbytes;` (the original's `mov r9,r1; mov r1,r9; mov r9,r0`). Left: the original keeps the two `*done = 1; goto
   out` blocks (cbuf non-empty, tti_edit non-zero) separate where jump2 cross-jumps them, and a register permutation
