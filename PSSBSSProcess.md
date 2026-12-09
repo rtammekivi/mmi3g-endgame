@@ -729,7 +729,9 @@ sPhone_OpenCallback 1060 to 961. No other draft moves.
   discPending/discImmediate timers at `sub + 0xc`/`0x10`, the retry count `f28`, callbacks with a `{3, 0}` event).
   The frame is event 0, msg 16 (144 bytes), a second event 160, the Receive length 176, as in the draft. Left: the
   register naming (`d` r10 with its copy r9 in the original, the reverse in ours) and the arm layout after the
-  first table.
+  first table. Round b15: a local `s = d` made after the `open != 1` test and used for the rest stays at 556 (602
+  halfwords); ours still copies r4 to r9 before MsgQ_Get, the original copies r4 to r10 in the open test's `bt.s`
+  slot and r10 to r9 later.
 - sChat_Run (0816584c, 562 halfwords, C in out/wip/unpark-pss-b6, 552 of them, 468 differ): the chat-script
   interpreter. Decoded: `m->rxBuf`/`rxLen` (0x100/0x108) cleared, `timeout = 10000`, the line buffer is a 50-byte
   local whose address and size go into `m` (0x10c/0x110), GCFStrArray_Init of the ABORT list and TimerInit(`&c->timer`,
@@ -923,6 +925,11 @@ sPhone_OpenCallback 1060 to 961. No other draft moves.
   r14,r12; add #96,r12`), ours through the `r14 + 64` base of the req stores and sets r12 by `mov #96; add r14`.
   Statement and declaration orders, `long` fields, a BLKmode resp and `pSMSEntry` for the clears tried. Repeated
   rounds of the scripted occupy/asm-use/constant-use search get 53 halfwords (out/wip/pss-low-c).
+  Retry (unpark-pss-b15, out/wip/unpark-pss-b15/SMS_PhoneSMSPeekDetail_Call.c, 2 halfwords; the same C is 2 off
+  at ReadDetail's 08095990 too): the resp stores and clears are an inline `sInitResp(&resp, pSMSEntry)` (`r->entry =
+  e; r->result = 0; r->entry->name[0] = 0; ...`), which gives the `r14 + 96` base for both stores. Left: sched2 issues
+  the `req.index` store before `add #96,r12` (both priority 44; the original has the add first). Store orders,
+  helper `const`s, a `sInitReq` helper and clear orders don't change it.
 - SMS_GcfMsgMgr_Call_DeleteEntryCB (08094920, early draft in out/wip/pss-r2, 452 halfwords differ, 606 against 610):
   sSMS_DeleteEntry and sSMS_CheckObject inlined (strings name both), frame 80: obj 0, storage 36 (`unsigned`), count
   40, items 44, index 48, result 52, value 56, str 60, spills objectId/mode 64/68 and CheckObject's ret/ok 72/76.
@@ -945,6 +952,12 @@ sPhone_OpenCallback 1060 to 961. No other draft moves.
   there): 170 to 89 from the pss-low5 draft, then flat.
   Retry (unpark-pss-b10, out/wip/unpark-pss-b10/sdec_pb.c): the pair-move sweep on the pss-low5 draft gets 99
   (`int ret = 0;` declared after `dest`); `call` pinned to r9 on top of that doesn't fix the rest.
+  Retry (unpark-pss-b15, out/wip/unpark-pss-b15/sDataAccess_SetEventDestinationCallback.c, 111): `m` copied in the
+  `call == 0` test's delay slot is a local copy after the `m` test (`else { da = m; if (call == 0) ...`, `da` in the
+  body after the `call[0]` check), which gives the original's prologue, frame stores and test blocks. Left: ce1 and
+  ce3 both if-convert the event choice (`-fno-if-conversion -fno-if-conversion2` gives 27 with `ret`/`ev` r10/r11
+  swapped, but changes the matched neighbour sDataAccess_OpenCallback); preset, ternary, `!=` and
+  `__builtin_expect` forms of the choice stay converted.
 - SermuxLink_RecvCtrl (0815df0c, C in out/wip/pss-high6, 76 halfwords): the control-frame handler (`type` 0x63, 0x0f
   and 0xef switch, a `switch (ctrl)` for 0x2f/0x43 inside 0x63). Same instructions; cross-jumping keeps the first
   `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
@@ -1040,6 +1053,9 @@ sPhone_OpenCallback 1060 to 961. No other draft moves.
   the switch, where the original keeps r5 and reuses it for `&ev->f` (`add #4,r5`). Separate null checks and
   per-case `smlp_SetMode` calls (for the crossjumped tails) are right; a `void *` handle, an asm use of `ev` and a
   signed switch tried.
+  Retry (unpark-pss-b15, out/wip/unpark-pss-b15/smlp_Write.c, 146): the body after the two null tests as an inline
+  `sWrite(h, ev)` moves the `h` copy after the tests as in the original; `ev` still goes to r3 (its pseudo prefers
+  R0_REGS and has no r5 preference) where the original keeps r5 and adds in place (`add #4,r5` for `ev->f`).
 - sDeviceData_CalcStorageInfoAndServiceType (08080310, C in out/wip/pss-mid11, 87 halfwords): structure matches
   (`int i = 0` gives the entry zero reused for `*serviceType = 0`, single `goto out` exit, indexed count loop);
   `serviceType` and the case 0/2/3 `m->background` load swap r10/r11, which renumbers everything after. Declaration
