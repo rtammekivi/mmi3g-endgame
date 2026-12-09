@@ -24,6 +24,5 @@ showScreen-verify` builds it byte for byte; the original is the input `orig/sdca
 
 ## Parked
 
-- `io_stream_ctl` (io.c), 30/146: the original copies `arg` to r2 and reloads `bufsize` before `*size = s->bufsize`.
 - `img_decode_dflt_setup` (decode.c), 6/310: at `d->flags |= alloc` the original loads the field into r2 and `alloc`
   into r3 off an address in r1; ours swaps them. Tried operand orders, a temp, `int` types, rc split.
