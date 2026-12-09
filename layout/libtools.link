@@ -521,6 +521,9 @@ object sml_wrap .text 0001e6d8 0001e9a0
 object sml_cols .text 0001e9d8 0001eac0
 object sml_info2 .text 0001f1e4 0001f344
 object sml_state .text 0001f640 0001f6a0
+object uniconv_close .text 0001fa04 0001fa68
+object uniconv_init .text 0001fee8 0001ff60
+object uniconv_info .text 0002049c 00020514
 object mempool .text 00022d00 00022dc0
 object mempool_alloc .text 00022e78 00023214
 object strconv .text 00023214 00023444 .rodata 00077e4c 00077e6c .data 00081b48 00081b50
