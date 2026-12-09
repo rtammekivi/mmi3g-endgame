@@ -1610,9 +1610,7 @@ another pinned local holds. Two plateau runs over the 42 closest drafts moved `n
   calls `nv_mode_update` with `jsr` (no sibcall), stores `rate` before it and again in the slot, saves only r8/fr12
   and places the `0xc001` arm last; the test without expect 135, `-fno-optimize-sibling-calls` 145; m5:
   `m->rate = rate; nv_mode_update(m); m->rate = rate;` gives the `jsr` shape at 256 bytes against 224, with `m`
-  copied to r9 where the original keeps it in r6, `t` in r5 and `n` in r8), `FUN_0815e600` (`nvma_vmix_hw_init.cc`: store schedule around the kick),
-  `FUN_0815e880` (`nvma_ring_wait.cc`: swapped callee-saved registers. Reserve: the cached end reloaded after the
-  buffer store, as Ghidra shows it, gives 59, `n`/0x2fc stay swapped in r9/r10). `nvma_ring_wait_fence.cc` returns
+  copied to r9 where the original keeps it in r6, `t` in r5 and `n` in r8), `FUN_0815e600` (`nvma_vmix_hw_init.cc`: store schedule around the kick). `nvma_ring_wait_fence.cc` returns
   early under `__builtin_expect(..., 1)` and loops `while ((r->fence = r->dev->hw.fence + r->fence_base) < target)`:
   the assignment in the loop test hoists 0x33c and the ops address above the first test.
 
