@@ -1558,32 +1558,27 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   with `__builtin_expect` on the two cold tests, ~210 lines of register choices and function-context scheduling left;
   `*const` parameters, a free function, `insert(end(), it)`, case order and the usual `-fno-*` flags don't help).
 - Parked: `FUN_081961c0` (0x81961c0-0x8196980, SjLj, LSDA 0x837d0c4), draft
-  `park/nv_file_dvd_auth_open.cc` (113 of 992 halfwords, all register and reload choices): `CFileDvd::Open(path, unsigned
+  `park/nv_file_dvd_auth_open.cc` (9 of 992 halfwords, one regrename pick): `CFileDvd::Open(path, unsigned
   char layer, int x)`, the `f0` of `nv_file_dvd_open.cc` (same class layout) with `NVMEDIA_RETRY_TIMEOUT` (default
   30), `m_path = path`, `m_x1c = 0`, then a `for (;;)` over the CSS object at +8 (slot 0 open with `m_path.c_str()`,
   4 protected, 2 auth with layer/x, 5 keys, 13 can-retry, 1 close) timed by `clock_gettime` (`puts` on failure,
   `0x8000000a` past the timeout, the "Open retrying Authentication" trace), and after the loop `m_x14->` slot 10 with
   `m_x1c` and `ReadVds`. The loop tests `!IsProtected()` first with the can-retry/close/break inside and the
-  auth/keys path in the else arm, which puts the protected path out of line as in the original (674 before);
-  The frame matches (`#-76`) with no `ret` local at all (every `return` returns its value, so the stores go to
-  the return slot at 72); `m_x14` through a reference local `NvPtr<INvRc> &f` for the open-file test (the
-  original builds `this + 20` in the test block); the not-protected arm as `if (CanRetry()) { } else { Close();
-  break; }` (the label gives the `Close` call-site store, 667 to 328); `CanRetry` `throw()` (no store before
-  either call, though one is a jump target). `m_css` slot 0 is `(0, path)` in the original too (`r5` 0, `r6` the
-  `c_str()`), so `DvdCss` is right. The `m_x28 = 0; m_map.clear()` block (`this` reloaded into r3, `&m_map`
-  spilled r0-indexed) needs the keys success out of loop.c's reach: as `if (!FQ_FAILED(r)) { m_x1c = 1; break; }`
-  loop.c moves that exit block to the barrier before the `m_x28` block (C-BYTE-MATCH.md), whose two reloads turn
-  the round-robin so `this` lands in r0 (330); `goto keys;` with `keys: m_x1c = 1; break;` after a `continue;`
-  at the loop end keeps it in place (113, with `int Close()` and the `NvTraceInit` placement-new trace init).
-  Left, all reload round-robin: the `0x8000000a` return store (if-converted before the timeout jump) gets an r0
-  base and becomes `mov #72,r0; @(r0,r15)` where the original keeps `sp + 64` in r4; the trace init's `0x2000`
-  goes through r5 and a copy to r4; the `-1` call-site value before `SetCss` sits in r14; and the original stores
-  the call site again before `GetKeys`, which only label forms give (`if (FQ_FAILED(r)) goto retry;` 140,
-  an empty then-arm on the `Auth` test 518 with a 16-halfword shorter layout). The `||` form `if (FQ_FAILED(r)
-  || FQ_FAILED(r = GetKeys())) { retry } else { m_x1c = 1; break; }` also keeps the block (129).
-  `void Close`, plain trace stores, expects on both tests, the `f` reference, the not-protected arm form, `t0`/`t1`
-  declaration places and orders, a block-local `ret`, `r = 0x8000000a` (156) and swapped timeout compares don't
-  beat 113.
+  auth/keys path in the else arm (the protected path out of line as in the original); no `ret` local (frame `#-76`,
+  return slot at 72); `m_x14` through a reference local `NvPtr<INvRc> &f` for the open-file test; the
+  not-protected arm as `if (CanRetry()) { } else { Close(); break; }`; `CanRetry` `throw()`; `int Close()` and the
+  `NvTraceInit` placement-new trace init.
+  The auth arm is `if (FQ_FAILED(r)) { if (!CanRetry()) return r; } else { r = GetKeys(); if (!FQ_FAILED(r))
+  break; if (!CanRetry()) return r; }`: each `CanRetry` copy follows its own `r` store and inherits the `sp + 64`
+  base (`mov.l @(12,r2),r3`), and crossjumping merges the two; the `else` label gives the `GetKeys` call-site store.
+  The other loop exits are `goto out;` and the keys success a plain `break` onto `m_x1c = 1; out:` after the loop,
+  which leaves the keys block in place without loop.c moving it (113 with the shared tail, 9 with both).
+  Left: before `SetCss` the original has the call address in r14 and the `-1` call-site value in r0, ours the
+  other way round. By `-dn` the call-address chain (r2 after greg) is processed first and takes r0, then the `-1`
+  chain (r1) r14; the original's r0 must have been busy over the call address's range, which needs the `m_x1c`
+  argument load (and its `this` reload through r0) after the call-address load, where expand_call loads it first.
+  `long`/`unsigned` on `m_x1c` or the parameter, a `p`/`k` local in either order (10-86), `m_x1c != 0` (45), a
+  pointer to member (328) and `throw()` on `SetCss` (16) don't do it.
 
 ## DVB descriptor parser handlers (0x81b20a0 on)
 

@@ -211,22 +211,25 @@ int CFileDvd::Open(const char *path, unsigned char layer, int x)
     for (;;) {
         r = m_css->Open(0, m_path.c_str());
         if (FQ_FAILED(r))
-            break;
+            goto out;
         if (!m_css->IsProtected()) {
             if (m_css->CanRetry()) {
             } else {
                 m_css->Close();
-                break;
+                goto out;
             }
         } else {
             r = m_css->Auth(layer, x);
-            if (!FQ_FAILED(r)) {
+            if (FQ_FAILED(r)) {
+                if (!m_css->CanRetry())
+                    return r;
+            } else {
                 r = m_css->GetKeys();
                 if (!FQ_FAILED(r))
-                    goto keys;
+                    break;
+                if (!m_css->CanRetry())
+                    return r;
             }
-            if (!m_css->CanRetry())
-                return r;
         }
         m_css->Close();
         if (clock_gettime(CLOCK_REALTIME, &t1) == -1)
@@ -234,11 +237,9 @@ int CFileDvd::Open(const char *path, unsigned char layer, int x)
         if ((unsigned)(t1.tv_sec - t0.tv_sec) > timeout)
             return 0x8000000a;
         fq_trace_print(fq_trace_get(), 1, s_retrying);
-        continue;
-    keys:
-        m_x1c = 1;
-        break;
     }
+    m_x1c = 1;
+out:
     m_x14->SetCss(m_x1c);
     r = m_udf.ReadVds(&m_info);
     if (r != 0) {
