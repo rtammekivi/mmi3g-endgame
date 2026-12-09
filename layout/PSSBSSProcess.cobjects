@@ -5160,6 +5160,7 @@
 081ec238 src/PSSBSSProcess/bt_hciInqResult.c
 081ec30c src/PSSBSSProcess/bt_hciNotifyAll.c
 081ec354 src/PSSBSSProcess/bt_hciFindOp.c
+081ec3c4 src/PSSBSSProcess/bt_hciReqFind.c
 081ec474 src/PSSBSSProcess/bt_hciReqDone.c
 081ec4e8 src/PSSBSSProcess/bt_hciEvRx.c
 081ec6f4 src/PSSBSSProcess/bt_hciReqQueue.c

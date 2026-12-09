@@ -322,6 +322,14 @@ arms: none real; the DataAccess_Init, VCard_ProcessThread and sNetAccess_UpdateT
 #0` into a register the test already proved 0. Index forms: DataAccess_Call_ExportVCardCB (fixed), the `i = 0`
 store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNetAccess_RecvSermuxPorts.
 
+Round a35 (out/wip/unpark-pss-a35: map.txt names the draft scored per entry, scripts beside it) matched
+bt_hciReqFind and ran three sweeps over the 33 compiling drafts from the start of this list to bt_scoConnRequest:
+a hard-register local for each byte/short load (`hrsw.py`, r0-r7), each early `return K;` as a `goto` to a shared
+`return K;` at the function end, singly and per constant (`gosw.py`), and each assignment to a local as a volatile
+store through a cast (`volsw.py`). Aligned gains, no match: bt_scoConnRequest 50 to 34 and sdp_reqValid 51 to 27
+with every `return 0` as one `goto` (raw 188 and 171, `-goto.c` drafts); the volatile stores only trade aligned
+lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
+
 - DataAccess_Init (08061e24, C in out/wip/pss-low11, sDataAccess_CheckDefValues inlined): the field stores, the
   `cfg == 0` flag spill and the config reads match; the PropertyFilter part is a `switch (r)` with `case 9` first and
   a `filter = m->filter` pointer local (r8 with `add #1`/`add #37` stores). The loop is left: the original keeps `i`
@@ -383,6 +391,14 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   the two constant registers; the `ret = 3` pin alone is 13, the `ret = 5` pin alone 598. Left: the original
   reloads `r14 + 0x13c` once into r3 for the `found = 0` store and the `i` load (`@(4,r3)`, `@(8,r3)`); ours
   reloads it per insn and reload_combine turns each into an `@(r0,r14)` index form.
+  Round a35 (out/wip/unpark-pss-a35/PB_GcfMsgMgr_Call_GetStorageTypesCB-list.c, 11 raw, 9 aligned): `ret`, `found`,
+  `i`, `queried` are spilled pseudos at 0x13c-0x148 (a local struct for them is 150 off). With `long *list =
+  pb->storageList;` read before `found = 0` the `found` store sets the `r14 + 0x13c` base and the `i` load inherits
+  it (`@(4,rB)`, `@(8,rB)` like the original), but the base is r0 and the zero r2 where the original has r3/r7.
+  Those are reload registers: every insn may use the whole spill set ({r0,r1,r2,r3,r7} here) minus the registers
+  holding live pseudos, handed out round-robin after the last fresh pick, so the original sits two picks further on
+  (block A's base is r7 for its r1 the same way). Dummies holding r0 and r2 over the store give r3/r7 but their asm
+  uses stop the inheritance; dropping any of the a33/a34 pins is worse (13-610).
 - DeviceData_Init (0807a6b4, 0x1160 bytes, sDeviceData_GetConfigParams inlined; unfinished draft in
   out/wip/pss-r1c/DeviceData_Init.c: struct, externs and the inline up to PreferredServiceOrder written, not yet
   compiled). Shape of the rest, from the asm: it is Phonebook_Init's pattern with `calloc(1, 0x748)` instead of
@@ -503,6 +519,12 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   the flag sweep don't separate the two. Base64_Encode is no sibling (other signature, no shared return block in a
   loop).
   Round a27: `in + 10` and `pos`-pointer forms of the copy loop are unchanged; `"+r" (in)` is worse.
+  Round a35: an `__asm__ ("" : "+r" (in));` right before the copy loop does give the original's preheader (`in +
+  10` recomputed into r7, `sv + 4` in r0 and copied), but `in` then lives in r5 with no entry `mov r5,r4` (2 bytes
+  short, 182 raw); with `m = 3 - *(volatile unsigned char *)&sv->cnt` as well the size is right (56 raw, 24
+  aligned) only because the second `cnt` load pads it. A laundered `ip` copy for the loop, `unsigned short *pp =
+  &in->pos` with `"+r"`, raw `(char *)in + 10`, and `in` pinned to r4 (172) don't keep both. So the original's `in
+  + 10` is not in cse2's table at the preheader while `sv + 4` is.
 - WBXML decoder (080da84c, the input feed after wbxml_InExt in wbxml_out.c's object, no gap: append it there; draft
   out/wip/pss-r3d/wbxml_InFeed.c, 673 of 776 halfwords, control flow first pass only): the loop over
   `wbxml_g.sub->type` (7, 8, 9 tested first, then a 1..6 `braf` table). The original's loop base is `0x83d4550 + 0x87c`
@@ -543,6 +565,11 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   AT_Error(at, code); return 1;` tail, the short path as `if (SendCmd(...) != 0) return 0; AT_Error(at, 100);`
   or an AT_Hangup helper, an if-chain or a switch on the parse result) is 83-122. The short path really calls
   AT_Error(at, 100) twice.
+  Round a35 (out/wip/unpark-pss-a35/AT_Process-r1.c, 5 raw, 4 aligned): the a25 draft with the `ok` zero as
+  `register int z __asm__("r1") = 0; __asm__ ("" : "+r" (z)); return z;` lets the short `bt.s` steal the zero and
+  the cmdTable `bf.s` take it too, but in r1 with a `mov r1,r0` before the `bra`; the same `"+r"` on an r0 zero
+  gives the original's `mov #0,r0; bra; nop` block with the short `bt` unfilled again (44), a volatile store of the
+  zero 92.
 - AT_strtoul (08117080, C in out/wip/unpark-a2/AT_strtoul.c, 131 of 222 halfwords, all from one register choice): a
   24-bit BSD strtoul with `flags` (1 unsigned, 2 neg, 4 overflow, 8 any), `unsigned base`, a `switch` AT_isblank,
   `(base == 1) | (base > 36)`, nested `if`s for the `0x` skip and `(char)x - 55` for letters; everything up to the
@@ -763,6 +790,12 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   case 0 no longer joins case 2's `mov r0,r9`: its early `return -1` targets case 0's own return jump, so dbr
   fills that `bra` from the target (`bra; mov r0,r9`) instead of with `mov r1,r0`, and case 2's `bra` steals the
   epilogue's `mov r9,r0`.
+  Round a35 (out/wip/unpark-pss-a35/btlink_devctl-bw2.c, 40 raw, 8 aligned): a34's draft plus `__asm__ ("" : :
+  "r" (ret));` after case 0's assignment puts case 2's tail back (`bra end; mov r0,r9`, every pair tail jumping to
+  it) and fixes all but case 0: its tail is `mov r1,r0; mov r0,r9; bra end; mov r9,r0` where the original jumps to
+  case 2's tail with `bra; mov r1,r0`, and the out-of-range `bt` then shares that tail instead of its own `bra end;
+  mov r9,r0`. One-asm sweeps (volatile, use, `"+r"` of `ret` after every line, two rounds), a `default:` arm,
+  `r = write(); ret = r;` and five write-helper shapes don't move either draft.
 - sppch_sdpParse (081e88c8): the 0x111e/0x111f retry reproduces the stack copy of the first result, but the original
   keeps `ret = 1` live in r13 and loads the stack copy into r2, so both paths cross-jump at the length compare; ours
   loads it into r0 and merges only after the first store.
@@ -777,29 +810,6 @@ store of PB_GcfMsgMgr_Call_GetStorageTypesCB (known) and one 0x564 access of sNe
   `(q, r)` helper don't change it). The flag sweep is no closer.
   Round a5: flag and `__builtin_expect` sweeps with the header diff applied stay above the stored draft.
   Round a33: pk.py shows the original reloading the le16_get address where ours keeps it in a register; not fixed.
-- bt_hciReqFind (081ec3c4): the inlined request compare keeps its result in r0 and loads both type bytes before
-  extending them; ours keeps the result in r2, if-converts `a->f28 == b->f28` to `movt` and orders the cases
-  differently.
-  Retry (draft in out/wip/bt_hciReqFind.c, 67 of 86): a static match helper with explicit returns and case 17/38
-  before case 26 gets the dispatch and block layout; left are `r`/`list` in r10/r9 (original r9/r10), the result in
-  r1 (original r0) and a copy of `r` used for case 26 where the original uses `r` itself and copies it only into r4
-  for bt_memeq. An inline bt_memeq helper, `const` parameters, `inline` and one `||` type test don't change it.
-  Asm-block search: bare uses of `b` and `r` take 22 to 14, 4 rounds to 11 lines, no match: the shape is off.
-  Round a30: Ghidra's static match helper (out/wip/unpark-pss-a30/bt_hciReqFind-helper.c: `unsigned char t =
-  a->type`, case 17/38 before 26, early returns) is 52: it gives the original's loop-top `mov r9,r4`/`mov r8,r6`
-  argument copies, but uses them for case 26 too, where the original reads `r`/`e` (r9/r8) and the copies serve only
-  bt_memeq; `r`/`list` also come out in r10/r9.
-  Round a31: the copies win cse's canonical choice because `r`'s only use is the copy (`make_regs_eqv` keeps the
-  register used last), so the original's `r` must have a use after the helper's last use of `a`. Case 26 first,
-  `const` on the helper's and the caller's pointers (8 combinations) and an `int m` result are 54-75.
-  Round a32 (out/wip/unpark-pss-a32/bt_hciReqFind.c): `return e;` in the loop, `return 0;` after it with an
-  `__asm__ ("" : : "r" (r))` before it, and case 26 as one `&&` test give `r`/`list` in r9/r10 and the `bt.s; mov
-  #1; mov #0` result (57 raw, 15 aligned); with `-fno-regmove` (no neighbour uses it) the `a` copy takes r4 at the
-  loop top like the original's (35 raw). Case 26 still reads the copies: the dispatch block starts at a label that
-  is also a fall-through target, so cse's jump following (it needs a BARRIER before the target) never carries the
-  `a == r` equivalence from the loop top into case 26. `const` on all four pointers (16 combinations), an inline
-  address-compare helper, a `struct dl *` helper parameter, swapped helper arguments, a `while` loop and the cse
-  flags don't change that.
 - bt_hciInitSeq (081ed110): the original zeroes two frame words at entry from two separate `mov #0` registers and
   saves r10 for case 8; ours shares one zero and reuses it for later byte stores. Cases 2-4 share one `mov #0,r5`
   tail, and case 8's `cur` base differs. A separate initialised local and `a = b = 0` did not help.

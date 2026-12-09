@@ -232,6 +232,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   original reading `@r11` in a block several branches join is a pointer local (`unsigned char *pm = &c->f51;`, then
   `*pm`), not `c->f51` (bt_chCreditSend). The same block-local forgetting keeps an inline parameter's copy in a block
   whose label is also a fall-through target: cse follows a jump only into a target preceded by a BARRIER.
+  `-fcse-skip-blocks` also follows a branch around a block when no used label lies between and the target has
+  that one jump. An early `return 0` inside the skipped block makes its own label and barrier there, and a test
+  written `t != u && (t != 38 || u != 17)` gives the dispatch label a second jump; `goto no` to a `no: return 0;`
+  at the function end leaves one, so the inline parameter copies stay cse'd to the caller's registers in the
+  switch arms (bt_hciReqFind, 4 to 0, after the byte-load hard registers below had fixed the loop top).
 - **Callee-saved registers rotated over several loop variables**: one index reused by two loops, or one pointer
   reused by two walks, sums their references and live ranges into one pseudo and moves it up global's priority
   order; give each loop its own variable (`event_routes.c`: `k`/`n` and `s`/`p`, 78 to 0, with the in-place
@@ -627,6 +632,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   load's QImode temporary to the `extu.b` result when it dies there, and the result prefers `r0` for a later `and
   #15`; local and type changes of the byte keep the tie. A hard-register local for the load gives the original:
   `register unsigned char t __asm__ ("r1") = *p++; unsigned char b = t;` (SmsPdu_DecodeAddress, 12 to 0).
+  Two byte loads issued before either `extu.b` (`mov.b @r1,r1; mov.b @r2,r2; extu.b r1,r3; extu.b r2,r1`, where
+  ours loads and extends each in turn) are two such locals, one per load register (bt_hciReqFind, 35 to 4).
 - **Spilled local reloaded from its slot where ours reuses the register that stored it**: postreload's cselib
   knows the slot holds that register's value until something invalidates memory. A volatile store between them
   (`*(volatile unsigned char *)&nib[1] = hi;`) does that without the scheduling barrier of an empty volatile asm
@@ -2521,6 +2528,10 @@ neighbouring stores matched them from 69 and 79 (`nvma_rgb_surf_create.cc`, `nvm
   later round-robin pick shifts. Initialise such a local after the insn (`int retry = 2; int state = 1;`, so `state`
   is not live at the `retry` spill store) and the set shrinks back; the `.greg` dump's `Using reg N` lines show the
   set (prvObjectAccessCore_Open, a by-value struct argument read from the incoming stack slots).
+  Those lines are find_reg's picks, not the final registers: `finish_spills` lets each insn use every spill
+  register not holding a live pseudo, and `allocate_reload_reg` walks them from `last_spill_reg`, which only fresh
+  picks advance (inherited reloads don't). A reload register two steps off the original's is two fresh picks
+  missing earlier in the function, not a register the insn could not use (PB_GcfMsgMgr_Call_GetStorageTypesCB).
 - **Slot sweeps for allocation-order misses**: put a marker after every statement and try, per slot, a run of N
   empty `__asm__ volatile ("")` (N in 1..19), a hard-register dummy set at one slot and used at a later one (every
   pair, each register), and an asm use or `"+r"` of each local. Each variant compiles in a tenth of a second, so a
