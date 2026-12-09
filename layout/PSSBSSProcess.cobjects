@@ -2406,6 +2406,8 @@
 081577c0 src/PSSBSSProcess/AT_Init.c
 08157852 src/PSSBSSProcess/AT_DeInit.c
 08157874 src/PSSBSSProcess/AT_SelectParser.c
+08157908 src/PSSBSSProcess/AT_Parse.c
+08157a40 src/PSSBSSProcess/AT_ParseSet.c
 08157cfc src/PSSBSSProcess/AT_ParseLiteral.c
 08157da0 src/PSSBSSProcess/AT_ParseOptional.c
 08157e34 src/PSSBSSProcess/AT_ParseParam.c

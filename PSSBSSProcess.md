@@ -490,8 +490,6 @@ and GPhoneLoader_Poll.
   pool load of the message before `mov.l @r8,r4`, which dbr moves into the `bra` slot (the original keeps the r4
   load first and a `nop`). A use of the spilled `result` there instead costs a reload insn (3-6); typed `owner`
   copies, a pinned r4 and barriers bring back the 7.
-- AT parser (C in out/wip): AT_Parse (08157908) has a `negc id; cmp/eq #1` loop test.
-  AT_ParseParam (08157a40) is a first draft (frame 16 vs 12).
 - sSimService_ResponseCallbck (08156f60, 2084 bytes, first draft out/wip/unpark-pss-a6/sSimService_ResponseCallbck.c, 1000 vs 1042
   halfwords, 402 aligned lines): a strcmp chain over the eight call names at 0x2c-0x48 with the HnWr/HnRd
   SIMSrvr/SIMClnt and HnStrt/StopSimAP handlers inlined.
