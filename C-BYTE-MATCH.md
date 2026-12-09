@@ -2170,6 +2170,16 @@ flip a whole chain together once one link moves.
   compare copied onto the edge (folded to `clrt`). Write the test after the branch that sets the constant, not inside
   the other arm: `r = ERR; if (c) r = f(); if (r == 1) ...` (`-dG` prints `JUMP-BYPASS`; io-media-nvidia
   `nv_dmx_parse_hdr.cc`, 25 to 0).
+  The same pass threads an inline's `return K` past the caller's `if (r < 0)` straight into the fail block, where
+  the original keeps `r` in a call-saved register and returns through `cmp/pz`. The caller's success path inside
+  `if (__builtin_expect(r >= 0, 1)) { ... }` with the failure after it keeps the join (io-media-nvidia
+  `cbuffers_heap_get.cc`, 141 to 46; `cbuffers_ref_get.cc` matched that way).
+- **An arm's one-insn update hoisted above its own branch** (`sub r5,r7; bf L` where the original branches first,
+  or `sub; bf end` with the clamp block as the fallthrough): ce2's IF-CASE-1/IF-CASE-2 move a cheap arm into the
+  test block when what it sets is dead on the other path. An asm use of the variable on the other path keeps it
+  live there and the arm in place: `if (s >= base) s -= base; else { __asm__ ("" : : "r" (s)); s = 0; }` and
+  `if (e > last) { __asm__ ("" : : "r" (e)); *end = ...; return 1; } e -= base;`. An asm volatile right after
+  the store before the next compare keeps the store first (io-media-nvidia `nv_vplay_spans.cc`, 17 to 2).
 - **A bitfield-word store the original issues after independent ALU work** (`and r10,r14` before `mov.l
   r10,@(12,r13)`, ours stores first): GCC 3.3's bitfield read-modify-write MEMs get alias set 0, so every later load
   depends on the store and raises its priority; a union with an `unsigned` word is still set 0. Write that store as

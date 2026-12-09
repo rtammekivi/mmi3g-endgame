@@ -372,8 +372,13 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   set by an `if`/`else` or a ternary gives 425 or more.
 - `FUN_080e9260` (TS open/probe, `src/io-media-nvidia/park/nv_ts_open.cc`): flow decoded, ~490 lines off; the original
   puts the first `open()` success path out of line and hoists `-31` into r9. `NV_FAILED` on every test gives exactly
-  that and the `shld` tests (279 of 400 halfwords); left: a frame 4 bytes smaller (0x24c, the original spills one
-  more slot) and `&n` in r14 where the original has r12. `*const` parameters, a `bool` flag and local order don't help. TS seek (`nv_ts_seek.cc`) needs
+  that and the `shld` tests. The read is `nv_ev_read` (`FUN_0819cb20`, 64-bit size and `unsigned long long *got`),
+  which gives the 0x250 frame and `&n` in r12, and `last` is `first + (size - first) / 188 * 188 - 188` (187 of
+  400 halfwords without pins, all after 0x80e93d4). Left: `&pcr` built as `mov r15,r9; add r5,r9` (one insn more, which shifts
+  the pool) where the original loads 0x240 into r9 and adds r15, and the backward loop starting from the `last`
+  loaded for `lim` where the original reloads it after the `lim` branch. Greedy hard-register occupation pins (r0
+  around the `lim` set, r3 around the `found` arm, r14 around `t.start = 0`) and a barrier after the `pcr` wrap take
+  it to 100. TS seek (`nv_ts_seek.cc`) needs
   `-fno-strict-aliasing` and `__builtin_expect(pos < s->i.first, 1)`. TS process (`nv_ts_process.cc`) copies the
   `parse` arguments to locals before `i.err = 0`, and its `out:` notify tail sits inside the `if (i.eof)` arm.
 - `FUN_080ec280` (PS put packet: SCR drift offset, PTS scaling, trick-play I-frame scan for `00 00 01 b3`/picture
@@ -490,8 +495,16 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   holder (+12, inline dtor `if (p) delete[] p; p = 0`), the queue (+16, built from `&cb` and the count), the queue
   callback (+64, `throw()` dtor) and the mutex (+72); the body of the dtor is `Destroy()`. A dummy first virtual
   keeps the vtable out.
-  Parked in `src/io-media-nvidia/park/`: `FUN_08106f00` (`CBuffersHeap::get`, `cbuffers_heap_get.cc`): q3.3 threads
-  the constant result into the fail block where the original keeps it in r10 and tests `cmp/pz`.
+  Parked in `src/io-media-nvidia/park/`: `FUN_08106f00` (`CBuffersHeap::get`, `cbuffers_heap_get.cc`, 17 of 208): the
+  threading of the constant result into the fail block was gcse's jump bypass; the client file's inline get
+  (`cbuffers_ref_get.cc`) with the caller's success path inside `if (__builtin_expect(r >= 0, 1))` keeps the join
+  and its `cmp/pz` as the original. Left: `r` in r11 and the `this + 64` base in r10 (the original the other way
+  round), and the fill stores scheduled differently. An `int r` result variable in the inline with an asm launder
+  before its `return` gives 43 but the same swap; an expect sweep over all five tests, an r10-pinned `r` and
+  `__asm__ volatile ("")` forms don't help. Four empty volatile asms at the head of the success path (one to three
+  don't) and an r0 occupation pin from the allocation to the length stores swap them (17); left are the fill pointer
+  in r12 against r11, its `@(12)`/`@(4)` stores in the other order (statement order and splitting the pin don't
+  move them) and the unlock tails' call registers.
   `CBuffersFixed::get` (`FUN_08106bc0`) and `CBuffersReference::get` (`cbuffers_ref_get.cc`) match as the client
   file's inline get: `pos` stored before `size`, and `ref` cleared as `*(char **)&e->ref` so the store keeps its
   place after `x36`.
@@ -713,14 +726,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   @4/@8. No single `-f` flag, other case orders, a `tloc` temporary for `Time()` (gives `r` r12 but shifts the
   rest) or an `unsigned long long` product help.
   `FUN_08125820` (Parse, the `mode == 0` path of Feed: TS check, Sync, pack/system/audio/video start codes,
-  `park/nv_ps_stream_parse_direct.cc`): 258 of 592 halfwords, block layout and jump table match. Needs
+  `park/nv_ps_stream_parse_direct.cc`): 175 of 592 halfwords (258 without pins), block layout and jump table match. Needs
   `NV_FAILED(r)` as `__builtin_expect`-free `(unsigned)(r) >> 31` (the hoisted `-31` in r8) and
   `!NV_SUCCEEDED(r)` with `__builtin_expect(~(unsigned)(r) >> 31, 1)` for Sync (`not; cmp/pz`, failure out of
   line), and the audio BE32 read as an inline `Read32(p, &x168)` with an expected-false `p + 4 > end`. Left: `r`
   takes r0 and pushes the return pseudo to r1 (`mov r1,r0` before the epilogue; the original copies the
   SystemHeader result to r2 and returns in r0); a separate variable for that result doesn't help. The `code ==
   0x1ba` load goes to r14 against r4, and the audio/video blocks' zero/one constants and `x12`/`x20` stores are
-  scheduled differently.
+  scheduled differently. Greedy hard-register occupation pins (r0, r3, r2, r8, r11 dummies) take it to 175; a
+  separate `SystemHeader` result pinned to r0 or laundered before the return costs 9.
 - CNvH264dec (`nv_h264dec_*.cc`, vtable d_082b29cc; bases at 0, thread +4, interface +68): owner 72, decoder 76,
   event 80, free queue 88, message queue 92, params[11] 0x8c, flushing 184. `__builtin_memset` on params gives the
   alternating zero stores; queue instances want `q->buf[q->wr] = *v; q->wr++;`. `FUN_0812ad20` (SetParam,
@@ -746,7 +760,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   nesting on the `err` test and the single `-f` flags don't help; a `switch` on the type takes it from 85 to 76 and
   the default arm's zeros written bitrate, channels, frame, rate (18 of the 24 orders) give the original store
   order (72); left are `err` in r6 against r7, the fresh zero and the AMR arms' renames, and the `@(4,r9)` store
-  sinking into the join; `err` declaration order or type, an `if`-set -2 and `!= 0` tests don't move them), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`, `r->idx == r->count` 104 to 103: compare operand order and 64-bit maths
+  sinking into the join; `err` declaration order or type, an `if`-set -2 and `!= 0` tests don't move them; a
+  second pointer `q` for the DSI bytes and `err` pinned to r7 take it to 52, greedy pin stacking on top doesn't), `FUN_0812ea20`/`FUN_0812ebc0` (`park/mp4_rd_fill.cc`, `r->idx == r->count` 104 to 103: compare operand order and 64-bit maths
   scheduling; `r->smp = 0` store order: 800 orders of the else-arm stores and `long`/union field types don't
   move it), `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
   Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
@@ -795,12 +810,15 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   first, a 20-byte frame spilling `this + 0x33c` and x350, and shared `0x8000000a` returns.
 - NV demux (ASF/AVI) source (`nv_dmx_src*.cc`): ctl 0x88, demux 0x8c, ev 0xa20, queue 0xa3c, NvPtrs 0xaa4/0xaa8, dur
   0xaac, step 0xab4, skip 0xabc, trick 0xac0, has_audio 0xac8, video info 0xacc-0xae0, blob flag 0xae4 + 1024 bytes,
-  format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 295 of 544 halfwords under the plain
+  format tag 0xee8, audio 0xeec-0xef8, time 0xefc, valid 0xf04. Needs `-fno-strict-aliasing`. `FUN_080f8d20` (process, `park/nv_dmx_src_process.cc`, 217 of 544 halfwords (295 without pins) under the plain
   flags with `__builtin_expect(trick, 1)`; 348 with `-fno-strict-aliasing`): a sibling of `nv_src_process.cc`;
   the flow is decoded (put the held `pa`/`pb` buffers, the trick-play `step` from `len * 90 / (rate / 8000)` and the
   speed, the `skip` countdown, the backward/forward `find` loops against `t * 9 / 100`, then the demux). The NvPtrs
   need `get()` (the original keeps `&pa`/`&pb` in r9) and the ctl calls go through host inlines. Left: the original
   spills `seek` and the host pointer to the stack (48-byte frame) and keeps `this` in r14; ours holds both in registers.
+  `nv_src_stop` returns `void` as in the siblings (no change). Greedy hard-register occupation pins (r14, r8, r2
+  dummies set and used around the put/seek blocks) take it to 217; the rotation is `this`/`&pa`/`r` in r10/r8/r9
+  against r14/r9/r8.
 - libstdc++ 3.3 shapes in q3.3 C++ (`vec36_erase.cc`, `nv_event_adjust_heap*.cc`, `au_event_flush.cc`): give the
   element a user-declared empty destructor to keep the `_Destroy` loop; the iterator `operator+` takes `const int &`
   (the extra `secondChild` copy); a virtual whose result is ignored returns `void`. Export through a free function
@@ -2524,11 +2542,14 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   entry: each failure site is its own `return fail(...)` rather than a shared `goto fail` (`nv_vplay_load.cc`).
 - Parked in `park/`: `nv_vplay_find.cc`
   (`FUN_08207440`) and `nv_vplay_span.cc` (`FUN_08209340`) (path loop register allocation),
-  `nv_vplay_spans.cc` (0x8209500/0x8209680, 17 halfwords
-  each: `*start` stored in each arm keeps `s - base` behind its branch; left, sched2 moves `e -= base` above the
-  `e > last` branch and lays the clamp block out as the fallthrough, where the original has `bt` to it and the
-  `sub` after; arm shapes, `__builtin_expect` either way, `-fno-sched-interblock`/`-spec` and the if-conversion
-  flags don't move it). SjLj ctors and seven large functions are left in asm.
+  `nv_vplay_spans.cc` (0x8209500/0x8209680, 2 halfwords each; `-DNO5`/`-DNO7` compile one alone): the hoist of
+  `e -= base` (and `s -= base`) above its branch is ce2's `find_if_case_1`/`_2`, which moves an arm whose result is
+  dead on the other path. `s` is a plain parameter rewritten in place with an asm use of `s` before `s = 0`, and
+  an asm use of `e` at the top of the clamp keeps `e` live there; an `__asm__ volatile ("")` after `*start = s`
+  keeps the store ahead of the `e > last` compare. Left: the clamp loads `0x80` before `#36` (the reload of
+  `0x80` is only anti-dependent on the clamp's asm, the `#36` load truly through its barrier); the asm after the
+  address or the store gives `e`'s r4 to neither, and `-fno-guess-branch-probability` or per-path `*end` stores
+  are worse. SjLj ctors and seven large functions are left in asm.
 - `nv_vobu_pack_read.cc` (`FUN_08209dc0`, pack reader over a `pr_bits` stream, SjLj): every arm stores `type`
   before `sub`, the 0x1c0/0x1d0 tests are two branches (`goto` into the second arm), `q` is `pr_req *const`, and
   `return 0` comes after the `try`/`catch`. Inside the `try` g++ expands the cleanup before the result move and the

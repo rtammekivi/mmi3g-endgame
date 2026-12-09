@@ -109,29 +109,43 @@ struct NvMpegPsStreamParser {
 
 int NvMpegPsStreamParser:: Parse()
 {
+    register int pin_d0 __asm__ ("r0");
+    register int pin_d1 __asm__ ("r3");
+    register int pin_d2 __asm__ ("r2");
+    register int pin_d3 __asm__ ("r8");
+    register int pin_d4 __asm__ ("r11");
+    register int pin_d5 __asm__ ("r11");
     NvVideoSeqInfo vinfo;
     NvAudioInfo ainfo;
     int r;
 
     if (end - cur > 188 && cur[0] == 0x47 && cur[188] == 0x47) {
         owner->vt->error(owner, 0x8000001b);
+        __asm__ volatile ("" : "=r" (pin_d0));
+        __asm__ volatile ("" : "=r" (pin_d4));
         return 0x8000000a;
     }
     r = Sync();
+    __asm__ volatile ("" : "=r" (pin_d1));
     if (!NV_SUCCEEDED(r)) {
+        __asm__ ("" : : "r" (pin_d4));
         x0 += end - start;
+        __asm__ ("" : : "r" (pin_d0));
         end = start;
         cur = start;
+        __asm__ ("" : : "r" (pin_d1));
         return 0;
     }
     if (code == 0x1ba) {
         x144 = 1;
         if (NV_FAILED(PackHeader()))
             return 0;
+        __asm__ volatile ("" : "=r" (pin_d3));
         if (NV_FAILED(Find()))
             return 0;
     }
     x140 = 0;
+    __asm__ ("" : : "r" (pin_d3));
     switch (code) {
     case 0x1ba:
         x144 = 1;
@@ -141,6 +155,7 @@ int NvMpegPsStreamParser:: Parse()
         r = SystemHeader();
         if (r == (int)0x80000013)
             return 0;
+        __asm__ volatile ("" : "=r" (pin_d2));
         if (NV_FAILED(r))
             return r;
         mode = 1;
@@ -154,8 +169,11 @@ int NvMpegPsStreamParser:: Parse()
             break;
         x140 = code & 7;
         owner->vt->audio_mask(owner, 0xffff);
+        __asm__ volatile ("" : "=r" (pin_d5));
         owner->vt->sub_mask(owner, 0xffff);
+        __asm__ ("" : : "r" (pin_d2));
         x12 = 15;
+        __asm__ ("" : : "r" (pin_d5));
         x20 = 15;
         Read32(cur + 8, &x168);
         x144 = 4;
