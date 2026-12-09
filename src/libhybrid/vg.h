@@ -69,7 +69,7 @@ extern void vgSetParameteri(VGHandle object, int type, int value);
 extern void vgSetParameterfv(VGHandle object, int type, int count, const float *values);
 extern int vgGetParameterVectorSize(VGHandle object, int type) __asm__("FUN_00027e10");
 extern void vgLoadIdentity(void);
-extern void vgLoadMatrix(const float *m) __asm__("FUN_00028000");
+extern void vgLoadMatrix(const float *m);
 extern void vgMultMatrix(const float *m) __asm__("FUN_000281b8");
 extern void vgClear(int x, int y, int width, int height) __asm__("FUN_00028390");
 extern VGPath vgCreatePath(int format, int datatype, float scale, float bias, int segments, int coords,
