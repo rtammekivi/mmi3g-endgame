@@ -173,6 +173,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   In that arm the original's r14 holds the `0x90` offset for `&v` and then `b`'s value for `m.arg[3]`, both
   short rename picks, so the dummy only shifts regrename ticks. The original also stores call site -1 right
   before the ok arm's `nv_sem_count` (`mov.l r9,@(r0,r15)` with r0 = 104), so that callee throws at both calls.
+  GCSE does not run here (SjLj calls setjmp, `gcse_main` returns at once), so the spill slots and reloads are not
+  a hash-table-size effect and the bucket-count method has nothing to steer.
   The draft without its `throw()` is 227: 225 with `-fno-rerun-cse-after-loop` (the best of 40 single flags), 222
   with the r0-pinned failure stores. On the 185 draft, an opaque offset on the message's read of `a` so that it
   doesn't go through `&a` (diagnosis only) gives 187, and a 40-flag sweep stays at 185.
@@ -232,7 +234,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   `-fno-expensive-optimizations`, `-fno-caller-saves`, `-fno-rerun-loop-opt` leave it at 1164; `-fno-defer-pop` 1166,
   `-fno-strict-aliasing` 1230, `-fno-loop-optimize` 1402, `-fno-regmove` 1408, `-fno-rerun-cse-after-loop` 1687,
   `-O1`/`-Os` 1783+. The first 144 lines match, prologue included, so `-O2` stands. 1-30 dummy locals in the body
-  change nothing, dead-cycle padding in the first init loop (other GCSE table sizes) only makes it worse (1214-1394).
+  change nothing, dead-cycle padding in the first init loop only makes it worse (1214-1394). GCSE does not run in
+  this SjLj function (setjmp), so that padding only shifts pseudo numbers and later passes, not a hash table.
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
@@ -258,6 +261,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   Expects on any one or two of the 18 conditions (with the trace guard) stay at 105; hard-register pins (r0-r14)
   on `fill` or on a zero for it stay at 105, a `mixer` local pinned to r3 gives 103.
   `int`/`void` on every callee and vtable slot stays at 105 or worse.
+  GCSE (117 buckets, 468-471 insns) creates only two PRE pseudos here (`r14 + 8` copied in bb 4 and the trace
+  object's address), so the table size can only swap those two; inline helpers for the guarded calls, `m`/`idx`/
+  `frames`/`busy` spellings leave the count at 470, and the ones that move it change the code.
   A single-line move sweep (every statement to every slot of the body) stays at 99. So do two-line moves
   (scored on halfwords and normalized lines together) and pseudo-number shifts (1-30 dummy `int z = 0;`
   locals at four places before `sub`), so no GCSE or allocation order depends on regnos here.
@@ -412,7 +418,7 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   store needs r0 free for `reload_combine` there, a reload-register choice, so the NEDL ctor's clobber diagnosis
   has no source counterpart to carry over.
   1-30 dummy locals before the `switch` and dead-cycle padding in the start-code loop leave it at 1156 exactly,
-  so neither pseudo numbers nor the GCSE table size steer it.
+  so neither pseudo numbers nor the GCSE table size steer it (GCSE does not run in a setjmp-calling SjLj function).
 - NV TS/PS sources (`nv_ts_src*.cc`, `nv_ps_src*.cc`): `mov.l @(0,rN)` on a DImode field comes from direct
   `this->field` (a pointer local gives `@rN`); a base like `this + 0x1bc` is SH large-offset splitting, not a
   sub-struct; an r0-indexed field sharing one offset constant for load and store was reached through an inline taking
@@ -933,6 +939,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   scored on halfwords and normalized lines together give 189-190 only with 101-116 lines. The GCSE table size isn't
   behind the preheader schedule: dead-cycle padding (other table sizes) gets 184 at best (96 lines), and
   pseudo-number shifts change nothing.
+  Its 63 buckets (248-255 insns) are the best table size: dead-cycle padding from 251 to 297 insns gives 196
+  halfwords at every larger size. The single-line move sweep's halfword gains (185/127, 188/99) all keep 249
+  insns, so they are not bucket shifts; 188 moves `d->single = 0` into the success arm (wrong code).
 - `FUN_080aac40` (CD CAM READ CD, `src/io-media-nvidia/park/cd_readcd.c`, 58 halfwords, all in the first block;
   on_err as an `int` slot took it from 95, the error arms as `else if (cb != 0) on_err; else trace` from 88: the
   trace init then stores `x4` from the guard byte as the original does): the byte stores go in the original's order with the CDB in index order but `cdb[9]` third
@@ -975,7 +984,8 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
   r5-r7 busy there it would land in r4 and clobber it. No single or two-line move (991 variants, checked by
   `-dg -dl` for a reload or local-alloc pick of r4) puts one there in the first block, two-line moves and
   swaps scored on both measures stay at 57-58, and 1-40 dummy locals at every slot (pseudo-number shifts) and 20
-  single flags change nothing.
+  single flags change nothing. GCSE's PRE makes one pseudo here, for bb 5/6 (not block 0), so its table size has
+  no say in block 0.
 - `FUN_080aae40` (CNvAtapiQnx command send/retry, `src/io-media-nvidia/park/atapi_send_cmd.c`, 86 of 544 halfwords,
   17 normalized lines, with `clock_gettime(retry, &t0)` standing in for the original's knowledge that `ok == 0`
   there; `if (!ok)` gives 271): the four spill slots follow GCSE's expression-table order of `self + 60/67/80/112`
