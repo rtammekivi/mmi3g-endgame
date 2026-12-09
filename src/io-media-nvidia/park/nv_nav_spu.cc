@@ -52,23 +52,24 @@ int gn_set_spu(char *p, unsigned a, int b)
     int on = gn_spu_on(gn_cfg_sub(gn_f(p)->f10()));
     if (a == cur && b == on)
         return 0;
-    if (gn_cfg_state(gn_f(p)->f10()) == 5) {
-        unsigned n = gn_spu_count(gn_f(p)->f6());
-        if (__builtin_expect(cur <= 0, 1)) {
-            if (a != 63 && (a >= n || !gn_pg_valid_spu(gn_pg(p), a)))
-                return gn_err(p, 0x80000037);
-            gn_dec_reset(gn_ctx_dec(gn_f(p)->f6()));
-            gn_spu_set(gn_cfg_sub(gn_f(p)->f10()), a, b);
-            return gn_apply_spu(p);
-        }
-        int e = gn_f(p)->f3()->f17(b);
-        if (e)
-            return gn_err(p, e);
+    if (gn_cfg_state(gn_f(p)->f10()) != 5) {
+        gn_spu_set(gn_cfg_sub(gn_f(p)->f10()), a, b);
+        return 0;
+    }
+    unsigned n = gn_spu_count(gn_f(p)->f6());
+    if (a != cur) {
+        if (a != 63 && (a >= n || !gn_pg_valid_spu(gn_pg(p), a)))
+            return gn_err(p, 0x80000037);
+        gn_dec_reset(gn_ctx_dec(gn_f(p)->f6()));
+        gn_spu_set(gn_cfg_sub(gn_f(p)->f10()), a, b);
+        return gn_apply_spu(p);
+    }
+    int e = gn_f(p)->f3()->f17(b);
+    if (!e) {
         void *h = gn_spu_attr(gn_f(p)->f6(), a);
         gn_f(p)->f2()->f15(a, n, b, h);
         gn_spu_seton(gn_cfg_sub(gn_f(p)->f10()), b);
         return 0;
     }
-    gn_spu_set(gn_cfg_sub(gn_f(p)->f10()), a, b);
-    return 0;
+    return gn_err(p, e);
 }

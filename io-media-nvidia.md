@@ -2136,7 +2136,9 @@ while the count drops), so a draft's cflags may carry a `-fno-*` that only lower
 - `-frename-registers` follows source block order, not final layout: reordering `case` labels (8, 7, 6) or putting
   the `a == 0` arm first fixed register swaps. One error local `e` reused across calls and stored back to `p+88`
   reproduces the r10/r11 allocation. The asm splits at 0x820f2e2, f902, 10142, 10222, 10262, 10f42 are 2 bytes late.
-- Parked in `park/`: `nv_nav_spu.cc` (`FUN_0820e280`). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
+- Parked in `park/`: `nv_nav_spu.cc` (`FUN_0820e280`, set subpicture stream, 125 of 352: the state != 5 tail first,
+  `a != cur` choosing the stream switch over the `f17` toggle and the `f17` success path inside `if (!e)` give the
+  original layout; left are renames of the vtable/`this` copies at the virtual calls). An early sibcall return whose address lands in r2 where ours takes r0 (regrename's first chain) is a
   `goto` to the tail call placed inside the `switch` after `default:` (`nv_nav_seek_ptt.cc`): regrename walks
   blocks in source order, and placed after the switch's renames r0 is no longer the oldest free register.
   Bookmark resume 0x820fb60, 0x8210f60 and the trace-macro functions 0x8210b60/0x8211dc0 are left in asm.
