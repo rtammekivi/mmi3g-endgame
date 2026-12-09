@@ -689,7 +689,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   flow2 crossjumps the epilogue and `jmp` of any two sibcalls with the same argument registers, whatever they
   call; a later iteration then merges the address loads (1 common insn) of the same callee. The `-da` `.flow2`
   dump lists each step (`Cross jumping from bb 32 to bb 34; 10 common insns`); which arm keeps a call's address
-  load follows from that order, not from the source order of the arms alone (SermuxLink_RecvCtrl).
+  load follows from that order, not from the source order of the arms alone. Arm order, `return`/`break` and
+  `goto` forms rarely change it; `nothrow` on a callee defined earlier in the original file does
+  (`WHOLE-BINARY.md`): `outgoing_edges_match` refuses two sibcall blocks whose calls differ in their
+  `REG_EH_REGION` note, so that callee's tails only merge among themselves (SermuxLink_RecvCtrl: `nothrow`
+  MuxChan_SetF64, after b25-b32 tried arm orders and gotos). Sweep every subset of the prototypes first.
   A copy whose step is one register too far (`r3` then `r1` where the cycle gives `r0`) had a register live at its
   first reload: `cb = f(); ret = 0; stop = 0; if (cb != 0) {...}` keeps the call result in `r0` across the zero
   stores. `if (cb == 0) { ret = 0; stop = 0; } else { ret = 3; stop = 1; }` tests first and still compiles to the

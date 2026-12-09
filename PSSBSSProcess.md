@@ -1178,24 +1178,6 @@ lines for raw ones, and the byte loads find nothing outside bt_hciReqFind.
   Retry (unpark-pss-b17): the file-flag sweep with `-fno-thread-jumps` (alone and with the cse flags) changes nothing.
   Retry (unpark-pss-b28): DD_GcfMsgMgr_Call_DeleteEntryCB's nested `SmsResult_toStr(sSMS_DeleteEntry(...), &str)` is
   unchanged (108 aligned lines).
-- SermuxLink_RecvCtrl (0815df0c, C in out/wip/pss-high6, 76 halfwords): the control-frame handler (`type` 0x63, 0x0f
-  and 0xef switch, a `switch (ctrl)` for 0x2f/0x43 inside 0x63). Same instructions; cross-jumping keeps the first
-  `SermuxLink_SetState` sibcall (after `Sermux_SendVersion`) and redirects case 0x0f's into it, where the original
-  keeps case 0x0f's copy and the 0x2f path branches into it (as both do for `MuxChan_SetF64`). Inverted SendVersion
-  tests, `return`/`break` arms, a shared state variable and a `goto` into case 0x0f's `state = 2` tried. Repeated
-  rounds of the scripted occupy/asm-use/constant-use search get 46 halfwords (out/wip/pss-low-c).
-  Retry (unpark-pss-b17): an empty then-arm for `SendVersion != 0`, `return` after either SetState sibcall,
-  `!SendVersion()` and the flag sweep with `-fno-thread-jumps` stay at 10 aligned lines.
-  Retry (unpark-pss-b25): case orders (0x0f or 0xef first, 0x43 before 0x2f) and inverted `if`/`else` arms
-  around the SetState calls (`version == 0` first, `dlci != 0` first in case 0x0f or 0x43) are 10-35.
-  Retry (unpark-pss-b26): in the original every SetState sibcall shares case 0x0f's tail after its `mov #7,r5` (the
-  0x2f arm enters it with `bf.s X; mov #5,r5` and `bt.s X; mov #2,r5`); ours keeps the 0x2f arm's copy. Arm flips
-  change nothing.
-  Retry (unpark-pss-b32, out/wip/unpark-pss-b32/srv_*.c): the `.flow2` dump shows flow2 first crossjumps every
-  2-argument sibcall into case 0x0f's SetF64 tail (the original's shape), then in iteration 2 merges the
-  SetState address loads: 5-arm into 2-arm, then case 0x0f's into the 2-arm's, so the 2-arm keeps
-  `mov.l SetState,r1` where the original keeps case 0x0f's. Case 0x43 as `goto` into case 0x0f (10), case 0x0f
-  first (34) and one SetState call with a `k` of 5 or 2 (12) don't change that order.
 - bt_coreTxFill (081eac48, ACL/SCO segmenter called from 081eb2cc, C in out/wip/r6d/bt_coreTxFill.c, first
   draft, 576 of 628 halfwords against 564; opcode-level match ratio 0.875): counts the packets (`left / mtu`
   through `__udivsi3_i4`), clamps by `acl` and `d_083d8f58`, then fills pool buffers from `d_083d8ecc` segment by

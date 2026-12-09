@@ -2570,6 +2570,7 @@
 0815ddd8 src/PSSBSSProcess/Sermux_FlushCtrl.c
 0815de68 src/PSSBSSProcess/Sermux_QueueCtrl.c
 0815ded8 src/PSSBSSProcess/SermuxLink_SetState.c
+0815df0c src/PSSBSSProcess/SermuxLink_RecvCtrl.c
 0815e064 src/PSSBSSProcess/SermuxLink_ParseCtrl.c
 0815e268 src/PSSBSSProcess/SermuxLink_Receive.c
 0815e350 src/PSSBSSProcess/SermuxRing_ReadFrame.c
