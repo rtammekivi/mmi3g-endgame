@@ -4018,3 +4018,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   while the argument value lives there), after `r4`..`r7` were set, and sched2 then moves the `r5` constant above
   it. A pinned `r5`, a function pointer local, a laundered address, `-fno-schedule-insns` and the argument in a
   local did not change the order.
+- **`mov r8,r4` of a second call placed after the `fmov frN,fr5` argument move, ours before it**: declare the callee with
+  the parameters in the other order, `int f(float v, int frac)`; the registers stay the same but the argument moves
+  come out in the original's order (`vgiVec3Make`, `0x38a24`).
