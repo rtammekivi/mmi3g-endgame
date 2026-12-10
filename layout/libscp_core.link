@@ -279,6 +279,7 @@ object keylist_lookup .text 0000e0f8 0000e1b8
 object chain_append .text 0000e320 0000e3a0
 object chain4_append .text 0000e3a0 0000e428
 object configmgr_get .text 0000f6f8 0000f938
+object configmgr_getprefixelem .text 0000fdbc 0000fe8c
 object configmgr_deletekey .text 0000ff98 00010008
 object configmgr_freestringarray .text 0001017c 000101e4
 object configmgr_init .text 00010764 000107cc
