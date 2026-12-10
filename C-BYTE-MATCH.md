@@ -3392,6 +3392,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   f(g(x)); return x;`, not `x = f(g(x));`. `cmp/hi` against a masked value needs the `(unsigned)` cast. Variable
   shifts by a possibly negative count (`m << e`, `shld`/`shad`) are written as plain C shifts.
 
+- **Status writers with a message buffer** (libtools SCF): `if (h == 0) rc = 2; else if (a == 0) { rc = 8; sprintf(...); } else if ...`
+  as one chain gives the firmware's inline `h == 0` block ahead of the body and the status in a stack slot when the
+  function is register-starved (`GetKeyInfo`); `if (h != 0) { ... } return rc;` is the other layout. An error block
+  written `sprintf(...); rc = 17;` frees the status register for the `h + 64` pointer, `rc = 17; sprintf(...)` pins it
+  across the call (`WriteOrgDataLine`). A status stored before a call that the firmware keeps in a callee-saved register
+  is the sign of `rc = 9; sprintf(...)`; one stored in the `bsrf` slot may be either. A dead `mov.l r0,@r14` of a
+  `realloc` result is a local whose address a later call takes (`SetKeyInfo`: one `buf` passed as `&buf` to
+  `GetKeyInfo`). A `static` stub the caller ignores the result of must not be pure: give it an empty `__asm__ volatile`.
+  `(unsigned)(kind - 2) > 1` and `x > len` on an `unsigned` pair give `cmp/hi`; `int` gives `cmp/gt`.
+- **A shared string table as GOTOFF operands**: one `static const char s[N]` per firmware string (with `aligned(4)`
+  and the firmware's padded size) gives `mov.l sym@GOTOFF` + `add`; one array indexed by an offset gives an extra add.
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.

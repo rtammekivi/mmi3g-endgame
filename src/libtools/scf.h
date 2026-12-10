@@ -16,11 +16,12 @@ struct SCF {
         char *msg;
         int e12;
         char star;
-        int k20, k24, w92;
+        char **keys;
+        int nkeys, w92;
         void *p96;
         void *spool;
-        void *buf40;
-        int e44;
+        char **keys2;
+        int nkeys2;
         int cols;
         struct SCFCol *tbl;
         char *wbuf;

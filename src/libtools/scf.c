@@ -65,11 +65,12 @@ static const char s_unable_to_set_stream2[44] __attribute__((used, aligned(4))) 
 
 static int FUN_00012958(struct SCF *h, char **pbuf, int *plen) __attribute__((noinline));
 static int FUN_0001285c(struct SCF *h) __attribute__((noinline));
-static int FUN_00012c10(struct SCF *h, const char *key, const char *s, int n) __attribute__((noinline));
+static int FUN_00012c10(struct SCF *h, const char *key, const char *value, char flag) __attribute__((noinline));
 static int FUN_00012ac4(struct SCF *h, struct SCFCol *c, char **pbuf, int *plen) __attribute__((noinline));
 static int FUN_000122f0(struct SCF *h) __attribute__((noinline));
 static int FUN_000123c4(struct SCF *h, struct SCFCol *c, int a) __attribute__((noinline));
 static int FUN_00012794(struct SCF *h, const char *s) __attribute__((noinline));
+static int FUN_00012618(struct SCF *h, int idx, void *rec, int flags) __attribute__((noinline));
 
 static int FUN_000122f0(struct SCF *h)
 {
@@ -83,7 +84,11 @@ static int FUN_000123c4(struct SCF *h, struct SCFCol *c, int a)
     return 0;
 }
 
-PARK(FUN_00012618);
+static int FUN_00012618(struct SCF *h, int idx, void *rec, int flags)
+{
+    __asm__ volatile ("");
+    return 0;
+}
 
 static int FUN_00012794(struct SCF *h, const char *s)
 {
@@ -151,7 +156,7 @@ struct SCFCol *FUN_00012be8(struct SCF *h, const char *name)
     return scf_hash_get(h->e.p96, name);
 }
 
-static int FUN_00012c10(struct SCF *h, const char *key, const char *s, int n)
+static int FUN_00012c10(struct SCF *h, const char *key, const char *value, char flag)
 {
     __asm__ volatile ("");
     return 0;
@@ -175,13 +180,13 @@ int StarRecSCF_Close(struct SCF *h)
         h->e.msg = 0;
         internStarRec_PAL_free(h->e.tbl);
         h->e.tbl = 0;
-        if (h->e.k20 != 0) {
-            internStarRec_PAL_free(h->e.k20);
-            h->e.k20 = 0;
+        if (h->e.keys != 0) {
+            internStarRec_PAL_free(h->e.keys);
+            h->e.keys = 0;
         }
-        if (h->e.buf40 != 0) {
-            internStarRec_PAL_free(h->e.buf40);
-            h->e.buf40 = 0;
+        if (h->e.keys2 != 0) {
+            internStarRec_PAL_free(h->e.keys2);
+            h->e.keys2 = 0;
         }
         free_buf_a(h->e.w92);
         free_buf_a(h->e.p96);
@@ -618,12 +623,12 @@ int StarRecSCF_SetStreamPos(struct SCF *h, int pos)
     return rc;
 }
 
-int StarRecSCF_GetAllKeys(struct SCF *h, int *a, int *b)
+int StarRecSCF_GetAllKeys(struct SCF *h, char ***a, int *b)
 {
     int rc = 2;
     if (h != 0) {
-        int k0 = h->e.k20;
-        int k1 = h->e.k24;
+        int k0 = h->e.keys;
+        int k1 = h->e.nkeys;
         rc = 0;
         *a = k0;
         *b = k1;
