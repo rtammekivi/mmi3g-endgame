@@ -26,6 +26,7 @@ object in_range3 .text 00002a80 00002a98
 object copy_bufs .text 0000ad78 0000ae54
 object field_ptr_218 .text 0000f904 0000f934
 object export_state .text 000110d4 00011150
+object init_types4 .text 00011150 00011248
 object release_obj10 .text 00011248 0001131c
 object init_limits .text 0001131c 00011344
 object field_ptr_50 .text 00011c08 00011c34
