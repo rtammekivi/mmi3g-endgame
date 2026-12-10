@@ -2202,3 +2202,4 @@ split src/MMI3GApplication/leaf/hand2/h2_u.cc
 split src/MMI3GApplication/leaf/hand2/h2_v.cc
 split src/MMI3GApplication/leaf/hand2/h2_w.cc
 split src/MMI3GApplication/leaf/hand2/h2_x.cc
+split src/MMI3GApplication/gcf/CGcfMessage.cc
