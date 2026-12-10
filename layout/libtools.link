@@ -536,6 +536,7 @@ object new_hash_b .text 000178b8 00017950
 object free_buf_b .text 00017950 00017990
 object bstr_readint32 .text 00017d2c 00017ddc
 object bstr_readchar .text 00017ddc 00017e58
+object bstr_readheader .text 00017e58 00017f70
 object bstr_writeint32 .text 00018640 000186f0
 object bstr_writechar .text 00018b54 00018bd4
 object bstr_writeint16 .text 00019168 00019204
@@ -655,7 +656,6 @@ object avn_scale_fact .text 00029838 000298dc
 object avn_deinit .text 00029984 00029a00
 object cc_ring .text 00029a00 00029c08 .rodata 00078e88 00078ea4 .data 00081f00 00081f04 .bss 00093384 0009339c
 object cc_sel_value .text 0002a7e0 0002a800
-object codec_hex .text 0002e008 0002e198 .rodata 00079710 00079724
 object codec_none_decode .text 0002e210 0002e268
 object strcodec_deinit .text 0002e268 0002e2ac
 object strcodec_mgr .text 0002e404 0002e4cc
