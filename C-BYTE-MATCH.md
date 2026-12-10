@@ -3928,3 +3928,17 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   error arms ending in `bra end`: GCC moves the arms to the tail and duplicates the return epilogue into
   some of them (libscp_core `FUN_00030b28`).
 
+
+- **Parameters and `ret` kept in a frame block at `r14+12..` that every use reloads**: the state was a local struct
+  (`struct { o; data; len; written; ret; p; } s;`), which GCC 3.4 never splits into registers; a plain-scalar draft
+  comes out 20 insns short with a smaller frame (libscp_core `FUN_00039e60`, 14 diff blocks instead of 44). Declare a
+  byte buffer ahead of the struct to get the original's buffer-first frame.
+- **A `||` chain that the original compiles as separate `bt`/`bf` branches**: GCC joins two bare compares into
+  `movt`/`movt`/`or`, but not a compare with a deref behind it, so `p == NULL || (name == NULL || *name == 0)`
+  (right-nested) gives three branches and `p == NULL || name == NULL || *name == 0` gives `movt`/`or` for the first two.
+- **`if (a == NULL) return k;` ahead of work that also ends in `return ret`**: the original's `mov #4,r10` / `mov r10,r0`
+  pair is `ret = 4;` with the work in `if (a != NULL) { ... }` and one `return ret` (libscp_core `FUN_000399ac`).
+  A `len + 1` computed before the guard is `len += x; len++;`, not `calloc(1, len + 1)`.
+- **A `static const char k[] = "..."` array at file top lands in `.rodata` in definition order, ahead of the
+  function-literal pool**: use it to fix two literals the firmware has in the opposite order to first use, and define a
+  global `const char x[]` after them when it follows them in `.rodata` (`queue_pair.c`).
