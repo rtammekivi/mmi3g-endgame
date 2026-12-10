@@ -186,6 +186,7 @@ export Java_fi_hybrid_commons_HGContext_getExceptionMessage 0000c27c function 64
 export Java_fi_hybrid_commons_HGContext_getExceptionDetails 0000c2bc function 44
 export Java_fi_hybrid_commons_NativeProxy_doFinalize 0000c2e8 function 52
 object fontname .text 000063f4 0000652c
+object fontfileread .text 00006628 00006724 .rodata 00047918 0004791c
 object fontfacedestroy .text 00006838 00006944
 object fontface .text 00006dd4 0000709c
 object fontkerning .text 00007124 00007278
@@ -316,8 +317,10 @@ object @libimg .text 00046bbc 00046bbc
 object hgsfree .text 00046bbc 00046bf0
 object hgsconnect .text 00046bf0 00046d3c
 object hgsfd .text 000474ec 00047570
+object hgssend .text 00047570 00047644 .rodata 0004a820 0004a830
 textalign 2
 gotwalk single
 cflags hgsfree -Os -fdelayed-branch
 cflags hgsconnect -Os -fdelayed-branch
 cflags hgsfd -Os -fdelayed-branch
+cflags hgssend -Os -fdelayed-branch

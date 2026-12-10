@@ -50,8 +50,10 @@ done
 
 python3 -I "$root/tools/linkso.py" --objects objs "$image" "$root/layout/libhybrid.link" units
 sed -i -e '/^\t\.section \.ident$/,+1d' -e '/^\t\.section \.comment$/,+1d' units/unit*.s
-sed -i -e '/^\t\.section \.rodata,/{n;s/^\t\.p2align 2$/\t.p2align 3/}' \
-    "$(grep -l '^\s\.section \.rodata,' units/unit*.s | sort -V | head -1)"
+if ! grep -q '\.rodata 00047918 ' "$root/layout/libhybrid.link"; then
+    sed -i -e '/^\t\.section \.rodata,/{n;s/^\t\.p2align 2$/\t.p2align 3/}' \
+        "$(grep -l '^\s\.section \.rodata,' units/unit*.s | sort -V | head -1)"
+fi
 printf '\t.section .comment\n' >> units/unit0.s
 for k in 1 2 3; do
     printf '\t.byte 0\n\t.string "GCC: (GNU) 3.4.4"\n' >> units/unit0.s
