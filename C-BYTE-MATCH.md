@@ -3985,3 +3985,9 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   (`register int off __asm__("r10")`) is set after the entry test when written `i = 0; if ((i < n) & (rc == 0)) { off =
   0; do { ... } while ((i < n) & (rc == 0)); }`; in a `for` header it is hoisted above the compare (libtools
   `FUN_00017270`).
+- **A byte the firmware loads twice in one loop (`mov.b @r0,r1; tst r1,r1; bt out; mov.b @r0,r0; cmp/eq #1,r0`) where
+  cse shares one load**: read the second use through `*(volatile signed char *)&e->state`; a `char` field that is
+  read once before the loop with `extu.b` is `unsigned char st = e->state;`. A mod step `idx = (idx + step) % n`
+  with `mov r9,r7; add r11,r7 ... mov r7,r4; mov r3,r5; mov r7,r9` before the `jsr` is a pinned dividend and
+  bound, `register unsigned t __asm__("r7") = idx + step; register unsigned n __asm__("r3") = h->n; idx = t; idx -=
+  t / n * n;` with `idx` pinned too (libtools `FUN_00016fdc`).

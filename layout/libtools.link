@@ -526,6 +526,7 @@ object tef_byte_args .text 00016a34 00016a70
 object tef_state .text 00016a70 00016afc
 object tef_data .text 00016afc 00016d9c .rodata 0003e6b4 0003e6b8
 object hash_str .text 00016f70 00016fdc
+object hash_find .text 00016fdc 000170a4
 object ptr_value .text 00017184 000171bc
 object add_rec_a .text 000171bc 00017220
 object dec_count_a .text 00017220 00017270
