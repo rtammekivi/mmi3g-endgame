@@ -276,6 +276,7 @@ object memmgr_loadconfig .text 0000c888 0000c96c .rodata 0003f4f8 0003f528
 object cdm_throwmsg .text 0000c96c 0000c9fc
 object gcfchannel_sendmsg2router .text 0000c9fc 0000cbc8 .rodata 0003f528 0003f724
 object gcfchannel_sendctrlregf .text 0000d520 0000d7ac .rodata 0004006c 000402b0
+object gcfchannel_sendctrlrack .text 0000d7ac 0000da38 .rodata 000402b0 000404f0
 object iscore_checkheader .text 0000da38 0000dad4 .rodata 000404f0 000404fc
 object dynstring_readlines .text 0000dad4 0000db70 .rodata 000404fc 00040500
 object cfg_formatline .text 0000de60 0000df2c .rodata 00040504 0004050c
