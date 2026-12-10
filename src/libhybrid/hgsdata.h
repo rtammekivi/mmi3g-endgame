@@ -22,7 +22,7 @@ extern const char hgsPath[] __asm__("d_0004a804");
 extern void hgsFree(void *p);
 extern int hgsOpen(const char *path);
 extern int hgsClose(int fd);
-extern int hgsSend(int fd, int cmd, void *msg, int n) __asm__("FUN_00047570");
+extern int hgsSend(int fd, int cmd, void *msg, int n);
 extern int hgsConnect(void);
 extern int hgsDisconnect(void);
 
