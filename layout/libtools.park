@@ -968,36 +968,6 @@
 	.long StarRec_PAL_strcat@PLT-(.Lplt14804+2-(.))
 @half 1487c 14880
 	.long internStarRec_PAL_free@PLT-(.Lplt14812+2-(.))
-== park/StarRecSCF_GetColumnDefinitionByIndex
-@half 14884 148d0
-.Lplt148d0:
-@half 148d0 148e6
-.Lplt148e6:
-@half 148e6 148f2
-.Lplt148f2:
-@half 148f2 1492c
-	.long StarRec_PAL_sprintf@PLT-(.Lplt148d0+2-(.))
-@half 14930 14938
-	.long StarRec_PAL_sprintf@PLT-(.Lplt148e6+2-(.))
-	.long StarRecSCF_GetKeyInfo@PLT-(.Lplt148f2+2-(.))
-== park/StarRecSCF_GetColumnDefinitionByName
-@half 14940 14980
-.Lplt14980:
-@half 14980 149b4
-	.long StarRec_PAL_sprintf@PLT-(.Lplt14980+2-(.))
-== park/StarRecSCF_WriteOrgDataLine
-@half 149b8 149f0
-.Lplt149f0:
-@half 149f0 14a02
-.Lplt14a02:
-@half 14a02 14a20
-.Lplt14a20:
-@half 14a20 14a3c
-	.long StarRecUniConv_UTF8ToX@PLT-(.Lplt149f0+2-(.))
-@half 14a40 14a44
-	.long StarRec_PAL_sprintf@PLT-(.Lplt14a02+2-(.))
-@half 14a48 14a50
-	.long StarRec_PAL_strcpy@PLT-(.Lplt14a20+2-(.))
 == park/StarRecSCF_WriteDataLine
 @half 14a54 14b14
 .Lplt14b14:
