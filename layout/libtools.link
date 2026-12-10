@@ -518,6 +518,7 @@ export CSet_UTF8_To_UTF8hex 0003d866 function 184
 export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
 object crc_wrap .text 00011e0c 00011e38
 object scf_wrap .text 00012be8 00012c10
+object scf_open .text 0001323c 00013384
 object scf_errmsg .text 00014304 0001431c
 object scf_sep .text 00014370 0001438c
 object scf_state .text 000143fc 0001441c
