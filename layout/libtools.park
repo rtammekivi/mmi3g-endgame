@@ -869,15 +869,6 @@
 	.long StarRec_PAL_sprintf@PLT-(.Lplt141dc+2-(.))
 @half 14228 14230
 	.long StarRec_PAL_strcpy@PLT-(.Lplt14202+2-(.))
-== park/StarRecSCF_GetNextOrgDataLine
-@half 14288 142b6
-.Lplt142b6:
-@half 142b6 142d8
-.Lplt142d8:
-@half 142d8 142f4
-	.long StarRecSCF_CheckNextLine@PLT-(.Lplt142b6+2-(.))
-@half 142f8 14300
-	.long StarRec_PAL_strcpy@PLT-(.Lplt142d8+2-(.))
 == park/StarRecSCF_SetSeparator
 @half 1438c 143ce
 .Lplt143ce:

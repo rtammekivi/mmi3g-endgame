@@ -62,7 +62,8 @@ static const char s_column_d_s_is[28] __attribute__((used, aligned(4))) = "colum
 static const char s_unable_to_set_stream[32] __attribute__((used, aligned(4))) = "unable to set stream position";
 static const char s_unable_to_set_stream2[44] __attribute__((used, aligned(4))) = "unable to set stream position in write mode";
 
-static int FUN_00012958(struct SCF *h, char *out) __attribute__((noinline));
+static int FUN_00012958(struct SCF *h, char *out, int len) __attribute__((noinline));
+static int FUN_0001285c(struct SCF *h) __attribute__((noinline));
 
 PARK(FUN_000122f0);
 
@@ -72,9 +73,12 @@ PARK(FUN_00012618);
 
 PARK(FUN_00012794);
 
-PARK(FUN_0001285c);
+static int FUN_0001285c(struct SCF *h)
+{
+    return 0;
+}
 
-static int FUN_00012958(struct SCF *h, char *out)
+static int FUN_00012958(struct SCF *h, char *out, int len)
 {
     return 0;
 }
@@ -85,7 +89,7 @@ extern int scf_free_p96(void *p) __asm__("FUN_00017184");
 
 int FUN_00012be8(struct SCF *h)
 {
-    return scf_free_p96(h->p96);
+    return scf_free_p96(h->e.p96);
 }
 
 PARK(FUN_00012c10);
@@ -110,7 +114,7 @@ int StarRecSCF_OpenWithErrorMessage(struct SCF **a, int b, int c, int d, int e, 
         if ((d & 1) != 0) {
             if (a != 0) {
                 struct SCF *s = *a;
-                int h = s->conv;
+                int h = s->e.conv;
                 if (h != 0) {
                     if (StarRecUniConv_SetFlag(h, 1) != 0)
                         rc = 4;
@@ -134,7 +138,7 @@ int StarRecSCF_OpenWithErrorMessage2(struct SCF **a, int b, int c, int d, int e,
         if ((d & 1) != 0) {
             if (a != 0) {
                 struct SCF *s = *a;
-                int h = s->conv;
+                int h = s->e.conv;
                 if (h != 0) {
                     if (StarRecUniConv_SetFlag(h, 1) != 0)
                         rc = 4;
@@ -151,33 +155,50 @@ PARK(StarRecSCF_GetKeyInfo);
 
 PARK(StarRecSCF_SetKeyInfo);
 
-PARK(StarRecSCF_CheckNextLine);
+int StarRecSCF_CheckNextLine(struct SCF *h)
+{
+    return 0;
+}
 
 PARK(StarRecSCF_GetColumnDataByName);
 
 PARK(StarRecSCF_GetColumnDataByIndex);
 
-int StarRecSCF_GetOrgDataLine(struct SCF *h, char *out)
+int StarRecSCF_GetOrgDataLine(struct SCF *h, char *out, int len)
 {
     int rc = 2;
     if (h != 0) {
         if (h->kind8 == 1) {
-            rc = FUN_00012958(h, out);
+            rc = FUN_00012958(h, out, len);
         } else {
             rc = 3;
-            StarRec_PAL_strcpy(h->msg, s_unable_to_read_in);
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_read_in);
         }
     }
     return rc;
 }
 
-PARK(StarRecSCF_GetNextOrgDataLine);
+int StarRecSCF_GetNextOrgDataLine(struct SCF *h, char *out, int len)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind8 == 1) {
+            rc = StarRecSCF_CheckNextLine(h);
+            if (rc == 0)
+                rc = FUN_00012958(h, out, len);
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_read_in);
+        }
+    }
+    return rc;
+}
 
 const char *StarRecSCF_GetErrorMessage(struct SCF *h)
 {
     const char *m = 0;
     if (h != 0)
-        m = h->msg;
+        m = h->e.msg;
     return m;
 }
 
@@ -187,10 +208,10 @@ int StarRecSCF_GetColumnCnt(struct SCF *h, int *out)
     if (h != 0) {
         if (h->kind28 != 3) {
             rc = 3;
-            StarRec_PAL_strcpy(h->msg, s_state_violation);
+            StarRec_PAL_strcpy(h->e.msg, s_state_violation);
         } else {
             rc = 0;
-            *out = h->cols;
+            *out = h->e.cols;
         }
     }
     return rc;
@@ -225,7 +246,7 @@ int StarRecSCF_GetHeaderInformation(struct SCF *h, int *a, int *b, int *c, int *
     if (h != 0) {
         if ((unsigned)(h->kind28 - 2) > 1) {
             rc = 3;
-            StarRec_PAL_strcpy(h->msg, s_state_violation);
+            StarRec_PAL_strcpy(h->e.msg, s_state_violation);
         } else {
             int t;
             rc = 0;
@@ -273,8 +294,8 @@ int StarRecSCF_GetAllKeys(struct SCF *h, int *a, int *b)
 {
     int rc = 2;
     if (h != 0) {
-        int k0 = h->k20;
-        int k1 = h->k24;
+        int k0 = h->e.k20;
+        int k1 = h->e.k24;
         rc = 0;
         *a = k0;
         *b = k1;

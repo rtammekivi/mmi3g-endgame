@@ -3,12 +3,16 @@ struct SCF {
     char sep;
     int f16, f20, pos, kind28;
     int f32, h36, h40, h44, h48, h52, h56, f60;
-    int conv, e4;
-    char *msg;
-    int e12, e16, k20, k24, w92;
-    void *p96;
-    int w100[3];
-    int cols;
+    struct {
+        int conv, e4;
+        char *msg;
+        int e12, e16, k20, k24, w92;
+        void *p96;
+        int w100[3];
+        int cols, w116;
+        char *wbuf;
+    } e;
 };
 
 extern char *StarRec_PAL_strcpy(char *d, const char *s);
+extern int StarRec_PAL_sprintf(char *d, const char *f, ...);
