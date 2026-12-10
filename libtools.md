@@ -141,7 +141,7 @@ generated from the firmware file.
   `write_lex_header`, `read_lex_header`): they index the ident table at `.bss` `0x9247c` (12-byte records, no symbol: GOTOFF
   into data no C object owns) and use the strings `LEX`/`SDF`/... at `0x78d50`; untouched until the table has an owner.
   `read_cmr_header` and `read_sdf_header` (`0x27310`) are in C with their strings `CMR-FILE`/`SDF-FILE`.
-- `FUN_00029e30` (CC time helper, 64-bit `dmuls.l`/`__divdi3_i4`) was read and not drafted.
+- `FUN_00035390` (the ANS encoder bit packer, `0x35390`, 148 lines with a two-level carry loop) and `FUN_00029e30` (CC time helper, 64-bit `dmuls.l`/`__divdi3_i4`) were read and not drafted.
 - `StarRec_IoFormatWriteBOM` (`0x1c96c`): matches except the kind and mode registers (ours r2/r3, firmware r3/r2).
 - `StarRec_IoFormatSet` (`0x1c744`): matches except the range test copies `a` into r2 (`mov r5,r2; add #-1,r2`) where ours decrements r5 in place; unsigned, temporary and two-sided compares gave the same.
 - `StarRec_NoneCodecEncode` (`0x2e198`): the `n == 0` block and the shared `rc = 4` block lay out like the firmware, but the firmware forms `n + 1` for `*outlen` in r1 from a copy of n (ours adds in place on r8) and tests `cmp/hi r1,r2` where ours is `cmp/hs r2,r1`. `NoneCodecDecode` is in C.
@@ -237,6 +237,11 @@ generated from the firmware file.
   - `StarRec_IoLineGetUTF16` and `StarRec_IoLineGetUTF32` (`0x1b97c`, `0x1bac0`): ours 155 against 162; the firmware tests `kind != 1` (the `rc = 4` block) before the string and size tests.
   - `StarRec_IoLineGet` (`0x1b71c`): ours 303 against 304; only the register numbering at entry differs.
   - `StarRec_BStrOpenEx` (`0x18bd4`): ours 345 against 368; `r5`/`r6` swapped at entry and the output pointer lives at `@(8,r14)` in the firmware.
+  - `FUN_00035390` (ANS encoder bit packer, `0x35390`): ours 149 instructions against 144; the firmware spills `a` to `@r14` and keeps the status in r13 (zero loaded at entry), ours keeps the constant 0 in r1.
+  - `StarRec_CC_InputData` (`0x2b064`, log strings at `0x79004`/`0x78ee4`, level at `.bss` `0x93384`): ours 249 against 260; same flow, the 64-bit counter increment (`addc`) and the `@(32,r1)` load are scheduled in another order.
+  - `StarRec_CC_OutputData` (`0x2b26c`): ours 343 against 368; the firmware spills `out`, `delta` and `done` to stack slots and keeps the finished flag on the stack (`@(4,r14)`-style slots), ours keeps them in registers.
+  - `StarRec_CC_ChannelAdd` (`0x2a4b0`): ours 345 against 364; the firmware tests `m` with the `mov #-1,r2; negc r2,r1; tst r1,r1` idiom (`&&` of the three pointer tests) and keeps `m` and `cfg` in r10/r9 where ours has r11/r9.
+  - `StarRec_CC_Start` (`0x2a8a4`, 996 bytes, strings `%s:\\n`, `- conQR = %d`, `- conIOL_SOD = %d`, `- QueueSize[%d] = %d`, `Start Fail: SRC returns %d`): ours 1015 instructions against 992; the prologue differs (frame size `mov.w` constant ahead of the GOT load) and the log macro's two `sprintf` calls schedule differently.
 
 ## Build facts for C objects
 
