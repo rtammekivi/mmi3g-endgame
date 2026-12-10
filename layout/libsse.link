@@ -47,7 +47,7 @@ object release_obj8 .text 00015ab0 00015bc4
 object clear_rows .text 00015bc4 00015c74
 object field_ptr_28 .text 0001602c 00016058
 object export_modes .text 00016058 00016128
-object init_types16 .text 00016128 0001632c
+object init_types16 .text 00016128 000162d8
 object reset_limits .text 000162d8 0001632c
 object release_obj6 .text 00016674 00016788
 object field_ptr_84 .text 00017544 00017574
@@ -120,10 +120,11 @@ object clamp_adapt .text 00028fdc 0002907c
 object init_adapt .text 0002907c 00029140
 object field_ptr_190 .text 0002a170 0002a1a0
 object export_shorts .text 0002a1a0 0002a294
-object init_types14 .text 0002a294 0002a44c
+object init_types14 .text 0002a294 0002a420
 object field_ptr_5c .text 0002a420 0002a44c
 object init_obj_b .text 0002a54c 0002a5b8
 object release_obj4 .text 0002a820 0002a8c0
+object init_types12 .text 0002b2a0 0002b408
 object field_ptr_21c .text 0002b408 0002b438
 object adapt_params .text 0002b438 0002b520
 object release_obj7 .text 0002bd50 0002be48
