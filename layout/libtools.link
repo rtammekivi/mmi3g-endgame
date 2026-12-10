@@ -534,8 +534,10 @@ object tef_get33 .text 00016c00 00016c38
 object tef_set33 .text 00016cb0 00016ce8
 object tef_set33_data2 .text 00016ce8 00016d28
 object ptr_value .text 00017184 000171bc
+object dec_count_a .text 00017220 00017270
 object free_buf_a .text 00017548 00017588
 object ptr_value_b .text 00017588 000175c0
+object dec_count_b .text 00017868 000178b8
 object free_buf_b .text 00017950 00017990
 object bstr_version .text 00019690 000196c0
 object bstr_length .text 00019724 00019760
@@ -605,12 +607,15 @@ object src_open .text 000244e0 00024598
 object free_wrap .text 00024ae0 00024b04
 object src_paramset .text 00024b04 00024b94
 object src_queue .text 00024b94 00025124
+object src_get_f .text 00025358 00025390
 object src_free_pair .text 00025390 00025414
+object src_clear .text 0002598c 000259cc
 object src_paramset2 .text 000260f8 000261f4
 object ident_verbose .text 000261f4 0002621c .data 00081de8 00081dec
 object ident_str .text 00026294 00026346 .bss 0009277c 00092784
 object ident_str2key .text 000263b8 000263f4
 object ident_strerror .text 000266b8 000266dc .rodata 00078d38 00078d50
+object read_cmr_header .text 00027310 00027370 .rodata 00078d70 00078d88
 object uio .text 00027504 00028d64 .data 00081df4 00081dfc .rodata 00078dbc 00078dc4 .bss 00092784 00093284
 object io_wrap .text 00029038 00029268
 object bitarray .text 00029268 00029400
@@ -636,6 +641,7 @@ object zutil .text 000342f4 000343ac .rodata 0007d74c 0007d7d8 .data 00081fb8 00
 object ans_decoder .text 000343ac 000345f8
 object ans_hdr .text 00034e4c 00034e9c
 object ans_enc_size .text 00035190 000351c0
+object ans_end_encode .text 00035548 0003559c
 object pdiparser .text 00035e4c 00039cf4 .rodata 0007d7d8 0007dd10 .data 00081fe0 0008275c
 object codec .text 00039cf4 0003d264 .rodata 0007dd10 0007dd90 .data 0008275c 00091bbc
 object utf8 .text 0003d264 0003dbe8 .rodata 0007dd90 0007de80
