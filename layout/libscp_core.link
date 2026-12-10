@@ -348,6 +348,7 @@ object timerlist_free .text 0002bd0c 0002bda0
 object alive_cbctrlreset .text 0002bec8 0002bf74 .rodata 0004f850 0004f96c
 object integrity_text .text 0002c9c4 0002ca2c .rodata 00050330 0005038c
 object integrity_status .text 0002ca2c 0002ca98 .rodata 0005038c 000503d0
+object cfgdata_reset .text 0002ce44 0002cf0c
 object iscore_abort .text 0002cfd8 0002d078
 object integrity_send .text 0002d1c4 0002d27c .rodata 00050400 0005041c
 object iscore_cbdummy .text 0002dbd0 0002dc10 .rodata 000505d0 000505fc
