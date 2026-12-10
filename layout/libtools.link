@@ -663,6 +663,7 @@ object avn_scale_fact .text 00029838 000298dc
 object avn_deinit .text 00029984 00029a00
 object cc_ring .text 00029a00 00029c08 .rodata 00078e88 00078ea4 .data 00081f00 00081f04 .bss 00093384 0009339c
 object cc_sel_value .text 0002a7e0 0002a800
+object cc_input_processed .text 0002a800 0002a8a4
 object codec_none_decode .text 0002e210 0002e268
 object strcodec_deinit .text 0002e268 0002e2ac
 object strcodec_mgr .text 0002e404 0002e4cc

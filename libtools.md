@@ -105,8 +105,8 @@ generated from the firmware file.
   the read and write cursors are `volatile` (the firmware reloads them after every store). `FUN_00029a00` (init) and
   `FUN_00029aa0` (free) stay parked: init has the flag in r10 and the size in r9 (ours the reverse) and keeps the
   cursor reload through one address register; free has `ring_rate = 0` in the `bsrf` delay slot after `mov.l @r8,r4`
-  where ours stores before loading. `FUN_00029c08` and the rest (64-bit `dmuls.l`/`subc`, `__divdi3_i4`, function
-  pointer calls, a 940 byte frame) are not started.
+  where ours stores before loading. `FUN_00029c08` and `StarRec_CC_InputGetProcessedSamples` (`0x2a800`, `cc_input_processed`) is in C; the rest (64-bit `dmuls.l`/`subc`, `__divdi3_i4`, function
+  pointer calls, a 940 byte frame) are parked or not started. A 64-bit division is declared `extern long long f(long long, long long) __asm__("__divdi3_i4")`.
 - A local `struct uio_rec *base = uio_tab; r = &base[n];` per lookup gives the firmware's constant in r2 and table
   address first; `&uio_tab[n]` directly puts the 40 first. A second lookup after a call needs its own base variable.
   A struct field at offset 64 or more reads as `mov.l @(0,r1),r4` after `add #64,r1`; a plain `*(int *)(p + 64)`
@@ -204,7 +204,9 @@ generated from the firmware file.
   - `StarRec_IoWriteUTF16` and `StarRec_IoWriteUTF32` (`0x1b4a0`, `0x1b5e0`): the firmware tests the arguments with an `else if` chain (`bt.s`, `mov #n` in the slot) where a `&&` chain gives `movt`/`negc`.
   - `StarRec_Base64Encode` (`0x2ddf4`): the base64 table is a 68-byte static (`0x796cc`) shared with the decoder; the firmware forms `(in == 0) | (outlen == 0)` with `movt`/`or`.
   - `StarRec_StrCodecMgrInit` (`0x2e2ac`): the firmware spills the arguments and keeps only the status in r11; the duplicate-name loop and the else-if nesting come out longer in ours.
-
+- `FUN_00024598` (SRC pad-after-read, `0x24598`): body and branches match; ours loads the `v` fill value after the `@(4,r1)` counter update and ends the fill loop on `cmp/ge`/`tst` where the firmware has `cmp/hi` with a copied counter and `r4 = s` for the counter base. It calls `FUN_00024f88(p76, in, n, &cnt)`.
+- `FUN_000258c0` (SRC buffer create, `0x258c0`): registers and flow match (`q` for the first calloc result, `r` for the second block); ours holds `b = a->src` in r7 where the firmware uses r4, which moves the loads of the `@(8,b)`/`@(12,b)` stores.
+- `StarRec_CC_FinalErrorString` (`0x2a220`): the firmware tests `h` and `out` with the `mov #-1,r2; negc r2,r1; tst r1,r1` idiom (as `StarRec_CC_Deinit`), `1 >= state` as `cmp/ge`, and counts the channels with a `dt` loop that has `mov @r7+` and a copied counter; ours is `tst`/`bt`, `cmp/gt` and a `cmp/pl` loop. The summary string (`.rodata` `0x78f10`) is shared with the CC functions.
 
 ## Build facts for C objects
 
