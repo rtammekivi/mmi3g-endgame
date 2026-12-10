@@ -242,6 +242,7 @@ object notify_one .text 00009310 000093c0
 object memmgr_alloc .text 000093c0 00009478
 object router_sendmsgbuf .text 00009478 00009504
 object chan_notifyall .text 00009504 00009580
+object router_build .text 00009580 0000978c
 object router_sendbuilt .text 0000978c 0000982c
 object router_sendcallback .text 0000982c 000098d4
 object gcfrouter_query .text 0000b008 0000b04c
