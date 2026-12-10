@@ -64,6 +64,7 @@ void io_log(const char *module, int level, const char *fmt, ...) __asm__("FUN_08
 int wms_bt_rate(const char *url, int x) __asm__("FUN_0805e828");
 void nv_track_open(struct a2dp *c, int x) __asm__("FUN_08059164");
 void nvaudio_emit_status(struct a2dp *c) __asm__("FUN_08050a24");
+void a2dp_poll_metadata(struct a2dp *c, int *sent);
 
 void *a2dp_status_thread(void *arg) __asm__("FUN_08050cf4");
 
@@ -76,6 +77,8 @@ void *a2dp_status_thread(void *arg)
     int status;
     int speed;
     void *filter;
+    int tick = 0;
+    int sent = 0;
 
     while ((filter = c->filter)) {
         state = 4;
@@ -135,6 +138,8 @@ void *a2dp_status_thread(void *arg)
             c->speed = speed;
             nvaudio_emit_status(c);
         }
+        if (state == 4 && (++tick & 3) == 0)
+            a2dp_poll_metadata(c, &sent);
         clock_gettime(0, &ts);
         ns = ts.tv_nsec + 500000000;
         ts.tv_nsec = ns % 1000000000;

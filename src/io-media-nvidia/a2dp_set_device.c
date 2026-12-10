@@ -79,6 +79,8 @@ int MmEventSubscribe(void *o, int ev, void (*fn)(void *obj, int ev, void *data, 
 int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
 char *strncpy(char *d, const char *s, size_t n);
+void *memcpy(void *d, const void *s, size_t n);
+int strcmp(const char *a, const char *b);
 int sprintf(char *buf, const char *fmt, ...);
 void iom_dbg_line(const char *line, int len);
 void nv_emit(void *owner, int what, void *data, int len) __asm__("FUN_0807b580");
@@ -141,7 +143,7 @@ static int a2dp_tag(struct a2dp_trk *t, struct meta_reader *r, struct meta_tags 
     return 1;
 }
 
-int a2dp_load_metadata(struct a2dp_trk *t, int next)
+static int a2dp_load_tags(struct a2dp_trk *t, int next, int quiet)
 {
     struct meta_reader *r = 0;
     struct meta_tags *tags = 0;
@@ -177,28 +179,62 @@ int a2dp_load_metadata(struct a2dp_trk *t, int next)
         else
             t->a_flags |= 0x4000;
     }
-    iom_dbg_line(line, sprintf(line, "meta load next=%d n=%d track=%d title=%.40s artist=%.40s\n", next, n, t->track,
-                               t->frames[0].text, t->frames[1].text));
+    if (!quiet)
+        iom_dbg_line(line, sprintf(line, "meta load next=%d n=%d track=%d title=%.40s artist=%.40s\n", next, n,
+                                   t->track, t->frames[0].text, t->frames[1].text));
     pthread_mutex_unlock(t->file_mutex);
     r->free(tags);
     return n ? 0 : -1;
 }
 
+int a2dp_load_metadata(struct a2dp_trk *t, int next)
+{
+    return a2dp_load_tags(t, next, 0);
+}
+
+static void a2dp_emit_metadata(struct a2dp_trk *t)
+{
+    struct a2dp_event e;
+
+    memset(&e, 0, sizeof e);
+    e.pos = t->start;
+    nv_emit(t->owner, 14, &e, sizeof e);
+}
+
+void a2dp_poll_metadata(struct a2dp_trk *t, int *sent)
+{
+    char old[2][256];
+    char line[160];
+    int r;
+
+    pthread_mutex_lock(t->file_mutex);
+    memcpy(old[0], t->frames[0].text, 256);
+    memcpy(old[1], t->frames[1].text, 256);
+    pthread_mutex_unlock(t->file_mutex);
+    r = a2dp_load_tags(t, 0, 1);
+    if (r != 0)
+        return;
+    if (*sent && strcmp(old[0], t->frames[0].text) == 0 && strcmp(old[1], t->frames[1].text) == 0)
+        return;
+    if (!t->path || !(t->ev_flags & 2))
+        return;
+    *sent = 1;
+    a2dp_emit_metadata(t);
+    iom_dbg_line(line, sprintf(line, "meta poll evflags=%x path=%d title=%.40s artist=%.40s\n", t->ev_flags,
+                               t->path != 0, t->frames[0].text, t->frames[1].text));
+}
+
 static void a2dp_track_event(void *obj, int ev, void *data, unsigned size, void *arg)
 {
     struct a2dp_trk *t = arg;
-    struct a2dp_event e;
     char line[96];
     int r;
     int emit;
 
     r = a2dp_load_metadata(t, 0);
     emit = r == 0 && t->path && (t->ev_flags & 2);
-    if (emit) {
-        memset(&e, 0, sizeof e);
-        e.pos = t->start;
-        nv_emit(t->owner, 14, &e, sizeof e);
-    }
+    if (emit)
+        a2dp_emit_metadata(t);
     iom_dbg_line(line, sprintf(line, "meta trackev r=%d emit=%d evflags=%x\n", r, emit, t->ev_flags));
 }
 

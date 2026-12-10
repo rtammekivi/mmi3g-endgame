@@ -81,8 +81,32 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         }
     }
     
+    public void audioSuspended(final int n) {
+        super.audioSuspended(n);
+        if (n == super.source && this.isBluetooth()) {
+            super.audioMgr.requestVolumelock();
+        }
+    }
+
+    public void audioResumed(final int n) {
+        if (n == super.source && this.isBluetooth()) {
+            super.audioMgr.releaseVolumelock();
+        }
+        super.audioResumed(n);
+    }
+
+    public void audioAudible(final int n) {
+        if (n == super.source && this.isBluetooth()) {
+            super.audioMgr.releaseVolumelock();
+        }
+        super.audioAudible(n);
+    }
+
     public void deactivate() {
         super.logger.main.log(1000000, 131465, super.CONTENT_NAME);
+        if (this.isBluetooth()) {
+            super.audioMgr.releaseVolumelock();
+        }
         super.controlsEnabled = false;
         System.setProperty("a2dp.bt", "0");
         super.source = -1;
