@@ -3970,3 +3970,11 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **A parameter the firmware keeps in the frame (`mov.l r4,@(4,r14)` at entry, tests load it back)**: `AliveIn **volatile pp
   = pp0;` and `__asm__ ("" : "+m" (pp));` both reproduce the spill, but the slot lands behind the address-taken local
   (`@0` against the firmware's `@4`); `(void)&pp;` and `*(&pp)` fold away and leave the parameter in a register.
+- **A spilled parameter the firmware tests straight from its argument register (`tst r5,r5` where ours reloads `mov.l
+  @(4,r14),r0; tst r0,r0`)**: the first test is on a pinned copy, `register void *t __asm__("r5") = buf;` and `else if
+  (t == 0)`, with every later use on `buf`; the entry spill store stays and the test reads r5 (libtools
+  `StarRec_BStrWriteInt32Array`).
+- **A failure block (`rc = 12; bra end`) laid out between the test and the success body**: write the failure as the
+  `then` arm, `if (IoWrite(...) != 0 || got != n << 2) rc = 12; else if (h->base != 0) {...}`; the `&&` form with
+  `else rc = 12` puts it last. A trailing `if (endian != h->endian && p != 0) free(p);` that gives `negc` is the nested
+  `if (endian != h->endian) { if (p != 0) free(p); }` in the original.

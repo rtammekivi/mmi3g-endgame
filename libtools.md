@@ -225,7 +225,6 @@ generated from the firmware file.
   - `ident_free` (`0x266dc`): every instruction matches (mutex test, `MutexDeInit` or `MutexSignal` as a tail `jmp`); it stays asm only for want of an owner of the ident table at `.bss` `0x9247c`.
   - `ident_copy` (`0x2691c`): ours 105 against 108; the firmware keeps the source record pointer in r4 across the copy loop.
   - `write_selected_IDs` (`0x26e28`): ours 115 against 122; the firmware tests `*names` at the bottom of the loop with the test duplicated at entry, ours rotates it.
-  - `StarRec_BStrWriteInt32Array` (`0x19548`): with `rc` pinned to r9 and `rc = 12; if (n * 4 >= 0 && (base == 0 || pos <= 0 || pos >= n * 4 + 6)) { ok block }` the flow and registers match (167 against 164); the firmware tests `buf` with `tst r5,r5` where ours reloads it from its spill slot (`@(4,r14)`), and a `src = buf` copy trades the slots of `buf` and `n`.
   - `StarRec_IoHeaderSet` (`0x1c5a0`): ours 109 against 104 in a single status chain; the firmware nests the `a`/`d`/`e` tests, keeps the status in r10 and forms `h + 124` with the field at `+60`.
   - `FUN_000255d0` (SRC create, `0x255d0`): ours 167 against 178; the firmware keeps the partial range-check status in r0 and the final status in r8 (`0x30003` is loaded at entry).
   - `FUN_0001a440` (Io read one character with refill, `0x1a440`): ours 173 against 184; entry register assignment of `h`, `out` and `n` (r10/r11/r8 against r9/r10/r8) and the zero constant register.

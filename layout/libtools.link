@@ -549,6 +549,7 @@ object bstr_writeint16 .text 00019168 00019204
 object bstr_writestring8 .text 00019204 00019294
 object bstr_writestring16 .text 00019294 00019324
 object bstr_writeint8array .text 00019324 000193fc
+object bstr_writeint32array .text 00019548 00019690
 object bstr_version .text 00019690 000196c0
 object bstr_extversion .text 000196c0 00019724
 object bstr_length .text 00019724 00019760
