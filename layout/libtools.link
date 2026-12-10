@@ -537,6 +537,7 @@ object add_rec_b .text 00017804 00017868
 object dec_count_b .text 00017868 000178b8
 object free_buf_b .text 00017950 00017990
 object bstr_version .text 00019690 000196c0
+object bstr_extversion .text 000196c0 00019724
 object bstr_length .text 00019724 00019760
 object bstr_eob .text 00019898 00019940
 object bstr_setpos .text 00019940 000199d8
@@ -625,6 +626,7 @@ object avn_deinit .text 00029984 00029a00
 object cc_ring .text 00029a00 00029c08 .rodata 00078e88 00078ea4 .data 00081f00 00081f04 .bss 00093384 0009339c
 object cc_sel_value .text 0002a7e0 0002a800
 object strcodec_deinit .text 0002e268 0002e2ac
+object strcodec_mgr .text 0002e404 0002e4cc
 object adler32 .text 0002e4cc 0002e5ec
 object compress .text 0002e5ec 0002e6c8 .rodata 00079724 0007972c
 object crc32 .text 0002e6c8 0002e9ac .rodata 0007972c 0007b72c
@@ -639,6 +641,7 @@ object zutil .text 000342f4 000343ac .rodata 0007d74c 0007d7d8 .data 00081fb8 00
 object ans_decoder .text 000343ac 000345f8
 object ans_hdr .text 00034e4c 00034e9c
 object ans_enc_size .text 00035190 000351c0
+object ans_enc_reset .text 000352a0 000352f8
 object ans_end_encode .text 00035548 0003559c
 object pdiparser .text 00035e4c 00039cf4 .rodata 0007d7d8 0007dd10 .data 00081fe0 0008275c
 object codec .text 00039cf4 0003d264 .rodata 0007dd10 0007dd90 .data 0008275c 00091bbc
