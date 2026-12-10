@@ -65,6 +65,7 @@ object init_types6 .text 0001af00 0001affc
 object field_ptr_64 .text 0001affc 0001b028
 object clear_buf60 .text 0001b16c 0001b1b8
 object follow_range .text 0001bbf8 0001bcb8
+object track_level .text 0001bcb8 0001bd98
 object map_type .text 0001c5a8 0001c604
 object type_table .text 0001c604 0001c708
 object call_1f750 .text 0001c708 0001c734
