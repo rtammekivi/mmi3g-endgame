@@ -301,6 +301,7 @@ void *src_param_med(void)
     return StarRec_SRC_AddrOfMedFilterParamSet();
 }
 
+int q_ptr(SRCOwner *o, unsigned int idx, short **out) __asm__("FUN_000250ac");
 int q_ptr(SRCOwner *o, unsigned int idx, short **out)
 {
     int rc = 0x30003;
