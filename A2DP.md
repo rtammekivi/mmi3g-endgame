@@ -1218,7 +1218,7 @@ had the FAT dirty mark):
   the paused variant in PauseRequested and PauseConfirmed; nothing pauses first. On `MME_EVENT_NOWPLAYING_METADATA`
   (41, now sent on every AVRCP track change) `processMetadataAvailable` calls `doSetAutoPause(autoPlay ^ 1)`, a
   no-op while auto play is on.
-- 1101 changes no behaviour, it only adds trace. The transport devctls were already logged in `a2dp_dbg.txt`
+- 1101 adds trace (and the volume lock and title poll below). The transport devctls were already logged in `a2dp_dbg.txt`
   (`50c` pause, `514` stop, `50e` next, with pid, tid and time). `lsd.sh` logs `App.Media.Main=6`, `App.Media.DSI=6`, `App.Media.HMI=5`, `App.Media.Audio=5` and
   `App.Bluetooth.Main=4` to slog (DSI `skip`, `pause`/`resume`, `[MS-11 ConnState]`, `requestDetailInfo` and
   `responseDetailInfo`). `pss.cfg` writes the stack's GCF messages to `/tmp/psslog*` (5 files of 600 KB), which
@@ -1236,6 +1236,29 @@ had the FAT dirty mark):
   DSP's SBC decoder and c20 differs from an SD file. Compare `music/Where Is My Mind.mp3` from SD against Bluetooth
   at the same MMI volume before changing anything. A gain without decoding is possible: +1 on every SBC scale
   factor is +6 dB (the frame CRC covers them), and it clips a stream that is already at full scale.
+- Unmute at 0: the native mixer's `CAudioMixer::incVolume` (`FUN_0837b230`) has an implicit demute. With the
+  entertainment mute active and the knob turned up it takes the old volume as 0, stores 0 plus the steps and
+  releases the mute. The HMI's own path (`MenuVolumeHandler.changeAudibleVolume`) releases connection 8 and keeps
+  the level, but only if `hasFocus(8) && isStarted(5)`: the volume lock (connection 5), which file sources hold
+  while paused and content type 7 never did. `AudioStreamContent` now requests the lock in `audioSuspended` and
+  releases it in `audioResumed`, `audioAudible` and `deactivate`, for Bluetooth only. Not explained: why the second
+  mute press did not release connection 8 (tone ids 655600 release, 655601 request in slog).
+- Level, the place to turn it up: the per-connection InputGainOffset (-13..13, engineering menu Audiomanagement →
+  InputGainOffset, `CPAudioManagementDevCtrl::setAttributeInputGain`). Bluetooth plays on c20, the "MU MFP" row
+  ("MU BT Device" is c21, unused). The HMI's input level slider (`InputGainOffsetHandler`) is enabled for
+  connections 16 and 17 only (`DSIAudioListenerFull.startConnection`).
+- Skip pause, ruled out: a gap in the stream (a parked read never returns empty or an error to the decoder).
+- Title, by reading: pinned lists, struct offsets, reader keys, frame order, the fid gate (`attach_input` sets input
+  and `pos.start` to 1), the hand-built transaction's vtable and the Java forwarding all agree. Weak points: a
+  failed `BSS_AVRCP_GetMediaInfo` was final until the next track event (bit 16 only on success; the stack's AVRCP
+  client has one request buffer and answers busy while it talks to the phone, which is exactly at connect and
+  track change), and the graph's event 4 was the only way a fetched title reached io-media
+  (`MmFinalizeGraph`'s result is ignored, a null `dev->notify` drops the bit). `a2dp_status_thread` now calls
+  `a2dp_poll_metadata` every 2 s while playing: the read restarts a failed fetch in the stack (`MediaRm_InfoReady`),
+  and a changed title or artist emits event 14 (`meta poll` in `iom_dbg.txt`). Unread: whether
+  `m_folderCtrl + 0x408` is set when the folder controller was never active, and the DSI adapter's field mapping.
+- Reading the 1101 logs: `metafetch 1` is the phone or the busy client; `metafetch 0` with `meta poll` but no `meta
+  trackev` is event 4; a `meta poll` with a title and still the placeholder is MMI3GApplication or Java.
 
 Next/previous: the HMI's skip goes to the zone's `CGMmePlaybackImpl::skipOnPlay` (`FUN_083f793c`). With enhanced
 skip enabled (zone config) and play mode LIBRARY it runs `CGMmePlaybackSkipFSM`, which replays the one-row
