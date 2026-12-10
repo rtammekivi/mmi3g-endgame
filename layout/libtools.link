@@ -517,6 +517,7 @@ export CSet_UTF8hex_To_UTF8 0003d73c function 298
 export CSet_UTF8_To_UTF8hex 0003d866 function 184
 export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
 object crc_wrap .text 00011e0c 00011e38
+object files_probe .text 00011fc4 00012164 .rodata 0003dcb0 0003dccc
 object scf .text 000122f0 00014f94 .rodata 0003dcd0 0003e4b4
 object tef_close .text 00015d74 00015e00
 object tef_open .text 00016868 00016978
