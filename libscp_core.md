@@ -144,6 +144,19 @@ generated from the firmware file.
 - A callee that is `static` in `gcfrouter.c` and called by `GCFRouter_AddChannel`/`AddDefaultChannel` has a public alias
   (`sGCFRouter_AddChannelPub`, `sGCFRouter_RemoveChannelPub`) next to `sGCFRouter_FindChannelPub`.
 
+- A frame local the original copies into a callee-saved register right after the allocation (`mov.l @r14,r8` after `m = malloc(...)`,
+  `&m` later passed to the cleanup call) is a second local assigned from it, with the field stores written through the copy and
+  the `calloc` result tested from its own local (`GCFMsgMgr_Init`: `mgr = m;`, `it = calloc(...); mgr->items = it; if (it == NULL)`).
+- A global the original reaches through one `r10 = &global` kept across calls is `T **pm = &global;` with every use `(*pm)->`
+  (`SSSMonitor` senders); a local array declared to cover the unused part of a status struct (`int status[3]`) sets the frame size
+  (`SSSMonitor_DeInit`).
+- `x = x + 7 + f()` puts the `add #7` in the call's `bsrf` slot where `x += 7 + f()` does not; a constant argument that the original
+  passes from the zero in `ret` is `ret` (`sSSSMonitor_Send`).
+- A function pointer called through a list node (`l->fn(l->arg)`) and strings that are not in first-use order are file-scope
+  `static const char[]` arrays (`CDispatcher_DeInit`); a loop that reads `next` before a free call keeps `next = n->next;` ahead of it
+  (`sSpeechApiServer_Free`).
+- Static variable text in `.data` (`itostr`'s `"0123456789"`): `static char numerals[]` with `.data <addr> <end>` on the object line.
+
 ## Parked
 
 - `CDispatcher_AddCtrlMsgListener` (`0x148a4`): block order (calloc failure, `service not registered`, the list insert
@@ -250,3 +263,8 @@ generated from the firmware file.
 - `FUN_0002d988`, `FUN_0002da90` (`sISCore_SendListFV(core, hdr, name, list, resp, code)`: guards `core`, `hdr`, `name == NULL && list == NULL`, `name != NULL && *name == 0 && list == NULL`, `resp`, `*resp == 0` -> 1, `list == NULL` builds one through `GCFStruct_InitListFV(&tmp, name)` (the `2da90` one also appends an empty list), `ret = 7` then `GCFStruct_AppendFV(hdr, lst)`, `FUN_0002ca2c(core, code, &text)`, `GCFStruct_AppendIdentFV(hdr, resp, text)`, `CDispatcher_SendGCFStruct2Router`, free `tmp` on failure): the guard else-if chain and the `InitListFV` block match; the original joins the failed `AppendFV` and the failed `ret = 7` paths through a `tst r8,r8` (`bsrf; mov #7,r8; tst r0,r0; bf.s; tst r8,r8`) where ours has `mov.l @r14,r4` in that slot (several nestings and an early `return ret` tried).
 - `FUN_0003cc58` (`0x3cc58`, `sRmssSub_ChSendMsg(c, gcf)`, strings `0x57ab8`-`0x57ce8`, file string `d_000572c0` from `rmss_chsetrouter.c`): the else-if chain with `ret` after each throw has every block (`c->priv->sub`, `router == NULL` -> 2, `MsgQueue_SendMsg(sub->queue, NULL, 0)` -> 4, `MutexWait`, `state == 1` then `FUN_0003ca08(sub, sub->msg, &sub->rcvid, sub->size)` and `MsgReply`, `MutexSignal`); the original keeps `ret` in `r10` and `sub` in `r11` (it pushes `r8`, `r10`, `r11`) and its first throw block loads the call target into `r0` (`bsrf r0`), ours uses fewer callee-saved registers (an early `return 2` form did not change that).
 - `EventMgr_DeRegisterEvent` (`0x36c40`, strings `0x558bc`-`0x559d0`): every block and string match (`ret = 2` ahead of the error send, `StarRec_LL_getFirst`/`getNext` with `rc == 3` -> `cur = NULL`, `rc != 0` -> 1 and send, `strcmp` loop calling `FUN_00036a08` then `FUN_00036b4c`); ours is 8 bytes short: the first `getFirst` `rc == 3` path is cross-jumped into the `getNext` `rc == 3` block (`ret = 0; cur = NULL`), the original has its own `bra end; mov.l r9,@r14` (the `cur = NULL` store uses the zero `ret`); the nested `rc != 3 { rc == 0 { loop } else { send } }` form and the `rc == 3` / `rc != 0` / loop form give the same merge.
+- `PaCo_Reset` (`0x25030`): the `FUN_00024b04` guard (`out == NULL ? cb == NULL : cb != NULL`, also as a `&&` chain); ret takes `r10` where the original has `r11` and the slot stride `12` in `r8`.
+- `itostr` (`0x22b2c`): `if (out == NULL || *out != NULL) ret = 0;`, an uninitialised `ret`, `*p = ...; p--;` and a `numerals` array in `.data` get everything but the scheduling of the sign ternary (the original's negative arm has the `mov.b @(r0,r5),r1` in its `bra` slot).
+- `FUN_0001f39c` (`0x1f39c`, SSSMonitor message send): `pm = &sssMonitor`, `ret` before `msg` before `buf`, `size = size + 7 + f()` match all but the `bt.s` slot of the `b != 0` skip (the original has `mov r12,r5`, ours hoists `tst r13,r13`).
+- `StarRec_Rmss_DeInit` (`0x3bb7c`): every block and string match (`CDM_ThrowMsg` lines 2366-2428, file `d_00055c2c`); the private fields at `0x12c`/`0x130`/`0x138`/`0x144` come out as `base + 52` on a hoisted `p + 0xfc` and `p + 0x114` with one more callee-saved register (`ret` `r11`, `pp` `r13`), the original indexes `@(r0,r9)` with `ret` `r10`, `pp` `r11`.
+- `SSSConfigMgr_Free` (`0x21560`), `FUN_000198f0`, `FUN_0002ca98`, `FUN_0003a17c`, `ISGcfGdm_Init` family, `ConfigMgr_SetValueIntegerList`, `strtoi`, `PaCo_Init`, `SAM_DeInit`, `CDispatcher_AddCallMsgNotification`: read, not drafted (global state lists, spilled counters, version parsing with flags, jump table over a find result).
