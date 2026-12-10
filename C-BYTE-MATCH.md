@@ -80,6 +80,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   later): the source declares `int a = 18; int b = 5000;` at the top of the arm and stores `a`/`b`; a chained
   `x = y = 18` or literals load them next to the stores (libsse `export_levels.c`).
 - **Signed vs unsigned**: `cmp/hi` vs `cmp/gt` in a `switch` (`switch (d->flags & 7u)`) or loop bound, `shlr` vs `shar`, `extu` vs `exts`.
+  A three-case `switch` on an unsigned index (`cmp/eq #1; bt; cmp/hs #1; bf; cmp/eq #2`, case 0 reached by `bf` with no test) is `unsigned int kind`; a signed one gives `cmp/gt #1; tst` (vguAppend).
   A division or `%` call looks the same either way: resolve the `jsr` target's import name. The patched 3.4.4
   `__sdivsi3_i4` clobbers r0-r3, `__udivsi3_i4` r0/r1/r4/r5, so a value the original keeps in r2/r3 across the call
   (ours moves it to r7 or a callee-saved register, which looks like a register swap) means an `unsigned` operand
