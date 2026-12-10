@@ -527,6 +527,7 @@ object scf_keys .text 00014e54 00014e78
 object tef_close .text 00015d74 00015e00
 object tef_open .text 00016868 00016978
 object tef_hdr .text 00016978 00016a34
+object tef_byte_args .text 00016a34 00016a70
 object tef_state .text 00016a70 00016afc
 object tef_data .text 00016afc 00016d9c .rodata 0003e6b4 0003e6b8
 object ptr_value .text 00017184 000171bc
