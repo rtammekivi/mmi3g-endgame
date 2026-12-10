@@ -1,11 +1,12 @@
 struct SCFCol {
-    int w[5];
+    const char *name;
+    int w1, w2, w3, w4;
 };
 
 struct SCF {
-    int io, w4, kind8;
+    int io, csize, kind8;
     char sep;
-    int f16, f20, pos, kind28;
+    int line, f20, pos, kind28;
     int f32, h36, h40, h44, h48, h52, h56;
     void *f60;
     struct {
@@ -22,7 +23,9 @@ struct SCF {
         struct SCFCol *tbl;
         char *wbuf;
         int e60, e64;
-        void *e68;
+        char *e68;
+        int e72;
+        unsigned cap;
     } e;
 };
 

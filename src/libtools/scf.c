@@ -63,7 +63,7 @@ static const char s_column_d_s_is[28] __attribute__((used, aligned(4))) = "colum
 static const char s_unable_to_set_stream[32] __attribute__((used, aligned(4))) = "unable to set stream position";
 static const char s_unable_to_set_stream2[44] __attribute__((used, aligned(4))) = "unable to set stream position in write mode";
 
-static int FUN_00012958(struct SCF *h, char *out, int len) __attribute__((noinline));
+static int FUN_00012958(struct SCF *h, char **pbuf, int *plen) __attribute__((noinline));
 static int FUN_0001285c(struct SCF *h) __attribute__((noinline));
 static int FUN_00012c10(struct SCF *h, const char *key, const char *s, int n) __attribute__((noinline));
 static int FUN_00012ac4(struct SCF *h, struct SCFCol *c, int a, int b) __attribute__((noinline));
@@ -93,7 +93,7 @@ static int FUN_0001285c(struct SCF *h)
     return 0;
 }
 
-static int FUN_00012958(struct SCF *h, char *out, int len)
+static int FUN_00012958(struct SCF *h, char **pbuf, int *plen)
 {
     return 0;
 }
@@ -266,7 +266,7 @@ int StarRecSCF_GetColumnDataByIndex(struct SCF *h, unsigned idx, int a, int b)
     return rc;
 }
 
-int StarRecSCF_GetOrgDataLine(struct SCF *h, char *out, int len)
+int StarRecSCF_GetOrgDataLine(struct SCF *h, char **out, int *len)
 {
     int rc = 2;
     if (h != 0) {
@@ -280,7 +280,7 @@ int StarRecSCF_GetOrgDataLine(struct SCF *h, char *out, int len)
     return rc;
 }
 
-int StarRecSCF_GetNextOrgDataLine(struct SCF *h, char *out, int len)
+int StarRecSCF_GetNextOrgDataLine(struct SCF *h, char **out, int *len)
 {
     int rc = 2;
     if (h != 0) {
@@ -337,7 +337,7 @@ int StarRecSCF_GetState(struct SCF *h, int *a, int *b)
     if (h != 0) {
         *a = h->f20;
         rc = 0;
-        *b = h->f16;
+        *b = h->line;
     }
     return rc;
 }
@@ -380,7 +380,7 @@ int StarRecSCF_GetColumnDefinitionByIndex(struct SCF *h, unsigned idx, int a, in
             StarRec_PAL_sprintf(key, s_s_d, s_column, idx);
             rc = StarRecSCF_GetKeyInfo(h, key, a, b);
             if (rc == 0)
-                *out = h->e.tbl[idx - 1].w[1];
+                *out = h->e.tbl[idx - 1].w1;
         }
     }
     return rc;
@@ -396,19 +396,19 @@ int StarRecSCF_GetColumnDefinitionByName(struct SCF *h, const char *name, int *a
             StarRec_PAL_sprintf(h->e.msg, s_unknown_column_name_s, name);
         } else {
             rc = 0;
-            *a = c->w[4];
-            *b = c->w[1];
+            *a = c->w4;
+            *b = c->w1;
         }
     }
     return rc;
 }
 
-extern int StarRecUniConv_UTF8ToX(int conv, const char *s, int n, int *out);
+extern int StarRecUniConv_UTF8ToX(int conv, const char *s, char **out, unsigned *len);
 
 int StarRecSCF_WriteOrgDataLine(struct SCF *h, const char *line)
 {
     int rc = 2;
-    int x;
+    unsigned x;
     if (h != 0) {
         if (h->kind8 == 4) {
             x = 0;
