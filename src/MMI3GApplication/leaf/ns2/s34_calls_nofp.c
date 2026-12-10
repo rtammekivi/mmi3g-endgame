@@ -1,0 +1,2 @@
+/* asmtree-cflags: -gcc=3.4 -Os -fomit-frame-pointer */
+int F1_FUN_08ccdbdc(int) __asm__("FUN_08ccdbdc"); void V1_FUN_08301d74(int) __asm__("FUN_08301d74"); void V4_FUN_08301d74(int, int, int, int) __asm__("FUN_08301d74"); int FUN_08ccdc4c(int a, int b, int c, int d) { int t4; V4_FUN_08301d74((a + 4364), b, c, d); V1_FUN_08301d74((a + 4388)); V1_FUN_08301d74((a + 4412)); *(short *)(a + 4) = 1; *(int *)(a + 8) = 1; *(int *)(a + 12) = 1; t4 = F1_FUN_08ccdbdc(a); return t4; }
