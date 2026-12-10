@@ -69,6 +69,7 @@ static int FUN_000275f8(const void *src, unsigned size, unsigned n, int idx)
 PARK(FUN_0002766c);
 PARK(FUN_0002773c);
 
+extern int StarRec_PAL_fwrite(const void *p, int size, int n, void *fp);
 extern int StarRec_PAL_fread(void *p, int size, int n, void *fp);
 
 int FUN_00027778(int idx, char *dst, int n)
@@ -143,7 +144,21 @@ int skip_ni1(int idx, int n)
 }
 
 PARK(FUN_0002791c);
-PARK(FUN_00027a80);
+static int FUN_00027a80(int h, int got, int total, int size)
+{
+    char tmp[16];
+    int i;
+
+    if ((unsigned)(got + 1) > 1) {
+        for (i = 0; i < total - got; i++) {
+            int r = FUN_00027778(h, tmp, size);
+            if (r <= 0)
+                return r;
+        }
+    }
+    return got;
+}
+
 int uio_getfd(unsigned n)
 {
     int rc = 0;
@@ -238,30 +253,367 @@ int uio_getBufferPos(unsigned n)
 PARK(closefile);
 PARK(uio_open_buffer);
 PARK(uio_open);
-PARK(read_ni2);
-PARK(read_i2);
-PARK(read_ni2p);
-PARK(write_ni2);
-PARK(write_i2);
-PARK(write_ni1);
-PARK(read_ni4);
-PARK(read_i4);
-PARK(FUN_00028488);
-PARK(read_i2_array);
-PARK(skip_ni4);
-PARK(read_ni4p);
-PARK(read_i4_array);
-PARK(write_ni4);
-PARK(write_i4);
-PARK(FUN_00028774);
-PARK(write_i2_array);
+int read_ni2(int idx, short *buf, int n)
+{
+    unsigned got = FUN_00027778(idx, (char *)buf, n * 2);
+    struct uio_rec *base;
+    int i;
+
+    if (got + 1 > 1) {
+        base = uio_tab;
+        if (base[idx].swap != 0) {
+            for (i = 0; i < n; i++) {
+                *buf = ((unsigned short)*buf >> 8) | (*buf << 8);
+                buf++;
+            }
+        }
+        return got >> 1;
+    }
+    return got;
+}
+
+int read_i2(int h, short *p)
+{
+    return read_ni2(h, p, 1);
+}
+
+int read_ni2p(int idx, int swap, short *buf, int n)
+{
+    unsigned got = FUN_00027778(idx, (char *)buf, n * 2);
+    int i;
+
+    if (got + 1 > 1) {
+        if (swap != 0) {
+            for (i = 0; i < n; i++) {
+                *buf = ((unsigned short)*buf >> 8) | (*buf << 8);
+                buf++;
+            }
+        }
+        return got >> 1;
+    }
+    return got;
+}
+
+int write_ni2(int idx, const void *p, int n)
+{
+    struct uio_rec *base;
+    struct uio_rec *r;
+    int rc = -1;
+    int w;
+
+    if (n > 0) {
+        base = uio_tab;
+        r = &base[idx];
+        if (r->type == 0) {
+            r->error = 0x8481;
+            uio_error = 0x8481;
+            return -1;
+        }
+        if (p != 0) {
+            if (r->size == 0)
+                w = StarRec_PAL_fwrite(p, 2, n, (void *)r->fd);
+            else
+                w = FUN_000275f8(p, 2, n, idx);
+            if (w == n)
+                rc = w;
+            else {
+                FUN_000275b8(idx, 0x8407);
+                rc = -1;
+            }
+        } else {
+            r->error = 0x8407;
+            uio_error = 0x8407;
+        }
+    } else
+        rc = 0;
+    return rc;
+}
+
+int write_i2(int h, short *p)
+{
+    return write_ni2(h, p, 1);
+}
+
+int write_ni1(int idx, const void *p, int n)
+{
+    struct uio_rec *base;
+    struct uio_rec *r;
+    int rc = -1;
+    int w;
+
+    if (n > 0) {
+        base = uio_tab;
+        r = &base[idx];
+        if (r->type == 0) {
+            r->error = 0x8481;
+            uio_error = 0x8481;
+            return -1;
+        }
+        if (p != 0) {
+            if (r->size == 0)
+                w = StarRec_PAL_fwrite(p, 1, n, (void *)r->fd);
+            else
+                w = FUN_000275f8(p, 1, n, idx);
+            if (w == n)
+                rc = w;
+            else {
+                rc = -1;
+                FUN_000275b8(idx, 0x8407);
+            }
+        } else
+            FUN_000275b8(idx, 0x8407);
+    } else
+        rc = 0;
+    return rc;
+}
+
+int read_ni4(int idx, int *buf, int n)
+{
+    int tmp;
+    unsigned got = FUN_00027778(idx, (char *)buf, n * 4);
+    struct uio_rec *base;
+    char *q;
+    int i;
+    unsigned j;
+
+    if (got + 1 > 1) {
+        base = uio_tab;
+        if (base[idx].swap != 0) {
+            q = (char *)buf;
+            for (i = 0; i < n; i++) {
+                char *t;
+                tmp = *(int *)q;
+                t = (char *)&tmp + 3;
+                for (j = 0; j < 4; j++)
+                    *q++ = *t--;
+            }
+        }
+        return got >> 2;
+    }
+    return got;
+}
+
+int read_i4(int h, int *p)
+{
+    return read_ni4(h, p, 1);
+}
+
+
+static int FUN_00028488(int h, char *buf, int max)
+{
+    int n;
+    int rc = read_i4(h, &n);
+
+    if ((unsigned)(rc + 1) > 1) {
+        int cnt = max;
+        if (max > n)
+            cnt = n;
+        rc = read_ni1(h, buf, cnt);
+        rc = FUN_00027a80(h, rc, n, 1);
+    }
+    return rc;
+}
+
+int read_i2_array(int h, short *buf, int max)
+{
+    int n;
+    int rc = read_i4(h, &n);
+
+    if ((unsigned)(rc + 1) > 1) {
+        int cnt = max;
+        if (max > n)
+            cnt = n;
+        rc = read_ni2(h, buf, cnt);
+        rc = FUN_00027a80(h, rc, n, 2);
+    }
+    return rc;
+}
+
+int skip_ni4(int h, int n)
+{
+    int tmp;
+    int i;
+
+    for (i = 0; i < n; i++) {
+        if (read_i4(h, &tmp) != 1)
+            return -1;
+    }
+    return n;
+}
+
+int read_ni4p(int idx, int swap, int *buf, int n)
+{
+    int tmp;
+    unsigned got = FUN_00027778(idx, (char *)buf, n * 4);
+    char *q;
+    int i;
+    unsigned j;
+
+    if (got + 1 > 1) {
+        if (swap != 0) {
+            q = (char *)buf;
+            for (i = 0; i < n; i++) {
+                char *t;
+                tmp = *(int *)q;
+                t = (char *)&tmp + 3;
+                for (j = 0; j < 4; j++)
+                    *q++ = *t--;
+            }
+        }
+        return got >> 2;
+    }
+    return got;
+}
+
+int read_i4_array(int h, int *buf, int max)
+{
+    int n;
+    int rc = read_i4(h, &n);
+
+    if ((unsigned)(rc + 1) > 1) {
+        int cnt = max;
+        if (max > n)
+            cnt = n;
+        rc = read_ni4(h, buf, cnt);
+        rc = FUN_00027a80(h, rc, n, 4);
+    }
+    return rc;
+}
+
+int write_ni4(int idx, const void *p, int n)
+{
+    struct uio_rec *base;
+    struct uio_rec *r;
+    int rc = -1;
+    int w;
+
+    if (n > 0) {
+        base = uio_tab;
+        r = &base[idx];
+        if (r->type == 0) {
+            r->error = 0x8481;
+            uio_error = 0x8481;
+            return -1;
+        }
+        if (p != 0) {
+            if (r->size == 0)
+                w = StarRec_PAL_fwrite(p, 4, n, (void *)r->fd);
+            else
+                w = FUN_000275f8(p, 4, n, idx);
+            if (w == n)
+                rc = w;
+            else {
+                FUN_000275b8(idx, 0x8407);
+                rc = -1;
+            }
+        } else
+            FUN_000275b8(idx, 0x8407);
+    } else
+        rc = 0;
+    return rc;
+}
+
+int write_i4(int h, int *p)
+{
+    return write_ni4(h, p, 1);
+}
+
+
+static int FUN_00028774(int h, char *p, int n)
+{
+    int cnt = n;
+
+    if (write_i4(h, &cnt) == -1)
+        return -1;
+    return write_ni1(h, p, cnt);
+}
+
+int write_i2_array(int h, short *p, int n)
+{
+    int cnt = n;
+
+    if (write_i4(h, &cnt) == -1)
+        return -1;
+    return write_ni2(h, p, cnt);
+}
+
 PARK(openfile);
 PARK(write_i4_array);
-PARK(read_nr4);
-PARK(read_r4);
-PARK(read_nr4p);
-PARK(read_r4_array);
-PARK(write_nr4);
-PARK(write_r4);
-PARK(write_r4_array);
+int read_nr4(int h, int *p, int n)
+{
+    return read_ni4(h, p, n);
+}
+
+int read_r4(int h, int *p)
+{
+    return read_nr4(h, p, 1);
+}
+
+int read_nr4p(int h, int swap, int *p, int n)
+{
+    return read_ni4p(h, swap, p, n);
+}
+
+int read_r4_array(int h, int *buf, int max)
+{
+    int n;
+    int rc = read_i4(h, &n);
+
+    if ((unsigned)(rc + 1) > 1) {
+        int cnt = max;
+        if (max > n)
+            cnt = n;
+        rc = read_nr4(h, buf, cnt);
+        rc = FUN_00027a80(h, rc, n, 4);
+    }
+    return rc;
+}
+
+int write_nr4(int idx, const void *p, int n)
+{
+    struct uio_rec *base;
+    struct uio_rec *r;
+    int rc = -1;
+    int w;
+
+    if (n > 0) {
+        base = uio_tab;
+        r = &base[idx];
+        if (r->type == 0) {
+            r->error = 0x8481;
+            uio_error = 0x8481;
+            return -1;
+        }
+        if (p != 0) {
+            if (r->size == 0)
+                w = StarRec_PAL_fwrite(p, 4, n, (void *)r->fd);
+            else
+                w = FUN_000275f8(p, 4, n, idx);
+            if (w == n)
+                rc = w;
+            else {
+                rc = -1;
+                FUN_000275b8(idx, 0x8407);
+            }
+        } else
+            FUN_000275b8(idx, 0x8407);
+    } else
+        rc = 0;
+    return rc;
+}
+
+int write_r4(int h, int *p)
+{
+    return write_nr4(h, p, 1);
+}
+
+int write_r4_array(int h, int *p, int n)
+{
+    int cnt = n;
+
+    if (write_i4(h, &cnt) == -1)
+        return -1;
+    return write_nr4(h, p, cnt);
+}
+
 PARK(writestring);

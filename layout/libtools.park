@@ -267,8 +267,6 @@
 == park/FUN_0002791c
 @half 2791c 27a7c
 	.long	StarRec_PAL_memcpy@PLT-(FUN_0002791c+270-(.))
-== park/FUN_00027a80
-@half 27a80 27aec
 == park/closefile
 @half 27ce8 27d5c
 	.long	StarRec_PAL_fclose@PLT-(closefile+60-(.))
@@ -295,64 +293,6 @@
 @half 28128 28138
 	.long	StarRec_PAL_printf@PLT-(uio_open+374-(.))
 @half 2813c 28144
-== park/read_ni2
-@half 28144 281bc
-== park/read_i2
-@half 281bc 281e0
-	.long	read_ni2@GOT
-== park/read_ni2p
-@half 281e4 28250
-== park/write_ni2
-@half 28250 282e8
-	.long	StarRec_PAL_fwrite@PLT-(write_ni2+78-(.))
-@half 282ec 282f8
-== park/write_i2
-@half 282f8 2831c
-	.long	write_ni2@GOT
-== park/write_ni1
-@half 28320 283c0
-	.long	StarRec_PAL_fwrite@PLT-(write_ni1+80-(.))
-@half 283c4 283d4
-== park/read_ni4
-@half 283d4 28460
-== park/read_i4
-@half 28460 28484
-	.long	read_ni4@GOT
-== park/FUN_00028488
-@half 28488 284e8
-	.long	read_i4@PLT-(FUN_00028488+34-(.))
-	.long	read_ni1@PLT-(FUN_00028488+62-(.))
-@half 284f0 284f4
-== park/read_i2_array
-@half 284f4 28554
-	.long	read_i4@PLT-(read_i2_array+34-(.))
-	.long	read_ni2@PLT-(read_i2_array+62-(.))
-@half 2855c 28560
-== park/skip_ni4
-@half 28560 285ac
-	.long	read_i4@PLT-(skip_ni4+40-(.))
-== park/read_ni4p
-@half 285b0 2862c
-== park/read_i4_array
-@half 2862c 2868c
-	.long	read_i4@PLT-(read_i4_array+34-(.))
-	.long	read_ni4@PLT-(read_i4_array+62-(.))
-@half 28694 28698
-== park/write_ni4
-@half 28698 28738
-	.long	StarRec_PAL_fwrite@PLT-(write_ni4+80-(.))
-@half 2873c 2874c
-== park/write_i4
-@half 2874c 28770
-	.long	write_ni4@GOT
-== park/FUN_00028774
-@half 28774 287b8
-	.long	write_i4@PLT-(FUN_00028774+32-(.))
-	.long	write_ni1@PLT-(FUN_00028774+48-(.))
-== park/write_i2_array
-@half 287c0 28804
-	.long	write_i4@PLT-(write_i2_array+32-(.))
-	.long	write_ni2@PLT-(write_i2_array+48-(.))
 == park/openfile
 @half 2880c 28a08
 	.long	StarRec_PAL_fopen@PLT-(openfile+138-(.))
@@ -372,31 +312,6 @@
 @half 28a64 28aa8
 	.long	write_i4@PLT-(write_i4_array+32-(.))
 	.long	write_ni4@PLT-(write_i4_array+48-(.))
-== park/read_nr4
-@half 28ab0 28ad0
-	.long	read_ni4@GOT
-== park/read_r4
-@half 28ad4 28af8
-	.long	read_nr4@GOT
-== park/read_nr4p
-@half 28afc 28b1c
-	.long	read_ni4p@GOT
-== park/read_r4_array
-@half 28b20 28b80
-	.long	read_i4@PLT-(read_r4_array+34-(.))
-	.long	read_nr4@PLT-(read_r4_array+62-(.))
-@half 28b88 28b8c
-== park/write_nr4
-@half 28b8c 28c2c
-	.long	StarRec_PAL_fwrite@PLT-(write_nr4+80-(.))
-@half 28c30 28c40
-== park/write_r4
-@half 28c40 28c64
-	.long	write_nr4@GOT
-== park/write_r4_array
-@half 28c68 28cac
-	.long	write_i4@PLT-(write_r4_array+32-(.))
-	.long	write_nr4@PLT-(write_r4_array+48-(.))
 == park/writestring
 @half 28cb4 28d48
 	.long	write_i4@PLT-(writestring+34-(.))
