@@ -300,3 +300,23 @@ generated from the firmware file.
 - Thirteenth pass matched (continued): `sMQueue_Close`, `GCFChannel_SendCtrlRegf`, `GCFChannel_SendCtrlRack`. A string used by several C objects whose first user sits in the middle of its span (`gcfchannel_tools.c` file literal, `";"`) is a named hidden global between `static const char[] aligned(4)` arrays of that object, in memory order; the other objects declare it `extern`. A single-unit diff must mask only pc-relative pool loads: a wrong field offset (`mov.l @(60,r8)` against `@(56,r8)`) passes a diff that masks every `mov.l`.
   - FUN_00009b08 (0x9b08, `sRouterCtrl_ShutMsgReceived(o, chan, msg, res)`: guards send `ERROR sGCFRouterCtrl_CtrlShutMsgReceived(): ...` through `FUN_0000982c`, `"*"` broadcasts through `FUN_00009504` and resets the table with `FUN_0000c7a4`, else `FUN_0000c1d8` lookup, `FUN_0000c230` removal, `FUN_00009310` notify): else-if chain has every block and string; the original keeps `ret` in `r9` and `chan` in the frame, ours keeps `msg` in the frame and `ret` in `r10` (shared zero).
   - FUN_00039cd8, FUN_00037818, FUN_000162d8 (0x39cd8 queue request-connection close, 0x37818 speech server thread, 0x162d8 monitor start): read, not drafted.
+
+## Fourteenth pass (high)
+
+Matched: `sEventMgr_NewEvtItem` (`FUN_000363e0`, 0x363e0), `SysCallMgr_DeInit` (0x34930).
+
+Parked drafts (instruction count ours/original, main difference):
+
+- `SysCallMgr_RecvResp` (0x34e28): 161/164; original keeps mgr/resp/ret in r9/r10/r11 with the slot in r8 and separate epilogue paths, ours mgr r8, ret r10.
+- `SysCallMgr_Init` (0x34b20): 358/363; original spills both the `a4` and `startId` arguments to the frame and shares a zero register for the slot-init stores.
+- `FUN_000399ac` (0x399ac, queue pair open with `_READ_`/`_WRITE_`): 163/162; original keeps `ret = 4` in r10, ours puts ret in r11 and the pool base in r10.
+- `ISSpm_Init` (0x33068), `ISPrompter_Init` (0x33958), `ISRecognizer_Init` (0x34668): 202/203; original keeps `out` spilled to the frame and `ret` in r10, ours ret in r11/r13.
+- `ISCommon_Init` (0x31f58): 199/199, 23 diff blocks, same ret register.
+- `FUN_00032da8` (0x32da8, `sISSpm_CbGetVersionInfo`), `FUN_00033698` (0x33698, prompter `CbCheckOtd`), `FUN_000343a8` (0x343a8, recognizer `CbCheckDsr`, its NeedVerStr text says `sISSpm_CbGetVersionInfo`), `FUN_000324e4` (0x324e4, `sISGcfGdm_CbGetDlgVerInfo`), `FUN_00031c90` (0x31c90, `sISCommon_CbCommon`, decrements the pending count): 256/256 (259/259), 9 diff blocks; original stores `r4` to r8 after the r14 push and keeps `pair` in r1 with `pair->text` loaded first, ours reloads through r2 (a `pair` local or `cur->val` spelled out gives 258 insns).
+- `FUN_00032260` (0x32260, ISGcfGdm GDD name request): 178/171; original holds `ret` in r9 and builds the `GCFStruct_AppendStringFV` call differently.
+- `FUN_0003c7f8` (0x3c7f8, `sRmssSub_ChStop`): 204/214; original keeps sub in r9, ret r11, rc r10 and an extra r13, spills the `CDM_ThrowMsg` first argument.
+- `FUN_0003ab44` (0x3ab44, `sRmss_RmDispatchThread`): 262/259; original keeps the pulse type as an unsigned short in r8 across the errno/strerror calls and one fewer callee-saved register.
+
+Read, not drafted (Ghidra output garbles argument lists or digit loops): `FUN_000393c8` (0x393c8), `FUN_00039e60` (0x39e60), `FUN_00038dc4` (0x38dc4), `FUN_00037980` (0x37980), `FUN_00032abc` (0x32abc), `FUN_00033384` (0x33384).
+
+Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the guard written `if (i < count)` (`cmp/hs count,ret`), not `count != 0` (`SysCallMgr_DeInit`); a test of `*pp` followed by `m = *pp` in the else block copies the load into the callee-saved register after the test.
