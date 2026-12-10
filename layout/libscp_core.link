@@ -324,6 +324,7 @@ object sssmonitor_receive .text 0001f12c 0001f1c0
 object sssmonitor_write .text 0001f8c0 0001f91c
 object msgqueue .text 0001fdd8 00020380
 object sam_restart .text 00020e70 00020f10 .rodata 00048678 000486ac
+object sam_init .text 00020f10 00020ff0
 object sam_run .text 00020ff0 0002104c
 object sam_sendctrlmsg2router .text 00021130 000211ac
 object sam_stop .text 000211ac 00021208
