@@ -543,6 +543,8 @@ object bstr_read .text 00019a70 00019bd8
 object bstr_overhead .text 0001a178 0001a1a4
 object io_fmt .text 0001a880 0001a8d4
 object io_buf .text 0001ae9c 0001aef4
+object io_fmt_endian .text 0001c7c4 0001c810
+object io_fmt_csize .text 0001c898 0001c8e4
 object io_basic .text 0001ca80 0001cb68
 object io_file .text 0001cb68 0001ccc0
 object io_seek .text 0001ccc0 0001ce84
