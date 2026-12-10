@@ -517,6 +517,7 @@ export CSet_UTF8hex_To_UTF8 0003d73c function 298
 export CSet_UTF8_To_UTF8hex 0003d866 function 184
 export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
 object crc_wrap .text 00011e0c 00011e38
+object files_probe .text 00011fc4 00012164 .rodata 0003dcb0 0003dccc
 object scf .text 000122f0 00014f94 .rodata 0003dcd0 0003e4b4
 object tef_close .text 00015d74 00015e00
 object tef_open .text 00016868 00016978
@@ -564,6 +565,7 @@ object bstr_overhead .text 0001a178 0001a1a4
 object io_put_char .text 0001a1a4 0001a21c
 object io_count_cb .text 0001a3c8 0001a440
 object io_fmt .text 0001a880 0001a8d4
+object io_fmt_sync .text 0001aa90 0001ab38
 object io_buf .text 0001ae9c 0001aef4
 object io_tell .text 0001c0ec 0001c134
 object io_fmt_endian .text 0001c7c4 0001c810
@@ -614,6 +616,7 @@ object str_dup .text 00021efc 00021f64
 object ud_copy .text 0002249c 0002252c
 object ud_deinit .text 0002264c 00022690
 object utf8_class .text 00022764 000228e4
+object utf8_map .text 000228e4 000229e4
 object utf8_case .text 000229e4 00022aa4
 object ud_hash_deinit .text 00022cac 00022d00
 object mempool .text 00022d00 00022dc0
@@ -678,6 +681,7 @@ object ans_decoder .text 000343ac 000345f8
 object ans_hdr .text 00034e4c 00034e9c
 object ans_dec_reset .text 00034e9c 00034f54
 object ans_enc_size .text 00035190 000351c0
+object ans_get_header .text 000351c0 000352a0
 object ans_enc_reset .text 000352a0 000352f8
 object ans_put_word .text 000352f8 00035390
 object ans_footer .text 000354b0 00035548

@@ -174,16 +174,42 @@ generated from the firmware file.
 - `StarRec_IoReadUTF16` (`0x1b144`) and `IoReadUTF32` (`0x1b240`): the body matches with a `volatile int done` (the firmware keeps the flag at `@(4,r14)` and the character at `@r14`; ours swaps the slots whatever the declaration order) and `i`/`buf` in r10/r9 (ours r9/r10).
 - `FUN_0001dff0` (SML key check, `0x1dff0`) shares `"SML"` (`0x3e9cc`) with `StarRecSML_SetHeaderInformation`: its text is not contiguous with the `sml_hdr` object, so it stays asm until both are one object.
 - Untried (the SCF cluster is down to `FUN_000123c4`, `FUN_00012e2c`, `StarRecSCF_CheckNextLine`, `SetHeaderInformation` and `WriteDataLine`): `FUN_00014f94`,
-  `FUN_00015e00`), the BStr and Io readers/writers (`IoRead`, `IoWrite`, `IoLine*`, `IoHeader*`, `FUN_0001ce84`,
-  `IoMemInit`, `FUN_0001d5a4`), the big SML functions (`Open`, `OpenEx`, `Close`, `CheckNextLine`,
+  `FUN_00015e00`, the BStr and Io readers/writers (`IoRead`, `IoWrite`, `IoLine*`, `IoHeader*`, `FUN_0001ce84`,
+  `FUN_0001d5a4`, `FUN_0001a6a0`, `FUN_0001ab94`, `FUN_0001a440`, `FUN_0001a8d4`, `FUN_00018264`), the big SML functions (`Open`, `OpenEx`, `Close`, `CheckNextLine`,
   `GetColumnScripts`, `SetSortedColumns`, `SetColumnScripts`, `SetHeaderInformation`, `Set11HeaderInformation`,
   `GetColumnSubentries*`), UniConv `Init2`, `XToUTF8`, `UTF8ToX`, the Hangul and normalization functions, the Unicode
-  data functions (`0x21fa8`-`0x22690`), the remaining SRC functions (`getInfo`, `*_process`, `FUN_00024244`,
-  `FUN_0002480c`), `FUN_000258c0`-`FUN_00025e58`, the CC functions and the Base64/hex/codec manager `FUN_*` in
-  `0x2ddf4`-`0x2e4cc`.
+  data functions (`0x21fa8`-`0x22690`, `Unicode_Data_Compactize`, `Unicode_Data_Load`), the remaining SRC functions (`*_process`, `FUN_00024244`,
+  `FUN_0002480c`, `FUN_000255d0`, `FUN_000259cc`, `FUN_00025124`, `FUN_00025bb4`), `FUN_00015644`, `FUN_00015afc`, `FUN_000180b4`, `FUN_000345f8`,
+  `FUN_0001df24`, the ident functions `ident_check`, `ident_copy`, `ident_free`, the channel controller (`CC_Start`, `CC_InputData`, `CC_OutputData`,
+  `CC_ChannelAdd`, `CC_Init`, the two `*Processing`, `CC_FinalErrorString`), `ANS_Encoder_Init`, `Encode`, `Decoder_Decode`, `Base64Decode`,
+  `write_selected_IDs`, `check_uio_*` and `FUN_00016d9c`.
+- Tenth pass: drafts compiled and parked (one difference each; the C is not kept):
+  - `FUN_00022690` (`ud_find`, binary search of 16-byte ranges, `0x22690`): the firmware keeps the upper bound in r3 and the entry pointer in r7 (ours the reverse) and tests `flags & 1` as `and #1; tst`; declaration order did not move it.
+  - `FUN_0001f988` (UCS2 string to UTF-8 length): matches except `s++` (`add #2,r8`) lands after `mov r0,r3` in the `bf.s` slot in ours; a result temporary was worse.
+  - `FUN_0001f6a0` (strict UTF-8 decode returning `0x594`): the firmware copies `pos` to r8 and keeps the minimum in r4; ours keeps `pos` in r4 and the minimum in r8 (a `pos` copy coalesces).
+  - `FUN_0001f73c` (line and column count over UTF-8): the firmware keeps the cursor in r6 with `&p` spilled to the stack; ours keeps it in memory.
+  - `FUN_000170a4` (hash probe by key, 12-byte entries, `__udivsi3_i4` through the GOT): same shape; the firmware has the table in r10 and the state byte through `mov.b r1` then `extu.b r0`.
+  - `FUN_000175c0` (hash insert): the firmware keeps `h` in a register copy with the key and value spilled to `@r14`, `@(4,r14)`; ours spills `h` too.
+  - `FUN_0001a5b0` (Io read one character with CR handling): the character-size switch lays out 1, 0, 2 differently and the status/ok flags differ.
+  - `FUN_00025414` (SRC setup, divides by `__udivsi3_i4`): matches except the `d12` store, which the firmware puts in the `bf.s` slot after the `@(12,r11)` load (ours stores first); a mode local was worse. Nested sub-structs at 28 and 64 (`SrcT *t = &s->t`) give its base registers.
+  - `FUN_00017990` (file CRC with a 1 KB buffer, calls `FUN_00011d6c`): the firmware keeps `&got` in r9 and the handle in r10; ours the reverse.
+  - `FUN_00023f94` (SRC set rate with ceil division): matches in shape; the firmware keeps `which` in r0 (`mov r5,r0` in a slot) where ours uses r3.
+  - `ident_delete` (`0x26af8`), `ident_get` (`0x269f4`), `ident_init` (`0x263f4`): the 12-byte ident table at `.bss` `0x9247c` and the mutex/count/error words at `.data` `0x81de0`-`0x81dec` as hidden externs (`d_0009247c`, `d_00081de4`) give the firmware's GOTOFF; the loops differ in register numbers and `ident_init` shares the zero in r9 between the mutex reset and `i = 0`.
+  - `FUN_00011e38` (path split), `FUN_00012164` (extension check), `Files_MakeFileName` (`0x22224`): the firmware spills `name` to the stack in the split, orders the frame set-up of `FUN_00012164` differently and keeps `dir` in r9 and the length in r10 (ours reversed); the strings `""` (`0x3dcac`) and `"/"` (`0x3dccc`) stay unowned.
+  - `StarRec_IoFormatGet` (`0x1c670`): the firmware keeps one status in r3 and returns through a shared `mov r3,r0`; ours returns directly.
+  - `StarRec_IoMemInit` (`0x1d364`): the firmware chains the four argument tests with `bt.s` to one `rc = 2` and holds the status in r9; ours folds them to `movt`/`negc`. The five handler addresses need `visibility("hidden")` externs to get GOTOFF.
+  - `StarRec_CC_Reset` (`0x2a2ec`): the firmware forms `cc + 64` and `chan + 64` base pointers (nested sub-structs) and orders the zero stores differently.
+  - `StarRec_BStrFindBlock` (`0x19760`): the firmware has a 16-byte frame with the list cursor inlined and the status in r3.
+  - `StarRec_SRC_getInfo` (`0x23d34`): same shape; register choices differ around the `+64` pairs (`r9` base against `r10`/`r13`).
+  - `StarRec_IoWriteUTF16` and `StarRec_IoWriteUTF32` (`0x1b4a0`, `0x1b5e0`): the firmware tests the arguments with an `else if` chain (`bt.s`, `mov #n` in the slot) where a `&&` chain gives `movt`/`negc`.
+  - `StarRec_Base64Encode` (`0x2ddf4`): the base64 table is a 68-byte static (`0x796cc`) shared with the decoder; the firmware forms `(in == 0) | (outlen == 0)` with `movt`/`or`.
+  - `StarRec_StrCodecMgrInit` (`0x2e2ac`): the firmware spills the arguments and keeps only the status in r11; the duplicate-name loop and the else-if nesting come out longer in ours.
+
 
 ## Build facts for C objects
 
+- A `.data`/`.bss` datum or function address the firmware reaches with GOTOFF (`add r12,r1`) and that no C object owns is declared `extern T x[] __asm__("d_<addr>") __attribute__((visibility("hidden")));`; without `hidden` it is a GOT load (`io_fmt_sync`). The pool constant of the frame release (`mov.w ...,r7; add r7,r14`) gives the exact local sizes (`Files_CheckDir`: 20 + 256, Ghidra says 260).
+- A PLT callee in Ghidra output is the 28-byte PLT entry address minus `0x10000`; the name is the `.rela.plt` slot named by the `.long` at entry + 20 (GOT offset from `0x91bc8`).
 - A status preset to 0 and compared with a count (`if (rc < len)`) keeps the firmware's `cmp/ge r1,r8`; `len > 0` gives `cmp/pl`. An out-parameter pre-set to -1 (`int len = -1`) and a pointer declared ahead of a flag (`char *node = 0; int empty = 1;`) fix the order of the stack stores (`FUN_0001de6c`, `FUN_00017ac8`).
 - `int id = 0; int len = 0; int rc = 0;` (stack values declared ahead of the status) share the first `mov #0,r1` the way the firmware does (`FUN_00017f70`).
 
