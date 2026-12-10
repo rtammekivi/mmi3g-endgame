@@ -377,3 +377,25 @@ Parked drafts (instruction count ours/original, main difference):
 Read, not drafted (Ghidra output garbles argument lists or digit loops): `FUN_000393c8` (0x393c8), `FUN_00039e60` (0x39e60), `FUN_00038dc4` (0x38dc4), `FUN_00037980` (0x37980), `FUN_00032abc` (0x32abc), `FUN_00033384` (0x33384).
 
 Patterns: a shared zero between `ret` and a loop index is `i = ret;` with the guard written `if (i < count)` (`cmp/hs count,ret`), not `count != 0` (`SysCallMgr_DeInit`); a test of `*pp` followed by `m = *pp` in the else block copies the load into the callee-saved register after the test.
+
+## Fifteenth pass (mid)
+
+- `sSCFService_GetLineCountCallback` (`0x278dc`): ours/original 210/210 insns, 4 diff blocks; hand draft, only the stack-local zero stores come out as `@(4)` before the `status` pool add where the original issues `@(0)`, add, `@(4)`; `d = s` in the `call == NULL` test and `__asm__ ("" : "+r" (ret));` at the top give the original's `r8`/`r9`.
+- `sSCFService_Free` (`0x27cc8`, frees six strings, two item lists and an array of arrays): ours/original 198/199 insns, 48 diff blocks; hand draft, the original zeroes the locals through `r0` and keeps a separate `r10` zero for `a = NULL`, ours shares one register (frame 28 vs 24), `bsrf` slots of the frees unfilled.
+- `FUN_000282b8` (`0x282b8`, `sSCFService_CreateTEFFileCallback`): ours/original 972/1020 insns, 121 diff blocks; Ghidra-shaped draft, 48 insns short, bVar/goto flag chains replace the original's nested else-if error blocks.
+- `FUN_00028ae4` (`0x28ae4`, `sSCFService_LoadFileCallback`): ours/original 2416/2339 insns, 202 diff blocks; Ghidra-shaped draft, 77 insns long (30 gotos and copied cleanup tails).
+- `FUN_00029d6c` (`0x29d6c`, `sSCFService_AddDataLineCallback`): ours/original 616/612 insns, 62 diff blocks; Ghidra-shaped draft, callee-saved register assignment and delay-slot fills differ.
+- `FUN_0002a264` (`0x2a264`, `sSCFService_StoreFileCallback`): ours/original 1354/1293 insns, 115 diff blocks; Ghidra-shaped draft, 61 insns long (26 gotos, duplicated cleanup tails).
+- `FUN_0002b2b0` (`0x2b2b0`, `sSCFService_GetPhonemeTagCallback`): ours/original 1160/1132 insns, 114 diff blocks; Ghidra-shaped draft, 28 insns long (extra copies and goto tails).
+- `sAlive_CBSetEvent` (`0x2c0b4`): ours/original 522/401 insns, 60 diff blocks; Ghidra-shaped draft, 121 insns long: the event-list insert/replace helper expands where the original calls it, `s = *p` kept in `r9` against `r8`.
+- `Alive_Init` (`0x2c778`): ours/original 227/222 insns, 53 diff blocks; hand draft with the inlined `sAlive_RegisterCallbacks` as an `||` chain, the original spills `ppCompHandle` to the frame (`mov.l r4,@(4,r14)`) and keeps `rc` in `r13`, ours keeps it in `r13` and `disp`/`cfg` in `r8`/`r9` swapped.
+- `FUN_0002d27c` (`0x2d27c`, ISCore thread loop: `GCFParse_Parse`, `sCheckList_AddElem`, `sIntegrity_Send`): ours/original 446/456 insns, 53 diff blocks; Ghidra-shaped draft, `negc`/`and #1` flag tests replace the original's `tst`/`bt` branches, `r10`/`r11` swapped.
+- `sISCore_AbortThread` (`0x2d62c`): ours/original 273/257 insns, 44 diff blocks; Ghidra-shaped draft, frame 16 vs 8 and bVar flag chains (`bVar5 & bVar6`) where the original branches on `ret`.
+- `ISCore_SetDefVerStr` (`0x2dc10`): ours/original 232/241 insns, 51 diff blocks; hand draft with the inlined `sISCore_SetDefVerStr`, the original keeps the inlined result in frame slot `@(12)` (frame 16 vs 12) and `s` in `r9`.
+- `sISCore_CBCheck` (`0x2de60`): ours/original 688/694 insns, 116 diff blocks; Ghidra-shaped draft, callee-saved register assignment and delay-slot fills differ.
+- `sISCore_CBGetCheckList` (`0x2e51c`): ours/original 262/263 insns, 53 diff blocks; Ghidra-shaped draft, `r10`/`r11` swapped and the original's error-first else-if blocks are laid out as the goto-ed success path.
+- `sISCore_CBGetVersionList` (`0x2e7b0`): ours/original 374/369 insns, 75 diff blocks; Ghidra-shaped draft, frame 28 vs 44 and `movt`/`or` where the original has `negc` state tests.
+- `ISCore_Init` (`0x2f0bc`): ours/original 577/589 insns, 71 diff blocks; Ghidra-shaped draft, 12 insns short (inlined helper calls without arguments in the decompile).
+- `ISCore_DeInit` (`0x2f578`): ours/original 295/298 insns, 51 diff blocks; Ghidra-shaped draft, frame 8 vs 4 and `s = *pp` held in `r9` against `r8`.
+- `ISCore_SetNeedVerStr` (`0x2ff80`): ours/original 216/217 insns, 48 diff blocks; hand draft, block order matches (`switch` on the parse result with `default` last), the original re-tests `ver != NULL` inside the inlined helper (`tst r11,r11`) and `mov r4,r8` sits after the saves.
+- `ISCore_CheckNeedVerStr` (`0x30540`): ours/original 215/219 insns, 47 diff blocks; hand draft, `ret`/`c` in `r8`/`r9` swapped (`ret` is `r9` in the original) and the guard arms' separate `mov #1,r9` stores are merged.
