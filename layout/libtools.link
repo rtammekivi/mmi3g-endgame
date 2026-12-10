@@ -626,6 +626,7 @@ object src_write_getdata .text 00024658 00024690
 object free_wrap .text 00024ae0 00024b04
 object src_paramset .text 00024b04 00024b94
 object src_queue .text 00024b94 00025124
+object src_get_len .text 000252e4 00025358
 object src_get_f .text 00025358 00025390
 object src_free_pair .text 00025390 00025414
 object free_rec24 .text 00025878 000258c0
