@@ -681,3 +681,92 @@ int writestring(int h, const char *str, int len)
     }
     return rc;
 }
+
+int writecstring(int h, const char *s)
+{
+    if (s != 0)
+        return writestring(h, s, StarRec_PAL_strlen(s));
+    FUN_000275b8(h, 0x8407);
+    return -1;
+}
+
+int readstring(int h, char *buf, int max)
+{
+    int len;
+    int n = read_i4(h, &len);
+
+    if (n != 0 && n != -1) {
+        int m = len;
+
+        if (m > max)
+            m = max;
+        n = FUN_00027a80(h, FUN_00027778(h, buf, m), len, 1);
+    }
+    return n;
+}
+
+int readcstring(int h, char *buf, int max)
+{
+    int n = readstring(h, buf, max - 1);
+
+    if (n != 0 && n != -1) {
+        buf[n] = 0;
+        return n + 1;
+    }
+    return n;
+}
+
+static int FUN_00028e74(int h, int swap, char *buf, int max)
+{
+    int len;
+    int n = read_ni4p(h, swap, &len, 1);
+
+    if (n != 0 && n != -1) {
+        int m = len;
+
+        if (m > max)
+            m = max;
+        n = FUN_00027a80(h, FUN_00027778(h, buf, m), len, 1);
+    }
+    return n;
+}
+
+int readcstringp(int h, int swap, char *buf, int max)
+{
+    int n = FUN_00028e74(h, swap, buf, max - 1);
+
+    if (n != 0 && n != -1) {
+        buf[n] = 0;
+        return n + 1;
+    }
+    return n;
+}
+
+extern int uio_trim(char *dst, const char *src, int n) __asm__("FUN_0002773c");
+extern int uio_openfile(int name, int a, int b, int c, int d, int e, int f) __asm__("openfile");
+
+int FUN_00028f20(const char *a, int *n1, int c, int *d, int *s0, int *s1, const char *s2, int *s3, int *s4)
+{
+    char name[64];
+    char path[128];
+    int n = *n1;
+
+    return uio_openfile(uio_trim(name, a, n > 63 ? 63 : n), c, *d, *s0, *s1, uio_trim(path, s2, *s3 > 127 ? 127 : *s3), *s4);
+}
+
+void FUN_00028fb8(unsigned *a, const char *b, int *c, const char *d, int *s0, int *s1)
+{
+    char name[64];
+    char path[128];
+    int n = *c;
+    int r, m;
+
+    if (n > 63)
+        n = 63;
+    r = uio_trim(name, b, n);
+    m = *s0;
+    if (m > 127)
+        m = 127;
+    closefile(*a, r, (const char *)uio_trim(path, d, m), *s1);
+
+}

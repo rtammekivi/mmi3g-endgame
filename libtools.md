@@ -120,7 +120,22 @@ generated from the firmware file.
   `FUN_00021f64`): the linker merges identical strings, so `state violation` (`0x3dd10`) and the 16-byte property
   table at `0x3eb70` have one copy shared by many functions and no `d_<address>` symbol (those exist only where a
   data word points). One object can own the span; the others would need a label.
-- Untried: the rest of SCF (`CheckNextLine`, `SetHeaderInformation`, `SetColumnDefinition`, `FUN_00014f94`,
+- StarRec_CC_GetControlValue (0x2a788): table and case order match; the value register is r4 where the firmware uses r1 (case 2 stores through the slot). return, goto and rc forms tried.
+- `FUN_00025734` and `FUN_00025780` (FIR dot products over a stored table, `0x25734`, `0x25780`): the firmware multiplies with `mul.l` (the two loads as separate `int` locals; a plain `short` product gives `muls.w`) and recomputes `tab + idx` at the bottom of the loop; ours matches the multiply but allocates r8/r9 for the constants and puts the accumulate in another slot. `FUN_000257cc` and `FUN_00025822` (`0x257cc`, `0x25822`) start with `sts macl,r3` before any multiply: their input is the caller's `macl`.
+- `FUN_0001a21c` (Io get one character, `0x1a21c`): everything matches (size switch with the default block first, then cases 0, 2, 1) except the one-byte case, where the firmware keeps the pointer in r2 and the byte in r1 and ours swaps them (`*s->ptr++`, a pointer local and a value local all give ours).
+- `ident_write` (`0x268b4`): same text as ours except the register numbers: the firmware keeps `n * 2` in r8, the handle in r9, the buffer in r10 and `n` in r11; ours puts `n * 2` in r10 whether it is a local or repeated (the first two functions before it, `ident_read_b`, `ident_getExtensionType` and `ident_putExtensionType`, are in C). It stays asm after the `ident_read_b` object.
+- `FUN_00025530` (SRC sample rate setter, `0x25530`): body, branches and constants match; the status lives in r7 in ours where the firmware keeps it in r2 (it holds `0x38003` from entry, `sel` copy in r3). An extra unused fourth parameter and the `? :` form did not move it.
+- `StarRec_CC_Deinit` (`0x2a3dc`): the loop and the close calls match; the firmware opens with `mov #-1,r1; negc r1,r1; tst r1,r1` for `h != 0` (the `&&` form of a null test) where ours is a plain `tst r4,r4; bt.s`; no condition with the extra operand was found.
+- `FUN_00015a58` (TEF header getter, `0x15a58`, `SCF_GetHeaderInformation` with three stack arguments, six parameters): everything matches except the tail: the firmware ends the `rc = 2` path with `bra` and the `add #12,r14` frame pop in its slot, then the `rc = 3` block with its own pop before the shared pop; ours folds both. `if (h != 0) ... else rc = 3`, `return 3` and a leading `h == 0` block give the fold or a different preamble.
+- `write_var_header` (`0x272b0`) and the other header writers and readers (`write_lmd_header`, `write_sdf_header`,
+  `write_lex_header`, `read_lex_header`): they index the ident table at `.bss` `0x9247c` (12-byte records, no symbol: GOTOFF
+  into data no C object owns) and use the strings `LEX`/`SDF`/... at `0x78d50`; untouched until the table has an owner.
+  `read_cmr_header` and `read_sdf_header` (`0x27310`) are in C with their strings `CMR-FILE`/`SDF-FILE`.
+- `FUN_00035390` (the ANS encoder bit packer, `0x35390`, 148 lines with a two-level carry loop), the hash table functions
+  `FUN_00016f70`, `FUN_00016fdc`, `FUN_00017270` (`__udivsi3_i4` probing, 12-byte records) and the 64-bit `dmuls.l`/
+  `__divdi3_i4` CC functions (`FUN_00029dc0`, `FUN_00029e30`, `FUN_00029f54`, `FUN_00029fac`, `CC_InputGetProcessedSamples`) were read
+  and not drafted.
+- Untried (171 entries after the sixth pass): the rest of SCF (`CheckNextLine`, `SetHeaderInformation`, `SetColumnDefinition`, `FUN_00014f94`,
   `FUN_00015e00`), the BStr and Io readers/writers (`IoRead`, `IoWrite`, `IoLine*`, `IoHeader*`, `FUN_0001ce84`,
   `IoMemInit`, `FUN_0001d5a4`), the big SML functions (`Open`, `OpenEx`, `Close`, `CheckNextLine`,
   `GetColumnScripts`, `SetSortedColumns`, `SetColumnScripts`, `SetHeaderInformation`, `Set11HeaderInformation`,
@@ -160,4 +175,29 @@ generated from the firmware file.
   `StarRec_PAL_PipeConnect`; resolve a PLT slot through its `.rela.plt` entry, not the string.
 - `.rodata` of a string-returning function: `object ... .rodata <start> <end>` with the end rounded up to the next
   string (`ident_strerror`: `0x78d38`-`0x78d50`).
+- A shared string needs one object: its `.rodata` span on the object line covers the strings that object defines
+  (`read_cmr_header`: `CMR-FILE`, `SDF-FILE` at `0x78d70`-`0x78d88`; `tef_data`: the empty string `""` at `0x3e6b4`-
+  `0x3e6b8`, used by `GetTEFData2`, `GetTEF33Data2`). A second object using the same literal fails the link
+  (`.rodata has no span`), so every user of a shared string lives in one object, and the neighbouring functions
+  between them are merged into it (`tef_data` owns `0x16afc`-`0x16d9c`). The SCF cluster shares `state violation`,
+  `unable to read in write mode` and others across 30 functions: one object would have to hold them all.
+- `if ((a != 0 && b <= 3) || Io(...) != 0 || n != 4) rc = 12; else { ok }` gives the BStr readers and writers' single
+  `rc = 12` block ahead of the success block (`BStrReadChar`, `ReadInt32`, `WriteInt16/32`, `WriteInt8Array`: write
+  side `base != 0 && pos > 0 && pos < n + k`).
+- A static or global callee in the same object that the firmware calls directly (`FUN_00027778`, `FUN_00027a80`) stays
+  where the uio object keeps it; functions that call them (`readstring`, `FUN_00028f20`) must join that object.
+- `f(g(x), ...)` with stack arguments pushes the outgoing space before the inner call: write the inner calls and the
+  clamps inline in the argument list (`FUN_00028f20`); with temporaries the push comes after them.
+- `free(h->a); h->a = 0; free(h->b); h->b = 0;` in that order gives the firmware's stores in the `bsrf` delay slots.
+  A field stored before a call and read after it is reloaded (`h->f16 = 0x500; free(p); calloc(h->f16, 2)`).
+- `i = 0` after a loop, stored as `h->n = i`, makes the firmware's `mov #0,r2` on the loop counter's register
+  (`ans_put_word`); a copy of the length in a local that the test and the loop share keeps the load once
+  (`ANS_Encoder_GetFooter`).
+- `x * y` of two `short` loads is `muls.w`; the firmware's `mul.l` appears when both are `int` locals.
+- A mask of `0xff00` loads with `mov.w` and sign-extends: the firmware's `mov.w ff00,r11` is `0xffffff00`.
+- A `switch` with the `default:` block first and the cases in the firmware's block order reproduces the compare
+  chain (`io_get_char` order 0, 2, 1); a tail shared by cases is written with `goto` labels (`io_put_char`: size 2 does
+  its first two bytes, then jumps into the size 1 big/little endian halves).
+- Declaration order of locals decides the register of a copy of a parameter: `const char *p = s; short n = 0;` puts
+  `p` in r2 ahead of `r4` (`BStrWriteString8`).
 - A C object name equal to a zlib object (`crc32`) is compiled from the zlib source: use another name.
