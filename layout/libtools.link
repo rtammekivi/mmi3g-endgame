@@ -527,16 +527,13 @@ object scf_keys .text 00014e54 00014e78
 object tef_open .text 00016868 00016978
 object tef_hdr .text 00016978 00016a34
 object tef_state .text 00016a70 00016afc
-object tef_get_data .text 00016afc 00016b30
-object tef_set_data .text 00016b90 00016bc4
-object tef_set_data2 .text 00016bc4 00016c00
-object tef_get33 .text 00016c00 00016c38
-object tef_set33 .text 00016cb0 00016ce8
-object tef_set33_data2 .text 00016ce8 00016d28
+object tef_data .text 00016afc 00016d28 .rodata 0003e6b4 0003e6b8
 object ptr_value .text 00017184 000171bc
+object add_rec_a .text 000171bc 00017220
 object dec_count_a .text 00017220 00017270
 object free_buf_a .text 00017548 00017588
 object ptr_value_b .text 00017588 000175c0
+object add_rec_b .text 00017804 00017868
 object dec_count_b .text 00017868 000178b8
 object free_buf_b .text 00017950 00017990
 object bstr_version .text 00019690 000196c0
@@ -610,6 +607,7 @@ object src_queue .text 00024b94 00025124
 object src_get_f .text 00025358 00025390
 object src_free_pair .text 00025390 00025414
 object src_clear .text 0002598c 000259cc
+object free_pair_ptr .text 00025b58 00025bb4
 object src_paramset2 .text 000260f8 000261f4
 object ident_verbose .text 000261f4 0002621c .data 00081de8 00081dec
 object ident_str .text 00026294 00026346 .bss 0009277c 00092784
