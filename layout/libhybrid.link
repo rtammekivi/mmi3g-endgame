@@ -305,6 +305,7 @@ object vgfreeobj .text 00045b58 00045b88
 object vgchainops .text 00045b88 00045c24
 object vgchain .text 00045c24 00045d40
 object objflag .text 0004604c 0004606c
+object vgchaintake .text 0004606c 00046118
 object wordbits .text 00046118 000461e4
 object pairfind .text 000462d0 00046304
 object @libimg .text 00046bbc 00046bbc
