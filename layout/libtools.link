@@ -539,6 +539,7 @@ object bstr_writeheader .text 00017bac 00017ca4
 object bstr_readint32 .text 00017d2c 00017ddc
 object bstr_readchar .text 00017ddc 00017e58
 object bstr_readheader .text 00017e58 00017f70
+object bstr_readchunk .text 00017f70 000180b4
 object bstr_writeint32 .text 00018640 000186f0
 object bstr_writechar .text 00018b54 00018bd4
 object bstr_writeint16 .text 00019168 00019204
