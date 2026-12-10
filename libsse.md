@@ -238,3 +238,40 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
 - `0x828c` sseInitialize (9764 B): 382 vs 4883 insns; skeleton only: the callee order (0x1a14, 0x26cdc, 0x1c2e0, 0x1d518, 0x2a98 ... 0x8090) without the per-module error strings and field setup
 - `0xae54` (4988 B): 268 vs 2159 insns; skeleton only: guard, strncpy and the stage calls (0x243c, 0x11774, 0x2dabc, 0x19e1c, 0xf568, 0xe514, 0x15e68 ...) in order
 - `0x2a98` (4964 B): 272 vs 1685 insns; partial draft: the first eight configuration checks (float-truncated pair compare 0x115, size above 512 0x114, rate list 0x111, in_range3 ranges, 0x10f/0x113 errors with strncpy of the message); about 60 further checks of the same shape (0x10f, 0x113, 0x118, 0x119) not written
+- `0x1f194` (408 B): 213 vs 205 insns; complete draft (stream size via mask_a/mask_test, 0x1fd14 item reads, three-factor product loop, final 0x1fc4c compare and 0x1ead4 call, error store at +0xf0); registers and the error-code merge differ
+- `0x113b0` (964 B): 154 vs 483 insns; call-sequence skeleton only (12 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x12004` (900 B): 154 vs 451 insns; call-sequence skeleton only (12 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x14164` (1668 B): 341 vs 835 insns; call-sequence skeleton only (29 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x148a8` (1756 B): 132 vs 573 insns; call-sequence skeleton only (10 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x15158` (1216 B): 198 vs 409 insns; call-sequence skeleton only (16 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x15618` (1628 B): 110 vs 391 insns; call-sequence skeleton only (8 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x1632c` (1116 B): 154 vs 421 insns; call-sequence skeleton only (12 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x16788` (3564 B): 66 vs 1759 insns; call-sequence skeleton only (4 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x189dc` (812 B): 121 vs 407 insns; call-sequence skeleton only (9 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x18f78` (660 B): 66 vs 261 insns; call-sequence skeleton only (4 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x1b1b8` (948 B): 165 vs 475 insns; call-sequence skeleton only (13 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x1b56c` (1008 B): 132 vs 505 insns; call-sequence skeleton only (10 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x1c774` (3204 B): 827 vs 1493 insns; call-sequence skeleton only (73 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x20100` (3084 B): 904 vs 1343 insns; call-sequence skeleton only (80 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x21958` (1196 B): 352 vs 331 insns; call-sequence skeleton only (30 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x23afc` (940 B): 88 vs 467 insns; call-sequence skeleton only (6 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x23ea8` (2032 B): 385 vs 1017 insns; call-sequence skeleton only (33 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x27c54` (1288 B): 132 vs 645 insns; call-sequence skeleton only (10 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x28570` (1540 B): 154 vs 747 insns; call-sequence skeleton only (12 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x28d6a` (982 B): 231 vs 230 insns; call-sequence skeleton only (19 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x29140` (1080 B): 132 vs 541 insns; call-sequence skeleton only (10 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x2a5b8` (776 B): 77 vs 309 insns; call-sequence skeleton only (5 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x2ae44` (776 B): 66 vs 389 insns; call-sequence skeleton only (4 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x2b770` (1880 B): 132 vs 753 insns; call-sequence skeleton only (10 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x2bec8` (5500 B): 165 vs 2391 insns; call-sequence skeleton only (13 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x2d714` (936 B): 198 vs 469 insns; call-sequence skeleton only (16 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x2e7bc` (1292 B): 176 vs 647 insns; call-sequence skeleton only (14 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x2ecc8` (1852 B): 66 vs 607 insns; call-sequence skeleton only (4 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x2f4a8` (1040 B): 88 vs 401 insns; call-sequence skeleton only (6 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x2fe98` (2472 B): 176 vs 1237 insns; call-sequence skeleton only (14 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x318f4` (1256 B): 352 vs 629 insns; call-sequence skeleton only (30 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x32258` (1888 B): 473 vs 945 insns; call-sequence skeleton only (41 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x32c34` (972 B): 341 vs 653 insns; call-sequence skeleton only (29 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x43d8` (1296 B): 220 vs 649 insns; call-sequence skeleton only (18 callees in the original order, invented guards and arguments), no inline float or integer code
+- `0x18d08` (624 B): 326 vs 313 insns; loose draft of the spectral blend (blend_complex per channel, 0x147e8/0x30b50 passes, power gate when the product exceeds 1.0, 0x30dc0 per channel); the fpscr switches and loop rotation differ
+- `0x17b60` (708 B): 169 vs 351 insns; partial draft (magnitude and floor loop over 18 bins with sqrt, log-scale offset, hold counter, 12-tap smoother, final gate); the later passes are not written
