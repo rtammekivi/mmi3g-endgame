@@ -264,6 +264,7 @@ object node_new .text 0000c08c 0000c0e0
 object hashlist_add .text 0000c0e0 0000c1d8
 object cfg_lookup .text 0000c1d8 0000c230
 object hashlist_removebyname .text 0000c230 0000c328
+object hashlist_addalias .text 0000c328 0000c438
 object cfg_lookup2 .text 0000c438 0000c490
 object hashlist_remove .text 0000c490 0000c560
 object ptrarray_free .text 0000c560 0000c5e4
