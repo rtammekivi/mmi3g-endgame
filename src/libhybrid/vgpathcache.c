@@ -7,7 +7,7 @@ void vgiPathCacheClear(VGIPathCache *p)
     p->c = 0;
     p->unk0c = 0;
     p->unk14 = 0;
-    p->unk00 = 0;
+    p->src = 0;
 }
 
 void vgiPathCacheDestroy(VGIPathCache *p)

@@ -73,7 +73,7 @@ typedef struct VGIObject {
 } VGIObject;
 
 typedef struct VGIPathCache {
-    int unk00;
+    const void *src;
     void *a;
     void *b;
     int unk0c;
