@@ -123,6 +123,26 @@ generated from the firmware file.
 - Shared constants that sit in no C object's span (`";"`, `"SCF_SERVICE_OK"`, keys used by several callbacks) are
   `extern const char k[] __asm__("d_<addr>") __attribute__((visibility("hidden")))`; they link while the address is in a
   remaining asm data unit.
+- Strings the original loads through a data slot (`mov.l pool,r0; mov.l @(r0,r12),r4` with the pool word a GOT-relative
+  offset that lands in `.data`, `R_SH_RELATIVE` slots at `0x59b88`...) are pointer variables:
+  `extern const char *k __asm__("d_<slot address>") __attribute__((visibility("hidden")))`, used as `k` (`FUN_00009580`:
+  `"CTRL ERRO "` etc. at slots `0x59b88`-`0x59b98`); the same text through `mov r12,r5; add r1,r5` is an `extern const
+  char k[] __asm__("d_<string address>")` (`configsvc_setvalue.c`).
+- `if (rc != 0 && rc != 9) {} else if (...)` with an empty first block keeps the original's `negc` pair and branch where
+  `rc == 0 || rc == 9` gives `movt`/`or` (`ConfigMgr_GetValueArray`).
+- `if (count == 0) ret = 0; count++;` is the `tst r11,r11` ... `subc`/`not`/`and r1,r10` mask on the way to a break
+  (`ConfigMgr_GetPrefixArray`); a loop whose match path sets `item = NULL` and whose other path advances `item` is
+  `while (item != NULL) { if (m) {...; item = NULL;} else item = item->next; }`.
+- `switch (x) { default: ret = 12; break; case 0: ...; case 1: ...; }` puts the default block ahead of the case bodies
+  while the compares stay in value order (`GCFRouter_AddChannel`); `case 7` written ahead of `case 0` keeps the
+  `ret == 0 -> 8` block after the `7 -> 0` one (`GCFRouter_AddDefaultChannel`).
+- A thread body whose `d` is copied after the first store through it (`mov r4,r9` after `mov.l r1,@(20,r4)`) is
+  `CDRouter *d = NULL; ... if (chan != NULL && (t = chan->d) != NULL) { t->flag = 1; d = t; ... }` (`cdchannel_thread.c`).
+- A constant that sits in the middle of the zero-initialised locals (`add r12,r11` between two frame stores) is a local
+  declared between them (`const char *err = errNone;` after `key` and before `name`, `configsvc_setvalue.c`); the
+  ConfigSvc callbacks `FUN_00010e28`, `FUN_00011524`, `FUN_0001165c` share the shape.
+- A callee that is `static` in `gcfrouter.c` and called by `GCFRouter_AddChannel`/`AddDefaultChannel` has a public alias
+  (`sGCFRouter_AddChannelPub`, `sGCFRouter_RemoveChannelPub`) next to `sGCFRouter_FindChannelPub`.
 
 ## Parked
 
@@ -215,6 +235,8 @@ generated from the firmware file.
 - `FUN_00031648` (`0x31648`, prepend a name/value node: `pp`/`name`/`*name` guards -> 1, `calloc(1, 16)`, name and optional value `strlen + 1` callocs and `strcpy`, failures -> 5, link `n->next = *pp; *pp = n; n = NULL`, else free `n->name`, `n->value`, `n`): the else-if guards and `__asm__ ("" : "+r" (ret))` give the original's registers (`ret` `r10`, `value` `r11`); the original keeps a second `tst r10,r10` after the link block and a `bra` over the value block from the name failure, ours threads `ret == 0` and is 9 instructions shorter (`&&` of `ret != 0` and `n != NULL` gives `negc` chains).
 - `FUN_0002fe70` (`ISCore_SetDefVerNum(c, name, a, b, e)`, always returns 0: `c == NULL`, `name == NULL` / `*name == 0` and `MutexWait` failures send and `return 0`, `state` not 1 or 2 sends, else `FUN_0002cc00(c, name, a, b, e)` failing sends, `MutexSignal`): the body inside `if (c != NULL)` with early `return 0` matches except the prologue, where the original copies `r5` to `r9` before `r4` to `r8` (ours `r8` first, 4 bytes of layout).
 - `FUN_00030198` (`ISCore_SetNeedVerNum`, same shape as `FUN_0002fe70` with `FUN_0002ccb0` and the `sISCore_SetDefVerNum() failed.` text): same prologue copy order; `__asm__ ("" : "+r" (name))` at the top fixes the order but then tests `r9` instead of `r5` and moves the `c == NULL` target by 2 bytes.
-- `FUN_00011524` / `FUN_0001165c` (`ConfigSvc_DeleteKey_Callback` / `ConfigSvc_FreeKey_Callback`: locals `ret`, `d = NULL`, `key`, `name` (frame), `err = "CONFIG_ERROR_NONE"`; `s != NULL` -> `d = s`, `call == NULL` / `type != 1` send errors -> 1; then three `ret == 0` steps: `GCFStruct_GetString(call, "module_prefix", &key)`, `"key_name"` into `name`, `ConfigMgr_DeleteKey`/`FreeKey(d->cfg, key, name)` failing selects `CONFIG_ERROR_DEFAULT`, then `FUN_000107cc(d, call, "config_error", err)` failing sends and sets 1; the shared keys are hidden `d_` externs): the draft has every block, but the original stores `name = NULL` in the `s == NULL` test's `bt.s` slot and skips from the first `GetString` failure to the third test with a `bra`, ours stores both before the test and threads differently (9 instructions shorter).
 - `FUN_000361d8` (`sEventMgr_GetEvtItem(m, name, pp)`: `m == NULL` -> 2, `name` / `pp` NULL send errors with `ret = 2` ahead of the call, `*pp = NULL`, `StarRec_LL_getFirst(m->list, &cur)` and `StarRec_LL_getNext` failing when `rc != 0 && rc != 3` (`cur = NULL`, send, 1), loop `strcmp(name, cur->name) == 0` stores `*pp = cur`): every block and the negc tests match; the original stores the failure path's `cur = NULL` through a fresh `mov #0,r1` where ours reuses the `ret` zero in `r9` (5 instructions of difference in total).
 - `FUN_0002fd1c` (`ISCore_AddPostCheck(c, name, a, b)`, sibling of `ISCore_AddCheckComp`: `c == NULL` -> 1, `name == NULL` / `*name == 0` / `a == NULL` send and return 1, `MutexWait` -> 7, `state != 1` -> 7, `FUN_0003131c(&c->list, name, &elem) != 6` -> 7, `FUN_00031254(&c->list, name, a, b)` failing sets 5 ahead of the send, `MutexSignal` -> 7): every block matches; the original has `ret` in `r10` shared with the `elem = NULL` frame store and `name` in `r11`, ours `ret` `r11` and `name` `r10` (`__asm__ ("" : "+r" (ret))` and declaring `elem` first did not swap them).
+- `ConfigMgr_FreeKey` (`0x10008`): draft with `const unsigned char *prefix` (gives the `extu.b`) and the `do { ... } while ((s = c->head) != NULL && ret == 0)` section loop has every block; the original has `c` in `r10`, `prefix` in `r9`, ours the two swapped, and `__asm__ ("" : "+r" (prefix))` swaps them but moves `mov r4,r10` behind the `r12` push and turns two `bt` into `bt.s`.
+- `CDChannel_Init` (`0x11d5c`): every block matches (`CiRouter` fields `0`..`28`, hidden `FUN_00011b0c`/`b44`/`c20`/`c94` addresses as `@GOTOFF`); the original stores `ident` (`@24`) before `state` (`@28`) and `a14` (`@20`) in the `SSSConfigMgr_Request` call's slots, ours emits `state`, `a14`, `ident` for any source order and for a `long ident` field.
+- `GCFRouter_RemoveChannel` (`0xb6e4`), `FUN_0000e7bc`, `ConfigMgr_GetValueArrayEx`, `FUN_000108c4` (jump table over the `ConfigMgr_LoadFile` result), `FUN_0001644c`, `FUN_00016c98`: read, not drafted (callees in other objects, recursion or a result switch).

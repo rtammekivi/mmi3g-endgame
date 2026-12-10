@@ -62,6 +62,9 @@ static int sGCFRouter_AddChannel(GCFRouterData *r, void *channel, GCFRouterNode 
     return ret;
 }
 
+int sGCFRouter_AddChannelPub(GCFRouterData *r, void *channel, GCFRouterNode **node)
+    __attribute__((alias("sGCFRouter_AddChannel")));
+
 static int sGCFRouter_RemoveChannel(GCFRouterData *r, void *channel)
 {
     int ret = 7;
@@ -98,6 +101,8 @@ static int sGCFRouter_RemoveChannel(GCFRouterData *r, void *channel)
     }
     return ret;
 }
+
+int sGCFRouter_RemoveChannelPub(GCFRouterData *r, void *channel) __attribute__((alias("sGCFRouter_RemoveChannel")));
 
 static int sGCFRouter_FindChannel(GCFRouterData *r, void *channel, GCFRouterNode **found)
 {

@@ -242,6 +242,7 @@ object notify_one .text 00009310 000093c0
 object memmgr_alloc .text 000093c0 00009478
 object router_sendmsgbuf .text 00009478 00009504
 object chan_notifyall .text 00009504 00009580
+object router_build .text 00009580 0000978c
 object router_sendbuilt .text 0000978c 0000982c
 object router_sendcallback .text 0000982c 000098d4
 object gcfrouter_query .text 0000b008 0000b04c
@@ -250,6 +251,8 @@ object router_parsesend .text 0000b080 0000b170
 object router_queuemsg .text 0000b170 0000b230
 object gcfrouter_postmsg .text 0000b230 0000b39c .rodata 0003debc 0003dec8
 object gcfrouter_init .text 0000b39c 0000b400
+object gcfrouter_addchannel .text 0000b400 0000b5d4
+object gcfrouter_adddefault .text 0000b5d4 0000b6e4
 object gcfrouter_config .text 0000b99c 0000bb68
 object gcfrouter_checkmsg .text 0000bb68 0000bc10
 object gcfrouter_routectrlmsg .text 0000bc10 0000bcb8
@@ -261,6 +264,7 @@ object node_new .text 0000c08c 0000c0e0
 object hashlist_add .text 0000c0e0 0000c1d8
 object cfg_lookup .text 0000c1d8 0000c230
 object hashlist_removebyname .text 0000c230 0000c328
+object hashlist_addalias .text 0000c328 0000c438
 object cfg_lookup2 .text 0000c438 0000c490
 object hashlist_remove .text 0000c490 0000c560
 object ptrarray_free .text 0000c560 0000c5e4
@@ -279,13 +283,22 @@ object prefixlist_find .text 0000e050 0000e0f8
 object keylist_lookup .text 0000e0f8 0000e1b8
 object chain_append .text 0000e320 0000e3a0
 object chain4_append .text 0000e3a0 0000e428
+object config_removeentry .text 0000e598 0000e6a0
+object config_removesection .text 0000e6a0 0000e7bc
 object configmgr_get .text 0000f6f8 0000f938
 object configmgr_getprefixelem .text 0000fdbc 0000fe8c
+object configmgr_getkeyelem .text 0000fe8c 0000ff98
 object configmgr_deletekey .text 0000ff98 00010008
 object configmgr_freestringarray .text 0001017c 000101e4
+object configmgr_getprefixarray .text 000101e4 00010350
+object configmgr_getvaluearray .text 00010350 0001048c
 object configmgr_init .text 00010764 000107cc
 object configsvc_sendidentfvresp .text 000107cc 000108c4 .rodata 00040a3c 00040b38
+object configsvc_setvalue .text 00010e28 00010f90 .rodata 0004101c 00041120
+object configsvc_deletekeycb .text 00011524 0001165c .rodata 00041620 00041710
+object configsvc_freekeycb .text 0001165c 00011794 .rodata 00041710 000417f4
 object configsvc_deinit .text 00011904 00011988 .rodata 000418c8 000418f8
+object cdchannel_thread .text 000119d4 00011b0c .rodata 000418f8 00041a28
 object cdchannel_setcb .text 00011b0c 00011b44
 object cdchannel_run .text 00011b44 00011c20 .rodata 00041a28 00041a88
 object cdchannel_sendmsg .text 00011c20 00011c94 .rodata 00041a88 00041ab8
