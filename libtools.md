@@ -250,6 +250,8 @@ generated from the firmware file.
   - `StarRecSML_SetColumnScripts` (`0x1ede8`, strings `%s%d`, `Column`, `` ` ``): ours 309 against 304; the firmware tests `(h == 0) | (scripts == 0) | (name == 0)` with `movt`/`or` ahead of the GOT set-up where ours branches on each.
   - `FUN_00015afc` (TEF header setter, `0x15afc`, strings `TEF`, `ID`, `Ortho`, `Pho`, `Pseudo`, `PhoneticAlphabet*` at `0x3e714`-`0x3e7d8`): ours 301 against 316; the strings are local literals here (the firmware shares `SAMPA`/`PseudoSAMPA` with other functions) and the callee-saved registers load in another order.
   - `UTF8_Lower_Hashed` (`0x22aa4`, lower-case byte table `.data` `0x7efd4`): ours 240 against 260; the emit loop after a hash hit is laid out differently (the firmware shares the `param_4 < 2` capacity tests in one tail) and the frame is 12 against 4 bytes.
+  - `StarRecUniConv_XToUTF8` (`0x1ff60`): ours 295 against 302; the firmware zeroes `need` and the status through r8 after copying the arguments (`r5`->r9, `r7`->r11, `r6`->r13 order), ours zeroes first.
+  - `StarRecUniConv_UTF8ToX` (`0x201bc`): ours 351 against 368; the firmware spills `out` to a stack slot (`piStack_24`) at entry and keeps `n` in r13, ours keeps both in registers.
 
 ## Build facts for C objects
 
