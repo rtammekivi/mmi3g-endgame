@@ -1256,8 +1256,34 @@ lines ("-" when empty). Without a title, and for other AUX sources, it holds tex
 DMS re-runs the live query when `mmetemp.nowplaying` changes, and that the phone sends AVRCP 1.3 metadata.
 
 The stack's SDP records (`avrc_sdpAdd`) said AVRCP 1.0 although it implements the 1.3 PDUs on both sides
-(`avctp_vendorCmd`, `avrcp_conn*`); they now say 1.3 (`0x0103`), so phones that gate metadata on the version send
-it. Stay below 1.4: no browsing or absolute volume. A phone paired before may need re-pairing to see it.
+(`avctp_vendorCmd`, `avrcp_conn*`); they now say 1.4 (`0x0104`) with category 2 (amplifier) in the features
+(`0x0003`), so phones that gate metadata on the version send it and phones use absolute volume. No browsing. A phone
+paired before may need re-pairing to see it.
+
+Card 1102 (2026-12-10, not yet run on the car), absolute volume (AVRCP 1.4): the phone stops scaling its samples
+and sends its volume to the car.
+- Stack (`avctp_vendorCmd`, the phone's commands arrive on the controller's own AVCTP instance): GetCapabilities
+  lists event `0x0d`; RegisterNotification `0x0d` answers INTERIM with the car volume and the label goes to the
+  absolute-volume state, not to `used[]`: that table also holds the labels of the car's own outstanding commands
+  and notifications, and a phone label that collides with one would be rejected. SetAbsoluteVolume (`0x50`)
+  answers ACCEPTED and stores the value.
+- `a2dp_absvol.c` holds the state (volume 0-127, a sequence number bumped by every SetAbsoluteVolume, the
+  registered connection and label) and serves `/dev/a2dp_absvol` from its own resmgr thread. A read gives
+  `seq volume registered`. A write of `0`-`127` is the car's volume: when it differs and the phone is registered,
+  it sends CHANGED on the registered label (the phone registers again). A CHANGED the busy vendor packet
+  (`vpkt`) refuses is sent on the next read. Both take `BSS_Lock`,
+  the lock the stack's worker runs under. The pinned build has no writable sections of its own, so the state
+  hangs off the player's MediaRm device (`dev + 0x21c`, the struct `a2dp_dbg` uses), found from the stack
+  through `MediaRm_rings[]` (the ring whose notify is `MediaRm_ReplyPending`). The connection counts as live while
+  its channel is in `avct.chans` and its state is 5 (connected).
+- HMI: `AudioStreamContent` sets the system property `a2dp.bt` to 1 while Bluetooth is the active source. The tone
+  app's `BtAbsoluteVolume` polls the node every 200 ms while it is set. A new sequence number maps the phone's
+  volume onto the amplifier's range (`updateVolumeRange`) and sets it with `DSISound.setVolume` on the active
+  entertainment connection. Every `updateVolume` of that connection is written back (the phone's own value when
+  the level is the one it asked for, so no CHANGED echoes). On activation the car's level is written first, so
+  the phone follows the car.
+- Not seen on the car yet: whether `updateVolumeRange` arrives (without a range nothing is mapped), the range's
+  size, and whether `setVolume` on c20 shows the volume bar.
 
 Settings: on the AUX screen the SE soft key (event 134) goes to `AmplifierTLS` (AUX input level) and the SETUP key
 (111, proxy 20138) to "Setup AUX". With `sourceChoice` (20167) 11, transition 20233 (SETUP) now goes to the

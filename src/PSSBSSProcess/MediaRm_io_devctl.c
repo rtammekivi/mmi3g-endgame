@@ -114,6 +114,7 @@ struct MediaRm_fetch {
     char pad0[92];
     int fetch;
     int stale;
+    void *absvol;
 };
 
 void *internStarRec_PAL_calloc(unsigned int n, unsigned int size) __asm__("FUN_08046d14");

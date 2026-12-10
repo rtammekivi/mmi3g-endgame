@@ -91,6 +91,7 @@ int MediaRm_io_devctl() __asm__("FUN_081ff080");
 int MediaRm_io_notify() __asm__("FUN_081ff7f4");
 int MediaRm_io_close_ocb() __asm__("FUN_081ff894");
 int MediaRm_io_unblock();
+void a2dp_absvol_init(void *dev);
 
 int MediaRm_ResMgr_Init(struct MediaRm_buf *b) __asm__("FUN_081ffa94");
 
@@ -120,6 +121,8 @@ int MediaRm_ResMgr_Init(struct MediaRm_buf *b)
                 || (b->writer == 0 ? MediaRm_RingCreate(&b->ring, b->ringIdx, MediaRm_ReplyPending, dev)
                                    : MediaRm_RingCreateW(&b->wring, b->ringIdx)) != 0)
                 ret = 5;
+            if (ret == 0 && b->writer == 0)
+                a2dp_absvol_init(dev);
             if (ret == 0) {
                 memset(&dev->rattr, 0, sizeof(dev->rattr));
                 dev->rattr.nparts_max = 0;

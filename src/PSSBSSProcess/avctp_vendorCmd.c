@@ -27,6 +27,8 @@ unsigned int bt_getBE32(unsigned char *p) __asm__("FUN_081ea03e");
 void bt_putBE16(unsigned char *p, unsigned short v) __asm__("FUN_081ea0d2");
 void bt_putBE32(unsigned char *p, unsigned v) __asm__("FUN_081ea0ec");
 int avctp_vendor(struct avctp *c, struct avctp_req *r, unsigned char pdu, unsigned char arg, unsigned char type) __asm__("FUN_0821ff54");
+int a2dp_absvol_register(struct avctp *c, unsigned char label);
+int a2dp_absvol_set(int v);
 
 static __inline__ int avctp_cmdCaps(struct avctp *c, struct avctp_req *q)
 {
@@ -53,6 +55,8 @@ static __inline__ int avctp_cmdCaps(struct avctp *c, struct avctp_req *q)
                     cnt++;
                 }
             }
+            c->rsp.data[n++] = 0x0d;
+            cnt++;
             c->rsp.data[1] = cnt;
             c->rsp.len = n;
         } else {
@@ -448,13 +452,23 @@ static __inline__ int avctp_cmdNotify(struct avctp *c, struct avctp_req *q)
     unsigned short pos;
     unsigned k;
     unsigned char j;
+    int v;
 
     if (q->len != 0) {
         if (q->len == 5) {
             c->rsp.data[0] = q->data[0];
             pos = 1;
             k = c->f388;
-            if (k > 14 || c->used[c->label] != 0) {
+            if (q->data[0] == 0x0d) {
+                v = a2dp_absvol_register(c, c->label);
+                if (v >= 0)
+                    c->rsp.data[pos++] = v;
+                else {
+                    rcode = 10;
+                    err = 2;
+                }
+                c->rsp.len = pos;
+            } else if (k > 14 || c->used[c->label] != 0) {
                 rcode = 10;
                 err = 1;
             } else {
@@ -569,6 +583,18 @@ int avctp_vendorCmd(struct avctp *c, unsigned char ctype)
         break;
     case 0x31:
         ret = avctp_cmdNotify(c, q);
+        break;
+    case 0x50:
+        c->rsp.cont = 0;
+        if (q->len != 1)
+            ret = avctp_vendor(c, &c->rsp, 10, q->len == 0 ? 3 : 2, c->label);
+        else if (a2dp_absvol_set(q->data[0] & 0x7f) < 0)
+            ret = avctp_vendor(c, &c->rsp, 10, 1, c->label);
+        else {
+            c->rsp.data[0] = q->data[0] & 0x7f;
+            c->rsp.len = 1;
+            ret = avctp_vendor(c, &c->rsp, 9, 0, c->label);
+        }
         break;
     case 0x40:
         if (c->rsp.cont != 0) {

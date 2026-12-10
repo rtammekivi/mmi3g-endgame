@@ -29,8 +29,8 @@ extern const unsigned char avrc_tgClass[] __asm__("d_08390ca8");
 extern const unsigned char avrc_ctClass[] __asm__("d_08390cdc");
 extern const unsigned char avrc_protos[] __asm__("d_08390cc8");
 extern const unsigned char avrc_browseGroup[] __asm__("d_08390cc0");
-static const unsigned char avrc_profileDesc[] = { 0x35, 0x08, 0x35, 0x06, 0x19, 0x11, 0x0e, 0x09, 0x01, 0x03 };
-extern const unsigned char avrc_features[] __asm__("d_08390cb0");
+static const unsigned char avrc_profileDesc[] = { 0x35, 0x08, 0x35, 0x06, 0x19, 0x11, 0x0e, 0x09, 0x01, 0x04 };
+static const unsigned char avrc_features[] = { 0x09, 0x00, 0x03 };
 
 void bt_memcpy(void *d, const void *s, int n) __asm__("FUN_081d5c38");
 unsigned char sppch_sdpAdd(struct avrc_rec *r) __asm__("FUN_081fa20c");

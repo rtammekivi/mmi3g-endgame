@@ -42,6 +42,7 @@ struct a2dp_dbg {
     int stk_t;
     int fetch;
     int stale;
+    void *absvol;
 };
 
 static struct a2dp_dbg *a2dp_dbg_get(struct MediaRm_dev *dev)

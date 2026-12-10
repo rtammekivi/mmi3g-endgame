@@ -57,6 +57,7 @@ implements DSISoundListener {
         }
         if (this.isFullAppAvailable("updateVolume")) {
             this.toneFull.menuVolumeHandler.updateVolumeModels(n, s);
+            this.toneFull.btAbsVolume.updateVolume(n, s);
         }
     }
 
@@ -70,6 +71,7 @@ implements DSISoundListener {
         }
         if (this.isFullAppAvailable("updateVolumeRange")) {
             this.toneFull.menuVolumeHandler.setLoweredEntertainmentVolumeLimits(rangeInfo.minRange, rangeInfo.maxRange);
+            this.toneFull.btAbsVolume.updateRange(rangeInfo.minRange, rangeInfo.maxRange);
         }
     }
 

@@ -43,6 +43,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         super.mediaSrc.setDataState(false, true);
         super.modelBank.controlsEnabledChoice.setValue(0);
         super.controlsEnabled = this.isBluetooth();
+        System.setProperty("a2dp.bt", this.isBluetooth() ? "1" : "0");
         this.showTrack(null, null, null);
         if (this.isBluetooth()) {
             this.play();
@@ -83,6 +84,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     public void deactivate() {
         super.logger.main.log(1000000, 131465, super.CONTENT_NAME);
         super.controlsEnabled = false;
+        System.setProperty("a2dp.bt", "0");
         super.source = -1;
         super.sourceDSI = null;
     }

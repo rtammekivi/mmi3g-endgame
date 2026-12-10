@@ -40,3 +40,6 @@
 #: patch FUN_081cad14
 081cd72c src/PSSBSSProcess/openAvrcpDevice.c
 #: patch FUN_081cd72c
+08220100 src/PSSBSSProcess/avctp_vendorCmd.c
+#: patch FUN_08220100
+00000000 src/PSSBSSProcess/a2dp_absvol.c
