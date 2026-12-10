@@ -4040,3 +4040,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   with `mov r9,r7; add r11,r7 ... mov r7,r4; mov r3,r5; mov r7,r9` before the `jsr` is a pinned dividend and
   bound, `register unsigned t __asm__("r7") = idx + step; register unsigned n __asm__("r3") = h->n; idx = t; idx -=
   t / n * n;` with `idx` pinned too (libtools `FUN_00016fdc`).
+- **`rc & ((rc == 5) - 1)` after `rc == 0 || rc == 5` as `tst r0,r0; movt r1; cmp/eq #5,r0; movt r2; or r2,r1; tst r1,r1;
+  bt.s; add #-1,r2; and r2,r10`**: the compare result is one value shared by the test and the mask. Write
+  `z = rc == 0; e = rc == 5; if (z | e) rc = rc & (e - 1);` with `register int e __asm__("r2"); register int z
+  __asm__("r1");` (without the pins combine duplicates `e` into the `add #-1` as a second `movt`; an `__asm__("" :
+  "+r"(e))` barrier stops that too but moves the `mov r0,r10` out of the `bt.s` slot). Tail fields the firmware
+  reloads (`mov.l @(28,r8),r1` before each store and each argument) are plain `h->b->w20 = save;` with no `b` local,
+  except one `IoBuf *b = h->b` shared by the `save = b->w20` load and the first `memcpy` argument (libtools `io_bom_detect`).

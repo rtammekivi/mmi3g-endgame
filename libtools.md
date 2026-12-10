@@ -172,7 +172,7 @@ generated from the firmware file.
 - `FUN_0001dff0` (SML key check, `0x1dff0`) shares `"SML"` (`0x3e9cc`) with `StarRecSML_SetHeaderInformation`: its text is not contiguous with the `sml_hdr` object, so it stays asm until both are one object.
 - Untried (the SCF cluster is down to `FUN_000123c4`, `FUN_00012e2c`, `StarRecSCF_CheckNextLine`, `SetHeaderInformation` and `WriteDataLine`): `FUN_00014f94`,
   `FUN_00015e00`, the BStr and Io readers/writers (`IoRead`, `IoWrite`, `IoLine*`, `IoHeader*`, `FUN_0001ce84`,
-  `FUN_0001a6a0`, `FUN_0001ab94`, `FUN_0001a440`, `FUN_0001a8d4`, `FUN_00018264`), the big SML functions (`Open`, `OpenEx`, `Close`, `CheckNextLine`,
+  `FUN_0001a6a0`, `FUN_0001ab94`, `FUN_0001a440`, `FUN_00018264`), the big SML functions (`Open`, `OpenEx`, `Close`, `CheckNextLine`,
   `GetColumnScripts`, `SetSortedColumns`, `SetColumnScripts`, `SetHeaderInformation`, `Set11HeaderInformation`,
   `GetColumnSubentries*`), UniConv `Init2`, `XToUTF8`, `UTF8ToX`, the Hangul and normalization functions, the Unicode
   data functions (`0x21fa8`-`0x22690`, `Unicode_Data_Compactize`, `Unicode_Data_Load`), the remaining SRC functions (`*_process`, `FUN_00024244`,
@@ -226,7 +226,6 @@ generated from the firmware file.
   - `StarRec_IoHeaderSet` (`0x1c5a0`): ours 109 against 104 in a single status chain; the firmware nests the `a`/`d`/`e` tests, keeps the status in r10 and forms `h + 124` with the field at `+60`.
   - `FUN_000255d0` (SRC create, `0x255d0`): ours 167 against 178; the firmware keeps the partial range-check status in r0 and the final status in r8 (`0x30003` is loaded at entry).
   - `FUN_0001a440` (Io read one character with refill, `0x1a440`): ours 173 against 184; entry register assignment of `h`, `out` and `n` (r10/r11/r8 against r9/r10/r8) and the zero constant register.
-  - `FUN_0001a8d4` (Io byte-order-mark detect, `0x1a8d4`, table `0x7efa4`): ours 181 against 178; `h` and the status take r9/r11 where the firmware has r8/r10. Fourteenth pass: `register IoD *h __asm__("r8")` and `register unsigned rc __asm__("r10")` (k left free; pinning k gives `shld` indexing) bring it to the firmware registers; left is the `rc & ((rc == 5) - 1)` the firmware computes with `movt`/`add #-1`/`and` where ours (every spelling) becomes `cmp/eq #5; bf; mov #0,r10`, and the 16-byte frame (`extra` stored at `@(12,r14)` from the table entry pointer).
   - `FUN_0001a6a0` (Io put one character with newline modes, `0x1a6a0`): ours 241 against 240; entry argument copies and the size switch schedule differ.
   - `FUN_0001ab94` (Io text header writer, `0x1ab94`, strings `#%s V%d.%d`, ` %s`, `;`): ours 267 against 284; the firmware keeps the last-line flag in a stack slot (frame 108 against 104).
   - `StarRec_IoLinePut`, `StarRec_IoLinePutUTF16`, `StarRec_IoLinePutUTF32` (`0x1bc04`, `0x1bd54`, `0x1beac`): ours 165/167/167 against 168/172/170; the firmware loads the zero constant before `mova` and puts `h` in r8 and the output pointer in r10 as ours, the rest of the entry differs in order.
