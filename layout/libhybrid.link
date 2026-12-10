@@ -277,6 +277,7 @@ object vgpathcache .text 00032d58 00032de0
 object vgpathlength .text 00033f3c 00033fd4
 object vgpathinit .text 00034574 000345ac
 object vgcopy .text 00035ae4 00035b18
+object vgrowbytes .text 000371e8 00037200
 object vgstatesetup .text 00037200 0003728c
 object vgfield .text 00037728 0003773c
 object vgtablecreate .text 00037858 0003794c
@@ -302,6 +303,7 @@ object hgjheaprun .text 00040d9c 00040dc0
 object vgheapcall .text 00040ec4 00040ee4
 object hgjpool .text 00041b98 00041cb0
 object vgfill .text 00041cb0 00041d14
+object hgfloatsquare .text 00042074 000420cc
 object hgunittobyte .text 0004229c 000422f8
 object hgfloat .text 00042440 00042490
 object hgtrig .text 00042b24 00042bbc
@@ -313,6 +315,7 @@ object texelrow .text 000448d0 0004499c
 object vgfreeobj .text 00045b58 00045b88
 object vgchainops .text 00045b88 00045c24
 object vgchain .text 00045c24 00045d40
+object vgchainreset .text 00045d40 00045d90
 object objflag .text 0004604c 0004606c
 object vgchaintake .text 0004606c 00046118
 object wordbits .text 00046118 000461e4

@@ -62,6 +62,7 @@ object field_ptr_28 .text 0001602c 00016058
 object export_modes .text 00016058 00016128
 object init_types16 .text 00016128 000162d8
 object reset_limits .text 000162d8 0001632c
+object limits_create .text 0001632c 00016674
 object release_obj6 .text 00016674 00016788
 object field_ptr_84 .text 00017544 00017574
 object mul_rows .text 00019180 0001920c
@@ -113,7 +114,9 @@ object find_peak .text 000253ac 000254ac
 object range_stats .text 000254ac 0002552c
 object max_abs .text 0002552c 00025584
 object smooth1 .text 00025584 00025620
+object smooth2 .text 00025620 000256dc
 object smooth3 .text 000256dc 000257ac
+object smooth4 .text 000257ac 000258b4
 object level_curve .text 000258b4 0002597c
 object level_db .text 0002597c 00025a40
 object db_gain .text 00025a40 00025b30

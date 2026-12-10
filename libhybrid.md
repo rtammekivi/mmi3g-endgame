@@ -174,7 +174,7 @@ generated from the firmware file.
 - The state API from `0x272e0` is C: `vgmatrixmode.c` (current matrix by mode), `vgerror.c` (`vgGetError`), `vgset.c`,
   `vgsetv.c`, `vgget.c`, `vggetv.c`, `vgvectorsize.c` (`vgSet*`, `vgGet*`, `vgGetVectorSize`), `vgparam.c`,
   `vgparamset.c` (`vg(Get|Set)Parameter*`) and `vgmatrix.c`, `vgloadmatrix.c` (`vgLoadIdentity`, `vgLoadMatrix`).
-  `vgchain.c`, `vgfreeobj.c` (`0x45b58`-`0x45d40`) are the path segment chain, `vgrelease.c`, `vgpathfree.c`,
+  `vgchain.c`, `vgchainreset.c`, `vgfreeobj.c` (`0x45b58`-`0x45d90`) are the path segment chain, `vgrelease.c`, `vgpathfree.c`,
   `vgslotnext.c`, `vgchecked.c`, `vgfont.c` and `vgpathcache.c` small queue-side helpers.
   Fifth pass: `vgparamquery.c`, `vgparamstore.c` (parameter dispatch by object kind), `vgdestroypath.c`,
   `vgclearpath.c`, `vgremovecaps.c`, `vgpathinit.c`, `vgpathidentity.c`, `vgpathlength.c`, `vgfinish.c` (the backend
@@ -206,22 +206,23 @@ generated from the firmware file.
   base into `r4` after the `memset` (`mov r9,r4`) and hoists `4`, `-27`, `-23` into `r5`, `r8`, `r0`, with the key's
   address computed ahead of the length test; ours keeps the base in `r9` and hoists into `r4`, `r5`, `r6`. The
   key mix is `(v << 5) | ((unsigned)v >> 27)` on an `int`: an `unsigned` `v` folds to `rotl` chains.
-- The engine's float helpers: `hgunittobyte.c` (`0x4229c`), `hgfloat.c` (`0x42440`, float bits to int), `hgtrig.c`
+- The engine's float helpers: `hgunittobyte.c` (`0x4229c`), `hgfloat.c` (`0x42440`, float bits to int), `hgfloatsquare.c` (`0x42074`: the product `m * m` goes through a `union` of `long long` and two words so the high word is read once, `sts mach,r0`; `m`, the `0x80000000` constant and the result are pinned to `r2`, `r3`, `r0`), `hgtrig.c`
   (`0x42b24`, sin and cos over asm kernels), `hgfloatclean.c` (`0x42ea8`, denormal/NaN and infinity cleaners).
   Parked in asm: `0x42490`, `0x424ec` and `0x42548` (float to int rounding either way, scale by a power of two) and
-  `0x422f8` all compute `(x + x) >> 24` into a temporary and move it into the parameter's register (`mov r1,r4`);
+  `0x422f8` (retried: the result variable and the sign mask are one register, `r = (int)x >> 31; ... r ^= v;`, and pinning the parameter copy to `r2`
+  and the exponent to `r5` gives the original's start `mov r5,r2` but still `mov r4,r5; add r5,r5` without the temporary) all compute `(x + x) >> 24` into a temporary and move it into the parameter's register (`mov r1,r4`);
   ours adds in place. `0x41e54` (float multiply) differs by `sts mach,r7; nop; mov r7,r0` where the original reads
-  `sts mach,r0` and keeps the sign in `r7` (ours `r8`). Also parked: `hgFloatSquare`, `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
+  `sts mach,r0` and keeps the sign in `r7` (ours `r8`). Also parked: `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
   allocation or `sts mach` reads differ), `hgeglConfigMatches`, `hgeglIsBoolean` (alone it ends at 2 mod 4 and shifts the
   next unit), `vguRect`, `vguPolygon`, `vgiUnk371e8`. `vgiLock`, `vgiUnlock` and `vgiGetContext` (`0x24688`-`0x2481c`)
   match mnemonic for mnemonic but four bytes differ. Parked in the fourth pass: `hgeglIsBoolean` (`0x23714`, an object ending at `2 mod 4` before an asm unit moves
 that unit by 2), `0x431d4` (`vgiHolderCreate`: the original tests the call result with `negc`, ours folds the
-`!(p == 0)` into `tst`/`bf`, with an inline helper, a local, a second helper), `0x371e8` (`n * 20 + 0x2000`: the
-original loads `20` into `r0`, ours `r1`), `0x45d40` (`vgiChainListReset`: the second zero store keeps its own
-register in the original, `mov #0,r1` then `mov #0,r2` around a reload of `l->head`; ours shares `r2`), `0x45d90`
+`!(p == 0)` into `tst`/`bf`, with an inline helper, a local, a second helper), `0x45d90`
 (`vgiChainAdd(l, x0, y0, unused, x1, y1)`: the stack arguments `x1`/`y1` are read from their slots at each use,
 ours cache them in `r9`-`r13`; as a by-value struct or through a pointer it does not change), `0x3cc84` (`vgiMapPoint`: the shift gets `r6` and the flag `r3`, the original `r8` and `r0`), `0x4306c` (`hgFloor`
-over the float bits: the original works on one `r0` copy of `x` and compares before masking, ours masks first),
+over the float bits: the original works on one `r0` copy of `x` and compares before masking, ours masks first; retried with the compare
+before the mask, `x + x` kept live by an `__asm__` use so that it is copied (`mov r1,r7`) and a pinned `r0`: the mask goes to `r4` and `~mask & s` to `r2` in
+the original, ours `r1`/`r2`/`r7`),
 `0x281b8` (`vgMultMatrix`: same nine cleaned values as `vgLoadMatrix` but the local `float[9]` changes which of them
 spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, `0x41ab0`, `0x41d14`, `0x42190`, `0x42358`, `vgClear` (`0x28390`), `0x23d04`, most of the engine at `0x25xxx`-`0x3exxx`.
 
@@ -230,7 +231,6 @@ Parked in the fifth pass:
 - `0x2e9b0` (`vgiNormalize`, unit vector as an 8-byte struct): everything matches but the two products, the original
   reads `mul.l r4,r7; sts macl,r2; neg r0,r3; mul.l r5,r7`, ours `sts macl,r3` and the `neg` after the second `mul.l`.
   `0x2ea4c` (same with the exponent passed in a third word): the original keeps the squared length in `r6`, ours `r7`.
-- `0x42074` (float square): the high product is read as `sts mach,r0` and kept there, ours `r7` plus a copy.
   `0x4269c` and `0x42738` (table square roots): the original uses no callee-saved register, ours five.
 - `0x38a24`: matches except the `mov r8,r4` of the second `vgiFloatToFixed` call, which the original puts after the
   `fmov fr12,fr5`. `0x3188c` (quadratic roots): `negc` on the sign test and the square root result reloaded from `fpul`.
@@ -285,7 +285,9 @@ Parked in the sixth pass:
   `if (t == 0 || *t == -1) return 4; if (hgsSend(*t, cmd, &m, n) == 0) return 3; return 0;`. The only difference is
   that the original loads the call address of `0x47570` right after `mov r0,r4`, ahead of the command constant in
   `r5`; ours loads `r5` first. Return types, an unprototyped or variadic declaration, a function pointer, hidden
-  visibility, `-fno-function-cse` and `-O2` did not change it.
+  visibility, `-fno-function-cse` and `-O2` did not change it. Retried (`0x46d8c`, whose draft is exact but for that order): the address pseudo is reloaded right before the call after
+  `r4`..`r7` are set and sched2 puts `r5` first; a pinned `r5` or `r0`, a function pointer local, an `__asm__` laundered address, `fd = *t` in a
+  local, `-fno-schedule-insns`/`-fno-schedule-insns2` and the other `-fno-*` passes leave it.
 - `0x46d3c`, `0x46d50`, `0x46d64`, `0x46d78`: the original saves `pr` and a frame before the `jmp` tail call, ours
   is a plain tail call.
 - `0x46b1c`, `0x46b70` (wrappers of `0x46420` with `q = p + 0x100`, `r = q + 0x200`): the original loads the call
