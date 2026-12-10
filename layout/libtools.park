@@ -251,3 +251,64 @@
 	.long	StarRec_PAL_memset@PLT-(.Lpark39c14+2-(.))
 @word 39cc8
 @half 39ccc 39cf4
+== park/FUN_00027568
+@half 27568 2758c
+	.long	StarRec_PAL_strlen@PLT-(FUN_00027568+20-(.))
+== park/FUN_0002766c
+@half 2766c 27720
+	.long	StarRec_PAL_strncpy@PLT-(FUN_0002766c+86-(.))
+@half 27724 27728
+	.long	StarRec_PAL_fwrite@PLT-(FUN_0002766c+116-(.))
+@half 2772c 2773c
+== park/FUN_0002773c
+@half 2773c 27778
+== park/read_ni1
+@half 27878 2789c
+== park/FUN_0002791c
+@half 2791c 27a7c
+	.long	StarRec_PAL_memcpy@PLT-(FUN_0002791c+270-(.))
+== park/uio_open_buffer
+@half 27d68 27f00
+	.long	closefile@PLT-(uio_open_buffer+170-(.))
+@half 27f04 27f10
+	.long	StarRec_PAL_printf@PLT-(uio_open_buffer+198-(.))
+@half 27f14 27f28
+	.long	closefile@PLT-(uio_open_buffer+324-(.))
+@half 27f2c 27f30
+	.long	StarRec_PAL_printf@PLT-(uio_open_buffer+354-(.))
+@half 27f34 27f38
+== park/uio_open
+@half 27f38 280f4
+	.long	StarRec_PAL_fopen@PLT-(uio_open+132-(.))
+@half 280f8 28104
+	.long	closefile@PLT-(uio_open+208-(.))
+@half 28108 28114
+	.long	StarRec_PAL_printf@PLT-(uio_open+236-(.))
+@half 28118 28124
+	.long	StarRec_PAL_fopen@PLT-(uio_open+308-(.))
+@half 28128 28138
+	.long	StarRec_PAL_printf@PLT-(uio_open+374-(.))
+@half 2813c 28144
+== park/openfile
+@half 2880c 28a08
+	.long	StarRec_PAL_fopen@PLT-(openfile+138-(.))
+@half 28a0c 28a18
+	.long	closefile@PLT-(openfile+210-(.))
+@half 28a1c 28a20
+	.long	read_i4@PLT-(openfile+242-(.))
+@half 28a24 28a28
+	.long	skip_ni4@PLT-(openfile+264-(.))
+	.long	closefile@PLT-(openfile+284-(.))
+@half 28a30 28a40
+	.long	StarRec_PAL_fopen@PLT-(openfile+356-(.))
+@half 28a44 28a50
+	.long	write_i4@PLT-(openfile+426-(.))
+@half 28a54 28a64
+== park/FUN_00029a00
+@half 29a00 29a84
+	.long	internStarRec_PAL_malloc@PLT-(FUN_00029a00+64-(.))
+@half 29a88 29aa0
+== park/FUN_00029aa0
+@half 29aa0 29ad8
+	.long	internStarRec_PAL_free@PLT-(FUN_00029aa0+34-(.))
+@half 29adc 29ae4
