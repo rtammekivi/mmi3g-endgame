@@ -2,68 +2,67 @@
 
 #define PARK(n) void n(void) {}
 
-static const char scf_str[] __attribute__((used)) =
-    "missing column definition\0\0\0"
-    "column %d is not defined at line %d\0"
-    "state violation\0"
-    "column %s is already set\0\0\0\0"
-    "data are not in the specified character set\0"
-    "not enough memory\0\0\0"
-    "column index %d out of valid range (1..%d)\0\0"
-    "column name %s is already used for column %d\0\0\0\0"
-    "column %d (%s) in line %d is already defined to %s at line %d\0\0\0"
-    "format not implemented\0\0"
-    "unable to write data line (%d)\0\0"
-    "unable to convert data for specified character set\0\0"
-    "no access to memory\0"
-    "no org data available\0\0\0"
-    "I'm not able to store the value %s to key %s\0\0\0\0"
-    "invalid IO-Handle\0\0\0"
-    "unable to get open-mode from file\0\0\0"
-    "unable to get character size from file\0\0"
-    "invalid open-mode detected\0\0"
-    "invalid charset (\0\0\0"
-    ") specified\0"
-    "invalid header definition in file found\0"
-    "*\0\0\0\0\0\0\0"
-    "unknown key %s\0\0"
-    "%c%s %s\0"
-    "end of datastream at line %d\0\0\0\0"
-    "error while reading next line (in line %d)\0\0"
-    "%d. character is not in the specified character set in line %d\0\0"
-    "Separator\0\0\0"
-    "0x\0\0"
-    "%s is no valid hex-number in line %d\0\0\0\0"
-    "Column\0\0"
-    "syntaxerror in column %d detected in line %d (character after quotation mark detected)\0\0"
-    "more then %d columns detected in line %d\0\0\0\0"
-    "no data in column %d available in line %d\0\0\0"
-    "invalid escape sequence %c%c detected in column %d ,line %d\0"
-    "illegal character detected after column %d in line %d\0\0\0"
-    "missing closing quotation mark in column %d in line %d\0\0"
-    "only %d columns in line %d detected (expected %d)\0\0\0"
-    "no column-definition found at line %d\0\0\0"
-    "no valid index after column-keyword %s found (in line %d)\0\0\0"
-    "unable to read in write mode\0\0\0\0"
-    "unknown column name %s\0\0"
-    "index %d is out of range (valid range 1-%d)\0"
-    "%c%s 0x%X\0\0\0"
-    "unknown character encoding %s\0\0\0"
-    "unknown character encoding %s (wide)\0\0\0\0"
-    "unable to write the BOM\0"
-    "_\0\0\0"
-    "unable to write header information to data stream\0\0\0"
-    "%s%d\0\0\0\0"
-    "%c%s \0\0\0"
-    "[\0\0\0"
-    "]\0\0\0"
-    "unable to write in read mode\0\0\0\0"
-    "missing data for column %d (%s)\0"
-    "column %d (%s) is not set\0\0\0"
-    "unable to set stream position\0\0\0"
-    "unable to set stream position in write mode";
+static const char s_missing_column_definition[28] __attribute__((used, aligned(4))) = "missing column definition";
+static const char s_column_d_is_not[36] __attribute__((used, aligned(4))) = "column %d is not defined at line %d";
+static const char s_state_violation[16] __attribute__((used, aligned(4))) = "state violation";
+static const char s_column_s_is_already[28] __attribute__((used, aligned(4))) = "column %s is already set";
+static const char s_data_are_not_in[44] __attribute__((used, aligned(4))) = "data are not in the specified character set";
+static const char s_not_enough_memory[20] __attribute__((used, aligned(4))) = "not enough memory";
+static const char s_column_index_d_out[44] __attribute__((used, aligned(4))) = "column index %d out of valid range (1..%d)";
+static const char s_column_name_s_is[48] __attribute__((used, aligned(4))) = "column name %s is already used for column %d";
+static const char s_column_d_s_in[64] __attribute__((used, aligned(4))) = "column %d (%s) in line %d is already defined to %s at line %d";
+static const char s_format_not_implemented[24] __attribute__((used, aligned(4))) = "format not implemented";
+static const char s_unable_to_write_data[32] __attribute__((used, aligned(4))) = "unable to write data line (%d)";
+static const char s_unable_to_convert_data[52] __attribute__((used, aligned(4))) = "unable to convert data for specified character set";
+static const char s_no_access_to_memory[20] __attribute__((used, aligned(4))) = "no access to memory";
+static const char s_no_org_data_available[24] __attribute__((used, aligned(4))) = "no org data available";
+static const char s_i_m_not_able[48] __attribute__((used, aligned(4))) = "I'm not able to store the value %s to key %s";
+static const char s_invalid_io_handle[20] __attribute__((used, aligned(4))) = "invalid IO-Handle";
+static const char s_unable_to_get_open[36] __attribute__((used, aligned(4))) = "unable to get open-mode from file";
+static const char s_unable_to_get_character[40] __attribute__((used, aligned(4))) = "unable to get character size from file";
+static const char s_invalid_open_mode_detected[28] __attribute__((used, aligned(4))) = "invalid open-mode detected";
+static const char s_invalid_charset[20] __attribute__((used, aligned(4))) = "invalid charset (";
+static const char s_specified[12] __attribute__((used, aligned(4))) = ") specified";
+static const char s_invalid_header_definition_in[40] __attribute__((used, aligned(4))) = "invalid header definition in file found";
+static const char s_star[8] __attribute__((used, aligned(4))) = "*";
+static const char s_unknown_key_s[16] __attribute__((used, aligned(4))) = "unknown key %s";
+static const char s_c_s_s[8] __attribute__((used, aligned(4))) = "%c%s %s";
+static const char s_end_of_datastream_at[32] __attribute__((used, aligned(4))) = "end of datastream at line %d";
+static const char s_error_while_reading_next[44] __attribute__((used, aligned(4))) = "error while reading next line (in line %d)";
+static const char s_d_character_is_not[64] __attribute__((used, aligned(4))) = "%d. character is not in the specified character set in line %d";
+static const char s_separator[12] __attribute__((used, aligned(4))) = "Separator";
+static const char s_0x[4] __attribute__((used, aligned(4))) = "0x";
+static const char s_s_is_no_valid[40] __attribute__((used, aligned(4))) = "%s is no valid hex-number in line %d";
+static const char s_column[8] __attribute__((used, aligned(4))) = "Column";
+static const char s_syntaxerror_in_column_d[88] __attribute__((used, aligned(4))) = "syntaxerror in column %d detected in line %d (character after quotation mark detected)";
+static const char s_more_then_d_columns[44] __attribute__((used, aligned(4))) = "more then %d columns detected in line %d";
+static const char s_no_data_in_column[44] __attribute__((used, aligned(4))) = "no data in column %d available in line %d";
+static const char s_invalid_escape_sequence_c[60] __attribute__((used, aligned(4))) = "invalid escape sequence %c%c detected in column %d ,line %d";
+static const char s_illegal_character_detected_after[56] __attribute__((used, aligned(4))) = "illegal character detected after column %d in line %d";
+static const char s_missing_closing_quotation_mark[56] __attribute__((used, aligned(4))) = "missing closing quotation mark in column %d in line %d";
+static const char s_only_d_columns_in[52] __attribute__((used, aligned(4))) = "only %d columns in line %d detected (expected %d)";
+static const char s_no_column_definition_found[40] __attribute__((used, aligned(4))) = "no column-definition found at line %d";
+static const char s_no_valid_index_after[60] __attribute__((used, aligned(4))) = "no valid index after column-keyword %s found (in line %d)";
+static const char s_unable_to_read_in[32] __attribute__((used, aligned(4))) = "unable to read in write mode";
+static const char s_unknown_column_name_s[24] __attribute__((used, aligned(4))) = "unknown column name %s";
+static const char s_index_d_is_out[44] __attribute__((used, aligned(4))) = "index %d is out of range (valid range 1-%d)";
+static const char s_c_s_0x_x[12] __attribute__((used, aligned(4))) = "%c%s 0x%X";
+static const char s_unknown_character_encoding_s[32] __attribute__((used, aligned(4))) = "unknown character encoding %s";
+static const char s_unknown_character_encoding_s2[40] __attribute__((used, aligned(4))) = "unknown character encoding %s (wide)";
+static const char s_unable_to_write_the[24] __attribute__((used, aligned(4))) = "unable to write the BOM";
+static const char s_underscore[4] __attribute__((used, aligned(4))) = "_";
+static const char s_unable_to_write_header[52] __attribute__((used, aligned(4))) = "unable to write header information to data stream";
+static const char s_s_d[8] __attribute__((used, aligned(4))) = "%s%d";
+static const char s_c_s[8] __attribute__((used, aligned(4))) = "%c%s ";
+static const char s_lbracket[4] __attribute__((used, aligned(4))) = "[";
+static const char s_rbracket[4] __attribute__((used, aligned(4))) = "]";
+static const char s_unable_to_write_in[32] __attribute__((used, aligned(4))) = "unable to write in read mode";
+static const char s_missing_data_for_column[32] __attribute__((used, aligned(4))) = "missing data for column %d (%s)";
+static const char s_column_d_s_is[28] __attribute__((used, aligned(4))) = "column %d (%s) is not set";
+static const char s_unable_to_set_stream[32] __attribute__((used, aligned(4))) = "unable to set stream position";
+static const char s_unable_to_set_stream2[44] __attribute__((used, aligned(4))) = "unable to set stream position in write mode";
 
-#define S(o) (scf_str + (o))
+static int FUN_00012958(struct SCF *h, char *out) __attribute__((noinline));
 
 PARK(FUN_000122f0);
 
@@ -75,7 +74,10 @@ PARK(FUN_00012794);
 
 PARK(FUN_0001285c);
 
-PARK(FUN_00012958);
+static int FUN_00012958(struct SCF *h, char *out)
+{
+    return 0;
+}
 
 PARK(FUN_00012ac4);
 
@@ -155,7 +157,19 @@ PARK(StarRecSCF_GetColumnDataByName);
 
 PARK(StarRecSCF_GetColumnDataByIndex);
 
-PARK(StarRecSCF_GetOrgDataLine);
+int StarRecSCF_GetOrgDataLine(struct SCF *h, char *out)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind8 == 1) {
+            rc = FUN_00012958(h, out);
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->msg, s_unable_to_read_in);
+        }
+    }
+    return rc;
+}
 
 PARK(StarRecSCF_GetNextOrgDataLine);
 
@@ -167,7 +181,20 @@ const char *StarRecSCF_GetErrorMessage(struct SCF *h)
     return m;
 }
 
-PARK(StarRecSCF_GetColumnCnt);
+int StarRecSCF_GetColumnCnt(struct SCF *h, int *out)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind28 != 3) {
+            rc = 3;
+            StarRec_PAL_strcpy(h->msg, s_state_violation);
+        } else {
+            rc = 0;
+            *out = h->cols;
+        }
+    }
+    return rc;
+}
 
 int StarRecSCF_GetSeparator(struct SCF *h, char *out)
 {
@@ -192,7 +219,27 @@ int StarRecSCF_GetState(struct SCF *h, int *a, int *b)
     return rc;
 }
 
-PARK(StarRecSCF_GetHeaderInformation);
+int StarRecSCF_GetHeaderInformation(struct SCF *h, int *a, int *b, int *c, int *d, int *e, int *f)
+{
+    int rc = 2;
+    if (h != 0) {
+        if ((unsigned)(h->kind28 - 2) > 1) {
+            rc = 3;
+            StarRec_PAL_strcpy(h->msg, s_state_violation);
+        } else {
+            int t;
+            rc = 0;
+            *a = h->h36;
+            t = h->h48;
+            *b = h->h40;
+            *c = h->h44;
+            *d = t;
+            *e = h->h52;
+            *f = h->h56;
+        }
+    }
+    return rc;
+}
 
 PARK(StarRecSCF_SetHeaderInformation);
 

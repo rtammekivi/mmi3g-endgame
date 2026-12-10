@@ -869,11 +869,6 @@
 	.long StarRec_PAL_sprintf@PLT-(.Lplt141dc+2-(.))
 @half 14228 14230
 	.long StarRec_PAL_strcpy@PLT-(.Lplt14202+2-(.))
-== park/StarRecSCF_GetOrgDataLine
-@half 14234 14268
-.Lplt14268:
-@half 14268 14284
-	.long StarRec_PAL_strcpy@PLT-(.Lplt14268+2-(.))
 == park/StarRecSCF_GetNextOrgDataLine
 @half 14288 142b6
 .Lplt142b6:
@@ -883,22 +878,12 @@
 	.long StarRecSCF_CheckNextLine@PLT-(.Lplt142b6+2-(.))
 @half 142f8 14300
 	.long StarRec_PAL_strcpy@PLT-(.Lplt142d8+2-(.))
-== park/StarRecSCF_GetColumnCnt
-@half 1431c 14346
-.Lplt14346:
-@half 14346 1436c
-	.long StarRec_PAL_strcpy@PLT-(.Lplt14346+2-(.))
 == park/StarRecSCF_SetSeparator
 @half 1438c 143ce
 .Lplt143ce:
 @half 143ce 143f4
 	.long StarRec_PAL_sprintf@PLT-(.Lplt143ce+2-(.))
 @half 143f8 143fc
-== park/StarRecSCF_GetHeaderInformation
-@half 1441c 1444a
-.Lplt1444a:
-@half 1444a 14488
-	.long StarRec_PAL_strcpy@PLT-(.Lplt1444a+2-(.))
 == park/StarRecSCF_SetHeaderInformation
 @half 1448c 144ca
 .Lplt144ca:
