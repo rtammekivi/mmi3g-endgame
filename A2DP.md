@@ -1199,6 +1199,44 @@ started while the phone played; no logs, `copie_scr.sh` did not run):
 - Why the phone's attributes did not arrive on 1099 is not known. `metafetch 1` says the call fails; `metafetch 0`
   followed by `meta load ... n=0` in `iom_dbg.txt` says the phone answered with nothing.
 
+Card 1101 (2026-12-10; 1100 on the car: audio, pause through mute and next work, the AUX placeholder shows; no
+title, next pauses the phone before it changes track, Bluetooth about half as loud as the radio; no logs, the card
+had the FAT dirty mark):
+- Next, read down from the key: `BtKeys.keyReleased` → `nextTrack()` → DSI `skip(0)` → `requestSkip` →
+  `m_player->skip` → `skipOnPlay` → `mmeNext` → `_msgnext` → `iom_send_command(0)` → `MM_WMS_NEXT` → devctl
+  `0x50e` → `MEDIA_COMMAND_NEXT` → `sMediaPlayer_SendCommand` → one `BSS_AVRCP_KEY_FORWARD` `PRESS_RELEASE`. No
+  pause in that chain. The stack sends no key of its own (play status and track events only update `playStatus`
+  and raise status bits), and the control filter's status is local (`flags`, set by its own start/pause/stop), so
+  `a2dp_status_thread` does not react to the phone.
+- A pause key needs devctl `0x50c`, which io-media sends only for speed 0 from MME (`nv_set_speed` → `MmPause`).
+  Not read: the main FSM's skip trigger in MMI3GApplication (asm). Candidate in the HMI: the audio management
+  suspends c20 around the skip, `ConnectionState.pause()` → `audioSuspended` → `pause()`, then `audioResumed` →
+  `play()`.
+- Mute is stock: the mute connection (8) suspends the source's connection, `audioSuspended` pauses, `audioResumed`
+  plays.
+- The main FSM's skip trigger (`FUN_08404140`) calls `skipOnPlay` in PlayRequested, PlayConfirmed and PlayOnHold and
+  the paused variant in PauseRequested and PauseConfirmed; nothing pauses first. On `MME_EVENT_NOWPLAYING_METADATA`
+  (41, now sent on every AVRCP track change) `processMetadataAvailable` calls `doSetAutoPause(autoPlay ^ 1)`, a
+  no-op while auto play is on.
+- 1101 changes no behaviour, it only adds trace. The transport devctls were already logged in `a2dp_dbg.txt`
+  (`50c` pause, `514` stop, `50e` next, with pid, tid and time). `lsd.sh` logs `App.Media.Main=6`, `App.Media.DSI=6`, `App.Media.HMI=5`, `App.Media.Audio=5` and
+  `App.Bluetooth.Main=4` to slog (DSI `skip`, `pause`/`resume`, `[MS-11 ConnState]`, `requestDetailInfo` and
+  `responseDetailInfo`). `pss.cfg` writes the stack's GCF messages to `/tmp/psslog*` (5 files of 600 KB), which
+  the log script copies: every `BSS_AVRCP_SendKeyCmd`, `BSS_AVRCP_GetMediaInfo` with the phone's answer, and the
+  phone's `BSS_AVRCP_TRACK_CHANGED` and `BSS_AVRCP_PLAY_STATUS_CHANGED`. The stock comment warns that GCF tracing
+  costs performance; turn it off again (`MonitoringEnable = 0`) once the title works.
+- Mute then unmute on 1100 paused the phone, and after the second press the sound stayed away until the volume was
+  turned up. In the HMI mute is connection 8 only (`ToneAppBase.toggleOnOffButton`), nothing sets a volume; c20 is
+  paused (`audioSuspended` → `pause()`) and on its restart `AudioManager.startConnection` asks for the fade-in at
+  once (`isReadyToFadeIn`) and `audioResumed` plays. Why the level stays down is in the native audio management,
+  not read. 1101 also logs the four `App.Tone.*` channels (connection 8, `updateVolume`).
+- The phone used on 2026-11-13/14 sent track, play status, position and player setting notifications (old
+  `psslog` files), so it speaks AVRCP 1.3; `BSS_AVRCP_GetMediaInfo` was never called in those runs.
+- Level: phones below AVRCP 1.4 scale the samples by their own media volume before SBC, and nothing between the
+  DSP's SBC decoder and c20 differs from an SD file. Compare `music/Where Is My Mind.mp3` from SD against Bluetooth
+  at the same MMI volume before changing anything. A gain without decoding is possible: +1 on every SBC scale
+  factor is +6 dB (the frame CRC covers them), and it clips a stream that is already at full scale.
+
 Next/previous: the HMI's skip goes to the zone's `CGMmePlaybackImpl::skipOnPlay` (`FUN_083f793c`). With enhanced
 skip enabled (zone config) and play mode LIBRARY it runs `CGMmePlaybackSkipFSM`, which replays the one-row
 Bluetooth session (stop and a new graph: the phone pauses and resumes). Only modes DEVICE/IPOD call

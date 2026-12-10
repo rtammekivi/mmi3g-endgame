@@ -1,6 +1,8 @@
 #!/bin/ksh
 sd=$1
-mount -u $sd
+export PATH=/bin:/usr/bin:/sbin:/usr/sbin:/proc/boot:$PATH
+t=/fs/tmpfs/logcard.txt
+{ date; echo "sd=$sd"; mount -u $sd; echo "mount -u rc=$?"; mount | grep $sd; ls -ld $sd; } >> $t 2>&1
 if [ -f $sd/bin/showScreen ]; then
     $sd/bin/showScreen -t 3 $sd/lib/logs-run.png &
 fi
@@ -9,8 +11,10 @@ while [ -d $sd/logs/$n ]; do
     n=$((n + 1))
 done
 d=$sd/logs/$n
-mkdir -p $d
+mkdir -p $d >> $t 2>&1
+echo "mkdir $d rc=$?" >> $t
 cp /fs/tmpfs/*.txt $d/
+cp /tmp/psslog* $d/
 cat /etc/version/ifs-root-version.txt > $d/version.txt
 date > $d/date.txt
 ls -l /HBpersistence > $d/hbpersistence.txt
