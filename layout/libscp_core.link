@@ -439,6 +439,7 @@ object gcfmsgmgr_abortsyscall .text 00035cdc 00035d8c
 object gcfmsgmgr_abortall .text 00035d8c 00035e14
 object gcfmsgmgr_filllevel .text 00035ed8 00035f38
 object eventmgr_init .text 00035f38 00036018 .rodata 00054dc4 00054ea4
+object eventmgr_deinit .text 00036018 000361d8 .rodata 00054ea4 00055024
 object eventmgr_registerevent .text 00036620 000366e8 .rodata 00055404 000554cc
 object gcfstrarray .text 00036d70 000376b8
 object free_if_empty .text 000376b8 000376f4
