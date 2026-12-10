@@ -395,4 +395,21 @@ Tenth pass: matched vgiTexelRow, vgiPointBisect and hgPatchField. Parked (tried,
 - 0x42f20 (hgFrac, float fractional part): the original tests (x+x)>>24 with signed compares and keeps the exponent in r3; ours differs from the third instruction (cmp/hi against a mask, different register for e), 166 vs 156 lines
 
 - Lessons: add a new object before `@libimg` in the link file (address order); switch callers from the `__asm__("FUN_...")` label to the C name (hidden visibility when `@GOTOFF` is used); a jump-table switch needs five case labels; a clamp `~(pos >> 31) ^ 0xc0000000` matches where a ternary does not; a volatile union stack pair reproduces a 64-bit fetch kept in memory; sub-block pointers as `(char *)p + off` recomputed per use.
-- Still untried: `0x41ed0`, `0x42190`, `0x3ccf0`, `0x386d4`, `0x3a3bc`, `0x3a090`, `0x3b384`, `0x3c6d8`, `0x3df40`, `0x3e42c`, `0x45e48`, `0x31cd4`, `0x241d8`, `0x28390`, `0x46420`.
+- Still untried: `0x41ed0`, `0x3e42c`, `0x28390`, `0x46420`, `0x35d70`, `0x37d00`, `0x35b18`, `0x3ca18`, `0x243f4`, `0x3ac50`, `0x40fac`, `0x7278` and the longer engine functions from `0x3a980` up.
+
+Eleventh pass (sweep; each entry one draft plus at most two shape changes, no match):
+
+- 0x42190 (long long to float bits with exponent: sign, negate through `negc`, clz ladder, shift split on the 31 test): ours folds the 64-bit abs and the sign copy into other registers (`mov r4,r9` first, `or` on a zero pair); a branch on `hi < 0` form is closer but still copies the pair
+- 0x2430c (path coordinate append: allocate segments, size by datatype 0/1/other, copy, cleaner loop for floats, free old, `FUN_0003157e`): the original keeps its seven locals in the frame (16 bytes) with coords in `fr12`; ours promotes them
+- 0x241d8 (`hgeglContextDestroy`): the original has a 20-byte frame with the surface fields held in stack slots and tests `a == native` and `a != 0` as two branches; nested ifs gave 199 against 204 with the frame at 16
+- 0x386d4 (clip rectangles to a bounds box, `0x40324` set, floats of the box): ours 195 against 210; the original spills the running maximum to the frame and uses `r10`/`r11` for the minima
+- 0x432fc (texel fetch with wrap modes `0x1d00`-`0x1d02`, border colour copied to a return buffer, `vgiPixelColor`): 259 against 264, the original builds the border in the frame before loading the constants
+- 0x31cd4 (segment extents through identity matrix and two callees): 191 against 202, the original saves `fr12` for the second argument
+- 0x3ccf0 (rectangle against clip box, `-(x >> 31)` mask): `x & ~((int)x >> 31)` gives the `shll; subc; not` form, but the original keeps seven callee-saved registers and the arguments in `r8`/`r9` ahead of the constants
+- 0x45e48 (line between two fixed-point points with exponents, 0x2eaf0 split, `0x45d90` per piece): 199 against 258, the original zero-initialises three pairs in the frame first
+- 0x3c6d8 (step of the clip walker, matrix products and `0x2e7e4`/`0x2e9b0`): 199 against 228, a 44-byte frame in the original with zeroed pairs
+- 0x3b384 (stroke begin: four `0x2e7e4`/`0x2ea4c` lengths, `0x3b598`, `0x3bdf8`): 247 against 266, the original zero-initialises pair locals
+- 0x3a3bc (clip walker end): 211 against 238, a 24-byte zeroed frame in the original
+- 0x3a090 (clip box update from the 0x14c.. fields, per-point products): 237 against 268, pair temporaries in the original
+- 0x4499c (texel mip fetch loop, hgFrac, float to fixed, `0x43c2c`): 203 against 234, the original keeps the argument pair in the frame
+- 0x3df40 (path coordinates converted to the path's datatype through bias and scale, arrays of 26): 275 against 284 as an if chain; with `count` as fourth and `data` as fifth argument the registers match, only the case ladder differs (the original is `cmp/eq #1; bt; cmp/hs #1; bf; cmp/eq #2`), a `switch` in either case order gives `cmp/gt #1; tst`
