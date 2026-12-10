@@ -3895,3 +3895,26 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `StarRec_LL_*`), while the or-form is `StarRec_DynArray_Get`'s plain `||`: try both; a test through memory
   (`*out != NULL`) never folds. A `mov rX,r3` in the `bt.s` slot of a
   data compare, with r3 the result, is `if (n->data == data) res = n; else ...`, not `res = n` before an `!=` test.
+- **Two callee-saved locals that swap numbers in a function that is otherwise identical**: pin the one that should take
+  the lower number with `register int rc __asm__("r9") = 0;` (libtools `FUN_0001d5a4`: status r9, direction r10;
+  declaration order did not move them). A `switch` with `default:` first against last swaps which case block follows
+  the `braf` table: write the cases in the order the firmware's blocks sit (`0/1`, `3/4`, `default`).
+- **A shared `return i` tail that sits after the error returns**: when the firmware ends with `mov #-1,r0; bra epi`
+  blocks and the `mov r9,r0` of the success return behind them, the success path is a `goto done;` to a label at
+  the end of the function (libtools `uio_open_buffer` and `uio_open`), and an error block reached from two paths
+  (`uio_error = 0x840e`) is written once inside the later path with a `goto` label from the earlier one.
+- **A constant string used on several paths held in a callee-saved register from the entry**: a local
+  `const char *nm = "Buffer";` set at the top (libtools `uio_open_buffer`: r11 loaded before the first test).
+- **A loop counter that shares the register of the later scan index**: write the init loop with the same `i` the later
+  code uses (`for (i = 1; i < 64; i++)`), not a macro-local `j`.
+- **A status that doubles as a flag byte**: one `rc` initialised to the first error (`mov #2,r11` ahead of the entry
+  test) that is also stored as `*p = rc` and tested as `st != 0 || rc != 0`, with one `return rc` at the end, gives the
+  firmware's frame and register set; separate `flag`/`bad`/`st` locals add spills (libtools `StarRecSCF_SetHeaderInformation`).
+- **A `for (i = 0; i < n && rc == 0; i++)` loop where the firmware's entry test is `cmp/hi rZ,rN`** with the zero kept in
+  the status register: the `for` form folds `0 < n` into that compare, an explicit `if (n != 0)` ahead of a `do`-`while`
+  gives `tst` (libtools `FUN_00017270`). An unused fifth word in a four-word local struct reproduces a frame one word
+  larger.
+- **A retry-loop pointer set-up that the firmware recomputes each pass** (`g = &h->g` as the first statement inside
+  the `do`) with `register T *g __asm__("r10")` fixes the r9/r10 order of `h` and `g` when plain declarations give the
+  reverse (libtools `FUN_00029e30`).
+

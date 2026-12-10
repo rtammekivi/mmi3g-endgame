@@ -267,16 +267,6 @@
 == park/FUN_0002791c
 @half 2791c 27a7c
 	.long	StarRec_PAL_memcpy@PLT-(FUN_0002791c+270-(.))
-== park/uio_open_buffer
-@half 27d68 27f00
-	.long	closefile@PLT-(uio_open_buffer+170-(.))
-@half 27f04 27f10
-	.long	StarRec_PAL_printf@PLT-(uio_open_buffer+198-(.))
-@half 27f14 27f28
-	.long	closefile@PLT-(uio_open_buffer+324-(.))
-@half 27f2c 27f30
-	.long	StarRec_PAL_printf@PLT-(uio_open_buffer+354-(.))
-@half 27f34 27f38
 == park/uio_open
 @half 27f38 280f4
 	.long	StarRec_PAL_fopen@PLT-(uio_open+132-(.))

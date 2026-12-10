@@ -583,6 +583,7 @@ object io_mem_get .text 0001d308 0001d364
 object io_mem_close .text 0001d45c 0001d4ac
 object io_pipe .text 0001d4ac 0001d55c
 object io_stub .text 0001d55c 0001d5a4
+object io_pipe_init .text 0001d5a4 0001d69c
 object io_pipe_connect .text 0001d69c 0001d6dc
 object linked_list .text 0001d750 0001ddec
 object sml_wordcount .text 0001de6c 0001df24
@@ -657,7 +658,7 @@ object ident_str2key .text 000263b8 000263f4
 object ident_strerror .text 000266b8 000266dc .rodata 00078d38 00078d50
 object ident_read_b .text 000267b0 000268b4
 object read_cmr_header .text 00027310 00027370 .rodata 00078d70 00078d88
-object uio .text 00027504 00029038 .data 00081df4 00081dfc .rodata 00078dbc 00078dc4 .bss 00092784 00093284
+object uio .text 00027504 00029038 .data 00081df4 00081e00 .rodata 00078dbc 00078e28 .bss 00092784 00093284
 object io_wrap .text 00029038 00029268
 object bitarray .text 00029268 00029400
 object crypto .text 00029400 000294c8 .data 00081e00 00081f00 .bss 00093284 00093384
