@@ -22,7 +22,7 @@ extern int ex_11c34(void *h, void *o) __asm__("FUN_00011c34");
 extern int ex_28b74(void *h, void *o) __asm__("FUN_00028b74");
 extern int ex_c1d0(void *h, void *o) __asm__("FUN_0000c1d0");
 extern int ex_1386c(void *h, void *o, int k) __asm__("FUN_0001386c");
-extern int ex_217d8(void *h, void *o) __asm__("FUN_000217d8");
+extern int export_rate_pair(void *h, void *o);
 extern int ex_2b14c(void *h, void *o) __asm__("FUN_0002b14c");
 extern int ex_1ad68(void *h, void *o) __asm__("FUN_0001ad68");
 extern int ex_2d444(void *h, void *o) __asm__("FUN_0002d444");
@@ -61,7 +61,7 @@ int export_all(Cfg *h, char *o)
             r = export_modes(h, o + 0x438);
     }
     if (r == 0 && h->sf0 != 0)
-        r = ex_217d8(h, o + 0x144);
+        r = export_rate_pair(h, o + 0x144);
     if (r == 0 && h->b[2] != 1)
         r = ex_2b14c(h, o + 0x480);
     if (r == 0 && h->b[5] != 1)
