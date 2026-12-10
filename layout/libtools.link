@@ -577,6 +577,7 @@ object io_pipe .text 0001d4ac 0001d55c
 object io_stub .text 0001d55c 0001d5a4
 object io_pipe_connect .text 0001d69c 0001d6dc
 object linked_list .text 0001d750 0001ddec
+object sml_wordcount .text 0001de6c 0001df24
 object sml_close .text 0001e3e0 0001e46c
 object sml_wrap .text 0001e6d8 0001e9a0
 object sml_cols .text 0001e9d8 0001eac0
@@ -654,6 +655,7 @@ object avn_scale_fact .text 00029838 000298dc
 object avn_deinit .text 00029984 00029a00
 object cc_ring .text 00029a00 00029c08 .rodata 00078e88 00078ea4 .data 00081f00 00081f04 .bss 00093384 0009339c
 object cc_sel_value .text 0002a7e0 0002a800
+object codec_hex .text 0002e008 0002e198 .rodata 00079710 00079724
 object codec_none_decode .text 0002e210 0002e268
 object strcodec_deinit .text 0002e268 0002e2ac
 object strcodec_mgr .text 0002e404 0002e4cc
