@@ -314,6 +314,7 @@ object cdispatcher_send .text 000142b4 000143a4 .rodata 00043010 00043098
 object cdispatcher_listen .text 00014730 000148a4 .rodata 000431e0 0004326c
 object cdispatcher_predeinit .text 0001497c 00014a20 .rodata 00043330 000433ac
 object cdispatcher .text 0001516c 000152c8
+object cdispatcher_deinit .text 000152c8 000153b0 .rodata 000437dc 00043868
 object cdc_throwmsg .text 000153b0 00015440
 object gcfmem .text 00015440 00015a10
 object gcfdecollator .text 00015a10 0001603c
