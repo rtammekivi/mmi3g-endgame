@@ -280,11 +280,10 @@ int displaySplashScreen(const char *file)
 
 int stopSplashScreen(void)
 {
-    int cids[2];
+    int cids[1];
     int ret = -1;
 
     cids[0] = 16;
-    cids[1] = 19;
 
     if (lmgrHMIConnect() != LMGR_OK)
     {
@@ -292,7 +291,7 @@ int stopSplashScreen(void)
         return -1;
     }
 
-    if (lmgrShowDisplayables(cids, 2, 0) != LMGR_OK)
+    if (lmgrShowDisplayables(cids, 1, 0) != LMGR_OK)
     {
         puts("An error occured while talking to the layer manager.");
         ret = 1;

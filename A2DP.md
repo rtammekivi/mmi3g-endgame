@@ -49,10 +49,19 @@ screen at all means the script did not run; blue and nothing after it means a co
 The original `showScreen` leaves the display broken until the MMI restarts: it shows the layer list `{40, 16, 19}`
 (its own displayable, the HMI, the map) over whatever the HMI had, and its stop unregisters 40 and then asks for
 the same list again. The layer manager has no call that reads the current list, and the HMI sends its own only on
-a context switch. On `a2dp` the stop shows `{16, 19}` first and unregisters 40 after it, so `showScreen` differs
-from the original here (`showScreen.differs`). Not known: what the layer manager did with the unregistered id, and
-whether another context (camera, video) would need its own list. `-t` and this stop have not run on the car; if the
-display does not come back, restart the MMI (SETUP + control knob + top-right soft key).
+a context switch. On `a2dp` the stop shows `{16}` (the HMI layer alone, display context 0) and unregisters 40 after it, so
+`showScreen` differs from the original here (`showScreen.differs`). Car, 2026-12-10, with `{16, 19}`: on a menu
+screen the map layer came up behind the HMI and stayed frozen until the reversing camera made the HMI switch
+context and send its own list. `{16}` is right for every context without a second layer; on the map, camera or
+video screens that layer stays away until the next context switch. `-t` works on the car.
+
+A card whose FAT is marked dirty is read-only on the unit: on 2026-12-10 the script ran (blue, then red) and wrote
+nothing, no `logs` folder, and the SD source was greyed out with an MP3 on the card. The laptop's kernel had logged
+"Volume was not properly unmounted" on every mount, and Linux never clears that mark by itself. Check and repair
+before the card goes to the car: `busctl call org.freedesktop.UDisks2
+/org/freedesktop/UDisks2/block_devices/mmcblk0p1 org.freedesktop.UDisks2.Filesystem Check 'a{sv}' 0` answers
+`b true` on a clean volume; `Repair` with the same arguments clears the mark. That the mark was the cause is not
+confirmed on the car yet.
 Each insert copies `/fs/tmpfs/*.txt`,
 `sloginfo`, `pidin`, the version and an `ls` of `/HBpersistence` into `logs/<n>/` on the card, `done.txt` last. For
 USB it adds `usb.txt` (`usb -vvv`: every device the USB stack enumerated), `usb_mounts.txt` (the `/dev` nodes of the
