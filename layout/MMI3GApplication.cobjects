@@ -2203,3 +2203,9 @@ split src/MMI3GApplication/leaf/hand2/h2_v.cc
 split src/MMI3GApplication/leaf/hand2/h2_w.cc
 split src/MMI3GApplication/leaf/hand2/h2_x.cc
 split src/MMI3GApplication/gcf/CGcfMessage.cc
+split src/MMI3GApplication/gcf/CGcfApiBase.cc
+split src/MMI3GApplication/gcf/CGScpApi.cc
+split src/MMI3GApplication/gcf/CGScpApiDispatch.cc
+split src/MMI3GApplication/bt/CSGTelephonyDevice.cc
+split src/MMI3GApplication/bt/CSGTelephonyDeviceFactory.cc
+split src/MMI3GApplication/gcf/CGcfMaps.cc

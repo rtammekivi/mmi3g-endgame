@@ -1507,3 +1507,30 @@ Parked:
 - Matched (about 480, `leaf/hand2/h2_a`..`h2_x`): clusters of near-miss functions from the high range grouped by normalized lift text, one hand-written C template per cluster, bulk-checked.
 - Parked: families whose only difference is `bt` against `bt.s` delay-slot filling (reorg liveness at the branch target); the 70-halfword `FUN_09213614`/`FUN_090001a0` family (two-arg `FUN_0809e120` and three-arg `FUN_0809b69c` calls through r8/r9 with frame pointer) was not written.
 - Overlap: functions may also be defined by the ns3 and hand branches; drop duplicates at merge.
+
+## GCF API clients (`gcf/`, `bt/CSGTelephonyDevice*.cc`)
+
+- The PSS clients (`CSGTelDev*Api`, `CSGBluetoothApi`) derive from `CGcfApiBase` (0x8f71b3c-0x8f73b94, vtable
+  0x9931fcc) and share one `CGScpApi` (0x8f70834-0x8f70d9c) per container; `CSGTelephonyDevice` (0x849dde4-0x849e300)
+  holds the SCP connection to `/dev/scp_pss` and the seven TelDev clients, created by the `TelDeviceThread` factories
+  0x804f534/0x804f5a8. `CGcfMessage` (0x8f71128-0x8f71b20) wraps a `GCFStruct` for every `HandleEvnt_*`/`Call_*`.
+  `CGScpApi` is GCC 3.3 for its two pointer-to-member loops (`gcf/CGScpApiDispatch.cc`) and 3.4 otherwise: 3.4 folds
+  the member pointer's virtual bit test into `xor #1; and #1` where the firmware has `and #1; tst; bt.s`.
+- Shapes: `int a = p == 0; int b = q == 0; if (a | b) goto bad; if (r == 0) { bad: return 0; }` gives `movt/movt/or/tst`
+  with the third test after it; `int failed = !f() || !g(tmp) || !h(); if (failed)` keeps an `int` flag where the `||`
+  inside the `if` makes a `bool` with `extu.b`. A temporary in an `if` condition holds its stack slot through the whole
+  statement (`if ((failed = CHBString(x) == m_name || ...)) ... else switch`); as a separate statement it is freed and
+  the next block-local is carved from it. `((n + 1) << 1) + strlen(s)` keeps the add before the shift (`* 2` folds into
+  `n * 2 + 2`). Two `new`s through one address register are the global `operator new` with `-fcheck-new`, not class
+  `operator new`s. Raw `.rodata` words with no label (member-pointer constants 0x9932078, 0x9931fc8) can be named
+  `d_...`: linkasm labels what the C objects need.
+- Parked: `08f735c8` (`executeCall`, 4 halfwords: the `switch (m_state)` index sits in r6 in the firmware, r2 in ours;
+  tried a local, a condition declaration, `unsigned`, a pointer, the inverted `if` and a `bool` flag), `08f73b20`
+  (`CGcfApiCallback::invoke`: 3.4 gives the `xor` test, 3.3 adds the delta before the `jsr`), `0849e08c`
+  (`CSGTelephonyDevice` constructor, 11 halfwords: the firmware calls the name getter 0x804d424 before computing
+  `&m_name`), `0849dde4 0849deb4` (its D1/D0, 4 halfwords: the reader-thread table store has the table in r0 and the
+  index in r2, ours the other way round; pointer, reversed and `unsigned` indexes tried).
+- The handler and pending-call maps are `CHBSortedList` instances (`gcf/CGcfMaps.cc`, the template of
+  `bt/CBTSortedList.cc`). Untried: their list destructors, element assigns and `remove` (`08f71edc 08f71f74 08f72b20
+  08f730ec 08f7312c`), `Ctemicscpapi` (0x89eab48-0x89ec7e0, the SAC
+  transport: reader thread, `executeSSSCall`, `executeSACReading`), the `CSGTelDevVCardApi` trace initializer `084a0604`.
