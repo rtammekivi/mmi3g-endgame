@@ -137,6 +137,7 @@ object field_ptr_21c .text 0002b408 0002b438
 object adapt_params .text 0002b438 0002b520
 object release_obj7 .text 0002bd50 0002be48
 object nearest .text 0002be48 0002bec8
+object init_types_multi .text 0002d174 0002d444
 object release_obj13 .text 0002d540 0002d66c
 object reset_filter .text 0002d66c 0002d714
 object field_ptr_2c .text 0002e4b4 0002e4e0
