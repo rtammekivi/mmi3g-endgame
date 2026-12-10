@@ -543,6 +543,7 @@ object bstr_read .text 00019a70 00019bd8
 object bstr_overhead .text 0001a178 0001a1a4
 object io_fmt .text 0001a880 0001a8d4
 object io_buf .text 0001ae9c 0001aef4
+object io_tell .text 0001c0ec 0001c134
 object io_fmt_endian .text 0001c7c4 0001c810
 object io_fmt_csize .text 0001c898 0001c8e4
 object io_basic .text 0001ca80 0001cb68
@@ -551,6 +552,7 @@ object io_seek .text 0001ccc0 0001ce84
 object io_fileinit .text 0001d094 0001d194
 object io_mem .text 0001d194 0001d2ac
 object io_mem_get .text 0001d308 0001d364
+object io_mem_close .text 0001d45c 0001d4ac
 object io_pipe .text 0001d4ac 0001d55c
 object io_stub .text 0001d55c 0001d5a4
 object io_pipe_connect .text 0001d69c 0001d6dc
