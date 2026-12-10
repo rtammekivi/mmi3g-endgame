@@ -534,7 +534,9 @@ object tef_get33 .text 00016c00 00016c38
 object tef_set33 .text 00016cb0 00016ce8
 object tef_set33_data2 .text 00016ce8 00016d28
 object ptr_value .text 00017184 000171bc
+object free_buf_a .text 00017548 00017588
 object ptr_value_b .text 00017588 000175c0
+object free_buf_b .text 00017950 00017990
 object bstr_version .text 00019690 000196c0
 object bstr_length .text 00019724 00019760
 object bstr_eob .text 00019898 00019940
