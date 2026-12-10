@@ -298,6 +298,7 @@ object configsvc_setvalue .text 00010e28 00010f90 .rodata 0004101c 00041120
 object configsvc_deletekeycb .text 00011524 0001165c .rodata 00041620 00041710
 object configsvc_freekeycb .text 0001165c 00011794 .rodata 00041710 000417f4
 object configsvc_deinit .text 00011904 00011988 .rodata 000418c8 000418f8
+object cdchannel_thread .text 000119d4 00011b0c .rodata 000418f8 00041a28
 object cdchannel_setcb .text 00011b0c 00011b44
 object cdchannel_run .text 00011b44 00011c20 .rodata 00041a28 00041a88
 object cdchannel_sendmsg .text 00011c20 00011c94 .rodata 00041a88 00041ab8
