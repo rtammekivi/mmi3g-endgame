@@ -556,6 +556,8 @@ object bstr_setpos .text 00019940 000199d8
 object bstr_read .text 00019a70 00019bd8
 object bstr_arrayinfo .text 00019bd8 00019c98
 object bstr_readint8array .text 00019c98 00019d58
+object bstr_readint16array .text 00019d58 00019e30
+object bstr_readint32array .text 00019e30 00019f08
 object bstr_ptr8 .text 00019f08 00019fd0
 object bstr_ptr16 .text 00019fd0 0001a0a8
 object bstr_ptr32 .text 0001a0a8 0001a178
