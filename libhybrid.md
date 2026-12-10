@@ -206,12 +206,12 @@ generated from the firmware file.
   base into `r4` after the `memset` (`mov r9,r4`) and hoists `4`, `-27`, `-23` into `r5`, `r8`, `r0`, with the key's
   address computed ahead of the length test; ours keeps the base in `r9` and hoists into `r4`, `r5`, `r6`. The
   key mix is `(v << 5) | ((unsigned)v >> 27)` on an `int`: an `unsigned` `v` folds to `rotl` chains.
-- The engine's float helpers: `hgunittobyte.c` (`0x4229c`), `hgfloat.c` (`0x42440`, float bits to int), `hgtrig.c`
+- The engine's float helpers: `hgunittobyte.c` (`0x4229c`), `hgfloat.c` (`0x42440`, float bits to int), `hgfloatsquare.c` (`0x42074`: the product `m * m` goes through a `union` of `long long` and two words so the high word is read once, `sts mach,r0`; `m`, the `0x80000000` constant and the result are pinned to `r2`, `r3`, `r0`), `hgtrig.c`
   (`0x42b24`, sin and cos over asm kernels), `hgfloatclean.c` (`0x42ea8`, denormal/NaN and infinity cleaners).
   Parked in asm: `0x42490`, `0x424ec` and `0x42548` (float to int rounding either way, scale by a power of two) and
   `0x422f8` all compute `(x + x) >> 24` into a temporary and move it into the parameter's register (`mov r1,r4`);
   ours adds in place. `0x41e54` (float multiply) differs by `sts mach,r7; nop; mov r7,r0` where the original reads
-  `sts mach,r0` and keeps the sign in `r7` (ours `r8`). Also parked: `hgFloatSquare`, `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
+  `sts mach,r0` and keeps the sign in `r7` (ours `r8`). Also parked: `hgFixedToBits`, `hgFontName`, `hgHeapInit`, `hgHeapFind`, `hgSetBits` (register
   allocation or `sts mach` reads differ), `hgeglConfigMatches`, `hgeglIsBoolean` (alone it ends at 2 mod 4 and shifts the
   next unit), `vguRect`, `vguPolygon`, `vgiUnk371e8`. `vgiLock`, `vgiUnlock` and `vgiGetContext` (`0x24688`-`0x2481c`)
   match mnemonic for mnemonic but four bytes differ. Parked in the fourth pass: `hgeglIsBoolean` (`0x23714`, an object ending at `2 mod 4` before an asm unit moves
@@ -228,7 +228,6 @@ Parked in the fifth pass:
 - `0x2e9b0` (`vgiNormalize`, unit vector as an 8-byte struct): everything matches but the two products, the original
   reads `mul.l r4,r7; sts macl,r2; neg r0,r3; mul.l r5,r7`, ours `sts macl,r3` and the `neg` after the second `mul.l`.
   `0x2ea4c` (same with the exponent passed in a third word): the original keeps the squared length in `r6`, ours `r7`.
-- `0x42074` (float square): the high product is read as `sts mach,r0` and kept there, ours `r7` plus a copy.
   `0x4269c` and `0x42738` (table square roots): the original uses no callee-saved register, ours five.
 - `0x38a24`: matches except the `mov r8,r4` of the second `vgiFloatToFixed` call, which the original puts after the
   `fmov fr12,fr5`. `0x3188c` (quadratic roots): `negc` on the sign test and the square root result reloaded from `fpul`.
