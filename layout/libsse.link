@@ -100,6 +100,7 @@ object numeric .text 00020bb4 00020c5c
 object hex_parse .text 00020c5c 00020d0c
 object index_get .text 0002153c 00021580
 object format_list .text 00021638 000217d8 .rodata 0003ce78 0003ce7c
+object export_rate_pair .text 000217d8 00021958
 object release_obj14 .text 00021bec 00021d18
 object reset_gains .text 00021d18 00021e04
 object get_field_ptr2 .text 00023a90 00023afc
@@ -112,6 +113,7 @@ object find_peak .text 000253ac 000254ac
 object range_stats .text 000254ac 0002552c
 object level_curve .text 000258b4 0002597c
 object level_db .text 0002597c 00025a40
+object db_gain .text 00025a40 00025b30
 object float_round .text 00025b30 00025c24
 object release_obj .text 00025ca8 00025d10
 object deref_call .text 00025d10 00025d40
@@ -135,6 +137,7 @@ object field_ptr_9c .text 00028b44 00028b74
 object release_slots .text 00028f34 00028fdc
 object clamp_adapt .text 00028fdc 0002907c
 object init_adapt .text 0002907c 00029140
+object set_level_pair .text 0002a098 0002a170
 object field_ptr_190 .text 0002a170 0002a1a0
 object export_shorts .text 0002a1a0 0002a294
 object init_types14 .text 0002a294 0002a420
