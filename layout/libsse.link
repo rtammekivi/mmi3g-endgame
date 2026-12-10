@@ -24,6 +24,7 @@ object create_ctx .text 000018b8 000019ac .rodata 0003320c 00033238
 object create .text 000019ac 00001a14
 object frameinfo .text 0000232c 00002474
 object in_range3 .text 00002a80 00002a98
+object get_data .text 00005674 00005770 .rodata 00033588 0003358c
 object copy_bufs .text 0000ad78 0000ae54
 object field_ptr_218 .text 0000f904 0000f934
 object export_state .text 000110d4 00011150
