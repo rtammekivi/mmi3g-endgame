@@ -343,6 +343,7 @@ object sssmonitor_dispatch .text 0001f7c0 0001f8c0
 object sssmonitor_write .text 0001f8c0 0001f91c
 object sssmonitor_deinit .text 0001f91c 0001fa5c
 object msgqueue .text 0001fdd8 00020380
+object sam_stopinternal .text 00020d40 00020e70 .rodata 00048638 00048678
 object sam_restart .text 00020e70 00020f10 .rodata 00048678 000486ac
 object sam_init .text 00020f10 00020ff0
 object sam_run .text 00020ff0 0002104c
@@ -364,6 +365,7 @@ object hash_name16 .text 00023144 00023174
 object dynstring_namefmt .text 00023174 00023208 .rodata 000486dc 000486ec
 object tracer_deinit .text 00023208 000232c0
 object tracer_gettraceobject .text 00023bd8 00023ca8
+object tracer_deletetraceobject .text 00023e70 00023f84
 object tracer_save .text 00024680 00024778 .rodata 000486f4 00048720
 object tracer_gettraceobjects .text 00024778 0002488c
 object index_next .text 00024ad0 00024b04
