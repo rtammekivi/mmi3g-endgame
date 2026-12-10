@@ -15,7 +15,9 @@ generated from the firmware file.
   -ffunction-sections` (context's zero `hwgFontMode` is in `.data`): the engine
   objects keep their own copies of `"Null array"` and the like, so no string is merged across objects. `0x46bbc` to
   the end is a separately
-  built non-PIC object (filled delay slots, text relocations), not yet looked at.
+  built non-PIC object (filled delay slots, text relocations): a resource-manager client keeping its connection in
+  pthread-specific data (`hgsfree.c`, `hgsconnect.c`, `hgsfd.c`). Those objects carry `cflags <object> -Os
+  -fdelayed-branch` in the link description; `-O2` gives 32-byte function alignment, `-Os` the original's 4.
 - `jni.c` (`0x758c`-`0xc31c`, `.rodata` `0x47960`-`0x4797c`) is the JNI glue in one unit: the a2dg and hwg
   wrappers, the array and string accessors the core calls through the descriptors, and the `commons` natives.
   Wrappers are `if (h == -1) return 0;` (`||` for two handles), `ctx = *(void **)h`, the `HGJArray`/`HGJString`
@@ -219,8 +221,7 @@ register in the original, `mov #0,r1` then `mov #0,r2` around a reload of `l->he
 ours cache them in `r9`-`r13`; as a by-value struct or through a pointer it does not change), `0x3cc84` (`vgiMapPoint`: the shift gets `r6` and the flag `r3`, the original `r8` and `r0`), `0x4306c` (`hgFloor`
 over the float bits: the original works on one `r0` copy of `x` and compares before masking, ours masks first),
 `0x281b8` (`vgMultMatrix`: same nine cleaned values as `vgLoadMatrix` but the local `float[9]` changes which of them
-spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, `0x41ab0`, `0x41d14`, `0x42190`, `0x42358`, `vgClear` (`0x28390`), `0x23d04`, the non-PIC
-tail from `0x46bbc` (needs its own compile flags) and most of the engine at `0x25xxx`-`0x3exxx`.
+spill and which stay in `r10`, `r9`, `r8`). Not tried: `0x3f8f0`, `0x41268`, `0x41ab0`, `0x41d14`, `0x42190`, `0x42358`, `vgClear` (`0x28390`), `0x23d04`, most of the engine at `0x25xxx`-`0x3exxx`.
 
 Parked in the fifth pass:
 
@@ -271,3 +272,23 @@ Facts from the fifth pass:
   (`vgiPaintInit`: `c = p->color; z = 0;`); `unsigned k = 0x1b00` as a variable keeps `cmp/hs` against one register.
 - Large frames of the EGL binders are one `int buf[N]` with `buf + 24` style pointers at each use.
 
+Parked in the sixth pass:
+
+- 0x429ec (float times 1/ln2 fixed, hand-expanded 64-bit shift): structure matches in the first try but the original keeps the product halves in r1/r9 and the mantissa in r7, saves r8 unused, exponent in r3; ours r2/r3/r4/r5/r6/r7 differently allocated (76 vs 80 insns)
+- 0x2e7e4 (normalize two ints to a shared exponent, 12-byte struct returned through r2): leading-zero ladder is `if (v <= N) n += k; else v >>= k;` and matches; the original has a 24-byte frame with the shifted pair stored at 12/16 and the exponent at 8 and then copied out (x computed after y, x in r8), ours keeps 12 bytes and x/y in r8/r9; `ax`/`ay` locals, a pair struct and an inline pair-shift helper did not change it
+- 0x42a8c (int to float bits): the abs, count-leading-zeros ladder (`if (v <= N) n += k; else v >>= k;`) and shifts all match; the original keeps the absolute value in r7 and the argument's r4 untouched (`mov r1,r2; xor r4,r2; mov r2,r7; sub r1,r7`), ours folds it into r4 (an inline abs helper, an `x ^ s` temporary and the expression written twice give the same)
+- 0x420cc (float from mantissa and exponent, clamps to 0x7f7fffff and 0): everything matches in the second round except the position of one move: the original copies the mantissa (`mov r4,r3`) ahead of `cmp/pz r2; neg r2,r1`, ours after the `neg`; the `if (sh < 0) m = a << -sh; else m = a >> sh;` form, a ternary, `m = a` first and the reverse order do not change it or are worse; the clamp mask is `int pos = e > 0; r & -pos` and the abs is `t = s ^ x; a = t - s`
+- The tail command family (`0x46d8c`, `0x46e04`, `0x46ed0`, `0x46f20`, `0x46f84`, `0x46ffc`, `0x4704c`, `0x4709c`,
+  `0x470ec`, `0x4715c`, `0x471d0`, `0x47240`, `0x472b0`, `0x47358`, `0x473c8`, `0x47418`, `0x47484`): shape is
+  `if (t == 0 || *t == -1) return 4; if (hgsSend(*t, cmd, &m, n) == 0) return 3; return 0;`. The only difference is
+  that the original loads the call address of `0x47570` right after `mov r0,r4`, ahead of the command constant in
+  `r5`; ours loads `r5` first. Return types, an unprototyped or variadic declaration, a function pointer, hidden
+  visibility, `-fno-function-cse` and `-O2` did not change it.
+- `0x46d3c`, `0x46d50`, `0x46d64`, `0x46d78`: the original saves `pr` and a frame before the `jmp` tail call, ours
+  is a plain tail call.
+- `0x46b1c`, `0x46b70` (wrappers of `0x46420` with `q = p + 0x100`, `r = q + 0x200`): the original loads the call
+  address into `r2` and copies `q` to `r0`; ours uses `r1` and holds `q` and `r` in other registers.
+- `0x47644`, `0x476e0`, `0x47768`, `0x47804` (devctl): the original loads the call address before the stack push
+  and puts the failure exit at the end with its own store (`cmp/hi` for the length test in `0x47768`); ours
+  crossjumps the store and orders the pool loads differently. `0x47804` is closest.
+- Not tried: `0x47570` (send with timeout, 64-bit time math), `0x30ab4`, `0x3e334` (float), `0x241d8` (540 bytes).

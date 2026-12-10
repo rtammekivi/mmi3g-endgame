@@ -227,10 +227,14 @@ object hgeglbindvg .text 00023f74 0002404c
 object hgeglpost .text 0002404c 00024124
 object hgegl2 .text 00024124 000241d8
 object hgegltable .text 00024370 000243f4
+object hgegldisplay .text 00024908 000249a4
 object hgeglcaveat .text 000249a4 000249e2
 object hgeglconformant .text 000249e2 000249fc
 object hgeglsort .text 00024cfc 00024d80
 object hgeglplat .text 00024d80 000253fc
+object vgimageparam .text 00026a14 00026b08
+object vgpathparam .text 00026b08 00026ca8
+object vgpaintparam .text 00026ca8 00027054
 object vgparamquery .text 00027054 00027188
 object vgparamstore .text 00027188 000272e0
 object vgmatrixmode .text 000272e0 00027328
@@ -296,6 +300,7 @@ object hgfloat .text 00042440 00042490
 object hgtrig .text 00042b24 00042bbc
 object hgfloatclean .text 00042ea8 00042f20
 object vgfont .text 0004323c 00043290
+object vgpixelcolor .text 00043290 000432fc
 object vgfreeobj .text 00045b58 00045b88
 object vgchainops .text 00045b88 00045c24
 object vgchain .text 00045c24 00045d40
@@ -303,5 +308,11 @@ object objflag .text 0004604c 0004606c
 object wordbits .text 00046118 000461e4
 object pairfind .text 000462d0 00046304
 object @libimg .text 00046bbc 00046bbc
+object hgsfree .text 00046bbc 00046bf0
+object hgsconnect .text 00046bf0 00046d3c
+object hgsfd .text 000474ec 00047570
 textalign 2
 gotwalk single
+cflags hgsfree -Os -fdelayed-branch
+cflags hgsconnect -Os -fdelayed-branch
+cflags hgsfd -Os -fdelayed-branch
