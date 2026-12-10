@@ -96,8 +96,8 @@ generated from the firmware file.
   `mov r0,r8` unless it is assigned after the first field store (`mqueue_create.c`).
 - A `strlen` that the original calls once is a `len` local used for the test and the allocation size
   (`Tracer_GetTraceObjects`).
-- A string used by a function in another object (`"CLOSE_CONNECTION"`, in `queue_sendclose.c`'s span) is declared there as a
-  hidden `const char closeConnection[]` and `extern`ed in the user; a `d_<addr>` alias only works for symbols in an asm unit.
+- A string used by a function in another object is declared there as a
+  hidden `const char name[]` and `extern`ed in the user; a `d_<addr>` alias only works for symbols in an asm unit.
 - A first guard `tst r4,r4` whose `mov r4,r8` the original places after `mov #0,r9` is `__asm__ ("" : "+r" (ret));` before
   the guards (`iscore_cbcheckabrt.c`).
 - `d` kept in `r4` and copied in the state test's slot: see `CDChannel_Run`; the same shape for `CDChannel_Stop` and the
@@ -366,7 +366,6 @@ Parked drafts (instruction count ours/original, main difference):
 
 - `SysCallMgr_RecvResp` (0x34e28): 161/164; original keeps mgr/resp/ret in r9/r10/r11 with the slot in r8 and separate epilogue paths, ours mgr r8, ret r10.
 - `SysCallMgr_Init` (0x34b20): 358/363; original spills both the `a4` and `startId` arguments to the frame and shares a zero register for the slot-init stores.
-- `FUN_000399ac` (0x399ac, queue pair open with `_READ_`/`_WRITE_`): 163/162; original keeps `ret = 4` in r10, ours puts ret in r11 and the pool base in r10.
 - `ISSpm_Init` (0x33068), `ISPrompter_Init` (0x33958), `ISRecognizer_Init` (0x34668): 202/203; original keeps `out` spilled to the frame and `ret` in r10, ours ret in r11/r13.
 - `ISCommon_Init` (0x31f58): 199/199, 23 diff blocks, same ret register.
 - `FUN_00032da8` (0x32da8, `sISSpm_CbGetVersionInfo`), `FUN_00033698` (0x33698, prompter `CbCheckOtd`), `FUN_000343a8` (0x343a8, recognizer `CbCheckDsr`, its NeedVerStr text says `sISSpm_CbGetVersionInfo`), `FUN_000324e4` (0x324e4, `sISGcfGdm_CbGetDlgVerInfo`), `FUN_00031c90` (0x31c90, `sISCommon_CbCommon`, decrements the pending count): 256/256 (259/259), 9 diff blocks; original stores `r4` to r8 after the r14 push and keeps `pair` in r1 with `pair->text` loaded first, ours reloads through r2 (a `pair` local or `cur->val` spelled out gives 258 insns).

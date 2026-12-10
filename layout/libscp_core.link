@@ -476,7 +476,7 @@ object speechsvc_close .text 00038fec 000390f4
 object ptrdist .text 000390c8 000390f4
 object mqueue_create .text 000390f4 000391d8
 object decimal_parse .text 000392fc 000393c8
-object queue_sendclose .text 000398f0 000399ac .rodata 00055bb8 00055bcc
+object queue_pair .text 000398f0 00039b48 .rodata 00055ba8 00055bcc
 object stub_ret0 .text 00039b48 00039b58
 object mqueue_close .text 00039b58 00039cd8
 object mqueue_receive .text 0003a098 0003a17c
