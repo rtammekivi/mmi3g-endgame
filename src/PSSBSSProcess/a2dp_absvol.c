@@ -1,23 +1,15 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse */
-#include <errno.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <pthread.h>
-#include <sys/iofunc.h>
-#include <sys/dispatch.h>
+#include "pss.h"
 #include "avctp.h"
 
 struct a2dp_absvol {
-    iofunc_attr_t attr;
-    dispatch_t *dpp;
-    resmgr_connect_funcs_t cf;
-    resmgr_io_funcs_t iof;
-    resmgr_attr_t rattr;
     struct avctp *c;
     int label;
     int vol;
-    int seq;
+    int streaming;
     int pending;
+    struct avrcp *self;
+    char *dest;
     struct avctp_req req;
     unsigned char buf[2];
 };
@@ -36,15 +28,24 @@ struct MediaRm_ringHead {
 extern struct MediaRm_ringHead *MediaRm_rings[16] __asm__("d_083e929c");
 
 void MediaRm_ReplyPending(void *dev) __asm__("FUN_081fed0c");
-void *internStarRec_PAL_calloc(unsigned int n, unsigned int size) __asm__("FUN_08046d14");
-void BSS_Lock(void) __asm__("FUN_081a8e2c");
-void BSS_Unlock(void) __asm__("FUN_081a8e4c");
+void *StarRec_PAL_memcpy(void *d, const void *s, unsigned int n) __asm__("FUN_08048e38");
 void BSS_NotifyEvm(void) __asm__("FUN_081a93d0");
 int avctp_vendor(struct avctp *c, struct avctp_req *r, unsigned char pdu, unsigned char arg, unsigned char type) __asm__("FUN_0821ff54");
 
 int a2dp_absvol_register(struct avctp *c, unsigned char label);
 int a2dp_absvol_set(int v);
 void a2dp_absvol_init(void *dev);
+void a2dp_absvol_stream(int on);
+int a2dp_absvol_gcfInit(struct avrcp *self);
+
+static const char str_register[] = "BSS_AVRCP_RegisterAbsoluteVolume";
+static const char str_registerArgs[] = "destination:STRING";
+static const char str_set[] = "BSS_AVRCP_SetAbsoluteVolume";
+static const char str_setArgs[] = "volume:INT";
+static const char str_result[] = "result:[BSS_AVRCP_OK, BSS_AVRCP_ERROR], reason:STRING";
+static const char str_event[] = "BSS_AVRCP_ABSOLUTE_VOLUME";
+static const char str_destination[] = "destination";
+static const char str_volume[] = "volume";
 
 static struct a2dp_absvol *absvol_get(void)
 {
@@ -93,6 +94,18 @@ static void absvol_changed(struct a2dp_absvol *a)
     }
 }
 
+static void absvol_event(struct a2dp_absvol *a, int v)
+{
+    void *evt = 0;
+
+    if (a->dest == 0 || a->self == 0)
+        return;
+    if (GCFStruct_CreateEvnt(a->dest, str_event, &evt) != 0)
+        return;
+    if (GCFStruct_AppendIntFV(evt, str_volume, v) != 0 || CDispatcher_SendGCFStruct2Router(a->self->owner, evt) != 0)
+        GCFStruct_FreeGCFStruct(evt);
+}
+
 int a2dp_absvol_register(struct avctp *c, unsigned char label)
 {
     struct a2dp_absvol *a = absvol_get();
@@ -112,106 +125,129 @@ int a2dp_absvol_set(int v)
     if (a == 0)
         return -1;
     a->vol = v;
-    a->seq++;
+    if (a->streaming)
+        absvol_event(a, v);
     return v;
 }
 
-static int absvol_read(resmgr_context_t *ctp, io_read_t *msg, iofunc_ocb_t *ocb)
+void a2dp_absvol_stream(int on)
 {
-    struct a2dp_absvol *a = (struct a2dp_absvol *)ocb->attr;
-    char line[40];
-    int nonblock;
-    int st;
-    int n;
-    int off;
+    struct a2dp_absvol *a = absvol_get();
 
-    if ((st = iofunc_read_verify(ctp, msg, ocb, &nonblock)) != EOK)
-        return st;
-    if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE)
-        return ENOSYS;
-    BSS_Lock();
-    if (a->pending)
+    if (a == 0 || a->streaming == on)
+        return;
+    a->streaming = on;
+    if (on) {
+        bss_lock();
         absvol_changed(a);
-    n = sprintf(line, "%d %d %d\n", a->seq, a->vol, absvol_live(a));
-    BSS_Unlock();
-    BSS_NotifyEvm();
-    off = (int)ocb->offset;
-    if (off >= n)
-        n = 0;
-    else {
-        n -= off;
-        if (n > msg->i.nbytes)
-            n = msg->i.nbytes;
-        ocb->offset = off + n;
+        bss_unlock();
+        BSS_NotifyEvm();
     }
-    MsgReply(ctp->rcvid, n, line + off, n);
-    return _RESMGR_NOREPLY;
 }
 
-static int absvol_write(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb)
+static int absvol_respond(struct avrcp *self, void *req, const char *error, const char *reason)
 {
-    struct a2dp_absvol *a = (struct a2dp_absvol *)ocb->attr;
-    char buf[16];
-    int nonblock;
-    int st;
-    int n;
-    unsigned long v;
+    void *resp = 0;
 
-    if ((st = iofunc_write_verify(ctp, msg, ocb, &nonblock)) != EOK)
-        return st;
-    if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE)
-        return ENOSYS;
-    n = msg->i.nbytes < (int)sizeof(buf) - 1 ? msg->i.nbytes : (int)sizeof(buf) - 1;
-    n = resmgr_msgread(ctp, buf, n, sizeof(msg->i));
-    if (n <= 0)
-        return EIO;
-    buf[n] = 0;
-    v = strtoul(buf, 0, 10);
-    if (v > 127)
-        return EINVAL;
-    BSS_Lock();
-    if (a->vol != (int)v) {
-        a->vol = v;
-        absvol_changed(a);
+    if (GCFStruct_CreateRespHeader(req, &resp) != 0)
+        return 1;
+    if (avrcp_SendErrorResponse(self, resp, error, reason) != 0) {
+        GCFStruct_FreeGCFStruct(resp);
+        return 1;
     }
-    BSS_Unlock();
-    BSS_NotifyEvm();
-    _IO_SET_WRITE_NBYTES(ctp, msg->i.nbytes);
-    return EOK;
-}
-
-static void *absvol_thread(void *arg)
-{
-    struct a2dp_absvol *a = arg;
-    dispatch_context_t *ctp = dispatch_context_alloc(a->dpp);
-
-    while (ctp != 0 && (ctp = dispatch_block(ctp)) != 0)
-        dispatch_handler(ctp);
     return 0;
+}
+
+static int absvol_callRegister(struct avrcp *self, void *req)
+{
+    struct a2dp_absvol *a;
+    const char *dest = 0;
+    const char *error = BSS_AVRCP_ERROR;
+    const char *reason = BSS_AVRCP_REASON_INVALID_PARAMETER;
+    int n;
+    char *copy;
+    int ret;
+
+    bss_lock();
+    if (avrcp_CheckInstance(self, req) != 0) {
+        bss_unlock();
+        return 1;
+    }
+    a = absvol_get();
+    if (a == 0)
+        reason = BSS_AVRCP_REASON_NO_RESOURCES;
+    else if (GCFStruct_GetString(req, str_destination, &dest) == 0 && dest != 0) {
+        n = StarRec_PAL_strlen(dest);
+        copy = internStarRec_PAL_calloc(n + 1, 1);
+        if (copy == 0)
+            reason = BSS_AVRCP_REASON_NO_RESOURCES;
+        else {
+            StarRec_PAL_memcpy(copy, dest, n);
+            if (a->dest != 0)
+                internStarRec_PAL_free(a->dest);
+            a->dest = copy;
+            a->self = self;
+            error = BSS_AVRCP_OK;
+            reason = BSS_AVRCP_REASON_DEFAULT;
+        }
+    }
+    ret = absvol_respond(self, req, error, reason);
+    bss_unlock();
+    return ret;
+}
+
+static int absvol_callSet(struct avrcp *self, void *req)
+{
+    struct a2dp_absvol *a;
+    int *v = 0;
+    const char *error = BSS_AVRCP_ERROR;
+    const char *reason = BSS_AVRCP_REASON_INVALID_PARAMETER;
+    int ret;
+
+    bss_lock();
+    if (avrcp_CheckInstance(self, req) != 0) {
+        bss_unlock();
+        return 1;
+    }
+    a = absvol_get();
+    if (a == 0)
+        reason = BSS_AVRCP_REASON_NO_RESOURCES;
+    else if (GCFStruct_GetInteger(req, str_volume, &v) == 0 && v != 0 && *v >= 0 && *v <= 127) {
+        if (a->vol != *v || a->pending) {
+            a->vol = *v;
+            if (a->streaming)
+                absvol_changed(a);
+        }
+        error = BSS_AVRCP_OK;
+        reason = BSS_AVRCP_REASON_DEFAULT;
+    }
+    ret = absvol_respond(self, req, error, reason);
+    bss_unlock();
+    BSS_NotifyEvm();
+    return ret;
+}
+
+int a2dp_absvol_gcfInit(struct avrcp *self)
+{
+    if (CDispatcher_AddCallMsgListener(self->owner, *self->dispatcher, (int)str_register, (int)str_registerArgs,
+                                       (int)str_result, (int)absvol_callRegister, self) != 0)
+        return 1;
+    return CDispatcher_AddCallMsgListener(self->owner, *self->dispatcher, (int)str_set, (int)str_setArgs,
+                                          (int)str_result, (int)absvol_callSet, self) != 0;
 }
 
 void a2dp_absvol_init(void *dev)
 {
     struct a2dp_shared **p = (struct a2dp_shared **)((char *)dev + 0x21c);
     struct a2dp_absvol *a;
-    pthread_attr_t attr;
 
     if (*p == 0)
         *p = internStarRec_PAL_calloc(1, sizeof(struct a2dp_shared));
     if (*p == 0 || (*p)->absvol != 0)
         return;
     a = internStarRec_PAL_calloc(1, sizeof(*a));
-    if (a == 0 || (a->dpp = dispatch_create()) == 0)
+    if (a == 0)
         return;
     a->vol = 64;
-    iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &a->cf, _RESMGR_IO_NFUNCS, &a->iof);
-    a->iof.read = (void *)absvol_read;
-    a->iof.write = (void *)absvol_write;
-    iofunc_attr_init(&a->attr, S_IFNAM | 0666, 0, 0);
-    if (resmgr_attach(a->dpp, &a->rattr, "/dev/a2dp_absvol", _FTYPE_ANY, 0, &a->cf, &a->iof, &a->attr) == -1)
-        return;
-    pthread_attr_init(&attr);
-    pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
-    if (pthread_create(0, &attr, absvol_thread, a) == 0)
-        (*p)->absvol = a;
+    (*p)->absvol = a;
 }

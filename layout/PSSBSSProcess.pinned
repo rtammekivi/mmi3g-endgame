@@ -43,3 +43,5 @@
 08220100 src/PSSBSSProcess/avctp_vendorCmd.c
 #: patch FUN_08220100
 00000000 src/PSSBSSProcess/a2dp_absvol.c
+081cd324 src/PSSBSSProcess/AVRCP_GcfInit.c
+#: patch FUN_081cd324

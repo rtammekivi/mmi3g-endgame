@@ -19,6 +19,7 @@ int StarRec_PAL_MutexSignal(void *m) __asm__("FUN_08048b7c");
 int MsgError(int rcvid, int err) __asm__("FUN_080478ac");
 int a2dp_dbg_read(struct MediaRm_dev *dev, int parked, int pid, int tid, char *line);
 void a2dp_dbg_write(const char *line, int n);
+void a2dp_absvol_stream(int on);
 
 int MediaRm_io_read(struct resmgr_context *ctp, struct io_read *msg, struct MediaRm_ocb *ocb) __asm__("FUN_081fedb0");
 
@@ -76,6 +77,7 @@ int MediaRm_io_read(struct resmgr_context *ctp, struct io_read *msg, struct Medi
         StarRec_PAL_MutexSignal(dev->mutex);
         a2dp_dbg_write(line, n);
         ret = MediaRm_ReplyData(dev, ctp, data, len);
+        a2dp_absvol_stream(1);
         if (MediaRm_RingRelease(buf->ring) != 0)
             ret = 89;
     }

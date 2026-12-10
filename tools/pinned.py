@@ -105,7 +105,7 @@ def main():
             objs.append((p[1], int(p[2], 16), {k: int(v, 16) for k, v in (x.split("=") for x in p[3:])}))
 
     defined, undefined = set(), set()
-    fixed, body = [], []
+    fixed, body, bss = [], [], []
     for path, addr, given in objs:
         o = open(path, "rb").read()
         secs = sections(o)
@@ -126,6 +126,8 @@ def main():
                 fixed.append((path, name, addr, True))
             elif flags & 4 or not flags & 1 or name == ".gcc_except_table":
                 body.append((path, name))
+            elif typ == 8:
+                bss.append((path, name))
             else:
                 sys.exit("%s: writable section %s needs its stock address" % (path, name))
     missing = []
@@ -141,12 +143,20 @@ def main():
     if missing:
         sys.exit("undefined, add '#: sym <name> <addr>': " + " ".join(missing))
 
+    data = [p for p in stock.phdrs() if p[0] == 1][-1]
+    bss_base = (data[2] + data[5] + 7) & ~7
+
     def link(base):
         with open("pinned.ld", "w") as f:
             f.write("".join("%s = 0x%08x;\n" % a for a in assigns))
             f.write("SECTIONS {\n")
             for i, (path, name, at, _) in enumerate(fixed):
                 f.write("  .fixed%d 0x%08x : { %s(%s) }\n" % (i, at, path, name))
+            if bss:
+                f.write("  .newbss 0x%08x (NOLOAD) : {\n" % bss_base)
+                for path, name in bss:
+                    f.write("    %s(%s)\n" % (path, name))
+                f.write("  }\n")
             f.write("  .patch 0x%08x : {\n" % base)
             for want in (4, 0):
                 for path, name in body:
@@ -200,6 +210,14 @@ def main():
         v = syms[value] if value in syms else table[value] if value in table else int(value, 16)
         write(at, struct.pack("<I", v), "word %s" % value)
 
+    if ".newbss" in secs:
+        end = secs[".newbss"][0] + secs[".newbss"][1]
+        img = Elf(image)
+        for i, p in enumerate(img.phdrs()):
+            if p == data:
+                p[5] = end - p[2]
+                struct.pack_into("<8I", image, img.phoff + 32 * i, *p)
+                changed.append("%08x %5d bytes of new .bss after the data segment" % (bss_base, end - bss_base))
     if shift:
         head = bytearray(image[:HEAD])
         hdr = Elf(head)
