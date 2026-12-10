@@ -5,6 +5,8 @@ typedef struct CloseOwner {
     StarRec_PAL_Mutex mutex;
 } CloseOwner;
 
+const char closeConnection[] __attribute__((visibility("hidden"))) = "CLOSE_CONNECTION";
+
 int starRec_PAL_PosixQueuesGetMaxMessageSize(void *q, unsigned int *size);
 int starRec_PAL_PosixQueuesSend(void *q, int prio, const char *data, unsigned int len);
 int sQueue_SendClose(CloseOwner *o, void *q) __asm__("FUN_000398f0");
@@ -22,8 +24,8 @@ int sQueue_SendClose(CloseOwner *o, void *q)
         if (StarRec_PAL_MutexWait(o->mutex) != 0) {
             ret = 7;
         }
-        if (max >= StarRec_PAL_strlen("CLOSE_CONNECTION") + 1) {
-            ret = starRec_PAL_PosixQueuesSend(q, 4, "CLOSE_CONNECTION", StarRec_PAL_strlen("CLOSE_CONNECTION") + 1);
+        if (max >= StarRec_PAL_strlen(closeConnection) + 1) {
+            ret = starRec_PAL_PosixQueuesSend(q, 4, closeConnection, StarRec_PAL_strlen(closeConnection) + 1);
         }
         if (StarRec_PAL_MutexSignal(o->mutex) != 0) {
             ret = 7;
