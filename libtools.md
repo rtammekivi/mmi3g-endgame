@@ -119,7 +119,7 @@ generated from the firmware file.
   `UC_NORMSUPPORT_LNOC`, `FUN_00021f64`): the linker merges identical strings, so `state violation` (`0x3dd10`) and the
   16-byte property table at `0x3eb70` have one copy shared by many functions and no `d_<address>` symbol (those exist
   only where a data word points). One object can own the span; the others would need a label.
-- SCF (`scf` object, `.text` `0x122f0`-`0x14e78`, `.rodata` `0x3dcd0`-`0x3e44c`): one object owns every string the
+- SCF (`scf` object, `.text` `0x122f0`-`0x14f94`, `.rodata` `0x3dcd0`-`0x3e4b4`; the charset name switch `FUN_00014e78` and `FUN_00014ed4` are its last functions): one object owns every string the
   cluster shares. Each string is its own `static const char s_<text>[N] __attribute__((used, aligned(4)))` array of the
   firmware's padded size, in address order; `""` is the 4 bytes behind `*`. A single array indexed by offset gives
   `GOTOFF + add` where the firmware has one `sym@GOTOFF` word. `struct SCF` is in `scf.h` (the part from offset 64 is
@@ -163,6 +163,16 @@ generated from the firmware file.
 - `FUN_00012958` (`0x12958`): the firmware duplicates `tst r11,r11` into the `bra` slots of the error blocks and tests the character size 1, then below 1, then 2; ours differs in both (`switch` with `default` first tried).
 - `FUN_00012c10` (`0x12c10`): the firmware keeps the `added` flag and the key array pointer in stack slots and the count pointer in r13; ours uses registers and a smaller frame.
 - `FUN_00012618` (`0x12618`): the table growth with `add = (idx - cols) * 20` computed ahead of the `realloc` matches; the firmware keeps `idx` in r8, the table pointer in r9, `cols` in r10 and 20 in r11 with a 16-byte frame, ours r11/r8/r9/r10 and 20 bytes.
+- `FUN_0001f810` (UTF-8 encode one character, `0x1f810`): firmware keeps the shift in r3 and the lead byte in r7, status r8, mask r9; ours swaps shift/lead (r7/r3) and the status/mask pair whatever the declaration order.
+- `StarRec_IoFormatHaveBOM` (`0x1c9c4`): the `kind` switch (default, 1, 4) and the unsigned mode compares match; the firmware loads `mode` into r4 in the kind 4 block and puts `*out = 0` on the shared `mov #0,r1` ahead of the mode load, ours orders the `*out` stores and the r1/r3 call register differently.
+- `StarRec_HexCodecEncode` (`0x2e008`) and `Decode` (`0x2e0cc`): Encode matches except n/outlen in r8/r9 (firmware r9/r8); Decode needs the digit test in its own order (`and #223`, `-65`, `cmp/hi 5`, then `-48`, `cmp/hi 9`) and keeps `i` in r3 with `rc` in r8; ours pushes r9 and uses r4/r5. The 16-byte digit table is a stack copy from `"0123456789ABCDEF"` at `0x79714`.
+- `FUN_0001a2f4` (Io write loop with retry, `0x1a2f4`): matches except `done += *outn` and the `msleep(0)` pointer load schedule (ours loads the PLT offset ahead of `mov r0,r9`); a separate temporary for the call result did not move it.
+- `FUN_00017368` (hash insert with rehash, `0x17368`): the firmware keeps `h` in r13 and unrolls the probe loop once with the divide function in r9/r11; `if (h == 0) return` chains give the stack layout but `do`/`while` probes allocate r8-r11 differently.
+- `FUN_0001adcc` (Io init, `0x1adcc`): the `1 << mode` tests (`tst #19`, `tst #108`) match; the firmware lays the `rc = 2; return` block ahead of the calloc block with the status in r10, ours reverses them (`return rc` early forms made it worse).
+- `StarRec_BStrEndBlock` (`0x186f0`): everything but the flag `h->f20 <= 0` (the firmware forms it as `cmp/pl`, `subc`, `not`, `and r0` with `mov #1,r0` in the delay slot of the seek test; ours is `movt`).
+- `StarRec_IoSeek` (`0x1c000`): the firmware keeps the offset in r10 and the whence in r9 and shares the single `seek` call of the buffer-adjust and plain paths; ours swaps r9/r10 and orders the `sub` before the call.
+- `StarRec_IoReadUTF16` (`0x1b144`) and `IoReadUTF32` (`0x1b240`): the body matches with a `volatile int done` (the firmware keeps the flag at `@(4,r14)` and the character at `@r14`; ours swaps the slots whatever the declaration order) and `i`/`buf` in r10/r9 (ours r9/r10).
+- `FUN_0001dff0` (SML key check, `0x1dff0`) shares `"SML"` (`0x3e9cc`) with `StarRecSML_SetHeaderInformation`: its text is not contiguous with the `sml_hdr` object, so it stays asm until both are one object.
 - Untried (the SCF cluster is down to `FUN_000123c4`, `FUN_00012e2c`, `StarRecSCF_CheckNextLine`, `SetHeaderInformation` and `WriteDataLine`): `FUN_00014f94`,
   `FUN_00015e00`), the BStr and Io readers/writers (`IoRead`, `IoWrite`, `IoLine*`, `IoHeader*`, `FUN_0001ce84`,
   `IoMemInit`, `FUN_0001d5a4`), the big SML functions (`Open`, `OpenEx`, `Close`, `CheckNextLine`,
@@ -173,6 +183,9 @@ generated from the firmware file.
   `0x2ddf4`-`0x2e4cc`.
 
 ## Build facts for C objects
+
+- A status preset to 0 and compared with a count (`if (rc < len)`) keeps the firmware's `cmp/ge r1,r8`; `len > 0` gives `cmp/pl`. An out-parameter pre-set to -1 (`int len = -1`) and a pointer declared ahead of a flag (`char *node = 0; int empty = 1;`) fix the order of the stack stores (`FUN_0001de6c`, `FUN_00017ac8`).
+- `int id = 0; int len = 0; int rc = 0;` (stack values declared ahead of the status) share the first `mov #0,r1` the way the firmware does (`FUN_00017f70`).
 
 - `@fixtypes`/`@fixtypes_end` (`.data` `0x81dcc`/`0x81ddc`) sit after every object whose `.data` is below `0x81dcc`
   and before any above it; listing them first adds two RELATIVE relocs and shifts everything.

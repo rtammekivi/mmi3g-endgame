@@ -62,6 +62,12 @@ static const char s_missing_data_for_column[32] __attribute__((used, aligned(4))
 static const char s_column_d_s_is[28] __attribute__((used, aligned(4))) = "column %d (%s) is not set";
 static const char s_unable_to_set_stream[32] __attribute__((used, aligned(4))) = "unable to set stream position";
 static const char s_unable_to_set_stream2[44] __attribute__((used, aligned(4))) = "unable to set stream position in write mode";
+static const char s_x_starrec_sampa[16] __attribute__((used, aligned(4))) = "x-StarRec-sampa";
+static const char s_x_starrec_katakana[20] __attribute__((used, aligned(4))) = "x-StarRec-Katakana";
+static const char s_x_starrec_enrichedkana[24] __attribute__((used, aligned(4))) = "x-StarRec-EnrichedKana";
+static const char s_x_starrec_pseudosampa[24] __attribute__((used, aligned(4))) = "x-StarRec-PseudoSAMPA";
+static const char s_sampa[8] __attribute__((used, aligned(4))) = "SAMPA";
+static const char s_pseudosampa[12] __attribute__((used, aligned(4))) = "PseudoSAMPA";
 
 static int FUN_00012958(struct SCF *h, char **pbuf, int *plen) __attribute__((noinline));
 static int FUN_0001285c(struct SCF *h) __attribute__((noinline));
@@ -634,4 +640,42 @@ int StarRecSCF_GetAllKeys(struct SCF *h, char ***a, int *b)
         *b = k1;
     }
     return rc;
+}
+
+const char *scf_charset_name(unsigned char c) __asm__("FUN_00014e78");
+
+const char *scf_charset_name(unsigned char c)
+{
+    switch (c) {
+    case 10:
+        return s_x_starrec_sampa;
+    case 11:
+        return s_x_starrec_katakana;
+    case 12:
+        return s_x_starrec_enrichedkana;
+    case 13:
+        return s_x_starrec_pseudosampa;
+    }
+    return 0;
+}
+
+extern int StarRec_PAL_strcmp(const char *a, const char *b);
+
+int scf_charset_id(const char *name) __asm__("FUN_00014ed4");
+
+int scf_charset_id(const char *name)
+{
+    if (StarRec_PAL_strcmp(name, s_sampa) == 0)
+        return 10;
+    if (StarRec_PAL_strcmp(name, s_x_starrec_sampa) == 0)
+        return 10;
+    if (StarRec_PAL_strcmp(name, s_x_starrec_katakana) == 0)
+        return 11;
+    if (StarRec_PAL_strcmp(name, s_x_starrec_enrichedkana) == 0)
+        return 12;
+    if (StarRec_PAL_strcmp(name, s_pseudosampa) == 0)
+        return 13;
+    if (StarRec_PAL_strcmp(name, s_x_starrec_pseudosampa) == 0)
+        return 13;
+    return 0;
 }

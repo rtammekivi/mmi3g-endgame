@@ -517,7 +517,7 @@ export CSet_UTF8hex_To_UTF8 0003d73c function 298
 export CSet_UTF8_To_UTF8hex 0003d866 function 184
 export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
 object crc_wrap .text 00011e0c 00011e38
-object scf .text 000122f0 00014e78 .rodata 0003dcd0 0003e44c
+object scf .text 000122f0 00014f94 .rodata 0003dcd0 0003e4b4
 object tef_close .text 00015d74 00015e00
 object tef_open .text 00016868 00016978
 object tef_hdr .text 00016978 00016a34
@@ -534,9 +534,14 @@ object add_rec_b .text 00017804 00017868
 object dec_count_b .text 00017868 000178b8
 object new_hash_b .text 000178b8 00017950
 object free_buf_b .text 00017950 00017990
+object bstr_listcrc .text 00017ac8 00017bac
+object bstr_writeheader .text 00017bac 00017ca4
 object bstr_readint32 .text 00017d2c 00017ddc
 object bstr_readchar .text 00017ddc 00017e58
+object bstr_readheader .text 00017e58 00017f70
+object bstr_readchunk .text 00017f70 000180b4
 object bstr_writeint32 .text 00018640 000186f0
+object bstr_startblock .text 000187d4 000188d8
 object bstr_writechar .text 00018b54 00018bd4
 object bstr_writeint16 .text 00019168 00019204
 object bstr_writestring8 .text 00019204 00019294
@@ -577,9 +582,11 @@ object io_pipe .text 0001d4ac 0001d55c
 object io_stub .text 0001d55c 0001d5a4
 object io_pipe_connect .text 0001d69c 0001d6dc
 object linked_list .text 0001d750 0001ddec
+object sml_wordcount .text 0001de6c 0001df24
 object sml_close .text 0001e3e0 0001e46c
 object sml_wrap .text 0001e6d8 0001e9a0
 object sml_cols .text 0001e9d8 0001eac0
+object sml_hdr .text 0001f0c4 0001f1e4 .rodata 0003e9cc 0003e9d0
 object sml_info2 .text 0001f1e4 0001f344
 object sml_state .text 0001f640 0001f6a0
 object utf8_count .text 0001f8bc 0001f8f0
