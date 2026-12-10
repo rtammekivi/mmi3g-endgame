@@ -414,6 +414,7 @@ object eventmgr_registerevent .text 00036620 000366e8 .rodata 00055404 000554cc
 object gcfstrarray .text 00036d70 000376b8
 object free_if_empty .text 000376b8 000376f4
 object strstore_send .text 00037788 00037818
+object speechapiserver_deinit .text 0003801c 00038110
 object speechapiserver_setrouter .text 00038110 00038130
 object speechapiserver_stop .text 00038358 00038400
 object msg_dispose .text 00038400 00038470
