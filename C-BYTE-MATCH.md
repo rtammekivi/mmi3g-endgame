@@ -3942,3 +3942,50 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **A `static const char k[] = "..."` array at file top lands in `.rodata` in definition order, ahead of the
   function-literal pool**: use it to fix two literals the firmware has in the opposite order to first use, and define a
   global `const char x[]` after them when it follows them in `.rodata` (`queue_pair.c`).
+- **`mov #20,r0; mul.l r0,r4` where ours loads the constant into `r1`**: the multiplier is a pinned local,
+  `register int k __asm__("r0") = 20; return n * k + 0x2000;` (libhybrid `vgiUnk371e8`). A plain `int k = 20;`, the
+  addend in a local and the reversed sum do not move it.
+- **`dmulu.l r2,r2; sts mach,r0` read once, where ours reads `mach` twice and pads with a `nop`** (`(unsigned long
+  long)m * m >> 32` uses the highpart pattern, which stores `nop` after `sts mach` and is re-read for every use):
+  take the product through a union, `union { unsigned long long q; unsigned w[2]; } p; p.q = (unsigned long long)m
+  * m; hi = p.w[1];`, which is the DImode pattern with the dead `sts macl` removed. Then pin the three values to
+  the original's registers, `register unsigned m __asm__("r2")`, `register unsigned hi __asm__("r0")` plus
+  `__asm__ ("" : "+r" (hi));` so the copy of `hi` is not made, and the pool constant `register unsigned k
+  __asm__("r3") = 0x80000000u;` declared after `m = x << 8;` and or-ed in afterwards (`m |= k;`), or its load comes
+  before the shift (libhybrid `hgFloatSquare`).
+- **A float select inside a loop with `w = up; if (!(d > 0.0f)) w = down; y += w * d;` leaves `dst[i]`/`src[i]` r0-indexed**
+  (`mov #4,r0; fmov @(r0,r5),fr2`): the ternary `w = d > 0.0f ? up : down;` followed by `y += w * d;` lets loop.c
+  strength-reduce both arrays into post-incremented pointers with the pre-header after the `n` test (libsse
+  `smooth2`). Folding the ternary into the product (`y += (d > 0.0f ? up : down) * d`) puts a multiply in each arm;
+  reusing `w1` as the selected value (`w1 = d > 0.0f ? w1 : w2; y += w1 * d;`) gives the original's `fr` roles when
+  two weights are chosen between (`smooth4`).
+- **A loop whose counter also feeds a float conversion keeps its arrays indexed** (`mov #4,r0; fmov @(r0,r5),fr3`,
+  the biv is needed anyway); the original's `add #4,r1; add #4,r5` after the `n` test is a hand-rotated loop,
+  `i = 1; if (i < n) { q = dst + 1; p = src + 1; do { ...; d = *p++ - y; ...; *q++ = y; i++; } while (i < n); }`,
+  with the two pointer initialisations in the order the original adds them (`q` first when `add #4,r1` is first).
+  A smoother that stores `dst[0] = y` before the test has the load in the `bt.s` slot; one without that store
+  (`smooth3`, `smooth4`) does not.
+- **`*q++ = v` copies `q` into a scratch register for the store and bumps it early** (`mov r2,r1; add #4,r2; ...
+  fmov fr1,@r1`): `*q = v;` at the end of the body with `p += 2; q++;` after it stores through `q` itself and puts
+  the `add #4,r2` in the back-branch slot (libsse `0x27620`, first loop).
+- **A load the original hoists above a store of the same `int` type** (`mov.l @(8,r9),r6` before `mov.l r1,@(12,r11)`,
+  ours after it): declare the stored struct's fields `long` (`St { long f0, f4, f8, f12; ... }`); stores of another
+  type no longer conflict, so sched2 may take the whole run of loads first (libsse `limits_create`, 840 B, after
+  `unsigned` and a `long` on the loaded side only moved one load).
+- **Two zeros in callee-saved registers whose stores share the first one**: the zero stored to frame slots (`n1 = 0;
+  n2 = 0;`) is the register of whichever zero variable is declared before them, so `St *s = 0; Lim *o = 0; int n1 =
+  0; int n2 = 0;` gives `o`'s register to the slot stores, `Lim *o` first gives it to `s` (`limits_create`).
+- **A `p[0] = ret;` store the original issues after the float-mode switch** (`lds.l @r1+,fpscr` first, then `mov.l
+  @(16,r11),r1; mov.l r7,@r1`): compute the float product the loop needs first, `float k = n1 * 0.05f; p = s->f16;
+  p[0] = ret; for (...) p[i] = (int)(i * k + 0.5f);` (`limits_create`).
+- **`mov r4,r1; add r1,r1; mov r1,r3; shlr16 r3` (a temporary for `x + x` copied before the in-place shifts)**:
+  the sum has to stay live after the shift; `unsigned t = x + x; int e = (int)(t >> 24) - 126; __asm__ ("" : :
+  "r" (t));` produces the copy (libhybrid `0x4306c`, not matched: the other registers differ).
+- **The compare script's tail past the first literal pool is not code**: a diff hunk that starts with `mov rX,r1 /
+  .word X` and continues with `stc`/`sts` lines is the pool decoded as instructions, but an earlier hunk with real
+  instructions can sit just before it. Run `make <name> <name>-verify` before calling a draft matched.
+- **`mov.l addr,r0` after `mov r0,r4` but ours loads `mov.l cmd,r5` first** (tail command family of `libhybrid`,
+  `-Os -fdelayed-branch`): reload puts the call address pseudo right before the call (it cannot take `r0`
+  while the argument value lives there), after `r4`..`r7` were set, and sched2 then moves the `r5` constant above
+  it. A pinned `r5`, a function pointer local, a laundered address, `-fno-schedule-insns` and the argument in a
+  local did not change the order.
