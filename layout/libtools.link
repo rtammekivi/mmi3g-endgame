@@ -543,12 +543,14 @@ object bstr_writechar .text 00018b54 00018bd4
 object bstr_writeint16 .text 00019168 00019204
 object bstr_writestring8 .text 00019204 00019294
 object bstr_writestring16 .text 00019294 00019324
+object bstr_writeint8array .text 00019324 000193fc
 object bstr_version .text 00019690 000196c0
 object bstr_extversion .text 000196c0 00019724
 object bstr_length .text 00019724 00019760
 object bstr_eob .text 00019898 00019940
 object bstr_setpos .text 00019940 000199d8
 object bstr_read .text 00019a70 00019bd8
+object bstr_readint8array .text 00019c98 00019d58
 object bstr_overhead .text 0001a178 0001a1a4
 object io_put_char .text 0001a1a4 0001a21c
 object io_count_cb .text 0001a3c8 0001a440
