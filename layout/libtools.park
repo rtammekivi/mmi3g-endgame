@@ -1025,24 +1025,6 @@
 	.long StarRec_PAL_sprintf@PLT-(.Lplt14bf6+2-(.))
 @half 14c50 14c54
 	.long StarRec_PAL_strcpy@PLT-(.Lplt14c0a+2-(.))
-== park/StarRecSCF_SetColumnDataByIndex
-@half 14c58 14cb2
-.Lplt14cb2:
-@half 14cb2 14cda
-.Lplt14cda:
-@half 14cda 14cfc
-	.long StarRec_PAL_sprintf@PLT-(.Lplt14cb2+2-(.))
-@half 14d00 14d08
-	.long StarRec_PAL_strcpy@PLT-(.Lplt14cda+2-(.))
-== park/StarRecSCF_SetColumnDataByName
-@half 14d0c 14d6c
-.Lplt14d6c:
-@half 14d6c 14d7e
-.Lplt14d7e:
-@half 14d7e 14da8
-	.long StarRec_PAL_sprintf@PLT-(.Lplt14d6c+2-(.))
-@half 14dac 14db0
-	.long StarRec_PAL_strcpy@PLT-(.Lplt14d7e+2-(.))
 == park/StarRecSCF_SetStreamPos
 @half 14dd0 14dfc
 .Lplt14dfc:

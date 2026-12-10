@@ -67,10 +67,18 @@ static int FUN_00012958(struct SCF *h, char *out, int len) __attribute__((noinli
 static int FUN_0001285c(struct SCF *h) __attribute__((noinline));
 static int FUN_00012c10(struct SCF *h, const char *key, const char *s, int n) __attribute__((noinline));
 static int FUN_00012ac4(struct SCF *h, struct SCFCol *c, int a, int b) __attribute__((noinline));
+static int FUN_000122f0(struct SCF *h) __attribute__((noinline));
+static int FUN_000123c4(struct SCF *h, struct SCFCol *c, int a) __attribute__((noinline));
 
-PARK(FUN_000122f0);
+static int FUN_000122f0(struct SCF *h)
+{
+    return 0;
+}
 
-PARK(FUN_000123c4);
+static int FUN_000123c4(struct SCF *h, struct SCFCol *c, int a)
+{
+    return 0;
+}
 
 PARK(FUN_00012618);
 
@@ -326,9 +334,50 @@ PARK(StarRecSCF_WriteOrgDataLine);
 
 PARK(StarRecSCF_WriteDataLine);
 
-PARK(StarRecSCF_SetColumnDataByIndex);
+int StarRecSCF_SetColumnDataByIndex(struct SCF *h, unsigned idx, int a)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind8 == 4) {
+            rc = FUN_000122f0(h);
+            if (rc == 0) {
+                if (idx == 0 || idx > h->e.cols) {
+                    rc = 12;
+                    StarRec_PAL_sprintf(h->e.msg, s_index_d_is_out, idx, h->e.cols);
+                } else {
+                    rc = FUN_000123c4(h, &h->e.tbl[idx - 1], a);
+                }
+            }
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_write_in);
+        }
+    }
+    return rc;
+}
 
-PARK(StarRecSCF_SetColumnDataByName);
+int StarRecSCF_SetColumnDataByName(struct SCF *h, const char *name, int a)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind8 == 4) {
+            rc = FUN_000122f0(h);
+            if (rc == 0) {
+                struct SCFCol *c = FUN_00012be8(h, name);
+                if (c != 0) {
+                    rc = FUN_000123c4(h, c, a);
+                } else {
+                    rc = 10;
+                    StarRec_PAL_sprintf(h->e.msg, s_unknown_column_name_s, name);
+                }
+            }
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_write_in);
+        }
+    }
+    return rc;
+}
 
 int StarRecSCF_GetStreamPos(struct SCF *h, int *out)
 {
