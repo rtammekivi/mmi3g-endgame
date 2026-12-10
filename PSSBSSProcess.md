@@ -1190,6 +1190,11 @@ it scored nothing; it was not started this round.
   the original has m/c/ret in r8/r9/r10 and an 84 byte frame (ours 92), early errors `ret = 5; goto end` did not help (692).
 - MergePlugin_CreateMerged (080a8c98, C in out/wip/ns4/a8c98c.c, 1448 insns both): 750 aligned lines differ; the original zeroes
   the locals through r2/r3 as frame slots including `ret`, ours keeps `ret` zero in r13.
+- dproto_Decode (080b0fac, the vCard decode loop after dproto_Parse/dproto_ParseNode, C in out/wip/ns5/dproto_Decode_080b0fac.c;
+  its four scanners are not ParseNode's: the group scan has no CR/LF folding and the value scans track only `cr`/`eq`): 1378
+  insns both, 707 aligned lines differ; frame 0x2ac against 0x2b8, the original returns `result` through one frame-slot epilogue
+  from every early exit and stores `mode` before the argument checks, ours returns constants.
 - Not tried yet: 080c5048 (smlc_OnItem state machine, the Ghidra flow merges returns and needs the asm), 080c3798 (FbusPhonet
-  parser), 080b0fac, 080c6390, 080b01cc, 0809c2c4 (VCardDyn export state machine), 080a9a54, 080ad28c, 08082858, 08081380
+  parser), 080c6390, 080b01cc (streaming variant of dproto_Decode with inlined ParseNode pieces; copy the scanners from
+  dproto_Decode), 0809c2c4 (VCardDyn export state machine), 080a9a54, 080ad28c, 08082858, 08081380
   (Ghidra output in out/wip/pss-ns2/g_<address>.c).
