@@ -689,6 +689,11 @@ it scored nothing; it was not started this round.
   statement orders, `__builtin_expect` on every test, the type sweep and a flag-pair sweep don't move it.
   Round a30: written in sNetAccess_XmitSermuxPort's shape (block locals, `h = &q->rxq`, both link store orders) it
   is 111-117.
+  Round ns7: `register struct SermuxPort *pp __asm__("r12")` and `register void **rq __asm__("r13")` stepped per pass give
+  the original's two givs but hoist their set-up above the `i < n->nports` test (130 against 136 halfwords, 111 differ);
+  the original sets them after the test (`add r11,r4; mov r4,r12; add #60,r12; mov r11,r13` inside the guard), so a
+  the guarded `i = 0; if (i < n->nports) { pins; do { ... } while (i < n->nports); }` form is still 130 halfwords (107
+  differ, frame 16 against 24: `i` and `&queue` are not spilled).
 - **Hard-parked.** Rounds a6, a7, a8, a9, a16, a17, a31, a35, a36, a37, a38, a39, a40, a43. sNetAccess_ProcessThread (08151344, 1768 bytes, draft out/wip/unpark-pss-a9/sNetAccess_ProcessThread.c, 222
   aligned lines, 654 of 886 halfwords): the loop is the house `while (running != 0 && err == 0)`, the rx check
   calls GetTickCount before `if (rx->used > 15 || now - rx->tick > 99)`, the locals are declared without
