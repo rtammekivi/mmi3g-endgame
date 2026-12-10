@@ -337,6 +337,8 @@ object monitorsvc_setcomstatus .text 00018b84 00018c04 .rodata 00043d50 00043dc8
 object sssmonitor_gcftext .text 000191dc 00019240 .rodata 00044164 0004416c
 object sssmonitor_gethandle .text 0001ef2c 0001ef68
 object sssmonitor_receive .text 0001f12c 0001f1c0
+object sssmonitor_newmsg .text 0001f1c0 0001f2d0
+object sssmonitor_dispatch .text 0001f7c0 0001f8c0
 object sssmonitor_write .text 0001f8c0 0001f91c
 object msgqueue .text 0001fdd8 00020380
 object sam_restart .text 00020e70 00020f10 .rodata 00048678 000486ac
@@ -372,8 +374,10 @@ object scfservice_deletefilecb .text 0002aff8 0002b120 .rodata 0004ef2c 0004f098
 object ll_drain .text 0002b120 0002b194
 object scfservice_deinit .text 0002b194 0002b204
 object scfservice_ctrlresetcb .text 0002b204 0002b2b0 .rodata 0004f098 0004f1dc
+object gcfstruct_buildpair .text 0002bc08 0002bd0c
 object timerlist_free .text 0002bd0c 0002bda0
 object alive_cbctrlreset .text 0002bec8 0002bf74 .rodata 0004f850 0004f96c
+object alive_cbgetstate .text 0002bf74 0002c0b4 .rodata 0004f96c 0004fac8
 object alive_deinit .text 0002c69c 0002c778 .rodata 0004ffa0 00050044
 object integrity_text .text 0002c9c4 0002ca2c .rodata 00050330 0005038c
 object integrity_status .text 0002ca2c 0002ca98 .rodata 0005038c 000503d0
@@ -389,6 +393,7 @@ object iscore_cbcheckabrt .text 0002e438 0002e51c .rodata 00050a78 00050b54
 object iscore_cbctrl .text 0002ee94 0002ef80 .rodata 00051274 00051300
 object iscore_addcheckcomp .text 0002f880 0002f96c .rodata 00051b94 00051c9c
 object iscore_addabortcheck .text 0002f96c 0002fa3c .rodata 00051c9c 00051d84
+object iscore_addcheck .text 0002fa3c 0002fb78 .rodata 00051d84 00051e9c
 object list_pushfree .text 00030dac 00030f2c
 object typednode_push .text 00030f2c 00030ff0
 object namelist_find_a .text 00030ff0 00031070
@@ -453,7 +458,10 @@ object stub_ret0 .text 00039b48 00039b58
 object mqueue_receive .text 0003a098 0003a17c
 object ipc_mqueue_init .text 0003a2c8 0003a338
 object ipc_mqueue_deinit .text 0003a338 0003a3c0
+object rmss_setrouter .text 0003a6d8 0003a910 .rodata 00055bf8 00055ed4
+object rmss_chsetrouter .text 0003c400 0003c634 .rodata 00057288 0005758c
 object rmss_chrun .text 0003c634 0003c6ec .rodata 0005758c 00057640
+object rmss_msgtryget .text 0003c6ec 0003c7f8 .rodata 00057640 000576e0
 object libgcc .text 0003ddd4 0003de00 .rodata 00058a50 00058a50 .data 00059e10 00059e18
 got 00059e10 =__fpscr_values
 textalign 2
