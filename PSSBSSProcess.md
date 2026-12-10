@@ -1204,6 +1204,10 @@ it scored nothing; it was not started this round.
   aligned lines differ; frame 0x3558 against the original 0x3540 (the fifteen `piStack_*` pointer locals are probably one array).
 - 08082858 (Ghidra flow with offset accessor macros, C in out/wip/ns6/e8082858.c): 1802 aligned lines differ, same frame 0x9bc; a
   `result` variable did not move it, the case bodies are still in Ghidra order.
-- Not tried yet: 080c5048 (smlc_OnItem state machine, the Ghidra flow merges returns and needs the asm),
-  0809c2c4 (VCardDyn export state machine), 08081380
-  (Ghidra output in out/wip/pss-ns2/g_<address>.c).
+- 08081380 (Ghidra flow with offset accessor macros, C in out/wip/ns6/d08081380.c): 1861 aligned lines differ; frame 0x2b8 against
+  the original 0x2a8, a pinned `result` variable did not change it.
+- 080c5048 (smlc_OnItem state machine, Ghidra flow with the RAM globals as offsets from two base symbols, C in out/wip/ns6/g4.c):
+  664 aligned lines differ; the original keeps `0x83d4550` in r9, the zero result in r8 and `uVar11` in r12 (pinning the last
+  two is 677), the shared tails are still Ghidra's gotos.
+- 0809c2c4 (VCardDyn export state machine, Ghidra flow, C in out/wip/ns6/p9c2c4b.c): 1474 aligned lines differ (1640 raw) with
+  `register int iVar6 __asm__("r11")` and `iVar5` in r9; frame 92 against the original's 96.
