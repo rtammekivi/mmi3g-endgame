@@ -84,12 +84,37 @@ generated from the firmware file.
   stores scheduled in another order.
 - `UC_LetterNumberOther` (`0x22704`): the firmware ends with `mov #64,r2; and r2,r1; tst; movt r2; add #1,r2`;
   ours folds `(flags & 64) == 0` into `shld`/`xor #1`/`and #1`, also with a signed `flags`.
-- uio (`0x27504`-`0x28ee0`, about 50 functions, the 14 array/scalar wrappers of `0x29038` are done): the 64-record
-  table at `.bss` `0x92784` (40 bytes each) and the flags at `.data` `0x81df4`-`0x81dfc` (last error, verbose) are
-  GOTOFF-reached, and `uio_getVersionMajor` sibcalls `FUN_00027504` (`x >> 24`) with `braf`, so the region wants one
-  object. Not started beyond reading.
-- Channel controller code `0x29a00`-`0x2a038` (`FUN_00029a00`-`FUN_00029fac`): the statics at `.bss` `0x93384`-`0x9339c`
-  (rate, size, three cursors and a buffer pointer) are GOTOFF-reached; 64-bit `dmuls.l`/`subc` arithmetic. Not started.
+- uio (`uio` object, `0x27504`-`0x28d64`): one object owns the 64-record table (`.bss` `0x92784`, 40 bytes), the
+  256-byte skip buffer (`0x93184`), the last-error/verbose/init words (`.data` `0x81df4`) and the strings from
+  `0x78dbc`. Functions still raw sit in the C file as `PARK(name);` stubs and `layout/libtools.park` holds one section per
+  stub: `@half` ranges of the firmware body with every PLT `bsrf` word written as
+  `.long <sym>@PLT-(<fn>+<bsrf address+4-fn start>-(.))` and every GOT slot load word as `.long <sym>@GOT`, because a
+  raw word no C code references would drop its PLT entry or GOT slot and shift the image. Parked and unmatched:
+  `FUN_00027568` and `read_ni1` (non-tail wrappers: the firmware calls through `bsrf` and returns, ours ends in a GOT
+  `jmp` for every `return f(...)`, `void` caller, `volatile` or cast form tried), `FUN_0002773c` (trailing-space trim:
+  the firmware enters the first loop through `bra` into its bottom test and copies with a separate `dt` counter;
+  ours duplicates the loop header and shares the counter), `FUN_0002766c` (header writer: the firmware keeps a pointer
+  to the stack struct in r4 from the start and adds 20 to it in place for `strncpy`; ours folds it into r14),
+  `FUN_0002791c` (header reader: the magic is a `switch`, the error store and the `ok` flag share a tail; ours lays the
+  `n != 84` error block and the register of the index copy out differently), `uio_open_buffer`, `uio_open` and
+  `openfile` (`0x27d68`, `0x27f38`, `0x2880c`: 236 to 304 lines each, the init loop over the 64 records, the string
+  literals at `0x78dbc`-`0x78e88` and `FUN_0002791c`/`FUN_0002766c` calls; not attempted beyond reading). The
+  `.rodata` span of the object grows with each function that gets its strings (`closed` so far).
+- Channel controller (`0x29a00`-`0x2a038`): `cc_ring` object holds the ring buffer statics (`.bss` `0x93384`-`0x9339c`,
+  the `DATA CUT` pointer at `.data` `0x81f00` and its string) with `FUN_00029ae4` (put) and `FUN_00029b94` (get) in C;
+  the read and write cursors are `volatile` (the firmware reloads them after every store). `FUN_00029a00` (init) and
+  `FUN_00029aa0` (free) stay parked: init has the flag in r10 and the size in r9 (ours the reverse) and keeps the
+  cursor reload through one address register; free has `ring_rate = 0` in the `bsrf` delay slot after `mov.l @r8,r4`
+  where ours stores before loading. `FUN_00029c08` and the rest (64-bit `dmuls.l`/`subc`, `__divdi3_i4`, function
+  pointer calls, a 940 byte frame) are not started.
+- A local `struct uio_rec *base = uio_tab; r = &base[n];` per lookup gives the firmware's constant in r2 and table
+  address first; `&uio_tab[n]` directly puts the 40 first. A second lookup after a call needs its own base variable.
+  A struct field at offset 64 or more reads as `mov.l @(0,r1),r4` after `add #64,r1`; a plain `*(int *)(p + 64)`
+  gives `@r1`. A `for (i = 0; i < n; i++)` over `short *` with `*buf = ((unsigned short)*buf >> 8) | (*buf << 8);
+  buf++;` is the byte swap with `extu.w r1,r2`; an `unsigned` inner counter keeps `cmp/hi` instead of `dt`.
+- A global callee in the same object is called through `bsrf` with a PLT reloc (the caller sets up r12 even when it has no
+  other GOT use); `static` makes it pc-relative. A switch whose last blocks are `default` then `case 5` keeps the
+  firmware's block order (`StarRec_IoFormatSetEndianess`, `SetCharSize`, one object each).
 - Functions that pass `.rodata` strings through GOTOFF (SCF `GetColumnCnt`, `GetOrgDataLine`, `GetNextOrgDataLine`,
   `GetHeaderInformation`, `SetSeparator`, the TEF `*Data2`, the Unicode-data users such as `UC_NORMSUPPORT_LNOC`,
   `FUN_00021f64`): the linker merges identical strings, so `state violation` (`0x3dd10`) and the 16-byte property
