@@ -251,6 +251,7 @@ object router_parsesend .text 0000b080 0000b170
 object router_queuemsg .text 0000b170 0000b230
 object gcfrouter_postmsg .text 0000b230 0000b39c .rodata 0003debc 0003dec8
 object gcfrouter_init .text 0000b39c 0000b400
+object gcfrouter_adddefault .text 0000b5d4 0000b6e4
 object gcfrouter_config .text 0000b99c 0000bb68
 object gcfrouter_checkmsg .text 0000bb68 0000bc10
 object gcfrouter_routectrlmsg .text 0000bc10 0000bcb8
