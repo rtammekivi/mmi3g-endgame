@@ -135,7 +135,7 @@ generated from the firmware file.
   `FUN_00016f70`, `FUN_00016fdc`, `FUN_00017270` (`__udivsi3_i4` probing, 12-byte records) and the 64-bit `dmuls.l`/
   `__divdi3_i4` CC functions (`FUN_00029dc0`, `FUN_00029e30`, `FUN_00029f54`, `FUN_00029fac`, `CC_InputGetProcessedSamples`) were read
   and not drafted.
-- Untried: the rest of SCF (`CheckNextLine`, `SetHeaderInformation`, `SetColumnDefinition`, `FUN_00014f94`,
+- Untried (171 entries after the sixth pass): the rest of SCF (`CheckNextLine`, `SetHeaderInformation`, `SetColumnDefinition`, `FUN_00014f94`,
   `FUN_00015e00`), the BStr and Io readers/writers (`IoRead`, `IoWrite`, `IoLine*`, `IoHeader*`, `FUN_0001ce84`,
   `IoMemInit`, `FUN_0001d5a4`), the big SML functions (`Open`, `OpenEx`, `Close`, `CheckNextLine`,
   `GetColumnScripts`, `SetSortedColumns`, `SetColumnScripts`, `SetHeaderInformation`, `Set11HeaderInformation`,
