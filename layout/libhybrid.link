@@ -264,6 +264,7 @@ object vgbackend .text 0002bda0 0002c720
 object vgimage .text 0002c720 0002cb60
 object vgmath .text 0002d034 0002d1f8
 object vgrecip .text 0002d1f8 0002d2f0
+object vgbisect .text 0002d514 0002d610
 object vgfixed .text 0002d610 0002d64c
 object vgpaintobj .text 0002f2ac 0002f37c
 object vgpaintinit .text 0002f4a4 0002f580
@@ -306,6 +307,8 @@ object hgtrig .text 00042b24 00042bbc
 object hgfloatclean .text 00042ea8 00042f20
 object vgfont .text 0004323c 00043290
 object vgpixelcolor .text 00043290 000432fc
+object texelrow .text 000448d0 0004499c
+
 object vgfreeobj .text 00045b58 00045b88
 object vgchainops .text 00045b88 00045c24
 object vgchain .text 00045c24 00045d40
@@ -314,6 +317,7 @@ object vgchaintake .text 0004606c 00046118
 object wordbits .text 00046118 000461e4
 object hgeval .text 000461e4 000462d0
 object pairfind .text 000462d0 00046304
+object hgpatchfield .text 00046304 00046420
 object @libimg .text 00046bbc 00046bbc
 object hgsfree .text 00046bbc 00046bf0
 object hgsconnect .text 00046bf0 00046d3c
