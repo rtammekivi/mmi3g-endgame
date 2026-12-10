@@ -638,6 +638,7 @@ object src_setparam .text 000240e8 00024148
 object src_close .text 00024148 00024244
 object src_open .text 000244e0 00024598
 object src_write_getdata .text 00024658 00024690
+object src_read_process .text 00024690 0002480c
 object free_wrap .text 00024ae0 00024b04
 object src_paramset .text 00024b04 00024b94
 object src_queue .text 00024b94 00025124
