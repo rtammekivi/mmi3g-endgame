@@ -274,6 +274,7 @@ object node_close .text 0000c7a4 0000c834
 object node_free .text 0000c834 0000c888
 object memmgr_loadconfig .text 0000c888 0000c96c .rodata 0003f4f8 0003f528
 object cdm_throwmsg .text 0000c96c 0000c9fc
+object gcfchannel_sendmsg2router .text 0000c9fc 0000cbc8 .rodata 0003f528 0003f724
 object iscore_checkheader .text 0000da38 0000dad4 .rodata 000404f0 000404fc
 object dynstring_readlines .text 0000dad4 0000db70 .rodata 000404fc 00040500
 object cfg_formatline .text 0000de60 0000df2c .rodata 00040504 0004050c
@@ -336,6 +337,7 @@ object locked_free .text 000179c0 00017a38
 object tcpcom .text 00017a38 000180b4
 object memmgr .text 000180b4 0001887c
 object monitorsvc_cmp .text 0001887c 000189a0 .rodata 00043a3c 00043b60
+object monitorsvc_gcfgetstrvalue .text 000189a0 00018b84 .rodata 00043b60 00043d50
 object monitorsvc_setcomstatus .text 00018b84 00018c04 .rodata 00043d50 00043dc8
 object sssmonitor_gcftext .text 000191dc 00019240 .rodata 00044164 0004416c
 object sssmonitor_gethandle .text 0001ef2c 0001ef68
@@ -376,6 +378,7 @@ object paco_storearray .text 00025144 00025194
 object paco_storeinfo .text 000252ec 0002539c
 object paco_releasearray .text 0002539c 000253ec
 object strcmp_ref .text 00027b1c 00027b54
+object scfservice_deletefile .text 0002ad18 0002aed0 .rodata 0004eb50 0004eda8
 object scfservice_deletetefcb .text 0002aed0 0002aff8 .rodata 0004eda8 0004ef2c
 object scfservice_deletefilecb .text 0002aff8 0002b120 .rodata 0004ef2c 0004f098
 object ll_drain .text 0002b120 0002b194
@@ -470,9 +473,12 @@ object mqueue_receive .text 0003a098 0003a17c
 object ipc_mqueue_init .text 0003a2c8 0003a338
 object ipc_mqueue_deinit .text 0003a338 0003a3c0
 object rmss_setrouter .text 0003a6d8 0003a910 .rodata 00055bf8 00055ed4
+object rmss_detach .text 0003b474 0003b63c .rodata 000567a4 0005688c
 object rmss_chsetrouter .text 0003c400 0003c634 .rodata 00057288 0005758c
 object rmss_chrun .text 0003c634 0003c6ec .rodata 0005758c 00057640
 object rmss_msgtryget .text 0003c6ec 0003c7f8 .rodata 00057640 000576e0
+object rmss_subdeinit .text 0003ceb4 0003d070 .rodata 00057ce8 00057e50
+object rmss_rmunblock .text 0003dc0c 0003ddd4 .rodata 000588a0 00058a50
 object libgcc .text 0003ddd4 0003de00 .rodata 00058a50 00058a50 .data 00059e10 00059e18
 got 00059e10 =__fpscr_values
 textalign 2
