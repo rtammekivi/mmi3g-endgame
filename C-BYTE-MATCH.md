@@ -4052,3 +4052,6 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   "+r"(e))` barrier stops that too but moves the `mov r0,r10` out of the `bt.s` slot). Tail fields the firmware
   reloads (`mov.l @(28,r8),r1` before each store and each argument) are plain `h->b->w20 = save;` with no `b` local,
   except one `IoBuf *b = h->b` shared by the `save = b->w20` load and the first `memcpy` argument (libtools `io_bom_detect`).
+
+
+- **Register copies of two parameters swapped (`mov r5,r8; mov r4,r9` against `mov r4,r8; mov r5,r9`)**: an empty `asm volatile("" :: "r"(a))` after the last use of the first parameter keeps its pseudo live to the end and gives the original order (MMI3GApplication `FUN_08062c44`). Try it per parameter and at the function start as well.

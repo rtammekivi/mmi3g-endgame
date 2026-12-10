@@ -1,0 +1,4 @@
+/* asmtree-cflags: -gcc=3.4 -fdelayed-branch -Os -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fomit-frame-pointer */
+extern "C" {
+void V4_FUN_08ccf714(int, int, int, int) __asm__("FUN_08ccf714"); struct S08cc7734_a { char p0[1056]; int f1056; int f1060; int f1064; int f1068; int f1072; char p1076[484]; short f1560; short f1562; char p1564[4]; int f1568; char p1572[452]; int f2024; char p2028[120]; signed char f2148; char p2149[119]; int f2268; char p2272[16]; signed char f2288; char p2289[199]; int f2488; short f2492; }; void FUN_08cc7734(S08cc7734_a *a, int b, int c, int d) { V4_FUN_08ccf714((int)a, b, c, d); a->f1060 = 0; a->f1064 = 0; a->f1056 = 0; a->f1072 = 0; a->f1068 = 0; a->f1560 = -1; a->f1562 = -1; a->f1568 = 1; a->f2024 = 0; a->f2492 = 0; a->f2268 = 0; a->f2488 = 0; a->f2148 = 0; a->f2288 = 0; }
+}
