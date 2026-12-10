@@ -41,6 +41,7 @@ object scale_ring .text 000136f8 000137bc
 object call_17b60 .text 000140e8 00014164
 object export_thresholds .text 00014d20 00014e20
 object init_types10 .text 00014e20 00014f84
+object release_obj15 .text 00015488 00015618
 object field_ptr_8c .text 00015924 00015952
 object field_ptr_100 .text 00015952 00015980
 object copy_info2 .text 00015980 000159ec
