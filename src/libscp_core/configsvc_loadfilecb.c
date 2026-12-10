@@ -19,14 +19,14 @@ const char errNone[] __attribute__((aligned(4))) __attribute__((visibility("hidd
 static const char msgInvalid[] __attribute__((aligned(4))) = "ConfigSvc_LoadFile_Callback(): invalid message.";
 static const char msgInvalidType[] __attribute__((aligned(4))) =
     "ConfigSvc_LoadFile_Callback(): invalid message type.";
-static const char keyFile[] __attribute__((aligned(4))) = "config_file";
+const char keyFile[] __attribute__((aligned(4))) __attribute__((visibility("hidden"))) = "config_file";
 static const char msgGetString[] __attribute__((aligned(4))) =
     "ConfigSvc_LoadFile_Callback(): GCFStruct_GetString() failed.";
 const char modulePrefix[] __attribute__((aligned(4))) __attribute__((visibility("hidden"))) = "module_prefix";
-static const char errOpen[] __attribute__((aligned(4))) = "CONFIG_ERROR_OPEN_FILE";
+const char errOpen[] __attribute__((aligned(4))) __attribute__((visibility("hidden"))) = "CONFIG_ERROR_OPEN_FILE";
 static const char errRead[] __attribute__((aligned(4))) = "CONFIG_ERROR_READ_FILE";
-static const char errClose[] __attribute__((aligned(4))) = "CONFIG_ERROR_CLOSE_FILE";
-static const char errNotFound[] __attribute__((aligned(4))) = "CONFIG_ERROR_NOT_FOUND";
+const char errClose[] __attribute__((aligned(4))) __attribute__((visibility("hidden"))) = "CONFIG_ERROR_CLOSE_FILE";
+const char errNotFound[] __attribute__((aligned(4))) __attribute__((visibility("hidden"))) = "CONFIG_ERROR_NOT_FOUND";
 const char errDefault[] __attribute__((aligned(4))) __attribute__((visibility("hidden"))) = "CONFIG_ERROR_DEFAULT";
 const char configError[] __attribute__((aligned(4))) __attribute__((visibility("hidden"))) = "config_error";
 static const char msgIdentFV[] __attribute__((aligned(4))) =

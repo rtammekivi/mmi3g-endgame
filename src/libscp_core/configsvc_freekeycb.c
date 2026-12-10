@@ -19,7 +19,7 @@ extern const char errNone[] __attribute__((visibility("hidden")));
 extern const char modulePrefix[] __attribute__((visibility("hidden")));
 extern const char errDefault[] __attribute__((visibility("hidden")));
 extern const char configError[] __attribute__((visibility("hidden")));
-extern const char keyName[] __asm__("d_00040d88") __attribute__((visibility("hidden")));
+extern const char keyName[] __attribute__((visibility("hidden")));
 
 int sConfigSvc_FreeKey(CsvSvc *s, CsvCall *call)
 {

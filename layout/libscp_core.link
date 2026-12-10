@@ -295,6 +295,7 @@ object configmgr_getvaluearray .text 00010350 0001048c
 object configmgr_init .text 00010764 000107cc
 object configsvc_sendidentfvresp .text 000107cc 000108c4 .rodata 00040a3c 00040b38
 object configsvc_loadfilecb .text 000108c4 00010a3c .rodata 00040b38 00040cdc
+object configsvc_storefilecb .text 00010a3c 00010be8 .rodata 00040cdc 00040df0
 object configsvc_setvalue .text 00010e28 00010f90 .rodata 0004101c 00041120
 object configsvc_deletekeycb .text 00011524 0001165c .rodata 00041620 00041710
 object configsvc_freekeycb .text 0001165c 00011794 .rodata 00041710 000417f4
