@@ -354,6 +354,8 @@ object paco_storearray .text 00025144 00025194
 object paco_storeinfo .text 000252ec 0002539c
 object paco_releasearray .text 0002539c 000253ec
 object strcmp_ref .text 00027b1c 00027b54
+object scfservice_deletetefcb .text 0002aed0 0002aff8 .rodata 0004eda8 0004ef2c
+object scfservice_deletefilecb .text 0002aff8 0002b120 .rodata 0004ef2c 0004f098
 object ll_drain .text 0002b120 0002b194
 object scfservice_deinit .text 0002b194 0002b204
 object scfservice_ctrlresetcb .text 0002b204 0002b2b0 .rodata 0004f098 0004f1dc
