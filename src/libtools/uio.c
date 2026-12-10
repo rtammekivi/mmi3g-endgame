@@ -681,3 +681,63 @@ int writestring(int h, const char *str, int len)
     }
     return rc;
 }
+
+int writecstring(int h, const char *s)
+{
+    if (s != 0)
+        return writestring(h, s, StarRec_PAL_strlen(s));
+    FUN_000275b8(h, 0x8407);
+    return -1;
+}
+
+int readstring(int h, char *buf, int max)
+{
+    int len;
+    int n = read_i4(h, &len);
+
+    if (n != 0 && n != -1) {
+        int m = len;
+
+        if (m > max)
+            m = max;
+        n = FUN_00027a80(h, FUN_00027778(h, buf, m), len, 1);
+    }
+    return n;
+}
+
+int readcstring(int h, char *buf, int max)
+{
+    int n = readstring(h, buf, max - 1);
+
+    if (n != 0 && n != -1) {
+        buf[n] = 0;
+        return n + 1;
+    }
+    return n;
+}
+
+static int FUN_00028e74(int h, int swap, char *buf, int max)
+{
+    int len;
+    int n = read_ni4p(h, swap, &len, 1);
+
+    if (n != 0 && n != -1) {
+        int m = len;
+
+        if (m > max)
+            m = max;
+        n = FUN_00027a80(h, FUN_00027778(h, buf, m), len, 1);
+    }
+    return n;
+}
+
+int readcstringp(int h, int swap, char *buf, int max)
+{
+    int n = FUN_00028e74(h, swap, buf, max - 1);
+
+    if (n != 0 && n != -1) {
+        buf[n] = 0;
+        return n + 1;
+    }
+    return n;
+}
