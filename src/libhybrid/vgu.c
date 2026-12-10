@@ -1,8 +1,7 @@
 #include "vg.h"
 
 extern const unsigned char vguLineSegments[] __asm__("d_00049b24") __attribute__((visibility("hidden")));
-extern int vguAppend(VGPath path, int n, const unsigned char *segs, int coords, const float *data)
-    __asm__("FUN_0003df40");
+extern void vguAppend(VGPath path, int n, const unsigned char *segs, int coords, const float *data);
 
 int vguLine(VGPath path, float x0, float y0, float x1, float y1)
 {

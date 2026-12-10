@@ -293,6 +293,7 @@ object vgchecked .text 000396bc 0003971c
 object vgslotnext .text 0003971c 00039790
 object vgstrokeedge .text 0003bdf8 0003bed4
 object vgtargetcall .text 0003df00 0003df40
+object vguappendf .text 0003df40 0003e178
 object vgu .text 0003e178 0003e220
 object vgtargetcheck .text 000405bc 00040618
 object vgraster .text 00040a48 00040bc8
