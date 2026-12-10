@@ -6,3 +6,6 @@
 #: patch FUN_087979d8
 087aedf0 src/MMI3GApplication/mme/CPMMETracksessionManager.cc
 #: patch FUN_087aedf0
+087f052c src/MMI3GApplication/audio/CPSoundSettingsHandler.cc
+#: patch FUN_087f052c
+00000000 src/MMI3GApplication/bt/CSGAvrcpVolumeApi.cc

@@ -50,7 +50,6 @@ MessageListener {
     final DSICarParkingSystemListenerImpl dsiCarParkingSystemListener;
     final Showroom showroom;
     public final ToneServiceHandler toneServices;
-    final BtAbsoluteVolume btAbsVolume;
 
     ToneAppFull(ToneAppBase toneAppBase) {
         super(toneAppBase);
@@ -63,7 +62,6 @@ MessageListener {
         this.inputGainOffset = new InputGainOffsetHandler(this);
         this.toneServices = new ToneServiceHandler(this);
         this.showroom = new Showroom(this);
-        this.btAbsVolume = new BtAbsoluteVolume(this);
         this.soundListener.setToneApp(this);
     }
 

@@ -1283,30 +1283,38 @@ The stack's SDP records (`avrc_sdpAdd`) said AVRCP 1.0 although it implements th
 (`0x0003`), so phones that gate metadata on the version send it and phones use absolute volume. No browsing. A phone
 paired before may need re-pairing to see it.
 
-Card 1102 (2026-12-10, not yet run on the car), absolute volume (AVRCP 1.4): the phone stops scaling its samples
-and sends its volume to the car.
+Card 1103 (2026-12-11, not yet run on the car; 1102 had the same stack side behind a device node the HMI polled),
+absolute volume (AVRCP 1.4): the phone stops scaling its samples and sends its volume to the car.
 - Stack (`avctp_vendorCmd`, the phone's commands arrive on the controller's own AVCTP instance): GetCapabilities
   lists event `0x0d`; RegisterNotification `0x0d` answers INTERIM with the car volume and the label goes to the
   absolute-volume state, not to `used[]`: that table also holds the labels of the car's own outstanding commands
   and notifications, and a phone label that collides with one would be rejected. SetAbsoluteVolume (`0x50`)
   answers ACCEPTED and stores the value.
-- `a2dp_absvol.c` holds the state (volume 0-127, a sequence number bumped by every SetAbsoluteVolume, the
-  registered connection and label) and serves `/dev/a2dp_absvol` from its own resmgr thread. A read gives
-  `seq volume registered`. A write of `0`-`127` is the car's volume: when it differs and the phone is registered,
-  it sends CHANGED on the registered label (the phone registers again). A CHANGED the busy vendor packet
-  (`vpkt`) refuses is sent on the next read. Both take `BSS_Lock`,
-  the lock the stack's worker runs under. The pinned build has no writable sections of its own, so the state
-  hangs off the player's MediaRm device (`dev + 0x21c`, the struct `a2dp_dbg` uses), found from the stack
-  through `MediaRm_rings[]` (the ring whose notify is `MediaRm_ReplyPending`). The connection counts as live while
-  its channel is in `avct.chans` and its state is 5 (connected).
-- HMI: `AudioStreamContent` sets the system property `a2dp.bt` to 1 while Bluetooth is the active source. The tone
-  app's `BtAbsoluteVolume` polls the node every 200 ms while it is set. A new sequence number maps the phone's
-  volume onto the amplifier's range (`updateVolumeRange`) and sets it with `DSISound.setVolume` on the active
-  entertainment connection. Every `updateVolume` of that connection is written back (the phone's own value when
-  the level is the one it asked for, so no CHANGED echoes). On activation the car's level is written first, so
-  the phone follows the car.
-- Not seen on the car yet: whether `updateVolumeRange` arrives (without a range nothing is mapped), the range's
-  size, and whether `setVolume` on c20 shows the volume bar.
+- `a2dp_absvol.c` holds the state (volume 0-127, the registered connection and label, the GCF destination, whether
+  io-media is streaming). The pinned build has no writable sections of its own, so the state hangs off the player's
+  MediaRm device (`dev + 0x21c`, the struct `a2dp_dbg` uses), found from the stack through `MediaRm_rings[]` (the
+  ring whose notify is `MediaRm_ReplyPending`). The phone's connection counts as live while its channel is in
+  `avct.chans` and its state is 5 (connected).
+- GCF: `AVRCP_GcfInit` registers two calls after the stock table. `BSS_AVRCP_RegisterAbsoluteVolume`
+  (`destination:STRING`) stores where events go; `BSS_AVRCP_SetAbsoluteVolume` (`volume:INT`) is the car's
+  volume, and when it differs while streaming the stack sends CHANGED on the registered label (the phone registers
+  again; a CHANGED the busy vendor packet refuses goes out with the next call). A SetAbsoluteVolume from the phone
+  while streaming becomes the event `BSS_AVRCP_ABSOLUTE_VOLUME` (`volume:INT`) to that destination. Streaming
+  starts with the first data `MediaRm_io_read` hands out (the car's volume goes to the phone then) and ends when
+  the player device has no reader left (`MediaRm_io_close_ocb`). Calls and the stack take `BSS_Lock`.
+- MMI3GApplication: `CSGAvrcpVolumeApi` (`bt/CSGAvrcpVolumeApi.cc`) is a `CGcfApiBase` client on its own SCP link
+  (`AvrcpMOCCADevice`, `pss.cfg` HostAgent entry 31, like `BluetoothMOCCADevice`), created by the first volume
+  report of the active entertainment connection (`CAudioManagementPresCtrl::m_entConnection`, +0x3b8). The
+  hook is in `CPSoundSettingsHandler::statusResponseVolumeLevel`, which publishes every entertainment volume to
+  `SPHSound` (the HMI's `updateVolume`); it passes the level and the amplifier's range (`volumeMin`/`volumeMax` of
+  the devctrl proxy, the HMI's `updateVolumeRange`). The client maps the level to 0-127 and sends
+  `SetAbsoluteVolume`; the phone's event is mapped back and posted with the `SPHSound` proxy's `setVolume`
+  (`FUN_091acf54`, message kind 15), the request the HMI's `DSISound.setVolume` makes. The level the phone asked
+  for is reported back as the phone's own value, so no CHANGED echoes. Calls go straight to the link
+  (`Ctemicscpapi::send`), not through `executeCall`, since the hook runs on the audio management thread.
+- `tools/pinned.py` places new `.bss` (the client pointer) after the data segment and grows its `p_memsz`.
+- Not seen on the car yet: that `AvrcpMOCCADevice` registers with HostAgent entry 31, the amplifier's range, and
+  whether a `setVolume` from inside MMI3GApplication shows the volume bar.
 
 Settings: on the AUX screen the SE soft key (event 134) goes to `AmplifierTLS` (AUX input level) and the SETUP key
 (111, proxy 20138) to "Setup AUX". With `sourceChoice` (20167) 11, transition 20233 (SETUP) now goes to the
