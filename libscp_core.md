@@ -109,7 +109,7 @@ generated from the firmware file.
 
 - A `ret = N;` that the original sets in the `bsrf` slot of an error send (`mov #1,r9` after `bsrf`) is written ahead of
   the `CDispatcher_SendError2Router` call; after it `ret` is a plain r0 return and the blocks lose their callee-saved
-  register (`EventMgr_RegisterEvent`, `GCFRouter` guards stay `ret = 2;` after).
+  register (`EventMgr_RegisterEvent`).
 - Strings whose addresses are not in first-use order (`Tracer_Save`: `"*"`, `MaxValue`, `MaxElemNo`, `MaxElemValue`)
   come out as file-scope `static const char k[] __attribute__((aligned(4))) = "...";` declared in memory order.
 - A `*pp == NULL` guard that shares its `tst` with `pp == NULL` (`bt.s` to the `tst r4,r4` after `mov.l @r4,r4`) is

@@ -427,6 +427,7 @@ object speechapiserver_setrouter .text 00038110 00038130
 object speechapiserver_stop .text 00038358 00038400
 object msg_dispose .text 00038400 00038470
 object pool_push .text 000384e4 00038540
+object sasmsg_report .text 00038624 00038764 .rodata 00055a44 00055a64
 object setfield28 .text 00038c2c 00038c4c
 object sema_signal2 .text 00038c4c 00038cb4
 object pool_shutdown .text 00038d30 00038dc4
