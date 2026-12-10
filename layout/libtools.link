@@ -543,6 +543,8 @@ object bstr_eob .text 00019898 00019940
 object bstr_setpos .text 00019940 000199d8
 object bstr_read .text 00019a70 00019bd8
 object bstr_overhead .text 0001a178 0001a1a4
+object io_put_char .text 0001a1a4 0001a21c
+object io_count_cb .text 0001a3c8 0001a440
 object io_fmt .text 0001a880 0001a8d4
 object io_buf .text 0001ae9c 0001aef4
 object io_tell .text 0001c0ec 0001c134
@@ -607,6 +609,7 @@ object src_paramset .text 00024b04 00024b94
 object src_queue .text 00024b94 00025124
 object src_get_f .text 00025358 00025390
 object src_free_pair .text 00025390 00025414
+object free_rec24 .text 00025878 000258c0
 object src_clear .text 0002598c 000259cc
 object free_pair_ptr .text 00025b58 00025bb4
 object src_paramset2 .text 000260f8 000261f4
