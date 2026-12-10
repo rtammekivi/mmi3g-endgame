@@ -2225,7 +2225,8 @@ reloc section (`.rela.data`, `.rela.data.rel.local`), created in `check_relocs` 
 `datakeep <lo> <hi>` keeps that range `.data` and `dataname .data.rel.local` names every other unit's data; C
 objects then keep GCC's `.data.rel*` under that one name (libtools' `@fixtypes`). A unit's `.text` is aligned
 to its start address up to 32 bytes, so a unit at an 8-byte boundary raises the output `.text` alignment and moves
-it off the original's start; `textalign 2` in the link description caps it. A GOT symbol of a real
+it off the original's start; `textalign 2` in the link description caps it. A unit built with other flags (a non-PIC tail, say) takes a
+`cflags <object> <flags>` line, which build.sh appends to the default `-fPIC`; a later flag overrides an earlier one. A GOT symbol of a real
 object, such as slog's `_slogfd`, needs a `got <address> =<name>` line. `.dynstr` follows the order in which ld
 first sees the names: unit0 starts with a `.global` per name the original's string table has before the first
 `DT_NEEDED`. Names after the `DT_NEEDED` strings came from an object linked after the shared libraries, usually
