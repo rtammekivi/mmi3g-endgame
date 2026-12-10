@@ -283,6 +283,7 @@ object configmgr_freestringarray .text 0001017c 000101e4
 object configmgr_init .text 00010764 000107cc
 object configsvc_deinit .text 00011904 00011988 .rodata 000418c8 000418f8
 object cdchannel_setcb .text 00011b0c 00011b44
+object cdchannel_run .text 00011b44 00011c20 .rodata 00041a28 00041a88
 object cdchannel_sendmsg .text 00011c20 00011c94 .rodata 00041a88 00041ab8
 object cdchannel_buffer .text 0001203c 0001214c
 object hash_name .text 000121fc 0001222c
