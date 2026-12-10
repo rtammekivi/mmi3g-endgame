@@ -341,6 +341,7 @@ object sssmonitor_receive .text 0001f12c 0001f1c0
 object sssmonitor_newmsg .text 0001f1c0 0001f2d0
 object sssmonitor_dispatch .text 0001f7c0 0001f8c0
 object sssmonitor_write .text 0001f8c0 0001f91c
+object sssmonitor_deinit .text 0001f91c 0001fa5c
 object msgqueue .text 0001fdd8 00020380
 object sam_restart .text 00020e70 00020f10 .rodata 00048678 000486ac
 object sam_init .text 00020f10 00020ff0
