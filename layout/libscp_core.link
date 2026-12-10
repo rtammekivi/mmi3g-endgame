@@ -316,6 +316,7 @@ object idlist_find .text 00012630 00012674
 object cdispatcher_sendctrlrack .text 00013810 00013914 .rodata 0004293c 000429c4
 object cdispatcher_callctrlcb .text 00013914 000139cc .rodata 000429c4 000429f0
 object cdispatcher_send .text 000142b4 000143a4 .rodata 00043010 00043098
+object cdispatcher_addcallmsglistener .text 000143a4 000145ec .rodata 00043098 00043150
 object cdispatcher_listen .text 00014730 000148a4 .rodata 000431e0 0004326c
 object cdispatcher_predeinit .text 0001497c 00014a20 .rodata 00043330 000433ac
 object cdispatcher .text 0001516c 000152c8
