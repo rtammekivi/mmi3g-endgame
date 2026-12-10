@@ -610,6 +610,7 @@ object uniconv_grow .text 00021c04 00021cbc
 object uniconv_norm_init .text 00021cbc 00021d08
 object uniconv_norm .text 00021dd8 00021ea0
 object str_dup .text 00021efc 00021f64
+object ud_copy .text 0002249c 0002252c
 object ud_deinit .text 0002264c 00022690
 object utf8_class .text 00022764 000228e4
 object utf8_case .text 000229e4 00022aa4
