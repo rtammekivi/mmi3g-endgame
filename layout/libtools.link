@@ -525,6 +525,7 @@ object tef_hdr .text 00016978 00016a34
 object tef_byte_args .text 00016a34 00016a70
 object tef_state .text 00016a70 00016afc
 object tef_data .text 00016afc 00016d9c .rodata 0003e6b4 0003e6b8
+object hash_str .text 00016f70 00016fdc
 object ptr_value .text 00017184 000171bc
 object add_rec_a .text 000171bc 00017220
 object dec_count_a .text 00017220 00017270
@@ -665,6 +666,9 @@ object avn_init .text 0002971c 0002978c
 object avn_scale_fact .text 00029838 000298dc
 object avn_deinit .text 00029984 00029a00
 object cc_ring .text 00029a00 00029c08 .rodata 00078e88 00078ea4 .data 00081f00 00081f04 .bss 00093384 0009339c
+object cc_max .text 00029dc0 00029e30
+object cc_time_a .text 00029f54 00029fac
+object cc_time_b .text 00029fac 0002a038
 object cc_sel_value .text 0002a7e0 0002a800
 object cc_input_processed .text 0002a800 0002a8a4
 object codec_none_decode .text 0002e210 0002e268
