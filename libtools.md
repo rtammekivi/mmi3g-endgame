@@ -2,7 +2,7 @@
 
 StarRec support library (`usr/lib/libtools.so`): linked lists, strings and character set conversion, the uio
 reader/writer, SML/SCF/TEF stream formats, the ANS decoder and zlib 1.2.2. `make libtools` is byte identical; zlib
-is built from its source, the PDI parser and character set code (`0x35e4c`-`0x3dbe8`) from C, as are the linked lists, bit and dynamic arrays, the memory and string pools, number, string and ident conversions, the SRC queue and parameter set addresses, CRYPTO, most of avn, the thin SML wrappers, UniConv init and info
+is built from its source, the PDI parser and character set code (`0x35e4c`-`0x3dbe8`) from C, as are the linked lists, bit and dynamic arrays, the memory and string pools, number, string and ident conversions, the SRC queue and parameter set addresses, CRYPTO, most of avn, the thin SML wrappers, most of the SCF cluster (one object), UniConv init and info
 functions and the UTF8, Latin1 and UCS2 conversions; the rest is asm
 generated from the firmware file.
 
@@ -115,11 +115,21 @@ generated from the firmware file.
 - A global callee in the same object is called through `bsrf` with a PLT reloc (the caller sets up r12 even when it has no
   other GOT use); `static` makes it pc-relative. A switch whose last blocks are `default` then `case 5` keeps the
   firmware's block order (`StarRec_IoFormatSetEndianess`, `SetCharSize`, one object each).
-- Functions that pass `.rodata` strings through GOTOFF (SCF `GetColumnCnt`, `GetOrgDataLine`, `GetNextOrgDataLine`,
-  `GetHeaderInformation`, `SetSeparator`, the TEF `*Data2`, the Unicode-data users such as `UC_NORMSUPPORT_LNOC`,
-  `FUN_00021f64`): the linker merges identical strings, so `state violation` (`0x3dd10`) and the 16-byte property
-  table at `0x3eb70` have one copy shared by many functions and no `d_<address>` symbol (those exist only where a
-  data word points). One object can own the span; the others would need a label.
+- Functions that pass `.rodata` strings through GOTOFF (the SCF cluster, the TEF `*Data2`, the Unicode-data users such as
+  `UC_NORMSUPPORT_LNOC`, `FUN_00021f64`): the linker merges identical strings, so `state violation` (`0x3dd10`) and the
+  16-byte property table at `0x3eb70` have one copy shared by many functions and no `d_<address>` symbol (those exist
+  only where a data word points). One object can own the span; the others would need a label.
+- SCF (`scf` object, `.text` `0x122f0`-`0x14e78`, `.rodata` `0x3dcd0`-`0x3e44c`): one object owns every string the
+  cluster shares. Each string is its own `static const char s_<text>[N] __attribute__((used, aligned(4)))` array of the
+  firmware's padded size, in address order; `""` is the 4 bytes behind `*`. A single array indexed by offset gives
+  `GOTOFF + add` where the firmware has one `sym@GOTOFF` word. `struct SCF` is in `scf.h` (the part from offset 64 is
+  a nested `e`: `h->e.msg` then reads `add #64` + `@(8,rN)` like the firmware). Functions not yet in C are stubs the
+  build replaces with their `layout/libtools.park` bodies; a parked callee reached by direct `bsrf` is a `static`
+  stub with a `noinline` declaration and an `__asm__ volatile ("")` body (without it GCC drops calls whose result
+  is unused); one called through the PLT (`StarRecSCF_CheckNextLine`, `GetKeyInfo`) is a global stub with the real
+  prototype. Parked: `StarRecSCF_SetSeparator` (`0x1438c`), `StarRecSCF_RegisterKey` (`0x13384`),
+  `StarRecSCF_SetColumnDefinition` (`0x1470c`), `FUN_000122f0` (`0x122f0`), `FUN_00012794` (`0x12794`),
+  `FUN_0001285c` (`0x1285c`), `FUN_00012618` (`0x12618`), `FUN_00012958` (`0x12958`), `FUN_00012c10` (`0x12c10`).
 - StarRec_CC_GetControlValue (0x2a788): table and case order match; the value register is r4 where the firmware uses r1 (case 2 stores through the slot). return, goto and rc forms tried.
 - `FUN_00025734` and `FUN_00025780` (FIR dot products over a stored table, `0x25734`, `0x25780`): the firmware multiplies with `mul.l` (the two loads as separate `int` locals; a plain `short` product gives `muls.w`) and recomputes `tab + idx` at the bottom of the loop; ours matches the multiply but allocates r8/r9 for the constants and puts the accumulate in another slot. `FUN_000257cc` and `FUN_00025822` (`0x257cc`, `0x25822`) start with `sts macl,r3` before any multiply: their input is the caller's `macl`.
 - `FUN_0001a21c` (Io get one character, `0x1a21c`): everything matches (size switch with the default block first, then cases 0, 2, 1) except the one-byte case, where the firmware keeps the pointer in r2 and the byte in r1 and ours swaps them (`*s->ptr++`, a pointer local and a value local all give ours).
@@ -144,7 +154,16 @@ generated from the firmware file.
 - `FUN_00029ed8` (CC time accumulate, `0x29ed8`, calls `FUN_00029e30` and `FUN_00029c08` with a `long long` stack argument): block order and the stack argument match; the firmware loads `@(52,r8)` after the `@(24,r3)` test and stores `@(48,r8)` in the `bt.s` slot, ours loads and stores it ahead of the test (a sub-struct pointer local pins r9 instead of the temporary r3; moving the store into both branches changes the layout).
 - `StarRec_ANS_Encoder_DeInit` (`0x34f54`): the free cascade (fields 56, 52, 64, 0, 8, 60, then the record) matches; the firmware tests `*h` in r4 and copies it to r8 afterwards (the first field load is `@(56,r4)`), ours loads `*h` straight into r8 (`||`, `else if` and a separate `e = *h` tried).
 - `StarRec_BStrWriteInt16Array` (`0x193fc`; `WriteInt32Array` `0x19548` is the same shape, not tried): every instruction matches except the status and the `n * 2` copy swap r9/r10 (firmware status r9, length r10; ours the reverse; declaration order and a `len` local did not move them) and one `bf` where ours has `bf.s` after the `IoWrite`; it calls `FUN_00017ca4` (swap, parked asm), `internStarRec_PAL_malloc`, `StarRec_PAL_memcpy`, `internStarRec_PAL_free`.
-- Untried (146 entries after the seventh pass; the SCF cluster `0x122f0`-`0x14ed4`, about 4000 instructions sharing `state violation`, `0x3e284` and `0x3e2bc` across 25 functions, is not started as one object): the rest of SCF (`CheckNextLine`, `SetHeaderInformation`, `SetColumnDefinition`, `FUN_00014f94`,
+- `StarRecSCF_SetSeparator` (`0x1438c`): the firmware keeps the status in r1 and forms `h + 64` afresh for `wbuf`; ours keeps it in r0 and reuses `h + 12` (`add #52`). `if (h == 0) rc = 2; else` and a nested `e` did not change it.
+- `StarRecSCF_RegisterKey` (`0x13384`): matches except the key and status registers (firmware key r10, status r9; ours the reverse); an `if (h == 0)` chain and a `key` copy did not move them.
+- `StarRecSCF_SetColumnDefinition` (`0x1470c`): the firmware keeps `idx` in r10 and `flags` in r13 and forms `flags & 1` late into r10; ours spills `flags` and holds `h + 64` in r10.
+- `FUN_000122f0` (`0x122f0`): matches except the column table walk: the firmware loads `tbl + off` into r6 and `@r6` where ours uses `@(r0,r10)`; a `name` local did not change it.
+- `FUN_00012794` (`0x12794`): matches except `rc = res != 0 ? 4 : 0`, which the firmware forms as `subc`/`not`/`and #4` and ours as `subc`/`add #1`/`shll2` (`res ? 4 : 0`, `res == 0 ? 0 : 4`, `-(res != 0) & 4` and an `if` gave the same or a branch).
+- `FUN_0001285c` (`0x1285c`): matches except the delay slots: the firmware loads `h->e.msg` into r4 in the `bsrf` slot of each error `sprintf`, ours before the format address; the realloc, convert and `FUN_00012794` calls are as the firmware's.
+- `FUN_00012958` (`0x12958`): the firmware duplicates `tst r11,r11` into the `bra` slots of the error blocks and tests the character size 1, then below 1, then 2; ours differs in both (`switch` with `default` first tried).
+- `FUN_00012c10` (`0x12c10`): the firmware keeps the `added` flag and the key array pointer in stack slots and the count pointer in r13; ours uses registers and a smaller frame.
+- `FUN_00012618` (`0x12618`): the table growth with `add = (idx - cols) * 20` computed ahead of the `realloc` matches; the firmware keeps `idx` in r8, the table pointer in r9, `cols` in r10 and 20 in r11 with a 16-byte frame, ours r11/r8/r9/r10 and 20 bytes.
+- Untried (the SCF cluster is down to `FUN_000123c4`, `FUN_00012e2c`, `StarRecSCF_CheckNextLine`, `SetHeaderInformation` and `WriteDataLine`): `FUN_00014f94`,
   `FUN_00015e00`), the BStr and Io readers/writers (`IoRead`, `IoWrite`, `IoLine*`, `IoHeader*`, `FUN_0001ce84`,
   `IoMemInit`, `FUN_0001d5a4`), the big SML functions (`Open`, `OpenEx`, `Close`, `CheckNextLine`,
   `GetColumnScripts`, `SetSortedColumns`, `SetColumnScripts`, `SetHeaderInformation`, `Set11HeaderInformation`,
@@ -190,7 +209,7 @@ generated from the firmware file.
   `0x3e6b8`, used by `GetTEFData2`, `GetTEF33Data2`). A second object using the same literal fails the link
   (`.rodata has no span`), so every user of a shared string lives in one object, and the neighbouring functions
   between them are merged into it (`tef_data` owns `0x16afc`-`0x16d9c`). The SCF cluster shares `state violation`,
-  `unable to read in write mode` and others across 30 functions: one object would have to hold them all.
+  `unable to read in write mode` and others across 30 functions: the `scf` object holds them all.
 - `if ((a != 0 && b <= 3) || Io(...) != 0 || n != 4) rc = 12; else { ok }` gives the BStr readers and writers' single
   `rc = 12` block ahead of the success block (`BStrReadChar`, `ReadInt32`, `WriteInt16/32`, `WriteInt8Array`: write
   side `base != 0 && pos > 0 && pos < n + k`).

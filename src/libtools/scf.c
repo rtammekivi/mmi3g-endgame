@@ -1,0 +1,637 @@
+#include "scf.h"
+
+#define PARK(n) void n(void) {}
+
+static const char s_missing_column_definition[28] __attribute__((used, aligned(4))) = "missing column definition";
+static const char s_column_d_is_not[36] __attribute__((used, aligned(4))) = "column %d is not defined at line %d";
+static const char s_state_violation[16] __attribute__((used, aligned(4))) = "state violation";
+static const char s_column_s_is_already[28] __attribute__((used, aligned(4))) = "column %s is already set";
+static const char s_data_are_not_in[44] __attribute__((used, aligned(4))) = "data are not in the specified character set";
+static const char s_not_enough_memory[20] __attribute__((used, aligned(4))) = "not enough memory";
+static const char s_column_index_d_out[44] __attribute__((used, aligned(4))) = "column index %d out of valid range (1..%d)";
+static const char s_column_name_s_is[48] __attribute__((used, aligned(4))) = "column name %s is already used for column %d";
+static const char s_column_d_s_in[64] __attribute__((used, aligned(4))) = "column %d (%s) in line %d is already defined to %s at line %d";
+static const char s_format_not_implemented[24] __attribute__((used, aligned(4))) = "format not implemented";
+static const char s_unable_to_write_data[32] __attribute__((used, aligned(4))) = "unable to write data line (%d)";
+static const char s_unable_to_convert_data[52] __attribute__((used, aligned(4))) = "unable to convert data for specified character set";
+static const char s_no_access_to_memory[20] __attribute__((used, aligned(4))) = "no access to memory";
+static const char s_no_org_data_available[24] __attribute__((used, aligned(4))) = "no org data available";
+static const char s_i_m_not_able[48] __attribute__((used, aligned(4))) = "I'm not able to store the value %s to key %s";
+static const char s_invalid_io_handle[20] __attribute__((used, aligned(4))) = "invalid IO-Handle";
+static const char s_unable_to_get_open[36] __attribute__((used, aligned(4))) = "unable to get open-mode from file";
+static const char s_unable_to_get_character[40] __attribute__((used, aligned(4))) = "unable to get character size from file";
+static const char s_invalid_open_mode_detected[28] __attribute__((used, aligned(4))) = "invalid open-mode detected";
+static const char s_invalid_charset[20] __attribute__((used, aligned(4))) = "invalid charset (";
+static const char s_specified[12] __attribute__((used, aligned(4))) = ") specified";
+static const char s_invalid_header_definition_in[40] __attribute__((used, aligned(4))) = "invalid header definition in file found";
+static const char s_star[4] __attribute__((used, aligned(4))) = "*";
+static const char s_empty[4] __attribute__((used, aligned(4))) = "";
+static const char s_unknown_key_s[16] __attribute__((used, aligned(4))) = "unknown key %s";
+static const char s_c_s_s[8] __attribute__((used, aligned(4))) = "%c%s %s";
+static const char s_end_of_datastream_at[32] __attribute__((used, aligned(4))) = "end of datastream at line %d";
+static const char s_error_while_reading_next[44] __attribute__((used, aligned(4))) = "error while reading next line (in line %d)";
+static const char s_d_character_is_not[64] __attribute__((used, aligned(4))) = "%d. character is not in the specified character set in line %d";
+static const char s_separator[12] __attribute__((used, aligned(4))) = "Separator";
+static const char s_0x[4] __attribute__((used, aligned(4))) = "0x";
+static const char s_s_is_no_valid[40] __attribute__((used, aligned(4))) = "%s is no valid hex-number in line %d";
+static const char s_column[8] __attribute__((used, aligned(4))) = "Column";
+static const char s_syntaxerror_in_column_d[88] __attribute__((used, aligned(4))) = "syntaxerror in column %d detected in line %d (character after quotation mark detected)";
+static const char s_more_then_d_columns[44] __attribute__((used, aligned(4))) = "more then %d columns detected in line %d";
+static const char s_no_data_in_column[44] __attribute__((used, aligned(4))) = "no data in column %d available in line %d";
+static const char s_invalid_escape_sequence_c[60] __attribute__((used, aligned(4))) = "invalid escape sequence %c%c detected in column %d ,line %d";
+static const char s_illegal_character_detected_after[56] __attribute__((used, aligned(4))) = "illegal character detected after column %d in line %d";
+static const char s_missing_closing_quotation_mark[56] __attribute__((used, aligned(4))) = "missing closing quotation mark in column %d in line %d";
+static const char s_only_d_columns_in[52] __attribute__((used, aligned(4))) = "only %d columns in line %d detected (expected %d)";
+static const char s_no_column_definition_found[40] __attribute__((used, aligned(4))) = "no column-definition found at line %d";
+static const char s_no_valid_index_after[60] __attribute__((used, aligned(4))) = "no valid index after column-keyword %s found (in line %d)";
+static const char s_unable_to_read_in[32] __attribute__((used, aligned(4))) = "unable to read in write mode";
+static const char s_unknown_column_name_s[24] __attribute__((used, aligned(4))) = "unknown column name %s";
+static const char s_index_d_is_out[44] __attribute__((used, aligned(4))) = "index %d is out of range (valid range 1-%d)";
+static const char s_c_s_0x_x[12] __attribute__((used, aligned(4))) = "%c%s 0x%X";
+static const char s_unknown_character_encoding_s[32] __attribute__((used, aligned(4))) = "unknown character encoding %s";
+static const char s_unknown_character_encoding_s2[40] __attribute__((used, aligned(4))) = "unknown character encoding %s (wide)";
+static const char s_unable_to_write_the[24] __attribute__((used, aligned(4))) = "unable to write the BOM";
+static const char s_underscore[4] __attribute__((used, aligned(4))) = "_";
+static const char s_unable_to_write_header[52] __attribute__((used, aligned(4))) = "unable to write header information to data stream";
+static const char s_s_d[8] __attribute__((used, aligned(4))) = "%s%d";
+static const char s_c_s[8] __attribute__((used, aligned(4))) = "%c%s ";
+static const char s_lbracket[4] __attribute__((used, aligned(4))) = "[";
+static const char s_rbracket[4] __attribute__((used, aligned(4))) = "]";
+static const char s_unable_to_write_in[32] __attribute__((used, aligned(4))) = "unable to write in read mode";
+static const char s_missing_data_for_column[32] __attribute__((used, aligned(4))) = "missing data for column %d (%s)";
+static const char s_column_d_s_is[28] __attribute__((used, aligned(4))) = "column %d (%s) is not set";
+static const char s_unable_to_set_stream[32] __attribute__((used, aligned(4))) = "unable to set stream position";
+static const char s_unable_to_set_stream2[44] __attribute__((used, aligned(4))) = "unable to set stream position in write mode";
+
+static int FUN_00012958(struct SCF *h, char **pbuf, int *plen) __attribute__((noinline));
+static int FUN_0001285c(struct SCF *h) __attribute__((noinline));
+static int FUN_00012c10(struct SCF *h, const char *key, const char *value, char flag) __attribute__((noinline));
+static int FUN_00012ac4(struct SCF *h, struct SCFCol *c, char **pbuf, int *plen) __attribute__((noinline));
+static int FUN_000122f0(struct SCF *h) __attribute__((noinline));
+static int FUN_000123c4(struct SCF *h, struct SCFCol *c, int a) __attribute__((noinline));
+static int FUN_00012794(struct SCF *h, const char *s) __attribute__((noinline));
+static int FUN_00012618(struct SCF *h, int idx, void *rec, int flags) __attribute__((noinline));
+
+static int FUN_000122f0(struct SCF *h)
+{
+    __asm__ volatile ("");
+    return 0;
+}
+
+static int FUN_000123c4(struct SCF *h, struct SCFCol *c, int a)
+{
+    __asm__ volatile ("");
+    return 0;
+}
+
+static int FUN_00012618(struct SCF *h, int idx, void *rec, int flags)
+{
+    __asm__ volatile ("");
+    return 0;
+}
+
+static int FUN_00012794(struct SCF *h, const char *s)
+{
+    __asm__ volatile ("");
+    return 0;
+}
+
+static int FUN_0001285c(struct SCF *h)
+{
+    __asm__ volatile ("");
+    return 0;
+}
+
+static int FUN_00012958(struct SCF *h, char **pbuf, int *plen)
+{
+    __asm__ volatile ("");
+    return 0;
+}
+
+static int FUN_00012ac4(struct SCF *h, struct SCFCol *c, char **pbuf, int *plen)
+{
+    int rc = 0;
+    if (pbuf == 0) {
+        rc = 8;
+        StarRec_PAL_sprintf(h->e.msg, s_no_access_to_memory);
+    } else if (*plen > 0 && *pbuf == 0) {
+        rc = 8;
+        StarRec_PAL_sprintf(h->e.msg, s_no_access_to_memory);
+    } else {
+        int n = 0;
+        if (c->str != 0)
+            n = StarRec_PAL_strlen(c->str);
+        if (*plen > 0) {
+            if (c->str != 0)
+                StarRec_PAL_strncpy(*pbuf, c->str, *plen);
+            else
+                **pbuf = 0;
+            if (n + 1 < *plen)
+                *plen = n + 1;
+        } else if (*plen < 0 || c->str == 0) {
+            *pbuf = (char *)c->str;
+            if (c->str != 0)
+                *plen = n + 1;
+            else
+                *plen = 0;
+        } else {
+            char *p = internStarRec_PAL_malloc(n + 1);
+            *pbuf = p;
+            if (p == 0) {
+                rc = 7;
+                StarRec_PAL_strcpy(h->e.msg, s_not_enough_memory);
+            } else {
+                StarRec_PAL_strcpy(p, c->str);
+                *plen = n + 1;
+            }
+        }
+    }
+    return rc;
+}
+
+extern struct SCFCol *scf_hash_get(void *tab, const char *key) __asm__("FUN_00017184");
+
+struct SCFCol *FUN_00012be8(struct SCF *h, const char *name)
+{
+    return scf_hash_get(h->e.p96, name);
+}
+
+static int FUN_00012c10(struct SCF *h, const char *key, const char *value, char flag)
+{
+    __asm__ volatile ("");
+    return 0;
+}
+
+extern void free_buf_a(void *p) __asm__("FUN_00017548");
+extern void stringpool_free(void *p);
+extern void StarRecUniConv_Deinit(void *p);
+
+int StarRecSCF_Close(struct SCF *h)
+{
+    int rc = 0;
+    if (h != 0) {
+        internStarRec_PAL_free(h->f60);
+        h->f60 = 0;
+        internStarRec_PAL_free(h->e.wbuf);
+        h->e.wbuf = 0;
+        internStarRec_PAL_free(h->e.e68);
+        h->e.e68 = 0;
+        internStarRec_PAL_free(h->e.msg);
+        h->e.msg = 0;
+        internStarRec_PAL_free(h->e.tbl);
+        h->e.tbl = 0;
+        if (h->e.keys != 0) {
+            internStarRec_PAL_free(h->e.keys);
+            h->e.keys = 0;
+        }
+        if (h->e.keys2 != 0) {
+            internStarRec_PAL_free(h->e.keys2);
+            h->e.keys2 = 0;
+        }
+        free_buf_a(h->e.w92);
+        free_buf_a(h->e.p96);
+        stringpool_free(h->e.spool);
+        StarRecUniConv_Deinit(&h->e.conv);
+        internStarRec_PAL_free(h);
+    } else {
+        rc = 2;
+    }
+    return rc;
+}
+
+PARK(FUN_00012e2c);
+
+extern int scf_open_core(void *a, int b, int c, int d, int e, int f) __asm__("FUN_00012e2c");
+extern int StarRecUniConv_SetFlag(int h, int f);
+
+int StarRecSCF_Open(void *a, int b, int c)
+{
+    return scf_open_core(a, b, c, 0, 0, 0);
+}
+
+int StarRecSCF_OpenWithErrorMessage(struct SCF **a, int b, int c, int d, int e, int f)
+{
+    int rc = scf_open_core(a, b, c, e, f, 0);
+
+    if (rc == 0) {
+        if ((d & 1) != 0) {
+            if (a != 0) {
+                struct SCF *s = *a;
+                int h = s->e.conv;
+                if (h != 0) {
+                    if (StarRecUniConv_SetFlag(h, 1) != 0)
+                        rc = 4;
+                }
+            }
+        }
+    }
+    return rc;
+}
+
+int StarRecSCF_OpenEx(void *a, int b, int c, int d)
+{
+    return StarRecSCF_OpenWithErrorMessage(a, b, c, d, 0, 0);
+}
+
+int StarRecSCF_OpenWithErrorMessage2(struct SCF **a, int b, int c, int d, int e, int f, int g)
+{
+    int rc = scf_open_core(a, b, c, e, f, g);
+
+    if (rc == 0) {
+        if ((d & 1) != 0) {
+            if (a != 0) {
+                struct SCF *s = *a;
+                int h = s->e.conv;
+                if (h != 0) {
+                    if (StarRecUniConv_SetFlag(h, 1) != 0)
+                        rc = 4;
+                }
+            }
+        }
+    }
+    return rc;
+}
+
+PARK(StarRecSCF_RegisterKey);
+
+extern char *scf_hash_value(void *tab, const char *key) __asm__("FUN_00017184");
+
+int StarRecSCF_GetKeyInfo(struct SCF *h, const char *key, char **a, int *b)
+{
+    int rc = 0;
+    if (h == 0) {
+        rc = 2;
+    } else if (a == 0) {
+        rc = 8;
+        StarRec_PAL_sprintf(h->e.msg, s_no_access_to_memory);
+    } else if (*b > 0 && *a == 0) {
+        rc = 8;
+        StarRec_PAL_sprintf(h->e.msg, s_no_access_to_memory);
+    } else {
+        char *s = scf_hash_value(h->e.w92, key);
+        if (s == 0) {
+            if (*b > 0)
+                StarRec_PAL_strcpy(*a, s_empty);
+            else
+                *a = 0;
+            *b = 0;
+            rc = 10;
+            StarRec_PAL_sprintf(h->e.msg, s_unknown_key_s, key);
+        } else if (*b > 0) {
+            StarRec_PAL_strncpy(*a, s, *b);
+            *b = StarRec_PAL_strlen(s);
+        } else if (*b < 0) {
+            *a = s;
+            *b = StarRec_PAL_strlen(s);
+        } else {
+            char *p = internStarRec_PAL_malloc(StarRec_PAL_strlen(s) + 1);
+            *a = p;
+            if (p == 0) {
+                rc = 7;
+                StarRec_PAL_strcpy(h->e.msg, s_not_enough_memory);
+            } else {
+                StarRec_PAL_strcpy(p, s);
+                *b = StarRec_PAL_strlen(s);
+            }
+        }
+    }
+    return rc;
+}
+
+int StarRecSCF_SetKeyInfo(struct SCF *h, const char *key, const char *value)
+{
+    int rc = 2;
+    char *buf;
+    int b;
+    if (h != 0) {
+        if (h->kind8 == 4) {
+            unsigned n = StarRec_PAL_strlen(key) + StarRec_PAL_strlen(value) + 4;
+            rc = 0;
+            if (n > h->e.wcap) {
+                buf = internStarRec_PAL_realloc(h->e.wbuf, n);
+                if (buf == 0) {
+                    StarRec_PAL_strcpy(h->e.msg, s_not_enough_memory);
+                    rc = 7;
+                } else {
+                    h->e.wbuf = buf;
+                    h->e.wcap = n;
+                }
+            }
+            if (rc == 0) {
+                StarRec_PAL_sprintf(h->e.wbuf, s_c_s_s, '#', key, value);
+                FUN_0001285c(h);
+            }
+            rc = FUN_00012c10(h, key, value, 0);
+        } else {
+            b = -1;
+            rc = StarRecSCF_GetKeyInfo(h, key, &buf, &b);
+            if (rc == 0)
+                rc = FUN_00012c10(h, key, value, 0);
+        }
+    }
+    return rc;
+}
+
+int StarRecSCF_CheckNextLine(struct SCF *h)
+{
+    return 0;
+}
+
+int StarRecSCF_GetColumnDataByName(struct SCF *h, const char *name, char **a, int *b)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind8 == 1) {
+            if (h->kind28 != 3) {
+                rc = 3;
+                StarRec_PAL_strcpy(h->e.msg, s_state_violation);
+            } else {
+                struct SCFCol *c = FUN_00012be8(h, name);
+                if (c != 0) {
+                    rc = FUN_00012ac4(h, c, a, b);
+                } else {
+                    rc = 10;
+                    StarRec_PAL_sprintf(h->e.msg, s_unknown_column_name_s, name);
+                }
+            }
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_read_in);
+        }
+    }
+    return rc;
+}
+
+int StarRecSCF_GetColumnDataByIndex(struct SCF *h, unsigned idx, char **a, int *b)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind8 == 1) {
+            if (h->kind28 != 3) {
+                rc = 3;
+                StarRec_PAL_strcpy(h->e.msg, s_state_violation);
+            } else if (idx == 0 || idx > h->e.cols) {
+                rc = 12;
+                StarRec_PAL_sprintf(h->e.msg, s_index_d_is_out, idx, h->e.cols);
+            } else {
+                rc = FUN_00012ac4(h, &h->e.tbl[idx - 1], a, b);
+            }
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_read_in);
+        }
+    }
+    return rc;
+}
+
+int StarRecSCF_GetOrgDataLine(struct SCF *h, char **out, int *len)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind8 == 1) {
+            rc = FUN_00012958(h, out, len);
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_read_in);
+        }
+    }
+    return rc;
+}
+
+int StarRecSCF_GetNextOrgDataLine(struct SCF *h, char **out, int *len)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind8 == 1) {
+            rc = StarRecSCF_CheckNextLine(h);
+            if (rc == 0)
+                rc = FUN_00012958(h, out, len);
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_read_in);
+        }
+    }
+    return rc;
+}
+
+const char *StarRecSCF_GetErrorMessage(struct SCF *h)
+{
+    const char *m = 0;
+    if (h != 0)
+        m = h->e.msg;
+    return m;
+}
+
+int StarRecSCF_GetColumnCnt(struct SCF *h, int *out)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind28 != 3) {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_state_violation);
+        } else {
+            rc = 0;
+            *out = h->e.cols;
+        }
+    }
+    return rc;
+}
+
+int StarRecSCF_GetSeparator(struct SCF *h, char *out)
+{
+    int rc = 2;
+    if (h != 0) {
+        rc = 0;
+        *out = h->sep;
+    }
+    return rc;
+}
+
+PARK(StarRecSCF_SetSeparator);
+
+int StarRecSCF_GetState(struct SCF *h, int *a, int *b)
+{
+    int rc = 2;
+    if (h != 0) {
+        *a = h->f20;
+        rc = 0;
+        *b = h->line;
+    }
+    return rc;
+}
+
+int StarRecSCF_GetHeaderInformation(struct SCF *h, int *a, int *b, int *c, int *d, int *e, int *f)
+{
+    int rc = 2;
+    if (h != 0) {
+        if ((unsigned)(h->kind28 - 2) > 1) {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_state_violation);
+        } else {
+            int t;
+            rc = 0;
+            *a = h->h36;
+            t = h->h48;
+            *b = h->h40;
+            *c = h->h44;
+            *d = t;
+            *e = h->h52;
+            *f = h->h56;
+        }
+    }
+    return rc;
+}
+
+PARK(StarRecSCF_SetHeaderInformation);
+
+PARK(StarRecSCF_SetColumnDefinition);
+
+int StarRecSCF_GetColumnDefinitionByIndex(struct SCF *h, unsigned idx, void *a, int *b, int *out)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (idx == 0 || idx > h->e.cols) {
+            rc = 12;
+            StarRec_PAL_sprintf(h->e.msg, s_index_d_is_out, idx, h->e.cols);
+        } else {
+            char key[12];
+            StarRec_PAL_sprintf(key, s_s_d, s_column, idx);
+            rc = StarRecSCF_GetKeyInfo(h, key, a, b);
+            if (rc == 0)
+                *out = h->e.tbl[idx - 1].w1;
+        }
+    }
+    return rc;
+}
+
+int StarRecSCF_GetColumnDefinitionByName(struct SCF *h, const char *name, int *a, int *b)
+{
+    int rc = 2;
+    if (h != 0) {
+        struct SCFCol *c = FUN_00012be8(h, name);
+        if (c == 0) {
+            rc = 10;
+            StarRec_PAL_sprintf(h->e.msg, s_unknown_column_name_s, name);
+        } else {
+            rc = 0;
+            *a = c->w4;
+            *b = c->w1;
+        }
+    }
+    return rc;
+}
+
+extern int StarRecUniConv_UTF8ToX(int conv, const char *s, char **out, unsigned *len);
+
+int StarRecSCF_WriteOrgDataLine(struct SCF *h, const char *line)
+{
+    int rc = 2;
+    unsigned x;
+    if (h != 0) {
+        if (h->kind8 == 4) {
+            x = 0;
+            if (StarRecUniConv_UTF8ToX(h->e.conv, line, 0, &x) != 0) {
+                StarRec_PAL_sprintf(h->e.msg, s_data_are_not_in);
+                rc = 17;
+            } else {
+                rc = FUN_00012794(h, line);
+            }
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_write_in);
+        }
+    }
+    return rc;
+}
+
+PARK(StarRecSCF_WriteDataLine);
+
+int StarRecSCF_SetColumnDataByIndex(struct SCF *h, unsigned idx, int a)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind8 == 4) {
+            rc = FUN_000122f0(h);
+            if (rc == 0) {
+                if (idx == 0 || idx > h->e.cols) {
+                    rc = 12;
+                    StarRec_PAL_sprintf(h->e.msg, s_index_d_is_out, idx, h->e.cols);
+                } else {
+                    rc = FUN_000123c4(h, &h->e.tbl[idx - 1], a);
+                }
+            }
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_write_in);
+        }
+    }
+    return rc;
+}
+
+int StarRecSCF_SetColumnDataByName(struct SCF *h, const char *name, int a)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind8 == 4) {
+            rc = FUN_000122f0(h);
+            if (rc == 0) {
+                struct SCFCol *c = FUN_00012be8(h, name);
+                if (c != 0) {
+                    rc = FUN_000123c4(h, c, a);
+                } else {
+                    rc = 10;
+                    StarRec_PAL_sprintf(h->e.msg, s_unknown_column_name_s, name);
+                }
+            }
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_write_in);
+        }
+    }
+    return rc;
+}
+
+int StarRecSCF_GetStreamPos(struct SCF *h, int *out)
+{
+    int rc = 2;
+    if (h != 0) {
+        rc = 0;
+        *out = h->pos;
+    }
+    return rc;
+}
+
+extern int StarRec_IoSeek(int io, int pos, int whence);
+
+int StarRecSCF_SetStreamPos(struct SCF *h, int pos)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind8 == 1) {
+            if (StarRec_IoSeek(h->io, pos, 0) == 0) {
+                h->pos = pos;
+                rc = 0;
+            } else {
+                rc = 4;
+                StarRec_PAL_strcpy(h->e.msg, s_unable_to_set_stream);
+            }
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_set_stream2);
+        }
+    }
+    return rc;
+}
+
+int StarRecSCF_GetAllKeys(struct SCF *h, char ***a, int *b)
+{
+    int rc = 2;
+    if (h != 0) {
+        int k0 = h->e.keys;
+        int k1 = h->e.nkeys;
+        rc = 0;
+        *a = k0;
+        *b = k1;
+    }
+    return rc;
+}

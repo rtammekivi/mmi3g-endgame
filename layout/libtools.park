@@ -312,3 +312,564 @@
 @half 29aa0 29ad8
 	.long	internStarRec_PAL_free@PLT-(FUN_00029aa0+34-(.))
 @half 29adc 29ae4
+== park/FUN_000122f0
+@half 122f0 1232a
+.Lplt1232a:
+@half 1232a 12342
+.Lplt12342:
+@half 12342 1238a
+.Lplt1238a:
+@half 1238a 123ac
+	.long StarRec_PAL_strcpy@PLT-(.Lplt1232a+2-(.))
+@half 123b0 123b4
+	.long StarRec_PAL_sprintf@PLT-(.Lplt12342+2-(.))
+@half 123b8 123c0
+	.long StarRec_PAL_strcpy@PLT-(.Lplt1238a+2-(.))
+== park/FUN_000123c4
+@half 123c4 123fc
+.Lplt123fc:
+@half 123fc 12414
+.Lplt12414:
+@half 12414 12424
+.Lplt12424:
+@half 12424 12432
+.Lplt12432:
+@half 12432 124f2
+.Lplt124f2:
+@half 124f2 12550
+.Lplt12550:
+@half 12550 125f8
+	.long StarRec_PAL_sprintf@PLT-(.Lplt123fc+2-(.))
+	.long StarRecUniConv_UTF8ToX@PLT-(.Lplt12414+2-(.))
+@half 12600 12604
+	.long StarRec_PAL_sprintf@PLT-(.Lplt12424+2-(.))
+	.long StarRec_PAL_strlen@PLT-(.Lplt12432+2-(.))
+	.long internStarRec_PAL_realloc@PLT-(.Lplt124f2+2-(.))
+@half 12610 12614
+	.long StarRec_PAL_strcpy@PLT-(.Lplt12550+2-(.))
+== park/FUN_00012618
+@half 12618 1265c
+.Lplt1265c:
+@half 1265c 12684
+.Lplt12684:
+@half 12684 1269a
+.Lplt1269a:
+@half 1269a 126b2
+.Lplt126b2:
+@half 126b2 126c6
+.Lplt126c6:
+@half 126c6 126ee
+.Lplt126ee:
+@half 126ee 12736
+.Lplt12736:
+@half 12736 1276c
+	.long StarRec_PAL_sprintf@PLT-(.Lplt1265c+2-(.))
+	.long internStarRec_PAL_realloc@PLT-(.Lplt12684+2-(.))
+@half 12774 12778
+	.long StarRec_PAL_strcpy@PLT-(.Lplt1269a+2-(.))
+@half 1277c 12780
+	.long StarRec_PAL_sprintf@PLT-(.Lplt126b2+2-(.))
+	.long StarRec_PAL_memset@PLT-(.Lplt126c6+2-(.))
+	.long StarRec_PAL_strcmp@PLT-(.Lplt126ee+2-(.))
+@half 1278c 12790
+	.long StarRec_PAL_sprintf@PLT-(.Lplt12736+2-(.))
+== park/FUN_00012794
+@half 12794 127ba
+.Lplt127ba:
+@half 127ba 127cc
+.Lplt127cc:
+@half 127cc 127e0
+.Lplt127e0:
+@half 127e0 12804
+.Lplt12804:
+@half 12804 12826
+.Lplt12826:
+@half 12826 12840
+	.long StarRec_IoLinePut@PLT-(.Lplt127ba+2-(.))
+	.long StarRec_IoLinePutUTF16@PLT-(.Lplt127cc+2-(.))
+	.long StarRec_IoLinePutUTF32@PLT-(.Lplt127e0+2-(.))
+@half 1284c 12850
+	.long StarRec_PAL_sprintf@PLT-(.Lplt12804+2-(.))
+@half 12854 12858
+	.long StarRec_PAL_sprintf@PLT-(.Lplt12826+2-(.))
+== park/FUN_0001285c
+@half 1285c 12886
+.Lplt12886:
+@half 12886 12898
+.Lplt12898:
+@half 12898 128ae
+.Lplt128ae:
+@half 128ae 128c2
+.Lplt128c2:
+@half 128c2 128ec
+.Lplt128ec:
+@half 128ec 128fe
+.Lplt128fe:
+@half 128fe 12930
+	.long StarRecUniConv_UTF8ToX@PLT-(.Lplt12886+2-(.))
+@half 12934 12938
+	.long StarRec_PAL_sprintf@PLT-(.Lplt12898+2-(.))
+	.long internStarRec_PAL_realloc@PLT-(.Lplt128ae+2-(.))
+@half 12940 12944
+	.long StarRec_PAL_strcpy@PLT-(.Lplt128c2+2-(.))
+	.long StarRecUniConv_UTF8ToX@PLT-(.Lplt128ec+2-(.))
+@half 1294c 12950
+	.long StarRec_PAL_sprintf@PLT-(.Lplt128fe+2-(.))
+@half 12954 12958
+== park/FUN_00012958
+@half 12958 1298a
+.Lplt1298a:
+@half 1298a 129ac
+.Lplt129ac:
+@half 129ac 12a1e
+.Lplt12a1e:
+@half 12a1e 12a34
+.Lplt12a34:
+@half 12a34 12a4c
+.Lplt12a4c:
+@half 12a4c 12a5e
+.Lplt12a5e:
+@half 12a5e 12a74
+.Lplt12a74:
+@half 12a74 12aa0
+	.long StarRec_PAL_sprintf@PLT-(.Lplt1298a+2-(.))
+	.long StarRec_PAL_sprintf@PLT-(.Lplt129ac+2-(.))
+	.long StarRec_PAL_memcpy@PLT-(.Lplt12a1e+2-(.))
+	.long internStarRec_PAL_malloc@PLT-(.Lplt12a34+2-(.))
+@half 12ab0 12ab4
+	.long StarRec_PAL_strcpy@PLT-(.Lplt12a4c+2-(.))
+	.long StarRec_PAL_memcpy@PLT-(.Lplt12a5e+2-(.))
+@half 12abc 12ac0
+	.long StarRec_PAL_sprintf@PLT-(.Lplt12a74+2-(.))
+== park/FUN_00012c10
+@half 12c10 12c68
+.Lplt12c68:
+@half 12c68 12c7a
+.Lplt12c7a:
+@half 12c7a 12c92
+.Lplt12c92:
+@half 12c92 12cbe
+.Lplt12cbe:
+@half 12cbe 12cd0
+.Lplt12cd0:
+@half 12cd0 12d0a
+.Lplt12d0a:
+@half 12d0a 12d2c
+	.long stringpool_add@PLT-(.Lplt12c68+2-(.))
+@half 12d30 12d34
+	.long StarRec_PAL_strcpy@PLT-(.Lplt12c7a+2-(.))
+	.long internStarRec_PAL_realloc@PLT-(.Lplt12c92+2-(.))
+	.long stringpool_add@PLT-(.Lplt12cbe+2-(.))
+	.long StarRec_PAL_strcpy@PLT-(.Lplt12cd0+2-(.))
+@half 12d44 12d50
+	.long StarRec_PAL_sprintf@PLT-(.Lplt12d0a+2-(.))
+== park/FUN_00012e2c
+@half 12e2c 12e6a
+.Lplt12e6a:
+@half 12e6a 12e82
+.Lplt12e82:
+@half 12e82 12ea0
+.Lplt12ea0:
+@half 12ea0 12eb2
+.Lplt12eb2:
+@half 12eb2 12eba
+.Lplt12eba:
+@half 12eba 12ecc
+.Lplt12ecc:
+@half 12ecc 12ede
+.Lplt12ede:
+@half 12ede 12efc
+.Lplt12efc:
+@half 12efc 12f1c
+.Lplt12f1c:
+@half 12f1c 12f3a
+.Lplt12f3a:
+@half 12f3a 12f72
+.Lplt12f72:
+@half 12f72 12fa0
+	.long StarRec_PAL_strncpy@PLT-(.Lplt12e6a+2-(.))
+	.long internStarRec_PAL_calloc@PLT-(.Lplt12e82+2-(.))
+	.long internStarRec_PAL_calloc@PLT-(.Lplt12ea0+2-(.))
+	.long StarRec_PAL_strlen@PLT-(.Lplt12eb2+2-(.))
+	.long internStarRec_PAL_malloc@PLT-(.Lplt12eba+2-(.))
+	.long StarRec_PAL_strcpy@PLT-(.Lplt12ecc+2-(.))
+	.long StarRec_IoModeGet@PLT-(.Lplt12ede+2-(.))
+@half 12fbc 12fc0
+	.long StarRec_PAL_strncpy@PLT-(.Lplt12efc+2-(.))
+	.long StarRec_IoFormatGetCharSize@PLT-(.Lplt12f1c+2-(.))
+@half 12fc8 12fcc
+	.long StarRec_PAL_strncpy@PLT-(.Lplt12f3a+2-(.))
+@half 12fd0 12fd4
+	.long StarRec_PAL_strncpy@PLT-(.Lplt12f72+2-(.))
+@half 12fd8 12fee
+.Lplt12fee:
+@half 12fee 13004
+.Lplt13004:
+@half 13004 13032
+.Lplt13032:
+@half 13032 13068
+.Lplt13068:
+@half 13068 13088
+.Lplt13088:
+@half 13088 130cc
+.Lplt130cc:
+@half 130cc 130e0
+.Lplt130e0:
+@half 130e0 130ec
+.Lplt130ec:
+@half 130ec 13114
+.Lplt13114:
+@half 13114 13140
+.Lplt13140:
+@half 13140 13148
+.Lplt13148:
+@half 13148 13158
+.Lplt13158:
+@half 13158 13160
+.Lplt13160:
+@half 13160 1316e
+.Lplt1316e:
+@half 1316e 13188
+	.long internStarRec_PAL_calloc@PLT-(.Lplt12fee+2-(.))
+	.long internStarRec_PAL_calloc@PLT-(.Lplt13004+2-(.))
+@half 13190 13198
+	.long stringpool_newEx@PLT-(.Lplt13032+2-(.))
+	.long StarRec_IoHeaderGet@PLT-(.Lplt13068+2-(.))
+	.long StarRec_PAL_strlen@PLT-(.Lplt13088+2-(.))
+	.long stringpool_add@PLT-(.Lplt130cc+2-(.))
+@half 131a8 131ac
+	.long StarRec_PAL_strcpy@PLT-(.Lplt130e0+2-(.))
+	.long StarRec_PAL_strchr@PLT-(.Lplt130ec+2-(.))
+	.long StarRecUniConv_Init@PLT-(.Lplt13114+2-(.))
+@half 131b8 131bc
+	.long StarRec_PAL_strncpy@PLT-(.Lplt13140+2-(.))
+	.long StarRec_PAL_strlen@PLT-(.Lplt13148+2-(.))
+	.long StarRec_PAL_strncat@PLT-(.Lplt13158+2-(.))
+@half 131c8 131cc
+	.long StarRec_PAL_strlen@PLT-(.Lplt13160+2-(.))
+	.long StarRec_PAL_strncat@PLT-(.Lplt1316e+2-(.))
+@half 131d4 131ec
+.Lplt131ec:
+@half 131ec 13210
+.Lplt13210:
+@half 13210 13234
+	.long StarRec_PAL_strncpy@PLT-(.Lplt131ec+2-(.))
+	.long StarRecSCF_Close@PLT-(.Lplt13210+2-(.))
+== park/StarRecSCF_RegisterKey
+@half 13384 133b6
+.Lplt133b6:
+@half 133b6 133c8
+.Lplt133c8:
+@half 133c8 13418
+	.long StarRec_PAL_strcpy@PLT-(.Lplt133b6+2-(.))
+@half 1341c 13420
+	.long StarRec_PAL_strcmp@PLT-(.Lplt133c8+2-(.))
+@half 13424 13430
+== park/StarRecSCF_CheckNextLine
+@half 136b4 136fa
+.Lplt136fa:
+@half 136fa 13724
+.Lplt13724:
+@half 13724 13738
+.Lplt13738:
+@half 13738 1374e
+.Lplt1374e:
+@half 1374e 1376a
+.Lplt1376a:
+@half 1376a 1377e
+.Lplt1377e:
+@half 1377e 1379e
+.Lplt1379e:
+@half 1379e 137d0
+.Lplt137d0:
+@half 137d0 137e6
+.Lplt137e6:
+@half 137e6 137fe
+.Lplt137fe:
+@half 137fe 13830
+.Lplt13830:
+@half 13830 13848
+.Lplt13848:
+@half 13848 13862
+.Lplt13862:
+@half 13862 1387a
+.Lplt1387a:
+@half 1387a 13892
+.Lplt13892:
+@half 13892 138a0
+.Lplt138a0:
+@half 138a0 138ac
+	.long StarRec_IoTell@PLT-(.Lplt136fa+2-(.))
+	.long StarRec_IoLineGet@PLT-(.Lplt13724+2-(.))
+	.long StarRec_IoLineGetUTF16@PLT-(.Lplt13738+2-(.))
+	.long StarRec_IoLineGetUTF32@PLT-(.Lplt1374e+2-(.))
+@half 138bc 138c0
+	.long StarRec_PAL_strcpy@PLT-(.Lplt1376a+2-(.))
+@half 138c4 138c8
+	.long StarRec_PAL_sprintf@PLT-(.Lplt1377e+2-(.))
+	.long internStarRec_PAL_realloc@PLT-(.Lplt1379e+2-(.))
+	.long StarRec_IoLineGet@PLT-(.Lplt137d0+2-(.))
+	.long StarRec_IoLineGetUTF16@PLT-(.Lplt137e6+2-(.))
+	.long StarRec_IoLineGetUTF32@PLT-(.Lplt137fe+2-(.))
+	.long StarRec_PAL_sprintf@PLT-(.Lplt13830+2-(.))
+@half 138e0 138e8
+	.long StarRec_PAL_sprintf@PLT-(.Lplt13848+2-(.))
+	.long StarRecUniConv_XToUTF8@PLT-(.Lplt13862+2-(.))
+	.long StarRecUniConv_GetErrorPosition@PLT-(.Lplt1387a+2-(.))
+@half 138f4 138f8
+	.long StarRec_PAL_sprintf@PLT-(.Lplt13892+2-(.))
+@half 138fc 13900
+	.long StarRec_PAL_sprintf@PLT-(.Lplt138a0+2-(.))
+@half 13904 13912
+.Lplt13912:
+@half 13912 13924
+.Lplt13924:
+@half 13924 13956
+.Lplt13956:
+@half 13956 13966
+.Lplt13966:
+@half 13966 13a1a
+.Lplt13a1a:
+@half 13a1a 13a50
+.Lplt13a50:
+@half 13a50 13a6a
+.Lplt13a6a:
+@half 13a6a 13afe
+.Lplt13afe:
+@half 13afe 13b0c
+.Lplt13b0c:
+@half 13b0c 13b1e
+.Lplt13b1e:
+@half 13b1e 13b34
+.Lplt13b34:
+@half 13b34 13bae
+.Lplt13bae:
+@half 13bae 13bd4
+.Lplt13bd4:
+@half 13bd4 13bf0
+.Lplt13bf0:
+@half 13bf0 13c04
+.Lplt13c04:
+@half 13c04 13c0c
+	.long internStarRec_PAL_realloc@PLT-(.Lplt13912+2-(.))
+	.long StarRec_PAL_strcpy@PLT-(.Lplt13924+2-(.))
+@half 13c14 13c18
+	.long StarRecUniConv_XToUTF8@PLT-(.Lplt13956+2-(.))
+@half 13c1c 13c20
+	.long StarRec_PAL_sprintf@PLT-(.Lplt13966+2-(.))
+	.long StarRec_PAL_strlen@PLT-(.Lplt13a1a+2-(.))
+	.long StarRec_PAL_strcmp@PLT-(.Lplt13a50+2-(.))
+@half 13c2c 13c34
+	.long StarRec_PAL_strncmp@PLT-(.Lplt13a6a+2-(.))
+@half 13c38 13c3c
+	.long StarRec_PAL_sprintf@PLT-(.Lplt13afe+2-(.))
+	.long StarRec_PAL_strlen@PLT-(.Lplt13b0c+2-(.))
+@half 13c44 13c48
+	.long StarRec_PAL_strncmp@PLT-(.Lplt13b1e+2-(.))
+	.long StarRec_PAL_strlen@PLT-(.Lplt13b34+2-(.))
+@half 13c50 13c5c
+	.long StarRec_PAL_atoi32@PLT-(.Lplt13bae+2-(.))
+@half 13c60 13c68
+	.long StarRec_PAL_sprintf@PLT-(.Lplt13bd4+2-(.))
+@half 13c6c 13c70
+	.long StarRec_PAL_sprintf@PLT-(.Lplt13bf0+2-(.))
+@half 13c74 13c78
+	.long StarRec_PAL_sprintf@PLT-(.Lplt13c04+2-(.))
+@half 13c7c 13c8c
+.Lplt13c8c:
+@half 13c8c 13d3a
+.Lplt13d3a:
+@half 13d3a 13d46
+.Lplt13d46:
+@half 13d46 13d6c
+.Lplt13d6c:
+@half 13d6c 13ee0
+.Lplt13ee0:
+@half 13ee0 13f12
+.Lplt13f12:
+@half 13f12 13f4a
+.Lplt13f4a:
+@half 13f4a 13f7c
+.Lplt13f7c:
+@half 13f7c 13faa
+.Lplt13faa:
+@half 13faa 13fb4
+	.long StarRec_PAL_sprintf@PLT-(.Lplt13c8c+2-(.))
+@half 13fb8 13fbc
+	.long StarRec_PAL_strlen@PLT-(.Lplt13d3a+2-(.))
+	.long StarRec_PAL_memcpy@PLT-(.Lplt13d46+2-(.))
+	.long StarRec_PAL_sprintf@PLT-(.Lplt13d6c+2-(.))
+@half 13fc8 13fcc
+	.long StarRec_PAL_sprintf@PLT-(.Lplt13ee0+2-(.))
+@half 13fd0 13fd4
+	.long StarRec_PAL_sprintf@PLT-(.Lplt13f12+2-(.))
+@half 13fd8 13fdc
+	.long StarRec_PAL_sprintf@PLT-(.Lplt13f4a+2-(.))
+@half 13fe0 13fe4
+	.long StarRec_PAL_sprintf@PLT-(.Lplt13f7c+2-(.))
+@half 13fe8 13fec
+	.long StarRec_PAL_sprintf@PLT-(.Lplt13faa+2-(.))
+@half 13ff0 1404c
+.Lplt1404c:
+@half 1404c 14066
+.Lplt14066:
+@half 14066 1407c
+.Lplt1407c:
+@half 1407c 140a8
+	.long StarRec_PAL_sprintf@PLT-(.Lplt1404c+2-(.))
+@half 140ac 140b4
+	.long StarRec_PAL_sprintf@PLT-(.Lplt14066+2-(.))
+@half 140b8 140bc
+	.long StarRec_PAL_strcpy@PLT-(.Lplt1407c+2-(.))
+== park/StarRecSCF_SetSeparator
+@half 1438c 143ce
+.Lplt143ce:
+@half 143ce 143f4
+	.long StarRec_PAL_sprintf@PLT-(.Lplt143ce+2-(.))
+@half 143f8 143fc
+== park/StarRecSCF_SetHeaderInformation
+@half 1448c 144ca
+.Lplt144ca:
+@half 144ca 144d8
+.Lplt144d8:
+@half 144d8 144e0
+.Lplt144e0:
+@half 144e0 144f6
+.Lplt144f6:
+@half 144f6 14510
+.Lplt14510:
+@half 14510 14522
+.Lplt14522:
+@half 14522 1452e
+.Lplt1452e:
+@half 1452e 14560
+.Lplt14560:
+@half 14560 1456e
+.Lplt1456e:
+@half 1456e 14576
+.Lplt14576:
+@half 14576 14586
+.Lplt14586:
+@half 14586 1458e
+.Lplt1458e:
+@half 1458e 145a4
+.Lplt145a4:
+@half 145a4 145bc
+.Lplt145bc:
+@half 145bc 145c8
+.Lplt145c8:
+@half 145c8 145de
+.Lplt145de:
+@half 145de 145f8
+.Lplt145f8:
+@half 145f8 14612
+.Lplt14612:
+@half 14612 1461a
+.Lplt1461a:
+@half 1461a 1462e
+.Lplt1462e:
+@half 1462e 14638
+.Lplt14638:
+@half 14638 14654
+.Lplt14654:
+@half 14654 14668
+.Lplt14668:
+@half 14668 1466e
+.Lplt1466e:
+@half 1466e 14694
+	.long StarRec_PAL_strcpy@PLT-(.Lplt144ca+2-(.))
+	.long StarRec_PAL_strlen@PLT-(.Lplt144d8+2-(.))
+	.long StarRec_PAL_strlen@PLT-(.Lplt144e0+2-(.))
+	.long StarRecUniConv_Init@PLT-(.Lplt144f6+2-(.))
+@half 146a4 146a8
+	.long StarRec_PAL_strcpy@PLT-(.Lplt14510+2-(.))
+	.long StarRec_PAL_sprintf@PLT-(.Lplt14522+2-(.))
+@half 146b0 146b4
+	.long StarRecUniConv_CharsetWidth@PLT-(.Lplt1452e+2-(.))
+	.long StarRec_IoFormatSetCharSize@PLT-(.Lplt14560+2-(.))
+	.long StarRec_IoFormatSetCharSize@PLT-(.Lplt1456e+2-(.))
+	.long StarRec_IoFormatWriteBOM@PLT-(.Lplt14576+2-(.))
+	.long StarRec_IoFormatSetCharSize@PLT-(.Lplt14586+2-(.))
+	.long StarRec_IoFormatWriteBOM@PLT-(.Lplt1458e+2-(.))
+@half 146cc 146d0
+	.long StarRec_PAL_sprintf@PLT-(.Lplt145a4+2-(.))
+	.long StarRec_PAL_strcpy@PLT-(.Lplt145bc+2-(.))
+@half 146d8 146dc
+	.long internStarRec_PAL_malloc@PLT-(.Lplt145c8+2-(.))
+	.long StarRec_PAL_strcpy@PLT-(.Lplt145de+2-(.))
+	.long StarRec_PAL_strcpy@PLT-(.Lplt145f8+2-(.))
+@half 146e8 146ec
+	.long StarRec_PAL_strcat@PLT-(.Lplt14612+2-(.))
+	.long StarRec_PAL_strcat@PLT-(.Lplt1461a+2-(.))
+	.long StarRec_IoHeaderSet@PLT-(.Lplt1462e+2-(.))
+	.long internStarRec_PAL_free@PLT-(.Lplt14638+2-(.))
+@half 146fc 14700
+	.long StarRec_PAL_strcpy@PLT-(.Lplt14654+2-(.))
+	.long StarRec_PAL_sprintf@PLT-(.Lplt14668+2-(.))
+	.long StarRecUniConv_Deinit@PLT-(.Lplt1466e+2-(.))
+== park/StarRecSCF_SetColumnDefinition
+@half 1470c 14748
+.Lplt14748:
+@half 14748 14756
+.Lplt14756:
+@half 14756 1475e
+.Lplt1475e:
+@half 1475e 14774
+.Lplt14774:
+@half 14774 14788
+.Lplt14788:
+@half 14788 147da
+.Lplt147da:
+@half 147da 147ec
+.Lplt147ec:
+@half 147ec 147f4
+.Lplt147f4:
+@half 147f4 14804
+.Lplt14804:
+@half 14804 14812
+.Lplt14812:
+@half 14812 14834
+	.long StarRec_PAL_strcpy@PLT-(.Lplt14748+2-(.))
+	.long StarRec_PAL_strlen@PLT-(.Lplt14756+2-(.))
+@half 1483c 14840
+	.long internStarRec_PAL_malloc@PLT-(.Lplt1475e+2-(.))
+@half 14844 14848
+	.long StarRec_PAL_strcpy@PLT-(.Lplt14774+2-(.))
+@half 1484c 14850
+	.long StarRec_PAL_sprintf@PLT-(.Lplt14788+2-(.))
+@half 14854 14864
+	.long StarRec_PAL_sprintf@PLT-(.Lplt147da+2-(.))
+@half 14868 1486c
+	.long StarRec_PAL_strcat@PLT-(.Lplt147ec+2-(.))
+	.long StarRec_PAL_strcat@PLT-(.Lplt147f4+2-(.))
+@half 14874 14878
+	.long StarRec_PAL_strcat@PLT-(.Lplt14804+2-(.))
+@half 1487c 14880
+	.long internStarRec_PAL_free@PLT-(.Lplt14812+2-(.))
+== park/StarRecSCF_WriteDataLine
+@half 14a54 14b14
+.Lplt14b14:
+@half 14b14 14b3e
+.Lplt14b3e:
+@half 14b3e 14b64
+.Lplt14b64:
+@half 14b64 14b7c
+.Lplt14b7c:
+@half 14b7c 14be2
+.Lplt14be2:
+@half 14be2 14bf6
+.Lplt14bf6:
+@half 14bf6 14c0a
+.Lplt14c0a:
+@half 14c0a 14c28
+	.long StarRec_PAL_strlen@PLT-(.Lplt14b14+2-(.))
+@half 14c2c 14c30
+	.long internStarRec_PAL_realloc@PLT-(.Lplt14b3e+2-(.))
+	.long StarRec_PAL_strcat@PLT-(.Lplt14b64+2-(.))
+	.long StarRec_PAL_strcat@PLT-(.Lplt14b7c+2-(.))
+@half 14c3c 14c40
+	.long StarRec_PAL_sprintf@PLT-(.Lplt14be2+2-(.))
+@half 14c44 14c4c
+	.long StarRec_PAL_sprintf@PLT-(.Lplt14bf6+2-(.))
+@half 14c50 14c54
+	.long StarRec_PAL_strcpy@PLT-(.Lplt14c0a+2-(.))
