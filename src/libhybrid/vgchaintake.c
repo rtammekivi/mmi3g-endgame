@@ -14,7 +14,7 @@ typedef struct VGIChainList {
     int unk14;
 } VGIChainList;
 
-extern void vgiChainListReset(VGIChainList *l) __asm__("FUN_00045d40");
+extern void vgiChainListReset(VGIChainList *l);
 
 void *vgiChainTake(VGIChainList *l)
 {
