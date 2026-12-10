@@ -292,3 +292,41 @@ Parked in the sixth pass:
   and puts the failure exit at the end with its own store (`cmp/hi` for the length test in `0x47768`); ours
   crossjumps the store and orders the pool loads differently. `0x47804` is closest.
 - Not tried: `0x47570` (send with timeout, 64-bit time math), `0x30ab4`, `0x3e334` (float), `0x241d8` (540 bytes).
+
+Seventh pass (`vgchaintake.c`, `vgstrokeedge.c`, `fontfacedestroy.c`, `hgeval.c`, `fontname.c`):
+
+- `vgstrokeedge.c` (`0x3bdf8`): word pairs copied through the same two registers (`mov.l @(36,r9),r1; mov.l @(40,r9),r2`, then both stored) are 8-byte
+  `struct { int x, y; }` copies; the function takes two such pairs by value (`r5:r6` and the first stack slots, `r7` an unused int
+  between them). Written as single words the loads go through `r1` alone.
+- `fontfacedestroy.c`: the `mov.w 0x3fc,r1; add` base repeated before each access is a nested struct at that offset (`f->t.scaler`), not
+  flat fields. The T2K calls are PLT stubs; `out/` scripts can map a stub to its GOT slot (`mov.l pool,r0` then `@(r0,r12)`) and the
+  slot to its import through `objdump -R`.
+- `hgeval.c` (`0x461e4`): a plain `switch` over operator codes 19-36 with `return a OP b` per case; `a / b` is the `__sdivsi3_i4` call
+  through the GOT. `&&`/`||` of two `!= 0` tests and `!=` come out as the `negc` forms without helpers.
+- `fontname.c` (`0x63f4`): two zero locals declared one after the other share a register, so `err` is stored from the register of
+  `len` (`int len = 0; int err = 0;`); a loop counter initialised inside the branch (`i = 0;` before the `strlen` call, `for (; i < len; i++)`)
+  keeps its `mov #0,r8` there.
+- An asm function that C code already names (`vgiPathBounds`, `vgiPathGet`, `hgFontFaceDestroy`) has an `__asm__("FUN_...")` label in a
+  header or another C file: remove it when the function moves to C.
+
+Parked in the seventh pass:
+
+- `0x32918` (`vgiPathBounds`, `if (x0 > x1 || y0 > y1)` write four outputs `0, 0, -1, -1` else the four fields): the original recomputes
+  `o + 68` and `o + 72` for every use (`mov r8,r1; add #68,r1; fmov @r1,fr1`); ours keeps them in `r2` for the later store. Everything else
+  matches once the parameter is the struct itself (a cast local moves `mov r4,r8` behind the first load); `<=`/`&&` form, swapped operands
+  and `volatile` fields are worse.
+- `0x344a0` (`vgiPathGet`, copy path coordinates, the float type through the cleaner `0x42ea8`, others `memcpy`): the original keeps `o` in
+  its stack slot (`mov.l r4,@r14`, reloaded at each use) and `before` in `r10`; ours keeps `o` in `r11` and spills `before`.
+- `0x2e898` (normalise an array of pairs to `bits` and a limit; ladder, min, shift loops all as in `0x42a8c`): the original keeps `n` in
+  `r13`, `bits` in its stack slot and the limit read from its argument slot, `o` in `r0`; ours uses `r8`-`r10` for `n`, `bits`, `limit`.
+- `0x40324` (clip up to 32 rectangles to the surface, bounding box): matches except `cmp/hs r6,r1` (`n <= 32` kept as `mov #2,r0; bf`)
+  where ours emits `cmp/hi r1,r6`, the `ctx + 0xfc` base in `r3` (ours `r2`) and the first rectangle address built as `mov.w ..,r1;
+  add r4,r1` (ours `mov r4,r0; add r1,r0`); an array of rectangle structs, a pointer set inside the empty branch and an `n <= 32` wrapper
+  did not change them.
+- `0x31328` (`vgiPathCreate`: allocate 104 bytes, clamp both capacities to `0x10000`, floats `0` and `-1` stored without locals, caps in the
+  first stack word): matches except `mov r11,r0` ahead of `tst r11,r11` for the datatype size (`0` gives 1, `1` gives 2, else 4); the
+  copy follows the test in ours with nested `if`s, a ternary, a `switch` and an inline helper (the last is worse). The clamp is
+  `int m = 0x10000; if (m > v) m = v;` and a failed data allocation still stores the header.
+- Looked at, not tried: `0x43c2c` and `0x43af0` (texture coordinate wrap with fixed-point fractions), `0x448d0`, `0x2d514` (eight-step
+  float bisection through a two-element stack array), `0x3e604` (as `vguRect`), `0x3a2a8`, `0x6944` (font face constructor, 400 bytes), `0x37ef8`,
+  `0x40468`, `0x28390` (`vgClear`, 700 bytes), `0x23d04` (field copy with seven products).
