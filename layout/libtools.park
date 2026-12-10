@@ -630,30 +630,6 @@
 	.long StarRec_PAL_strcpy@PLT-(.Lplt1352c+2-(.))
 	.long StarRec_PAL_strcpy@PLT-(.Lplt13538+2-(.))
 	.long StarRec_PAL_strlen@PLT-(.Lplt1353e+2-(.))
-== park/StarRecSCF_SetKeyInfo
-@half 135a4 135dc
-.Lplt135dc:
-@half 135dc 135e4
-.Lplt135e4:
-@half 135e4 135f8
-.Lplt135f8:
-@half 135f8 1360c
-.Lplt1360c:
-@half 1360c 13632
-.Lplt13632:
-@half 13632 13656
-.Lplt13656:
-@half 13656 13688
-	.long StarRec_PAL_strlen@PLT-(.Lplt135dc+2-(.))
-	.long StarRec_PAL_strlen@PLT-(.Lplt135e4+2-(.))
-	.long internStarRec_PAL_realloc@PLT-(.Lplt135f8+2-(.))
-@half 13694 13698
-	.long StarRec_PAL_strcpy@PLT-(.Lplt1360c+2-(.))
-@half 1369c 136a0
-	.long StarRec_PAL_sprintf@PLT-(.Lplt13632+2-(.))
-@half 136a4 136ac
-	.long StarRecSCF_GetKeyInfo@PLT-(.Lplt13656+2-(.))
-@half 136b0 136b4
 == park/StarRecSCF_CheckNextLine
 @half 136b4 136fa
 .Lplt136fa:

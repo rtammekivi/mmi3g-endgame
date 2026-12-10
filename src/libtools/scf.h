@@ -22,7 +22,8 @@ struct SCF {
         int cols;
         struct SCFCol *tbl;
         char *wbuf;
-        int e60, e64;
+        unsigned wcap;
+        int e64;
         char *e68;
         int e72;
         unsigned cap;
@@ -30,5 +31,7 @@ struct SCF {
 };
 
 extern void internStarRec_PAL_free(void *p);
+extern unsigned StarRec_PAL_strlen(const char *s);
+extern void *internStarRec_PAL_realloc(void *p, unsigned n);
 extern char *StarRec_PAL_strcpy(char *d, const char *s);
 extern int StarRec_PAL_sprintf(char *d, const char *f, ...);

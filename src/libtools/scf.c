@@ -73,11 +73,13 @@ static int FUN_00012794(struct SCF *h, const char *s) __attribute__((noinline));
 
 static int FUN_000122f0(struct SCF *h)
 {
+    __asm__ volatile ("");
     return 0;
 }
 
 static int FUN_000123c4(struct SCF *h, struct SCFCol *c, int a)
 {
+    __asm__ volatile ("");
     return 0;
 }
 
@@ -85,21 +87,25 @@ PARK(FUN_00012618);
 
 static int FUN_00012794(struct SCF *h, const char *s)
 {
+    __asm__ volatile ("");
     return 0;
 }
 
 static int FUN_0001285c(struct SCF *h)
 {
+    __asm__ volatile ("");
     return 0;
 }
 
 static int FUN_00012958(struct SCF *h, char **pbuf, int *plen)
 {
+    __asm__ volatile ("");
     return 0;
 }
 
 static int FUN_00012ac4(struct SCF *h, struct SCFCol *c, int a, int b)
 {
+    __asm__ volatile ("");
     return 0;
 }
 
@@ -112,6 +118,7 @@ struct SCFCol *FUN_00012be8(struct SCF *h, const char *name)
 
 static int FUN_00012c10(struct SCF *h, const char *key, const char *s, int n)
 {
+    __asm__ volatile ("");
     return 0;
 }
 
@@ -207,12 +214,44 @@ int StarRecSCF_OpenWithErrorMessage2(struct SCF **a, int b, int c, int d, int e,
 
 PARK(StarRecSCF_RegisterKey);
 
-int StarRecSCF_GetKeyInfo(struct SCF *h, char *key, int a, int b)
+int StarRecSCF_GetKeyInfo(struct SCF *h, char *key, void *a, int *b)
 {
     return 0;
 }
 
-PARK(StarRecSCF_SetKeyInfo);
+int StarRecSCF_SetKeyInfo(struct SCF *h, const char *key, const char *value)
+{
+    int rc = 2;
+    char *buf;
+    int b;
+    if (h != 0) {
+        if (h->kind8 == 4) {
+            unsigned n = StarRec_PAL_strlen(key) + StarRec_PAL_strlen(value) + 4;
+            rc = 0;
+            if (n > h->e.wcap) {
+                buf = internStarRec_PAL_realloc(h->e.wbuf, n);
+                if (buf == 0) {
+                    StarRec_PAL_strcpy(h->e.msg, s_not_enough_memory);
+                    rc = 7;
+                } else {
+                    h->e.wbuf = buf;
+                    h->e.wcap = n;
+                }
+            }
+            if (rc == 0) {
+                StarRec_PAL_sprintf(h->e.wbuf, s_c_s_s, '#', key, value);
+                FUN_0001285c(h);
+            }
+            rc = FUN_00012c10(h, key, value, 0);
+        } else {
+            b = -1;
+            rc = StarRecSCF_GetKeyInfo(h, key, &buf, &b);
+            if (rc == 0)
+                rc = FUN_00012c10(h, key, value, 0);
+        }
+    }
+    return rc;
+}
 
 int StarRecSCF_CheckNextLine(struct SCF *h)
 {
@@ -368,7 +407,7 @@ PARK(StarRecSCF_SetHeaderInformation);
 
 PARK(StarRecSCF_SetColumnDefinition);
 
-int StarRecSCF_GetColumnDefinitionByIndex(struct SCF *h, unsigned idx, int a, int b, int *out)
+int StarRecSCF_GetColumnDefinitionByIndex(struct SCF *h, unsigned idx, void *a, int *b, int *out)
 {
     int rc = 2;
     if (h != 0) {
