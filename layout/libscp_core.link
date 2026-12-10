@@ -258,6 +258,7 @@ object hashlist_find2 .text 0000beac 0000bf54
 object hashlist_find3 .text 0000bf54 0000bffc
 object list_removekey .text 0000bffc 0000c08c
 object node_new .text 0000c08c 0000c0e0
+object hashlist_add .text 0000c0e0 0000c1d8
 object cfg_lookup .text 0000c1d8 0000c230
 object hashlist_removebyname .text 0000c230 0000c328
 object cfg_lookup2 .text 0000c438 0000c490
