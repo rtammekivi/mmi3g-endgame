@@ -248,6 +248,8 @@ generated from the firmware file.
   - `FUN_0001ce84` (file backed Io open, `0x1ce84`, modes `rb`/`wb`/`wb+`/`rb+` at `0x3e998`-`0x3e9b8`): ours 215 against 264; the firmware's mode switch yields GOTOFF string pointers shared with the empty string `0x3e990` and a frame-offset table, which a plain `?:` does not reproduce.
   - `StarRecSML_CheckNextLine` (`0x1e46c`, strings `Script_`/`Sort` at `0x3e9c4`/`0x3e9d4`): ours 287 against 310; the firmware keeps more locals in stack slots (frame 40 against 36: the key array, its count and the column pair) and zeroes the status first.
   - `StarRecSML_SetColumnScripts` (`0x1ede8`, strings `%s%d`, `Column`, `` ` ``): ours 309 against 304; the firmware tests `(h == 0) | (scripts == 0) | (name == 0)` with `movt`/`or` ahead of the GOT set-up where ours branches on each.
+  - `FUN_00015afc` (TEF header setter, `0x15afc`, strings `TEF`, `ID`, `Ortho`, `Pho`, `Pseudo`, `PhoneticAlphabet*` at `0x3e714`-`0x3e7d8`): ours 301 against 316; the strings are local literals here (the firmware shares `SAMPA`/`PseudoSAMPA` with other functions) and the callee-saved registers load in another order.
+  - `UTF8_Lower_Hashed` (`0x22aa4`, lower-case byte table `.data` `0x7efd4`): ours 240 against 260; the emit loop after a hash hit is laid out differently (the firmware shares the `param_4 < 2` capacity tests in one tail) and the frame is 12 against 4 bytes.
 
 ## Build facts for C objects
 
