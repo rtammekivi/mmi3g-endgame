@@ -585,6 +585,8 @@ object io_stub .text 0001d55c 0001d5a4
 object io_pipe_connect .text 0001d69c 0001d6dc
 object linked_list .text 0001d750 0001ddec
 object sml_wordcount .text 0001de6c 0001df24
+object sml_open .text 0001e09c 0001e238
+object sml_openex .text 0001e238 0001e3e0
 object sml_close .text 0001e3e0 0001e46c
 object sml_wrap .text 0001e6d8 0001e9a0
 object sml_cols .text 0001e9d8 0001eac0
