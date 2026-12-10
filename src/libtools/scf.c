@@ -115,7 +115,42 @@ static int FUN_00012c10(struct SCF *h, const char *key, const char *s, int n)
     return 0;
 }
 
-PARK(StarRecSCF_Close);
+extern void free_buf_a(void *p) __asm__("FUN_00017548");
+extern void stringpool_free(void *p);
+extern void StarRecUniConv_Deinit(void *p);
+
+int StarRecSCF_Close(struct SCF *h)
+{
+    int rc = 0;
+    if (h != 0) {
+        internStarRec_PAL_free(h->f60);
+        h->f60 = 0;
+        internStarRec_PAL_free(h->e.wbuf);
+        h->e.wbuf = 0;
+        internStarRec_PAL_free(h->e.e68);
+        h->e.e68 = 0;
+        internStarRec_PAL_free(h->e.msg);
+        h->e.msg = 0;
+        internStarRec_PAL_free(h->e.tbl);
+        h->e.tbl = 0;
+        if (h->e.k20 != 0) {
+            internStarRec_PAL_free(h->e.k20);
+            h->e.k20 = 0;
+        }
+        if (h->e.buf40 != 0) {
+            internStarRec_PAL_free(h->e.buf40);
+            h->e.buf40 = 0;
+        }
+        free_buf_a(h->e.w92);
+        free_buf_a(h->e.p96);
+        stringpool_free(h->e.spool);
+        StarRecUniConv_Deinit(&h->e.conv);
+        internStarRec_PAL_free(h);
+    } else {
+        rc = 2;
+    }
+    return rc;
+}
 
 PARK(FUN_00012e2c);
 
@@ -448,7 +483,27 @@ int StarRecSCF_GetStreamPos(struct SCF *h, int *out)
     return rc;
 }
 
-PARK(StarRecSCF_SetStreamPos);
+extern int StarRec_IoSeek(int io, int pos, int whence);
+
+int StarRecSCF_SetStreamPos(struct SCF *h, int pos)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind8 == 1) {
+            if (StarRec_IoSeek(h->io, pos, 0) == 0) {
+                h->pos = pos;
+                rc = 0;
+            } else {
+                rc = 4;
+                StarRec_PAL_strcpy(h->e.msg, s_unable_to_set_stream);
+            }
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_set_stream2);
+        }
+    }
+    return rc;
+}
 
 int StarRecSCF_GetAllKeys(struct SCF *h, int *a, int *b)
 {

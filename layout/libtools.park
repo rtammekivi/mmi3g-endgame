@@ -487,39 +487,6 @@
 	.long StarRec_PAL_strcpy@PLT-(.Lplt12cd0+2-(.))
 @half 12d44 12d50
 	.long StarRec_PAL_sprintf@PLT-(.Lplt12d0a+2-(.))
-== park/StarRecSCF_Close
-@half 12d54 12d7e
-.Lplt12d7e:
-@half 12d7e 12d86
-.Lplt12d86:
-@half 12d86 12d8e
-.Lplt12d8e:
-@half 12d8e 12d96
-.Lplt12d96:
-@half 12d96 12d9e
-.Lplt12d9e:
-@half 12d9e 12dac
-.Lplt12dac:
-@half 12dac 12dba
-.Lplt12dba:
-@half 12dba 12dce
-.Lplt12dce:
-@half 12dce 12dd4
-.Lplt12dd4:
-@half 12dd4 12dda
-.Lplt12dda:
-@half 12dda 12dfc
-	.long internStarRec_PAL_free@PLT-(.Lplt12d7e+2-(.))
-	.long internStarRec_PAL_free@PLT-(.Lplt12d86+2-(.))
-	.long internStarRec_PAL_free@PLT-(.Lplt12d8e+2-(.))
-	.long internStarRec_PAL_free@PLT-(.Lplt12d96+2-(.))
-	.long internStarRec_PAL_free@PLT-(.Lplt12d9e+2-(.))
-	.long internStarRec_PAL_free@PLT-(.Lplt12dac+2-(.))
-	.long internStarRec_PAL_free@PLT-(.Lplt12dba+2-(.))
-@half 12e18 12e20
-	.long stringpool_free@PLT-(.Lplt12dce+2-(.))
-	.long StarRecUniConv_Deinit@PLT-(.Lplt12dd4+2-(.))
-	.long internStarRec_PAL_free@PLT-(.Lplt12dda+2-(.))
 == park/FUN_00012e2c
 @half 12e2c 12e6a
 .Lplt12e6a:
@@ -995,16 +962,3 @@
 	.long StarRec_PAL_sprintf@PLT-(.Lplt14bf6+2-(.))
 @half 14c50 14c54
 	.long StarRec_PAL_strcpy@PLT-(.Lplt14c0a+2-(.))
-== park/StarRecSCF_SetStreamPos
-@half 14dd0 14dfc
-.Lplt14dfc:
-@half 14dfc 14e16
-.Lplt14e16:
-@half 14e16 14e28
-.Lplt14e28:
-@half 14e28 14e40
-	.long StarRec_IoSeek@PLT-(.Lplt14dfc+2-(.))
-@half 14e44 14e48
-	.long StarRec_PAL_strcpy@PLT-(.Lplt14e16+2-(.))
-@half 14e4c 14e50
-	.long StarRec_PAL_strcpy@PLT-(.Lplt14e28+2-(.))
