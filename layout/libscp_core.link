@@ -404,6 +404,7 @@ object gcfstruct_build .text 00035208 000352c0
 object syscallmgr_header .text 000352c0 00035318
 object syscallmgr_callid .text 000356c0 00035728
 object gcfmsgmgr_discardall .text 00035864 000358ec
+object gcfmsgmgr_insertsyscall .text 00035b20 00035c04
 object gcfmsgmgr_insertevent .text 00035c04 00035cdc
 object gcfmsgmgr_abortsyscall .text 00035cdc 00035d8c
 object gcfmsgmgr_abortall .text 00035d8c 00035e14
