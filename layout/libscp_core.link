@@ -290,6 +290,7 @@ object configmgr_getprefixelem .text 0000fdbc 0000fe8c
 object configmgr_getkeyelem .text 0000fe8c 0000ff98
 object configmgr_deletekey .text 0000ff98 00010008
 object configmgr_freestringarray .text 0001017c 000101e4
+object configmgr_getprefixarray .text 000101e4 00010350
 object configmgr_getvaluearray .text 00010350 0001048c
 object configmgr_init .text 00010764 000107cc
 object configsvc_sendidentfvresp .text 000107cc 000108c4 .rodata 00040a3c 00040b38
