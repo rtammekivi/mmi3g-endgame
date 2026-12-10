@@ -1194,7 +1194,20 @@ it scored nothing; it was not started this round.
   its four scanners are not ParseNode's: the group scan has no CR/LF folding and the value scans track only `cr`/`eq`): 1378
   insns both, 707 aligned lines differ; frame 0x2ac against 0x2b8, the original returns `result` through one frame-slot epilogue
   from every early exit and stores `mode` before the argument checks, ours returns constants.
-- Not tried yet: 080c5048 (smlc_OnItem state machine, the Ghidra flow merges returns and needs the asm), 080c3798 (FbusPhonet
-  parser), 080c6390, 080b01cc (streaming variant of dproto_Decode with inlined ParseNode pieces; copy the scanners from
-  dproto_Decode), 0809c2c4 (VCardDyn export state machine), 080a9a54, 080ad28c, 08082858, 08081380
-  (Ghidra output in out/wip/pss-ns2/g_<address>.c).
+- dproto_DecodeStream (080b01cc, streaming dproto_Decode with inlined ParseNode scanners, C in out/wip/ns6/d01cc.c, 1556 insns both): 914 aligned lines differ; the original keeps the frame at 68 with `ret` in r8 and one shared zero in r10, ours (pinning ret to r8 is 918) lays the argument checks and the `data` null test out differently.
+- FbusPhonet parser (080c3798, Ghidra flow with byte-offset accessor macros, gotos kept, C in out/wip/ns6/d3798.c): 638 aligned lines differ; the original has the same size but its inner switch nests differently (a local struct for ctx/buf/len/i and merging `iVar4` into the context pointer are 761 and 796).
+- 080c6390 (SyncML client packet state machine, Ghidra flow with offset accessor macros and the RAM globals as offsets from four base symbols, C in out/wip/ns6/d6390g.c): 944 aligned lines differ (963 with one extern per global); the original loads its 0x83d4550 and 0x83d46cc groups through base registers but the nested `switch(bRam083d455d)` fallthroughs and gotos are still the Ghidra layout.
+- 080a9a54 (MergePlugin command switch, Ghidra flow with offset accessor macros and a `result` variable pinned to r8 for the
+  returns, C in out/wip/ns6/e9a54.c): 1747 aligned lines differ (1826 before the result variable); frame 0x1318 against the
+  original 0x1314, which keeps the shared zero for three counter slots in r8 and orders the case bodies differently.
+- 080ad28c (Mtag/Merge plugin command switch with a dozen 1 KiB buffers, same conversion, C in out/wip/ns6/e80ad28cr.c): 1739
+  aligned lines differ; frame 0x3558 against the original 0x3540 (the fifteen `piStack_*` pointer locals are probably one array).
+- 08082858 (Ghidra flow with offset accessor macros, C in out/wip/ns6/e8082858.c): 1802 aligned lines differ, same frame 0x9bc; a
+  `result` variable did not move it, the case bodies are still in Ghidra order.
+- 08081380 (Ghidra flow with offset accessor macros, C in out/wip/ns6/d08081380.c): 1861 aligned lines differ; frame 0x2b8 against
+  the original 0x2a8, a pinned `result` variable did not change it.
+- 080c5048 (smlc_OnItem state machine, Ghidra flow with the RAM globals as offsets from two base symbols, C in out/wip/ns6/g4.c):
+  664 aligned lines differ; the original keeps `0x83d4550` in r9, the zero result in r8 and `uVar11` in r12 (pinning the last
+  two is 677), the shared tails are still Ghidra's gotos.
+- 0809c2c4 (VCardDyn export state machine, Ghidra flow, C in out/wip/ns6/p9c2c4b.c): 1474 aligned lines differ (1640 raw) with
+  `register int iVar6 __asm__("r11")` and `iVar5` in r9; frame 92 against the original's 96.
