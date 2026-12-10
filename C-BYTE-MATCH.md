@@ -3918,3 +3918,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   the `do`) with `register T *g __asm__("r10")` fixes the r9/r10 order of `h` and `g` when plain declarations give the
   reverse (libtools `FUN_00029e30`).
 
+- **Call-target register order** is fixed with `register T x __asm__("rN")`; `int k = offset` locals force
+  `@(r0,rN)` addressing; a void versus int callee return decides `jsr @r0` against `jsr @r1`.
+- **Spurious `extu.b` in `||` conditions** disappears when the file is compiled as C instead of C++ (bool typing).
+- **Array-delete loops** come from `delete[]` on a class whose element destructor has an empty body.
