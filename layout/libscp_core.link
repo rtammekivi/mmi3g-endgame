@@ -287,6 +287,7 @@ object config_removeentry .text 0000e598 0000e6a0
 object config_removesection .text 0000e6a0 0000e7bc
 object configmgr_get .text 0000f6f8 0000f938
 object configmgr_getprefixelem .text 0000fdbc 0000fe8c
+object configmgr_getkeyelem .text 0000fe8c 0000ff98
 object configmgr_deletekey .text 0000ff98 00010008
 object configmgr_freestringarray .text 0001017c 000101e4
 object configmgr_init .text 00010764 000107cc
