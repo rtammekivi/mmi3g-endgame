@@ -264,6 +264,7 @@ object hashlist_removebyname .text 0000c230 0000c328
 object cfg_lookup2 .text 0000c438 0000c490
 object hashlist_remove .text 0000c490 0000c560
 object ptrarray_free .text 0000c560 0000c5e4
+object namelist_collect .text 0000c5e4 0000c6ec
 object list_removebykey .text 0000c6ec 0000c7a4
 object node_close .text 0000c7a4 0000c834
 object node_free .text 0000c834 0000c888
