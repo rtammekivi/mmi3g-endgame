@@ -10,7 +10,9 @@ generated from the firmware file.
   with soname `libGLES_CM.so.1`. crt objects are PIC but not `SHARED`; there is no libgcc object and
   `__fpscr_values` comes from libc. `usemsg` adds the `hb_high\libhybrid.so` note and `QNX_usage`.
 - `.comment` has three `GCC: (GNU) 3.4.4` entries, written by the build; the objects are `-fno-ident`. Only the
-  first unit with `.rodata` gets `.p2align 3`.
+  first unit with `.rodata` gets `.p2align 3`; `fontfileread.c` owns the start of `.rodata` (`0x47918`), so the build skips
+  that and the object declares `.section .rodata.align,"a"` with `.p2align 3` (an empty section: the assembler's end-of-section
+  padding adds nothing).
 - Code is `$GCC_3_3_QNX` `-O -fno-delayed-branch -fno-merge-constants -fno-zero-initialized-in-bss -fPIC
   -ffunction-sections` (context's zero `hwgFontMode` is in `.data`): the engine
   objects keep their own copies of `"Null array"` and the like, so no string is merged across objects. `0x46bbc` to
@@ -330,3 +332,25 @@ Parked in the seventh pass:
 - Looked at, not tried: `0x43c2c` and `0x43af0` (texture coordinate wrap with fixed-point fractions), `0x448d0`, `0x2d514` (eight-step
   float bisection through a two-element stack array), `0x3e604` (as `vguRect`), `0x3a2a8`, `0x6944` (font face constructor, 400 bytes), `0x37ef8`,
   `0x40468`, `0x28390` (`vgClear`, 700 bytes), `0x23d04` (field copy with seven products).
+
+Eighth pass (sweep: `fontfileread.c` `0x6628`, `hgssend.c` `0x47570`):
+
+- Ghidra here loads at base `0x10000` (add it to every address) and its project directory must be outside `.claude` (a leading `.`
+  in a path element aborts the headless import). `-noanalysis` plus `DecompileAt.java` is enough for single functions; a full
+  `FindFunctions` export misses almost all of the untried entries.
+- `hgFontFileRead` (`0x6628`): `for (i = 0; i <= 1; i++)` retry loop over `fopen`/`fseek`/`fread`/`ferror`/`fclose`; a `return n` inside the
+  loop duplicates the `mov r9,r0`, a `break` to the shared `return n` matches.
+- `hgsSend` (`0x47570`): the two 64-bit limits are read from memory (`mov.l @(4,r1),r2; mov.l @r1,r1`), not folded: GCC folds a `static
+  const` scalar or array. Two labels defined in file-scope `__asm__` in `.rodata` (`hgsLimit`, `hgsSpan`) and declared `extern const
+  unsigned long long` keep them as loads, each with its own address; their `.rodata` range is the object's own (`0x4a820`-`0x4a830`).
+  The `0x104` branch lands at the end when written as `if (!(used > hgsLimit)) { ... } else r = 0x104;`.
+- Objects are assembled with the assembler's default section padding; `--no-pad-sections` turns the `.text` padding between function
+  sections from nops into zeros.
+
+Parked in the eighth pass (tried, one main difference each):
+
+- `0x6724` (font stream read through a 1 KB cache): the original keeps len in r8 and the copy count in r9 (ours the reverse), and tests a constant 1 at the loop top and bottom (mov #1,r1; tst r1,r1); an ok flag local spills it
+- `0x345ac` (ceil/floor of four bounds against lo/hi, 0x329d8 fills them): matches except the return-0 exits: ours loads mov #0,r0 before each bt, the original shares one mov #0,r0 at the end with mov #1,r0 before the last bf; || chain, else-if chain and an ok flag are worse (extra r11)
+- `0x23d04` (hgeglSurfaceFormat, fill config from surface and attribute array): matches with a nested tail struct at +64 and a surface struct with kind at +64 / flags at +104 (gives the @(0,rn) stores) except the running value v of the two add/sub chains sits in r2 (original r1), b = d + 64 is built before the first store (original after the first two), and the copies of r6/r7 are swapped; advancing p in place instead of a p2 copy loses callee-saved registers
+- `0x41ab0` (hgHeapRealloc): all control flow matches (cap ternary, 'size > cap ? 0 : p', 'memcpy(n, p, size > cap ? cap : size)'); differs in the load of the word before p (ours add #-64,r1; mov.l @(60,r1) where the original has add #-4,r1; mov.l @r1,r1), cap built straight in r8 (original builds it in r1 and copies at the join) and the memcpy address in r2 (original r1)
+- `0x3a2a8` (vgiStateSync on the nested 64-byte state blocks at 0xfc..0x1fc of the context: refresh, copy a pair, z = f28 reused as the flag, zero pair, call 0x3cc84): logic is clear and the pair copies match as 8-byte structs; the original keeps the flag in r11 and the two zeros in r9 and r10 (ours flag r10, zero regs differ), and builds the 0x17c block pointer before the zero test; a stack VGPair zero was worse
