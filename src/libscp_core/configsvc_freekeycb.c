@@ -15,10 +15,10 @@ int ConfigMgr_FreeKey(void *c, const char *section, const char *key);
 int sConfigSvc_SendIdentFVResp(CsvSvc *s, void *call, const char *ident, const char *value) __asm__("FUN_000107cc");
 int sConfigSvc_FreeKey(CsvSvc *s, CsvCall *call) __asm__("FUN_0001165c");
 
-extern const char errNone[] __asm__("d_00040b38") __attribute__((visibility("hidden")));
-extern const char modulePrefix[] __asm__("d_00040c00") __attribute__((visibility("hidden")));
-extern const char errDefault[] __asm__("d_00040c70") __attribute__((visibility("hidden")));
-extern const char configError[] __asm__("d_00040c88") __attribute__((visibility("hidden")));
+extern const char errNone[] __attribute__((visibility("hidden")));
+extern const char modulePrefix[] __attribute__((visibility("hidden")));
+extern const char errDefault[] __attribute__((visibility("hidden")));
+extern const char configError[] __attribute__((visibility("hidden")));
 extern const char keyName[] __asm__("d_00040d88") __attribute__((visibility("hidden")));
 
 int sConfigSvc_FreeKey(CsvSvc *s, CsvCall *call)

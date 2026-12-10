@@ -294,6 +294,7 @@ object configmgr_getprefixarray .text 000101e4 00010350
 object configmgr_getvaluearray .text 00010350 0001048c
 object configmgr_init .text 00010764 000107cc
 object configsvc_sendidentfvresp .text 000107cc 000108c4 .rodata 00040a3c 00040b38
+object configsvc_loadfilecb .text 000108c4 00010a3c .rodata 00040b38 00040cdc
 object configsvc_setvalue .text 00010e28 00010f90 .rodata 0004101c 00041120
 object configsvc_deletekeycb .text 00011524 0001165c .rodata 00041620 00041710
 object configsvc_freekeycb .text 0001165c 00011794 .rodata 00041710 000417f4
@@ -350,6 +351,7 @@ object sam_run .text 00020ff0 0002104c
 object sam_sendctrlmsg2router .text 00021130 000211ac
 object sam_stop .text 000211ac 00021208
 object sharedlock_init .text 00021324 00021398
+object sssconfigmgr_requestex .text 00021688 000217b8 .rodata 000486c0 000486c4
 object dynstring .text 000218c4 00021de4
 object fileextension_check .text 00021de4 00021e74
 object ucs2strlen .text 00021e74 00021e9c
