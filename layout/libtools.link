@@ -533,10 +533,12 @@ object tef_data .text 00016afc 00016d9c .rodata 0003e6b4 0003e6b8
 object ptr_value .text 00017184 000171bc
 object add_rec_a .text 000171bc 00017220
 object dec_count_a .text 00017220 00017270
+object new_hash_a .text 000174b0 00017548
 object free_buf_a .text 00017548 00017588
 object ptr_value_b .text 00017588 000175c0
 object add_rec_b .text 00017804 00017868
 object dec_count_b .text 00017868 000178b8
+object new_hash_b .text 000178b8 00017950
 object free_buf_b .text 00017950 00017990
 object bstr_readint32 .text 00017d2c 00017ddc
 object bstr_readchar .text 00017ddc 00017e58
@@ -552,7 +554,13 @@ object bstr_length .text 00019724 00019760
 object bstr_eob .text 00019898 00019940
 object bstr_setpos .text 00019940 000199d8
 object bstr_read .text 00019a70 00019bd8
+object bstr_arrayinfo .text 00019bd8 00019c98
 object bstr_readint8array .text 00019c98 00019d58
+object bstr_readint16array .text 00019d58 00019e30
+object bstr_readint32array .text 00019e30 00019f08
+object bstr_ptr8 .text 00019f08 00019fd0
+object bstr_ptr16 .text 00019fd0 0001a0a8
+object bstr_ptr32 .text 0001a0a8 0001a178
 object bstr_overhead .text 0001a178 0001a1a4
 object io_put_char .text 0001a1a4 0001a21c
 object io_count_cb .text 0001a3c8 0001a440
@@ -568,6 +576,7 @@ object io_file .text 0001cb68 0001ccc0
 object io_seek .text 0001ccc0 0001ce84
 object io_fileinit .text 0001d094 0001d194
 object io_mem .text 0001d194 0001d2ac
+object io_mem_seek .text 0001d2ac 0001d308
 object io_mem_get .text 0001d308 0001d364
 object io_mem_close .text 0001d45c 0001d4ac
 object io_pipe .text 0001d4ac 0001d55c
@@ -601,6 +610,7 @@ object uniconv_grow .text 00021c04 00021cbc
 object uniconv_norm_init .text 00021cbc 00021d08
 object uniconv_norm .text 00021dd8 00021ea0
 object str_dup .text 00021efc 00021f64
+object ud_copy .text 0002249c 0002252c
 object ud_deinit .text 0002264c 00022690
 object utf8_class .text 00022764 000228e4
 object utf8_case .text 000229e4 00022aa4
@@ -625,11 +635,13 @@ object src_write_getdata .text 00024658 00024690
 object free_wrap .text 00024ae0 00024b04
 object src_paramset .text 00024b04 00024b94
 object src_queue .text 00024b94 00025124
+object src_get_len .text 000252e4 00025358
 object src_get_f .text 00025358 00025390
 object src_free_pair .text 00025390 00025414
 object free_rec24 .text 00025878 000258c0
 object src_clear .text 0002598c 000259cc
 object free_pair_ptr .text 00025b58 00025bb4
+object src_clear_buf .text 00025de4 00025e58
 object src_paramset2 .text 000260f8 000261f4
 object ident_verbose .text 000261f4 0002621c .data 00081de8 00081dec
 object ident_str .text 00026294 00026346 .bss 0009277c 00092784
@@ -647,6 +659,7 @@ object avn_scale_fact .text 00029838 000298dc
 object avn_deinit .text 00029984 00029a00
 object cc_ring .text 00029a00 00029c08 .rodata 00078e88 00078ea4 .data 00081f00 00081f04 .bss 00093384 0009339c
 object cc_sel_value .text 0002a7e0 0002a800
+object codec_none_decode .text 0002e210 0002e268
 object strcodec_deinit .text 0002e268 0002e2ac
 object strcodec_mgr .text 0002e404 0002e4cc
 object adler32 .text 0002e4cc 0002e5ec
