@@ -354,6 +354,7 @@ object integrity_status .text 0002ca2c 0002ca98 .rodata 0005038c 000503d0
 object cfgdata_reset .text 0002ce44 0002cf0c
 object iscore_interrupt .text 0002cf0c 0002cfd8 .rodata 000503d4 000503e8
 object iscore_abort .text 0002cfd8 0002d078
+object iscore_finish .text 0002d078 0002d148 .rodata 000503e8 00050400
 object integrity_send .text 0002d1c4 0002d27c .rodata 00050400 0005041c
 object iscore_cbdummy .text 0002dbd0 0002dc10 .rodata 000505d0 000505fc
 object iscore_cbctrl .text 0002ee94 0002ef80 .rodata 00051274 00051300
