@@ -172,7 +172,7 @@ generated from the firmware file.
 - `FUN_0001dff0` (SML key check, `0x1dff0`) shares `"SML"` (`0x3e9cc`) with `StarRecSML_SetHeaderInformation`: its text is not contiguous with the `sml_hdr` object, so it stays asm until both are one object.
 - Untried (the SCF cluster is down to `FUN_000123c4`, `FUN_00012e2c`, `StarRecSCF_CheckNextLine`, `SetHeaderInformation` and `WriteDataLine`): `FUN_00014f94`,
   `FUN_00015e00`, the BStr and Io readers/writers (`IoRead`, `IoWrite`, `IoLine*`, `IoHeader*`, `FUN_0001ce84`,
-  `FUN_0001d5a4`, `FUN_0001a6a0`, `FUN_0001ab94`, `FUN_0001a440`, `FUN_0001a8d4`, `FUN_00018264`), the big SML functions (`Open`, `OpenEx`, `Close`, `CheckNextLine`,
+  `FUN_0001a6a0`, `FUN_0001ab94`, `FUN_0001a440`, `FUN_0001a8d4`, `FUN_00018264`), the big SML functions (`Open`, `OpenEx`, `Close`, `CheckNextLine`,
   `GetColumnScripts`, `SetSortedColumns`, `SetColumnScripts`, `SetHeaderInformation`, `Set11HeaderInformation`,
   `GetColumnSubentries*`), UniConv `Init2`, `XToUTF8`, `UTF8ToX`, the Hangul and normalization functions, the Unicode
   data functions (`0x21fa8`-`0x22690`, `Unicode_Data_Compactize`, `Unicode_Data_Load`), the remaining SRC functions (`*_process`, `FUN_00024244`,
@@ -227,7 +227,6 @@ generated from the firmware file.
   - `write_selected_IDs` (`0x26e28`): ours 115 against 122; the firmware tests `*names` at the bottom of the loop with the test duplicated at entry, ours rotates it.
   - `StarRec_BStrWriteInt32Array` (`0x19548`): early returns give 163 against 164 instructions and differ in the status/`n << 2` registers; one `rc` chain gives 167 with the status in r11 (firmware r9).
   - `StarRec_IoHeaderSet` (`0x1c5a0`): ours 109 against 104 in a single status chain; the firmware nests the `a`/`d`/`e` tests, keeps the status in r10 and forms `h + 124` with the field at `+60`.
-  - `FUN_0001d5a4` (pipe handle init, `0x1d5a4`): ours 115 against 124 and everything matches but the status and the direction swap r9/r10 (firmware status r9, direction r10); declaration order did not move them.
   - `FUN_000255d0` (SRC create, `0x255d0`): ours 167 against 178; the firmware keeps the partial range-check status in r0 and the final status in r8 (`0x30003` is loaded at entry).
   - `FUN_0001a440` (Io read one character with refill, `0x1a440`): ours 173 against 184; entry register assignment of `h`, `out` and `n` (r10/r11/r8 against r9/r10/r8) and the zero constant register.
   - `FUN_0001a8d4` (Io byte-order-mark detect, `0x1a8d4`, table `0x7efa4`): ours 181 against 178; `h` and the status take r9/r11 where the firmware has r8/r10.
