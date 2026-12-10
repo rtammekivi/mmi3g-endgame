@@ -3918,3 +3918,13 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   the `do`) with `register T *g __asm__("r10")` fixes the r9/r10 order of `h` and `g` when plain declarations give the
   reverse (libtools `FUN_00029e30`).
 
+- **A first guard whose `mov r4,rN` sits in a later test's `bt.s` slot** (`mov.l @(16,r4),r4; tst r4,r4; ...; bt.s end; mov r4,r9`):
+  `(t = s->d) == NULL || (d = t, t->reader == NULL) || ...` reproduces the slot; the copy is a comma expression
+  inside the second test (libscp_core `FUN_000388cc`).
+- **`register T x __asm__("rN")` on a variable that lives across calls** (`ret` pinned to `r13` in a function with a
+  256-byte buffer) changes the code, not only the register: instruction count fell by 40. Pins are for
+  variables whose uses are already straight-line.
+- **Error-first nesting** (`if (rc != 0) {err} else {rest}` at every step) is not the way to get the original's inline
+  error arms ending in `bra end`: GCC moves the arms to the tail and duplicates the return epilogue into
+  some of them (libscp_core `FUN_00030b28`).
+
