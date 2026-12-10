@@ -3928,3 +3928,31 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   error arms ending in `bra end`: GCC moves the arms to the tail and duplicates the return epilogue into
   some of them (libscp_core `FUN_00030b28`).
 
+
+- **`if (ret == 0) {ok} else if (ret != 6) {err}` against `tst r0,r0; bt.s ok; cmp/eq #6; bt.s end; bra err; ok: ...;
+  err: ...`**: the firmware's order (test 0, test 6, jump to the default block placed after the ok block) is a
+  `switch (ret) { case 0: ok; break; case 6: break; default: err; break; }`; every if/else-if or nested form puts the ok
+  block straight after the test with a `bf` and the err arm behind it (libscp_core `ISCore_CheckNeedVerStr`).
+- **A function parameter in `r8` and `ret` in `r9` where plain code gives the reverse**: a parameter cannot carry the
+  pin, so `register T *cc __asm__("r8") = c;` at the top and `cc` in the body; with the locals declared in the order
+  of the firmware's zero stores (`ret` first, then the node pointers, then the `unsigned char` slots) the whole
+  prologue matches. The pin is harmless here because every use is straight-line (libscp_core `ISCore_CheckNeedVerStr`,
+  `ISCore_CheckDefVerStr`; the `__asm__ ("" : "+r" (ret))` barrier stays).
+- **A guard chain whose arms all end `ret = 1`**: GCC cross-jumps identical `ret = 1` arms into one `bra end; mov #1,rN`;
+  `||` instead gives `movt`/`or` (libscp_core `sISSpm_CheckComp`). A guard whose arms differ (each a different
+  `SendError2Router` string) keeps its own `mov #1` per arm in the `bra` slot.
+- **Loop-invariant loads the firmware hoists in a fixed order** (`mov.b @r14,r1; mov #3,r5; mov.l @(12,r14),r7;
+  extu.b r1,r6` before the loop): copy the byte and the pointer into locals inside the guard,
+  `if (n != NULL && *out != 3) { unsigned char m = maj; unsigned char *pm = pmin; do { ... } while (n != NULL && *out != 3); }`;
+  the body `if (n->major != m || *pm < n->minor) *out = 3; else n = n->next;` gives `bf.s` to the set block and
+  `cmp/hs; bt next`, where `==`/`<=` spellings give the inverted `cmp/hi` polarity.
+- **`cmp/eq r1,r6` in the firmware against `cmp/eq r6,r1` from every spelling of `m != n->major`**: reading the loaded
+  byte into its own local first, `unsigned char mj = n->major; if (m != mj || ...)`, flips the operand order; with a
+  value loaded once and compared once, `maj == num->major` is the form that matches (`num->major == maj` swaps).
+- **A frame slot the firmware reads back after every store** (`mov.l r0,@(12,r14)` ... `mov.l @(12,r14),r8` at the join):
+  a `volatile int rc` for the inlined helper's result reproduces the reload but moves the other slots (`node`, `pmin`
+  shift from 4/8 to 8/12 and `rc` takes 4): the firmware's slot order is not a declaration-order question
+  (libscp_core `ISCore_SetDefVerStr`, parked).
+- **A parameter the firmware keeps in the frame (`mov.l r4,@(4,r14)` at entry, tests load it back)**: `AliveIn **volatile pp
+  = pp0;` and `__asm__ ("" : "+m" (pp));` both reproduce the spill, but the slot lands behind the address-taken local
+  (`@0` against the firmware's `@4`); `(void)&pp;` and `*(&pp)` fold away and leave the parameter in a register.
