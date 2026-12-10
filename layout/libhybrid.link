@@ -271,6 +271,7 @@ object vgpaintopaque .text 0002f580 0002f650
 object vgobject .text 0002fcb8 0002fdbc
 object vgarray .text 00031470 00031598
 object vgbounds .text 00031598 000316ec
+object vgpathreserve .text 00032bf0 00032d58
 object vgpathcache .text 00032d58 00032de0
 object vgpathlength .text 00033f3c 00033fd4
 object vgpathinit .text 00034574 000345ac

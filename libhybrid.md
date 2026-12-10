@@ -357,3 +357,22 @@ Parked in the eighth pass (tried, one main difference each):
 - `0x30ab4` (float code): compare materialisation differs and len is copied to fr0
 - `0x3773c`: final boolean comes out double-negated
 - `0x3c8a0` (vgiClipUpdate): stack pair offsets and frame size differ (original saves r8-r12), block pointers sit in different registers
+
+Ninth pass (breadth sweep, `vgpathreserve.c` `0x32bf0`):
+
+- `vgiPathCacheReserve` (`0x32bf0`): the segment loop tests `d->numSegs` in its condition (the count is also read once into a local for the later tests); the coordinate count is a `switch (seg & 30)` with cases 0-8 adding 1, 10-16 adding 3, default 16. An error exit calls `vgiPathCacheDestroy`. `VGIPathCache.unk00` is the source path pointer.
+- A matched callee has no `FUN_` label any more: declare it by its C name (`vgiTargetCheckStep`), not with an `__asm__` label, or the link reports it is not in a unit.
+- An object is one contiguous range: a matched function cannot sit behind an unmatched one inside the same file's range (`vguRect` needs its own file, not `vgu.c`).
+- Little-endian SH4 passes the first float argument in `fr5`, the second in `fr4`, the third in `fr7`, the fourth in `fr6`.
+
+Parked in the ninth pass (tried, one main difference each):
+
+- 0x3e220 (vguPolygon: seg byte, loop of vguAppend per point, closing 0): ours puts seg at sp+0 and p at +4 where the original has p at +0, seg at +8, &p[1] spilled and 4 hoisted in r13; locals order, ps/py pointers and a block-scoped seg did not move it
+- 0x38878 (add segment lists to a target: begin, per-short-quad vgiTargetCheckStep with <<4 and x/y offsets, end 0/1): matches except registers, the original has descriptor in r13, x r9, y r10, list node r11, ours d r10, x r13, y r11, n r9; declaration order of locals did not change it
+- 0x28b38 (vgModifyPathCoords: handle, caps & 4, argument range, alignment 2 for datatype 1 / 4 for 2 and 3, vgiPathGet): everything matches except the datatype test, the original loads it twice and tests 'cmp/eq #2; bt; cmp/eq #3' sharing one aligned-4 call and one error block, ours folds the pair to 'add #-2; cmp/hi #1'; separate ifs duplicate the error block, a switch with goto moves it to the end
+- 0x28964 (vgAppendPathData, same wrapper shape as 0x28b38 with the segment loop 'seg & 30 > 24' / 'seg & -32' errors): the same datatype 2/3 test difference
+- 0x2d7c0 (3x3 matrix inverse, cofactor determinant, returns 0 for det == 0, source copied to a 36-byte stack matrix before the stores): formulas and stores are as the original, but it loads m4,m8,m7,m5 up front and computes m4*m8 first (ours multiplies m7*m5 first, loads in a different order, fr12 for the first cofactor); separate product locals did not change it
+- 0x3e334 (vguRect: p = {x, y, x + w, y + h, x}, vguAppend 5 segments, w <= 0 or h <= 0 gives 0xf001): everything matches except the size test, the original materialises each compare (fcmp/gt; mov #-1,r2; negc r2,r1; tst r1,r1; bf/bt) where ours branches on T directly; '<=', '!(a && b)', '!(a > 0) == 1' (xor form) and an int 'bad' local did not give it; 0x3e42c (vguRoundRect) is the same shape with 7 arguments and 26 coordinates
+- 0x31144 (cubic control-polygon length: three point distances through hgFloatCleanFinite and the soft sqrt 0x42738, chord, tolerance (chord + poly) * 0.5 * 0.001 through hgFloatClean, then 0x30bb4 with depth 0, the eight coordinates, the tolerance bits and FLT_MAX): pointers advance with post-increment loads (*a++) and the result matches in shape, but the original keeps the x difference in a stack slot (12-byte frame, b.x at +8, differences at +0 and +4) where ours keeps everything in float registers; HGFloat unions for the difference and the sum did not force it
+- Soft-float routines (clz ladders, reciprocal table, polynomial `dmuls`): `0x42598` (divide, byte table through the GOT), `0x41ed0` (add), `0x427d0` and `0x428d4` (sin and cos cores: `long long` accumulators kept in stack pairs), `0x42f20` (fraction): not drafted, each is as long as the parked `0x42a8c` and `0x420cc` with the same ladder
+- Looked at, not drafted (many callees on unnamed asm helpers and nested context blocks, each needs a prior pass over its callees): `0x24be8`, `0x3ccf0`, `0x384b4`, `0x386d4`, `0x3a3bc`, `0x3a090`, `0x3b384`, `0x3c6d8`, `0x3ddc8`, `0x430c4`, `0x45e48`, `0x46304`, `0x6c0c`, `0x3df40`, `0x3e42c`
