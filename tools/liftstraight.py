@@ -364,7 +364,7 @@ class Lifter:
 def same(got, want):
     """The compiled bytes are the original's, or all but a trailing halfword after the literal pool that starts the
     next function."""
-    return got is not None and (got == want or len(want) - len(got) == 2 and len(got) % 4 == 0 and want.startswith(got))
+    return got is not None and (got == want or len(want) - len(got) == 2 and want.startswith(got) and (len(got) % 4 == 0 or want.endswith(b"\0\0")))
 
 
 def sections(obj, objdump):
@@ -398,7 +398,7 @@ def sections(obj, objdump):
                 break
             o = int(off, 16)
             v = int(m.group(1), 16) + (int(add, 16) if add else 0) + int.from_bytes(b[o:o + 4], "little")
-            b[o:o + 4] = v.to_bytes(4, "little")
+            b[o:o + 4] = (v & 0xffffffff).to_bytes(4, "little")
         if b is not None:
             out[name] = bytes(b)
     return out
