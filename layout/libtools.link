@@ -632,6 +632,7 @@ object src_free_pair .text 00025390 00025414
 object free_rec24 .text 00025878 000258c0
 object src_clear .text 0002598c 000259cc
 object free_pair_ptr .text 00025b58 00025bb4
+object src_clear_buf .text 00025de4 00025e58
 object src_paramset2 .text 000260f8 000261f4
 object ident_verbose .text 000261f4 0002621c .data 00081de8 00081dec
 object ident_str .text 00026294 00026346 .bss 0009277c 00092784
