@@ -602,6 +602,7 @@ object dynarray .text 000294c8 0002971c
 object avn_init .text 0002971c 0002978c
 object avn_scale_fact .text 00029838 000298dc
 object avn_deinit .text 00029984 00029a00
+object cc_ring .text 00029a00 00029c08 .rodata 00078e88 00078ea4 .data 00081f00 00081f04 .bss 00093384 0009339c
 object adler32 .text 0002e4cc 0002e5ec
 object compress .text 0002e5ec 0002e6c8 .rodata 00079724 0007972c
 object crc32 .text 0002e6c8 0002e9ac .rodata 0007972c 0007b72c

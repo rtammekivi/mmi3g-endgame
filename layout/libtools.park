@@ -304,3 +304,11 @@
 @half 28a44 28a50
 	.long	write_i4@PLT-(openfile+426-(.))
 @half 28a54 28a64
+== park/FUN_00029a00
+@half 29a00 29a84
+	.long	internStarRec_PAL_malloc@PLT-(FUN_00029a00+64-(.))
+@half 29a88 29aa0
+== park/FUN_00029aa0
+@half 29aa0 29ad8
+	.long	internStarRec_PAL_free@PLT-(FUN_00029aa0+34-(.))
+@half 29adc 29ae4
