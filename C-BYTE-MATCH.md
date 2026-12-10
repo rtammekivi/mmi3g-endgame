@@ -4055,3 +4055,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 
 
 - **Register copies of two parameters swapped (`mov r5,r8; mov r4,r9` against `mov r4,r8; mov r5,r9`)**: an empty `asm volatile("" :: "r"(a))` after the last use of the first parameter keeps its pseudo live to the end and gives the original order (MMI3GApplication `FUN_08062c44`). Try it per parameter and at the function start as well.
+
+- **Call-target register order** is fixed with `register T x __asm__("rN")`; `int k = offset` locals force
+  `@(r0,rN)` addressing; a void versus int callee return decides `jsr @r0` against `jsr @r1`.
+- **Spurious `extu.b` in `||` conditions** disappears when the file is compiled as C instead of C++ (bool typing).
+- **Array-delete loops** come from `delete[]` on a class whose element destructor has an empty body.

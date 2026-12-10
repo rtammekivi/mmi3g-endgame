@@ -1500,3 +1500,10 @@ Parked:
 
 
 - Hand-matched leaf near misses (`leaf/hand/`, 931 functions): the lifters spell memory as `*(int *)(a + K)`; the same body with a struct pointer (`struct { char p[K]; int fK; } *a`, globals as `extern S g __asm__("d_...")`) fixes register and schedule differences of one to three halfwords. A trailing literal pad of four zero bytes after a short leaf is only alignment (`same()` ignored it for one halfword). `asm volatile("" :: "r"(x))` after a call keeps a parameter live in its callee-saved register (`FUN_08062c44`: `B(a,b,c,d); a->f16 = b; asm(..a..)` swaps the r8/r9 copies). Left: about 440 candidates within three halfwords, mostly `mov.l @r4,r0` against `r1` call-address choices (`int` against `void` callee), `r14` push order before a first load, and `mov #0` constant hoisting in zero-store runs.
+
+
+## Hand2
+
+- Matched (about 480, `leaf/hand2/h2_a`..`h2_x`): clusters of near-miss functions from the high range grouped by normalized lift text, one hand-written C template per cluster, bulk-checked.
+- Parked: families whose only difference is `bt` against `bt.s` delay-slot filling (reorg liveness at the branch target); the 70-halfword `FUN_09213614`/`FUN_090001a0` family (two-arg `FUN_0809e120` and three-arg `FUN_0809b69c` calls through r8/r9 with frame pointer) was not written.
+- Overlap: functions may also be defined by the ns3 and hand branches; drop duplicates at merge.
