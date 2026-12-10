@@ -533,10 +533,12 @@ object tef_data .text 00016afc 00016d9c .rodata 0003e6b4 0003e6b8
 object ptr_value .text 00017184 000171bc
 object add_rec_a .text 000171bc 00017220
 object dec_count_a .text 00017220 00017270
+object new_hash_a .text 000174b0 00017548
 object free_buf_a .text 00017548 00017588
 object ptr_value_b .text 00017588 000175c0
 object add_rec_b .text 00017804 00017868
 object dec_count_b .text 00017868 000178b8
+object new_hash_b .text 000178b8 00017950
 object free_buf_b .text 00017950 00017990
 object bstr_readint32 .text 00017d2c 00017ddc
 object bstr_readchar .text 00017ddc 00017e58
