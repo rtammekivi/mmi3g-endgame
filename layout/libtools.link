@@ -615,6 +615,7 @@ object str_dup .text 00021efc 00021f64
 object ud_copy .text 0002249c 0002252c
 object ud_deinit .text 0002264c 00022690
 object utf8_class .text 00022764 000228e4
+object utf8_map .text 000228e4 000229e4
 object utf8_case .text 000229e4 00022aa4
 object ud_hash_deinit .text 00022cac 00022d00
 object mempool .text 00022d00 00022dc0
