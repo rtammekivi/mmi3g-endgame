@@ -557,6 +557,8 @@ object bstr_read .text 00019a70 00019bd8
 object bstr_arrayinfo .text 00019bd8 00019c98
 object bstr_readint8array .text 00019c98 00019d58
 object bstr_ptr8 .text 00019f08 00019fd0
+object bstr_ptr16 .text 00019fd0 0001a0a8
+object bstr_ptr32 .text 0001a0a8 0001a178
 object bstr_overhead .text 0001a178 0001a1a4
 object io_put_char .text 0001a1a4 0001a21c
 object io_count_cb .text 0001a3c8 0001a440
