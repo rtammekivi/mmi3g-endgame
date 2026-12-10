@@ -568,6 +568,7 @@ object io_file .text 0001cb68 0001ccc0
 object io_seek .text 0001ccc0 0001ce84
 object io_fileinit .text 0001d094 0001d194
 object io_mem .text 0001d194 0001d2ac
+object io_mem_seek .text 0001d2ac 0001d308
 object io_mem_get .text 0001d308 0001d364
 object io_mem_close .text 0001d45c 0001d4ac
 object io_pipe .text 0001d4ac 0001d55c
