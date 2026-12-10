@@ -23,26 +23,34 @@ object errormsg .text 00001834 000018b8
 object create .text 000019ac 00001a14
 object frameinfo .text 0000232c 00002474
 object in_range3 .text 00002a80 00002a98
+object copy_bufs .text 0000ad78 0000ae54
 object field_ptr_218 .text 0000f904 0000f934
 object export_state .text 000110d4 00011150
+object init_types4 .text 00011150 00011248
 object release_obj10 .text 00011248 0001131c
 object init_limits .text 0001131c 00011344
 object field_ptr_50 .text 00011c08 00011c34
+object init_types5 .text 00011d9c 00011e84
 object release_obj12 .text 00011e84 00011f8c
 object reset_ramps .text 00011f8c 00012004
 object get_field_ptr .text 000130e0 0001313c
 object vec_mul .text 0001313c 00013184
 object vec_mac .text 00013184 000131d0
 object vec_mac2 .text 000135f0 0001363c
+object scale_ring .text 000136f8 000137bc
 object call_17b60 .text 000140e8 00014164
 object export_thresholds .text 00014d20 00014e20
+object init_types10 .text 00014e20 00014f84
+object release_obj15 .text 00015488 00015618
 object field_ptr_8c .text 00015924 00015952
 object field_ptr_100 .text 00015952 00015980
 object copy_info2 .text 00015980 000159ec
+object init_types3 .text 000159ec 00015ab0
 object release_obj8 .text 00015ab0 00015bc4
 object clear_rows .text 00015bc4 00015c74
 object field_ptr_28 .text 0001602c 00016058
 object export_modes .text 00016058 00016128
+object init_types16 .text 00016128 000162d8
 object reset_limits .text 000162d8 0001632c
 object release_obj6 .text 00016674 00016788
 object field_ptr_84 .text 00017544 00017574
@@ -54,9 +62,11 @@ object release_obj11 .text 000199d0 00019ac4
 object clear_flags .text 00019ac4 00019ae0
 object clear_bufs .text 00019ae0 00019b40
 object init_state .text 0001a1f0 0001a228
+object init_types6 .text 0001af00 0001affc
 object field_ptr_64 .text 0001affc 0001b028
 object clear_buf60 .text 0001b16c 0001b1b8
 object follow_range .text 0001bbf8 0001bcb8
+object track_level .text 0001bcb8 0001bd98
 object map_type .text 0001c5a8 0001c604
 object type_table .text 0001c604 0001c708
 object call_1f750 .text 0001c708 0001c734
@@ -77,6 +87,7 @@ object table_lookup .text 00020b7c 00020bb4 .rodata 0003b1b4 0003b1f4
 object numeric .text 00020bb4 00020c5c
 object hex_parse .text 00020c5c 00020d0c
 object index_get .text 0002153c 00021580
+object format_list .text 00021638 000217d8 .rodata 0003ce78 0003ce7c
 object release_obj14 .text 00021bec 00021d18
 object reset_gains .text 00021d18 00021e04
 object get_field_ptr2 .text 00023a90 00023afc
@@ -87,6 +98,8 @@ object clear_vec2 .text 00024db4 00024e04
 object vec_new2 .text 00024e04 00024e7c
 object find_peak .text 000253ac 000254ac
 object range_stats .text 000254ac 0002552c
+object level_curve .text 000258b4 0002597c
+object level_db .text 0002597c 00025a40
 object float_round .text 00025b30 00025c24
 object release_obj .text 00025ca8 00025d10
 object deref_call .text 00025d10 00025d40
@@ -98,20 +111,25 @@ object free_all .text 000271c0 0002722c
 object free_all2 .text 0002722c 000272d0
 object call_27180 .text 000272d0 00027308
 object copy_info .text 00027308 00027350
+object init_types .text 00027350 00027404
 object null_check .text 00027404 0002741c
 object release_obj2 .text 0002755c 00027620
 object field_ptr_18 .text 000277e0 0002780c
 object export_levels .text 0002780c 00027900
+object init_types20 .text 00027900 00027af8
 object release_obj5 .text 00027af8 00027bf4
 object clear_pair .text 00027bf4 00027c54
 object field_ptr_9c .text 00028b44 00028b74
 object release_slots .text 00028f34 00028fdc
 object clamp_adapt .text 00028fdc 0002907c
+object init_adapt .text 0002907c 00029140
 object field_ptr_190 .text 0002a170 0002a1a0
 object export_shorts .text 0002a1a0 0002a294
+object init_types14 .text 0002a294 0002a420
 object field_ptr_5c .text 0002a420 0002a44c
 object init_obj_b .text 0002a54c 0002a5b8
 object release_obj4 .text 0002a820 0002a8c0
+object init_types12 .text 0002b2a0 0002b408
 object field_ptr_21c .text 0002b408 0002b438
 object adapt_params .text 0002b438 0002b520
 object release_obj7 .text 0002bd50 0002be48
@@ -121,6 +139,7 @@ object reset_filter .text 0002d66c 0002d714
 object field_ptr_2c .text 0002e4b4 0002e4e0
 object release_tree .text 0002e654 0002e6e8
 object export_params .text 0002f184 0002f264
+object init_types15 .text 0002f264 0002f404
 object field_ptr_168 .text 0002f7c8 0002f7f8
 object release_obj3 .text 0002f7f8 0002f8b8
 object vec_mag2 .text 00030a24 00030a74
@@ -137,6 +156,7 @@ object transform_copy .text 000311c4 00031258
 object transform_load .text 00031258 000312e8
 object slot_free .text 00031428 0003147c .bss 0003edc0 0003eec0
 object mask_b .text 000316a8 000316e8
+object mask_range .text 00031ddc 00031e04
 object libgcc .text 0003314c 00033180 .rodata 0003d950 0003d950 .data 0003eafc 0003eb04
 got 0003eafc =__fpscr_values
 textalign 2

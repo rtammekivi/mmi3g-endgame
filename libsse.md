@@ -35,6 +35,15 @@
 - Float loops run in single precision through `__fpscr_values` (`lds.l @r1+,fpscr` around the loop). Pointer-walk
   sources (`*dst++ = *a++ * *b++`, `while (n > 0)`) reproduce the original; indexed ones (`dst[i]`) do not, except the
   `dst[2 * i]` pairs of `copy_complex.c` and `fill_float.c`.
+- C objects assemble `--isa=sh4` (double conversions such as `fcnvsd` need it); a C object's range runs to the next
+  function entry (its literal pool included), not to the end of its code: a shorter range shifts every later symbol.
+- A GOT slot word `w` in an asm pool is the slot at `0x3eb08 + w`; its `R_SH_RELATIVE` target `t` (`readelf -r` of
+  `out/build/libsse/libsse.elf`) is the global `d_<t>`. A wrong `d_` address drops a `.got` slot: the symptom is every
+  later symbol shifted by 12 bytes (`.rela.got` one entry shorter) with the function itself identical.
+- The `init_types*` functions (`init_types.c`, `init_types3.c` ... `init_types20.c`): `(void *a, char *name, int type,
+  int d, void *e)` check `a`, `name`, `e` (`0x101`), `StarRec_PAL_strcmp(name, g_name*)` against one or two name pointers
+  (`0x118`), `type` (`0x302`), then `set_type(i, t, v, types, vals)` per entry (`char types[off]; int vals[(frame - off) / 4]`)
+  and `call_1f750(a, (void *)n, types, vals, e)` (`n` is the entry count); the file name is that count.
 - `0x30e94` holds `fill_one` and, from `0x30eb4`, a second function that runs on into `0x30ed0`; the object ends at
   `0x30eb4`.
 
@@ -99,3 +108,6 @@ Parked (a few tries each; drafts matched the structure, not the registers or sch
 - `0x1bb20` parameter size query (`g_entries[idx]` of 44 bytes at `0x3b2a0`, type at `+32`, `+36` through `0x20b7c`, `*cnt = w * size`, errors `0x102`/`0x101`/`0x119a`/`0x10e`, type `0x6200`/`0x6000`/`0x6201` picking the halfword at `o + 28`/`26`/`30`): matches except that the original fills the delay slot of the `0x6201` `bt.s` with `add #30,r8` and ours emits a separate `add #30` block after `bra`; case orders (all six), a single store after the switch and an `if` chain did not move it.
 - `0x7a10`, `0x5770`: mid-function entries (they branch to `0x7cc4`, `0x7aba` and `0x586a`, inside the large sse* API functions); they need the whole function around them.
 - `0x266a8` table DFT bin (`scale = 1.0f / n`, `s` from `512 > size`, `step = 1 << s`, per bin `o = out + k`, inner `idx >= 256 ? -g_cos[idx - 256] : g_cos[idx]` at `0x3d530`, `idx += w` wrapped above 512, `*o *= scale`): the original spills `in` and the table address to stack slots (`@r14`, `@(4,r14)`) with `w` in `r8`, `step` in `r9`, `end` in `r13`; ours keeps them in registers with a smaller frame; pointer-walk and indexed inner loops tried.
+- `0x32000` size sum (`mask_b(x)` per entry, `mask_range` pair arm taking `(signed char)` of the next entry, `sum += mult * m`, `n`/`i` loop, `err` 8): matches in structure; the original keeps `m` in `r13` and spills `err`, `sum`, `mult` and `out`; ours keeps `err` in `r13` and spills `m`; declaration orders and an extra `m` use did not move it.
+- `0x281e4` blend ramp (`x = (e - s) * step + 0.0f`, `(e - s - 1) * step + 0.5f` for `shift == 0`, `y = min(x, 1.0f)`, `c = y * g1 + (1 - y) * g2`, negated when `a < b`, pulled to `hi` by `k` when `lo > b && hi > c`): the loop matches; the original loads the `0.0f` constant before `lds r2,fpul` and the stack argument `c` after the fpscr load; ours loads the constant after the `float`; four spellings of the first sum tried.
+- `0x2b14c` rate export (`out->s6 = in->s20`, `s12 = in->s22`, `s14`/`s8`/`s10` from `+0xde`/`+0xe2`/`+0xe0` through `@(r0,r4)` with `r0` stepped `add #4`, `add #-2`, `add #-20`, `s18 = 2 * e2 - 2` from the `r3` already holding `e2`, `i0 = (int)(f * 1000.0f)`, `s4 = (int)(f + 0.5f)`, two constant sets of halfwords for `mode == 2`): the stored values and branch layout are right; the original keeps `e2` in `r3` (loaded once, stored, then `extu.w`) and indexes `0xde`/`0xe2`/`0xe0` from one `r0`; ours reloads `e2` through a separate address register and steps `r0` by 2; a temporary `unsigned short t` extends before the store.
