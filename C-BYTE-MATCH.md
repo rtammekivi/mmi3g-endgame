@@ -3895,3 +3895,5 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `StarRec_LL_*`), while the or-form is `StarRec_DynArray_Get`'s plain `||`: try both; a test through memory
   (`*out != NULL`) never folds. A `mov rX,r3` in the `bt.s` slot of a
   data compare, with r3 the result, is `if (n->data == data) res = n; else ...`, not `res = n` before an `!=` test.
+
+- **Register copies of two parameters swapped (`mov r5,r8; mov r4,r9` against `mov r4,r8; mov r5,r9`)**: an empty `asm volatile("" :: "r"(a))` after the last use of the first parameter keeps its pseudo live to the end and gives the original order (MMI3GApplication `FUN_08062c44`). Try it per parameter and at the function start as well.
