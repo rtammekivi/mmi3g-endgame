@@ -13,7 +13,7 @@ typedef struct {
 } ParamEntry;
 
 extern unsigned int StarRec_PAL_strlen(const char *s);
-const char g_empty[] __attribute__((visibility("hidden"))) = "";
+extern const char g_empty[] __attribute__((visibility("hidden")));
 extern int g_pcount __asm__("d_0003b29c");
 extern ParamEntry g_params[] __asm__("d_0003b2a0");
 extern int param_get(SSE *h, int i, void *buf, int *size, int e) __asm__("FUN_00005180");
