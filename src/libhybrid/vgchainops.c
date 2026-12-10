@@ -3,7 +3,7 @@ extern const char vgiTable[] __asm__("d_0004a7c4") __attribute__((visibility("hi
 extern void vgiFreeObj(void *p) __attribute__((visibility("hidden")));
 extern void vgiFn1(void) __asm__("FUN_00043cec") __attribute__((visibility("hidden")));
 extern void vgiFn2(void) __asm__("FUN_00044100") __attribute__((visibility("hidden")));
-extern void vgiFn3(void) __asm__("FUN_000448d0") __attribute__((visibility("hidden")));
+extern void vgiTexelRow(void) __attribute__((visibility("hidden")));
 extern void vgiFn4(void) __asm__("FUN_0004499c") __attribute__((visibility("hidden")));
 extern void vgiFn5(void) __asm__("FUN_00044b70") __attribute__((visibility("hidden")));
 
@@ -27,7 +27,7 @@ VGIOps *vgiChainOpsCreate(void)
         p->fn[0] = (void (*)(void))vgiFreeObj;
         p->fn[1] = vgiFn1;
         p->fn[2] = vgiFn2;
-        p->fn[3] = vgiFn3;
+        p->fn[3] = vgiTexelRow;
         p->fn[4] = vgiFn4;
         p->fn[5] = vgiFn5;
         r = p;

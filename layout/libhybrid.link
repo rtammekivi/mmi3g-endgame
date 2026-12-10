@@ -306,6 +306,8 @@ object hgtrig .text 00042b24 00042bbc
 object hgfloatclean .text 00042ea8 00042f20
 object vgfont .text 0004323c 00043290
 object vgpixelcolor .text 00043290 000432fc
+object texelrow .text 000448d0 0004499c
+
 object vgfreeobj .text 00045b58 00045b88
 object vgchainops .text 00045b88 00045c24
 object vgchain .text 00045c24 00045d40
