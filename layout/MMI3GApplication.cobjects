@@ -2155,3 +2155,10 @@ split src/MMI3GApplication/fam13/fam13_g.cc
 split src/MMI3GApplication/fam13/fam13_h17.cc
 split src/MMI3GApplication/fam13/fam13_h18.cc
 split src/MMI3GApplication/fam13/fam13_h19.cc
+split src/MMI3GApplication/leaf/hand/pad.cc
+split src/MMI3GApplication/leaf/hand/pad_nofp.cc
+split src/MMI3GApplication/leaf/hand/pad_nd.cc
+split src/MMI3GApplication/leaf/hand/st.cc
+split src/MMI3GApplication/leaf/hand/st_nofp.cc
+split src/MMI3GApplication/leaf/hand/st_nosib.cc
+split src/MMI3GApplication/leaf/hand/st_nd.cc
