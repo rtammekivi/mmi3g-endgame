@@ -46,6 +46,16 @@ split src/MMI3GApplication/leaf/nd/calls_nosib.cc
 split src/MMI3GApplication/leaf/nd/fields.cc
 split src/MMI3GApplication/leaf/nd/goto.cc
 split src/MMI3GApplication/leaf/nd/goto_nosib.cc
+split src/MMI3GApplication/leaf/ns2/g33d_goto.c
+split src/MMI3GApplication/leaf/ns2/g33d_goto_nosib.c
+split src/MMI3GApplication/leaf/ns2/g33n_goto.c
+split src/MMI3GApplication/leaf/ns2/s295_calls.c
+split src/MMI3GApplication/leaf/ns2/s33_calls.c
+split src/MMI3GApplication/leaf/ns2/s33_calls_nosib.c
+split src/MMI3GApplication/leaf/ns2/s34_calls.c
+split src/MMI3GApplication/leaf/ns2/s34_calls_nofp.c
+split src/MMI3GApplication/leaf/ns2/s34_calls_nosib.c
+split src/MMI3GApplication/leaf/ns2/s34_fields.c
 split src/MMI3GApplication/hb/CHBMOSTServiceBrokerClientBase.cc
 split src/MMI3GApplication/hb/CDiagnoseSpeechClientBase.cc
 split src/MMI3GApplication/hb/CDiagnoseSpeechServiceClientBase.cc

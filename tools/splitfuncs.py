@@ -8,7 +8,7 @@ import os
 import re
 import sys
 
-SEC = re.compile(r"^\t\.section\t\.(?:text|gnu\.linkonce\.t)\.([^,]+),")
+SEC = re.compile(r"^\t\.section\t\.(?:text|gnu\.linkonce\.t)\.([^,]+),|^\.section\t\.(FUN_[0-9a-f]{8}),")
 REF = re.compile(r"\bFUN_([0-9a-f]{8})\b")
 DREF = re.compile(r"\bd_([0-9a-f]{8})\b")
 
@@ -42,7 +42,8 @@ def main():
     for line in text.splitlines():
         m = SEC.match(line)
         if m:
-            funcs.append((m.group(1), ["\t.section\t.text.%s,\"ax\",@progbits" % m.group(1)]))
+            name = m.group(1) or m.group(2)
+            funcs.append((name, ["\t.section\t.text.%s,\"ax\",@progbits" % name]))
         elif line.startswith("\t.ident"):
             continue
         elif funcs:

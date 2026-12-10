@@ -11,7 +11,8 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from liftstraight import VARIANTS, flags_for, functions, same, sections, use_nodelay  # noqa: E402
+import liftstraight  # noqa: E402
+from liftstraight import VARIANTS, flags_for, functions, same, sections, use_c, use_nodelay  # noqa: E402
 
 REG = r"r(\d+)"
 DELAYED = ("bra", "bt.s", "bf.s", "jsr", "jmp", "rts", "bsr", "braf", "bsrf")
@@ -424,12 +425,18 @@ def main():
     ap.add_argument("--objdump", default="sh4-unknown-linux-gnu-objdump")
     ap.add_argument("--misses", help="write the candidates that did not match here")
     ap.add_argument("--nodelay", action="store_true", help="functions built with -fno-delayed-branch")
+    ap.add_argument("--c", metavar="FLAGS", help="emit C (.c, no wrapper) and compile with these flags and --cc")
+    ap.add_argument("--gcc", default="2.95", help="-gcc= value written to the output header")
+    ap.add_argument("--range", default="0-ffffffff", help="lo-hi hex address range of candidates")
     args = ap.parse_args()
+    lo, hi = (int(x, 16) for x in args.range.split("-"))
     if args.nodelay:
         use_nodelay()
+    if args.c:
+        use_c(args.gcc, args.c)
     skip = set(open(args.exclude).read().split()) if args.exclude else set()
     for f in os.listdir(args.outdir):
-        if f.endswith(".cc"):
+        if f.endswith((".cc", ".c")):
             skip.update(re.findall(r" (FUN_[0-9a-f]{8})\([^)]*\) \{", open(os.path.join(args.outdir, f)).read()))
     cands = {}
     for seg in sorted(os.listdir(args.asm)):
@@ -438,7 +445,7 @@ def main():
             continue
         for f in sorted(os.listdir(d)):
             for name, base, ins, data, pool in functions(os.path.join(d, f)):
-                if name in skip:
+                if name in skip or not (lo <= int(name[4:], 16) < hi):
                     continue
                 try:
                     srcs = []
@@ -455,17 +462,17 @@ def main():
             todo = [(n, c) for n, c in cands.items() if n not in found]
             for k in range(0, len(todo), 4000):
                 chunk = todo[k:k + 4000]
-                src = os.path.join(tmp, "v%s%d_%d.cc" % (suffix, v, k))
-                s, o = src[:-3] + ".s", src[:-3] + ".o"
+                src = os.path.join(tmp, "v%s%d_%d%s" % (suffix, v, k, ".c" if liftstraight.CMODE else ".cc"))
+                s, o = os.path.splitext(src)[0] + ".s", os.path.splitext(src)[0] + ".o"
                 while True:
                     with open(src, "w") as f:
-                        f.write('extern "C" {\n' + "\n".join(c[1][v] for _, c in chunk) + "\n}\n")
+                        f.write("\n".join(c[1][v] for _, c in chunk) + "\n" if liftstraight.CMODE else 'extern "C" {\n' + "\n".join(c[1][v] for _, c in chunk) + "\n}\n")
                     res = subprocess.run([args.cc + "/xgcc", "-B" + args.cc + "/", "-m4", "-ml",
                                           "-fno-leading-underscore", "-w"] + VARIANTS[suffix].split()
                                          + ["-ffunction-sections", "-S", "-o", s, src], capture_output=True, text=True)
                     if not res.returncode:
                         break
-                    bad = {int(x) - 2 for x in re.findall(r"\.cc:(\d+): error", res.stderr)}
+                    bad = {int(x) - (1 if liftstraight.CMODE else 2) for x in re.findall(r"\.cc?:(\d+): (?!warning|\(Each|for each)", res.stderr)}
                     if not bad:
                         raise SystemExit(res.stderr[:2000])
                     chunk = [c for j, c in enumerate(chunk) if j not in bad]
@@ -485,12 +492,15 @@ def main():
     for n, (kind, src) in found.items():
         byfile.setdefault(kind, []).append(src)
     for kind, funcs in sorted(byfile.items()):
-        path = os.path.join(args.outdir, kind + ".cc")
-        old = open(path).read().splitlines()[2:-1] if os.path.exists(path) else []
+        path = os.path.join(args.outdir, kind + (".c" if liftstraight.CMODE else ".cc"))
+        old = (open(path).read().splitlines()[1:] if liftstraight.CMODE else open(path).read().splitlines()[2:-1]) if os.path.exists(path) else []
         lines = sorted(set(old) | set(funcs), key=lambda l: re.findall(r" (FUN_[0-9a-f]{8})\(", l)[-1])
         with open(path, "w") as f:
             flags = flags_for(kind)
-            f.write("/* asmtree-cflags: -gcc=3.4 %s */\n" % flags + 'extern "C" {\n' + "\n".join(lines) + "\n}\n")
+            if liftstraight.CMODE:
+                f.write("/* asmtree-cflags: -gcc=%s %s */\n" % (liftstraight.CMODE, flags) + "\n".join(lines) + "\n")
+            else:
+                f.write("/* asmtree-cflags: -gcc=3.4 %s */\n" % flags + 'extern "C" {\n' + "\n".join(lines) + "\n}\n")
         print(path, len(funcs))
     print("%d candidates, %d match" % (len(cands), len(found)))
 

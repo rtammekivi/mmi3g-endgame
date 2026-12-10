@@ -57,6 +57,19 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Code with unfilled delay slots (`nop` after every `rts`/`jsr`/`jmp`, epilogue `mov.l @r15+,r14; rts; nop`) is the
   same compiler with `-fno-delayed-branch`; most of 0x8a30000-0x8cb0000 is built that way. `liftstraight.py` and
   `liftgoto.py` take `--nodelay` for it (outputs in `leaf/nd/`, run with `leaf/nd` as the output directory).
+- `--c=FLAGS --gcc V` makes both lifters write C (`.c`, temporaries declared at the top, `-w`) compiled with the
+  compiler of `--cc` and exactly those flags (`--c=-Os`, the `=` keeps argparse from reading it as an option);
+  `--range lo-hi` limits the candidates. Output sits in `leaf/ns2/` (`<family>_<kind>.c`, family `s`/`g` for the
+  straight/goto lifter, then `33`/`34`/`295`, `n` or `d` for no-delay or delayed code).
+  - The HMI flags carry `-fno-strict-aliasing`: a second family is `-Os` with the default strict aliasing (GCC 3.4
+    and 3.3, delayed and no-delay code; `-fno-crossjumping` makes no difference). GCC 3.3.5 `-Os` (also with
+    `-fno-delayed-branch`) matches code 3.4 does not, in the same address ranges.
+  - GCC 2.95.3 `-O2 -fno-delayed-branch` (32-byte aligned, pool load ahead of the pushes) gives the three
+    `0x805e900-0x805e940` forwarders; `splitfuncs.py` reads its `.FUN_xxxxxxxx` sections. `-O1`/`-Os` match none.
+  - No flag set of 3.3/3.4/2.95 (`-O0`-`-O3`, sched flags, `-fomit-frame-pointer`) gives the no-delay functions
+    that hoist their first load above `mov.l r14,@-r15` (`mov.l @r5,r1; mov.l r14,@-r15; sts.l pr,@-r15`, 0x8b0652c),
+    the `@(0,rN)` loads (`0x5N?0`, where `*(int *)p` gives `@rN`), or the delayed forwarders with
+    `sts.l pr; add #-4,r15; jsr @r1; <load>; add #4,r15` (0x80b34c8, 0x80b3dec).
 
 ## Classes
 
