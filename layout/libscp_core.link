@@ -314,6 +314,7 @@ object cdispatcher_send .text 000142b4 000143a4 .rodata 00043010 00043098
 object cdispatcher_listen .text 00014730 000148a4 .rodata 000431e0 0004326c
 object cdispatcher_predeinit .text 0001497c 00014a20 .rodata 00043330 000433ac
 object cdispatcher .text 0001516c 000152c8
+object cdispatcher_deinit .text 000152c8 000153b0 .rodata 000437dc 00043868
 object cdc_throwmsg .text 000153b0 00015440
 object gcfmem .text 00015440 00015a10
 object gcfdecollator .text 00015a10 0001603c
@@ -340,6 +341,7 @@ object sssmonitor_receive .text 0001f12c 0001f1c0
 object sssmonitor_newmsg .text 0001f1c0 0001f2d0
 object sssmonitor_dispatch .text 0001f7c0 0001f8c0
 object sssmonitor_write .text 0001f8c0 0001f91c
+object sssmonitor_deinit .text 0001f91c 0001fa5c
 object msgqueue .text 0001fdd8 00020380
 object sam_restart .text 00020e70 00020f10 .rodata 00048678 000486ac
 object sam_init .text 00020f10 00020ff0
@@ -430,16 +432,19 @@ object syscallmgr_header .text 000352c0 00035318
 object syscallmgr_callid .text 000356c0 00035728
 object gcfmsgmgr_discardall .text 00035864 000358ec
 object gcfmsgmgr_deinit .text 000358ec 000359f0
+object gcfmsgmgr_init .text 000359f0 00035b20
 object gcfmsgmgr_insertsyscall .text 00035b20 00035c04
 object gcfmsgmgr_insertevent .text 00035c04 00035cdc
 object gcfmsgmgr_abortsyscall .text 00035cdc 00035d8c
 object gcfmsgmgr_abortall .text 00035d8c 00035e14
 object gcfmsgmgr_filllevel .text 00035ed8 00035f38
 object eventmgr_init .text 00035f38 00036018 .rodata 00054dc4 00054ea4
+object eventmgr_deinit .text 00036018 000361d8 .rodata 00054ea4 00055024
 object eventmgr_registerevent .text 00036620 000366e8 .rodata 00055404 000554cc
 object gcfstrarray .text 00036d70 000376b8
 object free_if_empty .text 000376b8 000376f4
 object strstore_send .text 00037788 00037818
+object speechapiserver_free .text 00037b20 00037c44
 object speechapiserver_deinit .text 0003801c 00038110
 object speechapiserver_setrouter .text 00038110 00038130
 object speechapiserver_stop .text 00038358 00038400

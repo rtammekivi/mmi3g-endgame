@@ -34,7 +34,7 @@ typedef struct SrvObj {
     SrvD *d;
 } SrvObj;
 
-int sSpeechApiServer_Free(SrvObj **pp) __asm__("FUN_00037b20");
+int sSpeechApiServer_Free(SrvObj **pp);
 
 int SpeechApiServer_DeInit(SrvObj **pp)
 {
