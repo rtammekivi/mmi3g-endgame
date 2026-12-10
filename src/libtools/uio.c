@@ -25,7 +25,10 @@ int uio_getSwapFlag(int n)
     }
     return r->swap != 0;
 }
-PARK(FUN_00027568);
+extern int StarRec_PAL_strlen(const char *s);
+
+int FUN_00027568(int a, const char *b, const char *c) {}
+PARK_BODY(FUN_00027568);
 
 static void FUN_00027590(char *p)
 {
@@ -250,7 +253,26 @@ int uio_getBufferPos(unsigned n)
     return rc;
 }
 
-PARK(closefile);
+extern int StarRec_PAL_fclose(void *fp);
+
+void closefile(unsigned idx, int name, const char *what, int trace)
+{
+    struct uio_rec *base;
+    struct uio_rec *r;
+
+    if (idx <= 63) {
+        base = uio_tab;
+        r = &base[idx];
+        if (r->size == 0)
+            StarRec_PAL_fclose((void *)r->fd);
+        if (trace != 0)
+            FUN_00027568(name, "closed", what);
+        r->type = 0;
+        r->fd = 0;
+        r->buf = 0;
+        r->size = 0;
+    }
+}
 PARK(uio_open_buffer);
 PARK(uio_open);
 int read_ni2(int idx, short *buf, int n)
@@ -538,7 +560,15 @@ int write_i2_array(int h, short *p, int n)
 }
 
 PARK(openfile);
-PARK(write_i4_array);
+int write_i4_array(int h, int *p, int n)
+{
+    int cnt = n;
+
+    if (write_i4(h, &cnt) == -1)
+        return -1;
+    return write_ni4(h, p, cnt);
+}
+
 int read_nr4(int h, int *p, int n)
 {
     return read_ni4(h, p, n);
@@ -616,4 +646,34 @@ int write_r4_array(int h, int *p, int n)
     return write_nr4(h, p, cnt);
 }
 
-PARK(writestring);
+int writestring(int h, const char *str, int len)
+{
+    int cnt = len;
+    int rc, w;
+    struct uio_rec *base;
+    struct uio_rec *r;
+
+    rc = write_i4(h, &cnt);
+    if (rc == 1) {
+        rc = 0;
+        if (cnt > 0) {
+            if (str != 0) {
+                base = uio_tab;
+                r = &base[h];
+                if (r->size == 0)
+                    w = StarRec_PAL_fwrite(str, 1, cnt, (void *)r->fd);
+                else
+                    w = FUN_000275f8(str, 1, cnt, h);
+                rc = w;
+                if (w != cnt) {
+                    rc = -1;
+                    FUN_000275b8(h, 0x8407);
+                }
+            } else {
+                rc = -1;
+                FUN_000275b8(h, 0x8407);
+            }
+        }
+    }
+    return rc;
+}

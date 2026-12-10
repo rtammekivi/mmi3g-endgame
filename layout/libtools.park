@@ -267,10 +267,6 @@
 == park/FUN_0002791c
 @half 2791c 27a7c
 	.long	StarRec_PAL_memcpy@PLT-(FUN_0002791c+270-(.))
-== park/closefile
-@half 27ce8 27d5c
-	.long	StarRec_PAL_fclose@PLT-(closefile+60-(.))
-@half 27d60 27d68
 == park/uio_open_buffer
 @half 27d68 27f00
 	.long	closefile@PLT-(uio_open_buffer+170-(.))
@@ -308,13 +304,3 @@
 @half 28a44 28a50
 	.long	write_i4@PLT-(openfile+426-(.))
 @half 28a54 28a64
-== park/write_i4_array
-@half 28a64 28aa8
-	.long	write_i4@PLT-(write_i4_array+32-(.))
-	.long	write_ni4@PLT-(write_i4_array+48-(.))
-== park/writestring
-@half 28cb4 28d48
-	.long	write_i4@PLT-(writestring+34-(.))
-@half 28d4c 28d50
-	.long	StarRec_PAL_fwrite@PLT-(writestring+80-(.))
-@half 28d54 28d64
