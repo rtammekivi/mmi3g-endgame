@@ -681,6 +681,7 @@ object ans_decoder .text 000343ac 000345f8
 object ans_hdr .text 00034e4c 00034e9c
 object ans_dec_reset .text 00034e9c 00034f54
 object ans_enc_size .text 00035190 000351c0
+object ans_get_header .text 000351c0 000352a0
 object ans_enc_reset .text 000352a0 000352f8
 object ans_put_word .text 000352f8 00035390
 object ans_footer .text 000354b0 00035548
