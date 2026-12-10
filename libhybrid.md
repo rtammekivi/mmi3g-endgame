@@ -216,8 +216,7 @@ generated from the firmware file.
   next unit), `vguRect`, `vguPolygon`, `vgiUnk371e8`. `vgiLock`, `vgiUnlock` and `vgiGetContext` (`0x24688`-`0x2481c`)
   match mnemonic for mnemonic but four bytes differ. Parked in the fourth pass: `hgeglIsBoolean` (`0x23714`, an object ending at `2 mod 4` before an asm unit moves
 that unit by 2), `0x431d4` (`vgiHolderCreate`: the original tests the call result with `negc`, ours folds the
-`!(p == 0)` into `tst`/`bf`, with an inline helper, a local, a second helper), `0x371e8` (`n * 20 + 0x2000`: the
-original loads `20` into `r0`, ours `r1`), `0x45d40` (`vgiChainListReset`: the second zero store keeps its own
+`!(p == 0)` into `tst`/`bf`, with an inline helper, a local, a second helper), `0x45d40` (`vgiChainListReset`: the second zero store keeps its own
 register in the original, `mov #0,r1` then `mov #0,r2` around a reload of `l->head`; ours shares `r2`), `0x45d90`
 (`vgiChainAdd(l, x0, y0, unused, x1, y1)`: the stack arguments `x1`/`y1` are read from their slots at each use,
 ours cache them in `r9`-`r13`; as a by-value struct or through a pointer it does not change), `0x3cc84` (`vgiMapPoint`: the shift gets `r6` and the flag `r3`, the original `r8` and `r0`), `0x4306c` (`hgFloor`

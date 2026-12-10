@@ -289,7 +289,7 @@ extern void vgiApiUnlock(int a, int b) __asm__("FUN_00024f4c");
 extern void vgiPendingFlush(void *p);
 extern VGIImage *vgiImageCreate(const VGIFormat *f, int w, int h, int stride, char *data);
 extern void vgiImageDestroy(VGIImage *img);
-extern int vgiUnk371e8(int w) __asm__("FUN_000371e8");
+extern int vgiUnk371e8(int w);
 extern int vgiUnk2c964(void);
 extern void *vgiRasterCreate(int w, int h, void *(*realloc)(void *, unsigned));
 extern int vgiRasterDestroy(void *r);
