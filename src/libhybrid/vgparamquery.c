@@ -5,8 +5,7 @@ typedef struct VGIImageRef2 {
     VGIPaint *obj;
 } VGIImageRef2;
 
-extern void vgiImageParamGet(VGIContext *ctx, void *o, int type, int count, void *values, int isFloat)
-    __asm__("FUN_00026a14");
+extern void vgiImageParamGet(VGIContext *ctx, void *o, int type, int count, void *values, int isFloat);
 extern void vgiPathParamGet(VGIContext *ctx, void *o, int type, int count, void *values, int isFloat)
     __asm__("FUN_00026b08");
 extern void vgiPaintParamGet(VGIContext *ctx, void *o, int type, int count, void *values, int isFloat)
