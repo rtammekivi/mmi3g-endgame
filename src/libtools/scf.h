@@ -31,6 +31,7 @@ struct SCF {
 };
 
 extern void internStarRec_PAL_free(void *p);
+extern void *internStarRec_PAL_malloc(unsigned n);
 extern unsigned StarRec_PAL_strlen(const char *s);
 extern void *internStarRec_PAL_realloc(void *p, unsigned n);
 extern char *StarRec_PAL_strcpy(char *d, const char *s);

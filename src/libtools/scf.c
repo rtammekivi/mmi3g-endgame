@@ -214,9 +214,49 @@ int StarRecSCF_OpenWithErrorMessage2(struct SCF **a, int b, int c, int d, int e,
 
 PARK(StarRecSCF_RegisterKey);
 
-int StarRecSCF_GetKeyInfo(struct SCF *h, char *key, void *a, int *b)
+extern char *scf_hash_value(void *tab, const char *key) __asm__("FUN_00017184");
+extern char *StarRec_PAL_strncpy(char *d, const char *s, unsigned n);
+
+int StarRecSCF_GetKeyInfo(struct SCF *h, const char *key, char **a, int *b)
 {
-    return 0;
+    int rc = 0;
+    if (h == 0) {
+        rc = 2;
+    } else if (a == 0) {
+        rc = 8;
+        StarRec_PAL_sprintf(h->e.msg, s_no_access_to_memory);
+    } else if (*b > 0 && *a == 0) {
+        rc = 8;
+        StarRec_PAL_sprintf(h->e.msg, s_no_access_to_memory);
+    } else {
+        char *s = scf_hash_value(h->e.w92, key);
+        if (s == 0) {
+            if (*b > 0)
+                StarRec_PAL_strcpy(*a, s_empty);
+            else
+                *a = 0;
+            *b = 0;
+            rc = 10;
+            StarRec_PAL_sprintf(h->e.msg, s_unknown_key_s, key);
+        } else if (*b > 0) {
+            StarRec_PAL_strncpy(*a, s, *b);
+            *b = StarRec_PAL_strlen(s);
+        } else if (*b < 0) {
+            *a = s;
+            *b = StarRec_PAL_strlen(s);
+        } else {
+            char *p = internStarRec_PAL_malloc(StarRec_PAL_strlen(s) + 1);
+            *a = p;
+            if (p == 0) {
+                rc = 7;
+                StarRec_PAL_strcpy(h->e.msg, s_not_enough_memory);
+            } else {
+                StarRec_PAL_strcpy(p, s);
+                *b = StarRec_PAL_strlen(s);
+            }
+        }
+    }
+    return rc;
 }
 
 int StarRecSCF_SetKeyInfo(struct SCF *h, const char *key, const char *value)
