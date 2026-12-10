@@ -741,3 +741,32 @@ int readcstringp(int h, int swap, char *buf, int max)
     }
     return n;
 }
+
+extern int uio_trim(char *dst, const char *src, int n) __asm__("FUN_0002773c");
+extern int uio_openfile(int name, int a, int b, int c, int d, int e, int f) __asm__("openfile");
+
+int FUN_00028f20(const char *a, int *n1, int c, int *d, int *s0, int *s1, const char *s2, int *s3, int *s4)
+{
+    char name[64];
+    char path[128];
+    int n = *n1;
+
+    return uio_openfile(uio_trim(name, a, n > 63 ? 63 : n), c, *d, *s0, *s1, uio_trim(path, s2, *s3 > 127 ? 127 : *s3), *s4);
+}
+
+void FUN_00028fb8(unsigned *a, const char *b, int *c, const char *d, int *s0, int *s1)
+{
+    char name[64];
+    char path[128];
+    int n = *c;
+    int r, m;
+
+    if (n > 63)
+        n = 63;
+    r = uio_trim(name, b, n);
+    m = *s0;
+    if (m > 127)
+        m = 127;
+    closefile(*a, r, (const char *)uio_trim(path, d, m), *s1);
+
+}
