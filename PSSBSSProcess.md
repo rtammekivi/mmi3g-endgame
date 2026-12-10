@@ -1179,7 +1179,17 @@ it scored nothing; it was not started this round.
 - btmgr_onEvent (082012dc, `btmgr.h` types, `btmgr_notify` loop as a macro rather than an inline so `&ev` stays `r14`, per-case
   `owner`/`state` locals, `struct bt_cod2 {u16, u16}` argument at +0xe, status `int`): 1070 of 1070 insns, 298 aligned lines
   differ, almost all register swaps (the original's `btmgr` base in r10 where ours is r11, status r9 and the dev loop index r12);
-  pinning status/index to r9/r12 is 509.
+  pinning status/index to r9/r12 is 509. Fourth pass (C in out/wip/ns4/bt2_statusr9.c): moving the `0x65..0x68` cases before
+  `0x11` (the original's body order) and `register int status __asm__("r9")` give 227; left: the base pointer lands in r11 (the
+  original reuses r10, whose zero dies after `ev.type`), and pinning the loop index to r12 as well is 393.
+- sVCardDyn_ExportCmd (080a4800, C in out/wip/ns4/a4800b.c, 932 insns both): 667 aligned lines differ; the original keeps `ret` in
+  r12 for the early returns (`register int ret __asm__("r12")`, 682 to 667) and a 0x10c frame where ours is 0x108.
+- sVCardDyn_Property (080a3b14, C in out/wip/ns4/a3b14.c, 1286 insns both, `photoFree` as an always_inline static): 884 aligned
+  lines differ; the original holds m/c in r9/r13 and `ret = 1` in r11 across the whole function (ours folds it and spills c).
+- sDD_AnalyzeKey (0808f2f8, C in out/wip/ns4/f2f8b.c, 1074 insns both, single `ret = 1` at the top): 670 aligned lines differ;
+  the original has m/c/ret in r8/r9/r10 and an 84 byte frame (ours 92), early errors `ret = 5; goto end` did not help (692).
+- MergePlugin_CreateMerged (080a8c98, C in out/wip/ns4/a8c98c.c, 1448 insns both): 750 aligned lines differ; the original zeroes
+  the locals through r2/r3 as frame slots including `ret`, ours keeps `ret` zero in r13.
 - Not tried yet: 080c5048 (smlc_OnItem state machine, the Ghidra flow merges returns and needs the asm), 080c3798 (FbusPhonet
-  parser), 080a4800, 0808f2f8, 080b0fac, 080c6390, 080a3b14, 080a8c98, 080b01cc, 0809c2c4 (VCardDyn export state machine),
-  080a9a54, 080ad28c, 08082858, 08081380 (Ghidra output in out/wip/pss-ns2/g_<address>.c).
+  parser), 080b0fac, 080c6390, 080b01cc, 0809c2c4 (VCardDyn export state machine), 080a9a54, 080ad28c, 08082858, 08081380
+  (Ghidra output in out/wip/pss-ns2/g_<address>.c).
