@@ -199,8 +199,8 @@ generated from the firmware file.
   where the firmware has `r1`.
 - `fontface.c` (`0x6dd4`-`0x709c`) is the font manager over the T2K scaler (list of faces, lookup by name and style,
   `hgFontSetSize`, metrics rounded away from zero by an inline `hgRoundOut` on 16.16 values read through the
-  scaler's `int` array at `face + 0x42c`). `0x709c` (`hgFontGetMaxGlyph`) stays asm: it gets within 15 halfwords
-  with the same helper; the original keeps `b` in `r1` (`mov r3,r1; add #64,r1`, then `r2 = b[11]; r1 = b[13]`),
+  scaler's `int` array at `face + 0x42c`). `0x709c` (`hgFontGetMaxGlyph`) stays asm: it gets within 5 lines
+  with an `unsigned short` helper and `p` pinned to `r1`, the last rounding pinned to `r3`; the original ends `extu.w r3,r2` where ours uses `r1`; the original keeps `b` in `r1` (`mov r3,r1; add #64,r1`, then `r2 = b[11]; r1 = b[13]`),
   ours in `r2`. `hgjheap.c` (`0x40bc8`-`0x40d0c`) and `hgjheaprun.c` (`0x40d9c`-`0x40dc0`) are the heap's cell
   accessors, free-run list helpers and lookup. `hgHeapRehash` (`0x40d0c`) stays asm: the original copies the bucket
   base into `r4` after the `memset` (`mov r9,r4`) and hoists `4`, `-27`, `-23` into `r5`, `r8`, `r0`, with the key's
@@ -232,8 +232,7 @@ Parked in the fifth pass:
   reads `mul.l r4,r7; sts macl,r2; neg r0,r3; mul.l r5,r7`, ours `sts macl,r3` and the `neg` after the second `mul.l`.
   `0x2ea4c` (same with the exponent passed in a third word): the original keeps the squared length in `r6`, ours `r7`.
   `0x4269c` and `0x42738` (table square roots): the original uses no callee-saved register, ours five.
-- `0x38a24`: matches except the `mov r8,r4` of the second `vgiFloatToFixed` call, which the original puts after the
-  `fmov fr12,fr5`. `0x3188c` (quadratic roots): `negc` on the sign test and the square root result reloaded from `fpul`.
+- `0x3188c` (quadratic roots): `negc` on the sign test and the square root result reloaded from `fpul`.
 - `0x40ee4` (heap lookup by key): the key is copied to `r11` after the bucket test, ours holds it in `r10` from the
   start, with a `kk = key` local, an inline equality helper or both. `0x3bed4`: the original reuses `r10`/`r11` for the
   rectangle after the zero pair. `0x2fdbc` (cubic Bezier tangent): the products go through a dead stack slot.
@@ -279,7 +278,7 @@ Parked in the sixth pass:
 - 0x429ec (float times 1/ln2 fixed, hand-expanded 64-bit shift): structure matches in the first try but the original keeps the product halves in r1/r9 and the mantissa in r7, saves r8 unused, exponent in r3; ours r2/r3/r4/r5/r6/r7 differently allocated (76 vs 80 insns)
 - 0x2e7e4 (normalize two ints to a shared exponent, 12-byte struct returned through r2): leading-zero ladder is `if (v <= N) n += k; else v >>= k;` and matches; the original has a 24-byte frame with the shifted pair stored at 12/16 and the exponent at 8 and then copied out (x computed after y, x in r8), ours keeps 12 bytes and x/y in r8/r9; `ax`/`ay` locals, a pair struct and an inline pair-shift helper did not change it
 - 0x42a8c (int to float bits): the abs, count-leading-zeros ladder (`if (v <= N) n += k; else v >>= k;`) and shifts all match; the original keeps the absolute value in r7 and the argument's r4 untouched (`mov r1,r2; xor r4,r2; mov r2,r7; sub r1,r7`), ours folds it into r4 (an inline abs helper, an `x ^ s` temporary and the expression written twice give the same)
-- 0x420cc (float from mantissa and exponent, clamps to 0x7f7fffff and 0): everything matches in the second round except the position of one move: the original copies the mantissa (`mov r4,r3`) ahead of `cmp/pz r2; neg r2,r1`, ours after the `neg`; the `if (sh < 0) m = a << -sh; else m = a >> sh;` form, a ternary, `m = a` first and the reverse order do not change it or are worse; the clamp mask is `int pos = e > 0; r & -pos` and the abs is `t = s ^ x; a = t - s`
+- 0x420cc (float from mantissa and exponent, clamps to 0x7f7fffff and 0): everything matches in the second round except the position of one move: the original copies the mantissa (`mov r4,r3`) ahead of `cmp/pz r2; neg r2,r1`, ours after the `neg`; the `if (sh < 0) m = a << -sh; else m = a >> sh;` form, a ternary, `m = a` first and the reverse order do not change it or are worse; the clamp mask is `int pos = e > 0; r & -pos` and the abs is `t = s ^ x; a = t - s`; retried: `if (sh < 0) r = a << -sh; else r = a >> sh;` with `t = s ^ m; a = t - s` and `pos = e > 0; f & -pos` leaves only `mov r4,r3` after `cmp/pz r2; neg r2,r1` instead of before (about twelve shift forms tried)
 - The tail command family (`0x46d8c`, `0x46e04`, `0x46ed0`, `0x46f20`, `0x46f84`, `0x46ffc`, `0x4704c`, `0x4709c`,
   `0x470ec`, `0x4715c`, `0x471d0`, `0x47240`, `0x472b0`, `0x47358`, `0x473c8`, `0x47418`, `0x47484`): shape is
   `if (t == 0 || *t == -1) return 4; if (hgsSend(*t, cmd, &m, n) == 0) return 3; return 0;`. The only difference is

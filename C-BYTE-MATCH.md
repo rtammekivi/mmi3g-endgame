@@ -4040,3 +4040,7 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   with `mov r9,r7; add r11,r7 ... mov r7,r4; mov r3,r5; mov r7,r9` before the `jsr` is a pinned dividend and
   bound, `register unsigned t __asm__("r7") = idx + step; register unsigned n __asm__("r3") = h->n; idx = t; idx -=
   t / n * n;` with `idx` pinned too (libtools `FUN_00016fdc`).
+
+- **`mov r8,r4` of a second call placed after the `fmov frN,fr5` argument move, ours before it**: declare the callee with
+  the parameters in the other order, `int f(float v, int frac)`; the registers stay the same but the argument moves
+  come out in the original's order (`vgiVec3Make`, `0x38a24`).
