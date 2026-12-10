@@ -275,6 +275,8 @@ object node_free .text 0000c834 0000c888
 object memmgr_loadconfig .text 0000c888 0000c96c .rodata 0003f4f8 0003f528
 object cdm_throwmsg .text 0000c96c 0000c9fc
 object gcfchannel_sendmsg2router .text 0000c9fc 0000cbc8 .rodata 0003f528 0003f724
+object gcfchannel_sendctrlregf .text 0000d520 0000d7ac .rodata 0004006c 000402b0
+object gcfchannel_sendctrlrack .text 0000d7ac 0000da38 .rodata 000402b0 000404f0
 object iscore_checkheader .text 0000da38 0000dad4 .rodata 000404f0 000404fc
 object dynstring_readlines .text 0000dad4 0000db70 .rodata 000404fc 00040500
 object cfg_formatline .text 0000de60 0000df2c .rodata 00040504 0004050c
@@ -340,6 +342,7 @@ object monitorsvc_cmp .text 0001887c 000189a0 .rodata 00043a3c 00043b60
 object monitorsvc_gcfgetstrvalue .text 000189a0 00018b84 .rodata 00043b60 00043d50
 object monitorsvc_setcomstatus .text 00018b84 00018c04 .rodata 00043d50 00043dc8
 object sssmonitor_gcftext .text 000191dc 00019240 .rodata 00044164 0004416c
+object monitorsvc_startcb .text 0001cb78 0001cd04 .rodata 00046a7c 00046b38
 object sssmonitor_gethandle .text 0001ef2c 0001ef68
 object sssmonitor_receive .text 0001f12c 0001f1c0
 object sssmonitor_newmsg .text 0001f1c0 0001f2d0
@@ -378,6 +381,7 @@ object paco_storearray .text 00025144 00025194
 object paco_storeinfo .text 000252ec 0002539c
 object paco_releasearray .text 0002539c 000253ec
 object strcmp_ref .text 00027b1c 00027b54
+object scfservice_evaluateerror .text 00027b54 00027cc8 .rodata 0004c1dc 0004c324
 object scfservice_deletefile .text 0002ad18 0002aed0 .rodata 0004eb50 0004eda8
 object scfservice_deletetefcb .text 0002aed0 0002aff8 .rodata 0004eda8 0004ef2c
 object scfservice_deletefilecb .text 0002aff8 0002b120 .rodata 0004ef2c 0004f098
@@ -469,6 +473,7 @@ object mqueue_create .text 000390f4 000391d8
 object decimal_parse .text 000392fc 000393c8
 object queue_sendclose .text 000398f0 000399ac .rodata 00055bb8 00055bcc
 object stub_ret0 .text 00039b48 00039b58
+object mqueue_close .text 00039b58 00039cd8
 object mqueue_receive .text 0003a098 0003a17c
 object ipc_mqueue_init .text 0003a2c8 0003a338
 object ipc_mqueue_deinit .text 0003a338 0003a3c0
