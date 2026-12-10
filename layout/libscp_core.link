@@ -374,6 +374,7 @@ object scfservice_deletefilecb .text 0002aff8 0002b120 .rodata 0004ef2c 0004f098
 object ll_drain .text 0002b120 0002b194
 object scfservice_deinit .text 0002b194 0002b204
 object scfservice_ctrlresetcb .text 0002b204 0002b2b0 .rodata 0004f098 0004f1dc
+object gcfstruct_buildpair .text 0002bc08 0002bd0c
 object timerlist_free .text 0002bd0c 0002bda0
 object alive_cbctrlreset .text 0002bec8 0002bf74 .rodata 0004f850 0004f96c
 object alive_deinit .text 0002c69c 0002c778 .rodata 0004ffa0 00050044
