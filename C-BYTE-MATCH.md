@@ -3978,3 +3978,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `then` arm, `if (IoWrite(...) != 0 || got != n << 2) rc = 12; else if (h->base != 0) {...}`; the `&&` form with
   `else rc = 12` puts it last. A trailing `if (endian != h->endian && p != 0) free(p);` that gives `negc` is the nested
   `if (endian != h->endian) { if (p != 0) free(p); }` in the original.
+- **Two spilled locals whose frame slots come out swapped (`sz` at 20 and the loop counter at 24 in the firmware)**:
+  spill slots follow pseudo creation order, so a counter declared at function scope takes the lower slot; declare it
+  in the inner block after the other local (`unsigned int i;` right before its first use there), and keep it
+  non-`volatile` (the firmware loads, increments and stores it once per pass). A pinned loop pointer's zero
+  (`register int off __asm__("r10")`) is set after the entry test when written `i = 0; if ((i < n) & (rc == 0)) { off =
+  0; do { ... } while ((i < n) & (rc == 0)); }`; in a `for` header it is hoisted above the compare (libtools
+  `FUN_00017270`).

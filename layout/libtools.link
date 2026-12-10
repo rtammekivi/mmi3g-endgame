@@ -529,6 +529,7 @@ object hash_str .text 00016f70 00016fdc
 object ptr_value .text 00017184 000171bc
 object add_rec_a .text 000171bc 00017220
 object dec_count_a .text 00017220 00017270
+object hash_grow .text 00017270 00017368
 object new_hash_a .text 000174b0 00017548
 object free_buf_a .text 00017548 00017588
 object ptr_value_b .text 00017588 000175c0
