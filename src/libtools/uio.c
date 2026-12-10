@@ -7,6 +7,7 @@ static struct uio_rec uio_tab[64] __attribute__((used));
 static char uio_skipbuf[256] __attribute__((used));
 static int uio_error __attribute__((used)) = 0;
 static int uio_verbose __attribute__((used)) = 0;
+static int uio_inited __attribute__((used)) = 0;
 
 static int FUN_00027504(unsigned x)
 {
@@ -72,7 +73,8 @@ static int FUN_000275f8(const void *src, unsigned size, unsigned n, int idx)
 extern char *StarRec_PAL_strncpy(char *d, const char *s, int n);
 
 
-PARK(FUN_0002766c);
+int FUN_0002766c(int idx, int a, int b, int c) {}
+PARK_BODY(FUN_0002766c);
 PARK(FUN_0002773c);
 
 extern int StarRec_PAL_fwrite(const void *p, int size, int n, void *fp);
@@ -150,7 +152,8 @@ int skip_ni1(int idx, int n)
 }
 
 
-PARK(FUN_0002791c);
+int FUN_0002791c(int idx, int name, int a, int b) {}
+PARK_BODY(FUN_0002791c);
 static int FUN_00027a80(int h, int got, int total, int size)
 {
     char tmp[16];
@@ -277,7 +280,98 @@ void closefile(unsigned idx, int name, const char *what, int trace)
         r->size = 0;
     }
 }
-PARK(uio_open_buffer);
+extern int StarRec_PAL_printf(const char *fmt, ...);
+
+#define UIO_FREE(i)                                                                                     \
+    do {                                                                                                \
+        for ((i) = 0; (i) < 64; (i)++)                                                                  \
+            if (uio_tab[i].fd == 0)                                                                     \
+                break;                                                                                  \
+    } while (0)
+
+int uio_open_buffer(char *buf, int size, int a, int b, int mode, int kind)
+{
+    int i;
+    struct uio_rec *r;
+    const char *nm = "Buffer";
+    if (uio_inited == 0) {
+        uio_tab[0].fd = uio_inited;
+        for (i = 1; i < 64; i++)
+            uio_tab[i].fd = 0;
+        uio_inited = 1;
+    }
+    if (kind == 4) {
+        UIO_FREE(i);
+        if (i > 63)
+            goto full;
+        if (buf == 0) {
+            uio_error = 0x8406;
+            return -1;
+        }
+        if (size < 1) {
+            uio_error = 0x8406;
+            return -1;
+        }
+        r = &uio_tab[i];
+        r->pos = 0;
+        r->limit = 0;
+        r->type = 1;
+        r->fd = 1;
+        r->buf = buf;
+        r->size = size;
+        r->remain = 0;
+        r->version = 0;
+        if (FUN_0002791c(i, (int)nm, a, b) == 0) {
+            closefile(i, (int)nm, "", 0);
+            return -1;
+        }
+        if (uio_verbose != 0) {
+            StarRec_PAL_printf("uio_open_buffer/r %s (V=0x%08lx, fd=%ld)\n", nm, r->version, i);
+            return i;
+        }
+        goto ret;
+    }
+    if (kind == 8) {
+        UIO_FREE(i);
+        if (i > 63) {
+        full:
+            uio_error = 0x840e;
+            return -1;
+        }
+        if (buf == 0) {
+            uio_error = 0x8406;
+            return -1;
+        }
+        if (size < 1) {
+            uio_error = 0x8406;
+            return -1;
+        }
+        if (mode == 1) {
+            r = &uio_tab[i];
+            r->pos = 0;
+            r->error = 0;
+            r->type = 1;
+            r->fd = 1;
+            r->buf = buf;
+            r->size = size;
+            FUN_0002766c(i, a, b, 0x2000000);
+            if (r->error != 0) {
+                closefile(i, (int)nm, "", 0);
+                return -1;
+            }
+            r->version = 0x2000000;
+            if (uio_verbose != 0) {
+                StarRec_PAL_printf("uio_open_buffer/w %s (Ver=0x%08lx, fd=%ld)\n", nm, 0x2000000, i);
+                return i;
+            }
+            goto ret;
+        }
+    }
+    uio_error = 0x8401;
+    return -1;
+ret:
+    return i;
+}
 PARK(uio_open);
 int read_ni2(int idx, short *buf, int n)
 {

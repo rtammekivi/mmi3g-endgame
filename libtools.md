@@ -96,7 +96,7 @@ generated from the firmware file.
   ours duplicates the loop header and shares the counter), `FUN_0002766c` (header writer: the firmware keeps a pointer
   to the stack struct in r4 from the start and adds 20 to it in place for `strncpy`; ours folds it into r14),
   `FUN_0002791c` (header reader: the magic is a `switch`, the error store and the `ok` flag share a tail; ours lays the
-  `n != 84` error block and the register of the index copy out differently), `uio_open_buffer`, `uio_open` and
+  `n != 84` error block and the register of the index copy out differently), `uio_open` and
   `openfile` (`0x27d68`, `0x27f38`, `0x2880c`: 236 to 304 lines each, the init loop over the 64 records, the string
   literals at `0x78dbc`-`0x78e88` and `FUN_0002791c`/`FUN_0002766c` calls; not attempted beyond reading). The
   `.rodata` span of the object grows with each function that gets its strings (`closed` so far).
@@ -262,7 +262,6 @@ generated from the firmware file.
   - `FUN_00015644` (TEF line writer, `0x15644`: joins the two word lists with spaces into `h->buf`, `illegal space in %d. phonetic description (%s) detected`): complete draft with the join loop written twice as a macro, ours 503 against 522; the firmware's frame is 24 bytes (ours 16: `n1`/`flag` are spilled at `@(8,r14)`/`@(12,r14)`) and the arguments take r10/r8 where ours has r8/r11.
   - `StarRecUniConv_Init2` (`0x1fa68`, name tables `ISO_8859-1:1987`...`UCS-2`, iana file lookup through the vtable at `+24`): complete draft, ours 571 against 576; the firmware's frame is 24 bytes (ours 20) with `name` in r9, `ver` zero-extended into r8 and `vt`/`logf` loaded into r11/r13 from the caller's frame slots; the `strcmp` chains match.
   - `Unicode_Data_Load` (`0x21fa8`, UnicodeData.txt parser: `;` field split, `First>`/`Last>` range flags, category flags 4/8/0x10/0x40/0x80, simple case maps in fields 12/13): rough draft of the filter merge against the second table, ours 609 against 634; the range/filter tail is the part not understood.
-  - `uio_open_buffer` (`0x27d68`): complete draft in the `uio` object's style (record table, `uio_inited` flag at `.data` `0x81dfc`, free-slot scan on `fd`, mode 4 read and mode 8 write paths, `FUN_0002791c`/`FUN_0002766c` callees), ours 233 against 231; the firmware spills all six arguments to the frame (`@(28,r14)`, `@(32,r14)`) and keeps the `uio_tab` address in r11 across the function, ours reloads it.
   - `uio_open` (`0x27f38`): same draft, ours 261 against 262 (modes `rb`, `ab`, `wb`, the `goto` into the shared `type = 1; return i` tail); same r11 table pointer and argument spill difference. A `struct uio_rec *base = uio_tab` local (the style of the matched functions) made it 253 and further off.
   - `openfile` (`0x2880c`): same draft with the header skip loop (`read_i4`/`skip_ni4` while the version byte is above 1) and the `write_i4` header for writing, ours 295 against 300; same difference.
   - `StarRecSCF_WriteDataLine` (`0x14a54`): complete draft (column check loop with the two status 6 messages, join with the separator into `wbuf` growing by `((len + n) * 12 + 24) / 5 >> 1`, then `FUN_0001285c`, clear of the column strings), ours 263 against 258; the firmware forms `h + 64` once into r1 and compares the column count with `cmp/hs` in the loop head, ours keeps the count in r1 and orders the pointer set-up otherwise.
