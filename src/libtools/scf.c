@@ -66,7 +66,7 @@ static const char s_unable_to_set_stream2[44] __attribute__((used, aligned(4))) 
 static int FUN_00012958(struct SCF *h, char **pbuf, int *plen) __attribute__((noinline));
 static int FUN_0001285c(struct SCF *h) __attribute__((noinline));
 static int FUN_00012c10(struct SCF *h, const char *key, const char *s, int n) __attribute__((noinline));
-static int FUN_00012ac4(struct SCF *h, struct SCFCol *c, int a, int b) __attribute__((noinline));
+static int FUN_00012ac4(struct SCF *h, struct SCFCol *c, char **pbuf, int *plen) __attribute__((noinline));
 static int FUN_000122f0(struct SCF *h) __attribute__((noinline));
 static int FUN_000123c4(struct SCF *h, struct SCFCol *c, int a) __attribute__((noinline));
 static int FUN_00012794(struct SCF *h, const char *s) __attribute__((noinline));
@@ -103,10 +103,45 @@ static int FUN_00012958(struct SCF *h, char **pbuf, int *plen)
     return 0;
 }
 
-static int FUN_00012ac4(struct SCF *h, struct SCFCol *c, int a, int b)
+static int FUN_00012ac4(struct SCF *h, struct SCFCol *c, char **pbuf, int *plen)
 {
-    __asm__ volatile ("");
-    return 0;
+    int rc = 0;
+    if (pbuf == 0) {
+        rc = 8;
+        StarRec_PAL_sprintf(h->e.msg, s_no_access_to_memory);
+    } else if (*plen > 0 && *pbuf == 0) {
+        rc = 8;
+        StarRec_PAL_sprintf(h->e.msg, s_no_access_to_memory);
+    } else {
+        int n = 0;
+        if (c->str != 0)
+            n = StarRec_PAL_strlen(c->str);
+        if (*plen > 0) {
+            if (c->str != 0)
+                StarRec_PAL_strncpy(*pbuf, c->str, *plen);
+            else
+                **pbuf = 0;
+            if (n + 1 < *plen)
+                *plen = n + 1;
+        } else if (*plen < 0 || c->str == 0) {
+            *pbuf = (char *)c->str;
+            if (c->str != 0)
+                *plen = n + 1;
+            else
+                *plen = 0;
+        } else {
+            char *p = internStarRec_PAL_malloc(n + 1);
+            *pbuf = p;
+            if (p == 0) {
+                rc = 7;
+                StarRec_PAL_strcpy(h->e.msg, s_not_enough_memory);
+            } else {
+                StarRec_PAL_strcpy(p, c->str);
+                *plen = n + 1;
+            }
+        }
+    }
+    return rc;
 }
 
 extern struct SCFCol *scf_hash_get(void *tab, const char *key) __asm__("FUN_00017184");
@@ -215,7 +250,6 @@ int StarRecSCF_OpenWithErrorMessage2(struct SCF **a, int b, int c, int d, int e,
 PARK(StarRecSCF_RegisterKey);
 
 extern char *scf_hash_value(void *tab, const char *key) __asm__("FUN_00017184");
-extern char *StarRec_PAL_strncpy(char *d, const char *s, unsigned n);
 
 int StarRecSCF_GetKeyInfo(struct SCF *h, const char *key, char **a, int *b)
 {
@@ -298,7 +332,7 @@ int StarRecSCF_CheckNextLine(struct SCF *h)
     return 0;
 }
 
-int StarRecSCF_GetColumnDataByName(struct SCF *h, const char *name, int a, int b)
+int StarRecSCF_GetColumnDataByName(struct SCF *h, const char *name, char **a, int *b)
 {
     int rc = 2;
     if (h != 0) {
@@ -323,7 +357,7 @@ int StarRecSCF_GetColumnDataByName(struct SCF *h, const char *name, int a, int b
     return rc;
 }
 
-int StarRecSCF_GetColumnDataByIndex(struct SCF *h, unsigned idx, int a, int b)
+int StarRecSCF_GetColumnDataByIndex(struct SCF *h, unsigned idx, char **a, int *b)
 {
     int rc = 2;
     if (h != 0) {

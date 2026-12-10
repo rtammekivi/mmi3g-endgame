@@ -441,30 +441,6 @@
 	.long StarRec_PAL_memcpy@PLT-(.Lplt12a5e+2-(.))
 @half 12abc 12ac0
 	.long StarRec_PAL_sprintf@PLT-(.Lplt12a74+2-(.))
-== park/FUN_00012ac4
-@half 12ac4 12afe
-.Lplt12afe:
-@half 12afe 12b20
-.Lplt12b20:
-@half 12b20 12b32
-.Lplt12b32:
-@half 12b32 12b46
-.Lplt12b46:
-@half 12b46 12b80
-.Lplt12b80:
-@half 12b80 12b98
-.Lplt12b98:
-@half 12b98 12ba4
-.Lplt12ba4:
-@half 12ba4 12bc8
-	.long StarRec_PAL_sprintf@PLT-(.Lplt12afe+2-(.))
-	.long StarRec_PAL_sprintf@PLT-(.Lplt12b20+2-(.))
-	.long StarRec_PAL_strlen@PLT-(.Lplt12b32+2-(.))
-	.long StarRec_PAL_strncpy@PLT-(.Lplt12b46+2-(.))
-	.long internStarRec_PAL_malloc@PLT-(.Lplt12b80+2-(.))
-@half 12bdc 12be0
-	.long StarRec_PAL_strcpy@PLT-(.Lplt12b98+2-(.))
-	.long StarRec_PAL_strcpy@PLT-(.Lplt12ba4+2-(.))
 == park/FUN_00012c10
 @half 12c10 12c68
 .Lplt12c68:

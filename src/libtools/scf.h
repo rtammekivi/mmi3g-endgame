@@ -1,6 +1,8 @@
 struct SCFCol {
     const char *name;
-    int w1, w2, w3, w4;
+    int w1;
+    const char *str;
+    int w3, w4;
 };
 
 struct SCF {
@@ -34,5 +36,6 @@ extern void internStarRec_PAL_free(void *p);
 extern void *internStarRec_PAL_malloc(unsigned n);
 extern unsigned StarRec_PAL_strlen(const char *s);
 extern void *internStarRec_PAL_realloc(void *p, unsigned n);
+extern char *StarRec_PAL_strncpy(char *d, const char *s, unsigned n);
 extern char *StarRec_PAL_strcpy(char *d, const char *s);
 extern int StarRec_PAL_sprintf(char *d, const char *f, ...);
