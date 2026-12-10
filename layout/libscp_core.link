@@ -471,6 +471,7 @@ object mqueue_create .text 000390f4 000391d8
 object decimal_parse .text 000392fc 000393c8
 object queue_sendclose .text 000398f0 000399ac .rodata 00055bb8 00055bcc
 object stub_ret0 .text 00039b48 00039b58
+object mqueue_close .text 00039b58 00039cd8
 object mqueue_receive .text 0003a098 0003a17c
 object ipc_mqueue_init .text 0003a2c8 0003a338
 object ipc_mqueue_deinit .text 0003a338 0003a3c0
