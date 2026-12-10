@@ -69,6 +69,9 @@ static int FUN_000275f8(const void *src, unsigned size, unsigned n, int idx)
     return rc;
 }
 
+extern char *StarRec_PAL_strncpy(char *d, const char *s, int n);
+
+
 PARK(FUN_0002766c);
 PARK(FUN_0002773c);
 
@@ -145,6 +148,7 @@ int skip_ni1(int idx, int n)
     }
     return n;
 }
+
 
 PARK(FUN_0002791c);
 static int FUN_00027a80(int h, int got, int total, int size)
