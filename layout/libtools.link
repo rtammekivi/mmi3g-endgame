@@ -569,6 +569,7 @@ object bstr_overhead .text 0001a178 0001a1a4
 object io_put_char .text 0001a1a4 0001a21c
 object io_count_cb .text 0001a3c8 0001a440
 object io_fmt .text 0001a880 0001a8d4
+object io_bom_detect .text 0001a8d4 0001aa38
 object io_fmt_sync .text 0001aa90 0001ab38
 object io_buf .text 0001ae9c 0001aef4
 object io_tell .text 0001c0ec 0001c134

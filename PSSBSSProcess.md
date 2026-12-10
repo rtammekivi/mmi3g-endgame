@@ -769,7 +769,7 @@ it scored nothing; it was not started this round.
   Round a37: out/wip/unpark-pss-a37/hev holds the draft with a `btstack.h` that has the diff applied to the current
   header (copy it to a `d/` beside lt.py to score): 369 raw, 86 aligned, off from the entry (ours keeps `q` in r2
   and builds `q + 2` in r10 where the original has r3 and r11). Not worked further.
-- **Hard-parked.** Rounds a30, a36, a37, a39, a40, a41, a42, a43, hp4, hp8, hp26, hp31. sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
+- **Hard-parked.** Rounds a30, a36, a37, a39, a40, a41, a42, a43, hp4, hp8, hp26, hp31, ns8. sdp_deCheck (081fa3d0, C in out/wip/sdp_deCheck.c, 13 of 152 halfwords): `p += hl` in the container loop puts `p`
   in r9; `if (c) goto yes; goto no;` with shared `yes`/`no` returns keeps the nil/UUID/text tests branchy (plain
   `return 1/0` pairs become `movt`/`subc` store-flags; the original has none). Left: the original returns straight
   into the epilogue with `r0` in delay slots (`bt.s; mov #0,r0; bra; mov #1,r0`) and gives the loop's `return 0`
@@ -783,7 +783,7 @@ it scored nothing; it was not started this round.
   `no` where the original has `bf no; bra yes` with the loop's `return 0` block between (loop.c puts it after `no`).
   The 1024 `goto`/`return` forms of the four case tails, label orders and the loop exit as `goto no`/`return r`/
   `break` don't move it.
-  The asm-block search on the 13 (all statements, p/len/depth/n/i/hl) does not move it.
+  The asm-block search on the 13 (all statements, p/len/depth/n/i/hl) does not move it. Round ns8: all 120 orders of the five case groups: the current order is the best (13, next 23).
   Round a30: Ghidra's form (`return (*p & 7) == 0;` and the like per case, `default: return 1;`) with `int`,
   `unsigned char` or `_Bool` returns, `-fno-if-conversion` and `max-crossjump-edges=6` is 82 at best.
   Round a36: the `"=z"`/volatile/`"=r"` dummy sweep, a `default:` arm (`return 1` or `goto yes`) and
