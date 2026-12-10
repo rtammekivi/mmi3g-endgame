@@ -13,7 +13,7 @@ typedef struct VGIScratch {
     char unk1c[0x25c - 0x1c];
 } VGIScratch;
 
-extern VGIVec3 vgiVec3Make(float x) __asm__("FUN_00038a24");
+extern VGIVec3 vgiVec3Make(float x);
 extern int vgiFloatToFixed(int frac, float v);
 extern void *vgiAllocTagged(unsigned tag, int size) __asm__("FUN_00024d8c");
 

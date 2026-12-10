@@ -288,6 +288,7 @@ object vgpendingflush .text 000380c4 00038204
 object vgpathidentity .text 00038608 000386ac
 object vgclear .text 000386ac 000386d4
 object vgfence .text 000389e0 00038a24
+object vgvec3make .text 00038a24 00038abc
 object vgstatecreate .text 00038abc 00038b4c
 object vgfree .text 00038b4c 00038b7c
 object vgchecked .text 000396bc 0003971c
