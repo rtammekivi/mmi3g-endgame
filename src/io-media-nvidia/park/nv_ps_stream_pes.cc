@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-if-conversion */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c */
 struct nv_trace {
     int x0;
@@ -107,17 +107,14 @@ struct NvMpegPsStreamParser {
     int Mpeg1Header() __asm__("FUN_08129900");
     int Mpeg2Header() __asm__("FUN_08129bc0");
     int Pes(int priv) __asm__("FUN_08129120");
-    long long Time()
-    {
-        long long t = x12c * 100 / 9;
-        return t >= x174 ? x17c + (t - x174) : 0;
-    }
     long long ScrTime()
     {
         long long t = x14c * 100 / 9;
         return t >= x174 ? x17c + (t - x174) : 0;
     }
 };
+
+#define NV_PS_TIME(t) ((t) >= x174 ? x17c + ((t) - x174) : 0)
 
 int NvMpegPsStreamParser:: Pes(int priv)
 {
@@ -165,18 +162,22 @@ int NvMpegPsStreamParser:: Pes(int priv)
             if (__builtin_expect(~(unsigned)owner->vt->pos(owner, &t) >> 31, 1)) {
                 if (__builtin_expect(x174 == 0, 1)) {
                     long long s = x14c;
-                    if (s == 0 && x15c == 0 && x128 && x12c > 18000) {
-                        s = x12c - 18000;
-                        x154 = s;
-                    }
+                    unsigned d = x15c;
+                    if (s == 0)
+                        if (d == 0 && x128 && x12c > 18000) {
+                            s = x12c - 18000;
+                            x154 = s;
+                        }
                     x17c = 0;
-                    long long v = s * 100 / 9 + (x15c ? x15c / 27 : 0);
-                    v = v >= x174 ? x17c + (v - x174) : 0;
-                    if (__builtin_expect(v, 0))
+                    long long v = s * 100 / 9;
+                    long long q = d ? d / 27 : 0;
+                    v += q;
+                    if (v >= x174 && (v = x17c + (v - x174)) != 0)
                         x174 = v;
                     else
                         x174 = 1;
-                    if (__builtin_expect(Time(), 1))
+                    long long u = x12c * 100 / 9;
+                    if (NV_PS_TIME(u))
                         x174 += 1;
                     x160 = 0;
                 }

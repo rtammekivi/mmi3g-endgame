@@ -516,8 +516,169 @@ export CSet_UTF8_Encode 0003d6c8 function 116
 export CSet_UTF8hex_To_UTF8 0003d73c function 298
 export CSet_UTF8_To_UTF8hex 0003d866 function 184
 export StarRec_DataBase_GetDataBaseFctPtr 0003d920 function 520
+object crc_wrap .text 00011e0c 00011e38
+object files_probe .text 00011fc4 00012164 .rodata 0003dcb0 0003dccc
+object scf .text 000122f0 00014f94 .rodata 0003dcd0 0003e4b4
+object tef_close .text 00015d74 00015e00
+object tef_open .text 00016868 00016978
+object tef_hdr .text 00016978 00016a34
+object tef_byte_args .text 00016a34 00016a70
+object tef_state .text 00016a70 00016afc
+object tef_data .text 00016afc 00016d9c .rodata 0003e6b4 0003e6b8
+object hash_str .text 00016f70 00016fdc
+object hash_find .text 00016fdc 000170a4
+object ptr_value .text 00017184 000171bc
+object add_rec_a .text 000171bc 00017220
+object dec_count_a .text 00017220 00017270
+object hash_grow .text 00017270 00017368
+object new_hash_a .text 000174b0 00017548
+object free_buf_a .text 00017548 00017588
+object ptr_value_b .text 00017588 000175c0
+object add_rec_b .text 00017804 00017868
+object dec_count_b .text 00017868 000178b8
+object new_hash_b .text 000178b8 00017950
+object free_buf_b .text 00017950 00017990
+object bstr_listcrc .text 00017ac8 00017bac
+object bstr_writeheader .text 00017bac 00017ca4
+object bstr_readint32 .text 00017d2c 00017ddc
+object bstr_readchar .text 00017ddc 00017e58
+object bstr_readheader .text 00017e58 00017f70
+object bstr_readchunk .text 00017f70 000180b4
+object bstr_writeint32 .text 00018640 000186f0
+object bstr_startblock .text 000187d4 000188d8
+object bstr_writechar .text 00018b54 00018bd4
+object bstr_writeint16 .text 00019168 00019204
+object bstr_writestring8 .text 00019204 00019294
+object bstr_writestring16 .text 00019294 00019324
+object bstr_writeint8array .text 00019324 000193fc
+object bstr_writeint32array .text 00019548 00019690
+object bstr_version .text 00019690 000196c0
+object bstr_extversion .text 000196c0 00019724
+object bstr_length .text 00019724 00019760
+object bstr_eob .text 00019898 00019940
+object bstr_setpos .text 00019940 000199d8
+object bstr_read .text 00019a70 00019bd8
+object bstr_arrayinfo .text 00019bd8 00019c98
+object bstr_readint8array .text 00019c98 00019d58
+object bstr_readint16array .text 00019d58 00019e30
+object bstr_readint32array .text 00019e30 00019f08
+object bstr_ptr8 .text 00019f08 00019fd0
+object bstr_ptr16 .text 00019fd0 0001a0a8
+object bstr_ptr32 .text 0001a0a8 0001a178
+object bstr_overhead .text 0001a178 0001a1a4
+object io_put_char .text 0001a1a4 0001a21c
+object io_count_cb .text 0001a3c8 0001a440
+object io_fmt .text 0001a880 0001a8d4
+object io_bom_detect .text 0001a8d4 0001aa38
+object io_fmt_sync .text 0001aa90 0001ab38
+object io_buf .text 0001ae9c 0001aef4
+object io_tell .text 0001c0ec 0001c134
+object io_fmt_endian .text 0001c7c4 0001c810
+object io_fmt_endian_get .text 0001c810 0001c898
+object io_fmt_csize .text 0001c898 0001c8e4
+object io_fmt_csize_get .text 0001c8e4 0001c96c
+object io_basic .text 0001ca80 0001cb68
+object io_file .text 0001cb68 0001ccc0
+object io_seek .text 0001ccc0 0001ce84
+object io_fileinit .text 0001d094 0001d194
+object io_mem .text 0001d194 0001d2ac
+object io_mem_seek .text 0001d2ac 0001d308
+object io_mem_get .text 0001d308 0001d364
+object io_mem_close .text 0001d45c 0001d4ac
+object io_pipe .text 0001d4ac 0001d55c
+object io_stub .text 0001d55c 0001d5a4
+object io_pipe_init .text 0001d5a4 0001d69c
+object io_pipe_connect .text 0001d69c 0001d6dc
+object linked_list .text 0001d750 0001ddec
+object sml_wordcount .text 0001de6c 0001df24
+object sml_open .text 0001e09c 0001e238
+object sml_openex .text 0001e238 0001e3e0
+object sml_close .text 0001e3e0 0001e46c
+object sml_wrap .text 0001e6d8 0001e9a0
+object sml_cols .text 0001e9d8 0001eac0
+object sml_hdr .text 0001f0c4 0001f1e4 .rodata 0003e9cc 0003e9d0
+object sml_info2 .text 0001f1e4 0001f344
+object sml_state .text 0001f640 0001f6a0
+object utf8_count .text 0001f8bc 0001f8f0
+object utf8_count_inc .text 0001f8f0 0001f924
+object utf8_units .text 0001f924 0001f950
+object utf8_count_ucs2 .text 0001f950 0001f988
+object uniconv_close .text 0001fa04 0001fa68
+object uniconv_init .text 0001fee8 0001ff60
+object uniconv_info .text 0002049c 00020514
+object te_realloc .text 00020514 000205c4
+object te_hex .text 0002073c 000207bc
+object utf8_code .text 000207bc 00020948
+object latin1_cmp .text 00020948 000209fc
+object latin1 .text 00020a7c 00020bb4
+object latin1_size .text 00020c1c 00020cd4
+object ucs2 .text 00020cd4 00020e04
+object ucs2_size .text 00020e6c 00020f18
+object ucs2_misc .text 00020f18 00021020
+object utf8_char .text 00021020 000210ac
+object uniconv_pseudo .text 00021b50 00021c04
+object uniconv_grow .text 00021c04 00021cbc
+object uniconv_norm_init .text 00021cbc 00021d08
+object uniconv_norm .text 00021dd8 00021ea0
+object str_dup .text 00021efc 00021f64
+object ud_copy .text 0002249c 0002252c
+object ud_deinit .text 0002264c 00022690
+object utf8_class .text 00022764 000228e4
+object utf8_map .text 000228e4 000229e4
+object utf8_case .text 000229e4 00022aa4
+object ud_hash_deinit .text 00022cac 00022d00
+object mempool .text 00022d00 00022dc0
+object mempool_alloc .text 00022e78 00023214
+object strconv .text 00023214 00023444 .rodata 00077e4c 00077e6c .data 00081b48 00081b50
 object @fixtypes .data 00081dcc 00081dcc
 object @fixtypes_end .data 00081ddc 00081ddc
+object str_case .text 00023444 000235b6
+object str_edit .text 000235e0 00023810
+object str_buf .text 00023810 00023a2c
+object field_value .text 00023a2c 00023ab4
+object src_read .text 00023ab4 00023b6c
+object src_write_param .text 00023ce0 00023d34
+object src_queue_info .text 00023e5c 00023ec4
+object src_queue_ctl .text 00023ec4 00023f94
+object src_setparam .text 000240e8 00024148
+object src_close .text 00024148 00024244
+object src_open .text 000244e0 00024598
+object src_write_getdata .text 00024658 00024690
+object src_read_process .text 00024690 0002480c
+object free_wrap .text 00024ae0 00024b04
+object src_paramset .text 00024b04 00024b94
+object src_queue .text 00024b94 00025124
+object src_get_len .text 000252e4 00025358
+object src_get_f .text 00025358 00025390
+object src_free_pair .text 00025390 00025414
+object free_rec24 .text 00025878 000258c0
+object src_clear .text 0002598c 000259cc
+object free_pair_ptr .text 00025b58 00025bb4
+object src_clear_buf .text 00025de4 00025e58
+object src_paramset2 .text 000260f8 000261f4
+object ident_verbose .text 000261f4 0002621c .data 00081de8 00081dec
+object ident_str .text 00026294 00026346 .bss 0009277c 00092784
+object ident_str2key .text 000263b8 000263f4
+object ident_strerror .text 000266b8 000266dc .rodata 00078d38 00078d50
+object ident_read_b .text 000267b0 000268b4
+object read_cmr_header .text 00027310 00027370 .rodata 00078d70 00078d88
+object uio .text 00027504 00029038 .data 00081df4 00081e00 .rodata 00078dbc 00078e28 .bss 00092784 00093284
+object io_wrap .text 00029038 00029268
+object bitarray .text 00029268 00029400
+object crypto .text 00029400 000294c8 .data 00081e00 00081f00 .bss 00093284 00093384
+object dynarray .text 000294c8 0002971c
+object avn_init .text 0002971c 0002978c
+object avn_scale_fact .text 00029838 000298dc
+object avn_deinit .text 00029984 00029a00
+object cc_ring .text 00029a00 00029c08 .rodata 00078e88 00078ea4 .data 00081f00 00081f04 .bss 00093384 0009339c
+object cc_max .text 00029dc0 00029e30
+object cc_time_a .text 00029f54 00029fac
+object cc_time_b .text 00029fac 0002a038
+object cc_sel_value .text 0002a7e0 0002a800
+object cc_input_processed .text 0002a800 0002a8a4
+object codec_none_decode .text 0002e210 0002e268
+object strcodec_deinit .text 0002e268 0002e2ac
+object strcodec_mgr .text 0002e404 0002e4cc
 object adler32 .text 0002e4cc 0002e5ec
 object compress .text 0002e5ec 0002e6c8 .rodata 00079724 0007972c
 object crc32 .text 0002e6c8 0002e9ac .rodata 0007972c 0007b72c
@@ -530,6 +691,14 @@ object trees .text 00032bd0 00034260 .rodata 0007cd14 0007d744 .data 00081f7c 00
 object uncompr .text 00034260 000342f4 .rodata 0007d744 0007d74c
 object zutil .text 000342f4 000343ac .rodata 0007d74c 0007d7d8 .data 00081fb8 00081fe0
 object ans_decoder .text 000343ac 000345f8
+object ans_hdr .text 00034e4c 00034e9c
+object ans_dec_reset .text 00034e9c 00034f54
+object ans_enc_size .text 00035190 000351c0
+object ans_get_header .text 000351c0 000352a0
+object ans_enc_reset .text 000352a0 000352f8
+object ans_put_word .text 000352f8 00035390
+object ans_footer .text 000354b0 00035548
+object ans_end_encode .text 00035548 0003559c
 object pdiparser .text 00035e4c 00039cf4 .rodata 0007d7d8 0007dd10 .data 00081fe0 0008275c
 object codec .text 00039cf4 0003d264 .rodata 0007dd10 0007dd90 .data 0008275c 00091bbc
 object utf8 .text 0003d264 0003dbe8 .rodata 0007dd90 0007de80
@@ -541,3 +710,4 @@ gotwalk single
 textalign 2
 dataname .data.rel.local
 datakeep 00081dcc 00081ddc
+provide __fpscr_values

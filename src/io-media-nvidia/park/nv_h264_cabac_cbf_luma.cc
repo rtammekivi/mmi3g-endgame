@@ -106,8 +106,8 @@ int ga_cbf_luma(ga_parser *p, const int cat, int n)
         } else
             { B = c->nb.top; }
         ib = ga_blk4x4[((y - 1) & 3) * 4 + x];
-        if (__builtin_expect(A >= 0, 1)) {
-            ga_mb *ma = &c->nb.mbs[A];
+        if (A >= 0) {
+            ga_mb *m0 = c->nb.mbs; ga_mb *ma = (ga_mb *)(A * 112 + (int)m0);
             int fl = c->blks[ma->blk].flags;
             if (fl & 8)
                 { a = 0; }

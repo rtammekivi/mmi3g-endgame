@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fshort-enums */
 /* asmtree-syms: _Znaj=0x08044fdc atexit=0x08045b1c open=0x08045d38 strcpy=0x08044fb8 mmap=0x08045438 mem_offset=0x08045a08 getenv=0x08045198 atoi=0x08045ca8 close=0x08045e10 munmap=0x08045108 memcpy=0x0804524c devctlv=0x08045b58 */
 extern "C" {
 int atexit(void (*f)(void));
@@ -15,6 +15,10 @@ void *memcpy(void *d, const void *s, unsigned n);
 int devctlv(int fd, int dcmd, int sparts, int rparts, const void *sv, const void *rv, int *info);
 }
 
+struct NvVB0 {
+};
+struct NvVB : virtual NvVB0 {
+};
 struct nv_trace {
     int x0;
     int x4;
@@ -31,7 +35,7 @@ void nvti_atapi_trace_tcf(void) __asm__("FUN_0817e080");
 
 static inline nv_trace *nv_trace_get(void)
 {
-    if ((nv_trace_guard == 0)) {
+    if (nv_trace_guard == 0) {
         nv_trace *t = &nv_trace_obj;
         t->x0 = 1;
         t->x4 = 0;
@@ -47,6 +51,8 @@ static inline nv_trace *nv_trace_get(void)
 extern const char s_atapi_wakeup_failed[] __asm__("s_082b7b10");
 extern const char s_atapi_sense[] __asm__("s_082b79cc");
 
+enum nb { nb_max = 255 };
+
 struct NvtiCamPassThru {
     unsigned long cam_flags;
     unsigned char cam_path_id;
@@ -58,13 +64,13 @@ struct NvtiCamPassThru {
     unsigned char cam_sense_resid;
     unsigned long cam_resid;
     unsigned long cam_timeout;
-    unsigned char cam_sense_len;
-    unsigned char cam_cdb_len;
+    nb cam_sense_len;
+    nb cam_cdb_len;
     unsigned short cam_sglist_cnt;
     unsigned long cam_sense_ptr;
     unsigned long cam_data_ptr;
     unsigned long cam_dxfer_len;
-    unsigned char cam_cdb[16];
+    nb cam_cdb[16];
 };
 
 struct NvtiIov {
@@ -72,8 +78,10 @@ struct NvtiIov {
     unsigned len;
 };
 
-struct NvtiAtapiQnx {
-    void *vt;
+#define SETIOV(_iov, _addr, _len) ((_iov)->base = (void *)(_addr), (_iov)->len = (_len))
+
+struct NvtiAtapiQnx : virtual NvVB0 {
+    virtual void vb0_();
     void *rvt;
     int ref;
     int fd;
@@ -92,35 +100,32 @@ struct NvtiAtapiQnx {
 int NvtiAtapiQnx::Wakeup()
 {
     NvtiCamPassThru cpt = { 0 };
-    NvtiIov iov[3];
     unsigned char sense[18];
-    int r;
+    NvtiIov iov[3];
     int res;
 
-    cpt.cam_cdb[0] = 0x1b;
-    cpt.cam_sense_len = 18;
-    cpt.cam_cdb_len = 12;
-    cpt.cam_flags = 0xc0;
-    cpt.cam_cdb[4] = 1;
     cpt.cam_timeout = 0;
-    cpt.cam_sense_ptr = 52;
+    cpt.cam_sense_ptr = sizeof(cpt);
     cpt.cam_dxfer_len = 0;
-    iov[0].base = &cpt;
-    iov[0].len = 52;
-    iov[1].base = sense;
-    iov[1].len = 18;
+    cpt.cam_cdb_len = (nb)12;
+    cpt.cam_flags = 0xc0;
+    cpt.cam_cdb[0] = (nb)0x1b;
+    cpt.cam_cdb[4] = (nb)1;
+    cpt.cam_sense_len = (nb)sizeof(sense);
+    SETIOV(&iov[0], &cpt, sizeof(cpt));
+    SETIOV(&iov[1], sense, sizeof(sense));
     x11c = 0;
     res = devctlv(fd, 0xc0340c07, 2, 2, iov, iov, 0);
-    __asm__ volatile ("" : : "r" (iov));
-    __asm__ volatile ("" : : "r" (iov));
-    if (res == 0 && cpt.cam_status == 1)
-        return 0;
-    Check(&cpt, sense, &r, &x11c, 0);
-    nv_trace_print(nv_trace_get(), 1, s_atapi_wakeup_failed, res, cpt.cam_status);
-    nv_trace_print(nv_trace_get(), 1, s_atapi_sense, sense[2] & 15, sense[12], sense[13]);
-    if (__builtin_expect(res != 0, 1)) {
-        if (Reset() < 0)
-            return 0x8000000b;
+    if (res != 0 || cpt.cam_status != 1) {
+        int r;
+        Check(&cpt, sense, &r, &x11c, 0);
+        nv_trace_print(nv_trace_get(), 1, s_atapi_wakeup_failed, res, cpt.cam_status);
+        nv_trace_print(nv_trace_get(), 1, s_atapi_sense, sense[2] & 15, sense[12], sense[13]);
+        if (__builtin_expect(res != 0, 1)) {
+            if (Reset() < 0)
+                return 0x8000000b;
+        }
+        return 0x8000000b;
     }
-    return 0x8000000b;
+    return 0;
 }

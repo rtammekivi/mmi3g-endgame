@@ -46,6 +46,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   call and the callback call be crossjumped into one `jsr @r0`): 46 to 0 with three statement-order fixes.
   The same two types took _dss_io_write from 12 to 0: its parked note blamed `(plus C s)` against `(plus s C)`
   address operand order, which was only the register choice the `void` callback type left.
+  A library linked in twice (two MD5s, two base64 coders) leaves a matched copy of the same code in another unit:
+  PSSBSSProcess's OBEX MD5Transform, parked through four rounds of register-allocation work at 950 of 1044
+  halfwords, is sml_auth.c's copy verbatim (`w = (w<<s | w>>(32-s)) + x` as one MD5STEP expression, where the draft
+  wrote Plumb's `w = w<<s | w>>(32-s), w += x`). Compare a parked function's opcodes, registers and literals masked,
+  against every function in the binary before shaping it.
   Search for siblings by callee sequence, not by name: `tools/callsibs.py <name> <firmware-bin> <addr>` ranks
   the binary's functions by the similarity of their `jsr`/`bsr` target lists and size, across modules.
 - **`void` vs `int` return type**: declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call). Sweep it per callee: `nv_h264_ctx_skip_mv.cc` went from 59 to 11 with one callee `void`.
@@ -62,7 +67,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   process draft's call; with them, a `void` return and its stores in Ghidra's order it matched, where 5040 orders of
   the `int` form stopped at 13 (io-media-nvidia `nv_ps_stream_feed.cc`).
 - **Argument order of a pointer call**: when a register-allocation diff ends at an indirect call, map each argument register and stack slot back to its value before trusting the draft's prototype: a forwarding call with its arguments permuted gives the same flow and only different registers (`nvma_vmix_render.cc`).
+- **Parameter order of a mixed int/float callee**: float and int arguments take `fr5`/`r5` independently of their
+  position, but the order of the argument loads follows the prototype. A call whose delay slot holds `mov.l @(n,rO),r5`
+  with `fmov fr12,fr5` or the constant load ahead of it, where ours leaves the `fr5` move in the slot, is a callee
+  declared `(float *p, float v, int n)`, not `(p, n, v)`: the caller's own prototype may order the parameters
+  differently from the callee's definition (libsse `fill_one`/`fill_float`: six reset functions went from a
+  delay-slot swap to identical).
+- **Clamp through a pointer**: `v < lo ? lo : v > hi ? hi : v` stored through `short *p = &o->f;` set in the
+  `if` arm gives `mov.w ...,r7; add r4,r7` ahead and one store at the end with `r1` holding the choice; the two-`if`
+  form stores `v` through `@(r0,r4)` (libsse `adapt_params.c`).
+- **Constants loaded before the first field read** (`mov #18,r2; mov.w ...,r3` ahead of everything, stores of them
+  later): the source declares `int a = 18; int b = 5000;` at the top of the arm and stores `a`/`b`; a chained
+  `x = y = 18` or literals load them next to the stores (libsse `export_levels.c`).
 - **Signed vs unsigned**: `cmp/hi` vs `cmp/gt` in a `switch` (`switch (d->flags & 7u)`) or loop bound, `shlr` vs `shar`, `extu` vs `exts`.
+  A three-case `switch` on an unsigned index (`cmp/eq #1; bt; cmp/hs #1; bf; cmp/eq #2`, case 0 reached by `bf` with no test) is `unsigned int kind`; a signed one gives `cmp/gt #1; tst` (vguAppend).
   A division or `%` call looks the same either way: resolve the `jsr` target's import name. The patched 3.4.4
   `__sdivsi3_i4` clobbers r0-r3, `__udivsi3_i4` r0/r1/r4/r5, so a value the original keeps in r2/r3 across the call
   (ours moves it to r7 or a callee-saved register, which looks like a register swap) means an `unsigned` operand
@@ -184,11 +202,44 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   statement moves past another: computing a flag before the next byte load (`cr = ...; c = buf[1];` rather than
   after it) lengthens the flag's range and gives the pointer the lower register (SermuxLink_Receive). A byte the
   original tests and masks without an `extu.b` is a `char` local, stored back as `buf[1] = c & 0xef`.
+- **A block-local address rebuilt through `r0` where the original keeps it in a callee-saved register**: local-alloc
+  did give it one, and global took it back for a global pseudo (`find_reg` kicks out local allocations of lower
+  priority when nothing is free). The local order is `floor_log2(refs) * refs / (death - birth)`, so the position of
+  each address pseudo's last use picks the one that is kicked: in sml_SetCredData the third `in.len`/`in.size`/
+  `in.pos` store group, reordered so the encode-call address (live to the last call) ranks below the three field
+  addresses, let `n` share r11 with it and kept `&in.len` in r9 (59 to 51 aligned lines). The `.lreg` dump lists
+  local-alloc's picks as `;; Register N in R.`; a pseudo there that is missing from `.greg`'s dispositions was kicked.
+- **A call's address loaded on its own before calls that share a cse'd one**: the first call sits in both arms of
+  an `if`/`else` (`MD5Update(&ctx, buf, strlen(buf))` and `MD5Update(&ctx, c->data, strlen(c->data))`), and
+  crossjumping merges them after cse; written once after the join, cse shares the address with the calls that
+  follow. An arm's value held in a `char *s` set per arm gets its own pseudo and stops the merge; the arms must use
+  the value directly so both tails come out in one register (sml_SetCredData, 43 to 19).
+- **Two block-local values with the same global priority in swapped registers**: ties go to the lower regno. User
+  variables declared without initialisers at the top of the block (`short dl; char *d;`) take their regnos in
+  declaration order; assign them inside the test (`(d = c->data) == 0 || (dl = c->dataLen) == 0`). A `short` keeps
+  the test on the loaded value where `unsigned short` adds an `extu.w`.
+- **A `return ret;` reached by another arm's `return 18`**: a `mov rR,r0; L: bra` whose label a later arm's branch
+  enters (its `mov #18,r0` in the branch's slot) is a `return ret;` at the end of that arm, inside the `if`, not one
+  after the `else if` chain: the chain's end is laid out last, the arm's own return block stays in place and the
+  later return crossjumps onto its jump (sml_SetCredData, 13 to 7).
 - **Every value crossing calls one callee-saved register off**: global hands r8..r14 out in priority order, so
   the fix is the refs of each value, not its statements. A `"+r"` launder adds a use and a set: count them per
   variable against the original's order. In `nvma_rgb_surf_io.cc` (87/78 to 67/64) the original's r9 `fifo` needed
   two launders, and the buffer pointer, which a launder at entry ranked second, needed its one launder moved to just
   before its `+=` in the copy arm (none at all ranked it below `st`).
+- **Launders move the constant pool**: SH `find_barrier` counts every empty asm as one 2-byte insn (and every
+  `bt`/`bf` as 6), so a draft that differs only in where its first literal pool sits (the same words one
+  aligned gap earlier) has too many asm statements before that pool. Put the launders of several values into one
+  asm, `__asm__ ("" : "+r" (A), "+r" (ia));`: same refs, one insn. `nv_h264_cabac_cbf_cac.cc` went from 12 to 0
+  with nine launders merged into six asms and the `cur` uses dropped; ld.py masks branch targets and pool
+  addresses, so check pool positions with an unmasked disassembly.
+- **`base + i * size` with the product as the sum's register**: an original that loads the array base before the
+  multiply (`mov.l @(r0,r9),r10; ...; sts macl,r5; add r10,r5`) is `T *m0 = c->mbs; T *p = (T *)(i * 112 +
+  (int)m0);`. `&c->mbs[i]` multiplies first, and `&m0[i]` or `(char *)m0 + i * 112` add into the base's register.
+- **An `extu.b` on a 0/1 flag**: combine drops the zero-extension of a `char` local it knows is 0 or 1 (`p = a &&
+  b`, `if` arms of 0 and 1, `bool`). An original that keeps `extu.b` before shifting the flag into a bitfield held it
+  in a one-member struct or a one-element array, `struct { unsigned char b; } q; q.b = a && b; o->present = q.b;`
+  (`nv_sei_film_grain_get.cc`, 121 to 82 lines).
 - **A struct address built in a scratch register, then copied**: `mov r14,r1; add #96,r1; mov.l r9,@r1; mov r1,r11`
   (an 8-byte ADDRESSOF struct, its first field stored through the purge temp, the rest through the copy) where ours
   keeps one register: cse2's `make_regs_eqv` makes the later address pseudo canonical only if its last use (counted
@@ -202,6 +253,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   struct whose slot sits after a spilled parameter's is a register pseudo that reload spilled; a field at a nonzero
   offset read through a pointer (`c->status` after inlining `f(&c)`) forces it into an ADDRESSOF slot instead.
   Two spilled pointer parameters at one `rB + K` base are not a struct: pass `&p, &status` to two parameters.
+  A spilled 64-bit value copied from one slot into a later one (an SjLj function spills everything) is a variable
+  declared after the expression it copies: `a = t / bs * bs` declares `a` first, so its slot comes first and the
+  product goes straight into it; `r = t % size; a = t - r;` makes `__udivdi3`'s zero-extended divisor, the product
+  and then `a` (io-media-nvidia `FsFile::Seek`, five rounds of copy shapes, 138 to 0 with the stores after the read
+  in the original's order).
 - **A spilled frame address stored twice** (the constant, then after `add r14` the sum, where the original adds in
   a scratch register and stores once): `f(..., &p)` gives the inline's parameter two sets and regmove ties the
   constant to it. An assignment to an outer local inside one argument (`f(d, ch, &p, ps = &status)`) gives both
@@ -318,6 +374,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   An asm without outputs is volatile, and a volatile asm flushes cse's whole table (cse.c): a constant cse would
   have reused across it (a loop-bottom `mov #7,r3` for a test after the loop) is loaded again. Check the lines
   next to the asm before crediting it with the allocation change (DmlMgr_..._SysCallRegisterDmlServiceCB, 44 to 5).
+  Only an asm whose pattern is a bare ASM_OPERANDS (inputs, no outputs) flushes it: `asm volatile ("")` and
+  `asm volatile ("" : "+r" (p))` don't, and both are sched2 barriers. The `"+r"` form also gives `p` two more refs,
+  which can lift its global-allocation priority over a pseudo it competes with for r0 (sml_SetCredData, hp21).
+- **Telling a note barrier from an asm barrier**: a run of dependent insns with nothing paired beside it, followed by
+  the rest of the block, means a sched2 barrier. An asm owns its whole cycle, so the next block's first insn starts a
+  new cycle; a loop-note barrier (MOVE_BARRIER on the next real insn) can let that insn pair with what follows. Loop notes
+  also end cse1's block, so a constant cse reused from a branch test (a zero strcmp result) is lost after them.
 - **A `ret` spilled where ours keeps a callee-saved register**: look for a value the original keeps in a callee-saved
   register over the same calls and give it a variable. `room = 0x200 - rawlen;` recomputed in a branch (ours
   tested `0x200 - rawlen` inline) took the register and spilled `ret` to the original's slot (PDI_ParseLines).
@@ -376,6 +439,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   single expression (`f[10 - j]`, `(f - j)[10]`, `s = f - j; s[10]`) is one giv with benefit 8 against an add cost
   of 4, and reduced: the `-dL` dump lists it as `Giv ... mult (-1)`.
 - **Initialization point**: initializing a flag/accumulator (`int flags = 0;`) at the top of a function can force a stack spill if earlier code uses all scratch registers; assign it right before its block instead.
+- **`tst; subc; add #1` count**: `count += (v < -t) | (v > t)` and `!= 0` forms give `or` and `negc` with a `-1` register; the original's `or; tst; subc; add #1` is `if ((v < -t) | (v > t)) count++;` (libsse range_stats). Which of two running extremes sits in `r0` follows declaration order: `min = p[0]; max = p[0];` put the first load in `r0`.
 - **Bitwise `|` / `&` vs `||` / `&&`**: `tst; movt; tst; negc; or; tst; bt` is a non-short-circuit `(a == 0) | (b != 0)`, not `||`. fold decides which `||`/`|` survive: `x || y > 0` with a comparison on the left and a plain local on the right becomes one `|` (fold_truthop, BRANCH_COST 2), `(x == 0 | v)` becomes `x == 0 ? v | 1 : v` and branches per operand, and `x == 0 || v || y > 0` keeps `movt; or; tst; bf` before a separate `cmp/pl` but tests `v != 0` with `negc`. `(z | v) || y > 0` with `z = x == 0` in a local evaluates both sides (fold_truthop, both operands simple); a non-simple right operand keeps the `||` branch: `(0, y) > 0` (bt_lnkRelease).
   `mov #-1,r1; tst rX,rX; negc r1,r1; and rRet,r1; tst r1,r1` with `rRet` a 0/1 `ret` is `(p->x != 0) & (ret == 1)`:
   combine drops the `== 1` because `ret` only ever holds 0 or 1, and the operand order picks which register `and`
@@ -403,6 +467,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   64-bit fields with `r2:r3` pairs scheduled like the original came from `{int, int}` struct copies of a local
   `{0, 0}`, not `long long` stores, whose alias set lets the scheduler reorder them (`nv_h264_decode_c_ctor.cc`).
 - **`tst; subc rX,rX; not; and`**: ce1's store-flag mask on `if (test) x = 0;` (x keeps its old value otherwise), `x &= -(!test)`; `and #1` when x is known to be 1 (`ret = 1; ... if (memcmp(...) == 0) ret = 0;`, sdap_uuidCmp; `if (i == 2) l = 0;`, btlink_infoOpen). No `!= 0` or `?:` spelling gives it (those expand to `negc` with a `-1` register). The THEN block must belong to one test: a `default: return ret;` in the same switch shares the join with the other cases' `ret = 0` blocks and ce1 converts none of them (`0 IF blocks converted` in the `-da` `.ce1` dump).
+  `tst; subc r1,r1; add #1; neg; and` for the same `if (test) x = 0;` is ce1's raw sequence left uncombined, i.e.
+  the conversion ran in ce2, after combine: the THEN value is a constant only after cse2/combine, e.g. `x = ret ==
+  0;` with `ret` known to be 1 on that path (avrcpdev_write's RELEASE branch, where `x = 0` gives `not`).
+- **Constant kept across a call for a switch tree**: a `cmp/gt rN,r0` against a callee-saved register that an earlier
+  `mov #12,rN; mul.l` (an array index) loaded, with one case body storing `rN` and another storing `r0`, is cse's path
+  reaching the switch from the multiply: raise `--param max-cse-path-length` until it does (avrcpdev_write 4 to 5),
+  then order the case labels by the original's body order (each case's body, even when two store the same value).
 - **`break` block inline vs after the loop**: loop.c (`find_and_verify_loops`, the `.loop` dump) moves a loop's `x = 5; break;` block to a barrier at the depth of the exit label, e.g. the one after a later `return`. The original keeping it inline before the increment means no such barrier: nest the rest under `if (ret == 0) { ... }` instead of `if (ret != 0) return ret;` (bths_deinit, hsp_deinit, sppcrd_deinit). `-fno-loop-optimize` confirms the pass.
   The move needs a conditional jump right before the block (no label between: a branch inside the block, even with
   identical arms that crossjumping later merges, keeps it inline) and a barrier at the target's loop depth before
@@ -639,12 +710,28 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`const int x`), which the greedy `*const` sweep over pointer parameters misses (io-media-nvidia
   `nv_vp1_dxva2_decode.cc`; `const unsigned addr` likewise put a SjLj call's argument load ahead of the call-site
   store in `conn_cache_get.cc`).
+- **A stack parameter copied to its own frame slot at entry**: the original loads an incoming stack argument once and
+  stores it to a new frame slot (frame 4 bytes larger), then reloads it from there; ours reloads the incoming slot.
+  Reload uses a spilled pseudo's `REG_EQUIV` slot only if that MEM is not `RTX_UNCHANGING_P` (reload1.c), so a
+  `const` parameter (`const T *const p`) is spilled to a fresh slot instead. The original may pass the value by
+  pointer: a by-value struct (`fpm_nibs col`) became `const fpm_nibs *const col` (io-media-nvidia
+  `park/nv_spu_set_rect.cc`, now 6 halfwords off). Unchanging loads also drop their dependences on stores, so `const`
+  on scalar stack parameters moves their loads (see the entry above).
 - **A stack parameter updated in its incoming slot**: `e -= c` stored back to the argument slot and the slot reloaded
   for the next use (`sub r14,r8; mov.l r8,@(4,r12); ... mov.l @(4,r12),r14`), never held in a register, is a
   `volatile` parameter (`volatile unsigned int e`). Ours copies it into a callee-saved register at entry, which
   takes the register the original gives another value and spills that one to a new slot instead, so the frame is
   4 bytes larger (io-media-nvidia `park/nv_vplay_span.cc`, 162 to 112; `*volatile` on the two pointer stack
   parameters after it, 94).
+- **A stack parameter's sum stored back and used without a reload** (SjLj, `mov.l @(r0,r15),r1; add r3,r1;
+  mov.l r1,@(r0,r15)`, then `r1` stored elsewhere): the update is a statement inside an `if`
+  (`if (len) { pos += len; e = pos; } else e = K;`). As a ternary (`len ? (long long)(pos += len) : K`) the
+  write-back is dropped, and a `volatile` parameter adds a reload (io-media-nvidia `nv_dev_fwd29.cc`).
+- **SjLj call-site index stored again before a later call**: `sjlj_mark_call_sites` skips the store only when no
+  label lies between the two calls in expansion order, so `if (!failed(hr)) r->done();` reuses the previous index.
+  `if (!failed(hr)) goto ok; return hr; ok: r->done(); return hr;` stores it again. Because that block is then no
+  longer the fall-through of the one before it, reload also stops inheriting that block's `r15 + 64` base and
+  reloads a spilled pointer through `mov #72,r0; mov.l @(r0,r15),rN`, as the original does (`nv_dev_fwd29.cc`).
 - **Stack parameters loaded at entry and changed in place**: incoming stack arguments the original loads into
   callee-saved registers in the prologue (`mov.l @(40,r15),r9; add #1,r9; and r0,r9`, `mov.l @(48,r15),r11` with a
   later `or r5,r11`) where ours reads them next to their one use are parameters the source assigns. A stack
@@ -652,7 +739,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `update_equiv_regs`/reload read the slot at the use; a second set drops the equivalence. Write the update on the
   parameter itself (`w += 1; w &= 0xfffe;`, `w <<= 16;`, `NV_OUT(f, fmt |= C)`): each in-place step also adds refs
   and raises the pseudo's global priority, which decides which other values spill. A local copy (`unsigned v = fmt;`)
-  is just another single-use equivalence and changes nothing (io-media-nvidia `park/nv_pb_image.cc`, 157 to 102).
+  is just another single-use equivalence and changes nothing (io-media-nvidia `nv_pb_image.cc`, 157 to 102).
 - **A field reloaded after a test that jumps past a block**: the original reloads a member (`afc`) for a later test,
   while ours reuses the load because cse's skip-blocks follows the jump around a test. The original's `afc == 1`
   path jumps past an `afc == 0` test that the other path runs right after loading `afc`. The file is
@@ -661,7 +748,37 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A store's value computed after its address**: `a[i++] = x |= C` expands the address (`i * 4` into r0 for
   `@(r0,rn)`) before the right-hand side, so `C`'s local is born while r0 is live and gets another register, which
   lets sched2 hoist its pool load; `x |= C;` as a statement before the store hands `C` r0 and keeps the load late
-  (io-media-nvidia `park/nv_pb_image.cc`).
+  (io-media-nvidia `nv_pb_image.cc`).
+- **Declare a callee's return type as its matched callers do**: an `int` callee whose value is dropped still
+  expands to a `call_value` that sets r0. Regrename sees the call address chain open at the call, so it needs a
+  call-saved register (`jsr @r12` where the original has `jsr @r7`), and every later pick shifts. A `void` callee,
+  as in the matched siblings, took io-media-nvidia `nv_pb_image.cc` from 86 to 36. `"=z"` dummies an earlier sweep
+  put next to such calls stand in for that r0 set: drop them together with the return type (`nv_h264p_slice_data.cc`,
+  118 to 111). `out/wip/unpark-hp24/voidall.py` tries void/int on every callee whose result is unused, alone,
+  in pairs and all together, with and without the dummies.
+- **`"+r"` launders as priority bumps**: when two global pseudos have each other's registers, a launder
+  (`__asm__ ("" : "+r" (x));`) right after the value's last set adds two refs at that block's frequency. That raises
+  the value's priority, `floor_log2(refs) * freq / live_length`, without moving its live range. Put it after a
+  statement, not between an `NV_START` and its `NV_OUT`. `__asm__ volatile` uses are scheduling barriers and cost
+  far more. Count the refs in `.lreg` (`used N times across M insns`): one launder can push a value past the next
+  power of two and above a third pseudo too, so bump that one as well (`nv_pb_image.cc`: one on `i * 4` and two on
+  `w` give `w`, `i * 4`, `fmt` the original's r9/r10/r11). `out/wip/unpark-hp24/prio.py` prints greg's order with
+  refs, length and summed block frequency. `out/wip/unpark-hp24/lsweep.py` adds one or two launders after each
+  assignment to a local, greedily: over 33 hard-parked drafts it moved `nv_ts_packet_parse.cc` from 180 to 123 and
+  four others by 14-67. The one-step greedy sweep misses combinations: `nv_h264_cabac_cbf_cac.cc` needed launders on
+  three values at once (110 to 62, found with a small grid over the counts).
+  The sweep only pays once the block structure is right: on a draft whose loop had the wrong live-out value it found
+  nothing, after a hand fix it went 20 to 0 in two steps. io-media-nvidia `nv_bbits_get.cc`: the original's loop
+  temporary `t` dies in the loop and `q` carries the count out; with `left = 8 - q` after the loop and a launder on
+  `q` behind the loop (inside the `if`), the loop's code was the original's and only global allocation differed (`q`
+  r2, `t` r3, the original r3/r8); two launders on `q = r` and one on `v` put `q` ahead of `t` in greg's order.
+  Fix the shape by hand (`rno.py` lists which chains are live out), then run the launder sweep.
+- **"orig not renamed" with free candidates**: regrename never picks the chain's own register, and it renames
+  whenever any register is free. So an original register equal to our pre-rename one, with r2-r7 free, means the
+  original had another register before renaming. Usually the reload register was taken there, and the chain was then
+  renamed into r1, whose tick stays 0 because r1 is everyone's pre-rename register. Compute the stored value into a
+  block local first, `{ unsigned v = pitch << 16; NV_OUT(f, v); }`: the spilled parameter's reload then lands
+  before the address arithmetic (`nv_pb_image.cc`, 36 to 0).
 - **Two arms' tails shared from the call on**: two cleanup paths whose different call setups (`close(fd)`,
   `fclose(fp)`) jump into one `jsr @r0` and `return` store, with one shared `return 0` block, where ours keeps
   each arm's tail and ce3 hoists the `return 0` store into each test: the arms end in one `return 0;` after the
@@ -951,6 +1068,32 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   The same holds for loads: an interface with an empty virtual base (`struct INvSocket : virtual INvSocketBase`)
   gives its vptr loads alias set 0, so a store the original issues before a virtual call's vptr load stays there
   (`nv_conn_req_find_next.cc`, `nv_conn_req_file_copy.cc`).
+  This is the shape behind a draft that needs `-fno-strict-aliasing` for nearly every memory order but where the
+  original still hoists one load over one store: compile strict and give the object's class a virtual base, so its
+  own fields conflict with everything while the pair outside it (a buffer's vtable load over the smart pointer's
+  `m_pT = 0`) stays free to move (`nv_mpa_src_process.cc`, 126 to 0 together with dropping every sweep asm, found
+  through its twin `nv_ac3_src_read.cc`, which has the same `: virtual` source class).
+  A class that already has a vptr takes an empty virtual base with no layout change (the base shares offset 0 and
+  its offset lives in the vtable), so no pad or field has to make room; only classes without one need a member.
+  Its sibling `nv_mpa_src_speed.cc` went 74 to 0 once the twin search ran with registers masked (`MASKREG=1`,
+  `TH=0.5`): the matched `nv_cdda_demux_set_speed.cc` gave the store order of each constant arm and the
+  `mult * (...)` operand order, which put the multiplier load in `r0` off the shared field base. With the virtual
+  base an expected-false rounding test (`__builtin_expect(a != q * b, 0)`, out-of-line `q + 1`) finally held,
+  and the second speed read needed its own `float` local rather than reassigning the first.
+  The two levers combine to place char stores between two groups: a char store conflicts with every later memory
+  reference, an `-fshort-enums` enum byte field conflicts only with its own enum type and alias set 0. With the
+  object's class given a virtual base (its fields alias set 0) and the struct's byte fields typed as an enum,
+  the bytes still depend on the object's field store but no longer on the stores to unrelated locals
+  (`nvti_atapi_wakeup.cc`: `cpt` bytes versus `x11c` and the `SETIOV` stores, 41 to 19; either lever alone 33/42).
+- **Equal-priority ties in sched2 go to the insn with more dependents**: `-dR -fsched-verbose=9` prints each insn's
+  priority and dependent list. Ready insns of equal priority are ranked by their relation to the last scheduled insn
+  (independent first), then by how many insns depend on them, then by source order. Spill stores, `char` stores and
+  stack-parameter loads often tie on priority, so the dependent counts decide. A non-`const` stack parameter's
+  load (the `int` alias set) gets an anti-dependence on every later alias-set-0 store (`char` fields), which lifts it
+  over reload's spill stores. `const` makes the load unchanging and drops those dependences. When dropping `const`
+  makes an earlier typed field store conflict with the loads, declare that field `long`/`unsigned long`: g++ gives it
+  a different alias set from `int`. `nv_spu_set_rect.cc` went from 6 to 0 with non-`const` `y`/`w`/`h` and
+  `unsigned long` `start`/`end`.
 - **Narrow zero taken from a variable**: a byte store of `0` that the original makes with a fresh `mov #0` while
   ours loads a spilled variable's slot (`mov.b @(r0,r15),r7`) is cse's wider-mode lookup: the `SImode` zero's
   class is replaced by its canonical reg, which is the register that lives longest among those set to that zero. A
@@ -1339,6 +1482,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   after the loop (`nv_ps_stream_sync.cc`). The same function's `mov r11,r0` placed after the last `bt` (where ours
   hoists it above) and shared by an out-of-line `return r` is one `out: return r;` reached by `goto out`.
 - **Bitwise loop test on an error flag**: a rotated loop whose bottom test is `mov rE,r0; xor #1,r0; cmp/hi; movt; and; tst` is `(err != 1) & (count > i)` (or `!err & ...`); `(err ^ 1) & (count > i)` on an `int err` that is only set to 0 or 1 splits into two branches with a `cmp/pl rE` (VCardDyn_Init's PropertyFilter loop).
+- **`flag & (x != 0)` as data**: `tst x; mov #-1,r1; negc r1,r1; and r1,rFlag; tst rFlag,rFlag; bt` with `rFlag` a
+  0/1 local is `if (flag == 1 && x != 0)` (comparison operands both simple, so fold makes it a TRUTH_AND computed as
+  data). `flag & (x != 0)` becomes `x != 0 ? flag & 1 : 0` in fold (a branch on `x`, then `and #1`), the operands
+  the other way round branch, and a third `&&` operand joins the store-flag too, so put a further test in a nested
+  `if` (DataAccess_GetPhonebookInfo, 86 to 2).
+- **Greg ties by pseudo number**: global's priority is `floor_log2(refs) * refs / live_length`, and equal
+  priorities go to the lower pseudo (allocno order). A local with 3 refs sorts against 2-ref parameter copies at a
+  live length 1.5 times theirs; moving its last use earlier by one statement shortens it by one insn
+  (DataAccess_GetPhonebookInfo's `v` at 3/88 against `args.a` at 2/58).
+- **Set a local last in its block to shorten it**: a local overwritten in an `if` body is dead from the branch to
+  its set, so `score++; found = 1; v = p->value;` is two insns shorter than `v = p->value; score++; found = 1;`, and
+  sched2 still issues the load first. When only the live length is off (pri.py shows the local one or two insns too
+  long against its neighbour), permute the statements of the blocks that set it, not only the ones that read it
+  (DataAccess_GetPhonebookInfo 2 to 0: `v` 90 to 86 against `args.a` 2/58).
 - **Raw flag in a non-short-circuit test**: `tst; negc` on one operand and an `and` with the other operand unnormalised is `x != 0 && flag == 1`, a flag only ever set to 0 or 1; `&& flag` and `& flag` normalise it or branch (fbus_handleBtRx).
 - **Error block placed last**: a failure branch that loads its message in its own block next to the crossjumped error call, where ours hoists the load above the compare (ce3) and puts the shared call elsewhere, is the last `else` of the chain: `else if (n < max) { ... } else error(m, full);` instead of testing `n >= max` first (fbus_handleBtRx).
 - **Wrong path shares a `flag = 1` tail**: when the original's `mov #1,r0; mov.l r0,@(4,r14)` is entered by a
@@ -1888,6 +2045,26 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   issues after a following stack reload, where ours stores first, goes through a whole-struct copy:
   `F fl = o->flags; fl.a = ...; fl.b = ...; o->flags = fl;` keeps the same and/or sequence but moves the store
   (CNvAsfParser extended stream properties).
+- **Bitfield word built across calls in one spilled pseudo, then passed by address**: the original's field stores
+  read-modify-write one frame slot and the last one goes straight into a second, addressed slot. `&n` keeps the word
+  in memory (no second slot), and a C++ copy (`T m = n;`) takes `&n` in the trivial copy, so each field store goes
+  through ADDRESSOF and leaves its stage in a new pseudo (one frame slot per call crossed, 28 bytes more frame).
+  A union of the bitfield struct and an `unsigned`, copied through the `unsigned` member into a second union whose
+  struct's address is passed, keeps the first word a plain register the stores modify in place:
+  `union U { T n; unsigned u; } x; x.n.a = f(); ...; U y; y.u = x.u; g(&y.n);` (io-media-nvidia
+  `nv_dev_fwd18.cc`, 213 to 0).
+- **`extu.b` of a 0/1 flag the original keeps**: SH promotes `bool`/`char` scalar locals to SImode, so ours drops
+  the zero extension of a flag set to 0/1 in two arms. A one-member struct local is a QImode register that is not
+  promoted: `struct { unsigned char v; } f; f.v = a && b; o->bit = f.v;` gives `mov #0`/`mov #1` then `extu.b`
+  (io-media-nvidia `nv_sei_film_grain_get.cc`).
+- **`memcpy` calls the original makes for small fixed copies**: GCC inlines a 4- or 8-byte `memcpy` of locals as
+  moves; when the original calls `memcpy` for them (argument setup around `jsr` per copy), compile with
+  `-fno-builtin` (`nvma_surface_blit.cc`, rotating four 4-byte points through a temporary).
+- **C++ `return` under a cleanup**: g++ 3.3 expands a constant `return K` in a scope with a destructor as the
+  destructor call first and the result set after it; a non-constant expression is computed into a pseudo before
+  the call (a call-saved register) and copied to the result after it. An original that loads the constant before
+  the destructor call returned an expression cse could not fold, not a literal or a variable known constant
+  (`park/nv_ts_packet_parse.cc`).
 - **Flag test kept on one edge, folded on another**: a `found` flag test after a search loop that the original
   keeps for the loop's `found = 1` exit while the other arm jumps straight into the shared call, where ours folds the
   test on the loop edge too: cse follows a jump to a label used once and folds the test with the flag's constant.
@@ -2044,6 +2221,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   macro, not an inline function: fold distributes `(a ? b : c) == 0` and `> 0` into the arms. A test byte the
   original reloads into the argument register in every use (`extu.b r1,r5`) is one variable assigned inside each use
   (`((st) = (c)->f20) == 0 ? 0 : ...`) and passed on as the call argument (obex_xfer).
+  The same holds for a DImode select: a `cmp/eq` of one operand against the rearranged rest (`x17c != x174 - u`)
+  where ours adds and tests the sum is `if (M(u))` on a macro `M(t) ((t) >= a ? b + ((t) - a) : 0)` with `u` a local;
+  `__builtin_expect(f(), 1)` on a `long long` also tests only the low word (its argument is `long`). Fold
+  distributes `x + (c ? y : 0)` into the arms too; a separate `q = c ? y : 0; x += q;` keeps one join
+  (io-media-nvidia `nv_ps_stream_pes.cc`).
 - **Call result compared without extension**: a function-pointer result clamped with `cmp/hi` and no `extu.w` after
   the call returns `unsigned short`; cast the pointer (`((unsigned short (*)(void *))ops->f4)(ctx)`) (obex_xfer).
 - **Constant loaded before its store address**: `mov #16,r1` ahead of `mov rB,r2; add #3,r2` where ours computes the
@@ -2308,6 +2490,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the copy propagation after regrename deletes) leaves the ticks wrong for a later block, pin that block's values
   to the original's registers the same way (to 2 there). The cost: sched2 issues each such asm in a slot of its
   own (SH-4 issues two insns a cycle), which can push a neighbour one slot later.
+  A call address the original keeps in `r0` (`jsr @r0`) while ours is renamed and shifts every later pick: call
+  through `register void (*k)(T *) __asm__ ("r0") = fn; __asm__ ("" : "+r" (k)); k(a);` right before the call
+  (io-media-nvidia `nv_gr_init.cc`, 21 to 11, all registers then the original's). Set it after the block's last
+  `@(r0,rN)` store, or reload has no `r0` left and the compile fails.
+  An asm that only reads a value (`__asm__ ("" : : "z" (zz))`) has no outputs, so GCC treats it as volatile and
+  sched2 as a barrier: nothing below it moves above it. To keep a pinned register live without a barrier, give the
+  asm an in-out operand on a value of the block that is loaded before it and used after (the vtable pointer of the
+  coming call), not on the call's argument, whose move then waits for the asm's cycle (`nv_vp1_dxva2_open.cc`).
   To find which unseen chain is missing, replay with one extra tick injected at a block's start, for each block
   and register (`out/wip/unpark-hp2/inj.py`): in `nv_vplay_span.cc` an r2 tick before the `a == 5` block gave all
   its picks. Then look for a chain in an earlier block that could take that register. A plain local laundered by
@@ -3032,6 +3222,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   original): the high word of a `long long` read as `(int)(v.a >> 32)` is a DImode load split after reload, and
   the dead low half leaves a `nop` insn. Read the word itself, `((int *)&v.a)[1]` (`nvrm_open.cc`, 17 to 0 with
   the pin above).
+- **A word load through `add rB,rI; mov.l @rI` where ours indexes `@(r0,rI)`, a zero register set ahead of it**:
+  the low word was read as 64 bits and masked, `*ts |= *(unsigned long long *)&e[i] & 0xffffffffULL;`. A DImode
+  address cannot be reg+reg, so the sum gets a register of its own, flow drops the dead high-word load and the
+  `and` leaves a zero high word in its own register, which sched2 hoists. A zero-extended word (`*ts |= e[i].lo`)
+  gives the indexed load with the zero after it. The high half there was `*ts = e[i].hi; *ts <<= 32;`, not
+  `(u64)e[i].hi << 32` (io-media-nvidia `nvma_vip_next.cc`, 9 to 4 with no laundering of `*ts`).
 - **`mov #N,rX; add r15,rX` where the original has `mov r15,rX; add #N,rX`**: the frame address `&local + N` was
   hoisted out of a loop by gcse's PRE (`-dG`: `PRE/HOIST: edge`), so its pseudo is a REG_EQUIV that reload
   rematerialises constant first; computed in place it is `mov r15; add #N`. Pinning the argument register or
@@ -3157,7 +3353,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   stores the lengths first): QNX's `SETIOV(&iov[n], addr, len)` macro, `((iov)->iov_base = (void *)(addr),
   (iov)->iov_len = (len))`. Each store's address then stays a frame offset that the SH legitimiser splits into a
   64-aligned base and a displacement, and cse shares that base with other locals near it (`sense[12]`).
-  io-media-nvidia `nvti_atapi_command.cc`: 119 to 81 halfwords, 52 with the pins the old shape had needed dropped.
+  io-media-nvidia `nvti_atapi_command.cc`: 119 to 81 halfwords, 52 with the pins the old shape had needed dropped
+  (matched as CNvAtapiQnx Command in `nvti_atapi_open.cc`, below). Once one function of a unit matches, port its
+  statements wholesale to the unit's parked siblings before sweeping: Wakeup, Command without the data iov, went
+  128 to 41 halfwords with Command's `SETIOV`s, `||` failure test, `int r` scoped in it and plain trace getter
+  over a sweep-grown decompiler shape (`if (ok) return 0;`, direct iov stores, `r` at the top).
 - **An indexed load with the index in r0** (`shll2 r0; mov.l @(8,r5),r7; mov.l @(r0,r7),r4`) where ours loads the
   base into r0 or adds the two (`add r5,r4; mov.l @r4`): regclass gives the index operand `R0_REGS` only when the
   other operand is marked as a pointer. Read the array pointer into a pointer local first (`T **pids = m_pids; if
@@ -3171,6 +3371,39 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   branches to a `bra` trampoline: our copy of the tail's two statements crossjumps into the real tail only partly,
   because reload gave the copies other registers. Write the arm as `goto next;` to a label before the one tail
   (`nv_ts_parser_input.cc`, 349 to 319 ld.py lines with the pointer local above).
+- **A trace getter that is a function-local static**: a guard byte tested, an object's fields stored, `guard = 1`
+  and `atexit(<unit's __tcf>)` is what g++ emits for `static T t;` inside an inline getter, with no expect on the
+  guard test (g++ 3.3 adds none). Write it as the plain test, the stores through a pointer declared inside the
+  `if` and the address taken again for the return: an `__builtin_expect(guard == 0, 0)` the drafts carried moves
+  block frequencies and with them the register priorities of the guard, object and print-call pseudos (the print
+  address in r13 against r14, the object hoisted over the wrong call). io-media-nvidia CNvAtapiQnx Command went
+  52 to 29 that way (a real `static nv_trace t;` with a constructor gives the same code); its matched siblings did
+  not care, so check the expect against every function of the unit that inlines the getter.
+  The rest was regrename order: the memcpy address renamed into r10 because the `18` chain took r7 first, fixed by
+  setting `parts = 3` (in r7 up to devctlv) before the `SETIOV` stores so r7 is busy for them (29 to 7), and three
+  stores before the memcpy written in the order the original's registers give for the reverse closing order (7 to 0).
+
+- **Soft-float bit code** (libhybrid `hgfloat.c`, `hgunittobyte.c`, `hgfloatclean.c`): `(x + x) >> 24` on an `unsigned`
+  gives `add r1,r1; shlr16; shlr8` (the exponent; `(x >> 23) & 255` gives `shld` and `extu.b`). A `mov.w` constant
+  such as `0xff00` is sign-extended, so the source value is `-256`. A mask-then-or on the parameter that goes through
+  a temporary first (`mov r4,r3; and r1,r3; mov r3,r4; or r1,r4`) is `m = x & 0x7fffff; x = m | 0x800000;` with `x`
+  the reused parameter. A constant used twice, loaded only after the first test and kept in a register, is a local
+  assigned after that test (`inf = 0x7f800000;`); initialised at the top it is loaded ahead of the test. A
+  parameter returned unchanged on the early path while the long path reuses its register is `if (c) return
+  f(g(x)); return x;`, not `x = f(g(x));`. `cmp/hi` against a masked value needs the `(unsigned)` cast. Variable
+  shifts by a possibly negative count (`m << e`, `shld`/`shad`) are written as plain C shifts.
+
+- **Status writers with a message buffer** (libtools SCF): `if (h == 0) rc = 2; else if (a == 0) { rc = 8; sprintf(...); } else if ...`
+  as one chain gives the firmware's inline `h == 0` block ahead of the body and the status in a stack slot when the
+  function is register-starved (`GetKeyInfo`); `if (h != 0) { ... } return rc;` is the other layout. An error block
+  written `sprintf(...); rc = 17;` frees the status register for the `h + 64` pointer, `rc = 17; sprintf(...)` pins it
+  across the call (`WriteOrgDataLine`). A status stored before a call that the firmware keeps in a callee-saved register
+  is the sign of `rc = 9; sprintf(...)`; one stored in the `bsrf` slot may be either. A dead `mov.l r0,@r14` of a
+  `realloc` result is a local whose address a later call takes (`SetKeyInfo`: one `buf` passed as `&buf` to
+  `GetKeyInfo`). A `static` stub the caller ignores the result of must not be pure: give it an empty `__asm__ volatile`.
+  `(unsigned)(kind - 2) > 1` and `x > len` on an `unsigned` pair give `cmp/hi`; `int` gives `cmp/gt`.
+- **A shared string table as GOTOFF operands**: one `static const char s[N]` per firmware string (with `aligned(4)`
+  and the firmware's padded size) gives `mov.l sym@GOTOFF` + `add`; one array indexed by an offset gives an extra add.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
@@ -3205,7 +3438,16 @@ registers the original function uses. The register name mostly steers allocation
 41-150 io-media-nvidia drafts with plateau steps they took 49 to 19, 78 to 29, 59 to 36 and 86 to 40.
 Each kept asm use, pin or `"+m"` laundering was the best choice when it was added, not necessarily after later
 changes: once a draft is close, retry dropping each one (`nv_h264_cabac_resid8.cc`: replacing a `"+m"`-laundered
-then r9-pinned `s` with a plain local went from 19 to 0). Keep statement swaps away from lines with `++`/`--`: two
+then r9-pinned `s` with a plain local went from 19 to 0). Drop them all at once too, and every `*const` a
+parameter sweep added: single drops each cost a little when the pins hold each other up. io-media-nvidia
+`nv_cmdq_open.cc` went 164 to 19 with all its pins and `"=z"` dummies dropped (the two `__builtin_expect`s kept) and
+to 0 with the `*const` dropped from its string parameter, after seven rounds of sweeps on top of them.
+`out/wip/unpark-hp17/jsweep.py` scores every subset of up to two drops and of all but up to two.
+A swap sweep on the stripped draft can then pass the original, and moves of a declaration further than one line
+(`out/wip/unpark-hp17/swsweep.py` with `MOVE=1`) find what adjacent swaps can't: `nv_spu_render_rle.cc` went 253
+with its launder and expect, 295 stripped, 239 with three declarations moved down; the launder and expect re-added
+on top were worse.
+Keep statement swaps away from lines with `++`/`--`: two
 `*q++` declarations swap the bytes they read and still lower a count.
 A `-fno-*` flag an earlier flag sweep left in a draft can block the shape a later structural change needs: after
 any source sweep, drop each extra flag once more. Without `-fno-strict-aliasing` a vptr load can move above a store
@@ -3642,3 +3884,179 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   swaps and moves inside function bodies: a swap of two struct members scored 10 lines better and changed the layout
   another unit fills (`nv_asf_src_ext_stream.cc`). `out/wip/unpark-hp12/gsw.py` runs swaps, moves, operand flips,
   expects, launders and `int`/`long`/`unsigned` declaration types greedily with plateau steps.
+- **Score flag sweeps by structure, not raw halfwords**: a flag that fixes block structure can rename a long-lived
+  register and raise the raw count. `-fno-if-conversion` took io-media-nvidia `nv_ps_stream_pes.cc` from 113 to 85
+  register-normalised lines (`ld.py -n`) while raw rose 234 to 290 (`this` from r10 to r12), and opened the way to
+  64; hp12 had dropped it on the raw number. Rank each flag by the `-n` count and the size gap first
+  (`out/wip/unpark-hp18/fsw.py` prints raw, normalised and size delta per draft and flag).
+- **Null checks of simple parameters that stay branches**: `if (a == NULL || b == NULL)` on two register parameters
+  folds into `tst; movt; tst; movt; or`, and `while (n != NULL && rc == 0)` into the `negc` form. An original with
+  `bt.s`/`bf` per test is `if (a == NULL) rc = 1; else if (b == NULL) rc = 1; else { ... }` (libtools'
+  `StarRec_LL_*`), while the or-form is `StarRec_DynArray_Get`'s plain `||`: try both; a test through memory
+  (`*out != NULL`) never folds. A `mov rX,r3` in the `bt.s` slot of a
+  data compare, with r3 the result, is `if (n->data == data) res = n; else ...`, not `res = n` before an `!=` test.
+- **Two callee-saved locals that swap numbers in a function that is otherwise identical**: pin the one that should take
+  the lower number with `register int rc __asm__("r9") = 0;` (libtools `FUN_0001d5a4`: status r9, direction r10;
+  declaration order did not move them). A `switch` with `default:` first against last swaps which case block follows
+  the `braf` table: write the cases in the order the firmware's blocks sit (`0/1`, `3/4`, `default`).
+- **A shared `return i` tail that sits after the error returns**: when the firmware ends with `mov #-1,r0; bra epi`
+  blocks and the `mov r9,r0` of the success return behind them, the success path is a `goto done;` to a label at
+  the end of the function (libtools `uio_open_buffer` and `uio_open`), and an error block reached from two paths
+  (`uio_error = 0x840e`) is written once inside the later path with a `goto` label from the earlier one.
+- **A constant string used on several paths held in a callee-saved register from the entry**: a local
+  `const char *nm = "Buffer";` set at the top (libtools `uio_open_buffer`: r11 loaded before the first test).
+- **A loop counter that shares the register of the later scan index**: write the init loop with the same `i` the later
+  code uses (`for (i = 1; i < 64; i++)`), not a macro-local `j`.
+- **A status that doubles as a flag byte**: one `rc` initialised to the first error (`mov #2,r11` ahead of the entry
+  test) that is also stored as `*p = rc` and tested as `st != 0 || rc != 0`, with one `return rc` at the end, gives the
+  firmware's frame and register set; separate `flag`/`bad`/`st` locals add spills (libtools `StarRecSCF_SetHeaderInformation`).
+- **A `for (i = 0; i < n && rc == 0; i++)` loop where the firmware's entry test is `cmp/hi rZ,rN`** with the zero kept in
+  the status register: the `for` form folds `0 < n` into that compare, an explicit `if (n != 0)` ahead of a `do`-`while`
+  gives `tst` (libtools `FUN_00017270`). An unused fifth word in a four-word local struct reproduces a frame one word
+  larger.
+- **A retry-loop pointer set-up that the firmware recomputes each pass** (`g = &h->g` as the first statement inside
+  the `do`) with `register T *g __asm__("r10")` fixes the r9/r10 order of `h` and `g` when plain declarations give the
+  reverse (libtools `FUN_00029e30`).
+
+- **A first guard whose `mov r4,rN` sits in a later test's `bt.s` slot** (`mov.l @(16,r4),r4; tst r4,r4; ...; bt.s end; mov r4,r9`):
+  `(t = s->d) == NULL || (d = t, t->reader == NULL) || ...` reproduces the slot; the copy is a comma expression
+  inside the second test (libscp_core `FUN_000388cc`).
+- **`register T x __asm__("rN")` on a variable that lives across calls** (`ret` pinned to `r13` in a function with a
+  256-byte buffer) changes the code, not only the register: instruction count fell by 40. Pins are for
+  variables whose uses are already straight-line.
+- **Error-first nesting** (`if (rc != 0) {err} else {rest}` at every step) is not the way to get the original's inline
+  error arms ending in `bra end`: GCC moves the arms to the tail and duplicates the return epilogue into
+  some of them (libscp_core `FUN_00030b28`).
+
+
+- **Parameters and `ret` kept in a frame block at `r14+12..` that every use reloads**: the state was a local struct
+  (`struct { o; data; len; written; ret; p; } s;`), which GCC 3.4 never splits into registers; a plain-scalar draft
+  comes out 20 insns short with a smaller frame (libscp_core `FUN_00039e60`, 14 diff blocks instead of 44). Declare a
+  byte buffer ahead of the struct to get the original's buffer-first frame.
+- **A `||` chain that the original compiles as separate `bt`/`bf` branches**: GCC joins two bare compares into
+  `movt`/`movt`/`or`, but not a compare with a deref behind it, so `p == NULL || (name == NULL || *name == 0)`
+  (right-nested) gives three branches and `p == NULL || name == NULL || *name == 0` gives `movt`/`or` for the first two.
+- **`if (a == NULL) return k;` ahead of work that also ends in `return ret`**: the original's `mov #4,r10` / `mov r10,r0`
+  pair is `ret = 4;` with the work in `if (a != NULL) { ... }` and one `return ret` (libscp_core `FUN_000399ac`).
+  A `len + 1` computed before the guard is `len += x; len++;`, not `calloc(1, len + 1)`.
+- **A `static const char k[] = "..."` array at file top lands in `.rodata` in definition order, ahead of the
+  function-literal pool**: use it to fix two literals the firmware has in the opposite order to first use, and define a
+  global `const char x[]` after them when it follows them in `.rodata` (`queue_pair.c`).
+
+- **`if (ret == 0) {ok} else if (ret != 6) {err}` against `tst r0,r0; bt.s ok; cmp/eq #6; bt.s end; bra err; ok: ...;
+  err: ...`**: the firmware's order (test 0, test 6, jump to the default block placed after the ok block) is a
+  `switch (ret) { case 0: ok; break; case 6: break; default: err; break; }`; every if/else-if or nested form puts the ok
+  block straight after the test with a `bf` and the err arm behind it (libscp_core `ISCore_CheckNeedVerStr`).
+- **A function parameter in `r8` and `ret` in `r9` where plain code gives the reverse**: a parameter cannot carry the
+  pin, so `register T *cc __asm__("r8") = c;` at the top and `cc` in the body; with the locals declared in the order
+  of the firmware's zero stores (`ret` first, then the node pointers, then the `unsigned char` slots) the whole
+  prologue matches. The pin is harmless here because every use is straight-line (libscp_core `ISCore_CheckNeedVerStr`,
+  `ISCore_CheckDefVerStr`; the `__asm__ ("" : "+r" (ret))` barrier stays).
+- **A guard chain whose arms all end `ret = 1`**: GCC cross-jumps identical `ret = 1` arms into one `bra end; mov #1,rN`;
+  `||` instead gives `movt`/`or` (libscp_core `sISSpm_CheckComp`). A guard whose arms differ (each a different
+  `SendError2Router` string) keeps its own `mov #1` per arm in the `bra` slot.
+- **Loop-invariant loads the firmware hoists in a fixed order** (`mov.b @r14,r1; mov #3,r5; mov.l @(12,r14),r7;
+  extu.b r1,r6` before the loop): copy the byte and the pointer into locals inside the guard,
+  `if (n != NULL && *out != 3) { unsigned char m = maj; unsigned char *pm = pmin; do { ... } while (n != NULL && *out != 3); }`;
+  the body `if (n->major != m || *pm < n->minor) *out = 3; else n = n->next;` gives `bf.s` to the set block and
+  `cmp/hs; bt next`, where `==`/`<=` spellings give the inverted `cmp/hi` polarity.
+- **`cmp/eq r1,r6` in the firmware against `cmp/eq r6,r1` from every spelling of `m != n->major`**: reading the loaded
+  byte into its own local first, `unsigned char mj = n->major; if (m != mj || ...)`, flips the operand order; with a
+  value loaded once and compared once, `maj == num->major` is the form that matches (`num->major == maj` swaps).
+- **A frame slot the firmware reads back after every store** (`mov.l r0,@(12,r14)` ... `mov.l @(12,r14),r8` at the join):
+  a `volatile int rc` for the inlined helper's result reproduces the reload but moves the other slots (`node`, `pmin`
+  shift from 4/8 to 8/12 and `rc` takes 4): the firmware's slot order is not a declaration-order question
+  (libscp_core `ISCore_SetDefVerStr`, parked).
+- **A parameter the firmware keeps in the frame (`mov.l r4,@(4,r14)` at entry, tests load it back)**: `AliveIn **volatile pp
+  = pp0;` and `__asm__ ("" : "+m" (pp));` both reproduce the spill, but the slot lands behind the address-taken local
+  (`@0` against the firmware's `@4`); `(void)&pp;` and `*(&pp)` fold away and leave the parameter in a register.
+
+- **`mov #20,r0; mul.l r0,r4` where ours loads the constant into `r1`**: the multiplier is a pinned local,
+  `register int k __asm__("r0") = 20; return n * k + 0x2000;` (libhybrid `vgiUnk371e8`). A plain `int k = 20;`, the
+  addend in a local and the reversed sum do not move it.
+- **`dmulu.l r2,r2; sts mach,r0` read once, where ours reads `mach` twice and pads with a `nop`** (`(unsigned long
+  long)m * m >> 32` uses the highpart pattern, which stores `nop` after `sts mach` and is re-read for every use):
+  take the product through a union, `union { unsigned long long q; unsigned w[2]; } p; p.q = (unsigned long long)m
+  * m; hi = p.w[1];`, which is the DImode pattern with the dead `sts macl` removed. Then pin the three values to
+  the original's registers, `register unsigned m __asm__("r2")`, `register unsigned hi __asm__("r0")` plus
+  `__asm__ ("" : "+r" (hi));` so the copy of `hi` is not made, and the pool constant `register unsigned k
+  __asm__("r3") = 0x80000000u;` declared after `m = x << 8;` and or-ed in afterwards (`m |= k;`), or its load comes
+  before the shift (libhybrid `hgFloatSquare`).
+- **A float select inside a loop with `w = up; if (!(d > 0.0f)) w = down; y += w * d;` leaves `dst[i]`/`src[i]` r0-indexed**
+  (`mov #4,r0; fmov @(r0,r5),fr2`): the ternary `w = d > 0.0f ? up : down;` followed by `y += w * d;` lets loop.c
+  strength-reduce both arrays into post-incremented pointers with the pre-header after the `n` test (libsse
+  `smooth2`). Folding the ternary into the product (`y += (d > 0.0f ? up : down) * d`) puts a multiply in each arm;
+  reusing `w1` as the selected value (`w1 = d > 0.0f ? w1 : w2; y += w1 * d;`) gives the original's `fr` roles when
+  two weights are chosen between (`smooth4`).
+- **A loop whose counter also feeds a float conversion keeps its arrays indexed** (`mov #4,r0; fmov @(r0,r5),fr3`,
+  the biv is needed anyway); the original's `add #4,r1; add #4,r5` after the `n` test is a hand-rotated loop,
+  `i = 1; if (i < n) { q = dst + 1; p = src + 1; do { ...; d = *p++ - y; ...; *q++ = y; i++; } while (i < n); }`,
+  with the two pointer initialisations in the order the original adds them (`q` first when `add #4,r1` is first).
+  A smoother that stores `dst[0] = y` before the test has the load in the `bt.s` slot; one without that store
+  (`smooth3`, `smooth4`) does not.
+- **`*q++ = v` copies `q` into a scratch register for the store and bumps it early** (`mov r2,r1; add #4,r2; ...
+  fmov fr1,@r1`): `*q = v;` at the end of the body with `p += 2; q++;` after it stores through `q` itself and puts
+  the `add #4,r2` in the back-branch slot (libsse `0x27620`, first loop).
+- **A load the original hoists above a store of the same `int` type** (`mov.l @(8,r9),r6` before `mov.l r1,@(12,r11)`,
+  ours after it): declare the stored struct's fields `long` (`St { long f0, f4, f8, f12; ... }`); stores of another
+  type no longer conflict, so sched2 may take the whole run of loads first (libsse `limits_create`, 840 B, after
+  `unsigned` and a `long` on the loaded side only moved one load).
+- **Two zeros in callee-saved registers whose stores share the first one**: the zero stored to frame slots (`n1 = 0;
+  n2 = 0;`) is the register of whichever zero variable is declared before them, so `St *s = 0; Lim *o = 0; int n1 =
+  0; int n2 = 0;` gives `o`'s register to the slot stores, `Lim *o` first gives it to `s` (`limits_create`).
+- **A `p[0] = ret;` store the original issues after the float-mode switch** (`lds.l @r1+,fpscr` first, then `mov.l
+  @(16,r11),r1; mov.l r7,@r1`): compute the float product the loop needs first, `float k = n1 * 0.05f; p = s->f16;
+  p[0] = ret; for (...) p[i] = (int)(i * k + 0.5f);` (`limits_create`).
+- **`mov r4,r1; add r1,r1; mov r1,r3; shlr16 r3` (a temporary for `x + x` copied before the in-place shifts)**:
+  the sum has to stay live after the shift; `unsigned t = x + x; int e = (int)(t >> 24) - 126; __asm__ ("" : :
+  "r" (t));` produces the copy (libhybrid `0x4306c`, not matched: the other registers differ).
+- **The compare script's tail past the first literal pool is not code**: a diff hunk that starts with `mov rX,r1 /
+  .word X` and continues with `stc`/`sts` lines is the pool decoded as instructions, but an earlier hunk with real
+  instructions can sit just before it. Run `make <name> <name>-verify` before calling a draft matched.
+- **`mov.l addr,r0` after `mov r0,r4` but ours loads `mov.l cmd,r5` first** (tail command family of `libhybrid`,
+  `-Os -fdelayed-branch`): reload puts the call address pseudo right before the call (it cannot take `r0`
+  while the argument value lives there), after `r4`..`r7` were set, and sched2 then moves the `r5` constant above
+  it. A pinned `r5`, a function pointer local, a laundered address, `-fno-schedule-insns` and the argument in a
+  local did not change the order.
+
+- **A spilled parameter the firmware tests straight from its argument register (`tst r5,r5` where ours reloads `mov.l
+  @(4,r14),r0; tst r0,r0`)**: the first test is on a pinned copy, `register void *t __asm__("r5") = buf;` and `else if
+  (t == 0)`, with every later use on `buf`; the entry spill store stays and the test reads r5 (libtools
+  `StarRec_BStrWriteInt32Array`).
+- **A failure block (`rc = 12; bra end`) laid out between the test and the success body**: write the failure as the
+  `then` arm, `if (IoWrite(...) != 0 || got != n << 2) rc = 12; else if (h->base != 0) {...}`; the `&&` form with
+  `else rc = 12` puts it last. A trailing `if (endian != h->endian && p != 0) free(p);` that gives `negc` is the nested
+  `if (endian != h->endian) { if (p != 0) free(p); }` in the original.
+- **Two spilled locals whose frame slots come out swapped (`sz` at 20 and the loop counter at 24 in the firmware)**:
+  spill slots follow pseudo creation order, so a counter declared at function scope takes the lower slot; declare it
+  in the inner block after the other local (`unsigned int i;` right before its first use there), and keep it
+  non-`volatile` (the firmware loads, increments and stores it once per pass). A pinned loop pointer's zero
+  (`register int off __asm__("r10")`) is set after the entry test when written `i = 0; if ((i < n) & (rc == 0)) { off =
+  0; do { ... } while ((i < n) & (rc == 0)); }`; in a `for` header it is hoisted above the compare (libtools
+  `FUN_00017270`).
+- **A byte the firmware loads twice in one loop (`mov.b @r0,r1; tst r1,r1; bt out; mov.b @r0,r0; cmp/eq #1,r0`) where
+  cse shares one load**: read the second use through `*(volatile signed char *)&e->state`; a `char` field that is
+  read once before the loop with `extu.b` is `unsigned char st = e->state;`. A mod step `idx = (idx + step) % n`
+  with `mov r9,r7; add r11,r7 ... mov r7,r4; mov r3,r5; mov r7,r9` before the `jsr` is a pinned dividend and
+  bound, `register unsigned t __asm__("r7") = idx + step; register unsigned n __asm__("r3") = h->n; idx = t; idx -=
+  t / n * n;` with `idx` pinned too (libtools `FUN_00016fdc`).
+
+- **`mov r8,r4` of a second call placed after the `fmov frN,fr5` argument move, ours before it**: declare the callee with
+  the parameters in the other order, `int f(float v, int frac)`; the registers stay the same but the argument moves
+  come out in the original's order (`vgiVec3Make`, `0x38a24`).
+
+- **`rc & ((rc == 5) - 1)` after `rc == 0 || rc == 5` as `tst r0,r0; movt r1; cmp/eq #5,r0; movt r2; or r2,r1; tst r1,r1;
+  bt.s; add #-1,r2; and r2,r10`**: the compare result is one value shared by the test and the mask. Write
+  `z = rc == 0; e = rc == 5; if (z | e) rc = rc & (e - 1);` with `register int e __asm__("r2"); register int z
+  __asm__("r1");` (without the pins combine duplicates `e` into the `add #-1` as a second `movt`; an `__asm__("" :
+  "+r"(e))` barrier stops that too but moves the `mov r0,r10` out of the `bt.s` slot). Tail fields the firmware
+  reloads (`mov.l @(28,r8),r1` before each store and each argument) are plain `h->b->w20 = save;` with no `b` local,
+  except one `IoBuf *b = h->b` shared by the `save = b->w20` load and the first `memcpy` argument (libtools `io_bom_detect`).
+
+
+- **Register copies of two parameters swapped (`mov r5,r8; mov r4,r9` against `mov r4,r8; mov r5,r9`)**: an empty `asm volatile("" :: "r"(a))` after the last use of the first parameter keeps its pseudo live to the end and gives the original order (MMI3GApplication `FUN_08062c44`). Try it per parameter and at the function start as well.
+
+- **Call-target register order** is fixed with `register T x __asm__("rN")`; `int k = offset` locals force
+  `@(r0,rN)` addressing; a void versus int callee return decides `jsr @r0` against `jsr @r1`.
+- **Spurious `extu.b` in `||` conditions** disappears when the file is compiled as C instead of C++ (bool typing).
+- **Array-delete loops** come from `delete[]` on a class whose element destructor has an empty body.

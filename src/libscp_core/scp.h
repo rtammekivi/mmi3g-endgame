@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include "pal.h"
 
+int StarRec_PAL_strcmp(const char *a, const char *b);
+
 void *MemMgr_Init(int size, int count);
 void MemMgr_Shutdown(void *mem);
 void *MemMgr_Malloc(void *mem, unsigned int size, void **ref);
@@ -42,10 +44,10 @@ typedef struct GCFRouterData {
     GCFRouterNode *defChannel;
     void *table;
     MsgQueue *queue;
-    int a34;
-    int a38;
-    int a3c;
-    int a40;
+    unsigned int modeIn;
+    unsigned int modeOut;
+    void *monitorCb;
+    void *monitorArg;
 } GCFRouterData;
 
 typedef struct GCFRouterIf {

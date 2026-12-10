@@ -132,8 +132,8 @@ int vgiBackendRelease(VGIContext *ctx, VGIImageRef *img);
 int vgiBackendQuery(VGIContext *ctx, VGIObject *h, VGIConfig *c);
 int vgiBackendIsBusy(VGIContext *ctx, VGIObject *h);
 int vgiBackendMaxSize(void);
-extern void vgiBackendUnk27328(void) __asm__("FUN_00027328");
-extern void vgiBackendUnk273cc(void) __asm__("FUN_000273cc");
+extern void vgiBackendApiFinish(void);
+extern void vgiBackendApiFlush(void);
 
 void vgiBackendInit(VGIBackend *b)
 {
@@ -150,8 +150,8 @@ void vgiBackendInit(VGIBackend *b)
     b->fn[10] = (void *)vgiBackendQuery;
     b->fn[11] = (void *)vgiBackendIsBusy;
     b->fn[12] = (void *)vgiBackendMaxSize;
-    b->fn[14] = (void *)vgiBackendUnk27328;
-    b->fn[15] = (void *)vgiBackendUnk273cc;
+    b->fn[14] = (void *)vgiBackendApiFinish;
+    b->fn[15] = (void *)vgiBackendApiFlush;
     b->fn[13] = (void *)vgiBackendNop;
 }
 
@@ -175,7 +175,7 @@ int vgiBackendFinish(VGIContext *ctx)
     if (!vgiApiTryLock(1, 1))
         return 0;
     vgiContextFinish(ctx);
-    vgiUnk38164(ctx->unk368);
+    vgiPendingFlush(ctx->unk368);
     vgiApiUnlock(1, 1);
     return 1;
 }

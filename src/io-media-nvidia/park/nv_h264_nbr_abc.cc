@@ -157,6 +157,8 @@ void nc_nbr_abc(nc_ctx *c, int x, int y, int part, int *oma, int *oba, int *osa,
     }
 
     int xn = a + w;
+    __asm__ ("" : "+r" (xn));
+    __asm__ ("" : "+r" (xn));
     int yn = b - 1;
     if (yn <= 0) {
         if (xn < 16) {
@@ -218,6 +220,8 @@ void nc_nbr_abc(nc_ctx *c, int x, int y, int part, int *oma, int *oba, int *osa,
                         ym = yn & 15;
                     } else {
                         int l = c->s.cur->topl;
+                        __asm__ ("" : "+r" (l));
+                        __asm__ ("" : "+r" (l));
                         if (l >= 0 && c->s.mbs[l].field) {
                             mc = l;
                             ym = yn & 15;
@@ -243,10 +247,12 @@ void nc_nbr_abc(nc_ctx *c, int x, int y, int part, int *oma, int *oba, int *osa,
             } else {
                 xn &= 15;
                 mc = c->s.cur->topl;
+                __asm__ ("" : "+r" (mc));
                 ym = yn & 15;
             }
         } else if (c->mbaff) {
             int l = c->s.cur->left;
+            __asm__ ("" : "+r" (l));
             if (l >= 0) {
                 mc = l;
                 if (c->s.cur->field) {

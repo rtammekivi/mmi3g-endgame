@@ -1279,6 +1279,7 @@
 080bd0e0 src/PSSBSSProcess/_dss_io_open.c
 080bd198 src/PSSBSSProcess/_dss_io_close.c
 080bd1a8 src/PSSBSSProcess/_dss_io_write.c
+080bd3e8 src/PSSBSSProcess/DataAccess_GetPhonebookInfo.c
 080bd518 src/PSSBSSProcess/DataAccess_GcfAppend_PbTypeList.c
 080bd738 src/PSSBSSProcess/sDataAccess_CheckPhonebookType.c
 080bd8c8 src/PSSBSSProcess/DA_vcExport_Type_TERMINATE.c
@@ -4823,6 +4824,7 @@
 081db3a8 src/PSSBSSProcess/avrcpdev_open.c
 081db4a8 src/PSSBSSProcess/avrcpdev_close.c
 081db52c src/PSSBSSProcess/avrcp_findAddr.c
+081db620 src/PSSBSSProcess/avrcpdev_write.c
 081dc6e8 src/PSSBSSProcess/avrcp_connDeinit.c
 081dc7d4 src/PSSBSSProcess/avrcp_tgDeinit.c
 081dc860 src/PSSBSSProcess/avrcp_ctDeinit.c
@@ -6108,6 +6110,7 @@
 08231168 src/PSSBSSProcess/obex_authResponse.c
 082312fc src/PSSBSSProcess/obex_authChallenge.c .rodata=0839c1a8
 082316e4 src/PSSBSSProcess/MD5Init.c
+08231760 src/PSSBSSProcess/MD5Transform.c
 08231f8c src/PSSBSSProcess/MD5Update.c
 08232154 src/PSSBSSProcess/btpool_clear.c
 08232700 src/PSSBSSProcess/io-char/tx_inject.c

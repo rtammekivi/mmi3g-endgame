@@ -53,33 +53,33 @@ typedef VGHandle VGPaint;
 #define VG_STROKE_PATH 1
 #define VG_FILL_PATH 2
 
-extern int vgGetError(void) __asm__("FUN_00027480");
-extern void vgSetf(int type, float value) __asm__("FUN_000274cc");
-extern void vgSeti(int type, int value) __asm__("FUN_00027560");
-extern void vgSetiv(int type, int count, const int *values) __asm__("FUN_000275f4");
-extern void vgSetfv(int type, int count, const float *values) __asm__("FUN_000276a0");
-extern float vgGetf(int type) __asm__("FUN_0002774c");
-extern int vgGeti(int type) __asm__("FUN_000277f4");
-extern void vgGetiv(int type, int count, int *values) __asm__("FUN_00027890");
-extern void vgGetfv(int type, int count, float *values) __asm__("FUN_00027930");
-extern int vgGetVectorSize(int type) __asm__("FUN_000279d0");
-extern int vgGetParameteri(VGHandle object, int type) __asm__("FUN_00027b98");
-extern void vgGetParameterfv(VGHandle object, int type, int count, float *values) __asm__("FUN_00027c5c");
-extern void vgSetParameteri(VGHandle object, int type, int value) __asm__("FUN_00027d14");
-extern void vgSetParameterfv(VGHandle object, int type, int count, const float *values) __asm__("FUN_00027d90");
+extern int vgGetError(void);
+extern void vgSetf(int type, float value);
+extern void vgSeti(int type, int value);
+extern void vgSetiv(int type, int count, const int *values);
+extern void vgSetfv(int type, int count, const float *values);
+extern float vgGetf(int type);
+extern int vgGeti(int type);
+extern void vgGetiv(int type, int count, int *values);
+extern void vgGetfv(int type, int count, float *values);
+extern int vgGetVectorSize(int type);
+extern int vgGetParameteri(VGHandle object, int type);
+extern void vgGetParameterfv(VGHandle object, int type, int count, float *values);
+extern void vgSetParameteri(VGHandle object, int type, int value);
+extern void vgSetParameterfv(VGHandle object, int type, int count, const float *values);
 extern int vgGetParameterVectorSize(VGHandle object, int type) __asm__("FUN_00027e10");
-extern void vgLoadIdentity(void) __asm__("FUN_00027f84");
-extern void vgLoadMatrix(const float *m) __asm__("FUN_00028000");
+extern void vgLoadIdentity(void);
+extern void vgLoadMatrix(const float *m);
 extern void vgMultMatrix(const float *m) __asm__("FUN_000281b8");
 extern void vgClear(int x, int y, int width, int height) __asm__("FUN_00028390");
 extern VGPath vgCreatePath(int format, int datatype, float scale, float bias, int segments, int coords,
     int caps) __asm__("FUN_00028618");
-extern void vgDestroyPath(VGPath path) __asm__("FUN_00028830");
+extern void vgDestroyPath(VGPath path);
 extern void vgAppendPathData(VGPath path, int n, const unsigned char *segments, const void *data)
     __asm__("FUN_00028964");
 extern void vgModifyPathCoords(VGPath path, int start, int n, const void *data) __asm__("FUN_00028b38");
-extern void vgClearPath(VGPath path, int caps) __asm__("FUN_0002878c");
-extern void vgRemovePathCapabilities(VGPath path, int caps) __asm__("FUN_000288c4");
+extern void vgClearPath(VGPath path, int caps);
+extern void vgRemovePathCapabilities(VGPath path, int caps);
 extern float vgPathLength(VGPath path, int start, int n) __asm__("FUN_000295a8");
 extern void vgPointAlongPath(VGPath path, int start, int n, float distance, float *x, float *y, float *tx, float *ty)
     __asm__("FUN_00029704");
@@ -91,7 +91,7 @@ extern void vgSetPaint(VGPaint paint, int modes) __asm__("FUN_00029c64");
 extern VGPaint vgGetPaint(int mode) __asm__("FUN_00029d80");
 extern void vgSetColor(VGPaint paint, unsigned rgba) __asm__("FUN_00029df4");
 extern unsigned vgGetColor(VGPaint paint) __asm__("FUN_00029f1c");
-extern int vguLine(VGPath path, float x0, float y0, float x1, float y1) __asm__("FUN_0003e178");
+extern int vguLine(VGPath path, float x0, float y0, float x1, float y1);
 extern int vguPolygon(VGPath path, const float *points, int count, int closed) __asm__("FUN_0003e220");
 extern int vguRect(VGPath path, float x, float y, float width, float height) __asm__("FUN_0003e334");
 extern int vguRoundRect(VGPath path, float x, float y, float width, float height, float arcWidth, float arcHeight)

@@ -44,7 +44,7 @@ struct CNvTransportPacket {
     const unsigned char *payload;
 };
 
-int CNvTransportPacket::Parse(const unsigned char * const buf, unsigned n)
+int CNvTransportPacket::Parse(const unsigned char *buf, unsigned n)
 {
     clear();
     CNvBitReader br(buf, n);
@@ -75,6 +75,8 @@ int CNvTransportPacket::Parse(const unsigned char * const buf, unsigned n)
         len = 184;
         if (afc == 2 || afc == 3) {
             af_len = br.Read(8);
+            __asm__ ("" : "+r" (af_len));
+            __asm__ ("" : "+r" (af_len));
             if (af_len != 0) {
                 discontinuity = br.Read(1);
                 random_access = br.Read(1);

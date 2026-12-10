@@ -188,15 +188,15 @@ int vgiQueueFind(VGIQueue *q, void *h, int kind)
     }
 }
 
-int vgiQueueRemove(VGIQueue *q, void *h, int kind)
+int vgiQueueAdd(VGIQueue *q, void *h, int kind)
 {
     switch (kind) {
     case 0:
-        return vgiTableRemove(q->tables[0], h);
+        return vgiTableAdd(q->tables[0], h);
     case 1:
-        return vgiTableRemove(q->tables[1], h);
+        return vgiTableAdd(q->tables[1], h);
     default:
-        return vgiTableRemove(q->tables[2], h);
+        return vgiTableAdd(q->tables[2], h);
     }
 }
 
@@ -208,17 +208,17 @@ static __inline__ void *vgiQueueTable(VGIQueue *q, int i)
     return *(void **)((char *)r + o);
 }
 
-int vgiQueueAdd(VGIQueue *q, void *h, int kind)
+int vgiQueueRemove(VGIQueue *q, void *h, int kind)
 {
     register int k __asm__("r6") = kind;
 
     switch (k) {
     case 0:
-        return vgiTableAdd(vgiQueueTable(q, 0), h);
+        return vgiTableRemove(vgiQueueTable(q, 0), h, k);
     case 1:
-        return vgiTableAdd(vgiQueueTable(q, 1), h);
+        return vgiTableRemove(vgiQueueTable(q, 1), h, k);
     default:
-        return vgiTableAdd(vgiQueueTable(q, 2), h);
+        return vgiTableRemove(vgiQueueTable(q, 2), h, k);
     }
 }
 

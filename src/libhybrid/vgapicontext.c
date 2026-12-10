@@ -7,7 +7,7 @@ void vgiContextDestroy(VGIContext *ctx)
     vgiImageRelease(ctx->image, 2);
     if (--ctx->handles->unk0 == 0)
         vgiQueueDestroy(ctx->handles);
-    vgiUnk38054(ctx->unk368);
+    vgiPathDataDestroy(ctx->unk368);
     vgiFreeTagged2(0xbabe07ca, ctx->unk4ac);
     vgiUnk40ec4(ctx->unk36c);
     vgiPathCacheDestroy(&ctx->pathCache);
@@ -159,17 +159,17 @@ int vgiIsPaint(VGIContext *ctx, VGPaint h)
 
 void vgiReleaseImage(VGIContext *ctx, VGHandle h)
 {
-    vgiQueueAdd(ctx->handles, h, 0);
+    vgiQueueRemove(ctx->handles, h, 0);
 }
 
 void vgiReleasePath(VGIContext *ctx, VGPath h)
 {
-    vgiQueueAdd(ctx->handles, h, 1);
+    vgiQueueRemove(ctx->handles, h, 1);
 }
 
 void vgiReleasePaint(VGIContext *ctx, VGPaint h)
 {
-    vgiQueueAdd(ctx->handles, h, 2);
+    vgiQueueRemove(ctx->handles, h, 2);
 }
 
 void vgiClearPaints(VGIContext *ctx, int modes)
@@ -236,17 +236,17 @@ void vgiPaintChanged(VGIContext *ctx, VGIPaint *p)
 
 VGHandle vgiRegisterImage(VGIContext *ctx, void *p)
 {
-    return (VGHandle)vgiQueueRemove(ctx->handles, p, 0);
+    return (VGHandle)vgiQueueAdd(ctx->handles, p, 0);
 }
 
 VGPath vgiRegisterPath(VGIContext *ctx, void *p)
 {
-    return (VGPath)vgiQueueRemove(ctx->handles, p, 1);
+    return (VGPath)vgiQueueAdd(ctx->handles, p, 1);
 }
 
 VGPaint vgiRegisterPaint(VGIContext *ctx, void *p)
 {
-    return (VGPaint)vgiQueueRemove(ctx->handles, p, 2);
+    return (VGPaint)vgiQueueAdd(ctx->handles, p, 2);
 }
 
 void vgiSetFillPaint(VGIContext *ctx, VGPaint paint)

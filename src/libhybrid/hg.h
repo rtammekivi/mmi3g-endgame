@@ -37,8 +37,8 @@ typedef union HGFloat {
     float f;
 } HGFloat;
 
-extern int hgSin(int x) __asm__("FUN_00042b24");
-extern int hgCos(int x) __asm__("FUN_00042b7c");
+extern int hgSin(int x);
+extern int hgCos(int x);
 
 float hgByteToFloat(int b);
 

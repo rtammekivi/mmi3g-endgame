@@ -54,6 +54,25 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `add #-N,r15`/`add #N,r15` pair is a call's argument push and pop. Calls get as many arguments as were set since
   the last call (the `min` variant: `new` plus constructor factories), and a call through `r0` returns `int`.
 - Rerun a lifter on the pruned tree with the leaf directory as output; it adds only functions that match.
+- Code with unfilled delay slots (`nop` after every `rts`/`jsr`/`jmp`, epilogue `mov.l @r15+,r14; rts; nop`) is the
+  same compiler with `-fno-delayed-branch`; most of 0x8a30000-0x8cb0000 is built that way. `liftstraight.py` and
+  `liftgoto.py` take `--nodelay` for it (outputs in `leaf/nd/`, run with `leaf/nd` as the output directory).
+- `--c=FLAGS --gcc V` makes both lifters write C (`.c`, temporaries declared at the top, `-w`) compiled with the
+  compiler of `--cc` and exactly those flags (`--c=-Os`, the `=` keeps argparse from reading it as an option);
+  `--range lo-hi` limits the candidates. Output sits in `leaf/ns2/` (`<family>_<kind>.c`, family `s`/`g` for the
+  straight/goto lifter, then `33`/`34`/`295`, `n` or `d` for no-delay or delayed code).
+  - The HMI flags carry `-fno-strict-aliasing`: a second family is `-Os` with the default strict aliasing (GCC 3.4
+    and 3.3, delayed and no-delay code; `-fno-crossjumping` makes no difference). GCC 3.3.5 `-Os` (also with
+    `-fno-delayed-branch`) matches code 3.4 does not, in the same address ranges.
+  - After this pass the remaining straight candidates (5.8k) and goto candidates (40k) match under none of these
+    families; the goto misses are mostly register-allocation differences in long bodies (the lift fixes registers by
+    name), not flags.
+  - GCC 2.95.3 `-O2 -fno-delayed-branch` (32-byte aligned, pool load ahead of the pushes) gives the three
+    `0x805e900-0x805e940` forwarders; `splitfuncs.py` reads its `.FUN_xxxxxxxx` sections. `-O1`/`-Os` match none.
+  - No flag set of 3.3/3.4/2.95 (`-O0`-`-O3`, sched flags, `-fomit-frame-pointer`) gives the no-delay functions
+    that hoist their first load above `mov.l r14,@-r15` (`mov.l @r5,r1; mov.l r14,@-r15; sts.l pr,@-r15`, 0x8b0652c),
+    the `@(0,rN)` loads (`0x5N?0`, where `*(int *)p` gives `@rN`), or the delayed forwarders with
+    `sts.l pr; add #-4,r15; jsr @r1; <load>; add #4,r15` (0x80b34c8, 0x80b3dec).
 
 ## Classes
 
@@ -1477,3 +1496,41 @@ Parked:
 - Matched (107): `f30` (24 assert forwarders), `fam2_a` and `fam2_v` (5), new templates `fam13_b` (11 view constructors; the sub-object pointer `register void (*sp)(char *) __asm__("r8") = s; __asm__("" : "+r"(sp));` fixes the r8/r9 order), `fam13_c` (4 factories, `mov.w` size), `fam13_f` (4 `r = 0; if (t(self + A)) { p = self + B; if (!c(p, k)) { s(p, k); r = 1; } } return r;`), `fam13_g` (3 trace + `x > y ? x - y : 0` + vcall at `self + 0x16c`); hand: byte-buffer methods (`*a > *b ? -1 : *a < *b` comparators for u8/u16/u64 with a dummy first parameter, `put16`, `append`, `get16`), `if (s != d) { ...; sub(d + 4, s + 4); } return d;` copy assigns (`int *` with `*s++` for the post-increment form), equality `int r = 1; if (a != b) { r = a->h == b->h; if (r) r = a->i == b->i; }`, message senders `m = mk(self, N); q = m + 56; q[..] = ..; send(self, m)` (`fam13_h13/h14`, the non-tail ones need `-fno-optimize-sibling-calls`; an 8-byte payload is a struct copy), `jsr @r0` callee declared `int`, forwarders.
 - Parked (near-misses, not in cobjects): vptr-pair destructors `087592b8 0875946c 0875a400` and their deleting twins `087592f4 087594a8 0875a43c`, `08755b5c 0875964c 08755bac 0875969c 0874d5fc 0875f844` (the second store is `mov.w k,r0; mov.l r1,@(r0,r4)` with k hoisted above the first store: a pinned `register int k __asm__("r0")`, struct casts and store swaps all schedule the `mov.w` later), `087004c0` (get32: loads/`extu.b` interleave differently for four spellings), `0870025c` (`fmov fr5,@r14` argument), `08707966` (`d->c = s->c` byte copy: the firmware keeps `mov r5,r1; add #8,r1` while ours advances r5), `08704bd4` (`mov.l @r5+,r1` post-increment pair), `08741520` (deleting destructor: the two sub-calls load their address before the vptr), `0873cac8` (two byte stores from `a >> 8`), `08736698 087253a0 08730794` (inlined member constructors with `add #1,r1` chains), `0870fdd0 087106bc 087108dc 08710b4c` (`self + 0x63c` is added twice with two `mov.w`: a pinned `r1` constant gets the structure right but the `bf.s` delay slot and the early `r0` load differ), message senders with a stack argument `08719684 0871984c 08719898 08719d58 08719c9c 08719cf8 0871a164 08719760` (firmware has b,c,a,self in r9,r10,r11,r12 and the `a` store directly after the call; all store orders tried), guarded constant tables `08705ae8 08706a0c 08712734 08732160 0871df44 087211b8 087082b4` (match but the guard pointer is `r4` in the firmware and `r2` in ours; pinning r4 changes the delay slot), `08739e6c 08739ecc` (trace in a 12/0x218-byte frame: the `mov #0,r0` sits before the frame teardown), the 14-member `08768a7c` family (already parked as the `08705c38` shape), `08705250 087052d4` (vptr-pair destructor with three bases, not tried).
 - Untried left in 0x8700000-0x8770000: about 500 functions (about 130 of 14-45 instructions, mostly one-off shapes with `CHBTrace` and `FUN_08c59114` bases; the rest 45-700 instructions: view constructors of 93-120 instructions such as `087545e8 0874dcd8`, 253-373 instruction handlers `08753a24 08741104 0873b878`); 22 zero-instruction data entries are not functions.
+- Third lifter pass (`leaf/ns3/`): GCC 3.3/3.4 `-O2`, `-fno-rerun-cse-after-loop` and 3.3 `-fno-strict-aliasing` straight lifts match nothing new; the 63 new matches are no-delay and the `liftstraight.py` pad-tolerant compare (a function ending in a 2-byte-aligned literal pool). Goto lifts of the same families ran to the 3.3/3.4 `-O2` miss lists only. Near misses (store order swapped: `0807d9d4`, `08e7f11c`; `08d340b0` wants `@(0,rN)`) not matched by any flag set tried.
+
+
+- Hand-matched leaf near misses (`leaf/hand/`, 931 functions): the lifters spell memory as `*(int *)(a + K)`; the same body with a struct pointer (`struct { char p[K]; int fK; } *a`, globals as `extern S g __asm__("d_...")`) fixes register and schedule differences of one to three halfwords. A trailing literal pad of four zero bytes after a short leaf is only alignment (`same()` ignored it for one halfword). `asm volatile("" :: "r"(x))` after a call keeps a parameter live in its callee-saved register (`FUN_08062c44`: `B(a,b,c,d); a->f16 = b; asm(..a..)` swaps the r8/r9 copies). Left: about 440 candidates within three halfwords, mostly `mov.l @r4,r0` against `r1` call-address choices (`int` against `void` callee), `r14` push order before a first load, and `mov #0` constant hoisting in zero-store runs.
+
+
+## Hand2
+
+- Matched (about 480, `leaf/hand2/h2_a`..`h2_x`): clusters of near-miss functions from the high range grouped by normalized lift text, one hand-written C template per cluster, bulk-checked.
+- Parked: families whose only difference is `bt` against `bt.s` delay-slot filling (reorg liveness at the branch target); the 70-halfword `FUN_09213614`/`FUN_090001a0` family (two-arg `FUN_0809e120` and three-arg `FUN_0809b69c` calls through r8/r9 with frame pointer) was not written.
+- Overlap: functions may also be defined by the ns3 and hand branches; drop duplicates at merge.
+
+## GCF API clients (`gcf/`, `bt/CSGTelephonyDevice*.cc`)
+
+- The PSS clients (`CSGTelDev*Api`, `CSGBluetoothApi`) derive from `CGcfApiBase` (0x8f71b3c-0x8f73b94, vtable
+  0x9931fcc) and share one `CGScpApi` (0x8f70834-0x8f70d9c) per container; `CSGTelephonyDevice` (0x849dde4-0x849e300)
+  holds the SCP connection to `/dev/scp_pss` and the seven TelDev clients, created by the `TelDeviceThread` factories
+  0x804f534/0x804f5a8. `CGcfMessage` (0x8f71128-0x8f71b20) wraps a `GCFStruct` for every `HandleEvnt_*`/`Call_*`.
+  `CGScpApi` is GCC 3.3 for its two pointer-to-member loops (`gcf/CGScpApiDispatch.cc`) and 3.4 otherwise: 3.4 folds
+  the member pointer's virtual bit test into `xor #1; and #1` where the firmware has `and #1; tst; bt.s`.
+- Shapes: `int a = p == 0; int b = q == 0; if (a | b) goto bad; if (r == 0) { bad: return 0; }` gives `movt/movt/or/tst`
+  with the third test after it; `int failed = !f() || !g(tmp) || !h(); if (failed)` keeps an `int` flag where the `||`
+  inside the `if` makes a `bool` with `extu.b`. A temporary in an `if` condition holds its stack slot through the whole
+  statement (`if ((failed = CHBString(x) == m_name || ...)) ... else switch`); as a separate statement it is freed and
+  the next block-local is carved from it. `((n + 1) << 1) + strlen(s)` keeps the add before the shift (`* 2` folds into
+  `n * 2 + 2`). Two `new`s through one address register are the global `operator new` with `-fcheck-new`, not class
+  `operator new`s. Raw `.rodata` words with no label (member-pointer constants 0x9932078, 0x9931fc8) can be named
+  `d_...`: linkasm labels what the C objects need.
+- Parked: `08f735c8` (`executeCall`, 4 halfwords: the `switch (m_state)` index sits in r6 in the firmware, r2 in ours;
+  tried a local, a condition declaration, `unsigned`, a pointer, the inverted `if` and a `bool` flag), `08f73b20`
+  (`CGcfApiCallback::invoke`: 3.4 gives the `xor` test, 3.3 adds the delta before the `jsr`), `0849e08c`
+  (`CSGTelephonyDevice` constructor, 11 halfwords: the firmware calls the name getter 0x804d424 before computing
+  `&m_name`), `0849dde4 0849deb4` (its D1/D0, 4 halfwords: the reader-thread table store has the table in r0 and the
+  index in r2, ours the other way round; pointer, reversed and `unsigned` indexes tried).
+- The handler and pending-call maps are `CHBSortedList` instances (`gcf/CGcfMaps.cc`, the template of
+  `bt/CBTSortedList.cc`). Untried: their list destructors, element assigns and `remove` (`08f71edc 08f71f74 08f72b20
+  08f730ec 08f7312c`), `Ctemicscpapi` (0x89eab48-0x89ec7e0, the SAC
+  transport: reader thread, `executeSSSCall`, `executeSACReading`), the `CSGTelDevVCardApi` trace initializer `084a0604`.

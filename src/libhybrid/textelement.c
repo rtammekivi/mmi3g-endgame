@@ -11,10 +11,10 @@ typedef struct HWGTextElement {
     HWGFont *font;
 } HWGTextElement;
 
-extern int hgFontKerning(void *face, short a, short b, float *kx, float *ky) __asm__("FUN_00007124");
+extern int hgFontKerning(void *face, short a, short b, float *kx, float *ky);
 extern int hgFrac(int x) __asm__("FUN_00042f20") __attribute__((const));
 extern int hgFloor(int x) __asm__("FUN_0004306c") __attribute__((const));
-extern int hgFloatToInt(int x) __asm__("FUN_00042440");
+extern int hgFloatToInt(int x);
 extern int hgObjectReplace(void *owner, void *old, void *obj);
 extern int hgjArrayLength(HGJArray *a);
 extern jshort *hgjArrayShorts(HGJArray *a, int i, int n);

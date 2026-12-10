@@ -1,14 +1,14 @@
 #include <string.h>
 #include "hwg.h"
 
-extern void *hgFontOpen(void *impl, const jchar *name, int n, int style) __asm__("FUN_00006ec4");
-extern const jchar *hgFontFamilyName(void *face, int *len) __asm__("FUN_00006f30");
-extern int hgFontStyle(void *face) __asm__("FUN_00006f42");
-extern void hgFontGetMetrics(void *face, int *m) __asm__("FUN_00006fc0");
+extern void *hgFontOpen(void *impl, const jchar *name, int n, int style);
+extern const jchar *hgFontFamilyName(void *face, int *len);
+extern int hgFontStyle(void *face);
+extern void hgFontGetMetrics(void *face, int *m);
 extern void hgFontGetMaxGlyph(void *face, int *w, int *h) __asm__("FUN_0000709c");
-extern int hgFontKerning(void *face, short a, short b, float *k, int flags) __asm__("FUN_00007124");
+extern int hgFontKerning(void *face, short a, short b, float *kx, float *ky);
 extern int hgFloor(int x) __asm__("FUN_0004306c");
-extern int hgFloatToInt(int x) __asm__("FUN_00042440");
+extern int hgFloatToInt(int x);
 extern int hgjArrayLength(HGJArray *a);
 extern jshort *hgjArrayShorts(HGJArray *a, int i, int n);
 extern jshort *hgjArrayShortsRW(HGJArray *a, int i, int n);

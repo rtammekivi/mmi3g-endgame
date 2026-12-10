@@ -44,8 +44,8 @@ struct HWGPlatform {
 
 extern void hgLogInfo(int level, const char *msg);
 extern int hgObjectLink(void *a, void *b) __asm__("hgRefAdd");
-extern void *hgFontManagerCreate(void *ctx, int n, HWGPathList *paths) __asm__("FUN_00006dd4");
-extern void hgFontManagerDestroy(void *m) __asm__("FUN_00006e54");
+extern void *hgFontManagerCreate(void *ctx, int n, HWGPathList *paths);
+extern void hgFontManagerDestroy(void *m);
 extern void *hgfCreate(void *ctx);
 extern void hgfDestroy(void *p);
 extern int hgfGetError(void *p);

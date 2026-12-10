@@ -40,16 +40,20 @@ mkdir -p objs
 gcc=$GCC_3_3_QNX/gcc
 for name in "${objects[@]}"; do
     case $name in @*) continue ;; esac
+    flags=$(awk -v n="$name" '$1=="cflags" && $2==n {$1=$2=""; print}' "$root/layout/libhybrid.link")
+    flags=${flags:--fPIC}
     "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" -I"$root/src/libsysutil/include" \
         -D__LANGUAGE_C -D_LANGUAGE_C -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ \
-        -D__sh__ -D__LITTLEENDIAN__ -O -fno-delayed-branch -fno-merge-constants -fno-zero-initialized-in-bss -fPIC -ffunction-sections -fno-ident -I"$src" -S -o objs/$name.s "$src/$name.c"
+        -D__sh__ -D__LITTLEENDIAN__ -O -fno-delayed-branch -fno-merge-constants -fno-zero-initialized-in-bss $flags -ffunction-sections -fno-ident -I"$src" -S -o objs/$name.s "$src/$name.c"
     "${as[@]}" -o objs/$name.o objs/$name.s
 done
 
 python3 -I "$root/tools/linkso.py" --objects objs "$image" "$root/layout/libhybrid.link" units
 sed -i -e '/^\t\.section \.ident$/,+1d' -e '/^\t\.section \.comment$/,+1d' units/unit*.s
-sed -i -e '/^\t\.section \.rodata,/{n;s/^\t\.p2align 2$/\t.p2align 3/}' \
-    "$(grep -l '^\s\.section \.rodata,' units/unit*.s | sort -V | head -1)"
+if ! grep -q '\.rodata 00047918 ' "$root/layout/libhybrid.link"; then
+    sed -i -e '/^\t\.section \.rodata,/{n;s/^\t\.p2align 2$/\t.p2align 3/}' \
+        "$(grep -l '^\s\.section \.rodata,' units/unit*.s | sort -V | head -1)"
+fi
 printf '\t.section .comment\n' >> units/unit0.s
 for k in 1 2 3; do
     printf '\t.byte 0\n\t.string "GCC: (GNU) 3.4.4"\n' >> units/unit0.s

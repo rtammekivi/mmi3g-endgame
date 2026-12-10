@@ -90,11 +90,11 @@ void fs_slice_data(fs_parser *p)
         fs_cabac_init(p, c->slice->first_mb, c->slice->type, qp, c->slice->x68);
     }
     fs_ev_slice(p, c->slice);
-    pend = 0;
-    prev = 0;
     start = c->cnt.n;
     c->sh.mb = c->slice->first_mb * (1 + c->mbaff);
     more = 1;
+    prev = 0;
+    pend = 0;
     do {
         if ((unsigned)(c->cnt.n - start) > 99) {
             { register int z__ __asm__("r1"); __asm__ volatile ("" : "=z" (z__)); }
