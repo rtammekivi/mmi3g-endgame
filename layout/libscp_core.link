@@ -294,6 +294,7 @@ object configmgr_getprefixarray .text 000101e4 00010350
 object configmgr_getvaluearray .text 00010350 0001048c
 object configmgr_init .text 00010764 000107cc
 object configsvc_sendidentfvresp .text 000107cc 000108c4 .rodata 00040a3c 00040b38
+object configsvc_setvalue .text 00010e28 00010f90 .rodata 0004101c 00041120
 object configsvc_deinit .text 00011904 00011988 .rodata 000418c8 000418f8
 object cdchannel_setcb .text 00011b0c 00011b44
 object cdchannel_run .text 00011b44 00011c20 .rodata 00041a28 00041a88
