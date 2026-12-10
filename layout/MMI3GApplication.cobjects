@@ -49,6 +49,9 @@ split src/MMI3GApplication/leaf/nd/goto_nosib.cc
 split src/MMI3GApplication/leaf/ns2/g33d_goto.c
 split src/MMI3GApplication/leaf/ns2/g33d_goto_nosib.c
 split src/MMI3GApplication/leaf/ns2/g33n_goto.c
+split src/MMI3GApplication/leaf/ns2/g34d_goto.c
+split src/MMI3GApplication/leaf/ns2/g34d_goto_nosib.c
+split src/MMI3GApplication/leaf/ns2/g34n_goto.c
 split src/MMI3GApplication/leaf/ns2/s295_calls.c
 split src/MMI3GApplication/leaf/ns2/s33_calls.c
 split src/MMI3GApplication/leaf/ns2/s33_calls_nosib.c

@@ -64,6 +64,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   - The HMI flags carry `-fno-strict-aliasing`: a second family is `-Os` with the default strict aliasing (GCC 3.4
     and 3.3, delayed and no-delay code; `-fno-crossjumping` makes no difference). GCC 3.3.5 `-Os` (also with
     `-fno-delayed-branch`) matches code 3.4 does not, in the same address ranges.
+  - After this pass the remaining straight candidates (5.8k) and goto candidates (40k) match under none of these
+    families; the goto misses are mostly register-allocation differences in long bodies (the lift fixes registers by
+    name), not flags.
   - GCC 2.95.3 `-O2 -fno-delayed-branch` (32-byte aligned, pool load ahead of the pushes) gives the three
     `0x805e900-0x805e940` forwarders; `splitfuncs.py` reads its `.FUN_xxxxxxxx` sections. `-O1`/`-Os` match none.
   - No flag set of 3.3/3.4/2.95 (`-O0`-`-O3`, sched flags, `-fomit-frame-pointer`) gives the no-delay functions

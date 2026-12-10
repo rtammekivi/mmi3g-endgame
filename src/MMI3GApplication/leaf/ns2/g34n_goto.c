@@ -1,0 +1,2 @@
+/* asmtree-cflags: -gcc=3.4 -Os -fno-delayed-branch */
+extern char R_FUN_08c51050[] __asm__("FUN_08c51050"); int C4_FUN_08c51050(int, int, int, int) __asm__("FUN_08c51050"); int FUN_08c51144(int r4, int r5, int r6, int r7) { int r0, r1, r8, r9, t; r1 = r5; r8 = (unsigned char)r6; r9 = (unsigned short)r7; r0 = (int)R_FUN_08c51050; r6 = r1; r5 = 1280;  r0 = C4_FUN_08c51050(r4, r5, r6, r7); t = (r0 & r0) == 0; if (t) goto L8c5116a; r1 = r0; r1 += 24; *(int *)(r0 + 20) = r8; *(short *)(r1) = r9; L8c5116a:;  return r0; }
