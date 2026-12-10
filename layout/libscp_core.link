@@ -313,6 +313,7 @@ object hostagent_setsamhandle .text 00016dd0 00016df0
 object hashmask .text 000174d4 00017534
 object queue_pop .text 00017534 000175b4
 object queue_removebyname .text 000175b4 0001768c
+object itempool_init .text 0001768c 0001778c
 object locked_op .text 00017948 000179c0
 object locked_free .text 000179c0 00017a38
 object tcpcom .text 00017a38 000180b4
