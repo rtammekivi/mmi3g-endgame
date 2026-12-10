@@ -360,6 +360,7 @@ object iscore_finish .text 0002d078 0002d148 .rodata 000503e8 00050400
 object integrity_send .text 0002d1c4 0002d27c .rodata 00050400 0005041c
 object cfgholder_collect .text 0002d8b0 0002d988
 object iscore_cbdummy .text 0002dbd0 0002dc10 .rodata 000505d0 000505fc
+object iscore_cbcheckabrt .text 0002e438 0002e51c .rodata 00050a78 00050b54
 object iscore_cbctrl .text 0002ee94 0002ef80 .rodata 00051274 00051300
 object iscore_addabortcheck .text 0002f96c 0002fa3c .rodata 00051c9c 00051d84
 object list_pushfree .text 00030dac 00030f2c
