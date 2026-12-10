@@ -129,7 +129,7 @@ generated from the firmware file.
   is unused); one called through the PLT (`StarRecSCF_CheckNextLine`, `GetKeyInfo`) is a global stub with the real
   prototype. Parked: `StarRecSCF_SetSeparator` (`0x1438c`), `StarRecSCF_RegisterKey` (`0x13384`),
   `StarRecSCF_SetColumnDefinition` (`0x1470c`), `FUN_000122f0` (`0x122f0`), `FUN_00012794` (`0x12794`),
-  `FUN_0001285c` (`0x1285c`), `FUN_00012958` (`0x12958`), `FUN_00012c10` (`0x12c10`).
+  `FUN_0001285c` (`0x1285c`), `FUN_00012618` (`0x12618`), `FUN_00012958` (`0x12958`), `FUN_00012c10` (`0x12c10`).
 - StarRec_CC_GetControlValue (0x2a788): table and case order match; the value register is r4 where the firmware uses r1 (case 2 stores through the slot). return, goto and rc forms tried.
 - `FUN_00025734` and `FUN_00025780` (FIR dot products over a stored table, `0x25734`, `0x25780`): the firmware multiplies with `mul.l` (the two loads as separate `int` locals; a plain `short` product gives `muls.w`) and recomputes `tab + idx` at the bottom of the loop; ours matches the multiply but allocates r8/r9 for the constants and puts the accumulate in another slot. `FUN_000257cc` and `FUN_00025822` (`0x257cc`, `0x25822`) start with `sts macl,r3` before any multiply: their input is the caller's `macl`.
 - `FUN_0001a21c` (Io get one character, `0x1a21c`): everything matches (size switch with the default block first, then cases 0, 2, 1) except the one-byte case, where the firmware keeps the pointer in r2 and the byte in r1 and ours swaps them (`*s->ptr++`, a pointer local and a value local all give ours).
@@ -162,7 +162,8 @@ generated from the firmware file.
 - `FUN_0001285c` (`0x1285c`): matches except the delay slots: the firmware loads `h->e.msg` into r4 in the `bsrf` slot of each error `sprintf`, ours before the format address; the realloc, convert and `FUN_00012794` calls are as the firmware's.
 - `FUN_00012958` (`0x12958`): the firmware duplicates `tst r11,r11` into the `bra` slots of the error blocks and tests the character size 1, then below 1, then 2; ours differs in both (`switch` with `default` first tried).
 - `FUN_00012c10` (`0x12c10`): the firmware keeps the `added` flag and the key array pointer in stack slots and the count pointer in r13; ours uses registers and a smaller frame.
-- Untried (the SCF cluster is down to `FUN_000123c4`, `FUN_00012618`, `FUN_00012e2c`, `StarRecSCF_CheckNextLine`, `SetHeaderInformation` and `WriteDataLine`): `FUN_00014f94`,
+- `FUN_00012618` (`0x12618`): the table growth with `add = (idx - cols) * 20` computed ahead of the `realloc` matches; the firmware keeps `idx` in r8, the table pointer in r9, `cols` in r10 and 20 in r11 with a 16-byte frame, ours r11/r8/r9/r10 and 20 bytes.
+- Untried (the SCF cluster is down to `FUN_000123c4`, `FUN_00012e2c`, `StarRecSCF_CheckNextLine`, `SetHeaderInformation` and `WriteDataLine`): `FUN_00014f94`,
   `FUN_00015e00`), the BStr and Io readers/writers (`IoRead`, `IoWrite`, `IoLine*`, `IoHeader*`, `FUN_0001ce84`,
   `IoMemInit`, `FUN_0001d5a4`), the big SML functions (`Open`, `OpenEx`, `Close`, `CheckNextLine`,
   `GetColumnScripts`, `SetSortedColumns`, `SetColumnScripts`, `SetHeaderInformation`, `Set11HeaderInformation`,
