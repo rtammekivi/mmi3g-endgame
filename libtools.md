@@ -245,6 +245,9 @@ generated from the firmware file.
   - `FUN_000180b4` (BStr block reader, `0x180b4`): ours 205 against 216; the firmware zeroes `pos`/`done` through r1 at entry and keeps the end offset in a stack slot, `@(12,r14)` frame 20 against 16.
   - `FUN_000345f8` (ANS bit reader, `0x345f8`): ours 239 against 238; same shape, the zero constants and the status flags take other registers (`mov #0,r8` early in ours, r1 first in the firmware).
   - `FUN_0002480c` (error code to name string, `0x2480c`, 16-byte records at `.data` `0x81b64`, string pointers `0x81b50`-`0x81b60`): ours 351 against 362; the firmware forms `neg` after loading the stack locals (frame 24 against 28) and keeps the zero extension pointer in r1 first.
+  - `FUN_0001ce84` (file backed Io open, `0x1ce84`, modes `rb`/`wb`/`wb+`/`rb+` at `0x3e998`-`0x3e9b8`): ours 215 against 264; the firmware's mode switch yields GOTOFF string pointers shared with the empty string `0x3e990` and a frame-offset table, which a plain `?:` does not reproduce.
+  - `StarRecSML_CheckNextLine` (`0x1e46c`, strings `Script_`/`Sort` at `0x3e9c4`/`0x3e9d4`): ours 287 against 310; the firmware keeps more locals in stack slots (frame 40 against 36: the key array, its count and the column pair) and zeroes the status first.
+  - `StarRecSML_SetColumnScripts` (`0x1ede8`, strings `%s%d`, `Column`, `` ` ``): ours 309 against 304; the firmware tests `(h == 0) | (scripts == 0) | (name == 0)` with `movt`/`or` ahead of the GOT set-up where ours branches on each.
 
 ## Build facts for C objects
 
