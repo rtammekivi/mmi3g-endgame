@@ -4018,3 +4018,25 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   while the argument value lives there), after `r4`..`r7` were set, and sched2 then moves the `r5` constant above
   it. A pinned `r5`, a function pointer local, a laundered address, `-fno-schedule-insns` and the argument in a
   local did not change the order.
+
+- **A spilled parameter the firmware tests straight from its argument register (`tst r5,r5` where ours reloads `mov.l
+  @(4,r14),r0; tst r0,r0`)**: the first test is on a pinned copy, `register void *t __asm__("r5") = buf;` and `else if
+  (t == 0)`, with every later use on `buf`; the entry spill store stays and the test reads r5 (libtools
+  `StarRec_BStrWriteInt32Array`).
+- **A failure block (`rc = 12; bra end`) laid out between the test and the success body**: write the failure as the
+  `then` arm, `if (IoWrite(...) != 0 || got != n << 2) rc = 12; else if (h->base != 0) {...}`; the `&&` form with
+  `else rc = 12` puts it last. A trailing `if (endian != h->endian && p != 0) free(p);` that gives `negc` is the nested
+  `if (endian != h->endian) { if (p != 0) free(p); }` in the original.
+- **Two spilled locals whose frame slots come out swapped (`sz` at 20 and the loop counter at 24 in the firmware)**:
+  spill slots follow pseudo creation order, so a counter declared at function scope takes the lower slot; declare it
+  in the inner block after the other local (`unsigned int i;` right before its first use there), and keep it
+  non-`volatile` (the firmware loads, increments and stores it once per pass). A pinned loop pointer's zero
+  (`register int off __asm__("r10")`) is set after the entry test when written `i = 0; if ((i < n) & (rc == 0)) { off =
+  0; do { ... } while ((i < n) & (rc == 0)); }`; in a `for` header it is hoisted above the compare (libtools
+  `FUN_00017270`).
+- **A byte the firmware loads twice in one loop (`mov.b @r0,r1; tst r1,r1; bt out; mov.b @r0,r0; cmp/eq #1,r0`) where
+  cse shares one load**: read the second use through `*(volatile signed char *)&e->state`; a `char` field that is
+  read once before the loop with `extu.b` is `unsigned char st = e->state;`. A mod step `idx = (idx + step) % n`
+  with `mov r9,r7; add r11,r7 ... mov r7,r4; mov r3,r5; mov r7,r9` before the `jsr` is a pinned dividend and
+  bound, `register unsigned t __asm__("r7") = idx + step; register unsigned n __asm__("r3") = h->n; idx = t; idx -=
+  t / n * n;` with `idx` pinned too (libtools `FUN_00016fdc`).
