@@ -1,3 +1,7 @@
+struct SCFCol {
+    int w[5];
+};
+
 struct SCF {
     int w0, w4, kind8;
     char sep;
@@ -6,10 +10,13 @@ struct SCF {
     struct {
         int conv, e4;
         char *msg;
-        int e12, e16, k20, k24, w92;
+        int e12;
+        char star;
+        int k20, k24, w92;
         void *p96;
         int w100[3];
-        int cols, w116;
+        int cols;
+        struct SCFCol *tbl;
         char *wbuf;
     } e;
 };

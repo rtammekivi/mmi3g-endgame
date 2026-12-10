@@ -843,32 +843,6 @@
 	.long StarRec_PAL_sprintf@PLT-(.Lplt14066+2-(.))
 @half 140b8 140bc
 	.long StarRec_PAL_strcpy@PLT-(.Lplt1407c+2-(.))
-== park/StarRecSCF_GetColumnDataByName
-@half 140c0 14100
-.Lplt14100:
-@half 14100 14130
-.Lplt14130:
-@half 14130 14144
-.Lplt14144:
-@half 14144 14164
-	.long StarRec_PAL_strcpy@PLT-(.Lplt14100+2-(.))
-@half 14168 14174
-	.long StarRec_PAL_sprintf@PLT-(.Lplt14130+2-(.))
-@half 14178 1417c
-	.long StarRec_PAL_strcpy@PLT-(.Lplt14144+2-(.))
-== park/StarRecSCF_GetColumnDataByIndex
-@half 14180 141b2
-.Lplt141b2:
-@half 141b2 141dc
-.Lplt141dc:
-@half 141dc 14202
-.Lplt14202:
-@half 14202 1421c
-	.long StarRec_PAL_strcpy@PLT-(.Lplt141b2+2-(.))
-@half 14220 14224
-	.long StarRec_PAL_sprintf@PLT-(.Lplt141dc+2-(.))
-@half 14228 14230
-	.long StarRec_PAL_strcpy@PLT-(.Lplt14202+2-(.))
 == park/StarRecSCF_SetSeparator
 @half 1438c 143ce
 .Lplt143ce:

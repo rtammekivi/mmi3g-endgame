@@ -24,7 +24,8 @@ static const char s_invalid_open_mode_detected[28] __attribute__((used, aligned(
 static const char s_invalid_charset[20] __attribute__((used, aligned(4))) = "invalid charset (";
 static const char s_specified[12] __attribute__((used, aligned(4))) = ") specified";
 static const char s_invalid_header_definition_in[40] __attribute__((used, aligned(4))) = "invalid header definition in file found";
-static const char s_star[8] __attribute__((used, aligned(4))) = "*";
+static const char s_star[4] __attribute__((used, aligned(4))) = "*";
+static const char s_empty[4] __attribute__((used, aligned(4))) = "";
 static const char s_unknown_key_s[16] __attribute__((used, aligned(4))) = "unknown key %s";
 static const char s_c_s_s[8] __attribute__((used, aligned(4))) = "%c%s %s";
 static const char s_end_of_datastream_at[32] __attribute__((used, aligned(4))) = "end of datastream at line %d";
@@ -64,6 +65,8 @@ static const char s_unable_to_set_stream2[44] __attribute__((used, aligned(4))) 
 
 static int FUN_00012958(struct SCF *h, char *out, int len) __attribute__((noinline));
 static int FUN_0001285c(struct SCF *h) __attribute__((noinline));
+static int FUN_00012c10(struct SCF *h, const char *key, const char *s, int n) __attribute__((noinline));
+static int FUN_00012ac4(struct SCF *h, struct SCFCol *c, int a, int b) __attribute__((noinline));
 
 PARK(FUN_000122f0);
 
@@ -83,16 +86,22 @@ static int FUN_00012958(struct SCF *h, char *out, int len)
     return 0;
 }
 
-PARK(FUN_00012ac4);
-
-extern int scf_free_p96(void *p) __asm__("FUN_00017184");
-
-int FUN_00012be8(struct SCF *h)
+static int FUN_00012ac4(struct SCF *h, struct SCFCol *c, int a, int b)
 {
-    return scf_free_p96(h->e.p96);
+    return 0;
 }
 
-PARK(FUN_00012c10);
+extern struct SCFCol *scf_hash_get(void *tab, const char *key) __asm__("FUN_00017184");
+
+struct SCFCol *FUN_00012be8(struct SCF *h, const char *name)
+{
+    return scf_hash_get(h->e.p96, name);
+}
+
+static int FUN_00012c10(struct SCF *h, const char *key, const char *s, int n)
+{
+    return 0;
+}
 
 PARK(StarRecSCF_Close);
 
@@ -160,9 +169,52 @@ int StarRecSCF_CheckNextLine(struct SCF *h)
     return 0;
 }
 
-PARK(StarRecSCF_GetColumnDataByName);
+int StarRecSCF_GetColumnDataByName(struct SCF *h, const char *name, int a, int b)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind8 == 1) {
+            if (h->kind28 != 3) {
+                rc = 3;
+                StarRec_PAL_strcpy(h->e.msg, s_state_violation);
+            } else {
+                struct SCFCol *c = FUN_00012be8(h, name);
+                if (c != 0) {
+                    rc = FUN_00012ac4(h, c, a, b);
+                } else {
+                    rc = 10;
+                    StarRec_PAL_sprintf(h->e.msg, s_unknown_column_name_s, name);
+                }
+            }
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_read_in);
+        }
+    }
+    return rc;
+}
 
-PARK(StarRecSCF_GetColumnDataByIndex);
+int StarRecSCF_GetColumnDataByIndex(struct SCF *h, unsigned idx, int a, int b)
+{
+    int rc = 2;
+    if (h != 0) {
+        if (h->kind8 == 1) {
+            if (h->kind28 != 3) {
+                rc = 3;
+                StarRec_PAL_strcpy(h->e.msg, s_state_violation);
+            } else if (idx == 0 || idx > h->e.cols) {
+                rc = 12;
+                StarRec_PAL_sprintf(h->e.msg, s_index_d_is_out, idx, h->e.cols);
+            } else {
+                rc = FUN_00012ac4(h, &h->e.tbl[idx - 1], a, b);
+            }
+        } else {
+            rc = 3;
+            StarRec_PAL_strcpy(h->e.msg, s_unable_to_read_in);
+        }
+    }
+    return rc;
+}
 
 int StarRecSCF_GetOrgDataLine(struct SCF *h, char *out, int len)
 {
