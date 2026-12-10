@@ -309,6 +309,7 @@ object vgchain .text 00045c24 00045d40
 object objflag .text 0004604c 0004606c
 object vgchaintake .text 0004606c 00046118
 object wordbits .text 00046118 000461e4
+object hgeval .text 000461e4 000462d0
 object pairfind .text 000462d0 00046304
 object @libimg .text 00046bbc 00046bbc
 object hgsfree .text 00046bbc 00046bf0
