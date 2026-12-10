@@ -1,0 +1,3 @@
+/* asmtree-cflags: -gcc=3.3 -Os -fno-delayed-branch */
+int F1_FUN_08b03ea8(int) __asm__("FUN_08b03ea8"); int F4_FUN_08b03e80(int, int, int, int) __asm__("FUN_08b03e80"); int FUN_08a80458(int a, int b, int c, int d) { int t1; int t2; t1 = F4_FUN_08b03e80(a, b, c, d); *(int *)(188 + t1) = 1; t2 = F1_FUN_08b03ea8(a); return t2; }
+int F3_FUN_08a95730(int, int, int) __asm__("FUN_08a95730"); void V4_FUN_08a95730(int, int, int, int) __asm__("FUN_08a95730"); int FUN_08a9d630(int a, int b, int c, int d) { int t1; int t3; int t4; t1 = *(int *)((a + 188) + 4); V4_FUN_08a95730(t1, 1, 0, d); t3 = *(int *)((a + 188) + 4); t4 = F3_FUN_08a95730(t3, 2, 1); return t4; }
