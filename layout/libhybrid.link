@@ -227,6 +227,7 @@ object hgeglbindvg .text 00023f74 0002404c
 object hgeglpost .text 0002404c 00024124
 object hgegl2 .text 00024124 000241d8
 object hgegltable .text 00024370 000243f4
+object hgegldisplay .text 00024908 000249a4
 object hgeglcaveat .text 000249a4 000249e2
 object hgeglconformant .text 000249e2 000249fc
 object hgeglsort .text 00024cfc 00024d80

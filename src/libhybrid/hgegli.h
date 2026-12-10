@@ -221,7 +221,7 @@ extern void hgeglContextUninit(HGEGLContext *c, HGEGLState *s);
 extern void hgeglContextRemove(HGEGLContext *c, HGEGLState *s);
 extern void hgeglContextDestroy(HGEGLContext *c, HGEGLDisplay *d) __asm__("FUN_000241d8");
 extern EGLDisplay hgeglDisplayFor(void *native, HGEGLState *s) __asm__("FUN_0002481c");
-extern void hgeglDisplayDestroy(HGEGLDisplay *d, HGEGLState *s) __asm__("FUN_00024908");
+extern void hgeglDisplayDestroy(HGEGLDisplay *d, HGEGLState *s);
 extern void hgeglWindowRelease(HGEGLSurface *sf) __asm__("FUN_00025094");
 extern void hgeglPixmapRelease(HGEGLSurface *sf) __asm__("FUN_000250a0");
 extern int hgeglDisplayOpen(HGEGLDisplay *d) __asm__("FUN_00025198");
