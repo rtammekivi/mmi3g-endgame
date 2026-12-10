@@ -305,6 +305,10 @@ object wordbits .text 00046118 000461e4
 object pairfind .text 000462d0 00046304
 object @libimg .text 00046bbc 00046bbc
 object hgsfree .text 00046bbc 00046bf0
+object hgsconnect .text 00046bf0 00046d3c
+object hgsfd .text 000474ec 00047570
 textalign 2
 gotwalk single
 cflags hgsfree -Os -fdelayed-branch
+cflags hgsconnect -Os -fdelayed-branch
+cflags hgsfd -Os -fdelayed-branch

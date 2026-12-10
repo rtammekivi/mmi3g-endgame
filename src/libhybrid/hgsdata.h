@@ -15,5 +15,15 @@ extern int devctl(int fd, int cmd, void *msg, unsigned n, int *info);
 extern int *__get_errno_ptr(void);
 
 extern int hgsKey __asm__("d_0004be24");
+extern int hgsInit __asm__("d_0004bad8");
+extern char hgsMutex[] __asm__("d_0004badc");
+extern const char hgsPath[] __asm__("d_0004a804");
+
+extern void hgsFree(void *p);
+extern int hgsOpen(const char *path);
+extern int hgsClose(int fd);
+extern int hgsSend(int fd, int cmd, void *msg, int n) __asm__("FUN_00047570");
+extern int hgsConnect(void);
+extern int hgsDisconnect(void);
 
 #endif
