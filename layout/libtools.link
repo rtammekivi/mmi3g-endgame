@@ -534,6 +534,7 @@ object add_rec_b .text 00017804 00017868
 object dec_count_b .text 00017868 000178b8
 object new_hash_b .text 000178b8 00017950
 object free_buf_b .text 00017950 00017990
+object bstr_writeheader .text 00017bac 00017ca4
 object bstr_readint32 .text 00017d2c 00017ddc
 object bstr_readchar .text 00017ddc 00017e58
 object bstr_readheader .text 00017e58 00017f70
