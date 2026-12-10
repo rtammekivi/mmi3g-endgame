@@ -20,6 +20,7 @@ export sseInitialize 0000828c function 9764
 export sseInit 0000a8b0 function 1224
 export sseProcess 0000bf30 function 572
 object errormsg .text 00001834 000018b8
+object create_ctx .text 000018b8 000019ac .rodata 0003320c 00033238
 object create .text 000019ac 00001a14
 object frameinfo .text 0000232c 00002474
 object in_range3 .text 00002a80 00002a98
