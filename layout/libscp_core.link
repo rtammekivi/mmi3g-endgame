@@ -267,6 +267,7 @@ object node_free .text 0000c834 0000c888
 object cdm_throwmsg .text 0000c96c 0000c9fc
 object iscore_checkheader .text 0000da38 0000dad4 .rodata 000404f0 000404fc
 object dynstring_readlines .text 0000dad4 0000db70 .rodata 000404fc 00040500
+object cfg_formatline .text 0000de60 0000df2c .rodata 00040504 0004050c
 object list3_freeall .text 0000df2c 0000df90
 object keylist_find .text 0000df90 0000e050
 object prefixlist_find .text 0000e050 0000e0f8
