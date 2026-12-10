@@ -316,6 +316,7 @@ object idlist_find .text 00012630 00012674
 object cdispatcher_sendctrlrack .text 00013810 00013914 .rodata 0004293c 000429c4
 object cdispatcher_callctrlcb .text 00013914 000139cc .rodata 000429c4 000429f0
 object cdispatcher_send .text 000142b4 000143a4 .rodata 00043010 00043098
+object cdispatcher_addcallmsglistener .text 000143a4 000145ec .rodata 00043098 00043150
 object cdispatcher_listen .text 00014730 000148a4 .rodata 000431e0 0004326c
 object cdispatcher_predeinit .text 0001497c 00014a20 .rodata 00043330 000433ac
 object cdispatcher .text 0001516c 000152c8
@@ -344,6 +345,7 @@ object monitorsvc_setcomstatus .text 00018b84 00018c04 .rodata 00043d50 00043dc8
 object sssmonitor_gcftext .text 000191dc 00019240 .rodata 00044164 0004416c
 object monitorsvc_startcb .text 0001cb78 0001cd04 .rodata 00046a7c 00046b38
 object sssmonitor_gethandle .text 0001ef2c 0001ef68
+object msghdr_build .text 0001ef68 0001f12c .rodata 00048550 0004857c
 object sssmonitor_receive .text 0001f12c 0001f1c0
 object sssmonitor_newmsg .text 0001f1c0 0001f2d0
 object sssmonitor_dispatch .text 0001f7c0 0001f8c0
