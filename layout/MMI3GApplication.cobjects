@@ -2209,3 +2209,4 @@ split src/MMI3GApplication/gcf/CGScpApiDispatch.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevice.cc
 split src/MMI3GApplication/bt/CSGTelephonyDeviceFactory.cc
 split src/MMI3GApplication/gcf/CGcfMaps.cc
+split src/MMI3GApplication/audio/CPSoundSettingsHandler.cc
