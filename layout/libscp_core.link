@@ -267,6 +267,7 @@ object ptrarray_free .text 0000c560 0000c5e4
 object list_removebykey .text 0000c6ec 0000c7a4
 object node_close .text 0000c7a4 0000c834
 object node_free .text 0000c834 0000c888
+object memmgr_loadconfig .text 0000c888 0000c96c .rodata 0003f4f8 0003f528
 object cdm_throwmsg .text 0000c96c 0000c9fc
 object iscore_checkheader .text 0000da38 0000dad4 .rodata 000404f0 000404fc
 object dynstring_readlines .text 0000dad4 0000db70 .rodata 000404fc 00040500
