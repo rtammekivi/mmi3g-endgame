@@ -439,6 +439,7 @@ object config_dupstring .text 00033c20 00033cb4
 object sss_getvaluearray .text 00033cb4 00033e08
 object resultset_free .text 00033e08 00033ed4
 object isrecognizer_cbdummy .text 00034628 00034668 .rodata 00054044 00054074
+object syscallmgr_deinit .text 00034930 00034b20 .rodata 00054234 00054390
 object refcount_inc .text 00034e04 00034e28
 object syscallmgr_resp .text 00035134 00035160
 object syscallmgr_abortall .text 00035160 00035208 .rodata 00054960 00054994
@@ -455,6 +456,7 @@ object gcfmsgmgr_abortall .text 00035d8c 00035e14
 object gcfmsgmgr_filllevel .text 00035ed8 00035f38
 object eventmgr_init .text 00035f38 00036018 .rodata 00054dc4 00054ea4
 object eventmgr_deinit .text 00036018 000361d8 .rodata 00054ea4 00055024
+object eventmgr_newevtitem .text 000363e0 00036620 .rodata 0005522c 00055404
 object eventmgr_registerevent .text 00036620 000366e8 .rodata 00055404 000554cc
 object gcfstrarray .text 00036d70 000376b8
 object free_if_empty .text 000376b8 000376f4
