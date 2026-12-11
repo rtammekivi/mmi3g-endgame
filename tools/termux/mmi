@@ -3,9 +3,8 @@ set -eu
 
 shell_port=2323
 sh_port=2324
-dl=$HOME/storage/downloads
-if [ -d "$dl" ]; then
-    out=$dl/mmi
+if [ -w /sdcard/Download ]; then
+    out=/sdcard/Download/mmi
 else
     out=$HOME/mmi
 fi
