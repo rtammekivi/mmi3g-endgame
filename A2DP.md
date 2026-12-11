@@ -81,7 +81,7 @@ reverse forwards: the phone's `localhost:2323` is `ksh -i` on a pty, `2324` is `
 `/tmp/adblink.log`. New efs-system files are executable when their build output is (`tools/pack_fw.sh`).
 The boot hook restarts it 5 s after it exits, and it exits when its descriptor on `/dev/io-usb/io-usb` stops
 answering `fstat` (io-usb restarted). On the laptop, `tools/mmi.sh relay` prints the Termux relays, then
-`MMI_HOST=<phone ip> tools/mmi.sh shell|run|log|pull` reconnects the shell and saves logs and files in `out/mmi/`.
+`tools/mmi.sh shell|run|log|pull` finds the phone among the Wi-Fi neighbours, reconnects the shell and saves logs and files in `out/mmi/`.
 On the phone, `tools/termux/mmi` does the same against its own localhost (`shell|run|log|pull|relay`); logs land in
 `Download/mmi/`. It needs Termux with `socat netcat-openbsd` and `termux-setup-storage`.
 
