@@ -82,6 +82,8 @@ reverse forwards: the phone's `localhost:2323` is `ksh -i` on a pty, `2324` is `
 The boot hook restarts it 5 s after it exits, and it exits when its descriptor on `/dev/io-usb/io-usb` stops
 answering `fstat` (io-usb restarted). On the laptop, `tools/mmi.sh relay` prints the Termux relays, then
 `MMI_HOST=<phone ip> tools/mmi.sh shell|run|log|pull` reconnects the shell and saves logs and files in `out/mmi/`.
+On the phone, `tools/termux/mmi` does the same against its own localhost (`shell|run|log|pull|relay`); logs land in
+`Download/mmi/`. It needs Termux with `socat netcat-openbsd` and `termux-setup-storage`.
 
 ## Build a2dp_1 (2026-11-26, not yet run on the car)
 
