@@ -68,7 +68,14 @@ case ${1:-} in
         nohup socat tcp-listen:2333,fork,reuseaddr "tcp:localhost:$shell_port" > /dev/null 2>&1 &
         nohup socat tcp-listen:2334,fork,reuseaddr "tcp:localhost:$sh_port" > /dev/null 2>&1 &
         echo "relay on 2333 (shell) and 2334 (commands); 'mmi relay stop' ends it"
-        echo "laptop on the same Wi-Fi: tools/mmi.sh shell|run|log|pull finds the phone by itself"
+        ips=$(ifconfig 2> /dev/null | awk '/^[a-z]/ {i = $1} i ~ /^(wlan|swlan|ap)/ && $1 == "inet" {print $2}')
+        if [ -n "$ips" ]; then
+            for ip in $ips; do
+                echo "laptop: MMI_HOST=$ip tools/mmi.sh shell"
+            done
+        else
+            echo "laptop on the same Wi-Fi: tools/mmi.sh shell|run|log|pull finds the phone by itself"
+        fi
         ;;
     *)
         usage
