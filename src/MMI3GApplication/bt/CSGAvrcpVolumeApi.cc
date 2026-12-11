@@ -1,12 +1,11 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -Isrc/MMI3GApplication/gcf */
-/* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN11CGcfMessageD1Ev=0x08f71128 _ZN11CGcfApiBaseC2EP8CGScpApiRK9CHBStringi=0x08f72544 _ZN11CGcfApiBaseD2Ev=0x08f723e4 _ZN11CGcfApiBase12processEventERK8CSGEvent=0x08f73908 _ZN11CGcfApiBase14onApiConnectedEv=0x08f71b70 _ZN8CGScpApiC1ERK9CHBStringS2_S2_i=0x08f70834 */
+/* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN11CGcfMessageD1Ev=0x08f71128 _ZN11CGcfApiBaseC2EP8CGScpApiRK9CHBStringi=0x08f72544 _ZN11CGcfApiBaseD2Ev=0x08f723e4 _ZN11CGcfApiBase12processEventERK8CSGEvent=0x08f73908 _ZN11CGcfApiBase14onApiConnectedEv=0x08f71b70 */
 #include "CHBString.h"
 #include "CGcfApiBase.h"
 
+extern "C" int strcmp(const char *a, const char *b);
 void *getProxySPHSound(const char *name) __asm__("FUN_091ace38");
 void sphSoundSetVolume(void *proxy, const int *conn, short level) __asm__("FUN_091acf54");
-const char *scpConnectionType() __asm__("FUN_0897a7d8");
-int scpPriority() __asm__("FUN_0897a7ec");
 
 class CSGAvrcpVolumeApi;
 
@@ -25,30 +24,23 @@ public:
     virtual void registerEvents(CHBList<CHBString> events);
     virtual void onApiConnected();
     void phoneVolume(int volume);
-    void carVolume(int conn, int level, int min, int max);
-
-private:
     void sendVolume(int volume);
-
-    void *m_proxy;
-    int m_conn;
-    int m_min;
-    int m_max;
-    int m_phoneLevel;
-    int m_phoneVolume;
-    int m_carVolume;
 };
 
 static CSGAvrcpVolumeApi *avrcpVolumeApi;
+static char *avrcpOwner;
+static const short *avrcpRange;
+static void *avrcpProxy;
+static int avrcpPhoneLevel;
+static int avrcpPhoneVolume;
+static int avrcpCarVolume;
 
-void avrcpVolumeCar(char *owner, int conn, int level, int min, int max);
+void avrcpVolumeLink(CGScpApi *link);
+void avrcpVolumeOwner(char *owner, const short *range);
+void avrcpVolumeCar(int conn, int level);
 
-CSGAvrcpVolumeApi::CSGAvrcpVolumeApi(CGScpApi *link)
-    : CGcfApiBase(link, CHBString("BSS_AVRCP_"), 1), m_conn(0), m_min(0), m_max(0), m_phoneLevel(-1),
-      m_phoneVolume(-1), m_carVolume(-1)
+CSGAvrcpVolumeApi::CSGAvrcpVolumeApi(CGScpApi *link) : CGcfApiBase(link, CHBString("BSS_AVRCP_"), 0)
 {
-    m_proxy = getProxySPHSound("AudioManagementPresCtrl");
-    add(CHBString("BSS_AVRCP_ABSOLUTE_VOLUME"), CSGAvrcpVolumeHandler(this));
 }
 
 void CSGAvrcpVolumeApi::registerEvents(CHBList<CHBString> events)
@@ -57,14 +49,15 @@ void CSGAvrcpVolumeApi::registerEvents(CHBList<CHBString> events)
 
 void CSGAvrcpVolumeApi::onApiConnected()
 {
+    add(CHBString("BSS_AVRCP_ABSOLUTE_VOLUME"), CSGAvrcpVolumeHandler(this));
     CGcfMessage *msg = createCall("RegisterAbsoluteVolume");
     if (msg != 0) {
         if (msg->setString("destination", m_client->destination()))
             m_client->send(msg->gcf(), 0);
         delete msg;
     }
-    if (m_carVolume >= 0)
-        sendVolume(m_carVolume);
+    if (avrcpCarVolume != 0)
+        sendVolume(avrcpCarVolume - 1);
 }
 
 void CSGAvrcpVolumeApi::sendVolume(int volume)
@@ -81,35 +74,21 @@ void CSGAvrcpVolumeApi::sendVolume(int volume)
 
 void CSGAvrcpVolumeApi::phoneVolume(int volume)
 {
-    int range = m_max - m_min;
-    if (range <= 0 || m_conn == 0 || m_proxy == 0 || volume < 0 || volume > 127)
+    if (avrcpOwner == 0 || avrcpRange == 0 || volume < 0 || volume > 127)
         return;
-    m_phoneVolume = volume;
-    m_phoneLevel = m_min + (volume * range + 63) / 127;
-    sphSoundSetVolume(m_proxy, &m_conn, m_phoneLevel);
-}
-
-void CSGAvrcpVolumeApi::carVolume(int conn, int level, int min, int max)
-{
-    m_conn = conn;
-    m_min = min;
-    m_max = max;
-    int range = max - min;
-    if (range <= 0)
+    int conn = *(int *)(avrcpOwner + 0x3b8);
+    int min = avrcpRange[0];
+    int range = avrcpRange[1] - min;
+    if (conn == 0 || range <= 0)
         return;
-    int volume;
-    if (level == m_phoneLevel)
-        volume = m_phoneVolume;
-    else {
-        volume = ((level - min) * 127 + range / 2) / range;
-        if (volume < 0)
-            volume = 0;
-        else if (volume > 127)
-            volume = 127;
-        m_phoneLevel = -1;
-    }
-    m_carVolume = volume;
-    sendVolume(volume);
+    if (avrcpProxy == 0)
+        avrcpProxy = getProxySPHSound("AudioManagementPresCtrl");
+    if (avrcpProxy == 0)
+        return;
+    int level = min + (volume * range + 63) / 127;
+    avrcpPhoneVolume = volume;
+    avrcpPhoneLevel = level + 1;
+    sphSoundSetVolume(avrcpProxy, &conn, level);
 }
 
 void CSGAvrcpVolumeHandler::handle(CGcfMessage *msg)
@@ -124,14 +103,38 @@ CGcfEventHandler *CSGAvrcpVolumeHandler::clone() const
     return new CSGAvrcpVolumeHandler(m_api);
 }
 
-void avrcpVolumeCar(char *owner, int conn, int level, int min, int max)
+void avrcpVolumeLink(CGScpApi *link)
 {
-    if (conn != *(int *)(owner + 0x3b8))
-        return;
-    if (avrcpVolumeApi == 0) {
-        CGScpApi *link = new CGScpApi(CHBString("ReaderThreadAvrcpVolume"), CHBString("Avrcp"),
-                                      CHBString(scpConnectionType()), scpPriority());
+    if (avrcpVolumeApi == 0 && strcmp(link->name(), "BluetoothMOCCADevice") == 0)
         avrcpVolumeApi = new CSGAvrcpVolumeApi(link);
+}
+
+void avrcpVolumeOwner(char *owner, const short *range)
+{
+    avrcpOwner = owner;
+    avrcpRange = range;
+}
+
+void avrcpVolumeCar(int conn, int level)
+{
+    if (avrcpOwner == 0 || avrcpRange == 0 || conn != *(int *)(avrcpOwner + 0x3b8))
+        return;
+    int min = avrcpRange[0];
+    int range = avrcpRange[1] - min;
+    if (range <= 0)
+        return;
+    int volume;
+    if (level + 1 == avrcpPhoneLevel)
+        volume = avrcpPhoneVolume;
+    else {
+        volume = ((level - min) * 127 + range / 2) / range;
+        if (volume < 0)
+            volume = 0;
+        else if (volume > 127)
+            volume = 127;
+        avrcpPhoneLevel = 0;
     }
-    avrcpVolumeApi->carVolume(conn, level, min, max);
+    avrcpCarVolume = volume + 1;
+    if (avrcpVolumeApi != 0)
+        avrcpVolumeApi->sendVolume(volume);
 }

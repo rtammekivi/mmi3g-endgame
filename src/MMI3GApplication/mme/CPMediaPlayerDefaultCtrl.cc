@@ -129,9 +129,15 @@ int CPMediaPlayerPresCtrlDefaultImpl::isStream(const CPMediaSubCtrl *ctrl) const
     return *(char **)this == presCtrlVtable && m_activeCtrl == ctrl && m_lastMedium.m_deviceType == DEVICE_TYPE_BLUETOOTH;
 }
 
-CDMSFacade *CPMediaPlayerPresCtrlDefaultImpl::folderDmsFacade() const
+CDMSFacade *dmsFacade(const CHBString &name) __asm__("FUN_08f5b488");
+
+static CDMSFacade *streamFacade;
+
+CDMSFacade *CPMediaPlayerPresCtrlDefaultImpl::streamDmsFacade() const
 {
-    return *(CDMSFacade **)((char *)&m_folderCtrl + 0x408);
+    if (streamFacade == 0)
+        streamFacade = dmsFacade(CHBString("mme"));
+    return streamFacade;
 }
 
 void CPMediaPlayerDefaultCtrl::setActive(const int &)
@@ -150,7 +156,7 @@ void CPMediaPlayerDefaultCtrl::requestTrackInfo(const long long &id)
     CPMediaPlayerPresCtrlDefaultImpl *owner = (CPMediaPlayerPresCtrlDefaultImpl *)((char *)this - 0x948);
     CDMSFacade *facade = 0;
     if (owner->isStream(this))
-        facade = owner->folderDmsFacade();
+        facade = owner->streamDmsFacade();
     if (facade == 0) {
         CPMediaTrackInfo info(id);
         m_responses->responseTrackInfo(info);
@@ -165,9 +171,8 @@ void CPMediaPlayerDefaultCtrl::requestTrackInfo(const long long &id)
         *(CPMediaPlayerDefaultCtrl **)(tr + TR_CTRL) = this;
         m_8 = (int)tr;
     }
-    detailTrSetEntry(tr, id);
-    if (*(int *)(tr + TR_COOKIE) == 0)
-        detailTrStart(tr, facade);
-    else if (*(long long *)(tr + TR_INFO) != -1)
+    if (*(int *)(tr + TR_COOKIE) != 0 && *(long long *)(tr + TR_INFO) != -1)
         m_responses->responseTrackInfo(*(const CPMediaTrackInfo *)(tr + TR_INFO));
+    detailTrSetEntry(tr, id);
+    detailTrStart(tr, facade);
 }

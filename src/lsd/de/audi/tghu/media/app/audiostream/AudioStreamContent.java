@@ -97,6 +97,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     public void audioAudible(final int n) {
         if (n == super.source && this.isBluetooth()) {
             super.audioMgr.releaseVolumelock();
+            this.requestTrack();
         }
         super.audioAudible(n);
     }
@@ -186,6 +187,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         public void updatePlaybackState(final int n, final int n2) {
             if (AudioStreamContent.this.isBluetooth()) {
                 super.updatePlaybackState(n, n2);
+                AudioStreamContent.this.requestTrack();
             }
         }
         

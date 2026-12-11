@@ -281,7 +281,7 @@ public:
     void setFileName(const CHBString &name) __asm__("FUN_08798d70");
     void streamMediumReady();
     int isStream(const CPMediaSubCtrl *ctrl) const;
-    CDMSFacade *folderDmsFacade() const;
+    CDMSFacade *streamDmsFacade() const;
     int mmePlayState() __asm__("FUN_08798808");
     void onPositionUpdate(const CMmePlaybackUpdate &update) __asm__("FUN_087989ac");
 

@@ -1317,6 +1317,29 @@ absolute volume (AVRCP 1.4): the phone stops scaling its samples and sends its v
 - Not seen on the car yet: that `AvrcpMOCCADevice` registers with HostAgent entry 31, the amplifier's range, and
   whether a `setVolume` from inside MMI3GApplication shows the volume bar.
 
+Card 1104 (2026-12-11, not yet run on the car; 1103 on the car: the phone's slider no longer changed the level, so
+the phone had registered for absolute volume and stopped scaling, and nothing reached the car; still no title):
+- 1103's client could never run: `new CGScpApi("ReaderThreadAvrcpVolume", ...)` goes through `Ctemicscpapi::init`
+  (`0x089ead44`), which asks `hbGetProxy` for the role `<thread>_rule.temicscpSAC`. Reader threads have fixed roles in
+  the built-in HB config (`ReaderThreadBluetoothDevice_rule.temicscpSAC` at `0x093d138c`); a missing role is
+  `hbFatalError` and `abort()`. HostAgent itself reads `RegfSvcList_N` up to the first gap (`HostAgent_Init`), so
+  entry 31 was not the problem; it is gone again.
+- 1104 puts `CSGAvrcpVolumeApi` on the stock Bluetooth link (`BluetoothMOCCADevice`, made by `FUN_0847f884`):
+  `CGScpApi::connected` (`gcf/CGScpApiDispatch.cc`) creates it, not owning the link, before it runs the apis'
+  `onConnected`, so it registers (`BSS_AVRCP_RegisterAbsoluteVolume` with that destination) at link-up instead of on
+  the first volume report. It adds its event handler only once connected, so the base class's 60 s registration
+  timer never starts. The stack's `BSS_AVRCP_ABSOLUTE_VOLUME` comes back on that link; `mapGCFMessageToApi` hands
+  events to every api, and the stock Bluetooth api ignores the unknown name.
+- Both `CPSoundSettingsHandler` hooks (`statusResponseVolumeLevel` and `volumeRange`) record the owner and the
+  range, and the phone's volume reads the entertainment connection from `+0x3b8` when it arrives, so it no longer
+  waits for a knob turn.
+- Track info: `requestTrackInfo` took the DMS facade from the folder controller (`m_folderCtrl + 0x408`), which its
+  `setActive(0)` (`FUN_087c0a64`) clears when the default controller takes over, so every Bluetooth request got the
+  empty answer. It now gets the `mme` facade itself (`FUN_08f5b488`, as the folder controller does) and restarts the
+  detail query on every request (`start` stops the previous one). `AudioStreamContent` asks again on every play
+  state change and when the audio becomes audible.
+- The log card makes `logs` and `logs/<n>` with one `mkdir` each (section "Logs without a PC").
+
 Settings: on the AUX screen the SE soft key (event 134) goes to `AmplifierTLS` (AUX input level) and the SETUP key
 (111, proxy 20138) to "Setup AUX". With `sourceChoice` (20167) 11, transition 20233 (SETUP) now goes to the
 Bluetooth settings proxy 20139 (`SETTINGS_BLUETOOTH`), and its return (20241) to 20059 instead of the media setup.

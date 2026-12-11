@@ -18,9 +18,12 @@ void CGScpApi::mapGCFMessageToApi(int channel, const CHBString &name, GCFStruct 
     }
 }
 
+void avrcpVolumeLink(CGScpApi *link);
+
 void CGScpApi::connected()
 {
     CHBTrace trace(&traceScpApi);
+    avrcpVolumeLink(this);
     for (int i = 0; i < m_apis.count(); i++) {
         CGcfApiEntry &entry = m_apis[i];
         (entry.api->*entry.onConnected)();

@@ -68,7 +68,8 @@ struct CAMSettingsData {
     CAMVolumeLevel volumeLevel;
 };
 
-void avrcpVolumeCar(char *owner, int conn, int level, int min, int max);
+void avrcpVolumeOwner(char *owner, const short *range);
+void avrcpVolumeCar(int conn, int level);
 
 class CPSoundSettingsHandler {
 public:
@@ -103,7 +104,8 @@ void CPSoundSettingsHandler::statusResponseVolumeLevel()
         info.connection = conn.m_id;
         info.volume = level.volume;
         m_owner->stub()->updateVolume(info);
-        avrcpVolumeCar((char *)m_owner, conn.m_id, level.volume, m_data->volumeMin, m_data->volumeMax);
+        avrcpVolumeOwner((char *)m_owner, &m_data->volumeMin);
+        avrcpVolumeCar(conn.m_id, level.volume);
     }
 }
 
@@ -117,4 +119,5 @@ void CPSoundSettingsHandler::volumeRange()
     info.minRange = min;
     info.maxRange = max;
     m_owner->stub()->updateVolumeRange(info);
+    avrcpVolumeOwner((char *)m_owner, &min);
 }

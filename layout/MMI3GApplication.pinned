@@ -8,4 +8,7 @@
 #: patch FUN_087aedf0
 087f052c src/MMI3GApplication/audio/CPSoundSettingsHandler.cc
 #: patch FUN_087f052c
+#: patch FUN_087f0e28
+08f70d1c src/MMI3GApplication/gcf/CGScpApiDispatch.cc
+#: patch FUN_08f70d1c
 00000000 src/MMI3GApplication/bt/CSGAvrcpVolumeApi.cc
