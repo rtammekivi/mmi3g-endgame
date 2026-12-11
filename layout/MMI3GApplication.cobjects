@@ -317,6 +317,7 @@ split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrlSelectId.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrlSelectFirst.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrlSelectMode.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrlAddMode.cc
+split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrlActive.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrlSetMode.cc
 split src/MMI3GApplication/mme/CPMMEPlayerFolderCtrlScan.cc
 split src/MMI3GApplication/mme/CPMMEPlayerDBLCtrlSelect.cc

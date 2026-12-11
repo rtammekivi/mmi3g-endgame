@@ -1525,12 +1525,26 @@ Parked:
   `operator new`s. Raw `.rodata` words with no label (member-pointer constants 0x9932078, 0x9931fc8) can be named
   `d_...`: linkasm labels what the C objects need.
 - Parked: `08f735c8` (`executeCall`, 4 halfwords: the `switch (m_state)` index sits in r6 in the firmware, r2 in ours;
-  tried a local, a condition declaration, `unsigned`, a pointer, the inverted `if` and a `bool` flag), `08f73b20`
+  tried a local, a condition declaration, `unsigned`, a pointer, the inverted `if` and a `bool` flag; retried with
+  `if ((failed = CHBString(x) == m_name || msg == 0 || msg->getType(0) != 1))`, which reaches the same 4 halfwords
+  and keeps the condition temp's slot as the firmware does), `08f73b20`
   (`CGcfApiCallback::invoke`: 3.4 gives the `xor` test, 3.3 adds the delta before the `jsr`), `0849e08c`
   (`CSGTelephonyDevice` constructor, 11 halfwords: the firmware calls the name getter 0x804d424 before computing
-  `&m_name`), `0849dde4 0849deb4` (its D1/D0, 4 halfwords: the reader-thread table store has the table in r0 and the
+  `&m_name`; retried with the getter as a pointer, a struct reference, an inline `const char *` or `CHBString`
+  wrapper and `m_name(CHBString(...))`: still 7 halfwords), `0849dde4 0849deb4` (its D1/D0, 4 halfwords: the reader-thread table store has the table in r0 and the
   index in r2, ours the other way round; pointer, reversed and `unsigned` indexes tried).
 - The handler and pending-call maps are `CHBSortedList` instances (`gcf/CGcfMaps.cc`, the template of
   `bt/CBTSortedList.cc`). Untried: their list destructors, element assigns and `remove` (`08f71edc 08f71f74 08f72b20
   08f730ec 08f7312c`), `Ctemicscpapi` (0x89eab48-0x89ec7e0, the SAC
   transport: reader thread, `executeSSSCall`, `executeSACReading`), the `CSGTelDevVCardApi` trace initializer `084a0604`.
+
+## Track info for the A2DP path (`mme/CPMMEDirectedSyncCtrl.cc`, `mme/CPMMEPlayerFolderCtrlActive.cc`)
+
+- `CPMMEDirectedSyncDetailTr` derives from the DMS transaction base at 0x879371c (`CDmsTransaction(int)`, query
+  handle at +16); its constructor (0x87939a8) and row handler (vtable slot 5, 0x87cd438: 15 columns into
+  `CPMediaTrackInfoCopy`, title fixed up by 0x87971cc, `finished(1)` at slot 21 when the row is the requested entry)
+  are in C. `ResultSet::row` returns a 4-byte struct in memory.
+- The folder controller's `setActive` (0x87c0a64) registers its listeners and takes the `"mme"` DMS facade at +0x408.
+- Parked: the folder controller constructor `087c1210` (not tried: about 300 instructions, four bases, about 20
+  member constructors, member addresses cached in frame slots and shared zero registers).
+

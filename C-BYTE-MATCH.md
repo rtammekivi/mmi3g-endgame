@@ -3404,6 +3404,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `(unsigned)(kind - 2) > 1` and `x > len` on an `unsigned` pair give `cmp/hi`; `int` gives `cmp/gt`.
 - **A shared string table as GOTOFF operands**: one `static const char s[N]` per firmware string (with `aligned(4)`
   and the firmware's padded size) gives `mov.l sym@GOTOFF` + `add`; one array indexed by an offset gives an extra add.
+- **A 4-byte struct returned through r2**: a call that sets `r2` to a frame slot and ignores the result returns a
+  BLKmode struct (`struct { char s[4]; }`); `struct { int code; }` is SImode and comes back in `r0`. The kept temp
+  also keeps its slot, so the next temporary sits after it (`CPMMEDirectedSyncDetailTr::onResult`, `rs->row(0, row)`).
+- **Constructor stores after the member initializers**: a field the firmware stores last (`m_id = -1` after the
+  strings) is assigned in the member's inline constructor body, not its initializer list (`CPMediaTrackInfoCopy`).
+- **One base register for a call and a field store**: `reset(); m_active = 0;` on a member that the firmware reaches
+  through one `this + K` register (`mov r8,r4; jsr` then `@(52,r8)`) is an inline member function doing both; written
+  out, the call and the store compute the address separately (`CPMMEFolderModeOwner::clear`).
+- **Two zero registers for two adjacent words**: `mov #0,r1; mov.l r1,@(8,r14); ...; mov #0,r2; mov.l r2,@(12,r14)`
+  next to other zero stores sharing one register is a `long long` field set to 0; a cast `*(long long *)&s.a = 0`
+  splits the same but schedules the second store differently (`FolderKey` in `setActive`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
