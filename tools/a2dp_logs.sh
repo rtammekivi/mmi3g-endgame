@@ -11,7 +11,8 @@ while [ -d $sd/logs/$n ]; do
     n=$((n + 1))
 done
 d=$sd/logs/$n
-mkdir -p $d >> $t 2>&1
+mkdir $sd/logs >> $t 2>&1
+mkdir $d >> $t 2>&1
 echo "mkdir $d rc=$?" >> $t
 cp /fs/tmpfs/*.txt $d/
 cp /tmp/psslog* $d/

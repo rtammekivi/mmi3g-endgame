@@ -55,13 +55,14 @@ screen the map layer came up behind the HMI and stayed frozen until the reversin
 context and send its own list. `{16}` is right for every context without a second layer; on the map, camera or
 video screens that layer stays away until the next context switch. `-t` works on the car.
 
-A card whose FAT is marked dirty is read-only on the unit: on 2026-12-10 the script ran (blue, then red) and wrote
-nothing, no `logs` folder, and the SD source was greyed out with an MP3 on the card. The laptop's kernel had logged
-"Volume was not properly unmounted" on every mount, and Linux never clears that mark by itself. Check and repair
-before the card goes to the car: `busctl call org.freedesktop.UDisks2
-/org/freedesktop/UDisks2/block_devices/mmcblk0p1 org.freedesktop.UDisks2.Filesystem Check 'a{sv}' 0` answers
-`b true` on a clean volume; `Repair` with the same arguments clears the mark. That the mark was the cause is not
-confirmed on the car yet.
+The unit's `mkdir -p` creates one level only (`~/code/rudolf/car`, diag v1), so the script makes `logs` and
+`logs/<n>` with one `mkdir` each; `mkdir -p logs/<n>` on a card without `logs` was why 1101 and 1103 wrote nothing
+(blue, then red). A card is never a media source while it holds `metainfo2.txt` or `copie_scr.sh`: `etc/mme.conf`
+lists both as `nosync` paths with storage type 18 (upgrade), so an MP3 on a log or update card stays greyed out.
+Compare SD audio on a card without them. A card whose FAT is marked dirty still needs a check before it goes to the
+car: `busctl call org.freedesktop.UDisks2 /org/freedesktop/UDisks2/block_devices/mmcblk0p1
+org.freedesktop.UDisks2.Filesystem Check 'a{sv}' 0` answers `b true` on a clean volume; `Repair` with the same
+arguments clears the mark.
 Each insert copies `/fs/tmpfs/*.txt`,
 `sloginfo`, `pidin`, the version and an `ls` of `/HBpersistence` into `logs/<n>/` on the card, `done.txt` last. For
 USB it adds `usb.txt` (`usb -vvv`: every device the USB stack enumerated), `usb_mounts.txt` (the `/dev` nodes of the
@@ -1233,8 +1234,8 @@ had the FAT dirty mark):
 - The phone used on 2026-11-13/14 sent track, play status, position and player setting notifications (old
   `psslog` files), so it speaks AVRCP 1.3; `BSS_AVRCP_GetMediaInfo` was never called in those runs.
 - Level: phones below AVRCP 1.4 scale the samples by their own media volume before SBC, and nothing between the
-  DSP's SBC decoder and c20 differs from an SD file. Compare `music/Where Is My Mind.mp3` from SD against Bluetooth
-  at the same MMI volume before changing anything. A gain without decoding is possible: +1 on every SBC scale
+  DSP's SBC decoder and c20 differs from an SD file. Compare an MP3 from SD (a card without `metainfo2.txt` and `copie_scr.sh`) against
+  Bluetooth at the same MMI volume before changing anything. A gain without decoding is possible: +1 on every SBC scale
   factor is +6 dB (the frame CRC covers them), and it clips a stream that is already at full scale.
 - Unmute at 0: the native mixer's `CAudioMixer::incVolume` (`FUN_0837b230`) has an implicit demute. With the
   entertainment mute active and the knob turned up it takes the old volume as 0, stores 0 plus the steps and
