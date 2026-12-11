@@ -1336,7 +1336,9 @@ the phone had registered for absolute volume and stopped scaling, and nothing re
 - Track info: `requestTrackInfo` took the DMS facade from the folder controller (`m_folderCtrl + 0x408`), which its
   `setActive(0)` (`FUN_087c0a64`) clears when the default controller takes over, so every Bluetooth request got the
   empty answer. It now gets the `mme` facade itself (`FUN_08f5b488`, as the folder controller does) and restarts the
-  detail query on every request (`start` stops the previous one). `AudioStreamContent` asks again on every play
+  detail query on every request. The query is not live: the row handler (`FUN_087cd438`) only marks it finished,
+  the cookie stays set and `start` refuses while it is (`isBusy` is `cookie != 0`), so the request stops it first
+  (`FUN_087cce88`). `AudioStreamContent` asks again on every play
   state change and when the audio becomes audible.
 - The log card makes `logs` and `logs/<n>` with one `mkdir` each (section "Logs without a PC").
 
