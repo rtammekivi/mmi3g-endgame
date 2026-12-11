@@ -13,10 +13,14 @@ fi
 if test -x /mnt/efs-system/bin/adblink ; then
     (
         test -a /dev/ptyp0 || /sbin/devc-pty &
-        waitfor /dev/io-usb/io-usb 120
         cd /tmp
         export PATH=/proc/boot:/bin:/usr/bin:/sbin:/usr/sbin:/mnt/efs-system/bin:/mnt/efs-system/usr/bin
         export TERM=vt100 HOME=/tmp
-        exec /mnt/efs-system/bin/adblink -r 2323=pty -r 2324=sh -r 2325=23 > /tmp/adblink.log 2>&1
+        while true ; do
+            waitfor /dev/io-usb/io-usb 120
+            /mnt/efs-system/bin/adblink -r 2323=pty -r 2324=sh -r 2325=23 >> /tmp/adblink.log 2>&1
+            echo "adblink exited: $?" >> /tmp/adblink.log
+            sleep 5
+        done
     ) &
 fi
