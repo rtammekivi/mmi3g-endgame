@@ -79,6 +79,9 @@ know the key yet, it sends `etc/adbkey.pub` for the "Allow USB debugging?" promp
 reverse forwards: the phone's `localhost:2323` is `ksh -i` on a pty, `2324` is `ksh` on pipes (binary-safe:
 `echo 'cat <file>; exit' | nc localhost 2324 > file`), `2325` is the unit's telnetd. Its log is
 `/tmp/adblink.log`. New efs-system files are executable when their build output is (`tools/pack_fw.sh`).
+The boot hook restarts it 5 s after it exits, and it exits when its descriptor on `/dev/io-usb/io-usb` stops
+answering `fstat` (io-usb restarted). On the laptop, `tools/mmi.sh relay` prints the Termux relays, then
+`MMI_HOST=<phone ip> tools/mmi.sh shell|run|log|pull` reconnects the shell and saves logs and files in `out/mmi/`.
 
 ## Build a2dp_1 (2026-11-26, not yet run on the car)
 

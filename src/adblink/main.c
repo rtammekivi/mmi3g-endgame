@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/usbdi.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -543,8 +544,9 @@ int main(int argc, char **argv)
 	const char *keypath = "/mnt/efs-system/etc/adbkey";
 	char pubpath[256];
 	size_t klen = 0, plen = 0;
+	struct stat st;
 	char *key;
-	int i, rc;
+	int i, rc, usbfd, tick;
 
 	for (i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "-k") && i + 1 < argc)
@@ -593,8 +595,13 @@ int main(int argc, char **argv)
 		sleep(5);
 	}
 	logmsg("adblink: connected to io-usb, %d services", g.nsvc);
+	usbfd = open("/dev/io-usb/io-usb", O_RDONLY);
 
-	for (;;) {
+	for (tick = 0;; tick++) {
+		if (usbfd >= 0 && tick % 25 == 0 && fstat(usbfd, &st) < 0) {
+			logmsg("io-usb went away (%s), exiting", strerror(errno));
+			return 1;
+		}
 		if (g.pending) {
 			g.gone = 0;
 			g.active_devno = g.inst.devno;
