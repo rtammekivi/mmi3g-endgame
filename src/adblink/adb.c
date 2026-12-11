@@ -1,0 +1,564 @@
+#include <pthread.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "adb.h"
+
+#define A_SYNC 0x434e5953
+#define A_CNXN 0x4e584e43
+#define A_OPEN 0x4e45504f
+#define A_OKAY 0x59414b4f
+#define A_CLSE 0x45534c43
+#define A_WRTE 0x45545257
+#define A_AUTH 0x48545541
+
+#define A_VERSION 0x01000001
+#define AUTH_TOKEN 1
+#define AUTH_SIGNATURE 2
+#define AUTH_RSAPUBLICKEY 3
+
+struct stream {
+	struct stream *next;
+	struct adb *a;
+	uint32_t local, remote;
+	int h;
+	int ready;
+	int closed;
+	int stopping;
+	int refs;
+	char dest[64];
+};
+
+struct adb {
+	struct adb_ops ops;
+	pthread_mutex_t lock;
+	pthread_cond_t cond;
+	pthread_mutex_t tx;
+	struct stream *streams;
+	int threads;
+	uint32_t next_id;
+	uint32_t maxdata;
+	int online;
+	int sig_sent;
+	const char *const *reverse;
+	int nreverse;
+	uint8_t hdr[ADB_HEADER];
+	size_t hlen;
+	uint8_t *payload;
+	size_t plen, pwant;
+};
+
+static void logf_(struct adb *a, const char *fmt, ...)
+{
+	char msg[256];
+	va_list ap;
+
+	if (!a->ops.log)
+		return;
+	va_start(ap, fmt);
+	vsnprintf(msg, sizeof(msg), fmt, ap);
+	va_end(ap);
+	a->ops.log(a->ops.ctx, msg);
+}
+
+static void put32(uint8_t *p, uint32_t v)
+{
+	p[0] = v;
+	p[1] = v >> 8;
+	p[2] = v >> 16;
+	p[3] = v >> 24;
+}
+
+static uint32_t get32(const uint8_t *p)
+{
+	return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+static int send_msg(struct adb *a, uint32_t cmd, uint32_t arg0, uint32_t arg1, const void *data, size_t len)
+{
+	const uint8_t *d = data;
+	uint8_t h[ADB_HEADER];
+	uint32_t sum = 0;
+	size_t i;
+	int rc;
+
+	for (i = 0; i < len; i++)
+		sum += d[i];
+	put32(h, cmd);
+	put32(h + 4, arg0);
+	put32(h + 8, arg1);
+	put32(h + 12, len);
+	put32(h + 16, sum);
+	put32(h + 20, cmd ^ 0xffffffff);
+	pthread_mutex_lock(&a->tx);
+	rc = a->ops.send(a->ops.ctx, h, sizeof(h));
+	if (rc >= 0 && len)
+		rc = a->ops.send(a->ops.ctx, data, len);
+	pthread_mutex_unlock(&a->tx);
+	return rc < 0 ? -1 : 0;
+}
+
+struct adb *adb_new(const struct adb_ops *ops, const char *const *reverse, int nreverse)
+{
+	struct adb *a = calloc(1, sizeof(*a));
+
+	if (!a)
+		return NULL;
+	a->payload = malloc(ADB_MAXDATA);
+	if (!a->payload) {
+		free(a);
+		return NULL;
+	}
+	a->ops = *ops;
+	a->reverse = reverse;
+	a->nreverse = nreverse;
+	a->next_id = 1;
+	a->maxdata = ADB_MAXDATA;
+	pthread_mutex_init(&a->lock, NULL);
+	pthread_cond_init(&a->cond, NULL);
+	pthread_mutex_init(&a->tx, NULL);
+	return a;
+}
+
+int adb_start(struct adb *a)
+{
+	static const char banner[] = "host::";
+
+	logf_(a, "CNXN sent, waiting for the phone");
+	return send_msg(a, A_CNXN, A_VERSION, ADB_MAXDATA, banner, sizeof(banner));
+}
+
+int adb_online(struct adb *a)
+{
+	return a->online;
+}
+
+size_t adb_want(struct adb *a)
+{
+	if (a->hlen < ADB_HEADER)
+		return ADB_HEADER - a->hlen;
+	return a->pwant - a->plen;
+}
+
+static struct stream *find_ref(struct adb *a, uint32_t local)
+{
+	struct stream *s;
+
+	pthread_mutex_lock(&a->lock);
+	for (s = a->streams; s; s = s->next)
+		if (s->local == local)
+			break;
+	if (s)
+		s->refs++;
+	pthread_mutex_unlock(&a->lock);
+	return s;
+}
+
+static void unref(struct stream *s)
+{
+	struct adb *a = s->a;
+
+	pthread_mutex_lock(&a->lock);
+	s->refs--;
+	pthread_cond_broadcast(&a->cond);
+	pthread_mutex_unlock(&a->lock);
+}
+
+static void unlink_locked(struct adb *a, struct stream *s)
+{
+	struct stream **pp;
+
+	for (pp = &a->streams; *pp; pp = &(*pp)->next)
+		if (*pp == s) {
+			*pp = s->next;
+			break;
+		}
+}
+
+static struct stream *new_stream(struct adb *a, int h, uint32_t remote, const char *dest)
+{
+	struct stream *s = calloc(1, sizeof(*s));
+
+	if (!s)
+		return NULL;
+	s->a = a;
+	s->h = h;
+	s->remote = remote;
+	strncpy(s->dest, dest, sizeof(s->dest) - 1);
+	pthread_mutex_lock(&a->lock);
+	s->local = a->next_id++;
+	s->next = a->streams;
+	a->streams = s;
+	pthread_mutex_unlock(&a->lock);
+	return s;
+}
+
+static int wait_ready(struct stream *s)
+{
+	struct adb *a = s->a;
+	int ok;
+
+	pthread_mutex_lock(&a->lock);
+	while (!s->ready && !s->closed)
+		pthread_cond_wait(&a->cond, &a->lock);
+	ok = !s->closed;
+	if (ok)
+		s->ready = 0;
+	pthread_mutex_unlock(&a->lock);
+	return ok;
+}
+
+static int write_stream(struct stream *s, const uint8_t *p, size_t n)
+{
+	struct adb *a = s->a;
+
+	while (n) {
+		size_t m = n > a->maxdata ? a->maxdata : n;
+
+		if (a->ops.mps && m % a->ops.mps == 0)
+			m--;
+		if (!wait_ready(s))
+			return -1;
+		if (send_msg(a, A_WRTE, s->local, s->remote, p, m) < 0)
+			return -1;
+		p += m;
+		n -= m;
+	}
+	return 0;
+}
+
+static void *reader(void *arg)
+{
+	struct stream *s = arg;
+	struct adb *a = s->a;
+	uint8_t *buf = malloc(ADB_MAXDATA);
+	int send_close = 0;
+
+	while (buf) {
+		int n = a->ops.read(a->ops.ctx, s->h, buf, ADB_MAXDATA);
+
+		if (n <= 0 || write_stream(s, buf, n) < 0)
+			break;
+	}
+	pthread_mutex_lock(&a->lock);
+	if (!s->closed) {
+		s->closed = 1;
+		send_close = a->online;
+	}
+	pthread_mutex_unlock(&a->lock);
+	if (send_close)
+		send_msg(a, A_CLSE, s->local, s->remote, NULL, 0);
+	pthread_mutex_lock(&a->lock);
+	while (s->refs)
+		pthread_cond_wait(&a->cond, &a->lock);
+	unlink_locked(a, s);
+	pthread_mutex_unlock(&a->lock);
+	a->ops.reap(a->ops.ctx, s->h);
+	logf_(a, "stream %u (%s) closed", s->local, s->dest);
+	free(s);
+	free(buf);
+	pthread_mutex_lock(&a->lock);
+	a->threads--;
+	pthread_cond_broadcast(&a->cond);
+	pthread_mutex_unlock(&a->lock);
+	return NULL;
+}
+
+static void open_reverses(struct adb *a)
+{
+	char cmd[96];
+	int i;
+
+	for (i = 0; i < a->nreverse; i++) {
+		struct stream *s;
+
+		snprintf(cmd, sizeof(cmd), "reverse:forward:%s;%s", a->reverse[i], a->reverse[i]);
+		s = new_stream(a, -1, 0, cmd);
+		if (!s)
+			return;
+		send_msg(a, A_OPEN, s->local, 0, cmd, strlen(cmd) + 1);
+	}
+}
+
+static void on_open(struct adb *a, uint32_t remote, const uint8_t *data, size_t len)
+{
+	char dest[64];
+	struct stream *s;
+	pthread_t t;
+	int h;
+
+	if (len >= sizeof(dest))
+		len = sizeof(dest) - 1;
+	memcpy(dest, data, len);
+	dest[len] = 0;
+	h = a->ops.open(a->ops.ctx, dest);
+	if (h < 0) {
+		logf_(a, "OPEN %s refused", dest);
+		send_msg(a, A_CLSE, 0, remote, NULL, 0);
+		return;
+	}
+	s = new_stream(a, h, remote, dest);
+	if (!s) {
+		a->ops.reap(a->ops.ctx, h);
+		send_msg(a, A_CLSE, 0, remote, NULL, 0);
+		return;
+	}
+	s->ready = 1;
+	logf_(a, "stream %u (%s) opened", s->local, dest);
+	pthread_mutex_lock(&a->lock);
+	a->threads++;
+	pthread_mutex_unlock(&a->lock);
+	send_msg(a, A_OKAY, s->local, remote, NULL, 0);
+	if (pthread_create(&t, NULL, reader, s) == 0)
+		pthread_detach(t);
+	else
+		reader(s);
+}
+
+static void on_write(struct adb *a, uint32_t remote, uint32_t local, const uint8_t *data, size_t len)
+{
+	struct stream *s = find_ref(a, local);
+	size_t done = 0;
+
+	if (!s)
+		return;
+	if (s->h < 0) {
+		char msg[64];
+
+		if (len >= sizeof(msg))
+			len = sizeof(msg) - 1;
+		memcpy(msg, data, len);
+		msg[len] = 0;
+		logf_(a, "%s: %s", s->dest, msg);
+	} else {
+		while (done < len && !s->closed) {
+			int n = a->ops.write(a->ops.ctx, s->h, data + done, len - done);
+
+			if (n <= 0)
+				break;
+			done += n;
+		}
+	}
+	send_msg(a, A_OKAY, local, remote, NULL, 0);
+	unref(s);
+}
+
+static void on_close(struct adb *a, uint32_t local)
+{
+	struct stream *s;
+	int stop;
+
+	pthread_mutex_lock(&a->lock);
+	for (s = a->streams; s; s = s->next)
+		if (s->local == local)
+			break;
+	if (!s) {
+		pthread_mutex_unlock(&a->lock);
+		return;
+	}
+	if (s->h < 0) {
+		unlink_locked(a, s);
+		pthread_mutex_unlock(&a->lock);
+		free(s);
+		return;
+	}
+	stop = !s->stopping;
+	s->closed = 1;
+	s->stopping = 1;
+	if (stop)
+		s->refs++;
+	pthread_cond_broadcast(&a->cond);
+	pthread_mutex_unlock(&a->lock);
+	if (stop) {
+		a->ops.stop(a->ops.ctx, s->h);
+		unref(s);
+	}
+}
+
+static int handle(struct adb *a)
+{
+	uint32_t cmd = get32(a->hdr), arg0 = get32(a->hdr + 4), arg1 = get32(a->hdr + 8);
+	const uint8_t *d = a->payload;
+	size_t len = a->plen;
+
+	switch (cmd) {
+	case A_AUTH:
+		if (arg0 != AUTH_TOKEN)
+			break;
+		if (!a->sig_sent && a->ops.sign) {
+			uint8_t sig[512];
+			int n = a->ops.sign(a->ops.ctx, d, len, sig);
+
+			a->sig_sent = 1;
+			if (n > 0) {
+				logf_(a, "AUTH token, sending signature");
+				return send_msg(a, A_AUTH, AUTH_SIGNATURE, 0, sig, n);
+			}
+		}
+		if (!a->ops.pubkey)
+			return -1;
+		logf_(a, "AUTH token again, sending public key: allow USB debugging on the phone");
+		return send_msg(a, A_AUTH, AUTH_RSAPUBLICKEY, 0, a->ops.pubkey, strlen(a->ops.pubkey) + 1);
+	case A_CNXN: {
+		char banner[96];
+		size_t n = len < sizeof(banner) - 1 ? len : sizeof(banner) - 1;
+
+		memcpy(banner, d, n);
+		banner[n] = 0;
+		a->maxdata = arg1 < ADB_MAXDATA ? arg1 : ADB_MAXDATA;
+		logf_(a, "online: version %08x maxdata %u %s", arg0, a->maxdata, banner);
+		if (!a->online) {
+			a->online = 1;
+			open_reverses(a);
+		}
+		break;
+	}
+	case A_OPEN:
+		if (a->online)
+			on_open(a, arg0, d, len);
+		break;
+	case A_OKAY: {
+		struct stream *s = find_ref(a, arg1);
+
+		if (!s)
+			break;
+		pthread_mutex_lock(&a->lock);
+		s->remote = arg0;
+		s->ready = 1;
+		pthread_cond_broadcast(&a->cond);
+		pthread_mutex_unlock(&a->lock);
+		unref(s);
+		break;
+	}
+	case A_WRTE:
+		on_write(a, arg0, arg1, d, len);
+		break;
+	case A_CLSE:
+		on_close(a, arg1);
+		break;
+	case A_SYNC:
+		break;
+	default:
+		logf_(a, "unknown command %08x", cmd);
+		break;
+	}
+	return 0;
+}
+
+int adb_feed(struct adb *a, const uint8_t *p, size_t n)
+{
+	while (n) {
+		size_t m;
+
+		if (a->hlen < ADB_HEADER) {
+			m = ADB_HEADER - a->hlen;
+			if (m > n)
+				m = n;
+			memcpy(a->hdr + a->hlen, p, m);
+			a->hlen += m;
+			p += m;
+			n -= m;
+			if (a->hlen < ADB_HEADER)
+				break;
+			if ((get32(a->hdr) ^ get32(a->hdr + 20)) != 0xffffffff) {
+				logf_(a, "bad magic");
+				return -1;
+			}
+			a->pwant = get32(a->hdr + 12);
+			a->plen = 0;
+			if (a->pwant > ADB_MAXDATA) {
+				logf_(a, "payload too large: %u", (unsigned)a->pwant);
+				return -1;
+			}
+		} else {
+			m = a->pwant - a->plen;
+			if (m > n)
+				m = n;
+			memcpy(a->payload + a->plen, p, m);
+			a->plen += m;
+			p += m;
+			n -= m;
+		}
+		if (a->hlen == ADB_HEADER && a->plen == a->pwant) {
+			a->hlen = 0;
+			if (handle(a) < 0)
+				return -1;
+		}
+	}
+	return 0;
+}
+
+void adb_disconnect(struct adb *a)
+{
+	struct stream *s;
+
+	pthread_mutex_lock(&a->lock);
+	a->online = 0;
+	for (s = a->streams; s; s = s->next)
+		s->closed = 1;
+	pthread_cond_broadcast(&a->cond);
+	for (;;) {
+		for (s = a->streams; s; s = s->next)
+			if (s->h >= 0 && !s->stopping)
+				break;
+		if (!s)
+			break;
+		s->stopping = 1;
+		s->refs++;
+		pthread_mutex_unlock(&a->lock);
+		a->ops.stop(a->ops.ctx, s->h);
+		pthread_mutex_lock(&a->lock);
+		s->refs--;
+		pthread_cond_broadcast(&a->cond);
+	}
+	while (a->threads)
+		pthread_cond_wait(&a->cond, &a->lock);
+	while ((s = a->streams)) {
+		a->streams = s->next;
+		free(s);
+	}
+	pthread_mutex_unlock(&a->lock);
+}
+
+void adb_free(struct adb *a)
+{
+	if (!a)
+		return;
+	adb_disconnect(a);
+	free(a->payload);
+	free(a);
+}
+
+int adb_service_parse(struct adb_service *s, const char *arg)
+{
+	char *e;
+
+	s->port = strtol(arg, &e, 10);
+	if (s->port <= 0 || s->port > 65535 || *e != '=')
+		return -1;
+	e++;
+	if (!strcmp(e, "pty"))
+		s->kind = ADB_SVC_PTY;
+	else if (!strcmp(e, "sh"))
+		s->kind = ADB_SVC_SH;
+	else {
+		s->kind = ADB_SVC_TCP;
+		s->target = strtol(e, &e, 10);
+		if (s->target <= 0 || s->target > 65535 || *e)
+			return -1;
+	}
+	snprintf(s->spec, sizeof(s->spec), "tcp:%d", s->port);
+	return 0;
+}
+
+const struct adb_service *adb_service_find(const struct adb_service *s, int n, const char *dest)
+{
+	int i;
+
+	for (i = 0; i < n; i++)
+		if (!strcmp(s[i].spec, dest))
+			return &s[i];
+	return NULL;
+}
