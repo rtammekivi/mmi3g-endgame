@@ -67,8 +67,8 @@ case ${1:-} in
         termux-wake-lock
         nohup socat tcp-listen:2333,fork,reuseaddr "tcp:localhost:$shell_port" > /dev/null 2>&1 &
         nohup socat tcp-listen:2334,fork,reuseaddr "tcp:localhost:$sh_port" > /dev/null 2>&1 &
-        ip -4 addr 2> /dev/null | sed -n 's/.*inet \([0-9.]*\).* \(wlan[0-9]*\|swlan[0-9]*\|ap[0-9]*\)$/laptop: MMI_HOST=\1 tools\/mmi.sh shell/p'
         echo "relay on 2333 (shell) and 2334 (commands); 'mmi relay stop' ends it"
+        echo "laptop on the same Wi-Fi: tools/mmi.sh shell|run|log|pull finds the phone by itself"
         ;;
     *)
         usage

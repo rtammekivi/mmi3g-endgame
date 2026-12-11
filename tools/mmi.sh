@@ -2,16 +2,33 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-host=${MMI_HOST:-192.168.43.1}
+host=${MMI_HOST:-}
 shell_port=${MMI_SHELL_PORT:-2333}
 sh_port=${MMI_SH_PORT:-2334}
 dir=$root/out/mmi
 usage="usage: mmi.sh shell | run '<command>' | log | pull <path>... | relay
-MMI_HOST (default $host) is the phone; MMI_SHELL_PORT/MMI_SH_PORT the relay ports ($shell_port/$sh_port).
+MMI_HOST is the phone (found among the Wi-Fi neighbours by its open relay port when unset); MMI_SHELL_PORT/MMI_SH_PORT the relay ports ($shell_port/$sh_port).
 With adb forward from the laptop: MMI_HOST=localhost MMI_SHELL_PORT=2323 MMI_SH_PORT=2324."
 
 if ! command -v socat > /dev/null || ! nc -h 2>&1 | grep -q -- '-N'; then
     exec nix shell --inputs-from "$root" nixpkgs#socat nixpkgs#netcat-openbsd -c "$0" "$@"
+fi
+
+find_phone() {
+    local a
+    for a in $(ip neigh | awk '$1 ~ /^[0-9]+\./ && $NF != "FAILED" {print $1}' | sort -u); do
+        if nc -z -w1 "$a" "$shell_port" 2> /dev/null; then
+            echo "$a"
+            return
+        fi
+    done
+    echo "no phone relay on port $shell_port among the Wi-Fi neighbours: run 'mmi relay' in Termux or set MMI_HOST" >&2
+    exit 1
+}
+
+if [ -z "$host" ] && [ "${1:-}" != relay ]; then
+    host=$(find_phone)
+    echo "phone at $host" >&2
 fi
 
 run() {
