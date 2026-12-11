@@ -643,6 +643,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   *p = f(a, ...); }`. Without the first barrier the second one raises the priority of the prologue's `mov r4,r8`.
   A global result kept in a callee-saved register (`mov.l &g,r9` before the first call, every access `@r9`) is an
   `int *p = &g;` local used for the stores and tests (read_medialauncher, proc_scriptlauncher).
+- **`&local` argument computed before the first argument's move** (`mov r14,r5` in the previous branch's slot, the
+  call-address load, then `mov rN,r4`, `add #8,r5` in the `bsrf` slot; ours moves `r4` first): an address-taken
+  scalar is an ADDRESSOF pseudo, so `&local` stays an rtx until `load_register_parameters` and is set after `r4`.
+  Pin it: `register T **p __asm__ ("r5") = &local; f(a, p);` (libscp_core `HostAgent_Init`). A one-pointer struct
+  or a `RegfItem **p = &local;` copy does not move it; an `__asm__ ("" : "+r" (p))` does but keeps the `add` out of the slot.
+- **An inlined helper's parameter copy read back from its spill slot only from some step on**
+  (`mov.l r9,@(16,r14)` at the helper's entry, the first steps through `r9`, later ones `mov.l @(16,r14),rN`): cse2
+  replaces the copy along paths of at most 9 taken branches from each block start. Each step written as its own
+  `else if`/nested `else` block takes one branch, an `||` chain none, so the split shows which form the original had
+  (`HostAgent_Init`'s config reads). Count with `-da`: `;; Processing block from A to B` lines in `.18.cse2`.
 - **Constants in a higher register while an inline memset's DImode zero (`r1:r2`) is live**: `mov #4,r3` with the
   stores interleaved into the memset's, where ours reuses `r1` after it, is a pinned local set before the memset:
   `register long t __asm__("r3"); t = 4; tv.tv_sec = t; t = 0; tv.tv_usec = t; FD_ZERO(&rfds);`. No statement order
@@ -3404,6 +3414,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `(unsigned)(kind - 2) > 1` and `x > len` on an `unsigned` pair give `cmp/hi`; `int` gives `cmp/gt`.
 - **A shared string table as GOTOFF operands**: one `static const char s[N]` per firmware string (with `aligned(4)`
   and the firmware's padded size) gives `mov.l sym@GOTOFF` + `add`; one array indexed by an offset gives an extra add.
+- **A 4-byte struct returned through r2**: a call that sets `r2` to a frame slot and ignores the result returns a
+  BLKmode struct (`struct { char s[4]; }`); `struct { int code; }` is SImode and comes back in `r0`. The kept temp
+  also keeps its slot, so the next temporary sits after it (`CPMMEDirectedSyncDetailTr::onResult`, `rs->row(0, row)`).
+- **Constructor stores after the member initializers**: a field the firmware stores last (`m_id = -1` after the
+  strings) is assigned in the member's inline constructor body, not its initializer list (`CPMediaTrackInfoCopy`).
+- **One base register for a call and a field store**: `reset(); m_active = 0;` on a member that the firmware reaches
+  through one `this + K` register (`mov r8,r4; jsr` then `@(52,r8)`) is an inline member function doing both; written
+  out, the call and the store compute the address separately (`CPMMEFolderModeOwner::clear`).
+- **Two zero registers for two adjacent words**: `mov #0,r1; mov.l r1,@(8,r14); ...; mov #0,r2; mov.l r2,@(12,r14)`
+  next to other zero stores sharing one register is a `long long` field set to 0; a cast `*(long long *)&s.a = 0`
+  splits the same but schedules the second store differently (`FolderKey` in `setActive`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
