@@ -325,6 +325,7 @@ object cdc_throwmsg .text 000153b0 00015440
 object gcfmem .text 00015440 00015a10
 object gcfdecollator .text 00015a10 0001603c
 object msgdata_free .text 0001603c 000160c4
+object cfgowner_drain .text 000160c4 00016138
 object cfgdata_free .text 00016138 000161f8
 object strstore_sendall .text 000161f8 000162b4
 object decollator_setcb .text 000162b4 000162d8

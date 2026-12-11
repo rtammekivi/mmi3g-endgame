@@ -166,6 +166,8 @@ generated from the firmware file.
   `negc` pair; inside a condition with the assignment it gives branches.
 - `mov r14,r5` before the call-address load and `mov rN,r4` (`&local` argument computed ahead of the first) is
   `register T **p __asm__ ("r5") = &local;` passed to the call: the ADDRESSOF local is otherwise materialised after `r4`.
+- A list head reloaded in the loop body with a callee-saved register saved and never used (`r8`) is `o->l.head` written
+  out at every use; a `l = &o->l` local keeps the test's load for the body (`FUN_000160c4`).
 
 ## Parked
 
@@ -201,8 +203,6 @@ generated from the firmware file.
   `mov r1,r9`, ours has the two swapped; source order did not change it.
 - `FUN_000125bc` (entry add, calloc 16): original `o` in `r13`, `c` in `r11`; field store permutations match either
   the registers or the store order, not both.
-- `FUN_000160c4` (drain list with `FUN_0001603c`): original has `ret` in `r2` and `x` in `r10` with an extra `r8`; ours
-  has `ret` in `r3`.
 - `FUN_00038cb4` (pool post, calloc 12, calls `FUN_000384e4`): 4 bytes; original `mov.l r9,@r0` precedes `mov r0,r5`.
 - `FUN_000178c4` (locked op with out param): original `ret` r8, `o` r9, `out` r10, `a` r11; ours allocates differently.
 - `FUN_00025984`, `FUN_00026688`, `FUN_00026c5c`, `FUN_00026f38`, `FUN_00027454`, `FUN_00027854` (SCFService setters
