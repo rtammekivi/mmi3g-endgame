@@ -39,6 +39,7 @@ void detailTrCtor(char *tr, char *owner, void *context) __asm__("FUN_087939a8");
 void detailTrStart(char *tr, CDMSFacade *facade) __asm__("FUN_087ce488");
 void detailTrResult(char *tr, void *status, void *view) __asm__("FUN_087cd438");
 void detailTrSetEntry(char *tr, const long long &id) __asm__("FUN_08793a40");
+void detailTrStop(char *cookie) __asm__("FUN_087cce88");
 
 enum {
     TR_COOKIE = 16,
@@ -173,6 +174,7 @@ void CPMediaPlayerDefaultCtrl::requestTrackInfo(const long long &id)
     }
     if (*(int *)(tr + TR_COOKIE) != 0 && *(long long *)(tr + TR_INFO) != -1)
         m_responses->responseTrackInfo(*(const CPMediaTrackInfo *)(tr + TR_INFO));
+    detailTrStop(tr + TR_COOKIE);
     detailTrSetEntry(tr, id);
     detailTrStart(tr, facade);
 }
