@@ -156,6 +156,16 @@ generated from the firmware file.
   `static const char[]` arrays (`CDispatcher_DeInit`); a loop that reads `next` before a free call keeps `next = n->next;` ahead of it
   (`sSpeechApiServer_Free`).
 - Static variable text in `.data` (`itostr`'s `"0123456789"`): `static char numerals[]` with `.data <addr> <end>` on the object line.
+- Early returns that the original routes through the guard block's `bra end; mov r9,r0` (plain `bf` back to it) are
+  `ret = 2; goto out;` in the guard and `if (ret != 0) { out: return ret; }` after the first step, later steps
+  `goto out` while the branch is in range (`HostAgent_DeInit`).
+- A parameter copy of an inlined helper spilled to the frame (`mov.l r9,@(16,r14)`) and read back only from some
+  later step on is where cse2's path (9 taken branches) stops: write each step as its own `else if`/nested `else`
+  block, not one `||` chain, and keep a `d == NULL` test that the inliner's copy needs (`HostAgent_Init`'s
+  `sHostAgent_ReadConfig`/`sHostAgent_ReadRegf`). `rc != 0 && rc != 9` as a statement after `rc = f();` gives the
+  `negc` pair; inside a condition with the assignment it gives branches.
+- `mov r14,r5` before the call-address load and `mov rN,r4` (`&local` argument computed ahead of the first) is
+  `register T **p __asm__ ("r5") = &local;` passed to the call: the ADDRESSOF local is otherwise materialised after `r4`.
 
 ## Parked
 
@@ -301,7 +311,6 @@ generated from the firmware file.
   - FUN_00009b08 (0x9b08, `sRouterCtrl_ShutMsgReceived(o, chan, msg, res)`: guards send `ERROR sGCFRouterCtrl_CtrlShutMsgReceived(): ...` through `FUN_0000982c`, `"*"` broadcasts through `FUN_00009504` and resets the table with `FUN_0000c7a4`, else `FUN_0000c1d8` lookup, `FUN_0000c230` removal, `FUN_00009310` notify): else-if chain has every block and string; the original keeps `ret` in `r9` and `chan` in the frame, ours keeps `msg` in the frame and `ret` in `r10` (shared zero).
   - FUN_00039cd8, FUN_00037818, FUN_000162d8 (0x39cd8 queue request-connection close, 0x37818 speech server thread, 0x162d8 monitor start): read, not drafted.
 - `CDispatcher_AddRoutingAddr` (`0x14b30`, 227/228 insns, 26 diff blocks): clean draft (else-if chain, `ret` single return, `rackTerm` for `";"`) has every block and string; the original keeps `ret` and `name` in frame slots and loads `ret` into `r0` after storing `mov #2,r1`, ours folds the `ret = 2` returns to `mov #2,r0`.
-- `HostAgent_DeInit` (`0x16df0`, 206/207 insns, 29 diff blocks by address only): clean draft (`t = (*pp)->d` copied to `d` ahead of the sema test, `d->cfg.mgr` as a nested struct at 64, no repeated `ret = 0`, `if (ret != 0) return ret;` after the release callback) matches except the second test of the release block: the original has `bt.s <ret test>` with `tst r9,r9` in the slot, ours a plain `bt` (one insn).
 - `Tracer_GetCurrTraceObject` (`0x23ca8`, 202/202 insns, 26 diff blocks): clean draft (`TraceObj` search as `Tracer_GetTraceObject`, `kMax*` strings shared with `tracer_save.c`, one `ret`, `value > n->f24`) has every block; `ret` takes `r10` where the original has `r11` (zeroing of the outputs is shared the same way) and the loop tests `n != NULL && found != 1` give a different `negc` order (`found != 1 && n != NULL` was worse).
 - `Tracer_GetElemsOfTraceObject` (`0x2488c`, 245/254 insns, 29 diff blocks): clean draft (`GeNode` search, `kMax*` strings, key walk with `"ID_"` and `ConfigMgr_GetValueStringElem`, unwind of the element array on failure) compiles with every block, but the original keeps its out-pointer and `&len`/`&key` temporaries in a 36-byte frame with `elems` in `r13`, ours uses 32 bytes and a different prologue order.
 - `FUN_000098d4` (`0x98d4`, strings and calls `sRouter_SendCallback`, `sGCFRouterCtrl_CtrlRackMsgReceived`, `sRouter_AllocBuf`): ours/original 220/225 insns, 43 diff blocks; Ghidra-shaped draft compiles, same length, callee-saved register assignment and delay-slot fills differ.
@@ -322,7 +331,6 @@ generated from the firmware file.
 - `FUN_00016584` (`0x16584`, strings and calls `memset`, `MsgQueue_SendMsg`, `StarRec_PAL_ThreadWait`): ours/original 186/184 insns, 40 diff blocks; Ghidra-shaped draft compiles, same length, callee-saved register assignment and delay-slot fills differ.
 - `FUN_00016720` (`0x16720`, strings and calls `MsgQueue_ReceiveMsg`, `GCFParse_ParseHeader`, `switch`): ours/original 298/298 insns, 41 diff blocks; Ghidra-shaped draft compiles, same length, callee-saved register assignment and delay-slot fills differ.
 - `FUN_000169a0` (`0x169a0`, strings and calls `GCFDecollator_Init`, `StarRec_PAL_ThreadCreate`, `StarRec_PAL_printf`): ours/original 228/222 insns, 51 diff blocks; Ghidra-shaped draft compiles, same length, callee-saved register assignment and delay-slot fills differ.
-- `HostAgent_Init` (`0x16fc8`, strings and calls `GCFParse_Init`, `SSSConfigMgr_Request`, `dynstring_init`): ours/original 601/612 insns, 77 diff blocks; Ghidra-shaped draft compiles, ours is 11 insns short (loop and inlined-helper shapes differ).
 - `FUN_00018da8` (`0x18da8`, strings and calls `CDispatcher_SendError2Router`, `receiveThread`, `StarRec_PAL_calloc`): ours/original 529/487 insns, 58 diff blocks; Ghidra-shaped draft compiles, ours is 42 insns long (extra copies and temporaries).
 - `FUN_00019240` (`0x19240`, strings and calls `memset`, `StarRec_PAL_FdSetInit`, `StarRec_PAL_getErrNo`): ours/original 329/321 insns, 56 diff blocks; Ghidra-shaped draft compiles, same length, callee-saved register assignment and delay-slot fills differ.
 - `FUN_000194d8` (`0x194d8`, strings and calls `CDispatcher_SendError2Router`, `monitorSvcOpenLogFile`, `gcf_strcpy`): ours/original 474/466 insns, 78 diff blocks; Ghidra-shaped draft compiles, same length, callee-saved register assignment and delay-slot fills differ.

@@ -331,6 +331,7 @@ object decollator_setcb .text 000162b4 000162d8
 object msgqueue_pump .text 00016bac 00016c4c
 object cdchannel_wake .text 00016c4c 00016c98
 object hostagent_setsamhandle .text 00016dd0 00016df0
+object hostagent .text 00016df0 000174d4 .rodata 00043938 00043a3c
 object hashmask .text 000174d4 00017534
 object queue_pop .text 00017534 000175b4
 object queue_removebyname .text 000175b4 0001768c
