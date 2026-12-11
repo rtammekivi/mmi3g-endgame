@@ -69,6 +69,17 @@ USB it adds `usb.txt` (`usb -vvv`: every device the USB stack enumerated), `usb_
 stack and its block devices, `/fs`, `mount`, `df`) and `pidin_arg.txt` (the drivers running, with arguments). The
 script needs the HMI up (section "If it does not boot" in `FLASHING.md`).
 
+## Shell through the phone (adblink, branch `a2dp-adb`)
+
+`efs-system/bin/adblink` (`src/adblink`) is an adb host on `libusbdi`. `PSSBSSProcess.sh` starts it at boot
+with `devc-pty`, which the stock firmware starts only with the ASIX adapter. It takes any USB device with an
+`ff/42/01` interface, the phone with USB debugging on. It signs the phone's token with the key in `etc/adbkey`
+(made once in `.cache/adbkey` by `tools/adbkey.py`; a new key makes the phone ask again). If the phone doesn't
+know the key yet, it sends `etc/adbkey.pub` for the "Allow USB debugging?" prompt. Then it asks adbd for
+reverse forwards: the phone's `localhost:2323` is `ksh -i` on a pty, `2324` is `ksh` on pipes (binary-safe:
+`echo 'cat <file>; exit' | nc localhost 2324 > file`), `2325` is the unit's telnetd. Its log is
+`/tmp/adblink.log`. New efs-system files are executable when their build output is (`tools/pack_fw.sh`).
+
 ## Build a2dp_1 (2026-11-26, not yet run on the car)
 
 `HNav_EU_K0257_6_D1_a2dp_1`, ifs-root and efs-system 1090, on branch `a2dp`. It holds only the fixes the car logs
