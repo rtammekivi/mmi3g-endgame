@@ -71,3 +71,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `while (optind < argc) while ((c = getopt(...)) != -1)`, `-t` with one `hb_error` after the if/else); global
   alloc gives `&opts` r12 and `getopt` r11 where the original has r11/r12, and regrename follows. Tried the init
   store orders, `ret` placement, a local struct pointer, the `-r` assignment inside the call.
+- `FUN_0804d3a0` (main, 3776 bytes), `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes), `FUN_080407e0`
+  (`FlexGPS_NMEA_HandleTXT`, 4032 bytes): no draft yet. main inlines `hb_process_started`, three copies of
+  usbPowerMonitor's `hb_get_info` over `_QNX_info` (`0x08085458`, 256 bytes, `strncmp` at `0x0806d8a0`) and the
+  signal loop of proc_scriptlauncher's main (table `0x0808d724`, `hb_signal_handler`), then `calloc`/`malloc` of
+  the four 128-byte name buffers, option parsing, the debug device and the resmgr/thread-pool setup.
