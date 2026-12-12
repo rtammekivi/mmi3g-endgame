@@ -46,3 +46,10 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - `FUN_080499e0` (`FlexGPS_TelegrammQueueElement_ShowAll`), 60 of 112: loop-invariant motion hoists the
   `timespec` constants and `nanosleep` in the original, ours the `DbgLvlInfo` address and the `Show` callee. Tried
   while/for/do loops and the `timespec` inside and outside the loop.
+- `FUN_08046720` (state to public driver state), 51 of 96: the original tests `s <= 3 || s == 7` as one `or`, then
+  10, 12 and the other groups as separate branches; a `switch` gives a jump table and the `||` chains pair other
+  comparisons. Tried the orders and groupings of the first chain.
+- `FUN_0804c160`/`FUN_0804c220` (`qtime` nanoseconds divided by an argument or 10000000), 17 of 96: the two loads of
+  `qtime->nsec` in the re-read loop come out in the other registers.
+- `FUN_0804e260` (reopen the debug device in a loop), 47 of 128: `DbgLvl`'s address is hoisted out of the loop and
+  the retry counter gets r8 instead of r12.

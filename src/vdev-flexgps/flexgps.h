@@ -71,7 +71,8 @@ struct FlexGPS {
     struct FlexGPS_HwStatus hw;
     int verX18;
     int verX1c;
-    char pad15c[0x164 - 0x15c];
+    int verX20;
+    char pad160[0x164 - 0x160];
     int verValid;
     char pad168[0x170 - 0x168];
     int verMinor;
