@@ -192,6 +192,32 @@ void Ctemicscpapi::addListener(CtemicscpapiListener *listener)
     m_listenerMutex.unlock();
 }
 
+void Ctemicscpapi::removeListener(CtemicscpapiListener *listener)
+{
+    CtemicscpListenerNode *prev = 0;
+    int done = 0;
+    CHBTrace trace(&traceTemicscpapi);
+    m_listenerMutex.lock(-1);
+    CtemicscpListenerNode *node = m_listeners;
+    while ((node != 0 && !done) != 0) {
+        if (listener == node->listener) {
+            if (node == m_listeners) {
+                m_listeners = node->next;
+                hbFree(node);
+            } else {
+                if (prev != 0)
+                    prev->next = node->next;
+                hbFree(node);
+            }
+            done = 1;
+        } else {
+            prev = node;
+            node = node->next;
+        }
+    }
+    m_listenerMutex.unlock();
+}
+
 int Ctemicscpapi::parseGCFMessage(const char *msg, GCFStruct **gcf)
 {
     int ret;

@@ -1547,19 +1547,22 @@ Parked:
   Shapes: `while ((a != 0 && b != 0) != 0)` and `while ((!found && node != 0) != 0 && m_stack != 0)` for the
   `negc`/`movt` loop tests that end in `tst r1,r2` or `and; tst` without `extu.b`; `strlen` through a non-builtin
   alias (the firmware reloads `m_name` after each call).
-- Parked: `089eaf1c` (`removeListener`, 53 halfwords, register allocation only: the firmware gives `prev` r10, the
-  mutex address r11 and `done` r12, ours `done` r10, `prev` r11, the mutex r12; all 20 placements of the `prev` and
-  `done` declarations around the trace, `lock` and `node` load, `bool done` and the operand orders of the tests
-  tried), `089ebccc` (`executeSACReading(CHBString)`, 5 halfwords: the type-5 `ctrl` chain (an `if` chain on 10, 11,
-  12, 16, 8, not a `switch`) reads `gcf` into r6, which keeps the `bf` delay slot empty; a local `GCFStruct *g = gcf`
-  passed on to `ctrlReset(msg, g)` gives the same code with r12; needs one function-level `node` for its three
-  listener loops), `089ec008` (`processEvent`, 7 instructions in the 0x80000000 and 0x80000002 arms: the firmware
-  loads the proxy's open state (+112) first and computes the retry count's address (+124) from it as `add #60` before
-  the `cmp/eq #2`; `ret = m_proxy->openRetry(); if (m_proxy->m_openState != 2)` with an inline `const int &`
-  accessor gives the unfolded address but from +124 first; a `state` local loaded first lands in r1/r3 instead of
-  r0; the rest of the draft matches with `int ret = 0; int opening = 2;` locals, `m_state = 2` after the retry test
-  where the firmware stores the tested r0, and `const int &`/`const CHBString &` accessors for the proxy's +128, +132
-  and +136 fields, whose `mov.w #128,r0; mov.l @(r0,rN)` loads are an address computed as a value, not a member
+- Parked: `089ebccc` (`executeSACReading(CHBString)`, 5 halfwords: the type-5 `ctrl` chain (an `if` chain on 10, 11,
+  12, 16, 8, not a `switch`) reads `gcf` into r6, which keeps the `bf` delay slot empty, and passes `ctrlReset` a
+  fresh `mov.l @(4,r14),r6`: the shape of a spilled pseudo with a `REG_EQUIV` to `gcf`'s slot, reloaded at each use.
+  A local `GCFStruct *g = gcf` passed on to `ctrlReset(msg, g)` gives the same code with r12; `gcf` used directly, an
+  `int ctrl` local, a `switch`, `GCFStruct *const g`, `GCFStruct *const &g = gcf` and a `*(GCFStruct *const *)&gcf`
+  copy load it into r1 and fill the `bf` slot; needs one function-level `node` for its three listener loops),
+  `089ec008` (`processEvent`, 7 halfwords, draft `out/wip/a2dp-path/Ctemicscpapi-processEvent.cc`: both open arms
+  match with `int state = m_proxy->m_openState; ret = m_proxy->openRetry(); if (state != opening)`; left is the
+  ret-nonzero arm's `m_state = 2`, which the firmware stores from the tested `state` (r0) and ours from `opening`
+  (cse makes the longer-lived `opening` canonical once the test merges them), and with it `opening` in r11 and the
+  0x80000001 arm's resend flag in r12, the other way round. `m_state = state`, `m_state = m_proxy->m_openState`,
+  comparing against a literal 2, a nested `==` form, a function-level `state`, a `const int opening`, all orders of
+  the four function-level declarations, the cse and gcse flags all tried; comparing the 0x80000002 arm's `state`
+  with 2 instead of `opening` moves the first arm's `state` out of r0. The rest matches with `int ret = 0; int opening = 2;` locals and `const int
+  &`/`const CHBString &` accessors for the proxy's +128, +132 and +136 fields, whose `mov.w #128,r0; mov.l
+  @(r0,rN)` loads are an address computed as a value, not a member
   access). The proxy keeps the SAC answer `CHBString` at +100, its code at +104, the open state at +112, the retry
   count at +124, the unsent-command flag at +128, the command at +132 and its resend flag at +136.
 
@@ -1577,8 +1580,11 @@ Parked:
   the owner's `CSPHSoundStub` base sits at +0xe0. Bases: the audio-management client (0x8391a80, its message handler
   is 0x87efe88), the sound-settings client (0x83967d0, dispatcher 0x87f0f9c) and the persistence client (0x871a370,
   0x87f11f4); members at +48/+52/+56 are the three brokers, then `m_owner` and `m_state`.
-- Parked: `087efefc` (`responseLowerInfo`, 9 halfwords: the `lower` reference and `&info.value` take r11/r10 the
-  other way round; a pointer, a `const` reference, accessors, `goto`, reordered statements and an inlined `type`
-  tried), `087f11f4` (persistence handler: matches up to the frame, where the firmware gives each case's
-  `CHBTrace` its own slot and ours shares one; cases written out and as inline helpers tried).
+- Parked: `087f11f4` (persistence handler, draft `out/wip/a2dp-path/CPSoundSettingsHandler-onPersistence.cc`: the
+  firmware frame keeps every object in its own slot in source order (hand-drive trace 0, region trace 4, variant
+  data 8, variant trace 24, then the `ADDRESSOF` ints from 28) and ours reuses slot 0 for all three traces, so the
+  variant trace address is `r14` itself where the firmware keeps `r14+24` in r10, `this` in r11 and the data in r12.
+  GCC 3.4 frees a block's object slots when its scope pops; only the inliner's no-cleanup parameter scope keeps
+  them. Cases written out, as inline helpers and as `({ })` statement expressions tried. The variant is
+  `(data.at(1) << 8 & 0xff00) | (unsigned char)data.at(2)` (the firmware masks with a `0xff00` literal).)
 
