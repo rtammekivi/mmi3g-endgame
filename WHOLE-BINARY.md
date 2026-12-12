@@ -2170,6 +2170,12 @@ units' share of the original's `.comment` with `tools/comment_unit.py` minus the
 `qnx_usemsg.py --psp3` is that release's usemsg: only `PT_PHDR` loses its `p_paddr`, the non-alloc sections start
 right at the end of the loaded data, the QNX sections are 1-aligned and the section headers 4-aligned.
 
+A `split` C++ source whose functions read string literals (ndr) runs `splitfuncs.py --lits=FILE`: the `.rodata`
+blocks go to FILE as global `__lit_` labels, `.gnu.linkonce.r`/`.d` blocks (template vtables) are dropped, and
+`tools/litresolve.py <firmware> FILE.o <split objects>` renames each `__lit_` reference to the `s_` address the
+firmware pool word at the same offset holds, after checking the literal's bytes there. Names a static libc object or
+libgcc defines (`slogf`) go to `cplace.py --real` so the final link resolves them.
+
 C objects in such a link go in `layout/<name>.cobjects`, one `address source flags` line each (flags from the
 `cflags:` comment when the line has none): `-gcc=2.95|nto2.95`, `-qnx` (QNX 6.3.2 headers and defines),
 `-I<dir>` and `-include=<file>` relative to the repo, `-redefine-sym=old=new` (objcopy after assembling),
