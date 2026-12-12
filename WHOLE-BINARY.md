@@ -3648,6 +3648,16 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
     non-polymorphic class; the derived class declares the virtuals itself.
   - Constructors take no asm label (the C1/C2 clones ignore it): bind a library constructor with an `export` line
     under its mangled clone name (`_ZN7Sensors15GpsConfiguratorC2Ei`).
+  - The PSP3 3.4.4 emits every vtable, typeinfo and typeinfo name as `.gnu.linkonce.r`, also in the unit that
+    defines the key method; units that only see the declaration reference it, so it still lands in the defining
+    unit. Keep them with addresses on the cobjects line. Vtables come out in the definition order of their key
+    methods, inline virtuals and implicit destructors (linkonce `.text`) in class declaration order (vdev-flexgps
+    `GpsUblox.cpp`: 29 message classes declared in `UbxCreator::create`'s case order, `getName` defined in another).
+  - Namespace-scope `.data` pointers come out in reverse definition order, their string literals ahead of the
+    functions' literals. A string the firmware places with them is an external `const char x[]` defined before
+    them (`GpsUBloxConfig.cpp`: `ubxConfigTag`, also what keeps `strcpy(dst, ubxConfigTag)` a call).
+  - Placement `new` into a member buffer without a null test is a class `operator new(size_t, void *)` without
+    `throw()`; a D0 that only stores the base vptr (no `operator delete` call) has an empty class `operator delete`.
 - A 5-byte copy as `mov.l @r2+` plus `mov.b @r2` between aligned offsets is two scalar fields (an `int` and a
   `char`) copied one by one. A `char[5]` struct assignment calls memcpy instead (PSSBSSProcess
   BssGap_ExecSendHCICommand).
