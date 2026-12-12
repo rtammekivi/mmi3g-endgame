@@ -46,11 +46,7 @@ public class AndroidAutoLink implements Runnable {
         boolean on = AndroidAutoLink.onScreen();
         if (n == NAV) {
             if (bl) {
-                if (on) {
-                    link.hide();
-                } else {
-                    link.show();
-                }
+                link.show();
             }
             return true;
         }

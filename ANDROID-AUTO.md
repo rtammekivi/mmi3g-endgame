@@ -40,7 +40,7 @@ key lines `K P|R <code>`, `K T <code> <direction> <clicks>`, `K M <code> <direct
 
 | Key | During a session, Android Auto shown | During a session, stock shown | No session |
 |---|---|---|---|
-| NAV (5) | taken (`KeyEventDistributor` hook), closes Android Auto | taken, opens Android Auto | stock |
+| NAV (5) | taken (`KeyEventDistributor` hook), stays | taken, opens Android Auto (screen 37) | stock |
 | Knob turn and press (17), BACK (15), soft keys (9-12), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, HOME/PHONE/play/voice | stock | stock |
 | Prev/next (13/14) | taken (hook): prev/next | stock | stock |
 | TUN, MED, TEL, CAR, SET (1, 2, 4, 7, 8) | closes Android Auto, then stock | stock | stock |
