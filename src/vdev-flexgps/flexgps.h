@@ -23,6 +23,16 @@ struct FlexGPS_RxElem {
     char data[1];
 };
 
+struct FlexGPS_Config {
+    char name[0x20];
+    unsigned short x20;
+    unsigned short x22;
+    unsigned short x24;
+    unsigned short x26;
+    unsigned short x28;
+    unsigned short x2a;
+};
+
 struct FlexGPS_UpdateInfo {
     const void *pLoader;
     int loaderLen;
@@ -52,7 +62,11 @@ struct FlexGPS {
     char pad68[0x70 - 0x68];
     int deintTooFew;
     int deintTooMany;
-    char pad78[0x10c - 0x78];
+    char pad78[0x80 - 0x78];
+    int coreVersion;
+    unsigned long cfgVersion;
+    char cfgName[32];
+    char padA8[0x10c - 0xa8];
     struct FlexGPS_HwStatus hw;
     int verX18;
     int verX1c;
@@ -68,6 +82,9 @@ struct FlexGPS {
     unsigned int antState;
     char pad19c[0x1a4 - 0x19c];
     int hwStatusValid;
+    char pad1a8[0x1bc - 0x1a8];
+    int cfgUserVersion;
+    int cfgUser;
 };
 
 extern struct FlexGPS g_FlexGPS __asm__("d_08092a90");
@@ -96,3 +113,6 @@ struct FlexGPS_StoerGen {
 
 extern struct FlexGPS_StoerGen FlexGPS_StoerGenCmd __asm__("d_08092c68");
 int FlexGPS_ChangeGPS_SIO_Timing(int fd, int min) __asm__("FUN_0804b640");
+short FlexGPS_getCoreVersion(void);
+int GpsGetUbxConfigVersion(short ver) __asm__("FUN_08054dc0");
+int GpsGetUbxConfig(int cfg, struct FlexGPS_Config *out) __asm__("FUN_08054f00");

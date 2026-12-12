@@ -21,3 +21,7 @@
 080444c0 src/vdev-flexgps/FlexGPS_ConfigReady.c .rodata=08081598
 08044500 src/vdev-flexgps/FlexGPS_setUpdateMode.c .rodata=080815c8
 08044680 src/vdev-flexgps/FlexGPS_getUpdateStatus.c .rodata=08081704
+080447c0 src/vdev-flexgps/FlexGPS_StateName.c .rodata=0808174c
+080449e0 src/vdev-flexgps/FlexGPS_ReadConfigVersion.c .rodata=08081808
+08044b40 src/vdev-flexgps/FlexGPS_StartAntennaThread.c .rodata=08081820
+08044c60 src/vdev-flexgps/FlexGPS_Prepare.c .rodata=080818c4
