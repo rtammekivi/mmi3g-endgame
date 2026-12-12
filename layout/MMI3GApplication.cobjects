@@ -772,6 +772,8 @@ split src/MMI3GApplication/dvd/CSGMmeDVDProxyDispatch.cc
 split src/MMI3GApplication/dvd/CSPDiagDVDTestProxyDispatch.cc
 split src/MMI3GApplication/video/CSGVideoManagementProxyDispatch.cc
 split src/MMI3GApplication/audio/CAudioManagementPresCtrlDispatch.cc
+split src/MMI3GApplication/audio/CSPHSoundStub.cc
+split src/MMI3GApplication/audio/CSGAudioManagementProxy.cc
 split src/MMI3GApplication/audio/CGAudioManagementDevCtrlDispatch.cc
 split src/MMI3GApplication/audio/CSPAudioManagementStubDispatch.cc
 split src/MMI3GApplication/tuner/CAMFMTunerPresCtrlDispatch.cc
