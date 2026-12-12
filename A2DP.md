@@ -69,7 +69,7 @@ USB it adds `usb.txt` (`usb -vvv`: every device the USB stack enumerated), `usb_
 stack and its block devices, `/fs`, `mount`, `df`) and `pidin_arg.txt` (the drivers running, with arguments). The
 script needs the HMI up (section "If it does not boot" in `FLASHING.md`).
 
-## Shell through the phone (adblink, branch `a2dp-adb`)
+## Shell through the phone (adblink)
 
 `efs-system/bin/adblink` (`src/adblink`) is an adb host on `libusbdi`. `PSSBSSProcess.sh` starts it at boot
 with `devc-pty`, which the stock firmware starts only with the ASIX adapter. It takes any USB device with an
