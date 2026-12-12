@@ -50,7 +50,7 @@ done
 
 python3 -I "$root/tools/hu_cert.py" "$root/.cache/aasdk/src/Messenger/Cryptor.cpp" hu_cert.c
 compile hu_cert.c hu_cert
-for c in aa pb iom main iomplay; do
+for c in aa pb iom usb main iomplay; do
     compile "$src/$c.c" $c -Wall
 done
 
@@ -60,5 +60,5 @@ link() {
     "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -s -o "$out/$bin" \
         crt1.o crti.o crtbegin.o "$@" libgcc.a "${libs[@]}" crtend.o crtn.o
 }
-link aad main.o aa.o pb.o iom.o hu_cert.o libmbedtls.a
+link aad main.o usb.o aa.o pb.o iom.o hu_cert.o libmbedtls.a
 link iomplay iomplay.o iom.o

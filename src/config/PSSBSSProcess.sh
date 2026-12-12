@@ -18,7 +18,7 @@ if test -x /mnt/efs-system/bin/adblink ; then
         export TERM=vt100 HOME=/tmp
         while true ; do
             waitfor /dev/io-usb/io-usb 120
-            /mnt/efs-system/bin/adblink -r 2323=pty -r 2324=sh -r 2325=23 -r 2326=xfer >> /tmp/adblink.log 2>&1
+            /mnt/efs-system/bin/adblink -r 2323=pty -r 2324=sh -r 2325=23 -r 2326=xfer -f 37005=tcp:5277 >> /tmp/adblink.log 2>&1
             echo "adblink exited: $?" >> /tmp/adblink.log
             sleep 5
         done

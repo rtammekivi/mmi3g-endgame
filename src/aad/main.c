@@ -9,38 +9,29 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
-#include <sys/usbdi.h>
 #include <time.h>
 #include <unistd.h>
 
 #include "aa.h"
 #include "iom.h"
+#include "usb.h"
 
 extern const char aa_hu_cert[];
 extern const char aa_hu_key[];
 
-#define GOOGLE_VID 0x18d1
 #define TCP_NODELAY 0x01
 #define HMI_PORT 37001
 #define HTTP_PORT 37002
 #define XFER_SIZE 16384
+#define RECONNECT_MS 5000
 #define RING_SIZE (512 * 1024)
 
 static struct {
 	pthread_mutex_t aa_lock;
 	struct aa_session *aa;
 
-	struct usbd_connection *conn;
-	struct usbd_device *dev;
-	struct usbd_pipe *in, *out;
-	struct usbd_urb *urb_in, *urb_out;
-	uint8_t *buf_in, *buf_out;
-	pthread_mutex_t usb_lock;
-	pthread_cond_t usb_cond;
-	volatile int in_done, out_done;
-	volatile int accessory_ready;
-	volatile int switched;
-	usbd_device_instance_t acc_inst;
+	const char *tcp;
+	int sock;
 
 	pthread_mutex_t ring_lock;
 	pthread_cond_t ring_cond;
@@ -58,12 +49,9 @@ static struct {
 	const char *url;
 	int graph_fd;
 	int dump_fd;
+	int level;
 	unsigned long video_bytes;
 } g;
-
-static const char *aoa_strings[] = {
-	"Android", "Android Auto", "Android Auto", "2.0.1", "https://github.com", "mmi3g-aa",
-};
 
 static uint64_t now_us(void *ctx)
 {
@@ -74,7 +62,7 @@ static uint64_t now_us(void *ctx)
 	return (uint64_t)ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
 }
 
-static void logmsg(const char *fmt, ...)
+void logmsg(const char *fmt, ...)
 {
 	char msg[300];
 	va_list ap;
@@ -118,68 +106,18 @@ static int entropy(void *ctx, uint8_t *buf, size_t len)
 	return 0;
 }
 
-static void urb_cb(struct usbd_urb *urb, struct usbd_pipe *pipe, void *handle)
-{
-	(void)pipe;
-	pthread_mutex_lock(&g.usb_lock);
-	if (handle == &g.in_done)
-		g.in_done = 1;
-	else
-		g.out_done = 1;
-	pthread_cond_broadcast(&g.usb_cond);
-	pthread_mutex_unlock(&g.usb_lock);
-	(void)urb;
-}
-
-static int urb_wait(struct usbd_urb *urb, volatile int *flag, uint32_t *len, int timeout_ms)
-{
-	uint32_t status = 0;
-	int waited = 0, rc;
-
-	for (;;) {
-		struct timespec ts;
-
-		pthread_mutex_lock(&g.usb_lock);
-		if (!*flag) {
-			clock_gettime(CLOCK_REALTIME, &ts);
-			ts.tv_nsec += 50 * 1000000;
-			if (ts.tv_nsec >= 1000000000) {
-				ts.tv_sec++;
-				ts.tv_nsec -= 1000000000;
-			}
-			pthread_cond_timedwait(&g.usb_cond, &g.usb_lock, &ts);
-		}
-		pthread_mutex_unlock(&g.usb_lock);
-		rc = usbd_urb_status(urb, &status, len);
-		if (rc != EBUSY)
-			break;
-		waited += 50;
-		if (timeout_ms && waited >= timeout_ms)
-			return EBUSY;
-	}
-	if (rc != EOK)
-		return rc;
-	return (status & USBD_URB_STATUS_MASK) == USBD_STATUS_CMP ? EOK : (int)status;
-}
-
 static int send_cb(void *ctx, const uint8_t *data, size_t len)
 {
 	size_t done = 0;
 
 	(void)ctx;
+	if (g.sock < 0)
+		return usb_send(data, len);
 	while (done < len) {
-		uint32_t n = len - done > XFER_SIZE * 2 ? XFER_SIZE * 2 : len - done, got = 0;
-		int rc;
+		ssize_t n = send(g.sock, data + done, len - done, 0);
 
-		memcpy(g.buf_out, data + done, n);
-		g.out_done = 0;
-		rc = usbd_setup_bulk(g.urb_out, URB_DIR_OUT, g.buf_out, n);
-		if (rc == EOK)
-			rc = usbd_io(g.urb_out, g.out, urb_cb, (void *)&g.out_done, 0);
-		if (rc == EOK)
-			rc = urb_wait(g.urb_out, &g.out_done, &got, 3000);
-		if (rc != EOK) {
-			logmsg("bulk out failed: %d", rc);
+		if (n <= 0) {
+			logmsg("send failed: %s", strerror(errno));
 			return -1;
 		}
 		done += n;
@@ -187,10 +125,55 @@ static int send_cb(void *ctx, const uint8_t *data, size_t len)
 	return (int)len;
 }
 
+static int recv_cb(uint8_t *buf, size_t len)
+{
+	ssize_t n;
+
+	if (g.sock < 0)
+		return usb_recv(buf, len);
+	n = recv(g.sock, buf, len, 0);
+	if (n <= 0)
+		logmsg("connection %s", n ? strerror(errno) : "closed");
+	return n > 0 ? (int)n : -1;
+}
+
+static int tcp_open(const char *hostport)
+{
+	struct sockaddr_in a;
+	char host[64], *port;
+	int one = 1;
+
+	snprintf(host, sizeof(host), "%s", hostport);
+	port = strrchr(host, ':');
+	if (!port)
+		return -1;
+	*port++ = 0;
+	g.sock = socket(AF_INET, SOCK_STREAM, 0);
+	if (g.sock < 0)
+		return -1;
+	memset(&a, 0, sizeof(a));
+	a.sin_len = sizeof(a);
+	a.sin_family = AF_INET;
+	a.sin_port = htons(atoi(port));
+	a.sin_addr.s_addr = inet_addr(host);
+	if (connect(g.sock, (struct sockaddr *)&a, sizeof(a)) < 0) {
+		logmsg("connect %s: %s", hostport, strerror(errno));
+		close(g.sock);
+		g.sock = -1;
+		return -1;
+	}
+	setsockopt(g.sock, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+	logmsg("connected to %s", hostport);
+	return 0;
+}
+
 static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 {
 	(void)ctx;
 	(void)ts;
+	if (g.level && n > 7 && p[0] == 0 && p[1] == 0 && p[2] == 0 && p[3] == 1 && (p[4] & 0x1f) == 7 &&
+	    p[7] > g.level)
+		((uint8_t *)p)[7] = (uint8_t)g.level;
 	if (!g.config && n < 1024 && n > 4 && p[0] == 0 && p[1] == 0 && p[2] == 0 && p[3] == 1 &&
 	    (p[4] & 0x1f) == 7) {
 		g.config = malloc(n);
@@ -427,132 +410,6 @@ static void *hmi_thread(void *arg)
 	return NULL;
 }
 
-static int control(struct usbd_device *dev, uint32_t dir, uint8_t req, uint8_t rtype, uint16_t index,
-		   void *data, uint32_t len)
-{
-	struct usbd_desc_node *node;
-	struct usbd_pipe *pipe = NULL;
-	struct usbd_urb *urb = usbd_alloc_urb(NULL);
-	uint8_t *buf = usbd_alloc(256);
-	usbd_descriptors_t *dd = usbd_parse_descriptors(dev, NULL, USB_DESC_DEVICE, 0, &node);
-	uint32_t got = 0, status = 0;
-	int rc, tries;
-
-	if (!urb || !buf || !dd || usbd_open_pipe(dev, dd, &pipe) != EOK) {
-		rc = -1;
-		goto out;
-	}
-	if (len)
-		memcpy(buf, data, len);
-	rc = usbd_setup_vendor(urb, dir, req, rtype, 0, index, buf, len);
-	if (rc == EOK)
-		rc = usbd_io(urb, pipe, NULL, NULL, 0);
-	for (tries = 0; rc == EOK && tries < 50; tries++) {
-		rc = usbd_urb_status(urb, &status, &got);
-		if (rc != EBUSY)
-			break;
-		rc = EOK;
-		delay(20);
-	}
-	if (rc == EOK && (status & USBD_URB_STATUS_MASK) != USBD_STATUS_CMP)
-		rc = -1;
-	if (rc == EOK && (dir & URB_DIR_IN))
-		memcpy(data, buf, got < len ? got : len);
-out:
-	if (pipe)
-		usbd_close_pipe(pipe);
-	if (buf)
-		usbd_free(buf);
-	if (urb)
-		usbd_free_urb(urb);
-	return rc;
-}
-
-static void aoa_switch(struct usbd_connection *c, usbd_device_instance_t *inst)
-{
-	struct usbd_device *dev = NULL;
-	uint8_t ver[2] = { 0, 0 };
-	int i, rc;
-
-	if (usbd_attach(c, inst, 0, &dev) != EOK)
-		return;
-	rc = control(dev, URB_DIR_IN | URB_SHORT_XFER_OK, 51, 0xc0, 0, ver, 2);
-	if (rc == EOK && (ver[0] | ver[1] << 8)) {
-		logmsg("device %04x:%04x speaks AOA %d, switching", inst->ident.vendor, inst->ident.device,
-		       ver[0] | ver[1] << 8);
-		for (i = 0; i < 6; i++)
-			control(dev, URB_DIR_OUT, 52, 0x40, i, (void *)aoa_strings[i], strlen(aoa_strings[i]) + 1);
-		control(dev, URB_DIR_OUT, 53, 0x40, 0, NULL, 0);
-		g.switched = 1;
-	}
-	usbd_detach(dev);
-}
-
-static void insertion(struct usbd_connection *c, usbd_device_instance_t *inst)
-{
-	logmsg("usb insert %04x:%04x class %x", inst->ident.vendor, inst->ident.device, inst->ident.dclass);
-	if (inst->ident.vendor == GOOGLE_VID && (inst->ident.device & 0xfff0) == 0x2d00) {
-		g.acc_inst = *inst;
-		g.accessory_ready = 1;
-		return;
-	}
-	if (inst->ident.dclass != 9 && inst->ident.vendor != 0x05ac && inst->ident.vendor != 0x0b95)
-		aoa_switch(c, inst);
-}
-
-static void removal(struct usbd_connection *c, usbd_device_instance_t *inst)
-{
-	(void)c;
-	logmsg("usb remove %04x:%04x", inst->ident.vendor, inst->ident.device);
-	if (inst->ident.vendor == GOOGLE_VID && (inst->ident.device & 0xfff0) == 0x2d00)
-		g.accessory_ready = -1;
-}
-
-static void event(struct usbd_connection *c, usbd_device_instance_t *inst, uint16_t type)
-{
-	(void)c;
-	(void)inst;
-	(void)type;
-}
-
-static int open_accessory(void)
-{
-	struct usbd_desc_node *dev_node, *cfg_node, *if_node, *ep_node;
-	usbd_descriptors_t *d;
-	int i, rc;
-
-	rc = usbd_attach(g.conn, &g.acc_inst, 0, &g.dev);
-	if (rc != EOK) {
-		logmsg("accessory attach failed: %d %s", rc, strerror(rc));
-		return -1;
-	}
-	if (!usbd_parse_descriptors(g.dev, NULL, USB_DESC_DEVICE, 0, &dev_node) ||
-	    !usbd_parse_descriptors(g.dev, dev_node, USB_DESC_CONFIGURATION, 0, &cfg_node) ||
-	    !usbd_parse_descriptors(g.dev, cfg_node, USB_DESC_INTERFACE, 0, &if_node)) {
-		logmsg("accessory descriptors missing");
-		return -1;
-	}
-	for (i = 0; i < 4; i++) {
-		struct usbd_pipe **pp;
-
-		d = usbd_parse_descriptors(g.dev, if_node, USB_DESC_ENDPOINT, i, &ep_node);
-		if (!d)
-			break;
-		if ((d->endpoint.bmAttributes & 3) != 2)
-			continue;
-		pp = (d->endpoint.bEndpointAddress & 0x80) ? &g.in : &g.out;
-		rc = usbd_open_pipe(g.dev, d, pp);
-		logmsg("endpoint %02x open: %d", d->endpoint.bEndpointAddress, rc);
-	}
-	if (!g.in || !g.out)
-		return -1;
-	g.urb_in = usbd_alloc_urb(NULL);
-	g.urb_out = usbd_alloc_urb(NULL);
-	g.buf_in = usbd_alloc(XFER_SIZE);
-	g.buf_out = usbd_alloc(XFER_SIZE * 2);
-	return g.urb_in && g.urb_out && g.buf_in && g.buf_out ? 0 : -1;
-}
-
 static void run_session(void)
 {
 	struct aa_config cfg = { "MMI 3G", "Audi MMI 3G High", 0, 140, 0, 0,
@@ -576,22 +433,14 @@ static void run_session(void)
 	}
 	pthread_mutex_unlock(&g.aa_lock);
 
-	while (g.accessory_ready > 0) {
-		uint32_t got = 0;
-		int rc;
+	for (;;) {
+		uint8_t buf[XFER_SIZE];
+		int n = recv_cb(buf, sizeof(buf));
 
-		g.in_done = 0;
-		rc = usbd_setup_bulk(g.urb_in, URB_DIR_IN | URB_SHORT_XFER_OK, g.buf_in, XFER_SIZE);
-		if (rc == EOK)
-			rc = usbd_io(g.urb_in, g.in, urb_cb, (void *)&g.in_done, 0);
-		if (rc == EOK)
-			rc = urb_wait(g.urb_in, &g.in_done, &got, 0);
-		if (rc != EOK) {
-			logmsg("bulk in failed: %d", rc);
+		if (n < 0)
 			break;
-		}
 		pthread_mutex_lock(&g.aa_lock);
-		if (got && aa_feed(g.aa, g.buf_in, got) < 0) {
+		if (n && aa_feed(g.aa, buf, n) < 0) {
 			pthread_mutex_unlock(&g.aa_lock);
 			logmsg("protocol error");
 			break;
@@ -610,16 +459,27 @@ static void run_session(void)
 	logmsg("session ended, video bytes %lu", g.video_bytes);
 }
 
+static int transport_open(void)
+{
+	if (g.tcp)
+		return tcp_open(g.tcp);
+	return usb_open();
+}
+
+static void transport_close(void)
+{
+	if (g.sock >= 0) {
+		close(g.sock);
+		g.sock = -1;
+	} else if (!g.tcp) {
+		usb_close();
+	}
+}
+
 int main(int argc, char **argv)
 {
-	usbd_device_ident_t ident = {
-		USBD_CONNECT_WILDCARD, USBD_CONNECT_WILDCARD, USBD_CONNECT_WILDCARD,
-		USBD_CONNECT_WILDCARD, USBD_CONNECT_WILDCARD,
-	};
-	usbd_funcs_t funcs = { _USBDI_NFUNCS, insertion, removal, event };
-	usbd_connect_parm_t parm;
 	pthread_t t;
-	int i, rc, seconds = 0;
+	int i, seconds = 0;
 	uint64_t start;
 
 	g.graph_type = "nv_trackplayer";
@@ -627,6 +487,7 @@ int main(int argc, char **argv)
 	g.graph_fd = -1;
 	g.dump_fd = -1;
 	g.hmi_fd = -1;
+	g.sock = -1;
 	for (i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "-t") && i + 1 < argc)
 			g.graph_type = argv[++i];
@@ -638,14 +499,16 @@ int main(int argc, char **argv)
 			g.dump_fd = open(argv[++i], O_WRONLY | O_CREAT | O_TRUNC, 0644);
 		else if (!strcmp(argv[i], "-s") && i + 1 < argc)
 			seconds = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-l") && i + 1 < argc)
+			g.level = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-c") && i + 1 < argc)
+			g.tcp = argv[++i];
 		else if (!strcmp(argv[i], "-v"))
 			g.shown = -1;
 	}
 
 	signal(SIGPIPE, SIG_IGN);
 	pthread_mutex_init(&g.aa_lock, NULL);
-	pthread_mutex_init(&g.usb_lock, NULL);
-	pthread_cond_init(&g.usb_cond, NULL);
 	pthread_mutex_init(&g.ring_lock, NULL);
 	pthread_cond_init(&g.ring_cond, NULL);
 	pthread_mutex_init(&g.hmi_lock, NULL);
@@ -653,50 +516,39 @@ int main(int argc, char **argv)
 	if (!g.ring)
 		return 1;
 
-	logmsg("aad starting: graph=%s url=%s", g.graph_type ? g.graph_type : "-", g.url);
+	logmsg("aad starting: transport=%s graph=%s url=%s", g.tcp ? g.tcp : "usb",
+	       g.graph_type ? g.graph_type : "-", g.url);
 	pthread_create(&t, NULL, http_server, NULL);
 	pthread_create(&t, NULL, hmi_thread, NULL);
-
-	memset(&parm, 0, sizeof(parm));
-	parm.vusb = USB_VERSION;
-	parm.vusbd = USBD_VERSION;
-	parm.ident = &ident;
-	parm.funcs = &funcs;
-	parm.connect_wait = 5;
-	rc = usbd_connect(&parm, &g.conn);
-	logmsg("usbd_connect: %d %s", rc, strerror(rc));
-	if (rc != EOK)
+	if (!g.tcp && usb_start() < 0)
 		return 1;
 
 	start = now_us(NULL);
 	for (;;) {
 		if (seconds && now_us(NULL) - start > (uint64_t)seconds * 1000000)
 			break;
-		if (g.accessory_ready > 0 && !g.dev) {
-			if (open_accessory() == 0) {
-				if (g.shown == -1) {
-					g.shown = 0;
-					show(1);
-				}
-				run_session();
-			}
-			if (g.graph_fd >= 0) {
-				iom_stop(g.graph_fd);
-				close(g.graph_fd);
-				g.graph_fd = -1;
-			}
-			if (g.dev) {
-				usbd_detach(g.dev);
-				g.dev = NULL;
-				g.in = g.out = NULL;
-			}
-			show(0);
-			g.accessory_ready = 0;
+		if (transport_open() < 0) {
+			delay(g.tcp ? RECONNECT_MS : 200);
+			continue;
 		}
-		delay(200);
+		if (g.shown == -1) {
+			g.shown = 0;
+			show(1);
+		}
+		run_session();
+		transport_close();
+		if (g.graph_fd >= 0) {
+			iom_stop(g.graph_fd);
+			close(g.graph_fd);
+			g.graph_fd = -1;
+		}
+		show(0);
+		if (g.tcp)
+			delay(RECONNECT_MS);
 	}
 	show(0);
-	usbd_disconnect(g.conn);
+	if (!g.tcp)
+		usb_stop();
 	logmsg("aad exit");
 	return 0;
 }

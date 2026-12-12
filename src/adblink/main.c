@@ -1,11 +1,14 @@
+#include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <netinet/in.h>
 #include <pthread.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/usbdi.h>
 #include <time.h>
@@ -14,9 +17,15 @@
 #include "adb.h"
 
 #define MAX_SVC 8
+#define MAX_FWD 4
 #define KEY_SIZE 768
 #define USB_CHUNK 16384
 #define ATTACH_TRIES 3
+
+struct forward {
+	int port;
+	char dest[32];
+};
 
 struct devslot {
 	int present;
@@ -42,6 +51,10 @@ static struct {
 
 	struct adb_service svc[MAX_SVC];
 	int nsvc;
+	struct forward fwd[MAX_FWD];
+	int nfwd;
+	struct adb *adb;
+	pthread_mutex_t adb_lock;
 	uint8_t key[KEY_SIZE];
 	char *pubkey;
 } g;
@@ -177,6 +190,64 @@ static void t_log(void *ctx, const char *msg)
 {
 	(void)ctx;
 	logmsg("adb: %s", msg);
+}
+
+static void *forward_thread(void *arg)
+{
+	const struct forward *f = arg;
+	struct sockaddr_in sa;
+	int s, c, h, one = 1;
+
+	s = socket(AF_INET, SOCK_STREAM, 0);
+	if (s < 0)
+		return NULL;
+	own_fd(s, 0);
+	setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+	memset(&sa, 0, sizeof(sa));
+	sa.sin_len = sizeof(sa);
+	sa.sin_family = AF_INET;
+	sa.sin_port = htons(f->port);
+	sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	if (bind(s, (struct sockaddr *)&sa, sizeof(sa)) < 0 || listen(s, 4) < 0) {
+		logmsg("forward 127.0.0.1:%d: %s", f->port, strerror(errno));
+		close(s);
+		return NULL;
+	}
+	logmsg("forward 127.0.0.1:%d to the phone's %s", f->port, f->dest);
+	for (;;) {
+		c = accept(s, NULL, NULL);
+		if (c < 0) {
+			if (errno != EINTR)
+				delay(100);
+			continue;
+		}
+		h = -1;
+		pthread_mutex_lock(&g.adb_lock);
+		if (g.adb && adb_online(g.adb)) {
+			h = chan_socket(c);
+			if (h >= 0 && adb_connect(g.adb, f->dest, h, c, c) < 0) {
+				chan_reap(NULL, h);
+				h = -2;
+			}
+		}
+		pthread_mutex_unlock(&g.adb_lock);
+		if (h == -1) {
+			logmsg("forward %d: no phone session", f->port);
+			close(c);
+		}
+	}
+	return NULL;
+}
+
+static int forward_parse(struct forward *f, const char *arg)
+{
+	char *e;
+
+	f->port = strtol(arg, &e, 10);
+	if (f->port <= 0 || f->port > 65535 || *e != '=' || !e[1] || strlen(e + 1) >= sizeof(f->dest))
+		return -1;
+	strcpy(f->dest, e + 1);
+	return 0;
 }
 
 static int is_adb(const usbd_device_instance_t *inst)
@@ -358,10 +429,16 @@ static void run_session(void)
 	a = adb_new(&ops, rev, g.nsvc);
 	if (!a)
 		return;
+	pthread_mutex_lock(&g.adb_lock);
+	g.adb = a;
+	pthread_mutex_unlock(&g.adb_lock);
 	g.xfers = g.polled = 0;
 	logmsg("session start, mps %u", g.mps);
 	if (adb_start(a) < 0) {
 		logmsg("adb start failed");
+		pthread_mutex_lock(&g.adb_lock);
+		g.adb = NULL;
+		pthread_mutex_unlock(&g.adb_lock);
 		adb_free(a);
 		return;
 	}
@@ -389,13 +466,16 @@ static void run_session(void)
 			break;
 		}
 	}
+	pthread_mutex_lock(&g.adb_lock);
+	g.adb = NULL;
+	pthread_mutex_unlock(&g.adb_lock);
 	adb_free(a);
 	logmsg("usb: %u transfers, %u completed without a callback", g.xfers, g.polled);
 }
 
 static void usage(void)
 {
-	logmsg("usage: adblink [-k adbkey] [-r phoneport=pty|sh|xfer|mmiport]...");
+	logmsg("usage: adblink [-k adbkey] [-r phoneport=pty|sh|xfer|mmiport]... [-f mmiport=tcp:phoneport]...");
 	exit(2);
 }
 
@@ -422,6 +502,10 @@ int main(int argc, char **argv)
 			if (adb_service_parse(&g.svc[g.nsvc], argv[++i]) < 0)
 				usage();
 			g.nsvc++;
+		} else if (!strcmp(argv[i], "-f") && i + 1 < argc && g.nfwd < MAX_FWD) {
+			if (forward_parse(&g.fwd[g.nfwd], argv[++i]) < 0)
+				usage();
+			g.nfwd++;
 		} else
 			usage();
 	}
@@ -450,7 +534,13 @@ int main(int argc, char **argv)
 	chan_services(g.svc, g.nsvc);
 	pthread_mutex_init(&g.usb_lock, NULL);
 	pthread_cond_init(&g.usb_cond, NULL);
+	pthread_mutex_init(&g.adb_lock, NULL);
 	g.active_devno = -1;
+	for (i = 0; i < g.nfwd; i++) {
+		pthread_t t;
+
+		pthread_create(&t, NULL, forward_thread, &g.fwd[i]);
+	}
 
 	memset(&parm, 0, sizeof(parm));
 	parm.vusb = USB_VERSION;

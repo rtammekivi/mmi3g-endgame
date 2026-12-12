@@ -36,6 +36,7 @@ int adb_start(struct adb *a);
 size_t adb_want(struct adb *a);
 int adb_feed(struct adb *a, const uint8_t *p, size_t n);
 int adb_online(struct adb *a);
+int adb_connect(struct adb *a, const char *dest, int h, int rfd, int wfd);
 void adb_disconnect(struct adb *a);
 void adb_free(struct adb *a);
 
@@ -46,6 +47,7 @@ void logmsg(const char *fmt, ...);
 void own_fd(int fd, int nonblock);
 void chan_services(const struct adb_service *s, int n);
 int chan_open(void *ctx, const char *dest, int *rfd, int *wfd);
+int chan_socket(int sock);
 void chan_shut(void *ctx, int h);
 void chan_stop(void *ctx, int h);
 void chan_reap(void *ctx, int h);

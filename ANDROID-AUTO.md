@@ -8,20 +8,22 @@ the car yet.
 |---|---|
 | `src/aad` | `aad` (in-car daemon) and `iomplay` (io-media test player); the protocol core `aa.c`/`pb.c` is portable C |
 | `src/aa-hmi` | HMI plug-in bundle: key logger, display context switching, control socket on `127.0.0.1:37001` |
-| `tools/aa-host` | The same core on the laptop: `aa-host` (libusb or TCP) and `aa_loop` (phone simulator self-test) |
+| `tools/aa-host` | The same core on the laptop: `aa-host` (libusb or TCP), `aa_loop` (phone simulator self-test), `adbfwd` (adblink's adb core and `-f` on libusb) |
 | `tools/aa_deps.sh` | Fetches pinned mbedTLS 3.6.7 and aasdk (head unit certificate) into `.cache/`, patches `x509.c` |
 
 ```sh
 nix develop -c make aad aa-hmi    # out/build/aad/{aad,iomplay}, out/build/aa-hmi/mmi3gaa-hmi.jar
-tools/aa-host.sh all test         # out/aa-host/{aa-host,aa_loop}, then runs the self-test
+tools/aa-host.sh all test         # out/aa-host/{aa-host,aa_loop,adbfwd}, then runs the self-test
 ```
 
 `aad` builds like `adblink`: GCC 3.4.4 `-std=gnu99`, binutils 2.16.1, the SDK crt and libgcc pieces, stubs of the
 firmware's `libusbdi`, `libsocket` and `libc`. mbedTLS compiles unchanged with it. Neither output is in the firmware
 image; push them with `mmi push` and start them with `mmi run`.
 
-`aad` options: `-t <graph type>` (default `nv_trackplayer`), `-T` (no graph), `-u <url>`, `-d <dump.264>`, `-s <seconds>`,
-`-v` (switch to Android Auto as soon as the session starts). It serves the video on `http://127.0.0.1:37002/aa.264`
+`aad` options: `-c <host:port>` (TCP to a head unit server instead of USB accessory mode; reconnects every 5 s),
+`-t <graph type>` (default `nv_trackplayer`), `-T` (no graph), `-u <url>`, `-d <dump.264>`, `-s <seconds>`,
+`-l <level>` (lower the SPS `level_idc`, e.g. `30`, if the decoder refuses 3.1), `-v` (switch to Android Auto as soon
+as the session starts). It serves the video on `http://127.0.0.1:37002/aa.264`
 and starts an io-media graph on it at `video_start`. NAV toggles between Android Auto and the stock screen; knob,
 press, BACK, soft keys and prev/next go to Android Auto while it is shown.
 
@@ -35,17 +37,20 @@ build on that.
 
 Android Auto's developer settings have "Start head unit server": the phone listens on its `localhost:5277` and speaks
 the same protocol as over AOA (version, TLS, channels). Google's DHU uses it with `adb forward tcp:5277 tcp:5277`.
-adblink already has an authenticated adb session; what it lacks is a forward (host-initiated) stream:
+`adblink -f 37005=tcp:5277` (in the boot hook) listens on the MMI's `127.0.0.1:37005` and opens an adb stream to the
+phone's `tcp:5277` for each connection (`adb_connect`: OPEN, then the same pump thread as phone-opened streams).
+With no phone session it closes the connection. `aad -c 127.0.0.1:37005` uses it:
 
-- `adb.c` opens streams only for `reverse:forward:` commands (`open_reverses`) and for phone-initiated OPENs
-  (`on_open`). A forward needs adblink to OPEN `tcp:5277` and pump the stream into a local descriptor. The stream
-  thread, queueing and flow control in `adb.c` are the same as for `on_open`; only the start differs.
-- Interface: `adblink -f 37005=tcp:5277`: listen on `127.0.0.1:37005`, and for each accepted connection open the adb
-  stream. `aad` then needs a TCP transport instead of USB (`-c 127.0.0.1:37005`), like `aa-host -c`.
+```sh
+mmi push out/build/aad/aad /tmp/
+mmi run '/tmp/aad -c 127.0.0.1:37005 -v > /tmp/aad.log 2>&1 &'
+mmi pull /tmp/aad.log
+```
+
 - Cost: the phone needs Android Auto's developer mode and the head unit server started by hand after every phone
   restart. Fine for development, not for daily use.
-- Throughput: 800x480 video is 1-4 Mbit/s; adblink's streams go through one 256 KB maxdata adb session with a WRTE/OKAY
-  round trip per packet. `mmi bench` measures what it carries.
+- Throughput: 800x480 video is 1-4 Mbit/s on a busy screen; adblink's streams go through one 256 KB maxdata adb
+  session with a WRTE/OKAY round trip per packet. `mmi bench` measures what it carries.
 - Laptop: phone on the laptop, `adb forward tcp:5277 tcp:5277`, then
   `out/aa-host/aa-host -c 127.0.0.1:5277 -o - | ffplay -fflags nobuffer -f h264 -`. Works (2026-12-12, Pixel 9a):
   the phone answers protocol 1.7, TLS-ECDHE-RSA-WITH-AES-128-GCM-SHA256, all channels open and the launcher streams as
@@ -56,30 +61,29 @@ adblink already has an authenticated adb session; what it lacks is a forward (ho
 - Connecting to 5277 and closing without a version request leaves the phone's projection process in `Already
   connected`: the next session crashes it. `adb shell am force-stop com.google.android.projection.gearhead`, then
   start the head unit server again.
+- The head unit server stops by itself a few minutes after a session (`GH.DHUService: Shutting down service`).
 
 ### Route 2: AOA (the product path, `aad` as written)
 
-`aad` switches the phone with AOA control requests 51/52/53 and opens the `18d1:2d00`/`2d01` accessory's bulk pipes.
-With USB debugging on, the phone re-enumerates as `2d01` with interface 0 the accessory and interface 1 adb, so adblink
-can stay connected during an Android Auto session if io-usb lets two clients attach different interfaces of one
-device (untested). What adblink taught and `aad` does not have yet:
+`aad` without `-c` switches the phone with AOA control requests 51/52/53 and opens the `18d1:2d00`/`2d01`
+accessory's bulk pipes (`src/aad/usb.c`). With USB debugging on, the phone re-enumerates as `2d01` with interface 0
+the accessory and interface 1 adb, so adblink can stay connected during an Android Auto session if io-usb lets two
+clients attach different interfaces of one device (untested). It follows adblink's USB handling:
 
-- Insertion callbacks only record the device; adblink's main loop picks it up. `aad` does the AOA control transfers
-  inside the insertion callback.
-- Bulk completions sometimes arrive without the libusbdi callback; adblink polls `usbd_urb_status` with 1-32 ms
-  backoff. `aad` waits 50 ms between polls, up to 50 ms extra per transfer, which shows as video stalls.
-- Removal: adblink aborts the pipe on removal (`g.gone`); `aad`'s bulk-in waits forever.
-- Zero-length packet after a bulk OUT that is a multiple of the max packet size; Android's accessory gadget reads
-  16 KB requests and waits for a short packet. `aad` sends none.
-- Control pipe: `aad` opens it with the device descriptor. `iofs-pfs` (`src/iofs-pfs/ptp.c`, `send_usb_command`)
-  opens the endpoint-0 descriptor and falls back to `usbdi_sync_io` on `EBADF`; copy that if the AOA requests fail.
+- Insertion callbacks only record the device per devno and generation; the main loop tries each insert once: an
+  accessory is opened, anything else that is not a hub, Apple (`05ac`) or ASIX (`0b95`) gets the AOA probe.
+- Bulk transfers poll `usbd_urb_status` with 1-32 ms backoff (completions sometimes come without the callback), and
+  removal of the active device aborts the pipe.
+- A zero-length packet follows a bulk OUT that is a multiple of the max packet size.
+- The control pipe is opened from the interface's endpoint-0 descriptor (`bmAttributes` 0), as `iofs-usb-ipod` and
+  `iofs-pfs` do, falling back to the device descriptor.
+- Untested: whether io-usb lets `aad` attach the phone while adblink holds it for the AOA switch.
 - Who owns the phone: `vdev-medialaunch`'s PFS rule starts `io-fs-media` (`iofs-pfs`, MTP) for any device. Whether it
   holds the phone while adblink works, and whether it grabs `18d1:2d00`/`2d01`, is not logged yet; `ignore=18d12d00
   ignore=18d12d01` on that rule keeps it off the accessory.
 
-Plan: route 1 first, since it needs only the adblink forward and tells whether the video path (io-media from HTTP, the
-DM642 at 800x480 level 3.1, latency) works at all. Then port adblink's USB handling (record-only callbacks, `bulk()`,
-removal, ZLP) into `aad` for route 2. The protocol core is shared by both.
+Plan: route 1 first, since it tells whether the video path (io-media from HTTP, the DM642 at 800x480 level 3.1,
+latency) works at all; then route 2. The protocol core is shared by both.
 
 ## Open, in order
 
@@ -87,7 +91,7 @@ removal, ZLP) into `aad` for route 2. The protocol core is shared by both.
    them and does anything appear on screen (layermanager, contexts 5/6).
 2. `aa-hmi`: J9 loading a jar next to `-jxe` (`-Xbootclasspath/a:` plus `-Dlsd.bundles=<file>` in `lsd.sh`). With
    `src/lsd` in this repo, the bundle can instead go into the HMI source and the jxe.
-3. Route 1 on the car, then route 2.
+3. Route 1 on the car (needs the flash with adblink `-f`), then route 2.
 4. Audio (media, guidance, mic), sensors beyond driving status and night, NAV ownership.
 
 ## Firmware facts

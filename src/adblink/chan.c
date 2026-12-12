@@ -517,6 +517,20 @@ int chan_open(void *ctx, const char *dest, int *rfd, int *wfd)
 	return h;
 }
 
+int chan_socket(int sock)
+{
+	int h = alloc_chan();
+
+	if (h < 0) {
+		logmsg("forward: all %d channels busy", MAX_CHANS);
+		return -1;
+	}
+	own_fd(sock, 1);
+	chans[h].kind = ADB_SVC_TCP;
+	chans[h].rfd = chans[h].wfd = chans[h].sock = sock;
+	return h;
+}
+
 static void kill_chan(struct chan *c)
 {
 	if (c->pid > 0)

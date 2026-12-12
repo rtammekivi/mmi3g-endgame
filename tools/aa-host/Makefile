@@ -5,7 +5,7 @@ USB_LIBS := $(shell pkg-config --libs libusb-1.0) -Wl,-rpath,$(shell pkg-config 
 TLS := $(patsubst $(MBEDTLS)/library/%.c,mbedtls/%.o,$(wildcard $(MBEDTLS)/library/*.c))
 AA := aa.o pb.o hu_cert.o
 
-all: $(OUT)/aa-host $(OUT)/aa_loop
+all: $(OUT)/aa-host $(OUT)/aa_loop $(OUT)/adbfwd
 
 test: $(OUT)/aa_loop
 	$(OUT)/aa_loop
@@ -22,6 +22,15 @@ mbedtls/%.o: $(MBEDTLS)/library/%.c $(ROOT)/src/aad/tls_config.h
 
 $(OUT)/aa-host: aa-host.o $(AA) $(TLS)
 	$(CC) -o $@ $^ $(USB_LIBS)
+
+adbfwd.o: $(ROOT)/tools/aa-host/adbfwd.c $(ROOT)/src/adblink/adb.h
+	$(CC) -O2 -g -Wall -I$(ROOT)/src/adblink $(USB_CFLAGS) -c -o $@ $<
+
+adb-%.o: $(ROOT)/src/adblink/%.c $(ROOT)/src/adblink/adb.h
+	$(CC) -O2 -g -Wall -I$(ROOT)/src/adblink -c -o $@ $<
+
+$(OUT)/adbfwd: adbfwd.o adb-adb.o adb-rsa.o
+	$(CC) -o $@ $^ $(USB_LIBS) -lpthread
 
 $(OUT)/aa_loop: aa_loop.o $(AA) $(TLS)
 	$(CC) -o $@ $^

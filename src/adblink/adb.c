@@ -417,6 +417,32 @@ static void *pump(void *arg)
 	return NULL;
 }
 
+static void start_pump(struct adb *a, struct stream *s)
+{
+	pthread_attr_t attr;
+	pthread_t t;
+	int rc;
+
+	pthread_attr_init(&attr);
+	pthread_attr_setstacksize(&attr, 65536);
+	pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+	rc = pthread_create(&t, &attr, pump, s);
+	pthread_attr_destroy(&attr);
+	if (rc != 0) {
+		logf_(a, "stream %u: no thread", s->local);
+		pthread_mutex_lock(&a->lock);
+		unlink_locked(a, s);
+		a->threads--;
+		pthread_mutex_unlock(&a->lock);
+		send_msg(a, A_CLSE, s->local, s->remote, NULL, 0);
+		a->ops.stop(a->ops.ctx, s->h);
+		a->ops.reap(a->ops.ctx, s->h);
+		close(s->wake[0]);
+		close(s->wake[1]);
+		free(s);
+	}
+}
+
 static void open_reverses(struct adb *a)
 {
 	char cmd[96];
@@ -437,9 +463,7 @@ static void on_open(struct adb *a, uint32_t remote, const uint8_t *data, size_t 
 {
 	char dest[64];
 	struct stream *s;
-	pthread_attr_t attr;
-	pthread_t t;
-	int h, rc, rfd = -1, wfd = -1, wk[2];
+	int h, rfd = -1, wfd = -1, wk[2];
 
 	if (len >= sizeof(dest))
 		len = sizeof(dest) - 1;
@@ -479,24 +503,40 @@ static void on_open(struct adb *a, uint32_t remote, const uint8_t *data, size_t 
 	pthread_mutex_unlock(&a->lock);
 	logf_(a, "stream %u (%s) opened", s->local, dest);
 	send_msg(a, A_OKAY, s->local, remote, NULL, 0);
-	pthread_attr_init(&attr);
-	pthread_attr_setstacksize(&attr, 65536);
-	pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
-	rc = pthread_create(&t, &attr, pump, s);
-	pthread_attr_destroy(&attr);
-	if (rc != 0) {
-		logf_(a, "stream %u: no thread", s->local);
-		pthread_mutex_lock(&a->lock);
-		unlink_locked(a, s);
-		a->threads--;
-		pthread_mutex_unlock(&a->lock);
-		send_msg(a, A_CLSE, s->local, remote, NULL, 0);
-		a->ops.stop(a->ops.ctx, h);
-		a->ops.reap(a->ops.ctx, h);
+	start_pump(a, s);
+}
+
+int adb_connect(struct adb *a, const char *dest, int h, int rfd, int wfd)
+{
+	struct stream *s;
+	int wk[2];
+
+	if (!a->online)
+		return -1;
+	if (pipe(wk) < 0) {
+		logf_(a, "OPEN %s: no wake pipe: %s", dest, strerror(errno));
+		return -1;
+	}
+	own_fd(wk[0], 1);
+	own_fd(wk[1], 1);
+	s = new_stream(a, h, 0, dest);
+	if (!s) {
 		close(wk[0]);
 		close(wk[1]);
-		free(s);
+		return -1;
 	}
+	s->rfd = rfd;
+	s->wfd = wfd;
+	s->wake[0] = wk[0];
+	s->wake[1] = wk[1];
+	clock_gettime(CLOCK_MONOTONIC, &s->t0);
+	pthread_mutex_lock(&a->lock);
+	a->threads++;
+	pthread_mutex_unlock(&a->lock);
+	logf_(a, "stream %u (%s) opening", s->local, dest);
+	send_msg(a, A_OPEN, s->local, 0, dest, strlen(dest) + 1);
+	start_pump(a, s);
+	return 0;
 }
 
 static void on_write(struct adb *a, uint32_t remote, uint32_t local, const uint8_t *data, size_t len)
