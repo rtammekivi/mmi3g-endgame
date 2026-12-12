@@ -6,3 +6,4 @@
 08081178 src/ndr/tokReadLong.c .rodata=08095df8
 split src/ndr/CThread.cc
 split src/ndr/CTrace.cc
+split src/ndr/CIOSObject.cc

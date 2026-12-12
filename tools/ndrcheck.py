@@ -59,7 +59,7 @@ def symmap(text):
 def compile_src(src, tmp, extra=()):
     text = open(src).read()
     m = re.search(r"^/\* cflags: (.*) \*/$", text, re.M)
-    flags = m.group(1).split() if m else FLAGS + (["-fno-exceptions", "-fno-rtti"] if src.endswith(".cc") else [])
+    flags = m.group(1).split() if m else FLAGS + (["-fno-exceptions", "-fno-rtti", "-fno-builtin"] if src.endswith(".cc") else [])
     inc = os.environ["QNX_INCLUDE"]
     if src.endswith(".cc"):
         incs = ["-nostdinc", "-nostdinc++", "-I" + inc + "/cpp/c", "-I" + inc + "/cpp", "-I" + inc]
@@ -87,6 +87,11 @@ def compile_src(src, tmp, extra=()):
     return open(tmp + "/r.o", "rb").read()
 
 
+UNRESOLVED = set()
+REAL = {"slogf", "vslogf", "__sdivsi3_i4", "__udivsi3_i4", "__divdi3_i4", "__udivdi3_i4", "__movstr_i4_even",
+        "__movstr_i4_odd", "__movstrSI12_i4", "__set_fpscr"}
+
+
 def functions(o, named):
     secs = sections(o)
     syms = list(symbols(o, secs))
@@ -108,16 +113,27 @@ def functions(o, named):
                         want[roff] = int(a.group(1), 16) + add
                     elif name in named and named[name]:
                         want[roff] = named[name] + add
-                    elif shndx == i:
-                        want[roff] = int(m.group(1)[4:], 16) + value + add
+                    elif 0 < shndx < len(secs) and re.match(r"\.text\.FUN_[0-9a-f]{8}$", secs[shndx][0]):
+                        want[roff] = int(secs[shndx][0][10:], 16) + value + add
                     elif 0 < shndx < len(secs) and secs[shndx][0].startswith(".rodata"):
                         rs = secs[shndx]
                         lit = o[rs[5] + value + add:rs[5] + rs[6]]
                         want[roff] = lit[:lit.index(b"\0") + 1] if b"\0" in lit else lit[:4]
                     else:
                         want[roff] = None
+                        if name not in REAL and (shndx == 0 or secs[shndx][0].startswith(".text.")):
+                            UNRESOLVED.add(name)
         out[m.group(1)] = (bytes(data), want)
     return out
+
+
+def off(fw, a):
+    ph = struct.unpack_from("<I", fw, 0x1C)[0]
+    for k in range(struct.unpack_from("<H", fw, 0x2C)[0]):
+        t, o, va, _, fs, _, _, _ = struct.unpack_from("<8I", fw, ph + 32 * k)
+        if t == 1 and va <= a < va + fs:
+            return o + a - va
+    return None
 
 
 def compare(fw, name, data, want, ends):
@@ -131,7 +147,8 @@ def compare(fw, name, data, want, ends):
         if i in want:
             ov = struct.unpack_from("<I", orig, i)[0] if i + 4 <= len(orig) else -1
             if isinstance(want[i], bytes):
-                if ov < 0 or fw[v2o(fw, ov):v2o(fw, ov) + len(want[i])] != want[i]:
+                o = off(fw, ov)
+                if o is None or fw[o:o + len(want[i])] != want[i]:
                     diff += 2
             elif want[i] is not None and ov != want[i]:
                 diff += 2
@@ -172,8 +189,10 @@ def main():
                 l = x[k] if k < len(x) else ""
                 r = y[k] if k < len(y) else ""
                 print("%s %-44s %s" % (" " if l.split("\t")[1:] == r.split("\t")[1:] else "*", l[:44], r))
+    for name in sorted(UNRESOLVED):
+        print("unresolved:", name)
     print("%d of %d match" % (good, len(funcs)))
-    sys.exit(0 if good == len(funcs) else 1)
+    sys.exit(0 if good == len(funcs) and not UNRESOLVED else 1)
 
 
 if __name__ == "__main__":

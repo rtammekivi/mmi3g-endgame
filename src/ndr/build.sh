@@ -77,7 +77,7 @@ while read -r addr src rest; do
     case $src in /*) path=$src ;; *) path=$root/$src ;; esac
     if [ -z "$flags" ]; then
         flags="${ndrflags[*]}"
-        case $path in *.cc) flags+=" -fno-exceptions -fno-rtti" ;; esac
+        case $path in *.cc) flags+=" -fno-exceptions -fno-rtti -fno-builtin" ;; esac
     fi
     cc=$GCC_3_4_4/gcc
     cflags=()
