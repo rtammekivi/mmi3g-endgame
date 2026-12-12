@@ -5,8 +5,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 
 ## Build facts
 
-- Harman's C++ is FSF GCC 3.4.4 `-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions` (the
-  `ndrflags` default in `src/ndr/build.sh`), functions 4-aligned. regrename after reload moves call addresses into
+- Harman's C++ is FSF GCC 3.4.4 `-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps
+  -fno-align-functions` (the `ndrflags` default in `src/ndr/build.sh`). regrename after reload moves call addresses into
   any register free at that point, including callee-saved ones the function already saves, and sched2 then hoists
   their loads above earlier calls: the rotating `jsr @rN` registers are the sign. Values used twice in one block
   (a call address, the `1400` trace id) that the original reloads at each use were in different blocks at cse time,
