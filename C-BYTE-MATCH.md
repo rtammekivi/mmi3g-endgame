@@ -1031,6 +1031,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `register int ret __asm__("r9");` costs no insns, so the range holds (btlink_devctl's pair helper, `ret = -1`
   before the `s == 0` test: 6 halfwords to 0).
 - **Switch arms left as full copies**: at `-Os` block reordering is off (`-fno-reorder-blocks` changes nothing), so arms sit in source order and only cfgcleanup's block merging moves them. Identical arms the original keeps as separate copies, each reloading the same values into a rotating set of registers, share a spilled pseudo: the reloads differ per copy, so crossjumping cannot merge them. Ours merges them while that value has a hard register (PDI_ParseLines). The rotation (`r7 r3 r0 r4 r1 r6 r2` for successive copies of a `mov #0` stored to the slot) is reload's spill-register round robin, so it identifies the spilled variable; the flags do not cause it.
+- **A last call in a `void` function that is not a sibcall**: `jsr` and the plain epilogue, with the callee
+  address in `r0` (an `int` callee), is a dead store after the call (`f(0, p, n); p = 0;` on a by-value
+  parameter), which takes the call out of tail position (ndr `freeBuffer`). Callee types alone (variadic, `float`
+  or `long long` return) keep the sibcall.
+- **Two zero registers alternating over four word stores** (`mov #0,r3; mov #0,r2`, then `r3`, `r2`, `r3`, `r2`
+  to `@r4`..`@(12,r4)`) are two `long long` fields set to 0, each a DImode register pair; `int` or pointer
+  fields share one zero register and `float` fields go through the FPU (ndr `pairReset`).
+- **`movt`/`or`/`tst` with or without `extu.b`**: fold turns `a == 0 || b < 1` into a bitwise or when the right
+  side is simple. C++ then masks the `bool` with `extu.b`, C does not, which tells a file's language; nested `if`s
+  keep the two branches.
+- **A guarded call block kept inline**: a then-block whose first block calls a function is predicted not taken
+  (`PRED_CALL`) and moved out of line. An original that keeps it inline behind a plain `tst` (so no `> 0`, which
+  `PRED_OPCODE_POSITIVE` would outweigh it with) is `if (x == 0) goto skip;`: `PRED_GOTO` cancels it (ndr `main`).
+- **The same call sequence twice without cse between the copies** (each copy reloading the call addresses and
+  constants that one block would share) is one tail that bb-reorder duplicated: write the paths as `break`s or
+  `goto`s to a single tail (ndr `main`'s "process terminated").
 - **Sibcall tails of different callees**: a sibcall is `jmp @r1` with the address loaded by a separate insn, so
   flow2 crossjumps the epilogue and `jmp` of any two sibcalls with the same argument registers, whatever they
   call; a later iteration then merges the address loads (1 common insn) of the same callee. The `-da` `.flow2`

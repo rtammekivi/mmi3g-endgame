@@ -353,6 +353,12 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
     alignment, but QNX's scheduler puts pc-relative loads above the prologue pushes, which no FSF build does.
     SjLj functions are replaced one at a time: the cobjects line places the object's LSDA with
     `.gcc_except_table=<addr>` (see io-media-nvidia.md).
+  - ndr (C++ and C, no exceptions or RTTI): FSF GCC 3.4.4 `-O2 -fno-gcse -frename-registers -fno-regmove
+    -fno-align-jumps -fno-align-functions`. Call addresses in `r2`-`r13` that change from call to call, loaded
+    above earlier calls into callee-saved registers, are regrename followed by sched2, not sched1 (SH never runs
+    it). Its libgcc is GCC 3.4's own, non-PIC: `lib1funcs-3.4.s` pieces, the QNX branch's `config/sh/divdi.c`
+    and 3.4.4 `libgcc2.c` (`L_udivmoddi4`, `L_clz`) at 3.4.4 `-O2 -fno-delayed-branch -fno-regmove`, with the
+    config headers of `src/ndr/libgcc`.
   - QNX's 2.95.3 and 3.3.5 save `pr` in every function that sets up a frame pointer, leaf or not
     (`patches/gcc/gcc-*-sh-save-pr-with-frame-pointer.patch`).
 - `$GCC_3_3_5` is FSF GCC 3.3.5 with four QNX changes; it compiles the asmtree overrides (`SOURCE.md`, `tools/match.py`).

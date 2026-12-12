@@ -40,3 +40,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `encodeId` (`0x8081600`, 6- or 13-bit id with a tag bit): 34 of 44. The original copies `v` into `r0` and `r2`
   before the first branch and builds `(v & 63) << 7` before `(v >> 6) & 63`; `if`/`else if` chains, a single
   return and the operand orders tried all came out longer.
+- Tokenizer readers (`0x8081000`-`0x8081258`, one C object with `" %lx"`, `" %f"`, `" %ld"` at `0x8095dec`): drafts
+  in hand, none identical yet. `tokReadHex` 5 of 54 (the original stores `v = 0` before loading the `sscanf`
+  arguments), `tokReadChar` 22 of 32 with an early `return 0` (the original is 36 halfwords: its char path
+  branches back to the shared epilogue), `tokPeekChar` 11 of 17 (the char sits in its own register and is copied
+  to `r0` in a delay slot), `tokSkip` 71 of 76 (a found flag, `pos + 1` spilled to the frame), `tokReadFloat` 39
+  of 50 (the `0.0f` result comes from a pool constant kept in `fr12`).
