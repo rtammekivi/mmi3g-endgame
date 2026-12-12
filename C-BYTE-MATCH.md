@@ -180,6 +180,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   = r1`), one before the loop and one after the body, are a test before the loop plus `for (;;) { ...; if
   (!buf[pos]) { ok = 0; return 0; } }`; `while (buf[pos])` shares one exit block (NavLibs Util quoted string, 178
   to 17).
+- **Two arms sharing one position step**: a `'\\'` arm and a plain-copy arm that both end in `pos++`, where the
+  original loads the position straight into the register it increments in the copy arm, are one `else { if (c ==
+  '\\') esc = 1; else dst[n++] = c; pos++; }`; an `else if` chain with `pos++` in each arm adds a copy (NavLibs Util
+  quoted string, 6 to 0).
 - **Case order sets the constant registers**: in a `switch` whose cases each store their own constant, the
   registers of the constants follow the case order in the source; sweep the permutations (NavLibs Util escapes,
   12 to 6 with r, n, t, f).

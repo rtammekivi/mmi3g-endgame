@@ -20,6 +20,7 @@ public:
     unsigned long hexValue();
     float floatValue();
     long longValue();
+    char *quoted(char *dst, unsigned size);
     char *token(char *dst, unsigned size);
     int compare(const char *a, const char *b, int n);
 private:

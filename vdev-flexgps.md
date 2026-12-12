@@ -36,8 +36,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
   (`FlexGPS_setUpdateMode.c` with `FlexGPS_startUpdate`) or a static copy whose literals are `s_<address>` externs
   (`FlexGPS_ReadConfigVersion.c`). Literals another function of the same original unit emitted first are
   `s_<address>` externs too.
-- NavLibs Util splits around its parked functions: `parser.cpp` ends before `getChar`, `parser-token.cpp`
-  (`token`, `compare`) defines `skipDelims`/`skipToken` again as `inline` for the copies it inlines, and
+- NavLibs Util splits around its parked functions: `parser.cpp` ends before `getChar`, `parser-strings.cpp`
+  (`quoted`, `token`, `compare`) defines `skipDelims`/`skipToken` again as `inline` for the copies it inlines, and
   `parser-pos.cpp` takes the delimiter literal as `s_08089614`. C calls into the parked asm functions by asm label
   (`FUN_0805ac00` for `strnicmp`, `FUN_0805a920`, `FUN_0805aa40`). Ghidra misses `compare` (`0x0805a3a0`), the
   bit reader's constructor pair (`0x0805a620`/`0x0805a640`), the byte swaps (`0x0805a6a0`/`0x0805a6c0`), the bit
@@ -84,10 +84,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   shapes, `int`/`char`/`unsigned char` locals and return types, a second read for the return, `*(m_buf + m_pos)`,
   `m_pos[m_buf]`, an inline accessor, a `bool` end flag, `return m_ok = 0`, a hard-register zero (`register int z
   __asm__("r0")`) and a pinned byte register.
-- `0x08059ea0` (Util parser quoted string with `\f \n \r \t` escapes), 6 of 384: the plain-character arm loads `m_pos`
-  straight into r2 where ours loads r7 and copies. The rest matches with `for (;;)` (closing-quote test first, the
-  empty test at the end of the body), `dst[n++] = ...` in each case and the cases in the order r, n, t, f. Tried
-  `dst[n] = ...; n++;`, `m_buf[m_pos++]`, a `char` local, the `esc`/`m_pos++` order and the escape test nested.
 - `0x0805a420` (Util parser `expect`: compare a word at the position with `compare`, skip it and the delimiters),
   55 of 128: the original keeps the `compare` call out of line and falls through on a null position. Tried early
   returns, one nested `if (s)`, a result local, `compare(...) == 0`, `m_buf + m_pos &&` in the caller and four
