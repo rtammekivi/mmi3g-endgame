@@ -590,6 +590,8 @@ void CPSoundSettingsHandler::statusResponseVolumeLevel()
         info.connection = conn.m_id;
         info.volume = level.volume;
         m_owner->stub()->updateVolume(info);
+        avrcpVolumeOwner((char *)m_owner, &m_data->volumeMin);
+        avrcpVolumeCar(conn.m_id, level.volume);
     }
 }
 
