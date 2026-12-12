@@ -112,7 +112,7 @@ struct FlexGPS_StoerGen {
 };
 
 extern struct FlexGPS_StoerGen FlexGPS_StoerGenCmd __asm__("d_08092c68");
-int FlexGPS_ChangeGPS_SIO_Timing(int fd, int min) __asm__("FUN_0804b640");
+int FlexGPS_ChangeGPS_SIO_Timing(int fd, int fast);
 short FlexGPS_getCoreVersion(void);
 int GpsGetUbxConfigVersion(short ver) __asm__("FUN_08054dc0");
 int GpsGetUbxConfig(int cfg, struct FlexGPS_Config *out) __asm__("FUN_08054f00");

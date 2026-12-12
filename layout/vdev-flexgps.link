@@ -40,3 +40,6 @@ export strcpy 0806d7c0 function 0
 export getpid 080643c0 function 0
 export exit 08065fc0 function 0
 export __progname 08092dac object 4
+export devctl 08069100 function 0
+export tcgetattr 08064680 function 0
+export tcsetattr 080646c0 function 0

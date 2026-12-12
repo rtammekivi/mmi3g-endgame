@@ -30,4 +30,9 @@
 08049860 src/vdev-flexgps/FlexGPS_TelegBruttoLen_get.c .rodata=08083754
 080498c0 src/vdev-flexgps/FlexGPS_TelegrammQueueElement_Show.c .rodata=08083784
 0804a1a0 src/vdev-flexgps/FlexGPS_getLabel.c .rodata=08083c98
+0804b200 src/vdev-flexgps/gpsSetRawMode.c .rodata=080847ec
+0804b640 src/vdev-flexgps/FlexGPS_ChangeGPS_SIO_Timing.c .rodata=08084a08
+0804b6a0 src/vdev-flexgps/FlexGPS_ChangeGPS_SIO_Baudrate.c .rodata=08084a34
+0804b720 src/vdev-flexgps/FlexGPS_get_GPS_SIO_TxBuffSize.c .rodata=08084abc
+0804b7c0 src/vdev-flexgps/FlexGPS_get_GPS_SIO_TxBuffAnzZeichen.c .rodata=08084b14
 0804cb60 src/vdev-flexgps/hblog.c .rodata=0808557c .data=0808d71c
