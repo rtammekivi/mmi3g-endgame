@@ -63,6 +63,7 @@
 0804c4c0 src/vdev-flexgps/GPS_GetExt_GPSAntState.c .rodata=08085148
 0804cb60 src/vdev-flexgps/hblog.c .rodata=0808557c .data=0808d71c
 0804d160 src/vdev-flexgps/ldc.c .rodata=080855f4
+0804b000 src/vdev-flexgps/gpsSioOpen.c .rodata=08084608
 0804e360 src/libcpp/delop.cpp -libcpp
 0804e3a0 src/libcpp/newop.cpp .bss=0808e6cc .gnu.linkonce.r._ZTVSt9bad_alloc=0808608c .rodata.str1.4=080860a4 .gnu.linkonce.r._ZTISt9bad_alloc=080860b4 .gnu.linkonce.r._ZTSSt9bad_alloc=080860c0 .gnu.linkonce.t._ZNSt9bad_allocD0Ev=0804e4a0 .gnu.linkonce.t._ZNSt9bad_allocD1Ev=0804e4e0 .gnu.linkonce.t._ZNKSt9bad_alloc4whatEv=0804e520 .gnu.linkonce.t._ZNKSt9bad_alloc8_DoraiseEv=0804e540 -libcpp
 0804e560 src/libcpp/throw.cpp .rodata.str1.4=080860d0 -libcpp

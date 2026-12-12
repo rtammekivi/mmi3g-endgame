@@ -7,6 +7,7 @@ Short field guide for turning a disassembled SH-4 function (or a parked near-mis
 Never iterate through full binary links. Compile the single translation unit with the exact flags from `src/<name>/build.sh` (or the file's `/* asmtree-cflags: ... */` header) and compare the function directly against the firmware binary with relocations masked out:
 
 - Executables with `.bodies` (`io-media-nvidia`, `PSSBSSProcess`, `mme-becker`): `tools/objmatch.py -v --bodies layout/<name>.bodies <firmware-bin> <unit.o> <addr> --dis <fn>` (or `tools/ccmatch.sh` / `tools/matchsrc.sh`).
+- ndr: `tools/ndrcheck.py src/ndr/<file> [--dis FUN_x]` (split C++ units, literals checked by content; ours left).
 - Shared libraries with `-ffunction-sections` (`libhybrid`): extract `.text.<fn>` from `<unit.o>`, mask its `.rela.text.<fn>` slots, and diff halfwords against the firmware range in `layout/<name>.park`.
 
 Run `make <name>-verify` only after the single function hits 0 halfword diffs (and for SjLj C++, `.gcc_except_table` matches the firmware LSDA bytes referenced from the function's literal pool).
@@ -582,6 +583,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   The call written in each arm (`nvma_rm_free(12, m);` / `nvma_rm_free(10, m);`, crossjumped back into one tail)
   makes it block-local, and local-alloc hands it r8 before global allocation runs (io-media-nvidia
   `nvma_rm_obj_destroy.cc`, 25 to 0).
+  The same decides two parameters' registers: global ranks `msg` above `ocb` in a resmgr devctl handler, yet the
+  original has `ocb` in r8 and `msg` in r9 because block-local call-crossing values in the case bodies (a constant
+  set before a print and stored after it, `msg + 16` rebuilt per case) already hold r8 where `msg` is live and `ocb`
+  is dead. With a `data = _DEVCTL_DATA(msg->i)` local those values are not block-local and `msg` takes r8
+  (vdev-flexgps devctl, parked).
+- **Two `mov #0` into different registers for the first and last word of a reply struct**, with the middle words
+  stored from variables: `memset(&msg->o, 0, sizeof(msg->o))` before the field stores; flow drops the overwritten
+  zero stores. The memset also moves the spill slots of the stored variables (vdev-flexgps devctl).
 - **A global stored from a known-zero register in its own `bra` block** (`mov.l r11,@r1` beside the shared `mov.l
   r2,@r1` store): a store written in each arm of nested `if`s, `if (ret == 0) { ret = g(); if (ret != 0) s = 0;
   else s = 1; } else s = 0;`; `if (ret == 0) ret = g();` before one test merges them (DataBase_Start).
@@ -3589,6 +3598,36 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     once the code matches the `.rodata` order follows; a literal that is not there came from an earlier function of
     the same unit and is an `s_<address>` extern. The function's name ahead of all its other literals, although
     the code uses it last, is `__func__` (GPS_SetGPSBootMode).
+  - A pointer local the original keeps in a frame slot, stored at entry (`mov.l r0,@(4,r15)` with `r0 = 0`) above
+    an `&end` slot, with no address taken: a spill. It spills because its initial value reaches the later test on
+    every path; a draft that assigns it in a path where the original leaves it alone (`if ((ver = strstr(...)))`
+    where the original tests a separate result and sets `ver = r + 8` only when found) lets gcse propagate the
+    zero and keeps it in a register (FlexGPS_NMEA_HandleTXT, 332 to 112).
+  - Two byte stores the original issues before a load of another field of the same struct are `strcpy(s->a, "")`:
+    the builtin's byte store has no field info, so the load stays after it; `s->a[0] = 0` lets sched1 hoist the
+    load above both stores (FlexGPS_NMEA_HandleTXT, 112 to 103).
+  - A parsing tail with an early `goto done` from the success arm put the success print out of line where the
+    original has the failure print out of line: a status value (`minor = -1;` before, `if (minor < 0) fail; else
+    ok;` after) gives the original's layout (FlexGPS_NMEA_HandleTXT, 521 to 332).
+
+- **Freeing a member**: a null path that stores only the other fields (`mCount`, `mCapacity`) while the `free` path
+  stores the pointer as well, from a zero register of its own, is `if (p) { free(p); p = 0; } count = 0; cap = 0;`.
+  Clearing the pointer after the `if` makes cse drop or share that store (ndr `TList::clear`, `CValue::~CValue`).
+- **Two-way returns of a getter**: `if (a) return x; return y;` and the `?:` form lay out the blocks in opposite
+  orders. A name getter whose fall-through returns the loaded pointer is `const char *n = info.mName; if (n == 0)
+  n = "unknown"; return n;`; a type test whose fall-through returns 0 is `return t == &type ? this : 0;`. Try both
+  forms (and a local) before anything else on a 10-20 instruction function. A `cast` that falls through to `return
+  this` and reaches the base class's `cast` (a sibling call) last is `if (__builtin_expect(info == &cls, 1)) return
+  this; return Base::cast(info);` (ndr `CIOSRoot::cast`, `CInGps::cast`); every plain `if`/`?:` order puts the
+  base call first.
+- **Error path through the common return**: a failed call whose path jumps to the shared `mov r11,r0` epilogue
+  instead of returning the constant it was tested against (`fd == -1`) is `if (fd == -1) { ... } else { ... }
+  return fd;`. An early `return fd;` makes GCC return `-1` from its own epilogue (ndr `CInGps::openDevice`).
+- **Flags polled by a thread are `volatile`**: a flag store that stays ahead of a compare instead of filling the
+  branch delay slot, and flag stores that keep their source order around the vptr store, mean `volatile` members
+  (ndr `CThread::mRunning`).
+- **A missing varargs argument**: pool words shifted by one slot through the rest of the function, with a register
+  loaded just before a trace call and never used, is a printf-style call that passes that value.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

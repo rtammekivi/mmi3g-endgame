@@ -111,16 +111,49 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `while (optind < argc) while ((c = getopt(...)) != -1)`, `-t` with one `hb_error` after the if/else); global
   alloc gives `&opts` r12 and `getopt` r11 where the original has r11/r12, and regrename follows. Tried the init
   store orders, `ret` placement, a local struct pointer, the `-r` assignment inside the call.
-- `FUN_0804d3a0` (main, 3776 bytes), `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes), `FUN_080407e0`
-  (`FlexGPS_NMEA_HandleTXT`, 4032 bytes): no draft yet. main inlines `hb_process_started`, three copies of
-  usbPowerMonitor's `hb_get_info` over `_QNX_info` (`0x08085458`, 256 bytes, `strncmp` at `0x0806d8a0`) and the
-  signal loop of proc_scriptlauncher's main (table `0x0808d724`, `hb_signal_handler`), then `calloc`/`malloc` of
-  the four 128-byte name buffers, option parsing, the debug device and the resmgr/thread-pool setup.
+- `FUN_080407e0` (`FlexGPS_NMEA_HandleTXT`), 4 of 2016 (draft `src/vdev-flexgps/park/`, not built): the
+  else arm of the mode test advances `msg` in place (`add #2,r1; mov.b @r1+,r0; mov r1,r7; add #5,r1`); web
+  splits the in-place updates and cse2 folds them onto the parameter. A `"+r"` launder after `msg += 2` gives the
+  post-increment but on a copy (`mov r1,r7; mov.b @r7+,r0; add #6,r1`); a second launder after `msg++` or before
+  `msg += 5` moves the chain out of r1 (295). Tried every one and two of eleven launder places, `p`/`t`/index
+  locals, a shared `+5` after the join, and `msg + 3` before the test. The rest matches: `latchAntennaState`
+  inlined five times as a static copy, `switch ((unsigned)model)` with 4/5, 6 and default, `strcpy(x, "")` for
+  the two version-string bytes, `ver` set only from the ROM/EXT results (it then spills to `@(4,r15)`).
+- `FUN_0804d3a0` (main, 3776 bytes), `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes): no draft yet. main inlines
+  `hb_process_started`, three copies of usbPowerMonitor's `hb_get_info` over `_QNX_info` (`0x08085458`, 256 bytes,
+  `strncmp` at `0x0806d8a0`) and the signal loop of proc_scriptlauncher's main (table `0x0808d724`,
+  `hb_signal_handler`), then `calloc`/`malloc` of the four 128-byte name buffers, option parsing, the debug device
+  and the resmgr/thread-pool setup. The Manager (`void *(void *mode)`, frame 0x10c: a 24-byte `$PPLMN`
+  buffer at 0, `struct timespec` at 0x100, a wait-tick counter at 0x108) is a `for (;;)` over the state
+  `d_0808e4a4` (0-13, `FlexGPS_StateName`), storing it in `g_FlexGPS` +8 first: a `switch` of nanosleeps
+  (1: `d_08092c58`+4 ms, 3/4/11: 1 s, 8: 5 ms, default 10 ms; 1/3/4/11/8 print `errno` on failure), the action
+  `switch` 0-13 (default: state 0 and `$ERR ... default`), then, when +8 differs, the `Statechange` print with
+  both names inlined (bbro copies the print into every name arm). `FlexGPS_setUpdateMode`'s mode-change print
+  (`s_080815c8`) is inlined in cases 8 and 9 and in the reboot checks of case 7; cases call
+  `FlexGPS_ReleaseFwBuffer`, `FlexGPS_PrintStats`, `FlexGPS_ReadConfigVersion`, `FlexGPS_StartAntennaThread`,
+  `0x080433a0`, `0x08043b80`, the SIO timing/baudrate setters and the updater adapters
+  (`0x08048640`-`0x08048cc0`, `0x08049140`).
 - `FUN_08049600` (`FlexGPS_TelegrammQueueElement_getLeer`), 20 of 192: found by `goto found` out of the loop (so
   loop.c hoists the `100`), `nr = g.telNr + 1; e->flags |= 0x10;` with `unsigned long` counters. The original
   sends the `nr != 0` edge through a cold `bra` block whose slot holds the join's `telNr` store and keeps
   `&g_FlexGPS` in r9 in the join; ours falls through to the join or reloads the address. Tried both arm orders,
   `++g.telNr`, a single store after `if (nr == 0) nr = 1;`, a `struct FlexGPS *` local.
+- `FUN_0804a9e0` (`flexgps_io_devctl`), 235 of 784: block layout and the decision tree match with `switch
+  ((unsigned int)msg->i.dcmd)` (empty cases `break`, FIONREAD and `0xc0040516` sharing one body), `memset(&msg->o,
+  0, sizeof(msg->o))` before the `ret_val`/`nbytes` stores, `ret = nbytes = status = 0;` before `data =
+  _DEVCTL_DATA(msg->i)` and the iofunc result in its own local (spill slots `data` 4, `status` 8, `ret` 12,
+  `nbytes` 16 as in the original). The original has `ocb` in r8 and `msg` in r9 (ours swapped; dropping `data`
+  fixes that but loses its slot), its `4` for GET_INT_DRV_STATE in r8 across the first print, and its epilogue
+  reloads in r10-r14. Tried `__builtin_expect` on both early returns, `register`, the `ocb->attr->nbytes` forms,
+  declaration orders, a statement-swap sweep and the cse/gcse flags.
+- `FUN_08041ee0` (`FlexGPS_UBX_TelegrammEmpfangen`), 361 of 1024: same size and block layout. It inlines
+  `getCoreVersion` (static copy) and switches on it (`case 300: expLen = 60; hw.w[15] = 0;`, `304`, `500: model
+  == 5 ? 72 : 64`, default 72 with the warning). It reuses one address-taken `tmp` for every call result (the
+  `Aeltestes_read(&tmp, 4)` buffer) and needs `hwVersion` at `0x7c` and the four MON-VER strings at `0xa8` in
+  `struct FlexGPS`. Ours keeps the `g_FlexGPS + 0x13c` anchor as `r9 + 0x13c` from the inlined version read to
+  case 300, which takes r10 and spills `expLen` (frame 16, not 12); the original loads the anchor from the pool
+  twice. Pinning `expLen` to r10 gives 285. Tried `switch` on the class, the `sioNotInTel` update forms, the
+  HW-status length arms, `max-cse-path-length` and the gcse flags (`-fno-gcse-lm` 330), and a statement-swap sweep.
 - `FUN_0804baa0` (`io_read`, the read handler), 61 of 304: `__func__` is `io_read`; one return at the end with
   `if (nbytes <= 0) _IO_SET_READ_NBYTES(ctp, 0); else { ... }`, `iofunc_read_verify(..., &nonblock)`, `if (total
   == 0) nanosleep(...)` for an empty queue and `total += n` after the `Telegramm_Show` test. Left: reload

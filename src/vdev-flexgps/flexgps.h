@@ -65,11 +65,15 @@ struct FlexGPS {
     char pad68[0x70 - 0x68];
     int deintTooFew;
     int deintTooMany;
-    char pad78[0x80 - 0x78];
+    int x78;
+    int x7c;
     int coreVersion;
     unsigned long cfgVersion;
     char cfgName[32];
-    char padA8[0x10c - 0xa8];
+    char swVersion[30];
+    char hwVersion[10];
+    char romVersion[30];
+    char extVersion[30];
     struct FlexGPS_HwStatus hw;
     int verX18;
     int verX1c;

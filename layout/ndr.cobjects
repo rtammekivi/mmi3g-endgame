@@ -4,3 +4,17 @@
 080814ac src/ndr/tokenizer.c
 080810a4 src/ndr/tokReadHex.c .rodata=08095dec
 08081178 src/ndr/tokReadLong.c .rodata=08095df8
+split src/ndr/CThread.cc
+split src/ndr/CTrace.cc
+split src/ndr/CIOSObject.cc
+split src/ndr/CIOSErrorObject.cc
+split src/ndr/CContainer.cc
+split src/ndr/CIOSRoot.cc
+split src/ndr/CInLVM.cc
+split src/ndr/CServerSocketTask.cc
+split src/ndr/CDiagnosis.cc
+split src/ndr/CResMgr.cc
+split src/ndr/CValue.cc
+split src/ndr/CComponent.cc
+split src/ndr/CSeAct.cc
+split src/ndr/CInGps.cc
