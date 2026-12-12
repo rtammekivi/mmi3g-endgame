@@ -1,0 +1,11 @@
+--- a/nanosleep.c
++++ b/nanosleep.c
+@@ -24,7 +24,7 @@
+ 
+ int nanosleep( const struct timespec *rqtp, struct timespec *rmtp) {
+ 	//POSIX 14.2.5.4 error checking
+-	if(!TIMESPEC_VALID(rqtp)) {
++	if((unsigned long)rqtp->tv_nsec >= 1000000000) {
+ 		errno = EINVAL;
+ 		return -1;
+ 	}

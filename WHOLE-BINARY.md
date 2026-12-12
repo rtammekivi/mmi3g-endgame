@@ -221,6 +221,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   `.byte`, not `.uleb128`) it also gives QNX 6.3.2's shipped 3.3.5 `cc1`/`cc1plus` code for all 1260 io-media-nvidia
   units, so it is the `-gcc=q3.3` compiler. The `3.3.1` objects had `HAVE_AS_LEB128`: their LSDA call-site format
   byte is `0x01`, which `tools/lsda_uleb128.py` sets in the `.s` (the entries are the same bytes).
+  The same sources with `-fno-exceptions -D_NO_EX` give libcpp's no-exceptions build (vdev-flexgps): `_RAISE` calls
+  `std::_Throw` (`throw.cpp`, which prints and aborts), `gccex.o` adds `exception::_Raise`/`_Doraise`, `operator
+  delete` tail-jumps to `free`, and no LSDAs. A source shape has to suit both builds (`newop.cpp`'s `else`).
 - `$GCC_3_4_4_SJLJ` is FSF 3.4.4 configured `--enable-sjlj-exceptions` with `HAVE_AS_LEB128` undefined and QNX's
   4-byte `bool` (`patches/gcc/psp3`), for C++ with exceptions from QNX 6.3.2 PSP3's 3.4.4 (srv-drvflsh): a `bool`
   member is a `mov.l` and a `bool` field passed on needs no `extu.b`; `__gxx_personality_sj0` and `_Unwind_SjLj_Register` calls,
@@ -277,6 +280,17 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   no `.align 5` after `bra`/`rts` came from this setting. libc.a's `popen.o` (mmelauncher, linked behind `libc.so.2`)
   builds from `$OPENQNX`'s `lib/c/1a/popen.c` at `-O2 -fno-delayed-branch -msmallpools`: `nop` delay slots, and its
   32-aligned `.text` aligns the executable's.
+  The 6.3.2 libc.a linked into a static executable (vdev-flexgps) is the same recipe for most members. Put
+  `$QNX_INCLUDE` ahead of openQNX's 6.4 `services/system/public` and `lib/m`/`lib/pm` headers (behind `lib/c/inc` and
+  the source's own directory), or `malloc.c` and the resmgr sources pick up 6.4 structures. To find the members,
+  compile every `lib/c` source that way and run `tools/objfind.py` on the lot; objects with identical code (`abs`/`labs`,
+  `fseek`/`fseeko`, `printf`/`wprintf`) are told apart by the kernel call or name they reach.
+  A member's COMMON variables (getopt's `optarg`, `optopt`) were placed in the original link's common area: an
+  `export` line for each at its firmware address lets the definition in the asm win over the common.
+  Kernel-call stubs are `mkkercalls`' output: the build runs `$OPENQNX`'s `lib/c/kercalls/mkkercalls` (with `mksh`)
+  on openQNX's `kercalls.h` with the SH template, one object per stub (`kercall:<name>` in vdev-flexgps's list); the
+  `_r` and plain forms differ only in the error path, so name a stub by its tail (`ClockTime_r` returns, `ClockTime`
+  jumps to `__ker_err`).
   `$QNX_HWI` builds libc's `hwi_find_item`, `hwi_find_tag` and `hwi_off2tag` the same way (devn-mlb), and the
   leaves `__hwi_base` and `__hwi_find_string`, which save no PR, with `-fcall-used-pr` added.
 - 2.95's cse runs over label-free stretches, across conditional jumps: two calls of one function share an address
@@ -433,6 +447,11 @@ between the end of `vslogf` and `.fini` point to it. libmldr.so carries its PIC 
 in `.data` and no `.bss`: `slog-mux.s` (`patches/openqnx/slog-6.3-mux.patch`, the lock's error check kept), `-O2
 -fPIC -msmallpools` without `-fdelayed-branch`, assembled with section padding (its `.rodata` span ends on a
 4-byte boundary).
+
+PSP3's libgcc.a (vdev-flexgps, a static GCC 3.4.4 link) takes `__divdi3_i4`/`__udivdi3_i4` from QNX's
+`config/sh/divdi.c`, which only the 3.3 branch tree has: `$GCC_3_4_4_SJLJ` `-O2 -fno-delayed-branch` with the QNX
+headers gives it byte for byte. Its libsupc++.a is PIC and lost the functions nothing references in that link
+(`set_terminate`, `uncaught_exception`, ...): built with `-ffunction-sections`, linked with `--gc-sections`.
 
 Binaries whose `main` is GCC 3.4 get their libgcc from QNX's GCC 3.4 `lib1funcs.asm`: FILE symbols
 `lib1funcs.asm, <command line>, <built-in>, gcc//, lib1funcs.asm` (gas puts each `.file` at the front, so
