@@ -414,7 +414,7 @@ static void event(struct usbd_connection *c, usbd_device_instance_t *inst, uint1
 
 static int open_adb(void)
 {
-	struct usbd_desc_node *cfg_node = NULL, *if_node, *ep_node;
+	struct usbd_desc_node *dev_node, *cfg_node, *if_node, *ep_node;
 	usbd_descriptors_t *d;
 	int i, j, rc;
 
@@ -424,16 +424,20 @@ static int open_adb(void)
 		g.dev = NULL;
 		return -1;
 	}
-	if (!usbd_parse_descriptors(g.dev, NULL, USB_DESC_CONFIGURATION, 0, &cfg_node))
+	if (!usbd_parse_descriptors(g.dev, NULL, USB_DESC_DEVICE, 0, &dev_node) ||
+	    !usbd_parse_descriptors(g.dev, dev_node, USB_DESC_CONFIGURATION, 0, &cfg_node)) {
+		logmsg("no configuration descriptor");
 		return -1;
+	}
 	for (i = 0; i < 16; i++) {
 		d = usbd_parse_descriptors(g.dev, cfg_node, USB_DESC_INTERFACE, i, &if_node);
 		if (!d)
 			break;
+		logmsg("interface %u class %x/%x/%x", d->interface.bInterfaceNumber, d->interface.bInterfaceClass,
+		       d->interface.bInterfaceSubClass, d->interface.bInterfaceProtocol);
 		if (d->interface.bInterfaceClass != 0xff || d->interface.bInterfaceSubClass != 0x42 ||
 		    d->interface.bInterfaceProtocol != 0x01)
 			continue;
-		logmsg("adb interface %u", d->interface.bInterfaceNumber);
 		for (j = 0; j < 4; j++) {
 			struct usbd_pipe **pp;
 
@@ -451,13 +455,19 @@ static int open_adb(void)
 		}
 		break;
 	}
-	if (!g.in || !g.out)
+	if (!g.in || !g.out) {
+		logmsg("no adb interface with bulk pipes, ignoring until removed");
 		return -1;
+	}
 	g.urb_in = usbd_alloc_urb(NULL);
 	g.urb_out = usbd_alloc_urb(NULL);
 	g.buf_in = usbd_alloc(ADB_MAXDATA);
 	g.buf_out = usbd_alloc(ADB_MAXDATA);
-	return g.urb_in && g.urb_out && g.buf_in && g.buf_out ? 0 : -1;
+	if (!g.urb_in || !g.urb_out || !g.buf_in || !g.buf_out) {
+		logmsg("usb buffer allocation failed");
+		return -1;
+	}
+	return 0;
 }
 
 static void close_adb(void)
@@ -506,7 +516,9 @@ static void run_session(void)
 	a = adb_new(&ops, rev, g.nsvc);
 	if (!a)
 		return;
+	logmsg("session start, mps %u", g.mps);
 	if (adb_start(a) < 0) {
+		logmsg("adb start failed");
 		adb_free(a);
 		return;
 	}
