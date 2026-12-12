@@ -35,7 +35,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 - Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`,
   `FlexGPS_NMEA_HandleTXT` at `0x080407e0`, the UBX receive at `0x08041ee0`, the devctl handler at `0x0804a9e0`,
-  the read handler at `0x0804baa0`, the queue at `0x08049480`-`0x0804a1e0`), `TimeAccess_HiResTim`
+  the read handler at `0x0804baa0`, the queue's `getLeer` at `0x08049600`), `TimeAccess_HiResTim`
   (`0x0804c2c0`) and option parsing (`0x0804c720`).
 - Harman C++ adapters for NavLibs (`0x080480e0`-`0x08049400`, typeinfo names `CFlexGpsUpdaterDebug`,
   `GpsConfiguratorAdapter_drvd`, `GpsStreamDecoderAdapter_drvd`).
@@ -46,11 +46,17 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - `FUN_08040220` (`DbgLvlOutput(fd, lvl, fmt, va_list)`), 114 of 224: the `fd == 0` (puts/vprintf) and `lvl > 10`
   (vsyslog) arms come out in the other order and `(DbgLvl > lvl) & (lvl != 3)` takes the other `and` operand order.
   Tried eight if-chain shapes and a `goto` to the common `return n`.
-- `FUN_080417a0` (`FlexGPS_NMEA_HandleTelegramm`), 6 of 272: loop-invariant motion keeps `memcmp`'s address in r14
-  where the original keeps `strlen`'s. Tried while/for/do loops, `k = n + 1`, `n++`, `size_t n`, `-fno-builtin*`
-  and a flag sweep.
-- `FUN_080419c0` (`FlexGPS_NMEA_TelegrammEmpfangen`), about 20: the load of `d_08092a80` is scheduled above the two
-  statistics stores (the original keeps it after them, as if they could alias); `volatile` does not move it.
+- `FUN_080417a0` (`FlexGPS_NMEA_HandleTelegramm`), 6 of 272: the shape is `do { p = TxtPrefix(i); n = strlen(p);
+  if (memcmp(p, msg, n) == 0) { ...; handled = 1; } i++; } while (i < 2 & !handled);` with `handled = 1` after
+  each error message and `n++` before the second HandleTXT call. GCSE's PRE hoists both callee addresses to the
+  preheader in expression order, strlen's first, so memcmp's pseudo lives two insns less and wins r14 (the
+  original's goes to strlen). Tried while/for/do loops, `k = n + 1`, `size_t n`, `-fno-builtin*`, a flag sweep,
+  the declaration and include order of `strlen`/`memcmp`, dead initialisers and four `TxtPrefix` shapes.
+- `FUN_080419c0` (`FlexGPS_NMEA_TelegrammEmpfangen`), 57 of 272: the hex dump path ends in the shared
+  `FlexGPS_RxSioCnt = 0;` (no `return`), which also keeps the `d_08092a80` load after the statistics stores. The
+  original keeps memcpy's address in r0 per path and the setDataValid address and the zero for `x1c` and
+  `sioSinceTel` in r10/r13 (PRE hoists the other one in ours). Writing the element fill in both arms of the
+  HandleTelegramm test gives the original's r10 for setDataValid but moves the parameters to other registers.
 - `FUN_08043140` (`FlexGPS_GPS_TestStoergen`), 6 of 64: the 12-byte struct copy loads all three words before the
   stores and keeps the destination in r2; ours interleaves and uses r3. Tried `memcpy`, fieldwise, other if orders.
 - `FUN_080499e0` (`FlexGPS_TelegrammQueueElement_ShowAll`), 60 of 112: loop-invariant motion hoists the
@@ -76,3 +82,13 @@ objects plus the asm generated from the firmware file for everything not yet in 
   usbPowerMonitor's `hb_get_info` over `_QNX_info` (`0x08085458`, 256 bytes, `strncmp` at `0x0806d8a0`) and the
   signal loop of proc_scriptlauncher's main (table `0x0808d724`, `hb_signal_handler`), then `calloc`/`malloc` of
   the four 128-byte name buffers, option parsing, the debug device and the resmgr/thread-pool setup.
+- `FUN_08049600` (`FlexGPS_TelegrammQueueElement_getLeer`), 20 of 192: found by `goto found` out of the loop (so
+  loop.c hoists the `100`), `nr = g.telNr + 1; e->flags |= 0x10;` with `unsigned long` counters. The original
+  sends the `nr != 0` edge through a cold `bra` block whose slot holds the join's `telNr` store and keeps
+  `&g_FlexGPS` in r9 in the join; ours falls through to the join or reloads the address. Tried both arm orders,
+  `++g.telNr`, a single store after `if (nr == 0) nr = 1;`, a `struct FlexGPS *` local.
+- `FUN_0804baa0` (`io_read`, the read handler), 61 of 304: `__func__` is `io_read`; one return at the end with
+  `if (nbytes <= 0) _IO_SET_READ_NBYTES(ctp, 0); else { ... }`, `iofunc_read_verify(..., &nonblock)`, `if (total
+  == 0) nanosleep(...)` for an empty queue and `total += n` after the `Telegramm_Show` test. Left: reload
+  registers (the original reuses dead callee-saved r11/r8/r10 for `ctp`, `nanosleep` and `free`), and the
+  `resmgr_msgwrite` error block placed before the `iofunc_attr_lock` one.
