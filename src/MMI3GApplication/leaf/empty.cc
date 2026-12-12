@@ -1132,8 +1132,6 @@ void FUN_089e628c() {}
 void FUN_089e629a() {}
 void FUN_089eab2c() {}
 void FUN_089eab3a() {}
-void FUN_089ebb18() {}
-void FUN_089ebb26() {}
 void FUN_089ec96c() {}
 void FUN_089ec97a() {}
 void FUN_08c59d4e() {}

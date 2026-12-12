@@ -1535,8 +1535,31 @@ Parked:
   index in r2, ours the other way round; pointer, reversed and `unsigned` indexes tried).
 - The handler and pending-call maps are `CHBSortedList` instances (`gcf/CGcfMaps.cc`, the template of
   `bt/CBTSortedList.cc`). Untried: their list destructors, element assigns and `remove` (`08f71edc 08f71f74 08f72b20
-  08f730ec 08f7312c`), `Ctemicscpapi` (0x89eab48-0x89ec7e0, the SAC
-  transport: reader thread, `executeSSSCall`, `executeSACReading`), the `CSGTelDevVCardApi` trace initializer `084a0604`.
+  08f730ec 08f7312c`), the `CSGTelDevVCardApi` trace initializer `084a0604`.
+- `Ctemicscpapi` (`gcf/Ctemicscpapi.cc`, 0x89eab48-0x89ec7dc, vtable 0x9726ab4) is the SAC transport under `CGScpApi`:
+  a `CtemicscpEventHandler` base (0x89eec20, 16 bytes, slot 2 `processEvent`), listener and pending-call lists of
+  8-byte `hbMalloc` nodes (0x807e348/0x807e3c4), two 32-byte semaphores (0x8084800, `lock(-1)`/`unlock`), the GCF
+  parser handle at +100 and the `CtemicsacProxy` (0x89ee450) at +116. GCC 3.4 like `CGScpApi`, with
+  `-fno-omit-frame-pointer -fcheck-new`. Its `CtemicscpapiListener` slots take the API (`connected(Ctemicscpapi *)`)
+  and `mapGCFMessageToApi` gets the listener and the pending call's callback, so `CGScpApi`'s overrides carry them.
+  Shapes: `while ((a != 0 && b != 0) != 0)` and `while ((!found && node != 0) != 0 && m_stack != 0)` for the
+  `negc`/`movt` loop tests that end in `tst r1,r2` or `and; tst` without `extu.b`; `strlen` through a non-builtin
+  alias (the firmware reloads `m_name` after each call).
+- Parked: `089eaf1c` (`removeListener`, 53 halfwords, register allocation only: the firmware gives `prev` r10, the
+  mutex address r11 and `done` r12, ours `done` r10, `prev` r11, the mutex r12; all 20 placements of the `prev` and
+  `done` declarations around the trace, `lock` and `node` load, `bool done` and the operand orders of the tests
+  tried), `089ebccc` (`executeSACReading(CHBString)`, 5 halfwords: the type-5 `ctrl` chain (an `if` chain on 10, 11,
+  12, 16, 8, not a `switch`) reads `gcf` into r6, which keeps the `bf` delay slot empty; a local `GCFStruct *g = gcf`
+  passed on to `ctrlReset(msg, g)` gives the same code with r12; needs one function-level `node` for its three
+  listener loops), `089ec008` (`processEvent`, 7 instructions in the 0x80000000 and 0x80000002 arms: the firmware
+  loads the proxy's open state (+112) first and computes the retry count's address (+124) from it as `add #60` before
+  the `cmp/eq #2`; `ret = m_proxy->openRetry(); if (m_proxy->m_openState != 2)` with an inline `const int &`
+  accessor gives the unfolded address but from +124 first; a `state` local loaded first lands in r1/r3 instead of
+  r0; the rest of the draft matches with `int ret = 0; int opening = 2;` locals, `m_state = 2` after the retry test
+  where the firmware stores the tested r0, and `const int &`/`const CHBString &` accessors for the proxy's +128, +132
+  and +136 fields, whose `mov.w #128,r0; mov.l @(r0,rN)` loads are an address computed as a value, not a member
+  access). The proxy keeps the SAC answer `CHBString` at +100, its code at +104, the open state at +112, the retry
+  count at +124, the unsent-command flag at +128, the command at +132 and its resend flag at +136.
 
 ## Track info for the A2DP path (`mme/CPMMEDirectedSyncCtrl.cc`, `mme/CPMMEPlayerFolderCtrlActive.cc`)
 
