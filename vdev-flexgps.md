@@ -31,6 +31,17 @@ objects plus the asm generated from the firmware file for everything not yet in 
   (`FlexGPS_ReadConfigVersion.c`). Literals another function of the same original unit emitted first are
   `s_<address>` externs too.
 
+## Open
+
+- Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`,
+  `FlexGPS_NMEA_HandleTXT` at `0x080407e0`, the UBX receive at `0x08041ee0`, the devctl handler at `0x0804a9e0`,
+  the read handler at `0x0804baa0`, the queue at `0x08049480`-`0x0804a1e0`, the hex dump at `0x0804a1e0`), the
+  sysregs pin helpers (`0x0804be40`, `0x0804c2c0`-`0x0804c720`), option parsing (`0x0804c720`) and ldc
+  (`0x0804d160`).
+- Harman C++ adapters for NavLibs (`0x080480e0`-`0x08049400`, typeinfo names `CFlexGpsUpdaterDebug`,
+  `GpsConfiguratorAdapter_drvd`, `GpsStreamDecoderAdapter_drvd`).
+- NavLibs Sensors/Util, libsupc++ (from `operator delete` at `0x0804e360`), libgcc, libc: all asm.
+
 ## Parked
 
 - `FUN_08040220` (`DbgLvlOutput(fd, lvl, fmt, va_list)`), 114 of 224: the `fd == 0` (puts/vprintf) and `lvl > 10`
