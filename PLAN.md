@@ -68,6 +68,5 @@ with the frame pointer, as libpal_core (`libtools.md`).
 
 ## vdev-flexgps
 
-The u-blox GPS driver, a static executable: Harman C (GCC 3.4.4 PSP3 `-O3 -fno-regmove -fno-crossjumping
--fno-builtin`), NavLibs C++, libstdc++/libsupc++, QNX libc. Harman functions go to C one file each; then the C++
+The u-blox GPS driver, a static executable: Harman C (GCC 3.4.4 PSP3 `-O3 -fno-regmove -fno-crossjumping`), NavLibs C++, libstdc++/libsupc++, QNX libc. Harman functions go to C one file each; then the C++
 adapters and NavLibs (`vdev-flexgps.md`).

@@ -3534,7 +3534,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     pointer variable (`int (*get)(...) = GpsGetUbxConfig; return get(...);`): SH sibcalls need a callee decl
     (FlexGPS_GetUbxConfig).
   - A `memcpy` call from 1-aligned `.rodata` bytes into a small stack array is an array initializer
-    `unsigned char a[4] = { ... };` with `-fno-builtin`; a string initializer becomes word immediates instead.
+    `unsigned char a[4] = { ... };`; a string initializer becomes word immediates instead.
+  - A field read before a `char` store into a `malloc`ed buffer and reused after it (no reload) needs the builtins
+    on: `-fno-builtin` drops `malloc`'s attribute, so the store may alias the field (flexgps_io_write).
   - Case bodies of a `braf` table that end in `break` came out in reverse source order; read the case number from
     the table entry, not from the layout (FlexGPS_getUpdateStatus).
   - String literals of a function are emitted in the order of their first reference in the final code layout, so
