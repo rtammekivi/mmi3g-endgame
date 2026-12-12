@@ -23,10 +23,18 @@ struct FlexGPS_RxElem {
     char data[1];
 };
 
+struct FlexGPS_UpdateInfo {
+    const void *pLoader;
+    int loaderLen;
+    const void *pFirmware;
+    int firmwareLen;
+};
+
 struct FlexGPS {
     int mode;
     int model;
-    char pad8[0x10 - 8];
+    int drvState;
+    char padc[0x10 - 0xc];
     int sioFd;
     char pad14[0x34 - 0x14];
     unsigned int noRxElemCnt;
@@ -54,7 +62,9 @@ struct FlexGPS {
     int verMinor;
     int verMajor;
     int updMode;
-    char pad17c[0x198 - 0x17c];
+    char pad17c[0x184 - 0x17c];
+    struct FlexGPS_UpdateInfo update;
+    char pad194[0x198 - 0x194];
     unsigned int antState;
     char pad19c[0x1a4 - 0x19c];
     int hwStatusValid;

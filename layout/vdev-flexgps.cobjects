@@ -20,3 +20,4 @@
 08044440 src/vdev-flexgps/FlexGPS_getVersionInfo.c .rodata=08081580
 080444c0 src/vdev-flexgps/FlexGPS_ConfigReady.c .rodata=08081598
 08044500 src/vdev-flexgps/FlexGPS_setUpdateMode.c .rodata=080815c8
+08044680 src/vdev-flexgps/FlexGPS_getUpdateStatus.c .rodata=08081704
