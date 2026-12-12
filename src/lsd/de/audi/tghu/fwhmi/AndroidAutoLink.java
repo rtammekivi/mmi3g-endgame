@@ -2,7 +2,6 @@ package de.audi.tghu.fwhmi;
 
 import de.audi.atip.base.Framework;
 import de.audi.atip.hmi.HMIService;
-import de.audi.atip.hmi.view.IDisplayManager;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -14,8 +13,8 @@ public class AndroidAutoLink implements Runnable {
     static final int PORT = 37001;
     static final int TERMINAL = 0;
     static final int NAV = 5;
-    static final int VOLUME = 16;
-    static final int COMBI = 20;
+    static final int PREV = 13;
+    static final int NEXT = 14;
     private static AndroidAutoLink instance;
     private static int lat;
     private static int lon;
@@ -26,8 +25,7 @@ public class AndroidAutoLink implements Runnable {
     private static int rpm = -1;
     private Socket client;
     private volatile boolean session;
-    private volatile boolean shown;
-    private int savedCtx = -1;
+    private int savedScreen = -1;
     private OutputStream log;
 
     public static synchronized void start() {
@@ -40,32 +38,57 @@ public class AndroidAutoLink implements Runnable {
         thread.start();
     }
 
-    public static boolean turned(int n, int n2, int n3) {
-        AndroidAutoLink link = instance;
-        if (link == null || !link.shown || n == VOLUME || n == COMBI) {
-            return false;
-        }
-        link.send("K T " + n + " " + n2 + " " + n3);
-        return true;
-    }
-
     public static boolean pressed(int n, boolean bl) {
         AndroidAutoLink link = instance;
         if (link == null || !link.session) {
             return false;
         }
-        boolean taken = n == NAV || link.shown && AndroidAutoLink.ownsKey(n);
-        link.send("K " + (bl ? "P " : "R ") + n);
-        return taken;
+        boolean on = AndroidAutoLink.onScreen();
+        if (n == NAV) {
+            if (bl) {
+                if (on) {
+                    link.hide();
+                } else {
+                    link.show();
+                }
+            }
+            return true;
+        }
+        if (on && (n == PREV || n == NEXT)) {
+            link.send("K " + (bl ? "P " : "R ") + n);
+            return true;
+        }
+        if (on && bl && AndroidAutoLink.isAppKey(n)) {
+            link.hide();
+        }
+        return false;
     }
 
-    public static boolean moved(int n) {
+    static void screenKey(String string) {
         AndroidAutoLink link = instance;
-        if (link == null || !link.shown) {
-            return false;
+        if (link != null && link.session) {
+            link.send(string);
         }
-        link.send("K M " + n);
-        return true;
+    }
+
+    static void screenShown(boolean bl) {
+        AndroidAutoLink link = instance;
+        if (link != null) {
+            link.send("SHOWN " + (bl ? 1 : 0));
+        }
+    }
+
+    private static boolean isAppKey(int n) {
+        return n >= 1 && n <= 8;
+    }
+
+    private static int currentScreen() {
+        HMIService hMIService = Framework.getHMIService();
+        return hMIService instanceof FwHMI ? ((FwHMI)hMIService).getCurrentScreenID(TERMINAL) : -1;
+    }
+
+    private static boolean onScreen() {
+        return AndroidAutoLink.currentScreen() == AndroidAutoScreen.ID;
     }
 
     public static void position(int n, int n2) {
@@ -125,10 +148,6 @@ public class AndroidAutoLink implements Runnable {
         }
     }
 
-    private static boolean ownsKey(int n) {
-        return n == 17 || n == 15 || n == 9 || n == 10 || n == 11 || n == 12 || n == 13 || n == 14 || n == 22;
-    }
-
     public void run() {
         ServerSocket serverSocket;
         try {
@@ -177,7 +196,7 @@ public class AndroidAutoLink implements Runnable {
             this.client = null;
         }
         this.session = false;
-        this.restore();
+        this.hide();
         try {
             socket.close();
         }
@@ -192,43 +211,35 @@ public class AndroidAutoLink implements Runnable {
             this.session = true;
         } else if (string.equals("SESSION 0")) {
             this.session = false;
-            this.restore();
-        } else if (string.startsWith("CTX ")) {
-            try {
-                this.show(Integer.parseInt(string.substring(4).trim()));
-            }
-            catch (NumberFormatException numberFormatException) {
-            }
-        } else if (string.equals("RESTORE")) {
-            this.restore();
+            this.hide();
+        } else if (string.equals("SHOW")) {
+            this.show();
+        } else if (string.equals("HIDE")) {
+            this.hide();
         }
     }
 
-    private static IDisplayManager displayManager() {
-        HMIService hMIService = Framework.getHMIService();
-        return hMIService == null ? null : hMIService.getDisplayManager();
+    private static HMIService hmiService() {
+        return Framework.getHMIService();
     }
 
-    private synchronized void show(int n) {
-        IDisplayManager iDisplayManager = AndroidAutoLink.displayManager();
-        if (iDisplayManager == null) {
+    private synchronized void show() {
+        HMIService hMIService = AndroidAutoLink.hmiService();
+        if (hMIService == null || !this.session || AndroidAutoLink.onScreen()) {
             return;
         }
-        if (this.savedCtx < 0) {
-            this.savedCtx = iDisplayManager.getCurrentContextID(TERMINAL);
-        }
-        iDisplayManager.switchContext(n, TERMINAL);
-        this.shown = true;
+        this.savedScreen = AndroidAutoLink.currentScreen();
+        hMIService.showScreen(TERMINAL, AndroidAutoScreen.ID, false, false, new int[0]);
     }
 
-    private synchronized void restore() {
-        IDisplayManager iDisplayManager = AndroidAutoLink.displayManager();
-        this.shown = false;
-        if (iDisplayManager == null || this.savedCtx < 0) {
+    private synchronized void hide() {
+        HMIService hMIService = AndroidAutoLink.hmiService();
+        int n = this.savedScreen;
+        this.savedScreen = -1;
+        if (hMIService == null || !AndroidAutoLink.onScreen() || n <= 0) {
             return;
         }
-        iDisplayManager.switchContext(this.savedCtx, TERMINAL);
-        this.savedCtx = -1;
+        hMIService.showScreen(TERMINAL, n, false, false, new int[0]);
     }
 
     private void send(String string) {

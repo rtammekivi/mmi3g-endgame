@@ -224,13 +224,12 @@ static void hmi_send(const char *line)
 	pthread_mutex_unlock(&g.hmi_lock);
 }
 
-static void show(int on)
+static void shown(int on)
 {
 	if (on == g.shown)
 		return;
 	g.shown = on;
 	logmsg("display %s", on ? "android auto" : "stock");
-	hmi_send(on ? "CTX 6\n" : "RESTORE\n");
 	pthread_mutex_lock(&g.aa_lock);
 	if (g.aa)
 		aa_video_focus(g.aa, on);
@@ -494,9 +493,8 @@ static void hmi_key(char type, int code, int a, int b)
 		pthread_mutex_unlock(&g.aa_lock);
 		return;
 	}
-	if (type == 'T' && code != 16 && code != 20) {
-		if (g.shown)
-			aa_send_rotary(g.aa, a == 0 ? (b ? b : 1) : -(b ? b : 1));
+	if (type == 'T') {
+		aa_send_rotary(g.aa, a == 0 ? (b ? b : 1) : -(b ? b : 1));
 	} else if (type == 'P' || type == 'R') {
 		int down = type == 'P', k = 0;
 
@@ -510,14 +508,10 @@ static void hmi_key(char type, int code, int a, int b)
 		case 13: k = AA_KEY_PREV; break;
 		case 14: k = AA_KEY_NEXT; break;
 		}
-		if (k && g.shown)
+		if (k)
 			aa_send_key(g.aa, k, down);
 	}
 	pthread_mutex_unlock(&g.aa_lock);
-	if (type == 'P' && code == 5)
-		show(!g.shown);
-	else if (type == 'P' && g.shown && (code == 1 || code == 2 || code == 4 || code == 7 || code == 8))
-		show(0);
 }
 
 static void *hmi_thread(void *arg)
@@ -544,7 +538,7 @@ static void *hmi_thread(void *arg)
 		pthread_mutex_lock(&g.hmi_lock);
 		g.hmi_fd = s;
 		pthread_mutex_unlock(&g.hmi_lock);
-		g.shown = 0;
+		shown(0);
 		pthread_mutex_lock(&g.aa_lock);
 		if (g.aa)
 			hmi_send("SESSION 1\n");
@@ -570,6 +564,8 @@ static void *hmi_thread(void *arg)
 				if (*e)
 					y = strtol(e, &e, 10);
 				hmi_key(line[2], code, x, y);
+			} else if (!strncmp(line, "SHOWN ", 6)) {
+				shown(atoi(line + 6) != 0);
 			} else {
 				car_line(line);
 			}
@@ -717,7 +713,7 @@ int main(int argc, char **argv)
 		}
 		hmi_send("SESSION 1\n");
 		if (g.autoshow)
-			show(1);
+			hmi_send("SHOW\n");
 		run_session();
 		transport_close();
 		hmi_send("SESSION 0\n");
@@ -726,11 +722,10 @@ int main(int argc, char **argv)
 			close(g.graph_fd);
 			g.graph_fd = -1;
 		}
-		show(0);
+		shown(0);
 		if (g.tcp)
 			delay(RECONNECT_MS);
 	}
-	show(0);
 	if (!g.tcp)
 		usb_stop();
 	logmsg("aad exit");

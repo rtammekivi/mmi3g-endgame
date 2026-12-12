@@ -37,9 +37,6 @@ implements KeyListener {
         if (this.keyLogger != null) {
             this.keyLogger.keyTurned(wheelButtonEvent);
         }
-        if (AndroidAutoLink.turned(wheelButtonEvent.getKeyCode(), wheelButtonEvent.getDirection(), wheelButtonEvent.getClickCount())) {
-            return;
-        }
         int n = wheelButtonEvent.getKeyCode();
         if (LogManager.logDebug) {
             System.out.println("LOG: Event = WheelButtonEvent, key = " + KbdHandlerDSI.keyCodeToAudiText(wheelButtonEvent.getKeyCode()) + ", " + wheelButtonEvent);
@@ -167,9 +164,6 @@ implements KeyListener {
         FwHMI.logATIPEvent.log(10000000, 2032346, (Object)joystickEvent);
         if (this.keyLogger != null) {
             this.keyLogger.keyMoved(joystickEvent);
-        }
-        if (AndroidAutoLink.moved(joystickEvent.getKeyCode())) {
-            return;
         }
         if (LogManager.logDebug) {
             System.out.println("LOG: Event = KeyMoved, key = " + KbdHandlerDSI.keyCodeToAudiText(joystickEvent.getKeyCode()));

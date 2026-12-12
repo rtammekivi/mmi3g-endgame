@@ -1,0 +1,63 @@
+package de.audi.tghu.fwhmi;
+
+import de.audi.atip.hmi.HMIService;
+import de.audi.atip.hmi.event.JoystickEvent;
+import de.audi.atip.hmi.event.KeyEvent;
+import de.audi.atip.hmi.event.WheelButtonEvent;
+import de.audi.atip.hmi.view.AbstractScreenFactory;
+import de.audi.tghu.hmi.view.DisplayControllerWidget;
+import de.audi.tghu.hmi.view.ScreenWidget;
+
+public class AndroidAutoScreen extends ScreenWidget {
+    public static final int ID = 37;
+
+    public AndroidAutoScreen(AbstractScreenFactory abstractScreenFactory) {
+        super(ID);
+        this.setScreenFactory(abstractScreenFactory);
+        this.setDisplayController(new Video());
+    }
+
+    public void connected(boolean bl) {
+        super.connected(bl);
+        AndroidAutoLink.screenShown(true);
+    }
+
+    public void disconnecting() {
+        AndroidAutoLink.screenShown(false);
+        super.disconnecting();
+    }
+
+    public void keyTurned(WheelButtonEvent wheelButtonEvent) {
+        AndroidAutoLink.screenKey("K T " + wheelButtonEvent.getKeyCode() + " " + wheelButtonEvent.getDirection() + " " + wheelButtonEvent.getClickCount());
+        wheelButtonEvent.consume();
+    }
+
+    public void keyPressed(KeyEvent keyEvent) {
+        if (AndroidAutoScreen.takes(keyEvent.getKeyCode())) {
+            AndroidAutoLink.screenKey("K P " + keyEvent.getKeyCode());
+            keyEvent.consume();
+        }
+    }
+
+    public void keyReleased(KeyEvent keyEvent) {
+        if (AndroidAutoScreen.takes(keyEvent.getKeyCode())) {
+            AndroidAutoLink.screenKey("K R " + keyEvent.getKeyCode());
+            keyEvent.consume();
+        }
+    }
+
+    public void keyMoved(JoystickEvent joystickEvent) {
+        AndroidAutoLink.screenKey("K M " + joystickEvent.getKeyCode() + " " + joystickEvent.getDirection());
+        joystickEvent.consume();
+    }
+
+    private static boolean takes(int n) {
+        return n == 17 || n == 15 || n == 9 || n == 10 || n == 11 || n == 12;
+    }
+
+    static class Video extends DisplayControllerWidget {
+        public int getModelContextID() {
+            return HMIService.CONTEXT_DVD_VIDEO;
+        }
+    }
+}

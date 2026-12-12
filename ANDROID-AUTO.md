@@ -26,19 +26,27 @@ image; push them with `mmi push` and start them with `mmi run`.
 as the session starts), `-g <device>` (GPS records, default `/dev/flexgps`), `-G` (no GPS device). It serves the video on `http://127.0.0.1:37002/aa.264`
 and starts an io-media graph on it at `video_start`.
 
-Keys: `KeyEventDistributor` asks `AndroidAutoLink` after its key logger and returns when Android Auto takes the key,
-so the stock HMI never sees it. `aad` connects to `127.0.0.1:37001`, sends `SESSION 1`/`SESSION 0` around a phone
-session and `CTX 6`/`RESTORE` to show and hide Android Auto (display context 6, displayable 25 only); the HMI sends
-`K P|R <code>`, `K T <code> <direction> <clicks>` and `K M <code>`, plus the car data lines in "Car data".
+Screen: Android Auto is an HMI screen, `AndroidAutoScreen` (system module, screen ID 37, built by
+`SystemScreenFactory`). Its `DisplayControllerWidget` returns display context 6 (`CONTEXT_DVD_VIDEO`, displayable 25
+only). On every repaint `HWGManager.handleContextSwitch` switches the display to the current screen's context, so the
+video shows exactly while this screen is current: popups (rear camera context 11, parking sensors, calls) cover it and
+the HMI returns to it when they close. `AndroidAutoLink` opens it with `showScreen` and closes it by showing the screen
+that was current before (`FwHMI.getCurrentScreenID`).
+
+Control socket: `aad` connects to `127.0.0.1:37001` and sends `SESSION 1`/`SESSION 0` around a phone session and
+`SHOW`/`HIDE`; the HMI sends `SHOWN 1|0` when the screen connects or disconnects (`aad` sets the video focus from it),
+key lines `K P|R <code>`, `K T <code> <direction> <clicks>`, `K M <code> <direction>`, and the car data lines in
+"Car data".
 
 | Key | During a session, Android Auto shown | During a session, stock shown | No session |
 |---|---|---|---|
-| NAV (5) | taken, hides Android Auto | taken, shows Android Auto | stock |
-| Knob turn, press (17), BACK (15), soft keys (9-12), prev/next (13/14), joystick (22) | taken: rotary, ENTER, BACK, HOME/PHONE/play/voice, prev/next | stock | stock |
-| TUN, MED, TEL, CAR, SET (1, 2, 4, 7, 8) | stock, and `aad` hides Android Auto | stock | stock |
+| NAV (5) | taken (`KeyEventDistributor` hook), closes Android Auto | taken, opens Android Auto | stock |
+| Knob turn and press (17), BACK (15), soft keys (9-12), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, HOME/PHONE/play/voice | stock | stock |
+| Prev/next (13/14) | taken (hook): prev/next | stock | stock |
+| TUN, MED, TEL, CAR, SET (1, 2, 4, 7, 8) | closes Android Auto, then stock | stock | stock |
 | Volume knob (16) | stock | stock | stock |
 
-If `aad` disconnects, the HMI ends the session and restores its context.
+If `aad` disconnects or the session ends, the HMI closes the screen.
 
 ## Transport: AOA or adb
 

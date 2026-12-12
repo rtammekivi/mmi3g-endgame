@@ -1360,6 +1360,10 @@ public class FwHMI extends AbstractFrameworkActivator implements HMIService, I18
         return this.getCurrentPopup(0);
     }
     
+    public int getCurrentScreenID(final int n) {
+        return this.currentScreens[n].id;
+    }
+    
     public int getCurrentPopup(final int n) {
         if (this.popupAvailable(n)) {
             return ((ScreenData)this.popups[n].get(0)).popupId;
