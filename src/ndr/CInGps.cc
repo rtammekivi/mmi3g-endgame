@@ -8,6 +8,7 @@
 #include <unistd.h>
 #include "CInGps.h"
 #include "CContainer.h"
+#include "CGpsLog.h"
 #include "CTrace.h"
 
 extern const char *gpsDevice __asm__("d_080997bc");
@@ -22,11 +23,6 @@ extern int readErrors __asm__("d_080997c0");
 void sleepMs(int ms) __asm__("FUN_080822f8");
 void checkTimeDbg(int start, int max, const char *name) __asm__("FUN_08043840");
 
-class CGpsLog {
-public:
-    static CGpsLog *instance() __asm__("FUN_08062540");
-    void write(int a, int b, int time, const char *buf, int n) __asm__("FUN_080632d8");
-};
 
 class CTimerService {
 public:

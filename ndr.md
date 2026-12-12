@@ -49,6 +49,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `/dev/flexgps` reader: `CSeAct` plus `CThreadOwner` at +112 (its hooks start and stop the `CThread` at +116); the
   device name is the `.data` word 0x80997bc. Its thread body reads the device (or a recorded file, 4-byte length
   headers) into `mfd4`, hands it to its listeners under the global lock and logs the raw data through `CGpsLog`.
+- `CProcessGPS_hfs` (`CProcessGPS_hfs.cc`, a `CContainer`) takes the raw data (`0x7c000001`) and the decoded
+  `CGpsData` record (`0x7c000105`, 0x1b0 bytes) from the GPS input and splits the record into small time-stamped
+  records (`CGpsLog` ids 0x80-0x96, listener ids 0x2100a-0x21023). `CGpsLog` (`CGpsLog.h`, 0x8062540) is the raw data
+  recorder; its `write` returns `int` (with `void` the callers' call address lands in another register).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
   unit's static initializer; `className()` is `const char *n = info.mName; if (n == 0) n = "unknown"; return n;`.
 
@@ -77,6 +81,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   replaces it with the `-1` it was just compared with (`mov #-1,r5`). Early return, `__builtin_expect`, a copy of
   `fd`, and the cse flags left it unchanged.
 
+- `CProcessGPS_hfs::setSats` (0x8059508, the 16-entry satellite loop): 5 halfwords with the stores in the order
+  id, `f5a`, `fca`, `faa`, `f8a`, `f134`: the original walks `f8a` and `fca` with pointers and indexes `faa`, ours
+  walks `faa`. The 36 orders within the first and last three stores, a `short[3][16]` for the three arrays, other index types and loop forms tried.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`
