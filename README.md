@@ -7,18 +7,12 @@ the features are changes to that source. `FLASHING.md` describes getting a card 
 
 ## Added features
 
-| Feature | Does |
-|---|---|
-| Bluetooth audio (A2DP sink) | Music from a paired phone plays as the Bluetooth media source, through the firmware's own dormant A2DP path, fixed in source |
-| AAC | The AAC endpoint is on by default next to SBC; the green menu A2DP screen turns it off (`/HBpersistence/a2dp_sbc`) |
-| Transport control (AVRCP) | Play, pause, next and previous from the MMI |
-| Track info | Title, artist and album on the media screens, word-wrapped by pixel width into all six rows; a lost reply is retried after 1 s |
-| Absolute volume | The phone's volume slider moves the car's volume, and the volume knob moves the phone's |
-| Flush on skip | A track change or seek drops the buffered audio, so the new track starts at once |
-| Shell through the phone (adblink) | A shell, logs and verified file transfers on the MMI through an Android phone on the car's USB |
-| Log card | An SD card that copies the debug logs off the MMI on insert, without a PC (`tools/log_card.sh`) |
+- **Bluetooth audio (A2DP)**: music from the phone, with SBC and AAC, track info, play/pause/next/previous and
+  volume in both directions.
+- **adblink**: a shell and file transfers on the MMI through an Android phone on the car's USB.
+- **Log card**: an SD card that copies the debug logs off the MMI, without a PC.
 
-`A2DP.md` has the details: each hop of the Bluetooth path, what was fixed where, and the car runs.
+`A2DP.md` has the details.
 
 ## Build
 
