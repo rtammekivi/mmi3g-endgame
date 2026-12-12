@@ -36,7 +36,7 @@ TextReplacement {
     protected int[] replacementTextIDs = null;
     protected boolean multiLine = false;
     protected boolean autoWrap = false;
-    protected int wordWrapRows = 0;
+    protected boolean wordWrap = false;
     protected int alignmentH = 1;
     protected int alignmentV = 4;
     protected int textId = -1;
@@ -178,23 +178,26 @@ TextReplacement {
 
     private void wrapOnLineBreak() {
         ArrayList arrayList = this.terminal.getStringUtility().wrapOnLineBreak(this.text, this.lineBreakSign);
-        if (this.wordWrapRows > 1 && this.parent != null && this.parent.role == 2) {
+        if (this.wordWrap && this.parent != null && this.parent.role == 2) {
             this.width = ((IMenuManager)((Object)this.parent)).getPaintAreaWidth();
         }
-        if (this.wordWrapRows > 1 && this.width > 0 && arrayList.size() > 0) {
-            String[] stringArray = this.terminal.getStringUtility().wrapText((String)arrayList.get(0), this.getFont(0), this.width, this.width);
-            if (stringArray.length > 1) {
-                arrayList.remove(0);
-                int n2 = stringArray.length < this.wordWrapRows ? stringArray.length : this.wordWrapRows;
-                for (int i = 0; i < n2 - 1; ++i) {
-                    arrayList.add(i, stringArray[i]);
+        if (this.wordWrap && this.width > 0 && this.fixedNumberOfRows > arrayList.size()) {
+            int n3 = this.fixedNumberOfRows - arrayList.size();
+            ArrayList arrayList2 = new ArrayList(this.fixedNumberOfRows);
+            for (int i = 0; i < arrayList.size(); ++i) {
+                String[] stringArray = this.terminal.getStringUtility().wrapText((String)arrayList.get(i), this.getFont(0), this.width, this.width);
+                int n2 = stringArray.length - 1 < n3 ? stringArray.length : n3 + 1;
+                n3 -= n2 - 1;
+                for (int j = 0; j < n2 - 1; ++j) {
+                    arrayList2.add(stringArray[j]);
                 }
-                StringBuffer stringBuffer = new StringBuffer(stringArray[n2 - 1]);
-                for (int i = n2; i < stringArray.length; ++i) {
-                    stringBuffer.append(' ').append(stringArray[i]);
+                StringBuffer stringBuffer = new StringBuffer(n2 > 0 ? stringArray[n2 - 1] : "");
+                for (int j = n2; j < stringArray.length; ++j) {
+                    stringBuffer.append(' ').append(stringArray[j]);
                 }
-                arrayList.add(n2 - 1, stringBuffer.toString());
+                arrayList2.add(stringBuffer.toString());
             }
+            arrayList = arrayList2;
         }
         int n = arrayList.size();
         if (this.fixedNumberOfRows < 0) {
@@ -337,8 +340,8 @@ TextReplacement {
         this.lineBreakSign = c;
     }
 
-    public void setWordWrapRows(int n) {
-        this.wordWrapRows = n;
+    public void setWordWrap(boolean bl) {
+        this.wordWrap = bl;
     }
 
     public void setAutoWrap(boolean bl) {
