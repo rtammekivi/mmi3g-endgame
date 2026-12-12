@@ -46,7 +46,8 @@ struct FlexGPS {
     int drvState;
     char padc[0x10 - 0xc];
     int sioFd;
-    char pad14[0x34 - 0x14];
+    char pad14[0x30 - 0x14];
+    struct FlexGPS_QElem *rxQueue;
     unsigned int noRxElemCnt;
     int nmeaCnt;
     int ubxCnt;
@@ -118,7 +119,11 @@ int GpsGetUbxConfig(int cfg, struct FlexGPS_Config *out) __asm__("FUN_08054f00")
 
 struct FlexGPS_QElem {
     char *buf;
-    unsigned int flags;
-    char pad8[0x14 - 8];
-    int len;
+    unsigned long flags;
+    struct FlexGPS_QElem *next;
+    unsigned long telNr;
+    unsigned long bufSize;
+    unsigned int len;
+    char pad18[0x24 - 0x18];
+    char data[1];
 };

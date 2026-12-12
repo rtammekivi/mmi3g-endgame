@@ -43,3 +43,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   statistics stores (the original keeps it after them, as if they could alias); `volatile` does not move it.
 - `FUN_08043140` (`FlexGPS_GPS_TestStoergen`), 6 of 64: the 12-byte struct copy loads all three words before the
   stores and keeps the destination in r2; ours interleaves and uses r3. Tried `memcpy`, fieldwise, other if orders.
+- `FUN_080499e0` (`FlexGPS_TelegrammQueueElement_ShowAll`), 60 of 112: loop-invariant motion hoists the
+  `timespec` constants and `nanosleep` in the original, ours the `DbgLvlInfo` address and the `Show` callee. Tried
+  while/for/do loops and the `timespec` inside and outside the loop.
