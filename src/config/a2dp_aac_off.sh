@@ -1,4 +1,4 @@
 #!/bin/ksh
-rm -f /HBpersistence/a2dp_aac
-test -a /HBpersistence/a2dp_aac && echo "failed" || echo "AAC off"
+touch /HBpersistence/a2dp_sbc
+test -a /HBpersistence/a2dp_sbc && echo "AAC off" || echo "failed"
 echo "Restart the MMI to apply"

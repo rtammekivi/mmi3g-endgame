@@ -1,8 +1,8 @@
 #!/bin/ksh
 
-CFG=/mnt/efs-system/etc/pss.cfg
-if test -a /HBpersistence/a2dp_aac ; then
-    CFG=/mnt/efs-system/etc/pss_aac.cfg
+CFG=/mnt/efs-system/etc/pss_aac.cfg
+if test -a /HBpersistence/a2dp_sbc || ! test -a $CFG ; then
+    CFG=/mnt/efs-system/etc/pss.cfg
 fi
 if test -a $CFG ; then 
     /usr/bin/PSSBSSProcess -f $CFG &

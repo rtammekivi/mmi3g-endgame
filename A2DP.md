@@ -595,6 +595,8 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
   channel mode is ruled out. AAC (card 1111, Pixel 9a, AAC-LC 44.1 kHz stereo, decoder type 1300) plays as loud as
   the SD MP3, so the 6 dB is lost in the DSP SBC decoder (type 1600) alone, not on the shared c20 path.
 - **AAC sink** (played on the car with card 1111: LATM config in band, no drops logged over 40 s):
+  - Default since card 1112: `PSSBSSProcess.sh` starts PSS with `pss_aac.cfg` (SBC and AAC endpoints) unless
+    `/HBpersistence/a2dp_sbc` exists; the green menu A2DP screen sets (AAC off) or clears (AAC on) that flag.
   - The first value of each `AdditionalDecoders` pair is the A2DP media codec type, not a SEID: it becomes the SEP's
     codec type (`a2dp_connRegister` → `avdt_capsEncode`), `a2dp_cmpSeid` allows one endpoint per type, and
     `avdt_sepAdd` numbers the SEIDs itself. An AAC endpoint is one more pair, e.g.
