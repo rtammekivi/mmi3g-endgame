@@ -37,4 +37,8 @@
 0804b6a0 src/vdev-flexgps/FlexGPS_ChangeGPS_SIO_Baudrate.c .rodata=08084a34
 0804b720 src/vdev-flexgps/FlexGPS_get_GPS_SIO_TxBuffSize.c .rodata=08084abc
 0804b7c0 src/vdev-flexgps/FlexGPS_get_GPS_SIO_TxBuffAnzZeichen.c .rodata=08084b14
+0804b860 src/vdev-flexgps/flexgps_io_open.c .rodata=08084b74
+0804b980 src/vdev-flexgps/flexgps_io_close_ocb.c .rodata=08084c38
+0804ba00 src/vdev-flexgps/flexgps_ocb_calloc.c .rodata=08084c64
+0804ba60 src/vdev-flexgps/flexgps_ocb_free.c .rodata=08084c98
 0804cb60 src/vdev-flexgps/hblog.c .rodata=0808557c .data=0808d71c

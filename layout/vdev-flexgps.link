@@ -47,3 +47,6 @@ export cfgetispeed 08064280 function 0
 export cfgetospeed 080642a0 function 0
 export cfsetispeed 080642c0 function 0
 export cfsetospeed 08064300 function 0
+export iofunc_open_default 080685a0 function 0
+export iofunc_close_ocb_default 08068400 function 0
+export calloc 08065180 function 0
