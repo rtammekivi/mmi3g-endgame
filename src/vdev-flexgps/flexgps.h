@@ -46,7 +46,9 @@ struct FlexGPS {
     int drvState;
     char padc[0x10 - 0xc];
     int sioFd;
-    char pad14[0x30 - 0x14];
+    char pad14[0x28 - 0x14];
+    unsigned long telNr;
+    unsigned int qElemCnt;
     struct FlexGPS_QElem *rxQueue;
     unsigned int noRxElemCnt;
     int nmeaCnt;

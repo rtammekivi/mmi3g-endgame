@@ -29,13 +29,16 @@
 08046660 src/vdev-flexgps/FlexGPS_show_Navlibs_Version.c .rodata=08082564
 08046800 src/vdev-flexgps/FlexGPS_TestSuite.c .rodata=080825d0
 080473c0 src/vdev-flexgps/FlexGPS_setUpdateBaudrate.c .rodata=08082b48
+08049400 src/vdev-flexgps/FlexGPS_QueueElementCreate.c .rodata=08083440
 08049780 src/vdev-flexgps/FlexGPS_TelegrammQueueElement_setDataValid.c .rodata=080836dc
 080497e0 src/vdev-flexgps/FlexGPS_TelegrammQueueElement_free.c .rodata=0808371c
 08049860 src/vdev-flexgps/FlexGPS_TelegBruttoLen_get.c .rodata=08083754
 080498c0 src/vdev-flexgps/FlexGPS_TelegrammQueueElement_Show.c .rodata=08083784
+08049ac0 src/vdev-flexgps/FlexGPS_TelegrammQueue_getAeltestes.c .rodata=08083910
 08049d80 src/vdev-flexgps/FlexGPS_TelegQueue_Flush.c
 08049e00 src/vdev-flexgps/FlexGPS_TelegQueue_Aeltestes_read.c .rodata=08083ab0
 08049f60 src/vdev-flexgps/FlexGPS_TelegLen_Aeltestes_get.c .rodata=08083b74
+0804a020 src/vdev-flexgps/FlexGPS_Telegramm_Show.c .rodata=08083bc0
 0804a1a0 src/vdev-flexgps/FlexGPS_getLabel.c .rodata=08083c98
 0804a3c0 src/vdev-flexgps/FlexGPS_ParseFwHeader.c .rodata=08083d08
 0804a940 src/vdev-flexgps/FlexGPS_ReleaseFwBuffer.c .rodata=080840c0
