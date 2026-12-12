@@ -72,10 +72,9 @@ screen at all means the script did not run; blue and nothing after it means a co
 - A card whose FAT is marked dirty needs a check first: `busctl call org.freedesktop.UDisks2
   /org/freedesktop/UDisks2/block_devices/mmcblk0p1 org.freedesktop.UDisks2.Filesystem Check 'a{sv}' 0` answers
   `b true` when clean; `Repair` with the same arguments clears the mark.
-- `bin/showScreen` is the repo's build (`sdcard/showScreen`). The original leaves the display broken until the MMI
-  restarts: it shows the layer list `{40, 16, 19}` and asks for the same list again on stop. Ours shows `{16}` (the
-  HMI layer alone) on stop and unregisters its own layer after; on the map, camera or video screens their layer
-  stays away until the next context switch.
+- `bin/showScreen` is the repo's build (`sdcard/showScreen`). On stop it shows the layer list `{16}` (the HMI layer
+  alone) and then unregisters its own layer; on the map, camera or video screens their layer stays away until the
+  next context switch.
 
 ## How adblink works
 
