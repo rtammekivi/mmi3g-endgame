@@ -1,0 +1,45 @@
+# vdev-flexgps
+
+Build facts and open functions of the vdev-flexgps whole link (`PLAN.md`). The procedure and the general source shapes
+are in `WHOLE-BINARY.md` and `C-BYTE-MATCH.md`.
+
+## Build
+
+`make vdev-flexgps` links the ifs-root file (static executable, 344 KB, no section headers) byte for byte from C
+objects plus the asm generated from the firmware file for everything not yet in C.
+
+| Part | Address range | Built with |
+|---|---|---|
+| crt1, crti/crtn (`SHARED` form), GCC 3.4 crtstuff | `.init`, `0x080400c0`-`0x08040220`, `0x0807f4a0`- | asm |
+| Harman C (`FlexGPS.c` and siblings, hblog, main) | `0x08040220`-`0x0804e4e0` | GCC 3.4.4 PSP3 (`$GCC_3_4_4_SJLJ`) `-m4a -O3 -fno-regmove -fno-crossjumping -fno-builtin -fdelayed-branch -fomit-frame-pointer`, QNX 6.3.2 headers, gas `--isa=sh4a --no-pad-data-sections` |
+| Harman C++ adapters (`GpsConfiguratorAdapter_drvd`, `CFlexGpsUpdaterDebug`, ...) | inside the Harman range | asm |
+| libstdc++/libsupc++ pieces, NavLibs Sensors 4.14.0 and Util 1.40.4 (C++) | `0x0804e4e0`-`0x08062cc0` | asm |
+| libgcc (`__set_fpscr`, `__movstr_i4_*`, ...) | `0x08062cc0`-`0x08062d80` | asm |
+| QNX libc.a members | `0x08062d80`-`0x0807f4a0` | asm |
+
+- Sections (`layout/vdev-flexgps.link`): `.init .text .fini .rodata`, then the data segment
+  `.gcc_except_table .ctors .dtors .jcr .data .got .bss`. The GOT (`0x0808e438`, 0x64 bytes) is the static link's
+  for the PIC runtime objects; `.bss` is 8-aligned (`align .bss 3`).
+- ld 2.17 `-static -e 0x080400c0` of `units/align.o` and the units/objects in text order, then
+  `tools/qnx_info.py --paddr 0x0ce23000 --size 0x54000 --fill-bss --load-paddr --usage`.
+- libc functions the C code calls by name are `export` lines in the link description (address only).
+- The Ghidra bodies (`layout/vdev-flexgps.bodies`) miss small functions after a literal pool and start some
+  functions at the second instruction (a `mov.l` of the first callee's address comes first); fix an `F` line when a
+  function is converted.
+- Harman functions are one C file each; a function that an earlier one inlines (`-O3`) is either in the same file
+  (`FlexGPS_setUpdateMode.c` with `FlexGPS_startUpdate`) or a static copy whose literals are `s_<address>` externs
+  (`FlexGPS_ReadConfigVersion.c`). Literals another function of the same original unit emitted first are
+  `s_<address>` externs too.
+
+## Parked
+
+- `FUN_08040220` (`DbgLvlOutput(fd, lvl, fmt, va_list)`), 114 of 224: the `fd == 0` (puts/vprintf) and `lvl > 10`
+  (vsyslog) arms come out in the other order and `(DbgLvl > lvl) & (lvl != 3)` takes the other `and` operand order.
+  Tried eight if-chain shapes and a `goto` to the common `return n`.
+- `FUN_080417a0` (`FlexGPS_NMEA_HandleTelegramm`), 6 of 272: loop-invariant motion keeps `memcmp`'s address in r14
+  where the original keeps `strlen`'s. Tried while/for/do loops, `k = n + 1`, `n++`, `size_t n`, `-fno-builtin*`
+  and a flag sweep.
+- `FUN_080419c0` (`FlexGPS_NMEA_TelegrammEmpfangen`), about 20: the load of `d_08092a80` is scheduled above the two
+  statistics stores (the original keeps it after them, as if they could alias); `volatile` does not move it.
+- `FUN_08043140` (`FlexGPS_GPS_TestStoergen`), 6 of 64: the 12-byte struct copy loads all three words before the
+  stores and keeps the destination in r2; ours interleaves and uses r3. Tried `memcpy`, fieldwise, other if orders.

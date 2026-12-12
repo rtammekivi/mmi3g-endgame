@@ -3522,6 +3522,25 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   saves (`mov.l @rN,r1` above `mov.l r8,@-r15`) reads an `extern const unsigned`; a plain `extern unsigned` keeps the
   load in the body (`CAudioMixer` helpers).
 
+- **GCC 3.4 `-O3` (PSP3 vdev-flexgps)**:
+  - Register choices that differ only in late blocks (an error path's call addresses in r9/r11 against ours in
+    r11/r8) come from regrename, which runs before block reordering, so the source order of the arms sets them:
+    `if (out != NULL) { copy; return 0; } errno = E; return -1;` matched where `if (out == NULL) {...}` first did not
+    (FlexGPS_GPS_HWStatusAbfragen, FlexGPS_Tx with `if (n != len)` first).
+  - A stack-argument pop deferred past a following struct assignment to the next branch's delay slot: the assignment
+    sat in an inner block through a pointer, `{ T *d = &g.x; *d = *u; }`; a plain `g.x = *u` flushes the pop before
+    the copy (FlexGPS_startUpdate).
+  - A call in tail position that stays `jsr` + `rts` although the types allow a sibcall goes through a function
+    pointer variable (`int (*get)(...) = GpsGetUbxConfig; return get(...);`): SH sibcalls need a callee decl
+    (FlexGPS_GetUbxConfig).
+  - A `memcpy` call from 1-aligned `.rodata` bytes into a small stack array is an array initializer
+    `unsigned char a[4] = { ... };` with `-fno-builtin`; a string initializer becomes word immediates instead.
+  - Case bodies of a `braf` table that end in `break` came out in reverse source order; read the case number from
+    the table entry, not from the layout (FlexGPS_getUpdateStatus).
+  - String literals of a function are emitted in the order of their first reference in the final code layout, so
+    once the code matches the `.rodata` order follows; a literal that is not there came from an earlier function of
+    the same unit and is an `s_<address>` extern.
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.

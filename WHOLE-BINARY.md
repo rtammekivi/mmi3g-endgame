@@ -2287,6 +2287,16 @@ an object against the firmware from an address, skipping removed functions, `too
 function is, and `tools/objplace.py` reads where an object's data sections went from the literal words of its matched
 functions (SH gas stores the addend in place).
 
+A static executable without section headers (vdev-flexgps, ifs-root) takes the same fwasm/linkasm route: the link
+description's `section` lines give every output section from the layout (`.init`/`.fini` from the crt code,
+`.gcc_except_table`, `.ctors`, `.dtors`, `.jcr`, `.data`, `.got` and `.bss` in the data segment, the GOT start from
+the `.init`'s GOTPC word), linkasm writes `.init`/`.fini` units as code, and ld 2.17 `-static -e <entry>` links the
+units with `units/align.o` first (an `align .bss 3` empty section linked last would grow `.bss`). libc functions the C
+objects call by name get `export <name> <address> function 0` lines. `qnx_info.py --load-paddr --fill-bss --size`
+gives the ifs-root form; its `--usage` takes the usage text as a `#ifdef __USAGE` file (alignment 1, as these
+`QNX_usage` sections have). C objects that cut one original unit into functions need `--no-pad-data-sections`: the
+unit's literals continue at 2-aligned addresses after a function's strings.
+
 A small non-PIC stripped executable, whose library imports all show in `.dynsym` as PLT addresses, can go to
 source one unit at a time with raw bytes instead of fwasm (showScreen, `tools/unitasm.py` and
 `layout/showScreen.units`): a unit without its C file is written from address ranges, only words holding a PLT
