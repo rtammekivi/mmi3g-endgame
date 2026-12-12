@@ -221,6 +221,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   `.byte`, not `.uleb128`) it also gives QNX 6.3.2's shipped 3.3.5 `cc1`/`cc1plus` code for all 1260 io-media-nvidia
   units, so it is the `-gcc=q3.3` compiler. The `3.3.1` objects had `HAVE_AS_LEB128`: their LSDA call-site format
   byte is `0x01`, which `tools/lsda_uleb128.py` sets in the `.s` (the entries are the same bytes).
+  The same sources with `-fno-exceptions -D_NO_EX` give libcpp's no-exceptions build (vdev-flexgps): `_RAISE` calls
+  `std::_Throw` (`throw.cpp`, which prints and aborts), `gccex.o` adds `exception::_Raise`/`_Doraise`, `operator
+  delete` tail-jumps to `free`, and no LSDAs. A source shape has to suit both builds (`newop.cpp`'s `else`).
 - `$GCC_3_4_4_SJLJ` is FSF 3.4.4 configured `--enable-sjlj-exceptions` with `HAVE_AS_LEB128` undefined and QNX's
   4-byte `bool` (`patches/gcc/psp3`), for C++ with exceptions from QNX 6.3.2 PSP3's 3.4.4 (srv-drvflsh): a `bool`
   member is a `mov.l` and a `bool` field passed on needs no `extu.b`; `__gxx_personality_sj0` and `_Unwind_SjLj_Register` calls,

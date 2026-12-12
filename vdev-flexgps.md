@@ -13,7 +13,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
 | crt1, crti/crtn (`SHARED` form), GCC 3.4 crtstuff | `.init`, `0x080400c0`-`0x08040220`, `0x0807f4a0`- | asm |
 | Harman C (`FlexGPS.c` and siblings, hblog, main) | `0x08040220`-`0x0804e360` | GCC 3.4.4 PSP3 (`$GCC_3_4_4_SJLJ`) `-m4a -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer`, QNX 6.3.2 headers, gas `--isa=sh4a --no-pad-data-sections` |
 | Harman C++ adapters (`GpsConfiguratorAdapter_drvd`, `CFlexGpsUpdaterDebug`, ...) | inside the Harman range | asm |
-| libstdc++/libsupc++ pieces, NavLibs Sensors 4.14.0 and Util 1.40.4 (C++) | `0x0804e360`-`0x08062cc0` | asm |
+| QNX Dinkumware libcpp, no-exceptions build (`delop`, `newop`, `throw`, `gccex`) | `0x0804e360`-`0x0804e720` | `src/libcpp` with `$GCC_3_3_QNX` `-fno-exceptions -D_NO_EX` (`-libcpp`) |
+| NavLibs Sensors 4.14.0 and Util 1.40.4 (C++), libsupc++ pieces | `0x0804e720`-`0x08062cc0` | asm |
 | libgcc (`__set_fpscr`, `__movstr_i4_*`, ...) | `0x08062cc0`-`0x08062d80` | asm |
 | QNX libc.a members | `0x08062d80`-`0x0807f4a0` | `$OPENQNX` `lib/c` with `$GCC_2_95_3` `-O2 -fno-delayed-branch -msmallpools` (`-libc` in the cobjects list) and kernel-call stubs from `mkkercalls` (`kercall:<name>`), the rest asm |
 

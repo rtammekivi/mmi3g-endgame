@@ -54,7 +54,7 @@ export __udivdi3_i4 08062e00 function 0
 export ClockTime_r 08068c30 function 0
 export _syspage_ptr 08092d9c object 4
 export open 08064540 function 0
-export _Stderr 0808de5c object 0
+export _Stderr 0808deac object 0
 export iofunc_write_verify 08068a40 function 0
 export resmgr_msgread 0806a740 function 0
 export ioctl 0806e240 function 0
@@ -152,3 +152,7 @@ export strftime 0807a340 function 0
 export sys_errlist 0808a1b8 object 0
 export sys_nerr 0808b31c object 0
 export sysconf 08070620 function 0
+export _ZSt9_New_hand 0808e6d8 object 0
+export _ZSt14_Raise_handler 0808e6dc object 0
+export _ZTVN10__cxxabiv117__class_type_infoE 0808db7c object 0
+export _ZTVN10__cxxabiv120__si_class_type_infoE 0808dbb4 object 0

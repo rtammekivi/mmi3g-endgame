@@ -17,6 +17,9 @@ qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__
 cflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer -nostdinc -I"$inc" "${qnxdefs[@]}")
 cxxflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer -nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp"
           -I"$inc" "${qnxdefs[@]}")
+libcppflags=(-m4 -ml -fno-builtin -fno-delayed-branch -nostdinc -nostdinc++ -isystem "$inc/cpp/c" -isystem "$inc/cpp"
+             -idirafter "$inc" -D__QNX__ -D__QNXNTO__ -D__NO_INLINE__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__
+             -D__sh__ -D__LITTLEENDIAN__ -O2 -fno-exceptions -D_NO_EX)
 libc=$OPENQNX/trunk/lib/c
 libcflags=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -msmallpools -nostdinc -I"$libc/inc")
 libcinc=(-I"$inc" -I"$OPENQNX/trunk/services/system/public" -I"$OPENQNX/trunk/lib/m/public" -I"$OPENQNX/trunk/lib/m/inc"
@@ -41,6 +44,7 @@ while read -r addr file rest; do
         case $f in
             .*=*) sections+=" $f" ;;
             -libc) cc=$GCC_2_95_3/gcc ;;
+            -libcpp) cc=$GCC_3_3_QNX/gcc ;;
             *) flags+=("$f") ;;
         esac
     done
@@ -49,6 +53,7 @@ while read -r addr file rest; do
     case $cc:$file in
         $gcc:*.c) langflags=("${cflags[@]}" -I"$src") ;;
         $gcc:*) langflags=("${cxxflags[@]}" -I"$src") ;;
+        $GCC_3_3_QNX/gcc:*) langflags=("${libcppflags[@]}") ;;
         *) langflags=("${libcflags[@]}" -I"$(dirname "$path")" "${libcinc[@]}") ;;
     esac
     case $file in
