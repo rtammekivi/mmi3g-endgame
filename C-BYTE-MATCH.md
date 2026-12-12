@@ -466,6 +466,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   base and complete copies: write a real constructor and `.set` both `FUN_`s to its `C2`/`C1` symbols. Zeroing
   64-bit fields with `r2:r3` pairs scheduled like the original came from `{int, int}` struct copies of a local
   `{0, 0}`, not `long long` stores, whose alias set lets the scheduler reorder them (`nv_h264_decode_c_ctor.cc`).
+- **Copy constructor ahead of a field load in one call** (3.4 C++): `T key(msg.m_id, 0, msg.m_sender)` with a class
+  argument (by value, or a `CHBAddress(...)` temporary bound to `const &`) loads `m_id` into a callee-saved register
+  before the copy constructor's `jsr`. The original copies first and reloads `m_id` after it: the class value comes
+  from an inline accessor returning by value, `T key(msg.m_id, 0, msg.sender())`. A named copy declared first gets
+  the order but takes the lower frame slot (MMI3GApplication `audio/CSPHSoundStub.cc`).
+- **Case bodies in address order**: GCC 3.4 emits a `switch`'s case bodies in source order, not label order; write
+  the cases sorted by their jump-table targets (`CSPHSoundStub.cc`, 41 cases).
 - **`tst; subc rX,rX; not; and`**: ce1's store-flag mask on `if (test) x = 0;` (x keeps its old value otherwise), `x &= -(!test)`; `and #1` when x is known to be 1 (`ret = 1; ... if (memcmp(...) == 0) ret = 0;`, sdap_uuidCmp; `if (i == 2) l = 0;`, btlink_infoOpen). No `!= 0` or `?:` spelling gives it (those expand to `negc` with a `-1` register). The THEN block must belong to one test: a `default: return ret;` in the same switch shares the join with the other cases' `ret = 0` blocks and ce1 converts none of them (`0 IF blocks converted` in the `-da` `.ce1` dump).
   `tst; subc r1,r1; add #1; neg; and` for the same `if (test) x = 0;` is ce1's raw sequence left uncombined, i.e.
   the conversion ran in ce2, after combine: the THEN value is a constant only after cse2/combine, e.g. `x = ret ==
@@ -1630,6 +1637,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   source change can swap two callee-saved registers before sweeping (fbus_handleBtRx). Asm uses kept from an
   earlier greedy search add refs and live length too: dropping two of them in supervise (mmelauncher) put `mlog`,
   `fd` and `timeout` in the original's r11/r12/r13 at once, where every new block had been compensating.
+  The ref count is the source's, so a flag set in two arms outranks one set once after their join: `mov #1,rN` in
+  the delay slot of both arms' `bra` to a loop test is one `done = 1;` after the `if`/`else`, which dbr copies into
+  each slot (MMI3GApplication `Ctemicscpapi::removeListener`, 53 to 0). An address pseudo's live length starts
+  where it is set: `short &value = info.value;` taken before an earlier store (`info.connection = id; value = v;`)
+  lengthens it, keeps the stores in order and ranks it below another pseudo (`CPSoundSettingsHandler`
+  `responseLowerInfo`, 9 to 0).
 - **Expect on an inline's lazy-init guard sinks its pointer**: under `-O2` a pseudo's rank weighs its refs by block
   frequency, so a `__builtin_expect(guard == 0, 0)` on an inlined init block (refs of the gcse'd object address in
   cold blocks) ranks that address last and permutes every callee-saved register after it. The plain `if` gave the
@@ -3425,6 +3438,64 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Two zero registers for two adjacent words**: `mov #0,r1; mov.l r1,@(8,r14); ...; mov #0,r2; mov.l r2,@(12,r14)`
   next to other zero stores sharing one register is a `long long` field set to 0; a cast `*(long long *)&s.a = 0`
   splits the same but schedules the second store differently (`FolderKey` in `setActive`).
+- **A loop test of two comparisons without `extu.b`**: `negc`/`movt` into two registers, then `tst r1,r2` (or
+  `and r0,r1; tst r1,r1`), where 3.4 C++ gives `and; extu.b; tst` for `a != 0 && b != 0`, is the same test compared
+  with 0: `while ((a != 0 && b != 0) != 0)` makes fold rebuild the comparisons in `int`. The register that gets the
+  first `movt` is the first operand (`(!found && node != 0) != 0`). 3.3 gives the `tst r1,r2` for the plain form
+  (`Ctemicscpapi::compareGCFAddr`).
+- **A member reloaded after `strlen`**: the firmware reloading a pointer between `strlen` calls (`mov.l @r9,r4`
+  before each) calls a non-builtin `strlen`; declared as `strlen` it is pure and the load is shared. Use an alias
+  (`unsigned hbStrlen(const char *) __asm__("FUN_<plt>")`).
+- **A field above 60 loaded without the split**: `add #60,r1; mov.l @r1,r9` after `@(48,r1)`, or `mov.w #128,r0;
+  mov.l @(r0,r2),r1`, where a member access gives `add #124; mov.l @(4,rN)`, is an address computed as a value:
+  an inline accessor returning `const int &` (`LEGITIMIZE_ADDRESS` splits only memory addresses), the same for a
+  `const CHBString &` argument (`Ctemicscpapi::processEvent`). A local pointer copy (`T *p = m_p; p->x`) gives the
+  same; a `long long` read through an accessor gives `mov.w K,r1; add rN,r1; mov.l @r1; mov.l @(4,r1)`, and values
+  passed by `const int &` from such a field go through `int v = p->field();` copies (`CPSoundSettingsHandler`).
+- **One register for several list walks**: three loops over the same list sharing one callee-saved register (and the
+  firmware's `this` one register higher than ours) use one function-level iterator, not a `for` declaration each
+  (`Ctemicscpapi::executeSACReading`, 168 to 5 halfwords).
+- **Two separate zero registers among stack arguments** (`mov #0,r1; mov.l r1,@r15; mov #0,r2; mov.l r2,@(4,r15)`)
+  are one `long long` parameter (`FUN_09027a18`).
+- **One load stored to two places** (`mov.l @r12,r1; mov.l r1,@(0,r2); mov.l r1,@(4,r14)`) is a chained assignment
+  `info.sink = m_state = sink;`; two statements reload the reference after the first store.
+- **A byte loaded into the result and zero-extended only at the return** (`mov.b @r2,r10` in the arm, `extu.b
+  r10,r8` before `mov r8,r0`): an `unsigned char` return type with an `int` local; an `unsigned char` local
+  extends at the load (`CAudioTable::getPriority`).
+- **A count loaded before the member's address** (`mov.l @(4,r4),r2; add #4,r3` ahead of `cmp/ge`): read the
+  count into a local first, `int n = m_list.count(); if (index < n) return m_list[index];` (`CAudioVector::at`).
+- **Two loop exits as branches** where `do { } while (c != -1 && b);` gives `negc`/`and` under `-Os`: write the exits
+  as `if (c == -1) break; if (!b) break;`, and a test after the loop on one exit's value is threaded past the other
+  exit. Dead `= -1`/`= 0` initializers of the loop's locals move an entry constant from r1 to r2
+  (`CAudioManager::foregroundConnection`).
+
+- **The table in r0 and the scaled index as base** (`mov.l @(r0,r2)`, r0 loaded with the table address): regclass
+  gives a `REG_POINTER` address operand the base class and the other r0, so `table[i]` puts the index in r0. Read
+  the table address into an `int` local first, `int t = (int)table; *(int *)(t + i * 4) = 0;` (an inline `(int)`
+  cast is not enough; `CSGTelephonyDevice` destructor).
+- **A getter called before `&member` is computed** (`jsr @r0` with the vptr store in its slot, then `this + 20` into
+  a slot, where ours computes the address first): `m_name(name())` through an inline wrapper returning
+  `const char *const &` (`inline const char *const &name() { return nameRef(); }`), not a `CHBString` returned by
+  value or the bare getter (`CSGTelephonyDevice` constructor).
+- **A pointer-to-member call with `and #1; tst; bt.s`** where GCC 3.4 gives `xor #1; and #1`: expand the call by
+  hand, the virtual arm first: `if (pfn & 1) fn = *(Fn *)(*(char **)(obj + delta) + pfn - 1); else fn = (Fn)pfn;
+  fn(obj + delta, ...)`, with `pfn`/`delta` read through a struct cast of the member. `fn = (Fn)pfn` before the `if`
+  keeps it live across the vtable load and moves it from r0 to r8 (`CGcfApiCallback::invoke`).
+- **Stack parameters copied into frame slots at entry** where the original reads them in place at the use (`mov #64,r3;
+  add r14,r3; mov.l @(4,r3),r2`): a tail-call candidate makes the sibling-call pass clear `RTX_UNCHANGING_P` on the
+  incoming argument slots, which drops their `REG_EQUIV`. `-fno-optimize-sibling-calls` keeps it.
+- **Register parameters in frame slots from the prologue** (`mov.l r5,@r14; mov.l r6,@(4,r14); jsr; mov.l
+  r7,@(8,r14)`) while a cse'd callee address takes the callee-saved register ours gives a parameter: the parameters
+  are addressable in the original (bound to `const int &` of inlined member constructors). `__asm__("" : : "m"(a),
+  "m"(b))` at the end of the function puts them in memory without a barrier at the start.
+- **`mov.l rN,@(0,rM)`** is a store through an inline accessor with a constant index (`int &at(char *p, int i) {
+  return ((int *)p)[i]; }`, `at(p, 0) = 0`); a plain `*p` or a struct field gives `@rM`.
+- **Constructor field stores through one base register per sub-object** (`r1 = this + 0x33c; @(28,r1) ...`) are
+  inlined member constructors: write each sub-object's stores through its own `char *p = self + off`, and keep a
+  pointer single-use where the original stores through `@(r0,this)` (`{ char *q = self + 0x3b4; *(T *)q = vt; }`).
+  A member constructed with call arguments has its address computed before the calls: `char *m = self + off;
+  ctor(m, f(), g());`. An out-of-line identity function in the same unit (`T *self() { return this; }`) is marked
+  const and shared within a block: declare it `__attribute__((const))`.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

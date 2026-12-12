@@ -3631,7 +3631,6 @@ int FUN_089e73b4(int a) { int t1 = *(int *)(a + 440); unsigned char t2 = *(unsig
 int FUN_089e73ce(int a) { int t1 = *(int *)(a + 440); unsigned char t2 = *(unsigned char *)(t1 + 5); return t2; }
 int FUN_089ea79c() { return 164662868; }
 int FUN_089ea9d0() { return 164662884; }
-void FUN_089ebbac() {  }
 void FUN_089ed070(int a) { *(int *)a = 161682320; }
 void FUN_089ed594(int a) { *(int *)a = 158497988; *(int *)(a + 4) = 0; }
 void FUN_089ed5b0(int a) { *(int *)a = 158497988; *(int *)(a + 4) = 0; }

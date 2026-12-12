@@ -302,6 +302,21 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   after six placeholders), so GCC also emits `_ZThn108_` thunks; the firmware's sit in the pools of the preceding
   functions, and ours have no address and are dropped. Connection and sound requests map the connection with
   `findChannelMapping` and call the amplifier proxy at +0x3ac (`CSGAudioManagementProxy`) or the stub at +0x3b0.
+  The sound requests come in through the `CSPHSoundStub` base at +0xe0 (`audio/CSPHSoundStub.cc`: request id
+  `m_48` to vtable slots 28-68); its `_ZThn224_` thunks also sit in pools, so those asm files hold only pool words.
+  - Volume requests: `findChannelMapping` maps `LC_WILDCARD` (2) to sink -3 (`eSRC_FOREGROUND`), source 0, and the
+    proxy sends that pair. The audio-management server `CGAudioManagementDevCtrl` (`SetVolume` 0x8389eec,
+    `IncreaseVolume` 0x8389fcc, `DecreaseVolume` 0x838a0b8 in `audio/CAudioMixerReqAV9.cc`) looks the pair up in
+    `CLogicalSourceFactory::getLogicalSource` (+0x11c, 0x83801d0), which returns -2 for sink -3 without resolving it,
+    and calls `CAudioManager` (+0x118) slot 9 (`setVolume`) or 15 (`addVolume`). `CAudioManager::send` (0x8380eec) and
+    `setSetting` (0x838124c, `audio/AudioManager.cc`) replace -2 with `foregroundConnection` (0x8380e70): the first
+    entry of the `CAudioVector` (+16, `at` 0x837e378) that `CAudioTable::isBlackSource` (+12, 0x837d37c) does not
+    reject, e.g. `LC_MUMFP_AMP` (20). `CAudioMixer` (+20, `audio/CAudioMixerSetting.cc`) clamps the value and finds
+    the amplifier sink with `CAudioChannels::sinkOf` (0x83856e0, `audio/CAudioChannels.cc`).
+  - Parked: `CSPHSoundStub`'s notification-request handler `091ac5b0` (not tried: 765 halfwords, kind 0x104 drops
+    every attribute registration of a disconnected client, 0x102/0x101 register/unregister one attribute
+    `0xc00000NN` and send its current value through a 20-case tree). It is one of 220 generated stub handlers that call
+    `FUN_0806f5a4`/`FUN_080616a4` (smallest 178 halfwords, `09121a64`), none of them in C yet: match the smallest first.
   - `!updateMixerControl(...)` adds `xor #1`/`extu.b`; the firmware's plain `tst`/`bf` is `if (...) { } else`.
 - `setDeviceIsReadyForPlayback` (0x879910c) declares `const int b`; with a plain `int` sched2 puts the `b` store in
   the trace constructor's delay slot instead of `mov r14,r4`.
@@ -445,9 +460,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked: `CTVTunerPresCtrl::requestVideoStandardInfo` (0x89b2804, the `add #-4,r15` goes into the second `bt.s` delay
   slot and the default arm is a bare `bra`; if/else, ternary and `switch` in either order all differ),
   `requestSwitchSource` (0x89b672c, the `info` address is reloaded in the two-call arm, ours keeps it in r9),
-  `CAudioTable::getPriority`/`getFadeFlag`/`getStaticFlag`/`getAudioGroup`/`getVolLockFlag` (0x837d1e0-0x837d520, draft
-  in `audio/parked.cc`: the firmware keeps `56` in r2 and the row in r2, ours r1 and r4), `CVideoConnection`
-  0x8433564 (starts `mov r2,r10`).
+  `CVideoConnection` 0x8433564 (starts `mov r2,r10`).
 - `CSGTelDevPhone` (`bt/CSGTelDevPhone.h`, `CSGTelDevPhoneReq/Resp/Evnt.cc`, `CSGTelDevPhoneApiCall.cc`) and the other
   `CSGTelDev*Api::Call_*` (`CSGTelDevApiCall.cc`: trace, message object from a per-API constructor, `send(lookup(name),
   a, &msg)`):
@@ -1527,16 +1540,43 @@ Parked:
 - Parked: `08f735c8` (`executeCall`, 4 halfwords: the `switch (m_state)` index sits in r6 in the firmware, r2 in ours;
   tried a local, a condition declaration, `unsigned`, a pointer, the inverted `if` and a `bool` flag; retried with
   `if ((failed = CHBString(x) == m_name || msg == 0 || msg->getType(0) != 1))`, which reaches the same 4 halfwords
-  and keeps the condition temp's slot as the firmware does), `08f73b20`
-  (`CGcfApiCallback::invoke`: 3.4 gives the `xor` test, 3.3 adds the delta before the `jsr`), `0849e08c`
-  (`CSGTelephonyDevice` constructor, 11 halfwords: the firmware calls the name getter 0x804d424 before computing
-  `&m_name`; retried with the getter as a pointer, a struct reference, an inline `const char *` or `CHBString`
-  wrapper and `m_name(CHBString(...))`: still 7 halfwords), `0849dde4 0849deb4` (its D1/D0, 4 halfwords: the reader-thread table store has the table in r0 and the
-  index in r2, ours the other way round; pointer, reversed and `unsigned` indexes tried).
+  and keeps the condition temp's slot as the firmware does). In ours the casesi index pseudo conflicts only with r1
+  and has no preferences, so global takes r2 first; r6 needs a copy preference to r6, or r2, r3 and r7 preferred by
+  lower-priority conflicting allocnos (global's pass 0 skips those). A `register int __asm__("r6")` switch variable
+  changes nothing: casesi copies it into a new pseudo.
+- `CSGTelephonyDevice` (`bt/CSGTelephonyDevice.h` under `#pragma interface`, so defining the destructor emits no
+  vtable): the constructor's name getter goes through an inline `const char *const &` wrapper, and D1/D0 index the
+  reader-thread table through an `int` copy of its address.
 - The handler and pending-call maps are `CHBSortedList` instances (`gcf/CGcfMaps.cc`, the template of
   `bt/CBTSortedList.cc`). Untried: their list destructors, element assigns and `remove` (`08f71edc 08f71f74 08f72b20
-  08f730ec 08f7312c`), `Ctemicscpapi` (0x89eab48-0x89ec7e0, the SAC
-  transport: reader thread, `executeSSSCall`, `executeSACReading`), the `CSGTelDevVCardApi` trace initializer `084a0604`.
+  08f730ec 08f7312c`), the `CSGTelDevVCardApi` trace initializer `084a0604`.
+- `Ctemicscpapi` (`gcf/Ctemicscpapi.cc`, 0x89eab48-0x89ec7dc, vtable 0x9726ab4) is the SAC transport under `CGScpApi`:
+  a `CtemicscpEventHandler` base (0x89eec20, 16 bytes, slot 2 `processEvent`), listener and pending-call lists of
+  8-byte `hbMalloc` nodes (0x807e348/0x807e3c4), two 32-byte semaphores (0x8084800, `lock(-1)`/`unlock`), the GCF
+  parser handle at +100 and the `CtemicsacProxy` (0x89ee450) at +116. GCC 3.4 like `CGScpApi`, with
+  `-fno-omit-frame-pointer -fcheck-new`. Its `CtemicscpapiListener` slots take the API (`connected(Ctemicscpapi *)`)
+  and `mapGCFMessageToApi` gets the listener and the pending call's callback, so `CGScpApi`'s overrides carry them.
+  Shapes: `while ((a != 0 && b != 0) != 0)` and `while ((!found && node != 0) != 0 && m_stack != 0)` for the
+  `negc`/`movt` loop tests that end in `tst r1,r2` or `and; tst` without `extu.b`; `strlen` through a non-builtin
+  alias (the firmware reloads `m_name` after each call).
+- Parked: `089ebccc` (`executeSACReading(CHBString)`, 5 halfwords: the type-5 `ctrl` chain (an `if` chain on 10, 11,
+  12, 16, 8, not a `switch`) reads `gcf` into r6, which keeps the `bf` delay slot empty, and passes `ctrlReset` a
+  fresh `mov.l @(4,r14),r6`: the shape of a spilled pseudo with a `REG_EQUIV` to `gcf`'s slot, reloaded at each use.
+  A local `GCFStruct *g = gcf` passed on to `ctrlReset(msg, g)` gives the same code with r12; `gcf` used directly, an
+  `int ctrl` local, a `switch`, `GCFStruct *const g`, `GCFStruct *const &g = gcf` and a `*(GCFStruct *const *)&gcf`
+  copy load it into r1 and fill the `bf` slot; needs one function-level `node` for its three listener loops),
+  `089ec008` (`processEvent`, 7 halfwords, draft `out/wip/a2dp-path/Ctemicscpapi-processEvent.cc`: both open arms
+  match with `int state = m_proxy->m_openState; ret = m_proxy->openRetry(); if (state != opening)`; left is the
+  ret-nonzero arm's `m_state = 2`, which the firmware stores from the tested `state` (r0) and ours from `opening`
+  (cse makes the longer-lived `opening` canonical once the test merges them), and with it `opening` in r11 and the
+  0x80000001 arm's resend flag in r12, the other way round. `m_state = state`, `m_state = m_proxy->m_openState`,
+  comparing against a literal 2, a nested `==` form, a function-level `state`, a `const int opening`, all orders of
+  the four function-level declarations, the cse and gcse flags all tried; comparing the 0x80000002 arm's `state`
+  with 2 instead of `opening` moves the first arm's `state` out of r0. The rest matches with `int ret = 0; int opening = 2;` locals and `const int
+  &`/`const CHBString &` accessors for the proxy's +128, +132 and +136 fields, whose `mov.w #128,r0; mov.l
+  @(r0,rN)` loads are an address computed as a value, not a member
+  access). The proxy keeps the SAC answer `CHBString` at +100, its code at +104, the open state at +112, the retry
+  count at +124, the unsent-command flag at +128, the command at +132 and its resend flag at +136.
 
 ## Track info for the A2DP path (`mme/CPMMEDirectedSyncCtrl.cc`, `mme/CPMMEPlayerFolderCtrlActive.cc`)
 
@@ -1545,6 +1585,25 @@ Parked:
   `CPMediaTrackInfoCopy`, title fixed up by 0x87971cc, `finished(1)` at slot 21 when the row is the requested entry)
   are in C. `ResultSet::row` returns a 4-byte struct in memory.
 - The folder controller's `setActive` (0x87c0a64) registers its listeners and takes the `"mme"` DMS facade at +0x408.
-- Parked: the folder controller constructor `087c1210` (not tried: about 300 instructions, four bases, about 20
-  member constructors, member addresses cached in frame slots and shared zero registers).
+- Parked: the folder controller constructor `087c1210` (C1; `087c1614` is the same body as C2, called by the derived
+  constructors in `media/CMed9Ctor3.cc`, `media/CMed9NoPop.cc`). Signature `(this, int a, const int &mode, int z, int
+  n, const char *s)`; 0x87b7798 is an identity `self()` that GCC treats as const, 0x87b77a8/0x87b77c8 the two
+  mode-dependent getters. A raw `char *self` draft with `-fno-optimize-sibling-calls`, each member's address taken
+  before its argument calls, one base pointer per inlined sub-object (0x2fc, 0x33c, 0x37c, 0x3b8, 0x3bc, 0x3fc,
+  0x43c, 0x47c, 0x4fc, 0x5bc), `at(p, i)` for the `@(0,rN)` stores and `a`/`mode`/`z` forced into memory reaches
+  about 40 differing instructions: the `0xd4` member's address and `&m_3c0` in r8/r9 against the firmware's r9/r8
+  (it flips with the 0x3bc/0x3fc order), the 0x3bc/0x3fc/`a` registers and frame slots, the 0x33c stores scheduled
+  into the next call's setup, and the `addListener` argument load order. Statement-swap sweeps stop there.
+- `CPSoundSettingsHandler` (`audio/CPSoundSettingsHandler.cc`, 0x87ef338-0x87f14d8) is a member of
+  `CAudioManagementPresCtrl` at +0x41c, built by its constructor 0x87ea64c with the full object as `m_owner` (+60);
+  the owner's `CSPHSoundStub` base sits at +0xe0. Bases: the audio-management client (0x8391a80, its message handler
+  is 0x87efe88), the sound-settings client (0x83967d0, dispatcher 0x87f0f9c) and the persistence client (0x871a370,
+  0x87f11f4); members at +48/+52/+56 are the three brokers, then `m_owner` and `m_state`.
+- Parked: `087f11f4` (persistence handler, draft `out/wip/a2dp-path/CPSoundSettingsHandler-onPersistence.cc`: the
+  firmware frame keeps every object in its own slot in source order (hand-drive trace 0, region trace 4, variant
+  data 8, variant trace 24, then the `ADDRESSOF` ints from 28) and ours reuses slot 0 for all three traces, so the
+  variant trace address is `r14` itself where the firmware keeps `r14+24` in r10, `this` in r11 and the data in r12.
+  GCC 3.4 frees a block's object slots when its scope pops; only the inliner's no-cleanup parameter scope keeps
+  them. Cases written out, as inline helpers and as `({ })` statement expressions tried. The variant is
+  `(data.at(1) << 8 & 0xff00) | (unsigned char)data.at(2)` (the firmware masks with a `0xff00` literal).)
 
