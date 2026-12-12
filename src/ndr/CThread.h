@@ -41,7 +41,7 @@ public:
     virtual ~CThreadOwner();
     virtual int threadInit() = 0;
     virtual int threadRun() = 0;
-    virtual int threadExit() = 0;
+    virtual void threadExit(int timeout) = 0;
     virtual CThread *thread() = 0;
     virtual int threadLoops() __asm__("FUN_08044224");
     virtual pthread_t threadId() __asm__("FUN_0804423c");

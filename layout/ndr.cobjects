@@ -17,3 +17,4 @@ split src/ndr/CResMgr.cc
 split src/ndr/CValue.cc
 split src/ndr/CComponent.cc
 split src/ndr/CSeAct.cc
+split src/ndr/CInGps.cc
