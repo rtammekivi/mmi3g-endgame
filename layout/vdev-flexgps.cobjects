@@ -25,3 +25,6 @@
 080449e0 src/vdev-flexgps/FlexGPS_ReadConfigVersion.c .rodata=08081808
 08044b40 src/vdev-flexgps/FlexGPS_StartAntennaThread.c .rodata=08081820
 08044c60 src/vdev-flexgps/FlexGPS_Prepare.c .rodata=080818c4
+08049780 src/vdev-flexgps/FlexGPS_TelegrammQueueElement_setDataValid.c .rodata=080836dc
+080497e0 src/vdev-flexgps/FlexGPS_TelegrammQueueElement_free.c .rodata=0808371c
+08049860 src/vdev-flexgps/FlexGPS_TelegBruttoLen_get.c .rodata=08083754
