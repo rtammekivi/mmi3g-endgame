@@ -2784,6 +2784,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   Those spill slots sit above the locals, so an SjLj frame a slot too large may hold one stack pseudo too many, not
   a wrong local: list them (pseudos of the `.lreg` dump missing from the `.greg` "Register dispositions") and map the
   original's slot uses before moving declarations. A cse flag adds or drops such pseudos (`nv_vqueue_probe.cc`).
+- **SjLj result slot above the inlined temporaries (GCC 3.4 `-O3`)**: when a wrapper's result sits in a higher slot
+  than the temporaries of an inlined `getInstance()`, the result is a local declared after the call (`T *p =
+  T::getInstance(); int ret = p->f(x); return ret;`); `return T::getInstance()->f(x);` numbers the result first
+  (vdev-flexgps `GpsConfAdapt_SetBaudrate`).
+- **A function the firmware inlines everywhere stays out of line (GCC 3.4 unit-at-a-time)**: the greedy inliner
+  stops once the unit grows past `--param inline-unit-growth` (50%) of its starting size. `-dU` writes the cgraph
+  dump (`Starting with N insns`, `limit reached`). The original unit was larger before inlining: static inline
+  helpers in the class that every caller inlines and that then vanish count towards the start size and cost
+  almost no growth (vdev-flexgps: `GpsConfiguratorAdapter_drvd::Configure()` and
+  `GpsStreamDecoderAdapter_drvd::Reset()` let the decoder's `getInstance()` inline into its four wrappers).
+  Don't raise the param; find the helpers.
+- **`@(0,rN)` on a global struct field**: an SImode field of a global at offset `off` loads the literal `&g +
+  (((off + 4) & ~60) - 4)` and uses the rest as displacement, so offset `0x17c` gives `&g + 0x17c` and `@(0,r5)`,
+  where a plain global gives `@r5` (vdev-flexgps `g_FlexGPS.startTime`).
 - **Balanced `regrename` conflict steering (GCC 3.3 `-frename-registers`)**: an empty `__asm__ volatile ("" : : : "rX")`
   inside a chain's live range forbids `regrename` from picking `rX` for that chain without emitting instructions. If
   `rX` is callee-saved, clobbering `rX` alone sets `regs_ever_live[rX] = 1` before `global_alloc` and biases its

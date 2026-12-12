@@ -12,7 +12,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 |---|---|---|
 | crt1, crti/crtn (`SHARED` form), GCC 3.4 crtstuff | `.init`, `0x080400c0`-`0x08040220`, `0x0807f4a0`- | asm |
 | Harman C (`FlexGPS.c` and siblings, hblog, main) | `0x08040220`-`0x0804e360` | GCC 3.4.4 PSP3 (`$GCC_3_4_4_SJLJ`) `-m4a -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer`, QNX 6.3.2 headers, gas `--isa=sh4a --no-pad-data-sections` |
-| Harman C++ adapters (`GpsConfiguratorAdapter_drvd`, `CFlexGpsUpdaterDebug`, ...) | inside the Harman range | asm |
+| Harman C++ adapters (`FlexGps_NavLibUpdaterAdapt.cpp`, `GpsNavLibAdapter_drvd.cpp`) | `0x080480e0`-`0x08049400` | the Harman C flags as C++ (SjLj exceptions, RTTI on), QNX C++ headers |
 | libstdc++/libsupc++ pieces, NavLibs Sensors 4.14.0 and Util 1.40.4 (C++) | `0x0804e360`-`0x08062cc0` | asm |
 | libgcc (`__set_fpscr`, `__movstr_i4_*`, ...) | `0x08062cc0`-`0x08062d80` | asm |
 | QNX libc.a members | `0x08062d80`-`0x0807f4a0` | asm |
@@ -30,6 +30,9 @@ objects plus the asm generated from the firmware file for everything not yet in 
   (`FlexGPS_setUpdateMode.c` with `FlexGPS_startUpdate`) or a static copy whose literals are `s_<address>` externs
   (`FlexGPS_ReadConfigVersion.c`). Literals another function of the same original unit emitted first are
   `s_<address>` externs too.
+- The C++ adapters are two units. `navlibs.h` models the NavLibs classes they use: their asm functions by asm label,
+  their constructors and the runtime (`operator new`, the SjLj unwinder, typeinfo vtables) by `export` lines. The
+  linkonce vtables, typeinfos and inline functions each unit keeps have their addresses on its cobjects line.
 
 ## Open
 
@@ -37,9 +40,11 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `FlexGPS_NMEA_HandleTXT` at `0x080407e0`, the UBX receive at `0x08041ee0`, the devctl handler at `0x0804a9e0`,
   the read handler at `0x0804baa0`, the queue's `getLeer` at `0x08049600`), `TimeAccess_HiResTim`
   (`0x0804c2c0`) and option parsing (`0x0804c720`).
-- Harman C++ adapters for NavLibs (`0x080480e0`-`0x08049400`, typeinfo names `CFlexGpsUpdaterDebug`,
-  `GpsConfiguratorAdapter_drvd`, `GpsStreamDecoderAdapter_drvd`).
 - NavLibs Sensors/Util, libsupc++ (from `operator delete` at `0x0804e360`), libgcc, libc: all asm.
+- NavLibs Sensors `GpsUblox.cpp`/`GpsUBloxConfig.cpp` (`0x0804e720`-`0x08056f20`: `GpsConfigurator`, `UbxGps`,
+  `GpsStreamDecoder`, `UbxCreator` and the `Ubx*` message classes), except `nmeaChecksumOk` at `0x08054340`. They
+  are the Harman C++ compiler and flags; a non-virtual function compiles alone, one file each under
+  `src/vdev-flexgps/Sensors/`.
 
 ## Parked
 
@@ -92,3 +97,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
   == 0) nanosleep(...)` for an empty queue and `total += n` after the `Telegramm_Show` test. Left: reload
   registers (the original reuses dead callee-saved r11/r8/r10 for `ctp`, `nanosleep` and `free`), and the
   `resmgr_msgwrite` error block placed before the `iofunc_attr_lock` one.
+- `FUN_08054280` (NavLibs checksum of a string by protocol version: XOR from the second character, or a sum for
+  versions 200-399), 35 of 96: the original keeps `!(ver > 9999 || type == 4)` in a register and zero-extends the
+  character before the `xor`; ours keeps the flag itself and extends the result. Tried the flag inside the loop, as
+  a local (negated or not), `short i` before the loop, and `while`/`for` loops.

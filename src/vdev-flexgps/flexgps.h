@@ -80,7 +80,8 @@ struct FlexGPS {
     int verMinor;
     int verMajor;
     int updMode;
-    char pad17c[0x184 - 0x17c];
+    int startTime;
+    char pad180[0x184 - 0x180];
     struct FlexGPS_UpdateInfo update;
     int updBaudrate;
     unsigned int antState;
