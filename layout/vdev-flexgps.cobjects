@@ -25,11 +25,14 @@
 080449e0 src/vdev-flexgps/FlexGPS_ReadConfigVersion.c .rodata=08081808
 08044b40 src/vdev-flexgps/FlexGPS_StartAntennaThread.c .rodata=08081820
 08044c60 src/vdev-flexgps/FlexGPS_Prepare.c .rodata=080818c4
+08046660 src/vdev-flexgps/FlexGPS_show_Navlibs_Version.c .rodata=08082564
+080473c0 src/vdev-flexgps/FlexGPS_setUpdateBaudrate.c .rodata=08082b48
 08049780 src/vdev-flexgps/FlexGPS_TelegrammQueueElement_setDataValid.c .rodata=080836dc
 080497e0 src/vdev-flexgps/FlexGPS_TelegrammQueueElement_free.c .rodata=0808371c
 08049860 src/vdev-flexgps/FlexGPS_TelegBruttoLen_get.c .rodata=08083754
 080498c0 src/vdev-flexgps/FlexGPS_TelegrammQueueElement_Show.c .rodata=08083784
 0804a1a0 src/vdev-flexgps/FlexGPS_getLabel.c .rodata=08083c98
+0804a940 src/vdev-flexgps/FlexGPS_ReleaseFwBuffer.c .rodata=080840c0
 0804b200 src/vdev-flexgps/gpsSetRawMode.c .rodata=080847ec
 0804b300 src/vdev-flexgps/gpsSetBaudrate.c .rodata=0808484c
 0804b520 src/vdev-flexgps/gpsDevCreate.c .rodata=080849b8

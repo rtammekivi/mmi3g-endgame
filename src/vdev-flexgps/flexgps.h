@@ -79,7 +79,7 @@ struct FlexGPS {
     int updMode;
     char pad17c[0x184 - 0x17c];
     struct FlexGPS_UpdateInfo update;
-    char pad194[0x198 - 0x194];
+    int updBaudrate;
     unsigned int antState;
     char pad19c[0x1a4 - 0x19c];
     int hwStatusValid;
