@@ -1,9 +1,10 @@
 # Branches
 
-- `source` rebuilds the firmware 1:1, byte for byte: only work that moves code to source (asm into C/C++, matching,
-  its build and docs) goes there.
-- `main` is `source` plus improvements (functional changes to the firmware). Merge `source` into `main` after every
-  `source` commit; never merge `main` into `source`.
+- `source` holds only binary-identical builds: everything it builds matches the firmware byte for byte. All source
+  conversion work (asm or firmware-derived code into C/C++, matching, its build and docs) is committed on `source`,
+  never on `main`.
+- `main` is `source` plus improvements: functional changes to the firmware (A2DP, adblink and the like) are committed
+  on `main` only. Merge `source` into `main` after every `source` commit; never merge `main` into `source`.
 
 # Java
 
