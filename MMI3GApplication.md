@@ -302,6 +302,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   after six placeholders), so GCC also emits `_ZThn108_` thunks; the firmware's sit in the pools of the preceding
   functions, and ours have no address and are dropped. Connection and sound requests map the connection with
   `findChannelMapping` and call the amplifier proxy at +0x3ac (`CSGAudioManagementProxy`) or the stub at +0x3b0.
+  The sound requests come in through the `CSPHSoundStub` base at +0xe0 (`audio/CSPHSoundStub.cc`: request id
+  `m_48` to vtable slots 28-68); its `_ZThn224_` thunks also sit in pools, so those asm files hold only pool words.
   - `!updateMixerControl(...)` adds `xor #1`/`extu.b`; the firmware's plain `tst`/`bf` is `if (...) { } else`.
 - `setDeviceIsReadyForPlayback` (0x879910c) declares `const int b`; with a plain `int` sched2 puts the `b` store in
   the trace constructor's delay slot instead of `mov r14,r4`.

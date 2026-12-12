@@ -466,6 +466,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   base and complete copies: write a real constructor and `.set` both `FUN_`s to its `C2`/`C1` symbols. Zeroing
   64-bit fields with `r2:r3` pairs scheduled like the original came from `{int, int}` struct copies of a local
   `{0, 0}`, not `long long` stores, whose alias set lets the scheduler reorder them (`nv_h264_decode_c_ctor.cc`).
+- **Copy constructor ahead of a field load in one call** (3.4 C++): `T key(msg.m_id, 0, msg.m_sender)` with a class
+  argument (by value, or a `CHBAddress(...)` temporary bound to `const &`) loads `m_id` into a callee-saved register
+  before the copy constructor's `jsr`. The original copies first and reloads `m_id` after it: the class value comes
+  from an inline accessor returning by value, `T key(msg.m_id, 0, msg.sender())`. A named copy declared first gets
+  the order but takes the lower frame slot (MMI3GApplication `audio/CSPHSoundStub.cc`).
+- **Case bodies in address order**: GCC 3.4 emits a `switch`'s case bodies in source order, not label order; write
+  the cases sorted by their jump-table targets (`CSPHSoundStub.cc`, 41 cases).
 - **`tst; subc rX,rX; not; and`**: ce1's store-flag mask on `if (test) x = 0;` (x keeps its old value otherwise), `x &= -(!test)`; `and #1` when x is known to be 1 (`ret = 1; ... if (memcmp(...) == 0) ret = 0;`, sdap_uuidCmp; `if (i == 2) l = 0;`, btlink_infoOpen). No `!= 0` or `?:` spelling gives it (those expand to `negc` with a `-1` register). The THEN block must belong to one test: a `default: return ret;` in the same switch shares the join with the other cases' `ret = 0` blocks and ce1 converts none of them (`0 IF blocks converted` in the `-da` `.ce1` dump).
   `tst; subc r1,r1; add #1; neg; and` for the same `if (test) x = 0;` is ce1's raw sequence left uncombined, i.e.
   the conversion ran in ce2, after combine: the THEN value is a constant only after cse2/combine, e.g. `x = ret ==
