@@ -42,6 +42,10 @@ objects plus the asm generated from the firmware file for everything not yet in 
   sysregs pin helpers (`0x0804be40`, `0x0804c2c0`-`0x0804c720`), option parsing (`0x0804c720`) and ldc
   (`0x0804d160`).
 - NavLibs Sensors/Util, libsupc++ (from `operator delete` at `0x0804e360`), libgcc, libc: all asm.
+- NavLibs Sensors `GpsUblox.cpp`/`GpsUBloxConfig.cpp` (`0x0804e720`-`0x08056f20`: `GpsConfigurator`, `UbxGps`,
+  `GpsStreamDecoder`, `UbxCreator` and the `Ubx*` message classes), except `nmeaChecksumOk` at `0x08054340`. They
+  are the Harman C++ compiler and flags; a non-virtual function compiles alone, one file each under
+  `src/vdev-flexgps/Sensors/`.
 
 ## Parked
 
@@ -65,3 +69,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `qtime->nsec` in the re-read loop come out in the other registers.
 - `FUN_0804e260` (reopen the debug device in a loop), 47 of 128: `DbgLvl`'s address is hoisted out of the loop and
   the retry counter gets r8 instead of r12.
+- `FUN_08054280` (NavLibs checksum of a string by protocol version: XOR from the second character, or a sum for
+  versions 200-399), 35 of 96: the original keeps `!(ver > 9999 || type == 4)` in a register and zero-extends the
+  character before the `xor`; ours keeps the flag itself and extends the result. Tried the flag inside the loop, as
+  a local (negated or not), `short i` before the loop, and `while`/`for` loops.

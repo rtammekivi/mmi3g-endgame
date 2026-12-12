@@ -54,3 +54,4 @@
 0804bd20 src/vdev-flexgps/flexgps_io_write.c .rodata=08084e34
 0804c020 src/vdev-flexgps/GPS_SetGPSBootMode.c .rodata=08084f70
 0804cb60 src/vdev-flexgps/hblog.c .rodata=0808557c .data=0808d71c
+08054340 src/vdev-flexgps/Sensors/nmeaChecksumOk.cpp
