@@ -3432,11 +3432,23 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Two zero registers for two adjacent words**: `mov #0,r1; mov.l r1,@(8,r14); ...; mov #0,r2; mov.l r2,@(12,r14)`
   next to other zero stores sharing one register is a `long long` field set to 0; a cast `*(long long *)&s.a = 0`
   splits the same but schedules the second store differently (`FolderKey` in `setActive`).
-- **`mov.w K,r0; mov.l @(r0,rN)` for a field past 60**: the firmware reads it through an inline accessor that
-  returns a reference (`const int &intValue() const { return m_intValue; }`) or through a local pointer copy
-  (`T *p = m_p; p->x`); a direct `m_p->x` comes out as reload's `add #124,rN; mov.l @(40,rN)`. A `long long` read
-  through an accessor gives `mov.w K,r1; add rN,r1; mov.l @r1; mov.l @(4,r1)`. Values passed by `const int &` from such
-  a field go through `int v = p->field();` copies (`CPSoundSettingsHandler` ranges, `setMutePin`).
+- **A loop test of two comparisons without `extu.b`**: `negc`/`movt` into two registers, then `tst r1,r2` (or
+  `and r0,r1; tst r1,r1`), where 3.4 C++ gives `and; extu.b; tst` for `a != 0 && b != 0`, is the same test compared
+  with 0: `while ((a != 0 && b != 0) != 0)` makes fold rebuild the comparisons in `int`. The register that gets the
+  first `movt` is the first operand (`(!found && node != 0) != 0`). 3.3 gives the `tst r1,r2` for the plain form
+  (`Ctemicscpapi::compareGCFAddr`).
+- **A member reloaded after `strlen`**: the firmware reloading a pointer between `strlen` calls (`mov.l @r9,r4`
+  before each) calls a non-builtin `strlen`; declared as `strlen` it is pure and the load is shared. Use an alias
+  (`unsigned hbStrlen(const char *) __asm__("FUN_<plt>")`).
+- **A field above 60 loaded without the split**: `add #60,r1; mov.l @r1,r9` after `@(48,r1)`, or `mov.w #128,r0;
+  mov.l @(r0,r2),r1`, where a member access gives `add #124; mov.l @(4,rN)`, is an address computed as a value:
+  an inline accessor returning `const int &` (`LEGITIMIZE_ADDRESS` splits only memory addresses), the same for a
+  `const CHBString &` argument (`Ctemicscpapi::processEvent`). A local pointer copy (`T *p = m_p; p->x`) gives the
+  same; a `long long` read through an accessor gives `mov.w K,r1; add rN,r1; mov.l @r1; mov.l @(4,r1)`, and values
+  passed by `const int &` from such a field go through `int v = p->field();` copies (`CPSoundSettingsHandler`).
+- **One register for several list walks**: three loops over the same list sharing one callee-saved register (and the
+  firmware's `this` one register higher than ours) use one function-level iterator, not a `for` declaration each
+  (`Ctemicscpapi::executeSACReading`, 168 to 5 halfwords).
 - **Two separate zero registers among stack arguments** (`mov #0,r1; mov.l r1,@r15; mov #0,r2; mov.l r2,@(4,r15)`)
   are one `long long` parameter (`FUN_09027a18`).
 - **One load stored to two places** (`mov.l @r12,r1; mov.l r1,@(0,r2); mov.l r1,@(4,r14)`) is a chained assignment

@@ -2209,6 +2209,7 @@ split src/MMI3GApplication/gcf/CGcfMessage.cc
 split src/MMI3GApplication/gcf/CGcfApiBase.cc
 split src/MMI3GApplication/gcf/CGScpApi.cc
 split src/MMI3GApplication/gcf/CGScpApiDispatch.cc
+split src/MMI3GApplication/gcf/Ctemicscpapi.cc
 split src/MMI3GApplication/bt/CSGTelephonyDevice.cc
 split src/MMI3GApplication/bt/CSGTelephonyDeviceFactory.cc
 split src/MMI3GApplication/gcf/CGcfMaps.cc
