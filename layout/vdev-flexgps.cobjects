@@ -77,6 +77,7 @@
 080646c0 $OPENQNX/trunk/lib/c/1/tcsetattr.c -libc
 08064740 $OPENQNX/trunk/lib/c/1/write.c -libc
 080647a0 $OPENQNX/trunk/lib/c/1a/getopt.c .bss=080927d8 .data=0808dc44 .rodata=08089f60 -libc
+080649c0 $OPENQNX/trunk/lib/c/1b/nanosleep.c -libc -patch=nanosleep
 08064ba0 $OPENQNX/trunk/lib/c/1c/pthread_getschedparam.c -libc
 08064c20 $OPENQNX/trunk/lib/c/1c/pthread_key_create.c -libc
 08065100 $OPENQNX/trunk/lib/c/1g/tohn.c -libc
@@ -272,6 +273,7 @@
 0807b040 $OPENQNX/trunk/lib/c/unix/tcsetsid.c -libc
 0807b060 $OPENQNX/trunk/lib/c/xopen/fstat64.c -libc
 0807b600 $OPENQNX/trunk/lib/c/ansi/_findenv.c .bss=08092a68 .rodata=0808bc0c -libc
+0807b740 $OPENQNX/trunk/lib/c/ansi/ldiv.c .rodata=0808bc10 -libc
 0807c800 $OPENQNX/trunk/lib/c/iofunc/_iofunc_open.c -libc
 0807ca40 $OPENQNX/trunk/lib/c/iofunc/iofunc_chmod.c -libc
 0807cb60 $OPENQNX/trunk/lib/c/iofunc/iofunc_chown.c -libc
@@ -282,6 +284,7 @@
 0807cf88 kercall:MsgKeyData_r
 0807cfb8 kercall:MsgSendvnc_r
 0807cfe0 $OPENQNX/trunk/lib/c/qnx/iofdinfo.c -libc
+0807d060 $OPENQNX/trunk/lib/c/qnx/sopen.c -libc
 0807d200 $OPENQNX/trunk/lib/c/services/_netmgr_connect.c -libc
 0807d360 $OPENQNX/trunk/lib/c/stdio/__fpinit.c -libc
 0807d3e0 $OPENQNX/trunk/lib/c/stdio/__parse_oflag.c -libc

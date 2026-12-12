@@ -114,7 +114,6 @@ export _syspage_time 0807a0c0 function 0
 export atomic_add 08073860 function 0
 export atomic_sub 08073890 function 0
 export atomic_sub_value 08073890 function 0
-export div 0807e9c0 function 0
 export environ 08092da8 object 0
 export fdopen 08076f60 function 0
 export gettid 080691c0 function 0
@@ -147,7 +146,6 @@ export pthread_sleepon_unlock 08069880 function 0
 export realloc 080651e0 function 0
 export sigdelset 080703e0 function 0
 export sigfillset 08070460 function 0
-export sopen 0807d060 function 0
 export strftime 0807a340 function 0
 export sys_errlist 0808a1b8 object 0
 export sys_nerr 0808b31c object 0
@@ -159,3 +157,4 @@ export _ZTVN10__cxxabiv120__si_class_type_infoE 0808dbb4 object 0
 export pthread_getspecific 08064be0 function 0
 export pthread_setspecific 08064f80 function 0
 export __udivmoddi4 08063960 function 0
+export div 0807e9c0 function 0

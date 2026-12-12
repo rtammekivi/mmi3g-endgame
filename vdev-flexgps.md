@@ -21,7 +21,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 | libgcc `lib1funcs` (`movstr_i4`, `sdivsi3_i4`, `set_fpscr`, `udivsi3_i4`) | `0x08062d00`-`0x08062d80`, `0x08063fe0` | the SDK's `lib1funcs-3.4.s` (`lib1funcs:<L_name>`, `--no-pad-sections`) |
 | libgcc `divdi.c` (`__divdi3_i4`, `__udivdi3_i4`) | `0x08062d80`-`0x08062e20` | QNX's 3.3 branch `config/sh/divdi.c` with `$GCC_3_4_4_SJLJ` `-O2 -fno-delayed-branch` (`-divdi`) |
 | GCC 3.4.4 `unwind-sjlj.c` (non-PIC) | `0x08062e20`-`0x08063960` | `$GCC_3_4_4_SJLJ` with srv-drvflsh's runtime flags (`-gccrt`) |
-| QNX libc.a members | `0x08062d80`-`0x0807f4a0` | `$OPENQNX` `lib/c` with `$GCC_2_95_3` `-O2 -fno-delayed-branch -msmallpools` (`-libc` in the cobjects list) and kernel-call stubs from `mkkercalls` (`kercall:<name>`), the rest asm |
+| QNX libc.a members | `0x08062d80`-`0x0807f4a0` | `$OPENQNX` `lib/c` with `$GCC_2_95_3` `-O2 -fno-delayed-branch -msmallpools` (`-libc` in the cobjects list; `-patch=<name>` applies `patches/openqnx/<name>.patch` to a copy) and kernel-call stubs from `mkkercalls` (`kercall:<name>`), the rest asm |
 
 - Sections (`layout/vdev-flexgps.link`): `.init .text .fini .rodata`, then the data segment
   `.gcc_except_table .ctors .dtors .jcr .data .got .bss`. The GOT (`0x0808e438`, 0x64 bytes) is the static link's
@@ -61,9 +61,9 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - `__udivmoddi4` (`0x08063960`, 0x680 bytes): QNX's 3.3-branch `libgcc2.c` with `$GCC_3_4_4_SJLJ` comes out 0x600,
   with `$GCC_3_3_QNX` 0x520. GCC 3.4.4's own `libgcc2.c` needs a `tm.h` shim that includes `config/sh/sh.h` and the
   rest (`auto-host.h`, `BITS_PER_UNIT`); not tried further.
-- libc members still in asm differ from openQNX's 6.4 source (6.3.2 backports into `patches/openqnx/` not started):
-  `nanosleep` (6.3.2 checks `tv_nsec` itself), malloc and the pthread, stdio (`_Printf`, `_Fspos`, ...) and string
-  routines (`memcpy`, `strcpy`), `ioctl` (`-O1` in libc's `common.mk`), and the stubs `atomic_*` (6.3.2 has no
+- libc members still in asm differ from openQNX's 6.4 source (only `nanosleep` is backported so far):
+  malloc and the pthread, stdio (`_Printf`, `_Fspos`, ...) and string
+  routines (`memcpy`, `strcpy`), `div` (its unreferenced `fixneg` word in `.rodata` not yet placed), `ioctl` (`-O1` in libc's `common.mk`), and the stubs `atomic_*` (6.3.2 has no
   `mov.li` path). The members at `0x08064020`-`0x08064280` take a third argument from two wrappers.
 
 ## Parked

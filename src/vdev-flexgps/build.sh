@@ -44,10 +44,12 @@ while read -r addr file rest; do
     sections=
     flags=()
     kind=
+    patchname=
     for f in $rest; do
         case $f in
             .*=*) sections+=" $f" ;;
             -libc|-libcpp|-gccrt|-divdi) kind=$f ;;
+            -patch=*) patchname=${f#-patch=} ;;
             *) flags+=("$f") ;;
         esac
     done
@@ -74,7 +76,15 @@ while read -r addr file rest; do
             mkdir -p kercalls
             mksh "$OPENQNX/trunk/lib/c/kercalls/mkkercalls" -s "${k%_r}" "$OPENQNX/trunk/services/system/public/sys/kercalls.h" sh kercalls
             cp "kercalls/$k.s" "c/$name.s" ;;
-        *) "$cc/xgcc" -B"$cc/" "${langflags[@]}" "${flags[@]}" -S -o "c/$name.s" "$path" ;;
+        *)
+            in=$path
+            if [ -n "$patchname" ]; then
+                in=c/$name.${path##*.}
+                cp "$path" "$in"
+                chmod u+w "$in"
+                patch -s "$in" < "$root/patches/openqnx/$patchname.patch"
+            fi
+            "$cc/xgcc" -B"$cc/" "${langflags[@]}" "${flags[@]}" -S -o "c/$name.s" "$in" ;;
     esac
     keep=$(printf '%s\n' $sections | sed -n 's/^\.gnu\.linkonce\.[a-z]*\.\([^=]*\)=.*/\1/p' | paste -sd,)
     python3 -I "$root/tools/drop_linkonce.py" "c/$name.s" "$keep"
