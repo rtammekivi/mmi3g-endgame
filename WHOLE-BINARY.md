@@ -284,6 +284,10 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   `fseek`/`fseeko`, `printf`/`wprintf`) are told apart by the kernel call or name they reach.
   A member's COMMON variables (getopt's `optarg`, `optopt`) were placed in the original link's common area: an
   `export` line for each at its firmware address lets the definition in the asm win over the common.
+  Kernel-call stubs are `mkkercalls`' output: the build runs `$OPENQNX`'s `lib/c/kercalls/mkkercalls` (with `mksh`)
+  on openQNX's `kercalls.h` with the SH template, one object per stub (`kercall:<name>` in vdev-flexgps's list); the
+  `_r` and plain forms differ only in the error path, so name a stub by its tail (`ClockTime_r` returns, `ClockTime`
+  jumps to `__ker_err`).
   `$QNX_HWI` builds libc's `hwi_find_item`, `hwi_find_tag` and `hwi_off2tag` the same way (devn-mlb), and the
   leaves `__hwi_base` and `__hwi_find_string`, which save no PR, with `-fcall-used-pr` added.
 - 2.95's cse runs over label-free stretches, across conditional jumps: two calls of one function share an address

@@ -51,7 +51,14 @@ while read -r addr file rest; do
         $gcc:*) langflags=("${cxxflags[@]}" -I"$src") ;;
         *) langflags=("${libcflags[@]}" -I"$(dirname "$path")" "${libcinc[@]}") ;;
     esac
-    "$cc/xgcc" -B"$cc/" "${langflags[@]}" "${flags[@]}" -S -o "c/$name.s" "$path"
+    case $file in
+        kercall:*)
+            k=${file#kercall:}
+            mkdir -p kercalls
+            mksh "$OPENQNX/trunk/lib/c/kercalls/mkkercalls" -s "${k%_r}" "$OPENQNX/trunk/services/system/public/sys/kercalls.h" sh kercalls
+            cp "kercalls/$k.s" "c/$name.s" ;;
+        *) "$cc/xgcc" -B"$cc/" "${langflags[@]}" "${flags[@]}" -S -o "c/$name.s" "$path" ;;
+    esac
     keep=$(printf '%s\n' $sections | sed -n 's/^\.gnu\.linkonce\.[a-z]*\.\([^=]*\)=.*/\1/p' | paste -sd,)
     python3 -I "$root/tools/drop_linkonce.py" "c/$name.s" "$keep"
     "${as[@]}" --isa=sh4a --no-pad-data-sections -o "c/$name.o" "c/$name.s"
