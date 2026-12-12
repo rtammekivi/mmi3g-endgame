@@ -88,6 +88,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`cmp/eq` operand order**: fold's `tree_swap_operands_p` strips casts and moves a bare variable to the second
   operand, so `(unsigned short)h == g.f` and `g.f == (unsigned short)h` both compare `(g.f, h)`. The original's
   `(h, g.f)` order is a variable on the right: `unsigned short b = g.f; if ((unsigned short)h == b)` (bt_coreRxTask).
+  Two variables of different types (`size_t n`, `long size`) keep the cast one first whatever the source order;
+  with one type the source order sets it: `int n; ... if (n != size)` gave `cmp/eq rSize,rN` (vdev-flexgps ldc).
 - **Each test against the decompile**: a draft condition that GCC cse's into the same compare can still steer
   block layout. A guard written as `cur <= 0` where Ghidra shows `a != cur` (the earlier `a == cur && b == on`
   return makes them equal) was 211 of 368; Ghidra's test and arm order was 125 (`nv_nav_spu.cc`). An early-out

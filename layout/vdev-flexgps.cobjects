@@ -56,3 +56,4 @@
 0804c3e0 src/vdev-flexgps/TimeAccess_Info.c .rodata=08085000
 0804c4c0 src/vdev-flexgps/GPS_GetExt_GPSAntState.c .rodata=08085148
 0804cb60 src/vdev-flexgps/hblog.c .rodata=0808557c .data=0808d71c
+0804d160 src/vdev-flexgps/ldc.c .rodata=080855f4
