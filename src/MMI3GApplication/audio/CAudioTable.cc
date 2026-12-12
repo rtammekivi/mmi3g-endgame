@@ -15,16 +15,21 @@ extern const char msgAudioGroupRange[] __asm__("s_094e02ec");
 extern const char msgAudioGroupId[] __asm__("s_094e0318");
 extern const char msgVolLockRange[] __asm__("s_094e0354");
 extern const char msgVolLockId[] __asm__("s_094e0390");
+extern const char msgBlackSourceRange[] __asm__("s_094e01fc");
+extern const char msgBlackSourceId[] __asm__("s_094e0234");
+extern const char msgDefaultSourceRange[] __asm__("s_094e0270");
+extern const char msgDefaultSourceId[] __asm__("s_094e02ac");
 
 struct CAudioTableRow {
     int m_id;
     int m_4;
-    char m_pad8[16];
+    char m_priority;
+    char m_pad9[15];
     int m_24;
     int m_28;
     int m_32;
-    int m_36;
-    int m_40;
+    int m_black;
+    int m_defaultSource;
     int m_44;
     int m_48;
     int m_52;
@@ -32,9 +37,11 @@ struct CAudioTableRow {
 
 class CAudioTable {
 public:
-    int getPriority(unsigned index) __asm__("FUN_0837d1e0");
+    unsigned char getPriority(unsigned index) __asm__("FUN_0837d1e0");
     int getFadeFlag(unsigned index) __asm__("FUN_0837d26c");
     int getStaticFlag(unsigned index) __asm__("FUN_0837d2f4");
+    int isBlackSource(unsigned index) __asm__("FUN_0837d37c");
+    int getDefaultSource(const unsigned &index) __asm__("FUN_0837d408");
     int getAudioGroup(unsigned index) __asm__("FUN_0837d498");
     int getVolLockFlag(unsigned index) __asm__("FUN_0837d520");
 
@@ -42,18 +49,17 @@ private:
     CAudioTableRow *m_rows;
 };
 
-int CAudioTable::getPriority(unsigned index)
+unsigned char CAudioTable::getPriority(unsigned index)
 {
     CHBTrace trace(&traceAudioTable);
     int result = 127;
     if (audioTableCount <= index)
         trace.warning(msgPriorityRange);
     else {
-        CAudioTableRow *row = &m_rows[index];
-        if (row->m_id == -1)
+        if (m_rows[index].m_id == -1)
             trace.error(msgPriorityId);
         else
-            result = *(char *)row;
+            result = m_rows[index].m_priority;
     }
     return result;
 }
@@ -65,11 +71,10 @@ int CAudioTable::getFadeFlag(unsigned index)
     if (audioTableCount <= index)
         trace.warning(msgFadeFlagRange);
     else {
-        CAudioTableRow *row = &m_rows[index];
-        if (row->m_id == -1)
+        if (m_rows[index].m_id == -1)
             trace.error(msgFadeFlagId);
         else
-            result = row->m_24;
+            result = m_rows[index].m_24;
     }
     return result;
 }
@@ -81,12 +86,41 @@ int CAudioTable::getStaticFlag(unsigned index)
     if (audioTableCount <= index)
         trace.warning(msgStaticFlagRange);
     else {
-        CAudioTableRow *row = &m_rows[index];
-        if (row->m_id == -1)
+        if (m_rows[index].m_id == -1)
             trace.error(msgStaticFlagId);
         else
-            result = row->m_32;
+            result = m_rows[index].m_32;
     }
+    return result;
+}
+
+int CAudioTable::isBlackSource(unsigned index)
+{
+    CHBTrace trace(&traceAudioTable);
+    int result = 0;
+    if (audioTableCount <= index) {
+        trace.warning(msgBlackSourceRange);
+        return 0;
+    }
+    if (m_rows[index].m_id == -1)
+        trace.error(msgBlackSourceId);
+    else
+        result = m_rows[index].m_black;
+    return result;
+}
+
+int CAudioTable::getDefaultSource(const unsigned &index)
+{
+    CHBTrace trace(&traceAudioTable);
+    int result = -1;
+    if (audioTableCount <= index) {
+        trace.warning(msgDefaultSourceRange);
+        return -1;
+    }
+    if (m_rows[index].m_id == -1)
+        trace.error(msgDefaultSourceId);
+    else
+        result = m_rows[index].m_defaultSource;
     return result;
 }
 
@@ -97,11 +131,10 @@ int CAudioTable::getAudioGroup(unsigned index)
     if (audioTableCount <= index)
         trace.info(msgAudioGroupRange);
     else {
-        CAudioTableRow *row = &m_rows[index];
-        if (row->m_id == -1)
+        if (m_rows[index].m_id == -1)
             trace.error(msgAudioGroupId);
         else
-            result = row->m_4;
+            result = m_rows[index].m_4;
     }
     return result;
 }
@@ -113,11 +146,10 @@ int CAudioTable::getVolLockFlag(unsigned index)
     if (audioTableCount <= index)
         trace.warning(msgVolLockRange);
     else {
-        CAudioTableRow *row = &m_rows[index];
-        if (row->m_id == -1)
+        if (m_rows[index].m_id == -1)
             trace.error(msgVolLockId);
         else
-            result = row->m_48;
+            result = m_rows[index].m_48;
     }
     return result;
 }

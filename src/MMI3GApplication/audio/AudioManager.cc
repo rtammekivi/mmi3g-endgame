@@ -1,4 +1,25 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c */
+#include "CHBTrace.h"
+
+extern const CHBTraceInfo traceAudioManager __asm__("d_09cd9550");
+extern unsigned audioChannelCount __asm__("d_094990e4");
+
+class CAudioTable {
+public:
+    int isBlackSource(unsigned index) __asm__("FUN_0837d37c");
+};
+
+class CAudioVector {
+public:
+    int at(const unsigned char &index) __asm__("FUN_0837e378");
+};
+
+class CAudioMixer {
+public:
+    void incSetting(const int &conn, const int &mode, const short &value, const int &extra) __asm__("FUN_0837b558");
+    void setSetting(const int &conn, const int &feature, const short &value) __asm__("FUN_0837b7c8");
+};
 
 class AudioManager {
 public:
@@ -8,6 +29,16 @@ public:
     void requestMode6(const int &id, short value) __asm__("FUN_08380ff0");
     void requestMode0(const int &id, short value, int extra) __asm__("FUN_08381058");
     void send(const int &id, const int &mode, const short &value, const int &extra) __asm__("FUN_08380eec");
+    void setSetting(const int &id, const int &feature, const short &value) __asm__("FUN_0838124c");
+    int foregroundConnection(int mode) __asm__("FUN_08380e70");
+    void sendErrorSetting(const int &id, const int &feature, const unsigned char &code,
+                          const unsigned char &kind) __asm__("FUN_08380cb0");
+
+private:
+    char m_0[12];
+    CAudioTable *m_table;
+    CAudioVector *m_vector;
+    CAudioMixer *m_mixer;
 };
 
 void AudioManager::requestMode3(const int &id, short value)
@@ -33,4 +64,46 @@ void AudioManager::requestMode6(const int &id, short value)
 void AudioManager::requestMode0(const int &id, short value, int extra)
 {
     send(id, 0, value, extra);
+}
+
+int AudioManager::foregroundConnection(int mode)
+{
+    CHBTrace trace(&traceAudioManager);
+    int conn = -1;
+    int black = 0;
+    unsigned char index = 0;
+    for (;;) {
+        conn = m_vector->at(index);
+        black = m_table->isBlackSource(conn);
+        index++;
+        if (conn == -1)
+            break;
+        if (!black)
+            break;
+    }
+    if (black)
+        conn = -1;
+    return conn;
+}
+
+void AudioManager::send(const int &id, const int &mode, const short &value, const int &extra)
+{
+    int conn = id;
+    if (conn == -2)
+        conn = foregroundConnection(mode);
+    if (audioChannelCount > conn && !m_table->isBlackSource(conn))
+        m_mixer->incSetting(conn, mode, value, extra);
+    else
+        sendErrorSetting(id, mode, 7, 2);
+}
+
+void AudioManager::setSetting(const int &id, const int &feature, const short &value)
+{
+    int conn = id;
+    if (conn == -2)
+        conn = foregroundConnection(feature);
+    if (audioChannelCount > conn && !m_table->isBlackSource(conn))
+        m_mixer->setSetting(conn, feature, value);
+    else
+        sendErrorSetting(id, feature, 7, 2);
 }

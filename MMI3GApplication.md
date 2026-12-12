@@ -304,6 +304,19 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `findChannelMapping` and call the amplifier proxy at +0x3ac (`CSGAudioManagementProxy`) or the stub at +0x3b0.
   The sound requests come in through the `CSPHSoundStub` base at +0xe0 (`audio/CSPHSoundStub.cc`: request id
   `m_48` to vtable slots 28-68); its `_ZThn224_` thunks also sit in pools, so those asm files hold only pool words.
+  - Volume requests: `findChannelMapping` maps `LC_WILDCARD` (2) to sink -3 (`eSRC_FOREGROUND`), source 0, and the
+    proxy sends that pair. The audio-management server `CGAudioManagementDevCtrl` (`SetVolume` 0x8389eec,
+    `IncreaseVolume` 0x8389fcc, `DecreaseVolume` 0x838a0b8 in `audio/CAudioMixerReqAV9.cc`) looks the pair up in
+    `CLogicalSourceFactory::getLogicalSource` (+0x11c, 0x83801d0), which returns -2 for sink -3 without resolving it,
+    and calls `CAudioManager` (+0x118) slot 9 (`setVolume`) or 15 (`addVolume`). `CAudioManager::send` (0x8380eec) and
+    `setSetting` (0x838124c, `audio/AudioManager.cc`) replace -2 with `foregroundConnection` (0x8380e70): the first
+    entry of the `CAudioVector` (+16, `at` 0x837e378) that `CAudioTable::isBlackSource` (+12, 0x837d37c) does not
+    reject, e.g. `LC_MUMFP_AMP` (20). `CAudioMixer` (+20, `audio/CAudioMixerSetting.cc`) clamps the value and finds
+    the amplifier sink with `CAudioChannels::sinkOf` (0x83856e0, `audio/CAudioChannels.cc`).
+  - Parked: `CSPHSoundStub`'s notification-request handler `091ac5b0` (not tried: 765 halfwords, kind 0x104 drops
+    every attribute registration of a disconnected client, 0x102/0x101 register/unregister one attribute
+    `0xc00000NN` and send its current value through a 20-case tree). It is one of 220 generated stub handlers that call
+    `FUN_0806f5a4`/`FUN_080616a4` (smallest 178 halfwords, `09121a64`), none of them in C yet: match the smallest first.
   - `!updateMixerControl(...)` adds `xor #1`/`extu.b`; the firmware's plain `tst`/`bf` is `if (...) { } else`.
 - `setDeviceIsReadyForPlayback` (0x879910c) declares `const int b`; with a plain `int` sched2 puts the `b` store in
   the trace constructor's delay slot instead of `mov r14,r4`.
@@ -447,9 +460,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - Parked: `CTVTunerPresCtrl::requestVideoStandardInfo` (0x89b2804, the `add #-4,r15` goes into the second `bt.s` delay
   slot and the default arm is a bare `bra`; if/else, ternary and `switch` in either order all differ),
   `requestSwitchSource` (0x89b672c, the `info` address is reloaded in the two-call arm, ours keeps it in r9),
-  `CAudioTable::getPriority`/`getFadeFlag`/`getStaticFlag`/`getAudioGroup`/`getVolLockFlag` (0x837d1e0-0x837d520, draft
-  in `audio/parked.cc`: the firmware keeps `56` in r2 and the row in r2, ours r1 and r4), `CVideoConnection`
-  0x8433564 (starts `mov r2,r10`).
+  `CVideoConnection` 0x8433564 (starts `mov r2,r10`).
 - `CSGTelDevPhone` (`bt/CSGTelDevPhone.h`, `CSGTelDevPhoneReq/Resp/Evnt.cc`, `CSGTelDevPhoneApiCall.cc`) and the other
   `CSGTelDev*Api::Call_*` (`CSGTelDevApiCall.cc`: trace, message object from a per-API constructor, `send(lookup(name),
   a, &msg)`):
