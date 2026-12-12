@@ -1,0 +1,6 @@
+080403c0 src/vdev-flexgps/DbgLvlOut.c
+08040440 src/vdev-flexgps/FlexGPS_latchAntennaState.c .rodata=0807f630
+08040700 src/vdev-flexgps/FlexGPS_getAntennaState.c
+08040720 src/vdev-flexgps/FlexGPS_NMEA_TxtPrefix.c .rodata=0807f6f8
+08040760 src/vdev-flexgps/FlexGPS_getVersionValid.c
+08040780 src/vdev-flexgps/FlexGPS_getCoreVersion.c

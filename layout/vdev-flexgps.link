@@ -11,3 +11,13 @@ section .data 0808d0e0 0808e438
 section .got 0808e438 0808e49c
 section .bss 0808e4a0 08092e14
 align .bss 3
+export puts 0806b540 function 0
+export printf 0806b4a0 function 0
+export vprintf 0806b740 function 0
+export vsnprintf 0806b820 function 0
+export write 08064740 function 0
+export vsyslog 0806f8c0 function 0
+export strlen 0806d820 function 0
+export __get_errno_ptr 0806dd40 function 0
+export pthread_mutex_lock 08064d20 function 0
+export pthread_mutex_unlock 08064de0 function 0
