@@ -318,6 +318,16 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
     `0xc00000NN` and send its current value through a 20-case tree). It is one of 220 generated stub handlers that call
     `FUN_0806f5a4`/`FUN_080616a4` (smallest 178 halfwords, `09121a64`), none of them in C yet: match the smallest first.
   - `!updateMixerControl(...)` adds `xor #1`/`extu.b`; the firmware's plain `tst`/`bf` is `if (...) { } else`.
+  - Parked: `CAudioMixer::verifySoundMode` (0x8379ef0, 528 halfwords, best 208). Shape: six
+    `isFeatureConfigured` flags (features 10, 11, 7, 9, 20, 12), a local copy of the eight-short sound-mode struct at
+    `this + 0x1b0` filled from `getAmpValue` (35 `!= 0`, 8 `(char)`, 10 `(unsigned char)`, 11 `!= 0`, 7, 20, 12, 9),
+    each flag cleared by `if (m.f == s.f) flag = 0;` (if-converted to `subc; not; and`; surround tests three fields),
+    a `switch (m_ampLC->state())` 0-6 clearing flags, then DynSound alone and an else-if chain (VolumeLeveling,
+    SubwooferActivity, SpeechOptimizing, Subwoofer, Surround) sending to `CAmpLC`, `int ret = 0; if (a || ...) ret = 1;`.
+    The firmware gives `r13` to the VolumeLeveling flag (feature 9) and spills DynSound; ours gives `r13` to DynSound.
+    Ruled out: all 720 declaration orders of the six flags (208-287), `bool`/`?:`/`!= 0` return forms.
+- `CSoundSettingTable` (`audio/CSoundSettingTable.cc`): `audioChannelCount` must be `extern const` for the range
+  checks to load it ahead of the prologue (`CAudioVector::state`, `audio/CAudioVectorRelease.cc`).
 - `setDeviceIsReadyForPlayback` (0x879910c) declares `const int b`; with a plain `int` sched2 puts the `b` store in
   the trace constructor's delay slot instead of `mov r14,r4`.
 - `CBTReconnect::updateReconnectLists` (0x8809a60) declares `const int result` and copies it into a local `int

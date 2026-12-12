@@ -2218,4 +2218,6 @@ split src/MMI3GApplication/audio/CAudioTable.cc
 split src/MMI3GApplication/audio/CAudioVectorAt.cc
 split src/MMI3GApplication/audio/CLogicalSourceFactory.cc
 split src/MMI3GApplication/audio/CAudioMixerSetting.cc
+split src/MMI3GApplication/audio/CAudioVectorRelease.cc
+split src/MMI3GApplication/audio/CSoundSettingTable.cc
 split src/MMI3GApplication/audio/CAudioChannels.cc

@@ -21,6 +21,15 @@ public:
     void setSetting(const int &conn, const int &feature, const short &value) __asm__("FUN_0837b7c8");
 };
 
+const char *connectionName(const int &connection) __asm__("FUN_0837627c");
+void traceErrorf(CHBTrace *trace, const char *fmt, ...) __asm__("FUN_08079a2c");
+extern const char msgInvalidAmpFeature[] __asm__("s_094e17ec");
+
+class CStatusForwarder {
+public:
+    void sendStatusSetting(const int &id, const int &feature, const short &value) __asm__("FUN_08365580");
+};
+
 class AudioManager {
 public:
     void requestMode3(const int &id, short value) __asm__("FUN_08380fbc");
@@ -33,12 +42,20 @@ public:
     int foregroundConnection(int mode) __asm__("FUN_08380e70");
     void sendErrorSetting(const int &id, const int &feature, const unsigned char &code,
                           const unsigned char &kind) __asm__("FUN_08380cb0");
+    void sendStatusSetting(const int &id, const int &feature, const short &value) __asm__("FUN_08380d10");
+    void sendVolume(const int &id, short value) __asm__("FUN_0838d23c");
+    void sendBass(const int &id, short value) __asm__("FUN_0838d2dc");
+    void sendTreble(const int &id, short value) __asm__("FUN_0838d37c");
+    void sendBalance(const int &id, short value) __asm__("FUN_0838d41c");
+    void sendFader(const int &id, short value) __asm__("FUN_0838d4bc");
 
 private:
     char m_0[12];
     CAudioTable *m_table;
     CAudioVector *m_vector;
     CAudioMixer *m_mixer;
+    int m_24;
+    CStatusForwarder *m_forwarder;
 };
 
 void AudioManager::requestMode3(const int &id, short value)
@@ -106,4 +123,44 @@ void AudioManager::setSetting(const int &id, const int &feature, const short &va
         m_mixer->setSetting(conn, feature, value);
     else
         sendErrorSetting(id, feature, 7, 2);
+}
+
+void AudioManager::sendStatusSetting(const int &id, const int &feature, const short &value)
+{
+    CHBTrace trace(&traceAudioManager);
+    switch (feature) {
+    case 0:
+        sendVolume(id, value);
+        break;
+    case 5:
+        sendBass(id, value);
+        break;
+    case 6:
+        sendTreble(id, value);
+        break;
+    case 3:
+        sendBalance(id, value);
+        break;
+    case 4:
+        sendFader(id, value);
+        break;
+    case 1:
+    case 2:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 13:
+    case 20:
+    case 21:
+    case 22:
+    case 35:
+        m_forwarder->sendStatusSetting(id, feature, value);
+        break;
+    default:
+        if (trace.isEnabled(2))
+            traceErrorf(&trace, msgInvalidAmpFeature, connectionName(id));
+        break;
+    }
 }

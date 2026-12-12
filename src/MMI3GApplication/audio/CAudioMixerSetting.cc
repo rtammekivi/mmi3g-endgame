@@ -23,9 +23,13 @@ extern const char msgIncAPSMax[] __asm__("s_094a628c");
 extern const char msgIncBreakAPS[] __asm__("s_094a62b8");
 extern const char msgSettingPending[] __asm__("s_094a5f5c");
 extern const char msgNotAudible[] __asm__("s_094a5fa8");
+extern const char msgVolumeLocked[] __asm__("s_094a601c");
+extern const char msgIncLocked[] __asm__("s_094a604c");
+extern const char msgLockInvalid[] __asm__("s_094a6084");
 
 const char *connectionName(const int &connection) __asm__("FUN_0837627c");
 void traceErrorf(CHBTrace *trace, const char *fmt, ...) __asm__("FUN_08079a2c");
+void traceNotice(CHBTrace *trace, const char *fmt, ...) __asm__("FUN_08079ae4");
 
 class CAmpLC {
 public:
@@ -36,6 +40,7 @@ public:
 class CAudioTable {
 public:
     int isMuted(unsigned index) __asm__("FUN_0837d5a8");
+    int getVolLockFlag(unsigned index) __asm__("FUN_0837d520");
 };
 
 class CAudioChannels {
@@ -51,6 +56,11 @@ class CMixerFsm {
 public:
     int request(const int &event) __asm__("FUN_0837dc20");
     void confirm(const int &event) __asm__("FUN_0837ee68");
+};
+
+class CAudioNotifier {
+public:
+    void notify(const int &conn, const int &feature, const short &value) __asm__("FUN_08380d10");
 };
 
 class CAudioSettings {
@@ -80,7 +90,7 @@ public:
     void setVolume(const int &conn, const short &value) __asm__("FUN_0837b604");
     void setFeature(const int &conn, const int &feature, const short &value) __asm__("FUN_0837aeb0");
     int needsUpdate(const int &conn) __asm__("FUN_08379694");
-    int update(const int &conn) __asm__("FUN_08379ef0");
+    int verifySoundMode(const int &conn) __asm__("FUN_08379ef0");
     void settingChanged(const int &conn, const int &feature) __asm__("FUN_0837a6a4");
     int stopAPS(int conn) __asm__("FUN_08378dd4");
     int volumeLocked(int conn, short value) __asm__("FUN_0837b130");
@@ -93,7 +103,7 @@ private:
     int m_aps;
     int m_1e4;
     CAudioTable *m_table;
-    int m_1ec;
+    CAudioNotifier *m_notifier;
     CMixerFsm *m_fsm;
     CAudioChannels *m_channels;
     CAmpLC *m_ampLC;
@@ -157,7 +167,7 @@ void CAudioMixer::setSetting(const int &conn, const int &feature, const short &v
         m_settings->set(conn, feature, (unsigned char)value);
         m_settings->changed(feature, conn);
         if (needsUpdate(conn))
-            update(conn);
+            verifySoundMode(conn);
         settingChanged(conn, feature);
         break;
     default:
@@ -294,4 +304,119 @@ void CAudioMixer::setAudioSettings(const int &conn, const unsigned char &sink, c
         settingChanged(conn, feature);
         break;
     }
+}
+
+int CAudioMixer::volumeLocked(int conn, short value)
+{
+    CHBTrace trace(&traceVolume);
+    int locked = 0;
+    if (m_fsm->request(8) == 5) {
+        switch (m_table->getVolLockFlag(conn)) {
+        case 0:
+            break;
+        case 1:
+            locked = 1;
+            if (trace.isEnabled(32))
+                traceNotice(&trace, msgVolumeLocked, connectionName(conn));
+            break;
+        case 2:
+            if (value > 0) {
+                locked = 1;
+                if (trace.isEnabled(32))
+                    traceNotice(&trace, msgIncLocked, connectionName(conn));
+            }
+            break;
+        default:
+            trace.error(msgLockInvalid, connectionName(conn));
+            break;
+        }
+    }
+    return locked;
+}
+
+int CAudioMixer::stopAPS(int conn)
+{
+    switch (conn) {
+    case 116:
+    case 122:
+    case 128:
+    case 129:
+    case 130:
+    case 131:
+    case 221:
+    case 224:
+    case 225:
+    case 226:
+    case 227:
+    case 233:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+int CAudioMixer::needsUpdate(const int &conn)
+{
+    unsigned char sink = m_channels->sinkOf(conn);
+    switch (m_channels->state(sink)) {
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 9:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+void CAudioMixer::settingChanged(const int &conn, const int &feature)
+{
+    CHBTrace trace(&traceCAudioMixer);
+    if (m_settings->isAPS(conn, feature)) {
+        int v = m_settings->get(conn, feature);
+        short value = v;
+        switch (feature) {
+        case 0:
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+            m_notifier->notify(conn, feature, value);
+            break;
+        case 1:
+        case 2:
+        case 7:
+        case 8:
+        case 9:
+        case 10:
+        case 11:
+        case 13:
+        case 20:
+        case 21:
+        case 22:
+        case 35:
+            m_notifier->notify(conn, feature, value);
+            break;
+        }
+    }
+}
+
+void CAudioMixer::setFeature(const int &conn, const int &feature, const short &value)
+{
+    unsigned char sink = m_channels->sinkOf(conn);
+    short v = value;
+    setAudioSettings(conn, sink, feature, v);
+}
+
+void CAudioMixer::incFeature(const int &conn, const int &feature, const short &value)
+{
+    unsigned char old = m_settings->get(conn, feature);
+    unsigned char sink = m_channels->sinkOf(conn);
+    short n = old + value;
+    if (n < 0)
+        n = 0;
+    else if (n > 255)
+        n = 255;
+    setAudioSettings(conn, sink, feature, (unsigned char)n);
 }
