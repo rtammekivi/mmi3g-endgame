@@ -711,10 +711,21 @@ Hops: MMI / steering wheel → DSI → native controller → MME `_msgcmd` / `_m
 - **Skip flush** (section 4, not yet on the car):
   - Car: `nVAudio_send_command` asks for a flush (`next`, `prev`) right after `MM_WMS_NEXT`/`PREV` (devctl
     `0x50e`/`0x50f`) returns.
-  - Phone: `sMediaRm_EvntMediaTrackChange` raises status bit 256 with 16 unless the old track had reached its end
-    (duration known, `duration - position <= 3000` ms, both from AVRCP), so a track that runs out is not cut. The
-    `0x400405c8` read clears 256 with 16 and 32, and `wms_poller` asks for a `trackchg` flush on it.
-    `a2dp_dbg.txt` logs `trackchg <position> <duration> <end>`.
+  - Phone: `sMediaRm_EvntMediaTrackChange` raises status bit 256 with 16 only when the old track stopped more than
+    3 s before its end (`a2dp_track_flush` in `sMediaRm_EvntMediaPositionChange.c`), so a track that runs out is
+    not cut and gapless albums stay gapless. The `0x400405c8` read clears 256 with 16 and 32, and `wms_poller` asks
+    for a `trackchg` flush on it. `a2dp_dbg.txt` logs `trackchg <position> <duration> <flush>`.
+  - What the Pixel 9a sends around a track change (`psslog` of 2026-12-12), natural end and phone skip alike:
+    PLAY_STATUS PAUSED, PLAY_POS 0, TRACK_CHANGED, a second TRACK_CHANGED 0.3 s later (once a third after 0.9 s),
+    PLAYING; no AVDTP suspend. Position updates come about once a second. So at the track event the position is
+    already 0, and the old track's last position has to come from before that drop: `a2dp_track_flush` uses the
+    position before a drop to below 1 s if that drop came within 3 s. Its duration is the old track's, as the track
+    event clears `valid` before the next fetch. Track events within 1.5 s of the last one never flush.
+  - No duration (YouTube videos answer duration 0) means no flush: a natural end and a skip look the same then,
+    and the natural end happens every track. A skip on the car still flushes from the key.
+  - Replay of the 2026-12-12 logs through these rules: the natural end at 664.5 s (position 442115 of 443000)
+    does not flush (the first version flushed twice there: once for the track, once as a backward seek); the
+    phone-side change 13 s into a track at 149.8 s does.
   - A car skip flushes twice: at the key, then on the phone's track event. The second drops what arrived in
     between, the end of the old track and up to that event's delay of the new one.
 - **Seek flush** (not yet on the car):
@@ -724,13 +735,15 @@ Hops: MMI / steering wheel → DSI → native controller → MME `_msgcmd` / `_m
     these slots was not read.
   - Phone: AVRCP has no seek event. `sMediaRm_EvntMediaPositionChange` compares each position with the last one
     and the ticks since (`StarRec_PAL_GetTickCount`, ms) and raises status bit 512 with 32 when it moved forward
-    more than 2 s past the elapsed time or back more than 2 s. A pause (position standing still) is not a jump; a
-    track change restarts the comparison (`a2dp_pos_restart`). The `0x400405c8` read clears 512, and
+    more than 2 s past the elapsed time or back more than 2 s. A pause (position standing still) is not a jump.
+    A drop to below 1 s is never a seek (the Pixel sends it before every track event) and is kept for the track
+    decision; the first 3 s after a track event are not compared (on 2026-12-12 the Pixel reported 0 and then
+    11947 a second later). A track event restarts the comparison. The `0x400405c8` read clears 512, and
     `wms_poller` asks for a `seek` flush on it.
-  - `a2dp_dbg.txt` logs every position update as `pos <position> <delta> <elapsed ms> <jump>`. A seek is only
-    caught when the phone sends a position update for it; if its updates come only at the interval, the flush is
-    up to one interval late. A position update of the new track that arrives before the phone's track event looks
-    like a backward jump and adds a `seek` flush to the `trackchg` one.
+  - `a2dp_dbg.txt` logs every position update as `pos <position> <delta> <elapsed ms> <jump>`, jump 1 a seek and 2
+    a drop to the start. A seek is only caught when the phone sends a position update for it; if its updates come
+    only at the interval, the flush is up to one interval late. A jump back to the start of the same track (a
+    previous that restarts the track) does not flush.
 
 ## 6. Track info
 

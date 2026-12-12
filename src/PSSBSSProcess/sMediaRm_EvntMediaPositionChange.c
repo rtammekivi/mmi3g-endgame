@@ -17,11 +17,27 @@ static struct {
     unsigned int tick;
     int pos;
     int valid;
+    unsigned int drop_tick;
+    int drop_pos;
+    int dropped;
+    unsigned int trk_tick;
+    int trk_valid;
 } pj;
 
-void a2dp_pos_restart(void)
+int a2dp_track_flush(int duration, int position, int *ref)
 {
+    unsigned int now = StarRec_PAL_GetTickCount();
+    int r = pj.dropped && now - pj.drop_tick < 3000 ? pj.drop_pos : position;
+    int flush = duration > 0 && r >= 0 && duration - r > 3000;
+
+    if (pj.trk_valid && now - pj.trk_tick < 1500)
+        flush = 0;
+    pj.trk_tick = now;
+    pj.trk_valid = 1;
     pj.valid = 0;
+    pj.dropped = 0;
+    *ref = r;
+    return flush;
 }
 
 static int a2dp_pos_jump(int pos)
@@ -31,14 +47,23 @@ static int a2dp_pos_jump(int pos)
     int jump = 0;
     char line[80];
 
-    if (pj.valid && pos >= 0 && pj.pos >= 0 && (pos > pj.pos + elapsed + 2000 || pos < pj.pos - 2000))
+    if (!pj.valid || pos < 0 || pj.pos < 0)
+        ;
+    else if (pos < 1000 && pos < pj.pos) {
+        pj.dropped = 1;
+        pj.drop_pos = pj.pos;
+        pj.drop_tick = now;
+        jump = 2;
+    } else if (pj.trk_valid && now - pj.trk_tick < 3000)
+        ;
+    else if (pos > pj.pos + elapsed + 2000 || pos < pj.pos - 2000)
         jump = 1;
     a2dp_dbg_write(line, sprintf(line, "t=%d pos %d %d %d %d\n", time(0), pos, pj.valid ? pos - pj.pos : 0,
                                  pj.valid ? elapsed : 0, jump));
     pj.pos = pos;
     pj.tick = now;
     pj.valid = 1;
-    return jump;
+    return jump == 1;
 }
 
 extern const char msg_noEvnt[] __asm__("s_0838f38c");
