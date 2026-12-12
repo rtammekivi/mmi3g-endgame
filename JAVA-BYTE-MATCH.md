@@ -1,7 +1,7 @@
 # Matching firmware Java byte for byte
 
 How Java code in the firmware is rebuilt from source into the same bytecode as the original, written as the procedure
-to follow. The HMI in `lsd.jxe` (`src/lsd/`, `src/lsd-harman/`, `tools/lsd.py`, README.md Java HMI) is the worked example.
+to follow. The HMI in `lsd.jxe` (`src/lsd/`, `src/lsd-harman/`, `tools/lsd.py`, SOURCE.md Java HMI) is the worked example.
 
 ## Java in the firmware
 

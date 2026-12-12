@@ -1,150 +1,66 @@
 # MMI 3G High endgame
 
-Firmware for the Audi MMI 3G High (MU9308, QNX 6.3.2 on SH-4) rebuilt from source: native binaries in C and C++ that
-compile to the firmware's files byte for byte, the Java HMI compiled back into the same bytecode, and the firmware
-update packed again from those builds. Once a component rebuilds exactly, it can be changed and flashed like any other
-program.
+Firmware for the Audi MMI 3G High (MU9308, QNX 6.3.2 on SH-4): the K0257_6 update (HNav_EU_K0257_6_D1) for the
+B8-platform cars, Audi A4 B8, A5 and Q5 (head units 8R0 906 961), with the features below added to it. The stock
+firmware is rebuilt from source first (`SOURCE.md`: setup, build and how each component is rebuilt byte for byte);
+the features are changes to that source. `FLASHING.md` describes getting a card onto the car.
 
-The firmware is the K0257_6 update (HNav_EU_K0257_6_D1) for the B8-platform cars with MMI 3G High: Audi A4 B8, A5 and
-Q5 (head units 8R0 906 961). The 3G High units of the A6 C6, A8 D3 and Q7 run other firmware.
+## Added features
 
-## Status
+| Feature | Does |
+|---|---|
+| Bluetooth audio (A2DP sink) | Music from a paired phone plays as the Bluetooth media source, through the firmware's own dormant A2DP path, fixed in source |
+| AAC | The AAC endpoint is on by default next to SBC; the green menu A2DP screen turns it off (`/HBpersistence/a2dp_sbc`) |
+| Transport control (AVRCP) | Play, pause, next and previous from the MMI |
+| Track info | Title, artist and album on the media screens, word-wrapped by pixel width into all six rows; a lost reply is retried after 1 s |
+| Absolute volume | The phone's volume slider moves the car's volume, and the volume knob moves the phone's |
+| Flush on skip | A track change or seek drops the buffered audio, so the new track starts at once |
+| Shell through the phone (adblink) | A shell, logs and verified file transfers on the MMI through an Android phone on the car's USB |
+| Log card | An SD card that copies the debug logs off the MMI on insert, without a PC (`tools/log_card.sh`) |
 
-- 54 native components (40 in ifs-root, 14 in efs-system) build byte identical to the firmware; `src/README.md` lists
-  the libraries and tools among them.
-- Five binaries link byte for byte from C/C++ plus asm generated from the firmware file for what is not converted yet:
-  `MMI3GApplication`, `mme-becker`, `io-media-nvidia`, `PSSBSSProcess` and `libpdiparser`.
-  `PLAN.md` has the goal for each, `<binary>.md` the working notes.
-- The Java HMI (`de.audi`, `com.harmanbecker`, `org.dsi`) compiles from source to identical or provably equivalent
-  bytecode. `DSITracer.jar` is byte identical; `lsd.jxe` is romized by IBM's own tool and differs only in bytes the
-  romizer leaves unwritten.
-- `make fw` packs every build into the stock update; every file except `ifs-root.ifs` (because of `lsd.jxe`) and
-  `metainfo2.txt` comes out identical to the stock package.
-
-## Setup
-
-Everything is built inside the Nix flake: `nix develop` provides the reproduced QNX compilers (GCC 2.95.3, 3.3.5 and
-3.4.4 with QNX's patches), binutils 2.13.2.1, 2.15 and 2.16.1, `mkifs`/`mkefs` and the JDKs. openQNX and the upstream
-library sources are fetched by nix and the build scripts.
-
-The firmware is not in the repo. Download "B8 firmware package to 0257_6.rar" from the
-[A5OC firmware thread](https://www.a5oc.com/threads/mmi-3g-3gp-navigation-6-36-0-and-firmware-updates-currently-2023-europe.176144/)
-and add it to the Nix store once:
-
-```sh
-nix store add --mode flat --name b8-0257_6.rar "B8 firmware package to 0257_6.rar"
-```
-
-The build links `fw/` to `nix build .#fw-k0257` (the archive's `0257_6 - 5th` metainfo2.txt, `MU9307/` and `MU9308/`,
-checked against `layout/fw.sha256`); `FW_PKG=<dir>` points at an unpacked copy instead. `make firmware` unpacks
-ifs-root, ifs-emg and efs-system into `firmware/` and checks every file against `layout/firmware.sha256`; a build
-that reads the firmware (a binary still partly in asm, the Java) runs it when `firmware/` is missing. Binaries fully
-in source build and verify without it.
-
-`sdcard/` holds tools that run from the SD card and ship only with the 3G+ firmware (showScreen). Their originals
-are not in the update and are not needed: `make <name>-verify` checks the build against `layout/sdcard.sha256`.
+`A2DP.md` has the details: each hop of the Bluetooth path, what was fixed where, and the car runs.
 
 ## Build
 
+Setup is in `SOURCE.md` (Nix and the stock K0257_6 update in the Nix store). Then:
+
 ```sh
 nix develop
-make -j12              # every component, each into out/build/<name>/
-make -k -j12 verify    # every component checked against its firmware sha256
-make fw                # the firmware update, in out/build/fw/card/
+make fw                # the card in out/build/fw/card: metainfo2.txt, MU9307, MU9308
 ```
 
-| Target | Builds |
+- `version.txt` sets the `ifs-root` and `efs-system` versions. The car only offers a module whose version differs
+  from the installed one, so bump it for every card you flash.
+- The first build makes the adb key in `.cache/adbkey` (`tools/adbkey.py`) and puts it into efs-system. Keep it and
+  build cards where it is: a card with another key makes the phone ask "Allow USB debugging?" again.
+- A changed function in a binary that is still partly in asm only takes effect when its object is listed in
+  `layout/<binary>.pinned` and the stock function gets a `#: patch FUN_<addr>` line there (`WHOLE-BINARY.md`
+  section 9).
+
+## Debugging
+
+The logs live in RAM on the MMI and a restart wipes them, so fetch them before restarting the unit:
+
+| Log | Contents |
 |---|---|
-| `all` (default) | every component |
-| `<name>` | one component, e.g. `make libmmap` |
-| `<name>-verify`, `verify` | one or every component, checked against `layout/firmware.sha256` |
-| `fw` | the firmware update (Firmware update below) |
-| `fw-verify` | `verify`, then every file of the update checked against `layout/fw.sha256` |
-| `qnx-<name>` | a helper program from `qnx/<name>/` |
-| `list`, `clean` | the targets; remove `out/build/` |
+| `sloginfo` | System log, including the `avrcp`, `a2dp` and adblink lines |
+| `/fs/tmpfs/a2dp_dbg.txt` | PSS A2DP and AVRCP trace: connects, track changes, positions, media info fetches |
+| `/fs/tmpfs/iom_dbg.txt` | io-media trace: Bluetooth reads, decoder, flushes and latency |
+| `/tmp/psslog_0*.log` | The Bluetooth stack's own log (holds phonebook entries: keep it out of commits) |
+| `/tmp/adblink.log` | adblink's USB and session log |
 
-Each component has its recipe in `src/<dir>/build.sh` and its target in `src/<dir>/build.mk` (name, output, extra
-source dirs and `.orig`, the firmware file it rebuilds, which also places it in `make fw`). A target reruns only when
-its sources, `layout/<name>.*`, the tools its script uses or the toolchain change.
+Two ways to get them:
 
-## Native binaries
-
-`WHOLE-BINARY.md` is the procedure: reading the object structure from the symbol table, finding the compiler and
-flags, the QNX runtime objects, writing the build script, the source shapes each compiler needs, and stock QNX code
-from openQNX.
-
-A binary still partly in asm is built by `tools/fwasm.sh`: `tools/asmtree.py` turns the firmware file into one
-assembly section per function (extents from Ghidra, `layout/<name>.bodies`) and `tools/asmsrc.py` splits it into the
-units of `layout/<name>.link`. The C objects listed in `layout/<name>.cobjects` replace their asm, and the link places
-everything at its stock address, so the file is byte identical at every step. Functions that do not match yet are
-spliced in as their original bytes from `layout/<name>.park`, with their near-miss C kept in the units.
-
-Sources use readable names (from log strings, PLT names or what the code does) bound to the original symbols with asm
-labels (`int _msgnext(...) __asm__("FUN_081b4740");`).
-
-A changed function in a partly-asm binary cannot be relinked at the stock addresses; `layout/<name>.pinned` links the
-changed objects below the stock image and jumps to them (`WHOLE-BINARY.md` section 9).
-
-Tools for matching single functions:
-
-```sh
-tools/match.py <binary> <addr> <file.c> <function> [name=0xaddr...] [--flags=...]   # compile, link at addr, compare
-tools/matchsrc.sh <file.c>                      # a source against the firmware, following its asm labels
-tools/pool.py <binary> <gendir> <start> <end>   # literal pool words with tree names
-tools/disasm.py <binary> <start> <end>          # disassembly of an address range
-tools/ghidra.sh decompile <binary> <addr>...    # Ghidra's decompile (export: the whole binary)
-```
-
-## Java HMI (lsd.jxe)
-
-`lsd.jxe` is a J9 2.3 ROM image (Foundation 1.0, startup class `de.dreisoft.lsd.LSD`) holding the HMI and the
-libraries it runs on. `JAVA-BYTE-MATCH.md` is the procedure for matching it.
-
-| Part | Packages | In lsd.jar |
-|---|---|---|
-| HMI | `de.audi` (`src/lsd/`) | compiled from source (Sun javac 1.4.2, `-source 1.2 -target 1.1 -g`) |
-| HMI, Harman | `com.harmanbecker`, `org.dsi` (`src/lsd-harman/`) | compiled from source (Sun javac 1.5.0, `-source 1.2 -target 1.1 -g`) |
-| Libraries | `java`, `javax`, `com.ibm` (IBM J9), `org.osgi`, `de.dreisoft` (3SOFT OSGi), `fi.hybrid` (Hybrid Graphics) | the original classes, unchanged |
-
-```sh
-tools/lsd.py gen       # out/lsd/orig.jar: the image as class files, plus CFR/Procyon output
-tools/lsd.py ref       # out/lsd/ref: library classes, resources and orders from the image
-tools/lsd.py build     # out/lsd/lsd.jar
-tools/lsd.py jxe       # out/lsd/lsd.jxe: lsd.jar romized like the original image
-tools/lsd.py compare   # every rebuilt class against the original (out/lsd/compare.txt)
-tools/lsd.py check src/lsd/<File>.java    # single files, -d for the javap diff
-```
-
-`make lsd` builds `out/build/lsd/lsd.jxe` for ifs-root and `make dsitracer` builds `DSITracer.jar` for efs-system.
-`compare` grades each class as identical code, identical control flow, equivalent statements (`tools/lsdsem.py`) or
-different; `tools/lsdmut.py` checks the comparator by breaking equivalent methods and listing the breaks it misses.
-The romizer is IBM's `jar2jxe` 2.3 (WEME 6.1, Windows CE ARM), run under a user-mode emulator by `tools/jar2jxe.py`.
-
-`src/lib/` holds library sources for reference only (IBM's Harmony contribution where it compiles equivalent,
-decompiled code elsewhere); `src/lsd-stubs/` declares two classes the HMI references but the image lacks.
-
-## Firmware update
-
-`make fw` puts every component that rebuilds byte for byte into the stock K0257_6 update with `tools/pack_fw.sh`;
-everything else stays the original. `version.txt` sets `metainfo2.txt`'s `release` and the ifs-root and efs-system
-versions. `FLASHING.md` describes getting a card onto the car.
-
-Both images are packed by QNX's own `mkifs`/`mkefs`: openQNX `utils/m/mkxfs` (6.4.0) built for the host with
-`patches/mkxfs/`, which make it produce what the firmware's 6.3.2 mkifs did. Unpacking a stock image and packing it
-again gives it back byte for byte:
-
-| Image | Unpack to staging tree + buildfile | Pack |
-|---|---|---|
-| ifs-root | `tools/ifs_tree.py <image.ifs> <dir>` | `tools/mkifs.sh <dir> <out.ifs>` |
-| efs-system | `tools/efs_tree.py <image.efs> <dir>` | `tools/mkefs.sh <dir> <out.efs>` |
-
-The buildfile lists every entry in image order with its stock uid, gid, permissions and mtime; files may change
-size. The ifs-root startup program and procnto go in as the bytes from the image, the boot script is decompiled to
-buildfile syntax, and the staging tree's `ifs.fixups` restores the few bytes mkifs does not produce.
+- Through the phone: `tools/mmi.sh log` (or `mmi log` in Termux) saves sloginfo, pidin, the adblink log and the
+  versions; `tools/mmi.sh pull <path>...` fetches the rest. See the next section.
+- Log card, without a phone or PC: `make showScreen`, then `tools/log_card.sh <dir>` and copy `<dir>` to the root
+  of an empty FAT32 SD card. On insert the MMI shows a blue "Copying" screen, then green "Copied" or red "Failed",
+  and the card holds `logs/<n>/` with every log above and `slog.txt`. A card holding `copie_scr.sh` is never
+  played as a media source.
 
 ## Shell on the car through the phone
 
-The a2dp firmware starts `adblink` (`src/adblink`, details in `A2DP.md`), which drives an Android phone's adb over
+The firmware starts `adblink` (`src/adblink`, details in `A2DP.md`), which drives an Android phone's adb over
 the car's USB cable and gives the phone a shell on the MMI. The laptop reaches it through the phone.
 
 Once per phone:
@@ -175,19 +91,3 @@ laptop needs no adb, only TCP to the phone. `run`, `log`, `pull`, `push` and `be
 (2326): a push lands in `<path>.part`, is read back and renamed only when its length and `cksum` match. A read-only
 mount fails the push with the error; remount it first (`mmi run 'mount -uw /mnt/sdcard10t12'`). Without a link
 `mmi run` reports a truncated reply; `/tmp/adblink.log` on the MMI says why.
-
-## Layout
-
-| Path | Contents |
-|---|---|
-| `src/<name>/` | Sources and build script of each component |
-| `src/lsd/`, `src/lsd-harman/`, `src/lib/` | Java HMI sources (Audi, Harman) and library reference sources |
-| `layout/` | Per-binary link data (function extents, link order, objects, parked bodies) and firmware sha256s |
-| `tools/` | Build, matching, image and Java tools |
-| `nix/`, `patches/` | Toolchain builds and the patches that reproduce QNX's compilers, binutils and mkxfs |
-| `qnx/` | QNX 6.3.2 interface headers, runtime stubs and helper programs |
-| `WHOLE-BINARY.md`, `JAVA-BYTE-MATCH.md` | Procedures for rebuilding a native binary or Java code byte for byte |
-| `PLAN.md`, `<binary>.md` | Open work, and notes on the binaries still partly in asm |
-| `FLASHING.md` | Flashing a built card to the car |
-| `sdcard/` | Tools run from the SD card (showScreen), built like `src/` |
-| `fw/`, `firmware/`, `orig/`, `out/`, `.cache/` | Stock update, its unpacked images, SD-card originals, build output, fetched sources (ignored) |
