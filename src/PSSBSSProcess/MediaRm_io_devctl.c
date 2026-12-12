@@ -143,7 +143,7 @@ static void *MediaRm_FetchThread(void *arg)
         st->stale = 0;
         r = MediaRm_BssAvrcpGetMediaInfo_Call(dev->rm);
         n++;
-    } while (r == 0 && st->stale && n < 3);
+    } while ((r != 0 || st->stale) && n < 3);
     a2dp_dbg_conn("metafetch", r, n, dev->rm->valid);
     st->fetch = 0;
     if (r == 0)

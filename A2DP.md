@@ -759,6 +759,29 @@ metadata event → MME `handle_iom_ev_metadata` → DSI → Java.
 - **Instrument cluster:** `CombiHandler.updateTitleLines` (`CombiHandler.java:122`) uses `trackNameLabel` for
   every content type except 1 and 4, so also for 7. Filling `trackNameLabel` for source 11 shows the track there
   with no further change.
+- **Track info frozen for a minute (card 1111, 2026-12-12, Pixel 9a, AAC):** reported as "does not follow the
+  track while another screen is open". The screen plays no part:
+  - The HMI got a `[MS Bluetooth] received detailInfo update` within 2 s of every successful fetch, and none
+    otherwise. `AudioStreamContent` keeps its source listener until the content type changes
+    (`ContentManager.setActiveContent`), and `showTrack` writes the models whether or not the screen is visible.
+  - Each freeze starts with a lost `GetMediaInfo` reply. psslog: `TRACK_CHANGED` at 918.113, `CALL
+    BSS_AVRCP_GetMediaInfo` at 918.123, a second `TRACK_CHANGED` at 918.142, then `avrcpGcfCallback(): error when
+    appending result.` and no `RESP`. The phone sends its track events in bursts of two or three, 20 ms to 1 s
+    apart. A burst that lands between the call and its reply loses the reply.
+  - In `a2dp_dbg.txt`, `MediaRm_FetchThread` waited out the 60 s timeout (`metafetch 1 1 0` at 977, `0 1 1` at 979).
+    `fetch` stayed set the whole time, so the polls (`meta … 0` every 2 s) and the track changes at 925, 928, 934,
+    959 and 961 started no call. The same happened at 806-866, 2049-2109, 2174-2233 and 2514-2574.
+  - Replies otherwise take 15-104 ms (56 calls in psslog).
+- **Fix:**
+  - `GetMediaInfo` waits 1 instead of 5. libscp_core's `SysCallMgr_Send` counts `ceil(timeout × 1000 / 500)` ticks
+    of a 500 ms checker, so the call expires after 0.5 to 1 s.
+  - `MediaRm_FetchThread` repeats a failed call as well as a stale one, up to three calls (`metafetch 0 2 1` after
+    a lost reply).
+  - If all three fail, the next 2 s poll starts a new fetch.
+- **Open:** after the skip at 2818 (`cmd=50e`), no `trackchg` came in the 73 s before the logs were pulled.
+  `psslog_02.log`, which covers that time, is not in the set.
+- **Logging:** `iom_dbg.txt` keeps `meta` lines up to 1.2 MB. In this run the DSP trace filled the 600 KB at t=106,
+  which cut off the io-media side.
 
 ## 7. Interruptions
 
