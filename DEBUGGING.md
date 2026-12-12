@@ -21,7 +21,7 @@ Two ways to get them:
 
 ## Shell on the car through the phone
 
-The firmware starts `adblink` (`src/adblink`, details in `A2DP.md`), which drives an Android phone's adb over
+The firmware starts `adblink` (`src/adblink`, details below), which drives an Android phone's adb over
 the car's USB cable and gives the phone a shell on the MMI. The laptop reaches it through the phone.
 
 Once per phone:
@@ -56,3 +56,51 @@ laptop needs no adb, only TCP to the phone. `run`, `log`, `pull`, `push` and `be
 (2326): a push lands in `<path>.part`, is read back and renamed only when its length and `cksum` match. A read-only
 mount fails the push with the error; remount it first (`mmi run 'mount -uw /mnt/sdcard10t12'`). Without a link
 `mmi run` reports a truncated reply; `/tmp/adblink.log` on the MMI says why.
+
+## How the log card works
+
+`proc_scriptlauncher` decodes `copie_scr.sh` from the root of an inserted card into `/HBpersistence/copie_scr.sh`
+and runs `ksh` on it with the card's mount path. The file is XORed with the keystream of `script_rand`
+(`src/proc_scriptlauncher/decoder.c`); `tools/copie_scr.py` encodes `tools/a2dp_logs.sh` that way. The script
+remounts the card writable, shows the blue screen for 3 s (`showScreen -t 3`, in the background), copies the logs
+into `logs/<n>/` (`done.txt` last) and shows green when `done.txt` and `slog.txt` are on the card, red when not. No
+screen at all means the script did not run; blue and nothing after it means a command hung. It needs the HMI up.
+
+- The unit's `mkdir -p` creates one level only, so the script makes `logs` and `logs/<n>` with one `mkdir` each.
+- `etc/mme.conf` lists `metainfo2.txt` and `copie_scr.sh` as `nosync` (upgrade storage), so music on a log or
+  update card stays greyed out.
+- A card whose FAT is marked dirty needs a check first: `busctl call org.freedesktop.UDisks2
+  /org/freedesktop/UDisks2/block_devices/mmcblk0p1 org.freedesktop.UDisks2.Filesystem Check 'a{sv}' 0` answers
+  `b true` when clean; `Repair` with the same arguments clears the mark.
+- `bin/showScreen` is the repo's build (`sdcard/showScreen`). The original leaves the display broken until the MMI
+  restarts: it shows the layer list `{40, 16, 19}` and asks for the same list again on stop. Ours shows `{16}` (the
+  HMI layer alone) on stop and unregisters its own layer after; on the map, camera or video screens their layer
+  stays away until the next context switch.
+
+## How adblink works
+
+`efs-system/bin/adblink` (`src/adblink`) is an adb host on `libusbdi`. `PSSBSSProcess.sh` starts it at boot with
+`devc-pty` and restarts it 5 s after it exits; it exits when `/dev/io-usb/io-usb` stops answering (io-usb
+restarted). It takes any USB device with an `ff/42/01` interface (a phone with USB debugging on) and signs the
+phone's token with `etc/adbkey`; a phone that doesn't know the key gets `etc/adbkey.pub` for the "Allow USB
+debugging?" prompt. Then it asks adbd for reverse forwards: the phone's `localhost:2323` is `ksh -i` on a pty, `2324`
+`ksh` on pipes, `2325` the unit's telnetd and `2326` the transfer service. Its log is `/tmp/adblink.log`.
+
+The transfer service reads one request line and needs no shell on the MMI:
+
+| Request | Reply |
+|---|---|
+| `push <size> <cksum> <octal mode> <path>`, then `<size>` bytes | `ok <cksum> <size>` or `error <cksum> <size> <reason>` |
+| `pull <path>` | the file, then `\nadblink-end <errno> <cksum> <size> <message>\n` |
+| `exec <command>` | output of `ksh -c` (stdin `/dev/null`, stderr merged), then `\nadblink-end <status> <cksum> <size>\n` |
+
+`<cksum>` is POSIX `cksum`'s CRC. A push to a regular file writes `<path>.part`, fsyncs it, reads it back and
+renames it only when length and CRC match; a push to a device (`/dev/null`) writes straight through. The client keeps
+its side open until adblink closes the stream (no `nc -N`: socat turns a half-close into a full close).
+
+- Streams: each has its own thread on non-blocking descriptors, so a service that stops reading stalls only its
+  own stream. A phone WRTE is acknowledged at once while the stream holds at most one packet more than maxdata;
+  adblink offers 256 KB maxdata. A phone CLSE first writes what is queued, then ends the service's input and waits
+  up to 60 s before killing it. Each closed stream logs bytes, WRTEs and the rate.
+- USB: inserts are recorded per device with a generation count, so an insert during teardown or the 2 s retry pause
+  is not lost. An attach is tried 3 times per insert, and CNXN is resent when the phone is silent for 5 s.
