@@ -78,3 +78,11 @@ int FlexGPS_SendUbx(int cls, int id, const void *data, int len) __asm__("FUN_080
 void FlexGPS_HexDump(int fd, unsigned int len, int off, const char *title, int out) __asm__("FUN_0804a1e0");
 
 int FlexGPS_NMEA_HandleTXT(void *ctx, const char *msg, int len) __asm__("FUN_080407e0");
+
+struct FlexGPS_StoerGen {
+    int cmd;
+    long cnt;
+    unsigned long val;
+};
+
+extern struct FlexGPS_StoerGen FlexGPS_StoerGenCmd __asm__("d_08092c68");

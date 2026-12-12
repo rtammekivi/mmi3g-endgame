@@ -13,3 +13,5 @@
 080426e0 src/vdev-flexgps/FlexGPS_DatenAusserh_TelegrEmpf.c .rodata=08080458
 08042860 src/vdev-flexgps/FlexGPS_GPS_SendVersionRequest.c .rodata=080804d4
 080428a0 src/vdev-flexgps/FlexGPS_GetUbxConfig.c .rodata=080804f8
+080431c0 src/vdev-flexgps/FlexGPS_GPS_TestStoergenRxModifiz.c .rodata=08080b10
+08043300 src/vdev-flexgps/FlexGPS_GPS_Reset.c .rodata=08080bf6

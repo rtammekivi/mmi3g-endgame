@@ -14,8 +14,8 @@ ld=$BINUTILS_2_17/ld/ld-new
 gcc=$GCC_3_4_4_SJLJ/gcc
 inc=$QNX_INCLUDE
 qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
-cflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer -nostdinc -I"$inc" "${qnxdefs[@]}")
-cxxflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer -nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp"
+cflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -fno-builtin -fdelayed-branch -fomit-frame-pointer -nostdinc -I"$inc" "${qnxdefs[@]}")
+cxxflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -fno-builtin -fdelayed-branch -fomit-frame-pointer -nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp"
           -I"$inc" "${qnxdefs[@]}")
 
 rm -rf "$out"
@@ -45,7 +45,7 @@ while read -r addr file rest; do
     "$gcc/xgcc" -B"$gcc/" "${langflags[@]}" -I"$src" "${flags[@]}" -S -o "c/$name.s" "$root/$file"
     keep=$(printf '%s\n' $sections | sed -n 's/^\.gnu\.linkonce\.[a-z]*\.\([^=]*\)=.*/\1/p' | paste -sd,)
     python3 -I "$root/tools/drop_linkonce.py" "c/$name.s" "$keep"
-    "${as[@]}" --isa=sh4a -o "c/$name.o" "c/$name.s"
+    "${as[@]}" --isa=sh4a --no-pad-data-sections -o "c/$name.o" "c/$name.s"
     sh4-unknown-linux-gnu-objcopy -R .comment "c/$name.o"
     echo "$name c/$name.o $addr$sections" >> cplace.txt
 done < <(cat "$cobjects" 2>/dev/null || true)
