@@ -5,9 +5,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 
 ## Build facts
 
-- Harman's C++ is FSF GCC 3.4.4 `-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps
-  -fno-align-functions` (the `ndrflags` default in `src/ndr/build.sh`). regrename after reload moves call addresses into
-  any register free at that point, including callee-saved ones the function already saves, and sched2 then hoists
+- Harman's C and C++ are FSF GCC 3.4.4 `-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps
+  -fno-align-functions -fno-strict-aliasing` (the `ndrflags` default in `src/ndr/build.sh`; without strict aliasing
+  a store to an address-taken local stays ahead of later struct loads). regrename after reload moves call addresses
+  into any register free at that point, including callee-saved ones the function already saves, and sched2 then hoists
   their loads above earlier calls: the rotating `jsr @rN` registers are the sign. Values used twice in one block
   (a call address, the `1400` trace id) that the original reloads at each use were in different blocks at cse time,
   such as a shared tail that bb-reorder duplicated later.
@@ -40,9 +41,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `encodeId` (`0x8081600`, 6- or 13-bit id with a tag bit): 34 of 44. The original copies `v` into `r0` and `r2`
   before the first branch and builds `(v & 63) << 7` before `(v >> 6) & 63`; `if`/`else if` chains, a single
   return and the operand orders tried all came out longer.
-- Tokenizer readers (`0x8081000`-`0x8081258`, one C object with `" %lx"`, `" %f"`, `" %ld"` at `0x8095dec`): drafts
-  in hand, none identical yet. `tokReadHex` 5 of 54 (the original stores `v = 0` before loading the `sscanf`
-  arguments), `tokReadChar` 22 of 32 with an early `return 0` (the original is 36 halfwords: its char path
-  branches back to the shared epilogue), `tokPeekChar` 11 of 17 (the char sits in its own register and is copied
-  to `r0` in a delay slot), `tokSkip` 71 of 76 (a found flag, `pos + 1` spilled to the frame), `tokReadFloat` 39
-  of 50 (the `0.0f` result comes from a pool constant kept in `fr12`).
+- Tokenizer readers in the `0x8081000` object (`tokReadHex` and `tokReadLong` are C objects of their own):
+  `tokReadChar` 22 of 32 with an early `return 0` (the original is 36 halfwords: its char path branches back to the
+  shared epilogue), `tokPeekChar` 11 of 17 (the char sits in its own register and is copied to `r0` in a delay
+  slot; `t->mValid = c = 0` did not help), `tokSkip` 71 of 76 (a found flag, `pos + 1` spilled to the frame),
+  `tokReadFloat` 41 of 50 (the `0.0f` result comes from a pool constant kept in `fr12`).

@@ -59,7 +59,8 @@ done
 : > extern.txt
 : > placement.txt
 : > cplace.txt
-ndrflags=(-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-zero-initialized-in-bss)
+ndrflags=(-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing
+          -fno-zero-initialized-in-bss)
 while read -r addr src rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr

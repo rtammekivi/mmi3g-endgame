@@ -1,18 +1,8 @@
 #include <string.h>
 
-typedef struct CTokenizer {
-    char *mBuf;
-    int mF4;
-    int mPos;
-    const char *mDelims;
-    int mF10;
-    int mValid;
-    int mCount;
-    int mCaseSensitive;
-} CTokenizer;
+#include "tokenizer.h"
 
 int strnicmpN(const char *a, const char *b, int n) __asm__("FUN_080807ee");
-void skipDelims(CTokenizer *t) __asm__("FUN_08080f8c");
 int tokNext(int a, int b, int c, int d) __asm__("FUN_08080f00");
 void pairInit(int *p) __asm__("FUN_0808092c");
 int pairLookup(int *p, int *out, int key) __asm__("FUN_0808094a");
