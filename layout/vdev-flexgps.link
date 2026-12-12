@@ -60,3 +60,10 @@ export resmgr_msgread 0806a740 function 0
 export ioctl 0806e240 function 0
 export ntohl 08065100 function 0
 export close 08064320 function 0
+export read 080645c0 function 0
+export sprintf 0806b5c0 function 0
+export fopen 0806b0a0 function 0
+export fseek 0806b340 function 0
+export ftell 0806b3a0 function 0
+export fread 0806b260 function 0
+export fclose 0806ace0 function 0

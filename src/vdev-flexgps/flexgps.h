@@ -102,7 +102,7 @@ int DbgLvlOut(int fd, int lvl, const char *fmt, ...);
 struct FlexGPS_RxElem *FlexGPS_TelegrammQueueElement_getLeer(int len) __asm__("FUN_08049600");
 int FlexGPS_NMEA_HandleTelegramm(unsigned int ts, const char *msg, int len) __asm__("FUN_080417a0");
 int FlexGPS_SendUbx(int cls, int id, const void *data, int len) __asm__("FUN_08049340");
-void FlexGPS_HexDump(int fd, unsigned int len, int off, const char *title, int out) __asm__("FUN_0804a1e0");
+void FlexGPS_HexDump(int addr, unsigned short len, int off, const char *title, int fd) __asm__("FUN_0804a1e0");
 
 int FlexGPS_NMEA_HandleTXT(void *ctx, const char *msg, int len) __asm__("FUN_080407e0");
 
