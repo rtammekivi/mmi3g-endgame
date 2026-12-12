@@ -181,3 +181,5 @@ export __udivmoddi4 08063960 function 0
 export div 0807e9c0 function 0
 export access 08064240 function 0
 export isatty 080643e0 function 0
+export __assert 08065f00 function 0
+export sscanf 0806b680 function 0

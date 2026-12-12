@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 #include "parser.h"
 
@@ -131,4 +132,87 @@ const char *Parser::current()
     if (!m_buf)
         return 0;
     return m_buf + m_pos;
+}
+
+void Parser::skipDelims()
+{
+    if (!m_ok)
+        return;
+    while (m_buf[m_pos]) {
+        int i = 0;
+        int found = 0;
+        while (!found && m_delims[i]) {
+            if (m_buf[m_pos] == m_delims[i])
+                found = 1;
+            i++;
+        }
+        if (!found)
+            return;
+        m_pos++;
+        if (!m_skip)
+            return;
+    }
+}
+
+void Parser::skipToken()
+{
+    if (!m_ok)
+        return;
+    int found = 0;
+    if (!m_buf[m_pos]) {
+        m_ok = 0;
+        return;
+    }
+    while (m_buf[m_pos]) {
+        int i = 0;
+        while (!found && m_delims[i]) {
+            if (m_buf[m_pos] == m_delims[i])
+                found = 1;
+            i++;
+        }
+        if (found)
+            break;
+        m_pos++;
+    }
+    m_count++;
+    skipDelims();
+}
+
+unsigned long Parser::hexValue()
+{
+    if (!m_ok)
+        return 0;
+    unsigned long v = 0;
+    if (sscanf(m_buf + m_pos, " %lx", &v) != 1) {
+        m_ok = 0;
+        return 0;
+    }
+    skipToken();
+    return v;
+}
+
+float Parser::floatValue()
+{
+    if (!m_ok)
+        return 0;
+    float v = 0;
+    if (sscanf(m_buf + m_pos, " %f", &v) != 1) {
+        m_ok = 0;
+        return 0;
+    }
+    skipToken();
+    return v;
+}
+
+long Parser::longValue()
+{
+    if (!m_ok)
+        return 0;
+    long v = 0;
+    if (sscanf(m_buf + m_pos, " %ld", &v) != 1 && m_skip) {
+        m_ok = 0;
+        return 0;
+    }
+    skipToken();
+    return v;
 }

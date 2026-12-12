@@ -70,6 +70,14 @@
 0804e600 src/libcpp/gccex.cpp .rodata=080860e8 .gnu.linkonce.r._ZTVSt9exception=080860ec .gnu.linkonce.r._ZTISt9exception=08086104 .gnu.linkonce.r._ZTSSt9exception=0808610c -libcpp
 08054340 src/vdev-flexgps/Sensors/nmeaChecksumOk.cpp
 08059420 src/vdev-flexgps/navlibs-util/parser.cpp .rodata=08089614
+0805a1a0 src/vdev-flexgps/navlibs-util/parser-token.cpp
+0805a560 src/vdev-flexgps/navlibs-util/parser-pos.cpp
+0805a620 src/vdev-flexgps/navlibs-util/bitreader.cpp
+0805a6a0 src/vdev-flexgps/navlibs-util/endian.cpp
+0805a8e0 src/vdev-flexgps/navlibs-util/bitstream.cpp
+0805ab60 src/vdev-flexgps/navlibs-util/rle.cpp
+0805acc0 src/vdev-flexgps/navlibs-util/version.cpp .rodata=080896d8
+0805ad00 src/vdev-flexgps/navlibs-util/navassert.cpp .bss=0808e7b4
 08062d00 lib1funcs:L_movstr_i4
 08062d4e lib1funcs:L_sdivsi3_i4
 08062d5c lib1funcs:L_set_fpscr .data=0808dc2c

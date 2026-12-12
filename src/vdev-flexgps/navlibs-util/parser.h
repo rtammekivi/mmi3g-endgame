@@ -1,10 +1,13 @@
 #ifndef NAVLIBS_UTIL_PARSER_H
 #define NAVLIBS_UTIL_PARSER_H
 
+int strnicmp(const char *a, const char *b, int n) __asm__("FUN_0805ac00");
+
 class Parser {
 public:
     Parser();
     Parser(const char *buf, int x);
+    Parser(const char *buf, unsigned pos);
     Parser(const char *buf, unsigned pos, int x);
     int hex(int n);
     int dec(int n);
@@ -13,6 +16,12 @@ public:
     int atEnd();
     const char *current();
     void skipDelims();
+    void skipToken();
+    unsigned long hexValue();
+    float floatValue();
+    long longValue();
+    char *token(char *dst, unsigned size);
+    int compare(const char *a, const char *b, int n);
 private:
     const char *m_buf;
     unsigned m_len;
