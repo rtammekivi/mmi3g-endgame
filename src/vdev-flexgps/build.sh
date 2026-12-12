@@ -17,6 +17,10 @@ qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__
 cflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer -nostdinc -I"$inc" "${qnxdefs[@]}")
 cxxflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer -nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp"
           -I"$inc" "${qnxdefs[@]}")
+libc=$OPENQNX/trunk/lib/c
+libcflags=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -msmallpools -nostdinc -I"$libc/inc")
+libcinc=(-I"$inc" -I"$OPENQNX/trunk/services/system/public" -I"$OPENQNX/trunk/lib/m/public" -I"$OPENQNX/trunk/lib/m/inc"
+         -I"$OPENQNX/trunk/lib/pm/public" -D__LANGUAGE_C -D_LANGUAGE_C "${qnxdefs[@]}")
 
 rm -rf "$out"
 mkdir -p "$out/units" "$out/c" "$out/objs"
@@ -32,17 +36,22 @@ while read -r addr file rest; do
     name=c_$addr
     sections=
     flags=()
+    cc=$gcc
     for f in $rest; do
         case $f in
             .*=*) sections+=" $f" ;;
+            -libc) cc=$GCC_2_95_3/gcc ;;
             *) flags+=("$f") ;;
         esac
     done
-    case $file in
-        *.c) langflags=("${cflags[@]}") ;;
-        *) langflags=("${cxxflags[@]}") ;;
+    file=${file//\$OPENQNX/$OPENQNX}
+    case $file in /*) path=$file ;; *) path=$root/$file ;; esac
+    case $cc:$file in
+        $gcc:*.c) langflags=("${cflags[@]}" -I"$src") ;;
+        $gcc:*) langflags=("${cxxflags[@]}" -I"$src") ;;
+        *) langflags=("${libcflags[@]}" -I"$(dirname "$path")" "${libcinc[@]}") ;;
     esac
-    "$gcc/xgcc" -B"$gcc/" "${langflags[@]}" -I"$src" "${flags[@]}" -S -o "c/$name.s" "$root/$file"
+    "$cc/xgcc" -B"$cc/" "${langflags[@]}" "${flags[@]}" -S -o "c/$name.s" "$path"
     keep=$(printf '%s\n' $sections | sed -n 's/^\.gnu\.linkonce\.[a-z]*\.\([^=]*\)=.*/\1/p' | paste -sd,)
     python3 -I "$root/tools/drop_linkonce.py" "c/$name.s" "$keep"
     "${as[@]}" --isa=sh4a --no-pad-data-sections -o "c/$name.o" "c/$name.s"

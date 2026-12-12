@@ -277,6 +277,13 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   no `.align 5` after `bra`/`rts` came from this setting. libc.a's `popen.o` (mmelauncher, linked behind `libc.so.2`)
   builds from `$OPENQNX`'s `lib/c/1a/popen.c` at `-O2 -fno-delayed-branch -msmallpools`: `nop` delay slots, and its
   32-aligned `.text` aligns the executable's.
+  The 6.3.2 libc.a linked into a static executable (vdev-flexgps) is the same recipe for most members. Put
+  `$QNX_INCLUDE` ahead of openQNX's 6.4 `services/system/public` and `lib/m`/`lib/pm` headers (behind `lib/c/inc` and
+  the source's own directory), or `malloc.c` and the resmgr sources pick up 6.4 structures. To find the members,
+  compile every `lib/c` source that way and run `tools/objfind.py` on the lot; objects with identical code (`abs`/`labs`,
+  `fseek`/`fseeko`, `printf`/`wprintf`) are told apart by the kernel call or name they reach.
+  A member's COMMON variables (getopt's `optarg`, `optopt`) were placed in the original link's common area: an
+  `export` line for each at its firmware address lets the definition in the asm win over the common.
   `$QNX_HWI` builds libc's `hwi_find_item`, `hwi_find_tag` and `hwi_off2tag` the same way (devn-mlb), and the
   leaves `__hwi_base` and `__hwi_find_string`, which save no PR, with `-fcall-used-pr` added.
 - 2.95's cse runs over label-free stretches, across conditional jumps: two calls of one function share an address

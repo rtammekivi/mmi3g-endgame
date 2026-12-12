@@ -15,7 +15,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 | Harman C++ adapters (`GpsConfiguratorAdapter_drvd`, `CFlexGpsUpdaterDebug`, ...) | inside the Harman range | asm |
 | libstdc++/libsupc++ pieces, NavLibs Sensors 4.14.0 and Util 1.40.4 (C++) | `0x0804e360`-`0x08062cc0` | asm |
 | libgcc (`__set_fpscr`, `__movstr_i4_*`, ...) | `0x08062cc0`-`0x08062d80` | asm |
-| QNX libc.a members | `0x08062d80`-`0x0807f4a0` | asm |
+| QNX libc.a members | `0x08062d80`-`0x0807f4a0` | `$OPENQNX` `lib/c` with `$GCC_2_95_3` `-O2 -fno-delayed-branch -msmallpools` (`-libc` in the cobjects list), the rest asm |
 
 - Sections (`layout/vdev-flexgps.link`): `.init .text .fini .rodata`, then the data segment
   `.gcc_except_table .ctors .dtors .jcr .data .got .bss`. The GOT (`0x0808e438`, 0x64 bytes) is the static link's
@@ -23,6 +23,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - ld 2.17 `-static -e 0x080400c0` of `units/align.o` and the units/objects in text order, then
   `tools/qnx_info.py --paddr 0x0ce23000 --size 0x54000 --fill-bss --load-paddr --usage`.
 - libc functions the C code calls by name are `export` lines in the link description (address only).
+- Functions still in asm that a libc member calls by name, and its COMMON variables, are `export` lines too.
 - The Ghidra bodies (`layout/vdev-flexgps.bodies`) miss small functions after a literal pool and start some
   functions at the second instruction (a `mov.l` of the first callee's address comes first); fix an `F` line when a
   function is converted.
