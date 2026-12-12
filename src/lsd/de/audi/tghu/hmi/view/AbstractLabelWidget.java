@@ -36,6 +36,7 @@ TextReplacement {
     protected int[] replacementTextIDs = null;
     protected boolean multiLine = false;
     protected boolean autoWrap = false;
+    protected boolean wordWrap = false;
     protected int alignmentH = 1;
     protected int alignmentV = 4;
     protected int textId = -1;
@@ -176,7 +177,19 @@ TextReplacement {
     }
 
     private void wrapOnLineBreak() {
-        ArrayList arrayList = this.terminal.getStringUtility().wrapOnLineBreak(this.text, this.lineBreakSign);
+        ArrayList arrayList;
+        if (this.wordWrap && this.parent != null && this.parent.role == 2) {
+            this.width = ((IMenuManager)((Object)this.parent)).getPaintAreaWidth();
+        }
+        if (this.wordWrap && this.width > 0) {
+            String[] stringArray = this.terminal.getStringUtility().wrapText(this.text, this.getFont(0), this.width, this.width);
+            arrayList = new ArrayList(stringArray.length);
+            for (int i = 0; i < stringArray.length; ++i) {
+                arrayList.add(stringArray[i]);
+            }
+        } else {
+            arrayList = this.terminal.getStringUtility().wrapOnLineBreak(this.text, this.lineBreakSign);
+        }
         int n = arrayList.size();
         if (this.fixedNumberOfRows < 0) {
             this.numberOfRows = n;
@@ -316,6 +329,10 @@ TextReplacement {
 
     public void setLineBreakSign(char c) {
         this.lineBreakSign = c;
+    }
+
+    public void setWordWrap(boolean bl) {
+        this.wordWrap = bl;
     }
 
     public void setAutoWrap(boolean bl) {
