@@ -59,8 +59,7 @@ done
 : > extern.txt
 : > placement.txt
 : > cplace.txt
-ndrflags=(-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-exceptions -fno-rtti
-          -fno-zero-initialized-in-bss)
+ndrflags=(-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-zero-initialized-in-bss)
 while read -r addr src rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr
@@ -74,7 +73,10 @@ while read -r addr src rest; do
     done
     src=${src//\$GCC_3_3_QNX_SRC/$GCC_3_3_QNX_SRC}
     case $src in /*) path=$src ;; *) path=$root/$src ;; esac
-    [ -n "$flags" ] || flags="${ndrflags[*]}"
+    if [ -z "$flags" ]; then
+        flags="${ndrflags[*]}"
+        case $path in *.cc) flags+=" -fno-exceptions -fno-rtti" ;; esac
+    fi
     cc=$GCC_3_4_4/gcc
     cflags=()
     incs=()

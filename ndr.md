@@ -22,6 +22,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   pieces. `__cxa_pure_virtual` is weak.
 - `htonl` sits in `.dynsym` without any relocation; `namepos htonl` gives it its `.dynstr` position, and `namepos
   strcmp` moves `strcmp` ahead of its only references (symbol-table order of the original object).
+- The object at `0x8081258` (tokenizer, pair list, id encoding) is C, not C++: `a == 0 || b < 1` comes out as
+  `movt`/`or`/`tst` without the `extu.b` a C++ `bool` adds.
 - `.ctors` (32 entries) and `.dtors` (30) are link sections: every static constructor and destructor is in the
   Harman objects.
 
@@ -35,3 +37,6 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   the torn-read loop compares `(ns2, ns)` where ours compares `(ns, ns2)`, and sched2 puts `mov r8,r6` after the
   `bt.s` and `mov #0,r7` in the `jsr` slot. `p = qtp` local, nested `if`s instead of `||` (which folds to
   `movt`/`or`), both assignment orders of the syspage pointer and both loop compare orders were tried.
+- `encodeId` (`0x8081600`, 6- or 13-bit id with a tag bit): 34 of 44. The original copies `v` into `r0` and `r2`
+  before the first branch and builds `(v & 63) << 7` before `(v >> 6) & 63`; `if`/`else if` chains, a single
+  return and the operand orders tried all came out longer.
