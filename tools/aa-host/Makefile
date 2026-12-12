@@ -3,7 +3,7 @@ CFLAGS := -O2 -g -Wall -DAA_TEST_SERVER -I$(ROOT)/src/aad -I$(MBEDTLS)/include -
 USB_CFLAGS := $(shell pkg-config --cflags libusb-1.0)
 USB_LIBS := $(shell pkg-config --libs libusb-1.0) -Wl,-rpath,$(shell pkg-config --variable=libdir libusb-1.0)
 TLS := $(patsubst $(MBEDTLS)/library/%.c,mbedtls/%.o,$(wildcard $(MBEDTLS)/library/*.c))
-AA := aa.o pb.o hu_cert.o
+AA := aa.o pb.o gps.o hu_cert.o
 
 all: $(OUT)/aa-host $(OUT)/aa_loop $(OUT)/adbfwd
 
@@ -21,7 +21,7 @@ mbedtls/%.o: $(MBEDTLS)/library/%.c $(ROOT)/src/aad/tls_config.h
 	$(CC) $(CFLAGS) $(USB_CFLAGS) -c -o $@ $<
 
 $(OUT)/aa-host: aa-host.o $(AA) $(TLS)
-	$(CC) -o $@ $^ $(USB_LIBS)
+	$(CC) -o $@ $^ $(USB_LIBS) -lm
 
 adbfwd.o: $(ROOT)/tools/aa-host/adbfwd.c $(ROOT)/src/adblink/adb.h
 	$(CC) -O2 -g -Wall -I$(ROOT)/src/adblink $(USB_CFLAGS) -c -o $@ $<

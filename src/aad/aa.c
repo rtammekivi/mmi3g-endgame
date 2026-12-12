@@ -59,8 +59,6 @@ enum {
 	MSG_SENSOR_EVENT = 0x8003,
 };
 
-enum { SENSOR_NIGHT_DATA = 10, SENSOR_DRIVING_STATUS = 13 };
-
 enum { ST_IDLE, ST_VERSION, ST_HANDSHAKE, ST_RUNNING, ST_STOPPED };
 
 struct buf {
@@ -91,7 +89,12 @@ struct aa_session {
 	uint64_t last_ping;
 	int night;
 	int driving;
-	int sensors_started[32];
+	struct aa_location loc;
+	int speed_mms;
+	int rpm;
+	int headlight;
+	unsigned have;
+	unsigned started;
 
 	mbedtls_ssl_context ssl;
 	mbedtls_ssl_config conf;
@@ -357,6 +360,7 @@ static int send_service_discovery(struct aa_session *s)
 		AA_KEY_RIGHT, AA_KEY_PHONE, AA_KEY_CALL_END, AA_KEY_TOGGLE_PLAY, AA_KEY_NEXT, AA_KEY_PREV,
 		AA_KEY_MIC, AA_KEY_MENU,
 	};
+	unsigned sensors = s->cfg.sensors | 1u << AA_SENSOR_DRIVING_STATUS | 1u << AA_SENSOR_NIGHT;
 	uint8_t out[1024], db[256], cb[256], sb[64];
 	pbw w, desc, ch, sub;
 	unsigned i;
@@ -366,12 +370,13 @@ static int send_service_discovery(struct aa_session *s)
 	pbw_init(&desc, db, sizeof(db));
 	pbw_uint(&desc, 1, AA_CH_SENSOR);
 	pbw_init(&ch, cb, sizeof(cb));
-	pbw_init(&sub, sb, sizeof(sb));
-	pbw_uint(&sub, 1, SENSOR_DRIVING_STATUS);
-	pbw_msg(&ch, 1, &sub);
-	pbw_init(&sub, sb, sizeof(sb));
-	pbw_uint(&sub, 1, SENSOR_NIGHT_DATA);
-	pbw_msg(&ch, 1, &sub);
+	for (i = 0; i < 32; i++) {
+		if (!(sensors & 1u << i))
+			continue;
+		pbw_init(&sub, sb, sizeof(sb));
+		pbw_uint(&sub, 1, i);
+		pbw_msg(&ch, 1, &sub);
+	}
 	pbw_msg(&desc, 2, &ch);
 	pbw_msg(&w, 1, &desc);
 
@@ -469,19 +474,55 @@ static int send_ping(struct aa_session *s)
 
 static int send_sensor(struct aa_session *s, int type)
 {
-	uint8_t b[32], sb[8];
+	uint8_t b[96], sb[80];
 	pbw w, sub;
 
+	if (type < 0 || type >= 32 || !(s->have & 1u << type))
+		return 0;
 	pbw_init(&w, b, sizeof(b));
 	pbw_init(&sub, sb, sizeof(sb));
-	if (type == SENSOR_DRIVING_STATUS)
+	switch (type) {
+	case AA_SENSOR_DRIVING_STATUS:
 		pbw_int(&sub, 1, s->driving ? 31 : 0);
-	else if (type == SENSOR_NIGHT_DATA)
+		break;
+	case AA_SENSOR_NIGHT:
 		pbw_bool(&sub, 1, s->night);
-	else
+		break;
+	case AA_SENSOR_LOCATION:
+		pbw_uint(&sub, 1, s->loc.time_ms);
+		pbw_int(&sub, 2, s->loc.lat_e7);
+		pbw_int(&sub, 3, s->loc.lon_e7);
+		if (s->loc.has & AA_LOC_ACCURACY)
+			pbw_uint(&sub, 4, s->loc.accuracy_mm);
+		if (s->loc.has & AA_LOC_ALTITUDE)
+			pbw_int(&sub, 5, s->loc.altitude_cm);
+		if (s->loc.has & AA_LOC_SPEED)
+			pbw_int(&sub, 6, s->loc.speed_mms);
+		if (s->loc.has & AA_LOC_BEARING)
+			pbw_int(&sub, 7, s->loc.bearing_e6);
+		break;
+	case AA_SENSOR_SPEED:
+		pbw_int(&sub, 1, s->speed_mms);
+		break;
+	case AA_SENSOR_RPM:
+		pbw_int(&sub, 1, s->rpm);
+		break;
+	case AA_SENSOR_LIGHT:
+		pbw_uint(&sub, 1, s->headlight);
+		break;
+	default:
 		return 0;
+	}
 	pbw_msg(&w, type, &sub);
 	return send_pb(s, AA_CH_SENSOR, MSG_SENSOR_EVENT, &w);
+}
+
+static int sensor_update(struct aa_session *s, int type)
+{
+	s->have |= 1u << type;
+	if (s->state == ST_RUNNING && s->started & 1u << type)
+		return send_sensor(s, type);
+	return 0;
 }
 
 static int handle_control(struct aa_session *s, int id, const uint8_t *p, size_t n)
@@ -662,8 +703,9 @@ static int handle_message(struct aa_session *s, int ch, int flags, const uint8_t
 			aalog(s, "sensor start %u", (unsigned)v);
 			if (send_status(s, ch, 0, MSG_SENSOR_START_RESPONSE, 0) < 0)
 				return -1;
-			if (v < 32)
-				s->sensors_started[v] = 1;
+			if (v >= 32)
+				return 0;
+			s->started |= 1u << v;
 			return send_sensor(s, (int)v);
 		}
 		break;
@@ -820,17 +862,37 @@ int aa_send_rotary(struct aa_session *s, int delta)
 int aa_set_night(struct aa_session *s, int night)
 {
 	s->night = night;
-	if (s->state == ST_RUNNING && s->sensors_started[SENSOR_NIGHT_DATA])
-		return send_sensor(s, SENSOR_NIGHT_DATA);
-	return 0;
+	return sensor_update(s, AA_SENSOR_NIGHT);
 }
 
 int aa_set_driving(struct aa_session *s, int restricted)
 {
 	s->driving = restricted;
-	if (s->state == ST_RUNNING && s->sensors_started[SENSOR_DRIVING_STATUS])
-		return send_sensor(s, SENSOR_DRIVING_STATUS);
-	return 0;
+	return sensor_update(s, AA_SENSOR_DRIVING_STATUS);
+}
+
+int aa_set_location(struct aa_session *s, const struct aa_location *loc)
+{
+	s->loc = *loc;
+	return sensor_update(s, AA_SENSOR_LOCATION);
+}
+
+int aa_set_speed(struct aa_session *s, int speed_mms)
+{
+	s->speed_mms = speed_mms;
+	return sensor_update(s, AA_SENSOR_SPEED);
+}
+
+int aa_set_rpm(struct aa_session *s, int rpm)
+{
+	s->rpm = rpm;
+	return sensor_update(s, AA_SENSOR_RPM);
+}
+
+int aa_set_headlight(struct aa_session *s, int state)
+{
+	s->headlight = state;
+	return sensor_update(s, AA_SENSOR_LIGHT);
 }
 
 struct aa_session *aa_new(const struct aa_config *cfg, const struct aa_io *io, const char *cert_pem,
@@ -843,6 +905,7 @@ struct aa_session *aa_new(const struct aa_config *cfg, const struct aa_io *io, c
 		return NULL;
 	s->cfg = *cfg;
 	s->io = *io;
+	s->have = 1u << AA_SENSOR_DRIVING_STATUS | 1u << AA_SENSOR_NIGHT;
 	mbedtls_ssl_init(&s->ssl);
 	mbedtls_ssl_config_init(&s->conf);
 	mbedtls_ctr_drbg_init(&s->drbg);

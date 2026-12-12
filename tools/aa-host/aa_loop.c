@@ -1,4 +1,5 @@
 #include "aa.h"
+#include "gps.h"
 #include "pb.h"
 
 #include <stdio.h>
@@ -45,6 +46,11 @@ struct phone {
 	int encrypted;
 	int got_version, got_auth, got_discovery, got_open, got_setup, acks;
 	int video_channel_seen;
+	unsigned sensors;
+	unsigned events;
+	int64_t lat, lon, speed, bearing, accuracy, altitude;
+	uint64_t time_ms;
+	int64_t night;
 	uint8_t rx[1 << 17];
 	size_t rx_len;
 } phone;
@@ -239,6 +245,23 @@ static void p_message(int ch, int flags, const uint8_t *m, size_t n)
 
 			if (f.field == 1 && pb_find_uint(f.data, f.len, 1, &cid) && cid == 3)
 				phone.video_channel_seen = 1;
+			if (f.field == 1 && pb_find_uint(f.data, f.len, 1, &cid) && cid == 2) {
+				pbr cr, sr;
+				pbf cf, sf;
+
+				pbr_init(&cr, f.data, f.len);
+				while (pbr_next(&cr, &cf) > 0) {
+					if (cf.field != 2)
+						continue;
+					pbr_init(&sr, cf.data, cf.len);
+					while (pbr_next(&sr, &sf) > 0) {
+						uint64_t t;
+
+						if (sf.field == 1 && pb_find_uint(sf.data, sf.len, 1, &t) && t < 32)
+							phone.sensors |= 1u << t;
+					}
+				}
+			}
 		}
 		pbw_init(&w, b, sizeof(b));
 		pbw_int(&w, 1, 0);
@@ -271,6 +294,34 @@ static void p_message(int ch, int flags, const uint8_t *m, size_t n)
 		}
 	} else if (ch == 3 && id == 0x8004) {
 		phone.acks++;
+	} else if (ch == 2 && id == 0x8003) {
+		pbr r, lr;
+		pbf f, lf;
+
+		pbr_init(&r, m, n);
+		while (pbr_next(&r, &f) > 0) {
+			if (f.field >= 32)
+				continue;
+			phone.events |= 1u << f.field;
+			if (f.field == AA_SENSOR_NIGHT)
+				pb_find_uint(f.data, f.len, 1, (uint64_t *)&phone.night);
+			if (f.field != AA_SENSOR_LOCATION)
+				continue;
+			pbr_init(&lr, f.data, f.len);
+			while (pbr_next(&lr, &lf) > 0) {
+				int64_t v = (int64_t)lf.v;
+
+				switch (lf.field) {
+				case 1: phone.time_ms = lf.v; break;
+				case 2: phone.lat = (int32_t)v; break;
+				case 3: phone.lon = (int32_t)v; break;
+				case 4: phone.accuracy = v; break;
+				case 5: phone.altitude = (int32_t)v; break;
+				case 6: phone.speed = (int32_t)v; break;
+				case 7: phone.bearing = (int32_t)v; break;
+				}
+			}
+		}
 	}
 }
 
@@ -303,11 +354,92 @@ static void p_pump(void)
 	}
 }
 
+static void put32(uint8_t *p, uint32_t v)
+{
+	p[0] = v;
+	p[1] = v >> 8;
+	p[2] = v >> 16;
+	p[3] = v >> 24;
+}
+
+static int ubx_rec(struct gps *g, int id, const uint8_t *payload, int n)
+{
+	uint8_t rec[128];
+
+	memset(rec, 0, sizeof(rec));
+	put32(rec, n + 8);
+	rec[4] = GPS_REC_UBX;
+	rec[16 + 2] = 0x01;
+	rec[16 + 3] = id;
+	rec[16 + 4] = n;
+	memcpy(rec + 24, payload, n);
+	return gps_record(g, rec, 24 + n);
+}
+
+static int gps_test(void)
+{
+	struct gps g;
+	uint8_t sol[52], vel[36], utc[20], llh[28];
+	uint32_t itow = 216000000;
+	int rc;
+
+	memset(&g, 0, sizeof(g));
+	memset(sol, 0, sizeof(sol));
+	memset(vel, 0, sizeof(vel));
+	memset(utc, 0, sizeof(utc));
+	memset(llh, 0, sizeof(llh));
+	put32(llh, itow);
+	put32(llh + 4, (uint32_t)246601234);
+	put32(llh + 8, (uint32_t)594361234);
+	put32(llh + 16, 41500);
+	put32(llh + 20, 3200);
+	if (ubx_rec(&g, 0x02, llh, 28) != 0)
+		return 0;
+	put32(sol, itow);
+	sol[10] = 3;
+	sol[11] = 0x0d;
+	sol[47] = 9;
+	put32(vel, itow);
+	put32(vel + 20, 1389);
+	put32(vel + 24, 27012345);
+	put32(utc, itow);
+	utc[12] = 2026 & 0xff;
+	utc[13] = 2026 >> 8;
+	utc[14] = 12;
+	utc[15] = 12;
+	utc[16] = 12;
+	utc[17] = 30;
+	utc[18] = 5;
+	utc[19] = 7;
+	ubx_rec(&g, 0x06, sol, 52);
+	ubx_rec(&g, 0x12, vel, 36);
+	ubx_rec(&g, 0x21, utc, 20);
+	rc = ubx_rec(&g, 0x02, llh, 28);
+	printf("gps: rc=%d lat=%d lon=%d acc=%u alt=%d speed=%d bearing=%d time=%llu sv=%d\n", rc, g.loc.lat_e7,
+	       g.loc.lon_e7, g.loc.accuracy_mm, g.loc.altitude_cm, g.loc.speed_mms, g.loc.bearing_e6,
+	       (unsigned long long)g.loc.time_ms, g.num_sv);
+	return rc == 1 && g.loc.lat_e7 == 594361234 && g.loc.lon_e7 == 246601234 && g.loc.accuracy_mm == 3200 &&
+	       g.loc.altitude_cm == 4150 && g.loc.speed_mms == 13890 && g.loc.bearing_e6 == 270123450 &&
+	       g.loc.time_ms == 1797078605000ULL && g.num_sv == 9 && aa_set_location(hu, &g.loc) == 0;
+}
+
+static void sensor_start(int type)
+{
+	uint8_t b[16];
+	pbw w;
+
+	pbw_init(&w, b, sizeof(b));
+	pbw_uint(&w, 1, type);
+	pbw_int(&w, 2, 0);
+	p_send(2, 0, 0x8001, w.buf, w.len, 0x4000);
+}
+
 int main(void)
 {
-	struct aa_config cfg = { "MMI 3G", "test", 0, 140, 0, 0, 0, 800, 480, 1 };
+	struct aa_config cfg = { "MMI 3G", "test", 0, 140, 0, 0, 0, 800, 480, 1, 1u << AA_SENSOR_LOCATION };
 	struct aa_io io;
-	int rc, i;
+	int rc, gps_ok, i;
+	unsigned want_sensors = 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_DRIVING_STATUS;
 
 	mbedtls_ssl_init(&phone.ssl);
 	mbedtls_ssl_config_init(&phone.conf);
@@ -343,9 +475,24 @@ int main(void)
 	for (i = 0; i < 100 && phone.in.off < phone.in.len; i++)
 		p_pump();
 
+	aa_set_night(hu, 1);
+	sensor_start(AA_SENSOR_NIGHT);
+	sensor_start(AA_SENSOR_LOCATION);
+	gps_ok = gps_test();
+	for (i = 0; i < 100 && phone.in.off < phone.in.len; i++)
+		p_pump();
+	printf("sensors=0x%x events=0x%x night=%lld location %lld,%lld acc=%lld alt=%lld speed=%lld bearing=%lld "
+	       "time=%llu\n",
+	       phone.sensors, phone.events, (long long)phone.night, (long long)phone.lat, (long long)phone.lon,
+	       (long long)phone.accuracy, (long long)phone.altitude, (long long)phone.speed, (long long)phone.bearing,
+	       (unsigned long long)phone.time_ms);
+
 	rc = phone.got_version && phone.got_auth && phone.got_discovery && phone.video_channel_seen &&
 	     phone.got_open && phone.got_setup && phone.acks == 1 && video_bytes == 40000 && video_last[3] == 1 &&
-	     mbedtls_ssl_get_peer_cert(&phone.ssl) != NULL;
+	     mbedtls_ssl_get_peer_cert(&phone.ssl) != NULL && gps_ok && phone.sensors == want_sensors &&
+	     phone.events == (1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_LOCATION) && phone.night == 1 &&
+	     phone.lat == 594361234 && phone.lon == 246601234 && phone.accuracy == 3200 && phone.altitude == 4150 &&
+	     phone.speed == 13890 && phone.bearing == 270123450 && phone.time_ms == 1797078605000ULL;
 	printf("version=%d auth=%d discovery=%d video_desc=%d open=%d setup=%d acks=%d video_bytes=%zu "
 	       "client_cert=%d\n",
 	       phone.got_version, phone.got_auth, phone.got_discovery, phone.video_channel_seen, phone.got_open,

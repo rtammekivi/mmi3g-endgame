@@ -17,6 +17,13 @@ public class AndroidAutoLink implements Runnable {
     static final int VOLUME = 16;
     static final int COMBI = 20;
     private static AndroidAutoLink instance;
+    private static int lat;
+    private static int lon;
+    private static boolean hasPos;
+    private static int lights = -1;
+    private static boolean driving;
+    private static int speed = -1;
+    private static int rpm = -1;
     private Socket client;
     private volatile boolean session;
     private volatile boolean shown;
@@ -61,6 +68,63 @@ public class AndroidAutoLink implements Runnable {
         return true;
     }
 
+    public static void position(int n, int n2) {
+        if (n == 0 && n2 == 0) {
+            return;
+        }
+        lat = n;
+        lon = n2;
+        hasPos = true;
+        AndroidAutoLink.post("POS " + n + " " + n2);
+    }
+
+    public static void lights(boolean bl) {
+        lights = bl ? 1 : 0;
+        AndroidAutoLink.post("LIGHT " + lights);
+    }
+
+    public static void driving(boolean bl) {
+        driving = bl;
+        AndroidAutoLink.post("DRIVE " + (bl ? 1 : 0));
+    }
+
+    public static void velocity(int n) {
+        if (n != speed) {
+            speed = n;
+            AndroidAutoLink.post("SPEED " + n);
+        }
+    }
+
+    public static void revolution(int n) {
+        if (n != rpm) {
+            rpm = n;
+            AndroidAutoLink.post("RPM " + n);
+        }
+    }
+
+    private static void post(String string) {
+        AndroidAutoLink link = instance;
+        if (link != null) {
+            link.send(string);
+        }
+    }
+
+    private void sendState() {
+        if (hasPos) {
+            this.send("POS " + lat + " " + lon);
+        }
+        if (lights >= 0) {
+            this.send("LIGHT " + lights);
+        }
+        this.send("DRIVE " + (driving ? 1 : 0));
+        if (speed >= 0) {
+            this.send("SPEED " + speed);
+        }
+        if (rpm >= 0) {
+            this.send("RPM " + rpm);
+        }
+    }
+
     private static boolean ownsKey(int n) {
         return n == 17 || n == 15 || n == 9 || n == 10 || n == 11 || n == 12 || n == 13 || n == 14 || n == 22;
     }
@@ -92,6 +156,7 @@ public class AndroidAutoLink implements Runnable {
             this.client = socket;
         }
         this.log("aad connected");
+        this.sendState();
         try {
             InputStream inputStream = socket.getInputStream();
             StringBuffer stringBuffer = new StringBuffer();
@@ -175,7 +240,9 @@ public class AndroidAutoLink implements Runnable {
             return;
         }
         try {
-            socket.getOutputStream().write((string + "\n").getBytes());
+            synchronized (socket) {
+                socket.getOutputStream().write((string + "\n").getBytes());
+            }
         }
         catch (Throwable throwable) {
             this.log("write failed: " + throwable);

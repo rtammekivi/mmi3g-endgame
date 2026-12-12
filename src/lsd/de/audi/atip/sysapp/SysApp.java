@@ -20,6 +20,7 @@ import de.audi.atip.sysapp.FSCHandler;
 import de.audi.atip.sysapp.NaviProgressMap;
 import de.audi.atip.sysapp.ProgressMonitor;
 import de.audi.atip.sysapp.SpeedThresholdListener;
+import de.audi.tghu.fwhmi.AndroidAutoLink;
 import de.audi.atip.sysapp.SysConst;
 import de.audi.atip.sysapp.SysConstManager;
 import de.audi.atip.sysapp.SystemModelBank;
@@ -658,6 +659,7 @@ HMIApplication {
         this.logSysAppMain.log(1000000, "ServiceProcessor.updateVelocity: %1, validFlag = %2", (long)n, (long)n2);
         if (n2 == 1) {
             SpeedHandler.updateSpeed(n);
+            AndroidAutoLink.velocity(n);
         }
     }
 
@@ -666,6 +668,7 @@ HMIApplication {
             this.logSysAppMain.log(10000000, "SysApp.updateRevolution( %1 )", (long)n);
             this.getEngineState().setValue(n > 0 ? 1 : 0);
             this.getEngineState().setStatus(n > 0 ? 1 : 0);
+            AndroidAutoLink.revolution(n);
         }
     }
 
@@ -681,6 +684,7 @@ HMIApplication {
     public void updateTVVelocityThreshold(boolean bl, int n) {
         this.logSysAppMain.log(10000000, 2031896, bl, (long)n);
         if (n == 1) {
+            AndroidAutoLink.driving(bl);
             SpeedHandler.tvExceeded = bl;
             if (bl) {
                 for (int i = 0; i < SpeedHandler.tv.size(); ++i) {
@@ -712,6 +716,9 @@ HMIApplication {
     }
 
     public void updateExternLightActive(boolean bl, int n) {
+        if (n == 1) {
+            AndroidAutoLink.lights(bl);
+        }
     }
 
     public void updateDisplayTurnMechDiagState(boolean bl, int n) {

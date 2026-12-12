@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 #include "aa.h"
+#include "gps.h"
 #include "iom.h"
 #include "usb.h"
 
@@ -25,6 +26,10 @@ extern const char aa_hu_key[];
 #define XFER_SIZE 16384
 #define RECONNECT_MS 5000
 #define RING_SIZE (512 * 1024)
+#define GPS_RETRY_MS 10000
+#define GPS_STALE_US 5000000
+
+enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3 };
 
 static struct {
 	pthread_mutex_t aa_lock;
@@ -45,6 +50,15 @@ static struct {
 	pthread_mutex_t hmi_lock;
 	int shown;
 	int autoshow;
+
+	const char *gps_dev;
+	int gps_open;
+	uint64_t gps_fix_us;
+	unsigned car_have;
+	int driving;
+	int speed_mms;
+	int rpm;
+	int light;
 
 	const char *graph_type;
 	const char *url;
@@ -324,6 +338,155 @@ static void *http_server(void *arg)
 	return NULL;
 }
 
+static uint64_t wall_ms(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_REALTIME, &ts);
+	return (uint64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+static void set_location(struct aa_location *loc)
+{
+	if (!loc->time_ms)
+		loc->time_ms = wall_ms();
+	if (g.aa)
+		aa_set_location(g.aa, loc);
+}
+
+static void *gps_thread(void *arg)
+{
+	static uint8_t rec[4096];
+	struct gps gps;
+	unsigned long fixes = 0;
+	int fd, err = 0;
+
+	(void)arg;
+	for (;;) {
+		fd = open(g.gps_dev, O_RDONLY);
+		if (fd < 0) {
+			if (errno != err)
+				logmsg("gps: open %s: %s", g.gps_dev, strerror(errno));
+			err = errno;
+			delay(GPS_RETRY_MS);
+			continue;
+		}
+		logmsg("gps: reading %s", g.gps_dev);
+		err = 0;
+		memset(&gps, 0, sizeof(gps));
+		g.gps_open = 1;
+		for (;;) {
+			ssize_t n = read(fd, rec, sizeof(rec));
+
+			if (n < 0) {
+				logmsg("gps: read: %s", strerror(errno));
+				break;
+			}
+			if (gps_record(&gps, rec, n) != 1)
+				continue;
+			if (!fixes++ || !(fixes % 600))
+				logmsg("gps: fix %ld %ld (1e-7 deg) acc %lu mm, %d sv, %lu fixes", (long)gps.loc.lat_e7,
+				       (long)gps.loc.lon_e7, (unsigned long)gps.loc.accuracy_mm, gps.num_sv, fixes);
+			pthread_mutex_lock(&g.aa_lock);
+			g.gps_fix_us = now_us(NULL);
+			g.car_have |= CAR_POS;
+			set_location(&gps.loc);
+			pthread_mutex_unlock(&g.aa_lock);
+		}
+		g.gps_open = 0;
+		close(fd);
+		delay(GPS_RETRY_MS);
+	}
+	return NULL;
+}
+
+static void hmi_pos(int lat, int lon)
+{
+	struct aa_location loc;
+
+	if (!lat && !lon)
+		return;
+	if (g.gps_fix_us && now_us(NULL) - g.gps_fix_us < GPS_STALE_US)
+		return;
+	memset(&loc, 0, sizeof(loc));
+	loc.lat_e7 = (int32_t)((int64_t)lat * 3600000000LL / 4294967296LL);
+	loc.lon_e7 = (int32_t)((int64_t)lon * 3600000000LL / 4294967296LL);
+	g.car_have |= CAR_POS;
+	set_location(&loc);
+}
+
+static void car_line(const char *line)
+{
+	char key[8];
+	long v[2] = { 0, 0 };
+	const char *p = line;
+	char *e;
+	int i, n = 0;
+
+	while (*p && *p != ' ' && n < (int)sizeof(key) - 1)
+		key[n++] = *p++;
+	key[n] = 0;
+	for (i = 0; i < 2 && *p; i++) {
+		v[i] = strtol(p, &e, 10);
+		if (e == p)
+			break;
+		p = e;
+	}
+	pthread_mutex_lock(&g.aa_lock);
+	if (!strcmp(key, "POS")) {
+		hmi_pos((int)v[0], (int)v[1]);
+	} else if (!strcmp(key, "DRIVE")) {
+		g.driving = v[0] != 0;
+		if (g.aa)
+			aa_set_driving(g.aa, g.driving);
+	} else if (!strcmp(key, "SPEED")) {
+		g.speed_mms = (int)(v[0] * 2500 / 9);
+		g.car_have |= CAR_SPEED;
+		if (g.aa)
+			aa_set_speed(g.aa, g.speed_mms);
+	} else if (!strcmp(key, "RPM")) {
+		g.rpm = (int)v[0];
+		g.car_have |= CAR_RPM;
+		if (g.aa)
+			aa_set_rpm(g.aa, g.rpm);
+	} else if (!strcmp(key, "LIGHT")) {
+		g.light = v[0] != 0;
+		g.car_have |= CAR_LIGHT;
+		if (g.aa) {
+			aa_set_headlight(g.aa, g.light ? 2 : 1);
+			aa_set_night(g.aa, g.light);
+		}
+	}
+	pthread_mutex_unlock(&g.aa_lock);
+}
+
+static void car_state(struct aa_session *aa)
+{
+	aa_set_night(aa, g.light);
+	aa_set_driving(aa, g.driving);
+	if (g.car_have & CAR_SPEED)
+		aa_set_speed(aa, g.speed_mms);
+	if (g.car_have & CAR_RPM)
+		aa_set_rpm(aa, g.rpm);
+	if (g.car_have & CAR_LIGHT)
+		aa_set_headlight(aa, g.light ? 2 : 1);
+}
+
+static unsigned car_sensors(void)
+{
+	unsigned m = 0;
+
+	if (g.gps_open || g.car_have & CAR_POS)
+		m |= 1u << AA_SENSOR_LOCATION;
+	if (g.car_have & CAR_SPEED)
+		m |= 1u << AA_SENSOR_SPEED;
+	if (g.car_have & CAR_RPM)
+		m |= 1u << AA_SENSOR_RPM;
+	if (g.car_have & CAR_LIGHT)
+		m |= 1u << AA_SENSOR_LIGHT;
+	return m;
+}
+
 static void hmi_key(char type, int code, int a, int b)
 {
 	pthread_mutex_lock(&g.aa_lock);
@@ -407,6 +570,8 @@ static void *hmi_thread(void *arg)
 				if (*e)
 					y = strtol(e, &e, 10);
 				hmi_key(line[2], code, x, y);
+			} else {
+				car_line(line);
 			}
 		}
 		logmsg("HMI disconnected");
@@ -433,7 +598,11 @@ static void run_session(void)
 	io.entropy = entropy;
 
 	pthread_mutex_lock(&g.aa_lock);
+	cfg.sensors = car_sensors();
+	logmsg("sensors 0x%x", cfg.sensors);
 	g.aa = aa_new(&cfg, &io, aa_hu_cert, aa_hu_key);
+	if (g.aa)
+		car_state(g.aa);
 	if (!g.aa || aa_start(g.aa) < 0) {
 		logmsg("session init failed");
 		pthread_mutex_unlock(&g.aa_lock);
@@ -492,6 +661,7 @@ int main(int argc, char **argv)
 
 	g.graph_type = "nv_trackplayer";
 	g.url = "http://127.0.0.1:37002/aa.264";
+	g.gps_dev = "/dev/flexgps";
 	g.graph_fd = -1;
 	g.dump_fd = -1;
 	g.hmi_fd = -1;
@@ -513,6 +683,10 @@ int main(int argc, char **argv)
 			g.tcp = argv[++i];
 		else if (!strcmp(argv[i], "-v"))
 			g.autoshow = 1;
+		else if (!strcmp(argv[i], "-g") && i + 1 < argc)
+			g.gps_dev = argv[++i];
+		else if (!strcmp(argv[i], "-G"))
+			g.gps_dev = NULL;
 	}
 
 	signal(SIGPIPE, SIG_IGN);
@@ -528,6 +702,8 @@ int main(int argc, char **argv)
 	       g.graph_type ? g.graph_type : "-", g.url);
 	pthread_create(&t, NULL, http_server, NULL);
 	pthread_create(&t, NULL, hmi_thread, NULL);
+	if (g.gps_dev)
+		pthread_create(&t, NULL, gps_thread, NULL);
 	if (!g.tcp && usb_start() < 0)
 		return 1;
 

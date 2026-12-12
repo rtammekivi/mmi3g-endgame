@@ -4,6 +4,7 @@
 
 package de.audi.tghu.navi.app.dsi;
 
+import de.audi.tghu.fwhmi.AndroidAutoLink;
 import de.audi.atip.timer.Timer;
 import de.audi.atip.interapp.icon.RenderingInfoProvider;
 import org.dsi.ifc.navigation.RgRouteCostChangeInformation;
@@ -1419,6 +1420,7 @@ public class NavigationDSIListener implements DSINavigationListener, NonDSIFunct
     public void updateSoPosPosition(final PosPosition posPosition, final int n) {
         Navigation.getDSILogChannel().log(10000000, 262855);
         if (n == 1) {
+            AndroidAutoLink.position(posPosition.latitude, posPosition.longitude);
             final CommandList peekActiveCommandList = this.queue.peekActiveCommandList();
             if (peekActiveCommandList != null) {
                 synchronized (peekActiveCommandList) {

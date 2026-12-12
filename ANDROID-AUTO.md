@@ -23,13 +23,13 @@ image; push them with `mmi push` and start them with `mmi run`.
 `aad` options: `-c <host:port>` (TCP to a head unit server instead of USB accessory mode; reconnects every 5 s),
 `-t <graph type>` (default `nv_trackplayer`), `-T` (no graph), `-u <url>`, `-d <dump.264>`, `-s <seconds>`,
 `-l <level>` (lower the SPS `level_idc`, e.g. `30`, if the decoder refuses 3.1), `-v` (switch to Android Auto as soon
-as the session starts). It serves the video on `http://127.0.0.1:37002/aa.264`
+as the session starts), `-g <device>` (GPS records, default `/dev/flexgps`), `-G` (no GPS device). It serves the video on `http://127.0.0.1:37002/aa.264`
 and starts an io-media graph on it at `video_start`.
 
 Keys: `KeyEventDistributor` asks `AndroidAutoLink` after its key logger and returns when Android Auto takes the key,
 so the stock HMI never sees it. `aad` connects to `127.0.0.1:37001`, sends `SESSION 1`/`SESSION 0` around a phone
 session and `CTX 6`/`RESTORE` to show and hide Android Auto (display context 6, displayable 25 only); the HMI sends
-`K P|R <code>`, `K T <code> <direction> <clicks>` and `K M <code>`.
+`K P|R <code>`, `K T <code> <direction> <clicks>` and `K M <code>`, plus the car data lines in "Car data".
 
 | Key | During a session, Android Auto shown | During a session, stock shown | No session |
 |---|---|---|---|
@@ -103,7 +103,8 @@ latency) works at all; then route 2. The protocol core is shared by both.
 1. `iomplay` on the car with test clips (800x480 Baseline level 3.0 and 3.1, `.264`/`.ts`/`.mp4`): does io-media decode
    them and does anything appear on screen (layermanager, contexts 5/6).
 2. Route 1 on the car (needs the flash with adblink `-f` and the HMI), then route 2.
-3. Audio (media, guidance, mic), sensors beyond driving status and night, the joystick as D-pad.
+3. Audio (media, guidance, mic), the joystick as D-pad.
+4. Car data on the car: the checks listed under "Car data".
 
 ## Firmware facts
 
@@ -217,13 +218,73 @@ Paths are relative to the 3G High K0257 images under `firmware/3gh-k0257/`.
   prompt (audiomanagement DSI) so the amplifier ducks music; voice input → `pcmC1D0c`. Open: concurrent opens next to
   SSSProcess, and which audio source must be active for `ent3` to reach the speakers.
 
-## Car data (Java side)
+## Car data
 
-- Driving state: `de.audi.atip.sysapp.SpeedThresholdListener` (`exceedsUpperThreshold`/`belowLowerThreshold`), registered via
-  `systemApp.registerCallback(listener, 0)`; `media/app/MediaSpeedListener` uses it for the TV/DVD speed lock. That lock is
-  Java-only, so our screen isn't affected, and we can forward the same state to Android Auto as driving status.
-- Position: `DSINavigationListener.updateSoPosPosition(PosPosition{longitude, latitude, heading, speed, reliability})`.
-- Day/night: `DSIMapViewerListener.updateDayNightView(boolean)` (used by `navi/app/map`).
+None of this has run on the car. `aa_loop` checks the sensor encoding and the `/dev/flexgps` record parser;
+`aa-host -g <lat>,<lon>` sends a fake car (location driving north, speed, RPM, headlights; keys `d` driving status,
+`l` headlights, `+`/`-` speed) to a phone.
+
+### GPS: `vdev-flexgps`
+
+- `/usr/bin/vdev-flexgps -vv -c/dev/ser2 -d/hbsystem/multicore/navi/g`: `-c` is the receiver's serial port, `-d` the
+  debug output. The receiver is an Atmel ANTARIS 4 (ATR0621, u-blox protocol) on `/dev/ser2`; the driver detects it,
+  sends it a configuration from its built-in NavLibs (or a config file) and resets it when cyclic telegrams stop.
+- It registers `/dev/flexgps` (and `/dev/flexgps_update` for receiver firmware updates) and allows **one** open at a
+  time: a second `open` fails with `EAGAIN`. Its only client in the firmware is `ndr` (dead reckoning, started as
+  `/usr/bin/ndr -hfs=/etc/hfs.cfg -rev=wheel ...`, which also reads wheel data from `/dev/ipc/ioc/ch5` and serves the
+  navigation on `/dev/ndr`). While `ndr` runs, `aad` cannot read the GPS.
+- Each blocking `read` returns one telegram from the driver's receive queue (at most 4096 bytes):
+
+  | Offset | Size | Contents |
+  |---|---|---|
+  | 0 | 4 | payload length `n` (little endian) |
+  | 4 | 2 | type: 0 normalised (unused), 1 NMEA sentence, 2 UBX |
+  | 6 | 2 | 0 |
+  | 8 | 4 | 0 |
+  | 12 | 4 | receive timestamp |
+  | 16 | `n` | payload |
+
+  A UBX payload is the NavLibs telegram: 2 bytes, class, id, 16-bit length, 2 bytes, then the UBX message body.
+  NMEA records carry the sentence text and only occur while the driver detects the receiver (or with `-n`).
+- `ndr`'s NavLibs decode NAV-POSLLH, NAV-SOL, NAV-VELNED, NAV-TIMEUTC, NAV-SVINFO and NAV-DOP (and GPRMC/GPGGA).
+  `aad` (`src/aad/gps.c`) uses NAV-SOL (fix valid: 2D/3D/GPS+DR with `gpsFixOK`), NAV-VELNED (ground speed, heading),
+  NAV-TIMEUTC (time) and sends a location on each NAV-POSLLH (latitude, longitude, `hMSL`, `hAcc`).
+- `aad` opens the device at start and every 10 s after a failure. On a stock unit `ndr` holds it, so the location
+  comes from the HMI instead (below). Once the navigation is removed, `ndr` can go too and `aad` reads the receiver
+  directly. If `aad` gets the device first, `ndr` (and with it the stock navigation's position) gets `EAGAIN`.
+
+### Sensors
+
+`AndroidAutoLink` forwards car data to `aad` on the control socket; `aad` keeps the last values and hands them to each
+new session. Service discovery advertises driving status and night always, and location, speed, RPM and lights once
+`aad` has a source for them (the GPS device opened or a line received).
+
+| Android Auto sensor | Source | Line |
+|---|---|---|
+| 1 location | `/dev/flexgps` (above); else `DSINavigationListener.updateSoPosPosition` (needs the navigation running) | `POS <lat> <lon>` |
+| 3 speed | `DSICarServiceListener.updateVelocity` in `SysApp` | `SPEED <n>` |
+| 4 RPM | `DSICarServiceListener.updateRevolution` in `SysApp` | `RPM <n>` |
+| 10 night | headlights on, the same rule as the stock map's automatic day/night (`switchMapAccordingToExternLight`) | `LIGHT 0\|1` |
+| 13 driving status | `SysApp.updateTVVelocityThreshold`: the speed threshold of the stock TV/DVD lock; above it, all restrictions (31) | `DRIVE 0\|1` |
+| 17 light | `DSICarServiceListener.updateExternLightActive` (`SysAppActivator` now subscribes CarService attribute 18): headlight 2 on, 1 off | `LIGHT 0\|1` |
+
+- `PosPosition` coordinates are in 2^32 units per 360° (`Util.wgs84ToDegree`); `aad` converts them to degrees × 10^7.
+  Its `heading` (256 steps, apparently counter-clockwise; `Util.computeAbsoluteDirection`) and `speed` (unit unknown)
+  are not forwarded: the location from the HMI carries no speed or bearing.
+- Velocity is taken as km/h (`aad` sends `n` × 1000 / 3.6 mm/s); `MMI3GApplication`'s CarService logs it as a plain
+  `velocity = %d`, the unit is not confirmed.
+
+Not available on the 3G High HMI side, so not sent: parking brake, gear (the CarService log line has a
+`DirectionFlag` that DSI does not pass on), fuel level and range (only `updateFuelWarning`, a low-fuel flag), outside
+temperature, odometer, doors (CarComfort has only door-locking settings), indicators and hazard lights, HVAC.
+`DSICarComfort` has tyre pressures and temperatures (RDK), but aasdk has no proto for sensor 18 (tyre). GPS
+satellites (sensor 21) and compass (2) are left out: aasdk has no event field for 21, and the location carries the
+bearing.
+
+On the car, check: `/tmp/aad.log` shows `sensors 0x...` per session and, with `ndr` stopped, `gps: fix ...` lines;
+Android Auto's Maps follows the car position (stand still with the phone's own GPS off); whether `SPEED` matches the
+GPS speed (unit); `DRIVE` toggles at the video lock speed; night follows the headlights.
+
 - `MMI3GApplication` "video watchdog" (`CVideoWatchdogWorker`, `DEVCTL_VWD_*`) monitors that video frames keep updating, per source/sink
   (rear-camera safety). It is not a speed lock.
 

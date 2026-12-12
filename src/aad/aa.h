@@ -43,6 +43,33 @@ enum {
 	AA_FEAT_MIC = 1 << 4,
 };
 
+enum aa_sensor {
+	AA_SENSOR_LOCATION = 1,
+	AA_SENSOR_SPEED = 3,
+	AA_SENSOR_RPM = 4,
+	AA_SENSOR_NIGHT = 10,
+	AA_SENSOR_DRIVING_STATUS = 13,
+	AA_SENSOR_LIGHT = 17,
+};
+
+enum {
+	AA_LOC_ACCURACY = 1 << 0,
+	AA_LOC_ALTITUDE = 1 << 1,
+	AA_LOC_SPEED = 1 << 2,
+	AA_LOC_BEARING = 1 << 3,
+};
+
+struct aa_location {
+	uint64_t time_ms;
+	int32_t lat_e7;
+	int32_t lon_e7;
+	uint32_t accuracy_mm;
+	int32_t altitude_cm;
+	int32_t speed_mms;
+	int32_t bearing_e6;
+	int has;
+};
+
 struct aa_config {
 	const char *name;
 	const char *model;
@@ -54,6 +81,7 @@ struct aa_config {
 	int touch_w;
 	int touch_h;
 	int left_hand_drive;
+	unsigned sensors;
 };
 
 struct aa_io {
@@ -80,6 +108,10 @@ int aa_send_key(struct aa_session *s, int code, int pressed);
 int aa_send_rotary(struct aa_session *s, int delta);
 int aa_set_night(struct aa_session *s, int night);
 int aa_set_driving(struct aa_session *s, int restricted);
+int aa_set_location(struct aa_session *s, const struct aa_location *loc);
+int aa_set_speed(struct aa_session *s, int speed_mms);
+int aa_set_rpm(struct aa_session *s, int rpm);
+int aa_set_headlight(struct aa_session *s, int state);
 int aa_video_focus(struct aa_session *s, int focused);
 
 #endif

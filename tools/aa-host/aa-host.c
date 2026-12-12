@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <libusb.h>
+#include <math.h>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
@@ -32,6 +33,10 @@ struct host {
 	struct termios tty_saved;
 	unsigned long video_bytes;
 	int sock;
+	int fake;
+	double lat, lon;
+	int kmh, driving, lights;
+	uint64_t fake_us;
 };
 
 static const char *aoa_strings[] = {
@@ -291,6 +296,33 @@ static void press(struct aa_session *aa, int code)
 	aa_send_key(aa, code, 0);
 }
 
+static void fake_car(struct host *h)
+{
+	struct aa_location loc;
+	struct timespec ts;
+	uint64_t now = now_us(NULL);
+	double m;
+
+	if (!h->fake || now - h->fake_us < 1000000)
+		return;
+	m = h->fake_us ? h->kmh / 3.6 * (now - h->fake_us) / 1e6 : 0;
+	h->fake_us = now;
+	h->lat += m / 111320.0;
+	clock_gettime(CLOCK_REALTIME, &ts);
+	memset(&loc, 0, sizeof(loc));
+	loc.time_ms = (uint64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+	loc.lat_e7 = (int32_t)lround(h->lat * 1e7);
+	loc.lon_e7 = (int32_t)lround(h->lon * 1e7);
+	loc.accuracy_mm = 5000;
+	loc.altitude_cm = 3000;
+	loc.speed_mms = h->kmh * 2500 / 9;
+	loc.bearing_e6 = 0;
+	loc.has = AA_LOC_ACCURACY | AA_LOC_ALTITUDE | AA_LOC_SPEED | AA_LOC_BEARING;
+	aa_set_location(h->aa, &loc);
+	aa_set_speed(h->aa, loc.speed_mms);
+	aa_set_rpm(h->aa, h->kmh ? 800 + h->kmh * 25 : 750);
+}
+
 static int keys(struct host *h, int *night)
 {
 	unsigned char b[8];
@@ -317,6 +349,10 @@ static int keys(struct host *h, int *night)
 	case 'p': press(h->aa, AA_KEY_TOGGLE_PLAY); break;
 	case 'm': press(h->aa, AA_KEY_MIC); break;
 	case 'n': *night = !*night; aa_set_night(h->aa, *night); break;
+	case 'd': h->driving = !h->driving; aa_set_driving(h->aa, h->driving); break;
+	case 'l': h->lights = !h->lights; aa_set_headlight(h->aa, h->lights ? 2 : 1); break;
+	case '+': h->kmh += 10; break;
+	case '-': h->kmh = h->kmh > 10 ? h->kmh - 10 : 0; break;
 	case 'q': case 3: return 1;
 	}
 	return 0;
@@ -324,12 +360,14 @@ static int keys(struct host *h, int *night)
 
 static void usage(void)
 {
-	fprintf(stderr, "usage: aa-host [-c host:port] [-o video.h264|-] [-a] [-t]\n"
+	fprintf(stderr, "usage: aa-host [-c host:port] [-o video.h264|-] [-a] [-t] [-g lat,lon]\n"
 			"  -c  connect to a head unit server (adb forward tcp:5277 tcp:5277) instead of USB\n"
 			"  -o  write H.264 (Annex B) here, '-' for stdout (pipe into ffplay -f h264 -)\n"
 			"  -a  write PCM to media.pcm/speech.pcm/system.pcm\n"
 			"  -t  advertise an 800x480 touch screen\n"
-			"keys: left/right = knob, up/down, enter, b = back, h = home, p = play, m = mic, n = night, q = quit\n");
+			"  -g  fake car: location (driving north from lat,lon), speed, rpm, headlights\n"
+			"keys: left/right = knob, up/down, enter, b = back, h = home, p = play, m = mic, n = night,\n"
+			"      d = driving status, l = headlights, +/- = speed, q = quit\n");
 	exit(2);
 }
 
@@ -358,6 +396,12 @@ int main(int argc, char **argv)
 			tcp = argv[++i];
 		} else if (!strcmp(argv[i], "-t")) {
 			cfg.features |= AA_FEAT_TOUCH;
+		} else if (!strcmp(argv[i], "-g") && i + 1 < argc &&
+			   sscanf(argv[i + 1], "%lf,%lf", &h.lat, &h.lon) == 2) {
+			i++;
+			h.fake = 1;
+			cfg.sensors = 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_SPEED | 1u << AA_SENSOR_RPM |
+				      1u << AA_SENSOR_LIGHT;
 		} else {
 			usage();
 		}
@@ -376,7 +420,11 @@ int main(int argc, char **argv)
 	io.now_us = now_us;
 	io.entropy = entropy;
 	h.aa = aa_new(&cfg, &io, aa_hu_cert, aa_hu_key);
-	if (!h.aa || aa_start(h.aa) < 0)
+	if (!h.aa)
+		return 1;
+	if (h.fake)
+		aa_set_headlight(h.aa, 1);
+	if (aa_start(h.aa) < 0)
 		return 1;
 
 	tty_raw(&h);
@@ -390,6 +438,7 @@ int main(int argc, char **argv)
 			fprintf(stderr, "protocol error\r\n");
 			break;
 		}
+		fake_car(&h);
 		if (aa_tick(h.aa) < 0 || keys(&h, &night))
 			break;
 	}
