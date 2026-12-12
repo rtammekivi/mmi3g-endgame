@@ -21,6 +21,9 @@ public:
     virtual void threadExit(int timeout) __asm__("FUN_08061694");
     virtual CThread *thread() __asm__("FUN_080613c8");
 
+    int startTimer(int *handle, int ms) __asm__("FUN_08061950");
+    int openDevice(int unused, int flags) __asm__("FUN_080619a0");
+
     CThread mThread;
     int mFd;
     char mBuf[2048];
