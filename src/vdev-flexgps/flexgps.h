@@ -1,0 +1,130 @@
+#include <pthread.h>
+
+enum {
+    GPS_ANTSTATUS_INIT,
+    GPS_ANTSTATUS_DONTKNOW,
+    GPS_ANTSTATUS_OK,
+    GPS_ANTSTATUS_SHORT,
+    GPS_ANTSTATUS_OPEN
+};
+
+struct FlexGPS_HwStatus {
+    int w[18];
+};
+
+struct FlexGPS_RxElem {
+    unsigned int ts;
+    char pad4[0x14 - 4];
+    int len;
+    short type;
+    short x1a;
+    int x1c;
+    unsigned int ts2;
+    char data[1];
+};
+
+struct FlexGPS_Config {
+    char name[0x20];
+    unsigned short x20;
+    unsigned short x22;
+    unsigned short x24;
+    unsigned short x26;
+    unsigned short x28;
+    unsigned short x2a;
+};
+
+struct FlexGPS_UpdateInfo {
+    const void *pLoader;
+    int loaderLen;
+    const void *pFirmware;
+    int firmwareLen;
+};
+
+struct FlexGPS {
+    int mode;
+    int model;
+    int drvState;
+    char padc[0x10 - 0xc];
+    int sioFd;
+    char pad14[0x30 - 0x14];
+    struct FlexGPS_QElem *rxQueue;
+    unsigned int noRxElemCnt;
+    int nmeaCnt;
+    int ubxCnt;
+    char pad40[4];
+    int sioCnt;
+    int sioSinceTel;
+    int sioNotInTel;
+    int decoderCnt;
+    int txCnt;
+    int unknownNmeaCnt;
+    char pad5c[0x64 - 0x5c];
+    int extraUbxCnt;
+    char pad68[0x70 - 0x68];
+    int deintTooFew;
+    int deintTooMany;
+    char pad78[0x80 - 0x78];
+    int coreVersion;
+    unsigned long cfgVersion;
+    char cfgName[32];
+    char padA8[0x10c - 0xa8];
+    struct FlexGPS_HwStatus hw;
+    int verX18;
+    int verX1c;
+    int verX20;
+    char pad160[0x164 - 0x160];
+    int verValid;
+    char pad168[0x170 - 0x168];
+    int verMinor;
+    int verMajor;
+    int updMode;
+    char pad17c[0x184 - 0x17c];
+    struct FlexGPS_UpdateInfo update;
+    int updBaudrate;
+    unsigned int antState;
+    char pad19c[0x1a4 - 0x19c];
+    int hwStatusValid;
+    char pad1a8[0x1bc - 0x1a8];
+    int cfgUserVersion;
+    int cfgUser;
+};
+
+extern struct FlexGPS g_FlexGPS __asm__("d_08092a90");
+extern pthread_mutex_t FlexGPS_VersionMutex __asm__("d_0808d6dc");
+extern int DbgFd __asm__("d_08092c7c");
+extern int DbgLvlInfo __asm__("d_08092a7c");
+
+extern int FlexGPS_TxCaller __asm__("d_0808e4ac");
+extern int FlexGPS_RxDumpFd __asm__("d_08092a80");
+extern int FlexGPS_RxSioCnt __asm__("d_08092c64");
+
+int DbgLvlOut(int fd, int lvl, const char *fmt, ...);
+struct FlexGPS_RxElem *FlexGPS_TelegrammQueueElement_getLeer(int len) __asm__("FUN_08049600");
+int FlexGPS_NMEA_HandleTelegramm(unsigned int ts, const char *msg, int len) __asm__("FUN_080417a0");
+int FlexGPS_SendUbx(int cls, int id, const void *data, int len) __asm__("FUN_08049340");
+void FlexGPS_HexDump(int fd, unsigned int len, int off, const char *title, int out) __asm__("FUN_0804a1e0");
+
+int FlexGPS_NMEA_HandleTXT(void *ctx, const char *msg, int len) __asm__("FUN_080407e0");
+
+struct FlexGPS_StoerGen {
+    int cmd;
+    long cnt;
+    unsigned long val;
+};
+
+extern struct FlexGPS_StoerGen FlexGPS_StoerGenCmd __asm__("d_08092c68");
+int FlexGPS_ChangeGPS_SIO_Timing(int fd, int fast);
+short FlexGPS_getCoreVersion(void);
+int GpsGetUbxConfigVersion(short ver) __asm__("FUN_08054dc0");
+int GpsGetUbxConfig(int cfg, struct FlexGPS_Config *out) __asm__("FUN_08054f00");
+
+struct FlexGPS_QElem {
+    char *buf;
+    unsigned long flags;
+    struct FlexGPS_QElem *next;
+    unsigned long telNr;
+    unsigned long bufSize;
+    unsigned int len;
+    char pad18[0x24 - 0x18];
+    char data[1];
+};

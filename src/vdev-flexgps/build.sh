@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/../.." && pwd)
+original=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/bin/vdev-flexgps
+src=$root/src/vdev-flexgps
+out=${1:?usage: build.sh <outdir>}
+gen=$out/gen
+image=$out/image
+link=$root/layout/vdev-flexgps.link
+cobjects=$root/layout/vdev-flexgps.cobjects
+bu=$BINUTILS_2_16_1
+as=("$bu/gas/as-new" -little)
+ld=$BINUTILS_2_17/ld/ld-new
+gcc=$GCC_3_4_4_SJLJ/gcc
+inc=$QNX_INCLUDE
+qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
+cflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer -nostdinc -I"$inc" "${qnxdefs[@]}")
+cxxflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer -nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp"
+          -I"$inc" "${qnxdefs[@]}")
+
+rm -rf "$out"
+mkdir -p "$out/units" "$out/c" "$out/objs"
+cd "$out"
+
+: > cplace.txt
+: > members.txt
+: > cobjects.txt
+: > placement.txt
+: > extern.txt
+while read -r addr file rest; do
+    case $addr in ''|'#'*) continue ;; esac
+    name=c_$addr
+    sections=
+    flags=()
+    for f in $rest; do
+        case $f in
+            .*=*) sections+=" $f" ;;
+            *) flags+=("$f") ;;
+        esac
+    done
+    case $file in
+        *.c) langflags=("${cflags[@]}") ;;
+        *) langflags=("${cxxflags[@]}") ;;
+    esac
+    "$gcc/xgcc" -B"$gcc/" "${langflags[@]}" -I"$src" "${flags[@]}" -S -o "c/$name.s" "$root/$file"
+    keep=$(printf '%s\n' $sections | sed -n 's/^\.gnu\.linkonce\.[a-z]*\.\([^=]*\)=.*/\1/p' | paste -sd,)
+    python3 -I "$root/tools/drop_linkonce.py" "c/$name.s" "$keep"
+    "${as[@]}" --isa=sh4a --no-pad-data-sections -o "c/$name.o" "c/$name.s"
+    sh4-unknown-linux-gnu-objcopy -R .comment "c/$name.o"
+    echo "$name c/$name.o $addr$sections" >> cplace.txt
+done < <(cat "$cobjects" 2>/dev/null || true)
+if [ -s cplace.txt ]; then
+    python3 -I "$root/tools/cplace.py" "$link" cplace.txt c
+    awk '{print "c/" $1 ".place"}' cplace.txt | xargs cat > places.txt
+    awk 'NR==FNR {text[$1]=$3; next} $1=="object" && !/ \.text / {$0=$0 " .text " text[$2] " " text[$2]}
+         $1=="object"' cplace.txt places.txt >> cobjects.txt
+    awk '$1=="place" {print $2, $3, $4}' places.txt >> placement.txt
+    awk '$1=="extern" {print $2, $3}' places.txt >> extern.txt
+    awk '{print $1, $2}' cplace.txt >> members.txt
+    awk -v out="$out" '{print out "/" $2}' cplace.txt | xargs ln -sf -t objs
+fi
+order=$(python3 -I "$root/tools/link_order.py" "$link" cobjects.txt members.txt link.txt)
+"$root/tools/fwasm.sh" "$original" vdev-flexgps link.txt "$out"
+shopt -s nullglob
+objs=(c/*.o)
+: > defined.txt
+: > undefined.txt
+if [ ${#objs[@]} -gt 0 ]; then
+    python3 -I "$root/tools/pss_alias.py" placement.txt extern.txt "${objs[@]}" | while read -r o args; do
+        sh4-unknown-linux-gnu-objcopy $args "$o"
+    done
+    sh4-unknown-linux-gnu-nm --defined-only "${objs[@]}" | awk 'NF==3 {print $3}' | sort -u > defined.txt
+    sh4-unknown-linux-gnu-nm -u "${objs[@]}" | awk 'NF==2 {print $2}' | sort -u > undefined.txt
+fi
+sort -u extern.txt | awk 'NR==FNR {def[$1]=1; next} FILENAME=="undefined.txt" {und[$1]=1; next} ($1 in und) && !($1 in def)' \
+    defined.txt undefined.txt - > need.txt
+python3 -I "$root/tools/cobjsym.py" placement.txt need.txt c
+python3 "$root/tools/linkasm.py" --objects objs --placement placement.txt --need-file need.txt "$image" "$gen" link.txt \
+    units
+for u in units/unit*.s units/align.s; do
+    "${as[@]}" --isa=sh4a --no-pad-sections -o "${u%.s}.o" "$u"
+done
+
+"$ld" -EL -m shlelf_nto -static -e 0x080400c0 -Map vdev-flexgps.map -o vdev-flexgps.ld units/align.o $order
+python3 "$root/tools/qnx_info.py" --paddr 0x0ce23000 --size 0x54000 --fill-bss --load-paddr \
+    --usage "$src/vdev-flexgps.use" vdev-flexgps.ld vdev-flexgps NAME=vdev-flexgps \
+    DATE=2010/07/02_08-41-27_UTC HOST=OEHHOBRUEGGMANN USER=OBrueggmann PLABEL=PL_qnx_vdev-flexgps_10265A \
+    QNX_LABEL=RL_qnx_632_PSP3_09452A QNX_VERSION=632 GCC_VERSION=3.4.4

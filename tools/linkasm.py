@@ -286,8 +286,8 @@ def main():
         elif None in weak:
             out.write("".join("\t.weak %s\n" % n for n in imports.values() if n in weak))
         for name, (a, b) in g.items():
-            flags = {".text": '"ax",@progbits', ".bss": '"aw",@nobits'}.get(name, '"a",@progbits' if name == ".rodata" else '"aw",@progbits')
-            align = next(k for k in ((5, 4, 3, 2, 1, 0) if name == ".text" else (2, 1, 0)) if a % (1 << k) == 0)
+            flags = {".text": '"ax",@progbits', ".init": '"ax",@progbits', ".fini": '"ax",@progbits', ".bss": '"aw",@nobits'}.get(name, '"a",@progbits' if name == ".rodata" else '"aw",@progbits')
+            align = next(k for k in ((5, 4, 3, 2, 1, 0) if name in (".text", ".fini") else (2, 1, 0)) if a % (1 << k) == 0)
             if args.align_units and a % (1 << dict(aligns).get(name, 0)) == 0:
                 align = max(align, dict(aligns).get(name, 0))
             out.write('\n\t.section %s,%s\n\t.p2align %d\n' % (name, flags, align))

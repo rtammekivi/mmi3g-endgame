@@ -1,0 +1,62 @@
+# vdev-flexgps link: output section ranges, then the objects built from source with their section spans.
+section .init 08040074 080400ac
+section .text 080400c0 0807f500
+section .fini 0807f500 0807f538
+section .rodata 0807f538 0808bfc4
+section .gcc_except_table 0808cfc4 0808d0c8
+section .ctors 0808d0c8 0808d0d4
+section .dtors 0808d0d4 0808d0dc
+section .jcr 0808d0dc 0808d0e0
+section .data 0808d0e0 0808e438
+section .got 0808e438 0808e49c
+section .bss 0808e4a0 08092e14
+align .bss 3
+export puts 0806b540 function 0
+export printf 0806b4a0 function 0
+export vprintf 0806b740 function 0
+export vsnprintf 0806b820 function 0
+export write 08064740 function 0
+export vsyslog 0806f8c0 function 0
+export strlen 0806d820 function 0
+export __get_errno_ptr 0806dd40 function 0
+export pthread_mutex_lock 08064d20 function 0
+export pthread_mutex_unlock 08064de0 function 0
+export memcpy 0806d210 function 0
+export memcmp 0806d120 function 0
+export strerror 0806b700 function 0
+export nanosleep 080649c0 function 0
+export __movstr_i4_even 08062d08 function 0
+export pthread_attr_init 08064a20 function 0
+export pthread_attr_setdetachstate 08064ac0 function 0
+export pthread_create 08064b40 function 0
+export strncpy 0806d8e0 function 0
+export slogi 0806aa00 function 0
+export slogb 0806a9c0 function 0
+export vslogf 0806ab00 function 0
+export perror 0806b400 function 0
+export malloc 080651c0 function 0
+export free 080651a0 function 0
+export strcpy 0806d7c0 function 0
+export getpid 080643c0 function 0
+export exit 08065fc0 function 0
+export __progname 08092dac object 4
+export devctl 08069100 function 0
+export tcgetattr 08064680 function 0
+export tcsetattr 080646c0 function 0
+export cfgetispeed 08064280 function 0
+export cfgetospeed 080642a0 function 0
+export cfsetispeed 080642c0 function 0
+export cfsetospeed 08064300 function 0
+export iofunc_open_default 080685a0 function 0
+export iofunc_close_ocb_default 08068400 function 0
+export calloc 08065180 function 0
+export __udivdi3_i4 08062e00 function 0
+export ClockTime 08068c30 function 0
+export _syspage_ptr 08092d9c object 4
+export open 08064540 function 0
+export _Stderr 0808de5c object 0
+export iofunc_write_verify 08068a40 function 0
+export resmgr_msgread 0806a740 function 0
+export ioctl 0806e240 function 0
+export ntohl 08065100 function 0
+export close 08064320 function 0
