@@ -74,6 +74,7 @@ if [ ${#objs[@]} -gt 0 ]; then
 fi
 sort -u extern.txt | awk 'NR==FNR {def[$1]=1; next} FILENAME=="undefined.txt" {und[$1]=1; next} ($1 in und) && !($1 in def)' \
     defined.txt undefined.txt - > need.txt
+python3 -I "$root/tools/cobjsym.py" placement.txt need.txt c
 python3 "$root/tools/linkasm.py" --objects objs --placement placement.txt --need-file need.txt "$image" "$gen" link.txt \
     units
 for u in units/unit*.s units/align.s; do

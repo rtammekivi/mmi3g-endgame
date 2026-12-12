@@ -2295,7 +2295,9 @@ units with `units/align.o` first (an `align .bss 3` empty section linked last wo
 objects call by name get `export <name> <address> function 0` lines. `qnx_info.py --load-paddr --fill-bss --size`
 gives the ifs-root form; its `--usage` takes the usage text as a `#ifdef __USAGE` file (alignment 1, as these
 `QNX_usage` sections have). C objects that cut one original unit into functions need `--no-pad-data-sections`: the
-unit's literals continue at 2-aligned addresses after a function's strings.
+unit's literals continue at 2-aligned addresses after a function's strings. A literal one C object emitted and another reaches as `s_<address>` (an
+inlined copy of a function in the first object) is not in a unit: `tools/cobjsym.py placement.txt need.txt c`
+defines such names in the owning object and drops them from `need.txt`.
 
 A small non-PIC stripped executable, whose library imports all show in `.dynsym` as PLT addresses, can go to
 source one unit at a time with raw bytes instead of fwasm (showScreen, `tools/unitasm.py` and
