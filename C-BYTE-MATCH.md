@@ -3425,6 +3425,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Two zero registers for two adjacent words**: `mov #0,r1; mov.l r1,@(8,r14); ...; mov #0,r2; mov.l r2,@(12,r14)`
   next to other zero stores sharing one register is a `long long` field set to 0; a cast `*(long long *)&s.a = 0`
   splits the same but schedules the second store differently (`FolderKey` in `setActive`).
+- **`mov.w K,r0; mov.l @(r0,rN)` for a field past 60**: the firmware reads it through an inline accessor that
+  returns a reference (`const int &intValue() const { return m_intValue; }`) or through a local pointer copy
+  (`T *p = m_p; p->x`); a direct `m_p->x` comes out as reload's `add #124,rN; mov.l @(40,rN)`. A `long long` read
+  through an accessor gives `mov.w K,r1; add rN,r1; mov.l @r1; mov.l @(4,r1)`. Values passed by `const int &` from such
+  a field go through `int v = p->field();` copies (`CPSoundSettingsHandler` ranges, `setMutePin`).
+- **Two separate zero registers among stack arguments** (`mov #0,r1; mov.l r1,@r15; mov #0,r2; mov.l r2,@(4,r15)`)
+  are one `long long` parameter (`FUN_09027a18`).
+- **One load stored to two places** (`mov.l @r12,r1; mov.l r1,@(0,r2); mov.l r1,@(4,r14)`) is a chained assignment
+  `info.sink = m_state = sink;`; two statements reload the reference after the first store.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

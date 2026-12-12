@@ -1547,4 +1547,13 @@ Parked:
 - The folder controller's `setActive` (0x87c0a64) registers its listeners and takes the `"mme"` DMS facade at +0x408.
 - Parked: the folder controller constructor `087c1210` (not tried: about 300 instructions, four bases, about 20
   member constructors, member addresses cached in frame slots and shared zero registers).
+- `CPSoundSettingsHandler` (`audio/CPSoundSettingsHandler.cc`, 0x87ef338-0x87f14d8) is a member of
+  `CAudioManagementPresCtrl` at +0x41c, built by its constructor 0x87ea64c with the full object as `m_owner` (+60);
+  the owner's `CSPHSoundStub` base sits at +0xe0. Bases: the audio-management client (0x8391a80, its message handler
+  is 0x87efe88), the sound-settings client (0x83967d0, dispatcher 0x87f0f9c) and the persistence client (0x871a370,
+  0x87f11f4); members at +48/+52/+56 are the three brokers, then `m_owner` and `m_state`.
+- Parked: `087efefc` (`responseLowerInfo`, 9 halfwords: the `lower` reference and `&info.value` take r11/r10 the
+  other way round; a pointer, a `const` reference, accessors, `goto`, reordered statements and an inlined `type`
+  tried), `087f11f4` (persistence handler: matches up to the frame, where the firmware gives each case's
+  `CHBTrace` its own slot and ours shares one; cases written out and as inline helpers tried).
 
