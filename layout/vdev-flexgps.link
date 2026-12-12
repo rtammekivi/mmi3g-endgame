@@ -156,3 +156,5 @@ export _ZSt9_New_hand 0808e6d8 object 0
 export _ZSt14_Raise_handler 0808e6dc object 0
 export _ZTVN10__cxxabiv117__class_type_infoE 0808db7c object 0
 export _ZTVN10__cxxabiv120__si_class_type_infoE 0808dbb4 object 0
+export pthread_getspecific 08064be0 function 0
+export pthread_setspecific 08064f80 function 0

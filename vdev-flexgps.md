@@ -16,6 +16,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 | QNX Dinkumware libcpp, no-exceptions build (`delop`, `newop`, `throw`, `gccex`) | `0x0804e360`-`0x0804e720` | `src/libcpp` with `$GCC_3_3_QNX` `-fno-exceptions -D_NO_EX` (`-libcpp`) |
 | NavLibs Sensors 4.14.0 and Util 1.40.4 (C++), libsupc++ pieces | `0x0804e720`-`0x08062cc0` | asm |
 | libgcc (`__set_fpscr`, `__movstr_i4_*`, ...) | `0x08062cc0`-`0x08062d80` | asm |
+| GCC 3.4.4 `unwind-sjlj.c` (non-PIC) | `0x08062e20`-`0x08063960` | `$GCC_3_4_4_SJLJ` with srv-drvflsh's runtime flags (`-gccrt`) |
 | QNX libc.a members | `0x08062d80`-`0x0807f4a0` | `$OPENQNX` `lib/c` with `$GCC_2_95_3` `-O2 -fno-delayed-branch -msmallpools` (`-libc` in the cobjects list) and kernel-call stubs from `mkkercalls` (`kercall:<name>`), the rest asm |
 
 - Sections (`layout/vdev-flexgps.link`): `.init .text .fini .rodata`, then the data segment

@@ -20,6 +20,9 @@ cxxflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -f
 libcppflags=(-m4 -ml -fno-builtin -fno-delayed-branch -nostdinc -nostdinc++ -isystem "$inc/cpp/c" -isystem "$inc/cpp"
              -idirafter "$inc" -D__QNX__ -D__QNXNTO__ -D__NO_INLINE__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__
              -D__sh__ -D__LITTLEENDIAN__ -O2 -fno-exceptions -D_NO_EX)
+rtflags=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -nostdinc -I"$root/src/srv-drvflsh/runtime"
+         -I"$GCC_3_4_4_SRC/include" -I"$GCC_3_4_4_SRC/gcc" -I"$inc" -I"$GCC_3_4_4_SJLJ/gcc/ginclude" "${qnxdefs[@]}"
+         -fno-unit-at-a-time -DIN_GCC -DIN_LIBGCC2 -DHAVE_GTHR_DEFAULT -w)
 libc=$OPENQNX/trunk/lib/c
 libcflags=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -msmallpools -nostdinc -I"$libc/inc")
 libcinc=(-I"$inc" -I"$OPENQNX/trunk/services/system/public" -I"$OPENQNX/trunk/lib/m/public" -I"$OPENQNX/trunk/lib/m/inc"
@@ -39,22 +42,24 @@ while read -r addr file rest; do
     name=c_$addr
     sections=
     flags=()
-    cc=$gcc
+    kind=
     for f in $rest; do
         case $f in
             .*=*) sections+=" $f" ;;
-            -libc) cc=$GCC_2_95_3/gcc ;;
-            -libcpp) cc=$GCC_3_3_QNX/gcc ;;
+            -libc|-libcpp|-gccrt) kind=$f ;;
             *) flags+=("$f") ;;
         esac
     done
     file=${file//\$OPENQNX/$OPENQNX}
+    file=${file//\$GCC_3_4_4_SRC/$GCC_3_4_4_SRC}
     case $file in /*) path=$file ;; *) path=$root/$file ;; esac
-    case $cc:$file in
-        $gcc:*.c) langflags=("${cflags[@]}" -I"$src") ;;
-        $gcc:*) langflags=("${cxxflags[@]}" -I"$src") ;;
-        $GCC_3_3_QNX/gcc:*) langflags=("${libcppflags[@]}") ;;
-        *) langflags=("${libcflags[@]}" -I"$(dirname "$path")" "${libcinc[@]}") ;;
+    cc=$gcc
+    case $kind:$file in
+        :*.c) langflags=("${cflags[@]}" -I"$src") ;;
+        :*) langflags=("${cxxflags[@]}" -I"$src") ;;
+        -libcpp:*) cc=$GCC_3_3_QNX/gcc langflags=("${libcppflags[@]}") ;;
+        -gccrt:*) langflags=("${rtflags[@]}") ;;
+        -libc:*) cc=$GCC_2_95_3/gcc langflags=("${libcflags[@]}" -I"$(dirname "$path")" "${libcinc[@]}") ;;
     esac
     case $file in
         kercall:*)
