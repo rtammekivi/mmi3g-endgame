@@ -1,0 +1,28 @@
+#ifdef __USAGE
+%C  -  Atmel Gps Driver
+
+Driver for GPS receicer with ANTARIS3 or ANTARIS4 Chipset ATR06xx and receiver with standart NMEA Specification 
+
+Options: 
+	
+      -v      Be verbose (-VV: be more verbose).
+
+      -V      Enable advanced GPS receiver debug features
+
+      -c      Specify the GPS sio devicename (default /dev/ser2)
+	
+      -g      Specify the GPS config file 
+              (e.g. /HBpersistence/navi/gps_config/GPS.cfg)
+
+      -d      Specify the debug channel devicename
+
+      -n      Use driver in standard NMEA mode (no firmware update supported!)
+	
+      -r      Forced GPS start mode 0=Flash start, 1=ROM start 
+              (Flash start is default)
+	
+      example: vdev-flexgps -vv -c/dev/ser2 -d/hbsystem/multicore/navi/g -g/HBpersistence/navi/gps_config/GPS.cfg &
+	
+      example: vdev-flexgps -vv -n -c/dev/gps -d/hbsystem/multicore/navi/g
+
+#endif

@@ -1,0 +1,13 @@
+# vdev-flexgps link: output section ranges, then the objects built from source with their section spans.
+section .init 08040074 080400ac
+section .text 080400c0 0807f500
+section .fini 0807f500 0807f538
+section .rodata 0807f538 0808bfc4
+section .gcc_except_table 0808cfc4 0808d0c8
+section .ctors 0808d0c8 0808d0d4
+section .dtors 0808d0d4 0808d0dc
+section .jcr 0808d0dc 0808d0e0
+section .data 0808d0e0 0808e438
+section .got 0808e438 0808e49c
+section .bss 0808e4a0 08092e14
+align .bss 3
