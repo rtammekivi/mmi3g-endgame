@@ -19,11 +19,11 @@ const char *FlexGPS_AntStateName(unsigned int state)
 
 int FlexGPS_latchAntennaState(unsigned int state)
 {
-    if (g_FlexGPS.ant.state != state) {
+    if (g_FlexGPS.antState != state) {
         DbgLvlOut(DbgFd, DbgLvlInfo + 1, "%s() Antenna state change: '%s' (%d) to '%s' (%d)\n",
-                  "FlexGPS_latchAntennaState", FlexGPS_AntStateName(g_FlexGPS.ant.state), g_FlexGPS.ant.state,
+                  "FlexGPS_latchAntennaState", FlexGPS_AntStateName(g_FlexGPS.antState), g_FlexGPS.antState,
                   FlexGPS_AntStateName(state), state);
-        g_FlexGPS.ant.state = state;
+        g_FlexGPS.antState = state;
     }
-    return g_FlexGPS.ant.state;
+    return g_FlexGPS.antState;
 }

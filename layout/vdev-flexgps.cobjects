@@ -7,11 +7,13 @@
 08041be0 src/vdev-flexgps/FlexGPS_ResetStats.c
 08041c00 src/vdev-flexgps/FlexGPS_ResetAutoDetectionInfo.c .rodata=0807fd4c
 08041c60 src/vdev-flexgps/FlexGPS_CountExtraUbx.c
+08041c80 src/vdev-flexgps/FlexGPS_Tx.c .rodata=0807fd8c
 08041da0 src/vdev-flexgps/FlexGPS_PrintStats.c .rodata=0807fe20
 08041e80 src/vdev-flexgps/FlexGPS_TimestampCallback.c
 08041ea0 src/vdev-flexgps/FlexGPS_Timestamp.c
 080426e0 src/vdev-flexgps/FlexGPS_DatenAusserh_TelegrEmpf.c .rodata=08080458
 08042860 src/vdev-flexgps/FlexGPS_GPS_SendVersionRequest.c .rodata=080804d4
 080428a0 src/vdev-flexgps/FlexGPS_GetUbxConfig.c .rodata=080804f8
+08042cc0 src/vdev-flexgps/FlexGPS_GPS_HWStatusAbfragen.c .rodata=08080664
 080431c0 src/vdev-flexgps/FlexGPS_GPS_TestStoergenRxModifiz.c .rodata=08080b10
 08043300 src/vdev-flexgps/FlexGPS_GPS_Reset.c .rodata=08080bf6

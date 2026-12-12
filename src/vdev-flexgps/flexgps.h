@@ -8,20 +8,8 @@ enum {
     GPS_ANTSTATUS_OPEN
 };
 
-struct FlexGPS_Version {
-    char pad0[0x18];
-    int x18;
-    int x1c;
-    char pad20[0x28 - 0x20];
-    int valid;
-    char pad2c[0x34 - 0x2c];
-    int minor;
-    int major;
-};
-
-struct FlexGPS_Ant {
-    char pad0[0x1c];
-    unsigned int state;
+struct FlexGPS_HwStatus {
+    int w[18];
 };
 
 struct FlexGPS_RxElem {
@@ -56,10 +44,19 @@ struct FlexGPS {
     char pad68[0x70 - 0x68];
     int deintTooFew;
     int deintTooMany;
-    char pad78[0x13c - 0x78];
-    struct FlexGPS_Version ver;
-    char pad178[0x17c - 0x178];
-    struct FlexGPS_Ant ant;
+    char pad78[0x10c - 0x78];
+    struct FlexGPS_HwStatus hw;
+    int verX18;
+    int verX1c;
+    char pad15c[0x164 - 0x15c];
+    int verValid;
+    char pad168[0x170 - 0x168];
+    int verMinor;
+    int verMajor;
+    char pad178[0x198 - 0x178];
+    unsigned int antState;
+    char pad19c[0x1a4 - 0x19c];
+    int hwStatusValid;
 };
 
 extern struct FlexGPS g_FlexGPS __asm__("d_08092a90");

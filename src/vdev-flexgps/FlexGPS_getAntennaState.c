@@ -2,5 +2,5 @@
 
 int FlexGPS_getAntennaState(void)
 {
-    return g_FlexGPS.ant.state;
+    return g_FlexGPS.antState;
 }

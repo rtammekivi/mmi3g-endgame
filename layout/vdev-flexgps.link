@@ -24,3 +24,5 @@ export pthread_mutex_unlock 08064de0 function 0
 export memcpy 0806d210 function 0
 export memcmp 0806d120 function 0
 export strerror 0806b700 function 0
+export nanosleep 080649c0 function 0
+export __movstr_i4_even 08062d08 function 0
