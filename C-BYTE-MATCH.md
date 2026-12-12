@@ -115,6 +115,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **One more jump-table entry than cases**: a `braf` table that covers `case 5` separately from the range check's
   default target means `case 5:` and `default:` are two labels with their own bodies, even when both only do
   `state = 0;` (crossjumping then merges each into a different neighbour).
+- **A field reached through an inline member's `this`**: a store at `@(8,rN)` with `rN = msg+56` where GCC would
+  write `add #64` and `@rN`, or a load `add #108,r1; mov.l @r1,r1` that ours folds into an earlier `this+64` base,
+  is a field of a sub-object set or read through an inline function or a `const T &` (`m->m_data.setK(m_vK)` with
+  `setK(const T &v) { m_fK = v; }`): the sub-object address stays a pseudo of its own (MMI3GApplication stub
+  notification handlers, 18 more matched).
+- **An out-of-line `operator=` through `r0` or another register**: `jsr @r0` with the address loaded early is a
+  callee that returns a value (`T &operator=`), `jsr @r3`/`@r1` a `void` one. Two fields whose copies share one
+  callee need one type: two types with the same `__asm__` label lose the CSE of the function address.
+- **Block copies through helpers**: a call to `memcpy` with a constant length after a store, or to
+  `__movstrSI12_i4`, is a plain assignment of a POD struct (`char m[n]` for `memcpy`, 12 word-aligned bytes for
+  the `movstr` helper); give the helper's address an `asmtree-syms` entry so the check resolves it.
 
 ## 4. Read C idioms directly from SH-4 patterns
 

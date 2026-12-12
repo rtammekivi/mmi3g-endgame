@@ -2219,3 +2219,4 @@ split src/MMI3GApplication/audio/CAudioVectorAt.cc
 split src/MMI3GApplication/audio/CLogicalSourceFactory.cc
 split src/MMI3GApplication/audio/CAudioMixerSetting.cc
 split src/MMI3GApplication/audio/CAudioChannels.cc
+split src/MMI3GApplication/hb/stubNotifyRequestInst.cc

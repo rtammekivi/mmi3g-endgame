@@ -313,10 +313,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
     entry of the `CAudioVector` (+16, `at` 0x837e378) that `CAudioTable::isBlackSource` (+12, 0x837d37c) does not
     reject, e.g. `LC_MUMFP_AMP` (20). `CAudioMixer` (+20, `audio/CAudioMixerSetting.cc`) clamps the value and finds
     the amplifier sink with `CAudioChannels::sinkOf` (0x83856e0, `audio/CAudioChannels.cc`).
-  - Parked: `CSPHSoundStub`'s notification-request handler `091ac5b0` (not tried: 765 halfwords, kind 0x104 drops
-    every attribute registration of a disconnected client, 0x102/0x101 register/unregister one attribute
-    `0xc00000NN` and send its current value through a 20-case tree). It is one of 220 generated stub handlers that call
-    `FUN_0806f5a4`/`FUN_080616a4` (smallest 178 halfwords, `09121a64`), none of them in C yet: match the smallest first.
+  - Parked: `CSPHSoundStub`'s notification-request handler `091ac5b0`, one of the stub notification-request family
+    (see "Stub notification-request handlers"): 8 halfwords, the r8/r9 swap of the N>=32 group.
   - `!updateMixerControl(...)` adds `xor #1`/`extu.b`; the firmware's plain `tst`/`bf` is `if (...) { } else`.
 - `setDeviceIsReadyForPlayback` (0x879910c) declares `const int b`; with a plain `int` sched2 puts the `b` store in
   the trace constructor's delay slot instead of `mov r14,r4`.
@@ -701,6 +699,36 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `0848374c`/`08483864`/`08481558` are r2 struct returns (12-byte struct), not caller-register reads; the `084838a8` PTMF invokers match with the ternary fn expression.
 - Bluetooth `bt/` FSM round: the `0881b060`-family triggers (14), dispatchers `0881b96c`, `089734e0`, `0897553c`, `08979e18`, `transition()` copies and `staticInit` pairs are in C; `08976b64`, the larger `0881cf30`/`0881cc38` families and the `0881a91c`/`0881aa1c` constructors/destructors, the `0897xxxx` per-class bodies and the `08f8` big handlers stay in asm.
 - Bluetooth `bt/` handle/dev-request round (`CBTHandleChain.cc`, `CTelDevEnumParse2.cc`, `CBTDevReq.cc`; generators `tools/genbthandle.py`, `tools/genenumparse.py`): parked `084bd028 084bd12c 084bd3d8 084bd86c` (trace `d_09cde298`, `info` takes the three ref args, save-register assignment differs), the Call_N-check family, `084a1eec 084af7dc 084af904 084afba4 084b0074 084a1430 084bd2b4` and the new-Req Call family (`0849305c 0849314c 08493248 0849333c 08493608 084936e4`).
+
+## Stub notification-request handlers
+
+`tools/genstubnotifyreq.py` emits `hb/stubNotifyRequestInst.cc`: the 219 generated HB stub handlers that call
+`FUN_0806f5a4` (the attribute ids a client registered) and `FUN_080616a4` (client-list remove). Kind 0x104 drops a
+disconnected client (`int ids[N]`, then `last(id)` for each id nobody else listens to), 0x102 unregisters, 0x101
+registers and sends the value: `case -2` the stub's `value()` (vtable slot 3) through `FUN_0806e900`, every other
+`case 0xc00000NN` `if (m_sK == 2) m->m_data.setK(m_vK)`. The generator decodes the case tree by emulating the
+compares, walks each case body for the state, value and message-field offsets, and keeps the matches (140).
+- The stub's value fields mirror the message's data struct at +56 (stub offset = message offset + 52); states are a
+  separate block of ints. The value is set through an inline setter of the data struct (`m->m_data.setK(v)`): the
+  firmware then keeps `msg+56` as a base for offsets past 60 and reloads `this+vo` for each value.
+- Value types: `int`/`short`/`char` copied inline, word-by-word POD structs, `memcpy` (byte-aligned POD) and
+  `__movstrSI12_i4` (12-byte POD) copies, and an out-of-line `operator=`: called through `r0` it returns a
+  reference, through another register it is `void`. Fields sharing one `operator=` share one type, or the
+  firmware's CSE of the function address is lost.
+- `switch` on `unsigned` attribute ids (`cmp/hi` in the tree); the attribute temporaries are `unsigned id = msg.m_attr`.
+- Parked (about 60):
+  - N >= 32 (`ids` past 127 bytes, both 0x104-loop temporaries addressed through `mov.w`), with `091ac5b0`: the
+    client and process temp addresses take r9/r8 where the firmware has r8/r9. Local-alloc's dump shows the
+    client address born before the process ctor call (longer life, lower priority). Binding the process to a
+    `const CHBProcess &` or naming it gives the firmware's registers but puts the process slot first; named or
+    reference-bound clients, inline factories/lookups, a by-value process, default arguments and an inline
+    forwarding ctor do not get both.
+  - N = 2: the `&ids[i]` computation is scheduled before the process ctor call where the firmware has it after
+    (10 halfwords); reference locals, index/pointer loops and `unsigned` ids make no difference.
+  - N = 3: the else branch's `CHBProcess()` temporary lands at +32 where the firmware has +36 (temp slot reuse
+    after the 0x104 block).
+  - Not generated: ten bodies the walker does not parse (other copy shapes), six with another vtable-slot pattern
+    and three without the `mov #N` capacity.
 
 ## Audio, tuner and CSPH/DAB stub generators
 
