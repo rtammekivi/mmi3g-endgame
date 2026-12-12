@@ -16,6 +16,7 @@ usage: mmi shell              interactive shell on the MMI (reconnects; Ctrl-C t
        mmi log                sloginfo, pidin, adblink log, versions into $out/<time>/
        mmi pull <path>...     files from the MMI into $out/
        mmi relay [stop]       share ports 2333/2334 with the laptop over Wi-Fi
+       mmi relay <vpn-ip>     same, and print/remember the phone's VPN address
 EOF
     exit 1
 }
@@ -68,9 +69,16 @@ case ${1:-} in
         nohup socat tcp-listen:2333,fork,reuseaddr "tcp:localhost:$shell_port" > /dev/null 2>&1 &
         nohup socat tcp-listen:2334,fork,reuseaddr "tcp:localhost:$sh_port" > /dev/null 2>&1 &
         echo "relay on 2333 (shell) and 2334 (commands); 'mmi relay stop' ends it"
+        vpn=
+        if [ -n "${2:-}" ]; then
+            vpn=$2
+            echo "$vpn" > "$HOME/.mmi-vpn"
+        elif [ -s "$HOME/.mmi-vpn" ]; then
+            vpn=$(cat "$HOME/.mmi-vpn")
+        fi
         ips=$(ifconfig 2> /dev/null | awk '/^[a-z]/ {i = $1} i ~ /^(wlan|swlan|ap)/ && $1 == "inet" {print $2}')
-        if [ -n "$ips" ]; then
-            for ip in $ips; do
+        if [ -n "$ips$vpn" ]; then
+            for ip in $ips $vpn; do
                 echo "laptop: MMI_HOST=$ip tools/mmi.sh shell"
             done
         else
