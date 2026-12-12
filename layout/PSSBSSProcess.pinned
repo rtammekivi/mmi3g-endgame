@@ -49,3 +49,5 @@
 #: patch FUN_081d945c
 0822ac34 src/PSSBSSProcess/MCtrl_GcfMsgMgr_Event_ServiceConnectCB.c
 #: patch FUN_0822ac34
+08230664 src/PSSBSSProcess/MediaRm_BssAvrcpGetMediaInfo_Call.c
+#: patch FUN_08230664
