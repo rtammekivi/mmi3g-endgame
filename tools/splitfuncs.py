@@ -54,8 +54,13 @@ def main():
             inlit = True
             litlines.append(line)
             continue
+        if lits and re.match(r"^\t\.section\t\.gnu\.linkonce\.[rd]\.", line):
+            inlit = None
+            continue
         if m:
             inlit = False
+        if inlit is None:
+            continue
         if inlit:
             if re.match(r"^__lit_\w+:$", line):
                 litlines.append("\t.global\t" + line[:-1])

@@ -11,7 +11,7 @@ extern CIOSObject errorObject __asm__("d_0809ac10");
 extern CValue emptyValue __asm__("d_0809ac94");
 extern const char iosObjectType[] __asm__("d_0808b114");
 
-CValue &CIOSObject::value()
+CValue &CIOSObject::value(int id)
 {
     return mValue;
 }
@@ -44,9 +44,9 @@ int CIOSObject::acceptListener(CIOSObject *o)
     return 1;
 }
 
-int CIOSObject::removeListener(CIOSObject *l, int arg)
+void CIOSObject::removeListener(CIOSObject *l, int arg)
 {
-    return mListeners.remove(l, arg);
+    mListeners.remove(l, arg);
 }
 
 int TList2::find(CIOSObject *obj)
@@ -134,7 +134,7 @@ CValue &CIOSObject::v52()
     return m52;
 }
 
-CValue &CIOSObject::getChangedValue()
+CValue &CIOSObject::getChangedValue(int id)
 {
     return mChanged ? mValue : emptyValue;
 }
@@ -147,7 +147,7 @@ int CIOSObject::setMode(unsigned mode)
     return 1;
 }
 
-int CIOSObject::update(const CValue &v, int mode)
+int CIOSObject::setIn(const CValue &v, int mode)
 {
     if (mMode == mode) {
         if ((mChanged = reconstruct()) != 0)
@@ -156,14 +156,14 @@ int CIOSObject::update(const CValue &v, int mode)
     return mChanged;
 }
 
-int CIOSObject::update2(const CValue &v)
+int CIOSObject::update2(const CValue &v, int id)
 {
-    return update(v, 2);
+    return setIn(v, 2);
 }
 
-int CIOSObject::update(const CValue &v)
+int CIOSObject::update(const CValue &v, int id)
 {
-    return update(v, 1);
+    return setIn(v, 1);
 }
 
 int CIOSObject::set(const CValue &v)
@@ -184,7 +184,7 @@ int CIOSObject::isA(const void *type)
 
 void CIOSObject::invalidate()
 {
-    mValue.clear(0);
+    mValue.setType(0);
     mChanged = 1;
 }
 
@@ -202,6 +202,16 @@ void CIOSObject::lock()
 int TList2::freeIndex()
 {
     return mCount < mCapacity ? mCount : -2;
+}
+
+void TList2::clear()
+{
+    if (mData != 0) {
+        free(mData);
+        mData = 0;
+    }
+    mCount = 0;
+    mCapacity = 0;
 }
 
 TList2::~TList2()

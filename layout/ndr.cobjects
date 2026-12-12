@@ -7,3 +7,5 @@
 split src/ndr/CThread.cc
 split src/ndr/CTrace.cc
 split src/ndr/CIOSObject.cc
+split src/ndr/CIOSErrorObject.cc
+split src/ndr/CContainer.cc

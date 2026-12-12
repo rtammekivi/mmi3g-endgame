@@ -67,10 +67,10 @@ public:
     virtual CValue &name() __asm__("FUN_08044e14");
     virtual CValue &v68() __asm__("FUN_08044a70");
     virtual CValue &v52() __asm__("FUN_08044e26");
-    virtual int update(const CValue &v) __asm__("FUN_08044ef4");
+    virtual int update(const CValue &v, int id) __asm__("FUN_08044ef4");
     virtual void invalidate() __asm__("FUN_08044f54");
-    virtual int update2(const CValue &v) __asm__("FUN_08044edc");
-    virtual CValue &value() __asm__("FUN_08044a4c");
+    virtual int update2(const CValue &v, int id) __asm__("FUN_08044edc");
+    virtual CValue &value(int id) __asm__("FUN_08044a4c");
     virtual int setMode(unsigned mode) __asm__("FUN_08044e5c");
     virtual int mode() { return mMode; }
     virtual int id() __asm__("FUN_08044c48");
@@ -78,12 +78,12 @@ public:
     virtual void notifyListeners(CIOSObject *src, int arg) __asm__("FUN_08044d78");
     virtual int addListener(CIOSObject *l, int arg) __asm__("FUN_080452a0");
     virtual int acceptListener(CIOSObject *o) __asm__("FUN_08044ac8");
-    virtual int removeListener(CIOSObject *l, int arg) __asm__("FUN_08044b7c");
+    virtual void removeListener(CIOSObject *l, int arg) __asm__("FUN_08044b7c");
     virtual void removeListener(CIOSObject *l) __asm__("FUN_08044c04");
     virtual void onTimer(int t) __asm__("FUN_08044c74");
     virtual int set(const CValue &v) __asm__("FUN_08044f0c");
     virtual CValue &get() __asm__("FUN_08044a5e");
-    virtual CValue &getChangedValue() __asm__("FUN_08044e38");
+    virtual CValue &getChangedValue(int id) __asm__("FUN_08044e38");
     virtual void changed() __asm__("FUN_08044f28");
     virtual int isA(const void *type) __asm__("FUN_08044f3c");
     virtual void lock() __asm__("FUN_08044f98");
@@ -93,7 +93,7 @@ public:
     virtual int reconstruct() { return 1; }
     virtual void notify(CIOSObject *src, int arg) __asm__("FUN_08044c58");
 
-    int update(const CValue &v, int mode) __asm__("FUN_08044e7c");
+    int setIn(const CValue &v, int mode) __asm__("FUN_08044e7c");
 
     TList2 mListeners;
     int mId;
@@ -103,6 +103,24 @@ public:
     CValue mValue;
     int mMode;
     int mChanged;
+};
+
+
+
+class CIOSErrorObject : public CIOSObject {
+public:
+    CIOSErrorObject();
+    virtual ~CIOSErrorObject();
+    virtual int update(const CValue &v, int id) __asm__("FUN_080457fc");
+    virtual CValue &value(int id) __asm__("FUN_0804581c");
+    virtual CValue &getChangedValue(int id) __asm__("FUN_08045844");
+    virtual CIOSObject *cast(const CClassInfo *info) __asm__("FUN_08045724");
+    virtual const char *className() __asm__("FUN_080456fc");
+    virtual CValue &data() __asm__("FUN_08045888");
+    virtual void setData(const CValue &v) __asm__("FUN_08045870");
+    virtual int rebuild() __asm__("FUN_0804589c");
+
+    CValue mData;
 };
 
 #endif
