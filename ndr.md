@@ -47,7 +47,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CValue` (45 slots): a variant, header pointer (+4: type, subtype, size, payload) and a scalar (+8).
 - `CComponent` and `CSeAct` (`CComponent.h`) sit between `CIOSObject` and the inputs. `CInGps` (`CInGps.cc`) is the
   `/dev/flexgps` reader: `CSeAct` plus `CThreadOwner` at +112 (its hooks start and stop the `CThread` at +116); the
-  device name is the `.data` word 0x80997bc.
+  device name is the `.data` word 0x80997bc. Its thread body reads the device (or a recorded file, 4-byte length
+  headers) into `mfd4`, hands it to its listeners under the global lock and logs the raw data through `CGpsLog`.
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
   unit's static initializer; `className()` is `const char *n = info.mName; if (n == 0) n = "unknown"; return n;`.
 
@@ -69,7 +70,12 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   goes to r4 in the original.
 - `CSeAct::reconstruct` (0x80881b4): 39; the original returns through one `r0` tail (`bt.s` with `mov #0`, `bra`
   with `mov #1`) and calls the size getters through r11/r8.
-- `CInGps::startTimer` (0x8061950) passes `r6` to the timer service without setting it after the first call.
+- `CInGps` constructor (0x80613dc): 13 halfwords; the `mFd = -1` store comes after the seven `mCfg` stores in the
+  original, ours first (declaration order). Init-list and body forms of the config struct, and `mFd` moved into
+  that struct with a body store after the others (the base address then changes) were tried.
+- `CInGps::reopen` (0x8061b04): 34 of 62; the original passes the incoming `fd` to `openDevice` in `r5` where cse1
+  replaces it with the `-1` it was just compared with (`mov #-1,r5`). Early return, `__builtin_expect`, a copy of
+  `fd`, and the cse flags left it unchanged.
 
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
