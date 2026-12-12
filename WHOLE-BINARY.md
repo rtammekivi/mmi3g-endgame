@@ -379,6 +379,13 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   (`binutils-2.16.1-sh-dynbss-linker-created.patch`); ld 2.17 would work but drops `_DYNAMIC` and gc'd-only imports
   from `.dynsym`. Code sections of `-ffunction-sections -fdata-sections` objects are nop-padded at their end, data
   sections are not: `--no-pad-data-sections`.
+- Two binutils 2.16.1 patches are for speed and memory only; every output is unchanged. MMI3GApplication links
+  about 178k objects (asm units plus split C functions), which took 6 minutes and 7.4 GB on devbox; with both it
+  takes about 35 s and 1.7 GB. `binutils-2.16.1-ld-input-bfds-tail.patch`: ld appended each input to
+  `link_info.input_bfds` by walking the whole list, quadratic in the input count (94% of the time).
+  `binutils-2.16.1-bfd-preserve-hash-size.patch`: `bfd_preserve_save` gave every opened ELF object a section-name
+  hash of the default 4051 buckets (32 KB each, 5.8 GB in all); it now gets the 251 of `_bfd_new_bfd`. The table
+  is only looked up by name, never walked, so its size cannot change output.
 - Assemble with the 2.16.1 gas, not the nixpkgs one: object symbol order and flags come from it. It emits
   `--defsym` symbols in reverse command-line order. `e_flags` is the merge of the objects' inferred ISAs; the QNX
   libgcc object needs `--isa=sh3e` to give the firmware's SH3E.
