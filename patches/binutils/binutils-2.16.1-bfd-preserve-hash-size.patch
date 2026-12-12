@@ -1,0 +1,12 @@
+--- a/bfd/bfd.c
++++ b/bfd/bfd.c
+@@ -1428,7 +1428,8 @@
+   preserve->section_count = abfd->section_count;
+   preserve->section_htab = abfd->section_htab;
+ 
+-  if (! bfd_hash_table_init (&abfd->section_htab, bfd_section_hash_newfunc))
++  if (! bfd_hash_table_init_n (&abfd->section_htab, bfd_section_hash_newfunc,
++			       251))
+     return FALSE;
+ 
+   abfd->tdata.any = NULL;
