@@ -35,9 +35,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 - Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`,
   `FlexGPS_NMEA_HandleTXT` at `0x080407e0`, the UBX receive at `0x08041ee0`, the devctl handler at `0x0804a9e0`,
-  the read handler at `0x0804baa0`, the queue at `0x08049480`-`0x0804a1e0`, the hex dump at `0x0804a1e0`), the
-  sysregs pin helpers (`0x0804be40`, `0x0804c2c0`-`0x0804c720`), option parsing (`0x0804c720`) and ldc
-  (`0x0804d160`).
+  the read handler at `0x0804baa0`, the queue at `0x08049480`-`0x0804a1e0`), `TimeAccess_HiResTim`
+  (`0x0804c2c0`) and option parsing (`0x0804c720`).
 - Harman C++ adapters for NavLibs (`0x080480e0`-`0x08049400`, typeinfo names `CFlexGpsUpdaterDebug`,
   `GpsConfiguratorAdapter_drvd`, `GpsStreamDecoderAdapter_drvd`).
 - NavLibs Sensors/Util, libsupc++ (from `operator delete` at `0x0804e360`), libgcc, libc: all asm.
@@ -64,3 +63,11 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `qtime->nsec` in the re-read loop come out in the other registers.
 - `FUN_0804e260` (reopen the debug device in a loop), 47 of 128: `DbgLvl`'s address is hoisted out of the loop and
   the retry counter gets r8 instead of r12.
+- `FUN_0804c2c0` (`TimeAccess_HiResTim`), 71 of 128: the two timer registers (`0x7bff8014`/`0x7bff8018`) come from
+  two literals into r0/r2 in the original; ours loads one and reads `@r1+`, `@r1` (local-alloc moves the second
+  address next to its load, so both share r1). The init path matches with `(qt->cycles_per_sec >> 30)` and the read
+  as `(unsigned long long)d << 32 >> 30`. Tried locals, `in32()`, non-volatile pointers, `<< 2` (dmulu).
+- `FUN_0804c720` (option parsing, getopt), 78 of 544: structure matches (cases in ASCII order, nested
+  `while (optind < argc) while ((c = getopt(...)) != -1)`, `-t` with one `hb_error` after the if/else); global
+  alloc gives `&opts` r12 and `getopt` r11 where the original has r11/r12, and regrename follows. Tried the init
+  store orders, `ret` placement, a local struct pointer, the `-r` assignment inside the call.
