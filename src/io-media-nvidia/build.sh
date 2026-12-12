@@ -63,6 +63,7 @@ while read -r addr src rest; do
     src=${src//\$GCC_3_3_QNX_SRC/$GCC_3_3_QNX_SRC}
     src=${src//\$QNX_SLOG/$QNX_SLOG}
     case $src in /*) path=$src ;; *) path=$root/$src ;; esac
+    [ "$addr" != 00000000 ] || { name=${path##*/}; name=c_new_${name%.*}; }
     [ -n "$flags" ] || flags=$(sed -n 's|^/\* \(asmtree-\)\{0,1\}cflags: \(.*\) \*/$|\2|p' "$path" | head -1)
     cc=$GCC_3_3_5/gcc
     cflags=(-O2 -fno-delayed-branch)

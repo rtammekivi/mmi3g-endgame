@@ -4,6 +4,7 @@ extern "C" int puts(const char *s);
 extern "C" long time(long *t);
 extern "C" int sprintf(char *buf, const char *fmt, ...);
 extern "C" void iom_dbg_line(const char *line, int len);
+extern "C" void a2dp_count_tx(unsigned len);
 extern "C" void *malloc(unsigned int n);
 extern "C" void free(void *p);
 extern "C" void *memset(void *d, int c, unsigned int n);
@@ -160,7 +161,9 @@ int dsp_send_data(DspWatch *w, DspCodec *c, const void *src, unsigned int len, b
     int rc = 0;
     unsigned int pos = *c->s.wrp;
     int hdr[2];
-    if ((unsigned int)c->s.x94 < 0x100000) {
+    if (c->type == 0x1300 || c->type == 0x1600)
+        a2dp_count_tx(len);
+    if ((unsigned int)c->s.x94 < 0x2000) {
         char line[160];
         iom_dbg_line(line, sprintf(line, "t=%ld send type=%x len=%u valid=%d ts=%d sent=%u first=%d\n", time(0), c->type,
                                    len, valid, valid ? ts : 0, c->s.x94, c->s.x98));
