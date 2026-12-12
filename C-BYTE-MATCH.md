@@ -7,6 +7,7 @@ Short field guide for turning a disassembled SH-4 function (or a parked near-mis
 Never iterate through full binary links. Compile the single translation unit with the exact flags from `src/<name>/build.sh` (or the file's `/* asmtree-cflags: ... */` header) and compare the function directly against the firmware binary with relocations masked out:
 
 - Executables with `.bodies` (`io-media-nvidia`, `PSSBSSProcess`, `mme-becker`): `tools/objmatch.py -v --bodies layout/<name>.bodies <firmware-bin> <unit.o> <addr> --dis <fn>` (or `tools/ccmatch.sh` / `tools/matchsrc.sh`).
+- ndr: `tools/ndrcheck.py src/ndr/<file> [--dis FUN_x]` (split C++ units, literals checked by content; ours left).
 - Shared libraries with `-ffunction-sections` (`libhybrid`): extract `.text.<fn>` from `<unit.o>`, mask its `.rela.text.<fn>` slots, and diff halfwords against the firmware range in `layout/<name>.park`.
 
 Run `make <name>-verify` only after the single function hits 0 halfword diffs (and for SjLj C++, `.gcc_except_table` matches the firmware LSDA bytes referenced from the function's literal pool).
@@ -3559,6 +3560,25 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     once the code matches the `.rodata` order follows; a literal that is not there came from an earlier function of
     the same unit and is an `s_<address>` extern. The function's name ahead of all its other literals, although
     the code uses it last, is `__func__` (GPS_SetGPSBootMode).
+
+- **Freeing a member**: a null path that stores only the other fields (`mCount`, `mCapacity`) while the `free` path
+  stores the pointer as well, from a zero register of its own, is `if (p) { free(p); p = 0; } count = 0; cap = 0;`.
+  Clearing the pointer after the `if` makes cse drop or share that store (ndr `TList::clear`, `CValue::~CValue`).
+- **Two-way returns of a getter**: `if (a) return x; return y;` and the `?:` form lay out the blocks in opposite
+  orders. A name getter whose fall-through returns the loaded pointer is `const char *n = info.mName; if (n == 0)
+  n = "unknown"; return n;`; a type test whose fall-through returns 0 is `return t == &type ? this : 0;`. Try both
+  forms (and a local) before anything else on a 10-20 instruction function. A `cast` that falls through to `return
+  this` and reaches the base class's `cast` (a sibling call) last is `if (__builtin_expect(info == &cls, 1)) return
+  this; return Base::cast(info);` (ndr `CIOSRoot::cast`, `CInGps::cast`); every plain `if`/`?:` order puts the
+  base call first.
+- **Error path through the common return**: a failed call whose path jumps to the shared `mov r11,r0` epilogue
+  instead of returning the constant it was tested against (`fd == -1`) is `if (fd == -1) { ... } else { ... }
+  return fd;`. An early `return fd;` makes GCC return `-1` from its own epilogue (ndr `CInGps::openDevice`).
+- **Flags polled by a thread are `volatile`**: a flag store that stays ahead of a compare instead of filling the
+  branch delay slot, and flag stores that keep their source order around the vptr store, mean `volatile` members
+  (ndr `CThread::mRunning`).
+- **A missing varargs argument**: pool words shifted by one slot through the rest of the function, with a register
+  loaded just before a trace call and never used, is a printf-style call that passes that value.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

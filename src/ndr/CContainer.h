@@ -17,6 +17,7 @@ public:
     virtual int set(const CValue &v) __asm__("FUN_08046014");
     virtual CValue &get() __asm__("FUN_08046124");
     virtual CValue &getChangedValue(int id) __asm__("FUN_08045d0c");
+    virtual CIOSObject *cast(const CClassInfo *info) __asm__("FUN_0804358c");
     virtual const char *className() __asm__("FUN_08045988");
     virtual void notify(CIOSObject *src, int arg) __asm__("FUN_080460e8");
     virtual void addMember(CIOSObject *obj, int listen) __asm__("FUN_080459b0");

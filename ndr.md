@@ -27,8 +27,49 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `movt`/`or`/`tst` without the `extu.b` a C++ `bool` adds.
 - `.ctors` (32 entries) and `.dtors` (30) are link sections: every static constructor and destructor is in the
   Harman objects.
+- The C++ units are `split` lines in `layout/ndr.cobjects`: each `FUN_` of the source links as its own object, so a
+  unit can be partly in asm. `splitfuncs.py --lits` moves the string literals out and `tools/litresolve.py` binds each
+  to the firmware copy the pool word points at, checking its bytes. Template vtables are dropped (they stay in asm);
+  constructors, destructors, vtables and template members go by address in the `asmtree-syms:` comment.
+- C++ is built with `-fno-builtin` on top of the C flags: `memset`/`memcpy` of a few bytes stay calls
+  (`CThread`'s `memset(&mTid, 0, 4)`, the 12- and 8-byte list entry copies). The C objects (tokenizer) are not.
+- `tools/ndrcheck.py <source>` compiles a source as the build does and compares every `FUN_` with the firmware,
+  pool words and string literals included (`--dis FUN_x`: ours left, firmware right).
+
+## Classes
+
+- `CIOSObject` (`CIOSObject.cc`, vtable 30 slots): id, three name values (+36/+52/+68), the value (+84), mode
+  (+100) and changed flag (+104); listeners in a `TList2` at +4 (12-byte entries key, arg, object). `CIOSErrorObject`
+  is the error object at 0x809ac10 that every list returns for a bad index.
+- `CContainer` (37 slots) holds members in `TList<CIOSObject *>` (+108, 8-byte entries) and builds list values from
+  them. `TList<T>` (`TList.h`) is a template: each unit that uses it has its own copy (`CIOSRoot.cc`, `CInLVM.cc`,
+  `CServerSocketTask.cc`, `CDiagnosis.cc`, `CResMgr.cc` hold only that copy so far), all from the one header.
+- `CValue` (45 slots): a variant, header pointer (+4: type, subtype, size, payload) and a scalar (+8).
+- `CComponent` and `CSeAct` (`CComponent.h`) sit between `CIOSObject` and the inputs. `CInGps` (`CInGps.cc`) is the
+  `/dev/flexgps` reader: `CSeAct` plus `CThreadOwner` at +112 (its hooks start and stop the `CThread` at +116); the
+  device name is the `.data` word 0x80997bc.
+- Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
+  unit's static initializer; `className()` is `const char *n = info.mName; if (n == 0) n = "unknown"; return n;`.
 
 ## Parked
+
+- `CThread` constructor (0x8043f58): 6 halfwords; the `mSuspended` store lands after the vptr store, the original has
+  it right after `mRunning` (both `volatile`, which `start` needs); statement orders and init lists tried.
+- `CTrace::log` (0x804443c) and the four `debug*` varargs printers (0x80444d0-0x804462c): the `va_start` save-area
+  pointer is in r2/r0 in the original, r7/r2 ours; `va_end`, a `TraceOut` local, `__builtin_va_start` and flags tried.
+- `TList2::remove(obj, arg)` (0x8044ad8): the count lives in a frame slot, two loops on `arg == -1`; 66-91.
+  `TList2::removeAt` (0x8045404), `objOfKey` (0x8045622), `setArg` (0x8045690, r1/r2 of the copied fields) and
+  `findKey` (0x80455ec, counter and capacity registers swapped): the same four stay in asm in every `TList` copy, as
+  explicit specializations, with `removeObj` (6: the counter is a copy of the zero count).
+- `CIOSObject::notifyListeners()` (0x8044cfc): 2 halfwords, `mov r0,r9` ahead of the vptr load.
+- `CIOSObject::addListener` (0x80452a0): the `(r < 0) & (r != -5)` test has no `extu.b` in the original; 39 at best.
+- `CContainer::v68` (0x8045e10): 16; the original computes `this + 68` before `setType`. `CContainer::set`
+  (0x8046014, an iterator over a list value) is not written.
+- `CValue::getBytes` (0x8046b24): 30 with int-valued inline tests for `(buf != 0) & (n != 0)`; the `size()` vptr
+  goes to r4 in the original.
+- `CSeAct::reconstruct` (0x80881b4): 39; the original returns through one `r0` tail (`bt.s` with `mov #0`, `bra`
+  with `mov #1`) and calls the size getters through r11/r8.
+- `CInGps::startTimer` (0x8061950) passes `r6` to the timer service without setting it after the first call.
 
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
