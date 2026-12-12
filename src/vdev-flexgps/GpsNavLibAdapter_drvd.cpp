@@ -94,7 +94,6 @@ public:
     }
 
 private:
-    short m_on;
     static GpsStreamDecoderAdapter_drvd *s_pInstance;
 };
 

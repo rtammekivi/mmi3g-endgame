@@ -83,3 +83,8 @@ export _ZTVN7Sensors10UbxCreatorE 08088f30 object 0
 export _ZN7Sensors10GpsUpdaterC1Ev 08056e80 function 0
 export _ZN7Sensors15GpsConfiguratorC2Ei 0804e720 function 0
 export _ZN7Sensors16GpsStreamDecoderC2Ev 08054c20 function 0
+export strcmp 0806d780 function 0
+export _ZTVN7Sensors6UbxGpsE 08086158 object 0
+export _ZTIN7Sensors6UbxGpsE 08086178 object 0
+export memset 0806d6a0 function 0
+export sscanf 0806b680 function 0

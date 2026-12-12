@@ -3584,6 +3584,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     the same unit and is an `s_<address>` extern. The function's name ahead of all its other literals, although
     the code uses it last, is `__func__` (GPS_SetGPSBootMode).
 
+- **Case blocks with a rotating register** (GCC 3.4 `-O3` turns on `-frename-registers`): regrename walks the
+  blocks before bb-reorder, in source order of the cases, and gives each block's temporary the least recently
+  picked free register. Six candidates make a period-6 cycle over the case bodies; group the cases by the
+  register the firmware shows and put the groups in cycle order. That matched vdev-flexgps
+  `UbxCreator::create` (18 CFG cases) after a greedy order search stalled at 26 halfwords.
+- **`if (a) return 0; if (b) return 0;`** where the firmware's early returns branch into the shared epilogue with
+  `mov #0,r0` in the slot; `if (a || b) return 0;` got a duplicated epilogue (`createFromString`, 179 to 9).
+- **`*(p + n) = f();`** loads `p` before the call and adds `n` after; `p[n] = f();` indexes after the call.
+- **A chained zero store** (`a = b = c = 0;`) gives three value stores then three zero stores where single
+  statements interleave them (`getUbxConfigInfo`).
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
