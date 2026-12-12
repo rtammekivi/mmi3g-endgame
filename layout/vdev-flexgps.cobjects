@@ -50,5 +50,8 @@
 0804ba00 src/vdev-flexgps/flexgps_ocb_calloc.c .rodata=08084c64
 0804ba60 src/vdev-flexgps/flexgps_ocb_free.c .rodata=08084c98
 0804bd20 src/vdev-flexgps/flexgps_io_write.c .rodata=08084e34
+0804be40 src/vdev-flexgps/GPS_ResetPinActivate.c .rodata=08084e80
 0804c020 src/vdev-flexgps/GPS_SetGPSBootMode.c .rodata=08084f70
+0804c3e0 src/vdev-flexgps/TimeAccess_Info.c .rodata=08085000
+0804c4c0 src/vdev-flexgps/GPS_GetExt_GPSAntState.c .rodata=08085148
 0804cb60 src/vdev-flexgps/hblog.c .rodata=0808557c .data=0808d71c
