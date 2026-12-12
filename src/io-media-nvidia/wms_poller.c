@@ -110,6 +110,8 @@ void *wms_poller(struct wms *h)
             }
             if (state & 256)
                 a2dp_flush_request(0, 3);
+            if (state & 512)
+                a2dp_flush_request(0, 7);
             if (state & 1) {
                 AoLog(2, msg_connect);
                 pthread_mutex_lock(&h->priv->mutex);

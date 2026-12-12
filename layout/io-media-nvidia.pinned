@@ -43,5 +43,9 @@
 #: patch FUN_080604bc
 0808a020 src/io-media-nvidia/wms_poller.c
 #: patch FUN_0808a020
+080895a0 src/io-media-nvidia/wms_metadata.c
+#: patch FUN_080895a0
+#: patch FUN_08089660
+#: patch FUN_08089720
 00000000 src/io-media-nvidia/a2dp_flush.c
 00000000 src/io-media-nvidia/nv_file_audio_flush.cc -gcc=q3.3 -O2 -fomit-frame-pointer -fno-exceptions

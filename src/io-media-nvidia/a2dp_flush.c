@@ -52,6 +52,14 @@ static const char *reason_name(int reason)
         return "prev";
     case 3:
         return "trackchg";
+    case 4:
+        return "ff";
+    case 5:
+        return "rew";
+    case 6:
+        return "scanend";
+    case 7:
+        return "seek";
     }
     return "?";
 }

@@ -9,6 +9,7 @@ struct MediaRm {
 
 int CDispatcher_SendError2Router(void *owner, const char *msg) __asm__("FUN_080477b0");
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
+void a2dp_pos_restart(void);
 int MediaRm_ResMgr_StatusChange(struct MediaRm *m, int status) __asm__("FUN_081ffd38");
 
 extern const char msg_noEvnt[] __asm__("s_0838f2fc");
@@ -28,6 +29,7 @@ int sMediaRm_EvntMediaTrackChange(struct MediaRm *m, void *ev)
     } else {
         int end = m->duration > 0 && m->position >= 0 && m->duration - m->position <= 3000;
         m->valid = 0;
+        a2dp_pos_restart();
         a2dp_dbg_conn("trackchg", m->position, m->duration, end);
         if (MediaRm_ResMgr_StatusChange(m, end ? 16 : 16 | 256) != 0) {
             ret = 1;

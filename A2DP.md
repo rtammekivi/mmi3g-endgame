@@ -664,7 +664,8 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
     (`c->state == 4`) and has `graph->audio`. A request with no Bluetooth graph, or from before the thread
     started, is dropped. A skip while paused does not flush.
 - **Flush and latency trace** (`iom_dbg.txt`):
-  - `flush req reason=<next|prev|trackchg> graph= q=<bytes>/<buffers>` when a flush is asked for.
+  - `flush req reason=<next|prev|trackchg|ff|rew|scanend|seek> graph= q=<bytes>/<buffers>` when a flush is asked
+    for.
   - `flush reason= dropped=<bytes> bufs=<n> r= wait=<ms> took=<ms>`: dropped is what io-media had read but not
     yet written to the DSP ring, r=1 means `FileAudio` was not running.
   - `dspabort type= used= size= sent=`: DSP ring fill at the abort (any codec abort, also on close and file seeks).
@@ -716,6 +717,20 @@ Hops: MMI / steering wheel → DSI → native controller → MME `_msgcmd` / `_m
     `a2dp_dbg.txt` logs `trackchg <position> <duration> <end>`.
   - A car skip flushes twice: at the key, then on the phone's track event. The second drops what arrived in
     between, the end of the old track and up to that event's delay of the new one.
+- **Seek flush** (not yet on the car):
+  - Car: the control filter's fast forward and rewind slots (`wms_cmd_510`/`wms_cmd_511` in `wms_metadata.c`,
+    devctl `0x510`/`0x511`) ask for `ff`/`rew` after the devctl, and the resume slot (`wms_cmd_50d`, `0x50d`) asks
+    for `scanend` when a scan came before it. Whether MME's speed change on this graph (`nv_set_speed`) reaches
+    these slots was not read.
+  - Phone: AVRCP has no seek event. `sMediaRm_EvntMediaPositionChange` compares each position with the last one
+    and the ticks since (`StarRec_PAL_GetTickCount`, ms) and raises status bit 512 with 32 when it moved forward
+    more than 2 s past the elapsed time or back more than 2 s. A pause (position standing still) is not a jump; a
+    track change restarts the comparison (`a2dp_pos_restart`). The `0x400405c8` read clears 512, and
+    `wms_poller` asks for a `seek` flush on it.
+  - `a2dp_dbg.txt` logs every position update as `pos <position> <delta> <elapsed ms> <jump>`. A seek is only
+    caught when the phone sends a position update for it; if its updates come only at the interval, the flush is
+    up to one interval late. A position update of the new track that arrives before the phone's track event looks
+    like a backward jump and adds a `seek` flush to the `trackchg` one.
 
 ## 6. Track info
 
