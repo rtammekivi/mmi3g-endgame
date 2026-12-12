@@ -21,3 +21,6 @@ export strlen 0806d820 function 0
 export __get_errno_ptr 0806dd40 function 0
 export pthread_mutex_lock 08064d20 function 0
 export pthread_mutex_unlock 08064de0 function 0
+export memcpy 0806d210 function 0
+export memcmp 0806d120 function 0
+export strerror 0806b700 function 0
