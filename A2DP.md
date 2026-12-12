@@ -577,6 +577,41 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
   decoder features in `pss.cfg` (`0xFEFF02F0`) to test whether the DSP SBC decoder loses level on it. If the gap
   stays, restore `0xFFFF02F0` (joint stereo sounds better at the same bitpool) and raise the input gain while
   Bluetooth plays instead.
+- **AAC sink** (draft, not run on the car):
+  - The first value of each `AdditionalDecoders` pair is the A2DP media codec type, not a SEID: it becomes the SEP's
+    codec type (`a2dp_connRegister` → `avdt_capsEncode`), `a2dp_cmpSeid` allows one endpoint per type, and
+    `avdt_sepAdd` numbers the SEIDs itself. An AAC endpoint is one more pair, e.g.
+    `BSS_A2DP.AdditionalDecoders = 0, 0xFEFF02F0, 2, 0x80018C83E800` (MPEG-2 AAC LC, 44.1 and 48 kHz, mono and
+    stereo, VBR, 256 kbit/s). `a2dp_addEndpoint` copied the caps into 4 bytes; it now allocates their length.
+  - Configuration: `avdt_rxConfig` only checks the codec type against the SEP and keeps up to 6 bytes; nothing
+    checks the values against the caps. `a2dp_codecParams` already reads AAC rate and channels.
+  - Codec to io-media: the accept response carries the configured codec type (`a2dp_ioCallback` case 7) into MCtrl's
+    `codecType`, `MCtrl_MediaOpen_Call` passes it to the MediaPlayer, and its ConnectionState sets MediaRm `+0x240`.
+    `0x400c0520` reports codec type + 1: SBC 1, AAC 3; rate 0 (44.1 kHz) or 1 (48 kHz) from the AAC configuration.
+    The car-connect path (`sMCtrl_Connect` state 6) only computes SBC configurations, so it resets `codecType` to 0
+    before `MCtrl_BssA2dpConnect_Call`; AAC needs the phone to configure the stream.
+  - Media packets: SBC loses the RTP header and the one-byte SBC payload header. AAC (RFC 3016 LATM, no payload
+    header) keeps the whole RTP payload behind a 2-byte big-endian word: bit 15 the RTP marker (set on a complete
+    AudioMuxElement or its last fragment), bits 0-14 the payload length. A ring entry is one packet, but
+    `nv_bt_src_read` reads through stdio in 64 KB blocks, so io-media sees a byte stream and needs the prefix.
+  - `a2dp_evMediaData` drops a packet that would not fit a q0 buffer (`AudioSinkN` in buffsize). The AVDTP L2CAP
+    MTU is 672 (`avdt_conn.c`), so an RTP payload is at most 660 bytes and 662 with the prefix; a 256 kbit/s frame
+    (about 740 bytes) does not fit one packet.
+  - What AACDEC gets from io-media for files: MP4/m4a is the only AAC source found in the C (`nv_es_probe` sets `mp4a`
+    to audio type 4, `nv_es_src_get_ainfo` maps it to decoder format 32 = `CMediaAudioAacDsp`, create `FUN_080dadc0` in
+    the factory table). Each sample goes out as it is in the file: a raw AU per buffer, with a valid PTS
+    (`nv_es_read_video`, `aacdec_data`), one type-1 DSP packet per AU. No ADTS header and no AudioSpecificConfig:
+    `nv_es_read_audio` would send the DSI first, but `nv_es_probe` clears `need_audio` (the asm stores 0 at +0x74). The
+    decoder's start (slot 5, `media_e_configure.cc` `FUN_080dad40`) runs `fp_base_configure` and then sends a 44-byte
+    codec config with only +8 = sample rate (conf +0x10) and +32 = 0 set; the rest is stack garbage. So AACDEC learns
+    object type and channels from the raw stream alone and is told only the rate.
+  - io-media side: `0x400c0520` mode 3 → `BT@<rate>.16.2.AAC:` (`wms_bt_rate.c`, `nvaudio_track_prepare.cc`),
+    `nv_bt_src_parse` maps AAC to format 32. `nv_bt_src_read` then calls `nv_bt_src_latm.c`: it joins prefixed
+    packets up to the marker, takes the StreamMuxConfig in band (audioMuxVersion 0 or 1, one subframe, program and
+    layer, frameLengthType 0 or 1) or, when the first element is a bare PayloadLengthInfo that fills the packet
+    exactly, out of band. It delivers one raw AU per buffer with no PTS, as for SBC. Drops and configs log to
+    `/fs/tmpfs/iom_dbg.txt` (`latm ...`). Unverified on the car: whether AACDEC plays without PTS, and whether it
+    copes with an ASC other than AAC-LC.
 
 ## 5. Transport control
 

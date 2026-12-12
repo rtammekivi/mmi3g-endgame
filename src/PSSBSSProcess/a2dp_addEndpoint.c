@@ -55,7 +55,7 @@ int a2dp_addEndpoint(int type, struct a2dp_ep ep)
     if (count > 0) {
     if (StarRec_LL_search(list, &item, &ep, a2dp_cmpSeid) == 0)
         ret = 2;
-    else if ((e = internStarRec_PAL_malloc(sizeof *e)) != 0 && (e->data = internStarRec_PAL_malloc(4)) != 0) {
+    else if ((e = internStarRec_PAL_malloc(sizeof *e)) != 0 && (e->data = internStarRec_PAL_malloc(ep.len)) != 0) {
         e->seid = ep.seid;
         e->len = ep.len;
         e->f12 = ep.f12;

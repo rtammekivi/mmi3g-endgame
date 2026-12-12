@@ -337,7 +337,7 @@ static int sMCtrl_Connect(struct MCtrl *m, const char *BTAddress, const char *pS
                 state = 0;
                 err = 1;
                 CDispatcher_SendError2Router(m->owner, msg_invalidInst);
-            } else if (MCtrl_BssA2dpConnect_Call(m, pInst) != 0) {
+            } else if (pInst->codecType = 0, MCtrl_BssA2dpConnect_Call(m, pInst) != 0) {
                 pInst->a2dpConnected = 0;
                 state = 11;
                 err = 1;

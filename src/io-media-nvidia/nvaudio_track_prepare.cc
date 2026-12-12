@@ -178,7 +178,7 @@ int nv_track_prepare(struct nv_track *t, int x)
         free(t->a.bt_path);
         t->a.bt_path = strdup(t->a.next_path);
         url = (char *)alloca(__builtin_strlen(t->a.next_path) + 20);
-        sprintf(url, fmt_bt_url, rate, bt_codecs[mode], t->a.next_path);
+        sprintf(url, fmt_bt_url, rate, mode == 3 ? "AAC" : bt_codecs[mode], t->a.next_path);
         t->b.format = 40;
         TRACE(0, fmt_s, url);
     }

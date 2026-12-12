@@ -1,7 +1,7 @@
 08051294 src/io-media-nvidia/a2dp_set_device.c
 0805eaf8 src/io-media-nvidia/nvaudio_track_prepare.cc
 #: patch FUN_08051294
-#: inplace 0805eaf8
+#: patch FUN_0805eaf8
 080549a0 src/io-media-nvidia/nvaudio_on_ptm.c
 #: patch FUN_080549a0
 08050cf4 src/io-media-nvidia/a2dp_status_thread.c
@@ -33,3 +33,8 @@
 #: patch FUN_08226c40
 080ccee0 src/io-media-nvidia/nv_file_audio_configure.cc
 #: patch FUN_080ccee0
+0805e828 src/io-media-nvidia/wms_bt_rate.c
+#: patch FUN_0805e828
+080f5400 src/io-media-nvidia/nv_bt_src_parse.cc
+#: patch FUN_080f5400
+00000000 src/io-media-nvidia/nv_bt_src_latm.c

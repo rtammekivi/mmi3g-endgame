@@ -69,6 +69,8 @@ int wms_bt_rate(const char *url, int *mode)
                             *mode = 1;
                         else if (info.mode == 0)
                             *mode = 0;
+                        else if (info.mode == 3)
+                            *mode = 3;
                         TRACE(fmt_trace, msg_bt_5);
                     }
                     switch (info.rate) {

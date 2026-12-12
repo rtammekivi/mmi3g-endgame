@@ -462,6 +462,10 @@ static inline void a2dp_evMediaData(struct a2dp_conn *c, struct a2dp_avdtpEv *ev
     struct a2dp_rtp rtp;
     unsigned short hdr;
     struct a2dp_buf *b;
+    struct a2dp_avdtpCfg *info;
+    unsigned char *d;
+    int pre;
+    int n;
 
     if (c == 0)
         return;
@@ -484,15 +488,30 @@ static inline void a2dp_evMediaData(struct a2dp_conn *c, struct a2dp_avdtpEv *ev
         c->encoder->seq = rtp.seq + 1;
     } else
         c->encoder->seq++;
-    btp_info(c);
-    hdr++;
+    info = btp_info(c);
+    if (info != 0 && info->seid == 2)
+        pre = 2;
+    else {
+        pre = 0;
+        hdr++;
+    }
+    n = ev->len - hdr;
+    if (n < 0 || n + pre > c->encoder->f14) {
+        a2dp_dbg_stack(c->encoder->ring, 2, 0);
+        return;
+    }
     b = a2dp_q0Get(c, 0);
     if (b == 0) {
         a2dp_dbg_stack(c->encoder->ring, 2, 0);
         return;
     }
-    b->len = ev->len - hdr;
-    StarRec_PAL_memcpy(b->data, ev->u.data + hdr, b->len);
+    d = b->data;
+    if (pre != 0) {
+        d[0] = (rtp.m << 7) | (n >> 8);
+        d[1] = n;
+    }
+    StarRec_PAL_memcpy(d + pre, ev->u.data + hdr, n);
+    b->len = n + pre;
     a2dp_q1Put(c, b);
 }
 

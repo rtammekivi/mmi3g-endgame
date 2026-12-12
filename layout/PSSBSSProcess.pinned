@@ -45,3 +45,7 @@
 00000000 src/PSSBSSProcess/a2dp_absvol.c
 081cd324 src/PSSBSSProcess/AVRCP_GcfInit.c
 #: patch FUN_081cd324
+081d945c src/PSSBSSProcess/a2dp_addEndpoint.c
+#: patch FUN_081d945c
+0822ac34 src/PSSBSSProcess/MCtrl_GcfMsgMgr_Event_ServiceConnectCB.c
+#: patch FUN_0822ac34
