@@ -177,6 +177,9 @@ extern "C" void iom_dbg_line(const char *line, int len)
     close(fd);
 }
 
+extern "C" int a2dp_queued(void);
+static long fill_t;
+
 int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src, unsigned int len) __asm__("FUN_081461e0");
 int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src, unsigned int len)
 {
@@ -226,7 +229,15 @@ int dsp_ring_write(DspWatch *w, DspCodec *c, unsigned int *pos, const char *src,
         }
     }
     *pos = p;
-    if ((unsigned int)s->x94 <= 0x100000 || (unsigned int)(s->x94 - total) >> 20 != (unsigned int)s->x94 >> 20
+    if (time(0) - fill_t >= 2) {
+        char line[128];
+        unsigned int rd = *s->rdp;
+        unsigned int used = p >= rd ? p - rd : size - rd + p;
+        fill_t = time(0);
+        iom_dbg_line(line, sprintf(line, "dspfill type=%x used=%u size=%u q=%d sent=%u\n", c->type, used, size,
+                                   a2dp_queued(), s->x94));
+    }
+    if ((unsigned int)s->x94 <= 0x2000 || (unsigned int)(s->x94 - total) >> 20 != (unsigned int)s->x94 >> 20
         || waits >= (c->ci->x24 > 100000 ? 20u : 300u)) {
         char line[128];
         unsigned int rd = *s->rdp;

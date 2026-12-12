@@ -631,6 +631,46 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
     exactly, out of band. It delivers one raw AU per buffer with no PTS, as for SBC. Drops and configs log to
     `/fs/tmpfs/iom_dbg.txt` (`latm ...`). Unverified on the car: whether AACDEC plays without PTS, and whether it
     copes with an ASC other than AAC-LC.
+- **Where a skip's old audio waits** (1-2 s of the old track played after a skip):
+  - Stack: q0-q4 and the MediaRm ring. io-media reads as fast as packets arrive, so the ring is near empty.
+  - io-media source: the buffer in flight. SBC read 64 KB per buffer (`fread(.., 0x10000)`, about 1.6 s at 330
+    kbit/s) and now reads 8 KB (0.2 s); AAC delivers one AU per buffer. The pool (`CBuffersFixed`, 320 × 64 KB)
+    is only free buffers, not a queue.
+  - Decoder input queue: `FileAudio` deliver → `nv_enc_write` → the `CMedia` worker's queue (`+0x78`), then
+    `dsp_send_data` into the DSP ring (32 KB, about 1.4 s of AAC at 180 kbit/s). In steady state the ring stays
+    as full as the start-up burst left it, so that is most of the delay.
+- **How a file source flushes** (`nv_file_audio_set_position.cc`, `nv_file_audio_play_stop.cc`,
+  `nv_file_audio_set_speed.cc`, all C++): clock Stop (DSP avsync abort), demux stop, `enc.Flush`, seek, clock
+  Start, demux start.
+  - `enc.Flush` (`FUN_080e0520`) is the decoder's slot 17, which posts message 2 to the `CMedia` worker and waits.
+  - The worker (`NvVsink::process`, `nv_vsink_proc.cc`) releases every queued input buffer and calls `do_flush`,
+    which aborts the DSP codec (`dsp_codec_abort`: command 0x4007, then `dsp_codec_reset`). The next send is then
+    "first after reset" and sends codec command 11 before its data.
+  - Demux stop (`nv_src_exec` cmd 1) runs on the source thread between reads; for `CDemuxBts` it only releases the
+    read but undelivered buffer (vtable slot 20, `nv_bt_src_release`). `nvaudio` holds the stop mutex (`+0x14`)
+    around every call into `graph->audio`.
+- **Track-change flush** (not yet on the car): `nv_file_audio_flush` (`nv_file_audio_flush.cc`) runs the same
+  sequence without seek and demux: clock Stop, `enc.Flush`, clock `Start(start, 0)`, `SetRate(speed)`, the
+  non-seekable branch of SetSpeed. Only for a running `FileAudio`.
+  - The demux is left alone: its stop waits for the source thread, which can sit in a read parked on an empty ring
+    (phone suspended after the skip) until audio comes back, with the stop mutex held. Cost: the one buffer read
+    before the flush still plays (AAC one AU, SBC up to 8 KB).
+  - The source thread and the LATM parser keep running: a read always ends on an AU boundary and the parser keeps
+    no partial frame between reads, so its stream config stays valid and is not reset (a reset would drop in-band
+    AUs until the next StreamMuxConfig). AACDEC and SBCDEC restart from the codec reset; an SBC buffer that starts
+    inside a frame needs SBCDEC to resync on the next sync word.
+  - `a2dp_flush.c`: `a2dp_flush_request` stores the reason and wakes `a2dp_status_thread` (its `bt_cond`);
+    `a2dp_flush_run`, at the top of the thread's loop, takes the stop mutex and flushes when the graph plays
+    (`c->state == 4`) and has `graph->audio`. A request with no Bluetooth graph, or from before the thread
+    started, is dropped. A skip while paused does not flush.
+- **Flush and latency trace** (`iom_dbg.txt`):
+  - `flush req reason=<next|prev|trackchg> graph= q=<bytes>/<buffers>` when a flush is asked for.
+  - `flush reason= dropped=<bytes> bufs=<n> r= wait=<ms> took=<ms>`: dropped is what io-media had read but not
+    yet written to the DSP ring, r=1 means `FileAudio` was not running.
+  - `dspabort type= used= size= sent=`: DSP ring fill at the abort (any codec abort, also on close and file seeks).
+  - `dspfill type= used= size= q= sent=` every 2 s: ring fill and io-media's queue. Latency is about
+    `(used + q) / byte rate` (SBC bitpool 53: 41 KB/s, AAC at 180 kbit/s: 22 KB/s).
+  - `send` and `dsp` lines now cover the first 8 KB after each codec reset (was 1 MB), then one per MB.
 
 ## 5. Transport control
 
@@ -667,6 +707,15 @@ Hops: MMI / steering wheel → DSI → native controller → MME `_msgcmd` / `_m
   - **Dead branch (stock):** the restart on "stopped" (`a2dp_status_thread.c:116-125`) sits inside
     `state != c->state` with `state == 1` and tests `c->state == 1`, which can never be true there. A track that
     ends on the phone side is never reopened from `run.next`.
+- **Skip flush** (section 4, not yet on the car):
+  - Car: `nVAudio_send_command` asks for a flush (`next`, `prev`) right after `MM_WMS_NEXT`/`PREV` (devctl
+    `0x50e`/`0x50f`) returns.
+  - Phone: `sMediaRm_EvntMediaTrackChange` raises status bit 256 with 16 unless the old track had reached its end
+    (duration known, `duration - position <= 3000` ms, both from AVRCP), so a track that runs out is not cut. The
+    `0x400405c8` read clears 256 with 16 and 32, and `wms_poller` asks for a `trackchg` flush on it.
+    `a2dp_dbg.txt` logs `trackchg <position> <duration> <end>`.
+  - A car skip flushes twice: at the key, then on the phone's track event. The second drops what arrived in
+    between, the end of the old track and up to that event's delay of the new one.
 
 ## 6. Track info
 

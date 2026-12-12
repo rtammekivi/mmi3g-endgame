@@ -200,6 +200,10 @@ void dsp_codec_fill(DspCodec *c, unsigned int *n)
 int dsp_codec_abort(DspWatch *w, DspCodec *c) __asm__("FUN_08146ce0");
 int dsp_codec_abort(DspWatch *w, DspCodec *c)
 {
+    unsigned int used;
+    char line[96];
+    dsp_codec_fill(c, &used);
+    iom_dbg_line(line, sprintf(line, "dspabort type=%x used=%u size=%u sent=%u\n", c->type, used, c->size, c->x94));
     if (dsp_codec_cmd(w, c, 0x4000, 7, 0, 0) < 0) {
         puts(s_abort_failed);
         return -1;

@@ -1,8 +1,10 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse */
 struct MediaRm {
     void *owner;
-    char pad4[0x268 - 4];
-    int trackPos;
+    char pad4[0x260 - 4];
+    int duration;
+    int position;
+    int valid;
 };
 
 int CDispatcher_SendError2Router(void *owner, const char *msg) __asm__("FUN_080477b0");
@@ -24,9 +26,10 @@ int sMediaRm_EvntMediaTrackChange(struct MediaRm *m, void *ev)
         ret = 1;
         CDispatcher_SendError2Router(m->owner, msg_noEvnt);
     } else {
-        m->trackPos = 0;
-        a2dp_dbg_conn("trackchg", 0, 0, 0);
-        if (MediaRm_ResMgr_StatusChange(m, 16) != 0) {
+        int end = m->duration > 0 && m->position >= 0 && m->duration - m->position <= 3000;
+        m->valid = 0;
+        a2dp_dbg_conn("trackchg", m->position, m->duration, end);
+        if (MediaRm_ResMgr_StatusChange(m, end ? 16 : 16 | 256) != 0) {
             ret = 1;
             CDispatcher_SendError2Router(m->owner, msg_statusFailed);
         }

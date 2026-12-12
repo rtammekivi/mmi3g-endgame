@@ -65,6 +65,8 @@ int wms_bt_rate(const char *url, int x) __asm__("FUN_0805e828");
 void nv_track_open(struct a2dp *c, int x) __asm__("FUN_08059164");
 void nvaudio_emit_status(struct a2dp *c) __asm__("FUN_08050a24");
 void a2dp_poll_metadata(struct a2dp *c, int *sent);
+void a2dp_flush_run(struct a2dp *c);
+void a2dp_flush_end(struct a2dp *c);
 
 void *a2dp_status_thread(void *arg) __asm__("FUN_08050cf4");
 
@@ -81,6 +83,7 @@ void *a2dp_status_thread(void *arg)
     int sent = 0;
 
     while ((filter = c->filter)) {
+        a2dp_flush_run(c);
         state = 4;
         speed = c->speed;
         status = MmStatus(filter);
@@ -148,6 +151,7 @@ void *a2dp_status_thread(void *arg)
         pthread_cond_timedwait(c->cond, c->bt_mutex, &ts);
         mutex_unlock_dbg(c->bt_mutex, msg_gr_bt_mutex);
     }
+    a2dp_flush_end(c);
     return 0;
 }
 
