@@ -1,0 +1,22 @@
+--- a/ld/ldlang.c
++++ b/ld/ldlang.c
+@@ -4503,7 +4503,7 @@
+ void
+ ldlang_add_file (lang_input_statement_type *entry)
+ {
+-  bfd **pp;
++  static bfd **pp;
+ 
+   lang_statement_append (&file_chain,
+ 			 (lang_statement_union_type *) entry,
+@@ -4513,7 +4513,9 @@
+      a link.  */
+   ASSERT (entry->the_bfd->link_next == NULL);
+   ASSERT (entry->the_bfd != output_bfd);
+-  for (pp = &link_info.input_bfds; *pp != NULL; pp = &(*pp)->link_next)
++  if (pp == NULL)
++    pp = &link_info.input_bfds;
++  for (; *pp != NULL; pp = &(*pp)->link_next)
+     ;
+   *pp = entry->the_bfd;
+   entry->the_bfd->usrdata = entry;
