@@ -592,8 +592,9 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
       `nv_dev_on_ptm`).
 - **Loudness:** Bluetooth plays about 6 dB below the same track from SD. Plain stereo (`0xFEFF02F0` in the
   `pss.cfg` decoder features) left the gap unchanged in the car, so joint stereo stays and the DSP SBC decoder's
-  channel mode is ruled out.
-- **AAC sink** (draft, not run on the car):
+  channel mode is ruled out. AAC (card 1111, Pixel 9a, AAC-LC 44.1 kHz stereo, decoder type 1300) plays as loud as
+  the SD MP3, so the 6 dB is lost in the DSP SBC decoder (type 1600) alone, not on the shared c20 path.
+- **AAC sink** (played on the car with card 1111: LATM config in band, no drops logged over 40 s):
   - The first value of each `AdditionalDecoders` pair is the A2DP media codec type, not a SEID: it becomes the SEP's
     codec type (`a2dp_connRegister` → `avdt_capsEncode`), `a2dp_cmpSeid` allows one endpoint per type, and
     `avdt_sepAdd` numbers the SEIDs itself. An AAC endpoint is one more pair, e.g.
