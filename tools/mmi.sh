@@ -6,7 +6,7 @@ host=${MMI_HOST:-}
 shell_port=${MMI_SHELL_PORT:-2333}
 xfer_port=${MMI_XFER_PORT:-2336}
 dir=$root/out/mmi
-usage="usage: mmi.sh shell | run '<command>' | log | pull <path>... | push <local>... <remote> | bench [MB] [remote dir] | relay
+usage="usage: mmi.sh shell | run '<command>' | log | pull <path>... | push <local>... <remote> | bench [MB] [remote dir] | relay | serve [port]
 MMI_HOST is the phone (found among the Wi-Fi neighbours by its open relay port when unset); MMI_SHELL_PORT/MMI_XFER_PORT the relay ports ($shell_port/$xfer_port).
 With adb forward from the laptop: MMI_HOST=localhost MMI_SHELL_PORT=2323 MMI_XFER_PORT=2326."
 
@@ -26,7 +26,7 @@ find_phone() {
     exit 1
 }
 
-if [ -z "$host" ] && [ "${1:-}" != relay ]; then
+if [ -z "$host" ] && [ "${1:-}" != relay ] && [ "${1:-}" != serve ]; then
     host=$(find_phone)
     echo "phone at $host" >&2
 fi
@@ -180,6 +180,13 @@ socat tcp-listen:$shell_port,fork,reuseaddr tcp:localhost:2323 &
 socat tcp-listen:2334,fork,reuseaddr tcp:localhost:2324 &
 socat tcp-listen:$xfer_port,fork,reuseaddr tcp:localhost:2326 &
 EOF
+        ;;
+    serve)
+        port=${2:-8337}
+        for ip in $(ip -4 -o addr show scope global | awk '{sub(/\/.*/, "", $4); print $4}'); do
+            echo "phone: mmi update $ip:$port"
+        done
+        exec python3 -m http.server --directory "$root/tools/termux" "$port"
         ;;
     *)
         echo "$usage" >&2

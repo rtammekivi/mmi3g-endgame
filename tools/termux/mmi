@@ -20,6 +20,7 @@ usage: mmi shell                   interactive shell on the MMI (reconnects; Ctr
        mmi bench [MB] [dir]        transfer speed: to /dev/null, to <dir> (default /tmp) and back
        mmi relay [stop]            share ports 2333/2334/2336 with the laptop over Wi-Fi
        mmi relay <vpn-ip>          same, and print/remember the phone's VPN address
+       mmi update [<ip>[:port]]    install the latest mmi from the laptop's 'tools/mmi.sh serve'
 EOF
     exit 1
 }
@@ -192,6 +193,22 @@ case ${1:-} in
         else
             echo "laptop on the same Wi-Fi: tools/mmi.sh shell|run|log|pull|push finds the phone by itself"
         fi
+        ;;
+    update)
+        if [ -n "${2:-}" ]; then
+            echo "$2" > "$HOME/.mmi-laptop"
+        fi
+        [ -s "$HOME/.mmi-laptop" ] || usage
+        src=$(cat "$HOME/.mmi-laptop")
+        case $src in *:*) ;; *) src=$src:8337 ;; esac
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        for f in mmi install.sh; do
+            curl -fsS -o "$tmp/$f" "http://$src/$f"
+            [ "$(head -c 2 "$tmp/$f")" = '#!' ] || { echo "$f from $src is not a script" >&2; exit 1; }
+        done
+        sh "$tmp/install.sh"
+        echo "restart a running relay: mmi relay stop; mmi relay"
         ;;
     *)
         usage
