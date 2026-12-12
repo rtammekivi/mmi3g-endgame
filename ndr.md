@@ -5,7 +5,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 
 ## Build facts
 
-- Harman's C++ is FSF GCC 3.4.4 `-O2 -fno-gcse -frename-registers -fno-align-jumps -fno-align-functions` (the
+- Harman's C++ is FSF GCC 3.4.4 `-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions` (the
   `ndrflags` default in `src/ndr/build.sh`), functions 4-aligned. regrename after reload moves call addresses into
   any register free at that point, including callee-saved ones the function already saves, and sched2 then hoists
   their loads above earlier calls: the rotating `jsr @rN` registers are the sign. Values used twice in one block
@@ -28,3 +28,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`
   calls instead of the `?:` did not change them.
+- `getTime` (`0x804370c`, qtime `nsec` divided, `ClockTime_r` fallback): 41 of 72 with `-fno-regmove` (27 without):
+  the torn-read loop compares `(ns2, ns)` where ours compares `(ns, ns2)`, and sched2 puts `mov r8,r6` after the
+  `bt.s` and `mov #0,r7` in the `jsr` slot. `p = qtp` local, nested `if`s instead of `||` (which folds to
+  `movt`/`or`), both assignment orders of the syspage pointer and both loop compare orders were tried.

@@ -41,7 +41,7 @@ sdk_obj crtend abs "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 : > cplace.txt
 qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
 inc=$QNX_INCLUDE
-ndrflags=(-O2 -fno-gcse -frename-registers -fno-align-jumps -fno-align-functions -fno-exceptions -fno-rtti
+ndrflags=(-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-exceptions -fno-rtti
           -fno-zero-initialized-in-bss)
 while read -r addr src rest; do
     case $addr in ''|'#'*) continue ;; esac
