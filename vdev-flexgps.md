@@ -71,8 +71,25 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `while (optind < argc) while ((c = getopt(...)) != -1)`, `-t` with one `hb_error` after the if/else); global
   alloc gives `&opts` r12 and `getopt` r11 where the original has r11/r12, and regrename follows. Tried the init
   store orders, `ret` placement, a local struct pointer, the `-r` assignment inside the call.
-- `FUN_0804d3a0` (main, 3776 bytes), `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes), `FUN_080407e0`
-  (`FlexGPS_NMEA_HandleTXT`, 4032 bytes): no draft yet. main inlines `hb_process_started`, three copies of
-  usbPowerMonitor's `hb_get_info` over `_QNX_info` (`0x08085458`, 256 bytes, `strncmp` at `0x0806d8a0`) and the
-  signal loop of proc_scriptlauncher's main (table `0x0808d724`, `hb_signal_handler`), then `calloc`/`malloc` of
-  the four 128-byte name buffers, option parsing, the debug device and the resmgr/thread-pool setup.
+- `FUN_080407e0` (`FlexGPS_NMEA_HandleTXT`), 4 of 2016 (draft `src/vdev-flexgps/park/`, not built): the
+  else arm of the mode test advances `msg` in place (`add #2,r1; mov.b @r1+,r0; mov r1,r7; add #5,r1`); web
+  splits the in-place updates and cse2 folds them onto the parameter. A `"+r"` launder after `msg += 2` gives the
+  post-increment but on a copy (`mov r1,r7; mov.b @r7+,r0; add #6,r1`); a second launder after `msg++` or before
+  `msg += 5` moves the chain out of r1 (295). Tried every one and two of eleven launder places, `p`/`t`/index
+  locals, a shared `+5` after the join, and `msg + 3` before the test. The rest matches: `latchAntennaState`
+  inlined five times as a static copy, `switch ((unsigned)model)` with 4/5, 6 and default, `strcpy(x, "")` for
+  the two version-string bytes, `ver` set only from the ROM/EXT results (it then spills to `@(4,r15)`).
+- `FUN_0804d3a0` (main, 3776 bytes), `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes): no draft yet. main inlines
+  `hb_process_started`, three copies of usbPowerMonitor's `hb_get_info` over `_QNX_info` (`0x08085458`, 256 bytes,
+  `strncmp` at `0x0806d8a0`) and the signal loop of proc_scriptlauncher's main (table `0x0808d724`,
+  `hb_signal_handler`), then `calloc`/`malloc` of the four 128-byte name buffers, option parsing, the debug device
+  and the resmgr/thread-pool setup. The Manager (`void *(void *mode)`, frame 0x10c: a 24-byte `$PPLMN`
+  buffer at 0, `struct timespec` at 0x100, a wait-tick counter at 0x108) is a `for (;;)` over the state
+  `d_0808e4a4` (0-13, `FlexGPS_StateName`), storing it in `g_FlexGPS` +8 first: a `switch` of nanosleeps
+  (1: `d_08092c58`+4 ms, 3/4/11: 1 s, 8: 5 ms, default 10 ms; 1/3/4/11/8 print `errno` on failure), the action
+  `switch` 0-13 (default: state 0 and `$ERR ... default`), then, when +8 differs, the `Statechange` print with
+  both names inlined (bbro copies the print into every name arm). `FlexGPS_setUpdateMode`'s mode-change print
+  (`s_080815c8`) is inlined in cases 8 and 9 and in the reboot checks of case 7; cases call
+  `FlexGPS_ReleaseFwBuffer`, `FlexGPS_PrintStats`, `FlexGPS_ReadConfigVersion`, `FlexGPS_StartAntennaThread`,
+  `0x080433a0`, `0x08043b80`, the SIO timing/baudrate setters and the updater adapters
+  (`0x08048640`-`0x08048cc0`, `0x08049140`).
