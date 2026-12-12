@@ -355,7 +355,7 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
     `.gcc_except_table=<addr>` (see io-media-nvidia.md).
   - QNX's 2.95.3 and 3.3.5 save `pr` in every function that sets up a frame pointer, leaf or not
     (`patches/gcc/gcc-*-sh-save-pr-with-frame-pointer.patch`).
-- `$GCC_3_3_5` is FSF GCC 3.3.5 with four QNX changes; it compiles the asmtree overrides (README, `tools/match.py`).
+- `$GCC_3_3_5` is FSF GCC 3.3.5 with four QNX changes; it compiles the asmtree overrides (`SOURCE.md`, `tools/match.py`).
   The changes: `gcc-3.3.5-sh-qnx-bool-size.patch` (4-byte `bool`/`_Bool`, QNX's `config/sh/nto.h`),
   `gcc-3.3.5-sh4-store-data-bypass.patch` (latency 1 for a load feeding a store's data, except the last store before a
   call whose register is dead up to the call), `gcc-3.3.5-haifa-no-last-insn-class.patch` (no sched2 tie-break on the
