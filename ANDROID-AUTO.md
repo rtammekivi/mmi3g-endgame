@@ -46,9 +46,16 @@ adblink already has an authenticated adb session; what it lacks is a forward (ho
   restart. Fine for development, not for daily use.
 - Throughput: 800x480 video is 1-4 Mbit/s; adblink's streams go through one 256 KB maxdata adb session with a WRTE/OKAY
   round trip per packet. `mmi bench` measures what it carries.
-- Laptop check first: phone on the laptop, `adb forward tcp:5277 tcp:5277`, then
-  `out/aa-host/aa-host -c 127.0.0.1:5277 -o - | ffplay -fflags nobuffer -f h264 -`. If the phone projects to the
-  laptop, the core works with the head unit server and the car route only adds the adblink forward.
+- Laptop: phone on the laptop, `adb forward tcp:5277 tcp:5277`, then
+  `out/aa-host/aa-host -c 127.0.0.1:5277 -o - | ffplay -fflags nobuffer -f h264 -`. Works (2026-12-12, Pixel 9a):
+  the phone answers protocol 1.7, TLS-ECDHE-RSA-WITH-AES-128-GCM-SHA256, all channels open and the launcher streams as
+  800x480 H.264 Baseline level 3.1, about 26 KB/s on a mostly static screen. A new head unit is accepted once on the
+  phone ("When safe, check your phone to start Android Auto").
+- The phone ends the session (`startRequiredServices failed`) unless service discovery offers media, speech and
+  system audio and a microphone (channel 7); `aad` and `aa-host` always advertise them.
+- Connecting to 5277 and closing without a version request leaves the phone's projection process in `Already
+  connected`: the next session crashes it. `adb shell am force-stop com.google.android.projection.gearhead`, then
+  start the head unit server again.
 
 ### Route 2: AOA (the product path, `aad` as written)
 

@@ -555,7 +555,8 @@ static int open_accessory(void)
 
 static void run_session(void)
 {
-	struct aa_config cfg = { "MMI 3G", "Audi MMI 3G High", 0, 140, 0, 0, 0, 800, 480, 1 };
+	struct aa_config cfg = { "MMI 3G", "Audi MMI 3G High", 0, 140, 0, 0,
+				   AA_FEAT_MEDIA_AUDIO | AA_FEAT_SPEECH_AUDIO | AA_FEAT_SYSTEM_AUDIO | AA_FEAT_MIC, 800, 480, 1 };
 	struct aa_io io;
 
 	memset(&io, 0, sizeof(io));

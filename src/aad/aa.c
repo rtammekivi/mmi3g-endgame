@@ -429,6 +429,20 @@ static int send_service_discovery(struct aa_session *s)
 		pbw_msg(&w, 1, &desc);
 	}
 
+	if (s->cfg.features & AA_FEAT_MIC) {
+		pbw_init(&desc, db, sizeof(db));
+		pbw_uint(&desc, 1, AA_CH_AV_INPUT);
+		pbw_init(&ch, cb, sizeof(cb));
+		pbw_uint(&ch, 1, 1);
+		pbw_init(&sub, sb, sizeof(sb));
+		pbw_uint(&sub, 1, 16000);
+		pbw_uint(&sub, 2, 16);
+		pbw_uint(&sub, 3, 1);
+		pbw_msg(&ch, 2, &sub);
+		pbw_msg(&desc, 5, &ch);
+		pbw_msg(&w, 1, &desc);
+	}
+
 	pbw_str(&w, 2, s->cfg.name);
 	pbw_str(&w, 3, s->cfg.model);
 	pbw_str(&w, 4, "2009");

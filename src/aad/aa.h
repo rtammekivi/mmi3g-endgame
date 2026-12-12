@@ -40,6 +40,7 @@ enum {
 	AA_FEAT_SPEECH_AUDIO = 1 << 1,
 	AA_FEAT_SYSTEM_AUDIO = 1 << 2,
 	AA_FEAT_TOUCH = 1 << 3,
+	AA_FEAT_MIC = 1 << 4,
 };
 
 struct aa_config {

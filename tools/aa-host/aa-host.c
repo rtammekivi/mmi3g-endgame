@@ -327,7 +327,7 @@ static void usage(void)
 	fprintf(stderr, "usage: aa-host [-c host:port] [-o video.h264|-] [-a] [-t]\n"
 			"  -c  connect to a head unit server (adb forward tcp:5277 tcp:5277) instead of USB\n"
 			"  -o  write H.264 (Annex B) here, '-' for stdout (pipe into ffplay -f h264 -)\n"
-			"  -a  advertise audio channels, write PCM to media.pcm/speech.pcm/system.pcm\n"
+			"  -a  write PCM to media.pcm/speech.pcm/system.pcm\n"
 			"  -t  advertise an 800x480 touch screen\n"
 			"keys: left/right = knob, up/down, enter, b = back, h = home, p = play, m = mic, n = night, q = quit\n");
 	exit(2);
@@ -335,7 +335,8 @@ static void usage(void)
 
 int main(int argc, char **argv)
 {
-	struct aa_config cfg = { "MMI 3G", "Audi MMI 3G High", 0, 140, 0, 0, 0, 800, 480, 1 };
+	struct aa_config cfg = { "MMI 3G", "Audi MMI 3G High", 0, 140, 0, 0,
+				   AA_FEAT_MEDIA_AUDIO | AA_FEAT_SPEECH_AUDIO | AA_FEAT_SYSTEM_AUDIO | AA_FEAT_MIC, 800, 480, 1 };
 	struct host h;
 	struct aa_io io;
 	const char *tcp = NULL;
@@ -350,7 +351,6 @@ int main(int argc, char **argv)
 
 			h.video = strcmp(p, "-") ? fopen(p, "wb") : stdout;
 		} else if (!strcmp(argv[i], "-a")) {
-			cfg.features |= AA_FEAT_MEDIA_AUDIO | AA_FEAT_SPEECH_AUDIO | AA_FEAT_SYSTEM_AUDIO;
 			h.audio[0] = fopen("media.pcm", "wb");
 			h.audio[1] = fopen("speech.pcm", "wb");
 			h.audio[2] = fopen("system.pcm", "wb");
