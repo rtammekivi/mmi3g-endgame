@@ -76,15 +76,44 @@ with `devc-pty`, which the stock firmware starts only with the ASIX adapter. It 
 `ff/42/01` interface, the phone with USB debugging on. It signs the phone's token with the key in `etc/adbkey`
 (made once in `.cache/adbkey` by `tools/adbkey.py`; a new key makes the phone ask again). If the phone doesn't
 know the key yet, it sends `etc/adbkey.pub` for the "Allow USB debugging?" prompt. Then it asks adbd for
-reverse forwards: the phone's `localhost:2323` is `ksh -i` on a pty, `2324` is `ksh` on pipes (binary-safe:
-`echo 'cat <file>; exit' | nc localhost 2324 > file`), `2325` is the unit's telnetd. Its log is
-`/tmp/adblink.log`. New efs-system files are executable when their build output is (`tools/pack_fw.sh`).
-The boot hook restarts it 5 s after it exits, and it exits when its descriptor on `/dev/io-usb/io-usb` stops
-answering `fstat` (io-usb restarted). On the laptop, `tools/mmi.sh relay` prints the Termux relays, then
-`tools/mmi.sh shell|run|log|pull` finds the phone among the Wi-Fi neighbours, reconnects the shell and saves logs and files in `out/mmi/`.
-On the phone, `tools/termux/mmi` does the same against its own localhost (`shell|run|log|pull|relay`); logs land in
-`Download/mmi/`. It needs Termux with `socat netcat-openbsd` and `termux-setup-storage`. Over a VPN, `mmi relay <vpn-ip>`
-prints and remembers the phone's tunnel address for `MMI_HOST`.
+reverse forwards: the phone's `localhost:2323` is `ksh -i` on a pty, `2324` is `ksh` on pipes, `2325` is the
+unit's telnetd and `2326` is the transfer service. Its log is `/tmp/adblink.log`. New efs-system files are
+executable when their build output is (`tools/pack_fw.sh`). The boot hook restarts it 5 s after it exits, and it
+exits when its descriptor on `/dev/io-usb/io-usb` stops answering `fstat` (io-usb restarted).
+
+The transfer service (`-r 2326=xfer`) reads one request line and needs no shell on the MMI:
+
+| Request | Reply |
+|---|---|
+| `push <size> <cksum> <octal mode> <path>`, then `<size>` bytes | `ok <cksum> <size>` or `error <cksum> <size> <reason>` |
+| `pull <path>` | the file, then `\nadblink-end <errno> <cksum> <size> <message>\n` |
+| `exec <command>` | output of `ksh -c` (stdin `/dev/null`, stderr merged), then `\nadblink-end <status> <cksum> <size>\n` |
+
+`<cksum>` is POSIX `cksum`'s CRC. A push to a regular file writes `<path>.part`, fsyncs it, reads it back and
+renames it over `<path>` only when length and CRC match; a push to a device (`/dev/null`) writes straight through.
+The client keeps its side open until adblink closes the stream (no `nc -N`: socat turns a half-close into a full
+close before the reply). `tools/mmi.sh` and `tools/termux/mmi` speak it for `run`, `log`, `pull`, `push` and `bench`.
+
+Streams: every stream has its own thread on non-blocking descriptors, so a service that stops reading its input
+stalls only its own stream. A WRTE from the phone is queued and acknowledged at once while the stream holds at most
+one packet more than maxdata (at least 64 KB); beyond that the OKAY waits until the service has taken the data.
+Output is read while a WRTE waits for its OKAY and goes out as one packet of up to maxdata. adblink offers
+256 KB maxdata in CNXN; the phone answers with what it accepts (`online: ... maxdata` in the log). A CLSE from the
+phone first writes what is queued, then ends the service's input (EOF on the `sh` pipe, `SHUT_WR` on telnet,
+hangup on the pty) and waits up to 60 s for the service to exit before killing it. A service that ends its output
+gets its last WRTE acknowledged before adblink sends CLSE. Each closed stream logs bytes and WRTE counts each way,
+the duration and the rate; each session end logs how many USB transfers completed without the libusbdi callback.
+
+USB: insert callbacks only record the device (per devno, with a generation count); the main loop picks a present
+device that has not failed, so an insert during a session teardown, or a replug during the 2 s retry pause, is no
+longer lost. An attach failure is retried 3 times per insert before the device is ignored until the next insert.
+If the phone answers nothing within 5 s of CNXN, adblink sends CNXN again.
+
+On the laptop, `tools/mmi.sh relay` prints the Termux relays, then `tools/mmi.sh shell|run|log|pull|push|bench`
+finds the phone among the Wi-Fi neighbours, reconnects the shell and saves logs and files in `out/mmi/`. On the
+phone, `tools/termux/mmi` does the same against its own localhost; logs land in `Download/mmi/`. It needs Termux
+with `socat netcat-openbsd coreutils` and `termux-setup-storage`. Over a VPN, `mmi relay <vpn-ip>` prints and
+remembers the phone's tunnel address for `MMI_HOST`.
 
 ## Build a2dp_1 (2026-11-26, not yet run on the car)
 

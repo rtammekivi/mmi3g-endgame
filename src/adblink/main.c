@@ -1,28 +1,28 @@
-#include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <netinet/in.h>
 #include <pthread.h>
 #include <signal.h>
-#include <spawn.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/usbdi.h>
-#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
 #include "adb.h"
 
 #define MAX_SVC 8
-#define MAX_CHANS 16
 #define KEY_SIZE 768
+#define USB_CHUNK 16384
+#define ATTACH_TRIES 3
 
-extern char **environ;
+struct devslot {
+	int present;
+	unsigned gen, failed_gen, fails;
+	usbd_device_instance_t inst;
+};
 
 static struct {
 	struct usbd_connection *conn;
@@ -34,11 +34,11 @@ static struct {
 	pthread_mutex_t usb_lock;
 	pthread_cond_t usb_cond;
 	volatile int in_done, out_done;
-	volatile int pending, gone;
+	volatile int gone;
+	volatile int active_devno;
 	usbd_device_instance_t inst;
-	int active_devno;
-	uint8_t ignored[128];
 	int zlp_broken;
+	unsigned xfers, polled;
 
 	struct adb_service svc[MAX_SVC];
 	int nsvc;
@@ -46,32 +46,9 @@ static struct {
 	char *pubkey;
 } g;
 
-static struct chan {
-	int used;
-	int rfd, wfd;
-	pid_t pid;
-	int group;
-	int sock;
-} chans[MAX_CHANS];
-static pthread_mutex_t chan_lock = PTHREAD_MUTEX_INITIALIZER;
+static struct devslot devs[128];
+static pthread_mutex_t dev_lock = PTHREAD_MUTEX_INITIALIZER;
 
-static void logmsg(const char *fmt, ...)
-{
-	char msg[300], line[340];
-	struct timespec ts;
-	va_list ap;
-	int n;
-
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	va_start(ap, fmt);
-	vsnprintf(msg, sizeof(msg), fmt, ap);
-	va_end(ap);
-	n = snprintf(line, sizeof(line), "%lu.%03lu %s\n", (unsigned long)ts.tv_sec,
-		     (unsigned long)(ts.tv_nsec / 1000000), msg);
-	if (n > (int)sizeof(line) - 1)
-		n = sizeof(line) - 1;
-	write(1, line, n);
-}
 
 static char *slurp(const char *path, size_t *len)
 {
@@ -119,7 +96,7 @@ static int bulk(struct usbd_pipe *pipe, struct usbd_urb *urb, volatile int *flag
 		uint32_t len, uint32_t *got, int timeout_ms)
 {
 	uint32_t status = 0, n = 0;
-	int waited = 0, rc;
+	int waited = 0, step = 1, rc;
 
 	*flag = 0;
 	rc = usbd_setup_bulk(urb, dir, buf, len);
@@ -133,7 +110,7 @@ static int bulk(struct usbd_pipe *pipe, struct usbd_urb *urb, volatile int *flag
 		pthread_mutex_lock(&g.usb_lock);
 		if (!*flag) {
 			clock_gettime(CLOCK_REALTIME, &ts);
-			ts.tv_nsec += 50 * 1000000;
+			ts.tv_nsec += step * 1000000;
 			if (ts.tv_nsec >= 1000000000) {
 				ts.tv_sec++;
 				ts.tv_nsec -= 1000000000;
@@ -144,12 +121,17 @@ static int bulk(struct usbd_pipe *pipe, struct usbd_urb *urb, volatile int *flag
 		rc = usbd_urb_status(urb, &status, &n);
 		if (rc != EBUSY)
 			break;
-		waited += 50;
+		waited += step;
+		if (step < 32)
+			step *= 2;
 		if (g.gone || (timeout_ms && waited >= timeout_ms)) {
 			usbd_abort_pipe(pipe);
 			return g.gone ? -1 : EBUSY;
 		}
 	}
+	g.xfers++;
+	if (!*flag)
+		g.polled++;
 	if (rc != EOK)
 		return rc;
 	if (got)
@@ -165,7 +147,7 @@ static int t_send(void *ctx, const void *p, size_t len)
 
 	(void)ctx;
 	while (done < len) {
-		uint32_t n = len - done > ADB_MAXDATA ? ADB_MAXDATA : len - done;
+		uint32_t n = len - done > USB_CHUNK ? USB_CHUNK : len - done;
 
 		memcpy(g.buf_out, d + done, n);
 		rc = bulk(g.out, g.urb_out, &g.out_done, URB_DIR_OUT, g.buf_out, n, NULL, 5000);
@@ -191,218 +173,48 @@ static int t_sign(void *ctx, const uint8_t *token, size_t n, uint8_t *sig)
 	return rsa_sign_sha1(g.key, token, n, sig);
 }
 
-static int alloc_chan(void)
-{
-	int i;
-
-	pthread_mutex_lock(&chan_lock);
-	for (i = 0; i < MAX_CHANS; i++)
-		if (!chans[i].used) {
-			memset(&chans[i], 0, sizeof(chans[i]));
-			chans[i].used = 1;
-			chans[i].rfd = chans[i].wfd = chans[i].sock = -1;
-			break;
-		}
-	pthread_mutex_unlock(&chan_lock);
-	return i < MAX_CHANS ? i : -1;
-}
-
-static int spawn_shell(struct chan *c, const int map[3], int interactive)
-{
-	static char ksh[] = "ksh", opt_i[] = "-i";
-	char *argv[3];
-	struct inheritance inh;
-
-	argv[0] = ksh;
-	argv[1] = interactive ? opt_i : NULL;
-	argv[2] = NULL;
-	memset(&inh, 0, sizeof(inh));
-	inh.flags = SPAWN_SETGROUP;
-	inh.pgroup = SPAWN_NEWPGROUP;
-	c->pid = spawn("/bin/ksh", 3, map, &inh, argv, environ);
-	c->group = c->pid > 0;
-	if (c->pid <= 0)
-		c->pid = spawn("/bin/ksh", 3, map, NULL, argv, environ);
-	if (c->pid <= 0) {
-		logmsg("spawn /bin/ksh failed: %s", strerror(errno));
-		return -1;
-	}
-	return 0;
-}
-
-static int open_pty(struct chan *c)
-{
-	static const char banks[] = "pqrs";
-	char path[32];
-	int b, i, master = -1, slave = -1, map[3];
-
-	for (b = 0; banks[b] && slave < 0; b++)
-		for (i = 0; i < 16 && slave < 0; i++) {
-			snprintf(path, sizeof(path), "/dev/pty%c%x", banks[b], i);
-			master = open(path, O_RDWR);
-			if (master < 0)
-				continue;
-			snprintf(path, sizeof(path), "/dev/tty%c%x", banks[b], i);
-			slave = open(path, O_RDWR);
-			if (slave < 0) {
-				close(master);
-				master = -1;
-			}
-		}
-	if (slave < 0) {
-		logmsg("no free pty (is devc-pty running?)");
-		return -1;
-	}
-	map[0] = map[1] = map[2] = slave;
-	if (spawn_shell(c, map, 1) < 0) {
-		close(master);
-		close(slave);
-		return -1;
-	}
-	close(slave);
-	c->rfd = c->wfd = master;
-	return 0;
-}
-
-static int open_sh(struct chan *c)
-{
-	int in[2], out[2], map[3];
-
-	if (pipe(in) < 0)
-		return -1;
-	if (pipe(out) < 0) {
-		close(in[0]);
-		close(in[1]);
-		return -1;
-	}
-	map[0] = in[0];
-	map[1] = map[2] = out[1];
-	if (spawn_shell(c, map, 0) < 0) {
-		close(in[0]);
-		close(in[1]);
-		close(out[0]);
-		close(out[1]);
-		return -1;
-	}
-	close(in[0]);
-	close(out[1]);
-	c->rfd = out[0];
-	c->wfd = in[1];
-	return 0;
-}
-
-static int open_tcp(struct chan *c, int port)
-{
-	struct sockaddr_in sa;
-	int s = socket(AF_INET, SOCK_STREAM, 0);
-
-	if (s < 0)
-		return -1;
-	memset(&sa, 0, sizeof(sa));
-	sa.sin_len = sizeof(sa);
-	sa.sin_family = AF_INET;
-	sa.sin_port = htons(port);
-	sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-	if (connect(s, (struct sockaddr *)&sa, sizeof(sa)) < 0) {
-		logmsg("connect 127.0.0.1:%d failed: %s", port, strerror(errno));
-		close(s);
-		return -1;
-	}
-	c->rfd = c->wfd = c->sock = s;
-	return 0;
-}
-
-static int t_open(void *ctx, const char *dest)
-{
-	const struct adb_service *s = adb_service_find(g.svc, g.nsvc, dest);
-	int h, rc;
-
-	(void)ctx;
-	if (!s)
-		return -1;
-	h = alloc_chan();
-	if (h < 0)
-		return -1;
-	if (s->kind == ADB_SVC_PTY)
-		rc = open_pty(&chans[h]);
-	else if (s->kind == ADB_SVC_SH)
-		rc = open_sh(&chans[h]);
-	else
-		rc = open_tcp(&chans[h], s->target);
-	if (rc < 0) {
-		chans[h].used = 0;
-		return -1;
-	}
-	return h;
-}
-
-static int t_read(void *ctx, int h, void *buf, size_t n)
-{
-	(void)ctx;
-	return read(chans[h].rfd, buf, n);
-}
-
-static int t_write(void *ctx, int h, const void *p, size_t n)
-{
-	(void)ctx;
-	return write(chans[h].wfd, p, n);
-}
-
-static void kill_chan(struct chan *c)
-{
-	if (c->pid > 0)
-		kill(c->group ? -c->pid : c->pid, SIGKILL);
-}
-
-static void t_stop(void *ctx, int h)
-{
-	(void)ctx;
-	if (chans[h].sock >= 0)
-		shutdown(chans[h].sock, SHUT_RDWR);
-	kill_chan(&chans[h]);
-}
-
-static void t_reap(void *ctx, int h)
-{
-	struct chan *c = &chans[h];
-
-	(void)ctx;
-	kill_chan(c);
-	if (c->pid > 0)
-		waitpid(c->pid, NULL, 0);
-	if (c->wfd >= 0 && c->wfd != c->rfd)
-		close(c->wfd);
-	if (c->rfd >= 0)
-		close(c->rfd);
-	pthread_mutex_lock(&chan_lock);
-	c->used = 0;
-	pthread_mutex_unlock(&chan_lock);
-}
-
 static void t_log(void *ctx, const char *msg)
 {
 	(void)ctx;
 	logmsg("adb: %s", msg);
 }
 
+static int is_adb(const usbd_device_instance_t *inst)
+{
+	return inst->ident.dclass == 0xff && inst->ident.subclass == 0x42 && inst->ident.protocol == 1;
+}
+
 static void insertion(struct usbd_connection *c, usbd_device_instance_t *inst)
 {
+	struct devslot *d = &devs[inst->devno & 127];
+
 	(void)c;
-	logmsg("usb insert devno %u %04x:%04x class %x/%x/%x if %u", inst->devno, inst->ident.vendor,
-	       inst->ident.device, inst->ident.dclass, inst->ident.subclass, inst->ident.protocol, inst->iface);
-	if (inst->ident.dclass == 9 || g.ignored[inst->devno & 127] || g.dev || g.pending)
+	logmsg("usb insert devno %u gen %u %04x:%04x class %x/%x/%x if %u", inst->devno, inst->generation,
+	       inst->ident.vendor, inst->ident.device, inst->ident.dclass, inst->ident.subclass, inst->ident.protocol,
+	       inst->iface);
+	if (inst->ident.dclass == 9)
 		return;
-	g.inst = *inst;
-	g.pending = 1;
+	pthread_mutex_lock(&dev_lock);
+	if (!d->present) {
+		d->present = 1;
+		d->gen++;
+		d->fails = 0;
+		d->inst = *inst;
+	} else if (is_adb(inst) && !is_adb(&d->inst))
+		d->inst = *inst;
+	pthread_mutex_unlock(&dev_lock);
 }
 
 static void removal(struct usbd_connection *c, usbd_device_instance_t *inst)
 {
 	(void)c;
-	logmsg("usb remove devno %u %04x:%04x", inst->devno, inst->ident.vendor, inst->ident.device);
-	g.ignored[inst->devno & 127] = 0;
-	if (g.dev && inst->devno == g.active_devno)
+	logmsg("usb remove devno %u gen %u %04x:%04x", inst->devno, inst->generation, inst->ident.vendor,
+	       inst->ident.device);
+	pthread_mutex_lock(&dev_lock);
+	devs[inst->devno & 127].present = 0;
+	if (inst->devno == g.active_devno)
 		g.gone = 1;
+	pthread_mutex_unlock(&dev_lock);
 }
 
 static void event(struct usbd_connection *c, usbd_device_instance_t *inst, uint16_t type)
@@ -410,6 +222,37 @@ static void event(struct usbd_connection *c, usbd_device_instance_t *inst, uint1
 	(void)c;
 	(void)inst;
 	(void)type;
+}
+
+static int pick(unsigned *gen)
+{
+	int i;
+
+	pthread_mutex_lock(&dev_lock);
+	for (i = 0; i < 128; i++)
+		if (devs[i].present && devs[i].failed_gen != devs[i].gen)
+			break;
+	if (i < 128) {
+		g.inst = devs[i].inst;
+		g.active_devno = g.inst.devno;
+		g.gone = 0;
+		*gen = devs[i].gen;
+	}
+	pthread_mutex_unlock(&dev_lock);
+	return i < 128;
+}
+
+static void attempt_failed(unsigned gen, int permanent)
+{
+	struct devslot *d = &devs[g.inst.devno & 127];
+
+	pthread_mutex_lock(&dev_lock);
+	if (d->gen == gen && (permanent || ++d->fails >= ATTACH_TRIES)) {
+		d->failed_gen = gen;
+		logmsg("ignoring devno %u until it is replugged", g.inst.devno);
+	}
+	g.active_devno = -1;
+	pthread_mutex_unlock(&dev_lock);
 }
 
 static int open_adb(void)
@@ -420,7 +263,7 @@ static int open_adb(void)
 
 	rc = usbd_attach(g.conn, &g.inst, 0, &g.dev);
 	if (rc != EOK) {
-		logmsg("attach failed: %d %s", rc, strerror(rc));
+		logmsg("attach devno %u gen %u failed: %d %s", g.inst.devno, g.inst.generation, rc, strerror(rc));
 		g.dev = NULL;
 		return -1;
 	}
@@ -456,13 +299,13 @@ static int open_adb(void)
 		break;
 	}
 	if (!g.in || !g.out) {
-		logmsg("no adb interface with bulk pipes, ignoring until removed");
-		return -1;
+		logmsg("no adb interface with bulk pipes");
+		return -2;
 	}
 	g.urb_in = usbd_alloc_urb(NULL);
 	g.urb_out = usbd_alloc_urb(NULL);
-	g.buf_in = usbd_alloc(ADB_MAXDATA);
-	g.buf_out = usbd_alloc(ADB_MAXDATA);
+	g.buf_in = usbd_alloc(USB_CHUNK);
+	g.buf_out = usbd_alloc(USB_CHUNK);
 	if (!g.urb_in || !g.urb_out || !g.buf_in || !g.buf_out) {
 		logmsg("usb buffer allocation failed");
 		return -1;
@@ -498,24 +341,24 @@ static void run_session(void)
 	struct adb_ops ops;
 	const char *rev[MAX_SVC];
 	struct adb *a;
-	int i;
+	int i, heard = 0;
 
 	memset(&ops, 0, sizeof(ops));
 	ops.mps = g.mps;
 	ops.pubkey = g.pubkey;
 	ops.send = t_send;
 	ops.sign = t_sign;
-	ops.open = t_open;
-	ops.read = t_read;
-	ops.write = t_write;
-	ops.stop = t_stop;
-	ops.reap = t_reap;
+	ops.open = chan_open;
+	ops.shut = chan_shut;
+	ops.stop = chan_stop;
+	ops.reap = chan_reap;
 	ops.log = t_log;
 	for (i = 0; i < g.nsvc; i++)
 		rev[i] = g.svc[i].spec;
 	a = adb_new(&ops, rev, g.nsvc);
 	if (!a)
 		return;
+	g.xfers = g.polled = 0;
 	logmsg("session start, mps %u", g.mps);
 	if (adb_start(a) < 0) {
 		logmsg("adb start failed");
@@ -523,25 +366,36 @@ static void run_session(void)
 		return;
 	}
 	while (!g.gone) {
-		uint32_t got = 0;
-		int rc = bulk(g.in, g.urb_in, &g.in_done, URB_DIR_IN | URB_SHORT_XFER_OK, g.buf_in, adb_want(a), &got,
-			      0);
+		uint32_t got = 0, want = adb_want(a);
+		int rc;
 
+		if (want > USB_CHUNK)
+			want = USB_CHUNK;
+		rc = bulk(g.in, g.urb_in, &g.in_done, URB_DIR_IN | URB_SHORT_XFER_OK, g.buf_in, want, &got,
+			  heard ? 0 : 5000);
+		if (rc == EBUSY && !heard) {
+			logmsg("no answer from the phone, CNXN again");
+			if (adb_start(a) < 0)
+				break;
+			continue;
+		}
 		if (rc != EOK) {
 			logmsg("bulk in failed: %d", rc);
 			break;
 		}
+		heard |= got > 0;
 		if (adb_feed(a, g.buf_in, got) < 0) {
 			logmsg("protocol error");
 			break;
 		}
 	}
 	adb_free(a);
+	logmsg("usb: %u transfers, %u completed without a callback", g.xfers, g.polled);
 }
 
 static void usage(void)
 {
-	logmsg("usage: adblink [-k adbkey] [-r phoneport=pty|sh|mmiport]...");
+	logmsg("usage: adblink [-k adbkey] [-r phoneport=pty|sh|xfer|mmiport]...");
 	exit(2);
 }
 
@@ -557,6 +411,7 @@ int main(int argc, char **argv)
 	char pubpath[256];
 	size_t klen = 0, plen = 0;
 	struct stat st;
+	unsigned gen;
 	char *key;
 	int i, rc, usbfd, tick;
 
@@ -573,6 +428,7 @@ int main(int argc, char **argv)
 	if (!g.nsvc) {
 		adb_service_parse(&g.svc[g.nsvc++], "2323=pty");
 		adb_service_parse(&g.svc[g.nsvc++], "2324=sh");
+		adb_service_parse(&g.svc[g.nsvc++], "2326=xfer");
 	}
 	key = slurp(keypath, &klen);
 	snprintf(pubpath, sizeof(pubpath), "%s.pub", keypath);
@@ -590,8 +446,11 @@ int main(int argc, char **argv)
 	g.pubkey[strcspn(g.pubkey, "\n")] = 0;
 
 	signal(SIGPIPE, SIG_IGN);
+	cksum_init();
+	chan_services(g.svc, g.nsvc);
 	pthread_mutex_init(&g.usb_lock, NULL);
 	pthread_cond_init(&g.usb_cond, NULL);
+	g.active_devno = -1;
 
 	memset(&parm, 0, sizeof(parm));
 	parm.vusb = USB_VERSION;
@@ -608,30 +467,33 @@ int main(int argc, char **argv)
 	}
 	logmsg("adblink: connected to io-usb, %d services", g.nsvc);
 	usbfd = open("/dev/io-usb/io-usb", O_RDONLY);
+	if (usbfd >= 0)
+		fcntl(usbfd, F_SETFD, FD_CLOEXEC);
 
 	for (tick = 0;; tick++) {
 		if (usbfd >= 0 && tick % 25 == 0 && fstat(usbfd, &st) < 0) {
 			logmsg("io-usb went away (%s), exiting", strerror(errno));
 			return 1;
 		}
-		if (g.pending) {
-			g.gone = 0;
-			g.active_devno = g.inst.devno;
-			if (open_adb() == 0) {
-				run_session();
-				close_adb();
-				logmsg("session ended");
-				if (!g.gone) {
-					sleep(2);
-					continue;
-				}
-			} else {
-				close_adb();
-				g.ignored[g.inst.devno & 127] = 1;
-			}
-			g.pending = 0;
+		if (!pick(&gen)) {
+			delay(200);
+			continue;
 		}
-		delay(200);
+		rc = open_adb();
+		if (rc == 0) {
+			run_session();
+			close_adb();
+			logmsg("session ended");
+			pthread_mutex_lock(&dev_lock);
+			g.active_devno = -1;
+			pthread_mutex_unlock(&dev_lock);
+			if (!g.gone)
+				sleep(2);
+			continue;
+		}
+		close_adb();
+		attempt_failed(gen, rc == -2);
+		delay(1000);
 	}
 	return 0;
 }

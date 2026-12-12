@@ -162,14 +162,19 @@ On the phone (Termux):
 | Command | Does |
 |---|---|
 | `mmi shell` | Interactive `ksh` on the MMI, reconnects after drops |
-| `mmi run '<cmd>'` | One command, output on the phone |
+| `mmi run '<cmd>'` | One command, output on the phone, exits with the command's status |
 | `mmi log` | sloginfo, pidin, adblink log and versions into `Download/mmi/<time>/` |
-| `mmi pull <path>...` | Files from the MMI into `Download/mmi/` |
-| `mmi relay [<vpn-ip>]` | Shares the shell (2333) and commands (2334) with the laptop; `mmi relay stop` ends it |
+| `mmi pull <path>...` | Files from the MMI into `Download/mmi/`, checksum verified |
+| `mmi push <file>... <path>` | Files to the MMI (`<path>` ending in `/` for a directory), checksum verified |
+| `mmi bench [MB] [dir]` | Transfer speed to `/dev/null`, to `<dir>` (default `/tmp`) and back |
+| `mmi relay [<vpn-ip>]` | Shares the shell (2333), `sh` (2334) and transfers (2336) with the laptop; `mmi relay stop` ends it |
 
-On the laptop, with `mmi relay` running on the phone: `tools/mmi.sh shell|run|log|pull` (output in `out/mmi/`).
-On the same Wi-Fi it finds the phone by itself; over a VPN set `MMI_HOST=<phone's tunnel address>`. The laptop needs
-no adb, only TCP to the phone. Without a link `mmi run` prints nothing; `/tmp/adblink.log` on the MMI says why.
+On the laptop, with `mmi relay` running on the phone: `tools/mmi.sh shell|run|log|pull|push|bench` (output in
+`out/mmi/`). On the same Wi-Fi it finds the phone by itself; over a VPN set `MMI_HOST=<phone's tunnel address>`. The
+laptop needs no adb, only TCP to the phone. `run`, `log`, `pull`, `push` and `bench` use adblink's transfer port
+(2326): a push lands in `<path>.part`, is read back and renamed only when its length and `cksum` match. A read-only
+mount fails the push with the error; remount it first (`mmi run 'mount -uw /mnt/sdcard10t12'`). Without a link
+`mmi run` reports a truncated reply; `/tmp/adblink.log` on the MMI says why.
 
 ## Layout
 

@@ -1,8 +1,13 @@
+#include <errno.h>
 #include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/select.h>
+#include <sys/time.h>
+#include <time.h>
+#include <unistd.h>
 
 #include "adb.h"
 
@@ -19,15 +24,32 @@
 #define AUTH_SIGNATURE 2
 #define AUTH_RSAPUBLICKEY 3
 
+#define CLOSE_GRACE 60
+#define MIN_WINDOW 65536
+
+struct pkt {
+	struct pkt *next;
+	size_t len, off;
+	uint8_t data[1];
+};
+
 struct stream {
 	struct stream *next;
 	struct adb *a;
 	uint32_t local, remote;
 	int h;
+	int rfd, wfd;
+	int wake[2];
 	int ready;
 	int closed;
-	int stopping;
+	int in_eof;
+	int dead;
+	int owe;
 	int refs;
+	struct pkt *inq, **intail;
+	size_t inbytes;
+	uint32_t bytes_in, bytes_out, pk_in, pk_out;
+	struct timespec t0;
 	char dest[64];
 };
 
@@ -40,6 +62,7 @@ struct adb {
 	int threads;
 	uint32_t next_id;
 	uint32_t maxdata;
+	uint32_t version;
 	int online;
 	int sig_sent;
 	const char *const *reverse;
@@ -84,8 +107,9 @@ static int send_msg(struct adb *a, uint32_t cmd, uint32_t arg0, uint32_t arg1, c
 	size_t i;
 	int rc;
 
-	for (i = 0; i < len; i++)
-		sum += d[i];
+	if (a->version < A_VERSION)
+		for (i = 0; i < len; i++)
+			sum += d[i];
 	put32(h, cmd);
 	put32(h + 4, arg0);
 	put32(h + 8, arg1);
@@ -142,6 +166,19 @@ size_t adb_want(struct adb *a)
 	return a->pwant - a->plen;
 }
 
+static size_t window(struct adb *a)
+{
+	return a->maxdata > MIN_WINDOW ? a->maxdata : MIN_WINDOW;
+}
+
+static void wake(struct stream *s)
+{
+	char c = 0;
+
+	if (s->wake[1] >= 0)
+		write(s->wake[1], &c, 1);
+}
+
 static struct stream *find_ref(struct adb *a, uint32_t local)
 {
 	struct stream *s;
@@ -185,6 +222,9 @@ static struct stream *new_stream(struct adb *a, int h, uint32_t remote, const ch
 		return NULL;
 	s->a = a;
 	s->h = h;
+	s->rfd = s->wfd = -1;
+	s->wake[0] = s->wake[1] = -1;
+	s->intail = &s->inq;
 	s->remote = remote;
 	strncpy(s->dest, dest, sizeof(s->dest) - 1);
 	pthread_mutex_lock(&a->lock);
@@ -195,70 +235,181 @@ static struct stream *new_stream(struct adb *a, int h, uint32_t remote, const ch
 	return s;
 }
 
-static int wait_ready(struct stream *s)
+static void dequeue(struct stream *s, int all)
 {
 	struct adb *a = s->a;
-	int ok;
+	struct pkt *p;
+	int okay = 0;
 
 	pthread_mutex_lock(&a->lock);
-	while (!s->ready && !s->closed)
-		pthread_cond_wait(&a->cond, &a->lock);
-	ok = !s->closed;
-	if (ok)
-		s->ready = 0;
-	pthread_mutex_unlock(&a->lock);
-	return ok;
-}
-
-static int write_stream(struct stream *s, const uint8_t *p, size_t n)
-{
-	struct adb *a = s->a;
-
-	while (n) {
-		size_t m = n > a->maxdata ? a->maxdata : n;
-
-		if (a->ops.mps && m % a->ops.mps == 0)
-			m--;
-		if (!wait_ready(s))
-			return -1;
-		if (send_msg(a, A_WRTE, s->local, s->remote, p, m) < 0)
-			return -1;
-		p += m;
-		n -= m;
+	while ((p = s->inq)) {
+		s->inq = p->next;
+		if (!s->inq)
+			s->intail = &s->inq;
+		s->inbytes -= p->len;
+		free(p);
+		if (!all)
+			break;
 	}
-	return 0;
+	if (s->owe && s->inbytes <= window(a)) {
+		s->owe = 0;
+		okay = !s->closed;
+	}
+	pthread_mutex_unlock(&a->lock);
+	if (okay)
+		send_msg(a, A_OKAY, s->local, s->remote, NULL, 0);
 }
 
-static void *reader(void *arg)
+static unsigned long elapsed_ms(const struct timespec *t0)
+{
+	struct timespec t;
+
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return (t.tv_sec - t0->tv_sec) * 1000 + (t.tv_nsec - t0->tv_nsec) / 1000000;
+}
+
+static void *pump(void *arg)
 {
 	struct stream *s = arg;
 	struct adb *a = s->a;
-	uint8_t *buf = malloc(ADB_MAXDATA);
-	int send_close = 0;
+	size_t cap = a->maxdata, fill = 0;
+	uint8_t *out = malloc(cap);
+	int rd_eof = 0, shut = 0, wr_err = 0, stop = !out, killed = 0;
+	time_t deadline = 0;
+	unsigned long ms;
 
-	while (buf) {
-		int n = a->ops.read(a->ops.ctx, s->h, buf, ADB_MAXDATA);
+	while (!stop) {
+		fd_set rs, ws;
+		struct timeval tv, *tvp = NULL;
+		struct pkt *p;
+		int n, maxfd, can_send, in_eof, closed;
 
-		if (n <= 0 || write_stream(s, buf, n) < 0)
+		pthread_mutex_lock(&a->lock);
+		stop = s->dead;
+		in_eof = s->in_eof;
+		closed = s->closed;
+		can_send = s->ready && !closed;
+		p = s->inq;
+		pthread_mutex_unlock(&a->lock);
+		if (stop)
 			break;
+		if (closed)
+			fill = 0;
+		if (wr_err && p) {
+			dequeue(s, 1);
+			continue;
+		}
+		if (can_send && fill) {
+			size_t m = fill > a->maxdata ? a->maxdata : fill;
+
+			if (a->ops.mps && m % a->ops.mps == 0)
+				m--;
+			pthread_mutex_lock(&a->lock);
+			s->ready = 0;
+			pthread_mutex_unlock(&a->lock);
+			if (send_msg(a, A_WRTE, s->local, s->remote, out, m) < 0) {
+				stop = 1;
+				break;
+			}
+			s->bytes_out += m;
+			s->pk_out++;
+			fill -= m;
+			memmove(out, out + m, fill);
+			continue;
+		}
+		if (rd_eof && !fill) {
+			if (closed)
+				break;
+			if (can_send) {
+				pthread_mutex_lock(&a->lock);
+				s->closed = 1;
+				pthread_mutex_unlock(&a->lock);
+				send_msg(a, A_CLSE, s->local, s->remote, NULL, 0);
+				break;
+			}
+		}
+		if (in_eof && !deadline)
+			deadline = time(NULL) + CLOSE_GRACE;
+		if (in_eof && !p && !shut) {
+			a->ops.shut(a->ops.ctx, s->h);
+			shut = 1;
+		}
+		FD_ZERO(&rs);
+		FD_ZERO(&ws);
+		FD_SET(s->wake[0], &rs);
+		maxfd = s->wake[0];
+		if (!rd_eof && (fill < cap || closed)) {
+			FD_SET(s->rfd, &rs);
+			if (s->rfd > maxfd)
+				maxfd = s->rfd;
+		}
+		if (p && !shut) {
+			FD_SET(s->wfd, &ws);
+			if (s->wfd > maxfd)
+				maxfd = s->wfd;
+		}
+		if (deadline) {
+			long left = deadline - time(NULL);
+
+			if (left <= 0) {
+				killed = stop = 1;
+				break;
+			}
+			tv.tv_sec = left;
+			tv.tv_usec = 0;
+			tvp = &tv;
+		}
+		n = select(maxfd + 1, &rs, &ws, NULL, tvp);
+		if (n < 0) {
+			if (errno == EINTR)
+				continue;
+			stop = 1;
+			break;
+		}
+		if (FD_ISSET(s->wake[0], &rs)) {
+			char b[64];
+
+			while (read(s->wake[0], b, sizeof(b)) > 0)
+				;
+		}
+		if (!rd_eof && FD_ISSET(s->rfd, &rs)) {
+			n = read(s->rfd, closed ? out : out + fill, closed ? cap : cap - fill);
+			if (n > 0) {
+				if (!closed)
+					fill += n;
+			} else if (n == 0 || (errno != EAGAIN && errno != EINTR))
+				rd_eof = 1;
+		}
+		if (p && !shut && FD_ISSET(s->wfd, &ws)) {
+			n = write(s->wfd, p->data + p->off, p->len - p->off);
+			if (n > 0)
+				p->off += n;
+			else if (n < 0 && errno != EAGAIN && errno != EINTR)
+				wr_err = 1;
+			if (wr_err)
+				dequeue(s, 1);
+			else if (p->off == p->len)
+				dequeue(s, 0);
+		}
 	}
+	if (stop)
+		a->ops.stop(a->ops.ctx, s->h);
 	pthread_mutex_lock(&a->lock);
-	if (!s->closed) {
-		s->closed = 1;
-		send_close = a->online;
-	}
-	pthread_mutex_unlock(&a->lock);
-	if (send_close)
-		send_msg(a, A_CLSE, s->local, s->remote, NULL, 0);
-	pthread_mutex_lock(&a->lock);
+	s->closed = 1;
 	while (s->refs)
 		pthread_cond_wait(&a->cond, &a->lock);
 	unlink_locked(a, s);
 	pthread_mutex_unlock(&a->lock);
 	a->ops.reap(a->ops.ctx, s->h);
-	logf_(a, "stream %u (%s) closed", s->local, s->dest);
+	ms = elapsed_ms(&s->t0);
+	logf_(a, "stream %u (%s) closed%s: in %u B in %u WRTE, out %u B in %u WRTE, %lu.%03lu s, %lu KB/s", s->local,
+	      s->dest, killed ? " (killed, no exit after CLSE)" : "", s->bytes_in, s->pk_in, s->bytes_out, s->pk_out,
+	      ms / 1000, ms % 1000, ms ? (unsigned long)((s->bytes_in + s->bytes_out) / ms) * 1000 / 1024 : 0UL);
+	dequeue(s, 1);
+	close(s->wake[0]);
+	close(s->wake[1]);
+	free(out);
 	free(s);
-	free(buf);
 	pthread_mutex_lock(&a->lock);
 	a->threads--;
 	pthread_cond_broadcast(&a->cond);
@@ -286,41 +437,73 @@ static void on_open(struct adb *a, uint32_t remote, const uint8_t *data, size_t 
 {
 	char dest[64];
 	struct stream *s;
+	pthread_attr_t attr;
 	pthread_t t;
-	int h;
+	int h, rc, rfd = -1, wfd = -1, wk[2];
 
 	if (len >= sizeof(dest))
 		len = sizeof(dest) - 1;
 	memcpy(dest, data, len);
 	dest[len] = 0;
-	h = a->ops.open(a->ops.ctx, dest);
+	if (pipe(wk) < 0) {
+		logf_(a, "OPEN %s: no wake pipe: %s", dest, strerror(errno));
+		send_msg(a, A_CLSE, 0, remote, NULL, 0);
+		return;
+	}
+	own_fd(wk[0], 1);
+	own_fd(wk[1], 1);
+	h = a->ops.open(a->ops.ctx, dest, &rfd, &wfd);
 	if (h < 0) {
 		logf_(a, "OPEN %s refused", dest);
+		close(wk[0]);
+		close(wk[1]);
 		send_msg(a, A_CLSE, 0, remote, NULL, 0);
 		return;
 	}
 	s = new_stream(a, h, remote, dest);
 	if (!s) {
 		a->ops.reap(a->ops.ctx, h);
+		close(wk[0]);
+		close(wk[1]);
 		send_msg(a, A_CLSE, 0, remote, NULL, 0);
 		return;
 	}
+	s->rfd = rfd;
+	s->wfd = wfd;
+	s->wake[0] = wk[0];
+	s->wake[1] = wk[1];
 	s->ready = 1;
-	logf_(a, "stream %u (%s) opened", s->local, dest);
+	clock_gettime(CLOCK_MONOTONIC, &s->t0);
 	pthread_mutex_lock(&a->lock);
 	a->threads++;
 	pthread_mutex_unlock(&a->lock);
+	logf_(a, "stream %u (%s) opened", s->local, dest);
 	send_msg(a, A_OKAY, s->local, remote, NULL, 0);
-	if (pthread_create(&t, NULL, reader, s) == 0)
-		pthread_detach(t);
-	else
-		reader(s);
+	pthread_attr_init(&attr);
+	pthread_attr_setstacksize(&attr, 65536);
+	pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+	rc = pthread_create(&t, &attr, pump, s);
+	pthread_attr_destroy(&attr);
+	if (rc != 0) {
+		logf_(a, "stream %u: no thread", s->local);
+		pthread_mutex_lock(&a->lock);
+		unlink_locked(a, s);
+		a->threads--;
+		pthread_mutex_unlock(&a->lock);
+		send_msg(a, A_CLSE, s->local, remote, NULL, 0);
+		a->ops.stop(a->ops.ctx, h);
+		a->ops.reap(a->ops.ctx, h);
+		close(wk[0]);
+		close(wk[1]);
+		free(s);
+	}
 }
 
 static void on_write(struct adb *a, uint32_t remote, uint32_t local, const uint8_t *data, size_t len)
 {
 	struct stream *s = find_ref(a, local);
-	size_t done = 0;
+	struct pkt *p;
+	int okay = 0, fail = 0;
 
 	if (!s)
 		return;
@@ -332,49 +515,60 @@ static void on_write(struct adb *a, uint32_t remote, uint32_t local, const uint8
 		memcpy(msg, data, len);
 		msg[len] = 0;
 		logf_(a, "%s: %s", s->dest, msg);
-	} else {
-		while (done < len && !s->closed) {
-			int n = a->ops.write(a->ops.ctx, s->h, data + done, len - done);
-
-			if (n <= 0)
-				break;
-			done += n;
-		}
+		send_msg(a, A_OKAY, local, remote, NULL, 0);
+		unref(s);
+		return;
 	}
-	send_msg(a, A_OKAY, local, remote, NULL, 0);
+	p = malloc(sizeof(*p) + len);
+	pthread_mutex_lock(&a->lock);
+	if (s->closed) {
+		free(p);
+	} else if (!p) {
+		s->closed = s->in_eof = 1;
+		fail = 1;
+	} else {
+		p->next = NULL;
+		p->len = len;
+		p->off = 0;
+		memcpy(p->data, data, len);
+		*s->intail = p;
+		s->intail = &p->next;
+		s->inbytes += len;
+		s->bytes_in += len;
+		s->pk_in++;
+		if (s->inbytes <= window(a))
+			okay = 1;
+		else
+			s->owe = 1;
+	}
+	wake(s);
+	pthread_mutex_unlock(&a->lock);
+	if (okay)
+		send_msg(a, A_OKAY, local, remote, NULL, 0);
+	if (fail) {
+		logf_(a, "stream %u: out of memory, closing", local);
+		send_msg(a, A_CLSE, local, remote, NULL, 0);
+	}
 	unref(s);
 }
 
 static void on_close(struct adb *a, uint32_t local)
 {
 	struct stream *s;
-	int stop;
 
 	pthread_mutex_lock(&a->lock);
 	for (s = a->streams; s; s = s->next)
 		if (s->local == local)
 			break;
-	if (!s) {
-		pthread_mutex_unlock(&a->lock);
-		return;
-	}
-	if (s->h < 0) {
+	if (s && s->h < 0) {
 		unlink_locked(a, s);
-		pthread_mutex_unlock(&a->lock);
 		free(s);
-		return;
+	} else if (s) {
+		s->in_eof = 1;
+		s->closed = 1;
+		wake(s);
 	}
-	stop = !s->stopping;
-	s->closed = 1;
-	s->stopping = 1;
-	if (stop)
-		s->refs++;
-	pthread_cond_broadcast(&a->cond);
 	pthread_mutex_unlock(&a->lock);
-	if (stop) {
-		a->ops.stop(a->ops.ctx, s->h);
-		unref(s);
-	}
 }
 
 static int handle(struct adb *a)
@@ -408,6 +602,7 @@ static int handle(struct adb *a)
 		memcpy(banner, d, n);
 		banner[n] = 0;
 		a->maxdata = arg1 < ADB_MAXDATA ? arg1 : ADB_MAXDATA;
+		a->version = arg0 < A_VERSION ? arg0 : A_VERSION;
 		logf_(a, "online: version %08x maxdata %u %s", arg0, a->maxdata, banner);
 		if (!a->online) {
 			a->online = 1;
@@ -427,7 +622,7 @@ static int handle(struct adb *a)
 		pthread_mutex_lock(&a->lock);
 		s->remote = arg0;
 		s->ready = 1;
-		pthread_cond_broadcast(&a->cond);
+		wake(s);
 		pthread_mutex_unlock(&a->lock);
 		unref(s);
 		break;
@@ -496,23 +691,12 @@ void adb_disconnect(struct adb *a)
 
 	pthread_mutex_lock(&a->lock);
 	a->online = 0;
-	for (s = a->streams; s; s = s->next)
+	for (s = a->streams; s; s = s->next) {
 		s->closed = 1;
-	pthread_cond_broadcast(&a->cond);
-	for (;;) {
-		for (s = a->streams; s; s = s->next)
-			if (s->h >= 0 && !s->stopping)
-				break;
-		if (!s)
-			break;
-		s->stopping = 1;
-		s->refs++;
-		pthread_mutex_unlock(&a->lock);
-		a->ops.stop(a->ops.ctx, s->h);
-		pthread_mutex_lock(&a->lock);
-		s->refs--;
-		pthread_cond_broadcast(&a->cond);
+		s->dead = 1;
+		wake(s);
 	}
+	pthread_cond_broadcast(&a->cond);
 	while (a->threads)
 		pthread_cond_wait(&a->cond, &a->lock);
 	while ((s = a->streams)) {
@@ -543,6 +727,8 @@ int adb_service_parse(struct adb_service *s, const char *arg)
 		s->kind = ADB_SVC_PTY;
 	else if (!strcmp(e, "sh"))
 		s->kind = ADB_SVC_SH;
+	else if (!strcmp(e, "xfer"))
+		s->kind = ADB_SVC_XFER;
 	else {
 		s->kind = ADB_SVC_TCP;
 		s->target = strtol(e, &e, 10);
