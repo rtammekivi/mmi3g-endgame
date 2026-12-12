@@ -90,7 +90,7 @@ public:
     virtual void unlock() __asm__("FUN_08044f7c");
     virtual CIOSObject *cast(const CClassInfo *info) __asm__("FUN_08044aac");
     virtual const char *className() __asm__("FUN_08044a84");
-    virtual int reconstruct() { return 1; }
+    virtual int reconstruct(const CValue &v) { return 1; }
     virtual void notify(CIOSObject *src, int arg) __asm__("FUN_08044c58");
 
     int setIn(const CValue &v, int mode) __asm__("FUN_08044e7c");

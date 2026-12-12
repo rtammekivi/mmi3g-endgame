@@ -150,7 +150,7 @@ int CIOSObject::setMode(unsigned mode)
 int CIOSObject::setIn(const CValue &v, int mode)
 {
     if (mMode == mode) {
-        if ((mChanged = reconstruct()) != 0)
+        if ((mChanged = reconstruct(v)) != 0)
             mValue = v;
     }
     return mChanged;

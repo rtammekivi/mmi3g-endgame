@@ -14,3 +14,6 @@ split src/ndr/CInLVM.cc
 split src/ndr/CServerSocketTask.cc
 split src/ndr/CDiagnosis.cc
 split src/ndr/CResMgr.cc
+split src/ndr/CValue.cc
+split src/ndr/CComponent.cc
+split src/ndr/CSeAct.cc
