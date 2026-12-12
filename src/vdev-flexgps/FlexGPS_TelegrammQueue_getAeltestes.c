@@ -35,7 +35,7 @@ int FlexGPS_TelegrammQueue_getAeltestes(struct FlexGPS_QElem **out, int peek)
                 min = e->telNr;
                 if (min == 0xffffffff) {
                     DbgLvlOut(DbgFd, DbgLvlInfo + 3, "FlexGPS $ERR -1 in Telegr %d!\n", i);
-                    FlexGPS_TelegrammQueueElement_Show(e, fileno(stderr), 1);
+                    FlexGPS_TelegrammQueueElement_Show(e, fileno(stdout), 1);
                 }
                 oldest = e;
                 if (e == NULL)
