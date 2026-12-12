@@ -597,7 +597,7 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
   - The first value of each `AdditionalDecoders` pair is the A2DP media codec type, not a SEID: it becomes the SEP's
     codec type (`a2dp_connRegister` → `avdt_capsEncode`), `a2dp_cmpSeid` allows one endpoint per type, and
     `avdt_sepAdd` numbers the SEIDs itself. An AAC endpoint is one more pair, e.g.
-    `BSS_A2DP.AdditionalDecoders = 0, 0xFEFF02F0, 2, 0x80018C83E800` (MPEG-2 AAC LC, 44.1 and 48 kHz, mono and
+    `BSS_A2DP.AdditionalDecoders = 0, 0xFFFF02F0, 2, 0x80018C83E800` (MPEG-2 AAC LC, 44.1 and 48 kHz, mono and
     stereo, VBR, 256 kbit/s). `a2dp_addEndpoint` copied the caps into 4 bytes; it now allocates their length.
   - Configuration: `avdt_rxConfig` only checks the codec type against the SEP and keeps up to 6 bytes; nothing
     checks the values against the caps. `a2dp_codecParams` already reads AAC rate and channels.
