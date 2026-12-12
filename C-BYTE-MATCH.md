@@ -3496,6 +3496,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   A member constructed with call arguments has its address computed before the calls: `char *m = self + off;
   ctor(m, f(), g());`. An out-of-line identity function in the same unit (`T *self() { return this; }`) is marked
   const and shared within a block: declare it `__attribute__((const))`.
+- **A constant count loaded before the prologue**: a range check whose bound the firmware loads ahead of the register
+  saves (`mov.l @rN,r1` above `mov.l r8,@-r15`) reads an `extern const unsigned`; a plain `extern unsigned` keeps the
+  load in the body (`CAudioMixer` helpers).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
