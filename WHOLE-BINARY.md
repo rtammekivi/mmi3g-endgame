@@ -442,6 +442,11 @@ in `.data` and no `.bss`: `slog-mux.s` (`patches/openqnx/slog-6.3-mux.patch`, th
 -fPIC -msmallpools` without `-fdelayed-branch`, assembled with section padding (its `.rodata` span ends on a
 4-byte boundary).
 
+PSP3's libgcc.a (vdev-flexgps, a static GCC 3.4.4 link) takes `__divdi3_i4`/`__udivdi3_i4` from QNX's
+`config/sh/divdi.c`, which only the 3.3 branch tree has: `$GCC_3_4_4_SJLJ` `-O2 -fno-delayed-branch` with the QNX
+headers gives it byte for byte. Its libsupc++.a is PIC and lost the functions nothing references in that link
+(`set_terminate`, `uncaught_exception`, ...): built with `-ffunction-sections`, linked with `--gc-sections`.
+
 Binaries whose `main` is GCC 3.4 get their libgcc from QNX's GCC 3.4 `lib1funcs.asm`: FILE symbols
 `lib1funcs.asm, <command line>, <built-in>, gcc//, lib1funcs.asm` (gas puts each `.file` at the front, so
 `lib1funcs-3.4.s` lists them in cpp order), one object per `L_<name>` (`--defsym`, the symbol removed with

@@ -24,6 +24,7 @@ rtflags=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -nostdinc -I"$r
          -I"$GCC_3_4_4_SRC/include" -I"$GCC_3_4_4_SRC/gcc" -I"$inc" -I"$GCC_3_4_4_SJLJ/gcc/ginclude" "${qnxdefs[@]}"
          -fno-unit-at-a-time -DIN_GCC -DIN_LIBGCC2 -DHAVE_GTHR_DEFAULT -w)
 libc=$OPENQNX/trunk/lib/c
+sdk=$("$root/tools/qnxsdk.sh")
 libcflags=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -msmallpools -nostdinc -I"$libc/inc")
 libcinc=(-I"$inc" -I"$OPENQNX/trunk/services/system/public" -I"$OPENQNX/trunk/lib/m/public" -I"$OPENQNX/trunk/lib/m/inc"
          -I"$OPENQNX/trunk/lib/pm/public" -D__LANGUAGE_C -D_LANGUAGE_C "${qnxdefs[@]}")
@@ -46,12 +47,13 @@ while read -r addr file rest; do
     for f in $rest; do
         case $f in
             .*=*) sections+=" $f" ;;
-            -libc|-libcpp|-gccrt) kind=$f ;;
+            -libc|-libcpp|-gccrt|-divdi) kind=$f ;;
             *) flags+=("$f") ;;
         esac
     done
     file=${file//\$OPENQNX/$OPENQNX}
     file=${file//\$GCC_3_4_4_SRC/$GCC_3_4_4_SRC}
+    file=${file//\$GCC_3_3_QNX_SRC/$GCC_3_3_QNX_SRC}
     case $file in /*) path=$file ;; *) path=$root/$file ;; esac
     cc=$gcc
     case $kind:$file in
@@ -59,9 +61,14 @@ while read -r addr file rest; do
         :*) langflags=("${cxxflags[@]}" -I"$src") ;;
         -libcpp:*) cc=$GCC_3_3_QNX/gcc langflags=("${libcppflags[@]}") ;;
         -gccrt:*) langflags=("${rtflags[@]}") ;;
+        -divdi:*) langflags=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -nostdinc -I"$inc") ;;
         -libc:*) cc=$GCC_2_95_3/gcc langflags=("${libcflags[@]}" -I"$(dirname "$path")" "${libcinc[@]}") ;;
     esac
+    pad=--no-pad-data-sections
     case $file in
+        lib1funcs:*)
+            printf '\t.set\t%s,1\n' "${file#lib1funcs:}" | cat - "$sdk/lib1funcs-3.4.s" > "c/$name.s"
+            pad=--no-pad-sections ;;
         kercall:*)
             k=${file#kercall:}
             mkdir -p kercalls
@@ -71,7 +78,7 @@ while read -r addr file rest; do
     esac
     keep=$(printf '%s\n' $sections | sed -n 's/^\.gnu\.linkonce\.[a-z]*\.\([^=]*\)=.*/\1/p' | paste -sd,)
     python3 -I "$root/tools/drop_linkonce.py" "c/$name.s" "$keep"
-    "${as[@]}" --isa=sh4a --no-pad-data-sections -o "c/$name.o" "c/$name.s"
+    "${as[@]}" --isa=sh4a $pad -o "c/$name.o" "c/$name.s"
     sh4-unknown-linux-gnu-objcopy -R .comment "c/$name.o"
     echo "$name c/$name.o $addr$sections" >> cplace.txt
 done < <(cat "$cobjects" 2>/dev/null || true)

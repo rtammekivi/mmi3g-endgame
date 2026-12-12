@@ -56,7 +56,12 @@
 0804e3a0 src/libcpp/newop.cpp .bss=0808e6cc .gnu.linkonce.r._ZTVSt9bad_alloc=0808608c .rodata.str1.4=080860a4 .gnu.linkonce.r._ZTISt9bad_alloc=080860b4 .gnu.linkonce.r._ZTSSt9bad_alloc=080860c0 .gnu.linkonce.t._ZNSt9bad_allocD0Ev=0804e4a0 .gnu.linkonce.t._ZNSt9bad_allocD1Ev=0804e4e0 .gnu.linkonce.t._ZNKSt9bad_alloc4whatEv=0804e520 .gnu.linkonce.t._ZNKSt9bad_alloc8_DoraiseEv=0804e540 -libcpp
 0804e560 src/libcpp/throw.cpp .rodata.str1.4=080860d0 -libcpp
 0804e600 src/libcpp/gccex.cpp .rodata=080860e8 .gnu.linkonce.r._ZTVSt9exception=080860ec .gnu.linkonce.r._ZTISt9exception=08086104 .gnu.linkonce.r._ZTSSt9exception=0808610c -libcpp
+08062d00 lib1funcs:L_movstr_i4
+08062d4e lib1funcs:L_sdivsi3_i4
+08062d5c lib1funcs:L_set_fpscr .data=0808dc2c
+08062d80 $GCC_3_3_QNX_SRC/gcc/config/sh/divdi.c -divdi
 08062e20 $GCC_3_4_4_SRC/gcc/unwind-sjlj.c .data=0808dc34 .bss=080927d0 -gccrt
+08063fe0 lib1funcs:L_udivsi3_i4
 08064280 $OPENQNX/trunk/lib/c/1/cfgetispeed.c -libc
 080642a0 $OPENQNX/trunk/lib/c/1/cfgetospeed.c -libc
 080642c0 $OPENQNX/trunk/lib/c/1/cfsetispeed.c -libc
