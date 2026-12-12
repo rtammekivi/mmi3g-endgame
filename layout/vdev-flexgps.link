@@ -43,3 +43,7 @@ export __progname 08092dac object 4
 export devctl 08069100 function 0
 export tcgetattr 08064680 function 0
 export tcsetattr 080646c0 function 0
+export cfgetispeed 08064280 function 0
+export cfgetospeed 080642a0 function 0
+export cfsetispeed 080642c0 function 0
+export cfsetospeed 08064300 function 0
