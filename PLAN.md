@@ -62,6 +62,13 @@ StarRec support library (`usr/lib/libtools.so`), about 800 functions, linked by 
 zlib 1.2.2 is built from its source; Harman's code is GCC 3.4.4 `-Os -fPIC -ffunction-sections -fno-gcse`
 with the frame pointer, as libpal_core (`libtools.md`).
 
+## ndr
+
+Navigation dead reckoning (`usr/bin/ndr`, NavLibs Sensors 4.2.0), C++ against libecpp-ne, about 1700 functions.
+Links with ld 2.16.1 from firmware asm; one object (`main`) sits before `libsocket`/`libm` on the link line,
+libsupc++'s `pure.cc` (QNX GCC 3.3.5 `-O2 -fPIC`) and libgcc between `libecpp-ne` and `libc`, libc.a objects after
+`libc` (`ndr.md`).
+
 ## Parked functions in otherwise finished binaries
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
