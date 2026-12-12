@@ -1637,6 +1637,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   source change can swap two callee-saved registers before sweeping (fbus_handleBtRx). Asm uses kept from an
   earlier greedy search add refs and live length too: dropping two of them in supervise (mmelauncher) put `mlog`,
   `fd` and `timeout` in the original's r11/r12/r13 at once, where every new block had been compensating.
+  The ref count is the source's, so a flag set in two arms outranks one set once after their join: `mov #1,rN` in
+  the delay slot of both arms' `bra` to a loop test is one `done = 1;` after the `if`/`else`, which dbr copies into
+  each slot (MMI3GApplication `Ctemicscpapi::removeListener`, 53 to 0). An address pseudo's live length starts
+  where it is set: `short &value = info.value;` taken before an earlier store (`info.connection = id; value = v;`)
+  lengthens it, keeps the stores in order and ranks it below another pseudo (`CPSoundSettingsHandler`
+  `responseLowerInfo`, 9 to 0).
 - **Expect on an inline's lazy-init guard sinks its pointer**: under `-O2` a pseudo's rank weighs its refs by block
   frequency, so a `__builtin_expect(guard == 0, 0)` on an inlined init block (refs of the gcse'd object address in
   cold blocks) ranks that address last and permutes every callee-saved register after it. The plain `if` gave the

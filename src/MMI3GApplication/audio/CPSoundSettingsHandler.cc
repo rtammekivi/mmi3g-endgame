@@ -755,6 +755,37 @@ void CPSoundSettingsHandler::responseTrebleInfo()
     }
 }
 
+void CPSoundSettingsHandler::responseLowerInfo()
+{
+    CHBTrace trace(&traceSoundSettings);
+    CAMSettingsData *data = m_data;
+    CAMLower &lower = data->lower;
+    if (data->lowerState == 2) {
+        CConn conn;
+        conn.m_id = 0;
+        if (connectionLookup(lower.sink, data->lower.source, conn) && !connectionZone(&conn)) {
+            LowerInfo info;
+            short &value = info.value;
+            info.connection = conn.m_id;
+            value = data->lower.value;
+            int type = lower.type;
+            if (type == 1) {
+                if (trace.isEnabled(64))
+                    trace.debug(msgLowerNav, connectionName(conn), value);
+                info.entType = 0;
+            } else if (type == 0) {
+                if (trace.isEnabled(64))
+                    trace.debug(msgLowerAPS, connectionName(conn), value);
+                info.entType = 1;
+            } else {
+                trace.warning(msgLowerNA, info.entType);
+                return;
+            }
+            m_owner->stub()->updateLower(info);
+        }
+    }
+}
+
 void CPSoundSettingsHandler::responseInputGainOffsetInfo()
 {
     CHBTrace trace(&traceSoundSettings);
