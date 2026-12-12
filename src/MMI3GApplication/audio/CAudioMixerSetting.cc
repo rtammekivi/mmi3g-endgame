@@ -26,6 +26,13 @@ extern const char msgNotAudible[] __asm__("s_094a5fa8");
 extern const char msgVolumeLocked[] __asm__("s_094a601c");
 extern const char msgIncLocked[] __asm__("s_094a604c");
 extern const char msgLockInvalid[] __asm__("s_094a6084");
+extern const char msgVerifySoundMode[] __asm__("s_094a5734");
+extern const char msgDynSound[] __asm__("s_094a5754");
+extern const char msgVolumeLeveling[] __asm__("s_094a578c");
+extern const char msgSubwooferActivity[] __asm__("s_094a57c8");
+extern const char msgSpeechOptimizing[] __asm__("s_094a5808");
+extern const char msgSubwoofer[] __asm__("s_094a5848");
+extern const char msgSurround[] __asm__("s_094a5880");
 
 const char *connectionName(const int &connection) __asm__("FUN_0837627c");
 void traceErrorf(CHBTrace *trace, const char *fmt, ...) __asm__("FUN_08079a2c");
@@ -35,6 +42,13 @@ class CAmpLC {
 public:
     void sendTriggerMixer() __asm__("FUN_08382208");
     void sendMixerReady() __asm__("FUN_08382278");
+    int state() __asm__("FUN_0836f3d8");
+    void sendDynSound(int on) __asm__("FUN_083834dc");
+    void sendVolumeLeveling(unsigned char level) __asm__("FUN_08383548");
+    void sendSubwooferActivity(int on) __asm__("FUN_08383404");
+    void sendSpeechOptimizing(int on) __asm__("FUN_08383470");
+    void sendSubwoofer(unsigned char level) __asm__("FUN_08383398");
+    void sendSurround(int on, char mode, unsigned char level) __asm__("FUN_083832fc");
 };
 
 class CAudioTable {
@@ -69,6 +83,7 @@ public:
     int volumeOf(int conn, int kind) __asm__("FUN_08377eac");
     int get(int conn, int feature) __asm__("FUN_083780a8");
     int isAPS(int conn, int feature) __asm__("FUN_08377d28");
+    bool isConfigured(int conn, int feature) __asm__("FUN_08377d28");
     virtual void v0();
     virtual void v1();
     virtual void changed(int feature, int conn);
@@ -79,6 +94,17 @@ public:
     virtual void v7();
     virtual void v8();
     virtual int volume(short channel, int kind);
+};
+
+struct SoundMode {
+    short surroundOn;
+    short surroundMode;
+    short surroundLevel;
+    short dynSound;
+    short subwoofer;
+    short subwooferActivity;
+    short speechOptimizing;
+    short volumeLeveling;
 };
 
 class CAudioMixer {
@@ -97,7 +123,9 @@ public:
     void setAudioSettings(const int &conn, const unsigned char &sink, const int &feature, const short &value) __asm__("FUN_0837a9e4");
 
 private:
-    char m_0[0x1d8];
+    char m_0[0x1b0];
+    SoundMode m_soundMode;
+    char m_1c0[0x18];
     int m_state;
     int m_1dc;
     int m_aps;
@@ -419,4 +447,111 @@ void CAudioMixer::incFeature(const int &conn, const int &feature, const short &v
     else if (n > 255)
         n = 255;
     setAudioSettings(conn, sink, feature, (unsigned char)n);
+}
+
+int CAudioMixer::verifySoundMode(const int &conn)
+{
+    CHBTrace trace(&traceCAudioMixer);
+    trace.info(msgVerifySoundMode);
+    bool surround = m_settings->isConfigured(conn, 10);
+    bool dynSound = m_settings->isConfigured(conn, 11);
+    bool subwoofer = m_settings->isConfigured(conn, 7);
+    bool volumeLeveling = m_settings->isConfigured(conn, 9);
+    bool subwooferActivity = m_settings->isConfigured(conn, 20);
+    bool speechOptimizing = m_settings->isConfigured(conn, 12);
+    SoundMode m;
+    m.surroundOn = m_settings->volumeOf(conn, 35) != 0;
+    m.surroundMode = (char)m_settings->volumeOf(conn, 8);
+    m.surroundLevel = (unsigned char)m_settings->volumeOf(conn, 10);
+    m.dynSound = m_settings->volumeOf(conn, 11) != 0;
+    m.subwoofer = (unsigned char)m_settings->volumeOf(conn, 7);
+    m.volumeLeveling = (unsigned char)m_settings->volumeOf(conn, 9);
+    m.subwooferActivity = m_settings->volumeOf(conn, 20) != 0;
+    m.speechOptimizing = m_settings->volumeOf(conn, 12) != 0;
+    if (m_soundMode.surroundMode == m.surroundMode && m_soundMode.surroundLevel == m.surroundLevel
+        && m_soundMode.surroundOn == m.surroundOn)
+        surround = 0;
+    if (m_soundMode.dynSound == m.dynSound)
+        dynSound = 0;
+    if (m_soundMode.subwoofer == m.subwoofer)
+        subwoofer = 0;
+    if (m_soundMode.subwooferActivity == m.subwooferActivity)
+        subwooferActivity = 0;
+    if (m_soundMode.speechOptimizing == m.speechOptimizing)
+        speechOptimizing = 0;
+    if (m_soundMode.volumeLeveling == m.volumeLeveling)
+        volumeLeveling = 0;
+    switch (m_ampLC->state()) {
+    case 1:
+        subwoofer = 0;
+        surround = 0;
+        volumeLeveling = 0;
+        subwooferActivity = 0;
+        break;
+    case 2:
+        m.surroundOn = 0;
+        volumeLeveling = 0;
+        break;
+    case 0:
+        subwoofer = 0;
+        volumeLeveling = 0;
+        break;
+    case 3:
+        subwoofer = 0;
+        dynSound = 0;
+        break;
+    case 4:
+        subwoofer = 0;
+        volumeLeveling = 0;
+        break;
+    case 5:
+        subwoofer = 0;
+        volumeLeveling = 0;
+        break;
+    case 6:
+        subwoofer = 0;
+        volumeLeveling = 0;
+        break;
+    }
+    if (dynSound) {
+        if (trace.isEnabled(64))
+            trace.debug(msgDynSound, connectionName(conn));
+        m_soundMode.dynSound = m.dynSound;
+        m_ampLC->sendDynSound(m.dynSound != 0);
+        dynSound = 0;
+    }
+    if (volumeLeveling) {
+        if (trace.isEnabled(64))
+            trace.debug(msgVolumeLeveling, connectionName(conn));
+        m_soundMode.volumeLeveling = m.volumeLeveling;
+        m_ampLC->sendVolumeLeveling(m.volumeLeveling);
+    } else if (subwooferActivity) {
+        if (trace.isEnabled(64))
+            trace.debug(msgSubwooferActivity, connectionName(conn));
+        m_soundMode.subwooferActivity = m.subwooferActivity;
+        m_ampLC->sendSubwooferActivity(m.subwooferActivity != 0);
+    } else if (speechOptimizing) {
+        if (trace.isEnabled(64))
+            trace.debug(msgSpeechOptimizing, connectionName(conn));
+        m_soundMode.speechOptimizing = m.speechOptimizing;
+        m_ampLC->sendSpeechOptimizing(m.speechOptimizing != 0);
+    } else if (subwoofer) {
+        if (trace.isEnabled(64))
+            trace.debug(msgSubwoofer, connectionName(conn));
+        m_soundMode.subwoofer = m.subwoofer;
+        m_ampLC->sendSubwoofer(m.subwoofer);
+    } else if (surround) {
+        if (trace.isEnabled(64))
+            trace.debug(msgSurround, connectionName(conn));
+        m_soundMode.surroundOn = m.surroundOn;
+        m_soundMode.surroundMode = m.surroundMode;
+        m_soundMode.surroundLevel = m.surroundLevel;
+        m_ampLC->sendSurround(m.surroundOn != 0, m.surroundMode, m.surroundLevel);
+        if (m_ampLC->state() == 3)
+            surround = 0;
+    }
+    int ret = 0;
+    if (dynSound || volumeLeveling || subwooferActivity || speechOptimizing || subwoofer || surround)
+        ret = 1;
+    return ret;
 }

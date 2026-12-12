@@ -316,14 +316,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   - Parked: `CSPHSoundStub`'s notification-request handler `091ac5b0`, one of the stub notification-request family
     (see "Stub notification-request handlers"): 8 halfwords, the r8/r9 swap of the N>=32 group.
   - `!updateMixerControl(...)` adds `xor #1`/`extu.b`; the firmware's plain `tst`/`bf` is `if (...) { } else`.
-  - Parked: `CAudioMixer::verifySoundMode` (0x8379ef0, 528 halfwords, best 208). Shape: six
-    `isFeatureConfigured` flags (features 10, 11, 7, 9, 20, 12), a local copy of the eight-short sound-mode struct at
-    `this + 0x1b0` filled from `getAmpValue` (35 `!= 0`, 8 `(char)`, 10 `(unsigned char)`, 11 `!= 0`, 7, 20, 12, 9),
-    each flag cleared by `if (m.f == s.f) flag = 0;` (if-converted to `subc; not; and`; surround tests three fields),
-    a `switch (m_ampLC->state())` 0-6 clearing flags, then DynSound alone and an else-if chain (VolumeLeveling,
-    SubwooferActivity, SpeechOptimizing, Subwoofer, Surround) sending to `CAmpLC`, `int ret = 0; if (a || ...) ret = 1;`.
-    The firmware gives `r13` to the VolumeLeveling flag (feature 9) and spills DynSound; ours gives `r13` to DynSound.
-    Ruled out: all 720 declaration orders of the six flags (208-287), `bool`/`?:`/`!= 0` return forms.
 - `CSoundSettingTable` (`audio/CSoundSettingTable.cc`): `audioChannelCount` must be `extern const` for the range
   checks to load it ahead of the prologue (`CAudioVector::state`, `audio/CAudioVectorRelease.cc`).
 - `setDeviceIsReadyForPlayback` (0x879910c) declares `const int b`; with a plain `int` sched2 puts the `b` store in
@@ -1626,12 +1618,14 @@ Parked:
 - Parked: the folder controller constructor `087c1210` (C1; `087c1614` is the same body as C2, called by the derived
   constructors in `media/CMed9Ctor3.cc`, `media/CMed9NoPop.cc`). Signature `(this, int a, const int &mode, int z, int
   n, const char *s)`; 0x87b7798 is an identity `self()` that GCC treats as const, 0x87b77a8/0x87b77c8 the two
-  mode-dependent getters. A raw `char *self` draft with `-fno-optimize-sibling-calls`, each member's address taken
-  before its argument calls, one base pointer per inlined sub-object (0x2fc, 0x33c, 0x37c, 0x3b8, 0x3bc, 0x3fc,
-  0x43c, 0x47c, 0x4fc, 0x5bc), `at(p, i)` for the `@(0,rN)` stores and `a`/`mode`/`z` forced into memory reaches
-  about 40 differing instructions: the `0xd4` member's address and `&m_3c0` in r8/r9 against the firmware's r9/r8
-  (it flips with the 0x3bc/0x3fc order), the 0x3bc/0x3fc/`a` registers and frame slots, the 0x33c stores scheduled
-  into the next call's setup, and the `addListener` argument load order. Statement-swap sweeps stop there.
+  mode-dependent getters. The raw `char *self` draft (`out/wip/a2dp-path/CPMMEPlayerFolderCtrl-ctor.cc`) with
+  `-fno-optimize-sibling-calls`, one base pointer per inlined sub-object, `at(p, i)` for the `@(0,rN)` stores,
+  `const int a, const int *const mode` spilled (not forced into memory), the 0xd4 member constructed with its
+  addresses inline in the call, 0x3bc declared before 0x3fc and 0x3fc after the 0x3bc stores, and the 0x34c
+  assignment returning a value (`jsr @r0`) is 4 of 514 halfwords off: two sched2 orders, the 0x47c address `add`
+  after the `+60` store of 0x43c and the 0x3fc spill reload after the `+16` store of 0x43c. Both are store/load
+  dependences the firmware does not have (the 0x3fc slot is a local, so `const` does not make it unchanging);
+  store orders, a block-local -1, `long long`/volatile/short forms of the +56/+60 stores tried.
 - `CPSoundSettingsHandler` (`audio/CPSoundSettingsHandler.cc`, 0x87ef338-0x87f14d8) is a member of
   `CAudioManagementPresCtrl` at +0x41c, built by its constructor 0x87ea64c with the full object as `m_owner` (+60);
   the owner's `CSPHSoundStub` base sits at +0xe0. Bases: the audio-management client (0x8391a80, its message handler

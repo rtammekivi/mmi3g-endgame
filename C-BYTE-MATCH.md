@@ -451,6 +451,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   of 4, and reduced: the `-dL` dump lists it as `Giv ... mult (-1)`.
 - **Initialization point**: initializing a flag/accumulator (`int flags = 0;`) at the top of a function can force a stack spill if earlier code uses all scratch registers; assign it right before its block instead.
 - **`tst; subc; add #1` count**: `count += (v < -t) | (v > t)` and `!= 0` forms give `or` and `negc` with a `-1` register; the original's `or; tst; subc; add #1` is `if ((v < -t) | (v > t)) count++;` (libsse range_stats). Which of two running extremes sits in `r0` follows declaration order: `min = p[0]; max = p[0];` put the first load in `r0`.
+- **`bool` flags keep an `||` chain as branches**: `int ret = 0; if (a || b || c) ret = 1;` over `int` locals folds
+  to `or` into one register and a single `tst`; the original's `tst; bf.s` per flag are `bool` locals (a callee
+  returning `bool`, stored without `!= 0`), which fold_truthop leaves alone. The same type change moved the
+  callee-saved register between two flags that 720 declaration orders did not (`CAudioMixer::verifySoundMode`).
+  A `negc` result passed without `extu.b` is an `int` parameter, not `bool`.
 - **Bitwise `|` / `&` vs `||` / `&&`**: `tst; movt; tst; negc; or; tst; bt` is a non-short-circuit `(a == 0) | (b != 0)`, not `||`. fold decides which `||`/`|` survive: `x || y > 0` with a comparison on the left and a plain local on the right becomes one `|` (fold_truthop, BRANCH_COST 2), `(x == 0 | v)` becomes `x == 0 ? v | 1 : v` and branches per operand, and `x == 0 || v || y > 0` keeps `movt; or; tst; bf` before a separate `cmp/pl` but tests `v != 0` with `negc`. `(z | v) || y > 0` with `z = x == 0` in a local evaluates both sides (fold_truthop, both operands simple); a non-simple right operand keeps the `||` branch: `(0, y) > 0` (bt_lnkRelease).
   `mov #-1,r1; tst rX,rX; negc r1,r1; and rRet,r1; tst r1,r1` with `rRet` a 0/1 `ret` is `(p->x != 0) & (ret == 1)`:
   combine drops the `== 1` because `ret` only ever holds 0 or 1, and the operand order picks which register `and`
@@ -3499,6 +3504,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   r7,@(8,r14)`) while a cse'd callee address takes the callee-saved register ours gives a parameter: the parameters
   are addressable in the original (bound to `const int &` of inlined member constructors). `__asm__("" : : "m"(a),
   "m"(b))` at the end of the function puts them in memory without a barrier at the start.
+  A parameter that global alloc spills gives the same prologue store and differs only later: reload loads it into
+  the next register of its round robin (r1, r2, r3 in turn across the function) where a memory variable takes a
+  local-alloc register, so a value or constant one register off in a block of spilled pointers is a spilled
+  parameter, not an `"m"` one. Declared `const`, its spill slot is unchanging and sched2 hoists the loads above
+  stores through other pointers (a `mov.l @(4,r14),r3` before the store of a call result): locals only get that
+  with constant initializers (folder controller constructor, about 40 instructions to 4).
 - **`mov.l rN,@(0,rM)`** is a store through an inline accessor with a constant index (`int &at(char *p, int i) {
   return ((int *)p)[i]; }`, `at(p, 0) = 0`); a plain `*p` or a struct field gives `@rM`.
 - **Constructor field stores through one base register per sub-object** (`r1 = this + 0x33c; @(28,r1) ...`) are
