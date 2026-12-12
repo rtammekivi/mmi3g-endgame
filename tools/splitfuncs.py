@@ -3,7 +3,8 @@
 hidden unless the exports list names it, so every function links as its own object. References to the FUN_ address
 of an import's PLT entry or of an export, and to the d_ address of an imported object, use that name. An optional map of 'symbol address' lines first renames
 symbols GCC names itself (constructors, destructors, thunks, vtables) to their FUN_/d_ address; functions left
-without an address are dropped as unused. Prints 'name file address' lines for cplace.py."""
+without an address are dropped as unused; --data=ADDR is where d_ names start, --lits=FILE moves the
+literals GCC puts in .rodata into FILE as global __lit_ labels (tools/litresolve.py binds them). Prints 'name file address' lines for cplace.py."""
 import os
 import re
 import sys
@@ -14,12 +15,15 @@ DREF = re.compile(r"\bd_([0-9a-f]{8})\b")
 
 
 def main():
-    src, outdir, exports, link = sys.argv[1:5]
+    args = [a for a in sys.argv[1:] if not a.startswith(("--data=", "--lits="))]
+    data = int(next((a[7:] for a in sys.argv[1:] if a.startswith("--data=")), "0x093caf60"), 16)
+    lits = next((a[7:] for a in sys.argv[1:] if a.startswith("--lits=")), None)
+    src, outdir, exports, link = args[:4]
     syms = {}
-    if len(sys.argv) > 5:
-        for line in open(sys.argv[5]):
+    if len(args) > 4:
+        for line in open(args[4]):
             k, a = line.split()
-            syms[k] = ("FUN_%08x" if int(a, 16) < 0x093caf60 else "d_%08x") % int(a, 16)
+            syms[k] = ("FUN_%08x" if int(a, 16) < data else "d_%08x") % int(a, 16)
     exported = set(open(exports).read().split())
     named = {}
     imported = {}
@@ -39,8 +43,24 @@ def main():
         text = re.sub(r"\.LTHUNK\d+\b", lambda r: alias[r.group(0)], text)
     head = []
     funcs = []
+    litlines = []
+    inlit = False
+    if lits:
+        tag = re.sub(r"\W", "_", os.path.basename(lits).split(".")[0])
+        text = re.sub(r"\.LC(\d+)\b", lambda r: "__lit_%s_%s" % (tag, r.group(1)), text)
     for line in text.splitlines():
         m = SEC.match(line)
+        if lits and re.match(r"^\t\.section\t\.rodata(\.|$|,)", line):
+            inlit = True
+            litlines.append(line)
+            continue
+        if m:
+            inlit = False
+        if inlit:
+            if re.match(r"^__lit_\w+:$", line):
+                litlines.append("\t.global\t" + line[:-1])
+            litlines.append(line)
+            continue
         if m:
             name = m.group(1) or m.group(2)
             funcs.append((name, ["\t.section\t.text.%s,\"ax\",@progbits" % name]))
@@ -67,6 +87,9 @@ def main():
             if name not in exported:
                 f.write("\t.hidden %s\n" % name)
         print("c_%s %s.o %s" % (addr, path[:-2], addr))
+    if lits:
+        with open(lits, "w") as f:
+            f.write("\n".join(litlines) + "\n")
 
 
 if __name__ == "__main__":

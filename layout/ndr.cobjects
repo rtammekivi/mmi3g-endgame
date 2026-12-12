@@ -4,3 +4,5 @@
 080814ac src/ndr/tokenizer.c
 080810a4 src/ndr/tokReadHex.c .rodata=08095dec
 08081178 src/ndr/tokReadLong.c .rodata=08095df8
+split src/ndr/CThread.cc
+split src/ndr/CTrace.cc
