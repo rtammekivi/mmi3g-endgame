@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZdlPv=0x0807e414 _ZN11CGcfMessagenwEj=0x0807e738 _ZN15CGcfApiCallbacknwEj=0x0807e738 _ZN11CGcfMessageC1Ev=0x08f710f0 _ZN11CGcfMessageC1EP9GCFStruct=0x08f7110c _ZN11CGcfMessageD1Ev=0x08f71128 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN8CHBTimerD1Ev=0x08094ab4 _ZN14C_0964f67c_160C2Ev=0x0808581c _ZN14C_0964f67c_160D2Ev=0x080857fc _ZN14CGcfHandlerMapC1Ev=0x08f72148 _ZN14CGcfHandlerMapD1Ev=0x08f71f5c _ZN14CGcfPendingMapC1Ev=0x08f7252c _ZN14CGcfPendingMapD1Ev=0x08f721b4 _ZN11CGcfPendingC1Ev=0x08f71b80 _ZN11CGcfPendingC1ERKS_=0x08f71b98 _ZN15CGcfApiCallbackC1EP11CGcfApiBaseMS0_FvP11CGcfMessageiiE=0x08f71ec0 _ZN7CHBListI9CHBStringEC1Ev=0x080642b0 _ZN7CHBListI9CHBStringEC1ERKS1_=0x0806c508 _ZN7CHBListI9CHBStringED1Ev=0x0804d4b0 _ZN7CHBListI9CHBStringE6appendERKS0_=0x08064d54 _ZN7CHBListI9CHBStringE5clearEv=0x0806e1c4 _ZN7CHBListI14CGcfQueuedCallEC1Ev=0x08f71b4c _ZN7CHBListI14CGcfQueuedCallED1Ev=0x08f71dec _ZN7CHBListI14CGcfQueuedCallEixEi=0x08f71e14 _ZN7CHBListI14CGcfQueuedCallE6appendERKS0_=0x08f728ec _ZN7CHBListI14CGcfQueuedCallE6resizeEiRKS0_=0x08f72754 _ZTV11CGcfApiBase=0x09931fcc _ZTV15CGcfApiCallback=0x09931ff8 _ZN11CGcfApiBaseC2EP8CGScpApiRK9CHBStringi=0x08f72544 _ZN11CGcfApiBaseD0Ev=0x08f721cc _ZN11CGcfApiBaseD1Ev=0x08f722dc _ZN11CGcfApiBaseD2Ev=0x08f723e4 _ZN11CGcfApiBase12processEventERK8CSGEvent=0x08f73908 _ZNK15CGcfApiCallback5cloneEv=0x08f73b58 memset=0x0804b7cc */
+/* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZdlPv=0x0807e414 _ZN11CGcfMessagenwEj=0x0807e738 _ZN15CGcfApiCallbacknwEj=0x0807e738 _ZN11CGcfMessageC1Ev=0x08f710f0 _ZN11CGcfMessageC1EP9GCFStruct=0x08f7110c _ZN11CGcfMessageD1Ev=0x08f71128 _ZN8CHBTimerC1EP16CHBTimerListener=0x08094968 _ZN8CHBTimerD1Ev=0x08094ab4 _ZN14C_0964f67c_160C2Ev=0x0808581c _ZN14C_0964f67c_160D2Ev=0x080857fc _ZN14CGcfHandlerMapC1Ev=0x08f72148 _ZN14CGcfHandlerMapD1Ev=0x08f71f5c _ZN14CGcfPendingMapC1Ev=0x08f7252c _ZN14CGcfPendingMapD1Ev=0x08f721b4 _ZN11CGcfPendingC1Ev=0x08f71b80 _ZN11CGcfPendingC1ERKS_=0x08f71b98 _ZN15CGcfApiCallbackC1EP11CGcfApiBaseMS0_FvP11CGcfMessageiiE=0x08f71ec0 _ZN7CHBListI9CHBStringEC1Ev=0x080642b0 _ZN7CHBListI9CHBStringEC1ERKS1_=0x0806c508 _ZN7CHBListI9CHBStringED1Ev=0x0804d4b0 _ZN7CHBListI9CHBStringE6appendERKS0_=0x08064d54 _ZN7CHBListI9CHBStringE5clearEv=0x0806e1c4 _ZN7CHBListI14CGcfQueuedCallEC1Ev=0x08f71b4c _ZN7CHBListI14CGcfQueuedCallED1Ev=0x08f71dec _ZN7CHBListI14CGcfQueuedCallEixEi=0x08f71e14 _ZN7CHBListI14CGcfQueuedCallE6appendERKS0_=0x08f728ec _ZN7CHBListI14CGcfQueuedCallE6resizeEiRKS0_=0x08f72754 _ZTV11CGcfApiBase=0x09931fcc _ZTV15CGcfApiCallback=0x09931ff8 _ZN11CGcfApiBaseC2EP8CGScpApiRK9CHBStringi=0x08f72544 _ZN11CGcfApiBaseD0Ev=0x08f721cc _ZN11CGcfApiBaseD1Ev=0x08f722dc _ZN11CGcfApiBaseD2Ev=0x08f723e4 _ZN11CGcfApiBase12processEventERK8CSGEvent=0x08f73908 _ZNK15CGcfApiCallback5cloneEv=0x08f73b58 memset=0x0804b7cc _ZN15CGcfApiCallback6invokeEP11CGcfMessageii=0x08f73b20 */
 #include "CHBString.h"
 #include "CHBTrace.h"
 #include "CGcfApiBase.h"
@@ -205,6 +205,26 @@ void CGcfApiBase::onConnected()
     }
     m_queue.resize(0, CGcfQueuedCall());
     onApiConnected();
+}
+
+typedef void (*CGcfApiCallbackFn)(void *obj, CGcfMessage *msg, int status, int cookie);
+struct CGcfApiCallbackPm {
+    int pfn;
+    int delta;
+};
+
+void CGcfApiCallback::invoke(CGcfMessage *msg, int status, int cookie)
+{
+    char *obj = (char *)m_obj;
+    if (obj != 0 && ((CGcfApiCallbackPm *)&m_fn)->pfn != 0) {
+        int pfn = ((CGcfApiCallbackPm *)&m_fn)->pfn;
+        CGcfApiCallbackFn fn;
+        if (pfn & 1)
+            fn = *(CGcfApiCallbackFn *)(*(char **)(obj + ((CGcfApiCallbackPm *)&m_fn)->delta) + pfn - 1);
+        else
+            fn = (CGcfApiCallbackFn)pfn;
+        fn(obj + ((CGcfApiCallbackPm *)&m_fn)->delta, msg, status, cookie);
+    }
 }
 
 CGcfCallback *CGcfApiCallback::clone() const

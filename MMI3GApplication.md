@@ -1529,12 +1529,13 @@ Parked:
 - Parked: `08f735c8` (`executeCall`, 4 halfwords: the `switch (m_state)` index sits in r6 in the firmware, r2 in ours;
   tried a local, a condition declaration, `unsigned`, a pointer, the inverted `if` and a `bool` flag; retried with
   `if ((failed = CHBString(x) == m_name || msg == 0 || msg->getType(0) != 1))`, which reaches the same 4 halfwords
-  and keeps the condition temp's slot as the firmware does), `08f73b20`
-  (`CGcfApiCallback::invoke`: 3.4 gives the `xor` test, 3.3 adds the delta before the `jsr`), `0849e08c`
-  (`CSGTelephonyDevice` constructor, 11 halfwords: the firmware calls the name getter 0x804d424 before computing
-  `&m_name`; retried with the getter as a pointer, a struct reference, an inline `const char *` or `CHBString`
-  wrapper and `m_name(CHBString(...))`: still 7 halfwords), `0849dde4 0849deb4` (its D1/D0, 4 halfwords: the reader-thread table store has the table in r0 and the
-  index in r2, ours the other way round; pointer, reversed and `unsigned` indexes tried).
+  and keeps the condition temp's slot as the firmware does). In ours the casesi index pseudo conflicts only with r1
+  and has no preferences, so global takes r2 first; r6 needs a copy preference to r6, or r2, r3 and r7 preferred by
+  lower-priority conflicting allocnos (global's pass 0 skips those). A `register int __asm__("r6")` switch variable
+  changes nothing: casesi copies it into a new pseudo.
+- `CSGTelephonyDevice` (`bt/CSGTelephonyDevice.h` under `#pragma interface`, so defining the destructor emits no
+  vtable): the constructor's name getter goes through an inline `const char *const &` wrapper, and D1/D0 index the
+  reader-thread table through an `int` copy of its address.
 - The handler and pending-call maps are `CHBSortedList` instances (`gcf/CGcfMaps.cc`, the template of
   `bt/CBTSortedList.cc`). Untried: their list destructors, element assigns and `remove` (`08f71edc 08f71f74 08f72b20
   08f730ec 08f7312c`), the `CSGTelDevVCardApi` trace initializer `084a0604`.
@@ -1570,8 +1571,15 @@ Parked:
   `CPMediaTrackInfoCopy`, title fixed up by 0x87971cc, `finished(1)` at slot 21 when the row is the requested entry)
   are in C. `ResultSet::row` returns a 4-byte struct in memory.
 - The folder controller's `setActive` (0x87c0a64) registers its listeners and takes the `"mme"` DMS facade at +0x408.
-- Parked: the folder controller constructor `087c1210` (not tried: about 300 instructions, four bases, about 20
-  member constructors, member addresses cached in frame slots and shared zero registers).
+- Parked: the folder controller constructor `087c1210` (C1; `087c1614` is the same body as C2, called by the derived
+  constructors in `media/CMed9Ctor3.cc`, `media/CMed9NoPop.cc`). Signature `(this, int a, const int &mode, int z, int
+  n, const char *s)`; 0x87b7798 is an identity `self()` that GCC treats as const, 0x87b77a8/0x87b77c8 the two
+  mode-dependent getters. A raw `char *self` draft with `-fno-optimize-sibling-calls`, each member's address taken
+  before its argument calls, one base pointer per inlined sub-object (0x2fc, 0x33c, 0x37c, 0x3b8, 0x3bc, 0x3fc,
+  0x43c, 0x47c, 0x4fc, 0x5bc), `at(p, i)` for the `@(0,rN)` stores and `a`/`mode`/`z` forced into memory reaches
+  about 40 differing instructions: the `0xd4` member's address and `&m_3c0` in r8/r9 against the firmware's r9/r8
+  (it flips with the 0x3bc/0x3fc order), the 0x3bc/0x3fc/`a` registers and frame slots, the 0x33c stores scheduled
+  into the next call's setup, and the `addListener` argument load order. Statement-swap sweeps stop there.
 - `CPSoundSettingsHandler` (`audio/CPSoundSettingsHandler.cc`, 0x87ef338-0x87f14d8) is a member of
   `CAudioManagementPresCtrl` at +0x41c, built by its constructor 0x87ea64c with the full object as `m_owner` (+60);
   the owner's `CSPHSoundStub` base sits at +0xe0. Bases: the audio-management client (0x8391a80, its message handler
