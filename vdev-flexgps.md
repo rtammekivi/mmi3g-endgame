@@ -14,7 +14,10 @@ objects plus the asm generated from the firmware file for everything not yet in 
 | Harman C (`FlexGPS.c` and siblings, hblog, main) | `0x08040220`-`0x0804e360` | GCC 3.4.4 PSP3 (`$GCC_3_4_4_SJLJ`) `-m4a -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer`, QNX 6.3.2 headers, gas `--isa=sh4a --no-pad-data-sections` |
 | Harman C++ adapters (`GpsConfiguratorAdapter_drvd`, `CFlexGpsUpdaterDebug`, ...) | inside the Harman range | asm |
 | QNX Dinkumware libcpp, no-exceptions build (`delop`, `newop`, `throw`, `gccex`) | `0x0804e360`-`0x0804e720` | `src/libcpp` with `$GCC_3_3_QNX` `-fno-exceptions -D_NO_EX` (`-libcpp`) |
-| NavLibs Sensors 4.14.0 and Util 1.40.4 (C++), libsupc++ pieces | `0x0804e720`-`0x08062cc0` | asm |
+| NavLibs Sensors 4.14.0 (C++) | `0x0804e720`-`0x08059420` | asm |
+| NavLibs Util 1.40.4 (C++): the string parser (`navlibs-util/parser.cpp`) | `0x08059420`-`0x080597e0` | Harman's flags as C++ |
+| NavLibs Util 1.40.4, the rest | `0x080597e0`-`0x0805adc0` | asm |
+| libsupc++ (PIC), cp-demangle, eh_type | `0x0805adc0`-`0x08062d00` | asm |
 | libgcc `lib1funcs` (`movstr_i4`, `sdivsi3_i4`, `set_fpscr`, `udivsi3_i4`) | `0x08062d00`-`0x08062d80`, `0x08063fe0` | the SDK's `lib1funcs-3.4.s` (`lib1funcs:<L_name>`, `--no-pad-sections`) |
 | libgcc `divdi.c` (`__divdi3_i4`, `__udivdi3_i4`) | `0x08062d80`-`0x08062e20` | QNX's 3.3 branch `config/sh/divdi.c` with `$GCC_3_4_4_SJLJ` `-O2 -fno-delayed-branch` (`-divdi`) |
 | GCC 3.4.4 `unwind-sjlj.c` (non-PIC) | `0x08062e20`-`0x08063960` | `$GCC_3_4_4_SJLJ` with srv-drvflsh's runtime flags (`-gccrt`) |
@@ -44,7 +47,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
   (`0x0804d160`).
 - Harman C++ adapters for NavLibs (`0x080480e0`-`0x08049400`, typeinfo names `CFlexGpsUpdaterDebug`,
   `GpsConfiguratorAdapter_drvd`, `GpsStreamDecoderAdapter_drvd`).
-- NavLibs Sensors/Util: asm.
+- NavLibs Sensors: asm. NavLibs Util (`0x08059420`-`0x0805adc0`, no RTTI; `version.cpp` at `0x0805acc0`) uses the
+  Harman flags; Ghidra misses the parser's default constructor pair at `0x08059760`/`0x08059780`.
 - libsupc++ (PIC, `0x0805adc0`-`0x08062d00`: eh_personality, eh_terminate, eh_throw, pure, tinfo, eh_alloc, eh_catch,
   eh_exception, eh_globals, vterminate, cp-demangle, eh_type). srv-drvflsh's runtime recipe (`layout/srv-drvflsh.runtime`)
   gives eh_personality, eh_throw, pure, eh_alloc, eh_globals, vterminate, cp-demangle and eh_type identical at these
@@ -63,6 +67,11 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `mov.li` path). The members at `0x08064020`-`0x08064280` take a third argument from two wrappers.
 
 ## Parked
+
+- `0x080597e0` (Util parser `skipDelims`), 39 of 48 halfwords: the original tests `found` in the compare's delay
+  slot and leaves the inner loop on `found` before testing the next delimiter, and keeps the byte in `r3` across the
+  outer loop. Tried a `while` with `&& !found`, `for` with `break`, a `char c` local, a `do`/`while` on `m_skip` and a
+  `bool` assignment.
 
 - `FUN_08040220` (`DbgLvlOutput(fd, lvl, fmt, va_list)`), 114 of 224: the `fd == 0` (puts/vprintf) and `lvl > 10`
   (vsyslog) arms come out in the other order and `(DbgLvl > lvl) & (lvl != 3)` takes the other `and` operand order.

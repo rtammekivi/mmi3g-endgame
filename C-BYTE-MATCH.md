@@ -824,6 +824,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   ce3 can't move the block when its register is one the test reads (`tst r0,r0` with the constant reloaded into
   r0), so an original that keeps it out of line may only differ in reload's register; in an SjLj function a
   `goto` to a `return C;` label at the function end does the same without the flag (`nv_vqueue_probe.cc`).
+- **Zeroing a result in a branch's delay slot (3.4 `-O3`)**: `mov #0,r7` in the slot of the second test, after an early
+  `return 0` that loads its own `r0`, is a local declared after the early return (`if (!m_ok) return 0; int v = 0;`);
+  declared above it, `v = 0` comes first and takes the return register's place (NavLibs Util's parser).
+- **Duplicated pair of stores in both arms**: `len = 0; ok = 0;` stored only on the non-null path (one in a `jsr` slot)
+  while the null path stores `ok = 0; len = 0` from the tested register is an `if (buf) { len = 0; ok = 0; len =
+  strlen(buf); ok = 1; } else { ok = 0; len = 0; }` (a reset inlined in one arm), not stores ahead of the test.
 - **Parameter spilled late**: a parameter the original copies to another register, or stores to its stack slot, only after the early `return`s means the body after those checks is an inline helper. Its parameters are new pseudos (`if (buf == 0) return 3; ... return helper(buf, &pos, out);`, sdpp_parseAttrs). Nested `ret = 0` reloads of a value already known to be 0 also point to inline helpers that each have their own `int ret = 0;`.
 - **Byte parameter spilled in one arm**: an `unsigned char` parameter stored with `mov.l` to a frame slot inside one `switch` arm and reloaded there without `extu.b` is that arm's inline helper taking it as `int`. A delay slot in another arm that loads the argument register (`mov r10,r4`) early for a shared tail call, where ours loads it at each exit, is also an inline helper around that arm's if chain (bt_muxRxFrame).
 - **Separate compares for same-bodied cases**: case labels that share one body get merged into ranges (`add #-64; cmp/hi`). If the original tests every value with its own `cmp/eq` and then joins, each case stores its own constant (`case 0x40: a = 0x40; break;`); cse turns the constants into the switch value and crossjumping merges the arms. The same goes for an `else if` arm the original keeps that does the same thing as the `else`: write it as a `switch` with both labels.
