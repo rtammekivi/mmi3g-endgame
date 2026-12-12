@@ -573,6 +573,10 @@ SBC decode → mixer route (`dsp_mixer_route.cc`, `nv_set_routes`) → DSP outpu
       avsync (`0x8000000a` without one, ignored). PTM then advances even with no audio. If it still reads 0, SetSpeed
       never got that far: `running` is 0 (PlayStart failed), or the graph drops the events (`a.flags & 0x60` in
       `nv_dev_on_ptm`).
+- **Loudness:** Bluetooth plays about 6 dB below the same track from SD. Card 1108 drops joint stereo from the
+  decoder features in `pss.cfg` (`0xFEFF02F0`) to test whether the DSP SBC decoder loses level on it. If the gap
+  stays, restore `0xFFFF02F0` (joint stereo sounds better at the same bitpool) and raise the input gain while
+  Bluetooth plays instead.
 
 ## 5. Transport control
 
