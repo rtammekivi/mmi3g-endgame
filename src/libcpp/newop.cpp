@@ -11,7 +11,8 @@ void *operator new(_CSTD size_t size) _THROW1(_XSTD bad_alloc)
 			static const _XSTD bad_alloc nomem;
 			_RAISE(nomem);
 			}
-		(*_STD _New_hand)();
+		else
+			(*_STD _New_hand)();
 		}
 	return (p);
 	}

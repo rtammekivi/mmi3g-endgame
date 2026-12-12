@@ -177,7 +177,7 @@ def main():
             continue
         n = p[0]
         v = int(p[1], 16) if len(p) > 1 else int(n.split("_", 1)[1], 16)
-        if v in imports or v in exports:
+        if v in imports or v in exports and exports[v][0] == n:
             continue
         if unit_of(v) is None:
             sys.exit("%s is not in a unit" % n)

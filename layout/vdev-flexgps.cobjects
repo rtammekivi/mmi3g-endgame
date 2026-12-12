@@ -63,4 +63,246 @@
 0804c4c0 src/vdev-flexgps/GPS_GetExt_GPSAntState.c .rodata=08085148
 0804cb60 src/vdev-flexgps/hblog.c .rodata=0808557c .data=0808d71c
 0804d160 src/vdev-flexgps/ldc.c .rodata=080855f4
+0804e360 src/libcpp/delop.cpp -libcpp
+0804e3a0 src/libcpp/newop.cpp .bss=0808e6cc .gnu.linkonce.r._ZTVSt9bad_alloc=0808608c .rodata.str1.4=080860a4 .gnu.linkonce.r._ZTISt9bad_alloc=080860b4 .gnu.linkonce.r._ZTSSt9bad_alloc=080860c0 .gnu.linkonce.t._ZNSt9bad_allocD0Ev=0804e4a0 .gnu.linkonce.t._ZNSt9bad_allocD1Ev=0804e4e0 .gnu.linkonce.t._ZNKSt9bad_alloc4whatEv=0804e520 .gnu.linkonce.t._ZNKSt9bad_alloc8_DoraiseEv=0804e540 -libcpp
+0804e560 src/libcpp/throw.cpp .rodata.str1.4=080860d0 -libcpp
+0804e600 src/libcpp/gccex.cpp .rodata=080860e8 .gnu.linkonce.r._ZTVSt9exception=080860ec .gnu.linkonce.r._ZTISt9exception=08086104 .gnu.linkonce.r._ZTSSt9exception=0808610c -libcpp
 08054340 src/vdev-flexgps/Sensors/nmeaChecksumOk.cpp
+08059420 src/vdev-flexgps/navlibs-util/parser.cpp .rodata=08089614
+08062d00 lib1funcs:L_movstr_i4
+08062d4e lib1funcs:L_sdivsi3_i4
+08062d5c lib1funcs:L_set_fpscr .data=0808dc2c
+08062d80 $GCC_3_3_QNX_SRC/gcc/config/sh/divdi.c -divdi
+08062e20 $GCC_3_4_4_SRC/gcc/unwind-sjlj.c .data=0808dc34 .bss=080927d0 -gccrt
+08063fe0 lib1funcs:L_udivsi3_i4
+08064280 $OPENQNX/trunk/lib/c/1/cfgetispeed.c -libc
+080642a0 $OPENQNX/trunk/lib/c/1/cfgetospeed.c -libc
+080642c0 $OPENQNX/trunk/lib/c/1/cfsetispeed.c -libc
+08064300 $OPENQNX/trunk/lib/c/1/cfsetospeed.c -libc
+08064320 $OPENQNX/trunk/lib/c/1/close.c -libc
+080643e0 $OPENQNX/trunk/lib/c/1/isatty.c -libc
+08064420 $OPENQNX/trunk/lib/c/1/lseek.c -libc
+08064540 $OPENQNX/trunk/lib/c/1/open.c -libc
+080645c0 $OPENQNX/trunk/lib/c/1/read.c -libc
+08064640 $OPENQNX/trunk/lib/c/1/tcflush.c -libc
+08064680 $OPENQNX/trunk/lib/c/1/tcgetattr.c -libc
+080646c0 $OPENQNX/trunk/lib/c/1/tcsetattr.c -libc
+08064740 $OPENQNX/trunk/lib/c/1/write.c -libc
+080647a0 $OPENQNX/trunk/lib/c/1a/getopt.c .bss=080927d8 .data=0808dc44 .rodata=08089f60 -libc
+080649c0 $OPENQNX/trunk/lib/c/1b/nanosleep.c -libc -patch=nanosleep
+08064ba0 $OPENQNX/trunk/lib/c/1c/pthread_getschedparam.c -libc
+08064c20 $OPENQNX/trunk/lib/c/1c/pthread_key_create.c -libc
+08065100 $OPENQNX/trunk/lib/c/1g/tohn.c -libc
+08065860 $OPENQNX/trunk/lib/c/unix/getpagesize.c -libc
+08065c40 $OPENQNX/trunk/lib/c/alloc/util.c .data=0808dd40 .rodata=08089f9c -libc
+08065e00 $OPENQNX/trunk/lib/c/ansi/_exit.c -libc
+08065e40 $OPENQNX/trunk/lib/c/ansi/abort.c -libc
+08065f80 $OPENQNX/trunk/lib/c/ansi/atexit.c -libc
+08065fc0 $OPENQNX/trunk/lib/c/ansi/exit.c -libc
+08065fe0 $OPENQNX/trunk/lib/c/ansi/abs.c -libc
+08066000 $OPENQNX/trunk/lib/c/ansi/qsort.c -libc
+08066740 $OPENQNX/trunk/lib/c/ansi/raise.c -libc
+08068140 $OPENQNX/trunk/lib/c/dispatch/vec_util.c -libc
+080681e0 $OPENQNX/trunk/lib/c/iofunc/iofunc_attr_init.c -libc
+080682a0 $OPENQNX/trunk/lib/c/iofunc/iofunc_attr_lock.c -libc
+08068360 $OPENQNX/trunk/lib/c/iofunc/iofunc_attr_unlock.c -libc
+08068400 $OPENQNX/trunk/lib/c/iofunc/iofunc_close_ocb_default.c -libc
+08068440 $OPENQNX/trunk/lib/c/iofunc/iofunc_func_init.c .rodata=0808a020 -libc
+08068520 $OPENQNX/trunk/lib/c/iofunc/iofunc_lock_ocb_default.c -libc
+080685a0 $OPENQNX/trunk/lib/c/iofunc/iofunc_open_default.c -libc
+08068660 $OPENQNX/trunk/lib/c/iofunc/iofunc_openfd_default.c -libc
+080686e0 $OPENQNX/trunk/lib/c/iofunc/iofunc_read_default.c -libc
+08068720 $OPENQNX/trunk/lib/c/iofunc/iofunc_read_verify.c -libc
+08068800 $OPENQNX/trunk/lib/c/iofunc/iofunc_stat_default.c -libc
+08068880 $OPENQNX/trunk/lib/c/iofunc/iofunc_sync_verify.c -libc
+080688c0 $OPENQNX/trunk/lib/c/iofunc/iofunc_time_update.c -libc
+08068960 $OPENQNX/trunk/lib/c/iofunc/iofunc_unblock_default.c -libc
+08068980 $OPENQNX/trunk/lib/c/iofunc/iofunc_unlock_ocb_default.c -libc
+080689e0 $OPENQNX/trunk/lib/c/iofunc/iofunc_write_default.c -libc
+08068a40 $OPENQNX/trunk/lib/c/iofunc/iofunc_write_verify.c -libc
+08068be0 kercall:ChannelCreate
+08068c08 kercall:ChannelDestroy
+08068c30 kercall:ClockTime_r
+08068c54 kercall:ConnectAttach
+08068c84 kercall:ConnectClientInfo
+08068cac kercall:ConnectDetach
+08068cd4 kercall:ConnectDetach_r
+08068cf8 kercall:MsgError
+08068d20 kercall:MsgRead_r
+08068d44 kercall:MsgReceive
+08068d70 kercall:MsgReceivePulse
+08068d9c kercall:MsgSend
+08068dd0 kercall:MsgSendPulse
+08068df8 kercall:MsgSendv
+08068e28 kercall:SchedGet
+08068e50 kercall:SchedGet_r
+08068e74 kercall:SignalKill
+08068eac kercall:SignalWaitinfo
+08068ed4 kercall:SyncMutexLock_r
+08068ef6 kercall:SyncMutexUnlock_r
+08068f18 kercall:ThreadCreate_r
+08068f40 $OPENQNX/trunk/lib/c/kercalls/__ker_err.c -libc
+08068f80 $OPENQNX/trunk/lib/c/kercover/timertimeout.c -libc
+08069020 $OPENQNX/trunk/lib/c/kercover/traceevent.c -libc
+08069100 $OPENQNX/trunk/lib/c/qnx/devctl.c -libc
+080691e0 $OPENQNX/trunk/lib/c/qnx/nsec2timespec.c -libc
+080699a0 $OPENQNX/trunk/lib/c/qnx/tcischars.c -libc
+08069d40 $OPENQNX/trunk/lib/c/resmgr/_resmgr_io_func.c -libc
+08069f60 $OPENQNX/trunk/lib/c/resmgr/_resmgr_link_alloc.c .data=0808ddb4 -libc
+0806a0c0 $OPENQNX/trunk/lib/c/resmgr/_resmgr_link_free.c -libc
+0806a540 $OPENQNX/trunk/lib/c/resmgr/_resmgr_openfd_handler.c -libc
+0806a620 $OPENQNX/trunk/lib/c/resmgr/_resmgr_unblock_handler.c -libc
+0806a740 $OPENQNX/trunk/lib/c/resmgr/resmgr_msgread.c -libc
+0806a780 $OPENQNX/trunk/lib/c/resmgr/resmgr_msgwrite.c -libc
+0806a7a0 $OPENQNX/trunk/lib/c/services/pathmgr_link.c .rodata=0808a0b0 -libc
+0806a8a0 $OPENQNX/trunk/lib/c/services/slog.c .rodata=0808a0b4 -libc
+0806ae60 $OPENQNX/trunk/lib/c/stdio/feof.c -libc
+0806aea0 $OPENQNX/trunk/lib/c/stdio/fflush.c -libc
+0806afc0 $OPENQNX/trunk/lib/c/stdio/fgetc.c -libc
+0806b060 $OPENQNX/trunk/lib/c/stdio/fileno.c -libc
+0806b0a0 $OPENQNX/trunk/lib/c/stdio/fopen.c -libc
+0806b160 $OPENQNX/trunk/lib/c/stdio/fputs.c -libc
+0806b260 $OPENQNX/trunk/lib/c/stdio/fread.c -libc
+0806b340 $OPENQNX/trunk/lib/c/stdio/fseek.c -libc
+0806b3a0 $OPENQNX/trunk/lib/c/stdio/ftell.c -libc
+0806b400 $OPENQNX/trunk/lib/c/stdio/perror.c .rodata=0808a0c0 -libc
+0806b4a0 $OPENQNX/trunk/lib/c/stdio/printf.c -libc
+0806b540 $OPENQNX/trunk/lib/c/stdio/puts.c -libc
+0806b5c0 $OPENQNX/trunk/lib/c/stdio/sprintf.c -libc
+0806b700 $OPENQNX/trunk/lib/c/stdio/strerror.c .rodata=0808a0c8 -libc
+0806b740 $OPENQNX/trunk/lib/c/stdio/vprintf.c -libc
+0806b7c0 $OPENQNX/trunk/lib/c/stdio/vsnprint.c -libc
+0806b880 $OPENQNX/trunk/lib/c/stdio/vsprintf.c -libc
+0806ba20 $OPENQNX/trunk/lib/c/stdio/xfprout.c -libc
+0806c6c0 $OPENQNX/trunk/lib/c/stdio/xputtxt.c .rodata=0808a100 -libc
+0806cb80 $OPENQNX/trunk/lib/c/stdio/xsprout.c -libc
+0806d0a0 $OPENQNX/trunk/lib/c/string/atoi.c -libc
+0806d0e0 $OPENQNX/trunk/lib/c/string/memchr.c -libc
+0806d120 $OPENQNX/trunk/lib/c/string/memcmp.c -libc
+0806d5a0 $OPENQNX/trunk/lib/c/string/memmove.c -libc
+0806d700 $OPENQNX/trunk/lib/c/string/strcat.c -libc
+0806d740 $OPENQNX/trunk/lib/c/string/strchr.c -libc
+0806d820 $OPENQNX/trunk/lib/c/string/strlen.c -libc
+0806d860 $OPENQNX/trunk/lib/c/string/strncat.c -libc
+0806d8a0 $OPENQNX/trunk/lib/c/string/strncmp.c -libc
+0806d8e0 $OPENQNX/trunk/lib/c/string/strncpy.c -libc
+0806d920 $OPENQNX/trunk/lib/c/string/strnicmp.c -libc
+0806d9c0 $OPENQNX/trunk/lib/c/string/strrchr.c -libc
+0806da00 $OPENQNX/trunk/lib/c/string/strstr.c -libc
+0806da60 $OPENQNX/trunk/lib/c/string/xstol.c -libc
+0806dd80 $OPENQNX/trunk/lib/c/support/__tls.c -libc
+0806dda0 $OPENQNX/trunk/lib/c/support/_connect.c -libc
+0806df20 $OPENQNX/trunk/lib/c/support/_devctl.c -libc
+0806e120 $OPENQNX/trunk/lib/c/support/_math_emu_stub.c -libc
+0806e180 $OPENQNX/trunk/lib/c/support/_vopen.c -libc
+0806e200 $OPENQNX/trunk/lib/c/time/time.c -libc
+0806f840 $OPENQNX/trunk/lib/c/xopen/syslog.c .data=0808df54 .rodata=0808b320 -libc
+0806fce0 $OPENQNX/trunk/lib/c/xopen/writev.c -libc
+080702c0 $OPENQNX/trunk/lib/c/1/getgid.c -libc
+08070300 $OPENQNX/trunk/lib/c/1/getuid.c -libc
+08070340 $OPENQNX/trunk/lib/c/1/sigaction.c -libc
+08070640 $OPENQNX/trunk/lib/c/1/tcsendbreak.c -libc
+080706c0 $OPENQNX/trunk/lib/c/1a/basename.c .rodata=0808b51c -libc
+080707e0 $OPENQNX/trunk/lib/c/1c/pthread_cond_signal.c -libc
+08070940 $OPENQNX/trunk/lib/c/1c/pthread_equal.c -libc
+08070a60 $OPENQNX/trunk/lib/c/1c/pthread_mutex_init.c -libc
+08070b40 $OPENQNX/trunk/lib/c/1c/pthread_sigmask.c -libc
+08071540 $OPENQNX/trunk/lib/c/alloc/compat.c -libc
+08072840 $OPENQNX/trunk/lib/c/support/__main.c -libc
+08072ce0 $OPENQNX/trunk/lib/c/ansi/__exit.c -libc
+08072dc0 $OPENQNX/trunk/lib/c/ansi/getenv.c -libc
+080731e0 $OPENQNX/trunk/lib/c/ansi/xstoint.c .rodata=0808b800 -libc
+080735a0 $OPENQNX/trunk/lib/c/ansi/xwctob.c -libc
+08074040 $OPENQNX/trunk/lib/c/iofunc/_iofunc_misc.c -libc
+080740a0 $OPENQNX/trunk/lib/c/iofunc/iofunc_check_access.c -libc
+080741c0 $OPENQNX/trunk/lib/c/iofunc/iofunc_client_info.c -libc
+08074240 $OPENQNX/trunk/lib/c/iofunc/iofunc_close_ocb.c -libc
+080743c0 $OPENQNX/trunk/lib/c/iofunc/iofunc_fdinfo_default.c -libc
+08074460 $OPENQNX/trunk/lib/c/iofunc/iofunc_lock.c .rodata=0808ba2c -libc
+08074940 $OPENQNX/trunk/lib/c/iofunc/iofunc_lseek.c -libc
+08074c00 $OPENQNX/trunk/lib/c/iofunc/iofunc_ocb_attach.c -libc
+08074d60 $OPENQNX/trunk/lib/c/iofunc/iofunc_ocb_calloc.c -libc
+08074dc0 $OPENQNX/trunk/lib/c/iofunc/iofunc_ocb_detach.c -libc
+08074ec0 $OPENQNX/trunk/lib/c/iofunc/iofunc_open.c -libc
+08074f40 $OPENQNX/trunk/lib/c/iofunc/iofunc_openfd.c -libc
+08075080 $OPENQNX/trunk/lib/c/iofunc/iofunc_power.c -libc
+08075120 $OPENQNX/trunk/lib/c/iofunc/iofunc_stat.c -libc
+080752e0 $OPENQNX/trunk/lib/c/iofunc/iofunc_unblock.c -libc
+080753c0 $OPENQNX/trunk/lib/c/iofunc/iofunc_utime.c -libc
+08075480 kercall:ConnectClientInfo_r
+080754a4 kercall:ConnectFlags
+080754cc kercall:ConnectFlags_r
+080754f0 kercall:ConnectServerInfo
+08075518 kercall:MsgInfo
+08075540 kercall:MsgInfo_r
+08075564 kercall:MsgRead
+08075590 kercall:MsgReadv
+080755b8 kercall:MsgReplyv
+080755e0 kercall:MsgSendnc
+08075614 kercall:MsgSendnc_r
+08075640 kercall:MsgSendv_r
+08075668 kercall:MsgSendvnc
+08075698 kercall:MsgWrite
+080756c4 kercall:SchedYield
+080756ec kercall:SignalAction
+0807571c kercall:SignalFault
+08075744 kercall:SignalProcmask_r
+0807576c kercall:SignalReturn
+08075794 kercall:SyncCondvarSignal_r
+080757b6 kercall:SyncCondvarWait_r
+080757d8 kercall:SyncDestroy_r
+080757fa kercall:SyncTypeCreate_r
+0807581c kercall:ThreadDestroy
+08075844 kercall:ThreadDestroy_r
+08075866 kercall:ThreadDetach_r
+08075888 kercall:TimerTimeout
+080758b8 kercall:TimerTimeout_r
+080758e0 kercall:__SysCpupageGet
+08075908 kercall:__SysCpupageSet
+08075930 kercall:__traceevent
+08075960 $OPENQNX/trunk/lib/c/qnx/tcinject.c -libc
+080759a0 $OPENQNX/trunk/lib/c/resmgr/_resmgr_access.c -libc
+08075a80 $OPENQNX/trunk/lib/c/resmgr/_resmgr_close_handler.c -libc
+08075dc0 $OPENQNX/trunk/lib/c/resmgr/_resmgr_disconnect_handler.c -libc
+08075e40 $OPENQNX/trunk/lib/c/resmgr/_resmgr_dup_handler.c -libc
+08075f60 $OPENQNX/trunk/lib/c/resmgr/_resmgr_handle.c -libc
+08076840 $OPENQNX/trunk/lib/c/resmgr/_resmgr_iofuncs.c -libc
+08076880 $OPENQNX/trunk/lib/c/resmgr/_resmgr_link_handler.c -libc
+08076920 $OPENQNX/trunk/lib/c/resmgr/_resmgr_link_query.c -libc
+08076a80 $OPENQNX/trunk/lib/c/resmgr/_resmgr_mount_handler.c -libc
+08076c00 $OPENQNX/trunk/lib/c/resmgr/resmgr_devino.c -libc
+08076ca0 $OPENQNX/trunk/lib/c/resmgr/resmgr_open_bind.c -libc
+08076d80 $OPENQNX/trunk/lib/c/resmgr/resmgr_pathname.c -libc
+08076e80 $OPENQNX/trunk/lib/c/services/pmd_power.c -libc
+08076ea0 $OPENQNX/trunk/lib/c/stdio/_fsopen.c -libc
+08077060 $OPENQNX/trunk/lib/c/stdio/fputc.c -libc
+08077100 $OPENQNX/trunk/lib/c/stdio/fwrite.c -libc
+08077240 $OPENQNX/trunk/lib/c/stdio/snprintf.c -libc
+08077340 $OPENQNX/trunk/lib/c/stdio/xfbuf.c -libc
+08078ae0 $OPENQNX/trunk/lib/c/stdio/xlitob.c .rodata=0808baf4 -libc
+08078ca0 $OPENQNX/trunk/lib/c/string/xstoll.c .rodata=0808bb1c -libc
+0807a0a0 $OPENQNX/trunk/lib/c/support/_math_emu_load.c -libc
+0807b040 $OPENQNX/trunk/lib/c/unix/tcsetsid.c -libc
+0807b060 $OPENQNX/trunk/lib/c/xopen/fstat64.c -libc
+0807b600 $OPENQNX/trunk/lib/c/ansi/_findenv.c .bss=08092a68 .rodata=0808bc0c -libc
+0807b740 $OPENQNX/trunk/lib/c/ansi/ldiv.c .rodata=0808bc10 -libc
+0807c800 $OPENQNX/trunk/lib/c/iofunc/_iofunc_open.c -libc
+0807ca40 $OPENQNX/trunk/lib/c/iofunc/iofunc_chmod.c -libc
+0807cb60 $OPENQNX/trunk/lib/c/iofunc/iofunc_chown.c -libc
+0807ccc0 $OPENQNX/trunk/lib/c/iofunc/iofunc_close_dup.c -libc
+0807cda0 $OPENQNX/trunk/lib/c/iofunc/iofunc_fdinfo.c -libc
+0807ce40 $OPENQNX/trunk/lib/c/iofunc/iofunc_llist_lock.c -libc
+0807cf60 kercall:ClockTime
+0807cf88 kercall:MsgKeyData_r
+0807cfb8 kercall:MsgSendvnc_r
+0807cfe0 $OPENQNX/trunk/lib/c/qnx/iofdinfo.c -libc
+0807d060 $OPENQNX/trunk/lib/c/qnx/sopen.c -libc
+0807d200 $OPENQNX/trunk/lib/c/services/_netmgr_connect.c -libc
+0807d360 $OPENQNX/trunk/lib/c/stdio/__fpinit.c -libc
+0807d3e0 $OPENQNX/trunk/lib/c/stdio/__parse_oflag.c -libc
+0807d4a0 $OPENQNX/trunk/lib/c/stdio/xgenld.c .rodata=0808bc9c -libc
+0807eb80 $OPENQNX/trunk/lib/c/ansi/xdunscal.c -libc
+0807f080 $OPENQNX/trunk/lib/c/iofunc/_iofunc_create.c -libc
+0807f180 kercall:MsgSendsvnc
+0807f1b0 kercall:MsgSendvs
+0807f360 $OPENQNX/trunk/lib/c/ansi/xdnorm.c -libc

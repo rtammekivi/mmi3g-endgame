@@ -17,6 +17,17 @@ qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__
 cflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer -nostdinc -I"$inc" "${qnxdefs[@]}")
 cxxflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer -nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp"
           -I"$inc" "${qnxdefs[@]}")
+libcppflags=(-m4 -ml -fno-builtin -fno-delayed-branch -nostdinc -nostdinc++ -isystem "$inc/cpp/c" -isystem "$inc/cpp"
+             -idirafter "$inc" -D__QNX__ -D__QNXNTO__ -D__NO_INLINE__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__
+             -D__sh__ -D__LITTLEENDIAN__ -O2 -fno-exceptions -D_NO_EX)
+rtflags=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -nostdinc -I"$root/src/srv-drvflsh/runtime"
+         -I"$GCC_3_4_4_SRC/include" -I"$GCC_3_4_4_SRC/gcc" -I"$inc" -I"$GCC_3_4_4_SJLJ/gcc/ginclude" "${qnxdefs[@]}"
+         -fno-unit-at-a-time -DIN_GCC -DIN_LIBGCC2 -DHAVE_GTHR_DEFAULT -w)
+libc=$OPENQNX/trunk/lib/c
+sdk=$("$root/tools/qnxsdk.sh")
+libcflags=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -msmallpools -nostdinc -I"$libc/inc")
+libcinc=(-I"$inc" -I"$OPENQNX/trunk/services/system/public" -I"$OPENQNX/trunk/lib/m/public" -I"$OPENQNX/trunk/lib/m/inc"
+         -I"$OPENQNX/trunk/lib/pm/public" -D__LANGUAGE_C -D_LANGUAGE_C "${qnxdefs[@]}")
 
 rm -rf "$out"
 mkdir -p "$out/units" "$out/c" "$out/objs"
@@ -32,20 +43,52 @@ while read -r addr file rest; do
     name=c_$addr
     sections=
     flags=()
+    kind=
+    patchname=
     for f in $rest; do
         case $f in
             .*=*) sections+=" $f" ;;
+            -libc|-libcpp|-gccrt|-divdi) kind=$f ;;
+            -patch=*) patchname=${f#-patch=} ;;
             *) flags+=("$f") ;;
         esac
     done
-    case $file in
-        *.c) langflags=("${cflags[@]}") ;;
-        *) langflags=("${cxxflags[@]}") ;;
+    file=${file//\$OPENQNX/$OPENQNX}
+    file=${file//\$GCC_3_4_4_SRC/$GCC_3_4_4_SRC}
+    file=${file//\$GCC_3_3_QNX_SRC/$GCC_3_3_QNX_SRC}
+    case $file in /*) path=$file ;; *) path=$root/$file ;; esac
+    cc=$gcc
+    case $kind:$file in
+        :*.c) langflags=("${cflags[@]}" -I"$src") ;;
+        :*) langflags=("${cxxflags[@]}" -I"$src") ;;
+        -libcpp:*) cc=$GCC_3_3_QNX/gcc langflags=("${libcppflags[@]}") ;;
+        -gccrt:*) langflags=("${rtflags[@]}") ;;
+        -divdi:*) langflags=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -nostdinc -I"$inc") ;;
+        -libc:*) cc=$GCC_2_95_3/gcc langflags=("${libcflags[@]}" -I"$(dirname "$path")" "${libcinc[@]}") ;;
     esac
-    "$gcc/xgcc" -B"$gcc/" "${langflags[@]}" -I"$src" "${flags[@]}" -S -o "c/$name.s" "$root/$file"
+    pad=--no-pad-data-sections
+    case $file in
+        lib1funcs:*)
+            printf '\t.set\t%s,1\n' "${file#lib1funcs:}" | cat - "$sdk/lib1funcs-3.4.s" > "c/$name.s"
+            pad=--no-pad-sections ;;
+        kercall:*)
+            k=${file#kercall:}
+            mkdir -p kercalls
+            mksh "$OPENQNX/trunk/lib/c/kercalls/mkkercalls" -s "${k%_r}" "$OPENQNX/trunk/services/system/public/sys/kercalls.h" sh kercalls
+            cp "kercalls/$k.s" "c/$name.s" ;;
+        *)
+            in=$path
+            if [ -n "$patchname" ]; then
+                in=c/$name.${path##*.}
+                cp "$path" "$in"
+                chmod u+w "$in"
+                patch -s "$in" < "$root/patches/openqnx/$patchname.patch"
+            fi
+            "$cc/xgcc" -B"$cc/" "${langflags[@]}" "${flags[@]}" -S -o "c/$name.s" "$in" ;;
+    esac
     keep=$(printf '%s\n' $sections | sed -n 's/^\.gnu\.linkonce\.[a-z]*\.\([^=]*\)=.*/\1/p' | paste -sd,)
     python3 -I "$root/tools/drop_linkonce.py" "c/$name.s" "$keep"
-    "${as[@]}" --isa=sh4a --no-pad-data-sections -o "c/$name.o" "c/$name.s"
+    "${as[@]}" --isa=sh4a $pad -o "c/$name.o" "c/$name.s"
     sh4-unknown-linux-gnu-objcopy -R .comment "c/$name.o"
     echo "$name c/$name.o $addr$sections" >> cplace.txt
 done < <(cat "$cobjects" 2>/dev/null || true)
