@@ -2229,6 +2229,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A conditional branch whose delay slot holds the target's `mov #-1,r0`** (target entered one insn later) is a
   branch predicted taken: a literal `return -1;` gets PRED_NEGATIVE_RETURN and fills from the fallthrough instead.
   Return a variable: `int ret = -1; if (ok) { ... if (p) return atol(p + 1); } return ret;` (db_version).
+  The same prediction orders the cold blocks: an early error block that the original places before the other
+  error blocks (or after them) where ours swaps them returns a variable in one of them and a literal in the other.
+  vdev-flexgps's QueueElementCreate returns `e` (set `NULL` at its declaration) from its first check, and
+  getAeltestes returns `ret` (`-1`) from its second check but a literal `-1` from its first.
+- **Two arms storing a zero through one shared tail**: `mov #0,r8` in both arms of a test (before the call in one),
+  then one `mov.l r8,@r5` they share, is a variable set to `NULL` before the test and stored after it:
+  `e = NULL; if (full) msg(...); *out = e;`. `*out = NULL` in each arm stores the register cse knows is zero instead
+  (vdev-flexgps getAeltestes).
 - **Loop counter copied from another zero**: `mov #0,r4; cmp/hs r5,r4; mov r4,r0` (the counter in r0 copied from the
   status zero, and a skip branch that dbr moves past the epilogue's now redundant `mov r4,r0`) where ours has `mov
   #0,r0` is `i` initialised from a hard-register status: `register int rc __asm__("r4") = 0; for (i = rc; ...)`. cse
