@@ -166,7 +166,7 @@ extern "C" void iom_dbg_line(const char *line, int len)
     fd = open("/fs/tmpfs/iom_dbg.txt", 01 | 010 | 0400, 0666);
     if (fd < 0)
         return;
-    if (lseek(fd, 0, 2) < 600000) {
+    if (lseek(fd, 0, 2) < (line[0] == 'm' ? 1200000 : 600000)) {
         char buf[224];
         long ts[2];
         clock_gettime(0, ts);
