@@ -465,6 +465,505 @@ private:
 };
 
 const char *connectionName(const CConn &conn) __asm__("FUN_087e41e4");
+
+extern const char nameNotDefined[] __asm__("s_0962fa80");
+extern const char name_LC_UNDEFINED[] __asm__("s_0962faa4");
+extern const char name_LC_RELEASEALL[] __asm__("s_0962fab4");
+extern const char name_LC_WILDCARD[] __asm__("s_0962fac4");
+extern const char name_LC_MUTE_MMISTANDBY[] __asm__("s_0962fad0");
+extern const char name_LC_SRCAPSANN[] __asm__("s_0962fae4");
+extern const char name_LC_VOLUMELOCK[] __asm__("s_0962faf4");
+extern const char name_LC_MUTE_THEFTPROTECTION[] __asm__("s_0962fb04");
+extern const char name_LC_MUTE_DOWNLOADMENU[] __asm__("s_0962fb1c");
+extern const char name_LC_MUTE_ENT[] __asm__("s_0962fb34");
+extern const char name_LC_MUTE_ENT_MUHP[] __asm__("s_0962fb40");
+extern const char name_LC_MUTE_ENT_HP1[] __asm__("s_0962fb54");
+extern const char name_LC_MUTE_ENT_HP2[] __asm__("s_0962fb64");
+extern const char name_LC_AMFM_UKW_AMP[] __asm__("s_0962fb74");
+extern const char name_LC_AMFM_LW_AMP[] __asm__("s_0962fb84");
+extern const char name_LC_AMFM_MW_AMP[] __asm__("s_0962fb94");
+extern const char name_LC_RUAUX_AMP[] __asm__("s_0962fba4");
+extern const char name_LC_MUAUX_AMP[] __asm__("s_0962fbb4");
+extern const char name_LC_MUAUXADAPT_AMP[] __asm__("s_0962fbc4");
+extern const char name_LC_MUCD_AMP[] __asm__("s_0962fbd8");
+extern const char name_LC_MUDVD_AMP[] __asm__("s_0962fbe4");
+extern const char name_LC_MUMFP_AMP[] __asm__("s_0962fbf4");
+extern const char name_LC_MUBTDEVICE_AMP[] __asm__("s_0962fc04");
+extern const char name_LC_CDC_AMP[] __asm__("s_0962fc18");
+extern const char name_LC_DVDC_AMP[] __asm__("s_0962fc24");
+extern const char name_LC_DVDC_CDA_AMP[] __asm__("s_0962fc30");
+extern const char name_LC_MDC_AMP[] __asm__("s_0962fc40");
+extern const char name_LC_DAB_AMP[] __asm__("s_0962fc4c");
+extern const char name_LC_DVBT_AMP[] __asm__("s_0962fc58");
+extern const char name_LC_SDARS_AMP[] __asm__("s_0962fc68");
+extern const char name_LC_TV_AMP[] __asm__("s_0962fc78");
+extern const char name_LC_TIM_AMP[] __asm__("s_0962fc84");
+extern const char name_LC_AMFM_TA[] __asm__("s_0962fc90");
+extern const char name_LC_DAB_TA[] __asm__("s_0962fc9c");
+extern const char name_LC_AMFM_PTY31[] __asm__("s_0962fca8");
+extern const char name_LC_DAB_PTY31[] __asm__("s_0962fcb8");
+extern const char name_LC_AMFM_UKW_MUHP[] __asm__("s_0962fcc8");
+extern const char name_LC_AMFM_LW_MUHP[] __asm__("s_0962fcdc");
+extern const char name_LC_AMFM_MW_MUHP[] __asm__("s_0962fcec");
+extern const char name_LC_RUAUXIN_MUHP[] __asm__("s_0962fcfc");
+extern const char name_LC_MUAUX_MUHP[] __asm__("s_0962fd0c");
+extern const char name_LC_MUCD_MUHP[] __asm__("s_0962fd1c");
+extern const char name_LC_MUDVD_MUHP[] __asm__("s_0962fd2c");
+extern const char name_LC_MUMFP_MUHP[] __asm__("s_0962fd3c");
+extern const char name_LC_MUBTDEVICE_MUHP[] __asm__("s_0962fd4c");
+extern const char name_LC_SRCCDC20_MUHP[] __asm__("s_0962fd60");
+extern const char name_LC_DVDC_MUHP[] __asm__("s_0962fd74");
+extern const char name_LC_MDC_MUHP[] __asm__("s_0962fd84");
+extern const char name_LC_DAB_MUHP[] __asm__("s_0962fd90");
+extern const char name_LC_DVBT_MUHP[] __asm__("s_0962fd9c");
+extern const char name_LC_SDARS_MUHP[] __asm__("s_0962fdac");
+extern const char name_LC_TV_MUHP[] __asm__("s_0962fdbc");
+extern const char name_LC_AMFM_UKW_HP1[] __asm__("s_0962fdc8");
+extern const char name_LC_AMFM_LW_HP1[] __asm__("s_0962fdd8");
+extern const char name_LC_AMFM_MW_HP1[] __asm__("s_0962fde8");
+extern const char name_LC_RUAUXIN_HP1[] __asm__("s_0962fdf8");
+extern const char name_LC_MUAUX_HP1[] __asm__("s_0962fe08");
+extern const char name_LC_MUCD_HP1[] __asm__("s_0962fe18");
+extern const char name_LC_MUDVD_HP1[] __asm__("s_0962fe24");
+extern const char name_LC_MUMFP_HP1[] __asm__("s_0962fe34");
+extern const char name_LC_MUBTDEVICE_HP1[] __asm__("s_0962fe44");
+extern const char name_LC_SRCCDC20_HP1[] __asm__("s_0962fe58");
+extern const char name_LC_DVDC_HP1[] __asm__("s_0962fe68");
+extern const char name_LC_MDC_HP1[] __asm__("s_0962fe74");
+extern const char name_LC_DAB_HP1[] __asm__("s_0962fe80");
+extern const char name_LC_DVBT_HP1[] __asm__("s_0962fe8c");
+extern const char name_LC_SDARS_HP1[] __asm__("s_0962fe98");
+extern const char name_LC_TV_HP1[] __asm__("s_0962fea8");
+extern const char name_LC_AMFM_UKW_HP2[] __asm__("s_0962feb4");
+extern const char name_LC_AMFM_LW_HP2[] __asm__("s_0962fec4");
+extern const char name_LC_AMFM_MW_HP2[] __asm__("s_0962fed4");
+extern const char name_LC_RUAUXIN_HP2[] __asm__("s_0962fee4");
+extern const char name_LC_MUAUX_HP2[] __asm__("s_0962fef4");
+extern const char name_LC_MUCD_HP2[] __asm__("s_0962ff04");
+extern const char name_LC_MUDVD_HP2[] __asm__("s_0962ff10");
+extern const char name_LC_MUMFP_HP2[] __asm__("s_0962ff20");
+extern const char name_LC_MUBTDEVICE_HP2[] __asm__("s_0962ff30");
+extern const char name_LC_SRCCDC20_HP2[] __asm__("s_0962ff44");
+extern const char name_LC_DVDC_HP2[] __asm__("s_0962ff54");
+extern const char name_LC_MDC_HP2[] __asm__("s_0962ff60");
+extern const char name_LC_DAB_HP2[] __asm__("s_0962ff6c");
+extern const char name_LC_DVBT_HP2[] __asm__("s_0962ff78");
+extern const char name_LC_SDARS_HP2[] __asm__("s_0962ff84");
+extern const char name_LC_TV_HP2[] __asm__("s_0962ff94");
+extern const char name_LC_MENUSRCNAVTTSANN[] __asm__("s_0962ffa0");
+extern const char name_LC_MENUSRCTAANN[] __asm__("s_0962ffb4");
+extern const char name_LC_MENUSRCTADABANN[] __asm__("s_0962ffc4");
+extern const char name_LC_MENUSRCSDSTTSANN[] __asm__("s_0962ffd8");
+extern const char name_LC_MENUSRCTELRINGERTONE[] __asm__("s_0962ffec");
+extern const char name_LC_MENUSRCTELRINGERTONEBT[] __asm__("s_09630004");
+extern const char name_LC_MENUSRCTELGSM[] __asm__("s_09630020");
+extern const char name_LC_MENUSRCTELBT[] __asm__("s_09630034");
+extern const char name_LC_MENUSRCMP3RINGER[] __asm__("s_09630044");
+extern const char name_LC_MENUSRCSYSANN[] __asm__("s_09630058");
+extern const char name_LC_MENUSRCWARNANN[] __asm__("s_0963006c");
+extern const char name_LC_MENUSRCAPSANN[] __asm__("s_09630080");
+extern const char name_LC_SRCMP3RINGER[] __asm__("s_09630094");
+extern const char name_LC_MUTEPIN[] __asm__("s_096300a4");
+extern const char name_LC_RULINEIN_SNKAMPANN1[] __asm__("s_096300b0");
+extern const char name_LC_TELRINGERTONE[] __asm__("s_096300c8");
+extern const char name_LC_SRCTELANN1_SNKAMPANN1[] __asm__("s_096300dc");
+extern const char name_LC_TELEPHONY_GSM[] __asm__("s_096300f8");
+extern const char name_LC_MUTE_SRCTELANN1[] __asm__("s_0963010c");
+extern const char name_LC_MUTE_TELEPHONY_GSM[] __asm__("s_09630120");
+extern const char name_LC_TELRINGERTONEBT[] __asm__("s_09630138");
+extern const char name_LC_SRCTELBTANN1_SNKAMPANN1[] __asm__("s_0963014c");
+extern const char name_LC_TELEPHONY_BT[] __asm__("s_09630168");
+extern const char name_LC_MUTE_SRCTELBTANN1[] __asm__("s_09630178");
+extern const char name_LC_MUTE_TELEPHONY_BT[] __asm__("s_09630190");
+extern const char name_LC_BTHEADSET1[] __asm__("s_096301a8");
+extern const char name_LC_BTHEADSET2[] __asm__("s_096301b8");
+extern const char name_LC_BTHS1[] __asm__("s_096301c8");
+extern const char name_LC_BTHS2[] __asm__("s_096301d4");
+extern const char name_LC_SRCSDSTTSANN_SNKAMPANN1[] __asm__("s_096301e0");
+extern const char name_LC_SDS[] __asm__("s_096301fc");
+extern const char name_LC_SRCNAVTTSTMC[] __asm__("s_09630204");
+extern const char name_LC_SRCNAVTTSTMC_NO_TEL[] __asm__("s_09630214");
+extern const char name_LC_SRCNAVTTSANN_SNKAMPANN2[] __asm__("s_0963022c");
+extern const char name_LC_SRCNAVTTSANN_NO_TEL[] __asm__("s_09630248");
+extern const char name_LC_NAVTMC[] __asm__("s_09630260");
+extern const char name_LC_NAVTMC_NO_TEL[] __asm__("s_0963026c");
+extern const char name_LC_SRCSYSANN3_PRIO2[] __asm__("s_09630280");
+extern const char name_LC_SRCSYSANN3_WARN[] __asm__("s_09630294");
+
+const char *connectionName(const CConn &conn)
+{
+    const char *name = nameNotDefined;
+    switch (conn.m_id) {
+    case 0:
+        name = name_LC_UNDEFINED;
+        break;
+    case 1:
+        name = name_LC_RELEASEALL;
+        break;
+    case 2:
+        name = name_LC_WILDCARD;
+        break;
+    case 3:
+        name = name_LC_MUTE_MMISTANDBY;
+        break;
+    case 4:
+        name = name_LC_SRCAPSANN;
+        break;
+    case 5:
+        name = name_LC_VOLUMELOCK;
+        break;
+    case 6:
+        name = name_LC_MUTE_THEFTPROTECTION;
+        break;
+    case 7:
+        name = name_LC_MUTE_DOWNLOADMENU;
+        break;
+    case 8:
+        name = name_LC_MUTE_ENT;
+        break;
+    case 9:
+        name = name_LC_MUTE_ENT_MUHP;
+        break;
+    case 10:
+        name = name_LC_MUTE_ENT_HP1;
+        break;
+    case 11:
+        name = name_LC_MUTE_ENT_HP2;
+        break;
+    case 12:
+        name = name_LC_AMFM_UKW_AMP;
+        break;
+    case 13:
+        name = name_LC_AMFM_LW_AMP;
+        break;
+    case 14:
+        name = name_LC_AMFM_MW_AMP;
+        break;
+    case 15:
+        name = name_LC_RUAUX_AMP;
+        break;
+    case 16:
+        name = name_LC_MUAUX_AMP;
+        break;
+    case 17:
+        name = name_LC_MUAUXADAPT_AMP;
+        break;
+    case 18:
+        name = name_LC_MUCD_AMP;
+        break;
+    case 19:
+        name = name_LC_MUDVD_AMP;
+        break;
+    case 20:
+        name = name_LC_MUMFP_AMP;
+        break;
+    case 21:
+        name = name_LC_MUBTDEVICE_AMP;
+        break;
+    case 22:
+        name = name_LC_CDC_AMP;
+        break;
+    case 23:
+        name = name_LC_DVDC_AMP;
+        break;
+    case 24:
+        name = name_LC_DVDC_CDA_AMP;
+        break;
+    case 25:
+        name = name_LC_MDC_AMP;
+        break;
+    case 26:
+        name = name_LC_DAB_AMP;
+        break;
+    case 27:
+        name = name_LC_DVBT_AMP;
+        break;
+    case 28:
+        name = name_LC_SDARS_AMP;
+        break;
+    case 29:
+        name = name_LC_TV_AMP;
+        break;
+    case 30:
+        name = name_LC_TIM_AMP;
+        break;
+    case 31:
+        name = name_LC_AMFM_TA;
+        break;
+    case 32:
+        name = name_LC_DAB_TA;
+        break;
+    case 33:
+        name = name_LC_AMFM_PTY31;
+        break;
+    case 34:
+        name = name_LC_DAB_PTY31;
+        break;
+    case 35:
+        name = name_LC_AMFM_UKW_MUHP;
+        break;
+    case 36:
+        name = name_LC_AMFM_LW_MUHP;
+        break;
+    case 37:
+        name = name_LC_AMFM_MW_MUHP;
+        break;
+    case 38:
+        name = name_LC_RUAUXIN_MUHP;
+        break;
+    case 39:
+        name = name_LC_MUAUX_MUHP;
+        break;
+    case 40:
+        name = name_LC_MUCD_MUHP;
+        break;
+    case 41:
+        name = name_LC_MUDVD_MUHP;
+        break;
+    case 42:
+        name = name_LC_MUMFP_MUHP;
+        break;
+    case 43:
+        name = name_LC_MUBTDEVICE_MUHP;
+        break;
+    case 44:
+        name = name_LC_SRCCDC20_MUHP;
+        break;
+    case 45:
+        name = name_LC_DVDC_MUHP;
+        break;
+    case 46:
+        name = name_LC_MDC_MUHP;
+        break;
+    case 47:
+        name = name_LC_DAB_MUHP;
+        break;
+    case 48:
+        name = name_LC_DVBT_MUHP;
+        break;
+    case 49:
+        name = name_LC_SDARS_MUHP;
+        break;
+    case 50:
+        name = name_LC_TV_MUHP;
+        break;
+    case 51:
+        name = name_LC_AMFM_UKW_HP1;
+        break;
+    case 52:
+        name = name_LC_AMFM_LW_HP1;
+        break;
+    case 53:
+        name = name_LC_AMFM_MW_HP1;
+        break;
+    case 54:
+        name = name_LC_RUAUXIN_HP1;
+        break;
+    case 55:
+        name = name_LC_MUAUX_HP1;
+        break;
+    case 56:
+        name = name_LC_MUCD_HP1;
+        break;
+    case 57:
+        name = name_LC_MUDVD_HP1;
+        break;
+    case 58:
+        name = name_LC_MUMFP_HP1;
+        break;
+    case 59:
+        name = name_LC_MUBTDEVICE_HP1;
+        break;
+    case 60:
+        name = name_LC_SRCCDC20_HP1;
+        break;
+    case 61:
+        name = name_LC_DVDC_HP1;
+        break;
+    case 62:
+        name = name_LC_MDC_HP1;
+        break;
+    case 63:
+        name = name_LC_DAB_HP1;
+        break;
+    case 64:
+        name = name_LC_DVBT_HP1;
+        break;
+    case 65:
+        name = name_LC_SDARS_HP1;
+        break;
+    case 66:
+        name = name_LC_TV_HP1;
+        break;
+    case 67:
+        name = name_LC_AMFM_UKW_HP2;
+        break;
+    case 68:
+        name = name_LC_AMFM_LW_HP2;
+        break;
+    case 69:
+        name = name_LC_AMFM_MW_HP2;
+        break;
+    case 70:
+        name = name_LC_RUAUXIN_HP2;
+        break;
+    case 71:
+        name = name_LC_MUAUX_HP2;
+        break;
+    case 72:
+        name = name_LC_MUCD_HP2;
+        break;
+    case 73:
+        name = name_LC_MUDVD_HP2;
+        break;
+    case 74:
+        name = name_LC_MUMFP_HP2;
+        break;
+    case 75:
+        name = name_LC_MUBTDEVICE_HP2;
+        break;
+    case 76:
+        name = name_LC_SRCCDC20_HP2;
+        break;
+    case 77:
+        name = name_LC_DVDC_HP2;
+        break;
+    case 78:
+        name = name_LC_MDC_HP2;
+        break;
+    case 79:
+        name = name_LC_DAB_HP2;
+        break;
+    case 80:
+        name = name_LC_DVBT_HP2;
+        break;
+    case 81:
+        name = name_LC_SDARS_HP2;
+        break;
+    case 82:
+        name = name_LC_TV_HP2;
+        break;
+    case 83:
+        name = name_LC_MENUSRCNAVTTSANN;
+        break;
+    case 84:
+        name = name_LC_MENUSRCTAANN;
+        break;
+    case 85:
+        name = name_LC_MENUSRCTADABANN;
+        break;
+    case 86:
+        name = name_LC_MENUSRCSDSTTSANN;
+        break;
+    case 87:
+        name = name_LC_MENUSRCTELRINGERTONE;
+        break;
+    case 88:
+        name = name_LC_MENUSRCTELRINGERTONEBT;
+        break;
+    case 89:
+        name = name_LC_MENUSRCTELGSM;
+        break;
+    case 90:
+        name = name_LC_MENUSRCTELBT;
+        break;
+    case 91:
+        name = name_LC_MENUSRCMP3RINGER;
+        break;
+    case 92:
+        name = name_LC_MENUSRCSYSANN;
+        break;
+    case 93:
+        name = name_LC_MENUSRCWARNANN;
+        break;
+    case 94:
+        name = name_LC_MENUSRCAPSANN;
+        break;
+    case 95:
+        name = name_LC_SRCMP3RINGER;
+        break;
+    case 96:
+        name = name_LC_MUTEPIN;
+        break;
+    case 97:
+        name = name_LC_RULINEIN_SNKAMPANN1;
+        break;
+    case 98:
+        name = name_LC_TELRINGERTONE;
+        break;
+    case 99:
+        name = name_LC_SRCTELANN1_SNKAMPANN1;
+        break;
+    case 100:
+        name = name_LC_TELEPHONY_GSM;
+        break;
+    case 101:
+        name = name_LC_MUTE_SRCTELANN1;
+        break;
+    case 102:
+        name = name_LC_MUTE_TELEPHONY_GSM;
+        break;
+    case 103:
+        name = name_LC_TELRINGERTONEBT;
+        break;
+    case 104:
+        name = name_LC_SRCTELBTANN1_SNKAMPANN1;
+        break;
+    case 105:
+        name = name_LC_TELEPHONY_BT;
+        break;
+    case 106:
+        name = name_LC_MUTE_SRCTELBTANN1;
+        break;
+    case 107:
+        name = name_LC_MUTE_TELEPHONY_BT;
+        break;
+    case 108:
+        name = name_LC_BTHEADSET1;
+        break;
+    case 109:
+        name = name_LC_BTHEADSET2;
+        break;
+    case 110:
+        name = name_LC_BTHS1;
+        break;
+    case 111:
+        name = name_LC_BTHS2;
+        break;
+    case 112:
+        name = name_LC_SRCSDSTTSANN_SNKAMPANN1;
+        break;
+    case 113:
+        name = name_LC_SDS;
+        break;
+    case 114:
+        name = name_LC_SRCNAVTTSTMC;
+        break;
+    case 115:
+        name = name_LC_SRCNAVTTSTMC_NO_TEL;
+        break;
+    case 116:
+        name = name_LC_SRCNAVTTSANN_SNKAMPANN2;
+        break;
+    case 117:
+        name = name_LC_SRCNAVTTSANN_NO_TEL;
+        break;
+    case 118:
+        name = name_LC_NAVTMC;
+        break;
+    case 119:
+        name = name_LC_NAVTMC_NO_TEL;
+        break;
+    case 120:
+        name = name_LC_SRCSYSANN3_PRIO2;
+        break;
+    case 121:
+        name = name_LC_SRCSYSANN3_WARN;
+        break;
+    }
+    return name;
+}
+
 const char *sinkName(int sink) __asm__("FUN_083816d8");
 
 class CAudioManagementPresCtrl : public CAudioManagementBase, public CAudioRouter {

@@ -3453,6 +3453,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   are one `long long` parameter (`FUN_09027a18`).
 - **One load stored to two places** (`mov.l @r12,r1; mov.l r1,@(0,r2); mov.l r1,@(4,r14)`) is a chained assignment
   `info.sink = m_state = sink;`; two statements reload the reference after the first store.
+- **A byte loaded into the result and zero-extended only at the return** (`mov.b @r2,r10` in the arm, `extu.b
+  r10,r8` before `mov r8,r0`): an `unsigned char` return type with an `int` local; an `unsigned char` local
+  extends at the load (`CAudioTable::getPriority`).
+- **A count loaded before the member's address** (`mov.l @(4,r4),r2; add #4,r3` ahead of `cmp/ge`): read the
+  count into a local first, `int n = m_list.count(); if (index < n) return m_list[index];` (`CAudioVector::at`).
+- **Two loop exits as branches** where `do { } while (c != -1 && b);` gives `negc`/`and` under `-Os`: write the exits
+  as `if (c == -1) break; if (!b) break;`, and a test after the loop on one exit's value is threaded past the other
+  exit. Dead `= -1`/`= 0` initializers of the loop's locals move an entry constant from r1 to r2
+  (`CAudioManager::foregroundConnection`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

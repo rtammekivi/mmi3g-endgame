@@ -2214,3 +2214,8 @@ split src/MMI3GApplication/bt/CSGTelephonyDevice.cc
 split src/MMI3GApplication/bt/CSGTelephonyDeviceFactory.cc
 split src/MMI3GApplication/gcf/CGcfMaps.cc
 split src/MMI3GApplication/audio/CPSoundSettingsHandler.cc
+split src/MMI3GApplication/audio/CAudioTable.cc
+split src/MMI3GApplication/audio/CAudioVectorAt.cc
+split src/MMI3GApplication/audio/CLogicalSourceFactory.cc
+split src/MMI3GApplication/audio/CAudioMixerSetting.cc
+split src/MMI3GApplication/audio/CAudioChannels.cc
