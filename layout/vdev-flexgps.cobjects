@@ -17,3 +17,6 @@
 08042cc0 src/vdev-flexgps/FlexGPS_GPS_HWStatusAbfragen.c .rodata=08080664
 080431c0 src/vdev-flexgps/FlexGPS_GPS_TestStoergenRxModifiz.c .rodata=08080b10
 08043300 src/vdev-flexgps/FlexGPS_GPS_Reset.c .rodata=08080bf6
+08044440 src/vdev-flexgps/FlexGPS_getVersionInfo.c .rodata=08081580
+080444c0 src/vdev-flexgps/FlexGPS_ConfigReady.c .rodata=08081598
+08044500 src/vdev-flexgps/FlexGPS_setUpdateMode.c .rodata=080815c8

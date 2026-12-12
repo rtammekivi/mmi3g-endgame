@@ -53,7 +53,8 @@ struct FlexGPS {
     char pad168[0x170 - 0x168];
     int verMinor;
     int verMajor;
-    char pad178[0x198 - 0x178];
+    int updMode;
+    char pad17c[0x198 - 0x17c];
     unsigned int antState;
     char pad19c[0x1a4 - 0x19c];
     int hwStatusValid;
@@ -64,6 +65,7 @@ extern pthread_mutex_t FlexGPS_VersionMutex __asm__("d_0808d6dc");
 extern int DbgFd __asm__("d_08092c7c");
 extern int DbgLvlInfo __asm__("d_08092a7c");
 
+extern int FlexGPS_TxCaller __asm__("d_0808e4ac");
 extern int FlexGPS_RxDumpFd __asm__("d_08092a80");
 extern int FlexGPS_RxSioCnt __asm__("d_08092c64");
 
@@ -83,3 +85,4 @@ struct FlexGPS_StoerGen {
 };
 
 extern struct FlexGPS_StoerGen FlexGPS_StoerGenCmd __asm__("d_08092c68");
+int FlexGPS_ChangeGPS_SIO_Timing(int fd, int min) __asm__("FUN_0804b640");

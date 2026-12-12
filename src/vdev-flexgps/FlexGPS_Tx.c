@@ -3,8 +3,6 @@
 #include <unistd.h>
 #include "flexgps.h"
 
-extern int FlexGPS_TxCaller __asm__("d_0808e4ac");
-
 int FlexGPS_Tx(const char *buf, int len)
 {
     int n;
