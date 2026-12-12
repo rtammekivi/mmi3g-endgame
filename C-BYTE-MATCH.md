@@ -3541,7 +3541,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     the table entry, not from the layout (FlexGPS_getUpdateStatus).
   - String literals of a function are emitted in the order of their first reference in the final code layout, so
     once the code matches the `.rodata` order follows; a literal that is not there came from an earlier function of
-    the same unit and is an `s_<address>` extern.
+    the same unit and is an `s_<address>` extern. The function's name ahead of all its other literals, although
+    the code uses it last, is `__func__` (GPS_SetGPSBootMode).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
