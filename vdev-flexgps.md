@@ -87,6 +87,22 @@ objects plus the asm generated from the firmware file for everything not yet in 
   sends the `nr != 0` edge through a cold `bra` block whose slot holds the join's `telNr` store and keeps
   `&g_FlexGPS` in r9 in the join; ours falls through to the join or reloads the address. Tried both arm orders,
   `++g.telNr`, a single store after `if (nr == 0) nr = 1;`, a `struct FlexGPS *` local.
+- `FUN_0804a9e0` (`flexgps_io_devctl`), 235 of 784: block layout and the decision tree match with `switch
+  ((unsigned int)msg->i.dcmd)` (empty cases `break`, FIONREAD and `0xc0040516` sharing one body), `memset(&msg->o,
+  0, sizeof(msg->o))` before the `ret_val`/`nbytes` stores, `ret = nbytes = status = 0;` before `data =
+  _DEVCTL_DATA(msg->i)` and the iofunc result in its own local (spill slots `data` 4, `status` 8, `ret` 12,
+  `nbytes` 16 as in the original). The original has `ocb` in r8 and `msg` in r9 (ours swapped; dropping `data`
+  fixes that but loses its slot), its `4` for GET_INT_DRV_STATE in r8 across the first print, and its epilogue
+  reloads in r10-r14. Tried `__builtin_expect` on both early returns, `register`, the `ocb->attr->nbytes` forms,
+  declaration orders, a statement-swap sweep and the cse/gcse flags.
+- `FUN_08041ee0` (`FlexGPS_UBX_TelegrammEmpfangen`), 361 of 1024: same size and block layout. It inlines
+  `getCoreVersion` (static copy) and switches on it (`case 300: expLen = 60; hw.w[15] = 0;`, `304`, `500: model
+  == 5 ? 72 : 64`, default 72 with the warning). It reuses one address-taken `tmp` for every call result (the
+  `Aeltestes_read(&tmp, 4)` buffer) and needs `hwVersion` at `0x7c` and the four MON-VER strings at `0xa8` in
+  `struct FlexGPS`. Ours keeps the `g_FlexGPS + 0x13c` anchor as `r9 + 0x13c` from the inlined version read to
+  case 300, which takes r10 and spills `expLen` (frame 16, not 12); the original loads the anchor from the pool
+  twice. Pinning `expLen` to r10 gives 285. Tried `switch` on the class, the `sioNotInTel` update forms, the
+  HW-status length arms, `max-cse-path-length` and the gcse flags (`-fno-gcse-lm` 330), and a statement-swap sweep.
 - `FUN_0804baa0` (`io_read`, the read handler), 61 of 304: `__func__` is `io_read`; one return at the end with
   `if (nbytes <= 0) _IO_SET_READ_NBYTES(ctp, 0); else { ... }`, `iofunc_read_verify(..., &nonblock)`, `if (total
   == 0) nanosleep(...)` for an empty queue and `total += n` after the `Telegramm_Show` test. Left: reload

@@ -68,3 +68,5 @@ export fseek 0806b340 function 0
 export ftell 0806b3a0 function 0
 export fread 0806b260 function 0
 export fclose 0806ace0 function 0
+export access 08064240 function 0
+export isatty 080643e0 function 0
