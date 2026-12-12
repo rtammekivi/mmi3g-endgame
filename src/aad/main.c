@@ -44,6 +44,7 @@ static struct {
 	int hmi_fd;
 	pthread_mutex_t hmi_lock;
 	int shown;
+	int autoshow;
 
 	const char *graph_type;
 	const char *url;
@@ -352,6 +353,8 @@ static void hmi_key(char type, int code, int a, int b)
 	pthread_mutex_unlock(&g.aa_lock);
 	if (type == 'P' && code == 5)
 		show(!g.shown);
+	else if (type == 'P' && g.shown && (code == 1 || code == 2 || code == 4 || code == 7 || code == 8))
+		show(0);
 }
 
 static void *hmi_thread(void *arg)
@@ -374,10 +377,15 @@ static void *hmi_thread(void *arg)
 			delay(2000);
 			continue;
 		}
-		logmsg("connected to hmi plug-in");
+		logmsg("connected to the HMI");
 		pthread_mutex_lock(&g.hmi_lock);
 		g.hmi_fd = s;
 		pthread_mutex_unlock(&g.hmi_lock);
+		g.shown = 0;
+		pthread_mutex_lock(&g.aa_lock);
+		if (g.aa)
+			hmi_send("SESSION 1\n");
+		pthread_mutex_unlock(&g.aa_lock);
 		for (;;) {
 			char ch;
 
@@ -401,7 +409,7 @@ static void *hmi_thread(void *arg)
 				hmi_key(line[2], code, x, y);
 			}
 		}
-		logmsg("hmi plug-in disconnected");
+		logmsg("HMI disconnected");
 		pthread_mutex_lock(&g.hmi_lock);
 		g.hmi_fd = -1;
 		pthread_mutex_unlock(&g.hmi_lock);
@@ -504,7 +512,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "-c") && i + 1 < argc)
 			g.tcp = argv[++i];
 		else if (!strcmp(argv[i], "-v"))
-			g.shown = -1;
+			g.autoshow = 1;
 	}
 
 	signal(SIGPIPE, SIG_IGN);
@@ -531,12 +539,12 @@ int main(int argc, char **argv)
 			delay(g.tcp ? RECONNECT_MS : 200);
 			continue;
 		}
-		if (g.shown == -1) {
-			g.shown = 0;
+		hmi_send("SESSION 1\n");
+		if (g.autoshow)
 			show(1);
-		}
 		run_session();
 		transport_close();
+		hmi_send("SESSION 0\n");
 		if (g.graph_fd >= 0) {
 			iom_stop(g.graph_fd);
 			close(g.graph_fd);

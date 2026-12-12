@@ -25,6 +25,7 @@ implements KeyListener {
     public KeyEventDistributor(Vector vector, IRootWindowImpl iRootWindowImpl) {
         this.hardkeyListeners = vector;
         this.rootWindow = iRootWindowImpl;
+        AndroidAutoLink.start();
     }
 
     public void setKeyLogger(KeyListener keyListener) {
@@ -35,6 +36,9 @@ implements KeyListener {
         FwHMI.logATIPEvent.log(10000000, 2032333, (Object)wheelButtonEvent);
         if (this.keyLogger != null) {
             this.keyLogger.keyTurned(wheelButtonEvent);
+        }
+        if (AndroidAutoLink.turned(wheelButtonEvent.getKeyCode(), wheelButtonEvent.getDirection(), wheelButtonEvent.getClickCount())) {
+            return;
         }
         int n = wheelButtonEvent.getKeyCode();
         if (LogManager.logDebug) {
@@ -68,6 +72,9 @@ implements KeyListener {
         FwHMI.logATIPEvent.log(10000000, 2032337, (Object)keyEvent);
         if (this.keyLogger != null) {
             this.keyLogger.keyPressed(keyEvent);
+        }
+        if (AndroidAutoLink.pressed(keyEvent.getKeyCode(), true)) {
+            return;
         }
         int n = keyEvent.getKeyCode();
         if (LogManager.logDebug) {
@@ -121,6 +128,9 @@ implements KeyListener {
         if (this.keyLogger != null) {
             this.keyLogger.keyReleased(keyEvent);
         }
+        if (AndroidAutoLink.pressed(keyEvent.getKeyCode(), false)) {
+            return;
+        }
         int n = keyEvent.getKeyCode();
         if (LogManager.logDebug) {
             System.out.println("LOG: Event = KeyReleased, key = " + KbdHandlerDSI.keyCodeToAudiText(n));
@@ -157,6 +167,9 @@ implements KeyListener {
         FwHMI.logATIPEvent.log(10000000, 2032346, (Object)joystickEvent);
         if (this.keyLogger != null) {
             this.keyLogger.keyMoved(joystickEvent);
+        }
+        if (AndroidAutoLink.moved(joystickEvent.getKeyCode())) {
+            return;
         }
         if (LogManager.logDebug) {
             System.out.println("LOG: Event = KeyMoved, key = " + KbdHandlerDSI.keyCodeToAudiText(joystickEvent.getKeyCode()));

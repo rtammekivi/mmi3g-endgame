@@ -7,12 +7,12 @@ the car yet.
 | Path | Contents |
 |---|---|
 | `src/aad` | `aad` (in-car daemon) and `iomplay` (io-media test player); the protocol core `aa.c`/`pb.c` is portable C |
-| `src/aa-hmi` | HMI plug-in bundle: key logger, display context switching, control socket on `127.0.0.1:37001` |
+| `src/lsd/de/audi/tghu/fwhmi/AndroidAutoLink.java` | In the HMI: control socket on `127.0.0.1:37001`, display context switching, which keys Android Auto takes |
 | `tools/aa-host` | The same core on the laptop: `aa-host` (libusb or TCP), `aa_loop` (phone simulator self-test), `adbfwd` (adblink's adb core and `-f` on libusb) |
 | `tools/aa_deps.sh` | Fetches pinned mbedTLS 3.6.7 and aasdk (head unit certificate) into `.cache/`, patches `x509.c` |
 
 ```sh
-nix develop -c make aad aa-hmi    # out/build/aad/{aad,iomplay}, out/build/aa-hmi/mmi3gaa-hmi.jar
+nix develop -c make aad lsd       # out/build/aad/{aad,iomplay}, out/build/lsd/lsd.jxe
 tools/aa-host.sh all test         # out/aa-host/{aa-host,aa_loop,adbfwd}, then runs the self-test
 ```
 
@@ -24,8 +24,21 @@ image; push them with `mmi push` and start them with `mmi run`.
 `-t <graph type>` (default `nv_trackplayer`), `-T` (no graph), `-u <url>`, `-d <dump.264>`, `-s <seconds>`,
 `-l <level>` (lower the SPS `level_idc`, e.g. `30`, if the decoder refuses 3.1), `-v` (switch to Android Auto as soon
 as the session starts). It serves the video on `http://127.0.0.1:37002/aa.264`
-and starts an io-media graph on it at `video_start`. NAV toggles between Android Auto and the stock screen; knob,
-press, BACK, soft keys and prev/next go to Android Auto while it is shown.
+and starts an io-media graph on it at `video_start`.
+
+Keys: `KeyEventDistributor` asks `AndroidAutoLink` after its key logger and returns when Android Auto takes the key,
+so the stock HMI never sees it. `aad` connects to `127.0.0.1:37001`, sends `SESSION 1`/`SESSION 0` around a phone
+session and `CTX 6`/`RESTORE` to show and hide Android Auto (display context 6, displayable 25 only); the HMI sends
+`K P|R <code>`, `K T <code> <direction> <clicks>` and `K M <code>`.
+
+| Key | During a session, Android Auto shown | During a session, stock shown | No session |
+|---|---|---|---|
+| NAV (5) | taken, hides Android Auto | taken, shows Android Auto | stock |
+| Knob turn, press (17), BACK (15), soft keys (9-12), prev/next (13/14), joystick (22) | taken: rotary, ENTER, BACK, HOME/PHONE/play/voice, prev/next | stock | stock |
+| TUN, MED, TEL, CAR, SET (1, 2, 4, 7, 8) | stock, and `aad` hides Android Auto | stock | stock |
+| Volume knob (16) | stock | stock | stock |
+
+If `aad` disconnects, the HMI ends the session and restores its context.
 
 ## Transport: AOA or adb
 
@@ -89,10 +102,8 @@ latency) works at all; then route 2. The protocol core is shared by both.
 
 1. `iomplay` on the car with test clips (800x480 Baseline level 3.0 and 3.1, `.264`/`.ts`/`.mp4`): does io-media decode
    them and does anything appear on screen (layermanager, contexts 5/6).
-2. `aa-hmi`: J9 loading a jar next to `-jxe` (`-Xbootclasspath/a:` plus `-Dlsd.bundles=<file>` in `lsd.sh`). With
-   `src/lsd` in this repo, the bundle can instead go into the HMI source and the jxe.
-3. Route 1 on the car (needs the flash with adblink `-f`), then route 2.
-4. Audio (media, guidance, mic), sensors beyond driving status and night, NAV ownership.
+2. Route 1 on the car (needs the flash with adblink `-f` and the HMI), then route 2.
+3. Audio (media, guidance, mic), sensors beyond driving status and night, the joystick as D-pad.
 
 ## Firmware facts
 
@@ -219,8 +230,7 @@ Paths are relative to the 3G High K0257 images under `firmware/3gh-k0257/`.
 ## Java runtime
 
 - IBM J9 2.3 (`j9/bin/*23.so`), CDC Foundation 1.0 class library (`libjclfoun10_23.so`), about the Java 1.3 API, no NIO.
-- Options: `-cp`, `-Xbootclasspath/a:`, `-Xbootclasspath/p:`, `-jxe:<file>`. So extra classes next to the JXE should load.
-  `src/aa-hmi` compiles with javac 1.4.2 `-source 1.3 -target 1.3` against `out/build/lsd/lsd.jar`.
+- Options: `-cp`, `-Xbootclasspath/a:`, `-Xbootclasspath/p:`, `-jxe:<file>`.
 
 ## Android Auto protocol
 
