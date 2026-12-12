@@ -122,8 +122,9 @@ void avrcpVolumeOwner(char *owner, const short *range)
 
 void avrcpVolumeCar(int conn, int level)
 {
-    slogf(10000, 2, "avrcp car conn=%d level=%d ent=%d range=%p api=%p", conn, level,
-          avrcpOwner != 0 ? *(int *)(avrcpOwner + 0x3b8) : -1, avrcpRange, avrcpVolumeApi);
+    slogf(10000, 2, "avrcp car conn=%d level=%d ent=%d range=%d..%d api=%p", conn, level,
+          avrcpOwner != 0 ? *(int *)(avrcpOwner + 0x3b8) : -1, avrcpRange != 0 ? avrcpRange[0] : -1,
+          avrcpRange != 0 ? avrcpRange[1] : -1, avrcpVolumeApi);
     if (avrcpOwner == 0 || avrcpRange == 0 || conn != *(int *)(avrcpOwner + 0x3b8))
         return;
     int min = avrcpRange[0];

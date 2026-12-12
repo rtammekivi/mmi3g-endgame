@@ -65,12 +65,34 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         }
     }
 
+    private static String splitTitle(final String title) {
+        if (title.length() <= 32) {
+            return title;
+        }
+        final int mid = title.length() / 2;
+        int cut = -1;
+        for (int i = 0; i < mid; ++i) {
+            if (title.charAt(mid + i) == ' ') {
+                cut = mid + i;
+                break;
+            }
+            if (title.charAt(mid - i) == ' ') {
+                cut = mid - i;
+                break;
+            }
+        }
+        if (cut <= 0) {
+            return title;
+        }
+        return title.substring(0, cut) + "\n" + title.substring(cut + 1);
+    }
+
     private void showTrack(String title, final String artist, final String album) {
         if (title == null) {
             title = "";
         }
         if (this.isBluetooth() && title.length() > 0) {
-            super.modelBank.ipodTitleLabel.setText(title + "\n" + (artist == null || artist.length() == 0 ? "-" : artist) + "\n" + (album == null || album.length() == 0 ? "-" : album));
+            super.modelBank.ipodTitleLabel.setText(splitTitle(title) + "\n" + (artist == null || artist.length() == 0 ? "-" : artist) + "\n" + (album == null || album.length() == 0 ? "-" : album));
         } else {
             super.modelBank.ipodTitleLabel.setText(ATIPServices.getHMIService().getText(TEXT_EXTERNAL_SOURCE));
         }
