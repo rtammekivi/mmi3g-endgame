@@ -61,8 +61,8 @@ Once per phone:
 
 1. Turn on Developer options and USB debugging.
 2. Install Termux (F-Droid) and run `termux-setup-storage` in it.
-3. Copy `tools/termux/mmi` and `tools/termux/install.sh` to the phone's `Download/mmi/`
-   (`adb push tools/termux/mmi tools/termux/install.sh /sdcard/Download/mmi/`).
+3. With the phone on the laptop's USB, `tools/mmi.sh adb` copies `tools/termux/mmi` and `tools/termux/install.sh` to
+   the phone's `Download/mmi/`.
 4. In Termux: `sh /sdcard/Download/mmi/install.sh` (installs `socat`, `netcat-openbsd`, `net-tools`, `curl` and `mmi`).
 5. Plug the phone into the car's USB and tap Always allow on the "Allow USB debugging?" prompt for `mmi3g@adblink`.
    The key is `.cache/adbkey`; keep it, a new one asks again.
@@ -79,6 +79,9 @@ On the phone (Termux):
 | `mmi bench [MB] [dir]` | Transfer speed to `/dev/null`, to `<dir>` (default `/tmp`) and back |
 | `mmi relay [<vpn-ip>]` | Shares the shell (2333), `sh` (2334) and transfers (2336) with the laptop; `mmi relay stop` ends it |
 | `mmi update [<ip>[:port]]` | Installs the latest `mmi` from the laptop's `tools/mmi.sh serve` (port 8337); remembers the address |
+
+To update `mmi` later, run `tools/mmi.sh serve` on the laptop and `mmi update` in Termux. If the phone can't reach
+the laptop, plug it into the laptop's USB instead and repeat steps 3 and 4.
 
 On the laptop, with `mmi relay` running on the phone: `tools/mmi.sh shell|run|log|pull|push|bench` (output in
 `out/mmi/`). On the same Wi-Fi it finds the phone by itself; over a VPN set `MMI_HOST=<phone's tunnel address>`. The

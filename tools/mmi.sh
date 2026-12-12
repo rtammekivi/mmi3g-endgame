@@ -6,7 +6,7 @@ host=${MMI_HOST:-}
 shell_port=${MMI_SHELL_PORT:-2333}
 xfer_port=${MMI_XFER_PORT:-2336}
 dir=$root/out/mmi
-usage="usage: mmi.sh shell | run '<command>' | log | pull <path>... | push <local>... <remote> | bench [MB] [remote dir] | relay | serve [port]
+usage="usage: mmi.sh shell | run '<command>' | log | pull <path>... | push <local>... <remote> | bench [MB] [remote dir] | relay | serve [port] | adb
 MMI_HOST is the phone (found among the Wi-Fi neighbours by its open relay port when unset); MMI_SHELL_PORT/MMI_XFER_PORT the relay ports ($shell_port/$xfer_port).
 With adb forward from the laptop: MMI_HOST=localhost MMI_SHELL_PORT=2323 MMI_XFER_PORT=2326."
 
@@ -26,7 +26,7 @@ find_phone() {
     exit 1
 }
 
-if [ -z "$host" ] && [ "${1:-}" != relay ] && [ "${1:-}" != serve ]; then
+if [ -z "$host" ] && [ "${1:-}" != relay ] && [ "${1:-}" != serve ] && [ "${1:-}" != adb ]; then
     host=$(find_phone)
     echo "phone at $host" >&2
 fi
@@ -187,6 +187,12 @@ EOF
             echo "phone: mmi update $ip:$port"
         done
         exec python3 -m http.server --directory "$root/tools/termux" "$port"
+        ;;
+    adb)
+        adb=adb
+        command -v adb > /dev/null || adb="nix shell --inputs-from $root nixpkgs#android-tools -c adb"
+        $adb push "$root/tools/termux/mmi" "$root/tools/termux/install.sh" /sdcard/Download/mmi/
+        echo "phone, in Termux: sh /sdcard/Download/mmi/install.sh"
         ;;
     *)
         echo "$usage" >&2
