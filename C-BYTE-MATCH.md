@@ -3469,6 +3469,34 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   exit. Dead `= -1`/`= 0` initializers of the loop's locals move an entry constant from r1 to r2
   (`CAudioManager::foregroundConnection`).
 
+- **The table in r0 and the scaled index as base** (`mov.l @(r0,r2)`, r0 loaded with the table address): regclass
+  gives a `REG_POINTER` address operand the base class and the other r0, so `table[i]` puts the index in r0. Read
+  the table address into an `int` local first, `int t = (int)table; *(int *)(t + i * 4) = 0;` (an inline `(int)`
+  cast is not enough; `CSGTelephonyDevice` destructor).
+- **A getter called before `&member` is computed** (`jsr @r0` with the vptr store in its slot, then `this + 20` into
+  a slot, where ours computes the address first): `m_name(name())` through an inline wrapper returning
+  `const char *const &` (`inline const char *const &name() { return nameRef(); }`), not a `CHBString` returned by
+  value or the bare getter (`CSGTelephonyDevice` constructor).
+- **A pointer-to-member call with `and #1; tst; bt.s`** where GCC 3.4 gives `xor #1; and #1`: expand the call by
+  hand, the virtual arm first: `if (pfn & 1) fn = *(Fn *)(*(char **)(obj + delta) + pfn - 1); else fn = (Fn)pfn;
+  fn(obj + delta, ...)`, with `pfn`/`delta` read through a struct cast of the member. `fn = (Fn)pfn` before the `if`
+  keeps it live across the vtable load and moves it from r0 to r8 (`CGcfApiCallback::invoke`).
+- **Stack parameters copied into frame slots at entry** where the original reads them in place at the use (`mov #64,r3;
+  add r14,r3; mov.l @(4,r3),r2`): a tail-call candidate makes the sibling-call pass clear `RTX_UNCHANGING_P` on the
+  incoming argument slots, which drops their `REG_EQUIV`. `-fno-optimize-sibling-calls` keeps it.
+- **Register parameters in frame slots from the prologue** (`mov.l r5,@r14; mov.l r6,@(4,r14); jsr; mov.l
+  r7,@(8,r14)`) while a cse'd callee address takes the callee-saved register ours gives a parameter: the parameters
+  are addressable in the original (bound to `const int &` of inlined member constructors). `__asm__("" : : "m"(a),
+  "m"(b))` at the end of the function puts them in memory without a barrier at the start.
+- **`mov.l rN,@(0,rM)`** is a store through an inline accessor with a constant index (`int &at(char *p, int i) {
+  return ((int *)p)[i]; }`, `at(p, 0) = 0`); a plain `*p` or a struct field gives `@rM`.
+- **Constructor field stores through one base register per sub-object** (`r1 = this + 0x33c; @(28,r1) ...`) are
+  inlined member constructors: write each sub-object's stores through its own `char *p = self + off`, and keep a
+  pointer single-use where the original stores through `@(r0,this)` (`{ char *q = self + 0x3b4; *(T *)q = vt; }`).
+  A member constructed with call arguments has its address computed before the calls: `char *m = self + off;
+  ctor(m, f(), g());`. An out-of-line identity function in the same unit (`T *self() { return this; }`) is marked
+  const and shared within a block: declare it `__attribute__((const))`.
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
