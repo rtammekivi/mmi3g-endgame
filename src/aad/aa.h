@@ -1,0 +1,84 @@
+#ifndef AA_AA_H
+#define AA_AA_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+enum aa_channel {
+	AA_CH_CONTROL = 0,
+	AA_CH_INPUT = 1,
+	AA_CH_SENSOR = 2,
+	AA_CH_VIDEO = 3,
+	AA_CH_MEDIA_AUDIO = 4,
+	AA_CH_SPEECH_AUDIO = 5,
+	AA_CH_SYSTEM_AUDIO = 6,
+	AA_CH_AV_INPUT = 7,
+	AA_CH_BLUETOOTH = 8,
+	AA_CH_MAX = 9,
+};
+
+enum aa_key {
+	AA_KEY_MENU = 0x02,
+	AA_KEY_HOME = 0x03,
+	AA_KEY_BACK = 0x04,
+	AA_KEY_PHONE = 0x05,
+	AA_KEY_CALL_END = 0x06,
+	AA_KEY_UP = 0x13,
+	AA_KEY_DOWN = 0x14,
+	AA_KEY_LEFT = 0x15,
+	AA_KEY_RIGHT = 0x16,
+	AA_KEY_ENTER = 0x17,
+	AA_KEY_MIC = 0x54,
+	AA_KEY_TOGGLE_PLAY = 0x55,
+	AA_KEY_NEXT = 0x57,
+	AA_KEY_PREV = 0x58,
+	AA_KEY_ROTARY = 65536,
+};
+
+enum {
+	AA_FEAT_MEDIA_AUDIO = 1 << 0,
+	AA_FEAT_SPEECH_AUDIO = 1 << 1,
+	AA_FEAT_SYSTEM_AUDIO = 1 << 2,
+	AA_FEAT_TOUCH = 1 << 3,
+};
+
+struct aa_config {
+	const char *name;
+	const char *model;
+	int video_fps60;
+	int dpi;
+	int margin_w;
+	int margin_h;
+	int features;
+	int touch_w;
+	int touch_h;
+	int left_hand_drive;
+};
+
+struct aa_io {
+	void *ctx;
+	int (*send)(void *ctx, const uint8_t *data, size_t len);
+	void (*video)(void *ctx, const uint8_t *data, size_t len, uint64_t ts);
+	void (*audio)(void *ctx, int channel, const uint8_t *data, size_t len, uint64_t ts);
+	void (*event)(void *ctx, const char *what, int value);
+	void (*log)(void *ctx, const char *msg);
+	uint64_t (*now_us)(void *ctx);
+	int (*entropy)(void *ctx, uint8_t *buf, size_t len);
+};
+
+struct aa_session;
+
+struct aa_session *aa_new(const struct aa_config *cfg, const struct aa_io *io, const char *cert_pem,
+			  const char *key_pem);
+void aa_free(struct aa_session *s);
+int aa_start(struct aa_session *s);
+int aa_feed(struct aa_session *s, const uint8_t *data, size_t len);
+int aa_tick(struct aa_session *s);
+int aa_running(const struct aa_session *s);
+int aa_send_key(struct aa_session *s, int code, int pressed);
+int aa_send_rotary(struct aa_session *s, int delta);
+int aa_set_night(struct aa_session *s, int night);
+int aa_set_driving(struct aa_session *s, int restricted);
+int aa_video_focus(struct aa_session *s, int focused);
+
+#endif
