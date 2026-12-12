@@ -582,6 +582,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   The call written in each arm (`nvma_rm_free(12, m);` / `nvma_rm_free(10, m);`, crossjumped back into one tail)
   makes it block-local, and local-alloc hands it r8 before global allocation runs (io-media-nvidia
   `nvma_rm_obj_destroy.cc`, 25 to 0).
+  The same decides two parameters' registers: global ranks `msg` above `ocb` in a resmgr devctl handler, yet the
+  original has `ocb` in r8 and `msg` in r9 because block-local call-crossing values in the case bodies (a constant
+  set before a print and stored after it, `msg + 16` rebuilt per case) already hold r8 where `msg` is live and `ocb`
+  is dead. With a `data = _DEVCTL_DATA(msg->i)` local those values are not block-local and `msg` takes r8
+  (vdev-flexgps devctl, parked).
+- **Two `mov #0` into different registers for the first and last word of a reply struct**, with the middle words
+  stored from variables: `memset(&msg->o, 0, sizeof(msg->o))` before the field stores; flow drops the overwritten
+  zero stores. The memset also moves the spill slots of the stored variables (vdev-flexgps devctl).
 - **A global stored from a known-zero register in its own `bra` block** (`mov.l r11,@r1` beside the shared `mov.l
   r2,@r1` store): a store written in each arm of nested `if`s, `if (ret == 0) { ret = g(); if (ret != 0) s = 0;
   else s = 1; } else s = 0;`; `if (ret == 0) ret = g();` before one test merges them (DataBase_Start).
