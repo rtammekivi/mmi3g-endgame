@@ -30,3 +30,13 @@ export pthread_attr_init 08064a20 function 0
 export pthread_attr_setdetachstate 08064ac0 function 0
 export pthread_create 08064b40 function 0
 export strncpy 0806d8e0 function 0
+export slogi 0806aa00 function 0
+export slogb 0806a9c0 function 0
+export vslogf 0806ab00 function 0
+export perror 0806b400 function 0
+export malloc 080651c0 function 0
+export free 080651a0 function 0
+export strcpy 0806d7c0 function 0
+export getpid 080643c0 function 0
+export exit 08065fc0 function 0
+export __progname 08092dac object 4
