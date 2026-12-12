@@ -36,7 +36,7 @@ TextReplacement {
     protected int[] replacementTextIDs = null;
     protected boolean multiLine = false;
     protected boolean autoWrap = false;
-    protected boolean wordWrap = false;
+    protected int wordWrapRows = 0;
     protected int alignmentH = 1;
     protected int alignmentV = 4;
     protected int textId = -1;
@@ -177,18 +177,24 @@ TextReplacement {
     }
 
     private void wrapOnLineBreak() {
-        ArrayList arrayList;
-        if (this.wordWrap && this.parent != null && this.parent.role == 2) {
+        ArrayList arrayList = this.terminal.getStringUtility().wrapOnLineBreak(this.text, this.lineBreakSign);
+        if (this.wordWrapRows > 1 && this.parent != null && this.parent.role == 2) {
             this.width = ((IMenuManager)((Object)this.parent)).getPaintAreaWidth();
         }
-        if (this.wordWrap && this.width > 0) {
-            String[] stringArray = this.terminal.getStringUtility().wrapText(this.text, this.getFont(0), this.width, this.width);
-            arrayList = new ArrayList(stringArray.length);
-            for (int i = 0; i < stringArray.length; ++i) {
-                arrayList.add(stringArray[i]);
+        if (this.wordWrapRows > 1 && this.width > 0 && arrayList.size() > 0) {
+            String[] stringArray = this.terminal.getStringUtility().wrapText((String)arrayList.get(0), this.getFont(0), this.width, this.width);
+            if (stringArray.length > 1) {
+                arrayList.remove(0);
+                int n2 = stringArray.length < this.wordWrapRows ? stringArray.length : this.wordWrapRows;
+                for (int i = 0; i < n2 - 1; ++i) {
+                    arrayList.add(i, stringArray[i]);
+                }
+                StringBuffer stringBuffer = new StringBuffer(stringArray[n2 - 1]);
+                for (int i = n2; i < stringArray.length; ++i) {
+                    stringBuffer.append(' ').append(stringArray[i]);
+                }
+                arrayList.add(n2 - 1, stringBuffer.toString());
             }
-        } else {
-            arrayList = this.terminal.getStringUtility().wrapOnLineBreak(this.text, this.lineBreakSign);
         }
         int n = arrayList.size();
         if (this.fixedNumberOfRows < 0) {
@@ -331,8 +337,8 @@ TextReplacement {
         this.lineBreakSign = c;
     }
 
-    public void setWordWrap(boolean bl) {
-        this.wordWrap = bl;
+    public void setWordWrapRows(int n) {
+        this.wordWrapRows = n;
     }
 
     public void setAutoWrap(boolean bl) {

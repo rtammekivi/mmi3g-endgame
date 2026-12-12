@@ -1571,7 +1571,7 @@ public class MediaScreenBag1 {
         MultilineLabelWidget multilineLabelWidget = new MultilineLabelWidget();
         multilineLabelWidget.setModelID(20126);
         multilineLabelWidget.setFixedNumberOfRows(6);
-        multilineLabelWidget.setWordWrap(true);
+        multilineLabelWidget.setWordWrapRows(2);
         MenuWidget menuWidget = new MenuWidget(59, 92, 594, 321);
         menuWidget.setVisibleRows(6);
         menuWidget.notifyFocused(true);
