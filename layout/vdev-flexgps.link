@@ -61,3 +61,4 @@ export ioctl 0806e240 function 0
 export ntohl 08065100 function 0
 export close 08064320 function 0
 export read 080645c0 function 0
+export sprintf 0806b5c0 function 0
