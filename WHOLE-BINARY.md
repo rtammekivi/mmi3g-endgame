@@ -3608,6 +3608,15 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   - `T x = {0x20000, &crc}` stores the constant and `0`, then the address; an all-constant initializer is copied
     from `.rodata`. In a sjlj frame a constant equal to a variable already in memory is loaded from that variable.
   - A call whose `int` result is dropped goes through `r0`; one through `r1` is a `void` function.
+  - A library base class's vtable, typeinfo and inline virtuals in a unit that never constructs it (vdev-flexgps's
+    adapters, ahead of the unit's own vtables): its destructor is declared in the class and defined `inline` after
+    it. That makes the destructor the key method, so every unit that includes the header emits the vtable as
+    linkonce; an inline destructor written in the class body emits it only where it is used. Its other virtuals
+    can stay plain declarations with asm labels.
+  - A base class with a typeinfo in the unit but no vtable (no vptr store from the base constructor) is an empty
+    non-polymorphic class; the derived class declares the virtuals itself.
+  - Constructors take no asm label (the C1/C2 clones ignore it): bind a library constructor with an `export` line
+    under its mangled clone name (`_ZN7Sensors15GpsConfiguratorC2Ei`).
 - A 5-byte copy as `mov.l @r2+` plus `mov.b @r2` between aligned offsets is two scalar fields (an `int` and a
   `char`) copied one by one. A `char[5]` struct assignment calls memcpy instead (PSSBSSProcess
   BssGap_ExecSendHCICommand).
