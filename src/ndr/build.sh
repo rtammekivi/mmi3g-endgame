@@ -33,14 +33,32 @@ sdk_obj crti - "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 sdk_obj crtn - "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 sdk_obj crtbegin abs "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 sdk_obj crtend abs "${pic[@]}" "${variant[@]}" --defsym SHARED=1
+"${as[@]}" --isa=sh4 -o slog.o "$sdk/slog-1.17-nopic.s"
+qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
+inc=$QNX_INCLUDE
+libgcc=()
+for f in movstr_i4 sdivsi3_i4 udivsi3_i4 set_fpscr; do
+    "${as[@]}" --isa=sh4 --defsym L_$f=1 -o _$f.o "$sdk/lib1funcs-3.4.s"
+    libgcc+=(_$f.o)
+done
+g34=$GCC_3_4_4/gcc
+lgflags=(-m4 -ml -fno-leading-underscore -nostdinc -I"$root/src/ndr/libgcc" -I"$GCC_3_4_4_SRC/gcc"
+         -I"$GCC_3_4_4_SRC/gcc/config" -I"$GCC_3_4_4_SRC/include" -isystem "$g34/ginclude" -I"$inc" "${qnxdefs[@]}"
+         -DIN_GCC -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -Dinhibit_libc -O2 -fno-delayed-branch -fno-regmove -w)
+"$g34/xgcc" -B"$g34/" "${lgflags[@]}" -S -o divdi.s "$GCC_3_3_QNX_SRC/gcc/config/sh/divdi.c"
+"${as[@]}" --isa=sh4 -o divdi.o divdi.s
+libgcc+=(divdi.o)
+for f in udivmoddi4 clz; do
+    "$g34/xgcc" -B"$g34/" "${lgflags[@]}" -DL_$f -S -o _$f.s "$GCC_3_4_4_SRC/gcc/libgcc2.c"
+    "${as[@]}" --isa=sh4 -o _$f.o _$f.s
+    libgcc+=(_$f.o)
+done
 
 : > members.txt
 : > cobjects.txt
 : > extern.txt
 : > placement.txt
 : > cplace.txt
-qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
-inc=$QNX_INCLUDE
 ndrflags=(-O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-exceptions -fno-rtti
           -fno-zero-initialized-in-bss)
 while read -r addr src rest; do
@@ -124,8 +142,8 @@ inputs=()
 for x in $order; do
     case $x in
         @LIBSM) inputs+=(libsocket.so.2 libm.so.2) ;;
-        @LIBE) inputs+=(libecpp-ne.so.4) ;;
-        @LIBC) inputs+=(libc.so.2) ;;
+        @LIBE) inputs+=(libecpp-ne.so.4 "${libgcc[@]}") ;;
+        @LIBC) inputs+=(libc.so.2 slog.o) ;;
         *) inputs+=("$x") ;;
     esac
 done

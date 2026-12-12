@@ -12,8 +12,11 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   (a call address, the `1400` trace id) that the original reloads at each use were in different blocks at cse time,
   such as a shared tail that bb-reorder duplicated later.
 - Link order (from `.dynstr`): `crt1 crti crtbegin`, the `main` object (`0x80430dc`-`0x804358c`), `libsocket.so.2
-  libm.so.2`, the rest of Harman's objects, libsupc++'s `pure.o`, `libecpp-ne.so.4`, libgcc, `libc.so.2`, two libc.a
-  objects (`0x808a840`-`0x808ac80`, `MsgSendv` and `__stackavail` behind libc), `crtend crtn`.
+  libm.so.2`, the rest of Harman's objects, libsupc++'s `pure.o`, `libecpp-ne.so.4`, libgcc, `libc.so.2`, libc.a's
+  `slog.o` (`slog-1.17-nopic`, `MsgSendv` and `__stackavail` behind libc), `crtend crtn`.
+- libgcc is GCC 3.4's: `lib1funcs-3.4.s` (`movstr_i4`, `sdivsi3_i4`, `udivsi3_i4`, `set_fpscr`), QNX's
+  `config/sh/divdi.c` (`__divdi3_i4`, `__udivdi3_i4`) and `libgcc2.c`'s `udivmoddi4` and `clz`, all compiled by FSF
+  3.4.4 at `-O2 -fno-delayed-branch -fno-regmove` (the non-PIC twin of `libgcc-3.4-fpic.s`).
 - `pure.o` is QNX's GCC 3.3.5 `-O2 -fno-delayed-branch -fPIC` with libsupc++'s `pure.cc` as it is (its `std::fputs`
   becomes `fwrite`, `terminate` is `noreturn`); its `_Stderr` GOT slot and `terminate` PLT entry are the only PIC
   pieces. `__cxa_pure_virtual` is weak.
