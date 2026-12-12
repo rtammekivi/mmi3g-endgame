@@ -181,3 +181,7 @@ export __udivmoddi4 08063960 function 0
 export div 0807e9c0 function 0
 export access 08064240 function 0
 export isatty 080643e0 function 0
+export strcmp 0806d780 function 0
+export _ZTVN7Sensors6UbxGpsE 08086158 object 0
+export _ZTIN7Sensors6UbxGpsE 08086178 object 0
+export sscanf 0806b680 function 0

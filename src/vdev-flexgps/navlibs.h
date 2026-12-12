@@ -9,7 +9,29 @@ public:
     virtual void print(int lvl, const char *fmt, ...) = 0;
 };
 
+class Tokenizer {
+public:
+    void init(const char *s, int a, int b) __asm__("FUN_080596a0");
+    void setDelimiters(const char *d) __asm__("FUN_08059560");
+    int isEnd() __asm__("FUN_080597a0");
+    char *getToken(char *buf, int size) __asm__("FUN_0805a1a0");
+    int find(const char *key) __asm__("FUN_0805a420");
+    int getInt() __asm__("FUN_08059c60");
+    int skip() __asm__("FUN_08059860");
+    int getHex() __asm__("FUN_08059980");
+    int peek() __asm__("FUN_08059e80");
+    int skipChar() __asm__("FUN_08059de0");
+
+    char m_pad0[20];
+    const char *m_cur;
+    char m_pad18[32 - 24];
+};
+
+int assertFailed(const char *expr, const char *file, int x, int line) __asm__("FUN_0805ad20");
+
 }
+
+#define NAVLIBS_ASSERT(c) if (!(c)) Util::assertFailed(#c, __FILE__, 0, __LINE__)
 
 namespace Sensors {
 
@@ -36,13 +58,96 @@ private:
     int m_x90;
 };
 
+class UbxGps {
+public:
+    UbxGps(const unsigned char *data, int len) : m_data(data), m_len(len) {}
+    void *operator new(unsigned int, void *p) { return p; }
+    void operator delete(void *) {}
+    virtual ~UbxGps() {}
+    virtual const char *getName() = 0;
+    virtual int getClass() = 0;
+    virtual int getId() = 0;
+    virtual int vf5() __asm__("FUN_08054220");
+
+    char *toString(char *buf, int size, int verbose);
+
+protected:
+    const unsigned char *m_data;
+    int m_len;
+};
+
+#define UBX_MESSAGE(name, cls, id) \
+    class name : public UbxGps { \
+    public: \
+        name(const unsigned char *data, int len) : UbxGps(data, len) {} \
+        virtual const char *getName(); \
+        virtual int getClass() { return cls; } \
+        virtual int getId() { return id; } \
+    };
+
+UBX_MESSAGE(UbxAckAck, 5, 1)
+UBX_MESSAGE(UbxAckNak, 5, 0)
+UBX_MESSAGE(UbxUpdUpload, 9, 1)
+UBX_MESSAGE(UbxCfgNAVX5, 6, 35)
+UBX_MESSAGE(UbxCfgNAV5, 6, 36)
+UBX_MESSAGE(UbxCfgNAV, 6, 3)
+UBX_MESSAGE(UbxCfgNAV2, 6, 26)
+UBX_MESSAGE(UbxCfgSBAS, 6, 22)
+UBX_MESSAGE(UbxCfgRST, 6, 4)
+UBX_MESSAGE(UbxCfgINF, 6, 2)
+UBX_MESSAGE(UbxCfgMSG, 6, 1)
+UBX_MESSAGE(UbxCfgANT, 6, 19)
+UBX_MESSAGE(UbxCfgDAT, 6, 6)
+UBX_MESSAGE(UbxCfgFXN, 6, 14)
+UBX_MESSAGE(UbxCfgNMEA, 6, 23)
+UBX_MESSAGE(UbxCfgPRT, 6, 0)
+UBX_MESSAGE(UbxCfgRATE, 6, 8)
+UBX_MESSAGE(UbxCfgRXMOSC, 6, 13)
+UBX_MESSAGE(UbxCfgRXM, 6, 17)
+UBX_MESSAGE(UbxCfgTP, 6, 7)
+UBX_MESSAGE(UbxCfgTM, 6, 16)
+UBX_MESSAGE(UbxMonVER, 10, 4)
+UBX_MESSAGE(UbxNavPOSLLH, 1, 2)
+UBX_MESSAGE(UbxNavDOP, 1, 4)
+UBX_MESSAGE(UbxNavSOL, 1, 6)
+UBX_MESSAGE(UbxNavTIMEUTC, 1, 33)
+UBX_MESSAGE(UbxNavVELNED, 1, 18)
+UBX_MESSAGE(UbxNavSVINFO, 1, 48)
+UBX_MESSAGE(UbxMonHW, 10, 9)
+
+#undef UBX_MESSAGE
+
+struct UbxConfigInfo {
+    char name[0x20];
+    unsigned short major;
+    unsigned short minor;
+    unsigned short patch;
+    unsigned short x26;
+    unsigned short x28;
+    unsigned short x2a;
+};
+
+struct UbxGpsParams {
+    char m_pad0[0x38];
+    long altitude;
+};
+
+extern const char ubxConfigTag[];
+extern const char ubxConfigDelimiters[];
+
+const char *getDefaultConfig();
+
 class UbxCreator {
 public:
-    virtual int create();
+    virtual UbxGps *create(int cls, int id, const unsigned char *data, int len);
     virtual ~UbxCreator() {}
 
+    UbxGps *createFromString(const char *line, const char *config);
+
 private:
-    char m_pad4[0x130 - 0x44 - 4];
+    int lookup(const char *config, const char *name, const char *type, unsigned char *out, unsigned int size);
+
+    char m_buf[0x130 - 0x44 - 4];
 };
 
 class GpsConfigurator {
@@ -72,6 +177,15 @@ private:
     char m_pad130[0x174 - 0x130];
 };
 
+struct UbxFrame {
+    unsigned char sync1;
+    unsigned char sync2;
+    unsigned char cls;
+    unsigned char id;
+    unsigned short len;
+    unsigned char payload[0x108 - 6];
+};
+
 class GpsStreamDecoder {
 public:
     GpsStreamDecoder();
@@ -79,16 +193,25 @@ public:
     virtual int getTime() = 0;
     virtual void nmeaReceived(int ts, const char *msg, int len) = 0;
     virtual void ubxReceived(int ts) = 0;
-    virtual int vf5() __asm__("FUN_08054d20");
+    virtual int frameLengthOk();
     virtual void otherReceived(int reason, const unsigned char *data, unsigned int len);
 
     int decode(unsigned char c) __asm__("FUN_08054680");
-    int getPlainData(unsigned short *data) __asm__("FUN_08054d40");
-    void setPlainMode(int on) __asm__("FUN_08054d60");
-    void reset() __asm__("FUN_08054da0");
+    int getPlainData(unsigned short *data);
+    void setPlainMode(int on);
+    void reset();
 
-private:
-    char m_pad4[0x22c - 4];
+protected:
+    int m_state;
+    int m_x08;
+    int m_time;
+    unsigned short m_plainLen;
+    UbxFrame m_frame;
+    unsigned char m_plain[0x108];
+    int m_x224;
+    int m_x228;
+    short m_on;
+    short m_plainMode;
 };
 
 inline GpsConfigurator::~GpsConfigurator()
