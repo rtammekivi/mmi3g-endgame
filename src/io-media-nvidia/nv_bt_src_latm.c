@@ -282,6 +282,27 @@ static unsigned latm_oob(unsigned char *p, unsigned n)
     return payload_copy(p, &b, len);
 }
 
+static int latm_complete(const unsigned char *p, unsigned n)
+{
+    struct latm_bits b = { p, 0, n * 8, 0 };
+    struct latm_cfg c;
+    unsigned len, end;
+    if (latm.state == LATM_OOB)
+        return oob_fits(p, n);
+    if (!bits_get(&b, 1)) {
+        if (smc_parse(&b, &c) < 0)
+            return 1;
+    } else if (latm.state != LATM_INBAND)
+        return oob_fits(p, n);
+    else
+        c = latm.cfg;
+    len = payload_len(&b, &c);
+    if (b.over)
+        return 0;
+    end = b.pos + len * 8 + (c.other ? c.other_bits : 0);
+    return end <= b.end && b.end - end < 8;
+}
+
 void nv_bt_latm_reset(int rate)
 {
     latm.state = LATM_NONE;
@@ -324,7 +345,6 @@ int nv_bt_latm_read(void *fp, unsigned char *buf, unsigned cap, unsigned *len)
 {
     unsigned char hdr[2];
     unsigned n, au, mark, have = 0;
-    int skip = 0;
     if (!fp)
         return 0x8000000a;
     *len = 0;
@@ -333,11 +353,9 @@ int nv_bt_latm_read(void *fp, unsigned char *buf, unsigned cap, unsigned *len)
             return 0;
         n = (hdr[0] & 0x7f) << 8 | hdr[1];
         mark = hdr[0] & 0x80;
-        if (skip || have + n > cap) {
-            if (!skip)
-                latm_drop("toolong", have + n);
+        if (have + n > cap) {
+            latm_drop("toolong", have + n);
             have = 0;
-            skip = !mark;
             while (n) {
                 unsigned k = n < cap ? n : cap;
                 if (fread(buf, 1, k, fp) != k)
@@ -349,7 +367,7 @@ int nv_bt_latm_read(void *fp, unsigned char *buf, unsigned cap, unsigned *len)
         if (n && fread(buf + have, 1, n, fp) != n)
             return 0;
         have += n;
-        if (!mark || !have)
+        if (!have || (!mark && !latm_complete(buf, have)))
             continue;
         au = nv_bt_latm_depack(buf, have);
         have = 0;
