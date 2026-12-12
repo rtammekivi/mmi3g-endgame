@@ -3589,6 +3589,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     once the code matches the `.rodata` order follows; a literal that is not there came from an earlier function of
     the same unit and is an `s_<address>` extern. The function's name ahead of all its other literals, although
     the code uses it last, is `__func__` (GPS_SetGPSBootMode).
+  - A pointer local the original keeps in a frame slot, stored at entry (`mov.l r0,@(4,r15)` with `r0 = 0`) above
+    an `&end` slot, with no address taken: a spill. It spills because its initial value reaches the later test on
+    every path; a draft that assigns it in a path where the original leaves it alone (`if ((ver = strstr(...)))`
+    where the original tests a separate result and sets `ver = r + 8` only when found) lets gcse propagate the
+    zero and keeps it in a register (FlexGPS_NMEA_HandleTXT, 332 to 112).
+  - Two byte stores the original issues before a load of another field of the same struct are `strcpy(s->a, "")`:
+    the builtin's byte store has no field info, so the load stays after it; `s->a[0] = 0` lets sched1 hoist the
+    load above both stores (FlexGPS_NMEA_HandleTXT, 112 to 103).
+  - A parsing tail with an early `goto done` from the success arm put the success print out of line where the
+    original has the failure print out of line: a status value (`minor = -1;` before, `if (minor < 0) fail; else
+    ok;` after) gives the original's layout (FlexGPS_NMEA_HandleTXT, 521 to 332).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
