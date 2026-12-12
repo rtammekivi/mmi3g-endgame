@@ -41,6 +41,8 @@ sdk_obj crtend abs "${pic[@]}" "${variant[@]}" --defsym SHARED=1
 : > cplace.txt
 qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
 inc=$QNX_INCLUDE
+ndrflags=(-O2 -fno-gcse -frename-registers -fno-align-jumps -fno-align-functions -fno-exceptions -fno-rtti
+          -fno-zero-initialized-in-bss)
 while read -r addr src rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr
@@ -54,7 +56,7 @@ while read -r addr src rest; do
     done
     src=${src//\$GCC_3_3_QNX_SRC/$GCC_3_3_QNX_SRC}
     case $src in /*) path=$src ;; *) path=$root/$src ;; esac
-    [ -n "$flags" ] || flags=$(sed -n 's|^/\* cflags: \(.*\) \*/$|\1|p' "$path" | head -1)
+    [ -n "$flags" ] || flags="${ndrflags[*]}"
     cc=$GCC_3_4_4/gcc
     cflags=()
     incs=()

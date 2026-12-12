@@ -1,0 +1,30 @@
+# ndr
+
+Navigation dead reckoning (`usr/bin/ndr`), the only client of `/dev/flexgps`; it serves `/dev/ndr`. C++ against
+libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C objects of `layout/ndr.cobjects`.
+
+## Build facts
+
+- Harman's C++ is FSF GCC 3.4.4 `-O2 -fno-gcse -frename-registers -fno-align-jumps -fno-align-functions` (the
+  `ndrflags` default in `src/ndr/build.sh`), functions 4-aligned. regrename after reload moves call addresses into
+  any register free at that point, including callee-saved ones the function already saves, and sched2 then hoists
+  their loads above earlier calls: the rotating `jsr @rN` registers are the sign. Values used twice in one block
+  (a call address, the `1400` trace id) that the original reloads at each use were in different blocks at cse time,
+  such as a shared tail that bb-reorder duplicated later.
+- Link order (from `.dynstr`): `crt1 crti crtbegin`, the `main` object (`0x80430dc`-`0x804358c`), `libsocket.so.2
+  libm.so.2`, the rest of Harman's objects, libsupc++'s `pure.o`, `libecpp-ne.so.4`, libgcc, `libc.so.2`, two libc.a
+  objects (`0x808a840`-`0x808ac80`, `MsgSendv` and `__stackavail` behind libc), `crtend crtn`.
+- `pure.o` is QNX's GCC 3.3.5 `-O2 -fno-delayed-branch -fPIC` with libsupc++'s `pure.cc` as it is (its `std::fputs`
+  becomes `fwrite`, `terminate` is `noreturn`); its `_Stderr` GOT slot and `terminate` PLT entry are the only PIC
+  pieces. `__cxa_pure_virtual` is weak.
+- `htonl` sits in `.dynsym` without any relocation; `namepos htonl` gives it its `.dynstr` position, and `namepos
+  strcmp` moves `strcmp` ahead of its only references (symbol-table order of the original object).
+- `.ctors` (32 entries) and `.dtors` (30) are link sections: every static constructor and destructor is in the
+  Harman objects.
+
+## Parked
+
+- `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
+  skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
+  `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`
+  calls instead of the `?:` did not change them.

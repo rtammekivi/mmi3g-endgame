@@ -1,1 +1,2 @@
 0808a020 $GCC_3_3_QNX_SRC/libstdc++-v3/libsupc++/pure.cc .rodata.str1.4=08098164 -gcc=q3.3 -Isrc/ndr/supc++ -I$GCC_3_3_QNX_SRC/libstdc++-v3/libsupc++ -I$CC/include -O2 -fno-delayed-branch -fPIC -weak=__cxa_pure_virtual
+080430dc src/ndr/main.cc .rodata=0808ad0c .data=0809948c
