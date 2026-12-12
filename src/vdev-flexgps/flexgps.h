@@ -9,7 +9,10 @@ enum {
 };
 
 struct FlexGPS_Version {
-    char pad0[0x28];
+    char pad0[0x18];
+    int x18;
+    int x1c;
+    char pad20[0x28 - 0x20];
     int valid;
     char pad2c[0x34 - 0x2c];
     int minor;
@@ -21,8 +24,39 @@ struct FlexGPS_Ant {
     unsigned int state;
 };
 
+struct FlexGPS_RxElem {
+    unsigned int ts;
+    char pad4[0x14 - 4];
+    int len;
+    short type;
+    short x1a;
+    int x1c;
+    unsigned int ts2;
+    char data[1];
+};
+
 struct FlexGPS {
-    char pad0[0x13c];
+    char pad0[4];
+    int model;
+    char pad8[0x10 - 8];
+    int sioFd;
+    char pad14[0x34 - 0x14];
+    unsigned int noRxElemCnt;
+    int nmeaCnt;
+    int ubxCnt;
+    char pad40[4];
+    int sioCnt;
+    int sioSinceTel;
+    int sioNotInTel;
+    int decoderCnt;
+    int txCnt;
+    int unknownNmeaCnt;
+    char pad5c[0x64 - 0x5c];
+    int extraUbxCnt;
+    char pad68[0x70 - 0x68];
+    int deintTooFew;
+    int deintTooMany;
+    char pad78[0x13c - 0x78];
     struct FlexGPS_Version ver;
     char pad178[0x17c - 0x178];
     struct FlexGPS_Ant ant;
@@ -33,4 +67,13 @@ extern pthread_mutex_t FlexGPS_VersionMutex __asm__("d_0808d6dc");
 extern int DbgFd __asm__("d_08092c7c");
 extern int DbgLvlInfo __asm__("d_08092a7c");
 
+extern int FlexGPS_RxDumpFd __asm__("d_08092a80");
+extern int FlexGPS_RxSioCnt __asm__("d_08092c64");
+
 int DbgLvlOut(int fd, int lvl, const char *fmt, ...);
+struct FlexGPS_RxElem *FlexGPS_TelegrammQueueElement_getLeer(int len) __asm__("FUN_08049600");
+int FlexGPS_TelegrammQueueElement_setDataValid(struct FlexGPS_RxElem *e) __asm__("FUN_08049780");
+int FlexGPS_NMEA_HandleTelegramm(unsigned int ts, const char *msg, int len) __asm__("FUN_080417a0");
+void FlexGPS_HexDump(int fd, unsigned int len, int off, const char *title, int out) __asm__("FUN_0804a1e0");
+
+int FlexGPS_NMEA_HandleTXT(void *ctx, const char *msg, int len) __asm__("FUN_080407e0");

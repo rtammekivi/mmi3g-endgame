@@ -4,3 +4,9 @@
 08040720 src/vdev-flexgps/FlexGPS_NMEA_TxtPrefix.c .rodata=0807f6f8
 08040760 src/vdev-flexgps/FlexGPS_getVersionValid.c
 08040780 src/vdev-flexgps/FlexGPS_getCoreVersion.c
+08041be0 src/vdev-flexgps/FlexGPS_ResetStats.c
+08041c00 src/vdev-flexgps/FlexGPS_ResetAutoDetectionInfo.c .rodata=0807fd4c
+08041c60 src/vdev-flexgps/FlexGPS_CountExtraUbx.c
+08041da0 src/vdev-flexgps/FlexGPS_PrintStats.c .rodata=0807fe20
+08041e80 src/vdev-flexgps/FlexGPS_TimestampCallback.c
+08041ea0 src/vdev-flexgps/FlexGPS_Timestamp.c

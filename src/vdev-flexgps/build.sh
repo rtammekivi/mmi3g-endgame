@@ -14,8 +14,8 @@ ld=$BINUTILS_2_17/ld/ld-new
 gcc=$GCC_3_4_4_SJLJ/gcc
 inc=$QNX_INCLUDE
 qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
-cflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fdelayed-branch -fomit-frame-pointer -nostdinc -I"$inc" "${qnxdefs[@]}")
-cxxflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fdelayed-branch -fomit-frame-pointer -nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp"
+cflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer -nostdinc -I"$inc" "${qnxdefs[@]}")
+cxxflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer -nostdinc -nostdinc++ -I"$inc/cpp/c" -I"$inc/cpp"
           -I"$inc" "${qnxdefs[@]}")
 
 rm -rf "$out"
