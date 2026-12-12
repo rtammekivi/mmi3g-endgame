@@ -1350,11 +1350,29 @@ extends AbstractAppSMM {
         this.transTrgtFlagList[432] = this.transTrgtFlagList[1];
         this.transTrgtFlagList[433] = this.transTrgtFlagList[24];
         this.transTrgtFlagList[434] = this.transTrgtFlagList[1];
+        this.transTrgtStateList[233] = new int[]{20139, 20142};
+        this.transTrgtFlagList[233] = new int[]{0, 0};
+        this.transFlagList[233] |= 4;
+        this.transTrgtStateList[241] = new int[]{20059, 20142};
+        this.transTrgtFlagList[241] = new int[]{0, 0};
+        this.transFlagList[241] |= 4;
     }
 
     public boolean checkGuard(int n, int n2) {
         try {
             switch (n) {
+                case 20233:
+                case 20241: {
+                    switch (n2) {
+                        case 0: {
+                            return ((ChoiceModel)this.getModel(20167)).getValue() == 11;
+                        }
+                        case 1: {
+                            return true;
+                        }
+                    }
+                    return false;
+                }
                 case 20030: {
                     return ((BufferedChoiceModel)this.getModel(20102)).getValue() > 0;
                 }

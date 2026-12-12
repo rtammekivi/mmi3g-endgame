@@ -142,6 +142,40 @@ The buildfile lists every entry in image order with its stock uid, gid, permissi
 size. The ifs-root startup program and procnto go in as the bytes from the image, the boot script is decompiled to
 buildfile syntax, and the staging tree's `ifs.fixups` restores the few bytes mkifs does not produce.
 
+## Shell on the car through the phone
+
+The a2dp firmware starts `adblink` (`src/adblink`, details in `A2DP.md`), which drives an Android phone's adb over
+the car's USB cable and gives the phone a shell on the MMI. The laptop reaches it through the phone.
+
+Once per phone:
+
+1. Turn on Developer options and USB debugging.
+2. Install Termux (F-Droid) and run `termux-setup-storage` in it.
+3. Copy `tools/termux/mmi` and `tools/termux/install.sh` to the phone's `Download/mmi/`
+   (`adb push tools/termux/mmi tools/termux/install.sh /sdcard/Download/mmi/`).
+4. In Termux: `sh /sdcard/Download/mmi/install.sh` (installs `socat`, `netcat-openbsd`, `net-tools` and `mmi`).
+5. Plug the phone into the car's USB and tap Always allow on the "Allow USB debugging?" prompt for `mmi3g@adblink`.
+   The key is `.cache/adbkey`; keep it, a new one asks again.
+
+On the phone (Termux):
+
+| Command | Does |
+|---|---|
+| `mmi shell` | Interactive `ksh` on the MMI, reconnects after drops |
+| `mmi run '<cmd>'` | One command, output on the phone, exits with the command's status |
+| `mmi log` | sloginfo, pidin, adblink log and versions into `Download/mmi/<time>/` |
+| `mmi pull <path>...` | Files from the MMI into `Download/mmi/`, checksum verified |
+| `mmi push <file>... <path>` | Files to the MMI (`<path>` ending in `/` for a directory), checksum verified |
+| `mmi bench [MB] [dir]` | Transfer speed to `/dev/null`, to `<dir>` (default `/tmp`) and back |
+| `mmi relay [<vpn-ip>]` | Shares the shell (2333), `sh` (2334) and transfers (2336) with the laptop; `mmi relay stop` ends it |
+
+On the laptop, with `mmi relay` running on the phone: `tools/mmi.sh shell|run|log|pull|push|bench` (output in
+`out/mmi/`). On the same Wi-Fi it finds the phone by itself; over a VPN set `MMI_HOST=<phone's tunnel address>`. The
+laptop needs no adb, only TCP to the phone. `run`, `log`, `pull`, `push` and `bench` use adblink's transfer port
+(2326): a push lands in `<path>.part`, is read back and renamed only when its length and `cksum` match. A read-only
+mount fails the push with the error; remount it first (`mmi run 'mount -uw /mnt/sdcard10t12'`). Without a link
+`mmi run` reports a truncated reply; `/tmp/adblink.log` on the MMI says why.
+
 ## Layout
 
 | Path | Contents |

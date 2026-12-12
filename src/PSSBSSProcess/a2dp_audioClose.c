@@ -52,7 +52,6 @@ static inline unsigned char a2dp_audioOutClose(struct a2dp_conn *c)
         c->encoder->resample = 1;
         a2dp_bufFlush(c);
         c->encoder = 0;
-        StarRec_PAL_memset(c->name, 0, 0x100);
         ret = 0;
     } else {
         c->encoder->running = 0;
@@ -63,7 +62,6 @@ static inline unsigned char a2dp_audioOutClose(struct a2dp_conn *c)
         c->encoder->resample = 1;
         a2dp_bufFlush(c);
         c->encoder = 0;
-        StarRec_PAL_memset(c->name, 0, 0x100);
         ret = 0;
     }
     return ret;
@@ -102,7 +100,6 @@ static inline unsigned char a2dp_ringOutClose(struct a2dp_conn *c)
         c->encoder->resample = 1;
         a2dp_bufFlush(c);
         c->encoder = 0;
-        StarRec_PAL_memset(c->name, 0, 0x100);
         ret = 0;
     } else {
         c->encoder->running = 0;
@@ -113,7 +110,6 @@ static inline unsigned char a2dp_ringOutClose(struct a2dp_conn *c)
         c->encoder->resample = 1;
         a2dp_bufFlush(c);
         c->encoder = 0;
-        StarRec_PAL_memset(c->name, 0, 0x100);
         ret = 0;
     }
     return ret;
@@ -142,7 +138,6 @@ static inline unsigned char a2dp_streamOutClose(struct a2dp_conn *c)
         c->encoder->resample = 1;
         a2dp_bufFlush(c);
         c->encoder = 0;
-        StarRec_PAL_memset(c->name, 0, 0x100);
         ret = 0;
     } else {
         c->encoder->running = 0;
@@ -153,7 +148,6 @@ static inline unsigned char a2dp_streamOutClose(struct a2dp_conn *c)
         c->encoder->resample = 1;
         a2dp_bufFlush(c);
         c->encoder = 0;
-        StarRec_PAL_memset(c->name, 0, 0x100);
         ret = 0;
     }
     return ret;
@@ -194,7 +188,6 @@ static inline unsigned char a2dp_audioInClose(struct a2dp_conn *c)
         c->decoder->resample = 1;
         a2dp_bufFlush(c);
         c->decoder = 0;
-        StarRec_PAL_memset(c->name, 0, 0x100);
         ret = 0;
     } else {
         c->decoder->running = 0;
@@ -205,7 +198,6 @@ static inline unsigned char a2dp_audioInClose(struct a2dp_conn *c)
         c->decoder->resample = 1;
         a2dp_bufFlush(c);
         c->decoder = 0;
-        StarRec_PAL_memset(c->name, 0, 0x100);
         ret = 0;
     }
     return ret;
@@ -246,7 +238,6 @@ static inline unsigned char a2dp_pcmInClose(struct a2dp_conn *c)
         c->decoder->resample = 1;
         a2dp_bufFlush(c);
         c->decoder = 0;
-        StarRec_PAL_memset(c->name, 0, 0x100);
         ret = 0;
     } else {
         c->decoder->running = 0;
@@ -257,7 +248,6 @@ static inline unsigned char a2dp_pcmInClose(struct a2dp_conn *c)
         c->decoder->resample = 1;
         a2dp_bufFlush(c);
         c->decoder = 0;
-        StarRec_PAL_memset(c->name, 0, 0x100);
         ret = 0;
     }
     return ret;

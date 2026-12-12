@@ -36,6 +36,7 @@ TextReplacement {
     protected int[] replacementTextIDs = null;
     protected boolean multiLine = false;
     protected boolean autoWrap = false;
+    protected boolean wordWrap = false;
     protected int alignmentH = 1;
     protected int alignmentV = 4;
     protected int textId = -1;
@@ -177,6 +178,27 @@ TextReplacement {
 
     private void wrapOnLineBreak() {
         ArrayList arrayList = this.terminal.getStringUtility().wrapOnLineBreak(this.text, this.lineBreakSign);
+        if (this.wordWrap && this.parent != null && this.parent.role == 2) {
+            this.width = ((IMenuManager)((Object)this.parent)).getPaintAreaWidth();
+        }
+        if (this.wordWrap && this.width > 0 && this.fixedNumberOfRows > arrayList.size()) {
+            int n3 = this.fixedNumberOfRows - arrayList.size();
+            ArrayList arrayList2 = new ArrayList(this.fixedNumberOfRows);
+            for (int i = 0; i < arrayList.size(); ++i) {
+                String[] stringArray = this.terminal.getStringUtility().wrapText((String)arrayList.get(i), this.getFont(0), this.width, this.width);
+                int n2 = stringArray.length - 1 < n3 ? stringArray.length : n3 + 1;
+                n3 -= n2 - 1;
+                for (int j = 0; j < n2 - 1; ++j) {
+                    arrayList2.add(stringArray[j]);
+                }
+                StringBuffer stringBuffer = new StringBuffer(n2 > 0 ? stringArray[n2 - 1] : "");
+                for (int j = n2; j < stringArray.length; ++j) {
+                    stringBuffer.append(' ').append(stringArray[j]);
+                }
+                arrayList2.add(stringBuffer.toString());
+            }
+            arrayList = arrayList2;
+        }
         int n = arrayList.size();
         if (this.fixedNumberOfRows < 0) {
             this.numberOfRows = n;
@@ -316,6 +338,10 @@ TextReplacement {
 
     public void setLineBreakSign(char c) {
         this.lineBreakSign = c;
+    }
+
+    public void setWordWrap(boolean bl) {
+        this.wordWrap = bl;
     }
 
     public void setAutoWrap(boolean bl) {

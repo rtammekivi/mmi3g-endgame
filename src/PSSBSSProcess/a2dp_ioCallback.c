@@ -131,6 +131,7 @@ const char *a2dp_coding_name(int decoded) __asm__("FUN_081cca90");
 char *StarRec_PAL_strcat(char *dst, const char *src) __asm__("FUN_080468b4");
 int GCFStruct_CreateEvnt(const char *dest, const char *name, void **evt) __asm__("FUN_08048ab8");
 
+void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 void a2dp_ioCallback(struct a2dp_ioev *ev, struct a2dp_iostream *s) __asm__("FUN_081ccab0");
 
 static __inline__ const char *a2dp_resultStr(unsigned char r)
@@ -311,6 +312,7 @@ void a2dp_ioCallback(struct a2dp_ioev *ev, struct a2dp_iostream *s)
     const char *output;
     int key;
 
+    a2dp_dbg_conn("iocb", ev->type, ev->status, s ? s->active : -1);
     if (s == 0 || (self = s->self) == 0 || s->active == 0)
         return;
     if ((key = ev->key) != 0) {

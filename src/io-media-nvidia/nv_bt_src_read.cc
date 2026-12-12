@@ -118,12 +118,16 @@ struct NvBtSrc {
     NvBtOwner o;
     NvFile file;
     NvPtr<NvBuf> ptr;
-    char pad90[0xa8 - 0x90];
+    char pad90[0x98 - 0x90];
+    int codec;
+    char pad9c[0xa8 - 0x9c];
     char queue[4];
 };
 
 int nv_bq_get(void *q, NvBuf **out) __asm__("FUN_08106bc0");
 void nv_src_notify(NvBtSrc *s, int x) __asm__("FUN_080f77a0");
+extern "C" int nv_bt_latm_read(void *fp, unsigned char *buf, unsigned cap, unsigned *len);
+extern "C" void a2dp_count_rd(unsigned len);
 
 bool nv_bt_src_read(NvBtSrc *s) __asm__("FUN_080f5d20");
 bool nv_bt_src_read(NvBtSrc *s)
@@ -156,10 +160,14 @@ bool nv_bt_src_read(NvBtSrc *s)
         ret = true;
         goto out;
     }
-    s->ptr->t0 = 0;
     s->ptr->t1 = 0;
     s->ptr->len = 0;
-    r = s->file.read(s->ptr->data, 0x10000, &s->ptr->len);
+    if (s->codec == 32)
+        r = nv_bt_latm_read(s->file.fp, (unsigned char *)s->ptr->data, 0x10000, &s->ptr->len);
+    else {
+        r = s->file.read(s->ptr->data, 0x2000, &s->ptr->len);
+        fprintf(NV_STDERR, "a2dp_dbg bt read r=%x len=%u\n", r, s->ptr->len);
+    }
     if (__builtin_expect(NV_FAILED(r), 1)) {
         nv_trace_print(nv_trace_get(), 1, s_bt_read_failed);
         s->ptr.release();
@@ -168,6 +176,7 @@ bool nv_bt_src_read(NvBtSrc *s)
         goto out;
     }
     if (s->ptr->len != 0) {
+        a2dp_count_rd(s->ptr->len);
         ret = true;
         goto out;
     }

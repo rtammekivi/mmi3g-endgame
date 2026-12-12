@@ -14,7 +14,8 @@ How a card built here gets onto the 3G High (K0257).
 ## Update
 
 1. Card into SD slot 1, MMI fully booted.
-2. Red engineering menu → Update → SD1 → Standard. The main unit's `ifs-root` and `efs-system` are pre-selected.
+2. Red engineering menu (hold SETUP + RETURN) → Update → SD1 → Standard. The main unit's `ifs-root` and
+   `efs-system` are pre-selected.
 3. Start download. The unit restarts into the update.
 4. "Unable to read Metainfo, Errorcode 0" after that restart: Retry. The SD card was not mounted yet; code 0 gets
    no automatic retry.
@@ -46,6 +47,19 @@ Files left in the kept places survive the flash; a binary that reads a hook or o
   no `;` or `$?`; start `ksh` first.
   - Pins: MMI RxD = top pin 5, TxD = bottom pin 5, GND = bottom pin 10. 3.3 V TTL, 115200 8N1.
   - If the adapter is unplugged while the MMI powers up, it stops in IPL (`=>`): `boot 780000`.
+  - Interactive: `picocom -b 115200 /dev/ttyUSB0`. Scripted, without a terminal (user in `dialout`):
+
+    ```sh
+    stty -F /dev/ttyUSB0 115200 cs8 -cstopb -parenb raw -echo
+    cat /dev/ttyUSB0 >> serial.log &
+    printf 'ksh\r' > /dev/ttyUSB0
+    printf 'cat /etc/version/ifs-root-version.txt\r' > /dev/ttyUSB0
+    ```
+
+    Output collects in `serial.log`. Only one program may read the port at a time.
+  - Never send Ctrl-C: the console shares its process group with the boot services, and SIGINT stops multicored,
+    dev-nvram and the HMI's IPC until the next restart.
+  - A restart drops the console back to the default shell: start `ksh` again after every boot.
 - SD card scripts need a running HMI (`proc_scriptlauncher` and `devb-sdc` start on its request), so they are no
   undo for a build that hangs before the HMI is up.
 - `/tmp` is `/dev/shmem` and has no directories; stage files in `/fs/tmpfs`.

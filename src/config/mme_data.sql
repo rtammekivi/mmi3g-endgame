@@ -58,7 +58,7 @@ INSERT INTO slots(path,zoneid, name, slottype) VALUES('/fs/ipod0', 1, '', 4);
 INSERT INTO slots(path,zoneid, name, slottype) VALUES('/fs/pfs0', 1, '', 4);
 INSERT INTO slots(path,zoneid, name, slottype) VALUES('/fs/upnp0', 1, '', 4);
 --No A2DP support for SOP1
---INSERT INTO slots(path,zoneid, name, slottype) VALUES('/dev/wms/player1', 1, '', 9 );
+INSERT INTO slots(path,zoneid, name, slottype) VALUES('/dev/wms/player10', 1, '', 9 );
 INSERT INTO slots(path,zoneid, name, slottype, max_lib_entries) VALUES('/fs/mostdrive0/changer/slot0', 1, '', 7, 512);
 INSERT INTO slots(path,zoneid, name, slottype, max_lib_entries) VALUES('/fs/mostdrive0/changer/slot1', 1, '', 7, 512);
 INSERT INTO slots(path,zoneid, name, slottype, max_lib_entries) VALUES('/fs/mostdrive0/changer/slot2', 1, '', 7, 512);

@@ -14,6 +14,8 @@ struct a2dp_peer {
 
 extern struct a2dp_encoder *a2dp_srcs __asm__("d_083b7075+15");
 extern struct a2dp_decoder *a2dp_sinks __asm__("d_083b7075+7");
+extern int a2dp_nsrcs __asm__("d_083b7075+11");
+extern int a2dp_nsinks __asm__("d_083b7075+3");
 
 struct a2dp_codecInfo *btp_info(struct a2dp_conn *c) __asm__("FUN_082143c8");
 int StarRec_PAL_strcmp(const char *a, const char *b) __asm__("FUN_0804816c");
@@ -63,13 +65,14 @@ unsigned int avdtp_respond(struct a2dp_conn *c, int accept) __asm__("FUN_082142c
 static inline int a2dp_reserve(struct a2dp_conn *c, const char *name)
 {
     int ret = 15;
+    int i;
     struct a2dp_encoder *e;
     struct a2dp_decoder *d;
 
     if (c->encoder != 0 || c->decoder != 0)
         ret = 9;
     else if (c->isSink == 1) {
-        for (e = a2dp_srcs; e != 0; e++) {
+        for (i = 0, e = a2dp_srcs; e != 0 && i < a2dp_nsrcs; i++, e++) {
             if (e->name != 0 && StarRec_PAL_strcmp(e->name, name) == 0) {
                 if (e->f3c == 1)
                     ret = 9;
@@ -82,7 +85,7 @@ static inline int a2dp_reserve(struct a2dp_conn *c, const char *name)
             }
         }
     } else if (c->isSink == 0) {
-        for (d = a2dp_sinks; d != 0; d++) {
+        for (i = 0, d = a2dp_sinks; d != 0 && i < a2dp_nsinks; i++, d++) {
             if (d->name != 0 && StarRec_PAL_strcmp(d->name, name) == 0) {
                 if (d->f3c == 1)
                     ret = 9;

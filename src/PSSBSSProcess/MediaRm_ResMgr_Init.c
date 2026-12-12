@@ -26,7 +26,8 @@ struct MediaRm_dev {
     void *stat;
     void *notify_func;
     void *devctl;
-    char io_funcs_rest[0x108 - 0xb8];
+    void *unblock;
+    char io_funcs_rest[0x108 - 0xbc];
     struct resmgr_attr rattr;
     int resid;
     struct MediaRm_buf *buf;
@@ -89,6 +90,8 @@ int MediaRm_io_write() __asm__("FUN_081fefb0");
 int MediaRm_io_devctl() __asm__("FUN_081ff080");
 int MediaRm_io_notify() __asm__("FUN_081ff7f4");
 int MediaRm_io_close_ocb() __asm__("FUN_081ff894");
+int MediaRm_io_unblock();
+void a2dp_absvol_init(void *dev);
 
 int MediaRm_ResMgr_Init(struct MediaRm_buf *b) __asm__("FUN_081ffa94");
 
@@ -118,6 +121,8 @@ int MediaRm_ResMgr_Init(struct MediaRm_buf *b)
                 || (b->writer == 0 ? MediaRm_RingCreate(&b->ring, b->ringIdx, MediaRm_ReplyPending, dev)
                                    : MediaRm_RingCreateW(&b->wring, b->ringIdx)) != 0)
                 ret = 5;
+            if (ret == 0 && b->writer == 0)
+                a2dp_absvol_init(dev);
             if (ret == 0) {
                 memset(&dev->rattr, 0, sizeof(dev->rattr));
                 dev->rattr.nparts_max = 0;
@@ -132,6 +137,7 @@ int MediaRm_ResMgr_Init(struct MediaRm_buf *b)
                 dev->devctl = MediaRm_io_devctl;
                 dev->notify_func = MediaRm_io_notify;
                 dev->close_ocb = MediaRm_io_close_ocb;
+                dev->unblock = MediaRm_io_unblock;
                 iofunc_attr_init(dev, 0x51b6, 0, 0);
                 StarRec_PAL_strcpy(path, b->dir);
                 StarRec_PAL_strcat(path, s_slash);

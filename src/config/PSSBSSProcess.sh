@@ -1,8 +1,26 @@
 #!/bin/ksh
 
-if test -a /HBpersistence/startUsrPssBss.sh ; then 
-    /HBpersistence/startUsrPssBss.sh
+CFG=/mnt/efs-system/etc/pss_aac.cfg
+if test -a /HBpersistence/a2dp_sbc || ! test -a $CFG ; then
+    CFG=/mnt/efs-system/etc/pss.cfg
+fi
+if test -a $CFG ; then 
+    /usr/bin/PSSBSSProcess -f $CFG &
 else
     /usr/bin/PSSBSSProcess -f /mnt/sss/general/pss.cfg &
 fi
 
+if test -x /mnt/efs-system/bin/adblink ; then
+    (
+        test -a /dev/ptyp0 || /sbin/devc-pty &
+        cd /tmp
+        export PATH=/proc/boot:/bin:/usr/bin:/sbin:/usr/sbin:/mnt/efs-system/bin:/mnt/efs-system/usr/bin
+        export TERM=vt100 HOME=/tmp
+        while true ; do
+            waitfor /dev/io-usb/io-usb 120
+            /mnt/efs-system/bin/adblink -r 2323=pty -r 2324=sh -r 2325=23 -r 2326=xfer >> /tmp/adblink.log 2>&1
+            echo "adblink exited: $?" >> /tmp/adblink.log
+            sleep 5
+        done
+    ) &
+fi

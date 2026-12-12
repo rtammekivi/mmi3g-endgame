@@ -482,6 +482,9 @@ struct CAMSettingsData {
     CAMRange volEntNavRange;
 };
 
+void avrcpVolumeOwner(char *owner, const short *range);
+void avrcpVolumeCar(int conn, int level);
+
 class CHBMessage;
 
 class CHBClient_08391a80 {
@@ -587,6 +590,8 @@ void CPSoundSettingsHandler::statusResponseVolumeLevel()
         info.connection = conn.m_id;
         info.volume = level.volume;
         m_owner->stub()->updateVolume(info);
+        avrcpVolumeOwner((char *)m_owner, &m_data->volumeMin);
+        avrcpVolumeCar(conn.m_id, level.volume);
     }
 }
 
@@ -600,6 +605,7 @@ void CPSoundSettingsHandler::volumeRange()
     info.minRange = min;
     info.maxRange = max;
     m_owner->stub()->updateVolumeRange(info);
+    avrcpVolumeOwner((char *)m_owner, &min);
 }
 
 void CPSoundSettingsHandler::volumeLevelRange()
@@ -959,6 +965,8 @@ void CPSoundSettingsHandler::responseVolumeInfo()
             info.connection = conn.m_id;
             info.value = sound->volume;
             m_owner->stub()->updateVolumeInfo(info);
+            avrcpVolumeOwner((char *)m_owner, &m_data->volumeMin);
+            avrcpVolumeCar(conn.m_id, sound->volume);
             unsigned char volume = sound->volume;
             if (volume == 0)
                 errorMemoryEntry(15, 34, 0, conn.m_id, 0, volume, volume);

@@ -41,6 +41,8 @@ int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 void meta_tag_add_text(struct meta_tags *t, const char *key, const char *value) __asm__("FUN_08088be0");
 void meta_tag_add_int(struct meta_tags *t, const char *key, int value) __asm__("FUN_08088c80");
 
+void a2dp_flush_request(void *c, int reason);
+static int wms_scanning;
 int wms_cmd_510(struct wms_filter *f) __asm__("FUN_080895a0");
 int wms_cmd_511(struct wms_filter *f) __asm__("FUN_08089660");
 int wms_cmd_50d(struct wms_filter *f) __asm__("FUN_08089720");
@@ -66,6 +68,8 @@ int wms_cmd_510(struct wms_filter *f)
     f->dev->fmt = 4;
     f->dev->size = 0x200;
     pthread_mutex_unlock(&f->dev->mutex);
+    wms_scanning = 1;
+    a2dp_flush_request(0, 4);
     return 0;
 }
 
@@ -83,6 +87,8 @@ int wms_cmd_511(struct wms_filter *f)
     f->dev->fmt = 4;
     f->dev->size = 0x400;
     pthread_mutex_unlock(&f->dev->mutex);
+    wms_scanning = 1;
+    a2dp_flush_request(0, 5);
     return 0;
 }
 
@@ -100,6 +106,10 @@ int wms_cmd_50d(struct wms_filter *f)
     f->dev->fmt = 1;
     f->dev->size = 0x100;
     pthread_mutex_unlock(&f->dev->mutex);
+    if (wms_scanning) {
+        wms_scanning = 0;
+        a2dp_flush_request(0, 6);
+    }
     return 0;
 }
 

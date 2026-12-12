@@ -1,0 +1,9 @@
+screen   A2DP   Bluetooth
+
+script
+	value sys 1 0x0100 "/scripts/a2dp_aac_on.sh"
+	label "AAC on"
+
+script
+	value sys 1 0x0100 "/scripts/a2dp_aac_off.sh"
+	label "AAC off (SBC only)"

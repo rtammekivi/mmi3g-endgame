@@ -53,6 +53,7 @@ int a2dp_connDisconnect(struct a2dp_conn *c) __asm__("FUN_08203414");
 int a2dp_connRelease(struct a2dp_conn *c) __asm__("FUN_0820346c");
 int a2dp_connReject(struct a2dp_conn *c) __asm__("FUN_08203520");
 
+void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 int a2dp_streamWrite(struct bt_ioh *h, struct a2dp_wmsg *msg, int flags) __asm__("FUN_081d87b4");
 
 static __inline__ int a2dp_writeAbortAddr(struct a2dp_ref *ref, struct a2dp_wmsg *msg)
@@ -903,5 +904,6 @@ int a2dp_streamWrite(struct bt_ioh *h, struct a2dp_wmsg *msg, int flags)
         ret = -1;
         break;
     }
+    a2dp_dbg_conn("swrite", msg->type, ref->idx, ret);
     return ret;
 }

@@ -49,7 +49,9 @@ for a in "${efs_new[@]}"; do
     ! grep -q "] $f=" "$out/efs/efs.build" || { echo "$f: already in efs-system" >&2; exit 1; }
     grep -q "] $(dirname "$f")=" "$out/efs/efs.build" || { echo "$f: no such directory in efs-system" >&2; exit 1; }
     cp "${a#*=}" "$out/efs/new.$(basename "$f")"
-    sed -i "\|] $(dirname "$f")=|a [type=file uid=0 gid=0 perms=0666] $f=$out/efs/new.$(basename "$f")" "$out/efs/efs.build"
+    perms=0666
+    [ ! -x "${a#*=}" ] || perms=0777
+    sed -i "\|] $(dirname "$f")=|a [type=file uid=0 gid=0 perms=$perms] $f=$out/efs/new.$(basename "$f")" "$out/efs/efs.build"
 done
 "$root/tools/mkefs.sh" "$out/efs" "$out/card/$efs"
 meta=("ifs-root=$out/card/$ifs" "efs-system=$out/card/$efs")

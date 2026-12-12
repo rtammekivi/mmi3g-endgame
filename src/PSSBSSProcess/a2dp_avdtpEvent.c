@@ -453,12 +453,19 @@ static inline void a2dp_evClosed(struct a2dp_conn *c, struct a2dp_avdtpEv *ev)
     c->pendingStart = 0;
 }
 
+void a2dp_dbg_stack(void *ring, int kind, unsigned int n);
+void a2dp_dbg_ev(int type, int status);
+
 static inline void a2dp_evMediaData(struct a2dp_conn *c, struct a2dp_avdtpEv *ev)
 {
     char buf[256];
     struct a2dp_rtp rtp;
     unsigned short hdr;
     struct a2dp_buf *b;
+    struct a2dp_avdtpCfg *info;
+    unsigned char *d;
+    int pre;
+    int n;
 
     if (c == 0)
         return;
@@ -466,12 +473,14 @@ static inline void a2dp_evMediaData(struct a2dp_conn *c, struct a2dp_avdtpEv *ev
         return;
     if (ev->status != 0)
         return;
+    a2dp_dbg_stack(c->encoder->ring, 0, ev->len);
     hdr = rtp_unpack(&rtp, ev->u.data);
     if (c->encoder->seqValid == 0) {
         c->encoder->seq = rtp.seq;
         c->encoder->seqValid = 1;
     }
     if (c->encoder->seq != rtp.seq) {
+        a2dp_dbg_stack(c->encoder->ring, 5, 0);
         if (StarRec_PAL_abs(c->encoder->seq - rtp.seq) <= 9999) {
             StarRec_PAL_sprintf(buf, msg_packetsDropped, rtp.seq - c->encoder->seq);
             a2dp_connData(c, buf);
@@ -479,13 +488,30 @@ static inline void a2dp_evMediaData(struct a2dp_conn *c, struct a2dp_avdtpEv *ev
         c->encoder->seq = rtp.seq + 1;
     } else
         c->encoder->seq++;
-    btp_info(c);
-    hdr++;
-    b = a2dp_q0Get(c, 0);
-    if (b == 0)
+    info = btp_info(c);
+    if (info != 0 && info->seid == 2)
+        pre = 2;
+    else {
+        pre = 0;
+        hdr++;
+    }
+    n = ev->len - hdr;
+    if (n < 0 || n + pre > c->encoder->f14) {
+        a2dp_dbg_stack(c->encoder->ring, 2, 0);
         return;
-    b->len = ev->len - hdr;
-    StarRec_PAL_memcpy(b->data, ev->u.data + hdr, b->len);
+    }
+    b = a2dp_q0Get(c, 0);
+    if (b == 0) {
+        a2dp_dbg_stack(c->encoder->ring, 2, 0);
+        return;
+    }
+    d = b->data;
+    if (pre != 0) {
+        d[0] = (rtp.m << 7) | (n >> 8);
+        d[1] = n;
+    }
+    StarRec_PAL_memcpy(d + pre, ev->u.data + hdr, n);
+    b->len = n + pre;
     a2dp_q1Put(c, b);
 }
 
@@ -507,6 +533,8 @@ void a2dp_avdtpEvent(struct a2dp_conn *conn, struct a2dp_avdtpEv *ev)
     if (conn == 0)
         return;
     c = conn;
+    if (ev->type < 17)
+        a2dp_dbg_ev(ev->type, ev->status);
     switch (ev->type) {
     case 1:
         a2dp_evConfigured(c, ev);

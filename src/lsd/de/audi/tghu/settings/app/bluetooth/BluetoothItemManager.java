@@ -129,6 +129,7 @@ public class BluetoothItemManager {
             this.logCh.log(10000000, "[BluetoothItemManager#updateSupportedBTProfiles] AMI activated, activate Audio profiles.");
             l |= 0x400L;
             l |= 0x40000L;
+            this.allowedProfilesInHmi = this.allowedProfilesInHmi | 0x400 | 0x40000;
         } else {
             this.logCh.log(10000000, "[BluetoothItemManager#updateSupportedBTProfiles] AMI deactivated, deactivate Audio profiles.");
             l &= 0xFFFFFFFFFFFFFBFFL;

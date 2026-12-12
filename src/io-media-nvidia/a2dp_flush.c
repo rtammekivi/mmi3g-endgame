@@ -1,0 +1,143 @@
+struct timespec {
+    long tv_sec;
+    long tv_nsec;
+};
+
+struct a2dp_graph {
+    char pad[20];
+    void *audio;
+};
+
+struct a2dp {
+    char pad0[0x14];
+    char stop_mutex[0x18];
+    char bt_mutex[8];
+    char cond[0x1c];
+    int state;
+    char pad1[0x70 - 0x54];
+    struct a2dp_graph *graph;
+};
+
+int sprintf(char *s, const char *fmt, ...);
+int clock_gettime(int clock, struct timespec *ts);
+int pthread_mutex_lock(void *m);
+int pthread_mutex_unlock(void *m);
+int pthread_cond_signal(void *c);
+void iom_dbg_line(const char *line, int len);
+int nv_file_audio_flush(void *audio);
+
+static struct {
+    struct a2dp *ctx;
+    int req;
+    long req_ms;
+    int rd_bytes;
+    int rd_bufs;
+    int tx_bytes;
+    int tx_bufs;
+} fl;
+
+static long now_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(0, &ts);
+    return ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+static const char *reason_name(int reason)
+{
+    switch (reason) {
+    case 1:
+        return "next";
+    case 2:
+        return "prev";
+    case 3:
+        return "trackchg";
+    case 4:
+        return "ff";
+    case 5:
+        return "rew";
+    case 6:
+        return "scanend";
+    case 7:
+        return "seek";
+    }
+    return "?";
+}
+
+void a2dp_count_rd(unsigned len)
+{
+    fl.rd_bytes += len;
+    fl.rd_bufs++;
+}
+
+void a2dp_count_tx(unsigned len)
+{
+    fl.tx_bytes += len;
+    fl.tx_bufs++;
+}
+
+int a2dp_queued(void)
+{
+    return fl.rd_bytes - fl.tx_bytes;
+}
+
+void a2dp_flush_request(struct a2dp *c, int reason)
+{
+    char line[96];
+
+    fl.req_ms = now_ms();
+    fl.req = reason;
+    if (!c)
+        c = fl.ctx;
+    iom_dbg_line(line, sprintf(line, "flush req reason=%s graph=%d q=%d/%d\n", reason_name(reason), c != 0,
+                               fl.rd_bytes - fl.tx_bytes, fl.rd_bufs - fl.tx_bufs));
+    if (c && pthread_mutex_lock(c->bt_mutex) == 0) {
+        pthread_cond_signal(c->cond);
+        pthread_mutex_unlock(c->bt_mutex);
+    }
+}
+
+void a2dp_flush_run(struct a2dp *c)
+{
+    char line[128];
+    int reason;
+    int q;
+    int n;
+    int r;
+    long t0;
+
+    if (fl.ctx != c) {
+        fl.ctx = c;
+        fl.req = 0;
+        return;
+    }
+    reason = fl.req;
+    if (!reason)
+        return;
+    fl.req = 0;
+    if (pthread_mutex_lock(c->stop_mutex) != 0)
+        return;
+    if (c->state != 4 || !c->graph || !c->graph->audio) {
+        iom_dbg_line(line, sprintf(line, "flush skip reason=%s state=%d audio=%d\n", reason_name(reason), c->state,
+                                   c->graph && c->graph->audio));
+        pthread_mutex_unlock(c->stop_mutex);
+        return;
+    }
+    q = fl.rd_bytes - fl.tx_bytes;
+    n = fl.rd_bufs - fl.tx_bufs;
+    t0 = now_ms();
+    r = nv_file_audio_flush(c->graph->audio);
+    fl.tx_bytes = fl.rd_bytes;
+    fl.tx_bufs = fl.rd_bufs;
+    iom_dbg_line(line, sprintf(line, "flush reason=%s dropped=%d bufs=%d r=%d wait=%ldms took=%ldms\n",
+                               reason_name(reason), q, n, r, t0 - fl.req_ms, now_ms() - t0));
+    pthread_mutex_unlock(c->stop_mutex);
+}
+
+void a2dp_flush_end(struct a2dp *c)
+{
+    if (fl.ctx == c) {
+        fl.ctx = 0;
+        fl.req = 0;
+    }
+}

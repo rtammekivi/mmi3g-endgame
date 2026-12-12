@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+set -eu
+
+shell_port=2323
+xfer_port=2326
+host=localhost
+if [ -w /sdcard/Download ]; then
+    out=/sdcard/Download/mmi
+else
+    out=$HOME/mmi
+fi
+
+usage() {
+    cat >&2 <<EOF
+usage: mmi shell                   interactive shell on the MMI (reconnects; Ctrl-C to stop)
+       mmi run '<command>'         one command, output here, exit status of the command
+       mmi log                     sloginfo, pidin, adblink log, versions into $out/<time>/
+       mmi pull <path>...          files from the MMI into $out/, checksum verified
+       mmi push <file>... <path>   files to the MMI (path ending in / for a directory), verified
+       mmi bench [MB] [dir]        transfer speed: to /dev/null, to <dir> (default /tmp) and back
+       mmi relay [stop]            share ports 2333/2334/2336 with the laptop over Wi-Fi
+       mmi relay <vpn-ip>          same, and print/remember the phone's VPN address
+EOF
+    exit 1
+}
+
+now() {
+    date +%s.%N
+}
+
+rate() {
+    awk -v n="$1" -v t0="$2" -v t1="$(now)" 'BEGIN {t = t1 - t0; printf "%.1f s, %.0f KB/s", t, (t > 0 ? n / t / 1024 : 0)}'
+}
+
+unframe() {
+    local reply=$1 out=$2 last tag status crc size msg total got
+    last=$(tail -n 1 "$reply")
+    read -r tag status crc size msg <<< "$last" || true
+    total=$(stat -c %s "$reply")
+    if [ "$tag" != adblink-end ] || [ $((size + ${#last} + 2)) -ne "$total" ]; then
+        echo "truncated reply, $total bytes: $(head -c 200 "$reply")" >&2
+        return 255
+    fi
+    got=$(head -c "$size" "$reply" | cksum)
+    if [ "$got" != "$crc $size" ]; then
+        echo "checksum mismatch: received $got, adblink sent $crc $size" >&2
+        return 255
+    fi
+    if [ "$out" = - ]; then
+        head -c "$size" "$reply"
+    else
+        head -c "$size" "$reply" > "$out"
+    fi
+    [ -z "$msg" ] || echo "$msg" >&2
+    return "$status"
+}
+
+request() {
+    local line=$1 out=$2 tmp rc=0
+    tmp=$(mktemp)
+    printf '%s\n' "$line" | nc "$host" "$xfer_port" > "$tmp" || true
+    unframe "$tmp" "$out" || rc=$?
+    rm -f "$tmp"
+    return $rc
+}
+
+run() {
+    request "exec $1" -
+}
+
+pull() {
+    local p=$1 f=$2 t0 rc=0
+    t0=$(now)
+    request "pull $p" "$f" || rc=$?
+    if [ $rc -eq 0 ]; then
+        echo "$f: $(stat -c %s "$f") bytes, cksum ok, $(rate "$(stat -c %s "$f")" "$t0")"
+    else
+        echo "$p: pull failed ($rc)" >&2
+    fi
+    return $rc
+}
+
+push() {
+    local src=$1 dst=$2 crc size mode reply t0
+    if [ ! -f "$src" ]; then
+        echo "$src: not a file" >&2
+        return 1
+    fi
+    read -r crc size < <(cksum < "$src")
+    mode=$(stat -c %a "$src")
+    t0=$(now)
+    reply=$({ printf 'push %s %s %s %s\n' "$size" "$crc" "$mode" "$dst"; cat "$src"; } | nc "$host" "$xfer_port") || true
+    if [ "$reply" = "ok $crc $size" ]; then
+        echo "$dst: $size bytes, cksum $crc ok, $(rate "$size" "$t0")"
+    else
+        echo "$dst: push failed: ${reply:-no reply}" >&2
+        return 1
+    fi
+}
+
+case ${1:-} in
+    shell)
+        while :; do
+            socat -,raw,echo=0 "tcp:localhost:$shell_port" || true
+            echo "-- disconnected, reconnecting in 2 s (Ctrl-C to stop)" >&2
+            sleep 2
+        done
+        ;;
+    run)
+        [ $# -ge 2 ] || usage
+        run "$2"
+        ;;
+    log)
+        d=$out/$(date +%Y%m%d-%H%M%S)
+        mkdir -p "$d"
+        run 'sloginfo' > "$d/slog.txt" || true
+        run 'pidin' > "$d/pidin.txt" || true
+        run 'pidin arg' > "$d/pidin_arg.txt" || true
+        request 'pull /tmp/adblink.log' "$d/adblink.log" || true
+        run 'cat /fs/tmpfs/*.txt' > "$d/tmpfs.txt" || true
+        request 'pull /etc/version/ifs-root-version.txt' "$d/version.txt" || true
+        run 'ls -l /tmp /HBpersistence' > "$d/ls.txt" || true
+        wc -c "$d"/*
+        ;;
+    pull)
+        shift
+        [ $# -gt 0 ] || usage
+        mkdir -p "$out"
+        rc=0
+        for p in "$@"; do
+            pull "$p" "$out/$(basename "$p")" || rc=1
+        done
+        exit $rc
+        ;;
+    push)
+        shift
+        [ $# -ge 2 ] || usage
+        dst=${*: -1}
+        set -- "${@:1:$#-1}"
+        if [ $# -gt 1 ] && [ "${dst%/}" = "$dst" ]; then
+            echo "several files need a remote directory ending in /" >&2
+            exit 1
+        fi
+        rc=0
+        for src in "$@"; do
+            if [ "${dst%/}" != "$dst" ]; then
+                push "$src" "$dst$(basename "$src")" || rc=1
+            else
+                push "$src" "$dst" || rc=1
+            fi
+        done
+        exit $rc
+        ;;
+    bench)
+        mb=${2:-8}
+        rdir=${3:-/tmp}
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        head -c $((mb * 1048576)) /dev/urandom > "$tmp/mmi-bench"
+        echo "$mb MB phone -> MMI /dev/null (link only):"
+        push "$tmp/mmi-bench" /dev/null
+        echo "$mb MB phone -> MMI $rdir (write, fsync, read back):"
+        push "$tmp/mmi-bench" "$rdir/mmi-bench"
+        echo "$mb MB MMI $rdir -> phone:"
+        pull "$rdir/mmi-bench" "$tmp/back"
+        cmp "$tmp/mmi-bench" "$tmp/back" && echo "round trip identical"
+        run "rm $rdir/mmi-bench"
+        ;;
+    relay)
+        if [ "${2:-}" = stop ]; then
+            pkill -f "socat tcp-listen:233[346]" || true
+            termux-wake-unlock
+            exit 0
+        fi
+        termux-wake-lock
+        nohup socat tcp-listen:2333,fork,reuseaddr "tcp:localhost:$shell_port" > /dev/null 2>&1 &
+        nohup socat tcp-listen:2334,fork,reuseaddr tcp:localhost:2324 > /dev/null 2>&1 &
+        nohup socat tcp-listen:2336,fork,reuseaddr "tcp:localhost:$xfer_port" > /dev/null 2>&1 &
+        echo "relay on 2333 (shell), 2334 (sh on pipes) and 2336 (run, push, pull); 'mmi relay stop' ends it"
+        vpn=
+        if [ -n "${2:-}" ]; then
+            vpn=$2
+            echo "$vpn" > "$HOME/.mmi-vpn"
+        elif [ -s "$HOME/.mmi-vpn" ]; then
+            vpn=$(cat "$HOME/.mmi-vpn")
+        fi
+        ips=$(ifconfig 2> /dev/null | awk '/^[a-z]/ {i = $1} i ~ /^(wlan|swlan|ap)/ && $1 == "inet" {print $2}')
+        if [ -n "$ips$vpn" ]; then
+            for ip in $ips $vpn; do
+                echo "laptop: MMI_HOST=$ip tools/mmi.sh shell"
+            done
+        else
+            echo "laptop on the same Wi-Fi: tools/mmi.sh shell|run|log|pull|push finds the phone by itself"
+        fi
+        ;;
+    *)
+        usage
+        ;;
+esac

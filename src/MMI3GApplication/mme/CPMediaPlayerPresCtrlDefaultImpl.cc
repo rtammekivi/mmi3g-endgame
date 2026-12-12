@@ -208,6 +208,11 @@ void CPMediaPlayerPresCtrlDefaultImpl::requestSkip(const int &mode)
     }
     if (trace.isEnabled(64))
         trace.debug(msgRequestSkip, mode, skipModeName(mode), buttons ? strButtons : strPlayback);
+    if (!buttons && m_lastMedium.m_deviceType == 9 && (mode == 0 || mode == 1)) {
+        m_timePos = 0;
+        m_player->skip(mode, 0);
+        return;
+    }
     if (!buttons) {
         trace.info(msgSkipPlayback);
         const CPlayerTrackPosition &position = m_player->m_trackPosition;

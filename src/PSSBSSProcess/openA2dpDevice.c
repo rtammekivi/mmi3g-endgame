@@ -41,6 +41,7 @@ void internStarRec_PAL_free(void *p) __asm__("FUN_08047b30");
 void a2dp_SendError(struct a2dp *self, const char *msg) __asm__("FUN_081ca8ec");
 void *_io_open(const char *path, struct a2dp_io_config *config) __asm__("FUN_081d8018");
 void a2dp_ioCallback(void *event) __asm__("FUN_081ccab0");
+void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 
 struct a2dp_stream *openA2dpDevice(struct a2dp *self, struct a2dp_req *req, int source) __asm__("FUN_081cad14");
 
@@ -54,7 +55,8 @@ struct a2dp_stream *openA2dpDevice(struct a2dp *self, struct a2dp_req *req, int 
 
     for (i = 0; i < self->stream_count && self->streams[i].active == 1; i++)
         ;
-    if (self->streams[i].active == 1) {
+    a2dp_dbg_conn("a2dpopen", i, i >= self->stream_count, self->stream_count);
+    if (i >= self->stream_count) {
         CDispatcher_SendInfo2Router(self->owner, msg_no_free_instance);
         goto out;
     }

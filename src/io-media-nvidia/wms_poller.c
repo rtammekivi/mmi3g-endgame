@@ -57,6 +57,7 @@ int pthread_mutex_unlock(void *m);
 int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 void wms_notify(struct wms *h, int ev, int a, int b) __asm__("FUN_08088dc0");
 int wms_get_params(void *graph, int *params) __asm__("FUN_080959e0");
+void a2dp_flush_request(void *c, int reason);
 
 void *wms_poller(struct wms *h) __asm__("FUN_0808a020");
 
@@ -107,6 +108,10 @@ void *wms_poller(struct wms *h)
                 AoLog(2, msg_track);
                 wms_notify(h, 4, 0, 0);
             }
+            if (state & 256)
+                a2dp_flush_request(0, 3);
+            if (state & 512)
+                a2dp_flush_request(0, 7);
             if (state & 1) {
                 AoLog(2, msg_connect);
                 pthread_mutex_lock(&h->priv->mutex);

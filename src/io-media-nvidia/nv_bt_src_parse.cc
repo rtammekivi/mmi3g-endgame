@@ -21,6 +21,7 @@ extern "C" int atoi(const char *s);
 extern "C" int strcmp(const char *a, const char *b);
 void nv_bt_trace_tcf(void) __asm__("FUN_080f63a0");
 void nv_trace_print(nv_trace *t, int level, const char *fmt, ...) __asm__("FUN_080a2960");
+extern "C" void nv_bt_latm_reset(int rate);
 
 extern const char s_bt_prefix[] __asm__("s_082afb48");
 extern const char s_bt_bad_format[] __asm__("s_082afb4c");
@@ -159,11 +160,14 @@ int nv_bt_src_parse(NvBtSrc *const s, const char *p)
     int c = strcmp(buf, s_bt_pcm);
     fmt = 31;
     if (c != 0) {
-        if (__builtin_expect(strcmp(buf, s_bt_sbc) != 0, 0)) {
+        if (strcmp(buf, "AAC") == 0) {
+            fmt = 32;
+            nv_bt_latm_reset(f->rate);
+        } else if (__builtin_expect(strcmp(buf, s_bt_sbc) != 0, 0)) {
             nv_trace_print(nv_trace_get(), 1, s_bt_invalid_format, name);
             return 0x8000000a;
-        }
-        fmt = 36;
+        } else
+            fmt = 36;
     }
     f->fmt = fmt;
     off += n + 1;

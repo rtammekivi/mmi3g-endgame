@@ -7,6 +7,7 @@ extern const char s_fa_start_failed[] __asm__("s_082a9a00");
 extern const char s_fa_seek_failed[] __asm__("s_082a9a28");
 extern const char s_fa_speed_failed[] __asm__("s_082a9a58");
 
+extern "C" void iom_dbg_line(const char *line, int len);
 int nv_file_audio_set_speed(NvFileAudio *f, float speed) __asm__("FUN_080cda00");
 int nv_file_audio_set_speed(NvFileAudio *const f, float speed)
 {
@@ -35,8 +36,17 @@ int nv_file_audio_set_speed(NvFileAudio *const f, float speed)
         nv_trace_print(nv_trace_get(), 1, s_fa_info_failed);
         return r;
     }
-    if (!i.seekable || !i.x12)
-        return 1;
+    if (!i.seekable || !i.x12) {
+        if (speed != 1.0f)
+            return 1;
+        f->clock->Stop();
+        f->enc.Flush();
+        f->clock->Start(f->start, 0);
+        iom_dbg_line("setrate live restart\n", 21);
+        f->speed = speed;
+        f->clock->SetRate(speed);
+        return 0;
+    }
     f->clock->Stop();
     nv_demux_stop(&f->demux);
     f->enc.Flush();
