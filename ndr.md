@@ -74,6 +74,12 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CGyroDiagBD315` and `CGpsDiagBD320` (own sources) are `CSeAct`s built as `(id, name, ...)` with `CSeAct(id, name,
   "", "")`; they listen to speed/heading/gyro (0x200bd/be/de, 0x200dc) and GPS state/heading (0x200ae, 0x20425) and
   report through `value(-1).setLong()` (`CValue` slot 24, returns `int`).
+- `CStorageQueue` (`CStorage.cc`, `CContainer` plus `CThreadOwner` at +140): the `CThread`, a queue
+  `TList<CIOSObject *>` (+212), a `CSemaphore` (+240), a stop flag and a `CMutex` (+256); its thread hands each
+  queued object to the listeners. `CStorage` (same unit, a `CContainer`) keeps values in files: ten path parts
+  (+140), the directory (+180, 1 KB) and two flags (+0x4b4). The unit has no `TList` copy of its own: it calls
+  `CContainer.cc`'s, so the source declares `extern template class TList<CIOSObject *>;` and maps those members.
+  Its `threadInit` starts at 0x805650c, inside what `ndr.bodies` takes for the pool of the function before it.
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the

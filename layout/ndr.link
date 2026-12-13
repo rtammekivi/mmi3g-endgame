@@ -10,7 +10,7 @@ object @LIBE .text 0808a060 0808a840 .rodata 08098180 08098280 .ctors 08099310 0
 object @LIBC .text 0808a840 0808ac80 .rodata 08098280 0809828c .ctors 08099310 08099310 .dtors 08099390 08099390 .data 0809a934 0809a940 .bss 080a4220 080a4220
 hashorder split
 namepos htonl 08088044
-namepos strcmp 08057066
+namepos strcmp 08056f60
 import free 08043040
 import dispatch_block 08043024
 export __movstrSI12_i4 0808a0a0 function 14
