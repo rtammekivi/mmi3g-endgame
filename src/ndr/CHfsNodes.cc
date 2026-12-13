@@ -651,3 +651,58 @@ int hfsUnblock(resmgr_context_t *ctp, io_pulse_t *msg, iofunc_ocb_t *ocb)
     iofunc_attr_unlock(ocb->attr);
     return _RESMGR_NOREPLY;
 }
+
+HfsAttr *hfsTreeAdd(void *tree, const char *path, int text) __asm__("FUN_080849ec");
+int hfsWriteDebug(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb) __asm__("FUN_080856ec");
+
+int hfsOpenName(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra, int text)
+{
+    traceOut(75, 2, "open_name \"%s\" as %s", msg->connect.path, text ? "Text" : "Normal");
+    if (attr == 0) {
+        traceOut(75, 1, "open_name failed no handle to IDNameTree");
+        return ENOSYS;
+    }
+    HfsAttr *a = hfsTreeAdd(attr, msg->connect.path, text);
+    if (a == 0) {
+        traceOut(75, 2, "open_name failed : \"%s\" not found", msg->connect.path);
+        return ENOENT;
+    }
+    CIDNode *n = (CIDNode *)a->mNode->v5();
+    if (__builtin_expect(n != 0, 1)) {
+        n->addNotify();
+        a->m144 = 1;
+    }
+    int r = iofunc_open_default(ctp, msg, &a->attr, extra);
+    traceOut(75, 2, "open \"%s\" ok: attr 0x%p, stts %d", msg->connect.path, a, r);
+    return r;
+}
+
+int hfsWriteDebug(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb)
+{
+    traceOut(75, 3, "writing to a file - in debug namespacerequest: %d, offset: %lld ", msg->i.nbytes, ocb->offset);
+    int r = iofunc_write_verify(ctp, msg, ocb, 0);
+    if (r != EOK) {
+        traceOut(75, 1, "write_verify failed: %d %s", r, strerror(r));
+        return r;
+    }
+    traceOut(75, 1, "NO ACCESS allowed");
+    return EACCES;
+}
+
+int hfsCloseOcb(resmgr_context_t *ctp, void *reserved, iofunc_ocb_t *ocb)
+{
+    HfsAttr *a = (HfsAttr *)ocb->attr;
+    iofunc_notify_remove(ctp, (iofunc_notify_t *)a->m88);
+    if (a->m144 != 0) {
+        CNode *node = ((HfsAttr *)ocb->attr)->mNode;
+        if (node != 0) {
+            CIDNode *n = (CIDNode *)node->v5();
+            if (__builtin_expect(n != 0, 1))
+                n->removeNotify();
+        }
+    }
+    int r = iofunc_close_ocb_default(ctp, reserved, ocb);
+    CAttribPool::instance()->release(a);
+    traceOut(75, 3, "close_ocb : attr 0x%p, stts %d", a, r);
+    return r;
+}
