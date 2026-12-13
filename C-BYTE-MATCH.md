@@ -3767,6 +3767,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   original keeps it inline after a `bt` past it: the test is `__builtin_expect(p != 0, 1)` (ndr HFS `open_name` and
   `close_ocb`, the `v5()` node test).
 
+- **Inline members called out of line**: a `jsr` to a class's linkonce D1 at the end of a function that only builds
+  a local of that class, or a one-store setter reached by a call, where the rest of the unit is ordinary C++, means
+  the unit was built with `-fno-inline`. Under it a large `m_data()` member is cleared through a `memset` call and
+  a member written as `p->m_skip = 0` must stay a direct store (ndr NavLibs `GpsNormalizer.cc`).
+- **A float constant reloaded from the pool after a call** where ours saves `fr12` in the prologue and keeps the
+  constant there: cse2 merged the two loads, so the file's flags need `-fno-rerun-cse-after-loop` (ndr
+  `GpsNormalizer` constructor).
+- **A pool word that differs only in the import address** of a libc call: two PLT entries for related functions
+  (`abs` and `labs`); look the address up in the link description (ndr `parseResiduals`, `labs`).
+- **Temporaries of `const int &` arguments in reverse order** (the last argument's temporary at the lower frame
+  offset, its store first): the call sits in an inline constructor that takes the values as `int` and passes
+  references to its parameters; constructed in the mem-initializer list it also runs before the later members
+  (ndr `TCollection(void *, int, int, int)` calling `init(..., const int &, const int &)`).
+- **A cleanup call after a later member's destructor**: the call is that member's own destructor, not a statement
+  in the owner's destructor body (ndr `CTransTelBuffer` and `~TCollection`).
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
