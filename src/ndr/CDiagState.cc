@@ -1,4 +1,4 @@
-/* asmtree-syms: _ZTV10CDiagState=0x08097bd0 _ZN10CDiagStateC1EiPKcS1_S1_=0x08088ce8 _ZN10CDiagStateD1Ev=0x08088d40 _ZN10CDiagStateD0Ev=0x08088d7c _ZN10CComponentC2EiPKcS1_S1_=0x080896d4 _ZN10CComponentD2Ev=0x08089700 _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1Ei=0x080484b4 _ZN6CValueC1El=0x080483b4 */
+/* asmtree-syms: _ZTV9COperator=0x08097af8 _ZN9COperatorC1EiPKcS1_S1_=0x08088c74 _ZN9COperatorD1Ev=0x08088abc _ZN9COperatorD0Ev=0x08088a74 _ZN5TListIP10CIOSObjectEC1ES1_RKiS4_=0x0804643c _ZN5TListIP10CIOSObjectED1Ev=0x08046194 _ZN5TListIP10CIOSObjectE3addEiS1_=0x08046334 _ZN5TListIP10CIOSObjectE5countEv=0x08045b0c _ZN5TListIP10CIOSObjectE5objAtEi=0x08045b1c _ZN5TListIP10CIOSObjectE5keyAtEi=0x08046754 _ZN5TListIP10CIOSObjectE5clearEv=0x08046154 _ZTV10CDiagState=0x08097bd0 _ZN10CDiagStateC1EiPKcS1_S1_=0x08088ce8 _ZN10CDiagStateD1Ev=0x08088d40 _ZN10CDiagStateD0Ev=0x08088d7c _ZN10CComponentC2EiPKcS1_S1_=0x080896d4 _ZN10CComponentD2Ev=0x08089700 _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1Ei=0x080484b4 _ZN6CValueC1El=0x080483b4 */
 #include "CComponent.h"
 #include "TList.h"
 
@@ -255,4 +255,39 @@ CValue &opDiv(CIOSObject *self, CArgList *args)
         }
     }
     return r;
+}
+
+extern CIOSObject errorObject __asm__("d_0809ac10");
+
+class COperator : public CComponent {
+public:
+    COperator(int id, const char *name, const char *b, const char *c);
+    virtual ~COperator();
+    virtual void notify(CIOSObject *src, int arg) __asm__("FUN_08088afc");
+    virtual void addOperand(CIOSObject *o) __asm__("FUN_08088c38");
+    virtual void addOperator(int op) __asm__("FUN_08088c20");
+    virtual CValue &evaluate(int op, CArgList *args) __asm__("FUN_080883f8");
+
+    CArgList mArgs;
+    CArgList mStack;
+};
+
+COperator::COperator(int id, const char *name, const char *b, const char *c)
+    : CComponent(id, name, b, c), mArgs(&errorObject, 5, 5), mStack(&errorObject, 5, 5)
+{
+}
+
+COperator::~COperator()
+{
+}
+
+void COperator::addOperand(CIOSObject *o)
+{
+    o->addListener(this, -1);
+    mArgs.add(o->id(), o);
+}
+
+void COperator::addOperator(int op)
+{
+    mArgs.add(op, this);
 }
