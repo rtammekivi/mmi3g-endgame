@@ -391,6 +391,7 @@
 08078e00 $OPENQNX/trunk/lib/c/string/xstoull.c .rodata=0808bb2c -libc -patch=xstoull
 08079040 $OPENQNX/trunk/lib/c/support/_conf_get.c -libc
 0807a0a0 $OPENQNX/trunk/lib/c/support/_math_emu_load.c -libc
+0807a0c0 $OPENQNX/trunk/lib/c/support/_syspage_time.c .bss=0809299c -libc -patch=_syspage_time
 0807a1c0 $OPENQNX/trunk/lib/c/time/localtim.c .data=0808e274 .bss=080929a0 -libc -D_HAS_POSIX_C_LIB=1
 0807a340 $OPENQNX/trunk/lib/c/time/strftime.c -libc -D_HAS_POSIX_C_LIB=1
 0807a3a0 $OPENQNX/trunk/lib/c/time/xgettime.c -libc
