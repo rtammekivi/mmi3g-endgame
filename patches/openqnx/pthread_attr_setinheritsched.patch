@@ -1,0 +1,11 @@
+--- a/pthread_attr_setinheritsched.c
++++ b/pthread_attr_setinheritsched.c
+@@ -26,7 +26,7 @@
+ 	if(inheritsched != PTHREAD_INHERIT_SCHED && inheritsched != PTHREAD_EXPLICIT_SCHED) {
+ 		return EINVAL;
+ 	}
+-	attr->__flags = (attr->__flags & ~PTHREAD_INHERITSCHED_MASK) | inheritsched;
++	attr->flags = (attr->flags & ~PTHREAD_INHERITSCHED_MASK) | inheritsched;
+ 	return EOK;
+ }
+ 

@@ -99,18 +99,24 @@
 080642c0 $OPENQNX/trunk/lib/c/1/cfsetispeed.c -libc
 08064300 $OPENQNX/trunk/lib/c/1/cfsetospeed.c -libc
 08064320 $OPENQNX/trunk/lib/c/1/close.c -libc
+080643c0 $OPENQNX/trunk/lib/c/1/getpid.c -libc -patch=getpid
 080643e0 $OPENQNX/trunk/lib/c/1/isatty.c -libc
 08064420 $OPENQNX/trunk/lib/c/1/lseek.c -libc
 08064540 $OPENQNX/trunk/lib/c/1/open.c -libc
 080645c0 $OPENQNX/trunk/lib/c/1/read.c -libc
+08064600 $OPENQNX/trunk/lib/c/1/signal.c -libc -patch=signal
 08064640 $OPENQNX/trunk/lib/c/1/tcflush.c -libc
 08064680 $OPENQNX/trunk/lib/c/1/tcgetattr.c -libc
 080646c0 $OPENQNX/trunk/lib/c/1/tcsetattr.c -libc
 08064740 $OPENQNX/trunk/lib/c/1/write.c -libc
 080647a0 $OPENQNX/trunk/lib/c/1a/getopt.c .bss=080927d8 .data=0808dc44 .rodata=08089f60 -libc
 080649c0 $OPENQNX/trunk/lib/c/1b/nanosleep.c -libc -patch=nanosleep
+08064a20 $OPENQNX/trunk/lib/c/1c/pthread_attr_init.c .bss=080927e0 -libc -patch=pthread_attr_init
+08064ac0 $OPENQNX/trunk/lib/c/1c/pthread_attr_setdetachstate.c -libc -patch=pthread_attr_setdetachstate
+08064b00 $OPENQNX/trunk/lib/c/1c/pthread_attr_setinheritsched.c -libc -patch=pthread_attr_setinheritsched
 08064ba0 $OPENQNX/trunk/lib/c/1c/pthread_getschedparam.c -libc
 08064c20 $OPENQNX/trunk/lib/c/1c/pthread_key_create.c -libc
+08064e60 $OPENQNX/trunk/lib/c/1c/pthread_once.c -libc -patch=pthread_once
 08065100 $OPENQNX/trunk/lib/c/1g/tohn.c -libc
 08065860 $OPENQNX/trunk/lib/c/unix/getpagesize.c -libc
 08065c40 $OPENQNX/trunk/lib/c/alloc/util.c .data=0808dd40 .rodata=08089f9c -libc
@@ -166,6 +172,7 @@
 08069020 $OPENQNX/trunk/lib/c/kercover/traceevent.c -libc
 08069100 $OPENQNX/trunk/lib/c/qnx/devctl.c -libc
 080691e0 $OPENQNX/trunk/lib/c/qnx/nsec2timespec.c -libc
+08069260 $OPENQNX/trunk/lib/c/qnx/sleepon.c .data=0808dd84 -libc -DNDEBUG -patch=sleepon
 080699a0 $OPENQNX/trunk/lib/c/qnx/tcischars.c -libc
 08069d40 $OPENQNX/trunk/lib/c/resmgr/_resmgr_io_func.c -libc
 08069d80 $OPENQNX/trunk/lib/c/resmgr/_resmgr_io_handler.c -libc -patch=_resmgr_io_handler
@@ -222,6 +229,9 @@
 080702c0 $OPENQNX/trunk/lib/c/1/getgid.c -libc
 08070300 $OPENQNX/trunk/lib/c/1/getuid.c -libc
 08070340 $OPENQNX/trunk/lib/c/1/sigaction.c -libc
+08070380 $OPENQNX/trunk/lib/c/1/sigaddset.c -libc -patch=sigaddset
+080703e0 $OPENQNX/trunk/lib/c/1/sigdelset.c -libc -patch=sigdelset
+08070460 $OPENQNX/trunk/lib/c/1/sigfillset.c -libc -patch=sigfillset
 08070540 $OPENQNX/trunk/lib/c/1/sysconf.c .rodata=0808b38c -libc -patch=sysconf
 08070640 $OPENQNX/trunk/lib/c/1/tcsendbreak.c -libc
 080706c0 $OPENQNX/trunk/lib/c/1a/basename.c .rodata=0808b51c -libc

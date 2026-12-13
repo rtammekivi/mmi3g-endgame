@@ -1,0 +1,29 @@
+--- a/sleepon.c
++++ b/sleepon.c
+@@ -120,7 +120,7 @@
+ 	}
+ 
+ 	// If caller does not have the mutex locked, return and error
+-	if((l->mutex.__owner & ~_NTO_SYNC_WAITING) != LIBC_TLS()->__owner) {
++	if((l->mutex.owner & ~_NTO_SYNC_WAITING) != LIBC_TLS()->owner) {
+ 		if((status = pthread_mutex_lock(&l->mutex)) != EOK) {
+ 			return status;
+ 		}
+@@ -184,7 +184,7 @@
+ 	int							ret = EOK;
+ 
+ 	// If caller does not have the mutex locked, return and error
+-	if((l->mutex.__owner & ~_NTO_SYNC_WAITING) != LIBC_TLS()->__owner || (l->inuse & SLEEPON_DYING)) {
++	if((l->mutex.owner & ~_NTO_SYNC_WAITING) != LIBC_TLS()->owner || (l->inuse & SLEEPON_DYING)) {
+ 		return EINVAL;
+ 	}
+ 
+@@ -289,7 +289,7 @@
+ 	struct _sleepon_entry		*p;
+ 
+ 	// If caller does not have the mutex locked, return and error
+-	if((l->mutex.__owner & ~_NTO_SYNC_WAITING) != LIBC_TLS()->__owner || (l->inuse & SLEEPON_DYING)) {
++	if((l->mutex.owner & ~_NTO_SYNC_WAITING) != LIBC_TLS()->owner || (l->inuse & SLEEPON_DYING)) {
+ 		return EINVAL;
+ 	}
+ 

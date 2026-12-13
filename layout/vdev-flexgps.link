@@ -201,3 +201,11 @@ export timezone 08092e04 object 4
 export _Tzoff_dst 0807a280 function 0
 export _min_free_list_size 0808dfd0 object 0
 export __flist_queue_funcptr 0808dfd4 object 0
+export pthread_attr_default 0808b520 object 0
+export pthread_mutex_destroy 08070a40 function 0
+export pthread_cond_destroy 08070780 function 0
+export pthread_condattr_init 08070900 function 0
+export pthread_condattr_setclock 08070b80 function 0
+export pthread_cond_init 080707a0 function 0
+export pthread_condattr_destroy 080708e0 function 0
+export pthread_cond_timedwait 08070800 function 0
