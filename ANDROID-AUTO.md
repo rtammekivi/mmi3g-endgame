@@ -1,8 +1,8 @@
 # Android Auto
 
 Wired Android Auto on the MMI 3G High: the phone on the car's USB, H.264 decoded by io-media on the DM642, the MMI
-knob as Android Auto rotary input. Moved here from the separate `mmi3g-aa` project on 2026-12-12. None of it has run on
-the car yet.
+knob as Android Auto rotary input. Moved here from the separate `mmi3g-aa` project on 2026-12-12. First car test on
+2026-12-13: see "Car test 2026-12-13".
 
 | Path | Contents |
 |---|---|
@@ -21,7 +21,8 @@ firmware's `libusbdi`, `libsocket` and `libc`. mbedTLS compiles unchanged with i
 image; push them with `mmi push` and start them with `mmi run`.
 
 `aad` options: `-c <host:port>` (TCP to a head unit server instead of USB accessory mode; reconnects every 5 s),
-`-t <graph type>` (default `nv_trackplayer`), `-T` (no graph), `-u <url>`, `-d <dump.264>`, `-s <seconds>`,
+`-t <graph type>` (default `trackplayer`), `-T` (no graph), `-o <output>` (default `mixer:DSPOUT_PCI1_RIPPER`),
+`-O` (no output), `-u <url>`, `-d <dump.264>`, `-s <seconds>`,
 `-l <level>` (lower the SPS `level_idc`, e.g. `30`, if the decoder refuses 3.1), `-v` (switch to Android Auto as soon
 as the session starts), `-g <device>` (GPS records, default `/dev/flexgps`), `-G` (no GPS device). It serves the video on `http://127.0.0.1:37002/aa.264`
 and starts an io-media graph on it at `video_start`.
@@ -106,11 +107,33 @@ clients attach different interfaces of one device (untested). It follows adblink
 Plan: route 1 first, since it tells whether the video path (io-media from HTTP, the DM642 at 800x480 level 3.1,
 latency) works at all; then route 2. The protocol core is shared by both.
 
+## Car test 2026-12-13
+
+Card 1113, phone (Pixel 9a) on the car's USB, commands from the laptop through the Termux relay.
+
+- Route 1 works up to the video: `aad -c 127.0.0.1:37005` gets protocol 1.7, TLS, all channels and the video session
+  over adblink's forward; no approval prompt (the head unit was accepted on the laptop). Restarting `aad` reconnects
+  cleanly. The captured stream (`aad -T -d`) is valid 800x480 Baseline level 3.1 but showed only the Android Auto splash.
+- HMI: `SESSION 1` arrives, NAV opens the Android Auto screen (black), and the screen closes when `aad` disconnects.
+- `/dev/flexgps` is held by `ndr` (`EAGAIN`), as expected on a stock unit.
+- `iomplay`: `create_graph` on `nv_trackplayer` fails (`ENOENT`). `trackplayer` without an output fails `play` with
+  `EIO`; with `mixer:DSPOUT_TDM1_51_SAD` it plays but takes the speakers from A2DP (music muted);
+  `mixer:DSPOUT_PCI1_RIPPER` plays without touching them; `nv_video_out` is refused. `dvdtrackplayer` refuses `.ts`.
+- A `.ts` clip plays at real time with the right duration, a raw `.264` file stops after about 0.4 s, and a FIFO fails:
+  io-media opens the input several times (a probe, then play), and an open with no writer blocks io-media itself
+  until one appears.
+- Nothing appears on screen, even with the Android Auto screen (context 6) showing during a `.ts` clip: `trackplayer`
+  with a mixer output does not reach the video path.
+- `mmi push` to `/tmp` fails: `/tmp` is a link to `/dev/shmem`, which has no rename. `/fs/tmpfs` works (23 MB, shared
+  with MME's databases).
+- adblink: one `bulk in failed: 19` mid-session, after which the new session stalled at CNXN until the phone was replugged.
+
 ## Open, in order
 
-1. `iomplay` on the car with test clips (800x480 Baseline level 3.0 and 3.1, `.264`/`.ts`/`.mp4`): does io-media decode
-   them and does anything appear on screen (layermanager, contexts 5/6).
-2. Route 1 on the car (needs the flash with adblink `-f` and the HMI), then route 2.
+1. Video on screen: which graph and output route H.264 to the DM642 and the VCAP layer (how `MMI3GApplication`'s
+   `CPMMEPlayerPresCtrl` and the DVD graphs do it), and how to feed a live stream to a `file:`-only io-media (a resource
+   manager path in `aad`, or MPEG-TS into a file). Then why the phone stays on the splash.
+2. Route 2 (AOA).
 3. Audio (media, guidance, mic), the joystick as D-pad.
 4. Car data on the car: the checks listed under "Car data".
 
@@ -151,8 +174,10 @@ Paths are relative to the 3G High K0257 images under `firmware/3gh-k0257/`.
 
 - `io-media-nvidia -S -c /etc/iom.cfg` is QNX io-media (MMF). Plugin dir `/lib/dll/mmedia` (`mp4_parser.so`, `wma9_*`;
   GCC 2.95 C++ ABI). Client library `libmmedia.so.1` (`MmCreateGraph`, `MmAttachChannels`, ...).
-- Graph types: `trackplayer`, `nv_trackplayer`, `nv_discplayer`, `dvdtrackplayer`, `cdtrackplayer`, `a2dp_player`, `trackcopier`.
-- Input schemes: `file:`, `http://` (`http_streamer`, buffered), `tmpfile:`, `fildes_streamer`, `wms:`, `dvd:`, `cdda:`.
+- Graph types on the car (`/dev/io-media/graphs`): `trackplayer`, `dvdtrackplayer`, `dvdnavigator`, `cdtrackplayer`,
+  `a2dp_player`, `mixer`, `mediafs_2wire`, `trackcopier`. `nv_trackplayer`, `nv_discplayer` and `nv_mixer` are modules
+  (`/dev/io-media/modules`), not graph types.
+- Input schemes in `io-media-nvidia`: `file:`, `cdda:`, `dxt:`, `mixer:`, `wms:`. No HTTP client.
 - Known extensions include `.264`, `.m2t`, `.trp`, `.mp4`, `.m4v`, `.3gp`, `.avi`, `.mpg`, `.vob`, `.wmv`: a raw H.264 elementary
   stream and MPEG-TS (`CNvTransportParser`) are both candidates for a live, non-seekable feed.
 - Control API is `iom_*` (statically linked into `sbin/mme-becker`): `iom_create_graph`, `iom_attach_input`,

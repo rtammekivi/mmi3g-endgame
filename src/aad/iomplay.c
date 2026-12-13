@@ -25,7 +25,7 @@ static void hexdump(const char *label, const void *p, int n)
 
 int main(int argc, char **argv)
 {
-	const char *type = "nv_trackplayer";
+	const char *type = "trackplayer";
 	const char *outputs[8];
 	int noutputs = 0;
 	char name[32];

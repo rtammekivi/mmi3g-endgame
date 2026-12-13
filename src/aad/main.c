@@ -61,6 +61,7 @@ static struct {
 	int light;
 
 	const char *graph_type;
+	const char *output;
 	const char *url;
 	int graph_fd;
 	int dump_fd;
@@ -246,6 +247,10 @@ static void start_graph(void)
 	logmsg("iom create %s: %d %s", g.graph_type, g.graph_fd, g.graph_fd < 0 ? strerror(errno) : "");
 	if (g.graph_fd < 0)
 		return;
+	if (g.output) {
+		rc = iom_attach_output(g.graph_fd, g.output);
+		logmsg("iom output %s: %d %s", g.output, rc, rc < 0 ? strerror(errno) : "");
+	}
 	rc = iom_attach_input(g.graph_fd, g.url, 1);
 	logmsg("iom attach %s: %d %s", g.url, rc, rc < 0 ? strerror(errno) : "");
 	rc = iom_play(g.graph_fd);
@@ -655,7 +660,8 @@ int main(int argc, char **argv)
 	int i, seconds = 0;
 	uint64_t start;
 
-	g.graph_type = "nv_trackplayer";
+	g.graph_type = "trackplayer";
+	g.output = "mixer:DSPOUT_PCI1_RIPPER";
 	g.url = "http://127.0.0.1:37002/aa.264";
 	g.gps_dev = "/dev/flexgps";
 	g.graph_fd = -1;
@@ -667,6 +673,10 @@ int main(int argc, char **argv)
 			g.graph_type = argv[++i];
 		else if (!strcmp(argv[i], "-T"))
 			g.graph_type = NULL;
+		else if (!strcmp(argv[i], "-o") && i + 1 < argc)
+			g.output = argv[++i];
+		else if (!strcmp(argv[i], "-O"))
+			g.output = NULL;
 		else if (!strcmp(argv[i], "-u") && i + 1 < argc)
 			g.url = argv[++i];
 		else if (!strcmp(argv[i], "-d") && i + 1 < argc)
