@@ -3980,6 +3980,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   through `l.m.field`. Member accesses of a struct at fp + 0 expand as `fp + n`; those of a local at fp + 4 expand
   as `(fp + 4) + n` and cse hands them the register that already holds `fp + 4`. The `.rtl` dump (`-da`) shows
   which form an access starts as (MMI3GApplication `0x9098b4c`, 21 functions).
+- **`tst r1,r2` on two `negc` truth values** (no `and; extu.b; tst`): the pair is a named `bool valid = a && b;`
+  tested in the next `if`; `a && b` inside the condition keeps the QImode `and` and its zero-extension. A flag
+  cleared in a loop as `tst r0,r0; subc r1,r1; not r1,r1; and r1,rF` is `if (!call()) flag = false;`, not `flag &=
+  call()` (MMI3GApplication `0x9063018`).
 - **One load stored to two places** (`mov.l @r12,r1; mov.l r1,@(0,r2); mov.l r1,@(4,r14)`) is a chained assignment
   `info.sink = m_state = sink;`; two statements reload the reference after the first store.
 - **A byte loaded into the result and zero-extended only at the return** (`mov.b @r2,r10` in the arm, `extu.b
