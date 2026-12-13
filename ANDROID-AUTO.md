@@ -61,7 +61,8 @@ that was current before (`FwHMI.getCurrentScreenID`), the navigation's.
 Control socket: `aad` connects to `127.0.0.1:37001` and sends `SESSION 1`/`SESSION 0` around a phone session and
 `SHOW`/`HIDE`; the HMI sends `SHOWN 1|0` when the screen connects or disconnects (`aad` sets the video focus from it),
 key lines `K P|R <code>`, `K T <code> <direction> <clicks>`, `K M <code> <direction>`, the car data lines in
-"Car data", and the audio management lines in "Audio". The HMI's socket has `TCP_NODELAY`, and `aad` answers every
+"Car data", the audio management lines in "Audio", and `MEDIA 1|0` while Android Auto holds or loses the speakers. During a
+session the HMI logs every key code it sees (`key <code> P|R [shown] [media]`) to `/tmp/aa-hmi.log`. The HMI's socket has `TCP_NODELAY`, and `aad` answers every
 key line with a space (the HMI trims it): on card 1121 neither was there and a key line written while the previous
 one was still unacknowledged waited for `aad`'s delayed ACK, about 200 ms (car log 2026-12-13: of 38 gaps between
 key lines under 400 ms, 25 were 172-212 ms and 9 under 10 ms), so every knob click after the first of a turn and
@@ -71,7 +72,8 @@ every key release came late and in pairs.
 |---|---|---|---|
 | NAV (5) | taken (`KeyEventDistributor` hook), stays | goes to the stock navigation, which becomes the active application and lights NAV; Android Auto (screen 37) is shown over it once the screen has changed (at most 1 s) | stock |
 | Knob turn and press (17), BACK (15), soft keys (9-12), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, HOME/PHONE/play/voice | stock | stock |
-| Prev/next (13/14) | taken (hook): prev/next | stock | stock |
+| Prev/next (13/14; the steering wheel's next/prev most likely arrive as these too) | taken (hook): prev/next | taken while Android Auto holds the speakers (`MEDIA 1` from `aad`), else stock | stock |
+| Push-to-talk on the wheel (18), SDS key (21) | taken: Android Auto's voice key (Assistant) | taken | stock |
 | TUN, MED, TEL, CAR, SET (1, 2, 4, 7, 8) | stock: the active application is the navigation, so the key switches application as it does from the map, and the new application's screen replaces Android Auto | stock | stock |
 | Volume knob (16) | stock | stock | stock |
 

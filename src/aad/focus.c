@@ -64,8 +64,15 @@ static int conn_of(int slot)
 	return f.conn[slot] < 0 ? f.navconn : f.conn[slot];
 }
 
+static int holds(int st)
+{
+	return st == S_STARTED || st == S_AUDIBLE;
+}
+
 static void set(int slot, int st)
 {
+	if (slot == FOCUS_MEDIA && holds(st) != holds(f.state[slot]) && f.hmi)
+		out("MEDIA %d\n", holds(st));
 	if (f.state[slot] != st && f.io.log)
 		f.io.log("focus %s conn %d: %s -> %s", slot_names[slot], conn_of(slot), state_names[f.state[slot]],
 			 state_names[st]);

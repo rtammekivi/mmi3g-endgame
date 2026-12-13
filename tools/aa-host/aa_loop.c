@@ -637,7 +637,7 @@ static int focus_test(void)
 	focus_am("AM ENT 12");
 	focus_am("AM STOP 12");
 	focus_am("AM START 29");
-	ok &= saw("AM F 29") && focus_state(FOCUS_MEDIA) == 2 && !saw("AM D 12");
+	ok &= saw("AM F 29") && focus_state(FOCUS_MEDIA) == 2 && !saw("AM D 12") && saw("MEDIA 1");
 	focus_am("AM FADED 29");
 	focus_active(FOCUS_MEDIA, 1);
 	focus_active(FOCUS_SPEECH, 1);
@@ -664,7 +664,7 @@ static int focus_test(void)
 	ok &= saw("AM X 112") && saw("AM X 113") && n_phone == 2 && focus_state(FOCUS_MEDIA) == 2;
 	n_hmi = 0;
 	focus_session(0);
-	ok &= saw("AM X 29") && saw("AM R 12") && focus_state(FOCUS_MEDIA) == 0;
+	ok &= saw("AM X 29") && saw("AM R 12") && saw("MEDIA 0") && focus_state(FOCUS_MEDIA) == 0;
 	n_hmi = 0;
 	focus_session(1);
 	focus_phone(1);

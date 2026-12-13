@@ -27,6 +27,8 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final int NAV = 5;
     static final int PREV = 13;
     static final int NEXT = 14;
+    static final int PTT = 18;
+    static final int SDS = 21;
     static final int BARGRAPH_METERS = 300;
     private static AndroidAutoLink instance;
     private static int lat;
@@ -41,6 +43,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private static int rpm = -1;
     private Socket client;
     private volatile boolean session;
+    private volatile boolean media;
     private int savedScreen = -1;
     private OutputStream log;
     private boolean amListening;
@@ -64,6 +67,11 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             return false;
         }
         boolean on = AndroidAutoLink.onScreen();
+        link.log("key " + n + (bl ? " P" : " R") + (on ? " shown" : "") + (link.media ? " media" : ""));
+        if (n == PTT || n == SDS) {
+            link.send("K " + (bl ? "P " : "R ") + n);
+            return true;
+        }
         if (n == NAV) {
             if (on) {
                 return true;
@@ -73,7 +81,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             }
             return false;
         }
-        if (on && (n == PREV || n == NEXT)) {
+        if ((on || link.media) && (n == PREV || n == NEXT)) {
             link.send("K " + (bl ? "P " : "R ") + n);
             return true;
         }
@@ -255,6 +263,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             this.client = null;
         }
         this.session = false;
+        this.media = false;
         this.hide();
         this.navEnd();
         this.amReleaseAll();
@@ -274,8 +283,13 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         this.log(string);
         if (string.equals("SESSION 1")) {
             this.session = true;
+        } else if (string.equals("MEDIA 1")) {
+            this.media = true;
+        } else if (string.equals("MEDIA 0")) {
+            this.media = false;
         } else if (string.equals("SESSION 0")) {
             this.session = false;
+            this.media = false;
             this.hide();
             this.navEnd();
         } else if (string.equals("SHOW")) {

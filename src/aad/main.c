@@ -845,6 +845,8 @@ static void hmi_key(char type, int code, int a, int b)
 		case 10: k = AA_KEY_PHONE; break;
 		case 11: k = AA_KEY_TOGGLE_PLAY; break;
 		case 12: k = AA_KEY_MIC; break;
+		case 18: k = AA_KEY_MIC; break;
+		case 21: k = AA_KEY_MIC; break;
 		case 13: k = AA_KEY_PREV; break;
 		case 14: k = AA_KEY_NEXT; break;
 		}
