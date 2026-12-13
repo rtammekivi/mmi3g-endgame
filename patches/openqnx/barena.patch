@@ -1,0 +1,167 @@
+--- a/barena.c
++++ b/barena.c
+@@ -24,7 +24,15 @@
+ #include <errno.h>
+ #include <unistd.h>
+ //Must use <> include for building libmalloc.so
++#define __band_arena __band_arena_64
++#define __BandArena __BandArena_64
++#define __return_barena __return_barena_64
++#define __get_barena __get_barena_64
+ #include <malloc-lib.h>
++#undef __band_arena
++#undef __BandArena
++#undef __return_barena
++#undef __get_barena
+ #include <limits.h>
+ #include <inttypes.h>
+ #include <sys/neutrino.h>
+@@ -32,10 +40,25 @@
+ #include <assert.h>
+ #include <sys/mman.h>
+ 
++typedef struct __band_arena {
++  struct __band_arena *a_next;
++  struct __band_arena *a_prev;
++  struct __band_arena *arena;
++  struct __band_arena *b_next;
++  struct __band_arena *ahead;
++  int nused;
++} __BandArena;
++
++void __return_barena(__BandArena *ba);
++__BandArena *__get_barena(void);
++
+ static __BandArena *__barena_head=NULL;
+ static __BandArena *__barena_dhead=NULL;
++static unsigned __barena_nelem=8;
++static __BandArena *__barena_cache=NULL;
++static unsigned __barena_ncache=0;
+ unsigned int __ba_elem_sz=PSIZ;
+-extern unsigned _amblksiz;
++int __ba_must_cache=0;
+ 
+ #define ENQ(__h, __ba) \
+ 	{ \
+@@ -65,44 +88,57 @@
+ 		} \
+ 	}
+ 
+-static __BandArena *__map_barena(unsigned basize, unsigned *rsize)
++__BandArena *__map_barena(void)
+ {
+-	void *addr;
+ 	__BandArena *ba;
+-	addr = morecore(basize, 0, rsize);
+-	if (addr == (void *)-1)
+-		return(NULL);
+-	ba = (__BandArena *)addr;
++
++	if (__barena_cache != NULL) {
++		ba = __barena_cache;
++		__barena_cache = ba->a_next;
++		__barena_ncache--;
++	}
++	else {
++		ba = NULL;
++	}
++	if (ba == NULL) {
++		ba = mmap(0, __ba_elem_sz * __barena_nelem, PROT_READ|PROT_WRITE, __malloc_mmap_flags, -1, 0);
++		if (ba == MAP_FAILED)
++			return(NULL);
++		_malloc_stats.m_coreallocs++;
++	}
+ 	memset(ba, 0, sizeof(__BandArena));
+-	_malloc_stats.m_small_freemem += *rsize;
+ 	return(ba);
+ }
+ 
+-static void __unmap_barena(__BandArena *ba, unsigned basize)
++void __unmap_barena(__BandArena *ba)
+ {
+-	void *addr;
+-	addr = (__BandArena *)ba;
+-	donecore(addr, basize);
+-	_malloc_stats.m_small_freemem -= basize;
+-	return;
++	if (!__ba_must_cache && __barena_ncache > 1) {
++		munmap(ba, __ba_elem_sz * __barena_nelem);
++		_malloc_stats.m_corefrees++;
++	}
++	else {
++		if (__barena_cache == NULL) {
++			__barena_cache = ba;
++			ba->a_next = NULL;
++		}
++		else {
++			ba->a_next = __barena_cache;
++			__barena_cache = ba;
++		}
++		__barena_ncache++;
++	}
+ }
+ 
+ __BandArena *__get_barena()
+ {
+-	unsigned rsize;
+-	__BandArena *atemp=NULL;
++	__BandArena *atemp;
+ 	__BandArena *btemp=NULL;
+-	if (__barena_head != NULL) {
+-		atemp = __barena_head;
+-	}
+-	else {
+-		atemp = __map_barena(_amblksiz, &rsize);
++	if ((atemp = __barena_head) == NULL) {
++		atemp = __map_barena();
+ 		if (atemp == NULL)
+ 			return(NULL);
+ 		ENQ(__barena_head, atemp);
+ 		atemp->nused = 0;
+-		atemp->ntotal = rsize/__ba_elem_sz; 
+-		atemp->arena_size = rsize;
+ 	}
+ 	if (atemp->ahead != NULL) {
+ 		btemp = atemp->ahead;
+@@ -112,13 +148,11 @@
+ 		btemp = (__BandArena *)((char *)atemp + (atemp->nused * __ba_elem_sz));
+ 	}
+ 	atemp->nused++;
+-	if (atemp->nused == atemp->ntotal) {
++	if (atemp->nused == __barena_nelem) {
+ 		DEQ(__barena_head, atemp);
+ 		ENQ(__barena_dhead, atemp);
+ 	}
+ 	btemp->arena = atemp;
+-	_malloc_stats.m_small_overhead += sizeof(__BandArena);
+-	_malloc_stats.m_small_freemem -= __ba_elem_sz;
+ 	return(btemp);
+ }
+ 
+@@ -126,23 +160,17 @@
+ {
+ 	__BandArena *atemp;
+ 	atemp = ba->arena;
+-	if (atemp->nused == atemp->ntotal) {
++	if (atemp->nused == __barena_nelem) {
+ 		DEQ(__barena_dhead, atemp);
+ 		ENQ(__barena_head, atemp);
+ 	}
+-	atemp->nused--;
+-	if (atemp->nused == 0) {
++	if (--atemp->nused == 0) {
+ 		DEQ(__barena_head, atemp);
+-		__unmap_barena(atemp, atemp->arena_size);
+-		_malloc_stats.m_small_overhead -= sizeof(__BandArena);
+-		_malloc_stats.m_small_freemem += __ba_elem_sz;
++		__unmap_barena(atemp);
+ 		return;
+ 	}
+ 	ba->b_next = atemp->ahead;
+ 	atemp->ahead = ba;
+-	_malloc_stats.m_small_overhead -= sizeof(__BandArena);
+-	_malloc_stats.m_small_freemem += __ba_elem_sz;
+-	return;
+ }
+ 
+ __SRCVERSION("barena.c $Rev: 159801 $");

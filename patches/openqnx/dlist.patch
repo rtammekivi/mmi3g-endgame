@@ -1,0 +1,757 @@
+--- a/dlist.c
++++ b/dlist.c
+@@ -26,7 +26,19 @@
+ #include <errno.h>
+ #include <unistd.h>
+ //Must use <> include for building libmalloc.so
++#define Band Band_64
++#define Block Block_64
++#define _band_get _band_get_64
++#define _band_get_aligned _band_get_aligned_64
++#define _band_rlse _band_rlse_64
++#define morecore morecore_64
+ #include <malloc-lib.h>
++#undef Band
++#undef Block
++#undef _band_get
++#undef _band_get_aligned
++#undef _band_rlse
++#undef morecore
+ #include <limits.h>
+ #include <inttypes.h>
+ #include <sys/neutrino.h>
+@@ -34,76 +46,153 @@
+ #include <sys/mman.h>
+ #include <ctype.h>
+ 
++typedef struct Band	Band;
++
++struct Band {
++	short	nbpe;	/* element size */
++	short	nalloc;	/* elements per block */
++};
++
++extern Band          *__Bands[];
++extern unsigned       __nband;
++extern int __ba_must_cache;
++
++extern char  * morecore(unsigned nbytes);
++
+ #define NALLOC()	__ROUND(_amblksiz, PSIZ)
+ #define UNITSIZE(n)	(__ROUND(((n) + D_OVERHEAD()),_MALLOC_ALIGN))
+ /* TODO: See if we have a tighter bound */
+ #define ALIGNUNITSIZE(align,n)	(__ROUND((n),align)+__ROUND(D_OVERHEAD(),align))
++#define MAX_BAND_SIZE()	(__Bands[__nband-1]->nbpe)
+ 
+ /*
+  * Various global lists.  One for Arenas, two for Flinks.
+  */
+-#ifndef MALLOC_DEBUG
+ Arena      __arenas = { &__arenas, &__arenas, 0, { DTSZ(1) } };
+-#else
+-Arena      __arenas = { &__arenas, &__arenas, 0, {0, 0}, { DTSZ(1)} };
+-#endif
++
++Arena *__ac_head = NULL;
++Arena *__ac_tail = NULL;
++int __ac_max_num = 8;
++int __ac_curr_num = 0;
++int __ac_max_sz = 0;
++int __ac_curr_sz = 0;
+ 
+ int __mallocsizes_inited=0;
+ unsigned __malloc_mmap_flags=MAP_ANON|MAP_PRIVATE;
+-unsigned __must_prealloc=0;
+-unsigned __pre_allocsz=0;
+-void __core_prealloc_cache(unsigned size);
+-extern unsigned __core_cache_max_num;
+-extern unsigned __core_cache_max_sz;
+-void __core_cache_adjust(void);
+-Band **__pBands=__static_Bands;
+-unsigned *__pnband=&__static_nband;
+-extern Band *__dynamic_Bands[];
+-extern unsigned __dynamic_nband;
+ 
+ static void delmem(Flink *this)
+ {
+ 	Arena	*ac;
+ 
+ 	ac = (Arena *)this -1; 
++	_malloc_stats.m_heapsize -= ac->a_size;
+ 	_malloc_stats.m_overhead -= TOTAL_ARENA_OVERHEAD();
+ 
+ 	donecore((Arena *)((char *)ac-MA_PADDING), ac->a_size);
+-	assert(_malloc_stats.m_overhead + _malloc_stats.m_freemem + _malloc_stats.m_allocmem + _malloc_stats.m_small_overhead + _malloc_stats.m_small_allocmem + _malloc_stats.m_small_freemem == _malloc_stats.m_heapsize);
++}
++
++static void __ac_enqueue(Arena *ac)
++{
++	ac->a_prev = NULL;
++	if (__ac_head != NULL) {
++		__ac_head->a_prev = ac;
++		ac->a_next = __ac_head;
++		__ac_head = ac;
++		if (__ac_tail == NULL)
++			__ac_tail = ac;
++	}
++	else {
++		__ac_head = ac;
++		ac->a_next = NULL;
++		__ac_tail = ac;
++	}
++	__ac_curr_sz += ac->a_size;
++	__ac_curr_num++;
++}
+ 
++static void __ac_dequeue(Arena *ac)
++{
++	if (ac == NULL)
++		return;
++	if (ac == __ac_head) {
++		if (ac == __ac_tail) {
++			__ac_tail = __ac_head = NULL;
++		}
++		else {
++			__ac_head = ac->a_next;
++			ac->a_next->a_prev = ac->a_prev;
++		}
++	}
++	else if (ac == __ac_tail) {
++		__ac_tail = ac->a_prev;
++		ac->a_prev->a_next = NULL;
++	}
++	else {
++		ac->a_prev->a_next = ac->a_next;
++		ac->a_next->a_prev = ac->a_prev;
++	}
++	__ac_curr_sz -= ac->a_size;
++	__ac_curr_num--;
+ }
+ 
+-#define FLIST_DEQUEUE(f)	{	\
+-	Flink *fp = (f)->f_prev; \
+-	Flink *fn = (f)->f_next; \
+-	fp->f_next = fn; \
+-	fn->f_prev = fp; \
++static Arena *__ac_dequeue_tail(void)
++{
++	Arena *ac = NULL;
++
++	if (__ac_tail != NULL) {
++		ac = __ac_tail;
++		__ac_tail = ac->a_prev;
++		if (__ac_tail != NULL)
++			__ac_tail->a_next = NULL;
++		else
++			__ac_head = NULL;
++	}
++	if (ac != NULL) {
++		__ac_curr_sz -= ac->a_size;
++		__ac_curr_num--;
++	}
++	return ac;
+ }
+ 
+-/*
+- * Queue f onto list "l"
+- */
+-#define QUEUE_LIFO
+-#ifdef QUEUE_LIFO
+-#define FLIST_QUEUE(f, l)	{	\
+-	Flink *fn = (l)->f_next; \
+-	(f)->f_prev = (l); \
+-	(f)->f_next = fn; \
+-	fn->f_prev = (f); \
+-	(l)->f_next = (f); \
+-}
+-#else
+-#define FLIST_QUEUE(f, l)	{	\
+-	Flink *tail = (l)->f_prev; \
+-	(f)->f_prev = tail; \
+-	(f)->f_next = (l); \
+-	tail->f_next = (f); \
+-	(l)->f_prev = (f); \
+-	if (tail == (l)) { \
+-		(l)->f_next = (f); \
+-	} \
++static Arena *__ac_find(int size, unsigned *rsize)
++{
++	Arena *ac;
++
++	for (ac = __ac_head; ac != NULL; ac = ac->a_next) {
++		if (ac->a_size >= size) {
++			__ac_dequeue(ac);
++			*rsize = ac->a_size;
++			return ac;
++		}
++	}
++	return NULL;
++}
++
++static void __ac_adjust(void)
++{
++	if (__ac_max_num < 0 && __ac_max_sz < 0)
++		return;
++	while (__ac_curr_num > __ac_max_num || __ac_curr_sz > __ac_max_sz) {
++		delmem((Flink *)(__ac_dequeue_tail() + 1));
++	}
++}
++
++static int __ac_cache(Arena *ac, unsigned size)
++{
++	if ((__ac_max_num == 0 && __ac_max_sz == 0)
++		|| (__ac_max_num > 0 && __ac_curr_num >= __ac_max_num)
++		|| (__ac_max_sz > 0 && __ac_curr_sz + size >= __ac_max_sz))
++		return 0;
++	{
++		Arena *ap = ac->a_prev;
++		Arena *an = ac->a_next;
++
++		ap->a_next = an;
++		an->a_prev = ap;
++	}
++	__ac_enqueue(ac);
++	return 1;
+ }
+-#endif
+ 
+ int _malloc_check_fd = 2;
+ void (*_malloc_abort)(enum mcheck_status) = 0;
+@@ -138,14 +227,6 @@
+ 
+ fq_fptr_t __flist_queue_funcptr=__flist_queue_fifo;
+ 
+-#ifndef NDEBUG
+-# define VERIFY_ARENA(ptr) _check_arena(ptr,1) 
+-# define VERIFY_LIST() _check_list(1)
+-#else
+-# define VERIFY_ARENA(ptr) ((_malloc_check_on) ? _check_arena(ptr,0) : 0)
+-# define VERIFY_LIST() if (_malloc_check_on) _check_list(0)
+-#endif
+-
+ int
+ _check_arena (void *ptr, int force)
+ {
+@@ -207,116 +288,6 @@
+ 	return 0;
+ }
+ 
+-static int parse_str(char *str, Band ***bc_conf, unsigned *bc_num)
+-{
+-	int num_found = 0;
+-	char *ind;	
+-	int i,j,value;
+-	int is_bad=0;
+-	unsigned size=0;
+-	void *addr=NULL;
+-	static Band *lband;
+-	unsigned psize;
+-	unsigned asize;
+-	if (str == NULL)
+-		return(-1);
+-	*bc_conf = NULL;
+-	ind = str;
+-	num_found = atoi(ind);
+-	if (num_found < 0)
+-		return(-1);
+-	// string format is 
+-	// N:s1,n1,p1:s2,n2,p2:s3,n3,p3: ... :sN,nN,pN
+-	// no spaces are acceptable.. only valid chars are 
+-	// digits, ':' and ','. Position is important
+-	// parsing is simple and strict
+-	// sizes are assumed to be provided in ascending order
+-	// further validation is done by the allocator
+-	// if this function doesnt like the string, it ignores 
+-	// it completely.
+-	// s = size, n = number , p = prealloc number
+-	// all must be specified.. a number of zero is acceptable for
+-	// prealloc
+-	while (isdigit(*ind)) ind++; // skip forward all the digits
+-	if (*ind != ':') { 
+-		return(-1);
+-	}
+-	psize = (num_found * sizeof(Band *));
+-	asize = (num_found * sizeof(Band));
+-	size = psize + asize;
+-	size = __ROUND(size, PSIZ);
+-	addr = getmem(size);
+-	if (addr == (void *)-1)
+-		return(-1);
+-	lband = (Band *)addr;
+-	*bc_conf = (Band **)((char *)addr + asize);
+-	_malloc_stats.m_heapsize += size;
+-	for (i=0; i < num_found; i++) {
+-		if (is_bad)	
+-			break;
+-		ind++;
+-		(lband)[i].nbpe = atoi(ind);	
+-		for (j=0; j < i; j++) {
+-			if ((lband)[i].nbpe < (lband)[j].nbpe) {
+-				is_bad=1;
+-				break;
+-			}
+-		}
+-		while (isdigit(*ind)) ind++; // skip forward all the digits
+-		if (*ind != ',') { // must be a comma now
+-			is_bad=1;
+-			break;
+-		}
+-		ind++;
+-		if (!isdigit(*ind)) { // must be followed by a number
+-			is_bad=1;
+-			break;
+-		}
+-		(lband)[i].nalloc = atoi(ind);	
+-		if ((lband)[i].nalloc < 0) {
+-			is_bad=1;
+-			break;
+-		}
+-		while (isdigit(*ind)) ind++; // skip forward all the digits
+-		if (*ind != ',') { // must be a comma now
+-			is_bad=1;
+-			break;
+-		}
+-		ind++;
+-		if (!isdigit(*ind)) { // must be followed by a number
+-			is_bad=1;
+-			break;
+-		}
+-		value = atoi(ind);	
+-		if (value < 0) {
+-			is_bad=1;
+-			break;
+-		}
+-		(lband)[i].slurp = (unsigned)value;	
+-		while (isdigit(*ind)) ind++; // skip forward all the digits
+-		if (i < (num_found-1)) { // must be a colon now
+-			if (*ind != ':') {
+-				is_bad=1;
+-				break;
+-			}
+-		}
+-	}
+-	if (!is_bad) {
+-		*bc_num = num_found;
+-		for (i=0; i < num_found; i++)
+-			(*bc_conf)[i] = &(lband[i]);
+-	}
+-	else {
+-		*bc_num = 0;
+-		if (addr != NULL)
+-			putmem(addr, size);
+-		*bc_conf = NULL;
+-		_malloc_stats.m_heapsize -= size;
+-		return(-1);
+-	}
+-	return(0);
+-}
+-
+ void
+ _check_list (int force)
+ {
+@@ -403,11 +374,6 @@
+ static void get_environ_vars()
+ {
+   char *p;
+-  /* if the user does not malloc-ed memory returned from an mmap
+-     call initialised to zero, they can set this environment variable
+-     to a non-zero value. Upon unmap memory is zero-ed by default by the 
+-     kernel anyway. To change this behaviour, one can set the procnto flag
+-     -m~i */
+ 
+   p = getenv("MALLOC_MMAP_NOZERO");
+   if (p) {
+@@ -428,57 +394,14 @@
+       _amblksiz = __ROUND(sz, (unsigned)pagesize);
+     }
+   }
+-  p = getenv("MALLOC_MEMORY_BANDCONFIG");
+-	if (p) {
+-		// bands are configured in a special way
+-		// we will need to re-assign the band structure
+-		// and change the default number of bands.
+-		if (__dynamic_nband) {
+-			__pBands = __dynamic_Bands;
+-			__pnband = &__dynamic_nband;
+-		}
+-		else {
+-			__pBands = __static_Bands;
+-			__pnband = &__static_nband;
+-		}
+-	}
+-	else {
+-		 // no static config
+-		 // fall back to the default
+-		__pBands = __static_Bands;
+-		__pnband = &__static_nband;
+-	}
+-	p = getenv("MALLOC_BAND_CONFIG_STR");
+-	if (p) {
+-		int status;
+-		static Band **__local_bands;
+-		static unsigned __local_nband;
+-		status = parse_str(p, &__local_bands, &__local_nband);
+-		if (status == 0) { // success
+-			__pBands = __local_bands;
+-			__pnband = &__local_nband;
+-		}
+-	}
+-  p = getenv("MALLOC_MEMORY_PREALLOCATE");
+-  if (p) {
+-    int sz = atoi(p);
+-		if (sz >= 0) {
+-			__pre_allocsz = __ROUND(sz, _amblksiz);
+-			__must_prealloc=1;
+-		}
+-		else {
+-			__pre_allocsz = 0;
+-			__must_prealloc=0;
+-		}
+-  }
+   p = getenv("MALLOC_MEMORY_HOLD");
+   if (p) {
+     int sz = atoi(p);
+     if (sz > 0) {
+-			// explicitly set the hold for both types of holding to -1
+-      __core_cache_max_num = (unsigned)-1;
+-      __core_cache_max_sz = (unsigned)-1;
+-		}
++      __ac_max_num = -1;
++      __ac_max_sz = -1;
++      __ba_must_cache = 1;
++    }
+   }
+   p = getenv("MALLOC_FREE_LIFO");
+   if (p) {
+@@ -488,14 +411,14 @@
+ 	if (p) {
+ 		int newval = atoi(p);
+ 		if (newval > 0) {
+-			__core_cache_max_sz = newval;
++			__ac_max_sz = newval;
+ 		}
+ 	}
+ 	p = getenv("MALLOC_ARENA_CACHE_MAXBLK");
+ 	if (p) {
+ 		int newval = atoi(p);
+ 		if (newval >= 0) {
+-			__core_cache_max_num = newval;
++			__ac_max_num = newval;
+ 		}
+ 	}
+   return;
+@@ -503,16 +426,10 @@
+ 
+ void __malloc_sizes_init()
+ {
+-	if (__mallocsizes_inited)
+-		return;
+-  __mallocsizes_inited=1;
+ 	get_environ_vars(); // initialise environment
+-	// allocate cache if necessary
+-	if (__must_prealloc) {
+-		__core_prealloc_cache(__pre_allocsz);
+-	}
+ 	// initialise band values
+   __init_bands_new();
++  __mallocsizes_inited=1;
+ 	_min_free_list_size = UNITSIZE(MAX_BAND_SIZE() + 1);
+ 	__init_flist_bins(MAX_BAND_SIZE()); // initialise free list bins
+ 	return;
+@@ -531,16 +448,7 @@
+ 	ssize_t *ph;		// pointer to pseudo-header at end of arena
+ 	ssize_t	nbytes;		// allocated arena size
+ 	ssize_t	size;		// temp
+-	unsigned rsize = 0;
+ 
+-	/*
+-	 * Compute the minimum free-list block size.  This is the smallest
+-	 * block that should be put on the free list
+-	 * The value is the smallest size that can actually be requested
+-	 * of the list allocator [assuming malloc is playing fair].
+-	 * We can put it off the calculation until here because nothing's
+-	 * ever put on the free list until we've allocated some memory.
+-	 */
+ 	if (0 == __mallocsizes_inited) {
+ 		__malloc_sizes_init();
+ 	}
+@@ -554,13 +462,8 @@
+ 		nbytes = __ROUND(nbytes, (unsigned)size);
+ 	else
+ 		nbytes = __ROUND(nbytes, PSIZ);
+-	if (nbytes < 0) {
+-		errno = ENOMEM;
++	if ((cp = morecore(nbytes)) == (void *)-1)
+ 		return NULL;
+-	}
+-	if ((cp = morecore(nbytes, 0, &rsize)) == (void *)-1)
+-		return NULL;
+-	nbytes = rsize;
+ 
+ 	/*
+ 	 * Set this arena's tailing header.  It appears to be a zero-length,
+@@ -573,10 +476,6 @@
+ 	 * Link into unordered arena list.
+ 	 */
+ 	ac = (Arena *)((char *)cp + MA_PADDING);
+-#ifdef MALLOC_DEBUG
+-	ac->a_malloc_chain.head = NULL;
+-	ac->a_malloc_chain.tail = NULL;
+-#endif
+ 	ac->a_size = nbytes;
+ 	DT_SET(&ac->a_dtail, 1); // zero-length and busy
+ 
+@@ -587,53 +486,44 @@
+ 
+ 	dp = (Dhead *)(ac + 1);
+ 	dp->d_size = nbytes - TOTAL_ARENA_OVERHEAD();
+-#ifdef MALLOC_DEBUG
+-	dp->arena = ac;
+-#endif
+ 
++	_malloc_stats.m_heapsize += nbytes;
+ 	_malloc_stats.m_overhead += TOTAL_ARENA_OVERHEAD();
+ 
+ 	return dp;
+ }
+ 
+-static void delmem_precache(Flink *this)
++static Dhead *
++getmem_cached (ssize_t nb, int alignpage)
+ {
+ 	Arena	*ac;
+-	Arena	*ap, *an;
++	Dhead	*dp;
++	unsigned rsize;
+ 
+-	ac = (Arena *)this -1; 
+-#ifndef NDEBUG
+-	assert(DH_LEN(this) == ac->a_size - TOTAL_ARENA_OVERHEAD());
+-	for (ap = __arenas.a_next; ap != &__arenas; ap = ap->a_next) {
+-		if (ap == ac) {
+-			ap = NULL;
+-			break;
+-		}
++	if ((ac = __ac_find(nb + TOTAL_ARENA_OVERHEAD(), &rsize)) == NULL) {
++		dp = addmem(nb, alignpage);
+ 	}
+-	assert(!ap);
+-#endif
++	else {
++	ac->a_size = rsize;
++	DT_SET(&ac->a_dtail, 1); // zero-length and busy
+ 
+-#ifndef NDEBUG
+-	if (1 == _malloc_check_on) {
+-		int i = 0;
+-		Flink *	cur;
+-		Flink * end = NULL;
+-		Flink *fp_list;
+-		Flink *curflistptr;
+-		int j;
+-		curflistptr = __malloc_getflistptr();
+-		for (j=0; j < __flist_nbins ; j++) {
+-			fp_list = &(curflistptr[j]);
+-			for (cur = fp_list->f_next; cur != fp_list; cur = cur->f_next) {
+-				if (i++ > 10000)
+-					panic("delmem");
+-				end = (Flink *)((char *)ac + ac->a_size);
+-				assert(cur < (Flink *)ac || cur >= end);
+-			}
+-		}
++	ac->a_next = &__arenas;
++	ac->a_prev = __arenas.a_prev;
++	__arenas.a_prev = ac;
++	ac->a_prev->a_next = ac;
++
++	_malloc_stats.m_freemem -= ((Dhead *)(ac + 1))->d_size;
++	dp = (Dhead *)(ac + 1);
+ 	}
+-#endif
++	return dp;
++}
++
++static void delmem_precache(Flink *this)
++{
++	Arena	*ac;
++	Arena	*ap, *an;
+ 
++	ac = (Arena *)this -1; 
+ 	ap = ac->a_prev;
+ 	an = ac->a_next;
+ 
+@@ -644,11 +534,13 @@
+ 
+ static void cache_delmem(Flink *this)
+ {
+-	//Arena	*ac;
+-	//ac = (Arena *)this-1; 
++	Arena	*ac = (Arena *)this - 1;
++
+ 	delmem_precache(this);
+-	_malloc_stats.m_freemem -= this->f_size;
+-	delmem(this);
++	if (__ac_cache(ac, this->f_size) != 1) {
++		_malloc_stats.m_freemem -= this->f_size;
++		delmem(this);
++	}
+ }
+ 
+ /* New way!
+@@ -680,7 +572,8 @@
+ 		return NULL;
+ 	}
+ 
+-	if ((n_bytes >= __flist_abins[__flist_nbins-1].size))
++	if ((n_bytes >= __flist_abins[__flist_nbins-1].size)
++		&& __ac_max_num == 0 && __ac_max_sz == 0)
+ 		split=0;
+ 	/* findFit will remove it from the list */
+ 	if (split)
+@@ -691,9 +584,9 @@
+ 		if (alignment < _amblksiz) {
+ 			amt = ALIGNUNITSIZE(alignment,n_bytes);
+ 				if (split)
+-					dlink = addmem(amt, 0);
++					dlink = getmem_cached(amt, 0);
+ 				else
+-					dlink = addmem(amt, 1);
++					dlink = getmem_cached(amt, 1);
+ 			if (dlink == NULL) {
+ 				return NULL;
+ 			}
+@@ -701,9 +594,9 @@
+ 			/* Do an aligned mmap? Too tricky with Arena & morecore */
+ 			amt = ALIGNUNITSIZE(alignment,n_bytes);
+ 			if (split)
+-				dlink = addmem(amt, 0);
++				dlink = getmem_cached(amt, 0);
+ 			else
+-				dlink = addmem(amt, 1);
++				dlink = getmem_cached(amt, 1);
+ 			if (dlink == NULL) {
+ 				return NULL;
+ 			}
+@@ -751,7 +644,7 @@
+ 	}
+ 	/* We always come through here just to make sure we carve out
+ 	   enough in case the fit is too loose */
+-	if ((dlink != NULL) && (split || (alignment != _MALLOC_ALIGN))) {   /* got one */
++	if ((dlink != NULL) && split) {   /* got one */
+ 		ssize_t over;
+ 		void *vptr;
+ 		ulong_t caddr;
+@@ -846,7 +739,6 @@
+ 	return _list_memalign(_MALLOC_ALIGN, n_bytes);
+ }
+ 
+-
+ void
+ _list_release(Dhead *dh)
+ {
+@@ -923,7 +815,6 @@
+ 			__flist_dequeue_bin(this, orig_nsize, -1);
+ 			//
+ 			cache_delmem(this);
+-			_malloc_stats.m_blocks--;
+ 			return; // done
+ 		}
+ 		else {
+@@ -968,7 +859,6 @@
+ 
+ 	if ((DT_ISARENA(dt)) && (DH_ISARENA(neighbour))) {
+ 		cache_delmem(this);
+-		_malloc_stats.m_blocks--;
+ 		return;
+ 	}
+ 	__FLIST_FIND_NBIN(this->f_size, newbin);
+@@ -1095,7 +985,6 @@
+ {
+ 	int newval;
+ 	int oldval;
+-	int oldsz;
+ 	switch (cmd) {
+ 	case MALLOC_VERIFY:
+ 		_check_list(1);
+@@ -1106,7 +995,7 @@
+ 	case MALLOC_STATS:
+ 	{
+ 		struct malloc_stats *ms = (struct malloc_stats *)arg2;
+-		memcpy(ms, &_malloc_stats, sizeof(struct malloc_stats));
++		*ms = _malloc_stats;
+ 		break;
+ 	}
+ 	case MALLOC_FREE_CHECK:
+@@ -1137,13 +1026,14 @@
+ 	case MALLOC_MEMORY_HOLD:
+ 		newval = (int)arg2;
+ 		if (newval > 0) {
+-			// explicitly set both types of max-es to -1
+-			__core_cache_max_num = (unsigned)-1;
+-			__core_cache_max_sz = (unsigned)-1;
++			__ac_max_num = -1;
++			__ac_max_sz = -1;
++			__ba_must_cache = 1;
+ 		}
+ 		else {
+-			__core_cache_max_num = 0;
+-			__core_cache_max_sz = 0;
++			__ac_max_num = 0;
++			__ac_max_sz = 0;
++			__ba_must_cache = 0;
+ 		}
+ 		break;
+ 	case MALLOC_ARENA_CACHE_MAXSZ:
+@@ -1152,10 +1042,10 @@
+ 			errno = EINVAL;
+ 			return -1;
+ 		}
+-		oldval = __core_cache_max_sz;
++		oldval = __ac_max_sz;
+ 		if (newval != oldval) {
+-			__core_cache_max_sz = newval;
+-			//__core_cache_adjust();
++			__ac_max_sz = newval;
++			__ac_adjust();
+ 		}
+ 		return(oldval);
+ 	case MALLOC_ARENA_CACHE_MAXBLK:
+@@ -1164,30 +1054,18 @@
+ 			errno = EINVAL;
+ 			return -1;
+ 		}
+-		oldval = __core_cache_max_num;
++		oldval = __ac_max_num;
+ 		if (newval != oldval) {
+-			__core_cache_max_num = newval;
+-			//__core_cache_adjust();
++			__ac_max_num = newval;
++			__ac_adjust();
+ 		}
+ 		return(oldval);
+ 	case MALLOC_ARENA_CACHE_FREE_NOW:
+-		newval = (int) arg2;
+-		if (newval < 0) {
+-			errno = EINVAL;
+-			return -1;
+-		}
+-		if (newval) {
+-			oldval = __core_cache_max_num;
+-			oldsz = __core_cache_max_sz;
+-			__core_cache_max_num = 0;
+-			__core_cache_max_sz = 0;
+-			__core_cache_adjust();
+-			__core_cache_max_num = oldval;
+-			__core_cache_max_sz = oldsz;
+-		}
+-		else {
+-			__core_cache_adjust();
+-		}
++		oldval = __ac_max_num;
++		__ac_max_num = 0;
++		__ac_max_sz = 0;
++		__ac_adjust();
++		__ac_max_num = oldval;
+ 		break;
+ 	default:
+ 		errno = EINVAL;

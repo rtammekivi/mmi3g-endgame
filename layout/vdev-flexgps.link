@@ -234,3 +234,8 @@ export _Tolotab 0808e26c object 0
 export _resmgr_handler 080699e0 function 0
 export _confstr_list 08092e08 object 4
 export _connect_ctrl 08079dc0 function 0
+export _connect_malloc 08092df4 object 1
+export __Bands 0808e1fc object 32
+export __nband 0808e21c object 4
+export _malloc_fill_area 08092d44 object 4
+export _amblksiz 0808df68 object 4
