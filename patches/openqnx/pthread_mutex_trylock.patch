@@ -1,0 +1,47 @@
+--- a/pthread_mutex_trylock.c
++++ b/pthread_mutex_trylock.c
+@@ -25,35 +25,35 @@
+ 
+ int
+ (pthread_mutex_trylock)(pthread_mutex_t *mutex) {
+-	unsigned		owner, id = LIBC_TLS()->__owner;
++	unsigned		owner, id = LIBC_TLS()->owner;
+ 	int				ret;
+ 
+ 	// Is it unlocked?
+-	if((owner = __mutex_smp_cmpxchg(&mutex->__owner, 0, id)) == 0) {
+-		++mutex->__count;
++	if((owner = _mutex_smp_cmpxchg(&mutex->owner, 0, id)) == 0) {
++		++mutex->count;
+ 		return EOK;
+ 	}
+ 
+ 	// Is it recursive and locked by me?
+-	if((mutex->__count & _NTO_SYNC_NONRECURSIVE) == 0) {
++	if((mutex->count & _NTO_SYNC_NONRECURSIVE) == 0) {
+ 		if((owner & ~_NTO_SYNC_WAITING) == id) {
+-			++mutex->__count;
++			++mutex->count;
+ 			return EOK;
+ 		}
+ 	}
+ 
+ 	// Static intialized. Do an immediate tineout so no threads block.
+ 	if(owner == _NTO_SYNC_INITIALIZER) {
+-		(void)TimerTimeout_r(CLOCK_REALTIME, _NTO_TIMEOUT_MUTEX, NULL, NULL, NULL);
++		(void)TimerTimeout_r(CLOCK_REALTIME, 0, NULL, NULL, NULL);
+ 		if((ret = SyncMutexLock_r((sync_t *)mutex)) != EOK) {
+-			return ((ret == ETIMEDOUT) ? EBUSY : ret);
++			return ret;
+ 		}
+ 
+-		++mutex->__count;
++		++mutex->count;
+ 		return EOK;
+ 	}
+ 
+-	if(mutex->__owner == _NTO_SYNC_DESTROYED) {
++	if(mutex->owner == _NTO_SYNC_DESTROYED) {
+ 		return EINVAL;
+ 	}
+ 

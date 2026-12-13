@@ -269,20 +269,29 @@
 08070340 $OPENQNX/trunk/lib/c/1/sigaction.c -libc
 08070380 $OPENQNX/trunk/lib/c/1/sigaddset.c -libc -patch=sigaddset
 080703e0 $OPENQNX/trunk/lib/c/1/sigdelset.c -libc -patch=sigdelset
+08070440 $OPENQNX/trunk/lib/c/1/sigempset.c -libc -patch=sigempset
 08070460 $OPENQNX/trunk/lib/c/1/sigfillset.c -libc -patch=sigfillset
 08070540 $OPENQNX/trunk/lib/c/1/sysconf.c .rodata=0808b38c -libc -patch=sysconf
 08070640 $OPENQNX/trunk/lib/c/1/tcsendbreak.c -libc
 080706c0 $OPENQNX/trunk/lib/c/1a/basename.c .rodata=0808b51c -libc
 08070720 $OPENQNX/trunk/lib/c/1b/sched_yield.c -libc
+08070740 $OPENQNX/trunk/lib/c/1c/sh/__my_thread_exit.s -libc
 08070760 $OPENQNX/trunk/lib/c/1c/pthread_cond_broadcast.c -libc
 08070780 $OPENQNX/trunk/lib/c/1c/pthread_cond_destroy.c -libc
+080707a0 $OPENQNX/trunk/lib/c/1c/pthread_cond_init.c -libc -patch=pthread_cond_init
 080707e0 $OPENQNX/trunk/lib/c/1c/pthread_cond_signal.c -libc
+08070800 $OPENQNX/trunk/lib/c/1c/pthread_cond_timedwait.c -libc -patch=pthread_cond_timedwait
 080708a0 $OPENQNX/trunk/lib/c/1c/pthread_cond_wait.c -libc -patch=pthread_cond_wait
 080708e0 $OPENQNX/trunk/lib/c/1c/pthread_condattr_destroy.c -libc
+08070900 $OPENQNX/trunk/lib/c/1c/pthread_condattr_init.c -libc -patch=pthread_condattr_init
+08070920 $OPENQNX/trunk/lib/c/1c/pthread_detach.c -libc
 08070940 $OPENQNX/trunk/lib/c/1c/pthread_equal.c -libc
+08070960 $OPENQNX/trunk/lib/c/1c/pthread_exit.c -libc -D_HAS_POSIX_C_LIB=1 -patch=pthread_exit
 08070a40 $OPENQNX/trunk/lib/c/1c/pthread_mutex_destroy.c -libc
 08070a60 $OPENQNX/trunk/lib/c/1c/pthread_mutex_init.c -libc
+08070aa0 $OPENQNX/trunk/lib/c/1c/pthread_mutex_trylock.c -libc -patch=pthread_mutex_trylock
 08070b40 $OPENQNX/trunk/lib/c/1c/pthread_sigmask.c -libc
+08070b80 $OPENQNX/trunk/lib/c/1j/pthread_condattr_setclock.c -libc -patch=pthread_condattr_setclock
 08071540 $OPENQNX/trunk/lib/c/alloc/compat.c -libc
 08072840 $OPENQNX/trunk/lib/c/support/__main.c -libc
 08072a00 $OPENQNX/trunk/lib/c/alloc/flist.c .data=0808dfd8 -libc -patch=flist

@@ -1,0 +1,11 @@
+--- a/sigempset.c
++++ b/sigempset.c
+@@ -23,7 +23,7 @@
+ 
+ int sigemptyset(sigset_t *set)
+ {
+-	return (set->__bits[0] = set->__bits[1] = 0);
++	return (set->bits[0] = set->bits[1] = 0);
+ }
+ 
+ 

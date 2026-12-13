@@ -1,0 +1,49 @@
+--- a/pthread_exit.c
++++ b/pthread_exit.c
+@@ -36,12 +36,11 @@
+ 	volatile struct _thread_local_storage	*tls = LIBC_TLS();
+ 
+ 	// Disable pthread_cancel and set cancel type to deferred
+-	atomic_set(&tls->__flags, PTHREAD_CANCEL_DISABLE);
+-	atomic_clr(&tls->__flags, PTHREAD_CANCEL_ASYNCHRONOUS); /* make defered */
++	tls->flags |= PTHREAD_CANCEL_DISABLE;
+ 
+ 	// call the cleanup handlers
+-	while((handler = tls->__cleanup)) {
+-		tls->__cleanup = handler->__next;
++	while((handler = tls->cleanup)) {
++		tls->cleanup = handler->__next;
+ 		handler->__routine(handler->__save);
+ 	}
+ 
+@@ -51,17 +50,17 @@
+ 		int										num;
+ 
+ 		again = 0;
+-		num = min(tls->__numkeys, _key_count);
++		num = min(tls->numkeys, _key_count);
+ 		for(i = 0; i < num; i++) {
+ 			void									*data;
+ 			void									(*destructor)(void *);
+ 
+-			if((destructor = _key_destructor[i]) && (destructor != _KEY_NONE) && (data = tls->__keydata[i])) {
++			if((destructor = _key_destructor[i]) && (destructor != _KEY_NONE) && (data = tls->keydata[i])) {
+ 				// Setting the data to NULL was the intention of the POSIX
+ 				// committe, but did not make it into the POSIX spec. Doing
+ 				// this still keeps our implementation POSIX complient, but
+ 				// allow non-POSIX complient applications to be more efficient.
+-				tls->__keydata[i] = 0;
++				tls->keydata[i] = 0;
+ 
+ 				destructor(data);
+ 				again = 1;
+@@ -76,9 +75,6 @@
+ 	_Unlocksysmtx();
+ 
+ 	(void)ThreadDestroy_r(0, -1, value_ptr);
+-#ifdef __GNUC__
+-	for( ;; ) ; /* Get gcc to shut up about a noreturn function returning */
+-#endif
+ }
+ 
+ __SRCVERSION("pthread_exit.c $Rev: 204471 $");
