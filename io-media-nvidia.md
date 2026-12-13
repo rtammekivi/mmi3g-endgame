@@ -444,7 +444,45 @@ they wait for a separate agent with a fresh approach.
 - `nedl_nvma_init.c` (0x809abc0, NVMA init): the trace init stores `size` before `level`, and both version
   results go through one `ok` variable (`ok = nvma_version(...); if (ok == 0) ...; ok = nvma_rm_version(&rm);`):
   its longer life makes it cse's class head, so the first trace init stores `x4` from it (r0), not the guard byte.
-- `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 99 of 688 halfwords, same size.
+- `FUN_0809d4c0` (capture frame done, `src/io-media-nvidia/park/nv_frame_done.cc`): 78 of 688 halfwords, same size.
+  **Semantically complete and equivalent to the firmware**, so `main` can replace the asm with the draft plus its
+  change; every difference left is a register pick or an issue order inside a block. Checked block by block
+  against the disassembly (offsets from `self`):
+  - entry: `running` (0x528) 0 returns 0 through the shared epilogue; `s = surfs[idx]` (0x28c, `idx` 0x240);
+    `v->mode` (+0x14) is 1, or 2 when `f` is 0; `mixer->dirty` (+0x51) = 1 as a byte.
+  - `sub` is {0, 0, `(short)lines`, `(short)x218`} (0x214/0x218, halfword loads), built in `t` and copied as two
+    words; `fill` is 0, or `fill_surf` (0x2bc) when 0x228, 0x224 and `std->x0 == 1` (std 0x494).
+  - `shown` (0x370) 0: `busy = 0`, poll `(s, layer 0x29c, &busy, 0)`, then `surf_done(s, layer, 0)` when
+    `busy == 1`. Otherwise, with `sink` (0x374): notify 8 when `prof` (0x3ec) is set and `prof_id` (0x3f0) is not -1,
+    then `sink->vt[0](sink, idx)`. Notify 3 under the same test in both cases.
+  - slot `0x2c0 + idx*8`: `FUN_080a2160(self+0x340, &slot, -1)` when both words are nonzero.
+  - rect block: `FUN_080a0b40(bars 0x394)` nonzero. With `std->x0 == 0`, or `std->x8 == 0` and 0x30c set: `dst`
+    (0x38c) = std words 3-6 (`a[0..3]`), `src` (0x384) = std words 8-11 (`b`), each as halfwords x0,y0,x1,y1;
+    `set_a(bars, 0, 0, w, h >> 1)` and `set_b(bars, 0, h >> 1, w, h)` (w/h 0x2e0/0x2e4, unsigned shift).
+    Else, with `out_aspect` (0x4a0) `< 0.1` as a double compare (NaN goes to the fit arm): `dst` = {0, 0, out_w
+    0x498, out_h 0x49c}, `src` = {0, 0, w, h}, the same two `set_*` calls (the original jumps into the first
+    arm's `set_b`). Else `FUN_0809e420(self, s, &src, &dst, out_aspect, aspect 0x308, rect_a 0x2e8 and rect_b
+    0x2f8 by value, fit 0x4ac by value)`, with `out_aspect` in fr5 and `aspect` in fr4, as the draft's prototype
+    passes them. Then `set_mode(bars, 0)` after all three arms.
+  - `FUN_080a0c80(bars)` nonzero: copy `FUN_080a0c20(bars)`'s 8 bytes to `a` and `FUN_080a0c40(bars)`'s to `b`,
+    then `FUN_0809e8e0(self, s, &a)` and `(self, s, &b)`.
+  - slot = {v, `f ^ 1`}; `FUN_08148a40(mixer, s, &src, v, &dst, fill, &sub)`; on 0 the trace (lazy init:
+    1, 0, 3, 0x2000, `new[0x2000]`, guard, `atexit`) prints level 1 with `FUN_081506a0(FUN_08150aa0())`.
+  - `shown` 0: `FUN_0814d2c0(s, layer)`. `idx` + 1, minus 4 when above 3 (unsigned). `frames` (0x538) + 1; above 30
+    (unsigned) with `sink` and `released` (0x534) set: `sink->vt[2](sink)`, `released = 0`. Returns 0.
+  Draft: `fill = 0` after the mixer store (the original's first-block registers: mixer in r14, then the zero) and
+  `nv_iqueue_put` as `void` (175 to 78; `void` gains nothing on the 99 shape). Left: sched2 issues the `p0.y` store
+  before `p0.x` and `add #28` before the `lines` load, and rename picks from bb 8 on (the poll call address r9
+  against r11, the notify call addresses, the slot and std test temporaries, the trace object in r14 against r9),
+  the order of the black-bar `memcpy`/`nv_rect_state_b` calls and the `FUN_0809e420` argument copies.
+  This round (on both the 99 and 78 shapes): every `int`/`void` combination of the 13 ignored-result callees and
+  vtable slots (8192 each), an input-only `__asm__("" : : "r"(x))` pin of each local at every line, a
+  hard-register declaration of each local in r0-r14, adjacent statement swaps, `const` on the parameters and
+  locals (plus a plateau walk over all of these), the `nedl_notifier *n` local for both notifies, slot and
+  mixer pointer locals, an `nv_sobj *sk` sink local, `lines`/`x218` loaded into locals first and the `p0`/`p1`
+  store orders (81-111), `short` fields for `lines`/`x218` (563, indexed loads), `may_alias` on the rect types
+  (260-299), and member-initializer constructors for `nv_point`/`nv_rect` (540+, no `t` copy). None beat 78.
+  Earlier rounds (on the 99/105 shapes):
   `fill = 0` declared before `v->mode = m` (99, its zero stores the rect's `p0`), set under
   `__builtin_expect(..., 1)`, the sub rect stores `p0.x, p0.y` then `p1` through `nv_point *q1 = &t.p1`, and the
   std test is `!x0 || (!x8 && x30c)`. With `fill = 0` after the mixer store instead, `p0.x, p0.y` before the `p1`
