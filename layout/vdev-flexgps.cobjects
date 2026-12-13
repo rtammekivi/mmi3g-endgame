@@ -115,8 +115,10 @@
 08064ac0 $OPENQNX/trunk/lib/c/1c/pthread_attr_setdetachstate.c -libc -patch=pthread_attr_setdetachstate
 08064b00 $OPENQNX/trunk/lib/c/1c/pthread_attr_setinheritsched.c -libc -patch=pthread_attr_setinheritsched
 08064ba0 $OPENQNX/trunk/lib/c/1c/pthread_getschedparam.c -libc
+08064be0 $OPENQNX/trunk/lib/c/1c/pthread_getspecific.c -libc -patch=pthread_getspecific
 08064c20 $OPENQNX/trunk/lib/c/1c/pthread_key_create.c -libc
 08064e60 $OPENQNX/trunk/lib/c/1c/pthread_once.c -libc -patch=pthread_once
+08064f60 $OPENQNX/trunk/lib/c/1c/pthread_self.c -libc -patch=pthread_self
 08065100 $OPENQNX/trunk/lib/c/1g/tohn.c -libc
 08065860 $OPENQNX/trunk/lib/c/unix/getpagesize.c -libc
 08065c40 $OPENQNX/trunk/lib/c/alloc/util.c .data=0808dd40 .rodata=08089f9c -libc
@@ -171,6 +173,7 @@
 08068f80 $OPENQNX/trunk/lib/c/kercover/timertimeout.c -libc
 08069020 $OPENQNX/trunk/lib/c/kercover/traceevent.c -libc
 08069100 $OPENQNX/trunk/lib/c/qnx/devctl.c -libc
+080691c0 $OPENQNX/trunk/lib/c/qnx/gettid.c -libc -patch=gettid
 080691e0 $OPENQNX/trunk/lib/c/qnx/nsec2timespec.c -libc
 08069260 $OPENQNX/trunk/lib/c/qnx/sleepon.c .data=0808dd84 -libc -DNDEBUG -patch=sleepon
 080699a0 $OPENQNX/trunk/lib/c/qnx/tcischars.c -libc
@@ -218,6 +221,7 @@
 0806d9c0 $OPENQNX/trunk/lib/c/string/strrchr.c -libc
 0806da00 $OPENQNX/trunk/lib/c/string/strstr.c -libc
 0806da60 $OPENQNX/trunk/lib/c/string/xstol.c -libc
+0806dd40 $OPENQNX/trunk/lib/c/support/__get_errno_ptr.c -libc -patch=__get_errno_ptr
 0806dd80 $OPENQNX/trunk/lib/c/support/__tls.c -libc
 0806dda0 $OPENQNX/trunk/lib/c/support/_connect.c -libc
 0806df20 $OPENQNX/trunk/lib/c/support/_devctl.c -libc
