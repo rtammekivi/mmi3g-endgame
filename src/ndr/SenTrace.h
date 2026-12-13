@@ -34,6 +34,11 @@ public:
     float GetSpeed() __asm__("FUN_080742f4");
     void Trace(int level, const char *fmt, ...) __asm__("FUN_08064e44");
     int UseManufacturerCalib() __asm__("FUN_0807125c");
+
+    char m004[0x4d4 - 4];
+    long mPolarityChanges;
+    char m4d8[0x108c - 0x4d8];
+    short mMode;
 };
 
 extern CSenPhalanx *senPhalanx __asm__("d_0809a86c");

@@ -38,6 +38,7 @@ struct SenConfig {
 };
 
 extern SenConfig gSenCfg __asm__("d_0809a870");
+extern short gGyroExternal __asm__("d_0809a8a4");
 extern short gUseTempCalib __asm__("d_0809a88e");
 extern float gWheelDist __asm__("d_0809a8a0");
 
@@ -70,13 +71,19 @@ public:
     void ToLocal(long lat, long lon, float *x, float *y) __asm__("FUN_0806f360");
     void Project(float lat, float lon, float *x, float *y) __asm__("FUN_080741ec");
     int GetPosition(float *lon, float *lat) __asm__("FUN_08076e84");
+    int PosVariance() __asm__("FUN_08074278");
+    void CheckPolarity() __asm__("FUN_08074308");
     int UseGps()
     {
         return mGpsMode != 0;
     }
 
     int mGpsMode;
-    char m294[0x2c8 - 0x294];
+    char m294[0x2a4 - 0x294];
+    int mPolarityOk;
+    int mStanding;
+    unsigned short mStandTime;
+    char m2ae[0x2c8 - 0x2ae];
     unsigned short mTick;
     unsigned short mLastTick;
     char m2cc[0x378 - 0x2cc];
@@ -116,7 +123,8 @@ public:
     int m488;
     char m48c[0x490 - 0x48c];
     float m490;
-    char m494[0x4a0 - 0x494];
+    char m494[0x49c - 0x494];
+    float mQBias;
     CISGyroBiasKalman mBiasKalman;
     char m6b8[0x6e4 - 0x6b8];
     CWScaleCalib mWCalib;

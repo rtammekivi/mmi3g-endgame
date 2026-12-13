@@ -40,8 +40,19 @@ public:
     virtual void e28() __asm__("FUN_0806f4f2");
     virtual void v29() __asm__("FUN_08072aac");
 
+    CSensorPhalanx *Self() __asm__("FUN_0807080c");
+    int UseGpsOnly() __asm__("FUN_08071248");
+    int Acline(const char *cmd, const char *arg) __asm__("FUN_08072c28");
+    int Acline(const char *cmd) __asm__("FUN_08072e0c");
+    int AclineArg(const char *cmd, const char *arg) __asm__("FUN_08072e28");
+    float GetSpeed() __asm__("FUN_080742f4");
+
     char m004[0x230];
     CGpsCheck mGpsCheck;
+    char m484[0x504 - 0x484];
+    float mSpeed;
+    char m508[0x1088 - 0x508];
+    int mGpsOnly;
 };
 
 CSenLog::~CSenLog()
@@ -90,4 +101,29 @@ void CSensorPhalanx::e28()
 
 CSensorPhalanx::~CSensorPhalanx()
 {
+}
+
+CSensorPhalanx *CSensorPhalanx::Self()
+{
+    return this;
+}
+
+int CSensorPhalanx::UseGpsOnly()
+{
+    return mGpsOnly;
+}
+
+int CSensorPhalanx::Acline(const char *cmd)
+{
+    return Acline(cmd, "");
+}
+
+int CSensorPhalanx::AclineArg(const char *cmd, const char *arg)
+{
+    return Acline(cmd, arg);
+}
+
+float CSensorPhalanx::GetSpeed()
+{
+    return mSpeed;
 }

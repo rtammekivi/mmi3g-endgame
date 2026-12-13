@@ -101,3 +101,28 @@ void GyroKalman::Reinit(int mode)
     else if (mGpsMode <= 0)
         mGpsMode = 1;
 }
+
+void GyroKalman::InitNoise()
+{
+    if (senPhalanx == 0)
+        return;
+    float q0 = 1e-08f;
+    if (gGyroExternal == 0)
+        q0 = 5e-07f;
+    mQ[0] = q0;
+    mQ[1] = 2.5e-05f;
+    mQ[2] = 0.0001f;
+    mQ[3] = 0.00017453292f;
+    mQ[4] = 1.0f;
+    mQ[5] = 1.0f;
+    mQBias = 1e-06f;
+    if (senPhalanx->mMode == 1) {
+        mQ[0] = 1e-06f;
+        mQ[1] = mQBias;
+    }
+    if (gSenCfg.mNoWheel != 0)
+        mQBias = mQ[2];
+    for (int i = 0; i < 6; i++)
+        mQ[i] = mQ[i] * mQ[i];
+    mQBias = mQBias * mQBias;
+}

@@ -373,6 +373,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `mov.l` (a bitwise copy) where ours copies member by member with `fmov`.
   `GyroKalman::Reinit` (0x8075374): 17 of 106, scheduling of the three sigma stores in the prologue only (the
   original computes all three addresses first); the six store orders and constant locals tried.
+  `GyroKalman::InitNoise` (0x8074760): 140 of 144, the original stores every Q element `r0`-indexed from `this`
+  where ours keeps the element addresses in registers for the later reads; first draft only.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`

@@ -212,6 +212,19 @@ int GyroKalman::GetPosition(float *lon, float *lat)
     return 0;
 }
 
+int GyroKalman::PosVariance()
+{
+    return (int)(mP[4][4] + mP[5][5]);
+}
+
+void GyroKalman::CheckPolarity()
+{
+    if (senPhalanx->mPolarityChanges > 9)
+        return;
+    if (mStandTime > 299 || mStanding != 0)
+        mPolarityOk = 0;
+}
+
 template void CKalman<6>::AddNoise(int);
 template void CKalman<6>::Predict(int);
 template void CKalman<6>::Measure(int, float, float);
