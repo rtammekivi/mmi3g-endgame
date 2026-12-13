@@ -4,6 +4,7 @@
 split src/ndr/navutil.cc
 split src/ndr/UbxMessage.cc
 split src/ndr/navsensors.c
+split src/ndr/logstream.c
 split src/ndr/COutDeadReckoning.cc
 split src/ndr/CDrAdapter.cc
 split src/ndr/CDiagState.cc
