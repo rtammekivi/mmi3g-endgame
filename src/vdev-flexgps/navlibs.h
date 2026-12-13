@@ -193,6 +193,9 @@ public:
     static void rx();
     static void sendUbx(unsigned char cls, unsigned char id, const void *data, short len);
 
+    static int (*s_rx)(const char *, int);
+    static int (*s_tx)(const char *, int);
+
 private:
     UbxMsgEntry *m_list;
     int m_count;
@@ -215,6 +218,19 @@ struct UbxFrame {
 };
 
 void ubxChecksum(const unsigned char *data, short len, unsigned char *a, unsigned char *b);
+unsigned char nmeaChecksum(const char *s, int type, int ver) __asm__("FUN_08054280");
+
+class GpsNormalizer {
+public:
+    void sendUbx(unsigned char cls, unsigned char id, const void *data, short len);
+    void pollUbx(unsigned char cls, unsigned char id);
+    unsigned char checksum(const char *s);
+
+private:
+    char m_pad0[0x1e4];
+    int m_type;
+    int m_version;
+};
 bool ubxFrameOk(const UbxFrame *f);
 
 class GpsStreamDecoder {

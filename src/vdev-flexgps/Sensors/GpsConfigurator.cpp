@@ -71,8 +71,8 @@ static UbxMsgEntry s_defaultList[64] = {
     {0, 0, 0x06, 0x04, 0, {0, 0}},
 };
 
-static int (*s_rx)(const char *, int);
-static int (*s_tx)(const char *, int);
+int (*GpsConfigurator::s_rx)(const char *, int);
+int (*GpsConfigurator::s_tx)(const char *, int);
 
 GpsConfigurator::GpsConfigurator(int version)
     : m_list(0), m_count(0), m_startTime(0), m_config(0), m_lastTime(0), m_info()
