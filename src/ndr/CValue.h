@@ -72,6 +72,7 @@ public:
     void setUShort(unsigned short v) __asm__("FUN_08046f6c");
     unsigned char ucharValue() const __asm__("FUN_08047062");
     int intValue() const __asm__("FUN_080470ba");
+    CValue &fix(int n) __asm__("FUN_08046fa4");
     int isTrue() const __asm__("FUN_080470d0");
 
     unsigned getBytes(unsigned n, void *buf) __asm__("FUN_08046b24");
