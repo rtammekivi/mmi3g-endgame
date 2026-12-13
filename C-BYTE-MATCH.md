@@ -286,6 +286,19 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   @(4)`, `@(8)`; a value read as `add #-60,r1; mov.l @(60,r1)` right after the state at `@(36,r1)` is cse rewriting
   the second base from the first (`this + 64` as `(this + 124) - 60`). Byte and word members get the full offset in
   the `add`. Plain members first, before accessors, sub-structs or unions.
+- **`cmp/eq` operand order follows the members' signedness**: two byte or word members compared without an
+  extension (`mov.b @r1,r3; mov.b @r2,r1`) give `cmp/eq r1,r3` for `char`/`short` and `cmp/eq r3,r1` for `unsigned
+  char`/`unsigned short`, with the same source text `m_4 == o.m_4`. Sweep the member type before reordering the
+  operands (MMI3GApplication `audio/valueTypesDerived.cc`).
+- **`add #N,r15` kept after the last call of a constructor**, ahead of a vptr or member store, where ours drops the
+  pop into the epilogue's `mov r14,r15`: a member with an inline empty constructor follows the base call; expanding
+  its (empty) body flushes the pending stack adjustment (MMI3GApplication `audio/proxyCtorNosib.cc`).
+- **A self-assignment test's operand order is the source's**: `cmp/eq r4,r5` is `if (&o != this)`, `cmp/eq r5,r4`
+  `if (this != &o)`.
+- **A stack-passed pointer loaded ahead of the register stores** (`mov.l @(24,r14),r5` before two field stores,
+  ours in the call's delay slot): the parameter is `const` (`const void *const d`).
+- **FPU code in a split source**: `-m4` code switches precision through `__fpscr_values`; map it to its address in
+  `asmtree-syms` (`__fpscr_values=0x09a61230` in MMI3GApplication) or the compare tool sees no function at all.
 - **An argument holding an inlined call is evaluated first**: `expand_call` precomputes every argument whose tree has
   a C++-specific node (`calls_function` gives up on them), and the body of an inlined function is one. So
   `q.post(0, T())` with an inline `T()` runs the constructor before `this` and the other arguments are computed: a

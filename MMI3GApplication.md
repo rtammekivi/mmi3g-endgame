@@ -755,7 +755,12 @@ Parked:
   `genlistdtor2.py`, `genassignlw.py`, `gencopyctor.py`, `gendefctor.py`, `genlocalstatic.py`, `genassignplain.py`, `genlockedser.py`,
   `genproxyctor.py`): each keeps only functions clscheck matches. A CHBProxy ctor needs a derived class with an out-of-line virtual over the
   base ctor, with `_ZTV` mapped to vptr-8 in `asmtree-syms`.
-- Parked: 0x838deb4 message-post family (about 80), 0x9077e78 `r6` equality family (about 20), 0x8344798 array equality (10; original folds the
+- Parked: 0x838deb4 message-post family (about 80): a member function, `m = create(); Sub &s = m->m_sub; s.m_12 = d;
+  s.m_8 = b; s.m_4 = c; m->m_4 = e; m->m_sub.m_0 = this; m->post();` gives the firmware's instructions with `this` in r11
+  and `d` in r8, where the firmware has the parameters in order (r8-r11). Ruled out: all 120 orders of the five stores
+  with and without the `Sub &` local, a free function, and an inline `set(b, c, d)` in every parameter and store
+  order, by value and by `const int &`.
+- Parked: 0x9077e78 `r6` equality family (about 20), 0x8344798 array equality (10; original folds the
   call with `subc/not/and` and tests `a!=0, b!=0` with `tst`), about 20 local-static leftovers (string pointer register swap), 10 locked-serialize
   variants with a 3-arg op, 4 proxy ctors.
 - Media/browser/DVD/external-media round (mmi-med3) parked: `085d1ac4` (D1 of `media/CExtMedMultiCtor.cc`'s class: with the ctor's `register int k __asm__("r0") = 128` index, all but the prologue schedule; the firmware loads `#128` into r0 before the `r14`/`pr` pushes, ours after; a laundered `k`, `"=z"` and `-fno-optimize-sibling-calls` were worse or the same).
@@ -1012,7 +1017,20 @@ Parked:
 - Matched under `audio/*AV15.cc` (46): `hbListCtorCapAV15.cc` (`CHBList<T>::CHBList(int)` with a default-constructed element, `tools/genlistctorcap.py`), `hbListCtorMemAV15.cc` (element without a constructor: `memset(&m_default, 0, 6)` with `-fno-builtin`), `staticTabAV15.cc` (lazy 8-word tables: `p`, `q` then `v4` last when the constants repeat), `saWriteAV15.cc` (SA writers with a pre-call, `P2` pair or unsigned byte arguments, `tools/genlockedser2.py`), `smallAV15.cc`/`smallNosibAV15.cc` (compare and copy helpers, singleton getter, refcounted pointer assign), `copyCtorAV15.cc` (copy constructors with one `CHBString` member), `ctorPairAV15.cc`.
 - Shapes: a `long long` return is `mov.l @r4,r0; mov.l @(4,r4),r1`; two adjacent `int` fields passed in r5:r6 are a `P2 {int a, b;}` by value; two leading zero stores in different registers (`mov #0,r1`/`mov #0,r2` next to a callee-saved zero) are `Pair z = {0, 0}; *(Pair *)p = z;`; `if (x == y && ...) return 1; return 0;` where a plain `&&` return chain gives `movt`; comparisons of signed bytes need `signed char` locals for the operand order; a call through `r0` is an `int` callee.
 - Byte/short zero-store constructors (`audio/valueTypes.cc`: `09074078 09074184 09074384 09074cae 09074d8c 09074ed8 090744b4 090748a4 09076f18`) are init lists in member order over `unsigned char`/`unsigned short`/`int` members, `m_0(0), m_4(0), m_8(0), ...`; the `add #1` walk is what GCC makes of consecutive byte stores. `0907bc44` is `bool result = false; if (this == &o) result = true; else if (a == o.a && b == o.b) result = true; return result;`, `0907c398` a three-way compare (`if (a > b) return 1; if (a < b) return -1; return 0;`).
-- Parked: `0906a2c4` (constructor with a base call and a second vptr at +0x84, not tried further), `0907b03a` (field addresses computed per compare), `0907b46c 0907b588` (`a == b ? 1 : f && x == y`: pointer pair `add #4` first in the firmware), `09076200` (`this + 20` computed before the zero), `09064060 090643dc` (float setters), `090dd468 090dd674 090dd708 090be8fc 0908bed0` (SA writers with a local `CHBString`: both exits carry the destructor, delay slot `mov r8,r4` differs), the 27 SA writers `genlockedser2.py` parses but does not match (extra callee-saved registers in the firmware, `mov #0,r6` order).
+- 0x906xxxx by hand: `audio/valueTypesDerived.cc` (`09076200` derived constructor, `0907b46c 0907b588` equality over a base
+  `operator==`: `bool r = Base::operator==(o); if (r) r = m_4 == o.m_4; return r;`, member `char` or `unsigned short`
+  for the `cmp/eq` operand order), `hb/notifySetterFloat.cc` (`09064060 090643dc 08d2a6cc 08167b94`), `audio/createSend.cc`
+  (`0906538c 09065408 090652d8 09066070 09065bb8 09066120`: `m = create(kind);` then inline `const T &` setters of the
+  data struct at +56, `send(m)`; a `short` parameter read from its frame slot after the call and one forwarded from a
+  register are `const short a` both), `audio/proxyRequestAssign.cc` (`0906b8c0 0906b934 0906b9a8`, as `reqAV20A.cc` with
+  the stack argument `const void *const`), `audio/stubPostValues.cc` (`09062c5c 0906b1ac 0906b26c 0906b32c`),
+  `audio/assignOps.cc` (`09061b94 09061c0c`: `if (&o != this)`; `09063320 0906b168`: copy and swap) and
+  `audio/proxyCtorNosib.cc` (`09060984 09069560`: `CHBProxy(a, b, n, info(), &m_x, ...)`; the `add #12,r15` ahead of the
+  vptr store needs a member with an inline empty constructor).
+- Parked: `0906a2c4` (constructor with a base call and a second vptr at +0x84, not tried further), `090658e8` (as
+  `createSend.cc` with two `int` parameters and no sibling call: the callee-saved registers come out in another
+  order with value, `const int` and reference parameters), `09061ae4` (member-wise assignment: the three leading
+  words are copied load, load, store, load, store, store), `0907b03a` (field addresses computed per compare), `090dd468 090dd674 090dd708 090be8fc 0908bed0` (SA writers with a local `CHBString`: both exits carry the destructor, delay slot `mov r8,r4` differs), the 27 SA writers `genlockedser2.py` parses but does not match (extra callee-saved registers in the firmware, `mov #0,r6` order).
 - Untried: about 590 functions stay in asm in 0x9060000-0x9120000 (about 270 over 140 instructions, the SA request families of 71/77/79/93/222 instructions, about 115 SA writers with a local `CHBString` or list), none of the `tools/gen*.py` generators matched any of them with `GEN_ONLY` set to the candidates.
 - Round 15 (bt23): `0898cd2c` (`+0x80` int store goes `r9 + 4` in ours, `add #-93,r0` off the byte stores in the firmware; sub-object variable first/last did not help), `08f8f1b0 08f8f23c 08f8f2c8 08f8f354 08f8f44c 08f8f4d8` (sink calls with a 0x268-byte `CSinkBig` temp, `memset`, flag byte, `memset` of the text: ours puts the flag store in the `jsr` delay slot, the firmware `add #17,r4`; ctor-style struct, local pointer, `volatile` flag tried), `08900664` (`exts.w r0,r7` into a second register and the zero arguments scheduled in another order), `08973e24` (constructor with 30 field stores, `this + 64` in r10 and `this + 124` in r9), `0890eb1c` (32-bit mask variant of `0890e7c4`: mask lands in r12 and `isEnabled` in r13, firmware swapped), `0892bce0` (retried: `this + 100` and `this + 116` pointers take r8/r9 swapped).
 
