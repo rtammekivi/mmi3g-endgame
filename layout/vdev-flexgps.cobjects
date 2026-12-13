@@ -146,6 +146,7 @@
 08065c40 $OPENQNX/trunk/lib/c/alloc/util.c .data=0808dd40 .rodata=08089f9c -libc
 08065e00 $OPENQNX/trunk/lib/c/ansi/_exit.c -libc
 08065e40 $OPENQNX/trunk/lib/c/ansi/abort.c -libc
+08065f00 $OPENQNX/trunk/lib/c/ansi/assert.c .rodata=08089fec -libc -patch=assert
 08065f80 $OPENQNX/trunk/lib/c/ansi/atexit.c -libc
 08065fc0 $OPENQNX/trunk/lib/c/ansi/exit.c -libc
 08065fe0 $OPENQNX/trunk/lib/c/ansi/abs.c -libc
