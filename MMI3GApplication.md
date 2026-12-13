@@ -336,14 +336,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `CBthsCradle::onIoctrlResponse` (0x8808488): the firmware lays the "measurement settled" block out right after
   the early `return 0` and before the loops; `if (0) { matched: ...; return 0; }` after the early return and a
   `goto matched` in the loop gives that order.
-- `src/MMI3GApplication/bt/parked.cc` (not in the build) holds the near-miss C++ of two functions left in asm:
-  - `~CBTCarInfoNotificationHandler` (D1 0x8808f98, D0 0x880909c): same instructions, but the firmware computes
-    `this + 44` (the power management listener) and `this + 64` from the callee-saved copy of `this` after the vptr
-    stores, where ours reuses the `this + 44` of the vptr store (from r4). Ruled out: listener pointers or a
-    reference as locals, a null-checked inline conversion, `-fno-gcse`, `-fno-cse-follow-jumps
-    -fno-cse-skip-blocks`, `-frerun-cse-after-loop`. Before reload all three bases (+28, +44, +64) are copies of
-    the `this` pseudo (r9); postreload rewrites the copies placed before the trace constructor call to read r4,
-    which still holds `this`. The original's `this + 44` reads r9, so its pseudo was set after that call.
+- `~CBTCarInfoNotificationHandler` (D1 0x8808f98, D0 0x880909c): the first `detach` takes a local copy of `this`
+  (`CBTCarInfoNotificationHandler *self = this; m_onOff->detach(self);`), the second `this`. The copy's base
+  conversion has a null check that is deleted later, and its join keeps cse from giving the second `this + 44`
+  the pseudo of the vptr store, so it is computed after the trace constructor (from r9, not r4).
+- `src/MMI3GApplication/bt/parked.cc` (not in the build) holds the near-miss C++ of a function left in asm:
   - `CReconnectListHandler::addReconnectTask` (0x8810dc4): matches 324/326 insns with `if (!trusted) ... else`,
     `MAX_LIST_31 = 5`, `isNotService(...) & isNotService(...)`, and `int skip = ...;` before `if (skip) ... else`;
     only `trace.info(msgAddAdding, ...)` reloads GCSE-hoisted `FUN_08079ddc` into `r2` instead of `r1` (reload

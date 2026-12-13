@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN24CSPHCarServiceClientBaseC2EPv=0x0916012c _ZN16CSGOnOffListenerC2Ev=0x0876c280 _ZN27CSPHPowerManagementListenerC2Ev=0x0919d900 _ZTV29CBTCarInfoNotificationHandler=0x0964b2a0 _ZN29CBTCarInfoNotificationHandlerC1EP18CBluetoothPresCtrl=0x08808e28 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringD1Ev=0x08077774 _ZN24CSPHCarServiceClientBaseC2EPv=0x0916012c _ZN16CSGOnOffListenerC2Ev=0x0876c280 _ZN27CSPHPowerManagementListenerC2Ev=0x0919d900 _ZTV29CBTCarInfoNotificationHandler=0x0964b2a0 _ZN29CBTCarInfoNotificationHandlerC1EP18CBluetoothPresCtrl=0x08808e28 _ZThn44_N29CBTCarInfoNotificationHandlerD1Ev=0x08808f74 _ZThn28_N29CBTCarInfoNotificationHandlerD1Ev=0x08808f80 _ZThn16_N29CBTCarInfoNotificationHandlerD1Ev=0x08808f8c _ZN29CBTCarInfoNotificationHandlerD1Ev=0x08808f98 _ZThn44_N29CBTCarInfoNotificationHandlerD0Ev=0x08809078 _ZThn28_N29CBTCarInfoNotificationHandlerD0Ev=0x08809084 _ZThn16_N29CBTCarInfoNotificationHandlerD0Ev=0x08809090 _ZN29CBTCarInfoNotificationHandlerD0Ev=0x0880909c _ZN27CSPHPowerManagementListenerD2Ev=0x0919d924 _ZN16CSGOnOffListenerD2Ev=0x0876c2a4 _ZN24CSPHCarServiceClientBaseD2Ev=0x09160198 _ZdlPv=0x0807e414 */
 #include "CHBTrace.h"
 #include "CBluetoothPresCtrl.h"
 
@@ -48,6 +48,18 @@ CBTCarInfoNotificationHandler::CBTCarInfoNotificationHandler(CBluetoothPresCtrl 
     m_powerManagement->request(UPD_ID_PowerManagementState, this);
     request(UPD_ID_ClampSignal, true);
     request(UPD_ID_VIN, true);
+}
+
+CBTCarInfoNotificationHandler::~CBTCarInfoNotificationHandler()
+{
+    CHBTrace trace(&traceDtor);
+    CBTCarInfoNotificationHandler *self = this;
+    m_onOff->detach(self);
+    m_onOff->release();
+    m_powerManagement->detach(this);
+    m_powerManagement->release();
+    request(UPD_ID_ClampSignal, false);
+    request(UPD_ID_VIN, false);
 }
 
 extern const char msgMMIState[] __asm__("s_0964b5a4");

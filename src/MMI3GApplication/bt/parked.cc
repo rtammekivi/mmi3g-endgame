@@ -1,14 +1,3 @@
-CBTCarInfoNotificationHandler::~CBTCarInfoNotificationHandler()
-{
-    CHBTrace trace(&traceDtor);
-    m_onOff->detach(this);
-    m_onOff->release();
-    m_powerManagement->detach(this);
-    m_powerManagement->release();
-    request(UPD_ID_ClampSignal, false);
-    request(UPD_ID_VIN, false);
-}
-
 extern const char msgAddAdding[] __asm__("s_09651688");
 extern const char msgAddAlready[] __asm__("s_096515d8");
 extern const char msgAddNotReconnectable[] __asm__("s_09651574");

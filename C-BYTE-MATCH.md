@@ -252,6 +252,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the stored object is `const`: `const CSinkText p = { 0, 0, 0, "" };`. Scheduling flags and statement order do not move it;
   compare the order with the slot instruction put back where ours has it (MMI3GApplication TestSink payload
   sinks, seven functions, 5 to 0).
+- **A base-pointer adjustment (`this + 44`) copied from the callee-saved `this` where ours copies the incoming
+  `r4`** (`mov r9,r10; add #44,r10` against `mov r4,r10`), in a destructor or constructor whose vptr stores use the
+  same offset: ours shares the vptr store's address pseudo, the original computed the conversion again after
+  the first call. An earlier conversion in the function went through a pointer copy (`T *self = this;
+  a->detach(self); b->detach(this);`): the copy is not known non-null, its conversion gets a null test that is
+  deleted later, and the join it leaves ends the cse block, so the next conversion finds no earlier `this + 44`.
+  The copy on both calls keeps the second test (`~CBTCarInfoNotificationHandler`, 4 to 0).
 - **Masked pool words in `ndrcheck --dis`**: lines with a relocation are starred even when they match, so a small
   count can hide among them; print the differing offsets (compare `want` and the halfwords the way `compare` does)
   instead of reading the listing.
