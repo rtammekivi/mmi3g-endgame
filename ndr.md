@@ -52,7 +52,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CProcessGPS_hfs` (`CProcessGPS_hfs.cc`, a `CContainer`) takes the raw data (`0x7c000001`) and the decoded
   `CGpsData` record (`0x7c000105`, 0x1b0 bytes) from the GPS input and splits the record into small time-stamped
   records (`CGpsLog` ids 0x80-0x96, listener ids 0x2100a-0x21023). `CGpsLog` (`CGpsLog.cc`, 0x8062540) is the
-  recorder: `write` (asm) packs each record into a `CLogStream` bit stream with one encoder per record type. `write`
+  recorder: `write` (asm) packs each record into a `CLogStream` bit stream with one encoder per record type. Its C
+  helpers (`logstream.c`: reset, finish, data; 0x8081b04) wrap the NavLibs bit writer. `write`
   returns `int` (with `void` the callers' call address lands in another register).
 - `CProcessGPS` (`CProcessGPS.cc`) and `CProcessGPSbyNavLibs` (`CProcessGPSbyNavLibs.cc`, a `CSeAct` with the same
   buffers as `CInGps`) decode the telegrams into `CGpsData`; `CGpsState` (`CGpsState.h`, ctor 0x807d570) holds the
@@ -748,8 +749,11 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   iteration), ours is; case orders tried. `mcShowBuffers` (0x806ea04) 74 of 150: the original loads the
   `multicoreLog` address afresh for the first loop (r12) where ours reuses the one of the calls before it.
   `multicoreLog` (0x806ee38, `char` module) 35 of 76: the `va_start` save-area pointer is r3/r2 swapped, as in the
-  `CTrace` printers. The `vsnprintf` writer 0x806eb98 (`mcPut`, `(char module, const char *fmt, va_list ap)`) is not
-  written.
+  `CTrace` printers. The `vsnprintf` writer `mcPut` (0x806eb98, `(char module, const char *fmt, va_list ap)`, the
+  `va_list` passed by value on the stack; `mcWrite` calls it with two arguments, so the draft declares it as
+  `mcPutV`): 252 of 296 with `len = 0` declared before the `mcGetBuffer` call; the original copies `p` into the
+  register of `flags` for the `memcpy` source and keeps `room - n` and `p + n` apart; a `msg` copy, `end` pointer
+  and declaration orders tried.
 - `CBinaryParser::init` (0x806b3e4, draft `src/ndr/park/CBinaryParser.cc`): 60 of 82; the original keeps the
   `malloc` failure path inline and branches to the read path, ours does the reverse (the null test of a pointer is
   predicted false); `if`/`else` orders, a local and an `int` cast tried, `__builtin_expect` gives 48.
@@ -774,6 +778,16 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   slots 0x378/0x380 in that order). Left: both `unknown` `debugErr` calls reload the value and share one block in
   the original; ours passes the switch register whenever the default comes first and the shared copy lands on the
   other side otherwise. All case orders of both inner switches and of the outer one tried.
+- NavLibs sensor message codec (0x807c63c-0x807d040, C; draft `src/ndr/park/sensormsg.c`): the byte-order
+  converter 0x807c63c, reader 0x807cba4 and writer 0x807ceb8 are not written. `sensorMsgSize` (0x807cd34, `COutBase`
+  calls it) 96 of 194: needs `size = len + 4` for types 21/31 (falling into the `+8` of 2/7/20); the case bodies come
+  out in another order because crossjumping sends case 28 into case 23's tail where the original sends 23 into 28's.
+  Source orders of the cases, a `?:` clamp and `int` forms tried.
+- `CDrCore` (0x8081658-0x8081b04, C++; draft `src/ndr/park/drcore.cc`): a table of 256 channel pointers (`prev`
+  buffer, length, counter, period) that delta-codes each log stream against the previous one. `drCoreRun`
+  (0x8081658, `LogStream` from `logstream.c`) 168 of 256: the header length is set as `n = 2; if (nbits == 7) n =
+  1;` and `bitPut`'s address stays in r13, ours r11; `?:`, `2 - (nbits == 7)` and `if`/`else` forms tried. Its
+  constructor 0x8081858 is not written.
 - The multicore console helpers at 0x80898c8-0x8089c1c (draft `src/ndr/park/multicore.c`) look like C: the
   `&&`/`||` tests come out as `movt`/`and`/`tst` without the `extu.b` C++ adds, while `crc16` (0x8089fdc) is C++ (no
   `extu.w` of its `unsigned short` parameter). `aclineCommand` (0x80898c8): 20 of 174, the original copies
