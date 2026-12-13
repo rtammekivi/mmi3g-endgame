@@ -1,4 +1,5 @@
 #include "aa.h"
+#include "media.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -37,6 +38,8 @@ struct host {
 	double lat, lon;
 	int kmh, driving, lights, low_fuel, reverse;
 	uint64_t fake_us;
+	int browse;
+	int browse_gets;
 };
 
 static const char *aoa_strings[] = {
@@ -120,6 +123,30 @@ static void event_cb(void *ctx, const char *what, int value)
 {
 	(void)ctx;
 	fprintf(stderr, "[event] %s %d\r\n", what, value);
+}
+
+static void media_line(void *ctx, const char *line)
+{
+	struct host *h = ctx;
+	char path[600];
+	const char *p, *e;
+
+	fprintf(stderr, "[media] %s\r\n", line);
+	if (!h->browse || h->browse_gets >= 40 || strncmp(line, "AAB I ", 6) || line[6] == 'M')
+		return;
+	p = line + 8;
+	e = strchr(p, '\t');
+	if (!e || e - p >= (long)sizeof(path))
+		return;
+	memcpy(path, p, e - p);
+	path[e - p] = 0;
+	h->browse_gets++;
+	aa_media_get(h->aa, path, 0);
+}
+
+static void media_cb(void *ctx, int ch, int id, const uint8_t *data, size_t len)
+{
+	media_decode(ch, id, data, len, media_line, ctx);
 }
 
 static int is_accessory(const struct libusb_device_descriptor *d)
@@ -358,6 +385,8 @@ static int keys(struct host *h, int *night)
 		break;
 	case '+': h->kmh += 10; break;
 	case '-': h->kmh = h->kmh > 10 ? h->kmh - 10 : 0; break;
+	case 'g': aa_media_get(h->aa, "", 0); break;
+	case 'G': aa_media_get(h->aa, "/", 0); break;
 	case 'q': case 3: return 1;
 	}
 	return 0;
@@ -372,14 +401,18 @@ static void usage(void)
 			"  -t  advertise an 800x480 touch screen\n"
 			"  -g  fake car: location (driving north from lat,lon), speed, rpm, headlights, low fuel, gear\n"
 			"keys: left/right = knob, up/down, enter, b = back, h = home, p = play, m = mic, n = night,\n"
-			"      d = driving status, l = headlights, f = low fuel, r = reverse, +/- = speed, q = quit\n");
+			"      d = driving status, l = headlights, f = low fuel, r = reverse, +/- = speed, q = quit,\n"
+			"      g/G = ask the media browser for path \"\" or \"/\"\n"
+			"  -B  walk the media browser tree (up to 40 nodes) from each node received\n");
 	exit(2);
 }
 
 int main(int argc, char **argv)
 {
 	struct aa_config cfg = { "MMI 3G", "Audi MMI 3G High", 0, 140, 0, 0,
-				   AA_FEAT_MEDIA_AUDIO | AA_FEAT_SPEECH_AUDIO | AA_FEAT_SYSTEM_AUDIO | AA_FEAT_MIC, 800, 480, 1 };
+				   AA_FEAT_MEDIA_AUDIO | AA_FEAT_SPEECH_AUDIO | AA_FEAT_SYSTEM_AUDIO | AA_FEAT_MIC |
+					   AA_FEAT_MEDIA_STATUS | AA_FEAT_MEDIA_BROWSER,
+				   800, 480, 1 };
 	struct host h;
 	struct aa_io io;
 	const char *tcp = NULL;
@@ -399,6 +432,8 @@ int main(int argc, char **argv)
 			h.audio[2] = fopen("system.pcm", "wb");
 		} else if (!strcmp(argv[i], "-c") && i + 1 < argc) {
 			tcp = argv[++i];
+		} else if (!strcmp(argv[i], "-B")) {
+			h.browse = 1;
 		} else if (!strcmp(argv[i], "-t")) {
 			cfg.features |= AA_FEAT_TOUCH;
 		} else if (!strcmp(argv[i], "-g") && i + 1 < argc &&
@@ -421,6 +456,7 @@ int main(int argc, char **argv)
 	io.video = video_cb;
 	io.audio = audio_cb;
 	io.event = event_cb;
+	io.media = media_cb;
 	io.log = log_cb;
 	io.now_us = now_us;
 	io.entropy = entropy;

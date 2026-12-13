@@ -376,7 +376,7 @@ static int send_service_discovery(struct aa_session *s)
 		AA_KEY_MIC, AA_KEY_MENU,
 	};
 	unsigned sensors = s->cfg.sensors | 1u << AA_SENSOR_DRIVING_STATUS | 1u << AA_SENSOR_NIGHT;
-	uint8_t out[1024], db[256], cb[256], sb[64];
+	uint8_t out[2048], db[256], cb[256], sb[64];
 	pbw w, desc, ch, sub;
 	unsigned i;
 
@@ -482,6 +482,13 @@ static int send_service_discovery(struct aa_session *s)
 		pbw_uint(&desc, 1, AA_CH_MEDIA_STATUS);
 		pbw_init(&ch, cb, sizeof(cb));
 		pbw_msg(&desc, 9, &ch);
+		pbw_msg(&w, 1, &desc);
+	}
+	if (s->cfg.features & AA_FEAT_MEDIA_BROWSER) {
+		pbw_init(&desc, db, sizeof(db));
+		pbw_uint(&desc, 1, AA_CH_MEDIA_BROWSER);
+		pbw_init(&ch, cb, sizeof(cb));
+		pbw_msg(&desc, 11, &ch);
 		pbw_msg(&w, 1, &desc);
 	}
 
@@ -649,6 +656,37 @@ int aa_audio_focus(struct aa_session *s, int state)
 	pbw_init(&w, b, sizeof(b));
 	pbw_uint(&w, 1, state);
 	return send_pb(s, AA_CH_CONTROL, MSG_AUDIO_FOCUS_RESPONSE, &w);
+}
+
+int aa_media_get(struct aa_session *s, const char *path, int start)
+{
+	uint8_t b[600];
+	pbw w;
+
+	if (s->state != ST_RUNNING || !s->ch[AA_CH_MEDIA_BROWSER].open)
+		return 0;
+	pbw_init(&w, b, sizeof(b));
+	pbw_str(&w, 1, path);
+	pbw_int(&w, 2, start);
+	pbw_bool(&w, 3, 0);
+	aalog(s, "media get '%s' from %d", path, start);
+	return send_pb(s, AA_CH_MEDIA_BROWSER, 0x8005, &w);
+}
+
+int aa_media_input(struct aa_session *s, int action, const char *path)
+{
+	uint8_t b[600], ib[8];
+	pbw w, in;
+
+	if (s->state != ST_RUNNING || !s->ch[AA_CH_MEDIA_BROWSER].open)
+		return 0;
+	pbw_init(&in, ib, sizeof(ib));
+	pbw_uint(&in, 1, action);
+	pbw_init(&w, b, sizeof(b));
+	pbw_msg(&w, 1, &in);
+	pbw_str(&w, 2, path);
+	aalog(s, "media input %d on '%s'", action, path);
+	return send_pb(s, AA_CH_MEDIA_BROWSER, 0x8006, &w);
 }
 
 int aa_send_mic(struct aa_session *s, const uint8_t *pcm, size_t n, uint64_t ts)
@@ -1001,7 +1039,14 @@ static int handle_message(struct aa_session *s, int ch, int flags, const uint8_t
 	case AA_CH_NAVIGATION:
 		return handle_nav(s, id, p, n);
 	case AA_CH_MEDIA_STATUS:
+		if (s->io.media)
+			s->io.media(s->io.ctx, ch, id, p, n);
 		return handle_media_status(s, id, p, n);
+	case AA_CH_MEDIA_BROWSER:
+		aalog(s, "media browser message 0x%04x (%u bytes)", id, (unsigned)n);
+		if (s->io.media)
+			s->io.media(s->io.ctx, ch, id, p, n);
+		return 0;
 	case AA_CH_VIDEO:
 	case AA_CH_MEDIA_AUDIO:
 	case AA_CH_SPEECH_AUDIO:

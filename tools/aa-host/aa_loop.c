@@ -1,6 +1,7 @@
 #include "aa.h"
 #include "audio.h"
 #include "focus.h"
+#include "media.h"
 #include "resample.h"
 #include "ch5.h"
 #include "gps.h"
@@ -612,6 +613,72 @@ static int resample_test(void)
 	return ok;
 }
 
+static char media_lines[16][200];
+static int n_media;
+
+static void m_line(void *ctx, const char *line)
+{
+	(void)ctx;
+	if (n_media < 16)
+		snprintf(media_lines[n_media++], sizeof(media_lines[0]), "%s", line);
+}
+
+static int media_test(void)
+{
+	uint8_t b[512], sb[256], lb[128], mb[128];
+	char path[64];
+	pbw w, src, list, song;
+	int ok, action, start, i;
+
+	pbw_init(&src, sb, sizeof(sb));
+	pbw_str(&src, 1, "/spotify");
+	pbw_str(&src, 2, "Spotify");
+	pbw_init(&w, b, sizeof(b));
+	pbw_str(&w, 1, "/");
+	pbw_msg(&w, 2, &src);
+	media_decode(AA_CH_MEDIA_BROWSER, 0x8001, w.buf, w.len, m_line, NULL);
+
+	pbw_init(&list, lb, sizeof(lb));
+	pbw_str(&list, 1, "/spotify/liked");
+	pbw_uint(&list, 2, 1);
+	pbw_str(&list, 3, "Liked\tSongs");
+	pbw_init(&song, mb, sizeof(mb));
+	pbw_str(&song, 1, "/spotify/liked/1");
+	pbw_str(&song, 2, "Song");
+	pbw_str(&song, 3, "Artist");
+	pbw_init(&w, b, sizeof(b));
+	pbw_msg(&w, 1, &list);
+	pbw_int(&w, 2, 0);
+	pbw_int(&w, 3, 25);
+	pbw_msg(&w, 4, &song);
+	media_decode(AA_CH_MEDIA_BROWSER, 0x8003, w.buf, w.len, m_line, NULL);
+
+	pbw_init(&w, b, sizeof(b));
+	pbw_uint(&w, 1, 2);
+	pbw_str(&w, 2, "Spotify");
+	pbw_uint(&w, 3, 42);
+	media_decode(AA_CH_MEDIA_STATUS, 0x8001, w.buf, w.len, m_line, NULL);
+	pbw_init(&w, b, sizeof(b));
+	pbw_str(&w, 1, "Song");
+	pbw_str(&w, 2, "Artist");
+	pbw_uint(&w, 6, 200);
+	media_decode(AA_CH_MEDIA_STATUS, 0x8003, w.buf, w.len, m_line, NULL);
+	for (i = 0; i < n_media; i++)
+		printf("  media: %s\n", media_lines[i]);
+	ok = n_media == 8 && !strcmp(media_lines[0], "AAB ROOT 0 -1\t/\t") &&
+	     !strcmp(media_lines[1], "AAB I S\t/spotify\tSpotify") && !strcmp(media_lines[2], "AAB END") &&
+	     !strcmp(media_lines[3], "AAB LIST 0 25\t/spotify/liked\tLiked Songs") &&
+	     !strcmp(media_lines[4], "AAB I M\t/spotify/liked/1\tSong\tArtist\t") && !strcmp(media_lines[5], "AAB END") &&
+	     !strcmp(media_lines[6], "AAM STATE 2 42 0 0 0\tSpotify") &&
+	     !strcmp(media_lines[7], "AAM META 200\tSong\tArtist\t\t");
+	ok &= media_parse_request("B G 20 /spotify/liked", &action, &start, path, sizeof(path)) == 'G' && start == 20 &&
+	      !strcmp(path, "/spotify/liked");
+	ok &= media_parse_request("B I 5 /a b", &action, &start, path, sizeof(path)) == 'I' && action == 5 &&
+	      !strcmp(path, "/a b");
+	printf("media: %s\n", ok ? "ok" : "FAILED");
+	return ok;
+}
+
 static int focus_test(void)
 {
 	struct focus_io io = { t_hmi, t_phone, t_log };
@@ -852,7 +919,7 @@ int main(int argc, char **argv)
 
 	nav_ok = nav_test();
 	audio_ok = audio_test();
-	focus_ok = focus_test() && resample_test();
+	focus_ok = focus_test() && resample_test() && media_test();
 	rc = audio_ok && focus_ok && nav_ok && phone.got_version && phone.got_auth && phone.got_discovery && phone.video_channel_seen &&
 	     phone.got_open && phone.got_setup && phone.acks == 1 && video_bytes == 40000 && video_last[3] == 1 &&
 	     mbedtls_ssl_get_peer_cert(&phone.ssl) != NULL && gps_ok && phone.sensors == want_sensors &&

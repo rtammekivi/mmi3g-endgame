@@ -657,6 +657,27 @@ Read at `aad` start from `/HBpersistence/aa_audio`, then `/fs/tmpfs/aa_audio`, t
 | `media.offer` | 1 | 0: leave the media channel out of service discovery (the phone may keep its music on Bluetooth A2DP, or refuse the session) |
 | `media.focus` | 1 | 0: answer the phone's media focus request (`GAIN`) with `LOSS` (the phone pauses its music) |
 
+### Now playing and the media browser
+
+`aad` offers the phone's media playback status service (channel 10, service field 9) and media browser service
+(channel 11, field 11); the message IDs and fields come from the open-source aasdk fork's `aap_protobuf`
+(`service/mediaplayback`, `service/mediabrowser`), not the pinned aasdk. `media.c` (portable, tested in `aa_loop`)
+turns them into control socket lines, tab-separated, UTF-8:
+
+| Line | From |
+|---|---|
+| `AAM STATE <state> <seconds> <shuffle> <repeat> <repeat_one>\t<source>` | status `0x8001`: state 1 stopped, 2 playing, 3 paused |
+| `AAM META <duration>\t<song>\t<artist>\t<album>\t<playlist>` | metadata `0x8003` |
+| `AAB ROOT 0 -1\t<path>\t`, then `AAB I S\t<path>\t<name>` per source, `AAB END` | root node `0x8001` |
+| `AAB SOURCE <start> <total>\t<path>\t<name>`, `AAB I L\t<path>\t<name>\t<type>` per list, `AAB END` | source node `0x8002` |
+| `AAB LIST <start> <total>\t<path>\t<name>`, `AAB I M\t<path>\t<song>\t<artist>\t<album>` per song, `AAB END` | list node `0x8003` |
+| `AAB SONG <duration>\t<path>\t<song>\t<artist>\t<album>` | song node `0x8004` |
+
+The HMI asks with `B G <start> <path>` (get node `0x8005`, no album art) and `B I <action> <path>` (browse input
+`0x8006`: 1 up, 2 down, 3 left, 4 right, 5 enter, 6 back). Whether and how the phone fills the tree (which root
+path, unsolicited nodes) is checked with `aa-host -B` on the laptop: `g`/`G` ask for `""`/`"/"`, `-B` walks the
+tree from every node received, all as `[media]` lines.
+
 ### Probe tool
 
 `/mnt/efs-system/bin/aaudio` plays a tone or a raw file on a device, or records one, while holding connections

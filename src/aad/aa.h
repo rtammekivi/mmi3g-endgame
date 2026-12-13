@@ -16,7 +16,8 @@ enum aa_channel {
 	AA_CH_BLUETOOTH = 8,
 	AA_CH_NAVIGATION = 9,
 	AA_CH_MEDIA_STATUS = 10,
-	AA_CH_MAX = 11,
+	AA_CH_MEDIA_BROWSER = 11,
+	AA_CH_MAX = 12,
 };
 
 enum aa_key {
@@ -46,6 +47,7 @@ enum {
 	AA_FEAT_DENY_MEDIA_FOCUS = 1 << 5,
 	AA_FEAT_NAV_STATUS = 1 << 6,
 	AA_FEAT_MEDIA_STATUS = 1 << 7,
+	AA_FEAT_MEDIA_BROWSER = 1 << 8,
 };
 
 enum aa_focus {
@@ -177,6 +179,7 @@ struct aa_io {
 	void (*audio)(void *ctx, int channel, const uint8_t *data, size_t len, uint64_t ts);
 	void (*event)(void *ctx, const char *what, int value);
 	void (*nav)(void *ctx, const struct aa_nav *nav);
+	void (*media)(void *ctx, int channel, int id, const uint8_t *data, size_t len);
 	void (*log)(void *ctx, const char *msg);
 	uint64_t (*now_us)(void *ctx);
 	int (*entropy)(void *ctx, uint8_t *buf, size_t len);
@@ -207,6 +210,8 @@ int aa_set_low_fuel(struct aa_session *s, int low);
 int aa_set_gear(struct aa_session *s, int gear);
 int aa_video_focus(struct aa_session *s, int focused);
 int aa_audio_focus(struct aa_session *s, int state);
+int aa_media_get(struct aa_session *s, const char *path, int start);
+int aa_media_input(struct aa_session *s, int action, const char *path);
 int aa_nav_legacy(int event, int side);
 int aa_send_mic(struct aa_session *s, const uint8_t *pcm, size_t n, uint64_t ts);
 

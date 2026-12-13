@@ -20,6 +20,7 @@
 #include "feed.h"
 #include "feedrm.h"
 #include "focus.h"
+#include "media.h"
 #include "ch5.h"
 #include "gps.h"
 #include "iom.h"
@@ -434,6 +435,36 @@ static void nav_line(int kind, const char *line)
 		return;
 	}
 	hmi_send(line);
+}
+
+static void media_line(void *ctx, const char *line)
+{
+	char buf[720];
+
+	(void)ctx;
+	snprintf(buf, sizeof(buf), "%s\n", line);
+	hmi_send(buf);
+}
+
+static void media_cb(void *ctx, int ch, int id, const uint8_t *data, size_t len)
+{
+	media_decode(ch, id, data, len, media_line, ctx);
+}
+
+static void media_request(const char *line)
+{
+	char path[512];
+	int action, start, kind = media_parse_request(line, &action, &start, path, sizeof(path));
+
+	if (kind < 0)
+		return;
+	logmsg("hmi > %s", line);
+	pthread_mutex_lock(&g.aa_lock);
+	if (g.aa && kind == 'G')
+		aa_media_get(g.aa, path, start);
+	else if (g.aa)
+		aa_media_input(g.aa, action, path);
+	pthread_mutex_unlock(&g.aa_lock);
 }
 
 static void nav_cb(void *ctx, const struct aa_nav *nav)
@@ -894,7 +925,7 @@ static void *hmi_thread(void *arg)
 	(void)arg;
 	for (;;) {
 		struct sockaddr_in a;
-		char line[64];
+		char line[600];
 		int s, len = 0, one = 1;
 
 		s = socket(AF_INET, SOCK_STREAM, 0);
@@ -947,6 +978,8 @@ static void *hmi_thread(void *arg)
 			} else if (!strncmp(line, "AM ", 3)) {
 				logmsg("hmi > %s", line);
 				focus_am(line);
+			} else if (line[0] == 'B' && line[1] == ' ') {
+				media_request(line);
 			} else {
 				car_line(line);
 			}
@@ -1030,7 +1063,7 @@ static void run_session(void)
 {
 	struct aa_config cfg = { "MMI 3G", "Audi MMI 3G High", 0, 140, 0, 0,
 				   AA_FEAT_MEDIA_AUDIO | AA_FEAT_SPEECH_AUDIO | AA_FEAT_SYSTEM_AUDIO | AA_FEAT_MIC |
-				   AA_FEAT_NAV_STATUS | AA_FEAT_MEDIA_STATUS, 800, 480, 1 };
+				   AA_FEAT_NAV_STATUS | AA_FEAT_MEDIA_STATUS | AA_FEAT_MEDIA_BROWSER, 800, 480, 1 };
 	struct aa_io io;
 
 	memset(&io, 0, sizeof(io));
@@ -1039,6 +1072,7 @@ static void run_session(void)
 	io.audio = audio_cb;
 	io.event = event_cb;
 	io.nav = nav_cb;
+	io.media = media_cb;
 	io.log = log_cb;
 	io.now_us = now_us;
 	io.entropy = entropy;
