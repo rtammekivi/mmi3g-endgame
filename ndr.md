@@ -138,6 +138,11 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   capacity, grow step, 8-byte entries +28; constructed inline with `int` arguments, so `init` gets references to
   them) and a `CMutex` (+72). The telegram object `CTransTel` (`CTransTel.cc`, vtable 0x8090ee8) owns a malloc'd
   telegram (+8) and its size (+4): a 24-byte header of six `int`s read and written with `memcpy`, then the value.
+- `CIFFDataBlock` (`CIFFDataBlock.cc`, vtable 0x80951f8) codes and decodes the persistent DR data: a 20-byte header
+  (checksum of the rest, version 100, header size, element count, total size) and 4-byte-aligned elements (id, length,
+  data). Its trace calls go through `senTrace` (0x8064e44, varargs) on the object at 0x809a86c (`SenTrace.h`). The
+  NavLibs DR code keeps a frame pointer and saves `pr` like the rest; its early-return style matters (`if (!buf)
+  return 0;` chains, the `a = (unsigned long)e & 1` alignment variable).
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
@@ -311,6 +316,14 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.
 
+- `CIFFDataBlock` (draft `src/ndr/park/CIFFDataBlock.cc`): `GetULong` (0x8079fb8) 9 of 66 with the in-class
+  accessors inlined (needs `-finline-functions`, which also inlines `GetULong` into `GetFloat`, or a `--param
+  max-inline-insns-auto` of 10-40); the data pointer's zero is r2 where the original puts it in r1 in a delay slot.
+  The accessors' early-return and `?:` forms are worse. `CreateForDecoding` (0x807a1e0) 5 of 104: the closing
+  trace keeps the total size in r9 and the trace object in r6 (original r6/r9); a header local and an `==` test
+  tried. `Next` (0x807a2b0) 82 of 120: the original loads `mCur`'s zero into r0, the return value, and stores
+  `mDecValid = 0` from a fresh zero after the alignment join; `-fno-cse-skip-blocks` gives that, in the source an
+  `else mCur = e;` arm comes closest.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`
