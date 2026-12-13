@@ -81,7 +81,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CDiagnosis` (`CDiagnosis.cc`, a `CSeAct`): a `TList<CIOSObject *>` (+112), three `CDiagState` components (+0x8c
   Riz, +0x12c gyro, +0x1cc reverse gear; a `CComponent` with ok/fail values and a level, ctor 0x8088ce8), the Ch5
   and GPS timer handles and periods (+0x26c-0x278) and the received/seen counters of 0x10c0002/4/3 (+0x27c). `init`
-  tests the Ch5 period twice (the GPS start checks `mCh5Ms`).
+  tests the Ch5 period twice (the GPS start checks `mCh5Ms`). The list's invalid entry is a `CDiagNull` (0x809bd20,
+  24 bytes: id -1, a word left unset, a `CValue`; ctor 0x8067410 heads the unit).
 - `CGyroDiagBD315` and `CGpsDiagBD320` (own sources) are `CSeAct`s built as `(id, name, ...)` with `CSeAct(id, name,
   "", "")`; they listen to speed/heading/gyro (0x200bd/be/de, 0x200dc) and GPS state/heading (0x200ae, 0x20425) and
   report through `value(-1).setLong()` (`CValue` slot 24, returns `int`).
@@ -803,16 +804,26 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   slots 0x378/0x380 in that order). Left: both `unknown` `debugErr` calls reload the value and share one block in
   the original; ours passes the switch register whenever the default comes first and the shared copy lands on the
   other side otherwise. All case orders of both inner switches and of the outer one tried.
-- NavLibs sensor message codec (0x807c63c-0x807d040, C; draft `src/ndr/park/sensormsg.c`): the byte-order
-  converter 0x807c63c, reader 0x807cba4 and writer 0x807ceb8 are not written. `sensorMsgSize` (0x807cd34, `COutBase`
-  calls it) 96 of 194: needs `size = len + 4` for types 21/31 (falling into the `+8` of 2/7/20); the case bodies come
-  out in another order because crossjumping sends case 28 into case 23's tail where the original sends 23 into 28's.
-  Source orders of the cases, a `?:` clamp and `int` forms tried.
+- NavLibs sensor message codec (0x807c63c-0x807d040; `CNmeaOut::Read` 0x807cba4 is in `SensorMsg.cc`, drafts of
+  the converter and writer in `src/ndr/park/SensorMsg.cc`, `sensorMsgSize` in `src/ndr/park/sensormsg.c`).
+  `sensorMsgSize` (0x807cd34, `COutBase` calls it) 96 of 194: needs `size = len + 4` for types 21/31 (falling into
+  the `+8` of 2/7/20); the case bodies come out in another order because crossjumping sends case 28 into case 23's
+  tail where the original sends 23 into 28's. Source orders of the cases, a `?:` clamp and `int` forms tried.
+  The byte-order converter 0x807c63c (`swap16`/`swap32` on each field per type, cases in reverse source order)
+  matches its jump table and most case bodies (538 of 682 in order); left are register choices: the original keeps
+  `swap16`/`swap32` in r11/r12 in case 28 with the constants `0x98` and 16 in r8/r9 that sched2 hoists to the case
+  top, ours takes r8/r11 for the calls, and some sibcall tails jump through r3 where the original always uses r1, so
+  crossjumping merges case 21/31 into the shared tail instead of 22/32. Pointer and `while (i--)` loop forms tried.
+  The writer 0x807ceb8 (`CSenGps`' base: `this` with its `Log(fmt, ...)` slot 0, `CSenGps::Nmea` calls it) 102 of
+  174: the byte loop needs a pointer set twice (`q = d; q += i;`) to stay unreduced; left are the out-of-line
+  `sensorMsgSize` call for `n == 0` (ours keeps it inline: both successors of the test hold calls, so the call
+  heuristic cancels to 50%) and the message pointer the original keeps in r13 apart from the frame pointer, with
+  `this` spilled to the frame. Size-test shapes (`?:`, `&&`, a separate length, `<= 0`), a pointer local and an
+  inline helper tried.
 - `CDrCore` (0x8081658-0x8081b04, C++; draft `src/ndr/park/drcore.cc`): a table of 256 channel pointers (`prev`
   buffer, length, counter, period) that delta-codes each log stream against the previous one. `drCoreRun`
   (0x8081658, `LogStream` from `logstream.c`) 168 of 256: the header length is set as `n = 2; if (nbits == 7) n =
-  1;` and `bitPut`'s address stays in r13, ours r11; `?:`, `2 - (nbits == 7)` and `if`/`else` forms tried. Its
-  constructor 0x8081858 is not written.
+  1;` and `bitPut`'s address stays in r13, ours r11; `?:`, `2 - (nbits == 7)` and `if`/`else` forms tried.
 - The multicore console helpers at 0x80898c8-0x8089c1c (draft `src/ndr/park/multicore.c`) look like C: the
   `&&`/`||` tests come out as `movt`/`and`/`tst` without the `extu.b` C++ adds, while `crc16` (0x8089fdc) is C++ (no
   `extu.w` of its `unsigned short` parameter). `aclineCommand` (0x80898c8): 20 of 174, the original copies
