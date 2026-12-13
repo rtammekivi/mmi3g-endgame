@@ -439,5 +439,6 @@
 0807f080 $OPENQNX/trunk/lib/c/iofunc/_iofunc_create.c -libc
 0807f180 kercall:MsgSendsvnc
 0807f1b0 kercall:MsgSendvs
+0807f1e0 $OPENQNX/trunk/lib/c/stdio/__fpbufinit.c -libc -patch=__fpbufinit
 0807f360 $OPENQNX/trunk/lib/c/ansi/xdnorm.c -libc
 0807f4a0 crtstuff:END .ctors=0808d0d0 .dtors=0808d0d8 .jcr=0808d0dc .init=08040094

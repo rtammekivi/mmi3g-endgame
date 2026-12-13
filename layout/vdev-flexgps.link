@@ -229,3 +229,4 @@ export _Tolotab 0808e26c object 0
 export _resmgr_handler 080699e0 function 0
 export _confstr_list 08092e08 object 4
 export _connect_ctrl 08079dc0 function 0
+export setvbuf 0807f260 function 0
