@@ -128,16 +128,24 @@ Card 1113, phone (Pixel 9a) on the car's USB, commands from the laptop through t
   (with the Android Auto screen up). The MPEG-2 720x480 control clip (`m2v480.mpg`, within the size limit) plays at real
   time with normal events but shows nothing either, so the routing to the screen is missing, not only the H.264 size:
   `GETVIDEOSTATUS` returned `0x90029002` for width, height and aspect, and `GETVIDEOINFO` `02900290`×3, 2, 800, 480, 0,
-  0, 7. Not tried yet: `vidctl vc source 1 1`/`enable 1 1`/`update`, `iomplay -w`, the H.264 720 clips, `aafeed`.
+  0, 7.
+- Third round, parked: still black, so not the speed lock. `vidctl vc source 1 1`/`enable`/`update` and
+  `lm show 0 25` change nothing; `h720.mp4` plays like the others. `videotest -p 1 -t` (brightness and saturation
+  ramps on VCAP 1) visibly changes the screen, so the capture layer is shown; the DSP just sends no frames.
+  `videotest -x` finds no signal on any input. Cause, from the code: in K0257 `trackplayer` is audio only (below).
+  The DVD graphs with a `VIDEO_TS` folder in tmpfs: `dvdtrackplayer` `DVD:/fs/tmpfs/1/1` attaches and stops with error
+  event `0x00040002` ("invalid argument"), `dvdnavigator` refuses the input.
+- Firmware test tools: `/usr/bin/videotest` (Harman, drives `dev-videoctrl` and a GF layer: `-p` VP, `-s` source, `-i`,
+  `-l`, `-g`, `-S`, `-x`, `-t`, `-T`), `/usr/sbin/dspwatch` (interactive, `da`/`ds`/`dc`; blocks the exec service),
+  `/usr/sbin/NvSpy`, `/usr/sbin/testapp-file` (io-media test player).
 - `mmi push` to `/tmp` fails: `/tmp` is a link to `/dev/shmem`, which has no rename. `/fs/tmpfs` works (23 MB, shared
   with MME's databases).
 - adblink: one `bulk in failed: 19` mid-session, after which the new session stalled at CNXN until the phone was replugged.
 
 ## Open, in order
 
-1. Video on screen: which graph and output route H.264 to the DM642 and the VCAP layer (how `MMI3GApplication`'s
-   `CPMMEPlayerPresCtrl` and the DVD graphs do it), and how to feed a live stream to a `file:`-only io-media (a resource
-   manager path in `aad`, or MPEG-TS into a file). Then why the phone stays on the splash.
+1. Video: an io-media-nvidia change on `main` that gives `trackplayer` a video player for `.264` (and lifts the
+   720×576 limit), fed live by `aafeed`-style resource manager in `aad`. Then why the phone stays on the splash.
 2. Route 2 (AOA).
 3. Audio (media, guidance, mic), the joystick as D-pad.
 4. Car data on the car: the checks listed under "Car data".
@@ -193,7 +201,13 @@ Paths are relative to the 3G High K0257 images under `firmware/3gh-k0257/`.
   (file offsets `0x93c4a`/`0x93c4c`). 800×480 never reaches the DSP. `h264dec_configure` (`0x80d55a0`) accepts
   Baseline (`profile_idc` 66 or `constraint_set0`) up to `level_idc` 39 (level 1b only with `constraint_set3`),
   rejects Main and up.
-- Video has no output name: `trackplayer` and `dvdtrackplayer` decode on the DSP and its render manager
+- In K0257 `trackplayer` plays audio only: `nv_track_prepare` (`nvaudio_track_prepare.cc`) always builds a
+  `CNvmFileAudio` (`nv_file_create` `0x80ced40`) and nothing sets `graph->video`, so the video branch of
+  `nv_track_open` never runs and the demuxed video is dropped. `GETVIDEOINFO`'s width and height are then uninitialised
+  (`0x90029002`); event 12 (video status) never comes. The DVD graphs are the only video path (MPEG-2, URL
+  `DVD:<device>/<title>/<chapter>`). H.264 needs an io-media change: a video file player (`demux_raw`/`demux_mp4`,
+  `nv_vqueue`, `CMediaVideoH264Dsp`) set as `graph->video`, plus the 720×576 limit.
+- Video has no output name: the DSP decodes and its render manager
   (`nv_global_init` `0x8057bc4`: 800×480, 16:9, 60 Hz) drives the DM642 video port, which is VCAP input 1. Audio needs
   an output (`mixer:DSPOUT_PCI1_RIPPER` is silent); `nv_video_in`/`nv_video_out` are named graph devctls
   (`SETRESOURCE`), not outputs.
@@ -312,7 +326,8 @@ None of this has run on the car. `aa_loop` checks the sensor encoding and the `/
 - `ndr`'s NavLibs decode NAV-POSLLH, NAV-SOL, NAV-VELNED, NAV-TIMEUTC, NAV-SVINFO and NAV-DOP (and GPRMC/GPGGA).
   `aad` (`src/aad/gps.c`) uses NAV-SOL (fix valid: 2D/3D/GPS+DR with `gpsFixOK`), NAV-VELNED (ground speed, heading),
   NAV-TIMEUTC (time) and sends a location on each NAV-POSLLH (latitude, longitude, `hMSL`, `hAcc`).
-- `aad` opens the device at start and every 10 s after a failure. On a stock unit `ndr` holds it, so the location
+- `aad` opens the device at start and every 10 s after a failure, and stops trying on `EAGAIN` (each try logs an error
+  in `vdev-flexgps`). On a stock unit `ndr` holds it, so the location
   comes from the HMI instead (below). Once the navigation is removed, `ndr` can go too and `aad` reads the receiver
   directly. If `aad` gets the device first, `ndr` (and with it the stock navigation's position) gets `EAGAIN`.
 

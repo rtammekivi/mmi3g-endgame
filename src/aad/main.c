@@ -371,6 +371,8 @@ static void *gps_thread(void *arg)
 		if (fd < 0) {
 			if (errno != err)
 				logmsg("gps: open %s: %s", g.gps_dev, strerror(errno));
+			if (errno == EAGAIN)
+				return NULL;
 			err = errno;
 			delay(GPS_RETRY_MS);
 			continue;
