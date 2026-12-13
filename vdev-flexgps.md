@@ -93,9 +93,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
   range (`out/<name>/asm` shows it) is:
   - malloc: `alloc/malloc.c` (`0x08065200`-`0x08065c40` around `getpagesize`), `band.c`/`barena.c`/`dlist.c`
     (`0x08070ba0`-`0x08072a00`, about 30 functions; `dlist.c`'s `__flist_queue_lifo`/`_fifo`, `_check_arena`
-    and `_list_alloc` are identical, the rest have other layouts) and `core.c` (`0x0807b3e0`-`0x0807b600`):
-    6.3.2's is a sorted free list of `{size, next}` blocks with merge on free and a core-enable byte (`0x0808e290`,
-    setter at `0x0807b5e0`), not 6.4's cache.
+    and `_list_alloc` are identical, the rest have other layouts).
   - the Dinkum stdio core: `fclose` (`0x0806ace0`), `_Fgpos`, `_Fspos`, `_Printf`, `_Putfld` (`0x0806c0a0`),
     `_Putstr`, `_Scanf` (`0x0806c8a0`), `_Mbtowcx` (`0x08072e20`), the `xgetstr.c`/`xstod.c`/`xldtob.c` group
     (`0x080773e0`-`0x08078ae0`), `_Dscale` and `_Dtentox` (`0x0807ea00`, `0x0807ec80`) and the `xstod.c` group

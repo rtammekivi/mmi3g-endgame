@@ -430,6 +430,7 @@
 0807b0c0 $OPENQNX/trunk/lib/c/1a/confstr.c .rodata=0808bbfc -libc -patch=confstr
 0807b1e0 $OPENQNX/trunk/lib/c/1b/mmap.c -libc -patch=mmap
 0807b360 $OPENQNX/trunk/lib/c/1b/munmap.c -libc -patch=munmap
+0807b3e0 $OPENQNX/trunk/lib/c/alloc/core.c .data=0808e290 .bss=08092a64 -libc -patch=core
 0807b600 $OPENQNX/trunk/lib/c/ansi/_findenv.c .bss=08092a68 .rodata=0808bc0c -libc
 0807b740 $OPENQNX/trunk/lib/c/ansi/ldiv.c .rodata=0808bc10 -libc
 0807b780 $OPENQNX/trunk/lib/c/ansi/xldscale.c -libc
