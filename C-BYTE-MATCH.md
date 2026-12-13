@@ -290,6 +290,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   extension (`mov.b @r1,r3; mov.b @r2,r1`) give `cmp/eq r1,r3` for `char`/`short` and `cmp/eq r3,r1` for `unsigned
   char`/`unsigned short`, with the same source text `m_4 == o.m_4`. Sweep the member type before reordering the
   operands (MMI3GApplication `audio/valueTypesDerived.cc`).
+- **Three words copied load, load, store, load, store, store** (`mov.l @r5,r1; mov.l @(8,r5),r2; mov.l r1,@r4;
+  mov.l @(4,r5),r1; mov.l r2,@(8,r4); mov.l r1,@(4,r4)`): an `int` followed by a `long long` member, each assigned
+  on its own; three `int` members or a 12-byte struct copy give other orders or a `__movstrSI12_i4` call
+  (MMI3GApplication `audio/recordCopy.cc`).
 - **`add #N,r15` kept after the last call of a constructor**, ahead of a vptr or member store, where ours drops the
   pop into the epilogue's `mov r14,r15`: a member with an inline empty constructor follows the base call; expanding
   its (empty) body flushes the pending stack adjustment (MMI3GApplication `audio/proxyCtorNosib.cc`).

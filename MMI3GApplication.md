@@ -1027,10 +1027,19 @@ Parked:
   `audio/assignOps.cc` (`09061b94 09061c0c`: `if (&o != this)`; `09063320 0906b168`: copy and swap) and
   `audio/proxyCtorNosib.cc` (`09060984 09069560`: `CHBProxy(a, b, n, info(), &m_x, ...)`; the `add #12,r15` ahead of the
   vptr store needs a member with an inline empty constructor).
+- `audio/recordCopy.cc` (`09061ae4 09063204 090618a8`: assignment, copy constructor and equality of one record): the
+  words at +4/+8 are one `long long` member (copied load, load, store, load, store, store; compared as a pair).
+  `audio/listCopyCtor.cc` (`09062f48 09063288 09063404`) instantiates `CHBList<T>(const CHBList &)` as
+  `misc27/MiscAV27D.cc` does.
+- CHBProxy-style constructors: `tools/genproxyctor.py` (now also with a member that has an inline empty constructor,
+  which gives the `add #12,r15` ahead of the vptr store; `hb/proxyCtorEmptyMember.cc`, 28) and
+  `tools/genproxyctor2.py` (`hb/proxyCtorMembers.cc`, 120: vptr stores of members with an inline constructor and
+  constructor calls of other members after the base call, `-fno-optimize-sibling-calls`); `0906b7f8` by hand in
+  `audio/proxyCtorVptrMembers.cc`. Left: `081ce800 081da7b4 08f5fbd8 09030758` (member constructors with arguments)
+  and about 30 the parser rejects.
 - Parked: `0906a2c4` (constructor with a base call and a second vptr at +0x84, not tried further), `090658e8` (as
   `createSend.cc` with two `int` parameters and no sibling call: the callee-saved registers come out in another
-  order with value, `const int` and reference parameters), `09061ae4` (member-wise assignment: the three leading
-  words are copied load, load, store, load, store, store), `0907b03a` (field addresses computed per compare), `090dd468 090dd674 090dd708 090be8fc 0908bed0` (SA writers with a local `CHBString`: both exits carry the destructor, delay slot `mov r8,r4` differs), the 27 SA writers `genlockedser2.py` parses but does not match (extra callee-saved registers in the firmware, `mov #0,r6` order).
+  order with value, `const int` and reference parameters), `0907b03a` (field addresses computed per compare), `090dd468 090dd674 090dd708 090be8fc 0908bed0` (SA writers with a local `CHBString`: both exits carry the destructor, delay slot `mov r8,r4` differs), the 27 SA writers `genlockedser2.py` parses but does not match (extra callee-saved registers in the firmware, `mov #0,r6` order).
 - Untried: about 590 functions stay in asm in 0x9060000-0x9120000 (about 270 over 140 instructions, the SA request families of 71/77/79/93/222 instructions, about 115 SA writers with a local `CHBString` or list), none of the `tools/gen*.py` generators matched any of them with `GEN_ONLY` set to the candidates.
 - Round 15 (bt23): `0898cd2c` (`+0x80` int store goes `r9 + 4` in ours, `add #-93,r0` off the byte stores in the firmware; sub-object variable first/last did not help), `08f8f1b0 08f8f23c 08f8f2c8 08f8f354 08f8f44c 08f8f4d8` (sink calls with a 0x268-byte `CSinkBig` temp, `memset`, flag byte, `memset` of the text: ours puts the flag store in the `jsr` delay slot, the firmware `add #17,r4`; ctor-style struct, local pointer, `volatile` flag tried), `08900664` (`exts.w r0,r7` into a second register and the zero arguments scheduled in another order), `08973e24` (constructor with 30 field stores, `this + 64` in r10 and `this + 124` in r9), `0890eb1c` (32-bit mask variant of `0890e7c4`: mask lands in r12 and `isEnabled` in r13, firmware swapped), `0892bce0` (retried: `this + 100` and `this + 116` pointers take r8/r9 swapped).
 
