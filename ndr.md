@@ -199,6 +199,16 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `processSTR_ANGLE` and `processBrakeLightESP`. The `CProcessCh5` constructor (0x805c56c) is identical but for its
   register choices (62 of 146, as in `CProcessCh5_hfs`). `processGYRO` (0x805cdbc), `processREV` (0x805d7e0),
   `processTEMPERATURE` (0x805e374) and `process3DAcceleration` (0x805dde0) are not written.
+- The startup function (0x804ba28, 26 KB, called from `CNdrSystem::start` after `CDebug`'s thread starts) is
+  not written. It builds the object tree in one straight run: about 180 blocks of `new CSeAct(id, "", "", "")`
+  (0x70 bytes), a raw default value through `value(-1)` and `setRaw(12, buf)` (a 12-byte header in a frame
+  buffer: three zero words, type 4 and size bytes), a `CValue(0u)` through slot 30 and `root->addMember(p, 0)`,
+  plus the inputs, processors and the `DIR`/`REV`/`GYR` containers. The frame is 0xae0 bytes and the
+  registers rotate from block to block, so it wants a generator from the asm rather than hand transcription.
+  `iosWrite` (0x8049f3c), 0x804a830 and `CCmdLine::parse` (0x804b078, its option names in frame copies of
+  literals) are not written either, nor are `CProcessCh5`'s `processGYRO`, `processREV` and
+  `processTEMPERATURE` (a bit loop over the flags with a switch inside, unlike the `_hfs` siblings) and
+  `CProcessGPS_hfs` 0x8059948.
 - There is no `COutNavCore` class: `OutNavCore` is the name the startup function (0x804ba28) gives a `CIOSSocket`
   object, whose handler prints the `COutNavCore` messages. ndr has no fusion, odometry or map-matching classes
   (navcore does that); its computation side is the `CProcessCh5*`/`CProcessGPS*` processors.
