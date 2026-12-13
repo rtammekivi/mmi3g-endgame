@@ -1360,6 +1360,7 @@ split src/MMI3GApplication/audio/saRead.cc
 split src/MMI3GApplication/audio/saRequestCheck.cc
 split src/MMI3GApplication/audio/structTraceDump.cc
 split src/MMI3GApplication/audio/saWriteWide.cc
+split src/MMI3GApplication/hb/stubRequestInst.cc
 split src/MMI3GApplication/hb/proxyCtorMembers.cc
 split src/MMI3GApplication/hb/proxyCtorEmptyMember.cc
 split src/MMI3GApplication/audio/proxyCtorVptrMembers.cc
