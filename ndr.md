@@ -177,13 +177,18 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - NavLibs (`0x807d040`-`0x8081600`) is the Sensors 4.2.0 and Util library that vdev-flexgps links in a later
   version (`src/vdev-flexgps/Sensors`, `navlibs-util`): start from those sources, but RMC/GGA/GSV parsing differs.
   It was linked with `--gc-sections`, so a constructor or destructor has only its used clone. `navutil.cc` holds the
-  Util byte-order, bit-stream, RLE wrapper and parser helpers (`Parser`, the tokenizer's struct; `m_len`/`m_pos`
+  Util byte-order, bit-stream reader and writer, RLE wrapper and parser helpers (`Parser`, the tokenizer's struct; `m_len`/`m_pos`
   are `int` here). `UbxMessage.cc` has the UBX message classes (`UbxMsg`: payload pointer and length, a no-op
   `operator delete`; each class's accessors convert one payload field, `getName`/`getClass`/`getId` inline).
   `GpsNormalizer.cc` is the `CGpsState` unit (0x204 bytes: debug pointer, `GpsData` +4 with vdev-flexgps's layout,
   `GpsSats` +0x1b4, time quality and format state +0x1d4): it is built with `-fno-rerun-cse-after-loop
   -fno-inline` (its inline message destructors are called out of line, `m_data()` clears through `memset`), and
-  each `UbxMsg` D1 it calls is mapped there, not in `UbxMessage.cc`.
+  each `UbxMsg` D1 it calls is mapped there, not in `UbxMessage.cc`. Its `checksum` starts at 0x807d63c, inside what
+  `ndr.bodies` took for the constructor's pool. The version string and `nmeaChecksum` are C (`navsensors.c`).
+  The 4.2.0 RMC/GGA position is `deg + min / 60.0f` with its own `deg2`/`min2` locals for the longitude (one
+  reused pair keeps the degrees in a GPR instead of `fr12`), GSV does not clear `m_satCount`, and RMC's mode test
+  is `(a && b) != 0 && (c || d) != 0`. `getData` sets the default version with `if (t == 4) ...; if (t == 5) ...
+  else if (t == 0) ...` (the type is reread after the first store) and averages the elevation only for a 2D/3D fix.
 - `CTransTelBuffer` (`CTransTelBuffer.cc`, unit 0x806411c): a byte buffer (+4, read/write/size +20..+28), the
   telegram object (+8), an `Ndr::TCollection` (+40: invalid object, count,
   capacity, grow step, 8-byte entries +28; constructed inline with `int` arguments, so `init` gets references to
@@ -518,22 +523,41 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `tokReadChar` 22 of 32 with an early `return 0` (the original is 36 halfwords: its char path branches back to the
   shared epilogue), `tokPeekChar` 11 of 17 (the char sits in its own register and is copied to `r0` in a delay
   slot; `t->mValid = c = 0` did not help), `tokSkip` 71 of 76 (a found flag, `pos + 1` spilled to the frame),
-  `tokReadFloat` 41 of 50 (the `0.0f` result comes from a pool constant kept in `fr12`).
+  `tokReadFloat` 41 of 50 (the `0.0f` result comes from a pool constant kept in `fr12`). `tokQuoted` (0x8081258)
+  and `tokToken` (0x80813cc, the 4.2.0 `quoted`/`token` without the null `dst` test; draft
+  `src/ndr/park/tokStrings.c`, an object of its own at 0x8081258): 163 of 184 and 76 of 112; the original reloads
+  `mPos` at the top of the quote scan and `mDelims` inside the delimiter loop where ours keeps both in registers
+  (the parked `tokSkip`/`skipDelims` pattern). `for`/`do` loops, a static delimiter helper and the vdev-flexgps
+  shape tried.
 
 - NavLibs Util (`navutil.cc` neighbours): `swap32` (0x808086a) 10 of 29, the loaded word and `d + 1` swap r2/r3
   (pointer, union, reference and temporary forms tried); `stricmp` (0x80807a4) 22 of 37, the original builds the
   folded first character in a new register (`mov #32; xor`) where ours xors in place; `strnicmp` (0x80807ee) 37 of
   44, `bitRead` (0x808094a) 81 of 100 and `rleDecode` (0x8080a12) 123 of 127 with the vdev-flexgps drafts;
   `skipDelims` (0x8080f8c) 50 of 58, ours keeps `m_buf` in r2 and copies it to r5 for the loop (loop forms tried).
+  `rleEncode` (0x8080c4c, draft `src/ndr/park/navutil_rleEncode.cc`): 132 of 134, 124 with `-fno-loop-optimize`;
+  the original neither hoists the constants nor strength-reduces `s + o` in the run loop and keeps a second copy of
+  `s` for the stores (r6); a separate `dst` pointer and the loop flags tried.
+- NavLibs Sensors C helpers (`navsensors.c`; the checksums are C, the same `||` in C++ adds a `bool` `extu.b`):
+  `nmeaChecksumOk` (0x808060c, draft `src/ndr/park/navsensors_checksumOk.c`) 74 of 88: the original carries the
+  character in its own register from the loop end to the next pass (`mov r6,r3` in the delay slot) where ours
+  reloads it; all orders of the three updates, `c` locals and `while`/`for` forms tried. `ubxFrameOk` (0x80806c0,
+  same draft) 104 of 113 at best: the original keeps the inlined checksum's `a`/`b` in the frame (+2/+3) and
+  rereads them after each store; `char`/`unsigned char`, array and pointer helper forms and C++ tried.
 - `GpsNormalizer::navTimeutc` (0x807fa38): 143 of 268; the structure matches with the UTC-valid bit read as
   `(unsigned)(char)b >> 2 & 1` and the leap-day test on `(short)(y % 100)`; the month block allocates other
-  registers (bitfield, `goto` and nested forms tried). `sendFormat` (0x807ece8): 36 of 98, the last version test
-  `(v >= 218 && v <= 299) || v > 400` is `movt`/`movt`/`or`/`tst` in the original, ours adds a `bool` `extu.b`
-  (`if`/`else if`, an `int` `|` and an early return tried). `parseSatellites` (0x807f23c): 7 of 112, the PRN and
-  elevation pointers swap r9/r10. `parseGsa` (0x807e7ec): 17 of 196 with the vdev-flexgps body minus its `m_x204`
-  test; the zero-fill loop counter is r3 in the original, ours r9 (separate loop variables tried). `parseRmc`
-  (0x807dbe0), `parseGga` (0x807e3bc), `parseGsv` (0x807e974), `navSvinfo` (0x807fd74), `getData` (0x807edac) and
-  `parseNmea` (0x807f31c) are not written: the vdev-flexgps 4.14 bodies are 191-499 halfwords off.
+  registers (bitfield, `goto` and nested forms tried). `parseSatellites` (0x807f23c, draft
+  `src/ndr/park/GpsNormalizer_parseSatellites.cc`): 7 of 112, the PRN and elevation pointers swap r9/r10;
+  `unsigned`/`short` indices, pointer locals, `while`/`do` loops and a temporary tried. `navSvinfo` (0x807fd74, draft `src/ndr/park/GpsNormalizer_navSvinfo.cc`; 4.2.0
+  keeps the largest residual instead of vdev-flexgps' median and counts `m_satCount` per channel): 285 of 364; the
+  original reads each channel's quality byte with `extu.b` and compares it signed (`cmp/pl`, `cmp/gt`) where ours
+  narrows to `tst`/`cmp/hi`, which shifts the registers after it. `int` locals and casts tried. Moving it into
+  `GpsNormalizer.cc` also moves `UbxNavSVINFO`'s D1 mapping there from `UbxMessage.cc`.
+  `parseTxt` (0x807e218, the `GPTXT` core version, receiver type and antenna status; draft
+  `src/ndr/park/GpsNormalizer_parseTxt.cc`): 209 of 216 with the right size and blocks; ours copies the failed
+  `expect` result (a known zero) into r11 and stores it as `m_type = 0`, the original loads `mov #0,r1` in a delay
+  slot. A local `t` for the type removes the copy but merges the duplicated store tail (148 of 216); `switch`,
+  `?:`, `else if` chains, nested `if`s, `bool` `expect` and the cse flags tried.
 - `CTransTelBuffer::append` (0x8064274): 120 of 126 with a `-1`/`0` result variable joined at one return and a
   `buf` local; the original keeps `mBuf` in r10 and the result in r13, one callee-saved register more than ours.
   `CTransTel::setHeader` (0x80646cc): 50 of 65, the original keeps the header pointer in r10 and builds `+4`,

@@ -76,7 +76,7 @@ public:
     virtual const char *getName() { return "NAV-SVINFO"; }
     virtual int getClass() { return 1; }
     virtual int getId() { return 48; }
-    int azim(int i) __asm__("FUN_0807d4b8");
+    int prRes(int i) __asm__("FUN_0807d4b8");
 };
 
 class UbxMonHW : public UbxMsg {

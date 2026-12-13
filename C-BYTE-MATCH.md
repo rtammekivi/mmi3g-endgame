@@ -1172,6 +1172,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   In C++ the same test without `extu.b` is `if ((a != 0 && b > 7) != 0)`: the comparison against 0 turns the
   `bool` back into the `int` test (ndr `CValue::setRaw`, `le`, 43 to 0 and 105 to 14). A side-effect call on one
   side (`this != &v && type() == 11` with `type()` evaluated first) is a local set before the test.
+  `movt; movt; or; tst; movt` into a flag tested inside a later loop is `int f = (a > K || b == 4) == 0;`:
+  `!(a > K || b == 4)` is rewritten to `a <= K && b != 4` (`negc`/`and`), and an `||` flag used as `!f` in the
+  loop never materializes the negation (ndr `nmeaChecksum`, 52 to 0).
 - **An array entry copied into a frame local, then compared against without a reload** (`mov.l @r2,r3; mov.l
   r3,@r14`, then `cmp/gt r3,r5`): the copy is member-wise (`e.key = d[i].key; e.obj = d[i].obj;`); a struct copy
   reloads the key from the frame. With three members the original went through a pointer (`p = &d[i]; e.key =
@@ -1187,6 +1190,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A POD member's stores ahead of a later member's constructor call**: the member is initialized in the
   mem-initializer list through a constructor of its own (`mInvalid(&invalid, -1, &errorObject), mMutex(2)`);
   assignments in the body come after the `CMutex` call (ndr timer list, 21 to 0).
+- **A call result stored to a record and a member**: `mov.l r0,@rD` then the member store in the next call's
+  delay slot, with the two stores scheduled apart, is `d->x = f(); m = d->x;` (or a local stored twice); the
+  chained `d->x = m = f();` and `m = d->x = f();` schedule both stores together and move every register after
+  them (ndr `parseFix`, 145 to 0 of 488).
+- **A loop index after a `doloop` in a call-clobbered register**: `mov #0,r3; cmp/hs rN,r3` before a counted call
+  loop and `mov rN,r3` after it is an index the loop does not use: the fill loop runs on its own `j` and the index
+  is set to the count after it (`if (i < n) { for (j = 0; j < n; j++) a[j] = f(); i = n; }`). With one `i` for
+  both loops it lives across the calls in a callee-saved register (ndr `parseGsa`, 17 to 0).
 - **`movnegt` (`cmp/eq; subc rN,rN; not`) for a flag cleared on a match**: `int u = 1; ... u &= -(a != b);`
   (a `bool` with `&=` branches). `if (u && keep == 0)` becomes `negc`; the original's two branches are nested
   `if`s (ndr timer `removeAt`, 61 to 0 with the copy loop in its own order).
