@@ -3609,6 +3609,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   - A parsing tail with an early `goto done` from the success arm put the success print out of line where the
     original has the failure print out of line: a status value (`minor = -1;` before, `if (minor < 0) fail; else
     ok;` after) gives the original's layout (FlexGPS_NMEA_HandleTXT, 521 to 332).
+  - A store to an address-taken local after a call that reads it (`ts.tv_sec = 1;` after `nanosleep(&ts, NULL)`)
+    is in the source even when nothing reads it later: GCC 3.4 does not delete dead stores to memory
+    (FlexGPS_Manager).
+  - When every call passes the same globals (`DbgLvlOut(DbgFd, DbgLvlInfo + n, ...)`), the callee's address and
+    `&DbgLvlInfo` get the same ref count, and a few insns of live length decide which one keeps a callee-saved
+    register. The other one is reloaded at every call, and most of the function's registers follow from that
+    choice. `-fno-function-cse` does not change it (FlexGPS_Manager, vdev-flexgps main, parked).
 
 - **Freeing a member**: a null path that stores only the other fields (`mCount`, `mCapacity`) while the `free` path
   stores the pointer as well, from a zero register of its own, is `if (p) { free(p); p = 0; } count = 0; cap = 0;`.
@@ -3632,6 +3639,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
+For a large function, settle the block layout before any register work. Two cheap checks show it without reading
+the diff. String literals are emitted in first-reference order, so diff the original's strings in the function's
+`.rodata` range against our object's `.rodata`: each string that moved names an arm laid out in the other order.
+Then compare each jump table's targets as offsets from the function start. FlexGPS_Manager (6592 bytes) went from
+0x60 bytes short with four misplaced strings to the original's size, tables and string order with three arm swaps
+and one missing store. The register differences left are then real allocation differences.
 A `-fno-*` flag a greedy sweep left in a draft can hide the right source: sweep statement shapes under the matched
 neighbours' plain flags too, then combine the shapes. nv_ps_stream_deliver.cc sat at 43 with `-fno-regmove
 -fno-expensive-optimizations`; on the plain flags `start = buf; p = buf;` (the store before the copy keeps `p` and
