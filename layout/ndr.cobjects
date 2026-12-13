@@ -8,7 +8,9 @@ split src/ndr/COutDeadReckoning.cc
 split src/ndr/CDrAdapter.cc
 split src/ndr/CDiagState.cc
 split src/ndr/CDebug.cc
-split src/ndr/multicore.cc
+split src/ndr/cfgtoken.c
+split src/ndr/mcdebug.c
+split src/ndr/multicore.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop
 split src/ndr/CTransTel.cc
 split src/ndr/CTransTelBuffer.cc
 split src/ndr/CIFFDataBlock.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop
@@ -51,9 +53,14 @@ split src/ndr/CProcessCh5.cc
 split src/ndr/CSocketBase.cc
 split src/ndr/CGyroDiagBD315.cc
 split src/ndr/CGpsDiagBD320.cc
+split src/ndr/CConfig.cc
+split src/ndr/CConfigLogger.cc
+split src/ndr/CBinaryParser.cc
+split src/ndr/CTextParser.cc
 split src/ndr/CMutex.cc
 split src/ndr/CStorage.cc
 split src/ndr/COutNotify.cc
+split src/ndr/COutBase.cc
 split src/ndr/CIOSSocket.cc
 split src/ndr/CHfsDevice.cc
 split src/ndr/CHfsNodes.cc

@@ -105,9 +105,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   insertion sorts over the 8- and 12-byte entries (0x8048e1c, 0x8048ef8).
 - `CStartup.cc` is the unit at 0x8049e08: the "NDR system entry" container (`CNdrSystem`, id 0x7c000000, a
   singleton; `main` calls its `instance` and `stop`), the command-line parser singleton `CCmdLine` (`parse`
-  0x804b078 is not written) and `CStartup`, a `CIOSObject` with a member list (+108),
-  a timer handle (+0x88) and period (+0x8c), whose `run` steps its value through stage 1 to 3. `iosWrite`
-  (0x8049f3c) and 0x804a830 are not written.
+  0x804b078 is parked) and `CStartup`, a `CIOSObject` with a member list (+108),
+  a timer handle (+0x88) and period (+0x8c), whose `run` steps its value through stage 1 to 3 and returns 1
+  when a stage fails. `iosWrite` (0x8049f3c) and `iosRead` (0x804a830) are not written.
 - `CStorageQueue` (`CStorage.cc`, `CContainer` plus `CThreadOwner` at +140): the `CThread`, a queue
   `TList<CIOSObject *>` (+212), a `CSemaphore` (+240), a stop flag and a `CMutex` (+256); its thread hands each
   queued object to the listeners. `CStorage` (same unit, a `CContainer`) keeps values in files: ten path parts
@@ -194,6 +194,18 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   capacity, grow step, 8-byte entries +28; constructed inline with `int` arguments, so `init` gets references to
   them) and a `CMutex` (+72). The telegram object `CTransTel` (`CTransTel.cc`, vtable 0x8090ee8) owns a malloc'd
   telegram (+8) and its size (+4): a 24-byte header of six `int`s read and written with `memcpy`, then the value.
+- `COutBase` (`COutBase.cc`, unit 0x805f31c-0x805fd9c, vtable 0x808fa30) is the NavCore output: a `CContainer` with
+  the gyro values (+0x8c-0x9c), the reverse flag (+0xa0, `unsigned short`) and a first-sample flag (+0xa4);
+  `send` hands a message to `CResMgr::send(..., "MSQ")`. The messages are an `int` type and a 0x1b0-byte
+  payload (`OutMsg`), filled from the value through a `CValueIter` (`CValue.cc`'s list iterator). `notify`
+  (0x805fc00) dispatches on the value id to the senders. Parked (`src/ndr/park/COutBase.cc`): `notify` 197 of
+  220, our bb-reorder copies the `value(-1)` and trace block into the `arg == -1` path where the original jumps
+  back (case orders, a `?:` id and a pointer local tried); `sendGyrSum` (0x805f644, the gyro sum factor kept in
+  `.data` 0x80997a8-0x80997ae) 150 of 312, same blocks and frame, registers differ from the first `next` call;
+  `sendTemp` (0x805f9cc) 228 of 238: the `at()` temporaries end before `toTemp` (a `short t` local), which gives
+  the original's 0x200 frame with `this` spilled, but loop.c hoists the `next` address where the original
+  hoists `~CValue` and the 0x1b4 offset. The "-40 C" format has a non-ASCII byte and is used as
+  `d_0808fb94`.
 - The NavLibs dead-reckoning block (0x806f760-0x807c62c) is built like `GpsNormalizer.cc` but with inlining on:
   `-fno-rerun-cse-after-loop` on top of the ndr flags (the `cflags` comment and the `layout/ndr.cobjects` line of
   each of its sources). Single floats under `-m4` switch `fpscr` through `__fpscr_values` (0x809a92c); float
@@ -248,7 +260,34 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CDiagState` (`CDiagState.cc`, vtable 0x8097bd8) also defines `CComponent::className`; `mTimer` (+0x98) is
   started through `CTimerService`. `CDebug` (`CDebug.cc`) is the multicore output thread (`CContainer` plus
   `CThreadOwner` at +0x8c, `CThread` +0x90): a function-local static object with its guard and `__tcf_0` mapped by
-  address; its `CThreadOwner` thunks stay in asm. `multicore.cc` holds the console reader and the CRC-16.
+  address; its `CThreadOwner` thunks stay in asm. `multicore.cc` (unit 0x80898c8, built with
+  `-fno-rerun-cse-after-loop`) holds the console reader, the console line input (`consoleInput`, lines to the
+  acline handler), `multicoreFlush` and the CRC-16.
+- `CConfig` (`CConfig.cc`, unit 0x8069064, a `CContainer` plus `CThreadOwner` at +0x8c) reads the configuration on
+  its own thread: the `CThread` (+0x90), the `CCommandProcessor` (+0xd4, id 0x7c00000b: a `CIOSObject` with a
+  0x310-byte zeroed block and a `CSemaphore` at +0x37c; its `process` 0x806ab2c is the 1643-halfword token
+  dispatcher whose blocks start at 0x8069a7c), the parser factory (+0x45c, vtable 0x8092dd4: the parser it made and
+  an fd), token counters (+0x468/+0x46c), the parser (+0x470), the configuration and binary file names (+0x474/+0x478,
+  `malloc` copies) and the timer (+0x47c) whose expiry deletes the object. `CConfig::create` (0x80691b4) names the
+  `CConfigLogger` output first. `threadInit` starts at 0x8069968, four bytes before the `FUN_0806996c` of
+  `ndr.bodies`, and stays asm.
+- `CConfigLogger` (`CConfigLogger.cc`, unit 0x806ad6c) writes the configuration log: a singleton (`instance`,
+  function-local static 0x809be50) whose constructor copies the file name to 0x809bd48; the file (0x80997d4) is
+  opened on first use after `mkdir -p` of its directory. The parser factory (`CParserFactory`, vtable 0x8092dd4,
+  its messages say `CTextParser`) shares the unit; its `create` (0x806b1c0) is not written. It makes a
+  `CBinaryParser` (`CBinaryParser.cc`, vtable 0x8092e34, 24 bytes: fd, size, data, read and end pointers) or a
+  52-byte `CTextParser` (`CTextParser.cc`, vtable 0x8092eb0: output `FILE *`, fd, size, buffer/read/end
+  pointers, file name, line, and the tokenizer `CPreParser` at +36), both on the `CParser` base (inline
+  constructor and destructors at 0x806ced8-0x806cf20). The tokenizer's two helpers at 0x806cf90 (comment
+  stripper) and 0x806d010 (`strtok`-like with a saved end) are C (`cfgtoken.c`): the `||` tests have no `extu.b`.
+  `CCommandProcessor::process` (0x806ab2c) is one `switch` on the token type: 0x10/0x11/0x1d versions (floats at
+  +0x6c..+0x74), 0x16/0x17/0x1c strings, 0x30 the `processCreate` decision tree over about 25 class ids (each
+  `new X(id, ...)`, `rootObject()->addMember(obj, 0)` through vtable +0x78 and a trace, or an `ERROR` trace), 0x31
+  listeners, 0x32 groups, 0x33/0x34 monitors, 0x35 operations, 0x50 start, 0x52 wait-for-id, 0x53 debug level.
+- The multicore debug client (0x806cxxx-0x806f088) is C: a `char` module parameter is sign-extended in the callee
+  and `&&`/`||` tests have no `extu.b`. `mcdebug.c` holds its level table (0x8099c0c, default level 0x809a428), the
+  channel fds (0x80997ec), the console commands it registers (`setdbglvl` ... `input`, flag 0x809a430), the
+  output mutexes (`mcMutex`, unlock with its errno messages) and the statistics printers.
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
@@ -324,17 +363,41 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `processSTR_ANGLE` and `processBrakeLightESP`. The `CProcessCh5` constructor (0x805c56c) is identical but for its
   register choices (62 of 146, as in `CProcessCh5_hfs`). `processGYRO` (0x805cdbc), `processREV` (0x805d7e0),
   `processTEMPERATURE` (0x805e374) and `process3DAcceleration` (0x805dde0) are not written.
-- The startup function (0x804ba28, 26 KB, called from `CNdrSystem::start` after `CDebug`'s thread starts) is
-  not written. It builds the object tree in one straight run: about 180 blocks of `new CSeAct(id, "", "", "")`
-  (0x70 bytes), a raw default value through `value(-1)` and `setRaw(12, buf)` (a 12-byte header in a frame
-  buffer: three zero words, type 4 and size bytes), a `CValue(0u)` through slot 30 and `root->addMember(p, 0)`,
-  plus the inputs, processors and the `DIR`/`REV`/`GYR` containers. The frame is 0xae0 bytes and the
-  registers rotate from block to block, so it wants a generator from the asm rather than hand transcription.
-  `iosWrite` (0x8049f3c), 0x804a830 and `CCmdLine::parse` (0x804b078, its option names in frame copies of
-  literals) are not written either, nor are `CProcessCh5`'s `processGYRO`, `processREV` and
-  `processTEMPERATURE` (a bit loop over the flags with a switch inside, unlike the `_hfs` siblings) and
+- The startup function (0x804ba28, 26 KB, called from `CNdrSystem::start`): `tools/ndrstartup.py` traces its
+  code and prints it as C++ (`--trace` for the trace); draft `src/ndr/park/CStartup_startup.cc` (stand-in
+  class declarations with the right sizes and slots, the asmtree-syms line and `#define CVALUE_IMPL` ahead of
+  the unit's includes, then the generated function). Shapes that match: the body under `if (st->run() != 1)`;
+  each object in its own `{ CSeAct *p = new ...; }` block (one pseudo each, so only the busy blocks spill it);
+  objects used later as named locals, which reload puts in creation order from 0x940 like the original; `int
+  zero = 0` at the top and `assignFloat(zero)` (the original converts an int at run time, `float fpul` kept in
+  fr12); the 1-byte `memset` values as a one-`char` struct (ADDRESSOF, so their slots come after all arrays at
+  0x938..); the raw headers as `unsigned char` arrays with the explicit element count picked so GCC clears and
+  stores (mostly zeros) or copies with `memcpy` as the original does; the version string as `char[32] = "..."`
+  (word copies); `gIdFile[0] != 0 ? gIdFile : 0` before the id dump. With that the code is identical up to
+  0x804bcce except the frame size (0xae4, original 0xae0) and the far-branch register (`braf r4`, original
+  r1), and the spill map matches slot for slot but for one extra caller-save slot (0xae0). Left: CSE shares
+  constants and addresses in other registers than the original (ours keeps a byte `10` in r3 across a call
+  where the original reuses r9/r10 from the previous block; ours keeps `&b` of a 1-byte local in r11 where the
+  original keeps `memset` in r11 and recomputes the address), from which the scheduling and lengths drift
+  (+0x14 bytes). Single-`p` declarations, buffers without inner braces and the 1-byte locals at the top tried.
+  "OutNavCore" (0x7c000003) is a plain `COutBase` (168 bytes, C1 0x805f348); `CDiagnosis` is built through
+  its 2-argument constructor 0x8067c7c; `COutDeadReckoning`'s constructor takes `(id, name, b, 0, 2)`.
+- `CCmdLine::parse` (0x804b078, draft `src/ndr/park/CStartup_parse.cc`, needs `void parse(int argc, char **argv)
+  __asm__("FUN_0804b078");` in `CCmdLine`): 505 of 586. The option names are frame copies of literals (`char
+  s[] = "..."`, word copies), `char *end = 0` is declared first (ADDRESSOF: stored first, slot 0x84 after the
+  arrays) and each argument is `*p` with `char **p = argv + i`. The options set the `.data` globals 0x80994cc-
+  0x809977c (`-e=` through `strnicmp`, `-d=` also calls 0x806d82c with 0x72). Left: the original spills two
+  more copies of the argument pointer (0x88 in the `-e=` chain, 0x8c in the chain from `-SensorReplay` on),
+  frame 144 where ours is 136, and the string copies schedule differently. `argv++`, `argv[i]` and the two
+  chains as inline helpers (frame 144, but `this` spilled instead) tried.
+- `iosWrite` (0x8049f3c) and 0x804a830 are `CNdrSystem::iosWrite(id, type, len, data)` and `iosRead(id, type,
+  len, data, out)` (the `CIOS` of the `CIOSSocket` draft): a type switch (0, 1-8, 0xb raw, 0x30 clearValue,
+  0x40 setMode, 0x70, 0x2000/0x2001 notifications) with `setValue` (0x8049ef8), a `CValue` list iterator
+  (0x804681c/0x804680a/0x80468b8) and an input hex dump; not written. Nor are `CProcessCh5`'s `processGYRO`,
+  `processREV` and `processTEMPERATURE` (a bit loop over the flags with a jump-table switch on the counter;
+  `processREV` loads its counter's start from the fourth of four zeroed frame words, fp+16) and
   `CProcessGPS_hfs` 0x8059948.
-- There is no `COutNavCore` class: `OutNavCore` is the name the startup function (0x804ba28) gives a `CIOSSocket`
+- There is no `COutNavCore` class: `OutNavCore` is the name the startup function (0x804ba28) gives a `COutBase`
   object, whose handler prints the `COutNavCore` messages. ndr has no fusion, odometry or map-matching classes
   (navcore does that); its computation side is the `CProcessCh5*`/`CProcessGPS*` processors.
 - `CProcessCh5::processSpeedoPulse` and the setters around it use `CValue::assign` (returns `CValue &`; as `void
@@ -422,8 +485,11 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   static inline helper for the position update tried. `read` (0x808791c, draft `CValueQueue_read.cc`): 19 of
   134 with the non-`MSQ` return first; the original builds the clamped `n - 8` (branch-free) in n's register r12
   and copies it to r0, ours ands straight into r0; a result variable, `n = ...`, `if` and unsigned forms move n
-  and `buf` to the other register. `advance` (0x8087540, the ring step with per-client data-loss reports) is not
-  written.
+  and `buf` to the other register. `advance` (0x8087540, the ring step with per-client data-loss reports in the
+  two 84-byte blocks: last position at +4, loss count at +44; draft `CValueQueue_advance.cc`): 314 of 336; rerun
+  cse merges the loop's `this + 124` with the entry's, as in `COperator::notify` (with
+  `-fno-rerun-cse-after-loop` 90 off, then `this` and `i` swap r10/r11; the rest of the unit matches either way).
+  `continue` and nested forms, `size(i)` and the counter's declaration tried.
 - `CResMgr::init` (0x8083690, draft `CResMgr_init.cc`): 458 of 470. The devices are `CHfsDevice`s (0x230 bytes,
   ctor 0x80848e8, declared in `CResMgr.cc` as `CDevice`), built from the tables at 0x809a8f0 (sizes), 0x809a8fc
   (names IOS/MSQ/NOTIFY) and 0x809a908 (`/dev/ndr/cmd`, `msq`, `notify`), with the mount 0x809a8bc; the event at
@@ -585,11 +651,50 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   three registers in the original, `Begin` keeps `&mBits` apart for the first call. Not written: the position log
   (0x80654f8, 0x8065a74 is slot 30), its encoder 0x8065180, 0x806545c, the acline command table and handlers
   (0x8065e84-0x8066578) and `Init` (0x8066588).
+- `CConfig::convertConfig` (0x806949c) and `processConfig` (0x8069730, draft `src/ndr/park/CConfig.cc`): 69 of 84
+  and 131 of 132. The original reads the parser as `@(0x470, this)` and builds the `this + 0x43c` base only after
+  `getTimeMs`; with `-fno-rerun-cse-after-loop` the head matches (51 of 86), but then the base is recomputed after
+  the loop and the factory address is `+0x43c + 32` where the original loads `0x45c`.
+- `CConfigLogger` helpers (draft `src/ndr/park/CConfigLogger.cc`): `close` (0x806adfc) 7 of 20, the original
+  tests for null and tail-calls `fclose` on the fall-through path; `getDir` (0x806ae24) 89 of 100, the
+  `path == 0 || buf == 0` test is `movt`/`or`/`tst` in the original, ours adds a C++ `extu.b` (`|`, `!` and nested
+  forms tried, and as C 93); `open` (0x806aee8) 43 of 86, the `fopen` null test branches to the shared `return 0`
+  block in the original; `vprint` (0x806af90) 34 of 88 and the varargs `print` (0x806b034) 23 of 56.
+- Multicore client (draft `src/ndr/park/mcdebug.c`): the sdbm hash at 0x806d390 is 2 of 28; the original starts
+  its `doloop` count with `add #0,r6` and branches `bt` to a separate return block where ours fills the delay slot
+  (`for` forms tried; see `CDirNode::at`). `showdbglvl` (0x806e34c): 69 of 82, the `isprint` table load and the
+  stack adjust are scheduled the other way round.
+- `CBinaryParser::init` (0x806b3e4, draft `src/ndr/park/CBinaryParser.cc`): 60 of 82; the original keeps the
+  `malloc` failure path inline and branches to the read path, ours does the reverse (the null test of a pointer is
+  predicted false); `if`/`else` orders, a local and an `int` cast tried, `__builtin_expect` gives 48.
+- `CTextParser` (draft `src/ndr/park/CTextParser.cc`): `init` (0x806b9b0) 104 of 126, the `malloc` null test
+  laid out the other way round as in `CBinaryParser::init`; the parameter readers 0x806baac (2 values), 0x806bcf4 and
+  0x806be34 (9 and 12 of 62, written with early returns: the original allocates the `token` address, the delimiter
+  and `strtol` in r11/r10/r12, ours r12/r11/r10) and the list readers 0x806bb28/0x806bd70 (first drafts). The
+  tokenizer 0x806d010 (C): 105 of 134, control flow close; the original loads `t->cur` before the null tests and
+  compares the found flag with `== 1`. `next` (0x806cd88, token-name table 0x8093444 of 18 entries): 152 of 170,
+  the flow matches but ours spills the token pointer to the frame where the original keeps it in r12. `processToken` (0x806c81c), `includeConfig`
+  (0x806c3b4) and the rest of 0x806beb0-0x806c81c, the escape reader 0x806d108 and `CCommandProcessor::process`
+  are not written (process needs the constructor signatures of every created class).
 - `CDrEngine::instance` (0x8063518, draft in `src/ndr/park/COutDeadReckoning.cc`): 56 of 58, the `new CDrCore`
   null test lays the constructor call out of line as in the parked `CIDNodeList::add`. `COutDeadReckoning::send`
   (0x80638d0) 33 of 58: the original stores the command header (type, then two zero halfwords from two
   registers) in another order; store orders, `short` fields and an inline constructor tried. `CDrFrame::convert`
   (0x8063f6c, the clock drift compensation) 183 of 194: same blocks, but the original spills `senTime` to a stack
+  slot and uses one register less for the result. `COutDeadReckoning::notify` (0x8063944, draft
+  `src/ndr/park/COutDeadReckoning_notify.cc`): 404 of 606 (the original is 592). It needs
+  `-fno-rerun-cse-after-loop` (the `get` buffers are read back through `@(r0,r14)`) and the operation-mode and
+  command values as `unsigned` in `switch`es, with `0x20318` before `0x20319` (their 8-byte locals get the frame
+  slots 0x378/0x380 in that order). Left: both `unknown` `debugErr` calls reload the value and share one block in
+  the original; ours passes the switch register whenever the default comes first and the shared copy lands on the
+  other side otherwise. All case orders of both inner switches and of the outer one tried.
+- The multicore console helpers at 0x80898c8-0x8089c1c (draft `src/ndr/park/multicore.c`) look like C: the
+  `&&`/`||` tests come out as `movt`/`and`/`tst` without the `extu.b` C++ adds, while `crc16` (0x8089fdc) is C++ (no
+  `extu.w` of its `unsigned short` parameter). `aclineCommand` (0x80898c8): 20 of 174, the original copies
+  `"acline"` to its frame array before loading `"ackey"`, ours interleaves both copies. `openConsole` (0x8089a24): 141
+  of 254 as C, control flow matches; the original keeps `until` in r11 and the first `now` in r12, ours the other way
+  round (declaration orders and an `until` copy tried). `waitInput` (0x8089c1c, `select` on the console and channel
+  fds): 92 of 160; the original reloads the `consoleFd` address after `select` where ours keeps it in r11.
   slot and uses one register less for the result. `COutDeadReckoning::notify` (0x8063944) is not written.
 - `COperator` (`CDiagState.cc`, vtable 0x8097af8, a `CComponent`) evaluates an operator list: operands and
   operator codes in `mArgs` (+108, an operator is the object itself with the code as key), the operand stack
