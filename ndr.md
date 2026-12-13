@@ -144,7 +144,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   arguments arrive in fr5, fr4, fr7, fr6 order. Its persistent classes derive from a three-slot interface
   (`Save`, `Clear`, `Load`; `GyroBiasKalman.cc`'s `CPersistent`), which a Kalman class carries as a second base:
   GCC's `this`-adjusting thunks then sit in the previous function's pool and stay asm.
-- `CKalman` (`GyroBiasKalman.cc`, vtable 0x8094950) is the 5-state filter base (P, the predicted P, the transition
+- `CKalman<N>` (`Kalman.h`, a template; `CKalman<5>` vtable 0x8094950) is the filter base (P, the predicted P, the transition
   A, the correction, Q, a 5x5 and a 5-vector); `CISGyroBiasKalman` (vtable 0x8094918, `CPersistent` at +0x1d0)
   fits the gyro bias over temperature with a cubic (ids 0x4b0-0x4bd, end 0x50e). GyroKalman's 6-state base at
   0x80770e8 is the same code with N = 6.

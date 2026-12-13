@@ -1,40 +1,11 @@
-/* asmtree-syms: _ZTV7CKalman=0x08094950 _ZN7CKalmanC2Ev=0x08073394 _ZTV17CISGyroBiasKalman=0x08094918 _ZN17CISGyroBiasKalmanC1Ev=0x08073458 */
+/* asmtree-syms: _ZTV7CKalmanILi5EE=0x08094950 _ZN7CKalmanILi5EEC2Ev=0x08073394 _ZN7CKalmanILi5EE12PredictStateEv=0x08073d40 _ZN7CKalmanILi5EE6AddRowEii=0x08073d5c _ZN7CKalmanILi5EE10PredictCovEv=0x08073e00 _ZN7CKalmanILi5EE6AddColEii=0x08073e38 _ZN7CKalmanILi5EE8AddNoiseEi=0x08073f1c _ZN7CKalmanILi5EE7PredictEi=0x08073f5c _ZN7CKalmanILi5EE7MeasureEiff=0x080739e8 _ZTV17CISGyroBiasKalman=0x08094918 _ZN17CISGyroBiasKalmanC1Ev=0x08073458 */
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
 #include <math.h>
-#include <string.h>
 #include "CIFFDataBlock.h"
+#include "Kalman.h"
 #include "SenTrace.h"
 
-class CPersistent {
-public:
-    virtual void Save(CIFFDataBlock *b) = 0;
-    virtual void Clear() = 0;
-    virtual int Load(CIFFDataBlock *b) = 0;
-};
-
-class CKalman {
-public:
-    CKalman();
-    virtual void Correct(int i) = 0;
-    virtual void Transition() = 0;
-    virtual void PredictState() __asm__("FUN_08073d40");
-    virtual void PredictCov() __asm__("FUN_08073e00");
-    void AddRow(int i, int j) __asm__("FUN_08073d5c");
-    void AddCol(int i, int j) __asm__("FUN_08073e38");
-    void AddNoise(int n) __asm__("FUN_08073f1c");
-    void Predict(int n) __asm__("FUN_08073f5c");
-    void Measure(int i, float innov, float r) __asm__("FUN_080739e8");
-
-    float mP[5][5];
-    float mPold[5][5];
-    float mA[5][5];
-    float mDx[5];
-    float mQ[5];
-    float mH[5][5];
-    float mV[5];
-};
-
-class CISGyroBiasKalman : public CKalman, public CPersistent {
+class CISGyroBiasKalman : public CKalman<5>, public CPersistent {
 public:
     CISGyroBiasKalman();
     static const char *Version() __asm__("FUN_08073380");
@@ -77,68 +48,6 @@ public:
     float mLast;
     short mLastTemp;
 };
-
-void CKalman::PredictState()
-{
-    memcpy(mPold, mP, sizeof(mPold));
-}
-
-void CKalman::AddRow(int i, int j)
-{
-    int k;
-    for (k = 0; k < 5; k++)
-        mPold[i][k] += mA[i][j] * mP[j][k];
-}
-
-void CKalman::PredictCov()
-{
-    int i, j;
-    for (i = 0; i < 5; i++)
-        for (j = 0; j < 5; j++)
-            mP[i][j] = mPold[i][j];
-}
-
-void CKalman::AddCol(int i, int j)
-{
-    int k;
-    for (k = 0; k < 5; k++)
-        mP[k][i] += mA[i][j] * mPold[k][j];
-}
-
-void CKalman::AddNoise(int n)
-{
-    int i;
-    for (i = 0; i < 5; i++)
-        mP[i][i] += mQ[i] * n;
-}
-
-void CKalman::Predict(int n)
-{
-    Transition();
-    PredictState();
-    PredictCov();
-    AddNoise(n);
-}
-
-void CKalman::Measure(int i, float innov, float r)
-{
-    float k[5][5];
-    float s = mP[i][i] + r;
-    if (s == 0.0f)
-        return;
-    s = 1.0f / s;
-    for (int j = 0; j < 5; j++)
-        k[i][j] = mP[i][j] * s;
-    for (int j = 0; j < 5; j++)
-        for (int l = 0; l < 5; l++)
-            mPold[j][l] = mP[j][i] * k[i][l];
-    for (int j = 0; j < 5; j++)
-        for (int l = 0; l < 5; l++)
-            mP[j][l] -= mPold[j][l];
-    for (int j = 0; j < 5; j++)
-        mDx[j] = k[i][j] * innov;
-    Correct(i);
-}
 
 const char *CISGyroBiasKalman::Version()
 {
@@ -348,7 +257,7 @@ void CISGyroBiasKalman::Transition()
 
 void CISGyroBiasKalman::PredictState()
 {
-    CKalman::PredictState();
+    CKalman<5>::PredictState();
     AddRow(0, 1);
     AddRow(0, 2);
     AddRow(0, 3);
@@ -357,7 +266,7 @@ void CISGyroBiasKalman::PredictState()
 
 void CISGyroBiasKalman::PredictCov()
 {
-    CKalman::PredictCov();
+    CKalman<5>::PredictCov();
     AddCol(0, 1);
     AddCol(0, 2);
     AddCol(0, 3);
