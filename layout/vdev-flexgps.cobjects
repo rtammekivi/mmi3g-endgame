@@ -7,6 +7,7 @@
 08040780 src/vdev-flexgps/FlexGPS_getCoreVersion.c
 080407e0 src/vdev-flexgps/FlexGPS_NMEA_HandleTXT.c .rodata=0807f70c
 080417a0 src/vdev-flexgps/FlexGPS_NMEA_HandleTelegramm.c .rodata=0807fb28
+080419c0 src/vdev-flexgps/FlexGPS_NMEA_TelegrammEmpfangen.c .rodata=0807fc00
 08041be0 src/vdev-flexgps/FlexGPS_ResetStats.c
 08041c00 src/vdev-flexgps/FlexGPS_ResetAutoDetectionInfo.c .rodata=0807fd4c
 08041c60 src/vdev-flexgps/FlexGPS_CountExtraUbx.c
@@ -42,6 +43,7 @@
 080497e0 src/vdev-flexgps/FlexGPS_TelegrammQueueElement_free.c .rodata=0808371c
 08049860 src/vdev-flexgps/FlexGPS_TelegBruttoLen_get.c .rodata=08083754
 080498c0 src/vdev-flexgps/FlexGPS_TelegrammQueueElement_Show.c .rodata=08083784
+080499e0 src/vdev-flexgps/FlexGPS_TelegrammQueueElement_ShowAll.c .rodata=08083894
 08049ac0 src/vdev-flexgps/FlexGPS_TelegrammQueue_getAeltestes.c .rodata=08083910
 08049d80 src/vdev-flexgps/FlexGPS_TelegQueue_Flush.c
 08049e00 src/vdev-flexgps/FlexGPS_TelegQueue_Aeltestes_read.c .rodata=08083ab0
