@@ -313,7 +313,7 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vskipmax` | 2000 | ms to wait for an IDR before carrying on with the next picture |
 | `aa_vgap` | 200 | a gap in the phone's timestamps longer than this (static screen) re-anchors instead of adding delay |
 | `aa_vpull` | 0 | 1: pull a small lead back by half per picture (only meaningful with `aa_vclock` 0) |
-| `aa_vlat` | 100 | target lead in ms |
+| `aa_vlat` | −1000 | target lead in ms (−5000…2000); pictures timed in the past are presented as decoded, which is smooth, while a positive lead makes the DSP hold them and the arrival jitter shows as stutter (card 1121) |
 | `aa_vclock` 3 | | AVSync Current Time as dspwatch shows it, published by aad in `/dev/shmem/aa_avclock` |
 | `aa_vbuf` | 0 | if set, stop pushing while the H264BP task's bitstream backlog (`inBufRemaining`, published by aad) is above this many bytes; io-media then stops reading the feed, and aad with `-J 150 -F` holds its reader and cycles video focus for a fresh IDR |
 | `aa_vnots` | 0 | 1: send live pictures without a time (`valid=0`), so the DSP presents them as decoded |
@@ -321,7 +321,9 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 
 aad: `-A <ms>` (default 0, off; two car runs with 150 lost the phone's USB link a few minutes in, cause unclear) holds the phone's video acks while io-media's reader is that far behind the live edge
 (TCP sessions; at most 1 s), so the phone throttles and skips frames itself instead of a backlog building up;
-`-V` logs every video message (`vau <size> B ts <phone ms> delay <ms over the session minimum>`; key and knob events
+`-Q <ms>` stops forwarding video for that long once, `-q` s (default 10) after the session starts, and on every
+`touch /fs/tmpfs/aa_pause`, then asks for an IDR and drops pictures until it arrives (a drain test for the DSP's
+queues), `-V` logs every video message (`vau <size> B ts <phone ms> delay <ms over the session minimum>`; key and knob events
 are logged as `key ...`), `-X <bytes>` (default 0, off; not needed with the DSP image's low-water patch) pads every picture to this size with a user-data SEI of 0xff bytes (UUID `AADpadMMI3Gh264!`;
 the DSP's H264BP task keeps about 140 KB queued whatever the bitrate, so at the phone's ~23 KB/s on a quiet screen
 that was ~6 s of delay); `-F` (default; `-R` resends focus instead, which the phone ignores) asks for an IDR by cycling video focus (unfocus,

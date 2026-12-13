@@ -141,6 +141,16 @@ size_t feed_pad_sei(uint8_t *out, size_t total)
 	return k;
 }
 
+int feed_has_idr(const uint8_t *p, size_t n)
+{
+	size_t pos = find_sc(p, n, 0), s, e;
+
+	while (nal_next(p, n, &pos, &s, &e))
+		if ((p[s] & 0x1f) == 5)
+			return 1;
+	return 0;
+}
+
 int feed_has_picture(const uint8_t *p, size_t n)
 {
 	size_t pos = find_sc(p, n, 0), s, e;
