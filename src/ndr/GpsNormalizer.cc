@@ -225,6 +225,115 @@ int GpsNormalizer::parseUbx(const UbxFrame *f, GpsData *out, int check)
         return 0;
 }
 
+int nmeaChecksumOk(const char *p) __asm__("FUN_0808060c");
+extern void (*gpsReset)(const char *s) __asm__("d_0809a8b4");
+
+int GpsNormalizer::parseNmea(Parser *p, GpsData *out, short x)
+{
+    if (!nmeaChecksumOk(p->current())) {
+        memset(&m_data, 0, sizeof m_data);
+        for (unsigned int i = 0; i < 16; i++)
+            m_data.m_snr[i] = 0;
+        memset(&m_sats, 0, sizeof m_sats);
+        m_flags = 0;
+        return 0;
+    }
+    m_x1d6 = x;
+    if (p->expect("PGPS1")) {
+        if (m_x1ec != 2)
+            m_x1ec = 1;
+        parseFix(p, &m_data);
+        return getData(out);
+    }
+    if (p->expect("GPGSV")) {
+        parseGsv(p);
+        return getData(out);
+    }
+    if (p->expect("GPGSA")) {
+        parseGsa(p);
+        return getData(out);
+    }
+    if (p->expect("GPRMC")) {
+        if (m_x1ec <= 3)
+            m_x1ec = 4;
+        parseRmc(p);
+        return getData(out);
+    }
+    if (p->expect("GPGGA")) {
+        parseGga(p);
+        return getData(out);
+    }
+    if (p->expect("GPVTG")) {
+        parseAccuracy(p);
+        return getData(out);
+    }
+    if (p->expect("GPGRS")) {
+        parseGrs(p);
+        return getData(out);
+    }
+    if (p->expect("GPGST")) {
+        parseGst(p);
+        return getData(out);
+    }
+    if (p->expect("GPTXT")) {
+        parseTxt(p);
+        return getData(out);
+    }
+    if (p->expect("PBESTAT")) {
+        parseAntenna(p);
+        return getData(out);
+    }
+    if (p->expect("TS")) {
+        parseSatellite(p);
+        return getData(out);
+    }
+    if (p->expect("PSTMRES")) {
+        m_x1ec = 2;
+        parseResiduals(p);
+        return getData(out);
+    }
+    if (p->expect("TG")) {
+        parseSatCount(p);
+        return getData(out);
+    }
+    if (p->expect("PA")) {
+        m_quality = 12;
+        return getData(out);
+    }
+    if (p->expect("PCN0")) {
+        parseSatellites(p);
+        return getData(out);
+    }
+    if (p->expect("PACCU")) {
+        parseAcc(p);
+        return getData(out);
+    }
+    if (p->expect("PBE_RESET")) {
+        if (gpsReset != 0)
+            gpsReset("PBE_RESET");
+        return 0;
+    }
+    if (p->expect("UBX")) {
+        if (m_x1ec != 5)
+            m_x1ec = 5;
+        return 0;
+    }
+    if (p->expect("PRBOLO")) {
+        m_x1ec = 0;
+        m_quality = 0;
+        m_prevQuality = 0;
+        m_flags = 0;
+        return 0;
+    }
+    if (p->expect("PBOOT")) {
+        m_x1ec = 0;
+        m_quality = 0;
+        m_prevQuality = 0;
+        m_flags = 0;
+    }
+    return 0;
+}
+
 int GpsNormalizer::getData(GpsData *out)
 {
     int ok = 0;

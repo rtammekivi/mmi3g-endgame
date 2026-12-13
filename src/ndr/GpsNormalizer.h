@@ -78,7 +78,10 @@ struct GpsData {
     short m_velE;
     short m_velD;
     short m_x1a0;
-    char m_pad1a2[0x1aa - 0x1a2];
+    short m_satQ3;
+    short m_satQ4;
+    short m_satQ5;
+    short m_satQ7;
     short m_x1aa;
     short m_x1ac;
     char m_pad1ae[0x1b0 - 0x1ae];
@@ -123,6 +126,8 @@ public:
     int parseUbx(const UbxFrame *f, GpsData *out, int check) __asm__("FUN_080800f8");
     int getData(GpsData *out) __asm__("FUN_0807edac");
     void parseGst(Parser *p) __asm__("FUN_0807dfec");
+    void parseFix(Parser *p, GpsData *d) __asm__("FUN_0807d810");
+    int parseNmea(Parser *p, GpsData *out, short x) __asm__("FUN_0807f31c");
     void parseRmc(Parser *p) __asm__("FUN_0807dbe0");
     void parseGga(Parser *p) __asm__("FUN_0807e3bc");
     void parseGsa(Parser *p) __asm__("FUN_0807e7ec");
