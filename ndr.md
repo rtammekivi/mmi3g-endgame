@@ -98,6 +98,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `__builtin_expect` give the same. `CGpsLog::putUbx` (0x80625d0): 51 of 66; the original keeps a `4` in `r12` for
   the loop bound `n + 4 + 2` and tests the loop at the top, ours jumps to a bottom test (bound forms and an `end`
   local tried).
+- `CDummyCh5::process` (0x8060864): 121 of 154 at best; the original lets the third `member()` result take `this`'s
+  register (`r8`) and loads the counter address into the second result's (`r9`), ours keeps one more callee-saved
+  register. Separate result locals and the call orders around `setUShort` tried. `CDummyCh5::threadInit` (0x8060844)
+  falls into the `bodies` entry 0x8060848, so it stays in asm.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`

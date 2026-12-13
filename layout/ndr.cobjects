@@ -22,3 +22,4 @@ split src/ndr/CProcessGPS_hfs.cc
 split src/ndr/CProcessGPSbyNavLibs.cc
 split src/ndr/CProcessGPS.cc
 split src/ndr/CGpsLog.cc
+split src/ndr/CDummyCh5.cc
