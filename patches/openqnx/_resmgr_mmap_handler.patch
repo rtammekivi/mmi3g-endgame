@@ -1,0 +1,10 @@
+--- a/_resmgr_mmap_handler.c
++++ b/_resmgr_mmap_handler.c
+@@ -19,7 +19,6 @@
+ 
+ 
+ #include <errno.h>
+-#include <sys/memmsg.h>
+ #include <stddef.h>
+ #include <unistd.h>
+ #include <errno.h>
