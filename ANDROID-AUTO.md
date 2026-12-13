@@ -330,7 +330,7 @@ any time; the DSP anchors its clock on the first timed picture of a graph and sh
 one was, and a new reader that would start behind the live edge gets SPS/PPS only and waits for a fresh IDR (`-J`,
 focus cycle), so the first picture io-media times is current. `-U` appends an access unit delimiter to every picture, so io-media's splitter closes the access unit at once
 instead of waiting for the next start code or the `-P` filler, `-V` logs every video message (`vau <size> B ts <phone ms> delay <ms over the session minimum>`; key and knob events
-are logged as `key ...`), `-X <bytes>` (default 0, off; not needed with the DSP image's low-water patch) pads every picture to this size with a user-data SEI of 0xff bytes (UUID `AADpadMMI3Gh264!`;
+are logged as `key ...`), `-j <map>` (off by default) sends the knob joystick as D-pad keys: during a push it adds up how long each direction code 1-8 was held and on release sends one press for the longest, mapped by the n-th letter of `<map>` (`U`/`D`/`L`/`R`, `-` none), e.g. `-j UURRDDDL`; each push logs `joy: held ... -> code key`, `-X <bytes>` (default 0, off; not needed with the DSP image's low-water patch) pads every picture to this size with a user-data SEI of 0xff bytes (UUID `AADpadMMI3Gh264!`;
 the DSP's H264BP task keeps about 140 KB queued whatever the bitrate, so at the phone's ~23 KB/s on a quiet screen
 that was ~6 s of delay); `-F` (default; `-R` resends focus instead, which the phone ignores) asks for an IDR by cycling video focus (unfocus,
 focus); `-f <code>` sends this
