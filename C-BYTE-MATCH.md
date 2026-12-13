@@ -498,6 +498,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   written `t != u && (t != 38 || u != 17)` gives the dispatch label a second jump; `goto no` to a `no: return 0;`
   at the function end leaves one, so the inline parameter copies stay cse'd to the caller's registers in the
   switch arms (bt_hciReqFind, 4 to 0, after the byte-load hard registers below had fixed the loop top).
+- **A call result passed on in r0, then a later one in a callee-saved register**: when the original hands its first
+  token results straight to the next call (`mov r0,r4`) but keeps a later one across a call (`strchr`, `strlen`), the
+  later one is a separate local. One `p` reused for every token is one pseudo: global puts all of its uses in a
+  callee-saved register and the return value moves out of r1 (ndr `parseMonitor`/`parseCreate`, `char *v` for the
+  list token).
 - **Callee-saved registers rotated over several loop variables**: one index reused by two loops, or one pointer
   reused by two walks, sums their references and live ranges into one pseudo and moves it up global's priority
   order; give each loop its own variable (`event_routes.c`: `k`/`n` and `s`/`p`, 78 to 0, with the in-place
