@@ -11,6 +11,8 @@ int pthread_mutex_destroy(void *m);
 int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
 int clock_gettime(int id, void *ts);
+int shm_open(const char *name, int oflag, int mode);
+void *mmap(void *addr, unsigned len, int prot, int flags, int fd, long off);
 unsigned delay(unsigned ms);
 int sprintf(char *s, const char *fmt, ...);
 int open(const char *path, int flags, ...);
@@ -194,6 +196,15 @@ struct VidClockCb {
     CFileVideo *v;
 };
 
+struct AvClock {
+    volatile unsigned seq;
+    int current;
+    int last_video_pts;
+    unsigned dropped;
+    unsigned ms;
+    unsigned updates;
+};
+
 struct CFileVideo {
     virtual int AddRef();
     virtual int Release();
@@ -216,6 +227,7 @@ struct CFileVideo {
     void Log(const char *fmt, int a = 0, int b = 0, int c = 0, int d = 0, int e = 0, int f = 0, int g = 0, int h = 0,
              int i = 0, int j = 0, int k = 0, int l = 0, int m = 0);
     long long Now();
+    long long AvNow();
     long long HostNow();
     long long DspNow();
     long long PtmNow();
@@ -286,6 +298,10 @@ struct CFileVideo {
     int cfg_gap;
     int cfg_pull;
     int play_anchored;
+    const AvClock *av;
+    int cfg_queue;
+    unsigned throttled;
+    unsigned av_bad;
     int cfg_skipmax;
     long long skip_ms;
     long long t0_ms;
@@ -342,12 +358,46 @@ long long CFileVideo::PtmNow()
     return ptm + (d > 200 ? 200 : d) * 90;
 }
 
+long long CFileVideo::AvNow()
+{
+    if (!av) {
+        int fd = shm_open("/aa_avclock", 0, 0);
+        if (fd < 0)
+            return -1;
+        void *p = mmap(0, sizeof(AvClock), 1, 1, fd, 0);
+        close(fd);
+        if (p == (void *)-1)
+            return -1;
+        av = (const AvClock *)p;
+    }
+    unsigned seq;
+    int cur;
+    unsigned at;
+    int tries = 0;
+    do {
+        seq = av->seq;
+        cur = av->current;
+        at = av->ms;
+    } while ((seq & 1 || seq != av->seq) && ++tries < 10);
+    long long age = (long long)(unsigned)((unsigned)mono_ms() - at);
+    if (age > 500)
+        return -1;
+    return cur + (age > 50 ? 50 : age) * 90;
+}
+
 long long CFileVideo::Now()
 {
     if (!running)
         return 0;
     if (cfg_clock == 2)
         return PtmNow();
+    if (cfg_clock == 3) {
+        long long a = AvNow();
+        if (a >= 0)
+            return a;
+        if (av_bad++ == 0)
+            Log("vid no AVSync time from aad, using the media clock\n");
+    }
     long long h = HostNow();
     if (cfg_clock == 0)
         return h;
@@ -409,10 +459,10 @@ long long CFileVideo::Stamp(int *drop)
     if (!*drop)
         last_pts = pts;
     if (running && ms - stat_ms >= 1000) {
-        Log("vid stat now %d host %d dsp %d ptm %d pts %d in %u/s out %u skip %u drop %u anchor %u pull %u latein %u "
-            "late %u\n",
-            (int)now, (int)HostNow(), (int)DspNow(), (int)ptm, (int)last_pts, aus - stat_aus, pushed, skips,
-            skipped, reanchors, pulls, lates, late);
+        Log("vid stat now %d dsp %d av %d shown %d pts %d in %u/s out %u skip %u drop %u anchor %u latein %u "
+            "thr %u\n",
+            (int)now, (int)DspNow(), (int)AvNow(), av ? av->last_video_pts : -1, (int)last_pts, aus - stat_aus, pushed,
+            skips, skipped, reanchors, lates, throttled);
         stat_ms = ms;
         stat_aus = aus;
         pushed = 0;
@@ -592,6 +642,16 @@ void CFileVideo::End()
 int CFileVideo::Flush()
 {
     while (head) {
+        if (raw && cfg_queue && running && AvNow() >= 0) {
+            long long pts = ((long long)head->thi << 32) | head->tlo;
+            int waited = 0;
+            while (!stopping && waited < 500 && pts - av->last_video_pts > cfg_queue * 90LL) {
+                delay(5);
+                waited += 5;
+            }
+            if (waited)
+                throttled++;
+        }
         int r = nv_holder_push(&holder, head);
         if (r == (int)0x80000012)
             return r;
@@ -757,7 +817,7 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     scale_pm = n > 0 ? n : 1000;
     n = read_tune("/fs/tmpfs/aa_vlat", 0, 2000);
     lat = (n >= 0 ? n : 100) * 90;
-    n = read_tune("/fs/tmpfs/aa_vclock", 0, 2);
+    n = read_tune("/fs/tmpfs/aa_vclock", 0, 3);
     cfg_clock = n >= 0 ? n : 1;
     n = read_tune("/fs/tmpfs/aa_vdrop", 0, 1);
     cfg_drop = n >= 0 ? n : 1;
@@ -767,6 +827,8 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     cfg_gap = n >= 0 ? n : 200;
     n = read_tune("/fs/tmpfs/aa_vskipmax", 100, 30000);
     cfg_skipmax = n >= 0 ? n : 2000;
+    n = read_tune("/fs/tmpfs/aa_vqueue", 0, 5000);
+    cfg_queue = n >= 0 ? n : 0;
     n = read_tune("/fs/tmpfs/aa_vpull", 0, 1);
     cfg_pull = n >= 0 ? n : 0;
     rate100 = (int)(r->rate * 100);
@@ -776,8 +838,8 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     speed = 0.0f;
     clock->SetRate(0.0f);
     Log("vid configured, clock scale %d/1000 latency %d ms rate %d\n", scale_pm, lat / 90, rate100);
-    Log("vid vclock %d vdrop %d vskip %d vskipmax %d vgap %d vpull %d\n", cfg_clock, cfg_drop, cfg_skip, cfg_skipmax,
-        cfg_gap, cfg_pull);
+    Log("vid vclock %d vdrop %d vskip %d vskipmax %d vgap %d vpull %d vqueue %d\n", cfg_clock, cfg_drop, cfg_skip,
+        cfg_skipmax, cfg_gap, cfg_pull, cfg_queue);
     return 0;
 }
 

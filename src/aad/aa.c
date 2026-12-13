@@ -77,6 +77,7 @@ struct chan {
 };
 
 struct aa_session {
+	unsigned video_unacked;
 	struct aa_config cfg;
 	struct aa_io io;
 	int state;
@@ -592,6 +593,19 @@ static int av_ack(struct aa_session *s, int ch)
 	return send_pb(s, ch, MSG_AV_MEDIA_ACK, &w);
 }
 
+int aa_video_ack(struct aa_session *s)
+{
+	if (!s->video_unacked)
+		return 0;
+	s->video_unacked--;
+	return av_ack(s, AA_CH_VIDEO);
+}
+
+unsigned aa_video_unacked(const struct aa_session *s)
+{
+	return s->video_unacked;
+}
+
 int aa_video_focus(struct aa_session *s, int focused)
 {
 	uint8_t b[8];
@@ -653,6 +667,10 @@ static int handle_av(struct aa_session *s, int ch, int id, const uint8_t *p, siz
 		if (ch == AA_CH_VIDEO) {
 			if (s->io.video)
 				s->io.video(s->io.ctx, p, n, ts);
+			if (s->io.defer_video_ack) {
+				s->video_unacked++;
+				return 0;
+			}
 		} else if (s->io.audio) {
 			s->io.audio(s->io.ctx, ch, p, n, ts);
 		}

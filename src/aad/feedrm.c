@@ -322,6 +322,28 @@ int feedrm_ready(void)
 	return v;
 }
 
+unsigned feedrm_lag(void)
+{
+	struct feed_ocb *o, *best = NULL;
+	unsigned v = 0;
+
+	pthread_mutex_lock(&rm.lock);
+	for (o = rm.ocbs; o; o = o->next)
+		if (o->reads && (!best || o->reads > best->reads))
+			best = o;
+	if (best)
+		v = feed_reader_lag(&rm.f, &best->r, best->pos, now_ms());
+	pthread_mutex_unlock(&rm.lock);
+	return v;
+}
+
+void feedrm_set_jump(unsigned ms)
+{
+	pthread_mutex_lock(&rm.lock);
+	rm.f.lag_ms = ms;
+	pthread_mutex_unlock(&rm.lock);
+}
+
 int feedrm_take_lost(void)
 {
 	int v;

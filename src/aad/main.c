@@ -9,10 +9,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/select.h>
+#include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
 
 #include "aa.h"
+#include "avclock.h"
 #include "feed.h"
 #include "feedrm.h"
 #include "gps.h"
@@ -28,6 +31,8 @@ extern const char aa_hu_key[];
 #define RECONNECT_MS 5000
 #define IDR_RETRY_MS 2000
 #define IOM_WANT_IDR "/fs/tmpfs/aa_want_idr"
+#define ACK_MAX_MS 1000
+#define RECV_POLL_MS 20
 #define GPS_RETRY_MS 10000
 #define GPS_STALE_US 5000000
 #define GRAPH_RESTART_MS 10000
@@ -47,6 +52,13 @@ static struct {
 	int focus;
 	uint64_t idr_req_us;
 	unsigned idr_min_ms;
+	unsigned ack_lag_ms;
+	int idr_cycle;
+	unsigned jump_ms;
+	uint64_t ack_wait_us;
+	uint64_t ack_log_us;
+	unsigned acks_held;
+	unsigned acks_forced;
 	unsigned iom_idrs;
 
 	int hmi_fd;
@@ -158,6 +170,17 @@ static int recv_cb(uint8_t *buf, size_t len)
 
 	if (g.sock < 0)
 		return usb_recv(buf, len);
+	{
+		fd_set rs;
+		struct timeval tv;
+
+		FD_ZERO(&rs);
+		FD_SET(g.sock, &rs);
+		tv.tv_sec = 0;
+		tv.tv_usec = RECV_POLL_MS * 1000;
+		if (select(g.sock + 1, &rs, NULL, NULL, &tv) == 0)
+			return 0;
+	}
 	n = recv(g.sock, buf, len, 0);
 	if (n <= 0)
 		logmsg("connection %s", n ? strerror(errno) : "closed");
@@ -588,6 +611,40 @@ static void *hmi_thread(void *arg)
 	return NULL;
 }
 
+static void request_idr(void)
+{
+	if (g.idr_cycle)
+		aa_video_focus(g.aa, 0);
+	aa_video_focus(g.aa, 1);
+}
+
+static void release_acks(void)
+{
+	uint64_t t = now_us(NULL);
+	unsigned lag, n = aa_video_unacked(g.aa);
+
+	if (!n) {
+		g.ack_wait_us = 0;
+		return;
+	}
+	lag = feedrm_lag();
+	if (!g.ack_wait_us)
+		g.ack_wait_us = t;
+	if (lag >= g.ack_lag_ms && t - g.ack_wait_us < ACK_MAX_MS * 1000ULL) {
+		g.acks_held++;
+		return;
+	}
+	if (t - g.ack_wait_us >= ACK_MAX_MS * 1000ULL)
+		g.acks_forced++;
+	while (aa_video_unacked(g.aa))
+		aa_video_ack(g.aa);
+	g.ack_wait_us = 0;
+	if (t - g.ack_log_us > 5000000ULL) {
+		g.ack_log_us = t;
+		logmsg("acks: reader lag %u ms, held %u, forced %u", lag, g.acks_held, g.acks_forced);
+	}
+}
+
 static void run_session(void)
 {
 	struct aa_config cfg = { "MMI 3G", "Audi MMI 3G High", 0, 140, 0, 0,
@@ -601,6 +658,7 @@ static void run_session(void)
 	io.log = log_cb;
 	io.now_us = now_us;
 	io.entropy = entropy;
+	io.defer_video_ack = g.ack_lag_ms > 0 && g.tcp;
 
 	feedrm_reset();
 	unlink(IOM_WANT_IDR);
@@ -636,8 +694,8 @@ static void run_session(void)
 		aa_tick(g.aa);
 		if (feedrm_want_idr() && g.focus && now_us(NULL) - g.idr_req_us > IDR_RETRY_MS * 1000ULL) {
 			g.idr_req_us = now_us(NULL);
-			logmsg("feed: reader needs an IDR, resending video focus");
-			aa_video_focus(g.aa, 1);
+			logmsg("feed: reader needs an IDR, %s", g.idr_cycle ? "cycling video focus" : "resending video focus");
+			request_idr();
 		}
 		if (g.focus && !access(IOM_WANT_IDR, F_OK) &&
 		    now_us(NULL) - g.idr_req_us > (uint64_t)g.idr_min_ms * 1000) {
@@ -645,8 +703,9 @@ static void run_session(void)
 			g.idr_req_us = now_us(NULL);
 			g.iom_idrs++;
 			logmsg("io-media is behind, asking for an IDR (%u)", g.iom_idrs);
-			aa_video_focus(g.aa, 1);
+			request_idr();
 		}
+		release_acks();
 		if (!aa_running(g.aa)) {
 			pthread_mutex_unlock(&g.aa_lock);
 			break;
@@ -701,6 +760,8 @@ int main(int argc, char **argv)
 	g.pad_ms = 40;
 	g.crop_w = 720;
 	g.idr_min_ms = 500;
+	g.ack_lag_ms = 150;
+	g.jump_ms = 1000;
 	g.crop_l = -1;
 	g.gps_dev = "/dev/flexgps";
 	g.graph_fd = -1;
@@ -736,6 +797,12 @@ int main(int argc, char **argv)
 			g.feed_path = argv[++i];
 		else if (!strcmp(argv[i], "-z") && i + 1 < argc)
 			g.feed_size = strtoll(argv[++i], NULL, 0);
+		else if (!strcmp(argv[i], "-A") && i + 1 < argc)
+			g.ack_lag_ms = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-F"))
+			g.idr_cycle = 1;
+		else if (!strcmp(argv[i], "-J") && i + 1 < argc)
+			g.jump_ms = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-I") && i + 1 < argc)
 			g.idr_min_ms = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-W") && i + 1 < argc)
@@ -760,6 +827,11 @@ int main(int argc, char **argv)
 	       g.graph_type ? g.graph_type : "-", g.url);
 	if (feedrm_start(g.feed_path, g.feed_size, g.pad_ms) < 0)
 		logmsg("feed %s failed", g.feed_path);
+	feedrm_set_jump(g.jump_ms);
+	logmsg("video acks held while io-media lags %u ms, IDR by %s, feed jump at %u ms", g.ack_lag_ms,
+	       g.idr_cycle ? "focus cycle" : "focus resend", g.jump_ms);
+	if (avclock_start() < 0)
+		logmsg("avclock: no DSP debug area (%s)", strerror(errno));
 	pthread_create(&t, NULL, graph_thread, NULL);
 	pthread_create(&t, NULL, hmi_thread, NULL);
 	if (g.gps_dev)

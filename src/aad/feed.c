@@ -436,6 +436,19 @@ void feed_put(struct feed *f, const uint8_t *p, size_t n, uint64_t ms)
 	f->head += n;
 }
 
+unsigned feed_reader_lag(const struct feed *f, const struct feed_reader *r, uint64_t pos, uint64_t ms)
+{
+	uint64_t g, l;
+
+	if (!r->synced || r->epoch != f->epoch || pos < r->base)
+		return 0;
+	g = r->live + (pos - r->base);
+	if (g >= f->head)
+		return 0;
+	l = lag(f, g, ms);
+	return l > 0xffffffffULL ? 0xffffffffU : (unsigned)l;
+}
+
 void feed_reader_init(struct feed_reader *r)
 {
 	memset(r, 0, sizeof(*r));
