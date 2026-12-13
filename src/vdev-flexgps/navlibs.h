@@ -70,8 +70,12 @@ public:
     virtual int vf5() __asm__("FUN_08054220");
 
     char *toString(char *buf, int size, int verbose);
+    const unsigned char *getData() { return m_data; }
+    int getLength() { return m_len; }
 
 protected:
+    friend class GpsConfigurator;
+
     const unsigned char *m_data;
     int m_len;
 };
@@ -150,41 +154,84 @@ private:
     char m_buf[0x130 - 0x44 - 4];
 };
 
+struct UbxMsgEntry {
+    int time;
+    int state;
+    unsigned char cls;
+    unsigned char id;
+    short len;
+    unsigned char data[2];
+};
+
+const char *getUbxConfig(int version);
+short getUbxConfigInfo(const char *config, UbxConfigInfo *info);
+short ubxPack(char *buf, int size, unsigned char cls, unsigned char id, const unsigned char *data, short len);
+
 class GpsConfigurator {
 public:
-    GpsConfigurator(int size);
+    GpsConfigurator(int version);
     virtual ~GpsConfigurator();
     virtual int getTime() = 0;
-    virtual int vf3() __asm__("FUN_0804e920");
-    virtual int vf4() __asm__("FUN_0804ecc0");
-    virtual int vf5() __asm__("FUN_0804ece0");
-    virtual int vf6() __asm__("FUN_0804ed00");
-    virtual int setBaudrate(short baud, int ctx) __asm__("FUN_0804ed20");
-    virtual void setMode(int mode, int ctx) __asm__("FUN_0804ed80");
-    virtual void configure(int full, int ctx) __asm__("FUN_0804ede0");
-    virtual int vf10() __asm__("FUN_0804ef40");
-    virtual int vf11() __asm__("FUN_0804ef60");
-    virtual void configReady() __asm__("FUN_0804ef80");
+    virtual void setMessageList(UbxMsgEntry *list, int count);
+    virtual int sendMessage(unsigned char cls, unsigned char id, const unsigned char *data, int len);
+    virtual void print(const char *msg);
+    virtual void listDone();
+    virtual int setBaudrate(short baud, int ctx);
+    virtual void setMode(int mode, int ctx);
+    virtual void configure(int full, int ctx);
+    virtual void configStart();
+    virtual int filter(unsigned char cls, unsigned char id, const unsigned char *data, short len);
+    virtual void configReady();
     virtual void *vf13();
 
-    static void setTxFunction(int (*tx)(const char *, int)) __asm__("FUN_0804efa0");
-    static void sendUbx(unsigned char cls, unsigned char id, const void *data, short len) __asm__("FUN_0804f060");
+    void poll();
+    void ubxReceived(UbxGps *msg);
+
+    static void setTxFunction(int (*tx)(const char *, int));
+    static void setRxFunction(int (*rx)(const char *, int));
+    static void tx();
+    static void rx();
+    static void sendUbx(unsigned char cls, unsigned char id, const void *data, short len);
+
+    static int (*s_rx)(const char *, int);
+    static int (*s_tx)(const char *, int);
 
 private:
-    char m_pad4[0x18 - 4];
-    char m_x18[0x44 - 0x18];
+    UbxMsgEntry *m_list;
+    int m_count;
+    int m_startTime;
+    const char *m_config;
+    int m_lastTime;
+    UbxConfigInfo m_info;
     UbxCreator m_creator;
     char m_pad130[0x174 - 0x130];
 };
 
 struct UbxFrame {
-    unsigned char sync1;
-    unsigned char sync2;
+    short time;
     unsigned char cls;
     unsigned char id;
     unsigned short len;
-    unsigned char payload[0x108 - 6];
+    unsigned char ckA;
+    unsigned char ckB;
+    unsigned char payload[256];
 };
+
+void ubxChecksum(const unsigned char *data, short len, unsigned char *a, unsigned char *b);
+unsigned char nmeaChecksum(const char *s, int type, int ver) __asm__("FUN_08054280");
+
+class GpsNormalizer {
+public:
+    void sendUbx(unsigned char cls, unsigned char id, const void *data, short len);
+    void pollUbx(unsigned char cls, unsigned char id);
+    unsigned char checksum(const char *s);
+
+private:
+    char m_pad0[0x1e4];
+    int m_type;
+    int m_version;
+};
+bool ubxFrameOk(const UbxFrame *f);
 
 class GpsStreamDecoder {
 public:
@@ -196,7 +243,7 @@ public:
     virtual int frameLengthOk();
     virtual void otherReceived(int reason, const unsigned char *data, unsigned int len);
 
-    int decode(unsigned char c) __asm__("FUN_08054680");
+    void decode(unsigned char c) __asm__("FUN_08054680");
     int getPlainData(unsigned short *data);
     void setPlainMode(int on);
     void reset();
@@ -211,7 +258,7 @@ protected:
     int m_x224;
     int m_x228;
     short m_on;
-    short m_plainMode;
+    unsigned short m_plainMode;
 };
 
 inline GpsConfigurator::~GpsConfigurator()
@@ -220,7 +267,7 @@ inline GpsConfigurator::~GpsConfigurator()
 
 inline void *GpsConfigurator::vf13()
 {
-    return m_x18;
+    return &m_info;
 }
 
 inline GpsStreamDecoder::~GpsStreamDecoder()
