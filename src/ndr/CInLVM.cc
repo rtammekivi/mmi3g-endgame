@@ -32,6 +32,7 @@ public:
     void publishQueues() __asm__("FUN_08054478");
     int checkVersion(const char *name, const char *version) __asm__("FUN_080545d0");
     void addResources() __asm__("FUN_08055378");
+    void addFiledefs() __asm__("FUN_080547e8");
     void processInput() __asm__("FUN_080555c8");
     int initializeLVM() __asm__("FUN_08055ac8");
     int queueCommand(const char *cmd) __asm__("FUN_08053f20");

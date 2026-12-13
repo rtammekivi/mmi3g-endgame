@@ -1,0 +1,46 @@
+#ifndef NDR_SENTRACE_H
+#define NDR_SENTRACE_H
+
+void senTrace(void *t, int level, const char *fmt, ...) __asm__("FUN_08064e44");
+extern void *senTraceObj __asm__("d_0809a86c");
+
+inline void *senTracer()
+{
+    return senTraceObj;
+}
+
+struct GpsData;
+
+class CSenPhalanx {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void SetGps(GpsData *g);
+    virtual void SetDirection(int dir, int axis);
+    float GetSpeed() __asm__("FUN_080742f4");
+    void Trace(int level, const char *fmt, ...) __asm__("FUN_08064e44");
+    int UseManufacturerCalib() __asm__("FUN_0807125c");
+
+    char m004[0x4d4 - 4];
+    long mPolarityChanges;
+    char m4d8[0x108c - 0x4d8];
+    short mMode;
+};
+
+extern CSenPhalanx *senPhalanx __asm__("d_0809a86c");
+
+#endif

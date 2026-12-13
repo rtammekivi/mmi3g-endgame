@@ -78,7 +78,10 @@ struct GpsData {
     short m_velE;
     short m_velD;
     short m_x1a0;
-    char m_pad1a2[0x1aa - 0x1a2];
+    short m_satQ3;
+    short m_satQ4;
+    short m_satQ5;
+    short m_satQ7;
     short m_x1aa;
     short m_x1ac;
     char m_pad1ae[0x1b0 - 0x1ae];
@@ -88,11 +91,27 @@ struct GpsSats {
     short m_prn[16];
 };
 
+struct GpsbData {
+    unsigned char m_b0[8];
+    int m_l8[4];
+    short m_s18[4];
+    int m_l20[3];
+    short m_s2c[3];
+    unsigned char m_b32[2];
+    short m_s34[2];
+};
+
+class GpsDebug {
+public:
+    virtual void print(int level, const char *fmt, ...);
+};
+
 class GpsNormalizer {
 public:
     GpsNormalizer();
     void setTime(int quality, int time) __asm__("FUN_0807d6dc");
     void parseTime(int quality, Parser *p) __asm__("FUN_0807d74c");
+    unsigned char checksum(const char *s) __asm__("FUN_0807d63c");
     void sendNmea(const char *s) __asm__("FUN_0807d660");
     void checkFrameLength(const UbxFrame *f) __asm__("FUN_0807f6c0");
     void handleMonHw(const UbxFrame *f) __asm__("FUN_0807f700");
@@ -107,16 +126,25 @@ public:
     int parseUbx(const UbxFrame *f, GpsData *out, int check) __asm__("FUN_080800f8");
     int getData(GpsData *out) __asm__("FUN_0807edac");
     void parseGst(Parser *p) __asm__("FUN_0807dfec");
+    void parseFix(Parser *p, GpsData *d) __asm__("FUN_0807d810");
+    int parseNmea(Parser *p, GpsData *out, short x) __asm__("FUN_0807f31c");
+    void parseRmc(Parser *p) __asm__("FUN_0807dbe0");
+    void parseGga(Parser *p) __asm__("FUN_0807e3bc");
+    void parseGsa(Parser *p) __asm__("FUN_0807e7ec");
+    void parseGsv(Parser *p) __asm__("FUN_0807e974");
+    void parseGrs(Parser *p) __asm__("FUN_0807de70");
+    void parseTxt(Parser *p) __asm__("FUN_0807e218");
     void parseAcc(Parser *p) __asm__("FUN_0807df80");
     void parseAccuracy(Parser *p) __asm__("FUN_0807eb10");
     void parseResiduals(Parser *p) __asm__("FUN_0807f00c");
     void parseSatCount(Parser *p) __asm__("FUN_0807f0bc");
     void parseAntenna(Parser *p) __asm__("FUN_0807ebd8");
+    bool parseGpsb(Parser *p, GpsbData *d) __asm__("FUN_0807e09c");
     void sendFormat() __asm__("FUN_0807ece8");
     void parseSatellite(Parser *p) __asm__("FUN_0807f140");
     void parseSatellites(Parser *p) __asm__("FUN_0807f23c");
 
-    void *m_dbg;
+    GpsDebug *m_dbg;
     GpsData m_data;
     GpsSats m_sats;
     short m_satIndex;

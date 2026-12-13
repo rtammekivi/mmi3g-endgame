@@ -161,10 +161,22 @@ Card 1113, phone (Pixel 9a) on the car's USB, commands from the laptop through t
 
 ## Car test: live H.264 (card 1115)
 
-Card 1115 (2026-12-13): A2DP still plays. `h720.mp4` (720x480) plays in real time and shows on the Android Auto
-screen (context 6). `bl30.mp4` (800x480) is decoded to the end with nothing shown: the DSP side refuses 800 wide.
-Raw `.264` and the live feed stopped after about 0.4 s: no sample times, track length 0 (see "Timing" under
-io-media); `-z 2^40` made io-media's later opens fail with `EOVERFLOW`.
+Results 2026-12-13 with card 1115 flashed:
+
+- First picture: `iomplay -o mixer:DSPOUT_PCI1_RIPPER file:/fs/tmpfs/h720.mp4` (720x480 Baseline 3.0, video only) with
+  the Android Auto screen open plays at real time and shows on the screen. The video player, the DSP decoder, the DM642
+  output and the context-6 routing work.
+- Audio: `h720a.mp4` (video + AAC) goes to the audio player and plays on `mixer:DSPOUT_TDM1_51_SAD` (speakers).
+- 800x480 (`bl30.mp4`, MP4 with timestamps): io-media passes it (`vid H264 800x480`), but the DSP decoder takes all
+  600 frames, reports `vid decoder end` 30 ms after end of input and shows nothing. The 720 limit is in the DSP
+  firmware (`NvDspCodecs.elf`), not only in `nv_codec_open`; 800x480 is Android Auto's smallest mode.
+- Raw `.264` (file or the live feed) has no timestamps (`send ... valid=0 ts=0`): the DSP takes it all at once, reports
+  the end and the track stops after about 0.4 s. MP4 sends timestamps (`valid=1`) and plays at real time.
+- The live feed needs `aad -z 2000000000`: io-media's later opens lack `O_LARGEFILE` and the default 2^40 size fails
+  them with `EOVERFLOW`.
+- A2DP is not involved in the 0.4 s stop (same result with Bluetooth off).
+- Video can't be tested on an io-media swapped in from RAM (`DEBUGGING.md`): the swap loses the startup video setup,
+  the reverse camera goes black too, and a reboot restores it.
 
 ## Car test: raw and live H.264 timing (card 1116)
 
@@ -173,7 +185,8 @@ io-media); `-z 2^40` made io-media's later opens fail with `EOVERFLOW`.
 2. `iomplay -o mixer:DSPOUT_PCI1_RIPPER -s 25 file:/fs/tmpfs/h720.264` with the Android Auto screen open: picture
    for 15 s at normal speed. `/fs/tmpfs/iom_dbg.txt` shows `vid au N len L pts P now T aa 0` with `pts` 3000 apart,
    `send ... valid=1 ts=...`, and `vid decoder end` at the end of the clip.
-3. Live: push the new `aad`, `slay aad`, start it as before (`-z` no longer needed) and press NAV. `vid au ... aa 1`
+3. Live: push the new `aad` to `/fs/tmpfs`, `slay aad`, on the phone Android Auto ⋮ → "Start head unit server", then
+   `mmi run '/fs/tmpfs/aad -c 127.0.0.1:37005 > /tmp/aad.log 2>&1 </dev/null &'` (no `-z`) and press NAV. `vid au ... aa 1`
    lines and one `vid anchor` line, `late` counts in `vid close`. `pts - now` is the queueing margin; raise
    `/fs/tmpfs/aa_vlat` (ms) if frames come late, lower it for less latency.
 4. The track must keep running: no `vid close` until the session ends. `feed: io-media's reader closed mid-session`

@@ -57,6 +57,24 @@ laptop needs no adb, only TCP to the phone. `run`, `log`, `pull`, `push` and `be
 mount fails the push with the error; remount it first (`mmi run 'mount -uw /mnt/sdcard10t12'`). Without a link
 `mmi run` reports a truncated reply; `/tmp/adblink.log` on the MMI says why.
 
+## Testing a binary without flashing
+
+A rebuilt binary runs from RAM until the next reboot, which brings back the flashed one. Push it to `/fs/tmpfs`
+(23 MB, shared with MME's databases; `/tmp` is `/dev/shmem`), stop the running copy and start the new one with the
+arguments from `pidin -p <name> arg` or `etc/mmi3g-srv-starter.cfg`. Services marked `OnTerminate IGNORE_ALL` there
+are not respawned. The MMI has no `on`, so the starter's priority is not applied. For io-media:
+
+```sh
+tools/mmi.sh push out/build/io-media-nvidia/io-media-nvidia /fs/tmpfs/
+tools/mmi.sh run 'slay -s KILL io-media-nvidia; sleep 2; pidin -p io-media-nvidia arg'
+tools/mmi.sh run '/fs/tmpfs/io-media-nvidia -S -c /etc/iom.cfg > /tmp/iom.out 2>&1 </dev/null & sleep 5; ls /dev/io-media/graphs'
+```
+
+A plain `slay` (SIGTERM) leaves io-media half shut down, and any command that touches `/dev/io-media` then hangs the
+exec service; use `slay -s KILL`. A background process started with `mmi run` needs its output and input redirected,
+or the call waits for it. A2DP stays silent after the swap (MME and the Bluetooth audio path keep their links to the
+old io-media) until the MMI is rebooted (MENU + knob + upper right soft key); the radio keeps playing.
+
 ## How the log card works
 
 `proc_scriptlauncher` decodes `copie_scr.sh` from the root of an inserted card into `/HBpersistence/copie_scr.sh`

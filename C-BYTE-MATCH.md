@@ -153,6 +153,31 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Rounding written as `if (v >= 0) r = (int)(v + 0.5); else r = -(int)(-v + 0.5);`** gives the original's
   `fcmp/gt` with the positive arm inline; `if (v < 0)` first puts the negative arm inline, and one store after a
   `?:` or a join is 300 halfwords worse (ndr `process3DAcceleration`).
+- **Loop counters swapped between consecutive loops** (`r0` against `r6` for the same counter, the structure
+  equal): each loop declared its own counter, `for (int j = 0; ...)` per loop instead of one `int j, l;` shared
+  by all (ndr `CKalman::Measure`, 34 to 0); a later loop over another array may want a fresh name too.
+- **`negc`/`negc`/`tst rA,rB` for two flags** where ours has `and`, `extu.b`, `tst`: the C++ `&&` or `&` of two
+  `bool`s is truncated to a byte; `if (((a != b) & (c != 0)) != 0)` keeps it in `int` (ndr `CISGyroBiasKalman`).
+- **A converted value stored and read back** (`float` of the chosen bound stored to a member, then the member
+  reloaded for the products): each arm assigned the member directly, `if (t < lo) mT = lo; else ... mT2 = mT * mT;`,
+  not a `float t` local.
+- **Polynomial terms with their `int`-to-`float` conversions placed among the loads**: write the members in the
+  expression (`mC1 * mTmin`), not `float tmin = mTmin;` locals that convert everything up front.
+- **Byte flag tests as `extu.b; shlr2; shlr; xor #1; and #1`** with `mov.b`/`or #13`/`mov.b` for the sets: an
+  `unsigned char` member and explicit shifts, `if (!((f >> 3) & 1))` and `f |= 13`. `unsigned char` bitfields give
+  `mov.l` accesses under SH's `SLOW_BYTE_ACCESS` (ndr `GyroKalman`).
+- **A comparison materialised with `negc` and tested again with `tst`** where ours branches on the load: the test
+  came from an inline member returning `int` (`int UseGps() { return mGpsMode != 0; }`).
+- **Loads of several members ahead of an unrelated constant store** (the products stored after it): the source read
+  them into locals first; with `-fno-strict-aliasing` a float store keeps later float loads behind it.
+- **A last call that the original does not tail-call** (`jsr` and the epilogue where ours ends in `jmp`, in a unit
+  whose other functions do tail-call): its result went into a dead local the sibcall pass still sees, `int ok = 1;
+  ok &= b->Add(...);` (`int ok = b->Add(...)` alone is dropped first and still tail-calls). ndr `CWheelPolarity::Save`.
+- **A global object loaded ahead of the arguments and copied to `r4`** (`mov.l @rG,r2` first, `mov r2,r4` at the
+  call) where ours loads it straight into `r4` in the delay slot: the object came through an inline accessor or a
+  pointer local (`senTrace(senTracer(), ...)`), whose result is a pseudo of its own (ndr NavLibs DR traces).
+- **An `extu.w` of a call result before a compare** that a `unsigned short` callee would not need: the callee
+  returns `int` and the caller casts, `(unsigned short)b->GetId() == 0x190` (ndr `CIFFDataBlock` users).
 - **Two callee-saved registers swapped between an error arm and a later block**: regrename takes the least
   recently used register, in pre-reorder block order, so the order of the arms in the source decides it even
   when bb-reorder lays them out the same. `if (x < 8 || x > 16) { ok = 0; err(); } else if (s == 0) s = 1 << x;`
@@ -1147,6 +1172,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   In C++ the same test without `extu.b` is `if ((a != 0 && b > 7) != 0)`: the comparison against 0 turns the
   `bool` back into the `int` test (ndr `CValue::setRaw`, `le`, 43 to 0 and 105 to 14). A side-effect call on one
   side (`this != &v && type() == 11` with `type()` evaluated first) is a local set before the test.
+  `movt; movt; or; tst; movt` into a flag tested inside a later loop is `int f = (a > K || b == 4) == 0;`:
+  `!(a > K || b == 4)` is rewritten to `a <= K && b != 4` (`negc`/`and`), and an `||` flag used as `!f` in the
+  loop never materializes the negation (ndr `nmeaChecksum`, 52 to 0).
 - **An array entry copied into a frame local, then compared against without a reload** (`mov.l @r2,r3; mov.l
   r3,@r14`, then `cmp/gt r3,r5`): the copy is member-wise (`e.key = d[i].key; e.obj = d[i].obj;`); a struct copy
   reloads the key from the frame. With three members the original went through a pointer (`p = &d[i]; e.key =
@@ -1162,6 +1190,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A POD member's stores ahead of a later member's constructor call**: the member is initialized in the
   mem-initializer list through a constructor of its own (`mInvalid(&invalid, -1, &errorObject), mMutex(2)`);
   assignments in the body come after the `CMutex` call (ndr timer list, 21 to 0).
+- **A call result stored to a record and a member**: `mov.l r0,@rD` then the member store in the next call's
+  delay slot, with the two stores scheduled apart, is `d->x = f(); m = d->x;` (or a local stored twice); the
+  chained `d->x = m = f();` and `m = d->x = f();` schedule both stores together and move every register after
+  them (ndr `parseFix`, 145 to 0 of 488).
+- **A loop index after a `doloop` in a call-clobbered register**: `mov #0,r3; cmp/hs rN,r3` before a counted call
+  loop and `mov rN,r3` after it is an index the loop does not use: the fill loop runs on its own `j` and the index
+  is set to the count after it (`if (i < n) { for (j = 0; j < n; j++) a[j] = f(); i = n; }`). With one `i` for
+  both loops it lives across the calls in a callee-saved register (ndr `parseGsa`, 17 to 0).
 - **`movnegt` (`cmp/eq; subc rN,rN; not`) for a flag cleared on a match**: `int u = 1; ... u &= -(a != b);`
   (a `bool` with `&=` branches). `if (u && keep == 0)` becomes `negc`; the original's two branches are nested
   `if`s (ndr timer `removeAt`, 61 to 0 with the copy loop in its own order).
@@ -3843,7 +3879,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   a member written as `p->m_skip = 0` must stay a direct store (ndr NavLibs `GpsNormalizer.cc`).
 - **A float constant reloaded from the pool after a call** where ours saves `fr12` in the prologue and keeps the
   constant there: cse2 merged the two loads, so the file's flags need `-fno-rerun-cse-after-loop` (ndr
-  `GpsNormalizer` constructor).
+  `GpsNormalizer` constructor). The same flag shows when an `int` or small struct local whose address goes to a
+  call is read back through `mov.w off,r0; mov.l @(r0,r14)` where ours keeps the address in a callee-saved register,
+  and when `&buf[i + 1]` of a global array loads `buf+1` from the pool where ours adds 1 to the register holding
+  `buf` (ndr `COutDeadReckoning::notify`, `consoleInput`).
 - **A pool word that differs only in the import address** of a libc call: two PLT entries for related functions
   (`abs` and `labs`); look the address up in the link description (ndr `parseResiduals`, `labs`).
 - **Temporaries of `const int &` arguments in reverse order** (the last argument's temporary at the lower frame
