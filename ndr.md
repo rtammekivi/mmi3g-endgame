@@ -224,6 +224,15 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   14-18 and 24-28 empty here (16 takes the GPS record, 17 sets the wheel direction), slot 0 is the inline 0x8064e2c
   of the lower range; it holds the `CGpsCheck` at +0x234. `CSenLog` (vtable 0x8094128) is a one-slot varargs
   logger (0x8071c9c, not written: it builds a `va_list` for slot 10 of the sensor object).
+- `CDrAdapter.cc` is Harman's unit on top of it (0x8064d38-0x80673ff). It also emits `CSensorPhalanx`'s inline
+  slots (0x8064d98-0x8064e2c, slot 0 calls `Command(c, 0)`). `CSenProxy` (vtable 0x8091024, C2/D2 out of line) packs
+  slots 14-18 and 24-28 into a 0x1b4-byte command (type 1-10, then the argument; slot 16 copies a `GpsData`) and
+  hands it to the pure slot 30; it holds the debug level (+0x1054, `SetDebugLevel`) and the CRC-16 (0x8065128).
+  `CDrAdapter` (vtable 0x8090fa0, ctor 0x8065f3c) adds, from +0x1056 (the base's tail padding), an odometry block
+  (+0x10d4, 72 bytes, reset by the inline 0x8064d38), a `GpsData` (+0x111c), the map-feedback flag (+0x12d8) and a
+  log block (+0x12dc) whose `CDrLogCodec` (+0x12e4, ctor 0x80650cc) writes the `navutil` bit stream and
+  delta-codes each line against the previous one. Its `Start` (slot 29) installs `sendDataToGps` (0x8065d90) and
+  `gpsReset` (0x8065d18) as the GPS normalizer's hooks.
 - `CIFFEncoder`/`CIFFDecoder` (`IFFCoder.cc`, vtables 0x8094144/0x8094164) wrap `CIFFDataBlock` for one direction
   each; `CCalibEncoder`/`CCalibDecoder` (vtables 0x8094134/0x8094154) derive from them for the calibration file.
 - `CGpsCheck` (`GpsCheck.cc`, vtable 0x80950ac, a `CPersistent` with a virtual destructor) holds the last GPS
@@ -270,7 +279,14 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   opened on first use after `mkdir -p` of its directory. The parser factory (`CParserFactory`, vtable 0x8092dd4,
   its messages say `CTextParser`) shares the unit; its `create` (0x806b1c0) is not written. It makes a
   `CBinaryParser` (`CBinaryParser.cc`, vtable 0x8092e34, 24 bytes: fd, size, data, read and end pointers) or a
-  52-byte `CTextParser` (vtable 0x8092eb0, ctor 0x806b814), both on the `CParser` base at 0x806ced8.
+  52-byte `CTextParser` (`CTextParser.cc`, vtable 0x8092eb0: output `FILE *`, fd, size, buffer/read/end
+  pointers, file name, line, and the tokenizer `CPreParser` at +36), both on the `CParser` base (inline
+  constructor and destructors at 0x806ced8-0x806cf20). The tokenizer's two helpers at 0x806cf90 (comment
+  stripper) and 0x806d010 (`strtok`-like with a saved end) are C (`cfgtoken.c`): the `||` tests have no `extu.b`.
+  `CCommandProcessor::process` (0x806ab2c) is one `switch` on the token type: 0x10/0x11/0x1d versions (floats at
+  +0x6c..+0x74), 0x16/0x17/0x1c strings, 0x30 the `processCreate` decision tree over about 25 class ids (each
+  `new X(id, ...)`, `rootObject()->addMember(obj, 0)` through vtable +0x78 and a trace, or an `ERROR` trace), 0x31
+  listeners, 0x32 groups, 0x33/0x34 monitors, 0x35 operations, 0x50 start, 0x52 wait-for-id, 0x53 debug level.
 - The multicore debug client (0x806cxxx-0x806f088) is C: a `char` module parameter is sign-extended in the callee
   and `&&`/`||` tests have no `extu.b`. `mcdebug.c` holds its level table (0x8099c0c, default level 0x809a428), the
   channel fds (0x80997ec), the console commands it registers (`setdbglvl` ... `input`, flag 0x809a430), the
@@ -639,6 +655,18 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `+8`, ... in r10/r9 alternately where ours reloads `mData` (a pointer local and `p += 4` steps tried).
   `setValue` (0x8064b90, `realloc` and `debugCrit`) 49 of 80 and `append` (0x8064c80) 58 of 72: the result
   variable and argument registers are allocated differently (early-return and `int r` forms tried).
+- `CDrAdapter.cc` (drafts in `src/ndr/park/CDrAdapter_setters.cc`): `CSenProxy::SetDirection`/`SetVec`
+  (0x8064f88, 0x8064fc4) 25 of 28 and 29 of 31; the original spills both incoming arguments to their home slots and
+  copies them as a block, ours spills only the first (`*(SenPair *)&a`, a local struct, an array and struct
+  parameters tried). `Log` (slot 10, 0x8065acc) 11 of 56 with one body per case: the (50,1) and (50,2) call blocks
+  come out in the other order (case orders and groupings tried). `SenOdo::Reset` (0x8064d38) 4 of 48: the `+12`
+  int store is scheduled one float store later (all positions of the statement tried). `Save`/`Load` (0x8065b88,
+  0x8065c2c) 76 of 84 and 71 of 98: the original keeps the path literal in a register only for the error trace and
+  reloads it for the success trace (a macro, a local and a static array tried). `CDrLogCodec`'s constructor, `Begin`
+  and `Finish` (0x80650cc, 0x8067250, 0x80672cc) are drafted there too: the constructor's zero stores come from
+  three registers in the original, `Begin` keeps `&mBits` apart for the first call. Not written: the position log
+  (0x80654f8, 0x8065a74 is slot 30), its encoder 0x8065180, 0x806545c, the acline command table and handlers
+  (0x8065e84-0x8066578) and `Init` (0x8066588).
 - `CConfig::convertConfig` (0x806949c) and `processConfig` (0x8069730, draft `src/ndr/park/CConfig.cc`): 69 of 84
   and 131 of 132. The original reads the parser as `@(0x470, this)` and builds the `this + 0x43c` base only after
   `getTimeMs`; with `-fno-rerun-cse-after-loop` the head matches (51 of 86), but then the base is recomputed after
@@ -655,6 +683,15 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CBinaryParser::init` (0x806b3e4, draft `src/ndr/park/CBinaryParser.cc`): 60 of 82; the original keeps the
   `malloc` failure path inline and branches to the read path, ours does the reverse (the null test of a pointer is
   predicted false); `if`/`else` orders, a local and an `int` cast tried, `__builtin_expect` gives 48.
+- `CTextParser` (draft `src/ndr/park/CTextParser.cc`): `init` (0x806b9b0) 104 of 126, the `malloc` null test
+  laid out the other way round as in `CBinaryParser::init`; the parameter readers 0x806baac (2 values), 0x806bcf4 and
+  0x806be34 (9 and 12 of 62, written with early returns: the original allocates the `token` address, the delimiter
+  and `strtol` in r11/r10/r12, ours r12/r11/r10) and the list readers 0x806bb28/0x806bd70 (first drafts). The
+  tokenizer 0x806d010 (C): 105 of 134, control flow close; the original loads `t->cur` before the null tests and
+  compares the found flag with `== 1`. `next` (0x806cd88, token-name table 0x8093444 of 18 entries): 152 of 170,
+  the flow matches but ours spills the token pointer to the frame where the original keeps it in r12. `processToken` (0x806c81c), `includeConfig`
+  (0x806c3b4) and the rest of 0x806beb0-0x806c81c, the escape reader 0x806d108 and `CCommandProcessor::process`
+  are not written (process needs the constructor signatures of every created class).
 - `CDrEngine::instance` (0x8063518, draft in `src/ndr/park/COutDeadReckoning.cc`): 56 of 58, the `new CDrCore`
   null test lays the constructor call out of line as in the parked `CIDNodeList::add`. `COutDeadReckoning::send`
   (0x80638d0) 33 of 58: the original stores the command header (type, then two zero halfwords from two

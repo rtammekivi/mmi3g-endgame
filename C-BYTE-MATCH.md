@@ -1190,6 +1190,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A POD member's stores ahead of a later member's constructor call**: the member is initialized in the
   mem-initializer list through a constructor of its own (`mInvalid(&invalid, -1, &errorObject), mMutex(2)`);
   assignments in the body come after the `CMutex` call (ndr timer list, 21 to 0).
+- **A base constructor or destructor called out of line**: a derived constructor or destructor that calls the
+  intermediate base's C2/D2 (and not the grand-base's) means the base defined them out of class; an empty
+  `CBase() {}` in the class body is inlined and the call goes one level further down. `ndrcheck` shows only the
+  pool word as different, which is a real difference (ndr `CDrAdapter`, the `CSenProxy` C2/D2).
+- **Base tail padding reused**: GCC 3.4 places a derived class's first members in the base's tail padding (a
+  base ending in a `short` at 0x1054 is 0x1058 bytes, its derived members start at 0x1056); size filler arrays
+  from the base's data size, not its `sizeof` (ndr `CDrAdapter`).
 - **A call result stored to a record and a member**: `mov.l r0,@rD` then the member store in the next call's
   delay slot, with the two stores scheduled apart, is `d->x = f(); m = d->x;` (or a local stored twice); the
   chained `d->x = m = f();` and `m = d->x = f();` schedule both stores together and move every register after
