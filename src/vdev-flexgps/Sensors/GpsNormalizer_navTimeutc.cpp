@@ -9,7 +9,7 @@ inline void GpsNormalizer::setTime(int quality, int time)
 {
     if ((m_prevQuality > 15 || m_quality > 15) && quality <= 15) {
         if (m_badCount++ > 15)
-            m_prevQuality = 0;
+            m_prevQuality = GPS_TQ_NONE;
         return;
     }
     m_badCount = 0;
@@ -18,7 +18,7 @@ inline void GpsNormalizer::setTime(int quality, int time)
         m_data.m_time = time;
         m_prevQuality = m_quality;
     }
-    m_quality = quality;
+    m_quality = (GpsTimeQuality)quality;
 }
 
 void GpsNormalizer::navTimeutc(const UbxFrame *const f)
@@ -32,7 +32,7 @@ void GpsNormalizer::navTimeutc(const UbxFrame *const f)
     m_data.m_minute = msg.getData()[17];
     m_data.m_second = msg.getData()[18];
     if (m_data.m_x8 == 0 && (msg.getData()[19] & 2) && (msg.getData()[19] & 1))
-        m_data.m_x8 = 1;
+        m_data.m_x8 = (GpsFix)1;
     if (m_data.m_x8 == 0 || (msg.getData()[19] & 4))
         ;
     else {
@@ -47,10 +47,9 @@ void GpsNormalizer::navTimeutc(const UbxFrame *const f)
                     m_data.m_hour += 24;
                     m_data.m_x20 -= 1;
                     if (m_data.m_x20 < 1) {
-                        char days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-                        short m = m_data.m_x1e;
+                        const char days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+                        m_data.m_x20 += days[(m_data.m_x1e + 10) % 12];
                         m_data.m_x1e--;
-                        m_data.m_x20 += days[(m + 10) % 12];
                         if (m_data.m_x1e == 2 && m_data.m_x1c % 4 == 0
                             && (m_data.m_x1c % 100 != 0 || m_data.m_x1c % 400 == 0))
                             m_data.m_x20 += 1;

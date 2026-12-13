@@ -341,7 +341,7 @@ public:
     void navPosllh(const UbxFrame *f);
     void navDop(const UbxFrame *f);
     void navSol(const UbxFrame *f);
-    void navTimeutc(const UbxFrame *f) __asm__("FUN_080525e0");
+    void navTimeutc(const UbxFrame *f);
     void navVelned(const UbxFrame *f);
     void navSvinfo(const UbxFrame *f) __asm__("FUN_08052e20");
     bool parseUbx(const UbxFrame *f, GpsData *out, int check);
