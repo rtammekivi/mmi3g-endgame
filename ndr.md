@@ -113,22 +113,13 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 
 ## Parked
 
-- `CThread` constructor (0x8043f58): 6 halfwords; the `mSuspended` store lands after the vptr store, the original has
-  it right after `mRunning` (both `volatile`, which `start` needs); statement orders and init lists tried.
 - `CTrace::log` (0x804443c) and the four `debug*` varargs printers (0x80444d0-0x804462c): the `va_start` save-area
   pointer is in r2/r0 in the original, r7/r2 ours; `va_end`, a `TraceOut` local, `__builtin_va_start` and flags tried.
 - `TList2::remove(obj, arg)` (0x8044ad8): the count lives in a frame slot, two loops on `arg == -1`; 66-91.
   `TList2::removeAt` (0x8045404), `objOfKey` (0x8045622), `setArg` (0x8045690, r1/r2 of the copied fields) and
   `findKey` (0x80455ec, counter and capacity registers swapped): the same four stay in asm in every `TList` copy, as
   explicit specializations, with `removeObj` (6: the counter is a copy of the zero count).
-- `CIOSObject::notifyListeners()` (0x8044cfc): 2 halfwords, `mov r0,r9` ahead of the vptr load.
-- `CIOSObject::addListener` (0x80452a0): the `(r < 0) & (r != -5)` test has no `extu.b` in the original; 39 at best.
-- `CContainer::v68` (0x8045e10): 16; the original computes `this + 68` before `setType`. `CContainer::set`
-  (0x8046014, an iterator over a list value) is not written.
-- `CValue::getBytes` (0x8046b24): 30 with int-valued inline tests for `(buf != 0) & (n != 0)`; the `size()` vptr
-  goes to r4 in the original.
-- `CSeAct::reconstruct` (0x80881b4): 39; the original returns through one `r0` tail (`bt.s` with `mov #0`, `bra`
-  with `mov #1`) and calls the size getters through r11/r8.
+- `CContainer::set` (0x8046014, an iterator over a list value) is not written.
 - `CInGps` constructor (0x80613dc): 13 halfwords; the `mFd = -1` store comes after the seven `mCfg` stores in the
   original, ours first (declaration order). Init-list and body forms of the config struct, and `mFd` moved into
   that struct with a body store after the others (the base address then changes) were tried.

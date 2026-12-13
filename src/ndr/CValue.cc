@@ -63,6 +63,25 @@ unsigned CValue::asUInt()
     return mValue;
 }
 
+unsigned CValue::getBytes(unsigned n, void *buf)
+{
+    unsigned ret = 0;
+    unsigned sz = size();
+    if ((buf != 0 && n != 0) != 0) {
+        if (sz != 0) {
+            ret = sz;
+            if (sz > n)
+                ret = n;
+            void *p = payload();
+            if (p != 0)
+                memcpy(buf, p, ret);
+            else
+                ret = 0;
+        }
+    }
+    return ret;
+}
+
 int CValue::get(unsigned n, void *buf)
 {
     return getBytes(n, buf);

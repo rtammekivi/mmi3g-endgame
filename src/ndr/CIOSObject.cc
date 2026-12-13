@@ -39,6 +39,27 @@ CIOSObject *CIOSObject::cast(const CClassInfo *info)
     return info == &iosObjectClass ? this : 0;
 }
 
+int CIOSObject::addListener(CIOSObject *l, int arg)
+{
+    int ret = 1;
+    if (this != l) {
+        if (l->acceptListener(this)) {
+            int r = mListeners.add(l->id(), l, arg);
+            if ((r < 0 && r != -5) != 0) {
+                debugErr("Ndr::CIOSObject::addListener: unable to add to listener list\n");
+                ret = 0;
+            }
+        } else {
+            debugStd("Ndr::CIOSObject::addListener: object rejected attempt to add as listener\n");
+            ret = 0;
+        }
+    } else {
+        debugErr("Ndr::CIOSObject::addListener: could not add me as a listener to myself\n");
+        ret = 0;
+    }
+    return ret;
+}
+
 int CIOSObject::acceptListener(CIOSObject *o)
 {
     return 1;
@@ -108,6 +129,18 @@ int TList2::argAt(int i)
     if (i < 0 || i >= mCount)
         return -3;
     return mData[i].arg;
+}
+
+void CIOSObject::notifyListeners()
+{
+    if (mChanged == 0)
+        return;
+    int i = 0;
+    while (i < mListeners.count()) {
+        CIOSObject *o = mListeners.objAt(i);
+        o->notify(this, mListeners.argAt(i++));
+    }
+    mChanged = 0;
 }
 
 void CIOSObject::notifyListeners(CIOSObject *src, int arg)

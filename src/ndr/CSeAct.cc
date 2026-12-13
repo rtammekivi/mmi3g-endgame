@@ -39,6 +39,23 @@ int CSeAct::isA(const void *type)
     return CComponent::isA(type);
 }
 
+int CSeAct::reconstruct(const CValue &v)
+{
+    if (mInvalid == 0) {
+        CValue &cur = mValue;
+        CValue &nv = (CValue &)v;
+        if (cur.type() == nv.type()) {
+            int s1 = cur.size();
+            int s2 = nv.size();
+            if (s1 == s2) {
+                if (memcmp(cur.payload(), nv.payload(), s1) == 0)
+                    return 0;
+            }
+        }
+    }
+    return 1;
+}
+
 int CSeAct::update(const CValue &v, int id)
 {
     CValue &nv = (CValue &)v;

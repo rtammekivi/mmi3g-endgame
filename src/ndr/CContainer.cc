@@ -98,6 +98,24 @@ CValue &CContainer::name()
     return v;
 }
 
+static inline CValue &iosV68(CIOSObject *o)
+{
+    return o->m68;
+}
+
+CValue &CContainer::v68()
+{
+    CValue &v = val();
+    v.setType(11);
+    v.append(id(), iosV68(this));
+    int n = mMembers.count();
+    for (int i = 0; i < n; i++) {
+        CIOSObject *m = mMembers.objAt(i);
+        v.append(m->id(), m->v68());
+    }
+    return v;
+}
+
 CValue &CContainer::v52()
 {
     CValue &v = val();
