@@ -275,7 +275,14 @@ struct GpsData {
     int m_residual[16];
     int m_resMode;
     int m_resMax;
-    char m_pad17c[0x1b0 - 0x17c];
+    short m_gstValid;
+    int m_gst180;
+    int m_gst184;
+    int m_gst188;
+    short m_zdaValid;
+    int m_zda190;
+    int m_zda194;
+    char m_pad198[0x1b0 - 0x198];
 };
 
 struct GpsSats {
@@ -293,6 +300,9 @@ public:
     void sendNmea(const char *s);
     void setTime(int quality, int time);
     void parseTime(int quality, Parser *p);
+    void parseFix(Parser *p, GpsData *d);
+    void parseZda(Parser *p);
+    void parseGst(Parser *p);
     int parseVersion(Parser *p, short *major, short *minor);
     void parseTxt(Parser *p);
     void parseGga(Parser *p);

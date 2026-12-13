@@ -211,6 +211,16 @@ objects plus the asm generated from the firmware file for everything not yet in 
   stores `m_version` before `m_type` in the `'0'`/`'x'` arms; ours loads and stores `m_type` first. Tried the
   reset's 24 store orders, the reset before the `switch` or written into each case (`this` then moves to r11), an
   if/else chain, a `char`/`int` local, a conditional expression and the six case orders.
+- `FUN_0804f5c0` (`GpsNormalizer::parseFix(Parser *, GpsData *)`, a whole fix record: draft
+  `src/vdev-flexgps/park/GpsNormalizer_parseFix.cpp`, not built), 334 of 592: control flow, constants and call
+  order match (`d->clear()`, two quality `switch`es, time, date, lat/lon with the hemisphere read first, the
+  date/time range check, `m_flags = 63`); global allocation gives the parser r9, the record r10 and `dec`'s address
+  r11 where the original has r10, r11 and r9. Tried the orders of the clear and the quality statements.
+- `FUN_0804fec0`/`FUN_08050060` (`parseZda`, `parseGst`: `parseTime` inlined with quality 15/3; draft
+  `src/vdev-flexgps/park/GpsNormalizer_zda_gst.cpp`, not built), 51 of 208 and 24 of 272: in GST only the
+  tail-duplicated copy after `setTime`'s bad path differs (the original stores the time shorts before `m_quality`); in
+  ZDA the `1000`/`60000` constants and the `fpscr` pointer take other registers. Tried the orders of the valid-flag
+  store, `skipToken` and `parseTime`. With them, `GpsNormalizer_version.cpp` would start at `0x0804fec0`.
 - `FUN_08052be0` (`convertV1`, a version-1 record into `GpsData`: draft `src/vdev-flexgps/park/GpsNormalizer_convertV1.cpp`,
   not built), 34 of 176: the field copies after the `memset` match from the `+44` word on; the original issues the
   `m_status` and `m_timeQuality` copies first and interleaves the `m_x0`/`m_x8`/`m_x4` words differently. Tried an
