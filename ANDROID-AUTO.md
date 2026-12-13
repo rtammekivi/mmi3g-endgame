@@ -59,7 +59,11 @@ that was current before (`FwHMI.getCurrentScreenID`).
 Control socket: `aad` connects to `127.0.0.1:37001` and sends `SESSION 1`/`SESSION 0` around a phone session and
 `SHOW`/`HIDE`; the HMI sends `SHOWN 1|0` when the screen connects or disconnects (`aad` sets the video focus from it),
 key lines `K P|R <code>`, `K T <code> <direction> <clicks>`, `K M <code> <direction>`, the car data lines in
-"Car data", and the audio management lines in "Audio".
+"Car data", and the audio management lines in "Audio". The HMI's socket has `TCP_NODELAY`, and `aad` answers every
+key line with a space (the HMI trims it): on card 1121 neither was there and a key line written while the previous
+one was still unacknowledged waited for `aad`'s delayed ACK, about 200 ms (car log 2026-12-13: of 38 gaps between
+key lines under 400 ms, 25 were 172-212 ms and 9 under 10 ms), so every knob click after the first of a turn and
+every key release came late and in pairs.
 
 | Key | During a session, Android Auto shown | During a session, stock shown | No session |
 |---|---|---|---|

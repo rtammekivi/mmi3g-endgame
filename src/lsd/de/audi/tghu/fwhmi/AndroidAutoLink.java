@@ -227,6 +227,12 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             this.client = socket;
         }
         this.log("aad connected");
+        try {
+            socket.setTcpNoDelay(true);
+        }
+        catch (Throwable throwable) {
+            this.log("no TCP_NODELAY: " + throwable);
+        }
         this.amListen();
         this.sendState();
         try {

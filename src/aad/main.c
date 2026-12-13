@@ -837,7 +837,7 @@ static void *hmi_thread(void *arg)
 	for (;;) {
 		struct sockaddr_in a;
 		char line[64];
-		int s, len = 0;
+		int s, len = 0, one = 1;
 
 		s = socket(AF_INET, SOCK_STREAM, 0);
 		memset(&a, 0, sizeof(a));
@@ -851,6 +851,7 @@ static void *hmi_thread(void *arg)
 			delay(2000);
 			continue;
 		}
+		setsockopt(s, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
 		logmsg("connected to the HMI");
 		pthread_mutex_lock(&g.hmi_lock);
 		g.hmi_fd = s;
@@ -877,6 +878,7 @@ static void *hmi_thread(void *arg)
 				char *p = line + 4, *e;
 				int code = strtol(p, &e, 10), x = 0, y = 0;
 
+				hmi_send(" ");
 				if (*e)
 					x = strtol(e, &e, 10);
 				if (*e)
