@@ -367,7 +367,7 @@ long long CFileVideo::AvNow()
         int fd = shm_open("/aa_avclock", 0, 0);
         if (fd < 0)
             return -1;
-        void *p = mmap(0, sizeof(AvClock), 1, 1, fd, 0);
+        void *p = mmap(0, sizeof(AvClock), 0x100, 1, fd, 0);
         close(fd);
         if (p == (void *)-1)
             return -1;
@@ -827,8 +827,8 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     if (n > 0)
         scale = n / 1000.0f;
     scale_pm = n > 0 ? n : 1000;
-    n = read_tune("/fs/tmpfs/aa_vlat", 0, 2000);
-    lat = (n >= 0 ? n : 100) * 90;
+    n = read_tune("/fs/tmpfs/aa_vlat", -5000, 2000);
+    lat = (n != -1 ? n : 100) * 90;
     n = read_tune("/fs/tmpfs/aa_vclock", 0, 3);
     cfg_clock = n >= 0 ? n : 1;
     n = read_tune("/fs/tmpfs/aa_vdrop", 0, 1);

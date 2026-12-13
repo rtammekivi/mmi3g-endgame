@@ -319,7 +319,7 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 
 aad: `-A <ms>` (default 0, off; two car runs with 150 lost the phone's USB link a few minutes in, cause unclear) holds the phone's video acks while io-media's reader is that far behind the live edge
 (TCP sessions; at most 1 s), so the phone throttles and skips frames itself instead of a backlog building up;
-`-X <bytes>` (default 20000, 0 off) pads every picture to this size with a user-data SEI of 0xff bytes (UUID `AADpadMMI3Gh264!`;
+`-X <bytes>` (default 0, off; not needed with the DSP image's low-water patch) pads every picture to this size with a user-data SEI of 0xff bytes (UUID `AADpadMMI3Gh264!`;
 the DSP's H264BP task keeps about 140 KB queued whatever the bitrate, so at the phone's ~23 KB/s on a quiet screen
 that was ~6 s of delay); `-F` (default; `-R` resends focus instead, which the phone ignores) asks for an IDR by cycling video focus (unfocus,
 focus); `-f <code>` sends this
@@ -400,7 +400,12 @@ The Ittiam Baseline core (record at 0x8091c9a0, `IS_H264_BP_Dec_C64x` 1.41.2.15)
 frame, else error 11 (`extendedError` 0x80B, after `process()` returns -1). Its buffers are sized from the create
 params (0x80925644 uses 720x576 only without params), so maxWidth 800 plus the check at 51 decodes 800x480. It
 honours SPS frame cropping on output: an 800-wide stream whose SPS crops 40 px left and right is written as 720
-columns at pitch 720 into the stock frames. aad adds that crop (`-W`). `src/NvDspCodecs` (`patches.txt`, applied by
+columns at pitch 720 into the stock frames. aad adds that crop (`-W`). The generic video task (0x80786ec4)
+decodes only while the codec's bitstream buffer holds more than a low-water mark, which H264BP's create sets to 131072
+bytes (0x807b0ee8), so a quiet Android Auto screen (~23 KB/s) sat ~6 s behind. `patches.txt` hooks the
+data-available path (0x8078719c, cave 0x807b3b80): for codec type 0x1000 the mark is 0 whenever the buffer ends on a
+packet boundary (io-media sends one access unit per packet), else 0x7fff0000 until the access unit is complete.
+Car test 2026-12-13: backlog 140 KB → ~5 KB. `src/NvDspCodecs` (`patches.txt`, applied by
 `tools/dsp_patch.py`, which checks every old word) ships maxWidth 800, the check at 51 and a hook that stores a failed
 `process()`'s return value and `extendedError` in the H264BP entry of the debug area (dspwatch: Fatal / MD5 Error
 Count). Whether an uncropped stream wider than 720 is clipped to the 720 pitch or overruns the 480-line NTSC frames

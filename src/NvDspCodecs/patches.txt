@@ -12,3 +12,20 @@
 807b3b5c 024042e8 0204a358 mvk .L1 1,a4
 807b3b60 00148bfa 0ffc1d10 b .S1 0x807b1c48
 807b3b64 2004a120 00008000 nop 5
+8078719c 01bc22e4 00594010 video task, after the DATA_AVAILABLE read: ldw .D2T1 *+b15(4),a3 -> b .S1 0x807b3b80
+807871a0 00000000 00008000 nop 1 -> nop 5
+807b3b80 0213e05b 01bc22e4 ldw .D2T1 *+b15(4),a3: codec
+807b3b84 0211a264 02001228 mvk .S1 36,a4
+807b3b88 020c9f83 02801c28 mvk .S1 56,a5
+807b3b8c 01907b80 00002000 nop 2
+807b3b90 00000000 008c8a64 ldw .D1T1 *+a3[a4],a1: configured low-water mark
+807b3b94 018e0ca0 010caa64 ldw .D1T1 *+a3[a5],a2: bytes still missing from the current packet
+807b3b98 01907078 000ec266 ldw .D1T2 *+a3(88),b0: codec type
+807b3b9c 01906078 02801328 mvk .S1 38,a5
+807b3ba0 01bc82f4 00002000 nop 2
+807b3ba4 00002000 0fa6c410 b .S1 0x807871c0
+807b3ba8 023ca286 00780052 addk .S2 -4096,b0: 0 for H264BP (0x1000)
+807b3bac 023c22e4 30800028 [!b0] mvk .S1 0,a1: H264BP decodes down to an empty buffer
+807b3bb0 01bcc284 21000028 [b0] mvk .S1 0,a2
+807b3bb4 00004000 a0bfffe8 [a2] mvkh .S1 0x7fff0000,a1: but waits while the last access unit is incomplete
+807b3bb8 0213e05b 008caa74 stw .D1T1 a1,*+a3[a5]: current low-water mark

@@ -880,7 +880,7 @@ int main(int argc, char **argv)
 	g.idr_min_ms = 500;
 	g.ack_lag_ms = 0;
 	g.fps_code = 2;
-	g.pad_bytes = 20000;
+	g.pad_bytes = 0;
 	g.idr_cycle = 1;
 	g.jump_ms = 150;
 	g.crop_l = -1;
