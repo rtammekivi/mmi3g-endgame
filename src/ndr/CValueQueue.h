@@ -16,6 +16,10 @@ public:
     int calcQueueSize() __asm__("FUN_080873bc");
     void lock() __asm__("FUN_08087a2c");
     void unlock() __asm__("FUN_08087a48");
+    int createReadHandle() __asm__("FUN_0808742c");
+    CIOSObject *readValue(int handle) __asm__("FUN_0808750c");
+    int advance() __asm__("FUN_08087540");
+    int put(const void *buf, unsigned n) __asm__("FUN_080877e4");
 
     TList<CIOSObject *> mValues;
     int mHandles;

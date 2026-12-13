@@ -59,3 +59,17 @@ CValueQueue::CValueQueue(int id, const char *name, const char *b, int size)
     memset(mF8, 0, sizeof(mF8));
     memset(m14c, 0, sizeof(m14c));
 }
+
+CIOSObject *CValueQueue::readValue(int handle)
+{
+    if (mRead[handle] < 0)
+        return &valueQueueInvalid;
+    return mValues.objAt(mRead[handle]);
+}
+
+int CValueQueue::put(const void *buf, unsigned n)
+{
+    advance();
+    ((CValue *)mValues.objAt(mWrite))->setRaw(n, buf);
+    return 0;
+}
