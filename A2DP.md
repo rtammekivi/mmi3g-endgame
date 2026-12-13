@@ -102,6 +102,10 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - Stack: the metadata devctls never block. With no valid data they answer empty and `MediaRm_FetchThread` calls
   `BSS_AVRCP_GetMediaInfo` with a 1 s timeout, repeating a failed or stale call up to 3 times; success raises the track
   bit. A new AVRCP connection also raises it.
+- Stack: every AVRCP notification is registered again after it fires. AVCTP carries one command at a time, so that
+  register can meet the GetMediaInfo the track change starts and fail busy (11); stock then dropped the event for the
+  rest of the connection. `avrcp_connAvctpEvent` keeps it pending and retries after each AVCTP event (trace
+  `avrcpreg <event> <result> <pending mask>`).
 - io-media: `a2dp_load_metadata` reads the control filter's `MediaMetadataReader` into the track's tags. The track event
   and a 2 s poll while playing reload it and send event 14 when title or artist changed.
 - MME: `handle_iom_ev_metadata` also runs for the Bluetooth track (`bt_track`), so every change rewrites `nowplaying`
