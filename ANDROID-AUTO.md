@@ -154,6 +154,20 @@ Card 1113, phone (Pixel 9a) on the car's USB, commands from the laptop through t
 
 ## Car test: live H.264 (card 1115)
 
+Results 2026-12-13 with card 1115 flashed:
+
+- First picture: `iomplay -o mixer:DSPOUT_PCI1_RIPPER file:/fs/tmpfs/h720.mp4` (720x480 Baseline 3.0, video only) with
+  the Android Auto screen open plays at real time and shows on the screen. The video player, the DSP decoder, the DM642
+  output and the context-6 routing work.
+- Audio: `h720a.mp4` (video + AAC) goes to the audio player and plays on `mixer:DSPOUT_TDM1_51_SAD` (speakers).
+- Raw `.264` (file or the live feed) has no timestamps (`send ... valid=0 ts=0`): the DSP takes it all at once, reports
+  the end and the track stops after about 0.4 s. MP4 sends timestamps (`valid=1`) and plays at real time.
+- The live feed needs `aad -z 2000000000`: io-media's later opens lack `O_LARGEFILE` and the default 2^40 size fails
+  them with `EOVERFLOW`.
+- A2DP is not involved in the 0.4 s stop (same result with Bluetooth off).
+- Video can't be tested on an io-media swapped in from RAM (`DEBUGGING.md`): the swap loses the startup video setup,
+  the reverse camera goes black too, and a reboot restores it.
+
 1. Flash card 1115 (`out/build/fw/card`). It carries the changed `io-media-nvidia` (`trackplayer` with a video
    player, 800 wide) and nothing else new for Android Auto. Check music over A2DP still plays.
 2. Phone on the car's USB with `mmi relay`; push `aad` to `/fs/tmpfs` (not `/tmp`, it has no rename) and
