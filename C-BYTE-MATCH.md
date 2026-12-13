@@ -1165,6 +1165,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A POD member's stores ahead of a later member's constructor call**: the member is initialized in the
   mem-initializer list through a constructor of its own (`mInvalid(&invalid, -1, &errorObject), mMutex(2)`);
   assignments in the body come after the `CMutex` call (ndr timer list, 21 to 0).
+- **A call result stored to a record and a member**: `mov.l r0,@rD` then the member store in the next call's
+  delay slot, with the two stores scheduled apart, is `d->x = f(); m = d->x;` (or a local stored twice); the
+  chained `d->x = m = f();` and `m = d->x = f();` schedule both stores together and move every register after
+  them (ndr `parseFix`, 145 to 0 of 488).
 - **A loop index after a `doloop` in a call-clobbered register**: `mov #0,r3; cmp/hs rN,r3` before a counted call
   loop and `mov rN,r3` after it is an index the loop does not use: the fill loop runs on its own `j` and the index
   is set to the count after it (`if (i < n) { for (j = 0; j < n; j++) a[j] = f(); i = n; }`). With one `i` for
