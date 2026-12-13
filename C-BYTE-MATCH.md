@@ -3965,7 +3965,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   firmware's `this` one register higher than ours) use one function-level iterator, not a `for` declaration each
   (`Ctemicscpapi::executeSACReading`, 168 to 5 halfwords).
 - **Two separate zero registers among stack arguments** (`mov #0,r1; mov.l r1,@r15; mov #0,r2; mov.l r2,@(4,r15)`)
-  are one `long long` parameter (`FUN_09027a18`).
+  are one `long long` parameter (`FUN_09027a18`). The same holds when two adjacent `int` arguments land in
+  consecutive callee-saved registers ahead of `this` and earlier parameters (r6/r7 to r9/r10 while `this` gets r13):
+  a DImode pseudo has twice the allocation priority (MMI3GApplication `0x90658e8`).
 - **One load stored to two places** (`mov.l @r12,r1; mov.l r1,@(0,r2); mov.l r1,@(4,r14)`) is a chained assignment
   `info.sink = m_state = sink;`; two statements reload the reference after the first store.
 - **A byte loaded into the result and zero-extended only at the return** (`mov.b @r2,r10` in the arm, `extu.b

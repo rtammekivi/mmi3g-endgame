@@ -1046,8 +1046,8 @@ Parked:
   which gives the `add #12,r15` ahead of the vptr store; `hb/proxyCtorEmptyMember.cc`, 28) and
   `tools/genproxyctor2.py` (`hb/proxyCtorMembers.cc`, 120: vptr stores of members with an inline constructor and
   constructor calls of other members after the base call, `-fno-optimize-sibling-calls`); `0906b7f8` by hand in
-  `audio/proxyCtorVptrMembers.cc`. Left: `081ce800 081da7b4 08f5fbd8 09030758` (member constructors with arguments)
-  and about 30 the parser rejects.
+  `audio/proxyCtorVptrMembers.cc`. `081ce800 081da7b4 08f5fbd8 09030758` (member constructors with constant arguments, a vptr member and a
+  2-aligned member at +166) by hand in `hb/proxyCtorArgMembers.cc`. Left: about 30 the parser rejects.
 - `tools/genstubrequest.py` (`hb/stubRequestInst.cc`, 47): the stubs' request handlers with up to four requests,
   `CHBStubClient client(msg.m_id, 0, msg.sender()); if (msg.m_kind == 0x100) { switch (msg.m_id) { case 0: v5(msg data
   fields); break; ... } m_busy = 0; }`, a single request as `if (msg.m_id == 0)`, an arm guarded by
@@ -1057,9 +1057,11 @@ Parked:
   `090761b8` calls the base `set` and stores its own three fields through an inline `setOwn(c, v, m)`, which gives
   the `add #4,r15` right after the call. `hb/staticInitString.cc` (`0835e820 08fdaf78 08fdb0a0`): static
   initializers of one `CHBString` object, the "chunks" at +4 of the notes below.
-- Parked: `0906a2c4` (constructor with a base call and a second vptr at +0x84, not tried further), `090658e8` (as
-  `createSend.cc` with two `int` parameters and no sibling call: the callee-saved registers come out in another
-  order with value, `const int` and reference parameters), `0907b03a` (field addresses computed per compare), `090dd468 090dd674 090dd708 090be8fc 0908bed0` (SA writers with a local `CHBString`: both exits carry the destructor, delay slot `mov r8,r4` differs), the 27 SA writers `genlockedser2.py` parses but does not match (extra callee-saved registers in the firmware, `mov #0,r6` order).
+- `audio/stubCtorZeroed.cc` (`0906a2c4`: base `(name, 17)`, a vptr member with an inline empty constructor at
+  +0x84 and eight `int` zeros in the body), `audio/createSendPair.cc` (`090658e8`: the two words in r6/r7 are one
+  `long long` parameter stored through `setValue(const long long &)`, which puts them in r9/r10 ahead of `m`, the
+  record and `this`).
+- Parked: `0907b03a` (field addresses computed per compare), `090dd468 090dd674 090dd708 090be8fc 0908bed0` (SA writers with a local `CHBString`: both exits carry the destructor, delay slot `mov r8,r4` differs), the 27 SA writers `genlockedser2.py` parses but does not match (extra callee-saved registers in the firmware, `mov #0,r6` order).
 - Untried: about 590 functions stay in asm in 0x9060000-0x9120000 (about 270 over 140 instructions, the SA request families of 71/77/79/93/222 instructions, about 115 SA writers with a local `CHBString` or list), none of the `tools/gen*.py` generators matched any of them with `GEN_ONLY` set to the candidates.
 - Round 15 (bt23): `0898cd2c` (`+0x80` int store goes `r9 + 4` in ours, `add #-93,r0` off the byte stores in the firmware; sub-object variable first/last did not help), `08f8f1b0 08f8f23c 08f8f2c8 08f8f354 08f8f44c 08f8f4d8` (sink calls with a 0x268-byte `CSinkBig` temp, `memset`, flag byte, `memset` of the text: ours puts the flag store in the `jsr` delay slot, the firmware `add #17,r4`; ctor-style struct, local pointer, `volatile` flag tried), `08900664` (`exts.w r0,r7` into a second register and the zero arguments scheduled in another order), `08973e24` (constructor with 30 field stores, `this + 64` in r10 and `this + 124` in r9), `0890eb1c` (32-bit mask variant of `0890e7c4`: mask lands in r12 and `isEnabled` in r13, firmware swapped), `0892bce0` (retried: `this + 100` and `this + 116` pointers take r8/r9 swapped).
 
@@ -1067,7 +1069,7 @@ Parked:
 
 - Matched under `audio/FsmAV14A-F.cc`, `audio/CDiagnoseSpeechAV14A.cc`, `audio/AudioListAV14A.cc`, `tuner/CTVTunerPresCtrlAV14A/B.cc` (30): FSM trace actions in 0x835xxxx/0x8426xxx, `0860a56c` (vcall slot 17 through a `Vt{f[32]}` struct, `jsr @r0` means an `int` return), CTVTunerPresCtrl name switches (`CHBString` sret) and trace handlers.
 - Shapes: a `const int &` parameter gives the stack temporary, a by-value getter (`val()`) gives the register copy; a sub-object accessor returning a reference stops offset folding (`sub().m_1c` against `m_44.m_1c`); typed struct members instead of `char*+offset` change the r0/r1 allocation; a local read first forces the load order; a vptr local before a local store fixes the vcall setup; switch case order sets the arm layout (`0xc08` before `0xc02` in `08424710`).
-- Parked: `08362c50` (last call non-tail, needs `-fno-optimize-sibling-calls`), `0860a7d4`, `0860a3ac`, the 0x8425xxx forwarder family.
+- Parked: `08362c50` (with `-fno-optimize-sibling-calls` and an inline `idle()` on the sub-object at +0x100 all but the first store match: the firmware keeps `m_8 + 0x870` and stores at `@(40)`, ours folds to `m_8 + 0x898` indexed by r0 with an inline `reset()`, a wrapped `int`, `volatile`, a bit-field, a pointer local and `float`), `0860a7d4`, `0860a3ac`, the 0x8425xxx forwarder family.
 - Candidates left: the mid and large 0x835e000-0x836fff FSM bodies, the 0x860xxxx handlers above 150 instructions and the larger 0x89bxxxx bodies.
 
 ## Audio/tuner/speech round 16 (mmi-av16)
