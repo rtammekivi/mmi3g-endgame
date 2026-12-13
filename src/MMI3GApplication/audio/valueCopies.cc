@@ -65,3 +65,26 @@ S090737f4 &S090737f4::operator=(const S090737f4 &o)
     }
     return *this;
 }
+
+struct W09075d7c {
+    W09075d7c &operator=(const W09075d7c &o) __asm__("FUN_080641d0");
+    int m_0;
+};
+
+struct S09075d7c {
+    void assign(const S09075d7c &o) __asm__("FUN_09075d7c");
+    short m_0;
+    char m_2;
+    short m_4;
+    W09075d7c m_8;
+    W09075d7c m_12;
+};
+
+void S09075d7c::assign(const S09075d7c &o)
+{
+    m_0 = o.m_0;
+    m_2 = o.m_2;
+    m_4 = o.m_4;
+    m_8 = o.m_8;
+    m_12 = o.m_12;
+}

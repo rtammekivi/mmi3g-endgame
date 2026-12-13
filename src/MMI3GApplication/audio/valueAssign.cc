@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-optimize-sibling-calls -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZN12CValueStringaSERKS_=0x080641d0 _ZN9S0907578caSERKS_=0x0907578c _ZN9S0907bb20aSERKS_=0x0907bb20 _ZN9S0907a8e8aSERKS_=0x0907a8e8 _ZN9S0907c07caSERKS_=0x0907c07c _ZN9S090765f8aSERKS_=0x090765f8 _ZN9X0907d3f4aSERKS_=0x0907c604 _ZN9S0907d3f4aSERKS_=0x0907d3f4 _ZN9B09076178aSERKS_=0x09075d7c _ZN9S09076178aSERKS_=0x09076178 _ZN9T09076e98C1ERKS_=0x08078b38 _ZN9S09076e98C1ERKS_=0x09076e98 _ZN9T09105118C1ERKS_=0x09105104 _ZN9S09105118C1ERKS_=0x09105118 _ZN9Y090791fcaSERKS_=0x08444368 _ZN9Z09075624aSERKS_=0x080d6bd4 _ZN9S09076ed4aSERKS_=0x09076ed4 _ZN9S09075340aSERKS_=0x09075340 _ZN9S090791fcaSERKS_=0x090791fc _ZN9S0907547caSERKS_=0x0907547c _ZN9S09075624aSERKS_=0x09075624 */
+/* asmtree-syms: _ZN12CValueStringaSERKS_=0x080641d0 _ZN9S0907578caSERKS_=0x0907578c _ZN9S0907bb20aSERKS_=0x0907bb20 _ZN9S0907a8e8aSERKS_=0x0907a8e8 _ZN9S0907c07caSERKS_=0x0907c07c _ZN9S090765f8aSERKS_=0x090765f8 _ZN9X0907d3f4aSERKS_=0x0907c604 _ZN9S0907d3f4aSERKS_=0x0907d3f4 _ZN9B09076178aSERKS_=0x09075d7c _ZN9S09076178aSERKS_=0x09076178 _ZN9T09076e98C1ERKS_=0x08078b38 _ZN9S09076e98C1ERKS_=0x09076e98 _ZN9T09105118C1ERKS_=0x09105104 _ZN9S09105118C1ERKS_=0x09105118 _ZN9Y090791fcaSERKS_=0x08444368 _ZN9Z09075624aSERKS_=0x080d6bd4 _ZN9S09076ed4aSERKS_=0x09076ed4 _ZN9S09075340aSERKS_=0x09075340 _ZN9S090791fcaSERKS_=0x090791fc _ZN9S0907547caSERKS_=0x0907547c _ZN9S09075624aSERKS_=0x09075624 _ZN9P091167f4C1ERKS_=0x09116790 _ZN9Q091167f4C1ERKS_=0x091167cc _ZN9R091167f4C1ERKS_=0x091167e0 _ZN9S091167f4C1ERKS_=0x091167f4 _ZN9S090734c4aSERKS_=0x090734c4 _ZN9S0907aeccaSERKS_=0x0907aecc _ZN9S0907bdb8aSERKS_=0x0907bdb8 _ZN9S0907bf20aSERKS_=0x0907bf20 */
 
 struct CValueString {
     CValueString &operator=(const CValueString &o);
@@ -338,4 +338,127 @@ S09075624 &S09075624::operator=(const S09075624 &o)
         m_12 = o.m_12;
     }
     return *this;
+}
+
+struct S090734c4 {
+    S090734c4 &operator=(const S090734c4 &o);
+    CValueString m_0;
+    int m_4;
+    short m_8;
+    char m_10;
+    char m_11;
+    int m_12;
+};
+
+S090734c4 &S090734c4::operator=(const S090734c4 &o)
+{
+    if (&o != this) {
+        m_0 = o.m_0;
+        m_4 = o.m_4;
+        m_8 = o.m_8;
+        m_10 = o.m_10;
+        m_11 = o.m_11;
+        m_12 = o.m_12;
+    }
+    return *this;
+}
+
+struct S0907aecc {
+    S0907aecc &operator=(const S0907aecc &o);
+    char m_0;
+    char m_1;
+    char m_2;
+    char m_3;
+    char m_4;
+    CValueString m_8;
+};
+
+S0907aecc &S0907aecc::operator=(const S0907aecc &o)
+{
+    if (&o != this) {
+        m_0 = o.m_0;
+        m_1 = o.m_1;
+        m_2 = o.m_2;
+        m_3 = o.m_3;
+        m_4 = o.m_4;
+        m_8 = o.m_8;
+    }
+    return *this;
+}
+
+struct S0907bdb8 {
+    S0907bdb8 &operator=(const S0907bdb8 &o);
+    int m_0;
+    int m_4;
+    CValueString m_8;
+    char m_12;
+    char m_13;
+    char m_14;
+};
+
+S0907bdb8 &S0907bdb8::operator=(const S0907bdb8 &o)
+{
+    if (&o != this) {
+        m_0 = o.m_0;
+        m_4 = o.m_4;
+        m_8 = o.m_8;
+        m_12 = o.m_12;
+        m_13 = o.m_13;
+        m_14 = o.m_14;
+    }
+    return *this;
+}
+
+struct S0907bf20 {
+    S0907bf20 &operator=(const S0907bf20 &o);
+    int m_0;
+    int m_4;
+    CValueString m_8;
+    char m_12;
+    char m_13;
+    char m_14;
+};
+
+S0907bf20 &S0907bf20::operator=(const S0907bf20 &o)
+{
+    if (&o != this) {
+        m_0 = o.m_0;
+        m_4 = o.m_4;
+        m_8 = o.m_8;
+        m_12 = o.m_12;
+        m_13 = o.m_13;
+        m_14 = o.m_14;
+    }
+    return *this;
+}
+
+struct P091167f4 {
+    P091167f4(const P091167f4 &o);
+    char m_0[20];
+};
+
+struct Q091167f4 {
+    Q091167f4(const Q091167f4 &o);
+    int m_0;
+};
+
+struct R091167f4 {
+    R091167f4(const R091167f4 &o);
+    int m_0;
+};
+
+struct S091167f4 {
+    S091167f4(const S091167f4 &o);
+    struct { int a; int b; } m_0;
+    int m_8;
+    P091167f4 m_12;
+    Q091167f4 m_32;
+    R091167f4 m_36;
+    int m_40;
+    int m_44;
+    int m_48;
+};
+
+S091167f4::S091167f4(const S091167f4 &o) : m_0(o.m_0), m_8(o.m_8), m_12(o.m_12), m_32(o.m_32), m_36(o.m_36), m_40(o.m_40), m_44(o.m_44), m_48(o.m_48)
+{
 }
