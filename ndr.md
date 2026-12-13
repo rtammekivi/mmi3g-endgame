@@ -823,8 +823,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   (the parked `tokSkip`/`skipDelims` pattern). `for`/`do` loops, a static delimiter helper and the vdev-flexgps
   shape tried.
 
-- NavLibs Util (`navutil.cc` neighbours): `swap32` (0x808086a) 10 of 29, the loaded word and `d + 1` swap r2/r3
-  (pointer, union, reference and temporary forms tried); `stricmp` (0x80807a4) 22 of 37, the original builds the
+- NavLibs Util (`navutil.cc` neighbours): `stricmp` (0x80807a4) 22 of 37, the original builds the
   folded first character in a new register (`mov #32; xor`) where ours xors in place; `strnicmp` (0x80807ee) 37 of
   44, `bitRead` (0x808094a) 81 of 100 and `rleDecode` (0x8080a12) 123 of 127 with the vdev-flexgps drafts;
   `skipDelims` (0x8080f8c) 50 of 58, ours keeps `m_buf` in r2 and copies it to r5 for the loop (loop forms tried).
