@@ -20,14 +20,24 @@ cxxflags=(-m4a -ml -fno-leading-underscore -O3 -fno-regmove -fno-crossjumping -f
 libcppflags=(-m4 -ml -fno-builtin -fno-delayed-branch -nostdinc -nostdinc++ -isystem "$inc/cpp/c" -isystem "$inc/cpp"
              -idirafter "$inc" -D__QNX__ -D__QNXNTO__ -D__NO_INLINE__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__
              -D__sh__ -D__LITTLEENDIAN__ -O2 -fno-exceptions -D_NO_EX)
-rtflags=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -nostdinc -I"$root/src/srv-drvflsh/runtime"
-         -I"$GCC_3_4_4_SRC/include" -I"$GCC_3_4_4_SRC/gcc" -I"$inc" -I"$GCC_3_4_4_SJLJ/gcc/ginclude" "${qnxdefs[@]}"
-         -fno-unit-at-a-time -DIN_GCC -DIN_LIBGCC2 -DHAVE_GTHR_DEFAULT -w)
+rtbase=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -nostdinc -I"$root/src/srv-drvflsh/runtime"
+        -I"$GCC_3_4_4_SRC/include" -I"$GCC_3_4_4_SRC/gcc" -I"$inc" -I"$GCC_3_4_4_SJLJ/gcc/ginclude" "${qnxdefs[@]}")
+rtflags=("${rtbase[@]}" -fno-unit-at-a-time -DIN_GCC -DIN_LIBGCC2 -DHAVE_GTHR_DEFAULT -w)
+supcxxflags=("${rtbase[@]}" -nostdinc++ -I"$GCC_3_4_4_SRC/libstdc++-v3/libsupc++" -fPIC -DSUPPORTS_WEAK=1
+             -DGTHREAD_USE_WEAK=1 -ffunction-sections -fdata-sections -w)
+demangleflags=("${rtbase[@]}" -fPIC -DIN_GLIBCPP_V3 -DHAVE_CONFIG_H -w)
+libgcc2flags=(-m4 -ml -fno-leading-underscore -nostdinc -I"$root/src/ndr/libgcc" -I"$GCC_3_4_4_SRC/gcc"
+              -I"$GCC_3_4_4_SRC/gcc/config" -I"$GCC_3_4_4_SRC/include" -isystem "$gcc/ginclude" -I"$inc" "${qnxdefs[@]}"
+              -DIN_GCC -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -Dinhibit_libc -O2 -fno-delayed-branch -fno-regmove -w)
+crtflags=(-m4 -ml -fno-leading-underscore -I"$root/src/srv-drvflsh/crtstuff" -I- -I"$GCC_3_4_4_SJLJ/gcc/ginclude" -O2 -fPIC
+          -g0 -finhibit-size-directive -fno-inline-functions -fno-exceptions -fno-zero-initialized-in-bss
+          -fno-unit-at-a-time -fno-delayed-branch -D_Bool=int -DCRTSTUFFS_O -w)
 libc=$OPENQNX/trunk/lib/c
 sdk=$("$root/tools/qnxsdk.sh")
 libcflags=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -msmallpools -nostdinc -I"$libc/inc")
 libcinc=(-I"$inc" -I"$OPENQNX/trunk/services/system/public" -I"$OPENQNX/trunk/lib/m/public" -I"$OPENQNX/trunk/lib/m/inc"
-         -I"$OPENQNX/trunk/lib/pm/public" -D__LANGUAGE_C -D_LANGUAGE_C "${qnxdefs[@]}")
+         -I"$OPENQNX/trunk/lib/pm/public" -idirafter "$OPENQNX/trunk/lib/c/public" -D__LANGUAGE_C -D_LANGUAGE_C
+         "${qnxdefs[@]}")
 
 rm -rf "$out"
 mkdir -p "$out/units" "$out/c" "$out/objs"
@@ -41,15 +51,18 @@ cd "$out"
 while read -r addr file rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr
+    [ ! -e "c/$name.s" ] || { base=${file##*[/:]}; name=${name}_${base%.*}; }
     sections=
     flags=()
     kind=
     patchname=
+    drop=()
     for f in $rest; do
         case $f in
             .*=*) sections+=" $f" ;;
-            -libc|-libcpp|-gccrt|-divdi) kind=$f ;;
+            -libc|-libcpp|-gccrt|-divdi|-supcxx) kind=$f ;;
             -patch=*) patchname=${f#-patch=} ;;
+            -drop=*) drop+=("${f#-drop=}") ;;
             *) flags+=("$f") ;;
         esac
     done
@@ -63,6 +76,8 @@ while read -r addr file rest; do
         :*) langflags=("${cxxflags[@]}" -I"$src") ;;
         -libcpp:*) cc=$GCC_3_3_QNX/gcc langflags=("${libcppflags[@]}") ;;
         -gccrt:*) langflags=("${rtflags[@]}") ;;
+        -supcxx:*.c) langflags=("${demangleflags[@]}") ;;
+        -supcxx:*) langflags=("${supcxxflags[@]}") ;;
         -divdi:*) langflags=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -nostdinc -I"$inc") ;;
         -libc:*) cc=$GCC_2_95_3/gcc langflags=("${libcflags[@]}" -I"$(dirname "$path")" "${libcinc[@]}") ;;
     esac
@@ -76,6 +91,11 @@ while read -r addr file rest; do
             mkdir -p kercalls
             mksh "$OPENQNX/trunk/lib/c/kercalls/mkkercalls" -s "${k%_r}" "$OPENQNX/trunk/services/system/public/sys/kercalls.h" sh kercalls
             cp "kercalls/$k.s" "c/$name.s" ;;
+        libgcc2:*)
+            "$gcc/xgcc" -B"$gcc/" "${libgcc2flags[@]}" -DL_"${file#libgcc2:}" -S -o "c/$name.s" "$GCC_3_4_4_SRC/gcc/libgcc2.c" ;;
+        crtstuff:*)
+            "$gcc/xgcc" -B"$gcc/" "${crtflags[@]}" -DCRT_"${file#crtstuff:}" -S -o "c/$name.s" "$GCC_3_4_4_SRC/gcc/crtstuff.c"
+            pad= ;;
         *)
             in=$path
             if [ -n "$patchname" ]; then
@@ -84,8 +104,17 @@ while read -r addr file rest; do
                 chmod u+w "$in"
                 patch -s "$in" < "$root/patches/openqnx/$patchname.patch"
             fi
-            "$cc/xgcc" -B"$cc/" "${langflags[@]}" "${flags[@]}" -S -o "c/$name.s" "$in" ;;
+            case $in in
+                *.s) [ "$in" = "c/$name.s" ] || { cp "$in" "c/$name.s"; chmod u+w "c/$name.s"; } ;;
+                *) "$cc/xgcc" -B"$cc/" "${langflags[@]}" "${flags[@]}" -S -o "c/$name.s" "$in" ;;
+            esac ;;
     esac
+    if [ "$kind" = -supcxx ]; then
+        sed -i 's/^\t\.section\t\.data\.rel\.ro\.local\(,.*\)\?$/\t.section\t.data.rel.ro,"aw",@progbits/' "c/$name.s"
+        python3 -I "$root/tools/lsda_uleb128.py" "c/$name.s"
+        python3 -I "$root/tools/drop_sections.py" "c/$name.s" "${drop[@]}"
+        pad=
+    fi
     keep=$(printf '%s\n' $sections | sed -n 's/^\.gnu\.linkonce\.[a-z]*\.\([^=]*\)=.*/\1/p' | paste -sd,)
     python3 -I "$root/tools/drop_linkonce.py" "c/$name.s" "$keep"
     "${as[@]}" --isa=sh4a $pad -o "c/$name.o" "c/$name.s"
@@ -99,6 +128,7 @@ if [ -s cplace.txt ]; then
          $1=="object"' cplace.txt places.txt >> cobjects.txt
     awk '$1=="place" {print $2, $3, $4}' places.txt >> placement.txt
     awk '$1=="extern" {print $2, $3}' places.txt >> extern.txt
+    awk '$1=="export" {print $2, $3}' "$link" >> extern.txt
     awk '{print $1, $2}' cplace.txt >> members.txt
     awk -v out="$out" '{print out "/" $2}' cplace.txt | xargs ln -sf -t objs
 fi

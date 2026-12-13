@@ -14,6 +14,7 @@ public:
     CValue() __asm__("FUN_08048910");
     CValue(const char *s) __asm__("FUN_08048254");
     CValue(int v) __asm__("FUN_080484b4");
+    CValue(bool v) __asm__("FUN_080486b4");
     virtual ~CValue();
     virtual int get(unsigned n, void *buf) __asm__("FUN_08046dcc");
     virtual int get2(unsigned n, void *buf) __asm__("FUN_08046de0");
@@ -37,7 +38,7 @@ public:
     virtual void v21() __asm__("FUN_080484f4");
     virtual void v22() __asm__("FUN_08048474");
     virtual void v23() __asm__("FUN_080483f4");
-    virtual void v24() __asm__("FUN_08048374");
+    virtual int setLong(long v) __asm__("FUN_08048374");
     virtual void v25() __asm__("FUN_080482f4");
     virtual void v26() __asm__("FUN_080482b0");
     virtual void setBytes(const void *buf, int n) __asm__("FUN_08048214");

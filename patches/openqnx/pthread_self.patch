@@ -1,0 +1,11 @@
+--- a/pthread_self.c
++++ b/pthread_self.c
+@@ -24,7 +24,7 @@
+ #undef pthread_self
+ pthread_t
+ pthread_self( void ) {
+-	return( ( pthread_t ) LIBC_TLS()->__tid );
++	return( ( pthread_t ) LIBC_TLS()->tid );
+ }
+ 
+ __SRCVERSION("pthread_self.c $Rev: 153052 $");

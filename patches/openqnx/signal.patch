@@ -1,0 +1,11 @@
+--- a/signal.c
++++ b/signal.c
+@@ -25,7 +25,7 @@
+ 	struct sigaction act;
+ 
+ 	act.sa_sigaction = act.sa_handler = func;
+-	act.sa_mask.__bits[0] = act.sa_mask.__bits[1] = 0;
++	act.sa_mask.bits[0] = act.sa_mask.bits[1] = 0;
+ 	act.sa_flags = 0;
+ 
+     return(sigaction(signo, &act, &act) ? SIG_ERR : (void (*)())act.sa_handler);

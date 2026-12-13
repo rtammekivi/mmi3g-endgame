@@ -1,0 +1,11 @@
+--- a/__get_errno_ptr.c
++++ b/__get_errno_ptr.c
+@@ -23,7 +23,7 @@
+ 
+ int *
+ __get_errno_ptr(void) {
+-	return LIBC_TLS()->__errptr;
++	return LIBC_TLS()->errptr;
+ }
+ 
+ __SRCVERSION("__get_errno_ptr.c $Rev: 153052 $");

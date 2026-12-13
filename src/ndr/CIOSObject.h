@@ -58,6 +58,16 @@ class CMutex {
 public:
     void lock() __asm__("FUN_08082188");
     void unlock() __asm__("FUN_08082290");
+    CMutex(const char *name);
+    virtual ~CMutex();
+    void lock(int id) __asm__("FUN_08082188");
+    CMutex(int type);
+    void init() __asm__("FUN_080822e8");
+    int timedLock(void *m, int id, int thread) __asm__("FUN_080820b4");
+
+    int mMutex[2];
+    int mOwner;
+    const char *mName;
 };
 
 class CIOSObject {

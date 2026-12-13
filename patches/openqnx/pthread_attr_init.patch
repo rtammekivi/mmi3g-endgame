@@ -1,0 +1,24 @@
+--- a/pthread_attr_init.c
++++ b/pthread_attr_init.c
+@@ -28,10 +28,10 @@
+ 	int				ret;
+ 
+ 	*attr = pthread_attr_default;
+-	if((ret = SchedGet_r(0, 0, (struct sched_param *)&attr->__param)) < 0) {
++	if((ret = SchedGet_r(0, 0, (struct sched_param *)&attr->param)) < 0) {
+ 		return -ret;
+ 	}
+-	attr->__policy = ret;
++	attr->policy = ret;
+ 
+ 	if(pagesize == 0) {
+ 		ret = errno;
+@@ -40,7 +40,7 @@
+ 		}
+ 	}
+ 
+-	attr->__guardsize = pagesize <= 0 ? 0 : pagesize;
++	attr->guardsize = pagesize <= 0 ? 0 : pagesize;
+ 
+ 	return EOK;
+ }

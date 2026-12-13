@@ -1,0 +1,41 @@
+--- a/xtzset.c
++++ b/xtzset.c
+@@ -195,7 +195,7 @@
+ #endif
+ #ifdef __QNX__
+   if(*s != ',') {  // dst specified, but no rules, setup default
+-    strcpy(p, "M3.2.0/2,M11.1.0/2");
++    strcpy(p, "M4.1.0/2,M10.5.0/2");
+     return tzbuf;
+   }
+   else { // *s == '.'
+@@ -262,16 +262,12 @@
+ 	if ((tz = getenv("TZ")) == 0)
+ 		{	/* Pick a default timezone */
+ #ifdef _CS_TIMEZONE
+-		size_t				len, len2;
++		size_t				len;
+ 		char				*tmp;
+ 
+-		for (;;) {
+-			if ((len = confstr(_CS_TIMEZONE, 0, 0)) > 0 && (tmp = alloca(len + 1)) != NULL) {
+-				if ((len2 = confstr(_CS_TIMEZONE, tmp, len + 1)) > len)
+-					continue;
+-				tz = tmp;
+-			}
+-			break;
++		if ((len = confstr(_CS_TIMEZONE, 0, 0)) > 0 && (tmp = alloca(len + 1)) != NULL) {
++			confstr(_CS_TIMEZONE, tmp, len + 1);
++			tz = tmp;
+ 		}
+ 		if (!tz)
+ #endif
+@@ -364,7 +360,7 @@
+ #ifdef __QNX__
+ #include <pthread.h>
+ #include <stdio.h>
+-static pthread_mutex_t tzset_mutex = PTHREAD_RMUTEX_INITIALIZER;
++static pthread_mutex_t tzset_mutex = PTHREAD_MUTEX_INITIALIZER;
+ 
+ char *(_Tzset)(void) {
+ char *tzsetp;

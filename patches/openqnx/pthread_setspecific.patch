@@ -1,0 +1,104 @@
+--- a/pthread_setspecific.c
++++ b/pthread_setspecific.c
+@@ -38,7 +38,7 @@
+ 	void									**temp;
+ 	int										status;
+ 	volatile struct _thread_local_storage	*tls = LIBC_TLS();
+-	unsigned								tid_index = tls->__tid - 1;
++	unsigned								tid_index = tls->tid - 1;
+ 
+ 	/* Is the key invalid? */
+ 	if(key < 0 || key >= PTHREAD_KEYS_MAX || !_key_destructor || _key_destructor[key] == _KEY_NONE) {
+@@ -46,8 +46,8 @@
+ 	}
+ 
+ 	/* No other thread can access this threads data so just stuff it if it was used before */
+-	if(key < tls->__numkeys) {
+-		tls->__keydata[key] = (void *)value;
++	if(key < tls->numkeys) {
++		tls->keydata[key] = (void *)value;
+ 		return EOK;
+ 	}
+ 
+@@ -56,67 +56,53 @@
+ 		return status;
+ 	}
+ 
+-	if(!tls->__keydata) {
++	if(!tls->keydata) {
+ 		/* this is this the first pthread_setspecific for this thread */
+ 		if(tid_index >= keysize) {
+ 			/* this is the largest tid in the process to use pthread_setspecific */
+ 			struct keyinfo						*tmp;
+ 
+ 			/* grow the array to remember the memory globaly */
+-			if(!(tmp = realloc(keyarray, (tls->__tid) * sizeof *tmp))) {
++			if(!(tmp = realloc(keyarray, (tls->tid) * sizeof *tmp))) {
+ 				pthread_mutex_unlock(&keymutex);
+ 				return ENOMEM;
+ 			}
+ 
+ 			/* initialize the new entries */
+ 			keyarray = tmp;
+-			memset(&(keyarray[keysize]), 0, sizeof *tmp * (tls->__tid - keysize));
+-			keysize = tls->__tid;
++			memset(&(keyarray[keysize]), 0, sizeof *tmp * (tls->tid - keysize));
++			keysize = tls->tid;
+ 		}
+ 
+ 		/* The tid was used before, re-use the thread data, but zero it!! */
+-		tls->__keydata = keyarray[tid_index].keydata;
+-		tls->__numkeys = keyarray[tid_index].numkeys;
+-		memset(tls->__keydata, 0x00, sizeof *tls->__keydata * tls->__numkeys);
++		tls->keydata = keyarray[tid_index].keydata;
++		tls->numkeys = keyarray[tid_index].numkeys;
++		memset(tls->keydata, 0x00, sizeof *tls->keydata * tls->numkeys);
+ 
+ 		/* See if there is a spot now? */
+-		if(key < tls->__numkeys) {
++		if(key < tls->numkeys) {
+ 			pthread_mutex_unlock(&keymutex);
+-			tls->__keydata[key] = (void *)value;
++			tls->keydata[key] = (void *)value;
+ 			return EOK;
+ 		}
+ 	}
+ 
+ 	/* Must grow the thread specific key array */
+-	if(!(temp = realloc(tls->__keydata, (key + 1) * sizeof *temp))) {
++	if(!(temp = realloc(tls->keydata, (key + 1) * sizeof *temp))) {
+ 		pthread_mutex_unlock(&keymutex);
+ 		return ENOMEM;
+ 	}
+ 
+ 	/* Remember the information in both the global array and the local tls */
+-	keyarray[tid_index].keydata = tls->__keydata = temp;
+-	memset(&(tls->__keydata[tls->__numkeys]), 0, sizeof *temp * ((key + 1) - tls->__numkeys));
+-	keyarray[tid_index].numkeys = tls->__numkeys = key + 1;
++	keyarray[tid_index].keydata = tls->keydata = temp;
++	memset(&(tls->keydata[tls->numkeys]), 0, sizeof *temp * ((key + 1) - tls->numkeys));
++	keyarray[tid_index].numkeys = tls->numkeys = key + 1;
+ 
+ 	/* We are done */
+ 	pthread_mutex_unlock(&keymutex);
+-	tls->__keydata[key] = (void *)value;
++	tls->keydata[key] = (void *)value;
+ 	return EOK;
+ }
+ 
+-void
+-_key_delete(pthread_key_t key)
+-{
+-	int		i;
+-
+-	/*
+-	 * Reset key value if key had been previously used
+-	 */
+-	for (i = 0; i < keysize; i++) {
+-		if (keyarray[i].keydata && key < keyarray[i].numkeys) {
+-			keyarray[i].keydata[key] = NULL;
+-		}
+-	}
+-}
+ 
+ __SRCVERSION("pthread_setspecific.c $Rev: 153052 $");
