@@ -80,13 +80,13 @@ public:
     virtual int acceptListener(CIOSObject *o) __asm__("FUN_08044ac8");
     virtual void removeListener(CIOSObject *l, int arg) __asm__("FUN_08044b7c");
     virtual void removeListener(CIOSObject *l) __asm__("FUN_08044c04");
-    virtual void onTimer(int t) __asm__("FUN_08044c74");
+    virtual void onTimer(int *t) __asm__("FUN_08044c74");
     virtual int set(const CValue &v) __asm__("FUN_08044f0c");
     virtual CValue &get() __asm__("FUN_08044a5e");
     virtual CValue &getChangedValue(int id) __asm__("FUN_08044e38");
     virtual void changed() __asm__("FUN_08044f28");
     virtual int isA(const void *type) __asm__("FUN_08044f3c");
-    virtual void lock() __asm__("FUN_08044f98");
+    virtual void lock(int who) __asm__("FUN_08044f98");
     virtual void unlock() __asm__("FUN_08044f7c");
     virtual CIOSObject *cast(const CClassInfo *info) __asm__("FUN_08044aac");
     virtual const char *className() __asm__("FUN_08044a84");
