@@ -316,7 +316,7 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vclock` 3 | | AVSync Current Time as dspwatch shows it, published by aad in `/dev/shmem/aa_avclock` |
 | `aa_vqueue` | 0 | if set, keep at most this many ms of pictures queued in the DSP beyond the last shown one (aad's `last video PTS`); the demux waits, which backs up into aad's feed |
 
-aad: `-A <ms>` (default 150) holds the phone's video acks while io-media's reader is that far behind the live edge
+aad: `-A <ms>` (default 0, off; two car runs with 150 lost the phone's USB link a few minutes in, cause unclear) holds the phone's video acks while io-media's reader is that far behind the live edge
 (TCP sessions; at most 1 s), so the phone throttles and skips frames itself instead of a backlog building up;
 `-F` asks for an IDR by cycling video focus (unfocus, focus) instead of resending it; `-f <code>` sends this
 `video_fps` code in service discovery (aasdk's proto has 1 = 30 fps, 2 = 60; Google's own enum may be the other way
