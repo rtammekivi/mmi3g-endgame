@@ -225,6 +225,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   counter and the direction it sets through the sensor object's slot 17. The sensor object (0x809a86c) has the
   speed getter 0x80742f4. `IsReversed` is both out of line and inlined into `Apply`: the source keeps an inline
   `reversed()` that both use.
+- `CWheelSensor` (`WheelSensor.cc`, `WheelSensor.h`, 0x807ae3c-0x807ba74) holds the wheel tick counts: the last
+  four counts (+0), the axis flags (+0xc, +0x10), three 5-short records (time and counts, +0x14, +0x1e, +0x28),
+  the valid and bad-data counters (+0x38, +0x40). The sensor object's `GyroKalman` sits at +0x5a4 and is reached
+  through a pointer (`wheelKalman()`), not a member.
 - `COutDeadReckoning` (`COutDeadReckoning.cc`, unit 0x8062540-0x80646b0 with `CGpsLog` and `CTransTelBuffer`) is a
   `COutBase` (the 0x805f31c class: `CContainer` plus a short at +0xa0, its virtual `send` slot 37) with a
   `sem_t` (+0xa8), a closed flag (+0xb0) and the NavLibs DR adapter (+0xb4, vtable 0x8090fa0). The adapter's
@@ -510,7 +514,14 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   ours if-converts to `subc`, and the 0x3f5 case keeps its `-1` from before the call; an `else if` chain, a
   result variable and `?:` tried. `GyroKalman::ResetHistory` (0x8074840): 4 of 90, the original stores
   `mLast.tick` before it loads `mHist[i].a` (ours loads first); statement orders, a `TickRec *` and an inline
-  copy helper tried.
+  copy helper tried. `GyroKalman::CheckHeading` (0x8074d10): 19 of 166, regrename only (the `n + 2` range copy is r1
+  in the original, ours r7, and the registers after it follow); arm orders, `n` forms and the range test tried.
+- `CWheelSensor` (draft `src/ndr/park/WheelSensor.cc`): `Clear` (0x807ae3c) 19 of 62, the original stores the four
+  counts from their own zero through a second pointer interleaved with the record shorts, which share the `int`
+  zero (an `int z` gives the two zeros; statement positions tried). `ResetCounts` (0x807aeb8) 4 of 21, the `int`
+  zero is set before the third short store (all store orders tried). `Check` (0x807aef0) 98 of 146: the
+  `mBad == 5` trace block is laid out before the `> 9` reset block in the original; result-variable and `else`
+  forms tried. `Speed` (0x807b1d4) 39 of 58: the original converts count 0 into fr2 and copies it to the result.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`

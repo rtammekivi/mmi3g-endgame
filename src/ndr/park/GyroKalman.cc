@@ -297,3 +297,28 @@ void GyroKalman::ResetHistory()
     mHistIdx = 0;
     mHist36a = 0;
 }
+
+void GyroKalman::CheckHeading(const char *where)
+{
+    float h = mHeading;
+    if (fabsf(h) > 1000000.0f) {
+        senTrace(senTracer(), 3, "mHeading too big %f (%s)", h, where ? where : "");
+        mReset |= 16;
+    } else {
+        int n = (int)(h * 0.15915494f);
+        if (h < 0.0f)
+            n--;
+        if (n != 0) {
+            if (n < -2 || n > 2) {
+                senTrace(senTracer(), 3, "mHeading %f unexpected: %d (%s)", h, n, where ? where : "");
+                mReset |= 16;
+            }
+            h -= n * 6.2831855f;
+        }
+        if (h >= 6.2831855f)
+            h -= 6.2831855f;
+        else if (h < 0.0f)
+            h += 6.2831855f;
+    }
+    mHeading = h;
+}
