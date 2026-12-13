@@ -762,6 +762,24 @@ static void hmi_key(char type, int code, int a, int b)
 		}
 		if (k)
 			aa_send_key(g.aa, k, down);
+	} else if (type == 'M') {
+		static int held;
+		int k = 0;
+
+		switch (a) {
+		case 2: k = AA_KEY_UP; break;
+		case 4: k = AA_KEY_RIGHT; break;
+		case 6: k = AA_KEY_DOWN; break;
+		case 8: k = AA_KEY_LEFT; break;
+		case 1: case 3: case 5: case 7: k = held; break;
+		}
+		if (k != held) {
+			if (held)
+				aa_send_key(g.aa, held, 0);
+			if (k)
+				aa_send_key(g.aa, k, 1);
+			held = k;
+		}
 	}
 	pthread_mutex_unlock(&g.aa_lock);
 }
