@@ -303,7 +303,8 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   `-D__INLINE_FUNCTIONS__`, which QNX's driver sets when optimising, inlines `pthread_self`/`pthread_equal` (xmtx);
   Dinkumware sources that include `xmtx.h` need `-D_HAS_POSIX_C_LIB=1`, which 6.3.2's `yvals.h` lacks. The rest are
   real 6.3.2 code changes (an older DST rule, no `EINTR` retry, a table entry fewer, another `errno`, a case or a
-  6.4 feature such as a cache or chroot handling missing); data that `objmatch` does not
+  6.4 feature such as a cache, chroot handling or the resmgr's cross-endian support (`resmgr_endian`, the
+  `ENDIAN_SWAP*` calls) missing, or a statement moved out of both arms of an `if`); data that `objmatch` does not
   compare (a `.rodata` table one entry longer) shows only in the verify. A patch only changes the compiled source,
   not the headers it includes. A structure that 6.3.2 lays out differently goes into the patch: an internal header
   without an include guard (`inc/connect.h`) is included with the tag renamed (`#define _connect_ctrl

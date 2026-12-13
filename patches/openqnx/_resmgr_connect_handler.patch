@@ -1,0 +1,21 @@
+--- a/_resmgr_connect_handler.c
++++ b/_resmgr_connect_handler.c
+@@ -85,13 +85,11 @@
+ 			// Call the combined message passing the opened OCB
+ 			ctp->status = 0;
+ 			combined = (resmgr_iomsgs_t *)ALIGNMSG(msg, offsetof(struct _io_connect, path), msg->open.connect.path_len);
+-			if((n = resmgr_endian(ctp, combined)) == EOK) {
+-				n = _resmgr_io_handler(ctp, combined, binding);
+-				// _resmgr_io_handler unlocks so reacquire 
+-				if(_resmgr_handle(&ctp->info, 0, _RESMGR_HANDLE_FIND_LOCK) == (void *)-1) {
+-					_resmgr_close_handler(ctp, binding);
+-					return EBADF;
+-				}
++			n = _resmgr_io_handler(ctp, combined, binding);
++			// _resmgr_io_handler unlocks so reacquire 
++			if(_resmgr_handle(&ctp->info, 0, _RESMGR_HANDLE_FIND_LOCK) == (void *)-1) {
++				_resmgr_close_handler(ctp, binding);
++				return EBADF;
+ 			}
+ 		}
+ 

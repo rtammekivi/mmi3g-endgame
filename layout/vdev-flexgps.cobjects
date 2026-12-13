@@ -226,10 +226,13 @@
 080691e0 $OPENQNX/trunk/lib/c/qnx/nsec2timespec.c -libc
 08069260 $OPENQNX/trunk/lib/c/qnx/sleepon.c .data=0808dd84 -libc -DNDEBUG -patch=sleepon
 080699a0 $OPENQNX/trunk/lib/c/qnx/tcischars.c -libc
+080699e0 $OPENQNX/trunk/lib/c/resmgr/_resmgr_handler.c -libc -patch=_resmgr_handler
 08069d40 $OPENQNX/trunk/lib/c/resmgr/_resmgr_io_func.c -libc
 08069d80 $OPENQNX/trunk/lib/c/resmgr/_resmgr_io_handler.c -libc -patch=_resmgr_io_handler
 08069f60 $OPENQNX/trunk/lib/c/resmgr/_resmgr_link_alloc.c .data=0808ddb4 -libc
 0806a0c0 $OPENQNX/trunk/lib/c/resmgr/_resmgr_link_free.c -libc
+0806a1e0 $OPENQNX/trunk/lib/c/resmgr/_resmgr_mmap_handler.c -libc -patch=_resmgr_mmap_handler
+0806a2a0 $OPENQNX/trunk/lib/c/resmgr/_resmgr_notify_handler.c -libc -patch=_resmgr_notify_handler
 0806a540 $OPENQNX/trunk/lib/c/resmgr/_resmgr_openfd_handler.c -libc
 0806a620 $OPENQNX/trunk/lib/c/resmgr/_resmgr_unblock_handler.c -libc
 0806a740 $OPENQNX/trunk/lib/c/resmgr/resmgr_msgread.c -libc
@@ -347,6 +350,7 @@
 080743c0 $OPENQNX/trunk/lib/c/iofunc/iofunc_fdinfo_default.c -libc
 08074460 $OPENQNX/trunk/lib/c/iofunc/iofunc_lock.c .rodata=0808ba2c -libc
 08074940 $OPENQNX/trunk/lib/c/iofunc/iofunc_lseek.c -libc
+08074a00 $OPENQNX/trunk/lib/c/iofunc/iofunc_mmap.c -libc -patch=iofunc_mmap
 08074c00 $OPENQNX/trunk/lib/c/iofunc/iofunc_ocb_attach.c -libc
 08074d60 $OPENQNX/trunk/lib/c/iofunc/iofunc_ocb_calloc.c -libc
 08074dc0 $OPENQNX/trunk/lib/c/iofunc/iofunc_ocb_detach.c -libc
@@ -391,6 +395,7 @@
 08075960 $OPENQNX/trunk/lib/c/qnx/tcinject.c -libc
 080759a0 $OPENQNX/trunk/lib/c/resmgr/_resmgr_access.c -libc
 08075a80 $OPENQNX/trunk/lib/c/resmgr/_resmgr_close_handler.c -libc
+08075b00 $OPENQNX/trunk/lib/c/resmgr/_resmgr_connect_handler.c -libc -patch=_resmgr_connect_handler
 08075dc0 $OPENQNX/trunk/lib/c/resmgr/_resmgr_disconnect_handler.c -libc
 08075e40 $OPENQNX/trunk/lib/c/resmgr/_resmgr_dup_handler.c -libc
 08075f60 $OPENQNX/trunk/lib/c/resmgr/_resmgr_handle.c -libc
