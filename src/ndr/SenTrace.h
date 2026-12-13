@@ -39,8 +39,13 @@ public:
     CGpsCheck mGpsCheck;
     char m484[0x4d4 - 0x484];
     long mPolarityChanges;
-    char m4d8[0x108c - 0x4d8];
+    char m4d8[0x1054 - 0x4d8];
+    short mNmeaFilter;
+    char m1056[0x1088 - 0x1056];
+    int mNoGps;
     short mMode;
+    char m108e[0x10a0 - 0x108e];
+    char mDebug[4];
 };
 
 extern CSenPhalanx *senPhalanx __asm__("d_0809a86c");
