@@ -328,6 +328,7 @@
 080741c0 $OPENQNX/trunk/lib/c/iofunc/iofunc_client_info.c -libc
 08074220 $OPENQNX/trunk/lib/c/iofunc/iofunc_close_dup_default.c -libc
 08074240 $OPENQNX/trunk/lib/c/iofunc/iofunc_close_ocb.c -libc
+080742e0 $OPENQNX/trunk/lib/c/iofunc/iofunc_devctl.c -libc -patch=iofunc_devctl
 080743c0 $OPENQNX/trunk/lib/c/iofunc/iofunc_fdinfo_default.c -libc
 08074460 $OPENQNX/trunk/lib/c/iofunc/iofunc_lock.c .rodata=0808ba2c -libc
 08074940 $OPENQNX/trunk/lib/c/iofunc/iofunc_lseek.c -libc
