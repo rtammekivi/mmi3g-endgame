@@ -280,10 +280,22 @@ struct SenRec {
     short aa;
     int ac;
     short b0;
-    int b4;
-    int c[8];
-    int d38;
-    int d3c;
+    union {
+        int b4;
+        float fb4;
+    };
+    union {
+        int c[8];
+        float fc[8];
+    };
+    union {
+        int d38;
+        float fd38;
+    };
+    union {
+        int d3c;
+        float fd3c;
+    };
     int d40;
     int d44;
 };
@@ -335,7 +347,7 @@ public:
     void Close() __asm__("FUN_08065b68");
     void dispatch(CDrCmd *c) __asm__("FUN_080636fc");
     virtual void Send(SenCmd *c) __asm__("FUN_08065a74");
-    void LogOdo(SenOdo *o) __asm__("FUN_080654f8");
+    void LogOdo(const SenRec *r) __asm__("FUN_080654f8");
     void SetGpsData(GpsData *g) __asm__("FUN_0806545c");
     virtual void v29() __asm__("FUN_080671c4");
     void Init() __asm__("FUN_08066588");

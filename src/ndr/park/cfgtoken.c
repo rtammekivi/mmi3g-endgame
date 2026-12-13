@@ -84,3 +84,54 @@ int cfgEscape(struct CfgTokenizer *t, char *dst, char *src)
     }
     return n;
 }
+
+char *cfgTrim(struct CfgTokenizer *t, char *s, const char *delim) __asm__("FUN_0806d2c4");
+
+char *cfgTrim(struct CfgTokenizer *t, char *s, const char *delim)
+{
+    char *start;
+    char *end;
+    char c;
+    if (delim == 0 || s == 0)
+        return 0;
+    end = s + strlen(s);
+    c = *s;
+    start = 0;
+    while (s < end && c != 0) {
+        const char *d = delim;
+        int found = 0;
+        char x;
+        while ((x = *d++) != 0)
+            if (x == c) {
+                found = 1;
+                break;
+            }
+        if (!found) {
+            start = s;
+            break;
+        }
+        *s = 0;
+        s++;
+        c = *s;
+    }
+    if (s == end)
+        return 0;
+    end--;
+    c = *end;
+    while (end > start && c != 0) {
+        const char *d = delim;
+        int found = 0;
+        char x;
+        while ((x = *d++) != 0)
+            if (x == c) {
+                found = 1;
+                break;
+            }
+        if (!found)
+            break;
+        *end = 0;
+        end--;
+        c = *end;
+    }
+    return start;
+}
