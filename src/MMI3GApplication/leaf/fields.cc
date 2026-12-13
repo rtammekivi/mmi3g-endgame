@@ -1445,14 +1445,8 @@ int FUN_082ea74c(int a, int b) { return ((a + b) + 4); }
 void FUN_082ea798(int a) { *(int *)a = 155695032; }
 void FUN_082ea820(int a) { *(int *)a = 155695084; }
 void FUN_082ead8c(int a) { *(int *)a = 155695220; }
-void FUN_082eaea0(int a, int b) { *(signed char *)a = b; }
-void FUN_082eaeb0(int a, int b) { *(signed char *)(a + 1) = b; *(int *)(a + 44) = 1; }
-void FUN_082eaec8(int a) { *(int *)(a + 36) = 0; }
 int FUN_082eaf08() { return 164436192; }
 void FUN_082eaf1c(int a) { *(short *)a = 0; }
-void FUN_082eaf98(int a) { *(short *)a = 0; }
-int FUN_082eafbe(int a) { short t1 = *(short *)a; return t1; }
-int FUN_082eb694(int a, int b) { return ((a + b) + 4); }
 void FUN_082eb6a8(int a) { *(int *)a = 155695220; }
 void FUN_082eb814(int a) { *(int *)a = 155695220; }
 void FUN_082ec3c4() {  }

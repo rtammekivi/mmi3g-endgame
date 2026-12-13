@@ -4093,6 +4093,29 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   under `-fno-builtin` (ndr `CSensorPhalanx::SetTemp`).
 - **Two values both computed before either is added** (`fr2 = valid ? x : 0; fr3 = valid ? y : 0;`, then both
   `fadd`s): assign the inline getters to locals first, then update the targets (ndr `CSensorPhalanx::Wheel`).
+- **A member count reloaded after a byte store into the member array** (`mov.b r1,@r2; mov.l @(36,r4),r1; add #1`):
+  `*(m_data + m_length) = c; m_length++;`. `m_data[m_length] = c` is a component reference that alias analysis
+  keeps apart from `m_length`, so the count stays in a register (MMI3GApplication `TStaticString30::append`).
+- **An empty out-of-line destructor called at the end of the function** (`jsr` to an `rts`-only function with a
+  local's address): declare the destructor without defining it in the unit. Defined there, it is inlined away, the
+  local's address is no longer live to the end and takes a higher-priority register, which renumbers every
+  callee-saved register (MMI3GApplication `CRGWgtAudiManeuverDescriptor::setTurn`, 65 to 0).
+- **Two adjacent `int` fields both loaded before either is stored** (`mov.l @(40,r1),r2; mov.l @(36,r1),r1`, then
+  the two stores): a two-member struct assigned whole (`info.m_pair = m_pos.m_pair;`) or both read into locals
+  first; field by field, each store sits between the loads under `-fno-strict-aliasing` (MMI3GApplication
+  `CRGManeuver::getManInfo`).
+- **`(c == 1) | flags` with the byte compare evaluated before the `int` load**: `int end = c == 1; x = flags | end;`
+  as two statements; written as one expression, either operand order loads `flags` first (MMI3GApplication
+  `CRGManeuver::getManInfo`).
+- **`tst r6,r6; subc r1,r1; add #1,r1` into a temporary copied later**: `int i; if (x) i = 1; else i = 0;` gives
+  `subc` and `add #1` (`x ? 1 : 0`, `x != 0` and `!!x` give `negc`), but computes in place in the variable's
+  register (`mov r1,r9; subc r1,r9; add #1,r9`); the firmware's separate temporary is still unexplained
+  (MMI3GApplication `setExit`, parked).
+- **Identical case bodies in a switch under `-fno-crossjumping`** stay separate copies, one per source body, and
+  jump-table entries that share a body are one body with several labels. A jump-table entry that points at a body
+  storing the same value as the code before the switch, with the out-of-range test going past it, is an explicit
+  `case` list (`case 4: case 24: ... case 31: action = 0; break;`), not `default` (MMI3GApplication
+  `getManInfoKombiAndAction`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
