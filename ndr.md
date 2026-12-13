@@ -959,11 +959,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   but our frame is 16 bytes where the original's is 20: it spills the `CSeAct` pointer next to the `CValue(0)`
   temporary. The error blocks are also placed differently. `processOperation` (0x8069b80): 67 of 106, one copy in
   the loop: the original moves the `member` result into r7 and calls `addOperand` through r0, ours passes r0
-  straight on (a local for the operand and `while` forms tried). `processGroup` (0x806a7f0): 2 of 182, only the
-  register of the `t[2]` reload after the loop (r9 in the original, ours r13); it needs the not-found arm first
-  with one `return count` at the end and `int i = 0;` before `count = 0;`. `processMonitor` (0x806a95c): one insn,
-  the original copies the `member` result into r4 before the `cast` call (`jsr; nop`), ours fills the delay slot
-  with the copy from r11; the `setValues` `CValue` temporaries must stay in the call. `postProcess` (0x8069544):
+  straight on (a local for the operand and `while` forms tried). `postProcess` (0x8069544):
   169 of 242, the calls and their order match; the original adds 0xd4 and 0x17c for `&mCmd.mProject` separately
   and regrename picks other registers.
 - The trim helper 0x806d2c4 (`cfgTrim`, C, `src/ndr/park/cfgtoken.c`: strips the delimiter characters from both

@@ -466,9 +466,7 @@ int CCommandProcessor::processCreate(int *tok)
     return r;
 }
 
-/* asmtree-syms: _ZN6CValueC1EjPKvi=0x08048894 _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1EPKc=0x08048254 _ZN6CValueC1Ei=0x080484b4 _ZN6CValueC1Ej=0x08048434 */
-#define CVALUE_IMPL
-extern "C" char *ltoa(long v, char *buf, int radix);
+/* asmtree-syms: _ZN6CValueC1EPKc=0x08048254 _ZN6CValueC1Ei=0x080484b4 _ZN6CValueC1Ej=0x08048434 */
 extern const char *buildTime __asm__("d_08099790");
 
 class COperator : public CIOSObject {
@@ -476,15 +474,6 @@ public:
     COperator(int id, const char *name, const char *b, const char *c);
     virtual void addOperand(CIOSObject *o) __asm__("FUN_08088c38");
     virtual void addOperator(int op) __asm__("FUN_08088c20");
-};
-
-class CDiagState : public CIOSObject {
-public:
-    CDiagState(int id, const char *name, const char *b, const char *c);
-    virtual int level() __asm__("FUN_08088dc0");
-    virtual void setLevel(unsigned level) __asm__("FUN_08088dd2");
-    virtual void setValues(const CValue &ok, const CValue &fail) __asm__("FUN_08088dec");
-    virtual void setDelay(int ms) __asm__("FUN_08088e1c");
 };
 
 int CCommandProcessor::processOperation(int *t)
@@ -500,54 +489,6 @@ int CCommandProcessor::processOperation(int *t)
         op->addOperand(root->member(t[4 + i]));
     op->addOperator(t[2]);
     CConfigLogger::print("processAddOperation, operator: 0x%lx, Op-Type: 0x%lx, NumOperands: %d\n", t[1], t[2], t[3]);
-    return -1;
-}
-
-int CCommandProcessor::processGroup(int *t)
-{
-    char missing[0x4000];
-    int count = -1;
-    memset(missing, 0, 0x4000);
-    CContainer *root = rootObject();
-    CContainer *group = (CContainer *)root->member(t[1]);
-    if (group->cast(&errorObjectClass) != 0) {
-        CConfigLogger::print("ERROR ! processGroup: id: 0x%lx not found\n", t[1]);
-        debugErr("CCommandProcessor: processGroup failed with unknown id (%08x)\n", t[1]);
-    } else {
-        int i = 0;
-        count = 0;
-        for (; i < t[2]; i++) {
-            CIOSObject *m = root->member(t[4 + i]);
-            if (m->cast(&errorObjectClass) != 0) {
-                strcat(missing, " 0x");
-                ltoa(t[4 + i], missing + strlen(missing), 16);
-            } else {
-                if (t[3] == 1)
-                    group->addMember(m, 1);
-                else
-                    group->addMember(m, 0);
-                count++;
-            }
-        }
-        CConfigLogger::print("processGroup, id: 0x%lx, %d elements\n", t[1], count);
-        if (t[2] != count)
-            CConfigLogger::print("ERROR: processGroup, id: 0x%lx, unknown ids: %s\n", t[1], missing);
-    }
-    return count;
-}
-
-int CCommandProcessor::processMonitor(int *t)
-{
-    CDiagState *mon = (CDiagState *)rootObject()->member(t[1]);
-    if (mon->cast(&errorObjectClass) != 0) {
-        CConfigLogger::print("ERROR ! processMonitorConfig: id: 0x%lx not found\n", t[1]);
-        debugErr("CCommandProcessor: processMonitorConfig failed with unknown id (%08x)\n", t[1]);
-        return -1;
-    }
-    mon->setLevel(t[2]);
-    mon->setValues(CValue(t[3], &t[4], 1), CValue(t[68], &t[69], 1));
-    mon->setDelay(t[133]);
-    CConfigLogger::print("processMonitorConfig, id: 0x%lx, Type: %d \n", t[1], t[2]);
     return -1;
 }
 
