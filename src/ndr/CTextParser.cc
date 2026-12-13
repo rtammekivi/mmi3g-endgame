@@ -1,0 +1,130 @@
+/* asmtree-syms: _ZTV7CParser=0x080934dc _ZN7CParserC2Ev=0x0806ced8 _ZN7CParserD2Ev=0x0806cef0 _ZN7CParserD1Ev=0x0806cf08 _ZN7CParserD0Ev=0x0806cf20 _ZTV10CPreParser=0x080934f4 _ZN10CPreParserC1Ev=0x0806cf3c _ZN10CPreParserD1Ev=0x0806cf5c _ZN10CPreParserD0Ev=0x0806cf74 _ZTV11CTextParser=0x08092eb0 _ZN11CTextParserC1EiiPKcS1_=0x0806b814 _ZN11CTextParserD1Ev=0x0806b8b4 _ZN11CTextParserD0Ev=0x0806b92c */
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <stdlib.h>
+#include "CTrace.h"
+
+class CParser {
+public:
+    CParser();
+    virtual ~CParser();
+    virtual int init() = 0;
+    virtual int next(void *token) = 0;
+};
+
+class CPreParser {
+public:
+    CPreParser();
+    virtual ~CPreParser();
+    int process(char *dst, char *src) __asm__("FUN_0806cf90");
+    char *token(char *s, const char *delim, int flags) __asm__("FUN_0806d010");
+
+    int m4;
+    int m8;
+    int mC;
+};
+
+class CTextParser : public CParser {
+public:
+    CTextParser(int fd, int size, const char *file, const char *bin);
+    virtual ~CTextParser();
+    virtual int init() __asm__("FUN_0806b9b0");
+    virtual int next(void *token) __asm__("FUN_0806cd88");
+
+    int parse2(int *t, char *s) __asm__("FUN_0806baac");
+    int parseList(int *t, char *s) __asm__("FUN_0806bb28");
+    int parse7(int *t, char *s) __asm__("FUN_0806bbf4");
+    int parsePair(int *t, char *s) __asm__("FUN_0806bcf4");
+    int parseIdList(int *t, char *s) __asm__("FUN_0806bd70");
+    int parsePair2(int *t, char *s) __asm__("FUN_0806be34");
+
+    FILE *mOut;
+    int mFd;
+    int mSize;
+    char *mBuf;
+    char *mCur;
+    char *mEnd;
+    const char *mFile;
+    int mLine;
+    CPreParser mPre;
+};
+
+extern const int binMagic __asm__("d_08092fd0");
+
+CParser::CParser()
+{
+}
+
+CParser::~CParser()
+{
+}
+
+CPreParser::CPreParser()
+{
+    m4 = 0;
+    m8 = 0;
+    mC = 0;
+}
+
+CPreParser::~CPreParser()
+{
+}
+
+CTextParser::CTextParser(int fd, int size, const char *file, const char *bin)
+    : mOut(0), mFd(fd), mSize(size), mBuf(0), mCur(0), mEnd(0), mFile(file), mLine(1)
+{
+    if (bin != 0) {
+        mOut = fopen(bin, "wb");
+        if (mOut != 0)
+            fwrite(&binMagic, 4, 1, mOut);
+    }
+}
+
+CTextParser::~CTextParser()
+{
+    if (mBuf != 0) {
+        free(mBuf);
+        mBuf = 0;
+        mCur = 0;
+        mEnd = 0;
+    }
+    if (mOut != 0)
+        fclose(mOut);
+}
+
+int CTextParser::parse7(int *t, char *s)
+{
+    char *end;
+    if (s == 0)
+        return -1;
+    char *p = mPre.token(s, " ,{", 0);
+    if (p == 0)
+        return -1;
+    t[1] = strtol(p, &end, 0);
+    p = mPre.token(0, " ,{", 0);
+    if (p == 0)
+        return -1;
+    t[2] = strtol(p, &end, 0);
+    p = mPre.token(0, " ,{", 0);
+    if (p == 0)
+        return -1;
+    t[3] = strtol(p, &end, 0);
+    p = mPre.token(0, " ,{", 0);
+    if (p == 0)
+        return -1;
+    t[4] = strtol(p, &end, 0);
+    p = mPre.token(0, " ,{", 0);
+    if (p == 0)
+        return -1;
+    t[5] = strtol(p, &end, 0);
+    p = mPre.token(0, " ,{", 0);
+    if (p == 0)
+        return -1;
+    t[6] = strtol(p, &end, 0);
+    p = mPre.token(0, " ,{", 0);
+    if (p == 0)
+        return -1;
+    t[7] = strtol(p, &end, 0);
+    return -1;
+}
