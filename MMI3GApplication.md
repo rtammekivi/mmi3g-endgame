@@ -1076,7 +1076,10 @@ Parked:
   `090b9940 091181e8` (constructors `Base(a)`, vptr, `M(a)` at +20: the firmware loads the callee into r3 ahead of
   the vtable and stores the vptr in the call's delay slot; as a member ours stores the vptr first, as a second
   base after the call).
-- Parked: `0907b03a` (equality of `{short, short, short, char}`: the firmware saves pr without a call, computes `this + n`/`&o + n` afresh per compare and sends the first mismatch to a trailing `mov #0,r0`; ours steps one pointer with `add #2` and drops the pr save, with `&&` chains, `if` chains, nested result flags, ternaries and `-fno-regmove`/`-fno-gcse`/`-fno-cse-follow-jumps`/`-fno-strength-reduce`).
+- `audio/valueEqual.cc` (`0907ac02 0907b03a 0836a704`): equality written `if (a && b && c) return true; else return
+  false;` sends the first mismatch to a trailing `mov #0,r0`. Fields whose addresses are formed afresh per compare
+  (`mov r4,r1; add #2,r1; mov.w @r1,r2; mov r5,r1; ...`) are read through inline accessors returning `unsigned
+  short`; a plain `short` member compares as `cmp/eq r1,r2`.
 - Untried: about 590 functions stay in asm in 0x9060000-0x9120000 (about 270 over 140 instructions, the SA request families of 71/77/79/93/222 instructions, about 115 SA writers with a local `CHBString` or list), none of the `tools/gen*.py` generators matched any of them with `GEN_ONLY` set to the candidates.
 - Round 15 (bt23): `0898cd2c` (`+0x80` int store goes `r9 + 4` in ours, `add #-93,r0` off the byte stores in the firmware; sub-object variable first/last did not help), `08f8f1b0 08f8f23c 08f8f2c8 08f8f354 08f8f44c 08f8f4d8` (sink calls with a 0x268-byte `CSinkBig` temp, `memset`, flag byte, `memset` of the text: ours puts the flag store in the `jsr` delay slot, the firmware `add #17,r4`; ctor-style struct, local pointer, `volatile` flag tried), `08900664` (`exts.w r0,r7` into a second register and the zero arguments scheduled in another order), `08973e24` (constructor with 30 field stores, `this + 64` in r10 and `this + 124` in r9), `0890eb1c` (32-bit mask variant of `0890e7c4`: mask lands in r12 and `isEnabled` in r13, firmware swapped), `0892bce0` (retried: `this + 100` and `this + 116` pointers take r8/r9 swapped).
 

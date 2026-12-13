@@ -3984,6 +3984,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   tested in the next `if`; `a && b` inside the condition keeps the QImode `and` and its zero-extension. A flag
   cleared in a loop as `tst r0,r0; subc r1,r1; not r1,r1; and r1,rF` is `if (!call()) flag = false;`, not `flag &=
   call()` (MMI3GApplication `0x9063018`).
+- **Each side of a 16-bit compare loaded before the other side's address is formed** (`mov r4,r1; add #2,r1; mov.w
+  @r1,r2; mov r5,r1; add #2,r1; mov.w @r1,r1`, two scratch registers): the fields are read through inline accessors
+  (`unsigned short b() const { return m_2; }`, `b() == o.b()`). Direct member compares form both addresses first
+  and need a third register. An `&&` chain whose first mismatch jumps to a trailing `mov #0,r0` while the others
+  use a preloaded r0 is `if (...) return true; else return false;` (MMI3GApplication `0x907b03a`, `0x836a704`).
 - **One load stored to two places** (`mov.l @r12,r1; mov.l r1,@(0,r2); mov.l r1,@(4,r14)`) is a chained assignment
   `info.sink = m_state = sink;`; two statements reload the reference after the first store.
 - **A byte loaded into the result and zero-extended only at the return** (`mov.b @r2,r10` in the arm, `extu.b
