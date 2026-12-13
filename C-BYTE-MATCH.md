@@ -290,6 +290,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   extension (`mov.b @r1,r3; mov.b @r2,r1`) give `cmp/eq r1,r3` for `char`/`short` and `cmp/eq r3,r1` for `unsigned
   char`/`unsigned short`, with the same source text `m_4 == o.m_4`. Sweep the member type before reordering the
   operands (MMI3GApplication `audio/valueTypesDerived.cc`).
+- **A field of a stack object stored straight to the frame while the object's address sits in a register**
+  (`mov.l r8,@(8,r14)` next to `mov r14,r8; add #4,r8` for the neighbouring field and the call): every access to a
+  `BLKmode` local at a non-zero frame offset computes `&m` into a fresh pseudo. cse1 merges them, and gcse merges
+  them across blocks; combine folds only the first use after the definition (the only one with a log link), and cse
+  never folds `(fp + 4) + 4`, a `PLUS` of two equal powers of two (kept for auto-increment). So the direct store means
+  the unit has no gcse (`-fno-gcse`) and the store is the address's first use. Try the flag on a parked family
+  before reshaping the source (MMI3GApplication `audio/saRequestFlag.cc`, 18 functions parked through several
+  rounds).
 - **Three words copied load, load, store, load, store, store** (`mov.l @r5,r1; mov.l @(8,r5),r2; mov.l r1,@r4;
   mov.l @(4,r5),r1; mov.l r2,@(8,r4); mov.l r1,@(4,r4)`): an `int` followed by a `long long` member, each assigned
   on its own; three `int` members or a 12-byte struct copy give other orders or a `__movstrSI12_i4` call

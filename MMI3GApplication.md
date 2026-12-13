@@ -736,13 +736,16 @@ Parked:
   else arm only). 0x8363578 posts a `CEvTime()` whose inline constructor calls the out-of-line `now()`: an argument
   with an inlined call is evaluated before the others, so the queue is a `CMixerQueue &queue` local and the kind an
   `int kind = 0;` local declared ahead of it. `audio/mixerRequestBuild.cc` (0x83641e0, 0x8364418) follows `FsmAV19B.cc`.
-- 0x9092cc0, 0x9098b4c, 0x90b1120 (71/77/79-insn SA requests). `audio/parkedRequest.cc` (not in cobjects) is 0x9092cc0 at
-  19 lines: `int value = p->m_0;` ahead of the `info` call gives the early field load and the frame. Left: the firmware
-  stores `m.m_p` straight to the frame (`mov.l r8,@(8,r14)`) and forms `&m` in r8 after the `id()` call; ours forms `&m`
-  before the `info` call and stores through it, so `p` takes r9. Ruled out: the three stores in other orders, an
-  `id()` local, inline setters (by value and `const short &`), an inline `set(p, code)`, an inline constructor,
-  the code set in an `if`/`else` (stays a branch) and an 8-byte message. The 77- and 79-instruction siblings show the
-  same direct `@(8,r14)` store next to a live `&m` in r8 (about 40 functions share the shape).
+- The 71-instruction SA attribute requests (0x9092cc0 and 17 more, `tools/gensarequest.py`, `audio/saRequestFlag.cc`) are
+  built with `-fno-gcse`: `int value = p->m_0; info(fmt, name(), value, flag ? on : off); M m; m.m_p = p; m.m_code =
+  flag ? 0x9000 : 0x9001; m.m_id = id(); m.send();`. With gcse the three `&m` computations become one register
+  and `m.m_p` is stored through it; without it combine folds the first use into `@(8,r14)` as the firmware has it
+  (cse cannot: it never folds `(r14 + 4) + 4`, two equal power-of-two constants). `090ac75c` (`audio/respNoGcse.cc`) is
+  `genresp2.py` output with the same flag.
+- Parked: the 77- and 79-instruction variants with a message constructor and destructor (0x9098b4c, 0x90b1120 and 20
+  more, `gensarequest.py` parses them): `&m` is live in r8 from the constructor call on and the firmware still stores
+  `m.m_p` to `@(8,r14)`; ours stores through r8 with and without gcse (the constructor argument is the first use of
+  the address pseudo, so combine has nothing to fold).
 - 0x90c5ce8 (81-insn handle family), the 374-insn switch handlers (about 45), 0x89b3794 and the other large 0x89b functions.
 - Generators of the 2,6k-function round (match-only; `hb/*All*.cc`, `hb/*Inst2..5.cc`, `leaf/*_2.cc`, `leaf/*_4.cc`): `genlistinsert.py`, `genswitchname.py`
   (jump-table string switches), `gentraceonly.py`, `geneq.py` (pair equality with `movt`), `genassignswap.py` (copy-swap `operator=`),
@@ -1040,6 +1043,11 @@ Parked:
   constructor calls of other members after the base call, `-fno-optimize-sibling-calls`); `0906b7f8` by hand in
   `audio/proxyCtorVptrMembers.cc`. Left: `081ce800 081da7b4 08f5fbd8 09030758` (member constructors with arguments)
   and about 30 the parser rejects.
+- `tools/genstubrequest.py` (`hb/stubRequestInst.cc`, 47): the stubs' request handlers with up to four requests,
+  `CHBStubClient client(msg.m_id, 0, msg.sender()); if (msg.m_kind == 0x100) { switch (msg.m_id) { case 0: v5(msg data
+  fields); break; ... } m_busy = 0; }`, a single request as `if (msg.m_id == 0)`, an arm guarded by
+  `check(client, 0x8000000N, msg.m_52)`; the cases are written in the order the firmware lays the arms out. Left:
+  about 150 with jump tables, by-value arguments or longer arms.
 - Parked: `0906a2c4` (constructor with a base call and a second vptr at +0x84, not tried further), `090658e8` (as
   `createSend.cc` with two `int` parameters and no sibling call: the callee-saved registers come out in another
   order with value, `const int` and reference parameters), `0907b03a` (field addresses computed per compare), `090dd468 090dd674 090dd708 090be8fc 0908bed0` (SA writers with a local `CHBString`: both exits carry the destructor, delay slot `mov r8,r4` differs), the 27 SA writers `genlockedser2.py` parses but does not match (extra callee-saved registers in the firmware, `mov #0,r6` order).
