@@ -189,6 +189,18 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   capacity, grow step, 8-byte entries +28; constructed inline with `int` arguments, so `init` gets references to
   them) and a `CMutex` (+72). The telegram object `CTransTel` (`CTransTel.cc`, vtable 0x8090ee8) owns a malloc'd
   telegram (+8) and its size (+4): a 24-byte header of six `int`s read and written with `memcpy`, then the value.
+- `COutBase` (`COutBase.cc`, unit 0x805f31c-0x805fd9c, vtable 0x808fa30) is the NavCore output: a `CContainer` with
+  the gyro values (+0x8c-0x9c), the reverse flag (+0xa0, `unsigned short`) and a first-sample flag (+0xa4);
+  `send` hands a message to `CResMgr::send(..., "MSQ")`. The messages are an `int` type and a 0x1b0-byte
+  payload (`OutMsg`), filled from the value through a `CValueIter` (`CValue.cc`'s list iterator). `notify`
+  (0x805fc00) dispatches on the value id to the senders. Parked (`src/ndr/park/COutBase.cc`): `notify` 197 of
+  220, our bb-reorder copies the `value(-1)` and trace block into the `arg == -1` path where the original jumps
+  back (case orders, a `?:` id and a pointer local tried); `sendGyrSum` (0x805f644, the gyro sum factor kept in
+  `.data` 0x80997a8-0x80997ae) 150 of 312, same blocks and frame, registers differ from the first `next` call;
+  `sendTemp` (0x805f9cc) 228 of 238: the `at()` temporaries end before `toTemp` (a `short t` local), which gives
+  the original's 0x200 frame with `this` spilled, but loop.c hoists the `next` address where the original
+  hoists `~CValue` and the 0x1b4 offset. The "-40 C" format has a non-ASCII byte and is used as
+  `d_0808fb94`.
 - `COutDeadReckoning` (`COutDeadReckoning.cc`, unit 0x8062540-0x80646b0 with `CGpsLog` and `CTransTelBuffer`) is a
   `COutBase` (the 0x805f31c class: `CContainer` plus a short at +0xa0, its virtual `send` slot 37) with a
   `sem_t` (+0xa8), a closed flag (+0xb0) and the NavLibs DR adapter (+0xb4, vtable 0x8090fa0). The adapter's
@@ -372,8 +384,11 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   static inline helper for the position update tried. `read` (0x808791c, draft `CValueQueue_read.cc`): 19 of
   134 with the non-`MSQ` return first; the original builds the clamped `n - 8` (branch-free) in n's register r12
   and copies it to r0, ours ands straight into r0; a result variable, `n = ...`, `if` and unsigned forms move n
-  and `buf` to the other register. `advance` (0x8087540, the ring step with per-client data-loss reports) is not
-  written.
+  and `buf` to the other register. `advance` (0x8087540, the ring step with per-client data-loss reports in the
+  two 84-byte blocks: last position at +4, loss count at +44; draft `CValueQueue_advance.cc`): 314 of 336; rerun
+  cse merges the loop's `this + 124` with the entry's, as in `COperator::notify` (with
+  `-fno-rerun-cse-after-loop` 90 off, then `this` and `i` swap r10/r11; the rest of the unit matches either way).
+  `continue` and nested forms, `size(i)` and the counter's declaration tried.
 - `CResMgr::init` (0x8083690, draft `CResMgr_init.cc`): 458 of 470. The devices are `CHfsDevice`s (0x230 bytes,
   ctor 0x80848e8, declared in `CResMgr.cc` as `CDevice`), built from the tables at 0x809a8f0 (sizes), 0x809a8fc
   (names IOS/MSQ/NOTIFY) and 0x809a908 (`/dev/ndr/cmd`, `msq`, `notify`), with the mount 0x809a8bc; the event at
