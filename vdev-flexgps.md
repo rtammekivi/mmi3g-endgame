@@ -57,9 +57,11 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - NavLibs Sensors still in asm: the `GpsNormalizer` unit
   (`0x0804f0c0`-`0x08054280`, static init at `0x080541c0`; its linkonce tail is `UbxGps`'s D1/D0 and `vf5`,
   so `UbxGps`'s vtable and typeinfo at `0x08086158`/`0x08086178` are its `.rodata`, up to `0x08086360` with the
-  NMEA sentence names and `GpsUpdate`'s typeinfo name), except its three small members at `0x0804f280`-`0x0804f360`
-  (`GpsNormalizer_send.cpp`: `sendUbx`, `pollUbx`, `checksum`, compiled alone). Its two constructors
-  (`0x0804f0c0`/`0x0804f180`) clear double fields; the rest is NMEA and UBX parsing with doubles. It reads
+  NMEA sentence names and `GpsUpdate`'s typeinfo name), except its first members at `0x0804f0c0`-`0x0804f5c0`
+  (`GpsNormalizer.cpp`, `-fno-unit-at-a-time -fno-builtin`: the constructor calls `memset` for a 32-byte clear that
+  the builtin expands; Ghidra misses `0x0804f240`, `0x0804f260` and `setTime` at `0x0804f3e0`). `sendNmea` calls the
+  NMEA checksum through an `int`-returning declaration (no `extu.b` after the call), `checksum` through the
+  `unsigned char` one. The rest is NMEA and UBX parsing with floats (`fpscr` switched per function). It reads
   `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then the NMEA checksum
   `0x08054280`, `ubxPackPoll` (`0x08054600`) and `GpsStreamDecoder::decode` (`0x08054680`). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.

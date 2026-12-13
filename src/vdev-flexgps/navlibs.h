@@ -1,6 +1,10 @@
 #ifndef NAVLIBS_H
 #define NAVLIBS_H
 
+#include <string.h>
+
+class Parser;
+
 namespace Util {
 
 class GenericDebugOutput {
@@ -220,16 +224,62 @@ struct UbxFrame {
 void ubxChecksum(const unsigned char *data, short len, unsigned char *a, unsigned char *b);
 unsigned char nmeaChecksum(const char *s, int type, int ver) __asm__("FUN_08054280");
 
+struct GpsData {
+    GpsData() { memset(this, 0, sizeof *this); }
+    void clear()
+    {
+        memset(this, 0, sizeof *this);
+        for (unsigned int i = 0; i < 16; i++)
+            m_snr[i] = 0;
+    }
+
+    char m_pad0[0x14];
+    short m_timeQuality;
+    int m_time;
+    char m_pad1c[0x22 - 0x1c];
+    short m_hour;
+    short m_minute;
+    short m_second;
+    short m_msec;
+    char m_pad2a[0xec - 0x2a];
+    float m_snr[16];
+    char m_pad12c[0x1b0 - 0x12c];
+};
+
+struct GpsSats {
+    double m_x[4];
+};
+
 class GpsNormalizer {
 public:
+    GpsNormalizer();
+    void init();
+    static void ubxChecksum(const unsigned char *data, short len, unsigned char *a, unsigned char *b);
     void sendUbx(unsigned char cls, unsigned char id, const void *data, short len);
     void pollUbx(unsigned char cls, unsigned char id);
     unsigned char checksum(const char *s);
+    void sendNmea(const char *s);
+    void setTime(int quality, int time);
+    void parseTime(int quality, Parser *p);
 
 private:
-    char m_pad0[0x1e4];
+    int m_x0;
+    GpsData m_data;
+    GpsSats m_sats;
+    short m_timeQuality;
+    short m_x1d6;
+    int m_quality;
+    int m_prevQuality;
+    unsigned int m_flags;
     int m_type;
     int m_version;
+    int m_x1ec;
+    int m_x1f0;
+    int m_badCount;
+    float m_x1f8;
+    int m_x1fc;
+    int m_x200;
+    int m_x204;
 };
 bool ubxFrameOk(const UbxFrame *f);
 

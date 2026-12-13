@@ -69,7 +69,7 @@
 0804e560 src/libcpp/throw.cpp .rodata.str1.4=080860d0 -libcpp
 0804e600 src/libcpp/gccex.cpp .rodata=080860e8 .gnu.linkonce.r._ZTVSt9exception=080860ec .gnu.linkonce.r._ZTISt9exception=08086104 .gnu.linkonce.r._ZTSSt9exception=0808610c -libcpp
 0804e720 src/vdev-flexgps/Sensors/GpsConfigurator.cpp .rodata=0808611c .data=0808d740 .bss=0808e6e4 .gcc_except_table=0808cffa -fno-unit-at-a-time
-0804f280 src/vdev-flexgps/Sensors/GpsNormalizer_send.cpp -fno-unit-at-a-time
+0804f0c0 src/vdev-flexgps/Sensors/GpsNormalizer.cpp .rodata=08086194 -fno-unit-at-a-time -fno-builtin
 08054340 src/vdev-flexgps/Sensors/nmeaChecksumOk.cpp
 08054400 src/vdev-flexgps/Sensors/ubxFrame.cpp -fno-unit-at-a-time
 08054c20 src/vdev-flexgps/Sensors/GpsStreamDecoder.cpp
