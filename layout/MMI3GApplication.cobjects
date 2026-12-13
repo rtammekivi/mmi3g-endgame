@@ -698,6 +698,7 @@ split src/MMI3GApplication/tuner/CTVTunerPresCtrlView.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlFind.cc
 split src/MMI3GApplication/tuner/CTVTunerPresCtrlAV6.cc
 split src/MMI3GApplication/audio/CAMDevCtrlFwd.cc
+split src/MMI3GApplication/audio/CPAudioManagementDevCtrlAttribute.cc
 split src/MMI3GApplication/audio/CAMDevCtrlReq.cc
 split src/MMI3GApplication/audio/CAMDevCtrlFlags.cc
 split src/MMI3GApplication/audio/CAudioMixerAV6.cc
