@@ -2190,9 +2190,13 @@ newest entry first, so their order is the order in which ld first saw each name.
 pointing inside an exported object (a vtable's `+8`) as a reference to that object; a vtable or other weak
 `.rodata` object first seen in an earlier unit than its own address says (an inherited virtual referenced from
 another class's vtable, a `const` member only defined in `.rodata`) takes a `namepos <name> <address>` line in the
-link description, which moves its first sighting there. A C++ object's vtables and other `.gnu.linkonce` copies are
+link description, which moves its first sighting there. A `namepos` must point into an asm unit: once its function
+is C the line places nothing, so move it to the end of the nearest asm unit before it with no first sightings in
+between. A C++ object's vtables and other `.gnu.linkonce` copies are
 kept only when the cobjects line gives their section an address (`.gnu.linkonce.r._ZTV...=ADDR`), the rest become
-weak references (`drop_linkonce.py`). Each object of the original has its `.comment` entry, so the build writes the
+weak references (`drop_linkonce.py`). A unit that calls another unit's copy of a template (no copy of its own between
+its functions) declares `extern template class T<...>;` so the compiler emits none, and maps the members it calls
+to the other copy's addresses. Each object of the original has its `.comment` entry, so the build writes the
 units' share of the original's `.comment` with `tools/comment_unit.py` minus the real objects' own entries.
 `qnx_usemsg.py --psp3` is that release's usemsg: only `PT_PHDR` loses its `p_paddr`, the non-alloc sections start
 right at the end of the loaded data, the QNX sections are 1-aligned and the section headers 4-aligned.
@@ -3686,6 +3690,12 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   - A unit whose callers come before their callees in the firmware (a non-virtual `poll` ahead of the `sendUbx` it
     calls) was built `-fno-unit-at-a-time`: definition order. Under unit-at-a-time the vtable's functions came out
     first in slot order and callees before callers (vdev-flexgps `GpsConfigurator.cpp`).
+  - A static init that is one function (`_GLOBAL__I_*` with the initialisation inlined) and a unit's `static`
+    functions after its last member mean unit-at-a-time: `-fno-unit-at-a-time` emits
+    `__static_initialization_and_destruction_0` as a function of its own. A unit whose members come in definition
+    order and inline nothing across each other matches either way, so only these show it (vdev-flexgps
+    `GpsNormalizer`). Such a unit's `.bss` can sit ahead of an earlier object's in the firmware; this link places a C
+    object's `.bss` in `.text` order, so that variable and its static init stay in asm until the unit is one object.
   - A POD member zeroed by DImode store pairs (`r6`/`r5` alternating) ahead of a later member's vptr store is a
     value-initialised member in the mem-initializer list (`m_info()`). `memset` in the body stores after the
     members; a `memset` in the struct's own constructor loses the alignment and calls `memset`.

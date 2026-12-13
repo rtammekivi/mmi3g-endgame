@@ -60,10 +60,25 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - NavLibs Sensors still in asm: the `GpsNormalizer` unit
   (`0x0804f0c0`-`0x08054280`, static init at `0x080541c0`; its linkonce tail is `UbxGps`'s D1/D0 and `vf5`,
   so `UbxGps`'s vtable and typeinfo at `0x08086158`/`0x08086178` are its `.rodata`, up to `0x08086360` with the
-  NMEA sentence names and `GpsUpdate`'s typeinfo name), except its three small members at `0x0804f280`-`0x0804f360`
-  (`GpsNormalizer_send.cpp`: `sendUbx`, `pollUbx`, `checksum`, compiled alone). Its two constructors
-  (`0x0804f0c0`/`0x0804f180`) clear double fields; the rest is NMEA and UBX parsing with doubles. It reads
-  `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then the NMEA checksum
+  NMEA sentence names and `GpsUpdate`'s typeinfo name), except its first members at `0x0804f0c0`-`0x0804f5c0`
+  (`GpsNormalizer.cpp`, `-fno-builtin`: the constructor calls `memset` for a 32-byte clear that
+  the builtin expands; Ghidra misses `0x0804f240`, `0x0804f260` and `setTime` at `0x0804f3e0`). `sendNmea` calls the
+  NMEA checksum through an `int`-returning declaration (no `extu.b` after the call), `checksum` through the
+  `unsigned char` one. `GpsNormalizer_rmc.cpp` (`0x0804fa60`), `GpsNormalizer_version.cpp` (`0x08050280`), `GpsNormalizer_nmea.cpp` (`0x080505c0`-`0x080514a0`:
+  GGA, GSA, GSV, accuracy, antenna, format), `GpsNormalizer_sats.cpp` (`0x08051960`-`0x08051e20`, Ghidra misses
+  `0x08051e00`), `GpsNormalizer_mon.cpp` (`0x08051fa0`, also missed),
+  `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`), `GpsNormalizer_ubx.cpp`
+  (`0x080534e0`-`0x080539c0`: the UBX dispatcher with `0x08051fa0` inlined, and GRS with `median` inlined on a stack
+  array) and `GpsNormalizer_compare.cpp` (`0x080541a0`) are later runs
+  compiled alone with the same flags: they define `inline` copies of the members they inline (`setTime`, `sendNmea`)
+  and take the literals of earlier runs as `s_<address>`. The rest is NMEA and UBX parsing with floats (`fpscr`
+  switched per function). The unit was built with unit-at-a-time: under it the static `qsort` comparator comes
+  after the last member and `__static_initialization_and_destruction_0` is inlined into the static init at
+  `0x080541c0` (`static const char *s = FUN_080593c0();`, matched as a draft), which `-fno-unit-at-a-time` emits as
+  two functions; every other run matches either way. The comparator is a global in its own file for now. The static
+  init stays asm: its variable at `0x0808e6e0` precedes `GpsConfigurator`'s `.bss` (`0x0808e6e4`), which a later
+  object's `.bss` cannot reach in this link's object order; it comes with the unit's single-file build. It
+  reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then the NMEA checksum
   `0x08054280`, `ubxPackPoll` (`0x08054600`) and `GpsStreamDecoder::decode` (`0x08054680`). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
 - `ubxFrame.cpp` (`ubxChecksum`, `ubxFrameOk`, `ubxPack`, `0x08054400`-`0x08054600`) is built
@@ -134,29 +149,16 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - `FUN_08040220` (`DbgLvlOutput(fd, lvl, fmt, va_list)`), 114 of 224: the `fd == 0` (puts/vprintf) and `lvl > 10`
   (vsyslog) arms come out in the other order and `(DbgLvl > lvl) & (lvl != 3)` takes the other `and` operand order.
   Tried eight if-chain shapes and a `goto` to the common `return n`.
-- `FUN_080417a0` (`FlexGPS_NMEA_HandleTelegramm`), 6 of 272: the shape is `do { p = TxtPrefix(i); n = strlen(p);
-  if (memcmp(p, msg, n) == 0) { ...; handled = 1; } i++; } while (i < 2 & !handled);` with `handled = 1` after
-  each error message and `n++` before the second HandleTXT call. GCSE's PRE hoists both callee addresses to the
-  preheader in expression order, strlen's first, so memcmp's pseudo lives two insns less and wins r14 (the
-  original's goes to strlen). Tried while/for/do loops, `k = n + 1`, `size_t n`, `-fno-builtin*`, a flag sweep,
-  the declaration and include order of `strlen`/`memcmp`, dead initialisers and four `TxtPrefix` shapes.
 - `FUN_080419c0` (`FlexGPS_NMEA_TelegrammEmpfangen`), 57 of 272: the hex dump path ends in the shared
   `FlexGPS_RxSioCnt = 0;` (no `return`), which also keeps the `d_08092a80` load after the statistics stores. The
   original keeps memcpy's address in r0 per path and the setDataValid address and the zero for `x1c` and
   `sioSinceTel` in r10/r13 (PRE hoists the other one in ours). Writing the element fill in both arms of the
   HandleTelegramm test gives the original's r10 for setDataValid but moves the parameters to other registers.
-- `FUN_08043140` (`FlexGPS_GPS_TestStoergen`), 6 of 64: the 12-byte struct copy loads all three words before the
-  stores and keeps the destination in r2; ours interleaves and uses r3. Tried `memcpy`, fieldwise, other if orders.
 - `FUN_080499e0` (`FlexGPS_TelegrammQueueElement_ShowAll`), 60 of 112: loop-invariant motion hoists the
   `timespec` constants and `nanosleep` in the original, ours the `DbgLvlInfo` address and the `Show` callee. Tried
   while/for/do loops and the `timespec` inside and outside the loop.
-- `FUN_08046720` (state to public driver state), 51 of 96: the original tests `s <= 3 || s == 7` as one `or`, then
-  10, 12 and the other groups as separate branches; a `switch` gives a jump table and the `||` chains pair other
-  comparisons. Tried the orders and groupings of the first chain.
-- `FUN_0804c160`/`FUN_0804c220` (`qtime` nanoseconds divided by an argument or 10000000), 17 of 96: the two loads of
+- `FUN_0804c220` (`qtime` nanoseconds divided by 10000000; its sibling `FUN_0804c160` is in C), 17 of 96: the two loads of
   `qtime->nsec` in the re-read loop come out in the other registers.
-- `FUN_0804e260` (reopen the debug device in a loop), 47 of 128: `DbgLvl`'s address is hoisted out of the loop and
-  the retry counter gets r8 instead of r12.
 - `FUN_0804c2c0` (`TimeAccess_HiResTim`), 71 of 128: the two timer registers (`0x7bff8014`/`0x7bff8018`) come from
   two literals into r0/r2 in the original; ours loads one and reads `@r1+`, `@r1` (local-alloc moves the second
   address next to its load, so both share r1). The init path matches with `(qt->cycles_per_sec >> 30)` and the read
@@ -165,33 +167,25 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `while (optind < argc) while ((c = getopt(...)) != -1)`, `-t` with one `hb_error` after the if/else); global
   alloc gives `&opts` r12 and `getopt` r11 where the original has r11/r12, and regrename follows. Tried the init
   store orders, `ret` placement, a local struct pointer, the `-r` assignment inside the call.
-- `FUN_080407e0` (`FlexGPS_NMEA_HandleTXT`), 4 of 2016 (draft `src/vdev-flexgps/park/`, not built): the
-  else arm of the mode test advances `msg` in place (`add #2,r1; mov.b @r1+,r0; mov r1,r7; add #5,r1`); web
-  splits the in-place updates and cse2 folds them onto the parameter. A `"+r"` launder after `msg += 2` gives the
-  post-increment but on a copy (`mov r1,r7; mov.b @r7+,r0; add #6,r1`); a second launder after `msg++` or before
-  `msg += 5` moves the chain out of r1 (295). Tried every one and two of eleven launder places, `p`/`t`/index
-  locals, a shared `+5` after the join, and `msg + 3` before the test. The rest matches: `latchAntennaState`
-  inlined five times as a static copy, `switch ((unsigned)model)` with 4/5, 6 and default, `strcpy(x, "")` for
-  the two version-string bytes, `ver` set only from the ROM/EXT results (it then spills to `@(4,r15)`).
-- `FUN_0804d3a0` (main, 3776 bytes), `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes): no draft yet. main inlines
-  `hb_process_started`, three copies of usbPowerMonitor's `hb_get_info` over `_QNX_info` (`0x08085458`, 256 bytes,
-  `strncmp` at `0x0806d8a0`) and the signal loop of proc_scriptlauncher's main (table `0x0808d724`,
-  `hb_signal_handler`), then `calloc`/`malloc` of the four 128-byte name buffers, option parsing, the debug device
-  and the resmgr/thread-pool setup. The Manager (`void *(void *mode)`, frame 0x10c: a 24-byte `$PPLMN`
-  buffer at 0, `struct timespec` at 0x100, a wait-tick counter at 0x108) is a `for (;;)` over the state
-  `d_0808e4a4` (0-13, `FlexGPS_StateName`), storing it in `g_FlexGPS` +8 first: a `switch` of nanosleeps
-  (1: `d_08092c58`+4 ms, 3/4/11: 1 s, 8: 5 ms, default 10 ms; 1/3/4/11/8 print `errno` on failure), the action
-  `switch` 0-13 (default: state 0 and `$ERR ... default`), then, when +8 differs, the `Statechange` print with
-  both names inlined (bbro copies the print into every name arm). `FlexGPS_setUpdateMode`'s mode-change print
-  (`s_080815c8`) is inlined in cases 8 and 9 and in the reboot checks of case 7; cases call
-  `FlexGPS_ReleaseFwBuffer`, `FlexGPS_PrintStats`, `FlexGPS_ReadConfigVersion`, `FlexGPS_StartAntennaThread`,
-  `0x080433a0`, `0x08043b80`, the SIO timing/baudrate setters and the updater adapters
-  (`0x08048640`-`0x08048cc0`, `0x08049140`).
-- `FUN_08049600` (`FlexGPS_TelegrammQueueElement_getLeer`), 20 of 192: found by `goto found` out of the loop (so
-  loop.c hoists the `100`), `nr = g.telNr + 1; e->flags |= 0x10;` with `unsigned long` counters. The original
-  sends the `nr != 0` edge through a cold `bra` block whose slot holds the join's `telNr` store and keeps
-  `&g_FlexGPS` in r9 in the join; ours falls through to the join or reloads the address. Tried both arm orders,
-  `++g.telNr`, a single store after `if (nr == 0) nr = 1;`, a `struct FlexGPS *` local.
+- `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes), 1424 of 3296 (draft `src/vdev-flexgps/park/FlexGPS_Manager.c`, not built): same
+  size, jump tables, case-body order and string order as the original. It inlines static copies of
+  `FlexGPS_Timestamp`, `FlexGPS_StateName`, `FlexGPS_setUpdateMode`, `getCoreVersion` and `FlexGPS_Prepare` with
+  `s_<address>` literals. The arm orders that place the out-of-line blocks are `restartCnt <= 4` first in case 7,
+  the `StartAntennaThread() != 0` print first, and in case 4 the reset print before `state = 6`. After both
+  case-0 nanosleeps the original stores `ts.tv_sec = 1`. Left: global alloc gives r14 to `DbgLvlOut`'s address
+  and rematerialises `&DbgLvlInfo` at every call; the original does the reverse (r14 `&DbgLvlInfo`, r13 `&DbgFd`,
+  r12 `ret`, r11 the state). Both pseudos have 56 refs and differ by 4 insns of live length; most other register
+  differences follow from it. `-fno-function-cse` and `-fno-loop-optimize` change nothing. The cse/gcse flags and
+  an asm use of `&DbgLvlInfo` are worse. A statement-swap sweep over call-free statements gained one swap.
+- `FUN_0804d3a0` (main, 3776 bytes), 1178 of 1904 (draft `src/vdev-flexgps/park/main.c`, not built; 32 bytes
+  long): same string order. It inlines static copies of `hb_process_started`/`hb_process_terminated`,
+  `hb_version`, `hb_exit` and usbPowerMonitor's `hb_get_info` over `_QNX_info` (`s_08085458`), and
+  proc_scriptlauncher's signal loop. Arm order: `if (*cfgName == 0) hb_error(...); else { fopen ... }`. The
+  version strings print as `for (i = 11; v[i] != NULL; i++)`; a pointer loop goes out of line. `FILE *cfg = NULL`
+  at its declaration spills `cfg` to the original's frame slot (`0xc0`, frame 200); `cfg = NULL;` after `hb_info`
+  keeps it in r14. Left: callee-saved register choices from the first call on. The original reloads `DbgLvlOut`
+  at every call, and `&DbgLvlInfo`/`&DbgFd` live in r13/r14 (the Manager's tie again). Some blocks are 2-34 bytes
+  off from that.
 - `FUN_0804a9e0` (`flexgps_io_devctl`), 235 of 784: block layout and the decision tree match with `switch
   ((unsigned int)msg->i.dcmd)` (empty cases `break`, FIONREAD and `0xc0040516` sharing one body), `memset(&msg->o,
   0, sizeof(msg->o))` before the `ret_val`/`nbytes` stores, `ret = nbytes = status = 0;` before `data =
@@ -213,6 +207,46 @@ objects plus the asm generated from the firmware file for everything not yet in 
   == 0) nanosleep(...)` for an empty queue and `total += n` after the `Telegramm_Show` test. Left: reload
   registers (the original reuses dead callee-saved r11/r8/r10 for `ctp`, `nanosleep` and `free`), and the
   `resmgr_msgwrite` error block placed before the `iofunc_attr_lock` one.
+- `FUN_08050320` (`GpsNormalizer::parseTxt`, GPTXT: ROM/EXT CORE version, ANTARIS chip, ANTSTATUS), 21 of 336: in the
+  three arms of the chip `switch` (case order `'0'`, `'x'`, default; the shared reset of `m_version`, `m_quality`,
+  `m_prevQuality`, `m_flags` tail-duplicated into each) the original loads the `0x1bc` anchor before `0x1e4` and
+  stores `m_version` before `m_type` in the `'0'`/`'x'` arms; ours loads and stores `m_type` first. Tried the
+  reset's 24 store orders, the reset before the `switch` or written into each case (`this` then moves to r11), an
+  if/else chain, a `char`/`int` local, a conditional expression and the six case orders.
+- `FUN_0804f5c0` (`GpsNormalizer::parseFix(Parser *, GpsData *)`, a whole fix record: draft
+  `src/vdev-flexgps/park/GpsNormalizer_parseFix.cpp`, not built), 334 of 592: control flow, constants and call
+  order match (`d->clear()`, two quality `switch`es, time, date, lat/lon with the hemisphere read first, the
+  date/time range check, `m_flags = 63`); global allocation gives the parser r9, the record r10 and `dec`'s address
+  r11 where the original has r10, r11 and r9. Tried the orders of the clear and the quality statements.
+- `FUN_0804fec0`/`FUN_08050060` (`parseZda`, `parseGst`: `parseTime` inlined with quality 15/3; draft
+  `src/vdev-flexgps/park/GpsNormalizer_zda_gst.cpp`, not built), 51 of 208 and 24 of 272: in GST only the
+  tail-duplicated copy after `setTime`'s bad path differs (the original stores the time shorts before `m_quality`); in
+  ZDA the `1000`/`60000` constants and the `fpscr` pointer take other registers. Tried the orders of the valid-flag
+  store, `skipToken` and `parseTime`. With them, `GpsNormalizer_version.cpp` would start at `0x0804fec0`.
+- `FUN_080514a0` (`GpsNormalizer::getData(GpsData *out)`: draft `src/vdev-flexgps/park/GpsNormalizer_getData.cpp`, not
+  built; it belongs at the end of `GpsNormalizer_nmea.cpp`, which inlines `sendFormat` into it), 6 of 608: in the
+  `< 5` arm of the threshold chain (`out->m_x54 = 1; m_x1fc = 0;`) the original loads the `__fpscr_values` address
+  before the two stores; ours after the first. Shapes that got there: a `bool ok = false` returned at one exit with
+  the day check's own `return false`, `int v = out->m_x0` kept for the `v > 0` test, `v = m_version; out->m_x0 = v;`,
+  the satellite branch as the then-arm, the thresholds as `>=` with `4` first, the average read from the members
+  (`(m_x1f8 * m_x1fc + max) / (m_x1fc + 1)`). Tried an adjacent-swap sweep, a `q` local, a `float` local, the store
+  order in the arm.
+- `FUN_08051e20` (`GpsNormalizer::handleMonHw`, UBX MON-HW through a stack `UbxMonHW`, SjLj frame: draft
+  `src/vdev-flexgps/park/GpsNormalizer_handleMonHw.cpp`, not built), 12 of 192, 7 with `GpsData::m_status` as `long`
+  (its zero store then passes the message's `m_len` store): the antenna map is a `static const int[5]`
+  (`0x0808628c`), the status a `switch` on `getData()[21]` reading the data through the message each time. Left:
+  sched2 stores `f`'s frame slot before `this`'s right after the prologue; the original homes `this` first, as in
+  all six SjLj UBX handlers (`0x08052000`-`0x08052e20`). Without sched2 our order is the original's. Tried the
+  status store before the message, a `GpsData &` local, a static two-pointer form.
+- `FUN_080539c0` (`GpsNormalizer::parseNmea`, the NMEA dispatcher: draft
+  `src/vdev-flexgps/park/GpsNormalizer_parseNmea.cpp`, not built), 14 of 1008: the `expect` chain, the parser calls and
+  the `getData` tail calls match, with `parseSatCount` and `parseZda` inlined and the checksum-failure clear written
+  out (not `GpsData::clear()`); the 14 are the inlined `parseZda`'s time code, the same registers as the parked
+  `parseZda`. Tried the four-term orders of the time sum and the `setTime` condition shapes.
+- `FUN_08052be0` (`convertV1`, a version-1 record into `GpsData`: draft `src/vdev-flexgps/park/GpsNormalizer_convertV1.cpp`,
+  not built), 34 of 176: the field copies after the `memset` match from the `+44` word on; the original issues the
+  `m_status` and `m_timeQuality` copies first and interleaves the `m_x0`/`m_x8`/`m_x4` words differently. Tried an
+  adjacent-swap sweep, a single-move sweep over all 28 copies, the 720 orders of the first six and a `ret` local.
 - `FUN_08054280` (NavLibs checksum of a string by protocol version: XOR from the second character, or a sum for
   versions 200-399), 35 of 96: the original keeps `!(ver > 9999 || type == 4)` in a register and zero-extends the
   character before the `xor`; ours keeps the flag itself and extends the result. Tried the flag inside the loop, as

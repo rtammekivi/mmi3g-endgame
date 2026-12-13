@@ -1,6 +1,10 @@
 #ifndef NAVLIBS_H
 #define NAVLIBS_H
 
+#include <string.h>
+
+class Parser;
+
 namespace Util {
 
 class GenericDebugOutput {
@@ -220,16 +224,135 @@ struct UbxFrame {
 void ubxChecksum(const unsigned char *data, short len, unsigned char *a, unsigned char *b);
 unsigned char nmeaChecksum(const char *s, int type, int ver) __asm__("FUN_08054280");
 
+struct GpsData {
+    GpsData() { memset(this, 0, sizeof *this); }
+    void clear()
+    {
+        memset(this, 0, sizeof *this);
+        for (unsigned int i = 0; i < 16; i++)
+            m_snr[i] = 0;
+    }
+
+    int m_x0;
+    int m_x4;
+    int m_x8;
+    int m_xc;
+    int m_status;
+    short m_timeQuality;
+    int m_time;
+    short m_x1c;
+    short m_x1e;
+    short m_x20;
+    short m_hour;
+    short m_minute;
+    short m_second;
+    short m_msec;
+    short m_x2a;
+    short m_x2c;
+    short m_x2e;
+    int m_x30;
+    int m_x34;
+    int m_x38;
+    int m_x3c;
+    int m_x40;
+    int m_x44;
+    short m_x48;
+    short m_x4a;
+    short m_x4c;
+    short m_x4e;
+    short m_x50;
+    char m_pad52[2];
+    int m_x54;
+    short m_satValid;
+    short m_prn[16];
+    unsigned char m_used[16];
+    short m_x8a[16];
+    short m_xaa[16];
+    short m_elevation[16];
+    float m_snr[16];
+    short m_resValid;
+    char m_pad12e[2];
+    int m_satCount;
+    int m_residual[16];
+    int m_resMode;
+    int m_resMax;
+    short m_gstValid;
+    int m_gst180;
+    int m_gst184;
+    int m_gst188;
+    short m_zdaValid;
+    int m_zda190;
+    int m_zda194;
+    char m_pad198[0x1aa - 0x198];
+    short m_x1aa;
+    short m_x1ac;
+    char m_pad1ae[0x1b0 - 0x1ae];
+};
+
+struct GpsSats {
+    short m_prn[16];
+};
+
 class GpsNormalizer {
 public:
+    GpsNormalizer();
+    void init();
+    static void ubxChecksum(const unsigned char *data, short len, unsigned char *a, unsigned char *b);
     void sendUbx(unsigned char cls, unsigned char id, const void *data, short len);
     void pollUbx(unsigned char cls, unsigned char id);
     unsigned char checksum(const char *s);
+    void sendNmea(const char *s);
+    void setTime(int quality, int time);
+    void parseTime(int quality, Parser *p);
+    void parseFix(Parser *p, GpsData *d) __asm__("FUN_0804f5c0");
+    void parseRmc(Parser *p);
+    void parseZda(Parser *p);
+    void parseGst(Parser *p) __asm__("FUN_08050060");
+    int parseVersion(Parser *p, short *major, short *minor);
+    void parseTxt(Parser *p) __asm__("FUN_08050320");
+    void parseGga(Parser *p);
+    void parseGsa(Parser *p);
+    void parseGsv(Parser *p);
+    void parseAccuracy(Parser *p);
+    void parseAntenna(Parser *p);
+    void sendFormat();
+    void parseResiduals(Parser *p);
+    void parseSatCount(Parser *p);
+    void parseSatellite(Parser *p);
+    void parseSatellites(Parser *p);
+    void checkFrameLength(const UbxFrame *f);
+    void handleMonHw(const UbxFrame *f) __asm__("FUN_08051e20");
+    void handleMon(const UbxFrame *f);
+    void navPosllh(const UbxFrame *f) __asm__("FUN_08052000");
+    void navDop(const UbxFrame *f) __asm__("FUN_08052240");
+    void navSol(const UbxFrame *f) __asm__("FUN_080523e0");
+    void navTimeutc(const UbxFrame *f) __asm__("FUN_080525e0");
+    void navVelned(const UbxFrame *f) __asm__("FUN_08052920");
+    void navSvinfo(const UbxFrame *f) __asm__("FUN_08052e20");
+    bool parseUbx(const UbxFrame *f, GpsData *out, int check);
+    int median(int *a, int n);
+    void parseResidualStats(Parser *p);
+    bool getData(GpsData *out) __asm__("FUN_080514a0");
+    bool parseNmea(Parser *p, GpsData *out, short x);
 
 private:
-    char m_pad0[0x1e4];
+    Util::GenericDebugOutput *m_dbg;
+    GpsData m_data;
+    GpsSats m_sats;
+    short m_satIndex;
+    short m_x1d6;
+    int m_quality;
+    int m_prevQuality;
+    unsigned int m_flags;
     int m_type;
     int m_version;
+    int m_x1ec;
+    int m_x1f0;
+    int m_badCount;
+    float m_x1f8;
+    int m_x1fc;
+    int m_x200;
+    int m_x204;
 };
 bool ubxFrameOk(const UbxFrame *f);
 

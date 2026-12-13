@@ -126,6 +126,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **An out-of-line `operator=` through `r0` or another register**: `jsr @r0` with the address loaded early is a
   callee that returns a value (`T &operator=`), `jsr @r3`/`@r1` a `void` one. Two fields whose copies share one
   callee need one type: two types with the same `__asm__` label lose the CSE of the function address.
+- **A register kept live into a varargs call for no visible use**: a value the original computes into an argument
+  register (or keeps a separate copy of, so an increment needs `mov rA,rB; add #1,rB`) and then never reads is an
+  argument the format string asks for: `debugErr("... %u/%i/%ld\n", len, 16, errors)` with the error counter as
+  the third (ndr `processTEMPERATURE`, 80 to 0).
+- **A byte store with a fresh zero through its own `this + N` register**: where the other fields of the record
+  are stored `r0`-relative with the zero the function already holds, the odd field is stored from a `char` local
+  (`unsigned char valid = 0; rec.valid = valid;`): the QImode constant gets its own register and the address its
+  own pseudo. Its position matters (after the `ts` local, or right after the `memcpy`); 24 store orders of the
+  constant form never move it (ndr `CProcessCh5_hfs` setters, three functions to 0).
+- **`switch` case order in a compare chain**: a two-case `switch` on non-dense ids is a compare chain whose arms
+  are laid out in source order, and the order also picks the delay-slot fill of the first test: the `if`
+  chain and the other case order were 18-28 halfwords off (ndr `CProcessCh5_hfs::notify`).
+- **`and #N; tst; negc rM,rN` for a flag where ours shifts**: `(v & 0x10) != 0` written in place is folded at parse
+  time into `(v >> 4) & 1` (`shlr2; shlr2; and`). The original's `tst`/`negc` (`movnegt`) form comes from the same
+  test inside an inline function: inlined trees are not folded again, so the `!= 0` reaches expand as a compare
+  (ndr `CProcessCh5::processRainSens`, 7 to 0). If/else, `?:`, `bool` locals and other types all fold.
 - **Block copies through helpers**: a call to `memcpy` with a constant length after a store, or to
   `__movstrSI12_i4`, is a plain assignment of a POD struct (`char m[n]` for `memcpy`, 12 word-aligned bytes for
   the `movstr` helper); give the helper's address an `asmtree-syms` entry so the check resolves it.
@@ -2731,6 +2747,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   movt; neg; tst rM,rOk; bf` is `ok &= mask(a >= b); if (!ok)` with `mask` an inline `return -c;`; in one
   expression fold turns it back into `!ok | (a < b)`, and inside `!(...)` the `and` stays separate
   (A2DGPath_appendData).
+- **A loop with its step in the `bt.s` slot and the inverse step after the exit** (`cmp/ge r2,r1; bt.s .-2; add
+  #30,r2`, then `add #-30,r2` in the `rts` slot): reorg filled the slot from the loop's own target and compensated on
+  the fall-through. The loop has its test at the top and is not rotated: `for (;;) { if (n < i) break; i += 30; }`
+  with the bound read into a local first (`int n = f->len;`); a `while` gives a guard plus a rotated loop, and reading
+  the member in the test loads it through another register (vdev-flexgps `GpsNormalizer::checkFrameLength`).
+- **An `int` kept across a call as raw bits** (`lds r0,fpul` before the `jsr`, `fsts fpul,fr12` in its slot, `flds;
+  float` after it): the conversion happens after the call, so the call result is read into a local first: `int deg
+  = p->dec(2); float min = p->floatValue(); lat = deg + min * k;`. Written as `deg + p->floatValue() * k` the
+  `float` comes before the call (vdev-flexgps `GpsNormalizer::parseGga`).
+- **Per-case constants of a tail-duplicated `switch` in rotated registers** (each case's `mov #K,rN` and store a
+  register off from the original's, the rest identical): the case labels are in another source order. Sweep the
+  orders with `default` included; `parseGga` matched with `default:` first.
+- **A clamp stored in both arms** (`cmp/gt; bf` to a store of the value, the other arm storing the constant) where a
+  local clamp gives one store: the member is assigned and then clamped in place, `m = p->longValue(); if (m > 12) m
+  = 12;`. The local or if/else forms also change which callee address is kept in a callee-saved register (vdev-flexgps
+  `GpsNormalizer::parseSatCount`).
 - **Constant loop bound kept in a register**: `mov #9,r9` with the loop's entry test `cmp/ge r9,r8` left in and the
   count converted with `lds r9,fpul; float` (not a `9.0f` literal), after the `fpscr` switch, is `n = 9;
   __asm__ ("" : "+r" (n));`: a pinned `n` gives the same code but its `lds` lands ahead of the `fpscr` switch
@@ -3640,6 +3672,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   - A parsing tail with an early `goto done` from the success arm put the success print out of line where the
     original has the failure print out of line: a status value (`minor = -1;` before, `if (minor < 0) fail; else
     ok;` after) gives the original's layout (FlexGPS_NMEA_HandleTXT, 521 to 332).
+  - A store to an address-taken local after a call that reads it (`ts.tv_sec = 1;` after `nanosleep(&ts, NULL)`)
+    is in the source even when nothing reads it later: GCC 3.4 does not delete dead stores to memory
+    (FlexGPS_Manager).
+  - When every call passes the same globals (`DbgLvlOut(DbgFd, DbgLvlInfo + n, ...)`), the callee's address and
+    `&DbgLvlInfo` get the same ref count, and a few insns of live length decide which one keeps a callee-saved
+    register. The other one is reloaded at every call, and most of the function's registers follow from that
+    choice. `-fno-function-cse` does not change it (FlexGPS_Manager, vdev-flexgps main, parked).
 
 - **Freeing a member**: a null path that stores only the other fields (`mCount`, `mCapacity`) while the `free` path
   stores the pointer as well, from a zero register of its own, is `if (p) { free(p); p = 0; } count = 0; cap = 0;`.
@@ -3678,9 +3717,32 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A chained zero store** (`a = b = c = 0;`) gives three value stores then three zero stores where single
   statements interleave them (`getUbxConfigInfo`).
 
+- **Case bodies that differ only in registers** (one body in r2/r1/r8, the next in r6/r0/r7, swapped against ours)
+  want the `case` labels in another source order: regrename follows the order of the bodies, not of the dispatch
+  tests. Sweep the label permutations (ndr `CDiagnosis::notify`).
+- **One shared return block** that bb-reorder duplicates in ours (`if (a) { if (b) x(); else y(); } return 0;`):
+  an early `if (!a) return 0;` for the outer test keeps the original's branch back to one epilogue (ndr
+  `CServerSocketTask::setPort`).
+- **A callee left in asm that is empty**: defined in C in the same unit it is inferred `const` and every call to it
+  disappears. Keep it declared only, with its asm label, when the original calls it.
+- **A `return -1` sharing the `negc` constant**: `mov #-1,r0` ahead of `negc r0,r1` with the early exit returning
+  `r0` is an early `return -1;`, not an `int r = -1` returned at the end (ndr `CSocketBase::send`).
+
+- **Frame setup ahead of a flag load** (`mov r15,r14` before the `mov.l @rG,r1; tst`, where ours puts it in the
+  branch's delay slot): the global flag is `volatile` (ndr `CResMgr::loop`).
+- **A join variable reached from several exits** (`return r` through one register, `r = EINTR` stored to it): nest
+  the tests and put the positive arm first (`if (ocb != 0) { ... } else { err(); } return r;`); `&&` chains add
+  `movt`/`negc`/`and` and an early `return` in the error arm gives its own epilogue (ndr `CResMgr` unblock).
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
+For a large function, settle the block layout before any register work. Two cheap checks show it without reading
+the diff. String literals are emitted in first-reference order, so diff the original's strings in the function's
+`.rodata` range against our object's `.rodata`: each string that moved names an arm laid out in the other order.
+Then compare each jump table's targets as offsets from the function start. FlexGPS_Manager (6592 bytes) went from
+0x60 bytes short with four misplaced strings to the original's size, tables and string order with three arm swaps
+and one missing store. The register differences left are then real allocation differences.
 A `-fno-*` flag a greedy sweep left in a draft can hide the right source: sweep statement shapes under the matched
 neighbours' plain flags too, then combine the shapes. nv_ps_stream_deliver.cc sat at 43 with `-fno-regmove
 -fno-expensive-optimizations`; on the plain flags `start = buf; p = buf;` (the store before the copy keeps `p` and
