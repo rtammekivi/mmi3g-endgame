@@ -99,8 +99,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   decoder slot for kinds 1-5, 21, 22 and 28; each decoder reads big-endian fields and updates member values.
   The kind 4/21 decoder (`replayCh5`, 0x805381c) dispatches with a `switch` on `mKind` (an `if` chain lets cse
   derive 0x24c from the 0x23c base register) and reads the UBX header bytes through an inline `readU8`. The kind
-  28 decoder (0x8052e1c) is not written: an `&&` chain of about 45 typed reads into the record, then the
-  fields as values and floats.
+  28 decoder (0x8052e1c) is parked (see Parked).
 - `CIOSRoot` (`CIOSRoot.cc`) starts and stops the `CTimeAccess` object (id 0x70000003, a `CContainer` plus
   `CThreadOwner`) and its thread supervision (+0x118); the started flag is +0x210. `CThreadSupervision`
   (`CThreadSupervision.cc`, its own unit with its `TList` copy, class info named "CThreadInfo") is a `CContainer` plus
@@ -389,8 +388,17 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   short *` copy of `msg`); the `debugStd` arm loads `r5` and the format before the string, ours after. `processTIMEDATE`
   (0x805e748) and `processExternalGYRO` (0x805d084) keep the same extra `msg` copies (`r10`, frame slots) as
   `processSTR_ANGLE` and `processBrakeLightESP`. The `CProcessCh5` constructor (0x805c56c) is identical but for its
-  register choices (62 of 146, as in `CProcessCh5_hfs`). `processTEMPERATURE` (0x805e374) and
-  `process3DAcceleration` (0x805dde0) are not written.
+  register choices (62 of 146, as in `CProcessCh5_hfs`).
+- `CProcessCh5::processTEMPERATURE` (0x805e374, draft `src/ndr/park/CProcessCh5_processTemperature.cc`; needs
+  `#define CVALUE_IMPL`, `_ZN6CValueC1Es=0x080485b4` in the unit's asmtree-syms and `char m8c[4]; int mRevErrors;
+  int mTempErrors; char m98[0x10]` for `char m8c[0x1c]`): 250 of 332. The error counter is `mTempErrors`
+  (+0x94, printed when `++n <= 10 || n % 10 == 0`); `ts` is copied only when `msg != 0`; the eight values go to
+  value 0x20307 through `member(0x20307)->value(-1).setElement(&CValue(t[i]), i)` (the temporary's address in
+  the argument list keeps the vptr load ahead of the constructor and spills `this` as the original does). Left:
+  the original also spills the `flags` parameter to the frame (+40) and copies it into the loop's shift register
+  at the loop head, frame 44 where ours is 40. `f` as `int`/`unsigned short`, shifting `flags` itself, `(flags >>
+  i) & 1`, `msg + 2 * i`, `p`/`f` declared first, `t` before `ts`, `while` and comma-increment loops, and the
+  loop and cse flags were tried.
 - `CProcessCh5::processREV` (0x805d7e0, draft `src/ndr/park/CProcessCh5_processRev.cc`; needs `char m8c[4]; int
   mRevErrors; char m94[0x14]` and an added `CValue &assignByte(unsigned v) __asm__("FUN_08046ec4");`): 235 of
   336. Shapes that match: the four wheel values as an `unsigned w[4]` zeroed in the frame, the counter's start
@@ -436,8 +444,30 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `iosWrite` (0x8049f3c) and 0x804a830 are `CNdrSystem::iosWrite(id, type, len, data)` and `iosRead(id, type,
   len, data, out)` (the `CIOS` of the `CIOSSocket` draft): a type switch (0, 1-8, 0xb raw, 0x30 clearValue,
   0x40 setMode, 0x70, 0x2000/0x2001 notifications) with `setValue` (0x8049ef8), a `CValue` list iterator
-  (0x804681c/0x804680a/0x80468b8) and an input hex dump; not written. Nor are `CProcessCh5::processTEMPERATURE`
-  and `CProcessGPS_hfs` 0x8059948.
+  (0x804681c/0x804680a/0x80468b8) and an input hex dump; not written. `iosRead` starts with `getTimeMs`, returns
+  0 when `len` or `out` is null (`movt`/`or`/`tst`, no `extu.b`), then `lock(id())` on itself,
+  `rootObject()->member(id)`, `value(-1) = ` the error value 0x809ac94 and a `debugErr` of id, type and len,
+  and the hex dump when `len != 0`.
+- `CProcessGPS_hfs::value` (0x8059948, draft `src/ndr/park/CProcessGPS_hfs_value.cc`): the twin of
+  `CProcessCh5_hfs::value`. `id()` or -1 tail-calls `CContainer::value`; otherwise `CContainer::value(-1)`,
+  `getTimeMs()` and a `switch` over 0x2100a-0x21023 that copies each record with `setBytes` and logs
+  `CGpsLog::write(7, kind, t, 0, 0)`; the version and date strings only when `strlen + 1 <= 20`, the raw record
+  as `mRaw.size + 6` bytes, the default `setType(0)`. Jump table, block layout and pool match; every case block
+  differs in regrename choices (the `setBytes`, `instance` and zero registers, so sched2 hoists the write's zero
+  above the `instance` call in ours). 361 of 794 with `#define CVALUE_IMPL` (`int setBytes`, 387 without);
+  the cases in reverse source order with `default` first 345. Case and `default` orders, a `CValue *`, `return`
+  per case and an `unsigned` time tried.
+- `CSensorReplay` kind 28 decoder (0x8052e1c, draft `src/ndr/park/CSensorReplay_replayNmea.cc`: the
+  `CReplayNmea` record goes into the unit's union, the function needs a `CValue(signed char v)
+  __asm__("FUN_080486b4");` under `CVALUE_IMPL` (the `CValue(bool)` constructor called with an `exts.b` byte) and
+  `_ZN6CValueC1Ea=0x080486b4` in the asmtree-syms): 46 typed reads into a 0x9c-byte record at +0x24c as one `&&`
+  chain (matches), `wheel` on the time, `*(short *)&r` into the header, then about 25 member values: date and
+  time packed into locals before their `member()` calls, latitude and longitude (+0x278/+0x27c, micro-degrees)
+  split into `signed char` degrees, minutes and seconds with `f /= 1000000.0f; d = (signed char)(int)f; f -=
+  (int)f; f *= 60.0f; ...` (the float code matches). 790 of 1292 (724 with the packed values written in the
+  calls): local-alloc gives the `CValue(signed char)` address a register across both blocks in the original
+  (r12) and spills only the seconds, ours spills the address and the minutes. Shared `f`/`d`/`m`/`sec` for both
+  blocks and `int` locals cast at the call tried.
 - There is no `COutNavCore` class: `OutNavCore` is the name the startup function (0x804ba28) gives a `COutBase`
   object, whose handler prints the `COutNavCore` messages. ndr has no fusion, odometry or map-matching classes
   (navcore does that); its computation side is the `CProcessCh5*`/`CProcessGPS*` processors.
