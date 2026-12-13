@@ -5,10 +5,11 @@ USB_LIBS := $(shell pkg-config --libs libusb-1.0) -Wl,-rpath,$(shell pkg-config 
 TLS := $(patsubst $(MBEDTLS)/library/%.c,mbedtls/%.o,$(wildcard $(MBEDTLS)/library/*.c))
 AA := aa.o pb.o gps.o hu_cert.o
 
-all: $(OUT)/aa-host $(OUT)/aa_loop $(OUT)/adbfwd
+all: $(OUT)/aa-host $(OUT)/aa_loop $(OUT)/adbfwd $(OUT)/feed_test
 
-test: $(OUT)/aa_loop
+test: $(OUT)/aa_loop $(OUT)/feed_test
 	$(OUT)/aa_loop
+	$(OUT)/feed_test
 
 mbedtls/%.o: $(MBEDTLS)/library/%.c $(ROOT)/src/aad/tls_config.h
 	@mkdir -p $(@D)
@@ -33,6 +34,9 @@ $(OUT)/adbfwd: adbfwd.o adb-adb.o adb-rsa.o
 	$(CC) -o $@ $^ $(USB_LIBS) -lpthread
 
 $(OUT)/aa_loop: aa_loop.o $(AA) $(TLS)
+	$(CC) -o $@ $^
+
+$(OUT)/feed_test: feed_test.o feed.o
 	$(CC) -o $@ $^
 
 .PHONY: all test

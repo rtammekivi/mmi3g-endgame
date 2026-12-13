@@ -24,8 +24,18 @@ image; push them with `mmi push` and start them with `mmi run`.
 `-t <graph type>` (default `trackplayer`), `-T` (no graph), `-o <output>` (default `mixer:DSPOUT_PCI1_RIPPER`),
 `-O` (no output), `-u <url>`, `-d <dump.264>`, `-s <seconds>`,
 `-l <level>` (lower the SPS `level_idc`, e.g. `30`, if the decoder refuses 3.1), `-v` (switch to Android Auto as soon
-as the session starts), `-g <device>` (GPS records, default `/dev/flexgps`), `-G` (no GPS device). It serves the video on `http://127.0.0.1:37002/aa.264`
-and starts an io-media graph on it at `video_start`.
+as the session starts), `-g <device>` (GPS records, default `/dev/flexgps`), `-G` (no GPS device), `-p <path>` (feed path,
+default `/dev/aad/video.264`), `-z <size>` (reported feed size, default 2^40), `-P <ms>` (filler padding, default 40, 0
+off). It serves the video as a resource manager on the feed path and attaches `file:<path>` to the graph once SPS, PPS
+and an IDR have arrived.
+
+Feed (`feed.c` portable, `feedrm.c` the resource manager, `tools/aa-host/feed_test.c` the host test): every open gets
+its own stream that starts with the retained SPS, PPS and newest IDR, then the live data; a reader more than 1 s behind
+jumps to a new IDR (aad asks the phone for one by re-sending video focus); seeking to 0 restarts at SPS/PPS/IDR. Reads
+at the live edge are answered later (`_RESMGR_NOREPLY`), so the dispatch thread never blocks. io-media's
+`nv_file_read_buf` (`0x8171340`) reads 64 KB at a time and sets EOF for good on any short read, so a read is held until
+64 KB are there or 40 ms passed with data, and the rest is filled with one H.264 filler NAL (type 12). At session end
+pending reads get EOF before the graph is stopped.
 
 Screen: Android Auto is an HMI screen, `AndroidAutoScreen` (system module, screen ID 37, built by
 `SystemScreenFactory`). Its `DisplayControllerWidget` returns display context 6 (`CONTEXT_DVD_VIDEO`, displayable 25
@@ -201,7 +211,17 @@ Paths are relative to the 3G High K0257 images under `firmware/3gh-k0257/`.
   (file offsets `0x93c4a`/`0x93c4c`). 800×480 never reaches the DSP. `h264dec_configure` (`0x80d55a0`) accepts
   Baseline (`profile_idc` 66 or `constraint_set0`) up to `level_idc` 39 (level 1b only with `constraint_set3`),
   rejects Main and up.
-- In K0257 `trackplayer` plays audio only: `nv_track_prepare` (`nvaudio_track_prepare.cc`) always builds a
+- Video in `trackplayer` (on `main`, card 1115): `nv_track_prepare` calls `nv_video_prepare`
+  (`src/io-media-nvidia/nv_file_video.cc`) for `.264` (type 38) and `.mp4` (type 27; an `.mp4` with audio or without
+  video falls back to the audio player). `CFileVideo` is the missing `INvmFileVideo`, set as `graph->video`: the stock
+  demux slot (`0x8105880`…, callback slots put video 2, audio 3, started 4, closed 5, error 6), an `NvAvSync` clock
+  (`0x8179f40`) and the video decoder holder (`0x80de7a0`…; `configure` `0x80dea00` creates the decoder by fourcc,
+  `CMedia::push` through `0x80de980`, end of stream `0x80de940`). The decoder's callback is need-data 2 (kicks the
+  demux), error 3, end 4. Late-frame errors (`0x8000001f`) are only counted. `nv_codec_open` now allows 800×576.
+  Log lines `vid ...` go to `/fs/tmpfs/iom_dbg.txt`. `/fs/tmpfs/aa_vrate` (500-4000, per mille) scales the clock rate
+  at the next configure, for live latency tuning. Untested in the car: whether the Ittiam decoder and the DSP's mixer
+  (`width < 720` assert in `NvMixer_Video.c`) take 800 wide, and how raw H.264 without timestamps is paced.
+- Before that, in K0257 `trackplayer` played audio only: `nv_track_prepare` (`nvaudio_track_prepare.cc`) always builds a
   `CNvmFileAudio` (`nv_file_create` `0x80ced40`) and nothing sets `graph->video`, so the video branch of
   `nv_track_open` never runs and the demuxed video is dropped. `GETVIDEOINFO`'s width and height are then uninitialised
   (`0x90029002`); event 12 (video status) never comes. The DVD graphs are the only video path (MPEG-2, URL

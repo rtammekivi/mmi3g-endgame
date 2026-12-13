@@ -112,7 +112,7 @@ int nv_codec_open(nv_codec *self, nv_fmt *f)
     nv_codec_notify(self, 5);
     int r = nv_codec_open_base(self, f);
     if (r >= 0) {
-        if (f->w > 0x2d0 || f->h > 0x240) {
+        if (f->w > 0x320 || f->h > 0x240) {
             nv_trace_print(nv_trace_get(), 1, s_unsupported_res);
             r = 0x8000000a;
         }

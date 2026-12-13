@@ -1,0 +1,511 @@
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -fno-exceptions -fno-rtti */
+extern "C" {
+void *malloc(unsigned n);
+void free(void *p);
+void *memset(void *d, int c, unsigned n);
+int sprintf(char *s, const char *fmt, ...);
+int open(const char *path, int flags, ...);
+int read(int fd, void *buf, unsigned n);
+int close(int fd);
+int atoi(const char *s);
+void iom_dbg_line(const char *line, int len);
+int nv_video_prepare(void *graph, const char *url, int fmt, unsigned long long *dur);
+}
+
+inline void *operator new(unsigned, void *p) { return p; }
+
+struct NvClock {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual long long Time();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual int Stop();
+    virtual int Start(long long t, long long preroll);
+    virtual int SetRate(float rate);
+    virtual int GetRate(float *rate);
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual int Attach(void *cb);
+    virtual int Detach(void *cb);
+};
+
+struct NvOwner {
+    virtual void d1();
+    virtual void d0();
+    virtual void OnPtm(long long t);
+    virtual void OnError(int err);
+    virtual void Stop();
+    virtual void OnEnd();
+    virtual void Nop();
+};
+
+struct NvDemux {
+    int cb;
+    int type;
+    void *dev;
+};
+
+struct NvHolder {
+    void *cb;
+    void *clock;
+    int c;
+    int type;
+    void *obj;
+    int mode[2];
+};
+
+struct NvVReq {
+    char pad0[0x428];
+    unsigned char profile;
+    char pad429[0x43c - 0x429];
+    signed char level;
+    char pad43d[3];
+    int fourcc;
+    int x444;
+    int width;
+    int height;
+    float aspect;
+    float rate;
+    char pad458[0x468 - 0x458];
+};
+
+struct NvInfo {
+    long long duration;
+    int seekable;
+    int x12;
+};
+
+struct NvGraph {
+    char pad0[24];
+    void *video;
+    char pad28[64 - 28];
+    unsigned long long duration;
+    int width;
+    int height;
+    float aspect;
+};
+
+int nv_avsync_create(NvClock **c) __asm__("FUN_08179f40");
+void nv_demux_init(NvDemux *d) __asm__("FUN_08105880");
+void nv_demux_free(NvDemux *d) __asm__("FUN_081058e0");
+int nv_demux_attach(NvDemux *d, void *cb) __asm__("FUN_08105920");
+int nv_demux_detach(NvDemux *d) __asm__("FUN_08105940");
+int nv_demux_open(NvDemux *d, const char *url, int type) __asm__("FUN_08105980");
+int nv_demux_info(NvDemux *d, NvInfo *i) __asm__("FUN_081059e0");
+int nv_demux_start(NvDemux *d) __asm__("FUN_08105a20");
+int nv_demux_stop(NvDemux *d) __asm__("FUN_08105aa0");
+int nv_demux_kick(NvDemux *d) __asm__("FUN_08105b20");
+int nv_demux_vinfo(NvDemux *d, NvVReq *r) __asm__("FUN_08105be0");
+int nv_demux_ainfo(NvDemux *d, void *conf) __asm__("FUN_08105c20");
+void nv_vreq_init(NvVReq *r) __asm__("FUN_080de5a0");
+void nv_holder_init(NvHolder *h) __asm__("FUN_080de7a0");
+void nv_holder_free(NvHolder *h) __asm__("FUN_080de800");
+int nv_holder_set(NvHolder *h, void *cb, void *clock) __asm__("FUN_080de840");
+int nv_holder_close(NvHolder *h) __asm__("FUN_080de880");
+int nv_holder_eos(NvHolder *h) __asm__("FUN_080de940");
+int nv_holder_push(NvHolder *h, void *buf) __asm__("FUN_080de980");
+int nv_holder_configure(NvHolder *h, NvVReq *r) __asm__("FUN_080dea00");
+
+struct CFileVideo;
+
+struct VidDemuxCb {
+    virtual void d1();
+    virtual void d0();
+    virtual int Put(void *buf);
+    virtual int PutDirect(void *buf);
+    virtual int Started();
+    virtual int Closed();
+    virtual int Error(int err);
+    CFileVideo *v;
+};
+
+struct VidMediaCb {
+    virtual void d1();
+    virtual void d0();
+    virtual int Need();
+    virtual int Error(int err);
+    virtual int Eos();
+    virtual int Extra();
+    CFileVideo *v;
+};
+
+struct VidClockCb {
+    virtual void d1();
+    virtual void d0();
+    virtual int c0();
+    virtual int OnPtm(long long t);
+    CFileVideo *v;
+};
+
+struct CFileVideo {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void d1();
+    virtual void d0();
+    virtual int Open(NvOwner *owner);
+    virtual int Close();
+    virtual int s6();
+    virtual int s7();
+    virtual int s8();
+    virtual int s9();
+    virtual int PlayStart();
+    virtual int PlayStop();
+    virtual int s12();
+    virtual int s13();
+    virtual int SetSpeed(float speed);
+    virtual int SetPosition(long long t);
+
+    int Configure(const char *url, int fmt, NvVReq *r);
+    void Log(const char *fmt, int a = 0, int b = 0, int c = 0, int d = 0, int e = 0, int f = 0);
+
+    int refs;
+    int running;
+    int opened;
+    float speed;
+    float scale;
+    unsigned puts;
+    unsigned full;
+    unsigned late;
+    NvOwner *owner;
+    NvClock *clock;
+    NvDemux demux;
+    NvHolder holder;
+    VidDemuxCb dcb;
+    VidMediaCb mcb;
+    VidClockCb ccb;
+};
+
+void CFileVideo::Log(const char *fmt, int a, int b, int c, int d, int e, int f)
+{
+    char buf[160];
+    iom_dbg_line(buf, sprintf(buf, fmt, a, b, c, d, e, f));
+}
+
+int CFileVideo::AddRef()
+{
+    return ++refs;
+}
+
+int CFileVideo::Release()
+{
+    int n = --refs;
+    if (n == 0) {
+        nv_holder_free(&holder);
+        nv_demux_free(&demux);
+        if (clock)
+            clock->Release();
+        free(this);
+    }
+    return n;
+}
+
+void CFileVideo::d1()
+{
+}
+
+void CFileVideo::d0()
+{
+}
+
+int CFileVideo::Open(NvOwner *o)
+{
+    int r = clock->Attach(&ccb);
+    if (r < 0)
+        return r;
+    r = nv_demux_attach(&demux, &dcb);
+    if (r < 0) {
+        clock->Detach(&ccb);
+        return r;
+    }
+    nv_holder_set(&holder, &mcb, clock);
+    owner = o;
+    opened = 1;
+    running = 0;
+    return 0;
+}
+
+int CFileVideo::Close()
+{
+    if (!opened)
+        return 0;
+    PlayStop();
+    nv_demux_detach(&demux);
+    nv_holder_close(&holder);
+    clock->Detach(&ccb);
+    opened = 0;
+    owner = 0;
+    Log("vid close puts %u full %u late %u\n", puts, full, late);
+    return 0;
+}
+
+int CFileVideo::s6()
+{
+    return 0x8000000c;
+}
+
+int CFileVideo::s7()
+{
+    return 0x8000000c;
+}
+
+int CFileVideo::s8()
+{
+    return 0x8000000c;
+}
+
+int CFileVideo::s9()
+{
+    return 0x8000000c;
+}
+
+int CFileVideo::s12()
+{
+    return 0x8000000c;
+}
+
+int CFileVideo::s13()
+{
+    return 0x8000000c;
+}
+
+int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
+{
+    int ret = nv_demux_open(&demux, url, fmt);
+    if (ret < 0) {
+        Log("vid demux open %d failed %x\n", fmt, ret);
+        return ret;
+    }
+    nv_vreq_init(r);
+    ret = nv_demux_vinfo(&demux, r);
+    if (ret != 0) {
+        Log("vid no video track (%d, %x)\n", fmt, ret);
+        return ret < 0 ? ret : 0x80000018;
+    }
+    if (fmt != 38) {
+        char conf[256];
+        memset(conf, 0, sizeof(conf));
+        if (nv_demux_ainfo(&demux, conf) == 0) {
+            Log("vid has audio, leave it to the audio player\n");
+            return 1;
+        }
+    }
+    Log("vid %.4s %dx%d profile %d level %d rate %d\n", (int)&r->fourcc, r->width, r->height, r->profile, r->level,
+        (int)(r->rate * 100));
+    ret = nv_holder_configure(&holder, r);
+    if (ret < 0) {
+        Log("vid decoder configure failed %x\n", ret);
+        return ret;
+    }
+    int fd = open("/fs/tmpfs/aa_vrate", 0);
+    if (fd >= 0) {
+        char b[16];
+        int n = read(fd, b, sizeof(b) - 1);
+        close(fd);
+        if (n > 0) {
+            b[n] = 0;
+            n = atoi(b);
+            if (n >= 500 && n <= 4000)
+                scale = n / 1000.0f;
+        }
+    }
+    speed = 0.0f;
+    clock->SetRate(0.0f);
+    Log("vid configured, clock scale %d/1000\n", (int)(scale * 1000));
+    return 0;
+}
+
+int CFileVideo::PlayStart()
+{
+    PlayStop();
+    clock->Start(0, 9000);
+    int r = nv_demux_start(&demux);
+    if (r < 0) {
+        Log("vid demux start failed %x\n", r);
+        return r;
+    }
+    running = 1;
+    Log("vid play\n");
+    return 0;
+}
+
+int CFileVideo::PlayStop()
+{
+    if (!running)
+        return 0;
+    clock->Stop();
+    nv_demux_stop(&demux);
+    running = 0;
+    return 0;
+}
+
+int CFileVideo::SetSpeed(float s)
+{
+    if (s != 0.0f && s != 1.0f)
+        return 1;
+    speed = s;
+    clock->SetRate(s * scale);
+    return 0;
+}
+
+int CFileVideo::SetPosition(long long t)
+{
+    return t == 0 ? 0 : 1;
+}
+
+void VidDemuxCb::d1()
+{
+}
+
+void VidDemuxCb::d0()
+{
+}
+
+int VidDemuxCb::Put(void *buf)
+{
+    int r = nv_holder_push(&v->holder, buf);
+    if (r == (int)0x80000012)
+        v->full++;
+    else if (v->puts++ == 0)
+        v->Log("vid first data %x\n", r);
+    return r;
+}
+
+int VidDemuxCb::PutDirect(void *buf)
+{
+    return 0;
+}
+
+int VidDemuxCb::Started()
+{
+    return 0;
+}
+
+int VidDemuxCb::Closed()
+{
+    v->Log("vid end of input after %u\n", v->puts);
+    nv_holder_eos(&v->holder);
+    return 0;
+}
+
+int VidDemuxCb::Error(int err)
+{
+    v->Log("vid demux error %x\n", err);
+    if (v->owner)
+        v->owner->OnError(err);
+    return 0;
+}
+
+void VidMediaCb::d1()
+{
+}
+
+void VidMediaCb::d0()
+{
+}
+
+int VidMediaCb::Need()
+{
+    return nv_demux_kick(&v->demux);
+}
+
+int VidMediaCb::Error(int err)
+{
+    if (err == (int)0x8000001f) {
+        if (v->late++ % 100 == 0)
+            v->Log("vid late %u\n", v->late);
+        return 0;
+    }
+    v->Log("vid decoder error %x\n", err);
+    if (v->owner)
+        v->owner->OnError(err);
+    return 0;
+}
+
+int VidMediaCb::Eos()
+{
+    v->Log("vid decoder end\n");
+    if (v->owner)
+        v->owner->OnEnd();
+    return 0;
+}
+
+int VidMediaCb::Extra()
+{
+    return 0;
+}
+
+void VidClockCb::d1()
+{
+}
+
+void VidClockCb::d0()
+{
+}
+
+int VidClockCb::c0()
+{
+    return 0;
+}
+
+int VidClockCb::OnPtm(long long t)
+{
+    if (v->owner)
+        v->owner->OnPtm(t);
+    return 0;
+}
+
+int nv_video_prepare(void *g, const char *url, int fmt, unsigned long long *dur)
+{
+    NvGraph *graph = (NvGraph *)g;
+    CFileVideo *v = (CFileVideo *)malloc(sizeof(CFileVideo));
+    if (!v)
+        return 0x80000010;
+    memset(v, 0, sizeof(*v));
+    new (v) CFileVideo;
+    new (&v->dcb) VidDemuxCb;
+    new (&v->mcb) VidMediaCb;
+    new (&v->ccb) VidClockCb;
+    v->dcb.v = v;
+    v->mcb.v = v;
+    v->ccb.v = v;
+    v->refs = 1;
+    v->scale = 1.0f;
+    nv_demux_init(&v->demux);
+    nv_holder_init(&v->holder);
+    int r = nv_avsync_create(&v->clock);
+    if (r >= 0)
+        r = v->Open((NvOwner *)((char *)graph + 4));
+    if (r < 0) {
+        v->Log("vid open failed %x\n", r);
+        v->Release();
+        return r;
+    }
+    NvVReq *req = (NvVReq *)malloc(sizeof(NvVReq));
+    r = req ? v->Configure(url, fmt, req) : 0x80000010;
+    if (r != 0) {
+        free(req);
+        v->Close();
+        v->Release();
+        return r;
+    }
+    NvInfo info;
+    if (nv_demux_info(&v->demux, &info) < 0 || !info.seekable)
+        info.duration = 0;
+    graph->duration = info.duration;
+    graph->width = req->width;
+    graph->height = req->height;
+    graph->aspect = req->aspect > 0.0f ? req->aspect : (float)req->width / req->height;
+    graph->video = v;
+    *dur = info.duration;
+    free(req);
+    return 0;
+}
