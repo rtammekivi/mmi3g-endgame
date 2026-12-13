@@ -1,4 +1,4 @@
-/* asmtree-syms: _ZTV13CSensorReplay=0x0808d200 _ZN13CSensorReplayC1EiPKcS1_=0x080521c0 _ZN13CSensorReplayD1Ev=0x08052244 _ZN13CSensorReplayD0Ev=0x08052278 _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerD2Ev=0x0804621c _ZN9CGpsStateC1Ev=0x0807d570 _ZN13CReplayOutputC1Ev=0x08063efc _ZN13CReplayOutputD1Ev=0x08063f38 _ZN6CValueC1EPKc=0x08048254 _ZN6CValueC1Et=0x08048534 _ZN6CValueC1Es=0x080485b4 _ZN6CValueC1El=0x080483b4 _ZN6CValueC1Ei=0x080484b4 _ZN6CValueC1Ej=0x08048434 _ZN6CValueC1Eh=0x08048634 _ZN6CValueC1Eb=0x080486b4 _ZN6CValueC1Ef=0x08048334 _ZN6CValueD1Ev=0x08046a20 */
+/* asmtree-syms: _ZTV13CSensorReplay=0x0808d200 _ZN13CSensorReplayC1EiPKcS1_=0x080521c0 _ZN13CSensorReplayD1Ev=0x08052244 _ZN13CSensorReplayD0Ev=0x08052278 _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerD2Ev=0x0804621c _ZN9CGpsStateC1Ev=0x0807d570 _ZN13CReplayOutputC1Ev=0x08063efc _ZN13CReplayOutputD1Ev=0x08063f38 _ZN6CValueC1EPKc=0x08048254 _ZN6CValueC1Et=0x08048534 _ZN6CValueC1Es=0x080485b4 _ZN6CValueC1El=0x080483b4 _ZN6CValueC1Ei=0x080484b4 _ZN6CValueC1Ej=0x08048434 _ZN6CValueC1Eh=0x08048634 _ZN6CValueC1Eb=0x080486b4 _ZN6CValueC1Ef=0x08048334 _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1EjPKvi=0x08048894 */
 #define CVALUE_IMPL
 #include <string.h>
 #include <arpa/inet.h>
@@ -19,6 +19,16 @@ public:
     ~CReplayOutput();
     unsigned short wheel(unsigned short v, int n) __asm__("FUN_08063f6c");
     char mData[0x54];
+};
+
+struct CReplayUbx {
+    short time;
+    unsigned char cls;
+    unsigned char id;
+    short len;
+    unsigned char ckA;
+    unsigned char ckB;
+    char payload[0x1a8];
 };
 
 struct CReplayRecord {
@@ -54,6 +64,16 @@ public:
     int readS16(short *v) __asm__("FUN_0805249c");
     int readU32(unsigned *v) __asm__("FUN_08052b6c");
     int readS32(int *v) __asm__("FUN_08052db4");
+    int readU8(unsigned char *v)
+    {
+        int r = 0;
+        if (mPos != -1 && (unsigned)mPos < mLen) {
+            *v = mBuf[mPos];
+            mPos++;
+            r = 1;
+        }
+        return r;
+    }
 
     char mBuf[0x1b0];
     int m23c;
@@ -63,6 +83,7 @@ public:
     union {
         char mText[0x1b0];
         CReplayRecord mRec;
+        CReplayUbx mUbx;
     };
     CReplayOutput mOut;
     CGpsData mGps;
@@ -285,6 +306,52 @@ int CSensorReplay::replayGyro()
         member(0x200e2)->update(CValue((unsigned short)mRec.s0), -1);
         member(0x200df)->update(CValue(*(int *)&mRec.s4), -1);
         member(0x200e1)->update(CValue((unsigned short)mRec.s8), -1);
+        notifyMembers();
+    } else
+        mKind = 0;
+    return r;
+}
+
+int CSensorReplay::replayCh5()
+{
+    int r = 0;
+    int ok = 0;
+    switch (mKind) {
+    case 4: {
+        int n;
+        if (readS16(&mRec.s0) != 0 && readS32(&n) != 0 && read(mText + 2, n) != 0)
+            r = 1;
+        if (r == 1) {
+            unsigned short len = mOut.wheel(mRec.s0, 0);
+            mRec.s0 = len;
+            ok = mState.nmea(mText + 2, &mGps, len);
+        }
+        break;
+    }
+    case 21: {
+        int u = 0;
+        if (readS16(&mUbx.time) != 0 && readU8(&mUbx.cls) != 0 && readU8(&mUbx.id) != 0 &&
+            readS16(&mUbx.len) != 0 && readU8(&mUbx.ckA) != 0 && readU8(&mUbx.ckB) != 0 &&
+            read(mUbx.payload, (unsigned short)mUbx.len) != 0)
+            u = 1;
+        r = u;
+        if (r == 1) {
+            mUbx.time = mOut.wheel(mUbx.time, 0);
+            ok = mState.ubx(&mUbx, &mGps, 1);
+        }
+        break;
+    }
+    }
+    if (r == 1) {
+        if (replayStarted == 0) {
+            CContainer *root = rootObject();
+            root->member(0x7c000102)->update(CValue(1L), -1);
+            root->member(0x7c000101)->update(CValue(1L), -1);
+            replayStarted = r;
+        }
+        member(0x2066a)->update(CValue(0x1b4, &mKind, 0), -1);
+        if (ok != 0)
+            rootObject()->member(0x7c000103)->reconstruct(CValue(0x1b0, &mGps, 0));
         notifyMembers();
     } else
         mKind = 0;
