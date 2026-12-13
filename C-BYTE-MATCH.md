@@ -233,6 +233,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Masked pool words in `ndrcheck --dis`**: lines with a relocation are starred even when they match, so a small
   count can hide among them; print the differing offsets (compare `want` and the halfwords the way `compare` does)
   instead of reading the listing.
+- **A `switch` decision tree with an extra pivot that leads nowhere** (`mov #114,r6; cmp/gt r6,r9` and a range
+  test whose arms reach the end of the switch through their own `bra`): the source has empty cases (`case 0x71:
+  case 0x72: break;`). GCC 3.4 drops cases whose label is the default's, so `default` needs a statement of its
+  own (even a redundant `ret = len;`) for them to stay in the tree (ndr `CNdrSystem::iosWrite`).
 
 ## 4. Read C idioms directly from SH-4 patterns
 

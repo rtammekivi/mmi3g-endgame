@@ -110,7 +110,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   singleton; `main` calls its `instance` and `stop`), the command-line parser singleton `CCmdLine` (`parse`
   0x804b078 is parked) and `CStartup`, a `CIOSObject` with a member list (+108),
   a timer handle (+0x88) and period (+0x8c), whose `run` steps its value through stage 1 to 3 and returns 1
-  when a stage fails. `iosWrite` (0x8049f3c) and `iosRead` (0x804a830) are not written.
+  when a stage fails. `iosWrite` (0x8049f3c) and `iosRead` (0x804a830) are parked.
 - `CStorageQueue` (`CStorage.cc`, `CContainer` plus `CThreadOwner` at +140): the `CThread`, a queue
   `TList<CIOSObject *>` (+212), a `CSemaphore` (+240), a stop flag and a `CMutex` (+256); its thread hands each
   queued object to the listeners. `CStorage` (same unit, a `CContainer`) keeps values in files: ten path parts
@@ -437,13 +437,35 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   more copies of the argument pointer (0x88 in the `-e=` chain, 0x8c in the chain from `-SensorReplay` on),
   frame 144 where ours is 136, and the string copies schedule differently. `argv++`, `argv[i]` and the two
   chains as inline helpers (frame 144, but `this` spilled instead) tried.
-- `iosWrite` (0x8049f3c) and 0x804a830 are `CNdrSystem::iosWrite(id, type, len, data)` and `iosRead(id, type,
-  len, data, out)` (the `CIOS` of the `CIOSSocket` draft): a type switch (0, 1-8, 0xb raw, 0x30 clearValue,
-  0x40 setMode, 0x70, 0x2000/0x2001 notifications) with `setValue` (0x8049ef8), a `CValue` list iterator
-  (0x804681c/0x804680a/0x80468b8) and an input hex dump; not written. `iosRead` starts with `getTimeMs`, returns
-  0 when `len` or `out` is null (`movt`/`or`/`tst`, no `extu.b`), then `lock(id())` on itself,
-  `rootObject()->member(id)`, `value(-1) = ` the error value 0x809ac94 and a `debugErr` of id, type and len,
-  and the hex dump when `len != 0`.
+- `CNdrSystem::iosRead` (0x804a830, draft `src/ndr/park/CStartup_iosRead.cc`): `iosRead(id, type, len, data,
+  void **out)` returns the reply length. `getTimeMs`, `return 0` on a null `data` or `out` (as `(data == 0 ||
+  out == 0) != 0`: `movt`/`or`/`tst`, no `extu.b`), `lock(id())`, `obj = rootObject()->member(id)`, `v =
+  value(-1) = ` the error value 0x809ac94, a `debugErr` and the input hex dump (`traceLevel() == 3`, a
+  `char[256]` line initialised from the literal, a `char hb[4]`, `sprintf("%02X ")` and `strcat` over at most 24
+  bytes as two `for` loops, `len > 24` and not). An error object gets the error value; otherwise a `switch`
+  (0/0xb, 1-8 through the matching getter and assign, 0x40 `mode()`, 0x1000-0x1002 `name`/`v52`/`v68`, 0x4002
+  `GET_AT_INDEX` through a `CValueIter`), then `*out = v.header(); ret = v.totalSize();`, the output dump when
+  `ret != 0`, `unlock()` and `checkTimeDbg(start, 1, "Ndr::CIOSubsystem read")`. Needs `iosRead` and a
+  `CValueIter` declaration in `CStartup.cc`, `_ZN6CValueC1Ev=0x08048910 _ZN10CValueIterC1ERK6CValue=0x08046884`
+  and the externs `invalidValue` (0x809ac94), `errorObjectClass` (0x809ac8c) and `checkTimeDbg`. 844 of 856: the
+  original keeps `id`, `type`, `len`, `obj` and `v` in r13/r9/r12/r10/r11 and spills the dump's pointer and `&hb`,
+  ours gives the dump loop's pseudos registers and spills `id` and `v`. One loop with `i < len && i < 24`,
+  `while (i++ < n)` and `goto` loops, `p[i]`, declaration orders and a `*out`/`ret` tail per case tried.
+- `CNdrSystem::iosWrite` (0x8049f3c, draft `src/ndr/park/CStartup_iosWrite.cc`; needs `#define CVALUE_IMPL`, the
+  `iosWrite` declaration, `CValueIter`, the scalar `CValue` constructors and `CValue(int, const void *, int)` in
+  the asmtree-syms, `errorObjectClass`, `startupReady` (0x808cd74) and `checkTimeDbg`, and goes after `CStartup`'s
+  class): `debugErr` of id, type, len and data, `getTimeMs`, `return 0` on null `data`, the input hex dump,
+  `lock(id())`, `obj = rootObject()->member(id)`. An error object prints the warning, hands 0x2000/0x2001 to the
+  `CStartup` object 0x201ed (slots 31/32 with `member(0x7c000005)`, while its value is below `startupReady`) and
+  sets `type = -1`; then `ret = len` and a `switch`: 0 `setRaw` on `value(-1)`, 1-8 `memcpy` into
+  function-scope `bool`, `unsigned char`, `short`, `unsigned short`, `long`, `int`, `unsigned`, `float` (frame
+  0x104-0x118 in that order, declared after the dump block) and `setValue(obj, id, CValue(x))`, 0xb the raw
+  value, 0x30 clearValue, 0x40 setMode, 0x70 `CStartup::run`, 0x2000/0x2001 notifications, 0x4000 `add(1, idx)`
+  and 0x4001 `setElement(&val, idx)` with the index from a `CValueIter`. The original's decision tree (pivot 0xb)
+  needs `case 0x71: case 0x72: break;` plus a `default` with its own statement (`ret = len`): GCC drops cases
+  that share the default label. 1086 of 1128: the original copies the `rootObject()` result through r5 before
+  `member(id)` (two halfwords) and keeps the 0x4001 index in r12; ours keeps `this + 0x120` (`&key`) from the
+  `key = -1` store in a register and spills the index. Block-scope keys and store orders tried.
 - `CProcessGPS_hfs::value` (0x8059948, draft `src/ndr/park/CProcessGPS_hfs_value.cc`): the twin of
   `CProcessCh5_hfs::value`. `id()` or -1 tail-calls `CContainer::value`; otherwise `CContainer::value(-1)`,
   `getTimeMs()` and a `switch` over 0x2100a-0x21023 that copies each record with `setBytes` and logs
