@@ -104,7 +104,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `openAttr` takes an attribute from `CAttribPool` (singleton 0x80a3fac, 30 entries of 0x98: an `iofunc_attr_t`
   whose `inode` is the node id and marks the entry used, the node info at +112, the node at +124). `CIDNode`
   (40 bytes) links through +20 into the `CIDNodeList` singleton (0x80a3f98) and holds its object (+24) and the
-  root container (+28).
+  root container (+28). `CDirNode` (28 bytes) is a directory: entry count (+20, its `nbytes`) and a `CDirEntry`
+  list (+24; previous, next, node).
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
@@ -222,6 +223,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   pointer and count after the guard tests and walks `+48` with a second pointer. `CAttribPool::notify`
   (0x8085df8): 66 of 74; the original reloads the 0x98 stride in the loop and keeps the result in r12, ours
   hoists the stride and spills the result. Early-return, nested and pointer forms tried.
+- `CDirNode::at` (0x80863a0): 15 of 52 with a forward `for (j = 0; j < i; j++)`; the original's `doloop` count
+  starts with `add #0` (a start value held apart from the `cmp/ge` zero) and its guards return a zero set at
+  entry. A hoisted `j`, a result variable and the countdown form tried.
 - `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.

@@ -1,4 +1,4 @@
-/* asmtree-syms: _ZTV11CIDNodeList=0x08096fc8 _ZN11CIDNodeListD1Ev=0x080859e0 _ZN11CIDNodeListD0Ev=0x080859fc _ZN7CIDNodeC1EiPS_RK8NodeInfoi=0x080864ec _ZTV7CIDNode=0x08097190 _ZN7CIDNodeD1Ev=0x08086530 _ZN7CIDNodeD0Ev=0x08086550 _ZTV5CNode=0x0809743c _ZN5CNodeC2EiRK8NodeInfo=0x08086c90 _ZN5CNodeD2Ev=0x08086cb4 _ZN5CNodeD1Ev=0x08086ccc _ZN5CNodeD0Ev=0x08086ce4 _ZTV11CAttribPool=0x08097034 _ZN11CAttribPoolC1Ei=0x08085bf4 _ZN11CAttribPoolD1Ev=0x08085c54 _ZN11CAttribPoolD0Ev=0x08085c98 */
+/* asmtree-syms: _ZTV11CIDNodeList=0x08096fc8 _ZN11CIDNodeListD1Ev=0x080859e0 _ZN11CIDNodeListD0Ev=0x080859fc _ZN7CIDNodeC1EiPS_RK8NodeInfoi=0x080864ec _ZTV7CIDNode=0x08097190 _ZN7CIDNodeD1Ev=0x08086530 _ZN7CIDNodeD0Ev=0x08086550 _ZTV5CNode=0x0809743c _ZN5CNodeC2EiRK8NodeInfo=0x08086c90 _ZN5CNodeD2Ev=0x08086cb4 _ZN5CNodeD1Ev=0x08086ccc _ZN5CNodeD0Ev=0x08086ce4 _ZTV8CDirNode=0x08097104 _ZN8CDirNodeC1Ei=0x08085f90 _ZN8CDirNodeD1Ev=0x08085fc0 _ZN8CDirNodeD0Ev=0x0808600c _ZTV11CAttribPool=0x08097034 _ZN11CAttribPoolC1Ei=0x08085bf4 _ZN11CAttribPoolD1Ev=0x08085c54 _ZN11CAttribPoolD0Ev=0x08085c98 */
 #include <stdlib.h>
 #include <string.h>
 #include <sys/iofunc.h>
@@ -27,6 +27,36 @@ public:
 
     int mId;
     NodeInfo mInfo;
+};
+
+class CDirEntry {
+public:
+    virtual ~CDirEntry();
+    CDirEntry *prev() __asm__("FUN_08087246");
+    CDirEntry *next() __asm__("FUN_08087236");
+    CNode *node() __asm__("FUN_08087256");
+    void *dirent() __asm__("FUN_0808721c");
+
+    CDirEntry *mPrev;
+    CDirEntry *mNext;
+    CNode *mNode;
+};
+
+class CDirNode : public CNode {
+public:
+    CDirNode(int id);
+    virtual ~CDirNode();
+    virtual HfsAttr *openAttr(int noFlags) __asm__("FUN_08086408");
+    virtual int v3() __asm__("FUN_08086338");
+    virtual int v4() __asm__("FUN_08086348");
+    virtual CNode *v5() __asm__("FUN_08086358");
+    virtual void dump(const char *indent) __asm__("FUN_08086434");
+    virtual HfsAttr *add(const char *name, int noFlags) __asm__("FUN_08086368");
+    CDirNode *lookup(const char *name) __asm__("FUN_080862b8");
+    CNode *at(int i) __asm__("FUN_080863a0");
+
+    int mCount;
+    CDirEntry *mEntries;
 };
 
 class CIDNode : public CNode {
@@ -237,4 +267,75 @@ CNode *CIDNode::v5()
 HfsAttr *CIDNode::open(int write)
 {
     return openAttr(write);
+}
+
+extern NodeInfo dirNodeInfo __asm__("d_0809712c");
+
+CDirNode::CDirNode(int id)
+    : CNode(id, dirNodeInfo), mCount(0), mEntries(0)
+{
+}
+
+CDirNode::~CDirNode()
+{
+    if (mEntries != 0) {
+        delete mEntries;
+        mEntries = 0;
+        mCount = 0;
+    }
+}
+
+HfsAttr *CDirNode::openAttr(int noFlags)
+{
+    HfsAttr *a = CNode::openAttr(noFlags);
+    if (a != 0)
+        a->attr.nbytes = mCount;
+    return a;
+}
+
+int CDirNode::v3()
+{
+    return 1;
+}
+
+int CDirNode::v4()
+{
+    return (int)this;
+}
+
+CNode *CDirNode::v5()
+{
+    return 0;
+}
+
+HfsAttr *CDirNode::add(const char *name, int noFlags)
+{
+    if (name == 0)
+        return 0;
+    CDirNode *d = lookup(name);
+    if (d == 0)
+        return 0;
+    return d->openAttr(noFlags);
+}
+
+CDirEntry *CDirEntry::prev()
+{
+    return mPrev;
+}
+
+CDirEntry *CDirEntry::next()
+{
+    return mNext;
+}
+
+CNode *CDirEntry::node()
+{
+    return mNode;
+}
+
+void *CDirEntry::dirent()
+{
+    if (mNode == 0)
+        return 0;
+    return (char *)mNode + 20;
 }
