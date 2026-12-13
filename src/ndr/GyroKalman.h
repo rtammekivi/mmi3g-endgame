@@ -6,6 +6,7 @@
 
 class CWScaleCalib {
 public:
+    CWScaleCalib() : mWScale(0.0f), mVar(0.0f), mVar2(0.0f), mQuality(0), mSigma(0.0f), mSigma2(0.0f) {}
     void Init() __asm__("FUN_08074358");
     int Set(float wscale, float var, unsigned short quality, float var2) __asm__("FUN_08074e5c");
     int Tick() __asm__("FUN_08075f24");
@@ -25,6 +26,7 @@ public:
 };
 
 struct CAccum {
+    CAccum() : mHi(0.0f), mLo(0.0f), mCount(0) {}
     CAccum Add(const float *d) __asm__("FUN_08074158");
     float Get()
     {
@@ -43,6 +45,7 @@ struct CAccum {
 };
 
 struct TickRec {
+    TickRec() { tick = 0; a = 0; b = 0; }
     unsigned short tick;
     short a;
     short b;
@@ -163,7 +166,9 @@ public:
     float m2c0;
     float m2c4;
     unsigned short mTick;
-    TickRec mLast;
+    unsigned short mLastTick;
+    short mLastA;
+    short mLastB;
     TickRec mHist[25];
     unsigned short mHistCount;
     unsigned short mHistIdx;
@@ -204,8 +209,14 @@ public:
     float m400;
     float m404;
     float m408;
-    float mSigma[4];
-    float mVar[4];
+    float mSigma0;
+    float mSigma1;
+    float mSigma2;
+    float mSigma3;
+    float mVar0;
+    float mVar1;
+    float mVar2;
+    float mVar3;
     int m42c;
     int m430;
     int m434;

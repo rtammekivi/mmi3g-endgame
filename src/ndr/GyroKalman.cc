@@ -1,10 +1,65 @@
-/* asmtree-syms: _ZN7CKalmanILi6EE12PredictStateEv=0x080770e8 _ZN7CKalmanILi6EE6AddRowEii=0x0807710c _ZN7CKalmanILi6EE10PredictCovEv=0x080771c0 _ZN7CKalmanILi6EE6AddColEii=0x080771fc _ZN7CKalmanILi6EE8AddNoiseEi=0x08077684 _ZN7CKalmanILi6EE7PredictEi=0x080776c4 _ZN7CKalmanILi6EE7MeasureEiff=0x08075f60 */
+/* asmtree-syms: _ZTV10GyroKalman=0x08094a98 _ZN10GyroKalmanC1Ev=0x080744e0 _ZN7CKalmanILi6EEC2Ev=0x08074408 _ZN17CISGyroBiasKalmanC1Ev=0x08073458 _ZN7CKalmanILi6EE12PredictStateEv=0x080770e8 _ZN7CKalmanILi6EE6AddRowEii=0x0807710c _ZN7CKalmanILi6EE10PredictCovEv=0x080771c0 _ZN7CKalmanILi6EE6AddColEii=0x080771fc _ZN7CKalmanILi6EE8AddNoiseEi=0x08077684 _ZN7CKalmanILi6EE7PredictEi=0x080776c4 _ZN7CKalmanILi6EE7MeasureEiff=0x08075f60 */
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
 #include <math.h>
 #include <stdlib.h>
 #include "CIFFDataBlock.h"
 #include "GyroKalman.h"
 #include "SenTrace.h"
+
+GyroKalman::GyroKalman()
+    : mGpsMode(0), m294(0), m298(0), m29c(0.0f), m2a0(0), mPolarityOk(0), mStanding(0), mStandTime(0), m2ae(0),
+      m2b0(0), m2b2(0), m2b4(0.0f), m2b8(0.0f), m2bc(0.0f), m2c0(0.0f), m2c4(0.0f), mTick(0), mLastTick(0), mLastA(0), mLastB(0), mHistCount(0),
+      mHistIdx(0), mHist36a(0), m36c(0), m370(0.0f), m374(0), mBiasReset(1), m37c(0), m380(0), m384(0), m388(0),
+      mTurnAcc(0.0f), mDistAcc(0.0f), m394(0), m398(0.0f), m39c(0.0f), mBias(0.0f), mWScale(0.0f), m3a8(0.0f),
+      m3ac(0.0f), m3b0(0.0f), mHeading(0.0f), mScale(0.0f), mCos(0.0f), mSin(0.0f), m3c4(0.0f), m3c8(0.0f),
+      m3cc(1.0f), mLonScale(0.0f), mLonScaleInv(0.0f), mGpsLon(0), mGpsLat(0), mHeadingDeg(0), m3fc(0),
+      m400(0.0f), m404(0.0f), m408(0.0f), mSigma0(0.0f), mSigma1(0.0f), mSigma2(0.0f), mSigma3(0.0f), mVar0(0.0f), mVar1(0.0f), mVar2(0.0f), mVar3(0.0f), m42c(0), m430(0), m434(0), mScaleSum(0.0f), m43c(0), m440(0),
+      mGain(1.0f), m448(1.0f), m44c(0), mU(), mPredict(0), m46c(0), mWheelOk(1), mScaleSum2(0.0f),
+      mScaleCount(0), m47c(0), m47e(0), m480(0.0f), m484(0), m488(0), m48c(0.0f), m490(0.0f), m494(0), m498(0),
+      mQBias(0.0f), m6b8(0x7fff), m6bc(0), m6c0(0), m6c4(0), mLastWheel(), mDistRest(0), mTurnSteps(0),
+      mWheelCount(0), mWheelMoves(0), m6e0(0), mReset(0), mBiasUsed(0), m704(0)
+{
+}
+
+void GyroKalman::ResetHistory()
+{
+    if (mHistCount != 0) {
+        int i = mHistIdx - 1;
+        if (i < 0)
+            i = gHistSize - 1;
+        mLastB = mHist[i].b;
+        mLastTick = mHist[i].tick;
+        mLastA = mHist[i].a;
+        mTick = mLastTick;
+    }
+    memset(mHist, 0, sizeof mHist);
+    mHistCount = 0;
+    mHistIdx = 0;
+    mHist36a = 0;
+}
+
+void GyroKalman::Reinit(int mode)
+{
+    mSigma1 = 50.0f;
+    mSigma2 = 50.0f;
+    mSigma3 = 150.0f;
+    if (gSenCfg.mNoWheel != 0 || gSenCfg.mGpsOnly != 0) {
+        mSigma3 = 50.0f;
+        mSigma1 = 5.0f;
+        mSigma2 = 5.0f;
+    }
+    ResetState(mode);
+    InitAll();
+    mScaleSum = 0.0f;
+    mScaleSum2 = 0.0f;
+    mScaleCount = 0;
+    m488 = 0;
+    mGain = 1.0f;
+    if (mode == 0)
+        mGpsMode = mode;
+    else if (mGpsMode <= 0)
+        mGpsMode = 1;
+}
 
 void GyroKalman::Transition()
 {
@@ -62,13 +117,13 @@ void GyroKalman::InitAll()
 {
     InitInput(1);
     InitNoise();
-    float a = mSigma[2];
-    float b = mSigma[1];
-    float c = mSigma[3];
-    mVar[0] = 0.00030461742f;
-    mVar[1] = a * a;
-    mVar[2] = b * b;
-    mVar[3] = c * c;
+    float a = mSigma2;
+    float b = mSigma1;
+    float c = mSigma3;
+    mVar0 = 0.00030461742f;
+    mVar1 = a * a;
+    mVar2 = b * b;
+    mVar3 = c * c;
     for (int i = 0; i < 6; i++)
         mU[i] = 0.0f;
     mPredict = 0;
@@ -189,7 +244,7 @@ void GyroKalman::Project(float lat, float lon, float *x, float *y)
 void GyroKalman::ScaleUpdate()
 {
     float s = mScale * 57.295776f;
-    unsigned short dt = mTick - mLast.tick;
+    unsigned short dt = mTick - mLastTick;
     if (dt != 0) {
         float r = s * 100.0f / dt;
         mScaleSum = (mScaleSum * 4.0f + r) * 0.2f;
@@ -347,7 +402,7 @@ int GyroKalman::GpsJump(long lat, long lon)
     mQ[2] = (mQ[2] * 49.0f + mQBias) * 0.02f;
     float x;
     ToLocal(lat, lon, &x, 0);
-    Measure(5, x, m448 * mVar[3]);
+    Measure(5, x, m448 * mVar3);
     m6c0 = mTick;
     m2b4 = 0.0f;
     m2b2 = 0;
