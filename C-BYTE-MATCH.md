@@ -241,6 +241,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `this` comes out base first, one written in place offset first. `E *d = &dst[n]; d->i = src[n].i;` gave the mix;
   `dst[n] = src[n]` is offset first on both sides and an inline `operator=` base first on both (MMI3GApplication
   list copy 0x8f803f8, 4 to 0).
+- **A register `add` in a call's delay slot where ours puts the store before it** (the instructions otherwise the
+  same, a `mov.w`/`mov.l` pool load between the store and the `jsr`): the delay-slot pass scans backwards and
+  skips a store to unchanging memory once it has passed a pool load (both count as `unch_memory`), so the stored
+  object is `const`: `const CSinkText p = { 0, 0, 0, "" };`. Scheduling flags and statement order do not move it;
+  compare the order with the slot instruction put back where ours has it (MMI3GApplication TestSink payload
+  sinks, seven functions, 5 to 0).
 - **Masked pool words in `ndrcheck --dis`**: lines with a relocation are starred even when they match, so a small
   count can hide among them; print the differing offsets (compare `want` and the halfwords the way `compare` does)
   instead of reading the listing.

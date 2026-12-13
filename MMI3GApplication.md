@@ -577,11 +577,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   - 0x847f288, 0x847f798 (static-init wrappers): the firmware keeps `(init==1) & (prio==0xffff)` as one movt/and flag
     in `r8` reused by four ifs; `&&`, int locals and `&` expressions do not give it.
   - 0x84838a8, 0x848391c (PTMF invokers): target and function pointer are in swapped registers (`r3`/`r7`).
-  - 0x8f8f124, f1b0, f23c, f2c8, f354, f44c, f4d8 (TestSink payload sinks): identical except the firmware puts
-    `add #17,r4` in the `jsr` delay slot and ours the flag store; cast offset, `&p.flag + 1`, char pointer and a flag
-    local do not change it. The payload is `struct { int a, b, c; char text[0x259]; } p = { 0, 0, 0, "" };` (whole
-    clear, one byte copied from the `""` literal, the rest cleared): same 5 diffs; sched2 flags, explicit
-    `memset`/`memcpy` and `"m"` pins do not move the `add #17,r4`. 0x8f8f634 (901 insns) not attempted.
+  - 0x8f8f634 (901 insns) not attempted.
   - 0x8481430, 0x8481558, 0x848374c, 0x8483864 read registers set by the caller and cannot come from C.
   - Large and untried: 0x847ff28, 0x84823e0, 0x8480864, 0x8480c50, 0x8480f3c, 0x8481294, 0x8481aac, 0x8481c3c,
     0x8481d70, 0x8481ff8, 0x8482114, 0x8482dc8, 0x84831fc, 0x84832fc.
