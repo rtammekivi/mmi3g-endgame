@@ -15,8 +15,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 | Harman C++ adapters (`FlexGps_NavLibUpdaterAdapt.cpp`, `GpsNavLibAdapter_drvd.cpp`) | `0x080480e0`-`0x08049400` | the Harman C flags as C++ (SjLj exceptions, RTTI on), QNX C++ headers |
 | QNX Dinkumware libcpp, no-exceptions build (`delop`, `newop`, `throw`, `gccex`) | `0x0804e360`-`0x0804e720` | `src/libcpp` with `$GCC_3_3_QNX` `-fno-exceptions -D_NO_EX` (`-libcpp`) |
 | NavLibs Sensors 4.14.0 (C++) | `0x0804e720`-`0x08059420` | asm |
-| NavLibs Util 1.40.4 (C++): the string parser (`navlibs-util/parser.cpp`) | `0x08059420`-`0x080597e0` | Harman's flags as C++ |
-| NavLibs Util 1.40.4, the rest | `0x080597e0`-`0x0805adc0` | asm |
+| NavLibs Util 1.40.4 (C++, `navlibs-util/`): string parser, bit reader, byte-order helpers, version, assert hook | `0x08059420`-`0x0805adc0`, the parked functions in asm | Harman's flags as C++ |
 | libsupc++ (PIC), cp-demangle, eh_type | `0x0805adc0`-`0x08062d00` | asm |
 | libgcc `lib1funcs` (`movstr_i4`, `sdivsi3_i4`, `set_fpscr`, `udivsi3_i4`) | `0x08062d00`-`0x08062d80`, `0x08063fe0` | the SDK's `lib1funcs-3.4.s` (`lib1funcs:<L_name>`, `--no-pad-sections`) |
 | libgcc `divdi.c` (`__divdi3_i4`, `__udivdi3_i4`) | `0x08062d80`-`0x08062e20` | QNX's 3.3 branch `config/sh/divdi.c` with `$GCC_3_4_4_SJLJ` `-O2 -fno-delayed-branch` (`-divdi`) |
@@ -37,6 +36,14 @@ objects plus the asm generated from the firmware file for everything not yet in 
   (`FlexGPS_setUpdateMode.c` with `FlexGPS_startUpdate`) or a static copy whose literals are `s_<address>` externs
   (`FlexGPS_ReadConfigVersion.c`). Literals another function of the same original unit emitted first are
   `s_<address>` externs too.
+- NavLibs Util splits around its parked functions: `parser.cpp` ends before `getChar`, `parser-strings.cpp`
+  (`quoted`, `token`, `compare`) defines `skipDelims`/`skipToken` again as `inline` for the copies it inlines, and
+  `parser-pos.cpp` takes the delimiter literal as `s_08089614`. C calls into the parked asm functions by asm label
+  (`FUN_0805ac00` for `strnicmp`, `FUN_0805a920`, `FUN_0805aa40`). Ghidra misses `compare` (`0x0805a3a0`), the
+  bit reader's constructor pair (`0x0805a620`/`0x0805a640`), the byte swaps (`0x0805a6a0`/`0x0805a6c0`), the bit
+  stream's init and ok (`0x0805a8e0`/`0x0805a900`), the decoder wrapper (`0x0805ab60`), the two `stricmp` copies
+  (`0x0805ab80`/`0x0805abc0`), the hook setter (`0x0805ad00`) and the parser's default constructor pair
+  (`0x08059760`/`0x08059780`); `layout/vdev-flexgps.bodies` has them.
 - The C++ adapters are two units. `navlibs.h` models the NavLibs classes they use: their asm functions by asm label,
   their constructors and the runtime (`operator new`, the SjLj unwinder, typeinfo vtables) by `export` lines. The
   linkonce vtables, typeinfos and inline functions each unit keeps have their addresses on its cobjects line.
@@ -57,8 +64,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `UbxCreator::create`'s case order (linkonce text order); `getName` is defined in vtable order. The CFG case order
   in `create` is one that reproduces regrename's register cycle, not necessarily the original's. The asserts take
   their `__FILE__`/`__LINE__` from `#line`.
-- NavLibs Util (`0x08059420`-`0x0805adc0`, no RTTI; `version.cpp` at `0x0805acc0`) uses the
-  Harman flags; Ghidra misses the parser's default constructor pair at `0x08059760`/`0x08059780`.
 - libsupc++ (PIC, `0x0805adc0`-`0x08062d00`: eh_personality, eh_terminate, eh_throw, pure, tinfo, eh_alloc, eh_catch,
   eh_exception, eh_globals, vterminate, cp-demangle, eh_type). srv-drvflsh's runtime recipe (`layout/srv-drvflsh.runtime`)
   gives eh_personality, eh_throw, pure, eh_alloc, eh_globals, vterminate, cp-demangle and eh_type identical at these
@@ -78,10 +83,30 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 ## Parked
 
-- `0x080597e0` (Util parser `skipDelims`), 39 of 48 halfwords: the original tests `found` in the compare's delay
-  slot and leaves the inner loop on `found` before testing the next delimiter, and keeps the byte in `r3` across the
-  outer loop. Tried a `while` with `&& !found`, `for` with `break`, a `char c` local, a `do`/`while` on `m_skip` and a
-  `bool` assignment.
+- NavLibs Util drafts are in `src/vdev-flexgps/park/navlibs-util.cpp` (not built).
+- `0x08059de0`/`0x08059e80` (Util parser `getChar`/`peekChar`), 45 of 80 and 7 of 16: on the empty-character path
+  the original stores `m_ok = 0` and returns 0 from a fresh `mov #0`; ours stores the tested byte (cse's jump
+  equivalence), and `peekChar` loads `m_buf` into r0 where ours loads `m_pos`. Tried if/else and early-return
+  shapes, `int`/`char`/`unsigned char` locals and return types, a second read for the return, `*(m_buf + m_pos)`,
+  `m_pos[m_buf]`, an inline accessor, a `bool` end flag, `return m_ok = 0`, a hard-register zero (`register int z
+  __asm__("r0")`) and a pinned byte register.
+- `0x0805a420` (Util parser `expect`: compare a word at the position with `compare`, skip it and the delimiters),
+  55 of 128: the original keeps the `compare` call out of line and falls through on a null position. Tried early
+  returns, one nested `if (s)`, a result local, `compare(...) == 0`, `m_buf + m_pos &&` in the caller and four
+  `compare` shapes.
+- `0x0805a920` (Util bit stream read of `n` bits, 7 per character from `%`), 49 of 144: block layout matches with
+  `for (;;) { if (have >= n) break; ... }` (a `while` duplicates the test and hoists `s->p`) and
+  `s->nbits = have + 7; have = s->nbits;`. The original has `have` in r7, `shift` in r3 and `s->p` in r0, and the
+  constants 36/127 in r8/r9; ours rotates them. Tried the declaration and final store orders, `unsigned`/`int`
+  types, a `p` local and four forms of the character range test.
+- `0x0805aa40` (Util RLE decoder: `0xa8` repeats the next byte 3 times, `0xa9` n times, `0xaa`.. that many `%`),
+  103 of 144: the original zeroes `n`, `i` and the result before the null tests, compares `0xa8`/`0xa9` signed and
+  the rest unsigned, and rereads `src[i]` for the `%` count. Tried `while (cnt-- > 0)` loops, early returns and a
+  result local.
+- `0x0805ab80`-`0x0805acc0` (Util `stricmp` and `strnicmp`, two copies each), 20 of 32 and 28 of 48: the first
+  character is folded as `int` and narrowed to `unsigned char` after the `xor` (`extu.b r0,r2`), the second not, and
+  the loop leaves on `d != 0 || c == 0` as `negc`/`movt`/`or`. Tried `unsigned` and `unsigned char` locals, an
+  inline fold helper and `do`/`for` loops with both exit tests.
 
 - `FUN_08040220` (`DbgLvlOutput(fd, lvl, fmt, va_list)`), 114 of 224: the `fd == 0` (puts/vprintf) and `lvl > 10`
   (vsyslog) arms come out in the other order and `(DbgLvl > lvl) & (lvl != 3)` takes the other `and` operand order.

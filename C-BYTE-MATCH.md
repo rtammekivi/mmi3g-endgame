@@ -166,6 +166,31 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   field just compared with `-1`) is an `a != 0 && b != 0` test borrowing it, and it keeps that value live in a
   callee-saved register. The original's `movt`/`or` is `if (a == NULL || b == NULL) {} else {...}`.
 - **Loop flag computed at both ends**: a loop whose 0/1 condition is built into one register before the loop and again at the end of the body (`negc`/`and`, then `bra` back to a single `tst; bt` at the top, the body reloading what the condition loaded) is `go = cond; for (;;) { if (!go) break; ...; go = cond; }`. `while (go)` is rotated and gives the entry value its own pseudo; a plain `for` lets cse reuse the condition's load (BssIrmc_Init and its Pbap/Pbftp/Bths siblings).
+- **Search loop with a found flag (3.4 `-O3`)**: the flag tested in the compare's delay slot (`cmp/eq; bf.s next;
+  tst rF,rF`) and again after `mov #1,rF`, with the next element's end test after it, is `while (!found && a[i]) {
+  if (c == a[i]) found = 1; i++; }`: the flag first. `a[i] && !found` gives another loop, and `for` with `break`
+  or a `do`/`while` other shapes. Declaration order sets the zeroing order (`int i = 0; int found = 0;`). A flag the
+  outer loop never re-zeroes, its zero also stored as `ok = 0` on an empty-input test before the loop, is declared
+  before that test (NavLibs Util `skipDelims`/`skipToken`, five tries at 39 of 48 to 0).
+- **Loop entered at its bottom test**: `bra test` into a loop whose test sits at the bottom, with no copy of it
+  before the loop and a pointer field reloaded and stored every pass, is `for (;;) { if (x >= n) break; ... }`. A
+  `while (x < n)` gets its test duplicated at the entry and loop.c keeps the field in a register (NavLibs Util bit
+  stream, 85 to 49).
+- **Empty test at the entry and at the end of the body**: two exit blocks that each store the tested byte (`m_ok
+  = r1`), one before the loop and one after the body, are a test before the loop plus `for (;;) { ...; if
+  (!buf[pos]) { ok = 0; return 0; } }`; `while (buf[pos])` shares one exit block (NavLibs Util quoted string, 178
+  to 17).
+- **Two arms sharing one position step**: a `'\\'` arm and a plain-copy arm that both end in `pos++`, where the
+  original loads the position straight into the register it increments in the copy arm, are one `else { if (c ==
+  '\\') esc = 1; else dst[n++] = c; pos++; }`; an `else if` chain with `pos++` in each arm adds a copy (NavLibs Util
+  quoted string, 6 to 0).
+- **Case order sets the constant registers**: in a `switch` whose cases each store their own constant, the
+  registers of the constants follow the case order in the source; sweep the permutations (NavLibs Util escapes,
+  12 to 6 with r, n, t, f).
+- **Zero stores from two alternating registers**: `mov #0,r3; mov #0,r2` and four stores alternating between them
+  are an inline-expanded `memset(&s, 0, sizeof(s))`, not field stores (NavLibs Util bit reader constructor).
+- **A frame larger than the local**: `add #-8,r15` around a 4-byte `memcpy` into `@r15` read back with `mov.l` is
+  an 8-byte local (a union with a `double`, a two-element array); the 4-byte one gives `add #-4`.
 - **Loop with an early-exit action, all registers right up to the loop test and renamed differently after it**:
   regrename picks oldest-ticked registers, so the order the loop's blocks reach it in decides every pick from the
   test on, and no single block move in the replay shows it. Write the exit test into the loop condition and the

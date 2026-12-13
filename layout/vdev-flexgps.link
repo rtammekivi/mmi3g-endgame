@@ -184,4 +184,5 @@ export isatty 080643e0 function 0
 export strcmp 0806d780 function 0
 export _ZTVN7Sensors6UbxGpsE 08086158 object 0
 export _ZTIN7Sensors6UbxGpsE 08086178 object 0
+export __assert 08065f00 function 0
 export sscanf 0806b680 function 0
