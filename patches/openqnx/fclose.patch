@@ -1,0 +1,24 @@
+--- a/fclose.c
++++ b/fclose.c
+@@ -41,17 +41,19 @@
+ 		return -1;
+ 	}
+ 
+-	_Lockfileatomic(fp);
+ 	_Locksyslock(_LOCK_STREAM);
+ 	for(p = 0, pp = &_Files[0]; (p = *pp); pp = &p->_NextFile) {
+ 		if(p == fp) {
++			_Lockfileatomic(fp);
+ 			break;
+ 		}
+ 	}
+ 	if(!p || (fp->_Mode & (_MOPENR | _MOPENW)) == 0) {
+ 		errno = EINVAL;
++		if(p) {
++			_Unlockfileatomic(fp);
++		}
+ 		_Unlocksyslock(_LOCK_STREAM);
+-		_Unlockfileatomic(fp);
+ 		return -1;
+ 	}
+ 	if(fp->_Mode & _MALFIL) {

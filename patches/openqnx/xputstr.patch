@@ -1,0 +1,25 @@
+--- a/xputstr.c
++++ b/xputstr.c
+@@ -33,8 +33,7 @@
+ 		if (acsize < (size_t)(px->n0 + n))
+ 			{	/* drain buffer */
+ 			px->width = 0;
+-			if ((stat = _Puttxt(px, pac)) < 0)
+-				break;
++			_Puttxt(px, pac);
+ 			px->n0 = 0;
+ 			}
+ 		memcpy(&pac[px->n0], buf, n);
+@@ -42,10 +41,8 @@
+ 		if (*pwc == L'\0')
+ 			break;
+ 		}
+-	if (stat == 0)
+-		stat = _Puttxt(px, pac);
+-	if (stat == 0)
+-		px->n0 = px->width = 0;
++	_Puttxt(px, pac);
++	px->n0 = px->width = 0;
+ 	if (pac != ac)
+ 		free(pac);
+ 	return (stat);

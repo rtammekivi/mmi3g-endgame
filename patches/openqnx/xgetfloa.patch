@@ -1,0 +1,63 @@
+--- a/xgetfloa.c
++++ b/xgetfloa.c
+@@ -4,10 +4,35 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include "xmath.h"
++#define _Sft _Sft_v5
++#define _Getfld _Getfld_v5
++#define _Getfloat _Getfloat_v5
++#define _Getint _Getint_v5
++#define _Getstr _Getstr_v5
+ #include "xstdio.h"
++#undef _Sft
++#undef _Getfld
++#undef _Getfloat
++#undef _Getint
++#undef _Getstr
++
++typedef struct
++	{
++	int (*pfn)(void *, int, int);
++	void *arg;
++	va_list ap;
++	const char *s;
++	int nchar, nget, width;
++	char noconv, qual, stored;
++	} _Sft;
++
++int _Getfld(_Sft *);
++int _Getfloat(_Sft *);
++int _Getint(_Sft *);
++int _Getstr(_Sft *, int);
+ _STD_BEGIN
+ 
+-int _Getfloat(_Sft *px, void *pans)
++int _Getfloat(_Sft *px)
+ 	{	/* get a floating point value for _Scanf */
+ 	char ac[_MAX_EXP_DIG + _MAX_SIG_DIG + 16], *p, seen;
+ 	int ch, nsig;
+@@ -156,20 +181,11 @@
+ 
+ 		px->stored = 1;
+ 		if (px->qual == 'l')
+-			if (pans != 0)
+-				*(double *)pans = (double)ldval;
+-			else
+-				*va_arg(px->ap, double *) = (double)ldval;
++			*va_arg(px->ap, double *) = (double)ldval;
+ 		else if (px->qual != 'L')
+-			if (pans != 0)
+-				*(float *)pans = (float)ldval;
+-			else
+-				*va_arg(px->ap, float *) = (float)ldval;
++			*va_arg(px->ap, float *) = (float)ldval;
+ 		else
+-			if (pans != 0)
+-				*(long double *)pans = ldval;
+-			else
+-				*va_arg(px->ap, long double *) = ldval;
++			*va_arg(px->ap, long double *) = ldval;
+ 		}
+ 	return (1);
+ 	}

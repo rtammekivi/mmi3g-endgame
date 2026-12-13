@@ -1,0 +1,196 @@
+--- a/xgetint.c
++++ b/xgetint.c
+@@ -1,12 +1,37 @@
+ /* _Getint function */
+ #include <stdlib.h>
+ #include <string.h>
++#define _Sft _Sft_v5
++#define _Getfld _Getfld_v5
++#define _Getfloat _Getfloat_v5
++#define _Getint _Getint_v5
++#define _Getstr _Getstr_v5
+ #include "xstdio.h"
++#undef _Sft
++#undef _Getfld
++#undef _Getfloat
++#undef _Getint
++#undef _Getstr
++
++typedef struct
++	{
++	int (*pfn)(void *, int, int);
++	void *arg;
++	va_list ap;
++	const char *s;
++	int nchar, nget, width;
++	char noconv, qual, stored;
++	} _Sft;
++
++int _Getfld(_Sft *);
++int _Getfloat(_Sft *);
++int _Getint(_Sft *);
++int _Getstr(_Sft *, int);
+ _STD_BEGIN
+ 
+ #define ACSIZE	32	/* holds only prefix, m.s. digits */
+ 
+-int _Getint(_Sft *px, void *pans)
++int _Getint(_Sft *px)
+ 	{	/* get an integer value for _Scanf */
+ 	char ac[ACSIZE], *p, seen;
+ 	int base, ch, dlen;
+@@ -55,59 +80,35 @@
+ 		switch (px->qual)
+ 			{	/* store in specified integer type */
+ 		case 'b':
+-			if (pans != 0)
+-				*(signed char *)pans = (signed char)lval;
+-			else
+-				*va_arg(px->ap, signed char *) = (signed char)lval;
++			*va_arg(px->ap, signed char *) = (signed char)lval;
+ 			break;
+ 
+ 		case 'q':
+-			if (pans != 0)
+-				*(_Longlong *)pans = lval;
+-			else
+-				*va_arg(px->ap, _Longlong *) = lval;
++			*va_arg(px->ap, _Longlong *) = lval;
+ 			break;
+ 
+ 		case 'j':
+-			if (pans != 0)
+-				*(intmax_t *)pans = lval;
+-			else
+-				*va_arg(px->ap, intmax_t *) = lval;
++			*va_arg(px->ap, intmax_t *) = lval;
+ 			break;
+ 
+ 		case 't':
+-			if (pans != 0)
+-				*(ptrdiff_t *)pans = (ptrdiff_t)lval;
+-			else
+-				*va_arg(px->ap, ptrdiff_t *) = (ptrdiff_t)lval;
++			*va_arg(px->ap, ptrdiff_t *) = (ptrdiff_t)lval;
+ 			break;
+ 
+ 		case 'z':
+-			if (pans != 0)
+-				*(ptrdiff_t *)pans = (ptrdiff_t)lval;
+-			else
+-				*va_arg(px->ap, ptrdiff_t *) = (ptrdiff_t)lval;
++			*va_arg(px->ap, ptrdiff_t *) = (ptrdiff_t)lval;
+ 			break;
+ 
+ 		case 'h':
+-			if (pans != 0)
+-				*(short *)pans = (short)lval;
+-			else
+-				*va_arg(px->ap, short *) = (short)lval;
++			*va_arg(px->ap, short *) = (short)lval;
+ 			break;
+ 
+ 		case 'l':
+-			if (pans != 0)
+-				*(long *)pans = (long)lval;
+-			else
+-				*va_arg(px->ap, long *) = (long)lval;
++			*va_arg(px->ap, long *) = (long)lval;
+ 			break;
+ 
+ 		default:
+-			if (pans != 0)
+-				*(int *)pans = (int)lval;
+-			else
+-				*va_arg(px->ap, int *) = (int)lval;
++			*va_arg(px->ap, int *) = (int)lval;
+ 			}
+ 		}
+ 	else
+@@ -119,76 +120,46 @@
+  
+ 
+  #if defined(__BORLANDC__) && !__EDG__
+-			if (pans != 0)
+-				*(void **)pans = (void *)ulval;
+-			else
+-				*va_arg(px->ap, void **) =
++			*va_arg(px->ap, void **) =
+ 					(void *)ulval;	/* quiet diagnostic */
+ 
+  #else /* defined(__BORLANDC__) && !__EDG__ */
+-			if (pans != 0)
+-				*(void **)pans = (void *)((char *)0 + ulval);
+-			else
+-				*va_arg(px->ap, void **) = (void *)((char *)0 + ulval);
++			*va_arg(px->ap, void **) = (void *)((char *)0 + ulval);
+  #endif /* defined(__BORLANDC__) && !__EDG__ */
+ 
+ 		else
+ 			switch (px->qual)
+ 				{	/* store in specified integer type */
+ 			case 'b':
+-				if (pans != 0)
+-					*(unsigned char *)pans = (unsigned char)ulval;
+-				else
+-					*va_arg(px->ap, unsigned char *) = (unsigned char)ulval;
++				*va_arg(px->ap, unsigned char *) = (unsigned char)ulval;
+ 				break;
+ 
+ 			case 'q':
+-				if (pans != 0)
+-					*(_ULonglong *)pans = ulval;
+-				else
+-					*va_arg(px->ap, _ULonglong *) = ulval;
++				*va_arg(px->ap, _ULonglong *) = ulval;
+ 				break;
+ 
+ 			case 'j':
+-				if (pans != 0)
+-					*(uintmax_t *)pans = ulval;
+-				else
+-					*va_arg(px->ap, uintmax_t *) = ulval;
++				*va_arg(px->ap, uintmax_t *) = ulval;
+ 				break;
+ 
+ 			case 't':
+-				if (pans != 0)
+-					*(size_t *)pans = (size_t)ulval;
+-				else
+-					*va_arg(px->ap, size_t *) = (size_t)ulval;
++				*va_arg(px->ap, size_t *) = (size_t)ulval;
+ 				break;
+ 
+ 			case 'z':
+-				if (pans != 0)
+-					*(size_t *)pans = (size_t)ulval;
+-				else
+-					*va_arg(px->ap, size_t *) = (size_t)ulval;
++				*va_arg(px->ap, size_t *) = (size_t)ulval;
+ 				break;
+ 
+ 			case 'h':
+-				if (pans != 0)
+-					*(unsigned short *)pans = (unsigned short)ulval;
+-				else
+-					*va_arg(px->ap, unsigned short *) = (unsigned short)ulval;
++				*va_arg(px->ap, unsigned short *) = (unsigned short)ulval;
+ 				break;
+ 
+ 			case 'l':
+-				if (pans != 0)
+-					*(unsigned long *)pans = (unsigned long)ulval;
+-				else
+-					*va_arg(px->ap, unsigned long *) = (unsigned long)ulval;
++				*va_arg(px->ap, unsigned long *) = (unsigned long)ulval;
+ 				break;
+ 
+ 			default:
+-				if (pans != 0)
+-					*(unsigned int *)pans = (unsigned int)ulval;
+-				else
+-					*va_arg(px->ap, unsigned int *) = (unsigned int)ulval;
++				*va_arg(px->ap, unsigned int *) = (unsigned int)ulval;
+ 				}
+ 		}
+ 	return (1);
