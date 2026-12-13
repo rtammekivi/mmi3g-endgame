@@ -274,6 +274,7 @@
 0806f140 $OPENQNX/trunk/lib/c/xopen/poll.c .data=0808df50 -libc -patch=poll
 0806f840 $OPENQNX/trunk/lib/c/xopen/syslog.c .data=0808df54 .rodata=0808b320 -libc
 0806fce0 $OPENQNX/trunk/lib/c/xopen/writev.c -libc
+0806fdc0 $OPENQNX/trunk/lib/c/1/fcntl.c -libc -patch=fcntl
 080702c0 $OPENQNX/trunk/lib/c/1/getgid.c -libc
 08070300 $OPENQNX/trunk/lib/c/1/getuid.c -libc
 08070340 $OPENQNX/trunk/lib/c/1/sigaction.c -libc
