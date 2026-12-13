@@ -1,4 +1,4 @@
-/* asmtree-syms: _ZTV14CSensorPhalanx=0x080940a8 _ZN14CSensorPhalanxD2Ev=0x0806f518 _ZN14CSensorPhalanxD1Ev=0x0806f53c _ZN14CSensorPhalanxD0Ev=0x0806f560 _ZN9CGpsCheckD1Ev=0x08079284 _ZTV7CSenLog=0x08094128 _ZN7CSenLogD1Ev=0x0806f500 _ZN13CCalibDecoderC1EPvm=0x0806f33c _ZN13CCalibDecoderD1Ev=0x08070490 _ZN13CCalibEncoderC1EPvm=0x0806f2ac _ZN13CCalibEncoderD1Ev=0x08070764 */
+/* asmtree-syms: _ZTV14CSensorPhalanx=0x080940a8 _ZN14CSensorPhalanxD2Ev=0x0806f518 _ZN14CSensorPhalanxD1Ev=0x0806f53c _ZN14CSensorPhalanxD0Ev=0x0806f560 _ZN9CGpsCheckD1Ev=0x08079284 _ZTV7CSenLog=0x08094128 _ZN7CSenLogD1Ev=0x0806f500 _ZN13CCalibDecoderC1EPvm=0x0806f33c _ZN13CCalibDecoderD1Ev=0x08070490 _ZN13CCalibEncoderC1EPvm=0x0806f2ac _ZN13CCalibEncoderD1Ev=0x08070764 _ZN8CSenNameC1Ev=0x08071d48 */
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
 #include "GpsCheck.h"
 #include <math.h>
@@ -35,12 +35,38 @@ struct GpsPos {
     long lon;
 };
 
+class CfgParser {
+public:
+    void set(const char *buf, unsigned pos, int x) __asm__("FUN_08080e84");
+    void reset() __asm__("FUN_08080f28");
+    int atEnd() __asm__("FUN_08080f58");
+    void skipDelims() __asm__("FUN_08080f8c");
+    char *word(char *dst, int n) __asm__("FUN_080813cc");
+    char *quoted(char *dst, int n) __asm__("FUN_08081258");
+
+    const char *m_buf;
+    int m_len;
+    int m_pos;
+    const char *m_delims;
+    int m_skip;
+    int m_ok;
+};
+
+int strIcmp(const char *a, const char *b) __asm__("FUN_080807a4");
+
 class CSenName {
 public:
+    CSenName();
     char *Get() __asm__("FUN_0807080c");
     void Set(const char *s) __asm__("FUN_08071390");
+    void Rewind() __asm__("FUN_08071fc4");
+    int Next(char **key, char **val) __asm__("FUN_08071fe4");
+    int Find(const char *key, char **val) __asm__("FUN_08072098");
 
     char mText[500];
+    char mKey[31];
+    char mValue[101];
+    CfgParser mParser;
 };
 
 struct WheelData {
@@ -194,7 +220,6 @@ public:
     short mUcpMode;
     unsigned int mUcpNext;
     CSenName mName;
-    char mf20[0xfbc - 0xf20];
     WheelOdo mOdo;
     unsigned short mLastTick;
     char mText[80];
@@ -265,6 +290,32 @@ CSensorPhalanx::~CSensorPhalanx()
 char *CSenName::Get()
 {
     return mText;
+}
+
+CSenName::CSenName()
+    : mText(), mKey(), mValue()
+{
+    mParser.reset();
+    mText[0] = 0;
+}
+
+void CSenName::Rewind()
+{
+    mParser.set(mText, 0, 0);
+}
+
+int CSenName::Find(const char *key, char **val)
+{
+    char *k;
+    char *v;
+    Rewind();
+    while (Next(&k, &v)) {
+        if (strIcmp(key, k) == 0) {
+            *val = v;
+            return 1;
+        }
+    }
+    return 0;
 }
 
 void CSenName::Set(const char *s)
@@ -462,6 +513,15 @@ void CSensorPhalanx::Wheel(const WheelIn *d)
     k->mTurnAcc += b;
     k->mWheelMoves = 0;
     Step(0, 1);
+}
+
+void CSensorPhalanx::ReadConfig()
+{
+    char *k;
+    char *v;
+    mName.Rewind();
+    while (mName.Next(&k, &v))
+        senTrace(senTracer(), 1, "PPD#SEB:%s \"%s\"", k, v);
 }
 
 void CSensorPhalanx::GpsUpdate()

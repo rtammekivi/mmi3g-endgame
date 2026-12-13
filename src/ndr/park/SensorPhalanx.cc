@@ -461,3 +461,22 @@ int CSensorPhalanx::v2(CIFFDataBlock *b)
     }
     return 1;
 }
+
+int CSenName::Next(char **key, char **val)
+{
+    CfgParser *p = &mParser;
+    if (!p->m_ok)
+        return 0;
+    if (p->atEnd())
+        return 0;
+    p->skipDelims();
+    char *k = p->word(mKey, 31);
+    char *v = p->quoted(mValue, 101);
+    if (((k != 0) & (v != 0)) == 0)
+        return 0;
+    if (strlen(k) == 0)
+        return 0;
+    *key = k;
+    *val = v;
+    return 1;
+}
