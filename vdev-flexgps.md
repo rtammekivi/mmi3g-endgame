@@ -60,10 +60,18 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - NavLibs Sensors still in asm: the `GpsNormalizer` unit
   (`0x0804f0c0`-`0x08054280`, static init at `0x080541c0`; its linkonce tail is `UbxGps`'s D1/D0 and `vf5`,
   so `UbxGps`'s vtable and typeinfo at `0x08086158`/`0x08086178` are its `.rodata`, up to `0x08086360` with the
-  NMEA sentence names and `GpsUpdate`'s typeinfo name), except its three small members at `0x0804f280`-`0x0804f360`
-  (`GpsNormalizer_send.cpp`: `sendUbx`, `pollUbx`, `checksum`, compiled alone). Its two constructors
-  (`0x0804f0c0`/`0x0804f180`) clear double fields; the rest is NMEA and UBX parsing with doubles. It reads
-  `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then the NMEA checksum
+  NMEA sentence names and `GpsUpdate`'s typeinfo name), except its first members at `0x0804f0c0`-`0x0804f5c0`
+  (`GpsNormalizer.cpp`, `-fno-unit-at-a-time -fno-builtin`: the constructor calls `memset` for a 32-byte clear that
+  the builtin expands; Ghidra misses `0x0804f240`, `0x0804f260` and `setTime` at `0x0804f3e0`). `sendNmea` calls the
+  NMEA checksum through an `int`-returning declaration (no `extu.b` after the call), `checksum` through the
+  `unsigned char` one. `GpsNormalizer_version.cpp` (`0x08050280`), `GpsNormalizer_nmea.cpp` (`0x080505c0`-`0x080514a0`:
+  GGA, GSA, GSV, accuracy, antenna, format), `GpsNormalizer_sats.cpp` (`0x08051960`-`0x08051e20`, Ghidra misses
+  `0x08051e00`) and `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`) are later runs
+  compiled alone with the same flags: they define `inline` copies of the members they inline (`setTime`, `sendNmea`)
+  and take the literals of earlier runs as `s_<address>`. The rest is NMEA and UBX parsing with floats (`fpscr`
+  switched per function). `median`'s `qsort` comparator is the unit's static function at `0x080541a0`, emitted after
+  the last member (C++ defers internal functions to the end of the file). It
+  reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then the NMEA checksum
   `0x08054280`, `ubxPackPoll` (`0x08054600`) and `GpsStreamDecoder::decode` (`0x08054680`). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
 - `ubxFrame.cpp` (`ubxChecksum`, `ubxFrameOk`, `ubxPack`, `0x08054400`-`0x08054600`) is built
@@ -202,6 +210,26 @@ objects plus the asm generated from the firmware file for everything not yet in 
   == 0) nanosleep(...)` for an empty queue and `total += n` after the `Telegramm_Show` test. Left: reload
   registers (the original reuses dead callee-saved r11/r8/r10 for `ctp`, `nanosleep` and `free`), and the
   `resmgr_msgwrite` error block placed before the `iofunc_attr_lock` one.
+- `FUN_08050320` (`GpsNormalizer::parseTxt`, GPTXT: ROM/EXT CORE version, ANTARIS chip, ANTSTATUS), 21 of 336: in the
+  three arms of the chip `switch` (case order `'0'`, `'x'`, default; the shared reset of `m_version`, `m_quality`,
+  `m_prevQuality`, `m_flags` tail-duplicated into each) the original loads the `0x1bc` anchor before `0x1e4` and
+  stores `m_version` before `m_type` in the `'0'`/`'x'` arms; ours loads and stores `m_type` first. Tried the
+  reset's 24 store orders, the reset before the `switch` or written into each case (`this` then moves to r11), an
+  if/else chain, a `char`/`int` local, a conditional expression and the six case orders.
+- `FUN_0804f5c0` (`GpsNormalizer::parseFix(Parser *, GpsData *)`, a whole fix record: draft
+  `src/vdev-flexgps/park/GpsNormalizer_parseFix.cpp`, not built), 334 of 592: control flow, constants and call
+  order match (`d->clear()`, two quality `switch`es, time, date, lat/lon with the hemisphere read first, the
+  date/time range check, `m_flags = 63`); global allocation gives the parser r9, the record r10 and `dec`'s address
+  r11 where the original has r10, r11 and r9. Tried the orders of the clear and the quality statements.
+- `FUN_0804fec0`/`FUN_08050060` (`parseZda`, `parseGst`: `parseTime` inlined with quality 15/3; draft
+  `src/vdev-flexgps/park/GpsNormalizer_zda_gst.cpp`, not built), 51 of 208 and 24 of 272: in GST only the
+  tail-duplicated copy after `setTime`'s bad path differs (the original stores the time shorts before `m_quality`); in
+  ZDA the `1000`/`60000` constants and the `fpscr` pointer take other registers. Tried the orders of the valid-flag
+  store, `skipToken` and `parseTime`. With them, `GpsNormalizer_version.cpp` would start at `0x0804fec0`.
+- `FUN_08052be0` (`convertV1`, a version-1 record into `GpsData`: draft `src/vdev-flexgps/park/GpsNormalizer_convertV1.cpp`,
+  not built), 34 of 176: the field copies after the `memset` match from the `+44` word on; the original issues the
+  `m_status` and `m_timeQuality` copies first and interleaves the `m_x0`/`m_x8`/`m_x4` words differently. Tried an
+  adjacent-swap sweep, a single-move sweep over all 28 copies, the 720 orders of the first six and a `ret` local.
 - `FUN_08054280` (NavLibs checksum of a string by protocol version: XOR from the second character, or a sum for
   versions 200-399), 35 of 96: the original keeps `!(ver > 9999 || type == 4)` in a register and zero-extends the
   character before the `xor`; ours keeps the flag itself and extends the result. Tried the flag inside the loop, as
