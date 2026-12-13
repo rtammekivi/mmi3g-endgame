@@ -3,53 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "CIFFDataBlock.h"
-#include "GpsNormalizer.h"
-#include "Kalman.h"
+#include "GpsCheck.h"
 #include "SenTrace.h"
-
-class CGpsCheck : public CPersistent {
-public:
-    virtual void Save(CIFFDataBlock *b) __asm__("FUN_080793c4");
-    virtual void Clear() __asm__("FUN_08079358");
-    virtual int Load(CIFFDataBlock *b) __asm__("FUN_08079374");
-    virtual ~CGpsCheck();
-    void Init() __asm__("FUN_080792b8");
-    int CheckHeight() __asm__("FUN_080793ec");
-    void CheckRanges() __asm__("FUN_08079534");
-    void UpdateTime() __asm__("FUN_08079660");
-    void Reset() __asm__("FUN_080796d8");
-    int Has2D() __asm__("FUN_08079d74");
-    int Accuracy() __asm__("FUN_08079d94");
-
-    int mValid;
-    int mCount;
-    int mUsed;
-    int mNew;
-    GpsData mGps;
-    short m1c4;
-    char m1c6[6];
-    short m1cc;
-    char m1ce[2];
-    long mHeights[3];
-    short mHeightCount;
-    char m1de[2];
-    long mLastHeight;
-    long mJumps;
-    long mJumpHeight;
-    long mJumpEnd;
-    short mJumpTime;
-    short mJumpEndTime;
-    long m1f4;
-    long m1f8;
-    long m1fc;
-    long m200;
-    char m204[0x38];
-    long m23c;
-    short m240;
-    long m244;
-    long m248;
-    long m24c;
-};
 
 CGpsCheck::~CGpsCheck()
 {

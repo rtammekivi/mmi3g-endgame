@@ -148,6 +148,11 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   A, the correction, Q, a 5x5 and a 5-vector); `CISGyroBiasKalman` (vtable 0x8094918, `CPersistent` at +0x1d0)
   fits the gyro bias over temperature with a cubic (ids 0x4b0-0x4bd, end 0x50e). GyroKalman's 6-state base at
   0x80770e8 is the same code with N = 6.
+- `CSensorPhalanx` (`SensorPhalanx.cc`, vtable 0x80940a8, 30 slots) is the NavLibs DR sensor base that Harman's
+  adapter (vtable 0x8090fa0) derives from; the global at 0x809a86c points to that object. Slots 5-8 are pure, slots
+  14-18 and 24-28 empty here (16 takes the GPS record, 17 sets the wheel direction), slot 0 is the inline 0x8064e2c
+  of the lower range; it holds the `CGpsCheck` at +0x234. `CSenLog` (vtable 0x8094128) is a one-slot varargs
+  logger (0x8071c9c, not written: it builds a `va_list` for slot 10 of the sensor object).
 - `CIFFEncoder`/`CIFFDecoder` (`IFFCoder.cc`, vtables 0x8094144/0x8094164) wrap `CIFFDataBlock` for one direction
   each; `CCalibEncoder`/`CCalibDecoder` (vtables 0x8094134/0x8094154) derive from them for the calibration file.
 - `CGpsCheck` (`GpsCheck.cc`, vtable 0x80950ac, a `CPersistent` with a virtual destructor) holds the last GPS
