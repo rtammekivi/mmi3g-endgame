@@ -326,9 +326,9 @@ aad: `-A <ms>` (default 0, off; two car runs with 150 lost the phone's USB link 
 `-Q <ms>` (default 0, off) stops forwarding video for that long once, `-q` s (default 10) after the session starts, and on every
 `touch /fs/tmpfs/aa_pause`, then asks for an IDR and drops pictures until it arrives (a drain test for the DSP's
 queues), `-K <s>` restarts the graph once that many seconds after it first starts, and `touch /fs/tmpfs/aa_restart` does it
-any time; the DSP anchors its clock on the first timed picture of a graph and shows every later one as late as that
-one was, and a new reader that would start behind the live edge gets SPS/PPS only and waits for a fresh IDR (`-J`,
-focus cycle), so the first picture io-media times is current. `-U` appends an access unit delimiter to every picture, so io-media's splitter closes the access unit at once
+any time; the DSP keeps whatever delay the pictures of a graph pick up (see "DSP latency"), and a new reader that
+would start behind the live edge gets SPS/PPS only and waits for a fresh IDR (`-J`, focus cycle), so the first
+picture io-media sends is current. `-U` appends an access unit delimiter to every picture, so io-media's splitter closes the access unit at once
 instead of waiting for the next start code or the `-P` filler, `-V` logs every video message (`vau <size> B ts <phone ms> delay <ms over the session minimum>`; key and knob events
 are logged as `key ...`), `-j <map>` (default `UURRDDDL`, `-j -` off) sends the knob joystick as D-pad keys: during a push it adds up how long each direction code 1-8 was held and on release sends one press for the longest, mapped by the n-th letter of `<map>` (`U`/`D`/`L`/`R`, `-` none), e.g. `-j UURRDDDL`; each push logs `joy: held ... -> code key`, `-X <bytes>` (default 0, off; not needed with the DSP image's low-water patch) pads every picture to this size with a user-data SEI of 0xff bytes (UUID `AADpadMMI3Gh264!`;
 the DSP's H264BP task keeps about 140 KB queued whatever the bitrate, so at the phone's ~23 KB/s on a quiet screen
@@ -434,6 +434,48 @@ by its last row is not known, so only cropped streams may be wider than 720: io-
 (the demuxers report the coded size, crop or not), and raw `.264` wider than 720 must carry the crop (aad adds it). Car test 2026-12-13 (DSP image swapped in
 `/etc`, see `DEBUGGING.md`): cropped 800x480 at 25 and 30 fps decodes and shows the middle 720 columns. Forcing the
 video port to PAL for 30 fps content glitches at the top of the picture; NTSC does not.
+
+### DSP latency
+
+Where the delay between a picture reaching io-media and the screen comes from (`NvDspCodecs.elf`, addresses in main
+`.text`; car logs of 2026-12-13 on card 1121 with the low-water hook):
+
+- Input. The video task (0x80786ec4) asks for bitstream only while its buffer is at or below the low-water mark (0
+  with the hook), through `request(stream, min 65536, timeout 100)` (0x8078e860): DATA_AVAILABLE at once when the
+  DSP cache ring already holds 64 KB, else when it does or after 100 ms with data in it. A lone picture waits up to
+  100 ms. At 30 fps every batch is followed by a 100 ms wait and settles at `100 / (33.4 - decode ms)` pictures;
+  once the display paces the decoder the batch grows to 64 KB (0.7 s of video at 90 KB/s, 1.8 s at 36 KB/s). The
+  backlog sits in the cache ring, which `inBufRemaining` (and so `aa_vbuf`) does not see: dspwatch `ds` showed
+  `dataAvailableCache` 102 KB next to `inBufRemaining` 3.5 KB, and `vid stat ... inbuf` saw-toothed 0-30 KB about
+  once a second at 36 KB/s. The PCI transfer in front of it is gated at 8 ms at most (0x8078ce34).
+- Output. A frame's pts is the Ittiam decoder's `outputID` (0x807b16b4), and on the car it is always 0: dspwatch's
+  `last video PTS` stays 0 and `frames dropped` 0 during a session (the first timed frame would set both the clock
+  and that field, 0x807a0230). Frames without a time are shown in order, one per 33.37 ms, and never dropped
+  (0x807a042c), from a pool of 6 buffers of which four can wait. The stamps io-media sends, and with them `aa_vlat`,
+  `aa_vpull`, `aa_vleadmax`, `aa_vlatemax` and `aa_vnots`, do not reach the screen. The AVSync clock starts at 0 when
+  the first frame of a graph is queued (it is evaluated lazily, 0x8079f758) and free-runs, hence its constant offset
+  to io-media's `Time()`.
+- Both ends run at 29.97 fps and nothing is dropped, so every transport stall, large picture and 100 ms wait adds
+  delay that stays until the phone sends fewer than 30 pictures a second (a static screen). That is why the delay
+  differed between screens and sessions while `vid stat` looked the same, why a pause in the feed helped for a
+  while, and why a 3-frame pool made it worse.
+- After the decision the video port needs 17 ms to the first line and 50 ms to the last (the frame taken at the end
+  of field 1 is linked in when field 2 ends: EDMA ring set up at 0x80781468, written at 0x807834f8), after 0-33 ms
+  until the next field-1 interrupt. The reverse camera through the same capture unit and layer shows no visible lag.
+- The display driver writes the pts, the frame's serial number and a tag as ASCII hex into the first 20 luma bytes
+  of every frame it shows (0x80783244).
+
+Not on the car yet (2026-12-13), built as DSP images and modelled on an arrival trace from the car (delay from aad
+to the display decision 350-1200 ms now, 55-75 ms with both, 30-50 ms with `aad -P 1` as well):
+
+```
+807b3bb4 00000000 323ca2f4 H264BP hook, spare slot: [!b0] stw .D2T1 a4,*+b15(20): request threshold 36 bytes for H264BP
+807a04f0 006b8120 00508120 presentation decision, no time: bnop 0x807a068c (show) -> bnop 0x807a0620 (late: shown if alone, dropped if a newer frame is queued)
+```
+
+The first wakes the task for any data (H264BP only; `80786ef0 018000e8 01801028` does it for every codec of that
+task, MPEG-2 included). The second makes the display take the newest decoded frame; it skips a frame whenever two
+arrive within one frame period.
 
 ### Display
 
