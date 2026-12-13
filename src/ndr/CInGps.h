@@ -5,6 +5,7 @@
 
 #include "CComponent.h"
 #include "CThread.h"
+#include "CGpsState.h"
 
 struct CInGpsCfg {
     CInGpsCfg() : m0(0), mPollMs(100), mOpenErrors(0), mReopens(0), mTimer(-1), mTimerMs(10000), mTimerStarts(0) {}
@@ -15,12 +16,6 @@ struct CInGpsCfg {
     int mTimer;
     int mTimerMs;
     int mTimerStarts;
-};
-
-class CGpsState {
-public:
-    CGpsState();
-    char mData[0x204];
 };
 
 class CInGps : public CSeAct, public CThreadOwner {
