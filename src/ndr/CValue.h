@@ -15,6 +15,7 @@ public:
     CValue(const char *s) __asm__("FUN_08048254");
     CValue(int v) __asm__("FUN_080484b4");
     CValue(bool v) __asm__("FUN_080486b4");
+    CValue(long v);
     CValue(unsigned count, int size);
     CValue(const CValue &v);
     CValue(int n, const void *buf, int type) __asm__("FUN_08048894");
