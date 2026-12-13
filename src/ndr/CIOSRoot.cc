@@ -1,13 +1,16 @@
-/* asmtree-syms: _ZN5TListIP10CIOSObjectED1Ev=0x080495d8 _ZN5TListIP10CIOSObjectED0Ev=0x080496e8 _ZN5TListIP10CIOSObjectE3addEiS1_=0x080497d0 _ZN5TListIP10CIOSObjectE9removeObjES1_=0x08049b2c _ZN5TListIP10CIOSObjectE6removeEiS1_=0x08049b8a _ZN5TListIP10CIOSObjectE7replaceES1_S1_=0x08049bbc _ZN5TListIP10CIOSObjectE7replaceEiS1_S1_=0x08049c0a _ZN5TListIP10CIOSObjectE7findKeyEi=0x08049c46 _ZN5TListIP10CIOSObjectE7findObjES1_=0x08049c7c _ZN5TListIP10CIOSObjectE8objOfKeyEi=0x08049cb6 _ZN5TListIP10CIOSObjectE5objAtEi=0x080493ea _ZN5TListIP10CIOSObjectE5keyAtEi=0x08049cf6 _ZN5TListIP10CIOSObjectE5countEv=0x080493da _ZN5TListIP10CIOSObjectE5clearEv=0x08049598 _ZN5TListIP10CIOSObjectE4findEiS1_=0x08049714 _ZN5TListIP10CIOSObjectE8removeAtEi=0x08049d24 _ZN5TListIP10CIOSObjectE6setObjEiS1_=0x08049da0 _ZN5TListIP10CIOSObjectE4initERKiS4_=0x080499c4 _ZN5TListIP10CIOSObjectE4growERKi=0x08049758 _ZN5TListIP10CIOSObjectE9freeIndexEv=0x08049580 _ZN5TListIP10CIOSObjectEC1ES1_RKiS4_=0x080499e4 _ZTV5TListIP10CIOSObjectE=0x0808ba10 */
-/* asmtree-syms: _ZTV8CIOSRoot=0x0808b6c8 _ZN8CIOSRootC1Ev=0x08048a30 _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerC1EiPKcS1_=0x08046460 _ZN18CThreadSupervisionC1EiPKcS1_ii=0x08049a08 _ZN8CIOSRootD1Ev=0x08048d8c _ZN8CIOSRootD0Ev=0x08048d34 _ZN18CThreadSupervisionD1Ev=0x08049684 _ZN10CContainerD1Ev=0x080461ec _ZN10CContainerD2Ev=0x0804621c */
+/* asmtree-syms: _ZTV8CIOSRoot=0x0808b6c8 _ZN8CIOSRootC1Ev=0x08048a30 _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerC1EiPKcS1_=0x08046460 _ZN18CThreadSupervisionC1EiPKcS1_ii=0x08049a08 _ZN8CIOSRootD1Ev=0x08048d8c _ZN8CIOSRootD0Ev=0x08048d34 _ZN18CThreadSupervisionD1Ev=0x08049684 _ZN10CContainerD1Ev=0x080461ec _ZN10CContainerD2Ev=0x0804621c _ZN6CValueC1Ei=0x080484b4 _ZN6CValueD1Ev=0x08046a20 */
+#include <string.h>
 #include "CContainer.h"
+#include "CThreadSupervision.h"
 #include "TList.h"
 
-class CThreadSupervision {
+class CTimeAccess : public CContainer, public CThreadOwner {
 public:
-    CThreadSupervision(int id, const char *name, const char *b, int n, int m);
-    ~CThreadSupervision();
-    char mData[0xf8];
+    CTimeAccess();
+    virtual int threadInit();
+    virtual int threadRun();
+    virtual void threadExit(int timeout);
+    virtual CThread *thread();
 };
 
 class CIOSRoot : public CContainer {
@@ -19,16 +22,37 @@ public:
     static CIOSRoot *instance() __asm__("FUN_08048abc");
     static CContainer *objects() __asm__("FUN_08048b0c");
     void shutdown() __asm__("FUN_08048bec");
+    int start() __asm__("FUN_08048b50");
+    static CIOSObject *timeAccess() __asm__("FUN_08048b28");
 
     CContainer mObjects;
     CThreadSupervision mThreads;
-    int mCount;
+    int mStarted;
 };
 
 extern CClassInfo iosRootClass __asm__("d_0809aca8");
 extern char iosRootGuard __asm__("d_0809acac");
 extern CIOSRoot iosRoot __asm__("d_0809acb4");
 static void iosRootDestroy() __asm__("FUN_08048ddc");
+extern CClassInfo errorObjectClass __asm__("d_0809ac8c");
+extern CClassInfo threadOwnerClass __asm__("d_0809abe8");
+TList<CIOSObject *> *containerMembers(CContainer *c) __asm__("FUN_08045fbc");
+
+struct SortEntry {
+    int key;
+    CIOSObject *obj;
+    SortEntry &operator=(const SortEntry &o) __asm__("FUN_08048df8");
+};
+
+struct SortEntry2 {
+    int key;
+    int arg;
+    CIOSObject *obj;
+    SortEntry2 &operator=(const SortEntry2 &o) __asm__("FUN_08048ed4");
+};
+
+int sortList(TList<CIOSObject *> *l) __asm__("FUN_08048e1c");
+int sortList(TList2 *l) __asm__("FUN_08048ef8");
 
 inline void *operator new(unsigned, void *p) { return p; }
 
@@ -52,7 +76,7 @@ CIOSRoot::CIOSRoot()
       mObjects(0x70000001, "IO-Subsystem logical root", ""),
       mThreads(0x70000004, "Thread supervision", "", 10, 2)
 {
-    mCount = 0;
+    mStarted = 0;
 }
 
 CIOSRoot *CIOSRoot::instance()
@@ -70,15 +94,94 @@ CContainer *CIOSRoot::objects()
     return &instance()->mObjects;
 }
 
-template <> int TList<CIOSObject *>::removeObj(CIOSObject *obj);
-template <> int TList<CIOSObject *>::findKey(int key);
-template <> CIOSObject *TList<CIOSObject *>::objOfKey(int key);
-template <> void TList<CIOSObject *>::removeAt(int i);
-template class TList<CIOSObject *>;
+CIOSObject *CIOSRoot::timeAccess()
+{
+    return instance()->member(0x70000003);
+}
+
+void CIOSRoot::shutdown()
+{
+    if (mStarted == 0)
+        return;
+    CTimeAccess *t = (CTimeAccess *)timeAccess();
+    if (t->cast(&errorObjectClass) != 0)
+        debugCrit("CTimeAccess not found\n");
+    else
+        t->threadExit(-1);
+    for (int i = 0; i < containerMembers(this)->count(); i++) {
+        CIOSObject *o = containerMembers(this)->objAt(i);
+        CThreadOwner *th = (CThreadOwner *)o->cast(&threadOwnerClass);
+        if (th != 0)
+            th->threadExit(1000);
+    }
+    CIOSObject *x = member(0x70000003);
+    if (x->id() == 0x70000003) {
+        x->update(CValue(1), -1);
+        mThreads.threadExit(-1);
+        mStarted = 0;
+    } else {
+        mThreads.threadExit(-1);
+        mStarted = 0;
+    }
+}
+
+extern template class TList<CIOSObject *>;
 
 CIOSRoot::~CIOSRoot()
 {
     shutdown();
+}
+
+SortEntry &SortEntry::operator=(const SortEntry &o)
+{
+    if (this != &o)
+        memcpy(this, &o, sizeof(*this));
+    return *this;
+}
+
+int sortList(TList<CIOSObject *> *l)
+{
+    if (l->mData != 0) {
+        for (int i = 1; i < l->mCount; i++) {
+            SortEntry e;
+            e.key = ((SortEntry *)l->mData)[i].key;
+            e.obj = ((SortEntry *)l->mData)[i].obj;
+            int j = i;
+            while (j > 0 && ((SortEntry *)l->mData)[j - 1].key > e.key) {
+                ((SortEntry *)l->mData)[j] = ((SortEntry *)l->mData)[j - 1];
+                j--;
+            }
+            ((SortEntry *)l->mData)[j] = e;
+        }
+    }
+    return 0;
+}
+
+SortEntry2 &SortEntry2::operator=(const SortEntry2 &o)
+{
+    if (this != &o)
+        memcpy(this, &o, sizeof(*this));
+    return *this;
+}
+
+int sortList(TList2 *l)
+{
+    if (l->mData != 0) {
+        for (int i = 1; i < l->mCount; i++) {
+            SortEntry2 *p = &((SortEntry2 *)l->mData)[i];
+            SortEntry2 e;
+            e.key = p->key;
+            e.arg = p->arg;
+            e.obj = p->obj;
+            int j = i;
+            while (j > 0 && ((SortEntry2 *)l->mData)[j - 1].key > e.key) {
+                ((SortEntry2 *)l->mData)[j] = ((SortEntry2 *)l->mData)[j - 1];
+                j--;
+            }
+            ((SortEntry2 *)l->mData)[j] = e;
+        }
+    }
+    return 0;
 }
 
 static void iosRootDestroy()

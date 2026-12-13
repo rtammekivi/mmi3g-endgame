@@ -1108,6 +1108,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   In C++ the same test without `extu.b` is `if ((a != 0 && b > 7) != 0)`: the comparison against 0 turns the
   `bool` back into the `int` test (ndr `CValue::setRaw`, `le`, 43 to 0 and 105 to 14). A side-effect call on one
   side (`this != &v && type() == 11` with `type()` evaluated first) is a local set before the test.
+- **An array entry copied into a frame local, then compared against without a reload** (`mov.l @r2,r3; mov.l
+  r3,@r14`, then `cmp/gt r3,r5`): the copy is member-wise (`e.key = d[i].key; e.obj = d[i].obj;`); a struct copy
+  reloads the key from the frame. With three members the original went through a pointer (`p = &d[i]; e.key =
+  p->key; ...`) where the indexed form added a `mov`. The test written as `d[j - 1].key > e.key` keeps the
+  original's `cmp/gt` sense (ndr insertion sorts, 80 and 61 to 0).
+- **A stack argument popped right after the last call** (`add #4,r15` before `mov #1,r0` and the epilogue):
+  the call sits in an arm that joins the other one before a shared `return`; an early `return` in the arm drops
+  the pop into the frame restore (ndr `CThreadSupervision::threadRun`).
 - **Two reads of a 64-bit counter compared in a loop**: `do { ns = q->nsec; ns2 = q->nsec; } while (ns != ns2);`
   keeps the first read in the register pair the code after the loop uses; `do ns = q->nsec; while (ns !=
   q->nsec);` lets cse replace it with the second read (ndr `CValue` time stamp, 9 to 5; the last 5 are the
@@ -1115,6 +1123,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A guarded call block kept inline**: a then-block whose first block calls a function is predicted not taken
   (`PRED_CALL`) and moved out of line. An original that keeps it inline behind a plain `tst` (so no `> 0`, which
   `PRED_OPCODE_POSITIVE` would outweigh it with) is `if (x == 0) goto skip;`: `PRED_GOTO` cancels it (ndr `main`).
+  An unlikely arm laid out after the return instead (`bf.s body` with the return falling through) is
+  `__builtin_expect(p != 0, 0)` (ndr `CValue::touch`). An error arm placed after the main path with its own
+  epilogue copy is the `else` of a success-first test: `if (p != 0) { ... } else { error; }` (ndr `CValue::init`,
+  4 to 0).
 - **The same call sequence twice without cse between the copies** (each copy reloading the call addresses and
   constants that one block would share) is one tail that bb-reorder duplicated: write the paths as `break`s or
   `goto`s to a single tail (ndr `main`'s "process terminated").

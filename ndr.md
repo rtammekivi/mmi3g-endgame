@@ -77,6 +77,12 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CGyroDiagBD315` and `CGpsDiagBD320` (own sources) are `CSeAct`s built as `(id, name, ...)` with `CSeAct(id, name,
   "", "")`; they listen to speed/heading/gyro (0x200bd/be/de, 0x200dc) and GPS state/heading (0x200ae, 0x20425) and
   report through `value(-1).setLong()` (`CValue` slot 24, returns `int`).
+- `CIOSRoot` (`CIOSRoot.cc`) starts and stops the `CTimeAccess` object (id 0x70000003, a `CContainer` plus
+  `CThreadOwner`) and its thread supervision (+0x118); the started flag is +0x210. `CThreadSupervision`
+  (`CThreadSupervision.cc`, its own unit with its `TList` copy, class info named "CThreadInfo") is a `CContainer` plus
+  `CThreadOwner` (+0x8c), its `CThread` (+0x90), a list of `CThreadInfo` (id, object, 32-byte name, loop count;
+  +0xd4) and the main thread's id and loop count (+0xf0). The id dump (0x8048f8c) sorts lists with two local
+  insertion sorts over the 8- and 12-byte entries (0x8048e1c, 0x8048ef8).
 - `CStorageQueue` (`CStorage.cc`, `CContainer` plus `CThreadOwner` at +140): the `CThread`, a queue
   `TList<CIOSObject *>` (+212), a `CSemaphore` (+240), a stop flag and a `CMutex` (+256); its thread hands each
   queued object to the listeners. `CStorage` (same unit, a `CContainer`) keeps values in files: ten path parts
@@ -211,6 +217,13 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   first drafts (frame layout and case-body order). The static initializer (0x804894c) and the error value
   0x809ac94 stay asm. The constructors that only `CValue.cc` uses and `setBytes`'s `int` return are behind
   `CVALUE_IMPL`: callers elsewhere resolve `CValue(int)` and the `void` `setBytes` as before.
+- `CIOSRoot::start` (0x8048b50): the original addresses `mStarted` (+0x210) as `@(r0,this)` at every use and
+  reloads it after the store; ours shares a `this + 0x1fc` base. `volatile` (field or casts) keeps the base.
+  The id dump (0x8048f8c): 115 of 378, the first loop matches with `objAt` in a local before `add` and the
+  container sort behind `if (... == 0) goto skip;`; the container and listener loops keep `o`/`key` in r9/r11
+  where the original shares r8 between `o` and the member list. `CThreadSupervision::threadInit` (0x8049870):
+  130 of 170, a permutation of the callee-saved registers over the whole loop; `threadRun` (0x8049428): 17 of
+  148, the original loads the `+0xbc` field base after the `threadLoops()` call, ours before it.
 - `CMutex::lock` (0x8082188) and its timed retry loop (0x80820b4): 82 of 132 and 88 of 104; the original keeps the
   `trylock` result in r9 and `this` in r8 (ours r9 and r0). A separate local for the timed result tried. The empty
   `init` (0x80822e8) stays asm: defined in C it is const and its calls vanish.

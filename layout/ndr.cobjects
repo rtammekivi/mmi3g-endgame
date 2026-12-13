@@ -10,6 +10,7 @@ split src/ndr/CIOSObject.cc
 split src/ndr/CIOSErrorObject.cc
 split src/ndr/CContainer.cc
 split src/ndr/CIOSRoot.cc
+split src/ndr/CThreadSupervision.cc
 split src/ndr/CInLVM.cc
 split src/ndr/CServerSocketTask.cc
 split src/ndr/CDiagnosis.cc
