@@ -12,6 +12,38 @@ struct Ch5Rec {
     char b7;
 };
 
+struct Ch5Wheel {
+    char valid;
+    char b5;
+    short value;
+};
+
+struct Ch5Tick {
+    int time;
+    Ch5Wheel w;
+};
+
+struct Ch5Riz {
+    int time;
+    Ch5Wheel w[4];
+};
+
+struct Ch5ExtGyro {
+    int time;
+    char valid;
+    char b5;
+    short r6;
+    int angle;
+    short r0c;
+    short value;
+};
+
+struct Ch5ExtGyroMsg {
+    unsigned time;
+    unsigned short ticks;
+    unsigned short value;
+};
+
 struct Ch5Gyro {
     int time;
     char valid;
@@ -56,10 +88,10 @@ public:
     unsigned mGyroTime;
     unsigned mGyroRest;
     unsigned mGyroTicks;
-    int ma8;
-    short mac;
-    int mb0;
-    int mb4;
+    int mExtInit;
+    short mExtValue;
+    unsigned mExtTime;
+    int mExtAngle;
     char mb8;
     int mbc;
     int mc0;
@@ -73,16 +105,16 @@ public:
     char me0;
     CValue me4;
     Ch5Gyro mf4;
-    char m100[16];
+    Ch5ExtGyro m100;
     char m110[20];
     char m124[20];
     char m138[20];
     char m14c[24];
-    char m164[8];
-    char m16c[8];
-    char m174[8];
-    char m17c[8];
-    char m184[20];
+    Ch5Tick m164;
+    Ch5Tick m16c;
+    Ch5Tick m174;
+    Ch5Tick m17c;
+    Ch5Riz mRiz;
     Ch5Rec mRev;
     Ch5Rec mTemp;
 };
@@ -248,5 +280,110 @@ int CProcessCh5_hfs::processRevGear(unsigned char id, const unsigned char *msg, 
     debugStd("[%010lu]!%s %04X\n", mTime, "RevGearHfs", ts, (unsigned char)mRev.b6);
     changed();
     notifyListeners(this, 0x21006);
+    return 0;
+}
+
+int CProcessCh5_hfs::processRiz(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+{
+    unsigned short ts = 0;
+    unsigned char n = (flags & 1) + (flags >> 1 & 1) + (flags >> 2 & 1) + (flags >> 3 & 1);
+    if (len < 1 || len > 8) {
+        debugErr("CProcessCh5_hfs::processRIZ length error %i (setpoint: %i)\n", len, n * 2);
+        return -1;
+    }
+    const short *w = (const short *)msg;
+    memcpy(&ts, msg + 8, 2);
+    mRiz.time = mTime;
+    mRiz.w[1].b5 = 0;
+    if (n >= 1) {
+        unsigned char valid = 0;
+        mRiz.w[1].valid = valid;
+        mRiz.w[1].value = w[0];
+    } else {
+        mRiz.w[1].valid = 3;
+        mRiz.w[1].value = 0;
+    }
+    m16c.time = mRiz.time;
+    m16c.w.valid = mRiz.w[1].valid;
+    m16c.w.b5 = mRiz.w[1].b5;
+    m16c.w.value = mRiz.w[1].value;
+    mRiz.w[0].b5 = 0;
+    if (n >= 2) {
+        mRiz.w[0].valid = 0;
+        mRiz.w[0].value = w[1];
+    } else {
+        mRiz.w[0].valid = 3;
+        mRiz.w[0].value = 0;
+    }
+    m164.time = mRiz.time;
+    m164.w.valid = mRiz.w[0].valid;
+    m164.w.b5 = mRiz.w[0].b5;
+    m164.w.value = mRiz.w[0].value;
+    mRiz.w[3].b5 = 0;
+    if (n >= 3) {
+        mRiz.w[3].valid = 0;
+        mRiz.w[3].value = w[2];
+    } else {
+        mRiz.w[3].valid = 3;
+        mRiz.w[3].value = 0;
+    }
+    m17c.time = mRiz.time;
+    m17c.w.valid = mRiz.w[3].valid;
+    m17c.w.b5 = mRiz.w[3].b5;
+    m17c.w.value = mRiz.w[3].value;
+    mRiz.w[2].b5 = 0;
+    if (n >= 4) {
+        mRiz.w[2].valid = 0;
+        mRiz.w[2].value = w[3];
+    } else {
+        mRiz.w[2].valid = 3;
+        mRiz.w[2].value = 0;
+    }
+    m174.time = mRiz.time;
+    m174.w.valid = mRiz.w[2].valid;
+    m174.w.b5 = mRiz.w[2].b5;
+    m174.w.value = mRiz.w[2].value;
+    CGpsLog::instance()->write(3, 4, mTime, &mRiz, sizeof mRiz);
+    changed();
+    notifyListeners(this, 0x21001);
+    changed();
+    notifyListeners(this, 0x21002);
+    changed();
+    notifyListeners(this, 0x21003);
+    changed();
+    notifyListeners(this, 0x21004);
+    changed();
+    notifyListeners(this, 0x21005);
+    return 0;
+}
+
+int CProcessCh5_hfs::processExternalGyro(unsigned char id, const unsigned char *msg, unsigned short len,
+                                         unsigned char flags)
+{
+    if (len != 8) {
+        debugErr("CProcessCh5::processExternalGYRO length error data/length received %i/%i\n", len, 8);
+        return -1;
+    }
+    const Ch5ExtGyroMsg *m = (const Ch5ExtGyroMsg *)msg;
+    if (mExtInit != 0) {
+        unsigned short dv = m->value - mExtValue;
+        m100.valid = 0;
+        m100.b5 = 0;
+        int d = (m->time - mExtTime) - dv * 0x8000;
+        if (mb8 & 1)
+            mExtAngle += d * 10;
+        else
+            mExtAngle -= d * 10;
+    } else
+        mExtInit = 1;
+    m100.time = mTime;
+    m100.value = m->value;
+    m100.angle = mExtAngle;
+    m100.angle = m->ticks;
+    unsigned short ts = 0;
+    memcpy(&ts, msg + 8, 2);
+    debugStd("[%010lu]!%s %04X %04X %08X %04X\n", getTimeMs(), "IGyHfs", ts, m->value, m->time, m->ticks);
+    changed();
+    notifyListeners(this, 0x21007);
     return 0;
 }
