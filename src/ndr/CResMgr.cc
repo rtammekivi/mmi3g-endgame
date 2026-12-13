@@ -4,6 +4,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <sys/dispatch.h>
+#include <sys/iofunc.h>
 #include "CIOSObject.h"
 #include "TList.h"
 #include "CTrace.h"
@@ -25,6 +26,33 @@ public:
     char mEvent[12];
     short mCoid;
 };
+
+class CValueQueue {
+public:
+    void lock() __asm__("FUN_08087a2c");
+    void unlock() __asm__("FUN_08087a48");
+    int empty(int handle) __asm__("FUN_0808732c");
+    int size(int handle) __asm__("FUN_08087394");
+};
+
+struct DevAttr {
+    iofunc_attr_t attr;
+    iofunc_notify_t notify[3];
+    int m112[3];
+    unsigned nClients;
+    CValueQueue queue;
+};
+
+struct DevOcb {
+    iofunc_ocb_t ocb;
+    int handle;
+};
+
+int ioOpen(resmgr_context_t *ctp, io_open_t *msg, DevAttr *attr, void *extra) __asm__("FUN_08082a6c");
+int ioUnsupported() __asm__("FUN_08082bec");
+int ioNotify(resmgr_context_t *ctp, io_notify_t *msg, DevOcb *ocb) __asm__("FUN_08082bfc");
+int ioStat(resmgr_context_t *ctp, io_stat_t *msg, DevOcb *ocb) __asm__("FUN_08082cd4");
+int onPulse(message_context_t *ctp, int code, unsigned flags, void *handle) __asm__("FUN_08082584");
 
 extern volatile int resmgrRunning __asm__("d_0809a8ec");
 extern char resmgrGuard __asm__("d_080a3c38");
@@ -105,3 +133,45 @@ template <> int TList<CIOSObject *>::findKey(int key);
 template <> CIOSObject *TList<CIOSObject *>::objOfKey(int key);
 template <> void TList<CIOSObject *>::removeAt(int i);
 template class TList<CIOSObject *>;
+
+int onPulse(message_context_t *ctp, int code, unsigned flags, void *handle)
+{
+    iofunc_notify_trigger(((DevAttr *)handle)->notify, 1, IOFUNC_NOTIFY_OBAND);
+    return 0;
+}
+
+int ioOpen(resmgr_context_t *ctp, io_open_t *msg, DevAttr *attr, void *extra)
+{
+    if (attr->nClients > 9)
+        return EMFILE;
+    return iofunc_open_default(ctp, msg, &attr->attr, extra);
+}
+
+int ioUnsupported()
+{
+    return ENOSYS;
+}
+
+int ioNotify(resmgr_context_t *ctp, io_notify_t *msg, DevOcb *ocb)
+{
+    DevAttr *a = (DevAttr *)ocb->ocb.attr;
+    int trig = _NOTIFY_COND_OUTPUT;
+    if (msg->i.flags & _NOTIFY_COND_INPUT) {
+        a->queue.lock();
+        if (a->queue.empty(ocb->handle) == 0)
+            trig |= _NOTIFY_COND_INPUT;
+        a->queue.unlock();
+    } else if ((msg->i.flags & _NOTIFY_COND_OBAND) && a->nClients != 0) {
+        trig |= _NOTIFY_COND_OBAND;
+    }
+    return iofunc_notify(ctp, msg, a->notify, trig, 0, 0);
+}
+
+int ioStat(resmgr_context_t *ctp, io_stat_t *msg, DevOcb *ocb)
+{
+    DevAttr *a = (DevAttr *)ocb->ocb.attr;
+    a->queue.lock();
+    a->attr.nbytes = a->queue.size(ocb->handle);
+    a->queue.unlock();
+    return iofunc_stat_default(ctp, msg, &ocb->ocb);
+}
