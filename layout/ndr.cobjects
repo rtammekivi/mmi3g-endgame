@@ -35,3 +35,4 @@ split src/ndr/COutNotify.cc
 split src/ndr/CIOSSocket.cc
 split src/ndr/CHfsDevice.cc
 split src/ndr/CHfsNodes.cc
+split src/ndr/CValueQueue.cc

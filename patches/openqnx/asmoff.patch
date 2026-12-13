@@ -1,0 +1,13 @@
+--- a/asmoff.c
++++ b/asmoff.c
+@@ -37,8 +37,8 @@
+ VALUE(UCONTEXT_FPU,    offsetof(ucontext_t, uc_mcontext.fpu));
+ 
+ COMMENT("object struct _thread_local_storage");
+-VALUE(TLS_STACKADDR,	offsetof(struct _thread_local_storage, __stackaddr));
+-VALUE(TLS_FPUEMU_DATA,	offsetof(struct _thread_local_storage, __fpuemu_data));
++VALUE(TLS_STACKADDR,	offsetof(struct _thread_local_storage, stackaddr));
++VALUE(TLS_FPUEMU_DATA,	offsetof(struct _thread_local_storage, fpuemu_data));
+ 
+ COMMENT("Signal kercall number");
+ VALUE(KER_SIGNAL_RETURN,__KER_SIGNAL_RETURN);
