@@ -27,7 +27,8 @@ and `slay aad` go back to the flashed one. The other tools are pushed with `mmi 
 `-O` (no output), `-u <url>`, `-d <dump.264>`, `-s <seconds>`, `-a '<key> <value>'` (audio setting, see "Audio"),
 `-A` (no audio),
 `-l <level>` (lower the SPS `level_idc`, e.g. `30`, if the decoder refuses 3.1), `-v` (switch to Android Auto as soon
-as the session starts), `-g <device>` (GPS records, default `/dev/flexgps`), `-G` (no GPS device), `-p <path>` (feed path,
+as the session starts), `-g <device>` (GPS records, default `/dev/flexgps`), `-G` (no GPS device), `-i <device>` (IOC channel 5, default
+`/dev/ipc/ioc/ch5`), `-N` (no channel 5), `-p <path>` (feed path,
 default `/dev/aad/video.264`), `-z <size>` (reported feed size, default 2000000000: io-media opens without
 `O_LARGEFILE`, so `iofunc_open_default` refuses sizes above 2^31 - 1 with `EOVERFLOW`), `-P <ms>` (filler padding,
 default 40, 0 off), `-W <width>` (crop the phone's SPS to this width, default 720, 0 off; the phone gets the
@@ -619,8 +620,8 @@ HMI release everything `aad` requested.
 ## Car data
 
 None of this has run on the car. `aa_loop` checks the sensor encoding and the `/dev/flexgps` record parser;
-`aa-host -g <lat>,<lon>` sends a fake car (location driving north, speed, RPM, headlights, low fuel; keys `d` driving status,
-`l` headlights, `f` low fuel, `+`/`-` speed) to a phone.
+`aa-host -g <lat>,<lon>` sends a fake car (location driving north, speed, RPM, headlights, low fuel, gear; keys `d` driving status,
+`l` headlights, `f` low fuel, `r` reverse, `+`/`-` speed) to a phone.
 
 ### GPS: `vdev-flexgps`
 
@@ -652,11 +653,30 @@ None of this has run on the car. `aa_loop` checks the sensor encoding and the `/
   comes from the HMI instead (below). Once the navigation is removed, `ndr` can go too and `aad` reads the receiver
   directly. If `aad` gets the device first, `ndr` (and with it the stock navigation's position) gets `EAGAIN`.
 
+### IOC channel 5
+
+`ndr` reads the vehicle sensors from the IOC (`CInCh5::threadRun` and `CProcessCh5_hfs`, in `src/ndr`; facts in
+`ndr.md`): `open("/dev/ipc/ioc/ch5", O_RDONLY)`, no devctl, one blocking `read` of up to 0x120 bytes per record; a
+read of 6 bytes or fewer means reopen. A record is tag u8, subtag u8, length u16 LE, data, then a u16 LE millisecond
+timestamp; tag 0 is a list whose subtag is the item count, each item framed the same way (stride length + 6).
+Tags: 1 gyro, 2 wheel ticks (RIZ), 3 wheel direction, 4 steering angle, 5 external gyro, 6 brake light/ESP,
+7 traction/brake, 8 outside temperature, 9 rain sensor, 10 wiper, 11 Curvetronic, 12 reverse gear, 13 speedo pulses,
+14 gear position, 15 gyro temperature, 16 3D acceleration, 0xf0 time/date, 0xff protocol.
+
+`aad` (`src/aad/ch5.c`) takes tag 12 (reverse gear, byte 0 nonzero) for the gear sensor and logs tag 8's raw byte
+(`ch5: outside temperature raw 0x..`), whose scale is unknown: `ndr` itself ignores it and stores -80. Like
+`/dev/flexgps`, the channel is `ndr`'s while it runs; `aad` retries the open every 10 s.
+
+Not used: the gyro is a raw ADC value whose bias `ndr` estimates with a Kalman filter; the accelerometer needs an ADC
+configuration (reference voltage, bits, sensitivity; `ndr` value 0x2064a) whose source is not found yet; wheel ticks
+and speedo pulses need the wheel circumference, and CarService already gives the speed; steering angle and the
+others have no Android Auto sensor in aasdk.
+
 ### Sensors
 
 `AndroidAutoLink` forwards car data to `aad` on the control socket; `aad` keeps the last values and hands them to each
-new session. Service discovery advertises driving status and night always, and location, speed, RPM, lights and low fuel once
-`aad` has a source for them (the GPS device opened or a line received).
+new session. Service discovery advertises driving status and night always, and location, speed, RPM, lights, low fuel and gear once
+`aad` has a source for them (the GPS device or channel 5 opened, or a line received).
 
 | Android Auto sensor | Source | Line |
 |---|---|---|
@@ -666,6 +686,7 @@ new session. Service discovery advertises driving status and night always, and l
 | 6 fuel | `DSICarServiceListener.updateFuelWarning` in `SysApp`: only `low_fuel` (field 3); level and range are not on the HMI side | `FUEL 0\|1` |
 | 10 night | headlights on, the same rule as the stock map's automatic day/night (`switchMapAccordingToExternLight`) | `LIGHT 0\|1` |
 | 13 driving status | `SysApp.updateTVVelocityThreshold`: the speed threshold of the stock TV/DVD lock; above it, all restrictions (31) | `DRIVE 0\|1` |
+| 8 gear | IOC channel 5 tag 12: reverse (102) while engaged, else drive (100); park is not distinguishable | (`aad`) |
 | 17 light | `DSICarServiceListener.updateExternLightActive` (`SysAppActivator` now subscribes CarService attribute 18): headlight 2 on, 1 off | `LIGHT 0\|1` |
 
 - `PosPosition` coordinates are in 2^32 units per 360° (`Util.wgs84ToDegree`); `aad` converts them to degrees × 10^7.
@@ -674,16 +695,17 @@ new session. Service discovery advertises driving status and night always, and l
 - Velocity is taken as km/h (`aad` sends `n` × 1000 / 3.6 mm/s); `MMI3GApplication`'s CarService logs it as a plain
   `velocity = %d`, the unit is not confirmed.
 
-Not available on the 3G High HMI side, so not sent: parking brake, gear (the CarService log line has a
-`DirectionFlag` that DSI does not pass on), fuel level and range, outside
-temperature, odometer, doors (CarComfort has only door-locking settings), indicators and hazard lights, HVAC.
+Not available, so not sent: parking brake, fuel level and range, outside temperature (channel 5 has it, scale
+unknown), odometer, doors (CarComfort has only door-locking settings), indicators and hazard lights, HVAC.
 `DSICarComfort` has tyre pressures and temperatures (RDK), but aasdk has no proto for sensor 18 (tyre). GPS
 satellites (sensor 21) and compass (2) are left out: aasdk has no event field for 21, and the location carries the
 bearing.
 
 On the car, check: `/tmp/aad.log` shows `sensors 0x...` per session and, with `ndr` stopped, `gps: fix ...` lines;
 Android Auto's Maps follows the car position (stand still with the phone's own GPS off); whether `SPEED` matches the
-GPS speed (unit); `DRIVE` toggles at the video lock speed; night follows the headlights.
+GPS speed (unit); `DRIVE` toggles at the video lock speed; night follows the headlights; with `ndr` stopped,
+`ch5: reverse 1` when reverse is engaged, and the `ch5: outside temperature raw` values against the cluster's
+reading to find the scale.
 
 - `MMI3GApplication` "video watchdog" (`CVideoWatchdogWorker`, `DEVCTL_VWD_*`) monitors that video frames keep updating, per source/sink
   (rear-camera safety). It is not a speed lock.

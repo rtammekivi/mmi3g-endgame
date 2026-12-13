@@ -35,7 +35,7 @@ struct host {
 	int sock;
 	int fake;
 	double lat, lon;
-	int kmh, driving, lights, low_fuel;
+	int kmh, driving, lights, low_fuel, reverse;
 	uint64_t fake_us;
 };
 
@@ -352,6 +352,10 @@ static int keys(struct host *h, int *night)
 	case 'd': h->driving = !h->driving; aa_set_driving(h->aa, h->driving); break;
 	case 'l': h->lights = !h->lights; aa_set_headlight(h->aa, h->lights ? 2 : 1); break;
 	case 'f': h->low_fuel = !h->low_fuel; aa_set_low_fuel(h->aa, h->low_fuel); break;
+	case 'r':
+		h->reverse = !h->reverse;
+		aa_set_gear(h->aa, h->reverse ? AA_GEAR_REVERSE : AA_GEAR_DRIVE);
+		break;
 	case '+': h->kmh += 10; break;
 	case '-': h->kmh = h->kmh > 10 ? h->kmh - 10 : 0; break;
 	case 'q': case 3: return 1;
@@ -366,9 +370,9 @@ static void usage(void)
 			"  -o  write H.264 (Annex B) here, '-' for stdout (pipe into ffplay -f h264 -)\n"
 			"  -a  write PCM to media.pcm/speech.pcm/system.pcm\n"
 			"  -t  advertise an 800x480 touch screen\n"
-			"  -g  fake car: location (driving north from lat,lon), speed, rpm, headlights, low fuel\n"
+			"  -g  fake car: location (driving north from lat,lon), speed, rpm, headlights, low fuel, gear\n"
 			"keys: left/right = knob, up/down, enter, b = back, h = home, p = play, m = mic, n = night,\n"
-			"      d = driving status, l = headlights, f = low fuel, +/- = speed, q = quit\n");
+			"      d = driving status, l = headlights, f = low fuel, r = reverse, +/- = speed, q = quit\n");
 	exit(2);
 }
 
@@ -402,7 +406,7 @@ int main(int argc, char **argv)
 			i++;
 			h.fake = 1;
 			cfg.sensors = 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_SPEED | 1u << AA_SENSOR_RPM |
-				      1u << AA_SENSOR_LIGHT | 1u << AA_SENSOR_FUEL;
+				      1u << AA_SENSOR_LIGHT | 1u << AA_SENSOR_FUEL | 1u << AA_SENSOR_GEAR;
 		} else {
 			usage();
 		}
@@ -426,6 +430,7 @@ int main(int argc, char **argv)
 	if (h.fake) {
 		aa_set_headlight(h.aa, 1);
 		aa_set_low_fuel(h.aa, 0);
+		aa_set_gear(h.aa, AA_GEAR_DRIVE);
 	}
 	if (aa_start(h.aa) < 0)
 		return 1;

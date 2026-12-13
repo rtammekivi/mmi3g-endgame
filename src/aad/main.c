@@ -20,6 +20,7 @@
 #include "feed.h"
 #include "feedrm.h"
 #include "focus.h"
+#include "ch5.h"
 #include "gps.h"
 #include "iom.h"
 #include "usb.h"
@@ -39,7 +40,8 @@ extern const char aa_hu_key[];
 #define GPS_STALE_US 5000000
 #define GRAPH_RESTART_MS 10000
 
-enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3, CAR_FUEL = 1 << 4 };
+enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3, CAR_FUEL = 1 << 4,
+       CAR_GEAR = 1 << 5 };
 
 static struct {
 	pthread_mutex_t aa_lock;
@@ -85,6 +87,9 @@ static struct {
 	int rpm;
 	int light;
 	int low_fuel;
+	const char *ch5_dev;
+	int ch5_open;
+	int gear;
 
 	const char *graph_type;
 	const char *output;
@@ -534,6 +539,57 @@ static void *gps_thread(void *arg)
 	return NULL;
 }
 
+static void *ch5_thread(void *arg)
+{
+	static uint8_t rec[CH5_RECORD_MAX];
+	struct ch5 ch5;
+	int fd, err = 0;
+
+	(void)arg;
+	memset(&ch5, 0, sizeof(ch5));
+	for (;;) {
+		fd = open(g.ch5_dev, O_RDONLY);
+		if (fd < 0) {
+			if (errno != err)
+				logmsg("ch5: open %s: %s", g.ch5_dev, strerror(errno));
+			err = errno;
+			delay(GPS_RETRY_MS);
+			continue;
+		}
+		logmsg("ch5: reading %s", g.ch5_dev);
+		err = 0;
+		g.ch5_open = 1;
+		for (;;) {
+			ssize_t n = read(fd, rec, sizeof(rec));
+			int changed;
+
+			if (n <= 6) {
+				if (n < 0)
+					logmsg("ch5: read: %s", strerror(errno));
+				break;
+			}
+			changed = ch5_record(&ch5, rec, n);
+			if (changed <= 0)
+				continue;
+			if (changed & CH5_OUTSIDE_TEMP)
+				logmsg("ch5: outside temperature raw 0x%02x", ch5.outside_temp_raw);
+			if (changed & CH5_REVERSE) {
+				logmsg("ch5: reverse %d", ch5.reverse);
+				pthread_mutex_lock(&g.aa_lock);
+				g.gear = ch5.reverse ? AA_GEAR_REVERSE : AA_GEAR_DRIVE;
+				g.car_have |= CAR_GEAR;
+				if (g.aa)
+					aa_set_gear(g.aa, g.gear);
+				pthread_mutex_unlock(&g.aa_lock);
+			}
+		}
+		g.ch5_open = 0;
+		close(fd);
+		delay(100);
+	}
+	return NULL;
+}
+
 static void hmi_pos(int lat, int lon)
 {
 	struct aa_location loc;
@@ -611,6 +667,8 @@ static void car_state(struct aa_session *aa)
 		aa_set_headlight(aa, g.light ? 2 : 1);
 	if (g.car_have & CAR_FUEL)
 		aa_set_low_fuel(aa, g.low_fuel);
+	if (g.car_have & CAR_GEAR)
+		aa_set_gear(aa, g.gear);
 }
 
 static unsigned car_sensors(void)
@@ -627,6 +685,8 @@ static unsigned car_sensors(void)
 		m |= 1u << AA_SENSOR_LIGHT;
 	if (g.car_have & CAR_FUEL)
 		m |= 1u << AA_SENSOR_FUEL;
+	if (g.ch5_open || g.car_have & CAR_GEAR)
+		m |= 1u << AA_SENSOR_GEAR;
 	return m;
 }
 
@@ -899,6 +959,7 @@ int main(int argc, char **argv)
 	g.jump_ms = 150;
 	g.crop_l = -1;
 	g.gps_dev = "/dev/flexgps";
+	g.ch5_dev = "/dev/ipc/ioc/ch5";
 	g.graph_fd = -1;
 	g.dump_fd = -1;
 	g.hmi_fd = -1;
@@ -933,6 +994,10 @@ int main(int argc, char **argv)
 			g.gps_dev = argv[++i];
 		else if (!strcmp(argv[i], "-G"))
 			g.gps_dev = NULL;
+		else if (!strcmp(argv[i], "-i") && i + 1 < argc)
+			g.ch5_dev = argv[++i];
+		else if (!strcmp(argv[i], "-N"))
+			g.ch5_dev = NULL;
 		else if (!strcmp(argv[i], "-p") && i + 1 < argc)
 			g.feed_path = argv[++i];
 		else if (!strcmp(argv[i], "-z") && i + 1 < argc)
@@ -1002,6 +1067,8 @@ int main(int argc, char **argv)
 	pthread_create(&t, NULL, hmi_thread, NULL);
 	if (g.gps_dev)
 		pthread_create(&t, NULL, gps_thread, NULL);
+	if (g.ch5_dev)
+		pthread_create(&t, NULL, ch5_thread, NULL);
 	if (!g.tcp && usb_start() < 0)
 		return 1;
 

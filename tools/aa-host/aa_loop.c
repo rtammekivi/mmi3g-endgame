@@ -2,6 +2,7 @@
 #include "audio.h"
 #include "focus.h"
 #include "resample.h"
+#include "ch5.h"
 #include "gps.h"
 #include "pb.h"
 
@@ -56,6 +57,7 @@ struct phone {
 	uint64_t time_ms;
 	int64_t night;
 	int64_t low_fuel;
+	int64_t gear;
 	int audio_open, audio_setup, audio_acks, mic_open_resp, mic_bytes, focus_state[4], nfocus;
 	uint64_t mic_ts;
 	uint8_t rx[1 << 17];
@@ -354,6 +356,8 @@ static void p_message(int ch, int flags, const uint8_t *m, size_t n)
 				pb_find_uint(f.data, f.len, 1, (uint64_t *)&phone.night);
 			if (f.field == AA_SENSOR_FUEL)
 				pb_find_uint(f.data, f.len, 3, (uint64_t *)&phone.low_fuel);
+			if (f.field == AA_SENSOR_GEAR)
+				pb_find_uint(f.data, f.len, 1, (uint64_t *)&phone.gear);
 			if (f.field != AA_SENSOR_LOCATION)
 				continue;
 			pbr_init(&lr, f.data, f.len);
@@ -665,6 +669,23 @@ static int focus_test(void)
 	return ok;
 }
 
+static int ch5_test(void)
+{
+	static const uint8_t single[] = { 12, 0, 1, 0, 1, 0x34, 0x12 };
+	static const uint8_t list[] = { 0, 2, 16, 0, 8, 0, 1, 0, 0x5a, 0x01, 0x00, 12, 0, 1, 0, 0, 0x02, 0x00 };
+	struct ch5 c;
+	int a, b;
+
+	memset(&c, 0, sizeof(c));
+	a = ch5_record(&c, single, sizeof(single));
+	if (a != CH5_REVERSE || !c.reverse)
+		return 0;
+	b = ch5_record(&c, list, sizeof(list));
+	printf("ch5: single=%d list=%d reverse=%d temp=0x%02x\n", a, b, c.reverse, c.outside_temp_raw);
+	return b == (CH5_REVERSE | CH5_OUTSIDE_TEMP) && !c.reverse && c.outside_temp_raw == 0x5a &&
+	       ch5_record(&c, list, 3) == -1 && aa_set_gear(hu, AA_GEAR_REVERSE) == 0;
+}
+
 static void sensor_start(int type)
 {
 	uint8_t b[16];
@@ -679,11 +700,11 @@ static void sensor_start(int type)
 int main(void)
 {
 	struct aa_config cfg = { "MMI 3G", "test", 0, 140, 0, 0, AA_FEAT_MEDIA_AUDIO | AA_FEAT_MIC, 800, 480, 1,
-				 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_FUEL };
+				 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_FUEL | 1u << AA_SENSOR_GEAR };
 	struct aa_io io;
 	int rc, gps_ok, audio_ok, focus_ok, i;
 	unsigned want_sensors = 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_DRIVING_STATUS |
-				1u << AA_SENSOR_FUEL;
+				1u << AA_SENSOR_FUEL | 1u << AA_SENSOR_GEAR;
 
 	mbedtls_ssl_init(&phone.ssl);
 	mbedtls_ssl_config_init(&phone.conf);
@@ -725,7 +746,8 @@ int main(void)
 	sensor_start(AA_SENSOR_NIGHT);
 	sensor_start(AA_SENSOR_LOCATION);
 	sensor_start(AA_SENSOR_FUEL);
-	gps_ok = gps_test() && aa_set_low_fuel(hu, 1) == 0;
+	sensor_start(AA_SENSOR_GEAR);
+	gps_ok = gps_test() && aa_set_low_fuel(hu, 1) == 0 && ch5_test();
 	for (i = 0; i < 100 && phone.in.off < phone.in.len; i++)
 		p_pump();
 	printf("sensors=0x%x events=0x%x night=%lld location %lld,%lld acc=%lld alt=%lld speed=%lld bearing=%lld "
@@ -739,8 +761,9 @@ int main(void)
 	rc = audio_ok && focus_ok && phone.got_version && phone.got_auth && phone.got_discovery && phone.video_channel_seen &&
 	     phone.got_open && phone.got_setup && phone.acks == 1 && video_bytes == 40000 && video_last[3] == 1 &&
 	     mbedtls_ssl_get_peer_cert(&phone.ssl) != NULL && gps_ok && phone.sensors == want_sensors &&
-	     phone.events == (1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_FUEL) &&
-	     phone.night == 1 && phone.low_fuel == 1 &&
+	     phone.events == (1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_FUEL |
+			      1u << AA_SENSOR_GEAR) &&
+	     phone.night == 1 && phone.low_fuel == 1 && phone.gear == AA_GEAR_REVERSE &&
 	     phone.lat == 594361234 && phone.lon == 246601234 && phone.accuracy == 3200 && phone.altitude == 4150 &&
 	     phone.speed == 13890 && phone.bearing == 270123450 && phone.time_ms == 1797078605000ULL;
 	printf("version=%d auth=%d discovery=%d video_desc=%d open=%d setup=%d acks=%d video_bytes=%zu "

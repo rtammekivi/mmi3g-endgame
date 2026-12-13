@@ -95,6 +95,7 @@ struct aa_session {
 	int rpm;
 	int headlight;
 	int low_fuel;
+	int gear;
 	unsigned have;
 	unsigned started;
 
@@ -514,6 +515,9 @@ static int send_sensor(struct aa_session *s, int type)
 		break;
 	case AA_SENSOR_FUEL:
 		pbw_bool(&sub, 3, s->low_fuel);
+		break;
+	case AA_SENSOR_GEAR:
+		pbw_uint(&sub, 1, s->gear);
 		break;
 	default:
 		return 0;
@@ -971,6 +975,12 @@ int aa_set_low_fuel(struct aa_session *s, int low)
 {
 	s->low_fuel = low;
 	return sensor_update(s, AA_SENSOR_FUEL);
+}
+
+int aa_set_gear(struct aa_session *s, int gear)
+{
+	s->gear = gear;
+	return sensor_update(s, AA_SENSOR_GEAR);
 }
 
 struct aa_session *aa_new(const struct aa_config *cfg, const struct aa_io *io, const char *cert_pem,
