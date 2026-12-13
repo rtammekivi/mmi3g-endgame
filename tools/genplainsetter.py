@@ -31,6 +31,8 @@ def parse(a, end):
     regs = {"r4": 0}
     acc = []
     ident = notify = None
+    if "rts" in ins:
+        ins = ins[:ins.index("rts") + 2]
     for i, t in enumerate(ins):
         m = re.match(r"mov\.([wl]) 0x([0-9a-f]+),(r\d+)", t)
         if m:
@@ -38,7 +40,7 @@ def parse(a, end):
             v = struct.unpack_from("<I" if m.group(1) == "l" else "<H", fw, off(ad))[0]
             if m.group(1) == "l" and m.group(3) == "r5":
                 ident = v
-            elif m.group(1) == "l" and 0x8040000 <= v < 0x93ca000:
+            elif m.group(1) == "l" and 0x8040000 <= v < 0x93ca000 and notify is None:
                 notify = v
             regs[m.group(3)] = ("k", v)
             continue

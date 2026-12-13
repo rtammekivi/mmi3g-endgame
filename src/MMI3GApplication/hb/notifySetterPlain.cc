@@ -663,6 +663,23 @@ void S0810de20::set(unsigned short v)
     notify(0xc0000002);
 }
 
+struct S0810de88 {
+    void set(int v) __asm__("FUN_0810de88");
+    void notify(unsigned id) __asm__("FUN_0810db74");
+    char m_0[108];
+    int m_value;
+    char m_112[60];
+    int m_state;
+};
+
+void S0810de88::set(int v)
+{
+    if (m_state == 2 && m_value == v)
+        return;
+    m_value = v;
+    notify(0xc0000000);
+}
+
 struct S08167a58 {
     void set(int v) __asm__("FUN_08167a58");
     void notify(unsigned id) __asm__("FUN_08166e70");
@@ -950,6 +967,40 @@ void S08168288::set(int v)
         return;
     m_value = v;
     notify(0xc0000000);
+}
+
+struct S081739c8 {
+    void set(const int &v) __asm__("FUN_081739c8");
+    void notify(unsigned id) __asm__("FUN_08171a1c");
+    char m_0[3512];
+    int m_value;
+    char m_3516[1152];
+    int m_state;
+};
+
+void S081739c8::set(const int &v)
+{
+    if (m_state == 2 && m_value == v)
+        return;
+    m_value = v;
+    notify(0xc000004c);
+}
+
+struct S08173a08 {
+    void set(int v) __asm__("FUN_08173a08");
+    void notify(unsigned id) __asm__("FUN_08171a1c");
+    char m_0[3508];
+    int m_value;
+    char m_3512[1152];
+    int m_state;
+};
+
+void S08173a08::set(int v)
+{
+    if (m_state == 2 && m_value == v)
+        return;
+    m_value = v;
+    notify(0xc000004d);
 }
 
 struct S08173a44 {
@@ -3243,6 +3294,23 @@ void S08e54828::set(unsigned char v)
     notify(0xc0000003);
 }
 
+struct S08e55c48 {
+    void set(int v) __asm__("FUN_08e55c48");
+    void notify(unsigned id) __asm__("FUN_08e55b4c");
+    char m_0[108];
+    int m_value;
+    char m_112[32];
+    int m_state;
+};
+
+void S08e55c48::set(int v)
+{
+    if (m_state == 2 && m_value == v)
+        return;
+    m_value = v;
+    notify(0xc0000000);
+}
+
 struct S0902a0b4 {
     void set(const int &v) __asm__("FUN_0902a0b4");
     void notify(unsigned id) __asm__("FUN_0902a040");
@@ -3444,6 +3512,23 @@ void S091bd6b8::set(unsigned short v)
         return;
     m_value = v;
     notify(0xc0000001);
+}
+
+struct S091bd6f4 {
+    void set(unsigned short v) __asm__("FUN_091bd6f4");
+    void notify(unsigned id) __asm__("FUN_091bd4b8");
+    char m_0[108];
+    unsigned short m_value;
+    char m_110[10];
+    int m_state;
+};
+
+void S091bd6f4::set(unsigned short v)
+{
+    if (m_state == 2 && m_value == v)
+        return;
+    m_value = v;
+    notify(0xc0000000);
 }
 
 struct S09217c40 {
