@@ -699,6 +699,12 @@ bar of `FULL_FISHBONE`/`EMPTY_FISHBONE` symbols. Turning or pressing the roller 
 replaced page comes back. The list marks sources and albums with `SYMBOL_AUDIO_ORDNER`, playlists with
 `SYMBOL_PLAYLIST_ORDNER`, stations with `SYMBOL_POD_CAST_ORDNER` and `..` with `SYMBOL_FOLDER_UP`.
 
+The navigation page with audio (`kombiNavMedia` 190020) and the stock audio pages take their top line from
+`SystemModelBank.combiMediaTitleChoice` (model 15); choice 13 (track name) pulls in the media app's
+`TRACK_NAME_LABEL` (20172), which A2DP fills from AVRCP. While Android Auto holds the speakers `AndroidAutoLink` does
+the same with the Android Auto song (re-applied every 500 ms in case the media app resets it) and puts the previous
+label and choice back on `MEDIA 0` or session end (`cluster title: was ...`/`restored` in `/tmp/aa-hmi.log`).
+
 The cluster's symbols are private-use characters in its font. `CombiSign` names 38 of them (signal bars 1-6,
 fishbone 7/8, handset 9, mute 12, demute 16, submenu 17, TP 18, TMC 19, phone categories 20-28, folders 31-38) and
 `CombiSignConverter` maps them to U+E000... per sign-set version (version 1 clusters lack several). The probe page

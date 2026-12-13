@@ -52,6 +52,10 @@ public class AndroidAutoNowPlaying extends CombiScreen {
         AndroidAutoNowPlaying.repaint();
     }
 
+    static synchronized String song() {
+        return song;
+    }
+
     static synchronized void reset() {
         song = "";
         artist = "";
