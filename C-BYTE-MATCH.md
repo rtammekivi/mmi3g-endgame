@@ -4264,6 +4264,61 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   keep a constant store needs a value cse cannot equate with the live constant (`case 2: b = a != 0;` stores
   `mov #1` fresh) (MMI3GApplication `setMICMuteState`).
 
+### HMI C++ classes (MMI3GApplication `CDataDisplayPresCtrl`)
+
+- **Matching loop**: `tools/matchsrc.sh` cannot target MMI3GApplication (its `gen/layout.txt` has only `region`
+  lines, and it reads only `asmtree-cflags:`); use `tools/clscheck.py` per file. `tools/match.py` on an object built
+  with `-ffunction-sections` can compare an empty `.text` and report "identical": link with a script that puts
+  `.text.FUN_x` first and compare that section's size. Units with function-local statics emit `__tcf_N` first.
+- **Far member reads**: a field read as `mov.w #K,r0; mov.l @(r0,rThis)` or `add #100,rN; mov.l @rN` where a plain
+  member gives `add #64; @(36,..)` goes through an inline `const int &` accessor; a constant store with the zero in
+  another register likewise through an inline setter taking `const int &`. A store through a fully computed
+  address instead of `@(r0,rN)` is `int z = 0; a[i] = z;`.
+- **Locals and frame slots**: class-type locals get their slot at the declaration, addressable scalars when their
+  address is first taken; temporaries reuse one slot, named locals keep their own. A POD local small enough for a
+  register sits after locals with destructors unless it gets an empty inline `~T() {}`; the same empty destructor
+  keeps a local's address in a callee-saved register across its out-of-line constructor and keeps the empty loop
+  before `delete[]`. An 8-byte local whose address is used by several calls needs a declared, never-defined copy
+  constructor to stay in memory.
+- **A local stored once and reloaded from the last frame slot**: `const T &x = f();`. The reference's temporary
+  gets its slot only when ADDRESSOF purges it after expansion, after all other temporaries. Use it when such a
+  local takes the callee-saved register that a shared callee address needs: no priority tuning helps (a short,
+  often-used scalar always wins), and check the `.lreg`/`.greg` dumps before assuming cse did not share the address
+  (`processStatusFrameRequest`, 0x88c4220).
+- **A repeated test on a local, the second through `const int &v = x;`**: the firmware's two blocks on the same
+  validity keep the second test when it reads through a reference. A plain repeat lets gcse's jump bypass prove the
+  flag along one edge, and the branch then jumps past the join instead of landing on it. The `.bypass` dump
+  ("JUMP-BYPASS: Proved reg") and the `.gcse` dump ("GCSE: Replacing the source") name the pass.
+- **An arm that jumps past `r6 = DEFAULT; bf` straight to `r6 = OTHER`** while the other arm keeps a `bf` that
+  is never taken: gcse's jump bypass, which works only on a join block holding just the compare and branch. Put
+  the default in the else arm (`if (k == 1) a = X; else { a = Y; n = D; } if (k == 1) n = C;`) and add
+  `-fno-cse-follow-jumps` so cse2 keeps the redundant test (`processSetStateLine`, 0x88c14ec).
+- **A store sched2 places too early or too late**: a `const int &` alias of a local read by a neighbouring store
+  moves it. Try it before an asm barrier (`commonHandlingOfEvents`, 0x88c3440).
+- **A virtual call whose argument is a call** loads the adjusted `this` and the vtable entry before the argument's
+  call; when the firmware loads them after, the argument is a named local.
+- **Argument order**: a varargs argument loaded before the ones ahead of it comes from an inline by-value accessor
+  (computed first by expand_call); a load after a by-value class copy is an inline ctor taking the scalar by
+  `const &`; naming a struct returned by value (hidden pointer in r2) moves the stack-argument push after the call.
+- **Conditions**: `bool b = false; if (x) b = true;` gives the `bt.s; mov #0; mov #1` shape (`x != 0` gives
+  `movt`); a `bool` parameter, not `int`, keeps `a > 1 && (b == 0 || flag)` branchy; `&`/`|` of int compares drops
+  the `extu.b` a folded `&&` leaves; a reference re-tested after a failed inner test is `if (k == 1 && ...) ...
+  else if (k == 2)`; an int flag tested with `extu.b` after a `CHBString` temporary in the condition is `int ok = 0;
+  { CHBString e(""); if (s == e || ...) ok = 1; } if (ok)`; dense cases 1..6 as a compare chain are an if/else chain.
+- **Registers**: one `int` declared at the top and shared by all cases keeps one register in a tail-calling
+  switch; a constant 1 in a callee-saved register used by later compares is a dead `int one = 1` used earlier as an
+  index; one loop counter shared by successive loops; siblings that differ only in tail calls go to a `_nosib` file.
+- **Classes**: `mov.l @(20,rThis)` then `add #20,r4` is a virtual call through a second base at +20 (a member
+  object there is called directly); GCC 3.4 devirtualises base virtuals on `this` inside a constructor; a virtual
+  call on a static local that loads the vptr goes through an inline non-virtual member of the declaring base. Whole
+  multiple-inheritance destructors match with dummy bases (virtual dtor plus enough virtuals for the `_ZTV+N` words),
+  members at their offsets, `#pragma interface` in the `.cc`, and D0/D1/`_ZTV` in `asmtree-syms`.
+- **Generated families**: `fam2staticmixed.py` handles a unit's whole static initializer once the unit's own static
+  object ctor/dtor are added as 1-argument init/fini; the assert file string after `_GLOBAL__I/D` names the next
+  unit. `new` into a member with `hbAssertFailed(line, file)` on null is `m_x = new T; if (!m_x) ...` with a
+  `throw()` `operator new`. Case bodies after a `braf` table are dumped as `.long` in `asm/seg0`: disassemble the
+  firmware range instead.
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
