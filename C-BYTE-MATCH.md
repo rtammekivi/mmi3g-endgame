@@ -145,6 +145,23 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Block copies through helpers**: a call to `memcpy` with a constant length after a store, or to
   `__movstrSI12_i4`, is a plain assignment of a POD struct (`char m[n]` for `memcpy`, 12 word-aligned bytes for
   the `movstr` helper); give the helper's address an `asmtree-syms` entry so the check resolves it.
+- **A cse flag that fixes the head of a function names a block shape**: when `-fno-cse-skip-blocks` alone gives
+  the original's addressing (fields `r0`-indexed where ours shares a `this + K` base pseudo across a later
+  store), a one-armed `if` that cse's skip-blocks path jumps over is an `if`/`else` in the source: `d = a - b; if (a
+  <= b) d += 0x10000;` was `if (a > b) d = a - b; else d = a - b + 0x10000;` (ndr `process3DAcceleration`, 381 to
+  156).
+- **Rounding written as `if (v >= 0) r = (int)(v + 0.5); else r = -(int)(-v + 0.5);`** gives the original's
+  `fcmp/gt` with the positive arm inline; `if (v < 0)` first puts the negative arm inline, and one store after a
+  `?:` or a join is 300 halfwords worse (ndr `process3DAcceleration`).
+- **Two callee-saved registers swapped between an error arm and a later block**: regrename takes the least
+  recently used register, in pre-reorder block order, so the order of the arms in the source decides it even
+  when bb-reorder lays them out the same. `if (x < 8 || x > 16) { ok = 0; err(); } else if (s == 0) s = 1 << x;`
+  was `if (x >= 8 && x <= 16) { if (s == 0) s = 1 << x; } else { ok = 0; err(); }` (36 to 0).
+- **`this` one callee-saved register off, with the block's pointer temporaries in the registers below it**:
+  local-alloc gives block-local pseudos their registers before global allocation sees `this`. A trace call
+  behind `if (trace == 0) f(args); else f(args);` with identical arms splits the block until crossjumping
+  merges the arms after register allocation, so a pointer used on both sides of it becomes global; no branch is
+  left in the output (ndr `CProcessCh5::process3DAcceleration`, 155 to 0).
 
 ## 4. Read C idioms directly from SH-4 patterns
 
