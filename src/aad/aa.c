@@ -868,7 +868,7 @@ int aa_nav_legacy(int event, int side)
 	case 10: return side == 1 ? AA_MAN_MERGE_LEFT : right ? AA_MAN_MERGE_RIGHT : AA_MAN_MERGE;
 	case 11: return AA_MAN_ROUNDABOUT_ENTER;
 	case 12: return AA_MAN_ROUNDABOUT_EXIT;
-	case 13: return right ? AA_MAN_ROUNDABOUT_CW_ANGLE : AA_MAN_ROUNDABOUT_CCW_ANGLE;
+	case 13: return AA_MAN_ROUNDABOUT_CCW_ANGLE;
 	case 14: return AA_MAN_STRAIGHT;
 	case 16: return AA_MAN_FERRY_BOAT;
 	case 17: return AA_MAN_FERRY_TRAIN;

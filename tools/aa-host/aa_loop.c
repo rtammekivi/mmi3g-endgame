@@ -4,6 +4,7 @@
 #include "media.h"
 #include "resample.h"
 #include "ch5.h"
+#include "rgi.h"
 #include "gps.h"
 #include "pb.h"
 
@@ -838,10 +839,45 @@ static int nav_test(void)
 	     navs[3].angle == 270 && !strcmp(navs[3].road, "Main") &&
 	     navs[4].has == (AA_NAV_DIST | AA_NAV_DEST | AA_NAV_ROAD) && navs[4].dist_m == 250 && navs[4].dist_s == 20 &&
 	     navs[4].dest_m == 12000 && navs[4].dest_s == 900 && !strcmp(navs[4].cur_road, "Cur") &&
-	     aa_nav_legacy(13, 1) == AA_MAN_ROUNDABOUT_CCW_ANGLE && aa_nav_legacy(19, 3) == AA_MAN_DESTINATION;
+	     aa_nav_legacy(13, 2) == AA_MAN_ROUNDABOUT_CCW_ANGLE && aa_nav_legacy(19, 3) == AA_MAN_DESTINATION;
 	printf("nav: %d updates, desc %d, media desc %d, %s\n", nnav, phone.nav_channel_seen, phone.media_status_seen,
 	       ok ? "ok" : "FAILED");
 	return ok && phone.nav_channel_seen && phone.media_status_seen;
+}
+
+static int rgi_is(int maneuver, int exit, int angle, int *rht, const char *want)
+{
+	uint8_t b[RGI_MAX];
+	char got[160];
+	int i, n = rgi_maneuver(maneuver, exit, angle, rht, b), len = 0;
+
+	for (i = 0; i < n; i++)
+		len += snprintf(got + len, sizeof(got) - len, i ? ",%02x" : "%02x", b[i]);
+	if (strcmp(got, want))
+		printf("rgi: maneuver %d exit %d angle %d: %s, want %s\n", maneuver, exit, angle, got, want);
+	return !strcmp(got, want);
+}
+
+static int rgi_test(void)
+{
+	uint8_t b[RGI_MAX];
+	int rht = 1, ok;
+
+	ok = rgi_is(AA_MAN_RIGHT, 0, 0, &rht, "0d,c0") && rgi_is(AA_MAN_SLIGHT_LEFT, 0, 0, &rht, "0d,20") &&
+	     rgi_is(AA_MAN_SHARP_RIGHT, 0, 0, &rht, "0d,a0") && rgi_is(AA_MAN_STRAIGHT, 0, 0, &rht, "0d,00") &&
+	     rgi_is(AA_MAN_U_TURN_LEFT, 0, 0, &rht, "19,40") && rgi_is(AA_MAN_FORK_RIGHT, 0, 0, &rht, "13,c0,ff") &&
+	     rgi_is(AA_MAN_OFF_RAMP_RIGHT, 0, 0, &rht, "0f,c0,c0") && rgi_is(AA_MAN_MERGE_LEFT, 0, 0, &rht, "0c,40") &&
+	     rgi_is(AA_MAN_DESTINATION_LEFT, 0, 0, &rht, "03") && rgi_is(AA_MAN_UNKNOWN, 0, 0, &rht, "0b,ff") &&
+	     rgi_is(AA_MAN_ROUNDABOUT_ENTER, 0, 0, &rht, "1d,00") &&
+	     rgi_is(AA_MAN_ROUNDABOUT_CCW_ANGLE, 3, 270, &rht, "15,40,80,c0,00") &&
+	     rgi_is(AA_MAN_ROUNDABOUT_CCW, 2, 0, &rht, "15,00,80,c0") && rht == 1 &&
+	     rgi_is(AA_MAN_ROUNDABOUT_CW_ANGLE, 3, 270, &rht, "16,c0,80,00,40") && rht == 0 &&
+	     rgi_is(AA_MAN_ROUNDABOUT_EXIT, 1, 90, &rht, "16,40") &&
+	     rgi_is(AA_MAN_ROUNDABOUT_EXIT, 0, 0, &rht, "0b,ff") && rgi_recalc(b) == 2 && b[0] == 10 && b[1] == 0 &&
+	     rgi_roundabout_dir(25) == 0xc0 && rgi_roundabout_dir(50) == 0x00 && rgi_roundabout_dir(75) == 0x40 &&
+	     rgi_roundabout_dir(100) == 0x80;
+	printf("rgi: %s\n", ok ? "ok" : "FAILED");
+	return ok;
 }
 
 static void sensor_start(int type)
@@ -917,7 +953,7 @@ int main(int argc, char **argv)
 	       (long long)phone.accuracy, (long long)phone.altitude, (long long)phone.speed, (long long)phone.bearing,
 	       (unsigned long long)phone.time_ms);
 
-	nav_ok = nav_test();
+	nav_ok = nav_test() && rgi_test();
 	audio_ok = audio_test();
 	focus_ok = focus_test() && resample_test() && media_test();
 	rc = audio_ok && focus_ok && nav_ok && phone.got_version && phone.got_auth && phone.got_discovery && phone.video_channel_seen &&

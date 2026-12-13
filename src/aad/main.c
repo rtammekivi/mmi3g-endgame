@@ -22,6 +22,7 @@
 #include "focus.h"
 #include "media.h"
 #include "ch5.h"
+#include "rgi.h"
 #include "gps.h"
 #include "iom.h"
 #include "usb.h"
@@ -424,7 +425,7 @@ static void nav_text(char *dst, size_t cap, const char *src)
 
 static void nav_line(int kind, const char *line)
 {
-	static char last[5][160];
+	static char last[5][300];
 
 	if (kind >= 0) {
 		if (!strcmp(last[kind], line))
@@ -467,20 +468,33 @@ static void media_request(const char *line)
 	pthread_mutex_unlock(&g.aa_lock);
 }
 
+static void nav_turn(const uint8_t *rgi, int n, const char *road)
+{
+	char line[300], text[100];
+	int i, len = snprintf(line, sizeof(line), "NAVTURN ");
+
+	for (i = 0; i < n; i++)
+		len += snprintf(line + len, sizeof(line) - len, i ? ",%u" : "%u", rgi[i]);
+	nav_text(text, sizeof(text), road);
+	snprintf(line + len, sizeof(line) - len, " %s\n", text);
+	nav_line(1, line);
+}
+
 static void nav_cb(void *ctx, const struct aa_nav *nav)
 {
+	static int rht = 1;
 	char line[160], text[100];
+	uint8_t rgi[RGI_MAX];
 
 	(void)ctx;
 	if (nav->has & AA_NAV_STATUS) {
 		snprintf(line, sizeof(line), "NAVSTATUS %d\n", nav->status);
 		nav_line(0, line);
+		if (nav->status == AA_NAV_REROUTING)
+			nav_turn(rgi, rgi_recalc(rgi), "");
 	}
-	if (nav->has & AA_NAV_TURN) {
-		nav_text(text, sizeof(text), nav->road);
-		snprintf(line, sizeof(line), "NAVTURN 1 %s\n", text);
-		nav_line(1, line);
-	}
+	if (nav->has & AA_NAV_TURN)
+		nav_turn(rgi, rgi_maneuver(nav->maneuver, nav->exit, nav->angle, &rht, rgi), nav->road);
 	if (nav->has & AA_NAV_DIST) {
 		snprintf(line, sizeof(line), "NAVDIST %d\n", nav->dist_m);
 		nav_line(2, line);

@@ -3,7 +3,7 @@ CFLAGS := -O2 -g -Wall -DAA_TEST_SERVER -I$(ROOT)/src/aad -I$(MBEDTLS)/include -
 USB_CFLAGS := $(shell pkg-config --cflags libusb-1.0)
 USB_LIBS := $(shell pkg-config --libs libusb-1.0) -Wl,-rpath,$(shell pkg-config --variable=libdir libusb-1.0)
 TLS := $(patsubst $(MBEDTLS)/library/%.c,mbedtls/%.o,$(wildcard $(MBEDTLS)/library/*.c))
-AA := aa.o pb.o gps.o ch5.o media.o hu_cert.o
+AA := aa.o pb.o gps.o ch5.o rgi.o media.o hu_cert.o
 
 all: $(OUT)/aa-host $(OUT)/aa_loop $(OUT)/adbfwd $(OUT)/feed_test
 

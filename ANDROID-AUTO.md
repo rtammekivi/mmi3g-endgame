@@ -856,7 +856,7 @@ protos (aa-proxy-rs `src/protos/protos.proto`); aasdk has only the descriptor.
 | ID | Message | `aad` |
 |---|---|---|
 | 0x8003 | `NavigationStatus`: 0 unavailable, 1 active, 2 inactive, 3 rerouting | `NAVSTATUS <n>` |
-| 0x8004 | `NavigationNextTurnEvent` (older phones/head units): road, side, event, turn number, angle | maps event + side to the `NavigationManeuver` type; `NAVTURN <rgi> <road>` |
+| 0x8004 | `NavigationNextTurnEvent` (older phones/head units): road, side, event, turn number, angle | maps event + side to the `NavigationManeuver` type; `NAVTURN <rgi bytes, comma-separated> <road>` |
 | 0x8005 | `NavigationNextTurnDistanceEvent`: metres, seconds | `NAVDIST <m>` |
 | 0x8006 | `NavigationState`: first step's maneuver (type 0-42, roundabout exit and angle) and road | `NAVTURN <rgi> <road>` |
 | 0x8007 | `NavigationCurrentPosition`: step distance, first destination's distance and time, current road | `NAVDIST`, `NAVDEST <m> <s>`, `NAVROAD <road>` |
@@ -874,17 +874,39 @@ session end, status 0/2 or stock route guidance switch it back. While the stock 
 ignored. Under 300 m the distance becomes the bar graph, which also makes the cluster show the turn-to street (street
 mode 1), as the stock frame does near a maneuver; the stock threshold is not known.
 
-The arrow is the RGI stream (`combiNavRGIData`, header `{220, len}` added by `ClusterService`). The native
-navigation builds it (`CRGManeuver::getManInfoKombiAndAction`, `SACT_*_KOMBI`,
-`CSPHNavAudiNG3Impl::RG_NextManeuverDescriptorKombiDisplay` in `MMI3GApplication`); its format is not decoded.
-`NavigationDiag`'s `SetRGI` sends the single values 1-5, which fits the BAP maneuver descriptor's first main elements
-(no info, direction to destination, arrived, near destination, arrived off road). Until the format is known, `aad`
-sends `{1}` for every maneuver.
+The arrow is the RGI stream (`combiNavRGIData`, header `{220, len}` added by `ClusterService`): one byte per
+short, `[symbol, direction, arms...]`, decoded from the native navigation's `CRGWgtAudiManeuverDescriptor`
+(`MMI3GApplication.md`, "RGI arrow"). `src/aad/rgi.c` builds it from the Android Auto maneuver the way `buildElement`
+does for the matching stock element type:
+
+| Android Auto maneuver | stock element | string |
+|---|---|---|
+| turn slight / normal / sharp left, on-ramp the same | HALBLINKS / LINKS / SCHARFLINKS | `[13, 20/40/60]` |
+| turn slight / normal / sharp right, on-ramp the same | HALBRECHTS / RECHTS / SCHARFRECHTS | `[13, e0/c0/a0]` |
+| straight | GERADEAUS | `[13, 00]` |
+| U-turn left / right | WENDEN | `[25, 40/c0]` |
+| keep or fork left / right | Y_LINKS / Y_RECHTS | `[19, 40/c0, ff]` |
+| off-ramp left / right | BABLINKSAUSFAHRT / BABRECHTSAUSFAHRT | `[16, 40, 40]` / `[15, c0, c0]` |
+| merge left / right | CHANGE_LANE_LEFT / _RIGHT | `[12, 40/c0]` |
+| roundabout enter (no exit yet) | DEMNAECHSTKREISV | `[29, 00]` |
+| roundabout enter and exit, CCW / CW | KREISVERKEHR | `[21/22, exit, 80, arms...]` |
+| roundabout exit (already inside) | IMKREISVERKEHR | `[21/22, exit, arms...]` |
+| destination (any side) | type 31/32 | `[3]` |
+| depart, name change, merge, ferry, unknown | NORMAL | `[11, ff]` |
+| status rerouting | NORMAL while recalculating | `[10, 00]` |
+
+Roundabouts: the exit direction comes from `roundabout_exit_angle` (degrees in driving direction) as a percentage of
+the circle through `positionSector`/`sectorDirection` (25% `c0`, 50% `00`, 75% `40`; `100 - p` for clockwise, i.e.
+left-hand traffic, symbol 22). Without an angle the exit number gives 90° per exit (4 and above: 300°). Android
+Auto does not send the junction's other roads, so the arms are the exits before the taken one, spread evenly over
+the angle, which keeps the cluster's exit count right. Turns carry no arms. The legacy 0x8004 roundabout event has no
+traffic side, so it is drawn counterclockwise (right-hand traffic); 0x8006's CW/CCW types set it, and "exit"
+maneuvers inside the roundabout use the last one seen.
 
 On the car, check: `/tmp/aad.log` shows `nav status`, `nav turn 0x8004`/`0x8006` lines while Maps guides (with
 `-n 1` and `-n 6`); the cluster switches to its navigation screen with the street, distance, ETA and destination
-distance; what `{1}` draws; that the cluster returns to normal when guidance or the session ends; and record the
-stock navigation's `updateRgiString` streams (DSITracer) per maneuver for the arrow table.
+distance; the arrows against the maneuvers Maps shows (roundabout exit direction and count, ramps, forks); that the
+cluster returns to normal when guidance or the session ends.
 
 ## Java runtime
 
