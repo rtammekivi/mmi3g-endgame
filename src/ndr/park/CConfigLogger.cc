@@ -1,9 +1,3 @@
-void CConfigLogger::close()
-{
-    if (logFile != 0)
-        fclose(logFile);
-}
-
 char *CConfigLogger::getDir(const char *path, char *buf, int size)
 {
     if (path == 0 || buf == 0)
