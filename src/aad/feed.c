@@ -503,14 +503,16 @@ void feed_reader_seek(struct feed_reader *r, uint64_t off)
 
 static int resync(struct feed *f, struct feed_reader *r, uint64_t pos, uint64_t ms)
 {
-	size_t n = f->sps_len + f->pps_len + f->idr_len;
+	int hold = f->idr_end < tail(f) || (f->idr_end < f->head && lag(f, f->idr_end, ms) > f->lag_ms);
+	size_t idr = hold ? 0 : f->idr_len;
+	size_t n = f->sps_len + f->pps_len + idr;
 	uint8_t *b = malloc(n);
 
 	if (!b)
 		return -1;
 	memcpy(b, f->sps, f->sps_len);
 	memcpy(b + f->sps_len, f->pps, f->pps_len);
-	memcpy(b + f->sps_len + f->pps_len, f->idr, f->idr_len);
+	memcpy(b + f->sps_len + f->pps_len, f->idr, idr);
 	free(r->old);
 	r->old = r->pre;
 	r->pre = b;
@@ -523,7 +525,7 @@ static int resync(struct feed *f, struct feed_reader *r, uint64_t pos, uint64_t 
 	r->want = 0;
 	r->hold = 0;
 	r->resyncs++;
-	if (f->idr_end < tail(f) || (f->idr_end < f->head && lag(f, f->idr_end, ms) > f->lag_ms)) {
+	if (hold) {
 		r->live = f->head;
 		r->hold = 1;
 		r->hold_ms = ms;

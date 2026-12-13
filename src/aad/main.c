@@ -35,6 +35,7 @@ extern const char aa_hu_key[];
 #define IDR_RETRY_MS 2000
 #define IOM_WANT_IDR "/fs/tmpfs/aa_want_idr"
 #define PAUSE_FILE "/fs/tmpfs/aa_pause"
+#define RESTART_FILE "/fs/tmpfs/aa_restart"
 #define ACK_MAX_MS 1000
 #define RECV_POLL_MS 20
 #define GPS_RETRY_MS 10000
@@ -67,6 +68,9 @@ static struct {
 	uint64_t pause_until_us;
 	int pause_wait_idr;
 	int pause_armed;
+	unsigned warm_s;
+	int warm_armed;
+	uint64_t warm_at_us;
 	uint64_t vr_start_us;
 	uint64_t vr_last_ts;
 	uint64_t vr_ts0;
@@ -899,6 +903,8 @@ static void run_session(void)
 	cfg.video_fps_code = g.fps_code;
 	g.vr_start_us = 0;
 	g.pause_armed = 0;
+	g.warm_armed = 0;
+	g.warm_at_us = 0;
 	g.pause_at_us = g.pause_until_us = 0;
 	g.pause_wait_idr = 0;
 	if (g.crop_w && g.crop_w < cfg.touch_w)
@@ -947,6 +953,19 @@ static void run_session(void)
 			break;
 		}
 		pthread_mutex_unlock(&g.aa_lock);
+		if (g.video_started == 2 && g.graph_fd >= 0 &&
+		    (!access(RESTART_FILE, F_OK) || (g.warm_at_us && now_us(NULL) >= g.warm_at_us))) {
+			unlink(RESTART_FILE);
+			g.warm_at_us = 0;
+			logmsg("video: restarting the graph so the DSP anchors on a fresh IDR");
+			stop_graph();
+			feedrm_take_lost();
+			request_graph();
+		}
+		if (g.warm_s && !g.warm_armed && g.video_started == 2 && g.graph_fd >= 0) {
+			g.warm_armed = 1;
+			g.warm_at_us = now_us(NULL) + (uint64_t)g.warm_s * 1000000;
+		}
 		if (feedrm_take_lost() && g.video_started == 2 && now_us(NULL) - g.restart_us > GRAPH_RESTART_MS * 1000ULL) {
 			g.restart_us = now_us(NULL);
 			logmsg("feed: io-media's reader closed mid-session, restarting the graph");
@@ -1059,6 +1078,8 @@ int main(int argc, char **argv)
 			g.fps_code = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-Q") && i + 1 < argc)
 			g.pause_ms = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-K") && i + 1 < argc)
+			g.warm_s = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-q") && i + 1 < argc)
 			g.pause_after_s = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-V"))
