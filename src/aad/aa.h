@@ -167,6 +167,7 @@ struct aa_config {
 	unsigned sensors;
 	int video_fps_code;
 	int version_minor;
+	int tls_chacha;
 };
 
 struct aa_io {

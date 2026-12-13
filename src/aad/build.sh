@@ -50,7 +50,7 @@ done
 
 python3 -I "$root/tools/hu_cert.py" "$root/.cache/aasdk/src/Messenger/Cryptor.cpp" hu_cert.c
 compile hu_cert.c hu_cert
-for c in aa pb gps ch5 iom usb main feed feedrm audio audiocfg focus resample wavrm aaudio iomplay vidctl aafeed vcapctl avclock; do
+for c in aa pb gps ch5 iom usb main feed feedrm audio audiocfg focus resample wavrm aaudio iomplay vidctl aafeed vcapctl avclock tlsbench; do
     compile "$src/$c.c" $c -Wall -I"$root/src/dspwatch"
 done
 : > dspcode.inc
@@ -67,4 +67,5 @@ link iomplay iomplay.o iom.o
 link vidctl vidctl.o
 link aafeed aafeed.o
 link vcapctl vcapctl.o
+link tlsbench tlsbench.o libmbedtls.a
 link aaudio aaudio.o

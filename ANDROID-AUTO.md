@@ -355,6 +355,12 @@ received it, and where the task spent the interval (its state sampled every 5 ms
 pool, waiting for data). `-B <n>` (default 0, off) holds the phone's video acks, for at most 150 ms, while more than
 `n` pictures are undecoded in the DSP, so the phone skips frames at its encoder when the decoder is slower than 30
 fps; `-E` publishes the whole DSP backlog as `in_buf`, so `aa_vbuf` bounds all of it instead of the task's buffer alone.
+`-C <n>` (default 0) offers ChaCha20-Poly1305 for TLS, with 1 ahead of the AES suites and with 2 instead of them
+(the phone chose AES-128-GCM out of a list that put AES-256-GCM first, so it goes by its own order and 2 may be
+needed). Every picture is decrypted on the SH4, and in portable 32-bit C AES-128-GCM is slow: on the laptop with
+`-m32` 33 MB/s against 238 MB/s for ChaCha20-Poly1305, 52 MB/s with mbedTLS's large GCM tables, which `aad` is
+built with since. `tlsbench` (built next to `aad`, not flashed) checks both ciphers against known sums on the unit
+and prints their speed there: `mmi push out/build/aad/tlsbench /fs/tmpfs/`, `mmi run /fs/tmpfs/tlsbench`.
 
 The first picture after play re-anchors, which drops the time between the first picture and play. Every second
 io-media logs `vid stat now N host N dsp N ptm N pts N in N/s out N skip N drop N anchor N pull N latein N late N`
@@ -468,12 +474,32 @@ Where the delay between a picture reaching io-media and the screen comes from (`
   while, and why a 3-frame pool made it worse.
 - After the decision the video port needs 17 ms to the first line and 50 ms to the last (the frame taken at the end
   of field 1 is linked in when field 2 ends: EDMA ring set up at 0x80781468, written at 0x807834f8), after 0-33 ms
-  until the next field-1 interrupt. The reverse camera through the same capture unit and layer shows no visible lag.
+  until the next field-1 interrupt.
+- Capture and compositing in io-media, devg-nv and libned take 52-97 ms (typically 72) from the first line of the
+  top field to the start of scanout: both fields go into one of 5 VIP frame buffers (33 ms), the capture thread
+  polls with a 22 ms wait per loop (`nedl_worker_loop`, 0x809f660), a GPU blit copies the frame to one of 5 NV12
+  surfaces, the mixer renders it into one of 4 RGB layer buffers, and libned's compositor in io-display blits the
+  layers once per refresh and flips at vblank. It is not an overlay. The reverse camera takes the same path and
+  shows no visible lag. Deinterlacing is fixed bob: each captured frame is rendered twice, top field then bottom
+  field, 240 lines scaled to 480 (`nv_capture_frame` 0x809d0a0, `nv_frame_done` 0x809d4c0); the dev-videoctrl
+  deinterlace mode is dropped in devg-nv. Both fields of an Android Auto frame come from one progressive picture, so
+  weave would be right and show all 480 lines.
+- The PAL that dev-videoctrl logs for VP1 does not matter: for source 1 io-media ignores the standard, rectangle
+  and size of the `nMSDKIPC` VideoSelect message (`NvIpcCap::SwitchSource` 0x8111f20) and takes the capture standard
+  from the decoder's own video mode, PAL for 25 fps or more than 480 lines, else NTSC. The PAL value is
+  MMI3GApplication's video-management persistency for the DVD connection, re-sent on every switch to context 6.
+- `aa_vbuf` 40000 turns a burst into a freeze when a backlog is there: a knob click is one 8-20 KB picture and a
+  screen change 85-135 KB within 300 ms; behind a backlog they keep `inBufRemaining` above 40 KB until the backlog
+  has played out, io-media stops pushing for up to 2 s and `aad` cycles video focus (car: four clicks at 738.9 s, no
+  picture pushed until 741.6 s).
 - The display driver writes the pts, the frame's serial number and a tag as ASCII hex into the first 20 luma bytes
   of every frame it shows (0x80783244).
 
-Not on the car yet (2026-12-13), built as DSP images and modelled on an arrival trace from the car (delay from aad
-to the display decision 350-1200 ms now, 55-75 ms with both, 30-50 ms with `aad -P 1` as well):
+Not on the car yet (2026-12-13), built as DSP images and modelled on an arrival trace from the car. The model's
+decoder buffer has the distribution of the car's `inbuf` samples for a decode time of about 10 ms + 3 ms per KB of
+picture (12 ms for the typical 670 B picture, 67 ms for a 19 KB knob-click picture); with that the delay from aad
+to the display decision is about 1.2 s now on the traced 30 fps screen, 75 ms with both words, 50 ms with
+`aad -P 1` as well:
 
 ```
 807b3bb4 00000000 323ca2f4 H264BP hook, spare slot: [!b0] stw .D2T1 a4,*+b15(20): request threshold 36 bytes for H264BP

@@ -91,6 +91,7 @@ static struct {
 	uint64_t meter_us;
 	unsigned meter_aus;
 	int total_backlog;
+	int tls_chacha;
 
 	int hmi_fd;
 	pthread_mutex_t hmi_lock;
@@ -1052,6 +1053,7 @@ static void run_session(void)
 	pthread_mutex_lock(&g.aa_lock);
 	cfg.sensors = car_sensors();
 	cfg.video_fps_code = g.fps_code;
+	cfg.tls_chacha = g.tls_chacha;
 	cfg.version_minor = g.version_minor;
 	g.vr_start_us = 0;
 	g.meter_us = now_us(NULL);
@@ -1257,6 +1259,8 @@ int main(int argc, char **argv)
 			g.ack_aus = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-E"))
 			g.total_backlog = 1;
+		else if (!strcmp(argv[i], "-C") && i + 1 < argc)
+			g.tls_chacha = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-X") && i + 1 < argc)
 			g.pad_bytes = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-F"))
