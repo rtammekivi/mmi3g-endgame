@@ -98,6 +98,7 @@ public:
     void Stop() __asm__("FUN_08074348");
     void ResetHistory() __asm__("FUN_08074840");
     void Setup() __asm__("FUN_08075448");
+    void SetPosition(long lat, long lon, short heading) __asm__("FUN_08075924");
     void MissMatch(int v) __asm__("FUN_0807608c");
     int TempUpdate(float bias) __asm__("FUN_080775cc");
     void CalibTick() __asm__("FUN_08075c0c");
@@ -133,7 +134,10 @@ public:
     short mHist36a;
     char m36c[0x378 - 0x36c];
     int mBiasReset;
-    char m37c[0x39c - 0x37c];
+    char m37c[0x38c - 0x37c];
+    float mTurnAcc;
+    float mDistAcc;
+    char m394[0x39c - 0x394];
     float m39c;
     float mBias;
     float mWScale;
@@ -181,7 +185,9 @@ public:
     float mQBias;
     CISGyroBiasKalman mBiasKalman;
     unsigned short m6b8;
-    char m6ba[0x6e4 - 0x6ba];
+    char m6ba[0x6dc - 0x6ba];
+    int mWheelMoves;
+    char m6e0[0x6e4 - 0x6e0];
     CWScaleCalib mWCalib;
     unsigned char mReset;
     int mBiasUsed;

@@ -20,6 +20,7 @@ public:
     int HeightOk() __asm__("FUN_080742a8");
     void Set1(GpsData *g) __asm__("FUN_08079740");
     void Set2(GpsData *g) __asm__("FUN_08079a30");
+    void Tick() __asm__("FUN_08079db8");
     long FixTime()
     {
         return mGps.m_x40;
