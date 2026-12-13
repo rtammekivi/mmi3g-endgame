@@ -775,6 +775,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   Vptr stores past displacement 60 that the firmware indexes through `r0` (`mov.w #0x154,r0; mov.l r1,@(r0,r4)`) come
   out that way from a plain `*(char **)(self + 0x154) = vt`; a second one at `+4` (`add #4,r0`) needs
   `register int k __asm__("r0") = 128;` and `k += 4` between the stores.
+- **An inline field copy that loads two ahead** (`mov.l @(4,r5),r2` before the first store, stored after the third
+  field): read that field into a local first and store it after the next two copies, `int a1 = s->m_a[1]; d->m_a[0] =
+  s->m_a[0]; d->m_a[2] = ...; d->m_a[3] = ...; d->m_a[1] = a1;` (MMI3GApplication copy ctor 0x87d1d28). Copies into a
+  constructed temporary that cse rewrites as `@(4,r8)` through the temporary's address register: call the
+  constructor explicitly on a laundered `T *tp = &t;`, then pin the alternating temporaries to `r1`/`r2`
+  (0x87757a8).
+- **`mov.l rN,@(0,r1)` with `r1 = this + 64`**: store the member through `self->m_64.a`, not through a pointer
+  local to the sub-struct (which gives `@r1`) (MMI3GApplication 0x87a6318).
 - **A 64-bit compare in the wrong register pair** (entry halves in `r7`/`r6`, ours `r4`/`r3`): copy the field into
   a pinned `register long long id __asm__("r6") = e.fid;` and compare that (MMI3GApplication `onMediumRemoved`).
 - **An error call with an empty slot**: `mov.l @rX,r4; mov.l msg,r5; bra; nop` in the original where ours fills the
