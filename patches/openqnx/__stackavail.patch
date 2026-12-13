@@ -1,0 +1,11 @@
+--- a/__stackavail.c
++++ b/__stackavail.c
+@@ -27,7 +27,7 @@
+ 
+ size_t
+ __stackavail(void) {
+-	return _sp() - (uintptr_t)LIBC_TLS()->__stackaddr;
++	return _sp() - (uintptr_t)LIBC_TLS()->stackaddr;
+ }
+ 
+ __SRCVERSION("__stackavail.c $Rev: 153052 $");

@@ -1,0 +1,54 @@
+--- a/atomic_set.s
++++ b/atomic_set.s
+@@ -23,42 +23,6 @@
+ 	.section 	".text"
+ atomic_set:
+ atomic_set_value:
+-	#
+-	#	if (__cpu_flags & SH_CPU_FLAG_MOVLICO)
+-	#		use mov.li/mov.co to perform atomic op
+-	#	else
+-	#		use kernel cmpxchg emulation
+-	#
+-.ifdef	__PIC__
+-	mova	.Lgot, r0
+-	mov.l	.Lgot, r6
+-	add		r0, r6
+-	mov.l	.Lcpu, r0
+-	mov.l	@(r0, r6), r0
+-.else
+-	mov.l	.Lcpu, r0
+-.endif
+-	mov.l	@r0, r0
+-	tst		#1, r0				! SH_CPU_FLAG_MOVLICO
+-	bt		0f
+-
+-1:	.word	0x0463				! mov.li @r4, r0
+-	mov		r0, r1
+-	or		r5, r0
+-	.word	0x0473				! mov.co r0, @r4
+-	bf		1b
+-	rts
+-	mov		r1, r0
+-
+-	.align 2
+-
+-.ifdef	__PIC__
+-.Lgot:	.long	_GLOBAL_OFFSET_TABLE_
+-.Lcpu:	.long	__cpu_flags@GOT
+-.else
+-.Lcpu:	.long	__cpu_flags
+-.endif
+-
+ 0:	mov		r5, r1
+ 	mov.l	@r4, r0
+ 1:	mov		r0, r5
+@@ -66,7 +30,7 @@
+ 	trapa	#0xff
+ 	bf		1b
+ 	rts
+-	nop
++	mov		r1, r5
+ 	
+ 	.globl	atomic_set
+ 	.type	atomic_set,@function

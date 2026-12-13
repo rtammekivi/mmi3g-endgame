@@ -1,0 +1,11 @@
+--- a/gettid.c
++++ b/gettid.c
+@@ -23,7 +23,7 @@
+ 
+ pid_t
+ gettid(void) {
+-	return LIBC_TLS()->__tid;
++	return LIBC_TLS()->tid;
+ }
+ 
+ __SRCVERSION("gettid.c $Rev: 153052 $");
