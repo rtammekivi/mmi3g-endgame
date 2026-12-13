@@ -7,18 +7,7 @@
 #include "CContainer.h"
 #include "CThread.h"
 #include "CSocketBase.h"
-
-class CIOSSocket : public CIOSObject {
-public:
-    CIOSSocket(int id);
-    CIOSSocket(int id, int fd);
-    virtual ~CIOSSocket();
-    void receive(int n, const char *buf) __asm__("FUN_080602f0");
-
-    char m108[60];
-    CSocketBase mSock;
-    char m208[100];
-};
+#include "CIOSSocket.h"
 
 class CServerSocketTask : public CContainer, public CThreadOwner {
 public:

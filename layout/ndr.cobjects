@@ -32,3 +32,4 @@ split src/ndr/CGpsDiagBD320.cc
 split src/ndr/CMutex.cc
 split src/ndr/CStorage.cc
 split src/ndr/COutNotify.cc
+split src/ndr/CIOSSocket.cc
