@@ -530,6 +530,12 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `snprintf` into a new length and applies the `- 1` and `+ 6` as two adds after `memmove` (`int len = n + ...;
   len--` gives that but 37 elsewhere). It calls 0x807d63c (`GpsNormalizer`'s NMEA checksum), which has no start in
   `layout/ndr.bodies` (NavLibs Sensors range): give it one before building this in C.
+- `CSensorPhalanx` (draft `src/ndr/park/SensorPhalanx.cc`): `SetWheel` (0x8070c70) 6 of 50, the wheel tick
+  struct at +0xfbc is reached through `this + 0xfbc` and `this + (0xfbc + 8)`; ours loads the 0xfbc constant into
+  r4 (the incoming `this`), the original into r7, so its later uses read r4 where ours copies r8 (direct members,
+  a pointer and an inline `Add` tried). `GpsText` (0x80715ec) 30 of 48: the original loads the fix value into r1
+  and copies it to r7 in the branch delay slot, with the 0x234 offset in r0; value locals, a joined `snprintf` and
+  per-branch buffer pointers tried.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`

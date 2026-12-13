@@ -50,7 +50,8 @@ struct TickRec {
 
 struct SenConfig {
     int mNoWheel;
-    char m04[0x1c - 0x04];
+    short mOdo;
+    char m06[0x1c - 0x06];
     short m1c;
     char m1e[0x2c - 0x1e];
     short mGpsOnly;
@@ -104,6 +105,7 @@ public:
     void Step() __asm__("FUN_080778dc");
     void Process() __asm__("FUN_08078018");
     void GpsUpdate(CGpsCheck *g) __asm__("FUN_080787e8");
+    void Wheel(struct WheelIn *d) __asm__("FUN_080784f0");
     void CheckHeading(const char *where) __asm__("FUN_08074d10");
     void CheckCalib() __asm__("FUN_08074f4c");
     int UseGps()

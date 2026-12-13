@@ -1,11 +1,22 @@
 /* asmtree-syms: _ZTV14CSensorPhalanx=0x080940a8 _ZN14CSensorPhalanxD2Ev=0x0806f518 _ZN14CSensorPhalanxD1Ev=0x0806f53c _ZN14CSensorPhalanxD0Ev=0x0806f560 _ZN9CGpsCheckD1Ev=0x08079284 _ZTV7CSenLog=0x08094128 _ZN7CSenLogD1Ev=0x0806f500 */
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
 #include "GpsCheck.h"
+#include <stdio.h>
 #include "GyroKalman.h"
+#include "WheelSensor.h"
+
+struct WheelOdo {
+    int m0;
+    int m4;
+    unsigned short tick;
+    unsigned int ticks;
+    int m10;
+};
 
 class CWheelPol {
 public:
     void Clear() __asm__("FUN_0807aab0");
+    void Reset() __asm__("FUN_0807aa0c");
     char m0[0x38];
 };
 
@@ -62,6 +73,12 @@ public:
     void Step(int a, int b) __asm__("FUN_08070ad0");
     void SetGps1(GpsData *g) __asm__("FUN_08070c00");
     void SetGps2(GpsData *g) __asm__("FUN_08070c38");
+    void SetWheel(WheelIn *d) __asm__("FUN_08070c70");
+    void Reset() __asm__("FUN_080711d4");
+    const char *GpsText() __asm__("FUN_080715ec");
+    void SetHeading(float h) __asm__("FUN_08071a0c");
+    void SetHeading(int h) __asm__("FUN_08071c04");
+    int WheelSeen() __asm__("FUN_08071c2c");
 
     char m004[0xc - 4];
     int mCalib;
@@ -71,19 +88,21 @@ public:
     short m1c;
     char m1e[0x234 - 0x1e];
     CGpsCheck mGpsCheck;
-    char m484[0x4cc - 0x484];
+    CWheelSensor mWheel;
     CWheelPol mPol;
     float mSpeed;
     char m508[0x5a4 - 0x508];
     GyroKalman mKalman;
-    char mcac[0xfc4 - 0x5a4 - sizeof(GyroKalman)];
-    unsigned short mTick;
-    char mfc6[0xfd0 - 0xfc6];
+    char mcac[0xfbc - 0x5a4 - sizeof(GyroKalman)];
+    WheelOdo mOdo;
     unsigned short mLastTick;
-    char mfd2[0x1050 - 0xfd2];
+    char mText[80];
+    char m1022[0x1050 - 0x1022];
     int m1050;
     char m1054[0x1088 - 0x1054];
     int mGpsOnly;
+    char m108c[0x10c8 - 0x108c];
+    int mWheelSeen;
 };
 
 CSenLog::~CSenLog()
@@ -171,8 +190,8 @@ void CSensorPhalanx::SetCalib(int calib)
 void CSensorPhalanx::GpsUpdate()
 {
     mKalman.GpsUpdate(&mGpsCheck);
-    if (mCalib < 2 || (unsigned short)(mTick - mLastTick) > 1000) {
-        mLastTick = mTick;
+    if (mCalib < 2 || (unsigned short)(mOdo.tick - mLastTick) > 1000) {
+        mLastTick = mOdo.tick;
         GpsTick();
     }
 }
@@ -206,4 +225,33 @@ void CSensorPhalanx::SetGps2(GpsData *g)
     mGpsCheck.Set2(g);
     GpsUpdate();
     Step(0, 0);
+}
+
+void CSensorPhalanx::Reset()
+{
+    Trace(2, "Reset SensorPhalanx");
+    mWheel.Idle();
+    mPol.Reset();
+    mKalman.ResetAll(0);
+    mCalib = 0;
+    m10 = 0;
+    Run(1);
+    e14(mCalib);
+}
+
+void CSensorPhalanx::SetHeading(int h)
+{
+    SetHeading((float)h);
+}
+
+int CSensorPhalanx::WheelSeen()
+{
+    if (mWheelSeen == 0)
+        return 0;
+    CWheelSensor *w = &mWheel;
+    if (w->mValid != 0 && (unsigned short)(mOdo.tick - w->mTime) > 3000) {
+        Trace(3, "No wheel data for %d seconds - switch to ign off mode", 3000);
+        mWheelSeen = 0;
+    }
+    return mWheelSeen;
 }
