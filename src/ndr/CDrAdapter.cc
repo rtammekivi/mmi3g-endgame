@@ -1,6 +1,8 @@
-/* asmtree-syms: _ZN14CSensorPhalanxC2Ev=0x08071dbc _ZN14CSensorPhalanxD2Ev=0x0806f518 _ZTV9CSenProxy=0x0809101c _ZN9CSenProxyC2Ev=0x08065380 _ZN9CSenProxyD2Ev=0x080653a4 _ZN9CSenProxyD1Ev=0x080653c4 _ZN9CSenProxyD0Ev=0x080653e4 _ZTV10CDrAdapter=0x08090f98 _ZN10CDrAdapterC1Ev=0x08065f3c _ZN10CDrAdapterD1Ev=0x08065410 _ZN10CDrAdapterD0Ev=0x08065430 _ZN11CDrLogCodecC1Ei=0x080650cc */
+/* asmtree-syms: _ZN14CSensorPhalanxC2Ev=0x08071dbc _ZN14CSensorPhalanxD2Ev=0x0806f518 _ZTV9CSenProxy=0x0809101c _ZN9CSenProxyC2Ev=0x08065380 _ZN9CSenProxyD2Ev=0x080653a4 _ZN9CSenProxyD1Ev=0x080653c4 _ZN9CSenProxyD0Ev=0x080653e4 _ZTV10CDrAdapter=0x08090f98 _ZN10CDrAdapterC1Ev=0x08065f3c _ZN10CDrAdapterD1Ev=0x08065410 _ZN10CDrAdapterD0Ev=0x08065430 _ZN11CDrLogCodecC1Ei=0x080650cc _ZN6CValueC1ERKS_=0x08047778 _ZN6CValueC1Ei=0x080484b4 _ZN6CValueC1EjPKvi=0x08048894 _ZN6CValueD1Ev=0x08046a20 */
+#include <stdarg.h>
 #include <string.h>
 #include "GpsNormalizer.h"
+#include "CContainer.h"
 
 struct SenPair {
     int a;
@@ -14,7 +16,15 @@ struct SenVec {
 };
 
 struct SenOdo {
-    int v[18];
+    void Reset() __asm__("FUN_08064d38");
+    short m0;
+    short m2[3];
+    short m8;
+    short ma;
+    int mc;
+    short m10;
+    short m12;
+    float m14[13];
 };
 
 struct SenCmd {
@@ -41,7 +51,7 @@ public:
     virtual void Save(void *p) = 0;
     virtual void GetBuffer(char **p, int *n) = 0;
     virtual void v9() __asm__("FUN_08064d98");
-    virtual void v10() __asm__("FUN_08064da6");
+    virtual void Log(int kind, const char *fmt, va_list ap) __asm__("FUN_08064da6");
     virtual void v11() __asm__("FUN_08064db4");
     virtual void v12() __asm__("FUN_08064dc2");
     virtual void v13(int *p) __asm__("FUN_08064dd0");
@@ -63,6 +73,7 @@ public:
     virtual void v29() __asm__("FUN_08072aac");
 
     int Command(int c, int arg) __asm__("FUN_0807081c");
+    void Finish(int how) __asm__("FUN_08070948");
 };
 
 int CSensorPhalanx::Command(int c)
@@ -74,7 +85,7 @@ void CSensorPhalanx::v9()
 {
 }
 
-void CSensorPhalanx::v10()
+void CSensorPhalanx::Log(int kind, const char *fmt, va_list ap)
 {
 }
 
@@ -284,11 +295,15 @@ public:
     virtual unsigned Now() __asm__("FUN_08065354");
     virtual void GetBuffer(char **p, int *n) __asm__("FUN_08065b4c");
     virtual void v9() __asm__("FUN_08065b3c");
+    virtual void Log(int kind, const char *fmt, va_list ap) __asm__("FUN_08065acc");
     virtual void v11() __asm__("FUN_08065336");
     virtual void v12() __asm__("FUN_08065344");
     virtual void v13(int *p) __asm__("FUN_08065324");
     virtual int v20() __asm__("FUN_08065314");
     void SetMapFeedback(int on) __asm__("FUN_08065cec");
+    void Close() __asm__("FUN_08065b68");
+    virtual void v29() __asm__("FUN_080671c4");
+    void Init() __asm__("FUN_08066588");
     void RegisterCommands() __asm__("FUN_08065e84");
 
     char m1056[0x10cc - 0x1056];
@@ -330,6 +345,9 @@ void CDrAdapter::v9()
 {
 }
 
+int multicoreActive() __asm__("FUN_0806d7ac");
+void multicoreOutput(int module, int kind, const char *fmt, va_list ap) __asm__("FUN_0806edf4");
+
 void CDrAdapter::v11()
 {
 }
@@ -354,4 +372,68 @@ void CDrAdapter::SetMapFeedback(int on)
         mMapFeedback = on;
     else if (on == 1)
         mMapFeedback = on;
+}
+
+void aclineClose() __asm__("FUN_0806e200");
+
+void CDrAdapter::Close()
+{
+    Finish(1);
+    aclineClose();
+}
+
+CContainer *rootObject() __asm__("FUN_08048abc");
+void traceOut(int module, int kind, const char *fmt, ...) __asm__("FUN_0806ee38");
+int getTraceLevel(int module) __asm__("FUN_0806d7c4");
+
+void gpsReset(const char *why) __asm__("FUN_08065d18");
+void gpsReset(const char *why)
+{
+    rootObject()->member(0x200f9)->update(CValue(0), 0x200f9);
+    traceOut(50, 2, "GPS Reset %s", why);
+}
+
+void sendDataToGps(const char *data, int len) __asm__("FUN_08065d90");
+void sendDataToGps(const char *data, int len)
+{
+    if ((len < 1 || data == 0) != 0) {
+        traceOut(50, 1, "Sensors_SendDataToGps IGNORED len = %d, data = %p", len, data);
+        return;
+    }
+    CIOSObject *o = rootObject()->member(0x200f8);
+    CValue v(len, data, 0);
+    o->update(v, 0x200f8);
+    if (getTraceLevel(50) > 1) {
+        char buf[20];
+        int n = len;
+        if (n > 19)
+            n = 19;
+        memcpy(buf, data, n);
+        buf[n] = 0;
+        traceOut(50, 2, "Sensors_SendDataToGps len = %d, data = %s", len, buf);
+    }
+}
+
+int rootInt(int def) __asm__("FUN_0806713c");
+int rootInt(int def)
+{
+    CValue v(rootObject()->member(0x205dc)->value(-1));
+    if (v.type() == 3)
+        return v.boolValue();
+    return def;
+}
+
+void setGpsTx(void (*f)(const char *data, int len)) __asm__("FUN_0807d518");
+void setGpsReset(void (*f)(const char *why)) __asm__("FUN_0807d530");
+
+void CDrAdapter::v29()
+{
+    memset(&mGps, 0, sizeof mGps);
+    mOdo.d.Reset();
+    SetDebugLevel(2);
+    mMapFeedback = rootInt(mMapFeedback);
+    Init();
+    CSensorPhalanx::v29();
+    setGpsTx(sendDataToGps);
+    setGpsReset(gpsReset);
 }
