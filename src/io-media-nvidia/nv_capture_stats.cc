@@ -171,6 +171,7 @@ int nv_set_video_cfg(nv_cap *self, nv_vcfg *p) __asm__("FUN_0809cbc0");
 int nv_capture_start(nv_cap *self, nedl_msg *m) __asm__("FUN_0809cc60");
 int nv_capture_stop(nv_cap *self, nedl_msg *m) __asm__("FUN_0809ce60");
 int nv_capture_stats(nv_cap *self, nv_cfg *p) __asm__("FUN_0809cfa0");
+extern "C" int aa_weave(void *cap);
 int nv_capture_frame(nv_cap *self, nv_cfg *p) __asm__("FUN_0809d0a0");
 
 int nv_capture_stats(nv_cap *self, nv_cfg *p)
@@ -202,7 +203,8 @@ int nv_capture_frame(nv_cap *self, nv_cfg *p)
     }
     if (nv_sem_get(self->sem, &v, 0)) {
         self->u.st.dropped += 2;
-        nv_frame_done(self, v, 1);
+        if (!aa_weave(self))
+            nv_frame_done(self, v, 1);
         nv_frame_done(self, v, 0);
     }
     return 0;

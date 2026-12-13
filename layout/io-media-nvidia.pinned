@@ -52,3 +52,8 @@
 080d3ae0 src/io-media-nvidia/nv_codec_ops.cc
 #: patch FUN_080d3ba0
 00000000 src/io-media-nvidia/nv_file_video.cc
+0809cfa0 src/io-media-nvidia/nv_capture_stats.cc
+#: patch FUN_0809d0a0
+0809d4c0 src/io-media-nvidia/nv_frame_done.cc
+#: patch FUN_0809d4c0
+00000000 src/io-media-nvidia/aa_weave.c

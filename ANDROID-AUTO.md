@@ -325,6 +325,7 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vpull` | 1 | pull a lead above the target back by half per picture; with the low-water fix and the feed's fresh first IDR this removed the session-start variation (car, card 1121: "latency quite good") |
 | `aa_vlat` | 50 | target lead in ms (−5000…2000); a negative lead presents pictures as decoded |
 | `aa_vclock` 3 | | AVSync Current Time as dspwatch shows it, published by aad in `/dev/shmem/aa_avclock` |
+| `aa_vweave` | 1 | source 1 (Android Auto) captures render once as a whole frame instead of two bob fields; `0` restores bob. Read every 64 frames |
 | `aa_vbuf` | 0 | if set, stop pushing while the H264BP task's bitstream backlog (`inBufRemaining`, published by aad) is above this many bytes; io-media then stops reading the feed, and aad with `-J 150 -F` holds its reader and cycles video focus for a fresh IDR. On busy screens H264BP decodes a little below 30 fps; with 40000 the backlog stayed under ~25 KB on the car instead of growing past 120 KB, but screen changes froze the picture for seconds while the reader waited for an IDR, so it is off by default |
 | `aa_vleadmax` | 60 | re-anchor when five pictures in a row lead their target by more than this many ms (an anchor taken on a late picture otherwise keeps the excess for the whole session; 0 off) |
 | `aa_vlatemax` | 1000 | re-anchor when a picture falls more than this many ms behind its target lead (the video-mastered AVSync clock stands still while no picture is shown and can jump afterwards; 0 off) |
@@ -486,7 +487,8 @@ Where the delay between a picture reaching io-media and the screen comes from (`
   shows no visible lag. Deinterlacing is fixed bob: each captured frame is rendered twice, top field then bottom
   field, 240 lines scaled to 480 (`nv_capture_frame` 0x809d0a0, `nv_frame_done` 0x809d4c0); the dev-videoctrl
   deinterlace mode is dropped in devg-nv. Both fields of an Android Auto frame come from one progressive picture, so
-  weave would be right and show all 480 lines.
+  for source 1 io-media now weaves (`aa_vweave`): one render per captured frame with surface type 0, all 480 lines.
+  The camera (source 0) keeps bob.
 - The PAL that dev-videoctrl logs for VP1 does not matter: for source 1 io-media ignores the standard, rectangle
   and size of the `nMSDKIPC` VideoSelect message (`NvIpcCap::SwitchSource` 0x8111f20) and takes the capture standard
   from the decoder's own video mode, PAL for 25 fps or more than 480 lines, else NTSC. The PAL value is
