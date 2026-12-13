@@ -38,7 +38,7 @@ public:
     virtual void v21() __asm__("FUN_080484f4");
     virtual void v22() __asm__("FUN_08048474");
     virtual void v23() __asm__("FUN_080483f4");
-    virtual void v24() __asm__("FUN_08048374");
+    virtual int setLong(long v) __asm__("FUN_08048374");
     virtual void v25() __asm__("FUN_080482f4");
     virtual void v26() __asm__("FUN_080482b0");
     virtual void setBytes(const void *buf, int n) __asm__("FUN_08048214");

@@ -27,3 +27,5 @@ split src/ndr/CInCh5.cc
 split src/ndr/CProcessCh5_hfs.cc
 split src/ndr/CProcessCh5.cc
 split src/ndr/CSocketBase.cc
+split src/ndr/CGyroDiagBD315.cc
+split src/ndr/CGpsDiagBD320.cc
