@@ -147,14 +147,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - `FUN_08040220` (`DbgLvlOutput(fd, lvl, fmt, va_list)`), 114 of 224: the `fd == 0` (puts/vprintf) and `lvl > 10`
   (vsyslog) arms come out in the other order and `(DbgLvl > lvl) & (lvl != 3)` takes the other `and` operand order.
   Tried eight if-chain shapes and a `goto` to the common `return n`.
-- `FUN_080419c0` (`FlexGPS_NMEA_TelegrammEmpfangen`), 57 of 272: the hex dump path ends in the shared
-  `FlexGPS_RxSioCnt = 0;` (no `return`), which also keeps the `d_08092a80` load after the statistics stores. The
-  original keeps memcpy's address in r0 per path and the setDataValid address and the zero for `x1c` and
-  `sioSinceTel` in r10/r13 (PRE hoists the other one in ours). Writing the element fill in both arms of the
-  HandleTelegramm test gives the original's r10 for setDataValid but moves the parameters to other registers.
-- `FUN_080499e0` (`FlexGPS_TelegrammQueueElement_ShowAll`), 60 of 112: loop-invariant motion hoists the
-  `timespec` constants and `nanosleep` in the original, ours the `DbgLvlInfo` address and the `Show` callee. Tried
-  while/for/do loops and the `timespec` inside and outside the loop.
 - `FUN_0804c220` (`qtime` nanoseconds divided by 10000000; its sibling `FUN_0804c160` is in C), 17 of 96: the two loads of
   `qtime->nsec` in the re-read loop come out in the other registers.
 - `FUN_0804c2c0` (`TimeAccess_HiResTim`), 71 of 128: the two timer registers (`0x7bff8014`/`0x7bff8018`) come from
