@@ -302,6 +302,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **64-bit store from an `int` in an even register pair**: an `int` stored to an `int64` field in both arms of an
   `if`, where the original sign-extends from r2/r3 and ours from r1/r2, is a `long long` local assigned in each arm
   and stored once (ndr `CIDNode::notifyRead`).
+- **Result held in a callee-saved register from entry**: a `mov #-1,rN` in the prologue returned as `mov rN,r0`
+  on every exit, also from a guard before any work, is a `ret` variable with one exit: wrap the body in
+  `if (guard) { ... }` instead of `if (!guard) return ret;`, which lets cse fold the constant into the early
+  return (ndr `CInLVM::requestLVMPackage`).
 - **Compare operand loaded into an argument register**: a field the original loads for a compare into r6 or r7,
   where ours uses r4, is an argument of the next call that cse reuses from the compare: a format string with two
   `%d` printed with one value is `debugErr(fmt, n, ocb->m36)` (ndr `sendReadReply`).
@@ -1165,9 +1169,47 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`movt`/`or`/`tst` with or without `extu.b`**: fold turns `a == 0 || b < 1` into a bitwise or when the right
   side is simple. C++ then masks the `bool` with `extu.b`, C does not, which tells a file's language; nested `if`s
   keep the two branches.
+  In C++ the same test without `extu.b` is `if ((a != 0 && b > 7) != 0)`: the comparison against 0 turns the
+  `bool` back into the `int` test (ndr `CValue::setRaw`, `le`, 43 to 0 and 105 to 14). A side-effect call on one
+  side (`this != &v && type() == 11` with `type()` evaluated first) is a local set before the test.
+- **An array entry copied into a frame local, then compared against without a reload** (`mov.l @r2,r3; mov.l
+  r3,@r14`, then `cmp/gt r3,r5`): the copy is member-wise (`e.key = d[i].key; e.obj = d[i].obj;`); a struct copy
+  reloads the key from the frame. With three members the original went through a pointer (`p = &d[i]; e.key =
+  p->key; ...`) where the indexed form added a `mov`. The test written as `d[j - 1].key > e.key` keeps the
+  original's `cmp/gt` sense (ndr insertion sorts, 80 and 61 to 0).
+- **`movt`/`neg`/`and` for `if (f() != 0) ok = 0; return ok;`** where the original branches to a shared
+  `mov #0,rK`: the zeroing block has several predecessors, a `switch` case falling into `default: ok = 0;`
+  (`case 2: ...; if (stage3() == 0) break; default: ok = 0;`). With a single predecessor ifcvt turns it into
+  arithmetic (ndr `CStartup::run`, 102 to 0 with `s = 1;` ahead of the `assignInt(1)` call).
+- **A virtual call's vptr loaded before a local the call takes by address** (`mov.l @r8,r4` ahead of `mov.l
+  @r9,r5; mov.l r5,@r14`): the store is inside the argument, `o->onTimer((id = *h, &id));`; with `int id = *h;`
+  as a statement the store comes first (ndr timer `tick`, 6 to 0).
+- **A POD member's stores ahead of a later member's constructor call**: the member is initialized in the
+  mem-initializer list through a constructor of its own (`mInvalid(&invalid, -1, &errorObject), mMutex(2)`);
+  assignments in the body come after the `CMutex` call (ndr timer list, 21 to 0).
+- **`movnegt` (`cmp/eq; subc rN,rN; not`) for a flag cleared on a match**: `int u = 1; ... u &= -(a != b);`
+  (a `bool` with `&=` branches). `if (u && keep == 0)` becomes `negc`; the original's two branches are nested
+  `if`s (ndr timer `removeAt`, 61 to 0 with the copy loop in its own order).
+- **Vtable temporaries rotating through r1/r3/r8/r10 across `switch` case bodies** that each make one virtual
+  call: the order of the case bodies in the source sets regrename's choice even where the layout is the same;
+  sweep the permutations (ndr `CSensorReplay::reconstruct`, one of 24 orders matched).
+- **A result returned from a callee-saved register on both exits** (`mov r12,r0` after the fail arm's store
+  too): the arms join before `return r;` (`if (r == 1) { ... } else mKind = 0; return r;`); a `return` in the
+  success arm lets cse return the constant (ndr `CSensorReplay`).
+- **A stack argument popped right after the last call** (`add #4,r15` before `mov #1,r0` and the epilogue):
+  the call sits in an arm that joins the other one before a shared `return`; an early `return` in the arm drops
+  the pop into the frame restore (ndr `CThreadSupervision::threadRun`).
+- **Two reads of a 64-bit counter compared in a loop**: `do { ns = q->nsec; ns2 = q->nsec; } while (ns != ns2);`
+  keeps the first read in the register pair the code after the loop uses; `do ns = q->nsec; while (ns !=
+  q->nsec);` lets cse replace it with the second read (ndr `CValue` time stamp, 9 to 5; the last 5 are the
+  `cmp/eq` operand order, which every condition order and declaration order ties to the register choice).
 - **A guarded call block kept inline**: a then-block whose first block calls a function is predicted not taken
   (`PRED_CALL`) and moved out of line. An original that keeps it inline behind a plain `tst` (so no `> 0`, which
   `PRED_OPCODE_POSITIVE` would outweigh it with) is `if (x == 0) goto skip;`: `PRED_GOTO` cancels it (ndr `main`).
+  An unlikely arm laid out after the return instead (`bf.s body` with the return falling through) is
+  `__builtin_expect(p != 0, 0)` (ndr `CValue::touch`). An error arm placed after the main path with its own
+  epilogue copy is the `else` of a success-first test: `if (p != 0) { ... } else { error; }` (ndr `CValue::init`,
+  4 to 0).
 - **The same call sequence twice without cse between the copies** (each copy reloading the call addresses and
   constants that one block would share) is one tail that bb-reorder duplicated: write the paths as `break`s or
   `goto`s to a single tail (ndr `main`'s "process terminated").
@@ -3835,6 +3877,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (ndr `TCollection(void *, int, int, int)` calling `init(..., const int &, const int &)`).
 - **A cleanup call after a later member's destructor**: the call is that member's own destructor, not a statement
   in the owner's destructor body (ndr `CTransTelBuffer` and `~TCollection`).
+
+- **A virtual call whose vtable load comes before the argument's call** (`mov.l @r9,r8` ahead of `jsr` for the
+  argument, the slot loaded from r8 after it): the argument is a temporary built inside the call expression,
+  `update2(CValue((long)state()), -1)`; a named local is built first and reloads the vptr (ndr `CDiagState`).
+- **A field compared, then reloaded for the return** (`if (t == -1) t = start(&t); return t != -1;` gives one load
+  on the early path and a reload after the join); two `return` statements cse the first load (ndr
+  `CDiagState::startTimer`).
+- **A function-local static object** is matched with the object, its guard byte and the `atexit` destructor
+  `__tcf_0` mapped by address in `asmtree-syms` (ndr `CDebug::instance`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
