@@ -1,0 +1,14 @@
+#ifndef AAD_WAVRM_H
+#define AAD_WAVRM_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#define WAVRM_PATH "/dev/aad/media.wav"
+#define WAVRM_SIZE 2000000000u
+
+int wavrm_start(const char *path, int rate, int voices, const char *type, const char *output, unsigned hold_ms);
+void wavrm_put(const uint8_t *p, size_t n);
+void wavrm_play(int on);
+
+#endif

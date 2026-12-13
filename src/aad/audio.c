@@ -1,6 +1,7 @@
 #include "audio.h"
 #include "pcm.h"
 #include "resample.h"
+#include "wavrm.h"
 
 #include <errno.h>
 #include <pthread.h>
@@ -27,6 +28,7 @@ struct out {
 	int flush;
 	int voice_want;
 	int voice;
+	int iom;
 	struct resample rs;
 	int16_t *rsbuf;
 	size_t rscap;
@@ -70,7 +72,31 @@ static size_t bytes_per_ms(const struct audio_stream_cfg *c)
 	return (size_t)c->rate * c->voices * 2 / 1000;
 }
 
+static snd_pcm_t *pcm_out_open(struct out *o, int *frag);
+
 static snd_pcm_t *out_open(struct out *o, int *frag)
+{
+	if (o->iom) {
+		wavrm_play(1);
+		*frag = 4096;
+		o->opens++;
+		return (snd_pcm_t *)o;
+	}
+	return pcm_out_open(o, frag);
+}
+
+static void out_close(struct out *o, snd_pcm_t *h, int drain)
+{
+	if (o->iom) {
+		wavrm_play(0);
+		return;
+	}
+	if (drain)
+		snd_pcm_plugin_playback_drain(h);
+	snd_pcm_close(h);
+}
+
+static snd_pcm_t *pcm_out_open(struct out *o, int *frag)
 {
 	snd_pcm_channel_info_t info;
 	snd_pcm_channel_params_t params;
@@ -192,7 +218,7 @@ static void *out_thread(void *arg)
 			o->flush = 0;
 			o->len = 0;
 			o->rd = 0;
-			if (h)
+			if (h && !o->iom)
 				snd_pcm_plugin_flush(h, SND_PCM_CHANNEL_PLAYBACK);
 		}
 		if (!h) {
@@ -222,6 +248,8 @@ static void *out_thread(void *arg)
 				a.state(o->index, 1, o->voice);
 			pthread_mutex_lock(&o->lock);
 		}
+		if (o->iom)
+			prebuf = 0;
 		want = prebuf ? o->cfg.prebuf_ms * bytes_per_ms(&o->cfg) : (size_t)frag;
 		if (want < (size_t)frag)
 			want = frag;
@@ -233,8 +261,7 @@ static void *out_thread(void *arg)
 
 			if (!o->len && idle > (uint64_t)o->cfg.idle_ms * 1000) {
 				pthread_mutex_unlock(&o->lock);
-				snd_pcm_plugin_playback_drain(h);
-				snd_pcm_close(h);
+				out_close(o, h, 1);
 				h = NULL;
 				logmsg("audio %s: closed, %llu bytes, %lu dropped, %lu underruns, %lu errors", names[o->index],
 				       o->bytes, o->dropped, o->underruns, o->errors);
@@ -261,14 +288,16 @@ static void *out_thread(void *arg)
 		memcpy(buf + first, o->ring, n - first);
 		o->rd = (o->rd + n) % o->cap;
 		o->len -= n;
-		if ((int)n < frag)
+		if ((int)n < frag && !o->iom)
 			memset(buf + n, 0, frag - n);
 		pthread_mutex_unlock(&o->lock);
 		if (o->gain != 100)
 			apply_gain(buf, n, o->gain);
-		if (out_write(o, h, buf, frag) < 0) {
+		if (o->iom) {
+			wavrm_put(buf, n);
+		} else if (out_write(o, h, buf, frag) < 0) {
 			logmsg("audio %s: write failed, reopening", names[o->index]);
-			snd_pcm_close(h);
+			out_close(o, h, 0);
 			h = NULL;
 			if (a.state)
 				a.state(o->index, 0, o->voice);
@@ -546,6 +575,14 @@ void audio_start(const struct audio_cfg *c, audio_state_cb state, audio_mic_cb m
 		if (!o->cfg.dev[0] || !strcmp(o->cfg.dev, "none")) {
 			logmsg("audio %s: off", names[i]);
 			continue;
+		}
+		if (!strcmp(o->cfg.dev, "iom")) {
+			o->cfg.rate = o->cfg.src_rate;
+			if (wavrm_start(WAVRM_PATH, o->cfg.rate, o->cfg.voices, c->iom_type, c->iom_out, c->iom_hold) < 0) {
+				logmsg("audio %s: no io-media feed", names[i]);
+				continue;
+			}
+			o->iom = 1;
 		}
 		o->cap = o->cfg.buf_ms * bytes_per_ms(&o->cfg);
 		o->ring = malloc(o->cap);

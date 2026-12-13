@@ -330,7 +330,7 @@ any time; the DSP anchors its clock on the first timed picture of a graph and sh
 one was, and a new reader that would start behind the live edge gets SPS/PPS only and waits for a fresh IDR (`-J`,
 focus cycle), so the first picture io-media times is current. `-U` appends an access unit delimiter to every picture, so io-media's splitter closes the access unit at once
 instead of waiting for the next start code or the `-P` filler, `-V` logs every video message (`vau <size> B ts <phone ms> delay <ms over the session minimum>`; key and knob events
-are logged as `key ...`), `-X <bytes>` (default 0, off; not needed with the DSP image's low-water patch) pads every picture to this size with a user-data SEI of 0xff bytes (UUID `AADpadMMI3Gh264!`;
+are logged as `key ...`), `-j <map>` (default `UURRDDDL`, `-j -` off) sends the knob joystick as D-pad keys: during a push it adds up how long each direction code 1-8 was held and on release sends one press for the longest, mapped by the n-th letter of `<map>` (`U`/`D`/`L`/`R`, `-` none), e.g. `-j UURRDDDL`; each push logs `joy: held ... -> code key`, `-X <bytes>` (default 0, off; not needed with the DSP image's low-water patch) pads every picture to this size with a user-data SEI of 0xff bytes (UUID `AADpadMMI3Gh264!`;
 the DSP's H264BP task keeps about 140 KB queued whatever the bitrate, so at the phone's ~23 KB/s on a quiet screen
 that was ~6 s of delay); `-F` (default; `-R` resends focus instead, which the phone ignores) asks for an IDR by cycling video focus (unfocus,
 focus); `-f <code>` sends this
@@ -554,6 +554,13 @@ restoring the previous key lights when the screen goes.
 The HMI logs every line and callback to `/tmp/aa-hmi.log`, including other clients' connections (what the radio and
 media player get when Android Auto takes over).
 
+`media.dev iom` plays media the way MME and A2DP do: `aad` serves a live 48 kHz stereo WAV at `/dev/aad/media.wav`
+(`wavrm.c`: every open starts 200 ms behind the newest data with a fresh header; a read is held until it can be
+filled, or `iom.hold` ms, then completed with silence, since io-media ends a track on a short read) and runs a
+`trackplayer` graph on `iom.out` while media plays (the graph stops when the stream closes after `media.idle`).
+Use it with `media.conn 20`, the media player's connection; how the stock media player reacts to a start of 20 it did
+not request is not known yet.
+
 ### Settings
 
 Read at `aad` start from `/HBpersistence/aa_audio`, then `/fs/tmpfs/aa_audio`, then `-a '<key> <value>'` options;
@@ -561,7 +568,7 @@ Read at `aad` start from `/HBpersistence/aa_audio`, then `/fs/tmpfs/aa_audio`, t
 
 | Key | Default | Meaning |
 |---|---|---|
-| `media.dev`, `speech.dev`, `system.dev` | `0,0`, `0,1`, `=speech` | `card,device`, a device name, `none` (also requests no connection), or `=<stream>` to append to another stream |
+| `media.dev`, `speech.dev`, `system.dev` | `0,0`, `0,1`, `=speech` | `card,device`, a device name, `none` (also requests no connection), `=<stream>` to append to another stream, or `iom` (media only, below) |
 | `speech.vdev`, `speech.vconn` | `0,5`, 112 | device and connection for speech during a voice session |
 | `<stream>.conn` | 21, -1, 0 | connection requested while the stream plays (0: none, -1: the stock navigation's 116/117) |
 | `<stream>.rate`, `.voices` | 44100/2, 22050/1 | device format (the phone's is fixed: 48000/2, 16000/1) |
@@ -569,6 +576,7 @@ Read at `aad` start from `/HBpersistence/aa_audio`, then `/fs/tmpfs/aa_audio`, t
 | `<stream>.frag`, `.frags`, `.gain` | 4096/2 media, 2048/1 speech; 100 | `frag_size` and `frags_max` (hbfab makes one page of `frag × frags` bytes and keeps two, so speech buffers 4 KB = 93 ms, media 16 KB = 93 ms); software gain in % |
 | `mic.dev`, `mic.rate`, `mic.voices`, `mic.chan`, `mic.frag`, `mic.frags`, `mic.conn` | `1,0`, 11025, 8, 5, 128, 1, 113 | capture device, format, 0-based channel, frames per read (stock SSS: 128), `frags_max`, connection |
 | `restore` | 1 | give the speakers back to the previous entertainment connection |
+| `iom.out`, `iom.type`, `iom.hold` | `mixer:DSPOUT_TDM1_51_SAD`, `trackplayer`, 300 | `media.dev iom`: io-media graph output and type; ms a read waits for data before the rest is filled with silence |
 | `media.offer` | 1 | 0: leave the media channel out of service discovery (the phone may keep its music on Bluetooth A2DP, or refuse the session) |
 | `media.focus` | 1 | 0: answer the phone's media focus request (`GAIN`) with `LOSS` (the phone pauses its music) |
 
