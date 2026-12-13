@@ -1370,6 +1370,7 @@ split src/MMI3GApplication/audio/saRequestFrame.cc
 split src/MMI3GApplication/audio/arrayEqual.cc
 split src/MMI3GApplication/audio/fsmIsInState.cc
 split src/MMI3GApplication/audio/fsmEnterState.cc
+split src/MMI3GApplication/audio/fsmResetInitial.cc
 split src/MMI3GApplication/audio/mixerListenerPost.cc
 split src/MMI3GApplication/audio/respNoGcse.cc
 split src/MMI3GApplication/audio/saRequestFlag.cc
