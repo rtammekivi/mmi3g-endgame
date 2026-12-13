@@ -24,7 +24,8 @@ struct CPMMEPlayerPresCtrlPair {
 struct CPMMEPlayerPresCtrlPayload {
     char m_0[444];
     CPMMEPlayerPresCtrlPair m_pair;
-    char m_pad[96];
+    int m_c;
+    char m_pad[92];
     CPMMEPlayerPresCtrlObjB m_obj;
 };
 
@@ -38,6 +39,7 @@ struct CPMMEPlayerPresCtrlMsg {
 class CPMMEPlayerPresCtrl {
 public:
     void post80000002(const CPMMEPlayerPresCtrlPair &a, const CPMMEPlayerPresCtrlObjB &b) __asm__("FUN_09183844");
+    void post80000004(const CPMMEPlayerPresCtrlPair &a, const int &c) __asm__("FUN_09183a30");
     int findClient(unsigned id) __asm__("FUN_0806ee48");
     void send(int client, void *msg) __asm__("FUN_0806f404");
 
@@ -55,6 +57,19 @@ void CPMMEPlayerPresCtrl::post80000002(const CPMMEPlayerPresCtrlPair &a, const C
         CPMMEPlayerPresCtrlPayload &p = msg->payload();
         p.m_pair = a;
         p.m_obj = b;
+        send(client, msg);
+    }
+}
+
+void CPMMEPlayerPresCtrl::post80000004(const CPMMEPlayerPresCtrlPair &a, const int &c)
+{
+    int client = findClient(0x80000004);
+    if (client >= 0) {
+        const int &address = m_clients.at(client).m_address;
+        CPMMEPlayerPresCtrlMsg *msg = new CPMMEPlayerPresCtrlMsg(address, 0x200, 0x80000004);
+        CPMMEPlayerPresCtrlPayload &p = msg->payload();
+        p.m_pair = a;
+        p.m_c = c;
         send(client, msg);
     }
 }

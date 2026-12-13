@@ -21,6 +21,8 @@ extern const CHBTraceInfo traceSetSubtitle __asm__("d_09cf842c");
 extern const CHBTraceInfo traceDetailInfo __asm__("d_09cf85a0");
 extern const CHBTraceInfo traceSetFolderForPlayMode __asm__("d_09cf85d0");
 extern const CHBTraceInfo traceSetPlaybackFolderPath __asm__("d_09cf8588");
+extern const CHBTraceInfo traceSetDeviceIsReadyForPlayback __asm__("d_09cf8504");
+void postRequest(void *o, unsigned long long key, int a, int b, int e, int f, const int &z) __asm__("FUN_0918d768");
 const char *playbackStateName(int state) __asm__("FUN_0879e3fc");
 
 C_095fb50c_0 &CPMMEPlayerPresCtrl::active()
@@ -447,5 +449,18 @@ void CPMMEPlayerPresCtrl::resetPlayer(const int &mode)
             factoryReset(factory);
             factoryRelease(factory);
         }
+    }
+}
+
+void CPMMEPlayerPresCtrl::setDeviceIsReadyForPlayback(const unsigned long long &entryID, const long long &folderID, int b,
+                                                      int c, const long long &contentType)
+{
+    CHBTrace trace(&traceSetDeviceIsReadyForPlayback);
+    active().setDeviceIsReadyForPlayback(entryID, folderID, b, c, contentType);
+    if (m_2e38) {
+        register int e __asm__("r2") = 0;
+        CPMMEPosKey *k = &m_7c;
+        __asm__("" : "+r"(k));
+        postRequest(m_29c, *(unsigned long long *)k, 1, k->m_8, e, 0, 0);
     }
 }

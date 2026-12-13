@@ -29,3 +29,26 @@ void f08774414(int *self)
     self[2] = 0;
     sub09077a40(self + 3);
 }
+
+struct Rec0877499c {
+    int m_0[3];
+    int m_value;
+    int m_zero;
+};
+
+void f0877499c(char *self, int a, const int *p)
+{
+    Rec0877499c *x = (Rec0877499c *)(self + 0x19fc);
+    register int v __asm__("r1") = *p;
+    register int z __asm__("r2") = 0;
+    x->m_zero = z;
+    x->m_value = v;
+}
+
+int f0877dfd0(char *self, unsigned n)
+{
+    int r = 0;
+    if (n <= 0x2458)
+        r = 1;
+    return r;
+}

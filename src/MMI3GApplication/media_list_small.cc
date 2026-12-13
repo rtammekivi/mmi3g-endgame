@@ -1,6 +1,7 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing */
 /* asmtree-syms: _ZN3LogC1EPv=0x08079758 _ZN3LogD1Ev=0x0807970c */
-extern "C" char d_09cf784c[], s_095e6774[], d_09cf7864[], d_09cf7858[], d_09cf77d4[], s_095e5f48[];
+extern "C" char d_09cf784c[], s_095e6774[], d_09cf7864[], d_09cf7858[], d_09cf77d4[], s_095e5f48[], d_09cf7798[],
+    s_095e60d4[], s_095e5d6c[];
 
 struct Log {
     void *l;
@@ -17,19 +18,32 @@ struct Timer {
     int running() const { return m_12 != 0; }
 };
 
+struct Str {
+    int assign(const char *s) asm("FUN_0806a1b8");
+    int m_0;
+};
+
 struct MediaItem {
     long long msid;
     long long fid;
     int type;
     int m_20;
-    int m_24;
+    Str name;
     int f28;
     int flags;
+    int m_36[3];
+    int state;
+    int f52;
+};
+
+struct ItemList {
+    int count;
+    MediaItem &at(int i) asm("FUN_0876e604");
 };
 
 struct MediaList {
     char pad[0x6c];
-    int m_6c;
+    ItemList m_items;
     char pad1[0xb0 - 0x70];
     int m_b0;
     char pad2[0xdc - 0xb4];
@@ -38,7 +52,8 @@ struct MediaList {
     Timer m_284;
     const int &dc() const { return m_dc; }
     const int &b0() const { return m_b0; }
-    const int &c6c() const { return m_6c; }
+    const int &c6c() const { return m_items.count; }
+    void notify(unsigned id) asm("FUN_0918cf44");
 };
 
 extern "C" {
@@ -102,6 +117,30 @@ void FUN_0876dc08(MediaList *self)
             log.printf(s_095e5f48);
         }
         timer->start(30000, 1);
+    }
+}
+
+void FUN_0876e708(MediaList *self, const long long &fid)
+{
+    Log log(d_09cf7798);
+    ItemList *l = &self->m_items;
+    __asm__("" : "+r"(l));
+    for (int i = 0; i < l->count; i++) {
+        MediaItem &e = l->at(i);
+        register long long id __asm__("r6") = e.fid;
+        if (id == fid) {
+            log.printf(s_095e60d4);
+            register int z __asm__("r3") = 0;
+            e.state = 4;
+            e.flags = z;
+            e.f52 = z;
+            e.fid = 0;
+            e.type = 10;
+            e.f28 = z;
+            e.name.assign(s_095e5d6c);
+            self->notify(0xc0000000);
+            break;
+        }
     }
 }
 
