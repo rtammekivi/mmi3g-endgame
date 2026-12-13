@@ -75,6 +75,20 @@ exec service; use `slay -s KILL`. A background process started with `mmi run` ne
 or the call waits for it. A2DP stays silent after the swap (MME and the Bluetooth audio path keep their links to the
 old io-media) until the MMI is rebooted (MENU + knob + upper right soft key); the radio keeps playing.
 
+Video and the reverse camera stay black after an io-media swap too, so video changes need a card. io-media is the
+video capture server: io-display's `devg-nv.so` sends every `gf_vcap_*` call (capture unit, layer, source, enable)
+to io-media's named channel `nMSDKIPC` (`NvIpcCap::Init` `0x81109c0`), through libned, which opens the channel once
+in `nv_vcap_init` and never reconnects. After the kill io-display keeps the dead connection, so the new io-media never
+gets a capture unit or layer and dev-videoctrl's and layermanager's switching goes nowhere. Restarting io-display
+amounts to a reboot. A tool could claim the capture itself (`name_open("nMSDKIPC")`, then commands 0, 2, 7, 5 and
+3), for one fixed source until the reboot; untested.
+
+`/proc/boot/override_symlinks.cfg` would link `/mnt/efs-persist/override/<name>` (io-media-nvidia, NvElfLoader,
+devg-NVTS, ...) over the stock binaries at boot, but the boot script runs it only under `if-test -s 0xA` (the
+BootMasterBoard DIP switch of a development board), not on a car. `/etc` is `/mnt/efs-system/etc`, a writable flash
+mount: a file there (such as `/etc/NvDspCodecs.elf`, loaded by NvElfLoader at boot) can be swapped in place, with
+the original kept in `/mnt/efs-persist`, and takes effect at the next reboot.
+
 ## How the log card works
 
 `proc_scriptlauncher` decodes `copie_scr.sh` from the root of an inserted card into `/HBpersistence/copie_scr.sh`
