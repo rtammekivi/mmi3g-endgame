@@ -9,7 +9,7 @@ inline void GpsNormalizer::setTime(int quality, int time)
 {
     if ((m_prevQuality > 15 || m_quality > 15) && quality <= 15) {
         if (m_badCount++ > 15)
-            m_prevQuality = 0;
+            m_prevQuality = GPS_TQ_NONE;
         return;
     }
     m_badCount = 0;
@@ -18,7 +18,7 @@ inline void GpsNormalizer::setTime(int quality, int time)
         m_data.m_time = time;
         m_prevQuality = m_quality;
     }
-    m_quality = quality;
+    m_quality = (GpsTimeQuality)quality;
 }
 
 inline void GpsNormalizer::parseTime(int quality, Parser *p)
@@ -70,10 +70,10 @@ void GpsNormalizer::parseRmc(Parser *p)
     p->skipToken();
     char mode = p->getChar();
     if (m_data.m_x8 <= 1 && status == 'A' && (mode == 'A' || mode == 'D'))
-        m_data.m_x8 = 2;
+        m_data.m_x8 = (GpsFix)2;
     if (m_data.m_hour > 23 || m_data.m_minute > 59 || m_data.m_second > 59 || m_data.m_x20 <= 0 || m_data.m_x20 > 31
         || m_data.m_x1e <= 0 || m_data.m_x1e > 12 || m_data.m_x1c <= 1994 || m_data.m_x1c > 2100)
-        m_data.m_x8 = 0;
+        m_data.m_x8 = GPS_FIX_NONE;
     m_flags |= 26;
 }
 

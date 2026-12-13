@@ -224,6 +224,12 @@ struct UbxFrame {
 void ubxChecksum(const unsigned char *data, short len, unsigned char *a, unsigned char *b);
 unsigned char nmeaChecksum(const char *s, int type, int ver) __asm__("FUN_08054280");
 
+enum GpsType { GPS_TYPE_NONE = 0, GPS_TYPE_MAX = 0x7fffffff };
+enum GpsFix { GPS_FIX_NONE = 0, GPS_FIX_MAX = 0x7fffffff };
+enum GpsAntStatus { GPS_ANT_NONE = 0, GPS_ANT_MAX = 0x7fffffff };
+enum GpsSigQuality { GPS_SIG_NONE = 0, GPS_SIG_MAX = 0x7fffffff };
+enum GpsTimeQuality { GPS_TQ_NONE = 0, GPS_TQ_MAX = 0x7fffffff };
+
 struct GpsData {
     GpsData() { memset(this, 0, sizeof *this); }
     void clear()
@@ -234,10 +240,10 @@ struct GpsData {
     }
 
     int m_x0;
-    int m_x4;
-    int m_x8;
+    GpsType m_x4;
+    GpsFix m_x8;
     int m_xc;
-    int m_status;
+    GpsAntStatus m_status;
     short m_timeQuality;
     int m_time;
     short m_x1c;
@@ -262,7 +268,7 @@ struct GpsData {
     short m_x4e;
     short m_x50;
     char m_pad52[2];
-    int m_x54;
+    GpsSigQuality m_x54;
     short m_satValid;
     short m_prn[16];
     unsigned char m_used[16];
@@ -315,9 +321,9 @@ public:
     void parseFix(Parser *p, GpsData *d) __asm__("FUN_0804f5c0");
     void parseRmc(Parser *p);
     void parseZda(Parser *p);
-    void parseGst(Parser *p) __asm__("FUN_08050060");
+    void parseGst(Parser *p);
     int parseVersion(Parser *p, short *major, short *minor);
-    void parseTxt(Parser *p) __asm__("FUN_08050320");
+    void parseTxt(Parser *p);
     void parseGga(Parser *p);
     void parseGsa(Parser *p);
     void parseGsv(Parser *p);
@@ -329,7 +335,7 @@ public:
     void parseSatellite(Parser *p);
     void parseSatellites(Parser *p);
     void checkFrameLength(const UbxFrame *f);
-    void handleMonHw(const UbxFrame *f) __asm__("FUN_08051e20");
+    void handleMonHw(const UbxFrame *f);
     void handleMon(const UbxFrame *f);
     void handleNav(const UbxFrame *f);
     void navPosllh(const UbxFrame *f);
@@ -341,7 +347,7 @@ public:
     bool parseUbx(const UbxFrame *f, GpsData *out, int check);
     int median(int *a, int n);
     void parseResidualStats(Parser *p);
-    bool getData(GpsData *out) __asm__("FUN_080514a0");
+    bool getData(GpsData *out);
     bool parseNmea(Parser *p, GpsData *out, short x);
 
 private:
@@ -350,10 +356,10 @@ private:
     GpsSats m_sats;
     short m_satIndex;
     short m_x1d6;
-    int m_quality;
-    int m_prevQuality;
+    GpsTimeQuality m_quality;
+    GpsTimeQuality m_prevQuality;
     unsigned int m_flags;
-    int m_type;
+    GpsType m_type;
     int m_version;
     int m_x1ec;
     int m_x1f0;
