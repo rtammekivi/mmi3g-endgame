@@ -106,6 +106,15 @@ public:
     void handleNav(const UbxFrame *f) __asm__("FUN_0808004c");
     int parseUbx(const UbxFrame *f, GpsData *out, int check) __asm__("FUN_080800f8");
     int getData(GpsData *out) __asm__("FUN_0807edac");
+    void parseGst(Parser *p) __asm__("FUN_0807dfec");
+    void parseAcc(Parser *p) __asm__("FUN_0807df80");
+    void parseAccuracy(Parser *p) __asm__("FUN_0807eb10");
+    void parseResiduals(Parser *p) __asm__("FUN_0807f00c");
+    void parseSatCount(Parser *p) __asm__("FUN_0807f0bc");
+    void parseAntenna(Parser *p) __asm__("FUN_0807ebd8");
+    void sendFormat() __asm__("FUN_0807ece8");
+    void parseSatellite(Parser *p) __asm__("FUN_0807f140");
+    void parseSatellites(Parser *p) __asm__("FUN_0807f23c");
 
     void *m_dbg;
     GpsData m_data;
