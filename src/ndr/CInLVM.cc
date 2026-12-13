@@ -20,16 +20,25 @@ public:
     virtual void threadExit(int timeout) __asm__("FUN_08053e70");
     virtual CThread *thread() __asm__("FUN_08053ce8");
 
+    int split(char *s, char **tok, int max, const char *sep) __asm__("FUN_08053e8c");
+    void clearQueues() __asm__("FUN_08054c3c");
+
     CThread mThread;
     FILE *mFile;
     int mFd;
     char mdc[0xf68 - 0xdc];
     TList<CIOSObject *> mQueue;
     TList<CIOSObject *> mPending;
-    char mfa0[0x102c - 0xfa0];
+    int mfa0;
+    int mState;
+    int mfa8;
+    char mLine[0x80];
+    char m102c_pad[0x102c - 0x102c];
     char mVersion[0x400];
     char mVariant[0x400];
-    char m182c[0x18b4 - 0x182c];
+    char m182c[0x18ac - 0x182c];
+    int mIdle;
+    int m18b0;
     sem_t mSem;
 };
 
@@ -73,6 +82,25 @@ int CInLVM::threadInit()
 void CInLVM::threadExit(int timeout)
 {
     mThread.stop(-1);
+}
+
+void CInLVM::clearQueues()
+{
+    for (int i = 0; i < mQueue.count(); i++) {
+        CIOSObject *o = mQueue.objAt(i);
+        if (o != 0)
+            delete o;
+    }
+    mQueue.clear();
+    for (int i = 0; i < mPending.count(); i++) {
+        CIOSObject *o = mPending.objAt(i);
+        if (o != 0)
+            delete o;
+    }
+    mPending.clear();
+    memset(mLine, 0, sizeof(mLine));
+    mState = 0;
+    mIdle = 1;
 }
 
 CInLVM::~CInLVM()

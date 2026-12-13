@@ -171,6 +171,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CStorage::loadPersistentValues` (0x8056cf4, the directory scan): 80 of 174; the original reloads `readdir`'s
   address into r8 inside the loop where ours keeps it hoisted in r12, and is two halfwords longer. Branch arm
   order and a `for (;;)` with `break` tried.
+- `CInLVM::split` (0x8053e8c, `strtok_r` into an array): 54 of 74; the original reloads the separator (a stack
+  argument) for each call where ours keeps it in r13, and tests `(tok != 0) & (max > 0)` as `negc`/`movt`/`tst`.
+  An `ok` local, `(...) != 0` forms and a pointer walk tried.
 - `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.
