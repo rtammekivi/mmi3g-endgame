@@ -222,6 +222,7 @@
 0806b060 $OPENQNX/trunk/lib/c/stdio/fileno.c -libc
 0806b080 $OPENQNX/trunk/lib/c/stdio/flockfile.c -libc
 0806b0a0 $OPENQNX/trunk/lib/c/stdio/fopen.c -libc
+0806b0c0 $OPENQNX/trunk/lib/c/stdio/fprintf.c -libc -patch=fprintf
 0806b160 $OPENQNX/trunk/lib/c/stdio/fputs.c -libc
 0806b260 $OPENQNX/trunk/lib/c/stdio/fread.c -libc
 0806b340 $OPENQNX/trunk/lib/c/stdio/fseek.c -libc
@@ -230,6 +231,7 @@
 0806b4a0 $OPENQNX/trunk/lib/c/stdio/printf.c -libc
 0806b540 $OPENQNX/trunk/lib/c/stdio/puts.c -libc
 0806b5c0 $OPENQNX/trunk/lib/c/stdio/sprintf.c -libc
+0806b640 $OPENQNX/trunk/lib/c/stdio/sscanf.c -libc -patch=sscanf
 0806b700 $OPENQNX/trunk/lib/c/stdio/strerror.c .rodata=0808a0c8 -libc
 0806b740 $OPENQNX/trunk/lib/c/stdio/vprintf.c -libc
 0806b7c0 $OPENQNX/trunk/lib/c/stdio/vsnprint.c -libc
@@ -254,6 +256,8 @@
 0806d9c0 $OPENQNX/trunk/lib/c/string/strrchr.c -libc
 0806da00 $OPENQNX/trunk/lib/c/string/strstr.c -libc
 0806da60 $OPENQNX/trunk/lib/c/string/xstol.c -libc
+0806db60 $OPENQNX/trunk/lib/c/string/strtol.c -libc -patch=strtol
+0806db80 $OPENQNX/trunk/lib/c/string/xstoul.c .rodata=0808a158 -libc -patch=xstoul
 0806dd40 $OPENQNX/trunk/lib/c/support/__get_errno_ptr.c -libc -patch=__get_errno_ptr
 0806dd60 $OPENQNX/trunk/lib/c/support/sh/__stackavail.c -libc -patch=__stackavail
 0806dd80 $OPENQNX/trunk/lib/c/support/__tls.c -libc

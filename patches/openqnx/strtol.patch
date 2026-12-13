@@ -1,0 +1,16 @@
+--- a/strtol.c
++++ b/strtol.c
+@@ -7,12 +7,11 @@
+ #include "xmath.h"
+ _STD_BEGIN
+ 
+-long _Stolx(const char *, char **, int, int *);
+ 
+ long (strtol)(const char *_Restrict s, char **_Restrict endptr,
+ 	int base)
+ 	{	/* convert string, discard error code */
+-	return (_Stolx(s, endptr, base, 0));
++	return (_Stoint(s, endptr, base, 1));
+ 	}
+ _STD_END
+ 

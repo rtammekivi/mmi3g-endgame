@@ -1,0 +1,20 @@
+--- a/sscanf.c
++++ b/sscanf.c
+@@ -1,5 +1,8 @@
+ /* sscanf function */
++#define _Scanf _Scanf_va
+ #include "xstdio.h"
++#undef _Scanf
++int _Scanf(int (*)(void *, int, int), void *, const char *, va_list);
+ _STD_BEGIN
+ 
+ static int scin(void *str, int ch, int getfl)
+@@ -26,7 +29,7 @@
+ 	va_list ap;
+ 
+ 	va_start(ap, fmt);
+-	ans = _Scanf(&scin, (void **)&buf, fmt, ap, 0);
++	ans = _Scanf(&scin, (void **)&buf, fmt, ap);
+ 	va_end(ap);
+ 	return (ans);
+ 	}
