@@ -540,6 +540,8 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   (a `GyroKalman *` local and a named `0.1f` tried). `UcpMode` (0x8071934) 58 of 108: `this` and the
   `&mUcpMode` pointer swap r8/r9, and the original keeps the stored zero and the `2` bound in one register;
   `||` folds into an unsigned range test; an `else if` keeps the two signed tests.
+  `Mode` (0x8072884) 102 of 142, one instruction short: the original copies the parsed mode into r2 in the first
+  branch's delay slot and stores that copy, ours stores r0 (types, compare forms and `= m` cases tried).
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`

@@ -1,3 +1,4 @@
+/* asmtree-syms: _ZN6ParserC1EPKcji=0x08080ed8 */
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
 #include <math.h>
 #include <stdio.h>
@@ -5,6 +6,22 @@
 #include "../GpsCheck.h"
 #include "../GyroKalman.h"
 #include "../WheelSensor.h"
+
+class Parser {
+public:
+    Parser(const char *buf, unsigned pos, int x);
+    void skipDelims() __asm__("FUN_08080f8c");
+    long longValue() __asm__("FUN_08081178");
+
+    const char *m_buf;
+    int m_len;
+    int m_pos;
+    const char *m_delims;
+    int m_skip;
+    int m_ok;
+    int m_count;
+    int m_x;
+};
 
 struct WheelOdo {
     int m0;
@@ -90,6 +107,7 @@ public:
     void ReadConfig() __asm__("FUN_080720f8");
     void PrintInfo() __asm__("FUN_0807216c");
     const char *Milage(const char *arg) __asm__("FUN_08071858");
+    const char *Mode(const char *arg) __asm__("FUN_08072884");
     const char *UcpMode(const char *arg) __asm__("FUN_08071934");
 
     int mNewCalib;
@@ -181,6 +199,48 @@ const char *CSensorPhalanx::UcpMode(const char *arg)
     default:
         snprintf(mText, 80, "Illegal Value");
         break;
+    }
+    return mText;
+}
+
+const char *CSensorPhalanx::Mode(const char *arg)
+{
+    if (arg != 0) {
+        Parser p(arg, 0, 0);
+        p.skipDelims();
+        long m = p.longValue();
+        if (m >= 0 && m <= 3 && gSenCfg.mNoWheel != m) {
+            switch (m) {
+            case 1:
+                gSenCfg.mNoWheel = m;
+                break;
+            case 2:
+                gSenCfg.mNoWheel = m;
+                break;
+            case 3:
+                gSenCfg.mNoWheel = m;
+                break;
+            default:
+                gSenCfg.mNoWheel = 0;
+                break;
+            }
+            Trace(2, "Calib reset because of gps/wheel using change");
+            NewCalib(0, 1);
+        }
+        switch (gSenCfg.mNoWheel) {
+        case 1:
+            snprintf(mText, 80, "MODE 1 IGNORE WHEEL");
+            break;
+        case 2:
+            snprintf(mText, 80, "MODE 2 GPS ONLY");
+            break;
+        case 3:
+            snprintf(mText, 80, "MODE 3 GPS ONLY+");
+            break;
+        default:
+            snprintf(mText, 80, "MODE 0 NORMAL");
+            break;
+        }
     }
     return mText;
 }
