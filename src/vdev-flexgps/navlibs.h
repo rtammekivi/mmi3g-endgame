@@ -244,9 +244,20 @@ struct GpsData {
     short m_minute;
     short m_second;
     short m_msec;
-    char m_pad2a[0xec - 0x2a];
+    char m_pad2a[0x58 - 0x2a];
+    short m_satValid;
+    short m_prn[16];
+    char m_pad7a[0xca - 0x7a];
+    short m_elevation[16];
     float m_snr[16];
-    char m_pad12c[0x1b0 - 0x12c];
+    short m_resValid;
+    char m_pad12e[2];
+    int m_satCount;
+    int m_residual[12];
+    char m_pad164[0x174 - 0x164];
+    int m_resMode;
+    int m_resMax;
+    char m_pad17c[0x1b0 - 0x17c];
 };
 
 struct GpsSats {
@@ -268,12 +279,17 @@ public:
     void parseTxt(Parser *p);
     void parseAntenna(Parser *p);
     void sendFormat();
+    void parseResiduals(Parser *p);
+    void parseSatCount(Parser *p);
+    void parseSatellite(Parser *p);
+    void parseSatellites(Parser *p);
+    void checkFrameLength(const UbxFrame *f);
 
 private:
     int m_x0;
     GpsData m_data;
     GpsSats m_sats;
-    short m_timeQuality;
+    short m_satIndex;
     short m_x1d6;
     int m_quality;
     int m_prevQuality;
