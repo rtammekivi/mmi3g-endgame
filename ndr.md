@@ -95,6 +95,11 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `FILE *` and fd (+0xd4), command and pending queues (`TList<CIOSObject *>` +0xf68, +0xf84), the version and
   variant strings it reads at start (+0x102c, +0x142c, 1 KB each) and a `sem_t` (+0x18b4). The command, file and
   version handlers (0x8053f20-0x8055fbc) and the constructor are not written.
+- The HFS side starts with `CHfsDevice.cc` (unit 0x808451c): `CArray` (count, element size, capacity, data,
+  `CMutex` +16), the resmgr OCB (`CHfsOcb`, `iofunc_ocb_t` plus read handle, reply id, blocked flag and a
+  `CMutex` at +40) and `CHfsDevice` (a `CValueQueue` at +0x80, index +0x220, name +0x224 and its length). The
+  name-tree root (0x80a3d10, ctor 0x8084964 whose destructor 0x8084984 sits inside its `ndr.bodies` range) and the
+  `CHBSis*`, `CIDNode` and `CHfsObject` classes (0x8084a04-0x8087268) are not written.
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
