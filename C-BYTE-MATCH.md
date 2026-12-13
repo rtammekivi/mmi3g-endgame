@@ -195,6 +195,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   that are freed at the block end, and under `-fno-strict-aliasing` adjacent freed slots are combined, so a later
   block's struct lands at the lowest free offset. One at a higher offset sat beside a slot that was still live (a
   function-scope local) or shared a variable with the earlier block.
+- **A virtual call's vptr loaded before a temporary's constructor** (`mov.l @r0,r8` right after the object's
+  getter, the constructor call next, then `add #64,r8` and the slot load): the temporary's address is written in
+  the argument list, `e.setElement(&CValue(t[i]), i)` (GCC 3.4 only warns "taking address of temporary"). A
+  `CValue v(t[i]);` statement constructs first, and an inline `ref(CValue(...))` helper leaves a `STMT_EXPR` in
+  the argument, which `expand_call` precomputes (language-specific tree codes) before the function address. The
+  vptr held across the constructor is the extra register that spilled `this` (ndr `processTEMPERATURE`).
+- **Float arithmetic in one register** (`float fpul,fr3; fdiv fr13,fr3; fsub fr5,fr3; fmul fr12,fr3`) where ours
+  adds `fmov` copies between new registers: the source updates one variable in place, `float f = v; f /=
+  1000000.0f; f -= (int)f; f *= 60.0f;`. Under `-fno-regmove` the temporaries of `f = (f - x) * k` are not tied
+  to `f`. An `exts.b` right after each `ftrc` with `float fpul` reusing the same `fpul` is `signed char d =
+  (signed char)(int)f;` followed by `f -= (int)f;` (cse shares the conversion).
+- **A value built from several fields before an unrelated call** (loads, shifts and `or`s ahead of `member()`,
+  the result kept in a callee-saved register for the constructor after it): the source computed it into a local
+  first, `unsigned date = a << 16 | ...; member(id)->update(CValue(date), -1);`.
 - **`tst rN,rN; subc rN,rN; add #1,rN` for a flag** where ours has `mov #-1; negc`: `sh_expand_t_scc` on a
   condition already in T, which if-conversion produces from `int f; if (x != 0) f = 1; else f = 0;` (an `int`
   local, not the stored `short`); `x != 0`, `!!x`, `?:` and inline helpers all give `negc` (ndr `SaveData`).
