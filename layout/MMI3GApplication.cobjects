@@ -1217,6 +1217,7 @@ split src/MMI3GApplication/bt/CBTBt21A.cc
 split src/MMI3GApplication/bt/CBTBt21B.cc
 split src/MMI3GApplication/bt/CBTApiCtor21.cc
 split src/MMI3GApplication/bt/CBTBt21C.cc
+split src/MMI3GApplication/bt/CSGBluetoothApiConnectionHistoryEntryRemove.cc
 split src/MMI3GApplication/bt/CBTBt22A.cc
 split src/MMI3GApplication/bt/CBTBt22B.cc
 split src/MMI3GApplication/bt/CBTBt22C.cc
