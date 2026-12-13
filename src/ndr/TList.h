@@ -202,15 +202,17 @@ template <class T> int TList<T>::find(int key, T obj)
 
 template <class T> void TList<T>::removeAt(int i)
 {
-    if (i >= mCount - 1) {
+    if (i < mCount - 1) {
+        Entry e;
+        e.key = mData[mCount - 1].key;
+        e.obj = mData[mCount - 1].obj;
+        memcpy(&mData[i], &e, sizeof(e));
+        mData[mCount - 1].key = -3;
+        mCount--;
+    } else {
         mData[i].key = -3;
         mCount--;
-        return;
     }
-    Entry e = mData[mCount - 1];
-    memcpy(&mData[i], &e, sizeof(e));
-    mData[mCount - 1].key = -3;
-    mCount--;
 }
 
 template <class T> void TList<T>::setObj(int i, T obj)
