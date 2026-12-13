@@ -1,27 +1,3 @@
-CValue &opAbs(CIOSObject *self, CArgList *args) __asm__("FUN_080889a8");
-CValue &opAbs(CIOSObject *self, CArgList *args)
-{
-    CValue &r = self->value(-1);
-    switch (r.type()) {
-    case 1:
-    case 4:
-    case 6:
-        if (r.asInt() < 0)
-            r.assignInt(-r.asInt());
-        break;
-    case 2:
-    case 3:
-    case 5:
-    case 8:
-        break;
-    case 7:
-        if (r.asFloat() < 0.0f)
-            r.assignFloat(-r.asFloat());
-        break;
-    }
-    return r;
-}
-
 int CDiagState::check(const CValue &cv)
 {
     CValue &v = (CValue &)cv;

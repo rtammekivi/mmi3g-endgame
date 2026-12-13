@@ -74,6 +74,12 @@ CConfigLogger *CConfigLogger::instance(const char *name)
     return &logger;
 }
 
+void CConfigLogger::close()
+{
+    if (__builtin_expect(logFile != 0, 1))
+        fclose(logFile);
+}
+
 void CConfigLogger::init(const char *name)
 {
     instance(name);

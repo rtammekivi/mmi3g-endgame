@@ -1,3 +1,4 @@
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-rerun-cse-after-loop */
 extern const char *mcRootName __asm__("d_08099bf0");
 extern unsigned mcRootLength __asm__("d_0809a40c");
 extern int mcDefaultLevel __asm__("d_0809a428");
@@ -90,6 +91,19 @@ void mcSetState(char module, int v) __asm__("FUN_0806eed0");
 int mcThread(int tid) __asm__("FUN_0806eeec");
 void mcReleaseBuffers(void) __asm__("FUN_0806e9cc");
 void mcWrite(char module, int level, const char *s) __asm__("FUN_0806edf4");
+
+int mcHash(int unused, const char *s, int n)
+{
+    int h = 0;
+    int i;
+    if (s == 0)
+        return -1;
+    for (i = 0; i < n; i++) {
+        int c = *s++;
+        h = c + (h << 6) + (h << 16) - h;
+    }
+    return h;
+}
 
 int mcSetDefault(unsigned level)
 {
@@ -345,6 +359,33 @@ extern int mcHelpAdded __asm__("d_080997e4");
 extern const char *(*mcCurrentCommand)() __asm__("d_080997e0");
 const char *mcExecCommand(const char *line, char key) __asm__("FUN_0806d5bc");
 int mcCmdHelp(const char *cmd) __asm__("FUN_0806d69c");
+
+int mcCmdHelp(const char *cmd)
+{
+    struct McCommand *e;
+    int i;
+    if (cmd != 0) {
+        const char *p = cmd + 4;
+        while (*p == ' ')
+            p++;
+        if (mcFindCommand(p, &e) == 1) {
+            const char *h = e->help;
+            if (h == 0)
+                h = "No debug text";
+            multicoreLog(48, 2, "acline cmd '%s' : %s", p, h);
+        } else {
+            for (i = 0; i < mcCommandCount; i++) {
+                if (&mcCommands[i] != 0 && mcCommands[i].fn != 0) {
+                    const char *h = mcCommands[i].help;
+                    if (h == 0)
+                        h = "No debug text";
+                    multicoreLog(48, 2, "acline cmd '%s' : %s", mcCommands[i].name, h);
+                }
+            }
+        }
+    }
+    return 0;
+}
 
 const char *mcExecCommand(const char *line, char key)
 {
