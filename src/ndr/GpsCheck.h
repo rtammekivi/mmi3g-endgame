@@ -4,8 +4,11 @@
 #include "GpsNormalizer.h"
 #include "Kalman.h"
 
+class CWheelSensor;
+
 class CGpsCheck : public CPersistent {
 public:
+    CGpsCheck(CWheelSensor *w);
     virtual void Save(CIFFDataBlock *b) __asm__("FUN_080793c4");
     virtual void Clear() __asm__("FUN_08079358");
     virtual int Load(CIFFDataBlock *b) __asm__("FUN_08079374");

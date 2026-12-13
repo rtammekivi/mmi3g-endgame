@@ -2381,6 +2381,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   fall-through (pointer heuristic); testing the field itself (`if (q->last != NULL) { p = q->last; ...`) does not
   (`MsgQueue_Reset`). A call result tested directly (`else if (strstr(s, k) != 0)`) is 50% as well: the original
   filling from the fall-through is `else { char *b = strstr(s, k); if (b != 0) ... }` (SapDrv_Response).
+- **A global pointer tested before a call through it**: `if (g) g->Trace(...)` on a global gets no REG_POINTER, so
+  the call heuristic puts the call out of line; `T *p = g; if (p) p->Trace(...)` makes the call the fall-through and
+  leaves the null path to bb-reorder's copy of the next block (ndr `CSensorPhalanx::SetParam`, 202 to 0).
+- **The same `this + K` return value rebuilt in every arm** (`mov.w #K,r4; mov r9,r0; add r4,r0` before each
+  epilogue jump) where ours returns the pointer cse kept from the arm's own call argument: the arms end in one
+  `return mText;` after an `if`/`else` chain, and bb-reorder copied that small block into each arm (ndr
+  `CSensorPhalanx::Info` and the SEB command handler).
+- **Stack slots of address-taken locals in argument order**: locals whose addresses go to one call get their slots
+  in the order the call evaluates the arguments (the stack argument first, then `r4`-`r7`), whatever the
+  declaration order. Passing them through an inline wrapper assigns the wrapper's parameters in order instead; keep
+  the call direct and reach the object through an inline accessor (`biasK(&mKalman)->GetCoeffs(&a, &b, &c, &d)`,
+  ndr `CSensorPhalanx::Info`).
 - **Two copies of a call result before its test** (`tst r0,r0; mov r0,r2; bt.s; mov r0,r9`), `r9` the zero a
   failure arm stores across a later call and `r2` the pointer of the success arm's loop, where ours copies the loop
   pointer late inside the arm: a hard-register local takes the result and the tested variable copies it,

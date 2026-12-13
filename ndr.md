@@ -223,7 +223,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CSensorPhalanx` (`SensorPhalanx.cc`, vtable 0x80940a8, 30 slots) is the NavLibs DR sensor base that Harman's
   adapter (vtable 0x8090fa0) derives from; the global at 0x809a86c points to that object. Slots 5-8 are pure, slots
   14-18 and 24-28 empty here (16 takes the GPS record, 17 sets the wheel direction), slot 0 is the inline 0x8064e2c
-  of the lower range; it holds the `CGpsCheck` at +0x234. `CSenLog` (vtable 0x8094128) is a one-slot varargs
+  of the lower range; it holds a `CSenGps` at +0x20 (the message parser behind `Data`, 0x8072698), the `CGpsCheck`
+  at +0x234, the 72-byte record at +0xcb8 (cleared by an explicit `memset` in its constructor) and a `CSenLog` at
+  +0x10a0. `CSenLog` (vtable 0x8094128) is a one-slot varargs
   logger (0x8071c9c, not written: it builds a `va_list` for slot 10 of the sensor object).
 - `CDrAdapter.cc` is Harman's unit on top of it (0x8064d38-0x80673ff). It also emits `CSensorPhalanx`'s inline
   slots (0x8064d98-0x8064e2c, slot 0 calls `Command(c, 0)`). `CSenProxy` (vtable 0x8091024, C2/D2 out of line) packs
@@ -752,6 +754,23 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `goto`, a result variable and the `(k != 0) & (v != 0)` test forms tried. `ApplyCalib` (0x8072244) 44 of 138:
   the original keeps `&m14` in r10 across the calls and the zero in r12, ours recomputes the address (a `short *`
   local and a named zero make it worse).
+  `CSenName::Put` (0x8072c28, the key/value writer behind `Remove` 0x8072e0c and `Add` 0x8072e28): 103 of 242.
+  The original sets `pos = 0`, `add = 1` and `buf[0] = 0` from three separate constant registers ahead of the parser
+  `init`, all three spilled; ours shares the zero or stores `add` after the call (all 24 orders of the three stores
+  and the call, declaration initialisers and function-top declarations tried). The SEB subcommand handler
+  (0x8072e3c, `Acline`'s "B" key): 12 of 420, only sched2's order in the two PLAN/EVENT trace calls, where the
+  original stores the stack argument after loading the format and `senPhalanx`, ours first (`?:` in the call, a
+  temporary, `if (!s) s = ""`, if/else calls, a local `CSenPhalanx *` and `senTrace` tried).
+  `Gyro` (0x8070cd4, the gyro sample with the GPS virtual wheel when `mNoWheel` is set): 425 of 458. The head and
+  the shared `mKalman.Gyro(g); Step(1, run)` tail match once `run` is assigned in each arm (`run = mGpsLost == 0`);
+  the virtual-wheel arm's block order and registers do not (if/else swaps of the 19999/2000 age tests tried). The
+  age is `CGpsCheck` +0x23c..+0x248 through an inline accessor (`gpsAge`).
+  `Tick` (0x8072358, fills the 72-byte record at +0xcb8 for slot 15): 356 of 416 with the record kept whole and
+  the two distance sums through an inline `if`/`else` absolute value (`abs`, `?:` and `-v`-first forms are worse);
+  left are registers through the two copies of the tail after the `P[3][3] > 4 pi^2 ? 360 : sqrt * 180/pi` test.
+  0x806fe28 (the `mNoWheel == 3` GPS-message path of `Data`, three ranges) has no draft: it repeats `Gyro`'s
+  virtual-wheel block (speed from `CGpsCheck` +0x24c, the 0x10bc-0x10c4 fields, the 2000/19999 age tests) with the
+  heading update from the GPS course (+0x290, `* 0.1f`, the +-180 wrap) in front; match `Gyro` first.
 - `GyroKalman::Step` (0x80778dc, draft `src/ndr/park/GyroKalman.cc`): 262 of 926, same size and blocks; the
   `e->a < 2 || dt == 0` flag gets an `extu.b` (C++ `bool`) where the original tests the `or` in `int`, and the
   register rotation after it follows. Every `int` spelling (`|`, `(int)` casts, a flag local, an inline
