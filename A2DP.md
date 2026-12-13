@@ -127,8 +127,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 
 ## Open
 
-- Not yet confirmed on the car: knob → phone through `responseVolumeInfo`, the 1 s GetMediaInfo timeout, flush on skip
-  and seek.
+- Confirmed on card 1113: absolute volume both ways (knob → phone through `responseVolumeInfo`) and the flush on a
+  seek. Not yet confirmed: the 1 s GetMediaInfo timeout and the flush on a skip.
 - First boot right after a flash: no reconnect and next/pause dead until a manual restart. No logs yet.
 - SBC plays about 6 dB quieter than AAC and SD. Candidate: +6 dB input gain on c20 only while the stream is SBC
   (`CPAudioManagementDevCtrl::setAttributeInputGain`, InputGainOffset -13..13).
