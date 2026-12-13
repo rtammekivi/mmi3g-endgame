@@ -124,9 +124,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   -fno-inline` (its inline message destructors are called out of line, `m_data()` clears through `memset`), and
   each `UbxMsg` D1 it calls is mapped there, not in `UbxMessage.cc`.
 - `CTransTelBuffer` (`CTransTelBuffer.cc`, unit 0x806411c): a byte buffer (+4, read/write/size +20..+28), the
-  telegram decoder object (+8, vtable 0x8090ee8, still asm), an `Ndr::TCollection` (+40: invalid object, count,
+  telegram object (+8), an `Ndr::TCollection` (+40: invalid object, count,
   capacity, grow step, 8-byte entries +28; constructed inline with `int` arguments, so `init` gets references to
-  them) and a `CMutex` (+72).
+  them) and a `CMutex` (+72). The telegram object `CTransTel` (`CTransTel.cc`, vtable 0x8090ee8) owns a malloc'd
+  telegram (+8) and its size (+4): a 24-byte header of six `int`s read and written with `memcpy`, then the value.
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
@@ -306,3 +307,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `parseNmea` (0x807f31c) are not written: the vdev-flexgps 4.14 bodies are 191-499 halfwords off.
 - `CTransTelBuffer::append` (0x8064274): 120 of 126 with a `-1`/`0` result variable joined at one return and a
   `buf` local; the original keeps `mBuf` in r10 and the result in r13, one callee-saved register more than ours.
+  `CTransTel::setHeader` (0x80646cc): 50 of 65, the original keeps the header pointer in r10 and builds `+4`,
+  `+8`, ... in r10/r9 alternately where ours reloads `mData` (a pointer local and `p += 4` steps tried).
+  `setValue` (0x8064b90, `realloc` and `debugCrit`) 49 of 80 and `append` (0x8064c80) 58 of 72: the result
+  variable and argument registers are allocated differently (early-return and `int r` forms tried).
