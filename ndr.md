@@ -257,9 +257,14 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CWheelSensor` (`WheelSensor.cc`, `WheelSensor.h`, 0x807ae3c-0x807ba74) holds the wheel tick counts: the last
   four counts (+0), the axis flags (+0xc, +0x10), three 5-short records (time and counts, +0x14, +0x1e, +0x28),
   the valid and bad-data counters (+0x38, +0x40). The sensor object's `GyroKalman` sits at +0x5a4 and is reached
-  through a pointer (`wheelKalman()`), not a member.
+  through a pointer (`wheelKalman()`), not a member. `Process` (0x807b7f8) takes one sample: the sensor's slot 23
+  gets the first count and time, the output record (`WheelOut`, cleared by 0x807a584, which `layout/ndr.bodies`
+  had started at 0x807a588) is filled by 0x807a6a8 `(dt, diff, speed)`, floats in fr5/fr4. The second-axis
+  difference needs its own `mW[2] - mW[3]` and `mW[0] - mW[1]` arms (a pointer to the pair lets reorg steal the
+  `add #26` and fix the other arm with `add #-4`), and `m3c` is read into a local before the `Speed()` call.
+  `Scale` (0x807ae18) is a member: `Accept` passes `this` to it.
 - `CSenGps` (`SenGps.cc`, vtable 0x8095744, ctor 0x807bae8) is the DR GPS side: a one-slot varargs logger
-  (0x807bc1c, not written), a NavLibs Sensors object at +4 (ctor 0x807c62c) and a `GpsNormalizer` at +8. Its
+  (0x807bc1c, parked), a NavLibs Sensors object at +4 (ctor 0x807c62c) and a `GpsNormalizer` at +8. Its
   NMEA output is filtered by the sensor object's +0x1054 level; the `SIM` commands set +0x1088 (`NOGPS`) and
   reset the sensor object's `GyroKalman`.
 - `COutDeadReckoning` (`COutDeadReckoning.cc`, unit 0x8062540-0x80646b0 with `CGpsLog` and `CTransTelBuffer`) is a
@@ -691,6 +696,26 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   zero is set before the third short store (all store orders tried). `Check` (0x807aef0) 98 of 146: the
   `mBad == 5` trace block is laid out before the `> 9` reset block in the original; result-variable and `else`
   forms tried. `Speed` (0x807b1d4) 39 of 58: the original converts count 0 into fr2 and copies it to the result.
+  `CheckAxes` (0x807b010) 143 of 226 (186 aligned): the `&&` tests with a local on the right fold into
+  `movt`/`negc`/`and` store-flag code in ours, so the draft nests them and leaves the wheel block with a `goto`;
+  left are the zero stores of the axis block (the original chains one pointer through +34, +4, +36, +6) and the
+  order of the two `+= 5` blocks. `Jitter` (0x807b6ac) 34 of 96: the `(j != 0) & (t != 0)` test needs the `!= 0`
+  around it; the original adds the raw `mov.w` value of the jitter for `mTime + j` where ours crossjumps the
+  `+ mTime` of both arms (operand orders, `short` copies tried). `Accept` (0x807b24c, the dt/kmh/acceleration
+  plausibility check) 535 of 558 on a first draft: same blocks, but ours shares one `return 0` epilogue where the
+  original has three, has three more `fpscr` switches and keeps `c0` in r9 instead of r10.
+- `CSenGps` drafts in `src/ndr/park/SenGps.cc` (it carries `SenGps.cc`'s declarations): `Log` (0x807bc1c,
+  `Log(const char *fmt, ...)` handing a `va_list` to the sensor's slot 10) 23 of 68, same frame and stores; the
+  original keeps the register-save walker in r3 and `&ap` in r2, ours the other way round (helper forms tried).
+  `Handle` (0x807c38c, routes a message: type 5 text through `CNmeaOut::Parse` 0x807cba4, the GPSB parser and the
+  SIM commands, then types 4/21/28 into a type-23 `GpsData` message copied to the output, type 5 to
+  `KalmanCommand`; returns the message to send or 0) 311 of 320: the head is `if (t != 5) Nmea(); if (t == 5)`;
+  the original saves r12 as well and places the type-5 `KalmanCommand` block right after the dispatch, ours last
+  (`switch` and `else` forms tried). `KalmanCommand` (0x807be68, the `KALMAN INIT` keywords into the sensor's
+  `GyroKalman`, then the SR, sensoric-direction and temperature-calibration commands) 619 of 644 on a first draft,
+  117 halfwords longer than the original's 527: the keyword values live in stack slots and fr12-fr15 in another
+  assignment (`factor` in fr12 in the original), and the polarity goes through a `CWheelPolarity` pointer
+  (+0x4cc).
 - `CSenGps::SendSats` (0x807bd34, draft `src/ndr/park/SenGps.cc`): 18 of 154; the original adds the last
   `snprintf` into a new length and applies the `- 1` and `+ 6` as two adds after `memmove` (`int len = n + ...;
   len--` gives that but 37 elsewhere). It calls 0x807d63c (`GpsNormalizer`'s NMEA checksum), which has no start in
@@ -780,8 +805,12 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   framed bit-stream record; the CRC-16 is a `CDrLog` member) 126 of 200, `this`/record registers swapped. `Init`
   (0x8066588, draft `src/ndr/park/CDrAdapter_init.cc`): 22 root values (0x205c6-0x205db, type 6 int or 8 float, with
   defaults) handed to `setParamI`/`setParamF` (0x8071c04/0x8071a0c) as parameters 100-404; 1586 of 1642 with inline
-  read helpers, frame 72 against 80. Not written: the position log `LogOdo` (0x80654f8, the POS_DR/POS_GPS/DR traces,
-  the encoded record to root member 0x2028a and the raw one to 0x20317).
+  read helpers, frame 72 against 80. The position log `LogOdo` (0x80654f8, draft
+  `src/ndr/park/CDrAdapter_logodo.cc`): 97 of 700 differ, same instructions, frame and length. It encodes the
+  record, then at most every 2 s (or with map feedback off) traces POS DR/POS GPS/DR, publishes the 44-byte DR line
+  to 0x2028a and builds a 68-byte raw record that it never sends (0x20317 gets the DR line too), then stores the
+  odometry to 0x205c4. Storing the throttle time and `m12d4` before taking `&mGps` helps; left are the registers of
+  the POS DR arguments (the `b0` load and `&fc[7]`) and the scheduling of the trace call address from there.
 - `CConfig::convertConfig` (0x806949c) and `processConfig` (0x8069730, draft `src/ndr/park/CConfig.cc`): 69 of 84
   and 131 of 132. The original reads the parser as `@(0x470, this)` and builds the `this + 0x43c` base only after
   `getTimeMs`; with `-fno-rerun-cse-after-loop` the head matches (51 of 86), but then the base is recomputed after

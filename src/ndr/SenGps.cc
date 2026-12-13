@@ -1,5 +1,6 @@
 /* asmtree-syms: _ZTV7CSenGps=0x08095744 _ZN7CSenGpsC1Ev=0x0807bae8 _ZN8CNmeaOutC1Ev=0x0807c62c _ZN13GpsNormalizerC1Ev=0x0807d570 */
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+#include <stdarg.h>
 #include <string.h>
 #include "GpsNormalizer.h"
 #include "WheelSensor.h"
@@ -9,29 +10,70 @@ int strnicmp(const char *a, const char *b, int n) __asm__("FUN_080807ee");
 class Parser {
 public:
     int expect(const char *s) __asm__("FUN_080814e0");
+    void setDelims(const char *d) __asm__("FUN_08080e74");
+    int atEnd() __asm__("FUN_08080f58");
+    const char *current() __asm__("FUN_08080f70");
+    void skipToken() __asm__("FUN_08081000");
+    float floatValue() __asm__("FUN_08081110");
+    long longValue() __asm__("FUN_08081178");
+    char getChar() __asm__("FUN_080811ec");
+    const char *token(char *buf, int n) __asm__("FUN_080813cc");
+
+    const char *m_buf;
+    int m_len;
+    int m_pos;
+    const char *m_delims;
+    int m_skip;
+    int m_ok;
+    int m_count;
+    int m_x;
 };
 
 struct NmeaMsg {
+    char *data()
+    {
+        return (char *)&len;
+    }
+
     int type;
     short len;
     char text[0x1ae];
 };
 
+struct WheelPol {
+    void *mVptr;
+    short mPolarity;
+    long mChanges;
+};
+
+struct GpsMsg {
+    int type;
+    GpsData d;
+};
+
+int tokInit(Parser *p, const char *buf, int mode) __asm__("FUN_08081550");
+int gpsNmea(GpsNormalizer *n, const char *buf, GpsData *out, unsigned short len) __asm__("FUN_08052180");
+int convertV1(const void *src, GpsData *dst) __asm__("FUN_080801a8");
+
 class CNmeaOut {
 public:
     CNmeaOut();
+    int Parse(Parser *p, NmeaMsg *m, int *len) __asm__("FUN_0807cba4");
     int m0;
 };
 
 class CSenGps {
 public:
     CSenGps();
-    virtual void Log(int level, const char *fmt, ...) __asm__("FUN_0807bc1c");
+    virtual void Log(const char *fmt, ...) __asm__("FUN_0807bc1c");
     void *Copy(const void *src, int n, void *dst) __asm__("FUN_0807bac4");
     void InitDebug() __asm__("FUN_0807bb28");
     int SimCommand(Parser *p) __asm__("FUN_0807bb48");
     void Nmea(NmeaMsg *m, int n) __asm__("FUN_0807bca4");
     void BaseNmea(NmeaMsg *m, int n) __asm__("FUN_0807ceb8");
+    void SendSats(GpsData *g) __asm__("FUN_0807bd34");
+    int KalmanCommand(Parser *p) __asm__("FUN_0807be68");
+    NmeaMsg *Handle(NmeaMsg *m, int n, NmeaMsg *out) __asm__("FUN_0807c38c");
 
     CNmeaOut mOut;
     GpsNormalizer mNorm;
