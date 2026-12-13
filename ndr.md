@@ -112,8 +112,14 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   differently; single-exit and early-return forms tried. `publishQueues` (0x8054478, both queues into values
   0x203b5/0x203b4 via `CValue::setElement`): 157 of 168, register allocation and the reused `this + 0xf68`.
   `checkVersion` (0x80545d0): 259 of 272; the original keeps `name` in r13 and spills `version`, the result and
-  the force flag to a 72-byte frame where ours needs 76. Not drafted: `notify` (0x8054034), 0x80547e8,
-  0x8055378, 0x80555c8, `initializeLVM` (0x8055ac8) and `threadRun` (0x8055d40). The constructor (0x8055fbc; buffers at +0xdc 0x80,
+  the force flag to a 72-byte frame where ours needs 76. `addLVMResources` (0x8055378): 199 of 296 with the
+  extended-userflags case first and the split index kept in its own local; register allocation (the `memset`
+  address and the count). `threadRun` (0x8055d40, opens the LVM device `d_08099788`, else waits 60 s with
+  `TimerTimeout_r` + `SyncSemWait_r`; then sends the next queued command and calls `processInput`): 247 of 280,
+  registers only. `initializeLVM` (0x8055ac8, mounts each entry of value 0x203bb, waits for `mf64` (+0xf64)
+  between them): 212 of 304; same frame and flow, the hoisted `this + offset` pointers sit in other spill slots.
+  Not drafted: `notify` (0x8054034), 0x80547e8 and `processInput` (0x80555c8, `select` on the fd, `fgets` into
+  +0x15c, `sscanf` of the message code and a code dispatch of about 500 instructions). The constructor (0x8055fbc; buffers at +0xdc 0x80,
   +0x15c 0x400, +0x55c 20 x 0x80, ints at +0xf5c/+0xf60/+0xf64=1, +0x182c 0x80): 11 of 186 with
   member initialisers and the memsets in field order; the 20-buffer loop after the `sem_init` test reuses the
   `memset` address and the 0x80 from before the test where the original reloads both. Loop forms and braces
