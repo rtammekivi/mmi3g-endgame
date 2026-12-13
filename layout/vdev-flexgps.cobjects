@@ -445,6 +445,8 @@
 0807b780 $OPENQNX/trunk/lib/c/ansi/xldscale.c -libc
 0807b7a0 $OPENQNX/trunk/lib/c/ansi/xldunsca.c -libc
 0807b7c0 $OPENQNX/trunk/lib/c/ansi/xstold.c .rodata=0808bc40 -libc -patch=xstold
+0807ba40 $OPENQNX/trunk/lib/c/ansi/xstopfx.c -libc -patch=xstopfx
+0807bba0 $OPENQNX/trunk/lib/c/ansi/xstoxflt.c .rodata=0808bc60 -libc -patch=xstoxflt
 0807c800 $OPENQNX/trunk/lib/c/iofunc/_iofunc_open.c -libc
 0807ca40 $OPENQNX/trunk/lib/c/iofunc/iofunc_chmod.c -libc
 0807cb60 $OPENQNX/trunk/lib/c/iofunc/iofunc_chown.c -libc
@@ -471,6 +473,7 @@
 0807ea00 $OPENQNX/trunk/lib/c/ansi/xdscale.c -libc -patch=xdscale
 0807eb80 $OPENQNX/trunk/lib/c/ansi/xdunscal.c -libc
 0807ec20 $OPENQNX/trunk/lib/c/ansi/xldtento.c .rodata=0808be68 -libc -patch=xldtento
+0807ee00 $OPENQNX/trunk/lib/c/ansi/xstoflt.c .rodata=0808bf24 -libc -patch=xstoflt
 0807f080 $OPENQNX/trunk/lib/c/iofunc/_iofunc_create.c -libc
 0807f180 kercall:MsgSendsvnc
 0807f1b0 kercall:MsgSendvs
