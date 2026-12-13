@@ -153,6 +153,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   loop): 247 of 266; the original frame is 12 bytes (ours 20) and the `trywait` success test branches to the
   return (`bt.s`). Case orders and where the 64-bit timeout local lives tried; `semTimeout` is `.rodata`
   0x809606c.
+- `CStorage::loadPersistentValues` (0x8056cf4, the directory scan): 80 of 174; the original reloads `readdir`'s
+  address into r8 inside the loop where ours keeps it hoisted in r12, and is two halfwords longer. Branch arm
+  order and a `for (;;)` with `break` tried.
 - `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.

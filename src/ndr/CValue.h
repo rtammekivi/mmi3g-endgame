@@ -26,7 +26,7 @@ public:
     virtual unsigned subType() __asm__("FUN_08046e24");
     virtual void v10() __asm__("FUN_080477b8");
     virtual int toInt() __asm__("FUN_08046e40");
-    virtual void v12() __asm__("FUN_080471f4");
+    virtual void setRaw(unsigned n, const void *buf) __asm__("FUN_080471f4");
     virtual void v13() __asm__("FUN_08047560");
     virtual void append(int key, const CValue &v) __asm__("FUN_08047e18");
     virtual void setType(short type) __asm__("FUN_08047de8");
