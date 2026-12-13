@@ -141,10 +141,10 @@ void *a2dp_status_thread(void *arg)
             c->speed = speed;
             nvaudio_emit_status(c);
         }
-        if (state == 4 && (++tick & 3) == 0)
+        if (state == 4 && ++tick % 20 == 0)
             a2dp_poll_metadata(c, &sent);
         clock_gettime(0, &ts);
-        ns = ts.tv_nsec + 500000000;
+        ns = ts.tv_nsec + 100000000;
         ts.tv_nsec = ns % 1000000000;
         ts.tv_sec += ns / 1000000000;
         mutex_lock_dbg(c->bt_mutex, msg_gr_bt_mutex, src_file, 571);

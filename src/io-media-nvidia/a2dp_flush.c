@@ -34,6 +34,9 @@ static struct {
     int rd_bufs;
     int tx_bytes;
     int tx_bufs;
+    long rd_ms;
+    long iv;
+    int gap;
 } fl;
 
 static long now_ms(void)
@@ -60,12 +63,21 @@ static const char *reason_name(int reason)
         return "scanend";
     case 7:
         return "seek";
+    case 8:
+        return "gap";
     }
     return "?";
 }
 
 void a2dp_count_rd(unsigned len)
 {
+    long t = now_ms();
+    long d = t - fl.rd_ms;
+
+    if (fl.rd_ms && d < 1000)
+        fl.iv = (3 * fl.iv + d) / 4;
+    fl.rd_ms = t;
+    fl.gap = 0;
     fl.rd_bytes += len;
     fl.rd_bufs++;
 }
@@ -109,15 +121,22 @@ void a2dp_flush_run(struct a2dp *c)
     if (fl.ctx != c) {
         fl.ctx = c;
         fl.req = 0;
+        fl.rd_ms = 0;
+        fl.gap = 0;
         return;
     }
     reason = fl.req;
+    if (!reason && !fl.gap && fl.rd_ms && now_ms() - fl.rd_ms > 2 * fl.iv + 150) {
+        reason = 8;
+        fl.gap = 1;
+        fl.req_ms = fl.rd_ms;
+    }
     if (!reason)
         return;
     fl.req = 0;
     if (pthread_mutex_lock(c->stop_mutex) != 0)
         return;
-    if (c->state != 4 || !c->graph || !c->graph->audio) {
+    if ((c->state != 4 && (reason != 8 || c->state != 2)) || !c->graph || !c->graph->audio) {
         iom_dbg_line(line, sprintf(line, "flush skip reason=%s state=%d audio=%d\n", reason_name(reason), c->state,
                                    c->graph && c->graph->audio));
         pthread_mutex_unlock(c->stop_mutex);
@@ -139,5 +158,7 @@ void a2dp_flush_end(struct a2dp *c)
     if (fl.ctx == c) {
         fl.ctx = 0;
         fl.req = 0;
+        fl.rd_ms = 0;
+        fl.gap = 0;
     }
 }

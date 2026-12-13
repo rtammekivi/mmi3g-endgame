@@ -1,0 +1,30 @@
+--- a/xprintf.c
++++ b/xprintf.c
+@@ -18,7 +18,7 @@
+ 	_Mbstinit(mbst);
+ 	va_list ap;
+ 
+-	_Vacopy(&ap, ap_arg);
++	ap = ap_arg;
+ 	x.pfn = pfn, x.arg = arg, x.nchar = 0;
+ 	for (; ; )
+ 		{	/* scan format string */
+@@ -43,7 +43,7 @@
+ 			}
+ 		 {	/* process a conversion specifier */
+ 		const char *t;
+-		static const char fchar[] = " +-#0" /* %v additions */ ",;:_";
++		static const char fchar[] = " +-#0";
+ 		static const unsigned int fbit[] = {
+ 			_FSP, _FPL, _FMI, _FNO, _FZE, 0};
+ 
+@@ -64,8 +64,7 @@
+ 			}
+ 
+  #else /* _HAS_FIXED_POINT */
+-		for (x.flags = 0; (t = memchr(&fchar[0], *fmt, FBIT_SIZE)) != 0;
+-			++fmt)
++		for (x.flags = 0; (t = strchr(&fchar[0], *fmt)) != 0; ++fmt)
+ 			x.flags |= fbit[t - &fchar[0]];
+  #endif /* _HAS_FIXED_POINT */
+ 

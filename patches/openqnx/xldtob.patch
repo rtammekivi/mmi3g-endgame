@@ -1,0 +1,20 @@
+--- a/xldtob.c
++++ b/xldtob.c
+@@ -88,7 +88,7 @@
+ 		int gen;
+ 
+ 		nsig = px->prec < 0 ? MAXDIG - NXDIG : px->prec + 1;
+-		gen = nsig + 2;
++		gen = nsig + 1;
+ 		ldval = ldval < 0 ? -px->v.ld : px->v.ld;
+ 		xexp -= 4;	/* one leading nonzero hex digit */
+ 
+@@ -156,7 +156,7 @@
+ 		 }
+ 		 {	/* convert significant digits */
+ 		int gen = px->prec + (code == 'f' || code == 'F'
+-			? xexp + 3 + NDIG : 3 + NDIG / 2);
++			? xexp + 2 + NDIG : 2 + NDIG / 2);
+ 
+ 		if (LDBL_DIG + NDIG / 2 < gen)
+ 			gen = LDBL_DIG + NDIG / 2;
