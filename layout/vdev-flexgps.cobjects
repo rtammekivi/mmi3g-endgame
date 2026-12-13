@@ -93,6 +93,7 @@
 08063960 libgcc2:udivmoddi4
 08063960 libgcc2:clz .rodata=08089e60
 08063fe0 lib1funcs:L_udivsi3_i4
+08064020 $OPENQNX/trunk/lib/c/1/access.c -libc
 08064280 $OPENQNX/trunk/lib/c/1/cfgetispeed.c -libc
 080642a0 $OPENQNX/trunk/lib/c/1/cfgetospeed.c -libc
 080642c0 $OPENQNX/trunk/lib/c/1/cfsetispeed.c -libc
@@ -319,6 +320,7 @@
 0807d360 $OPENQNX/trunk/lib/c/stdio/__fpinit.c -libc
 0807d3e0 $OPENQNX/trunk/lib/c/stdio/__parse_oflag.c -libc
 0807d4a0 $OPENQNX/trunk/lib/c/stdio/xgenld.c .rodata=0808bc9c -libc
+0807e9c0 $OPENQNX/trunk/lib/c/ansi/div.c .rodata=0808bca0 -libc
 0807eb80 $OPENQNX/trunk/lib/c/ansi/xdunscal.c -libc
 0807f080 $OPENQNX/trunk/lib/c/iofunc/_iofunc_create.c -libc
 0807f180 kercall:MsgSendsvnc

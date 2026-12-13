@@ -58,8 +58,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
   Harman flags; Ghidra misses the parser's default constructor pair at `0x08059760`/`0x08059780`.
 - libc members still in asm differ from openQNX's 6.4 source (only `nanosleep` is backported so far):
   malloc and the pthread, stdio (`_Printf`, `_Fspos`, ...) and string
-  routines (`memcpy`, `strcpy`), `div` (its unreferenced `fixneg` word in `.rodata` not yet placed), `ioctl` (`-O1` in libc's `common.mk`), and the stubs `atomic_*` (6.3.2 has no
-  `mov.li` path). The members at `0x08064020`-`0x08064280` take a third argument from two wrappers.
+  routines (`memcpy`, `strcpy`), `ioctl` (`-O1` in libc's `common.mk`; it needs `sys/dcmd_ip.h`, which neither
+  openQNX nor the 6.3.2 headers have), and the stubs `atomic_*` (6.3.2 has no `mov.li` path).
 
 ## Parked
 

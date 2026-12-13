@@ -36,7 +36,8 @@ libc=$OPENQNX/trunk/lib/c
 sdk=$("$root/tools/qnxsdk.sh")
 libcflags=(-m4 -ml -fno-leading-underscore -O2 -fno-delayed-branch -msmallpools -nostdinc -I"$libc/inc")
 libcinc=(-I"$inc" -I"$OPENQNX/trunk/services/system/public" -I"$OPENQNX/trunk/lib/m/public" -I"$OPENQNX/trunk/lib/m/inc"
-         -I"$OPENQNX/trunk/lib/pm/public" -D__LANGUAGE_C -D_LANGUAGE_C "${qnxdefs[@]}")
+         -I"$OPENQNX/trunk/lib/pm/public" -idirafter "$OPENQNX/trunk/lib/c/public" -D__LANGUAGE_C -D_LANGUAGE_C
+         "${qnxdefs[@]}")
 
 rm -rf "$out"
 mkdir -p "$out/units" "$out/c" "$out/objs"
