@@ -256,8 +256,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   acline handler), `multicoreFlush` and the CRC-16.
 - `CConfig` (`CConfig.cc`, unit 0x8069064, a `CContainer` plus `CThreadOwner` at +0x8c) reads the configuration on
   its own thread: the `CThread` (+0x90), the `CCommandProcessor` (+0xd4, id 0x7c00000b: a `CIOSObject` with a
-  0x310-byte zeroed block and a `CSemaphore` at +0x37c; its `process` 0x806ab2c is the 1643-halfword token
-  dispatcher whose blocks start at 0x8069a7c), the parser factory (+0x45c, vtable 0x8092dd4: the parser it made and
+  0x310-byte zeroed block and a `CSemaphore` at +0x37c; `process` 0x806ab2c dispatches the tokens), the parser factory (+0x45c, vtable 0x8092dd4: the parser it made and
   an fd), token counters (+0x468/+0x46c), the parser (+0x470), the configuration and binary file names (+0x474/+0x478,
   `malloc` copies) and the timer (+0x47c) whose expiry deletes the object. `CConfig::create` (0x80691b4) names the
   `CConfigLogger` output first. `threadInit` starts at 0x8069968, four bytes before the `FUN_0806996c` of
@@ -271,10 +270,20 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   pointers, file name, line, and the tokenizer `CPreParser` at +36), both on the `CParser` base (inline
   constructor and destructors at 0x806ced8-0x806cf20). The tokenizer's two helpers at 0x806cf90 (comment
   stripper) and 0x806d010 (`strtok`-like with a saved end) are C (`cfgtoken.c`): the `||` tests have no `extu.b`.
-  `CCommandProcessor::process` (0x806ab2c) is one `switch` on the token type: 0x10/0x11/0x1d versions (floats at
-  +0x6c..+0x74), 0x16/0x17/0x1c strings, 0x30 the `processCreate` decision tree over about 25 class ids (each
-  `new X(id, ...)`, `rootObject()->addMember(obj, 0)` through vtable +0x78 and a trace, or an `ERROR` trace), 0x31
-  listeners, 0x32 groups, 0x33/0x34 monitors, 0x35 operations, 0x50 start, 0x52 wait-for-id, 0x53 debug level.
+  `CTextParser`'s 0x806c48c (its messages say `processToken`) reads a token's parameters: a `switch` on the type
+  into the readers, and 0x60 `include` through `includeConfig` 0x806c24c (reads the file, skipping two bytes) and
+  `insertIncludedConfig` 0x806c3b4 (splices it in at the read pointer). 0x806c81c writes the binary configuration:
+  records of length, type and payload, padded to 4 with `"UUU"`. The escape reader 0x806d108 (C, `(t, dst, src)`)
+  copies a quoted string or a `0x` hex byte string, else one `"%c"` `sscanf` character.
+  `CCommandProcessor::process` (0x806ab2c) is one `switch` on the token type. It stores the 0x10/0x11/0x1d versions
+  (floats at +0x6c/+0x70/+0x74), the 0x16/0x1c/0x17 author, project and build-date strings (+0x7c/+0x17c/+0x27c)
+  and the 0x53 debug level (+0x78) itself, and tail-calls one handler function per command: 0x33 alias 0x8069a7c
+  (`processMonitorAlias`, C++), 0x50 start 0x8069ac4, 0x35 operations 0x8069b80, 0x31 listeners 0x8069c58, 0x30
+  create 0x8069d00, 0x32 groups 0x806a7f0, 0x34 monitors 0x806a95c and 0x52 wait-for-id 0x806aa74. `processCreate`
+  is a `switch` on the class hash (token +8) over 24 classes: `new X(id, "", "", ...)` (prio and sched from the
+  token's shorts at +18/+20, the port at +22), `rootObject()->addMember(obj, 0)` and a trace, or a no-memory
+  `debugErr` and an `ERROR` trace. `CIOSRoot`, `CIOSubsystem` (`CNdrSystem`) and `CDebug` are singletons, and the
+  `COutDeadReckoning` constructor is called with two extra arguments (0, 2) that its definition does not take.
 - The multicore debug client (0x806cxxx-0x806f088) is C: a `char` module parameter is sign-extended in the callee
   and `&&`/`||` tests have no `extu.b`. `mcdebug.c` holds its level table (0x8099c0c, default level 0x809a428), the
   channel fds (0x80997ec), the console commands it registers (`setdbglvl` ... `input`, flag 0x809a430), the
@@ -652,9 +661,25 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   and `strtol` in r11/r10/r12, ours r12/r11/r10) and the list readers 0x806bb28/0x806bd70 (first drafts). The
   tokenizer 0x806d010 (C): 105 of 134, control flow close; the original loads `t->cur` before the null tests and
   compares the found flag with `== 1`. `next` (0x806cd88, token-name table 0x8093444 of 18 entries): 152 of 170,
-  the flow matches but ours spills the token pointer to the frame where the original keeps it in r12. `processToken` (0x806c81c), `includeConfig`
-  (0x806c3b4) and the rest of 0x806beb0-0x806c81c, the escape reader 0x806d108 and `CCommandProcessor::process`
-  are not written (process needs the constructor signatures of every created class).
+  the flow matches but ours spills the token pointer to the frame where the original keeps it in r12.
+  The parameter switch 0x806c48c: 432 of 456. The original lays the 0x16 case out right after the jump table, puts
+  the size-error block after the epilogue, and reaches it with `bf; bra`. Ours puts 0x60 first; the source order of
+  the cases does not move bb-reorder's layout. `includeConfig` 0x806c24c: 101 of 180. The original keeps `len`
+  in r12 and spills the `malloc` size `len + 1` and the `read` result. Ours folds `len + 1` into `size - 1` and
+  spills `len`. `parseMonitor` 0x806beb0 (180 of 208) and `parseCreate` 0x806c04c (231 of 254): the list arms
+  match with the `strchr` result in a pointer local and a separate local for the list tokens. Register allocation is
+  off: ours spills `this`, and the token functions land in other registers. The binary writer 0x806c81c: 644 of 683.
+  The original places the 0x34 case before the shared `return 1` block, which pushes the size-error and range-check
+  branches out of `bt` range (`bf; bra`); ours lays 0x34 out among the others, wherever the case is in the source.
+  The escape reader 0x806d108 (`src/ndr/park/cfgtoken.c`): 205 of 217. The original lays the quoted and hex states
+  out of line behind `tst`/`cmp/eq #1` with the start state inline, and keeps `high` in r9 next to the `sscanf`
+  address in r10; `if` chains and a `switch` were tried.
+- `CCommandProcessor::process` (0x806ab2c, draft `src/ndr/park/CConfig.cc` with the 0x310-byte block's fields
+  named): 17 of 288. Only regrename's picks differ: the `print` address and the debug-level store registers (r7/r5/r0
+  against ours r8/r0/r3). A random search over case orders stops at 17. `processCreate` (0x8069d00, same draft,
+  constructor stubs sized to each class): 1117 of 1402 positionally. The compare tree and the case bodies line up,
+  but our frame is 16 bytes where the original's is 20: it spills the `CSeAct` pointer next to the `CValue(0)`
+  temporary. The error blocks are also placed differently. The handlers 0x8069ac4-0x806aa74 are not written.
 - `CDrEngine::instance` (0x8063518, draft in `src/ndr/park/COutDeadReckoning.cc`): 56 of 58, the `new CDrCore`
   null test lays the constructor call out of line as in the parked `CIDNodeList::add`. `COutDeadReckoning::send`
   (0x80638d0) 33 of 58: the original stores the command header (type, then two zero halfwords from two

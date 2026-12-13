@@ -4,6 +4,8 @@
 #include <string.h>
 #include <unistd.h>
 #include <stdlib.h>
+#include <fcntl.h>
+#include <sys/stat.h>
 #include "CTrace.h"
 
 class CConfigLogger {
@@ -32,6 +34,9 @@ public:
     virtual ~CPreParser();
     int process(char *dst, char *src) __asm__("FUN_0806cf90");
     char *token(char *s, const char *delim, int flags) __asm__("FUN_0806d010");
+    char *quoted(char *s, const char *delim) __asm__("FUN_0806d2c4");
+    int escape(char *dst, char *src) __asm__("FUN_0806d108");
+    int hash(const char *s, int n) __asm__("FUN_0806d390");
 
     int m4;
     int m8;
@@ -45,9 +50,10 @@ public:
     virtual int init() __asm__("FUN_0806b9b0");
     virtual int next(int *t) __asm__("FUN_0806cd88");
 
-    void readParams(int *t, char *s) __asm__("FUN_0806c48c");
-    void processToken(int *t, char *s) __asm__("FUN_0806c81c");
+    int readParams(int *t, char *s) __asm__("FUN_0806c48c");
+    int processToken(int *t, char *s) __asm__("FUN_0806c81c");
     int insertIncludedConfig(int len, const char *text) __asm__("FUN_0806c3b4");
+    int includeConfig(const char *file, char **out) __asm__("FUN_0806c24c");
 
     int parse2(int *t, char *s) __asm__("FUN_0806baac");
     int parseList(int *t, char *s) __asm__("FUN_0806bb28");
@@ -55,6 +61,8 @@ public:
     int parsePair(int *t, char *s) __asm__("FUN_0806bcf4");
     int parseIdList(int *t, char *s) __asm__("FUN_0806bd70");
     int parsePair2(int *t, char *s) __asm__("FUN_0806be34");
+    int parseMonitor(int *t, char *s) __asm__("FUN_0806beb0");
+    int parseCreate(int *t, char *s) __asm__("FUN_0806c04c");
 
     FILE *mOut;
     int mFd;
