@@ -91,7 +91,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   insertion sorts over the 8- and 12-byte entries (0x8048e1c, 0x8048ef8).
 - `CStartup.cc` is the unit at 0x8049e08: the "NDR system entry" container (`CNdrSystem`, id 0x7c000000, a
   singleton; `main` calls its `instance` and `stop`), the command-line parser singleton `CCmdLine` (`parse`
-  0x804b078 and `usage` 0x804b03c are not written) and `CStartup`, a `CIOSObject` with a member list (+108),
+  0x804b078 is not written) and `CStartup`, a `CIOSObject` with a member list (+108),
   a timer handle (+0x88) and period (+0x8c), whose `run` steps its value through stage 1 to 3. `iosWrite`
   (0x8049f3c) and 0x804a830 are not written.
 - `CStorageQueue` (`CStorage.cc`, `CContainer` plus `CThreadOwner` at +140): the `CThread`, a queue

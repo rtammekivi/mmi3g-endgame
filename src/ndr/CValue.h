@@ -81,7 +81,6 @@ public:
     CValue(const CValue &v) __asm__("FUN_08047778");
     CValue(int type, unsigned size, const void *data) __asm__("FUN_08048760");
     CValue(unsigned count, unsigned size) __asm__("FUN_080487c0");
-    CValue(unsigned n, const void *data, int raw) __asm__("FUN_08048894");
     CValue(float v) __asm__("FUN_08048334");
     CValue(long v) __asm__("FUN_080483b4");
     CValue(unsigned v) __asm__("FUN_08048434");
@@ -94,7 +93,9 @@ public:
     CValue &assign(float v) __asm__("FUN_08047014");
     CValue &operator=(const char *s) __asm__("FUN_080486f4");
 #endif
+    CValue(unsigned n, const void *data, int raw) __asm__("FUN_08048894");
     CValue &assignInt(int v) __asm__("FUN_08046fa4");
+    CValue &assignUInt(unsigned v) __asm__("FUN_08046fdc");
     signed char charValue() __asm__("FUN_0804704c");
     bool boolValue() __asm__("FUN_08047078");
     short shortValue() __asm__("FUN_0804708e");

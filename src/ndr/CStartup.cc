@@ -1,11 +1,14 @@
-/* asmtree-syms: _ZTV10CNdrSystem=0x0808bbc8 _ZN10CNdrSystemC1Ev=0x08049e08 _ZN10CNdrSystemD1Ev=0x08049e40 _ZN10CNdrSystemD0Ev=0x08049e60 _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerD2Ev=0x0804621c */
+/* asmtree-syms: _ZTV10CNdrSystem=0x0808bbc8 _ZN10CNdrSystemC1Ev=0x08049e08 _ZN10CNdrSystemD1Ev=0x08049e40 _ZN10CNdrSystemD0Ev=0x08049e60 _ZN6CValueC1EjPKvi=0x08048894 _ZN6CValueD1Ev=0x08046a20 _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerD2Ev=0x0804621c */
 /* asmtree-syms: _ZTV8CCmdLine=0x0808c150 _ZN8CCmdLineD1Ev=0x0804afa4 _ZN8CCmdLineD0Ev=0x0804afbc */
 /* asmtree-syms: _ZTV8CStartup=0x0808cce8 _ZN8CStartupC1EiPKcS1_i=0x0804b92c _ZN8CStartupD1Ev=0x0804b8e4 _ZN8CStartupD0Ev=0x0804b8ac _ZN10CIOSObjectC2EiPKcS1_S1_=0x0804537c _ZN10CIOSObjectD2Ev=0x080450d0 */
 /* asmtree-syms: _ZN5TListIP10CIOSObjectEC1ES1_RKiS4_=0x0804643c _ZN5TListIP10CIOSObjectED1Ev=0x08046194 _ZN5TListIP10CIOSObjectE3addEiS1_=0x08046334 _ZN5TListIP10CIOSObjectE6removeEiS1_=0x08045a28 */
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "CContainer.h"
 #include "CThread.h"
 #include "CTrace.h"
+#include "COutNotify.h"
 
 extern template class TList<CIOSObject *>;
 
@@ -18,6 +21,8 @@ public:
     void setValue(CIOSObject *o, int id, const CValue &v) __asm__("FUN_08049ef8");
     void start() __asm__("FUN_0804af5c");
     void stop() __asm__("FUN_0804af84");
+    int flush() __asm__("FUN_0804ae80");
+    int version(unsigned n, void *buf) __asm__("FUN_0804aec4");
 };
 
 class CCmdLine {
@@ -26,6 +31,7 @@ public:
     virtual ~CCmdLine();
 
     static CCmdLine *instance() __asm__("FUN_0804aff4");
+    void usage() __asm__("FUN_0804b03c");
 
     int m4;
 };
@@ -137,6 +143,25 @@ void CNdrSystem::stop()
     ((CRootControl *)rootObject())->shutdown();
 }
 
+int CNdrSystem::flush()
+{
+    CIOSObject *o = rootObject()->member(0x7c000005);
+    o->changed();
+    return ((COutNotify *)o)->sendData() - 1;
+}
+
+int CNdrSystem::version(unsigned n, void *buf)
+{
+    CValue v(n, buf, 1);
+    unsigned t = v.isTrue();
+    v.assignUInt(0x2000004);
+    memcpy(buf, v.header(), n);
+    unsigned need = 0x2000000;
+    if (t < need)
+        return -1;
+    return 0x2000004;
+}
+
 CCmdLine::~CCmdLine()
 {
 }
@@ -144,6 +169,55 @@ CCmdLine::~CCmdLine()
 static void cmdLineDestroy()
 {
     cmdLine.~CCmdLine();
+}
+
+void CCmdLine::usage()
+{
+    char text[] =
+        "\n"
+        "usage: ndr <options>\n"
+        "\n"
+        "command line options:\n"
+        "-s                  show sensoric values also in debug level 2, e.g. -s\n"
+        "-x                  external signal handler, e.g. -x\n"
+        "-b=path             output path of a binary configuration file, e.g. -b=/tmp/confBinary\n"
+        "                    usage of this parameter leads to a program termination after\n"
+        "                    the creation of a binary configuration\n"
+        "-c=path             input path of a binary or ASCII configuration file, e.g. -c=/tmp/confACSII\n"
+        "-ch5=path           input path of a real device or a file containing recorded ch5 data\n"
+        "-l=path             path of configuration logfile, e.g. -l=/tmp/confLog\n"
+        "-d=number           number[0-3] debug level of sismain, e.g. -d=3\n"
+        "-SensorReplay       switch on sensor replay\n"
+        "                    this parameter will be ignored if a configuration file is used simultaneously\n"
+        "-e=modulname        enable module(s), e.g. '-e=lvm -e=DR' enable lvm and DR\n"
+        "                    available modules:\n"
+        "                    lvm             -> logical volume manager\n"
+        "                    DR              -> Dead Reckoning\n"
+        "                    dummyCh5        -> use dummy channel 5 implementation instead of real device\n"
+        "                    dynGyroFreq     -> support gyro frequencies not equel 6Hz (160ms)\n"
+        "                    disChina        -> disable china mode\n"
+        "                    this parameter will be ignored if a configuration file is used simultaneously\n"
+        "-NoMapMatchFeedback ??\n"
+        "-hfs                path of 'hierarchical file system' config file e.g. -hfs=hfs.cfg\n"
+        "-logToConsole       log debug messages to console instead of logfile\n"
+        "-p=filepath         creates a textfile with the id configuration after startup\n"
+        "-select=number      hexadecimal bitmask (32 bit) to enable individual property dump\n"
+        "                       PPD_ALL                             = 0x00000001\n"
+        "                       PPD_CH5_RAW                         = 0x00000002\n"
+        "                       PPD_GPS_RAW                         = 0x00000004\n"
+        "                       PPD_CH5_PREPROCESSED                = 0x00000008\n"
+        "                       PPD_CH5_PREPROCESSED_HFS            = 0x00000010\n"
+        "                       PPD_GPS_PREPROCESSED                = 0x00000020\n"
+        "                       PPD_GPS_PREPROCESSED_HFS            = 0x00000040\n"
+        "                       PPD_NAVLIBS_STRUCT                  = 0x00000080\n"
+        "                       PPD_HFS_OUT                         = 0x00000100\n"
+        "                       PPD_GPS_PREPROCESSED_HFS_LOWLEVEL   = 0x00000200\n"
+        "                    output messages, e.g. -select=0xFFFF0107\n"
+        "-?                  show this help message\n"
+        "-h                  show this help message\n"
+        "-help               show this help message\n";
+    printf("%s", text);
+    exit(0);
 }
 
 CCmdLine *CCmdLine::instance()
