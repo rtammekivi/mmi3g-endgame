@@ -261,7 +261,8 @@ struct GpsData {
     short m_x4c;
     short m_x4e;
     short m_x50;
-    char m_pad52[0x58 - 0x52];
+    char m_pad52[2];
+    int m_x54;
     short m_satValid;
     short m_prn[16];
     unsigned char m_used[16];
@@ -282,7 +283,10 @@ struct GpsData {
     short m_zdaValid;
     int m_zda190;
     int m_zda194;
-    char m_pad198[0x1b0 - 0x198];
+    char m_pad198[0x1aa - 0x198];
+    short m_x1aa;
+    short m_x1ac;
+    char m_pad1ae[0x1b0 - 0x1ae];
 };
 
 struct GpsSats {
@@ -300,11 +304,12 @@ public:
     void sendNmea(const char *s);
     void setTime(int quality, int time);
     void parseTime(int quality, Parser *p);
-    void parseFix(Parser *p, GpsData *d);
+    void parseFix(Parser *p, GpsData *d) __asm__("FUN_0804f5c0");
+    void parseRmc(Parser *p);
     void parseZda(Parser *p);
-    void parseGst(Parser *p);
+    void parseGst(Parser *p) __asm__("FUN_08050060");
     int parseVersion(Parser *p, short *major, short *minor);
-    void parseTxt(Parser *p);
+    void parseTxt(Parser *p) __asm__("FUN_08050320");
     void parseGga(Parser *p);
     void parseGsa(Parser *p);
     void parseGsv(Parser *p);
@@ -316,10 +321,22 @@ public:
     void parseSatellite(Parser *p);
     void parseSatellites(Parser *p);
     void checkFrameLength(const UbxFrame *f);
+    void handleMonHw(const UbxFrame *f) __asm__("FUN_08051e20");
+    void handleMon(const UbxFrame *f);
+    void navPosllh(const UbxFrame *f) __asm__("FUN_08052000");
+    void navDop(const UbxFrame *f) __asm__("FUN_08052240");
+    void navSol(const UbxFrame *f) __asm__("FUN_080523e0");
+    void navTimeutc(const UbxFrame *f) __asm__("FUN_080525e0");
+    void navVelned(const UbxFrame *f) __asm__("FUN_08052920");
+    void navSvinfo(const UbxFrame *f) __asm__("FUN_08052e20");
+    bool parseUbx(const UbxFrame *f, GpsData *out, int check);
     int median(int *a, int n);
+    void parseResidualStats(Parser *p);
+    bool getData(GpsData *out) __asm__("FUN_080514a0");
+    bool parseNmea(Parser *p, GpsData *out, short x);
 
 private:
-    int m_x0;
+    Util::GenericDebugOutput *m_dbg;
     GpsData m_data;
     GpsSats m_sats;
     short m_satIndex;
