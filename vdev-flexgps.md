@@ -91,7 +91,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
   their `__FILE__`/`__LINE__` from `#line`.
 - libc members still in asm differ from openQNX's 6.4 source more than a small patch. The remaining asm in the libc
   range (`out/<name>/asm` shows it) is:
-  - malloc: `alloc/malloc.c` (`0x08065200`-`0x08065c40` around `getpagesize`), `band.c`/`barena.c`/`dlist.c`
+  - malloc: `alloc/malloc.c` (`0x08065200`-`0x08065c40` around `getpagesize`), `band.c`/`dlist.c`
     (`0x08070ba0`-`0x08072a00`, about 30 functions; `dlist.c`'s `__flist_queue_lifo`/`_fifo`, `_check_arena`
     and `_list_alloc` are identical, the rest have other layouts).
   - the Dinkum stdio core: `fclose` (`0x0806ace0`), `_Fgpos`, `_Fspos`, `_Printf`, `_Putfld` (`0x0806c0a0`),

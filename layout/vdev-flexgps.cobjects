@@ -323,6 +323,7 @@
 08070aa0 $OPENQNX/trunk/lib/c/1c/pthread_mutex_trylock.c -libc -patch=pthread_mutex_trylock
 08070b40 $OPENQNX/trunk/lib/c/1c/pthread_sigmask.c -libc
 08070b80 $OPENQNX/trunk/lib/c/1j/pthread_condattr_setclock.c -libc -patch=pthread_condattr_setclock
+08071280 $OPENQNX/trunk/lib/c/alloc/barena.c .data=0808df6c -libc -patch=barena
 08071540 $OPENQNX/trunk/lib/c/alloc/compat.c -libc
 08072840 $OPENQNX/trunk/lib/c/support/__main.c -libc
 08072a00 $OPENQNX/trunk/lib/c/alloc/flist.c .data=0808dfd8 -libc -patch=flist
