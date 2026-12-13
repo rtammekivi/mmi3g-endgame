@@ -40,7 +40,7 @@ public:
     virtual void v24() __asm__("FUN_08048374");
     virtual void v25() __asm__("FUN_080482f4");
     virtual void v26() __asm__("FUN_080482b0");
-    virtual void v27() __asm__("FUN_08048214");
+    virtual void setBytes(const void *buf, int n) __asm__("FUN_08048214");
     virtual void v28() __asm__("FUN_080481d4");
     virtual void v29() __asm__("FUN_08047f74");
     virtual signed char asChar() __asm__("FUN_08046abc");
@@ -59,6 +59,9 @@ public:
     virtual void v43() __asm__("FUN_08047434");
     virtual void v44() __asm__("FUN_080479e0");
     CValue &operator=(const CValue &v) __asm__("FUN_08047248");
+    void setInt(int v) __asm__("FUN_08046f34");
+    void setUShort(unsigned short v) __asm__("FUN_08046f6c");
+    int intValue() const __asm__("FUN_080470ba");
     int isTrue() const __asm__("FUN_080470d0");
 
     unsigned getBytes(unsigned n, void *buf) __asm__("FUN_08046b24");
