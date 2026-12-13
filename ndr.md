@@ -160,6 +160,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   fix time and the last good height (id 0x514). Its `Clear` (0x8079358) was an orphan range of FUN_080707b0 in
   `layout/ndr.bodies` and now has its own start. The sensor object's slot 16 takes that record
   (`CSenPhalanx`, `SenTrace.h`).
+- `GyroKalman` (`GyroKalman.cc`, `GyroKalman.h`; vtable 0x8094aa0, `CPersistent` at +0x28c) is the 6-state heading
+  filter on `CKalman<6>`; it holds a `CISGyroBiasKalman` at +0x4a0, the wheel-scale calibration at +0x6e4 and reset
+  request bits at +0x6fc, tested as `(mReset >> 3) & 1` and set with `|=` (bitfields give word accesses here, the
+  original uses bytes). `sinf`/`cosf` are `<math.h>`'s inline `_FSin(x, 0/1)`.
 - `CIFFDataBlock` (`CIFFDataBlock.cc`, vtable 0x80951f8) codes and decodes the persistent DR data: a 20-byte header
   (checksum of the rest, version 100, header size, element count, total size) and 4-byte-aligned elements (id, length,
   data). Its trace calls go through `senTrace` (0x8064e44, varargs) on the object at 0x809a86c (`SenTrace.h`). The
@@ -356,6 +360,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   the original stores every zero, `short` and `long`, from one register, ours keeps a second zero for the `short`
   members (and Init rotates the memset, base and -1 registers by one). A shared `int z`, assignment chains in both
   orders and moving the `-1` store tried.
+- `GyroKalman::HeadingDeg` (0x806f40c, draft `src/ndr/park/GyroKalman.cc`): 13 of 52 with the gps test through an
+  inline `UseGps()` and `d = 90 - d` after the branch; the original reloads `__fpscr_values` for the mode restore
+  where ours reuses the pointer (`add #-4`/`add #4`). A `Compass()` helper and negated forms tried.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`

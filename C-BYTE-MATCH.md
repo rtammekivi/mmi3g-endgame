@@ -163,6 +163,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   not a `float t` local.
 - **Polynomial terms with their `int`-to-`float` conversions placed among the loads**: write the members in the
   expression (`mC1 * mTmin`), not `float tmin = mTmin;` locals that convert everything up front.
+- **Byte flag tests as `extu.b; shlr2; shlr; xor #1; and #1`** with `mov.b`/`or #13`/`mov.b` for the sets: an
+  `unsigned char` member and explicit shifts, `if (!((f >> 3) & 1))` and `f |= 13`. `unsigned char` bitfields give
+  `mov.l` accesses under SH's `SLOW_BYTE_ACCESS` (ndr `GyroKalman`).
+- **A comparison materialised with `negc` and tested again with `tst`** where ours branches on the load: the test
+  came from an inline member returning `int` (`int UseGps() { return mGpsMode != 0; }`).
+- **Loads of several members ahead of an unrelated constant store** (the products stored after it): the source read
+  them into locals first; with `-fno-strict-aliasing` a float store keeps later float loads behind it.
 - **A last call that the original does not tail-call** (`jsr` and the epilogue where ours ends in `jmp`, in a unit
   whose other functions do tail-call): its result went into a dead local the sibcall pass still sees, `int ok = 1;
   ok &= b->Add(...);` (`int ok = b->Add(...)` alone is dropped first and still tail-calls). ndr `CWheelPolarity::Save`.
