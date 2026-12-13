@@ -155,7 +155,6 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   register (`mov r5,r10`) and reads the subtag through `@r1+`; tag types, `if`/`else` orders and loop forms tried.
   `processGyro` (0x805b52c): 184 of 228; the original stores `+4` and `+5` through their own `this + 0xf8`/`0xf9`
   pointers (ours `r0`-relative), all 24 orders of the three header stores and typed zero locals tried.
-  `process3DAcceleration` (0x805b990, `double` math) is not written.
 - `CProcessCh5::processSTR_ANGLE` (0x805c988): 143 of 150, the original keeps a second copy of `msg` in `r11` for the
   `debugInfo` arm (and saves `r12`); pointer locals and a struct view all copy-propagate away.
 - `CProcessCh5::processRIZ` (0x805cabc, the four wheel counters with jitter checks): 352 of 382; the branch shapes
@@ -167,8 +166,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   short *` copy of `msg`); the `debugStd` arm loads `r5` and the format before the string, ours after. `processTIMEDATE`
   (0x805e748) and `processExternalGYRO` (0x805d084) keep the same extra `msg` copies (`r10`, frame slots) as
   `processSTR_ANGLE` and `processBrakeLightESP`. The `CProcessCh5` constructor (0x805c56c) is identical but for its
-  register choices (62 of 146, as in `CProcessCh5_hfs`). `processGYRO` (0x805cdbc), `processREV` (0x805d7e0),
-  `processTEMPERATURE` (0x805e374) and `process3DAcceleration` (0x805dde0) are not written.
+  register choices (62 of 146, as in `CProcessCh5_hfs`). `processGYRO` (0x805cdbc), `processREV` (0x805d7e0)
+  and `processTEMPERATURE` (0x805e374) are not written.
 - There is no `COutNavCore` class: `OutNavCore` is the name the startup function (0x804ba28) gives a `CIOSSocket`
   object, whose handler prints the `COutNavCore` messages. ndr has no fusion, odometry or map-matching classes
   (navcore does that); its computation side is the `CProcessCh5*`/`CProcessGPS*` processors.
