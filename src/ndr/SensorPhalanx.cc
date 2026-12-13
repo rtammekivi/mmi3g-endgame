@@ -86,6 +86,27 @@ public:
 };
 
 int strIcmp(const char *a, const char *b) __asm__("FUN_080807a4");
+int strnIcmp(const char *a, const char *b, int n) __asm__("FUN_080807ee");
+
+class CmdParser {
+public:
+    void init(const char *buf, int pos, int x) __asm__("FUN_08080ed8");
+    int atEnd() __asm__("FUN_08080f58");
+    void skipDelims() __asm__("FUN_08080f8c");
+    char *word(char *dst, int n) __asm__("FUN_080813cc");
+    char *quoted(char *dst, int n) __asm__("FUN_08081258");
+    int expect(const char *s) __asm__("FUN_080814e0");
+    long longValue() __asm__("FUN_08081178");
+
+    const char *m_buf;
+    int m_len;
+    int m_pos;
+    const char *m_delims;
+    int m_skip;
+    int m_ok;
+    int m_count;
+    int m_x;
+};
 
 class CSenName {
 public:
@@ -95,6 +116,9 @@ public:
     void Rewind() __asm__("FUN_08071fc4");
     int Next(char **key, char **val) __asm__("FUN_08071fe4");
     int Find(const char *key, char **val) __asm__("FUN_08072098");
+    void Put(const char *key, const char *val) __asm__("FUN_08072c28");
+    void Remove(const char *key) __asm__("FUN_08072e0c");
+    void Add(const char *key, const char *val) __asm__("FUN_08072e28");
 
     char mText[500];
     char mKey[31];
@@ -191,9 +215,10 @@ public:
     void Msg27(const void *p) __asm__("FUN_0806f608");
     void Finish() __asm__("FUN_0806f594");
     void LoadState() __asm__("FUN_0807062c");
-    int Acline(const char *cmd, const char *arg) __asm__("FUN_08072c28");
-    int Acline(const char *cmd) __asm__("FUN_08072e0c");
-    int AclineArg(const char *cmd, const char *arg) __asm__("FUN_08072e28");
+    const char *Acline(const char *cmd, int n) __asm__("FUN_08073184");
+    const char *Seb(const char *arg, int n) __asm__("FUN_08072e3c");
+    const char *Info(const char *arg, int n) __asm__("FUN_0807164c");
+    const char *Mode(const char *arg, int n) __asm__("FUN_08072884");
     float GetSpeed() __asm__("FUN_080742f4");
     void Trace(int level, const char *fmt, ...) __asm__("FUN_08064e44");
     void SetTemp(const TempIn *t) __asm__("FUN_0806f760");
@@ -213,7 +238,7 @@ public:
     void SetGps2(GpsData *g) __asm__("FUN_08070c38");
     void SetWheel(WheelIn *d) __asm__("FUN_08070c70");
     void Reset() __asm__("FUN_080711d4");
-    const char *GpsText() __asm__("FUN_080715ec");
+    const char *GpsText(const char *arg, int n) __asm__("FUN_080715ec");
     static int SetParam(int id, float v) __asm__("FUN_08071a0c");
     static int SetParam(int id, int v) __asm__("FUN_08071c04");
     int WheelSeen() __asm__("FUN_08071c2c");
@@ -223,8 +248,8 @@ public:
     void CheckManufacturer() __asm__("FUN_08072a1c");
     void ReadConfig() __asm__("FUN_080720f8");
     void PrintInfo() __asm__("FUN_0807216c");
-    const char *Milage(const char *arg) __asm__("FUN_08071858");
-    const char *UcpMode(const char *arg) __asm__("FUN_08071934");
+    const char *Milage(const char *arg, int n) __asm__("FUN_08071858");
+    const char *UcpMode(const char *arg, int n) __asm__("FUN_08071934");
 
     int mNewCalib;
     int mCalibValue;
@@ -271,7 +296,9 @@ public:
     WheelOdo mOdo;
     unsigned short mLastTick;
     char mText[80];
-    char m1022[0x1050 - 0x1022];
+    char mCmd[3];
+    char mSub[40];
+    short mNum;
     int m1050;
     char m1054[0x105c - 0x1054];
     int mSaveCount;
@@ -379,14 +406,14 @@ int CSensorPhalanx::UseGpsOnly()
     return mGpsOnly;
 }
 
-int CSensorPhalanx::Acline(const char *cmd)
+void CSenName::Remove(const char *key)
 {
-    return Acline(cmd, "");
+    Put(key, "");
 }
 
-int CSensorPhalanx::AclineArg(const char *cmd, const char *arg)
+void CSenName::Add(const char *key, const char *val)
 {
-    return Acline(cmd, arg);
+    Put(key, val);
 }
 
 float CSensorPhalanx::GetSpeed()
@@ -717,7 +744,7 @@ void CSensorPhalanx::PrintInfo()
     Trace(1, "UCP mode=%d (GPS usage)", mUcpMode);
 }
 
-const char *CSensorPhalanx::Milage(const char *arg)
+const char *CSensorPhalanx::Milage(const char *arg, int n)
 {
     if (arg != 0) {
         int n = atoi(arg + 2);
@@ -743,7 +770,7 @@ void CSensorPhalanx::Start()
     mGps.InitDebug();
     m18 = 0;
     mOdo.m10 = 0;
-    m1022[0] = 0;
+    mCmd[0] = 0;
     Trace(1, "SOP Sensoric %s", CISGyroBiasKalman::Version());
     memset(m1070, 0, 14);
     memset(m10a4, 0, 20);
@@ -900,4 +927,85 @@ int CSensorPhalanx::SetParam(int id, float v)
         return 0;
     }
     return 1;
+}
+
+static inline float kBias(GyroKalman *k)
+{
+    return k->mBias;
+}
+
+static inline float k39c(GyroKalman *k)
+{
+    return k->m39c;
+}
+
+static inline float kWScale(GyroKalman *k)
+{
+    return k->mWScale;
+}
+
+static inline CISGyroBiasKalman *biasK(GyroKalman *k)
+{
+    return &k->mBiasKalman;
+}
+
+const char *CSensorPhalanx::Info(const char *arg, int n)
+{
+    if (((arg != 0) & (n <= '8')) != 0) {
+        snprintf(mText, 80, " SE INFORMATION ON KEY 1-7");
+    } else if (n == '1') {
+        snprintf(mText, 80, "Status %d(%d)", mCalib, 5);
+    } else if (n == '2') {
+        snprintf(mText, 80, "Gyro: %.2e/%.2e Q=%d", k39c(&mKalman), kBias(&mKalman), mKalman.Accuracy());
+    } else if (n == '3') {
+        snprintf(mText, 80, "Wheel: %.2e Q=%d", kWScale(&mKalman), mPol.Quality());
+    } else if (n == '4') {
+        int a, b, c;
+        biasK(&mKalman)->GetTemps(&a, &b, &c);
+        snprintf(mText, 80, "TC-RANGE %d..%d..%d", a, b, c);
+    } else if (n == '5') {
+        float c3, c0, c1, c2;
+        biasK(&mKalman)->GetCoeffs(&c0, &c1, &c2, &c3);
+        snprintf(mText, 80, "TC 0=%.2e 1=%.2e", c0, c1);
+    } else if (n == '6') {
+        float c3, c0, c1, c2;
+        biasK(&mKalman)->GetCoeffs(&c0, &c1, &c2, &c3);
+        snprintf(mText, 80, "TC 2=%.2e 3=%.2e", c2, c3);
+    } else {
+        return 0;
+    }
+    return mText;
+}
+
+const char *CSensorPhalanx::Acline(const char *cmd, int n)
+{
+    const char *arg = 0;
+    if (cmd) {
+        strncpy(mCmd, cmd, 2);
+        mCmd[2] = 0;
+        arg = cmd + 2;
+        strncpy(mSub, arg, 39);
+        mSub[39] = 0;
+        mNum = n;
+    }
+    if (n)
+        mNum = n;
+    Trace(2, "Acline(%s,%s,%d)", mCmd, arg, n);
+    if (strIcmp("SE", mCmd) != 0) {
+        snprintf(mText, 80, "unknown '%s'", cmd);
+        return mText;
+    }
+    if (strnIcmp("B", mSub, 1) == 0)
+        return Seb(arg, mNum);
+    if (strnIcmp("GV", mSub, 2) == 0)
+        return GpsText(arg, mNum);
+    if (strnIcmp("UCP", mSub, 3) == 0)
+        return UcpMode(arg, mNum);
+    if (strnIcmp("KM", mSub, 2) == 0)
+        return Milage(arg, mNum);
+    if (strnIcmp("UW", mSub, 2) == 0)
+        return Mode(arg + 2, mNum);
+    if (strnIcmp("GPS", mSub, 3) == 0)
+        return Mode(arg + 3, mNum);
+    return Info(arg, n);
 }

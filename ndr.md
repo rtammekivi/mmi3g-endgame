@@ -753,6 +753,13 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `goto`, a result variable and the `(k != 0) & (v != 0)` test forms tried. `ApplyCalib` (0x8072244) 44 of 138:
   the original keeps `&m14` in r10 across the calls and the zero in r12, ours recomputes the address (a `short *`
   local and a named zero make it worse).
+  `CSenName::Put` (0x8072c28, the key/value writer behind `Remove` 0x8072e0c and `Add` 0x8072e28): 103 of 242.
+  The original sets `pos = 0`, `add = 1` and `buf[0] = 0` from three separate constant registers ahead of the parser
+  `init`, all three spilled; ours shares the zero or stores `add` after the call (all 24 orders of the three stores
+  and the call, declaration initialisers and function-top declarations tried). The SEB subcommand handler
+  (0x8072e3c, `Acline`'s "B" key): 12 of 420, only sched2's order in the two PLAN/EVENT trace calls, where the
+  original stores the stack argument after loading the format and `senPhalanx`, ours first (`?:` in the call, a
+  temporary, `if (!s) s = ""`, if/else calls, a local `CSenPhalanx *` and `senTrace` tried).
 - `GyroKalman` constructor (0x80744e0, draft in `src/ndr/park/GyroKalman.cc`): the `CISGyroBiasKalman` constructor
   runs after every store up to +0x49c, so those members are initialised before it (init list or sub-object
   constructors), including the `mHist` loop and `mTick`, `mLast.tick` and `mLast.a` but not `mLast.b`: a sub-object
