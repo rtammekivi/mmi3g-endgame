@@ -73,7 +73,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
   (`GpsNormalizer.cpp`, `-fno-builtin`: the constructor calls `memset` for a 32-byte clear that
   the builtin expands; Ghidra misses `0x0804f240`, `0x0804f260` and `setTime` at `0x0804f3e0`). `sendNmea` calls the
   NMEA checksum through an `int`-returning declaration (no `extu.b` after the call), `checksum` through the
-  `unsigned char` one. `GpsNormalizer_rmc.cpp` (`0x0804fa60`), `GpsNormalizer_version.cpp` (`0x08050280`), `GpsNormalizer_nmea.cpp` (`0x080505c0`-`0x080514a0`:
+  `unsigned char` one. `GpsNormalizer_parseFix.cpp` (`0x0804f5c0`), `GpsNormalizer_rmc.cpp` (`0x0804fa60`), `GpsNormalizer_version.cpp` (`0x08050280`), `GpsNormalizer_nmea.cpp` (`0x080505c0`-`0x080514a0`:
   GGA, GSA, GSV, accuracy, antenna, format), `GpsNormalizer_sats.cpp` (`0x08051960`-`0x08051e20`, Ghidra misses
   `0x08051e00`), `GpsNormalizer_mon.cpp` (`0x08051fa0`, also missed), `GpsNormalizer_nav.cpp`
   (`0x08052000`-`0x080525e0`: NAV-POSLLH, NAV-DOP, NAV-SOL), `GpsNormalizer_velned.cpp` (`0x08052920`),
@@ -98,8 +98,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
   single object included, puts the variable there. A constructor-attribute function writing the asm word gets a
   `_GLOBAL__I` wrapper of its own in GCC 3.4 C++ (7 of 32). The unit cannot be one object anyway while any of
   its functions is parked: unit-at-a-time emits every function of an object in its own order, and top-level asm
-  comes out ahead of them. In `0x0804f0c0`-`0x08054280` three functions are parked (`parseFix`, `navTimeutc`,
-  `navSvinfo`).
+  comes out ahead of them. In `0x0804f0c0`-`0x08054280` two functions are parked (`navTimeutc`, `navSvinfo`).
   `UbxGps`'s linkonce D1/D0 and `vf5` (`0x080541e0`-`0x08054240`) sit after the static init in the same asm
   run. The static init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then `GpsStreamDecoder::decode` (`0x08054680`). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
@@ -196,11 +195,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   == 0) nanosleep(...)` for an empty queue and `total += n` after the `Telegramm_Show` test. Left: reload
   registers (the original reuses dead callee-saved r11/r8/r10 for `ctp`, `nanosleep` and `free`), and the
   `resmgr_msgwrite` error block placed before the `iofunc_attr_lock` one.
-- `FUN_0804f5c0` (`GpsNormalizer::parseFix(Parser *, GpsData *)`, a whole fix record: draft
-  `src/vdev-flexgps/park/GpsNormalizer_parseFix.cpp`, not built), 334 of 592: control flow, constants and call
-  order match (`d->clear()`, two quality `switch`es, time, date, lat/lon with the hemisphere read first, the
-  date/time range check, `m_flags = 63`); global allocation gives the parser r9, the record r10 and `dec`'s address
-  r11 where the original has r10, r11 and r9. Tried the orders of the clear and the quality statements.
 - `FUN_080525e0` (`GpsNormalizer::navTimeutc`, UBX NAV-TIMEUTC with the GPS-UTC rollback of 14 seconds through
   the date: draft `src/vdev-flexgps/park/GpsNormalizer_navTimeutc.cpp`, not built), 113 of 416. Matched so far:
   the prologue (`const UbxFrame *const f`), the bit-2 test (`if (m_x8 == 0 || (v & 4)) ; else {...}`), the month as

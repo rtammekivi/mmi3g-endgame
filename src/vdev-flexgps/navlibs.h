@@ -318,7 +318,7 @@ public:
     void sendNmea(const char *s);
     void setTime(int quality, int time);
     void parseTime(int quality, Parser *p);
-    void parseFix(Parser *p, GpsData *d) __asm__("FUN_0804f5c0");
+    void parseFix(Parser *p, GpsData *d);
     void parseRmc(Parser *p);
     void parseZda(Parser *p);
     void parseGst(Parser *p);
