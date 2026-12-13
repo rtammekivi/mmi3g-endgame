@@ -1,8 +1,12 @@
 /* asmtree-syms: _ZTV6CInCh5=0x0808ffc4 _ZN6CInCh5C1EiPKcS1_ii=0x08060b6c _ZN6CInCh5D1Ev=0x08060c64 _ZN6CInCh5D0Ev=0x08060cec _ZN6CSeActC2EiPKcS1_S1_=0x080880e0 _ZN6CSeActC1EiPKcS1_S1_=0x08088114 _ZN6CSeActD2Ev=0x08088148 _ZN6CSeActD1Ev=0x08088168 _ZN12CThreadOwnerC2Ev=0x080441c0 _ZN12CThreadOwnerD2Ev=0x080441d8 _ZN7CThreadC1Eii=0x08043f58 _ZN7CThreadD1Ev=0x0804419c _ZN6CValueC1Ev=0x08048910 _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1Ei=0x080484b4 */
+#define CVALUE_IMPL
+#include <fcntl.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include "CComponent.h"
 #include "CContainer.h"
+#include "CGpsLog.h"
 #include "CThread.h"
 #include "CTrace.h"
 
@@ -40,6 +44,9 @@ extern CClassInfo threadOwnerClass __asm__("d_0809abe8");
 extern char ch5Arg[] __asm__("d_080994d4") __attribute__((weak));
 extern const char *ch5DefaultPath __asm__("d_080997b4");
 CContainer *rootObject() __asm__("FUN_08048abc");
+extern unsigned char ch5OpenRetries __asm__("d_080997ba");
+void sleepMs(int ms) __asm__("FUN_080822f8");
+void checkTimeDbg(int start, int max, const char *name) __asm__("FUN_08043840");
 
 const char *CInCh5::className()
 {
@@ -123,4 +130,52 @@ CIOSObject *CInCh5::cast(const CClassInfo *info)
     if (__builtin_expect(info == &threadOwnerClass, 1))
         return (CIOSObject *)(CThreadOwner *)this;
     return CSeAct::cast(info);
+}
+
+int CInCh5::threadRun()
+{
+    if (mPos.mValue.intValue() != 0) {
+        sleepMs(mPollMs);
+        return 1;
+    }
+    if (mFd <= 0) {
+        mFd = open(mPath, O_RDONLY);
+        if (mFd < 0) {
+            debugCrit("Ndr::CInCh5 could not open %s, next sleep %i sec\n", mPath, ch5OpenRetries + 1);
+            sleepMs(ch5OpenRetries * 1000 + 1000);
+            ch5OpenRetries++;
+            return 1;
+        }
+        ch5OpenRetries = 0;
+        debugInfo("Ndr::CInCh5 open/reopen %s\n", mPath);
+        struct stat st;
+        if (fstat(mFd, &st) == 0 && S_ISREG(st.st_mode))
+            mIsFile = 1;
+        return 1;
+    }
+    int t = getTimeMs();
+    int n = read(mFd, mBuf, sizeof mBuf);
+    checkTimeDbg(t, 170, "Ndr::CInCh5 read");
+    if (n <= 6) {
+        debugCrit("Ndr::CInCh5 read failed\n");
+        close(mFd);
+        mFd = -1;
+        sleepMs(100);
+        return 1;
+    }
+    int len = (mBuf[3] << 8) + mBuf[2] + 6;
+    if (len > (int)sizeof mBuf) {
+        debugErr("Ndr::CInCh5 length oversize! %ld/%d\n", len, sizeof mBuf);
+        return 1;
+    }
+    if (mIsFile == 1)
+        fileSimu((const char *)mBuf, n, len);
+    int now = getTimeMs();
+    CGpsLog::instance()->write(0, mBuf[0], now, mBuf, len);
+    m240.setBytes(mBuf, len);
+    lock(id());
+    update(m240, -1);
+    notifyListeners();
+    unlock();
+    return 1;
 }
