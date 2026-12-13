@@ -10,22 +10,25 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 | Part | Address range | Built with |
 |---|---|---|
-| crt1, crti/crtn (`SHARED` form), GCC 3.4 crtstuff | `.init`, `0x080400c0`-`0x08040220`, `0x0807f4a0`- | asm |
+| crt1, crti/crtn (`SHARED` form) | `.init`, `0x080400c0`-`0x08040140`, `.fini` | asm |
+| GCC 3.4 crtbegin/crtend (PIC) | `0x08040140`-`0x08040220`, `0x0807f4a0`-`0x0807f500` | srv-drvflsh's crtstuff recipe (`crtstuff:BEGIN`, `crtstuff:END`) |
 | Harman C (`FlexGPS.c` and siblings, hblog, main) | `0x08040220`-`0x0804e360` | GCC 3.4.4 PSP3 (`$GCC_3_4_4_SJLJ`) `-m4a -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer`, QNX 6.3.2 headers, gas `--isa=sh4a --no-pad-data-sections` |
 | Harman C++ adapters (`FlexGps_NavLibUpdaterAdapt.cpp`, `GpsNavLibAdapter_drvd.cpp`) | `0x080480e0`-`0x08049400` | the Harman C flags as C++ (SjLj exceptions, RTTI on), QNX C++ headers |
 | QNX Dinkumware libcpp, no-exceptions build (`delop`, `newop`, `throw`, `gccex`) | `0x0804e360`-`0x0804e720` | `src/libcpp` with `$GCC_3_3_QNX` `-fno-exceptions -D_NO_EX` (`-libcpp`) |
 | NavLibs Sensors 4.14.0 (C++) | `0x0804e720`-`0x08059420` | asm |
 | NavLibs Util 1.40.4 (C++): the string parser (`navlibs-util/parser.cpp`) | `0x08059420`-`0x080597e0` | Harman's flags as C++ |
 | NavLibs Util 1.40.4, the rest | `0x080597e0`-`0x0805adc0` | asm |
-| libsupc++ (PIC), cp-demangle, eh_type | `0x0805adc0`-`0x08062d00` | asm |
+| libsupc++ (PIC), cp-demangle, eh_type | `0x0805adc0`-`0x08062d00` | `$GCC_3_4_4_SRC` with srv-drvflsh's runtime flags (`-supcxx`): the `.cc` files with `-ffunction-sections -fdata-sections`, `-drop=<section>` for what the original's `--gc-sections` removed |
 | libgcc `lib1funcs` (`movstr_i4`, `sdivsi3_i4`, `set_fpscr`, `udivsi3_i4`) | `0x08062d00`-`0x08062d80`, `0x08063fe0` | the SDK's `lib1funcs-3.4.s` (`lib1funcs:<L_name>`, `--no-pad-sections`) |
 | libgcc `divdi.c` (`__divdi3_i4`, `__udivdi3_i4`) | `0x08062d80`-`0x08062e20` | QNX's 3.3 branch `config/sh/divdi.c` with `$GCC_3_4_4_SJLJ` `-O2 -fno-delayed-branch` (`-divdi`) |
 | GCC 3.4.4 `unwind-sjlj.c` (non-PIC) | `0x08062e20`-`0x08063960` | `$GCC_3_4_4_SJLJ` with srv-drvflsh's runtime flags (`-gccrt`) |
+| GCC 3.4.4 `libgcc2.c` (`__udivmoddi4`, `__clz_tab`) | `0x08063960`-`0x08063fe0` | ndr's libgcc2 recipe (`libgcc2:<L_name>`) |
 | QNX libc.a members | `0x08062d80`-`0x0807f4a0` | `$OPENQNX` `lib/c` with `$GCC_2_95_3` `-O2 -fno-delayed-branch -msmallpools` (`-libc` in the cobjects list; `-patch=<name>` applies `patches/openqnx/<name>.patch` to a copy) and kernel-call stubs from `mkkercalls` (`kercall:<name>`), the rest asm |
 
 - Sections (`layout/vdev-flexgps.link`): `.init .text .fini .rodata`, then the data segment
-  `.gcc_except_table .ctors .dtors .jcr .data .got .bss`. The GOT (`0x0808e438`, 0x64 bytes) is the static link's
-  for the PIC runtime objects; `.bss` is 8-aligned (`align .bss 3`).
+  `.gcc_except_table .ctors .dtors .jcr .data.rel.ro .data .got .bss`. The GOT (`0x0808e438`, 0x64 bytes) is the static link's
+  for the PIC runtime objects (libsupc++ and crtbegin), laid out by ld (no `section` line): its slot order is ld's
+  hash-table order and comes out as the original's. `.bss` is 8-aligned (`align .bss 3`).
 - ld 2.17 `-static -e 0x080400c0` of `units/align.o` and the units/objects in text order, then
   `tools/qnx_info.py --paddr 0x0ce23000 --size 0x54000 --fill-bss --load-paddr --usage`.
 - libc functions the C code calls by name are `export` lines in the link description (address only).
@@ -53,18 +56,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `src/vdev-flexgps/Sensors/`.
 - NavLibs Util (`0x08059420`-`0x0805adc0`, no RTTI; `version.cpp` at `0x0805acc0`) uses the
   Harman flags; Ghidra misses the parser's default constructor pair at `0x08059760`/`0x08059780`.
-- libsupc++ (PIC, `0x0805adc0`-`0x08062d00`: eh_personality, eh_terminate, eh_throw, pure, tinfo, eh_alloc, eh_catch,
-  eh_exception, eh_globals, vterminate, cp-demangle, eh_type). srv-drvflsh's runtime recipe (`layout/srv-drvflsh.runtime`)
-  gives eh_personality, eh_throw, pure, eh_alloc, eh_globals, vterminate, cp-demangle and eh_type identical at these
-  addresses. The other four lack functions nothing references (`set_terminate`, `set_unexpected`,
-  `uncaught_exception`, the `bad_cast`/`bad_typeid` destructors and more of tinfo, most of eh_exception), as if built
-  with `-ffunction-sections` and linked with `--gc-sections`; `-ffunction-sections` matches the remaining functions.
-  The GOT (`0x0808e438`, 22 slots) belongs to these objects only and asm reaches its slots by raw offset, so the
-  group moves to C in one step, with ld laying out the GOT (drop its `section` line) and the unused function
-  sections and their vtables removed from the four objects.
-- `__udivmoddi4` (`0x08063960`, 0x680 bytes): QNX's 3.3-branch `libgcc2.c` with `$GCC_3_4_4_SJLJ` comes out 0x600,
-  with `$GCC_3_3_QNX` 0x520. GCC 3.4.4's own `libgcc2.c` needs a `tm.h` shim that includes `config/sh/sh.h` and the
-  rest (`auto-host.h`, `BITS_PER_UNIT`); not tried further.
 - libc members still in asm differ from openQNX's 6.4 source (only `nanosleep` is backported so far):
   malloc and the pthread, stdio (`_Printf`, `_Fspos`, ...) and string
   routines (`memcpy`, `strcpy`), `div` (its unreferenced `fixneg` word in `.rodata` not yet placed), `ioctl` (`-O1` in libc's `common.mk`), and the stubs `atomic_*` (6.3.2 has no

@@ -1,3 +1,4 @@
+08040140 crtstuff:BEGIN .data.rel=0808d6cc .data.rel.local=0808d6d0 .bss=0808e4a0 .ctors=0808d0c8 .dtors=0808d0d4 .init=08040088 .fini=0807f520
 080403c0 src/vdev-flexgps/DbgLvlOut.c
 08040440 src/vdev-flexgps/FlexGPS_latchAntennaState.c .rodata=0807f630
 08040700 src/vdev-flexgps/FlexGPS_getAntennaState.c
@@ -70,11 +71,27 @@
 0804e600 src/libcpp/gccex.cpp .rodata=080860e8 .gnu.linkonce.r._ZTVSt9exception=080860ec .gnu.linkonce.r._ZTISt9exception=08086104 .gnu.linkonce.r._ZTSSt9exception=0808610c -libcpp
 08054340 src/vdev-flexgps/Sensors/nmeaChecksumOk.cpp
 08059420 src/vdev-flexgps/navlibs-util/parser.cpp .rodata=08089614
+0805adc0 $GCC_3_4_4_SRC/libstdc++-v3/libsupc++/eh_personality.cc .rodata=080896f8 .gcc_except_table=0808d030 -supcxx
+0805bc80 $GCC_3_4_4_SRC/libstdc++-v3/libsupc++/eh_terminate.cc .gcc_except_table=0808d050 -supcxx -drop=.text._ZSt13set_terminatePFvvE -drop=.text._ZSt14set_unexpectedPFvvE
+0805be00 $GCC_3_4_4_SRC/libstdc++-v3/libsupc++/eh_unex_handler.cc .data._ZN10__cxxabiv120__unexpected_handlerE=0808db50 -supcxx
+0805be00 $GCC_3_4_4_SRC/libstdc++-v3/libsupc++/eh_throw.cc .rodata=08089700 -supcxx
+0805bfc0 $GCC_3_4_4_SRC/libstdc++-v3/libsupc++/pure.cc .rodata=08089710 -supcxx
+0805c000 $GCC_3_4_4_SRC/libstdc++-v3/libsupc++/tinfo.cc .gnu.linkonce.d._ZTVSt9type_info=0808db54 .gnu.linkonce.d._ZTISt9type_info=0808db74 .gnu.linkonce.r._ZTSSt9type_info=0808972c .gnu.linkonce.d._ZTVN10__cxxabiv117__class_type_infoE=0808db7c .gnu.linkonce.d._ZTIN10__cxxabiv117__class_type_infoE=0808dba8 .gnu.linkonce.r._ZTSN10__cxxabiv117__class_type_infoE=0808973c .gnu.linkonce.d._ZTVN10__cxxabiv120__si_class_type_infoE=0808dbb4 .gnu.linkonce.d._ZTIN10__cxxabiv120__si_class_type_infoE=0808dbe0 .gnu.linkonce.r._ZTSN10__cxxabiv120__si_class_type_infoE=08089760 -supcxx -drop=.text._ZNSt8bad_castD2Ev -drop=.text._ZNSt8bad_castD1Ev -drop=.text._ZNSt8bad_castD0Ev -drop=.text._ZNSt10bad_typeidD2Ev -drop=.text._ZNSt10bad_typeidD1Ev -drop=.text._ZNSt10bad_typeidD0Ev -drop=.text._ZN10__cxxabiv120__si_class_type_infoD2Ev -drop=.text._ZN10__cxxabiv121__vmi_class_type_infoD2Ev -drop=.text._ZN10__cxxabiv121__vmi_class_type_infoD1Ev -drop=.text._ZN10__cxxabiv121__vmi_class_type_infoD0Ev -drop=.text._ZNK10__cxxabiv121__vmi_class_type_info20__do_find_public_srcEiPKvPKNS_17__class_type_infoES2_ -drop=.text._ZNK10__cxxabiv121__vmi_class_type_info12__do_dyncastEiNS_17__class_type_info10__sub_kindEPKS1_PKvS4_S6_RNS1_16__dyncast_resultE -drop=.text._ZNK10__cxxabiv121__vmi_class_type_info11__do_upcastEPKNS_17__class_type_infoEPKvRNS1_15__upcast_resultE -drop=.text.__dynamic_cast
+0805c5e0 $GCC_3_4_4_SRC/libstdc++-v3/libsupc++/eh_alloc.cc .data.emergency_mutex=0808dbec .bss.emergency_used=0808e7bc .bss.emergency_buffer=0808e7c0 .gcc_except_table=0808d060 -supcxx -drop=.data._ZZ18__gthread_active_pvE20__gthread_active_ptr
+0805c960 $GCC_3_4_4_SRC/libstdc++-v3/libsupc++/eh_catch.cc .rodata=08089788 .gcc_except_table=0808d080 -supcxx -drop=.text._ZSt18uncaught_exceptionv
+0805cba0 $GCC_3_4_4_SRC/libstdc++-v3/libsupc++/eh_exception.cc .gnu.linkonce.d._ZTVSt13bad_exception=0808dbf4 .gnu.linkonce.d._ZTISt13bad_exception=0808dc08 .gnu.linkonce.r._ZTSSt13bad_exception=08089798 -supcxx -drop=.text._ZNSt9exceptionD2Ev -drop=.text._ZNSt9exceptionD1Ev -drop=.text._ZNSt9exceptionD0Ev -drop=.text._ZNSt13bad_exceptionD2Ev -drop=.text._ZNKSt9exception4whatEv
+0805cc40 $GCC_3_4_4_SRC/libstdc++-v3/libsupc++/eh_globals.cc .data.use_thread_key=0808dc14 .data._ZZ21get_globals_init_oncevE4once=0808dc18 .bss.globals_key=080927c0 .bss.globals_static=080927c4 .gcc_except_table=0808d090 -supcxx -drop=.data._ZZ18__gthread_active_pvE20__gthread_active_ptr
+0805d020 $GCC_3_4_4_SRC/libstdc++-v3/libsupc++/eh_term_handler.cc .data._ZN10__cxxabiv119__terminate_handlerE=0808dc24 -supcxx
+0805d020 $GCC_3_4_4_SRC/libstdc++-v3/libsupc++/vterminate.cc .data..LDFCM0=0808dc28 .bss._ZZN9__gnu_cxx27__verbose_terminate_handlerEvE11terminating=080927cc .rodata=080897ac .gcc_except_table=0808d0b0 -supcxx
+0805d2c0 $GCC_3_4_4_SRC/libiberty/cp-demangle.c .rodata=08089844 .data.rel.ro=0808d0e0 -supcxx
+08062cc0 $GCC_3_4_4_SRC/libstdc++-v3/libsupc++/eh_type.cc -supcxx
 08062d00 lib1funcs:L_movstr_i4
 08062d4e lib1funcs:L_sdivsi3_i4
 08062d5c lib1funcs:L_set_fpscr .data=0808dc2c
 08062d80 $GCC_3_3_QNX_SRC/gcc/config/sh/divdi.c -divdi
 08062e20 $GCC_3_4_4_SRC/gcc/unwind-sjlj.c .data=0808dc34 .bss=080927d0 -gccrt
+08063960 libgcc2:udivmoddi4
+08063960 libgcc2:clz .rodata=08089e60
 08063fe0 lib1funcs:L_udivsi3_i4
 08064280 $OPENQNX/trunk/lib/c/1/cfgetispeed.c -libc
 080642a0 $OPENQNX/trunk/lib/c/1/cfgetospeed.c -libc
@@ -307,3 +324,4 @@
 0807f180 kercall:MsgSendsvnc
 0807f1b0 kercall:MsgSendvs
 0807f360 $OPENQNX/trunk/lib/c/ansi/xdnorm.c -libc
+0807f4a0 crtstuff:END .ctors=0808d0d0 .dtors=0808d0d8 .jcr=0808d0dc .init=08040094
