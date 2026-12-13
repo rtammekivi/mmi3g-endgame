@@ -82,7 +82,6 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   queued object to the listeners. `CStorage` (same unit, a `CContainer`) keeps values in files: ten path parts
   (+140), the directory (+180, 1 KB) and two flags (+0x4b4). The unit has no `TList` copy of its own: it calls
   `CContainer.cc`'s, so the source declares `extern template class TList<CIOSObject *>;` and maps those members.
-  Its `threadInit` starts at 0x805650c, inside what `ndr.bodies` takes for the pool of the function before it.
 - `COutNotify` (`COutNotify.cc`, a `CContainer` with its clients in a `TList<CIOSObject *>` at +140) packs each
   changed value into a type-11 list value and sends it to `/dev/ndr` (`CResMgr::send`, device "NOTIFY").
   `sendData` (0x805ef14) is not written.
@@ -99,9 +98,14 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   version handlers (0x8053f20-0x8055fbc) and the constructor are not written.
 - The HFS side starts with `CHfsDevice.cc` (unit 0x808451c): `CArray` (count, element size, capacity, data,
   `CMutex` +16), the resmgr OCB (`CHfsOcb`, `iofunc_ocb_t` plus read handle, reply id, blocked flag and a
-  `CMutex` at +40) and `CHfsDevice` (a `CValueQueue` at +0x80, index +0x220, name +0x224 and its length). The
-  name-tree root (0x80a3d10, ctor 0x8084964 whose destructor 0x8084984 sits inside its `ndr.bodies` range) and the
-  `CHBSis*`, `CIDNode` and `CHfsObject` classes (0x8084a04-0x8087268) are not written.
+  `CMutex` at +40), `CHfsDevice` (a `CValueQueue` at +0x80, index +0x220, name +0x224 and its length) and the
+  name-tree root `CHfsTree` (0x80a3d10, its directory node at +4).
+- HFS nodes (`CHfsNodes.cc`): `CNode` (vptr, id, three info words) is the abstract name-tree node; its
+  `openAttr` takes an attribute from `CAttribPool` (singleton 0x80a3fac, 30 entries of 0x98: an `iofunc_attr_t`
+  whose `inode` is the node id and marks the entry used, the node info at +112, the node at +124). `CIDNode`
+  (40 bytes) links through +20 into the `CIDNodeList` singleton (0x80a3f98) and holds its object (+24) and the
+  root container (+28). `CDirNode` (28 bytes) is a directory: entry count (+20, its `nbytes`) and a `CDirEntry`
+  list (+24; previous, next, node).
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
@@ -109,22 +113,13 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 
 ## Parked
 
-- `CThread` constructor (0x8043f58): 6 halfwords; the `mSuspended` store lands after the vptr store, the original has
-  it right after `mRunning` (both `volatile`, which `start` needs); statement orders and init lists tried.
 - `CTrace::log` (0x804443c) and the four `debug*` varargs printers (0x80444d0-0x804462c): the `va_start` save-area
   pointer is in r2/r0 in the original, r7/r2 ours; `va_end`, a `TraceOut` local, `__builtin_va_start` and flags tried.
 - `TList2::remove(obj, arg)` (0x8044ad8): the count lives in a frame slot, two loops on `arg == -1`; 66-91.
   `TList2::removeAt` (0x8045404), `objOfKey` (0x8045622), `setArg` (0x8045690, r1/r2 of the copied fields) and
   `findKey` (0x80455ec, counter and capacity registers swapped): the same four stay in asm in every `TList` copy, as
   explicit specializations, with `removeObj` (6: the counter is a copy of the zero count).
-- `CIOSObject::notifyListeners()` (0x8044cfc): 2 halfwords, `mov r0,r9` ahead of the vptr load.
-- `CIOSObject::addListener` (0x80452a0): the `(r < 0) & (r != -5)` test has no `extu.b` in the original; 39 at best.
-- `CContainer::v68` (0x8045e10): 16; the original computes `this + 68` before `setType`. `CContainer::set`
-  (0x8046014, an iterator over a list value) is not written.
-- `CValue::getBytes` (0x8046b24): 30 with int-valued inline tests for `(buf != 0) & (n != 0)`; the `size()` vptr
-  goes to r4 in the original.
-- `CSeAct::reconstruct` (0x80881b4): 39; the original returns through one `r0` tail (`bt.s` with `mov #0`, `bra`
-  with `mov #1`) and calls the size getters through r11/r8.
+- `CContainer::set` (0x8046014, an iterator over a list value) is not written.
 - `CInGps` constructor (0x80613dc): 13 halfwords; the `mFd = -1` store comes after the seven `mCfg` stores in the
   original, ours first (declaration order). Init-list and body forms of the config struct, and `mFd` moved into
   that struct with a body store after the others (the base address then changes) were tried.
@@ -210,6 +205,18 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CInLVM::split` (0x8053e8c, `strtok_r` into an array): 54 of 74; the original reloads the separator (a stack
   argument) for each call where ours keeps it in r13, and tests `(tok != 0) & (max > 0)` as `negc`/`movt`/`tst`.
   An `ok` local, `(...) != 0` forms and a pointer walk tried.
+- `CIDNodeList` (`CHfsNodes.cc`, a singleton list of `CIDNode`s linked through +20): `find` (0x8085a88) 6 of 20,
+  the original loads the count after `sts.l pr` and copies it to r4 for the loop; `add` (0x8085ab0) tests the
+  `new` result (`_Znwj`) and lays the constructor call out of line, which a plain `new` does not give (a `throw()`
+  class `operator new` 32 of 60, explicit placement under `__builtin_expect(p != 0, 0)` 10 of 66); `dump`
+  (0x8085b6c) 42 of 64, the null-node branch order. `for`/`while` and early-return forms tried.
+- `CAttribPool::alloc` (0x8085d54, first attribute with `inode == 0`): 36 of 42; the original reloads the array
+  pointer and count after the guard tests and walks `+48` with a second pointer. `CAttribPool::notify`
+  (0x8085df8): 66 of 74; the original reloads the 0x98 stride in the loop and keeps the result in r12, ours
+  hoists the stride and spills the result. Early-return, nested and pointer forms tried.
+- `CDirNode::at` (0x80863a0): 15 of 52 with a forward `for (j = 0; j < i; j++)`; the original's `doloop` count
+  starts with `add #0` (a start value held apart from the `cmp/ge` zero) and its guards return a zero set at
+  entry. A hoisted `j`, a result variable and the countdown form tried.
 - `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.
