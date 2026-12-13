@@ -313,8 +313,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
     entry of the `CAudioVector` (+16, `at` 0x837e378) that `CAudioTable::isBlackSource` (+12, 0x837d37c) does not
     reject, e.g. `LC_MUMFP_AMP` (20). `CAudioMixer` (+20, `audio/CAudioMixerSetting.cc`) clamps the value and finds
     the amplifier sink with `CAudioChannels::sinkOf` (0x83856e0, `audio/CAudioChannels.cc`).
-  - Parked: `CSPHSoundStub`'s notification-request handler `091ac5b0`, one of the stub notification-request family
-    (see "Stub notification-request handlers"): 8 halfwords, the r8/r9 swap of the N>=32 group.
   - `!updateMixerControl(...)` adds `xor #1`/`extu.b`; the firmware's plain `tst`/`bf` is `if (...) { } else`.
 - `CSoundSettingTable` (`audio/CSoundSettingTable.cc`): `audioChannelCount` must be `extern const` for the range
   checks to load it ahead of the prologue (`CAudioVector::state`, `audio/CAudioVectorRelease.cc`).
@@ -440,10 +438,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   presentation controllers read state and value through inline `int &word(int off)` accessors; objects compared with
   `eq`/`assign` calls go through `objT(off)` accessors evaluated twice (a `T &cur` local is shared, the firmware
   recomputes `this + off`).
-- Parked: `CGAudioManagementDevCtrl` 0x838fbf0 (the byte at msg + 56 + 128 is computed from `r9 + 56` in the firmware,
-  folded to one add here); the `CAudioManagementPresCtrl` setters 0x9128d90, 0x9128dcc, 0x9128e84 (state read through a
-  `this + 124` pointer kept in r1, value read as `add #-60`/`-4`/`-16` from it, stored through `this`: the
-  sub-object-reference form read the value from the sub-object too); the 26 functions that start `mov r2,r4`
+- `CGAudioManagementDevCtrl` 0x838fbf0 (`postG`, `audio/CGAudioManagementDevCtrlPost.cc`) stores all four fields
+  through inline `const T &` setters of the message's data struct, a real member at +56: that keeps `msg + 56` as the
+  base of the byte at +128.
+- Setters where the firmware recomputes `this + off` for the store, reads the value relative to the state's base
+  register (`add #-60,r1`) or reloads a `mov.w` offset are plain members with an early return, `if (m_state == 2 &&
+  m_value == v) return; m_value = v; notify(id);` (`tools/genplainsetter.py`, `hb/notifySetterPlain.cc`, 206
+  functions with 0x9128d90, 0x9128dcc, 0x9128e84): the accessor form shares the address.
+- Parked: the 26 functions that start `mov r2,r4`
   (`FUN_08084d62(r2, a, b)`, r2 an implicit input, 0x87dc240 and others) cannot come from C.
 - Static initializers (`staticInit` of one trace info, `CAmpLC::global` and the like, `audio/staticInit.cc`,
   `video/staticInit.cc`): the asm file starts 4 bytes late (its `mov.l ..,r1; mov r4,r0` sit in the next function's
@@ -451,8 +453,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `CSPH*SA` setter family (`audio/CSPHSoundSA.cc`, `tuner/CSPH*TunerSA.cc`, generated from the asm): `if (!this)
   hbAssertFailed(line, file); op(p.m_a); if (lockStatus(&lock) == -1) { op(p.m_b); lockStatus(&lock); }`, the
   request struct a `const T &` parameter (a pointer parameter swaps r8/r9), `-fno-optimize-sibling-calls`. A callee
-  with a constant second argument (`mov #0,r6` hoisted into the `bf.s` delay slot) is parked: 0x9091178, 0x90bea68,
-  0x911a750 (ours puts `mov r8,r4` there).
+  with a constant 0 second argument (`FUN_087000d4`) takes one `unsigned long long`: `op(p.m_8)` with an `unsigned`
+  field gives the `mov #0,r6`, a 64-bit field both words (`audio/saWriteWide.cc`).
 - `CAmpLC` (`audio/CAmpLC.cc`) fields past displacement range are plain members; the mixer link is at `this + 64 + 4`.
 - `CTVTunerPresCtrl` request traces (`tuner/CTVTunerPresCtrlRequest.cc`): byte arguments are `const unsigned char &`,
   a signed third one `const char &` (no `extu.b`), the error name is `errorName(const int &)`; `switch` bodies are
@@ -598,8 +600,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   Event-with-creator registrations take the creator function pointer.
 - A cast bound to a `const T &` parameter gets its stack slot after the named locals (fixes frame layout); a callee
   declared `int` instead of `void` makes GCC call through r0.
-- `audio/parkedAttribute.cc` (not in cobjects): the `CPAudioManagementDevCtrl` `setAttribute*` family (7 functions)
-  parked; scheduling of `trace.info` around the nested calls differs. Splitting calls into locals made it worse.
+- The `CPAudioManagementDevCtrl` `setAttribute*` family (`audio/CPAudioManagementDevCtrlAttribute.cc`): `if (src ==
+  -1) warning(noSource); else if (!findMapping(...)) warning(noMapping);`, then the `info` trace and the send on
+  every path, also after the "no source" warning.
 
 ## CHBList instances and iPod
 
@@ -709,7 +712,13 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 disconnected client (`int ids[N]`, then `last(id)` for each id nobody else listens to), 0x102 unregisters, 0x101
 registers and sends the value: `case -2` the stub's `value()` (vtable slot 3) through `FUN_0806e900`, every other
 `case 0xc00000NN` `if (m_sK == 2) m->m_data.setK(m_vK)`. The generator decodes the case tree by emulating the
-compares, walks each case body for the state, value and message-field offsets, and keeps the matches (140).
+compares, walks each case body for the state, value and message-field offsets, and keeps the matches (200).
+- The "any process" clients come from inline factories with a named `CHBProcess process;` local that return
+  `CHBStubClient(id, -1, process)` by value: `anyClient(ids, i)` (array and index, `ids[i]` read inside) in the 0x104
+  loop and `CHBStubClient any(anyClient(msg.m_attr));` (by-value id) after it. Written as `CHBStubClient(ids[i], -1,
+  CHBProcess())` the two temp addresses swap r8/r9 once `ids` is past 127 bytes, the `&ids[i]` arithmetic comes
+  before the process constructor call for two ids, and the second `CHBProcess()` temporary lands at +32 for +36 for
+  three.
 - The stub's value fields mirror the message's data struct at +56 (stub offset = message offset + 52); states are a
   separate block of ints. The value is set through an inline setter of the data struct (`m->m_data.setK(v)`): the
   firmware then keeps `msg+56` as a base for offsets past 60 and reloads `this+vo` for each value.
@@ -718,17 +727,7 @@ compares, walks each case body for the state, value and message-field offsets, a
   reference, through another register it is `void`. Fields sharing one `operator=` share one type, or the
   firmware's CSE of the function address is lost.
 - `switch` on `unsigned` attribute ids (`cmp/hi` in the tree); the attribute temporaries are `unsigned id = msg.m_attr`.
-- Parked (about 60):
-  - N >= 32 (`ids` past 127 bytes, both 0x104-loop temporaries addressed through `mov.w`), with `091ac5b0`: the
-    client and process temp addresses take r9/r8 where the firmware has r8/r9. Local-alloc's dump shows the
-    client address born before the process ctor call (longer life, lower priority). Binding the process to a
-    `const CHBProcess &` or naming it gives the firmware's registers but puts the process slot first; named or
-    reference-bound clients, inline factories/lookups, a by-value process, default arguments and an inline
-    forwarding ctor do not get both.
-  - N = 2: the `&ids[i]` computation is scheduled before the process ctor call where the firmware has it after
-    (10 halfwords); reference locals, index/pointer loops and `unsigned` ids make no difference.
-  - N = 3: the else branch's `CHBProcess()` temporary lands at +32 where the firmware has +36 (temp slot reuse
-    after the 0x104 block).
+- Parked:
   - Not generated: ten bodies the walker does not parse (other copy shapes), six with another vtable-slot pattern
     and three without the `mov #N` capacity.
 
@@ -746,7 +745,6 @@ Parked:
 - 0x8363774, 0x83634e8, 0x8363578: ctx pointer wants r0 as base of `@(r0,r1)`, ours picks r2.
 - 0x836446c: mixer pointer lands in r0 where the original has r2.
 - 0x8363ec0: static init with numeric info and name, no s_ labels.
-- 0x837d37c, 0x837d408: `cmp/hs` vs `cmp/hi` and an extra `mov.l r8,@-r15`.
 - 0x9092cc0, 0x9098b4c, 0x90b1120 (71/77/79-insn SA requests): register split p/r8 vs r9 and the 68-byte frame.
 - 0x90c5ce8 (81-insn handle family), the 374-insn switch handlers (about 45), 0x89b3794 and the other large 0x89b functions.
 - Generators of the 2,6k-function round (match-only; `hb/*All*.cc`, `hb/*Inst2..5.cc`, `leaf/*_2.cc`, `leaf/*_4.cc`): `genlistinsert.py`, `genswitchname.py`
@@ -755,7 +753,7 @@ Parked:
   A pruned asm file that starts 4 bytes late is a static-init leftover already covered by a matched function: regenerating it gives a
   duplicate-`FUN` link error. Scan new files for `.section .text.FUN_*` names defined twice before registering.
 - Parked in `usb/`, round 2: 0x89c23d8, 0x89c247c (equality, r6 against r2), 0x89c2aa8.
-- Parked: the ~330 setters (state check, compare, store, notify) where the firmware recomputes `this + off` or a `mov.w` constant that GCC CSEs;
+- Parked: the setters `genplainsetter.py` does not parse (about 160 candidates: object values compared with `eq`/`assign` calls and other shapes) and `0810de88 0823cc24 091bd6f4`, which it parses and does not match;
   about 95 hbListCopy and 200 insert instances with inline-constructor vptr elements.
 - Generators of the static-init and instance round (`tools/genstaticpair2.py`, `genfactaddr.py`, `genstreamlist.py`, `genstaticmulti.py`,
   `genlistdtor2.py`, `genassignlw.py`, `gencopyctor.py`, `gendefctor.py`, `genlocalstatic.py`, `genassignplain.py`, `genlockedser.py`,
@@ -1038,8 +1036,11 @@ Parked:
 ## Audio/tuner round 17 (mmi-av17, 0x9060000-0x9120000)
 
 - Matched under `audio/*AV17.cc` (134): `saWriteAV17.cc` (93 SA writers, `tools/genlockedser3.py`: op chains with `p.f` fields, immediates, P2 pairs, float fields, sub-struct arguments, result stores `r = op(); if (lock == -1) { p.f = r; ... }` or unconditional `p.f = op()`, 64-bit results, local `CHBString` copies `{ CHBString s(p.f); op(s); if (lock != -1) return; }` and string getters `{ CHBString s; s = op(); if (lock != -1) return; p.f = s; }`), `reqTraceAV17.cc` (7, `tools/genreqtest.py`), `reqSwitchAV17.cc` (31 traced requests with a switch over the id, `tools/genreqsw.py`), `respAV17.cc` (3 SA responders, `tools/genresp.py`).
-- Shapes: two int arguments with an immediate (`op(p.f, 0)`) are `P2 t = { p.f, 0 }; op(t)` for the first call of a callee, plain ints for later calls (`mov #0,r6` before `mov r8,r4` in the firmware); the case constant must be written as the literal in `req(0xc0000003, ...)` (`req(p, ...)` reuses the register); `sub()->m_in.m_f` at offset 64+40 gives `add #64; @(40,r1)`. A lock check whose both exits destroy a local is `if (lock != -1) return;` (not `== -1`). Responder: the early `short v = p->m_36` keeps it in r8, `M *pm = &m` keeps the message address in r11, block order error arm then ok arm needs `goto ok;`, and an op that writes straight into the message takes `&pm->m_N`.
-- Parked: SA writers whose second call of a callee has an immediate (`090dc8f8 090dcab0 090d3740 09091178 0908c110 0908c438 090ae5d0 090bea68 090dd5a4 090d3574`: firmware `bf` without delay slot, `mov.l @(f,r9),r5; mov #0,r6; jsr; mov r8,r4`, neither the P2 nor the int form gives it), `090aeddc` (store order), `090dcbe0` (register split), `0908a1d8` (two nested bases 64 and 124 overlap: needs a union), `090b8924 090cbe2c 090e9a1c 09100134` (`tools/genreqchk.py` parses them; r8/r9 swapped, `put` argument order), the 12 larger SA responders (`090f4260 091182bc 090d7094 0909d548 ...`: several `v == C` arms, message objects with constructor), `0907410c 09077168 09074424 090745c4 0907428c 0907478c 0907721c 09076d6c` (struct trace dumps: byte fields through `mov r8,r1; add #8,r1; mov.b @r1` where ours uses post-increment).
+- Shapes: two int arguments with an immediate (`op(p.f, 0)`) are `P2 t = { p.f, 0 }; op(t)` for the first call of a callee, plain ints for later calls (`mov #0,r6` before `mov r8,r4` in the firmware; the callee really takes one `unsigned long long`, see `saWriteWide.cc`); the case constant must be written as the literal in `req(0xc0000003, ...)` (`req(p, ...)` reuses the register); `sub()->m_in.m_f` at offset 64+40 gives `add #64; @(40,r1)`. A lock check whose both exits destroy a local is `if (lock != -1) return;` (not `== -1`). Responder: the early `short v = p->m_36` keeps it in r8, `M *pm = &m` keeps the message address in r11, block order error arm then ok arm needs `goto ok;`, and an op that writes straight into the message takes `&pm->m_N`.
+- `090b8924 090cbe2c 090e9a1c 09100134` (`audio/saRequestCheck.cc`, by hand): `if (check(h)) return; if (p.m_head.m_code == 1000) { info(msg, name()); if (!m_stub) assert; m_stub->put(...); }` with `const H &h = p.m_head` only where a value is read through it after the check (`h.m_8`, `h.m_16`); reference arguments are spelled `p.m_head.m_8`.
+- Struct trace dumps (`audio/structTraceDump.cc`, by hand): `unsigned char`/`unsigned short` members passed straight to `trace.info`, flags as `m == 0 ? strFalse : strTrue`, a trailing sign-extended byte is `char`.
+- `090dcbe0` (`audio/saRead.cc`): the reader `FUN_086ffaec` returns `unsigned long long` into a 64-bit local, stored to an `unsigned` field after the lock check.
+- Parked: `0908a1d8` (two nested bases 64 and 124 overlap: needs a union), the 12 larger SA responders (`090f4260 091182bc 090d7094 0909d548 ...`: several `v == C` arms, message objects with constructor).
 - Untried: about 460 functions stay in asm in 0x9060000-0x9120000 (about 220 over 140 instructions; the trace-based SA writers with 9758/970c chains, 1000+ instruction switch handlers, the 84 enum-name returns calling `FUN_086fb7b4`, create-and-fill and byte-zero constructors at 0x9060xxx-0x9078xxx).
 ## Media leftovers, round 16 (mmi-med15)
 

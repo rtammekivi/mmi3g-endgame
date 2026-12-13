@@ -69,6 +69,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `if (ev != 0)` block), not the parameter itself; the entry block's `mov r4,r9; tst r9,r9` then follows too.
   Asm uses, `self` copies and `-fno-cprop-registers` don't place the copy (SIMClient_callback, 13 to 0).
 - **`long long` vs two `int`s**: on SH-4, 64-bit arguments change register/stack splitting and live ranges (e.g. `CNvAudioNVTI::a5` dropped from 25/192 diffs to 0 once its `(int, int)` pair became the real `long long` used by its sibling `Submit`).
+- **A constant 0 second argument next to a field**: `mov.l @(f,r9),r5; mov #0,r6; jsr; mov r8,r4` on some calls of a
+  callee and `mov.l @(f,r9),r5; mov.l @(f+4,r9),r6` on others is one `unsigned long long` parameter: the first is an
+  `unsigned` field zero-extended (`op(p.m_8)` with `void op(unsigned long long)`), the second a 64-bit field. An
+  `(int, int)` prototype with a literal `0`, or a two-`int` struct by value, gives the same registers but another
+  insn order around the `bf.s` and the callee-address load on some calls (MMI3GApplication
+  `audio/saWriteWide.cc`, parked as a "hoisted `mov #0,r6`"). A reader whose low word alone is stored while the
+  result sits in a register pair across the next call (`mov r0,r8` with r9 saved and unused) returns `unsigned long
+  long` into a 64-bit local (`audio/saRead.cc`).
+- **Check that a parked function is still parked**: before working on a list from the notes, look for its asm file
+  in the build's tree (`out/build/<name>/asm`) or grep its label in `src/`. A later generator round may have matched
+  it, and a second definition only fails at the final link.
 - **Stack parameters**: take their types from a caller's prototype (a matched caller or another draft's) before
   sweeping store orders. Feed's four `int` stack arguments were `(long long off, void *cur, int seq)` in the
   process draft's call; with them, a `void` return and its stores in Ghidra's order it matched, where 5040 orders of
@@ -243,6 +254,39 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   test whose arms reach the end of the switch through their own `bra`): the source has empty cases (`case 0x71:
   case 0x72: break;`). GCC 3.4 drops cases whose label is the default's, so `default` needs a statement of its
   own (even a redundant `ret = len;`) for them to stay in the tree (ndr `CNdrSystem::iosWrite`).
+- **A parked draft's branch targets first**: before reading a scheduling difference, check where every `bra`/`bf`
+  of the original lands. The `setAttribute*` family was parked for "scheduling of `trace.info` around the nested
+  calls"; its first differing line was a `bra` to the trace call: the warning arm falls through to the common tail
+  (`if (a) warn1; else if (!f()) warn2; info; send;`), where the draft nested the tail in the `else`. With the tail
+  in both paths the varargs call is no longer in a conditional arm and its argument loads schedule as the original's.
+- **Two temporaries' address registers swapped** (`CHBStubClient(id, -1, CHBProcess())` with frame offsets past the
+  displacement range: client address in r8, process in r9, ours the other way): local-alloc ranks by references per
+  insn of life, so the shorter-lived address gets the first register. Written as nested temporaries the outer
+  object's address is computed first (argument 0 of its constructor) and lives across both calls. The original's
+  outer address is born after the inner constructor call although its frame slot comes first: an inline function
+  returning the object by value with the inner one a named local (`static inline T make(unsigned id) { P p; return
+  T(id, -1, p); }`). The return slot is allocated when the call is expanded, the local's slot and constructor call
+  next, the `this` of the return slot last. Naming or reference-binding either temporary in the caller fixes the
+  registers and breaks the slot order.
+- **An inline helper's parameter types set when its argument is evaluated**: a by-value `int id` parameter is loaded
+  before the body (into a call-saved register across the helper's first call), a `const int &id` computes the address
+  first, and `(const int *ids, int i)` with `ids[i]` at the use leaves the index arithmetic after that call, where
+  sched2 can only put part of it in the delay slot (`mov r11,r9; jsr; shll2 r9`). One helper shape then covers the
+  whole family (MMI3GApplication `hb/stubNotifyRequestInst.cc`, 60 handlers).
+- **A generated family's parked members by hand, plainly**: a draft written straight from the disassembly with plain
+  members and the obvious statements often matches where the family's generator shape (cast accessors, `!= ||`
+  conditions, pointer walks) did not: the change-notifying setters are `if (m_state == 2 && m_value == v) return;
+  m_value = v; notify(id);` on plain members (`hb/notifySetterPlain.cc`, 206 of them), the struct trace dumps
+  `trace.info(fmt, m_0, m_8, m_9)` with `unsigned char` members (`audio/structTraceDump.cc`), the traced SA
+  requests a `const H &h = p.m_head` reference for the fields read after the check (`audio/saRequestCheck.cc`).
+  A flag printed as one of two strings with the "false" string loaded first is `m == 0 ? strFalse : strTrue`.
+- **A named local built by an inline factory moves the temp slots**: `T any(make(id));` allocates `any`, then the
+  factory's local; `T any(id, -1, P());` takes the `P` temporary's slot first, out of the block the previous scope
+  freed, so the temporary lands 4 bytes lower (`+32` for `+36`) once freed slots of other sizes are split.
+- **A byte far inside a message addressed from the payload base** (`mov r9,r3; add #56,r3; mov.w #128,r0; mov.b
+  r1,@(r0,r3)`, ours `mov.w #184,r0; @(r0,r9)`): the payload is a real member struct (`msg->m_data`) and every field
+  is stored through its inline setters taking `const T &` (`msg->m_data.setC(c)`). A cast accessor to the payload
+  (`*(Data *)((char *)msg + 56)`) or direct member stores fold the two offsets.
 
 ## 4. Read C idioms directly from SH-4 patterns
 
