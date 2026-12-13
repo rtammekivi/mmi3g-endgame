@@ -70,13 +70,16 @@ int FlexGPS_NMEA_HandleTXT(void *ctx, const char *msg, int len)
     if (g_FlexGPS.mode != 6) {
         msg += 2;
         __asm__ ("" : "+r" (msg));
-        c = *msg;
-        msg++;
-        if (c != ',') {
-            DbgLvlOut(DbgFd, DbgLvlInfo + 3, "FlexGPS_NMEA_HandleTXT unexpected NMEA string %s\n", msg);
-            return -1;
+        c = *msg++;
+        {
+            register const char *err __asm__("r7") = msg;
+            __asm__ ("" : "+r" (msg));
+            if (c != ',') {
+                DbgLvlOut(DbgFd, DbgLvlInfo + 3, "FlexGPS_NMEA_HandleTXT unexpected NMEA string %s\n", err);
+                return -1;
+            }
+            msg += 5;
         }
-        msg += 5;
     } else {
         msg += 3;
     }
