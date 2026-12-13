@@ -1,4 +1,4 @@
-/* asmtree-syms: _ZTV11CIDNodeList=0x08096fc8 _ZN11CIDNodeListD1Ev=0x080859e0 _ZN11CIDNodeListD0Ev=0x080859fc _ZN7CIDNodeC1EiPS_RK8NodeInfoi=0x080864ec _ZTV7CIDNode=0x08097190 _ZN7CIDNodeD1Ev=0x08086530 _ZN7CIDNodeD0Ev=0x08086550 _ZTV5CNode=0x0809743c _ZN5CNodeC2EiRK8NodeInfo=0x08086c90 _ZN5CNodeD2Ev=0x08086cb4 _ZN5CNodeD1Ev=0x08086ccc _ZN5CNodeD0Ev=0x08086ce4 _ZTV8CDirNode=0x08097104 _ZN8CDirNodeC1Ei=0x08085f90 _ZN8CDirNodeD1Ev=0x08085fc0 _ZN8CDirNodeD0Ev=0x0808600c _ZTV9CDirEntry=0x080975a8 _ZN9CDirEntryD1Ev=0x08087148 _ZN9CDirEntryD0Ev=0x080871ac _ZTV10CHfsObject=0x080974c0 _ZN10CHfsObjectC1Ev=0x08086edc _ZN10CHfsObjectD1Ev=0x08086f18 _ZN10CHfsObjectD0Ev=0x08086f38 _ZN10CIOSObjectC2EiPKcS1_S1_=0x0804537c _ZN10CIOSObjectD2Ev=0x080450d0 _ZTV11CAttribPool=0x08097034 _ZN11CAttribPoolC1Ei=0x08085bf4 _ZN11CAttribPoolD1Ev=0x08085c54 _ZN11CAttribPoolD0Ev=0x08085c98 */
+/* asmtree-syms: _ZTV11CIDNodeList=0x08096fc8 _ZN11CIDNodeListD1Ev=0x080859e0 _ZN11CIDNodeListD0Ev=0x080859fc _ZN7CIDNodeC1EiPS_RK8NodeInfoi=0x080864ec _ZTV7CIDNode=0x08097190 _ZN7CIDNodeD1Ev=0x08086530 _ZN7CIDNodeD0Ev=0x08086550 _ZTV5CNode=0x0809743c _ZN5CNodeC2EiRK8NodeInfo=0x08086c90 _ZN5CNodeD2Ev=0x08086cb4 _ZN5CNodeD1Ev=0x08086ccc _ZN5CNodeD0Ev=0x08086ce4 _ZTV8CDirNode=0x08097104 _ZN8CDirNodeC1Ei=0x08085f90 _ZN8CDirNodeD1Ev=0x08085fc0 _ZN8CDirNodeD0Ev=0x0808600c _ZTV9CDirEntry=0x080975a8 _ZN9CDirEntryC1EPKcP5CNodePS_i=0x080870b0 _ZN9CDirEntryD1Ev=0x08087148 _ZN9CDirEntryD0Ev=0x080871ac _ZTV10CHfsObject=0x080974c0 _ZN10CHfsObjectC1Ev=0x08086edc _ZN10CHfsObjectD1Ev=0x08086f18 _ZN10CHfsObjectD0Ev=0x08086f38 _ZN10CIOSObjectC2EiPKcS1_S1_=0x0804537c _ZN10CIOSObjectD2Ev=0x080450d0 _ZTV11CAttribPool=0x08097034 _ZN11CAttribPoolC1Ei=0x08085bf4 _ZN11CAttribPoolD1Ev=0x08085c54 _ZN11CAttribPoolD0Ev=0x08085c98 */
 #include <stdlib.h>
 #include <string.h>
 #include <sys/iofunc.h>
@@ -24,15 +24,27 @@ public:
     virtual int v3() = 0;
     virtual int v4() = 0;
     virtual CNode *v5() = 0;
-    virtual void dump(const char *indent) __asm__("FUN_08086d8c");
+    virtual void dump(int level) __asm__("FUN_08086d8c");
 
     int mId;
     NodeInfo mInfo;
 };
 
+struct HfsDirent {
+    int ino;
+    int inoHigh;
+    int offset;
+    int offsetHigh;
+    short reclen;
+    short namelen;
+    char name[1];
+};
+
 class CDirEntry {
 public:
+    CDirEntry(const char *name, CNode *node, CDirEntry *next, int ino);
     virtual ~CDirEntry();
+    void dump(int level) __asm__("FUN_08087268");
     CDirEntry *prev() __asm__("FUN_08087246");
     CDirEntry *next() __asm__("FUN_08087236");
     CNode *node() __asm__("FUN_08087256");
@@ -51,7 +63,7 @@ public:
     virtual int v3() __asm__("FUN_08086338");
     virtual int v4() __asm__("FUN_08086348");
     virtual CNode *v5() __asm__("FUN_08086358");
-    virtual void dump(const char *indent) __asm__("FUN_08086434");
+    virtual void dump(int level) __asm__("FUN_08086434");
     virtual HfsAttr *add(const char *name, int noFlags) __asm__("FUN_08086368");
     CDirNode *lookup(const char *name) __asm__("FUN_080862b8");
     CNode *at(int i) __asm__("FUN_080863a0");
@@ -68,7 +80,7 @@ public:
     virtual int v3() __asm__("FUN_0808657c");
     virtual int v4() __asm__("FUN_0808658c");
     virtual CNode *v5() __asm__("FUN_0808659c");
-    virtual void dump(const char *indent) __asm__("FUN_08086c38");
+    virtual void dump(int level) __asm__("FUN_08086c38");
     virtual HfsAttr *open(int write) __asm__("FUN_080865ac");
     void notifyRead(HfsAttr *a) __asm__("FUN_08086aa8");
 
@@ -434,4 +446,38 @@ int CHfsObject::listen(CIOSObject *o, int arg)
 void CHfsObject::unlisten(CIOSObject *o, int arg)
 {
     o->removeListener(this, arg);
+}
+
+CDirEntry::CDirEntry(const char *name, CNode *node, CDirEntry *next, int ino)
+    : mPrev(node), mNext(next), mNode(0)
+{
+    if (name == 0)
+        return;
+    int len = strlen(name);
+    int size = (len + 21) & 3 ? ((len + 21) | 3) + 1 : len + 21;
+    mNode = new char[size];
+    memcpy(mNode + 20, name, len + 1);
+    ((HfsDirent *)mNode)->ino = ino;
+    ((HfsDirent *)mNode)->inoHigh = 0;
+    ((HfsDirent *)mNode)->offset = 0;
+    ((HfsDirent *)mNode)->offsetHigh = 0;
+    ((HfsDirent *)mNode)->reclen = size;
+    ((HfsDirent *)mNode)->namelen = len;
+}
+
+void CDirEntry::dump(int level)
+{
+    char ind[20];
+    hfsIndent(level, ind, 20);
+    traceOut(75, 2, "%sCHBSisDIRentry @ 0x%p : ", ind, this);
+    HfsDirent *d = (HfsDirent *)mNode;
+    if (d != 0)
+        traceOut(75, 2, "mp_dirent @ 0x%p : Inode = %d %d, offset = %d %d reclen = %d namelen = %d, %s\n", d,
+                 d->inoHigh, d->ino, d->offsetHigh, d->offset, d->reclen, d->namelen, d->name);
+    else
+        traceOut(75, 2, "mp_dirent is NULL\n");
+    if (mPrev != 0)
+        mPrev->dump(level + 1);
+    else
+        traceOut(75, 2, "mp_node is NULL\n");
 }

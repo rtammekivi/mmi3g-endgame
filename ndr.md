@@ -234,6 +234,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   (0x8082940): 90 of 106, the original computes the OCB array address twice and is two halfwords longer; `int`
   index and count tried. `io_read` (0x8082a98): 118 of 152 with the blocking code written twice as in the
   original (`EAGAIN` or a `_RESMGR_NOREPLY` block); ours needs an 8-byte frame where the original uses 4.
+- `CHfsObject::notify` (0x8087008): 14 of 84; the closing `hfsTrace` tail call jumps through r6 where ours uses
+  r5 (as if the callee took a second argument), and the first branch is `bt` where the original has `bt.s`. A
+  varargs `hfsTrace` tried.
 - `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.
