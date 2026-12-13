@@ -357,6 +357,37 @@ int TList2::replace(int key, CIOSObject *obj, int arg)
     return i;
 }
 
+void TList2::removeAt(int i)
+{
+    if (i < mCount - 1) {
+        TListEntry e;
+        register TListEntry *p __asm__("r1") = &mData[mCount - 1];
+        int k = p->key;
+        register int a __asm__("r0") = p->arg;
+        CIOSObject *o = p->obj;
+        e.key = k;
+        e.arg = a;
+        e.obj = o;
+        memcpy(&mData[i], &e, sizeof(e));
+        mData[mCount - 1].key = -3;
+        mCount--;
+    } else {
+        mData[i].key = -3;
+        mCount--;
+    }
+}
+
+void TList2::setArg(int i, int arg)
+{
+    TListEntry e;
+    register int k __asm__("r0") = mData[i].key;
+    register int a __asm__("r2") = mData[i].arg;
+    e.key = k;
+    e.arg = a;
+    e.obj = (CIOSObject *)arg;
+    memcpy(&mData[i], &e, sizeof(e));
+}
+
 int TList2::keyAt(int i)
 {
     if (i < 0 || i >= mCount)
