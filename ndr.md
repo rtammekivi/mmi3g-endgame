@@ -56,7 +56,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   returns `int` (with `void` the callers' call address lands in another register).
 - `CProcessGPS` (`CProcessGPS.cc`) and `CProcessGPSbyNavLibs` (`CProcessGPSbyNavLibs.cc`, a `CSeAct` with the same
   buffers as `CInGps`) decode the telegrams into `CGpsData`; `CGpsState` (`CGpsState.h`, ctor 0x807d570) holds the
-  NMEA/UBX parser state. `CProcessGPS::reconstruct` (0x805a16c, 2.6 KB) is not written. `CInCh5` and `CDummyCh5`
+  NMEA/UBX parser state. `CInCh5` and `CDummyCh5`
   are the gyro inputs, `CProcessCh5_hfs` and `CProcessCh5` their processors: `reconstruct` walks the Ch5 buffer
   (tag, subtag, little-endian length, data) and `interpretBuffer` hands each tag to a `process*` setter
   `(tag, msg, len, subtag)` that fills a time-stamped record, logs it through `CGpsLog::write(3, ...)` and notifies
@@ -138,6 +138,16 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   id, `f5a`, `fca`, `faa`, `f8a`, `f134`: the original walks `f8a` and `fca` with pointers and indexes `faa`, ours
   walks `faa`. All 720 store orders, a `short[3][16]` for the three arrays, other index types and loop forms
   tried.
+- `CProcessGPS::reconstruct` (0x805a16c, `NormGpsData` to the 0x200ae-0x200e7 values; draft
+  `src/ndr/park/CProcessGPS_reconstruct.cc`, not built): 1060 of 1316. Block layout, strings, the 0x164 frame and its
+  slots match: start time (0xdc), the cse'd `this + 0x8bc` base and date field pointers (0xe0-0xf8, reused by the
+  once-a-second print), seven zero-initialised lat/lon/alt locals (0xfc-0x114), the `/ 1000000` products
+  (0x118-0x154) and the QoS field pointers (0x158-0x160). The fix counter's two stores share one block through
+  `int *cnt` and a `goto` join. Left: regrename and sched2 choices from the head on (the original keeps the
+  `setBytes` address and the counter's `2` both in r11, ours r7/r11), and the QoS struct, which the original puts at
+  frame +12 where ours reuses +0 (the freed date and satellite slots combine). A function-scope date struct or a
+  union with the satellite buffer gives +12, but then cse shares `&q` across the QoS block and two more pseudos spill
+  (frame 0x16c). The counter as `&&` tests (folds to `movt`/`and`), other field types and cse flags were tried.
 - `CProcessGPSbyNavLibs::notify` (0x80582e0, NMEA/UBX telegram decode): 46 of 320 with the cases in the order 1, 0,
   2, default and `int` parsers; the original keeps the `b + 4` and debug-print addresses in `r1`/`r0` where ours
   takes `r11`/`r2` (regrename), so its `bf.s` delay slot steals `mov r9,r1` from the default case, and the UBX call
@@ -162,7 +172,6 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   register (`mov r5,r10`) and reads the subtag through `@r1+`; tag types, `if`/`else` orders and loop forms tried.
   `processGyro` (0x805b52c): 184 of 228; the original stores `+4` and `+5` through their own `this + 0xf8`/`0xf9`
   pointers (ours `r0`-relative), all 24 orders of the three header stores and typed zero locals tried.
-  `process3DAcceleration` (0x805b990, `double` math) is not written.
 - `CProcessCh5::processSTR_ANGLE` (0x805c988): 143 of 150, the original keeps a second copy of `msg` in `r11` for the
   `debugInfo` arm (and saves `r12`); pointer locals and a struct view all copy-propagate away.
 - `CProcessCh5::processRIZ` (0x805cabc, the four wheel counters with jitter checks): 352 of 382; the branch shapes
@@ -174,8 +183,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   short *` copy of `msg`); the `debugStd` arm loads `r5` and the format before the string, ours after. `processTIMEDATE`
   (0x805e748) and `processExternalGYRO` (0x805d084) keep the same extra `msg` copies (`r10`, frame slots) as
   `processSTR_ANGLE` and `processBrakeLightESP`. The `CProcessCh5` constructor (0x805c56c) is identical but for its
-  register choices (62 of 146, as in `CProcessCh5_hfs`). `processGYRO` (0x805cdbc), `processREV` (0x805d7e0),
-  `processTEMPERATURE` (0x805e374) and `process3DAcceleration` (0x805dde0) are not written.
+  register choices (62 of 146, as in `CProcessCh5_hfs`). `processGYRO` (0x805cdbc), `processREV` (0x805d7e0)
+  and `processTEMPERATURE` (0x805e374) are not written.
 - There is no `COutNavCore` class: `OutNavCore` is the name the startup function (0x804ba28) gives a `CIOSSocket`
   object, whose handler prints the `COutNavCore` messages. ndr has no fusion, odometry or map-matching classes
   (navcore does that); its computation side is the `CProcessCh5*`/`CProcessGPS*` processors.
