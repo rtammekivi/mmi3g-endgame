@@ -138,6 +138,16 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   capacity, grow step, 8-byte entries +28; constructed inline with `int` arguments, so `init` gets references to
   them) and a `CMutex` (+72). The telegram object `CTransTel` (`CTransTel.cc`, vtable 0x8090ee8) owns a malloc'd
   telegram (+8) and its size (+4): a 24-byte header of six `int`s read and written with `memcpy`, then the value.
+- The NavLibs dead-reckoning block (0x806f760-0x807c62c) is built like `GpsNormalizer.cc` but with inlining on:
+  `-fno-rerun-cse-after-loop` on top of the ndr flags (the `cflags` comment and the `layout/ndr.cobjects` line of
+  each of its sources). Single floats under `-m4` switch `fpscr` through `__fpscr_values` (0x809a92c); float
+  arguments arrive in fr5, fr4, fr7, fr6 order. Its persistent classes derive from a three-slot interface
+  (`Save`, `Clear`, `Load`; `GyroBiasKalman.cc`'s `CPersistent`), which a Kalman class carries as a second base:
+  GCC's `this`-adjusting thunks then sit in the previous function's pool and stay asm.
+- `CKalman` (`GyroBiasKalman.cc`, vtable 0x8094950) is the 5-state filter base (P, the predicted P, the transition
+  A, the correction, Q, a 5x5 and a 5-vector); `CISGyroBiasKalman` (vtable 0x8094918, `CPersistent` at +0x1d0)
+  fits the gyro bias over temperature with a cubic (ids 0x4b0-0x4bd, end 0x50e). GyroKalman's 6-state base at
+  0x80770e8 is the same code with N = 6.
 - `CIFFDataBlock` (`CIFFDataBlock.cc`, vtable 0x80951f8) codes and decodes the persistent DR data: a 20-byte header
   (checksum of the rest, version 100, header size, element count, total size) and 4-byte-aligned elements (id, length,
   data). Its trace calls go through `senTrace` (0x8064e44, varargs) on the object at 0x809a86c (`SenTrace.h`). The
@@ -324,11 +334,12 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CIFFDataBlock` (draft `src/ndr/park/CIFFDataBlock.cc`): `GetULong` (0x8079fb8) 9 of 66 with the in-class
   accessors inlined (needs `-finline-functions`, which also inlines `GetULong` into `GetFloat`, or a `--param
   max-inline-insns-auto` of 10-40); the data pointer's zero is r2 where the original puts it in r1 in a delay slot.
-  The accessors' early-return and `?:` forms are worse. `CreateForDecoding` (0x807a1e0) 5 of 104: the closing
-  trace keeps the total size in r9 and the trace object in r6 (original r6/r9); a header local and an `==` test
-  tried. `Next` (0x807a2b0) 82 of 120: the original loads `mCur`'s zero into r0, the return value, and stores
+  `Next` (0x807a2b0) 82 of 120: the original loads `mCur`'s zero into r0, the return value, and stores
   `mDecValid = 0` from a fresh zero after the alignment join; `-fno-cse-skip-blocks` gives that, in the source an
   `else mCur = e;` arm comes closest.
+- `CKalman` constructor (0x8073394, draft `src/ndr/park/GyroBiasKalman.cc`): 81 of 87; after the three `memset`s
+  the original stores integer zeros into the correction and Q vectors (three zero registers, elements 0/2, 1/3 and
+  4) before the float loop that clears everything again; the loop and memsets alone do not give those stores.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`

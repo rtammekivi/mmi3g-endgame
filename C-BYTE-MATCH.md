@@ -153,6 +153,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Rounding written as `if (v >= 0) r = (int)(v + 0.5); else r = -(int)(-v + 0.5);`** gives the original's
   `fcmp/gt` with the positive arm inline; `if (v < 0)` first puts the negative arm inline, and one store after a
   `?:` or a join is 300 halfwords worse (ndr `process3DAcceleration`).
+- **Loop counters swapped between consecutive loops** (`r0` against `r6` for the same counter, the structure
+  equal): each loop declared its own counter, `for (int j = 0; ...)` per loop instead of one `int j, l;` shared
+  by all (ndr `CKalman::Measure`, 34 to 0); a later loop over another array may want a fresh name too.
+- **`negc`/`negc`/`tst rA,rB` for two flags** where ours has `and`, `extu.b`, `tst`: the C++ `&&` or `&` of two
+  `bool`s is truncated to a byte; `if (((a != b) & (c != 0)) != 0)` keeps it in `int` (ndr `CISGyroBiasKalman`).
+- **A converted value stored and read back** (`float` of the chosen bound stored to a member, then the member
+  reloaded for the products): each arm assigned the member directly, `if (t < lo) mT = lo; else ... mT2 = mT * mT;`,
+  not a `float t` local.
+- **Polynomial terms with their `int`-to-`float` conversions placed among the loads**: write the members in the
+  expression (`mC1 * mTmin`), not `float tmin = mTmin;` locals that convert everything up front.
 - **A last call that the original does not tail-call** (`jsr` and the epilogue where ours ends in `jmp`, in a unit
   whose other functions do tail-call): its result went into a dead local the sibcall pass still sees, `int ok = 1;
   ok &= b->Add(...);` (`int ok = b->Add(...)` alone is dropped first and still tail-calls). ndr `CWheelPolarity::Save`.

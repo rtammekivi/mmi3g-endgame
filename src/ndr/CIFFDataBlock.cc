@@ -1,4 +1,5 @@
 /* asmtree-syms: _ZTV13CIFFDataBlock=0x080951f8 _ZN13CIFFDataBlockC1Ev=0x08079ecc _ZN13CIFFDataBlockD2Ev=0x0807a03c _ZN13CIFFDataBlockD1Ev=0x0807a084 _ZN13CIFFDataBlockD0Ev=0x0807a09c */
+/* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
 #include <string.h>
 #include "navutil.h"
 #include "CIFFDataBlock.h"
