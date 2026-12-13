@@ -30,7 +30,7 @@ public:
     volatile int mSuspended;
     struct sched_param mParam;
     int mPolicy;
-    int mLoops;
+    volatile int mLoops;
 };
 
 

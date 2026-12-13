@@ -1,4 +1,4 @@
-/* asmtree-syms: _ZTV7CThread=0x0808afc0 _ZN7CThreadD1Ev=0x0804419c _ZN7CThreadD0Ev=0x0804416c _ZTV12CThreadOwner=0x0808afdc _ZN12CThreadOwnerC2Ev=0x080441c0 _ZN12CThreadOwnerD2Ev=0x080441d8 _ZN12CThreadOwnerD1Ev=0x080441f0 _ZN12CThreadOwnerD0Ev=0x08044208 */
+/* asmtree-syms: _ZTV7CThread=0x0808afc0 _ZN7CThreadC1Eii=0x08043f58 _ZN7CThreadD1Ev=0x0804419c _ZN7CThreadD0Ev=0x0804416c _ZTV12CThreadOwner=0x0808afdc _ZN12CThreadOwnerC2Ev=0x080441c0 _ZN12CThreadOwnerD2Ev=0x080441d8 _ZN12CThreadOwnerD1Ev=0x080441f0 _ZN12CThreadOwnerD0Ev=0x08044208 */
 #include <errno.h>
 #include <string.h>
 #include <time.h>
