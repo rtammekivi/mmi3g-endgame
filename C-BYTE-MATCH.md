@@ -1126,6 +1126,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`movnegt` (`cmp/eq; subc rN,rN; not`) for a flag cleared on a match**: `int u = 1; ... u &= -(a != b);`
   (a `bool` with `&=` branches). `if (u && keep == 0)` becomes `negc`; the original's two branches are nested
   `if`s (ndr timer `removeAt`, 61 to 0 with the copy loop in its own order).
+- **Vtable temporaries rotating through r1/r3/r8/r10 across `switch` case bodies** that each make one virtual
+  call: the order of the case bodies in the source sets regrename's choice even where the layout is the same;
+  sweep the permutations (ndr `CSensorReplay::reconstruct`, one of 24 orders matched).
+- **A result returned from a callee-saved register on both exits** (`mov r12,r0` after the fail arm's store
+  too): the arms join before `return r;` (`if (r == 1) { ... } else mKind = 0; return r;`); a `return` in the
+  success arm lets cse return the constant (ndr `CSensorReplay`).
 - **A stack argument popped right after the last call** (`add #4,r15` before `mov #1,r0` and the epilogue):
   the call sits in an arm that joins the other one before a shared `return`; an early `return` in the arm drops
   the pop into the frame restore (ndr `CThreadSupervision::threadRun`).

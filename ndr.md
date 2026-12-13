@@ -83,6 +83,13 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   owner) behind its invalid entry at +0, with count, capacity, grow (+0xc), data (+0x18), a `CMutex` (+0x1c)
   and a lock timeout (+0x30); `start` and `stop` (0x8043be0, 0x8043d14) are the members `CTimerService` calls.
   Its `threadInit` starts at 0x804390c, inside what `ndr.bodies` took for the constructor's pool.
+- `CSensorReplay` (`CSensorReplay.cc`, unit 0x8052180 with `CGpsState::nmea`, 0x804 bytes, created by the
+  startup function and `CCommandProcessor`) replays recorded sensor records: a `CContainer` with the record
+  buffer (+0x8c, at most 0x1b4 bytes), read position and length (+0x240), the record kind (+0x248), a scratch
+  record or text (+0x24c), the output helper at +0x3fc (ctor 0x8063efc, `wheel` 0x8063f6c), a `CGpsData`
+  (+0x450) and a `CGpsState` (+0x600). `reconstruct` loads a type-10 value, reads the kind and calls the
+  decoder slot for kinds 1-5, 21, 22 and 28; each decoder reads big-endian fields and updates member values.
+  The kind 4/21 and 28 decoders (0x805381c, 0x8052e1c) are not written.
 - `CIOSRoot` (`CIOSRoot.cc`) starts and stops the `CTimeAccess` object (id 0x70000003, a `CContainer` plus
   `CThreadOwner`) and its thread supervision (+0x118); the started flag is +0x210. `CThreadSupervision`
   (`CThreadSupervision.cc`, its own unit with its `TList` copy, class info named "CThreadInfo") is a `CContainer` plus
@@ -244,6 +251,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   exit with `break` was what took it from 88. `release` (0x8043d30): 25 of 31, the original starts the loop
   counter from the return value's zero (`mov r0,r2`) and copies the count from its guard load; `int`/`bool`
   flags, `-(a != b)`, a guard and `do`/`while` forms tried.
+- `CSensorReplay::load` (0x80522b8): 14 of 57, the fail arm's temporaries take r2-r4 where the original uses
+  r5-r7 (the argument registers of the other arm's call); store orders and constants for `r` tried.
 - `CMutex::lock` (0x8082188) and its timed retry loop (0x80820b4): 82 of 132 and 88 of 104; the original keeps the
   `trylock` result in r9 and `this` in r8 (ours r9 and r0). A separate local for the timed result tried. The empty
   `init` (0x80822e8) stays asm: defined in C it is const and its calls vanish.
