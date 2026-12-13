@@ -299,7 +299,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   to the `sync_t`, `pthread_attr_t`, `sigset_t` and `_thread_local_storage` fields (`__owner`, `__count`, `__tid`,
   `__numkeys`, `__stackaddr`; the patch renames them back), and `__mutex_smp_cmpxchg`/`__mutex_smp_xchg` are 6.3.2's
   inline `_mutex_smp_*` (otherwise an implicit call); headers only openQNX's `lib/c/public` has (`sys/dcmd_all.h`)
-  come from an `-idirafter` behind the 6.3.2 ones; `-DNDEBUG` drops `assert`s the original lacks (sleepon);
+  come from an `-idirafter` behind the 6.3.2 ones, and an include neither has (`sys/dcmd_ip.h` in `ioctl.c`) may
+  define nothing the member uses: drop it in the patch first; a member `common.mk` builds at another level (`ioctl`
+  at `-O1`) takes that flag on its cobjects line; `-DNDEBUG` drops `assert`s the original lacks (sleepon);
   `-D__INLINE_FUNCTIONS__`, which QNX's driver sets when optimising, inlines `pthread_self`/`pthread_equal` (xmtx);
   Dinkumware sources that include `xmtx.h` need `-D_HAS_POSIX_C_LIB=1`, which 6.3.2's `yvals.h` lacks. The rest are
   real 6.3.2 code changes (an older DST rule, no `EINTR` retry, a table entry fewer, another `errno`, a case or a

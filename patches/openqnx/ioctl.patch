@@ -1,0 +1,105 @@
+--- a/ioctl.c
++++ b/ioctl.c
+@@ -47,7 +47,6 @@
+ #include <sys/iomsg.h>			/* For devctl messages */
+ #include <sys/dcmd_chr.h>		/* For char devctls */
+ 
+-#include <sys/dcmd_ip.h>		/* For ip devctls */
+ #include <net/if.h>				/* For orentry and friends */
+ 
+ 
+@@ -347,21 +346,10 @@
+ 		break;
+ 	}
+ 
+-/*
+- * The following block can go away when 6.4 is released
+- * and <sys/sockio.h> from the networking project is
+- * generally available.
+- */
+-#ifndef NOSIOCGIFCONF
+-/* Define these as in the latest <sys/sockio.h> */
+-#define NOSIOCGIFCONF _IOWR('i', 36, struct ifconf)
+-#undef SIOCGIFCONF
+-#define SIOCGIFCONF   _IOWR('i', 38, struct ifconf)
+-#endif
+ 	/* 
+ 	 Generic handling for all but SIOCGIFCONF networking IOCTL's
+ 	*/
+-	if ((unsigned)cmd == SIOCGIFCONF || (unsigned)cmd == NOSIOCGIFCONF) {
++	if ((unsigned)cmd == SIOCGIFCONF) {
+ 		io_devctl_t		msg;
+ 		iov_t			wiov[2], riov[3];
+ 		struct ifconf *ifconfp = (struct ifconf *)data;
+@@ -549,30 +537,6 @@
+ 
+ #endif /* END BLOCK COMMENT */
+ 
+-static const speed_t baud_speeds[] = {	0,		50,		75,		110,
+-										134,	150,	200,	300,
+-										600,	1200,	1800,	2400,
+-										4800,	9600,	19200,	38400};
+-
+-#define NUM_SPEEDS (sizeof(baud_speeds)/sizeof(baud_speeds[0]))
+-
+-//translate encoded speed value into baud speed. (termio -> termios)
+-static speed_t get_bauds(unsigned int enc){
+-	if(enc >= NUM_SPEEDS)
+-		return baud_speeds[ NUM_SPEEDS - 1 ];
+-	return baud_speeds[ enc ];
+-}
+-
+-//translate baud speed to encoded speed value. (termio <- termios)
+-static int get_enc_speed(speed_t bspeed){
+-	int i;
+-
+-	for(i=0;i<NUM_SPEEDS;i++)
+-			if(bspeed == baud_speeds[i])
+-				return i;
+-	return (NUM_SPEEDS - 1);
+-}
+-
+ // Translate a "termio" structure into a "termios".
+ static void termio2termios(struct termio * termio,
+ 					struct termios * termios) {
+@@ -583,10 +547,6 @@
+         SET_LOW_BITS(termios->c_lflag, termio->c_lflag);
+ #undef SET_LOW_BITS
+         memcpy(termios->c_cc, termio->c_cc, NCC);
+-		termios->c_ispeed = get_bauds( termio->c_cflag & BAUD_SPEED_MASK );
+-		termios->c_ospeed = termios->c_ispeed;
+-
+-		termios->c_cflag &= ~BAUD_SPEED_MASK;
+ }
+ 
+ // Translate a "termios" structure into a "termio".
+@@ -600,7 +560,6 @@
+ 		//Linux Line Disciplines are:
+ 		//N_TTY 0, N_SLIP 1, N_MOUSE 2, N_PPP 3, N_STRIP 4
+         memcpy(termio->c_cc, termios->c_cc, NCC);
+-		termio->c_cflag |= get_enc_speed(termios->c_ispeed);
+ }
+ 
+ /*
+@@ -615,8 +574,8 @@
+ 	 output  speeds  of the device, and reflect the values in the
+ 	 c_cflag field of the termios structure.
+ 	*/
+-	sgttyb->sg_ospeed = get_enc_speed( termios->c_ospeed);
+-	sgttyb->sg_ispeed = get_enc_speed( termios->c_ispeed);
++	sgttyb->sg_ospeed = termios->c_ospeed;
++	sgttyb->sg_ispeed = termios->c_ispeed;
+ /*
+ 	if (termios->c_cflag & CBAUDEXT)
+ 		sgttyb->sg_ospeed = (termios->c_cflag & CBAUD) + CBAUD + 1;
+@@ -662,8 +621,8 @@
+ 
+ static void sgttyb2termios(struct sgttyb *sgttyb, 
+                     struct termios *termios) {
+-	termios->c_ispeed = get_bauds( sgttyb->sg_ispeed );
+-	termios->c_ospeed = get_bauds( sgttyb->sg_ospeed );
++	termios->c_ispeed = sgttyb->sg_ispeed;
++	termios->c_ospeed = sgttyb->sg_ospeed;
+ /*
+ 	if (sgttyb->sg_ospeed > CBAUD) {
+ 		termios->c_cflag |= CBAUDEXT;

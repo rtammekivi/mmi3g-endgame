@@ -109,8 +109,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   - `support/_connect_ctrl.c` (`0x08079240`-`0x0807a0a0`): `_connect_io` is identical; `_connect_request` and
     `_connect_ctrl` lack 6.4's chroot handling (the `chrootlen` parameter and offsets) and handle the reply codes
     differently. The 6.3.2 `struct _connect_ctrl` (no `chroot_len`) is in `patches/openqnx/_connect_entry.patch`.
-  - `ioctl` (`0x0806e240`-`0x0806f140` with its helpers; `-O1` in libc's `common.mk`): needs `sys/dcmd_ip.h`, which
-    neither openQNX nor the 6.3.2 headers have.
 - `_iofunc_lock.c` (`0x0807be00`): every function but `_iofunc_lock_scoid` matches. There the original keeps `pl`
   and `cl` (both address-taken) in their stack slots across the scan loop; ours keeps `cl` in a register until the
   break. Same control flow; not tried further.
