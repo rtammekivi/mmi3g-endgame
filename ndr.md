@@ -177,7 +177,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `ndr.bodies` took for the constructor's pool. The version string and `nmeaChecksum` are C (`navsensors.c`).
   The 4.2.0 RMC/GGA position is `deg + min / 60.0f` with its own `deg2`/`min2` locals for the longitude (one
   reused pair keeps the degrees in a GPR instead of `fr12`), GSV does not clear `m_satCount`, and RMC's mode test
-  is `(a && b) != 0 && (c || d) != 0`.
+  is `(a && b) != 0 && (c || d) != 0`. `getData` sets the default version with `if (t == 4) ...; if (t == 5) ...
+  else if (t == 0) ...` (the type is reread after the first store) and averages the elevation only for a 2D/3D fix.
 - `CTransTelBuffer` (`CTransTelBuffer.cc`, unit 0x806411c): a byte buffer (+4, read/write/size +20..+28), the
   telegram object (+8), an `Ndr::TCollection` (+40: invalid object, count,
   capacity, grow step, 8-byte entries +28; constructed inline with `int` arguments, so `init` gets references to
@@ -462,10 +463,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   registers (bitfield, `goto` and nested forms tried). `sendFormat` (0x807ece8): 36 of 98, the last version test
   `(v >= 218 && v <= 299) || v > 400` is `movt`/`movt`/`or`/`tst` in the original, ours adds a `bool` `extu.b`
   (`if`/`else if`, an `int` `|` and an early return tried). `parseSatellites` (0x807f23c): 7 of 112, the PRN and
-  elevation pointers swap r9/r10. `parseGsa` (0x807e7ec): 17 of 196 with the vdev-flexgps body minus its `m_x204`
-  test; the zero-fill loop counter is r3 in the original, ours r9 (separate loop variables tried). `navSvinfo`
-  (0x807fd74), `getData` (0x807edac) and `parseNmea` (0x807f31c) are not written: the vdev-flexgps 4.14 bodies are
-  191-499 halfwords off.
+  elevation pointers swap r9/r10. `navSvinfo` (0x807fd74) and `parseNmea` (0x807f31c) are not written.
   `parseTxt` (0x807e218, the `GPTXT` core version, receiver type and antenna status; draft
   `src/ndr/park/GpsNormalizer_parseTxt.cc`): 209 of 216 with the right size and blocks; ours copies the failed
   `expect` result (a known zero) into r11 and stores it as `m_type = 0`, the original loads `mov #0,r1` in a delay

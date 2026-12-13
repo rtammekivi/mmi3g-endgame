@@ -1165,6 +1165,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A POD member's stores ahead of a later member's constructor call**: the member is initialized in the
   mem-initializer list through a constructor of its own (`mInvalid(&invalid, -1, &errorObject), mMutex(2)`);
   assignments in the body come after the `CMutex` call (ndr timer list, 21 to 0).
+- **A loop index after a `doloop` in a call-clobbered register**: `mov #0,r3; cmp/hs rN,r3` before a counted call
+  loop and `mov rN,r3` after it is an index the loop does not use: the fill loop runs on its own `j` and the index
+  is set to the count after it (`if (i < n) { for (j = 0; j < n; j++) a[j] = f(); i = n; }`). With one `i` for
+  both loops it lives across the calls in a callee-saved register (ndr `parseGsa`, 17 to 0).
 - **`movnegt` (`cmp/eq; subc rN,rN; not`) for a flag cleared on a match**: `int u = 1; ... u &= -(a != b);`
   (a `bool` with `&=` branches). `if (u && keep == 0)` becomes `negc`; the original's two branches are nested
   `if`s (ndr timer `removeAt`, 61 to 0 with the copy loop in its own order).

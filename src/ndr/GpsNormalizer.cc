@@ -18,6 +18,7 @@ public:
     int expect(const char *s) __asm__("FUN_080814e0");
     char getChar() __asm__("FUN_080811ec");
     char peekChar() __asm__("FUN_08081230");
+    const char *current() __asm__("FUN_08080f70");
 
     const char *m_buf;
     int m_len;
@@ -224,6 +225,74 @@ int GpsNormalizer::parseUbx(const UbxFrame *f, GpsData *out, int check)
         return 0;
 }
 
+int GpsNormalizer::getData(GpsData *out)
+{
+    int ok = 0;
+    if (m_prevQuality != 0 && m_prevQuality == m_quality) {
+        if (m_data.m_x20 == 0)
+            return 0;
+        *out = m_data;
+        if (out->m_x0 == 0) {
+            if (m_version == 0) {
+                if (m_type == 4)
+                    m_version = 300;
+                if (m_type == 5)
+                    m_version = 500;
+                else if (m_type == 0)
+                    m_version = 10100;
+            }
+            out->m_x0 = m_version;
+        }
+        if (m_type == 0 && (m_x1ec == 1 || m_x1ec == 2)) {
+            if (m_version >= 100 && m_version <= 199)
+                m_type = 1;
+            else if (m_version >= 200 && m_version <= 398)
+                m_type = 2;
+            else if (m_version >= 400 && m_version <= 499)
+                m_type = 3;
+        }
+        if (out->m_x0 > 0)
+            m_version = out->m_x0;
+        memset(&m_data, 0, sizeof m_data);
+        for (unsigned int i = 0; i < 16; i++)
+            m_data.m_snr[i] = 0;
+        memset(&m_sats, 0, sizeof m_sats);
+        m_data.m_x0 = m_version;
+        m_data.m_x4 = m_type;
+        m_data.m_status = out->m_status;
+        sendFormat();
+        if (out->m_satValid != 0) {
+            if (out->m_satCount == 0)
+                out->m_satCount = out->m_x2c;
+            if ((out->m_x8 & 3) > 1) {
+                int max = 0;
+                for (int i = 0; i < out->m_satCount; i++) {
+                    if (out->m_elevation[i] > max)
+                        max = out->m_elevation[i];
+                }
+                m_x1f8 = (m_x1f8 * m_x1fc + max) / (m_x1fc + 1);
+                if (m_x1fc < 10)
+                    m_x1fc++;
+            }
+            if (m_x1f8 >= 47.0f) {
+                out->m_x54 = 3;
+            } else if (m_x1f8 >= 45.0f) {
+                out->m_x54 = 2;
+            } else if (m_x1f8 >= 5.0f) {
+                out->m_x54 = 1;
+            } else {
+                out->m_x54 = 0;
+                m_x1fc = 0;
+            }
+        }
+        ok = m_flags == 63;
+        if (!ok && m_dbg != 0)
+            m_dbg->print(3, "GpsNormalizer: Completion Flags: 0x%X", m_flags);
+        m_flags = 0;
+    }
+    return ok;
+}
+
 void GpsNormalizer::parseGst(Parser *p)
 {
     p->setDelims(",");
@@ -323,6 +392,50 @@ void GpsNormalizer::parseGga(Parser *p)
     m_data.m_x3c = (int)(p->floatValue() * 10.0f);
     p->skipToken();
     m_flags |= 34;
+}
+
+void GpsNormalizer::parseGsa(Parser *p)
+{
+    p->setDelims(",");
+    p->m_skip = 0;
+    p->skipToken();
+    setTime(5, 0);
+    p->getChar();
+    char c = p->getChar();
+    if (c == '2') {
+        m_data.m_x8 = 2;
+    } else if (c == '3') {
+        m_data.m_x8 = 3;
+        m_data.m_x2e = 32;
+    }
+    if ((m_data.m_x8 & 3) > 1)
+        m_data.m_status = 1;
+    const char *s = p->current();
+    unsigned int n = 0;
+    if (s != 0) {
+        while (*s != 0) {
+            if (*s++ == ',')
+                n++;
+        }
+        n -= 2;
+    }
+    if (n < 12)
+        n = 12;
+    if (n > 16)
+        n = 16;
+    unsigned int i = 0;
+    if (i < n) {
+        unsigned int j;
+        for (j = 0; j < n; j++)
+            m_sats.m_prn[j] = p->longValue();
+        i = n;
+    }
+    for (; i < 16; i++)
+        m_sats.m_prn[i] = 0;
+    m_data.m_x50 = (short)(p->floatValue() * 10.0f + 0.5f);
+    m_data.m_x4c = (short)(p->floatValue() * 10.0f + 0.5f);
+    m_data.m_x4e = (short)(p->floatValue() * 10.0f + 0.5f);
+    m_flags |= 4;
 }
 
 void GpsNormalizer::parseGsv(Parser *p)

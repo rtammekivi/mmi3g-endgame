@@ -98,6 +98,11 @@ struct GpsbData {
     short m_s34[2];
 };
 
+class GpsDebug {
+public:
+    virtual void print(int level, const char *fmt, ...);
+};
+
 class GpsNormalizer {
 public:
     GpsNormalizer();
@@ -120,6 +125,7 @@ public:
     void parseGst(Parser *p) __asm__("FUN_0807dfec");
     void parseRmc(Parser *p) __asm__("FUN_0807dbe0");
     void parseGga(Parser *p) __asm__("FUN_0807e3bc");
+    void parseGsa(Parser *p) __asm__("FUN_0807e7ec");
     void parseGsv(Parser *p) __asm__("FUN_0807e974");
     void parseGrs(Parser *p) __asm__("FUN_0807de70");
     void parseTxt(Parser *p) __asm__("FUN_0807e218");
@@ -133,7 +139,7 @@ public:
     void parseSatellite(Parser *p) __asm__("FUN_0807f140");
     void parseSatellites(Parser *p) __asm__("FUN_0807f23c");
 
-    void *m_dbg;
+    GpsDebug *m_dbg;
     GpsData m_data;
     GpsSats m_sats;
     short m_satIndex;
