@@ -366,9 +366,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `CSGBluetoothDevice::Resp_BSS_GAP_*` pass `cb->onX(b == 0 ? a : 4)` with the ternary inside the call: the
   vptr load then comes before the `const int &` temporary's store (`int value = ...;` first stores in both arms).
   A call on an embedded object (`m_cb.onX()`) is direct; go through a pointer for the virtual one.
-- Parked in `bt/`: `CBthsPhonebook` 3-argument forwarders 0x88364f8 and 0x8836684 (copies `this` into r3 and the
-  arguments into r1/r2; ours uses r1, r2, r3 as the `CBthsHmiCtrl` ones do; a local for the proxy pointer and a
-  `const int &` parameter changed nothing). `CSGBluetoothApi::Call_BSS_GAP_ConnectionHistoryEntryRemove`
+- Parked in `bt/`: `CSGBluetoothApi::Call_BSS_GAP_ConnectionHistoryEntryRemove`
   (0x84823e0) and `CSGBluetoothDevice::requestRemoveConnectionHistoryEntry` (0x847ff28): the call's `delete
   handle` keeps its null test and `valid` stays a materialized `mov #0,r10; ...; mov #1,r10`, ours folds both
   (`int valid = 0; if (...) valid = 1;`, `? 1 : 0` and `!= 0` tried); the request needs the `this + 20` Api
@@ -469,6 +467,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
     `(result == 0 && gcf == 0)` tests merge to `or`; a second arm calls the same slot with a local `0`.
   - `bthsPBGet*Numbers*`
     (0x8836a70, six of them: `this[20]` state tested twice with branches, `add #104,r5` in the first delay slot).
+    `Proxy70 *p = m_14; Proxy70 *q = p; __asm__("" : "+r"(q)); int v = p->m_14c; if (p->m_14c == 2) { if (v == 2)
+    v4(q->m_68, v); }` gets the early `mov r1,r5` (24 diffs): the two `+0x14c` loads then go through `p + 0x13c`
+    and `@(16,r2)` where the firmware indexes `@(r0,r1)`.
     `HandleResp_*`/`HandleEvnt_*` of the `CSGTelDev*Api` (about 180, 46-349 insns: message getters `FUN_08f71190`/
     `08f71230`/`08f711dc`, local helper structs with constructor, converter and destructor, then a virtual call) are
     untouched.
@@ -564,16 +565,14 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `CGBluetoothDevCtrl` request methods (`bt/CGBluetoothDevCtrl.cc`): `CGBluetoothDevListener *l = m_164; int ok = 0;
   if (l == 0) hbAssertFailed(...); else ok = isActive(); if (ok) l->listenN(a); else { trace.error(...);
   proxy()->notifyState(code); }`. Bodies whose `ok` is not a register need the `goto fail` / `done:` form.
-- Parked: 0x8f86624 (firmware keeps the `ok` flag materialized, ours folds it); 0x8f876bc (`fwd39`, ours loads
-  `m_16c`/mode through `add #108`, firmware through `mov.w` + `@(r0,r9)` and a different `r8`/`r9` split);
-  `TestDefault` sinks 0x8f8ec38, 0x8f8ec90, 0x8f8ef10 (two zero registers, `m_8` load order); 0x8f8884c and 0x8f8e3c4
-  (implicit r0/r1 inputs); the DevCtrl constructor 0x8f855c4 and destructors 0x8f85688, 0x8f85740, 0x8f857f8 need
+- Parked: 0x8f876bc (`fwd39`: the firmware reads the mode at `this + 20` + 108 unfolded through `px = proxy()` in
+  r9 with `this` in r8, per branch; a `"+r"` pin on `px` gives the unfolded load, but `-Os` code hoisting then
+  shares `px + 108` across the `a` test and `px` takes `this`'s register (69 diffs with `self` pinned first; a
+  `register ... __asm__("r9")` `px` moves `this` to r9, 58); the DevCtrl constructor 0x8f855c4 and destructors 0x8f85688, 0x8f85740, 0x8f857f8 need
   a base-class restructure.
 - Round bt18 (`CSmsFSM*18.cc`, `CBths*18/19/20.cc`, `CBTCallback18.cc`, `CGBtDev18/19.cc`): shapes that matched: `const int &` getter for
   `@(r0,r1)` loads, `int w = v;` to pin a callee-saved copy, separate `char`/`int` zero locals, `memset` declared through
-  `__asm__("FUN_..")` so it is not inlined, raw vptr slot calls. Parked: `request*Failed` 0x8833584, 0x8832fac, 0x883903c
-  (r2/r3 swap of `this`/code); 0x8970620 (getObj address cse'd); 0x8839ca4 (store order); 0x88373a0, 0x8837444 (constant
-  sharing); 0x898edcc (case-2 store); 0x883080c, 0x8834070, 0x881e8d4, 0x881ea38 (class ctors/dtors).
+  `__asm__("FUN_..")` so it is not inlined, raw vptr slot calls. Parked: 0x883080c (class ctor).
 - Bluetooth list templates (`bt/CBTLists.cc`, `CSGBluetoothApiLists.cc`, `CBSSEnums.cc`, `CBSSFactory.cc`,
   `CGBluetoothDevCtrlTestSinks.cc`, `CSGBluetoothDeviceDtor.cc`, `CSGBluetoothApiBase.cc`) are matched; parked:
   - 0x847f884 (`CSGBluetoothDevice` ctor, `new CBSSClient(...)` into the `CSGBluetoothApiBase` initializer) differs.
@@ -582,7 +581,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   - 0x84838a8, 0x848391c (PTMF invokers): target and function pointer are in swapped registers (`r3`/`r7`).
   - 0x8f8f124, f1b0, f23c, f2c8, f354, f44c, f4d8 (TestSink payload sinks): identical except the firmware puts
     `add #17,r4` in the `jsr` delay slot and ours the flag store; cast offset, `&p.flag + 1`, char pointer and a flag
-    local do not change it. 0x8f8f634 (901 insns) not attempted.
+    local do not change it. The payload is `struct { int a, b, c; char text[0x259]; } p = { 0, 0, 0, "" };` (whole
+    clear, one byte copied from the `""` literal, the rest cleared): same 5 diffs; sched2 flags, explicit
+    `memset`/`memcpy` and `"m"` pins do not move the `add #17,r4`. 0x8f8f634 (901 insns) not attempted.
   - 0x8481430, 0x8481558, 0x848374c, 0x8483864 read registers set by the caller and cannot come from C.
   - Large and untried: 0x847ff28, 0x84823e0, 0x8480864, 0x8480c50, 0x8480f3c, 0x8481294, 0x8481aac, 0x8481c3c,
     0x8481d70, 0x8481ff8, 0x8482114, 0x8482dc8, 0x84831fc, 0x84832fc.
@@ -767,8 +768,7 @@ Parked:
 - Bluetooth round 13 (`bt/CBTTraceLeft.cc`, `CBTSmallLeft.cc`, `CBTSmallNosibLeft.cc`, `CBTSmallTraceNosibLeft.cc`, `CBTCountLeft.cc`, `CBTListTraceLeft.cc`, `CBTSyncCopyLeft.cc`, `CBthsSMSProxyLeft.cc`, `CGBluetoothDevCtrlLookup.cc`): a callee declared `int` instead of `void` calls through `r0`
   (the `FUN_08737d6c` copies); the `CGBluetoothDevCtrl` lookup handlers are `trace; getArg(cmd, arg, local)...; findDev(key)` with `info`/`warning` arms
   (`const int t = a` for a `const int &` argument, `v != 0` into `negc`, `unsigned char` parameters for `extu.b`).
-  Parked: 0x88363b4, 0x8836438 (3-argument `CBthsPhonebook` forwarders, as 0x88364f8), 0x8838214 and the 0x8838694/0x883874c/0x8838804, 0x8839130/0x883929c
-  families (`m_300->m_134` proxy load keeps `r0` and `m_300` in r8/r2 where ours reloads), 0x8833b48 (`r0` chain), 0x88393cc, 0x89847e0 (`mov.w 0x8c` + `@(r0,r1)` field load folds to `add #124`),
+  Parked: 0x8833b48 (`r0` chain), 0x88393cc, 0x89847e0 (`mov.w 0x8c` + `@(r0,r1)` field load folds to `add #124`),
   0x8970b60 (`get(...)->m_118` folds into `add r8,r0`), 0x8972b3c, 0x898fa08 (`@(0,r8)` slot call), 0x89850b0, 0x898ff98 (`mov.l @(44,r9),r9` in the `CHBString` constructor delay slot), 0x8971268 (the `0x81`/`+16` code keeps `r0+24` in r9 from the load). The `08973a60`-style `staticInit` leftovers are covered by `hb/staticInitEventAll.cc`.
 
 ## Engineering access, HDD and USB round
@@ -791,7 +791,7 @@ Parked:
 - Left: HDD 188, engineering access 379, USB 64, mount job 5, SGX 7 untried or parked in asm. They are the per-class bodies of the
   CIOC/CEngineeringAccess classes (about 65 vtables: `classdb.py` shows the slots), the 100+-instruction trace handlers, the
   hbListCopy/insert/setter families listed above and the `CHddMgrIntImpl` setters.
-- Parked (Bluetooth/SMS FSM, tried): 08988890, the 089701f8 family (six functions), 08811ff0, 0881f21c, 08815f2c. Untried: the large
+- Parked (Bluetooth/SMS FSM, tried): the 089701f8 family (six functions), 08811ff0, 0881f21c, 08815f2c. Untried: the large
   SMS FSM bodies at 0x8970000-0x8990000 and the browser trace families at 0x8811c10-0x8817478.
 - Parked media 0x8770000-0x87d4000 and 0x8f63000-0x8f6b000 (tried, asm): 087857ac 087846bc 08775aec 08775b2c 0879a700 0879a6d0 087d1a14 087a4bac 08793b60 (offset fold, register swaps, extra callee-saved register, prologue and store scheduling); 0879e794 (`n` in r2 not r6); 087935d4 0879e9e4 (three zero registers); 08f6455c 08f6a528 08f64b64 08f6a9e0 (assign call scheduling, stack argument load order, a/d swap); 08771f78 087722bc (call 08771e3c, itself unmatched); 08794328 (null-test register order); 08f630ec (tail jmp vs rts), 0879da68 08770a28 (not matched).
 
@@ -983,7 +983,10 @@ Parked:
 
 - Matched under `bt/CBTBt22A-M.cc`, `browser/CBrowserBt22A.cc` (19 functions): a two-base client ctor (`089851ac`), SMS FSM list scans and `look`/`put` bodies (`0897e548`, `0897e83c`, `0897f1f4`, `0898454c`, `089850b0`, `089706a4`, `089719fc`, `08970988`), a switch table (`0898f598`), timer-equality dispatchers (`0898e0a0`, `08976b64`), small trace bodies.
 - Shapes: `if (v <= 0)` first when the firmware branches to the `v > 0` arm; a `switch` on the looked-up value gives the `bt.s` chain of `0898454c`; a callee whose result is dropped but called through r0 is declared `int`; a field read through the call result as `@(r0,rN)` needs an inline `const int &get()` accessor; `Sink *sink = m_2c;` before a `CHBString` local puts the load in the ctor call's delay slot; `if (a == 3) { if (r != 0) ... }` instead of `&&` avoids the `negc`/`and` flag.
-- Parked: forwarders `088363b4`, `08836438`, `088364f8`, `08836684` (`mov r5,r6` in the `bt.s` delay slot, ours copies `a` through r2), `08988890` (two zero registers, ours stores one), `08f803f8` (`dst == 0 | src == 0` gets an `extu.b`), `0898fa08` (register split this/sink/vt r10/r9/r8), `0881208c` (`CHBString` locals), `0883e810` (list copy ctor, 12-byte elements), `08834154` (multi-vptr ctor); `0897135c` (branch chain with a constant-1 flag, not retried).
+- Parked: `08f803f8` (element `struct { char m[7]; } __attribute__((aligned(8)))`, whose assignment is the
+  `memcpy(..., 7)`, and the `(dst == 0 || src == 0 || n < 0) != 0` test leave 4 diffs: the firmware forms the source
+  address as `off + src` (`mov r9,r5; add r10,r5`) and sets r5 first, ours `src + off`; `&n[src]`, offset locals,
+  `memcpy` in the loop and `-fno-builtin` give the same), `0881208c` (`CHBString` locals).
 ## Media leftovers, round 14 (mmi-med13)
 
 - Matched under `media/CMed13A.cc`, `CMed13B.cc`, `CMed13C.cc` (11): a config reader with a `short` temporary (`08776cfc`), an event-id `switch` that maps to a local then `h(self + 20, v)` (`0877589c`: the value goes through a second local), trace handlers with a sub-object field read through a `const int &` inline getter (`08790c54`), a vcall-slot 37 handler with a state flag (`0879d344`), a list pop with a 48-byte element copied through its out-of-line copy constructor (`0879fa2c`), the 40-int/CHBString/16-byte-element payload assignment `08f669a4`, the `08f69ce8` event switch (callees through `r0` are `int`), and the DMS selects `087a4fe0`/`087ba8dc` (`CHBTrace`, `CHBString sql`, `CHBVariant64(m_46c.get(), 0)` or `CHBVariant64S(entry.m_id)` from an out-of-line sret `lastEntry`, `dms->selectQuery(this + 4, sql, 0, -1, cookie, cookie, &key, -1)`).
@@ -1078,7 +1081,7 @@ Parked:
 
 - Matched (10): `bt/CBTBt24B.cc` (`08837444`: counter struct at `this + 0xbc`, `unsigned v = *a; limit = v; if (v > 20) limit = 20;`, `register ... __asm__("r0")` for the hmi and for the callee), `bt/CBTBt24A.cc` (`0883852c 088385e0`: `CBthsPhonebook` handlers with the `m_hmi` proxy call), `usb/CUsbBt24B.cc` (`089c6b88 089c6fc8`: trace plus three-case switch dispatchers, cases ascending), `usb/CUsbBt24C.cc` (`089c6c34`), `usb/CUsbBt24D.cc` (`089c7f84`: `new` plus a four-argument init, `self` dummy first parameter), `hb/CHBBt24B.cc` (`08f83de0`: `if (c) assert` inverted, `useD` declared `int` for the `jsr @r0`), `browser/CBrowserBt24A.cc` (`0881e8d4` D0 and `0881ea38` ctor, `-fno-optimize-sibling-calls`).
 - Shapes: a proxy field at `+0x134` read as `((char **)m_hmi)[0x134 / 4]` gives the `mov r2,r0; @(r0,r1)` index form (a `->m_134` or cast-sum read splits it as `0xfc + 56`); `register void (*fn)(...) __asm__("r3") = ...` and `register char *vt __asm__("r1")` pins the callee and vtable registers where the firmware swapped r2/r3 or r0/r1; `char *s = m_30; s += 112; *(int *)s` gives `add #112,r1; mov.l @r1`.
-- Parked: `088373a0` (twin of `08837444` with the counter at `this + 0xfc`: the `0xfc` constant register is shared with the `0x134` proxy read, ours splits it as `0xfc + 56`), `089c6a68 089c6ac8 089c6b28` (one body three times: the firmware keeps `this + 20` in r8 with `this` in r9 and loads the `+108` field through r8 unfolded, ours folds to `this + 128`; `L24A` struct with the trace first fixes the frame), `088393cc` (proxy slot `0x100` below the `0x134` field: the firmware shares the `0x134` constant register (`add #-52,r1`), ours splits both at `0xfc`), `08833b48` and `0883846c` (same split; `0883846c` also stores its two stack arguments before the vtable load in the firmware, after in ours), `0898edcc` (switch on 0/1/2 gives a linear compare chain, the firmware has the `cmp/eq #1`, `cmp/gt` tree; a fourth case, an if chain and a default arm did not change it), `08970620` (callee address `FUN_08968034` shared in r9 in ours, loaded per call in the firmware), `089c7a04 089c7ac0` (D0/D1 with three sub-object pointers: `this` r8/r9 swapped; declaration orders and a pinned r9 tried), `08f8ec38 08f8ec90 08f8ef10` (trace warning, `{0, 0}` pair at `+4`, vcall slot 2/3/9 with 89: plain stores come before the `m_8` load but use one zero register, a `Pair` copy uses two but sits after the load), `089c6304` (`mov.l @r0,r4; tst r4,r4` where ours uses r1 for the `errno` load; `volatile` and a negated test did not change it).
+- Parked: `088373a0` (twin of `08837444` with the counter at `this + 0xfc`: the `0xfc` constant register is shared with the `0x134` proxy read, ours splits it as `0xfc + 56`), `089c6a68 089c6ac8 089c6b28` (one body three times: the firmware keeps `this + 20` in r8 with `this` in r9 and loads the `+108` field through r8 unfolded, ours folds to `this + 128`; `L24A` struct with the trace first fixes the frame), `088393cc` (proxy slot `0x100` below the `0x134` field: the firmware shares the `0x134` constant register (`add #-52,r1`), ours splits both at `0xfc`), `08833b48` and `0883846c` (same split; `0883846c` also stores its two stack arguments before the vtable load in the firmware, after in ours), `089c7a04 089c7ac0` (D0/D1 with three sub-object pointers: `this` r8/r9 swapped; declaration orders and a pinned r9 tried), `089c6304` (`mov.l @r0,r4; tst r4,r4` where ours uses r1 for the `errno` load; `volatile` and a negated test did not change it).
 - Near misses recorded from round 15: `0892c728` (the `braf` byte-table sibling of `0892bf80` and `0890d78c`, 9-entry range after `sub 0x110058`; not matched), `08836898` (twelve `add(this + off, 0xc000000N, 0)` calls and a six-store tail: callee addresses r8/r12/r9 and code constants r9/r13 come out in other registers, every ordering of the local pointers tried gave the same split).
 - Left in asm in the area (untried, about 410 after this round): 0x8830000-0x8840000 about 75, SMS FSM 0x8970000-0x8990000 about 100, eng 0x88fe000-0x8930000 about 150, USB 0x89c0000-0x89c8000 about 40, DevCtrl 0x8f80000-0x8f90000 about 30 (most over 100 instructions), browser 0x8810000-0x8820000 about 17 (all over 100); the large Bluetooth 0x84 bodies are listed under bt21. The small ones left are the parked shapes above.
 
