@@ -68,13 +68,14 @@ every key release came late and in pairs.
 
 | Key | During a session, Android Auto shown | During a session, stock shown | No session |
 |---|---|---|---|
-| NAV (5) | taken (`KeyEventDistributor` hook), stays; lit while shown | taken, opens Android Auto (screen 37) | stock |
+| NAV (5) | taken (`KeyEventDistributor` hook), stays; lit while shown (re-lit after 0.3 and 1.5 s if something else lit a key; `/tmp/aa-hmi.log` logs each step) | taken, opens Android Auto (screen 37) | stock |
 | Knob turn and press (17), BACK (15), soft keys (9-12), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, HOME/PHONE/play/voice | stock | stock |
 | Prev/next (13/14) | taken (hook): prev/next | stock | stock |
-| TUN, MED, TEL, CAR, SET (1, 2, 4, 7, 8) | closes Android Auto, then stock | stock | stock |
+| TUN, MED, TEL, CAR, SET (1, 2, 4, 7, 8) | closes Android Auto; the key of the application active before (its lit key) is swallowed, so TUN returns to the radio without a band change; any other key then goes to the stock switch | stock | stock |
 | Volume knob (16) | stock | stock | stock |
 
-If `aad` disconnects or the session ends, the HMI closes the screen.
+If `aad` disconnects or the session ends, the HMI closes the screen. `KeyEventDistributor` hands BACK (15) to the current screen twice when the screen consumes it; the
+screen only forwards keys that are not consumed yet.
 
 ## Transport: AOA or adb
 

@@ -33,14 +33,14 @@ public class AndroidAutoScreen extends ScreenWidget {
     }
 
     public void keyPressed(KeyEvent keyEvent) {
-        if (AndroidAutoScreen.takes(keyEvent.getKeyCode())) {
+        if (!keyEvent.isConsumed() && AndroidAutoScreen.takes(keyEvent.getKeyCode())) {
             AndroidAutoLink.screenKey("K P " + keyEvent.getKeyCode());
             keyEvent.consume();
         }
     }
 
     public void keyReleased(KeyEvent keyEvent) {
-        if (AndroidAutoScreen.takes(keyEvent.getKeyCode())) {
+        if (!keyEvent.isConsumed() && AndroidAutoScreen.takes(keyEvent.getKeyCode())) {
             AndroidAutoLink.screenKey("K R " + keyEvent.getKeyCode());
             keyEvent.consume();
         }

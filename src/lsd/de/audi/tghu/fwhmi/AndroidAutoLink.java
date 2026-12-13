@@ -4,6 +4,7 @@ import de.audi.atip.base.Framework;
 import de.audi.atip.hmi.HMIService;
 import de.audi.atip.hmi.KbdService;
 import de.audi.atip.sysapp.SysApp;
+import de.audi.tghu.fwkbd.FwKbdDSI;
 import de.audi.tghu.navi.app.HMIListenerManager;
 import de.audi.tghu.navi.app.command.DSIResponseContainer;
 import de.audi.tghu.navi.app.guidance.ClusterService;
@@ -48,6 +49,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private DSIAudioManagement am;
     private Vector held = new Vector();
     private KbdService savedKeys;
+    private int savedKey;
+    private int swallow;
+    private int lightSeq;
 
     public static synchronized void start() {
         if (instance != null) {
@@ -75,10 +79,41 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             link.send("K " + (bl ? "P " : "R ") + n);
             return true;
         }
+        if (!bl && n == link.swallow) {
+            link.swallow = 0;
+            return true;
+        }
         if (on && bl && AndroidAutoLink.isAppKey(n)) {
+            int n2 = link.savedKey;
+            link.log("app key " + n + ", active before Android Auto " + n2);
             link.hide();
+            if (n == n2) {
+                link.swallow = n;
+                return true;
+            }
         }
         return false;
+    }
+
+    private void lightNav(KbdService kbdService) {
+        kbdService.setHKIllumination(NAV, false);
+        kbdService.setHKIlluminationExclusive(NAV, true);
+        this.log("NAV lit (active before: " + this.savedKey + "), lit " + FwKbdDSI.litHardkey());
+    }
+
+    private synchronized void relight(int n) {
+        if (n != this.lightSeq || this.savedKeys == null || !AndroidAutoLink.onScreen()) {
+            return;
+        }
+        try {
+            if (FwKbdDSI.litHardkey() != NAV) {
+                this.log("key light changed to " + FwKbdDSI.litHardkey() + ", lighting NAV again");
+                this.lightNav(Framework.getKeyboardService());
+            }
+        }
+        catch (Throwable throwable) {
+            this.log("key light failed: " + throwable);
+        }
     }
 
     static void screenKey(String string) {
@@ -102,14 +137,28 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             if (kbdService == null) {
                 return;
             }
+            final int n = ++this.lightSeq;
             if (bl) {
                 if (this.savedKeys == null) {
+                    this.savedKey = FwKbdDSI.litHardkey();
                     this.savedKeys = kbdService.getKbdServiceHandler();
                 }
-                kbdService.setHKIlluminationExclusive(NAV, true);
+                this.lightNav(kbdService);
+                Thread thread = new Thread(){
+
+                    public void run() {
+                        AndroidAutoLink.sleep(300L);
+                        AndroidAutoLink.this.relight(n);
+                        AndroidAutoLink.sleep(1200L);
+                        AndroidAutoLink.this.relight(n);
+                    }
+                };
+                thread.setDaemon(true);
+                thread.start();
             } else if (this.savedKeys != null) {
                 kbdService.setKbdServiceHandler(this.savedKeys);
                 this.savedKeys = null;
+                this.log("key lights restored, lit " + FwKbdDSI.litHardkey());
             }
         }
         catch (Throwable throwable) {
