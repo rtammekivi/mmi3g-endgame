@@ -1014,11 +1014,9 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `-fno-rerun-cse-after-loop` it is 4 off, but `opSub` then breaks); loop forms and statement orders tried.
   `CComponent::cast` and `CSeAct::cast` are linkonce copies at the end of `CServerSocketTask.cc`'s unit
   (0x80580b4, 0x80580dc) and defined there.
-- The `CComponent`-unit operators (`opAnd`, `opOr`, `opNot`, `opSub`, `opDiv` in `CDiagState.cc`) combine
+- The `CComponent`-unit operators (`opAnd`, `opOr`, `opNot`, `opSub`, `opDiv`, `opAbs` in `CDiagState.cc`) combine
   `self->value(-1)` over a `TList<CIOSObject *>` of operands; `CValue` slots 36/37/41/42/43 are `asBool`,
-  `asFloat`, `isNumeric`, `equals`, `greater`. `opAbs` (0x80889a8, draft in `src/ndr/park/CDiagState.cc`): 2 of
-  102, the original's switch table also covers type 8 (as a plain `break` like 2/3/5), ours drops it and ends at 7;
-  `return`, `default` and case-order forms tried. `CDiagState::check` (0x8088e94, same park file): 240 of 252 on a
+  `asFloat`, `isNumeric`, `equals`, `greater`. `CDiagState::check` (0x8088e94, draft in `src/ndr/park/CDiagState.cc`): 240 of 252 on a
   first draft; `mFail.greater(v)` is a direct (devirtualised) call on the member. The table dispatch at 0x80883fc
   starts mid-function in the bodies and is not written.
 
