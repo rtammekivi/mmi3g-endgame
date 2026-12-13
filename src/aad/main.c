@@ -101,6 +101,7 @@ static struct {
 	int gps_open;
 	uint64_t gps_fix_us;
 	unsigned car_have;
+	int version_minor;
 	int alt_m;
 	int driving;
 	int speed_mms;
@@ -407,6 +408,59 @@ static void hmi_send(const char *line)
 	if (g.hmi_fd >= 0)
 		send(g.hmi_fd, line, strlen(line), 0);
 	pthread_mutex_unlock(&g.hmi_lock);
+}
+
+static void nav_text(char *dst, size_t cap, const char *src)
+{
+	size_t i;
+
+	for (i = 0; i + 1 < cap && src[i]; i++)
+		dst[i] = (unsigned char)src[i] < 0x20 ? ' ' : src[i];
+	dst[i] = 0;
+}
+
+static void nav_line(int kind, const char *line)
+{
+	static char last[5][160];
+
+	if (kind >= 0) {
+		if (!strcmp(last[kind], line))
+			return;
+		snprintf(last[kind], sizeof(last[kind]), "%s", line);
+	} else {
+		memset(last, 0, sizeof(last));
+		return;
+	}
+	hmi_send(line);
+}
+
+static void nav_cb(void *ctx, const struct aa_nav *nav)
+{
+	char line[160], text[100];
+
+	(void)ctx;
+	if (nav->has & AA_NAV_STATUS) {
+		snprintf(line, sizeof(line), "NAVSTATUS %d\n", nav->status);
+		nav_line(0, line);
+	}
+	if (nav->has & AA_NAV_TURN) {
+		nav_text(text, sizeof(text), nav->road);
+		snprintf(line, sizeof(line), "NAVTURN 1 %s\n", text);
+		nav_line(1, line);
+	}
+	if (nav->has & AA_NAV_DIST) {
+		snprintf(line, sizeof(line), "NAVDIST %d\n", nav->dist_m);
+		nav_line(2, line);
+	}
+	if (nav->has & AA_NAV_DEST) {
+		snprintf(line, sizeof(line), "NAVDEST %d %d\n", nav->dest_m, nav->dest_s);
+		nav_line(3, line);
+	}
+	if (nav->has & AA_NAV_ROAD) {
+		nav_text(text, sizeof(text), nav->cur_road);
+		snprintf(line, sizeof(line), "NAVROAD %s\n", text);
+		nav_line(4, line);
+	}
 }
 
 static void shown(int on)
@@ -969,7 +1023,8 @@ static void meter(void)
 static void run_session(void)
 {
 	struct aa_config cfg = { "MMI 3G", "Audi MMI 3G High", 0, 140, 0, 0,
-				   AA_FEAT_MEDIA_AUDIO | AA_FEAT_SPEECH_AUDIO | AA_FEAT_SYSTEM_AUDIO | AA_FEAT_MIC, 800, 480, 1 };
+				   AA_FEAT_MEDIA_AUDIO | AA_FEAT_SPEECH_AUDIO | AA_FEAT_SYSTEM_AUDIO | AA_FEAT_MIC |
+				   AA_FEAT_NAV_STATUS | AA_FEAT_MEDIA_STATUS, 800, 480, 1 };
 	struct aa_io io;
 
 	memset(&io, 0, sizeof(io));
@@ -977,6 +1032,7 @@ static void run_session(void)
 	io.video = video_cb;
 	io.audio = audio_cb;
 	io.event = event_cb;
+	io.nav = nav_cb;
 	io.log = log_cb;
 	io.now_us = now_us;
 	io.entropy = entropy;
@@ -993,6 +1049,7 @@ static void run_session(void)
 	pthread_mutex_lock(&g.aa_lock);
 	cfg.sensors = car_sensors();
 	cfg.video_fps_code = g.fps_code;
+	cfg.version_minor = g.version_minor;
 	g.vr_start_us = 0;
 	g.meter_us = now_us(NULL);
 	g.meter_aus = 0;
@@ -1186,6 +1243,8 @@ int main(int argc, char **argv)
 			g.joy = argv[++i];
 		else if (!strcmp(argv[i], "-V"))
 			g.vlog = 1;
+		else if (!strcmp(argv[i], "-n") && i + 1 < argc)
+			g.version_minor = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-m") && i + 1 < argc)
 			meter_ms = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-B") && i + 1 < argc)
@@ -1277,6 +1336,7 @@ int main(int argc, char **argv)
 		run_session();
 		transport_close();
 		hmi_send("SESSION 0\n");
+		nav_line(-1, "");
 		stop_graph();
 		shown(0);
 		if (g.tcp)

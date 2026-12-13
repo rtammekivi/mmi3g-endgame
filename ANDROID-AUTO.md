@@ -28,7 +28,8 @@ and `slay aad` go back to the flashed one. The other tools are pushed with `mmi 
 `-A` (no audio),
 `-l <level>` (lower the SPS `level_idc`, e.g. `30`, if the decoder refuses 3.1), `-v` (switch to Android Auto as soon
 as the session starts), `-g <device>` (GPS records, default `/dev/flexgps`), `-G` (no GPS device), `-i <device>` (IOC channel 5, default
-`/dev/ipc/ioc/ch5`), `-N` (no channel 5), `-p <path>` (feed path,
+`/dev/ipc/ioc/ch5`), `-N` (no channel 5), `-n <minor>` (protocol version 1.minor in the version request, default 1),
+`-p <path>` (feed path,
 default `/dev/aad/video.264`), `-z <size>` (reported feed size, default 2000000000: io-media opens without
 `O_LARGEFILE`, so `iofunc_open_default` refuses sizes above 2^31 - 1 with `EOVERFLOW`), `-P <ms>` (filler padding,
 default 40, 0 off), `-W <width>` (crop the phone's SPS to this width, default 720, 0 off; the phone gets the
@@ -738,6 +739,45 @@ reading to find the scale.
 - `MMI3GApplication` "video watchdog" (`CVideoWatchdogWorker`, `DEVCTL_VWD_*`) monitors that video frames keep updating, per source/sink
   (rear-camera safety). It is not a speed lock.
 
+### Turn-by-turn in the cluster
+
+`aad` advertises the navigation status service (channel 9: `minimum_interval_ms` 500, type IMAGE, 100×100×16, the
+values of Google's DHU) and the media playback status service (channel 10). Message IDs and fields are Google's "gal"
+protos (aa-proxy-rs `src/protos/protos.proto`); aasdk has only the descriptor.
+
+| ID | Message | `aad` |
+|---|---|---|
+| 0x8003 | `NavigationStatus`: 0 unavailable, 1 active, 2 inactive, 3 rerouting | `NAVSTATUS <n>` |
+| 0x8004 | `NavigationNextTurnEvent` (older phones/head units): road, side, event, turn number, angle | maps event + side to the `NavigationManeuver` type; `NAVTURN <rgi> <road>` |
+| 0x8005 | `NavigationNextTurnDistanceEvent`: metres, seconds | `NAVDIST <m>` |
+| 0x8006 | `NavigationState`: first step's maneuver (type 0-42, roundabout exit and angle) and road | `NAVTURN <rgi> <road>` |
+| 0x8007 | `NavigationCurrentPosition`: step distance, first destination's distance and time, current road | `NAVDIST`, `NAVDEST <m> <s>`, `NAVROAD <road>` |
+
+The newer pair (0x8006/0x8007) is reported to need protocol 1.6 or later (`-n 6`); with 1.1 expect 0x8004/0x8005
+(no destination distance, ETA or current road). Lines go to the HMI only when they change; road names are UTF-8.
+Media status (0x8001 state, 0x8003 song, artist, album, duration) is only logged.
+
+`AndroidAutoLink` feeds `navi/app/guidance/ClusterService`, the class the stock navigation fills the cluster through
+(`DSIDataDisplay` frame 3 via `CombiDriver`): `updateTurnToStreet`, `updateCurrentStreet`, `updateRGIString`,
+`updateTravelParameters` (ETA = `SysApp.getCurrentTime()` + seconds, as `NavInfoListener.refreshETA`) and
+`updateDistanceToNextManeuver` (split out of `refreshDistanceToNextManeuver`). `setExternalGuidance` lets status 1 or 3
+switch the cluster to its navigation screen (`CombiAppConnector.updateRgActive`) without the stock route guidance;
+session end, status 0/2 or stock route guidance switch it back. While the stock navigation guides, the lines are
+ignored. Under 300 m the distance becomes the bar graph, which also makes the cluster show the turn-to street (street
+mode 1), as the stock frame does near a maneuver; the stock threshold is not known.
+
+The arrow is the RGI stream (`combiNavRGIData`, header `{220, len}` added by `ClusterService`). The native
+navigation builds it (`CRGManeuver::getManInfoKombiAndAction`, `SACT_*_KOMBI`,
+`CSPHNavAudiNG3Impl::RG_NextManeuverDescriptorKombiDisplay` in `MMI3GApplication`); its format is not decoded.
+`NavigationDiag`'s `SetRGI` sends the single values 1-5, which fits the BAP maneuver descriptor's first main elements
+(no info, direction to destination, arrived, near destination, arrived off road). Until the format is known, `aad`
+sends `{1}` for every maneuver.
+
+On the car, check: `/tmp/aad.log` shows `nav status`, `nav turn 0x8004`/`0x8006` lines while Maps guides (with
+`-n 1` and `-n 6`); the cluster switches to its navigation screen with the street, distance, ETA and destination
+distance; what `{1}` draws; that the cluster returns to normal when guidance or the session ends; and record the
+stock navigation's `updateRgiString` streams (DSITracer) per maneuver for the arrow table.
+
 ## Java runtime
 
 - IBM J9 2.3 (`j9/bin/*23.so`), CDC Foundation 1.0 class library (`libjclfoun10_23.so`), about the Java 1.3 API, no NIO.
@@ -754,7 +794,8 @@ Field numbers and message IDs come from aasdk's `aasdk_proto/*.proto` (pinned in
 - The head unit is the TLS client (TLS 1.2, verify none) and presents aasdk's JVC Kenwood certificate signed by
   "Google Automotive Link". That certificate's validity uses UTCTime with a `-0700` offset, which strict DER parsers
   reject; `tools/aa_deps.sh` patches mbedTLS `x509.c` to accept it.
-- Channels: 0 control, 1 input, 2 sensor, 3 video, 4 media audio, 5 speech, 6 system audio, 7 mic, 8 bluetooth.
+- Channels: 0 control, 1 input, 2 sensor, 3 video, 4 media audio, 5 speech, 6 system audio, 7 mic, 8 bluetooth
+  (not advertised), 9 navigation status, 10 media playback status.
 - Video: 480p = 800×480 H.264 Baseline, Annex B. The first media message is SPS/PPS without timestamp; later ones carry
   an 8-byte BE timestamp. Every media message is acked (`max_unacked` = 1).
 - Input: rotary = scan code 65536 with a relative delta; buttons are Android key codes (ENTER 0x17, BACK 4, HOME 3, ...).

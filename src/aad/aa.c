@@ -57,6 +57,15 @@ enum {
 	MSG_SENSOR_START_REQUEST = 0x8001,
 	MSG_SENSOR_START_RESPONSE = 0x8002,
 	MSG_SENSOR_EVENT = 0x8003,
+
+	MSG_NAV_STATUS = 0x8003,
+	MSG_NAV_TURN = 0x8004,
+	MSG_NAV_TURN_DISTANCE = 0x8005,
+	MSG_NAV_STATE = 0x8006,
+	MSG_NAV_POSITION = 0x8007,
+
+	MSG_MEDIA_STATUS = 0x8001,
+	MSG_MEDIA_METADATA = 0x8003,
 };
 
 enum { ST_IDLE, ST_VERSION, ST_HANDSHAKE, ST_RUNNING, ST_STOPPED };
@@ -98,6 +107,7 @@ struct aa_session {
 	int gear;
 	unsigned have;
 	unsigned started;
+	int media_state;
 
 	mbedtls_ssl_context ssl;
 	mbedtls_ssl_config conf;
@@ -451,6 +461,28 @@ static int send_service_discovery(struct aa_session *s)
 		pbw_msg(&w, 1, &desc);
 	}
 
+	if (s->cfg.features & AA_FEAT_NAV_STATUS) {
+		pbw_init(&desc, db, sizeof(db));
+		pbw_uint(&desc, 1, AA_CH_NAVIGATION);
+		pbw_init(&ch, cb, sizeof(cb));
+		pbw_uint(&ch, 1, 500);
+		pbw_uint(&ch, 2, 1);
+		pbw_init(&sub, sb, sizeof(sb));
+		pbw_uint(&sub, 1, 100);
+		pbw_uint(&sub, 2, 100);
+		pbw_uint(&sub, 3, 16);
+		pbw_msg(&ch, 3, &sub);
+		pbw_msg(&desc, 8, &ch);
+		pbw_msg(&w, 1, &desc);
+	}
+	if (s->cfg.features & AA_FEAT_MEDIA_STATUS) {
+		pbw_init(&desc, db, sizeof(db));
+		pbw_uint(&desc, 1, AA_CH_MEDIA_STATUS);
+		pbw_init(&ch, cb, sizeof(cb));
+		pbw_msg(&desc, 9, &ch);
+		pbw_msg(&w, 1, &desc);
+	}
+
 	pbw_str(&w, 2, s->cfg.name);
 	pbw_str(&w, 3, s->cfg.model);
 	pbw_str(&w, 4, "2009");
@@ -748,6 +780,185 @@ static int handle_av(struct aa_session *s, int ch, int id, const uint8_t *p, siz
 	return 0;
 }
 
+static void pb_str(const pbf *f, char *dst, size_t cap)
+{
+	size_t n = f->len < cap - 1 ? f->len : cap - 1;
+
+	if (n < f->len)
+		while (n > 0 && (f->data[n] & 0xc0) == 0x80)
+			n--;
+	memcpy(dst, f->data, n);
+	dst[n] = 0;
+}
+
+static const pbf *pb_sub(const uint8_t *p, size_t n, int field, pbf *f)
+{
+	pbr r;
+
+	pbr_init(&r, p, n);
+	while (pbr_next(&r, f) > 0)
+		if (f->field == field && f->type == PB_LEN)
+			return f;
+	return NULL;
+}
+
+static int pb_sub_uint(const uint8_t *p, size_t n, int sub, int field, uint64_t *v)
+{
+	pbf f;
+
+	if (!pb_sub(p, n, sub, &f))
+		return 0;
+	return pb_find_uint(f.data, f.len, field, v);
+}
+
+int aa_nav_legacy(int event, int side)
+{
+	int right = side == 2;
+
+	switch (event) {
+	case 1: return AA_MAN_DEPART;
+	case 2: return AA_MAN_NAME_CHANGE;
+	case 3: return right ? AA_MAN_SLIGHT_RIGHT : AA_MAN_SLIGHT_LEFT;
+	case 4: return right ? AA_MAN_RIGHT : AA_MAN_LEFT;
+	case 5: return right ? AA_MAN_SHARP_RIGHT : AA_MAN_SHARP_LEFT;
+	case 6: return right ? AA_MAN_U_TURN_RIGHT : AA_MAN_U_TURN_LEFT;
+	case 7: return right ? AA_MAN_ON_RAMP_RIGHT : AA_MAN_ON_RAMP_LEFT;
+	case 8: return right ? AA_MAN_OFF_RAMP_RIGHT : AA_MAN_OFF_RAMP_LEFT;
+	case 9: return right ? AA_MAN_FORK_RIGHT : AA_MAN_FORK_LEFT;
+	case 10: return side == 1 ? AA_MAN_MERGE_LEFT : right ? AA_MAN_MERGE_RIGHT : AA_MAN_MERGE;
+	case 11: return AA_MAN_ROUNDABOUT_ENTER;
+	case 12: return AA_MAN_ROUNDABOUT_EXIT;
+	case 13: return right ? AA_MAN_ROUNDABOUT_CW_ANGLE : AA_MAN_ROUNDABOUT_CCW_ANGLE;
+	case 14: return AA_MAN_STRAIGHT;
+	case 16: return AA_MAN_FERRY_BOAT;
+	case 17: return AA_MAN_FERRY_TRAIN;
+	case 19: return side == 1 ? AA_MAN_DESTINATION_LEFT : right ? AA_MAN_DESTINATION_RIGHT : AA_MAN_DESTINATION;
+	}
+	return AA_MAN_UNKNOWN;
+}
+
+static int handle_nav(struct aa_session *s, int id, const uint8_t *p, size_t n)
+{
+	struct aa_nav nav;
+	uint64_t v = 0, side = 3;
+	pbf f, g;
+
+	memset(&nav, 0, sizeof(nav));
+	switch (id) {
+	case MSG_NAV_STATUS:
+		pb_find_uint(p, n, 1, &v);
+		nav.has = AA_NAV_STATUS;
+		nav.status = (int)v;
+		aalog(s, "nav status %d", nav.status);
+		break;
+	case MSG_NAV_TURN:
+		nav.has = AA_NAV_TURN;
+		if (pb_sub(p, n, 1, &f))
+			pb_str(&f, nav.road, sizeof(nav.road));
+		pb_find_uint(p, n, 2, &side);
+		pb_find_uint(p, n, 3, &v);
+		nav.maneuver = aa_nav_legacy((int)v, (int)side);
+		v = 0;
+		pb_find_uint(p, n, 5, &v);
+		nav.exit = (int)v;
+		v = 0;
+		pb_find_uint(p, n, 6, &v);
+		nav.angle = (int)v;
+		break;
+	case MSG_NAV_TURN_DISTANCE:
+		nav.has = AA_NAV_DIST;
+		pb_find_uint(p, n, 1, &v);
+		nav.dist_m = (int)v;
+		v = 0;
+		pb_find_uint(p, n, 2, &v);
+		nav.dist_s = (int)v;
+		break;
+	case MSG_NAV_STATE:
+		if (!pb_sub(p, n, 1, &f))
+			return 0;
+		nav.has = AA_NAV_TURN;
+		if (pb_sub(f.data, f.len, 1, &g)) {
+			pb_find_uint(g.data, g.len, 1, &v);
+			nav.maneuver = (int)v;
+			v = 0;
+			pb_find_uint(g.data, g.len, 2, &v);
+			nav.exit = (int)v;
+			v = 0;
+			pb_find_uint(g.data, g.len, 3, &v);
+			nav.angle = (int)v;
+		}
+		if (pb_sub(f.data, f.len, 2, &g) && pb_sub(g.data, g.len, 1, &g))
+			pb_str(&g, nav.road, sizeof(nav.road));
+		break;
+	case MSG_NAV_POSITION:
+		if (pb_sub(p, n, 1, &f)) {
+			nav.has |= AA_NAV_DIST;
+			pb_sub_uint(f.data, f.len, 1, 1, &v);
+			nav.dist_m = (int)v;
+			v = 0;
+			pb_find_uint(f.data, f.len, 2, &v);
+			nav.dist_s = (int)v;
+		}
+		if (pb_sub(p, n, 2, &f)) {
+			nav.has |= AA_NAV_DEST;
+			v = 0;
+			pb_sub_uint(f.data, f.len, 1, 1, &v);
+			nav.dest_m = (int)v;
+			v = 0;
+			pb_find_uint(f.data, f.len, 3, &v);
+			nav.dest_s = (int)v;
+		}
+		if (pb_sub(p, n, 3, &f)) {
+			nav.has |= AA_NAV_ROAD;
+			if (pb_sub(f.data, f.len, 1, &g))
+				pb_str(&g, nav.cur_road, sizeof(nav.cur_road));
+		}
+		break;
+	default:
+		aalog(s, "nav: message 0x%04x (%u bytes)", id, (unsigned)n);
+		return 0;
+	}
+	if (nav.has & AA_NAV_TURN)
+		aalog(s, "nav turn 0x%04x maneuver %d exit %d angle %d road '%s'", id, nav.maneuver, nav.exit,
+		      nav.angle, nav.road);
+	if (nav.has && s->io.nav)
+		s->io.nav(s->io.ctx, &nav);
+	return 0;
+}
+
+static int handle_media_status(struct aa_session *s, int id, const uint8_t *p, size_t n)
+{
+	char song[96] = "", artist[96] = "", album[96] = "";
+	uint64_t v = 0;
+	pbf f;
+	pbr r;
+
+	if (id == MSG_MEDIA_STATUS) {
+		pb_find_uint(p, n, 1, &v);
+		if ((int)v != s->media_state) {
+			s->media_state = (int)v;
+			aalog(s, "media state %d", (int)v);
+		}
+		return 0;
+	}
+	if (id != MSG_MEDIA_METADATA)
+		return 0;
+	pbr_init(&r, p, n);
+	while (pbr_next(&r, &f) > 0) {
+		if (f.type != PB_LEN)
+			continue;
+		if (f.field == 1)
+			pb_str(&f, song, sizeof(song));
+		else if (f.field == 2)
+			pb_str(&f, artist, sizeof(artist));
+		else if (f.field == 3)
+			pb_str(&f, album, sizeof(album));
+	}
+	pb_find_uint(p, n, 6, &v);
+	aalog(s, "media '%s' by '%s' on '%s', %u s", song, artist, album, (unsigned)v);
+	return 0;
+}
+
 static int handle_message(struct aa_session *s, int ch, int flags, const uint8_t *p, size_t n)
 {
 	int id;
@@ -785,6 +996,10 @@ static int handle_message(struct aa_session *s, int ch, int flags, const uint8_t
 			return send_sensor(s, (int)v);
 		}
 		break;
+	case AA_CH_NAVIGATION:
+		return handle_nav(s, id, p, n);
+	case AA_CH_MEDIA_STATUS:
+		return handle_media_status(s, id, p, n);
 	case AA_CH_VIDEO:
 	case AA_CH_MEDIA_AUDIO:
 	case AA_CH_SPEECH_AUDIO:
@@ -1069,7 +1284,9 @@ int aa_start(struct aa_session *s)
 {
 	uint8_t v[4] = { 0, 1, 0, 1 };
 
+	if (s->cfg.version_minor > 0)
+		v[3] = (uint8_t)s->cfg.version_minor;
 	s->state = ST_VERSION;
-	aalog(s, "sending version request 1.1");
+	aalog(s, "sending version request 1.%u", v[3]);
 	return send_msg(s, AA_CH_CONTROL, 0, 0, MSG_VERSION_REQUEST, v, sizeof(v));
 }

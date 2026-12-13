@@ -31,6 +31,7 @@ public class ClusterService {
     private ModelGroup nextManeuverGroup;
     private boolean showBargraph = false;
     private boolean turnToStreetValid = false;
+    private boolean externalGuidance = false;
 
     private ClusterService() {
         this.modelBank = SysApp.getInstance().getModelBank();
@@ -107,10 +108,11 @@ public class ClusterService {
             this.logChannel.log(10000000, 262314);
             return;
         }
-        boolean bl = distanceToNextManeuver.showDistance;
-        int n = distanceToNextManeuver.distance;
-        this.showBargraph = distanceToNextManeuver.showBargraph;
-        int n2 = distanceToNextManeuver.bargraph;
+        this.updateDistanceToNextManeuver(distanceToNextManeuver.showDistance, distanceToNextManeuver.distance, distanceToNextManeuver.showBargraph, distanceToNextManeuver.bargraph);
+    }
+
+    public void updateDistanceToNextManeuver(boolean bl, int n, boolean bl2, int n2) {
+        this.showBargraph = bl2;
         if (bl && !this.showBargraph && n > 0) {
             this.distanceToManeuver.setValue((float)n / 1000.0f);
             this.modelBank.combiNavDistanceToNextManeuverMetrics.setMetric(this.distanceToManeuver);
@@ -178,8 +180,26 @@ public class ClusterService {
         }
     }
 
+    public void setExternalGuidance(boolean bl) {
+        if (bl == this.externalGuidance) {
+            return;
+        }
+        this.externalGuidance = bl;
+        if (!bl) {
+            this.rgiDataValid = false;
+        }
+        this.notifyCombiService();
+        if (!bl) {
+            this.initializeModels();
+        }
+    }
+
+    public boolean isExternalGuidance() {
+        return this.externalGuidance;
+    }
+
     private void notifyCombiService() {
-        boolean bl = DSIResponseContainer.getInstance().isRgActive();
+        boolean bl = DSIResponseContainer.getInstance().isRgActive() || this.externalGuidance;
         boolean bl2 = bl & this.rgiDataValid;
         this.logChannel.log(10000000, 262319, bl, this.rgiDataValid);
         if (bl2 != this.combiServiceNotification) {
