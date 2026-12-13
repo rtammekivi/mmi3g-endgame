@@ -597,6 +597,8 @@ int aa_video_focus(struct aa_session *s, int focused)
 	uint8_t b[8];
 	pbw w;
 
+	if (s->state != ST_RUNNING || !s->ch[AA_CH_VIDEO].open)
+		return 0;
 	pbw_init(&w, b, sizeof(b));
 	pbw_uint(&w, 1, focused ? 1 : 2);
 	pbw_bool(&w, 2, 0);
