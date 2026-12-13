@@ -73,8 +73,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   startup object 0x201ed, else `CIOS::iosWrite`): 209 of 316 as a `switch` with `ret = -1` returned once and the
   error-object test as `cast(...) != 0` first; the startup object's slots 31/32 are its own
   (`setNotification(id, obj)`), not `CContainer::addMember`. Left is scheduling of the call arguments. `receive`
-  (0x80602f0, the `CMsgQueue` dispatch loop with `CTransTel` messages, a copy of the socket task's dispatch) is
-  not drafted.
+  (0x80602f0, the `CMsgQueue` loop over `CIOSMsg` telegrams, a copy of the socket task's dispatch): 309 of 350;
+  the message comes back by reference (`CIOSMsg &t = mQueue.next(&key)`, then `t = mQueue.next(&key)`), kind 1
+  calls `iosWrite`, 0 `CIOS::iosRead`, 3 the connect call; left are the registers holding the cached getter
+  addresses. Both drafts: `src/ndr/park/CIOSSocket_iosWrite_receive.cc` (builds on its own with `ndrcheck`).
 - `CDiagnosis` (`CDiagnosis.cc`, a `CSeAct`): a `TList<CIOSObject *>` (+112), three `CDiagState` components (+0x8c
   Riz, +0x12c gyro, +0x1cc reverse gear; a `CComponent` with ok/fail values and a level, ctor 0x8088ce8), the Ch5
   and GPS timer handles and periods (+0x26c-0x278) and the received/seen counters of 0x10c0002/4/3 (+0x27c). `init`
@@ -102,7 +104,16 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CInLVM` (`CInLVM.cc`, `CContainer` plus `CThreadOwner` at +140) talks to the LVM process: its `CThread`, a
   `FILE *` and fd (+0xd4), command and pending queues (`TList<CIOSObject *>` +0xf68, +0xf84), the version and
   variant strings it reads at start (+0x102c, +0x142c, 1 KB each) and a `sem_t` (+0x18b4). The command, file and
-  version handlers (0x8053f20-0x8055fbc) are not written. The constructor (0x8055fbc; buffers at +0xdc 0x80,
+  version handlers (0x8053f20-0x8055fbc) are partly written: `requestLVMPackage` (0x8054e18) is C. Drafts in
+  `src/ndr/park/CInLVM_*.cc` (paste into `CInLVM.cc`): `queueCommand` (0x8053f20, 20-slot ring at +0x55c with
+  write/read indices +0xf5c/+0xf60): 133 of 134 with an inline `nextSlot`; only the registers of the strncmp
+  address and the 19 differ, and the original recomputes `this + 0xf3c` for the loop. `sendLVMCommand`
+  (0x8054d0c): 105 of 124; ours loads the `debugErr` address in the entry block and orders the error blocks
+  differently; single-exit and early-return forms tried. `publishQueues` (0x8054478, both queues into values
+  0x203b5/0x203b4 via `CValue::setElement`): 157 of 168, register allocation and the reused `this + 0xf68`.
+  `checkVersion` (0x80545d0): 259 of 272; the original keeps `name` in r13 and spills `version`, the result and
+  the force flag to a 72-byte frame where ours needs 76. Not drafted: `notify` (0x8054034), 0x80547e8,
+  0x8055378, 0x80555c8, `initializeLVM` (0x8055ac8) and `threadRun` (0x8055d40). The constructor (0x8055fbc; buffers at +0xdc 0x80,
   +0x15c 0x400, +0x55c 20 x 0x80, ints at +0xf5c/+0xf60/+0xf64=1, +0x182c 0x80): 11 of 186 with
   member initialisers and the memsets in field order; the 20-buffer loop after the `sem_init` test reuses the
   `memset` address and the 0x80 from before the test where the original reloads both. Loop forms and braces
@@ -247,6 +258,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `and`) where every form of ours (`?:`, `if`, `&= -(...)`, `* (...)`) branches. Its destructors (0x8087aec,
   0x8087a64): 43 of 64, the original recomputes `this + 124` for the loop; `while`, `do` and inline forms tried.
   `createReadHandle` (0x808742c): 108 of 116 on a first draft; the original keeps the handle in a stack slot.
+- `CResMgr::init` (0x8083690, creates the devices with `resmgr_attach`, their pulses, the timer pulse and a
+  1 s `timer_settime`) and the config parser it calls (0x8083dd8) are not drafted: they need the `CDevice`
+  constructor (0x80848e8) and the device table at 0x809a8f0.
 - `CResMgr` `timerTick` (0x808327c, the pulse handler that unblocks clients after 5 s): 140 of 164 on a draft;
   the original fetches the virtual `count()` into r0 at each test where ours keeps it in a callee-saved register,
   and keeps the device index in a stack slot. Reloading `mOcbs` at each use helped a little. `freeOcb`
@@ -271,6 +285,11 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   written with one body per case (merged bodies become a bit test); left is block order: the original puts the
   first size case before the type stubs and the second after them. All 120 orders of the value-type cases score
   the same; inline switches and `?:` tried.
+- HFS `read_ID` (0x8084dcc, the file read; `src/ndr/park/CHfsNodes_readFile.cc`) and `read_id` (0x808522c, the
+  ID directory; `CHfsNodes_readId.cc`), pasted into `CHfsNodes.cc`: 168 of 298 and 310 of 342. The size is
+  `msg->i.nbytes < (attr->nbytes - offset) ? msg->i.nbytes : (...)` (the macro, no temporary). Both, like
+  `read_name` and `write`, differ in block order: the original keeps its error blocks (special type, attribute
+  corrupt, no node) mid-function where ours moves them last; the node tests come out the same either way round.
 - HFS `read_name` (0x8085020): 235 of 264 on a draft; the special-type test (its trace passes `msg->i.xtype`)
   branches to a block the original places mid-function where ours puts it last, and the directory offset compare
   comes out the same for `==`/`>` nesting, a `long long` count and `<`. HFS `write` (0x80854d0): 203 of 268

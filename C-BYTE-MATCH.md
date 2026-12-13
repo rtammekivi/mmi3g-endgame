@@ -277,6 +277,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **64-bit store from an `int` in an even register pair**: an `int` stored to an `int64` field in both arms of an
   `if`, where the original sign-extends from r2/r3 and ours from r1/r2, is a `long long` local assigned in each arm
   and stored once (ndr `CIDNode::notifyRead`).
+- **Result held in a callee-saved register from entry**: a `mov #-1,rN` in the prologue returned as `mov rN,r0`
+  on every exit, also from a guard before any work, is a `ret` variable with one exit: wrap the body in
+  `if (guard) { ... }` instead of `if (!guard) return ret;`, which lets cse fold the constant into the early
+  return (ndr `CInLVM::requestLVMPackage`).
 - **Compare operand loaded into an argument register**: a field the original loads for a compare into r6 or r7,
   where ours uses r4, is an argument of the next call that cse reuses from the compare: a format string with two
   `%d` printed with one value is `debugErr(fmt, n, ocb->m36)` (ndr `sendReadReply`).

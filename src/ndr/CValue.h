@@ -15,6 +15,8 @@ public:
     CValue(const char *s) __asm__("FUN_08048254");
     CValue(int v) __asm__("FUN_080484b4");
     CValue(bool v) __asm__("FUN_080486b4");
+    CValue(unsigned count, int size);
+    CValue(const CValue &v);
     CValue(int n, const void *buf, int type) __asm__("FUN_08048894");
     virtual ~CValue();
     virtual int get(unsigned n, void *buf) __asm__("FUN_08046dcc");
@@ -44,7 +46,7 @@ public:
     virtual void v26() __asm__("FUN_080482b0");
     virtual void setBytes(const void *buf, int n) __asm__("FUN_08048214");
     virtual void v28() __asm__("FUN_080481d4");
-    virtual void v29() __asm__("FUN_08047f74");
+    virtual int setElement(const CValue *v, unsigned i) __asm__("FUN_08047f74");
     virtual signed char asChar() __asm__("FUN_08046abc");
     virtual unsigned char asUChar() __asm__("FUN_08046ace");
     virtual short asShort() __asm__("FUN_08046ae0");
@@ -54,7 +56,7 @@ public:
     virtual void v36() __asm__("FUN_08046ba0");
     virtual void v37() __asm__("FUN_08046c34");
     virtual void v38() __asm__("FUN_08046cf8");
-    virtual void v39() __asm__("FUN_080478c8");
+    virtual CValue at(unsigned i) __asm__("FUN_080478c8");
     virtual void v40() __asm__("FUN_080472b0");
     virtual void v41() __asm__("FUN_080472ca");
     virtual void v42() __asm__("FUN_08047308");
