@@ -27,7 +27,7 @@ inline void GpsNormalizer::setTime(int quality, int time)
 {
     if ((m_prevQuality > 15 || m_quality > 15) && quality <= 15) {
         if (m_badCount++ > 15)
-            m_prevQuality = 0;
+            m_prevQuality = GPS_TQ_NONE;
         return;
     }
     m_badCount = 0;
@@ -36,7 +36,7 @@ inline void GpsNormalizer::setTime(int quality, int time)
         m_data.m_time = time;
         m_prevQuality = m_quality;
     }
-    m_quality = quality;
+    m_quality = (GpsTimeQuality)quality;
 }
 
 inline void GpsNormalizer::parseTime(int quality, Parser *p)
@@ -107,13 +107,13 @@ void GpsNormalizer::parseGsa(Parser *p)
     p->getChar();
     char c = p->getChar();
     if (c == '2') {
-        m_data.m_x8 = 2;
+        m_data.m_x8 = (GpsFix)2;
     } else if (c == '3') {
-        m_data.m_x8 = 3;
+        m_data.m_x8 = (GpsFix)3;
         m_data.m_x2e = 32;
     }
     if (m_x204 == 0 && (m_data.m_x8 & 3) > 1)
-        m_data.m_status = 1;
+        m_data.m_status = (GpsAntStatus)1;
     const char *s = p->current();
     unsigned int n = 0;
     if (s != 0) {
@@ -204,16 +204,16 @@ void GpsNormalizer::parseAntenna(Parser *p)
         m_data.m_x0 = v;
         m_version = v;
         m_data.m_x4 = m_type;
-        m_data.m_status = 0;
+        m_data.m_status = GPS_ANT_NONE;
         if (p->expect("ANTENNA ")) {
             if (p->expect("OK"))
-                m_data.m_status = 1;
+                m_data.m_status = (GpsAntStatus)1;
             else if (p->expect("SHORTED"))
-                m_data.m_status = 3;
+                m_data.m_status = (GpsAntStatus)3;
             else if (p->expect("OPEN"))
-                m_data.m_status = 2;
+                m_data.m_status = (GpsAntStatus)2;
         } else if (p->expect("NO POWER")) {
-            m_data.m_status = 4;
+            m_data.m_status = (GpsAntStatus)4;
         }
     }
 }
@@ -236,6 +236,77 @@ void GpsNormalizer::sendFormat()
             break;
         }
     }
+}
+
+bool GpsNormalizer::getData(GpsData *out)
+{
+    bool ok = false;
+    if (m_prevQuality != 0 && m_prevQuality == m_quality) {
+        if (m_data.m_x20 == 0)
+            return false;
+        *out = m_data;
+        int v = out->m_x0;
+        if (v == 0) {
+            if (m_version == 0) {
+                if (m_type == 4)
+                    m_version = 300;
+                else if (m_type == 5)
+                    m_version = 500;
+                else if (m_type == 0)
+                    m_version = 10100;
+            }
+            v = m_version;
+            out->m_x0 = v;
+        }
+        if (m_type == 0 && (m_x1ec == 1 || m_x1ec == 2)) {
+            if (m_version >= 100 && m_version <= 199)
+                m_type = (GpsType)1;
+            else if (m_version >= 200 && m_version <= 398)
+                m_type = (GpsType)2;
+            else if (m_version >= 400 && m_version <= 499)
+                m_type = (GpsType)3;
+        }
+        if (v > 0)
+            m_version = v;
+        memset(&m_data, 0, sizeof m_data);
+        for (unsigned int i = 0; i < 16; i++)
+            m_data.m_snr[i] = 0;
+        memset(&m_sats, 0, sizeof m_sats);
+        m_data.m_x0 = m_version;
+        m_data.m_x4 = m_type;
+        m_data.m_status = out->m_status;
+        sendFormat();
+        if (out->m_satValid != 0) {
+            if (out->m_satCount == 0)
+                out->m_satCount = out->m_x2c;
+            int max = 0;
+            for (int i = 0; i < out->m_satCount; i++) {
+                if (out->m_elevation[i] > max)
+                    max = out->m_elevation[i];
+            }
+            m_x1f8 = (m_x1f8 * m_x1fc + max) / (m_x1fc + 1);
+            if (m_x1fc < 10)
+                m_x1fc++;
+            if (m_x1f8 >= 47.0f) {
+                out->m_x54 = (GpsSigQuality)4;
+            } else if (m_x1f8 >= 45.0f) {
+                out->m_x54 = (GpsSigQuality)3;
+            } else if (m_x1f8 >= 5.0f) {
+                out->m_x54 = (GpsSigQuality)2;
+            } else {
+                out->m_x54 = (GpsSigQuality)1;
+                m_x1fc = 0;
+            }
+        } else {
+            out->m_x54 = GPS_SIG_NONE;
+            m_x1fc = 0;
+        }
+        ok = m_flags == 63;
+        if (!ok && m_dbg != 0)
+            m_dbg->print(3, "GpsNormalizer: Completion Flags: 0x%X", m_flags);
+        m_flags = 0;
+    }
+    return ok;
 }
 
 }

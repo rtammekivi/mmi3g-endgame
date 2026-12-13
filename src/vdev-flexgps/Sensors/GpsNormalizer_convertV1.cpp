@@ -7,9 +7,9 @@ struct GpsDataV1 {
     short m_version;
     short m_x2;
     int m_x0;
-    int m_x8;
-    int m_x4;
-    int m_status;
+    GpsFix m_x8;
+    GpsType m_x4;
+    GpsAntStatus m_status;
     short m_timeQuality;
     short m_x1c;
     short m_x1e;
@@ -39,18 +39,15 @@ struct GpsDataV1 {
     int m_resMax;
 };
 
-typedef char checkV1[sizeof(GpsDataV1) == 156 ? 1 : -1];
-typedef char checkData[sizeof(GpsData) == 0x1b0 ? 1 : -1];
-
 int convertV1(const GpsDataV1 *src, GpsData *dst)
 {
     if (src->m_version == 1 && src->m_x2 >= 0) {
         memset(dst, 0, sizeof *dst);
         dst->m_x0 = src->m_x0;
-        dst->m_timeQuality = src->m_timeQuality;
         dst->m_x8 = src->m_x8;
         dst->m_x4 = src->m_x4;
         dst->m_status = src->m_status;
+        dst->m_timeQuality = src->m_timeQuality;
         dst->m_x1c = src->m_x1c;
         dst->m_x1e = src->m_x1e;
         dst->m_x20 = src->m_x20;

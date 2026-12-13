@@ -54,7 +54,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   against every function in the binary before shaping it.
   Search for siblings by callee sequence, not by name: `tools/callsibs.py <name> <firmware-bin> <addr>` ranks
   the binary's functions by the similarity of their `jsr`/`bsr` target lists and size, across modules.
-- **`void` vs `int` return type**: declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call). Sweep it per callee: `nv_h264_ctx_skip_mv.cc` went from 59 to 11 with one callee `void`.
+- **`void` vs `int` return type**: a unit whose every logger call is off by the call address and argument
+  registers (a dead callee-saved parameter register reused for the `jsr` address, r0 where the original has r5) may
+  see the logger as `void` while its definition returns `int`: ndr's `CConfigLogger::print` as `void` in `CConfig.cc`
+  turned three handlers from 43-72 off into matches. Declaring a `void` callee as returning `int` marks `r0` live/defined after the call, shifting register allocation and `-frename-registers` across the whole block (e.g. `CNvAudioNVTI::Tick` dropped from 40/192 diffs to 0 by changing `virtual int Notify(...)` to `virtual void Notify(...)`). On SH-4 an `int` callee whose result is unused gets its address loaded into `r0` early (sched2 hoists it); `void` loads it late into `r1` (obex_serverEvent, with obex_sendData a `void` wrapper around a tail call). Sweep it per callee: `nv_h264_ctx_skip_mv.cc` went from 59 to 11 with one callee `void`.
 - **The function's own `void`**: a `mov #1,r0` in a loop-exit delay slot with no `mov #N,r0` in the epilogue is
   the loop's own constant, not a return value: Sermux_Receive is `void` (as Ghidra says), and a `return 1` kept it
   parked through 20 rounds of slot-fill shapes.
@@ -195,6 +198,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   that are freed at the block end, and under `-fno-strict-aliasing` adjacent freed slots are combined, so a later
   block's struct lands at the lowest free offset. One at a higher offset sat beside a slot that was still live (a
   function-scope local) or shared a variable with the earlier block.
+- **A virtual call's vptr loaded before a temporary's constructor** (`mov.l @r0,r8` right after the object's
+  getter, the constructor call next, then `add #64,r8` and the slot load): the temporary's address is written in
+  the argument list, `e.setElement(&CValue(t[i]), i)` (GCC 3.4 only warns "taking address of temporary"). A
+  `CValue v(t[i]);` statement constructs first, and an inline `ref(CValue(...))` helper leaves a `STMT_EXPR` in
+  the argument, which `expand_call` precomputes (language-specific tree codes) before the function address. The
+  vptr held across the constructor is the extra register that spilled `this` (ndr `processTEMPERATURE`).
+- **Float arithmetic in one register** (`float fpul,fr3; fdiv fr13,fr3; fsub fr5,fr3; fmul fr12,fr3`) where ours
+  adds `fmov` copies between new registers: the source updates one variable in place, `float f = v; f /=
+  1000000.0f; f -= (int)f; f *= 60.0f;`. Under `-fno-regmove` the temporaries of `f = (f - x) * k` are not tied
+  to `f`. An `exts.b` right after each `ftrc` with `float fpul` reusing the same `fpul` is `signed char d =
+  (signed char)(int)f;` followed by `f -= (int)f;` (cse shares the conversion).
+- **A value built from several fields before an unrelated call** (loads, shifts and `or`s ahead of `member()`,
+  the result kept in a callee-saved register for the constructor after it): the source computed it into a local
+  first, `unsigned date = a << 16 | ...; member(id)->update(CValue(date), -1);`.
 - **`tst rN,rN; subc rN,rN; add #1,rN` for a flag** where ours has `mov #-1; negc`: `sh_expand_t_scc` on a
   condition already in T, which if-conversion produces from `int f; if (x != 0) f = 1; else f = 0;` (an `int`
   local, not the stored `short`); `x != 0`, `!!x`, `?:` and inline helpers all give `negc` (ndr `SaveData`).
@@ -219,6 +236,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Masked pool words in `ndrcheck --dis`**: lines with a relocation are starred even when they match, so a small
   count can hide among them; print the differing offsets (compare `want` and the halfwords the way `compare` does)
   instead of reading the listing.
+- **A `switch` decision tree with an extra pivot that leads nowhere** (`mov #114,r6; cmp/gt r6,r9` and a range
+  test whose arms reach the end of the switch through their own `bra`): the source has empty cases (`case 0x71:
+  case 0x72: break;`). GCC 3.4 drops cases whose label is the default's, so `default` needs a statement of its
+  own (even a redundant `ret = len;`) for them to stay in the tree (ndr `CNdrSystem::iosWrite`).
 
 ## 4. Read C idioms directly from SH-4 patterns
 
@@ -498,6 +519,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   written `t != u && (t != 38 || u != 17)` gives the dispatch label a second jump; `goto no` to a `no: return 0;`
   at the function end leaves one, so the inline parameter copies stay cse'd to the caller's registers in the
   switch arms (bt_hciReqFind, 4 to 0, after the byte-load hard registers below had fixed the loop top).
+- **A call result passed on in r0, then a later one in a callee-saved register**: when the original hands its first
+  token results straight to the next call (`mov r0,r4`) but keeps a later one across a call (`strchr`, `strlen`), the
+  later one is a separate local. One `p` reused for every token is one pseudo: global puts all of its uses in a
+  callee-saved register and the return value moves out of r1 (ndr `parseMonitor`/`parseCreate`, `char *v` for the
+  list token).
 - **Callee-saved registers rotated over several loop variables**: one index reused by two loops, or one pointer
   reused by two walks, sums their references and live ranges into one pseudo and moves it up global's priority
   order; give each loop its own variable (`event_routes.c`: `k`/`n` and `s`/`p`, 78 to 0, with the in-place
@@ -587,6 +613,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `unsigned char *s = f - j; s += 10; *s` (Psc_HandleFrame). loop.c only takes a register set once as a giv; a
   single expression (`f[10 - j]`, `(f - j)[10]`, `s = f - j; s[10]`) is one giv with benefit 8 against an add cost
   of 4, and reduced: the `-dL` dump lists it as `Giv ... mult (-1)`.
+  An indexed load `mov.b @(r0,rI)` with the base copied to r0 each pass (`mov r9,r0` in the `bf.s` slot) and an
+  up-counting `cmp/ge` is the same shape: `unsigned char *q = d; q += i; *q` (ndr sensor message writer).
 - **Initialization point**: initializing a flag/accumulator (`int flags = 0;`) at the top of a function can force a stack spill if earlier code uses all scratch registers; assign it right before its block instead.
 - **`tst; subc; add #1` count**: `count += (v < -t) | (v > t)` and `!= 0` forms give `or` and `negc` with a `-1` register; the original's `or; tst; subc; add #1` is `if ((v < -t) | (v > t)) count++;` (libsse range_stats). Which of two running extremes sits in `r0` follows declaration order: `min = p[0]; max = p[0];` put the first load in `r0`.
 - **`bool` flags keep an `||` chain as branches**: `int ret = 0; if (a || b || c) ret = 1;` over `int` locals folds
@@ -1245,6 +1273,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   keeps the first read in the register pair the code after the loop uses; `do ns = q->nsec; while (ns !=
   q->nsec);` lets cse replace it with the second read (ndr `CValue` time stamp, 9 to 5; the last 5 are the
   `cmp/eq` operand order, which every condition order and declaration order ties to the register choice).
+- **A `== 0` test at 50%**: a comparison with zero gets no opcode prediction, and when both successors start with a
+  call the call heuristic marks both (30% and 70% in the `-db` dump), so the test ends at 50% and bb-reorder keeps the
+  fall-through arm inline. An original that moves the call arm out of line had calls on one side only at `.bp` time.
 - **A guarded call block kept inline**: a then-block whose first block calls a function is predicted not taken
   (`PRED_CALL`) and moved out of line. An original that keeps it inline behind a plain `tst` (so no `> 0`, which
   `PRED_OPCODE_POSITIVE` would outweigh it with) is `if (x == 0) goto skip;`: `PRED_GOTO` cancels it (ndr `main`).
@@ -1736,6 +1767,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   pointer with one use left has its set moved to that use. Find the pass with `-da` and `grep '^(insn N '` per dump;
   `-fno-rerun-cse-after-loop` tells whether cse1 already splits the stores like the original
   (PB_GcfMsgMgr_Call_GetPhonebookCB, not matched).
+- **A frame address recomputed in the loop preheader**: `mov r14,r10; add r6,r10` right before a loop for a local's
+  address the code before already holds in the same register (and tests through it) is loop.c's hoisted copy that
+  cse2 would merge: `-fno-rerun-cse-after-loop` in the file's flags (ndr `CNmeaOut::Read`).
+- **`new` without a null test**: an inlined constructor run straight on `operator new`'s result where the original
+  tests `r0` first (`tst r0,r0; bt.s` around the field stores) needs `void *operator new(unsigned) throw();`
+  declared in the file; under `-fno-exceptions` the default declaration drops the test (ndr `CDrCore`).
 - **Post-loop address tied to the wrong operand**: a `base + i * size` recomputed after a loop whose sum the original builds in the product's register (`mov.l =glob,r1; add r1,r2`) where ours adds into the base's is the cse pass rerun after loop.c: `-fno-rerun-cse-after-loop` in the file's flags (bt_connRemove).
 - **Shared constant loaded first in a store run**: a `mov #2,rN` the original issues ahead of a run of field stores (and in a register above the one a spill reload takes) where ours loads it mid-run is a local assigned the constant well before the stores (`st = 2;` ahead of an earlier test, `*mode = st; o->f2ad = st;`): SH has no store of an immediate, so cse keeps the pseudo and its earlier birth changes local-alloc's pick (obex_srvSend).
   The same for a shift: `mov rv,r0; shld r1,r0; and #3,r0` with the count hoisted, where ours shifts the dying
@@ -1768,6 +1805,25 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   data). `flag & (x != 0)` becomes `x != 0 ? flag & 1 : 0` in fold (a branch on `x`, then `and #1`), the operands
   the other way round branch, and a third `&&` operand joins the store-flag too, so put a further test in a nested
   `if` (DataAccess_GetPhonebookInfo, 86 to 2).
+  When an `else` hangs off such an `&&` (`if (n < 100 && b) {...} else if (a) {...}`), nesting alone loses the
+  `else`: nest the tests, end the inner block with a `goto` past the `else` part and make that part a plain `if`
+  (ndr `CWheelSensor::CheckAxes`, 192 to 143).
+- **`tst rA,rB` on two store-flags in C++**: `negc` into two registers and `tst rA,rB; bt` with no `and`/`extu.b` is
+  `if (((a != 0) & (b != 0)) != 0)`; without the outer `!= 0` the C++ `bool` `&` adds `and` and `extu.b` (ndr
+  `CWheelSensor::Jitter`).
+- **`add #-4` after a delay slot that adds to a base**: `bf.s L; add #26,r1` with the fall-through fixing r1 by
+  `add #-4` is reorg stealing the target's `add` into the slot of a `c ? &a[2] : &a[0]` pointer select. When the
+  original rebuilds each arm from the base (`mov rB,r1; add #22,r1` on the fall-through), the source computed the
+  value in each arm, `if (c) d = a[2] - a[3]; else d = a[0] - a[1];`, and crossjumping did not merge them (ndr
+  `CWheelSensor::Process`, 83 to 0).
+- **Two compares of the same field with the second jumping straight to a far block**: `cmp/eq #5; bt.s L` at the
+  entry, then a call, then `cmp/eq #5; bt L` and a reload of the field for the next `if` chain is `if (m->t != 5)
+  f(m); if (m->t == 5) {...}`: jump threading sends the first test to the block. A `goto` into the chain after the
+  call gives the same entry but no reload and another block order (ndr `CSenGps::Handle`).
+- **A varargs forwarder that copies its `va_list` twice**: `va_start` fills the list, which is copied field by
+  field into a second 20-byte block and from there to the outgoing stack: the list went through an inline helper's
+  by-value `va_list` parameter. Passing the target object as another helper parameter (`h(senPhalanx, fmt, ap)`)
+  loads it at the entry as the original does (ndr `CSenGps::Log`, 65 to 23).
 - **Greg ties by pseudo number**: global's priority is `floor_log2(refs) * refs / live_length`, and equal
   priorities go to the lower pseudo (allocno order). A local with 3 refs sorts against 2-ref parameter copies at a
   live length 1.5 times theirs; moving its last use earlier by one statement shortens it by one insn
@@ -3975,6 +4031,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Two calls differing in one argument kept apart** (`if (h == 0) log(.., "none"); else log(.., h);` with each
   call in its own block): crossjumping merges them into one call unless the test carries
   `__builtin_expect` (ndr `mcCmdHelp`, 43 to 12).
+- **Three returns where ours if-converts**: `int r = A; if (!done) { done = 1; r = f() ? 0 : B; } return r;` turns
+  into a branch-free select; the original's separate `return` blocks (`bt.s` to an out-of-line `mov.w B,r0`) are
+  early returns, `if (done) return A; done = 1; if (f()) return 0; return B;` (ndr `streamFinish`, 14 to 0).
 - **A character array initialised from a string literal in a block** (`char tmp[7] = "??????";`) copies from the
   literal (`mov.l @r9+`, `mov.w`, `mov.b`) where `strcpy` or `memcpy` with builtins store immediates (ndr `mcName`).
 - **A 6-byte struct copied by a `memcpy(dst, src, 6)` call** whose element address is `extu.w idx; mul.l #6` is the
