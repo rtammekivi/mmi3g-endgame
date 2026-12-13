@@ -198,6 +198,19 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CGpsDiagBD320::notify` (0x8068e7c): one halfword short; the original keeps the `mActive = 0` zero in r9 from
   before the `value(-1)` call (delay slot) and stores it after `setLong(1)`, so `setLong`'s address goes through r0
   where ours takes r9. A zero local, `CValue &` local, nested `if`s and `(...) != 0` tried.
+- `CValue` (`CValue.cc`, 0x80469d0-0x80489c4): `doSet(type, sub, size, data)` (0x80470fc) stores a value through a
+  realloc of the header and calls the virtual `update`, `touch` stamps `sub` with the time; every setter is
+  `doSet` plus `touch`. Parked: `doSet` 126 of 136 (the original spills `type`, `sub` and `ret` to a 12-byte
+  frame and keeps a second copy of `size + 8` for the `m12` store; a separate `cap` local copy-propagates away),
+  `le`/`ge` (0x8047308/0x8047434) 14 and 30 of 150 (`r` and `t1` swap r11/r12 against the original; `r` declared
+  first schedules the zero right but swaps them back), `update` (0x8047560) 109 of 162 (the jump table matches
+  with explicit `case 0` and `case 10`; the case bodies come out in another order whatever the source order),
+  `fill` (0x8047c54) 15 of 68 (`r`/`m` registers swapped), `asBool` (0x8046ba0) 11 of 74 (temporaries only), the
+  copy of `getTime` (0x8047b80) 5 of 70 (see `getTime`), and `member`, `at`, `add`, `resize`, `append`, `setAt`
+  and the list constructor (0x80477b8, 0x80478c8, 0x80479e0, 0x8047cdc, 0x8047e18, 0x8047f74, 0x80487c0) on
+  first drafts (frame layout and case-body order). The static initializer (0x804894c) and the error value
+  0x809ac94 stay asm. The constructors that only `CValue.cc` uses and `setBytes`'s `int` return are behind
+  `CVALUE_IMPL`: callers elsewhere resolve `CValue(int)` and the `void` `setBytes` as before.
 - `CMutex::lock` (0x8082188) and its timed retry loop (0x80820b4): 82 of 132 and 88 of 104; the original keeps the
   `trylock` result in r9 and `this` in r8 (ours r9 and r0). A separate local for the timed result tried. The empty
   `init` (0x80822e8) stays asm: defined in C it is const and its calls vanish.

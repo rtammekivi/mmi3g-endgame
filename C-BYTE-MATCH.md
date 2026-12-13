@@ -1105,6 +1105,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`movt`/`or`/`tst` with or without `extu.b`**: fold turns `a == 0 || b < 1` into a bitwise or when the right
   side is simple. C++ then masks the `bool` with `extu.b`, C does not, which tells a file's language; nested `if`s
   keep the two branches.
+  In C++ the same test without `extu.b` is `if ((a != 0 && b > 7) != 0)`: the comparison against 0 turns the
+  `bool` back into the `int` test (ndr `CValue::setRaw`, `le`, 43 to 0 and 105 to 14). A side-effect call on one
+  side (`this != &v && type() == 11` with `type()` evaluated first) is a local set before the test.
+- **Two reads of a 64-bit counter compared in a loop**: `do { ns = q->nsec; ns2 = q->nsec; } while (ns != ns2);`
+  keeps the first read in the register pair the code after the loop uses; `do ns = q->nsec; while (ns !=
+  q->nsec);` lets cse replace it with the second read (ndr `CValue` time stamp, 9 to 5; the last 5 are the
+  `cmp/eq` operand order, which every condition order and declaration order ties to the register choice).
 - **A guarded call block kept inline**: a then-block whose first block calls a function is predicted not taken
   (`PRED_CALL`) and moved out of line. An original that keeps it inline behind a plain `tst` (so no `> 0`, which
   `PRED_OPCODE_POSITIVE` would outweigh it with) is `if (x == 0) goto skip;`: `PRED_GOTO` cancels it (ndr `main`).

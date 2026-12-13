@@ -1,7 +1,10 @@
-/* asmtree-syms: _ZTV6CValue=0x0808b550 _ZN6CValueD1Ev=0x08046a20 _ZN6CValueD0Ev=0x08046a68 */
+/* asmtree-syms: _ZTV6CValue=0x0808b550 _ZN6CValueD1Ev=0x08046a20 _ZN6CValueD0Ev=0x08046a68 _ZN6CValueC1EijjPKv=0x08047728 _ZN6CValueC1ERKS_=0x08047778 _ZN6CValueC1EPKc=0x08048254 _ZN6CValueC1Ef=0x08048334 _ZN6CValueC1El=0x080483b4 _ZN6CValueC1Ej=0x08048434 _ZN6CValueC1Ei=0x080484b4 _ZN6CValueC1Et=0x08048534 _ZN6CValueC1Es=0x080485b4 _ZN6CValueC1Eh=0x08048634 _ZN6CValueC1Eb=0x080486b4 _ZN6CValueC1EijPKv=0x08048760 _ZN6CValueC1Ejj=0x080487c0 _ZN6CValueC1EjPKvi=0x08048894 _ZN6CValueC1Ev=0x08048910 */
+#define CVALUE_IMPL
 #include <stdlib.h>
 #include <string.h>
 #include "CValue.h"
+#include "CTrace.h"
+
 
 void *CValue::payload()
 {
@@ -122,4 +125,408 @@ int CValue::toInt()
     if (type() == 9)
         memcpy(&v, payload(), sizeof(v));
     return v;
+}
+
+CValue &CValue::assign(bool v)
+{
+    if (putBool(v) == 0)
+        setType(0);
+    return *this;
+}
+
+CValue &CValue::assign(unsigned char v)
+{
+    if (putUChar(v) == 0)
+        setType(0);
+    return *this;
+}
+
+CValue &CValue::assign(long v)
+{
+    if (setLong(v) == 0)
+        setType(0);
+    return *this;
+}
+
+CValue &CValue::assign(short v)
+{
+    if (putShort(v) == 0)
+        setType(0);
+    return *this;
+}
+
+CValue &CValue::assign(unsigned short v)
+{
+    if (putUShort(v) == 0)
+        setType(0);
+    return *this;
+}
+
+CValue &CValue::assignInt(int v)
+{
+    if (putInt(v) == 0)
+        setType(0);
+    return *this;
+}
+
+CValue &CValue::assign(unsigned v)
+{
+    if (putUInt(v) == 0)
+        setType(0);
+    return *this;
+}
+
+CValue &CValue::assign(float v)
+{
+    if (putFloat(v) == 0)
+        setType(0);
+    return *this;
+}
+
+signed char CValue::charValue()
+{
+    return asChar();
+}
+
+unsigned char CValue::ucharValue() const
+{
+    return const_cast<CValue *>(this)->asUChar();
+}
+
+bool CValue::boolValue()
+{
+    return asBool();
+}
+
+short CValue::shortValue()
+{
+    return asShort();
+}
+
+unsigned short CValue::ushortValue()
+{
+    return asUShort();
+}
+
+int CValue::intValue() const
+{
+    return const_cast<CValue *>(this)->asInt();
+}
+
+int CValue::isTrue() const
+{
+    return const_cast<CValue *>(this)->asUInt();
+}
+
+float CValue::floatValue()
+{
+    return asFloat();
+}
+
+void CValue::setRaw(unsigned n, const void *buf)
+{
+    const CValueHeader *h = (const CValueHeader *)buf;
+    if ((h != 0 && n > 7) != 0) {
+        if (h->size <= n - 8)
+            doSet(h->type, h->sub, h->size, h + 1);
+        else
+            setType(0);
+    }
+}
+
+CValue &CValue::operator=(const CValue &v)
+{
+    if (this != &v) {
+        CValue &w = const_cast<CValue &>(v);
+        doSet(w.type(), w.subType(), w.size(), w.payload());
+    }
+    return *this;
+}
+
+int CValue::isValid()
+{
+    return type() != 0;
+}
+
+int CValue::isNumeric()
+{
+    int t = type();
+    return t == 1 || t == 2 || t == 4 || t == 5 || t == 6 || t == 7 || t == 8;
+}
+
+void CValue::init(unsigned n)
+{
+    m12 = n + 8;
+    mValue = 0;
+    mHdr = (CValueHeader *)calloc(m12, 1);
+    if (mHdr != 0) {
+        mHdr->type = 0;
+        mHdr->size = n;
+    } else {
+        CTrace::instance();
+        CTrace::point(1400, 5);
+        CTrace::log(1, "CValue::init calloc failed! Need %d bytes.\n", m12);
+        m12 = 0;
+    }
+}
+
+CValue::CValue(int type, unsigned sub, unsigned size, const void *data)
+{
+    init(4);
+    doSet(type, sub, size, data);
+}
+
+CValue::CValue(const CValue &v)
+    : mHdr(0), mValue(0), m12(0)
+{
+    init(4);
+    *this = v;
+}
+
+int CValue::scalar()
+{
+    return mValue;
+}
+
+unsigned valueTimeMs() __asm__("FUN_08047b80");
+
+void CValue::touch()
+{
+    CValueHeader *h = mHdr;
+    if (__builtin_expect(h != 0, 0)) {
+        h->sub = valueTimeMs();
+        if (mHdr->sub == 0)
+            mHdr->sub = 1;
+    }
+}
+
+void CValue::setType(short type)
+{
+    if (mHdr != 0) {
+        mHdr->type = type;
+        mHdr->size = 0;
+    }
+    touch();
+    mValue = 0;
+}
+
+CValue &CValue::operator=(const char *s)
+{
+    mValue = 0;
+    if (s == 0) {
+        setType(0);
+        touch();
+        return *this;
+    }
+    doSet(10, 0, strlen(s) + 1, s);
+    touch();
+    return *this;
+}
+
+int CValue::setData(const void *buf, int n)
+{
+    mValue = 0;
+    int r = doSet(10, 0, n, buf);
+    touch();
+    return r;
+}
+
+int CValue::setBytes(const void *buf, int n)
+{
+    mValue = 0;
+    int r = doSet(10, 0, n, buf);
+    touch();
+    return r;
+}
+
+CValue::CValue(const char *s)
+    : mHdr(0), mValue(0), m12(0)
+{
+    init(4);
+    if (s != 0)
+        setBytes(s, strlen(s) + 1);
+}
+
+int CValue::putDouble(double v)
+{
+    float f = v;
+    int r = doSet(8, 0, 4, &f);
+    touch();
+    return r;
+}
+
+int CValue::putFloat(float v)
+{
+    int r = doSet(8, 0, 4, &v);
+    touch();
+    return r;
+}
+
+CValue::CValue(float v)
+    : mHdr(0), mValue(0), m12(0)
+{
+    init(4);
+    putFloat(v);
+}
+
+int CValue::setLong(long v)
+{
+    int r = doSet(3, 0, 4, &v);
+    touch();
+    return r;
+}
+
+CValue::CValue(long v)
+    : mHdr(0), mValue(0), m12(0)
+{
+    init(4);
+    setLong(v);
+}
+
+int CValue::putUInt(unsigned v)
+{
+    int r = doSet(7, 0, 4, &v);
+    touch();
+    return r;
+}
+
+CValue::CValue(unsigned v)
+    : mHdr(0), mValue(0), m12(0)
+{
+    init(4);
+    putUInt(v);
+}
+
+int CValue::putInt(int v)
+{
+    int r = doSet(6, 0, 4, &v);
+    touch();
+    return r;
+}
+
+CValue::CValue(int v)
+    : mHdr(0), mValue(0), m12(0)
+{
+    init(4);
+    putInt(v);
+}
+
+int CValue::putUShort(unsigned short v)
+{
+    int r = doSet(5, 0, 2, &v);
+    touch();
+    return r;
+}
+
+CValue::CValue(unsigned short v)
+    : mHdr(0), mValue(0), m12(0)
+{
+    init(4);
+    putUShort(v);
+}
+
+int CValue::putShort(short v)
+{
+    int r = doSet(4, 0, 2, &v);
+    touch();
+    return r;
+}
+
+CValue::CValue(short v)
+    : mHdr(0), mValue(0), m12(0)
+{
+    init(4);
+    putShort(v);
+}
+
+int CValue::putUChar(unsigned char v)
+{
+    int r = doSet(2, 0, 1, &v);
+    touch();
+    return r;
+}
+
+CValue::CValue(unsigned char v)
+    : mHdr(0), mValue(0), m12(0)
+{
+    init(4);
+    putUChar(v);
+}
+
+int CValue::putBool(bool v)
+{
+    int r = doSet(1, 0, 1, &v);
+    touch();
+    return r;
+}
+
+CValue::CValue(bool v)
+    : mHdr(0), mValue(0), m12(0)
+{
+    init(4);
+    putBool(v);
+}
+
+CValue::CValue(int type, unsigned size, const void *data)
+    : mHdr(0), mValue(0), m12(0)
+{
+    init(4);
+    doSet(type, 0, size, data);
+    touch();
+}
+
+CValue::CValue(unsigned n, const void *data, int raw)
+    : mHdr(0), mValue(0), m12(0)
+{
+    init(n);
+    if (raw != 0) {
+        setRaw(n, data);
+        return;
+    }
+    doSet(10, 0, n, data);
+    touch();
+}
+
+CValue::CValue()
+    : mHdr(0), mValue(0), m12(0)
+{
+    init(4);
+    touch();
+}
+
+float CValue::asFloat()
+{
+    float f = 0;
+    switch (type()) {
+    case 2: case 5: case 7:
+        f = (unsigned)mValue;
+        break;
+    case 1: case 3: case 4: case 6:
+        f = mValue;
+        break;
+    case 8:
+        getBytes(4, &f);
+        break;
+    }
+    return f;
+}
+
+double CValue::asDouble()
+{
+    double d = 0;
+    switch (type()) {
+    case 1: case 3: case 4: case 6:
+        d = mValue;
+        break;
+    case 2: case 5: case 7:
+        d = (unsigned)mValue;
+        break;
+    case 8: {
+        float f = 0;
+        getBytes(4, &f);
+        d = f;
+        break;
+    }
+    }
+    return d;
 }
