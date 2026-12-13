@@ -133,29 +133,16 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - `FUN_08040220` (`DbgLvlOutput(fd, lvl, fmt, va_list)`), 114 of 224: the `fd == 0` (puts/vprintf) and `lvl > 10`
   (vsyslog) arms come out in the other order and `(DbgLvl > lvl) & (lvl != 3)` takes the other `and` operand order.
   Tried eight if-chain shapes and a `goto` to the common `return n`.
-- `FUN_080417a0` (`FlexGPS_NMEA_HandleTelegramm`), 6 of 272: the shape is `do { p = TxtPrefix(i); n = strlen(p);
-  if (memcmp(p, msg, n) == 0) { ...; handled = 1; } i++; } while (i < 2 & !handled);` with `handled = 1` after
-  each error message and `n++` before the second HandleTXT call. GCSE's PRE hoists both callee addresses to the
-  preheader in expression order, strlen's first, so memcmp's pseudo lives two insns less and wins r14 (the
-  original's goes to strlen). Tried while/for/do loops, `k = n + 1`, `size_t n`, `-fno-builtin*`, a flag sweep,
-  the declaration and include order of `strlen`/`memcmp`, dead initialisers and four `TxtPrefix` shapes.
 - `FUN_080419c0` (`FlexGPS_NMEA_TelegrammEmpfangen`), 57 of 272: the hex dump path ends in the shared
   `FlexGPS_RxSioCnt = 0;` (no `return`), which also keeps the `d_08092a80` load after the statistics stores. The
   original keeps memcpy's address in r0 per path and the setDataValid address and the zero for `x1c` and
   `sioSinceTel` in r10/r13 (PRE hoists the other one in ours). Writing the element fill in both arms of the
   HandleTelegramm test gives the original's r10 for setDataValid but moves the parameters to other registers.
-- `FUN_08043140` (`FlexGPS_GPS_TestStoergen`), 6 of 64: the 12-byte struct copy loads all three words before the
-  stores and keeps the destination in r2; ours interleaves and uses r3. Tried `memcpy`, fieldwise, other if orders.
 - `FUN_080499e0` (`FlexGPS_TelegrammQueueElement_ShowAll`), 60 of 112: loop-invariant motion hoists the
   `timespec` constants and `nanosleep` in the original, ours the `DbgLvlInfo` address and the `Show` callee. Tried
   while/for/do loops and the `timespec` inside and outside the loop.
-- `FUN_08046720` (state to public driver state), 51 of 96: the original tests `s <= 3 || s == 7` as one `or`, then
-  10, 12 and the other groups as separate branches; a `switch` gives a jump table and the `||` chains pair other
-  comparisons. Tried the orders and groupings of the first chain.
-- `FUN_0804c160`/`FUN_0804c220` (`qtime` nanoseconds divided by an argument or 10000000), 17 of 96: the two loads of
+- `FUN_0804c220` (`qtime` nanoseconds divided by 10000000; its sibling `FUN_0804c160` is in C), 17 of 96: the two loads of
   `qtime->nsec` in the re-read loop come out in the other registers.
-- `FUN_0804e260` (reopen the debug device in a loop), 47 of 128: `DbgLvl`'s address is hoisted out of the loop and
-  the retry counter gets r8 instead of r12.
 - `FUN_0804c2c0` (`TimeAccess_HiResTim`), 71 of 128: the two timer registers (`0x7bff8014`/`0x7bff8018`) come from
   two literals into r0/r2 in the original; ours loads one and reads `@r1+`, `@r1` (local-alloc moves the second
   address next to its load, so both share r1). The init path matches with `(qt->cycles_per_sec >> 30)` and the read
@@ -164,14 +151,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `while (optind < argc) while ((c = getopt(...)) != -1)`, `-t` with one `hb_error` after the if/else); global
   alloc gives `&opts` r12 and `getopt` r11 where the original has r11/r12, and regrename follows. Tried the init
   store orders, `ret` placement, a local struct pointer, the `-r` assignment inside the call.
-- `FUN_080407e0` (`FlexGPS_NMEA_HandleTXT`), 4 of 2016 (draft `src/vdev-flexgps/park/`, not built): the
-  else arm of the mode test advances `msg` in place (`add #2,r1; mov.b @r1+,r0; mov r1,r7; add #5,r1`); web
-  splits the in-place updates and cse2 folds them onto the parameter. A `"+r"` launder after `msg += 2` gives the
-  post-increment but on a copy (`mov r1,r7; mov.b @r7+,r0; add #6,r1`); a second launder after `msg++` or before
-  `msg += 5` moves the chain out of r1 (295). Tried every one and two of eleven launder places, `p`/`t`/index
-  locals, a shared `+5` after the join, and `msg + 3` before the test. The rest matches: `latchAntennaState`
-  inlined five times as a static copy, `switch ((unsigned)model)` with 4/5, 6 and default, `strcpy(x, "")` for
-  the two version-string bytes, `ver` set only from the ROM/EXT results (it then spills to `@(4,r15)`).
 - `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes), 1424 of 3296 (draft `src/vdev-flexgps/park/FlexGPS_Manager.c`, not built): same
   size, jump tables, case-body order and string order as the original. It inlines static copies of
   `FlexGPS_Timestamp`, `FlexGPS_StateName`, `FlexGPS_setUpdateMode`, `getCoreVersion` and `FlexGPS_Prepare` with
@@ -191,11 +170,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   keeps it in r14. Left: callee-saved register choices from the first call on. The original reloads `DbgLvlOut`
   at every call, and `&DbgLvlInfo`/`&DbgFd` live in r13/r14 (the Manager's tie again). Some blocks are 2-34 bytes
   off from that.
-- `FUN_08049600` (`FlexGPS_TelegrammQueueElement_getLeer`), 20 of 192: found by `goto found` out of the loop (so
-  loop.c hoists the `100`), `nr = g.telNr + 1; e->flags |= 0x10;` with `unsigned long` counters. The original
-  sends the `nr != 0` edge through a cold `bra` block whose slot holds the join's `telNr` store and keeps
-  `&g_FlexGPS` in r9 in the join; ours falls through to the join or reloads the address. Tried both arm orders,
-  `++g.telNr`, a single store after `if (nr == 0) nr = 1;`, a `struct FlexGPS *` local.
 - `FUN_0804a9e0` (`flexgps_io_devctl`), 235 of 784: block layout and the decision tree match with `switch
   ((unsigned int)msg->i.dcmd)` (empty cases `break`, FIONREAD and `0xc0040516` sharing one body), `memset(&msg->o,
   0, sizeof(msg->o))` before the `ret_val`/`nbytes` stores, `ret = nbytes = status = 0;` before `data =
