@@ -96,7 +96,7 @@ The transfer service reads one request line and needs no shell on the MMI:
 `<cksum>` is POSIX `cksum`'s CRC. A push to a regular file writes `<path>.part` in 1 MB writes, fsyncs it, reads it
 back and renames it only when length and CRC match; where rename fails (`/tmp` is `/dev/shmem`) it copies the file
 over instead. A push to a device (`/dev/null`) writes straight through. The SD card driver runs with `delwri=0`, so
-every `write()` reaches the card with its FAT and directory updates: 4 KB writes ran at 90 KB/s, 512 KB writes at
+every `write()` reaches the card with its FAT and directory updates: pushes in 5 KB writes ran at 75-90 KB/s, in 1 MB
 several times that. The client keeps
 its side open until adblink closes the stream (no `nc -N`: socat turns a half-close into a full close).
 
