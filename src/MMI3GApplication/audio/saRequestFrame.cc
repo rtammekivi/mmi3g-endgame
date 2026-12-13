@@ -15,6 +15,49 @@ struct SARequestTrace {
     int m_0;
 };
 
+extern const CHBTraceInfo t0908fad8 __asm__("d_09d7e610");
+extern const char file0908fad8[] __asm__("d_0998f4a8");
+extern const char msg0908fad8[] __asm__("d_0999145c");
+extern const char on0908fad8[] __asm__("d_09991450");
+extern const char off0908fad8[] __asm__("d_09991454");
+
+struct M0908fad8 {
+    void init() __asm__("FUN_0908e434");
+    void fini() __asm__("FUN_0908e508");
+    void send() __asm__("FUN_0908efb8");
+    short m_id;
+    short m_code;
+    const SARequestParam *m_p;
+    char m_8[868];
+};
+struct L0908fad8 {
+    SARequestTrace trace;
+    M0908fad8 m;
+};
+struct C0908fad8 {
+    const char *name() __asm__("FUN_086fcfd8");
+    short id() __asm__("FUN_086fcf76");
+    void f(const SARequestParam *p, int flag) __asm__("FUN_0908fad8");
+};
+
+void C0908fad8::f(const SARequestParam *p, int flag)
+{
+    L0908fad8 l;
+    l.trace.init(&t0908fad8);
+    if (!p)
+        hbAssertFailed(226, file0908fad8);
+    int value = p->m_0;
+    l.trace.info(msg0908fad8, name(), value, flag ? on0908fad8 : off0908fad8);
+    M0908fad8 &m = l.m;
+    m.init();
+    l.m.m_p = p;
+    l.m.m_code = flag ? 0x9000 : 0x9001;
+    m.m_id = id();
+    m.send();
+    m.fini();
+    l.trace.fini();
+}
+
 extern const CHBTraceInfo t09098b4c __asm__("d_09d7e7f0");
 extern const char file09098b4c[] __asm__("d_09993ca8");
 extern const char msg09098b4c[] __asm__("d_09995560");
@@ -92,6 +135,49 @@ void C0909b678::f(const SARequestParam *p, int flag)
     int value = p->m_0;
     l.trace.info(msg0909b678, name(), value, flag ? on0909b678 : off0909b678);
     M0909b678 &m = l.m;
+    m.init();
+    l.m.m_p = p;
+    l.m.m_code = flag ? 0x9000 : 0x9001;
+    m.m_id = id();
+    m.send();
+    m.fini();
+    l.trace.fini();
+}
+
+extern const CHBTraceInfo t090a4598 __asm__("d_09d7e9d0");
+extern const char file090a4598[] __asm__("d_09997aa4");
+extern const char msg090a4598[] __asm__("d_0999ab1c");
+extern const char on090a4598[] __asm__("d_0999ab10");
+extern const char off090a4598[] __asm__("d_0999ab14");
+
+struct M090a4598 {
+    void init() __asm__("FUN_0909e40c");
+    void fini() __asm__("FUN_0909e424");
+    void send() __asm__("FUN_090a3764");
+    short m_id;
+    short m_code;
+    const SARequestParam *m_p;
+    char m_8[252];
+};
+struct L090a4598 {
+    SARequestTrace trace;
+    M090a4598 m;
+};
+struct C090a4598 {
+    const char *name() __asm__("FUN_086fcfd8");
+    short id() __asm__("FUN_086fcf76");
+    void f(const SARequestParam *p, int flag) __asm__("FUN_090a4598");
+};
+
+void C090a4598::f(const SARequestParam *p, int flag)
+{
+    L090a4598 l;
+    l.trace.init(&t090a4598);
+    if (!p)
+        hbAssertFailed(293, file090a4598);
+    int value = p->m_0;
+    l.trace.info(msg090a4598, name(), value, flag ? on090a4598 : off090a4598);
+    M090a4598 &m = l.m;
     m.init();
     l.m.m_p = p;
     l.m.m_code = flag ? 0x9000 : 0x9001;
@@ -445,6 +531,49 @@ void C090d565c::f(const SARequestParam *p, int flag)
     l.trace.fini();
 }
 
+extern const CHBTraceInfo t090e75dc __asm__("d_09d7f470");
+extern const char file090e75dc[] __asm__("d_099b22c8");
+extern const char msg090e75dc[] __asm__("d_099b8708");
+extern const char on090e75dc[] __asm__("d_099b86fc");
+extern const char off090e75dc[] __asm__("d_099b8700");
+
+struct M090e75dc {
+    void init() __asm__("FUN_090e3e6c");
+    void fini() __asm__("FUN_090e4104");
+    void send() __asm__("FUN_090e55cc");
+    short m_id;
+    short m_code;
+    const SARequestParam *m_p;
+    char m_8[2520];
+};
+struct L090e75dc {
+    SARequestTrace trace;
+    M090e75dc m;
+};
+struct C090e75dc {
+    const char *name() __asm__("FUN_086fcfd8");
+    short id() __asm__("FUN_086fcf76");
+    void f(const SARequestParam *p, int flag) __asm__("FUN_090e75dc");
+};
+
+void C090e75dc::f(const SARequestParam *p, int flag)
+{
+    L090e75dc l;
+    l.trace.init(&t090e75dc);
+    if (!p)
+        hbAssertFailed(413, file090e75dc);
+    int value = p->m_0;
+    l.trace.info(msg090e75dc, name(), value, flag ? on090e75dc : off090e75dc);
+    M090e75dc &m = l.m;
+    m.init();
+    l.m.m_p = p;
+    l.m.m_code = flag ? 0x9000 : 0x9001;
+    m.m_id = id();
+    m.send();
+    m.fini();
+    l.trace.fini();
+}
+
 extern const CHBTraceInfo t090e9ff8 __asm__("d_09d7f5b0");
 extern const char file090e9ff8[] __asm__("d_099b9518");
 extern const char msg090e9ff8[] __asm__("d_099b9a14");
@@ -479,6 +608,49 @@ void C090e9ff8::f(const SARequestParam *p, int flag)
     int value = p->m_0;
     l.trace.info(msg090e9ff8, name(), value, flag ? on090e9ff8 : off090e9ff8);
     M090e9ff8 &m = l.m;
+    m.init();
+    l.m.m_p = p;
+    l.m.m_code = flag ? 0x9000 : 0x9001;
+    m.m_id = id();
+    m.send();
+    m.fini();
+    l.trace.fini();
+}
+
+extern const CHBTraceInfo t090ed71c __asm__("d_09d7f650");
+extern const char file090ed71c[] __asm__("d_099b9dd0");
+extern const char msg090ed71c[] __asm__("d_099bb05c");
+extern const char on090ed71c[] __asm__("d_099bb050");
+extern const char off090ed71c[] __asm__("d_099bb054");
+
+struct M090ed71c {
+    void init() __asm__("FUN_090ebe28");
+    void fini() __asm__("FUN_090ebe84");
+    void send() __asm__("FUN_090ecb8c");
+    short m_id;
+    short m_code;
+    const SARequestParam *m_p;
+    char m_8[248];
+};
+struct L090ed71c {
+    SARequestTrace trace;
+    M090ed71c m;
+};
+struct C090ed71c {
+    const char *name() __asm__("FUN_086fcfd8");
+    short id() __asm__("FUN_086fcf76");
+    void f(const SARequestParam *p, int flag) __asm__("FUN_090ed71c");
+};
+
+void C090ed71c::f(const SARequestParam *p, int flag)
+{
+    L090ed71c l;
+    l.trace.init(&t090ed71c);
+    if (!p)
+        hbAssertFailed(191, file090ed71c);
+    int value = p->m_0;
+    l.trace.info(msg090ed71c, name(), value, flag ? on090ed71c : off090ed71c);
+    M090ed71c &m = l.m;
     m.init();
     l.m.m_p = p;
     l.m.m_code = flag ? 0x9000 : 0x9001;
@@ -565,6 +737,49 @@ void C090f75e4::f(const SARequestParam *p, int flag)
     int value = p->m_0;
     l.trace.info(msg090f75e4, name(), value, flag ? on090f75e4 : off090f75e4);
     M090f75e4 &m = l.m;
+    m.init();
+    l.m.m_p = p;
+    l.m.m_code = flag ? 0x9000 : 0x9001;
+    m.m_id = id();
+    m.send();
+    m.fini();
+    l.trace.fini();
+}
+
+extern const CHBTraceInfo t090fd4b4 __asm__("d_09d7f970");
+extern const char file090fd4b4[] __asm__("d_099bfa28");
+extern const char msg090fd4b4[] __asm__("d_099c1bd0");
+extern const char on090fd4b4[] __asm__("d_099c1bc4");
+extern const char off090fd4b4[] __asm__("d_099c1bc8");
+
+struct M090fd4b4 {
+    void init() __asm__("FUN_090f813c");
+    void fini() __asm__("FUN_090f8170");
+    void send() __asm__("FUN_090fc32c");
+    short m_id;
+    short m_code;
+    const SARequestParam *m_p;
+    char m_8[272];
+};
+struct L090fd4b4 {
+    SARequestTrace trace;
+    M090fd4b4 m;
+};
+struct C090fd4b4 {
+    const char *name() __asm__("FUN_086fcfd8");
+    short id() __asm__("FUN_086fcf76");
+    void f(const SARequestParam *p, int flag) __asm__("FUN_090fd4b4");
+};
+
+void C090fd4b4::f(const SARequestParam *p, int flag)
+{
+    L090fd4b4 l;
+    l.trace.init(&t090fd4b4);
+    if (!p)
+        hbAssertFailed(253, file090fd4b4);
+    int value = p->m_0;
+    l.trace.info(msg090fd4b4, name(), value, flag ? on090fd4b4 : off090fd4b4);
+    M090fd4b4 &m = l.m;
     m.init();
     l.m.m_p = p;
     l.m.m_code = flag ? 0x9000 : 0x9001;

@@ -742,7 +742,7 @@ Parked:
   and `m.m_p` is stored through it; without it combine folds the first use into `@(8,r14)` as the firmware has it
   (cse cannot: it never folds `(r14 + 4) + 4`, two equal power-of-two constants). `090ac75c` (`audio/respNoGcse.cc`) is
   `genresp2.py` output with the same flag.
-- The 77- and 79-instruction variants with a message constructor and destructor (0x9098b4c, 0x90b1120 and 19 more,
+- The 77- and 79-instruction variants with a message constructor and destructor (0x9098b4c, 0x90b1120, the five with a 0x370 frame and 19 more,
   `audio/saRequestFrame.cc`, same generator): the trace and the message are one frame struct `struct { Trace trace;
   M m; } l;` with explicit `init`/`fini` calls, `M &m = l.m;` used for the calls and `m.m_id`, and `l.m.m_p = p;
   l.m.m_code = ...` written through `l`. The member stores then expand as `fp + 8`/`fp + 6` while `&l.m` stays one

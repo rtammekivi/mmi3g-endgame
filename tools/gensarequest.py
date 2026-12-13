@@ -42,9 +42,15 @@ def parse(a):
     if len(ins) not in (71, 77, 79):
         return None
     pool = [int(re.sub(r"^(0x|FUN_|s_|d_)", "", x), 16) for x in re.findall(r"^\t\.u?a?long\s+(\S+)", t, re.M)]
-    if not pool or pool[0] >> 16 != 9:
+    if not pool:
         return None
-    code, pool = pool[0] & 0xffff, pool[1:]
+    wide = pool[0] >> 28 == 9
+    if wide:
+        code, pool = pool[0] >> 16, [pool[2], pool[1]] + pool[3:]
+    elif pool[0] >> 16 == 9:
+        code, pool = pool[0] & 0xffff, pool[1:]
+    else:
+        return None
     n = len(pool)
     if n not in (12, 14) or any(pool[i] != v for i, v in FIXED.items()) or pool[-1] != 0x807970c:
         return None
@@ -54,6 +60,8 @@ def parse(a):
         m = re.match(r"add #-(\d+),r15$", l)
         if m:
             frame += int(m.group(1))
+        if l == "sub r1,r15":
+            frame += int(re.search(r"mov\.w 0x[0-9a-f]+,r1 ! ([0-9a-f]+)", t).group(1), 16)
         if l == "mov r15,r14":
             break
     if line is None or frame < 12:
