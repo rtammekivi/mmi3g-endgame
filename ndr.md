@@ -106,7 +106,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   whose `inode` is the node id and marks the entry used, the node info at +112, the node at +124). `CIDNode`
   (40 bytes) links through +20 into the `CIDNodeList` singleton (0x80a3f98) and holds its object (+24) and the
   root container (+28). `CDirNode` (28 bytes) is a directory: entry count (+20, its `nbytes`) and a `CDirEntry`
-  list (+24; previous, next, node).
+  list (+24). A `CDirEntry` owns a child node (+4), the next entry (+8) and a `dirent` buffer (+12).
+  `CHfsObject` (singleton 0x80a3fc0, a `CIOSObject` with id 16) is the HFS side's listener.
 - `CValueQueue` (`CValueQueue.cc`, a `CIOSObject`, 0x1a0 bytes) is the per-device value ring: the values in a
   `TList<CIOSObject *>` (+108, `CInLVM.cc`'s copy), the handle count and size (+136), ten read handles and the write
   index (+144), ten read positions (+188), a `CMutex` (+228) and two 84-byte blocks. Its `new CValue` tests the

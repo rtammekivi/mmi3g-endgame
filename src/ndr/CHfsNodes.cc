@@ -1,7 +1,8 @@
-/* asmtree-syms: _ZTV11CIDNodeList=0x08096fc8 _ZN11CIDNodeListD1Ev=0x080859e0 _ZN11CIDNodeListD0Ev=0x080859fc _ZN7CIDNodeC1EiPS_RK8NodeInfoi=0x080864ec _ZTV7CIDNode=0x08097190 _ZN7CIDNodeD1Ev=0x08086530 _ZN7CIDNodeD0Ev=0x08086550 _ZTV5CNode=0x0809743c _ZN5CNodeC2EiRK8NodeInfo=0x08086c90 _ZN5CNodeD2Ev=0x08086cb4 _ZN5CNodeD1Ev=0x08086ccc _ZN5CNodeD0Ev=0x08086ce4 _ZTV8CDirNode=0x08097104 _ZN8CDirNodeC1Ei=0x08085f90 _ZN8CDirNodeD1Ev=0x08085fc0 _ZN8CDirNodeD0Ev=0x0808600c _ZTV11CAttribPool=0x08097034 _ZN11CAttribPoolC1Ei=0x08085bf4 _ZN11CAttribPoolD1Ev=0x08085c54 _ZN11CAttribPoolD0Ev=0x08085c98 */
+/* asmtree-syms: _ZTV11CIDNodeList=0x08096fc8 _ZN11CIDNodeListD1Ev=0x080859e0 _ZN11CIDNodeListD0Ev=0x080859fc _ZN7CIDNodeC1EiPS_RK8NodeInfoi=0x080864ec _ZTV7CIDNode=0x08097190 _ZN7CIDNodeD1Ev=0x08086530 _ZN7CIDNodeD0Ev=0x08086550 _ZTV5CNode=0x0809743c _ZN5CNodeC2EiRK8NodeInfo=0x08086c90 _ZN5CNodeD2Ev=0x08086cb4 _ZN5CNodeD1Ev=0x08086ccc _ZN5CNodeD0Ev=0x08086ce4 _ZTV8CDirNode=0x08097104 _ZN8CDirNodeC1Ei=0x08085f90 _ZN8CDirNodeD1Ev=0x08085fc0 _ZN8CDirNodeD0Ev=0x0808600c _ZTV9CDirEntry=0x080975a8 _ZN9CDirEntryD1Ev=0x08087148 _ZN9CDirEntryD0Ev=0x080871ac _ZTV10CHfsObject=0x080974c0 _ZN10CHfsObjectC1Ev=0x08086edc _ZN10CHfsObjectD1Ev=0x08086f18 _ZN10CHfsObjectD0Ev=0x08086f38 _ZN10CIOSObjectC2EiPKcS1_S1_=0x0804537c _ZN10CIOSObjectD2Ev=0x080450d0 _ZTV11CAttribPool=0x08097034 _ZN11CAttribPoolC1Ei=0x08085bf4 _ZN11CAttribPoolD1Ev=0x08085c54 _ZN11CAttribPoolD0Ev=0x08085c98 */
 #include <stdlib.h>
 #include <string.h>
 #include <sys/iofunc.h>
+#include <sys/trace.h>
 #include "CIOSObject.h"
 #include "CContainer.h"
 
@@ -37,9 +38,9 @@ public:
     CNode *node() __asm__("FUN_08087256");
     void *dirent() __asm__("FUN_0808721c");
 
-    CDirEntry *mPrev;
+    CNode *mPrev;
     CDirEntry *mNext;
-    CNode *mNode;
+    char *mNode;
 };
 
 class CDirNode : public CNode {
@@ -320,7 +321,7 @@ HfsAttr *CDirNode::add(const char *name, int noFlags)
 
 CDirEntry *CDirEntry::prev()
 {
-    return mPrev;
+    return (CDirEntry *)mPrev;
 }
 
 CDirEntry *CDirEntry::next()
@@ -330,12 +331,107 @@ CDirEntry *CDirEntry::next()
 
 CNode *CDirEntry::node()
 {
-    return mNode;
+    return (CNode *)mNode;
 }
 
 void *CDirEntry::dirent()
 {
     if (mNode == 0)
         return 0;
-    return (char *)mNode + 20;
+    return mNode + 20;
+}
+
+CDirEntry::~CDirEntry()
+{
+    if (mPrev != 0) {
+        delete mPrev;
+        mPrev = 0;
+    }
+    if (mNode != 0) {
+        delete[] mNode;
+        mNode = 0;
+    }
+    if (mNext != 0) {
+        delete mNext;
+        mNext = 0;
+    }
+}
+
+void hfsIndent(int level, char *buf, unsigned size) __asm__("FUN_08086e04");
+void hfsTrace(const char *s) __asm__("FUN_08086e4c");
+
+void hfsIndent(int level, char *buf, unsigned size)
+{
+    if ((size != 0 && buf != 0) != 0) {
+        unsigned n = level * 2;
+        if (n >= size)
+            n = size - 1;
+        memset(buf, ' ', n);
+        buf[n] = 0;
+    }
+}
+
+void hfsTrace(const char *s)
+{
+    char b[64];
+    int n = strlen(s);
+    if (n > 63)
+        n = 63;
+    memcpy(b, s, n);
+    if (n > 7) {
+        b[n] = 0;
+    } else {
+        memcpy(b + n, "........", 9);
+        n += 9;
+        b[n] = 0;
+    }
+    TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 0x898, b);
+}
+
+class CHfsObject : public CIOSObject {
+public:
+    CHfsObject();
+    virtual ~CHfsObject();
+    virtual void notify(CIOSObject *src, int arg) __asm__("FUN_08087008");
+    static CHfsObject *instance() __asm__("FUN_08086f80");
+    int listen(CIOSObject *o, int arg) __asm__("FUN_08086fd0");
+    void unlisten(CIOSObject *o, int arg) __asm__("FUN_08086fea");
+};
+
+extern char hfsObjectGuard __asm__("d_080a3fb8");
+extern CHfsObject hfsObject __asm__("d_080a3fc0");
+static void hfsObjectDestroy() __asm__("FUN_08086f64");
+
+CHfsObject::CHfsObject()
+    : CIOSObject(16, "HFS interface", "HFS interface", "no Units")
+{
+}
+
+CHfsObject::~CHfsObject()
+{
+}
+
+static void hfsObjectDestroy()
+{
+    hfsObject.~CHfsObject();
+}
+
+CHfsObject *CHfsObject::instance()
+{
+    if (!hfsObjectGuard) {
+        new (&hfsObject) CHfsObject;
+        hfsObjectGuard = 1;
+        atexit(hfsObjectDestroy);
+    }
+    return &hfsObject;
+}
+
+int CHfsObject::listen(CIOSObject *o, int arg)
+{
+    return o->addListener(this, arg);
+}
+
+void CHfsObject::unlisten(CIOSObject *o, int arg)
+{
+    o->removeListener(this, arg);
 }
