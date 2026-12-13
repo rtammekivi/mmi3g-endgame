@@ -14,8 +14,12 @@ public:
     void clearMembers() __asm__("FUN_08045fce");
     int processOutsideTemp(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
         __asm__("FUN_0805c8ac");
+    int processSpeedoPulse(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805c72c");
 
-    char m8c[0x8c];
+    char m8c[0x1c];
+    int mPulseIds[4];
+    char mb8[0x60];
     unsigned mTime;
     unsigned short mTime10;
     char m11e[0x16];
@@ -83,5 +87,30 @@ int CProcessCh5::processOutsideTemp(unsigned char id, const unsigned char *msg, 
         debugStd("[%010lu]!%s %04X %02X\n", getTimeMs(), "Tempr", ts, t);
     m138.assign(-80);
     member(0x204a6)->update(m138, -1);
+    return 0;
+}
+
+int CProcessCh5::processSpeedoPulse(unsigned char id, const unsigned char *msg, unsigned short len,
+                                    unsigned char flags)
+{
+    if (len != 2) {
+        debugErr("CProcessCh5::processSpeedoPulse length error %i/%i\n", len, 2);
+        return -1;
+    }
+    m138.assign(mTime10);
+    member(0x200d9)->update(m138, -1);
+    unsigned short pulses = 0;
+    memcpy(&pulses, msg, 2);
+    unsigned short ts = 0;
+    memcpy(&ts, msg + 2, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %02X\n", getTimeMs(), "SpeedoPulse", ts, pulses);
+    else
+        debugStd("[%010lu]!%s %04X %02X\n", getTimeMs(), "SpeedoPulse", ts, pulses);
+    m138.assign(pulses);
+    member(mPulseIds[0])->update(m138, -1);
+    member(mPulseIds[1])->update(m138, -1);
+    member(mPulseIds[2])->update(m138, -1);
+    member(mPulseIds[3])->update(m138, -1);
     return 0;
 }
