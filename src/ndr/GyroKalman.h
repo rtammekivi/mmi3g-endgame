@@ -2,6 +2,7 @@
 #define NDR_GYROKALMAN_H
 
 #include "GyroBiasKalman.h"
+#include "GpsCheck.h"
 
 class CWScaleCalib {
 public:
@@ -102,6 +103,7 @@ public:
     int Accuracy() __asm__("FUN_08075c98");
     void Step() __asm__("FUN_080778dc");
     void Process() __asm__("FUN_08078018");
+    void GpsUpdate(CGpsCheck *g) __asm__("FUN_080787e8");
     void CheckHeading(const char *where) __asm__("FUN_08074d10");
     void CheckCalib() __asm__("FUN_08074f4c");
     int UseGps()

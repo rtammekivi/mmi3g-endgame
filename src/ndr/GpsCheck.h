@@ -18,6 +18,8 @@ public:
     int Has2D() __asm__("FUN_08079d74");
     int Accuracy() __asm__("FUN_08079d94");
     int HeightOk() __asm__("FUN_080742a8");
+    void Set1(GpsData *g) __asm__("FUN_08079740");
+    void Set2(GpsData *g) __asm__("FUN_08079a30");
     long FixTime()
     {
         return mGps.m_x40;
