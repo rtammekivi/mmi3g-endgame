@@ -1378,6 +1378,7 @@ split src/MMI3GApplication/audio/valueSmall.cc
 split src/MMI3GApplication/audio/valueAssign.cc
 split src/MMI3GApplication/audio/valueEqual.cc
 split src/MMI3GApplication/audio/valueStream.cc
+split src/MMI3GApplication/audio/sphProxyRequest.cc
 split src/MMI3GApplication/audio/valueCopiesNosib.cc
 split src/MMI3GApplication/audio/mixerListenerPost.cc
 split src/MMI3GApplication/audio/respNoGcse.cc
