@@ -56,7 +56,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   returns `int` (with `void` the callers' call address lands in another register).
 - `CProcessGPS` (`CProcessGPS.cc`) and `CProcessGPSbyNavLibs` (`CProcessGPSbyNavLibs.cc`, a `CSeAct` with the same
   buffers as `CInGps`) decode the telegrams into `CGpsData`; `CGpsState` (`CGpsState.h`, ctor 0x807d570) holds the
-  NMEA/UBX parser state. `CProcessGPS::reconstruct` (0x805a16c, 2.6 KB) is not written. `CInCh5` and `CDummyCh5`
+  NMEA/UBX parser state. `CInCh5` and `CDummyCh5`
   are the gyro inputs, `CProcessCh5_hfs` and `CProcessCh5` their processors: `reconstruct` walks the Ch5 buffer
   (tag, subtag, little-endian length, data) and `interpretBuffer` hands each tag to a `process*` setter
   `(tag, msg, len, subtag)` that fills a time-stamped record, logs it through `CGpsLog::write(3, ...)` and notifies
@@ -131,6 +131,16 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   id, `f5a`, `fca`, `faa`, `f8a`, `f134`: the original walks `f8a` and `fca` with pointers and indexes `faa`, ours
   walks `faa`. All 720 store orders, a `short[3][16]` for the three arrays, other index types and loop forms
   tried.
+- `CProcessGPS::reconstruct` (0x805a16c, `NormGpsData` to the 0x200ae-0x200e7 values; draft
+  `src/ndr/park/CProcessGPS_reconstruct.cc`, not built): 1060 of 1316. Block layout, strings, the 0x164 frame and its
+  slots match: start time (0xdc), the cse'd `this + 0x8bc` base and date field pointers (0xe0-0xf8, reused by the
+  once-a-second print), seven zero-initialised lat/lon/alt locals (0xfc-0x114), the `/ 1000000` products
+  (0x118-0x154) and the QoS field pointers (0x158-0x160). The fix counter's two stores share one block through
+  `int *cnt` and a `goto` join. Left: regrename and sched2 choices from the head on (the original keeps the
+  `setBytes` address and the counter's `2` both in r11, ours r7/r11), and the QoS struct, which the original puts at
+  frame +12 where ours reuses +0 (the freed date and satellite slots combine). A function-scope date struct or a
+  union with the satellite buffer gives +12, but then cse shares `&q` across the QoS block and two more pseudos spill
+  (frame 0x16c). The counter as `&&` tests (folds to `movt`/`and`), other field types and cse flags were tried.
 - `CProcessGPSbyNavLibs::notify` (0x80582e0, NMEA/UBX telegram decode): 46 of 320 with the cases in the order 1, 0,
   2, default and `int` parsers; the original keeps the `b + 4` and debug-print addresses in `r1`/`r0` where ours
   takes `r11`/`r2` (regrename), so its `bf.s` delay slot steals `mov r9,r1` from the default case, and the UBX call

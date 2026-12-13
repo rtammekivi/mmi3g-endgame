@@ -162,6 +162,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   behind `if (trace == 0) f(args); else f(args);` with identical arms splits the block until crossjumping
   merges the arms after register allocation, so a pointer used on both sides of it becomes global; no branch is
   left in the output (ndr `CProcessCh5::process3DAcceleration`, 155 to 0).
+- **One store block reached from two arms, with `mov #0,rN` where ours stores the tested register**: cse replaces
+  the constant with the register it knows is zero, so the two stores no longer crossjump. A shared assignment
+  through a pointer local keeps the address and the value apart: `int *cnt = &g; if (*cnt > 2) { if (fix) goto
+  done; k = 0; } else { if (!fix) goto done; k = *cnt + 1; fix = 0; } *cnt = k; done:` (ndr `CProcessGPS::reconstruct`).
+- **A block-scoped struct at a frame offset above a freed one**: block-scoped addressable locals get temp slots
+  that are freed at the block end, and under `-fno-strict-aliasing` adjacent freed slots are combined, so a later
+  block's struct lands at the lowest free offset. One at a higher offset sat beside a slot that was still live (a
+  function-scope local) or shared a variable with the earlier block.
 
 ## 4. Read C idioms directly from SH-4 patterns
 

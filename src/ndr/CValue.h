@@ -66,6 +66,9 @@ public:
     CValue &assign(unsigned short v) __asm__("FUN_08046f6c");
     CValue &assign(unsigned char v) __asm__("FUN_08046ec4");
     CValue &assign(long v) __asm__("FUN_08046efc");
+    CValue &assignChar(signed char v) __asm__("FUN_08046e8c");
+    CValue &assignInt(int v) __asm__("FUN_08046fa4");
+    CValue &assignUInt(unsigned v) __asm__("FUN_08046fdc");
     void setUShort(unsigned short v) __asm__("FUN_08046f6c");
     unsigned char ucharValue() const __asm__("FUN_08047062");
     int intValue() const __asm__("FUN_080470ba");
