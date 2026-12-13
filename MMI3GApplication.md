@@ -561,11 +561,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 - `CGBluetoothDevCtrl` request methods (`bt/CGBluetoothDevCtrl.cc`): `CGBluetoothDevListener *l = m_164; int ok = 0;
   if (l == 0) hbAssertFailed(...); else ok = isActive(); if (ok) l->listenN(a); else { trace.error(...);
   proxy()->notifyState(code); }`. Bodies whose `ok` is not a register need the `goto fail` / `done:` form.
-- Parked: 0x8f876bc (`fwd39`: the firmware reads the mode at `this + 20` + 108 unfolded through `px = proxy()` in
-  r9 with `this` in r8, per branch; a `"+r"` pin on `px` gives the unfolded load, but `-Os` code hoisting then
-  shares `px + 108` across the `a` test and `px` takes `this`'s register (69 diffs with `self` pinned first; a
-  `register ... __asm__("r9")` `px` moves `this` to r9, 58); the DevCtrl constructor 0x8f855c4 and destructors 0x8f85688, 0x8f85740, 0x8f857f8 need
-  a base-class restructure.
+- `requestEnableBluetooth` (0x8f876bc): the mode is the proxy's field, `proxy()->mode()` with `const int &mode()`
+  on `CGBluetoothDevProxy` (offset 108) and one `proxy()` per use; `m_80` on `this` folds to `this + 84` + 44.
+- Parked: the DevCtrl constructor 0x8f855c4 and destructors 0x8f85688, 0x8f85740, 0x8f857f8 need a base-class
+  restructure.
 - Round bt18 (`CSmsFSM*18.cc`, `CBths*18/19/20.cc`, `CBTCallback18.cc`, `CGBtDev18/19.cc`): shapes that matched: `const int &` getter for
   `@(r0,r1)` loads, `int w = v;` to pin a callee-saved copy, separate `char`/`int` zero locals, `memset` declared through
   `__asm__("FUN_..")` so it is not inlined, raw vptr slot calls. Parked: 0x883080c (class ctor).

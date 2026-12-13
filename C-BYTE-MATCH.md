@@ -129,6 +129,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   is a field of a sub-object set or read through an inline function or a `const T &` (`m->m_data.setK(m_vK)` with
   `setK(const T &v) { m_fK = v; }`): the sub-object address stays a pseudo of its own (MMI3GApplication stub
   notification handlers, 18 more matched).
+  The same on a sub-object at `this + 20`: `mov r8,r9; add #20,r9` once ahead of a branch and `mov r9,r1; add
+  #108,r1; mov.l @r1,r0` in each arm is `proxy()->mode()` written per use, with `proxy()` an inline returning
+  `this + 20` and `const int &mode()` on the sub-object: `-Os` hoists only the `this + 20` the arms share, and
+  `+128` does not fit one `add`. A pinned `px` local gets `px + 108` hoisted too
+  (`CGBluetoothDevCtrl::requestEnableBluetooth`, 58 to 0).
 - **An out-of-line `operator=` through `r0` or another register**: `jsr @r0` with the address loaded early is a
   callee that returns a value (`T &operator=`), `jsr @r3`/`@r1` a `void` one. Two fields whose copies share one
   callee need one type: two types with the same `__asm__` label lose the CSE of the function address.
@@ -243,8 +248,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   list copy 0x8f803f8, 4 to 0).
 - **A register `add` in a call's delay slot where ours puts the store before it** (the instructions otherwise the
   same, a `mov.w`/`mov.l` pool load between the store and the `jsr`): the delay-slot pass scans backwards and
-  skips a store to unchanging memory once it has passed a pool load (both count as `unch_memory`), so the stored
-  object is `const`: `const CSinkText p = { 0, 0, 0, "" };`. Scheduling flags and statement order do not move it;
+  skips a store to unchanging memory once it has passed a pool load (both seem to count as unchanging memory), so
+  the stored object is `const`: `const CSinkText p = { 0, 0, 0, "" };`. Scheduling flags and statement order do not move it;
   compare the order with the slot instruction put back where ours has it (MMI3GApplication TestSink payload
   sinks, seven functions, 5 to 0).
 - **Masked pool words in `ndrcheck --dis`**: lines with a relocation are starred even when they match, so a small
