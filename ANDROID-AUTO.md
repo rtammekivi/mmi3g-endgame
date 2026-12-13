@@ -160,6 +160,9 @@ Results 2026-12-13 with card 1115 flashed:
   the Android Auto screen open plays at real time and shows on the screen. The video player, the DSP decoder, the DM642
   output and the context-6 routing work.
 - Audio: `h720a.mp4` (video + AAC) goes to the audio player and plays on `mixer:DSPOUT_TDM1_51_SAD` (speakers).
+- 800x480 (`bl30.mp4`, MP4 with timestamps): io-media passes it (`vid H264 800x480`), but the DSP decoder takes all
+  600 frames, reports `vid decoder end` 30 ms after end of input and shows nothing. The 720 limit is in the DSP
+  firmware (`NvDspCodecs.elf`), not only in `nv_codec_open`; 800x480 is Android Auto's smallest mode.
 - Raw `.264` (file or the live feed) has no timestamps (`send ... valid=0 ts=0`): the DSP takes it all at once, reports
   the end and the track stops after about 0.4 s. MP4 sends timestamps (`valid=1`) and plays at real time.
 - The live feed needs `aad -z 2000000000`: io-media's later opens lack `O_LARGEFILE` and the default 2^40 size fails
