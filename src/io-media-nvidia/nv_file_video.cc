@@ -856,7 +856,7 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     n = read_tune("/fs/tmpfs/aa_vnots", 0, 1);
     cfg_nots = n > 0;
     n = read_tune("/fs/tmpfs/aa_vbuf", 0, 1000000);
-    cfg_buf = n >= 0 ? n : 40000;
+    cfg_buf = n >= 0 ? n : 0;
     n = read_tune("/fs/tmpfs/aa_vqueue", 0, 5000);
     cfg_queue = n >= 0 ? n : 0;
     n = read_tune("/fs/tmpfs/aa_vpull", 0, 1);
