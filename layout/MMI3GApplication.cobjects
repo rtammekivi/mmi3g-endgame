@@ -1365,6 +1365,7 @@ split src/MMI3GApplication/audio/recordSet.cc
 split src/MMI3GApplication/audio/stubCtorZeroed.cc
 split src/MMI3GApplication/hb/proxyCtorArgMembers.cc
 split src/MMI3GApplication/audio/createSendPair.cc
+split src/MMI3GApplication/hb/messagePostInst.cc
 split src/MMI3GApplication/audio/mixerListenerPost.cc
 split src/MMI3GApplication/audio/respNoGcse.cc
 split src/MMI3GApplication/audio/saRequestFlag.cc

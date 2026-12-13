@@ -763,11 +763,9 @@ Parked:
   `genlistdtor2.py`, `genassignlw.py`, `gencopyctor.py`, `gendefctor.py`, `genlocalstatic.py`, `genassignplain.py`, `genlockedser.py`,
   `genproxyctor.py`): each keeps only functions clscheck matches. A CHBProxy ctor needs a derived class with an out-of-line virtual over the
   base ctor, with `_ZTV` mapped to vptr-8 in `asmtree-syms`.
-- Parked: 0x838deb4 message-post family (about 80): a member function, `m = create(); Sub &s = m->m_sub; s.m_12 = d;
-  s.m_8 = b; s.m_4 = c; m->m_4 = e; m->m_sub.m_0 = this; m->post();` gives the firmware's instructions with `this` in r11
-  and `d` in r8, where the firmware has the parameters in order (r8-r11). Ruled out: all 120 orders of the five stores
-  with and without the `Sub &` local, a free function, and an inline `set(b, c, d)` in every parameter and store
-  order, by value and by `const int &`.
+- `tools/genmsgpost.py` (`hb/messagePostInst.cc`, 116): the 0x838deb4 message-post family, `m = create();
+  m->m_data.m_0 = this; Data &s = m->m_data; s.m_8 = b; s.m_4 = c; s.m_12 = d; m->m_4 = e; m->post();` with `const int e`.
+  The source stores `this` first; sched2 moves the three stores through `s` ahead of it.
 - Parked: 0x9077e78 `r6` equality family (about 20), 0x8344798 array equality (10; original folds the
   call with `subc/not/and` and tests `a!=0, b!=0` with `tst`), about 20 local-static leftovers (string pointer register swap), 10 locked-serialize
   variants with a 3-arg op, 4 proxy ctors.

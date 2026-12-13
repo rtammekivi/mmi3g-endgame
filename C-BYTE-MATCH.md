@@ -3968,6 +3968,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   are one `long long` parameter (`FUN_09027a18`). The same holds when two adjacent `int` arguments land in
   consecutive callee-saved registers ahead of `this` and earlier parameters (r6/r7 to r9/r10 while `this` gets r13):
   a DImode pseudo has twice the allocation priority (MMI3GApplication `0x90658e8`).
+- **Callee-saved registers in the wrong order with identical instructions**: the allocator (`-dl`, `.lreg`: "used N
+  times across M insns") ranks pseudos by `floor_log2(refs) / length` before sched2 runs, ties in pseudo order. When
+  the firmware has the parameters in r8..r11 in order but its stores in another order, write the stores in parameter
+  order (`this` first): sched2 moves the stores that share a base register with a later load ahead of the others
+  afterwards. A stack parameter stored last loads ahead of an unrelated store when it is `const int`
+  (MMI3GApplication `0x838deb4`, 116 functions).
 - **One load stored to two places** (`mov.l @r12,r1; mov.l r1,@(0,r2); mov.l r1,@(4,r14)`) is a chained assignment
   `info.sink = m_state = sink;`; two statements reload the reference after the first store.
 - **A byte loaded into the result and zero-extended only at the return** (`mov.b @r2,r10` in the arm, `extu.b
