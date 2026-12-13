@@ -137,6 +137,14 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `process3DAcceleration` (0x805b990, `double` math) is not written.
 - `CProcessCh5::processSTR_ANGLE` (0x805c988): 143 of 150, the original keeps a second copy of `msg` in `r11` for the
   `debugInfo` arm (and saves `r12`); pointer locals and a struct view all copy-propagate away.
+- `CProcessCh5::processRIZ` (0x805cabc, the four wheel counters with jitter checks): 352 of 382; the branch shapes
+  match, the original keeps `this` in `r11` and the counter in the zero register of the `v` local (`r9`); counter
+  placement, the `msg` copy and loop forms tried. `processBrakeLightESP` (0x805d6a8): 95 of 154, the original walks
+  `msg` with a post-increment copy and saves `r13`; `processWiper` (0x805db54): 164 of 180, the original spills the
+  three flags to the frame, the second twice, and prints the copies (helper calls per use and locals tried).
+- `CProcessCh5::processSpeedoPulse` and the setters around it use `CValue::assign` (returns `CValue &`; as `void
+  setUShort` the address lands in another register). Single-bit flags come from an inline helper (`bitSet`), whose
+  `(v & mask) != 0` is not folded to a shift.
 - `CGpsLog::write` (0x80632d8): 197 of 288, the structure, pool and jump table match with the stream as a
   `CLogBuffer : CLogStream` local (`char mData[0x200]` after the base, `CLogStream`'s ctor then as `C2`) and the
   kinds 4, 6 and 7 as an inline `return 0` encoder; regrename puts the `streamReset` address in `r1` (original

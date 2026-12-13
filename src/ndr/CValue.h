@@ -63,6 +63,8 @@ public:
     void setInt(int v) __asm__("FUN_08046f34");
     CValue &assign(int v) __asm__("FUN_08046f34");
     CValue &assign(unsigned short v) __asm__("FUN_08046f6c");
+    CValue &assign(unsigned char v) __asm__("FUN_08046ec4");
+    CValue &assign(long v) __asm__("FUN_08046efc");
     void setUShort(unsigned short v) __asm__("FUN_08046f6c");
     unsigned char ucharValue() const __asm__("FUN_08047062");
     int intValue() const __asm__("FUN_080470ba");

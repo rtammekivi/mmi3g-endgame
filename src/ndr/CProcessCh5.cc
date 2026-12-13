@@ -16,6 +16,16 @@ public:
         __asm__("FUN_0805c8ac");
     int processSpeedoPulse(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
         __asm__("FUN_0805c72c");
+    int processGearPosition(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805d290");
+    int processRevGear(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805d3dc");
+    int processCurvetronic(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805da7c");
+    int processTractionBrake(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805d50c");
+    int processRainSens(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805dcc4");
 
     char m8c[0x1c];
     int mPulseIds[4];
@@ -29,7 +39,13 @@ public:
 };
 
 extern CClassInfo processCh5Class __asm__("d_0809b500");
+static inline long bitSet(unsigned char v, int mask)
+{
+    return (v & mask) != 0;
+}
+
 extern int ch5StdTrace __asm__("d_0809977c");
+CContainer *rootObject() __asm__("FUN_08048abc");
 
 const char *CProcessCh5::className()
 {
@@ -112,5 +128,121 @@ int CProcessCh5::processSpeedoPulse(unsigned char id, const unsigned char *msg, 
     member(mPulseIds[1])->update(m138, -1);
     member(mPulseIds[2])->update(m138, -1);
     member(mPulseIds[3])->update(m138, -1);
+    return 0;
+}
+
+struct Ch5Gear {
+    char data[9];
+    unsigned char gear;
+};
+
+int CProcessCh5::processGearPosition(unsigned char id, const unsigned char *msg, unsigned short len,
+                                     unsigned char flags)
+{
+    if (len != 10) {
+        debugErr("CProcessCh5::processGearPosition length error-is: %i, should:%i, sizeof:%i\n", len, 10, 10);
+        return -1;
+    }
+    m138.assign(mTime10);
+    member(0x200db)->update(m138, -1);
+    Ch5Gear g;
+    memcpy(&g, msg, 10);
+    unsigned short ts = 0;
+    memcpy(&ts, msg + 10, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %02X\n", getTimeMs(), "GearPosition", ts, g.gear);
+    else
+        debugStd("[%010lu]!%s %04X %02X\n", getTimeMs(), "GearPosition", ts, g.gear);
+    m138.assign(g.gear);
+    rootObject()->member(0x200da)->update(m138, -1);
+    return 0;
+}
+
+int CProcessCh5::processRevGear(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+{
+    if (len != 1) {
+        debugErr("CProcessCh5::processRevGear length error %i/%i\n", len, 1);
+        return -1;
+    }
+    m138.assign(mTime10);
+    rootObject()->member(0x20202)->update(m138, -1);
+    unsigned char rev = *msg++;
+    unsigned short ts = 0;
+    memcpy(&ts, msg, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %02X\n", getTimeMs(), "RevGear", ts, rev);
+    else
+        debugStd("[%010lu]!%s %04X %02X\n", getTimeMs(), "RevGear", ts, rev);
+    m138.assign(rev);
+    rootObject()->member(0x200da)->update(m138, -1);
+    return 0;
+}
+
+int CProcessCh5::processCurvetronic(unsigned char id, const unsigned char *msg, unsigned short len,
+                                    unsigned char flags)
+{
+    if (len != 1) {
+        debugErr("CProcessCh5::processCURVETRONIC length error %i/%i\n", len, 1);
+        return -1;
+    }
+    unsigned char c = *msg++;
+    unsigned short ts = 0;
+    memcpy(&ts, msg, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %02X\n", getTimeMs(), "Curve", c);
+    else
+        debugStd("[%010lu]!%s %02X\n", getTimeMs(), "Curve", c);
+    m138.assign((long)(c & 1));
+    member(0x20102)->update(m138, -1);
+    return 0;
+}
+
+int CProcessCh5::processTractionBrake(unsigned char id, const unsigned char *msg, unsigned short len,
+                                      unsigned char flags)
+{
+    if (len != 1) {
+        debugErr("CProcessCh5::processTractionBrake length error %i/%i\n", len, 1);
+        return -1;
+    }
+    unsigned char a = msg[0] & 3;
+    unsigned char b = (msg[0] & 0xc) >> 2;
+    unsigned char c = (msg[0] & 0x30) >> 4;
+    unsigned char d = (msg[0] & 0xc0) >> 6;
+    m138.assign(a);
+    member(0x20398)->update(m138, -1);
+    m138.assign(b);
+    member(0x20399)->update(m138, -1);
+    m138.assign(c);
+    member(0x2039a)->update(m138, -1);
+    m138.assign(d);
+    member(0x2039b)->update(m138, -1);
+    unsigned short ts = 0;
+    memcpy(&ts, msg + 1, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %02X %02X %02X %02X \n", getTimeMs(), "TrBrk", ts, a, b, c, d);
+    else
+        debugStd("[%010lu]!%s %04X %02X %02X %02X %02X \n", getTimeMs(), "TrBrk", ts, a, b, c, d);
+    return 0;
+}
+
+int CProcessCh5::processRainSens(unsigned char id, const unsigned char *msg, unsigned short len,
+                                 unsigned char flags)
+{
+    if (len != 1) {
+        debugErr("CProcessCh5::processRainSens length error %i/%i\n", len, 1);
+        return -1;
+    }
+    unsigned char r = *msg++;
+    unsigned short ts = 0;
+    memcpy(&ts, msg, 2);
+    if (ch5StdTrace == 0)
+        debugInfo("[%010lu]!%s %04X %02X\n", getTimeMs(), "RSens", ts, r);
+    else
+        debugStd("[%010lu]!%s %04X %02X\n", getTimeMs(), "RSens", ts, r);
+    long rain = bitSet(r, 0x10);
+    m138.assign((unsigned short)(r & 7));
+    member(0x2039f)->update(m138, -1);
+    m138.assign(rain);
+    member(0x203a0)->update(m138, -1);
     return 0;
 }

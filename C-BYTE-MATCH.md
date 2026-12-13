@@ -138,6 +138,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`switch` case order in a compare chain**: a two-case `switch` on non-dense ids is a compare chain whose arms
   are laid out in source order, and the order also picks the delay-slot fill of the first test: the `if`
   chain and the other case order were 18-28 halfwords off (ndr `CProcessCh5_hfs::notify`).
+- **`and #N; tst; negc rM,rN` for a flag where ours shifts**: `(v & 0x10) != 0` written in place is folded at parse
+  time into `(v >> 4) & 1` (`shlr2; shlr2; and`). The original's `tst`/`negc` (`movnegt`) form comes from the same
+  test inside an inline function: inlined trees are not folded again, so the `!= 0` reaches expand as a compare
+  (ndr `CProcessCh5::processRainSens`, 7 to 0). If/else, `?:`, `bool` locals and other types all fold.
 - **Block copies through helpers**: a call to `memcpy` with a constant length after a store, or to
   `__movstrSI12_i4`, is a plain assignment of a POD struct (`char m[n]` for `memcpy`, 12 word-aligned bytes for
   the `movstr` helper); give the helper's address an `asmtree-syms` entry so the check resolves it.
