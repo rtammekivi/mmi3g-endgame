@@ -195,6 +195,19 @@ Results 2026-12-13 with card 1115 flashed:
 5. 800x480 still shows nothing until the DSP width limit is solved; to check the timing path visually use an
    `aad -T -d` dump re-encoded to 720 wide, or `h720.264`.
 
+## Car test: live Android Auto (card 1117)
+
+Card 1117 = 1116 (raw H.264 timing) plus `NvDspCodecs.elf` with the 800-wide patches (cksum 1156515905 in efs-system).
+
+1. Flash card 1117; check radio and A2DP. `cksum /etc/NvDspCodecs.elf` gives 1156515905.
+2. Push the new `aad` to `/fs/tmpfs`, `chmod +x` it, `slay aad`.
+3. On the phone, Android Auto ⋮ → "Start head unit server", then
+   `mmi run '/fs/tmpfs/aad -c 127.0.0.1:37005 > /tmp/aad.log 2>&1 </dev/null &'` and press NAV.
+4. `/tmp/aad.log`: `video: SPS cropped to 720 wide`, `iom ... play: 0`. `/fs/tmpfs/iom_dbg.txt`: `vid H264 800x480`,
+   `vid au N ... aa 1`, one `vid anchor`, `send ... valid=1`, no `vid close` while the session runs.
+5. The phone's UI should fill the screen with its 80 px margin cut off. dspwatch `dc`: H264BP decoding, no new
+   Fatal/MD5 counts.
+
 ## Open, in order
 
 1. Video: an io-media-nvidia change on `main` that gives `trackplayer` a video player for `.264` (and lifts the
@@ -340,7 +353,12 @@ The Ittiam Baseline core (record at 0x8091c9a0, `IS_H264_BP_Dec_C64x` 1.41.2.15)
 frame, else error 11 (`extendedError` 0x80B, after `process()` returns -1). Its buffers are sized from the create
 params (0x80925644 uses 720x576 only without params), so maxWidth 800 plus the check at 51 decodes 800x480. It
 honours SPS frame cropping on output: an 800-wide stream whose SPS crops 40 px left and right is written as 720
-columns at pitch 720 into the stock frames. aad adds that crop (`-W`). Car test 2026-12-13 (DSP image swapped in
+columns at pitch 720 into the stock frames. aad adds that crop (`-W`). `src/NvDspCodecs` (`patches.txt`, applied by
+`tools/dsp_patch.py`, which checks every old word) ships maxWidth 800, the check at 51 and a hook that stores a failed
+`process()`'s return value and `extendedError` in the H264BP entry of the debug area (dspwatch: Fatal / MD5 Error
+Count). Whether an uncropped stream wider than 720 is clipped to the 720 pitch or overruns the 480-line NTSC frames
+by its last row is not known, so only cropped streams may be wider than 720: io-media refuses MP4 H.264 wider than 720
+(the demuxers report the coded size, crop or not), and raw `.264` wider than 720 must carry the crop (aad adds it). Car test 2026-12-13 (DSP image swapped in
 `/etc`, see `DEBUGGING.md`): cropped 800x480 at 25 and 30 fps decodes and shows the middle 720 columns. Forcing the
 video port to PAL for 30 fps content glitches at the top of the picture; NTSC does not.
 

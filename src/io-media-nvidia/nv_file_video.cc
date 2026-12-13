@@ -620,6 +620,10 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     }
     Log("vid %.4s %dx%d profile %d level %d rate %d\n", (int)&r->fourcc, r->width, r->height, r->profile, r->level,
         (int)(r->rate * 100));
+    if (fmt != 38 && r->width > 720) {
+        Log("vid wider than 720 only as a cropped .264 stream\n");
+        return 0x8000000a;
+    }
     ret = nv_holder_configure(&holder, r);
     if (ret < 0) {
         Log("vid decoder configure failed %x\n", ret);
