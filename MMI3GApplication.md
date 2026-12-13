@@ -569,7 +569,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   its own global at 0x9d76b90, not `traceDevCtrl + 12`. The `_ZThn340_`/`_ZThn20_` thunks follow D2 and D1.
 - Round bt18 (`CSmsFSM*18.cc`, `CBths*18/19/20.cc`, `CBTCallback18.cc`, `CGBtDev18/19.cc`): shapes that matched: `const int &` getter for
   `@(r0,r1)` loads, `int w = v;` to pin a callee-saved copy, separate `char`/`int` zero locals, `memset` declared through
-  `__asm__("FUN_..")` so it is not inlined, raw vptr slot calls. Parked: 0x883080c (class ctor).
+  `__asm__("FUN_..")` so it is not inlined, raw vptr slot calls. The `CBthsSMS` constructor 0x883080c
+  (`bt/CBthsSMSCtor.cc`) is a two-base class (`Base(0)` at 0, a listener interface at +4, 105 primary slots) with
+  `new` of the timeout object and the by-value `apply(config)` in the body.
 - Bluetooth list templates (`bt/CBTLists.cc`, `CSGBluetoothApiLists.cc`, `CBSSEnums.cc`, `CBSSFactory.cc`,
   `CGBluetoothDevCtrlTestSinks.cc`, `CSGBluetoothDeviceDtor.cc`, `CSGBluetoothApiBase.cc`) are matched; parked:
   - 0x847f884 (`CSGBluetoothDevice` ctor, `new CBSSClient(...)` into the `CSGBluetoothApiBase` initializer) differs.
