@@ -188,7 +188,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CDiagState` (`CDiagState.cc`, vtable 0x8097bd8) also defines `CComponent::className`; `mTimer` (+0x98) is
   started through `CTimerService`. `CDebug` (`CDebug.cc`) is the multicore output thread (`CContainer` plus
   `CThreadOwner` at +0x8c, `CThread` +0x90): a function-local static object with its guard and `__tcf_0` mapped by
-  address; its `CThreadOwner` thunks stay in asm. `multicore.cc` holds the console reader and the CRC-16.
+  address; its `CThreadOwner` thunks stay in asm. `multicore.cc` (unit 0x80898c8, built with
+  `-fno-rerun-cse-after-loop`) holds the console reader, the console line input (`consoleInput`, lines to the
+  acline handler), `multicoreFlush` and the CRC-16.
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
@@ -464,7 +466,20 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   (0x80638d0) 33 of 58: the original stores the command header (type, then two zero halfwords from two
   registers) in another order; store orders, `short` fields and an inline constructor tried. `CDrFrame::convert`
   (0x8063f6c, the clock drift compensation) 183 of 194: same blocks, but the original spills `senTime` to a stack
-  slot and uses one register less for the result. `COutDeadReckoning::notify` (0x8063944) is not written.
+  slot and uses one register less for the result. `COutDeadReckoning::notify` (0x8063944, draft
+  `src/ndr/park/COutDeadReckoning_notify.cc`): 404 of 606 (the original is 592). It needs
+  `-fno-rerun-cse-after-loop` (the `get` buffers are read back through `@(r0,r14)`) and the operation-mode and
+  command values as `unsigned` in `switch`es, with `0x20318` before `0x20319` (their 8-byte locals get the frame
+  slots 0x378/0x380 in that order). Left: both `unknown` `debugErr` calls reload the value and share one block in
+  the original; ours passes the switch register whenever the default comes first and the shared copy lands on the
+  other side otherwise. All case orders of both inner switches and of the outer one tried.
+- The multicore console helpers at 0x80898c8-0x8089c1c (draft `src/ndr/park/multicore.c`) look like C: the
+  `&&`/`||` tests come out as `movt`/`and`/`tst` without the `extu.b` C++ adds, while `crc16` (0x8089fdc) is C++ (no
+  `extu.w` of its `unsigned short` parameter). `aclineCommand` (0x80898c8): 20 of 174, the original copies
+  `"acline"` to its frame array before loading `"ackey"`, ours interleaves both copies. `openConsole` (0x8089a24): 141
+  of 254 as C, control flow matches; the original keeps `until` in r11 and the first `now` in r12, ours the other way
+  round (declaration orders and an `until` copy tried). `waitInput` (0x8089c1c, `select` on the console and channel
+  fds): 92 of 160; the original reloads the `consoleFd` address after `select` where ours keeps it in r11.
 - The `CComponent`-unit operators (`opAnd`, `opOr`, `opNot`, `opSub`, `opDiv` in `CDiagState.cc`) combine
   `self->value(-1)` over a `TList<CIOSObject *>` of operands; `CValue` slots 36/37/41/42/43 are `asBool`,
   `asFloat`, `isNumeric`, `equals`, `greater`. `opAbs` (0x80889a8, draft in `src/ndr/park/CDiagState.cc`): 2 of

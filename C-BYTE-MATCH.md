@@ -3843,7 +3843,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   a member written as `p->m_skip = 0` must stay a direct store (ndr NavLibs `GpsNormalizer.cc`).
 - **A float constant reloaded from the pool after a call** where ours saves `fr12` in the prologue and keeps the
   constant there: cse2 merged the two loads, so the file's flags need `-fno-rerun-cse-after-loop` (ndr
-  `GpsNormalizer` constructor).
+  `GpsNormalizer` constructor). The same flag shows when an `int` or small struct local whose address goes to a
+  call is read back through `mov.w off,r0; mov.l @(r0,r14)` where ours keeps the address in a callee-saved register,
+  and when `&buf[i + 1]` of a global array loads `buf+1` from the pool where ours adds 1 to the register holding
+  `buf` (ndr `COutDeadReckoning::notify`, `consoleInput`).
 - **A pool word that differs only in the import address** of a libc call: two PLT entries for related functions
   (`abs` and `labs`); look the address up in the link description (ndr `parseResiduals`, `labs`).
 - **Temporaries of `const int &` arguments in reverse order** (the last argument's temporary at the lower frame
