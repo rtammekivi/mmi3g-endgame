@@ -576,8 +576,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `CSGBluetoothApiBase.cc`) are matched; the `CSGBluetoothDevice` constructor is `CSGBluetoothApiBase(new
   CBSSClient(CHBString(thread), CHBString(name), CHBString(bssHost()), bssPort()), CHBString(api), 1)` with a
   `throw()` class `operator new` and `d_09cdcac4 = 42` in the body. Parked:
-  - 0x847f288, 0x847f798 (static-init wrappers): the firmware keeps `(init==1) & (prio==0xffff)` as one movt/and flag
-    in `r8` reused by four ifs; `&&`, int locals and `&` expressions do not give it.
   - 0x84838a8, 0x848391c (PTMF invokers): target and function pointer are in swapped registers (`r3`/`r7`).
   - 0x8f8f634 (901 insns) not attempted.
   - 0x8481430, 0x8481558, 0x848374c, 0x8483864 read registers set by the caller and cannot come from C.
