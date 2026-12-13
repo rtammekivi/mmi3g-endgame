@@ -752,6 +752,14 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `goto`, a result variable and the `(k != 0) & (v != 0)` test forms tried. `ApplyCalib` (0x8072244) 44 of 138:
   the original keeps `&m14` in r10 across the calls and the zero in r12, ours recomputes the address (a `short *`
   local and a named zero make it worse).
+- `GyroKalman::Step` (0x80778dc, draft `src/ndr/park/GyroKalman.cc`): 262 of 926, same size and blocks; the
+  `e->a < 2 || dt == 0` flag gets an `extu.b` (C++ `bool`) where the original tests the `or` in `int`, and the
+  register rotation after it follows. Every `int` spelling (`|`, `(int)` casts, a flag local, an inline
+  returning `int`) moves `dt` behind the stores and costs 700. `GyroKalman::GpsPosition` (0x8076144, the GPS
+  distance and trust check before each GPS update): 174 of 884, register allocation only (`t`, the `lim` constant
+  pairs, the `dmuls` spills). `GyroKalman::GpsUpdate` (0x80787e8): 1232 of 1268 on a first draft with all paths
+  written out; the blocks are laid out differently from the `Has2D()` test on (the original returns through
+  `bt`, ours falls through to a shared exit) and the frame is 72 bytes to the original's 60.
 - `GyroKalman::Wheel` (0x80784f0): 7 of 138, sched2 loads `senPhalanx` ahead of the three `TickRec` stores
   where the original stores first; all 36 load and store orders, an aggregate initialiser and an inline
   dispatcher tried.

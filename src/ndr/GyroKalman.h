@@ -69,7 +69,8 @@ struct GyroIn {
 struct SenConfig {
     int mNoWheel;
     short mOdo;
-    char m06[0x0e - 0x06];
+    short mGpsOnlyCfg;
+    char m08[0x0e - 0x08];
     unsigned short mJitter;
     char m10[0x12 - 0x10];
     unsigned short mWheelFlags;
@@ -141,6 +142,8 @@ public:
     void Process() __asm__("FUN_08078018");
     void Print() __asm__("FUN_08075004");
     void GpsUpdate(CGpsCheck *g) __asm__("FUN_080787e8");
+    void GpsPosition(CGpsCheck *g, float *x, float *y) __asm__("FUN_08076144");
+    void CalibGps() __asm__("FUN_08075d14");
     void Wheel(const WheelGyro *d) __asm__("FUN_080784f0");
     void CheckHeading(const char *where) __asm__("FUN_08074d10");
     void CheckCalib() __asm__("FUN_08074f4c");
@@ -172,7 +175,7 @@ public:
     TickRec mHist[25];
     unsigned short mHistCount;
     unsigned short mHistIdx;
-    short mHist36a;
+    unsigned short mHist36a;
     short m36c;
     float m370;
     int m374;
