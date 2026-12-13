@@ -8,6 +8,7 @@ import de.audi.atip.hmi.HMIService;
 import de.audi.atip.hmi.model.ChoiceModel;
 import de.audi.atip.hmi.model.HMIModel;
 import de.audi.atip.hmi.model.LabelModel;
+import de.audi.tghu.fwhmi.AndroidAutoClusterScreen;
 import de.audi.atip.hmi.view.AbstractScreenFactory;
 import de.audi.atip.hmi.view.HMIView;
 import de.audi.atip.hmi.view.Screen;
@@ -5026,6 +5027,9 @@ extends AbstractScreenFactory {
             }
             case 190096: {
                 return CombiScreenFactory.kombiMediaAux(this);
+            }
+            case 190097: {
+                return new AndroidAutoClusterScreen(this);
             }
             case 190098: {
                 return CombiScreenFactory.kombiMediaFastScroll(this);

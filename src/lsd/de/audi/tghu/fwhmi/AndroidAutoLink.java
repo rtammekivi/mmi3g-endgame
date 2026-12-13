@@ -28,6 +28,8 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final int PREV = 13;
     static final int NEXT = 14;
     static final int PTT = 18;
+    static final int CLUSTER_ROLLER = 20;
+    static final long CLUSTER_IDLE_MS = 15000L;
     static final int SDS = 21;
     static final int BARGRAPH_METERS = 300;
     private static AndroidAutoLink instance;
@@ -44,6 +46,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private Socket client;
     private volatile boolean session;
     private volatile boolean media;
+    private int clusterSaved = -1;
+    private volatile long clusterUsed;
+    private int clusterSeq;
     private int savedScreen = -1;
     private OutputStream log;
     private boolean amListening;
@@ -109,6 +114,134 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     }
 
 
+
+    public static boolean turned(int n, int n2, int n3) {
+        AndroidAutoLink link = instance;
+        if (link == null || !link.session || !link.media || n != CLUSTER_ROLLER) {
+            return false;
+        }
+        if (AndroidAutoLink.currentScreen(1) == AndroidAutoClusterScreen.ID) {
+            return false;
+        }
+        link.log("cluster roller " + n2 + " " + n3 + ", showing Android Auto media");
+        link.clusterShow();
+        return true;
+    }
+
+    private static int currentScreen(int n) {
+        HMIService hMIService = Framework.getHMIService();
+        return hMIService instanceof FwHMI ? ((FwHMI)hMIService).getCurrentScreenID(n) : -1;
+    }
+
+    private synchronized void clusterShow() {
+        HMIService hMIService = AndroidAutoLink.hmiService();
+        if (hMIService == null) {
+            return;
+        }
+        this.clusterSaved = AndroidAutoLink.currentScreen(1);
+        this.clusterUsed = System.currentTimeMillis();
+        hMIService.showScreen(1, AndroidAutoClusterScreen.ID, false, false, new int[0]);
+        if (!AndroidAutoClusterScreen.hasItems()) {
+            this.send("B G 0 ");
+        }
+        final int n = ++this.clusterSeq;
+        Thread thread = new Thread(){
+
+            public void run() {
+                while (n == AndroidAutoLink.this.clusterSeq && AndroidAutoLink.currentScreen(1) == AndroidAutoClusterScreen.ID) {
+                    AndroidAutoLink.sleep(1000L);
+                    if (System.currentTimeMillis() - AndroidAutoLink.this.clusterUsed > CLUSTER_IDLE_MS) {
+                        AndroidAutoLink.this.clusterHide();
+                        break;
+                    }
+                }
+            }
+        };
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private synchronized void clusterHide() {
+        HMIService hMIService = AndroidAutoLink.hmiService();
+        int n = this.clusterSaved;
+        this.clusterSaved = -1;
+        ++this.clusterSeq;
+        if (hMIService == null || n <= 0 || AndroidAutoLink.currentScreen(1) != AndroidAutoClusterScreen.ID) {
+            return;
+        }
+        this.log("cluster back to screen " + n);
+        hMIService.showScreen(1, n, false, false, new int[0]);
+    }
+
+    static void clusterShown(boolean bl) {
+        AndroidAutoLink link = instance;
+        if (link != null) {
+            link.clusterUsed = System.currentTimeMillis();
+            link.log("cluster media list " + (bl ? "shown" : "gone"));
+        }
+    }
+
+    static void clusterKey(String string) {
+        AndroidAutoLink link = instance;
+        if (link != null) {
+            link.clusterUsed = System.currentTimeMillis();
+            link.log("cluster " + string);
+        }
+    }
+
+    private void mediaCommand(String string) {
+        this.log(string);
+        String[] stringArray = AndroidAutoLink.split(string);
+        String string2 = stringArray[0];
+        if (string2.startsWith("AAB I ") && stringArray.length >= 3) {
+            String string3 = stringArray[2];
+            if (string2.equals("AAB I M") && stringArray.length >= 4 && stringArray[3].length() > 0) {
+                string3 = string3 + " - " + stringArray[3];
+            }
+            AndroidAutoClusterScreen.item(string2.substring(6), stringArray[1], string3);
+        } else if (string2.equals("AAB END")) {
+            AndroidAutoClusterScreen.end();
+        } else if (string2.startsWith("AAB ROOT") || string2.startsWith("AAB SOURCE") || string2.startsWith("AAB LIST")) {
+            int n = 0;
+            int n2 = -1;
+            try {
+                String[] stringArray2 = AndroidAutoLink.words(string2);
+                n = Integer.parseInt(stringArray2[2]);
+                n2 = Integer.parseInt(stringArray2[3]);
+            }
+            catch (Throwable throwable) {
+            }
+            AndroidAutoClusterScreen.node(stringArray.length > 1 ? stringArray[1] : "", stringArray.length > 2 ? stringArray[2] : "", n, n2);
+        }
+    }
+
+    private static String[] split(String string) {
+        Vector vector = new Vector();
+        int n = 0;
+        int n2;
+        while ((n2 = string.indexOf(9, n)) >= 0) {
+            vector.addElement(string.substring(n, n2));
+            n = n2 + 1;
+        }
+        vector.addElement(string.substring(n));
+        String[] stringArray = new String[vector.size()];
+        vector.copyInto(stringArray);
+        return stringArray;
+    }
+
+    private static String[] words(String string) {
+        Vector vector = new Vector();
+        int n = 0;
+        int n2;
+        while ((n2 = string.indexOf(32, n)) >= 0) {
+            vector.addElement(string.substring(n, n2));
+            n = n2 + 1;
+        }
+        vector.addElement(string.substring(n));
+        String[] stringArray = new String[vector.size()];
+        vector.copyInto(stringArray);
+        return stringArray;
+    }
 
     static void screenKey(String string) {
         AndroidAutoLink link = instance;
@@ -179,7 +312,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         }
     }
 
-    private static void post(String string) {
+    static void post(String string) {
         AndroidAutoLink link = instance;
         if (link != null) {
             link.send(string);
@@ -265,6 +398,8 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         this.session = false;
         this.media = false;
         this.hide();
+        this.clusterHide();
+        AndroidAutoClusterScreen.reset();
         this.navEnd();
         this.amReleaseAll();
         try {
@@ -280,6 +415,10 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             this.navCommand(string);
             return;
         }
+        if (string.startsWith("AAB ") || string.startsWith("AAM ")) {
+            this.mediaCommand(string);
+            return;
+        }
         this.log(string);
         if (string.equals("SESSION 1")) {
             this.session = true;
@@ -287,9 +426,12 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             this.media = true;
         } else if (string.equals("MEDIA 0")) {
             this.media = false;
+            this.clusterHide();
         } else if (string.equals("SESSION 0")) {
             this.session = false;
             this.media = false;
+            this.clusterHide();
+            AndroidAutoClusterScreen.reset();
             this.hide();
             this.navEnd();
         } else if (string.equals("SHOW")) {

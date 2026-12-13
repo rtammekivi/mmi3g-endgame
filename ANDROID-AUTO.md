@@ -74,6 +74,7 @@ every key release came late and in pairs.
 | Knob turn and press (17), BACK (15), soft keys (9-12), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, HOME/PHONE/play/voice | stock | stock |
 | Prev/next (13/14; the steering wheel's next/prev most likely arrive as these too) | taken (hook): prev/next | taken while Android Auto holds the speakers (`MEDIA 1` from `aad`), else stock | stock |
 | Push-to-talk on the wheel (18), SDS key (21) | taken: Android Auto's voice key (Assistant) | taken | stock |
+| Wheel: left roller (20 turn, press probably 19) | while Android Auto holds the speakers: the first turn opens its media list in the cluster (below) | same | cluster menu |
 | TUN, MED, TEL, CAR, SET (1, 2, 4, 7, 8) | stock: the active application is the navigation, so the key switches application as it does from the map, and the new application's screen replaces Android Auto | stock | stock |
 | Volume knob (16) | stock | stock | stock |
 
@@ -677,6 +678,16 @@ The HMI asks with `B G <start> <path>` (get node `0x8005`, no album art) and `B 
 `0x8006`: 1 up, 2 down, 3 left, 4 right, 5 enter, 6 back). Whether and how the phone fills the tree (which root
 path, unsolicited nodes) is checked with `aa-host -B` on the laptop: `g`/`G` ask for `""`/`"/"`, `-B` walks the
 tree from every node received, all as `[media]` lines.
+
+Cluster: `AndroidAutoClusterScreen` (combi screen 190097, a free ID in `CombiScreenFactory`; list frame, logical
+widget 2, style 2) writes its four lines (text elements 1-4), the title (13) and the cursor bar into
+`CombiElementBank` itself instead of binding widgets to models. While `aad` holds the speakers (`MEDIA 1`), the first
+left-roller turn (20) shows it on terminal 1 and asks `aad` for the root (`B G 0 ` with an empty path); turning moves
+the cursor (more items are fetched near the end of a partial list), pressing (any key the cluster screen gets, 19 for
+the roller) opens a source or list (`B G 0 <path>`) or plays a song (`B I 5 <path>`), and `..` goes back up. After
+15 s without use, on `MEDIA 0` or at session end the previous cluster screen comes back. Untested on the car: the
+roller's direction and press code, the root path the phone expects, whether enter on a song plays it, and how the
+cluster renders a list frame it did not ask for. `/tmp/aa-hmi.log` logs `cluster turn|press ...` and every AAB line.
 
 ### Probe tool
 

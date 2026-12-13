@@ -37,6 +37,9 @@ implements KeyListener {
         if (this.keyLogger != null) {
             this.keyLogger.keyTurned(wheelButtonEvent);
         }
+        if (AndroidAutoLink.turned(wheelButtonEvent.getKeyCode(), wheelButtonEvent.getDirection(), wheelButtonEvent.getClickCount())) {
+            return;
+        }
         int n = wheelButtonEvent.getKeyCode();
         if (LogManager.logDebug) {
             System.out.println("LOG: Event = WheelButtonEvent, key = " + KbdHandlerDSI.keyCodeToAudiText(wheelButtonEvent.getKeyCode()) + ", " + wheelButtonEvent);
