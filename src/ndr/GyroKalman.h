@@ -85,6 +85,7 @@ public:
     void ResetState(int keep) __asm__("FUN_08074bf0");
     void InitInput(int a) __asm__("FUN_080751e8");
     void SetBias(float b0, float b1, int used) __asm__("FUN_080751c8");
+    void SetPosition(long lat, long lon, long heading) __asm__("FUN_08075924");
     void InitAll() __asm__("FUN_080752f0");
     void ScaleUpdate() __asm__("FUN_08076afc");
     void ResetWScale() __asm__("FUN_080772ac");

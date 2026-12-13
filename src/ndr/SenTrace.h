@@ -1,6 +1,7 @@
 #ifndef NDR_SENTRACE_H
 #define NDR_SENTRACE_H
 
+#include <stdarg.h>
 #include "GpsCheck.h"
 
 void senTrace(void *t, int level, const char *fmt, ...) __asm__("FUN_08064e44");
@@ -23,7 +24,7 @@ public:
     virtual void v7();
     virtual void v8();
     virtual void v9();
-    virtual void v10();
+    virtual void Log(int kind, const char *fmt, va_list ap);
     virtual void v11();
     virtual void v12();
     virtual void v13();
@@ -37,9 +38,11 @@ public:
     virtual void v21();
     virtual void v22();
     virtual void WheelTick(unsigned short ct, unsigned short time);
+    virtual void SetReverse(int on);
     float GetSpeed() __asm__("FUN_080742f4");
     void Trace(int level, const char *fmt, ...) __asm__("FUN_08064e44");
     int UseManufacturerCalib() __asm__("FUN_0807125c");
+    void Reset() __asm__("FUN_080711d4");
 
     char m004[0x230];
     CGpsCheck mGpsCheck;
@@ -47,7 +50,9 @@ public:
     long mPolarityChanges;
     char m4d8[0x1054 - 0x4d8];
     short mNmeaFilter;
-    char m1056[0x1088 - 0x1056];
+    char m1056[0x1058 - 0x1056];
+    int mReverse;
+    char m105c[0x1088 - 0x105c];
     int mNoGps;
     short mMode;
     char m108e[0x10a0 - 0x108e];

@@ -264,7 +264,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `add #26` and fix the other arm with `add #-4`), and `m3c` is read into a local before the `Speed()` call.
   `Scale` (0x807ae18) is a member: `Accept` passes `this` to it.
 - `CSenGps` (`SenGps.cc`, vtable 0x8095744, ctor 0x807bae8) is the DR GPS side: a one-slot varargs logger
-  (0x807bc1c, not written), a NavLibs Sensors object at +4 (ctor 0x807c62c) and a `GpsNormalizer` at +8. Its
+  (0x807bc1c, parked), a NavLibs Sensors object at +4 (ctor 0x807c62c) and a `GpsNormalizer` at +8. Its
   NMEA output is filtered by the sensor object's +0x1054 level; the `SIM` commands set +0x1088 (`NOGPS`) and
   reset the sensor object's `GyroKalman`.
 - `COutDeadReckoning` (`COutDeadReckoning.cc`, unit 0x8062540-0x80646b0 with `CGpsLog` and `CTransTelBuffer`) is a
@@ -638,6 +638,18 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `+ mTime` of both arms (operand orders, `short` copies tried). `Accept` (0x807b24c, the dt/kmh/acceleration
   plausibility check) 535 of 558 on a first draft: same blocks, but ours shares one `return 0` epilogue where the
   original has three, has three more `fpscr` switches and keeps `c0` in r9 instead of r10.
+- `CSenGps` drafts in `src/ndr/park/SenGps.cc` (it carries `SenGps.cc`'s declarations): `Log` (0x807bc1c,
+  `Log(const char *fmt, ...)` handing a `va_list` to the sensor's slot 10) 23 of 68, same frame and stores; the
+  original keeps the register-save walker in r3 and `&ap` in r2, ours the other way round (helper forms tried).
+  `Handle` (0x807c38c, routes a message: type 5 text through `CNmeaOut::Parse` 0x807cba4, the GPSB parser and the
+  SIM commands, then types 4/21/28 into a type-23 `GpsData` message copied to the output, type 5 to
+  `KalmanCommand`; returns the message to send or 0) 311 of 320: the head is `if (t != 5) Nmea(); if (t == 5)`;
+  the original saves r12 as well and places the type-5 `KalmanCommand` block right after the dispatch, ours last
+  (`switch` and `else` forms tried). `KalmanCommand` (0x807be68, the `KALMAN INIT` keywords into the sensor's
+  `GyroKalman`, then the SR, sensoric-direction and temperature-calibration commands) 619 of 644 on a first draft,
+  117 halfwords longer than the original's 527: the keyword values live in stack slots and fr12-fr15 in another
+  assignment (`factor` in fr12 in the original), and the polarity goes through a `CWheelPolarity` pointer
+  (+0x4cc).
 - `CSenGps::SendSats` (0x807bd34, draft `src/ndr/park/SenGps.cc`): 18 of 154; the original adds the last
   `snprintf` into a new length and applies the `- 1` and `+ 6` as two adds after `memmove` (`int len = n + ...;
   len--` gives that but 37 elsewhere). It calls 0x807d63c (`GpsNormalizer`'s NMEA checksum), which has no start in

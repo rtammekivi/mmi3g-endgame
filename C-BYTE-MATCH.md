@@ -1768,6 +1768,25 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   data). `flag & (x != 0)` becomes `x != 0 ? flag & 1 : 0` in fold (a branch on `x`, then `and #1`), the operands
   the other way round branch, and a third `&&` operand joins the store-flag too, so put a further test in a nested
   `if` (DataAccess_GetPhonebookInfo, 86 to 2).
+  When an `else` hangs off such an `&&` (`if (n < 100 && b) {...} else if (a) {...}`), nesting alone loses the
+  `else`: nest the tests, end the inner block with a `goto` past the `else` part and make that part a plain `if`
+  (ndr `CWheelSensor::CheckAxes`, 192 to 143).
+- **`tst rA,rB` on two store-flags in C++**: `negc` into two registers and `tst rA,rB; bt` with no `and`/`extu.b` is
+  `if (((a != 0) & (b != 0)) != 0)`; without the outer `!= 0` the C++ `bool` `&` adds `and` and `extu.b` (ndr
+  `CWheelSensor::Jitter`).
+- **`add #-4` after a delay slot that adds to a base**: `bf.s L; add #26,r1` with the fall-through fixing r1 by
+  `add #-4` is reorg stealing the target's `add` into the slot of a `c ? &a[2] : &a[0]` pointer select. When the
+  original rebuilds each arm from the base (`mov rB,r1; add #22,r1` on the fall-through), the source computed the
+  value in each arm, `if (c) d = a[2] - a[3]; else d = a[0] - a[1];`, and crossjumping did not merge them (ndr
+  `CWheelSensor::Process`, 83 to 0).
+- **Two compares of the same field with the second jumping straight to a far block**: `cmp/eq #5; bt.s L` at the
+  entry, then a call, then `cmp/eq #5; bt L` and a reload of the field for the next `if` chain is `if (m->t != 5)
+  f(m); if (m->t == 5) {...}`: jump threading sends the first test to the block. A `goto` into the chain after the
+  call gives the same entry but no reload and another block order (ndr `CSenGps::Handle`).
+- **A varargs forwarder that copies its `va_list` twice**: `va_start` fills the list, which is copied field by
+  field into a second 20-byte block and from there to the outgoing stack: the list went through an inline helper's
+  by-value `va_list` parameter. Passing the target object as another helper parameter (`h(senPhalanx, fmt, ap)`)
+  loads it at the entry as the original does (ndr `CSenGps::Log`, 65 to 23).
 - **Greg ties by pseudo number**: global's priority is `floor_log2(refs) * refs / live_length`, and equal
   priorities go to the lower pseudo (allocno order). A local with 3 refs sorts against 2-ref parameter copies at a
   live length 1.5 times theirs; moving its last use earlier by one statement shortens it by one insn
