@@ -47,8 +47,8 @@ public:
     virtual void v2() __asm__("FUN_080713b8");
     virtual ~CSensorPhalanx();
     virtual unsigned Now() = 0;
-    virtual void Load(void *p) = 0;
-    virtual void Save(void *p) = 0;
+    virtual void Load(char *p, int *n) = 0;
+    virtual void Save(const char *p, int n) = 0;
     virtual void GetBuffer(char **p, int *n) = 0;
     virtual void v9() __asm__("FUN_08064d98");
     virtual void Log(int kind, const char *fmt, va_list ap) __asm__("FUN_08064da6");
@@ -293,6 +293,8 @@ public:
     CDrAdapter();
     virtual ~CDrAdapter();
     virtual unsigned Now() __asm__("FUN_08065354");
+    virtual void Load(char *p, int *n) __asm__("FUN_08065c2c");
+    virtual void Save(const char *p, int n) __asm__("FUN_08065b88");
     virtual void GetBuffer(char **p, int *n) __asm__("FUN_08065b4c");
     virtual void v9() __asm__("FUN_08065b3c");
     virtual void Log(int kind, const char *fmt, va_list ap) __asm__("FUN_08065acc");
