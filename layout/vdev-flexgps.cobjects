@@ -468,7 +468,9 @@
 0807e5a0 $OPENQNX/trunk/lib/c/time/xgetrules.c .bss=08092a6c -libc
 0807e6a0 $OPENQNX/trunk/lib/c/time/xisdst.c .rodata=0808be08 -libc -D_HAS_POSIX_C_LIB=1
 0807e9c0 $OPENQNX/trunk/lib/c/ansi/div.c -libc -patch=div
+0807ea00 $OPENQNX/trunk/lib/c/ansi/xdscale.c -libc -patch=xdscale
 0807eb80 $OPENQNX/trunk/lib/c/ansi/xdunscal.c -libc
+0807ec20 $OPENQNX/trunk/lib/c/ansi/xldtento.c .rodata=0808be68 -libc -patch=xldtento
 0807f080 $OPENQNX/trunk/lib/c/iofunc/_iofunc_create.c -libc
 0807f180 kercall:MsgSendsvnc
 0807f1b0 kercall:MsgSendvs
