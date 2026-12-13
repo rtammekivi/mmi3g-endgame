@@ -153,7 +153,7 @@ int nvma_layer_surf_done(nvma_surf *s, nvma_layer *l, unsigned long long *out) _
 int nvma_layer_surf_poll(nvma_surf *s, nvma_layer *l, int *busy, unsigned long long *out) __asm__("FUN_0814d0a0");
 int nvma_mixer_render(nvma_mixer *m, nvma_surf *src, const nv_rect *srect, nvma_surf *dst, const nv_rect *drect,
                       nvma_surf *sub, const nv_rect *subrect) __asm__("FUN_08148a40");
-int nv_iqueue_put(void *q, void *const *v, int timeout) __asm__("FUN_080a2160");
+void nv_iqueue_put(void *q, void *const *v, int timeout) __asm__("FUN_080a2160");
 void nv_rect_state_set_mode(nv_rect_state *s, int mode) __asm__("FUN_080a0b20");
 int nv_rect_state_mode(const nv_rect_state *s) __asm__("FUN_080a0b40");
 void nv_rect_state_set_a(nv_rect_state *s, int x, int y, int w, int h) __asm__("FUN_080a0ba0");
@@ -200,9 +200,9 @@ int nv_frame_done(nv_cap *self, nvma_surf *v, bool f)
     int m = 1;
     if (!f)
         m = 2;
-    nvma_surf *fill = 0;
     v->mode = m;
     self->mixer->dirty = 1;
+    nvma_surf *fill = 0;
     nv_rect sub;
     {
         nv_rect t;
