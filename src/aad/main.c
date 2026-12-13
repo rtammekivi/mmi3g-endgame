@@ -66,6 +66,7 @@ static struct {
 	uint64_t pause_at_us;
 	uint64_t pause_until_us;
 	int pause_wait_idr;
+	int pause_armed;
 	uint64_t vr_start_us;
 	uint64_t vr_last_ts;
 	uint64_t vr_ts0;
@@ -285,8 +286,10 @@ static int pause_video(const uint8_t *p, size_t n)
 
 	if (!g.pause_ms)
 		return 0;
-	if (!g.pause_at_us && !g.pause_until_us && g.video_started == 2)
+	if (!g.pause_armed && g.video_started == 2) {
+		g.pause_armed = 1;
 		g.pause_at_us = t + (uint64_t)g.pause_after_s * 1000000;
+	}
 	if ((g.pause_at_us && t >= g.pause_at_us) || !access(PAUSE_FILE, F_OK)) {
 		unlink(PAUSE_FILE);
 		g.pause_at_us = 0;
@@ -895,6 +898,9 @@ static void run_session(void)
 	cfg.sensors = car_sensors();
 	cfg.video_fps_code = g.fps_code;
 	g.vr_start_us = 0;
+	g.pause_armed = 0;
+	g.pause_at_us = g.pause_until_us = 0;
+	g.pause_wait_idr = 0;
 	if (g.crop_w && g.crop_w < cfg.touch_w)
 		cfg.margin_w = cfg.touch_w - g.crop_w;
 	logmsg("sensors 0x%x", cfg.sensors);
