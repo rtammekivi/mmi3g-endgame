@@ -777,7 +777,7 @@ static void hmi_key(char type, int code, int a, int b)
 		}
 		if (k)
 			aa_send_key(g.aa, k, down);
-	} else if (type == 'M' && g.joy) {
+	} else if (type == 'M' && g.joy[0] != '-') {
 		static int cur;
 		static uint64_t since, held[9];
 		uint64_t t = now_us(NULL);
@@ -1069,6 +1069,7 @@ int main(int argc, char **argv)
 	g.ack_lag_ms = 0;
 	g.fps_code = 2;
 	g.pad_bytes = 0;
+	g.joy = "UURRDDDL";
 	g.idr_cycle = 1;
 	g.jump_ms = 150;
 	g.crop_l = -1;
