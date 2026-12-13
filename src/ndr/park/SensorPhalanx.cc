@@ -244,3 +244,220 @@ const char *CSensorPhalanx::Mode(const char *arg)
     }
     return mText;
 }
+
+void CSensorPhalanx::UpdateLatAcc()
+{
+    float v = mSpeed;
+    float s = biasSum(&mKalman);
+    if (fabsf(s) < 0.1f || fabsf(v) < 0.01f)
+        mLatAcc *= 0.9f;
+    else
+        mLatAcc = (mLatAcc * 9.0f + v * s * 0.00485f) * 0.1f;
+    if (fabsf(mLatAcc) > 20.0f) {
+        Trace(4, sLatAcc, mLatAcc);
+        mKalman.Reinit(0);
+    }
+}
+
+void CSensorPhalanx::Record(unsigned short t)
+{
+    register unsigned short tt __asm__("r8") = t;
+    mRecCount2++;
+    mRecCount++;
+    short n = (short)mDist;
+    mRecDist = n;
+    mDist -= n;
+    short a = -n;
+    if (n >= 0)
+        a = n;
+    mMilage += a;
+    mRecMilage = mMilage;
+    mRecF[0] = 0.0f;
+    mRecF[1] = 0.0f;
+    mRecF[2] = 0.0f;
+    mRecF[3] = 0.0f;
+    mRecF[7] = 0.0f;
+    mRecF[5] = 0.0f;
+    mRecF[6] = 0.0f;
+    mRecF[4] = 0.0f;
+    mRecTime = tt;
+    e15();
+}
+
+void CSensorPhalanx::SetGpsMsg(GpsMsg *m)
+{
+    if (m->type != 23) {
+        mGpsCheck.Tick();
+        return;
+    }
+    CGpsCheck *g = &mGpsCheck;
+    g->Set2(&m->data);
+    unsigned short t = g->mGps.m_timeQuality;
+    unsigned short dt = t - mRecTime;
+    if (dt > 300)
+        dt = 0;
+    if ((g->mGps.m_x8 & 3) > 1) {
+        if (g->m24c > 250) {
+            mRecSpeed = g->m24c * 0.01f;
+            short h = 90 - (short)(g->mGps.m_x48 * 0.1f + 0.5f);
+            mRecHeading = h;
+            if (h < 0)
+                mRecHeading = h + 360;
+            mDist += g->m24c * 2.7777776e-05f * dt;
+        } else {
+            mRecSpeed = 0.0f;
+        }
+        GpsPos *p = (GpsPos *)&mGpsCheck.mGps.m_x2c;
+        long lon = p->lon / 10;
+        long lat = p->lat / 10;
+        mRecLon = lon * 1e-5f;
+        mRecLat = lat * 1e-5f;
+    }
+    Record(t);
+}
+
+void CSensorPhalanx::PrintCalib()
+{
+    double w = WheelScaleOf(&mWheel) * 16384.0f;
+    Trace(2, "Calib %d: Wheel%d=%.1f (%d) Q=%dp @=%.2f", mCalib, 0, w, mPol.Quality(), mPol.Quality(), 0.0);
+    GyroKalman *k = &mKalman;
+    Trace(2, "Calib %d: Gyro=%e/%e (Q%d)", mCalib, k->m39c, k->mBias, k->Accuracy());
+    Trace(2, "WScale: %e", k->mWScale);
+}
+
+void CSensorPhalanx::Step(int a, int b)
+{
+    if (b)
+        mDist += mDistAcc.Get();
+    if (a) {
+        UpdateLatAcc();
+        UpdateTurn();
+        GyroKalman *k = &mKalman;
+        mTurnSum += k->mScale * 57.295776f;
+        if (k->mWheelOk != 1 && mSaveCount > 10) {
+            e18(k->m39c, k->mBias, k->mWScale);
+            Run(0);
+            mSaveCount = 0;
+        }
+    }
+    if (mMilageStep != 0 && mOdo.ticks >= mMilageNext) {
+        mMilageNext = mOdo.ticks + mMilageStep;
+        senTrace(senTracer(), 1, "PPD#SEB:MILAGE %ld", mMilage - mMilage2);
+    }
+}
+
+void CSensorPhalanx::LoadState()
+{
+    char *buf = 0;
+    int len = 0;
+    GetBuffer(&buf, &len);
+    Trace(2, "LoadNoBSS: len = %ld", len);
+    if (!Decode(0, buf, len)) {
+        Trace(3, "LoadCalib: Decode error");
+        Load(buf, &len);
+        if (len != 0)
+            Decode(1, buf, len);
+    }
+    if (gSenCfg.mNoWheel == 2 || gSenCfg.mNoWheel == 3) {
+        float lat, lon;
+        GyroKalman *k = &mKalman;
+        k->GetPosition(&lat, &lon);
+        mRecPos[1] = lon;
+        mRecPos[0] = lat;
+        mRecHeading = (short)(k->mHeading * 57.295776f + 0.5f);
+        mCalib = 5;
+        m14 = 1;
+    }
+}
+
+int CSensorPhalanx::UcpCheck()
+{
+    short m = mUcpMode;
+    if ((unsigned short)(m - 1) <= 1 && mOdo.ticks > mUcpNext) {
+        if (m != 2)
+            return 1;
+        CGpsCheck *g = &mGpsCheck;
+        if (g->mGps.m_x8 != 3)
+            return 1;
+        GyroKalman *k = &mKalman;
+        int reset = 0;
+        if (!k->UseGps()) {
+            reset = 1;
+        } else if (mUcpDist != 0) {
+            float x, y;
+            GpsPos *p = (GpsPos *)&g->mGps.m_x2c;
+            k->ToLocal(p->lon / 10, p->lat / 10, &y, &x);
+            float d = (x * x + y * y) * 0.25f;
+            if (d > 900.0f) {
+                Trace(2, "UCP use gps, meter2=%f", d);
+                reset = 1;
+            }
+        }
+        if (!reset)
+            return 1;
+        mUcpNext = mOdo.ticks + 30000;
+    }
+    return 0;
+}
+
+static inline unsigned short iffId(CIFFDataBlock *b)
+{
+    return b->GetId();
+}
+
+int CSensorPhalanx::v2(CIFFDataBlock *b)
+{
+    if (iffId(b) == 3) {
+        short v = b->GetULong();
+        if (v != 1003)
+            m1050 = 1;
+        Trace(2, "Load version=%d, implemented version=%d", v, 1003);
+    } else if (iffId(b) == 0) {
+        short c = b->GetULong();
+        mCalib = c;
+        m10 = c;
+        e14(c);
+    } else if (iffId(b) == 1 || iffId(b) == 2) {
+        b->GetULong();
+    } else if (iffId(b) == 4) {
+        m1c = b->GetULong();
+    } else if (iffId(b) == 5 || iffId(b) == 6) {
+        b->GetULong();
+    } else if (iffId(b) == 7) {
+    } else if (iffId(b) == 8) {
+        mUcpMode = b->GetULong();
+    } else if (iffId(b) == 9) {
+        b->GetULong();
+    } else if (iffId(b) == 10) {
+        mMilage = b->GetULong();
+    } else if (iffId(b) == 12) {
+        mMilage2 = b->GetULong();
+    } else if (iffId(b) == 11) {
+        b->GetULong();
+    } else if (iffId(b) == 14) {
+        short c = b->GetULong();
+        switch (c) {
+        case 1:
+        case 2:
+        case 3:
+            gSenCfg.mNoWheel = c;
+            break;
+        default:
+            gSenCfg.mNoWheel = 0;
+            break;
+        }
+    } else if (iffId(b) == 15) {
+        mTSensor = b->GetULong();
+    } else if (iffId(b) == 13) {
+        mName.Set((const char *)b->GetData());
+    } else {
+        if (mPol.Load(b) == 1)
+            return 1;
+        if (mKalman.Load(b) == 1)
+            return 1;
+        if (mGpsCheck.Load(b) == 1)
+            return 1;
+        return iffId(b) == 0x7fff;
+    }
+    return 1;
+}

@@ -38,8 +38,9 @@ struct GpsPos {
 class CSenName {
 public:
     char *Get() __asm__("FUN_0807080c");
+    void Set(const char *s) __asm__("FUN_08071390");
 
-    char mText[0xfbc - 0xd2c];
+    char mText[500];
 };
 
 struct WheelData {
@@ -71,6 +72,7 @@ class CWheelPol {
 public:
     void Save(CIFFDataBlock *b) __asm__("FUN_0807aa5c");
     void Update(int forward) __asm__("FUN_0807ab70");
+    int Load(CIFFDataBlock *b) __asm__("FUN_0807aac0");
     void Apply(WheelData *w) __asm__("FUN_0807ac78");
     void Clear() __asm__("FUN_0807aab0");
     void Reset() __asm__("FUN_0807aa0c");
@@ -171,7 +173,9 @@ public:
     char m508[0x5a0 - 0x508];
     CStill mStill;
     GyroKalman mKalman;
-    char mcac[0xcb8 - 0x5a4 - sizeof(GyroKalman)];
+    char mcac[0xcac - 0x5a4 - sizeof(GyroKalman)];
+    int mUcpDist;
+    char mcb0[0xcb8 - 0xcb0];
     unsigned short mRecTime;
     int mRecCount;
     short mRecCount2;
@@ -188,8 +192,9 @@ public:
     float mTurnSum;
     char md10[0xd26 - 0xd10];
     short mUcpMode;
-    char md28[0xd2c - 0xd28];
+    unsigned int mUcpNext;
     CSenName mName;
+    char mf20[0xfbc - 0xf20];
     WheelOdo mOdo;
     unsigned short mLastTick;
     char mText[80];
@@ -260,6 +265,12 @@ CSensorPhalanx::~CSensorPhalanx()
 char *CSenName::Get()
 {
     return mText;
+}
+
+void CSenName::Set(const char *s)
+{
+    strncpy(mText, s, 500);
+    mText[499] = 0;
 }
 
 int CSensorPhalanx::UseGpsOnly()
