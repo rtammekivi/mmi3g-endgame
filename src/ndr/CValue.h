@@ -61,7 +61,12 @@ public:
     virtual void v44() __asm__("FUN_080479e0");
     CValue &operator=(const CValue &v) __asm__("FUN_08047248");
     void setInt(int v) __asm__("FUN_08046f34");
+    CValue &assign(int v) __asm__("FUN_08046f34");
+    CValue &assign(unsigned short v) __asm__("FUN_08046f6c");
+    CValue &assign(unsigned char v) __asm__("FUN_08046ec4");
+    CValue &assign(long v) __asm__("FUN_08046efc");
     void setUShort(unsigned short v) __asm__("FUN_08046f6c");
+    unsigned char ucharValue() const __asm__("FUN_08047062");
     int intValue() const __asm__("FUN_080470ba");
     int isTrue() const __asm__("FUN_080470d0");
 
