@@ -110,6 +110,12 @@ export _cleanup 08072d00 function 0
 export _connect_entry 0806de20 function 0
 export __cpu_flags 08092db0 object 0
 export _cpupage_ptr 08092db4 object 0
+export _argv 08092d90 object 0
+export __shadow_imask 08092d94 object 0
+export errno 08092d98 object 0
+export _auxv 08092da0 object 0
+export _pls 08092db8 object 0
+export _argc 08092de0 object 0
 export _emulator_callout 0808e270 object 0
 export _iofunc_lock 0807c700 function 0
 export _iofunc_lock_find 0807c760 function 0

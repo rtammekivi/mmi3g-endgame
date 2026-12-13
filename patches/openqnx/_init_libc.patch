@@ -1,0 +1,80 @@
+--- a/_init_libc.c
++++ b/_init_libc.c
+@@ -86,6 +86,8 @@
+ 		_syspage_ptr = __SysCpupageGet(CPUPAGE_SYSPAGE);
+ #if defined(__MIPS__)
+ 		__shadow_imask = &_syspage_ptr->un.mips.shadow_imask;
++#elif defined(__SH__)
++		__shadow_imask = &_syspage_ptr->un.sh.imask;
+ #endif
+ 	
+ 		/* Tell the process manager where our process local storage is */
+@@ -97,22 +99,14 @@
+ #endif
+ 
+ 		/* Initialize the math emulator hook */
+-		_pls.__mathemulator = _math_emu_stub;
++		_pls.mathemulator = _math_emu_stub;
+ 
+ 		/* So the kernel always knows what to use for SIGEV_THREAD's */
+-		LIBC_TLS()->__exitfunc = __my_thread_exit;
++		LIBC_TLS()->exitfunc = __my_thread_exit;
+ 
+ 		/* extract the cpu flags from syspage so we can get at them faster */
+ 		__cpu_flags = SYSPAGE_ENTRY(cpuinfo)->flags;
+ 
+-#if defined(__SH__)
+-		if (_syspage_ptr->num_cpu > 1) {
+-			__shadow_imask = &_cpupage_ptr->un.sh.imask;
+-		}
+-		else {
+-			__shadow_imask = &_syspage_ptr->un.sh.imask;
+-		}
+-#endif
+ 
+ #ifdef __WATCOMC__
+ 		/* Watcom uses this for its floating point support routines */
+@@ -121,15 +115,6 @@
+ 		}
+ #endif
+ 
+-#if defined(__SH__)
+-		/* set __cpu_flags for inline ops in case startup didn't set any flags */
+-		if (_syspage_ptr->num_cpu > 1) {
+-			__cpu_flags |= SH_CPU_FLAG_SMP;
+-		}
+-		if (SH4_PVR_FAM(SYSPAGE_ENTRY(cpuinfo)->cpu) == SH4_PVR_SH4A) {
+-			__cpu_flags |= SH_CPU_FLAG_MOVLICO;
+-		}
+-#endif
+ 
+ 		//Get the basename of the program, but don't use basename() - it might
+ 		//modify the argv[0] storage.
+@@ -152,18 +137,6 @@
+ 		environ = arge;
+ 		_auxv = auxv;
+ 
+-		/* check if strict POSIX behaviour is required */
+-		if (getenv("POSIXLY_CORRECT") != 0) {
+-			__posixly_correct = 1;
+-		}
+-		if (getenv("DIR_KEEP_SYMLINK") != NULL) {
+-			__dir_keep_symlink = 1;
+-		}
+-		if (SYSPAGE_ENTRY(system_private)->private_flags & SYSTEM_PRIVATE_FLAG_EALREADY_NEW) {
+-			__ealready_value = EALREADY_NEW;
+-		} else {
+-			__ealready_value = EALREADY_OLD;
+-		}
+ 	}
+ 
+ 	/* Add exit function for runtime linker if passed */
+@@ -175,7 +148,7 @@
+ 	   This is done here so that crt1.S & _init_libc both have the
+ 	   same idea about what the address of the variable 'errno' is.
+ 	*/
+-	LIBC_TLS()->__errptr = &errno;
++	LIBC_TLS()->errptr = &errno;
+ 	/* Do this last to make sure errno is zero (as per ANSI C 7.1.4) */
+ 	errno = 0;
+ }

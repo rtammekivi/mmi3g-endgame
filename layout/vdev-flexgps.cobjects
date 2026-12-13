@@ -291,6 +291,7 @@
 0806dda0 $OPENQNX/trunk/lib/c/support/_connect.c -libc
 0806de20 $OPENQNX/trunk/lib/c/support/_connect_entry.c -libc -patch=_connect_entry
 0806df20 $OPENQNX/trunk/lib/c/support/_devctl.c -libc
+0806e000 $OPENQNX/trunk/lib/c/support/_init_libc.c -libc -patch=_init_libc
 0806e120 $OPENQNX/trunk/lib/c/support/_math_emu_stub.c -libc
 0806e180 $OPENQNX/trunk/lib/c/support/_vopen.c -libc
 0806e200 $OPENQNX/trunk/lib/c/time/time.c -libc
