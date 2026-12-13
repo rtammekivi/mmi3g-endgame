@@ -69,7 +69,12 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   invalid object is the unit's static `CIOSSocket` 0x809b3a8), the port, backlog, peer address, a 16 KB receive
   buffer and the client count and limit (+0x4130). `CIOSSocket` (`CIOSSocket.cc`, a `COutNotify`, 308 bytes)
   holds its client `CSocketBase` (+168), a receive buffer pointer (+0xd0) and a message queue (+0xd8, the
-  0x8064xxx unit). Its `iosWrite` (0x8060074) and `receive` (0x80602f0) are not written.
+  0x8064xxx unit). `iosWrite` (0x8060074, set/remove notification 0x2000/0x2001 on a root member or the
+  startup object 0x201ed, else `CIOS::iosWrite`): 209 of 316 as a `switch` with `ret = -1` returned once and the
+  error-object test as `cast(...) != 0` first; the startup object's slots 31/32 are its own
+  (`setNotification(id, obj)`), not `CContainer::addMember`. Left is scheduling of the call arguments. `receive`
+  (0x80602f0, the `CMsgQueue` dispatch loop with `CTransTel` messages, a copy of the socket task's dispatch) is
+  not drafted.
 - `CDiagnosis` (`CDiagnosis.cc`, a `CSeAct`): a `TList<CIOSObject *>` (+112), three `CDiagState` components (+0x8c
   Riz, +0x12c gyro, +0x1cc reverse gear; a `CComponent` with ok/fail values and a level, ctor 0x8088ce8), the Ch5
   and GPS timer handles and periods (+0x26c-0x278) and the received/seen counters of 0x10c0002/4/3 (+0x27c). `init`
@@ -97,7 +102,11 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CInLVM` (`CInLVM.cc`, `CContainer` plus `CThreadOwner` at +140) talks to the LVM process: its `CThread`, a
   `FILE *` and fd (+0xd4), command and pending queues (`TList<CIOSObject *>` +0xf68, +0xf84), the version and
   variant strings it reads at start (+0x102c, +0x142c, 1 KB each) and a `sem_t` (+0x18b4). The command, file and
-  version handlers (0x8053f20-0x8055fbc) and the constructor are not written.
+  version handlers (0x8053f20-0x8055fbc) are not written. The constructor (0x8055fbc; buffers at +0xdc 0x80,
+  +0x15c 0x400, +0x55c 20 x 0x80, ints at +0xf5c/+0xf60/+0xf64=1, +0x182c 0x80): 11 of 186 with
+  member initialisers and the memsets in field order; the 20-buffer loop after the `sem_init` test reuses the
+  `memset` address and the 0x80 from before the test where the original reloads both. Loop forms and braces
+  tried.
 - The HFS side starts with `CHfsDevice.cc` (unit 0x808451c): `CArray` (count, element size, capacity, data,
   `CMutex` +16), the resmgr OCB (`CHfsOcb`, `iofunc_ocb_t` plus read handle, reply id, blocked flag and a
   `CMutex` at +40), `CHfsDevice` (a `CValueQueue` at +0x80, index +0x220, name +0x224 and its length) and the
@@ -253,6 +262,13 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   written with one body per case (merged bodies become a bit test); left is block order: the original puts the
   first size case before the type stubs and the second after them. All 120 orders of the value-type cases score
   the same; inline switches and `?:` tried.
+- HFS `read_name` (0x8085020): 235 of 264 on a draft; the special-type test (its trace passes `msg->i.xtype`)
+  branches to a block the original places mid-function where ours puts it last, and the directory offset compare
+  comes out the same for `==`/`>` nesting, a `long long` count and `<`. HFS `write` (0x80854d0): 203 of 268
+  with `if (mNode != 0) { ... }` and the attribute reread through `ocb->attr` at each use; the `CIDNode::write`
+  call passes the attribute as a fifth argument. Left: the original gives the "No Name tree node" path the shared
+  `return 302` epilogue and jumps there from the ID-node trace placed last; ours does the reverse. Branch order of
+  the two null tests tried.
 - `CHfsObject::notify` (0x8087008): 14 of 84; the closing `hfsTrace` tail call jumps through r6 where ours uses
   r5 (as if the callee took a second argument), and the first branch is `bt` where the original has `bt.s`. A
   varargs `hfsTrace` tried.
