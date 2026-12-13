@@ -1,7 +1,8 @@
 """Generate the traced SA attribute requests that build a message on the stack: `trace; if (!p) assert; int value =
 p->m_0; info(fmt, name(), value, flag ? on : off); M m; m.m_p = p; m.m_code = flag ? 0x9000 : 0x9001; m.m_id = id();
-m.send();`, with and without a message constructor and destructor. The unit is built with -fno-gcse:
-gensarequest.py <out.cc> <address file or comma list>; keeps functions that match."""
+m.send();`; with a message constructor and destructor the trace and the message are one frame struct `l` with
+explicit `init`/`fini` calls, `M &m = l.m;` for the calls and `m.m_id`, and `l.m.m_p`/`l.m.m_code` stores. The unit is
+built with -fno-gcse: gensarequest.py <out.cc> <address file or comma list>; keeps functions that match."""
 import contextlib
 import io
 import os
@@ -21,6 +22,13 @@ HEAD = """/* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-except
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 
 struct SARequestParam {
+    int m_0;
+};
+
+struct SARequestTrace {
+    void init(const CHBTraceInfo *info) __asm__("FUN_08079758");
+    void fini() __asm__("FUN_0807970c");
+    void info(const char *fmt, ...) __asm__("FUN_08079ddc");
     int m_0;
 };
 
@@ -63,19 +71,26 @@ def parse(a):
 
 
 def emit(a, r):
-    syms = ""
     s = 'extern const CHBTraceInfo t%s __asm__("d_%08x");\nextern const char file%s[] __asm__("d_%08x");\n' % (a, r["info"], a, r["file"])
     s += 'extern const char msg%s[] __asm__("d_%08x");\nextern const char on%s[] __asm__("d_%08x");\nextern const char off%s[] __asm__("d_%08x");\n\n' % (a, r["fmt"], a, r["on"], a, r["off"])
     s += "struct M%s {\n" % a
     if "ctor" in r:
-        s += "    M%s();\n    ~M%s();\n" % (a, a)
-        syms = " _ZN9M%sC1Ev=0x%08x _ZN9M%sD1Ev=0x%08x" % (a, r["ctor"], a, r["dtor"])
+        s += '    void init() __asm__("FUN_%08x");\n    void fini() __asm__("FUN_%08x");\n' % (r["ctor"], r["dtor"])
     s += '    void send() __asm__("FUN_%08x");\n    short m_id;\n    short m_code;\n    const SARequestParam *m_p;\n    char m_8[%d];\n};\n' % (r["send"], r["size"] - 8)
+    if "ctor" in r:
+        s += "struct L%s {\n    SARequestTrace trace;\n    M%s m;\n};\n" % (a, a)
     s += 'struct C%s {\n    const char *name() __asm__("FUN_086fcfd8");\n    short id() __asm__("FUN_086fcf76");\n    void f(const SARequestParam *p, int flag) __asm__("FUN_%s");\n};\n\n' % (a, a)
-    s += "void C%s::f(const SARequestParam *p, int flag)\n{\n    CHBTrace trace(&t%s);\n    if (!p)\n        hbAssertFailed(%d, file%s);\n" % (a, a, r["line"], a)
+    s += "void C%s::f(const SARequestParam *p, int flag)\n{\n" % a
+    if "ctor" in r:
+        s += "    L%s l;\n    l.trace.init(&t%s);\n    if (!p)\n        hbAssertFailed(%d, file%s);\n" % (a, a, r["line"], a)
+        s += "    int value = p->m_0;\n    l.trace.info(msg%s, name(), value, flag ? on%s : off%s);\n" % (a, a, a)
+        s += "    M%s &m = l.m;\n    m.init();\n    l.m.m_p = p;\n    l.m.m_code = flag ? 0x%x : 0x%x;\n" % (a, r["code"], r["code"] + 1)
+        s += "    m.m_id = id();\n    m.send();\n    m.fini();\n    l.trace.fini();\n}\n\n"
+        return s, ""
+    s += "    CHBTrace trace(&t%s);\n    if (!p)\n        hbAssertFailed(%d, file%s);\n" % (a, r["line"], a)
     s += "    int value = p->m_0;\n    trace.info(msg%s, name(), value, flag ? on%s : off%s);\n    M%s m;\n    m.m_p = p;\n" % (a, a, a, a)
     s += "    m.m_code = flag ? 0x%x : 0x%x;\n    m.m_id = id();\n    m.send();\n}\n\n" % (r["code"], r["code"] + 1)
-    return s, syms
+    return s, ""
 
 
 def badset(its):

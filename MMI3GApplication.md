@@ -742,14 +742,12 @@ Parked:
   and `m.m_p` is stored through it; without it combine folds the first use into `@(8,r14)` as the firmware has it
   (cse cannot: it never folds `(r14 + 4) + 4`, two equal power-of-two constants). `090ac75c` (`audio/respNoGcse.cc`) is
   `genresp2.py` output with the same flag.
-- Parked: the 77- and 79-instruction variants with a message constructor and destructor (0x9098b4c, 0x90b1120 and 20
-  more, `gensarequest.py` parses them): `&m` is live in r8 from the constructor call on and the firmware still stores
-  `m.m_p` to `@(8,r14)`; ours stores through r8 with and without gcse (the constructor argument is the first use of
-  the address pseudo, so combine has nothing to fold): one line differs. Ruled out under `-fno-gcse`: the store as
-  `*(const P **)((char *)&m + 4) = p` (direct store, but the constructor's `&m` is then folded into r4 and r8 is
-  formed after `id()`), an inline `setParam` through `(char *)this + 4`, a wrapper member with an inline
-  `operator=`, by-reference inline `put(m.m_p, p)` helpers, the code value computed ahead of `M m;` and as
-  `0x9000 + (flag == 0)`.
+- The 77- and 79-instruction variants with a message constructor and destructor (0x9098b4c, 0x90b1120 and 19 more,
+  `audio/saRequestFrame.cc`, same generator): the trace and the message are one frame struct `struct { Trace trace;
+  M m; } l;` with explicit `init`/`fini` calls, `M &m = l.m;` used for the calls and `m.m_id`, and `l.m.m_p = p;
+  l.m.m_code = ...` written through `l`. The member stores then expand as `fp + 8`/`fp + 6` while `&l.m` stays one
+  pseudo in r8 from the constructor call on. As a plain `M m;` every access expands as `(fp + 4) + n` and cse
+  shares the constructor's register.
 - 0x90c5ce8 (81-insn handle family), the 374-insn switch handlers (about 45), 0x89b3794 and the other large 0x89b functions.
 - Generators of the 2,6k-function round (match-only; `hb/*All*.cc`, `hb/*Inst2..5.cc`, `leaf/*_2.cc`, `leaf/*_4.cc`): `genlistinsert.py`, `genswitchname.py`
   (jump-table string switches), `gentraceonly.py`, `geneq.py` (pair equality with `movt`), `genassignswap.py` (copy-swap `operator=`),

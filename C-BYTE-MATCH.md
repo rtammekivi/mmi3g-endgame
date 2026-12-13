@@ -3974,6 +3974,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   order (`this` first): sched2 moves the stores that share a base register with a later load ahead of the others
   afterwards. A stack parameter stored last loads ahead of an unrelated store when it is `const int`
   (MMI3GApplication `0x838deb4`, 116 functions).
+- **A local's member stored fp-relative (`@(8,r14)`) while its address sits in a callee-saved register** for the
+  constructor, later calls and the field at offset 0: the local is a member of a frame struct that starts at fp + 0
+  (`struct { Trace trace; M m; } l;`, explicit `init`/`fini`), the calls go through `M &m = l.m;` and the stores
+  through `l.m.field`. Member accesses of a struct at fp + 0 expand as `fp + n`; those of a local at fp + 4 expand
+  as `(fp + 4) + n` and cse hands them the register that already holds `fp + 4`. The `.rtl` dump (`-da`) shows
+  which form an access starts as (MMI3GApplication `0x9098b4c`, 21 functions).
 - **One load stored to two places** (`mov.l @r12,r1; mov.l r1,@(0,r2); mov.l r1,@(4,r14)`) is a chained assignment
   `info.sink = m_state = sink;`; two statements reload the reference after the first store.
 - **A byte loaded into the result and zero-extended only at the return** (`mov.b @r2,r10` in the arm, `extu.b
