@@ -3951,6 +3951,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Two calls differing in one argument kept apart** (`if (h == 0) log(.., "none"); else log(.., h);` with each
   call in its own block): crossjumping merges them into one call unless the test carries
   `__builtin_expect` (ndr `mcCmdHelp`, 43 to 12).
+- **Three returns where ours if-converts**: `int r = A; if (!done) { done = 1; r = f() ? 0 : B; } return r;` turns
+  into a branch-free select; the original's separate `return` blocks (`bt.s` to an out-of-line `mov.w B,r0`) are
+  early returns, `if (done) return A; done = 1; if (f()) return 0; return B;` (ndr `streamFinish`, 14 to 0).
 - **A character array initialised from a string literal in a block** (`char tmp[7] = "??????";`) copies from the
   literal (`mov.l @r9+`, `mov.w`, `mov.b`) where `strcpy` or `memcpy` with builtins store immediates (ndr `mcName`).
 

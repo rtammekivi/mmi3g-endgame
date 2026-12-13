@@ -459,3 +459,80 @@ void multicoreLog(char module, int level, const char *fmt, ...)
         return;
     mcPutV(module, fmt, ap);
 }
+
+#include <stdio.h>
+#include <sys/neutrino.h>
+#include <sys/trace.h>
+unsigned mcNow(void) __asm__("FUN_0806f120");
+void mcPutV(char module, const char *fmt, va_list ap) __asm__("FUN_0806eb98");
+
+void mcPutV(char module, const char *fmt, va_list ap)
+{
+    char tmp[64];
+    int len = 0;
+    char *buf = mcGetBuffer();
+    unsigned flags = mcModuleState[module];
+    int room = 224;
+    char *p = buf;
+    int n;
+    unsigned total;
+    unsigned copy;
+    if (buf == 0)
+        return;
+    if (flags & 1) {
+        unsigned t = mcNow();
+        n = snprintf(p, room, "%5.5lu.%03d ", t / 1000, t % 1000);
+        len = 0;
+        if (n != -1)
+            len = n < room ? n : 0;
+        p += len;
+        room -= len;
+    }
+    if (flags & 2) {
+        const char *name = mcName();
+        int nl = mcConsole();
+        if (name != 0 && nl > 0 && nl < room) {
+            memcpy(p, name, nl);
+            p[nl] = ' ';
+            len += nl + 1;
+            p += nl + 1;
+            room -= nl + 1;
+        }
+    }
+    if (flags & 4) {
+        unsigned t = mcThread(0);
+        if (t <= 9 && mcThreadNames[t] != 0)
+            n = snprintf(p, room, "[%6s] ", mcThreadNames[t]);
+        else
+            n = snprintf(p, room, "[%.3d] ", t);
+        if (n != -1)
+            n = n < room ? n : 0;
+        else
+            n = 0;
+        p += n;
+        room -= n;
+        len += n;
+    }
+    n = vsnprintf(p, room, fmt, ap);
+    if (n == -1)
+        n = 0;
+    else if (n >= room) {
+        n = snprintf(p, room, "DATA LOST %10s\n", fmt);
+        if (n == -1)
+            n = 0;
+        else if (n >= room)
+            n = room - 1;
+    }
+    total = len + n;
+    if (room - n > 0 && p[n - 1] != '\n') {
+        total++;
+        p[n] = '\n';
+    }
+    copy = total;
+    if (copy > 63)
+        copy = 63;
+    memcpy(tmp, p, copy);
+    tmp[copy] = 0;
+    TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 2100, tmp);
+    mcLogBuffer(module, total, buf);
+}
