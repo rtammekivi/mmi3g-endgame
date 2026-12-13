@@ -3656,6 +3656,15 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   - Namespace-scope `.data` pointers come out in reverse definition order, their string literals ahead of the
     functions' literals. A string the firmware places with them is an external `const char x[]` defined before
     them (`GpsUBloxConfig.cpp`: `ubxConfigTag`, also what keeps `strcpy(dst, ubxConfigTag)` a call).
+  - A unit whose callers come before their callees in the firmware (a non-virtual `poll` ahead of the `sendUbx` it
+    calls) was built `-fno-unit-at-a-time`: definition order. Under unit-at-a-time the vtable's functions came out
+    first in slot order and callees before callers (vdev-flexgps `GpsConfigurator.cpp`).
+  - A POD member zeroed by DImode store pairs (`r6`/`r5` alternating) ahead of a later member's vptr store is a
+    value-initialised member in the mem-initializer list (`m_info()`). `memset` in the body stores after the
+    members; a `memset` in the struct's own constructor loses the alignment and calls `memset`.
+  - Fields of a call argument loaded before the virtual calls in the same argument list (`f(m->getClass(),
+    m->getId(), m->m_data, m->m_len)`, the original loading `m_data`/`m_len` first) are read through inline
+    accessors (`m->getData()`, `m->getLength()`): the inlined calls are precomputed with the other calls.
   - Placement `new` into a member buffer without a null test is a class `operator new(size_t, void *)` without
     `throw()`; a D0 that only stores the base vptr (no `operator delete` call) has an empty class `operator delete`.
 - A 5-byte copy as `mov.l @r2+` plus `mov.b @r2` between aligned offsets is two scalar fields (an `int` and a

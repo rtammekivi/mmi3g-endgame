@@ -47,12 +47,14 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `FlexGPS_NMEA_HandleTXT` at `0x080407e0`, the UBX receive at `0x08041ee0`, the devctl handler at `0x0804a9e0`,
   the read handler at `0x0804baa0`, the queue's `getLeer` at `0x08049600`), `TimeAccess_HiResTim`
   (`0x0804c2c0`) and option parsing (`0x0804c720`).
-- NavLibs Sensors still in asm: the `GpsConfigurator` unit (`0x0804e720`-`0x0804f0c0`, SjLj constructors with
-  LSDAs at `0x0808cffa`/`0x0808d000`, rodata `0x0808611c`-`0x08086158`), the NMEA/UBX normalizer unit
+- NavLibs Sensors still in asm: the NMEA/UBX normalizer unit
   (`0x0804f0c0`-`0x08054280`, static init at `0x080541c0`; its linkonce tail is `UbxGps`'s D1/D0 and `vf5`,
   so `UbxGps`'s vtable and typeinfo at `0x08086158`/`0x08086178` are its `.rodata`), the NMEA helpers
   `0x08054280`-`0x08054680` (except `nmeaChecksumOk`) and `GpsStreamDecoder::decode` (`0x08054680`). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
+- `GpsConfigurator.cpp` is a whole unit built `-fno-unit-at-a-time` (functions in definition order, its non-virtual
+  `poll`/`ubxReceived` between `setMessageList` and the other virtuals). Its two static function pointers
+  (`0x0808e6e4`/`0x0808e6e8`) are read by the normalizer's asm by address.
 - `GpsUblox.cpp` and `GpsUBloxConfig.cpp` are whole units. `navlibs.h` declares the message classes in
   `UbxCreator::create`'s case order (linkonce text order); `getName` is defined in vtable order. The CFG case order
   in `create` is one that reproduces regrename's register cycle, not necessarily the original's. The asserts take
