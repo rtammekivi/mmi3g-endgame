@@ -218,3 +218,10 @@ export _Wcstate 0808e30c object 0
 export _Tls_setup__Mbstate 08092dec object 0
 export _Tls_setup__Wcstate 08092e0c object 0
 export _Tls_setup__Times 08092e10 object 0
+export __calloc 08065be0 function 0
+export __free 08065340 function 0
+export __malloc 08065560 function 0
+export __realloc 08065920 function 0
+export _Dscale 0807ea00 function 0
+export iofunc_mmap 08074a00 function 0
+export iofunc_pathconf 08075000 function 0
