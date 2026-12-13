@@ -62,37 +62,15 @@ mount fails the push with the error; remount it first (`mmi run 'mount -uw /mnt/
 A rebuilt binary runs from RAM until the next reboot, which brings back the flashed one. Push it to `/fs/tmpfs`
 (23 MB, shared with MME's databases; `/tmp` is `/dev/shmem`), stop the running copy and start the new one with the
 arguments from `pidin -p <name> arg` or `etc/mmi3g-srv-starter.cfg`. Services marked `OnTerminate IGNORE_ALL` there
-are not respawned. The MMI has no `on`, so the starter's priority is not applied. For io-media:
+are not respawned. A background process started with `mmi run` needs its output and input redirected, or the call
+waits for it. For aad: `touch /tmp/aad.hold; slay aad`, start the copy by hand; `rm /tmp/aad.hold; slay aad` returns to
+the flashed one.
 
-```sh
-tools/mmi.sh push out/build/io-media-nvidia/io-media-nvidia /fs/tmpfs/
-tools/mmi.sh run 'slay -s KILL io-media-nvidia; sleep 2; pidin -p io-media-nvidia arg'
-tools/mmi.sh run '/fs/tmpfs/io-media-nvidia -S -c /etc/iom.cfg > /tmp/iom.out 2>&1 </dev/null & sleep 5; ls /dev/io-media/graphs'
-tools/mmi.sh run 'touch /tmp/aad.hold; slay aad'      # then start aad by hand; rm /tmp/aad.hold; slay aad returns to the flashed one
-```
+io-media-nvidia cannot be swapped this way: io-display connects to it once at boot, so after a restart video and the
+reverse camera stay black and A2DP stays silent until a reboot. Test io-media changes on a card.
 
-A plain `slay` (SIGTERM) leaves io-media half shut down, and any command that touches `/dev/io-media` then hangs the
-exec service; use `slay -s KILL`. A background process started with `mmi run` needs its output and input redirected,
-or the call waits for it. A2DP stays silent after the swap (MME and the Bluetooth audio path keep their links to the
-old io-media) until the MMI is rebooted (MENU + knob + upper right soft key); the radio keeps playing.
-
-Video and the reverse camera stay black after a plain io-media swap. io-media is the video capture server:
-io-display's `devg-nv.so` sends every `gf_vcap_*` call (capture unit, layer, source, enable) to io-media's named
-channel `nMSDKIPC` (`NvIpcCap::Init` `0x81109c0`), through libned, which connects once in `nv_vcap_init` (io-display
-startup) and never again: every sender returns an error once its cached connection is gone. After the kill io-display
-keeps the dead connection, so the new io-media never gets a capture unit or layer and the HMI's switching (camera on
-reverse, DSP video on the Android Auto/DVD screens) goes nowhere until a reboot. `vcapctl` (`src/aad/vcapctl.c`, `/mnt/efs-system/bin/vcapctl`) speaks that
-protocol from its own connection (unit, source count, layer, select, enable; `-s/-f/-r/-z/-d/-l` override source, format, rectangle, size, display and layer),
-but it cannot bring video back after a swap: on the car (card 1119/1120) `layer acquire` (cmd 7, display 3 layer 6)
-fails with 0x80000000, because the dead io-media still holds the layer in io-display's layer emulator, and the display
-froze; a retry with `-l 5` hung the exec service. So video changes to io-media still need a card (or a reboot after
-the swap); the RAM swap is for audio-only changes.
-
-`/proc/boot/override_symlinks.cfg` would link `/mnt/efs-persist/override/<name>` (io-media-nvidia, NvElfLoader,
-devg-NVTS, ...) over the stock binaries at boot, but the boot script runs it only under `if-test -s 0xA` (the
-BootMasterBoard DIP switch of a development board), not on a car. `/etc` is `/mnt/efs-system/etc`, a writable flash
-mount: a file there (such as `/etc/NvDspCodecs.elf`, loaded by NvElfLoader at boot) can be swapped in place, with
-the original kept in `/mnt/efs-persist`, and takes effect at the next reboot.
+Files in `/etc` (`/mnt/efs-system/etc`, writable flash) can be replaced in place and take effect at the next reboot,
+e.g. `/etc/NvDspCodecs.elf`; keep the original in `/mnt/efs-persist`.
 
 ## How the log card works
 
