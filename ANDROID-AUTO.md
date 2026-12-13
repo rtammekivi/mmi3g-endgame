@@ -312,7 +312,7 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vskipmax` | 2000 | ms to wait for an IDR before carrying on with the next picture |
 | `aa_vgap` | 200 | a gap in the phone's timestamps longer than this (static screen) re-anchors instead of adding delay |
 | `aa_vpull` | 0 | 1: pull a small lead back by half per picture (only meaningful with `aa_vclock` 0) |
-| `aa_vlat` | 100 | target lead in ms |
+| `aa_vlat` | −1000 | target lead in ms (−5000…2000); pictures timed in the past are presented as decoded, which is smooth, while a positive lead makes the DSP hold them and the arrival jitter shows as stutter (card 1121) |
 | `aa_vclock` 3 | | AVSync Current Time as dspwatch shows it, published by aad in `/dev/shmem/aa_avclock` |
 | `aa_vbuf` | 0 | if set, stop pushing while the H264BP task's bitstream backlog (`inBufRemaining`, published by aad) is above this many bytes; io-media then stops reading the feed, and aad with `-J 150 -F` holds its reader and cycles video focus for a fresh IDR |
 | `aa_vnots` | 0 | 1: send live pictures without a time (`valid=0`), so the DSP presents them as decoded |
