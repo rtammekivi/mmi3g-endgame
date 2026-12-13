@@ -153,15 +153,24 @@
 08064f60 $OPENQNX/trunk/lib/c/1c/pthread_self.c -libc -patch=pthread_self
 08064f80 $OPENQNX/trunk/lib/c/1c/pthread_setspecific.c .data=0808dc5c .bss=080927e4 -libc -patch=pthread_setspecific
 08065100 $OPENQNX/trunk/lib/c/1g/tohn.c -libc
+08065180 $OPENQNX/trunk/lib/c/alloc/_calloc.c -libc
+080651a0 $OPENQNX/trunk/lib/c/alloc/_free.c -libc
+080651c0 $OPENQNX/trunk/lib/c/alloc/_malloc.c -libc
+080651e0 $OPENQNX/trunk/lib/c/alloc/_realloc.c -libc
 08065860 $OPENQNX/trunk/lib/c/unix/getpagesize.c -libc
 08065c40 $OPENQNX/trunk/lib/c/alloc/util.c .data=0808dd40 .rodata=08089f9c -libc
 08065e00 $OPENQNX/trunk/lib/c/ansi/_exit.c -libc
 08065e40 $OPENQNX/trunk/lib/c/ansi/abort.c -libc
+08065f00 $OPENQNX/trunk/lib/c/ansi/assert.c .rodata=08089fec -libc -patch=assert
 08065f80 $OPENQNX/trunk/lib/c/ansi/atexit.c -libc
 08065fc0 $OPENQNX/trunk/lib/c/ansi/exit.c -libc
 08065fe0 $OPENQNX/trunk/lib/c/ansi/abs.c -libc
 08066000 $OPENQNX/trunk/lib/c/ansi/qsort.c -libc
 08066740 $OPENQNX/trunk/lib/c/ansi/raise.c -libc
+080667a0 $OPENQNX/trunk/lib/c/dispatch/dispatch.c .data=0808dd50 -libc -patch=dispatch
+08066ee0 $OPENQNX/trunk/lib/c/dispatch/dispatch_sigwait.c -libc
+08066f40 $OPENQNX/trunk/lib/c/dispatch/message.c -libc -patch=message
+08067680 $OPENQNX/trunk/lib/c/dispatch/resmgr.c -libc -patch=resmgr
 08068140 $OPENQNX/trunk/lib/c/dispatch/vec_util.c -libc
 080681e0 $OPENQNX/trunk/lib/c/iofunc/iofunc_attr_init.c -libc
 080682a0 $OPENQNX/trunk/lib/c/iofunc/iofunc_attr_lock.c -libc
@@ -169,16 +178,23 @@
 08068400 $OPENQNX/trunk/lib/c/iofunc/iofunc_close_ocb_default.c -libc
 08068420 $OPENQNX/trunk/lib/c/iofunc/iofunc_devctl_default.c -libc
 08068440 $OPENQNX/trunk/lib/c/iofunc/iofunc_func_init.c .rodata=0808a020 -libc
+08068500 $OPENQNX/trunk/lib/c/iofunc/iofunc_lock_default.c -libc
 08068520 $OPENQNX/trunk/lib/c/iofunc/iofunc_lock_ocb_default.c -libc
+08068560 $OPENQNX/trunk/lib/c/iofunc/iofunc_lseek_default.c -libc
+08068580 $OPENQNX/trunk/lib/c/iofunc/iofunc_mmap_default.c -libc
 080685a0 $OPENQNX/trunk/lib/c/iofunc/iofunc_open_default.c -libc
 08068660 $OPENQNX/trunk/lib/c/iofunc/iofunc_openfd_default.c -libc
+080686a0 $OPENQNX/trunk/lib/c/iofunc/iofunc_pathconf_default.c -libc
+080686c0 $OPENQNX/trunk/lib/c/iofunc/iofunc_power_default.c -libc
 080686e0 $OPENQNX/trunk/lib/c/iofunc/iofunc_read_default.c -libc
 08068720 $OPENQNX/trunk/lib/c/iofunc/iofunc_read_verify.c -libc
 08068800 $OPENQNX/trunk/lib/c/iofunc/iofunc_stat_default.c -libc
+08068860 $OPENQNX/trunk/lib/c/iofunc/iofunc_sync_default.c -libc
 08068880 $OPENQNX/trunk/lib/c/iofunc/iofunc_sync_verify.c -libc
 080688c0 $OPENQNX/trunk/lib/c/iofunc/iofunc_time_update.c -libc
 08068960 $OPENQNX/trunk/lib/c/iofunc/iofunc_unblock_default.c -libc
 08068980 $OPENQNX/trunk/lib/c/iofunc/iofunc_unlock_ocb_default.c -libc
+080689c0 $OPENQNX/trunk/lib/c/iofunc/iofunc_utime_default.c -libc
 080689e0 $OPENQNX/trunk/lib/c/iofunc/iofunc_write_default.c -libc
 08068a40 $OPENQNX/trunk/lib/c/iofunc/iofunc_write_verify.c -libc
 08068be0 kercall:ChannelCreate
@@ -224,7 +240,9 @@
 0806aea0 $OPENQNX/trunk/lib/c/stdio/fflush.c -libc
 0806afc0 $OPENQNX/trunk/lib/c/stdio/fgetc.c -libc
 0806b060 $OPENQNX/trunk/lib/c/stdio/fileno.c -libc
+0806b080 $OPENQNX/trunk/lib/c/stdio/flockfile.c -libc
 0806b0a0 $OPENQNX/trunk/lib/c/stdio/fopen.c -libc
+0806b0c0 $OPENQNX/trunk/lib/c/stdio/fprintf.c -libc -patch=fprintf
 0806b160 $OPENQNX/trunk/lib/c/stdio/fputs.c -libc
 0806b260 $OPENQNX/trunk/lib/c/stdio/fread.c -libc
 0806b340 $OPENQNX/trunk/lib/c/stdio/fseek.c -libc
@@ -233,13 +251,17 @@
 0806b4a0 $OPENQNX/trunk/lib/c/stdio/printf.c -libc
 0806b540 $OPENQNX/trunk/lib/c/stdio/puts.c -libc
 0806b5c0 $OPENQNX/trunk/lib/c/stdio/sprintf.c -libc
+0806b640 $OPENQNX/trunk/lib/c/stdio/sscanf.c -libc -patch=sscanf
 0806b700 $OPENQNX/trunk/lib/c/stdio/strerror.c .rodata=0808a0c8 -libc
 0806b740 $OPENQNX/trunk/lib/c/stdio/vprintf.c -libc
 0806b7c0 $OPENQNX/trunk/lib/c/stdio/vsnprint.c -libc
 0806b880 $OPENQNX/trunk/lib/c/stdio/vsprintf.c -libc
 0806ba20 $OPENQNX/trunk/lib/c/stdio/xfprout.c -libc
+0806ba60 $OPENQNX/trunk/lib/c/stdio/xfrprep.c -libc -patch=xfrprep
+0806bd20 $OPENQNX/trunk/lib/c/stdio/xfwprep.c -libc -patch=xfwprep
 0806c6c0 $OPENQNX/trunk/lib/c/stdio/xputtxt.c .rodata=0808a100 -libc
 0806cb80 $OPENQNX/trunk/lib/c/stdio/xsprout.c -libc
+0806cbc0 $OPENQNX/trunk/lib/c/stdio/xsyslock.c .data=0808df3c .bss=0809283c -libc -D_HAS_POSIX_C_LIB=1 -patch=xsyslock
 0806d0a0 $OPENQNX/trunk/lib/c/string/atoi.c -libc
 0806d0e0 $OPENQNX/trunk/lib/c/string/memchr.c -libc
 0806d120 $OPENQNX/trunk/lib/c/string/memcmp.c -libc
@@ -257,34 +279,54 @@
 0806d9c0 $OPENQNX/trunk/lib/c/string/strrchr.c -libc
 0806da00 $OPENQNX/trunk/lib/c/string/strstr.c -libc
 0806da60 $OPENQNX/trunk/lib/c/string/xstol.c -libc
+0806db60 $OPENQNX/trunk/lib/c/string/strtol.c -libc -patch=strtol
+0806db80 $OPENQNX/trunk/lib/c/string/xstoul.c .rodata=0808a158 -libc -patch=xstoul
 0806dd40 $OPENQNX/trunk/lib/c/support/__get_errno_ptr.c -libc -patch=__get_errno_ptr
 0806dd60 $OPENQNX/trunk/lib/c/support/sh/__stackavail.c -libc -patch=__stackavail
 0806dd80 $OPENQNX/trunk/lib/c/support/__tls.c -libc
 0806dda0 $OPENQNX/trunk/lib/c/support/_connect.c -libc
+0806de20 $OPENQNX/trunk/lib/c/support/_connect_entry.c -libc -patch=_connect_entry
 0806df20 $OPENQNX/trunk/lib/c/support/_devctl.c -libc
 0806e120 $OPENQNX/trunk/lib/c/support/_math_emu_stub.c -libc
 0806e180 $OPENQNX/trunk/lib/c/support/_vopen.c -libc
 0806e200 $OPENQNX/trunk/lib/c/time/time.c -libc
+0806f140 $OPENQNX/trunk/lib/c/xopen/poll.c .data=0808df50 -libc -patch=poll
 0806f840 $OPENQNX/trunk/lib/c/xopen/syslog.c .data=0808df54 .rodata=0808b320 -libc
 0806fce0 $OPENQNX/trunk/lib/c/xopen/writev.c -libc
+0806fdc0 $OPENQNX/trunk/lib/c/1/fcntl.c -libc -patch=fcntl
 080702c0 $OPENQNX/trunk/lib/c/1/getgid.c -libc
 08070300 $OPENQNX/trunk/lib/c/1/getuid.c -libc
 08070340 $OPENQNX/trunk/lib/c/1/sigaction.c -libc
 08070380 $OPENQNX/trunk/lib/c/1/sigaddset.c -libc -patch=sigaddset
 080703e0 $OPENQNX/trunk/lib/c/1/sigdelset.c -libc -patch=sigdelset
+08070440 $OPENQNX/trunk/lib/c/1/sigempset.c -libc -patch=sigempset
 08070460 $OPENQNX/trunk/lib/c/1/sigfillset.c -libc -patch=sigfillset
 08070540 $OPENQNX/trunk/lib/c/1/sysconf.c .rodata=0808b38c -libc -patch=sysconf
 08070640 $OPENQNX/trunk/lib/c/1/tcsendbreak.c -libc
 080706c0 $OPENQNX/trunk/lib/c/1a/basename.c .rodata=0808b51c -libc
+08070720 $OPENQNX/trunk/lib/c/1b/sched_yield.c -libc
+08070740 $OPENQNX/trunk/lib/c/1c/sh/__my_thread_exit.s -libc
+08070760 $OPENQNX/trunk/lib/c/1c/pthread_cond_broadcast.c -libc
+08070780 $OPENQNX/trunk/lib/c/1c/pthread_cond_destroy.c -libc
+080707a0 $OPENQNX/trunk/lib/c/1c/pthread_cond_init.c -libc -patch=pthread_cond_init
 080707e0 $OPENQNX/trunk/lib/c/1c/pthread_cond_signal.c -libc
+08070800 $OPENQNX/trunk/lib/c/1c/pthread_cond_timedwait.c -libc -patch=pthread_cond_timedwait
 080708a0 $OPENQNX/trunk/lib/c/1c/pthread_cond_wait.c -libc -patch=pthread_cond_wait
+080708e0 $OPENQNX/trunk/lib/c/1c/pthread_condattr_destroy.c -libc
+08070900 $OPENQNX/trunk/lib/c/1c/pthread_condattr_init.c -libc -patch=pthread_condattr_init
+08070920 $OPENQNX/trunk/lib/c/1c/pthread_detach.c -libc
 08070940 $OPENQNX/trunk/lib/c/1c/pthread_equal.c -libc
+08070960 $OPENQNX/trunk/lib/c/1c/pthread_exit.c -libc -D_HAS_POSIX_C_LIB=1 -patch=pthread_exit
+08070a40 $OPENQNX/trunk/lib/c/1c/pthread_mutex_destroy.c -libc
 08070a60 $OPENQNX/trunk/lib/c/1c/pthread_mutex_init.c -libc
+08070aa0 $OPENQNX/trunk/lib/c/1c/pthread_mutex_trylock.c -libc -patch=pthread_mutex_trylock
 08070b40 $OPENQNX/trunk/lib/c/1c/pthread_sigmask.c -libc
+08070b80 $OPENQNX/trunk/lib/c/1j/pthread_condattr_setclock.c -libc -patch=pthread_condattr_setclock
 08071540 $OPENQNX/trunk/lib/c/alloc/compat.c -libc
 08072840 $OPENQNX/trunk/lib/c/support/__main.c -libc
 08072a00 $OPENQNX/trunk/lib/c/alloc/flist.c .data=0808dfd8 -libc -patch=flist
 08072ce0 $OPENQNX/trunk/lib/c/ansi/__exit.c -libc
+08072d00 $OPENQNX/trunk/lib/c/ansi/_cleanup.c -libc -patch=_cleanup
 08072dc0 $OPENQNX/trunk/lib/c/ansi/getenv.c -libc
 08073080 $OPENQNX/trunk/lib/c/ansi/xmtx.c .data=0808e224 .bss=08092854 -libc -D_HAS_POSIX_C_LIB=1 -D__INLINE_FUNCTIONS__
 080731e0 $OPENQNX/trunk/lib/c/ansi/xstoint.c .rodata=0808b800 -libc
@@ -296,8 +338,12 @@
 08073890 $OPENQNX/trunk/lib/c/atomic/sh/atomic_sub.s -libc -patch=atomic_sub
 08074040 $OPENQNX/trunk/lib/c/iofunc/_iofunc_misc.c -libc
 080740a0 $OPENQNX/trunk/lib/c/iofunc/iofunc_check_access.c -libc
+08074180 $OPENQNX/trunk/lib/c/iofunc/iofunc_chmod_default.c -libc
+080741a0 $OPENQNX/trunk/lib/c/iofunc/iofunc_chown_default.c -libc
 080741c0 $OPENQNX/trunk/lib/c/iofunc/iofunc_client_info.c -libc
+08074220 $OPENQNX/trunk/lib/c/iofunc/iofunc_close_dup_default.c -libc
 08074240 $OPENQNX/trunk/lib/c/iofunc/iofunc_close_ocb.c -libc
+080742e0 $OPENQNX/trunk/lib/c/iofunc/iofunc_devctl.c -libc -patch=iofunc_devctl
 080743c0 $OPENQNX/trunk/lib/c/iofunc/iofunc_fdinfo_default.c -libc
 08074460 $OPENQNX/trunk/lib/c/iofunc/iofunc_lock.c .rodata=0808ba2c -libc
 08074940 $OPENQNX/trunk/lib/c/iofunc/iofunc_lseek.c -libc
@@ -306,6 +352,7 @@
 08074dc0 $OPENQNX/trunk/lib/c/iofunc/iofunc_ocb_detach.c -libc
 08074ec0 $OPENQNX/trunk/lib/c/iofunc/iofunc_open.c -libc
 08074f40 $OPENQNX/trunk/lib/c/iofunc/iofunc_openfd.c -libc
+08075000 $OPENQNX/trunk/lib/c/iofunc/iofunc_pathconf.c -libc -patch=iofunc_pathconf
 08075080 $OPENQNX/trunk/lib/c/iofunc/iofunc_power.c -libc
 08075120 $OPENQNX/trunk/lib/c/iofunc/iofunc_stat.c -libc
 080752e0 $OPENQNX/trunk/lib/c/iofunc/iofunc_unblock.c -libc
@@ -357,23 +404,33 @@
 08076e00 $OPENQNX/trunk/lib/c/services/netmgr_remote_nd.c -libc
 08076e80 $OPENQNX/trunk/lib/c/services/pmd_power.c -libc
 08076ea0 $OPENQNX/trunk/lib/c/stdio/_fsopen.c -libc
+08076f60 $OPENQNX/trunk/lib/c/stdio/fdopen.c -libc -patch=fdopen
 08077060 $OPENQNX/trunk/lib/c/stdio/fputc.c -libc
 08077100 $OPENQNX/trunk/lib/c/stdio/fwrite.c -libc
 08077240 $OPENQNX/trunk/lib/c/stdio/snprintf.c -libc
 08077340 $OPENQNX/trunk/lib/c/stdio/xfbuf.c -libc
 08078ae0 $OPENQNX/trunk/lib/c/stdio/xlitob.c .rodata=0808baf4 -libc
 08078ca0 $OPENQNX/trunk/lib/c/string/xstoll.c .rodata=0808bb1c -libc
+08078e00 $OPENQNX/trunk/lib/c/string/xstoull.c .rodata=0808bb2c -libc -patch=xstoull
 08079040 $OPENQNX/trunk/lib/c/support/_conf_get.c -libc
 0807a0a0 $OPENQNX/trunk/lib/c/support/_math_emu_load.c -libc
+0807a0c0 $OPENQNX/trunk/lib/c/support/_syspage_time.c .bss=0809299c -libc -patch=_syspage_time
 0807a1c0 $OPENQNX/trunk/lib/c/time/localtim.c .data=0808e274 .bss=080929a0 -libc -D_HAS_POSIX_C_LIB=1
+0807a340 $OPENQNX/trunk/lib/c/time/strftime.c -libc -D_HAS_POSIX_C_LIB=1
 0807a3a0 $OPENQNX/trunk/lib/c/time/xgettime.c -libc
+0807a420 $OPENQNX/trunk/lib/c/time/xgetzone.c -libc -D_HAS_POSIX_C_LIB=1
 0807a440 $OPENQNX/trunk/lib/c/time/xstrftim.c -libc
 0807a5e0 $OPENQNX/trunk/lib/c/time/xttotm.c .rodata=0808bb9c .bss=080929b0 -libc -D_HAS_POSIX_C_LIB=1
 0807aa00 $OPENQNX/trunk/lib/c/time/xtzset.c .data=0808e27c .bss=080929dc .rodata=0808bbd4 -libc -patch=xtzset
 0807b040 $OPENQNX/trunk/lib/c/unix/tcsetsid.c -libc
 0807b060 $OPENQNX/trunk/lib/c/xopen/fstat64.c -libc
+0807b0c0 $OPENQNX/trunk/lib/c/1a/confstr.c .rodata=0808bbfc -libc -patch=confstr
+0807b1e0 $OPENQNX/trunk/lib/c/1b/mmap.c -libc -patch=mmap
+0807b360 $OPENQNX/trunk/lib/c/1b/munmap.c -libc -patch=munmap
 0807b600 $OPENQNX/trunk/lib/c/ansi/_findenv.c .bss=08092a68 .rodata=0808bc0c -libc
 0807b740 $OPENQNX/trunk/lib/c/ansi/ldiv.c .rodata=0808bc10 -libc
+0807b780 $OPENQNX/trunk/lib/c/ansi/xldscale.c -libc
+0807b7a0 $OPENQNX/trunk/lib/c/ansi/xldunsca.c -libc
 0807c800 $OPENQNX/trunk/lib/c/iofunc/_iofunc_open.c -libc
 0807ca40 $OPENQNX/trunk/lib/c/iofunc/iofunc_chmod.c -libc
 0807cb60 $OPENQNX/trunk/lib/c/iofunc/iofunc_chown.c -libc
@@ -385,6 +442,7 @@
 0807cfb8 kercall:MsgSendvnc_r
 0807cfe0 $OPENQNX/trunk/lib/c/qnx/iofdinfo.c -libc
 0807d060 $OPENQNX/trunk/lib/c/qnx/sopen.c -libc
+0807d0e0 $OPENQNX/trunk/lib/c/services/__netmgr_send.c .data=0808e34c .rodata=0808bc90 -libc -patch=__netmgr_send
 0807d200 $OPENQNX/trunk/lib/c/services/_netmgr_connect.c -libc
 0807d280 $OPENQNX/trunk/lib/c/services/procmgr_session.c -libc
 0807d2e0 $OPENQNX/trunk/lib/c/services/sysmgr_confstr_set.c -libc
@@ -400,5 +458,7 @@
 0807f080 $OPENQNX/trunk/lib/c/iofunc/_iofunc_create.c -libc
 0807f180 kercall:MsgSendsvnc
 0807f1b0 kercall:MsgSendvs
+0807f1e0 $OPENQNX/trunk/lib/c/stdio/__fpbufinit.c -libc -patch=__fpbufinit
+0807f260 $OPENQNX/trunk/lib/c/stdio/setvbuf.c -libc -patch=setvbuf
 0807f360 $OPENQNX/trunk/lib/c/ansi/xdnorm.c -libc
 0807f4a0 crtstuff:END .ctors=0808d0d0 .dtors=0808d0d8 .jcr=0808d0dc .init=08040094

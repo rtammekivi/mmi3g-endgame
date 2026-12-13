@@ -1,0 +1,29 @@
+--- a/dispatch.c
++++ b/dispatch.c
+@@ -59,16 +59,11 @@
+ 			return NULL;
+ 		}
+ 
+-		if((ctp = calloc(1, _DPP(dpp)->context_size)) == NULL) {
++		if((ctp = malloc(_DPP(dpp)->context_size)) == NULL) {
+ 			errno = ENOMEM;
+ 			return NULL;
+ 		}
+-		if((ctp->message_context.extra = calloc(1, sizeof(struct _extended_context))) == NULL) {
+-			free(ctp);
+-			errno = ENOMEM;
+-			return NULL;
+-		}
+-		ctp->message_context.extra->length = sizeof(struct _extended_context);
++		memset(ctp, 0, _DPP(dpp)->context_size);
+ 
+ 		ctp->message_context.dpp = (dispatch_t *) dpp;
+ 		ctp->message_context.msg = (resmgr_iomsgs_t *)((char *)ctp + offsetof(message_context_t, iov) + _DPP(dpp)->nparts_max * sizeof(ctp->message_context.iov[0]));
+@@ -88,7 +83,6 @@
+ 
+ void dispatch_context_free(dispatch_context_t *ctp) {
+ 
+-	free(ctp->message_context.extra);
+ 	free(ctp);
+ }
+ 

@@ -1,0 +1,87 @@
+--- a/xsyslock.c
++++ b/xsyslock.c
+@@ -87,51 +87,14 @@
+ 	}
+ }
+ 
+-static void _Lockfilealloc(FILE *str) {
+-	struct _file_list *fptr;
+-	_Rmtx *_Mtx;
+-
+-	_Mtxlock(&_Flist_mtx);
+-	// somebody might have jumped in and grabbed a lock for us before 
+-	// we locked, so test str->_Flock again.  Note I'm being
+-	// paranoid here since the lock should be allocated before fdopen
+-	// returns and so it should only be possible for one thread to be
+-	// doing this (since fdopen must return before another thread can
+-	// get hold of the str pointer).  But paranoia is good...
+-	if ( str->_Flock == NULL ) {
+-		if (_Flist_head->_Fnext == NULL) // make lock
+-		{
+-			_Mtxinit(&_Mtx);
+-			str->_Flock = _Mtx;
+-			_Mtxunlock(&_Flist_mtx);
+-		}
+-		else // just take one
+-		{
+-			fptr = _Flist_head->_Fnext;
+-			_Flist_head->_Fnext = fptr->_Fnext;
+-			fptr->_Fnext = NULL;
+-			str->_Flock = fptr->_Flock;
+-			_file_list_count--;
+-			_Mtxunlock(&_Flist_mtx);
+-			free(fptr);
+-		}
+-	} else {
+-		_Mtxunlock(&_Flist_mtx);
+-	}
+-}
+-
+ int _Ftrylockfile(FILE *fp) {
+ 	int       ret = EOK;
+ 	pthread_t tid = pthread_self();
+ 	_Rmtx **_Mtx;
+ 
+-	if (fp != 0)
++	if (fp != 0 && fp->_Flock != NULL)
+ 	{
+-		if (fp->_Flock == NULL)	// need to acquire lock
+-		{
+-			_Lockfilealloc(fp);
+-		}
+-		_Mtx = (_Rmtx **)&fp->_Flock;
++		_Mtx = (_Rmtx **)fp->_Flock;
+ 
+ 		if (MTXP(_Mtx)->cnt && pthread_equal(MTX_OWNER(_Mtx), tid)) {
+ 			++MTXP(_Mtx)->cnt;
+@@ -279,7 +242,29 @@
+ 	{
+ 		if (str->_Flock == NULL) // need to acquire lock
+ 		{
+-			_Lockfilealloc(str);
++			struct _file_list *fptr;
++			_Rmtx *m = &_Flist_mtx;
++
++			_Mtxlock(m);
++			if ( str->_Flock == NULL ) {
++				if (_Flist_head->_Fnext == NULL)
++				{
++					_Mtxinit(&str->_Flock);
++					_Mtxunlock(m);
++				}
++				else
++				{
++					fptr = _Flist_head->_Fnext;
++					_Flist_head->_Fnext = fptr->_Fnext;
++					fptr->_Fnext = NULL;
++					str->_Flock = fptr->_Flock;
++					_file_list_count--;
++					_Mtxunlock(m);
++					free(fptr);
++				}
++			} else {
++				_Mtxunlock(m);
++			}
+ 		}
+ 		_Mtxlock(&str->_Flock);
+ 	}

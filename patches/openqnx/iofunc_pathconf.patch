@@ -1,0 +1,17 @@
+--- a/iofunc_pathconf.c
++++ b/iofunc_pathconf.c
+@@ -54,14 +54,6 @@
+ 		value = SYMLOOP_MAX;
+ 		break;
+ 
+-	case _PC_ASYNC_IO:
+-		value = _POSIX_ASYNC_IO;
+-		break;
+-
+-	case _PC_PRIO_IO:
+-		value = _POSIX_PRIO_IO;
+-		break;
+-
+ 	default:
+ 		return _RESMGR_DEFAULT;
+ 	}

@@ -1,0 +1,25 @@
+--- a/_syspage_time.c
++++ b/_syspage_time.c
+@@ -24,6 +24,13 @@
+ #include <sys/neutrino.h>
+ #include <sys/syspage.h>
+ 
++#define QTIME_FLAG_CHECK_STABLE		0x00000002
++
++struct qtime_stable {
++	struct qtime_entry		qtime;
++	_Uint64t volatile		nsec_stable;
++};
++
+ uint64_t
+ _syspage_time(clockid_t clock_id)
+ {
+@@ -48,7 +55,7 @@
+ 		do {
+ 			nsec = qtp->nsec;
+ 			adjust = qtp->nsec_tod_adjust;
+-		} while(nsec != qtp->nsec_stable);
++		} while(nsec != ((struct qtime_stable *)qtp)->nsec_stable);
+ 	} else {
+ 		/*
+ 		 * after a suitable period of time, we can probably remove
