@@ -1357,6 +1357,7 @@ split src/MMI3GApplication/audio/CDiagnoseSpeechAV16B.cc
 split src/MMI3GApplication/audio/CDiagnoseSpeechAV16C.cc
 split src/MMI3GApplication/audio/saWriteAV17.cc
 split src/MMI3GApplication/audio/saRead.cc
+split src/MMI3GApplication/audio/saRequestCheck.cc
 split src/MMI3GApplication/audio/saWriteWide.cc
 split src/MMI3GApplication/audio/reqTraceAV17.cc
 split src/MMI3GApplication/audio/reqTraceAV34.cc
