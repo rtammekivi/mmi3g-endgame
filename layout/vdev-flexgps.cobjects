@@ -230,6 +230,7 @@
 08070b40 $OPENQNX/trunk/lib/c/1c/pthread_sigmask.c -libc
 08071540 $OPENQNX/trunk/lib/c/alloc/compat.c -libc
 08072840 $OPENQNX/trunk/lib/c/support/__main.c -libc
+08072a00 $OPENQNX/trunk/lib/c/alloc/flist.c .data=0808dfd8 -libc -patch=flist
 08072ce0 $OPENQNX/trunk/lib/c/ansi/__exit.c -libc
 08072dc0 $OPENQNX/trunk/lib/c/ansi/getenv.c -libc
 080731e0 $OPENQNX/trunk/lib/c/ansi/xstoint.c .rodata=0808b800 -libc
