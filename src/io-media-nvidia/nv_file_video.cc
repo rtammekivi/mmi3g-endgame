@@ -3,6 +3,15 @@ extern "C" {
 void *malloc(unsigned n);
 void free(void *p);
 void *memset(void *d, int c, unsigned n);
+void *memcpy(void *d, const void *s, unsigned n);
+void *memmove(void *d, const void *s, unsigned n);
+void *realloc(void *p, unsigned n);
+int pthread_mutex_init(void *m, const void *attr);
+int pthread_mutex_destroy(void *m);
+int pthread_mutex_lock(void *m);
+int pthread_mutex_unlock(void *m);
+int clock_gettime(int id, void *ts);
+unsigned delay(unsigned ms);
 int sprintf(char *s, const char *fmt, ...);
 int open(const char *path, int flags, ...);
 int read(int fd, void *buf, unsigned n);
@@ -115,6 +124,45 @@ int nv_holder_eos(NvHolder *h) __asm__("FUN_080de940");
 int nv_holder_push(NvHolder *h, void *buf) __asm__("FUN_080de980");
 int nv_holder_configure(NvHolder *h, NvVReq *r) __asm__("FUN_080dea00");
 
+struct VidBuf {
+    virtual int AddRef();
+    virtual int Release();
+    unsigned char *data;
+    unsigned size;
+    unsigned char *pos;
+    unsigned len;
+    unsigned tlo;
+    int thi;
+    int t2[2];
+    int x36;
+    void *ref;
+    int x44;
+    void *owner;
+    int refs;
+    VidBuf *next;
+    int mutex[2];
+};
+
+int VidBuf::AddRef()
+{
+    pthread_mutex_lock(mutex);
+    int n = ++refs;
+    pthread_mutex_unlock(mutex);
+    return n;
+}
+
+int VidBuf::Release()
+{
+    pthread_mutex_lock(mutex);
+    int n = --refs;
+    pthread_mutex_unlock(mutex);
+    if (n == 0) {
+        pthread_mutex_destroy(mutex);
+        free(this);
+    }
+    return n;
+}
+
 struct CFileVideo;
 
 struct VidDemuxCb {
@@ -166,6 +214,14 @@ struct CFileVideo {
 
     int Configure(const char *url, int fmt, NvVReq *r);
     void Log(const char *fmt, int a = 0, int b = 0, int c = 0, int d = 0, int e = 0, int f = 0);
+    long long Now();
+    int Grow(unsigned n);
+    void Emit(unsigned n);
+    void Classify();
+    void Feed(const unsigned char *p, unsigned n);
+    void End();
+    int Flush();
+    void Drop();
 
     int refs;
     int running;
@@ -182,7 +238,268 @@ struct CFileVideo {
     VidDemuxCb dcb;
     VidMediaCb mcb;
     VidClockCb ccb;
+    unsigned char *au;
+    unsigned au_len;
+    unsigned au_cap;
+    unsigned zeros;
+    unsigned nal_pos;
+    unsigned nal_hdr;
+    int pend;
+    int vcl;
+    int skip;
+    int au_has_ts;
+    long long au_ts;
+    VidBuf *head;
+    VidBuf *tail;
+    unsigned aus;
+    unsigned synth;
+    int rate100;
+    int scale_pm;
+    int lat;
+    int anchored;
+    long long anchor;
+    long long ts0;
+    unsigned reanchors;
+    long long t0_ms;
+    int stopping;
+    int raw;
 };
+
+struct NvTimespec {
+    long sec;
+    long nsec;
+};
+
+static const unsigned char aa_ts_uuid[16] = { 'A', 'A', 'D', 't', 's', 'M', 'M', 'I', '3', 'G', 'h', '2', '6', '4', '!', '!' };
+
+static long long mono_ms()
+{
+    NvTimespec ts;
+    clock_gettime(2, &ts);
+    return (long long)ts.sec * 1000 + ts.nsec / 1000000;
+}
+
+static int read_tune(const char *path, int lo, int hi)
+{
+    int fd = open(path, 0);
+    if (fd < 0)
+        return -1;
+    char b[16];
+    int n = read(fd, b, sizeof(b) - 1);
+    close(fd);
+    if (n <= 0)
+        return -1;
+    b[n] = 0;
+    n = atoi(b);
+    return n >= lo && n <= hi ? n : -1;
+}
+
+long long CFileVideo::Now()
+{
+    if (!running)
+        return 0;
+    return (mono_ms() - t0_ms) * 90 * scale_pm / 1000;
+}
+
+int CFileVideo::Grow(unsigned n)
+{
+    if (n <= au_cap)
+        return 0;
+    unsigned c = au_cap ? au_cap : 0x10000;
+    while (c < n)
+        c *= 2;
+    unsigned char *p = (unsigned char *)realloc(au, c);
+    if (!p)
+        return -1;
+    au = p;
+    au_cap = c;
+    return 0;
+}
+
+void CFileVideo::Emit(unsigned n)
+{
+    if (n == 0)
+        return;
+    VidBuf *b = (VidBuf *)malloc(sizeof(VidBuf) + n);
+    if (b) {
+        memset(b, 0, sizeof(VidBuf));
+        new (b) VidBuf;
+        pthread_mutex_init(b->mutex, 0);
+        b->refs = 1;
+        b->data = (unsigned char *)(b + 1);
+        b->pos = b->data;
+        b->size = n;
+        b->len = n;
+        memcpy(b->data, au, n);
+        long long now = Now();
+        long long pts;
+        if (au_has_ts) {
+            pts = anchor + (au_ts - ts0) * 9 / 100;
+            if (!anchored || pts < now || pts > now + 90000) {
+                if (reanchors++ < 20)
+                    Log("vid anchor au %u at %d (was %d) now %d\n", aus, (int)(now + lat), anchored ? (int)pts : -1,
+                        (int)now);
+                anchor = now + lat;
+                ts0 = au_ts;
+                anchored = 1;
+                pts = anchor;
+            }
+        } else {
+            pts = (long long)synth++ * 9000000 / rate100;
+        }
+        b->tlo = (unsigned)pts;
+        b->thi = (int)(pts >> 32);
+        if (aus < 3 || aus % 500 == 0)
+            Log("vid au %u len %u pts %d now %d aa %d\n", aus, n, (int)pts, (int)now, au_has_ts);
+        if (tail)
+            tail->next = b;
+        else
+            head = b;
+        tail = b;
+        aus++;
+    }
+    au_len -= n;
+    memmove(au, au + n, au_len);
+    vcl = 0;
+    au_has_ts = 0;
+}
+
+void CFileVideo::Classify()
+{
+    unsigned char *h = au + nal_hdr;
+    unsigned have = au_len - nal_hdr;
+    int t = h[0] & 0x1f;
+    pend = 0;
+    if (t == 12) {
+        if (vcl) {
+            Emit(nal_pos);
+            au_len = 0;
+        } else {
+            au_len = nal_pos;
+        }
+        skip = 1;
+        zeros = 0;
+        return;
+    }
+    int starts = (t >= 6 && t <= 9) || ((t == 1 || t == 5) && have > 1 && (h[1] & 0x80));
+    if (starts && vcl) {
+        Emit(nal_pos);
+        nal_hdr -= nal_pos;
+        nal_pos = 0;
+        h = au + nal_hdr;
+    }
+    if (t == 1 || t == 5)
+        vcl = 1;
+    if (t == 6 && have >= 27 && h[1] == 5 && h[2] == 24) {
+        int i;
+        for (i = 0; i < 16 && h[3 + i] == aa_ts_uuid[i]; i++)
+            ;
+        if (i == 16) {
+            long long v = 0;
+            for (i = 0; i < 8; i++)
+                v = (v << 7) | (h[19 + i] & 0x7f);
+            au_ts = v;
+            au_has_ts = 1;
+        }
+    }
+}
+
+void CFileVideo::Feed(const unsigned char *p, unsigned n)
+{
+    for (unsigned i = 0; i < n; i++) {
+        unsigned char c = p[i];
+        if (skip) {
+            if (c == 0) {
+                zeros++;
+                continue;
+            }
+            if (c == 1 && zeros >= 2) {
+                if (Grow(au_len + 3) < 0)
+                    return;
+                au[au_len++] = 0;
+                au[au_len++] = 0;
+                au[au_len++] = 1;
+                nal_pos = au_len - 3;
+                nal_hdr = au_len;
+                pend = 1;
+                skip = 0;
+            }
+            zeros = 0;
+            continue;
+        }
+        if (au_len >= 0x200000) {
+            Emit(au_len);
+            pend = 0;
+        }
+        if (Grow(au_len + 1) < 0)
+            return;
+        au[au_len++] = c;
+        if (c == 0) {
+            zeros++;
+            continue;
+        }
+        if (c == 1 && zeros >= 2) {
+            if (pend)
+                Classify();
+            if (!skip) {
+                nal_pos = au_len - 1 - (zeros > 3 ? 3 : zeros);
+                nal_hdr = au_len;
+                pend = 1;
+            }
+            zeros = 0;
+            continue;
+        }
+        zeros = 0;
+        if (pend) {
+            int t = au[nal_hdr] & 0x1f;
+            unsigned need = t == 6 ? 27 : (t == 1 || t == 5) ? 2 : 1;
+            if (au_len - nal_hdr >= need)
+                Classify();
+        }
+    }
+}
+
+void CFileVideo::End()
+{
+    if (pend && au_len > nal_hdr)
+        Classify();
+    if (vcl)
+        Emit(au_len);
+    au_len = 0;
+    pend = 0;
+}
+
+int CFileVideo::Flush()
+{
+    while (head) {
+        int r = nv_holder_push(&holder, head);
+        if (r == (int)0x80000012)
+            return r;
+        if (r < 0)
+            Log("vid push au failed %x\n", r);
+        VidBuf *b = head;
+        head = b->next;
+        if (!head)
+            tail = 0;
+        b->Release();
+    }
+    return 0;
+}
+
+void CFileVideo::Drop()
+{
+    while (head) {
+        VidBuf *b = head;
+        head = b->next;
+        b->Release();
+    }
+    tail = 0;
+    au_len = 0;
+    pend = 0;
+    skip = 0;
+    vcl = 0;
+    zeros = 0;
+}
 
 void CFileVideo::Log(const char *fmt, int a, int b, int c, int d, int e, int f)
 {
@@ -199,6 +516,8 @@ int CFileVideo::Release()
 {
     int n = --refs;
     if (n == 0) {
+        Drop();
+        free(au);
         nv_holder_free(&holder);
         nv_demux_free(&demux);
         if (clock)
@@ -243,7 +562,8 @@ int CFileVideo::Close()
     clock->Detach(&ccb);
     opened = 0;
     owner = 0;
-    Log("vid close puts %u full %u late %u\n", puts, full, late);
+    Drop();
+    Log("vid close puts %u aus %u full %u late %u anchors %u\n", puts, aus, full, late, reanchors);
     return 0;
 }
 
@@ -305,27 +625,27 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
         Log("vid decoder configure failed %x\n", ret);
         return ret;
     }
-    int fd = open("/fs/tmpfs/aa_vrate", 0);
-    if (fd >= 0) {
-        char b[16];
-        int n = read(fd, b, sizeof(b) - 1);
-        close(fd);
-        if (n > 0) {
-            b[n] = 0;
-            n = atoi(b);
-            if (n >= 500 && n <= 4000)
-                scale = n / 1000.0f;
-        }
-    }
+    int n = read_tune("/fs/tmpfs/aa_vrate", 500, 4000);
+    if (n > 0)
+        scale = n / 1000.0f;
+    scale_pm = n > 0 ? n : 1000;
+    n = read_tune("/fs/tmpfs/aa_vlat", 0, 2000);
+    lat = (n >= 0 ? n : 100) * 90;
+    rate100 = (int)(r->rate * 100);
+    if (rate100 < 100 || rate100 > 12000)
+        rate100 = 3000;
+    raw = fmt == 38;
     speed = 0.0f;
     clock->SetRate(0.0f);
-    Log("vid configured, clock scale %d/1000\n", (int)(scale * 1000));
+    Log("vid configured, clock scale %d/1000 latency %d ms rate %d\n", scale_pm, lat / 90, rate100);
     return 0;
 }
 
 int CFileVideo::PlayStart()
 {
     PlayStop();
+    stopping = 0;
+    t0_ms = mono_ms();
     clock->Start(0, 9000);
     int r = nv_demux_start(&demux);
     if (r < 0) {
@@ -341,6 +661,7 @@ int CFileVideo::PlayStop()
 {
     if (!running)
         return 0;
+    stopping = 1;
     clock->Stop();
     nv_demux_stop(&demux);
     running = 0;
@@ -371,12 +692,24 @@ void VidDemuxCb::d0()
 
 int VidDemuxCb::Put(void *buf)
 {
-    int r = nv_holder_push(&v->holder, buf);
-    if (r == (int)0x80000012)
+    if (!v->raw) {
+        int r = nv_holder_push(&v->holder, buf);
+        if (r == (int)0x80000012)
+            v->full++;
+        else if (v->puts++ == 0)
+            v->Log("vid first data %x\n", r);
+        return r;
+    }
+    if (v->Flush() == (int)0x80000012) {
         v->full++;
-    else if (v->puts++ == 0)
-        v->Log("vid first data %x\n", r);
-    return r;
+        return 0x80000012;
+    }
+    VidBuf *b = (VidBuf *)buf;
+    v->Feed(b->pos, b->len);
+    v->Flush();
+    if (v->puts++ == 0)
+        v->Log("vid first data %u\n", b->len);
+    return 0;
 }
 
 int VidDemuxCb::PutDirect(void *buf)
@@ -392,6 +725,10 @@ int VidDemuxCb::Started()
 int VidDemuxCb::Closed()
 {
     v->Log("vid end of input after %u\n", v->puts);
+    if (v->raw)
+        v->End();
+    for (int i = 0; i < 1000 && !v->stopping && v->Flush() == (int)0x80000012; i++)
+        delay(10);
     nv_holder_eos(&v->holder);
     return 0;
 }
@@ -498,8 +835,8 @@ int nv_video_prepare(void *g, const char *url, int fmt, unsigned long long *dur)
         return r;
     }
     NvInfo info;
-    if (nv_demux_info(&v->demux, &info) < 0 || !info.seekable)
-        info.duration = 0;
+    if (nv_demux_info(&v->demux, &info) < 0 || !info.seekable || !info.duration)
+        info.duration = 0x7fffffffULL * 90;
     graph->duration = info.duration;
     graph->width = req->width;
     graph->height = req->height;

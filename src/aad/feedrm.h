@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #define FEED_PATH "/dev/aad/video.264"
-#define FEED_SIZE (1LL << 40)
+#define FEED_SIZE 2000000000LL
 #define FEED_RING (4 * 1024 * 1024)
 
 int feedrm_start(const char *path, long long size, unsigned pad_ms);
@@ -14,5 +14,6 @@ void feedrm_reset(void);
 void feedrm_stop(void);
 int feedrm_ready(void);
 int feedrm_want_idr(void);
+int feedrm_take_lost(void);
 
 #endif

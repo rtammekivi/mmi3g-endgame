@@ -266,6 +266,20 @@ int main(int argc, char **argv)
 		check_stream(&sims[s], dir);
 	}
 	check(sims[1].wakes > 10, "player", "blocked reads woke when data arrived");
+	{
+		static const uint8_t pic[] = { 0, 0, 0, 1, 0x65, 0x88 }, cfg[] = { 0, 0, 0, 1, 0x67, 0x42, 0, 0, 0, 1, 0x68 };
+		uint8_t sei[FEED_SEI_LEN];
+		uint64_t us = 0x123456789abcdULL, v = 0;
+		size_t len = feed_ts_sei(sei, us);
+
+		for (s = 23; s < 31; s++)
+			v = v << 7 | (sei[s] & 0x7f);
+		check(len == FEED_SEI_LEN && v == us, "sei", "timestamp round trip");
+		check((sei[4] & 0x1f) == 6 && sei[5] == 5 && sei[6] == 24 && sei[31] == 0x80, "sei", "user data SEI");
+		for (s = 4; s + 2 < (int)len; s++)
+			check(sei[s] || sei[s + 1] || sei[s + 2] > 3, "sei", "no start code emulation");
+		check(feed_has_picture(pic, sizeof(pic)) && !feed_has_picture(cfg, sizeof(cfg)), "sei", "picture detection");
+	}
 	check(sims[3].r.overruns + sims[3].r.switches > 0, "slow", "slow reader caught up");
 	if (fails) {
 		printf("feed_test: %d failures\n", fails);

@@ -6,6 +6,7 @@
 static const uint8_t sc4[4] = { 0, 0, 0, 1 };
 static const uint8_t fill_hdr[5] = { 0, 0, 0, 1, 0x0c };
 static const uint8_t fill_end[1] = { 0x80 };
+static const uint8_t ts_uuid[16] = { 'A', 'A', 'D', 't', 's', 'M', 'M', 'I', '3', 'G', 'h', '2', '6', '4', '!', '!' };
 
 static size_t find_sc(const uint8_t *p, size_t n, size_t i)
 {
@@ -91,6 +92,43 @@ static int au_start(const struct feed *f, uint64_t g)
 	long k = au_find(f, g);
 
 	return k >= 0 && f->au[k % FEED_AUS].off == g;
+}
+
+size_t feed_ts_sei(uint8_t *out, uint64_t us)
+{
+	uint32_t lo = (uint32_t)us, hi = (uint32_t)(us >> 32), v;
+	int i, b;
+
+	memcpy(out, sc4, 4);
+	out[4] = 0x06;
+	out[5] = 5;
+	out[6] = 24;
+	memcpy(out + 7, ts_uuid, 16);
+	for (i = 0; i < 8; i++) {
+		b = 7 * (7 - i);
+		if (b >= 32)
+			v = hi >> (b - 32);
+		else if (b)
+			v = lo >> b | hi << (32 - b);
+		else
+			v = lo;
+		out[23 + i] = 0x80 | (uint8_t)(v & 0x7f);
+	}
+	out[31] = 0x80;
+	return FEED_SEI_LEN;
+}
+
+int feed_has_picture(const uint8_t *p, size_t n)
+{
+	size_t pos = find_sc(p, n, 0), s, e;
+	int t;
+
+	while (nal_next(p, n, &pos, &s, &e)) {
+		t = p[s] & 0x1f;
+		if (t == 1 || t == 5)
+			return 1;
+	}
+	return 0;
 }
 
 int feed_init(struct feed *f, size_t size)

@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 #include "aa.h"
+#include "feed.h"
 #include "feedrm.h"
 #include "gps.h"
 #include "iom.h"
@@ -28,6 +29,7 @@ extern const char aa_hu_key[];
 #define IDR_RETRY_MS 2000
 #define GPS_RETRY_MS 10000
 #define GPS_STALE_US 5000000
+#define GRAPH_RESTART_MS 10000
 
 enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3 };
 
@@ -67,6 +69,7 @@ static struct {
 	int graph_busy;
 	int video_started;
 	int graph_fd;
+	uint64_t restart_us;
 	int dump_fd;
 	int level;
 	unsigned long video_bytes;
@@ -196,8 +199,10 @@ static void request_graph(void)
 
 static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 {
+	static uint8_t *buf;
+	static size_t cap;
+
 	(void)ctx;
-	(void)ts;
 	if (g.level && n > 7 && p[0] == 0 && p[1] == 0 && p[2] == 0 && p[3] == 1 && (p[4] & 0x1f) == 7 &&
 	    p[7] > g.level)
 		((uint8_t *)p)[7] = (uint8_t)g.level;
@@ -206,7 +211,20 @@ static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 	g.video_bytes += n;
 	if (g.dump_fd >= 0)
 		write(g.dump_fd, p, n);
-	feedrm_put(p, n);
+	if (ts && cap < n + FEED_SEI_LEN) {
+		uint8_t *b = realloc(buf, n + FEED_SEI_LEN);
+
+		if (b) {
+			buf = b;
+			cap = n + FEED_SEI_LEN;
+		}
+	}
+	if (ts && cap >= n + FEED_SEI_LEN && feed_has_picture(p, n)) {
+		memcpy(buf + feed_ts_sei(buf, ts), p, n);
+		feedrm_put(buf, n + FEED_SEI_LEN);
+	} else {
+		feedrm_put(p, n);
+	}
 	if (g.video_started == 1 && feedrm_ready()) {
 		g.video_started = 2;
 		request_graph();
@@ -601,6 +619,13 @@ static void run_session(void)
 			break;
 		}
 		pthread_mutex_unlock(&g.aa_lock);
+		if (feedrm_take_lost() && g.video_started == 2 && now_us(NULL) - g.restart_us > GRAPH_RESTART_MS * 1000ULL) {
+			g.restart_us = now_us(NULL);
+			logmsg("feed: io-media's reader closed mid-session, restarting the graph");
+			stop_graph();
+			feedrm_take_lost();
+			request_graph();
+		}
 	}
 	pthread_mutex_lock(&g.aa_lock);
 	aa_free(g.aa);

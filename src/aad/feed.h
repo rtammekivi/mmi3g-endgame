@@ -8,6 +8,7 @@
 #define FEED_AUS 4096
 #define FEED_IOV 12
 #define FEED_HOLD_MS 10000
+#define FEED_SEI_LEN 32
 
 struct feed_au {
 	uint64_t off;
@@ -63,6 +64,8 @@ struct feed_iov {
 	size_t n;
 };
 
+size_t feed_ts_sei(uint8_t *out, uint64_t us);
+int feed_has_picture(const uint8_t *p, size_t n);
 int feed_init(struct feed *f, size_t size);
 void feed_reset(struct feed *f);
 void feed_stop(struct feed *f);

@@ -1,4 +1,6 @@
 #include <errno.h>
+#include <fcntl.h>
+#include <limits.h>
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,6 +20,7 @@ struct feed_ocb;
 
 #define TICK_MS 10
 #define LOG_OPS 16
+#define LIVE_READS 64
 
 struct feed_ocb {
 	iofunc_ocb_t o;
@@ -29,6 +32,7 @@ struct feed_ocb {
 	unsigned reads;
 	unsigned ops;
 	unsigned long long bytes;
+	uint64_t pos;
 };
 
 static struct {
@@ -43,6 +47,7 @@ static struct {
 	iofunc_funcs_t funcs;
 	dispatch_t *dpp;
 	const char *path;
+	int lost;
 } rm;
 
 static uint64_t now_ms(void)
@@ -95,18 +100,19 @@ static void serve(struct feed_ocb *o, uint64_t ms)
 	long n;
 	int i, k;
 
-	n = feed_read(&rm.f, &o->r, o->o.offset, o->want, ms, fi, &k);
+	n = feed_read(&rm.f, &o->r, o->pos, o->want, ms, fi, &k);
 	if (n == FEED_WAIT)
 		return;
 	if (!o->reads || (size_t)n < o->want || b.resyncs != o->r.resyncs || b.overruns != o->r.overruns ||
 	    b.jumps != o->r.jumps || b.switches != o->r.switches || b.fars != o->r.fars)
 		logmsg("feed %d: read %u at %lld want %u -> %ld (sync %u overrun %u jump %u switch %u far %u pad %u)",
-		       o->id, o->reads, (long long)o->o.offset, (unsigned)o->want, n, o->r.resyncs, o->r.overruns,
+		       o->id, o->reads, (long long)o->pos, (unsigned)o->want, n, o->r.resyncs, o->r.overruns,
 		       o->r.jumps, o->r.switches, o->r.fars, o->r.pads);
 	for (i = 0; i < k; i++)
 		SETIOV(&iov[i], fi[i].p, fi[i].n);
 	MsgReplyv(o->rcvid, n, iov, k);
-	o->o.offset += n;
+	o->pos += n;
+	o->o.offset = o->pos < LONG_MAX ? (off_t)o->pos : LONG_MAX;
 	o->bytes += n;
 	o->reads++;
 	o->rcvid = -1;
@@ -133,10 +139,11 @@ static int do_open(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handl
 
 static int do_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 {
-	int rc, nonblock;
+	int nonblock;
 
-	if ((rc = iofunc_read_verify(ctp, msg, &o->o, &nonblock)) != EOK)
-		return rc;
+	if (!(o->o.ioflag & _IO_FLAG_RD))
+		return EBADF;
+	nonblock = (o->o.ioflag & O_NONBLOCK) || (msg->i.xtype & _IO_XFLAG_NONBLOCK);
 	if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE)
 		return ENOSYS;
 	pthread_mutex_lock(&rm.lock);
@@ -170,8 +177,10 @@ static int do_lseek(resmgr_context_t *ctp, io_lseek_t *msg, RESMGR_OCB_T *o)
 	int rc = iofunc_lseek_default(ctp, msg, &o->o);
 
 	pthread_mutex_lock(&rm.lock);
-	if (rc == EOK)
-		feed_reader_seek(&o->r, o->o.offset);
+	if (rc == EOK) {
+		o->pos = o->o.offset;
+		feed_reader_seek(&o->r, o->pos);
+	}
 	if (o->ops++ < LOG_OPS)
 		logmsg("feed %d: lseek %lld whence %d: %lld -> %lld (%d)", o->id, (long long)msg->i.offset,
 		       msg->i.whence, from, (long long)o->o.offset, rc);
@@ -200,8 +209,10 @@ static int do_close(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *o)
 		MsgReply(o->rcvid, 0, NULL, 0);
 		o->rcvid = -1;
 	}
+	if (o->reads >= LIVE_READS && rm.f.active)
+		rm.lost = 1;
 	logmsg("feed %d: close at %lld, %u reads, %llu bytes, sync %u overrun %u jump %u switch %u far %u pad %u",
-	       o->id, (long long)o->o.offset, o->reads, o->bytes, o->r.resyncs, o->r.overruns, o->r.jumps,
+	       o->id, (long long)o->pos, o->reads, o->bytes, o->r.resyncs, o->r.overruns, o->r.jumps,
 	       o->r.switches, o->r.fars, o->r.pads);
 	pthread_mutex_unlock(&rm.lock);
 	return iofunc_close_ocb_default(ctp, reserved, &o->o);
@@ -289,6 +300,7 @@ void feedrm_reset(void)
 {
 	pthread_mutex_lock(&rm.lock);
 	feed_reset(&rm.f);
+	rm.lost = 0;
 	pthread_mutex_unlock(&rm.lock);
 }
 
@@ -306,6 +318,17 @@ int feedrm_ready(void)
 
 	pthread_mutex_lock(&rm.lock);
 	v = feed_ready(&rm.f);
+	pthread_mutex_unlock(&rm.lock);
+	return v;
+}
+
+int feedrm_take_lost(void)
+{
+	int v;
+
+	pthread_mutex_lock(&rm.lock);
+	v = rm.lost;
+	rm.lost = 0;
 	pthread_mutex_unlock(&rm.lock);
 	return v;
 }
