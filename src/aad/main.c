@@ -45,7 +45,7 @@ extern const char aa_hu_key[];
 #define GRAPH_RESTART_MS 10000
 
 enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3, CAR_FUEL = 1 << 4,
-       CAR_GEAR = 1 << 5 };
+       CAR_GEAR = 1 << 5, CAR_ALT = 1 << 6 };
 
 static struct {
 	pthread_mutex_t aa_lock;
@@ -101,6 +101,7 @@ static struct {
 	int gps_open;
 	uint64_t gps_fix_us;
 	unsigned car_have;
+	int alt_m;
 	int driving;
 	int speed_mms;
 	int rpm;
@@ -672,6 +673,10 @@ static void hmi_pos(int lat, int lon)
 	memset(&loc, 0, sizeof(loc));
 	loc.lat_e7 = (int32_t)((int64_t)lat * 3600000000LL / 4294967296LL);
 	loc.lon_e7 = (int32_t)((int64_t)lon * 3600000000LL / 4294967296LL);
+	if (g.car_have & CAR_ALT) {
+		loc.altitude_cm = g.alt_m * 100;
+		loc.has = AA_LOC_ALTITUDE;
+	}
 	g.car_have |= CAR_POS;
 	set_location(&loc);
 }
@@ -696,6 +701,9 @@ static void car_line(const char *line)
 	pthread_mutex_lock(&g.aa_lock);
 	if (!strcmp(key, "POS")) {
 		hmi_pos((int)v[0], (int)v[1]);
+	} else if (!strcmp(key, "ALT")) {
+		g.alt_m = (int)v[0];
+		g.car_have |= CAR_ALT;
 	} else if (!strcmp(key, "DRIVE")) {
 		g.driving = v[0] != 0;
 		if (g.aa)

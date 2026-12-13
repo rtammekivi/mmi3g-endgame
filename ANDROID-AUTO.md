@@ -706,7 +706,7 @@ new session. Service discovery advertises driving status and night always, and l
 
 | Android Auto sensor | Source | Line |
 |---|---|---|
-| 1 location | `/dev/flexgps` (above); else `DSINavigationListener.updateSoPosPosition` (needs the navigation running) | `POS <lat> <lon>` |
+| 1 location | `/dev/flexgps` (above, altitude from `hMSL`); else `DSINavigationListener.updateSoPosPosition` (needs the navigation running), altitude from `updateSoHeight` | `POS <lat> <lon>`, `ALT <m>` |
 | 3 speed | `DSICarServiceListener.updateVelocity` in `SysApp` | `SPEED <n>` |
 | 4 RPM | `DSICarServiceListener.updateRevolution` in `SysApp` | `RPM <n>` |
 | 6 fuel | `DSICarServiceListener.updateFuelWarning` in `SysApp`: only `low_fuel` (field 3); level and range are not on the HMI side | `FUEL 0\|1` |
@@ -718,6 +718,8 @@ new session. Service discovery advertises driving status and night always, and l
 - `PosPosition` coordinates are in 2^32 units per 360° (`Util.wgs84ToDegree`); `aad` converts them to degrees × 10^7.
   Its `heading` (256 steps, apparently counter-clockwise; `Util.computeAbsoluteDirection`) and `speed` (unit unknown)
   are not forwarded: the location from the HMI carries no speed or bearing.
+- `updateSoHeight` is taken as metres: the navigation's info list and map sidebar show it as a `Distance` of n / 1000
+  km (`Util.formatHeight`, `GUIInterface.setHeight`); not confirmed on the car.
 - Velocity is taken as km/h (`aad` sends `n` × 1000 / 3.6 mm/s); `MMI3GApplication`'s CarService logs it as a plain
   `velocity = %d`, the unit is not confirmed.
 

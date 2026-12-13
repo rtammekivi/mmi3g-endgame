@@ -1402,6 +1402,7 @@ public class NavigationDSIListener implements DSINavigationListener, NonDSIFunct
     public void updateSoHeight(final int n, final int n2) {
         Navigation.getDSILogChannel().log(10000000, 262853);
         if (n2 == 1) {
+            AndroidAutoLink.height(n);
             final CommandList peekActiveCommandList = this.queue.peekActiveCommandList();
             if (peekActiveCommandList != null) {
                 synchronized (peekActiveCommandList) {

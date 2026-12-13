@@ -29,6 +29,8 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private static int lat;
     private static int lon;
     private static boolean hasPos;
+    private static int height;
+    private static boolean hasHeight;
     private static int lights = -1;
     private static int lowFuel = -1;
     private static boolean driving;
@@ -134,6 +136,12 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         AndroidAutoLink.post("POS " + n + " " + n2);
     }
 
+    public static void height(int n) {
+        height = n;
+        hasHeight = true;
+        AndroidAutoLink.post("ALT " + n);
+    }
+
     public static void lights(boolean bl) {
         lights = bl ? 1 : 0;
         AndroidAutoLink.post("LIGHT " + lights);
@@ -171,6 +179,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     }
 
     private void sendState() {
+        if (hasHeight) {
+            this.send("ALT " + height);
+        }
         if (hasPos) {
             this.send("POS " + lat + " " + lon);
         }
