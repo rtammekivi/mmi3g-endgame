@@ -257,7 +257,12 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CWheelSensor` (`WheelSensor.cc`, `WheelSensor.h`, 0x807ae3c-0x807ba74) holds the wheel tick counts: the last
   four counts (+0), the axis flags (+0xc, +0x10), three 5-short records (time and counts, +0x14, +0x1e, +0x28),
   the valid and bad-data counters (+0x38, +0x40). The sensor object's `GyroKalman` sits at +0x5a4 and is reached
-  through a pointer (`wheelKalman()`), not a member.
+  through a pointer (`wheelKalman()`), not a member. `Process` (0x807b7f8) takes one sample: the sensor's slot 23
+  gets the first count and time, the output record (`WheelOut`, cleared by 0x807a584, which `layout/ndr.bodies`
+  had started at 0x807a588) is filled by 0x807a6a8 `(dt, diff, speed)`, floats in fr5/fr4. The second-axis
+  difference needs its own `mW[2] - mW[3]` and `mW[0] - mW[1]` arms (a pointer to the pair lets reorg steal the
+  `add #26` and fix the other arm with `add #-4`), and `m3c` is read into a local before the `Speed()` call.
+  `Scale` (0x807ae18) is a member: `Accept` passes `this` to it.
 - `CSenGps` (`SenGps.cc`, vtable 0x8095744, ctor 0x807bae8) is the DR GPS side: a one-slot varargs logger
   (0x807bc1c, not written), a NavLibs Sensors object at +4 (ctor 0x807c62c) and a `GpsNormalizer` at +8. Its
   NMEA output is filtered by the sensor object's +0x1054 level; the `SIM` commands set +0x1088 (`NOGPS`) and
@@ -625,6 +630,14 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   zero is set before the third short store (all store orders tried). `Check` (0x807aef0) 98 of 146: the
   `mBad == 5` trace block is laid out before the `> 9` reset block in the original; result-variable and `else`
   forms tried. `Speed` (0x807b1d4) 39 of 58: the original converts count 0 into fr2 and copies it to the result.
+  `CheckAxes` (0x807b010) 143 of 226 (186 aligned): the `&&` tests with a local on the right fold into
+  `movt`/`negc`/`and` store-flag code in ours, so the draft nests them and leaves the wheel block with a `goto`;
+  left are the zero stores of the axis block (the original chains one pointer through +34, +4, +36, +6) and the
+  order of the two `+= 5` blocks. `Jitter` (0x807b6ac) 34 of 96: the `(j != 0) & (t != 0)` test needs the `!= 0`
+  around it; the original adds the raw `mov.w` value of the jitter for `mTime + j` where ours crossjumps the
+  `+ mTime` of both arms (operand orders, `short` copies tried). `Accept` (0x807b24c, the dt/kmh/acceleration
+  plausibility check) 535 of 558 on a first draft: same blocks, but ours shares one `return 0` epilogue where the
+  original has three, has three more `fpscr` switches and keeps `c0` in r9 instead of r10.
 - `CSenGps::SendSats` (0x807bd34, draft `src/ndr/park/SenGps.cc`): 18 of 154; the original adds the last
   `snprintf` into a new length and applies the `- 1` and `+ 6` as two adds after `memmove` (`int len = n + ...;
   len--` gives that but 37 elsewhere). It calls 0x807d63c (`GpsNormalizer`'s NMEA checksum), which has no start in

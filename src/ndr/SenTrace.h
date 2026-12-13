@@ -31,6 +31,12 @@ public:
     virtual void v15();
     virtual void SetGps(GpsData *g);
     virtual void SetDirection(int dir, int axis);
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void WheelTick(unsigned short ct, unsigned short time);
     float GetSpeed() __asm__("FUN_080742f4");
     void Trace(int level, const char *fmt, ...) __asm__("FUN_08064e44");
     int UseManufacturerCalib() __asm__("FUN_0807125c");

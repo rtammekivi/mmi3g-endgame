@@ -51,7 +51,12 @@ struct TickRec {
 struct SenConfig {
     int mNoWheel;
     short mOdo;
-    char m06[0x1c - 0x06];
+    char m06[0x0e - 0x06];
+    unsigned short mJitter;
+    char m10[0x12 - 0x10];
+    unsigned short mWheelFlags;
+    short mWheelStart;
+    char m16[0x1c - 0x16];
     short m1c;
     char m1e[0x2c - 0x1e];
     short mGpsOnly;
