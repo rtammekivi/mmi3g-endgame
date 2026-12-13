@@ -1,5 +1,5 @@
 /* asmtree-syms: _ZN5TListIP10CIOSObjectED1Ev=0x08083420 _ZN5TListIP10CIOSObjectED0Ev=0x08083518 _ZN5TListIP10CIOSObjectE3addEiS1_=0x08083600 _ZN5TListIP10CIOSObjectE9removeObjES1_=0x08083afc _ZN5TListIP10CIOSObjectE6removeEiS1_=0x08083b5a _ZN5TListIP10CIOSObjectE7replaceES1_S1_=0x08083b8c _ZN5TListIP10CIOSObjectE7replaceEiS1_S1_=0x08083bda _ZN5TListIP10CIOSObjectE7findKeyEi=0x08083c16 _ZN5TListIP10CIOSObjectE7findObjES1_=0x08083c4c _ZN5TListIP10CIOSObjectE8objOfKeyEi=0x08083c86 _ZN5TListIP10CIOSObjectE5objAtEi=0x0808247c _ZN5TListIP10CIOSObjectE5keyAtEi=0x08083cc6 _ZN5TListIP10CIOSObjectE5countEv=0x080833d0 _ZN5TListIP10CIOSObjectE5clearEv=0x080833e0 _ZN5TListIP10CIOSObjectE4findEiS1_=0x08083544 _ZN5TListIP10CIOSObjectE8removeAtEi=0x08083cf4 _ZN5TListIP10CIOSObjectE6setObjEiS1_=0x08083d70 _ZN5TListIP10CIOSObjectE4initERKiS4_=0x08083998 _ZN5TListIP10CIOSObjectE4growERKi=0x08083588 _ZN5TListIP10CIOSObjectE9freeIndexEv=0x080833b8 _ZN5TListIP10CIOSObjectEC1ES1_RKiS4_=0x080839b8 _ZTV5TListIP10CIOSObjectE=0x080968e8 */
-/* asmtree-syms: _ZTV7CResMgr=0x08096280 _ZN7CResMgrC1Ev=0x080839dc _ZN7CResMgrD1Ev=0x080834a4 _ZN7CResMgrD0Ev=0x08083440 _ZN6DevOcbD1Ev=0x080845fc _ZN6DevOcbC1Ev=0x080845d4 */
+/* asmtree-syms: _ZTV7CResMgr=0x08096280 _ZN7CResMgrC1Ev=0x080839dc _ZN7CResMgrD1Ev=0x080834a4 _ZN7CResMgrD0Ev=0x08083440 _ZN6DevOcbD1Ev=0x080845fc _ZN6DevOcbC1Ev=0x080845d4 _ZN6CArrayD1Ev=0x08084614 _ZN7CDeviceD1Ev=0x08084814 */
 #include <errno.h>
 #include <string.h>
 #include <stdlib.h>
@@ -22,6 +22,7 @@ public:
     int stop() __asm__("FUN_08082460");
     CDevice *findDevice(const char *name) __asm__("FUN_08083134");
     int send(const void *buf, unsigned n, const char *dev) __asm__("FUN_080831d0");
+    int detachAll() __asm__("FUN_080824ac");
 
     int mMaxDevices;
     dispatch_t *mDpp;
@@ -57,6 +58,7 @@ public:
     int count() __asm__("FUN_080846b0");
     int remove(unsigned i) __asm__("FUN_080846f4");
     void *add() __asm__("FUN_080846c0");
+    ~CArray();
     void *at(unsigned i) __asm__("FUN_08084764");
     int lock() __asm__("FUN_08084790");
     int unlock() __asm__("FUN_080847ac");
@@ -74,6 +76,8 @@ public:
     CArray *mOcbs;
     int mClients;
     CValueQueue mQueue;
+    int mResId;
+    ~CDevice();
 };
 
 int ioOpen(resmgr_context_t *ctp, io_open_t *msg, DevAttr *attr, void *extra) __asm__("FUN_08082a6c");
@@ -302,4 +306,22 @@ DevOcb *ocbCalloc(resmgr_context_t *ctp, CDevice *d)
     ocb->mutex.unlock();
     debugErr("new client connected to device %s\n", d->name());
     return ocb;
+}
+
+int CResMgr::detachAll()
+{
+    for (unsigned i = 0; i < (unsigned)mMaxDevices; i++) {
+        CDevice *d = (CDevice *)mDevices.objAt(i);
+        if (d == 0)
+            continue;
+        if (d->mOcbs != 0)
+            delete d->mOcbs;
+        if (resmgr_detach(mDpp, d->mResId, 0) == -1) {
+            d->name();
+            return -1;
+        }
+        d->mResId = 0;
+        delete d;
+    }
+    return 1;
 }
