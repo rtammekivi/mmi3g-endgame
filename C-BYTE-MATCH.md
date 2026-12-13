@@ -4161,6 +4161,36 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   an arm whose store cse later deletes (`case 0: b = 1;` after `int b = 1;`) keeps its node, and an arm that must
   keep a constant store needs a value cse cannot equate with the live constant (`case 2: b = a != 0;` stores
   `mov #1` fresh) (MMI3GApplication `setMICMuteState`).
+- **Stores into two sub-objects come out in another order than the source**: when both sub-objects are the same
+  struct type, stores to different fields of them do not depend on each other in sched2 (non-overlapping component
+  refs), so it reorders them around the argument setup. Two distinct struct types pin the source order
+  (MMI3GApplication 0x87ae884).
+- **Stack-argument loads ahead of the payload stores** (`mov.l @(40,r14),r1` before the stores it follows in the
+  source): the parameter is `const` (`const int d`, `const void *const key`). Its incoming slot is then an
+  unchanging MEM, which no store conflicts with (MMI3GApplication 0x8f6455c).
+- **`mov.l rN,@(8,r14)` where the build stores `@(4,r6)` through the argument register**: the two words are one
+  `long long` parameter or field. cse does not fold `(plus (plus fp 4) 4)` (0x8771e3c). The same holds for copies:
+  `mov.l @r5,r1; mov.l @(4,r5),r2; mov.l r1,@r4; mov.l r2,@(4,r4)` with r1/r2 alternating is a `long long` member
+  assignment, not two ints, which reuse r1 (0x879da68).
+- **Two callee-saved registers swapped between a pointer and a counter**: the allocator breaks the tie by live
+  length. Move the statement that starts one of them (`r = 3;` before `Sub *s = &m_bc;`), or pass a by-value inline
+  getter (`count()`) in a varargs call so its load sits before the stack pushes (0x87d2414, 0x87d1b98).
+- **Varargs with a `long long` after two ints**: the `long long` does not fit r6:r7 and goes to the stack, and the
+  next int still takes r7. Element references taken before a trace call (`const E &e1 = list[i];`) give the
+  firmware's bounds-check order (0x87a63c8).
+- **A receiver loaded before the arguments are built, with `&key` recomputed** (`mov #4,r5; add r14,r5` twice):
+  the temporaries are built in the argument list (`f(CHBString(sql), ...)`, `find(x)->set(T(m_20))`), not in named
+  locals (0x87d28d8).
+- **Two stack words where the first is a field and the second a zero set early in its own register**
+  (`mov #0,r2` at entry, `mov.l r1,@r15; mov.l r2,@(4,r15)`), with further zeros in fresh registers: one
+  `long long` parameter given an `unsigned` value, the zero being its extension (0x879a700).
+- **A 12-byte `remove` with the two `mul.l` in firmware order** is
+  `while (i < m_count) m_data[j++] = m_data[i++];` (0x87b3674).
+- **A value left in r6 before a two-argument call** is a third argument the callee ignores (0x879e794). A frame
+  copy of an argument before a `const int &` call is a `const unsigned &` passed on (0x8793b60), and
+  `mov.w off,r0; mov.l @(r0,rN),..` for a far field is a `const int &` inline getter (0x87857ac).
+- **`jsr` + `rts` where every shape gives a tail `jmp`**: the unit was built with `-fno-optimize-sibling-calls`
+  (0x87ae6d4, 0x8f630ec).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
