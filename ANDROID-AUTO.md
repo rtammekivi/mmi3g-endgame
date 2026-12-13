@@ -323,6 +323,18 @@ Paths are relative to the 3G High K0257 images under `firmware/3gh-k0257/`.
   displayables. There is no `requestSetVideoFormat`; `CVideoManager` has `requestSetVideoViewport`/`Standard`.
 - Stock 3G High plays only DVD video: video extensions are commented out in `etc/mme.conf`; 3G+ K0942 enables mp4/avi/mpg/mov/wmv.
 
+### DSP width limit
+
+`etc/NvDspCodecs.elf` (efs-system) is an SH ELF wrapper around `.nvidia.dspcode` (file offset 0x34): `{u32 addr, u32
+size, data}` load records with no checksum, written over PCI by `NvElfLoader` at boot. The H.264 Baseline wrapper
+creates the Ittiam decoder with maxHeight 480 / maxWidth 720 (`mvk` at DSP 0x807b0b2c / 0x807b0b40, file 0x22c628 /
+0x22c63c; 800 is `0201902a`), its dynamic params template `{0x18, 0, 0, 720, 0, 0}` (0x8085c984, file 0x178dd5;
+word 3 is most likely the output pitch) and decodes straight into the video port's display frames: pitch 720 (Y) /
+360 (C), 480 lines in NTSC mode (30 or 24 fps) and 576 in PAL mode (25 fps). The port sends BT.656 with 720 active
+pixels to VCAP input 1. An 800-wide picture exceeds maxWidth and is dropped; end of stream still passes. The
+`width < 720` assert (`NvMixer_Video.c`, 0x807b3b54) is in a function nothing calls. Android Auto never sends less
+than 800 wide; `margin_width` 80 makes the phone draw its UI in the middle 720 columns.
+
 ### Display
 
 - Chain: `NvElfLoader` → `devg-NVTS` → `io-media-nvidia` → `io-display` → `layermanager -c /etc/layermanager_nvidia.cfg`.
