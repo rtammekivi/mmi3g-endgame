@@ -875,6 +875,7 @@ int main(int argc, char **argv)
 	g.crop_w = 720;
 	g.idr_min_ms = 500;
 	g.ack_lag_ms = 0;
+	g.fps_code = 2;
 	g.jump_ms = 1000;
 	g.crop_l = -1;
 	g.gps_dev = "/dev/flexgps";
