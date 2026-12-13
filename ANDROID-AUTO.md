@@ -314,6 +314,7 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vpull` | 0 | 1: pull a small lead back by half per picture (only meaningful with `aa_vclock` 0) |
 | `aa_vlat` | 100 | target lead in ms |
 | `aa_vclock` 3 | | AVSync Current Time as dspwatch shows it, published by aad in `/dev/shmem/aa_avclock` |
+| `aa_vbuf` | 0 | if set, stop pushing while the H264BP task's bitstream backlog (`inBufRemaining`, published by aad) is above this many bytes; io-media then stops reading the feed, and aad with `-J 150 -F` holds its reader and cycles video focus for a fresh IDR |
 | `aa_vqueue` | 0 | if set, keep at most this many ms of pictures queued in the DSP beyond the last shown one (aad's `last video PTS`); the demux waits, which backs up into aad's feed |
 
 aad: `-A <ms>` (default 0, off; two car runs with 150 lost the phone's USB link a few minutes in, cause unclear) holds the phone's video acks while io-media's reader is that far behind the live edge

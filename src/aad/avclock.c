@@ -11,6 +11,8 @@
 
 #define DSP_DEV 0x1000000a
 #define POLL_US 5000
+#define TASK_H264BP 16
+#define TASK_IN_BUF 6
 
 struct codec_debug {
 	uint32_t magic[2];
@@ -55,12 +57,14 @@ static void *poll_thread(void *arg)
 	(void)arg;
 	for (;;) {
 		invalidate(&dbg->frames_dropped, 6 * 4);
+		invalidate(&dbg->task[TASK_H264BP][TASK_IN_BUF], 4);
 		out->seq++;
 		out->current = (int32_t)dbg->current_time;
 		out->last_video_pts = (int32_t)dbg->last_video_pts;
 		out->dropped = dbg->frames_dropped;
 		out->ms = now_ms();
 		out->updates++;
+		out->in_buf = dbg->task[TASK_H264BP][TASK_IN_BUF];
 		out->seq++;
 		usleep(POLL_US);
 	}

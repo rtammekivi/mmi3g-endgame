@@ -12,6 +12,7 @@ struct avclock {
 	uint32_t dropped;
 	uint32_t ms;
 	uint32_t updates;
+	uint32_t in_buf;
 };
 
 int avclock_start(void);
