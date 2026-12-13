@@ -351,7 +351,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
     `last_spill_reg`; this function spills r1 and r2 only): the `CHBString` destructor calls of the skip test take
     r1, r2, the skip arm's `info` r1, so ours gets r2. The original has one more spill-register reload between the
     skip arm and this call that leaves no trace in the code. Ruled out also: `element` declared before `skip`
-    (129), an `enumName` local (123), `return` after the skip or already-present `info` (103, 200).
+    (129), an `enumName` local (123), `return` after the skip or already-present `info` (103, 200), `if (!skip)`
+    with the arms swapped (layout changes), the call through a function-pointer local (same 2; pinned with `"+r"`
+    or to r1 the frame changes), a `const int &` local for `element.service` (same 2).
 - The `CBthsHmiCtrl`/`CBthsPhonebook`/`CBthsSMS`/`CBluetoothPresCtrl` forwarders (`bt/CBthsHmiCtrl.cc` and
   siblings) read the stub at `this + 20`: `if (m_proxy) return m_proxy->req(this, a, ...); hbAssertFailed(line,
   file); return 0;` for `int` ones, `if (m_proxy == 0) hbAssertFailed(...); else m_proxy->req();` for `void` ones
