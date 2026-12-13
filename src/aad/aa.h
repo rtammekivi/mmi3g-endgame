@@ -93,6 +93,7 @@ struct aa_config {
 	int touch_h;
 	int left_hand_drive;
 	unsigned sensors;
+	int video_fps_code;
 };
 
 struct aa_io {

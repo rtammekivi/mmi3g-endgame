@@ -318,7 +318,10 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 
 aad: `-A <ms>` (default 150) holds the phone's video acks while io-media's reader is that far behind the live edge
 (TCP sessions; at most 1 s), so the phone throttles and skips frames itself instead of a backlog building up;
-`-F` asks for an IDR by cycling video focus (unfocus, focus) instead of resending it; `-J <ms>` (default 1000) is the
+`-F` asks for an IDR by cycling video focus (unfocus, focus) instead of resending it; `-f <code>` sends this
+`video_fps` code in service discovery (aasdk's proto has 1 = 30 fps, 2 = 60; Google's own enum may be the other way
+round), and aad logs every 5 s how many frames the phone sent per 5 s of its own timestamps and how far arrival lags
+the phone's clock (`video: phone N frames in ...; delay N ms over the session minimum`); `-J <ms>` (default 1000) is the
 feed's jump-to-IDR threshold. aad maps the DSP debug area like dspwatch (`src/dspwatch/tsapi.c`) and publishes the
 AVSync Current Time, last video PTS and dropped frames every 5 ms (`avclock: DSP debug area at ...` in its log).
 

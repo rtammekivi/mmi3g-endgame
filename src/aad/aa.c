@@ -387,7 +387,7 @@ static int send_service_discovery(struct aa_session *s)
 	pbw_uint(&ch, 1, 3);
 	pbw_init(&sub, sb, sizeof(sb));
 	pbw_uint(&sub, 1, 1);
-	pbw_uint(&sub, 2, s->cfg.video_fps60 ? 2 : 1);
+	pbw_uint(&sub, 2, s->cfg.video_fps_code ? s->cfg.video_fps_code : s->cfg.video_fps60 ? 2 : 1);
 	pbw_uint(&sub, 3, s->cfg.margin_w);
 	pbw_uint(&sub, 4, s->cfg.margin_h);
 	pbw_uint(&sub, 5, s->cfg.dpi);

@@ -55,6 +55,12 @@ static struct {
 	uint64_t idr_req_us;
 	unsigned idr_min_ms;
 	unsigned ack_lag_ms;
+	int fps_code;
+	uint64_t vr_start_us;
+	uint64_t vr_last_ts;
+	uint64_t vr_ts0;
+	int64_t vr_min_delay;
+	unsigned vr_frames;
 	int idr_cycle;
 	unsigned jump_ms;
 	uint64_t ack_wait_us;
@@ -232,6 +238,31 @@ static void request_graph(void)
 	pthread_mutex_unlock(&g.graph_lock);
 }
 
+static void video_rate(uint64_t ts)
+{
+	uint64_t t = now_us(NULL);
+	int64_t d = (int64_t)(t - ts);
+
+	if (!g.vr_start_us || ts < g.vr_last_ts) {
+		g.vr_start_us = t;
+		g.vr_min_delay = d;
+		g.vr_frames = 0;
+		g.vr_ts0 = ts;
+	}
+	g.vr_last_ts = ts;
+	if (d < g.vr_min_delay)
+		g.vr_min_delay = d;
+	g.vr_frames++;
+	if (t - g.vr_start_us >= 5000000ULL) {
+		logmsg("video: phone %u frames in %u ms of its time, %u ms of ours; delay %d ms over the session minimum",
+		       g.vr_frames, (unsigned)((ts - g.vr_ts0) / 1000), (unsigned)((t - g.vr_start_us) / 1000),
+		       (int)((d - g.vr_min_delay) / 1000));
+		g.vr_start_us = t;
+		g.vr_frames = 0;
+		g.vr_ts0 = ts;
+	}
+}
+
 static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 {
 	static uint8_t *buf, *crop;
@@ -247,6 +278,8 @@ static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 	g.video_bytes += n;
 	if (g.dump_fd >= 0)
 		write(g.dump_fd, p, n);
+	if (ts)
+		video_rate(ts);
 	if (g.crop_w && !feed_has_picture(p, n)) {
 		if (crop_cap < n + FEED_CROP_EXTRA) {
 			uint8_t *b = realloc(crop, n + FEED_CROP_EXTRA);
@@ -738,6 +771,8 @@ static void run_session(void)
 	g.focus = 1;
 	pthread_mutex_lock(&g.aa_lock);
 	cfg.sensors = car_sensors();
+	cfg.video_fps_code = g.fps_code;
+	g.vr_start_us = 0;
 	if (g.crop_w && g.crop_w < cfg.touch_w)
 		cfg.margin_w = cfg.touch_w - g.crop_w;
 	logmsg("sensors 0x%x", cfg.sensors);
@@ -883,6 +918,8 @@ int main(int argc, char **argv)
 			g.feed_size = strtoll(argv[++i], NULL, 0);
 		else if (!strcmp(argv[i], "-A") && i + 1 < argc)
 			g.ack_lag_ms = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-f") && i + 1 < argc)
+			g.fps_code = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-F"))
 			g.idr_cycle = 1;
 		else if (!strcmp(argv[i], "-J") && i + 1 < argc)

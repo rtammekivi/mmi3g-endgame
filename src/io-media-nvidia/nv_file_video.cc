@@ -642,7 +642,7 @@ void CFileVideo::End()
 int CFileVideo::Flush()
 {
     while (head) {
-        if (raw && cfg_queue && running && AvNow() >= 0) {
+        if (raw && cfg_queue && running && AvNow() >= 0 && av->last_video_pts) {
             long long pts = ((long long)head->thi << 32) | head->tlo;
             int waited = 0;
             while (!stopping && waited < 500 && pts - av->last_video_pts > cfg_queue * 90LL) {
