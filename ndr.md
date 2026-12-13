@@ -148,6 +148,11 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   A, the correction, Q, a 5x5 and a 5-vector); `CISGyroBiasKalman` (vtable 0x8094918, `CPersistent` at +0x1d0)
   fits the gyro bias over temperature with a cubic (ids 0x4b0-0x4bd, end 0x50e). GyroKalman's 6-state base at
   0x80770e8 is the same code with N = 6.
+- `CGpsCheck` (`GpsCheck.cc`, vtable 0x80950ac, a `CPersistent` with a virtual destructor) holds the last GPS
+  record (a `GpsData` at +0x14, `GpsNormalizer.h`) and checks it: ranges, a three-sample height jump filter, the
+  fix time and the last good height (id 0x514). Its `Clear` (0x8079358) was an orphan range of FUN_080707b0 in
+  `layout/ndr.bodies` and now has its own start. The sensor object's slot 16 takes that record
+  (`CSenPhalanx`, `SenTrace.h`).
 - `CIFFDataBlock` (`CIFFDataBlock.cc`, vtable 0x80951f8) codes and decodes the persistent DR data: a 20-byte header
   (checksum of the rest, version 100, header size, element count, total size) and 4-byte-aligned elements (id, length,
   data). Its trace calls go through `senTrace` (0x8064e44, varargs) on the object at 0x809a86c (`SenTrace.h`). The
@@ -340,6 +345,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CKalman` constructor (0x8073394, draft `src/ndr/park/GyroBiasKalman.cc`): 81 of 87; after the three `memset`s
   the original stores integer zeros into the correction and Q vectors (three zero registers, elements 0/2, 1/3 and
   4) before the float loop that clears everything again; the loop and memsets alone do not give those stores.
+- `CGpsCheck::Init` (0x80792b8) and `Reset` (0x80796d8, draft `src/ndr/park/GpsCheck.cc`): 36 of 80 and 45 of 54;
+  the original stores every zero, `short` and `long`, from one register, ours keeps a second zero for the `short`
+  members (and Init rotates the memset, base and -1 registers by one). A shared `int z`, assignment chains in both
+  orders and moving the `-1` store tried.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`
