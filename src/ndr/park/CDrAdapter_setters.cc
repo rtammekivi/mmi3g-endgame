@@ -48,28 +48,6 @@ void CDrAdapter::Log(int kind, const char *fmt, va_list ap)
 }
 
 
-void SenOdo::Reset()
-{
-    m0 = 0;
-    m8 = 0;
-    ma = 0;
-    mc = 0;
-    m10 = 0;
-    m14[0] = 0.0f;
-    m14[1] = 0.0f;
-    m14[2] = 0.0f;
-    m14[3] = 0.0f;
-    m14[4] = 0.0f;
-    m14[5] = 0.0f;
-    m14[6] = 0.0f;
-    m14[7] = 0.0f;
-    m14[8] = 0.0f;
-    m14[9] = 0.0f;
-    m14[10] = 0.0f;
-    m14[11] = 0.0f;
-    m14[12] = 0.0f;
-}
-
 #define DR_FILE "/HBpersistency/DeadReckoning_Calibration.bin"
 
 void CDrAdapter::Save(const char *p, int n)

@@ -876,8 +876,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   (0x8064f88, 0x8064fc4) 25 of 28 and 29 of 31; the original spills both incoming arguments to their home slots and
   copies them as a block, ours spills only the first (`*(SenPair *)&a`, a local struct, an array and struct
   parameters tried). `Log` (slot 10, 0x8065acc) 11 of 56 with one body per case: the (50,1) and (50,2) call blocks
-  come out in the other order (case orders and groupings tried). `SenOdo::Reset` (0x8064d38) 4 of 48: the `+12`
-  int store is scheduled one float store later (all positions of the statement tried). `Save`/`Load` (0x8065b88,
+  come out in the other order (case orders and groupings tried). `Save`/`Load` (0x8065b88,
   0x8065c2c) 76 of 84 and 71 of 98: the original keeps the path literal in a register only for the error trace and
   reloads it for the success trace (a macro, a local and a static array tried). `CDrLogCodec`'s constructor, `Begin`
   and `Finish` (0x80650cc, 0x8067250, 0x80672cc) are drafted there too: the constructor's zero stores come from
@@ -902,9 +901,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `path == 0 || buf == 0` test is `movt`/`or`/`tst` in the original, ours adds a C++ `extu.b` (`|`, `!` and nested
   forms tried, and as C 93); `open` (0x806aee8) 43 of 86, the `fopen` null test branches to the shared `return 0`
   block in the original; `vprint` (0x806af90) 34 of 88 and the varargs `print` (0x806b034) 23 of 56.
-- Multicore client (draft `src/ndr/park/mcdebug.c`): the sdbm hash at 0x806d390 is 2 of 28; the original starts
-  its `doloop` count with `add #0,r6` and branches `bt` to a separate return block where ours fills the delay slot
-  (`for` forms tried; see `CDirNode::at`). `showdbglvl` (0x806e34c): 69 of 82, the `isprint` table load and the
+- Multicore client (draft `src/ndr/park/mcdebug.c`): `showdbglvl` (0x806e34c): 69 of 82, the `isprint` table load and the
   stack adjust are scheduled the other way round.
   The rest of the drafts there (scores of total halfwords): `mcAddCommand` (0x806d4a4, `acline_set_function`) 35 of
   140, every temporary after the `strcpy` sits one register higher in the original (r1 for the entry address, r6/r5
