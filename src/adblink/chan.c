@@ -11,6 +11,7 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -275,6 +276,33 @@ static int copy_file(const char *from, const char *to, unsigned mode, uint8_t *b
 	return n < 0 ? -1 : 0;
 }
 
+static int short_lower(const char *path)
+{
+	const char *b = strrchr(path, '/'), *dot = NULL, *p;
+	char dir[XLINE + 8];
+	struct statvfs sv;
+	int lower = 0;
+
+	b = b ? b + 1 : path;
+	for (p = b; *p; p++) {
+		if (*p == '.') {
+			if (dot || p == b)
+				return 0;
+			dot = p;
+		} else if (*p >= 'a' && *p <= 'z')
+			lower = 1;
+		else if ((*p >= 'A' && *p <= 'Z') || (unsigned char)*p >= 0x80 || strchr(" +,;=[]", *p))
+			return 0;
+	}
+	if (!lower || (dot ? dot - b : p - b) > 8 || (dot && p - dot - 1 > 3))
+		return 0;
+	if (b == path)
+		snprintf(dir, sizeof(dir), ".");
+	else
+		snprintf(dir, sizeof(dir), "%.*s", (int)(b - path), path);
+	return statvfs(dir, &sv) == 0 && !strncmp(sv.f_basetype, "dos", 3);
+}
+
 static void xpush(struct chan *c, char *args, uint8_t *buf, size_t have)
 {
 	char tmp[XLINE + 8], err[XLINE + 128];
@@ -285,7 +313,7 @@ static void xpush(struct chan *c, char *args, uint8_t *buf, size_t have)
 	char *path;
 	uint8_t *big, *wb;
 	size_t cap, fill;
-	int fd, direct;
+	int fd, direct, inplace;
 
 	err[0] = 0;
 	size = strtoul(args, &args, 10);
@@ -299,7 +327,10 @@ static void xpush(struct chan *c, char *args, uint8_t *buf, size_t have)
 		return;
 	}
 	direct = stat(path, &st) == 0 && !S_ISREG(st.st_mode);
-	snprintf(tmp, sizeof(tmp), "%s%s", path, direct ? "" : ".part");
+	inplace = !direct && short_lower(path);
+	snprintf(tmp, sizeof(tmp), "%s%s", path, direct || inplace ? "" : ".part");
+	if (inplace)
+		unlink(path);
 	fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, mode);
 	if (fd < 0) {
 		xreply(c, "error 0 0 %s: %s\n", tmp, strerror(errno));
@@ -350,7 +381,7 @@ static void xpush(struct chan *c, char *args, uint8_t *buf, size_t have)
 	}
 	if (!err[0] && !direct) {
 		chmod(tmp, mode);
-		if (rename(tmp, path) < 0 && (unlink(path), rename(tmp, path) < 0)) {
+		if (!inplace && rename(tmp, path) < 0 && (unlink(path), rename(tmp, path) < 0)) {
 			if (copy_file(tmp, path, mode, wb, cap) < 0)
 				snprintf(err, sizeof(err), "copy %s: %s", tmp, strerror(errno));
 			else if (crc_file(path, wb, cap, &rcrc, &rsize) < 0 || rcrc != crc || rsize != got)
@@ -359,7 +390,7 @@ static void xpush(struct chan *c, char *args, uint8_t *buf, size_t have)
 				unlink(path);
 		}
 	}
-	if (!direct)
+	if (!direct && (err[0] || !inplace))
 		unlink(tmp);
 	free(big);
 	if (err[0])
