@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZTV10CValueBase=0x09a31388 _ZN9S090731b8C1Ev=0x090731b8 _ZN9S0907b086C1Ev=0x0907b086 _ZN9S09075d08C1Ev=0x09075d08 _ZN9S090770f4C1Ev=0x090770f4 _ZN9S090765d0C1Ev=0x090765d0 _ZN9S090771e4C1Ev=0x090771e4 _ZN9S09077a40C1Ev=0x09077a40 _ZN9S09072fbcC1Ev=0x09072fbc _ZN9S09074078C1Ev=0x09074078 _ZN9S0907bd8cC1Ev=0x0907bd8c _ZN9S0907bef4C1Ev=0x0907bef4 _ZN9S0907344cC1Ev=0x0907344c _ZN9S0907b8c4C1Ev=0x0907b8c4 _ZN9S09073ab0C1Ev=0x09073ab0 _ZN9S09076d2cC1Ev=0x09076d2c _ZN9S09076e58C1Ev=0x09076e58 _ZN9S0907b00cC1Ev=0x0907b00c _ZN9S09076e10C1Ev=0x09076e10 _ZN9S090758f8C1Ev=0x090758f8 _ZN9S090744b4C1Ev=0x090744b4 _ZN9S0907c250C1Ev=0x0907c250 */
+/* asmtree-syms: _ZTV10CValueBase=0x09a31388 _ZN9S090731b8C1Ev=0x090731b8 _ZN9S0907b086C1Ev=0x0907b086 _ZN9S09075d08C1Ev=0x09075d08 _ZN9S090770f4C1Ev=0x090770f4 _ZN9S090765d0C1Ev=0x090765d0 _ZN9S090771e4C1Ev=0x090771e4 _ZN9S09077a40C1Ev=0x09077a40 _ZN9S09072fbcC1Ev=0x09072fbc _ZN9S0907bd8cC1Ev=0x0907bd8c _ZN9S0907bef4C1Ev=0x0907bef4 _ZN9S0907344cC1Ev=0x0907344c _ZN9S0907b8c4C1Ev=0x0907b8c4 _ZN9S09073ab0C1Ev=0x09073ab0 _ZN9S09076d2cC1Ev=0x09076d2c _ZN9S09076e58C1Ev=0x09076e58 _ZN9S0907b00cC1Ev=0x0907b00c _ZN9S09076e10C1Ev=0x09076e10 _ZN9S090758f8C1Ev=0x090758f8 _ZN9S0907c250C1Ev=0x0907c250 */
 
 struct CValueBase {
     CValueBase() {}
@@ -105,20 +105,6 @@ struct S09072fbc {
 };
 
 S09072fbc::S09072fbc() : m_0(0), m_8(0), m_16(-1), m_24(0)
-{
-}
-
-struct S09074078 {
-    S09074078();
-    int m_0;
-    int m_4;
-    char m_8;
-    char m_9;
-    char m_10;
-    char m_11;
-};
-
-S09074078::S09074078() : m_0(0), m_4(0), m_8(0), m_9(0), m_10(0), m_11(0)
 {
 }
 
@@ -272,25 +258,6 @@ struct S090758f8 {
 };
 
 S090758f8::S090758f8() : m_0(0), m_12(0), m_16(0), m_18(0), m_19(0), m_20(0), m_21(0), m_22(0)
-{
-}
-
-struct S090744b4 {
-    S090744b4();
-    short m_0;
-    short m_2;
-    int m_4;
-    short m_8;
-    short m_10;
-    int m_12;
-    short m_16;
-    short m_18;
-    short m_20;
-    short m_22;
-    int m_24;
-};
-
-S090744b4::S090744b4() : m_0(0), m_2(0), m_4(0), m_8(0), m_10(0), m_12(0), m_16(0), m_18(0), m_20(0), m_22(0), m_24(0)
 {
 }
 

@@ -31,21 +31,6 @@ S090e9e28::S090e9e28(const S090e9e28 &o) : m_0(o.m_0), m_8(o.m_8)
 {
 }
 
-struct S0907c398 {
-    int compare(const S0907c398 &o) const __asm__("FUN_0907c398");
-    int m_0;
-    unsigned char m_4;
-};
-
-int S0907c398::compare(const S0907c398 &o) const
-{
-    if (m_4 > o.m_4)
-        return 1;
-    if (m_4 < o.m_4)
-        return -1;
-    return 0;
-}
-
 struct W090737f4 {
     W090737f4 &operator=(const W090737f4 &o) __asm__("FUN_080641d0");
     int m_0;
