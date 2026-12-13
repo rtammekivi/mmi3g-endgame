@@ -688,7 +688,7 @@ int main(int argc, char **argv)
 	g.feed_size = FEED_SIZE;
 	g.pad_ms = 40;
 	g.crop_w = 720;
-	g.crop_l = 0;
+	g.crop_l = -1;
 	g.gps_dev = "/dev/flexgps";
 	g.graph_fd = -1;
 	g.dump_fd = -1;
