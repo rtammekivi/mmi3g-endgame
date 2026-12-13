@@ -1761,3 +1761,57 @@ announcements, not the RGI string.
 
 - Not tried: the arm placements 0x82ec844 (turn by angle), 0x82eca4c (turn by type), 0x82ecf68 (roundabout),
   0x82ecdd8 (square), the constructor 0x82eb8a4, the name function 0x833f7b0.
+
+## Cluster display: `CDataDisplayPresCtrl` (`datadisplay/`, `diaghmi/CDiagHMIImpl.cc`)
+
+The presentation controller behind DSIDataDisplay (`CDataDisplayPresCtrl.cpp`, version string "MMI3G-1.18", 0x88bc158-0x88c79c8)
+and the SPHDataDisplay proxy/stub (0x91714f0-0x91739c0). It talks to the cluster's MOST DataDisplay FBlock through a
+LogDev; the cluster side is DDP 1.0 (on the cluster CAN as VW TP2.0, which the MMI does not see).
+
+- The `draw*` functions at 0x88bdbac-0x88be380 and 0x88bf638 are debug-console handlers registered by the unit's
+  static init (`_staticInit`, from `tools/fam2staticmixed.py` with the unit's own static object ctor/dtor 0x88c6118
+  and 0x88c60cc added as 1-argument init/fini): `showFrame`, `drawStatusLine(text, cell)`,
+  `drawTextInList(text, line, highlighted)`, `drawCursor`, `drawPhoneBarPercent`, `setStyle`, `drawRGI(0..6)` and the
+  rest call the proxy (`d_09a5028c`) directly. `drawRGI` builds raw maneuver bytes (`dc 02 08 50` NoRoute,
+  `dc 02 0b ff` FollowStreet, `dc 03 0d 40 00` TurnLeft, `dc 02 22/23 40/c0` Michigan) and sends them through proxy
+  `FUN_09172954(CHBList<unsigned char>)`, a raw element passthrough the HMI uses only here.
+- SPHDataDisplay requests (proxy kind → stub slot, payload at msg+56): 0 ShowFrame, 1 HideFrame, 2 SetDistanceBar,
+  3 SetTextInList (string, line, highlight), 4 SetTitleLine, 5 SetStateLine (string, cell), 6 SetPhoneFieldStrength,
+  7 SetStreetName, 8 SetDistanceToManeuver, 9 SetDistanceToDestination, 10 SetEstimatedTimeOfArrive, 11 SetCursor,
+  12 SetStyle, 13 SetManeuver. Attributes 0xc0000000 power, ..01 frames, ..02 distance bar, ..03/04/05
+  StateLine/List/RGI visibility, ..06 an unnamed byte; event 0x80000000 TxBufferFreeElements.
+- MOST FBlock function IDs: 0x300 Power, 0x302 Version, 0x330 FrameRequest, 0x332 FrameStatus, 0x405
+  TxBufferFreeElements; element writes 0x336 (active frame), 0x390, 0x394, 0x3da, 0x3dc, 0x3de, 0x3e0, 0x3e2, 0x3e4
+  (model getters 0x9203e70-0x9203f72). LogDev events: 1 status, 4 error, 11 connected, 12 disconnected, 14 internal
+  error.
+- Init (`m_initState` 0x220, odd states wait): free-elements request, power OFF (2), power ON (1), version, frame
+  requests 1/2/3, state 14 = initialized (`m_mainState` 4). Power retries: 6 (`d_09a5029c`). Timers 0x2ac[4]: 0
+  NEW_INIT, 1 FRAME_STATUS (20 misses → reinit), 2 POWER_OFF (30 s after clamp 15 off), 3 TXBUFFER (2 s).
+- Flow control: free elements at 0x2da minus pending at 0x2db; a send needs more than reserve + 1 free (reserve 2
+  for state-line orders 19/20); at 8 or fewer the controller re-queries 0x405. Orders that cannot go out are queued
+  as `{param, order}` at 0x228, one per order; more than 29 → reset. Orders: 1 power, 2 version, 3-5 frame request,
+  6-8 show, 9-11 hide (STL/LIST/RGI), 12 style, 13 maneuver, 14 distance bar, 15 street, 16 DTM, 17 ETA, 18 DTD,
+  19/20 state line center/complete, 21 title, 22-25 list lines, 26 cursor, 27 field strength.
+- Frames: 1 status line, 2 list, 3 RGI; show/hide = frame id + command 0/1, one in flight (`m_feedbackArrived`).
+- Text (getter 0x9203f0e): length byte, cell id, highlight, string; every request trims to 45 (`ddTrimString`).
+  Cells: 1 status line complete, 3 status line center, 4 phone field strength, 5 title (wide LIST layout) or 14
+  (small status-line layout), 6-9 list lines 1-4, 10 street, 11 distance to maneuver, 12 distance to destination,
+  13 ETA. `ddEncodeText` maps code points 0..0x233 through the u16 table `d_096989c8` into cluster codes; anything
+  above ends the string (0xfffe). The phone bars are UTF-8 private-use glyphs U+E000-U+E005 (`s_09698fb8`), so the
+  cluster font carries icons in the PUA.
+- Cursor (0x9203f36): line 1-4 (0 hidden), bit 0 up arrow, bit 1 down arrow. Distance bar (0x9203ee6): percent ×
+  255 / 100 as one byte; -1 sends the remove message (0x9203efa). Style 1 telephone, 2 radio, 3 address book, 4 car,
+  5 navi (never sent), 6 media, on frame 2. Maneuver: byte 0 must be 0xdc, byte 1 the length, then the RGI string
+  (see "RGI arrow"); symbols 0x22/0x23 log "might be unsupported".
+- Version reply (0x9203e82): manufacturer (0, 3, 7, 11, 19, 65, 67 → 1-7), software year and week (BCD), project
+  description, country (bits 0-2), variant (bits 3-4), language, minor, major, frame version, bitmap version and
+  colour depth (1/2/4/8/16/24 bpp → 1-6). Only traced and handed to the HMI; nothing acts on bitmap version or colour
+  depth.
+- Errors: 0x06 parameter wrong → resend every valid frame; 0x20 function specific with info `[0]`: 1 message too
+  large, 2 queue full, 3 no TP2.0, 0xc0 reject (`[1]` reason, `[2]` rejected opcode). Opcodes the reject mapper
+  knows: 0x00, 0x02, 0x30, 0x32, 0x34, 0x36, 0xdc, 0xde, 0xe2, 0xe4 (re-sent), and 0x38, 0x3e, 0xe0, 0x90, 0x94 (not
+  handled). No element in this code draws pixels or bitmaps.
+- `FUN_088c79e4` after the unit's `_GLOBAL__I/D` is `CDiagHMIImpl`'s constructor (assert file "CDiagHMIImpl.cpp").
+- Thunk `_ZThn20_` of requestSetPhoneFieldStrength at 0x88c07ec-0x88c07f8 and the 2-byte padding `d_09172cba` stay in
+  asm.
+
