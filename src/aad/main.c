@@ -39,7 +39,7 @@ extern const char aa_hu_key[];
 #define GPS_STALE_US 5000000
 #define GRAPH_RESTART_MS 10000
 
-enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3 };
+enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3, CAR_FUEL = 1 << 4 };
 
 static struct {
 	pthread_mutex_t aa_lock;
@@ -84,6 +84,7 @@ static struct {
 	int speed_mms;
 	int rpm;
 	int light;
+	int low_fuel;
 
 	const char *graph_type;
 	const char *output;
@@ -582,6 +583,11 @@ static void car_line(const char *line)
 		g.car_have |= CAR_RPM;
 		if (g.aa)
 			aa_set_rpm(g.aa, g.rpm);
+	} else if (!strcmp(key, "FUEL")) {
+		g.low_fuel = v[0] != 0;
+		g.car_have |= CAR_FUEL;
+		if (g.aa)
+			aa_set_low_fuel(g.aa, g.low_fuel);
 	} else if (!strcmp(key, "LIGHT")) {
 		g.light = v[0] != 0;
 		g.car_have |= CAR_LIGHT;
@@ -603,6 +609,8 @@ static void car_state(struct aa_session *aa)
 		aa_set_rpm(aa, g.rpm);
 	if (g.car_have & CAR_LIGHT)
 		aa_set_headlight(aa, g.light ? 2 : 1);
+	if (g.car_have & CAR_FUEL)
+		aa_set_low_fuel(aa, g.low_fuel);
 }
 
 static unsigned car_sensors(void)
@@ -617,6 +625,8 @@ static unsigned car_sensors(void)
 		m |= 1u << AA_SENSOR_RPM;
 	if (g.car_have & CAR_LIGHT)
 		m |= 1u << AA_SENSOR_LIGHT;
+	if (g.car_have & CAR_FUEL)
+		m |= 1u << AA_SENSOR_FUEL;
 	return m;
 }
 

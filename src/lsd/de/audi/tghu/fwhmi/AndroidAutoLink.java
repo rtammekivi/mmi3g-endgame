@@ -30,6 +30,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private static int lon;
     private static boolean hasPos;
     private static int lights = -1;
+    private static int lowFuel = -1;
     private static boolean driving;
     private static int speed = -1;
     private static int rpm = -1;
@@ -138,6 +139,11 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         AndroidAutoLink.post("LIGHT " + lights);
     }
 
+    public static void fuelWarning(boolean bl) {
+        lowFuel = bl ? 1 : 0;
+        AndroidAutoLink.post("FUEL " + lowFuel);
+    }
+
     public static void driving(boolean bl) {
         driving = bl;
         AndroidAutoLink.post("DRIVE " + (bl ? 1 : 0));
@@ -170,6 +176,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         }
         if (lights >= 0) {
             this.send("LIGHT " + lights);
+        }
+        if (lowFuel >= 0) {
+            this.send("FUEL " + lowFuel);
         }
         this.send("DRIVE " + (driving ? 1 : 0));
         if (speed >= 0) {

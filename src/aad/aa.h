@@ -58,6 +58,7 @@ enum aa_sensor {
 	AA_SENSOR_LOCATION = 1,
 	AA_SENSOR_SPEED = 3,
 	AA_SENSOR_RPM = 4,
+	AA_SENSOR_FUEL = 6,
 	AA_SENSOR_NIGHT = 10,
 	AA_SENSOR_DRIVING_STATUS = 13,
 	AA_SENSOR_LIGHT = 17,
@@ -128,6 +129,7 @@ int aa_set_location(struct aa_session *s, const struct aa_location *loc);
 int aa_set_speed(struct aa_session *s, int speed_mms);
 int aa_set_rpm(struct aa_session *s, int rpm);
 int aa_set_headlight(struct aa_session *s, int state);
+int aa_set_low_fuel(struct aa_session *s, int low);
 int aa_video_focus(struct aa_session *s, int focused);
 int aa_audio_focus(struct aa_session *s, int state);
 int aa_send_mic(struct aa_session *s, const uint8_t *pcm, size_t n, uint64_t ts);

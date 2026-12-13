@@ -643,6 +643,9 @@ HMIApplication {
     }
 
     public void updateFuelWarning(boolean bl, int n) {
+        if (n == 1) {
+            AndroidAutoLink.fuelWarning(bl);
+        }
     }
 
     public void updateMotorDataStopFlag(boolean bl, int n) {

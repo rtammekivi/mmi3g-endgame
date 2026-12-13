@@ -619,8 +619,8 @@ HMI release everything `aad` requested.
 ## Car data
 
 None of this has run on the car. `aa_loop` checks the sensor encoding and the `/dev/flexgps` record parser;
-`aa-host -g <lat>,<lon>` sends a fake car (location driving north, speed, RPM, headlights; keys `d` driving status,
-`l` headlights, `+`/`-` speed) to a phone.
+`aa-host -g <lat>,<lon>` sends a fake car (location driving north, speed, RPM, headlights, low fuel; keys `d` driving status,
+`l` headlights, `f` low fuel, `+`/`-` speed) to a phone.
 
 ### GPS: `vdev-flexgps`
 
@@ -655,7 +655,7 @@ None of this has run on the car. `aa_loop` checks the sensor encoding and the `/
 ### Sensors
 
 `AndroidAutoLink` forwards car data to `aad` on the control socket; `aad` keeps the last values and hands them to each
-new session. Service discovery advertises driving status and night always, and location, speed, RPM and lights once
+new session. Service discovery advertises driving status and night always, and location, speed, RPM, lights and low fuel once
 `aad` has a source for them (the GPS device opened or a line received).
 
 | Android Auto sensor | Source | Line |
@@ -663,6 +663,7 @@ new session. Service discovery advertises driving status and night always, and l
 | 1 location | `/dev/flexgps` (above); else `DSINavigationListener.updateSoPosPosition` (needs the navigation running) | `POS <lat> <lon>` |
 | 3 speed | `DSICarServiceListener.updateVelocity` in `SysApp` | `SPEED <n>` |
 | 4 RPM | `DSICarServiceListener.updateRevolution` in `SysApp` | `RPM <n>` |
+| 6 fuel | `DSICarServiceListener.updateFuelWarning` in `SysApp`: only `low_fuel` (field 3); level and range are not on the HMI side | `FUEL 0\|1` |
 | 10 night | headlights on, the same rule as the stock map's automatic day/night (`switchMapAccordingToExternLight`) | `LIGHT 0\|1` |
 | 13 driving status | `SysApp.updateTVVelocityThreshold`: the speed threshold of the stock TV/DVD lock; above it, all restrictions (31) | `DRIVE 0\|1` |
 | 17 light | `DSICarServiceListener.updateExternLightActive` (`SysAppActivator` now subscribes CarService attribute 18): headlight 2 on, 1 off | `LIGHT 0\|1` |
@@ -674,7 +675,7 @@ new session. Service discovery advertises driving status and night always, and l
   `velocity = %d`, the unit is not confirmed.
 
 Not available on the 3G High HMI side, so not sent: parking brake, gear (the CarService log line has a
-`DirectionFlag` that DSI does not pass on), fuel level and range (only `updateFuelWarning`, a low-fuel flag), outside
+`DirectionFlag` that DSI does not pass on), fuel level and range, outside
 temperature, odometer, doors (CarComfort has only door-locking settings), indicators and hazard lights, HVAC.
 `DSICarComfort` has tyre pressures and temperatures (RDK), but aasdk has no proto for sensor 18 (tyre). GPS
 satellites (sensor 21) and compass (2) are left out: aasdk has no event field for 21, and the location carries the

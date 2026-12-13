@@ -55,6 +55,7 @@ struct phone {
 	int64_t lat, lon, speed, bearing, accuracy, altitude;
 	uint64_t time_ms;
 	int64_t night;
+	int64_t low_fuel;
 	int audio_open, audio_setup, audio_acks, mic_open_resp, mic_bytes, focus_state[4], nfocus;
 	uint64_t mic_ts;
 	uint8_t rx[1 << 17];
@@ -351,6 +352,8 @@ static void p_message(int ch, int flags, const uint8_t *m, size_t n)
 			phone.events |= 1u << f.field;
 			if (f.field == AA_SENSOR_NIGHT)
 				pb_find_uint(f.data, f.len, 1, (uint64_t *)&phone.night);
+			if (f.field == AA_SENSOR_FUEL)
+				pb_find_uint(f.data, f.len, 3, (uint64_t *)&phone.low_fuel);
 			if (f.field != AA_SENSOR_LOCATION)
 				continue;
 			pbr_init(&lr, f.data, f.len);
@@ -676,10 +679,11 @@ static void sensor_start(int type)
 int main(void)
 {
 	struct aa_config cfg = { "MMI 3G", "test", 0, 140, 0, 0, AA_FEAT_MEDIA_AUDIO | AA_FEAT_MIC, 800, 480, 1,
-				 1u << AA_SENSOR_LOCATION };
+				 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_FUEL };
 	struct aa_io io;
 	int rc, gps_ok, audio_ok, focus_ok, i;
-	unsigned want_sensors = 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_DRIVING_STATUS;
+	unsigned want_sensors = 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_DRIVING_STATUS |
+				1u << AA_SENSOR_FUEL;
 
 	mbedtls_ssl_init(&phone.ssl);
 	mbedtls_ssl_config_init(&phone.conf);
@@ -720,7 +724,8 @@ int main(void)
 	aa_set_night(hu, 1);
 	sensor_start(AA_SENSOR_NIGHT);
 	sensor_start(AA_SENSOR_LOCATION);
-	gps_ok = gps_test();
+	sensor_start(AA_SENSOR_FUEL);
+	gps_ok = gps_test() && aa_set_low_fuel(hu, 1) == 0;
 	for (i = 0; i < 100 && phone.in.off < phone.in.len; i++)
 		p_pump();
 	printf("sensors=0x%x events=0x%x night=%lld location %lld,%lld acc=%lld alt=%lld speed=%lld bearing=%lld "
@@ -734,7 +739,8 @@ int main(void)
 	rc = audio_ok && focus_ok && phone.got_version && phone.got_auth && phone.got_discovery && phone.video_channel_seen &&
 	     phone.got_open && phone.got_setup && phone.acks == 1 && video_bytes == 40000 && video_last[3] == 1 &&
 	     mbedtls_ssl_get_peer_cert(&phone.ssl) != NULL && gps_ok && phone.sensors == want_sensors &&
-	     phone.events == (1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_LOCATION) && phone.night == 1 &&
+	     phone.events == (1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_FUEL) &&
+	     phone.night == 1 && phone.low_fuel == 1 &&
 	     phone.lat == 594361234 && phone.lon == 246601234 && phone.accuracy == 3200 && phone.altitude == 4150 &&
 	     phone.speed == 13890 && phone.bearing == 270123450 && phone.time_ms == 1797078605000ULL;
 	printf("version=%d auth=%d discovery=%d video_desc=%d open=%d setup=%d acks=%d video_bytes=%zu "
