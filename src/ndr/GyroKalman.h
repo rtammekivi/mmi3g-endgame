@@ -77,6 +77,7 @@ extern short gGyroExternal __asm__("d_0809a8a4");
 extern short gUseTempCalib __asm__("d_0809a88e");
 extern float gWheelDist __asm__("d_0809a8a0");
 extern unsigned short gHistSize __asm__("d_0809a890");
+extern unsigned short gStillTicks __asm__("d_0809a894");
 extern short gResetOnStart __asm__("d_0809a8a6");
 
 class GyroKalman : public CKalman<6>, public CPersistent {
@@ -118,6 +119,9 @@ public:
     void GyroStill(TickRec *t) __asm__("FUN_0807682c");
     void GyroMove(TickRec *t) __asm__("FUN_080781ec");
     void Gyro(const GyroIn *g) __asm__("FUN_080783f0");
+    float StillBias() __asm__("FUN_08076918");
+    void Settle() __asm__("FUN_080780ac");
+    int StillCheck(int moving) __asm__("FUN_08076d88");
     void GpsCheck(long lat, long lon, int unused, int mode) __asm__("FUN_08078730");
     void SetPosition(long lat, long lon, short heading) __asm__("FUN_08075924");
     void MissMatch(int v) __asm__("FUN_0807608c");

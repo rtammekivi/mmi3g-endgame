@@ -404,6 +404,83 @@ void GyroKalman::Gyro(const GyroIn *g)
     }
 }
 
+void GyroKalman::Settle()
+{
+    if (mWheelOk == 0) {
+        if (mHistCount < gHistSize)
+            return;
+        float b = StillBias();
+        if (fabsf(b) < 0.055850532f) {
+            if (m374 == 0) {
+                m370 = b;
+                m374 = 1;
+            } else {
+                if (m374 <= 9)
+                    m374++;
+                int n = m374;
+                m370 = (m370 * n + b) / (n + 1);
+                if (m44c != 0)
+                    return;
+                if (n > 3)
+                    TempUpdate(m370);
+            }
+        }
+    } else {
+        if (m374 > 0) {
+            m374 = 0;
+            mBias = m370;
+            mBiasUsed = 1;
+        }
+        while (mHistCount != 0)
+            Step();
+    }
+}
+
+static inline int stillActive(int *s)
+{
+    return *s != 0;
+}
+
+static inline void stillTick(int *s)
+{
+    if (*s > 0)
+        (*s)--;
+}
+
+void GyroKalman::GyroMove(TickRec *t)
+{
+    if (m394 > 0 && mStandTime > 299)
+        m394--;
+    mHist[mHistIdx] = *t;
+    mHistIdx = (mHistIdx + 1) % gHistSize;
+    if (mHistCount < gHistSize)
+        mHistCount++;
+    mWheelOk = !stillActive(&senPhalanx->mStill) || m44c != 0;
+    stillTick(&senPhalanx->mStill);
+    if (mWheelOk == 0 && senPhalanx->mGpsCheck.Has2D() && (short)(senPhalanx->mGpsCheck.FixTime() / 100) > 4)
+        mWheelOk = 1;
+    if (mWheelOk != 0 && m46c < gStillTicks)
+        m46c = gStillTicks;
+    else if (mWheelOk == 0 && m46c > 0)
+        m46c--;
+    int w = m46c > 0;
+    mWheelOk = w;
+    mWheelOk = StillCheck(w);
+    if (mWheelOk == 0) {
+        if (m388 == 0) {
+            m37c++;
+            m388 = 1;
+        }
+    } else {
+        m388 = 0;
+    }
+    if (gSenCfg.m1c != 0)
+        Settle();
+    else
+        Process();
+    senPhalanx->GyroBias(mBias);
+}
+
 template void CKalman<6>::AddNoise(int);
 template void CKalman<6>::Predict(int);
 template void CKalman<6>::Measure(int, float, float);

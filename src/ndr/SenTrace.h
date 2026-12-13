@@ -35,6 +35,7 @@ public:
     virtual void v19();
     virtual void v20();
     virtual void GyroRaw(unsigned short rate, unsigned short time);
+    virtual void GyroBias(float bias);
     float GetSpeed() __asm__("FUN_080742f4");
     void Trace(int level, const char *fmt, ...) __asm__("FUN_08064e44");
     int UseManufacturerCalib() __asm__("FUN_0807125c");
@@ -46,7 +47,9 @@ public:
     int mWheelValid;
     char m4c0[0x4d4 - 0x4c0];
     long mPolarityChanges;
-    char m4d8[0x1054 - 0x4d8];
+    char m4d8[0x5a0 - 0x4d8];
+    int mStill;
+    char m5a4[0x1054 - 0x5a4];
     short mNmeaFilter;
     char m1056[0x1060 - 0x1056];
     unsigned long mMilage;
