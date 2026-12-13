@@ -123,6 +123,21 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   index (+144), ten read positions (+188), a `CMutex` (+228) and two 84-byte blocks. Its `new CValue` tests the
   result before the constructor: the source declares `void *operator new(unsigned) throw();` (the firmware's
   `operator new` was `throw()`), which also explains the parked `CIDNodeList::add`.
+- NavLibs (`0x807d040`-`0x8081600`) is the Sensors 4.2.0 and Util library that vdev-flexgps links in a later
+  version (`src/vdev-flexgps/Sensors`, `navlibs-util`): start from those sources, but RMC/GGA/GSV parsing differs.
+  It was linked with `--gc-sections`, so a constructor or destructor has only its used clone. `navutil.cc` holds the
+  Util byte-order, bit-stream, RLE wrapper and parser helpers (`Parser`, the tokenizer's struct; `m_len`/`m_pos`
+  are `int` here). `UbxMessage.cc` has the UBX message classes (`UbxMsg`: payload pointer and length, a no-op
+  `operator delete`; each class's accessors convert one payload field, `getName`/`getClass`/`getId` inline).
+  `GpsNormalizer.cc` is the `CGpsState` unit (0x204 bytes: debug pointer, `GpsData` +4 with vdev-flexgps's layout,
+  `GpsSats` +0x1b4, time quality and format state +0x1d4): it is built with `-fno-rerun-cse-after-loop
+  -fno-inline` (its inline message destructors are called out of line, `m_data()` clears through `memset`), and
+  each `UbxMsg` D1 it calls is mapped there, not in `UbxMessage.cc`.
+- `CTransTelBuffer` (`CTransTelBuffer.cc`, unit 0x806411c): a byte buffer (+4, read/write/size +20..+28), the
+  telegram object (+8), an `Ndr::TCollection` (+40: invalid object, count,
+  capacity, grow step, 8-byte entries +28; constructed inline with `int` arguments, so `init` gets references to
+  them) and a `CMutex` (+72). The telegram object `CTransTel` (`CTransTel.cc`, vtable 0x8090ee8) owns a malloc'd
+  telegram (+8) and its size (+4): a 24-byte header of six `int`s read and written with `memcpy`, then the value.
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
@@ -312,3 +327,24 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   shared epilogue), `tokPeekChar` 11 of 17 (the char sits in its own register and is copied to `r0` in a delay
   slot; `t->mValid = c = 0` did not help), `tokSkip` 71 of 76 (a found flag, `pos + 1` spilled to the frame),
   `tokReadFloat` 41 of 50 (the `0.0f` result comes from a pool constant kept in `fr12`).
+
+- NavLibs Util (`navutil.cc` neighbours): `swap32` (0x808086a) 10 of 29, the loaded word and `d + 1` swap r2/r3
+  (pointer, union, reference and temporary forms tried); `stricmp` (0x80807a4) 22 of 37, the original builds the
+  folded first character in a new register (`mov #32; xor`) where ours xors in place; `strnicmp` (0x80807ee) 37 of
+  44, `bitRead` (0x808094a) 81 of 100 and `rleDecode` (0x8080a12) 123 of 127 with the vdev-flexgps drafts;
+  `skipDelims` (0x8080f8c) 50 of 58, ours keeps `m_buf` in r2 and copies it to r5 for the loop (loop forms tried).
+- `GpsNormalizer::navTimeutc` (0x807fa38): 143 of 268; the structure matches with the UTC-valid bit read as
+  `(unsigned)(char)b >> 2 & 1` and the leap-day test on `(short)(y % 100)`; the month block allocates other
+  registers (bitfield, `goto` and nested forms tried). `sendFormat` (0x807ece8): 36 of 98, the last version test
+  `(v >= 218 && v <= 299) || v > 400` is `movt`/`movt`/`or`/`tst` in the original, ours adds a `bool` `extu.b`
+  (`if`/`else if`, an `int` `|` and an early return tried). `parseSatellites` (0x807f23c): 7 of 112, the PRN and
+  elevation pointers swap r9/r10. `parseGsa` (0x807e7ec): 17 of 196 with the vdev-flexgps body minus its `m_x204`
+  test; the zero-fill loop counter is r3 in the original, ours r9 (separate loop variables tried). `parseRmc`
+  (0x807dbe0), `parseGga` (0x807e3bc), `parseGsv` (0x807e974), `navSvinfo` (0x807fd74), `getData` (0x807edac) and
+  `parseNmea` (0x807f31c) are not written: the vdev-flexgps 4.14 bodies are 191-499 halfwords off.
+- `CTransTelBuffer::append` (0x8064274): 120 of 126 with a `-1`/`0` result variable joined at one return and a
+  `buf` local; the original keeps `mBuf` in r10 and the result in r13, one callee-saved register more than ours.
+  `CTransTel::setHeader` (0x80646cc): 50 of 65, the original keeps the header pointer in r10 and builds `+4`,
+  `+8`, ... in r10/r9 alternately where ours reloads `mData` (a pointer local and `p += 4` steps tried).
+  `setValue` (0x8064b90, `realloc` and `debugCrit`) 49 of 80 and `append` (0x8064c80) 58 of 72: the result
+  variable and argument registers are allocated differently (early-return and `int r` forms tried).
