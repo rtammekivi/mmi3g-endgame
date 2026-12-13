@@ -1,4 +1,4 @@
-"""Generate constructors of CHBProxy-style classes: D(a, b) : Base(a, b, kind, info(), x, y) with the vptr set afterwards (info getter, base constructor, kind and the two stack words from the asm); keeps functions that match."""
+"""Generate constructors of CHBProxy-style classes: D(a, b) : Base(a, b, kind, info(), x, y) with the vptr set afterwards (info getter, base constructor, kind and the two stack words from the asm), with and without a member that has an inline empty constructor; keeps functions that match."""
 import re, sys, os, io, contextlib
 sys.path.insert(0, "tools")
 import clscheck
@@ -48,7 +48,7 @@ def parse(a):
             continue
         m = re.match(r"add #(\d+),r(\d+)$", l)
         if m and regs.get(m.group(2), (None,))[0] == "t":
-            regs[m.group(2)] = ("t", int(m.group(1)))
+            regs[m.group(2)] = ("t", regs[m.group(2)][1] + int(m.group(1)))
             continue
         m = re.match(r"mov\.l r(\d+),@\((4|8),r15\)$", l)
         if m:
@@ -83,14 +83,14 @@ def expr(v):
 def build(its):
     syms = []
     s = ""
-    for a, (info, base, kind, st, vt) in its:
+    for a, (info, base, kind, st, vt), variant in its:
         vtb = "%08x" % (int(vt, 16) - 8)
         syms.append("_ZN9B%sC2EiiiPiii=0x%s _ZN9D%sC1Eii=0x%s _ZTV9D%s=0x%s" % (a, base, a, a, a, vtb))
         s += 'int *info%s() __asm__("FUN_%s");\n' % (a, info)
         s += "class B%s {\npublic:\n    B%s(int a, int b, int kind, int *i, int x, int y);\n    virtual ~B%s();\n    char m_[96];\n};\n" % (a, a, a)
-        s += "class D%s : public B%s {\npublic:\n    D%s(int a, int b);\n    virtual void f();\n};\n" % (a, a, a)
+        s += "class D%s : public B%s {\npublic:\n    D%s(int a, int b);\n    virtual void f();\n%s};\n" % (a, a, a, "    E m_e;\n" if variant else "")
         s += "D%s::D%s(int a, int b) : B%s(a, b, %d, info%s(), %s, %s)\n{\n}\n\n" % (a, a, a, kind, a, expr(st[4]), expr(st[8]))
-    return HEAD + "/* asmtree-syms: %s */\n" % " ".join(syms) + s
+    return HEAD + "/* asmtree-syms: %s */\nstruct E {\n    E() {}\n};\n\n" % " ".join(syms) + s
 
 
 items = []
@@ -101,15 +101,30 @@ for a in addrs:
         continue
     if r:
         items.append((a, r))
-open(out, "w").write(build(items))
-buf = io.StringIO()
-with contextlib.redirect_stdout(buf):
-    clscheck.check(out, None, True)
-res = buf.getvalue()
-bad = set(re.findall(r"differs: FUN_([0-9a-f]{8})", res))
-if "rror" in res and not bad:
-    print(res[:1500])
-    sys.exit(1)
-good = [x for x in items if x[0] not in bad]
+
+
+def badset(its):
+    open(out, "w").write(build(its))
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        clscheck.check(out, None, True)
+    res = buf.getvalue()
+    bad = set(re.findall(r"differs: FUN_([0-9a-f]{8})", res))
+    if "rror" in res and not bad:
+        print(res[:1500])
+        sys.exit(1)
+    return bad
+
+
+good = []
+left = items
+for variant in (0, 1):
+    its = [(a, r, variant) for a, r in left]
+    if not its:
+        break
+    bad = badset(its)
+    good += [x for x in its if x[0] not in bad]
+    left = [(a, r) for a, r in left if a in bad]
+good.sort()
 open(out, "w").write(build(good))
-print("matched", len(good), "of", len(items), "bad", sorted(bad)[:20])
+print("matched", len(good), "of", len(items), "bad", sorted(a for a, _ in left)[:20])
