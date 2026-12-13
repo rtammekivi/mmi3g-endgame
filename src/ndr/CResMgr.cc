@@ -1,5 +1,5 @@
 /* asmtree-syms: _ZN5TListIP10CIOSObjectED1Ev=0x08083420 _ZN5TListIP10CIOSObjectED0Ev=0x08083518 _ZN5TListIP10CIOSObjectE3addEiS1_=0x08083600 _ZN5TListIP10CIOSObjectE9removeObjES1_=0x08083afc _ZN5TListIP10CIOSObjectE6removeEiS1_=0x08083b5a _ZN5TListIP10CIOSObjectE7replaceES1_S1_=0x08083b8c _ZN5TListIP10CIOSObjectE7replaceEiS1_S1_=0x08083bda _ZN5TListIP10CIOSObjectE7findKeyEi=0x08083c16 _ZN5TListIP10CIOSObjectE7findObjES1_=0x08083c4c _ZN5TListIP10CIOSObjectE8objOfKeyEi=0x08083c86 _ZN5TListIP10CIOSObjectE5objAtEi=0x0808247c _ZN5TListIP10CIOSObjectE5keyAtEi=0x08083cc6 _ZN5TListIP10CIOSObjectE5countEv=0x080833d0 _ZN5TListIP10CIOSObjectE5clearEv=0x080833e0 _ZN5TListIP10CIOSObjectE4findEiS1_=0x08083544 _ZN5TListIP10CIOSObjectE8removeAtEi=0x08083cf4 _ZN5TListIP10CIOSObjectE6setObjEiS1_=0x08083d70 _ZN5TListIP10CIOSObjectE4initERKiS4_=0x08083998 _ZN5TListIP10CIOSObjectE4growERKi=0x08083588 _ZN5TListIP10CIOSObjectE9freeIndexEv=0x080833b8 _ZN5TListIP10CIOSObjectEC1ES1_RKiS4_=0x080839b8 _ZTV5TListIP10CIOSObjectE=0x080968e8 */
-/* asmtree-syms: _ZTV7CResMgr=0x08096280 _ZN7CResMgrC1Ev=0x080839dc _ZN7CResMgrD1Ev=0x080834a4 _ZN7CResMgrD0Ev=0x08083440 */
+/* asmtree-syms: _ZTV7CResMgr=0x08096280 _ZN7CResMgrC1Ev=0x080839dc _ZN7CResMgrD1Ev=0x080834a4 _ZN7CResMgrD0Ev=0x08083440 _ZN6DevOcbD1Ev=0x080845fc */
 #include <errno.h>
 #include <string.h>
 #include <stdlib.h>
@@ -8,6 +8,7 @@
 #include "CIOSObject.h"
 #include "TList.h"
 #include "CTrace.h"
+#include "CValueQueue.h"
 
 class CDevice;
 
@@ -20,23 +21,17 @@ public:
     dispatch_context_t *loop(dispatch_context_t *ctp) __asm__("FUN_080823c4");
     int stop() __asm__("FUN_08082460");
     CDevice *findDevice(const char *name) __asm__("FUN_08083134");
+    int send(const void *buf, unsigned n, const char *dev) __asm__("FUN_080831d0");
 
     int mMaxDevices;
     dispatch_t *mDpp;
     char m12[144];
-    int mTimer;
+    int mPulseCoid;
     TList<CIOSObject *> mDevices;
     char mEvent[12];
     short mCoid;
 };
 
-class CValueQueue {
-public:
-    void lock() __asm__("FUN_08087a2c");
-    void unlock() __asm__("FUN_08087a48");
-    int empty(int handle) __asm__("FUN_0808732c");
-    int size(int handle) __asm__("FUN_08087394");
-};
 
 struct DevAttr {
     iofunc_attr_t attr;
@@ -50,13 +45,33 @@ struct DevOcb {
     iofunc_ocb_t ocb;
     int handle;
     int rcvid;
-    int blocked;
+    unsigned blocked;
+    int m36;
+    CMutex mutex;
+    ~DevOcb();
+};
+
+class CArray {
+public:
+    int count() __asm__("FUN_080846b0");
+    int remove(unsigned i) __asm__("FUN_080846f4");
+    void *at(unsigned i) __asm__("FUN_08084764");
+    int lock() __asm__("FUN_08084790");
+    int unlock() __asm__("FUN_080847ac");
 };
 
 class CDevice {
 public:
     const char *name() __asm__("FUN_0808493c");
     int nameLen() __asm__("FUN_08084950");
+
+    iofunc_attr_t attr;
+    char m88[24];
+    int mPulseCode;
+    int m116;
+    CArray *mOcbs;
+    int m124;
+    CValueQueue mQueue;
 };
 
 int ioOpen(resmgr_context_t *ctp, io_open_t *msg, DevAttr *attr, void *extra) __asm__("FUN_08082a6c");
@@ -67,6 +82,9 @@ int onPulse(message_context_t *ctp, int code, unsigned flags, void *handle) __as
 int ioCloseOcb(resmgr_context_t *ctp, void *reserved, DevOcb *ocb) __asm__("FUN_08082a18");
 int ioUnblock(resmgr_context_t *ctp, io_pulse_t *msg, DevOcb *ocb) __asm__("FUN_080830a8");
 void freeOcb(DevOcb *ocb) __asm__("FUN_08082940");
+int sendReadReply(int rcvid, CDevice *d, DevOcb *ocb) __asm__("FUN_080825a4");
+int ioRead(resmgr_context_t *ctp, io_read_t *msg, DevOcb *ocb) __asm__("FUN_08082a98");
+int timerTick(message_context_t *ctp, int code, unsigned flags, void *handle) __asm__("FUN_0808327c");
 
 extern volatile int resmgrRunning __asm__("d_0809a8ec");
 extern char resmgrGuard __asm__("d_080a3c38");
@@ -126,7 +144,7 @@ static void resmgrDestroy()
 }
 
 CResMgr::CResMgr()
-    : mMaxDevices(3), mDpp(0), mTimer(-1), mDevices(&resmgrInvalid, 3, 1)
+    : mMaxDevices(3), mDpp(0), mPulseCoid(-1), mDevices(&resmgrInvalid, 3, 1)
 {
     memset(mEvent, 0, 16);
     mCoid = -1;
@@ -231,4 +249,19 @@ CDevice *CResMgr::findDevice(const char *name)
             return d;
     }
     return 0;
+}
+
+int CResMgr::send(const void *buf, unsigned n, const char *dev)
+{
+    CDevice *d = findDevice(dev);
+    if (d != 0) {
+        d->mQueue.lock();
+        int r = d->mQueue.write(buf, n);
+        d->mQueue.unlock();
+        if (r == 0)
+            MsgSendPulse(mPulseCoid, -1, d->mPulseCode, 0);
+        return 0;
+    }
+    debugErr("sismain (send) Message for unknown device %s received", dev);
+    return -2;
 }

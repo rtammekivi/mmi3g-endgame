@@ -1,10 +1,15 @@
-/* asmtree-syms: _ZTV11CIDNodeList=0x08096fc8 _ZN11CIDNodeListD1Ev=0x080859e0 _ZN11CIDNodeListD0Ev=0x080859fc _ZN7CIDNodeC1EiPS_RK8NodeInfoi=0x080864ec _ZTV7CIDNode=0x08097190 _ZN7CIDNodeD1Ev=0x08086530 _ZN7CIDNodeD0Ev=0x08086550 _ZTV5CNode=0x0809743c _ZN5CNodeC2EiRK8NodeInfo=0x08086c90 _ZN5CNodeD2Ev=0x08086cb4 _ZN5CNodeD1Ev=0x08086ccc _ZN5CNodeD0Ev=0x08086ce4 _ZTV8CDirNode=0x08097104 _ZN8CDirNodeC1Ei=0x08085f90 _ZN8CDirNodeD1Ev=0x08085fc0 _ZN8CDirNodeD0Ev=0x0808600c _ZTV11CAttribPool=0x08097034 _ZN11CAttribPoolC1Ei=0x08085bf4 _ZN11CAttribPoolD1Ev=0x08085c54 _ZN11CAttribPoolD0Ev=0x08085c98 */
+/* asmtree-syms: _ZTV11CIDNodeList=0x08096fc8 _ZN11CIDNodeListD1Ev=0x080859e0 _ZN11CIDNodeListD0Ev=0x080859fc _ZN7CIDNodeC1EiPS_RK8NodeInfoi=0x080864ec _ZTV7CIDNode=0x08097190 _ZN7CIDNodeD1Ev=0x08086530 _ZN7CIDNodeD0Ev=0x08086550 _ZTV5CNode=0x0809743c _ZN5CNodeC2EiRK8NodeInfo=0x08086c90 _ZN5CNodeD2Ev=0x08086cb4 _ZN5CNodeD1Ev=0x08086ccc _ZN5CNodeD0Ev=0x08086ce4 _ZTV8CDirNode=0x08097104 _ZN8CDirNodeC1Ei=0x08085f90 _ZN8CDirNodeD1Ev=0x08085fc0 _ZN8CDirNodeD0Ev=0x0808600c _ZTV9CDirEntry=0x080975a8 _ZN9CDirEntryC1EPKcP5CNodePS_i=0x080870b0 _ZN9CDirEntryD1Ev=0x08087148 _ZN9CDirEntryD0Ev=0x080871ac _ZTV10CHfsObject=0x080974c0 _ZN10CHfsObjectC1Ev=0x08086edc _ZN10CHfsObjectD1Ev=0x08086f18 _ZN10CHfsObjectD0Ev=0x08086f38 _ZN10CIOSObjectC2EiPKcS1_S1_=0x0804537c _ZN10CIOSObjectD2Ev=0x080450d0 _ZTV11CAttribPool=0x08097034 _ZN11CAttribPoolC1Ei=0x08085bf4 _ZN11CAttribPoolD1Ev=0x08085c54 _ZN11CAttribPoolD0Ev=0x08085c98 */
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/iofunc.h>
+#include <sys/dispatch.h>
+#include <sys/neutrino.h>
+#include <sys/trace.h>
 #include "CIOSObject.h"
 #include "CContainer.h"
 
+void *operator new(unsigned n) throw();
 void traceOut(int module, int kind, const char *fmt, ...) __asm__("FUN_0806ee38");
 
 struct HfsAttr;
@@ -23,23 +28,35 @@ public:
     virtual int v3() = 0;
     virtual int v4() = 0;
     virtual CNode *v5() = 0;
-    virtual void dump(const char *indent) __asm__("FUN_08086d8c");
+    virtual void dump(int level) __asm__("FUN_08086d8c");
 
     int mId;
     NodeInfo mInfo;
 };
 
+struct HfsDirent {
+    int ino;
+    int inoHigh;
+    int offset;
+    int offsetHigh;
+    short reclen;
+    short namelen;
+    char name[1];
+};
+
 class CDirEntry {
 public:
+    CDirEntry(const char *name, CNode *node, CDirEntry *next, int ino);
     virtual ~CDirEntry();
+    void dump(int level) __asm__("FUN_08087268");
     CDirEntry *prev() __asm__("FUN_08087246");
     CDirEntry *next() __asm__("FUN_08087236");
     CNode *node() __asm__("FUN_08087256");
     void *dirent() __asm__("FUN_0808721c");
 
-    CDirEntry *mPrev;
+    CNode *mPrev;
     CDirEntry *mNext;
-    CNode *mNode;
+    char *mNode;
 };
 
 class CDirNode : public CNode {
@@ -50,10 +67,13 @@ public:
     virtual int v3() __asm__("FUN_08086338");
     virtual int v4() __asm__("FUN_08086348");
     virtual CNode *v5() __asm__("FUN_08086358");
-    virtual void dump(const char *indent) __asm__("FUN_08086434");
+    virtual void dump(int level) __asm__("FUN_08086434");
     virtual HfsAttr *add(const char *name, int noFlags) __asm__("FUN_08086368");
-    CDirNode *lookup(const char *name) __asm__("FUN_080862b8");
+    CNode *lookup(const char *path) __asm__("FUN_080862b8");
+    const char *segment(const char *src, char *dst, int max) __asm__("FUN_08086064");
     CNode *at(int i) __asm__("FUN_080863a0");
+    CNode *child(const char *name) __asm__("FUN_080860e0");
+    int insert(int id, const char *path, const NodeInfo &info, int b) __asm__("FUN_08086170");
 
     int mCount;
     CDirEntry *mEntries;
@@ -67,9 +87,11 @@ public:
     virtual int v3() __asm__("FUN_0808657c");
     virtual int v4() __asm__("FUN_0808658c");
     virtual CNode *v5() __asm__("FUN_0808659c");
-    virtual void dump(const char *indent) __asm__("FUN_08086c38");
+    virtual void dump(int level) __asm__("FUN_08086c38");
     virtual HfsAttr *open(int write) __asm__("FUN_080865ac");
     void notifyRead(HfsAttr *a) __asm__("FUN_08086aa8");
+    void addNotify() __asm__("FUN_0808691c");
+    void removeNotify() __asm__("FUN_08086994");
 
     CIDNode *mNext;
     CIOSObject *mObject;
@@ -312,7 +334,7 @@ HfsAttr *CDirNode::add(const char *name, int noFlags)
 {
     if (name == 0)
         return 0;
-    CDirNode *d = lookup(name);
+    CNode *d = lookup(name);
     if (d == 0)
         return 0;
     return d->openAttr(noFlags);
@@ -320,7 +342,7 @@ HfsAttr *CDirNode::add(const char *name, int noFlags)
 
 CDirEntry *CDirEntry::prev()
 {
-    return mPrev;
+    return (CDirEntry *)mPrev;
 }
 
 CDirEntry *CDirEntry::next()
@@ -330,12 +352,357 @@ CDirEntry *CDirEntry::next()
 
 CNode *CDirEntry::node()
 {
-    return mNode;
+    return (CNode *)mNode;
 }
 
 void *CDirEntry::dirent()
 {
     if (mNode == 0)
         return 0;
-    return (char *)mNode + 20;
+    return mNode + 20;
+}
+
+CDirEntry::~CDirEntry()
+{
+    if (mPrev != 0) {
+        delete mPrev;
+        mPrev = 0;
+    }
+    if (mNode != 0) {
+        delete[] mNode;
+        mNode = 0;
+    }
+    if (mNext != 0) {
+        delete mNext;
+        mNext = 0;
+    }
+}
+
+void hfsIndent(int level, char *buf, unsigned size) __asm__("FUN_08086e04");
+void hfsTrace(const char *s) __asm__("FUN_08086e4c");
+
+void hfsIndent(int level, char *buf, unsigned size)
+{
+    if ((size != 0 && buf != 0) != 0) {
+        unsigned n = level * 2;
+        if (n >= size)
+            n = size - 1;
+        memset(buf, ' ', n);
+        buf[n] = 0;
+    }
+}
+
+void hfsTrace(const char *s)
+{
+    char b[64];
+    int n = strlen(s);
+    if (n > 63)
+        n = 63;
+    memcpy(b, s, n);
+    if (n > 7) {
+        b[n] = 0;
+    } else {
+        memcpy(b + n, "........", 9);
+        n += 9;
+        b[n] = 0;
+    }
+    TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 0x898, b);
+}
+
+class CHfsObject : public CIOSObject {
+public:
+    CHfsObject();
+    virtual ~CHfsObject();
+    virtual void notify(CIOSObject *src, int arg) __asm__("FUN_08087008");
+    static CHfsObject *instance() __asm__("FUN_08086f80");
+    int listen(CIOSObject *o, int arg) __asm__("FUN_08086fd0");
+    void unlisten(CIOSObject *o, int arg) __asm__("FUN_08086fea");
+};
+
+extern char hfsObjectGuard __asm__("d_080a3fb8");
+extern CHfsObject hfsObject __asm__("d_080a3fc0");
+static void hfsObjectDestroy() __asm__("FUN_08086f64");
+
+CHfsObject::CHfsObject()
+    : CIOSObject(16, "HFS interface", "HFS interface", "no Units")
+{
+}
+
+CHfsObject::~CHfsObject()
+{
+}
+
+static void hfsObjectDestroy()
+{
+    hfsObject.~CHfsObject();
+}
+
+CHfsObject *CHfsObject::instance()
+{
+    if (!hfsObjectGuard) {
+        new (&hfsObject) CHfsObject;
+        hfsObjectGuard = 1;
+        atexit(hfsObjectDestroy);
+    }
+    return &hfsObject;
+}
+
+int CHfsObject::listen(CIOSObject *o, int arg)
+{
+    return o->addListener(this, arg);
+}
+
+void CHfsObject::unlisten(CIOSObject *o, int arg)
+{
+    o->removeListener(this, arg);
+}
+
+CDirEntry::CDirEntry(const char *name, CNode *node, CDirEntry *next, int ino)
+    : mPrev(node), mNext(next), mNode(0)
+{
+    if (name == 0)
+        return;
+    int len = strlen(name);
+    int size = (len + 21) & 3 ? ((len + 21) | 3) + 1 : len + 21;
+    mNode = new char[size];
+    memcpy(mNode + 20, name, len + 1);
+    ((HfsDirent *)mNode)->ino = ino;
+    ((HfsDirent *)mNode)->inoHigh = 0;
+    ((HfsDirent *)mNode)->offset = 0;
+    ((HfsDirent *)mNode)->offsetHigh = 0;
+    ((HfsDirent *)mNode)->reclen = size;
+    ((HfsDirent *)mNode)->namelen = len;
+}
+
+void CDirEntry::dump(int level)
+{
+    char ind[20];
+    hfsIndent(level, ind, 20);
+    traceOut(75, 2, "%sCHBSisDIRentry @ 0x%p : ", ind, this);
+    HfsDirent *d = (HfsDirent *)mNode;
+    if (d != 0)
+        traceOut(75, 2, "mp_dirent @ 0x%p : Inode = %d %d, offset = %d %d reclen = %d namelen = %d, %s\n", d,
+                 d->inoHigh, d->ino, d->offsetHigh, d->offset, d->reclen, d->namelen, d->name);
+    else
+        traceOut(75, 2, "mp_dirent is NULL\n");
+    if (mPrev != 0)
+        mPrev->dump(level + 1);
+    else
+        traceOut(75, 2, "mp_node is NULL\n");
+}
+
+void CNode::dump(int level)
+{
+    char ind[20];
+    hfsIndent(level, ind, 20);
+    traceOut(75, 2, "%sCHBSisIDNameTreeNode ID = %ld @ 0x%p %s %s %s\n", ind, mId, this, mInfo.flags ? "Write" : "",
+             mInfo.b ? "FromStart" : "", mInfo.a ? "Text" : "");
+}
+
+void CIDNode::dump(int level)
+{
+    char ind[20];
+    hfsIndent(level, ind, 20);
+    CNode::dump(level);
+    traceOut(75, 2, "%sCHBSisIDNameTreeIDNode @ 0x%p : next 0x%p nrNotify %d\n", ind, this, mNext, m32);
+}
+
+void CDirNode::dump(int level)
+{
+    char ind[20];
+    hfsIndent(level, ind, 20);
+    CNode::dump(level);
+    traceOut(75, 2, "%sCHBSisIDNameTreeDirNode @ 0x%p : Nr = %ld\n", ind, this, mCount);
+    CDirEntry *e = mEntries;
+    for (int i = 0; i < mCount; i++) {
+        if (e != 0) {
+            e->dump(level + 1);
+            e = e->next();
+        } else {
+            traceOut(75, 2, "%s  mp_dirEntryList nr %d ptr is NULL\n", ind, i);
+        }
+    }
+}
+
+CNode *CDirNode::child(const char *name)
+{
+    if (mEntries == 0)
+        return 0;
+    CDirEntry *e = mEntries;
+    for (int i = 0; i < mCount; i++) {
+        if (e == 0)
+            return 0;
+        if (strcmp((const char *)e->dirent(), name) == 0)
+            return (CNode *)e->prev();
+        e = e->next();
+    }
+    return 0;
+}
+
+CNode *CDirNode::lookup(const char *path)
+{
+    char seg[256];
+    const char *p = segment(path, seg, 256);
+    if (p == 0)
+        return 0;
+    if (seg[0] == 0)
+        return this;
+    CNode *c = child(seg);
+    if (c == 0)
+        return 0;
+    CDirNode *d = (CDirNode *)c->v4();
+    if (d == 0)
+        return c;
+    return d->lookup(p + 1);
+}
+
+void CIDNode::addNotify()
+{
+    if (m32 != 0) {
+        m32++;
+        return;
+    }
+    if (mObject == 0) {
+        traceOut(75, 1, "Add Notification failed: IDNode 0x%p - No Object", this);
+        return;
+    }
+    if (CHfsObject::instance()->listen(mObject, mId)) {
+        m32++;
+        return;
+    }
+    traceOut(75, 1, "Add Notification failed: IDNode 0x%p", this);
+}
+
+void CIDNode::removeNotify()
+{
+    if (m32 > 0) {
+        if (--m32 == 0 && mObject != 0)
+            CHfsObject::instance()->unlisten(mObject, mId);
+    }
+}
+
+HfsAttr *CIDNode::openAttr(int noFlags)
+{
+    HfsAttr *a = CNode::openAttr(noFlags);
+    if (a != 0) {
+        if (mObject == 0) {
+            CIOSObject *o = mRoot->member(mId);
+            if (o->id() != -1)
+                mObject = o;
+        }
+        a->attr.nbytes = 0U;
+        unsigned mode = S_IFREG;
+        if (mObject != 0) {
+            mode |= 0555;
+            if (mInfo.flags != 0) {
+                if (noFlags == 0)
+                    mode |= 0222;
+            }
+            a->attr.nbytes = (unsigned)mObject->value(mId).size();
+        }
+        a->attr.mode = mode;
+        if (noFlags)
+            a->attr.nbytes *= 3;
+        a->info.a = noFlags;
+        a->m140 = mObject != 0;
+    }
+    return a;
+}
+
+int hfsOpenName(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra, int text) __asm__("FUN_08084a78");
+int hfsOpenNameText(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra) __asm__("FUN_08084b8c");
+int hfsOpenNameRaw(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra) __asm__("FUN_08084ba8");
+int hfsOpenId(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra, int text) __asm__("FUN_08084bc4");
+int hfsOpenIdText(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra) __asm__("FUN_08084d94");
+int hfsOpenIdRaw(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra) __asm__("FUN_08084db0");
+int hfsUnblock(resmgr_context_t *ctp, io_pulse_t *msg, iofunc_ocb_t *ocb) __asm__("FUN_080858b4");
+int hfsCloseOcb(resmgr_context_t *ctp, void *reserved, iofunc_ocb_t *ocb) __asm__("FUN_08085944");
+
+int hfsOpenNameText(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra)
+{
+    return hfsOpenName(ctp, msg, attr, extra, 1);
+}
+
+int hfsOpenNameRaw(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra)
+{
+    return hfsOpenName(ctp, msg, attr, extra, 0);
+}
+
+int hfsOpenIdText(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra)
+{
+    return hfsOpenId(ctp, msg, attr, extra, 1);
+}
+
+int hfsOpenIdRaw(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra)
+{
+    return hfsOpenId(ctp, msg, attr, extra, 0);
+}
+
+int hfsUnblock(resmgr_context_t *ctp, io_pulse_t *msg, iofunc_ocb_t *ocb)
+{
+    struct _msg_info info;
+    traceOut(75, 3, "io_iofuncs_unblock");
+    iofunc_attr_lock(ocb->attr);
+    if (MsgInfo(ctp->rcvid, &info) == -1 || !(info.flags & _NTO_MI_UNBLOCK_REQ)) {
+        iofunc_attr_unlock(ocb->attr);
+        return _RESMGR_NOREPLY;
+    }
+    MsgError(ctp->rcvid, EINTR);
+    iofunc_attr_unlock(ocb->attr);
+    return _RESMGR_NOREPLY;
+}
+
+HfsAttr *hfsTreeAdd(void *tree, const char *path, int text) __asm__("FUN_080849ec");
+int hfsWriteDebug(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb) __asm__("FUN_080856ec");
+
+int hfsOpenName(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra, int text)
+{
+    traceOut(75, 2, "open_name \"%s\" as %s", msg->connect.path, text ? "Text" : "Normal");
+    if (attr == 0) {
+        traceOut(75, 1, "open_name failed no handle to IDNameTree");
+        return ENOSYS;
+    }
+    HfsAttr *a = hfsTreeAdd(attr, msg->connect.path, text);
+    if (a == 0) {
+        traceOut(75, 2, "open_name failed : \"%s\" not found", msg->connect.path);
+        return ENOENT;
+    }
+    CIDNode *n = (CIDNode *)a->mNode->v5();
+    if (__builtin_expect(n != 0, 1)) {
+        n->addNotify();
+        a->m144 = 1;
+    }
+    int r = iofunc_open_default(ctp, msg, &a->attr, extra);
+    traceOut(75, 2, "open \"%s\" ok: attr 0x%p, stts %d", msg->connect.path, a, r);
+    return r;
+}
+
+int hfsWriteDebug(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb)
+{
+    traceOut(75, 3, "writing to a file - in debug namespacerequest: %d, offset: %lld ", msg->i.nbytes, ocb->offset);
+    int r = iofunc_write_verify(ctp, msg, ocb, 0);
+    if (r != EOK) {
+        traceOut(75, 1, "write_verify failed: %d %s", r, strerror(r));
+        return r;
+    }
+    traceOut(75, 1, "NO ACCESS allowed");
+    return EACCES;
+}
+
+int hfsCloseOcb(resmgr_context_t *ctp, void *reserved, iofunc_ocb_t *ocb)
+{
+    HfsAttr *a = (HfsAttr *)ocb->attr;
+    iofunc_notify_remove(ctp, (iofunc_notify_t *)a->m88);
+    if (a->m144 != 0) {
+        CNode *node = ((HfsAttr *)ocb->attr)->mNode;
+        if (node != 0) {
+            CIDNode *n = (CIDNode *)node->v5();
+            if (__builtin_expect(n != 0, 1))
+                n->removeNotify();
+        }
+    }
+    int r = iofunc_close_ocb_default(ctp, reserved, ocb);
+    CAttribPool::instance()->release(a);
+    traceOut(75, 3, "close_ocb : attr 0x%p, stts %d", a, r);
+    return r;
 }

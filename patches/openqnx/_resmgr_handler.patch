@@ -1,0 +1,69 @@
+--- a/_resmgr_handler.c
++++ b/_resmgr_handler.c
+@@ -23,7 +23,7 @@
+ #include <gulliver.h>
+ #include <sys/dispatch.h>
+ #include "resmgr.h"
+-#include "dispatch/dispatch.h"
++#include "../dispatch/dispatch.h"
+ 
+ void _resmgr_handler(resmgr_context_t *ctp) {
+ 	int								n;
+@@ -31,32 +31,12 @@
+ 	dispatch_t						*dpp;
+ 	struct pulse_func				*p;
+ 	struct binding					*binding;
+-	unsigned						flags;
+ 	int (*func)(resmgr_context_t *ctp, resmgr_iomsgs_t *msg, void *ocb);
+ 
+ 	msg = ctp->msg;
+ 	dpp = ctp->dpp;
+ 	n = _RESMGR_DEFAULT;
+ 	ctp->status = 0;
+-	if(ctp->msg_max_size == 0) {
+-		// If max_msg_size == 0, dpp isn't actually a dispatch_t structure.
+-		// Instead, it's an old resmgr_ctrl_t allocated by _resmgr_thread
+-		// (the 'reserved' field in the old resmgr_context_t is at the same 
+-		// location as 'msg_max_size' in a the new one and we set that
+-		// to zero in _resmgr_thread). Anyhow, we can't look at the flags
+-		// field to see if it's a cross endian thing since that isn't there
+-		// in the old code. Just set flags to zero since the old
+-		// code can't possibly be cross-endian aware.
+-
+-		// Note that 'dpp->other_func' is being referenced below, but that's
+-		// OK because the 'other_func' field was cleverly placed at the
+-		// same offset in both the dispatch_t structure and the old
+-		// resmgr_ctrl_t.
+-		flags = 0;
+-	} else {
+-		flags = dpp->resmgr_ctrl->flags;
+-	}
+-	if(flags & _RESMGR_CROSS_ENDIAN) resmgr_endian_context(ctp, -1, S_IFREG, 0);
+ 	if(ctp->rcvid != -1) {
+ 		if(ctp->rcvid == 0) {
+ 			if(msg->type == _PULSE_TYPE && msg->pulse.subtype == _PULSE_SUBTYPE) {
+@@ -102,11 +82,13 @@
+ 			}
+ 		} else {
+ 			if(ctp->info.flags & _NTO_MI_ENDIAN_DIFF) {
+-				if(!(flags & _RESMGR_CROSS_ENDIAN) ||
+-						resmgr_endian(ctp, msg) != EOK) {
++				if(!(dpp->resmgr_ctrl->flags & _RESMGR_CROSS_ENDIAN)) {
+ 					MsgError(ctp->rcvid, EENDIAN);
+ 					return;
+ 				}
++				ENDIAN_SWAP16(&msg->type);
++				MsgError(ctp->rcvid, EENDIAN);
++				return;
+ 			}
+ 			switch(msg->type) {
+ 			case _IO_CONNECT:
+@@ -180,7 +162,7 @@
+ 		/* Fall through */
+ 	default:
+ 		if(n <= 0) {
+-			(void)resmgr_msgreplyv(ctp, ctp->iov, -n);
++			(void)MsgReplyv(ctp->rcvid, ctp->status, ctp->iov, -n);
+ 		} else {
+ 			MsgError(ctp->rcvid,  n);
+ 		}
