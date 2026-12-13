@@ -224,7 +224,6 @@ export __malloc 08065560 function 0
 export __realloc 08065920 function 0
 export _Dscale 0807ea00 function 0
 export iofunc_mmap 08074a00 function 0
-export iofunc_pathconf 08075000 function 0
 export _Scanf 0806c8a0 function 0
 export _Tolotab 0808e26c object 0
 export _resmgr_handler 080699e0 function 0

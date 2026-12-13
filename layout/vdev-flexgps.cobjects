@@ -334,6 +334,7 @@
 08074dc0 $OPENQNX/trunk/lib/c/iofunc/iofunc_ocb_detach.c -libc
 08074ec0 $OPENQNX/trunk/lib/c/iofunc/iofunc_open.c -libc
 08074f40 $OPENQNX/trunk/lib/c/iofunc/iofunc_openfd.c -libc
+08075000 $OPENQNX/trunk/lib/c/iofunc/iofunc_pathconf.c -libc -patch=iofunc_pathconf
 08075080 $OPENQNX/trunk/lib/c/iofunc/iofunc_power.c -libc
 08075120 $OPENQNX/trunk/lib/c/iofunc/iofunc_stat.c -libc
 080752e0 $OPENQNX/trunk/lib/c/iofunc/iofunc_unblock.c -libc
