@@ -232,7 +232,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   (+0x10d4, 72 bytes, reset by the inline 0x8064d38), a `GpsData` (+0x111c), the map-feedback flag (+0x12d8) and a
   log block (+0x12dc) whose `CDrLogCodec` (+0x12e4, ctor 0x80650cc) writes the `navutil` bit stream and
   delta-codes each line against the previous one. Its `Start` (slot 29) installs `sendDataToGps` (0x8065d90) and
-  `gpsReset` (0x8065d18) as the GPS normalizer's hooks.
+  `gpsReset` (0x8065d18) as the GPS normalizer's hooks. `SetGpsData` (0x806545c) publishes the record to root member 0x205c5.
 - `CIFFEncoder`/`CIFFDecoder` (`IFFCoder.cc`, vtables 0x8094144/0x8094164) wrap `CIFFDataBlock` for one direction
   each; `CCalibEncoder`/`CCalibDecoder` (vtables 0x8094134/0x8094154) derive from them for the calibration file.
 - `CGpsCheck` (`GpsCheck.cc`, vtable 0x80950ac, a `CPersistent` with a virtual destructor) holds the last GPS
@@ -667,9 +667,16 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   0x8065c2c) 76 of 84 and 71 of 98: the original keeps the path literal in a register only for the error trace and
   reloads it for the success trace (a macro, a local and a static array tried). `CDrLogCodec`'s constructor, `Begin`
   and `Finish` (0x80650cc, 0x8067250, 0x80672cc) are drafted there too: the constructor's zero stores come from
-  three registers in the original, `Begin` keeps `&mBits` apart for the first call. Not written: the position log
-  (0x80654f8, 0x8065a74 is slot 30), its encoder 0x8065180, 0x806545c, the acline command table and handlers
-  (0x8065e84-0x8066578) and `Init` (0x8066588).
+  three registers in the original, `Begin` keeps `&mBits` apart for the first call. The SEN commands
+  (`aclineRegister` 0x806d4a4, the adapter in `d_080997cc`) lock root member 0x7c000003 around their work; SEKR and
+  SEMISS (0x8066078, 0x8066148) 5 and 8 of 104/106, two registers swapped in the `CDrCmd` header stores. `Send`
+  (slot 30, 0x8065a74) 39 of 42: the original dispatches types 1-10 through a jump table, ours compares (empty
+  cases, separate `break`s, a `default` and inline no-op bodies all fold away). `CDrLog::Encode` (0x8065180, the
+  framed bit-stream record; the CRC-16 is a `CDrLog` member) 126 of 200, `this`/record registers swapped. `Init`
+  (0x8066588, draft `src/ndr/park/CDrAdapter_init.cc`): 22 root values (0x205c6-0x205db, type 6 int or 8 float, with
+  defaults) handed to `setParamI`/`setParamF` (0x8071c04/0x8071a0c) as parameters 100-404; 1586 of 1642 with inline
+  read helpers, frame 72 against 80. Not written: the position log `LogOdo` (0x80654f8, the POS_DR/POS_GPS/DR traces,
+  the encoded record to root member 0x2028a and the raw one to 0x20317).
 - `CConfig::convertConfig` (0x806949c) and `processConfig` (0x8069730, draft `src/ndr/park/CConfig.cc`): 69 of 84
   and 131 of 132. The original reads the parser as `@(0x470, this)` and builds the `this + 0x43c` base only after
   `getTimeMs`; with `-fno-rerun-cse-after-loop` the head matches (51 of 86), but then the base is recomputed after

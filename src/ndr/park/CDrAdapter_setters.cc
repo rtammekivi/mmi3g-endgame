@@ -175,3 +175,117 @@ struct CDrLog {
 };
 
 
+
+int cmdKalmanReset(const char *arg, const char *arg2)
+{
+    CDrCmd c;
+    if (gSensor != 0) {
+        CIOSObject *o = rootObject()->member(0x7c000003);
+        o->lock(-1);
+        traceOut(48, 2, "SEKR_aclineCmd : %s", arg ? arg : "?");
+        c.type = 2;
+        c.id = gResetId;
+        c.len = 0;
+        gSensor->dispatch(&c);
+        o->unlock();
+    } else {
+        traceOut(48, 2, "SEKR command ignored NULL SensorAdapter ptr");
+    }
+    return 0;
+}
+
+int cmdMismatch(const char *arg, const char *arg2)
+{
+    CDrCmd c;
+    if (gSensor != 0) {
+        CIOSObject *o = rootObject()->member(0x7c000003);
+        o->lock(-1);
+        traceOut(48, 2, "SEMISS_aclineCmd : %s", arg ? arg : "?");
+        c.type = 3;
+        c.id = gResetId;
+        c.len = 0;
+        c.i = 0;
+        gSensor->dispatch(&c);
+        o->unlock();
+    } else {
+        traceOut(48, 2, "SEMISS command ignored NULL SensorAdapter ptr");
+    }
+    return 0;
+}
+
+
+void CDrAdapter::Send(SenCmd *c)
+{
+    switch (c->type) {
+    case 1:
+        LogOdo(&c->odo);
+        break;
+    case 2:
+        SetGpsData(&c->gps);
+        break;
+    case 3:
+        m10d0 = c->i;
+        break;
+    case 4:
+        break;
+    case 5:
+        break;
+    case 6:
+        break;
+    case 7:
+        break;
+    case 8:
+        break;
+    case 9:
+        break;
+    case 10:
+        break;
+    }
+}
+
+
+int CDrLog::Encode(const SenRec *r, char *buf, int size)
+{
+    int ret = 0;
+    if (size > 7) {
+        CDrLogCodec *c = &mCodec;
+        char *out = buf + 5;
+        c->Begin(90, out, size - 6);
+        BitWriter *w = &c->mBits;
+        bitPut(w, 0, 7);
+        bitPut(w, r->a0, 14);
+        bitPut(w, r->a4, 14);
+        bitPut(w, r->a8, 14);
+        bitPut(w, r->aa, 7);
+        bitPut(w, r->ac, 28);
+        bitPut(w, r->b0, 14);
+        bitPut(w, r->b4, 32);
+        bitPut(w, r->d38, 32);
+        bitPut(w, r->d3c, 32);
+        bitPut(w, r->c[0], 32);
+        bitPut(w, r->c[1], 32);
+        bitPut(w, r->c[2], 32);
+        bitPut(w, r->c[3], 32);
+        bitPut(w, r->c[4], 32);
+        bitPut(w, r->c[5], 32);
+        bitPut(w, r->c[6], 32);
+        bitPut(w, r->c[7], 32);
+        bitPut(w, r->d40, 32);
+        bitPut(w, r->d44, 32);
+        if (c->Finish()) {
+            int n = strlen(out);
+            unsigned short crc = crc16((const unsigned char *)out, n);
+            buf[0] = 0xa7;
+            buf[1] = 0x27;
+            buf[2] = 9;
+            buf[3] = (crc & 0x3f) + 0x30;
+            buf[4] = ((crc >> 6) & 0x3f) + 0x30;
+            buf[n + 5] = 10;
+            buf[n + 6] = 0;
+            return 1;
+        }
+        return ret;
+    }
+    return ret;
+}
+

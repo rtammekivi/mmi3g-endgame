@@ -27,6 +27,16 @@ struct SenOdo {
     float m14[13];
 };
 
+struct CDrCmd {
+    int type;
+    unsigned short id;
+    unsigned short len;
+    union {
+        int i;
+        char data[0x1b4];
+    };
+};
+
 struct SenCmd {
     int type;
     union {
@@ -74,6 +84,9 @@ public:
 
     int Command(int c, int arg) __asm__("FUN_0807081c");
     void Finish(int how) __asm__("FUN_08070948");
+    void LoadState() __asm__("FUN_0807062c");
+    int ResetSensors(int a, int b) __asm__("FUN_08072850");
+    const char *Execute(const char *cmd, const char *arg) __asm__("FUN_08073184");
 };
 
 int CSensorPhalanx::Command(int c)
@@ -139,7 +152,6 @@ public:
     virtual void Do28() __asm__("FUN_080650a6");
     virtual void Send(SenCmd *c) = 0;
     void SetDebugLevel(int level) __asm__("FUN_08064eb0");
-    unsigned short crc16(const unsigned char *p, int n) __asm__("FUN_08065128");
 
     char m004[0x1054 - 4];
     short mDebugLevel;
@@ -225,24 +237,6 @@ void CSenProxy::Do28()
     Send(&c);
 }
 
-unsigned short CSenProxy::crc16(const unsigned char *p, int n)
-{
-    unsigned short crc = 0;
-    if (p != 0) {
-        int k = n;
-        while (k-- != 0) {
-            crc ^= *p++ << 8;
-            for (int i = 0; i < 8; i++) {
-                if ((short)crc < 0)
-                    crc = (crc << 1) ^ 0x1021;
-                else
-                    crc <<= 1;
-            }
-        }
-    }
-    return crc;
-}
-
 template <class T> struct Zeroed {
     Zeroed() { memset(this, 0, sizeof *this); }
     T d;
@@ -279,12 +273,47 @@ public:
     int mStart;
 };
 
+struct SenRec {
+    unsigned short a0;
+    int a4;
+    short a8;
+    short aa;
+    int ac;
+    short b0;
+    int b4;
+    int c[8];
+    int d38;
+    int d3c;
+    int d40;
+    int d44;
+};
+
 struct CDrLog {
     CDrLog(int ch) : m0(0), m4(0), mCodec(ch) {}
+    unsigned short crc16(const unsigned char *p, int n) __asm__("FUN_08065128");
+    int Encode(const SenRec *r, char *buf, int size) __asm__("FUN_08065180");
     int m0;
     int m4;
     CDrLogCodec mCodec;
 };
+
+unsigned short CDrLog::crc16(const unsigned char *p, int n)
+{
+    unsigned short crc = 0;
+    if (p != 0) {
+        int k = n;
+        while (k-- != 0) {
+            crc ^= *p++ << 8;
+            for (int i = 0; i < 8; i++) {
+                if ((short)crc < 0)
+                    crc = (crc << 1) ^ 0x1021;
+                else
+                    crc <<= 1;
+            }
+        }
+    }
+    return crc;
+}
 
 unsigned getTimeMs() __asm__("FUN_0804379c");
 
@@ -304,6 +333,10 @@ public:
     virtual int v20() __asm__("FUN_08065314");
     void SetMapFeedback(int on) __asm__("FUN_08065cec");
     void Close() __asm__("FUN_08065b68");
+    void dispatch(CDrCmd *c) __asm__("FUN_080636fc");
+    virtual void Send(SenCmd *c) __asm__("FUN_08065a74");
+    void LogOdo(SenOdo *o) __asm__("FUN_080654f8");
+    void SetGpsData(GpsData *g) __asm__("FUN_0806545c");
     virtual void v29() __asm__("FUN_080671c4");
     void Init() __asm__("FUN_08066588");
     void RegisterCommands() __asm__("FUN_08065e84");
@@ -438,4 +471,126 @@ void CDrAdapter::v29()
     CSensorPhalanx::v29();
     setGpsTx(sendDataToGps);
     setGpsReset(gpsReset);
+}
+
+static CDrAdapter *gSensor __asm__("d_080997cc");
+extern unsigned short gResetId __asm__("d_080997ca");
+extern int gMapFeedbackOff __asm__("d_08099570");
+void aclineRegister(const char *name, int (*f)(const char *, const char *), const char *help) __asm__("FUN_0806d4a4");
+
+int cmdSensorReset(const char *arg, const char *arg2) __asm__("FUN_08065fcc");
+int cmdSensorReset(const char *arg, const char *arg2)
+{
+    if (gSensor != 0) {
+        CIOSObject *o = rootObject()->member(0x7c000003);
+        o->lock(-1);
+        traceOut(48, 2, "SEKRES_aclineCmd : %s", arg ? arg : "?");
+        gSensor->ResetSensors(0, 0);
+        o->unlock();
+    } else {
+        traceOut(48, 2, "SEKRES command ignored NULL SensorAdapter ptr");
+    }
+    return 0;
+}
+
+int cmdKalmanReset(const char *arg, const char *arg2) __asm__("FUN_08066078");
+int cmdMismatch(const char *arg, const char *arg2) __asm__("FUN_08066148");
+int cmdSensor(const char *arg, const char *arg2) __asm__("FUN_0806621c");
+int cmdSensor(const char *arg, const char *arg2)
+{
+    if (gSensor != 0) {
+        CIOSObject *o = rootObject()->member(0x7c000003);
+        o->lock(-1);
+        traceOut(48, 2, "SE_aclineCmd : %s", arg ? arg : "?");
+        const char *r = gSensor->Execute(arg, arg2);
+        traceOut(48, 2, "SE result : %s", r ? r : "?");
+        o->unlock();
+    } else {
+        traceOut(48, 2, "SE... command ignored NULL SensorAdapter ptr");
+    }
+    return 0;
+}
+
+int cmdDrSave(const char *arg, const char *arg2) __asm__("FUN_08066300");
+int cmdDrSave(const char *arg, const char *arg2)
+{
+    if (gSensor != 0) {
+        CIOSObject *o = rootObject()->member(0x7c000003);
+        o->lock(-1);
+        traceOut(48, 2, "DRSAVE_aclineCmd : %s", arg ? arg : "?");
+        gSensor->Finish(1);
+        o->unlock();
+    } else {
+        traceOut(48, 2, "DRSAVE command ignored NULL SensorAdapter ptr");
+    }
+    return 0;
+}
+
+int cmdDrLoad(const char *arg, const char *arg2) __asm__("FUN_080663a8");
+int cmdDrLoad(const char *arg, const char *arg2)
+{
+    if (gSensor != 0) {
+        CIOSObject *o = rootObject()->member(0x7c000003);
+        o->lock(-1);
+        traceOut(48, 2, "DRLOAD_aclineCmd : %s", arg ? arg : "?");
+        gSensor->LoadState();
+        o->unlock();
+    } else {
+        traceOut(48, 2, "DRLOAD command ignored NULL SensorAdapter ptr");
+    }
+    return 0;
+}
+
+int cmdMapFeedback(const char *arg, const char *arg2) __asm__("FUN_08066450");
+int cmdMapFeedback(const char *arg, const char *arg2)
+{
+    if (gSensor != 0) {
+        CIOSObject *o = rootObject()->member(0x7c000003);
+        o->lock(-1);
+        traceOut(48, 2, "MAPF_aclineCmd : %s", arg ? arg : "?");
+        const char *p = arg + 4;
+        while (*p == ' ')
+            p++;
+        switch (*p) {
+        case '0':
+            gMapFeedbackOff = 1;
+            break;
+        case 0:
+        case '\n':
+        case '\r':
+            break;
+        default:
+            traceOut(48, 2, "Unexpected parameter to MAPF command %s - ", p);
+            break;
+        case '1':
+            gMapFeedbackOff = 0;
+            break;
+        }
+        traceOut(48, 2, "Map Matching Feedback is %s", gMapFeedbackOff ? "DISABLED" : "ENABLED");
+        o->unlock();
+    } else {
+        traceOut(48, 2, "MAPF command ignored NULL SensorAdapter ptr");
+    }
+    return 0;
+}
+
+void CDrAdapter::RegisterCommands()
+{
+    gSensor = this;
+    aclineRegister("SEKRES", cmdSensorReset, "SEnsor RESet");
+    aclineRegister("SEKR", cmdKalmanReset, "SEnsor Kalman RESet");
+    aclineRegister("SEKMISS", cmdMismatch, "SEnsor map mismatch reflection");
+    aclineRegister("SE", cmdSensor, "SEnsoric commands");
+    aclineRegister("DR-SAVE", cmdDrSave, "Save DR Callibration & position");
+    aclineRegister("DR-LOAD", cmdDrLoad, "Load DR Callibration & position");
+    aclineRegister("MAPF", cmdMapFeedback, "Map Feedback on/off/display (1/0/ )");
+}
+
+void CDrAdapter::SetGpsData(GpsData *g)
+{
+    mGps.d = *g;
+    m12d4 = 1;
+    CValue v(sizeof(GpsData), &mGps.d, 0);
+    rootObject()->member(0x205c5)->update(v, -1);
+    rootObject()->member(0x205c5)->notifyListeners();
 }
