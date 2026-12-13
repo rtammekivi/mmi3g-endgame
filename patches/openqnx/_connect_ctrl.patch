@@ -1,0 +1,97 @@
+--- a/_connect_ctrl.c
++++ b/_connect_ctrl.c
+@@ -30,7 +30,38 @@
+ #include <sys/pathmsg.h>
+ #include <sys/procmgr.h>
+ #include <sys/netmgr.h>
++#define _connect_ctrl _connect_ctrl_64
+ #include "connect.h"
++#undef _connect_ctrl
++
++struct _connect_ctrl {
++	int									base;
++	struct _io_connect					*msg;
++
++	union {
++		struct _io_connect_link_reply		link;
++		struct _io_connect_ftype_reply		ftype;
++	}									*reply;
++
++	struct _io_connect_entry			*entry;
++	const void							*extra;
++	int									status;
++	void								*response;
++	int (*send)(int coid, const iov_t *smsg, int sparts, const iov_t *rmsg, int rparts);
++	int									flags;
++	char								*path;
++	int									pathsize;
++	int									pathlen;
++	int									prefix_len;
++
++	uint16_t							fds_len;
++	uint16_t							fds_index;
++	int									*fds;
++	int									response_len;
++	uint32_t							nd;
++};
++
++int _connect_ctrl(struct _connect_ctrl *ctrl, const char *path, unsigned response_len, void *response);
+ 
+ #include "stkchk.h"
+ 
+@@ -272,8 +303,6 @@
+ 				cnt = num = reply->nentries;
+ 				chrootlen += reply->chroot_len;
+ 
+-				ctrl->chroot_len = reply->chroot_len;
+-
+ 				buff = ((struct _io_connect_entry *)buffer + num);
+ 				if (path_skip > 1 && path[path_skip-1] == '/') {
+ 					path_skip--;
+@@ -288,7 +317,6 @@
+ 				if (ctrl->flags & FLAG_REUSE_BUFFER) {
+ 					msg->reply_max -= num * sizeof *entry;
+ 					entry = buffer;
+-					save_entry = NULL;
+ 				}
+ 				else {
+ 					if (!(save_entry = entry = CTRL_ALLOC(ctrl->flags, num * sizeof(*entry)))) {
+@@ -368,7 +396,6 @@
+ 							case ENOENT:
+ 							case ENXIO:
+ 							case ESRCH:
+-							case EBADFSYS:
+ 								if(save_errno != EOK && save_errno != ENOSYS) {
+ 									errno = save_errno;
+ 								}
+@@ -585,21 +612,11 @@
+ 	int								oflag, freebuffer;
+ 	extern int						__posixly_correct;
+ 
+-	ctrl->chroot_len = 0;
+-
+ 	if(*path == '\0') {
+ 		errno = ENOENT;
+ 		return -1;
+ 	}
+ 
+-	/*
+-	 * Check if path exceeds PATH_MAX bytes (including terminating NULL)
+-	 */
+-	if (__posixly_correct && strlen(path) >= PATH_MAX) {
+-		errno = ENAMETOOLONG;
+-		return -1;
+-	}
+-
+ 	/* If we have a valid entry, do we want to test ourselves against it? */
+ 	if(msg->file_type == (unsigned)_FTYPE_MATCHED) {
+ 		msg->file_type = _FTYPE_ANY;
+@@ -696,7 +713,7 @@
+ 
+ 		//Unfortunately path = "" is both a valid return (internally) but an 
+ 		//error condition (externally) so we resort to munging the path here
+-		if (ctrl->path && ctrl->pathsize > 1 && ctrl->path[0] == '\0') {
++		if (ctrl->pathsize > 1 && ctrl->path[0] == '\0') {
+ 			ctrl->path[0] = '/';
+ 			ctrl->path[1] = '\0';
+ 		}

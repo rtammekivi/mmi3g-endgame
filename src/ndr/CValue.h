@@ -47,7 +47,7 @@ public:
     virtual void setBytes(const void *buf, int n) __asm__("FUN_08048214");
 #endif
     virtual int setData(const void *buf, int n) __asm__("FUN_080481d4");
-    virtual int setAt(CValue &v, unsigned idx) __asm__("FUN_08047f74");
+    virtual int setElement(const CValue *v, unsigned i) __asm__("FUN_08047f74");
     virtual signed char asChar() __asm__("FUN_08046abc");
     virtual unsigned char asUChar() __asm__("FUN_08046ace");
     virtual short asShort() __asm__("FUN_08046ae0");
@@ -60,8 +60,8 @@ public:
     virtual CValue at(unsigned i) __asm__("FUN_080478c8");
     virtual int isValid() __asm__("FUN_080472b0");
     virtual int isNumeric() __asm__("FUN_080472ca");
-    virtual int le(CValue &o) __asm__("FUN_08047308");
-    virtual int ge(CValue &o) __asm__("FUN_08047434");
+    virtual int equals(const CValue &v) __asm__("FUN_08047308");
+    virtual int greater(const CValue &v) __asm__("FUN_08047434");
     virtual int add(int delta, unsigned idx) __asm__("FUN_080479e0");
     CValue &operator=(const CValue &v) __asm__("FUN_08047248");
     void setInt(int v) __asm__("FUN_08046f34");
@@ -69,20 +69,23 @@ public:
     CValue &assign(unsigned short v) __asm__("FUN_08046f6c");
     CValue &assign(unsigned char v) __asm__("FUN_08046ec4");
     CValue &assign(long v) __asm__("FUN_08046efc");
+    CValue &assignChar(signed char v) __asm__("FUN_08046e8c");
+    CValue &assignFloat(float v) __asm__("FUN_08047014");
     void setUShort(unsigned short v) __asm__("FUN_08046f6c");
     unsigned char ucharValue() const __asm__("FUN_08047062");
     int intValue() const __asm__("FUN_080470ba");
+    CValue &fix(int n) __asm__("FUN_08046fa4");
     int isTrue() const __asm__("FUN_080470d0");
 
     unsigned getBytes(unsigned n, void *buf) __asm__("FUN_08046b24");
 
+    CValue(const CValue &v) __asm__("FUN_08047778");
+    CValue(unsigned count, unsigned size) __asm__("FUN_080487c0");
+    CValue(long v) __asm__("FUN_080483b4");
 #ifdef CVALUE_IMPL
     CValue(int type, unsigned sub, unsigned size, const void *data) __asm__("FUN_08047728");
-    CValue(const CValue &v) __asm__("FUN_08047778");
     CValue(int type, unsigned size, const void *data) __asm__("FUN_08048760");
-    CValue(unsigned count, unsigned size) __asm__("FUN_080487c0");
     CValue(float v) __asm__("FUN_08048334");
-    CValue(long v) __asm__("FUN_080483b4");
     CValue(unsigned v) __asm__("FUN_08048434");
     CValue(unsigned short v) __asm__("FUN_08048534");
     CValue(short v) __asm__("FUN_080485b4");

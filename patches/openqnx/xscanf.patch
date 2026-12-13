@@ -1,0 +1,157 @@
+--- a/xscanf.c
++++ b/xscanf.c
+@@ -2,21 +2,38 @@
+ #include <ctype.h>
+ #include <stdlib.h>
+ #include <string.h>
++#define _Sft _Sft_v5
++#define _Getfld _Getfld_v5
++#define _Scanf _Scanf_v5
+ #include "xstdio.h"
++#undef _Sft
++#undef _Getfld
++#undef _Scanf
+ #include "xwchar.h"
++typedef struct
++	{
++	int (*pfn)(void *, int, int);
++	void *arg;
++	va_list ap;
++	const char *s;
++	int nchar, nget, width;
++	char noconv, qual, stored;
++	} _Sft;
++
++int _Getfld(_Sft *);
++
+ _STD_BEGIN
+ 
+ int _Scanf(int (*pfn)(void *, int, int), void *arg,
+-	const char *fmt, va_list ap, int secure)
++	const char *fmt, va_list ap)
+ 	{	/* read formatted */
+-	int nconv = -1;
++	int nconv = 0;
+ 	_Sft x;
+ 	_Mbstinit(mbst);
+ 
+ 	x.pfn = pfn;
+ 	x.arg = arg;
+-	_Vacopy(&x.ap, ap);
+-	x.secure = (char)secure;
++	x.ap = ap;
+ 	x.nchar = 0;
+ 	for (x.s = fmt; ; ++x.s)
+ 		{	/* parse format string */
+@@ -34,8 +51,6 @@
+ 				while (isspace(ch = GET(&x)))
+ 					;
+ 				UNGETN(&x, ch);
+-				if (ch == EOF)
+-					return (nconv < 0 ? EOF : nconv);
+ 				}
+ 			else
+ 				{	/* match any literal text */
+@@ -46,77 +61,23 @@
+ 					if ((ch = GET(&x)) != *s)
+ 						{	/* bad match */
+ 						UNGETN(&x, ch);
+-#ifdef __QNX__
+-						return (nconv < 0 ? (ch == EOF ? EOF : 0) : nconv);
+-#else
+-						return (nconv < 0 ? 0 : nconv);
+-#endif
++						return (ch <= 0 && nconv == 0 ? ch : nconv);
+ 						}
+ 				}
+ 			x.s += n;
+ 			if (wc == L'%')
+ 				break;
+ 			else if (wc == L'\0')
+-				return (nconv < 0 ? 0 : nconv);
++				return (nconv);
+ 			}
+ 		 {	/* process a conversion specifier */
+ 		int code;
+ 
+- #if _HAS_FIXED_POINT
+-		const char *t;
+-		static const char fchar[] = "*" /* %v additions */ ",;:_";
+-
+-		x.sep = ' ';
+-		for (x.noconv = 0; (t = strchr(&fchar[0], *x.s)) != 0; ++x.s)
+-			{	/* store either '*' in noconv or a %v separator */
+-			if (&fchar[0] == t)
+-				x.noconv = '*';
+-			else
+-				x.sep = *x.s;
+-			}
+-
+- #else /* _HAS_FIXED_POINT */
+ 		x.noconv = (char)(*x.s == '*' ? *x.s++ : '\0');
+- #endif /* _HAS_FIXED_POINT */
+-
+ 		for (x.width = 0; isdigit((unsigned char)*x.s); ++x.s)
+ 			if (x.width < _WMAX)
+ 				x.width = x.width * 10 + (unsigned char)*x.s - '0';
+-
+-/* EXTENSION for {c s []} array size */
+-		if (*x.s != '.')
+-			x.prec = x.secure ? (size_t)0 : (size_t)(-1);
+-		else if (*++x.s == '*')
+-			{	/* get precision argument */
+-			x.prec = va_arg(ap, size_t);
+-			++x.s;
+-			}
+-		else
+-			{	/* accumulate precision digits */
+-			for (x.prec = 0; isdigit((unsigned char)*x.s); ++x.s)
+-				if (x.prec <= (size_t)(-1) - ((unsigned char)*x.s - '0'))
+-					x.prec = x.prec * 10 + (unsigned char)*x.s - '0';
+-				else
+-					x.prec = (size_t)(-1);	/* remember overflow */
+-			if (x.secure || x.prec == (size_t)(-1))
+-				x.prec = 0;	/* make secure, overflow an invalid precision */
+-			}
+-
+ 		x.qual = (char)(strchr("hjltzL", *x.s) ? *x.s++ : '\0');
+-
+- #if _HAS_FIXED_POINT
+-		if (x.qual == '\0' && *x.s == 'v')
+-			x.qual = *x.s++;	/* 'v', 'vh', or 'vl' */
+-
+-		if (x.qual == 'h' && *x.s == 'v'
+-			|| x.qual == 'v' && *x.s == 'h')
+-			x.qual = 'w', ++x.s;	/* 'w' is 'hv' or 'vh' */
+-		else if (x.qual == 'l' && *x.s == 'v'
+-			|| x.qual == 'v' && *x.s == 'l')
+-			x.qual = 'W', ++x.s;	/* 'W' is 'lv' or 'vl' */
+-		else
+- #endif /* _HAS_FIXED_POINT */
+-
+ 		if (x.qual == 'h' && *x.s == 'h')
+ 			x.qual = 'b', ++x.s;
+ 		else if (x.qual == 'l' && *x.s == 'l')
+@@ -126,20 +87,14 @@
+ 			while (isspace(ch = GET(&x)))
+ 				;
+ 			UNGETN(&x, ch);
+-#ifdef __QNX__
+-			if (ch == EOF)
+-				return (nconv < 0 ? EOF : nconv);
+-#endif
+ 			}
+ 		if ((code = _Getfld(&x)) <= 0)
+-			return (nconv < 0 ? code : nconv);
+-		if (nconv < 0)
+-			nconv = 0;
++			return (nconv != 0 ? nconv : code);
+ 		if (x.stored)
+ 			++nconv;
+ 		 }
+ 		}
+-		}
++	}
+ _STD_END
+ 
+ /*

@@ -1,7 +1,30 @@
-/* asmtree-syms: _ZTV11CProcessCh5=0x0808ef90 _ZN11CProcessCh5D1Ev=0x0805c690 _ZN11CProcessCh5D0Ev=0x0805c6c4 _ZN10CContainerD2Ev=0x0804621c _ZN6CValueD1Ev=0x08046a20 */
+/* asmtree-syms: _ZTV11CProcessCh5=0x0808ef90 _ZN11CProcessCh5D1Ev=0x0805c690 _ZN11CProcessCh5D0Ev=0x0805c6c4 _ZN10CContainerD2Ev=0x0804621c _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1EjPKvi=0x08048894 */
 #include <string.h>
 #include "CContainer.h"
 #include "CTrace.h"
+
+struct Ch5Acc {
+    int time;
+    int x;
+    int y;
+    int z;
+    unsigned short ticks;
+};
+
+struct Ch5AccRec {
+    int time;
+    int x;
+    int y;
+    int z;
+    unsigned short count;
+};
+
+struct Ch5AccCfg {
+    int r0[3];
+    unsigned uref;
+    unsigned bits;
+    unsigned sens;
+};
 
 class CProcessCh5 : public CContainer {
 public:
@@ -53,7 +76,13 @@ public:
 
     char m8c[0x1c];
     int mPulseIds[4];
-    char mb8[0x60];
+    int mAccInit;
+    Ch5Acc mAcc;
+    Ch5Acc mAccPrev;
+    Ch5AccRec mAccRec;
+    Ch5AccCfg mAccCfg;
+    unsigned mAccScale;
+    float mAccFactor;
     unsigned mTime;
     unsigned short mTime10;
     char m11e[0x16];
@@ -335,6 +364,82 @@ int CProcessCh5::interpretBuffer(unsigned char id, const unsigned char *msg, uns
     default:
         debugErr("no valid ch5 ID! %i\n", id);
         return 0;
+    }
+    return 0;
+}
+
+int CProcessCh5::process3DAcceleration(unsigned char id, const unsigned char *msg, unsigned short len,
+                                       unsigned char flags)
+{
+    if (len != 14) {
+        debugErr("CProcessCh5::process3DAcceleration length error %i(is),/%i(should)\n", len, 14);
+        return -1;
+    }
+    if (mAccInit != 0) {
+        memcpy(&mAcc.x, msg, 14);
+        unsigned d;
+        if (mAcc.ticks > mAccPrev.ticks)
+            d = mAcc.ticks - mAccPrev.ticks;
+        else
+            d = mAcc.ticks - mAccPrev.ticks + 0x10000;
+        unsigned half = mAccScale >> 1;
+        float v = ((float)(mAcc.x - mAccPrev.x) / (float)d - (float)half) * mAccFactor;
+        if (v >= 0)
+            mAccRec.x = (int)(v + 0.5);
+        else
+            mAccRec.x = -(int)(-v + 0.5);
+        v = ((float)(mAcc.y - mAccPrev.y) / (float)d - (float)half) * mAccFactor;
+        if (v >= 0)
+            mAccRec.y = (int)(v + 0.5);
+        else
+            mAccRec.y = -(int)(-v + 0.5);
+        v = ((float)(mAcc.z - mAccPrev.z) / (float)d - (float)half) * mAccFactor;
+        if (v >= 0)
+            mAccRec.z = (int)(v + 0.5);
+        else
+            mAccRec.z = -(int)(-v + 0.5);
+        mAccRec.time = mTime10;
+        mAccRec.count++;
+        memcpy(&mAccPrev, &mAcc, sizeof mAcc);
+        rootObject()->member(0x20649)->update(CValue(sizeof mAccRec, &mAccRec, 0), -1);
+        unsigned short ts = 0;
+        memcpy(&ts, msg + 14, 2);
+        if (ch5StdTrace == 0)
+            debugInfo("[%010lu]!%s %04X %04d,%04d,%04d,%04d\n", getTimeMs(), "3D-Acceleration", ts, mAccRec.x,
+                      mAccRec.y, mAccRec.z, mAccRec.count);
+        else
+            debugInfo("[%010lu]!%s %04X %04d,%04d,%04d,%04d\n", getTimeMs(), "3D-Acceleration", ts, mAccRec.x,
+                      mAccRec.y, mAccRec.z, mAccRec.count);
+    } else {
+        int n = rootObject()->member(0x2064a)->value(-1).size();
+        if (n == 24)
+            memcpy(&mAccCfg, rootObject()->member(0x2064a)->value(-1).payload(), 24);
+        else
+            debugErr("CProcessCh5::process3DAcceleration config length error config/idconfig %i/%i\n", 24, n);
+        int ok = 1;
+        if (mAccCfg.bits >= 8 && mAccCfg.bits <= 16) {
+            if (mAccScale == 0)
+                mAccScale = 1 << mAccCfg.bits;
+        } else {
+            ok = 0;
+            debugErr("CProcessCh5::process3DAcceleration adc resolution error: %i, possible range(%i-%i)\n",
+                     mAccCfg.bits, 8, 16);
+        }
+        if (mAccCfg.uref < 200 || mAccCfg.uref > 3300) {
+            ok = 0;
+            debugErr("CProcessCh5::process3DAcceleration adc URef error: %i, possible range(%i-%i)\n",
+                     mAccCfg.uref, 200, 3300);
+        }
+        if (mAccCfg.sens < 100 || mAccCfg.sens > 1000) {
+            ok = 0;
+            debugErr("CProcessCh5::process3DAcceleration adc sensitivity error: %i, possible range(%i-%i)\n",
+                     mAccCfg.sens, 100, 1000);
+        }
+        if (ok == 1) {
+            mAccInit = ok;
+            mAccFactor = (float)mAccCfg.uref * 1000.0f / (float)mAccScale / (float)mAccCfg.sens;
+            memcpy(&mAccPrev.x, msg, 14);
+        }
     }
     return 0;
 }

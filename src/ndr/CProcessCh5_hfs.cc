@@ -1,4 +1,4 @@
-/* asmtree-syms: _ZTV15CProcessCh5_hfs=0x0808eb48 _ZN15CProcessCh5_hfsC1EiPKcS1_=0x0805ace4 _ZN15CProcessCh5_hfsD1Ev=0x0805aeac _ZN15CProcessCh5_hfsD0Ev=0x0805aee0 _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerD2Ev=0x0804621c _ZN6CValueC1Ev=0x08048910 _ZN6CValueD1Ev=0x08046a20 */
+/* asmtree-syms: _ZTV15CProcessCh5_hfs=0x0808eb48 _ZN15CProcessCh5_hfsC1EiPKcS1_=0x0805ace4 _ZN15CProcessCh5_hfsD1Ev=0x0805aeac _ZN15CProcessCh5_hfsD0Ev=0x0805aee0 _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerD2Ev=0x0804621c _ZN6CValueC1Ev=0x08048910 _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1EjPKvi=0x08048894 */
 #include <string.h>
 #include "CContainer.h"
 #include "CGpsLog.h"
@@ -42,6 +42,31 @@ struct Ch5ExtGyroMsg {
     unsigned time;
     unsigned short ticks;
     unsigned short value;
+};
+
+struct Ch5Acc {
+    int time;
+    int x;
+    int y;
+    int z;
+    unsigned short ticks;
+};
+
+struct Ch5AccRec {
+    int time;
+    char valid;
+    char b5;
+    unsigned short ticks;
+    int x;
+    int y;
+    int z;
+};
+
+struct Ch5AccCfg {
+    int r0[3];
+    unsigned uref;
+    unsigned bits;
+    unsigned sens;
 };
 
 struct Ch5Gyro {
@@ -93,9 +118,9 @@ public:
     unsigned mExtTime;
     int mExtAngle;
     char mb8;
-    int mbc;
-    int mc0;
-    float mc4;
+    int mAccInit;
+    unsigned mAccScale;
+    float mAccFactor;
     int mc8;
     int mcc;
     int md0;
@@ -106,10 +131,10 @@ public:
     CValue me4;
     Ch5Gyro mf4;
     Ch5ExtGyro m100;
-    char m110[20];
-    char m124[20];
-    char m138[20];
-    char m14c[24];
+    Ch5Acc mAcc;
+    Ch5Acc mAccPrev;
+    Ch5AccRec mAccRec;
+    Ch5AccCfg mAccCfg;
     Ch5Tick m164;
     Ch5Tick m16c;
     Ch5Tick m174;
@@ -123,6 +148,7 @@ typedef char check_size[sizeof(CProcessCh5_hfs) == 0x1a8 ? 1 : -1];
 
 extern CClassInfo processCh5HfsClass __asm__("d_0809b4f8");
 extern int temperatureErrors __asm__("d_0809b4fc");
+CContainer *rootObject() __asm__("FUN_08048abc");
 
 const char *CProcessCh5_hfs::className()
 {
@@ -385,5 +411,80 @@ int CProcessCh5_hfs::processExternalGyro(unsigned char id, const unsigned char *
     debugStd("[%010lu]!%s %04X %04X %08X %04X\n", getTimeMs(), "IGyHfs", ts, m->value, m->time, m->ticks);
     changed();
     notifyListeners(this, 0x21007);
+    return 0;
+}
+
+int CProcessCh5_hfs::process3DAcceleration(unsigned char id, const unsigned char *msg, unsigned short len,
+                                           unsigned char flags)
+{
+    if (len != 14) {
+        debugErr("CProcessCh5_hfs::process3DAcceleration length error %i (setpoint: %i)\n", len, 14);
+        return -1;
+    }
+    if (mAccInit != 0) {
+        memcpy(&mAcc.x, msg, 14);
+        mAccRec.time = mTime;
+        mAccRec.valid = 0;
+        mAccRec.b5 = 0;
+        mAccRec.ticks = mAcc.ticks;
+        unsigned d;
+        if (mAcc.ticks > mAccPrev.ticks)
+            d = mAcc.ticks - mAccPrev.ticks;
+        else
+            d = mAcc.ticks - mAccPrev.ticks + 0x10000;
+        unsigned half = mAccScale >> 1;
+        float v = ((float)(mAcc.x - mAccPrev.x) / (float)d - (float)half) * mAccFactor;
+        if (v >= 0)
+            mAccRec.x = (int)(v + 0.5);
+        else
+            mAccRec.x = -(int)(-v + 0.5);
+        v = ((float)(mAcc.y - mAccPrev.y) / (float)d - (float)half) * mAccFactor;
+        if (v >= 0)
+            mAccRec.y = (int)(v + 0.5);
+        else
+            mAccRec.y = -(int)(-v + 0.5);
+        v = ((float)(mAcc.z - mAccPrev.z) / (float)d - (float)half) * mAccFactor;
+        if (v >= 0)
+            mAccRec.z = (int)(v + 0.5);
+        else
+            mAccRec.z = -(int)(-v + 0.5);
+        memcpy(&mAccPrev, &mAcc, sizeof mAcc);
+        rootObject()->member(0x20649)->update(CValue(sizeof mAccRec, &mAccRec, 0), -1);
+        unsigned short ts = 0;
+        memcpy(&ts, msg + 14, 2);
+        CGpsLog::instance()->write(3, 11, mTime, &mAccRec, sizeof mAccRec);
+        changed();
+        notifyListeners(this, 0x21009);
+    } else {
+        int n = rootObject()->member(0x2064a)->value(-1).size();
+        if (n == 24)
+            memcpy(&mAccCfg, rootObject()->member(0x2064a)->value(-1).payload(), 24);
+        else
+            debugErr("CProcessCh5::process3DAcceleration config length error config/idconfig %i/%i\n", 24, n);
+        int ok = 1;
+        if (mAccCfg.bits >= 8 && mAccCfg.bits <= 16) {
+            if (mAccScale == 0)
+                mAccScale = 1 << mAccCfg.bits;
+        } else {
+            ok = 0;
+            debugErr("CProcessCh5::process3DAcceleration adc resolution error: %i, possible range(%i-%i)\n",
+                     mAccCfg.bits, 8, 16);
+        }
+        if (mAccCfg.uref < 200 || mAccCfg.uref > 3300) {
+            ok = 0;
+            debugErr("CProcessCh5::process3DAcceleration adc URef error: %i, possible range(%i-%i)\n",
+                     mAccCfg.uref, 200, 3300);
+        }
+        if (mAccCfg.sens < 100 || mAccCfg.sens > 1000) {
+            ok = 0;
+            debugErr("CProcessCh5::process3DAcceleration adc sensitivity error: %i, possible range(%i-%i)\n",
+                     mAccCfg.sens, 100, 1000);
+        }
+        if (ok == 1) {
+            mAccInit = ok;
+            mAccFactor = (float)mAccCfg.uref * 1000.0f / (float)mAccScale / (float)mAccCfg.sens;
+            memcpy(&mAccPrev.x, msg, 14);
+        }
+    }
     return 0;
 }

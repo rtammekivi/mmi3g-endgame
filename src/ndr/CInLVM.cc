@@ -1,12 +1,15 @@
 /* asmtree-syms: _ZN5TListIP10CIOSObjectED1Ev=0x08054f70 _ZN5TListIP10CIOSObjectED0Ev=0x080551e8 _ZN5TListIP10CIOSObjectE3addEiS1_=0x080552e8 _ZN5TListIP10CIOSObjectE9removeObjES1_=0x08056198 _ZN5TListIP10CIOSObjectE6removeEiS1_=0x080561f6 _ZN5TListIP10CIOSObjectE7replaceES1_S1_=0x08056228 _ZN5TListIP10CIOSObjectE7replaceEiS1_S1_=0x08056276 _ZN5TListIP10CIOSObjectE7findKeyEi=0x080562b2 _ZN5TListIP10CIOSObjectE7findObjES1_=0x080562e8 _ZN5TListIP10CIOSObjectE8objOfKeyEi=0x08056322 _ZN5TListIP10CIOSObjectE5objAtEi=0x08054448 _ZN5TListIP10CIOSObjectE5keyAtEi=0x08056362 _ZN5TListIP10CIOSObjectE5countEv=0x08054438 _ZN5TListIP10CIOSObjectE5clearEv=0x08054bfc _ZN5TListIP10CIOSObjectE4findEiS1_=0x0805522c _ZN5TListIP10CIOSObjectE8removeAtEi=0x08056390 _ZN5TListIP10CIOSObjectE6setObjEiS1_=0x0805640c _ZN5TListIP10CIOSObjectE4initERKiS4_=0x08055f78 _ZN5TListIP10CIOSObjectE4growERKi=0x08055270 _ZN5TListIP10CIOSObjectE9freeIndexEv=0x08055214 _ZN5TListIP10CIOSObjectEC1ES1_RKiS4_=0x08055f98 _ZTV5TListIP10CIOSObjectE=0x0808ddb8 */
-/* asmtree-syms: _ZTV6CInLVM=0x0808d2b8 _ZN6CInLVMD1Ev=0x080550d0 _ZN6CInLVMD0Ev=0x08054fa0 _ZN10CContainerD2Ev=0x0804621c _ZN12CThreadOwnerD2Ev=0x080441d8 _ZN7CThreadD1Ev=0x0804419c */
+/* asmtree-syms: _ZTV6CInLVM=0x0808d2b8 _ZN6CInLVMD1Ev=0x080550d0 _ZN6CInLVMD0Ev=0x08054fa0 _ZN6CValueC1Ejj=0x080487c0 _ZN6CValueC1ERKS_=0x08047778 _ZN6CValueD1Ev=0x08046a20 _ZN10CContainerD2Ev=0x0804621c _ZN12CThreadOwnerD2Ev=0x080441d8 _ZN7CThreadD1Ev=0x0804419c */
+#include <errno.h>
 #include <semaphore.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 #include "CContainer.h"
 #include "CThread.h"
 #include "TList.h"
 #include "CTrace.h"
+#include "CValue.h"
 
 class CInLVM : public CContainer, public CThreadOwner {
 public:
@@ -22,11 +25,21 @@ public:
 
     int split(char *s, char **tok, int max, const char *sep) __asm__("FUN_08053e8c");
     void clearQueues() __asm__("FUN_08054c3c");
+    int sendCommand(const char *cmd) __asm__("FUN_08054d0c");
+    int requestPackage() __asm__("FUN_08054e18");
+    void publishQueues() __asm__("FUN_08054478");
+    int checkVersion(const char *name, const char *version) __asm__("FUN_080545d0");
+    int queueCommand(const char *cmd) __asm__("FUN_08053f20");
 
     CThread mThread;
     FILE *mFile;
     int mFd;
-    char mdc[0xf68 - 0xdc];
+    char mdc[0x80];
+    char m15c[0x400];
+    char m55c[20][0x80];
+    int mWrite;
+    int mRead;
+    int mf64;
     TList<CIOSObject *> mQueue;
     TList<CIOSObject *> mPending;
     int mfa0;
@@ -120,3 +133,28 @@ template <> int TList<CIOSObject *>::findKey(int key);
 template <> CIOSObject *TList<CIOSObject *>::objOfKey(int key);
 template <> void TList<CIOSObject *>::removeAt(int i);
 template class TList<CIOSObject *>;
+
+int CInLVM::requestPackage()
+{
+    int ret = -1;
+    if (mQueue.count() > mState) {
+        char *tok[32];
+        char buf[0x400];
+        mIdle = 1;
+        memset(tok, 0, sizeof(tok));
+        memset(buf, 0, sizeof(buf));
+        strncpy(buf, (const char *)((CValue *)mQueue.objAt(mState))->payload(), 0x3ff);
+        int n = split(buf, tok, 32, "=,:@# ");
+        if (n == 4) {
+            snprintf(mdc, 127, "DISPLAY PACKAGE %s ON STORAGE DEVICE %s\n", tok[0], tok[2]);
+            strncpy(mLine, tok[0], 127);
+            debugStd("CInLVM %s\n", mdc);
+            if (sendCommand(mdc) == 0)
+                ret = 0;
+        } else {
+            debugErr("CInLVM::requestLVMPackage wrong number of tokens (%ld)\n", n);
+        }
+        mState++;
+    }
+    return ret;
+}

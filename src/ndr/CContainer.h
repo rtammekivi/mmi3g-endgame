@@ -30,6 +30,7 @@ public:
 
     CValue &collect() __asm__("FUN_08045b4c");
     void notifyMembers() __asm__("FUN_08045fce");
+    TList<CIOSObject *> *members() __asm__("FUN_08045fbc");
     CValue &val() { return mValue; }
 
     TList<CIOSObject *> mMembers;

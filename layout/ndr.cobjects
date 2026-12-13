@@ -1,6 +1,15 @@
 0808a020 $GCC_3_3_QNX_SRC/libstdc++-v3/libsupc++/pure.cc .rodata.str1.4=08098164 -gcc=q3.3 -Isrc/ndr/supc++ -I$GCC_3_3_QNX_SRC/libstdc++-v3/libsupc++ -I$CC/include -O2 -fno-delayed-branch -fPIC -weak=__cxa_pure_virtual
 080430dc src/ndr/main.cc .rodata=0808ad0c .data=0809948c
 0804379c src/ndr/time.cc .rodata=0808af4c
+split src/ndr/navutil.cc
+split src/ndr/UbxMessage.cc
+split src/ndr/COutDeadReckoning.cc
+split src/ndr/CDiagState.cc
+split src/ndr/CDebug.cc
+split src/ndr/multicore.cc
+split src/ndr/CTransTel.cc
+split src/ndr/CTransTelBuffer.cc
+split src/ndr/GpsNormalizer.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -fno-inline
 080814ac src/ndr/tokenizer.c
 080810a4 src/ndr/tokReadHex.c .rodata=08095dec
 08081178 src/ndr/tokReadLong.c .rodata=08095df8

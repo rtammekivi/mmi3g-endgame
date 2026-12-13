@@ -145,6 +145,31 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Block copies through helpers**: a call to `memcpy` with a constant length after a store, or to
   `__movstrSI12_i4`, is a plain assignment of a POD struct (`char m[n]` for `memcpy`, 12 word-aligned bytes for
   the `movstr` helper); give the helper's address an `asmtree-syms` entry so the check resolves it.
+- **A cse flag that fixes the head of a function names a block shape**: when `-fno-cse-skip-blocks` alone gives
+  the original's addressing (fields `r0`-indexed where ours shares a `this + K` base pseudo across a later
+  store), a one-armed `if` that cse's skip-blocks path jumps over is an `if`/`else` in the source: `d = a - b; if (a
+  <= b) d += 0x10000;` was `if (a > b) d = a - b; else d = a - b + 0x10000;` (ndr `process3DAcceleration`, 381 to
+  156).
+- **Rounding written as `if (v >= 0) r = (int)(v + 0.5); else r = -(int)(-v + 0.5);`** gives the original's
+  `fcmp/gt` with the positive arm inline; `if (v < 0)` first puts the negative arm inline, and one store after a
+  `?:` or a join is 300 halfwords worse (ndr `process3DAcceleration`).
+- **Two callee-saved registers swapped between an error arm and a later block**: regrename takes the least
+  recently used register, in pre-reorder block order, so the order of the arms in the source decides it even
+  when bb-reorder lays them out the same. `if (x < 8 || x > 16) { ok = 0; err(); } else if (s == 0) s = 1 << x;`
+  was `if (x >= 8 && x <= 16) { if (s == 0) s = 1 << x; } else { ok = 0; err(); }` (36 to 0).
+- **`this` one callee-saved register off, with the block's pointer temporaries in the registers below it**:
+  local-alloc gives block-local pseudos their registers before global allocation sees `this`. A trace call
+  behind `if (trace == 0) f(args); else f(args);` with identical arms splits the block until crossjumping
+  merges the arms after register allocation, so a pointer used on both sides of it becomes global; no branch is
+  left in the output (ndr `CProcessCh5::process3DAcceleration`, 155 to 0).
+- **One store block reached from two arms, with `mov #0,rN` where ours stores the tested register**: cse replaces
+  the constant with the register it knows is zero, so the two stores no longer crossjump. A shared assignment
+  through a pointer local keeps the address and the value apart: `int *cnt = &g; if (*cnt > 2) { if (fix) goto
+  done; k = 0; } else { if (!fix) goto done; k = *cnt + 1; fix = 0; } *cnt = k; done:` (ndr `CProcessGPS::reconstruct`).
+- **A block-scoped struct at a frame offset above a freed one**: block-scoped addressable locals get temp slots
+  that are freed at the block end, and under `-fno-strict-aliasing` adjacent freed slots are combined, so a later
+  block's struct lands at the lowest free offset. One at a higher offset sat beside a slot that was still live (a
+  function-scope local) or shared a variable with the earlier block.
 
 ## 4. Read C idioms directly from SH-4 patterns
 
@@ -245,6 +270,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   times the calls it crosses (`CALLER_SAVE_PROFITABLE`), else it spills to its own slot. Count refs in the `-dl`
   dump. A value the original keeps both in a slot (only as a call argument) and in a register (tests, fields) is two
   variables: `from = q + q->first; src = from;` with `memmove(dst, from, src->size + 12)` (MemMgr_GC).
+- **Bit test where the original has a jump table**: GCC 3.4 turns a switch with at most three distinct targets
+  over enough cases into `mov #1; shld; tst #mask` tests. One body per case label (`case 0: return 1; case 1:
+  return 1;`) counts each as its own target, gives the table, and cross-jumping still merges the bodies
+  (ndr `CIDNode::write`).
+- **64-bit store from an `int` in an even register pair**: an `int` stored to an `int64` field in both arms of an
+  `if`, where the original sign-extends from r2/r3 and ours from r1/r2, is a `long long` local assigned in each arm
+  and stored once (ndr `CIDNode::notifyRead`).
+- **Result held in a callee-saved register from entry**: a `mov #-1,rN` in the prologue returned as `mov rN,r0`
+  on every exit, also from a guard before any work, is a `ret` variable with one exit: wrap the body in
+  `if (guard) { ... }` instead of `if (!guard) return ret;`, which lets cse fold the constant into the early
+  return (ndr `CInLVM::requestLVMPackage`).
+- **Compare operand loaded into an argument register**: a field the original loads for a compare into r6 or r7,
+  where ours uses r4, is an argument of the next call that cse reuses from the compare: a format string with two
+  `%d` printed with one value is `debugErr(fmt, n, ocb->m36)` (ndr `sendReadReply`).
 - **A value in an argument register it was never passed in**: global's first pass skips registers that a
   conflicting pseudo prefers (`mem` copied from the incoming `r4` prefers `r4`) and callee-saved ones not used yet,
   so a pseudo lands in `r4` only in the second pass, once every register already in use conflicts. Ours taking `r8`
@@ -3717,6 +3756,24 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     `&DbgLvlInfo` get the same ref count, and a few insns of live length decide which one keeps a callee-saved
     register. The other one is reloaded at every call, and most of the function's registers follow from that
     choice. `-fno-function-cse` does not change it (FlexGPS_Manager, vdev-flexgps main, parked).
+  - SjLj parameter homes: the entry stores of the parameters to their frame slots are ordered by sched2 priority.
+    `this` (`T *const`) has an unchanging slot (`mem/u`). Any other parameter's slot has output dependences on the
+    function-context stores (personality, LSDA, jbuf), which raise its priority. A parameter the original stores
+    after those stores is declared `const` in the definition (`const UbxFrame *const f`). This matched
+    `navTimeutc`'s prologue, and `handleMonHw` went from 12 to 5.
+  - A flag-then-`switch` result: `if (fl & 1) { switch (t) { ...; default: v = 0; } } else v = 0;` where
+    `int v = 0; if (fl & 1) switch ...` gives `v` another register. That one also lets postreload's move2add turn
+    `d + 10` into `add #-1` on the `d + 11` register when both get the same hard register (`navSol`).
+  - A bit the original tests and branches past the block on (`shlr2; and #1; tst; bf`), where ours computes an
+    `xor #1` first, is a disjunction with an empty arm: `if (a == 0 || (x & 4)) ; else { ... }`, not
+    `if (a != 0 && !(x & 4)) { ... }` (`navTimeutc`).
+  - A field store whose address the original computes (and in SjLj code spills) before the call that makes the
+    value, with a fixup of the value in between, is an inline helper: `m.f = fix(call());`. A local fixed up and
+    stored after computes the address after the call (`navVelned`'s headings, `if (h < 0) h += 3600`).
+  - loop.c runs twice (`-frerun-loop-opt`). An invariant `this + C` that the first pass leaves in the loop can be
+    hoisted by the second, which costs a frame slot in SjLj code. The `-dL` dump lists each pass's `moved to`
+    lines. When the original keeps such addresses in the loop, compare its frame against
+    `-fno-rerun-loop-opt` (diagnosis only) to see which pass differs (`navSvinfo`, parked).
 
 - **Freeing a member**: a null path that stores only the other fields (`mCount`, `mCapacity`) while the `free` path
   stores the pointer as well, from a zero register of its own, is `if (p) { free(p); p = 0; } count = 0; cap = 0;`.
@@ -3771,6 +3828,39 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A join variable reached from several exits** (`return r` through one register, `r = EINTR` stored to it): nest
   the tests and put the positive arm first (`if (ocb != 0) { ... } else { err(); } return r;`); `&&` chains add
   `movt`/`negc`/`and` and an early `return` in the error arm gives its own epilogue (ndr `CResMgr` unblock).
+
+- **A 64-bit field cleared low word first from two zero registers** (`mov #0,r6; mov #0,r5`, stores to `+40` then
+  `+44`): the source assigns an `unsigned` zero (`x.nbytes = 0U;`); a plain `0` gives one register, high word first
+  (ndr `CIDNode::openAttr`).
+
+- **A short `if` body that ours moves out of line** (a `bf` to the end of the function and a `bra` back) where the
+  original keeps it inline after a `bt` past it: the test is `__builtin_expect(p != 0, 1)` (ndr HFS `open_name` and
+  `close_ocb`, the `v5()` node test).
+
+- **Inline members called out of line**: a `jsr` to a class's linkonce D1 at the end of a function that only builds
+  a local of that class, or a one-store setter reached by a call, where the rest of the unit is ordinary C++, means
+  the unit was built with `-fno-inline`. Under it a large `m_data()` member is cleared through a `memset` call and
+  a member written as `p->m_skip = 0` must stay a direct store (ndr NavLibs `GpsNormalizer.cc`).
+- **A float constant reloaded from the pool after a call** where ours saves `fr12` in the prologue and keeps the
+  constant there: cse2 merged the two loads, so the file's flags need `-fno-rerun-cse-after-loop` (ndr
+  `GpsNormalizer` constructor).
+- **A pool word that differs only in the import address** of a libc call: two PLT entries for related functions
+  (`abs` and `labs`); look the address up in the link description (ndr `parseResiduals`, `labs`).
+- **Temporaries of `const int &` arguments in reverse order** (the last argument's temporary at the lower frame
+  offset, its store first): the call sits in an inline constructor that takes the values as `int` and passes
+  references to its parameters; constructed in the mem-initializer list it also runs before the later members
+  (ndr `TCollection(void *, int, int, int)` calling `init(..., const int &, const int &)`).
+- **A cleanup call after a later member's destructor**: the call is that member's own destructor, not a statement
+  in the owner's destructor body (ndr `CTransTelBuffer` and `~TCollection`).
+
+- **A virtual call whose vtable load comes before the argument's call** (`mov.l @r9,r8` ahead of `jsr` for the
+  argument, the slot loaded from r8 after it): the argument is a temporary built inside the call expression,
+  `update2(CValue((long)state()), -1)`; a named local is built first and reloads the vptr (ndr `CDiagState`).
+- **A field compared, then reloaded for the return** (`if (t == -1) t = start(&t); return t != -1;` gives one load
+  on the early path and a reload after the join); two `return` statements cse the first load (ndr
+  `CDiagState::startTimer`).
+- **A function-local static object** is matched with the object, its guard byte and the `atexit` destructor
+  `__tcf_0` mapped by address in `asmtree-syms` (ndr `CDebug::instance`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

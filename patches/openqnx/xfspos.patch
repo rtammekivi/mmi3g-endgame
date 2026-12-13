@@ -1,0 +1,36 @@
+--- a/xfspos.c
++++ b/xfspos.c
+@@ -14,19 +14,11 @@
+ int _Fspos(FILE *str, const fpos_t *ptr, long loff, int way)
+ #endif
+ 	{	/* position a file */
+-#ifdef __QNX__
+-	if (!(str->_Mode & (_MOPENR | _MOPENW)) || fflush(str)) {
+-		errno = EBADF;	/* not open or write error */
+-		return EOF;
+-	}
+-	if (way != SEEK_CUR && way != SEEK_END && way != SEEK_SET) {
+-		errno = EINVAL;	/* invalid whence argument */
+-		return EOF;
+-	}
+-#else
+ 	if (!(str->_Mode & (_MOPENR | _MOPENW)) || fflush(str))
++		{
++		errno = EFPOS;
+ 		return (EOF);
+-#endif
++		}
+ 
+ 	if (ptr)
+ 		loff += ptr->_Off;	/* fsetpos */
+@@ -46,7 +38,10 @@
+ #endif
+ 
+ 	if (loff == -1)
++		{
++		errno = EFPOS;
+ 		return (EOF);
++		}
+ 	else
+ 		{	/* success */
+ 		if (str->_Mode & (_MREAD | _MWRITE))
