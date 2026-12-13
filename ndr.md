@@ -254,6 +254,14 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   counter and the direction it sets through the sensor object's slot 17. The sensor object (0x809a86c) has the
   speed getter 0x80742f4. `IsReversed` is both out of line and inlined into `Apply`: the source keeps an inline
   `reversed()` that both use.
+- `CWheelSensor` (`WheelSensor.cc`, `WheelSensor.h`, 0x807ae3c-0x807ba74) holds the wheel tick counts: the last
+  four counts (+0), the axis flags (+0xc, +0x10), three 5-short records (time and counts, +0x14, +0x1e, +0x28),
+  the valid and bad-data counters (+0x38, +0x40). The sensor object's `GyroKalman` sits at +0x5a4 and is reached
+  through a pointer (`wheelKalman()`), not a member.
+- `CSenGps` (`SenGps.cc`, vtable 0x8095744, ctor 0x807bae8) is the DR GPS side: a one-slot varargs logger
+  (0x807bc1c, not written), a NavLibs Sensors object at +4 (ctor 0x807c62c) and a `GpsNormalizer` at +8. Its
+  NMEA output is filtered by the sensor object's +0x1054 level; the `SIM` commands set +0x1088 (`NOGPS`) and
+  reset the sensor object's `GyroKalman`.
 - `COutDeadReckoning` (`COutDeadReckoning.cc`, unit 0x8062540-0x80646b0 with `CGpsLog` and `CTransTelBuffer`) is a
   `COutBase` (the 0x805f31c class: `CContainer` plus a short at +0xa0, its virtual `send` slot 37) with a
   `sem_t` (+0xa8), a closed flag (+0xb0) and the NavLibs DR adapter (+0xb4, vtable 0x8090fa0). The adapter's
@@ -602,6 +610,37 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   original computes all three addresses first); the six store orders and constant locals tried.
   `GyroKalman::InitNoise` (0x8074760): 140 of 144, the original stores every Q element `r0`-indexed from `this`
   where ours keeps the element addresses in registers for the later reads; first draft only.
+  `GyroKalman::SaveData` (0x80748f4): 265 of 364; `this` and the block sit one callee-saved register higher in the
+  original, which computes `&gps` and the 0x6e4 offset before the slot-5 time call (ours after it). A `short *`
+  to `gps`, inline `CWScaleCalib::Save` and flag forms tried. `GyroKalman::Load` (0x807556c): 154 of 478 with one
+  `if`/`return 1` per id; the original's last test (`mBiasKalman.Load`) branches to the shared `return 1` where
+  ours if-converts to `subc`, and the 0x3f5 case keeps its `-1` from before the call; an `else if` chain, a
+  result variable and `?:` tried. `GyroKalman::ResetHistory` (0x8074840): 4 of 90, the original stores
+  `mLast.tick` before it loads `mHist[i].a` (ours loads first); statement orders, a `TickRec *` and an inline
+  copy helper tried. `GyroKalman::CheckHeading` (0x8074d10): 19 of 166, regrename only (the `n + 2` range copy is r1
+  in the original, ours r7, and the registers after it follow); arm orders, `n` forms and the range test tried.
+- `CWheelSensor` (draft `src/ndr/park/WheelSensor.cc`): `Clear` (0x807ae3c) 19 of 62, the original stores the four
+  counts from their own zero through a second pointer interleaved with the record shorts, which share the `int`
+  zero (an `int z` gives the two zeros; statement positions tried). `ResetCounts` (0x807aeb8) 4 of 21, the `int`
+  zero is set before the third short store (all store orders tried). `Check` (0x807aef0) 98 of 146: the
+  `mBad == 5` trace block is laid out before the `> 9` reset block in the original; result-variable and `else`
+  forms tried. `Speed` (0x807b1d4) 39 of 58: the original converts count 0 into fr2 and copies it to the result.
+- `CSenGps::SendSats` (0x807bd34, draft `src/ndr/park/SenGps.cc`): 18 of 154; the original adds the last
+  `snprintf` into a new length and applies the `- 1` and `+ 6` as two adds after `memmove` (`int len = n + ...;
+  len--` gives that but 37 elsewhere). It calls 0x807d63c (`GpsNormalizer`'s NMEA checksum), which has no start in
+  `layout/ndr.bodies` (NavLibs Sensors range): give it one before building this in C.
+- `CSensorPhalanx` (draft `src/ndr/park/SensorPhalanx.cc`): `SetWheel` (0x8070c70) 6 of 50, the wheel tick
+  struct at +0xfbc is reached through `this + 0xfbc` and `this + (0xfbc + 8)`; ours loads the 0xfbc constant into
+  r4 (the incoming `this`), the original into r7, so its later uses read r4 where ours copies r8 (direct members,
+  a pointer and an inline `Add` tried). `GpsText` (0x80715ec) 30 of 48: the original loads the fix value into r1
+  and copies it to r7 in the branch delay slot, with the 0x234 offset in r0; value locals, a joined `snprintf` and
+  per-branch buffer pointers tried. `UpdateTurn` (0x806fb1c) 89 of 96: the original saves fr12-fr15 and keeps
+  the scale sum in fr14 and `0.1f` in fr15 across the second `fabsf`, ours saves fr12-fr14 with the sum in fr12
+  (a `GyroKalman *` local and a named `0.1f` tried). `UcpMode` (0x8071934) 58 of 108: `this` and the
+  `&mUcpMode` pointer swap r8/r9, and the original keeps the stored zero and the `2` bound in one register;
+  `||` folds into an unsigned range test; an `else if` keeps the two signed tests.
+  `Mode` (0x8072884) 102 of 142, one instruction short: the original copies the parsed mode into r2 in the first
+  branch's delay slot and stores that copy, ours stores r0 (types, compare forms and `= m` cases tried).
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`

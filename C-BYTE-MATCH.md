@@ -195,6 +195,30 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   that are freed at the block end, and under `-fno-strict-aliasing` adjacent freed slots are combined, so a later
   block's struct lands at the lowest free offset. One at a higher offset sat beside a slot that was still live (a
   function-scope local) or shared a variable with the earlier block.
+- **`tst rN,rN; subc rN,rN; add #1,rN` for a flag** where ours has `mov #-1; negc`: `sh_expand_t_scc` on a
+  condition already in T, which if-conversion produces from `int f; if (x != 0) f = 1; else f = 0;` (an `int`
+  local, not the stored `short`); `x != 0`, `!!x`, `?:` and inline helpers all give `negc` (ndr `SaveData`).
+- **A compare constant one register above the value it is compared with** (`cmp/hi r3,r2` with the constant in
+  r3, ours in r2): the constant was a local set before the expression, `unsigned int lim = 1000; if ((unsigned
+  short)(a - b) > lim)`; its longer life lowers its local-alloc priority (ndr `GyroKalman::TempUpdate`).
+- **A threshold from a sub-object computed ahead of the operands it is compared with** (the member address and
+  its field read first): an inline accessor on the sub-object stored in a local, `int lim = mCalib.Interval();
+  if (a - b > lim)`, with `unsigned short q = mQuality; return q * 1000 + 1000;` for `extu.w` plus `mulu.w`.
+- **Two field loads in the opposite order to their address registers**: one operand through a pointer local
+  declared first and the other read into a local, `float *w = &mWScale; float v = c->mVar2; fabsf(*w - v)`.
+- **A second test of the same field not threaded into the first** (the original re-tests after the `||` arm's
+  store, ours jumps past it): the second test went through an inline function (`int GpsOnly() { return
+  p->mMode == 1; }`); `-fno-thread-jumps` shows whether threading is the difference.
+- **`cmp/eq` with a `short` member on the other side**: `int b = x > 2; if (m14 != b)` keeps the converted member
+  first whatever the order; `int m = m14; if (b != m)` makes both plain `int` variables, and the source order
+  then sets the operands (ndr `CSensorPhalanx::GpsTick`).
+- **Two stores of one value in the other order**: `a = b = v` stores `b` first; swap the chain
+  (`mMilage2 = mMilage = n * 1000`).
+- **`bt.s epilogue; mov #0,r0` on the first test of a function that returns a member**: an early `if (m == 0) return
+  0;`; `if (m != 0) { ... } return m;` reloads the member on that path.
+- **Masked pool words in `ndrcheck --dis`**: lines with a relocation are starred even when they match, so a small
+  count can hide among them; print the differing offsets (compare `want` and the halfwords the way `compare` does)
+  instead of reading the listing.
 
 ## 4. Read C idioms directly from SH-4 patterns
 

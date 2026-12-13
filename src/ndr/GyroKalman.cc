@@ -1,6 +1,7 @@
 /* asmtree-syms: _ZN7CKalmanILi6EE12PredictStateEv=0x080770e8 _ZN7CKalmanILi6EE6AddRowEii=0x0807710c _ZN7CKalmanILi6EE10PredictCovEv=0x080771c0 _ZN7CKalmanILi6EE6AddColEii=0x080771fc _ZN7CKalmanILi6EE8AddNoiseEi=0x08077684 _ZN7CKalmanILi6EE7PredictEi=0x080776c4 _ZN7CKalmanILi6EE7MeasureEiff=0x08075f60 */
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
 #include <math.h>
+#include <stdlib.h>
 #include "CIFFDataBlock.h"
 #include "GyroKalman.h"
 #include "SenTrace.h"
@@ -188,7 +189,7 @@ void GyroKalman::Project(float lat, float lon, float *x, float *y)
 void GyroKalman::ScaleUpdate()
 {
     float s = mScale * 57.295776f;
-    unsigned short dt = mTick - mLastTick;
+    unsigned short dt = mTick - mLast.tick;
     if (dt != 0) {
         float r = s * 100.0f / dt;
         mScaleSum = (mScaleSum * 4.0f + r) * 0.2f;
@@ -223,6 +224,119 @@ void GyroKalman::CheckPolarity()
         return;
     if (mStandTime > 299 || mStanding != 0)
         mPolarityOk = 0;
+}
+
+
+void GyroKalman::Stop()
+{
+}
+
+int CGpsCheck::HeightOk()
+{
+    int r = 0;
+    if ((mGps.m_x8 & 3) > 1) {
+        if (labs(mLastHeight - mGps.m_x38) < 1000)
+            r = 1;
+    }
+    return r;
+}
+
+
+static inline int GpsOnly()
+{
+    return senPhalanx->mMode == 1;
+}
+
+void GyroKalman::Setup()
+{
+    mWCalib.Init();
+    mBiasReset = 1;
+    mBiasKalman.InitCalib();
+    InitNoise();
+    mHistCount = 0;
+    ResetHistory();
+    Reinit(0);
+    if (gSenCfg.mNoWheel != 0 || GpsOnly())
+        gSenCfg.m1c = 0;
+    if (GpsOnly())
+        gUseTempCalib = 0;
+    if (gResetOnStart != 0 && !((mReset >> 4) & 1))
+        mReset |= 16;
+}
+
+void GyroKalman::MissMatch(int v)
+{
+    if (senPhalanx->mGpsCheck.ResMax() > 49) {
+        senTrace(senTracer(), 3, "MissMatchReflection ignored due to range residuals");
+        return;
+    }
+    if (m48c > 625.0f && m490 < 75.0f) {
+        m490 += 300.0f;
+        m494 = 1;
+        senTrace(senTracer(), 3, "MissMatchReflection: GPS-DR=%.1fm ", sqrtf(m48c));
+    }
+}
+
+int GyroKalman::TempUpdate(float bias)
+{
+        unsigned int lim = 1000;
+    if (gUseTempCalib != 0 && (unsigned short)(mTick - m6b8) > lim) {
+        mBiasKalman.Update(bias);
+        m6b8 = mTick;
+        return 1;
+    }
+    return 0;
+}
+
+void GyroKalman::CalibTick()
+{
+    int lim = mWCalib.Interval();
+    if (m2c0 - m400 > lim) {
+        mWCalib.Update(mBias, m39c, mWScale);
+        m400 = m2c0;
+    }
+}
+
+int GyroKalman::Accuracy()
+{
+    int r = 0;
+    if (UseGps()) {
+        float d = fabsf(m2bc + m2c0);
+        if (d > 500.0f)
+            r = 100;
+        else if (d > 100.0f)
+            r = 50;
+        else
+            r = 25;
+    }
+    return r;
+}
+
+void GyroKalman::Process()
+{
+    if (mWheelOk != 0 || mHistCount >= gHistSize) {
+        do
+            Step();
+        while (mWheelOk != 0 && mHistCount != 0);
+        if (mWheelOk == 0) {
+            mBiasUsed = 1;
+            if (m44c == 0)
+                TempUpdate(mBias);
+        }
+    }
+}
+
+void GyroKalman::CheckCalib()
+{
+    CWScaleCalib *c = &mWCalib;
+    if (c->mQuality > 2) {
+        float *w = &mWScale;
+        float v = c->mVar2;
+        if (fabsf(*w - v) > c->mSigma2) {
+            senTrace(senTracer(), 3, "Use long time Wscale %.2e instead of %.2e", c->mVar2, mWScale);
+            mWScale = c->mVar2;
+        }
+    }
 }
 
 template void CKalman<6>::AddNoise(int);
