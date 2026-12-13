@@ -1309,6 +1309,9 @@ split src/MMI3GApplication/eng/CEngBt26D.cc
 split src/MMI3GApplication/bt/CBTBt27A.cc
 split src/MMI3GApplication/bt/CBTBt27B.cc
 split src/MMI3GApplication/bt/CBTBt27C.cc
+split src/MMI3GApplication/bt/CBTBt27D.cc
+split src/MMI3GApplication/bt/CBTBt27E.cc
+split src/MMI3GApplication/bt/CBthsPhonebookGetNumbers.cc
 split src/MMI3GApplication/eng/CEngBt27B.cc
 split src/MMI3GApplication/eng/CEngBt27C.cc
 split src/MMI3GApplication/eng/CEngBt27D.cc
