@@ -90,6 +90,7 @@ public:
     virtual void dump(int level) __asm__("FUN_08086c38");
     virtual HfsAttr *open(int write) __asm__("FUN_080865ac");
     void notifyRead(HfsAttr *a) __asm__("FUN_08086aa8");
+    int read(int off, char *buf, int n, HfsAttr *a, int z) __asm__("FUN_080865c0");
     void addNotify() __asm__("FUN_0808691c");
     void removeNotify() __asm__("FUN_08086994");
 
@@ -579,6 +580,49 @@ void CIDNode::removeNotify()
     if (m32 > 0) {
         if (--m32 == 0 && mObject != 0)
             CHfsObject::instance()->unlisten(mObject, mId);
+    }
+}
+
+void CIDNode::notifyRead(HfsAttr *a)
+{
+    if (mObject == 0) {
+        traceOut(75, 2, "ignore notify mp_object ptr is NULL");
+        return;
+    }
+    CValue &v = mObject->value(mId);
+    if (v.type() == 0) {
+        traceOut(75, 2, "Notify with no valid data in ID 0x%x", mId);
+        a->m140 = 0;
+        a->attr.nbytes = 0U;
+        return;
+    }
+    if (a->m148 != 0) {
+        iofunc_notify_trigger((iofunc_notify_t *)a->m88, 1, IOFUNC_NOTIFY_INPUT);
+        a->m148 = 0;
+    }
+    a->m140 = 1;
+    int n = v.size();
+    long long nb;
+    if (a->info.a != 0)
+        nb = n * 3;
+    else
+        nb = n;
+    a->attr.nbytes = nb;
+    if (a->m136 != -1 && a->m132 > 0) {
+        char *buf = (char *)malloc(a->m132);
+        if (buf == 0) {
+            MsgError(a->m136, ENOMEM);
+            a->m136 = -1;
+            a->m132 = 0;
+            return;
+        }
+        hfsTrace("CIDNode::Notify Read");
+        int r = read(a->m128, buf, a->m132, a, 0);
+        traceOut(75, 3, "really sending back %d on channel %d", r, a->m136);
+        MsgReply(a->m136, r, buf, r);
+        free(buf);
+        a->m132 = 0;
+        a->m136 = -1;
     }
 }
 

@@ -239,6 +239,20 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   notify trigger (the `if (d != 0)` form scores 126 of 140); register allocation only: the original keeps the
   device in r11 and computes `mOcbs`' base for the lock apart from the loop's copy. A `while` loop, a hoisted
   index and `goto` tried.
+  `devctl` (0x8082d3c, dcmds 0xc0040502-0xc004050a on the IOS singleton 0x8049ea8 and a stack `CTransTel`,
+  vtable 0x8090ee8, ctor 0x8064a00, dtor 0x8064a24): 59 of 438; the shapes are the `(buf != 0 && n > 0) != 0`
+  test, each `CTransTel` call chain as one expression (`CIOS::instance()->iosRead(t.id(), t.type(), t.len(),
+  t.payload(), &buf)`) and `ret_val` stored before `nbytes`. Left: the result variable gets frame slot 16 and
+  case 0xc0040508's spilled `instance()` slot 20, swapped against the original; declaration order, a named
+  temporary and `volatile` tried.
+- `CIDNode::read` (0x80865c0, raw copy or a hex dump when the attribute's text flag is set): 174 of 194 with
+  `v.size() - off / 3` (the call before the division); the original keeps the output pointer, the attribute and
+  the value in frame slots (12-byte frame) where ours keeps them in registers. A `void *` attribute parameter
+  copied to a local tried. `CIDNode::write` (0x8086744, builds a `CValue(type, size, buf)` from the node type or
+  the current value's type; ctor 0x8048760): 90 of 234 with `(mObject == 0 || off != 0) != 0` and the size switch
+  written with one body per case (merged bodies become a bit test); left is block order: the original puts the
+  first size case before the type stubs and the second after them. All 120 orders of the value-type cases score
+  the same; inline switches and `?:` tried.
 - `CHfsObject::notify` (0x8087008): 14 of 84; the closing `hfsTrace` tail call jumps through r6 where ours uses
   r5 (as if the callee took a second argument), and the first branch is `bt` where the original has `bt.s`. A
   varargs `hfsTrace` tried.
