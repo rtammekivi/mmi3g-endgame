@@ -57,8 +57,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CProcessGPS` (`CProcessGPS.cc`) and `CProcessGPSbyNavLibs` (`CProcessGPSbyNavLibs.cc`, a `CSeAct` with the same
   buffers as `CInGps`) decode the telegrams into `CGpsData`; `CGpsState` (`CGpsState.h`, ctor 0x807d570) holds the
   NMEA/UBX parser state. `CProcessGPS::reconstruct` (0x805a16c, 2.6 KB) is not written. `CInCh5` and `CDummyCh5`
-  are the gyro inputs, `CProcessCh5_hfs` and `CProcessCh5` (only class info and destructors so far) their
-  processors.
+  are the gyro inputs, `CProcessCh5_hfs` and `CProcessCh5` their processors: `reconstruct` walks the Ch5 buffer
+  (tag, subtag, little-endian length, data) and `interpretBuffer` hands each tag to a `process*` setter
+  `(tag, msg, len, subtag)` that fills a time-stamped record, logs it through `CGpsLog::write(3, ...)` and notifies
+  its listener id (0x21000-0x21009).
 - `CSocketBase` (`CSocketBase.cc`, 40 bytes): protocol, type, fd, state (0 new, 1 created, 2 connected, 3 closed)
   and a `CMutex` (+20, vptr, mutex, owner, name). Its constructors and destructors have one clone each in the
   firmware (linkonce copies of inline members); the source defines them out of line and maps the used clone.
@@ -119,15 +121,28 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   local tried).
 - `CDummyCh5::process` (0x8060864): 121 of 154 at best; the original lets the third `member()` result take `this`'s
   register (`r8`) and loads the counter address into the second result's (`r9`), ours keeps one more callee-saved
-  register. Separate result locals and the call orders around `setUShort` tried. `CDummyCh5::threadInit` (0x8060844)
-  falls into the `bodies` entry 0x8060848, so it stays in asm.
+  register. Separate result locals and the call orders around `setUShort` tried.
 - `CInCh5::threadRun` (0x80610b0): 12 of 280; the original loads `CValue::setBytes` into `r11` and the first
   record byte into `r7` before `extu.b` into `r6`, ours `r7`/`r6`; local copies of the time and the byte tried.
   `CInCh5::fileSimu` (0x8060f70): the static `last` initialiser calls `getTimeMs` through its own register and
   returns ahead of the main path's address load; ours shares one callee-saved register for both calls.
-- `CProcessCh5_hfs` record setters (0x805af20-0x805c208): the first, 0x805b064 (`msg` in `r6`), stays at 61 of 78:
-  the original stores the record's `+4` byte through its own `this + 0x19c` pointer and a fresh zero, the other
-  bytes `r0`-relative with the zero left from the `memcpy` temporary; all 24 store orders tried.
+- `CProcessCh5_hfs` constructor (0x805ace4): 66 of 228, all register choices (the original puts the `-1` for `mc8`
+  in `r8`, the zero in `r12`); body stores and init-list splits were worse. `value` (0x805c208): 147 of 334, the
+  switch and pool match; the case bodies load `setBytes` into `r8` and the `write` zeros after the `instance` call,
+  ours hoists a zero into `r9`; case orders and a `CGpsLog *` local tried. `reconstruct` (0x805c05c, and its twin
+  `CProcessCh5::reconstruct` 0x805eb48): 60 of 116; the original starts the loop counter from the tested tag
+  register (`mov r5,r10`) and reads the subtag through `@r1+`; tag types, `if`/`else` orders and loop forms tried.
+  `processGyro` (0x805b52c): 184 of 228; the original stores `+4` and `+5` through their own `this + 0xf8`/`0xf9`
+  pointers (ours `r0`-relative), all 24 orders of the three header stores and typed zero locals tried.
+  `processRiz` (0x805b210), `processExternalGyro` (0x805b7c4) and `process3DAcceleration` (0x805b990, `double`
+  math) are not written.
+- `CProcessCh5::processSTR_ANGLE` (0x805c988): 143 of 150, the original keeps a second copy of `msg` in `r11` for the
+  `debugInfo` arm (and saves `r12`); pointer locals and a struct view all copy-propagate away.
+- `CGpsLog::write` (0x80632d8): 197 of 288, the structure, pool and jump table match with the stream as a
+  `CLogBuffer : CLogStream` local (`char mData[0x200]` after the base, `CLogStream`'s ctor then as `C2`) and the
+  kinds 4, 6 and 7 as an inline `return 0` encoder; regrename puts the `streamReset` address in `r1` (original
+  `r8`) and the `instance` address of the empty encoders in `r9`, so `mov #0,r8` fills the delay slot one
+  halfword early. Store orders, `int r` placement and the kind-7 branch shape tried.
 - `CServerSocketTask::threadRun` (0x8057914, the `select` loop): 387 of 448; the original keeps `this` in r11 and
   a frame of 56 bytes (ours r10 and 60: one more spill in the client loop), tests the first loop's bound through
   `@(r0,this)` before hoisting `this + 0x40fc`, and stores `tv_usec` through `&tv`. One `fd()` call for the accept

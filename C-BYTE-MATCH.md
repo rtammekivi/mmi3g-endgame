@@ -126,6 +126,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **An out-of-line `operator=` through `r0` or another register**: `jsr @r0` with the address loaded early is a
   callee that returns a value (`T &operator=`), `jsr @r3`/`@r1` a `void` one. Two fields whose copies share one
   callee need one type: two types with the same `__asm__` label lose the CSE of the function address.
+- **A register kept live into a varargs call for no visible use**: a value the original computes into an argument
+  register (or keeps a separate copy of, so an increment needs `mov rA,rB; add #1,rB`) and then never reads is an
+  argument the format string asks for: `debugErr("... %u/%i/%ld\n", len, 16, errors)` with the error counter as
+  the third (ndr `processTEMPERATURE`, 80 to 0).
+- **A byte store with a fresh zero through its own `this + N` register**: where the other fields of the record
+  are stored `r0`-relative with the zero the function already holds, the odd field is stored from a `char` local
+  (`unsigned char valid = 0; rec.valid = valid;`): the QImode constant gets its own register and the address its
+  own pseudo. Its position matters (after the `ts` local, or right after the `memcpy`); 24 store orders of the
+  constant form never move it (ndr `CProcessCh5_hfs` setters, three functions to 0).
+- **`switch` case order in a compare chain**: a two-case `switch` on non-dense ids is a compare chain whose arms
+  are laid out in source order, and the order also picks the delay-slot fill of the first test: the `if`
+  chain and the other case order were 18-28 halfwords off (ndr `CProcessCh5_hfs::notify`).
 - **Block copies through helpers**: a call to `memcpy` with a constant length after a store, or to
   `__movstrSI12_i4`, is a plain assignment of a POD struct (`char m[n]` for `memcpy`, 12 word-aligned bytes for
   the `movstr` helper); give the helper's address an `asmtree-syms` entry so the check resolves it.
