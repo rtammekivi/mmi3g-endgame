@@ -33,6 +33,7 @@ extern const char aa_hu_key[];
 #define RECONNECT_MS 5000
 #define IDR_RETRY_MS 2000
 #define IOM_WANT_IDR "/fs/tmpfs/aa_want_idr"
+#define PAUSE_FILE "/fs/tmpfs/aa_pause"
 #define ACK_MAX_MS 1000
 #define RECV_POLL_MS 20
 #define GPS_RETRY_MS 10000
@@ -58,6 +59,11 @@ static struct {
 	int fps_code;
 	unsigned pad_bytes;
 	int vlog;
+	unsigned pause_ms;
+	unsigned pause_after_s;
+	uint64_t pause_at_us;
+	uint64_t pause_until_us;
+	int pause_wait_idr;
 	uint64_t vr_start_us;
 	uint64_t vr_last_ts;
 	uint64_t vr_ts0;
@@ -265,6 +271,42 @@ static void video_rate(uint64_t ts)
 	}
 }
 
+static void request_idr(void);
+
+static int pause_video(const uint8_t *p, size_t n)
+{
+	uint64_t t = now_us(NULL);
+
+	if (!g.pause_ms)
+		return 0;
+	if (!g.pause_at_us && !g.pause_until_us && g.video_started == 2)
+		g.pause_at_us = t + (uint64_t)g.pause_after_s * 1000000;
+	if ((g.pause_at_us && t >= g.pause_at_us) || !access(PAUSE_FILE, F_OK)) {
+		unlink(PAUSE_FILE);
+		g.pause_at_us = 0;
+		g.pause_until_us = t + (uint64_t)g.pause_ms * 1000;
+		g.pause_wait_idr = 0;
+		logmsg("video: pausing for %u ms to drain the DSP", g.pause_ms);
+	}
+	if (g.pause_until_us && t < g.pause_until_us)
+		return 1;
+	if (g.pause_until_us) {
+		g.pause_until_us = 0;
+		g.pause_wait_idr = 1;
+		logmsg("video: resuming, asking for an IDR");
+		request_idr();
+	}
+	if (g.pause_wait_idr) {
+		if (!feed_has_idr(p, n) && feed_has_picture(p, n))
+			return 1;
+		if (feed_has_idr(p, n)) {
+			g.pause_wait_idr = 0;
+			logmsg("video: IDR after the pause");
+		}
+	}
+	return 0;
+}
+
 static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 {
 	static uint8_t *buf, *crop;
@@ -280,6 +322,8 @@ static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 	g.video_bytes += n;
 	if (g.dump_fd >= 0)
 		write(g.dump_fd, p, n);
+	if (pause_video(p, n))
+		return;
 	if (ts)
 		video_rate(ts);
 	if (g.vlog)
@@ -882,6 +926,7 @@ int main(int argc, char **argv)
 	g.pad_ms = 40;
 	g.crop_w = 720;
 	g.idr_min_ms = 500;
+	g.pause_after_s = 10;
 	g.ack_lag_ms = 0;
 	g.fps_code = 2;
 	g.pad_bytes = 0;
@@ -931,6 +976,10 @@ int main(int argc, char **argv)
 			g.ack_lag_ms = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-f") && i + 1 < argc)
 			g.fps_code = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-Q") && i + 1 < argc)
+			g.pause_ms = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-q") && i + 1 < argc)
+			g.pause_after_s = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-V"))
 			g.vlog = 1;
 		else if (!strcmp(argv[i], "-X") && i + 1 < argc)
