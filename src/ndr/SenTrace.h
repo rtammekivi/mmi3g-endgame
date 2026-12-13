@@ -1,6 +1,8 @@
 #ifndef NDR_SENTRACE_H
 #define NDR_SENTRACE_H
 
+#include "GpsCheck.h"
+
 void senTrace(void *t, int level, const char *fmt, ...) __asm__("FUN_08064e44");
 extern void *senTraceObj __asm__("d_0809a86c");
 
@@ -9,8 +11,6 @@ inline void *senTracer()
     return senTraceObj;
 }
 
-struct GpsData;
-
 class CSenPhalanx {
 public:
     virtual void v0();
@@ -18,7 +18,7 @@ public:
     virtual void v2();
     virtual void v3();
     virtual void v4();
-    virtual void v5();
+    virtual long Time();
     virtual void v6();
     virtual void v7();
     virtual void v8();
@@ -35,7 +35,9 @@ public:
     void Trace(int level, const char *fmt, ...) __asm__("FUN_08064e44");
     int UseManufacturerCalib() __asm__("FUN_0807125c");
 
-    char m004[0x4d4 - 4];
+    char m004[0x230];
+    CGpsCheck mGpsCheck;
+    char m484[0x4d4 - 0x484];
     long mPolarityChanges;
     char m4d8[0x108c - 0x4d8];
     short mMode;

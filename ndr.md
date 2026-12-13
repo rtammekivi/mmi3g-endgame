@@ -503,6 +503,14 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   original computes all three addresses first); the six store orders and constant locals tried.
   `GyroKalman::InitNoise` (0x8074760): 140 of 144, the original stores every Q element `r0`-indexed from `this`
   where ours keeps the element addresses in registers for the later reads; first draft only.
+  `GyroKalman::SaveData` (0x80748f4): 265 of 364; `this` and the block sit one callee-saved register higher in the
+  original, which computes `&gps` and the 0x6e4 offset before the slot-5 time call (ours after it). A `short *`
+  to `gps`, inline `CWScaleCalib::Save` and flag forms tried. `GyroKalman::Load` (0x807556c): 154 of 478 with one
+  `if`/`return 1` per id; the original's last test (`mBiasKalman.Load`) branches to the shared `return 1` where
+  ours if-converts to `subc`, and the 0x3f5 case keeps its `-1` from before the call; an `else if` chain, a
+  result variable and `?:` tried. `GyroKalman::ResetHistory` (0x8074840): 4 of 90, the original stores
+  `mLast.tick` before it loads `mHist[i].a` (ours loads first); statement orders, a `TickRec *` and an inline
+  copy helper tried.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`

@@ -8,6 +8,12 @@ public:
     void Init() __asm__("FUN_08074358");
     int Set(float wscale, float var, unsigned short quality, float var2) __asm__("FUN_08074e5c");
     int Tick() __asm__("FUN_08075f24");
+    void Update(float bias, float b0, float wscale) __asm__("FUN_08075ad0");
+    int Interval()
+    {
+        unsigned short q = mQuality;
+        return q * 1000 + 1000;
+    }
 
     float mWScale;
     float mVar;
@@ -23,10 +29,22 @@ struct CAccum {
     {
         return mHi + mLo;
     }
+    void Set(float v)
+    {
+        mHi = v;
+        mLo = 0.0f;
+        mCount = 0;
+    }
 
     float mHi;
     float mLo;
     int mCount;
+};
+
+struct TickRec {
+    unsigned short tick;
+    short a;
+    short b;
 };
 
 struct SenConfig {
@@ -41,6 +59,8 @@ extern SenConfig gSenCfg __asm__("d_0809a870");
 extern short gGyroExternal __asm__("d_0809a8a4");
 extern short gUseTempCalib __asm__("d_0809a88e");
 extern float gWheelDist __asm__("d_0809a8a0");
+extern unsigned short gHistSize __asm__("d_0809a890");
+extern short gResetOnStart __asm__("d_0809a8a6");
 
 class GyroKalman : public CKalman<6>, public CPersistent {
 public:
@@ -73,26 +93,48 @@ public:
     int GetPosition(float *lon, float *lat) __asm__("FUN_08076e84");
     int PosVariance() __asm__("FUN_08074278");
     void CheckPolarity() __asm__("FUN_08074308");
+    void Stop() __asm__("FUN_08074348");
+    void ResetHistory() __asm__("FUN_08074840");
+    void Setup() __asm__("FUN_08075448");
+    void MissMatch(int v) __asm__("FUN_0807608c");
+    int TempUpdate(float bias) __asm__("FUN_080775cc");
+    void CalibTick() __asm__("FUN_08075c0c");
+    int Accuracy() __asm__("FUN_08075c98");
+    void Step() __asm__("FUN_080778dc");
+    void Process() __asm__("FUN_08078018");
+    void CheckHeading(const char *where) __asm__("FUN_08074d10");
+    void CheckCalib() __asm__("FUN_08074f4c");
     int UseGps()
     {
         return mGpsMode != 0;
     }
 
     int mGpsMode;
-    char m294[0x2a4 - 0x294];
+    char m294[0x298 - 0x294];
+    int m298;
+    char m29c[0x2a4 - 0x29c];
     int mPolarityOk;
     int mStanding;
     unsigned short mStandTime;
-    char m2ae[0x2c8 - 0x2ae];
+    char m2ae[0x2bc - 0x2ae];
+    float m2bc;
+    float m2c0;
+    char m2c4[0x2c8 - 0x2c4];
     unsigned short mTick;
-    unsigned short mLastTick;
-    char m2cc[0x378 - 0x2cc];
+    TickRec mLast;
+    TickRec mHist[25];
+    unsigned short mHistCount;
+    unsigned short mHistIdx;
+    short mHist36a;
+    char m36c[0x378 - 0x36c];
     int mBiasReset;
     char m37c[0x39c - 0x37c];
     float m39c;
     float mBias;
     float mWScale;
-    char m3a8[0x3b4 - 0x3a8];
+    float m3a8;
+    float m3ac;
+    float m3b0;
     float mHeading;
     float mScale;
     float mCos;
@@ -101,18 +143,24 @@ public:
     CAccum mLat;
     CAccum mLon;
     float mLonScale;
-    char m3ec[0x3f0 - 0x3ec];
+    float mLonScaleInv;
     long mGpsLon;
     long mGpsLat;
     int mHeadingDeg;
-    char m3fc[0x40c - 0x3fc];
+    unsigned short m3fc;
+    char m3fe[0x400 - 0x3fe];
+    float m400;
+    float m404;
+    float m408;
     float mSigma[4];
     float mVar[4];
     char m42c[0x438 - 0x42c];
     float mScaleSum;
-    char m43c[0x444 - 0x43c];
+    unsigned long m43c;
+    char m440[0x444 - 0x440];
     float mGain;
-    char m448[0x450 - 0x448];
+    char m448[0x44c - 0x448];
+    int m44c;
     float mU[6];
     int mPredict;
     char m46c[0x470 - 0x46c];
@@ -121,12 +169,14 @@ public:
     int mScaleCount;
     char m47c[0x488 - 0x47c];
     int m488;
-    char m48c[0x490 - 0x48c];
+    float m48c;
     float m490;
-    char m494[0x49c - 0x494];
+    int m494;
+    char m498[0x49c - 0x498];
     float mQBias;
     CISGyroBiasKalman mBiasKalman;
-    char m6b8[0x6e4 - 0x6b8];
+    unsigned short m6b8;
+    char m6ba[0x6e4 - 0x6ba];
     CWScaleCalib mWCalib;
     unsigned char mReset;
     int mBiasUsed;
