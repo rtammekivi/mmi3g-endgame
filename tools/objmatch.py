@@ -19,7 +19,7 @@ def disasm(blob, addr):
     with tempfile.NamedTemporaryFile(suffix=".bin") as f:
         f.write(blob)
         f.flush()
-        out = subprocess.run(["sh4-unknown-linux-gnu-objdump", "-D", "-b", "binary", "-m", "sh4", "-EL",
+        out = subprocess.run(["sh4-unknown-linux-gnu-objdump", "-D", "-z", "-b", "binary", "-m", "sh4", "-EL",
                               "--adjust-vma=%#x" % addr, f.name], capture_output=True, text=True, check=True).stdout
     return [l.split(":", 1)[1].strip() for l in out.splitlines() if l.startswith(" ") and ":" in l]
 

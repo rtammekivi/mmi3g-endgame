@@ -1625,6 +1625,21 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   function entry is a struct with a `char` array initialised from a string, `struct { char s[96]; } m = {""};`
   (a string is never "mostly zeros", so the constructor goes to the constant pool); `char m[96] = ""` is a byte
   copy and a `memset` (sPCtrl_Connect).
+- **Byte array initialiser: `memcpy` or clear and stores**: a local `unsigned char b[N] = {...}` is copied from
+  .rodata with `memcpy` unless the *written* elements are at least 3/4 zeros (GCC 3.4's `mostly_zeros_p` counts
+  the listed elements, not the array size); then it is cleared (word stores, or `memset` for a large one) and
+  each non-zero byte stored. Pick the explicit element count to land on the original's side: up to the last
+  non-zero byte for a copy, trailing zeros added until 3/4 for a clear. A string literal initialiser
+  (`char s[32] = "..."`) is copied by words instead (ndr startup 0x804ba28).
+- **1-byte locals packed after every array**: consecutive byte slots (0x938, 0x939, ...) that sit above the
+  arrays declared later in the source are one-`char` structs (`struct Byte { char b; }`): a QImode record is not
+  promoted, so its address goes through ADDRESSOF and it gets its slot only in purge_addressof; a plain `char`
+  or `bool` is promoted and takes a word slot at its declaration. A pointer whose address is taken (`char *end =
+  0; strtol(s, &end, 10)`) behaves the same: declared first, it is stored first but placed after the arrays.
+- **One pointer per object block**: a function that creates many objects and spills only some of the pointers
+  (a few `mov.l r0,@(N,rX)` after `new`, the rest in r8) declares each in its own block, `{ CSeAct *p = new ...;
+  }`: one pseudo each, so reload spills only those live across a register-hungry stretch, in creation order. A
+  single `p` reused through the function stays in one register throughout.
 - **Two separate `mov #0` registers storing adjacent frame words** at entry are one 8-byte field (`long long`) set
   to 0: the DImode move uses a register pair (bt_hciInitSeq's request struct).
 - **Check a crossjumped tail's callee**: a `bra` into another arm's call where ours shares the error tail means the
