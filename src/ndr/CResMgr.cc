@@ -94,6 +94,7 @@ int ioRead(resmgr_context_t *ctp, io_read_t *msg, DevOcb *ocb) __asm__("FUN_0808
 int timerTick(message_context_t *ctp, int code, unsigned flags, void *handle) __asm__("FUN_0808327c");
 
 void *operator new(unsigned n) throw();
+void checkTimeDbg(int start, int max, const char *name) __asm__("FUN_08043840");
 extern volatile int resmgrRunning __asm__("d_0809a8ec");
 extern char resmgrGuard __asm__("d_080a3c38");
 extern CResMgr resmgr __asm__("d_080a3c40");
@@ -324,4 +325,37 @@ int CResMgr::detachAll()
         delete d;
     }
     return 1;
+}
+
+int sendReadReply(int rcvid, CDevice *d, DevOcb *ocb)
+{
+    int ret = 0;
+    int t;
+    void *buf = 0;
+    if ((d == 0 || ocb == 0) != 0) {
+        debugErr("CResMgr::resmgrSendReadReply zero pointer for pDeviceAttr or pOcb\n");
+        return 0;
+    }
+    int max = 0x3ff8;
+    int n = d->mQueue.read(ocb->handle, &buf);
+    if (n > max) {
+        debugErr("CResMgr::resmgrSendReadReply with too much data (%d Bytes), we're cutting off the last bytes\n", n);
+        n = max;
+    }
+    if (n > 0) {
+        if (n > ocb->m36) {
+            debugErr("CResMgr: data loss, having more data (%d) than requested (%d)\n", n, ocb->m36);
+            t = getTimeMs();
+            MsgReply(rcvid, ocb->m36, buf, ocb->m36);
+            checkTimeDbg(t, 1, "Ndr::CResMgr resmgrSendReadReply");
+        } else {
+            t = getTimeMs();
+            MsgReply(rcvid, n, buf, n);
+            checkTimeDbg(t, 1, "Ndr::CResMgr resmgrSendReadReply");
+        }
+        ret = n;
+    } else {
+        debugErr("CResMgr::resmgrSendReadReply with negative data length (%d Bytes), waiting for next data ...\n", n);
+    }
+    return ret;
 }

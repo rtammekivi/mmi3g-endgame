@@ -245,6 +245,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   times the calls it crosses (`CALLER_SAVE_PROFITABLE`), else it spills to its own slot. Count refs in the `-dl`
   dump. A value the original keeps both in a slot (only as a call argument) and in a register (tests, fields) is two
   variables: `from = q + q->first; src = from;` with `memmove(dst, from, src->size + 12)` (MemMgr_GC).
+- **Compare operand loaded into an argument register**: a field the original loads for a compare into r6 or r7,
+  where ours uses r4, is an argument of the next call that cse reuses from the compare: a format string with two
+  `%d` printed with one value is `debugErr(fmt, n, ocb->m36)` (ndr `sendReadReply`).
 - **A value in an argument register it was never passed in**: global's first pass skips registers that a
   conflicting pseudo prefers (`mem` copied from the incoming `r4` prefers `r4`) and callee-saved ones not used yet,
   so a pseudo lands in `r4` only in the second pass, once every register already in use conflicts. Ours taking `r8`

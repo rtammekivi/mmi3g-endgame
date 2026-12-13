@@ -92,8 +92,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   attribute is an `iofunc_attr_t` (88 bytes) with three notify entries, its client count (+124) and its value
   queue (+128); the OCB adds a queue read handle (+24). The OCB adds a reply id (+28), a blocked counter (+32) and a
   `CMutex` (+40); a device keeps its pulse code (+112), its OCBs in a `CArray` (+120) and its `CValueQueue` (+128). The open,
-  close, notify, stat, unblock, pulse and `ENOSYS` callbacks and `findDevice` are C; read, write, devctl, OCB
-  allocation, `init` and the device classes are not written.
+  close, notify, stat, unblock, pulse and `ENOSYS` callbacks, OCB allocation, `detachAll`, `sendReadReply` and
+  `findDevice` are C; write, devctl, `init` and the device classes are not written.
 - `CInLVM` (`CInLVM.cc`, `CContainer` plus `CThreadOwner` at +140) talks to the LVM process: its `CThread`, a
   `FILE *` and fd (+0xd4), command and pending queues (`TList<CIOSObject *>` +0xf68, +0xf84), the version and
   variant strings it reads at start (+0x102c, +0x142c, 1 KB each) and a `sem_t` (+0x18b4). The command, file and
@@ -235,6 +235,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   (0x8082940): 90 of 106, the original computes the OCB array address twice and is two halfwords longer; `int`
   index and count tried. `io_read` (0x8082a98): 118 of 152 with the blocking code written twice as in the
   original (`EAGAIN` or a `_RESMGR_NOREPLY` block); ours needs an 8-byte frame where the original uses 4.
+  `handleReceivePulse` (0x80826b4, replies to blocked readers): 35 of 142 with `if (d == 0) return 0;` after the
+  notify trigger (the `if (d != 0)` form scores 126 of 140); register allocation only: the original keeps the
+  device in r11 and computes `mOcbs`' base for the lock apart from the loop's copy. A `while` loop, a hoisted
+  index and `goto` tried.
 - `CHfsObject::notify` (0x8087008): 14 of 84; the closing `hfsTrace` tail call jumps through r6 where ours uses
   r5 (as if the callee took a second argument), and the first branch is `bt` where the original has `bt.s`. A
   varargs `hfsTrace` tried.
