@@ -928,9 +928,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `malloc` failure path inline and branches to the read path, ours does the reverse (the null test of a pointer is
   predicted false); `if`/`else` orders, a local and an `int` cast tried, `__builtin_expect` gives 48.
 - `CTextParser` (draft `src/ndr/park/CTextParser.cc`): `init` (0x806b9b0) 104 of 126, the `malloc` null test
-  laid out the other way round as in `CBinaryParser::init`; the parameter readers 0x806baac (2 values), 0x806bcf4 and
-  0x806be34 (9 and 12 of 62, written with early returns: the original allocates the `token` address, the delimiter
-  and `strtol` in r11/r10/r12, ours r12/r11/r10) and the list readers 0x806bb28/0x806bd70 (first drafts). The
+  laid out the other way round as in `CBinaryParser::init`; the list readers 0x806bb28/0x806bd70 (first drafts). The
   tokenizer 0x806d010 (C): 105 of 134, control flow close; the original loads `t->cur` before the null tests and
   compares the found flag with `== 1`. `next` (0x806cd88, token-name table 0x8093444 of 18 entries): 152 of 170,
   the flow matches but ours spills the token pointer to the frame where the original keeps it in r12.
