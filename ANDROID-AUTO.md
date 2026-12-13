@@ -152,6 +152,23 @@ Card 1113, phone (Pixel 9a) on the car's USB, commands from the laptop through t
   with MME's databases).
 - adblink: one `bulk in failed: 19` mid-session, after which the new session stalled at CNXN until the phone was replugged.
 
+## Car test: live H.264 (card 1115)
+
+1. Flash card 1115 (`out/build/fw/card`). It carries the changed `io-media-nvidia` (`trackplayer` with a video
+   player, 800 wide) and nothing else new for Android Auto. Check music over A2DP still plays.
+2. Phone on the car's USB with `mmi relay`; push `aad` to `/fs/tmpfs` (not `/tmp`, it has no rename) and
+   `chmod +x` it.
+3. On the phone, Android Auto ⋮ → "Start head unit server". Then
+   `mmi run '/fs/tmpfs/aad -c 127.0.0.1:37005 > /tmp/aad.log 2>&1 </dev/null &'` and press NAV.
+4. Look at `/tmp/aad.log` (session, `iom` create/output/attach/play lines, feed opens) and `/fs/tmpfs/iom_dbg.txt`
+   (`vid ...`: decoder configure, frames, errors such as `0x8000000a` unsupported resolution). A picture, a frozen
+   frame and a black screen each say where it stops.
+5. Latency: write 500-4000 into `/fs/tmpfs/aa_vrate` to scale the playback clock.
+6. Fallback without the phone: `iomplay -o mixer:DSPOUT_PCI1_RIPPER -s 15 file:/fs/tmpfs/h720.264`, then `bl30.264`
+   (800x480), with the Android Auto screen open (needs an `aad -T` session and NAV). h720 working and bl30 not means
+   the DSP refuses 800 wide.
+7. Recovery if io-media breaks music or A2DP: reflash card 1114.
+
 ## Open, in order
 
 1. Video: an io-media-nvidia change on `main` that gives `trackplayer` a video player for `.264` (and lifts the
