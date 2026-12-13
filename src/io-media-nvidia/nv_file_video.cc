@@ -302,6 +302,7 @@ struct CFileVideo {
     const AvClock *av;
     int cfg_queue;
     int cfg_buf;
+    int cfg_nots;
     unsigned buf_waits;
     unsigned throttled;
     unsigned av_bad;
@@ -515,8 +516,8 @@ void CFileVideo::Emit(unsigned n)
         if (drop) {
             b->Release();
         } else {
-            b->tlo = (unsigned)pts;
-            b->thi = (int)(pts >> 32);
+            b->tlo = cfg_nots && au_has_ts ? 0 : (unsigned)pts;
+            b->thi = cfg_nots && au_has_ts ? (int)0x80000000 : (int)(pts >> 32);
             if (aus < 3)
                 Log("vid au %u len %u pts %d aa %d idr %d\n", aus, n, (int)pts, au_has_ts, au_idr);
             if (tail)
@@ -839,6 +840,8 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     cfg_gap = n >= 0 ? n : 200;
     n = read_tune("/fs/tmpfs/aa_vskipmax", 100, 30000);
     cfg_skipmax = n >= 0 ? n : 2000;
+    n = read_tune("/fs/tmpfs/aa_vnots", 0, 1);
+    cfg_nots = n > 0;
     n = read_tune("/fs/tmpfs/aa_vbuf", 0, 1000000);
     cfg_buf = n >= 0 ? n : 0;
     n = read_tune("/fs/tmpfs/aa_vqueue", 0, 5000);
@@ -852,8 +855,8 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     speed = 0.0f;
     clock->SetRate(0.0f);
     Log("vid configured, clock scale %d/1000 latency %d ms rate %d\n", scale_pm, lat / 90, rate100);
-    Log("vid vclock %d vdrop %d vskip %d vskipmax %d vgap %d vpull %d vqueue %d vbuf %d\n", cfg_clock, cfg_drop, cfg_skip,
-        cfg_skipmax, cfg_gap, cfg_pull, cfg_queue, cfg_buf);
+    Log("vid vclock %d vdrop %d vskip %d vskipmax %d vgap %d vpull %d vqueue %d vbuf %d vnots %d\n", cfg_clock, cfg_drop,
+        cfg_skip, cfg_skipmax, cfg_gap, cfg_pull, cfg_queue, cfg_buf, cfg_nots);
     return 0;
 }
 
