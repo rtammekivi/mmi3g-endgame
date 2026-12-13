@@ -980,7 +980,7 @@ int main(int argc, char **argv)
 		int conn[FOCUS_SLOTS];
 
 		for (i = 0; i < AUDIO_STREAMS; i++)
-			conn[i] = g.audio.out[i].conn;
+			conn[i] = !g.audio.out[i].dev[0] || !strcmp(g.audio.out[i].dev, "none") ? 0 : g.audio.out[i].conn;
 		if (g.audio.out[AUDIO_SYSTEM].dev[0] == '=')
 			conn[FOCUS_SYSTEM] = 0;
 		conn[FOCUS_MIC] = g.audio.mic_conn;

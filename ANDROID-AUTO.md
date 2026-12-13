@@ -541,7 +541,7 @@ Read at `aad` start from `/HBpersistence/aa_audio`, then `/fs/tmpfs/aa_audio`, t
 
 | Key | Default | Meaning |
 |---|---|---|
-| `media.dev`, `speech.dev`, `system.dev` | `0,0`, `0,1`, `=speech` | `card,device`, a device name, `none`, or `=<stream>` to append to another stream |
+| `media.dev`, `speech.dev`, `system.dev` | `0,0`, `0,1`, `=speech` | `card,device`, a device name, `none` (also requests no connection), or `=<stream>` to append to another stream |
 | `speech.vdev`, `speech.vconn` | `0,5`, 112 | device and connection for speech during a voice session |
 | `<stream>.conn` | 21, -1, 0 | connection requested while the stream plays (0: none, -1: the stock navigation's 116/117) |
 | `<stream>.rate`, `.voices` | 44100/2, 22050/1 | device format (the phone's is fixed: 48000/2, 16000/1) |
@@ -594,6 +594,19 @@ into `/HBpersistence/aa_audio` until card 1120.
    read`), and the phone hears you. Receive a Bluetooth call: music pauses and comes back after the call.
 7. End the session (unplug or stop the server): the previous source comes back (`giving the speakers back to conn N`).
 8. Logs: `/tmp/aad.log`, `/tmp/aa-hmi.log` (every audio management callback), `sloginfo`.
+
+Results so far (cards 1120/1121):
+
+- `aaudio -c 117 play 0,1 22050 1 3` over the radio: `START`, `FADED 117`, the tone is heard, the radio's 12 is never
+  stopped (ACTIVE, as the table says). Whether the radio was lowered was not clear; the depth is the user setting
+  "Lowered Entertainment Volume (Navi)" (`DSISound.setLoweringEntertainment`, type 0 nav, 1 parking aid), so compare
+  with a stock prompt.
+- Media in a session: 21 is granted (`START`, `FADED 21`), the radio stops, `ent3` opens at 44100 stereo, but nothing is
+  heard. Either 21's source (eSRC_BTDEV) is not fed from `ent3` on this car, or `ent3` needs a route that stock never
+  sets up. Next: `ent3` under other connections (`aaudio -c 20|16 play 0,0 44100 2 8`), and the io-media path that A2DP
+  and SD use (a WAV stream into `trackplayer` on `mixer:DSPOUT_TDM1_51_SAD` under 20: io-media has an LPCM decoder for
+  `.wav`), probed with `iomplay -o mixer:DSPOUT_TDM1_51_SAD -s 8 file:/fs/tmpfs/tone48.wav` while `aaudio -c 20 ...`
+  holds 20.
 
 Adjusting without a flash: write settings to `/fs/tmpfs/aa_audio` (lost at reboot) or `/HBpersistence/aa_audio`, then
 `slay aad`. Examples: prompts only, no Android Auto music on the speakers: `media.dev none`; no media connection 21 on
