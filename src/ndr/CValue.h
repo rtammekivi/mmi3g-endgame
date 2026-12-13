@@ -18,6 +18,7 @@ public:
     CValue(unsigned count, int size);
     CValue(const CValue &v);
     CValue(int n, const void *buf, int type) __asm__("FUN_08048894");
+    CValue(int type, int size, const void *data);
     virtual ~CValue();
     virtual int get(unsigned n, void *buf) __asm__("FUN_08046dcc");
     virtual int get2(unsigned n, void *buf) __asm__("FUN_08046de0");

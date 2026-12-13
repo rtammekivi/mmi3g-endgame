@@ -49,7 +49,7 @@ public:
     char m102c_pad[0x102c - 0x102c];
     char mVersion[0x400];
     char mVariant[0x400];
-    char m182c[0x18ac - 0x182c];
+    char m182c[0x80];
     int mIdle;
     int m18b0;
     sem_t mSem;
