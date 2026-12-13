@@ -21,6 +21,7 @@ public:
     int advance() __asm__("FUN_08087540");
     int put(const void *buf, unsigned n) __asm__("FUN_080877e4");
     int write(const void *buf, unsigned n) __asm__("FUN_0808782c");
+    int read(int handle, void **buf) __asm__("FUN_0808791c");
 
     TList<CIOSObject *> mValues;
     int mHandles;

@@ -76,6 +76,30 @@ inline void GpsNormalizer::handleMon(const UbxFrame *f)
     }
 }
 
+void GpsNormalizer::handleNav(const UbxFrame *f)
+{
+    switch (f->id) {
+    case 2:
+        navPosllh(f);
+        break;
+    case 4:
+        navDop(f);
+        break;
+    case 6:
+        navSol(f);
+        break;
+    case 18:
+        navVelned(f);
+        break;
+    case 33:
+        navTimeutc(f);
+        break;
+    case 48:
+        navSvinfo(f);
+        break;
+    }
+}
+
 bool GpsNormalizer::parseUbx(const UbxFrame *f, GpsData *out, int check)
 {
     m_x1d6 = f->time;
@@ -85,26 +109,7 @@ bool GpsNormalizer::parseUbx(const UbxFrame *f, GpsData *out, int check)
         m_x1ec = 5;
     switch (f->cls) {
     case 1:
-        switch (f->id) {
-        case 2:
-            navPosllh(f);
-            break;
-        case 4:
-            navDop(f);
-            break;
-        case 6:
-            navSol(f);
-            break;
-        case 18:
-            navVelned(f);
-            break;
-        case 33:
-            navTimeutc(f);
-            break;
-        case 48:
-            navSvinfo(f);
-            break;
-        }
+        handleNav(f);
         return getData(out);
     case 10:
         handleMon(f);

@@ -90,6 +90,7 @@ public:
     virtual void dump(int level) __asm__("FUN_08086c38");
     virtual HfsAttr *open(int write) __asm__("FUN_080865ac");
     void notifyRead(HfsAttr *a) __asm__("FUN_08086aa8");
+    int read(int off, char *buf, int n, HfsAttr *a, int z) __asm__("FUN_080865c0");
     void addNotify() __asm__("FUN_0808691c");
     void removeNotify() __asm__("FUN_08086994");
 
@@ -121,6 +122,7 @@ public:
     HfsAttr *alloc() __asm__("FUN_08085d54");
     void release(HfsAttr *a) __asm__("FUN_08085db0");
     int notify(int id) __asm__("FUN_08085df8");
+    void dump() __asm__("FUN_08085e88");
 
     HfsAttr *mAttrs;
     int mCount;
@@ -581,6 +583,49 @@ void CIDNode::removeNotify()
     }
 }
 
+void CIDNode::notifyRead(HfsAttr *a)
+{
+    if (mObject == 0) {
+        traceOut(75, 2, "ignore notify mp_object ptr is NULL");
+        return;
+    }
+    CValue &v = mObject->value(mId);
+    if (v.type() == 0) {
+        traceOut(75, 2, "Notify with no valid data in ID 0x%x", mId);
+        a->m140 = 0;
+        a->attr.nbytes = 0U;
+        return;
+    }
+    if (a->m148 != 0) {
+        iofunc_notify_trigger((iofunc_notify_t *)a->m88, 1, IOFUNC_NOTIFY_INPUT);
+        a->m148 = 0;
+    }
+    a->m140 = 1;
+    int n = v.size();
+    long long nb;
+    if (a->info.a != 0)
+        nb = n * 3;
+    else
+        nb = n;
+    a->attr.nbytes = nb;
+    if (a->m136 != -1 && a->m132 > 0) {
+        char *buf = (char *)malloc(a->m132);
+        if (buf == 0) {
+            MsgError(a->m136, ENOMEM);
+            a->m136 = -1;
+            a->m132 = 0;
+            return;
+        }
+        hfsTrace("CIDNode::Notify Read");
+        int r = read(a->m128, buf, a->m132, a, 0);
+        traceOut(75, 3, "really sending back %d on channel %d", r, a->m136);
+        MsgReply(a->m136, r, buf, r);
+        free(buf);
+        a->m132 = 0;
+        a->m136 = -1;
+    }
+}
+
 HfsAttr *CIDNode::openAttr(int noFlags)
 {
     HfsAttr *a = CNode::openAttr(noFlags);
@@ -704,5 +749,35 @@ int hfsCloseOcb(resmgr_context_t *ctp, void *reserved, iofunc_ocb_t *ocb)
     int r = iofunc_close_ocb_default(ctp, reserved, ocb);
     CAttribPool::instance()->release(a);
     traceOut(75, 3, "close_ocb : attr 0x%p, stts %d", a, r);
+    return r;
+}
+
+int hfsNotify(resmgr_context_t *ctp, io_notify_t *msg, iofunc_ocb_t *ocb) __asm__("FUN_08085784");
+
+int hfsNotify(resmgr_context_t *ctp, io_notify_t *msg, iofunc_ocb_t *ocb)
+{
+    traceOut(75, 3, "hfs_io_notify");
+    CNode *node = ((HfsAttr *)ocb->attr)->mNode;
+    if (node == 0) {
+        traceOut(75, 1, "No Name tree node");
+        return ENOSYS;
+    }
+    CIDNode *n = (CIDNode *)node->v5();
+    if (n == 0) {
+        traceOut(75, 1, "No Name tree ID node");
+        return ENOSYS;
+    }
+    if (msg->i.flags != 0) {
+        n->addNotify();
+        ((HfsAttr *)ocb->attr)->m144 = 1;
+        ((HfsAttr *)ocb->attr)->m148 = 1;
+    }
+    int trig = _NOTIFY_COND_OUTPUT;
+    if (msg->i.flags != 0 && ((HfsAttr *)ocb->attr)->m140 != 0) {
+        trig |= _NOTIFY_COND_INPUT;
+        traceOut(75, 3, "hfs_io_notify trigger %p", ocb->attr);
+    }
+    int r = iofunc_notify(ctp, msg, (iofunc_notify_t *)((HfsAttr *)ocb->attr)->m88, trig, 0, 0);
+    traceOut(75, 3, "hfs_io_notify exit %d %p", r, ocb->attr);
     return r;
 }
