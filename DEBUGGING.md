@@ -72,6 +72,12 @@ reverse camera stay black and A2DP stays silent until a reboot. Test io-media ch
 Files in `/etc` (`/mnt/efs-system/etc`, writable flash) can be replaced in place and take effect at the next reboot,
 e.g. `/etc/NvDspCodecs.elf`; keep the original in `/mnt/efs-persist`.
 
+Code that makes no OS calls can be checked on the laptop as the SH4 code the unit will run: compile it with the
+component's own flags, link the objects with `ld-new -EL -m shlelf_nto -static -e _start`, a start stub that calls
+the test and leaves through Linux's exit (`mov #1,r3; trapa #0x10`, result in `r4`) and stubs for the few libc
+functions it uses, then run it with `nix shell nixpkgs#qemu-user -c qemu-sh4 <file>`; the exit status is the test's
+result. `aad`'s mbedTLS objects were checked this way (AES-128-GCM and ChaCha20-Poly1305 against known sums).
+
 ## How the log card works
 
 `proc_scriptlauncher` decodes `copie_scr.sh` from the root of an inserted card into `/HBpersistence/copie_scr.sh`
