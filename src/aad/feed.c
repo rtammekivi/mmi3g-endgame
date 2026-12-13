@@ -245,7 +245,7 @@ static size_t escape(const uint8_t *p, size_t n, uint8_t *out)
 	return k;
 }
 
-static size_t sps_crop(const uint8_t *nal, size_t n, unsigned width, uint8_t *out)
+static size_t sps_crop(const uint8_t *nal, size_t n, unsigned width, int left, uint8_t *out)
 {
 	uint8_t rb[256], wb[256];
 	struct bits b;
@@ -305,8 +305,10 @@ static size_t sps_crop(const uint8_t *nal, size_t n, unsigned width, uint8_t *ou
 	b.pos = 0;
 	if (copybits(&b, &w, k) < 0 || put1(&w, 1) < 0)
 		return 0;
-	v = ((w_mbs + 1) * 16 - width) / 2;
-	if (putue(&w, v / 2) < 0 || putue(&w, v / 2) < 0 || putue(&w, 0) < 0 || putue(&w, 0) < 0)
+	v = (w_mbs + 1) * 16 - width;
+	if (left < 0 || (unsigned)left > v)
+		left = v / 2;
+	if (putue(&w, left / 2) < 0 || putue(&w, (v - left) / 2) < 0 || putue(&w, 0) < 0 || putue(&w, 0) < 0)
 		return 0;
 	b.pos = k + 1;
 	if (copybits(&b, &w, last) < 0 || put1(&w, 1) < 0)
@@ -318,7 +320,7 @@ static size_t sps_crop(const uint8_t *nal, size_t n, unsigned width, uint8_t *ou
 	return 1 + escape(wb, w.pos / 8, out + 1);
 }
 
-size_t feed_crop(const uint8_t *p, size_t n, unsigned width, uint8_t *out)
+size_t feed_crop(const uint8_t *p, size_t n, unsigned width, int left, uint8_t *out)
 {
 	size_t pos = find_sc(p, n, 0), s, e, k = 0, m;
 	int changed = 0;
@@ -328,7 +330,7 @@ size_t feed_crop(const uint8_t *p, size_t n, unsigned width, uint8_t *out)
 	while (nal_next(p, n, &pos, &s, &e)) {
 		memcpy(out + k, sc4, 4);
 		k += 4;
-		if ((p[s] & 0x1f) == 7 && (m = sps_crop(p + s, e - s, width, out + k)) > 0) {
+		if ((p[s] & 0x1f) == 7 && (m = sps_crop(p + s, e - s, width, left, out + k)) > 0) {
 			k += m;
 			changed = 1;
 			continue;

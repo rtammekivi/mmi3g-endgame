@@ -73,6 +73,7 @@ static struct {
 	int dump_fd;
 	int level;
 	unsigned crop_w;
+	int crop_l;
 	unsigned long video_bytes;
 } g;
 
@@ -222,8 +223,8 @@ static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 				crop_cap = n + FEED_CROP_EXTRA;
 			}
 		}
-		if (crop_cap >= n + FEED_CROP_EXTRA && (m = feed_crop(p, n, g.crop_w, crop)) > 0) {
-			logmsg("video: SPS cropped to %u wide", g.crop_w);
+		if (crop_cap >= n + FEED_CROP_EXTRA && (m = feed_crop(p, n, g.crop_w, g.crop_l, crop)) > 0) {
+			logmsg("video: SPS cropped to %u wide, left %d", g.crop_w, g.crop_l);
 			p = crop;
 			n = m;
 		}
@@ -687,6 +688,7 @@ int main(int argc, char **argv)
 	g.feed_size = FEED_SIZE;
 	g.pad_ms = 40;
 	g.crop_w = 720;
+	g.crop_l = 0;
 	g.gps_dev = "/dev/flexgps";
 	g.graph_fd = -1;
 	g.dump_fd = -1;
@@ -723,6 +725,8 @@ int main(int argc, char **argv)
 			g.feed_size = strtoll(argv[++i], NULL, 0);
 		else if (!strcmp(argv[i], "-W") && i + 1 < argc)
 			g.crop_w = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-L") && i + 1 < argc)
+			g.crop_l = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-P") && i + 1 < argc)
 			g.pad_ms = atoi(argv[++i]);
 	}

@@ -67,7 +67,7 @@ struct feed_iov {
 
 size_t feed_ts_sei(uint8_t *out, uint64_t us);
 int feed_has_picture(const uint8_t *p, size_t n);
-size_t feed_crop(const uint8_t *p, size_t n, unsigned width, uint8_t *out);
+size_t feed_crop(const uint8_t *p, size_t n, unsigned width, int left, uint8_t *out);
 int feed_init(struct feed *f, size_t size);
 void feed_reset(struct feed *f);
 void feed_stop(struct feed *f);
