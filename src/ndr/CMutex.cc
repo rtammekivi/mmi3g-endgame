@@ -1,12 +1,37 @@
-/* asmtree-syms: _ZTV6CMutex=0x08096094 _ZN6CMutexC1EPKc=0x08081f10 _ZN6CMutexC1Ei=0x08081f74 _ZN6CMutexD1Ev=0x08081ffc _ZN6CMutexD0Ev=0x08082050 */
+/* asmtree-syms: _ZTV10CSemaphore=0x08095e00 _ZN10CSemaphoreC1Ev=0x08081b94 _ZN10CSemaphoreD1Ev=0x08081bf0 _ZN10CSemaphoreD0Ev=0x08081c38 _ZTV6CMutex=0x08096094 _ZN6CMutexC1EPKc=0x08081f10 _ZN6CMutexC1Ei=0x08081f74 _ZN6CMutexD1Ev=0x08081ffc _ZN6CMutexD0Ev=0x08082050 */
 #include <errno.h>
 #include <pthread.h>
 #include <string.h>
 #include <time.h>
 #include "CIOSObject.h"
+#include "CSemaphore.h"
 #include "CTrace.h"
 
 void sleepMs(unsigned ms) __asm__("FUN_080822f8");
+
+CSemaphore::CSemaphore()
+{
+    init();
+    int r = sem_init(&mSem, 0, 0);
+    if (r != 0)
+        debugErr("CSemaphore::sem_init() error (%s)\n", strerror(r));
+}
+
+CSemaphore::~CSemaphore()
+{
+    int r = sem_destroy(&mSem);
+    if (r != 0)
+        debugErr("CSemaphore::sem_destroy() error (%s)\n", strerror(r));
+}
+
+int CSemaphore::post()
+{
+    int r = sem_post(&mSem);
+    if (r == 0)
+        return 0;
+    debugErr("CSemaphore::post() error (%s)\n", strerror(errno));
+    return r;
+}
 
 CMutex::CMutex(const char *name)
     : mName(name)
