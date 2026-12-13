@@ -22,7 +22,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 | libgcc `divdi.c` (`__divdi3_i4`, `__udivdi3_i4`) | `0x08062d80`-`0x08062e20` | QNX's 3.3 branch `config/sh/divdi.c` with `$GCC_3_4_4_SJLJ` `-O2 -fno-delayed-branch` (`-divdi`) |
 | GCC 3.4.4 `unwind-sjlj.c` (non-PIC) | `0x08062e20`-`0x08063960` | `$GCC_3_4_4_SJLJ` with srv-drvflsh's runtime flags (`-gccrt`) |
 | GCC 3.4.4 `libgcc2.c` (`__udivmoddi4`, `__clz_tab`) | `0x08063960`-`0x08063fe0` | ndr's libgcc2 recipe (`libgcc2:<L_name>`) |
-| QNX libc.a members | `0x08062d80`-`0x0807f4a0` | `$OPENQNX` `lib/c` with `$GCC_2_95_3` `-O2 -fno-delayed-branch -msmallpools`, `lib/c/public` after the 6.3.2 headers (`-libc` in the cobjects list; `-patch=<name>` applies `patches/openqnx/<name>.patch` to a copy; SH `.s` sources are assembled as is), kernel-call stubs from `mkkercalls` (`kercall:<name>`), the rest asm |
+| QNX libc.a members | `0x08062d80`-`0x0807f4a0` | `$OPENQNX` `lib/c` with `$GCC_2_95_3` `-O2 -fno-delayed-branch -msmallpools`, `lib/c/public` after the 6.3.2 headers (`-libc` in the cobjects list; `-patch=<name>` applies `patches/openqnx/<name>.patch` to a copy; SH `.s` sources are assembled as is, `.S` ones preprocessed first), kernel-call stubs from `mkkercalls` (`kercall:<name>`), the rest asm |
 
 - Sections (`layout/vdev-flexgps.link`): `.init .text .fini .rodata`, then the data segment
   `.gcc_except_table .ctors .dtors .jcr .data.rel.ro .data .got .bss`. The GOT (`0x0808e438`, 0x64 bytes) is the static link's
@@ -112,8 +112,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   - `_init_libc` (`0x0806e000`): fails on the `__`-prefixed TLS fields; not tried further.
   - `ioctl` (`0x0806e240`-`0x0806f140` with its helpers; `-O1` in libc's `common.mk`): needs `sys/dcmd_ip.h`, which
     neither openQNX nor the 6.3.2 headers have.
-  - `__signalstub` (`0x08070480`, `1/sh/sigstub.S`): needs `asmoff.def`, which openQNX's libc build generates from
-    `asmoff.c`.
 - `_iofunc_lock.c` (`0x0807be00`): every function but `_iofunc_lock_scoid` matches. There the original keeps `pl`
   and `cl` (both address-taken) in their stack slots across the scan loop; ours keeps `cl` in a register until the
   break. Same control flow; not tried further.

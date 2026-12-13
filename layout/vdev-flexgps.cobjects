@@ -305,6 +305,7 @@
 080703e0 $OPENQNX/trunk/lib/c/1/sigdelset.c -libc -patch=sigdelset
 08070440 $OPENQNX/trunk/lib/c/1/sigempset.c -libc -patch=sigempset
 08070460 $OPENQNX/trunk/lib/c/1/sigfillset.c -libc -patch=sigfillset
+08070480 $OPENQNX/trunk/lib/c/1/sh/sigstub.S -libc -patch=sigstub
 08070540 $OPENQNX/trunk/lib/c/1/sysconf.c .rodata=0808b38c -libc -patch=sysconf
 08070640 $OPENQNX/trunk/lib/c/1/tcsendbreak.c -libc
 080706c0 $OPENQNX/trunk/lib/c/1a/basename.c .rodata=0808b51c -libc

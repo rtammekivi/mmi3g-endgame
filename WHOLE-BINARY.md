@@ -313,6 +313,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   header defines is declared after the 6.3.2 header (`__posix_typed_mem_info64` for `sys/memmsg.h`). The SDK's
   `FD_SET`/`FD_ISSET` divide by an unsigned `sizeof`, while 6.3.2's libc was built with a signed bit count (`select`). `lib/c/string/sh` and `lib/c/atomic/sh` are
   the `.s` sources of `strcmp`, `strcpy`, `memset` and the atomics (6.3.2's atomics have no `mov.li` path).
+  `.S` sources that include `asmoff.def` (`1/sh/sigstub.S`) need the offsets openQNX generates from `asmoff.c`:
+  compile it with the libc recipe and `utils/m/mkasmoff/public` (6.3.2's TLS field names, `patches/openqnx/asmoff.patch`)
+  and turn the `value<line>____<NAME>` words into `.set` lines with `tools/mkasmoff.py` (mkasmoff's gas format).
   `$QNX_HWI` builds libc's `hwi_find_item`, `hwi_find_tag` and `hwi_off2tag` the same way (devn-mlb), and the
   leaves `__hwi_base` and `__hwi_find_string`, which save no PR, with `-fcall-used-pr` added.
 - 2.95's cse runs over label-free stretches, across conditional jumps: two calls of one function share an address
