@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-optimize-sibling-calls -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZN12CValueStringaSERKS_=0x080641d0 _ZN9S0907578caSERKS_=0x0907578c _ZN9S0907bb20aSERKS_=0x0907bb20 _ZN9S0907a8e8aSERKS_=0x0907a8e8 _ZN9S0907c07caSERKS_=0x0907c07c _ZN9S090765f8aSERKS_=0x090765f8 _ZN9X0907d3f4aSERKS_=0x0907c604 _ZN9S0907d3f4aSERKS_=0x0907d3f4 _ZN9B09076178aSERKS_=0x09075d7c _ZN9S09076178aSERKS_=0x09076178 _ZN9T09076e98C1ERKS_=0x08078b38 _ZN9S09076e98C1ERKS_=0x09076e98 _ZN9T09105118C1ERKS_=0x09105104 _ZN9S09105118C1ERKS_=0x09105118 */
+/* asmtree-syms: _ZN12CValueStringaSERKS_=0x080641d0 _ZN9S0907578caSERKS_=0x0907578c _ZN9S0907bb20aSERKS_=0x0907bb20 _ZN9S0907a8e8aSERKS_=0x0907a8e8 _ZN9S0907c07caSERKS_=0x0907c07c _ZN9S090765f8aSERKS_=0x090765f8 _ZN9X0907d3f4aSERKS_=0x0907c604 _ZN9S0907d3f4aSERKS_=0x0907d3f4 _ZN9B09076178aSERKS_=0x09075d7c _ZN9S09076178aSERKS_=0x09076178 _ZN9T09076e98C1ERKS_=0x08078b38 _ZN9S09076e98C1ERKS_=0x09076e98 _ZN9T09105118C1ERKS_=0x09105104 _ZN9S09105118C1ERKS_=0x09105118 _ZN9Y090791fcaSERKS_=0x08444368 _ZN9Z09075624aSERKS_=0x080d6bd4 _ZN9S09076ed4aSERKS_=0x09076ed4 _ZN9S09075340aSERKS_=0x09075340 _ZN9S090791fcaSERKS_=0x090791fc _ZN9S0907547caSERKS_=0x0907547c _ZN9S09075624aSERKS_=0x09075624 */
 
 struct CValueString {
     CValueString &operator=(const CValueString &o);
@@ -223,4 +223,119 @@ bool S09078d34::operator==(const S09078d34 &o) const
     if (this == &o || (m_0 == o.m_0 && m_8 == o.m_8 && m_36 == o.m_36))
         result = true;
     return result;
+}
+
+struct Y090791fc {
+    Y090791fc &operator=(const Y090791fc &o);
+    char m_0[16];
+};
+
+struct Z09075624 {
+    Z09075624 &operator=(const Z09075624 &o);
+    int m_0;
+};
+
+struct S09076ed4 {
+    S09076ed4 &operator=(const S09076ed4 &o);
+    int m_0;
+    CValueString m_4;
+    short m_8;
+    char m_10;
+};
+
+S09076ed4 &S09076ed4::operator=(const S09076ed4 &o)
+{
+    if (&o != this) {
+        m_0 = o.m_0;
+        m_4 = o.m_4;
+        m_8 = o.m_8;
+        m_10 = o.m_10;
+    }
+    return *this;
+}
+
+struct S09075340 {
+    S09075340 &operator=(const S09075340 &o);
+    CValueString m_0;
+    int m_4;
+    int m_8;
+    CValueString m_12;
+    CValueString m_16;
+};
+
+S09075340 &S09075340::operator=(const S09075340 &o)
+{
+    if (&o != this) {
+        m_0 = o.m_0;
+        m_4 = o.m_4;
+        m_8 = o.m_8;
+        m_12 = o.m_12;
+        m_16 = o.m_16;
+    }
+    return *this;
+}
+
+struct S090791fc {
+    S090791fc &operator=(const S090791fc &o);
+    long long m_0;
+    int m_8;
+    int m_12;
+    CValueString m_16;
+    Y090791fc m_20;
+    int m_36;
+};
+
+S090791fc &S090791fc::operator=(const S090791fc &o)
+{
+    if (&o != this) {
+        m_0 = o.m_0;
+        m_8 = o.m_8;
+        m_12 = o.m_12;
+        m_16 = o.m_16;
+        m_20 = o.m_20;
+        m_36 = o.m_36;
+    }
+    return *this;
+}
+
+struct S0907547c {
+    S0907547c &operator=(const S0907547c &o);
+    CValueString m_0;
+    CValueString m_4;
+    CValueString m_8;
+    int m_12;
+    int m_16;
+    int m_20;
+};
+
+S0907547c &S0907547c::operator=(const S0907547c &o)
+{
+    if (&o != this) {
+        m_0 = o.m_0;
+        m_4 = o.m_4;
+        m_8 = o.m_8;
+        m_12 = o.m_12;
+        m_16 = o.m_16;
+        m_20 = o.m_20;
+    }
+    return *this;
+}
+
+struct S09075624 {
+    S09075624 &operator=(const S09075624 &o);
+    CValueString m_0;
+    CValueString m_4;
+    CValueString m_8;
+    Z09075624 m_12;
+};
+
+S09075624 &S09075624::operator=(const S09075624 &o)
+{
+    if (&o != this) {
+        m_0 = o.m_0;
+        m_4 = o.m_4;
+        m_8 = o.m_8;
+        m_12 = o.m_12;
+    }
+    return *this;
 }
