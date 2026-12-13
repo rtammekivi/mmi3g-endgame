@@ -62,6 +62,7 @@ static struct {
 	int fps_code;
 	unsigned pad_bytes;
 	int vlog;
+	int aud;
 	unsigned pause_ms;
 	unsigned pause_after_s;
 	uint64_t pause_at_us;
@@ -320,6 +321,8 @@ static int pause_video(const uint8_t *p, size_t n)
 	return 0;
 }
 
+static const uint8_t aud[6] = { 0, 0, 0, 1, 0x09, 0xf0 };
+
 static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 {
 	static uint8_t *buf, *crop;
@@ -358,6 +361,8 @@ static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 		}
 	}
 	pad = g.pad_bytes > n + FEED_SEI_LEN ? g.pad_bytes - n - FEED_SEI_LEN : 0;
+	if (g.aud)
+		pad += sizeof(aud);
 	if (ts && cap < n + FEED_SEI_LEN + pad) {
 		uint8_t *b = realloc(buf, n + FEED_SEI_LEN + pad);
 
@@ -368,9 +373,14 @@ static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 	}
 	if (ts && cap >= n + FEED_SEI_LEN + pad && feed_has_picture(p, n)) {
 		m = feed_ts_sei(buf, ts);
-		m += feed_pad_sei(buf + m, pad);
+		m += feed_pad_sei(buf + m, g.aud ? pad - sizeof(aud) : pad);
 		memcpy(buf + m, p, n);
-		feedrm_put(buf, m + n);
+		m += n;
+		if (g.aud) {
+			memcpy(buf + m, aud, sizeof(aud));
+			m += sizeof(aud);
+		}
+		feedrm_put(buf, m);
 	} else {
 		feedrm_put(p, n);
 	}
@@ -1082,6 +1092,8 @@ int main(int argc, char **argv)
 			g.warm_s = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-q") && i + 1 < argc)
 			g.pause_after_s = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-U"))
+			g.aud = 1;
 		else if (!strcmp(argv[i], "-V"))
 			g.vlog = 1;
 		else if (!strcmp(argv[i], "-X") && i + 1 < argc)

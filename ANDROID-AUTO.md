@@ -327,7 +327,8 @@ aad: `-A <ms>` (default 0, off; two car runs with 150 lost the phone's USB link 
 queues), `-K <s>` restarts the graph once that many seconds after it first starts, and `touch /fs/tmpfs/aa_restart` does it
 any time; the DSP anchors its clock on the first timed picture of a graph and shows every later one as late as that
 one was, and a new reader that would start behind the live edge gets SPS/PPS only and waits for a fresh IDR (`-J`,
-focus cycle), so the first picture io-media times is current. `-V` logs every video message (`vau <size> B ts <phone ms> delay <ms over the session minimum>`; key and knob events
+focus cycle), so the first picture io-media times is current. `-U` appends an access unit delimiter to every picture, so io-media's splitter closes the access unit at once
+instead of waiting for the next start code or the `-P` filler, `-V` logs every video message (`vau <size> B ts <phone ms> delay <ms over the session minimum>`; key and knob events
 are logged as `key ...`), `-X <bytes>` (default 0, off; not needed with the DSP image's low-water patch) pads every picture to this size with a user-data SEI of 0xff bytes (UUID `AADpadMMI3Gh264!`;
 the DSP's H264BP task keeps about 140 KB queued whatever the bitrate, so at the phone's ~23 KB/s on a quiet screen
 that was ~6 s of delay); `-F` (default; `-R` resends focus instead, which the phone ignores) asks for an IDR by cycling video focus (unfocus,
