@@ -38,6 +38,11 @@ GpsNormalizer::GpsNormalizer() : m_dbg(0), m_data(), m_sats(), m_satIndex(0), m_
     memset(&m_sats, 0, sizeof m_sats);
 }
 
+unsigned char GpsNormalizer::checksum(const char *s)
+{
+    return nmeaChecksum(s, m_type, m_version);
+}
+
 void GpsNormalizer::sendNmea(const char *s)
 {
     char buf[132];

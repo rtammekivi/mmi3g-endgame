@@ -3,6 +3,7 @@
 0804379c src/ndr/time.cc .rodata=0808af4c
 split src/ndr/navutil.cc
 split src/ndr/UbxMessage.cc
+split src/ndr/navsensors.c
 split src/ndr/COutDeadReckoning.cc
 split src/ndr/CDiagState.cc
 split src/ndr/CDebug.cc

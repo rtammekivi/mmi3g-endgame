@@ -1147,6 +1147,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   In C++ the same test without `extu.b` is `if ((a != 0 && b > 7) != 0)`: the comparison against 0 turns the
   `bool` back into the `int` test (ndr `CValue::setRaw`, `le`, 43 to 0 and 105 to 14). A side-effect call on one
   side (`this != &v && type() == 11` with `type()` evaluated first) is a local set before the test.
+  `movt; movt; or; tst; movt` into a flag tested inside a later loop is `int f = (a > K || b == 4) == 0;`:
+  `!(a > K || b == 4)` is rewritten to `a <= K && b != 4` (`negc`/`and`), and an `||` flag used as `!f` in the
+  loop never materializes the negation (ndr `nmeaChecksum`, 52 to 0).
 - **An array entry copied into a frame local, then compared against without a reload** (`mov.l @r2,r3; mov.l
   r3,@r14`, then `cmp/gt r3,r5`): the copy is member-wise (`e.key = d[i].key; e.obj = d[i].obj;`); a struct copy
   reloads the key from the frame. With three members the original went through a pointer (`p = &d[i]; e.key =

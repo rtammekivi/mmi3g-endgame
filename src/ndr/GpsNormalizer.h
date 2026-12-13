@@ -93,6 +93,7 @@ public:
     GpsNormalizer();
     void setTime(int quality, int time) __asm__("FUN_0807d6dc");
     void parseTime(int quality, Parser *p) __asm__("FUN_0807d74c");
+    unsigned char checksum(const char *s) __asm__("FUN_0807d63c");
     void sendNmea(const char *s) __asm__("FUN_0807d660");
     void checkFrameLength(const UbxFrame *f) __asm__("FUN_0807f6c0");
     void handleMonHw(const UbxFrame *f) __asm__("FUN_0807f700");

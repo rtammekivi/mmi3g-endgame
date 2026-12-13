@@ -173,7 +173,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `GpsNormalizer.cc` is the `CGpsState` unit (0x204 bytes: debug pointer, `GpsData` +4 with vdev-flexgps's layout,
   `GpsSats` +0x1b4, time quality and format state +0x1d4): it is built with `-fno-rerun-cse-after-loop
   -fno-inline` (its inline message destructors are called out of line, `m_data()` clears through `memset`), and
-  each `UbxMsg` D1 it calls is mapped there, not in `UbxMessage.cc`.
+  each `UbxMsg` D1 it calls is mapped there, not in `UbxMessage.cc`. Its `checksum` starts at 0x807d63c, inside what
+  `ndr.bodies` took for the constructor's pool. The version string and `nmeaChecksum` are C (`navsensors.c`).
 - `CTransTelBuffer` (`CTransTelBuffer.cc`, unit 0x806411c): a byte buffer (+4, read/write/size +20..+28), the
   telegram object (+8), an `Ndr::TCollection` (+40: invalid object, count,
   capacity, grow step, 8-byte entries +28; constructed inline with `int` arguments, so `init` gets references to
@@ -444,6 +445,15 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   folded first character in a new register (`mov #32; xor`) where ours xors in place; `strnicmp` (0x80807ee) 37 of
   44, `bitRead` (0x808094a) 81 of 100 and `rleDecode` (0x8080a12) 123 of 127 with the vdev-flexgps drafts;
   `skipDelims` (0x8080f8c) 50 of 58, ours keeps `m_buf` in r2 and copies it to r5 for the loop (loop forms tried).
+  `rleEncode` (0x8080c4c, draft `src/ndr/park/navutil_rleEncode.cc`): 132 of 134, 124 with `-fno-loop-optimize`;
+  the original neither hoists the constants nor strength-reduces `s + o` in the run loop and keeps a second copy of
+  `s` for the stores (r6); a separate `dst` pointer and the loop flags tried.
+- NavLibs Sensors C helpers (`navsensors.c`; the checksums are C, the same `||` in C++ adds a `bool` `extu.b`):
+  `nmeaChecksumOk` (0x808060c, draft `src/ndr/park/navsensors_checksumOk.c`) 74 of 88: the original carries the
+  character in its own register from the loop end to the next pass (`mov r6,r3` in the delay slot) where ours
+  reloads it; all orders of the three updates, `c` locals and `while`/`for` forms tried. `ubxFrameOk` (0x80806c0,
+  same draft) 104 of 113 at best: the original keeps the inlined checksum's `a`/`b` in the frame (+2/+3) and
+  rereads them after each store; `char`/`unsigned char`, array and pointer helper forms and C++ tried.
 - `GpsNormalizer::navTimeutc` (0x807fa38): 143 of 268; the structure matches with the UTC-valid bit read as
   `(unsigned)(char)b >> 2 & 1` and the leap-day test on `(short)(y % 100)`; the month block allocates other
   registers (bitfield, `goto` and nested forms tried). `sendFormat` (0x807ece8): 36 of 98, the last version test

@@ -71,7 +71,7 @@ struct BitWriter {
     int pos;
     int size;
     int ok;
-    unsigned acc;
+    int acc;
     int nbits;
 };
 
@@ -82,6 +82,47 @@ void bitWriterInit(BitWriter *w, char *buf, int size)
     w->buf = buf;
     w->size = size;
     w->ok = 1;
+}
+
+extern const unsigned short bitMask[17] __asm__("d_08095dc0");
+
+void bitPut(BitWriter *w, int v, int n) __asm__("FUN_08080b4c");
+void bitPut(BitWriter *w, int v, int n)
+{
+    if (!w->ok)
+        return;
+    while (n > 0) {
+        int k = n > 16 ? 16 : n;
+        n -= k;
+        w->acc |= (bitMask[k] & v) << w->nbits;
+        v >>= k;
+        w->nbits += k;
+        while (w->nbits > 6) {
+            if (w->pos + 1 == w->size) {
+                w->ok = 0;
+                return;
+            }
+            w->buf[w->pos++] = (w->acc & 0x7f) + 0x25;
+            w->acc >>= 7;
+            w->nbits -= 7;
+        }
+    }
+}
+
+char *bitFinish(BitWriter *w) __asm__("FUN_08080bf8");
+char *bitFinish(BitWriter *w)
+{
+    if (!w->ok)
+        return 0;
+    if (w->nbits > 0) {
+        bitPut(w, 0, 7 - w->nbits);
+        if (w->pos >= w->size) {
+            w->ok = 0;
+            return 0;
+        }
+    }
+    w->buf[w->pos] = 0;
+    return w->buf;
 }
 
 char *rleEncode(char *s, int *len) __asm__("FUN_08080c4c");
