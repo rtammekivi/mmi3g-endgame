@@ -280,6 +280,19 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `trace.info(fmt, m_0, m_8, m_9)` with `unsigned char` members (`audio/structTraceDump.cc`), the traced SA
   requests a `const H &h = p.m_head` reference for the fields read after the check (`audio/saRequestCheck.cc`).
   A flag printed as one of two strings with the "false" string loaded first is `m == 0 ? strFalse : strTrue`.
+- **Two base registers for neighbouring `int` members are not two sub-objects**: SH-4 splits an SImode offset past
+  60 into a base that `add #imm` can reach and a displacement up to 60: `add #64` for offsets 64-124, `add #124` for
+  128-184. Members at 120/124 and 128/132 of one plain struct come out as `add #64; @(56)`, `@(60)` and `add #124;
+  @(4)`, `@(8)`; a value read as `add #-60,r1; mov.l @(60,r1)` right after the state at `@(36,r1)` is cse rewriting
+  the second base from the first (`this + 64` as `(this + 124) - 60`). Byte and word members get the full offset in
+  the `add`. Plain members first, before accessors, sub-structs or unions.
+- **An argument holding an inlined call is evaluated first**: `expand_call` precomputes every argument whose tree has
+  a C++-specific node (`calls_function` gives up on them), and the body of an inlined function is one. So
+  `q.post(0, T())` with an inline `T()` runs the constructor before `this` and the other arguments are computed: a
+  value the original computes ahead of that call and keeps in a call-saved register (`mov.w K,r8; jsr ctor; add
+  r0,r8`) is a local declared before the statement (`Queue &queue = mixer->m_89c; int kind = 0;`). The inlined
+  constructor's `this` is also what keeps the temporary's address in one register for both calls (MMI3GApplication
+  `audio/mixerQueuePost.cc`).
 - **A named local built by an inline factory moves the temp slots**: `T any(make(id));` allocates `any`, then the
   factory's local; `T any(id, -1, P());` takes the `P` temporary's slot first, out of the block the previous scope
   freed, so the temporary lands 4 bytes lower (`+32` for `+36`) once freed slots of other sizes are split.

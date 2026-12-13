@@ -443,7 +443,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   base of the byte at +128.
 - Setters where the firmware recomputes `this + off` for the store, reads the value relative to the state's base
   register (`add #-60,r1`) or reloads a `mov.w` offset are plain members with an early return, `if (m_state == 2 &&
-  m_value == v) return; m_value = v; notify(id);` (`tools/genplainsetter.py`, `hb/notifySetterPlain.cc`, 206
+  m_value == v) return; m_value = v; notify(id);` (`tools/genplainsetter.py`, `hb/notifySetterPlain.cc`, 211
   functions with 0x9128d90, 0x9128dcc, 0x9128e84): the accessor form shares the address.
 - Parked: the 26 functions that start `mov r2,r4`
   (`FUN_08084d62(r2, a, b)`, r2 an implicit input, 0x87dc240 and others) cannot come from C.
@@ -660,8 +660,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   is stored to the frame before the test in the firmware), 0x89b3cf4 (state load into `r0` before the pair copy), 0x89b4d04
   (`m_3c4` stored twice around a `mov.l @(r0,r8)` in the firmware, ours folds the offset), 0x89b6b5c (pair
   return compared in the frame), 0x89b5ddc (`movt` into the return value in the `bt.s` slot, ours takes r9 and pushes it),
-  0x89b2324/0x89b3794 (not tried), the `CAudioMixer` request builders 0x83641e0, 0x8364258, 0x8364418 (the context pointer
-  is copied `mov r2,r4` after the `+0x90c` address add in the firmware; ours loads straight into r4), 0x8363a3c, 0x8363a78,
+  0x89b2324/0x89b3794 (not tried), 0x8363a3c, 0x8363a78,
   0x8363ba8, 0x8363b78, 0x8363d74 (request struct built after the base pointer in the firmware, ours before).
   Also parked: `joinNames` 0x878c954 and 0x87b9b00 (no diff kept); the ctor 0x8787640 and 0x87b77e8 (three separate zero
   registers `r7/r2/r3` stored across fields, ours reuses one); ctor 0x878c5b8 (firmware loads both stack arguments before the
@@ -742,10 +741,18 @@ trace forwarders, create/destroy/handle, ctor/dtor, constant getters, post tests
 - `&(x = 0)` as an argument moves the store into the jsr delay slot; a `switch` gives the `shld`/`tst` bit tests.
 
 Parked:
-- 0x8363774, 0x83634e8, 0x8363578: ctx pointer wants r0 as base of `@(r0,r1)`, ours picks r2.
-- 0x836446c: mixer pointer lands in r0 where the original has r2.
-- 0x8363ec0: static init with numeric info and name, no s_ labels.
-- 0x9092cc0, 0x9098b4c, 0x90b1120 (71/77/79-insn SA requests): register split p/r8 vs r9 and the 68-byte frame.
+- `audio/mixerQueuePost.cc` (0x83634e8, 0x8363578): the mixer pointer is a `register ... __asm__("r0")` local as in
+  `traceAV19F.cc`, the "not ready" value an `int` handed to a `const unsigned &` parameter (a temporary filled in the
+  else arm only). 0x8363578 posts a `CEvTime()` whose inline constructor calls the out-of-line `now()`: an argument
+  with an inlined call is evaluated before the others, so the queue is a `CMixerQueue &queue` local and the kind an
+  `int kind = 0;` local declared ahead of it. `audio/mixerRequestBuild.cc` (0x83641e0, 0x8364418) follows `FsmAV19B.cc`.
+- 0x9092cc0, 0x9098b4c, 0x90b1120 (71/77/79-insn SA requests). `audio/parkedRequest.cc` (not in cobjects) is 0x9092cc0 at
+  19 lines: `int value = p->m_0;` ahead of the `info` call gives the early field load and the frame. Left: the firmware
+  stores `m.m_p` straight to the frame (`mov.l r8,@(8,r14)`) and forms `&m` in r8 after the `id()` call; ours forms `&m`
+  before the `info` call and stores through it, so `p` takes r9. Ruled out: the three stores in other orders, an
+  `id()` local, inline setters (by value and `const short &`), an inline `set(p, code)`, an inline constructor,
+  the code set in an `if`/`else` (stays a branch) and an 8-byte message. The 77- and 79-instruction siblings show the
+  same direct `@(8,r14)` store next to a live `&m` in r8 (about 40 functions share the shape).
 - 0x90c5ce8 (81-insn handle family), the 374-insn switch handlers (about 45), 0x89b3794 and the other large 0x89b functions.
 - Generators of the 2,6k-function round (match-only; `hb/*All*.cc`, `hb/*Inst2..5.cc`, `leaf/*_2.cc`, `leaf/*_4.cc`): `genlistinsert.py`, `genswitchname.py`
   (jump-table string switches), `gentraceonly.py`, `geneq.py` (pair equality with `movt`), `genassignswap.py` (copy-swap `operator=`),
@@ -753,7 +760,7 @@ Parked:
   A pruned asm file that starts 4 bytes late is a static-init leftover already covered by a matched function: regenerating it gives a
   duplicate-`FUN` link error. Scan new files for `.section .text.FUN_*` names defined twice before registering.
 - Parked in `usb/`, round 2: 0x89c23d8, 0x89c247c (equality, r6 against r2), 0x89c2aa8.
-- Parked: the setters `genplainsetter.py` does not parse (about 160 candidates: object values compared with `eq`/`assign` calls and other shapes) and `0810de88 0823cc24 091bd6f4`, which it parses and does not match;
+- Parked: setters with object values compared through `eq`/`assign` calls;
   about 95 hbListCopy and 200 insert instances with inline-constructor vptr elements.
 - Generators of the static-init and instance round (`tools/genstaticpair2.py`, `genfactaddr.py`, `genstreamlist.py`, `genstaticmulti.py`,
   `genlistdtor2.py`, `genassignlw.py`, `gencopyctor.py`, `gendefctor.py`, `genlocalstatic.py`, `genassignplain.py`, `genlockedser.py`,
@@ -1015,7 +1022,8 @@ Parked:
 
 - Matched under `audio/*AV15.cc` (46): `hbListCtorCapAV15.cc` (`CHBList<T>::CHBList(int)` with a default-constructed element, `tools/genlistctorcap.py`), `hbListCtorMemAV15.cc` (element without a constructor: `memset(&m_default, 0, 6)` with `-fno-builtin`), `staticTabAV15.cc` (lazy 8-word tables: `p`, `q` then `v4` last when the constants repeat), `saWriteAV15.cc` (SA writers with a pre-call, `P2` pair or unsigned byte arguments, `tools/genlockedser2.py`), `smallAV15.cc`/`smallNosibAV15.cc` (compare and copy helpers, singleton getter, refcounted pointer assign), `copyCtorAV15.cc` (copy constructors with one `CHBString` member), `ctorPairAV15.cc`.
 - Shapes: a `long long` return is `mov.l @r4,r0; mov.l @(4,r4),r1`; two adjacent `int` fields passed in r5:r6 are a `P2 {int a, b;}` by value; two leading zero stores in different registers (`mov #0,r1`/`mov #0,r2` next to a callee-saved zero) are `Pair z = {0, 0}; *(Pair *)p = z;`; `if (x == y && ...) return 1; return 0;` where a plain `&&` return chain gives `movt`; comparisons of signed bytes need `signed char` locals for the operand order; a call through `r0` is an `int` callee.
-- Parked: byte/short zero-store constructors `09074078 09074184 09074384 09074cae 09074d8c 09074ed8 090744b4 090748a4 09076f18 0906a2c4 090732c0`-style (the firmware walks `r1` through `add #1` byte stores; `memset`, loops, `Pair` and statement orders all differ), `0907b03a` (field addresses computed per compare), `0907b46c 0907b588` (`a == b ? 1 : f && x == y`: pointer pair `add #4` first in the firmware), `0907bc44 0907c398` (`mov #0,r0` ahead of the pointer test; `movt`/`add #-1` vs `subc`/`not`), `09076200` (`this + 20` computed before the zero), `09064060 090643dc` (float setters), `090dd468 090dd674 090dd708 090be8fc 0908bed0` (SA writers with a local `CHBString`: both exits carry the destructor, delay slot `mov r8,r4` differs), the 27 SA writers `genlockedser2.py` parses but does not match (extra callee-saved registers in the firmware, `mov #0,r6` order).
+- Byte/short zero-store constructors (`audio/valueTypes.cc`: `09074078 09074184 09074384 09074cae 09074d8c 09074ed8 090744b4 090748a4 09076f18`) are init lists in member order over `unsigned char`/`unsigned short`/`int` members, `m_0(0), m_4(0), m_8(0), ...`; the `add #1` walk is what GCC makes of consecutive byte stores. `0907bc44` is `bool result = false; if (this == &o) result = true; else if (a == o.a && b == o.b) result = true; return result;`, `0907c398` a three-way compare (`if (a > b) return 1; if (a < b) return -1; return 0;`).
+- Parked: `0906a2c4` (constructor with a base call and a second vptr at +0x84, not tried further), `0907b03a` (field addresses computed per compare), `0907b46c 0907b588` (`a == b ? 1 : f && x == y`: pointer pair `add #4` first in the firmware), `09076200` (`this + 20` computed before the zero), `09064060 090643dc` (float setters), `090dd468 090dd674 090dd708 090be8fc 0908bed0` (SA writers with a local `CHBString`: both exits carry the destructor, delay slot `mov r8,r4` differs), the 27 SA writers `genlockedser2.py` parses but does not match (extra callee-saved registers in the firmware, `mov #0,r6` order).
 - Untried: about 590 functions stay in asm in 0x9060000-0x9120000 (about 270 over 140 instructions, the SA request families of 71/77/79/93/222 instructions, about 115 SA writers with a local `CHBString` or list), none of the `tools/gen*.py` generators matched any of them with `GEN_ONLY` set to the candidates.
 - Round 15 (bt23): `0898cd2c` (`+0x80` int store goes `r9 + 4` in ours, `add #-93,r0` off the byte stores in the firmware; sub-object variable first/last did not help), `08f8f1b0 08f8f23c 08f8f2c8 08f8f354 08f8f44c 08f8f4d8` (sink calls with a 0x268-byte `CSinkBig` temp, `memset`, flag byte, `memset` of the text: ours puts the flag store in the `jsr` delay slot, the firmware `add #17,r4`; ctor-style struct, local pointer, `volatile` flag tried), `08900664` (`exts.w r0,r7` into a second register and the zero arguments scheduled in another order), `08973e24` (constructor with 30 field stores, `this + 64` in r10 and `this + 124` in r9), `0890eb1c` (32-bit mask variant of `0890e7c4`: mask lands in r12 and `isEnabled` in r13, firmware swapped), `0892bce0` (retried: `this + 100` and `this + 116` pointers take r8/r9 swapped).
 
@@ -1039,8 +1047,10 @@ Parked:
 - Shapes: two int arguments with an immediate (`op(p.f, 0)`) are `P2 t = { p.f, 0 }; op(t)` for the first call of a callee, plain ints for later calls (`mov #0,r6` before `mov r8,r4` in the firmware; the callee really takes one `unsigned long long`, see `saWriteWide.cc`); the case constant must be written as the literal in `req(0xc0000003, ...)` (`req(p, ...)` reuses the register); `sub()->m_in.m_f` at offset 64+40 gives `add #64; @(40,r1)`. A lock check whose both exits destroy a local is `if (lock != -1) return;` (not `== -1`). Responder: the early `short v = p->m_36` keeps it in r8, `M *pm = &m` keeps the message address in r11, block order error arm then ok arm needs `goto ok;`, and an op that writes straight into the message takes `&pm->m_N`.
 - `090b8924 090cbe2c 090e9a1c 09100134` (`audio/saRequestCheck.cc`, by hand): `if (check(h)) return; if (p.m_head.m_code == 1000) { info(msg, name()); if (!m_stub) assert; m_stub->put(...); }` with `const H &h = p.m_head` only where a value is read through it after the check (`h.m_8`, `h.m_16`); reference arguments are spelled `p.m_head.m_8`.
 - Struct trace dumps (`audio/structTraceDump.cc`, by hand): `unsigned char`/`unsigned short` members passed straight to `trace.info`, flags as `m == 0 ? strFalse : strTrue`, a trailing sign-extended byte is `char`.
+- `0911b388` (`audio/saListWrite.cc`): a list of `unsigned short` written as `const short &v = list[i]; opB(v);` (the temporary is the `mov.w r5,@r14` store ahead of the `exts.w`); `090d3410` (`audio/saWriteStrings.cc`) is `genlockedser3.py` output; the string-object static initializer 0x8363ec0 is in `audio/staticInitMixerName.cc`.
 - `090dcbe0` (`audio/saRead.cc`): the reader `FUN_086ffaec` returns `unsigned long long` into a 64-bit local, stored to an `unsigned` field after the lock check.
-- Parked: `0908a1d8` (two nested bases 64 and 124 overlap: needs a union), the 12 larger SA responders (`090f4260 091182bc 090d7094 0909d548 ...`: several `v == C` arms, message objects with constructor).
+- `0908a1d8` (`audio/saAttributeRequest.cc`): plain `int` members at 120-136 of the stub give both bases (`add #64` with `@(56)`/`@(60)`, `add #124` with `@(4)`...); no union is involved.
+- Parked: the 12 larger SA responders (`090f4260 091182bc 090d7094 0909d548 ...`: several `v == C` arms, message objects with constructor).
 - Untried: about 460 functions stay in asm in 0x9060000-0x9120000 (about 220 over 140 instructions; the trace-based SA writers with 9758/970c chains, 1000+ instruction switch handlers, the 84 enum-name returns calling `FUN_086fb7b4`, create-and-fill and byte-zero constructors at 0x9060xxx-0x9078xxx).
 ## Media leftovers, round 16 (mmi-med15)
 
