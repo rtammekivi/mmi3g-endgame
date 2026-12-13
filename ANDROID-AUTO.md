@@ -415,7 +415,8 @@ bytes (0x807b0ee8), so a quiet Android Auto screen (~23 KB/s) sat ~6 s behind. `
 data-available path (0x8078719c, cave 0x807b3b80): for codec type 0x1000 the mark is 0 whenever the buffer ends on a
 packet boundary (io-media sends one access unit per packet), else the stock 131072. An earlier version waited
 (0x7fff0000) mid-packet and froze the picture after a few minutes on the car with 155 KB queued.
-Car test 2026-12-13: backlog 140 KB → ~5 KB. `src/NvDspCodecs` (`patches.txt`, applied by
+Car test 2026-12-13: backlog 140 KB → ~5 KB. Capping the video port's display pool (VPORTDIS `numFrmBufs`, 6) at 3
+made H264BP wait for free frames and the bitstream backlog grow to ~490 KB: much more delay, not less. `src/NvDspCodecs` (`patches.txt`, applied by
 `tools/dsp_patch.py`, which checks every old word) ships maxWidth 800, the check at 51 and a hook that stores a failed
 `process()`'s return value and `extendedError` in the H264BP entry of the debug area (dspwatch: Fatal / MD5 Error
 Count). Whether an uncropped stream wider than 720 is clipped to the 720 pitch or overruns the 480-line NTSC frames
