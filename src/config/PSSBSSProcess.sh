@@ -29,10 +29,10 @@ if test -x /mnt/efs-system/bin/aad ; then
     (
         cd /tmp
         while true ; do
-            AAD=/mnt/efs-system/bin/aad
-            test -x /fs/tmpfs/aad && AAD=/fs/tmpfs/aad
-            $AAD -c 127.0.0.1:37005 > /tmp/aad.log 2>&1
-            echo "aad exited: $?" >> /tmp/aad.log
+            if ! test -a /tmp/aad.hold ; then
+                /mnt/efs-system/bin/aad -c 127.0.0.1:37005 > /tmp/aad.log 2>&1
+                echo "aad exited: $?" >> /tmp/aad.log
+            fi
             sleep 5
         done
     ) &
