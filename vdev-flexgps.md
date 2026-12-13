@@ -61,16 +61,23 @@ objects plus the asm generated from the firmware file for everything not yet in 
   (`0x0804f0c0`-`0x08054280`, static init at `0x080541c0`; its linkonce tail is `UbxGps`'s D1/D0 and `vf5`,
   so `UbxGps`'s vtable and typeinfo at `0x08086158`/`0x08086178` are its `.rodata`, up to `0x08086360` with the
   NMEA sentence names and `GpsUpdate`'s typeinfo name), except its first members at `0x0804f0c0`-`0x0804f5c0`
-  (`GpsNormalizer.cpp`, `-fno-unit-at-a-time -fno-builtin`: the constructor calls `memset` for a 32-byte clear that
+  (`GpsNormalizer.cpp`, `-fno-builtin`: the constructor calls `memset` for a 32-byte clear that
   the builtin expands; Ghidra misses `0x0804f240`, `0x0804f260` and `setTime` at `0x0804f3e0`). `sendNmea` calls the
   NMEA checksum through an `int`-returning declaration (no `extu.b` after the call), `checksum` through the
-  `unsigned char` one. `GpsNormalizer_version.cpp` (`0x08050280`), `GpsNormalizer_nmea.cpp` (`0x080505c0`-`0x080514a0`:
+  `unsigned char` one. `GpsNormalizer_rmc.cpp` (`0x0804fa60`), `GpsNormalizer_version.cpp` (`0x08050280`), `GpsNormalizer_nmea.cpp` (`0x080505c0`-`0x080514a0`:
   GGA, GSA, GSV, accuracy, antenna, format), `GpsNormalizer_sats.cpp` (`0x08051960`-`0x08051e20`, Ghidra misses
-  `0x08051e00`) and `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`) are later runs
+  `0x08051e00`), `GpsNormalizer_mon.cpp` (`0x08051fa0`, also missed),
+  `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`), `GpsNormalizer_ubx.cpp`
+  (`0x080534e0`-`0x080539c0`: the UBX dispatcher with `0x08051fa0` inlined, and GRS with `median` inlined on a stack
+  array) and `GpsNormalizer_compare.cpp` (`0x080541a0`) are later runs
   compiled alone with the same flags: they define `inline` copies of the members they inline (`setTime`, `sendNmea`)
   and take the literals of earlier runs as `s_<address>`. The rest is NMEA and UBX parsing with floats (`fpscr`
-  switched per function). `median`'s `qsort` comparator is the unit's static function at `0x080541a0`, emitted after
-  the last member (C++ defers internal functions to the end of the file). It
+  switched per function). The unit was built with unit-at-a-time: under it the static `qsort` comparator comes
+  after the last member and `__static_initialization_and_destruction_0` is inlined into the static init at
+  `0x080541c0` (`static const char *s = FUN_080593c0();`, matched as a draft), which `-fno-unit-at-a-time` emits as
+  two functions; every other run matches either way. The comparator is a global in its own file for now. The static
+  init stays asm: its variable at `0x0808e6e0` precedes `GpsConfigurator`'s `.bss` (`0x0808e6e4`), which a later
+  object's `.bss` cannot reach in this link's object order; it comes with the unit's single-file build. It
   reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then the NMEA checksum
   `0x08054280`, `ubxPackPoll` (`0x08054600`) and `GpsStreamDecoder::decode` (`0x08054680`). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
@@ -226,6 +233,26 @@ objects plus the asm generated from the firmware file for everything not yet in 
   tail-duplicated copy after `setTime`'s bad path differs (the original stores the time shorts before `m_quality`); in
   ZDA the `1000`/`60000` constants and the `fpscr` pointer take other registers. Tried the orders of the valid-flag
   store, `skipToken` and `parseTime`. With them, `GpsNormalizer_version.cpp` would start at `0x0804fec0`.
+- `FUN_080514a0` (`GpsNormalizer::getData(GpsData *out)`: draft `src/vdev-flexgps/park/GpsNormalizer_getData.cpp`, not
+  built; it belongs at the end of `GpsNormalizer_nmea.cpp`, which inlines `sendFormat` into it), 6 of 608: in the
+  `< 5` arm of the threshold chain (`out->m_x54 = 1; m_x1fc = 0;`) the original loads the `__fpscr_values` address
+  before the two stores; ours after the first. Shapes that got there: a `bool ok = false` returned at one exit with
+  the day check's own `return false`, `int v = out->m_x0` kept for the `v > 0` test, `v = m_version; out->m_x0 = v;`,
+  the satellite branch as the then-arm, the thresholds as `>=` with `4` first, the average read from the members
+  (`(m_x1f8 * m_x1fc + max) / (m_x1fc + 1)`). Tried an adjacent-swap sweep, a `q` local, a `float` local, the store
+  order in the arm.
+- `FUN_08051e20` (`GpsNormalizer::handleMonHw`, UBX MON-HW through a stack `UbxMonHW`, SjLj frame: draft
+  `src/vdev-flexgps/park/GpsNormalizer_handleMonHw.cpp`, not built), 12 of 192, 7 with `GpsData::m_status` as `long`
+  (its zero store then passes the message's `m_len` store): the antenna map is a `static const int[5]`
+  (`0x0808628c`), the status a `switch` on `getData()[21]` reading the data through the message each time. Left:
+  sched2 stores `f`'s frame slot before `this`'s right after the prologue; the original homes `this` first, as in
+  all six SjLj UBX handlers (`0x08052000`-`0x08052e20`). Without sched2 our order is the original's. Tried the
+  status store before the message, a `GpsData &` local, a static two-pointer form.
+- `FUN_080539c0` (`GpsNormalizer::parseNmea`, the NMEA dispatcher: draft
+  `src/vdev-flexgps/park/GpsNormalizer_parseNmea.cpp`, not built), 14 of 1008: the `expect` chain, the parser calls and
+  the `getData` tail calls match, with `parseSatCount` and `parseZda` inlined and the checksum-failure clear written
+  out (not `GpsData::clear()`); the 14 are the inlined `parseZda`'s time code, the same registers as the parked
+  `parseZda`. Tried the four-term orders of the time sum and the `setTime` condition shapes.
 - `FUN_08052be0` (`convertV1`, a version-1 record into `GpsData`: draft `src/vdev-flexgps/park/GpsNormalizer_convertV1.cpp`,
   not built), 34 of 176: the field copies after the `memset` match from the `+44` word on; the original issues the
   `m_status` and `m_timeQuality` copies first and interleaves the `m_x0`/`m_x8`/`m_x4` words differently. Tried an

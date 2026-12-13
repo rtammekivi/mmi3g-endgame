@@ -3675,6 +3675,12 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
   - A unit whose callers come before their callees in the firmware (a non-virtual `poll` ahead of the `sendUbx` it
     calls) was built `-fno-unit-at-a-time`: definition order. Under unit-at-a-time the vtable's functions came out
     first in slot order and callees before callers (vdev-flexgps `GpsConfigurator.cpp`).
+  - A static init that is one function (`_GLOBAL__I_*` with the initialisation inlined) and a unit's `static`
+    functions after its last member mean unit-at-a-time: `-fno-unit-at-a-time` emits
+    `__static_initialization_and_destruction_0` as a function of its own. A unit whose members come in definition
+    order and inline nothing across each other matches either way, so only these show it (vdev-flexgps
+    `GpsNormalizer`). Such a unit's `.bss` can sit ahead of an earlier object's in the firmware; this link places a C
+    object's `.bss` in `.text` order, so that variable and its static init stay in asm until the unit is one object.
   - A POD member zeroed by DImode store pairs (`r6`/`r5` alternating) ahead of a later member's vptr store is a
     value-initialised member in the mem-initializer list (`m_info()`). `memset` in the body stores after the
     members; a `memset` in the struct's own constructor loses the alignment and calls `memset`.
