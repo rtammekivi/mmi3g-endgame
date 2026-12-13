@@ -50,3 +50,34 @@ int req091a84b8(CHBProxy *self, int a, char b)
     proxySend(self, msg);
     return self->m_16;
 }
+
+int assign091a8298(void *dst, const void *src) __asm__("FUN_080641d0");
+int req091a8298(CHBProxy *self, int a, const void *b, const void *c, const int *d) __asm__("FUN_091a8298");
+
+int req091a8298(CHBProxy *self, int a, const void *b, const void *c, const int *d)
+{
+    proxyTrack(self, 0x80000002, ++self->m_16, a);
+    char *msg = newMsg091a83f0(self, 2);
+    char *body = msg + 56;
+    assign091a8298(body + 4, b);
+    assign091a8298(body + 8, c);
+    *(int *)(body + 12) = *d;
+    *(int *)(msg + 52) = self->m_16;
+    proxySend(self, msg);
+    return self->m_16;
+}
+
+int req091a831c(CHBProxy *self, int a, const void *b, const void *c, const int *d) __asm__("FUN_091a831c");
+
+int req091a831c(CHBProxy *self, int a, const void *b, const void *c, const int *d)
+{
+    proxyTrack(self, 0x80000003, ++self->m_16, a);
+    char *msg = newMsg091a83f0(self, 3);
+    char *body = msg + 56;
+    assign091a8298(body + 4, b);
+    assign091a8298(body + 8, c);
+    *(int *)(body + 16) = *d;
+    *(int *)(msg + 52) = self->m_16;
+    proxySend(self, msg);
+    return self->m_16;
+}
