@@ -307,6 +307,7 @@
 0807a0a0 $OPENQNX/trunk/lib/c/support/_math_emu_load.c -libc
 0807a3a0 $OPENQNX/trunk/lib/c/time/xgettime.c -libc
 0807a440 $OPENQNX/trunk/lib/c/time/xstrftim.c -libc
+0807aa00 $OPENQNX/trunk/lib/c/time/xtzset.c .data=0808e27c .bss=080929dc .rodata=0808bbd4 -libc -patch=xtzset
 0807b040 $OPENQNX/trunk/lib/c/unix/tcsetsid.c -libc
 0807b060 $OPENQNX/trunk/lib/c/xopen/fstat64.c -libc
 0807b600 $OPENQNX/trunk/lib/c/ansi/_findenv.c .bss=08092a68 .rodata=0808bc0c -libc

@@ -191,3 +191,10 @@ export _Gentime 0807dc80 function 0
 export _Times 0808e3c4 object 0
 export _Getzone 0807a420 function 0
 export _sysconf_list 08092de4 object 4
+export confstr 0807b140 function 0
+export _Multi_threaded 08092da4 object 0
+export strtol 0806db60 function 0
+export _Tzoff 0807a1c0 function 0
+export daylight 08092df8 object 4
+export tzname 08092dfc object 8
+export timezone 08092e04 object 4
