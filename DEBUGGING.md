@@ -68,7 +68,6 @@ are not respawned. The MMI has no `on`, so the starter's priority is not applied
 tools/mmi.sh push out/build/io-media-nvidia/io-media-nvidia /fs/tmpfs/
 tools/mmi.sh run 'slay -s KILL io-media-nvidia; sleep 2; pidin -p io-media-nvidia arg'
 tools/mmi.sh run '/fs/tmpfs/io-media-nvidia -S -c /etc/iom.cfg > /tmp/iom.out 2>&1 </dev/null & sleep 5; ls /dev/io-media/graphs'
-tools/mmi.sh run '/mnt/efs-system/bin/vcapctl all'   # video capture for the new io-media, see below
 tools/mmi.sh run 'touch /tmp/aad.hold; slay aad'      # then start aad by hand; rm /tmp/aad.hold; slay aad returns to the flashed one
 ```
 
@@ -82,21 +81,12 @@ io-display's `devg-nv.so` sends every `gf_vcap_*` call (capture unit, layer, sou
 channel `nMSDKIPC` (`NvIpcCap::Init` `0x81109c0`), through libned, which connects once in `nv_vcap_init` (io-display
 startup) and never again: every sender returns an error once its cached connection is gone. After the kill io-display
 keeps the dead connection, so the new io-media never gets a capture unit or layer and the HMI's switching (camera on
-reverse, DSP video on the Android Auto/DVD screens) goes nowhere until a reboot. io-media keeps the capture state per
-process, not per connection, so `vcapctl` (`src/aad/vcapctl.c`, `/mnt/efs-system/bin/vcapctl` on the card) claims it
-for the new io-media from its own connection, for one fixed source:
-
-```sh
-tools/mmi.sh run '/mnt/efs-system/bin/vcapctl all'      # unit, source count, layer 3/6, select DM642 PAL 720x576, enable
-tools/mmi.sh run '/mnt/efs-system/bin/vcapctl -s 0 select enable'   # camera instead of the DSP
-```
-
-Every step prints `MsgSend` and the result (0 is success); `-s/-f/-r/-z/-d/-l` override source (1 DM642, 0 ADV7180),
-format (1 NTSC, 2 PAL), input rectangle, size, display and layer (defaults from `nv.conf` and the VP1 settings the
-Android Auto screen uses: PAL 720x576). If `layer` fails, the dead io-media may still hold layer 6 in io-display's
-layer emulator; then only a reboot helps. The HMI cannot switch to the camera while the swapped io-media runs: reverse
-with care, or reboot first. Check: the Android Auto screen shows video (`iomplay ... file:/fs/tmpfs/h720.mp4` or a
-session); a reboot (MENU + knob + upper right soft key) brings back the flashed io-media, the camera and A2DP.
+reverse, DSP video on the Android Auto/DVD screens) goes nowhere until a reboot. `vcapctl` (`src/aad/vcapctl.c`, `/mnt/efs-system/bin/vcapctl`) speaks that
+protocol from its own connection (unit, source count, layer, select, enable; `-s/-f/-r/-z/-d/-l` override source, format, rectangle, size, display and layer),
+but it cannot bring video back after a swap: on the car (card 1119/1120) `layer acquire` (cmd 7, display 3 layer 6)
+fails with 0x80000000, because the dead io-media still holds the layer in io-display's layer emulator, and the display
+froze; a retry with `-l 5` hung the exec service. So video changes to io-media still need a card (or a reboot after
+the swap); the RAM swap is for audio-only changes.
 
 `/proc/boot/override_symlinks.cfg` would link `/mnt/efs-persist/override/<name>` (io-media-nvidia, NvElfLoader,
 devg-NVTS, ...) over the stock binaries at boot, but the boot script runs it only under `if-test -s 0xA` (the
