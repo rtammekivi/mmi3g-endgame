@@ -1360,6 +1360,8 @@ split src/MMI3GApplication/audio/saRead.cc
 split src/MMI3GApplication/audio/saRequestCheck.cc
 split src/MMI3GApplication/audio/structTraceDump.cc
 split src/MMI3GApplication/audio/saWriteWide.cc
+split src/MMI3GApplication/audio/mixerRequestBuild.cc
+split src/MMI3GApplication/audio/mixerQueuePost.cc
 split src/MMI3GApplication/audio/reqTraceAV17.cc
 split src/MMI3GApplication/audio/reqTraceAV34.cc
 split src/MMI3GApplication/audio/reqSwitchAV17.cc
