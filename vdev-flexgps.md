@@ -103,9 +103,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
     `_Mbtowc` are identical to 6.4 but share their units with changed functions.
   - `dispatch/thread_pool.c` (`0x08067a80`-`0x08068140`) and `_thread_pool_thread.c` (`0x080738a0`-`0x08074040`):
     6.3.2's pool has create/start/destroy/control/limits in one unit and no reserve threads.
-  - `support/_connect_ctrl.c` (`0x08079240`-`0x0807a0a0`): `_connect_io` is identical; `_connect_request` and
-    `_connect_ctrl` lack 6.4's chroot handling (the `chrootlen` parameter and offsets) and handle the reply codes
-    differently. The 6.3.2 `struct _connect_ctrl` (no `chroot_len`) is in `patches/openqnx/_connect_entry.patch`.
   - resmgr: `_resmgr_handler` (`0x080699e0`), `0x0806a1e0`/`0x0806a2a0` and `_resmgr_connect_handler` (`0x08075b00`);
     `iofunc_mmap` (`0x08074a00`): not tried.
   - `_init_libc` (`0x0806e000`): fails on the `__`-prefixed TLS fields; not tried further.
