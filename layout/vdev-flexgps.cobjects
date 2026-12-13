@@ -263,7 +263,10 @@
 0806bba0 $OPENQNX/trunk/lib/c/stdio/xfspos.c -libc -patch=xfspos
 0806bd20 $OPENQNX/trunk/lib/c/stdio/xfwprep.c -libc -patch=xfwprep
 0806bde0 $OPENQNX/trunk/lib/c/stdio/xprintf.c .rodata=0808a0d8 -libc -patch=xprintf
+0806c0a0 $OPENQNX/trunk/lib/c/stdio/xputfld.c -libc -patch=xputfld
+0806c580 $OPENQNX/trunk/lib/c/stdio/xputstr.c -libc -patch=xputstr
 0806c6c0 $OPENQNX/trunk/lib/c/stdio/xputtxt.c .rodata=0808a100 -libc
+0806c8a0 $OPENQNX/trunk/lib/c/stdio/xscanf.c .rodata=0808a148 -libc -patch=xscanf
 0806cb80 $OPENQNX/trunk/lib/c/stdio/xsprout.c -libc
 0806cbc0 $OPENQNX/trunk/lib/c/stdio/xsyslock.c .data=0808df3c .bss=0809283c -libc -D_HAS_POSIX_C_LIB=1 -patch=xsyslock
 0806d0a0 $OPENQNX/trunk/lib/c/string/atoi.c -libc
