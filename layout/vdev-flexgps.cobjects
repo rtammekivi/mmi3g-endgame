@@ -427,6 +427,7 @@
 0807cfb8 kercall:MsgSendvnc_r
 0807cfe0 $OPENQNX/trunk/lib/c/qnx/iofdinfo.c -libc
 0807d060 $OPENQNX/trunk/lib/c/qnx/sopen.c -libc
+0807d0e0 $OPENQNX/trunk/lib/c/services/__netmgr_send.c .data=0808e34c .rodata=0808bc90 -libc -patch=__netmgr_send
 0807d200 $OPENQNX/trunk/lib/c/services/_netmgr_connect.c -libc
 0807d280 $OPENQNX/trunk/lib/c/services/procmgr_session.c -libc
 0807d2e0 $OPENQNX/trunk/lib/c/services/sysmgr_confstr_set.c -libc

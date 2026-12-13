@@ -184,7 +184,6 @@ export strcmp 0806d780 function 0
 export _ZTVN7Sensors6UbxGpsE 08086158 object 0
 export _ZTIN7Sensors6UbxGpsE 08086178 object 0
 export sscanf 0806b680 function 0
-export __netmgr_send 0807d0e0 function 0
 export strchr 0806d740 function 0
 export _Tzset 0807afe0 function 0
 export _Mbtowc 08073020 function 0
