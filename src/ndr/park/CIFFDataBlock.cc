@@ -3,20 +3,6 @@
 #include "../SenTrace.h"
 #include "../CIFFDataBlock.h"
 
-unsigned long CIFFDataBlock::GetULong()
-{
-    unsigned char *p = (unsigned char *)GetData();
-    switch (GetLen()) {
-    case 1:
-        return *p;
-    case 2:
-        return get16(p);
-    case 4:
-        return get32(p);
-    }
-    return 0;
-}
-
 int CIFFDataBlock::Next()
 {
     mCur = 0;

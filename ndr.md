@@ -693,10 +693,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.
 
-- `CIFFDataBlock` (draft `src/ndr/park/CIFFDataBlock.cc`): `GetULong` (0x8079fb8) 9 of 66 with the in-class
-  accessors inlined (needs `-finline-functions`, which also inlines `GetULong` into `GetFloat`, or a `--param
-  max-inline-insns-auto` of 10-40); the data pointer's zero is r2 where the original puts it in r1 in a delay slot.
-  `Next` (0x807a2b0) 82 of 120: the original loads `mCur`'s zero into r0, the return value, and stores
+- `CIFFDataBlock` (draft `src/ndr/park/CIFFDataBlock.cc`): `Next` (0x807a2b0) 82 of 120: the original loads `mCur`'s zero into r0, the return value, and stores
   `mDecValid = 0` from a fresh zero after the alignment join; `-fno-cse-skip-blocks` gives that, in the source an
   `else mCur = e;` arm comes closest.
 - `CKalman` constructor (0x8073394, draft `src/ndr/park/GyroBiasKalman.cc`): 81 of 87; after the three `memset`s
