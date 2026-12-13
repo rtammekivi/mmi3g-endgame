@@ -119,6 +119,8 @@ public:
     int getData(GpsData *out) __asm__("FUN_0807edac");
     void parseGst(Parser *p) __asm__("FUN_0807dfec");
     void parseRmc(Parser *p) __asm__("FUN_0807dbe0");
+    void parseGga(Parser *p) __asm__("FUN_0807e3bc");
+    void parseGsv(Parser *p) __asm__("FUN_0807e974");
     void parseGrs(Parser *p) __asm__("FUN_0807de70");
     void parseTxt(Parser *p) __asm__("FUN_0807e218");
     void parseAcc(Parser *p) __asm__("FUN_0807df80");

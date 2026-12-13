@@ -240,6 +240,128 @@ void GpsNormalizer::parseGst(Parser *p)
     m_data.m_gst188 = (int)p->floatValue();
 }
 
+void GpsNormalizer::parseRmc(Parser *p)
+{
+    p->setDelims(",");
+    p->m_skip = 0;
+    p->skipToken();
+    parseTime(1, p);
+    char status = p->getChar();
+    int deg = p->dec(2);
+    float min = p->floatValue();
+    float lat = deg + min / 60.0f;
+    if (p->getChar() == 'S')
+        lat = -lat;
+    int deg2 = p->dec(3);
+    float min2 = p->floatValue();
+    float lon = deg2 + min2 / 60.0f;
+    if (p->getChar() == 'W')
+        lon = -lon;
+    m_data.m_x30 = (int)(lat * 1000000.0f);
+    m_data.m_x34 = (int)(lon * 1000000.0f);
+    if (p->peekChar() != ',')
+        m_data.m_x40 = (int)(p->floatValue() * 1.852f * 100.0f + 0.5f);
+    else
+        p->skipToken();
+    if (p->peekChar() != ',')
+        m_data.m_x48 = (short)(p->floatValue() * 10.0f + 0.5f);
+    else
+        p->skipToken();
+    m_data.m_x20 = p->dec(2);
+    m_data.m_x1e = p->dec(2);
+    m_data.m_x1c = p->longValue() + 2000;
+    p->skipToken();
+    p->skipToken();
+    char mode = p->getChar();
+    if ((m_data.m_x8 <= 1 && status == 'A') != 0 && (mode == 'A' || mode == 'D') != 0)
+        m_data.m_x8 = 2;
+    if (m_data.m_hour > 23 || m_data.m_minute > 59 || m_data.m_second > 59 || m_data.m_x20 <= 0 || m_data.m_x20 > 31
+        || m_data.m_x1e <= 0 || m_data.m_x1e > 12 || m_data.m_x1c <= 1994 || m_data.m_x1c > 2100)
+        m_data.m_x8 = 0;
+    m_flags |= 26;
+}
+
+void GpsNormalizer::parseGga(Parser *p)
+{
+    p->setDelims(",");
+    p->m_skip = 0;
+    p->skipToken();
+    parseTime(4, p);
+    int deg = p->dec(2);
+    float min = p->floatValue();
+    float lat = deg + min / 60.0f;
+    if (p->getChar() == 'S')
+        lat = -lat;
+    int deg2 = p->dec(3);
+    float min2 = p->floatValue();
+    float lon = deg2 + min2 / 60.0f;
+    if (p->getChar() == 'W')
+        lon = -lon;
+    m_data.m_x30 = (int)(lat * 1000000.0f);
+    m_data.m_x34 = (int)(lon * 1000000.0f);
+    switch (p->longValue()) {
+    default:
+        m_data.m_xc = 0;
+        break;
+    case 0:
+        m_data.m_xc = 1;
+        break;
+    case 1:
+        m_data.m_xc = 2;
+        break;
+    case 2:
+        m_data.m_xc = 3;
+        break;
+    case 6:
+        m_data.m_xc = 4;
+        break;
+    }
+    m_data.m_x2c = p->longValue();
+    m_data.m_x4c = (short)(p->floatValue() * 10.0f + 0.5f);
+    m_data.m_x38 = (int)(p->floatValue() * 10.0f);
+    p->skipToken();
+    m_data.m_x3c = (int)(p->floatValue() * 10.0f);
+    p->skipToken();
+    m_flags |= 34;
+}
+
+void GpsNormalizer::parseGsv(Parser *p)
+{
+    p->setDelims(",");
+    p->m_skip = 0;
+    p->skipToken();
+    m_data.m_satValid = 1;
+    int total = p->longValue();
+    int num = p->longValue();
+    m_data.m_x2a = p->longValue();
+    int first = (num - 1) * 4;
+    if (first >= 0 && first <= 8) {
+        for (int i = first; i < first + 4; i++) {
+            if (i > 15)
+                continue;
+            m_data.m_prn[i] = p->longValue();
+            m_data.m_x8a[i] = p->longValue();
+            m_data.m_xaa[i] = p->longValue();
+            m_data.m_elevation[i] = p->longValue();
+            if (m_data.m_prn[i] > 0 || m_data.m_elevation[i] > 0 || m_data.m_x8a[i] > 0)
+                m_data.m_satCount = i;
+        }
+    }
+    if (total == num) {
+        setTime(6, 0);
+        for (unsigned int k = 0; k < 16; k++) {
+            if (m_sats.m_prn[k] == 0)
+                return;
+            for (int j = 0; j < m_data.m_satCount; j++) {
+                if (m_data.m_prn[j] == m_sats.m_prn[k]) {
+                    m_data.m_used[j] |= 1;
+                    break;
+                }
+            }
+        }
+    }
+}
+
 void GpsNormalizer::parseGrs(Parser *p)
 {
     p->setDelims(",");
