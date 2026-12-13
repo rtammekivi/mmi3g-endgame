@@ -61,17 +61,21 @@ objects plus the asm generated from the firmware file for everything not yet in 
   (`0x0804f0c0`-`0x08054280`, static init at `0x080541c0`; its linkonce tail is `UbxGps`'s D1/D0 and `vf5`,
   so `UbxGps`'s vtable and typeinfo at `0x08086158`/`0x08086178` are its `.rodata`, up to `0x08086360` with the
   NMEA sentence names and `GpsUpdate`'s typeinfo name), except its first members at `0x0804f0c0`-`0x0804f5c0`
-  (`GpsNormalizer.cpp`, `-fno-unit-at-a-time -fno-builtin`: the constructor calls `memset` for a 32-byte clear that
+  (`GpsNormalizer.cpp`, `-fno-builtin`: the constructor calls `memset` for a 32-byte clear that
   the builtin expands; Ghidra misses `0x0804f240`, `0x0804f260` and `setTime` at `0x0804f3e0`). `sendNmea` calls the
   NMEA checksum through an `int`-returning declaration (no `extu.b` after the call), `checksum` through the
   `unsigned char` one. `GpsNormalizer_version.cpp` (`0x08050280`), `GpsNormalizer_nmea.cpp` (`0x080505c0`-`0x080514a0`:
   GGA, GSA, GSV, accuracy, antenna, format), `GpsNormalizer_sats.cpp` (`0x08051960`-`0x08051e20`, Ghidra misses
-  `0x08051e00`) and `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`) and `GpsNormalizer_grs.cpp`
-  (`0x08053760`, `median` inlined on a stack array) are later runs
+  `0x08051e00`) and `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`) `GpsNormalizer_grs.cpp`
+  (`0x08053760`, `median` inlined on a stack array) and `GpsNormalizer_compare.cpp` (`0x080541a0`) are later runs
   compiled alone with the same flags: they define `inline` copies of the members they inline (`setTime`, `sendNmea`)
   and take the literals of earlier runs as `s_<address>`. The rest is NMEA and UBX parsing with floats (`fpscr`
-  switched per function). `median`'s `qsort` comparator is the unit's static function at `0x080541a0`, emitted after
-  the last member (C++ defers internal functions to the end of the file). It
+  switched per function). The unit was built with unit-at-a-time: under it the static `qsort` comparator comes
+  after the last member and `__static_initialization_and_destruction_0` is inlined into the static init at
+  `0x080541c0` (`static const char *s = FUN_080593c0();`, matched as a draft), which `-fno-unit-at-a-time` emits as
+  two functions; every other run matches either way. The comparator is a global in its own file for now. The static
+  init stays asm: its variable at `0x0808e6e0` precedes `GpsConfigurator`'s `.bss` (`0x0808e6e4`), which a later
+  object's `.bss` cannot reach in this link's object order; it comes with the unit's single-file build. It
   reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then the NMEA checksum
   `0x08054280`, `ubxPackPoll` (`0x08054600`) and `GpsStreamDecoder::decode` (`0x08054680`). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
