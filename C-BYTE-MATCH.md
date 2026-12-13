@@ -277,6 +277,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **64-bit store from an `int` in an even register pair**: an `int` stored to an `int64` field in both arms of an
   `if`, where the original sign-extends from r2/r3 and ours from r1/r2, is a `long long` local assigned in each arm
   and stored once (ndr `CIDNode::notifyRead`).
+- **Result held in a callee-saved register from entry**: a `mov #-1,rN` in the prologue returned as `mov rN,r0`
+  on every exit, also from a guard before any work, is a `ret` variable with one exit: wrap the body in
+  `if (guard) { ... }` instead of `if (!guard) return ret;`, which lets cse fold the constant into the early
+  return (ndr `CInLVM::requestLVMPackage`).
 - **Compare operand loaded into an argument register**: a field the original loads for a compare into r6 or r7,
   where ours uses r4, is an argument of the next call that cse reuses from the compare: a format string with two
   `%d` printed with one value is `debugErr(fmt, n, ocb->m36)` (ndr `sendReadReply`).
@@ -3794,6 +3798,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A short `if` body that ours moves out of line** (a `bf` to the end of the function and a `bra` back) where the
   original keeps it inline after a `bt` past it: the test is `__builtin_expect(p != 0, 1)` (ndr HFS `open_name` and
   `close_ocb`, the `v5()` node test).
+
+- **Inline members called out of line**: a `jsr` to a class's linkonce D1 at the end of a function that only builds
+  a local of that class, or a one-store setter reached by a call, where the rest of the unit is ordinary C++, means
+  the unit was built with `-fno-inline`. Under it a large `m_data()` member is cleared through a `memset` call and
+  a member written as `p->m_skip = 0` must stay a direct store (ndr NavLibs `GpsNormalizer.cc`).
+- **A float constant reloaded from the pool after a call** where ours saves `fr12` in the prologue and keeps the
+  constant there: cse2 merged the two loads, so the file's flags need `-fno-rerun-cse-after-loop` (ndr
+  `GpsNormalizer` constructor).
+- **A pool word that differs only in the import address** of a libc call: two PLT entries for related functions
+  (`abs` and `labs`); look the address up in the link description (ndr `parseResiduals`, `labs`).
+- **Temporaries of `const int &` arguments in reverse order** (the last argument's temporary at the lower frame
+  offset, its store first): the call sits in an inline constructor that takes the values as `int` and passes
+  references to its parameters; constructed in the mem-initializer list it also runs before the later members
+  (ndr `TCollection(void *, int, int, int)` calling `init(..., const int &, const int &)`).
+- **A cleanup call after a later member's destructor**: the call is that member's own destructor, not a statement
+  in the owner's destructor body (ndr `CTransTelBuffer` and `~TCollection`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

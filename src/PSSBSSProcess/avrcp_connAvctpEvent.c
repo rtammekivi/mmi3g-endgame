@@ -98,7 +98,36 @@ int avrcp_copyText(const char *src, short len, unsigned short charset, char **ou
 int avrcp_batteryFromStatus(unsigned char s) __asm__("FUN_0820a1bc");
 int avrcp_batteryToStatus(unsigned char s) __asm__("FUN_0820a204");
 int avrcp_playStatusMap(unsigned char s) __asm__("FUN_0820a23c");
+void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 int avrcp_reqAttrText(struct avrcp_conn *c, unsigned char mask) __asm__("FUN_08222430");
+
+static unsigned int avrcp_retry;
+
+static void avrcp_retryAdd(int ev)
+{
+    avrcp_retry |= 1u << ev;
+    a2dp_dbg_conn("avrcpreg", ev, 0, avrcp_retry);
+}
+
+static void avrcp_retryRun(struct avrcp_conn *c)
+{
+    int ev;
+    int *st;
+    unsigned int r;
+
+    for (ev = 1; ev <= 8; ev++)
+        if (avrcp_retry & (1u << ev))
+            break;
+    if (ev > 8)
+        return;
+    r = avrcp_connSetEvent(c, ev, ev == 5);
+    a2dp_dbg_conn("avrcpreg", ev, r, avrcp_retry);
+    if (r != 2)
+        return;
+    avrcp_retry &= ~(1u << ev);
+    st = &c->evPlayStatus + 3 * (ev - 1) + (ev >= 6);
+    st[1] = 1;
+}
 
 static void avrcp_onConnectInd(struct avrcp_conn *c, struct avrcp_ev *e)
 {
@@ -767,14 +796,18 @@ static void avrcp_onResponse(struct avrcp_conn *c, struct avrcp_ev *e)
         }
         if ((unsigned char)ev >= 1 && (unsigned char)ev <= 7) {
             if (ev == 4) {
-                if (avrcp_connSetEvent(c, 5, 1) != 2)
+                if (avrcp_connSetEvent(c, 5, 1) != 2) {
                     StarRec_PAL_sprintf(buf, fmt_register_error, 5, e->err);
+                    avrcp_retryAdd(5);
+                }
                 else
                     StarRec_PAL_sprintf(buf, fmt_register_ok, 5, e->err);
             } else {
                 unsigned char n = ev + 1;
-                if (avrcp_connSetEvent(c, n, 0) != 2)
+                if (avrcp_connSetEvent(c, n, 0) != 2) {
                     StarRec_PAL_sprintf(buf, fmt_register_error, n, e->err);
+                    avrcp_retryAdd(n);
+                }
                 else
                     StarRec_PAL_sprintf(buf, fmt_register_ok, n, e->err);
             }
@@ -833,7 +866,7 @@ static void avrcp_onNotify(struct avrcp_conn *c, struct avrcp_ev *e)
             c->evPlayStatusOn = 1;
         } else {
             c->evPlayStatusReg = 0;
-            c->evPlayStatusOn = 0;
+            avrcp_retryAdd(1);
         }
         return;
     case 2:
@@ -848,7 +881,7 @@ static void avrcp_onNotify(struct avrcp_conn *c, struct avrcp_ev *e)
             c->evTrackOn = 1;
         } else {
             c->evTrackReg = 0;
-            c->evTrackOn = 0;
+            avrcp_retryAdd(2);
         }
         return;
     case 3:
@@ -862,7 +895,7 @@ static void avrcp_onNotify(struct avrcp_conn *c, struct avrcp_ev *e)
             c->evTrackEndOn = 1;
         } else {
             c->evTrackEndReg = 0;
-            c->evTrackEndOn = 0;
+            avrcp_retryAdd(3);
         }
         return;
     case 4:
@@ -876,7 +909,7 @@ static void avrcp_onNotify(struct avrcp_conn *c, struct avrcp_ev *e)
             c->evTrackStartOn = 1;
         } else {
             c->evTrackStartReg = 0;
-            c->evTrackStartOn = 0;
+            avrcp_retryAdd(4);
         }
         return;
     case 5:
@@ -891,7 +924,7 @@ static void avrcp_onNotify(struct avrcp_conn *c, struct avrcp_ev *e)
             c->evPosOn = 1;
         } else {
             c->evPosReg = 0;
-            c->evPosOn = 0;
+            avrcp_retryAdd(5);
         }
         return;
     case 6:
@@ -906,7 +939,7 @@ static void avrcp_onNotify(struct avrcp_conn *c, struct avrcp_ev *e)
             c->evBatteryOn = 1;
         } else {
             c->evBatteryReg = 0;
-            c->evBatteryOn = 0;
+            avrcp_retryAdd(6);
         }
         return;
     case 7:
@@ -921,7 +954,7 @@ static void avrcp_onNotify(struct avrcp_conn *c, struct avrcp_ev *e)
             c->evSystemOn = 1;
         } else {
             c->evSystemReg = 0;
-            c->evSystemOn = 0;
+            avrcp_retryAdd(7);
         }
         return;
     case 8:
@@ -972,7 +1005,7 @@ static void avrcp_onNotify(struct avrcp_conn *c, struct avrcp_ev *e)
             c->evAppSettingOn = 1;
         } else {
             c->evAppSettingReg = 0;
-            c->evAppSettingOn = 0;
+            avrcp_retryAdd(8);
         }
         return;
     default:
@@ -1014,4 +1047,8 @@ void avrcp_connAvctpEvent(struct avrcp_conn *c, struct avrcp_ev *e)
         avrcp_onNotify(c, e);
         break;
     }
+    if (e->type == 3)
+        avrcp_retry = 0;
+    else if (avrcp_retry)
+        avrcp_retryRun(c);
 }
