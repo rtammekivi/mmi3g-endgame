@@ -114,6 +114,7 @@
 08064a20 $OPENQNX/trunk/lib/c/1c/pthread_attr_init.c .bss=080927e0 -libc -patch=pthread_attr_init
 08064ac0 $OPENQNX/trunk/lib/c/1c/pthread_attr_setdetachstate.c -libc -patch=pthread_attr_setdetachstate
 08064b00 $OPENQNX/trunk/lib/c/1c/pthread_attr_setinheritsched.c -libc -patch=pthread_attr_setinheritsched
+08064b40 $OPENQNX/trunk/lib/c/1c/pthread_create.c -libc -patch=pthread_create
 08064ba0 $OPENQNX/trunk/lib/c/1c/pthread_getschedparam.c -libc
 08064be0 $OPENQNX/trunk/lib/c/1c/pthread_getspecific.c -libc -patch=pthread_getspecific
 08064c20 $OPENQNX/trunk/lib/c/1c/pthread_key_create.c -libc
