@@ -57,6 +57,7 @@ static struct {
 	unsigned ack_lag_ms;
 	int fps_code;
 	unsigned pad_bytes;
+	int vlog;
 	uint64_t vr_start_us;
 	uint64_t vr_last_ts;
 	uint64_t vr_ts0;
@@ -281,6 +282,9 @@ static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 		write(g.dump_fd, p, n);
 	if (ts)
 		video_rate(ts);
+	if (g.vlog)
+		logmsg("vau %u B ts %u ms delay %d ms", (unsigned)n, (unsigned)(ts / 1000),
+		       ts && g.vr_start_us ? (int)(((int64_t)(now_us(NULL) - ts) - g.vr_min_delay) / 1000) : -1);
 	if (g.crop_w && !feed_has_picture(p, n)) {
 		if (crop_cap < n + FEED_CROP_EXTRA) {
 			uint8_t *b = realloc(crop, n + FEED_CROP_EXTRA);
@@ -927,6 +931,8 @@ int main(int argc, char **argv)
 			g.ack_lag_ms = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-f") && i + 1 < argc)
 			g.fps_code = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-V"))
+			g.vlog = 1;
 		else if (!strcmp(argv[i], "-X") && i + 1 < argc)
 			g.pad_bytes = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-F"))
