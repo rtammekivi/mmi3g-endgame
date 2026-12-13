@@ -1,7 +1,9 @@
 /* asmtree-syms: _ZN5TListIP10CIOSObjectED1Ev=0x08054f70 _ZN5TListIP10CIOSObjectED0Ev=0x080551e8 _ZN5TListIP10CIOSObjectE3addEiS1_=0x080552e8 _ZN5TListIP10CIOSObjectE9removeObjES1_=0x08056198 _ZN5TListIP10CIOSObjectE6removeEiS1_=0x080561f6 _ZN5TListIP10CIOSObjectE7replaceES1_S1_=0x08056228 _ZN5TListIP10CIOSObjectE7replaceEiS1_S1_=0x08056276 _ZN5TListIP10CIOSObjectE7findKeyEi=0x080562b2 _ZN5TListIP10CIOSObjectE7findObjES1_=0x080562e8 _ZN5TListIP10CIOSObjectE8objOfKeyEi=0x08056322 _ZN5TListIP10CIOSObjectE5objAtEi=0x08054448 _ZN5TListIP10CIOSObjectE5keyAtEi=0x08056362 _ZN5TListIP10CIOSObjectE5countEv=0x08054438 _ZN5TListIP10CIOSObjectE5clearEv=0x08054bfc _ZN5TListIP10CIOSObjectE4findEiS1_=0x0805522c _ZN5TListIP10CIOSObjectE8removeAtEi=0x08056390 _ZN5TListIP10CIOSObjectE6setObjEiS1_=0x0805640c _ZN5TListIP10CIOSObjectE4initERKiS4_=0x08055f78 _ZN5TListIP10CIOSObjectE4growERKi=0x08055270 _ZN5TListIP10CIOSObjectE9freeIndexEv=0x08055214 _ZN5TListIP10CIOSObjectEC1ES1_RKiS4_=0x08055f98 _ZTV5TListIP10CIOSObjectE=0x0808ddb8 */
-/* asmtree-syms: _ZTV6CInLVM=0x0808d2b8 _ZN6CInLVMD1Ev=0x080550d0 _ZN6CInLVMD0Ev=0x08054fa0 _ZN6CValueC1Ejj=0x080487c0 _ZN6CValueC1ERKS_=0x08047778 _ZN6CValueD1Ev=0x08046a20 _ZN10CContainerD2Ev=0x0804621c _ZN12CThreadOwnerD2Ev=0x080441d8 _ZN7CThreadD1Ev=0x0804419c */
+/* asmtree-syms: _ZTV6CInLVM=0x0808d2b8 _ZN6CInLVMD1Ev=0x080550d0 _ZN6CInLVMD0Ev=0x08054fa0 _ZN6CValueC1Ejj=0x080487c0 _ZN6CValueC1EPKc=0x08048254 _ZN6CValueC1ERKS_=0x08047778 _ZN6CValueD1Ev=0x08046a20 _ZN10CContainerD2Ev=0x0804621c _ZN12CThreadOwnerD2Ev=0x080441d8 _ZN7CThreadD1Ev=0x0804419c */
 #include <errno.h>
 #include <semaphore.h>
+#include <sys/neutrino.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -29,6 +31,9 @@ public:
     int requestPackage() __asm__("FUN_08054e18");
     void publishQueues() __asm__("FUN_08054478");
     int checkVersion(const char *name, const char *version) __asm__("FUN_080545d0");
+    void addResources() __asm__("FUN_08055378");
+    void processInput() __asm__("FUN_080555c8");
+    int initializeLVM() __asm__("FUN_08055ac8");
     int queueCommand(const char *cmd) __asm__("FUN_08053f20");
 
     CThread mThread;
@@ -49,12 +54,15 @@ public:
     char m102c_pad[0x102c - 0x102c];
     char mVersion[0x400];
     char mVariant[0x400];
-    char m182c[0x18ac - 0x182c];
+    char m182c[0x80];
     int mIdle;
     int m18b0;
     sem_t mSem;
 };
 
+void *operator new(unsigned n) throw();
+extern const char *lvmPath __asm__("d_08099788");
+extern unsigned char lvmRetries __asm__("d_0809978c");
 extern CClassInfo inLVMClass __asm__("d_0809afa0");
 extern CClassInfo threadOwnerClass __asm__("d_0809abe8");
 CContainer *rootObject() __asm__("FUN_08048abc");

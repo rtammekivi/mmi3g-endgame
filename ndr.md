@@ -136,12 +136,18 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   differently; single-exit and early-return forms tried. `publishQueues` (0x8054478, both queues into values
   0x203b5/0x203b4 via `CValue::setElement`): 157 of 168, register allocation and the reused `this + 0xf68`.
   `checkVersion` (0x80545d0): 259 of 272; the original keeps `name` in r13 and spills `version`, the result and
-  the force flag to a 72-byte frame where ours needs 76. Not drafted: `notify` (0x8054034), 0x80547e8,
-  0x8055378, 0x80555c8, `initializeLVM` (0x8055ac8) and `threadRun` (0x8055d40). The constructor (0x8055fbc; buffers at +0xdc 0x80,
+  the force flag to a 72-byte frame where ours needs 76. `addLVMResources` (0x8055378): 199 of 296 with the
+  extended-userflags case first and the split index kept in its own local; register allocation (the `memset`
+  address and the count). `threadRun` (0x8055d40, opens the LVM device `d_08099788`, else waits 60 s with
+  `TimerTimeout_r` + `SyncSemWait_r`; then sends the next queued command and calls `processInput`): 247 of 280,
+  registers only. `initializeLVM` (0x8055ac8, mounts each entry of value 0x203bb, waits for `mf64` (+0xf64)
+  between them): 212 of 304; same frame and flow, the hoisted `this + offset` pointers sit in other spill slots.
+  Not drafted: `notify` (0x8054034), 0x80547e8 and `processInput` (0x80555c8, `select` on the fd, `fgets` into
+  +0x15c, `sscanf` of the message code and a code dispatch of about 500 instructions). The constructor (0x8055fbc; buffers at +0xdc 0x80,
   +0x15c 0x400, +0x55c 20 x 0x80, ints at +0xf5c/+0xf60/+0xf64=1, +0x182c 0x80): 11 of 186 with
   member initialisers and the memsets in field order; the 20-buffer loop after the `sem_init` test reuses the
   `memset` address and the 0x80 from before the test where the original reloads both. Loop forms and braces
-  tried.
+  tried. Draft: `src/ndr/park/CInLVM_ctor.cc`.
 - The HFS side starts with `CHfsDevice.cc` (unit 0x808451c): `CArray` (count, element size, capacity, data,
   `CMutex` +16), the resmgr OCB (`CHfsOcb`, `iofunc_ocb_t` plus read handle, reply id, blocked flag and a
   `CMutex` at +40), `CHfsDevice` (a `CValueQueue` at +0x80, index +0x220, name +0x224 and its length) and the
@@ -189,6 +195,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   unit's static initializer; `className()` is `const char *n = info.mName; if (n == 0) n = "unknown"; return n;`.
 
 ## Parked
+
+A draft named here as `src/ndr/park/<file>` is the function as it scored, to paste into its unit (the
+`asmtree-syms` line goes into the unit's own); entries without one keep only the note.
 
 - `CTrace::log` (0x804443c) and the four `debug*` varargs printers (0x80444d0-0x804462c): the `va_start` save-area
   pointer is in r2/r0 in the original, r7/r2 ours; `va_end`, a `TraceOut` local, `__builtin_va_start` and flags tried.
@@ -347,11 +356,18 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CValueQueue::calcQueueSize` (0x80873bc): 55 of 58; the original clamps the count branch-free (`movt`, `neg`,
   `and`) where every form of ours (`?:`, `if`, `&= -(...)`, `* (...)`) branches. Its destructors (0x8087aec,
   0x8087a64): 43 of 64, the original recomputes `this + 124` for the loop; `while`, `do` and inline forms tried.
-  `createReadHandle` (0x808742c): 108 of 116 on a first draft; the original keeps the handle in a stack slot.
-- `CResMgr::init` (0x8083690, creates the devices with `resmgr_attach`, their pulses, the timer pulse and a
-  1 s `timer_settime`) and the config parser it calls (0x8083dd8) are not drafted: they need the `CDevice`
-  constructor (0x80848e8) and the device table at 0x809a8f0.
-- `CResMgr` `timerTick` (0x808327c, the pulse handler that unblocks clients after 5 s): 140 of 164 on a draft;
+  `createReadHandle` (0x808742c): 108 of 116; the original keeps the handle in a stack slot.
+- `CResMgr::init` (0x8083690, draft `CResMgr_init.cc`): 458 of 470. The devices are `CHfsDevice`s (0x230 bytes,
+  ctor 0x80848e8, declared in `CResMgr.cc` as `CDevice`), built from the tables at 0x809a8f0 (sizes), 0x809a8fc
+  (names IOS/MSQ/NOTIFY) and 0x809a908 (`/dev/ndr/cmd`, `msq`, `notify`), with the mount 0x809a8bc; the event at
+  +0xbc is a `struct sigevent` whose code is the timer pulse. Left: the original keeps `this` in r11 (ours r9)
+  and gives the `dispatch_create` failure its own epilogue.
+- `hfs configure` (0x8083dd8, `parseConfig(dpp, file)`, draft `CResMgr_parseConfig.cc`): reads the HFS id file
+  (`<id> <path> [A|B|C[U]|F|L[U]|S[U]|x] [+][W]`), adds each id to the tree 0x80a3d10, then attaches
+  `/dev/ndr/name`, `/id`, `/debug/name` and `/debug/id` and registers "hfs-dump". The `W`/`+` flags are a
+  `NodeInfo` in memory (GCC 3.4 does not split structs), which gives the original's 0x408 frame. 889 of 915: the
+  original keeps `dpp` in the slot between `p` and that struct, ours after it, which shifts every frame access.
+- `CResMgr` `timerTick` (0x808327c, the pulse handler that unblocks clients after 5 s): 140 of 164;
   the original fetches the virtual `count()` into r0 at each test where ours keeps it in a callee-saved register,
   and keeps the device index in a stack slot. Reloading `mOcbs` at each use helped a little. `freeOcb`
   (0x8082940): 90 of 106, the original computes the OCB array address twice and is two halfwords longer; `int`
@@ -360,29 +376,30 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `handleReceivePulse` (0x80826b4, replies to blocked readers): 35 of 142 with `if (d == 0) return 0;` after the
   notify trigger (the `if (d != 0)` form scores 126 of 140); register allocation only: the original keeps the
   device in r11 and computes `mOcbs`' base for the lock apart from the loop's copy. A `while` loop, a hoisted
-  index and `goto` tried.
+  index and `goto` tried. Draft: `CResMgr_handleReceivePulse.cc`.
   `devctl` (0x8082d3c, dcmds 0xc0040502-0xc004050a on the IOS singleton 0x8049ea8 and a stack `CTransTel`,
   vtable 0x8090ee8, ctor 0x8064a00, dtor 0x8064a24): 59 of 438; the shapes are the `(buf != 0 && n > 0) != 0`
   test, each `CTransTel` call chain as one expression (`CIOS::instance()->iosRead(t.id(), t.type(), t.len(),
   t.payload(), &buf)`) and `ret_val` stored before `nbytes`. Left: the result variable gets frame slot 16 and
   case 0xc0040508's spilled `instance()` slot 20, swapped against the original; declaration order, a named
-  temporary and `volatile` tried.
+  temporary and `volatile` tried. Draft: `CResMgr_devctl.cc`.
 - `CIDNode::read` (0x80865c0, raw copy or a hex dump when the attribute's text flag is set): 174 of 194 with
   `v.size() - off / 3` (the call before the division); the original keeps the output pointer, the attribute and
   the value in frame slots (12-byte frame) where ours keeps them in registers. A `void *` attribute parameter
-  copied to a local tried. `CIDNode::write` (0x8086744, builds a `CValue(type, size, buf)` from the node type or
+  copied to a local tried (draft `CHfsNodes_idNodeRead.cc`). `CIDNode::write` (0x8086744, builds a `CValue(type, size, buf)` from the node type or
   the current value's type; ctor 0x8048760): 90 of 234 with `(mObject == 0 || off != 0) != 0` and the size switch
   written with one body per case (merged bodies become a bit test); left is block order: the original puts the
   first size case before the type stubs and the second after them. All 120 orders of the value-type cases score
-  the same; inline switches and `?:` tried.
+  the same; inline switches and `?:` tried. Draft: `CHfsNodes_idNodeWrite.cc` (needs
+  `int write(int off, const char *buf, int n, iofunc_attr_t *a)` in `CIDNode`, as declared).
 - HFS `read_ID` (0x8084dcc, the file read; `src/ndr/park/CHfsNodes_readFile.cc`) and `read_id` (0x808522c, the
   ID directory; `CHfsNodes_readId.cc`), pasted into `CHfsNodes.cc`: 168 of 298 and 310 of 342. The size is
   `msg->i.nbytes < (attr->nbytes - offset) ? msg->i.nbytes : (...)` (the macro, no temporary). Both, like
   `read_name` and `write`, differ in block order: the original keeps its error blocks (special type, attribute
   corrupt, no node) mid-function where ours moves them last; the node tests come out the same either way round.
-- HFS `read_name` (0x8085020): 235 of 264 on a draft; the special-type test (its trace passes `msg->i.xtype`)
+- HFS `read_name` (0x8085020, draft `CHfsNodes_readName.cc`): 235 of 264; the special-type test (its trace passes `msg->i.xtype`)
   branches to a block the original places mid-function where ours puts it last, and the directory offset compare
-  comes out the same for `==`/`>` nesting, a `long long` count and `<`. HFS `write` (0x80854d0): 203 of 268
+  comes out the same for `==`/`>` nesting, a `long long` count and `<`. HFS `write` (0x80854d0, draft `CHfsNodes_write.cc`): 203 of 268
   with `if (mNode != 0) { ... }` and the attribute reread through `ocb->attr` at each use; the `CIDNode::write`
   call passes the attribute as a fifth argument. Left: the original gives the "No Name tree node" path the shared
   `return 302` epilogue and jumps there from the ID-node trace placed last; ours does the reverse. Branch order of
@@ -396,7 +413,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CDirNode::insert` (0x8086170, adds a path below a directory, creating subdirectories): 79 of 164; the original
   moves the new node into the register of the dead `id` argument (r10) where ours uses r11, and its pool is one
   halfword further on.
-- HFS `open_id` (0x8084bc4, opens a node by hex id or the id directory root): 189 of 228 on a first draft;
+- HFS `open_id` (0x8084bc4, opens a node by hex id or the id directory root): 189 of 228;
   the block order differs (the no-attribute error is laid out first in the original). Computing the path after
   the first trace helped.
 - `CAttribPool::dump` (0x8085e88): 113 of 130, same shape; the original calls the first trace through r0 and
