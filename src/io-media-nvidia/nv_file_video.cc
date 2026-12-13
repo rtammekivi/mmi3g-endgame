@@ -303,6 +303,7 @@ struct CFileVideo {
     int cfg_queue;
     int cfg_buf;
     int cfg_nots;
+    int cfg_latemax;
     unsigned buf_waits;
     unsigned throttled;
     unsigned av_bad;
@@ -429,7 +430,8 @@ long long CFileVideo::Stamp(int *drop)
             *drop = 1;
             skipped++;
             WantIdr();
-        } else if (!anchored || gap || skipping || pts > now + 90000 || (running && !play_anchored && ahead > 1800)) {
+        } else if (!anchored || gap || skipping || pts > now + 90000 || (running && !play_anchored && ahead > 1800) ||
+                   (running && cfg_latemax && ahead < -cfg_latemax * 90LL)) {
             if (reanchors++ < 20 || skipping)
                 Log("vid anchor au %u at %d (was %d) now %d gap %d skipped %u\n", aus, (int)(now + lat),
                     anchored ? (int)pts : -1, (int)now, gap, skipped);
@@ -840,6 +842,8 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     cfg_gap = n >= 0 ? n : 200;
     n = read_tune("/fs/tmpfs/aa_vskipmax", 100, 30000);
     cfg_skipmax = n >= 0 ? n : 2000;
+    n = read_tune("/fs/tmpfs/aa_vlatemax", 0, 10000);
+    cfg_latemax = n >= 0 ? n : 1000;
     n = read_tune("/fs/tmpfs/aa_vnots", 0, 1);
     cfg_nots = n > 0;
     n = read_tune("/fs/tmpfs/aa_vbuf", 0, 1000000);

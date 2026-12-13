@@ -316,6 +316,7 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vlat` | −1000 | target lead in ms (−5000…2000); pictures timed in the past are presented as decoded, which is smooth, while a positive lead makes the DSP hold them and the arrival jitter shows as stutter (card 1121) |
 | `aa_vclock` 3 | | AVSync Current Time as dspwatch shows it, published by aad in `/dev/shmem/aa_avclock` |
 | `aa_vbuf` | 0 | if set, stop pushing while the H264BP task's bitstream backlog (`inBufRemaining`, published by aad) is above this many bytes; io-media then stops reading the feed, and aad with `-J 150 -F` holds its reader and cycles video focus for a fresh IDR |
+| `aa_vlatemax` | 1000 | re-anchor when a picture falls more than this many ms behind its target lead (the video-mastered AVSync clock stands still while no picture is shown and can jump afterwards; 0 off) |
 | `aa_vnots` | 0 | 1: send live pictures without a time (`valid=0`), so the DSP presents them as decoded |
 | `aa_vqueue` | 0 | if set, keep at most this many ms of pictures queued in the DSP beyond the last shown one (aad's `last video PTS`); the demux waits, which backs up into aad's feed |
 
