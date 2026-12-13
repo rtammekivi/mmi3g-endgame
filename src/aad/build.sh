@@ -50,7 +50,7 @@ done
 
 python3 -I "$root/tools/hu_cert.py" "$root/.cache/aasdk/src/Messenger/Cryptor.cpp" hu_cert.c
 compile hu_cert.c hu_cert
-for c in aa pb gps iom usb main iomplay; do
+for c in aa pb gps iom usb main iomplay vidctl aafeed; do
     compile "$src/$c.c" $c -Wall
 done
 
@@ -62,3 +62,5 @@ link() {
 }
 link aad main.o usb.o aa.o pb.o gps.o iom.o hu_cert.o libmbedtls.a
 link iomplay iomplay.o iom.o
+link vidctl vidctl.o
+link aafeed aafeed.o

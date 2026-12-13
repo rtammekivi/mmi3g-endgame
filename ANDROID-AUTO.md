@@ -124,6 +124,11 @@ Card 1113, phone (Pixel 9a) on the car's USB, commands from the laptop through t
   until one appears.
 - Nothing appears on screen, even with the Android Auto screen (context 6) showing during a `.ts` clip: `trackplayer`
   with a mixer output does not reach the video path.
+- Second round: layermanager 1.1.1 has displayable 25 at 800x480; videoctrl VP0 status `0x08000200`, VP1 `0x0f0003f0`
+  (with the Android Auto screen up). The MPEG-2 720x480 control clip (`m2v480.mpg`, within the size limit) plays at real
+  time with normal events but shows nothing either, so the routing to the screen is missing, not only the H.264 size:
+  `GETVIDEOSTATUS` returned `0x90029002` for width, height and aspect, and `GETVIDEOINFO` `02900290`×3, 2, 800, 480, 0,
+  0, 7. Not tried yet: `vidctl vc source 1 1`/`enable 1 1`/`update`, `iomplay -w`, the H.264 720 clips, `aafeed`.
 - `mmi push` to `/tmp` fails: `/tmp` is a link to `/dev/shmem`, which has no rename. `/fs/tmpfs` works (23 MB, shared
   with MME's databases).
 - adblink: one `bulk in failed: 19` mid-session, after which the new session stalled at CNXN until the phone was replugged.
@@ -178,8 +183,24 @@ Paths are relative to the 3G High K0257 images under `firmware/3gh-k0257/`.
   `a2dp_player`, `mixer`, `mediafs_2wire`, `trackcopier`. `nv_trackplayer`, `nv_discplayer` and `nv_mixer` are modules
   (`/dev/io-media/modules`), not graph types.
 - Input schemes in `io-media-nvidia`: `file:`, `cdda:`, `dxt:`, `mixer:`, `wms:`. No HTTP client.
-- Known extensions include `.264`, `.m2t`, `.trp`, `.mp4`, `.m4v`, `.3gp`, `.avi`, `.mpg`, `.vob`, `.wmv`: a raw H.264 elementary
-  stream and MPEG-TS (`CNvTransportParser`) are both candidates for a live, non-seekable feed.
+- The `trackplayer` graph (module `nv_trackplayer`, funcs at `0x829bae4`) picks the demuxer by extension (table at
+  `0x82c5000`): `.264` type 38 → `demux_raw` → `nv_vqueue` with fourcc `H264`; `.mp4`/`.m4v` type 27 and `.3gp`, `.mov` →
+  `demux_mp4` (avcC); `.ts`/`.trp`/`.m2t` type 15 → `CNvTransportParser`, whose video is hard-wired to `MPEG`
+  (`nv_ts_set_fourcc` `0x80e9760`) and audio to `0xbd`/`0xc0`: H.264 in MPEG-TS goes to the MPEG-2 decoder. `.mpg`/`.vob`
+  → `demux_mpgps`; `.m2v`/`.mpv` type 12 → raw MPEG-2.
+- Every DSP video decoder opens through `nv_codec_open` (`0x80d3ba0`), which refuses width > 720 or height > 576
+  (`*** Unsupported video resolution`, `0x8000000a`); the width/height literals are at `0x80d3c4a`/`0x80d3c4c`
+  (file offsets `0x93c4a`/`0x93c4c`). 800×480 never reaches the DSP. `h264dec_configure` (`0x80d55a0`) accepts
+  Baseline (`profile_idc` 66 or `constraint_set0`) up to `level_idc` 39 (level 1b only with `constraint_set3`),
+  rejects Main and up.
+- Video has no output name: `trackplayer` and `dvdtrackplayer` decode on the DSP and its render manager
+  (`nv_global_init` `0x8057bc4`: 800×480, 16:9, 60 Hz) drives the DM642 video port, which is VCAP input 1. Audio needs
+  an output (`mixer:DSPOUT_PCI1_RIPPER` is silent); `nv_video_in`/`nv_video_out` are named graph devctls
+  (`SETRESOURCE`), not outputs.
+- `trackplayer` video devctls (ops at `0x829bac8`): `GETVIDEOSTATUS` `0x400c0fa1` (w, h, aspect; posts an error event
+  when no video track runs), `SETVIDEOPROPERTIES` `0x80340fa2` (flags bit 0 auto, src x/y/w/h, dst x/y/w/h:
+  the render manager zoom rect), `GETVIDEOINFO` `0x40440fa3`. Graph devctl table with names at `0x82a06ac`.
+- Input file: `CNvFileHandleQnx` takes the size from `stat()` once at open, so a growing file ends at its size at open.
 - Control API is `iom_*` (statically linked into `sbin/mme-becker`): `iom_create_graph`, `iom_attach_input`,
   `iom_attach_output_to_graph`, `iom_play`, `iom_get_video_info`, `iom_read_events`, ... over
   `/dev/io-media/graphs/<name>` and `/dev/io-media/controls/<name>`. Outputs: `EncodedVideoOut`, `EncodedAudioOut`, `RawAudioOut`.
@@ -204,9 +225,13 @@ Paths are relative to the 3G High K0257 images under `firmware/3gh-k0257/`.
   Example from the track copier: `iom_create_graph("trackcopier", "mme_mediacopier", 0)` → `iom_set_output_file` →
   `iom_attach_input(fd, url, 1)` → `iom_set_time_notification(fd, 1000)` → `iom_play(fd)`.
   The audio output name comes from MME's DB: `outputdevices` `defaultoutput` = `mixer:DSPOUT_TDM1_51_SAD`.
-- Video display is set up by `MMI3GApplication`'s `CPMMEPlayerPresCtrl`: `lmgrComponentConnect`, `lmgrRegisterDisplayable`,
-  `lmgrUpdateVfb`, `requestSetVideoFormat` (source/dest rects). With our own graph that may not happen, so we may need to
-  call the layermanager devctls ourselves, or start playback through MME so the stock path runs.
+- Stock DVD video: MME plays `dvdtrackplayer`/`dvdnavigator` with only the zone's audio outputs attached.
+  `MMI3GApplication` `CPMMEPlayerPresCtrl` start (`0x8781b78`) registers displayable 25 once: `lmgrComponentConnect`,
+  `lmgrRegisterDisplayable(25, 800, 480, LMGR_FLAG_VIDEO)`, `lmgrUpdateVfb(25)`. The HMI's context switch (context 6
+  shows displayable 25) runs `CDisplayManagementDevCtrl::internalSwitchContext` (`0x85ea7d8`): part 2 "VideoRoutingSync"
+  maps displayable 25 to video source DVD (4) → sink display (1) and drives `/dev/videoctrl`, part 3 calls
+  `lmgrShowDisplayables`; layermanager binds the VCAP to a layer (`gf_vcap_attach`/`bind_to_layer`/`enable`) for video
+  displayables. There is no `requestSetVideoFormat`; `CVideoManager` has `requestSetVideoViewport`/`Standard`.
 - Stock 3G High plays only DVD video: video extensions are commented out in `etc/mme.conf`; 3G+ K0942 enables mp4/avi/mpg/mov/wmv.
 
 ### Display
@@ -224,7 +249,8 @@ Paths are relative to the 3G High K0257 images under `firmware/3gh-k0257/`.
   | 2 | `0x800c0502` | ResizeDisplayable | id, w, h |
   | 3 | `0xc0100503` | GetVfb | → surface data |
   | 4 | `0x80040504` | UpdateVfb | id |
-  | 6 | `0xc00c0506` | probably ShowDisplayables (ctx ids) | |
+  | 5 | `0x800c0505` | ShowDisplayables | display, count, cids |
+  | 6 | `0xc00c0506` | GetVersion | 3 |
   | 7/8 | `0x80040507`/`08` | Lock/UnlockDisplay | display |
   | 9 | `0x800c0509` | SetOpacity | 3 |
   | 10 | `0x8018050a` | SetDestinationViewport | 6 |
@@ -235,9 +261,13 @@ Paths are relative to the 3G High K0257 images under `firmware/3gh-k0257/`.
   | 16 | `0x80100510` | SetChroma | 4 |
   | 17 | `0xc00c0511` | SetRefreshRate | |
 
-  RegisterDisplayable is not in the traced branch (likely cmd 0).
-- Clients: `MMI3GApplication` (needs `/dev/layermanager` and `/dev/videoctrl`) and the Java HMI. `dev-videoctrl` switches VCAP
-  sources (`gf_vcap_*`). `libgf.so.1` is on the unit, so our process could also attach a layer directly.
+  RegisterDisplayable is cmd 0, `0xc0140500` (cid, w, h, flags, success); flag 1 makes a video displayable.
+- Clients: `MMI3GApplication` (needs `/dev/layermanager` and `/dev/videoctrl`) and the Java HMI.
+- `dev-videoctrl` (`/dev/videoctrl`, class `0x05`, handler `0x8042420`; `CVideoControlInterface` in `MMI3GApplication`):
+  `0x80080500` set standard, `0x80080501` VP_SET_SOURCE (vp, input), `0x80080502`–`05` brightness/contrast/
+  saturation/tint, `0xc0080506` VP_GET_STATUS (vp, status), `0x80040507` UPDATE (0) applies queued changes,
+  `0x80140509` input viewport, `0x800c050a` input dimension (720×576/480), `0x8008050b` VP_ENABLE (vp, on),
+  `0x8008050c` deinterlace mode. VCAP is VP 1; its input 1 is the DM642, input 0 the ADV7180.
 
 ## Audio
 

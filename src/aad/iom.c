@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/iomsg.h>
 #include <sys/neutrino.h>
 #include <unistd.h>
 
@@ -90,4 +91,26 @@ int iom_get_status(int fd, void *buf)
 int iom_get_time(int fd, void *buf)
 {
 	return dc(fd, IOM_DCMD_GET_TIME, buf, IOM_TIME_SIZE, NULL);
+}
+
+int iom_get(int fd, int dcmd, void *buf, int n)
+{
+	return dc(fd, dcmd, buf, n, NULL);
+}
+
+int iom_set(int fd, int dcmd, const void *buf, int n)
+{
+	return dc(fd, dcmd, (void *)buf, n, NULL);
+}
+
+int iom_read_events_nb(int fd, void *buf, int n)
+{
+	struct _io_read msg;
+
+	memset(&msg, 0, sizeof(msg));
+	msg.type = _IO_READ;
+	msg.combine_len = sizeof(msg);
+	msg.nbytes = n;
+	msg.xtype = _IO_XFLAG_NONBLOCK;
+	return MsgSend(fd, &msg, sizeof(msg), buf, n);
 }
