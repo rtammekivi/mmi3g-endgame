@@ -56,7 +56,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   returns `int` (with `void` the callers' call address lands in another register).
 - `CProcessGPS` (`CProcessGPS.cc`) and `CProcessGPSbyNavLibs` (`CProcessGPSbyNavLibs.cc`, a `CSeAct` with the same
   buffers as `CInGps`) decode the telegrams into `CGpsData`; `CGpsState` (`CGpsState.h`, ctor 0x807d570) holds the
-  NMEA/UBX parser state. `CProcessGPS::reconstruct` (0x805a16c, 2.6 KB) is not written. `CInCh5` and `CDummyCh5`
+  NMEA/UBX parser state. `CInCh5` and `CDummyCh5`
   are the gyro inputs, `CProcessCh5_hfs` and `CProcessCh5` their processors: `reconstruct` walks the Ch5 buffer
   (tag, subtag, little-endian length, data) and `interpretBuffer` hands each tag to a `process*` setter
   `(tag, msg, len, subtag)` that fills a time-stamped record, logs it through `CGpsLog::write(3, ...)` and notifies
@@ -89,7 +89,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   limit (+4), dispatch handle (+8), timer (+156), devices in a `TList<CIOSObject *>` (+160, invalid object
   0x80a3a08), a pulse event (+0xbc) and a connection id (+0xc8). The run flag 0x809a8ec is `volatile`. A device
   attribute is an `iofunc_attr_t` (88 bytes) with three notify entries, its client count (+124) and its value
-  queue (+128); the OCB adds a queue read handle (+24). The OCB adds a reply id (+28) and a blocked flag (+32). The open,
+  queue (+128); the OCB adds a queue read handle (+24). The OCB adds a reply id (+28), a blocked counter (+32) and a
+  `CMutex` (+40); a device keeps its pulse code (+112), its OCBs in a `CArray` (+120) and its `CValueQueue` (+128). The open,
   close, notify, stat, unblock, pulse and `ENOSYS` callbacks and `findDevice` are C; read, write, devctl, OCB
   allocation, `init` and the device classes are not written.
 - `CInLVM` (`CInLVM.cc`, `CContainer` plus `CThreadOwner` at +140) talks to the LVM process: its `CThread`, a
@@ -105,7 +106,13 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   whose `inode` is the node id and marks the entry used, the node info at +112, the node at +124). `CIDNode`
   (40 bytes) links through +20 into the `CIDNodeList` singleton (0x80a3f98) and holds its object (+24) and the
   root container (+28). `CDirNode` (28 bytes) is a directory: entry count (+20, its `nbytes`) and a `CDirEntry`
-  list (+24; previous, next, node).
+  list (+24). A `CDirEntry` owns a child node (+4), the next entry (+8) and a `dirent` buffer (+12).
+  `CHfsObject` (singleton 0x80a3fc0, a `CIOSObject` with id 16) is the HFS side's listener.
+- `CValueQueue` (`CValueQueue.cc`, a `CIOSObject`, 0x1a0 bytes) is the per-device value ring: the values in a
+  `TList<CIOSObject *>` (+108, `CInLVM.cc`'s copy), the handle count and size (+136), ten read handles and the write
+  index (+144), ten read positions (+188), a `CMutex` (+228) and two 84-byte blocks. Its `new CValue` tests the
+  result before the constructor: the source declares `void *operator new(unsigned) throw();` (the firmware's
+  `operator new` was `throw()`), which also explains the parked `CIDNodeList::add`.
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
@@ -131,6 +138,16 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   id, `f5a`, `fca`, `faa`, `f8a`, `f134`: the original walks `f8a` and `fca` with pointers and indexes `faa`, ours
   walks `faa`. All 720 store orders, a `short[3][16]` for the three arrays, other index types and loop forms
   tried.
+- `CProcessGPS::reconstruct` (0x805a16c, `NormGpsData` to the 0x200ae-0x200e7 values; draft
+  `src/ndr/park/CProcessGPS_reconstruct.cc`, not built): 1060 of 1316. Block layout, strings, the 0x164 frame and its
+  slots match: start time (0xdc), the cse'd `this + 0x8bc` base and date field pointers (0xe0-0xf8, reused by the
+  once-a-second print), seven zero-initialised lat/lon/alt locals (0xfc-0x114), the `/ 1000000` products
+  (0x118-0x154) and the QoS field pointers (0x158-0x160). The fix counter's two stores share one block through
+  `int *cnt` and a `goto` join. Left: regrename and sched2 choices from the head on (the original keeps the
+  `setBytes` address and the counter's `2` both in r11, ours r7/r11), and the QoS struct, which the original puts at
+  frame +12 where ours reuses +0 (the freed date and satellite slots combine). A function-scope date struct or a
+  union with the satellite buffer gives +12, but then cse shares `&q` across the QoS block and two more pseudos spill
+  (frame 0x16c). The counter as `&&` tests (folds to `movt`/`and`), other field types and cse flags were tried.
 - `CProcessGPSbyNavLibs::notify` (0x80582e0, NMEA/UBX telegram decode): 46 of 320 with the cases in the order 1, 0,
   2, default and `int` parsers; the original keeps the `b + 4` and debug-print addresses in `r1`/`r0` where ours
   takes `r11`/`r2` (regrename), so its `bf.s` delay slot steals `mov r9,r1` from the default case, and the UBX call
@@ -155,7 +172,6 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   register (`mov r5,r10`) and reads the subtag through `@r1+`; tag types, `if`/`else` orders and loop forms tried.
   `processGyro` (0x805b52c): 184 of 228; the original stores `+4` and `+5` through their own `this + 0xf8`/`0xf9`
   pointers (ours `r0`-relative), all 24 orders of the three header stores and typed zero locals tried.
-  `process3DAcceleration` (0x805b990, `double` math) is not written.
 - `CProcessCh5::processSTR_ANGLE` (0x805c988): 143 of 150, the original keeps a second copy of `msg` in `r11` for the
   `debugInfo` arm (and saves `r12`); pointer locals and a struct view all copy-propagate away.
 - `CProcessCh5::processRIZ` (0x805cabc, the four wheel counters with jitter checks): 352 of 382; the branch shapes
@@ -167,8 +183,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   short *` copy of `msg`); the `debugStd` arm loads `r5` and the format before the string, ours after. `processTIMEDATE`
   (0x805e748) and `processExternalGYRO` (0x805d084) keep the same extra `msg` copies (`r10`, frame slots) as
   `processSTR_ANGLE` and `processBrakeLightESP`. The `CProcessCh5` constructor (0x805c56c) is identical but for its
-  register choices (62 of 146, as in `CProcessCh5_hfs`). `processGYRO` (0x805cdbc), `processREV` (0x805d7e0),
-  `processTEMPERATURE` (0x805e374) and `process3DAcceleration` (0x805dde0) are not written.
+  register choices (62 of 146, as in `CProcessCh5_hfs`). `processGYRO` (0x805cdbc), `processREV` (0x805d7e0)
+  and `processTEMPERATURE` (0x805e374) are not written.
 - There is no `COutNavCore` class: `OutNavCore` is the name the startup function (0x804ba28) gives a `CIOSSocket`
   object, whose handler prints the `COutNavCore` messages. ndr has no fusion, odometry or map-matching classes
   (navcore does that); its computation side is the `CProcessCh5*`/`CProcessGPS*` processors.
@@ -217,6 +233,28 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CDirNode::at` (0x80863a0): 15 of 52 with a forward `for (j = 0; j < i; j++)`; the original's `doloop` count
   starts with `add #0` (a start value held apart from the `cmp/ge` zero) and its guards return a zero set at
   entry. A hoisted `j`, a result variable and the countdown form tried.
+- `CValueQueue::calcQueueSize` (0x80873bc): 55 of 58; the original clamps the count branch-free (`movt`, `neg`,
+  `and`) where every form of ours (`?:`, `if`, `&= -(...)`, `* (...)`) branches. Its destructors (0x8087aec,
+  0x8087a64): 43 of 64, the original recomputes `this + 124` for the loop; `while`, `do` and inline forms tried.
+  `createReadHandle` (0x808742c): 108 of 116 on a first draft; the original keeps the handle in a stack slot.
+- `CResMgr` `timerTick` (0x808327c, the pulse handler that unblocks clients after 5 s): 140 of 164 on a draft;
+  the original fetches the virtual `count()` into r0 at each test where ours keeps it in a callee-saved register,
+  and keeps the device index in a stack slot. Reloading `mOcbs` at each use helped a little. `freeOcb`
+  (0x8082940): 90 of 106, the original computes the OCB array address twice and is two halfwords longer; `int`
+  index and count tried. `io_read` (0x8082a98): 118 of 152 with the blocking code written twice as in the
+  original (`EAGAIN` or a `_RESMGR_NOREPLY` block); ours needs an 8-byte frame where the original uses 4.
+- `CHfsObject::notify` (0x8087008): 14 of 84; the closing `hfsTrace` tail call jumps through r6 where ours uses
+  r5 (as if the callee took a second argument), and the first branch is `bt` where the original has `bt.s`. A
+  varargs `hfsTrace` tried.
+- `CDirNode::segment` (0x8086064, copies one `[A-Za-z0-9_$]` path segment): 59 of 62 with separate null tests and
+  the letter tests as one `(... || ...) != 0`; register allocation only (the original keeps the pointer in r9 and
+  saves it, ours uses r3).
+- `CDirNode::insert` (0x8086170, adds a path below a directory, creating subdirectories): 79 of 164; the original
+  moves the new node into the register of the dead `id` argument (r10) where ours uses r11, and its pool is one
+  halfword further on.
+- HFS `open_id` (0x8084bc4, opens a node by hex id or the id directory root): 189 of 228 on a first draft;
+  the block order differs (the no-attribute error is laid out first in the original). Computing the path after
+  the first trace helped.
 - `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.

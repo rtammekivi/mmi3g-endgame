@@ -1,0 +1,79 @@
+--- a/_resmgr_notify_handler.c
++++ b/_resmgr_notify_handler.c
+@@ -27,28 +27,6 @@
+ #include <sys/poll.h>
+ #include "resmgr.h"
+ 
+-static void ENDIAN_SWAPNOTIFY(struct _io_notify *notify)
+-{
+-	ENDIAN_SWAP32(&notify->mgr[0]);
+-	ENDIAN_SWAP32(&notify->mgr[1]);
+-	ENDIAN_SWAP32(&notify->flags_extra_mask);
+-	ENDIAN_SWAP32(&notify->flags_exten);
+-	ENDIAN_SWAP32(&notify->nfds);
+-	ENDIAN_SWAP32(&notify->fd_first);
+-	ENDIAN_SWAP32(&notify->nfds_ready);
+-	ENDIAN_SWAP64(&notify->timo);
+-}
+-static void ENDIAN_SWAPFDS(struct pollfd *fds, int n)
+-{
+-	while (n > 0) {
+-		ENDIAN_SWAP32(&fds->fd);
+-		ENDIAN_SWAP16(&fds->events);
+-		ENDIAN_SWAP16(&fds->revents);
+-		--n;
+-		++fds;
+-	}
+-}
+-
+ int
+ _resmgr_notify_handler(resmgr_context_t *ctp, resmgr_iomsgs_t *msg_in)
+ {
+@@ -65,7 +43,6 @@
+ 	offset_last = 0;
+ 
+ 	msg = &msg_in->notify;
+-	if (ctp->info.flags & _NTO_MI_ENDIAN_DIFF) ENDIAN_SWAPNOTIFY(&msg->i);
+ 
+ 	combine_len = msg->i.combine_len;
+ 	action      = msg->i.action;
+@@ -80,7 +57,6 @@
+ 	cando_upto = cando_each;
+ 	offset_cur = offset_fd;
+ 	fds = (struct pollfd *)(&msg->i + 1);
+-	if (ctp->info.flags & _NTO_MI_ENDIAN_DIFF) ENDIAN_SWAPFDS(fds, cando_each);
+ 
+ 	found = 0;
+ 	first = 1;
+@@ -90,7 +66,6 @@
+ 	do {
+ 		if (offset_fd >= cando_upto) {
+ 			if (found) {
+-				if (ctp->info.flags & _NTO_MI_ENDIAN_DIFF) ENDIAN_SWAPFDS(fds, cando_each);
+ 				(void)MsgWrite(ctp->rcvid, fds, cando_each * sizeof(struct pollfd),
+ 				    sizeof(msg->o) + offset_last * sizeof(struct pollfd));
+ 			}
+@@ -99,7 +74,6 @@
+ 			    sizeof(msg->i) + offset_fd * sizeof(struct pollfd))) < 0) {
+ 				return -ret;
+ 			}
+-			if (ctp->info.flags & _NTO_MI_ENDIAN_DIFF) ENDIAN_SWAPFDS(fds, cando_each);
+ 
+ 			offset_last = offset_fd;
+ 			found = 0;
+@@ -172,7 +146,6 @@
+ 
+ 	msg->o.nfds -= trailers;
+ 
+-	if (ctp->info.flags & _NTO_MI_ENDIAN_DIFF) ENDIAN_SWAPFDS(fds, cando_each);
+ 	if (offset_fd >= cando_each) {
+ 		(void)MsgWrite(ctp->rcvid, fds, offset_cur * sizeof(struct pollfd),
+ 		    sizeof(msg->o) + offset_last * sizeof(struct pollfd));
+@@ -183,7 +156,6 @@
+ 	}
+ 
+ 	ctp->status = 0;
+-	if (ctp->info.flags & _NTO_MI_ENDIAN_DIFF) ENDIAN_SWAPNOTIFY(&msg->i);
+ 	return _RESMGR_PTR(ctp, &msg->o, ret);
+ }
+ 

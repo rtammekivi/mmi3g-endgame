@@ -22,7 +22,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 | libgcc `divdi.c` (`__divdi3_i4`, `__udivdi3_i4`) | `0x08062d80`-`0x08062e20` | QNX's 3.3 branch `config/sh/divdi.c` with `$GCC_3_4_4_SJLJ` `-O2 -fno-delayed-branch` (`-divdi`) |
 | GCC 3.4.4 `unwind-sjlj.c` (non-PIC) | `0x08062e20`-`0x08063960` | `$GCC_3_4_4_SJLJ` with srv-drvflsh's runtime flags (`-gccrt`) |
 | GCC 3.4.4 `libgcc2.c` (`__udivmoddi4`, `__clz_tab`) | `0x08063960`-`0x08063fe0` | ndr's libgcc2 recipe (`libgcc2:<L_name>`) |
-| QNX libc.a members | `0x08062d80`-`0x0807f4a0` | `$OPENQNX` `lib/c` with `$GCC_2_95_3` `-O2 -fno-delayed-branch -msmallpools`, `lib/c/public` after the 6.3.2 headers (`-libc` in the cobjects list; `-patch=<name>` applies `patches/openqnx/<name>.patch` to a copy; SH `.s` sources are assembled as is), kernel-call stubs from `mkkercalls` (`kercall:<name>`), the rest asm |
+| QNX libc.a members | `0x08062d80`-`0x0807f4a0` | `$OPENQNX` `lib/c` with `$GCC_2_95_3` `-O2 -fno-delayed-branch -msmallpools`, `lib/c/public` after the 6.3.2 headers (`-libc` in the cobjects list; `-patch=<name>` applies `patches/openqnx/<name>.patch` to a copy; SH `.s` sources are assembled as is, `.S` ones preprocessed first), kernel-call stubs from `mkkercalls` (`kercall:<name>`), the rest asm |
 
 - Sections (`layout/vdev-flexgps.link`): `.init .text .fini .rodata`, then the data segment
   `.gcc_except_table .ctors .dtors .jcr .data.rel.ro .data .got .bss`. The GOT (`0x0808e438`, 0x64 bytes) is the static link's
@@ -31,6 +31,9 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - ld 2.17 `-static -e 0x080400c0` of `units/align.o` and the units/objects in text order, then
   `tools/qnx_info.py --paddr 0x0ce23000 --size 0x54000 --fill-bss --load-paddr --usage`.
 - libc functions the C code calls by name are `export` lines in the link description (address only).
+- libc's `memcpy` is not `string/sh/memcpy.s` but a variant of Linux's `memcpy-sh4.S` (backward copy, `movca.l`
+  line loops, forward-copy tails for odd destinations ahead of the entry) with an SH4A `movua.l` path that bit 0 of
+  `__cpu_flags` selects: `src/vdev-flexgps/libc/memcpy.s`.
 - Functions still in asm that a libc member calls by name, and its COMMON variables, are `export` lines too.
 - The Ghidra bodies (`layout/vdev-flexgps.bodies`) miss small functions after a literal pool and start some
   functions at the second instruction (a `mov.l` of the first callee's address comes first); fix an `F` line when a
@@ -96,15 +99,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
     (`0x080773e0`-`0x08078ae0`), `_Dscale` and `_Dtentox` (`0x0807ea00`, `0x0807ec80`) and the `xstod.c` group
     (`0x0807b7c0`-`0x0807ba40`, `0x0807bba0`): an older Dinkumware than openQNX's. `_Stod`, `ranmatch`, `dmul` and
     `_Mbtowc` are identical to 6.4 but share their units with changed functions.
-  - resmgr: `_resmgr_handler` (`0x080699e0`), `0x0806a1e0`/`0x0806a2a0` and `_resmgr_connect_handler` (`0x08075b00`);
-    `iofunc_mmap` (`0x08074a00`): not tried.
-  - `_init_libc` (`0x0806e000`): fails on the `__`-prefixed TLS fields; not tried further.
-  - `ioctl` (`0x0806e240`-`0x0806f140` with its helpers; `-O1` in libc's `common.mk`): needs `sys/dcmd_ip.h`, which
-    neither openQNX nor the 6.3.2 headers have.
-  - `memcpy` (`0x0806d160`-`0x0806d5a0`): another algorithm than `string/sh/memcpy.s` (backward copy at
-    `0x0806d210`, a CPU flag at `0x08092db0` picks the path).
-  - `__signalstub` (`0x08070480`, `1/sh/sigstub.S`): needs `asmoff.def`, which openQNX's libc build generates from
-    `asmoff.c`.
 - `_iofunc_lock.c` (`0x0807be00`): every function but `_iofunc_lock_scoid` matches. There the original keeps `pl`
   and `cl` (both address-taken) in their stack slots across the scan loop; ours keeps `cl` in a register until the
   break. Same control flow; not tried further.

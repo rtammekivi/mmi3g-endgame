@@ -15,6 +15,7 @@ public:
     CValue(const char *s) __asm__("FUN_08048254");
     CValue(int v) __asm__("FUN_080484b4");
     CValue(bool v) __asm__("FUN_080486b4");
+    CValue(int n, const void *buf, int type) __asm__("FUN_08048894");
     virtual ~CValue();
     virtual int get(unsigned n, void *buf) __asm__("FUN_08046dcc");
     virtual int get2(unsigned n, void *buf) __asm__("FUN_08046de0");
@@ -65,6 +66,9 @@ public:
     CValue &assign(unsigned short v) __asm__("FUN_08046f6c");
     CValue &assign(unsigned char v) __asm__("FUN_08046ec4");
     CValue &assign(long v) __asm__("FUN_08046efc");
+    CValue &assignChar(signed char v) __asm__("FUN_08046e8c");
+    CValue &assignInt(int v) __asm__("FUN_08046fa4");
+    CValue &assignUInt(unsigned v) __asm__("FUN_08046fdc");
     void setUShort(unsigned short v) __asm__("FUN_08046f6c");
     unsigned char ucharValue() const __asm__("FUN_08047062");
     int intValue() const __asm__("FUN_080470ba");
