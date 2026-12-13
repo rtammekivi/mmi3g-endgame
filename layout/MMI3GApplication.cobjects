@@ -2228,3 +2228,6 @@ split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
 split src/MMI3GApplication/nav/CRGFlags.cc
 split src/MMI3GApplication/bt/CTelMEListReset.cc
 split src/MMI3GApplication/bt/CTelMicMuteState.cc
+split src/MMI3GApplication/media/CMediaPmfDelegate.cc
+split src/MMI3GApplication/media/CExtMedMultiCtor.cc
+split src/MMI3GApplication/media/CExtMedMultiDtorNosib.cc

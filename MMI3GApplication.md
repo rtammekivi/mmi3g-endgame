@@ -390,15 +390,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `m_mode`, `initSubControllers` calls `C_095fb50c_0::vf2_095fb50c_0` qualified. A virtual call with a constant
   reference argument (`s40(0)`, `requestSetVideoFormat(5)`) stores the temporary after loading the vptr; a named local
   stores first. A callee reached through `@r0` returns `int` (`s121`, `CPMMESessionStore::save`).
-  Parked: `setDeviceIsReadyForPlayback` (0x877e178: `mov #0,r1` for the `postRequest` zero argument and the local in
-  one register, ours uses r2 for one of them), `sync` (0x877de04: the `m_8dc` load is scheduled ahead of the `r14`
-  push in the firmware), `processEmptyGeneralData` (0x877c174: the `m_5bc` store comes before the `m_63c` address
-  add), `resetMaxDriveTemperature` (0x877bf84: device base in r6, zero in r2; ours r2/r1), `requestSetEnable`
-  (0x877c618: `1 - (enable == 0)` as a `subc`/`add #1` flag, every spelling gives `negc`).
 - `tools/liftlist.py` writes `leaf/list_index.cc` (and `_nofp`): the checked `CHBList<T>::operator[]` instances
   (`hbListCheckIndex`, line 851 or 872), one `E<N>`/`L<N>` pair per element size.
-- `media_list_small.cc` (split): `Log` plus a few `CPMediaList` helpers. Parked: `FUN_0876e708` (`onMediumRemoved`:
-  the 64-bit id compare loads the entry halves into r7/r6, ours r4/r3; the zero stores use r2/r1/r3 in the firmware).
+- `media_list_small.cc` (split): `Log` plus a few `CPMediaList` helpers.
 - The element getters of `CReconnectListHandler` (`getNextListElement`, the four per-stage getters,
   `getNextValidElement`) return `bool`, and the list masks go through `const unsigned &`
   (`WHOLE-BINARY.md` section 8).
@@ -563,8 +557,6 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `BACK_TO_TABLES`); not attempted beyond a first compile. The 2011 upstream file under the HMI flags gives other
   sizes (its `aes_mixColumns` is inlined, the firmware's calls `rj_xtime` four times out of line at 0x89f11d8), so
   the firmware has an older revision or other flags.
-- Parked media functions: 0x87b9b00, 0x877499c, 0x9183a30 and 0x91848f4 (post and vcall shapes that did not match
-  after a few variants); 0x8781450 and 0x85d59a8 (81-insn pair, `new` of 0x4c6c bytes) untried.
 
 ## Bluetooth DevCtrl notes
 
@@ -661,11 +653,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x89b2324/0x89b3794 (not tried), the `CAudioMixer` request builders 0x83641e0, 0x8364258, 0x8364418 (the context pointer
   is copied `mov r2,r4` after the `+0x90c` address add in the firmware; ours loads straight into r4), 0x8363a3c, 0x8363a78,
   0x8363ba8, 0x8363b78, 0x8363d74 (request struct built after the base pointer in the firmware, ours before).
-  Also parked: `joinNames` 0x878c954 and 0x87b9b00 (no diff kept); the ctor 0x8787640 and 0x87b77e8 (three separate zero
-  registers `r7/r2/r3` stored across fields, ours reuses one); ctor 0x878c5b8 (firmware loads both stack arguments before the
-  vptr store, no store order reproduces it); `CHBList<12-byte>::remove` 0x8788a10 (firmware takes `&m_data[i]` before
-  `&m_data[j]`, `base + r6` in the delay slot; struct, pointer and temporary spellings all keep the `j` address first);
-  0x87b7964 (function-local `static CHBString` with `atexit`).
+  Also parked: `CHBList<12-byte>::remove` 0x8788a10 (firmware takes `&m_data[i]` before
+  `&m_data[j]`, `base + r6` in the delay slot; struct, pointer and temporary spellings all keep the `j` address first).
 - iPod notes: a pointer to a member function is `{pfn, delta}` with the virtual bit in `pfn & 1`: spell it as raw
   `unsigned m_fn; int m_delta` and an explicit `(fn & 1) ? *(vtable + fn - 1) : fn` call (0x878f208, 0x87b7724), a
   `pmf` member emits `xor #1` instead. A field read through a sub-object at a smaller offset (`add #116` then `@(20)`)
@@ -765,7 +754,7 @@ Parked:
 - Parked: 0x838deb4 message-post family (about 80), 0x9077e78 `r6` equality family (about 20), 0x8344798 array equality (10; original folds the
   call with `subc/not/and` and tests `a!=0, b!=0` with `tst`), about 20 local-static leftovers (string pointer register swap), 10 locked-serialize
   variants with a 3-arg op, 4 proxy ctors.
-- Media/browser/DVD/external-media round (mmi-med3) parked: `085d0020` (`n`, the equality count, lands in r6 where ours has r2; the `n`-local and `m`-local spellings did not change it), `085d101c`/`085d10bc` (D1/D0, sub-object bases at `+0x194`/`+0x198` take r10/r9/r8 in the firmware, ours r9/r10/r8 with this in r9/r8), `085d1a3c`/`085d1b28` (vptr stores at `+128`/`+132` are `mov.w #128,r0` indexed, ours fold to `add #124`), `085ded54` (7-trace static init), `087b9b00` (sibling call with `this + 0x468`/`this + 0x418`: the firmware loads `0x418` first then `add #80`), `0877499c` (stores `x[3] = *p; x[4] = 0` through `self + 0x19fc`: zero and address registers swap), `0877dfd0` (`n <= 0x2458` as `cmp/hi` + branch, ours `subc`), `087cdc5c` (constructor with `[24]=0` before the vptr store: separate zero registers), `087c3990` (same pmf delegate with a trace as `087c2bdc`).
+- Media/browser/DVD/external-media round (mmi-med3) parked: `085d1ac4` (D1 of `media/CExtMedMultiCtor.cc`'s class: with the ctor's `register int k __asm__("r0") = 128` index, all but the prologue schedule; the firmware loads `#128` into r0 before the `r14`/`pr` pushes, ours after; a laundered `k`, `"=z"` and `-fno-optimize-sibling-calls` were worse or the same).
 - Bluetooth round 13 (`bt/CBTTraceLeft.cc`, `CBTSmallLeft.cc`, `CBTSmallNosibLeft.cc`, `CBTSmallTraceNosibLeft.cc`, `CBTCountLeft.cc`, `CBTListTraceLeft.cc`, `CBTSyncCopyLeft.cc`, `CBthsSMSProxyLeft.cc`, `CGBluetoothDevCtrlLookup.cc`): a callee declared `int` instead of `void` calls through `r0`
   (the `FUN_08737d6c` copies); the `CGBluetoothDevCtrl` lookup handlers are `trace; getArg(cmd, arg, local)...; findDev(key)` with `info`/`warning` arms
   (`const int t = a` for a `const int &` argument, `v != 0` into `negc`, `unsigned char` parameters for `extu.b`).
@@ -1430,7 +1419,7 @@ Parked:
 ## Round mmi-med32 (media 0x8770000-0x8790000)
 
 - Matched (`media/CMed32A-F.cc`, `CMed32I.cc`, 12): `CPMMEPlayerPresCtrl::sync` (`switch (m_8dc) { case 7: ...; case 2: ...; default: return; }` puts the case 2 load out of line), `resetMaxDriveTemperature` (the zero of the out-of-range arm is `register int k __asm__("r2") = 0` in the `else`; `int *p = &d->m_ac.m_0` before the test), `processEmptyGeneralData` (`CPMMEFlags &f = m_63c;` after `m_5bc = 1` fixes the `mov.w` order), `requestSetEnable` (`int t = -(enable == 0); info(.., t + 1)` for the `subc`/`add #1` bool), `handleEvent` (locals `b` before `o` swap the r9/r10 roles), `enableDevices`/`disableDevices` (call chains over unknown helpers; no local for the second operand `this + 0x270`, no `-fno-optimize-sibling-calls`), `08777400`/`08780498` (`CHBList` ctor and copy ctor of a 28-byte element, `CMed32B/C.cc`), `08777a98` (four `at(i)` pointers evaluated first), `08775f34`, `08771a9c` (lower bound: `int v = h; if (cmp > 0) { v++; n -= v; lo += v; v = n; } n = v;`).
-- Parked: `08788a10` (`CHBList<12-byte>::remove`: `int m[3]` element gives the `__movstrSI12_i4` call; all but the order of the base load: firmware loads `m_data` into r4 and adds the source offset to r5 first, ours r5 then r4; `i`/`j` order, references, pointer locals did not change it), `08783b30`/`08783c18` (hbListCopy and list copy ctor of a 104-byte element with two `CHBString` and a `CHBList<E28>` member: all but the 56-byte member copy, which the firmware does as 14 inline word moves through r1/r2 alternately; separate `int` members give single-temporary moves, a struct member gives `memcpy`, `-O2` does not help), `0877510c` (extra callee-saved registers for `this + 0x1a3c` and the bit test; the firmware recomputes both addresses after each call), `0877e178` (all but the zero registers of the `0x918d768` call: the firmware has `e` in r2 and `f`/`&z` sharing r1; arguments as `long long`, locals, literal temporaries did not give it).
+- Parked: `08788a10` (`CHBList<12-byte>::remove`: `int m[3]` element gives the `__movstrSI12_i4` call; all but the order of the base load: firmware loads `m_data` into r4 and adds the source offset to r5 first, ours r5 then r4; `i`/`j` order, references, pointer locals did not change it), `08783b30`/`08783c18` (hbListCopy and list copy ctor of a 104-byte element with two `CHBString` and a `CHBList<E28>` member: all but the 56-byte member copy, which the firmware does as 14 inline word moves through r1/r2 alternately; separate `int` members give single-temporary moves, a struct member gives `memcpy`, `-O2` does not help), `0877510c` (extra callee-saved registers for `this + 0x1a3c` and the bit test; the firmware recomputes both addresses after each call).
 - Read, not tried: `0877bb40 08780c74 087806a8 0877527c 08789dac 0878930c 0878f378 08770900` (struct locals, traces with several unknown helpers, jump tables), `08776ed4` (deleting destructor with 18 member destructor calls and seven vptr sub-objects).
 ## Round mmi-med33 (media 0x8789000-0x87a0000, iPod autoplay and player position)
 
@@ -1650,7 +1639,7 @@ core's `CRGWgtAudiManeuverDescriptor` (vtable 0x947b830, slot 3 `build`, slot 4 
 `short`. Path, with the functions that are still asm:
 
 1. `CRGWgtAudiManeuverDescriptor::build(m)` (`CRGWgtAudiManeuverDescriptor.cc`, 0x82ec280) clears the descriptor
-   and fills it from the maneuver; `send()` (0x82eb700, parked below) writes it as ring-buffer message type 0xe8
+   and fills it from the maneuver; `send()` (0x82eb700) writes it as ring-buffer message type 0xe8
    (`{0, 0xe8, 0, 0xdc, length, bytes[]}`, posted by 0x82d1f18) and traces `KD3 %02X%02X` plus a hex dump.
 2. `RGImpl` (dispatcher 0x81ee384, message types 0xd5-0xea; 0xe8 is `acr_rg_nextmaneuverdescriptor_audid3result`)
    calls 0x81ee26c, which clears the SGNav attribute, copies the message's bytes into it when the length is 1..256
@@ -1762,7 +1751,7 @@ angle)]` when cause bit 0x200 is set, else empty; 3 gives `[3]`; 2 runs `buildEl
 | 54 / 55 | | `[15, 0xe0, 0xe0, (0xa0), 0xc0, 0x00]` / `[16, 0x20, 0x20, (0x60), 0x40, 0x00]` |
 | 29, 30, 33, 36-40, 43, 44, 48, 49 | | unchanged (empty after `build`'s clear) |
 
-`setExit` (parked) writes `[sym, d, d, (second), (main), (0)]` from four tables at 0x947b97c indexed by
+`setExit` writes `[sym, d, d, (second), (main), (0)]` from four tables at 0x947b97c indexed by
 `right + (mainRoad ? 2 : 0)`: symbols {16, 15, 16, 15}, d {0x40, 0xc0, 0x20, 0xe0}, the second arm {0x60, 0xa0,
 0x60, 0xa0} when the element count is above 1, and the main-road arm {-, -, 0x40, 0xc0} when `mainRoad` > 1, then
 `0x00` when `mainRoad` is set. Type 41 uses `guidanceStateOf` (0x82ec5dc: `getGuidanceState()` 30..36 → 4, 5, 2, 1,
@@ -1780,28 +1769,5 @@ announcements, not the RGI string.
 
 ### Parked
 
-- `082eb700` `send()`: 1 halfword. The zero length store takes `r1` (the symbol register, which cse knows is 0 on
-  that path) where the firmware stores `r2`, the zero it used for `m_id`. Tried: the symbol as `char`, `signed`,
-  `unsigned`, an `int` temporary, `bool`, a bit-field, an inline `serialize()`, inverted `if`, a shared `zero`
-  variable, header store order. The `int write()` return and the `data` pointer are needed for the rest.
-  ```
-  CRGRingMessage msg;                     // {int m_id, m_type, m_number, m_size, m_length; u8 m_data[260];}
-  msg.m_id = 0; msg.m_type = 0xe8; msg.m_size = 0xdc; msg.m_number = 0;
-  unsigned char *data = msg.m_data;
-  int symbol = m_desc.m_symbol;           // char
-  if (symbol == 0) msg.m_length = 0;
-  else { data[0] = symbol; int n = 1;
-         if (m_desc.m_hasDirection) { data[1] = m_desc.m_direction; n = 2; }
-         for (unsigned i = 0; i < m_desc.m_arms.size(); i++) data[n++] = m_desc.m_arms[i];
-         msg.m_length = n; }
-  if (traceEnabled(0x09a32f08)) { char text[10];      // FUN_08e8319c, s_0947b94c, FUN_08e82d44
-      formatText(text, 10, "KD3 %02X%02X", (u8)msg.m_size, (u8)msg.m_length);
-      traceHex(0x09a32f08, text, data, msg.m_length); }
-  CRGRingWriter writer; writer.write(msg);  // int FUN_082d1f18
-  ```
-- `082eb540` `setExit(d, right, lanes, mainRoad)`: 3 halfwords, see C-BYTE-MATCH (`subc` into a temporary). The
-  tables have no label (`.set` them, or keep the asm): `i = right ? 1 : 0` as `if`/`else`, `if (mainRoad) i += 2;
-  d.setSymbol(sym[i]); u8 v = dir[i]; d.setDirection(v); d.append(v); if (lanes > 1) d.append(second[i]);
-  if (mainRoad) { if (mainRoad > 1) d.append(main[i]); d.append(0); }`.
 - Not tried: the arm placements 0x82ec844 (turn by angle), 0x82eca4c (turn by type), 0x82ecf68 (roundabout),
   0x82ecdd8 (square), the constructor 0x82eb8a4, the name function 0x833f7b0.
