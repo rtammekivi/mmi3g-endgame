@@ -1,5 +1,6 @@
 /* asmtree-syms: _ZN6ParserC2EPKcji=0x08080ed8 _ZN6ParserC1EPKcji=0x08080f00 */
 #include <string.h>
+#include "navutil.h"
 
 void swap16(unsigned short *p) __asm__("FUN_08080846");
 void swap16(unsigned short *p)
@@ -11,7 +12,6 @@ void swap16(unsigned short *p)
     d[1] = s[0];
 }
 
-unsigned long get32(const void *p) __asm__("FUN_080808a4");
 unsigned long get32(const void *p)
 {
     unsigned long v;
@@ -19,7 +19,6 @@ unsigned long get32(const void *p)
     return v;
 }
 
-unsigned short get16(const void *p) __asm__("FUN_080808c4");
 unsigned short get16(const void *p)
 {
     unsigned short v;
@@ -27,7 +26,6 @@ unsigned short get16(const void *p)
     return v;
 }
 
-long getLong(const void *p) __asm__("FUN_080808e8");
 long getLong(const void *p)
 {
     long v;
@@ -35,7 +33,6 @@ long getLong(const void *p)
     return v;
 }
 
-unsigned short getU16(const void *p) __asm__("FUN_08080908");
 unsigned short getU16(const void *p)
 {
     unsigned short v;
