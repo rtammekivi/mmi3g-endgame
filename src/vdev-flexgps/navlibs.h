@@ -261,7 +261,8 @@ struct GpsData {
     short m_x4c;
     short m_x4e;
     short m_x50;
-    char m_pad52[0x58 - 0x52];
+    char m_pad52[2];
+    int m_x54;
     short m_satValid;
     short m_prn[16];
     unsigned char m_used[16];
@@ -323,7 +324,7 @@ public:
     bool parseNmea(Parser *p, GpsData *out, short x);
 
 private:
-    int m_x0;
+    Util::GenericDebugOutput *m_dbg;
     GpsData m_data;
     GpsSats m_sats;
     short m_satIndex;

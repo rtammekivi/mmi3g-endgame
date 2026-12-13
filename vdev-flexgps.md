@@ -231,6 +231,14 @@ objects plus the asm generated from the firmware file for everything not yet in 
   tail-duplicated copy after `setTime`'s bad path differs (the original stores the time shorts before `m_quality`); in
   ZDA the `1000`/`60000` constants and the `fpscr` pointer take other registers. Tried the orders of the valid-flag
   store, `skipToken` and `parseTime`. With them, `GpsNormalizer_version.cpp` would start at `0x0804fec0`.
+- `FUN_080514a0` (`GpsNormalizer::getData(GpsData *out)`: draft `src/vdev-flexgps/park/GpsNormalizer_getData.cpp`, not
+  built; it belongs at the end of `GpsNormalizer_nmea.cpp`, which inlines `sendFormat` into it), 6 of 608: in the
+  `< 5` arm of the threshold chain (`out->m_x54 = 1; m_x1fc = 0;`) the original loads the `__fpscr_values` address
+  before the two stores; ours after the first. Shapes that got there: a `bool ok = false` returned at one exit with
+  the day check's own `return false`, `int v = out->m_x0` kept for the `v > 0` test, `v = m_version; out->m_x0 = v;`,
+  the satellite branch as the then-arm, the thresholds as `>=` with `4` first, the average read from the members
+  (`(m_x1f8 * m_x1fc + max) / (m_x1fc + 1)`). Tried an adjacent-swap sweep, a `q` local, a `float` local, the store
+  order in the arm.
 - `FUN_080539c0` (`GpsNormalizer::parseNmea`, the NMEA dispatcher: draft
   `src/vdev-flexgps/park/GpsNormalizer_parseNmea.cpp`, not built), 14 of 1008: the `expect` chain, the parser calls and
   the `getData` tail calls match, with `parseSatCount` and `parseZda` inlined and the checksum-failure clear written
