@@ -153,6 +153,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Rounding written as `if (v >= 0) r = (int)(v + 0.5); else r = -(int)(-v + 0.5);`** gives the original's
   `fcmp/gt` with the positive arm inline; `if (v < 0)` first puts the negative arm inline, and one store after a
   `?:` or a join is 300 halfwords worse (ndr `process3DAcceleration`).
+- **A last call that the original does not tail-call** (`jsr` and the epilogue where ours ends in `jmp`, in a unit
+  whose other functions do tail-call): its result went into a dead local the sibcall pass still sees, `int ok = 1;
+  ok &= b->Add(...);` (`int ok = b->Add(...)` alone is dropped first and still tail-calls). ndr `CWheelPolarity::Save`.
+- **A global object loaded ahead of the arguments and copied to `r4`** (`mov.l @rG,r2` first, `mov r2,r4` at the
+  call) where ours loads it straight into `r4` in the delay slot: the object came through an inline accessor or a
+  pointer local (`senTrace(senTracer(), ...)`), whose result is a pseudo of its own (ndr NavLibs DR traces).
+- **An `extu.w` of a call result before a compare** that a `unsigned short` callee would not need: the callee
+  returns `int` and the caller casts, `(unsigned short)b->GetId() == 0x190` (ndr `CIFFDataBlock` users).
 - **Two callee-saved registers swapped between an error arm and a later block**: regrename takes the least
   recently used register, in pre-reorder block order, so the order of the arms in the source decides it even
   when bb-reorder lays them out the same. `if (x < 8 || x > 16) { ok = 0; err(); } else if (s == 0) s = 1 << x;`

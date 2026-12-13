@@ -45,7 +45,7 @@ int CIFFDataBlock::CreateForCoding(void *buf, unsigned long size)
     return 1;
 }
 
-unsigned short CIFFDataBlock::GetId()
+int CIFFDataBlock::GetId()
 {
     unsigned short r = 0;
     if (mDecValid != 0 && mCur != 0)
@@ -96,6 +96,41 @@ int CIFFDataBlock::FinishCoding(void **buf, unsigned long *size, unsigned long *
     return 1;
 }
 
+int CIFFDataBlock::CreateForDecoding(void *buf, unsigned long size)
+{
+    mDecValid = 0;
+    if (size < 20) {
+        senTrace(senTracer(), 3, "CIFFDataBlock::CreateForDecoding: illegal buffer size");
+        return 0;
+    }
+    if (buf == 0)
+        return 0;
+    mDecBuf = (char *)buf;
+    mCodeBuf = 0;
+    mSize = size;
+    mWritePos = size;
+    mDecHdr = (IFFHeader *)buf;
+    mReadPos = ((IFFHeader *)buf)->hdrSize;
+    mCodeHdr = 0;
+    mCodeValid = 0;
+    mDecValid = 1;
+    mIndex = 0;
+    mCur = 0;
+    if (((IFFHeader *)buf)->size < 20 || ((IFFHeader *)buf)->size > size) {
+        mDecValid = 0;
+        senTrace(senTracer(), 3, "CIFFDataBlock::CreateForDecoding: illegal Header");
+        return 0;
+    }
+    if (iffChecksum((char *)buf + 4, ((IFFHeader *)buf)->size - 4, 0) != mDecHdr->checksum) {
+        mDecValid = 0;
+        senTrace(senTracer(), 3, "CIFFDataBlock::CreateForDecoding: illegal Checksum");
+        return 0;
+    }
+    senTrace(senTracer(), 2, "CIFFDataBlock::CreateForDecoding: %ld Elements (%ld bytes total size)", mDecHdr->count,
+             mDecHdr->size);
+    return 1;
+}
+
 int CIFFDataBlock::Add(unsigned short id, int len, const void *data)
 {
     if (mCodeBuf == 0)
@@ -107,7 +142,7 @@ int CIFFDataBlock::Add(unsigned short id, int len, const void *data)
     IFFElement *e = (IFFElement *)(mCodeBuf + mWritePos);
     unsigned long a = (unsigned long)e & 1;
     if (a != 0) {
-        senTrace(senTraceObj, 3, "CIFFDataBlock::Coding: Alignment correction");
+        senTrace(senTracer(), 3, "CIFFDataBlock::Coding: Alignment correction");
         e = (IFFElement *)((char *)e + (2 - a));
     }
     e->id = id;

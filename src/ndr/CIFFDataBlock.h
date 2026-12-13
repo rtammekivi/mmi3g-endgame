@@ -21,7 +21,7 @@ public:
     CIFFDataBlock();
     virtual ~CIFFDataBlock();
     int CreateForCoding(void *buf, unsigned long size) __asm__("FUN_08079efc");
-    unsigned short GetId() __asm__("FUN_08079f3e");
+    int GetId() __asm__("FUN_08079f3e");
     unsigned short GetLen() __asm__("FUN_08079f5e");
     void *GetData() __asm__("FUN_08079f80");
     int IsValid() __asm__("FUN_08079fa0");

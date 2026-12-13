@@ -143,6 +143,11 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   data). Its trace calls go through `senTrace` (0x8064e44, varargs) on the object at 0x809a86c (`SenTrace.h`). The
   NavLibs DR code keeps a frame pointer and saves `pr` like the rest; its early-return style matters (`if (!buf)
   return 0;` chains, the `a = (unsigned long)e & 1` alignment variable).
+- `CWheelPolarity` (`WheelPolarity.cc`, vtable 0x80953e8, a member of the sensor object at +0x4cc) learns the
+  wheel sensor's back polarity: `Save`/`Clear`/`Load` through `CIFFDataBlock` (ids 0x190/0x195), a -2..2 vote
+  counter and the direction it sets through the sensor object's slot 17. The sensor object (0x809a86c) has the
+  speed getter 0x80742f4. `IsReversed` is both out of line and inlined into `Apply`: the source keeps an inline
+  `reversed()` that both use.
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
