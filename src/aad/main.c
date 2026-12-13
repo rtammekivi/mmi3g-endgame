@@ -1003,7 +1003,6 @@ int main(int argc, char **argv)
 	g.crop_w = 720;
 	g.idr_min_ms = 500;
 	g.pause_after_s = 10;
-	g.pause_ms = 2500;
 	g.ack_lag_ms = 0;
 	g.fps_code = 2;
 	g.pad_bytes = 0;

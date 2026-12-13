@@ -831,7 +831,7 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
         scale = n / 1000.0f;
     scale_pm = n > 0 ? n : 1000;
     n = read_tune("/fs/tmpfs/aa_vlat", -5000, 2000);
-    lat = (n != -1 ? n : -1000) * 90;
+    lat = (n != -1 ? n : 100) * 90;
     n = read_tune("/fs/tmpfs/aa_vclock", 0, 3);
     cfg_clock = n >= 0 ? n : 3;
     n = read_tune("/fs/tmpfs/aa_vdrop", 0, 1);
