@@ -96,7 +96,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   record or text (+0x24c), the output helper at +0x3fc (ctor 0x8063efc, `wheel` 0x8063f6c), a `CGpsData`
   (+0x450) and a `CGpsState` (+0x600). `reconstruct` loads a type-10 value, reads the kind and calls the
   decoder slot for kinds 1-5, 21, 22 and 28; each decoder reads big-endian fields and updates member values.
-  The kind 4/21 and 28 decoders (0x805381c, 0x8052e1c) are not written.
+  The kind 4/21 decoder (`replayCh5`, 0x805381c) dispatches with a `switch` on `mKind` (an `if` chain lets cse
+  derive 0x24c from the 0x23c base register) and reads the UBX header bytes through an inline `readU8`. The kind
+  28 decoder (0x8052e1c) is not written: an `&&` chain of about 45 typed reads into the record, then the
+  fields as values and floats.
 - `CIOSRoot` (`CIOSRoot.cc`) starts and stops the `CTimeAccess` object (id 0x70000003, a `CContainer` plus
   `CThreadOwner`) and its thread supervision (+0x118); the started flag is +0x210. `CThreadSupervision`
   (`CThreadSupervision.cc`, its own unit with its `TList` copy, class info named "CThreadInfo") is a `CContainer` plus
@@ -345,8 +348,23 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   short *` copy of `msg`); the `debugStd` arm loads `r5` and the format before the string, ours after. `processTIMEDATE`
   (0x805e748) and `processExternalGYRO` (0x805d084) keep the same extra `msg` copies (`r10`, frame slots) as
   `processSTR_ANGLE` and `processBrakeLightESP`. The `CProcessCh5` constructor (0x805c56c) is identical but for its
-  register choices (62 of 146, as in `CProcessCh5_hfs`). `processGYRO` (0x805cdbc), `processREV` (0x805d7e0),
-  `processTEMPERATURE` (0x805e374) and `process3DAcceleration` (0x805dde0) are not written.
+  register choices (62 of 146, as in `CProcessCh5_hfs`). `processTEMPERATURE` (0x805e374) and
+  `process3DAcceleration` (0x805dde0) are not written.
+- `CProcessCh5::processREV` (0x805d7e0, draft `src/ndr/park/CProcessCh5_processRev.cc`; needs `char m8c[4]; int
+  mRevErrors; char m94[0x14]` and an added `CValue &assignByte(unsigned v) __asm__("FUN_08046ec4");`): 235 of
+  336. Shapes that match: the four wheel values as an `unsigned w[4]` zeroed in the frame, the counter's start
+  read back from it (`unsigned i = w[3]`, no `extu.b`) and bumped as `(unsigned char)(i + 1)` in a `do`/`while`
+  whose `switch (i)` default falls to the increment, a walking `p = msg` set before the member calls, a
+  loop-local `f = flags`, and the final values passed to 0x8046ec4 unextended (as `unsigned`; the `unsigned
+  char` overload adds `extu.b`). Left: the loop registers (`i`/`f` in r2/r3, original r3/r2), the loaded wheel
+  value in r0 (original r1, copied to r0 for `cmp/eq #2`), and the last updates address `w` through a base
+  register. Declaration orders and a shared value variable tried.
+- `CProcessCh5::processGYRO` (0x805cdbc, draft `src/ndr/park/CProcessCh5_processGyro.cc`; needs `#define
+  CVALUE_IMPL` for `CValue(unsigned short)`, `#include "CGpsLog.h"` and `int mGyroInit; unsigned mGyroTime,
+  mGyroRest, mGyroTicks` at 0x98): 124 of 358. The integrator (`t = time - mGyroTime + mGyroRest`, `angle +=
+  t / d - 512` or `-= ... + 512` by the `m134` direction bit, `mGyroRest = t % d`) and its block layout match;
+  left are register choices where the two branches join (the `this + 124` base in r6, original r5) and in the
+  `CGpsLog::write` setup. Declaration orders, store orders and a ticks pointer tried.
 - The startup function (0x804ba28, 26 KB, called from `CNdrSystem::start`): `tools/ndrstartup.py` traces its
   code and prints it as C++ (`--trace` for the trace); draft `src/ndr/park/CStartup_startup.cc` (stand-in
   class declarations with the right sizes and slots, the asmtree-syms line and `#define CVALUE_IMPL` ahead of
@@ -377,10 +395,8 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `iosWrite` (0x8049f3c) and 0x804a830 are `CNdrSystem::iosWrite(id, type, len, data)` and `iosRead(id, type,
   len, data, out)` (the `CIOS` of the `CIOSSocket` draft): a type switch (0, 1-8, 0xb raw, 0x30 clearValue,
   0x40 setMode, 0x70, 0x2000/0x2001 notifications) with `setValue` (0x8049ef8), a `CValue` list iterator
-  (0x804681c/0x804680a/0x80468b8) and an input hex dump; not written. Nor are `CProcessCh5`'s `processGYRO`,
-  `processREV` and `processTEMPERATURE` (a bit loop over the flags with a jump-table switch on the counter;
-  `processREV` loads its counter's start from the fourth of four zeroed frame words, fp+16) and
-  `CProcessGPS_hfs` 0x8059948.
+  (0x804681c/0x804680a/0x80468b8) and an input hex dump; not written. Nor are `CProcessCh5::processTEMPERATURE`
+  and `CProcessGPS_hfs` 0x8059948.
 - There is no `COutNavCore` class: `OutNavCore` is the name the startup function (0x804ba28) gives a `COutBase`
   object, whose handler prints the `COutNavCore` messages. ndr has no fusion, odometry or map-matching classes
   (navcore does that); its computation side is the `CProcessCh5*`/`CProcessGPS*` processors.
