@@ -880,7 +880,9 @@ int main(int argc, char **argv)
 	g.idr_min_ms = 500;
 	g.ack_lag_ms = 0;
 	g.fps_code = 2;
-	g.jump_ms = 1000;
+	g.pad_bytes = 20000;
+	g.idr_cycle = 1;
+	g.jump_ms = 150;
 	g.crop_l = -1;
 	g.gps_dev = "/dev/flexgps";
 	g.graph_fd = -1;
@@ -929,6 +931,8 @@ int main(int argc, char **argv)
 			g.pad_bytes = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-F"))
 			g.idr_cycle = 1;
+		else if (!strcmp(argv[i], "-R"))
+			g.idr_cycle = 0;
 		else if (!strcmp(argv[i], "-J") && i + 1 < argc)
 			g.jump_ms = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-I") && i + 1 < argc)
