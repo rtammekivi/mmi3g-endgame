@@ -613,6 +613,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `unsigned char *s = f - j; s += 10; *s` (Psc_HandleFrame). loop.c only takes a register set once as a giv; a
   single expression (`f[10 - j]`, `(f - j)[10]`, `s = f - j; s[10]`) is one giv with benefit 8 against an add cost
   of 4, and reduced: the `-dL` dump lists it as `Giv ... mult (-1)`.
+  An indexed load `mov.b @(r0,rI)` with the base copied to r0 each pass (`mov r9,r0` in the `bf.s` slot) and an
+  up-counting `cmp/ge` is the same shape: `unsigned char *q = d; q += i; *q` (ndr sensor message writer).
 - **Initialization point**: initializing a flag/accumulator (`int flags = 0;`) at the top of a function can force a stack spill if earlier code uses all scratch registers; assign it right before its block instead.
 - **`tst; subc; add #1` count**: `count += (v < -t) | (v > t)` and `!= 0` forms give `or` and `negc` with a `-1` register; the original's `or; tst; subc; add #1` is `if ((v < -t) | (v > t)) count++;` (libsse range_stats). Which of two running extremes sits in `r0` follows declaration order: `min = p[0]; max = p[0];` put the first load in `r0`.
 - **`bool` flags keep an `||` chain as branches**: `int ret = 0; if (a || b || c) ret = 1;` over `int` locals folds
@@ -1271,6 +1273,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   keeps the first read in the register pair the code after the loop uses; `do ns = q->nsec; while (ns !=
   q->nsec);` lets cse replace it with the second read (ndr `CValue` time stamp, 9 to 5; the last 5 are the
   `cmp/eq` operand order, which every condition order and declaration order ties to the register choice).
+- **A `== 0` test at 50%**: a comparison with zero gets no opcode prediction, and when both successors start with a
+  call the call heuristic marks both (30% and 70% in the `-db` dump), so the test ends at 50% and bb-reorder keeps the
+  fall-through arm inline. An original that moves the call arm out of line had calls on one side only at `.bp` time.
 - **A guarded call block kept inline**: a then-block whose first block calls a function is predicted not taken
   (`PRED_CALL`) and moved out of line. An original that keeps it inline behind a plain `tst` (so no `> 0`, which
   `PRED_OPCODE_POSITIVE` would outweigh it with) is `if (x == 0) goto skip;`: `PRED_GOTO` cancels it (ndr `main`).
@@ -1762,6 +1767,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   pointer with one use left has its set moved to that use. Find the pass with `-da` and `grep '^(insn N '` per dump;
   `-fno-rerun-cse-after-loop` tells whether cse1 already splits the stores like the original
   (PB_GcfMsgMgr_Call_GetPhonebookCB, not matched).
+- **A frame address recomputed in the loop preheader**: `mov r14,r10; add r6,r10` right before a loop for a local's
+  address the code before already holds in the same register (and tests through it) is loop.c's hoisted copy that
+  cse2 would merge: `-fno-rerun-cse-after-loop` in the file's flags (ndr `CNmeaOut::Read`).
+- **`new` without a null test**: an inlined constructor run straight on `operator new`'s result where the original
+  tests `r0` first (`tst r0,r0; bt.s` around the field stores) needs `void *operator new(unsigned) throw();`
+  declared in the file; under `-fno-exceptions` the default declaration drops the test (ndr `CDrCore`).
 - **Post-loop address tied to the wrong operand**: a `base + i * size` recomputed after a loop whose sum the original builds in the product's register (`mov.l =glob,r1; add r1,r2`) where ours adds into the base's is the cse pass rerun after loop.c: `-fno-rerun-cse-after-loop` in the file's flags (bt_connRemove).
 - **Shared constant loaded first in a store run**: a `mov #2,rN` the original issues ahead of a run of field stores (and in a register above the one a spill reload takes) where ours loads it mid-run is a local assigned the constant well before the stores (`st = 2;` ahead of an earlier test, `*mode = st; o->f2ad = st;`): SH has no store of an immediate, so cse keeps the pseudo and its earlier birth changes local-alloc's pick (obex_srvSend).
   The same for a shift: `mov rv,r0; shld r1,r0; and #3,r0` with the count hoisted, where ours shifts the dying
