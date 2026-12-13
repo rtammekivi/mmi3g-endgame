@@ -260,6 +260,7 @@ struct CFileVideo {
     long long anchor;
     long long ts0;
     unsigned reanchors;
+    unsigned pulls;
     long long t0_ms;
     int stopping;
     int raw;
@@ -343,6 +344,14 @@ void CFileVideo::Emit(unsigned n)
                 ts0 = au_ts;
                 anchored = 1;
                 pts = anchor;
+            } else if (running && pts - now - lat > 1800) {
+                long long d = pts - now - lat;
+                if (d > 900)
+                    d = 900;
+                if (pulls++ == 0)
+                    Log("vid au %u leads by %d ms, pulling in\n", aus, (int)((pts - now) / 90));
+                anchor -= d;
+                pts -= d;
             }
         } else {
             pts = (long long)synth++ * 9000000 / rate100;
@@ -563,7 +572,7 @@ int CFileVideo::Close()
     opened = 0;
     owner = 0;
     Drop();
-    Log("vid close puts %u aus %u full %u late %u anchors %u\n", puts, aus, full, late, reanchors);
+    Log("vid close puts %u aus %u full %u late %u anchors %u pulls %u\n", puts, aus, full, late, reanchors, pulls);
     return 0;
 }
 

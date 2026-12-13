@@ -286,7 +286,9 @@ Paths are relative to the 3G High K0257 images under `firmware/3gh-k0257/`.
   at the next configure, for live latency tuning. For `.264` the player splits the 2 KB blocks into access units
   (a new one at AUD/SEI/SPS/PPS or a slice with `first_mb_in_slice` 0 after a picture, or at a filler NAL, which is
   dropped) and pushes each as its own sample with a time: from aad's timestamp SEI (phone time, anchored to the play
-  clock plus `/fs/tmpfs/aa_vlat` ms, default 100; re-anchored when a picture would be late or more than 1 s early),
+  clock plus `/fs/tmpfs/aa_vlat` ms, default 100; re-anchored when a picture would be late or more than 1 s early;
+while playing, a picture more than 20 ms ahead of that target pulls the anchor in by up to 10 ms, which removes the
+lead the pictures queued before play would otherwise keep),
   else frame count / SPS frame rate (30 if absent). Without a known duration (`.264`, live) the track length is
   2^31 - 1 ms so it never ends by position; it ends at end of input via the decoder. Untested in the car: whether the Ittiam decoder and the DSP's mixer
   (`width < 720` assert in `NvMixer_Video.c`) take 800 wide, and how raw H.264 without timestamps is paced.
