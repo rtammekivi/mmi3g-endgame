@@ -83,8 +83,10 @@
 080505c0 src/vdev-flexgps/Sensors/GpsNormalizer_nmea.cpp .rodata=08086204 -fno-builtin
 08051960 src/vdev-flexgps/Sensors/GpsNormalizer_sats.cpp -fno-builtin
 08051fa0 src/vdev-flexgps/Sensors/GpsNormalizer_mon.cpp -fno-builtin
+08052000 src/vdev-flexgps/Sensors/GpsNormalizer_nav.cpp .gcc_except_table=0808d00c -fno-builtin
+08052920 src/vdev-flexgps/Sensors/GpsNormalizer_velned.cpp .gcc_except_table=0808d024 -fno-builtin
 08052d40 src/vdev-flexgps/Sensors/GpsNormalizer_median.cpp -fno-builtin
-080534e0 src/vdev-flexgps/Sensors/GpsNormalizer_ubx.cpp -fno-builtin
+08053380 src/vdev-flexgps/Sensors/GpsNormalizer_ubx.cpp -fno-builtin
 080541a0 src/vdev-flexgps/Sensors/GpsNormalizer_compare.cpp -fno-builtin
 08054340 src/vdev-flexgps/Sensors/nmeaChecksumOk.cpp
 08054400 src/vdev-flexgps/Sensors/ubxFrame.cpp -fno-unit-at-a-time
