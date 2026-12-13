@@ -97,7 +97,7 @@ The transfer service reads one request line and needs no shell on the MMI:
 back and renames it only when length and CRC match; where rename fails (`/tmp` is `/dev/shmem`) it copies the file
 over instead. A push to a device (`/dev/null`) writes straight through. The SD card driver runs with `delwri=0`, so
 every `write()` reaches the card with its FAT and directory updates: pushes in 5 KB writes ran at 75-90 KB/s, in 1 MB
-several times that. The client keeps
+writes at 880 KB/s. The client keeps
 its side open until adblink closes the stream (no `nc -N`: socat turns a half-close into a full close).
 
 - Streams: each has its own thread on non-blocking descriptors, so a service that stops reading stalls only its
