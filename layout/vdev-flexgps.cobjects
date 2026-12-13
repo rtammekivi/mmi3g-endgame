@@ -157,7 +157,7 @@
 080651a0 $OPENQNX/trunk/lib/c/alloc/_free.c -libc
 080651c0 $OPENQNX/trunk/lib/c/alloc/_malloc.c -libc
 080651e0 $OPENQNX/trunk/lib/c/alloc/_realloc.c -libc
-08065860 $OPENQNX/trunk/lib/c/unix/getpagesize.c -libc
+08065200 $OPENQNX/trunk/lib/c/alloc/malloc.c .data=0808dc64 -libc -DNDEBUG -patch=malloc
 08065c40 $OPENQNX/trunk/lib/c/alloc/util.c .data=0808dd40 .rodata=08089f9c -libc
 08065e00 $OPENQNX/trunk/lib/c/ansi/_exit.c -libc
 08065e40 $OPENQNX/trunk/lib/c/ansi/abort.c -libc

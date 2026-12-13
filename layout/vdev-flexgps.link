@@ -232,3 +232,11 @@ export __Bands 0808e1fc object 32
 export __nband 0808e21c object 4
 export __malloc_sizes_init 08071e80 function 0
 export __mallocsizes_inited 0808dfb0 object 4
+export _malloc_fill_area 08092d44 object 4
+export _amblksiz 0808df68 object 4
+export _check_list 08071c60 function 0
+export _list_alloc 08072480 function 0
+export _list_memalign 080720e0 function 0
+export _list_release 080724a0 function 0
+export _list_resize 080726e0 function 0
+export _malloc_monotonic_growth 0808dfc4 object 4

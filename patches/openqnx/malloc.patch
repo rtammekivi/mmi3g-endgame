@@ -1,0 +1,216 @@
+--- a/malloc.c
++++ b/malloc.c
+@@ -75,11 +75,62 @@
+ #include <sys/neutrino.h>
+ #include <pthread.h>
+ #include <unistd.h>
++#include <sys/mman.h>
++#include <confname.h>
+ 
+ //Must use <> include for building libmalloc.so
++#define Band Band_64
++#define Block Block_64
++#define _band_get _band_get_64
++#define _band_get_aligned _band_get_aligned_64
++#define _band_rlse _band_rlse_64
+ #include <malloc-lib.h>
++#undef Band
++#undef Block
++#undef _band_get
++#undef _band_get_aligned
++#undef _band_rlse
+ #include <limits.h>
+ 
++typedef struct Band	Band;
++typedef struct Block	Block;
++
++struct Band {
++	short	nbpe;	/* element size */
++	short	nalloc;	/* elements per block */
++	size_t esize;
++	size_t mem;
++	size_t slurp;
++	size_t rem;
++	unsigned nalloc_stats;
++/*- private: */
++	Block *	alist;	/* Blocks that have data to allocate */
++	Block *	dlist;	/* completely allocated (depleted) Blocks */
++	unsigned    blk_alloced;    /* #blocks allocated */
++	unsigned    blk_freed;      /* #blocks freed */
++	unsigned    alloc_counter;  /* allocs */
++	unsigned    free_counter;  	/* frees */
++	unsigned    blk_size;  		/* size of allocated blocks */
++};
++
++struct Block {
++	unsigned    magic;   /* guard */
++	char *      bend;    /* pointer to end of list */
++	Block      *next;    /* next block in Band     */
++	Block      *prev;    /* previous block in Band */
++	Band       *band;    /* this block's band */
++	short       nbpe;    /* cached Band nbpe */
++	short       navail;  /* number of free units in block */
++	ListNode   *head;    /* freelist in block        */
++};
++
++extern Band          *__Bands[];
++extern unsigned       __nband;
++
++void * _band_get(Band *p, size_t);
++void * _band_get_aligned(Band *p, size_t __align, size_t __size);
++void    _band_rlse(Block *p, void *up);
++
+ /*-
+  * select a band
+  */
+@@ -87,9 +138,9 @@
+ #define NEWSELBAND(__size, v, __p) \
+ 	{ \
+ 		__p = NULL; \
+-		for (v=0; v < *__pnband; v++)  { \
+-			if (__size <= (__pBands[v])->nbpe) { \
+-				__p = __pBands[v]; \
++		for (v=0; v < __nband; v++)  { \
++			if (__size <= (__Bands[v])->nbpe) { \
++				__p = __Bands[v]; \
+ 				break; \
+ 			} \
+ 		} \
+@@ -184,50 +235,6 @@
+ 
+ #endif
+ 
+-static int mall_init;
+-
+-static int mopts;
+-#define MOPT_SYSV_REALLOC	0x00000001
+-#define MOPT_SYSV_MALLOC	0x00000002
+-
+-static void
+-do_init(void)
+-{
+-	char *p;
+-
+-
+-	mall_init = 1;
+-
+-	if ((p = getenv("MALLOC_OPTIONS")) == NULL) {
+-		return;
+-	}
+-
+-	for (; *p != '\0'; p++) {
+-		switch (*p) {
+-		case 'V':
+-			mopts |= MOPT_SYSV_MALLOC;
+-			break;
+-
+-		case 'v':
+-			mopts &= ~MOPT_SYSV_MALLOC;
+-			break;
+-
+-		case 'R':
+-			mopts |= MOPT_SYSV_REALLOC;
+-			break;
+-
+-		case 'r':
+-			mopts &= ~MOPT_SYSV_REALLOC;
+-			break;
+-
+-		default:
+-			break;
+-		}
+-	}
+-}
+-
+-
+-
+ #ifdef MALLOC_GUARD
+ /*
+  * We set guard code here, and not within _list- or band- allocators
+@@ -386,15 +393,9 @@
+ 		return NULL;
+ 	}
+ 
+-	if ((mopts & MOPT_SYSV_MALLOC) && size == 0) {
+-		return NULL;
+-	}
+-
+ 	if (lockl)
+ 		PTHREAD_CALL(_mutex_lock(&_malloc_mutex));
+ 
+-	if (!__mallocsizes_inited)
+-		__malloc_sizes_init();
+ #ifndef NDEBUG
+ 	if (!first) {
+ 		first = 1;
+@@ -473,9 +474,6 @@
+ __malloc (size_t size)
+ #endif
+ {
+-	if (!mall_init) {
+-		do_init();
+-	}
+ #ifdef MALLOC_PC
+ 	return(__malloc_pc_lock(size, pc, 1));
+ #else
+@@ -489,9 +487,9 @@
+ 	size_t	 dividend;
+ 	Band	*p;
+ 	int x;
+-	for (x=0; x < *__pnband; x++)  {
+-		if (size <= (__pBands[x])->nbpe) {
+-			p = __pBands[x]; \
++	for (x=0; x < __nband; x++)  {
++		if (size <= (__Bands[x])->nbpe) {
++			p = __Bands[x]; \
+ 			if ((dividend = (alignment / p->esize)) <= p->nalloc
+ 				&& dividend * p->esize == alignment) { /* an even multiple */
+ 				if (vp != NULL) 
+@@ -545,8 +543,6 @@
+ 	if (lockl)
+ 		PTHREAD_CALL(_mutex_lock(&_malloc_mutex));
+ 
+-	if (!__mallocsizes_inited)
+-		__malloc_sizes_init();
+ #ifndef NDEBUG
+ 	if (!first) {
+ 		first = 1;
+@@ -666,6 +662,15 @@
+ 	return p != NULL ? EOK : errno;
+ }
+ 
++static int
++getpagesize(void)
++{
++	int pagesize;
++   
++	pagesize = sysconf(_SC_PAGESIZE);
++	return (pagesize == -1) ? __PAGESIZE : pagesize;
++}
++
+ void *
+ valloc (size_t size)
+ {
+@@ -706,21 +711,12 @@
+ 	size_t oband, nband;
+ 	void       *x = 0;
+ 
+-	if (!mall_init) {
+-		do_init();
+-	}
+-
+ 	if (ptr == 0)
+ 		return malloc(size);
+ 
+ 	if (size == 0) {
+ 		free(ptr);
+-		if ((mopts & MOPT_SYSV_REALLOC) == 0) {
+-			return malloc(0);
+-		} else {
+-			return NULL;
+-		}
+-		
++		return NULL;
+ 	}
+ 	if ((ssize_t)size < 0) {
+ 		errno = ENOMEM;
