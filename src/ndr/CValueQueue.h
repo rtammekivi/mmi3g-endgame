@@ -20,6 +20,7 @@ public:
     CIOSObject *readValue(int handle) __asm__("FUN_0808750c");
     int advance() __asm__("FUN_08087540");
     int put(const void *buf, unsigned n) __asm__("FUN_080877e4");
+    int write(const void *buf, unsigned n) __asm__("FUN_0808782c");
 
     TList<CIOSObject *> mValues;
     int mHandles;

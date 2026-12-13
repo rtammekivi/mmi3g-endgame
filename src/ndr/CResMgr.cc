@@ -21,11 +21,12 @@ public:
     dispatch_context_t *loop(dispatch_context_t *ctp) __asm__("FUN_080823c4");
     int stop() __asm__("FUN_08082460");
     CDevice *findDevice(const char *name) __asm__("FUN_08083134");
+    int send(const void *buf, unsigned n, const char *dev) __asm__("FUN_080831d0");
 
     int mMaxDevices;
     dispatch_t *mDpp;
     char m12[144];
-    int mTimer;
+    int mPulseCoid;
     TList<CIOSObject *> mDevices;
     char mEvent[12];
     short mCoid;
@@ -51,6 +52,11 @@ class CDevice {
 public:
     const char *name() __asm__("FUN_0808493c");
     int nameLen() __asm__("FUN_08084950");
+
+    char m0[112];
+    int mPulseCode;
+    char m116[12];
+    CValueQueue mQueue;
 };
 
 int ioOpen(resmgr_context_t *ctp, io_open_t *msg, DevAttr *attr, void *extra) __asm__("FUN_08082a6c");
@@ -120,7 +126,7 @@ static void resmgrDestroy()
 }
 
 CResMgr::CResMgr()
-    : mMaxDevices(3), mDpp(0), mTimer(-1), mDevices(&resmgrInvalid, 3, 1)
+    : mMaxDevices(3), mDpp(0), mPulseCoid(-1), mDevices(&resmgrInvalid, 3, 1)
 {
     memset(mEvent, 0, 16);
     mCoid = -1;
@@ -225,4 +231,19 @@ CDevice *CResMgr::findDevice(const char *name)
             return d;
     }
     return 0;
+}
+
+int CResMgr::send(const void *buf, unsigned n, const char *dev)
+{
+    CDevice *d = findDevice(dev);
+    if (d != 0) {
+        d->mQueue.lock();
+        int r = d->mQueue.write(buf, n);
+        d->mQueue.unlock();
+        if (r == 0)
+            MsgSendPulse(mPulseCoid, -1, d->mPulseCode, 0);
+        return 0;
+    }
+    debugErr("sismain (send) Message for unknown device %s received", dev);
+    return -2;
 }
