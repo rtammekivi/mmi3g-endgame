@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-optimize-sibling-calls -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop */
-/* asmtree-syms: _ZTV9W091be46c=0x09a31388 _ZN9S091be46cC1ERKS_=0x091be46c _ZN9B09076140C2ERKS_=0x09075d30 _ZN9S09076140C1ERKS_=0x09076140 _ZN9B09076140C2Ev=0x09075d08 _ZN9S090762d0C1Ev=0x090762d0 _ZTV9V090762d0=0x09a31388 _ZN9P090feb28C1ERKS_=0x090feb00 _ZN9Q090feb28C1ERKS_=0x090feb14 _ZN9S090feb28C1ERKS_=0x090feb28 _ZN9P09107228C1ERKS_=0x091071e8 _ZN9Q09107228C1ERKS_=0x091071fc _ZN9S09107228C1ERKS_=0x09107228 */
+/* asmtree-syms: _ZTV9W091be46c=0x09a31388 _ZN9S091be46cC1ERKS_=0x091be46c _ZN9B09076140C2ERKS_=0x09075d30 _ZN9S09076140C1ERKS_=0x09076140 _ZN9B09076140C2Ev=0x09075d08 _ZN9S090762d0C1Ev=0x090762d0 _ZTV9V090762d0=0x09a31388 _ZN9P090feb28C1ERKS_=0x090feb00 _ZN9Q090feb28C1ERKS_=0x090feb14 _ZN9S090feb28C1ERKS_=0x090feb28 _ZN9P09107228C1ERKS_=0x091071e8 _ZN9Q09107228C1ERKS_=0x091071fc _ZN9S09107228C1ERKS_=0x09107228 _ZN9T09078d98C1EPKc=0x08078040 _ZN9U09078d98C1Ev=0x0835cd10 _ZN9S09078d98C1Ev=0x09078d98 _ZN9B09072ab4C2Ev=0x080dd394 _ZN9S09072ab4C1ERKS_=0x09072ab4 */
 
 struct W091be46c {
     W091be46c() {}
@@ -126,4 +126,58 @@ S0836bf20 &S0836bf20::operator=(const S0836bf20 &o)
     m_16 = o.m_16;
     m_18 = o.m_18;
     return *this;
+}
+
+struct T09078d98 {
+    T09078d98(const char *s);
+    int m_0;
+};
+
+struct U09078d98 {
+    U09078d98();
+    char m_0[16];
+};
+
+extern const char text09078d98[] __asm__("s_0998d9cc");
+
+struct S09078d98 {
+    S09078d98();
+    long long m_0;
+    int m_8;
+    int m_12;
+    T09078d98 m_16;
+    U09078d98 m_20;
+    int m_36;
+};
+
+S09078d98::S09078d98() : m_0(-1), m_8(-1), m_12(-1), m_16(text09078d98), m_36(0)
+{
+}
+
+struct B09072ab4 {
+    B09072ab4();
+    B09072ab4 &operator=(const B09072ab4 &o) __asm__("FUN_080ec240");
+    char m_0[196];
+};
+
+struct S09072ab4 : B09072ab4 {
+    S09072ab4(const S09072ab4 &o);
+    S09072ab4 &operator=(const S09072ab4 &o)
+    {
+        B09072ab4::operator=(o);
+        m_196 = o.m_196;
+        m_200 = o.m_200;
+        m_204 = o.m_204;
+        m_208 = o.m_208;
+        return *this;
+    }
+    int m_196;
+    int m_200;
+    int m_204;
+    int m_208;
+};
+
+S09072ab4::S09072ab4(const S09072ab4 &o)
+{
+    *this = o;
 }
