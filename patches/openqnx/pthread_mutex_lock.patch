@@ -1,0 +1,50 @@
+--- a/pthread_mutex_lock.c
++++ b/pthread_mutex_lock.c
+@@ -28,29 +28,29 @@
+ 
+ int
+ (pthread_mutex_lock)(pthread_mutex_t *mutex) {
+-	int			id = LIBC_TLS()->__owner;
++	int			id = LIBC_TLS()->owner;
+ 	int			ret;
+ 
+ 	// Is it priority ceiling?
+-	if(!(mutex->__count & _NTO_SYNC_PRIOCEILING)) {
++	if(!(mutex->count & _NTO_SYNC_PRIOCEILING)) {
+ 		// Is it unlocked?
+-		if(__mutex_smp_cmpxchg(&mutex->__owner, 0, id) == 0) {
+-			++mutex->__count;
++		if(_mutex_smp_cmpxchg(&mutex->owner, 0, id) == 0) {
++			++mutex->count;
+ 			return EOK;
+ 		}
+ 	}
+ 
+ 	// Is it locked by me?
+-	if((mutex->__owner & ~_NTO_SYNC_WAITING) == id) {
+-		if((mutex->__count & _NTO_SYNC_NONRECURSIVE) == 0) {
++	if((mutex->owner & ~_NTO_SYNC_WAITING) == id) {
++		if((mutex->count & _NTO_SYNC_NONRECURSIVE) == 0) {
+ 			// We have it so bump the count.
+-			if((mutex->__count & _NTO_SYNC_COUNTMASK) == _NTO_SYNC_COUNTMASK) {
++			if((mutex->count & _NTO_SYNC_COUNTMASK) == _NTO_SYNC_COUNTMASK) {
+ 				return EAGAIN;	/* As per Unix 98 */
+ 			}
+-			++mutex->__count;
++			++mutex->count;
+ 			return EOK;
+ 		}
+-		if((mutex->__count & _NTO_SYNC_NOERRORCHECK) == 0) {
++		if((mutex->count & _NTO_SYNC_NOERRORCHECK) == 0) {
+ 			return EDEADLK;
+ 		}
+ 	}
+@@ -61,7 +61,7 @@
+ 	}
+ 
+ 	// We have it so bump the count.
+-	++mutex->__count;
++	++mutex->count;
+ 	return EOK;
+ }
+ 

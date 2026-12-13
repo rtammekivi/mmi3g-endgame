@@ -1,0 +1,13 @@
+--- a/pthread_cond_wait.c
++++ b/pthread_cond_wait.c
+@@ -27,8 +27,8 @@
+ pthread_cond_wait(pthread_cond_t *cond, pthread_mutex_t *mutex) {
+ 	int				ret;
+ 
+-	if((mutex->__owner & ~_NTO_SYNC_WAITING) != LIBC_TLS()->__owner) {
+-		return EPERM;
++	if((mutex->owner & ~_NTO_SYNC_WAITING) != LIBC_TLS()->owner) {
++		return EINVAL;
+ 	}
+ 	if((ret = SyncCondvarWait_r((sync_t *)cond, (sync_t *)mutex)) == EINTR) {
+ 		ret = EOK;

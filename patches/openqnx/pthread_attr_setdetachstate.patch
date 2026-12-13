@@ -1,0 +1,11 @@
+--- a/pthread_attr_setdetachstate.c
++++ b/pthread_attr_setdetachstate.c
+@@ -26,7 +26,7 @@
+ 	if(detachstate != PTHREAD_CREATE_DETACHED && detachstate != PTHREAD_CREATE_JOINABLE) {
+ 		return EINVAL;
+ 	}
+-	attr->__flags = (attr->__flags & ~PTHREAD_DETACHSTATE_MASK) | detachstate;
++	attr->flags = (attr->flags & ~PTHREAD_DETACHSTATE_MASK) | detachstate;
+ 	return EOK;
+ }
+ 

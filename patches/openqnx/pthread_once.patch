@@ -1,0 +1,37 @@
+--- a/pthread_once.c
++++ b/pthread_once.c
+@@ -30,26 +30,26 @@
+ int __pthread_once(pthread_once_t *once_control, void (*init_routine)(void)) {
+ 	int					ret;
+ 
+-	if((ret = pthread_mutex_lock(&once_control->__mutex)) != EOK) {
+-		return (once_control->__once != 0) ? EOK : ret;
++	if((ret = pthread_mutex_lock(&once_control->mutex)) != EOK) {
++		return (once_control->once != 0) ? EOK : ret;
+ 	}
+ 
+-	if( once_control->__once == 0 ) {
+-		pthread_cleanup_push(pthread_once_cancel, &once_control->__mutex);
++	if( once_control->once == 0 ) {
++		pthread_cleanup_push(pthread_once_cancel, &once_control->mutex);
+ 		init_routine();
+ 		pthread_cleanup_pop(0);
+-		once_control->__once = 1;
++		once_control->once = 1;
+ 	}
+ 
+-	if(pthread_mutex_unlock(&once_control->__mutex) == EOK) {
+-		pthread_mutex_destroy(&once_control->__mutex);
++	if(pthread_mutex_unlock(&once_control->mutex) == EOK) {
++		pthread_mutex_destroy(&once_control->mutex);
+ 	}
+ 	return EOK;
+ }
+ 
+ #undef pthread_once
+ int pthread_once(pthread_once_t *once_control, void (*init_routine)(void)) {
+-	if(once_control->__once == 0) {
++	if(once_control->once == 0) {
+ 		return __pthread_once(once_control, init_routine);
+ 	}
+ 	return EOK;
