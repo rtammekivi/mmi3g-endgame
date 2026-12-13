@@ -1113,6 +1113,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   reloads the key from the frame. With three members the original went through a pointer (`p = &d[i]; e.key =
   p->key; ...`) where the indexed form added a `mov`. The test written as `d[j - 1].key > e.key` keeps the
   original's `cmp/gt` sense (ndr insertion sorts, 80 and 61 to 0).
+- **`movt`/`neg`/`and` for `if (f() != 0) ok = 0; return ok;`** where the original branches to a shared
+  `mov #0,rK`: the zeroing block has several predecessors, a `switch` case falling into `default: ok = 0;`
+  (`case 2: ...; if (stage3() == 0) break; default: ok = 0;`). With a single predecessor ifcvt turns it into
+  arithmetic (ndr `CStartup::run`, 102 to 0 with `s = 1;` ahead of the `assignInt(1)` call).
 - **A stack argument popped right after the last call** (`add #4,r15` before `mov #1,r0` and the epilogue):
   the call sits in an arm that joins the other one before a shared `return`; an early `return` in the arm drops
   the pop into the frame restore (ndr `CThreadSupervision::threadRun`).

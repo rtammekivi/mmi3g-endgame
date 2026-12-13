@@ -83,6 +83,11 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `CThreadOwner` (+0x8c), its `CThread` (+0x90), a list of `CThreadInfo` (id, object, 32-byte name, loop count;
   +0xd4) and the main thread's id and loop count (+0xf0). The id dump (0x8048f8c) sorts lists with two local
   insertion sorts over the 8- and 12-byte entries (0x8048e1c, 0x8048ef8).
+- `CStartup.cc` is the unit at 0x8049e08: the "NDR system entry" container (`CNdrSystem`, id 0x7c000000, a
+  singleton; `main` calls its `instance` and `stop`), the command-line parser singleton `CCmdLine` (`parse`
+  0x804b078 and `usage` 0x804b03c are not written) and `CStartup`, a `CIOSObject` with a member list (+108),
+  a timer handle (+0x88) and period (+0x8c), whose `run` steps its value through stage 1 to 3. `iosWrite`
+  (0x8049f3c) and 0x804a830 are not written.
 - `CStorageQueue` (`CStorage.cc`, `CContainer` plus `CThreadOwner` at +140): the `CThread`, a queue
   `TList<CIOSObject *>` (+212), a `CSemaphore` (+240), a stop flag and a `CMutex` (+256); its thread hands each
   queued object to the listeners. `CStorage` (same unit, a `CContainer`) keeps values in files: ten path parts
@@ -224,6 +229,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   where the original shares r8 between `o` and the member list. `CThreadSupervision::threadInit` (0x8049870):
   130 of 170, a permutation of the callee-saved registers over the whole loop; `threadRun` (0x8049428): 17 of
   148, the original loads the `+0xbc` field base after the `threadLoops()` call, ours before it.
+- `CStartup::stage2` (0x804b640): 7 of 136; the `sis` configuration strings go through an inline `*s ? s : 0`
+  (written in place, fold drops the test), and the original loads `sisMain`'s address into r0 and the `2` for
+  the sixth argument into r1, ours r9 and r0; setting `r = 0` before the call or folding the call into the test
+  were worse.
 - `CMutex::lock` (0x8082188) and its timed retry loop (0x80820b4): 82 of 132 and 88 of 104; the original keeps the
   `trylock` result in r9 and `this` in r8 (ours r9 and r0). A separate local for the timed result tried. The empty
   `init` (0x80822e8) stays asm: defined in C it is const and its calls vanish.

@@ -92,9 +92,9 @@ public:
     CValue &assign(short v) __asm__("FUN_08046f34");
     CValue &assign(unsigned v) __asm__("FUN_08046fdc");
     CValue &assign(float v) __asm__("FUN_08047014");
-    CValue &assignInt(int v) __asm__("FUN_08046fa4");
     CValue &operator=(const char *s) __asm__("FUN_080486f4");
 #endif
+    CValue &assignInt(int v) __asm__("FUN_08046fa4");
     signed char charValue() __asm__("FUN_0804704c");
     bool boolValue() __asm__("FUN_08047078");
     short shortValue() __asm__("FUN_0804708e");
