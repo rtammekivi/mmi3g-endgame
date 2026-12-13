@@ -42,6 +42,7 @@ split src/ndr/CProcessCh5.cc
 split src/ndr/CSocketBase.cc
 split src/ndr/CGyroDiagBD315.cc
 split src/ndr/CGpsDiagBD320.cc
+split src/ndr/CConfig.cc
 split src/ndr/CMutex.cc
 split src/ndr/CStorage.cc
 split src/ndr/COutNotify.cc

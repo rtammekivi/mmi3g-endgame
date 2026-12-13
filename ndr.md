@@ -191,6 +191,14 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   address; its `CThreadOwner` thunks stay in asm. `multicore.cc` (unit 0x80898c8, built with
   `-fno-rerun-cse-after-loop`) holds the console reader, the console line input (`consoleInput`, lines to the
   acline handler), `multicoreFlush` and the CRC-16.
+- `CConfig` (`CConfig.cc`, unit 0x8069064, a `CContainer` plus `CThreadOwner` at +0x8c) reads the configuration on
+  its own thread: the `CThread` (+0x90), the `CCommandProcessor` (+0xd4, id 0x7c00000b: a `CIOSObject` with a
+  0x310-byte zeroed block and a `CSemaphore` at +0x37c; its `process` 0x806ab2c is the 1643-halfword token
+  dispatcher whose blocks start at 0x8069a7c), the parser factory (+0x45c, vtable 0x8092dd4: the parser it made and
+  an fd), token counters (+0x468/+0x46c), the parser (+0x470), the configuration and binary file names (+0x474/+0x478,
+  `malloc` copies) and the timer (+0x47c) whose expiry deletes the object. `CConfig::create` (0x80691b4) names the
+  `CConfigLogger` output first. `threadInit` starts at 0x8069968, four bytes before the `FUN_0806996c` of
+  `ndr.bodies`, and stays asm.
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
@@ -461,6 +469,10 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `+8`, ... in r10/r9 alternately where ours reloads `mData` (a pointer local and `p += 4` steps tried).
   `setValue` (0x8064b90, `realloc` and `debugCrit`) 49 of 80 and `append` (0x8064c80) 58 of 72: the result
   variable and argument registers are allocated differently (early-return and `int r` forms tried).
+- `CConfig::convertConfig` (0x806949c) and `processConfig` (0x8069730, draft `src/ndr/park/CConfig.cc`): 69 of 84
+  and 131 of 132. The original reads the parser as `@(0x470, this)` and builds the `this + 0x43c` base only after
+  `getTimeMs`; with `-fno-rerun-cse-after-loop` the head matches (51 of 86), but then the base is recomputed after
+  the loop and the factory address is `+0x43c + 32` where the original loads `0x45c`.
 - `CDrEngine::instance` (0x8063518, draft in `src/ndr/park/COutDeadReckoning.cc`): 56 of 58, the `new CDrCore`
   null test lays the constructor call out of line as in the parked `CIDNodeList::add`. `COutDeadReckoning::send`
   (0x80638d0) 33 of 58: the original stores the command header (type, then two zero halfwords from two
