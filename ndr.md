@@ -47,7 +47,18 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CValue` (45 slots): a variant, header pointer (+4: type, subtype, size, payload) and a scalar (+8).
 - `CComponent` and `CSeAct` (`CComponent.h`) sit between `CIOSObject` and the inputs. `CInGps` (`CInGps.cc`) is the
   `/dev/flexgps` reader: `CSeAct` plus `CThreadOwner` at +112 (its hooks start and stop the `CThread` at +116); the
-  device name is the `.data` word 0x80997bc.
+  device name is the `.data` word 0x80997bc. Its thread body reads the device (or a recorded file, 4-byte length
+  headers) into `mfd4`, hands it to its listeners under the global lock and logs the raw data through `CGpsLog`.
+- `CProcessGPS_hfs` (`CProcessGPS_hfs.cc`, a `CContainer`) takes the raw data (`0x7c000001`) and the decoded
+  `CGpsData` record (`0x7c000105`, 0x1b0 bytes) from the GPS input and splits the record into small time-stamped
+  records (`CGpsLog` ids 0x80-0x96, listener ids 0x2100a-0x21023). `CGpsLog` (`CGpsLog.cc`, 0x8062540) is the
+  recorder: `write` (asm) packs each record into a `CLogStream` bit stream with one encoder per record type. `write`
+  returns `int` (with `void` the callers' call address lands in another register).
+- `CProcessGPS` (`CProcessGPS.cc`) and `CProcessGPSbyNavLibs` (`CProcessGPSbyNavLibs.cc`, a `CSeAct` with the same
+  buffers as `CInGps`) decode the telegrams into `CGpsData`; `CGpsState` (`CGpsState.h`, ctor 0x807d570) holds the
+  NMEA/UBX parser state. `CProcessGPS::reconstruct` (0x805a16c, 2.6 KB) is not written. `CInCh5` and `CDummyCh5`
+  are the gyro inputs, `CProcessCh5_hfs` and `CProcessCh5` (only class info and destructors so far) their
+  processors.
 - `CSocketBase` (`CSocketBase.cc`, 40 bytes): protocol, type, fd, state (0 new, 1 created, 2 connected, 3 closed)
   and a `CMutex` (+20, vptr, mutex, owner, name). Its constructors and destructors have one clone each in the
   firmware (linkonce copies of inline members); the source defines them out of line and maps the used clone.
@@ -72,8 +83,37 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   goes to r4 in the original.
 - `CSeAct::reconstruct` (0x80881b4): 39; the original returns through one `r0` tail (`bt.s` with `mov #0`, `bra`
   with `mov #1`) and calls the size getters through r11/r8.
-- `CInGps::startTimer` (0x8061950) passes `r6` to the timer service without setting it after the first call.
+- `CInGps` constructor (0x80613dc): 13 halfwords; the `mFd = -1` store comes after the seven `mCfg` stores in the
+  original, ours first (declaration order). Init-list and body forms of the config struct, and `mFd` moved into
+  that struct with a body store after the others (the base address then changes) were tried.
+- `CInGps::reopen` (0x8061b04): 34 of 62; the original passes the incoming `fd` to `openDevice` in `r5` where cse1
+  replaces it with the `-1` it was just compared with (`mov #-1,r5`). Early return, `__builtin_expect`, a copy of
+  `fd`, and the cse flags left it unchanged.
 
+- `CProcessGPS_hfs::setSats` (0x8059508, the 16-entry satellite loop): 5 halfwords with the stores in the order
+  id, `f5a`, `fca`, `faa`, `f8a`, `f134`: the original walks `f8a` and `fca` with pointers and indexes `faa`, ours
+  walks `faa`. All 720 store orders, a `short[3][16]` for the three arrays, other index types and loop forms
+  tried.
+- `CProcessGPSbyNavLibs::notify` (0x80582e0, NMEA/UBX telegram decode): 46 of 320 with the cases in the order 1, 0,
+  2, default and `int` parsers; the original keeps the `b + 4` and debug-print addresses in `r1`/`r0` where ours
+  takes `r11`/`r2` (regrename), so its `bf.s` delay slot steals `mov r9,r1` from the default case, and the UBX call
+  computes `&mMsg.len` before `&mState`. The 24 case orders, `int` and `void` callees and member-call shapes tried.
+- `CGpsLog::instance` (0x8062540): the original reloads the guard and pointer addresses after the `new` call where
+  ours keeps the guard address in `r8`; an explicit guard, a function-local static, an early return and
+  `__builtin_expect` give the same. `CGpsLog::putUbx` (0x80625d0): 51 of 66; the original keeps a `4` in `r12` for
+  the loop bound `n + 4 + 2` and tests the loop at the top, ours jumps to a bottom test (bound forms and an `end`
+  local tried).
+- `CDummyCh5::process` (0x8060864): 121 of 154 at best; the original lets the third `member()` result take `this`'s
+  register (`r8`) and loads the counter address into the second result's (`r9`), ours keeps one more callee-saved
+  register. Separate result locals and the call orders around `setUShort` tried. `CDummyCh5::threadInit` (0x8060844)
+  falls into the `bodies` entry 0x8060848, so it stays in asm.
+- `CInCh5::threadRun` (0x80610b0): 12 of 280; the original loads `CValue::setBytes` into `r11` and the first
+  record byte into `r7` before `extu.b` into `r6`, ours `r7`/`r6`; local copies of the time and the byte tried.
+  `CInCh5::fileSimu` (0x8060f70): the static `last` initialiser calls `getTimeMs` through its own register and
+  returns ahead of the main path's address load; ours shares one callee-saved register for both calls.
+- `CProcessCh5_hfs` record setters (0x805af20-0x805c208): the first, 0x805b064 (`msg` in `r6`), stays at 61 of 78:
+  the original stores the record's `+4` byte through its own `this + 0x19c` pointer and a fresh zero, the other
+  bytes `r0`-relative with the zero left from the `memcpy` temporary; all 24 store orders tried.
 - `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.

@@ -86,7 +86,7 @@ void CIOSObject::notify(CIOSObject *src, int arg)
     debugInfo("No notify override!\n");
 }
 
-void CIOSObject::onTimer(int t)
+void CIOSObject::onTimer(int *t)
 {
     debugInfo("No onTimer override!\n");
 }
@@ -193,7 +193,7 @@ void CIOSObject::unlock()
     globalMutex.unlock();
 }
 
-void CIOSObject::lock()
+void CIOSObject::lock(int who)
 {
     globalMutex.lock();
     lockCount++;

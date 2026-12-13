@@ -18,4 +18,12 @@ split src/ndr/CValue.cc
 split src/ndr/CComponent.cc
 split src/ndr/CSeAct.cc
 split src/ndr/CInGps.cc
+split src/ndr/CProcessGPS_hfs.cc
+split src/ndr/CProcessGPSbyNavLibs.cc
+split src/ndr/CProcessGPS.cc
+split src/ndr/CGpsLog.cc
+split src/ndr/CDummyCh5.cc
+split src/ndr/CInCh5.cc
+split src/ndr/CProcessCh5_hfs.cc
+split src/ndr/CProcessCh5.cc
 split src/ndr/CSocketBase.cc

@@ -133,6 +133,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 ## 4. Read C idioms directly from SH-4 patterns
 
 - **Inline helpers**:
+  - An inlined loop helper that comes out straight-line for a 1-byte call but as a loop for a 2-byte local array
+    is called once per byte on separate locals: `ubxChecksum(&lo, 1, ...); ubxChecksum(&hi, 1, ...)` (cse folds the
+    one-iteration loop and forwards the stored byte from its register; vdev-flexgps `ubxFrameOk`).
+  - A short function whose tests and stores are another function's with constants folded in (`8 > size || buf ==
+    0` for `len + 8 > size || buf == 0`, no copy loop) is that function inlined: `return ubxPack(buf, size, cls,
+    id, 0, 0);` (vdev-flexgps `ubxPackPoll`, 70 to 48).
   - A small stack array written via a base pointer (`mov r14,r7; mov.l ...,@(k,r7)`) and read back via `r14` comes from an inline helper taking an array pointer (`hgeglDecodeConfig(idx, id)`).
   - Repeated bit/math sequences whose final step happens inside vs outside the helper (`return 32 - n;` vs `32 - clz(...)`, or `n += expr; return n;` vs `return n + expr;`) control whether the tail `neg`/`add` folds into the caller's register.
   - A global's address held in a callee-saved register and used once as `@(r0,rN)` while its other fields are stored through folded constants is an inline helper's pointer parameter (`helper(&g, ...)` with `b->field`). One store of several branch constants through that register (`mov rK,@(r0,rN)` after `mov #a,rK`/`mov.w X,rK` in each arm) is a store in every arm, crossjumped, not one store of a temporary (btmgr_start).
@@ -3651,6 +3657,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Flags polled by a thread are `volatile`**: a flag store that stays ahead of a compare instead of filling the
   branch delay slot, and flag stores that keep their source order around the vptr store, mean `volatile` members
   (ndr `CThread::mRunning`).
+- **A default set in a call's delay slot**: `mov #-1,rN` in the `jsr` slot of a call whose result is compared next,
+  with only the other value assigned after the compare, is `if (r != size) n = -1; else n = l + 16;`: if-conversion
+  turns the `else` pair into the default store ahead of the test. `n = -1; if (r == size) n = ...;` keeps the `-1`
+  in its own register range, which changes the allocation of everything around it (ndr `CInGps::threadRun`).
+- **A null test of an extern array's address**: `mov.l &x,r5; tst r5,r5; bt` before reading `x[0]` is a weak
+  declaration (`extern char x[] __attribute__((weak))`); for a plain extern array fold drops the test (ndr
+  `CInCh5::threadInit`).
 - **A missing varargs argument**: pool words shifted by one slot through the rest of the function, with a register
   loaded just before a trace call and never used, is a printf-style call that passes that value.
 
