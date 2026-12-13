@@ -228,4 +228,3 @@ export iofunc_pathconf 08075000 function 0
 export _Scanf 0806c8a0 function 0
 export _Tolotab 0808e26c object 0
 export _resmgr_handler 080699e0 function 0
-export _sigwait_handler 08066f20 function 0

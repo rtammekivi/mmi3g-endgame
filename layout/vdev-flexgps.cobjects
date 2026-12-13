@@ -152,6 +152,7 @@
 08066000 $OPENQNX/trunk/lib/c/ansi/qsort.c -libc
 08066740 $OPENQNX/trunk/lib/c/ansi/raise.c -libc
 080667a0 $OPENQNX/trunk/lib/c/dispatch/dispatch.c .data=0808dd50 -libc -patch=dispatch
+08066ee0 $OPENQNX/trunk/lib/c/dispatch/dispatch_sigwait.c -libc
 08066f40 $OPENQNX/trunk/lib/c/dispatch/message.c -libc -patch=message
 08067680 $OPENQNX/trunk/lib/c/dispatch/resmgr.c -libc -patch=resmgr
 08068140 $OPENQNX/trunk/lib/c/dispatch/vec_util.c -libc
