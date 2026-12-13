@@ -187,11 +187,7 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   buffers lay out the same. `processInput` (0x80555c8, `CInLVM_processInput.cc`, needs `<sys/select.h>`): 623 of
   640 on a first draft with the `fgets` result kept for the `mFile = 0` store and the codes as one `switch`
   (200-206, 210, 300, 301); the original places the `fgets` failure block out of line and keeps `this`, the 1 and
-  the 0 in r12/r11/r13. The constructor (0x8055fbc; buffers at +0xdc 0x80,
-  +0x15c 0x400, +0x55c 20 x 0x80, ints at +0xf5c/+0xf60/+0xf64=1, +0x182c 0x80): 11 of 186 with
-  member initialisers and the memsets in field order; the 20-buffer loop after the `sem_init` test reuses the
-  `memset` address and the 0x80 from before the test where the original reloads both. Loop forms and braces
-  tried. Draft: `src/ndr/park/CInLVM_ctor.cc`.
+  the 0 in r12/r11/r13.
 - The HFS side starts with `CHfsDevice.cc` (unit 0x808451c): `CArray` (count, element size, capacity, data,
   `CMutex` +16), the resmgr OCB (`CHfsOcb`, `iofunc_ocb_t` plus read handle, reply id, blocked flag and a
   `CMutex` at +40), `CHfsDevice` (a `CValueQueue` at +0x80, index +0x220, name +0x224 and its length) and the
@@ -411,15 +407,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CProcessCh5_hfs` constructor (0x805ace4): 66 of 228, all register choices (the original puts the `-1` for `mc8`
   in `r8`, the zero in `r12`); body stores and init-list splits were worse. `value` (0x805c208): 147 of 334, the
   switch and pool match; the case bodies load `setBytes` into `r8` and the `write` zeros after the `instance` call,
-  ours hoists a zero into `r9`; case orders and a `CGpsLog *` local tried. `reconstruct` (0x805c05c, and its twin
-  `CProcessCh5::reconstruct` 0x805eb48, which also needs a `reconstruct` declaration): 17 of 116 each with draft
-  `src/ndr/park/CProcessCh5_hfs_reconstruct.cc`. Shapes that match: `off = 0` declared ahead of the `payload()`
-  call (it sits in the prologue), `if (tag == 0) { list } else { single }`, and the length test as a `break` in
-  the body (in the `for` condition cse turns the first test into `cmp/pl`). The counter starts from the
-  tag register only with `short i = tag; __asm__("" : "+r"(i));`; without the asm cse folds it to `mov #0`,
-  for every tag type and `switch` form tried. Left are the regrename picks of the item header loads (`q + 3`
-  in r5, `h` in r1 and the low byte in r0 in the original). Load orders, separate locals, `*h++` for the
-  subtag, `* 256` and `|`, an `int`/`short` count and a packed header struct (140 bytes) were tried.
+  ours hoists a zero into `r9`; case orders and a `CGpsLog *` local tried.
   `processGyro` (0x805b52c): 184 of 228; the original stores `+4` and `+5` through their own `this + 0xf8`/`0xf9`
   pointers (ours `r0`-relative), all 24 orders of the three header stores and typed zero locals tried.
 - `CProcessCh5::processSTR_ANGLE` (0x805c988): 143 of 150, the original keeps a second copy of `msg` in `r11` for the
