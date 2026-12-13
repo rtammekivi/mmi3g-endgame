@@ -66,7 +66,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
   NMEA checksum through an `int`-returning declaration (no `extu.b` after the call), `checksum` through the
   `unsigned char` one. `GpsNormalizer_version.cpp` (`0x08050280`), `GpsNormalizer_nmea.cpp` (`0x080505c0`-`0x080514a0`:
   GGA, GSA, GSV, accuracy, antenna, format), `GpsNormalizer_sats.cpp` (`0x08051960`-`0x08051e20`, Ghidra misses
-  `0x08051e00`) and `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`) are later runs
+  `0x08051e00`) and `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`) and `GpsNormalizer_grs.cpp`
+  (`0x08053760`, `median` inlined on a stack array) are later runs
   compiled alone with the same flags: they define `inline` copies of the members they inline (`setTime`, `sendNmea`)
   and take the literals of earlier runs as `s_<address>`. The rest is NMEA and UBX parsing with floats (`fpscr`
   switched per function). `median`'s `qsort` comparator is the unit's static function at `0x080541a0`, emitted after
@@ -226,6 +227,11 @@ objects plus the asm generated from the firmware file for everything not yet in 
   tail-duplicated copy after `setTime`'s bad path differs (the original stores the time shorts before `m_quality`); in
   ZDA the `1000`/`60000` constants and the `fpscr` pointer take other registers. Tried the orders of the valid-flag
   store, `skipToken` and `parseTime`. With them, `GpsNormalizer_version.cpp` would start at `0x0804fec0`.
+- `FUN_080539c0` (`GpsNormalizer::parseNmea`, the NMEA dispatcher: draft
+  `src/vdev-flexgps/park/GpsNormalizer_parseNmea.cpp`, not built), 14 of 1008: the `expect` chain, the parser calls and
+  the `getData` tail calls match, with `parseSatCount` and `parseZda` inlined and the checksum-failure clear written
+  out (not `GpsData::clear()`); the 14 are the inlined `parseZda`'s time code, the same registers as the parked
+  `parseZda`. Tried the four-term orders of the time sum and the `setTime` condition shapes.
 - `FUN_08052be0` (`convertV1`, a version-1 record into `GpsData`: draft `src/vdev-flexgps/park/GpsNormalizer_convertV1.cpp`,
   not built), 34 of 176: the field copies after the `memset` match from the `+44` word on; the original issues the
   `m_status` and `m_timeQuality` copies first and interleaves the `m_x0`/`m_x8`/`m_x4` words differently. Tried an

@@ -300,11 +300,12 @@ public:
     void sendNmea(const char *s);
     void setTime(int quality, int time);
     void parseTime(int quality, Parser *p);
-    void parseFix(Parser *p, GpsData *d);
+    void parseFix(Parser *p, GpsData *d) __asm__("FUN_0804f5c0");
+    void parseRmc(Parser *p) __asm__("FUN_0804fa60");
     void parseZda(Parser *p);
-    void parseGst(Parser *p);
+    void parseGst(Parser *p) __asm__("FUN_08050060");
     int parseVersion(Parser *p, short *major, short *minor);
-    void parseTxt(Parser *p);
+    void parseTxt(Parser *p) __asm__("FUN_08050320");
     void parseGga(Parser *p);
     void parseGsa(Parser *p);
     void parseGsv(Parser *p);
@@ -317,6 +318,9 @@ public:
     void parseSatellites(Parser *p);
     void checkFrameLength(const UbxFrame *f);
     int median(int *a, int n);
+    void parseResidualStats(Parser *p);
+    bool getData(GpsData *out) __asm__("FUN_080514a0");
+    bool parseNmea(Parser *p, GpsData *out, short x);
 
 private:
     int m_x0;
