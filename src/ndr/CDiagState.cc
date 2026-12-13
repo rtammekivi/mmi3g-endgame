@@ -1,5 +1,8 @@
 /* asmtree-syms: _ZTV10CDiagState=0x08097bd0 _ZN10CDiagStateC1EiPKcS1_S1_=0x08088ce8 _ZN10CDiagStateD1Ev=0x08088d40 _ZN10CDiagStateD0Ev=0x08088d7c _ZN10CComponentC2EiPKcS1_S1_=0x080896d4 _ZN10CComponentD2Ev=0x08089700 _ZN6CValueD1Ev=0x08046a20 _ZN6CValueC1Ei=0x080484b4 _ZN6CValueC1El=0x080483b4 */
 #include "CComponent.h"
+#include "TList.h"
+
+extern template class TList<CIOSObject *>;
 
 class CTimerService {
 public:
@@ -153,4 +156,103 @@ int CDiagState::update(const CValue &v, int id)
         return CIOSObject::update2(s, -1);
     }
     return 0;
+}
+
+typedef TList<CIOSObject *> CArgList;
+
+CValue &opAnd(CIOSObject *self, CArgList *args) __asm__("FUN_080884a0");
+CValue &opAnd(CIOSObject *self, CArgList *args)
+{
+    CValue &r = self->value(-1);
+    r = args->objAt(0)->value(-1);
+    for (int i = 1; i < args->count(); i++) {
+        if (args->objAt(i)->value(-1).type() == 3 && r.type() == 3) {
+            long b = 0;
+            if (r.asBool() && args->objAt(i)->value(-1).asBool())
+                b = 1;
+            r.assign(b);
+        } else {
+            r.assign(0L);
+        }
+    }
+    return r;
+}
+
+CValue &opOr(CIOSObject *self, CArgList *args) __asm__("FUN_08088594");
+CValue &opOr(CIOSObject *self, CArgList *args)
+{
+    CValue &r = self->value(-1);
+    r = args->objAt(0)->value(-1);
+    for (int i = 1; i < args->count(); i++) {
+        if (args->objAt(i)->value(-1).type() == 3 && r.type() == 3) {
+            long b = 0;
+            if (r.asBool() || args->objAt(i)->value(-1).asBool())
+                b = 1;
+            r.assign(b);
+        } else {
+            r.assign(0L);
+        }
+    }
+    return r;
+}
+
+CValue &opNot(CIOSObject *self, CArgList *args) __asm__("FUN_08088684");
+CValue &opNot(CIOSObject *self, CArgList *args)
+{
+    CValue &r = self->value(-1);
+    if (r.isNumeric())
+        r.assign((long)(args->objAt(0)->value(-1).raw() == 0));
+    else
+        r.assign(0L);
+    return r;
+}
+
+extern CValue invalidValue __asm__("d_0809ac94");
+
+CValue &opSub(CIOSObject *self, CArgList *args) __asm__("FUN_080886ec");
+CValue &opSub(CIOSObject *self, CArgList *args)
+{
+    CValue &r = self->value(-1);
+    r = args->objAt(0)->value(-1);
+    if (!r.isNumeric()) {
+        r = invalidValue;
+        return r;
+    }
+    for (int i = 1; i < args->count(); i++) {
+        CValue &v = args->objAt(i)->value(-1);
+        if (v.isNumeric()) {
+            if (v.type() == 8 || r.type() == 8)
+                r.assignFloat(r.asFloat() - v.asFloat());
+            else
+                r.assignInt(r.asInt() - v.asInt());
+        } else {
+            r = invalidValue;
+        }
+    }
+    return r;
+}
+
+CValue &opDiv(CIOSObject *self, CArgList *args) __asm__("FUN_08088838");
+CValue &opDiv(CIOSObject *self, CArgList *args)
+{
+    CValue &r = self->value(-1);
+    r = args->objAt(0)->value(-1);
+    if (!r.isNumeric()) {
+        r = invalidValue;
+        return r;
+    }
+    for (int i = 1; i < args->count(); i++) {
+        CValue &v = args->objAt(i)->value(-1);
+        if (v.intValue() == 0) {
+            r.assignInt(0x7fffffff);
+        } else if (v.isNumeric()) {
+            if (v.type() == 8 || r.type() == 8)
+                r.assignFloat(r.asFloat() / v.asFloat());
+            else
+                r.assignInt(r.asInt() / v.asInt());
+        } else {
+            r = invalidValue;
+        }
+    }
+    return r;
 }

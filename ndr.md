@@ -383,7 +383,11 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   registers) in another order; store orders, `short` fields and an inline constructor tried. `CDrFrame::convert`
   (0x8063f6c, the clock drift compensation) 183 of 194: same blocks, but the original spills `senTime` to a stack
   slot and uses one register less for the result. `COutDeadReckoning::notify` (0x8063944) is not written.
-- The `CComponent`-unit operator functions (0x80884a0-0x80889a8, `self->value(-1)` combined over a
-  `TList<CIOSObject *>` of operands) and `CDiagState::check` (0x8088e94) need the `CValue` virtuals at slots
-  34/36/37/41 typed; not written.
+- The `CComponent`-unit operators (`opAnd`, `opOr`, `opNot`, `opSub`, `opDiv` in `CDiagState.cc`) combine
+  `self->value(-1)` over a `TList<CIOSObject *>` of operands; `CValue` slots 36/37/41/42/43 are `asBool`,
+  `asFloat`, `isNumeric`, `equals`, `greater`. `opAbs` (0x80889a8, draft in `src/ndr/park/CDiagState.cc`): 2 of
+  102, the original's switch table also covers type 8 (as a plain `break` like 2/3/5), ours drops it and ends at 7;
+  `return`, `default` and case-order forms tried. `CDiagState::check` (0x8088e94, same park file): 240 of 252 on a
+  first draft; `mFail.greater(v)` is a direct (devirtualised) call on the member. The table dispatch at 0x80883fc
+  starts mid-function in the bodies and is not written.
 

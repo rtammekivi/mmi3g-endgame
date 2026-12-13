@@ -54,14 +54,14 @@ public:
     virtual unsigned short asUShort() __asm__("FUN_08046af2");
     virtual int asInt() __asm__("FUN_08046b04");
     virtual unsigned asUInt() __asm__("FUN_08046b14");
-    virtual void v36() __asm__("FUN_08046ba0");
-    virtual void v37() __asm__("FUN_08046c34");
+    virtual bool asBool() __asm__("FUN_08046ba0");
+    virtual float asFloat() __asm__("FUN_08046c34");
     virtual void v38() __asm__("FUN_08046cf8");
     virtual CValue at(unsigned i) __asm__("FUN_080478c8");
     virtual void v40() __asm__("FUN_080472b0");
-    virtual void v41() __asm__("FUN_080472ca");
-    virtual void v42() __asm__("FUN_08047308");
-    virtual void v43() __asm__("FUN_08047434");
+    virtual int isNumeric() __asm__("FUN_080472ca");
+    virtual int equals(const CValue &v) __asm__("FUN_08047308");
+    virtual int greater(const CValue &v) __asm__("FUN_08047434");
     virtual void v44() __asm__("FUN_080479e0");
     CValue &operator=(const CValue &v) __asm__("FUN_08047248");
     void setInt(int v) __asm__("FUN_08046f34");
@@ -72,11 +72,14 @@ public:
     CValue &assignChar(signed char v) __asm__("FUN_08046e8c");
     CValue &assignInt(int v) __asm__("FUN_08046fa4");
     CValue &assignUInt(unsigned v) __asm__("FUN_08046fdc");
+    CValue &assignFloat(float v) __asm__("FUN_08047014");
     void setUShort(unsigned short v) __asm__("FUN_08046f6c");
     unsigned char ucharValue() const __asm__("FUN_08047062");
     int intValue() const __asm__("FUN_080470ba");
     CValue &fix(int n) __asm__("FUN_08046fa4");
     int isTrue() const __asm__("FUN_080470d0");
+    int boolValue() __asm__("FUN_08047078");
+    int raw() __asm__("FUN_080479d0");
 
     unsigned getBytes(unsigned n, void *buf) __asm__("FUN_08046b24");
 
