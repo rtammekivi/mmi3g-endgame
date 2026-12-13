@@ -329,9 +329,10 @@
 0807d360 $OPENQNX/trunk/lib/c/stdio/__fpinit.c -libc
 0807d3e0 $OPENQNX/trunk/lib/c/stdio/__parse_oflag.c -libc
 0807d4a0 $OPENQNX/trunk/lib/c/stdio/xgenld.c .rodata=0808bc9c -libc
+0807d7e0 $OPENQNX/trunk/lib/c/time/xgentime.c .rodata=0808bdcc -libc -patch=xgentime
 0807e300 $OPENQNX/trunk/lib/c/time/xgetdst.c -libc
 0807e5a0 $OPENQNX/trunk/lib/c/time/xgetrules.c .bss=08092a6c -libc
-0807e9c0 $OPENQNX/trunk/lib/c/ansi/div.c .rodata=0808bca0 -libc
+0807e9c0 $OPENQNX/trunk/lib/c/ansi/div.c -libc -patch=div
 0807eb80 $OPENQNX/trunk/lib/c/ansi/xdunscal.c -libc
 0807f080 $OPENQNX/trunk/lib/c/iofunc/_iofunc_create.c -libc
 0807f180 kercall:MsgSendsvnc

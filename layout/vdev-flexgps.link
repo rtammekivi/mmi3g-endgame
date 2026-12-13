@@ -198,3 +198,4 @@ export _Tzoff 0807a1c0 function 0
 export daylight 08092df8 object 4
 export tzname 08092dfc object 8
 export timezone 08092e04 object 4
+export _Tzoff_dst 0807a280 function 0

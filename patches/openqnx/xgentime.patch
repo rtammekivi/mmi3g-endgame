@@ -1,0 +1,41 @@
+--- a/xgentime.c
++++ b/xgentime.c
+@@ -31,7 +31,7 @@
+ 
+ static int isleapyr(int year)
+ 	{	/* test for leap year */
+-	return (year % 4 == 0 && (year % 100 != 0
++	return (year / 4 == 0 && (year / 100 != 0
+ 		|| 0 < year && year / 400 == 100
+ 		|| year < 0 && -year / 400 == 300));
+ 	}
+@@ -337,17 +337,6 @@
+ 		break;
+ 
+ 	case 'z':	/* put time zone offset, ISO 8601 -- added with C9X */
+-		/* pr43768 -- special case if t->tm_isdst<0 -- the spec says
+-			%z should output no characters.
+-		*/
+-		if ( 0 > t->tm_isdst )
+-			{
+-			ac[0] = '\0';
+-			p = ac;
+-			*pn = 0;
+-			break;
+-			}
+-
+ 		p = _Gettime(tin->_Tzone[0] == '\0' ? _Getzone() : tin->_Tzone,
+ 			2, pn);
+ #ifdef __QNX__
+@@ -392,9 +381,8 @@
+ 		break;
+ 
+ 	default:	/* unknown field, print it */
+-		ac[0] = '%';
+-		ac[1] = code;
+-		ac[2] = '\0';
++		ac[0] = code;
++		ac[1] = '\0';
+ 		p = ac;
+ 		*pn = 2;
+ 		}
