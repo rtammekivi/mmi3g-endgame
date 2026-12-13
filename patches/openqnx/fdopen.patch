@@ -1,0 +1,12 @@
+--- a/fdopen.c
++++ b/fdopen.c
+@@ -62,8 +62,8 @@
+ 	}
+ 	_Lockfileatomic(fp);
+ 	__fpinit(fp, fd, oflag);
+-	_Unlocksyslock(_LOCK_STREAM);
+ 	_Unlockfileatomic(fp);
++	_Unlocksyslock(_LOCK_STREAM);
+ 	return fp;
+ }
+ 

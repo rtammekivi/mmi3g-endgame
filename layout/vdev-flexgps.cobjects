@@ -241,6 +241,8 @@
 0806b7c0 $OPENQNX/trunk/lib/c/stdio/vsnprint.c -libc
 0806b880 $OPENQNX/trunk/lib/c/stdio/vsprintf.c -libc
 0806ba20 $OPENQNX/trunk/lib/c/stdio/xfprout.c -libc
+0806ba60 $OPENQNX/trunk/lib/c/stdio/xfrprep.c -libc -patch=xfrprep
+0806bd20 $OPENQNX/trunk/lib/c/stdio/xfwprep.c -libc -patch=xfwprep
 0806c6c0 $OPENQNX/trunk/lib/c/stdio/xputtxt.c .rodata=0808a100 -libc
 0806cb80 $OPENQNX/trunk/lib/c/stdio/xsprout.c -libc
 0806cbc0 $OPENQNX/trunk/lib/c/stdio/xsyslock.c .data=0808df3c .bss=0809283c -libc -D_HAS_POSIX_C_LIB=1 -patch=xsyslock
@@ -383,6 +385,7 @@
 08076e00 $OPENQNX/trunk/lib/c/services/netmgr_remote_nd.c -libc
 08076e80 $OPENQNX/trunk/lib/c/services/pmd_power.c -libc
 08076ea0 $OPENQNX/trunk/lib/c/stdio/_fsopen.c -libc
+08076f60 $OPENQNX/trunk/lib/c/stdio/fdopen.c -libc -patch=fdopen
 08077060 $OPENQNX/trunk/lib/c/stdio/fputc.c -libc
 08077100 $OPENQNX/trunk/lib/c/stdio/fwrite.c -libc
 08077240 $OPENQNX/trunk/lib/c/stdio/snprintf.c -libc
