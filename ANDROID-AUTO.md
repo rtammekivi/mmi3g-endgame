@@ -312,8 +312,8 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vskip` | 300 | backlog in ms that starts a skip |
 | `aa_vskipmax` | 2000 | ms to wait for an IDR before carrying on with the next picture |
 | `aa_vgap` | 200 | a gap in the phone's timestamps longer than this (static screen) re-anchors instead of adding delay |
-| `aa_vpull` | 0 | 1: pull a small lead back by half per picture (only meaningful with `aa_vclock` 0) |
-| `aa_vlat` | 100 | target lead in ms (−5000…2000); a negative lead presents pictures as decoded. With the fixed low-water patch, 100 was smooth and felt quickest on the car (card 1121) |
+| `aa_vpull` | 1 | pull a lead above the target back by half per picture; with the low-water fix and the feed's fresh first IDR this removed the session-start variation (car, card 1121: "latency quite good") |
+| `aa_vlat` | 50 | target lead in ms (−5000…2000); a negative lead presents pictures as decoded |
 | `aa_vclock` 3 | | AVSync Current Time as dspwatch shows it, published by aad in `/dev/shmem/aa_avclock` |
 | `aa_vbuf` | 0 | if set, stop pushing while the H264BP task's bitstream backlog (`inBufRemaining`, published by aad) is above this many bytes; io-media then stops reading the feed, and aad with `-J 150 -F` holds its reader and cycles video focus for a fresh IDR |
 | `aa_vleadmax` | 60 | re-anchor when five pictures in a row lead their target by more than this many ms (an anchor taken on a late picture otherwise keeps the excess for the whole session; 0 off) |
