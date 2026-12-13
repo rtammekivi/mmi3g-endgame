@@ -3718,6 +3718,24 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     `&DbgLvlInfo` get the same ref count, and a few insns of live length decide which one keeps a callee-saved
     register. The other one is reloaded at every call, and most of the function's registers follow from that
     choice. `-fno-function-cse` does not change it (FlexGPS_Manager, vdev-flexgps main, parked).
+  - SjLj parameter homes: the entry stores of the parameters to their frame slots are ordered by sched2 priority.
+    `this` (`T *const`) has an unchanging slot (`mem/u`). Any other parameter's slot has output dependences on the
+    function-context stores (personality, LSDA, jbuf), which raise its priority. A parameter the original stores
+    after those stores is declared `const` in the definition (`const UbxFrame *const f`). This matched
+    `navTimeutc`'s prologue, and `handleMonHw` went from 12 to 5.
+  - A flag-then-`switch` result: `if (fl & 1) { switch (t) { ...; default: v = 0; } } else v = 0;` where
+    `int v = 0; if (fl & 1) switch ...` gives `v` another register. That one also lets postreload's move2add turn
+    `d + 10` into `add #-1` on the `d + 11` register when both get the same hard register (`navSol`).
+  - A bit the original tests and branches past the block on (`shlr2; and #1; tst; bf`), where ours computes an
+    `xor #1` first, is a disjunction with an empty arm: `if (a == 0 || (x & 4)) ; else { ... }`, not
+    `if (a != 0 && !(x & 4)) { ... }` (`navTimeutc`).
+  - A field store whose address the original computes (and in SjLj code spills) before the call that makes the
+    value, with a fixup of the value in between, is an inline helper: `m.f = fix(call());`. A local fixed up and
+    stored after computes the address after the call (`navVelned`'s headings, `if (h < 0) h += 3600`).
+  - loop.c runs twice (`-frerun-loop-opt`). An invariant `this + C` that the first pass leaves in the loop can be
+    hoisted by the second, which costs a frame slot in SjLj code. The `-dL` dump lists each pass's `moved to`
+    lines. When the original keeps such addresses in the loop, compare its frame against
+    `-fno-rerun-loop-opt` (diagnosis only) to see which pass differs (`navSvinfo`, parked).
 
 - **Freeing a member**: a null path that stores only the other fields (`mCount`, `mCapacity`) while the `free` path
   stores the pointer as well, from a zero register of its own, is `if (p) { free(p); p = 0; } count = 0; cap = 0;`.
@@ -3780,6 +3798,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A short `if` body that ours moves out of line** (a `bf` to the end of the function and a `bra` back) where the
   original keeps it inline after a `bt` past it: the test is `__builtin_expect(p != 0, 1)` (ndr HFS `open_name` and
   `close_ocb`, the `v5()` node test).
+
+- **Inline members called out of line**: a `jsr` to a class's linkonce D1 at the end of a function that only builds
+  a local of that class, or a one-store setter reached by a call, where the rest of the unit is ordinary C++, means
+  the unit was built with `-fno-inline`. Under it a large `m_data()` member is cleared through a `memset` call and
+  a member written as `p->m_skip = 0` must stay a direct store (ndr NavLibs `GpsNormalizer.cc`).
+- **A float constant reloaded from the pool after a call** where ours saves `fr12` in the prologue and keeps the
+  constant there: cse2 merged the two loads, so the file's flags need `-fno-rerun-cse-after-loop` (ndr
+  `GpsNormalizer` constructor).
+- **A pool word that differs only in the import address** of a libc call: two PLT entries for related functions
+  (`abs` and `labs`); look the address up in the link description (ndr `parseResiduals`, `labs`).
+- **Temporaries of `const int &` arguments in reverse order** (the last argument's temporary at the lower frame
+  offset, its store first): the call sits in an inline constructor that takes the values as `int` and passes
+  references to its parameters; constructed in the mem-initializer list it also runs before the later members
+  (ndr `TCollection(void *, int, int, int)` calling `init(..., const int &, const int &)`).
+- **A cleanup call after a later member's destructor**: the call is that member's own destructor, not a statement
+  in the owner's destructor body (ndr `CTransTelBuffer` and `~TCollection`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

@@ -3718,8 +3718,13 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
     functions after its last member mean unit-at-a-time: `-fno-unit-at-a-time` emits
     `__static_initialization_and_destruction_0` as a function of its own. A unit whose members come in definition
     order and inline nothing across each other matches either way, so only these show it (vdev-flexgps
-    `GpsNormalizer`). Such a unit's `.bss` can sit ahead of an earlier object's in the firmware; this link places a C
-    object's `.bss` in `.text` order, so that variable and its static init stay in asm until the unit is one object.
+    `GpsNormalizer`). Its file-static (`static const char *s = f();`) is `.local s; .comm s,4,4`, which gas
+    allocates in the object's own `.bss`. A variable the firmware places ahead of an earlier object's `.bss` is
+    therefore not in any object of the unit, and making the unit one object does not move it there.
+  - A unit-at-a-time unit can be one C object only when every function in it matches: the object's functions come
+    out in cgraph order, and top-level asm for a parked one is emitted ahead of all of them.
+  - A member the firmware has out of line just ahead of its only caller, which also inlines it (vdev-flexgps
+    `handleNav` before `parseUbx`), is a plain member defined before the caller in the same file.
   - A POD member zeroed by DImode store pairs (`r6`/`r5` alternating) ahead of a later member's vptr store is a
     value-initialised member in the mem-initializer list (`m_info()`). `memset` in the body stores after the
     members; a `memset` in the struct's own constructor loses the alignment and calls `memset`.
