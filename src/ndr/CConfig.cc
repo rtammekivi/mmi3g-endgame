@@ -13,6 +13,22 @@ CContainer *rootObject() __asm__("FUN_08048abc");
 void dumpIds(CContainer *root, const char *file) __asm__("FUN_08048f8c");
 extern char dumpFile[] __asm__("d_08099578");
 
+class CConfigLogger {
+public:
+    static void print(const char *fmt, ...) __asm__("FUN_0806b034");
+};
+
+class CStartable : public CContainer {
+public:
+    CStartable();
+    virtual int start();
+};
+
+extern CClassInfo threadOwnerClass __asm__("d_0809abe8");
+extern CClassInfo iosRootClass __asm__("d_0809aca8");
+extern CClassInfo errorObjectClass __asm__("d_0809ac8c");
+void sleepMs(int ms) __asm__("FUN_080822f8");
+
 class CTimerService {
 public:
     static CTimerService *instance() __asm__("FUN_08048b28");
@@ -54,7 +70,13 @@ public:
     int processMonitor(int *t) __asm__("FUN_0806a95c");
     int processWait(int *t) __asm__("FUN_0806aa74");
 
-    char mData[0x310];
+    float mConfigVersion;
+    float mSisVersion;
+    float mProjectVersion;
+    long mDebugLevel;
+    char mAuthor[256];
+    char mProject[256];
+    char mBuildDate[256];
     CSemaphore mSem;
 };
 
@@ -170,7 +192,7 @@ void CConfig::threadExit(int timeout)
 
 CCommandProcessor::CCommandProcessor(int id) : CIOSObject(id, "", "", "")
 {
-    memset(mData, 0, sizeof(mData));
+    memset(&mConfigVersion, 0, 0x310);
 }
 
 CCommandProcessor::~CCommandProcessor()
@@ -182,4 +204,111 @@ int CCommandProcessor::processMonitorAlias(int *t)
     CIOSObject *obj = rootObject()->member(t[2]);
     rootObject()->addMember(t[1], obj, 0);
     return 0;
+}
+
+int CCommandProcessor::processStart(int *t)
+{
+    int r = -1;
+    CIOSObject *obj = rootObject()->member(t[1]);
+    CThreadOwner *o = (CThreadOwner *)obj->cast(&threadOwnerClass);
+    if (o != 0) {
+        r = 0;
+        o->threadInit();
+        CConfigLogger::print("processStart, id: 0x%lx\n", t[1]);
+    } else if (obj->cast(&iosRootClass) != 0) {
+        r = 0;
+        ((CStartable *)obj)->start();
+        CConfigLogger::print("processStart, id: 0x%lx\n", t[1]);
+    } else {
+        CConfigLogger::print("ERROR ! processStart: id: 0x%lx not found or not startable\n", t[1]);
+        debugErr("CCommandProcessor: processStart failed with unknown or not startable id (%08x)\n", t[1]);
+    }
+    return r;
+}
+
+int CCommandProcessor::processListener(int *t)
+{
+    CContainer *root = rootObject();
+    CIOSObject *obj = root->member(t[1]);
+    if (obj->cast(&errorObjectClass) != 0) {
+        CConfigLogger::print("ERROR ! processAddListener: id: 0x%lx not found\n", t[1]);
+        debugErr("CCommandProcessor: processAddListener failed with unknown id (%08x)\n", t[1]);
+        return -1;
+    }
+    obj->addListener(root->member(t[2]), -1);
+    CConfigLogger::print("processAddListener, id: 0x%lx, listener: 0x%lx\n", t[1], t[2]);
+    return -1;
+}
+
+int CCommandProcessor::processWait(int *t)
+{
+    CIOSObject *obj = rootObject()->member(t[1]);
+    if (obj->cast(&errorObjectClass) != 0) {
+        CConfigLogger::print("INFO ! processWaitForId with error-id and timeout value (%ld ms) \n", t[2]);
+        debugErr("CCommandProcessor: processWaitForId with error-id and timeout value (%ld ms) \n", t[2]);
+        if (t[2] != -1)
+            sleepMs(t[2]);
+        return -1;
+    }
+    obj->addListener(this, -1);
+    mSem.wait(0);
+    obj->removeListener(this, -1);
+    return -1;
+}
+
+int CCommandProcessor::process(void *token)
+{
+    int *t = (int *)token;
+    int r = 0;
+    switch (t[0]) {
+    case 0x52:
+        return processWait(t);
+    case 0x34:
+        return processMonitor(t);
+    case 0x30:
+        return processCreate(t);
+    case 0x16:
+        strcpy(mAuthor, (char *)&t[1]);
+        CConfigLogger::print("Author (%s)\n", (char *)&t[1]);
+        break;
+    case 0x10:
+        mConfigVersion = *(float *)&t[1];
+        CConfigLogger::print("ConfigVersion (%f)\n", (double)*(float *)&t[1]);
+        break;
+    case 0x11:
+        mSisVersion = *(float *)&t[1];
+        CConfigLogger::print("RequiredSisVersion (%f)\n", (double)*(float *)&t[1]);
+        break;
+    case 0x1d:
+        mProjectVersion = *(float *)&t[1];
+        CConfigLogger::print("ProjectVersion (%f)\n", (double)*(float *)&t[1]);
+        break;
+    case 0x53:
+        mDebugLevel = t[1];
+        CConfigLogger::print("DebugLevel (%ld)\n", t[1]);
+        break;
+    case 0x31:
+        return processListener(t);
+    case 0x33:
+        return processMonitorAlias(t);
+    case 0x1c:
+        strcpy(mProject, (char *)&t[1]);
+        CConfigLogger::print("Project (%s)\n", (char *)&t[1]);
+        break;
+    case 0x32:
+        return processGroup(t);
+    case 0x17:
+        strcpy(mBuildDate, (char *)&t[1]);
+        CConfigLogger::print("BuildDate (%s)\n", (char *)&t[1]);
+        break;
+    case 0x35:
+        return processOperation(t);
+    case 0x50:
+        return processStart(t);
+    default:
+        CConfigLogger::print("processToken , unknown token 0x%02X\n", t[0]);
+        r = -1;
+        break;
+    }
+    return r;
 }
