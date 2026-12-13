@@ -244,7 +244,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `GyroKalman` (`GyroKalman.cc`, `GyroKalman.h`; vtable 0x8094aa0, `CPersistent` at +0x28c) is the 6-state heading
   filter on `CKalman<6>`; it holds a `CISGyroBiasKalman` at +0x4a0, the wheel-scale calibration at +0x6e4 and reset
   request bits at +0x6fc, tested as `(mReset >> 3) & 1` and set with `|=` (bitfields give word accesses here, the
-  original uses bytes). `sinf`/`cosf` are `<math.h>`'s inline `_FSin(x, 0/1)`.
+  original uses bytes). `sinf`/`cosf` are `<math.h>`'s inline `_FSin(x, 0/1)`. Its constructor is one init list:
+  the last tick and the sigma and variance values are scalar members (stored from `this`), `TickRec`, `CAccum` and
+  `CWScaleCalib` have zeroing constructors (`mHist` gets GCC's count-down array loop), `mU()` and `mLastWheel()`
+  are value-initialised.
 - `CIFFDataBlock` (`CIFFDataBlock.cc`, vtable 0x80951f8) codes and decodes the persistent DR data: a 20-byte header
   (checksum of the rest, version 100, header size, element count, total size) and 4-byte-aligned elements (id, length,
   data). Its trace calls go through `senTrace` (0x8064e44, varargs) on the object at 0x809a86c (`SenTrace.h`). The
@@ -678,8 +681,6 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   ours `@(r0=0x1d8, k)`, and the registers shift from there; inline accessors tried.
   `CAccum::Add` (0x8074158, a float accumulator returned by value): 23 of 46, the original copies `*this` out with
   `mov.l` (a bitwise copy) where ours copies member by member with `fmov`.
-  `GyroKalman::Reinit` (0x8075374): 17 of 106, scheduling of the three sigma stores in the prologue only (the
-  original computes all three addresses first); the six store orders and constant locals tried.
   `GyroKalman::InitNoise` (0x8074760): 140 of 144, the original stores every Q element `r0`-indexed from `this`
   where ours keeps the element addresses in registers for the later reads; first draft only.
   `GyroKalman::SaveData` (0x80748f4): 265 of 364; `this` and the block sit one callee-saved register higher in the
@@ -687,9 +688,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   to `gps`, inline `CWScaleCalib::Save` and flag forms tried. `GyroKalman::Load` (0x807556c): 154 of 478 with one
   `if`/`return 1` per id; the original's last test (`mBiasKalman.Load`) branches to the shared `return 1` where
   ours if-converts to `subc`, and the 0x3f5 case keeps its `-1` from before the call; an `else if` chain, a
-  result variable and `?:` tried. `GyroKalman::ResetHistory` (0x8074840): 4 of 90, the original stores
-  `mLast.tick` before it loads `mHist[i].a` (ours loads first); statement orders, a `TickRec *` and an inline
-  copy helper tried. `GyroKalman::CheckHeading` (0x8074d10): 19 of 166, regrename only (the `n + 2` range copy is r1
+  result variable and `?:` tried. `GyroKalman::CheckHeading` (0x8074d10): 19 of 166, regrename only (the `n + 2` range copy is r1
   in the original, ours r7, and the registers after it follow); arm orders, `n` forms and the range test tried.
 - `CWheelSensor` (draft `src/ndr/park/WheelSensor.cc`): `Clear` (0x807ae3c) 19 of 62, the original stores the four
   counts from their own zero through a second pointer interleaved with the record shorts, which share the `int`
@@ -753,12 +752,15 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `goto`, a result variable and the `(k != 0) & (v != 0)` test forms tried. `ApplyCalib` (0x8072244) 44 of 138:
   the original keeps `&m14` in r10 across the calls and the zero in r12, ours recomputes the address (a `short *`
   local and a named zero make it worse).
-- `GyroKalman` constructor (0x80744e0, draft in `src/ndr/park/GyroKalman.cc`): the `CISGyroBiasKalman` constructor
-  runs after every store up to +0x49c, so those members are initialised before it (init list or sub-object
-  constructors), including the `mHist` loop and `mTick`, `mLast.tick` and `mLast.a` but not `mLast.b`: a sub-object
-  around +0x2c8-+0x36c with its own constructor body would explain both. `mU` is cleared with integer stores, from
-  three zero registers. Neither a body nor a plain init list comes close.
-  `GyroKalman::Wheel` (0x80784f0): 7 of 138, sched2 loads `senPhalanx` ahead of the three `TickRec` stores
+- `GyroKalman::Step` (0x80778dc, draft `src/ndr/park/GyroKalman.cc`): 262 of 926, same size and blocks; the
+  `e->a < 2 || dt == 0` flag gets an `extu.b` (C++ `bool`) where the original tests the `or` in `int`, and the
+  register rotation after it follows. Every `int` spelling (`|`, `(int)` casts, a flag local, an inline
+  returning `int`) moves `dt` behind the stores and costs 700. `GyroKalman::GpsPosition` (0x8076144, the GPS
+  distance and trust check before each GPS update): 174 of 884, register allocation only (`t`, the `lim` constant
+  pairs, the `dmuls` spills). `GyroKalman::GpsUpdate` (0x80787e8): 1232 of 1268 on a first draft with all paths
+  written out; the blocks are laid out differently from the `Has2D()` test on (the original returns through
+  `bt`, ours falls through to a shared exit) and the frame is 72 bytes to the original's 60.
+- `GyroKalman::Wheel` (0x80784f0): 7 of 138, sched2 loads `senPhalanx` ahead of the three `TickRec` stores
   where the original stores first; all 36 load and store orders, an aggregate initialiser and an inline
   dispatcher tried.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto

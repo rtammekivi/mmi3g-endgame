@@ -44,6 +44,8 @@ public:
     int UseManufacturerCalib() __asm__("FUN_0807125c");
     int WheelSeen() __asm__("FUN_08071c2c");
     void Reset() __asm__("FUN_080711d4");
+    int UseGpsOnly() __asm__("FUN_08071248");
+    void GpsFix(int on) __asm__("FUN_08072358");
 
     char m004[0x230];
     CGpsCheck mGpsCheck;
@@ -53,7 +55,9 @@ public:
     long mPolarityChanges;
     char m4d8[0x5a0 - 0x4d8];
     int mStill;
-    char m5a4[0x1054 - 0x5a4];
+    char m5a4[0xcac - 0x5a4];
+    int mIgnition;
+    char mcb0[0x1054 - 0xcb0];
     short mNmeaFilter;
     char m1056[0x1058 - 0x1056];
     int mReverse;
