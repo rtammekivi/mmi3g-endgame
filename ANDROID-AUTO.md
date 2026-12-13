@@ -410,7 +410,8 @@ columns at pitch 720 into the stock frames. aad adds that crop (`-W`). The gener
 decodes only while the codec's bitstream buffer holds more than a low-water mark, which H264BP's create sets to 131072
 bytes (0x807b0ee8), so a quiet Android Auto screen (~23 KB/s) sat ~6 s behind. `patches.txt` hooks the
 data-available path (0x8078719c, cave 0x807b3b80): for codec type 0x1000 the mark is 0 whenever the buffer ends on a
-packet boundary (io-media sends one access unit per packet), else 0x7fff0000 until the access unit is complete.
+packet boundary (io-media sends one access unit per packet), else the stock 131072. An earlier version waited
+(0x7fff0000) mid-packet and froze the picture after a few minutes on the car with 155 KB queued.
 Car test 2026-12-13: backlog 140 KB → ~5 KB. `src/NvDspCodecs` (`patches.txt`, applied by
 `tools/dsp_patch.py`, which checks every old word) ships maxWidth 800, the check at 51 and a hook that stores a failed
 `process()`'s return value and `extendedError` in the H264BP entry of the debug area (dspwatch: Fatal / MD5 Error

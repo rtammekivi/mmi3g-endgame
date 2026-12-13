@@ -25,7 +25,7 @@
 807b3ba0 01bc82f4 00002000 nop 2
 807b3ba4 00002000 0fa6c410 b .S1 0x807871c0
 807b3ba8 023ca286 00780052 addk .S2 -4096,b0: 0 for H264BP (0x1000)
-807b3bac 023c22e4 30800028 [!b0] mvk .S1 0,a1: H264BP decodes down to an empty buffer
-807b3bb0 01bcc284 21000028 [b0] mvk .S1 0,a2
-807b3bb4 00004000 a0bfffe8 [a2] mvkh .S1 0x7fff0000,a1: but waits while the last access unit is incomplete
+807b3bac 023c22e4 210000a8 [b0] mvk .S1 1,a2: other codecs keep the stock mark
+807b3bb0 01bcc284 b0800028 [!a2] mvk .S1 0,a1: H264BP on a packet boundary decodes down to an empty buffer
+807b3bb4 00004000 00000000 nop: mid-packet the stock mark (a1 = c[36]) applies, so decoding cannot stall
 807b3bb8 0213e05b 008caa74 stw .D1T1 a1,*+a3[a5]: current low-water mark
