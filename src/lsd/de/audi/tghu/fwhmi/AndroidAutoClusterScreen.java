@@ -2,11 +2,13 @@ package de.audi.tghu.fwhmi;
 
 import de.audi.atip.hmi.combi.CombiCursorBarElement;
 import de.audi.atip.hmi.combi.CombiElementBank;
+import de.audi.atip.hmi.combi.CombiSign;
 import de.audi.atip.hmi.combi.CombiTextElement;
 import de.audi.atip.hmi.event.KeyEvent;
 import de.audi.atip.hmi.event.WheelButtonEvent;
 import de.audi.atip.hmi.view.AbstractScreenFactory;
 import de.audi.tghu.hmi.view.combi.CombiScreen;
+import de.audi.tghu.hmi.view.combi.CombiSignConverter;
 import java.util.Vector;
 
 public class AndroidAutoClusterScreen extends CombiScreen {
@@ -53,7 +55,7 @@ public class AndroidAutoClusterScreen extends CombiScreen {
         if (n == 0 || bl) {
             items.removeAllElements();
             if (!stack.isEmpty()) {
-                items.addElement(new String[]{"U", "", ".."});
+                items.addElement(new String[]{"U", "", AndroidAutoClusterScreen.sign(CombiSign.SYMBOL_FOLDER_UP) + ".."});
             }
         }
         path = string;
@@ -70,8 +72,19 @@ public class AndroidAutoClusterScreen extends CombiScreen {
         }
     }
 
-    static synchronized void item(String string, String string2, String string3) {
-        items.addElement(new String[]{string, string2, string3});
+    static synchronized void item(String string, String string2, String string3, int n) {
+        int n2 = 0;
+        if (string.equals("S")) {
+            n2 = CombiSign.SYMBOL_AUDIO_ORDNER;
+        } else if (string.equals("L")) {
+            n2 = n == 1 ? CombiSign.SYMBOL_PLAYLIST_ORDNER : (n == 4 ? CombiSign.SYMBOL_POD_CAST_ORDNER : CombiSign.SYMBOL_AUDIO_ORDNER);
+        }
+        items.addElement(new String[]{string, string2, n2 > 0 ? AndroidAutoClusterScreen.sign(n2) + string3 : string3});
+    }
+
+    private static String sign(int n) {
+        String string = CombiSignConverter.convertSign(n);
+        return string == null || string.length() == 0 ? "" : string + " ";
     }
 
     static void end() {

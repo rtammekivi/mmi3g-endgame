@@ -154,7 +154,8 @@ static void usage(void)
 	       "aaudio [-c conn]... [-w ms] [-f frag] rec <dev> <rate> <voices> <seconds> <file.raw>\n"
 	       "<dev> is card,device (0,0 ent3, 0,1 navi, 0,5 tones1, 1,0 mic) or a name; play without a file\n"
 	       "is a 440 Hz tone. -c requests the audio management connection through the HMI (aad must not be\n"
-	       "connected: touch /tmp/aad.hold; slay aad), -w waits after the request (default 1000 ms).\n");
+	       "connected: touch /tmp/aad.hold; slay aad), -w waits after the request (default 1000 ms).\n"
+	       "aaudio hmi <seconds> <line>... sends control lines to the HMI (e.g. 'CLUSTER PROBE') and prints AM replies\n");
 }
 
 int main(int argc, char **argv)
@@ -175,6 +176,19 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "-f") && i + 1 < argc)
 			frag = atoi(argv[++i]);
 		i++;
+	}
+	if (argc - i >= 3 && !strcmp(argv[i], "hmi")) {
+		if (hmi_open() < 0)
+			return 1;
+		for (n = i + 2; n < argc; n++) {
+			printf("> %s\n", argv[n]);
+			pthread_mutex_lock(&hmi_lock);
+			send(hmi, argv[n], strlen(argv[n]), 0);
+			send(hmi, "\n", 1, 0);
+			pthread_mutex_unlock(&hmi_lock);
+		}
+		delay(atoi(argv[i + 1]) * 1000);
+		return 0;
 	}
 	if (argc - i < 5) {
 		usage();

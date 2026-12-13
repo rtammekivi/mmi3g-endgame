@@ -691,6 +691,20 @@ the roller) opens a source or list (`B G 0 <path>`) or plays a song (`B I 5 <pat
 roller's direction and press code, the root path the phone expects, whether enter on a song plays it, and how the
 cluster renders a list frame it did not ask for. `/tmp/aa-hmi.log` logs `cluster turn|press ...` and every AAB line.
 
+Now playing: while `aad` holds the speakers, a watcher replaces the stock audio status pages (media 190010, radio
+190075 and their wait/unavailable pages) with `AndroidAutoNowPlaying` (190095), the stock media page's status frame
+(logical widget 3, style 0): title (element 9) "Android Auto", plus the mute symbol while paused; centre line (11)
+the song; subtitle (13) the artist; element 12, which the phone page uses for its signal bars, a ten-segment position
+bar of `FULL_FISHBONE`/`EMPTY_FISHBONE` symbols. Turning or pressing the roller on it opens the list. On `MEDIA 0` the
+replaced page comes back. The list marks sources and albums with `SYMBOL_AUDIO_ORDNER`, playlists with
+`SYMBOL_PLAYLIST_ORDNER`, stations with `SYMBOL_POD_CAST_ORDNER` and `..` with `SYMBOL_FOLDER_UP`.
+
+The cluster's symbols are private-use characters in its font. `CombiSign` names 38 of them (signal bars 1-6,
+fishbone 7/8, handset 9, mute 12, demute 16, submenu 17, TP 18, TMC 19, phone categories 20-28, folders 31-38) and
+`CombiSignConverter` maps them to U+E000... per sign-set version (version 1 clusters lack several). The probe page
+(190094) lists `S<n> [glyph]` for all 38 and `E0xx [glyph]` for U+E000-U+E03F; with `aad` held:
+`aaudio hmi 120 'CLUSTER PROBE'` shows it for 120 s (the roller scrolls it), `CLUSTER OFF` closes it.
+
 ### Probe tool
 
 `/mnt/efs-system/bin/aaudio` plays a tone or a raw file on a device, or records one, while holding connections
