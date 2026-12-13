@@ -152,7 +152,6 @@ public:
     virtual void Do28() __asm__("FUN_080650a6");
     virtual void Send(SenCmd *c) = 0;
     void SetDebugLevel(int level) __asm__("FUN_08064eb0");
-    unsigned short crc16(const unsigned char *p, int n) __asm__("FUN_08065128");
 
     char m004[0x1054 - 4];
     short mDebugLevel;
@@ -238,24 +237,6 @@ void CSenProxy::Do28()
     Send(&c);
 }
 
-unsigned short CSenProxy::crc16(const unsigned char *p, int n)
-{
-    unsigned short crc = 0;
-    if (p != 0) {
-        int k = n;
-        while (k-- != 0) {
-            crc ^= *p++ << 8;
-            for (int i = 0; i < 8; i++) {
-                if ((short)crc < 0)
-                    crc = (crc << 1) ^ 0x1021;
-                else
-                    crc <<= 1;
-            }
-        }
-    }
-    return crc;
-}
-
 template <class T> struct Zeroed {
     Zeroed() { memset(this, 0, sizeof *this); }
     T d;
@@ -292,12 +273,47 @@ public:
     int mStart;
 };
 
+struct SenRec {
+    unsigned short a0;
+    int a4;
+    short a8;
+    short aa;
+    int ac;
+    short b0;
+    int b4;
+    int c[8];
+    int d38;
+    int d3c;
+    int d40;
+    int d44;
+};
+
 struct CDrLog {
     CDrLog(int ch) : m0(0), m4(0), mCodec(ch) {}
+    unsigned short crc16(const unsigned char *p, int n) __asm__("FUN_08065128");
+    int Encode(const SenRec *r, char *buf, int size) __asm__("FUN_08065180");
     int m0;
     int m4;
     CDrLogCodec mCodec;
 };
+
+unsigned short CDrLog::crc16(const unsigned char *p, int n)
+{
+    unsigned short crc = 0;
+    if (p != 0) {
+        int k = n;
+        while (k-- != 0) {
+            crc ^= *p++ << 8;
+            for (int i = 0; i < 8; i++) {
+                if ((short)crc < 0)
+                    crc = (crc << 1) ^ 0x1021;
+                else
+                    crc <<= 1;
+            }
+        }
+    }
+    return crc;
+}
 
 unsigned getTimeMs() __asm__("FUN_0804379c");
 
@@ -318,6 +334,9 @@ public:
     void SetMapFeedback(int on) __asm__("FUN_08065cec");
     void Close() __asm__("FUN_08065b68");
     void dispatch(CDrCmd *c) __asm__("FUN_080636fc");
+    virtual void Send(SenCmd *c) __asm__("FUN_08065a74");
+    void LogOdo(SenOdo *o) __asm__("FUN_080654f8");
+    void SetGpsData(GpsData *g) __asm__("FUN_0806545c");
     virtual void v29() __asm__("FUN_080671c4");
     void Init() __asm__("FUN_08066588");
     void RegisterCommands() __asm__("FUN_08065e84");
@@ -565,4 +584,13 @@ void CDrAdapter::RegisterCommands()
     aclineRegister("DR-SAVE", cmdDrSave, "Save DR Callibration & position");
     aclineRegister("DR-LOAD", cmdDrLoad, "Load DR Callibration & position");
     aclineRegister("MAPF", cmdMapFeedback, "Map Feedback on/off/display (1/0/ )");
+}
+
+void CDrAdapter::SetGpsData(GpsData *g)
+{
+    mGps.d = *g;
+    m12d4 = 1;
+    CValue v(sizeof(GpsData), &mGps.d, 0);
+    rootObject()->member(0x205c5)->update(v, -1);
+    rootObject()->member(0x205c5)->notifyListeners();
 }
