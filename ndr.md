@@ -656,11 +656,19 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   per-id calibration loader) has the structure; left are the crossjumped `return 1` tails (case 7 joins the default
   path's exit, cases 8 and 15 share a store) and case 14's `==2 / >2` compare tree (switch, `||` and per-case
   stores tried).
+  `CSenName::Next` (0x8071fe4, the configuration text's key/value reader): 48 of 92, the original branches to
+  the `return 0` block where ours fills each branch's delay slot with its `mov #0,r0` (the same as `UcpCheck`);
+  `goto`, a result variable and the `(k != 0) & (v != 0)` test forms tried. `ApplyCalib` (0x8072244) 44 of 138:
+  the original keeps `&m14` in r10 across the calls and the zero in r12, ours recomputes the address (a `short *`
+  local and a named zero make it worse).
 - `GyroKalman` constructor (0x80744e0, draft in `src/ndr/park/GyroKalman.cc`): the `CISGyroBiasKalman` constructor
   runs after every store up to +0x49c, so those members are initialised before it (init list or sub-object
   constructors), including the `mHist` loop and `mTick`, `mLast.tick` and `mLast.a` but not `mLast.b`: a sub-object
   around +0x2c8-+0x36c with its own constructor body would explain both. `mU` is cleared with integer stores, from
   three zero registers. Neither a body nor a plain init list comes close.
+  `GyroKalman::Wheel` (0x80784f0): 7 of 138, sched2 loads `senPhalanx` ahead of the three `TickRec` stores
+  where the original stores first; all 36 load and store orders, an aggregate initialiser and an inline
+  dispatcher tried.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`
