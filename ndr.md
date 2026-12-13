@@ -369,6 +369,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `subc`/`not`, ours with `cmp/hs`/`movt`, and stores the fields in another order. `GyroKalman::UpdateBias`
   (0x8077804) 72 of 108 with a `CISGyroBiasKalman *k` local: the original reads `k->mValid` as `@(r0=k, r5=0x1d8)`,
   ours `@(r0=0x1d8, k)`, and the registers shift from there; inline accessors tried.
+  `CAccum::Add` (0x8074158, a float accumulator returned by value): 23 of 46, the original copies `*this` out with
+  `mov.l` (a bitwise copy) where ours copies member by member with `fmov`.
+  `GyroKalman::Reinit` (0x8075374): 17 of 106, scheduling of the three sigma stores in the prologue only (the
+  original computes all three addresses first); the six store orders and constant locals tried.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`

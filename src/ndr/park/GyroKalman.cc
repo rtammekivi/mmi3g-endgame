@@ -67,3 +67,37 @@ void GyroKalman::UpdateBias(short temp)
     }
     mBiasReset = 0;
 }
+
+CAccum CAccum::Add(const float *d)
+{
+    mLo += *d;
+    if (++mCount > 29999) {
+        mHi += mLo;
+        mCount = 0;
+        mLo = 0.0f;
+    }
+    return *this;
+}
+
+void GyroKalman::Reinit(int mode)
+{
+    mSigma[1] = 50.0f;
+    mSigma[2] = 50.0f;
+    mSigma[3] = 150.0f;
+    if (gSenCfg.mNoWheel != 0 || gSenCfg.mGpsOnly != 0) {
+        mSigma[3] = 50.0f;
+        mSigma[1] = 5.0f;
+        mSigma[2] = 5.0f;
+    }
+    ResetState(mode);
+    InitAll();
+    mScaleSum = 0.0f;
+    mScaleSum2 = 0.0f;
+    mScaleCount = 0;
+    m488 = 0;
+    mGain = 1.0f;
+    if (mode == 0)
+        mGpsMode = mode;
+    else if (mGpsMode <= 0)
+        mGpsMode = 1;
+}

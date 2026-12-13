@@ -5,8 +5,6 @@
 #include "GyroKalman.h"
 #include "SenTrace.h"
 
-extern short gUseTempCalib __asm__("d_0809a88e");
-
 void GyroKalman::Transition()
 {
     mA[3][0] = mU[0];
@@ -185,6 +183,33 @@ void GyroKalman::Project(float lat, float lon, float *x, float *y)
         *x = mLonScale * lat * mSin * 12734888.0f - lon * mCos * 12734888.0f;
     if (y != 0)
         *y = mLonScale * lat * mCos * 12734888.0f + mSin * lon * 12734888.0f;
+}
+
+void GyroKalman::ScaleUpdate()
+{
+    float s = mScale * 57.295776f;
+    unsigned short dt = mTick - mLastTick;
+    if (dt != 0) {
+        float r = s * 100.0f / dt;
+        mScaleSum = (mScaleSum * 4.0f + r) * 0.2f;
+    }
+}
+
+int GyroKalman::GetPosition(float *lon, float *lat)
+{
+    if (mGpsMode == 2) {
+        *lon = mLon.Get() * 57.295776f;
+        *lat = mLat.Get() * 57.295776f;
+        return 1;
+    }
+    if (mGpsLon != 0 && mGpsLat != 0) {
+        *lon = mGpsLon * 1e-05f;
+        *lat = mGpsLat * 1e-05f;
+        return 1;
+    }
+    *lon = 0.0f;
+    *lat = 0.0f;
+    return 0;
 }
 
 template void CKalman<6>::AddNoise(int);

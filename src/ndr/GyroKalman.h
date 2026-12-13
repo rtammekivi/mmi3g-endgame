@@ -18,6 +18,7 @@ public:
 };
 
 struct CAccum {
+    CAccum Add(const float *d) __asm__("FUN_08074158");
     float Get()
     {
         return mHi + mLo;
@@ -28,6 +29,16 @@ struct CAccum {
     int mCount;
 };
 
+struct SenConfig {
+    int mNoWheel;
+    char m04[0x1c - 0x04];
+    short m1c;
+    char m1e[0x2c - 0x1e];
+    short mGpsOnly;
+};
+
+extern SenConfig gSenCfg __asm__("d_0809a870");
+extern short gUseTempCalib __asm__("d_0809a88e");
 extern float gWheelDist __asm__("d_0809a8a0");
 
 class GyroKalman : public CKalman<6>, public CPersistent {
@@ -58,13 +69,17 @@ public:
     void Reinit(int mode) __asm__("FUN_08075374");
     void ToLocal(long lat, long lon, float *x, float *y) __asm__("FUN_0806f360");
     void Project(float lat, float lon, float *x, float *y) __asm__("FUN_080741ec");
+    int GetPosition(float *lon, float *lat) __asm__("FUN_08076e84");
     int UseGps()
     {
         return mGpsMode != 0;
     }
 
     int mGpsMode;
-    char m294[0x378 - 0x294];
+    char m294[0x2c8 - 0x294];
+    unsigned short mTick;
+    unsigned short mLastTick;
+    char m2cc[0x378 - 0x2cc];
     int mBiasReset;
     char m37c[0x39c - 0x37c];
     float m39c;
@@ -79,19 +94,27 @@ public:
     CAccum mLat;
     CAccum mLon;
     float mLonScale;
-    char m3ec[0x3f8 - 0x3ec];
+    char m3ec[0x3f0 - 0x3ec];
+    long mGpsLon;
+    long mGpsLat;
     int mHeadingDeg;
     char m3fc[0x40c - 0x3fc];
     float mSigma[4];
     float mVar[4];
     char m42c[0x438 - 0x42c];
     float mScaleSum;
-    char m43c[0x450 - 0x43c];
+    char m43c[0x444 - 0x43c];
+    float mGain;
+    char m448[0x450 - 0x448];
     float mU[6];
     int mPredict;
     char m46c[0x470 - 0x46c];
     int mWheelOk;
-    char m474[0x490 - 0x474];
+    float mScaleSum2;
+    int mScaleCount;
+    char m47c[0x488 - 0x47c];
+    int m488;
+    char m48c[0x490 - 0x48c];
     float m490;
     char m494[0x4a0 - 0x494];
     CISGyroBiasKalman mBiasKalman;
