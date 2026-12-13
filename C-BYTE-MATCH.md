@@ -1117,6 +1117,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `mov #0,rK`: the zeroing block has several predecessors, a `switch` case falling into `default: ok = 0;`
   (`case 2: ...; if (stage3() == 0) break; default: ok = 0;`). With a single predecessor ifcvt turns it into
   arithmetic (ndr `CStartup::run`, 102 to 0 with `s = 1;` ahead of the `assignInt(1)` call).
+- **A virtual call's vptr loaded before a local the call takes by address** (`mov.l @r8,r4` ahead of `mov.l
+  @r9,r5; mov.l r5,@r14`): the store is inside the argument, `o->onTimer((id = *h, &id));`; with `int id = *h;`
+  as a statement the store comes first (ndr timer `tick`, 6 to 0).
+- **A POD member's stores ahead of a later member's constructor call**: the member is initialized in the
+  mem-initializer list through a constructor of its own (`mInvalid(&invalid, -1, &errorObject), mMutex(2)`);
+  assignments in the body come after the `CMutex` call (ndr timer list, 21 to 0).
+- **`movnegt` (`cmp/eq; subc rN,rN; not`) for a flag cleared on a match**: `int u = 1; ... u &= -(a != b);`
+  (a `bool` with `&=` branches). `if (u && keep == 0)` becomes `negc`; the original's two branches are nested
+  `if`s (ndr timer `removeAt`, 61 to 0 with the copy loop in its own order).
 - **A stack argument popped right after the last call** (`add #4,r15` before `mov #1,r0` and the epilogue):
   the call sits in an arm that joins the other one before a shared `return`; an early `return` in the arm drops
   the pop into the frame restore (ndr `CThreadSupervision::threadRun`).

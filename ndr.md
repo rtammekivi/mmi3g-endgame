@@ -77,6 +77,12 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CGyroDiagBD315` and `CGpsDiagBD320` (own sources) are `CSeAct`s built as `(id, name, ...)` with `CSeAct(id, name,
   "", "")`; they listen to speed/heading/gyro (0x200bd/be/de, 0x200dc) and GPS state/heading (0x200ae, 0x20425) and
   report through `value(-1).setLong()` (`CValue` slot 24, returns `int`).
+- `CTimeAccess` (`CTimeAccess.cc`, the unit at 0x804358c with `CContainer::cast`) is the timer service: a
+  `CContainer` plus `CThreadOwner` whose thread ticks the timer list 0x809abb0 every `mPoll` ms (+0xd4, 100).
+  The list (logged as `CIOSObjectList`) keeps 12-byte entries (handle pointer, delta to the previous entry,
+  owner) behind its invalid entry at +0, with count, capacity, grow (+0xc), data (+0x18), a `CMutex` (+0x1c)
+  and a lock timeout (+0x30); `start` and `stop` (0x8043be0, 0x8043d14) are the members `CTimerService` calls.
+  Its `threadInit` starts at 0x804390c, inside what `ndr.bodies` took for the constructor's pool.
 - `CIOSRoot` (`CIOSRoot.cc`) starts and stops the `CTimeAccess` object (id 0x70000003, a `CContainer` plus
   `CThreadOwner`) and its thread supervision (+0x118); the started flag is +0x210. `CThreadSupervision`
   (`CThreadSupervision.cc`, its own unit with its `TList` copy, class info named "CThreadInfo") is a `CContainer` plus
@@ -233,6 +239,11 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   (written in place, fold drops the test), and the original loads `sisMain`'s address into r0 and the `2` for
   the sixth argument into r1, ours r9 and r0; setting `r = 0` before the call or folding the call into the test
   were worse.
+- The timer list's `add` (0x8043b00): 28 of 112, the original keeps `this` in r9 and the delay in r8, ours the
+  other way round (a separate delay local, statement orders of the `nextTimer++` and the count tried); one
+  exit with `break` was what took it from 88. `release` (0x8043d30): 25 of 31, the original starts the loop
+  counter from the return value's zero (`mov r0,r2`) and copies the count from its guard load; `int`/`bool`
+  flags, `-(a != b)`, a guard and `do`/`while` forms tried.
 - `CMutex::lock` (0x8082188) and its timed retry loop (0x80820b4): 82 of 132 and 88 of 104; the original keeps the
   `trylock` result in r9 and `this` in r8 (ours r9 and r0). A separate local for the timed result tried. The empty
   `init` (0x80822e8) stays asm: defined in C it is const and its calls vanish.
