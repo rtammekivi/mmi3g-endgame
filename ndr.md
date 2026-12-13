@@ -199,6 +199,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `malloc` copies) and the timer (+0x47c) whose expiry deletes the object. `CConfig::create` (0x80691b4) names the
   `CConfigLogger` output first. `threadInit` starts at 0x8069968, four bytes before the `FUN_0806996c` of
   `ndr.bodies`, and stays asm.
+- `CConfigLogger` (`CConfigLogger.cc`, unit 0x806ad6c) writes the configuration log: a singleton (`instance`,
+  function-local static 0x809be50) whose constructor copies the file name to 0x809bd48; the file (0x80997d4) is
+  opened on first use after `mkdir -p` of its directory. The parser factory (`CParserFactory`, vtable 0x8092dd4)
+  shares the unit; `create` (0x806b1c0) and the parsers after it are not written.
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
@@ -473,6 +477,11 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   and 131 of 132. The original reads the parser as `@(0x470, this)` and builds the `this + 0x43c` base only after
   `getTimeMs`; with `-fno-rerun-cse-after-loop` the head matches (51 of 86), but then the base is recomputed after
   the loop and the factory address is `+0x43c + 32` where the original loads `0x45c`.
+- `CConfigLogger` helpers (draft `src/ndr/park/CConfigLogger.cc`): `close` (0x806adfc) 7 of 20, the original
+  tests for null and tail-calls `fclose` on the fall-through path; `getDir` (0x806ae24) 89 of 100, the
+  `path == 0 || buf == 0` test is `movt`/`or`/`tst` in the original, ours adds a C++ `extu.b` (`|`, `!` and nested
+  forms tried, and as C 93); `open` (0x806aee8) 43 of 86, the `fopen` null test branches to the shared `return 0`
+  block in the original; `vprint` (0x806af90) 34 of 88 and the varargs `print` (0x806b034) 23 of 56.
 - `CDrEngine::instance` (0x8063518, draft in `src/ndr/park/COutDeadReckoning.cc`): 56 of 58, the `new CDrCore`
   null test lays the constructor call out of line as in the parked `CIDNodeList::add`. `COutDeadReckoning::send`
   (0x80638d0) 33 of 58: the original stores the command header (type, then two zero halfwords from two
