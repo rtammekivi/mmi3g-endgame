@@ -492,6 +492,7 @@ static unsigned car_sensors(void)
 
 static void hmi_key(char type, int code, int a, int b)
 {
+	logmsg("key %c %d %d %d", type, code, a, b);
 	pthread_mutex_lock(&g.aa_lock);
 	if (!g.aa) {
 		pthread_mutex_unlock(&g.aa_lock);
