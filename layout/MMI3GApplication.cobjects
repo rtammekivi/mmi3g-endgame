@@ -1375,6 +1375,7 @@ split src/MMI3GApplication/audio/hbListReserveAudio.cc
 split src/MMI3GApplication/audio/valueCtors.cc
 split src/MMI3GApplication/audio/valueCopies.cc
 split src/MMI3GApplication/audio/valueSmall.cc
+split src/MMI3GApplication/audio/valueAssign.cc
 split src/MMI3GApplication/audio/valueCopiesNosib.cc
 split src/MMI3GApplication/audio/mixerListenerPost.cc
 split src/MMI3GApplication/audio/respNoGcse.cc

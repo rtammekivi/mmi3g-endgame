@@ -1067,6 +1067,10 @@ Parked:
   initializers in declaration order; two zero registers for adjacent words are a `long long` member, as are two
   words loaded with `@r5+` before either store in a copy constructor. `091be46c` assigns in the body (the vptr
   member's store comes first).
+- `audio/valueSmall.cc` (7), `valueAssign.cc` (11): `operator=` with `if (&o != this)`, equality as `bool result =
+  false; if (this == &o || (...)) result = true;` (the `bt.s` to a shared `mov #1,r0`) or as a `movt` chain (`bool r
+  = a == o.a; if (r) { r = ...; }`, first member `unsigned char`). In copy constructor `09105118` the two shorts
+  are one-member structs: plain `short` members get the second `add #20` scheduled ahead of the first store.
 - Parked: `091bb818` (`first(a, b); return second(b, a);` gives `a` in r9 and `b` in r8, the firmware the other way:
   in `.lreg` `b` dies two insns before `a`; member and free functions, references and a chained call tried),
   `090b9940 091181e8` (constructors `Base(a)`, vptr, `M(a)` at +20: the firmware loads the callee into r3 ahead of
