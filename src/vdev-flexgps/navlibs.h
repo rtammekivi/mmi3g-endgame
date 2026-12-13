@@ -283,7 +283,10 @@ struct GpsData {
     short m_zdaValid;
     int m_zda190;
     int m_zda194;
-    char m_pad198[0x1b0 - 0x198];
+    char m_pad198[0x1aa - 0x198];
+    short m_x1aa;
+    short m_x1ac;
+    char m_pad1ae[0x1b0 - 0x1ae];
 };
 
 struct GpsSats {

@@ -66,8 +66,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
   NMEA checksum through an `int`-returning declaration (no `extu.b` after the call), `checksum` through the
   `unsigned char` one. `GpsNormalizer_rmc.cpp` (`0x0804fa60`), `GpsNormalizer_version.cpp` (`0x08050280`), `GpsNormalizer_nmea.cpp` (`0x080505c0`-`0x080514a0`:
   GGA, GSA, GSV, accuracy, antenna, format), `GpsNormalizer_sats.cpp` (`0x08051960`-`0x08051e20`, Ghidra misses
-  `0x08051e00`) `GpsNormalizer_mon.cpp` (`0x08051fa0`, also missed),
-  `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`) `GpsNormalizer_ubx.cpp`
+  `0x08051e00`), `GpsNormalizer_mon.cpp` (`0x08051fa0`, also missed),
+  `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`), `GpsNormalizer_ubx.cpp`
   (`0x080534e0`-`0x080539c0`: the UBX dispatcher with `0x08051fa0` inlined, and GRS with `median` inlined on a stack
   array) and `GpsNormalizer_compare.cpp` (`0x080541a0`) are later runs
   compiled alone with the same flags: they define `inline` copies of the members they inline (`setTime`, `sendNmea`)
@@ -241,6 +241,13 @@ objects plus the asm generated from the firmware file for everything not yet in 
   the satellite branch as the then-arm, the thresholds as `>=` with `4` first, the average read from the members
   (`(m_x1f8 * m_x1fc + max) / (m_x1fc + 1)`). Tried an adjacent-swap sweep, a `q` local, a `float` local, the store
   order in the arm.
+- `FUN_08051e20` (`GpsNormalizer::handleMonHw`, UBX MON-HW through a stack `UbxMonHW`, SjLj frame: draft
+  `src/vdev-flexgps/park/GpsNormalizer_handleMonHw.cpp`, not built), 12 of 192, 7 with `GpsData::m_status` as `long`
+  (its zero store then passes the message's `m_len` store): the antenna map is a `static const int[5]`
+  (`0x0808628c`), the status a `switch` on `getData()[21]` reading the data through the message each time. Left:
+  sched2 stores `f`'s frame slot before `this`'s right after the prologue; the original homes `this` first, as in
+  all six SjLj UBX handlers (`0x08052000`-`0x08052e20`). Without sched2 our order is the original's. Tried the
+  status store before the message, a `GpsData &` local, a static two-pointer form.
 - `FUN_080539c0` (`GpsNormalizer::parseNmea`, the NMEA dispatcher: draft
   `src/vdev-flexgps/park/GpsNormalizer_parseNmea.cpp`, not built), 14 of 1008: the `expect` chain, the parser calls and
   the `getData` tail calls match, with `parseSatCount` and `parseZda` inlined and the checksum-failure clear written
