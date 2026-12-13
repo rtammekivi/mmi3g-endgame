@@ -19,6 +19,7 @@
 
 #define MAX_CHANS 32
 #define XBUF 65536
+#define XPUSH 1048576
 #define XLINE 1024
 
 extern char **environ;
@@ -234,7 +235,7 @@ static void xtrailer(struct chan *c, int status, uint32_t crc, uint32_t size, co
 	       (unsigned long)size, msg);
 }
 
-static int crc_file(const char *path, uint8_t *buf, uint32_t *crc, uint32_t *size)
+static int crc_file(const char *path, uint8_t *buf, size_t cap, uint32_t *crc, uint32_t *size)
 {
 	int fd = open(path, O_RDONLY);
 	ssize_t n;
@@ -242,7 +243,7 @@ static int crc_file(const char *path, uint8_t *buf, uint32_t *crc, uint32_t *siz
 	*crc = *size = 0;
 	if (fd < 0)
 		return -1;
-	while ((n = read(fd, buf, XBUF)) > 0) {
+	while ((n = read(fd, buf, cap)) > 0) {
 		*crc = cksum_update(*crc, buf, n);
 		*size += n;
 	}
@@ -253,6 +254,27 @@ static int crc_file(const char *path, uint8_t *buf, uint32_t *crc, uint32_t *siz
 	return 0;
 }
 
+static int copy_file(const char *from, const char *to, unsigned mode, uint8_t *buf, size_t cap)
+{
+	int in = open(from, O_RDONLY), out;
+	ssize_t n = -1;
+
+	if (in < 0)
+		return -1;
+	out = open(to, O_WRONLY | O_CREAT | O_TRUNC, mode);
+	if (out >= 0) {
+		while ((n = read(in, buf, cap)) > 0)
+			if (write_all(out, buf, n) < 0) {
+				n = -1;
+				break;
+			}
+		if (close(out) < 0)
+			n = -1;
+	}
+	close(in);
+	return n < 0 ? -1 : 0;
+}
+
 static void xpush(struct chan *c, char *args, uint8_t *buf, size_t have)
 {
 	char tmp[XLINE + 8], err[XLINE + 128];
@@ -261,6 +283,8 @@ static void xpush(struct chan *c, char *args, uint8_t *buf, size_t have)
 	unsigned mode;
 	struct stat st;
 	char *path;
+	uint8_t *big, *wb;
+	size_t cap, fill;
 	int fd, direct;
 
 	err[0] = 0;
@@ -281,24 +305,33 @@ static void xpush(struct chan *c, char *args, uint8_t *buf, size_t have)
 		xreply(c, "error 0 0 %s: %s\n", tmp, strerror(errno));
 		return;
 	}
-	while (got < size) {
-		size_t m = have;
+	big = malloc(XPUSH);
+	wb = big ? big : buf;
+	cap = big ? XPUSH : XBUF;
+	fill = have < size ? have : size;
+	if (big)
+		memcpy(big, buf, fill);
+	crc = cksum_update(crc, wb, fill);
+	got = fill;
+	for (;;) {
+		ssize_t n;
 
-		if (!m) {
-			ssize_t n = read(c->xin, buf, size - got < XBUF ? size - got : XBUF);
-
-			if (n <= 0)
-				break;
-			m = n;
+		if (fill && (fill == cap || got == size)) {
+			if (!err[0] && write_all(fd, wb, fill) < 0)
+				snprintf(err, sizeof(err), "write %s: %s", tmp, strerror(errno));
+			fill = 0;
 		}
-		if (m > size - got)
-			m = size - got;
-		if (!err[0] && write_all(fd, buf, m) < 0)
-			snprintf(err, sizeof(err), "write %s: %s", tmp, strerror(errno));
-		crc = cksum_update(crc, buf, m);
-		got += m;
-		have = 0;
+		if (got == size)
+			break;
+		n = read(c->xin, wb + fill, size - got < cap - fill ? size - got : cap - fill);
+		if (n <= 0)
+			break;
+		crc = cksum_update(crc, wb + fill, n);
+		fill += n;
+		got += n;
 	}
+	if (fill && !err[0] && write_all(fd, wb, fill) < 0)
+		snprintf(err, sizeof(err), "write %s: %s", tmp, strerror(errno));
 	if (!err[0] && !direct && fsync(fd) < 0 && errno == EIO)
 		snprintf(err, sizeof(err), "fsync %s: %s", tmp, strerror(errno));
 	if (close(fd) < 0 && !err[0])
@@ -309,7 +342,7 @@ static void xpush(struct chan *c, char *args, uint8_t *buf, size_t have)
 	if (!err[0] && crc != want)
 		snprintf(err, sizeof(err), "checksum %lu, want %lu", (unsigned long)crc, want);
 	if (!err[0] && !direct) {
-		if (crc_file(tmp, buf, &rcrc, &rsize) < 0)
+		if (crc_file(tmp, wb, cap, &rcrc, &rsize) < 0)
 			snprintf(err, sizeof(err), "read back %s: %s", tmp, strerror(errno));
 		else if (rcrc != crc || rsize != got)
 			snprintf(err, sizeof(err), "read back %s: %lu %lu, written %lu %lu", tmp, (unsigned long)rcrc,
@@ -317,11 +350,18 @@ static void xpush(struct chan *c, char *args, uint8_t *buf, size_t have)
 	}
 	if (!err[0] && !direct) {
 		chmod(tmp, mode);
-		if (rename(tmp, path) < 0 && (unlink(path), rename(tmp, path) < 0))
-			snprintf(err, sizeof(err), "rename %s: %s", tmp, strerror(errno));
+		if (rename(tmp, path) < 0 && (unlink(path), rename(tmp, path) < 0)) {
+			if (copy_file(tmp, path, mode, wb, cap) < 0)
+				snprintf(err, sizeof(err), "copy %s: %s", tmp, strerror(errno));
+			else if (crc_file(path, wb, cap, &rcrc, &rsize) < 0 || rcrc != crc || rsize != got)
+				snprintf(err, sizeof(err), "copy %s: read back differs", tmp);
+			if (err[0])
+				unlink(path);
+		}
 	}
-	if (err[0] && !direct)
+	if (!direct)
 		unlink(tmp);
+	free(big);
 	if (err[0])
 		xreply(c, "error %lu %lu %s\n", (unsigned long)crc, (unsigned long)got, err);
 	else

@@ -93,8 +93,11 @@ The transfer service reads one request line and needs no shell on the MMI:
 | `pull <path>` | the file, then `\nadblink-end <errno> <cksum> <size> <message>\n` |
 | `exec <command>` | output of `ksh -c` (stdin `/dev/null`, stderr merged), then `\nadblink-end <status> <cksum> <size>\n` |
 
-`<cksum>` is POSIX `cksum`'s CRC. A push to a regular file writes `<path>.part`, fsyncs it, reads it back and
-renames it only when length and CRC match; a push to a device (`/dev/null`) writes straight through. The client keeps
+`<cksum>` is POSIX `cksum`'s CRC. A push to a regular file writes `<path>.part` in 1 MB writes, fsyncs it, reads it
+back and renames it only when length and CRC match; where rename fails (`/tmp` is `/dev/shmem`) it copies the file
+over instead. A push to a device (`/dev/null`) writes straight through. The SD card driver runs with `delwri=0`, so
+every `write()` reaches the card with its FAT and directory updates: 4 KB writes ran at 90 KB/s, 512 KB writes at
+several times that. The client keeps
 its side open until adblink closes the stream (no `nc -N`: socat turns a half-close into a full close).
 
 - Streams: each has its own thread on non-blocking descriptors, so a service that stops reading stalls only its
