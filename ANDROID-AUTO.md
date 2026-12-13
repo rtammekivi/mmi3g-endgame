@@ -306,8 +306,8 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 
 | File | Default | Meaning |
 |---|---|---|
-| `aa_vclock` | 1 | 0 SH4 time since play (card 1118), 1 AVSync media time, 2 last PTM callback + up to 200 ms |
-| `aa_vdrop` | 1 | when a picture is more than `aa_vskip` ms ahead of the clock plus latency (decoder backlog), drop pictures up to the next IDR and ask aad for one (`/fs/tmpfs/aa_want_idr`) |
+| `aa_vclock` | 3 | 0 SH4 time since play (card 1118), 1 the AVSync object's `Time()` (1.4 s ahead of the DSP on card 1120), 2 last PTM callback + up to 200 ms, 3 the DSP's AVSync Current Time from aad |
+| `aa_vdrop` | 0 | when a picture is more than `aa_vskip` ms ahead of the clock plus latency (decoder backlog), drop pictures up to the next IDR and ask aad for one (`/fs/tmpfs/aa_want_idr`) |
 | `aa_vskip` | 300 | backlog in ms that starts a skip |
 | `aa_vskipmax` | 2000 | ms to wait for an IDR before carrying on with the next picture |
 | `aa_vgap` | 200 | a gap in the phone's timestamps longer than this (static screen) re-anchors instead of adding delay |

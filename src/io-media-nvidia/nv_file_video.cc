@@ -830,9 +830,9 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     n = read_tune("/fs/tmpfs/aa_vlat", -5000, 2000);
     lat = (n != -1 ? n : 100) * 90;
     n = read_tune("/fs/tmpfs/aa_vclock", 0, 3);
-    cfg_clock = n >= 0 ? n : 1;
+    cfg_clock = n >= 0 ? n : 3;
     n = read_tune("/fs/tmpfs/aa_vdrop", 0, 1);
-    cfg_drop = n >= 0 ? n : 1;
+    cfg_drop = n >= 0 ? n : 0;
     n = read_tune("/fs/tmpfs/aa_vskip", 50, 5000);
     cfg_skip = n >= 0 ? n : 300;
     n = read_tune("/fs/tmpfs/aa_vgap", 0, 5000);
