@@ -1,0 +1,87 @@
+/* asmtree-syms: _ZTV13CConfigLogger=0x08092d28 _ZN13CConfigLoggerC1EPKc=0x0806ad6c _ZN13CConfigLoggerD1Ev=0x0806adac _ZN13CConfigLoggerD0Ev=0x0806ade0 _ZZN13CConfigLogger8instanceEPKcE6logger=0x0809be50 _ZGVZN13CConfigLogger8instanceEPKcE6logger=0x0809be48 __tcf_0=0x0806adc4 _ZTV14CParserFactory=0x08092dd4 _ZN14CParserFactoryC1Ev=0x0806b124 _ZN14CParserFactoryD1Ev=0x0806b144 _ZN14CParserFactoryD0Ev=0x0806b17c */
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+#include <process.h>
+#include "CTrace.h"
+
+class CConfigLogger {
+public:
+    CConfigLogger(const char *name);
+    virtual ~CConfigLogger();
+    static CConfigLogger *instance(const char *name) __asm__("FUN_0806b0a4");
+    static void init(const char *name) __asm__("FUN_0806b110");
+    static int open(const char *name) __asm__("FUN_0806aee8");
+    static void close() __asm__("FUN_0806adfc");
+    static char *getDir(const char *path, char *buf, int size) __asm__("FUN_0806ae24");
+    static int vprint(const char *fmt, va_list ap) __asm__("FUN_0806af90");
+    static int print(const char *fmt, ...) __asm__("FUN_0806b034");
+};
+
+class CParser {
+public:
+    virtual ~CParser();
+};
+
+class CParserFactory {
+public:
+    CParserFactory();
+    virtual ~CParserFactory();
+    CParser *release(CParser *p) __asm__("FUN_0806b2c8");
+
+    CParser *mParser;
+    int mFd;
+};
+
+extern char logName[256] __asm__("d_0809bd48");
+extern FILE *logFile __asm__("d_080997d4");
+extern int logOpened __asm__("d_080997d8");
+
+CConfigLogger::CConfigLogger(const char *name)
+{
+    if (name != 0) {
+        strncpy(logName, name, 255);
+        logName[255] = 0;
+    }
+}
+
+CConfigLogger::~CConfigLogger()
+{
+}
+
+CConfigLogger *CConfigLogger::instance(const char *name)
+{
+    static CConfigLogger logger(name);
+    open(name);
+    return &logger;
+}
+
+void CConfigLogger::init(const char *name)
+{
+    instance(name);
+}
+
+CParserFactory::CParserFactory()
+{
+    mParser = 0;
+    mFd = -1;
+}
+
+CParserFactory::~CParserFactory()
+{
+    if (mParser != 0) {
+        delete mParser;
+        mParser = 0;
+    }
+}
+
+CParser *CParserFactory::release(CParser *p)
+{
+    if (p != 0) {
+        if (mParser != p)
+            debugErr("CTextParser::deleteParser: instances of parsers are not identical, but why ???\n");
+        delete p;
+        mParser = 0;
+    }
+    return 0;
+}
