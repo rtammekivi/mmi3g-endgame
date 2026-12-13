@@ -760,6 +760,10 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   (0x8072e3c, `Acline`'s "B" key): 12 of 420, only sched2's order in the two PLAN/EVENT trace calls, where the
   original stores the stack argument after loading the format and `senPhalanx`, ours first (`?:` in the call, a
   temporary, `if (!s) s = ""`, if/else calls, a local `CSenPhalanx *` and `senTrace` tried).
+  `Gyro` (0x8070cd4, the gyro sample with the GPS virtual wheel when `mNoWheel` is set): 425 of 458. The head and
+  the shared `mKalman.Gyro(g); Step(1, run)` tail match once `run` is assigned in each arm (`run = mGpsLost == 0`);
+  the virtual-wheel arm's block order and registers do not (if/else swaps of the 19999/2000 age tests tried). The
+  age is `CGpsCheck` +0x23c..+0x248 through an inline accessor (`gpsAge`).
 - `GyroKalman` constructor (0x80744e0, draft in `src/ndr/park/GyroKalman.cc`): the `CISGyroBiasKalman` constructor
   runs after every store up to +0x49c, so those members are initialised before it (init list or sub-object
   constructors), including the `mHist` loop and `mTick`, `mLast.tick` and `mLast.a` but not `mLast.b`: a sub-object

@@ -21,6 +21,7 @@ struct WheelOut {
 
 class CWheelSensor {
 public:
+    CWheelSensor();
     void Clear() __asm__("FUN_0807ae3c");
     void ResetCounts() __asm__("FUN_0807aeb8");
     void Idle() __asm__("FUN_0807aee2");
