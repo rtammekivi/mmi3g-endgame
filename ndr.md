@@ -229,7 +229,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `createReadHandle` (0x808742c): 108 of 116 on a first draft; the original keeps the handle in a stack slot.
 - `CResMgr` `timerTick` (0x808327c, the pulse handler that unblocks clients after 5 s): 140 of 164 on a draft;
   the original fetches the virtual `count()` into r0 at each test where ours keeps it in a callee-saved register,
-  and keeps the device index in a stack slot. Reloading `mOcbs` at each use helped a little.
+  and keeps the device index in a stack slot. Reloading `mOcbs` at each use helped a little. `freeOcb`
+  (0x8082940): 90 of 106, the original computes the OCB array address twice and is two halfwords longer; `int`
+  index and count tried. `io_read` (0x8082a98): 118 of 152 with the blocking code written twice as in the
+  original (`EAGAIN` or a `_RESMGR_NOREPLY` block); ours needs an 8-byte frame where the original uses 4.
 - `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.
