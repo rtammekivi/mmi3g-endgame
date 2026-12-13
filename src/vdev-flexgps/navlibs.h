@@ -222,7 +222,7 @@ struct UbxFrame {
 };
 
 void ubxChecksum(const unsigned char *data, short len, unsigned char *a, unsigned char *b);
-unsigned char nmeaChecksum(const char *s, int type, int ver) __asm__("FUN_08054280");
+unsigned char nmeaChecksum(const char *s, int type, int ver);
 
 enum GpsType { GPS_TYPE_NONE = 0, GPS_TYPE_MAX = 0x7fffffff };
 enum GpsFix { GPS_FIX_NONE = 0, GPS_FIX_MAX = 0x7fffffff };

@@ -101,8 +101,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
   comes out ahead of them. In `0x0804f0c0`-`0x08054280` three functions are parked (`parseFix`, `navTimeutc`,
   `navSvinfo`).
   `UbxGps`'s linkonce D1/D0 and `vf5` (`0x080541e0`-`0x08054240`) sit after the static init in the same asm
-  run. The static init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then the NMEA checksum
-  `0x08054280`, `ubxPackPoll` (`0x08054600`) and `GpsStreamDecoder::decode` (`0x08054680`). They are the
+  run. The static init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then `ubxPackPoll` (`0x08054600`) and `GpsStreamDecoder::decode` (`0x08054680`). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
 - `ubxFrame.cpp` (`ubxChecksum`, `ubxFrameOk`, `ubxPack`, `0x08054400`-`0x08054600`) is built
   `-fno-unit-at-a-time` like `GpsConfigurator.cpp`. `UbxFrame` has the checksum bytes at +6/+7 and a 256-byte payload.
@@ -220,12 +219,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   Indexing the payload as `msg.getData()[12 * i + k]` instead of a channel pointer saved one hoisted pointer
   (224 to 216 bytes of frame). The elevation test is one `cmp/hi` (`e > 90 || e < 0` folded), the azimuth two
   (`> 359`, `< 0`).
-- `FUN_08054280` (NavLibs checksum of a string by protocol version: XOR from the second character, or a sum for
-  versions 200-399), 35 of 96: the original keeps `!(ver > 9999 || type == 4)` in a register and zero-extends the
-  character before the `xor`; ours keeps the flag itself and extends the result. Tried the flag inside the loop, as
-  a local (negated or not), `short i` before the loop, and `while`/`for` loops. Fresh drafts with
-  `if (ver == 0 || ver > 399 || type == 4) { ... } else if (ver >= 200 && ver <= 399)` scored 65-88 (`bool`/`int`
-  flag, `while`/`for`, `c` local or `*s` cast): the entry copies `type` to r3 where the original keeps r5.
 - `FUN_08054600` (`ubxPackPoll(buf, size, cls, id)`, a UBX poll message), 48 of 64: `return ubxPack(buf, size,
   cls, id, 0, 0);` gives the original's tests and stores, but cse makes `buf + 2` from the `buf + 1` register
   (`add #1`) where the original builds both from `buf` in r5. Tried the parameter types, a local for the result,
