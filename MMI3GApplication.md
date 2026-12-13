@@ -769,8 +769,7 @@ Parked:
 - Bluetooth round 13 (`bt/CBTTraceLeft.cc`, `CBTSmallLeft.cc`, `CBTSmallNosibLeft.cc`, `CBTSmallTraceNosibLeft.cc`, `CBTCountLeft.cc`, `CBTListTraceLeft.cc`, `CBTSyncCopyLeft.cc`, `CBthsSMSProxyLeft.cc`, `CGBluetoothDevCtrlLookup.cc`): a callee declared `int` instead of `void` calls through `r0`
   (the `FUN_08737d6c` copies); the `CGBluetoothDevCtrl` lookup handlers are `trace; getArg(cmd, arg, local)...; findDev(key)` with `info`/`warning` arms
   (`const int t = a` for a `const int &` argument, `v != 0` into `negc`, `unsigned char` parameters for `extu.b`).
-  Parked: the 0x8839130/0x883929c
-  family (`m_300->m_134` proxy load keeps `r0` and `m_300` in r8/r2 where ours reloads), 0x8833b48 (`r0` chain), 0x88393cc, 0x89847e0 (`mov.w 0x8c` + `@(r0,r1)` field load folds to `add #124`),
+  Parked: 0x8833b48 (`r0` chain), 0x88393cc, 0x89847e0 (`mov.w 0x8c` + `@(r0,r1)` field load folds to `add #124`),
   0x8970b60 (`get(...)->m_118` folds into `add r8,r0`), 0x8972b3c, 0x898fa08 (`@(0,r8)` slot call), 0x89850b0, 0x898ff98 (`mov.l @(44,r9),r9` in the `CHBString` constructor delay slot), 0x8971268 (the `0x81`/`+16` code keeps `r0+24` in r9 from the load). The `08973a60`-style `staticInit` leftovers are covered by `hb/staticInitEventAll.cc`.
 
 ## Engineering access, HDD and USB round
@@ -988,7 +987,7 @@ Parked:
 - Parked: `08f803f8` (element `struct { char m[7]; } __attribute__((aligned(8)))`, whose assignment is the
   `memcpy(..., 7)`, and the `(dst == 0 || src == 0 || n < 0) != 0` test leave 4 diffs: the firmware forms the source
   address as `off + src` (`mov r9,r5; add r10,r5`) and sets r5 first, ours `src + off`; `&n[src]`, offset locals,
-  `memcpy` in the loop and `-fno-builtin` give the same), `0881208c` (`CHBString` locals); `0897135c` (branch chain with a constant-1 flag, not retried).
+  `memcpy` in the loop and `-fno-builtin` give the same), `0881208c` (`CHBString` locals).
 ## Media leftovers, round 14 (mmi-med13)
 
 - Matched under `media/CMed13A.cc`, `CMed13B.cc`, `CMed13C.cc` (11): a config reader with a `short` temporary (`08776cfc`), an event-id `switch` that maps to a local then `h(self + 20, v)` (`0877589c`: the value goes through a second local), trace handlers with a sub-object field read through a `const int &` inline getter (`08790c54`), a vcall-slot 37 handler with a state flag (`0879d344`), a list pop with a 48-byte element copied through its out-of-line copy constructor (`0879fa2c`), the 40-int/CHBString/16-byte-element payload assignment `08f669a4`, the `08f69ce8` event switch (callees through `r0` are `int`), and the DMS selects `087a4fe0`/`087ba8dc` (`CHBTrace`, `CHBString sql`, `CHBVariant64(m_46c.get(), 0)` or `CHBVariant64S(entry.m_id)` from an out-of-line sret `lastEntry`, `dms->selectQuery(this + 4, sql, 0, -1, cookie, cookie, &key, -1)`).
