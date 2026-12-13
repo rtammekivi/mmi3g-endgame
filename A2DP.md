@@ -84,8 +84,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - `AudioStreamContent` holds the volume lock (connection 5) while Bluetooth is suspended, so a mute and the volume knob
   release the mute without resetting the level.
 - A skip or seek drops the audio io-media and the DSP already buffered (`a2dp_flush.c`, `nv_file_audio_flush.cc`): clock
-  Stop, decoder flush (DSP codec abort and reset), clock restart. The source thread keeps running, so one read buffer of
-  the old track still plays.
+  Stop and decoder flush (DSP codec abort and reset). The clock restarts 250 ms after the first read that follows, so the
+  DSP has a cushion again; restarting at once played every packet as it arrived and the phone's jitter underran it
+  (trace `flush resume`). The source thread keeps running, so one read buffer of the old track still plays.
   - Car key: `nVAudio_send_command` asks for a flush after `0x50e`/`0x50f`.
   - Phone track change: `sMediaRm_EvntMediaTrackChange` flushes only when the old track stopped more than 3 s before its
     end (`a2dp_track_flush`). The Pixel drops the position to 0 before its track event, so the last position before a
@@ -95,7 +96,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     1 s and the first 3 s after a track event. Car FF/REW (`0x510`/`0x511`) and the resume after a scan (`0x50d`) ask
     for one too.
   - Gap: when no data arrives for twice the average read interval plus 150 ms (a pause, or the phone's gap between
-    tracks), the status thread, polling every 100 ms, flushes once, so the starved DSP does not stutter.
+    tracks), the status thread, polling every 50 ms, flushes once, so the starved DSP does not stutter.
 
 ## Track info
 
