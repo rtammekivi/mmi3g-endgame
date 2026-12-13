@@ -298,9 +298,13 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   copies a quoted string or a `0x` hex byte string, else one `"%c"` `sscanf` character.
   `CCommandProcessor::process` (0x806ab2c) is one `switch` on the token type. It stores the 0x10/0x11/0x1d versions
   (floats at +0x6c/+0x70/+0x74), the 0x16/0x1c/0x17 author, project and build-date strings (+0x7c/+0x17c/+0x27c)
-  and the 0x53 debug level (+0x78) itself, and tail-calls one handler function per command: 0x33 alias 0x8069a7c
-  (`processMonitorAlias`, C++), 0x50 start 0x8069ac4, 0x35 operations 0x8069b80, 0x31 listeners 0x8069c58, 0x30
-  create 0x8069d00, 0x32 groups 0x806a7f0, 0x34 monitors 0x806a95c and 0x52 wait-for-id 0x806aa74. `processCreate`
+  and the 0x53 debug level (+0x78) itself, and tail-calls one handler function per command: 0x33 alias 0x8069a7c,
+  0x50 start 0x8069ac4, 0x35 operations 0x8069b80, 0x31 listeners 0x8069c58, 0x30 create 0x8069d00, 0x32 groups
+  0x806a7f0, 0x34 monitors 0x806a95c and 0x52 wait-for-id 0x806aa74. The unit sees `CConfigLogger::print` as
+  returning `void`: with `int` every caller's registers come out wrong. `process` needs its cases in the source
+  order 0x52, 0x34, 0x30, 0x16, 0x10, 0x11, 0x1d, 0x53, 0x31, 0x33, 0x1c, 0x32, 0x17, 0x35, 0x50, `default`
+  (regrename's picks). `postProcess` (0x8069544) publishes the version 2.4, build time and project ids
+  0x200fa-0x200ff on the root and traces them. `processCreate`
   is a `switch` on the class hash (token +8) over 24 classes: `new X(id, "", "", ...)` (prio and sched from the
   token's shorts at +18/+20, the port at +22), `rootObject()->addMember(obj, 0)` and a trace, or a no-memory
   `debugErr` and an `ERROR` trace. `CIOSRoot`, `CIOSubsystem` (`CNdrSystem`) and `CDebug` are singletons, and the
@@ -785,12 +789,21 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   The escape reader 0x806d108 (`src/ndr/park/cfgtoken.c`): 205 of 217. The original lays the quoted and hex states
   out of line behind `tst`/`cmp/eq #1` with the start state inline, and keeps `high` in r9 next to the `sscanf`
   address in r10; `if` chains and a `switch` were tried.
-- `CCommandProcessor::process` (0x806ab2c, draft `src/ndr/park/CConfig.cc` with the 0x310-byte block's fields
-  named): 17 of 288. Only regrename's picks differ: the `print` address and the debug-level store registers (r7/r5/r0
-  against ours r8/r0/r3). A random search over case orders stops at 17. `processCreate` (0x8069d00, same draft,
-  constructor stubs sized to each class): 1117 of 1402 positionally. The compare tree and the case bodies line up,
+- `CCommandProcessor` (drafts in `src/ndr/park/CConfig.cc`): `processCreate` (0x8069d00, constructor stubs sized to
+  each class): 1117 of 1402 positionally. The compare tree and the case bodies line up,
   but our frame is 16 bytes where the original's is 20: it spills the `CSeAct` pointer next to the `CValue(0)`
-  temporary. The error blocks are also placed differently. The handlers 0x8069ac4-0x806aa74 are not written.
+  temporary. The error blocks are also placed differently. `processOperation` (0x8069b80): 67 of 106, one copy in
+  the loop: the original moves the `member` result into r7 and calls `addOperand` through r0, ours passes r0
+  straight on (a local for the operand and `while` forms tried). `processGroup` (0x806a7f0): 2 of 182, only the
+  register of the `t[2]` reload after the loop (r9 in the original, ours r13); it needs the not-found arm first
+  with one `return count` at the end and `int i = 0;` before `count = 0;`. `processMonitor` (0x806a95c): one insn,
+  the original copies the `member` result into r4 before the `cast` call (`jsr; nop`), ours fills the delay slot
+  with the copy from r11; the `setValues` `CValue` temporaries must stay in the call. `postProcess` (0x8069544):
+  169 of 242, the calls and their order match; the original adds 0xd4 and 0x17c for `&mCmd.mProject` separately
+  and regrename picks other registers.
+- The trim helper 0x806d2c4 (`cfgTrim`, C, `src/ndr/park/cfgtoken.c`: strips the delimiter characters from both
+  ends of a string): 85 of 100. The original keeps `end` in r7 and returns the early 0 straight in r0; `start = 0`
+  set after `strlen` keeps it out of a callee-saved register, but `end`, `c` and the flag take other registers.
 - `CDrEngine::instance` (0x8063518, draft in `src/ndr/park/COutDeadReckoning.cc`): 56 of 58, the `new CDrCore`
   null test lays the constructor call out of line as in the parked `CIDNodeList::add`. `COutDeadReckoning::send`
   (0x80638d0) 33 of 58: the original stores the command header (type, then two zero halfwords from two
