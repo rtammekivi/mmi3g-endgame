@@ -171,6 +171,7 @@
 08066ee0 $OPENQNX/trunk/lib/c/dispatch/dispatch_sigwait.c -libc
 08066f40 $OPENQNX/trunk/lib/c/dispatch/message.c -libc -patch=message
 08067680 $OPENQNX/trunk/lib/c/dispatch/resmgr.c -libc -patch=resmgr
+08067a80 $OPENQNX/trunk/lib/c/dispatch/thread_pool.c -libc -patch=thread_pool
 08068140 $OPENQNX/trunk/lib/c/dispatch/vec_util.c -libc
 080681e0 $OPENQNX/trunk/lib/c/iofunc/iofunc_attr_init.c -libc
 080682a0 $OPENQNX/trunk/lib/c/iofunc/iofunc_attr_lock.c -libc
@@ -336,6 +337,7 @@
 08073870 $OPENQNX/trunk/lib/c/atomic/sh/atomic_clr.s -libc -patch=atomic_clr
 08073880 $OPENQNX/trunk/lib/c/atomic/sh/atomic_set.s -libc -patch=atomic_set
 08073890 $OPENQNX/trunk/lib/c/atomic/sh/atomic_sub.s -libc -patch=atomic_sub
+080738a0 $OPENQNX/trunk/lib/c/dispatch/_thread_pool_thread.c -libc -patch=_thread_pool_thread
 08074040 $OPENQNX/trunk/lib/c/iofunc/_iofunc_misc.c -libc
 080740a0 $OPENQNX/trunk/lib/c/iofunc/iofunc_check_access.c -libc
 08074180 $OPENQNX/trunk/lib/c/iofunc/iofunc_chmod_default.c -libc

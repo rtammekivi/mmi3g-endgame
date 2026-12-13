@@ -101,8 +101,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
     (`0x080773e0`-`0x08078ae0`), `_Dscale` and `_Dtentox` (`0x0807ea00`, `0x0807ec80`) and the `xstod.c` group
     (`0x0807b7c0`-`0x0807ba40`, `0x0807bba0`): an older Dinkumware than openQNX's. `_Stod`, `ranmatch`, `dmul` and
     `_Mbtowc` are identical to 6.4 but share their units with changed functions.
-  - `dispatch/thread_pool.c` (`0x08067a80`-`0x08068140`) and `_thread_pool_thread.c` (`0x080738a0`-`0x08074040`):
-    6.3.2's pool has create/start/destroy/control/limits in one unit and no reserve threads.
   - resmgr: `_resmgr_handler` (`0x080699e0`), `0x0806a1e0`/`0x0806a2a0` and `_resmgr_connect_handler` (`0x08075b00`);
     `iofunc_mmap` (`0x08074a00`): not tried.
   - `_init_libc` (`0x0806e000`): fails on the `__`-prefixed TLS fields; not tried further.
