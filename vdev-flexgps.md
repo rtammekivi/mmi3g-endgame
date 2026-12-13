@@ -23,7 +23,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 | libgcc `divdi.c` (`__divdi3_i4`, `__udivdi3_i4`) | `0x08062d80`-`0x08062e20` | QNX's 3.3 branch `config/sh/divdi.c` with `$GCC_3_4_4_SJLJ` `-O2 -fno-delayed-branch` (`-divdi`) |
 | GCC 3.4.4 `unwind-sjlj.c` (non-PIC) | `0x08062e20`-`0x08063960` | `$GCC_3_4_4_SJLJ` with srv-drvflsh's runtime flags (`-gccrt`) |
 | GCC 3.4.4 `libgcc2.c` (`__udivmoddi4`, `__clz_tab`) | `0x08063960`-`0x08063fe0` | ndr's libgcc2 recipe (`libgcc2:<L_name>`) |
-| QNX libc.a members | `0x08062d80`-`0x0807f4a0` | `$OPENQNX` `lib/c` with `$GCC_2_95_3` `-O2 -fno-delayed-branch -msmallpools` (`-libc` in the cobjects list; `-patch=<name>` applies `patches/openqnx/<name>.patch` to a copy) and kernel-call stubs from `mkkercalls` (`kercall:<name>`), the rest asm |
+| QNX libc.a members | `0x08062d80`-`0x0807f4a0` | `$OPENQNX` `lib/c` with `$GCC_2_95_3` `-O2 -fno-delayed-branch -msmallpools`, `lib/c/public` after the 6.3.2 headers (`-libc` in the cobjects list; `-patch=<name>` applies `patches/openqnx/<name>.patch` to a copy; SH `.s` sources are assembled as is), kernel-call stubs from `mkkercalls` (`kercall:<name>`), the rest asm |
 
 - Sections (`layout/vdev-flexgps.link`): `.init .text .fini .rodata`, then the data segment
   `.gcc_except_table .ctors .dtors .jcr .data.rel.ro .data .got .bss`. The GOT (`0x0808e438`, 0x64 bytes) is the static link's
@@ -56,10 +56,19 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `src/vdev-flexgps/Sensors/`.
 - NavLibs Util (`0x08059420`-`0x0805adc0`, no RTTI; `version.cpp` at `0x0805acc0`) uses the
   Harman flags; Ghidra misses the parser's default constructor pair at `0x08059760`/`0x08059780`.
-- libc members still in asm differ from openQNX's 6.4 source (only `nanosleep` is backported so far):
-  malloc and the pthread, stdio (`_Printf`, `_Fspos`, ...) and string
-  routines (`memcpy`, `strcpy`), `ioctl` (`-O1` in libc's `common.mk`; it needs `sys/dcmd_ip.h`, which neither
-  openQNX nor the 6.3.2 headers have), and the stubs `atomic_*` (6.3.2 has no `mov.li` path).
+- libc members still in asm differ from openQNX's 6.4 source. Compiling every `lib/c` file (with the backport
+  defines below) and comparing each function against every asm address finds the members that need only small
+  patches; what is left differs more:
+  - malloc (`alloc/malloc.c`, `dlist.c`, `band.c`: 6.3.2 has other functions and layouts; `flist.c` is done),
+  - the Dinkum stdio core (`_Printf`, `_Fspos`, `_Frprep`, `fclose`, `xsyslock.c`, ...) and `xmbtowc.c`,
+    `xgetstr.c`, `xstod.c`, `xdtento.c`: an older Dinkumware than openQNX's,
+  - `dispatch/message.c`, `dispatch/resmgr.c`, `confstr.c`, `poll.c`, `fcntl.c`, `_connect_ctrl.c`: some functions
+    identical, others reordered or changed,
+  - `memcpy` (`0x0806d210`): another algorithm than `string/sh/memcpy.s`,
+  - `ioctl` (`-O1` in libc's `common.mk`): needs `sys/dcmd_ip.h`, which neither openQNX nor the 6.3.2 headers have.
+- `_iofunc_lock.c` (`0x0807be00`): every function but `_iofunc_lock_scoid` matches. There the original keeps `pl`
+  and `cl` (both address-taken) in their stack slots across the scan loop; ours keeps `cl` in a register until the
+  break. Same control flow; not tried further.
 
 ## Parked
 
