@@ -27,6 +27,7 @@ extern const char aa_hu_key[];
 #define XFER_SIZE 16384
 #define RECONNECT_MS 5000
 #define IDR_RETRY_MS 2000
+#define IOM_WANT_IDR "/fs/tmpfs/aa_want_idr"
 #define GPS_RETRY_MS 10000
 #define GPS_STALE_US 5000000
 #define GRAPH_RESTART_MS 10000
@@ -45,6 +46,8 @@ static struct {
 	unsigned pad_ms;
 	int focus;
 	uint64_t idr_req_us;
+	unsigned idr_min_ms;
+	unsigned iom_idrs;
 
 	int hmi_fd;
 	pthread_mutex_t hmi_lock;
@@ -600,6 +603,7 @@ static void run_session(void)
 	io.entropy = entropy;
 
 	feedrm_reset();
+	unlink(IOM_WANT_IDR);
 	g.video_started = 0;
 	g.focus = 1;
 	pthread_mutex_lock(&g.aa_lock);
@@ -633,6 +637,14 @@ static void run_session(void)
 		if (feedrm_want_idr() && g.focus && now_us(NULL) - g.idr_req_us > IDR_RETRY_MS * 1000ULL) {
 			g.idr_req_us = now_us(NULL);
 			logmsg("feed: reader needs an IDR, resending video focus");
+			aa_video_focus(g.aa, 1);
+		}
+		if (g.focus && !access(IOM_WANT_IDR, F_OK) &&
+		    now_us(NULL) - g.idr_req_us > (uint64_t)g.idr_min_ms * 1000) {
+			unlink(IOM_WANT_IDR);
+			g.idr_req_us = now_us(NULL);
+			g.iom_idrs++;
+			logmsg("io-media is behind, asking for an IDR (%u)", g.iom_idrs);
 			aa_video_focus(g.aa, 1);
 		}
 		if (!aa_running(g.aa)) {
@@ -688,6 +700,7 @@ int main(int argc, char **argv)
 	g.feed_size = FEED_SIZE;
 	g.pad_ms = 40;
 	g.crop_w = 720;
+	g.idr_min_ms = 500;
 	g.crop_l = -1;
 	g.gps_dev = "/dev/flexgps";
 	g.graph_fd = -1;
@@ -723,6 +736,8 @@ int main(int argc, char **argv)
 			g.feed_path = argv[++i];
 		else if (!strcmp(argv[i], "-z") && i + 1 < argc)
 			g.feed_size = strtoll(argv[++i], NULL, 0);
+		else if (!strcmp(argv[i], "-I") && i + 1 < argc)
+			g.idr_min_ms = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-W") && i + 1 < argc)
 			g.crop_w = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-L") && i + 1 < argc)

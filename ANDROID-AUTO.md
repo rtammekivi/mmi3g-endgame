@@ -208,6 +208,16 @@ Card 1117 = 1116 (raw H.264 timing) plus `NvDspCodecs.elf` with the 800-wide pat
 5. The phone's UI should fill the screen with its 80 px margin cut off. dspwatch `dc`: H264BP decoding, no new
    Fatal/MD5 counts.
 
+## Car test: live latency (card 1119)
+
+1. Flash 1119; `rm /fs/tmpfs/iom_dbg.txt` (the log stops at 600 KB); push the new `aad`; start a session as before.
+2. Defaults first (`aa_vclock` 1, `aa_vdrop` 1). In `iom_dbg.txt`: `vid vclock 1 vdrop 1 ...`, then `vid stat` lines
+   with `now` = `dsp` and `pts - now` around 9000 (100 ms). If `skip` grows, the decoder is behind: aad logs `io-media is
+   behind, asking for an IDR` and the picture jumps forward. Compare `dsp` with dspwatch's Current Time.
+3. If the picture freezes for 2 s at a time, the phone ignores the IDR request: try `echo 600 > /fs/tmpfs/aa_vskip`.
+4. If `vid DSP clock ... using the host` appears or `dsp` does not follow dspwatch's Current Time, try
+   `echo 2 > /fs/tmpfs/aa_vclock` (PTM-based) and restart aad; `echo 0` gives card 1118's behaviour.
+
 ## Open, in order
 
 1. Video: an io-media-nvidia change on `main` that gives `trackplayer` a video player for `.264` (and lifts the
@@ -286,9 +296,25 @@ Paths are relative to the 3G High K0257 images under `firmware/3gh-k0257/`.
   at the next configure, for live latency tuning. For `.264` the player splits the 2 KB blocks into access units
   (a new one at AUD/SEI/SPS/PPS or a slice with `first_mb_in_slice` 0 after a picture, or at a filler NAL, which is
   dropped) and pushes each as its own sample with a time: from aad's timestamp SEI (phone time, anchored to the play
-  clock plus `/fs/tmpfs/aa_vlat` ms, default 100; re-anchored when a picture would be late or more than 1 s early;
-while playing, a picture more than 20 ms ahead of that target pulls the anchor in by up to 10 ms, which removes the
-lead the pictures queued before play would otherwise keep),
+  clock plus `/fs/tmpfs/aa_vlat` ms, default 100), else frame count / SPS frame rate (30 if absent). The play clock
+is the AVSync object's media time (`clock->Time()`, vtable slot 6), not the SH4's time since play: on card 1118 the
+DSP clock (video-mastered, pausing while no frame is decoded) ran 40 s behind the SH4 after a few minutes and the
+delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
+
+| File | Default | Meaning |
+|---|---|---|
+| `aa_vclock` | 1 | 0 SH4 time since play (card 1118), 1 AVSync media time, 2 last PTM callback + up to 200 ms |
+| `aa_vdrop` | 1 | when a picture is more than `aa_vskip` ms ahead of the clock plus latency (decoder backlog), drop pictures up to the next IDR and ask aad for one (`/fs/tmpfs/aa_want_idr`) |
+| `aa_vskip` | 300 | backlog in ms that starts a skip |
+| `aa_vskipmax` | 2000 | ms to wait for an IDR before carrying on with the next picture |
+| `aa_vgap` | 200 | a gap in the phone's timestamps longer than this (static screen) re-anchors instead of adding delay |
+| `aa_vpull` | 0 | 1: pull a small lead back by half per picture (only meaningful with `aa_vclock` 0) |
+| `aa_vlat` | 100 | target lead in ms |
+
+The first picture after play re-anchors, which drops the time between the first picture and play. Every second
+io-media logs `vid stat now N host N dsp N ptm N pts N in N/s out N skip N drop N anchor N pull N latein N late N`
+(90 kHz values; `in`/`out` access units per second received/pushed). aad asks for an IDR at most every `-I` ms
+(default 500) when io-media wants one (`io-media is behind, asking for an IDR`).
   else frame count / SPS frame rate (30 if absent). Without a known duration (`.264`, live) the track length is
   2^31 - 1 ms so it never ends by position; it ends at end of input via the decoder. Untested in the car: whether the Ittiam decoder and the DSP's mixer
   (`width < 720` assert in `NvMixer_Video.c`) take 800 wide, and how raw H.264 without timestamps is paced.

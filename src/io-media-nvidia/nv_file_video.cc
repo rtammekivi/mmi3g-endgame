@@ -213,8 +213,14 @@ struct CFileVideo {
     virtual int SetPosition(long long t);
 
     int Configure(const char *url, int fmt, NvVReq *r);
-    void Log(const char *fmt, int a = 0, int b = 0, int c = 0, int d = 0, int e = 0, int f = 0);
+    void Log(const char *fmt, int a = 0, int b = 0, int c = 0, int d = 0, int e = 0, int f = 0, int g = 0, int h = 0,
+             int i = 0, int j = 0, int k = 0, int l = 0, int m = 0);
     long long Now();
+    long long HostNow();
+    long long DspNow();
+    long long PtmNow();
+    long long Stamp(int *drop);
+    void WantIdr();
     int Grow(unsigned n);
     void Emit(unsigned n);
     void Classify();
@@ -261,6 +267,27 @@ struct CFileVideo {
     long long ts0;
     unsigned reanchors;
     unsigned pulls;
+    unsigned skips;
+    unsigned skipped;
+    unsigned clock_bad;
+    int skipping;
+    int au_idr;
+    long long last_pts;
+    long long last_ts;
+    long long ptm;
+    long long ptm_ms;
+    long long stat_ms;
+    unsigned stat_aus;
+    unsigned pushed;
+    unsigned lates;
+    int cfg_clock;
+    int cfg_drop;
+    int cfg_skip;
+    int cfg_gap;
+    int cfg_pull;
+    int play_anchored;
+    int cfg_skipmax;
+    long long skip_ms;
     long long t0_ms;
     int stopping;
     int raw;
@@ -295,11 +322,109 @@ static int read_tune(const char *path, int lo, int hi)
     return n >= lo && n <= hi ? n : -1;
 }
 
-long long CFileVideo::Now()
+long long CFileVideo::HostNow()
 {
     if (!running)
         return 0;
     return (mono_ms() - t0_ms) * 90 * scale_pm / 1000;
+}
+
+long long CFileVideo::DspNow()
+{
+    return running ? clock->Time() : 0;
+}
+
+long long CFileVideo::PtmNow()
+{
+    if (!running || !ptm_ms)
+        return HostNow();
+    long long d = mono_ms() - ptm_ms;
+    return ptm + (d > 200 ? 200 : d) * 90;
+}
+
+long long CFileVideo::Now()
+{
+    if (!running)
+        return 0;
+    if (cfg_clock == 2)
+        return PtmNow();
+    long long h = HostNow();
+    if (cfg_clock == 0)
+        return h;
+    long long c = DspNow();
+    if (c >= 0 && c <= h + 900000)
+        return c;
+    if (clock_bad++ == 0)
+        Log("vid DSP clock %d vs host %d, using the host\n", (int)c, (int)h);
+    return h;
+}
+
+long long CFileVideo::Stamp(int *drop)
+{
+    long long now = Now();
+    long long pts;
+    long long ms = mono_ms();
+    if (!au_has_ts) {
+        pts = (long long)synth++ * 9000000 / rate100;
+    } else {
+        pts = anchor + (au_ts - ts0) * 9 / 100;
+        int gap = anchored && cfg_gap && au_ts - last_ts > cfg_gap * 1000LL;
+        last_ts = au_ts;
+        long long ahead = pts - now - lat;
+        if (skipping && !au_idr && ms - skip_ms < cfg_skipmax) {
+            *drop = 1;
+            skipped++;
+            WantIdr();
+        } else if (!anchored || gap || skipping || pts > now + 90000 || (running && !play_anchored && ahead > 1800)) {
+            if (reanchors++ < 20 || skipping)
+                Log("vid anchor au %u at %d (was %d) now %d gap %d skipped %u\n", aus, (int)(now + lat),
+                    anchored ? (int)pts : -1, (int)now, gap, skipped);
+            skipping = 0;
+            if (running)
+                play_anchored = 1;
+            anchor = now + lat;
+            ts0 = au_ts;
+            anchored = 1;
+            pts = anchor;
+        } else if (running && cfg_drop && !au_idr && ahead > cfg_skip * 90LL) {
+            if (skips++ < 50)
+                Log("vid au %u leads by %d ms, skipping to an IDR\n", aus, (int)((pts - now) / 90));
+            skipping = 1;
+            skip_ms = ms;
+            WantIdr();
+            *drop = 1;
+            skipped++;
+        } else if (running && cfg_pull && ahead > 1800) {
+            long long d = ahead / 2 < 900 ? ahead : ahead / 2;
+            if (pulls++ == 0)
+                Log("vid au %u leads by %d ms, pulling in\n", aus, (int)((pts - now) / 90));
+            anchor -= d;
+            pts -= d;
+        } else if (running && pts < now) {
+            lates++;
+        }
+        if (!*drop && pts <= last_pts)
+            pts = last_pts + 90;
+    }
+    if (!*drop)
+        last_pts = pts;
+    if (running && ms - stat_ms >= 1000) {
+        Log("vid stat now %d host %d dsp %d ptm %d pts %d in %u/s out %u skip %u drop %u anchor %u pull %u latein %u "
+            "late %u\n",
+            (int)now, (int)HostNow(), (int)DspNow(), (int)ptm, (int)last_pts, aus - stat_aus, pushed, skips,
+            skipped, reanchors, pulls, lates, late);
+        stat_ms = ms;
+        stat_aus = aus;
+        pushed = 0;
+    }
+    return pts;
+}
+
+void CFileVideo::WantIdr()
+{
+    int fd = open("/fs/tmpfs/aa_want_idr", 0x301, 0666);
+    if (fd >= 0)
+        close(fd);
 }
 
 int CFileVideo::Grow(unsigned n)
@@ -332,45 +457,29 @@ void CFileVideo::Emit(unsigned n)
         b->size = n;
         b->len = n;
         memcpy(b->data, au, n);
-        long long now = Now();
-        long long pts;
-        if (au_has_ts) {
-            pts = anchor + (au_ts - ts0) * 9 / 100;
-            if (!anchored || pts < now || pts > now + 90000) {
-                if (reanchors++ < 20)
-                    Log("vid anchor au %u at %d (was %d) now %d\n", aus, (int)(now + lat), anchored ? (int)pts : -1,
-                        (int)now);
-                anchor = now + lat;
-                ts0 = au_ts;
-                anchored = 1;
-                pts = anchor;
-            } else if (running && pts - now - lat > 1800) {
-                long long d = pts - now - lat;
-                if (d > 900)
-                    d = 900;
-                if (pulls++ == 0)
-                    Log("vid au %u leads by %d ms, pulling in\n", aus, (int)((pts - now) / 90));
-                anchor -= d;
-                pts -= d;
-            }
+        int drop = 0;
+        long long pts = Stamp(&drop);
+        if (drop) {
+            b->Release();
         } else {
-            pts = (long long)synth++ * 9000000 / rate100;
+            b->tlo = (unsigned)pts;
+            b->thi = (int)(pts >> 32);
+            if (aus < 3)
+                Log("vid au %u len %u pts %d aa %d idr %d\n", aus, n, (int)pts, au_has_ts, au_idr);
+            if (tail)
+                tail->next = b;
+            else
+                head = b;
+            tail = b;
+            pushed++;
         }
-        b->tlo = (unsigned)pts;
-        b->thi = (int)(pts >> 32);
-        if (aus < 3 || aus % 500 == 0)
-            Log("vid au %u len %u pts %d now %d aa %d\n", aus, n, (int)pts, (int)now, au_has_ts);
-        if (tail)
-            tail->next = b;
-        else
-            head = b;
-        tail = b;
         aus++;
     }
     au_len -= n;
     memmove(au, au + n, au_len);
     vcl = 0;
     au_has_ts = 0;
+    au_idr = 0;
 }
 
 void CFileVideo::Classify()
@@ -399,6 +508,8 @@ void CFileVideo::Classify()
     }
     if (t == 1 || t == 5)
         vcl = 1;
+    if (t == 5)
+        au_idr = 1;
     if (t == 6 && have >= 27 && h[1] == 5 && h[2] == 24) {
         int i;
         for (i = 0; i < 16 && h[3 + i] == aa_ts_uuid[i]; i++)
@@ -510,10 +621,11 @@ void CFileVideo::Drop()
     zeros = 0;
 }
 
-void CFileVideo::Log(const char *fmt, int a, int b, int c, int d, int e, int f)
+void CFileVideo::Log(const char *fmt, int a, int b, int c, int d, int e, int f, int g, int h, int i, int j, int k,
+                     int l, int m)
 {
-    char buf[160];
-    iom_dbg_line(buf, sprintf(buf, fmt, a, b, c, d, e, f));
+    char buf[256];
+    iom_dbg_line(buf, sprintf(buf, fmt, a, b, c, d, e, f, g, h, i, j, k, l, m));
 }
 
 int CFileVideo::AddRef()
@@ -572,7 +684,8 @@ int CFileVideo::Close()
     opened = 0;
     owner = 0;
     Drop();
-    Log("vid close puts %u aus %u full %u late %u anchors %u pulls %u\n", puts, aus, full, late, reanchors, pulls);
+    Log("vid close puts %u aus %u full %u late %u anchors %u pulls %u skips %u dropped %u\n", puts, aus, full, late,
+        reanchors, pulls, skips, skipped);
     return 0;
 }
 
@@ -644,6 +757,18 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     scale_pm = n > 0 ? n : 1000;
     n = read_tune("/fs/tmpfs/aa_vlat", 0, 2000);
     lat = (n >= 0 ? n : 100) * 90;
+    n = read_tune("/fs/tmpfs/aa_vclock", 0, 2);
+    cfg_clock = n >= 0 ? n : 1;
+    n = read_tune("/fs/tmpfs/aa_vdrop", 0, 1);
+    cfg_drop = n >= 0 ? n : 1;
+    n = read_tune("/fs/tmpfs/aa_vskip", 50, 5000);
+    cfg_skip = n >= 0 ? n : 300;
+    n = read_tune("/fs/tmpfs/aa_vgap", 0, 5000);
+    cfg_gap = n >= 0 ? n : 200;
+    n = read_tune("/fs/tmpfs/aa_vskipmax", 100, 30000);
+    cfg_skipmax = n >= 0 ? n : 2000;
+    n = read_tune("/fs/tmpfs/aa_vpull", 0, 1);
+    cfg_pull = n >= 0 ? n : 0;
     rate100 = (int)(r->rate * 100);
     if (rate100 < 100 || rate100 > 12000)
         rate100 = 3000;
@@ -651,6 +776,8 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     speed = 0.0f;
     clock->SetRate(0.0f);
     Log("vid configured, clock scale %d/1000 latency %d ms rate %d\n", scale_pm, lat / 90, rate100);
+    Log("vid vclock %d vdrop %d vskip %d vskipmax %d vgap %d vpull %d\n", cfg_clock, cfg_drop, cfg_skip, cfg_skipmax,
+        cfg_gap, cfg_pull);
     return 0;
 }
 
@@ -658,6 +785,7 @@ int CFileVideo::PlayStart()
 {
     PlayStop();
     stopping = 0;
+    play_anchored = 0;
     t0_ms = mono_ms();
     clock->Start(0, 9000);
     int r = nv_demux_start(&demux);
@@ -808,6 +936,8 @@ int VidClockCb::c0()
 
 int VidClockCb::OnPtm(long long t)
 {
+    v->ptm = t;
+    v->ptm_ms = mono_ms();
     if (v->owner)
         v->owner->OnPtm(t);
     return 0;
