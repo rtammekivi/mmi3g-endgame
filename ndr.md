@@ -59,6 +59,23 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   NMEA/UBX parser state. `CProcessGPS::reconstruct` (0x805a16c, 2.6 KB) is not written. `CInCh5` and `CDummyCh5`
   are the gyro inputs, `CProcessCh5_hfs` and `CProcessCh5` (only class info and destructors so far) their
   processors.
+- `CSocketBase` (`CSocketBase.cc`, 40 bytes): protocol, type, fd, state (0 new, 1 created, 2 connected, 3 closed)
+  and a `CMutex` (+20, vptr, mutex, owner, name). Its constructors and destructors have one clone each in the
+  firmware (linkonce copies of inline members); the source defines them out of line and maps the used clone.
+- `CServerSocketTask` (`CServerSocketTask.cc`): a `CContainer` plus `CThreadOwner` at +140, its `CThread` (+144),
+  the listening `CSocketBase` (+212, state 4 is listening), the clients in a `TList<CIOSObject *>` (+252, its
+  invalid object is the unit's static `CIOSSocket` 0x809b3a8), the port, backlog, peer address, a 16 KB receive
+  buffer and the client count and limit (+0x4130). `CIOSSocket` (unit at 0x805fdec, 308 bytes) holds its client
+  `CSocketBase` at +168.
+- `CDiagnosis` (`CDiagnosis.cc`, a `CSeAct`): a `TList<CIOSObject *>` (+112), three `CDiagState` components (+0x8c
+  Riz, +0x12c gyro, +0x1cc reverse gear; a `CComponent` with ok/fail values and a level, ctor 0x8088ce8), the Ch5
+  and GPS timer handles and periods (+0x26c-0x278) and the received/seen counters of 0x10c0002/4/3 (+0x27c). `init`
+  tests the Ch5 period twice (the GPS start checks `mCh5Ms`).
+- `CGyroDiagBD315` and `CGpsDiagBD320` (own sources) are `CSeAct`s built as `(id, name, ...)` with `CSeAct(id, name,
+  "", "")`; they listen to speed/heading/gyro (0x200bd/be/de, 0x200dc) and GPS state/heading (0x200ae, 0x20425) and
+  report through `value(-1).setLong()` (`CValue` slot 24, returns `int`).
+- A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
+  nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
   unit's static initializer; `className()` is `const char *n = info.mName; if (n == 0) n = "unknown"; return n;`.
 
@@ -111,6 +128,25 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CProcessCh5_hfs` record setters (0x805af20-0x805c208): the first, 0x805b064 (`msg` in `r6`), stays at 61 of 78:
   the original stores the record's `+4` byte through its own `this + 0x19c` pointer and a fresh zero, the other
   bytes `r0`-relative with the zero left from the `memcpy` temporary; all 24 store orders tried.
+- `CServerSocketTask::threadRun` (0x8057914, the `select` loop): 387 of 448; the original keeps `this` in r11 and
+  a frame of 56 bytes (ours r10 and 60: one more spill in the client loop), tests the first loop's bound through
+  `@(r0,this)` before hoisting `this + 0x40fc`, and stores `tv_usec` through `&tv`. One `fd()` call for the accept
+  test (a local for `FD_ISSET`) is right; `tv` store orders and an initializer tried.
+- `CDiagnosis::onTimer` (0x8067740): 24 of 342 with `*handle == mCh5Timer` compared directly (a local swaps the
+  `cmp/eq` operands); the counter blocks load the `0x8c`/`0x12c`/`0x1cc` member offset into r5/r4/r7 ahead of the
+  `last = count` store where ours uses r2/r0/r5 after it. An inline helper per counter (references or pointers)
+  went to 315. The constructor (0x8067c7c, 1964 bytes, builds and registers the dynamic `CDiagState`s) is not
+  written.
+- `CGpsDiagBD320::notify` (0x8068e7c): one halfword short; the original keeps the `mActive = 0` zero in r9 from
+  before the `value(-1)` call (delay slot) and stores it after `setLong(1)`, so `setLong`'s address goes through r0
+  where ours takes r9. A zero local, `CValue &` local, nested `if`s and `(...) != 0` tried.
+- `CMutex::lock` (0x8082188) and its timed retry loop (0x80820b4): 82 of 132 and 88 of 104; the original keeps the
+  `trylock` result in r9 and `this` in r8 (ours r9 and r0). A separate local for the timed result tried. The empty
+  `init` (0x80822e8) stays asm: defined in C it is const and its calls vanish.
+- `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
+  r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
+  `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.
+
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`
