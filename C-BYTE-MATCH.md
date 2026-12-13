@@ -814,7 +814,26 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A store-flag into a 1-bit field**: `cmp/eq #1; subc rX,r0; and #1` is `o->flag = -(x == 1);`.
 - **One zero for several stores**: zero stores whose register and order the original fixes (one `mov #0` reused
   across stores of different fields) are a laundered local `int z = 0; __asm__ ("" : "+r" (z));` used by all of them
-  (sPhone_Callback).
+  (sPhone_Callback). The same launder keeps a zero store in an `if (x == 0)` arm off `x`'s register, which cse's
+  jump equivalence otherwise substitutes for the constant (MMI3GApplication RGI `send`, 1 to 0).
+- **Several zeros in different registers**: where the original fills some zero stores or arguments from one
+  `mov #0` and others from a second, pin the odd one out, `register int e __asm__("r2") = 0;` (no asm statement),
+  and leave the rest literal (MMI3GApplication `setDeviceIsReadyForPlayback`, 2 to 0). A `long long` field set to 0
+  takes its own pair (`r1`/`r2`); the `int` zero stores beside it sharing a third register are one
+  `register int z __asm__("r3") = 0;` stored by all of them, then sweep the store order (`onMediumRemoved`).
+- **A store at `+128` as `mov.w #128,r0; mov.l r1,@(r0,r8)`** where ours folds it into `add #124` and `@(4,rN)` with
+  its neighbours: index through a laundered offset, `int k = 128; __asm__("" : "+r"(k)); *(char **)((char *)self +
+  k) = vtbl;` (a `register int k __asm__("r0")` also gives the indexed store but moves `this` to another register).
+  Constructor zeros in three registers are a `long long` pair plus an `int`; a pair whose halves are stored far apart
+  is one `long long` assigned last (MMI3GApplication ctor 0x8787640).
+- **A destructor pair written raw**: D1 ends with a `jsr` to the base destructor and its own epilogue, D0 with the
+  same body plus a tail `jmp` to `operator delete`. In C the D1 call becomes a sibcall: build D1 in a
+  `-fno-optimize-sibling-calls` unit and D0 in the plain one (MMI3GApplication `media/CExtMedMultiDtorNosib.cc`).
+  Vptr stores past displacement 60 that the firmware indexes through `r0` (`mov.w #0x154,r0; mov.l r1,@(r0,r4)`) come
+  out that way from a plain `*(char **)(self + 0x154) = vt`; a second one at `+4` (`add #4,r0`) needs
+  `register int k __asm__("r0") = 128;` and `k += 4` between the stores.
+- **A 64-bit compare in the wrong register pair** (entry halves in `r7`/`r6`, ours `r4`/`r3`): copy the field into
+  a pinned `register long long id __asm__("r6") = e.fid;` and compare that (MMI3GApplication `onMediumRemoved`).
 - **An error call with an empty slot**: `mov.l @rX,r4; mov.l msg,r5; bra; nop` in the original where ours fills the
   slot with the r4 load means the plain argument order: an asm before the call reorders the loads so the r4 load
   joins the crossjumped tail and dbr steals it.
@@ -4169,8 +4188,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `CRGManeuver::getManInfo`).
 - **`tst r6,r6; subc r1,r1; add #1,r1` into a temporary copied later**: `int i; if (x) i = 1; else i = 0;` gives
   `subc` and `add #1` (`x ? 1 : 0`, `x != 0` and `!!x` give `negc`), but computes in place in the variable's
-  register (`mov r1,r9; subc r1,r9; add #1,r9`); the firmware's separate temporary is still unexplained
-  (MMI3GApplication `setExit`, parked).
+  register (`mov r1,r9; subc r1,r9; add #1,r9`). The temporary is `register int t __asm__("r1");` set by the
+  `if`/`else`, `int i = t;`, and an input-only `__asm__("" : : "r"(t));` after the code that first uses `i`
+  (MMI3GApplication `setExit`). An asm without outputs is volatile: placed right after the copy it also pins the
+  instructions around it, and dbr no longer fills the next branch's delay slot.
 - **Identical case bodies in a switch under `-fno-crossjumping`** stay separate copies, one per source body, and
   jump-table entries that share a body are one body with several labels. A jump-table entry that points at a body
   storing the same value as the code before the switch, with the out-of-range test going past it, is an explicit
