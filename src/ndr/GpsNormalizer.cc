@@ -9,12 +9,15 @@
 
 class Parser {
 public:
+    int hex(int n) __asm__("FUN_08080d6c");
     int dec(int n) __asm__("FUN_08080e06");
     void setDelims(const char *d) __asm__("FUN_08080e74");
     void skipToken() __asm__("FUN_08081000");
     float floatValue() __asm__("FUN_08081110");
     long longValue() __asm__("FUN_08081178");
     int expect(const char *s) __asm__("FUN_080814e0");
+    char getChar() __asm__("FUN_080811ec");
+    char peekChar() __asm__("FUN_08081230");
 
     const char *m_buf;
     int m_len;
@@ -237,6 +240,27 @@ void GpsNormalizer::parseGst(Parser *p)
     m_data.m_gst188 = (int)p->floatValue();
 }
 
+void GpsNormalizer::parseGrs(Parser *p)
+{
+    p->setDelims(",");
+    p->m_skip = 0;
+    p->skipToken();
+    parseTime(2, p);
+    p->skipToken();
+    m_data.m_resValid = 1;
+    m_data.m_resMax = 0;
+    m_data.m_resMode = 0;
+    m_data.m_satCount = m_data.m_x2c;
+    for (int i = 0; i < m_data.m_x2c; i++) {
+        m_data.m_residual[i] = p->longValue();
+        if (labs(m_data.m_residual[i]) > m_data.m_resMax)
+            m_data.m_resMax = labs(m_data.m_residual[i]);
+        m_data.m_resMode += labs(m_data.m_residual[i]);
+    }
+    if (m_data.m_x2c != 0)
+        m_data.m_resMode /= m_data.m_x2c;
+}
+
 void GpsNormalizer::parseAcc(Parser *p)
 {
     p->setDelims(",");
@@ -345,4 +369,119 @@ void GpsNormalizer::parseSatellite(Parser *p)
         m_data.m_satValid = 1;
         setTime(11, 0);
     }
+}
+
+bool GpsNormalizer::parseGpsb(Parser *p, GpsbData *d)
+{
+    if (!p->expect("GPSB"))
+        return false;
+    p->setDelims(" \t\r\n");
+    memset(d, 0, sizeof *d);
+    d->m_b0[0] = p->hex(2);
+    d->m_b0[1] = p->hex(2);
+    d->m_b0[2] = p->hex(2);
+    d->m_b0[3] = p->hex(2);
+    d->m_b0[4] = p->hex(2);
+    d->m_b0[5] = p->hex(2);
+    d->m_b0[6] = p->hex(2);
+    d->m_b0[7] = p->hex(2);
+    d->m_l8[0] = p->hex(8);
+    d->m_l8[1] = p->hex(8);
+    d->m_l8[2] = p->hex(8);
+    d->m_l8[3] = p->hex(8);
+    d->m_s18[0] = p->hex(4);
+    d->m_s18[1] = p->hex(4);
+    d->m_s18[2] = p->hex(4);
+    d->m_s18[3] = p->hex(4);
+    d->m_l20[0] = p->hex(8);
+    d->m_l20[1] = p->hex(8);
+    d->m_l20[2] = p->hex(8);
+    d->m_s2c[0] = p->hex(4);
+    d->m_s2c[1] = p->hex(4);
+    d->m_s2c[2] = p->hex(4);
+    d->m_b32[0] = p->hex(2);
+    d->m_b32[1] = p->hex(2);
+    d->m_s34[0] = p->hex(4);
+    d->m_s34[1] = p->hex(4);
+    m_flags = 63;
+    if (p->m_ok == 0)
+        return false;
+    return true;
+}
+
+struct GpsDataV1 {
+    short m_version;
+    short m_x2;
+    int m_x0;
+    int m_x8;
+    int m_x4;
+    int m_status;
+    short m_timeQuality;
+    short m_x1c;
+    short m_x1e;
+    short m_x20;
+    short m_hour;
+    short m_minute;
+    short m_second;
+    short m_msec;
+    short m_x2a;
+    short m_x2c;
+    short m_x2e;
+    int m_x30;
+    int m_x34;
+    int m_x38;
+    int m_x3c;
+    int m_x40;
+    int m_x44;
+    short m_x48;
+    short m_x4a;
+    short m_x4c;
+    short m_x4e;
+    short m_x50;
+    short m_resValid;
+    int m_satCount;
+    int m_residual[16];
+    int m_resMode;
+    int m_resMax;
+};
+
+int convertV1(const GpsDataV1 *src, GpsData *dst) __asm__("FUN_080801a8");
+int convertV1(const GpsDataV1 *src, GpsData *dst)
+{
+    if (src->m_version == 1 && src->m_x2 >= 0) {
+        memset(dst, 0, sizeof *dst);
+        dst->m_x0 = src->m_x0;
+        dst->m_x8 = src->m_x8;
+        dst->m_x4 = src->m_x4;
+        dst->m_status = src->m_status;
+        dst->m_timeQuality = src->m_timeQuality;
+        dst->m_x1c = src->m_x1c;
+        dst->m_x1e = src->m_x1e;
+        dst->m_x20 = src->m_x20;
+        dst->m_hour = src->m_hour;
+        dst->m_minute = src->m_minute;
+        dst->m_second = src->m_second;
+        dst->m_msec = src->m_msec;
+        dst->m_x2a = src->m_x2a;
+        dst->m_x2c = src->m_x2c;
+        dst->m_x2e = src->m_x2e;
+        dst->m_x30 = src->m_x30;
+        dst->m_x34 = src->m_x34;
+        dst->m_x38 = src->m_x38;
+        dst->m_x3c = src->m_x3c;
+        dst->m_x40 = src->m_x40;
+        dst->m_x44 = src->m_x44;
+        dst->m_x48 = src->m_x48;
+        dst->m_x4a = src->m_x4a;
+        dst->m_x4c = src->m_x4c;
+        dst->m_x4e = src->m_x4e;
+        dst->m_x50 = src->m_x50;
+        dst->m_resValid = src->m_resValid;
+        dst->m_satCount = src->m_satCount;
+        dst->m_resMode = src->m_resMode;
+        dst->m_resMax = src->m_resMax;
+        memcpy(dst->m_residual, src->m_residual, sizeof dst->m_residual);
+        return 1;
+    }
+    return 0;
 }

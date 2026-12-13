@@ -88,6 +88,16 @@ struct GpsSats {
     short m_prn[16];
 };
 
+struct GpsbData {
+    unsigned char m_b0[8];
+    int m_l8[4];
+    short m_s18[4];
+    int m_l20[3];
+    short m_s2c[3];
+    unsigned char m_b32[2];
+    short m_s34[2];
+};
+
 class GpsNormalizer {
 public:
     GpsNormalizer();
@@ -108,11 +118,15 @@ public:
     int parseUbx(const UbxFrame *f, GpsData *out, int check) __asm__("FUN_080800f8");
     int getData(GpsData *out) __asm__("FUN_0807edac");
     void parseGst(Parser *p) __asm__("FUN_0807dfec");
+    void parseRmc(Parser *p) __asm__("FUN_0807dbe0");
+    void parseGrs(Parser *p) __asm__("FUN_0807de70");
+    void parseTxt(Parser *p) __asm__("FUN_0807e218");
     void parseAcc(Parser *p) __asm__("FUN_0807df80");
     void parseAccuracy(Parser *p) __asm__("FUN_0807eb10");
     void parseResiduals(Parser *p) __asm__("FUN_0807f00c");
     void parseSatCount(Parser *p) __asm__("FUN_0807f0bc");
     void parseAntenna(Parser *p) __asm__("FUN_0807ebd8");
+    bool parseGpsb(Parser *p, GpsbData *d) __asm__("FUN_0807e09c");
     void sendFormat() __asm__("FUN_0807ece8");
     void parseSatellite(Parser *p) __asm__("FUN_0807f140");
     void parseSatellites(Parser *p) __asm__("FUN_0807f23c");

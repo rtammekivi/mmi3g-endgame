@@ -463,6 +463,11 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   test; the zero-fill loop counter is r3 in the original, ours r9 (separate loop variables tried). `parseRmc`
   (0x807dbe0), `parseGga` (0x807e3bc), `parseGsv` (0x807e974), `navSvinfo` (0x807fd74), `getData` (0x807edac) and
   `parseNmea` (0x807f31c) are not written: the vdev-flexgps 4.14 bodies are 191-499 halfwords off.
+  `parseTxt` (0x807e218, the `GPTXT` core version, receiver type and antenna status; draft
+  `src/ndr/park/GpsNormalizer_parseTxt.cc`): 209 of 216 with the right size and blocks; ours copies the failed
+  `expect` result (a known zero) into r11 and stores it as `m_type = 0`, the original loads `mov #0,r1` in a delay
+  slot. A local `t` for the type removes the copy but merges the duplicated store tail (148 of 216); `switch`,
+  `?:`, `else if` chains, nested `if`s, `bool` `expect` and the cse flags tried.
 - `CTransTelBuffer::append` (0x8064274): 120 of 126 with a `-1`/`0` result variable joined at one return and a
   `buf` local; the original keeps `mBuf` in r10 and the result in r13, one callee-saved register more than ours.
   `CTransTel::setHeader` (0x80646cc): 50 of 65, the original keeps the header pointer in r10 and builds `+4`,
