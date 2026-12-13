@@ -55,7 +55,7 @@ CSenGps::CSenGps() : m20c(0), m210(0)
 
 void CSenGps::InitDebug()
 {
-    mNorm.m_dbg = senPhalanx->mDebug;
+    mNorm.m_dbg = (GpsDebug *)senPhalanx->mDebug;
 }
 
 int CSenGps::SimCommand(Parser *p)
