@@ -209,3 +209,9 @@ export pthread_condattr_setclock 08070b80 function 0
 export pthread_cond_init 080707a0 function 0
 export pthread_condattr_destroy 080708e0 function 0
 export pthread_cond_timedwait 08070800 function 0
+export _Mbcurmax 0808e228 object 0
+export _Mbstate 0808e22c object 0
+export _Wcstate 0808e30c object 0
+export _Tls_setup__Mbstate 08092dec object 0
+export _Tls_setup__Wcstate 08092e0c object 0
+export _Tls_setup__Times 08092e10 object 0

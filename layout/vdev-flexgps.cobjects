@@ -259,6 +259,7 @@
 08072dc0 $OPENQNX/trunk/lib/c/ansi/getenv.c -libc
 080731e0 $OPENQNX/trunk/lib/c/ansi/xstoint.c .rodata=0808b800 -libc
 080735a0 $OPENQNX/trunk/lib/c/ansi/xwctob.c -libc
+08073600 $OPENQNX/trunk/lib/c/ansi/xwctomb.c .rodata=0808ba24 -libc -D_HAS_POSIX_C_LIB=1
 08073860 $OPENQNX/trunk/lib/c/atomic/sh/atomic_add.s -libc -patch=atomic_add
 08073870 $OPENQNX/trunk/lib/c/atomic/sh/atomic_clr.s -libc -patch=atomic_clr
 08073880 $OPENQNX/trunk/lib/c/atomic/sh/atomic_set.s -libc -patch=atomic_set
@@ -334,8 +335,10 @@
 08078ca0 $OPENQNX/trunk/lib/c/string/xstoll.c .rodata=0808bb1c -libc
 08079040 $OPENQNX/trunk/lib/c/support/_conf_get.c -libc
 0807a0a0 $OPENQNX/trunk/lib/c/support/_math_emu_load.c -libc
+0807a1c0 $OPENQNX/trunk/lib/c/time/localtim.c .data=0808e274 .bss=080929a0 -libc -D_HAS_POSIX_C_LIB=1
 0807a3a0 $OPENQNX/trunk/lib/c/time/xgettime.c -libc
 0807a440 $OPENQNX/trunk/lib/c/time/xstrftim.c -libc
+0807a5e0 $OPENQNX/trunk/lib/c/time/xttotm.c .rodata=0808bb9c .bss=080929b0 -libc -D_HAS_POSIX_C_LIB=1
 0807aa00 $OPENQNX/trunk/lib/c/time/xtzset.c .data=0808e27c .bss=080929dc .rodata=0808bbd4 -libc -patch=xtzset
 0807b040 $OPENQNX/trunk/lib/c/unix/tcsetsid.c -libc
 0807b060 $OPENQNX/trunk/lib/c/xopen/fstat64.c -libc
@@ -361,6 +364,7 @@
 0807d7e0 $OPENQNX/trunk/lib/c/time/xgentime.c .rodata=0808bdcc -libc -patch=xgentime
 0807e300 $OPENQNX/trunk/lib/c/time/xgetdst.c -libc
 0807e5a0 $OPENQNX/trunk/lib/c/time/xgetrules.c .bss=08092a6c -libc
+0807e6a0 $OPENQNX/trunk/lib/c/time/xisdst.c .rodata=0808be08 -libc -D_HAS_POSIX_C_LIB=1
 0807e9c0 $OPENQNX/trunk/lib/c/ansi/div.c -libc -patch=div
 0807eb80 $OPENQNX/trunk/lib/c/ansi/xdunscal.c -libc
 0807f080 $OPENQNX/trunk/lib/c/iofunc/_iofunc_create.c -libc
