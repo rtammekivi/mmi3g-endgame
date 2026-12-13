@@ -45,6 +45,14 @@ public:
     virtual void notify(CIOSObject *src, int arg) __asm__("FUN_0806aa58");
 
     int process(void *token) __asm__("FUN_0806ab2c");
+    int processMonitorAlias(int *t) __asm__("FUN_08069a7c");
+    int processStart(int *t) __asm__("FUN_08069ac4");
+    int processOperation(int *t) __asm__("FUN_08069b80");
+    int processListener(int *t) __asm__("FUN_08069c58");
+    int processCreate(int *t) __asm__("FUN_08069d00");
+    int processGroup(int *t) __asm__("FUN_0806a7f0");
+    int processMonitor(int *t) __asm__("FUN_0806a95c");
+    int processWait(int *t) __asm__("FUN_0806aa74");
 
     char mData[0x310];
     CSemaphore mSem;
@@ -167,4 +175,11 @@ CCommandProcessor::CCommandProcessor(int id) : CIOSObject(id, "", "", "")
 
 CCommandProcessor::~CCommandProcessor()
 {
+}
+
+int CCommandProcessor::processMonitorAlias(int *t)
+{
+    CIOSObject *obj = rootObject()->member(t[2]);
+    rootObject()->addMember(t[1], obj, 0);
+    return 0;
 }

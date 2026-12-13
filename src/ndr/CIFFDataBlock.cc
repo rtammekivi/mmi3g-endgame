@@ -54,7 +54,7 @@ int CIFFDataBlock::GetId()
     return r;
 }
 
-unsigned short CIFFDataBlock::GetLen()
+int CIFFDataBlock::GetLen()
 {
     unsigned short r = 0;
     if (mDecValid != 0 && mCur != 0)

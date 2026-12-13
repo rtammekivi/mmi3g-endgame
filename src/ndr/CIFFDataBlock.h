@@ -22,7 +22,7 @@ public:
     virtual ~CIFFDataBlock();
     int CreateForCoding(void *buf, unsigned long size) __asm__("FUN_08079efc");
     int GetId() __asm__("FUN_08079f3e");
-    unsigned short GetLen() __asm__("FUN_08079f5e");
+    int GetLen() __asm__("FUN_08079f5e");
     void *GetData() __asm__("FUN_08079f80");
     int IsValid() __asm__("FUN_08079fa0");
     unsigned short GetSize()

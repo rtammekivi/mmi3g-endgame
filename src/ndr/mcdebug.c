@@ -67,7 +67,8 @@ extern int mcModuleState[] __asm__("d_0809a454");
 
 struct McBuffer {
     int state;
-    char data[0xe8];
+    char data[0xe4];
+    unsigned marker;
 };
 extern struct McBuffer mcBuffers[100] __asm__("d_0809d210");
 
@@ -283,7 +284,7 @@ int mcCmdInputFiles()
 
 #include <ctype.h>
 
-int consoleReadLine(int ch, char *buf, int n) __asm__("FUN_0806dc5c");
+int consoleReadLine(char ch, char *buf, int n) __asm__("FUN_0806dc5c");
 
 int mcCmdInput(const char *cmd)
 {
@@ -302,3 +303,164 @@ int mcCmdInput(const char *cmd)
     multicoreLog(48, 2, "input from console %c, read %d of %d", c, n, 1024);
     return 0;
 }
+
+#include <string.h>
+
+struct McCommand {
+    char name[16];
+    int (*fn)();
+    const char *help;
+};
+extern short mcCommandCount __asm__("d_080997dc");
+extern struct McCommand mcCommands[100] __asm__("d_0809be54");
+int mcFindCommand(const char *name, struct McCommand **out) __asm__("FUN_0806d3c8");
+
+int mcFindCommand(const char *name, struct McCommand **out)
+{
+    short i;
+    int best;
+    if (out == 0 || name == 0)
+        return 0;
+    *out = 0;
+    best = 0;
+    for (i = 0; i < mcCommandCount; i++) {
+        struct McCommand *e = &mcCommands[i];
+        short len;
+        if (stricmp(e->name, name) == 0) {
+            *out = e;
+            return 2;
+        }
+        len = strlen(e->name);
+        if (len > best && strnicmp(e->name, name, len) == 0) {
+            *out = e;
+            best = len;
+        }
+    }
+    if (*out != 0)
+        return 1;
+    return 0;
+}
+
+extern int mcHelpAdded __asm__("d_080997e4");
+extern const char *(*mcCurrentCommand)() __asm__("d_080997e0");
+const char *mcExecCommand(const char *line, char key) __asm__("FUN_0806d5bc");
+int mcCmdHelp(const char *cmd) __asm__("FUN_0806d69c");
+
+const char *mcExecCommand(const char *line, char key)
+{
+    struct McCommand *e;
+    if (mcHelpAdded == 0) {
+        mcAddCommand("help", mcCmdHelp, "help for specified, or all acline commands");
+        mcHelpAdded = 1;
+    }
+    if (line != 0) {
+        int (*fn)() = 0;
+        mcLockOut(2);
+        if (mcFindCommand(line, &e) == 0)
+            multicoreLog(102, 2, "unknown acline cmd '%s'", line);
+        else {
+            fn = e->fn;
+            if (fn == 0)
+                multicoreLog(102, 2, "acline cmd '%s' (prefix '%s') removed", line, e->name);
+        }
+        mcUnlockOut(2);
+        mcCurrentCommand = (const char *(*)())fn;
+    }
+    if (mcCurrentCommand == 0)
+        return "ERROR : No acline command found";
+    return mcCurrentCommand(line, key);
+}
+
+void mcLockOut(int which)
+{
+    pthread_mutex_t *m = mcMutex(which);
+    int i = 0;
+    int r;
+    do {
+        r = pthread_mutex_lock(m);
+        switch (r) {
+        case 0:
+            return;
+        case EAGAIN:
+            if (i++ % 10 == 0)
+                slogf(10000, 4, "%s miInternal_Lock EAGAIN error", mcName());
+            delay(10);
+            break;
+        case EDEADLK:
+            slogf(10000, 4, "%s miInternal_Lock EDEADLK error", mcName());
+            return;
+        case EINVAL:
+            slogf(10000, 4, "%s miInternal_Lock EINVAL error", mcName());
+            return;
+        default:
+            slogf(10000, 4, "miInternal_Lock %d error", r);
+            return;
+        }
+    } while (r == EAGAIN);
+}
+
+int mcBufferIdx(char *p) __asm__("FUN_0806e7bc");
+int mcBufferIdx(char *p)
+{
+    int off = p - (char *)mcBuffers;
+    int idx = off / (int)sizeof(struct McBuffer);
+    if (idx < 0 || idx >= 100) {
+        slogf(10000, 4, "%s miInternal_getBufferIdx : invalid buffer ptr %p, offset %d, idx %d", mcName(), p, off,
+              idx);
+        return -1;
+    }
+    if (&mcBuffers[idx].data[2] != p) {
+        slogf(10000, 4,
+              "%s miInternal_getBufferIdx : invalid buffer ptr %p != &outputBuffers[ %d ].buffer[ DATA_IDX ] %p (@ %p))",
+              mcName(), p, idx, &mcBuffers[idx].data[2], &mcBuffers[idx]);
+        return -1;
+    }
+    return idx;
+}
+
+extern unsigned long mcLenHist[] __asm__("d_080a2e40");
+extern unsigned long mcCppStats[3] __asm__("d_080a31bc");
+extern unsigned long mcSentCount[] __asm__("d_080a31c8");
+extern unsigned long mcSentBytes[] __asm__("d_080a35c8");
+void mcAddWriteVector(struct McBuffer *b, unsigned n) __asm__("FUN_0806e05c");
+int mcLogBuffer(char module, unsigned char len, char *p) __asm__("FUN_0806e880");
+
+int mcLogBuffer(char module, unsigned char len, char *p)
+{
+    int idx = mcBufferIdx(p);
+    struct McBuffer *b;
+    unsigned *m;
+    if (idx < 0) {
+        slogf(10000, 4, "%s mi_multicoreLogBuffer : invalid buffer ptr %p", mcName(), p);
+        return 0;
+    }
+    b = &mcBuffers[idx];
+    if (b->state != 1) {
+        slogf(10000, 4, "%s mi_multicoreLogBuffer : buffer %d not BUSY but %d", mcName(), idx, b->state);
+        return 0;
+    }
+    m = &b->marker;
+    if (*m != 0x12345678)
+        slogf(10000, 4, "%s mi_multicoreLogBuffer : possible buffer overrun End marker %x", mcName(), *m);
+    if (len <= 224)
+        mcLenHist[len]++;
+    else
+        mcCppStats[2]++;
+    if (len == 0) {
+        mcBuffers[idx].state = 0;
+        return 1;
+    }
+    mcBuffers[idx].data[0] = module;
+    mcBuffers[idx].data[1] = len;
+    mcSentCount[module]++;
+    mcSentBytes[module] += len;
+    mcAddWriteVector(&mcBuffers[idx], len + 2);
+    return 1;
+}
+
+extern unsigned long mcNoBuffer __asm__("d_0809a444");
+extern unsigned long mcNoFreeFlushes __asm__("d_0809a448");
+extern unsigned long mcNoFree __asm__("d_0809a44c");
+extern int mcNoFreeWarned __asm__("d_0809a450");
+char *mcGetBuffer(void) __asm__("FUN_0806e610");
+

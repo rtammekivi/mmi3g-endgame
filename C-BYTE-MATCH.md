@@ -209,6 +209,30 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A value built from several fields before an unrelated call** (loads, shifts and `or`s ahead of `member()`,
   the result kept in a callee-saved register for the constructor after it): the source computed it into a local
   first, `unsigned date = a << 16 | ...; member(id)->update(CValue(date), -1);`.
+- **`tst rN,rN; subc rN,rN; add #1,rN` for a flag** where ours has `mov #-1; negc`: `sh_expand_t_scc` on a
+  condition already in T, which if-conversion produces from `int f; if (x != 0) f = 1; else f = 0;` (an `int`
+  local, not the stored `short`); `x != 0`, `!!x`, `?:` and inline helpers all give `negc` (ndr `SaveData`).
+- **A compare constant one register above the value it is compared with** (`cmp/hi r3,r2` with the constant in
+  r3, ours in r2): the constant was a local set before the expression, `unsigned int lim = 1000; if ((unsigned
+  short)(a - b) > lim)`; its longer life lowers its local-alloc priority (ndr `GyroKalman::TempUpdate`).
+- **A threshold from a sub-object computed ahead of the operands it is compared with** (the member address and
+  its field read first): an inline accessor on the sub-object stored in a local, `int lim = mCalib.Interval();
+  if (a - b > lim)`, with `unsigned short q = mQuality; return q * 1000 + 1000;` for `extu.w` plus `mulu.w`.
+- **Two field loads in the opposite order to their address registers**: one operand through a pointer local
+  declared first and the other read into a local, `float *w = &mWScale; float v = c->mVar2; fabsf(*w - v)`.
+- **A second test of the same field not threaded into the first** (the original re-tests after the `||` arm's
+  store, ours jumps past it): the second test went through an inline function (`int GpsOnly() { return
+  p->mMode == 1; }`); `-fno-thread-jumps` shows whether threading is the difference.
+- **`cmp/eq` with a `short` member on the other side**: `int b = x > 2; if (m14 != b)` keeps the converted member
+  first whatever the order; `int m = m14; if (b != m)` makes both plain `int` variables, and the source order
+  then sets the operands (ndr `CSensorPhalanx::GpsTick`).
+- **Two stores of one value in the other order**: `a = b = v` stores `b` first; swap the chain
+  (`mMilage2 = mMilage = n * 1000`).
+- **`bt.s epilogue; mov #0,r0` on the first test of a function that returns a member**: an early `if (m == 0) return
+  0;`; `if (m != 0) { ... } return m;` reloads the member on that path.
+- **Masked pool words in `ndrcheck --dis`**: lines with a relocation are starred even when they match, so a small
+  count can hide among them; print the differing offsets (compare `want` and the halfwords the way `compare` does)
+  instead of reading the listing.
 
 ## 4. Read C idioms directly from SH-4 patterns
 
@@ -488,6 +512,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   written `t != u && (t != 38 || u != 17)` gives the dispatch label a second jump; `goto no` to a `no: return 0;`
   at the function end leaves one, so the inline parameter copies stay cse'd to the caller's registers in the
   switch arms (bt_hciReqFind, 4 to 0, after the byte-load hard registers below had fixed the loop top).
+- **A call result passed on in r0, then a later one in a callee-saved register**: when the original hands its first
+  token results straight to the next call (`mov r0,r4`) but keeps a later one across a call (`strchr`, `strlen`), the
+  later one is a separate local. One `p` reused for every token is one pseudo: global puts all of its uses in a
+  callee-saved register and the return value moves out of r1 (ndr `parseMonitor`/`parseCreate`, `char *v` for the
+  list token).
 - **Callee-saved registers rotated over several loop variables**: one index reused by two loops, or one pointer
   reused by two walks, sums their references and live ranges into one pseudo and moves it up global's priority
   order; give each loop its own variable (`event_routes.c`: `k`/`n` and `s`/`p`, 78 to 0, with the in-place
@@ -3945,6 +3974,31 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `CDiagState::startTimer`).
 - **A function-local static object** is matched with the object, its guard byte and the `atexit` destructor
   `__tcf_0` mapped by address in `asmtree-syms` (ndr `CDebug::instance`).
+- **A boolean return written as two returns**: `if (*out != 0) return 1; return 0;` where ours wrote
+  `return *out != 0;` (or `?:`, or an `if (*out == 0)` form) moved the loop index and a parameter into each other's
+  callee-saved registers over the whole function; the tail shape is worth a sweep even when the first difference
+  is at the top (ndr `mcFindCommand`, 56 to 0).
+- **A retry loop whose exit test is repeated after the wait** (`delay(10); r == 11; bt` back to the call, the
+  error messages as tail calls `jmp @r2`): the `switch` on the result sits inside the `do { } while (r == EAGAIN)`
+  with `return` in every other case; a `while` around the call with the `switch` after it gives the plain loop.
+  The case order then picks the registers of the per-case call addresses (ndr `mcLockOut`, 120 to 0).
+- **`add #imm` to a struct pointer before a far field load** (`mov.w #0xe8,r7; add r7,r8; mov.l @r8,r6`) where ours
+  splits the offset into an add and an `@(disp,rN)`: the field is read through a pointer local
+  (`unsigned *m = &b->marker; if (*m != ...)`). An `if (x > N) a++; else b[x]++;` laid out the other way round is
+  the reverse condition (ndr `mcLogBuffer`, 87 to 0).
+- **A `memcpy` call with a constant length in a C unit with builtins**: the length is a variable at tree level
+  (`len = 19; ... memcpy(buf, s, len)`, folded by cse later); a literal 19 is inlined as moves (ndr
+  `mcOpenChannel`). A destination of unknown alignment keeps a constant-length call too.
+- **A `char` parameter in two registers** (`exts.b r4,r8; mov r8,r10`, r10 shifted for an index): a block reads
+  an `int c = ch;` copy declared with the other locals (ndr `mcOpenChannel`).
+- **Two calls differing in one argument kept apart** (`if (h == 0) log(.., "none"); else log(.., h);` with each
+  call in its own block): crossjumping merges them into one call unless the test carries
+  `__builtin_expect` (ndr `mcCmdHelp`, 43 to 12).
+- **Three returns where ours if-converts**: `int r = A; if (!done) { done = 1; r = f() ? 0 : B; } return r;` turns
+  into a branch-free select; the original's separate `return` blocks (`bt.s` to an out-of-line `mov.w B,r0`) are
+  early returns, `if (done) return A; done = 1; if (f()) return 0; return B;` (ndr `streamFinish`, 14 to 0).
+- **A character array initialised from a string literal in a block** (`char tmp[7] = "??????";`) copies from the
+  literal (`mov.l @r9+`, `mov.w`, `mov.b`) where `strcpy` or `memcpy` with builtins store immediates (ndr `mcName`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
