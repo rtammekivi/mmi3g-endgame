@@ -318,6 +318,15 @@ public:
     void parseSatellite(Parser *p);
     void parseSatellites(Parser *p);
     void checkFrameLength(const UbxFrame *f);
+    void handleMonHw(const UbxFrame *f) __asm__("FUN_08051e20");
+    void handleMon(const UbxFrame *f) __asm__("FUN_08051fa0");
+    void navPosllh(const UbxFrame *f) __asm__("FUN_08052000");
+    void navDop(const UbxFrame *f) __asm__("FUN_08052240");
+    void navSol(const UbxFrame *f) __asm__("FUN_080523e0");
+    void navTimeutc(const UbxFrame *f) __asm__("FUN_080525e0");
+    void navVelned(const UbxFrame *f) __asm__("FUN_08052920");
+    void navSvinfo(const UbxFrame *f) __asm__("FUN_08052e20");
+    bool parseUbx(const UbxFrame *f, GpsData *out, int check);
     int median(int *a, int n);
     void parseResidualStats(Parser *p);
     bool getData(GpsData *out) __asm__("FUN_080514a0");

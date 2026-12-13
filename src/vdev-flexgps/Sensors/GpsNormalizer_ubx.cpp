@@ -53,6 +53,66 @@ inline int GpsNormalizer::median(int *a, int n)
     return a[3];
 }
 
+inline void GpsNormalizer::checkFrameLength(const UbxFrame *f)
+{
+    int n = f->len;
+    int i = 40;
+    for (;;) {
+        if (n < i)
+            break;
+        i += 30;
+    }
+}
+
+inline void GpsNormalizer::handleMon(const UbxFrame *f)
+{
+    switch (f->id) {
+    case 4:
+        checkFrameLength(f);
+        break;
+    case 9:
+        handleMonHw(f);
+        break;
+    }
+}
+
+bool GpsNormalizer::parseUbx(const UbxFrame *f, GpsData *out, int check)
+{
+    m_x1d6 = f->time;
+    if (check && !ubxFrameOk(f))
+        return false;
+    if (m_x1ec != 5)
+        m_x1ec = 5;
+    switch (f->cls) {
+    case 1:
+        switch (f->id) {
+        case 2:
+            navPosllh(f);
+            break;
+        case 4:
+            navDop(f);
+            break;
+        case 6:
+            navSol(f);
+            break;
+        case 18:
+            navVelned(f);
+            break;
+        case 33:
+            navTimeutc(f);
+            break;
+        case 48:
+            navSvinfo(f);
+            break;
+        }
+        return getData(out);
+    case 10:
+        handleMon(f);
+        break;
+    }
+    return false;
+}
+
 void GpsNormalizer::parseResidualStats(Parser *p)
 {
     int a[16];
