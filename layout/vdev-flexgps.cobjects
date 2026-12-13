@@ -271,6 +271,7 @@
 0806e120 $OPENQNX/trunk/lib/c/support/_math_emu_stub.c -libc
 0806e180 $OPENQNX/trunk/lib/c/support/_vopen.c -libc
 0806e200 $OPENQNX/trunk/lib/c/time/time.c -libc
+0806f140 $OPENQNX/trunk/lib/c/xopen/poll.c .data=0808df50 -libc -patch=poll
 0806f840 $OPENQNX/trunk/lib/c/xopen/syslog.c .data=0808df54 .rodata=0808b320 -libc
 0806fce0 $OPENQNX/trunk/lib/c/xopen/writev.c -libc
 080702c0 $OPENQNX/trunk/lib/c/1/getgid.c -libc

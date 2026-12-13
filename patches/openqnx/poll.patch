@@ -1,0 +1,77 @@
+--- a/poll.c
++++ b/poll.c
+@@ -29,6 +29,11 @@
+ #include <malloc.h>
+ #include <alloca.h>
+ 
++#undef FD_SET
++#define FD_SET(fd, p)	((p)->fds_bits[(fd)/(int)(sizeof(int)*CHAR_BIT)] |= (1 << ((fd) % (int)(sizeof(int)*CHAR_BIT))))
++#undef FD_ISSET
++#define FD_ISSET(fd, p)	((p)->fds_bits[(fd)/(int)(sizeof(int)*CHAR_BIT)] & (1 << ((fd) % (int)(sizeof(int)*CHAR_BIT))))
++
+ static unsigned serial_number = 0;
+ 
+ static int _poll(struct pollfd *fds, nfds_t nfds, int fd_first, int64_t timo, int extra_mask, int *nebadfp);
+@@ -163,25 +168,6 @@
+ 
+ 	was_set = 0;
+ 	for (i = 0; ret > 0; i++) {
+-		/*
+-		 * First test below guards against a server raising
+-		 * an event with no flags set, second catches a
+-		 * server indicating flags that weren't asked for.
+-		 */
+-		if (i >= nfds_real || checkvalid(&pollfds[i]) == 0) {
+-			/*
+-			 * Server needs to be fixed.
+-			 *
+-			 * Erroring here isn't posix as the fd sets aren't
+-			 * supposed to be modified on error; however we
+-			 * can't be posix in this case as we aren't running
+-			 * against a posix server.
+-			 */
+-			was_set = -1;
+-			errno = EBADMSG;
+-			break;
+-		}
+-
+ 		j = 0;
+ 		if (pollfds[i].revents & POLLRDNORM) {
+ 			FD_SET(pollfds[i].fd, readfds);
+@@ -251,10 +237,7 @@
+ 
+ 	SETIOV(&iov[0], &msg, sizeof(msg));
+ 
+-	if (timo != 0)
+-		action = _NOTIFY_ACTION_POLLARM;
+-	else
+-		action = _NOTIFY_ACTION_POLL;
++	action = _NOTIFY_ACTION_POLLARM;
+ 
+ 	exten_flag = _NOTIFY_COND_EXTEN;
+ 
+@@ -347,10 +330,8 @@
+ 			 */
+ 		}
+ 
+-		if (fds[curridx].revents & POLLNVAL) {
+-			msg.i.nfds_ready++;
++		if (fds[curridx].revents & POLLNVAL)
+ 			nebadf++;
+-		}
+ 		/*
+ 		 * If they weren't all handled by first server, we can't
+ 		 * allow subsequent ones to block us in the MsgSend().
+@@ -363,11 +344,8 @@
+ 		exten_flag = _NOTIFY_COND_EXTEN;
+ 	}
+ 
+-	if (action == _NOTIFY_ACTION_POLL) {
+-		if (nebadfp != NULL)
+-			*nebadfp = nebadf;
++	if (msg.i.nfds_ready > 0 || timo == 0 || (nebadfp != NULL && (*nebadfp = nebadf > 0)))
+ 		return msg.i.nfds_ready;
+-	}
+ 
+ 	sigemptyset(&set);
+ 	sigaddset(&set, SIGSELECT);
