@@ -2179,7 +2179,9 @@ newest entry first, so their order is the order in which ld first saw each name.
 pointing inside an exported object (a vtable's `+8`) as a reference to that object; a vtable or other weak
 `.rodata` object first seen in an earlier unit than its own address says (an inherited virtual referenced from
 another class's vtable, a `const` member only defined in `.rodata`) takes a `namepos <name> <address>` line in the
-link description, which moves its first sighting there. A C++ object's vtables and other `.gnu.linkonce` copies are
+link description, which moves its first sighting there. A `namepos` must point into an asm unit: once its function
+is C the line places nothing, so move it to the end of the nearest asm unit before it with no first sightings in
+between. A C++ object's vtables and other `.gnu.linkonce` copies are
 kept only when the cobjects line gives their section an address (`.gnu.linkonce.r._ZTV...=ADDR`), the rest become
 weak references (`drop_linkonce.py`). Each object of the original has its `.comment` entry, so the build writes the
 units' share of the original's `.comment` with `tools/comment_unit.py` minus the real objects' own entries.
