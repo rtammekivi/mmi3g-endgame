@@ -185,3 +185,44 @@ char *cfgToken(struct CfgTokenizer *t, char *s, const char *delim, int mode)
     }
     return start;
 }
+
+int CTextParser::next(int *t)
+{
+    char *save;
+    int r = -1;
+    if (mCur == 0 || mEnd == 0 || mCur >= mEnd)
+        return -1;
+    save = 0;
+    char *line = strtok_r(mCur, ";", &save);
+    if (line != 0) {
+        mCur = line + strlen(line) + 1;
+        char *name = strtok_r(line, " \t=", &save);
+        if (name == 0)
+            return -1;
+        int i;
+        const CTokenName *n = tokenNames;
+        CConfigLogger::print("%s: ", name);
+        memset(t, 0, 0x411c);
+        t[0] = -1;
+        for (i = 0; i < 18; i++, n++) {
+            if (strcmp(name, n->name) == 0) {
+                t[0] = n->type;
+                char *p = strtok_r(0, "=;", &save);
+                r = 0;
+                if (p == 0) {
+                    CConfigLogger::print("CTextParser::nextToken: no parameters found");
+                    debugErr("CTextParser::nextToken: no parameters found");
+                } else {
+                    readParams(t, p);
+                    processToken(t, p);
+                }
+                goto done;
+            }
+        }
+        r = 0;
+    }
+done:
+    if (t[0] == -1)
+        CConfigLogger::print("ERROR: not a valid token!\n");
+    return r;
+}

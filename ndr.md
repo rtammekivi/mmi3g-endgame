@@ -627,7 +627,8 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   0x806be34 (9 and 12 of 62, written with early returns: the original allocates the `token` address, the delimiter
   and `strtol` in r11/r10/r12, ours r12/r11/r10) and the list readers 0x806bb28/0x806bd70 (first drafts). The
   tokenizer 0x806d010 (C): 105 of 134, control flow close; the original loads `t->cur` before the null tests and
-  compares the found flag with `== 1`. `next` (0x806cd88), `processToken` (0x806c81c), `includeConfig`
+  compares the found flag with `== 1`. `next` (0x806cd88, token-name table 0x8093444 of 18 entries): 152 of 170,
+  the flow matches but ours spills the token pointer to the frame where the original keeps it in r12. `processToken` (0x806c81c), `includeConfig`
   (0x806c3b4) and the rest of 0x806beb0-0x806c81c, the escape reader 0x806d108 and `CCommandProcessor::process`
   are not written (process needs the constructor signatures of every created class).
 - `CDrEngine::instance` (0x8063518, draft in `src/ndr/park/COutDeadReckoning.cc`): 56 of 58, the `new CDrCore`

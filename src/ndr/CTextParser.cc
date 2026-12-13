@@ -1,16 +1,29 @@
 /* asmtree-syms: _ZTV7CParser=0x080934dc _ZN7CParserC2Ev=0x0806ced8 _ZN7CParserD2Ev=0x0806cef0 _ZN7CParserD1Ev=0x0806cf08 _ZN7CParserD0Ev=0x0806cf20 _ZTV10CPreParser=0x080934f4 _ZN10CPreParserC1Ev=0x0806cf3c _ZN10CPreParserD1Ev=0x0806cf5c _ZN10CPreParserD0Ev=0x0806cf74 _ZTV11CTextParser=0x08092eb0 _ZN11CTextParserC1EiiPKcS1_=0x0806b814 _ZN11CTextParserD1Ev=0x0806b8b4 _ZN11CTextParserD0Ev=0x0806b92c */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include <stdlib.h>
 #include "CTrace.h"
+
+class CConfigLogger {
+public:
+    static int print(const char *fmt, ...) __asm__("FUN_0806b034");
+};
+
+struct CTokenName {
+    const char *name;
+    int type;
+};
+
+extern const CTokenName tokenNames[18] __asm__("d_08093444");
 
 class CParser {
 public:
     CParser();
     virtual ~CParser();
     virtual int init() = 0;
-    virtual int next(void *token) = 0;
+    virtual int next(int *t) = 0;
 };
 
 class CPreParser {
@@ -30,7 +43,10 @@ public:
     CTextParser(int fd, int size, const char *file, const char *bin);
     virtual ~CTextParser();
     virtual int init() __asm__("FUN_0806b9b0");
-    virtual int next(void *token) __asm__("FUN_0806cd88");
+    virtual int next(int *t) __asm__("FUN_0806cd88");
+
+    void readParams(int *t, char *s) __asm__("FUN_0806c48c");
+    void processToken(int *t, char *s) __asm__("FUN_0806c81c");
 
     int parse2(int *t, char *s) __asm__("FUN_0806baac");
     int parseList(int *t, char *s) __asm__("FUN_0806bb28");
