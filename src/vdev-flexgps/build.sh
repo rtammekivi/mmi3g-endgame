@@ -104,7 +104,10 @@ while read -r addr file rest; do
                 chmod u+w "$in"
                 patch -s "$in" < "$root/patches/openqnx/$patchname.patch"
             fi
-            "$cc/xgcc" -B"$cc/" "${langflags[@]}" "${flags[@]}" -S -o "c/$name.s" "$in" ;;
+            case $in in
+                *.s) cp "$in" "c/$name.s"; chmod u+w "c/$name.s" ;;
+                *) "$cc/xgcc" -B"$cc/" "${langflags[@]}" "${flags[@]}" -S -o "c/$name.s" "$in" ;;
+            esac ;;
     esac
     if [ "$kind" = -supcxx ]; then
         sed -i 's/^\t\.section\t\.data\.rel\.ro\.local\(,.*\)\?$/\t.section\t.data.rel.ro,"aw",@progbits/' "c/$name.s"

@@ -215,8 +215,11 @@
 0806d0e0 $OPENQNX/trunk/lib/c/string/memchr.c -libc
 0806d120 $OPENQNX/trunk/lib/c/string/memcmp.c -libc
 0806d5a0 $OPENQNX/trunk/lib/c/string/memmove.c -libc
+0806d6a0 $OPENQNX/trunk/lib/c/string/sh/memset.s -libc
 0806d700 $OPENQNX/trunk/lib/c/string/strcat.c -libc
 0806d740 $OPENQNX/trunk/lib/c/string/strchr.c -libc
+0806d780 $OPENQNX/trunk/lib/c/string/sh/strcmp.s -libc
+0806d7c0 $OPENQNX/trunk/lib/c/string/sh/strcpy.s -libc
 0806d820 $OPENQNX/trunk/lib/c/string/strlen.c -libc
 0806d860 $OPENQNX/trunk/lib/c/string/strncat.c -libc
 0806d8a0 $OPENQNX/trunk/lib/c/string/strncmp.c -libc
