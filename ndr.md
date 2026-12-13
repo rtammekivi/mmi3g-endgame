@@ -62,6 +62,13 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CSocketBase` (`CSocketBase.cc`, 40 bytes): protocol, type, fd, state (0 new, 1 created, 2 connected, 3 closed)
   and a `CMutex` (+20, vptr, mutex, owner, name). Its constructors and destructors have one clone each in the
   firmware (linkonce copies of inline members); the source defines them out of line and maps the used clone.
+- `CServerSocketTask` (`CServerSocketTask.cc`): a `CContainer` plus `CThreadOwner` at +140, its `CThread` (+144),
+  the listening `CSocketBase` (+212, state 4 is listening), the clients in a `TList<CIOSObject *>` (+252, its
+  invalid object is the unit's static `CIOSSocket` 0x809b3a8), the port, backlog, peer address, a 16 KB receive
+  buffer and the client count and limit (+0x4130). `CIOSSocket` (unit at 0x805fdec, 308 bytes) holds its client
+  `CSocketBase` at +168.
+- A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
+  nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
   unit's static initializer; `className()` is `const char *n = info.mName; if (n == 0) n = "unknown"; return n;`.
 
@@ -114,6 +121,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CProcessCh5_hfs` record setters (0x805af20-0x805c208): the first, 0x805b064 (`msg` in `r6`), stays at 61 of 78:
   the original stores the record's `+4` byte through its own `this + 0x19c` pointer and a fresh zero, the other
   bytes `r0`-relative with the zero left from the `memcpy` temporary; all 24 store orders tried.
+- `CServerSocketTask::threadRun` (0x8057914, the `select` loop): 387 of 448; the original keeps `this` in r11 and
+  a frame of 56 bytes (ours r10 and 60: one more spill in the client loop), tests the first loop's bound through
+  `@(r0,this)` before hoisting `this + 0x40fc`, and stores `tv_usec` through `&tv`. One `fd()` call for the accept
+  test (a local for `FD_ISSET`) is right; `tv` store orders and an initializer tried. Draft in git history only.
 - `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.
