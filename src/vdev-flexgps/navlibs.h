@@ -319,7 +319,7 @@ public:
     void parseSatellites(Parser *p);
     void checkFrameLength(const UbxFrame *f);
     void handleMonHw(const UbxFrame *f) __asm__("FUN_08051e20");
-    void handleMon(const UbxFrame *f) __asm__("FUN_08051fa0");
+    void handleMon(const UbxFrame *f);
     void navPosllh(const UbxFrame *f) __asm__("FUN_08052000");
     void navDop(const UbxFrame *f) __asm__("FUN_08052240");
     void navSol(const UbxFrame *f) __asm__("FUN_080523e0");

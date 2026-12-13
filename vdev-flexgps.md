@@ -66,7 +66,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
   NMEA checksum through an `int`-returning declaration (no `extu.b` after the call), `checksum` through the
   `unsigned char` one. `GpsNormalizer_rmc.cpp` (`0x0804fa60`), `GpsNormalizer_version.cpp` (`0x08050280`), `GpsNormalizer_nmea.cpp` (`0x080505c0`-`0x080514a0`:
   GGA, GSA, GSV, accuracy, antenna, format), `GpsNormalizer_sats.cpp` (`0x08051960`-`0x08051e20`, Ghidra misses
-  `0x08051e00`) and `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`) `GpsNormalizer_ubx.cpp`
+  `0x08051e00`) `GpsNormalizer_mon.cpp` (`0x08051fa0`, also missed),
+  `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`) `GpsNormalizer_ubx.cpp`
   (`0x080534e0`-`0x080539c0`: the UBX dispatcher with `0x08051fa0` inlined, and GRS with `median` inlined on a stack
   array) and `GpsNormalizer_compare.cpp` (`0x080541a0`) are later runs
   compiled alone with the same flags: they define `inline` copies of the members they inline (`setTime`, `sendNmea`)

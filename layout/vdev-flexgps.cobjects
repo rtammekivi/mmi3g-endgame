@@ -75,6 +75,7 @@
 08050280 src/vdev-flexgps/Sensors/GpsNormalizer_version.cpp .rodata=080861a4 -fno-builtin
 080505c0 src/vdev-flexgps/Sensors/GpsNormalizer_nmea.cpp .rodata=08086204 -fno-builtin
 08051960 src/vdev-flexgps/Sensors/GpsNormalizer_sats.cpp -fno-builtin
+08051fa0 src/vdev-flexgps/Sensors/GpsNormalizer_mon.cpp -fno-builtin
 08052d40 src/vdev-flexgps/Sensors/GpsNormalizer_median.cpp -fno-builtin
 080534e0 src/vdev-flexgps/Sensors/GpsNormalizer_ubx.cpp -fno-builtin
 080541a0 src/vdev-flexgps/Sensors/GpsNormalizer_compare.cpp -fno-builtin
