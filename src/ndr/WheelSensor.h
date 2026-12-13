@@ -19,6 +19,7 @@ public:
     float Speed() __asm__("FUN_0807b1d4");
     void Shift(int keep) __asm__("FUN_0807b76c");
     unsigned short Count(int i) __asm__("FUN_0807ba3c");
+    void Report() __asm__("FUN_0807ba74");
     void reset()
     {
         mCt2[0] = 0;

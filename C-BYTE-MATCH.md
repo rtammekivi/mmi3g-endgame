@@ -209,6 +209,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A second test of the same field not threaded into the first** (the original re-tests after the `||` arm's
   store, ours jumps past it): the second test went through an inline function (`int GpsOnly() { return
   p->mMode == 1; }`); `-fno-thread-jumps` shows whether threading is the difference.
+- **`cmp/eq` with a `short` member on the other side**: `int b = x > 2; if (m14 != b)` keeps the converted member
+  first whatever the order; `int m = m14; if (b != m)` makes both plain `int` variables, and the source order
+  then sets the operands (ndr `CSensorPhalanx::GpsTick`).
+- **Two stores of one value in the other order**: `a = b = v` stores `b` first; swap the chain
+  (`mMilage2 = mMilage = n * 1000`).
+- **`bt.s epilogue; mov #0,r0` on the first test of a function that returns a member**: an early `if (m == 0) return
+  0;`; `if (m != 0) { ... } return m;` reloads the member on that path.
+- **Masked pool words in `ndrcheck --dis`**: lines with a relocation are starred even when they match, so a small
+  count can hide among them; print the differing offsets (compare `want` and the halfwords the way `compare` does)
+  instead of reading the listing.
 
 ## 4. Read C idioms directly from SH-4 patterns
 

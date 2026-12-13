@@ -1,5 +1,7 @@
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
+#include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "../GpsCheck.h"
 #include "../GyroKalman.h"
 #include "../WheelSensor.h"
@@ -16,6 +18,8 @@ class CWheelPol {
 public:
     void Clear() __asm__("FUN_0807aab0");
     void Reset() __asm__("FUN_0807aa0c");
+    int Quality() __asm__("FUN_0807ab30");
+    void Print() __asm__("FUN_0807aa28");
     char m0[0x38];
 };
 
@@ -39,7 +43,7 @@ public:
     virtual void v10() __asm__("FUN_08064da6");
     virtual void v11() __asm__("FUN_08064db4");
     virtual void v12() __asm__("FUN_08064dc2");
-    virtual void v13() __asm__("FUN_08064dd0");
+    virtual void v13(int *mmp) __asm__("FUN_08064dd0");
     virtual void e14(int calib) __asm__("FUN_0806f474");
     virtual void e15() __asm__("FUN_0806f482");
     virtual void SetGps(GpsData *g) __asm__("FUN_0806f490");
@@ -78,8 +82,18 @@ public:
     void SetHeading(float h) __asm__("FUN_08071a0c");
     void SetHeading(int h) __asm__("FUN_08071c04");
     int WheelSeen() __asm__("FUN_08071c2c");
+    void UpdateTurn() __asm__("FUN_0806fb1c");
+    void ApplyCalib() __asm__("FUN_08072244");
+    int NewCalib(int calib, int force) __asm__("FUN_08072850");
+    void UseManufacturerCalibration() __asm__("FUN_080729a0");
+    void CheckManufacturer() __asm__("FUN_08072a1c");
+    void ReadConfig() __asm__("FUN_080720f8");
+    void PrintInfo() __asm__("FUN_0807216c");
+    const char *Milage(const char *arg) __asm__("FUN_08071858");
+    const char *UcpMode(const char *arg) __asm__("FUN_08071934");
 
-    char m004[0xc - 4];
+    int mNewCalib;
+    int mCalibValue;
     int mCalib;
     int m10;
     short m14;
@@ -92,15 +106,24 @@ public:
     float mSpeed;
     char m508[0x5a4 - 0x508];
     GyroKalman mKalman;
-    char mcac[0xfbc - 0x5a4 - sizeof(GyroKalman)];
+    char mcac[0xd08 - 0x5a4 - sizeof(GyroKalman)];
+    float mTurn;
+    char md0c[0xd26 - 0xd0c];
+    short mUcpMode;
+    char md28[0xfbc - 0xd28];
     WheelOdo mOdo;
     unsigned short mLastTick;
     char mText[80];
     char m1022[0x1050 - 0x1022];
     int m1050;
-    char m1054[0x1088 - 0x1054];
+    char m1054[0x1060 - 0x1054];
+    unsigned int mMilage;
+    unsigned int mMilage2;
+    char m1068[0x1088 - 0x1068];
     int mGpsOnly;
-    char m108c[0x10c8 - 0x108c];
+    short m108c;
+    short mTSensor;
+    char m1090[0x10c8 - 0x1090];
     int mWheelSeen;
 };
 
@@ -122,5 +145,42 @@ const char *CSensorPhalanx::GpsText()
         snprintf(mText, 80, "%d", g->mGps.m_x0);
     else
         snprintf(mText, 80, "%d", g->m240);
+    return mText;
+}
+
+void CSensorPhalanx::UpdateTurn()
+{
+    GyroKalman *k = &mKalman;
+    float s = k->mScaleSum;
+    float v = mSpeed;
+    if (fabsf(s) < 0.1f || fabsf(v) < 0.01f)
+        mTurn *= 0.9f;
+    else
+        mTurn = (mTurn * 9.0f + s / (v * 15.915494f)) * 0.1f;
+}
+
+const char *CSensorPhalanx::UcpMode(const char *arg)
+{
+    if (arg != 0) {
+        mUcpMode = atoi(arg + 3);
+        if (mUcpMode < 0)
+            mUcpMode = 0;
+        else if (mUcpMode > 2)
+            mUcpMode = 0;
+    }
+    switch (mUcpMode) {
+    case 1:
+        snprintf(mText, 80, "Ignore GPS");
+        break;
+    case 2:
+        snprintf(mText, 80, "Ignore GPS but use if needed");
+        break;
+    case 0:
+        snprintf(mText, 80, "Normal GPS usage");
+        break;
+    default:
+        snprintf(mText, 80, "Illegal Value");
+        break;
+    }
     return mText;
 }

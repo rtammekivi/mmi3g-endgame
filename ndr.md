@@ -535,7 +535,11 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   r4 (the incoming `this`), the original into r7, so its later uses read r4 where ours copies r8 (direct members,
   a pointer and an inline `Add` tried). `GpsText` (0x80715ec) 30 of 48: the original loads the fix value into r1
   and copies it to r7 in the branch delay slot, with the 0x234 offset in r0; value locals, a joined `snprintf` and
-  per-branch buffer pointers tried.
+  per-branch buffer pointers tried. `UpdateTurn` (0x806fb1c) 89 of 96: the original saves fr12-fr15 and keeps
+  the scale sum in fr14 and `0.1f` in fr15 across the second `fabsf`, ours saves fr12-fr14 with the sum in fr12
+  (a `GyroKalman *` local and a named `0.1f` tried). `UcpMode` (0x8071934) 58 of 108: `this` and the
+  `&mUcpMode` pointer swap r8/r9, and the original keeps the stored zero and the `2` bound in one register;
+  `||` folds into an unsigned range test; an `else if` keeps the two signed tests.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`

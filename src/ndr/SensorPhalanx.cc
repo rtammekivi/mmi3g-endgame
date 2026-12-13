@@ -2,6 +2,7 @@
 /* cflags: -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop */
 #include "GpsCheck.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include "GyroKalman.h"
 #include "WheelSensor.h"
 
@@ -18,6 +19,7 @@ public:
     void Clear() __asm__("FUN_0807aab0");
     void Reset() __asm__("FUN_0807aa0c");
     int Quality() __asm__("FUN_0807ab30");
+    void Print() __asm__("FUN_0807aa28");
     char m0[0x38];
 };
 
@@ -41,7 +43,7 @@ public:
     virtual void v10() __asm__("FUN_08064da6");
     virtual void v11() __asm__("FUN_08064db4");
     virtual void v12() __asm__("FUN_08064dc2");
-    virtual void v13() __asm__("FUN_08064dd0");
+    virtual void v13(int *mmp) __asm__("FUN_08064dd0");
     virtual void e14(int calib) __asm__("FUN_0806f474");
     virtual void e15() __asm__("FUN_0806f482");
     virtual void SetGps(GpsData *g) __asm__("FUN_0806f490");
@@ -83,6 +85,11 @@ public:
     void ApplyCalib() __asm__("FUN_08072244");
     int NewCalib(int calib, int force) __asm__("FUN_08072850");
     void UseManufacturerCalibration() __asm__("FUN_080729a0");
+    void CheckManufacturer() __asm__("FUN_08072a1c");
+    void ReadConfig() __asm__("FUN_080720f8");
+    void PrintInfo() __asm__("FUN_0807216c");
+    const char *Milage(const char *arg) __asm__("FUN_08071858");
+    const char *UcpMode(const char *arg) __asm__("FUN_08071934");
 
     int mNewCalib;
     int mCalibValue;
@@ -98,15 +105,22 @@ public:
     float mSpeed;
     char m508[0x5a4 - 0x508];
     GyroKalman mKalman;
-    char mcac[0xfbc - 0x5a4 - sizeof(GyroKalman)];
+    char mcac[0xd26 - 0x5a4 - sizeof(GyroKalman)];
+    short mUcpMode;
+    char md28[0xfbc - 0xd28];
     WheelOdo mOdo;
     unsigned short mLastTick;
     char mText[80];
     char m1022[0x1050 - 0x1022];
     int m1050;
-    char m1054[0x1088 - 0x1054];
+    char m1054[0x1060 - 0x1054];
+    unsigned int mMilage;
+    unsigned int mMilage2;
+    char m1068[0x1088 - 0x1068];
     int mGpsOnly;
-    char m108c[0x10c8 - 0x108c];
+    short m108c;
+    short mTSensor;
+    char m1090[0x10c8 - 0x1090];
     int mWheelSeen;
 };
 
@@ -305,4 +319,43 @@ void CSensorPhalanx::GpsTick()
     int m = m14;
     if (b != m)
         m14 = b;
+}
+
+void CSensorPhalanx::CheckManufacturer()
+{
+    int mmp = 0;
+    v13(&mmp);
+    Trace(2, "Manufacturer Calibration: mmp16p=%d", mmp);
+    if (mmp != 0 && m1c != mmp) {
+        m1c = mmp;
+        Trace(2, "Use changed Diagnose-Calib-Data");
+        UseManufacturerCalibration();
+    } else if (m1c != 0 && mCalib == 0) {
+        Trace(2, "Use old Diagnose-Calib-Data, because calibstatus is 0");
+        UseManufacturerCalibration();
+    }
+}
+
+void CSensorPhalanx::PrintInfo()
+{
+    ReadConfig();
+    Trace(1, "SOP ACBASIS2 VERSION %d CALIBSTATUS %d TSENSOR %d DIAG %d %d %d", 100, mCalib, mTSensor, m1c, 0, 0);
+    mWheel.Report();
+    mPol.Print();
+    mKalman.Print();
+    Trace(1, "SOP UseOfGPS=%d", gSenCfg.mNoWheel);
+    if (gSenCfg.mNoWheel <= 1)
+        Trace(1, "Use %s Gyro", gSenCfg.mOdo ? "external" : "internal");
+    Trace(1, "UCP mode=%d (GPS usage)", mUcpMode);
+}
+
+const char *CSensorPhalanx::Milage(const char *arg)
+{
+    if (arg != 0) {
+        int n = atoi(arg + 2);
+        if (n != 0)
+            mMilage2 = mMilage = n * 1000;
+    }
+    snprintf(mText, 80, "Milage=%.3fkm", mMilage / 1000.0f);
+    return mText;
 }
