@@ -21,6 +21,7 @@
 #define KEY_SIZE 768
 #define USB_CHUNK 16384
 #define ATTACH_TRIES 3
+#define TCP_NODELAY 0x01
 
 struct forward {
 	int port;
@@ -221,6 +222,7 @@ static void *forward_thread(void *arg)
 				delay(100);
 			continue;
 		}
+		setsockopt(c, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
 		h = -1;
 		pthread_mutex_lock(&g.adb_lock);
 		if (g.adb && adb_online(g.adb)) {
