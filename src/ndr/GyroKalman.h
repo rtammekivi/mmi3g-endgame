@@ -48,6 +48,21 @@ struct TickRec {
     short b;
 };
 
+struct WheelGyro {
+    unsigned short time;
+    short m02;
+    long dist;
+    short count;
+    short m0a;
+};
+
+struct GyroIn {
+    unsigned short time;
+    unsigned short m02;
+    unsigned short rate;
+    short temp;
+};
+
 struct SenConfig {
     int mNoWheel;
     short mOdo;
@@ -99,6 +114,11 @@ public:
     void Stop() __asm__("FUN_08074348");
     void ResetHistory() __asm__("FUN_08074840");
     void Setup() __asm__("FUN_08075448");
+    int GpsJump(long lat, long lon) __asm__("FUN_08078600");
+    void GyroStill(TickRec *t) __asm__("FUN_0807682c");
+    void GyroMove(TickRec *t) __asm__("FUN_080781ec");
+    void Gyro(const GyroIn *g) __asm__("FUN_080783f0");
+    void GpsCheck(long lat, long lon, int unused, int mode) __asm__("FUN_08078730");
     void SetPosition(long lat, long lon, short heading) __asm__("FUN_08075924");
     void MissMatch(int v) __asm__("FUN_0807608c");
     int TempUpdate(float bias) __asm__("FUN_080775cc");
@@ -108,7 +128,7 @@ public:
     void Process() __asm__("FUN_08078018");
     void Print() __asm__("FUN_08075004");
     void GpsUpdate(CGpsCheck *g) __asm__("FUN_080787e8");
-    void Wheel(struct WheelIn *d) __asm__("FUN_080784f0");
+    void Wheel(const WheelGyro *d) __asm__("FUN_080784f0");
     void CheckHeading(const char *where) __asm__("FUN_08074d10");
     void CheckCalib() __asm__("FUN_08074f4c");
     int UseGps()
@@ -206,12 +226,10 @@ public:
     int m6bc;
     short m6c0;
     int m6c4;
-    int m6c8;
-    int m6cc;
-    int m6d0;
-    int m6d4;
-    short m6d8;
-    short m6da;
+    WheelGyro mLastWheel;
+    long mDistRest;
+    short mTurnSteps;
+    short mWheelCount;
     int mWheelMoves;
     int m6e0;
     CWScaleCalib mWCalib;

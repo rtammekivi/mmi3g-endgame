@@ -348,3 +348,35 @@ GyroKalman::GyroKalman()
     mWCalib.mSigma = 0.0f;
     mWCalib.mSigma2 = 0.0f;
 }
+
+void GyroKalman::Wheel(const WheelGyro *d)
+{
+    long dd = d->dist - mLastWheel.dist;
+    unsigned short dc = d->count - mLastWheel.count;
+    mLastWheel = *d;
+    if (m6c4 == 0)
+        goto set;
+    if (dc != 0)
+        goto go;
+set:
+    m6c4 = 1;
+    return;
+go:
+    long t = mDistRest + dd;
+    int n = dc * 323;
+    mTurnSteps -= t / n;
+    mDistRest = (short)(t % n);
+    mWheelCount++;
+    senPhalanx->GyroRaw(mTurnSteps, d->time);
+    unsigned short k = d->time;
+    short a = mWheelCount;
+    unsigned short b = mTurnSteps;
+    TickRec r;
+    r.tick = k;
+    r.a = a;
+    r.b = b;
+    if (senPhalanx->mWheelValid > 1)
+        GyroMove(&r);
+    else
+        GyroStill(&r);
+}

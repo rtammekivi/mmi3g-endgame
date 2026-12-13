@@ -339,6 +339,71 @@ void GyroKalman::CheckCalib()
     }
 }
 
+int GyroKalman::GpsJump(long lat, long lon)
+{
+    if (mGpsMode != 2)
+        return 0;
+    PredictStep();
+    mQ[2] = (mQ[2] * 49.0f + mQBias) * 0.02f;
+    float x;
+    ToLocal(lat, lon, &x, 0);
+    Measure(5, x, m448 * mVar[3]);
+    m6c0 = mTick;
+    m2b4 = 0.0f;
+    m2b2 = 0;
+    mLonScale = cosf(mLat.Get());
+    if (mLonScale != 0.0f)
+        mLonScaleInv = 1.0f / mLonScale;
+    return 1;
+}
+
+void GyroKalman::GpsCheck(long lat, long lon, int unused, int mode)
+{
+    m42c = 0;
+    if (mGpsMode != 2)
+        return;
+    if (mode == 1)
+        m498 = senPhalanx->mMilage;
+    if (m2c0 > 30.0f && !(m2b4 < 3.0f) && (unsigned short)(mTick - m2ae) > 300) {
+        GpsJump(lat, lon);
+        return;
+    }
+    m434 = lat;
+    m430 = lon;
+    m42c = mode != 0 ? 1 : 2;
+}
+
+void GyroKalman::Gyro(const GyroIn *g)
+{
+    senPhalanx->GyroRaw(g->rate, g->time);
+    if ((mReset >> 3) & 1 && gSenCfg.mNoWheel != 0 && m384 != 0) {
+        mDistAcc = 0.0f;
+        mTurnAcc = 0.0f;
+        m2b2 = 0;
+        mWheelOk = 1;
+        return;
+    }
+    if (senPhalanx->WheelSeen() && senPhalanx->mWheelValid > 1) {
+        unsigned short k = g->time;
+        short a = g->temp;
+        unsigned short b = g->rate;
+        TickRec t;
+        t.tick = k;
+        t.a = a;
+        t.b = b;
+        GyroMove(&t);
+    } else {
+        unsigned short k = g->time;
+        short a = g->temp;
+        unsigned short b = g->rate;
+        TickRec t;
+        t.tick = k;
+        t.a = a;
+        t.b = b;
+        GyroStill(&t);
+    }
+}
+
 template void CKalman<6>::AddNoise(int);
 template void CKalman<6>::Predict(int);
 template void CKalman<6>::Measure(int, float, float);
