@@ -94,6 +94,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   - Seek: `sMediaRm_EvntMediaPositionChange` flags a jump of more than 2 s against the elapsed time, except a drop below
     1 s and the first 3 s after a track event. Car FF/REW (`0x510`/`0x511`) and the resume after a scan (`0x50d`) ask
     for one too.
+  - Gap: when no data arrives for twice the average read interval plus 150 ms (a pause, or the phone's gap between
+    tracks), the status thread, polling every 100 ms, flushes once, so the starved DSP does not stutter.
 
 ## Track info
 
