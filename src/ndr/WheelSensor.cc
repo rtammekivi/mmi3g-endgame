@@ -6,6 +6,42 @@ float CWheelSensor::Scale()
     return wheelKalman()->mWScale;
 }
 
+void CWheelSensor::Clear()
+{
+    mCt0 = 0;
+    mCt1 = 0;
+    mCt2 = 0;
+    mCt3 = 0;
+    m08 = 0;
+    mAxis2 = 0;
+    mAxis3 = 0;
+    mTime = 0;
+    mW0 = 0;
+    mW1 = 0;
+    mW2 = 0;
+    mW3 = 0;
+    mCt2_0 = 0;
+    mCt2_1 = 0;
+    mCt2_2 = 0;
+    mCt2_3 = 0;
+    mTime2 = 0;
+    mCt3_0 = 0;
+    mCt3_1 = 0;
+    mCt3_2 = 0;
+    mCt3_3 = 0;
+    mTime3 = 0;
+    m34 = 0;
+    mValid = 0;
+    m3c = 10.0f;
+    mBad = 0;
+    m44 = 0;
+}
+
+void CWheelSensor::ResetCounts()
+{
+    reset();
+}
+
 void CWheelSensor::Idle()
 {
 }
@@ -13,15 +49,15 @@ void CWheelSensor::Idle()
 void CWheelSensor::Shift(int keep, WheelOut *o)
 {
     if (keep == 0) {
-        mCt[0] = mCt2[0];
-        mCt[1] = mCt2[1];
-        mCt[2] = mCt2[2];
-        mCt[3] = mCt2[3];
+        mCt0 = mCt2_0;
+        mCt1 = mCt2_1;
+        mCt2 = mCt2_2;
+        mCt3 = mCt2_3;
         mTime = mTime2;
-        mCt2[0] = mCt3[0];
-        mCt2[1] = mCt3[1];
-        mCt2[2] = mCt3[2];
-        mCt2[3] = mCt3[3];
+        mCt2_0 = mCt3_0;
+        mCt2_1 = mCt3_1;
+        mCt2_2 = mCt3_2;
+        mCt2_3 = mCt3_3;
         mTime2 = mTime3;
         mBad++;
     } else if (mBad != 0) {
@@ -33,13 +69,13 @@ void CWheelSensor::Shift(int keep, WheelOut *o)
 unsigned short CWheelSensor::Count(int i)
 {
     if (i == 0)
-        return mCt[0];
+        return mCt0;
     if (i == 1)
-        return mCt[1];
+        return mCt1;
     if (i == 2)
-        return mCt[2];
+        return mCt2;
     if (i == 3)
-        return mCt[3];
+        return mCt3;
     return 0;
 }
 
@@ -69,20 +105,20 @@ void CWheelSensor::Process(const WheelIn *d, WheelOut *o)
         if (!Accept(d->ct[0], d->ct[1], d->ct[2], d->ct[3]))
             return;
     }
-    mCt3[0] = mCt2[0];
-    mCt3[1] = mCt2[1];
-    mCt3[2] = mCt2[2];
-    mCt3[3] = mCt2[3];
+    mCt3_0 = mCt2_0;
+    mCt3_1 = mCt2_1;
+    mCt3_2 = mCt2_2;
+    mCt3_3 = mCt2_3;
     mTime3 = mTime2;
-    mCt2[0] = mCt[0];
-    mCt2[1] = mCt[1];
-    mCt2[2] = mCt[2];
-    mCt2[3] = mCt[3];
+    mCt2_0 = mCt0;
+    mCt2_1 = mCt1;
+    mCt2_2 = mCt2;
+    mCt2_3 = mCt3;
     mTime2 = mTime;
-    mCt[0] = d->ct[0];
-    mCt[1] = d->ct[1];
-    mCt[2] = d->ct[2];
-    mCt[3] = d->ct[3];
+    mCt0 = d->ct[0];
+    mCt1 = d->ct[1];
+    mCt2 = d->ct[2];
+    mCt3 = d->ct[3];
     mTime = t;
     if (dt > 1000)
         return;
@@ -91,9 +127,9 @@ void CWheelSensor::Process(const WheelIn *d, WheelOut *o)
         int diff = 0;
         if (mAxis2 != 0) {
             if (mAxis3 != 0)
-                diff = mW[2] - mW[3];
+                diff = mW2 - mW3;
             else
-                diff = mW[0] - mW[1];
+                diff = mW0 - mW1;
 
         }
         float t3c = m3c;

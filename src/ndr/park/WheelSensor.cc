@@ -2,43 +2,6 @@
 #include <math.h>
 #include "../WheelSensor.h"
 
-void CWheelSensor::Clear()
-{
-    mCt[0] = 0;
-    mCt[1] = 0;
-    int z = 0;
-    mTime = z;
-    mW[0] = z;
-    mW[1] = z;
-    mW[2] = z;
-    mW[3] = z;
-    mCt2[0] = z;
-    mCt2[1] = z;
-    mCt2[2] = z;
-    mCt2[3] = z;
-    mTime2 = z;
-    mCt3[0] = z;
-    mCt3[1] = z;
-    mCt[3] = 0;
-    mCt3[2] = z;
-    mCt3[3] = z;
-    mTime3 = z;
-    m08 = z;
-    mAxis2 = z;
-    mAxis3 = z;
-    mCt[2] = 0;
-    m34 = z;
-    mValid = z;
-    m3c = 10.0f;
-    mBad = z;
-    m44 = z;
-}
-
-void CWheelSensor::ResetCounts()
-{
-    reset();
-}
-
 int CWheelSensor::Check(const WheelIn *d)
 {
     if (mBad == 5) {
@@ -55,14 +18,14 @@ int CWheelSensor::Check(const WheelIn *d)
         return 0;
     if (d->ct[0] != 0 || d->ct[1] != 0 || d->ct[2] != 0 || d->ct[3] != 0)
         return 0;
-    if (mCt2[0] == 0 && mCt2[1] == 0 && mCt2[2] == 0 && mCt2[3] == 0)
+    if (mCt2_0 == 0 && mCt2_1 == 0 && mCt2_2 == 0 && mCt2_3 == 0)
         return 0;
     senTrace(senTracer(), 3, "Wheel sensor reset due to all WCT = null, dWCT1=%d",
-             (unsigned short)(d->ct[0] - mCt2[0]));
-    mCt2[1] = 0;
-    mCt2[2] = 0;
-    mCt2[3] = 0;
-    mCt2[0] = 0;
+             (unsigned short)(d->ct[0] - mCt2_0));
+    mCt2_1 = 0;
+    mCt2_2 = 0;
+    mCt2_3 = 0;
+    mCt2_0 = 0;
     mValid = 0;
     mBad = 0;
     return 1;
@@ -70,14 +33,14 @@ int CWheelSensor::Check(const WheelIn *d)
 
 float CWheelSensor::Speed()
 {
-    float v = mW[0];
+    float v = mW0;
     if (mAxis2 == 0)
         return v;
-    v += mW[1];
+    v += mW1;
     float f = 0.5f;
     if (mAxis3 != 0) {
-        v += mW[2];
-        v += mW[3];
+        v += mW2;
+        v += mW3;
         f = 0.25f;
     }
     return v * f;
@@ -85,9 +48,9 @@ float CWheelSensor::Speed()
 
 int CWheelSensor::CheckAxes()
 {
-    int a = mCt[0] != mCt2[0];
-    int b = mCt[1] != mCt2[1];
-    int c = mCt[2] != mCt2[2] && mCt[3] != mCt2[3];
+    int a = mCt0 != mCt2_0;
+    int b = mCt1 != mCt2_1;
+    int c = mCt2 != mCt2_2 && mCt3 != mCt2_3;
     if (m08 == 0) {
         if (a)
             m08 = 1;
@@ -96,13 +59,13 @@ int CWheelSensor::CheckAxes()
         if (b) {
             if ((gSenCfg.mWheelFlags >> 1) & 1) {
                 mAxis2 += 5;
-            } else if (mCt[1] != 0) {
-                senTrace(senTracer(), 5, "Second wheel data: w1ct:%d; w2ct:%d; w3ct:%d; w4ct:%d\n", mCt[0],
-                         mCt[1], mCt[2], mCt[3]);
+            } else if (mCt1 != 0) {
+                senTrace(senTracer(), 5, "Second wheel data: w1ct:%d; w2ct:%d; w3ct:%d; w4ct:%d\n", mCt0,
+                         mCt1, mCt2, mCt3);
                 return 0;
             } else {
-                mCt[1] = 0;
-                mCt2[1] = 0;
+                mCt1 = 0;
+                mCt2_1 = 0;
             }
             goto axis3;
         }
@@ -118,15 +81,15 @@ axis3:
         if (c) {
             if ((gSenCfg.mWheelFlags >> 2) & 1) {
                 mAxis3 += 5;
-            } else if (*(int *)&mCt[2] != 0) {
-                senTrace(senTracer(), 5, "Second axis data: w1ct:%d; w2ct:%d; w3ct:%d; w4ct:%d\n", mCt[0],
-                         mCt[1], mCt[2], mCt[3]);
+            } else if (*(int *)&mCt2 != 0) {
+                senTrace(senTracer(), 5, "Second axis data: w1ct:%d; w2ct:%d; w3ct:%d; w4ct:%d\n", mCt0,
+                         mCt1, mCt2, mCt3);
                 return 0;
             } else {
-                mCt2[2] = 0;
-                mCt[2] = 0;
-                mCt2[3] = 0;
-                mCt[3] = 0;
+                mCt2_2 = 0;
+                mCt2 = 0;
+                mCt2_3 = 0;
+                mCt3 = 0;
             }
             return 1;
         }
@@ -142,10 +105,10 @@ axis3:
 
 int CWheelSensor::Accept(unsigned short c0, unsigned short c1, unsigned short c2, unsigned short c3)
 {
-    mW[0] = c0 - mCt[0];
-    mW[1] = c1 - mCt[1];
-    mW[2] = c2 - mCt[2];
-    mW[3] = c3 - mCt[3];
+    mW0 = c0 - mCt0;
+    mW1 = c1 - mCt1;
+    mW2 = c2 - mCt2;
+    mW3 = c3 - mCt3;
     float s = Speed();
     unsigned short dt = m3c;
     if (dt == 0) {
@@ -181,7 +144,7 @@ int CWheelSensor::Accept(unsigned short c0, unsigned short c1, unsigned short c2
         if (dt > 200) {
             short sdt = dt;
             if (sdt < 0) {
-                if (mCt[0] != 0) {
+                if (mCt0 != 0) {
                     mBad++;
                     senTrace(senTracer(), 4, "Wheel sensor data big or negative dTime: %.2fs or %.2fs", fdt / 100.0f,
                              sdt / 100.0f);
@@ -200,7 +163,7 @@ int CWheelSensor::Accept(unsigned short c0, unsigned short c1, unsigned short c2
                 senTrace(senTracer(), 3, "Wheel sensor data big dTime:%.2f", fdt / 100.0f);
         }
         if (fabsf(kmh) > 450.0f) {
-            if (mCt[0] != 0) {
+            if (mCt0 != 0) {
                 mBad++;
                 senTrace(senTracer(), 4, "Wheel sensor data invalid kmh: kmh:%d; lastKmh:%d; acc:%.2f; dtime:%.3fs",
                          (int)kmh, (int)senPhalanx->GetSpeed(), acc, dt / 100.0f);
