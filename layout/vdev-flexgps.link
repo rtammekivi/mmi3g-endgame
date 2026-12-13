@@ -108,6 +108,7 @@ export __udivsi3_i4 08063fe0 function 0
 export _atexit_list 08092de8 object 0
 export _cleanup 08072d00 function 0
 export _connect_entry 0806de20 function 0
+export __cpu_flags 08092db0 object 0
 export _cpupage_ptr 08092db4 object 0
 export _emulator_callout 0808e270 object 0
 export _iofunc_lock 0807c700 function 0

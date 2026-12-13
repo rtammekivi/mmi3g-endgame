@@ -31,6 +31,9 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - ld 2.17 `-static -e 0x080400c0` of `units/align.o` and the units/objects in text order, then
   `tools/qnx_info.py --paddr 0x0ce23000 --size 0x54000 --fill-bss --load-paddr --usage`.
 - libc functions the C code calls by name are `export` lines in the link description (address only).
+- libc's `memcpy` is not `string/sh/memcpy.s` but a variant of Linux's `memcpy-sh4.S` (backward copy, `movca.l`
+  line loops, forward-copy tails for odd destinations ahead of the entry) with an SH4A `movua.l` path that bit 0 of
+  `__cpu_flags` selects: `src/vdev-flexgps/libc/memcpy.s`.
 - Functions still in asm that a libc member calls by name, and its COMMON variables, are `export` lines too.
 - The Ghidra bodies (`layout/vdev-flexgps.bodies`) miss small functions after a literal pool and start some
   functions at the second instruction (a `mov.l` of the first callee's address comes first); fix an `F` line when a
@@ -109,8 +112,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   - `_init_libc` (`0x0806e000`): fails on the `__`-prefixed TLS fields; not tried further.
   - `ioctl` (`0x0806e240`-`0x0806f140` with its helpers; `-O1` in libc's `common.mk`): needs `sys/dcmd_ip.h`, which
     neither openQNX nor the 6.3.2 headers have.
-  - `memcpy` (`0x0806d160`-`0x0806d5a0`): another algorithm than `string/sh/memcpy.s` (backward copy at
-    `0x0806d210`, a CPU flag at `0x08092db0` picks the path).
   - `__signalstub` (`0x08070480`, `1/sh/sigstub.S`): needs `asmoff.def`, which openQNX's libc build generates from
     `asmoff.c`.
 - `_iofunc_lock.c` (`0x0807be00`): every function but `_iofunc_lock_scoid` matches. There the original keeps `pl`

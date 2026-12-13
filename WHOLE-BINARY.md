@@ -305,7 +305,7 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   real 6.3.2 code changes (an older DST rule, no `EINTR` retry, a table entry fewer, another `errno`, a case or a
   6.4 feature such as a cache, chroot handling or the resmgr's cross-endian support (`resmgr_endian`, the
   `ENDIAN_SWAP*` calls) missing, or a statement moved out of both arms of an `if`); data that `objmatch` does not
-  compare (a `.rodata` table one entry longer) shows only in the verify. A patch only changes the compiled source,
+  compare (a `.rodata` table one entry longer, the order of relocated jump-table words) shows only in the verify. A patch only changes the compiled source,
   not the headers it includes. A structure that 6.3.2 lays out differently goes into the patch: an internal header
   without an include guard (`inc/connect.h`) is included with the tag renamed (`#define _connect_ctrl
   _connect_ctrl_64`), then the 6.3.2 structure is declared; a field the 6.3.2 SDK header lacks is reached through a
