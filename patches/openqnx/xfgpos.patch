@@ -1,0 +1,13 @@
+--- a/xfgpos.c
++++ b/xfgpos.c
+@@ -40,7 +40,10 @@
+ #endif
+ 
+ 	if (!(str->_Mode & (_MOPENR|_MOPENW)) || loff == -1)
++		{
++		errno = EFPOS;
+ 		return (EOF);
++		}
+ 
+ 	if (str->_Mode & _MWRITE)
+ 		loff += _Nnl(str, str->_Buf, str->_Next);

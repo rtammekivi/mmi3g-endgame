@@ -1,0 +1,72 @@
+--- a/xdscale.c
++++ b/xdscale.c
+@@ -12,16 +12,16 @@
+ 			|| ps[_D2] != 0 || ps[_D3] != 0 ? _NANCODE : _INFCODE));
+ 	else if (xchar == 0 && 0 < (xchar = _Dnorm(ps)))
+ 		return (0);
+-
+-	if (0 < lexp && _DMAX - xchar <= lexp)
++	lexp += xchar;
++	if (_DMAX <= lexp)
+ 		{	/* overflow, return +/-INF */
+ 		*px = ps[_D0] & _DSIGN ? -_Inf._Double : _Inf._Double;
+ 		return (_INFCODE);
+ 		}
+-	else if (-xchar < lexp)
++	else if (0 < lexp)
+ 		{	/* finite result, repack */
+ 		ps[_D0] = (unsigned short)(ps[_D0] & ~_DMASK
+-			| (lexp + xchar) << _DOFF);
++			| lexp << _DOFF);
+ 		return (_FINITE);
+ 		}
+ 	else
+@@ -29,9 +29,8 @@
+ 		unsigned short sign = (unsigned short)(ps[_D0] & _DSIGN);
+ 
+ 		ps[_D0] = (unsigned short)(1 << _DOFF | ps[_D0] & _DFRAC);
+-		lexp += xchar - 1;
+-		if (lexp < -(48 + 1 + _DOFF) || 0 <= lexp)
+-			{	/* certain underflow, return +/-0 */
++		if (--lexp < -(48 + _DOFF))
++			{	/* underflow, return +/-0 */
+ 			ps[_D0] = sign;
+ 			ps[_D1] = 0;
+ 			ps[_D2] = 0;
+@@ -41,11 +40,9 @@
+ 		else
+ 			{	/* nonzero, align fraction */
+ 			short xexp = (short)lexp;
+-			unsigned short psx = 0;
+ 
+ 			for (; xexp <= -16; xexp += 16)
+ 				{	/* scale by words */
+-				psx = ps[_D3] | (psx != 0 ? 1 : 0);
+ 				ps[_D3] = ps[_D2];
+ 				ps[_D2] = ps[_D1];
+ 				ps[_D1] = ps[_D0];
+@@ -53,7 +50,6 @@
+ 				}
+ 			if ((xexp = (short)-xexp) != 0)
+ 				{	/* scale by bits */
+-				psx = (ps[_D3] << (16 - xexp)) | (psx != 0 ? 1 : 0);
+ 				ps[_D3] = (unsigned short)(ps[_D3] >> xexp
+ 					| ps[_D2] << (16 - xexp));
+ 				ps[_D2] = (unsigned short)(ps[_D2] >> xexp
+@@ -62,16 +58,7 @@
+ 					| ps[_D0] << (16 - xexp));
+ 				ps[_D0] >>= xexp;
+ 				}
+-
+ 			ps[_D0] |= sign;
+-			if ((0x8000 < psx || 0x8000 == psx && (ps[_D3] & 0x0001) != 0)
+-				&& (++ps[_D3] & 0xffff) == 0
+-				&& (++ps[_D2] & 0xffff) == 0
+-				&& (++ps[_D1] & 0xffff) == 0)
+-				++ps[_D0];	/* round up */
+-			else if (ps[_D0] == sign && ps[_D1] == 0
+-				&& ps[_D2] == 0 && ps[_D3] == 0)
+-				return (0);
+ 			return (_FINITE);
+ 			}
+ 		}

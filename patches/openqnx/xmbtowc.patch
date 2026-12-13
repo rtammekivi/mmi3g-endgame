@@ -1,0 +1,17 @@
+--- a/xmbtowc.c
++++ b/xmbtowc.c
+@@ -158,13 +158,11 @@
+ 				++su, --nin, limit = 0;
+ 			if (code & _ST_OUTPUT)
+ 				{	/* produce an output wchar */
+-				int nused = (const char *)su - s;
+-
+ 				if (pwc)
+ 					*pwc = wc;
+ 				pst->_Wchar = wc;
+ 				pst->_State = state;
+-				return (wc == 0 ? 0 : nused == 0 ? -3 : nused);
++				return (wc == 0 ? 0 : (const char *)su - s);
+ 				}
+ 			}
+ 		}

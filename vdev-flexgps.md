@@ -35,6 +35,12 @@ objects plus the asm generated from the firmware file for everything not yet in 
   line loops, forward-copy tails for odd destinations ahead of the entry) with an SH4A `movua.l` path that bit 0 of
   `__cpu_flags` selects: `src/vdev-flexgps/libc/memcpy.s`.
 - Functions still in asm that a libc member calls by name, and its COMMON variables, are `export` lines too.
+- The Dinkumware C library core (stdio formatting and scanning, `_Mbtowcx`, string to float, `_Dscale`) is older than
+  openQNX's V5.00; each unit is openQNX's file with a patch that brings the old code back. The old `_Sft` has no
+  `prec`, `secure` or `sep`, `_Getint`/`_Getfloat` take no `pans` and `_Scanf` no `secure`: those patches include
+  `xstdio.h` with the V5 names renamed and declare the old ones. `xstold.c` and `xldtento.c`, whose V5 bodies are
+  template headers, get the old body inlined by their patch. The string-to-float path is the `long double` instance
+  (`_Stoldx`, `_LDtentox`, `_LDscale`); the `double` ones are not linked.
 - The Ghidra bodies (`layout/vdev-flexgps.bodies`) miss small functions after a literal pool and start some
   functions at the second instruction (a `mov.l` of the first callee's address comes first); fix an `F` line when a
   function is converted.
@@ -106,23 +112,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `UbxCreator::create`'s case order (linkonce text order); `getName` is defined in vtable order. The CFG case order
   in `create` is one that reproduces regrename's register cycle, not necessarily the original's. The asserts take
   their `__FILE__`/`__LINE__` from `#line`.
-- libc members still in asm differ from openQNX's 6.4 source more than a small patch. The remaining asm in the libc
-  range (`out/<name>/asm` shows it) is:
-  - malloc: `alloc/malloc.c` (`0x08065200`-`0x08065c40` around `getpagesize`), `band.c`/`barena.c`/`dlist.c`
-    (`0x08070ba0`-`0x08072a00`, about 30 functions; `dlist.c`'s `__flist_queue_lifo`/`_fifo`, `_check_arena`
-    and `_list_alloc` are identical, the rest have other layouts) and `core.c` (`0x0807b3e0`-`0x0807b600`):
-    6.3.2's is a sorted free list of `{size, next}` blocks with merge on free and a core-enable byte (`0x0808e290`,
-    setter at `0x0807b5e0`), not 6.4's cache.
-  - the Dinkum stdio core: `fclose` (`0x0806ace0`), `_Fgpos`, `_Fspos`, `_Printf`, `_Putfld` (`0x0806c0a0`),
-    `_Putstr`, `_Scanf` (`0x0806c8a0`), `_Mbtowcx` (`0x08072e20`), the `xgetstr.c`/`xstod.c`/`xldtob.c` group
-    (`0x080773e0`-`0x08078ae0`), `_Dscale` and `_Dtentox` (`0x0807ea00`, `0x0807ec80`) and the `xstod.c` group
-    (`0x0807b7c0`-`0x0807ba40`, `0x0807bba0`): an older Dinkumware than openQNX's. `_Stod`, `ranmatch`, `dmul` and
-    `_Mbtowc` are identical to 6.4 but share their units with changed functions.
-  - `dispatch/thread_pool.c` (`0x08067a80`-`0x08068140`) and `_thread_pool_thread.c` (`0x080738a0`-`0x08074040`):
-    6.3.2's pool has create/start/destroy/control/limits in one unit and no reserve threads.
-  - `support/_connect_ctrl.c` (`0x08079240`-`0x0807a0a0`): `_connect_io` is identical; `_connect_request` and
-    `_connect_ctrl` lack 6.4's chroot handling (the `chrootlen` parameter and offsets) and handle the reply codes
-    differently. The 6.3.2 `struct _connect_ctrl` (no `chroot_len`) is in `patches/openqnx/_connect_entry.patch`.
+- libc: every member builds from source except `_iofunc_lock_scoid`.
 - `_iofunc_lock.c` (`0x0807be00`): every function but `_iofunc_lock_scoid` matches. There the original keeps `pl`
   and `cl` (both address-taken) in their stack slots across the scan loop; ours keeps `cl` in a register until the
   break. Same control flow; not tried further.
