@@ -437,6 +437,11 @@ video port to PAL for 30 fps content glitches at the top of the picture; NTSC do
 
 ## Audio
 
+- During an Android Auto session the phone sends its media audio over Android Auto's media channel (4) instead of
+  Bluetooth A2DP (`audio focus request 1`, `audio_start 4` in `aad.log`). Until `aad` plays it, a running session
+  (head unit server on, `aad` autostarted) silences the phone's music; stopping the server or unplugging USB brings
+  A2DP back. This is not an A2DP fault.
+
 - `io-audio -dhbfab` (FPGA `10ee:9308`) PCM devices, from `sss/general/default.cfg`:
   `pcmC0D0p` ent3, `pcmC0D1p` **navi** (nav prompts, played by SSSProcess), `pcmC0D2p` SDS, `pcmC0D3p` BT-Tr (phone),
   `pcmC0D4p` NAD, `pcmC0D5p` tones; capture `pcmC1D0c` **MicINRefBTNad** (mic + echo reference).
