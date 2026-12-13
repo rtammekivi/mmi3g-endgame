@@ -63,9 +63,11 @@ objects plus the asm generated from the firmware file for everything not yet in 
   NMEA checksum through an `int`-returning declaration (no `extu.b` after the call), `checksum` through the
   `unsigned char` one. `GpsNormalizer_version.cpp` (`0x08050280`), `GpsNormalizer_antenna.cpp`
   (`0x08051160`-`0x080514a0`) and `GpsNormalizer_sats.cpp` (`0x08051960`-`0x08051e20`, Ghidra misses
-  `0x08051e00`) are later runs compiled alone with the same flags: they define `inline` copies of the
+  `0x08051e00`) and `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`) are later runs compiled alone with the same flags: they define `inline` copies of the
   members they inline (`setTime`, `sendNmea`) and take the literals of earlier runs as `s_<address>`. The rest is NMEA
-  and UBX parsing with floats (`fpscr` switched per function). It reads
+  and UBX parsing with floats (`fpscr` switched per function). `median`'s `qsort` comparator is the unit's static
+  function at `0x080541a0`, emitted after the last member (C++ defers internal functions to the end of the file). It
+  reads
   `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then the NMEA checksum
   `0x08054280`, `ubxPackPoll` (`0x08054600`) and `GpsStreamDecoder::decode` (`0x08054680`). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
@@ -209,6 +211,10 @@ objects plus the asm generated from the firmware file for everything not yet in 
   stores `m_version` before `m_type` in the `'0'`/`'x'` arms; ours loads and stores `m_type` first. Tried the
   reset's 24 store orders, the reset before the `switch` or written into each case (`this` then moves to r11), an
   if/else chain, a `char`/`int` local, a conditional expression and the six case orders.
+- `FUN_08052be0` (`convertV1`, a version-1 record into `GpsData`: draft `src/vdev-flexgps/park/GpsNormalizer_convertV1.cpp`,
+  not built), 34 of 176: the field copies after the `memset` match from the `+44` word on; the original issues the
+  `m_status` and `m_timeQuality` copies first and interleaves the `m_x0`/`m_x8`/`m_x4` words differently. Tried an
+  adjacent-swap sweep, a single-move sweep over all 28 copies, the 720 orders of the first six and a `ret` local.
 - `FUN_08054280` (NavLibs checksum of a string by protocol version: XOR from the second character, or a sum for
   versions 200-399), 35 of 96: the original keeps `!(ver > 9999 || type == 4)` in a register and zero-extends the
   character before the `xor`; ours keeps the flag itself and extends the result. Tried the flag inside the loop, as

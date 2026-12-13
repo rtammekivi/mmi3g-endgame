@@ -235,16 +235,33 @@ struct GpsData {
 
     int m_x0;
     int m_x4;
-    char m_pad8[0x10 - 8];
+    int m_x8;
+    int m_xc;
     int m_status;
     short m_timeQuality;
     int m_time;
-    char m_pad1c[0x22 - 0x1c];
+    short m_x1c;
+    short m_x1e;
+    short m_x20;
     short m_hour;
     short m_minute;
     short m_second;
     short m_msec;
-    char m_pad2a[0x58 - 0x2a];
+    short m_x2a;
+    short m_x2c;
+    short m_x2e;
+    int m_x30;
+    int m_x34;
+    int m_x38;
+    int m_x3c;
+    int m_x40;
+    int m_x44;
+    short m_x48;
+    short m_x4a;
+    short m_x4c;
+    short m_x4e;
+    short m_x50;
+    char m_pad52[0x58 - 0x52];
     short m_satValid;
     short m_prn[16];
     char m_pad7a[0xca - 0x7a];
@@ -253,8 +270,7 @@ struct GpsData {
     short m_resValid;
     char m_pad12e[2];
     int m_satCount;
-    int m_residual[12];
-    char m_pad164[0x174 - 0x164];
+    int m_residual[16];
     int m_resMode;
     int m_resMax;
     char m_pad17c[0x1b0 - 0x17c];
@@ -284,6 +300,7 @@ public:
     void parseSatellite(Parser *p);
     void parseSatellites(Parser *p);
     void checkFrameLength(const UbxFrame *f);
+    int median(int *a, int n);
 
 private:
     int m_x0;
