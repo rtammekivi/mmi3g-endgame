@@ -76,7 +76,6 @@ struct CSinkSelf {
 };
 
 extern const CSinkBig defaultBig __asm__("d_0993e688");
-extern const CSinkBlob defaultBlob __asm__("d_0993eb4c");
 extern const char blobAddr[] __asm__("s_0993e42c");
 
 extern const CHBTraceInfo trace_09d7733c __asm__("d_09d7733c");
@@ -181,16 +180,6 @@ void sink8(CSinkSelf *self)
     self->m_8->s8(p, 89);
 }
 
-extern const CHBTraceInfo trace_09d77234 __asm__("d_09d77234");
-void sink18(CSinkSelf *self) __asm__("FUN_08f8f3e0");
-void sink18(CSinkSelf *self)
-{
-    CHBTrace trace(&trace_09d77234);
-    trace.warning(msgNotDefined);
-    CSinkBlob p = defaultBlob;
-    self->m_8->s18(p, 89);
-}
-
 extern const CHBTraceInfo trace_09d77210 __asm__("d_09d77210");
 void sink21(CSinkSelf *self) __asm__("FUN_08f8f564");
 void sink21(CSinkSelf *self)
@@ -198,74 +187,4 @@ void sink21(CSinkSelf *self)
     CHBTrace trace(&trace_09d77210);
     trace.warning(msgNotDefined);
     self->m_8->s21(0, 89);
-}
-
-extern const CHBTraceInfo trace_09d77270 __asm__("d_09d77270");
-void sink13(CSinkSelf *self) __asm__("FUN_08f8f124");
-void sink13(CSinkSelf *self)
-{
-    CHBTrace trace(&trace_09d77270);
-    trace.warning(msgNotDefined);
-    const CSinkText p = { 0, 0, 0, "" };
-    self->m_8->s13(p, 89);
-}
-
-extern const CHBTraceInfo trace_09d77264 __asm__("d_09d77264");
-void sink14(CSinkSelf *self) __asm__("FUN_08f8f1b0");
-void sink14(CSinkSelf *self)
-{
-    CHBTrace trace(&trace_09d77264);
-    trace.warning(msgNotDefined);
-    const CSinkText p = { 0, 0, 0, "" };
-    self->m_8->s14(p, 89);
-}
-
-extern const CHBTraceInfo trace_09d77258 __asm__("d_09d77258");
-void sink15(CSinkSelf *self) __asm__("FUN_08f8f23c");
-void sink15(CSinkSelf *self)
-{
-    CHBTrace trace(&trace_09d77258);
-    trace.warning(msgNotDefined);
-    const CSinkText p = { 0, 0, 0, "" };
-    self->m_8->s15(p, 89);
-}
-
-extern const CHBTraceInfo trace_09d7724c __asm__("d_09d7724c");
-void sink16(CSinkSelf *self) __asm__("FUN_08f8f2c8");
-void sink16(CSinkSelf *self)
-{
-    CHBTrace trace(&trace_09d7724c);
-    trace.warning(msgNotDefined);
-    const CSinkText p = { 0, 0, 0, "" };
-    self->m_8->s16(p, 89);
-}
-
-extern const CHBTraceInfo trace_09d77240 __asm__("d_09d77240");
-void sink17(CSinkSelf *self) __asm__("FUN_08f8f354");
-void sink17(CSinkSelf *self)
-{
-    CHBTrace trace(&trace_09d77240);
-    trace.warning(msgNotDefined);
-    const CSinkText p = { 0, 0, 0, "" };
-    self->m_8->s17(p, 89);
-}
-
-extern const CHBTraceInfo trace_09d77228 __asm__("d_09d77228");
-void sink19(CSinkSelf *self) __asm__("FUN_08f8f44c");
-void sink19(CSinkSelf *self)
-{
-    CHBTrace trace(&trace_09d77228);
-    trace.warning(msgNotDefined);
-    const CSinkText p = { 0, 0, 0, "" };
-    self->m_8->s19(p, 89);
-}
-
-extern const CHBTraceInfo trace_09d7721c __asm__("d_09d7721c");
-void sink20(CSinkSelf *self) __asm__("FUN_08f8f4d8");
-void sink20(CSinkSelf *self)
-{
-    CHBTrace trace(&trace_09d7721c);
-    trace.warning(msgNotDefined);
-    const CSinkText p = { 0, 0, 0, "" };
-    self->m_8->s20(p, 89);
 }

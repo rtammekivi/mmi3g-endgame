@@ -588,6 +588,7 @@ split src/MMI3GApplication/bt/CSGBluetoothDeviceDtor.cc
 split src/MMI3GApplication/bt/CSGBluetoothDeviceCtor.cc
 split src/MMI3GApplication/bt/CSGBluetoothApiBase.cc
 split src/MMI3GApplication/bt/CGBluetoothDevCtrlTestSinks.cc
+08f8f124 src/MMI3GApplication/bt/CGBluetoothDevCtrlTestSinkTexts.cc .rodata=0993e8f0
 split src/MMI3GApplication/bt/CSGTelDevApiLift.cc
 split src/MMI3GApplication/bt/CTelDevListCopy.cc
 split src/MMI3GApplication/bt/CSGTelDevApiCallArg.cc
