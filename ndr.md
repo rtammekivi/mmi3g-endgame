@@ -881,9 +881,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   0x8065c2c) 76 of 84 and 71 of 98: the original keeps the path literal in a register only for the error trace and
   reloads it for the success trace (a macro, a local and a static array tried). `CDrLogCodec`'s constructor, `Begin`
   and `Finish` (0x80650cc, 0x8067250, 0x80672cc) are drafted there too: the constructor's zero stores come from
-  three registers in the original, `Begin` keeps `&mBits` apart for the first call. The SEN commands
-  (`aclineRegister` 0x806d4a4, the adapter in `d_080997cc`) lock root member 0x7c000003 around their work; SEKR and
-  SEMISS (0x8066078, 0x8066148) 5 and 8 of 104/106, two registers swapped in the `CDrCmd` header stores. `Send`
+  three registers in the original, `Begin` keeps `&mBits` apart for the first call. `Send`
   (slot 30, 0x8065a74) 39 of 42: the original dispatches types 1-10 through a jump table, ours compares (empty
   cases, separate `break`s, a `default` and inline no-op bodies all fold away). `CDrLog::Encode` (0x8065180, the
   framed bit-stream record; the CRC-16 is a `CDrLog` member) 126 of 200, `this`/record registers swapped. `Init`

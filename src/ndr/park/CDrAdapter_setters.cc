@@ -176,44 +176,6 @@ struct CDrLog {
 
 
 
-int cmdKalmanReset(const char *arg, const char *arg2)
-{
-    CDrCmd c;
-    if (gSensor != 0) {
-        CIOSObject *o = rootObject()->member(0x7c000003);
-        o->lock(-1);
-        traceOut(48, 2, "SEKR_aclineCmd : %s", arg ? arg : "?");
-        c.type = 2;
-        c.id = gResetId;
-        c.len = 0;
-        gSensor->dispatch(&c);
-        o->unlock();
-    } else {
-        traceOut(48, 2, "SEKR command ignored NULL SensorAdapter ptr");
-    }
-    return 0;
-}
-
-int cmdMismatch(const char *arg, const char *arg2)
-{
-    CDrCmd c;
-    if (gSensor != 0) {
-        CIOSObject *o = rootObject()->member(0x7c000003);
-        o->lock(-1);
-        traceOut(48, 2, "SEMISS_aclineCmd : %s", arg ? arg : "?");
-        c.type = 3;
-        c.id = gResetId;
-        c.len = 0;
-        c.i = 0;
-        gSensor->dispatch(&c);
-        o->unlock();
-    } else {
-        traceOut(48, 2, "SEMISS command ignored NULL SensorAdapter ptr");
-    }
-    return 0;
-}
-
-
 void CDrAdapter::Send(SenCmd *c)
 {
     switch (c->type) {

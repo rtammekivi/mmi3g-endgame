@@ -28,6 +28,8 @@ struct SenOdo {
 };
 
 struct CDrCmd {
+    CDrCmd() {}
+    CDrCmd(int t, unsigned short i0) { type = t; id = i0; len = 0; }
     int type;
     unsigned short id;
     unsigned short len;
@@ -506,7 +508,37 @@ int cmdSensorReset(const char *arg, const char *arg2)
 }
 
 int cmdKalmanReset(const char *arg, const char *arg2) __asm__("FUN_08066078");
+int cmdKalmanReset(const char *arg, const char *arg2)
+{
+    if (gSensor != 0) {
+        CIOSObject *o = rootObject()->member(0x7c000003);
+        o->lock(-1);
+        traceOut(48, 2, "SEKR_aclineCmd : %s", arg ? arg : "?");
+        CDrCmd c(2, gResetId);
+        gSensor->dispatch(&c);
+        o->unlock();
+    } else {
+        traceOut(48, 2, "SEKR command ignored NULL SensorAdapter ptr");
+    }
+    return 0;
+}
+
 int cmdMismatch(const char *arg, const char *arg2) __asm__("FUN_08066148");
+int cmdMismatch(const char *arg, const char *arg2)
+{
+    if (gSensor != 0) {
+        CIOSObject *o = rootObject()->member(0x7c000003);
+        o->lock(-1);
+        traceOut(48, 2, "SEMISS_aclineCmd : %s", arg ? arg : "?");
+        CDrCmd c(3, gResetId);
+        c.i = 0;
+        gSensor->dispatch(&c);
+        o->unlock();
+    } else {
+        traceOut(48, 2, "SEMISS command ignored NULL SensorAdapter ptr");
+    }
+    return 0;
+}
 int cmdSensor(const char *arg, const char *arg2) __asm__("FUN_0806621c");
 int cmdSensor(const char *arg, const char *arg2)
 {
