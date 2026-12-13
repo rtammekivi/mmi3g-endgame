@@ -229,6 +229,7 @@
 0806da00 $OPENQNX/trunk/lib/c/string/strstr.c -libc
 0806da60 $OPENQNX/trunk/lib/c/string/xstol.c -libc
 0806dd40 $OPENQNX/trunk/lib/c/support/__get_errno_ptr.c -libc -patch=__get_errno_ptr
+0806dd60 $OPENQNX/trunk/lib/c/support/sh/__stackavail.c -libc -patch=__stackavail
 0806dd80 $OPENQNX/trunk/lib/c/support/__tls.c -libc
 0806dda0 $OPENQNX/trunk/lib/c/support/_connect.c -libc
 0806df20 $OPENQNX/trunk/lib/c/support/_devctl.c -libc
@@ -258,6 +259,10 @@
 08072dc0 $OPENQNX/trunk/lib/c/ansi/getenv.c -libc
 080731e0 $OPENQNX/trunk/lib/c/ansi/xstoint.c .rodata=0808b800 -libc
 080735a0 $OPENQNX/trunk/lib/c/ansi/xwctob.c -libc
+08073860 $OPENQNX/trunk/lib/c/atomic/sh/atomic_add.s -libc -patch=atomic_add
+08073870 $OPENQNX/trunk/lib/c/atomic/sh/atomic_clr.s -libc -patch=atomic_clr
+08073880 $OPENQNX/trunk/lib/c/atomic/sh/atomic_set.s -libc -patch=atomic_set
+08073890 $OPENQNX/trunk/lib/c/atomic/sh/atomic_sub.s -libc -patch=atomic_sub
 08074040 $OPENQNX/trunk/lib/c/iofunc/_iofunc_misc.c -libc
 080740a0 $OPENQNX/trunk/lib/c/iofunc/iofunc_check_access.c -libc
 080741c0 $OPENQNX/trunk/lib/c/iofunc/iofunc_client_info.c -libc

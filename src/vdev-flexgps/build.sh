@@ -105,7 +105,7 @@ while read -r addr file rest; do
                 patch -s "$in" < "$root/patches/openqnx/$patchname.patch"
             fi
             case $in in
-                *.s) cp "$in" "c/$name.s"; chmod u+w "c/$name.s" ;;
+                *.s) [ "$in" = "c/$name.s" ] || { cp "$in" "c/$name.s"; chmod u+w "c/$name.s"; } ;;
                 *) "$cc/xgcc" -B"$cc/" "${langflags[@]}" "${flags[@]}" -S -o "c/$name.s" "$in" ;;
             esac ;;
     esac
