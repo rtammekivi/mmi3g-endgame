@@ -1,0 +1,24 @@
+--- a/iofunc_devctl.c
++++ b/iofunc_devctl.c
+@@ -33,7 +33,7 @@
+ 
+ 	switch((unsigned)msg->i.dcmd) {
+ 	case DCMD_ALL_GETFLAGS:
+-		data->oflag = (ocb->ioflag & O_SETFLAG) | ((ocb->ioflag - 1) & O_ACCMODE);
++		data->oflag = (ocb->ioflag & ~O_ACCMODE) | ((ocb->ioflag - 1) & O_ACCMODE);
+ 		nbytes = sizeof data->oflag;
+ 		break;
+ 
+@@ -56,12 +56,6 @@
+ 		break;
+ 	}
+ 
+- 	case DCMD_ALL_FADVISE:
+- 		if(S_ISFIFO(attr->mode)) {
+- 			return ESPIPE;
+- 		}
+- 		return _RESMGR_DEFAULT;
+-
+ 	default:
+ 		return _RESMGR_DEFAULT;
+ 	}

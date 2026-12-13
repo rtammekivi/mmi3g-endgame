@@ -1,0 +1,18 @@
+--- a/pthread_condattr_init.c
++++ b/pthread_condattr_init.c
+@@ -26,12 +26,12 @@
+ int pthread_condattr_init(pthread_condattr_t *attr) {
+ #ifndef IGNORE_OLD_SYNCATTR
+ 	// This is needed for backwards compatibility with 2.00 compiled binaries
+-	attr->__prioceiling = 0;
++	attr->prioceiling = 0;
+ #else
+ 	memset(attr, 0, sizeof *attr);
+ #endif
+-	attr->__flags = _NTO_ATTR_COND;
+-	attr->__protocol = PTHREAD_PRIO_INHERIT;
++	attr->flags = _NTO_ATTR_COND;
++	attr->protocol = PTHREAD_PRIO_INHERIT;
+ 	return EOK;
+ }
+ 

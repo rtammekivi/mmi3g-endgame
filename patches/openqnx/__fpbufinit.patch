@@ -1,0 +1,10 @@
+--- a/__fpbufinit.c
++++ b/__fpbufinit.c
+@@ -41,7 +41,6 @@
+ 	fp->_WWend = &fp->_Cbuf;
+ 	fp->_Rback = fp->_Back + sizeof fp->_Back / sizeof *fp->_Back;
+ 	fp->_WRback = fp->_WBack + sizeof fp->_WBack / sizeof *fp->_WBack;
+-	fp->_Rsave = 0;
+ 
+ 	if(isatty(fileno(fp))) {
+ 		fp->_Mode |= _MISTTY;

@@ -1,0 +1,22 @@
+--- a/fprintf.c
++++ b/fprintf.c
+@@ -17,19 +17,9 @@
+ 	va_list ap;
+ 
+ 	va_start(ap, fmt);
+-#ifdef __QNX__
+-    // fix a bug in the Dinkum code
+-    _Lockfileatomic(str);
+-#else
+     _Lockfileatomic(stdout);
+-#endif    
+ 	ans = _Printf(&prout, str, fmt, ap);
+-#ifdef __QNX__
+-    // fix a bug in the Dinkum code
+-    _Unlockfileatomic(str);
+-#else
+     _Unlockfileatomic(stdout);
+-#endif    
+ 	va_end(ap);
+ 	return (ans);
+ 	}

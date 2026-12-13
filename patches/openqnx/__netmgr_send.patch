@@ -1,0 +1,80 @@
+--- a/__netmgr_send.c
++++ b/__netmgr_send.c
+@@ -34,19 +34,6 @@
+ #define NM_COID_NONE	(-1)
+ 
+ static int				netmgr_coid = NM_COID_NONE;
+-static volatile unsigned	netmgr_private;
+-
+-int
+-__netmgr_send_private(int coid) {
+-
+-	if(coid == -1) {
+-		atomic_add(&netmgr_private, 1);
+-	} else {
+-		atomic_sub(&netmgr_private, 1);
+-	}
+-	return 0;
+-}
+-
+ int 
+ __netmgr_send(void *smsg1, int ssize1, const void *smsg2, int ssize2, 
+ 				void *rmsg, int rsize) {
+@@ -54,7 +41,6 @@
+ 	int					status;
+ 	iov_t				iov[2];
+ 	int					parts = 1;
+-	unsigned			private;
+ 
+ 	// Check if there is two parts
+ 	SETIOV(iov + 0, smsg1, ssize1);
+@@ -63,19 +49,10 @@
+ 		parts++;
+ 	}
+ 
+-	// If we have never talked to the netmgr, or the netmgr connection is bad,
+-	// try to find it...
+-	// The ENOSYS check is in case qnet gets shutdown and the netmgr_coid
+-	// value is reused by some other open before we get called again.
+-	status = -1;
+-	private = netmgr_private;
+ 	coid = netmgr_coid;
+-	if(  (private != 0) 
+-	  || ((coid < 0) 
+-	  || ((status = MsgSendvs(coid, iov, parts, rmsg, rsize)) == -1
+-	  && ((errno == EBADF) || (errno == ENOSYS))))) {
++	if(coid == NM_COID_NONE || ((status = MsgSendvs(coid, iov, parts, rmsg, rsize)) == -1 && (errno == EBADF || errno == ENOSYS))) {
+ 		// Forget the previous connection to the netmgr
+-		if(coid >= 0) {
++		if(coid != NM_COID_NONE) {
+ 			netmgr_coid = NM_COID_NONE;
+ 			close(coid);
+ 		}
+@@ -86,18 +63,16 @@
+ 					0, 0, 0, 0, 0, 0, 0);
+ 		if(coid == -1) {
+ 			errno = ENOTSUP;
++			return -1;
++		}
++
++		// Send the message to the newly found netmgr
++		status = MsgSendvs(coid, iov, parts, rmsg, rsize);
++		if(status == -1) {
++			// If there was any error, don't believe it is a netmgr...
++			close(coid);
+ 		} else {
+-			// Send the message to the newly found netmgr
+-			status = MsgSendvs(coid, iov, parts, rmsg, rsize);
+-			if(status == -1) {
+-				// If there was any error, don't believe it is a netmgr...
+-				close(coid);
+-			} else if(private != 0) {
+-				// We don't want to try and re-use the coid when we're private
+-				close(coid);
+-			} else {
+-				netmgr_coid = coid;
+-			}
++			netmgr_coid = coid;
+ 		}
+ 	}
+ 	return status;

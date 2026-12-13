@@ -1,0 +1,23 @@
+--- a/pthread_cond_timedwait.c
++++ b/pthread_cond_timedwait.c
+@@ -30,18 +30,14 @@
+ 	int					ret;
+ 	uint64_t			t;
+ 
+-	if((mutex->__owner & ~_NTO_SYNC_WAITING) != LIBC_TLS()->__owner) {
+-		return EPERM;
+-	}
+-
+-	if(!TIMESPEC_VALID(abstime)) {
++	if((mutex->owner & ~_NTO_SYNC_WAITING) != LIBC_TLS()->owner) {
+ 		return EINVAL;
+ 	}
+ 
+ 	t = timespec2nsec(abstime);
+ 
+ 	// Passing a NULL for event is the same as notify = SIGEV_UNBLOCK
+-	if((ret = TimerTimeout_r(cond->__owner == _NTO_SYNC_INITIALIZER ? CLOCK_REALTIME : cond->__count,
++	if((ret = TimerTimeout_r(cond->owner == _NTO_SYNC_INITIALIZER ? CLOCK_REALTIME : cond->count,
+ 			TIMER_ABSTIME | _NTO_TIMEOUT_CONDVAR, 0, &t, 0)) != EOK) {
+ 		return ret;
+ 	}

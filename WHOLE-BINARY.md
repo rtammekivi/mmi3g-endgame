@@ -284,7 +284,11 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   `$QNX_INCLUDE` ahead of openQNX's 6.4 `services/system/public` and `lib/m`/`lib/pm` headers (behind `lib/c/inc` and
   the source's own directory), or `malloc.c` and the resmgr sources pick up 6.4 structures. To find the members,
   compile every `lib/c` source that way and run `tools/objfind.py` on the lot; objects with identical code (`abs`/`labs`,
-  `fseek`/`fseeko`, `printf`/`wprintf`) are told apart by the kernel call or name they reach.
+  `fseek`/`fseeko`, `printf`/`wprintf`) are told apart by the kernel call or name they reach. objfind matches
+  whole sections, so a member with one changed function is missed: compile with `-ffunction-sections` as well, list
+  every hit (not the first few) inside the asm gaps, and diff a whole member per function with `tools/objmatch.py
+  --bodies layout/<name>.bodies -v`. Ghidra's mis-starts after a literal pool make a matching function show as
+  differing there; check its neighbours' real starts.
   A member's COMMON variables (getopt's `optarg`, `optopt`) were placed in the original link's common area: an
   `export` line for each at its firmware address lets the definition in the asm win over the common.
   Kernel-call stubs are `mkkercalls`' output: the build runs `$OPENQNX`'s `lib/c/kercalls/mkkercalls` (with `mksh`)
@@ -298,8 +302,15 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   come from an `-idirafter` behind the 6.3.2 ones; `-DNDEBUG` drops `assert`s the original lacks (sleepon);
   `-D__INLINE_FUNCTIONS__`, which QNX's driver sets when optimising, inlines `pthread_self`/`pthread_equal` (xmtx);
   Dinkumware sources that include `xmtx.h` need `-D_HAS_POSIX_C_LIB=1`, which 6.3.2's `yvals.h` lacks. The rest are
-  real 6.3.2 code changes (an older DST rule, no `EINTR` retry, a table entry fewer); data that `objmatch` does not
-  compare (a `.rodata` table one entry longer) shows only in the verify. `lib/c/string/sh` and `lib/c/atomic/sh` are
+  real 6.3.2 code changes (an older DST rule, no `EINTR` retry, a table entry fewer, another `errno`, a case or a
+  6.4 feature such as a cache or chroot handling missing); data that `objmatch` does not
+  compare (a `.rodata` table one entry longer) shows only in the verify. A patch only changes the compiled source,
+  not the headers it includes. A structure that 6.3.2 lays out differently goes into the patch: an internal header
+  without an include guard (`inc/connect.h`) is included with the tag renamed (`#define _connect_ctrl
+  _connect_ctrl_64`), then the 6.3.2 structure is declared; a field the 6.3.2 SDK header lacks is reached through a
+  wrapper structure (`_syspage_time`'s `nsec_stable` after `qtime_entry`); a type that only 6.4's version of a
+  header defines is declared after the 6.3.2 header (`__posix_typed_mem_info64` for `sys/memmsg.h`). The SDK's
+  `FD_SET`/`FD_ISSET` divide by an unsigned `sizeof`, while 6.3.2's libc was built with a signed bit count (`select`). `lib/c/string/sh` and `lib/c/atomic/sh` are
   the `.s` sources of `strcmp`, `strcpy`, `memset` and the atomics (6.3.2's atomics have no `mov.li` path).
   `$QNX_HWI` builds libc's `hwi_find_item`, `hwi_find_tag` and `hwi_off2tag` the same way (devn-mlb), and the
   leaves `__hwi_base` and `__hwi_find_string`, which save no PR, with `-fcall-used-pr` added.
@@ -2223,7 +2234,8 @@ object's section. The same holds for any object whose table address is lower tha
 `.text` address (a constructor whose tables follow the destructors', placed elsewhere): ld lays out the tables in
 object order, the image grows by the table size, and `.gcc_except_table=` addresses must rise in `.text` order.
 SjLj tables hold no code addresses, so they need nothing from the object. A test of `__builtin_new`'s result
-before the constructor runs is `-fcheck-new`. A `malloc` result stored straight from `r0` (no copy into another
+before the constructor runs is `-fcheck-new` (2.95); under 3.4 it is an `operator new` declared `throw()`
+(`void *operator new(unsigned) throw();` at file scope). A `malloc` result stored straight from `r0` (no copy into another
 register first) is `-fhonor-std -fno-builtin`: QNX's headers put the C library in `std`, and 2.95 only treats
 `malloc` as an allocator at file scope; `-fno-builtin` avoids the clash of `using std::memcpy` with the builtins.
 C++ (`.cc`) goes through `$GCC_2_95_3`'s `cc1plus`. Its

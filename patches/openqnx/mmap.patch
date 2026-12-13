@@ -1,0 +1,13 @@
+--- a/mmap.c
++++ b/mmap.c
+@@ -22,6 +22,10 @@
+ #include <errno.h>
+ #include <inttypes.h>
+ #include <sys/mman.h>
++struct __posix_typed_mem_info64 {
++	_Uint64t			posix_tmi_length;
++	_Uint32t			__reserved[4];
++};
+ #include <sys/memmsg.h>
+ 
+ 
