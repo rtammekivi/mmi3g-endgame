@@ -302,9 +302,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   mov.l @(4,r5),r1; mov.l r2,@(8,r4); mov.l r1,@(4,r4)`): an `int` followed by a `long long` member, each assigned
   on its own; three `int` members or a 12-byte struct copy give other orders or a `__movstrSI12_i4` call
   (MMI3GApplication `audio/recordCopy.cc`).
-- **`add #N,r15` kept after the last call of a constructor**, ahead of a vptr or member store, where ours drops the
-  pop into the epilogue's `mov r14,r15`: a member with an inline empty constructor follows the base call; expanding
-  its (empty) body flushes the pending stack adjustment (MMI3GApplication `audio/proxyCtorNosib.cc`).
+- **`add #N,r15` right after a call, ahead of plain stores**, where ours leaves the pop to the epilogue's `mov
+  r14,r15`: the statements after the call belong to an inlined function. Expanding an inlined body flushes the
+  pending stack adjustment even when the body is empty: a member with an inline empty constructor after a base
+  constructor call (MMI3GApplication `audio/proxyCtorNosib.cc`, 149 proxy constructors), an inline `setOwn(c, v, m)`
+  after the base `set(...)` call (`audio/recordSet.cc`).
 - **A self-assignment test's operand order is the source's**: `cmp/eq r4,r5` is `if (&o != this)`, `cmp/eq r5,r4`
   `if (this != &o)`.
 - **A stack-passed pointer loaded ahead of the register stores** (`mov.l @(24,r14),r5` before two field stores,

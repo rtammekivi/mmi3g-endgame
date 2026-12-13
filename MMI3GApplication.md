@@ -1053,6 +1053,10 @@ Parked:
   fields); break; ... } m_busy = 0; }`, a single request as `if (msg.m_id == 0)`, an arm guarded by
   `check(client, 0x8000000N, msg.m_52)`; the cases are written in the order the firmware lays the arms out. Left:
   about 150 with jump tables, by-value arguments or longer arms.
+- `audio/recordSet.cc` (`0907ae90 0907a64c 090761b8`): record setters with `unsigned char` parameters and members;
+  `090761b8` calls the base `set` and stores its own three fields through an inline `setOwn(c, v, m)`, which gives
+  the `add #4,r15` right after the call. `hb/staticInitString.cc` (`0835e820 08fdaf78 08fdb0a0`): static
+  initializers of one `CHBString` object, the "chunks" at +4 of the notes below.
 - Parked: `0906a2c4` (constructor with a base call and a second vptr at +0x84, not tried further), `090658e8` (as
   `createSend.cc` with two `int` parameters and no sibling call: the callee-saved registers come out in another
   order with value, `const int` and reference parameters), `0907b03a` (field addresses computed per compare), `090dd468 090dd674 090dd708 090be8fc 0908bed0` (SA writers with a local `CHBString`: both exits carry the destructor, delay slot `mov r8,r4` differs), the 27 SA writers `genlockedser2.py` parses but does not match (extra callee-saved registers in the firmware, `mov #0,r6` order).
@@ -1123,7 +1127,7 @@ Parked:
 ## Audio/tuner/speech round 20 (mmi-av20)
 
 - Matched under `audio/*AV20A.cc` (32): `reqAV20A.cc` (`09065998 090661c8 0907064c 090708d0 090721b4 0908034c`: proxy requests `proxyTrack(++m_16)`, `newMsg`, payload stores, `proxySend`; store order follows the firmware, `putW` for `const short &`), `eqAV20A.cc` (nine field-by-field `==` chains with `0806d7e8`/`0907b03a` sub-compares: `if (a == b) r = 1; else if (... && ...) r = 1;` where the firmware has the `a == b` shortcut, plain `&&` otherwise; `long long` compares for adjacent field pairs; signed byte compares need `signed char` locals with `q == p`; `09073518` is a 32-case `unsigned char` string switch with `p + 12 + 12k` labels), `ctorAV20A.cc` (`0907a9d0`), `listAV20A.cc` (`0907f2f4`, `0907f284`: `count` and `find` over a `{m_4, m_16, m_28, m_40}` list), `enumIntAV20A.cc`/`enumNameAV20A.cc` (11 enum maps after `tools/genenumname.py` learned the `braf` byte-table and `mova` jump tables), `traceAV20A.cc` (`08368b64 08368c18`), `smallAV20A.cc` (`0836d6b0`: `int r = 0; Node *head = gHead;` before the `while (gHead)` walk).
-- Parked: `0909395c 0909c2f0` (enum maps whose firmware is a hand-balanced compare tree), `090740a0 090743b4` (byte-stream decoders), `0907a64c` (`mov r4,r1; add #1,r1` after the first byte store, ours before), `0907e1a0 0907e220` (list append with a grow call, not tried further), `0907f3ec`, `08360aec 083604dc 08361e40 083627c4 08362990 08362d78 08364adc 08364dec 083637e0` (read; 100-200-instruction FSM bodies with many `x084ec...` getters, not matched).
+- Parked: `0909395c 0909c2f0` (enum maps whose firmware is a hand-balanced compare tree), `090740a0 090743b4` (byte-stream decoders), `0907e1a0 0907e220` (list append with a grow call, not tried further), `0907f3ec`, `08360aec 083604dc 08361e40 083627c4 08362990 08362d78 08364adc 08364dec 083637e0` (read; 100-200-instruction FSM bodies with many `x084ec...` getters, not matched).
 - Untried: about 340 functions stay in asm in 0x9060000-0x9120000 and 0x835e000-0x836fff (about 60 under 70 instructions: byte/short zero-store constructors, struct-trace dumpers, `0907xxxx` SA writers with locals; the rest 70+ instruction SA request, `086fb7b4` enum and `086fd83c` handlers).
 
 ## 0x8420000-0x8440000, 0x8600000-0x8610000, 0x89b0000-0x89c0000 (mmi-av21)
@@ -1179,7 +1183,7 @@ Parked:
 
 - Matched: `audio/saMsgAV25.cc` (`090c5660`, `tools/gensamsg.py`: `trace.info(msg, name(), p->m_0, b ? A : B)` then an 8-byte `struct { short; short; int; }` message at `r14 + 4` with `m_2 = 0x9000 + k; m_4 = p; m_0 = op0(); send`).
 - The `trace.info` + stack message writers of 71/77/79 instructions in 0x9080000-0x9120000: see `gensarequest.py` above (the 71-instruction ones match with `-fno-gcse`; the 77/79 ones with a message constructor stay parked).
-- Parked chunks that are not functions (start in the middle of a body or leave `r1`/`r2` undefined): `0835e824 0836334c 0836a5a4 0836db5c 0836f3f0 087cfe34` and the 37-instruction `08084d62`/`08084e20` pool tails at 0x9080810-0x90a0000, `08368b20`, `083661c4`.
+- Parked chunks that are not functions (start in the middle of a body or leave `r1`/`r2` undefined): `087cfe34` and the 37-instruction `08084d62`/`08084e20` pool tails at 0x9080810-0x90a0000, `08368b20`, `083661c4`.
 - `genenumint.py`/`genenumname.py` take the address file in `GEN_CANDS` (`GEN_ONLY` is a literal list): on the 0x9080000-0x9120000 leftovers all 37 int and 19 name candidates still fail (compare-tree tails).
 - Untried: about 200 functions stay in asm in 0x9080000-0x9120000 over 70 instructions (SA writers with locals, `086fb7b4` enum switches, 1000+ instruction handlers), 31 FSM bodies of 70-1100 instructions in 0x835e000-0x836fff (`083603a4 083640fc 083644c0 08365484 08365778 08366330 083666b8 08368ce0 08368de4 0836dfd8 0836fc58 0836ffd0` are the smallest), and about 215 in 0x8770000-0x87d4000 (constructors with `CHBString`/`CHBList` member runs such as `087974c0 087b5c9c 087d1f44 087af8d4 0878c764 0877f848`, `CHBVariantListBuilder` selects, trace handlers with unknown member classes such as `08777b74 087844cc`).
 
