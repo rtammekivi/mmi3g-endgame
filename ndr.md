@@ -246,6 +246,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - HFS `open_id` (0x8084bc4, opens a node by hex id or the id directory root): 189 of 228 on a first draft;
   the block order differs (the no-attribute error is laid out first in the original). Computing the path after
   the first trace helped.
+- `CAttribPool::dump` (0x8085e88): 113 of 130, same shape; the original calls the first trace through r0 and
+  loads the trace address into r11 only before the loop (ours hoists it), so every register after shifts.
 - `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.

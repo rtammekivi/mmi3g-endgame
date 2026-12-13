@@ -121,6 +121,7 @@ public:
     HfsAttr *alloc() __asm__("FUN_08085d54");
     void release(HfsAttr *a) __asm__("FUN_08085db0");
     int notify(int id) __asm__("FUN_08085df8");
+    void dump() __asm__("FUN_08085e88");
 
     HfsAttr *mAttrs;
     int mCount;
