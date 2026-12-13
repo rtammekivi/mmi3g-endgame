@@ -117,6 +117,8 @@
 08064ba0 $OPENQNX/trunk/lib/c/1c/pthread_getschedparam.c -libc
 08064be0 $OPENQNX/trunk/lib/c/1c/pthread_getspecific.c -libc -patch=pthread_getspecific
 08064c20 $OPENQNX/trunk/lib/c/1c/pthread_key_create.c -libc
+08064d20 $OPENQNX/trunk/lib/c/1c/pthread_mutex_lock.c -libc -patch=pthread_mutex_lock
+08064de0 $OPENQNX/trunk/lib/c/1c/pthread_mutex_unlock.c -libc -patch=pthread_mutex_unlock
 08064e60 $OPENQNX/trunk/lib/c/1c/pthread_once.c -libc -patch=pthread_once
 08064f60 $OPENQNX/trunk/lib/c/1c/pthread_self.c -libc -patch=pthread_self
 08065100 $OPENQNX/trunk/lib/c/1g/tohn.c -libc
