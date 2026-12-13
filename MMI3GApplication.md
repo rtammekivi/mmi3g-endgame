@@ -573,8 +573,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`bt/CBthsSMSCtor.cc`) is a two-base class (`Base(0)` at 0, a listener interface at +4, 105 primary slots) with
   `new` of the timeout object and the by-value `apply(config)` in the body.
 - Bluetooth list templates (`bt/CBTLists.cc`, `CSGBluetoothApiLists.cc`, `CBSSEnums.cc`, `CBSSFactory.cc`,
-  `CGBluetoothDevCtrlTestSinks.cc`, `CSGBluetoothDeviceDtor.cc`, `CSGBluetoothApiBase.cc`) are matched; parked:
-  - 0x847f884 (`CSGBluetoothDevice` ctor, `new CBSSClient(...)` into the `CSGBluetoothApiBase` initializer) differs.
+  `CGBluetoothDevCtrlTestSinks.cc`, `CSGBluetoothDeviceDtor.cc`, `CSGBluetoothDeviceCtor.cc`,
+  `CSGBluetoothApiBase.cc`) are matched; the `CSGBluetoothDevice` constructor is `CSGBluetoothApiBase(new
+  CBSSClient(CHBString(thread), CHBString(name), CHBString(bssHost()), bssPort()), CHBString(api), 1)` with a
+  `throw()` class `operator new` and `d_09cdcac4 = 42` in the body. Parked:
   - 0x847f288, 0x847f798 (static-init wrappers): the firmware keeps `(init==1) & (prio==0xffff)` as one movt/and flag
     in `r8` reused by four ifs; `&&`, int locals and `&` expressions do not give it.
   - 0x84838a8, 0x848391c (PTMF invokers): target and function pointer are in swapped registers (`r3`/`r7`).
