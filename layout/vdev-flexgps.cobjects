@@ -236,6 +236,7 @@
 0806a780 $OPENQNX/trunk/lib/c/resmgr/resmgr_msgwrite.c -libc
 0806a7a0 $OPENQNX/trunk/lib/c/services/pathmgr_link.c .rodata=0808a0b0 -libc
 0806a8a0 $OPENQNX/trunk/lib/c/services/slog.c .rodata=0808a0b4 -libc
+0806ace0 $OPENQNX/trunk/lib/c/stdio/fclose.c -libc -D_HAS_POSIX_C_LIB=1 -patch=fclose
 0806ae60 $OPENQNX/trunk/lib/c/stdio/feof.c -libc
 0806aea0 $OPENQNX/trunk/lib/c/stdio/fflush.c -libc
 0806afc0 $OPENQNX/trunk/lib/c/stdio/fgetc.c -libc
@@ -256,9 +257,12 @@
 0806b740 $OPENQNX/trunk/lib/c/stdio/vprintf.c -libc
 0806b7c0 $OPENQNX/trunk/lib/c/stdio/vsnprint.c -libc
 0806b880 $OPENQNX/trunk/lib/c/stdio/vsprintf.c -libc
+0806b8e0 $OPENQNX/trunk/lib/c/stdio/xfgpos.c -libc -patch=xfgpos
 0806ba20 $OPENQNX/trunk/lib/c/stdio/xfprout.c -libc
 0806ba60 $OPENQNX/trunk/lib/c/stdio/xfrprep.c -libc -patch=xfrprep
+0806bba0 $OPENQNX/trunk/lib/c/stdio/xfspos.c -libc -patch=xfspos
 0806bd20 $OPENQNX/trunk/lib/c/stdio/xfwprep.c -libc -patch=xfwprep
+0806bde0 $OPENQNX/trunk/lib/c/stdio/xprintf.c .rodata=0808a0d8 -libc -patch=xprintf
 0806c6c0 $OPENQNX/trunk/lib/c/stdio/xputtxt.c .rodata=0808a100 -libc
 0806cb80 $OPENQNX/trunk/lib/c/stdio/xsprout.c -libc
 0806cbc0 $OPENQNX/trunk/lib/c/stdio/xsyslock.c .data=0808df3c .bss=0809283c -libc -D_HAS_POSIX_C_LIB=1 -patch=xsyslock
