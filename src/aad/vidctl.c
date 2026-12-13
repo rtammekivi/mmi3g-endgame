@@ -11,6 +11,10 @@
 #define VC_GET_STATUS 0xc0080506
 #define VC_UPDATE 0x80040507
 #define VC_ENABLE 0x8008050b
+#define VC_INPUT_VIEWPORT 0x80140509
+#define VC_INPUT_DIM 0x800c050a
+#define LM_DST_VIEWPORT 0x8018050a
+#define LM_SRC_VIEWPORT 0x8014050b
 #define LM_SHOW 0x800c0505
 #define LM_GET_VERSION 0xc00c0506
 #define LM_GET_DIMENSION 0xc00c050c
@@ -21,6 +25,10 @@ static void usage(void)
 	       "       vidctl vc source <vp> <input>\n"
 	       "       vidctl vc enable <vp> <0|1>\n"
 	       "       vidctl vc update\n"
+	       "       vidctl vc inview <vp> <x1> <y1> <width> <height>\n"
+	       "       vidctl vc indim <vp> <width> <height>\n"
+	       "       vidctl lm src <5 ints as lmgrSetSourceViewport logs them>\n"
+	       "       vidctl lm dst <6 ints as lmgrSetDestinationViewport logs them>\n"
 	       "       vidctl lm version\n"
 	       "       vidctl lm dim <cid>\n"
 	       "       vidctl lm show <display> [cid]...\n");
@@ -67,6 +75,14 @@ int main(int argc, char **argv)
 			call(vc, VC_ENABLE, d, 8);
 		} else if (!strcmp(argv[2], "update") && argc == 3) {
 			call(vc, VC_UPDATE, d, 4);
+		} else if (!strcmp(argv[2], "inview") && argc == 8) {
+			for (i = 0; i < 5; i++)
+				d[i] = atoi(argv[3 + i]);
+			call(vc, VC_INPUT_VIEWPORT, d, 20);
+		} else if (!strcmp(argv[2], "indim") && argc == 6) {
+			for (i = 0; i < 3; i++)
+				d[i] = atoi(argv[3 + i]);
+			call(vc, VC_INPUT_DIM, d, 12);
 		} else {
 			usage();
 		}
@@ -78,6 +94,14 @@ int main(int argc, char **argv)
 			d[0] = atoi(argv[3]);
 			if (call(lm, LM_GET_DIMENSION, d, 12) == 0)
 				printf("cid %d %dx%d\n", d[0], d[1], d[2]);
+		} else if (!strcmp(argv[2], "src") && argc == 8) {
+			for (i = 0; i < 5; i++)
+				d[i] = atoi(argv[3 + i]);
+			call(lm, LM_SRC_VIEWPORT, d, 20);
+		} else if (!strcmp(argv[2], "dst") && argc == 9) {
+			for (i = 0; i < 6; i++)
+				d[i] = atoi(argv[3 + i]);
+			call(lm, LM_DST_VIEWPORT, d, 24);
 		} else if (!strcmp(argv[2], "show") && argc >= 4 && argc <= 35) {
 			d[0] = atoi(argv[3]);
 			d[1] = argc - 4;
