@@ -78,7 +78,7 @@ void GyroKalman::InitAll()
 void GyroKalman::ResetWScale()
 {
     senTrace(senTracer(), 3, "Request KalmanReset: WScale= %f", mWScale);
-    mWScale = mWScaleInit;
+    mWScale = mWCalib.mVar2;
     mReset |= 7;
 }
 
@@ -116,6 +116,75 @@ void GyroKalman::MeasureBias(float bias, float r, int force)
         mBias = bias;
     }
     mBiasUsed = 1;
+}
+
+int CWScaleCalib::Tick()
+{
+    if (mQuality == 0)
+        return 0;
+    if (mQuality > 2) {
+        mQuality--;
+        return 0;
+    }
+    Init();
+    return 1;
+}
+
+void GyroKalman::SetBias(float b0, float b1, int used)
+{
+    m39c = b0;
+    mBias = b1;
+    mBiasUsed = used;
+}
+
+void GyroKalman::InitInput(int full)
+{
+    if (full != 0) {
+        mP[0][0] = 0.0003f;
+        mP[1][1] = 0.05f;
+        mP[2][2] = 10.0f;
+        mP[3][3] = 1.0471976f;
+        mP[4][4] = 50.0f;
+        mP[5][5] = 50.0f;
+        CSenPhalanx *p = senPhalanx;
+        if (p != 0 && p->UseManufacturerCalib())
+            mP[2][2] = 0.0001f;
+    } else {
+        mP[0][0] = 0.0001f;
+        mP[1][1] = 0.001f;
+        mP[2][2] = 0.0001f;
+        mP[3][3] = 0.5235988f;
+        mP[4][4] = 25.0f;
+        mP[5][5] = 25.0f;
+    }
+    for (int i = 0; i < 6; i++) {
+        for (int j = 0; j < 6; j++)
+            if (i != j)
+                mP[i][j] = 0.0f;
+        mP[i][i] = mP[i][i] * mP[i][i];
+    }
+}
+
+void GyroKalman::ResetAll(int mode)
+{
+    mWCalib.Init();
+    Reinit(mode);
+    ResetBias();
+}
+
+void GyroKalman::ToLocal(long lat, long lon, float *x, float *y)
+{
+    Project(lat * 0.017453292f * 1e-05f, lon * 0.017453292f * 1e-05f, x, y);
+}
+
+void GyroKalman::Project(float lat, float lon, float *x, float *y)
+{
+    lon -= mLat.Get();
+    lat -= mLon.Get();
+    if (x != 0)
+        *x = mLonScale * lat * mSin * 12734888.0f - lon * mCos * 12734888.0f;
+    if (y != 0)
+        *y = mLonScale * lat * mCos * 12734888.0f + mSin * lon * 12734888.0f;
 }
 
 template void CKalman<6>::AddNoise(int);

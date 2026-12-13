@@ -363,6 +363,12 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `GyroKalman::HeadingDeg` (0x806f40c, draft `src/ndr/park/GyroKalman.cc`): 13 of 52 with the gps test through an
   inline `UseGps()` and `d = 90 - d` after the branch; the original reloads `__fpscr_values` for the mode restore
   where ours reuses the pointer (`add #-4`/`add #4`). A `Compass()` helper and negated forms tried.
+  `CWScaleCalib::Init` (0x8074358) 55 of 88: the original stores the scale through the `mQuality` address minus 8
+  and reloads it for `fabsf`, ours passes the stored value (a local and the direct form tried). `CWScaleCalib::Set`
+  (0x8074e5c) 53 of 120 with `int ok = (v > 0.0f) & (q >= 1 && q <= 10)`; the original builds the range flag with
+  `subc`/`not`, ours with `cmp/hs`/`movt`, and stores the fields in another order. `GyroKalman::UpdateBias`
+  (0x8077804) 72 of 108 with a `CISGyroBiasKalman *k` local: the original reads `k->mValid` as `@(r0=k, r5=0x1d8)`,
+  ours `@(r0=0x1d8, k)`, and the registers shift from there; inline accessors tried.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`

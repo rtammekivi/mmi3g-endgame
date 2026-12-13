@@ -3,6 +3,33 @@
 
 #include "GyroBiasKalman.h"
 
+class CWScaleCalib {
+public:
+    void Init() __asm__("FUN_08074358");
+    int Set(float wscale, float var, unsigned short quality, float var2) __asm__("FUN_08074e5c");
+    int Tick() __asm__("FUN_08075f24");
+
+    float mWScale;
+    float mVar;
+    float mVar2;
+    unsigned short mQuality;
+    float mSigma;
+    float mSigma2;
+};
+
+struct CAccum {
+    float Get()
+    {
+        return mHi + mLo;
+    }
+
+    float mHi;
+    float mLo;
+    int mCount;
+};
+
+extern float gWheelDist __asm__("d_0809a8a0");
+
 class GyroKalman : public CKalman<6>, public CPersistent {
 public:
     virtual void Correct(int i) __asm__("FUN_0807734c");
@@ -18,6 +45,7 @@ public:
     void InitNoise() __asm__("FUN_08074760");
     void ResetState(int keep) __asm__("FUN_08074bf0");
     void InitInput(int a) __asm__("FUN_080751e8");
+    void SetBias(float b0, float b1, int used) __asm__("FUN_080751c8");
     void InitAll() __asm__("FUN_080752f0");
     void ScaleUpdate() __asm__("FUN_08076afc");
     void ResetWScale() __asm__("FUN_080772ac");
@@ -25,7 +53,11 @@ public:
     void RequestReset() __asm__("FUN_08077630");
     void PredictStep() __asm__("FUN_08077700");
     void MeasureBias(float bias, float r, int force) __asm__("FUN_08077750");
-    void UpdateBias(int temp) __asm__("FUN_08077804");
+    void UpdateBias(short temp) __asm__("FUN_08077804");
+    void ResetAll(int mode) __asm__("FUN_0806f3d0");
+    void Reinit(int mode) __asm__("FUN_08075374");
+    void ToLocal(long lat, long lon, float *x, float *y) __asm__("FUN_0806f360");
+    void Project(float lat, float lon, float *x, float *y) __asm__("FUN_080741ec");
     int UseGps()
     {
         return mGpsMode != 0;
@@ -41,7 +73,13 @@ public:
     char m3a8[0x3b4 - 0x3a8];
     float mHeading;
     float mScale;
-    char m3bc[0x3f8 - 0x3bc];
+    float mCos;
+    float mSin;
+    char m3c4[0x3d0 - 0x3c4];
+    CAccum mLat;
+    CAccum mLon;
+    float mLonScale;
+    char m3ec[0x3f8 - 0x3ec];
     int mHeadingDeg;
     char m3fc[0x40c - 0x3fc];
     float mSigma[4];
@@ -51,13 +89,14 @@ public:
     char m43c[0x450 - 0x43c];
     float mU[6];
     int mPredict;
-    char m46c[0x490 - 0x46c];
+    char m46c[0x470 - 0x46c];
+    int mWheelOk;
+    char m474[0x490 - 0x474];
     float m490;
     char m494[0x4a0 - 0x494];
     CISGyroBiasKalman mBiasKalman;
-    char m6b8[0x6ec - 0x6b8];
-    float mWScaleInit;
-    char m6f0[0x6fc - 0x6f0];
+    char m6b8[0x6e4 - 0x6b8];
+    CWScaleCalib mWCalib;
     unsigned char mReset;
     int mBiasUsed;
 };

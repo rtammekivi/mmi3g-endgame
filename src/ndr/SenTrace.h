@@ -33,6 +33,7 @@ public:
     virtual void SetDirection(int dir, int axis);
     float GetSpeed() __asm__("FUN_080742f4");
     void Trace(int level, const char *fmt, ...) __asm__("FUN_08064e44");
+    int UseManufacturerCalib() __asm__("FUN_0807125c");
 };
 
 extern CSenPhalanx *senPhalanx __asm__("d_0809a86c");
