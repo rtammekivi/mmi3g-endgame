@@ -9,6 +9,8 @@
 #include "TList.h"
 #include "CTrace.h"
 
+class CDevice;
+
 class CResMgr {
 public:
     CResMgr();
@@ -17,6 +19,7 @@ public:
     dispatch_context_t *start() __asm__("FUN_0808235c");
     dispatch_context_t *loop(dispatch_context_t *ctp) __asm__("FUN_080823c4");
     int stop() __asm__("FUN_08082460");
+    CDevice *findDevice(const char *name) __asm__("FUN_08083134");
 
     int mMaxDevices;
     dispatch_t *mDpp;
@@ -46,6 +49,14 @@ struct DevAttr {
 struct DevOcb {
     iofunc_ocb_t ocb;
     int handle;
+    int rcvid;
+    int blocked;
+};
+
+class CDevice {
+public:
+    const char *name() __asm__("FUN_0808493c");
+    int nameLen() __asm__("FUN_08084950");
 };
 
 int ioOpen(resmgr_context_t *ctp, io_open_t *msg, DevAttr *attr, void *extra) __asm__("FUN_08082a6c");
@@ -53,6 +64,9 @@ int ioUnsupported() __asm__("FUN_08082bec");
 int ioNotify(resmgr_context_t *ctp, io_notify_t *msg, DevOcb *ocb) __asm__("FUN_08082bfc");
 int ioStat(resmgr_context_t *ctp, io_stat_t *msg, DevOcb *ocb) __asm__("FUN_08082cd4");
 int onPulse(message_context_t *ctp, int code, unsigned flags, void *handle) __asm__("FUN_08082584");
+int ioCloseOcb(resmgr_context_t *ctp, void *reserved, DevOcb *ocb) __asm__("FUN_08082a18");
+int ioUnblock(resmgr_context_t *ctp, io_pulse_t *msg, DevOcb *ocb) __asm__("FUN_080830a8");
+void freeOcb(DevOcb *ocb) __asm__("FUN_08082940");
 
 extern volatile int resmgrRunning __asm__("d_0809a8ec");
 extern char resmgrGuard __asm__("d_080a3c38");
@@ -174,4 +188,47 @@ int ioStat(resmgr_context_t *ctp, io_stat_t *msg, DevOcb *ocb)
     a->attr.nbytes = a->queue.size(ocb->handle);
     a->queue.unlock();
     return iofunc_stat_default(ctp, msg, &ocb->ocb);
+}
+
+int ioCloseOcb(resmgr_context_t *ctp, void *reserved, DevOcb *ocb)
+{
+    ((DevAttr *)ocb->ocb.attr)->nClients--;
+    iofunc_notify_remove(ctp, ((DevAttr *)ocb->ocb.attr)->notify);
+    if (ocb->rcvid != -1) {
+        MsgReply(ocb->rcvid, 0, 0, 0);
+        ocb->rcvid = -1;
+        ocb->blocked = 0;
+    }
+    freeOcb(ocb);
+    return 0;
+}
+
+int ioUnblock(resmgr_context_t *ctp, io_pulse_t *msg, DevOcb *ocb)
+{
+    int r = _RESMGR_DEFAULT;
+    if (ocb != 0) {
+        r = iofunc_unblock_default(ctp, msg, &ocb->ocb);
+        if (r == _RESMGR_DEFAULT) {
+            if (ctp != 0) {
+                if (ctp->rcvid == ocb->rcvid) {
+                    ocb->blocked = 0;
+                    ocb->rcvid = -1;
+                    r = EINTR;
+                }
+            }
+        }
+    } else {
+        debugErr("CResMgr::io_unblock unhandled due to ocb = NULL");
+    }
+    return r;
+}
+
+CDevice *CResMgr::findDevice(const char *name)
+{
+    for (unsigned i = 0; i < (unsigned)mMaxDevices; i++) {
+        CDevice *d = (CDevice *)mDevices.objAt(i);
+        if (strnicmp(d->name(), name, d->nameLen()) == 0 && d->nameLen() > 0)
+            return d;
+    }
+    return 0;
 }
