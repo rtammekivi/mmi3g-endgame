@@ -203,6 +203,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   function-local static 0x809be50) whose constructor copies the file name to 0x809bd48; the file (0x80997d4) is
   opened on first use after `mkdir -p` of its directory. The parser factory (`CParserFactory`, vtable 0x8092dd4)
   shares the unit; `create` (0x806b1c0) and the parsers after it are not written.
+- The multicore debug client (0x806cxxx-0x806f088) is C: a `char` module parameter is sign-extended in the callee
+  and `&&`/`||` tests have no `extu.b`. `mcdebug.c` holds its level table (0x8099c0c, default level 0x809a428), the
+  channel fds (0x80997ec), the console commands it registers (`setdbglvl` ... `input`, flag 0x809a430), the
+  output mutexes (`mcMutex`, unlock with its errno messages) and the statistics printers.
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
@@ -482,6 +486,10 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `path == 0 || buf == 0` test is `movt`/`or`/`tst` in the original, ours adds a C++ `extu.b` (`|`, `!` and nested
   forms tried, and as C 93); `open` (0x806aee8) 43 of 86, the `fopen` null test branches to the shared `return 0`
   block in the original; `vprint` (0x806af90) 34 of 88 and the varargs `print` (0x806b034) 23 of 56.
+- Multicore client (draft `src/ndr/park/mcdebug.c`): the sdbm hash at 0x806d390 is 2 of 28; the original starts
+  its `doloop` count with `add #0,r6` and branches `bt` to a separate return block where ours fills the delay slot
+  (`for` forms tried; see `CDirNode::at`). `showdbglvl` (0x806e34c): 69 of 82, the `isprint` table load and the
+  stack adjust are scheduled the other way round.
 - `CDrEngine::instance` (0x8063518, draft in `src/ndr/park/COutDeadReckoning.cc`): 56 of 58, the `new CDrCore`
   null test lays the constructor call out of line as in the parked `CIDNodeList::add`. `COutDeadReckoning::send`
   (0x80638d0) 33 of 58: the original stores the command header (type, then two zero halfwords from two
