@@ -1,7 +1,10 @@
 /* asmtree-syms: _ZTV11CIDNodeList=0x08096fc8 _ZN11CIDNodeListD1Ev=0x080859e0 _ZN11CIDNodeListD0Ev=0x080859fc _ZN7CIDNodeC1EiPS_RK8NodeInfoi=0x080864ec _ZTV7CIDNode=0x08097190 _ZN7CIDNodeD1Ev=0x08086530 _ZN7CIDNodeD0Ev=0x08086550 _ZTV5CNode=0x0809743c _ZN5CNodeC2EiRK8NodeInfo=0x08086c90 _ZN5CNodeD2Ev=0x08086cb4 _ZN5CNodeD1Ev=0x08086ccc _ZN5CNodeD0Ev=0x08086ce4 _ZTV8CDirNode=0x08097104 _ZN8CDirNodeC1Ei=0x08085f90 _ZN8CDirNodeD1Ev=0x08085fc0 _ZN8CDirNodeD0Ev=0x0808600c _ZTV9CDirEntry=0x080975a8 _ZN9CDirEntryC1EPKcP5CNodePS_i=0x080870b0 _ZN9CDirEntryD1Ev=0x08087148 _ZN9CDirEntryD0Ev=0x080871ac _ZTV10CHfsObject=0x080974c0 _ZN10CHfsObjectC1Ev=0x08086edc _ZN10CHfsObjectD1Ev=0x08086f18 _ZN10CHfsObjectD0Ev=0x08086f38 _ZN10CIOSObjectC2EiPKcS1_S1_=0x0804537c _ZN10CIOSObjectD2Ev=0x080450d0 _ZTV11CAttribPool=0x08097034 _ZN11CAttribPoolC1Ei=0x08085bf4 _ZN11CAttribPoolD1Ev=0x08085c54 _ZN11CAttribPoolD0Ev=0x08085c98 */
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/iofunc.h>
+#include <sys/dispatch.h>
+#include <sys/neutrino.h>
 #include <sys/trace.h>
 #include "CIOSObject.h"
 #include "CContainer.h"
@@ -604,4 +607,47 @@ HfsAttr *CIDNode::openAttr(int noFlags)
         a->m140 = mObject != 0;
     }
     return a;
+}
+
+int hfsOpenName(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra, int text) __asm__("FUN_08084a78");
+int hfsOpenNameText(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra) __asm__("FUN_08084b8c");
+int hfsOpenNameRaw(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra) __asm__("FUN_08084ba8");
+int hfsOpenId(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra, int text) __asm__("FUN_08084bc4");
+int hfsOpenIdText(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra) __asm__("FUN_08084d94");
+int hfsOpenIdRaw(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra) __asm__("FUN_08084db0");
+int hfsUnblock(resmgr_context_t *ctp, io_pulse_t *msg, iofunc_ocb_t *ocb) __asm__("FUN_080858b4");
+int hfsCloseOcb(resmgr_context_t *ctp, void *reserved, iofunc_ocb_t *ocb) __asm__("FUN_08085944");
+
+int hfsOpenNameText(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra)
+{
+    return hfsOpenName(ctp, msg, attr, extra, 1);
+}
+
+int hfsOpenNameRaw(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra)
+{
+    return hfsOpenName(ctp, msg, attr, extra, 0);
+}
+
+int hfsOpenIdText(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra)
+{
+    return hfsOpenId(ctp, msg, attr, extra, 1);
+}
+
+int hfsOpenIdRaw(resmgr_context_t *ctp, io_open_t *msg, void *attr, void *extra)
+{
+    return hfsOpenId(ctp, msg, attr, extra, 0);
+}
+
+int hfsUnblock(resmgr_context_t *ctp, io_pulse_t *msg, iofunc_ocb_t *ocb)
+{
+    struct _msg_info info;
+    traceOut(75, 3, "io_iofuncs_unblock");
+    iofunc_attr_lock(ocb->attr);
+    if (MsgInfo(ctp->rcvid, &info) == -1 || !(info.flags & _NTO_MI_UNBLOCK_REQ)) {
+        iofunc_attr_unlock(ocb->attr);
+        return _RESMGR_NOREPLY;
+    }
+    MsgError(ctp->rcvid, EINTR);
+    iofunc_attr_unlock(ocb->attr);
+    return _RESMGR_NOREPLY;
 }
