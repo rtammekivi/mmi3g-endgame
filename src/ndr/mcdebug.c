@@ -360,6 +360,33 @@ extern const char *(*mcCurrentCommand)() __asm__("d_080997e0");
 const char *mcExecCommand(const char *line, char key) __asm__("FUN_0806d5bc");
 int mcCmdHelp(const char *cmd) __asm__("FUN_0806d69c");
 
+int mcCmdHelp(const char *cmd)
+{
+    struct McCommand *e;
+    int i;
+    if (cmd != 0) {
+        const char *p = cmd + 4;
+        while (*p == ' ')
+            p++;
+        if (mcFindCommand(p, &e) == 1) {
+            const char *h = e->help;
+            if (h == 0)
+                h = "No debug text";
+            multicoreLog(48, 2, "acline cmd '%s' : %s", p, h);
+        } else {
+            for (i = 0; i < mcCommandCount; i++) {
+                if (&mcCommands[i] != 0 && mcCommands[i].fn != 0) {
+                    const char *h = mcCommands[i].help;
+                    if (h == 0)
+                        h = "No debug text";
+                    multicoreLog(48, 2, "acline cmd '%s' : %s", mcCommands[i].name, h);
+                }
+            }
+        }
+    }
+    return 0;
+}
+
 const char *mcExecCommand(const char *line, char key)
 {
     struct McCommand *e;

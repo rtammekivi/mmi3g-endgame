@@ -45,33 +45,6 @@ void mcAddCommand(const char *name, int (*fn)(), const char *help)
     mcUnlockOut(2);
 }
 
-int mcCmdHelp(const char *cmd)
-{
-    struct McCommand *e;
-    int i;
-    if (cmd != 0) {
-        const char *p = cmd + 4;
-        while (*p == ' ')
-            p++;
-        if (mcFindCommand(p, &e) == 1) {
-            if (__builtin_expect(e->help == 0, 0))
-                multicoreLog(48, 2, "acline cmd '%s' : %s", p, "No debug text");
-            else
-                multicoreLog(48, 2, "acline cmd '%s' : %s", p, e->help);
-            return 0;
-        }
-        for (i = 0; i < mcCommandCount; i++) {
-            if (&mcCommands[i] != 0 && mcCommands[i].fn != 0) {
-                const char *h = mcCommands[i].help;
-                if (h == 0)
-                    h = "No debug text";
-                multicoreLog(48, 2, "acline cmd '%s' : %s", mcCommands[i].name, h);
-            }
-        }
-    }
-    return 0;
-}
-
 extern char mcProcBuf[10] __asm__("d_0809d204");
 
 const char *mcName(void)
