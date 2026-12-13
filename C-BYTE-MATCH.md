@@ -236,6 +236,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`mMilage2 = mMilage = n * 1000`).
 - **`bt.s epilogue; mov #0,r0` on the first test of a function that returns a member**: an early `if (m == 0) return
   0;`; `if (m != 0) { ... } return m;` reloads the member on that path.
+- **`memcpy` address operands in mixed order** (`mov rOff,r5; mov rDst,r4; add rSrc,r5; add rOff,r4`: source as
+  `off + src` set first, destination as `dst + off`): an address that goes through a pointer local or an inline's
+  `this` comes out base first, one written in place offset first. `E *d = &dst[n]; d->i = src[n].i;` gave the mix;
+  `dst[n] = src[n]` is offset first on both sides and an inline `operator=` base first on both (MMI3GApplication
+  list copy 0x8f803f8, 4 to 0).
 - **Masked pool words in `ndrcheck --dis`**: lines with a relocation are starred even when they match, so a small
   count can hide among them; print the differing offsets (compare `want` and the halfwords the way `compare` does)
   instead of reading the listing.
