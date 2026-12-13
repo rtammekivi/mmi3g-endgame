@@ -142,6 +142,15 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   placement, the `msg` copy and loop forms tried. `processBrakeLightESP` (0x805d6a8): 95 of 154, the original walks
   `msg` with a post-increment copy and saves `r13`; `processWiper` (0x805db54): 164 of 180, the original spills the
   three flags to the frame, the second twice, and prints the copies (helper calls per use and locals tried).
+- `CProcessCh5::processPROTOCOL` (0x805e614): 31 of 154 with `*v++, *v` in both prints (`v` a `const unsigned
+  short *` copy of `msg`); the `debugStd` arm loads `r5` and the format before the string, ours after. `processTIMEDATE`
+  (0x805e748) and `processExternalGYRO` (0x805d084) keep the same extra `msg` copies (`r10`, frame slots) as
+  `processSTR_ANGLE` and `processBrakeLightESP`. The `CProcessCh5` constructor (0x805c56c) is identical but for its
+  register choices (62 of 146, as in `CProcessCh5_hfs`). `processGYRO` (0x805cdbc), `processREV` (0x805d7e0),
+  `processTEMPERATURE` (0x805e374) and `process3DAcceleration` (0x805dde0) are not written.
+- There is no `COutNavCore` class: `OutNavCore` is the name the startup function (0x804ba28) gives a `CIOSSocket`
+  object, whose handler prints the `COutNavCore` messages. ndr has no fusion, odometry or map-matching classes
+  (navcore does that); its computation side is the `CProcessCh5*`/`CProcessGPS*` processors.
 - `CProcessCh5::processSpeedoPulse` and the setters around it use `CValue::assign` (returns `CValue &`; as `void
   setUShort` the address lands in another register). Single-bit flags come from an inline helper (`bitSet`), whose
   `(v & mask) != 0` is not folded to a shift.

@@ -12,6 +12,30 @@ public:
     virtual void notify(CIOSObject *src, int arg) __asm__("FUN_0805ec30");
 
     void clearMembers() __asm__("FUN_08045fce");
+    int interpretBuffer(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805e914");
+    int processGyro(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805cdbc");
+    int processRev(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805d7e0");
+    int processRiz(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805cabc");
+    int processSteeringAngle(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805c988");
+    int processExternalGyro(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805d084");
+    int processBrakeLightEsp(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805d6a8");
+    int processWiper(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805db54");
+    int processTemperature(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805e374");
+    int process3DAcceleration(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805dde0");
+    int processTimeDate(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805e748");
+    int processProtocol(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+        __asm__("FUN_0805e614");
     int processOutsideTemp(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
         __asm__("FUN_0805c8ac");
     int processSpeedoPulse(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
@@ -244,5 +268,73 @@ int CProcessCh5::processRainSens(unsigned char id, const unsigned char *msg, uns
     member(0x2039f)->update(m138, -1);
     m138.assign(rain);
     member(0x203a0)->update(m138, -1);
+    return 0;
+}
+
+int CProcessCh5::interpretBuffer(unsigned char id, const unsigned char *msg, unsigned short len, unsigned char flags)
+{
+    if (msg == 0) {
+        debugErr("CProcessCh5::interpretBuffer null pointer tag/subtag/length %u/%u/%u \n", id, flags, len);
+        return 0;
+    }
+    switch (id) {
+    case 1:
+        processGyro(id, msg, len, flags);
+        break;
+    case 2:
+        processRiz(id, msg, len, flags);
+        break;
+    case 3:
+        processRev(id, msg, len, flags);
+        break;
+    case 4:
+        processSteeringAngle(id, msg, len, flags);
+        break;
+    case 5:
+        processExternalGyro(id, msg, len, flags);
+        break;
+    case 6:
+        processBrakeLightEsp(id, msg, len, flags);
+        break;
+    case 7:
+        processTractionBrake(id, msg, len, flags);
+        break;
+    case 8:
+        processOutsideTemp(id, msg, len, flags);
+        break;
+    case 9:
+        processRainSens(id, msg, len, flags);
+        break;
+    case 10:
+        processWiper(id, msg, len, flags);
+        break;
+    case 11:
+        processCurvetronic(id, msg, len, flags);
+        break;
+    case 12:
+        processRevGear(id, msg, len, flags);
+        break;
+    case 13:
+        processSpeedoPulse(id, msg, len, flags);
+        break;
+    case 14:
+        processGearPosition(id, msg, len, flags);
+        break;
+    case 15:
+        processTemperature(id, msg, len, flags);
+        break;
+    case 16:
+        process3DAcceleration(id, msg, len, flags);
+        break;
+    case 0xf0:
+        processTimeDate(id, msg, len, flags);
+        break;
+    case 0xff:
+        processProtocol(id, msg, len, flags);
+        break;
+    default:
+        debugErr("no valid ch5 ID! %i\n", id);
+        return 0;
+    }
     return 0;
 }
