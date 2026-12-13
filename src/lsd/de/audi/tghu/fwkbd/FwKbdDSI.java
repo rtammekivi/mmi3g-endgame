@@ -227,15 +227,6 @@ PowerEventListener {
         this.clearHardkeys();
     }
 
-    public static synchronized int litHardkey() {
-        for (int i = 0; i < hardkeyTableDSI.length; ++i) {
-            if (hardkeyTableDSI[i][2] == 1) {
-                return hardkeyTableDSI[i][1];
-            }
-        }
-        return 0;
-    }
-
     public void setSKIlluminationOff() {
         this.clearSoftkeys();
     }

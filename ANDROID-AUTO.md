@@ -54,8 +54,9 @@ Screen: Android Auto is an HMI screen, `AndroidAutoScreen` (system module, scree
 `SystemScreenFactory`). Its `DisplayControllerWidget` returns display context 6 (`CONTEXT_DVD_VIDEO`, displayable 25
 only). On every repaint `HWGManager.handleContextSwitch` switches the display to the current screen's context, so the
 video shows exactly while this screen is current: popups (rear camera context 11, parking sensors, calls) cover it and
-the HMI returns to it when they close. `AndroidAutoLink` opens it with `showScreen` and closes it by showing the screen
-that was current before (`FwHMI.getCurrentScreenID`).
+the HMI returns to it when they close. `AndroidAutoLink` opens it with `showScreen` over the navigation (NAV first activates the stock navigation, so the
+HMI's own application switching, key lights and app keys behave as on the map) and closes it by showing the screen
+that was current before (`FwHMI.getCurrentScreenID`), the navigation's.
 
 Control socket: `aad` connects to `127.0.0.1:37001` and sends `SESSION 1`/`SESSION 0` around a phone session and
 `SHOW`/`HIDE`; the HMI sends `SHOWN 1|0` when the screen connects or disconnects (`aad` sets the video focus from it),
@@ -68,10 +69,10 @@ every key release came late and in pairs.
 
 | Key | During a session, Android Auto shown | During a session, stock shown | No session |
 |---|---|---|---|
-| NAV (5) | taken (`KeyEventDistributor` hook), stays; lit while shown (re-lit after 0.3 and 1.5 s if something else lit a key; `/tmp/aa-hmi.log` logs each step) | taken, opens Android Auto (screen 37) | stock |
+| NAV (5) | taken (`KeyEventDistributor` hook), stays | goes to the stock navigation, which becomes the active application and lights NAV; Android Auto (screen 37) is shown over it once the screen has changed (at most 1 s) | stock |
 | Knob turn and press (17), BACK (15), soft keys (9-12), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, HOME/PHONE/play/voice | stock | stock |
 | Prev/next (13/14) | taken (hook): prev/next | stock | stock |
-| TUN, MED, TEL, CAR, SET (1, 2, 4, 7, 8) | closes Android Auto; the key of the application active before (its lit key) is swallowed, so TUN returns to the radio without a band change; any other key then goes to the stock switch | stock | stock |
+| TUN, MED, TEL, CAR, SET (1, 2, 4, 7, 8) | stock: the active application is the navigation, so the key switches application as it does from the map, and the new application's screen replaces Android Auto | stock | stock |
 | Volume knob (16) | stock | stock | stock |
 
 If `aad` disconnects or the session ends, the HMI closes the screen. `KeyEventDistributor` hands BACK (15) to the current screen twice when the screen consumes it; the
