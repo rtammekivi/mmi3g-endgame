@@ -8,6 +8,7 @@
 #include "CIOSObject.h"
 #include "TList.h"
 #include "CTrace.h"
+#include "CValueQueue.h"
 
 class CDevice;
 
@@ -30,13 +31,6 @@ public:
     short mCoid;
 };
 
-class CValueQueue {
-public:
-    void lock() __asm__("FUN_08087a2c");
-    void unlock() __asm__("FUN_08087a48");
-    int empty(int handle) __asm__("FUN_0808732c");
-    int size(int handle) __asm__("FUN_08087394");
-};
 
 struct DevAttr {
     iofunc_attr_t attr;

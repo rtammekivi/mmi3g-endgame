@@ -4,6 +4,7 @@
 #include <string.h>
 #include <sys/iofunc.h>
 #include "CIOSObject.h"
+#include "CValueQueue.h"
 
 class CArray {
 public:
@@ -37,12 +38,6 @@ public:
     CMutex mMutex;
 };
 
-class CValueQueue {
-public:
-    CValueQueue(int a, const char *name, const char *b, int c);
-    ~CValueQueue();
-    char mData[0x1fc - 0x80];
-};
 
 class CHfsDevice {
 public:
@@ -55,7 +50,6 @@ public:
 
     char m0[0x80];
     CValueQueue mQueue;
-    char m1fc[0x220 - 0x1fc];
     int mIndex;
     char *mName;
     int mNameLen;

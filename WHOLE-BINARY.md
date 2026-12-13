@@ -2223,7 +2223,8 @@ object's section. The same holds for any object whose table address is lower tha
 `.text` address (a constructor whose tables follow the destructors', placed elsewhere): ld lays out the tables in
 object order, the image grows by the table size, and `.gcc_except_table=` addresses must rise in `.text` order.
 SjLj tables hold no code addresses, so they need nothing from the object. A test of `__builtin_new`'s result
-before the constructor runs is `-fcheck-new`. A `malloc` result stored straight from `r0` (no copy into another
+before the constructor runs is `-fcheck-new` (2.95); under 3.4 it is an `operator new` declared `throw()`
+(`void *operator new(unsigned) throw();` at file scope). A `malloc` result stored straight from `r0` (no copy into another
 register first) is `-fhonor-std -fno-builtin`: QNX's headers put the C library in `std`, and 2.95 only treats
 `malloc` as an allocator at file scope; `-fno-builtin` avoids the clash of `using std::memcpy` with the builtins.
 C++ (`.cc`) goes through `$GCC_2_95_3`'s `cc1plus`. Its

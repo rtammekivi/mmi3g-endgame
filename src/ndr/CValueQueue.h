@@ -1,0 +1,31 @@
+#ifndef NDR_CVALUEQUEUE_H
+#define NDR_CVALUEQUEUE_H
+
+#pragma interface
+
+#include "CIOSObject.h"
+#include "TList.h"
+
+class CValueQueue : public CIOSObject {
+public:
+    CValueQueue(int id, const char *name, const char *b, int size);
+    virtual ~CValueQueue();
+    int empty(int handle) __asm__("FUN_0808732c");
+    void deleteReadHandle(unsigned handle) __asm__("FUN_0808734c");
+    int size(int handle) __asm__("FUN_08087394");
+    int calcQueueSize() __asm__("FUN_080873bc");
+    void lock() __asm__("FUN_08087a2c");
+    void unlock() __asm__("FUN_08087a48");
+
+    TList<CIOSObject *> mValues;
+    int mHandles;
+    int mSize;
+    int mRead[10];
+    int mWrite;
+    int mPos[10];
+    CMutex mMutex;
+    int mF8[21];
+    int m14c[21];
+};
+
+#endif
