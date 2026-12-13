@@ -563,8 +563,10 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   proxy()->notifyState(code); }`. Bodies whose `ok` is not a register need the `goto fail` / `done:` form.
 - `requestEnableBluetooth` (0x8f876bc): the mode is the proxy's field, `proxy()->mode()` with `const int &mode()`
   on `CGBluetoothDevProxy` (offset 108) and one `proxy()` per use; `m_80` on `this` folds to `this + 84` + 44.
-- Parked: the DevCtrl constructor 0x8f855c4 and destructors 0x8f85688, 0x8f85740, 0x8f857f8 need a base-class
-  restructure.
+- Constructor 0x8f855c4 and destructors 0x8f85688, 0x8f85740, 0x8f857f8 (`bt/CGBluetoothDevCtrlClass.h`,
+  `CGBluetoothDevCtrlCtor.cc`): bases at 0 (60 slots with the derived class's), +20 (63 slots) and +0x154, a
+  member with constructor at +0x180, `m_158(a)` and nine zero members in the initializer list; the `42` goes to
+  its own global at 0x9d76b90, not `traceDevCtrl + 12`. The `_ZThn340_`/`_ZThn20_` thunks follow D2 and D1.
 - Round bt18 (`CSmsFSM*18.cc`, `CBths*18/19/20.cc`, `CBTCallback18.cc`, `CGBtDev18/19.cc`): shapes that matched: `const int &` getter for
   `@(r0,r1)` loads, `int w = v;` to pin a callee-saved copy, separate `char`/`int` zero locals, `memset` declared through
   `__asm__("FUN_..")` so it is not inlined, raw vptr slot calls. Parked: 0x883080c (class ctor).
