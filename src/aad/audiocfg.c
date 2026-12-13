@@ -45,6 +45,9 @@ void audio_defaults(struct audio_cfg *c)
 	c->mic_frags = 1;
 	c->restore = 1;
 	c->media_offer = 1;
+	strcpy(c->iom_out, "mixer:DSPOUT_TDM1_51_SAD");
+	strcpy(c->iom_type, "trackplayer");
+	c->iom_hold = 300;
 	c->media_focus = 1;
 }
 
@@ -70,6 +73,18 @@ int audio_cfg_line(struct audio_cfg *c, const char *line)
 	v = strtol(val, NULL, 0);
 	if (!strcmp(key, "restore")) {
 		c->restore = (int)v;
+		return 1;
+	}
+	if (!strcmp(key, "iom.out")) {
+		snprintf(c->iom_out, sizeof(c->iom_out), "%s", val);
+		return 1;
+	}
+	if (!strcmp(key, "iom.type")) {
+		snprintf(c->iom_type, sizeof(c->iom_type), "%s", val);
+		return 1;
+	}
+	if (!strcmp(key, "iom.hold")) {
+		c->iom_hold = (int)v;
 		return 1;
 	}
 	if (!strcmp(key, "media.offer")) {
