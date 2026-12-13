@@ -94,21 +94,11 @@ objects plus the asm generated from the firmware file for everything not yet in 
   their `__FILE__`/`__LINE__` from `#line`.
 - libc members still in asm differ from openQNX's 6.4 source more than a small patch. The remaining asm in the libc
   range (`out/<name>/asm` shows it) is:
-  - malloc: `alloc/malloc.c` (`0x08065200`-`0x08065c40` around `getpagesize`), `band.c`/`barena.c`/`dlist.c`
-    (`0x08070ba0`-`0x08072a00`, about 30 functions; `dlist.c`'s `__flist_queue_lifo`/`_fifo`, `_check_arena`
-    and `_list_alloc` are identical, the rest have other layouts) and `core.c` (`0x0807b3e0`-`0x0807b600`):
-    6.3.2's is a sorted free list of `{size, next}` blocks with merge on free and a core-enable byte (`0x0808e290`,
-    setter at `0x0807b5e0`), not 6.4's cache.
   - the Dinkum stdio core: `fclose` (`0x0806ace0`), `_Fgpos`, `_Fspos`, `_Printf`, `_Putfld` (`0x0806c0a0`),
     `_Putstr`, `_Scanf` (`0x0806c8a0`), `_Mbtowcx` (`0x08072e20`), the `xgetstr.c`/`xstod.c`/`xldtob.c` group
     (`0x080773e0`-`0x08078ae0`), `_Dscale` and `_Dtentox` (`0x0807ea00`, `0x0807ec80`) and the `xstod.c` group
     (`0x0807b7c0`-`0x0807ba40`, `0x0807bba0`): an older Dinkumware than openQNX's. `_Stod`, `ranmatch`, `dmul` and
     `_Mbtowc` are identical to 6.4 but share their units with changed functions.
-  - `dispatch/thread_pool.c` (`0x08067a80`-`0x08068140`) and `_thread_pool_thread.c` (`0x080738a0`-`0x08074040`):
-    6.3.2's pool has create/start/destroy/control/limits in one unit and no reserve threads.
-  - `support/_connect_ctrl.c` (`0x08079240`-`0x0807a0a0`): `_connect_io` is identical; `_connect_request` and
-    `_connect_ctrl` lack 6.4's chroot handling (the `chrootlen` parameter and offsets) and handle the reply codes
-    differently. The 6.3.2 `struct _connect_ctrl` (no `chroot_len`) is in `patches/openqnx/_connect_entry.patch`.
 - `_iofunc_lock.c` (`0x0807be00`): every function but `_iofunc_lock_scoid` matches. There the original keeps `pl`
   and `cl` (both address-taken) in their stack slots across the scan loop; ours keeps `cl` in a register until the
   break. Same control flow; not tried further.
