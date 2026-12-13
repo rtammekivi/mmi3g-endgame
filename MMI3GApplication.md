@@ -1639,3 +1639,166 @@ Parked:
   them. Cases written out, as inline helpers and as `({ })` statement expressions tried. The variant is
   `(data.at(1) << 8 & 0xff00) | (unsigned char)data.at(2)` (the firmware masks with a `0xff00` literal).)
 
+
+## RGI arrow: the cluster maneuver string (`nav/CRGWgtAudiManeuverDescriptor.cc`, `nav/CRGManeuver.cc`, `nav/CRGCauseOfUpdate.cc`, `nav/CRGFlags.cc`)
+
+The `short[]` that DSINavigation `updateRgiString` carries (attribute RGIS) is one byte string built by the nav
+core's `CRGWgtAudiManeuverDescriptor` (vtable 0x947b830, slot 3 `build`, slot 4 `send`), widened byte by byte to
+`short`. Path, with the functions that are still asm:
+
+1. `CRGWgtAudiManeuverDescriptor::build(m)` (`CRGWgtAudiManeuverDescriptor.cc`, 0x82ec280) clears the descriptor
+   and fills it from the maneuver; `send()` (0x82eb700, parked below) writes it as ring-buffer message type 0xe8
+   (`{0, 0xe8, 0, 0xdc, length, bytes[]}`, posted by 0x82d1f18) and traces `KD3 %02X%02X` plus a hex dump.
+2. `RGImpl` (dispatcher 0x81ee384, message types 0xd5-0xea; 0xe8 is `acr_rg_nextmaneuverdescriptor_audid3result`)
+   calls 0x81ee26c, which clears the SGNav attribute, copies the message's bytes into it when the length is 1..256
+   and notifies 0xc0000012.
+3. `CSPHNavAudiNG3Impl` update handler (0x8579d7c, case at 0x857a934) copies the bytes into a byte vector. If bit 1
+   of the word at `this+0x183c+52` ("route options changed") is set it clears it, and if the vector is then empty
+   and `this+0x1330` is nonzero it pushes the single byte 1 ("replace NoSymbol with NoInfo": RG_MET_NoInfo). It
+   traces each byte with `%02x` and hands the vector to vtable slot +0x98.
+4. `SPHNavigation` (0x90e02ac, `UPD_ID_RgiString` = 0xc0000022, `ATST_RgiString` = 35) writes the vector length and
+   then each byte zero-extended to a short (0x8703dcc). So `short[i]` is byte `i`, 0..255, and Java's
+   `ClusterService.updateRGIString` puts `{220, len}` in front.
+
+`update(last, cur)` (slot 2, 0x82eafd0) decides whether the string changes and sets `CRGCauseOfUpdate` bits
+(`CRGCauseOfUpdate.cc` and `CRGFlags.cc` are units of their own: defined in the widget's unit, GCC sees their
+bodies, treats `get()`/`isSet()` as pure and merges the firmware's repeated calls and reloads). 1: element id (+0) differs; 2: element type differs; 4: the count at +8 differs and
+either is above 1. Only if none: by `getKind()` of current/last, 0x200 (current 0/1/4 after 2/3, turn valid) or 8
+(turn not valid), 16 (3 after 2), 32 (2 after anything but 2/3). Only if still none: 0x80 when `guidanceStateOf`
+differs; for element type 41 or 1, 64 when `directionOf(getDestinationAngle())` differs (state 6) or 0x100 when
+`directionOf(getTurn()->m_angle)` differs. It returns whether any bit is set; `build` reads 0x200.
+
+### Layout (`CRGAudiManDescriptor`, `send` draft)
+
+| index | content |
+|---|---|
+| 0 | symbol, an `RG_MET_*` value (table below). 0 = no symbol: then the whole string is empty (length 0) |
+| 1 | direction byte, present only if the builder set one (`m_hasDirection`, set by `setDirection`) |
+| 2.. | arm bytes, at most 30 (`TStaticString30::append` drops the rest) |
+
+Length = 1 + (direction present) + arms, at most 32. No terminator; the length is the DSI array length. Only
+`setArrived` leaves the direction out, so Arrived is `[3]`; every other symbol has a direction byte.
+
+Direction and arm bytes (`directionOf`, `CRGJunctionArms8/16`):
+
+- High nibble: direction in 16 sectors of 22.5°, counterclockwise from straight ahead: `0x00` ahead, `0x20` 45°
+  left, `0x40` left, `0x60` 135° left, `0x80` back (the road the car comes from), `0xa0` 135° right, `0xc0` right,
+  `0xe0` 45° right. `directionOf(angle)` = `((short)(angle + 360) * 2 + 22) / 45 << 4 & 0xf0`, i.e. the angle in
+  degrees (counterclockwise positive) rounded to the nearest 22.5° (`directionOf`, 0x82ec670).
+- Low nibble: 0, except bit 0 in the `0x41`/`0xc1` arm, an extra arm in the turn's own direction (left `0x41`,
+  right `0xc1`). `setTurnLanes` adds it when the element's count field (`CRGManElement::m_lanes`, short at +8) is
+  nonzero; `setTurn` when `CRGJunctionCalcTurn::turnArms` reports it, i.e. the count is negative or above 1 (2 gives
+  1, others 2; the gates on config byte 2 bits 2/4/8 per turn kind are all open with the constructor's config).
+- `0xff` = no direction: `setFollowStreet` (symbol 11) and the arm after a 2-way fork (`setFork2`).
+- Turn arms (`setTurn` → `CRGJunctionCalcTurn::turnArms`): `turnKind` maps element types 11/10/12 to right
+  45°/90°/135° and 16/15/17 to left; 0x82ec844 (asm; config byte 2 bit 0, set by the constructor 0x82eb8a4, else
+  0x82eca4c) puts the junction's other roads into 8 sectors of 45° by `angle mod 360` rounded, moving a road that
+  falls on a taken sector to a free neighbour, and drops the entry (sector 4) and the turn's own sector
+  (`turnSector`, mirrored `8 - s` for right turns); `CRGJunctionArms8::updateMask`/`buildList` then list the rest in
+  sector order as `s * 32`: `0x00` ahead, `0x20`, `0x40`, `0x60` left, `0xa0`, `0xc0`, `0xe0` right.
+- Roundabout and square arms (16 sectors, 0x82ecf68/0x82ecdd8 in asm): `CRGJunctionCalcTurn::positionSector` turns
+  each road's position around the circle (percent of the circumference from the entry, in driving direction;
+  `100 - p` for left-hand traffic) into sector 1..15 (`percent <=` 9, 15, 21, 28, 33, 40, 46, 53, 60, 65, 72, 77,
+  85, 90, 99; above that 0), `sectorDirection` makes the byte `(sector << 4) - 128 & 0xf0` (25% is `0xc0`, 50%
+  `0x00`, 75% `0x40`), and `CRGJunctionArms16::buildList` writes the remaining sectors as `s * 16`.
+  The square (0x82ecdd8) places its roads by angle instead, with `angleSector` (0x82ec57c,
+  `((angle + 3600) % 360 * 16 + 179) / 360 & 15`).
+
+There is no z-level and no road class in this string, and the roundabout exit number is not a field: the exit is
+the direction byte, and the other roads are listed in sector order after `0x80`. With the constructor's config
+(byte 0 bit 0 set) all roads except entry and exit are listed; with it clear only those before the exit. The exit
+number is then 1 + the arms whose sector lies before the exit's.
+
+### Symbols (`RG_MET_*`, names from 0x833f7b0, asm)
+
+0 NoSymbol, 1 NoInfo, 2 DirectionToDestination, 3 Arrived, 4 NearDestination, 5 ArrivedDestinationOffmap,
+6 OffRoad, 7 OffMap, 8 NoRoute, 9 CalcRoute, 10 RecalcRoute, 11 FollowStreet, 12 ChangeLane, 13 Turn,
+14 TurnOnMainroad, 15 ExitRight, 16 ExitLeft, 17 ServiceRoadRight, 18 ServiceRoadLeft, 19 Fork_2, 20 Fork_3,
+21 RoundaboutTrsRight, 22 RoundaboutTrsLeft, 23 SquareTrsRight, 24 SquareTrsLeft, 25 Uturn,
+26 ExitRoundaboutTrsRight, 27 ExitRoundaboutTrsLeft, 28 PrepareTurn, 29 PrepareRoundabout, 30 PrepareSquare,
+31 PrepareUTurn, 32 ExitRightRampUp, 33 ExitRightRampDown, 34 ReservedForFutureExtensionsBegin,
+0x80 ReservedForSidestreetsBegin, 0xff ReservedForSidestreetsEnd. The builder also emits 35 (unnamed). "Trs"
+is the traffic side: 21/23 for right-hand traffic, 22/24 for left-hand (`isRightHandTraffic`, vtable +52).
+
+### Element type to string (`CRGWgtAudiManeuverDescriptor::buildElement`, 0x82ebbe4)
+
+`build` (0x82ec280) first switches on `getKind()` (vtable +28): 0, 1, 4 give `[9 CalcRoute, directionOf(turn
+angle)]` when cause bit 0x200 is set, else empty; 3 gives `[3]`; 2 runs `buildElement` on
+`getElement()->m_type` (+4, 0..56). The `SPF_*` names (strings at 0x13e1d18, in this order) fit types 0-28.
+
+| type | SPF name | string |
+|---|---|---|
+| 0 | NIX | empty |
+| 1 | NORMAL | `[10, 0x00]` if `guidanceStateOf` is 7 (recalculating), else `[11, 0xff]` |
+| 2 | WENDEN | `[25, 0x40]` right-hand traffic, `[25, 0xc0]` left-hand |
+| 3 | KREISVERKEHR | `[21/22, exit, 0x80, arms...]` |
+| 4 | IMKREISVERKEHR | `[21/22, exit, arms...]` without the `0x80` entry arm; `[11, 0xff]` if there are no arms |
+| 5, 6 | Y_RECHTS, Y_LINKS | `[19, 0xc0, 0xff]`, `[19, 0x40, 0xff]` |
+| 7, 8, 9 | Y3_RECHTS, Y3_MITTE, Y3_LINKS | `[20, 0xc0]`, `[20, 0x00]`, `[20, 0x40]` |
+| 10 | RECHTS | `[13, 0xc0, (0xc1), arms...]`; lane mode 2 (`getLaneInfo()->m_mode`): `[13, 0xc0, (0xc1)]` |
+| 11, 12 | HALBRECHTS, SCHARFRECHTS | `[13, 0xe0, ...]`, `[13, 0xa0, ...]` with arms |
+| 13 | BABRECHTSAUSFAHRT | `[15, 0xc0, 0xc0, (0xa0)]` (`setExit`) |
+| 14 | BABHALBRECHTS | `[19, 0xc0, 0xff]` |
+| 15 | LINKS | `[13, 0x40, (0x41), arms...]`; lane mode 2 without arms |
+| 16, 17 | HALBLINKS, SCHARFLINKS | `[13, 0x20, ...]`, `[13, 0x60, ...]` with arms |
+| 18 | BABLINKSAUSFAHRT | `[16, 0x40, 0x40, (0x60)]` |
+| 19 | BABHALBLINKS | `[19, 0x40, 0xff]` |
+| 20 | GERADEAUS | `[13, 0x00]` |
+| 21, 27 | DEMNAECHSTRECHTS, CHANGE_LANE_RIGHT | `[12, 0xc0]` |
+| 22, 28 | DEMNAECHSTLINKS, CHANGE_LANE_LEFT | `[12, 0x40]` |
+| 23 | DEMNAECHSTKREISV | `[29, 0x00]` |
+| 24 | DEMNAECHSTWENDEN | `[31, 0x40]` right-hand traffic, `[31, 0xc0]` left-hand |
+| 25, 26, 42, 46 | | `[11, 0xff]` |
+| 31, 32 | | `[3]` |
+| 34, 35 | | `[35, 0xc0]`, `[35, 0x40]` |
+| 41 | | direction to the destination (below) |
+| 45 | | `[23/24, exit, 0x80, arms...]` (square) |
+| 47 | | as 3 |
+| 50, 56 | | `[15, 0x00, 0x00]` |
+| 51, 52 / 53 | | `[15, 0xe0, 0xe0, (0xa0), 0x00]` / `[16, 0x20, 0x20, (0x60), 0x00]` |
+| 54 / 55 | | `[15, 0xe0, 0xe0, (0xa0), 0xc0, 0x00]` / `[16, 0x20, 0x20, (0x60), 0x40, 0x00]` |
+| 29, 30, 33, 36-40, 43, 44, 48, 49 | | unchanged (empty after `build`'s clear) |
+
+`setExit` (parked) writes `[sym, d, d, (second), (main), (0)]` from four tables at 0x947b97c indexed by
+`right + (mainRoad ? 2 : 0)`: symbols {16, 15, 16, 15}, d {0x40, 0xc0, 0x20, 0xe0}, the second arm {0x60, 0xa0,
+0x60, 0xa0} when the element count is above 1, and the main-road arm {-, -, 0x40, 0xc0} when `mainRoad` > 1, then
+`0x00` when `mainRoad` is set. Type 41 uses `guidanceStateOf` (0x82ec5dc: `getGuidanceState()` 30..36 → 4, 5, 2, 1,
+7, 8, 9, other 3) and writes `[sym, directionOf(getTurn()->m_angle)]` with sym 9 (state 1), 8 (2), 10 (7), 7 (4),
+2 (8), 4 (9), else 6; state 6 takes the angle from `getDestinationAngle()` (+32).
+
+### Cluster flags (`CRGManeuver.cc`)
+
+`CRGManeuver::getManInfo` (0x828c068) fills a 9-int record (distance, length, way flags, next-way flags, two
+position words, kombi, action, +44 of the way) and takes the last two from `getManInfoKombiAndAction` (0x828bf60):
+kombi is 3 for junction type (+0x5f0) 10/11, 4 for 20-24 and 26 ("BABKRZ"), else 2 or 1 when the byte at +0x296 is
+positive (2 if +0x297 is set), else 0. Action from the type at +0x5e0: 1, 2, 5, 6, 17, 18 → 1; 8, 14, 15 → 2; 20,
+21 → 3; 7, 11, 22 → 4; 9, 10 → 5; 3 → 6; 12, 13, 16, 19 → 7; 23 → 8; others 0. These feed the `SACT_*_KOMBI`
+announcements, not the RGI string.
+
+### Parked
+
+- `082eb700` `send()`: 1 halfword. The zero length store takes `r1` (the symbol register, which cse knows is 0 on
+  that path) where the firmware stores `r2`, the zero it used for `m_id`. Tried: the symbol as `char`, `signed`,
+  `unsigned`, an `int` temporary, `bool`, a bit-field, an inline `serialize()`, inverted `if`, a shared `zero`
+  variable, header store order. The `int write()` return and the `data` pointer are needed for the rest.
+  ```
+  CRGRingMessage msg;                     // {int m_id, m_type, m_number, m_size, m_length; u8 m_data[260];}
+  msg.m_id = 0; msg.m_type = 0xe8; msg.m_size = 0xdc; msg.m_number = 0;
+  unsigned char *data = msg.m_data;
+  int symbol = m_desc.m_symbol;           // char
+  if (symbol == 0) msg.m_length = 0;
+  else { data[0] = symbol; int n = 1;
+         if (m_desc.m_hasDirection) { data[1] = m_desc.m_direction; n = 2; }
+         for (unsigned i = 0; i < m_desc.m_arms.size(); i++) data[n++] = m_desc.m_arms[i];
+         msg.m_length = n; }
+  if (traceEnabled(0x09a32f08)) { char text[10];      // FUN_08e8319c, s_0947b94c, FUN_08e82d44
+      formatText(text, 10, "KD3 %02X%02X", (u8)msg.m_size, (u8)msg.m_length);
+      traceHex(0x09a32f08, text, data, msg.m_length); }
+  CRGRingWriter writer; writer.write(msg);  // int FUN_082d1f18
+  ```
+- `082eb540` `setExit(d, right, lanes, mainRoad)`: 3 halfwords, see C-BYTE-MATCH (`subc` into a temporary). The
+  tables have no label (`.set` them, or keep the asm): `i = right ? 1 : 0` as `if`/`else`, `if (mainRoad) i += 2;
+  d.setSymbol(sym[i]); u8 v = dir[i]; d.setDirection(v); d.append(v); if (lanes > 1) d.append(second[i]);
+  if (mainRoad) { if (mainRoad > 1) d.append(main[i]); d.append(0); }`.
+- Not tried: the arm placements 0x82ec844 (turn by angle), 0x82eca4c (turn by type), 0x82ecf68 (roundabout),
+  0x82ecdd8 (square), the constructor 0x82eb8a4, the name function 0x833f7b0.

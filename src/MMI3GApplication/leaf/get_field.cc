@@ -192,7 +192,6 @@ int FUN_082d5008(char *p) { return *(int *)(p + 0); }
 int FUN_082e6a72(char *p) { return *(int *)(p + 24); }
 int FUN_082e6a82(char *p) { return *(int *)(p + 28); }
 int FUN_082ea7cc(char *p) { return *(int *)(p + 20); }
-int FUN_082eb6dc(char *p) { return *(int *)(p + 36); }
 int FUN_082ee846(char *p) { return *(int *)(p + 12); }
 int FUN_082f1ed4(char *p) { return *(int *)(p + 0); }
 int FUN_082f1fe0(char *p) { return *(int *)(p + 8); }
