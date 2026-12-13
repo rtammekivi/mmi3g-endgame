@@ -182,3 +182,12 @@ export div 0807e9c0 function 0
 export access 08064240 function 0
 export isatty 080643e0 function 0
 export strcmp 0806d780 function 0
+export iofunc_devctl 080742e0 function 0
+export __netmgr_send 0807d0e0 function 0
+export strchr 0806d740 function 0
+export _Tzset 0807afe0 function 0
+export _Mbtowc 08073020 function 0
+export _Gentime 0807dc80 function 0
+export _Times 0808e3c4 object 0
+export _Getzone 0807a420 function 0
+export _sysconf_list 08092de4 object 4

@@ -126,6 +126,7 @@
 080682a0 $OPENQNX/trunk/lib/c/iofunc/iofunc_attr_lock.c -libc
 08068360 $OPENQNX/trunk/lib/c/iofunc/iofunc_attr_unlock.c -libc
 08068400 $OPENQNX/trunk/lib/c/iofunc/iofunc_close_ocb_default.c -libc
+08068420 $OPENQNX/trunk/lib/c/iofunc/iofunc_devctl_default.c -libc
 08068440 $OPENQNX/trunk/lib/c/iofunc/iofunc_func_init.c .rodata=0808a020 -libc
 08068520 $OPENQNX/trunk/lib/c/iofunc/iofunc_lock_ocb_default.c -libc
 080685a0 $OPENQNX/trunk/lib/c/iofunc/iofunc_open_default.c -libc
@@ -220,6 +221,7 @@
 080702c0 $OPENQNX/trunk/lib/c/1/getgid.c -libc
 08070300 $OPENQNX/trunk/lib/c/1/getuid.c -libc
 08070340 $OPENQNX/trunk/lib/c/1/sigaction.c -libc
+08070540 $OPENQNX/trunk/lib/c/1/sysconf.c .rodata=0808b38c -libc -patch=sysconf
 08070640 $OPENQNX/trunk/lib/c/1/tcsendbreak.c -libc
 080706c0 $OPENQNX/trunk/lib/c/1a/basename.c .rodata=0808b51c -libc
 080707e0 $OPENQNX/trunk/lib/c/1c/pthread_cond_signal.c -libc
@@ -292,6 +294,7 @@
 08076c00 $OPENQNX/trunk/lib/c/resmgr/resmgr_devino.c -libc
 08076ca0 $OPENQNX/trunk/lib/c/resmgr/resmgr_open_bind.c -libc
 08076d80 $OPENQNX/trunk/lib/c/resmgr/resmgr_pathname.c -libc
+08076e00 $OPENQNX/trunk/lib/c/services/netmgr_remote_nd.c -libc
 08076e80 $OPENQNX/trunk/lib/c/services/pmd_power.c -libc
 08076ea0 $OPENQNX/trunk/lib/c/stdio/_fsopen.c -libc
 08077060 $OPENQNX/trunk/lib/c/stdio/fputc.c -libc
@@ -300,7 +303,10 @@
 08077340 $OPENQNX/trunk/lib/c/stdio/xfbuf.c -libc
 08078ae0 $OPENQNX/trunk/lib/c/stdio/xlitob.c .rodata=0808baf4 -libc
 08078ca0 $OPENQNX/trunk/lib/c/string/xstoll.c .rodata=0808bb1c -libc
+08079040 $OPENQNX/trunk/lib/c/support/_conf_get.c -libc
 0807a0a0 $OPENQNX/trunk/lib/c/support/_math_emu_load.c -libc
+0807a3a0 $OPENQNX/trunk/lib/c/time/xgettime.c -libc
+0807a440 $OPENQNX/trunk/lib/c/time/xstrftim.c -libc
 0807b040 $OPENQNX/trunk/lib/c/unix/tcsetsid.c -libc
 0807b060 $OPENQNX/trunk/lib/c/xopen/fstat64.c -libc
 0807b600 $OPENQNX/trunk/lib/c/ansi/_findenv.c .bss=08092a68 .rodata=0808bc0c -libc
@@ -317,9 +323,13 @@
 0807cfe0 $OPENQNX/trunk/lib/c/qnx/iofdinfo.c -libc
 0807d060 $OPENQNX/trunk/lib/c/qnx/sopen.c -libc
 0807d200 $OPENQNX/trunk/lib/c/services/_netmgr_connect.c -libc
+0807d280 $OPENQNX/trunk/lib/c/services/procmgr_session.c -libc
+0807d2e0 $OPENQNX/trunk/lib/c/services/sysmgr_confstr_set.c -libc
 0807d360 $OPENQNX/trunk/lib/c/stdio/__fpinit.c -libc
 0807d3e0 $OPENQNX/trunk/lib/c/stdio/__parse_oflag.c -libc
 0807d4a0 $OPENQNX/trunk/lib/c/stdio/xgenld.c .rodata=0808bc9c -libc
+0807e300 $OPENQNX/trunk/lib/c/time/xgetdst.c -libc
+0807e5a0 $OPENQNX/trunk/lib/c/time/xgetrules.c .bss=08092a6c -libc
 0807e9c0 $OPENQNX/trunk/lib/c/ansi/div.c .rodata=0808bca0 -libc
 0807eb80 $OPENQNX/trunk/lib/c/ansi/xdunscal.c -libc
 0807f080 $OPENQNX/trunk/lib/c/iofunc/_iofunc_create.c -libc

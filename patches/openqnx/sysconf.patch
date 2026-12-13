@@ -1,0 +1,12 @@
+--- a/sysconf.c
++++ b/sysconf.c
+@@ -155,9 +155,6 @@
+ #if defined(_POSIX_TYPED_MEMORY_OBJECTS) && defined(_SC_TYPED_MEMORY_OBJECTS)
+ 	_CONF_VALUE_NUM |	_SC_TYPED_MEMORY_OBJECTS,		_POSIX_TYPED_MEMORY_OBJECTS,
+ #endif
+-#if defined(TZNAME_MAX) && defined(_SC_TZNAME_MAX)
+-	_CONF_VALUE_NUM |	_SC_TZNAME_MAX,					TZNAME_MAX,
+-#endif
+ 	_CONF_LINK_FCN,			(intptr_t)_sysconf_get
+ };
+ 
