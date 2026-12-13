@@ -335,6 +335,7 @@
 08072ce0 $OPENQNX/trunk/lib/c/ansi/__exit.c -libc
 08072d00 $OPENQNX/trunk/lib/c/ansi/_cleanup.c -libc -patch=_cleanup
 08072dc0 $OPENQNX/trunk/lib/c/ansi/getenv.c -libc
+08072e20 $OPENQNX/trunk/lib/c/ansi/xmbtowc.c .rodata=0808b7f8 -libc -D_HAS_POSIX_C_LIB=1 -patch=xmbtowc
 08073080 $OPENQNX/trunk/lib/c/ansi/xmtx.c .data=0808e224 .bss=08092854 -libc -D_HAS_POSIX_C_LIB=1 -D__INLINE_FUNCTIONS__
 080731e0 $OPENQNX/trunk/lib/c/ansi/xstoint.c .rodata=0808b800 -libc
 080735a0 $OPENQNX/trunk/lib/c/ansi/xwctob.c -libc
