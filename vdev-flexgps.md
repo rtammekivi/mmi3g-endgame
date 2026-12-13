@@ -49,9 +49,11 @@ objects plus the asm generated from the firmware file for everything not yet in 
   (`0x0804c2c0`) and option parsing (`0x0804c720`).
 - NavLibs Sensors still in asm: the NMEA/UBX normalizer unit
   (`0x0804f0c0`-`0x08054280`, static init at `0x080541c0`; its linkonce tail is `UbxGps`'s D1/D0 and `vf5`,
-  so `UbxGps`'s vtable and typeinfo at `0x08086158`/`0x08086178` are its `.rodata`), the NMEA helpers
-  `0x08054280`-`0x08054680` (except `nmeaChecksumOk`) and `GpsStreamDecoder::decode` (`0x08054680`). They are the
+  so `UbxGps`'s vtable and typeinfo at `0x08086158`/`0x08086178` are its `.rodata`), the NMEA checksum
+  `0x08054280`, `ubxPackPoll` (`0x08054600`) and `GpsStreamDecoder::decode` (`0x08054680`). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
+- `ubxFrame.cpp` (`ubxChecksum`, `ubxFrameOk`, `ubxPack`, `0x08054400`-`0x08054600`) is built
+  `-fno-unit-at-a-time` like `GpsConfigurator.cpp`. `UbxFrame` has the checksum bytes at +6/+7 and a 256-byte payload.
 - `GpsConfigurator.cpp` is a whole unit built `-fno-unit-at-a-time` (functions in definition order, its non-virtual
   `poll`/`ubxReceived` between `setMessageList` and the other virtuals). Its two static function pointers
   (`0x0808e6e4`/`0x0808e6e8`) are read by the normalizer's asm by address.
@@ -171,3 +173,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
   versions 200-399), 35 of 96: the original keeps `!(ver > 9999 || type == 4)` in a register and zero-extends the
   character before the `xor`; ours keeps the flag itself and extends the result. Tried the flag inside the loop, as
   a local (negated or not), `short i` before the loop, and `while`/`for` loops.
+- `FUN_08054600` (`ubxPackPoll(buf, size, cls, id)`, a UBX poll message), 48 of 64: `return ubxPack(buf, size,
+  cls, id, 0, 0);` gives the original's tests and stores, but cse makes `buf + 2` from the `buf + 1` register
+  (`add #1`) where the original builds both from `buf` in r5. Tried the parameter types, a local for the result,
+  `&buf[2]` and the zeroing order in `ubxPack`, a hand-written body (70) and the cse/gcse/loop flags.

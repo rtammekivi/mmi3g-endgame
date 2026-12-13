@@ -165,8 +165,7 @@ struct UbxMsgEntry {
 
 const char *getUbxConfig(int version);
 short getUbxConfigInfo(const char *config, UbxConfigInfo *info);
-short ubxPack(char *buf, int size, unsigned char cls, unsigned char id, const unsigned char *data, short len)
-    __asm__("FUN_08054520");
+short ubxPack(char *buf, int size, unsigned char cls, unsigned char id, const unsigned char *data, short len);
 
 class GpsConfigurator {
 public:
@@ -211,8 +210,13 @@ struct UbxFrame {
     unsigned char cls;
     unsigned char id;
     unsigned short len;
-    unsigned char payload[0x108 - 6];
+    unsigned char ckA;
+    unsigned char ckB;
+    unsigned char payload[256];
 };
+
+void ubxChecksum(const unsigned char *data, short len, unsigned char *a, unsigned char *b);
+bool ubxFrameOk(const UbxFrame *f);
 
 class GpsStreamDecoder {
 public:
