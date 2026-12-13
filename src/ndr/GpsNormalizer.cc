@@ -688,6 +688,26 @@ void GpsNormalizer::parseAntenna(Parser *p)
     }
 }
 
+void GpsNormalizer::sendFormat()
+{
+    if (m_version >= 200 && m_version <= 9999 && m_x1ec != 0 && m_x1f0 != m_x1ec && (m_type >= 1 && m_type <= 3)) {
+        switch (m_x1f0) {
+        case 4:
+            sendNmea("$PNEWFORMAT0");
+            break;
+        case 1:
+            sendNmea("$PNEWFORMAT1");
+            break;
+        case 2:
+            if (m_x1ec != 1 && m_x1ec != 2)
+                sendNmea("$PNEWFORMAT1");
+            if (((m_version >= 218 && m_version <= 299) || m_version > 400) != 0)
+                sendNmea("$PDEBUGON");
+            break;
+        }
+    }
+}
+
 void GpsNormalizer::parseSatellite(Parser *p)
 {
     if (m_satIndex > 15)
