@@ -6,6 +6,7 @@
 
 class CWScaleCalib {
 public:
+    CWScaleCalib() : mWScale(0.0f), mVar(0.0f), mVar2(0.0f), mQuality(0), mSigma(0.0f), mSigma2(0.0f) {}
     void Init() __asm__("FUN_08074358");
     int Set(float wscale, float var, unsigned short quality, float var2) __asm__("FUN_08074e5c");
     int Tick() __asm__("FUN_08075f24");
@@ -25,6 +26,7 @@ public:
 };
 
 struct CAccum {
+    CAccum() : mHi(0.0f), mLo(0.0f), mCount(0) {}
     CAccum Add(const float *d) __asm__("FUN_08074158");
     float Get()
     {
@@ -43,6 +45,7 @@ struct CAccum {
 };
 
 struct TickRec {
+    TickRec() { tick = 0; a = 0; b = 0; }
     unsigned short tick;
     short a;
     short b;
@@ -66,7 +69,8 @@ struct GyroIn {
 struct SenConfig {
     int mNoWheel;
     short mOdo;
-    char m06[0x0e - 0x06];
+    short mGpsOnlyCfg;
+    char m08[0x0e - 0x08];
     unsigned short mJitter;
     char m10[0x12 - 0x10];
     unsigned short mWheelFlags;
@@ -138,6 +142,8 @@ public:
     void Process() __asm__("FUN_08078018");
     void Print() __asm__("FUN_08075004");
     void GpsUpdate(CGpsCheck *g) __asm__("FUN_080787e8");
+    void GpsPosition(CGpsCheck *g, float *x, float *y) __asm__("FUN_08076144");
+    void CalibGps() __asm__("FUN_08075d14");
     void Wheel(const WheelGyro *d) __asm__("FUN_080784f0");
     void CheckHeading(const char *where) __asm__("FUN_08074d10");
     void CheckCalib() __asm__("FUN_08074f4c");
@@ -163,11 +169,13 @@ public:
     float m2c0;
     float m2c4;
     unsigned short mTick;
-    TickRec mLast;
+    unsigned short mLastTick;
+    short mLastA;
+    short mLastB;
     TickRec mHist[25];
     unsigned short mHistCount;
     unsigned short mHistIdx;
-    short mHist36a;
+    unsigned short mHist36a;
     short m36c;
     float m370;
     int m374;
@@ -204,8 +212,14 @@ public:
     float m400;
     float m404;
     float m408;
-    float mSigma[4];
-    float mVar[4];
+    float mSigma0;
+    float mSigma1;
+    float mSigma2;
+    float mSigma3;
+    float mVar0;
+    float mVar1;
+    float mVar2;
+    float mVar3;
     int m42c;
     int m430;
     int m434;

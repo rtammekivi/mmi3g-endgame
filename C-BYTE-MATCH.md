@@ -306,6 +306,24 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   12 to 6 with r, n, t, f).
 - **Zero stores from two alternating registers**: `mov #0,r3; mov #0,r2` and four stores alternating between them
   are an inline-expanded `memset(&s, 0, sizeof(s))`, not field stores (NavLibs Util bit reader constructor).
+- **Fields stored `r0`-indexed from `this` among scalar members**, where ours stores them through an address
+  register: a struct member set by an inline constructor, by value-initialisation or by `clear_by_pieces` (more than
+  two stores) gets its own address pseudo, so those fields are scalar members. Arrays read only at constant indices
+  may be scalars too (`mSigma[1]` against `mSigma1`): splitting `mLast` and two float arrays matched ndr's
+  `GyroKalman` constructor, `Reinit` and `ResetHistory` at once.
+- **A count-down loop in a constructor** (`mov #n-1,r0; ... add #-1,r0; cmp/eq #-1,r0`) over a member array is
+  GCC's array construction loop: the element type has a constructor. Stores scheduled ahead of an out-of-line member
+  constructor's call all belong to the init list; a constructor body runs after every member.
+- **A tail block reached from two tests that uses an address register each test computed** (`mov r11,r9; add
+  r2,r9; mov.b @r9,r8` in both, the shared block storing through `r9`): the source has the block twice, each right
+  after its test, and crossjumping merged them; one copy behind a `goto` gets its own address computation (ndr
+  `GyroKalman::GpsPosition`'s reset, 348 to 285 with the next two).
+- **An `exts.w` of a `short` again at its use** (in a delay slot, after both arms already extended it): the value
+  came out of an inline function returning `short` (`short HeadDiff(short a, short b)`).
+- **`add rB,rA` into the constant's register where ours copies first** (`mov rA,rN; add rB,rN`): the result is a
+  fresh variable, not the earlier one reused (`unsigned lim2 = ...` after `lim`); the same for a square,
+  `int a = ...; int t = a * a;` instead of `t *= t` (285 to 174).
+- **`fadd` of a `-1.0` pool constant**: `x += -1.0f`; `x -= 1.0f` gives `fsub` with `1.0`.
 - **A frame larger than the local**: `add #-8,r15` around a 4-byte `memcpy` into `@r15` read back with `mov.l` is
   an 8-byte local (a union with a `double`, a two-element array); the 4-byte one gives `add #-4`.
 - **Loop with an early-exit action, all registers right up to the loop test and renamed differently after it**:
