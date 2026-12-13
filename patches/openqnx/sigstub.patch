@@ -1,0 +1,42 @@
+--- a/sigstub.S
++++ b/sigstub.S
+@@ -49,7 +49,6 @@
+ 	.section 	".text"
+ 	.type 		__signalstub,@function
+ __signalstub:
+-	mov r4, r0  ! r4 will be our context ptr, r0 will be our sighandler ptr
+ 	# save context
+ 	# get pointer to context save area
+ 	mov.l	@(SIGSTACK_CONTEXT,r0),r4
+@@ -69,8 +68,6 @@
+ 	mov.l	r7,@-r4	
+ 	mov.l	r6,@-r4	
+ 	mov.l	r5,@-r4	
+-	add	#(-5*4),r4  ! skip r4 through r0
+-	# r4 is left pointing at ptr->context.uc_mcontext.cpu
+ 
+ 	# save context pointer
+ 	mov	r4,r8
+@@ -100,7 +97,7 @@
+ 	fmov	fr15,@-r15
+ 
+ 	mov.l	@(SIGSTACK_HANDLER,r0),r1
+-	add	#-UCONTEXT_CPU,r4		
++	add	#-(UCONTEXT_CPU+4),r4
+ 	mov	r4,r6				! third param = ptr->context
+ 	mov.l	@(SIGSTACK_SIGNO,r0),r4		! first param = signo
+ 	jsr	@r1
+@@ -132,7 +129,6 @@
+ 	lds.l	@r15+,fpscr
+ 
+ 	#restore context
+-	add	#(5*4),r0	! we skipped r0-r4
+ 	mov.l	@r0+,r5
+ 	mov.l	@r0+,r6
+ 	mov.l	@r0+,r7
+@@ -177,4 +173,4 @@
+ 	.size 	__signalstub,.-__signalstub
+ 
+ L_double_mode_fpscr:
+-	.long	0xc0404		! double precision, div-by-zero exceptions enabled
++	.long	0xc0004

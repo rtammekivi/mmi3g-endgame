@@ -106,6 +106,16 @@ while read -r addr file rest; do
             fi
             case $in in
                 *.s) [ "$in" = "c/$name.s" ] || { cp "$in" "c/$name.s"; chmod u+w "c/$name.s"; } ;;
+                *.S)
+                    if [ ! -e asmoff.def ]; then
+                        cp "$libc/asmoff.c" c/asmoff.c
+                        chmod u+w c/asmoff.c
+                        patch -s c/asmoff.c < "$root/patches/openqnx/asmoff.patch"
+                        "$cc/xgcc" -B"$cc/" "${libcflags[@]}" -I"$libc" "${libcinc[@]}" \
+                            -I"$OPENQNX/trunk/utils/m/mkasmoff/public" -S -o c/asmoff.s c/asmoff.c
+                        python3 -I "$root/tools/mkasmoff.py" c/asmoff.s asmoff.def
+                    fi
+                    "$cc/xgcc" -B"$cc/" "${langflags[@]}" "${flags[@]}" -E -o "c/$name.s" "$in" ;;
                 *) "$cc/xgcc" -B"$cc/" "${langflags[@]}" "${flags[@]}" -S -o "c/$name.s" "$in" ;;
             esac ;;
     esac
