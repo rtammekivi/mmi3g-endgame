@@ -104,7 +104,8 @@ static snd_pcm_t *out_open(struct out *o, int *frag)
 	params.format.voices = o->cfg.voices;
 	params.buf.block.frag_size = o->cfg.frag > 0 ? o->cfg.frag : o->cfg.voices > 1 ? 4096 : 2048;
 	params.buf.block.frags_min = 1;
-	params.buf.block.frags_max = -1;
+	params.buf.block.frags_max = 4;
+	params.format.special = 0x201;
 	rc = snd_pcm_plugin_params(h, &params);
 	if (rc < 0) {
 		logmsg("audio %s: params %d Hz %d ch: %s (why %u)", names[o->index], o->cfg.rate, o->cfg.voices,
@@ -397,7 +398,8 @@ static snd_pcm_t *mic_open(int *frag)
 	params.format.voices = a.mic_voices;
 	params.buf.block.frag_size = a.mic_frag * a.mic_voices * 2;
 	params.buf.block.frags_min = 1;
-	params.buf.block.frags_max = -1;
+	params.buf.block.frags_max = 4;
+	params.format.special = 0x201;
 	rc = snd_pcm_plugin_params(h, &params);
 	if (rc < 0) {
 		logmsg("mic: params %d Hz %d ch: %s (why %u)", a.mic_rate, a.mic_voices, snd_strerror(rc),

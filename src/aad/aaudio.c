@@ -121,7 +121,8 @@ static snd_pcm_t *open_dev(const char *dev, int capture, int rate, int voices, i
 	p.format.voices = voices;
 	p.buf.block.frag_size = *frag;
 	p.buf.block.frags_min = 1;
-	p.buf.block.frags_max = -1;
+	p.buf.block.frags_max = getenv("AA_FRAGS") ? atoi(getenv("AA_FRAGS")) : 4;
+	p.format.special = getenv("AA_SPECIAL") ? strtol(getenv("AA_SPECIAL"), NULL, 0) : 0x201;
 	rc = snd_pcm_plugin_params(h, &p);
 	if (rc < 0) {
 		printf("params %d Hz %d ch frag %d: %s (why %u)\n", rate, voices, *frag, snd_strerror(rc), p.why_failed);
