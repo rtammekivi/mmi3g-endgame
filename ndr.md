@@ -105,9 +105,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   insertion sorts over the 8- and 12-byte entries (0x8048e1c, 0x8048ef8).
 - `CStartup.cc` is the unit at 0x8049e08: the "NDR system entry" container (`CNdrSystem`, id 0x7c000000, a
   singleton; `main` calls its `instance` and `stop`), the command-line parser singleton `CCmdLine` (`parse`
-  0x804b078 is not written) and `CStartup`, a `CIOSObject` with a member list (+108),
-  a timer handle (+0x88) and period (+0x8c), whose `run` steps its value through stage 1 to 3. `iosWrite`
-  (0x8049f3c) and 0x804a830 are not written.
+  0x804b078 is parked) and `CStartup`, a `CIOSObject` with a member list (+108),
+  a timer handle (+0x88) and period (+0x8c), whose `run` steps its value through stage 1 to 3 and returns 1
+  when a stage fails. `iosWrite` (0x8049f3c) and `iosRead` (0x804a830) are not written.
 - `CStorageQueue` (`CStorage.cc`, `CContainer` plus `CThreadOwner` at +140): the `CThread`, a queue
   `TList<CIOSObject *>` (+212), a `CSemaphore` (+240), a stop flag and a `CMutex` (+256); its thread hands each
   queued object to the listeners. `CStorage` (same unit, a `CContainer`) keeps values in files: ten path parts
@@ -264,17 +264,41 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `processSTR_ANGLE` and `processBrakeLightESP`. The `CProcessCh5` constructor (0x805c56c) is identical but for its
   register choices (62 of 146, as in `CProcessCh5_hfs`). `processGYRO` (0x805cdbc), `processREV` (0x805d7e0),
   `processTEMPERATURE` (0x805e374) and `process3DAcceleration` (0x805dde0) are not written.
-- The startup function (0x804ba28, 26 KB, called from `CNdrSystem::start` after `CDebug`'s thread starts) is
-  not written. It builds the object tree in one straight run: about 180 blocks of `new CSeAct(id, "", "", "")`
-  (0x70 bytes), a raw default value through `value(-1)` and `setRaw(12, buf)` (a 12-byte header in a frame
-  buffer: three zero words, type 4 and size bytes), a `CValue(0u)` through slot 30 and `root->addMember(p, 0)`,
-  plus the inputs, processors and the `DIR`/`REV`/`GYR` containers. The frame is 0xae0 bytes and the
-  registers rotate from block to block, so it wants a generator from the asm rather than hand transcription.
-  `iosWrite` (0x8049f3c), 0x804a830 and `CCmdLine::parse` (0x804b078, its option names in frame copies of
-  literals) are not written either, nor are `CProcessCh5`'s `processGYRO`, `processREV` and
-  `processTEMPERATURE` (a bit loop over the flags with a switch inside, unlike the `_hfs` siblings) and
+- The startup function (0x804ba28, 26 KB, called from `CNdrSystem::start`): `tools/ndrstartup.py` traces its
+  code and prints it as C++ (`--trace` for the trace); draft `src/ndr/park/CStartup_startup.cc` (stand-in
+  class declarations with the right sizes and slots, the asmtree-syms line and `#define CVALUE_IMPL` ahead of
+  the unit's includes, then the generated function). Shapes that match: the body under `if (st->run() != 1)`;
+  each object in its own `{ CSeAct *p = new ...; }` block (one pseudo each, so only the busy blocks spill it);
+  objects used later as named locals, which reload puts in creation order from 0x940 like the original; `int
+  zero = 0` at the top and `assignFloat(zero)` (the original converts an int at run time, `float fpul` kept in
+  fr12); the 1-byte `memset` values as a one-`char` struct (ADDRESSOF, so their slots come after all arrays at
+  0x938..); the raw headers as `unsigned char` arrays with the explicit element count picked so GCC clears and
+  stores (mostly zeros) or copies with `memcpy` as the original does; the version string as `char[32] = "..."`
+  (word copies); `gIdFile[0] != 0 ? gIdFile : 0` before the id dump. With that the code is identical up to
+  0x804bcce except the frame size (0xae4, original 0xae0) and the far-branch register (`braf r4`, original
+  r1), and the spill map matches slot for slot but for one extra caller-save slot (0xae0). Left: CSE shares
+  constants and addresses in other registers than the original (ours keeps a byte `10` in r3 across a call
+  where the original reuses r9/r10 from the previous block; ours keeps `&b` of a 1-byte local in r11 where the
+  original keeps `memset` in r11 and recomputes the address), from which the scheduling and lengths drift
+  (+0x14 bytes). Single-`p` declarations, buffers without inner braces and the 1-byte locals at the top tried.
+  "OutNavCore" (0x7c000003) is a plain `COutBase` (168 bytes, C1 0x805f348); `CDiagnosis` is built through
+  its 2-argument constructor 0x8067c7c; `COutDeadReckoning`'s constructor takes `(id, name, b, 0, 2)`.
+- `CCmdLine::parse` (0x804b078, draft `src/ndr/park/CStartup_parse.cc`, needs `void parse(int argc, char **argv)
+  __asm__("FUN_0804b078");` in `CCmdLine`): 505 of 586. The option names are frame copies of literals (`char
+  s[] = "..."`, word copies), `char *end = 0` is declared first (ADDRESSOF: stored first, slot 0x84 after the
+  arrays) and each argument is `*p` with `char **p = argv + i`. The options set the `.data` globals 0x80994cc-
+  0x809977c (`-e=` through `strnicmp`, `-d=` also calls 0x806d82c with 0x72). Left: the original spills two
+  more copies of the argument pointer (0x88 in the `-e=` chain, 0x8c in the chain from `-SensorReplay` on),
+  frame 144 where ours is 136, and the string copies schedule differently. `argv++`, `argv[i]` and the two
+  chains as inline helpers (frame 144, but `this` spilled instead) tried.
+- `iosWrite` (0x8049f3c) and 0x804a830 are `CNdrSystem::iosWrite(id, type, len, data)` and `iosRead(id, type,
+  len, data, out)` (the `CIOS` of the `CIOSSocket` draft): a type switch (0, 1-8, 0xb raw, 0x30 clearValue,
+  0x40 setMode, 0x70, 0x2000/0x2001 notifications) with `setValue` (0x8049ef8), a `CValue` list iterator
+  (0x804681c/0x804680a/0x80468b8) and an input hex dump; not written. Nor are `CProcessCh5`'s `processGYRO`,
+  `processREV` and `processTEMPERATURE` (a bit loop over the flags with a jump-table switch on the counter;
+  `processREV` loads its counter's start from the fourth of four zeroed frame words, fp+16) and
   `CProcessGPS_hfs` 0x8059948.
-- There is no `COutNavCore` class: `OutNavCore` is the name the startup function (0x804ba28) gives a `CIOSSocket`
+- There is no `COutNavCore` class: `OutNavCore` is the name the startup function (0x804ba28) gives a `COutBase`
   object, whose handler prints the `COutNavCore` messages. ndr has no fusion, odometry or map-matching classes
   (navcore does that); its computation side is the `CProcessCh5*`/`CProcessGPS*` processors.
 - `CProcessCh5::processSpeedoPulse` and the setters around it use `CValue::assign` (returns `CValue &`; as `void
