@@ -29,6 +29,7 @@ public:
     virtual CValue &changedValues(int key) __asm__("FUN_08045c0c");
 
     CValue &collect() __asm__("FUN_08045b4c");
+    void notifyMembers() __asm__("FUN_08045fce");
     CValue &val() { return mValue; }
 
     TList<CIOSObject *> mMembers;
