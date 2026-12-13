@@ -17,6 +17,7 @@ class CWheelPol {
 public:
     void Clear() __asm__("FUN_0807aab0");
     void Reset() __asm__("FUN_0807aa0c");
+    int Quality() __asm__("FUN_0807ab30");
     char m0[0x38];
 };
 
@@ -79,8 +80,12 @@ public:
     void SetHeading(float h) __asm__("FUN_08071a0c");
     void SetHeading(int h) __asm__("FUN_08071c04");
     int WheelSeen() __asm__("FUN_08071c2c");
+    void ApplyCalib() __asm__("FUN_08072244");
+    int NewCalib(int calib, int force) __asm__("FUN_08072850");
+    void UseManufacturerCalibration() __asm__("FUN_080729a0");
 
-    char m004[0xc - 4];
+    int mNewCalib;
+    int mCalibValue;
     int mCalib;
     int m10;
     short m14;
@@ -254,4 +259,50 @@ int CSensorPhalanx::WheelSeen()
         mWheelSeen = 0;
     }
     return mWheelSeen;
+}
+
+int CSensorPhalanx::NewCalib(int calib, int force)
+{
+    if (force == 0 && mNewCalib == 1)
+        return 0;
+    mCalibValue = calib;
+    mNewCalib = 1;
+    if (force != 0)
+        ApplyCalib();
+    return 1;
+}
+
+void CSensorPhalanx::UseManufacturerCalibration()
+{
+    if (m1c == 0)
+        return;
+    Trace(2, "UseManufacturerCalibration");
+    if (mNewCalib == 1) {
+        mNewCalib = 0;
+        Trace(3, "mNewCalibIsAvailable overwrite");
+    }
+    NewCalib(m1c, 1);
+}
+
+void CSensorPhalanx::GpsTick()
+{
+    if (mCalib <= 4) {
+        int q = mPol.Quality();
+        int a = mKalman.Accuracy();
+        if (a > 24) {
+            SetCalib(2);
+            if (a > 49) {
+                SetCalib(3);
+                if (q > 74) {
+                    SetCalib(4);
+                    if ((q > 99) & (a > 99))
+                        SetCalib(5);
+                }
+            }
+        }
+    }
+    int b = mCalib > 2;
+    int m = m14;
+    if (b != m)
+        m14 = b;
 }
