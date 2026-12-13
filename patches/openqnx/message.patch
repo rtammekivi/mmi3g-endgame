@@ -1,0 +1,26 @@
+--- a/message.c
++++ b/message.c
+@@ -49,22 +49,16 @@
+ 		}
+ 		memset(ctrl, 0, sizeof *ctrl);
+ 
+-		if((rc = pthread_mutex_init(&ctrl->mutex, 0)) != EOK) {
+-			free(ctrl);
+-			errno = rc;
+-			return -1;
+-		}
+-
+ 		ctrl->nparts_max = max(attr ? attr->nparts_max : 0, 1);
+ 		ctrl->msg_max_size = max(attr ? attr->msg_max_size : 0, max(MSG_MAX_SIZE, sizeof(resmgr_iomsgs_t)));
+ 
+ 		ctrl->context_size = sizeof(message_context_t) + ctrl->nparts_max * sizeof(((resmgr_context_t *)0)->iov[0]) + ctrl->msg_max_size;
+ 
+ 		if(_dispatch_attach(dpp, ctrl, DISPATCH_MESSAGE) == -1) {
+-			pthread_mutex_destroy(&ctrl->mutex);
+ 			free(ctrl);
+ 			return -1;
+ 		}
++		pthread_mutex_init(&ctrl->mutex, 0);
+ 	}
+ 
+ 	ctrl = _DPP(dpp)->message_ctrl;

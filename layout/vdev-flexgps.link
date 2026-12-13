@@ -227,3 +227,5 @@ export iofunc_mmap 08074a00 function 0
 export iofunc_pathconf 08075000 function 0
 export _Scanf 0806c8a0 function 0
 export _Tolotab 0808e26c object 0
+export _dispatch_attach 080668e0 function 0
+export dispatch_block 08066c20 function 0
