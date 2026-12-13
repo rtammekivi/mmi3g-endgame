@@ -240,6 +240,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CDirNode::segment` (0x8086064, copies one `[A-Za-z0-9_$]` path segment): 59 of 62 with separate null tests and
   the letter tests as one `(... || ...) != 0`; register allocation only (the original keeps the pointer in r9 and
   saves it, ours uses r3).
+- `CDirNode::insert` (0x8086170, adds a path below a directory, creating subdirectories): 79 of 164; the original
+  moves the new node into the register of the dead `id` argument (r10) where ours uses r11, and its pool is one
+  halfword further on.
 - `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.

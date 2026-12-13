@@ -6,6 +6,7 @@
 #include "CIOSObject.h"
 #include "CContainer.h"
 
+void *operator new(unsigned n) throw();
 void traceOut(int module, int kind, const char *fmt, ...) __asm__("FUN_0806ee38");
 
 struct HfsAttr;
@@ -69,6 +70,7 @@ public:
     const char *segment(const char *src, char *dst, int max) __asm__("FUN_08086064");
     CNode *at(int i) __asm__("FUN_080863a0");
     CNode *child(const char *name) __asm__("FUN_080860e0");
+    int insert(int id, const char *path, const NodeInfo &info, int b) __asm__("FUN_08086170");
 
     int mCount;
     CDirEntry *mEntries;
