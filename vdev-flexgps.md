@@ -172,8 +172,18 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - `FUN_08054280` (NavLibs checksum of a string by protocol version: XOR from the second character, or a sum for
   versions 200-399), 35 of 96: the original keeps `!(ver > 9999 || type == 4)` in a register and zero-extends the
   character before the `xor`; ours keeps the flag itself and extends the result. Tried the flag inside the loop, as
-  a local (negated or not), `short i` before the loop, and `while`/`for` loops.
+  a local (negated or not), `short i` before the loop, and `while`/`for` loops. Fresh drafts with
+  `if (ver == 0 || ver > 399 || type == 4) { ... } else if (ver >= 200 && ver <= 399)` scored 65-88 (`bool`/`int`
+  flag, `while`/`for`, `c` local or `*s` cast): the entry copies `type` to r3 where the original keeps r5.
 - `FUN_08054600` (`ubxPackPoll(buf, size, cls, id)`, a UBX poll message), 48 of 64: `return ubxPack(buf, size,
   cls, id, 0, 0);` gives the original's tests and stores, but cse makes `buf + 2` from the `buf + 1` register
   (`add #1`) where the original builds both from `buf` in r5. Tried the parameter types, a local for the result,
   `&buf[2]` and the zeroing order in `ubxPack`, a hand-written body (70) and the cse/gcse/loop flags.
+- `FUN_08054680` (`GpsStreamDecoder::decode`), 168 of 736 (draft `src/vdev-flexgps/park/GpsStreamDecoder_decode.cpp`,
+  not built; it heads `GpsStreamDecoder.cpp`'s unit, which then needs `-fno-unit-at-a-time`): the jump table and
+  block layout match with the cases in order 0-10, `m_plainMode` `unsigned short`, the `<=` arms first (plain-mode
+  store, UBX payload store) and the NMEA end test written as one `||` chain with an empty then-arm. What is left is
+  regrename's register choice per case (the original's `c` reloads and field addresses in r8/r10, `this + 21` built
+  in r4 itself); `-fno-rename-registers` gives 433. A greedy case-order sweep got 136 with an unnatural order
+  (regrename's ticks follow the pre-reorder block order); statement swaps found nothing that keeps each store on
+  its side of the calls. The file flags (gcse, cse, scheduling, if-conversion, reorder) are no better.

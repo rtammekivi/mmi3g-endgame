@@ -205,8 +205,7 @@ private:
 };
 
 struct UbxFrame {
-    unsigned char sync1;
-    unsigned char sync2;
+    short time;
     unsigned char cls;
     unsigned char id;
     unsigned short len;
@@ -228,7 +227,7 @@ public:
     virtual int frameLengthOk();
     virtual void otherReceived(int reason, const unsigned char *data, unsigned int len);
 
-    int decode(unsigned char c) __asm__("FUN_08054680");
+    void decode(unsigned char c) __asm__("FUN_08054680");
     int getPlainData(unsigned short *data);
     void setPlainMode(int on);
     void reset();
@@ -243,7 +242,7 @@ protected:
     int m_x224;
     int m_x228;
     short m_on;
-    short m_plainMode;
+    unsigned short m_plainMode;
 };
 
 inline GpsConfigurator::~GpsConfigurator()
