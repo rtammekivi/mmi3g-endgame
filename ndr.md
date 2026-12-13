@@ -57,8 +57,53 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CProcessGPS` (`CProcessGPS.cc`) and `CProcessGPSbyNavLibs` (`CProcessGPSbyNavLibs.cc`, a `CSeAct` with the same
   buffers as `CInGps`) decode the telegrams into `CGpsData`; `CGpsState` (`CGpsState.h`, ctor 0x807d570) holds the
   NMEA/UBX parser state. `CProcessGPS::reconstruct` (0x805a16c, 2.6 KB) is not written. `CInCh5` and `CDummyCh5`
-  are the gyro inputs, `CProcessCh5_hfs` and `CProcessCh5` (only class info and destructors so far) their
-  processors.
+  are the gyro inputs, `CProcessCh5_hfs` and `CProcessCh5` their processors: `reconstruct` walks the Ch5 buffer
+  (tag, subtag, little-endian length, data) and `interpretBuffer` hands each tag to a `process*` setter
+  `(tag, msg, len, subtag)` that fills a time-stamped record, logs it through `CGpsLog::write(3, ...)` and notifies
+  its listener id (0x21000-0x21009).
+- `CSocketBase` (`CSocketBase.cc`, 40 bytes): protocol, type, fd, state (0 new, 1 created, 2 connected, 3 closed)
+  and a `CMutex` (+20, vptr, mutex, owner, name). Its constructors and destructors have one clone each in the
+  firmware (linkonce copies of inline members); the source defines them out of line and maps the used clone.
+- `CServerSocketTask` (`CServerSocketTask.cc`): a `CContainer` plus `CThreadOwner` at +140, its `CThread` (+144),
+  the listening `CSocketBase` (+212, state 4 is listening), the clients in a `TList<CIOSObject *>` (+252, its
+  invalid object is the unit's static `CIOSSocket` 0x809b3a8), the port, backlog, peer address, a 16 KB receive
+  buffer and the client count and limit (+0x4130). `CIOSSocket` (`CIOSSocket.cc`, a `COutNotify`, 308 bytes)
+  holds its client `CSocketBase` (+168), a receive buffer pointer (+0xd0) and a message queue (+0xd8, the
+  0x8064xxx unit). Its `iosWrite` (0x8060074) and `receive` (0x80602f0) are not written.
+- `CDiagnosis` (`CDiagnosis.cc`, a `CSeAct`): a `TList<CIOSObject *>` (+112), three `CDiagState` components (+0x8c
+  Riz, +0x12c gyro, +0x1cc reverse gear; a `CComponent` with ok/fail values and a level, ctor 0x8088ce8), the Ch5
+  and GPS timer handles and periods (+0x26c-0x278) and the received/seen counters of 0x10c0002/4/3 (+0x27c). `init`
+  tests the Ch5 period twice (the GPS start checks `mCh5Ms`).
+- `CGyroDiagBD315` and `CGpsDiagBD320` (own sources) are `CSeAct`s built as `(id, name, ...)` with `CSeAct(id, name,
+  "", "")`; they listen to speed/heading/gyro (0x200bd/be/de, 0x200dc) and GPS state/heading (0x200ae, 0x20425) and
+  report through `value(-1).setLong()` (`CValue` slot 24, returns `int`).
+- `CStorageQueue` (`CStorage.cc`, `CContainer` plus `CThreadOwner` at +140): the `CThread`, a queue
+  `TList<CIOSObject *>` (+212), a `CSemaphore` (+240), a stop flag and a `CMutex` (+256); its thread hands each
+  queued object to the listeners. `CStorage` (same unit, a `CContainer`) keeps values in files: ten path parts
+  (+140), the directory (+180, 1 KB) and two flags (+0x4b4). The unit has no `TList` copy of its own: it calls
+  `CContainer.cc`'s, so the source declares `extern template class TList<CIOSObject *>;` and maps those members.
+  Its `threadInit` starts at 0x805650c, inside what `ndr.bodies` takes for the pool of the function before it.
+- `COutNotify` (`COutNotify.cc`, a `CContainer` with its clients in a `TList<CIOSObject *>` at +140) packs each
+  changed value into a type-11 list value and sends it to `/dev/ndr` (`CResMgr::send`, device "NOTIFY").
+  `sendData` (0x805ef14) is not written.
+- `CResMgr` (`CResMgr.cc`) is the `/dev/ndr` resource manager, a singleton (0x80a3c40, guard 0x80a3c38): device
+  limit (+4), dispatch handle (+8), timer (+156), devices in a `TList<CIOSObject *>` (+160, invalid object
+  0x80a3a08), a pulse event (+0xbc) and a connection id (+0xc8). The run flag 0x809a8ec is `volatile`. A device
+  attribute is an `iofunc_attr_t` (88 bytes) with three notify entries, its client count (+124) and its value
+  queue (+128); the OCB adds a queue read handle (+24). The OCB adds a reply id (+28) and a blocked flag (+32). The open,
+  close, notify, stat, unblock, pulse and `ENOSYS` callbacks and `findDevice` are C; read, write, devctl, OCB
+  allocation, `init` and the device classes are not written.
+- `CInLVM` (`CInLVM.cc`, `CContainer` plus `CThreadOwner` at +140) talks to the LVM process: its `CThread`, a
+  `FILE *` and fd (+0xd4), command and pending queues (`TList<CIOSObject *>` +0xf68, +0xf84), the version and
+  variant strings it reads at start (+0x102c, +0x142c, 1 KB each) and a `sem_t` (+0x18b4). The command, file and
+  version handlers (0x8053f20-0x8055fbc) and the constructor are not written.
+- The HFS side starts with `CHfsDevice.cc` (unit 0x808451c): `CArray` (count, element size, capacity, data,
+  `CMutex` +16), the resmgr OCB (`CHfsOcb`, `iofunc_ocb_t` plus read handle, reply id, blocked flag and a
+  `CMutex` at +40) and `CHfsDevice` (a `CValueQueue` at +0x80, index +0x220, name +0x224 and its length). The
+  name-tree root (0x80a3d10, ctor 0x8084964 whose destructor 0x8084984 sits inside its `ndr.bodies` range) and the
+  `CHBSis*`, `CIDNode` and `CHfsObject` classes (0x8084a04-0x8087268) are not written.
+- A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
+  nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
   unit's static initializer; `className()` is `const char *n = info.mName; if (n == 0) n = "unknown"; return n;`.
 
@@ -102,15 +147,73 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   local tried).
 - `CDummyCh5::process` (0x8060864): 121 of 154 at best; the original lets the third `member()` result take `this`'s
   register (`r8`) and loads the counter address into the second result's (`r9`), ours keeps one more callee-saved
-  register. Separate result locals and the call orders around `setUShort` tried. `CDummyCh5::threadInit` (0x8060844)
-  falls into the `bodies` entry 0x8060848, so it stays in asm.
+  register. Separate result locals and the call orders around `setUShort` tried.
 - `CInCh5::threadRun` (0x80610b0): 12 of 280; the original loads `CValue::setBytes` into `r11` and the first
   record byte into `r7` before `extu.b` into `r6`, ours `r7`/`r6`; local copies of the time and the byte tried.
   `CInCh5::fileSimu` (0x8060f70): the static `last` initialiser calls `getTimeMs` through its own register and
   returns ahead of the main path's address load; ours shares one callee-saved register for both calls.
-- `CProcessCh5_hfs` record setters (0x805af20-0x805c208): the first, 0x805b064 (`msg` in `r6`), stays at 61 of 78:
-  the original stores the record's `+4` byte through its own `this + 0x19c` pointer and a fresh zero, the other
-  bytes `r0`-relative with the zero left from the `memcpy` temporary; all 24 store orders tried.
+- `CProcessCh5_hfs` constructor (0x805ace4): 66 of 228, all register choices (the original puts the `-1` for `mc8`
+  in `r8`, the zero in `r12`); body stores and init-list splits were worse. `value` (0x805c208): 147 of 334, the
+  switch and pool match; the case bodies load `setBytes` into `r8` and the `write` zeros after the `instance` call,
+  ours hoists a zero into `r9`; case orders and a `CGpsLog *` local tried. `reconstruct` (0x805c05c, and its twin
+  `CProcessCh5::reconstruct` 0x805eb48): 60 of 116; the original starts the loop counter from the tested tag
+  register (`mov r5,r10`) and reads the subtag through `@r1+`; tag types, `if`/`else` orders and loop forms tried.
+  `processGyro` (0x805b52c): 184 of 228; the original stores `+4` and `+5` through their own `this + 0xf8`/`0xf9`
+  pointers (ours `r0`-relative), all 24 orders of the three header stores and typed zero locals tried.
+  `process3DAcceleration` (0x805b990, `double` math) is not written.
+- `CProcessCh5::processSTR_ANGLE` (0x805c988): 143 of 150, the original keeps a second copy of `msg` in `r11` for the
+  `debugInfo` arm (and saves `r12`); pointer locals and a struct view all copy-propagate away.
+- `CProcessCh5::processRIZ` (0x805cabc, the four wheel counters with jitter checks): 352 of 382; the branch shapes
+  match, the original keeps `this` in `r11` and the counter in the zero register of the `v` local (`r9`); counter
+  placement, the `msg` copy and loop forms tried. `processBrakeLightESP` (0x805d6a8): 95 of 154, the original walks
+  `msg` with a post-increment copy and saves `r13`; `processWiper` (0x805db54): 164 of 180, the original spills the
+  three flags to the frame, the second twice, and prints the copies (helper calls per use and locals tried).
+- `CProcessCh5::processPROTOCOL` (0x805e614): 31 of 154 with `*v++, *v` in both prints (`v` a `const unsigned
+  short *` copy of `msg`); the `debugStd` arm loads `r5` and the format before the string, ours after. `processTIMEDATE`
+  (0x805e748) and `processExternalGYRO` (0x805d084) keep the same extra `msg` copies (`r10`, frame slots) as
+  `processSTR_ANGLE` and `processBrakeLightESP`. The `CProcessCh5` constructor (0x805c56c) is identical but for its
+  register choices (62 of 146, as in `CProcessCh5_hfs`). `processGYRO` (0x805cdbc), `processREV` (0x805d7e0),
+  `processTEMPERATURE` (0x805e374) and `process3DAcceleration` (0x805dde0) are not written.
+- There is no `COutNavCore` class: `OutNavCore` is the name the startup function (0x804ba28) gives a `CIOSSocket`
+  object, whose handler prints the `COutNavCore` messages. ndr has no fusion, odometry or map-matching classes
+  (navcore does that); its computation side is the `CProcessCh5*`/`CProcessGPS*` processors.
+- `CProcessCh5::processSpeedoPulse` and the setters around it use `CValue::assign` (returns `CValue &`; as `void
+  setUShort` the address lands in another register). Single-bit flags come from an inline helper (`bitSet`), whose
+  `(v & mask) != 0` is not folded to a shift.
+- `CGpsLog::write` (0x80632d8): 197 of 288, the structure, pool and jump table match with the stream as a
+  `CLogBuffer : CLogStream` local (`char mData[0x200]` after the base, `CLogStream`'s ctor then as `C2`) and the
+  kinds 4, 6 and 7 as an inline `return 0` encoder; regrename puts the `streamReset` address in `r1` (original
+  `r8`) and the `instance` address of the empty encoders in `r9`, so `mov #0,r8` fills the delay slot one
+  halfword early. Store orders, `int r` placement and the kind-7 branch shape tried.
+- `CServerSocketTask::threadRun` (0x8057914, the `select` loop): 387 of 448; the original keeps `this` in r11 and
+  a frame of 56 bytes (ours r10 and 60: one more spill in the client loop), tests the first loop's bound through
+  `@(r0,this)` before hoisting `this + 0x40fc`, and stores `tv_usec` through `&tv`. One `fd()` call for the accept
+  test (a local for `FD_ISSET`) is right; `tv` store orders and an initializer tried.
+- `CDiagnosis::onTimer` (0x8067740): 24 of 342 with `*handle == mCh5Timer` compared directly (a local swaps the
+  `cmp/eq` operands); the counter blocks load the `0x8c`/`0x12c`/`0x1cc` member offset into r5/r4/r7 ahead of the
+  `last = count` store where ours uses r2/r0/r5 after it. An inline helper per counter (references or pointers)
+  went to 315. The constructor (0x8067c7c, 1964 bytes, builds and registers the dynamic `CDiagState`s) is not
+  written.
+- `CGpsDiagBD320::notify` (0x8068e7c): one halfword short; the original keeps the `mActive = 0` zero in r9 from
+  before the `value(-1)` call (delay slot) and stores it after `setLong(1)`, so `setLong`'s address goes through r0
+  where ours takes r9. A zero local, `CValue &` local, nested `if`s and `(...) != 0` tried.
+- `CMutex::lock` (0x8082188) and its timed retry loop (0x80820b4): 82 of 132 and 88 of 104; the original keeps the
+  `trylock` result in r9 and `this` in r8 (ours r9 and r0). A separate local for the timed result tried. The empty
+  `init` (0x80822e8) stays asm: defined in C it is const and its calls vanish.
+- `CSemaphore::wait` (0x8081c94, `sem_trywait` with an errno `switch`, then a 5 s `TimerTimeout` and `sem_wait`
+  loop): 247 of 266; the original frame is 12 bytes (ours 20) and the `trywait` success test branches to the
+  return (`bt.s`). Case orders and where the 64-bit timeout local lives tried; `semTimeout` is `.rodata`
+  0x809606c.
+- `CStorage::loadPersistentValues` (0x8056cf4, the directory scan): 80 of 174; the original reloads `readdir`'s
+  address into r8 inside the loop where ours keeps it hoisted in r12, and is two halfwords longer. Branch arm
+  order and a `for (;;)` with `break` tried.
+- `CInLVM::split` (0x8053e8c, `strtok_r` into an array): 54 of 74; the original reloads the separator (a stack
+  argument) for each call where ours keeps it in r13, and tests `(tok != 0) & (max > 0)` as `negc`/`movt`/`tst`.
+  An `ok` local, `(...) != 0` forms and a pointer walk tried.
+- `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
+  r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
+  `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.
+
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`

@@ -1,9 +1,234 @@
 /* asmtree-syms: _ZN5TListIP10CIOSObjectED1Ev=0x08083420 _ZN5TListIP10CIOSObjectED0Ev=0x08083518 _ZN5TListIP10CIOSObjectE3addEiS1_=0x08083600 _ZN5TListIP10CIOSObjectE9removeObjES1_=0x08083afc _ZN5TListIP10CIOSObjectE6removeEiS1_=0x08083b5a _ZN5TListIP10CIOSObjectE7replaceES1_S1_=0x08083b8c _ZN5TListIP10CIOSObjectE7replaceEiS1_S1_=0x08083bda _ZN5TListIP10CIOSObjectE7findKeyEi=0x08083c16 _ZN5TListIP10CIOSObjectE7findObjES1_=0x08083c4c _ZN5TListIP10CIOSObjectE8objOfKeyEi=0x08083c86 _ZN5TListIP10CIOSObjectE5objAtEi=0x0808247c _ZN5TListIP10CIOSObjectE5keyAtEi=0x08083cc6 _ZN5TListIP10CIOSObjectE5countEv=0x080833d0 _ZN5TListIP10CIOSObjectE5clearEv=0x080833e0 _ZN5TListIP10CIOSObjectE4findEiS1_=0x08083544 _ZN5TListIP10CIOSObjectE8removeAtEi=0x08083cf4 _ZN5TListIP10CIOSObjectE6setObjEiS1_=0x08083d70 _ZN5TListIP10CIOSObjectE4initERKiS4_=0x08083998 _ZN5TListIP10CIOSObjectE4growERKi=0x08083588 _ZN5TListIP10CIOSObjectE9freeIndexEv=0x080833b8 _ZN5TListIP10CIOSObjectEC1ES1_RKiS4_=0x080839b8 _ZTV5TListIP10CIOSObjectE=0x080968e8 */
+/* asmtree-syms: _ZTV7CResMgr=0x08096280 _ZN7CResMgrC1Ev=0x080839dc _ZN7CResMgrD1Ev=0x080834a4 _ZN7CResMgrD0Ev=0x08083440 */
+#include <errno.h>
+#include <string.h>
+#include <stdlib.h>
+#include <sys/dispatch.h>
+#include <sys/iofunc.h>
 #include "CIOSObject.h"
 #include "TList.h"
+#include "CTrace.h"
+
+class CDevice;
+
+class CResMgr {
+public:
+    CResMgr();
+    virtual ~CResMgr();
+    static CResMgr *instance() __asm__("FUN_08083a4c");
+    dispatch_context_t *start() __asm__("FUN_0808235c");
+    dispatch_context_t *loop(dispatch_context_t *ctp) __asm__("FUN_080823c4");
+    int stop() __asm__("FUN_08082460");
+    CDevice *findDevice(const char *name) __asm__("FUN_08083134");
+
+    int mMaxDevices;
+    dispatch_t *mDpp;
+    char m12[144];
+    int mTimer;
+    TList<CIOSObject *> mDevices;
+    char mEvent[12];
+    short mCoid;
+};
+
+class CValueQueue {
+public:
+    void lock() __asm__("FUN_08087a2c");
+    void unlock() __asm__("FUN_08087a48");
+    int empty(int handle) __asm__("FUN_0808732c");
+    int size(int handle) __asm__("FUN_08087394");
+};
+
+struct DevAttr {
+    iofunc_attr_t attr;
+    iofunc_notify_t notify[3];
+    int m112[3];
+    unsigned nClients;
+    CValueQueue queue;
+};
+
+struct DevOcb {
+    iofunc_ocb_t ocb;
+    int handle;
+    int rcvid;
+    int blocked;
+};
+
+class CDevice {
+public:
+    const char *name() __asm__("FUN_0808493c");
+    int nameLen() __asm__("FUN_08084950");
+};
+
+int ioOpen(resmgr_context_t *ctp, io_open_t *msg, DevAttr *attr, void *extra) __asm__("FUN_08082a6c");
+int ioUnsupported() __asm__("FUN_08082bec");
+int ioNotify(resmgr_context_t *ctp, io_notify_t *msg, DevOcb *ocb) __asm__("FUN_08082bfc");
+int ioStat(resmgr_context_t *ctp, io_stat_t *msg, DevOcb *ocb) __asm__("FUN_08082cd4");
+int onPulse(message_context_t *ctp, int code, unsigned flags, void *handle) __asm__("FUN_08082584");
+int ioCloseOcb(resmgr_context_t *ctp, void *reserved, DevOcb *ocb) __asm__("FUN_08082a18");
+int ioUnblock(resmgr_context_t *ctp, io_pulse_t *msg, DevOcb *ocb) __asm__("FUN_080830a8");
+void freeOcb(DevOcb *ocb) __asm__("FUN_08082940");
+
+extern volatile int resmgrRunning __asm__("d_0809a8ec");
+extern char resmgrGuard __asm__("d_080a3c38");
+extern CResMgr resmgr __asm__("d_080a3c40");
+extern CIOSObject resmgrInvalid __asm__("d_080a3a08");
+void sleepMs(unsigned ms) __asm__("FUN_080822f8");
+static void resmgrDestroy() __asm__("FUN_080834fc");
+
+inline void *operator new(unsigned, void *p) { return p; }
+
+dispatch_context_t *CResMgr::start()
+{
+    dispatch_context_t *ctp = dispatch_context_alloc(mDpp);
+    if (ctp == 0) {
+        CTrace::instance();
+        CTrace::point(0x578, 15);
+        CTrace::log(2, "CResMgr::start Could not allocate dispatch context");
+    }
+    resmgrRunning = 1;
+    return ctp;
+}
+
+dispatch_context_t *CResMgr::loop(dispatch_context_t *ctp)
+{
+    if (resmgrRunning) {
+        dispatch_context_t *c = dispatch_block(ctp);
+        if (c != 0) {
+            dispatch_handler(c);
+            return c;
+        }
+        CTrace::instance();
+        CTrace::point(0x578, 15);
+        CTrace::log(2, "CResMgr::loop dispatch_block error with (%s)", strerror(errno));
+    }
+    sleepMs(1000);
+    return ctp;
+}
+
+int CResMgr::stop()
+{
+    resmgrRunning = 0;
+    return 0;
+}
+
+CResMgr::~CResMgr()
+{
+    if (mDpp != 0) {
+        int r = dispatch_destroy(mDpp);
+        if (r == 0)
+            mDpp = 0;
+    }
+}
+
+static void resmgrDestroy()
+{
+    resmgr.~CResMgr();
+}
+
+CResMgr::CResMgr()
+    : mMaxDevices(3), mDpp(0), mTimer(-1), mDevices(&resmgrInvalid, 3, 1)
+{
+    memset(mEvent, 0, 16);
+    mCoid = -1;
+}
+
+CResMgr *CResMgr::instance()
+{
+    if (!resmgrGuard) {
+        new (&resmgr) CResMgr;
+        resmgrGuard = 1;
+        atexit(resmgrDestroy);
+    }
+    return &resmgr;
+}
 
 template <> int TList<CIOSObject *>::removeObj(CIOSObject *obj);
 template <> int TList<CIOSObject *>::findKey(int key);
 template <> CIOSObject *TList<CIOSObject *>::objOfKey(int key);
 template <> void TList<CIOSObject *>::removeAt(int i);
 template class TList<CIOSObject *>;
+
+int onPulse(message_context_t *ctp, int code, unsigned flags, void *handle)
+{
+    iofunc_notify_trigger(((DevAttr *)handle)->notify, 1, IOFUNC_NOTIFY_OBAND);
+    return 0;
+}
+
+int ioOpen(resmgr_context_t *ctp, io_open_t *msg, DevAttr *attr, void *extra)
+{
+    if (attr->nClients > 9)
+        return EMFILE;
+    return iofunc_open_default(ctp, msg, &attr->attr, extra);
+}
+
+int ioUnsupported()
+{
+    return ENOSYS;
+}
+
+int ioNotify(resmgr_context_t *ctp, io_notify_t *msg, DevOcb *ocb)
+{
+    DevAttr *a = (DevAttr *)ocb->ocb.attr;
+    int trig = _NOTIFY_COND_OUTPUT;
+    if (msg->i.flags & _NOTIFY_COND_INPUT) {
+        a->queue.lock();
+        if (a->queue.empty(ocb->handle) == 0)
+            trig |= _NOTIFY_COND_INPUT;
+        a->queue.unlock();
+    } else if ((msg->i.flags & _NOTIFY_COND_OBAND) && a->nClients != 0) {
+        trig |= _NOTIFY_COND_OBAND;
+    }
+    return iofunc_notify(ctp, msg, a->notify, trig, 0, 0);
+}
+
+int ioStat(resmgr_context_t *ctp, io_stat_t *msg, DevOcb *ocb)
+{
+    DevAttr *a = (DevAttr *)ocb->ocb.attr;
+    a->queue.lock();
+    a->attr.nbytes = a->queue.size(ocb->handle);
+    a->queue.unlock();
+    return iofunc_stat_default(ctp, msg, &ocb->ocb);
+}
+
+int ioCloseOcb(resmgr_context_t *ctp, void *reserved, DevOcb *ocb)
+{
+    ((DevAttr *)ocb->ocb.attr)->nClients--;
+    iofunc_notify_remove(ctp, ((DevAttr *)ocb->ocb.attr)->notify);
+    if (ocb->rcvid != -1) {
+        MsgReply(ocb->rcvid, 0, 0, 0);
+        ocb->rcvid = -1;
+        ocb->blocked = 0;
+    }
+    freeOcb(ocb);
+    return 0;
+}
+
+int ioUnblock(resmgr_context_t *ctp, io_pulse_t *msg, DevOcb *ocb)
+{
+    int r = _RESMGR_DEFAULT;
+    if (ocb != 0) {
+        r = iofunc_unblock_default(ctp, msg, &ocb->ocb);
+        if (r == _RESMGR_DEFAULT) {
+            if (ctp != 0) {
+                if (ctp->rcvid == ocb->rcvid) {
+                    ocb->blocked = 0;
+                    ocb->rcvid = -1;
+                    r = EINTR;
+                }
+            }
+        }
+    } else {
+        debugErr("CResMgr::io_unblock unhandled due to ocb = NULL");
+    }
+    return r;
+}
+
+CDevice *CResMgr::findDevice(const char *name)
+{
+    for (unsigned i = 0; i < (unsigned)mMaxDevices; i++) {
+        CDevice *d = (CDevice *)mDevices.objAt(i);
+        if (strnicmp(d->name(), name, d->nameLen()) == 0 && d->nameLen() > 0)
+            return d;
+    }
+    return 0;
+}

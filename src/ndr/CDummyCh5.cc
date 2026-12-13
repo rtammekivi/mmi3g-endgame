@@ -51,6 +51,11 @@ CDummyCh5::~CDummyCh5()
 {
 }
 
+int CDummyCh5::threadInit()
+{
+    return mThread.start((IRunnable *)(CThreadOwner *)this);
+}
+
 int CDummyCh5::threadRun()
 {
     mTime = getTimeMs();
