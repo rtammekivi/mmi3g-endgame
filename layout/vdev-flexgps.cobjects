@@ -168,6 +168,7 @@
 080691e0 $OPENQNX/trunk/lib/c/qnx/nsec2timespec.c -libc
 080699a0 $OPENQNX/trunk/lib/c/qnx/tcischars.c -libc
 08069d40 $OPENQNX/trunk/lib/c/resmgr/_resmgr_io_func.c -libc
+08069d80 $OPENQNX/trunk/lib/c/resmgr/_resmgr_io_handler.c -libc -patch=_resmgr_io_handler
 08069f60 $OPENQNX/trunk/lib/c/resmgr/_resmgr_link_alloc.c .data=0808ddb4 -libc
 0806a0c0 $OPENQNX/trunk/lib/c/resmgr/_resmgr_link_free.c -libc
 0806a540 $OPENQNX/trunk/lib/c/resmgr/_resmgr_openfd_handler.c -libc
