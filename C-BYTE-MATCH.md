@@ -332,6 +332,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   action after the loop: `while (n < count && p) { ... } if (n < count) { reset; }`, not a `goto` loop or a
   `while (n < count)` with `if (!p) { reset; break; }` inside (io-media-nvidia `nv_dir_first_entry.cc`, 137 to 0,
   and its `GetNextEntry` sibling).
+- **A loop's second test against a register on the first pass** (`cmp/gt off,len` at the entry where ours has
+  `cmp/pl len` because `off` starts at 0): jump copies the whole `for` condition to the loop entry before cse, so a
+  `&&` term on a zero-initialised variable folds there. Move that term into the body as `if (off >= len) break;`:
+  then only the first term is copied, and the body's test sits after the join with the back edge (ndr
+  `CProcessCh5_hfs::reconstruct`, 53 to 17 with the `if`/`else` order). A counter the original copies from the
+  register a branch just tested for zero (`mov r5,r10`) is folded to `mov #0` by cse's jump equivalence;
+  `short i = tag; __asm__("" : "+r"(i));` keeps the copy.
 - **Loop bound kept as the constant itself (`cmp/hs` against `2` in a register)**: fold turns `i < 2` into `i <= 1` (`cmp/hi` against a `1` that loop opt may share with other stores); a local `unsigned int n = 2; for (i = 0; i < n; i++)` reaches RTL as `ltu i 2`, and cse substitutes the constant only after fold (io-media-nvidia `nvma_recs_init.c`, 37 to 7). The last 7 there were a callee-saved permutation from a `__builtin_expect` on the loop's `continue`, which made the body cold and lowered the count pointer's priority: with expects, check the block-frequency weighting first.
 - **Loop argument loaded before the loop and again after the bottom test** (`mov.l @(8,r4),r1; mov r1,r4` on entry, `mov.l @(8,r11),r4` after the `bt` out, the callee's address loaded ahead of the entry test): the source reads the field inside the loop, `while (n) { recv(s->fd, ...); }`, with an earlier `int fd = s->fd;` used elsewhere (another arm). gcse's load PRE makes the in-loop read redundant on entry (the copy) and reloads it on the back edge; a hand-written `fd = s->fd;` at the end of the loop body gives the address load after the test instead (io-media-nvidia `nv_socket_recv.cc`).
 - **Loop counter copied before the entry test** (`mov r2,r3` ahead of `cmp/hs r7,r2; bt`, the loop counting in r3

@@ -59,9 +59,39 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   buffers as `CInGps`) decode the telegrams into `CGpsData`; `CGpsState` (`CGpsState.h`, ctor 0x807d570) holds the
   NMEA/UBX parser state. `CInCh5` and `CDummyCh5`
   are the gyro inputs, `CProcessCh5_hfs` and `CProcessCh5` their processors: `reconstruct` walks the Ch5 buffer
-  (tag, subtag, little-endian length, data) and `interpretBuffer` hands each tag to a `process*` setter
-  `(tag, msg, len, subtag)` that fills a time-stamped record, logs it through `CGpsLog::write(3, ...)` and notifies
-  its listener id (0x21000-0x21009).
+  and `interpretBuffer` hands each tag to a `process*` setter `(tag, msg, len, subtag)` that fills a time-stamped
+  record, logs it through `CGpsLog::write(3, ...)` and notifies its listener id (0x21000-0x21009).
+- `CInCh5` (`CInCh5.cc`, id 0x7c000002 "seconin", thread priority 18, `SCHED_RR`) reads the IOC's channel 5. The
+  path is `-ch5=<path>` (`CCmdLine::parse` copies at most 128 bytes to 0x80994d4) or else the default at
+  0x80997b4, `/dev/ipc/ioc/ch5`; `threadInit` copies it into `mPath` (+0x2c0). `threadRun` is one step of the
+  thread loop and always returns 1:
+  - while the position value (`mPos`, 0x7c000102) is set it sleeps `mPollMs` (+0x1dc, 100) and reads nothing;
+    setting it closes the fd. This is the only 100 ms poll: the read itself blocks, with no `select`/`poll`.
+  - with no fd (`mFd <= 0`) it calls `open(mPath, O_RDONLY)`, nothing else: no `devctl`, `ioctl` or
+    registration anywhere in the unit. On failure it logs "could not open %s, next sleep %i sec" and sleeps
+    (k + 1) s, k being a byte counter (0x80997ba) that each failure bumps and the next open resets. After an
+    open, `fstat` marks a regular file (`mIsFile`, +0x6c0) for replay.
+  - otherwise it calls `read(mFd, mBuf, 0x120)` once (the record starts at `mBuf[0]`; bytes past it are unused), then
+    `checkTimeDbg(t, 170, "Ndr::CInCh5 read")`. When n <= 6 it closes the fd, sets it to -1 and sleeps 100 ms
+    (the next step reopens). The record length is `(mBuf[3] << 8 | mBuf[2]) + 6`; above 0x120 it logs
+    "length oversize! %ld/%d" and drops the read. A regular file goes through `fileSimu`, which seeks back
+    the over-read and sleeps to the record's timestamp.
+  - it logs the record (`CGpsLog::write(0, mBuf[0], now, mBuf, len)`), stores it in `m240` with
+    `setBytes(mBuf, len)` (a type-10 byte value, subtype 0, size `len`, payload the raw record from the tag
+    byte on), then `lock(id())`, `update(m240, -1)`, `notifyListeners()`, `unlock()`. The processor's
+    `notify` for 0x7c000002 copies that value with `update`, and `setIn` calls `reconstruct(v)`.
+- A Ch5 record is a 4-byte header, the data and a 2-byte trailer. The header holds tag (u8), subtag (u8) and
+  data length (u16, little-endian: byte 2 low, byte 3 high). The trailer is the IOC's millisecond clock (u16
+  LE, wraps; `fileSimu` sleeps by its difference and logs a gap above 1000 ms as "diffIOCTime"). `reconstruct`
+  reads `p = v.payload()`:
+  - tag != 0 is a single message: `interpretBuffer(tag, p + 4, len, subtag)`.
+  - tag 0 is a list: subtag is the item count, and the header length is the bytes of all items. Each item
+    has the same layout (tag, subtag, u16 LE len, data[len], u16 timestamp; stride len + 6), handed on as
+    `interpretBuffer(item tag, item + 4, item len, item subtag)`. The loop stops after `count` items or once
+    the summed strides reach the header length; it does not check a stride against the buffer.
+  - the setters copy the trailer with `memcpy` (native LE) from the end of their data: a fixed offset per tag
+    (`msg + 16` for the temperature, `msg + 1` for the reverse gear), `msg + n` in `processREV`, n from the
+    subtag's bits.
 - `CSocketBase` (`CSocketBase.cc`, 40 bytes): protocol, type, fd, state (0 new, 1 created, 2 connected, 3 closed)
   and a `CMutex` (+20, vptr, mutex, owner, name). Its constructors and destructors have one clone each in the
   firmware (linkonce copies of inline members); the source defines them out of line and maps the used clone.
@@ -382,8 +412,14 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   in `r8`, the zero in `r12`); body stores and init-list splits were worse. `value` (0x805c208): 147 of 334, the
   switch and pool match; the case bodies load `setBytes` into `r8` and the `write` zeros after the `instance` call,
   ours hoists a zero into `r9`; case orders and a `CGpsLog *` local tried. `reconstruct` (0x805c05c, and its twin
-  `CProcessCh5::reconstruct` 0x805eb48): 60 of 116; the original starts the loop counter from the tested tag
-  register (`mov r5,r10`) and reads the subtag through `@r1+`; tag types, `if`/`else` orders and loop forms tried.
+  `CProcessCh5::reconstruct` 0x805eb48, which also needs a `reconstruct` declaration): 17 of 116 each with draft
+  `src/ndr/park/CProcessCh5_hfs_reconstruct.cc`. Shapes that match: `off = 0` declared ahead of the `payload()`
+  call (it sits in the prologue), `if (tag == 0) { list } else { single }`, and the length test as a `break` in
+  the body (in the `for` condition cse turns the first test into `cmp/pl`). The counter starts from the
+  tag register only with `short i = tag; __asm__("" : "+r"(i));`; without the asm cse folds it to `mov #0`,
+  for every tag type and `switch` form tried. Left are the regrename picks of the item header loads (`q + 3`
+  in r5, `h` in r1 and the low byte in r0 in the original). Load orders, separate locals, `*h++` for the
+  subtag, `* 256` and `|`, an `int`/`short` count and a packed header struct (140 bytes) were tried.
   `processGyro` (0x805b52c): 184 of 228; the original stores `+4` and `+5` through their own `this + 0xf8`/`0xf9`
   pointers (ours `r0`-relative), all 24 orders of the three header stores and typed zero locals tried.
 - `CProcessCh5::processSTR_ANGLE` (0x805c988): 143 of 150, the original keeps a second copy of `msg` in `r11` for the
