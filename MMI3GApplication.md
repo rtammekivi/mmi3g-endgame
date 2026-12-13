@@ -1063,6 +1063,15 @@ Parked:
   each): `isInState` walks the static parent table (`for (s = m_state; !r && s != TOP; s = parent[s]) if (state ==
   s) r = true;`), `enter` follows `m_initial[state]` recursively down to the leaf, and the third recurses first and
   then resets `m_initial[state]` in a `switch` whose `TOP` case reports an error.
+- `audio/valueCtors.cc` (21 default constructors), `valueCopies.cc`, `valueCopiesNosib.cc` (5): plain member
+  initializers in declaration order; two zero registers for adjacent words are a `long long` member, as are two
+  words loaded with `@r5+` before either store in a copy constructor. `091be46c` assigns in the body (the vptr
+  member's store comes first).
+- Parked: `091bb818` (`first(a, b); return second(b, a);` gives `a` in r9 and `b` in r8, the firmware the other way:
+  in `.lreg` `b` dies two insns before `a`; member and free functions, references and a chained call tried),
+  `090b9940 091181e8` (constructors `Base(a)`, vptr, `M(a)` at +20: the firmware loads the callee into r3 ahead of
+  the vtable and stores the vptr in the call's delay slot; as a member ours stores the vptr first, as a second
+  base after the call).
 - Parked: `0907b03a` (equality of `{short, short, short, char}`: the firmware saves pr without a call, computes `this + n`/`&o + n` afresh per compare and sends the first mismatch to a trailing `mov #0,r0`; ours steps one pointer with `add #2` and drops the pr save, with `&&` chains, `if` chains, nested result flags, ternaries and `-fno-regmove`/`-fno-gcse`/`-fno-cse-follow-jumps`/`-fno-strength-reduce`).
 - Untried: about 590 functions stay in asm in 0x9060000-0x9120000 (about 270 over 140 instructions, the SA request families of 71/77/79/93/222 instructions, about 115 SA writers with a local `CHBString` or list), none of the `tools/gen*.py` generators matched any of them with `GEN_ONLY` set to the candidates.
 - Round 15 (bt23): `0898cd2c` (`+0x80` int store goes `r9 + 4` in ours, `add #-93,r0` off the byte stores in the firmware; sub-object variable first/last did not help), `08f8f1b0 08f8f23c 08f8f2c8 08f8f354 08f8f44c 08f8f4d8` (sink calls with a 0x268-byte `CSinkBig` temp, `memset`, flag byte, `memset` of the text: ours puts the flag store in the `jsr` delay slot, the firmware `add #17,r4`; ctor-style struct, local pointer, `volatile` flag tried), `08900664` (`exts.w r0,r7` into a second register and the zero arguments scheduled in another order), `08973e24` (constructor with 30 field stores, `this + 64` in r10 and `this + 124` in r9), `0890eb1c` (32-bit mask variant of `0890e7c4`: mask lands in r12 and `isEnabled` in r13, firmware swapped), `0892bce0` (retried: `this + 100` and `this + 116` pointers take r8/r9 swapped).
