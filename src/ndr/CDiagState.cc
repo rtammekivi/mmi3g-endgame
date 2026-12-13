@@ -201,7 +201,7 @@ CValue &opNot(CIOSObject *self, CArgList *args)
 {
     CValue &r = self->value(-1);
     if (r.isNumeric())
-        r.assign((long)(args->objAt(0)->value(-1).raw() == 0));
+        r.assign((long)(args->objAt(0)->value(-1).scalar() == 0));
     else
         r.assign(0L);
     return r;
