@@ -39,6 +39,65 @@ inline void GpsNormalizer::setTime(int quality, int time)
     m_quality = quality;
 }
 
+inline void GpsNormalizer::parseTime(int quality, Parser *p)
+{
+    short h = p->dec(2);
+    short m = p->dec(2);
+    float s = p->floatValue();
+    short sec = (short)s;
+    short ms = (short)((s - sec) * 1000.0f);
+    setTime(quality, sec * 1000 + m * 60000 + ms + h * 3600000);
+    m_data.m_hour = h;
+    m_data.m_minute = m;
+    m_data.m_second = sec;
+    m_data.m_msec = ms;
+    m_flags |= 1;
+}
+
+void GpsNormalizer::parseGga(Parser *p)
+{
+    p->setDelims(s_080861a0);
+    p->setSkip(0);
+    p->skipToken();
+    parseTime(4, p);
+    int deg = p->dec(2);
+    float min = p->floatValue();
+    float lat = deg + min * (1.0f / 60.0f);
+    if (p->getChar() == 'S')
+        lat = -lat;
+    deg = p->dec(3);
+    min = p->floatValue();
+    float lon = deg + min * (1.0f / 60.0f);
+    if (p->getChar() == 'W')
+        lon = -lon;
+    m_data.m_x30 = (int)(lat * 1000000.0f);
+    m_data.m_x34 = (int)(lon * 1000000.0f);
+    switch (p->longValue()) {
+    default:
+        m_data.m_xc = 0;
+        break;
+    case 0:
+        m_data.m_xc = 1;
+        break;
+    case 1:
+        m_data.m_xc = 2;
+        break;
+    case 2:
+        m_data.m_xc = 3;
+        break;
+    case 6:
+        m_data.m_xc = 4;
+        break;
+    }
+    m_data.m_x2c = p->longValue();
+    m_data.m_x4c = (short)(p->floatValue() * 10.0f + 0.5f);
+    m_data.m_x38 = (int)(p->floatValue() * 10.0f);
+    p->skipToken();
+    m_data.m_x3c = (int)(p->floatValue() * 10.0f);
+    p->skipToken();
+    m_flags |= 34;
+}
+
 void GpsNormalizer::parseGsa(Parser *p)
 {
     p->setDelims(s_080861a0);

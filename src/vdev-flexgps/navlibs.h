@@ -295,6 +295,7 @@ public:
     void parseTime(int quality, Parser *p);
     int parseVersion(Parser *p, short *major, short *minor);
     void parseTxt(Parser *p);
+    void parseGga(Parser *p);
     void parseGsa(Parser *p);
     void parseGsv(Parser *p);
     void parseAccuracy(Parser *p);
