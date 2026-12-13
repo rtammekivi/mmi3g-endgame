@@ -577,3 +577,31 @@ void CIDNode::removeNotify()
             CHfsObject::instance()->unlisten(mObject, mId);
     }
 }
+
+HfsAttr *CIDNode::openAttr(int noFlags)
+{
+    HfsAttr *a = CNode::openAttr(noFlags);
+    if (a != 0) {
+        if (mObject == 0) {
+            CIOSObject *o = mRoot->member(mId);
+            if (o->id() != -1)
+                mObject = o;
+        }
+        a->attr.nbytes = 0U;
+        unsigned mode = S_IFREG;
+        if (mObject != 0) {
+            mode |= 0555;
+            if (mInfo.flags != 0) {
+                if (noFlags == 0)
+                    mode |= 0222;
+            }
+            a->attr.nbytes = (unsigned)mObject->value(mId).size();
+        }
+        a->attr.mode = mode;
+        if (noFlags)
+            a->attr.nbytes *= 3;
+        a->info.a = noFlags;
+        a->m140 = mObject != 0;
+    }
+    return a;
+}
