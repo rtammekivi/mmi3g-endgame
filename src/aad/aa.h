@@ -104,9 +104,13 @@ struct aa_io {
 	void (*log)(void *ctx, const char *msg);
 	uint64_t (*now_us)(void *ctx);
 	int (*entropy)(void *ctx, uint8_t *buf, size_t len);
+	int defer_video_ack;
 };
 
 struct aa_session;
+
+int aa_video_ack(struct aa_session *s);
+unsigned aa_video_unacked(const struct aa_session *s);
 
 struct aa_session *aa_new(const struct aa_config *cfg, const struct aa_io *io, const char *cert_pem,
 			  const char *key_pem);

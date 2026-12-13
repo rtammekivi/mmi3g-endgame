@@ -77,6 +77,7 @@ int feed_take_want_idr(struct feed *f);
 void feed_reader_init(struct feed_reader *r);
 void feed_reader_free(struct feed_reader *r);
 void feed_reader_seek(struct feed_reader *r, uint64_t off);
+unsigned feed_reader_lag(const struct feed *f, const struct feed_reader *r, uint64_t pos, uint64_t ms);
 long feed_read(struct feed *f, struct feed_reader *r, uint64_t off, size_t want, uint64_t ms, struct feed_iov *iov,
 	       int *niov);
 

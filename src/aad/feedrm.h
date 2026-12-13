@@ -15,5 +15,7 @@ void feedrm_stop(void);
 int feedrm_ready(void);
 int feedrm_want_idr(void);
 int feedrm_take_lost(void);
+unsigned feedrm_lag(void);
+void feedrm_set_jump(unsigned ms);
 
 #endif

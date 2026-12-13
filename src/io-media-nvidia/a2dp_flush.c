@@ -25,6 +25,7 @@ int pthread_mutex_unlock(void *m);
 int pthread_cond_signal(void *c);
 void iom_dbg_line(const char *line, int len);
 int nv_file_audio_flush(void *audio);
+int nv_file_audio_resume(void *audio);
 
 static struct {
     struct a2dp *ctx;
@@ -37,6 +38,8 @@ static struct {
     long rd_ms;
     long iv;
     int gap;
+    int hold;
+    long hold_ms;
 } fl;
 
 static long now_ms(void)
@@ -78,6 +81,8 @@ void a2dp_count_rd(unsigned len)
         fl.iv = (3 * fl.iv + d) / 4;
     fl.rd_ms = t;
     fl.gap = 0;
+    if (fl.hold && !fl.hold_ms)
+        fl.hold_ms = t;
     fl.rd_bytes += len;
     fl.rd_bufs++;
 }
@@ -109,6 +114,19 @@ void a2dp_flush_request(struct a2dp *c, int reason)
     }
 }
 
+static void a2dp_hold_end(struct a2dp *c)
+{
+    char line[64];
+    int r;
+
+    if (pthread_mutex_lock(c->stop_mutex) != 0)
+        return;
+    r = c->graph && c->graph->audio ? nv_file_audio_resume(c->graph->audio) : -1;
+    fl.hold = 0;
+    iom_dbg_line(line, sprintf(line, "flush resume r=%d held=%ldms\n", r, now_ms() - fl.hold_ms));
+    pthread_mutex_unlock(c->stop_mutex);
+}
+
 void a2dp_flush_run(struct a2dp *c)
 {
     char line[128];
@@ -123,6 +141,7 @@ void a2dp_flush_run(struct a2dp *c)
         fl.req = 0;
         fl.rd_ms = 0;
         fl.gap = 0;
+        fl.hold = 0;
         return;
     }
     reason = fl.req;
@@ -131,8 +150,11 @@ void a2dp_flush_run(struct a2dp *c)
         fl.gap = 1;
         fl.req_ms = fl.rd_ms;
     }
-    if (!reason)
+    if (!reason) {
+        if (fl.hold && fl.hold_ms && now_ms() - fl.hold_ms >= 250)
+            a2dp_hold_end(c);
         return;
+    }
     fl.req = 0;
     if (pthread_mutex_lock(c->stop_mutex) != 0)
         return;
@@ -146,6 +168,10 @@ void a2dp_flush_run(struct a2dp *c)
     n = fl.rd_bufs - fl.tx_bufs;
     t0 = now_ms();
     r = nv_file_audio_flush(c->graph->audio);
+    if (r == 0) {
+        fl.hold = 1;
+        fl.hold_ms = 0;
+    }
     fl.tx_bytes = fl.rd_bytes;
     fl.tx_bufs = fl.rd_bufs;
     iom_dbg_line(line, sprintf(line, "flush reason=%s dropped=%d bufs=%d r=%d wait=%ldms took=%ldms\n",
@@ -160,5 +186,6 @@ void a2dp_flush_end(struct a2dp *c)
         fl.req = 0;
         fl.rd_ms = 0;
         fl.gap = 0;
+        fl.hold = 0;
     }
 }

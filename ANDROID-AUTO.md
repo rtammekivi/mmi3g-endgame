@@ -313,6 +313,14 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vgap` | 200 | a gap in the phone's timestamps longer than this (static screen) re-anchors instead of adding delay |
 | `aa_vpull` | 0 | 1: pull a small lead back by half per picture (only meaningful with `aa_vclock` 0) |
 | `aa_vlat` | 100 | target lead in ms |
+| `aa_vclock` 3 | | AVSync Current Time as dspwatch shows it, published by aad in `/dev/shmem/aa_avclock` |
+| `aa_vqueue` | 0 | if set, keep at most this many ms of pictures queued in the DSP beyond the last shown one (aad's `last video PTS`); the demux waits, which backs up into aad's feed |
+
+aad: `-A <ms>` (default 150) holds the phone's video acks while io-media's reader is that far behind the live edge
+(TCP sessions; at most 1 s), so the phone throttles and skips frames itself instead of a backlog building up;
+`-F` asks for an IDR by cycling video focus (unfocus, focus) instead of resending it; `-J <ms>` (default 1000) is the
+feed's jump-to-IDR threshold. aad maps the DSP debug area like dspwatch (`src/dspwatch/tsapi.c`) and publishes the
+AVSync Current Time, last video PTS and dropped frames every 5 ms (`avclock: DSP debug area at ...` in its log).
 
 The first picture after play re-anchors, which drops the time between the first picture and play. Every second
 io-media logs `vid stat now N host N dsp N ptm N pts N in N/s out N skip N drop N anchor N pull N latein N late N`
@@ -461,6 +469,9 @@ to a device is only heard while a connection with that device as its source is a
   `errorConnection` with `stopAudioDone(X)`; `releaseConnection(X)` to leave. SDS requests 113 before 112 and
   releases 112 first. Every listener sees every connection's callbacks.
 - 27-30 (DVB-T, SDARS, TV, TIM) cannot be borrowed: their sources belong to MOST devices this car does not have.
+- During an Android Auto session the phone sends its media audio over Android Auto's media channel (4) instead of
+  Bluetooth A2DP (`audio focus request 1`, `audio_start 4` in `aad.log`; seen on card 1119, where `aad` dropped it):
+  a running session silences A2DP until `aad` plays the media (card 1120) or the stopgaps below keep it on Bluetooth.
 
 ### Design
 

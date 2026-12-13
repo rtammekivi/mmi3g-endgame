@@ -50,9 +50,11 @@ done
 
 python3 -I "$root/tools/hu_cert.py" "$root/.cache/aasdk/src/Messenger/Cryptor.cpp" hu_cert.c
 compile hu_cert.c hu_cert
-for c in aa pb gps iom usb main feed feedrm audio audiocfg focus resample aaudio iomplay vidctl aafeed vcapctl; do
-    compile "$src/$c.c" $c -Wall
+for c in aa pb gps iom usb main feed feedrm audio audiocfg focus resample aaudio iomplay vidctl aafeed vcapctl avclock; do
+    compile "$src/$c.c" $c -Wall -I"$root/src/dspwatch"
 done
+: > dspcode.inc
+compile "$root/src/dspwatch/tsapi.c" tsapi -w -I"$root/src/dspwatch" -I.
 
 link() {
     local bin=$1
@@ -60,7 +62,7 @@ link() {
     "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -s -o "$out/$bin" \
         crt1.o crti.o crtbegin.o "$@" libgcc.a "${libs[@]}" crtend.o crtn.o
 }
-link aad main.o usb.o aa.o pb.o gps.o iom.o feed.o feedrm.o audio.o audiocfg.o focus.o resample.o hu_cert.o libmbedtls.a
+link aad main.o usb.o aa.o pb.o gps.o iom.o feed.o feedrm.o avclock.o tsapi.o audio.o audiocfg.o focus.o resample.o hu_cert.o libmbedtls.a
 link iomplay iomplay.o iom.o
 link vidctl vidctl.o
 link aafeed aafeed.o
