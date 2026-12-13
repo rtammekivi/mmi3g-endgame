@@ -23,6 +23,10 @@ public:
     char *quoted(char *dst, unsigned size);
     char *token(char *dst, unsigned size);
     int compare(const char *a, const char *b, int n);
+    char getChar() __asm__("FUN_08059de0");
+    char peekChar() __asm__("FUN_08059e80");
+    int expect(const char *s) __asm__("FUN_0805a420");
+    void setSkip(int skip) { m_skip = skip; }
 private:
     const char *m_buf;
     unsigned m_len;

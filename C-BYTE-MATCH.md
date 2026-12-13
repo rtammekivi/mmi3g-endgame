@@ -2743,6 +2743,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   movt; neg; tst rM,rOk; bf` is `ok &= mask(a >= b); if (!ok)` with `mask` an inline `return -c;`; in one
   expression fold turns it back into `!ok | (a < b)`, and inside `!(...)` the `and` stays separate
   (A2DGPath_appendData).
+- **A loop with its step in the `bt.s` slot and the inverse step after the exit** (`cmp/ge r2,r1; bt.s .-2; add
+  #30,r2`, then `add #-30,r2` in the `rts` slot): reorg filled the slot from the loop's own target and compensated on
+  the fall-through. The loop has its test at the top and is not rotated: `for (;;) { if (n < i) break; i += 30; }`
+  with the bound read into a local first (`int n = f->len;`); a `while` gives a guard plus a rotated loop, and reading
+  the member in the test loads it through another register (vdev-flexgps `GpsNormalizer::checkFrameLength`).
+- **An `int` kept across a call as raw bits** (`lds r0,fpul` before the `jsr`, `fsts fpul,fr12` in its slot, `flds;
+  float` after it): the conversion happens after the call, so the call result is read into a local first: `int deg
+  = p->dec(2); float min = p->floatValue(); lat = deg + min * k;`. Written as `deg + p->floatValue() * k` the
+  `float` comes before the call (vdev-flexgps `GpsNormalizer::parseGga`).
+- **Per-case constants of a tail-duplicated `switch` in rotated registers** (each case's `mov #K,rN` and store a
+  register off from the original's, the rest identical): the case labels are in another source order. Sweep the
+  orders with `default` included; `parseGga` matched with `default:` first.
+- **A clamp stored in both arms** (`cmp/gt; bf` to a store of the value, the other arm storing the constant) where a
+  local clamp gives one store: the member is assigned and then clamped in place, `m = p->longValue(); if (m > 12) m
+  = 12;`. The local or if/else forms also change which callee address is kept in a callee-saved register (vdev-flexgps
+  `GpsNormalizer::parseSatCount`).
 - **Constant loop bound kept in a register**: `mov #9,r9` with the loop's entry test `cmp/ge r9,r8` left in and the
   count converted with `lds r9,fpul; float` (not a `9.0f` literal), after the `fpscr` switch, is `n = 9;
   __asm__ ("" : "+r" (n));`: a pinned `n` gives the same code but its `lds` lands ahead of the `fpscr` switch
