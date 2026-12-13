@@ -376,9 +376,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CDummyCh5::process` (0x8060864): 121 of 154 at best; the original lets the third `member()` result take `this`'s
   register (`r8`) and loads the counter address into the second result's (`r9`), ours keeps one more callee-saved
   register. Separate result locals and the call orders around `setUShort` tried.
-- `CInCh5::threadRun` (0x80610b0): 12 of 280; the original loads `CValue::setBytes` into `r11` and the first
-  record byte into `r7` before `extu.b` into `r6`, ours `r7`/`r6`; local copies of the time and the byte tried.
-  `CInCh5::fileSimu` (0x8060f70): the static `last` initialiser calls `getTimeMs` through its own register and
+- `CInCh5::fileSimu` (0x8060f70): the static `last` initialiser calls `getTimeMs` through its own register and
   returns ahead of the main path's address load; ours shares one callee-saved register for both calls.
 - `CProcessCh5_hfs` constructor (0x805ace4): 66 of 228, all register choices (the original puts the `-1` for `mc8`
   in `r8`, the zero in `r12`); body stores and init-list splits were worse. `value` (0x805c208): 147 of 334, the
