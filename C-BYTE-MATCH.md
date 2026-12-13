@@ -3630,6 +3630,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   with only the other value assigned after the compare, is `if (r != size) n = -1; else n = l + 16;`: if-conversion
   turns the `else` pair into the default store ahead of the test. `n = -1; if (r == size) n = ...;` keeps the `-1`
   in its own register range, which changes the allocation of everything around it (ndr `CInGps::threadRun`).
+- **A null test of an extern array's address**: `mov.l &x,r5; tst r5,r5; bt` before reading `x[0]` is a weak
+  declaration (`extern char x[] __attribute__((weak))`); for a plain extern array fold drops the test (ndr
+  `CInCh5::threadInit`).
 - **A missing varargs argument**: pool words shifted by one slot through the rest of the function, with a register
   loaded just before a trace call and never used, is a printf-style call that passes that value.
 

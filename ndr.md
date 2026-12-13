@@ -102,6 +102,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   register (`r8`) and loads the counter address into the second result's (`r9`), ours keeps one more callee-saved
   register. Separate result locals and the call orders around `setUShort` tried. `CDummyCh5::threadInit` (0x8060844)
   falls into the `bodies` entry 0x8060848, so it stays in asm.
+- `CInCh5::threadRun` (0x80610b0): 12 of 280; the original loads `CValue::setBytes` into `r11` and the first
+  record byte into `r7` before `extu.b` into `r6`, ours `r7`/`r6`; local copies of the time and the byte tried.
+  `CInCh5::fileSimu` (0x8060f70): the static `last` initialiser calls `getTimeMs` through its own register and
+  returns ahead of the main path's address load; ours shares one callee-saved register for both calls.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`
