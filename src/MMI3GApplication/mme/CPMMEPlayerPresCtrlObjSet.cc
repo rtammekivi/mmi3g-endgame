@@ -1,4 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
+/* asmtree-syms: memcpy=0x08049910 */
 
 struct CPMMEPlayerPresCtrlT806d7e8 {
     bool eq(const CPMMEPlayerPresCtrlT806d7e8 &v) __asm__("FUN_0806d7e8");
@@ -48,6 +49,11 @@ struct CPMMEPlayerPresCtrlT9183090 {
     char m_raw[16];
 };
 
+struct CPMMEPlayerPresCtrlT907754c {
+    bool eq(const CPMMEPlayerPresCtrlT907754c &v) __asm__("FUN_0907754c");
+    int m_raw[18];
+};
+
 class CPMMEPlayerPresCtrl {
 public:
     void setc000000f(const CPMMEPlayerPresCtrlT806d7e8 &v) __asm__("FUN_091845ac");
@@ -59,6 +65,7 @@ public:
     void setc0000009(const CPMMEPlayerPresCtrlT879e794 &v) __asm__("FUN_091849b8");
     void setc0000006(const CPMMEPlayerPresCtrlT879e794 &v) __asm__("FUN_09184a18");
     void setc0000003(const CPMMEPlayerPresCtrlT9183090 &v) __asm__("FUN_09184bd0");
+    void setc0000010(const CPMMEPlayerPresCtrlT907754c &v) __asm__("FUN_091848f4");
     void notify9183c24(unsigned id) __asm__("FUN_09183c24");
 
 private:
@@ -70,6 +77,7 @@ private:
     CPMMEPlayerPresCtrlT9182582 &obj9182582(int off) { return *(CPMMEPlayerPresCtrlT9182582 *)((char *)this + off); }
     CPMMEPlayerPresCtrlT9183134 &obj9183134(int off) { return *(CPMMEPlayerPresCtrlT9183134 *)((char *)this + off); }
     CPMMEPlayerPresCtrlT879e794 &obj879e794(int off) { return *(CPMMEPlayerPresCtrlT879e794 *)((char *)this + off); }
+    CPMMEPlayerPresCtrlT907754c &obj907754c(int off) { return *(CPMMEPlayerPresCtrlT907754c *)((char *)this + off); }
     CPMMEPlayerPresCtrlT9183090 &obj9183090(int off) { return *(CPMMEPlayerPresCtrlT9183090 *)((char *)this + off); }
 };
 
@@ -118,6 +126,14 @@ void CPMMEPlayerPresCtrl::setc0000008(const CPMMEPlayerPresCtrlT9183134 &v)
     if (word(536) != 2 || !obj9183134(260).eq(v)) {
         obj9183134(260).assign(v);
         notify9183c24(0xc0000008);
+    }
+}
+
+void CPMMEPlayerPresCtrl::setc0000010(const CPMMEPlayerPresCtrlT907754c &v)
+{
+    if (word(540) != 2 || !obj907754c(296).eq(v)) {
+        obj907754c(296) = v;
+        notify9183c24(0xc0000010);
     }
 }
 

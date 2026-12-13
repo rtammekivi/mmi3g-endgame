@@ -2272,3 +2272,11 @@ split src/MMI3GApplication/datadisplay/SPHDataDisplay_request.cc
 split src/MMI3GApplication/datadisplay/SPHDataDisplay_stub.cc
 split src/MMI3GApplication/datadisplay/SPHDataDisplay_values.cc
 split src/MMI3GApplication/diaghmi/CDiagHMIImpl.cc
+split src/MMI3GApplication/bt/CTelMEListReset.cc
+split src/MMI3GApplication/bt/CTelMicMuteState.cc
+split src/MMI3GApplication/media/CMediaPmfDelegate.cc
+split src/MMI3GApplication/media/CExtMedMultiCtor.cc
+split src/MMI3GApplication/media/CExtMedMultiDtorNosib.cc
+split src/MMI3GApplication/media/CMediaRawCtors.cc
+split src/MMI3GApplication/media/CMediaGroupSetup.cc
+split src/MMI3GApplication/media/CMediaPosForward.cc

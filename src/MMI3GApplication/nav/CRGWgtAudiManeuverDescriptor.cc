@@ -612,6 +612,35 @@ void CRGWgtAudiManeuverDescriptor::setFork3(CRGAudiManDescriptor &d, int directi
     d.setDirection(direction);
 }
 
+extern const int rgExitSymbol[] __asm__("d_0947b97c");
+extern const unsigned char rgExitDirection[] __asm__("d_0947b98c");
+extern const unsigned char rgExitSecond[] __asm__("d_0947b990");
+extern const unsigned char rgExitMain[] __asm__("d_0947b994");
+
+void CRGWgtAudiManeuverDescriptor::setExit(CRGAudiManDescriptor &d, int right, int lanes, int mainRoad)
+{
+    register int t __asm__("r1");
+    if (right)
+        t = 1;
+    else
+        t = 0;
+    int i = t;
+    if (mainRoad)
+        i += 2;
+    __asm__("" : : "r"(t));
+    d.setSymbol(rgExitSymbol[i]);
+    unsigned char v = rgExitDirection[i];
+    d.setDirection(v);
+    d.append(v);
+    if (lanes > 1)
+        d.append(rgExitSecond[i]);
+    if (mainRoad) {
+        if (mainRoad > 1)
+            d.append(rgExitMain[i]);
+        d.append(0);
+    }
+}
+
 void CRGWgtAudiManeuverDescriptor::setExitRamp(CRGAudiManDescriptor &d, int right)
 {
     d.setSymbol(right ? 15 : 16);
@@ -859,4 +888,57 @@ void CRGWgtAudiManeuverDescriptor::build(CRGManeuverInfo *m)
         buildElement(m);
         break;
     }
+}
+
+struct CRGRingMessage {
+    int m_id;
+    int m_type;
+    int m_number;
+    int m_size;
+    int m_length;
+    unsigned char m_data[260];
+};
+
+class CRGRingWriter {
+public:
+    int write(CRGRingMessage &msg) __asm__("FUN_082d1f18");
+    int m_0;
+};
+
+int rgTraceEnabled(void *ctx) __asm__("FUN_08e8319c");
+int rgFormat(char *buf, int size, const char *format, ...) __asm__("FUN_080492f0");
+void rgTraceHex(void *ctx, const char *text, const unsigned char *data, int length) __asm__("FUN_08e82d44");
+extern const char s_0947b94c[] __asm__("s_0947b94c");
+
+void CRGWgtAudiManeuverDescriptor::send()
+{
+    CRGRingMessage msg;
+    int zero = 0;
+    __asm__("" : "+r"(zero));
+    msg.m_id = zero;
+    msg.m_type = 0xe8;
+    msg.m_size = 0xdc;
+    msg.m_number = zero;
+    unsigned char *data = msg.m_data;
+    char symbol = m_desc.m_symbol;
+    if (symbol == 0) {
+        msg.m_length = zero;
+    } else {
+        data[0] = symbol;
+        int n = 1;
+        if (m_desc.m_hasDirection) {
+            data[1] = m_desc.m_direction;
+            n = 2;
+        }
+        for (unsigned int i = 0; i < m_desc.m_arms.size(); i++)
+            data[n++] = m_desc.m_arms[i];
+        msg.m_length = n;
+    }
+    if (rgTraceEnabled((void *)0x09a32f08)) {
+        char text[10];
+        rgFormat(text, 10, s_0947b94c, (unsigned char)msg.m_size, (unsigned char)msg.m_length);
+        rgTraceHex((void *)0x09a32f08, text, data, msg.m_length);
+    }
+    CRGRingWriter writer;
+    writer.write(msg);
 }
