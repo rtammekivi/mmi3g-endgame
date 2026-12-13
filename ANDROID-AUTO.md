@@ -17,8 +17,9 @@ tools/aa-host.sh all test         # out/aa-host/{aa-host,aa_loop,adbfwd}, then r
 ```
 
 `aad` builds like `adblink`: GCC 3.4.4 `-std=gnu99`, binutils 2.16.1, the SDK crt and libgcc pieces, stubs of the
-firmware's `libusbdi`, `libsocket` and `libc`. mbedTLS compiles unchanged with it. Neither output is in the firmware
-image; push them with `mmi push` and start them with `mmi run`.
+firmware's `libusbdi`, `libsocket` and `libc`. mbedTLS compiles unchanged with it. `aad` is in efs-system (`/mnt/efs-system/bin/aad`) and `PSSBSSProcess.sh` keeps it running as
+`aad -c 127.0.0.1:37005`, log `/tmp/aad.log` (last run only). A copy pushed to `/fs/tmpfs/aad` takes precedence:
+push it, `slay aad`, and the loop starts it within 5 s. The other tools are pushed with `mmi push` as needed.
 
 `aad` options: `-c <host:port>` (TCP to a head unit server instead of USB accessory mode; reconnects every 5 s),
 `-t <graph type>` (default `trackplayer`), `-T` (no graph), `-o <output>` (default `mixer:DSPOUT_PCI1_RIPPER`),

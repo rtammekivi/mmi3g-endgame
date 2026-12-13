@@ -24,3 +24,16 @@ if test -x /mnt/efs-system/bin/adblink ; then
         done
     ) &
 fi
+
+if test -x /mnt/efs-system/bin/aad ; then
+    (
+        cd /tmp
+        while true ; do
+            AAD=/mnt/efs-system/bin/aad
+            test -x /fs/tmpfs/aad && AAD=/fs/tmpfs/aad
+            $AAD -c 127.0.0.1:37005 > /tmp/aad.log 2>&1
+            echo "aad exited: $?" >> /tmp/aad.log
+            sleep 5
+        done
+    ) &
+fi
