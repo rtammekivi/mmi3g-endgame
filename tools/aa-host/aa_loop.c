@@ -86,9 +86,13 @@ static int entropy(void *ctx, uint8_t *buf, size_t len)
 	return getrandom(buf, len, 0) == (ssize_t)len ? 0 : -1;
 }
 
+static char tls_suite[80];
+
 static void log_cb(void *ctx, const char *msg)
 {
 	(void)ctx;
+	if (!strncmp(msg, "tls established: ", 17))
+		snprintf(tls_suite, sizeof(tls_suite), "%s", msg + 17);
 	printf("  hu: %s\n", msg);
 }
 
@@ -784,7 +788,7 @@ static void sensor_start(int type)
 	p_send(2, 0, 0x8001, w.buf, w.len, 0x4000);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
 	struct aa_config cfg = { "MMI 3G", "test", 0, 140, 0, 0,
 				 AA_FEAT_MEDIA_AUDIO | AA_FEAT_MIC | AA_FEAT_NAV_STATUS | AA_FEAT_MEDIA_STATUS, 800, 480, 1,
@@ -794,6 +798,7 @@ int main(void)
 	unsigned want_sensors = 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_DRIVING_STATUS |
 				1u << AA_SENSOR_FUEL | 1u << AA_SENSOR_GEAR;
 
+	cfg.tls_chacha = argc > 1 ? atoi(argv[1]) : 0;
 	mbedtls_ssl_init(&phone.ssl);
 	mbedtls_ssl_config_init(&phone.conf);
 	mbedtls_ctr_drbg_init(&phone.drbg);
@@ -860,6 +865,9 @@ int main(void)
 	       "client_cert=%d\n",
 	       phone.got_version, phone.got_auth, phone.got_discovery, phone.video_channel_seen, phone.got_open,
 	       phone.got_setup, phone.acks, video_bytes, mbedtls_ssl_get_peer_cert(&phone.ssl) != NULL);
+	if (!!strstr(tls_suite, "CHACHA20") != !!cfg.tls_chacha)
+		rc = 0;
+	printf("tls %s\n", tls_suite);
 	printf("%s\n", rc ? "PASS" : "FAIL");
 	aa_free(hu);
 	return rc ? 0 : 1;

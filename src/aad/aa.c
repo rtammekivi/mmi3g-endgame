@@ -18,6 +18,7 @@
 #define FRAME_CONTROL 0x04
 #define FRAME_ENCRYPTED 0x08
 #define MAX_FRAME_PAYLOAD 0x4000
+#define TLS_SUITES 96
 
 enum {
 	MSG_VERSION_REQUEST = 0x0001,
@@ -111,6 +112,7 @@ struct aa_session {
 
 	mbedtls_ssl_context ssl;
 	mbedtls_ssl_config conf;
+	int suites[TLS_SUITES];
 	mbedtls_ctr_drbg_context drbg;
 	mbedtls_entropy_context entropy;
 	mbedtls_x509_crt cert;
@@ -1198,6 +1200,23 @@ int aa_set_gear(struct aa_session *s, int gear)
 	return sensor_update(s, AA_SENSOR_GEAR);
 }
 
+static void tls_suites(struct aa_session *s)
+{
+	const int *all = mbedtls_ssl_list_ciphersuites();
+	int pass, i, n = 0;
+
+	for (pass = 0; pass < 2; pass++) {
+		for (i = 0; all[i] && n < TLS_SUITES - 1; i++) {
+			int chacha = strstr(mbedtls_ssl_get_ciphersuite_name(all[i]), "CHACHA20") != NULL;
+
+			if (chacha ? !pass && s->cfg.tls_chacha : pass && s->cfg.tls_chacha != 2)
+				s->suites[n++] = all[i];
+		}
+	}
+	s->suites[n] = 0;
+	mbedtls_ssl_conf_ciphersuites(&s->conf, s->suites);
+}
+
 struct aa_session *aa_new(const struct aa_config *cfg, const struct aa_io *io, const char *cert_pem,
 			  const char *key_pem)
 {
@@ -1243,6 +1262,7 @@ struct aa_session *aa_new(const struct aa_config *cfg, const struct aa_io *io, c
 	}
 	mbedtls_ssl_conf_authmode(&s->conf, MBEDTLS_SSL_VERIFY_NONE);
 	mbedtls_ssl_conf_rng(&s->conf, mbedtls_ctr_drbg_random, &s->drbg);
+	tls_suites(s);
 	mbedtls_ssl_conf_min_tls_version(&s->conf, MBEDTLS_SSL_VERSION_TLS1_2);
 	mbedtls_ssl_conf_max_tls_version(&s->conf, MBEDTLS_SSL_VERSION_TLS1_2);
 	rc = mbedtls_ssl_conf_own_cert(&s->conf, &s->cert, &s->key);

@@ -9,6 +9,8 @@ all: $(OUT)/aa-host $(OUT)/aa_loop $(OUT)/adbfwd $(OUT)/feed_test
 
 test: $(OUT)/aa_loop $(OUT)/feed_test
 	$(OUT)/aa_loop
+	$(OUT)/aa_loop 1
+	$(OUT)/aa_loop 2
 	$(OUT)/feed_test
 
 mbedtls/%.o: $(MBEDTLS)/library/%.c $(ROOT)/src/aad/tls_config.h

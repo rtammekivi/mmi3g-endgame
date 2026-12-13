@@ -354,6 +354,12 @@ received it, and where the task spent the interval (its state sampled every 5 ms
 pool, waiting for data). `-B <n>` (default 0, off) holds the phone's video acks, for at most 150 ms, while more than
 `n` pictures are undecoded in the DSP, so the phone skips frames at its encoder when the decoder is slower than 30
 fps; `-E` publishes the whole DSP backlog as `in_buf`, so `aa_vbuf` bounds all of it instead of the task's buffer alone.
+`-C <n>` (default 0) offers ChaCha20-Poly1305 for TLS, with 1 ahead of the AES suites and with 2 instead of them
+(the phone chose AES-128-GCM out of a list that put AES-256-GCM first, so it goes by its own order and 2 may be
+needed). Every picture is decrypted on the SH4, and in portable 32-bit C AES-128-GCM is slow: on the laptop with
+`-m32` 33 MB/s against 238 MB/s for ChaCha20-Poly1305, 52 MB/s with mbedTLS's large GCM tables, which `aad` is
+built with since. `tlsbench` (built next to `aad`, not flashed) checks both ciphers against known sums on the unit
+and prints their speed there: `mmi push out/build/aad/tlsbench /fs/tmpfs/`, `mmi run /fs/tmpfs/tlsbench`.
 
 The first picture after play re-anchors, which drops the time between the first picture and play. Every second
 io-media logs `vid stat now N host N dsp N ptm N pts N in N/s out N skip N drop N anchor N pull N latein N late N`
