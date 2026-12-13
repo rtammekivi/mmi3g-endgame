@@ -39,7 +39,7 @@ static struct {
 	audio_state_cb state;
 	audio_mic_cb mic_cb;
 	char mic_dev[48];
-	int mic_rate, mic_voices, mic_chan, mic_frag;
+	int mic_rate, mic_voices, mic_chan, mic_frag, mic_frags;
 	struct resample mic_rs;
 	pthread_mutex_t mic_lock;
 	pthread_cond_t mic_cond;
@@ -104,7 +104,7 @@ static snd_pcm_t *out_open(struct out *o, int *frag)
 	params.format.voices = o->cfg.voices;
 	params.buf.block.frag_size = o->cfg.frag > 0 ? o->cfg.frag : o->cfg.voices > 1 ? 4096 : 2048;
 	params.buf.block.frags_min = 1;
-	params.buf.block.frags_max = 4;
+	params.buf.block.frags_max = o->cfg.frags > 0 ? o->cfg.frags : 1;
 	params.format.special = 0x201;
 	rc = snd_pcm_plugin_params(h, &params);
 	if (rc < 0) {
@@ -398,7 +398,7 @@ static snd_pcm_t *mic_open(int *frag)
 	params.format.voices = a.mic_voices;
 	params.buf.block.frag_size = a.mic_frag * a.mic_voices * 2;
 	params.buf.block.frags_min = 1;
-	params.buf.block.frags_max = 4;
+	params.buf.block.frags_max = a.mic_frags > 0 ? a.mic_frags : 1;
 	params.format.special = 0x201;
 	rc = snd_pcm_plugin_params(h, &params);
 	if (rc < 0) {
@@ -570,7 +570,8 @@ void audio_start(const struct audio_cfg *c, audio_state_cb state, audio_mic_cb m
 	a.mic_rate = c->mic_rate;
 	a.mic_voices = c->mic_voices > 0 ? c->mic_voices : 1;
 	a.mic_chan = c->mic_chan < a.mic_voices ? c->mic_chan : 0;
-	a.mic_frag = c->mic_frag > 0 ? c->mic_frag : 256;
+	a.mic_frag = c->mic_frag > 0 ? c->mic_frag : 128;
+	a.mic_frags = c->mic_frags;
 	logmsg("mic: %s %d Hz %d ch, using channel %d, conn %d", a.mic_dev, a.mic_rate, a.mic_voices, a.mic_chan,
 	       c->mic_conn);
 	pthread_mutex_init(&a.mic_lock, NULL);

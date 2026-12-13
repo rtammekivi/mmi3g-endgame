@@ -19,6 +19,7 @@ void audio_defaults(struct audio_cfg *c)
 		c->out[i].prebuf_ms = 100;
 		c->out[i].buf_ms = 1000;
 		c->out[i].idle_ms = 1000;
+		c->out[i].frags = 1;
 		c->gain[i] = 100;
 	}
 	strcpy(c->out[AUDIO_MEDIA].dev, "0,0");
@@ -29,6 +30,7 @@ void audio_defaults(struct audio_cfg *c)
 	c->out[AUDIO_MEDIA].prebuf_ms = 200;
 	c->out[AUDIO_MEDIA].buf_ms = 2000;
 	c->out[AUDIO_MEDIA].idle_ms = 3000;
+	c->out[AUDIO_MEDIA].frags = 2;
 	strcpy(c->out[AUDIO_SPEECH].dev, "0,1");
 	c->out[AUDIO_SPEECH].conn = -1;
 	strcpy(c->out[AUDIO_SPEECH].vdev, "0,5");
@@ -39,7 +41,8 @@ void audio_defaults(struct audio_cfg *c)
 	c->mic_voices = 8;
 	c->mic_chan = 5;
 	c->mic_conn = 113;
-	c->mic_frag = 256;
+	c->mic_frag = 128;
+	c->mic_frags = 1;
 	c->restore = 1;
 	c->media_offer = 1;
 	c->media_focus = 1;
@@ -92,6 +95,8 @@ int audio_cfg_line(struct audio_cfg *c, const char *line)
 			c->mic_conn = (int)v;
 		else if (!strcmp(k, "frag"))
 			c->mic_frag = (int)v;
+		else if (!strcmp(k, "frags"))
+			c->mic_frags = (int)v;
 		else
 			return -1;
 		return 1;
@@ -125,6 +130,8 @@ int audio_cfg_line(struct audio_cfg *c, const char *line)
 			s->idle_ms = (unsigned)v;
 		else if (!strcmp(k, "frag"))
 			s->frag = (int)v;
+		else if (!strcmp(k, "frags"))
+			s->frags = (int)v;
 		else if (!strcmp(k, "gain"))
 			c->gain[i] = (int)v;
 		else

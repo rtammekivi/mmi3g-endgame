@@ -21,6 +21,7 @@ struct audio_stream_cfg {
 	unsigned buf_ms;
 	unsigned idle_ms;
 	int frag;
+	int frags;
 };
 
 struct audio_cfg {
@@ -31,6 +32,7 @@ struct audio_cfg {
 	int mic_chan;
 	int mic_conn;
 	int mic_frag;
+	int mic_frags;
 	int restore;
 	int media_offer;
 	int media_focus;

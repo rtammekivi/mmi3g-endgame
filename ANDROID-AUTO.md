@@ -463,7 +463,8 @@ to a device is only heard while a connection with that device as its source is a
 | `tones1` | `pcmC0D5p` | mono 44100 | SSSProcess prompter 1 (SDS, SMS TTS at 22050) | 112 (eSRC_SDSTTS) |
 | `MicINRefBTNad` | `pcmC1D0c` | 8 ch 11025 | SSSProcess recognition and handsfree | (113 / 105 route the echo reference) |
 
-- hbfab takes S16_LE interleaved with exactly the device's channel count, at the native rate, /2 or /4 (44100, 22050,
+- `snd_pcm_plugin_params` needs `format.special = 0x201` and `frags_max` > 0, as `libpal_audio` sets them (card 1120:
+  `frags_max -1` failed with `why 1`, bad mode). hbfab takes S16_LE interleaved with exactly the device's channel count, at the native rate, /2 or /4 (44100, 22050,
   11025): not 48000 or 16000, so `aad` resamples. Fragments must divide the 8 KB host page. One opener per device: a
   second `params` fails until the first closes, so `aad` and SSSProcess can collide on `navi`, `tones1` and the mic.
 - Mic channels (1-based, SSS config): 6 microphone 1, 5 microphone 2, 1 echo reference (needs 113/105/100), 2
@@ -539,8 +540,8 @@ Read at `aad` start from `/HBpersistence/aa_audio`, then `/fs/tmpfs/aa_audio`, t
 | `<stream>.conn` | 21, -1, 0 | connection requested while the stream plays (0: none, -1: the stock navigation's 116/117) |
 | `<stream>.rate`, `.voices` | 44100/2, 22050/1 | device format (the phone's is fixed: 48000/2, 16000/1) |
 | `<stream>.prebuf`, `.buf`, `.idle` | 200/2000/3000 media, 100/1000/1000 | ms before starting, ring size, ms idle before closing |
-| `<stream>.frag`, `.gain` | 4096 stereo, 2048 mono; 100 | fragment bytes; software gain in % |
-| `mic.dev`, `mic.rate`, `mic.voices`, `mic.chan`, `mic.frag`, `mic.conn` | `1,0`, 11025, 8, 5, 256, 113 | capture device, format, 0-based channel, frames per read, connection |
+| `<stream>.frag`, `.frags`, `.gain` | 4096/2 media, 2048/1 speech; 100 | `frag_size` and `frags_max` (hbfab makes one page of `frag × frags` bytes and keeps two, so speech buffers 4 KB = 93 ms, media 16 KB = 93 ms); software gain in % |
+| `mic.dev`, `mic.rate`, `mic.voices`, `mic.chan`, `mic.frag`, `mic.frags`, `mic.conn` | `1,0`, 11025, 8, 5, 128, 1, 113 | capture device, format, 0-based channel, frames per read (stock SSS: 128), `frags_max`, connection |
 | `restore` | 1 | give the speakers back to the previous entertainment connection |
 | `media.offer` | 1 | 0: leave the media channel out of service discovery (the phone may keep its music on Bluetooth A2DP, or refuse the session) |
 | `media.focus` | 1 | 0: answer the phone's media focus request (`GAIN`) with `LOSS` (the phone pauses its music) |
