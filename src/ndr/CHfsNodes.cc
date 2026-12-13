@@ -706,3 +706,33 @@ int hfsCloseOcb(resmgr_context_t *ctp, void *reserved, iofunc_ocb_t *ocb)
     traceOut(75, 3, "close_ocb : attr 0x%p, stts %d", a, r);
     return r;
 }
+
+int hfsNotify(resmgr_context_t *ctp, io_notify_t *msg, iofunc_ocb_t *ocb) __asm__("FUN_08085784");
+
+int hfsNotify(resmgr_context_t *ctp, io_notify_t *msg, iofunc_ocb_t *ocb)
+{
+    traceOut(75, 3, "hfs_io_notify");
+    CNode *node = ((HfsAttr *)ocb->attr)->mNode;
+    if (node == 0) {
+        traceOut(75, 1, "No Name tree node");
+        return ENOSYS;
+    }
+    CIDNode *n = (CIDNode *)node->v5();
+    if (n == 0) {
+        traceOut(75, 1, "No Name tree ID node");
+        return ENOSYS;
+    }
+    if (msg->i.flags != 0) {
+        n->addNotify();
+        ((HfsAttr *)ocb->attr)->m144 = 1;
+        ((HfsAttr *)ocb->attr)->m148 = 1;
+    }
+    int trig = _NOTIFY_COND_OUTPUT;
+    if (msg->i.flags != 0 && ((HfsAttr *)ocb->attr)->m140 != 0) {
+        trig |= _NOTIFY_COND_INPUT;
+        traceOut(75, 3, "hfs_io_notify trigger %p", ocb->attr);
+    }
+    int r = iofunc_notify(ctp, msg, (iofunc_notify_t *)((HfsAttr *)ocb->attr)->m88, trig, 0, 0);
+    traceOut(75, 3, "hfs_io_notify exit %d %p", r, ocb->attr);
+    return r;
+}
