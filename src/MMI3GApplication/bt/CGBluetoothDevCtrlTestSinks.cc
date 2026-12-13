@@ -32,6 +32,13 @@ struct CSinkBig {
     char pad[3];
 };
 
+struct CSinkText {
+    int a;
+    int b;
+    int c;
+    char text[0x259];
+};
+
 struct CSinkBlob {
     char m[56];
 };
@@ -51,14 +58,14 @@ public:
     virtual void s10(const CSinkBig &p, int id);
     virtual void s11(const CSinkBig &p, int id);
     virtual void s12(const CSinkBig &p, int id);
-    virtual void s13(const CSinkBig &p, int id);
-    virtual void s14(const CSinkBig &p, int id);
-    virtual void s15(const CSinkBig &p, int id);
-    virtual void s16(const CSinkBig &p, int id);
-    virtual void s17(const CSinkBig &p, int id);
+    virtual void s13(const CSinkText &p, int id);
+    virtual void s14(const CSinkText &p, int id);
+    virtual void s15(const CSinkText &p, int id);
+    virtual void s16(const CSinkText &p, int id);
+    virtual void s17(const CSinkText &p, int id);
     virtual void s18(const CSinkBlob &p, int id);
-    virtual void s19(const CSinkBig &p, int id);
-    virtual void s20(const CSinkBig &p, int id);
+    virtual void s19(const CSinkText &p, int id);
+    virtual void s20(const CSinkText &p, int id);
     virtual void s21(const void *p, int id);
 };
 
@@ -69,7 +76,6 @@ struct CSinkSelf {
 };
 
 extern const CSinkBig defaultBig __asm__("d_0993e688");
-extern const CSinkBlob defaultBlob __asm__("d_0993eb4c");
 extern const char blobAddr[] __asm__("s_0993e42c");
 
 extern const CHBTraceInfo trace_09d7733c __asm__("d_09d7733c");
@@ -172,16 +178,6 @@ void sink8(CSinkSelf *self)
     trace.warning(msgNotDefined);
     CSinkBig p = defaultBig;
     self->m_8->s8(p, 89);
-}
-
-extern const CHBTraceInfo trace_09d77234 __asm__("d_09d77234");
-void sink18(CSinkSelf *self) __asm__("FUN_08f8f3e0");
-void sink18(CSinkSelf *self)
-{
-    CHBTrace trace(&trace_09d77234);
-    trace.warning(msgNotDefined);
-    CSinkBlob p = defaultBlob;
-    self->m_8->s18(p, 89);
 }
 
 extern const CHBTraceInfo trace_09d77210 __asm__("d_09d77210");

@@ -35,3 +35,23 @@ void copy0808b680(E0808b680 *dst, const E0808b680 *src, int n)
     while (n-- > 0)
         dst[n] = src[n];
 }
+
+extern const char file_09936848[] __asm__("s_09936848");
+struct I08f803f8 {
+    char m[7];
+};
+struct E08f803f8 {
+    I08f803f8 i;
+} __attribute__((aligned(8)));
+void copy08f803f8(E08f803f8 *dst, const E08f803f8 *src, int n) __asm__("FUN_08f803f8");
+void copy08f803f8(E08f803f8 *dst, const E08f803f8 *src, int n)
+{
+    if ((dst == 0 || src == 0 || n < 0) != 0) {
+        hbAssertFailed(51, file_09936848);
+        return;
+    }
+    while (n-- > 0) {
+        E08f803f8 *d = &dst[n];
+        d->i = src[n].i;
+    }
+}

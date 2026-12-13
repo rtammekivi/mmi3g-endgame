@@ -129,6 +129,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   is a field of a sub-object set or read through an inline function or a `const T &` (`m->m_data.setK(m_vK)` with
   `setK(const T &v) { m_fK = v; }`): the sub-object address stays a pseudo of its own (MMI3GApplication stub
   notification handlers, 18 more matched).
+  The same on a sub-object at `this + 20`: `mov r8,r9; add #20,r9` once ahead of a branch and `mov r9,r1; add
+  #108,r1; mov.l @r1,r0` in each arm is `proxy()->mode()` written per use, with `proxy()` an inline returning
+  `this + 20` and `const int &mode()` on the sub-object: `-Os` hoists only the `this + 20` the arms share, and
+  `+128` does not fit one `add`. A pinned `px` local gets `px + 108` hoisted too
+  (`CGBluetoothDevCtrl::requestEnableBluetooth`, 58 to 0).
 - **An out-of-line `operator=` through `r0` or another register**: `jsr @r0` with the address loaded early is a
   callee that returns a value (`T &operator=`), `jsr @r3`/`@r1` a `void` one. Two fields whose copies share one
   callee need one type: two types with the same `__asm__` label lose the CSE of the function address.
@@ -236,6 +241,27 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`mMilage2 = mMilage = n * 1000`).
 - **`bt.s epilogue; mov #0,r0` on the first test of a function that returns a member**: an early `if (m == 0) return
   0;`; `if (m != 0) { ... } return m;` reloads the member on that path.
+- **`memcpy` address operands in mixed order** (`mov rOff,r5; mov rDst,r4; add rSrc,r5; add rOff,r4`: source as
+  `off + src` set first, destination as `dst + off`): an address that goes through a pointer local or an inline's
+  `this` comes out base first, one written in place offset first. `E *d = &dst[n]; d->i = src[n].i;` gave the mix;
+  `dst[n] = src[n]` is offset first on both sides and an inline `operator=` base first on both (MMI3GApplication
+  list copy 0x8f803f8, 4 to 0).
+- **A register `add` in a call's delay slot where ours puts the store before it** (the instructions otherwise the
+  same, a `mov.w`/`mov.l` pool load between the store and the `jsr`): the delay-slot pass scans backwards and
+  skips a store to unchanging memory once it has passed a pool load (both seem to count as unchanging memory), so
+  the stored object is `const`: `const CSinkText p = { 0, 0, 0, "" };`. Scheduling flags and statement order do not move it;
+  compare the order with the slot instruction put back where ours has it (MMI3GApplication TestSink payload
+  sinks, seven functions, 5 to 0).
+  The `""` in that initializer is a real `.rodata` literal (one byte read, the rest `memset`), which a `split`
+  source cannot carry: `splitfuncs.py` stops with "switches section". Such functions go in a file of their own on
+  an address line with `.rodata=<literal address>`, together with the functions lying between them.
+- **A base-pointer adjustment (`this + 44`) copied from the callee-saved `this` where ours copies the incoming
+  `r4`** (`mov r9,r10; add #44,r10` against `mov r4,r10`), in a destructor or constructor whose vptr stores use the
+  same offset: ours shares the vptr store's address pseudo, the original computed the conversion again after
+  the first call. An earlier conversion in the function went through a pointer copy (`T *self = this;
+  a->detach(self); b->detach(this);`): the copy is not known non-null, its conversion gets a null test that is
+  deleted later, and the join it leaves ends the cse block, so the next conversion finds no earlier `this + 44`.
+  The copy on both calls keeps the second test (`~CBTCarInfoNotificationHandler`, 4 to 0).
 - **Masked pool words in `ndrcheck --dis`**: lines with a relocation are starred even when they match, so a small
   count can hide among them; print the differing offsets (compare `want` and the halfwords the way `compare` does)
   instead of reading the listing.

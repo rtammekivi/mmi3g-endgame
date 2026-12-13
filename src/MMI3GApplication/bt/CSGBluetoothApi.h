@@ -40,6 +40,7 @@ public:
     int Call_BSS_GAP_SendHCICommand(const CHBString &a, int b) __asm__("FUN_08482298");
     int Call_BSS_GAP_ServiceListGet(const CHBString &a, int b) __asm__("FUN_084825d8");
     int Call_BSS_GAP_EnabledServicesSet(const int &a, const int &b, int c) __asm__("FUN_084831fc");
+    int Call_BSS_GAP_ConnectionHistoryEntryRemove(const CHBString &a, const CHBString &b, int c) __asm__("FUN_084823e0");
 
 private:
     CBSSHandle *lookup(const char *name) __asm__("FUN_08f71c00");

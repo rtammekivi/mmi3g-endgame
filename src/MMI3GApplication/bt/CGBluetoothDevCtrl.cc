@@ -131,6 +131,7 @@ public:
     void listen4(int v) __asm__("FUN_08f82f1c");
     void listen5(int v) __asm__("FUN_08f82fc0");
     void listen6(const CBTDevice &v) __asm__("FUN_08f8307c");
+    void enableBluetooth(int switchOn) __asm__("FUN_08f82af8");
 };
 
 struct CBTStrings3 {
@@ -153,6 +154,7 @@ public:
 class CGBluetoothDevProxy {
 public:
     void notifyState(unsigned code) __asm__("FUN_08fb0a70");
+    const int &mode() const { return *(int *)((char *)this + 108); }
     virtual void s0();
     virtual void s1();
     virtual void s2();
@@ -332,6 +334,7 @@ public:
     void req6(const CBTDevice &a) __asm__("FUN_08f878fc");
     void req7(const unsigned char &max, const unsigned short &time) __asm__("FUN_08f86f84");
     void fwd40() __asm__("FUN_08f86624");
+    void requestEnableBluetooth(const int &switchOn) __asm__("FUN_08f876bc");
 
 private:
     int m_4[4];
@@ -1095,5 +1098,61 @@ void CGBluetoothDevCtrl::fwd40()
 fail:
     trace.error(msgDevCtrl40C);
     proxy()->notifyState(23);
+done:;
+}
+
+extern const char msgEnableBt[] __asm__("s_09939bf8");
+extern const char msgEnableBtBusy[] __asm__("s_09939c34");
+extern const char msgEnableBtOn[] __asm__("s_09939c88");
+extern const char msgEnableBtAlreadyOn[] __asm__("s_09939cd0");
+extern const char msgEnableBtUnknown[] __asm__("s_09939d20");
+extern const char msgEnableBtOff[] __asm__("s_09939d6c");
+extern const char msgEnableBtAlreadyOff[] __asm__("s_09939db8");
+extern const char msgEnableBtFailed[] __asm__("s_09939e08");
+
+void CGBluetoothDevCtrl::requestEnableBluetooth(const int &switchOn)
+{
+    CHBTrace trace(&traceDevCtrl);
+    trace.info(msgEnableBt, switchOn);
+    if (m_164 == 0) {
+        hbAssertFailed(0x33a, sourceFileDevCtrl);
+        goto fail;
+    }
+    if (m_16c == 0)
+        goto fail;
+    if (m_174) {
+        trace.warning(msgEnableBtBusy);
+        proxy()->notifyState(0x80000006);
+        goto done;
+    }
+    if (switchOn) {
+        if (proxy()->mode() == 2) {
+            trace.info(msgEnableBtOn);
+            m_174 = 1;
+            m_164->enableBluetooth(switchOn);
+        } else if (proxy()->mode() == 1) {
+            trace.warning(msgEnableBtAlreadyOn);
+            proxy()->notifyState(0x80000006);
+        } else {
+            trace.warning(msgEnableBtUnknown);
+            proxy()->notifyState(0x80000006);
+        }
+    } else {
+        if (proxy()->mode() == 1) {
+            trace.info(msgEnableBtOff);
+            m_174 = 1;
+            m_164->enableBluetooth(switchOn);
+        } else if (proxy()->mode() == 2) {
+            trace.warning(msgEnableBtAlreadyOff);
+            proxy()->notifyState(0x80000006);
+        } else {
+            trace.warning(msgEnableBtUnknown);
+            proxy()->notifyState(0x80000006);
+        }
+    }
+    goto done;
+fail:
+    trace.error(msgEnableBtFailed);
+    proxy()->notifyState(0x80000006);
 done:;
 }
