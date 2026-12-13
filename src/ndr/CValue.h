@@ -61,6 +61,7 @@ public:
     CValue &operator=(const CValue &v) __asm__("FUN_08047248");
     void setInt(int v) __asm__("FUN_08046f34");
     void setUShort(unsigned short v) __asm__("FUN_08046f6c");
+    unsigned char ucharValue() const __asm__("FUN_08047062");
     int intValue() const __asm__("FUN_080470ba");
     int isTrue() const __asm__("FUN_080470d0");
 
