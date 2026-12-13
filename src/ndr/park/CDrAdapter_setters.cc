@@ -1,0 +1,177 @@
+#include <errno.h>
+#include <fcntl.h>
+#include <unistd.h>
+void CSenProxy::SetDirection(int a, int b)
+{
+    SenCmd c;
+    c.type = 4;
+    c.pair = *(SenPair *)&a;
+    Send(&c);
+}
+
+void CSenProxy::SetVec(float x, float y, float z)
+{
+    SenCmd c;
+    c.type = 5;
+    c.vec = *(SenVec *)&x;
+    Send(&c);
+}
+
+
+void CDrAdapter::Log(int kind, const char *fmt, va_list ap)
+{
+    if (!multicoreActive())
+        return;
+    switch (kind) {
+    case 0:
+        multicoreOutput(97, 1, fmt, ap);
+        break;
+    case 1:
+        multicoreOutput(50, 1, fmt, ap);
+        break;
+    case 2:
+        multicoreOutput(50, 2, fmt, ap);
+        break;
+    case 3:
+        multicoreOutput(50, 2, fmt, ap);
+        break;
+    case 4:
+        multicoreOutput(50, 1, fmt, ap);
+        break;
+    case 5:
+        multicoreOutput(50, 1, fmt, ap);
+        break;
+    case 6:
+        multicoreOutput(50, 2, fmt, ap);
+        break;
+    }
+}
+
+
+void SenOdo::Reset()
+{
+    m0 = 0;
+    m8 = 0;
+    ma = 0;
+    mc = 0;
+    m10 = 0;
+    m14[0] = 0.0f;
+    m14[1] = 0.0f;
+    m14[2] = 0.0f;
+    m14[3] = 0.0f;
+    m14[4] = 0.0f;
+    m14[5] = 0.0f;
+    m14[6] = 0.0f;
+    m14[7] = 0.0f;
+    m14[8] = 0.0f;
+    m14[9] = 0.0f;
+    m14[10] = 0.0f;
+    m14[11] = 0.0f;
+    m14[12] = 0.0f;
+}
+
+#define DR_FILE "/HBpersistency/DeadReckoning_Calibration.bin"
+
+void CDrAdapter::Save(const char *p, int n)
+{
+    int fd = open(DR_FILE, O_WRONLY | O_CREAT, 0600);
+    if (fd < 0) {
+        traceOut(50, 1, "Open %s for write failed, errno %d\n", DR_FILE, errno);
+        return;
+    }
+    do {
+        int w = write(fd, p, n);
+        n -= w;
+        p += w;
+    } while (n != 0);
+    close(fd);
+    traceOut(50, 2, "Write Dead Reckoning persistent data to %s finished\n", DR_FILE);
+}
+
+void CDrAdapter::Load(char *p, int *n)
+{
+    int fd = open(DR_FILE, O_RDONLY, 0);
+    if (fd < 0) {
+        traceOut(50, 1, "Open %s for read failed, errno %d\n", DR_FILE, errno);
+        return;
+    }
+    int done = 0;
+    int left = *n;
+    *n = 0;
+    do {
+        int r = read(fd, p, left);
+        if (r == 0)
+            done = 1;
+        p += r;
+        *n += r;
+        left -= r;
+    } while (!done && left > 0);
+    close(fd);
+    traceOut(50, 2, "Load Dead Reckoning persistent data from %s finished\n", DR_FILE);
+}
+
+CDrLogCodec::CDrLogCodec(int period) : mOut(0), mSize(0), mBits(), mPrev(), mPrevLen(0), mCount(0), mPeriod(period & 0x7f),
+    mStart(0)
+{
+}
+
+void CDrLogCodec::Begin(unsigned id, char *buf, int size)
+{
+    mOut = buf;
+    mSize = size;
+    bitWriterInit(&mBits, buf, size);
+    int bits = 14;
+    if (id < 0x80)
+        bits = 7;
+    bitPut(&mBits, id, bits);
+    bitPut(&mBits, mCount, 7);
+    mStart = (bits + 13) / 7;
+}
+
+int CDrLogCodec::Finish()
+{
+    if (!bitFinish(&mBits))
+        return 0;
+    int n = strlen(mOut);
+    if (n > 511) {
+        mOut[511] = 0;
+        n = 511;
+    }
+    if (mCount == 0) {
+        strcpy(mPrev.d, mOut);
+        mPrevLen = n;
+    } else {
+        if (mPrevLen < n) {
+            int i;
+            for (i = mPrevLen; i < n; i++)
+                mPrev.d[i] = '%';
+            mPrevLen = i;
+            mPrev.d[mPrevLen] = 0;
+        } else if (n < mPrevLen) {
+            int i;
+            for (i = n; i < mPrevLen; i++)
+                mOut[i] = '%';
+            mOut[i] = 0;
+            mPrevLen = n;
+        }
+        for (int i = mStart; i <= 511 && mOut[i]; i++) {
+            char c = mOut[i];
+            mOut[i] = (((mPrev.d[i] - 37) ^ (c - 37)) & 0x7f) + 37;
+            mPrev.d[i] = c;
+        }
+        mPrev.d[mPrevLen] = 0;
+    }
+    if (mCount++ >= mPeriod)
+        mCount = 0;
+    rleEncode(mOut);
+    return 1;
+}
+
+struct CDrLog {
+    CDrLog(int ch) : m0(0), m4(0), mCodec(ch) {}
+    int m0;
+    int m4;
+    CDrLogCodec mCodec;
+};
+
+
