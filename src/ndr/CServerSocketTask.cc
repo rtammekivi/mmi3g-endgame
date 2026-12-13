@@ -7,11 +7,15 @@
 #include <arpa/inet.h>
 #include "CServerSocketTask.h"
 #include "CTrace.h"
+#include "CComponent.h"
 
 extern CClassInfo serverSocketTaskClass __asm__("d_0809b4dc");
 extern CClassInfo threadOwnerClass __asm__("d_0809abe8");
 extern CIOSSocket invalidSocket __asm__("d_0809b3a8");
 extern const char *socketPath __asm__("d_08099794");
+extern CClassInfo iosObjectClass __asm__("d_0809abf8");
+extern CClassInfo componentClass __asm__("d_080a4118");
+extern CClassInfo seActClass __asm__("d_080a402c");
 
 const char *CServerSocketTask::className()
 {
@@ -169,3 +173,17 @@ template <> int TList<CIOSObject *>::findKey(int key);
 template <> CIOSObject *TList<CIOSObject *>::objOfKey(int key);
 template <> void TList<CIOSObject *>::removeAt(int i);
 template class TList<CIOSObject *>;
+
+CIOSObject *CComponent::cast(const CClassInfo *info)
+{
+    if (info == &componentClass)
+        return this;
+    return info == &iosObjectClass ? this : 0;
+}
+
+CIOSObject *CSeAct::cast(const CClassInfo *info)
+{
+    if (__builtin_expect(info == &seActClass, 1))
+        return this;
+    return CComponent::cast(info);
+}

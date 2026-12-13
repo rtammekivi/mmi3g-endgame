@@ -142,8 +142,18 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `TimerTimeout_r` + `SyncSemWait_r`; then sends the next queued command and calls `processInput`): 247 of 280,
   registers only. `initializeLVM` (0x8055ac8, mounts each entry of value 0x203bb, waits for `mf64` (+0xf64)
   between them): 212 of 304; same frame and flow, the hoisted `this + offset` pointers sit in other spill slots.
-  Not drafted: `notify` (0x8054034), 0x80547e8 and `processInput` (0x80555c8, `select` on the fd, `fgets` into
-  +0x15c, `sscanf` of the message code and a code dispatch of about 500 instructions). The constructor (0x8055fbc; buffers at +0xdc 0x80,
+  `notify` (0x8054034, the LVM commands of values 0x203b6/0x203b7/0x2066f; `CInLVM_notify.cc`): 256 of 518 with
+  the `switch` cases in the order 0x2066f, 0x203b6, 0x203b7 (the other orders shift every register); left is the
+  order of the cold blocks: the original places the merged "unsupported action" block before the unmount block
+  and the init/connect blocks before activate, so its `n == 1`/`n == 2` branches reach them as `bt`; the connect
+  call as `n == 1 && ... == 0`, `goto` labels for the error block and inverted tests change nothing. `addFiledefs`
+  (0x80547e8, `CInLVM_addFiledefs.cc`): 463 of 538, same
+  flow; the original keeps the 0x400 constant out of the pending-list loop and spills four address pointers
+  to a 0x990 frame, where loop.c hoists the 0x400 in ours (0x99c frame); block-scope and function-scope
+  buffers lay out the same. `processInput` (0x80555c8, `CInLVM_processInput.cc`, needs `<sys/select.h>`): 623 of
+  640 on a first draft with the `fgets` result kept for the `mFile = 0` store and the codes as one `switch`
+  (200-206, 210, 300, 301); the original places the `fgets` failure block out of line and keeps `this`, the 1 and
+  the 0 in r12/r11/r13. The constructor (0x8055fbc; buffers at +0xdc 0x80,
   +0x15c 0x400, +0x55c 20 x 0x80, ints at +0xf5c/+0xf60/+0xf64=1, +0x182c 0x80): 11 of 186 with
   member initialisers and the memsets in field order; the 20-buffer loop after the `sem_init` test reuses the
   `memset` address and the 0x80 from before the test where the original reloads both. Loop forms and braces
@@ -356,7 +366,11 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
 - `CValueQueue::calcQueueSize` (0x80873bc): 55 of 58; the original clamps the count branch-free (`movt`, `neg`,
   `and`) where every form of ours (`?:`, `if`, `&= -(...)`, `* (...)`) branches. Its destructors (0x8087aec,
   0x8087a64): 43 of 64, the original recomputes `this + 124` for the loop; `while`, `do` and inline forms tried.
-  `createReadHandle` (0x808742c): 108 of 116; the original keeps the handle in a stack slot.
+  `createReadHandle` (0x808742c): 108 of 116; the original keeps the handle in a stack slot. `write` (0x808782c, draft
+  `CValueQueue_write.cc`): 75 of 118; the original copies `this` into r9 at the `put` call and reuses r10 for the
+  `totalSize` address, ours keeps `this` in r10. One loop after the `if`, a loop per arm, an inline member and a
+  static inline helper for the position update tried. `advance` (0x8087540) and `read` (0x808791c) are not
+  written.
 - `CResMgr::init` (0x8083690, draft `CResMgr_init.cc`): 458 of 470. The devices are `CHfsDevice`s (0x230 bytes,
   ctor 0x80848e8, declared in `CResMgr.cc` as `CDevice`), built from the tables at 0x809a8f0 (sizes), 0x809a8fc
   (names IOS/MSQ/NOTIFY) and 0x809a908 (`/dev/ndr/cmd`, `msq`, `notify`), with the mount 0x809a8bc; the event at
@@ -465,6 +479,14 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   registers) in another order; store orders, `short` fields and an inline constructor tried. `CDrFrame::convert`
   (0x8063f6c, the clock drift compensation) 183 of 194: same blocks, but the original spills `senTime` to a stack
   slot and uses one register less for the result. `COutDeadReckoning::notify` (0x8063944) is not written.
+- `COperator` (`CDiagState.cc`, vtable 0x8097af8, a `CComponent`) evaluates an operator list: operands and
+  operator codes in `mArgs` (+108, an operator is the object itself with the code as key), the operand stack
+  `mStack` (+0x88); slot 32 (0x80883f8) dispatches a code to the operator slots 33-37 (`opAnd`...). `notify`
+  (0x8088afc, `src/ndr/park/CDiagState.cc`): 18 of 146 with the `CValue(1L)` named in its own scope; rerun cse
+  merges the entry's 0x88 with the one loop.c hoists for `mStack`, the original keeps both (with
+  `-fno-rerun-cse-after-loop` it is 4 off, but `opSub` then breaks); loop forms and statement orders tried.
+  `CComponent::cast` and `CSeAct::cast` are linkonce copies at the end of `CServerSocketTask.cc`'s unit
+  (0x80580b4, 0x80580dc) and defined there.
 - The `CComponent`-unit operators (`opAnd`, `opOr`, `opNot`, `opSub`, `opDiv` in `CDiagState.cc`) combine
   `self->value(-1)` over a `TList<CIOSObject *>` of operands; `CValue` slots 36/37/41/42/43 are `asBool`,
   `asFloat`, `isNumeric`, `equals`, `greater`. `opAbs` (0x80889a8, draft in `src/ndr/park/CDiagState.cc`): 2 of
