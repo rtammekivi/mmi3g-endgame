@@ -312,6 +312,14 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   header defines is declared after the 6.3.2 header (`__posix_typed_mem_info64` for `sys/memmsg.h`). The SDK's
   `FD_SET`/`FD_ISSET` divide by an unsigned `sizeof`, while 6.3.2's libc was built with a signed bit count (`select`). `lib/c/string/sh` and `lib/c/atomic/sh` are
   the `.s` sources of `strcmp`, `strcpy`, `memset` and the atomics (6.3.2's atomics have no `mov.li` path).
+  The firmware's `libc.so.2` symbol list (`layout/so/libc.so.2`) is the 6.3.2 libc: its exports keep each unit's
+  function order and sizes, and a gap between two exports is that unit's static functions. A function it lacks is a
+  static copy inside some unit, so a byte-identical member placed between one unit's functions belongs to that unit
+  (6.3.2's `malloc.c` has its own `getpagesize`; `dlist.c`'s empty `_list_gc` has `__main`'s bytes) and the unit's
+  line replaces it. Units 6.3.2 laid out differently (the thread pool's control functions in `thread_pool.c`,
+  malloc's arena caches and older band layout) are rewritten in their patch from the firmware asm; a structure under
+  a typedef that 6.4 changed (`Band`, `__BandArena`) is renamed with `#define` around the include, together with
+  the prototypes that use it, and declared again.
   `$QNX_HWI` builds libc's `hwi_find_item`, `hwi_find_tag` and `hwi_off2tag` the same way (devn-mlb), and the
   leaves `__hwi_base` and `__hwi_find_string`, which save no PR, with `-fcall-used-pr` added.
 - 2.95's cse runs over label-free stretches, across conditional jumps: two calls of one function share an address
@@ -4132,6 +4140,9 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
+- A constant test 2.95 keeps (`mov #-1,r1; cmp/pz r1` ahead of a call) is an `int` local initialised to `-1` at the
+  top of the function and tested in a later block, with the call's argument computed inside the `if` (6.3.2 libc
+  `_band_rlse`).
 - 2.95 weights each register reference by the loop depth of its loop notes, so a `for`/`while` around a few
   locals raises their global-alloc priority; an inner loop written as `label: ... if (--n != 0) goto label;` has no
   notes and leaves the outer loop's variables ahead (Gracenote `mp_exptmod`). A function address that cse shares

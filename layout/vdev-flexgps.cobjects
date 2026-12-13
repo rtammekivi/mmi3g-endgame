@@ -326,7 +326,7 @@
 08070ba0 $OPENQNX/trunk/lib/c/alloc/band.c -libc -DNDEBUG -patch=band
 08071280 $OPENQNX/trunk/lib/c/alloc/barena.c .data=0808df6c -libc -patch=barena
 08071540 $OPENQNX/trunk/lib/c/alloc/compat.c -libc
-08072840 $OPENQNX/trunk/lib/c/support/__main.c -libc
+08071820 $OPENQNX/trunk/lib/c/alloc/dlist.c .data=0808df88 .rodata=0808b56c -libc -DNDEBUG -patch=dlist
 08072a00 $OPENQNX/trunk/lib/c/alloc/flist.c .data=0808dfd8 -libc -patch=flist
 08072ce0 $OPENQNX/trunk/lib/c/ansi/__exit.c -libc
 08072d00 $OPENQNX/trunk/lib/c/ansi/_cleanup.c -libc -patch=_cleanup
