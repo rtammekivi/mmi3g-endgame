@@ -48,6 +48,21 @@ struct TickRec {
     short b;
 };
 
+struct WheelGyro {
+    unsigned short time;
+    short m02;
+    long dist;
+    short count;
+    short m0a;
+};
+
+struct GyroIn {
+    unsigned short time;
+    unsigned short m02;
+    unsigned short rate;
+    short temp;
+};
+
 struct SenConfig {
     int mNoWheel;
     short mOdo;
@@ -67,10 +82,12 @@ extern short gGyroExternal __asm__("d_0809a8a4");
 extern short gUseTempCalib __asm__("d_0809a88e");
 extern float gWheelDist __asm__("d_0809a8a0");
 extern unsigned short gHistSize __asm__("d_0809a890");
+extern unsigned short gStillTicks __asm__("d_0809a894");
 extern short gResetOnStart __asm__("d_0809a8a6");
 
 class GyroKalman : public CKalman<6>, public CPersistent {
 public:
+    GyroKalman();
     virtual void Correct(int i) __asm__("FUN_0807734c");
     virtual void Transition() __asm__("FUN_0807704c");
     virtual void PredictState() __asm__("FUN_08077168");
@@ -104,6 +121,15 @@ public:
     void Stop() __asm__("FUN_08074348");
     void ResetHistory() __asm__("FUN_08074840");
     void Setup() __asm__("FUN_08075448");
+    int GpsJump(long lat, long lon) __asm__("FUN_08078600");
+    void GyroStill(TickRec *t) __asm__("FUN_0807682c");
+    void GyroMove(TickRec *t) __asm__("FUN_080781ec");
+    void Gyro(const GyroIn *g) __asm__("FUN_080783f0");
+    float StillBias() __asm__("FUN_08076918");
+    void Settle() __asm__("FUN_080780ac");
+    int StillCheck(int moving) __asm__("FUN_08076d88");
+    void GpsCheck(long lat, long lon, int unused, int mode) __asm__("FUN_08078730");
+    void SetPosition(long lat, long lon, short heading) __asm__("FUN_08075924");
     void MissMatch(int v) __asm__("FUN_0807608c");
     int TempUpdate(float bias) __asm__("FUN_080775cc");
     void CalibTick() __asm__("FUN_08075c0c");
@@ -112,7 +138,7 @@ public:
     void Process() __asm__("FUN_08078018");
     void Print() __asm__("FUN_08075004");
     void GpsUpdate(CGpsCheck *g) __asm__("FUN_080787e8");
-    void Wheel(struct WheelIn *d) __asm__("FUN_080784f0");
+    void Wheel(const WheelGyro *d) __asm__("FUN_080784f0");
     void CheckHeading(const char *where) __asm__("FUN_08074d10");
     void CheckCalib() __asm__("FUN_08074f4c");
     int UseGps()
@@ -121,25 +147,39 @@ public:
     }
 
     int mGpsMode;
-    char m294[0x298 - 0x294];
+    int m294;
     int m298;
-    char m29c[0x2a4 - 0x29c];
+    float m29c;
+    int m2a0;
     int mPolarityOk;
     int mStanding;
     unsigned short mStandTime;
-    char m2ae[0x2bc - 0x2ae];
+    short m2ae;
+    short m2b0;
+    short m2b2;
+    float m2b4;
+    float m2b8;
     float m2bc;
     float m2c0;
-    char m2c4[0x2c8 - 0x2c4];
+    float m2c4;
     unsigned short mTick;
     TickRec mLast;
     TickRec mHist[25];
     unsigned short mHistCount;
     unsigned short mHistIdx;
     short mHist36a;
-    char m36c[0x378 - 0x36c];
+    short m36c;
+    float m370;
+    int m374;
     int mBiasReset;
-    char m37c[0x39c - 0x37c];
+    int m37c;
+    int m380;
+    int m384;
+    int m388;
+    float mTurnAcc;
+    float mDistAcc;
+    int m394;
+    float m398;
     float m39c;
     float mBias;
     float mWScale;
@@ -150,7 +190,9 @@ public:
     float mScale;
     float mCos;
     float mSin;
-    char m3c4[0x3d0 - 0x3c4];
+    float m3c4;
+    float m3c8;
+    float m3cc;
     CAccum mLat;
     CAccum mLon;
     float mLonScale;
@@ -159,38 +201,51 @@ public:
     long mGpsLat;
     int mHeadingDeg;
     unsigned short m3fc;
-    char m3fe[0x400 - 0x3fe];
     float m400;
     float m404;
     float m408;
     float mSigma[4];
     float mVar[4];
-    char m42c[0x438 - 0x42c];
+    int m42c;
+    int m430;
+    int m434;
     float mScaleSum;
     unsigned long m43c;
-    char m440[0x444 - 0x440];
+    int m440;
     float mGain;
-    char m448[0x44c - 0x448];
+    float m448;
     int m44c;
     float mU[6];
     int mPredict;
-    char m46c[0x470 - 0x46c];
+    int m46c;
     int mWheelOk;
     float mScaleSum2;
     int mScaleCount;
-    char m47c[0x488 - 0x47c];
+    short m47c;
+    short m47e;
+    float m480;
+    int m484;
     int m488;
     float m48c;
     float m490;
     int m494;
-    char m498[0x49c - 0x498];
+    int m498;
     float mQBias;
     CISGyroBiasKalman mBiasKalman;
     unsigned short m6b8;
-    char m6ba[0x6e4 - 0x6ba];
+    int m6bc;
+    short m6c0;
+    int m6c4;
+    WheelGyro mLastWheel;
+    long mDistRest;
+    short mTurnSteps;
+    short mWheelCount;
+    int mWheelMoves;
+    int m6e0;
     CWScaleCalib mWCalib;
     unsigned char mReset;
     int mBiasUsed;
+    short m704;
 };
 
 #endif

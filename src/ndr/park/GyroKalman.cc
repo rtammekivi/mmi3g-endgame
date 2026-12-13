@@ -322,3 +322,61 @@ void GyroKalman::CheckHeading(const char *where)
     }
     mHeading = h;
 }
+
+GyroKalman::GyroKalman()
+    : mGpsMode(0), m294(0), m298(0), m29c(0.0f), m2a0(0), mPolarityOk(0), mStanding(0), mStandTime(0), m2ae(0), m2b0(0), m2b2(0), m2b4(0.0f), m2b8(0.0f), m2bc(0.0f), m2c0(0.0f), m2c4(0.0f), mTick(0), mHistCount(0), mHistIdx(0), mHist36a(0), m36c(0), m370(0.0f), m374(0), mBiasReset(1), m37c(0), m380(0), m384(0), m388(0), mTurnAcc(0.0f), mDistAcc(0.0f), m394(0), m398(0.0f), m39c(0.0f), mBias(0.0f), mWScale(0.0f), m3a8(0.0f), m3ac(0.0f), m3b0(0.0f), mHeading(0.0f), mScale(0.0f), mCos(0.0f), mSin(0.0f), m3c4(0.0f), m3c8(0.0f), m3cc(1.0f), mLonScale(0.0f), mLonScaleInv(0.0f), mGpsLon(0), mGpsLat(0), mHeadingDeg(0), m3fc(0), m400(0.0f), m404(0.0f), m408(0.0f), m42c(0), m430(0), m434(0), mScaleSum(0.0f), m43c(0), m440(0), mGain(1.0f), m448(1.0f), m44c(0), mPredict(0), m46c(0), mWheelOk(1), mScaleSum2(0.0f), mScaleCount(0), m47c(0), m47e(0), m480(0.0f), m484(0), m488(0), m48c(0.0f), m490(0.0f), m494(0), m498(0), mQBias(0.0f), m6b8(0x7fff), m6bc(0), m6c0(0), m6c4(0), m6c8(0), m6cc(0), m6d0(0), m6d4(0), m6d8(0), m6da(0), mWheelMoves(0), m6e0(0), mReset(0), mBiasUsed(0), m704(0)
+{
+    mLast.tick = 0;
+    mLast.a = 0;
+    for (int i = 0; i < 25; i++) {
+        mHist[i].tick = 0;
+        mHist[i].a = 0;
+        mHist[i].b = 0;
+    }
+    mLat.Set(0.0f);
+    mLon.Set(0.0f);
+    for (int i = 0; i < 4; i++)
+        mSigma[i] = 0.0f;
+    for (int i = 0; i < 4; i++)
+        mVar[i] = 0.0f;
+    for (int i = 0; i < 6; i++)
+        mU[i] = 0;
+    mWCalib.mWScale = 0.0f;
+    mWCalib.mVar = 0.0f;
+    mWCalib.mVar2 = 0.0f;
+    mWCalib.mQuality = 0;
+    mWCalib.mSigma = 0.0f;
+    mWCalib.mSigma2 = 0.0f;
+}
+
+void GyroKalman::Wheel(const WheelGyro *d)
+{
+    long dd = d->dist - mLastWheel.dist;
+    unsigned short dc = d->count - mLastWheel.count;
+    mLastWheel = *d;
+    if (m6c4 == 0)
+        goto set;
+    if (dc != 0)
+        goto go;
+set:
+    m6c4 = 1;
+    return;
+go:
+    long t = mDistRest + dd;
+    int n = dc * 323;
+    mTurnSteps -= t / n;
+    mDistRest = (short)(t % n);
+    mWheelCount++;
+    senPhalanx->GyroRaw(mTurnSteps, d->time);
+    unsigned short k = d->time;
+    short a = mWheelCount;
+    unsigned short b = mTurnSteps;
+    TickRec r;
+    r.tick = k;
+    r.a = a;
+    r.b = b;
+    if (senPhalanx->mWheelValid > 1)
+        GyroMove(&r);
+    else
+        GyroStill(&r);
+}

@@ -733,6 +733,34 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `||` folds into an unsigned range test; an `else if` keeps the two signed tests.
   `Mode` (0x8072884) 102 of 142, one instruction short: the original copies the parsed mode into r2 in the first
   branch's delay slot and stores that copy, ours stores r0 (types, compare forms and `= m` cases tried).
+  `UpdateLatAcc` (0x806f9e8): one saved register short, the same as `UpdateTurn` (the original saves fr12-fr15,
+  ours fr12-fr14); `GetSpeed()`, `/ 10.0f`, a `float *` and both arm orders tried. `Record` (0x806fbe4, its own start
+  now) shifts every register by the `t` argument the original moves to r8 at once; a `register` r8 local gives that
+  but then the field stores are scheduled differently (the original reloads `mMilage` after storing it); store
+  orders and a loop tried. `SetGpsMsg` (0x806fca4) 0.66 alike: lat/lon read through a base at +0x274 (`GpsPos`), the
+  rest is register choice and the early load of `m_x48`. `PrintCalib` (0x807038c): `double w` gives the dr14/dr12
+  split, left is one callee-saved register (r12) the original uses more. `LoadState` (0x807062c) 12 of 134: the
+  two `__fpscr_values` loads are scheduled ahead of the `mRecPos` stores (all 120 orders of the five stores and
+  heading forms tried). `Step` (0x8070ad0) 40 of 152: the original keeps the 0x5a4 offset in r9 across the two
+  update calls where ours keeps 0xd0c; `k` placements, `+=` forms and the trace through `senPhalanx` tried.
+  `UcpCheck` (0x807125c) is 0.91 alike: the original's shared `return 1` tail sets r0 after `add #8,r14`, ours fills
+  the branch delay slots with it; `goto` and result-variable forms change the block layout. `v2` (0x80713b8, the
+  per-id calibration loader) has the structure; left are the crossjumped `return 1` tails (case 7 joins the default
+  path's exit, cases 8 and 15 share a store) and case 14's `==2 / >2` compare tree (switch, `||` and per-case
+  stores tried).
+  `CSenName::Next` (0x8071fe4, the configuration text's key/value reader): 48 of 92, the original branches to
+  the `return 0` block where ours fills each branch's delay slot with its `mov #0,r0` (the same as `UcpCheck`);
+  `goto`, a result variable and the `(k != 0) & (v != 0)` test forms tried. `ApplyCalib` (0x8072244) 44 of 138:
+  the original keeps `&m14` in r10 across the calls and the zero in r12, ours recomputes the address (a `short *`
+  local and a named zero make it worse).
+- `GyroKalman` constructor (0x80744e0, draft in `src/ndr/park/GyroKalman.cc`): the `CISGyroBiasKalman` constructor
+  runs after every store up to +0x49c, so those members are initialised before it (init list or sub-object
+  constructors), including the `mHist` loop and `mTick`, `mLast.tick` and `mLast.a` but not `mLast.b`: a sub-object
+  around +0x2c8-+0x36c with its own constructor body would explain both. `mU` is cleared with integer stores, from
+  three zero registers. Neither a body nor a plain init list comes close.
+  `GyroKalman::Wheel` (0x80784f0): 7 of 138, sched2 loads `senPhalanx` ahead of the three `TickRec` stores
+  where the original stores first; all 36 load and store orders, an aggregate initialiser and an inline
+  dispatcher tried.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`

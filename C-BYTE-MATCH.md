@@ -4036,6 +4036,26 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   early returns, `if (done) return A; done = 1; if (f()) return 0; return B;` (ndr `streamFinish`, 14 to 0).
 - **A character array initialised from a string literal in a block** (`char tmp[7] = "??????";`) copies from the
   literal (`mov.l @r9+`, `mov.w`, `mov.b`) where `strcpy` or `memcpy` with builtins store immediates (ndr `mcName`).
+- **A 6-byte struct copied by a `memcpy(dst, src, 6)` call** whose element address is `extu.w idx; mul.l #6` is the
+  struct assignment `a[i] = *p;` (BLKmode copy through `memcpy`); an explicit `memcpy(&a[i], p, 6)` scales the
+  `unsigned short` index with `mulu.w` (ndr `GyroKalman::GyroMove`).
+- **Three fields loaded before the first store into a local struct**: read them into locals first (`k = g->time;
+  a = g->temp; b = g->rate; t.tick = k; t.a = a; t.b = b;`); assigned field by field, each store sits between the
+  loads because the frame store may alias the source under `-fno-strict-aliasing` (ndr `GyroKalman::Gyro`; the
+  load order decides the registers, sweep it).
+- **`tst rX,rX; movt rN; add #1,rN`** is `x != 0 ? 1 : 2`; `(x == 0) + 1` and `!x + 1` give `subc`/`not`/`add #2`
+  (ndr `GyroKalman::GpsCheck`).
+- **`n++; if (n & 1) n++;` against `n += n & 1`**: rounding a length up to even with a branch is the `if` form; the
+  `+=` form computes `n & 1` in a copy (ndr `CSensorPhalanx::Save`).
+- **A field read as `@(off2, base + off1)` with both offsets unfolded** (`this + 0x5a4`, then `+ 0x4a0`, then
+  `@(r0=0x200)`): the access goes through inline accessors, one per sub-object (`biasCount(&k->mBiasKalman)` from
+  `biasCount(&mKalman)`): each inlined `this` is its own pseudo, so cse cannot fold the offsets (ndr
+  `CSensorPhalanx::SetTemp`).
+- **`neg` hoisted above the sign test** (`exts.w r10,r2; neg r2,r7; cmp/pz r2; bf.s; exts.w r7,r3; mov r2,r3`) is
+  `short a = -d; if (d >= 0) a = d;`; `d < 0 ? -d : d` keeps the negation in its own block, and `abs()` is a call
+  under `-fno-builtin` (ndr `CSensorPhalanx::SetTemp`).
+- **Two values both computed before either is added** (`fr2 = valid ? x : 0; fr3 = valid ? y : 0;`, then both
+  `fadd`s): assign the inline getters to locals first, then update the targets (ndr `CSensorPhalanx::Wheel`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
