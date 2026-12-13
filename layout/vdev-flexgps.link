@@ -230,3 +230,9 @@ export _Putfld 0806c0a0 function 0
 export _Getfld 080773e0 function 0
 export _Ldtob 080785a0 function 0
 export _Stold 0807ba00 function 0
+export _Stopfx 0807ba40 function 0
+export _Stoxflt 0807bba0 function 0
+export _LDtentox 0807ec80 function 0
+export _Stoflt 0807ee00 function 0
+export _LInf 0808bed4 object 0
+export _LNan 0808bee4 object 0

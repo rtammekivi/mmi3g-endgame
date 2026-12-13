@@ -444,6 +444,7 @@
 0807b740 $OPENQNX/trunk/lib/c/ansi/ldiv.c .rodata=0808bc10 -libc
 0807b780 $OPENQNX/trunk/lib/c/ansi/xldscale.c -libc
 0807b7a0 $OPENQNX/trunk/lib/c/ansi/xldunsca.c -libc
+0807b7c0 $OPENQNX/trunk/lib/c/ansi/xstold.c .rodata=0808bc40 -libc -patch=xstold
 0807c800 $OPENQNX/trunk/lib/c/iofunc/_iofunc_open.c -libc
 0807ca40 $OPENQNX/trunk/lib/c/iofunc/iofunc_chmod.c -libc
 0807cb60 $OPENQNX/trunk/lib/c/iofunc/iofunc_chown.c -libc
