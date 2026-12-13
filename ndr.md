@@ -726,10 +726,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   ours if-converts to `subc`, and the 0x3f5 case keeps its `-1` from before the call; an `else if` chain, a
   result variable and `?:` tried. `GyroKalman::CheckHeading` (0x8074d10): 19 of 166, regrename only (the `n + 2` range copy is r1
   in the original, ours r7, and the registers after it follow); arm orders, `n` forms and the range test tried.
-- `CWheelSensor` (draft `src/ndr/park/WheelSensor.cc`): `Clear` (0x807ae3c) 19 of 62, the original stores the four
-  counts from their own zero through a second pointer interleaved with the record shorts, which share the `int`
-  zero (an `int z` gives the two zeros; statement positions tried). `ResetCounts` (0x807aeb8) 4 of 21, the `int`
-  zero is set before the third short store (all store orders tried). `Check` (0x807aef0) 98 of 146: the
+- `CWheelSensor` (draft `src/ndr/park/WheelSensor.cc`): `Check` (0x807aef0) 98 of 146: the
   `mBad == 5` trace block is laid out before the `> 9` reset block in the original; result-variable and `else`
   forms tried. `Speed` (0x807b1d4) 39 of 58: the original converts count 0 into fr2 and copies it to the result.
   `CheckAxes` (0x807b010) 143 of 226 (186 aligned): the `&&` tests with a local on the right fold into

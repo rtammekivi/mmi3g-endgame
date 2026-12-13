@@ -37,37 +37,49 @@ public:
     void Process(const WheelIn *d, WheelOut *o) __asm__("FUN_0807b7f8");
     void setCounts(unsigned short c0, unsigned short c1, unsigned short c2, unsigned short c3)
     {
-        mCt[0] = c0;
-        mCt[1] = c1;
-        mCt[2] = c2;
-        mCt[3] = c3;
+        mCt0 = c0;
+        mCt1 = c1;
+        mCt2 = c2;
+        mCt3 = c3;
     }
     void setFirst(unsigned short c0, unsigned short c1, unsigned short c2, unsigned short c3)
     {
-        mCt[0] = mCt2[0] = c0;
-        mCt[1] = mCt2[1] = c1;
-        mCt[2] = mCt2[2] = c2;
-        mCt[3] = mCt2[3] = c3;
+        mCt0 = mCt2_0 = c0;
+        mCt1 = mCt2_1 = c1;
+        mCt2 = mCt2_2 = c2;
+        mCt3 = mCt2_3 = c3;
     }
     void reset()
     {
-        mCt2[0] = 0;
-        mCt2[1] = 0;
-        mCt2[2] = 0;
-        mCt2[3] = 0;
+        mCt2_0 = 0;
+        mCt2_1 = 0;
+        mCt2_2 = 0;
+        mCt2_3 = 0;
         mValid = 0;
         mBad = 0;
     }
 
-    unsigned short mCt[4];
+    unsigned short mCt0;
+    unsigned short mCt1;
+    unsigned short mCt2;
+    unsigned short mCt3;
     int m08;
     int mAxis2;
     int mAxis3;
     unsigned short mTime;
-    unsigned short mW[4];
-    unsigned short mCt2[4];
+    unsigned short mW0;
+    unsigned short mW1;
+    unsigned short mW2;
+    unsigned short mW3;
+    unsigned short mCt2_0;
+    unsigned short mCt2_1;
+    unsigned short mCt2_2;
+    unsigned short mCt2_3;
     unsigned short mTime2;
-    unsigned short mCt3[4];
+    unsigned short mCt3_0;
+    unsigned short mCt3_1;
+    unsigned short mCt3_2;
+    unsigned short mCt3_3;
     unsigned short mTime3;
     int m34;
     int mValid;
