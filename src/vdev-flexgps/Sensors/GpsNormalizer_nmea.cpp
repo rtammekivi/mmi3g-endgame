@@ -1,0 +1,182 @@
+#include <stdio.h>
+#include <string.h>
+#include "navlibs.h"
+#include "navlibs-util/parser.h"
+
+extern const char s_08086194[];
+extern const char s_080861a0[];
+
+namespace Sensors {
+
+int nmeaChecksumInt(const char *s, int type, int ver) __asm__("FUN_08054280");
+
+inline void GpsNormalizer::sendNmea(const char *s)
+{
+    char buf[132];
+    if (s != 0) {
+        int cs = nmeaChecksumInt(s, m_type, m_version);
+        if (strlen(s) <= 120) {
+            int n = sprintf(buf, s_08086194, s, cs);
+            if (GpsConfigurator::s_tx != 0)
+                GpsConfigurator::s_tx(buf, n);
+        }
+    }
+}
+
+inline void GpsNormalizer::setTime(int quality, int time)
+{
+    if ((m_prevQuality > 15 || m_quality > 15) && quality <= 15) {
+        if (m_badCount++ > 15)
+            m_prevQuality = 0;
+        return;
+    }
+    m_badCount = 0;
+    if (time != 0 && m_data.m_time != time) {
+        m_data.m_timeQuality = m_x1d6;
+        m_data.m_time = time;
+        m_prevQuality = m_quality;
+    }
+    m_quality = quality;
+}
+
+void GpsNormalizer::parseGsa(Parser *p)
+{
+    p->setDelims(s_080861a0);
+    p->setSkip(0);
+    p->skipToken();
+    setTime(5, 0);
+    p->getChar();
+    char c = p->getChar();
+    if (c == '2') {
+        m_data.m_x8 = 2;
+    } else if (c == '3') {
+        m_data.m_x8 = 3;
+        m_data.m_x2e = 32;
+    }
+    if (m_x204 == 0 && (m_data.m_x8 & 3) > 1)
+        m_data.m_status = 1;
+    const char *s = p->current();
+    unsigned int n = 0;
+    if (s != 0) {
+        while (*s != 0) {
+            if (*s++ == ',')
+                n++;
+        }
+        n -= 2;
+    }
+    if (n < 12)
+        n = 12;
+    if (n > 16)
+        n = 16;
+    unsigned int i;
+    for (i = 0; i < n; i++)
+        m_sats.m_prn[i] = p->longValue();
+    for (; i < 16; i++)
+        m_sats.m_prn[i] = 0;
+    m_data.m_x50 = (short)(p->floatValue() * 10.0f + 0.5f);
+    m_data.m_x4c = (short)(p->floatValue() * 10.0f + 0.5f);
+    m_data.m_x4e = (short)(p->floatValue() * 10.0f + 0.5f);
+    m_flags |= 4;
+}
+
+void GpsNormalizer::parseGsv(Parser *p)
+{
+    p->setDelims(s_080861a0);
+    p->setSkip(0);
+    p->skipToken();
+    m_data.m_satValid = 1;
+    int total = p->longValue();
+    int num = p->longValue();
+    m_data.m_x2a = p->longValue();
+    m_data.m_satCount = 0;
+    int first = (num - 1) * 4;
+    if (first >= 0 && first <= 8) {
+        for (int i = first; i < first + 4; i++) {
+            if (i > 15)
+                continue;
+            m_data.m_prn[i] = p->longValue();
+            m_data.m_x8a[i] = p->longValue();
+            m_data.m_xaa[i] = p->longValue();
+            m_data.m_elevation[i] = p->longValue();
+            if (m_data.m_prn[i] > 0 || m_data.m_elevation[i] > 0 || m_data.m_x8a[i] > 0)
+                m_data.m_satCount = i;
+        }
+    }
+    if (total == num) {
+        setTime(6, 0);
+        for (unsigned int k = 0; k < 16; k++) {
+            if (m_sats.m_prn[k] == 0)
+                return;
+            for (int j = 0; j < m_data.m_satCount; j++) {
+                if (m_data.m_prn[j] == m_sats.m_prn[k]) {
+                    m_data.m_used[j] |= 1;
+                    break;
+                }
+            }
+        }
+    }
+}
+
+void GpsNormalizer::parseAccuracy(Parser *p)
+{
+    p->setDelims(s_080861a0);
+    p->setSkip(0);
+    p->skipToken();
+    setTime(7, 0);
+    m_data.m_x48 = (short)(p->floatValue() * 10.0f + 0.5f);
+    p->skipToken();
+    p->skipToken();
+    p->skipToken();
+    p->skipToken();
+    p->skipToken();
+    m_data.m_x40 = (int)(p->floatValue() * 100.0f);
+    m_flags |= 16;
+}
+
+void GpsNormalizer::parseAntenna(Parser *p)
+{
+    p->setDelims(", ");
+    p->setSkip(0);
+    p->skipToken();
+    p->skipToken();
+    setTime(8, 0);
+    if (p->expect("V")) {
+        short v = (short)(p->floatValue() * 100.0f);
+        m_data.m_x0 = v;
+        m_version = v;
+        m_data.m_x4 = m_type;
+        m_data.m_status = 0;
+        if (p->expect("ANTENNA ")) {
+            if (p->expect("OK"))
+                m_data.m_status = 1;
+            else if (p->expect("SHORTED"))
+                m_data.m_status = 3;
+            else if (p->expect("OPEN"))
+                m_data.m_status = 2;
+        } else if (p->expect("NO POWER")) {
+            m_data.m_status = 4;
+        }
+    }
+}
+
+void GpsNormalizer::sendFormat()
+{
+    if (m_version >= 200 && m_version <= 9999 && m_x1ec != 0 && m_x1f0 != m_x1ec && (m_type >= 1 && m_type <= 3)) {
+        switch (m_x1f0) {
+        case 4:
+            sendNmea("$PNEWFORMAT0");
+            break;
+        case 1:
+            sendNmea("$PNEWFORMAT1");
+            break;
+        case 2:
+            if (m_x1ec != 1 && m_x1ec != 2)
+                sendNmea("$PNEWFORMAT1");
+            if ((m_version >= 218 && m_version <= 299) || m_version > 400)
+                sendNmea("$PDEBUGON");
+            break;
+        }
+    }
+}
+
+}

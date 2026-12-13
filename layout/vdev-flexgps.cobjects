@@ -71,7 +71,7 @@
 0804e720 src/vdev-flexgps/Sensors/GpsConfigurator.cpp .rodata=0808611c .data=0808d740 .bss=0808e6e4 .gcc_except_table=0808cffa -fno-unit-at-a-time
 0804f0c0 src/vdev-flexgps/Sensors/GpsNormalizer.cpp .rodata=08086194 -fno-unit-at-a-time -fno-builtin
 08050280 src/vdev-flexgps/Sensors/GpsNormalizer_version.cpp .rodata=080861a4 -fno-unit-at-a-time -fno-builtin
-08051160 src/vdev-flexgps/Sensors/GpsNormalizer_antenna.cpp .rodata=08086204 -fno-unit-at-a-time -fno-builtin
+08050c00 src/vdev-flexgps/Sensors/GpsNormalizer_nmea.cpp .rodata=08086204 -fno-unit-at-a-time -fno-builtin
 08051960 src/vdev-flexgps/Sensors/GpsNormalizer_sats.cpp -fno-unit-at-a-time -fno-builtin
 08052d40 src/vdev-flexgps/Sensors/GpsNormalizer_median.cpp -fno-unit-at-a-time -fno-builtin
 08054340 src/vdev-flexgps/Sensors/nmeaChecksumOk.cpp

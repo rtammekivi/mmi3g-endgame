@@ -264,7 +264,9 @@ struct GpsData {
     char m_pad52[0x58 - 0x52];
     short m_satValid;
     short m_prn[16];
-    char m_pad7a[0xca - 0x7a];
+    unsigned char m_used[16];
+    short m_x8a[16];
+    short m_xaa[16];
     short m_elevation[16];
     float m_snr[16];
     short m_resValid;
@@ -277,7 +279,7 @@ struct GpsData {
 };
 
 struct GpsSats {
-    double m_x[4];
+    short m_prn[16];
 };
 
 class GpsNormalizer {
@@ -293,6 +295,9 @@ public:
     void parseTime(int quality, Parser *p);
     int parseVersion(Parser *p, short *major, short *minor);
     void parseTxt(Parser *p);
+    void parseGsa(Parser *p);
+    void parseGsv(Parser *p);
+    void parseAccuracy(Parser *p);
     void parseAntenna(Parser *p);
     void sendFormat();
     void parseResiduals(Parser *p);
