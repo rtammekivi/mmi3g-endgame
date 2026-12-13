@@ -8,6 +8,7 @@ extern const CHBTraceInfo trace_09d77318 __asm__("d_09d77318");
 extern const CHBTraceInfo trace_09d7730c __asm__("d_09d7730c");
 extern const CHBTraceInfo trace_09d77300 __asm__("d_09d77300");
 extern const CHBTraceInfo trace_09d772f4 __asm__("d_09d772f4");
+extern const CHBTraceInfo trace_09d772c4 __asm__("d_09d772c4");
 extern const CHBTraceInfo trace_09d772a0 __asm__("d_09d772a0");
 extern const CHBTraceInfo trace_09d772ac __asm__("d_09d772ac");
 extern const CHBTraceInfo trace_09d772b8 __asm__("d_09d772b8");
@@ -32,7 +33,7 @@ public:
     virtual void s6(const P1 &p, int id);
     virtual void s7(const P1 &p, int id);
     virtual void s8(const P1 &p, int id);
-    virtual void s9(const P1 &p, int id);
+    virtual void s9(const P2 &p, int id);
     virtual void s10(const P1 &p, int id);
     virtual void s11(const P1 &p, int id);
     virtual void s12(const P1 &p, int id);
@@ -52,6 +53,26 @@ void testSink1(CBTTestSelf *self)
     self->m_8->s1(0, 89);
 }
 
+void testSink2(CBTTestSelf *self) __asm__("FUN_08f8ec38");
+void testSink2(CBTTestSelf *self)
+{
+    CHBTrace trace(&trace_09d77318);
+    trace.warning(msgNotDefined);
+    P2 p = { 0, 0 };
+    __asm__("" : : "m"(p));
+    self->m_8->s2(p, 89);
+}
+
+void testSink3(CBTTestSelf *self) __asm__("FUN_08f8ec90");
+void testSink3(CBTTestSelf *self)
+{
+    CHBTrace trace(&trace_09d7730c);
+    trace.warning(msgNotDefined);
+    P2 p = { 0, 0 };
+    __asm__("" : : "m"(p));
+    self->m_8->s3(p, 89);
+}
+
 void testSink4(CBTTestSelf *self) __asm__("FUN_08f8ece8");
 void testSink4(CBTTestSelf *self)
 {
@@ -68,6 +89,16 @@ void testSink5(CBTTestSelf *self)
     trace.warning(msgNotDefined);
     P1 p = { 11 };
     self->m_8->s5(p, 89);
+}
+
+void testSink9(CBTTestSelf *self) __asm__("FUN_08f8ef10");
+void testSink9(CBTTestSelf *self)
+{
+    CHBTrace trace(&trace_09d772c4);
+    trace.warning(msgNotDefined);
+    P2 p = { 0, 0 };
+    __asm__("" : : "m"(p));
+    self->m_8->s9(p, 89);
 }
 
 void testSink10(CBTTestSelf *self) __asm__("FUN_08f8ef68");

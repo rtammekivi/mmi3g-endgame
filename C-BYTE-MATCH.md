@@ -4140,6 +4140,19 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   storing the same value as the code before the switch, with the out-of-range test going past it, is an explicit
   `case` list (`case 4: case 24: ... case 31: action = 0; break;`), not `default` (MMI3GApplication
   `getManInfoKombiAndAction`).
+- **A flag the firmware keeps materialized** (`mov #0,r8` before a call, `tst r8,r8` on a path where it is known
+  zero, `mov #1,r8; tst r8,r8` on the other) is threaded away by cse and the `-Os` gcse jump bypass, which only track
+  pseudos: declare it `register int ok __asm__("r8") = 0;` after the last use of the value r8 held
+  (MMI3GApplication `CGBluetoothDevCtrl` 0x8f86624, 49 to 0).
+- **Two zero registers for one store pair** (`mov #0,r1; mov #0,r2; mov.l r1,@(4,r14); mov.l r2,@(8,r14)`):
+  - into a stack struct passed by reference with the object load after them, `P2 p = { 0, 0 };
+    __asm__("" : : "m"(p));` keeps the stores ahead of the load (an output-less asm is a sched2 barrier) and the
+    second zero (MMI3GApplication TestDefault sinks);
+  - into a member pair, it is one `long long` member stored as 0 (0x8988890).
+- **A switch with a decision tree** (`cmp/eq #1`, `cmp/gt`, `tst`) needs every case node to survive to expansion:
+  an arm whose store cse later deletes (`case 0: b = 1;` after `int b = 1;`) keeps its node, and an arm that must
+  keep a constant store needs a value cse cannot equate with the live constant (`case 2: b = a != 0;` stores
+  `mov #1` fresh) (MMI3GApplication `setMICMuteState`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
