@@ -72,7 +72,8 @@ tools/mmi.sh run '/fs/tmpfs/io-media-nvidia -S -c /etc/iom.cfg > /tmp/iom.out 2>
 
 A plain `slay` (SIGTERM) leaves io-media half shut down, and any command that touches `/dev/io-media` then hangs the
 exec service; use `slay -s KILL`. A background process started with `mmi run` needs its output and input redirected,
-or the call waits for it.
+or the call waits for it. A2DP stays silent after the swap (MME and the Bluetooth audio path keep their links to the
+old io-media) until the MMI is rebooted (MENU + knob + upper right soft key).
 
 ## How the log card works
 
