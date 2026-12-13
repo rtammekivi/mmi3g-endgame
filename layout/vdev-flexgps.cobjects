@@ -417,6 +417,7 @@
 08077100 $OPENQNX/trunk/lib/c/stdio/fwrite.c -libc
 08077240 $OPENQNX/trunk/lib/c/stdio/snprintf.c -libc
 08077340 $OPENQNX/trunk/lib/c/stdio/xfbuf.c -libc
+080785a0 $OPENQNX/trunk/lib/c/stdio/xldtob.c .rodata=0808ba74 -libc -patch=xldtob
 08078ae0 $OPENQNX/trunk/lib/c/stdio/xlitob.c .rodata=0808baf4 -libc
 08078ca0 $OPENQNX/trunk/lib/c/string/xstoll.c .rodata=0808bb1c -libc
 08078e00 $OPENQNX/trunk/lib/c/string/xstoull.c .rodata=0808bb2c -libc -patch=xstoull
