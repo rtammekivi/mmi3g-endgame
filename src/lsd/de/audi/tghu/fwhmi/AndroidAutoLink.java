@@ -5,6 +5,9 @@ import de.audi.atip.hmi.HMIService;
 import de.audi.atip.hmi.KbdService;
 import de.audi.atip.sysapp.SysApp;
 import de.audi.tghu.navi.app.HMIListenerManager;
+import de.audi.tghu.navi.app.command.DSIResponseContainer;
+import de.audi.tghu.navi.app.guidance.ClusterService;
+import java.io.ByteArrayOutputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -25,6 +28,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final int NAV = 5;
     static final int PREV = 13;
     static final int NEXT = 14;
+    static final int BARGRAPH_METERS = 300;
     private static AndroidAutoLink instance;
     private static int lat;
     private static int lon;
@@ -237,15 +241,15 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         this.sendState();
         try {
             InputStream inputStream = socket.getInputStream();
-            StringBuffer stringBuffer = new StringBuffer();
+            ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
             int n;
             while ((n = inputStream.read()) >= 0) {
                 if (n != 10) {
-                    stringBuffer.append((char)n);
+                    byteArrayOutputStream.write(n);
                     continue;
                 }
-                this.command(stringBuffer.toString().trim());
-                stringBuffer.setLength(0);
+                this.command(new String(byteArrayOutputStream.toByteArray(), "UTF-8").trim());
+                byteArrayOutputStream.reset();
             }
         }
         catch (Throwable throwable) {
@@ -256,6 +260,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         }
         this.session = false;
         this.hide();
+        this.navEnd();
         this.amReleaseAll();
         try {
             socket.close();
@@ -266,18 +271,92 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     }
 
     private void command(String string) {
+        if (string.startsWith("NAV")) {
+            this.navCommand(string);
+            return;
+        }
         this.log(string);
         if (string.equals("SESSION 1")) {
             this.session = true;
         } else if (string.equals("SESSION 0")) {
             this.session = false;
             this.hide();
+            this.navEnd();
         } else if (string.equals("SHOW")) {
             this.show();
         } else if (string.equals("HIDE")) {
             this.hide();
         } else if (string.startsWith("AM ")) {
             this.amCommand(string);
+        }
+    }
+
+    private void navEnd() {
+        try {
+            ClusterService.getInstance().setExternalGuidance(false);
+        }
+        catch (Throwable throwable) {
+            this.log("nav end failed: " + throwable);
+        }
+    }
+
+    private void navCommand(String string) {
+        int n = string.indexOf(32);
+        String string2 = n < 0 ? string : string.substring(0, n);
+        String string3 = n < 0 ? "" : string.substring(n + 1);
+        if (!string2.equals("NAVDIST")) {
+            this.log(string);
+        }
+        try {
+            ClusterService clusterService = ClusterService.getInstance();
+            if (DSIResponseContainer.getInstance().isRgActive()) {
+                clusterService.setExternalGuidance(false);
+                return;
+            }
+            if (string2.equals("NAVSTATUS")) {
+                int n2 = Integer.parseInt(string3.trim());
+                clusterService.setExternalGuidance(n2 == 1 || n2 == 3);
+                return;
+            }
+            if (!clusterService.isExternalGuidance()) {
+                return;
+            }
+            if (string2.equals("NAVTURN")) {
+                int n3 = string3.indexOf(32);
+                String string4 = n3 < 0 ? string3 : string3.substring(0, n3);
+                clusterService.updateTurnToStreet(n3 < 0 ? "" : string3.substring(n3 + 1));
+                Vector vector = new Vector();
+                int n4 = 0;
+                while (n4 <= string4.length()) {
+                    int n5 = string4.indexOf(44, n4);
+                    if (n5 < 0) {
+                        n5 = string4.length();
+                    }
+                    if (n5 > n4) {
+                        vector.addElement(string4.substring(n4, n5));
+                    }
+                    n4 = n5 + 1;
+                }
+                short[] sArray = new short[vector.size()];
+                for (int i = 0; i < sArray.length; ++i) {
+                    sArray[i] = (short)Integer.parseInt((String)vector.elementAt(i));
+                }
+                clusterService.updateRGIString(sArray);
+            } else if (string2.equals("NAVDIST")) {
+                int n6 = Integer.parseInt(string3.trim());
+                boolean bl = n6 > 0 && n6 <= BARGRAPH_METERS;
+                clusterService.updateDistanceToNextManeuver(n6 > 0, n6, bl, bl ? n6 * 255 / BARGRAPH_METERS : 0);
+            } else if (string2.equals("NAVDEST")) {
+                int n7 = string3.indexOf(32);
+                int n8 = Integer.parseInt((n7 < 0 ? string3 : string3.substring(0, n7)).trim());
+                int n9 = n7 < 0 ? 0 : Integer.parseInt(string3.substring(n7 + 1).trim());
+                clusterService.updateTravelParameters(n9 > 0, SysApp.getCurrentTime() + 1000L * (long)n9, n8);
+            } else if (string2.equals("NAVROAD")) {
+                clusterService.updateCurrentStreet(string3);
+            }
+        }
+        catch (Throwable throwable) {
+            this.log("nav failed: " + string + ": " + throwable);
         }
     }
 

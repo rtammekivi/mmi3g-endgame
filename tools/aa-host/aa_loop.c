@@ -51,6 +51,7 @@ struct phone {
 	int encrypted;
 	int got_version, got_auth, got_discovery, got_open, got_setup, acks;
 	int video_channel_seen;
+	int nav_channel_seen, media_status_seen;
 	unsigned sensors;
 	unsigned events;
 	int64_t lat, lon, speed, bearing, accuracy, altitude;
@@ -273,6 +274,10 @@ static void p_message(int ch, int flags, const uint8_t *m, size_t n)
 
 			if (f.field == 1 && pb_find_uint(f.data, f.len, 1, &cid) && cid == 3)
 				phone.video_channel_seen = 1;
+			if (f.field == 1 && pb_find_uint(f.data, f.len, 1, &cid) && cid == AA_CH_NAVIGATION)
+				phone.nav_channel_seen = 1;
+			if (f.field == 1 && pb_find_uint(f.data, f.len, 1, &cid) && cid == AA_CH_MEDIA_STATUS)
+				phone.media_status_seen = 1;
 			if (f.field == 1 && pb_find_uint(f.data, f.len, 1, &cid) && cid == 2) {
 				pbr cr, sr;
 				pbf cf, sf;
@@ -686,6 +691,88 @@ static int ch5_test(void)
 	       ch5_record(&c, list, 3) == -1 && aa_set_gear(hu, AA_GEAR_REVERSE) == 0;
 }
 
+static struct aa_nav navs[8];
+static int nnav;
+
+static void nav_cb(void *ctx, const struct aa_nav *nav)
+{
+	(void)ctx;
+	if (nnav < 8)
+		navs[nnav++] = *nav;
+}
+
+static void nav_send(int id, const pbw *w)
+{
+	p_send(AA_CH_NAVIGATION, 0, id, w->buf, w->len, 0x4000);
+	pump();
+}
+
+static int nav_test(void)
+{
+	uint8_t b[128], b1[64], b2[64], b3[32];
+	pbw w, s1, s2, s3;
+	int ok;
+
+	pbw_init(&w, b, sizeof(b));
+	pbw_uint(&w, 1, AA_NAV_ACTIVE);
+	nav_send(0x8003, &w);
+
+	pbw_init(&w, b, sizeof(b));
+	pbw_str(&w, 1, "T\xc3\xb5nism\xc3\xa4gi");
+	pbw_uint(&w, 2, 2);
+	pbw_uint(&w, 3, 4);
+	nav_send(0x8004, &w);
+
+	pbw_init(&w, b, sizeof(b));
+	pbw_uint(&w, 1, 420);
+	pbw_uint(&w, 2, 30);
+	nav_send(0x8005, &w);
+
+	pbw_init(&s2, b2, sizeof(b2));
+	pbw_uint(&s2, 1, AA_MAN_ROUNDABOUT_CCW_ANGLE);
+	pbw_uint(&s2, 2, 3);
+	pbw_uint(&s2, 3, 270);
+	pbw_init(&s3, b3, sizeof(b3));
+	pbw_str(&s3, 1, "Main");
+	pbw_init(&s1, b1, sizeof(b1));
+	pbw_msg(&s1, 1, &s2);
+	pbw_msg(&s1, 2, &s3);
+	pbw_init(&w, b, sizeof(b));
+	pbw_msg(&w, 1, &s1);
+	nav_send(0x8006, &w);
+
+	pbw_init(&w, b, sizeof(b));
+	pbw_init(&s2, b2, sizeof(b2));
+	pbw_uint(&s2, 1, 250);
+	pbw_init(&s1, b1, sizeof(b1));
+	pbw_msg(&s1, 1, &s2);
+	pbw_uint(&s1, 2, 20);
+	pbw_msg(&w, 1, &s1);
+	pbw_init(&s2, b2, sizeof(b2));
+	pbw_uint(&s2, 1, 12000);
+	pbw_init(&s1, b1, sizeof(b1));
+	pbw_msg(&s1, 1, &s2);
+	pbw_str(&s1, 2, "12:30");
+	pbw_uint(&s1, 3, 900);
+	pbw_msg(&w, 2, &s1);
+	pbw_init(&s3, b3, sizeof(b3));
+	pbw_str(&s3, 1, "Cur");
+	pbw_msg(&w, 3, &s3);
+	nav_send(0x8007, &w);
+
+	ok = nnav == 5 && navs[0].has == AA_NAV_STATUS && navs[0].status == AA_NAV_ACTIVE &&
+	     navs[1].has == AA_NAV_TURN && navs[1].maneuver == AA_MAN_RIGHT && !strcmp(navs[1].road, "T\xc3\xb5nism\xc3\xa4gi") &&
+	     navs[2].has == AA_NAV_DIST && navs[2].dist_m == 420 && navs[2].dist_s == 30 &&
+	     navs[3].has == AA_NAV_TURN && navs[3].maneuver == AA_MAN_ROUNDABOUT_CCW_ANGLE && navs[3].exit == 3 &&
+	     navs[3].angle == 270 && !strcmp(navs[3].road, "Main") &&
+	     navs[4].has == (AA_NAV_DIST | AA_NAV_DEST | AA_NAV_ROAD) && navs[4].dist_m == 250 && navs[4].dist_s == 20 &&
+	     navs[4].dest_m == 12000 && navs[4].dest_s == 900 && !strcmp(navs[4].cur_road, "Cur") &&
+	     aa_nav_legacy(13, 1) == AA_MAN_ROUNDABOUT_CCW_ANGLE && aa_nav_legacy(19, 3) == AA_MAN_DESTINATION;
+	printf("nav: %d updates, desc %d, media desc %d, %s\n", nnav, phone.nav_channel_seen, phone.media_status_seen,
+	       ok ? "ok" : "FAILED");
+	return ok && phone.nav_channel_seen && phone.media_status_seen;
+}
+
 static void sensor_start(int type)
 {
 	uint8_t b[16];
@@ -699,10 +786,11 @@ static void sensor_start(int type)
 
 int main(void)
 {
-	struct aa_config cfg = { "MMI 3G", "test", 0, 140, 0, 0, AA_FEAT_MEDIA_AUDIO | AA_FEAT_MIC, 800, 480, 1,
+	struct aa_config cfg = { "MMI 3G", "test", 0, 140, 0, 0,
+				 AA_FEAT_MEDIA_AUDIO | AA_FEAT_MIC | AA_FEAT_NAV_STATUS | AA_FEAT_MEDIA_STATUS, 800, 480, 1,
 				 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_FUEL | 1u << AA_SENSOR_GEAR };
 	struct aa_io io;
-	int rc, gps_ok, audio_ok, focus_ok, i;
+	int rc, gps_ok, audio_ok, focus_ok, nav_ok, i;
 	unsigned want_sensors = 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_DRIVING_STATUS |
 				1u << AA_SENSOR_FUEL | 1u << AA_SENSOR_GEAR;
 
@@ -731,6 +819,7 @@ int main(void)
 	io.video = video_cb;
 	io.audio = audio_cb;
 	io.event = event_cb;
+	io.nav = nav_cb;
 	io.log = log_cb;
 	io.now_us = now_us;
 	io.entropy = entropy;
@@ -756,9 +845,10 @@ int main(void)
 	       (long long)phone.accuracy, (long long)phone.altitude, (long long)phone.speed, (long long)phone.bearing,
 	       (unsigned long long)phone.time_ms);
 
+	nav_ok = nav_test();
 	audio_ok = audio_test();
 	focus_ok = focus_test() && resample_test();
-	rc = audio_ok && focus_ok && phone.got_version && phone.got_auth && phone.got_discovery && phone.video_channel_seen &&
+	rc = audio_ok && focus_ok && nav_ok && phone.got_version && phone.got_auth && phone.got_discovery && phone.video_channel_seen &&
 	     phone.got_open && phone.got_setup && phone.acks == 1 && video_bytes == 40000 && video_last[3] == 1 &&
 	     mbedtls_ssl_get_peer_cert(&phone.ssl) != NULL && gps_ok && phone.sensors == want_sensors &&
 	     phone.events == (1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_FUEL |
