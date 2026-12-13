@@ -223,7 +223,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CSensorPhalanx` (`SensorPhalanx.cc`, vtable 0x80940a8, 30 slots) is the NavLibs DR sensor base that Harman's
   adapter (vtable 0x8090fa0) derives from; the global at 0x809a86c points to that object. Slots 5-8 are pure, slots
   14-18 and 24-28 empty here (16 takes the GPS record, 17 sets the wheel direction), slot 0 is the inline 0x8064e2c
-  of the lower range; it holds the `CGpsCheck` at +0x234. `CSenLog` (vtable 0x8094128) is a one-slot varargs
+  of the lower range; it holds a `CSenGps` at +0x20 (the message parser behind `Data`, 0x8072698), the `CGpsCheck`
+  at +0x234, the 72-byte record at +0xcb8 (cleared by an explicit `memset` in its constructor) and a `CSenLog` at
+  +0x10a0. `CSenLog` (vtable 0x8094128) is a one-slot varargs
   logger (0x8071c9c, not written: it builds a `va_list` for slot 10 of the sensor object).
 - `CDrAdapter.cc` is Harman's unit on top of it (0x8064d38-0x80673ff). It also emits `CSensorPhalanx`'s inline
   slots (0x8064d98-0x8064e2c, slot 0 calls `Command(c, 0)`). `CSenProxy` (vtable 0x8091024, C2/D2 out of line) packs
@@ -764,6 +766,12 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   the shared `mKalman.Gyro(g); Step(1, run)` tail match once `run` is assigned in each arm (`run = mGpsLost == 0`);
   the virtual-wheel arm's block order and registers do not (if/else swaps of the 19999/2000 age tests tried). The
   age is `CGpsCheck` +0x23c..+0x248 through an inline accessor (`gpsAge`).
+  `Tick` (0x8072358, fills the 72-byte record at +0xcb8 for slot 15): 356 of 416 with the record kept whole and
+  the two distance sums through an inline `if`/`else` absolute value (`abs`, `?:` and `-v`-first forms are worse);
+  left are registers through the two copies of the tail after the `P[3][3] > 4 pi^2 ? 360 : sqrt * 180/pi` test.
+  0x806fe28 (the `mNoWheel == 3` GPS-message path of `Data`, three ranges) has no draft: it repeats `Gyro`'s
+  virtual-wheel block (speed from `CGpsCheck` +0x24c, the 0x10bc-0x10c4 fields, the 2000/19999 age tests) with the
+  heading update from the GPS course (+0x290, `* 0.1f`, the +-180 wrap) in front; match `Gyro` first.
 - `GyroKalman` constructor (0x80744e0, draft in `src/ndr/park/GyroKalman.cc`): the `CISGyroBiasKalman` constructor
   runs after every store up to +0x49c, so those members are initialised before it (init list or sub-object
   constructors), including the `mHist` loop and `mTick`, `mLast.tick` and `mLast.a` but not `mLast.b`: a sub-object

@@ -194,7 +194,16 @@ public:
     int Quality() __asm__("FUN_0807ab30");
     void Print() __asm__("FUN_0807aa28");
     void ResetState() __asm__("FUN_0807a9f8");
-    char m0[0x28];
+    int BackChanged()
+    {
+        return mLastBack != mBack;
+    }
+
+    char m0[0x14];
+    int mBack;
+    int mCount;
+    int mLastBack;
+    char m20[0x28 - 0x20];
 };
 
 class CSenLog {
@@ -222,7 +231,7 @@ public:
     virtual void v12() __asm__("FUN_08064dc2");
     virtual void v13(int *mmp) __asm__("FUN_08064dd0");
     virtual void e14(int calib) __asm__("FUN_0806f474");
-    virtual void e15() __asm__("FUN_0806f482");
+    virtual void e15(SenRec *r) __asm__("FUN_0806f482");
     virtual void SetGps(GpsData *g) __asm__("FUN_0806f490");
     virtual void SetDirection(int dir, int axis) __asm__("FUN_0806f49e");
     virtual void e18(float a, float b, float c) __asm__("FUN_0806f4ac");
@@ -297,7 +306,9 @@ public:
     CWheelPol mPol;
     WheelData mData;
     float mSpeed;
-    char m508[0x51c - 0x508];
+    float m508;
+    float m50c;
+    char m510[0x51c - 0x510];
     float m51c;
     char m520[0x5a0 - 0x520];
     CStill mStill;
@@ -330,7 +341,7 @@ public:
     int m1050;
     short m1054;
     int m1058;
-    int mSaveCount;
+    unsigned int mDistSum;
     unsigned int mMilage;
     unsigned int mMilage2;
     unsigned int mMilageStep;
@@ -362,7 +373,7 @@ void CSensorPhalanx::e14(int calib)
 {
 }
 
-void CSensorPhalanx::e15()
+void CSensorPhalanx::e15(SenRec *r)
 {
 }
 
@@ -1052,7 +1063,7 @@ CSensorPhalanx::CSensorPhalanx()
     : mNewCalib(0), mCalibValue(0), mCalib(0), m10(0), m14(-1), m18(0), m1c(0), mGpsCheck(&mWheel), mUcpDist(0),
       mGyroIn(), mDist(0.0f), mLatAcc(0.0f), md08(0.0f), mTurnSum(0.0f), md10(0), md14(), md1c(), md24(0),
       mUcpMode(0), mUcpNext(0), mTick(0), mTicks(0), mOdoCount(0), mLastTick(0), mText(), mCmd(), mSub(), mNum(0), m1050(0), m1054(0), m1058(0),
-      mSaveCount(0), mMilage(0), mMilage2(0), mMilageStep(0), mMilageNext(0), mGpsWheel(), mGpsLost(0), mGpsAge(0),
+      mDistSum(0), mMilage(0), mMilage2(0), mMilageStep(0), mMilageNext(0), mGpsWheel(), mGpsLost(0), mGpsAge(0),
       mGpsOnly(0), m108c(0), mTSensor(0), m1090(0.0f), m1094(0.0f), m1098(0.0f), m109c(0.0f), m10a4(), m10b8(0),
       mGpsSpeed(0), mGpsDist(0), mGpsTime(0), mWheelSeen(1)
 {
