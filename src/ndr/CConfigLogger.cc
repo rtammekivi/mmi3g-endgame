@@ -27,6 +27,7 @@ class CParserFactory {
 public:
     CParserFactory();
     virtual ~CParserFactory();
+    CParser *release(CParser *p) __asm__("FUN_0806b2c8");
 
     CParser *mParser;
     int mFd;
@@ -72,4 +73,15 @@ CParserFactory::~CParserFactory()
         delete mParser;
         mParser = 0;
     }
+}
+
+CParser *CParserFactory::release(CParser *p)
+{
+    if (p != 0) {
+        if (mParser != p)
+            debugErr("CTextParser::deleteParser: instances of parsers are not identical, but why ???\n");
+        delete p;
+        mParser = 0;
+    }
+    return 0;
 }
