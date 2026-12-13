@@ -121,6 +121,7 @@
 08064de0 $OPENQNX/trunk/lib/c/1c/pthread_mutex_unlock.c -libc -patch=pthread_mutex_unlock
 08064e60 $OPENQNX/trunk/lib/c/1c/pthread_once.c -libc -patch=pthread_once
 08064f60 $OPENQNX/trunk/lib/c/1c/pthread_self.c -libc -patch=pthread_self
+08064f80 $OPENQNX/trunk/lib/c/1c/pthread_setspecific.c .data=0808dc5c .bss=080927e4 -libc -patch=pthread_setspecific
 08065100 $OPENQNX/trunk/lib/c/1g/tohn.c -libc
 08065860 $OPENQNX/trunk/lib/c/unix/getpagesize.c -libc
 08065c40 $OPENQNX/trunk/lib/c/alloc/util.c .data=0808dd40 .rodata=08089f9c -libc
@@ -242,6 +243,7 @@
 08070640 $OPENQNX/trunk/lib/c/1/tcsendbreak.c -libc
 080706c0 $OPENQNX/trunk/lib/c/1a/basename.c .rodata=0808b51c -libc
 080707e0 $OPENQNX/trunk/lib/c/1c/pthread_cond_signal.c -libc
+080708a0 $OPENQNX/trunk/lib/c/1c/pthread_cond_wait.c -libc -patch=pthread_cond_wait
 08070940 $OPENQNX/trunk/lib/c/1c/pthread_equal.c -libc
 08070a60 $OPENQNX/trunk/lib/c/1c/pthread_mutex_init.c -libc
 08070b40 $OPENQNX/trunk/lib/c/1c/pthread_sigmask.c -libc
