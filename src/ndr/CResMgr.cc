@@ -1,5 +1,5 @@
 /* asmtree-syms: _ZN5TListIP10CIOSObjectED1Ev=0x08083420 _ZN5TListIP10CIOSObjectED0Ev=0x08083518 _ZN5TListIP10CIOSObjectE3addEiS1_=0x08083600 _ZN5TListIP10CIOSObjectE9removeObjES1_=0x08083afc _ZN5TListIP10CIOSObjectE6removeEiS1_=0x08083b5a _ZN5TListIP10CIOSObjectE7replaceES1_S1_=0x08083b8c _ZN5TListIP10CIOSObjectE7replaceEiS1_S1_=0x08083bda _ZN5TListIP10CIOSObjectE7findKeyEi=0x08083c16 _ZN5TListIP10CIOSObjectE7findObjES1_=0x08083c4c _ZN5TListIP10CIOSObjectE8objOfKeyEi=0x08083c86 _ZN5TListIP10CIOSObjectE5objAtEi=0x0808247c _ZN5TListIP10CIOSObjectE5keyAtEi=0x08083cc6 _ZN5TListIP10CIOSObjectE5countEv=0x080833d0 _ZN5TListIP10CIOSObjectE5clearEv=0x080833e0 _ZN5TListIP10CIOSObjectE4findEiS1_=0x08083544 _ZN5TListIP10CIOSObjectE8removeAtEi=0x08083cf4 _ZN5TListIP10CIOSObjectE6setObjEiS1_=0x08083d70 _ZN5TListIP10CIOSObjectE4initERKiS4_=0x08083998 _ZN5TListIP10CIOSObjectE4growERKi=0x08083588 _ZN5TListIP10CIOSObjectE9freeIndexEv=0x080833b8 _ZN5TListIP10CIOSObjectEC1ES1_RKiS4_=0x080839b8 _ZTV5TListIP10CIOSObjectE=0x080968e8 */
-/* asmtree-syms: _ZTV7CResMgr=0x08096280 _ZN7CResMgrC1Ev=0x080839dc _ZN7CResMgrD1Ev=0x080834a4 _ZN7CResMgrD0Ev=0x08083440 _ZN6DevOcbD1Ev=0x080845fc */
+/* asmtree-syms: _ZTV7CResMgr=0x08096280 _ZN7CResMgrC1Ev=0x080839dc _ZN7CResMgrD1Ev=0x080834a4 _ZN7CResMgrD0Ev=0x08083440 _ZN6DevOcbD1Ev=0x080845fc _ZN6DevOcbC1Ev=0x080845d4 */
 #include <errno.h>
 #include <string.h>
 #include <stdlib.h>
@@ -48,6 +48,7 @@ struct DevOcb {
     unsigned blocked;
     int m36;
     CMutex mutex;
+    DevOcb();
     ~DevOcb();
 };
 
@@ -55,6 +56,7 @@ class CArray {
 public:
     int count() __asm__("FUN_080846b0");
     int remove(unsigned i) __asm__("FUN_080846f4");
+    void *add() __asm__("FUN_080846c0");
     void *at(unsigned i) __asm__("FUN_08084764");
     int lock() __asm__("FUN_08084790");
     int unlock() __asm__("FUN_080847ac");
@@ -70,7 +72,7 @@ public:
     int mPulseCode;
     int m116;
     CArray *mOcbs;
-    int m124;
+    int mClients;
     CValueQueue mQueue;
 };
 
@@ -82,10 +84,12 @@ int onPulse(message_context_t *ctp, int code, unsigned flags, void *handle) __as
 int ioCloseOcb(resmgr_context_t *ctp, void *reserved, DevOcb *ocb) __asm__("FUN_08082a18");
 int ioUnblock(resmgr_context_t *ctp, io_pulse_t *msg, DevOcb *ocb) __asm__("FUN_080830a8");
 void freeOcb(DevOcb *ocb) __asm__("FUN_08082940");
+DevOcb *ocbCalloc(resmgr_context_t *ctp, CDevice *d) __asm__("FUN_080827d0");
 int sendReadReply(int rcvid, CDevice *d, DevOcb *ocb) __asm__("FUN_080825a4");
 int ioRead(resmgr_context_t *ctp, io_read_t *msg, DevOcb *ocb) __asm__("FUN_08082a98");
 int timerTick(message_context_t *ctp, int code, unsigned flags, void *handle) __asm__("FUN_0808327c");
 
+void *operator new(unsigned n) throw();
 extern volatile int resmgrRunning __asm__("d_0809a8ec");
 extern char resmgrGuard __asm__("d_080a3c38");
 extern CResMgr resmgr __asm__("d_080a3c40");
@@ -264,4 +268,38 @@ int CResMgr::send(const void *buf, unsigned n, const char *dev)
     }
     debugErr("sismain (send) Message for unknown device %s received", dev);
     return -2;
+}
+
+DevOcb *ocbCalloc(resmgr_context_t *ctp, CDevice *d)
+{
+    DevOcb *ocb = new DevOcb;
+    if (ocb == 0) {
+        CTrace::instance();
+        CTrace::point(0x578, 15);
+        CTrace::log(2, "CResMgr::ocb_calloc failed, no memory for allocating OCB buffer");
+        return 0;
+    }
+    ocb->mutex.lock(-1);
+    d->mClients++;
+    d->mQueue.lock();
+    if (((struct _io_connect *)ctp->msg)->ioflag & _IO_FLAG_RD)
+        ocb->handle = d->mQueue.createReadHandle();
+    d->mQueue.unlock();
+    d->mOcbs->lock();
+    DevOcb **pp = (DevOcb **)d->mOcbs->add();
+    if (pp == 0) {
+        CTrace::instance();
+        CTrace::point(0x578, 15);
+        CTrace::log(2, "arrayAdd failed, maximum number of clients reached");
+        d->mClients--;
+        d->mOcbs->unlock();
+        ocb->mutex.unlock();
+        delete ocb;
+        return 0;
+    }
+    *pp = ocb;
+    d->mOcbs->unlock();
+    ocb->mutex.unlock();
+    debugErr("new client connected to device %s\n", d->name());
+    return ocb;
 }
