@@ -56,4 +56,35 @@ short ubxPack(char *buf, int size, unsigned char cls, unsigned char id, const un
     return i;
 }
 
+static inline short ubxPackPollImpl(char *buf, int size, unsigned char cls, unsigned char id, const unsigned char *data, short len)
+{
+    unsigned char a, b;
+
+    if (len + 8 > size || buf == 0)
+        return 0;
+    buf[0] = 0xb5;
+    buf[1] = 0x62;
+    register char *p2 __asm__("r5") = buf + 2;
+    *p2 = cls;
+    buf[3] = id;
+    buf[4] = len;
+    buf[5] = len >> 8;
+    int i = 6;
+    while (len > 0 && data != 0) {
+        buf[i++] = *data++;
+        len--;
+    }
+    a = 0;
+    b = 0;
+    ubxChecksum((unsigned char *)p2, i - 2, &a, &b);
+    buf[i++] = a;
+    buf[i++] = b;
+    return i;
+}
+
+short ubxPackPoll(char *buf, int size, unsigned char cls, unsigned char id)
+{
+    return ubxPackPollImpl(buf, size, cls, id, 0, 0);
+}
+
 }
