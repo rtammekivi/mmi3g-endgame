@@ -131,6 +131,214 @@ int feed_has_picture(const uint8_t *p, size_t n)
 	return 0;
 }
 
+struct bits {
+	const uint8_t *p;
+	size_t n, pos;
+};
+
+struct bitw {
+	uint8_t *p;
+	size_t cap, pos;
+};
+
+static int get1(struct bits *b)
+{
+	int v;
+
+	if (b->pos >= b->n * 8)
+		return -1;
+	v = b->p[b->pos >> 3] >> (7 - (b->pos & 7)) & 1;
+	b->pos++;
+	return v;
+}
+
+static int getn(struct bits *b, int k, uint32_t *v)
+{
+	int x;
+
+	*v = 0;
+	while (k--) {
+		if ((x = get1(b)) < 0)
+			return -1;
+		*v = *v << 1 | x;
+	}
+	return 0;
+}
+
+static int getue(struct bits *b, uint32_t *v)
+{
+	int z = 0, x;
+	uint32_t r;
+
+	while ((x = get1(b)) == 0)
+		if (++z > 31)
+			return -1;
+	if (x < 0 || getn(b, z, &r) < 0)
+		return -1;
+	*v = (1u << z) - 1 + r;
+	return 0;
+}
+
+static int put1(struct bitw *w, int v)
+{
+	if (w->pos >= w->cap * 8)
+		return -1;
+	if (!(w->pos & 7))
+		w->p[w->pos >> 3] = 0;
+	if (v)
+		w->p[w->pos >> 3] |= 0x80 >> (w->pos & 7);
+	w->pos++;
+	return 0;
+}
+
+static int putue(struct bitw *w, uint32_t v)
+{
+	int z = 0, i;
+	uint32_t x = v + 1;
+
+	while (x >> (z + 1))
+		z++;
+	for (i = 0; i < z; i++)
+		if (put1(w, 0) < 0)
+			return -1;
+	for (i = z; i >= 0; i--)
+		if (put1(w, x >> i & 1) < 0)
+			return -1;
+	return 0;
+}
+
+static int copybits(struct bits *b, struct bitw *w, size_t end)
+{
+	while (b->pos < end)
+		if (put1(w, get1(b)) < 0)
+			return -1;
+	return 0;
+}
+
+static size_t unescape(const uint8_t *p, size_t n, uint8_t *out)
+{
+	size_t i, k = 0, z = 0;
+
+	for (i = 0; i < n; i++) {
+		if (z >= 2 && p[i] == 3) {
+			z = 0;
+			continue;
+		}
+		z = p[i] ? 0 : z + 1;
+		out[k++] = p[i];
+	}
+	return k;
+}
+
+static size_t escape(const uint8_t *p, size_t n, uint8_t *out)
+{
+	size_t i, k = 0, z = 0;
+
+	for (i = 0; i < n; i++) {
+		if (z >= 2 && p[i] <= 3) {
+			out[k++] = 3;
+			z = 0;
+		}
+		z = p[i] ? 0 : z + 1;
+		out[k++] = p[i];
+	}
+	return k;
+}
+
+static size_t sps_crop(const uint8_t *nal, size_t n, unsigned width, uint8_t *out)
+{
+	uint8_t rb[256], wb[256];
+	struct bits b;
+	struct bitw w;
+	uint32_t v, prof, w_mbs, frame_only, i, k;
+	size_t len, last;
+
+	if (n < 4 || n > sizeof(rb))
+		return 0;
+	len = unescape(nal + 1, n - 1, rb);
+	while (len && !rb[len - 1])
+		len--;
+	if (!len)
+		return 0;
+	b.p = rb;
+	b.n = len;
+	b.pos = 24;
+	prof = rb[0];
+	if (getue(&b, &v) < 0)
+		return 0;
+	if (prof == 100 || prof == 110 || prof == 122 || prof == 244 || prof == 44 || prof == 83 || prof == 86 ||
+	    prof == 118 || prof == 128 || prof == 138 || prof == 139 || prof == 134 || prof == 135) {
+		if (getue(&b, &v) < 0 || v != 1)
+			return 0;
+		if (getue(&b, &v) < 0 || getue(&b, &v) < 0 || get1(&b) < 0 || get1(&b) != 0)
+			return 0;
+	}
+	if (getue(&b, &v) < 0 || getue(&b, &k) < 0)
+		return 0;
+	if (k == 0) {
+		if (getue(&b, &v) < 0)
+			return 0;
+	} else if (k == 1) {
+		if (get1(&b) < 0 || getue(&b, &v) < 0 || getue(&b, &v) < 0 || getue(&b, &k) < 0)
+			return 0;
+		for (i = 0; i < k; i++)
+			if (getue(&b, &v) < 0)
+				return 0;
+	}
+	if (getue(&b, &v) < 0 || get1(&b) < 0 || getue(&b, &w_mbs) < 0 || getue(&b, &v) < 0)
+		return 0;
+	if ((frame_only = get1(&b)) != 1)
+		return 0;
+	if (get1(&b) < 0)
+		return 0;
+	if ((w_mbs + 1) * 16 <= width)
+		return 0;
+	if (get1(&b) != 0)
+		return 0;
+	last = len * 8 - 1;
+	while (!(rb[last >> 3] >> (7 - (last & 7)) & 1))
+		last--;
+	w.p = wb;
+	w.cap = sizeof(wb);
+	w.pos = 0;
+	k = b.pos - 1;
+	b.pos = 0;
+	if (copybits(&b, &w, k) < 0 || put1(&w, 1) < 0)
+		return 0;
+	v = ((w_mbs + 1) * 16 - width) / 2;
+	if (putue(&w, v / 2) < 0 || putue(&w, v / 2) < 0 || putue(&w, 0) < 0 || putue(&w, 0) < 0)
+		return 0;
+	b.pos = k + 1;
+	if (copybits(&b, &w, last) < 0 || put1(&w, 1) < 0)
+		return 0;
+	while (w.pos & 7)
+		if (put1(&w, 0) < 0)
+			return 0;
+	out[0] = nal[0];
+	return 1 + escape(wb, w.pos / 8, out + 1);
+}
+
+size_t feed_crop(const uint8_t *p, size_t n, unsigned width, uint8_t *out)
+{
+	size_t pos = find_sc(p, n, 0), s, e, k = 0, m;
+	int changed = 0;
+
+	if (pos == n)
+		return 0;
+	while (nal_next(p, n, &pos, &s, &e)) {
+		memcpy(out + k, sc4, 4);
+		k += 4;
+		if ((p[s] & 0x1f) == 7 && (m = sps_crop(p + s, e - s, width, out + k)) > 0) {
+			k += m;
+			changed = 1;
+			continue;
+		}
+		memcpy(out + k, p + s, e - s);
+		k += e - s;
+	}
+	return changed ? k : 0;
+}
+
 int feed_init(struct feed *f, size_t size)
 {
 	memset(f, 0, sizeof(*f));

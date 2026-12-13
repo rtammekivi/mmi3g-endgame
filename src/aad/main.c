@@ -72,6 +72,7 @@ static struct {
 	uint64_t restart_us;
 	int dump_fd;
 	int level;
+	unsigned crop_w;
 	unsigned long video_bytes;
 } g;
 
@@ -199,8 +200,9 @@ static void request_graph(void)
 
 static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 {
-	static uint8_t *buf;
-	static size_t cap;
+	static uint8_t *buf, *crop;
+	static size_t cap, crop_cap;
+	size_t m;
 
 	(void)ctx;
 	if (g.level && n > 7 && p[0] == 0 && p[1] == 0 && p[2] == 0 && p[3] == 1 && (p[4] & 0x1f) == 7 &&
@@ -211,6 +213,21 @@ static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 	g.video_bytes += n;
 	if (g.dump_fd >= 0)
 		write(g.dump_fd, p, n);
+	if (g.crop_w && !feed_has_picture(p, n)) {
+		if (crop_cap < n + FEED_CROP_EXTRA) {
+			uint8_t *b = realloc(crop, n + FEED_CROP_EXTRA);
+
+			if (b) {
+				crop = b;
+				crop_cap = n + FEED_CROP_EXTRA;
+			}
+		}
+		if (crop_cap >= n + FEED_CROP_EXTRA && (m = feed_crop(p, n, g.crop_w, crop)) > 0) {
+			logmsg("video: SPS cropped to %u wide", g.crop_w);
+			p = crop;
+			n = m;
+		}
+	}
 	if (ts && cap < n + FEED_SEI_LEN) {
 		uint8_t *b = realloc(buf, n + FEED_SEI_LEN);
 
@@ -585,6 +602,8 @@ static void run_session(void)
 	g.focus = 1;
 	pthread_mutex_lock(&g.aa_lock);
 	cfg.sensors = car_sensors();
+	if (g.crop_w && g.crop_w < cfg.touch_w)
+		cfg.margin_w = cfg.touch_w - g.crop_w;
 	logmsg("sensors 0x%x", cfg.sensors);
 	g.aa = aa_new(&cfg, &io, aa_hu_cert, aa_hu_key);
 	if (g.aa)
@@ -666,6 +685,7 @@ int main(int argc, char **argv)
 	g.feed_path = FEED_PATH;
 	g.feed_size = FEED_SIZE;
 	g.pad_ms = 40;
+	g.crop_w = 720;
 	g.gps_dev = "/dev/flexgps";
 	g.graph_fd = -1;
 	g.dump_fd = -1;
@@ -700,6 +720,8 @@ int main(int argc, char **argv)
 			g.feed_path = argv[++i];
 		else if (!strcmp(argv[i], "-z") && i + 1 < argc)
 			g.feed_size = strtoll(argv[++i], NULL, 0);
+		else if (!strcmp(argv[i], "-W") && i + 1 < argc)
+			g.crop_w = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-P") && i + 1 < argc)
 			g.pad_ms = atoi(argv[++i]);
 	}

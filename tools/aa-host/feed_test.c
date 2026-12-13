@@ -280,6 +280,20 @@ int main(int argc, char **argv)
 			check(sei[s] || sei[s + 1] || sei[s + 2] > 3, "sei", "no start code emulation");
 		check(feed_has_picture(pic, sizeof(pic)) && !feed_has_picture(cfg, sizeof(cfg)), "sei", "picture detection");
 	}
+	{
+		static const uint8_t sps800[] = { 0, 0, 0, 1, 0x67, 0x42, 0xc0, 0x1e, 0xd9, 0x00, 0xc8, 0x3d, 0xb0, 0x11, 0, 0, 3,
+						  0, 1, 0, 0, 3, 0, 0x3c, 0x0f, 0x16, 0x2e, 0x48, 0, 0, 0, 1, 0x68, 0xcb,
+						  0x83, 0xcb, 0x20 };
+		static const uint8_t want[] = { 0, 0, 0, 1, 0x67, 0x42, 0xc0, 0x1e, 0xd9, 0x00, 0xc8, 0x3d, 0xc2, 0xa1, 0x5f,
+						0x01, 0x10, 0, 0, 3, 0, 0x10, 0, 0, 3, 3, 0xc0, 0xf1, 0x62, 0xe4, 0x80, 0,
+						0, 0, 1, 0x68, 0xcb, 0x83, 0xcb, 0x20 };
+		uint8_t out[sizeof(sps800) + FEED_CROP_EXTRA], again[sizeof(out) + FEED_CROP_EXTRA];
+		size_t m = feed_crop(sps800, sizeof(sps800), 720, out);
+
+		check(m == sizeof(want) && !memcmp(out, want, m), "crop", "800-wide SPS gets a 40/40 crop");
+		check(!feed_crop(out, m, 720, again), "crop", "a cropped SPS is left alone");
+		check(!feed_crop(sps800, sizeof(sps800), 800, out), "crop", "no crop when the width already fits");
+	}
 	check(sims[3].r.overruns + sims[3].r.switches > 0, "slow", "slow reader caught up");
 	if (fails) {
 		printf("feed_test: %d failures\n", fails);

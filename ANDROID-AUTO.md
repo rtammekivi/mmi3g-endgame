@@ -27,7 +27,8 @@ image; push them with `mmi push` and start them with `mmi run`.
 as the session starts), `-g <device>` (GPS records, default `/dev/flexgps`), `-G` (no GPS device), `-p <path>` (feed path,
 default `/dev/aad/video.264`), `-z <size>` (reported feed size, default 2000000000: io-media opens without
 `O_LARGEFILE`, so `iofunc_open_default` refuses sizes above 2^31 - 1 with `EOVERFLOW`), `-P <ms>` (filler padding,
-default 40, 0 off). It serves the video as a resource manager on the feed path and attaches `file:<path>` to the graph once SPS, PPS
+default 40, 0 off), `-W <width>` (crop the phone's SPS to this width, default 720, 0 off; the phone gets the
+difference as `margin_width`, so it draws its UI in the middle columns). It serves the video as a resource manager on the feed path and attaches `file:<path>` to the graph once SPS, PPS
 and an IDR have arrived.
 
 Feed (`feed.c` portable, `feedrm.c` the resource manager, `tools/aa-host/feed_test.c` the host test): every open gets
@@ -331,9 +332,17 @@ creates the Ittiam decoder with maxHeight 480 / maxWidth 720 (`mvk` at DSP 0x807
 0x22c63c; 800 is `0201902a`), its dynamic params template `{0x18, 0, 0, 720, 0, 0}` (0x8085c984, file 0x178dd5;
 word 3 is most likely the output pitch) and decodes straight into the video port's display frames: pitch 720 (Y) /
 360 (C), 480 lines in NTSC mode (30 or 24 fps) and 576 in PAL mode (25 fps). The port sends BT.656 with 720 active
-pixels to VCAP input 1. An 800-wide picture exceeds maxWidth and is dropped; end of stream still passes. The
-`width < 720` assert (`NvMixer_Video.c`, 0x807b3b54) is in a function nothing calls. Android Auto never sends less
-than 800 wide; `margin_width` 80 makes the phone draw its UI in the middle 720 columns.
+pixels to VCAP input 1. The `width < 720` assert (`NvMixer_Video.c`, 0x807b3b54) is in a function nothing calls.
+Android Auto never sends less than 800 wide.
+
+The Ittiam Baseline core (record at 0x8091c9a0, `IS_H264_BP_Dec_C64x` 1.41.2.15) checks the SPS at 0x80928f40:
+`pic_width_in_mbs` below 46 (`mvk 46` at 0x80928f60, file 0x9ec1a), height at least 3 MBs and at most 1620 MBs per
+frame, else error 11 (`extendedError` 0x80B, after `process()` returns -1). Its buffers are sized from the create
+params (0x80925644 uses 720x576 only without params), so maxWidth 800 plus the check at 51 decodes 800x480. It
+honours SPS frame cropping on output: an 800-wide stream whose SPS crops 40 px left and right is written as 720
+columns at pitch 720 into the stock frames. aad adds that crop (`-W`). Car test 2026-12-13 (DSP image swapped in
+`/etc`, see `DEBUGGING.md`): cropped 800x480 at 25 and 30 fps decodes and shows the middle 720 columns. Forcing the
+video port to PAL for 30 fps content glitches at the top of the picture; NTSC does not.
 
 ### Display
 
