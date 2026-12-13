@@ -7,8 +7,8 @@ namespace Sensors {
 
 int nmeaChecksumInt(const char *s, int type, int ver) __asm__("FUN_08054280");
 
-GpsNormalizer::GpsNormalizer() : m_dbg(0), m_sats(), m_satIndex(0), m_x1d6(0), m_quality(0), m_prevQuality(0),
-    m_flags(0), m_type(0), m_version(0), m_x1ec(0), m_x1f0(2), m_badCount(0), m_x1f8(0), m_x1fc(0), m_x200(0)
+GpsNormalizer::GpsNormalizer() : m_dbg(0), m_sats(), m_satIndex(0), m_x1d6(0), m_quality(GPS_TQ_NONE), m_prevQuality(GPS_TQ_NONE),
+    m_flags(0), m_type(GPS_TYPE_NONE), m_version(0), m_x1ec(0), m_x1f0(2), m_badCount(0), m_x1f8(0), m_x1fc(0), m_x200(0)
 {
     m_x204 = 0;
     memset(&m_data, 0, sizeof m_data);
@@ -64,7 +64,7 @@ void GpsNormalizer::setTime(int quality, int time)
 {
     if ((m_prevQuality > 15 || m_quality > 15) && quality <= 15) {
         if (m_badCount++ > 15)
-            m_prevQuality = 0;
+            m_prevQuality = GPS_TQ_NONE;
         return;
     }
     m_badCount = 0;
@@ -73,7 +73,7 @@ void GpsNormalizer::setTime(int quality, int time)
         m_data.m_time = time;
         m_prevQuality = m_quality;
     }
-    m_quality = quality;
+    m_quality = (GpsTimeQuality)quality;
 }
 
 void GpsNormalizer::parseTime(int quality, Parser *p)

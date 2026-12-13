@@ -9,7 +9,7 @@ inline void GpsNormalizer::setTime(int quality, int time)
 {
     if ((m_prevQuality > 15 || m_quality > 15) && quality <= 15) {
         if (m_badCount++ > 15)
-            m_prevQuality = 0;
+            m_prevQuality = GPS_TQ_NONE;
         return;
     }
     m_badCount = 0;
@@ -18,7 +18,7 @@ inline void GpsNormalizer::setTime(int quality, int time)
         m_data.m_time = time;
         m_prevQuality = m_quality;
     }
-    m_quality = quality;
+    m_quality = (GpsTimeQuality)quality;
 }
 
 static inline int toHeading(long v)

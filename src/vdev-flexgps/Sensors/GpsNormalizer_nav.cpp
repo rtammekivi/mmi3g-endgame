@@ -9,7 +9,7 @@ inline void GpsNormalizer::setTime(int quality, int time)
 {
     if ((m_prevQuality > 15 || m_quality > 15) && quality <= 15) {
         if (m_badCount++ > 15)
-            m_prevQuality = 0;
+            m_prevQuality = GPS_TQ_NONE;
         return;
     }
     m_badCount = 0;
@@ -18,7 +18,7 @@ inline void GpsNormalizer::setTime(int quality, int time)
         m_data.m_time = time;
         m_prevQuality = m_quality;
     }
-    m_quality = quality;
+    m_quality = (GpsTimeQuality)quality;
 }
 
 void GpsNormalizer::navPosllh(const UbxFrame *f)
@@ -70,7 +70,7 @@ void GpsNormalizer::navSol(const UbxFrame *f)
         }
     } else
         fix = 0;
-    m_data.m_x8 = fix;
+    m_data.m_x8 = (GpsFix)fix;
     m_data.m_x50 = getU16(msg.getData() + 44) / 10;
     m_flags |= 8;
 }
