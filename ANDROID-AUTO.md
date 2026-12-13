@@ -340,6 +340,14 @@ the phone's clock (`video: phone N frames in ...; delay N ms over the session mi
 feed's jump-to-IDR threshold. Car test 2026-12-13 with these defaults: about 1 s from the phone to the screen (6 s
 without padding). aad maps the DSP debug area like dspwatch (`src/dspwatch/tsapi.c`) and publishes the
 AVSync Current Time, last video PTS and dropped frames every 5 ms (`avclock: DSP debug area at ...` in its log).
+It also reads the DSP's transfer scheduler area and logs every `-m` ms (default 5000, 1000 with `-V`, 0 off)
+`dsp: N B queued (in A cache B push C, max M avg K KB), D+U pictures, oldest T ms; decoding P% waiting for a frame Q%
+idle R%; ...`: the bitstream the H264BP task has not decoded yet (its own buffer, the DSP cache ring, the host ring),
+how many pictures that is plus those io-media has not read from the feed, how long the oldest has waited since aad
+received it, and where the task spent the interval (its state sampled every 5 ms: decoding, blocked on the display
+pool, waiting for data). `-B <n>` (default 0, off) holds the phone's video acks, for at most 150 ms, while more than
+`n` pictures are undecoded in the DSP, so the phone skips frames at its encoder when the decoder is slower than 30
+fps; `-E` publishes the whole DSP backlog as `in_buf`, so `aa_vbuf` bounds all of it instead of the task's buffer alone.
 
 The first picture after play re-anchors, which drops the time between the first picture and play. Every second
 io-media logs `vid stat now N host N dsp N ptm N pts N in N/s out N skip N drop N anchor N pull N latein N late N`

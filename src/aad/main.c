@@ -37,6 +37,8 @@ extern const char aa_hu_key[];
 #define PAUSE_FILE "/fs/tmpfs/aa_pause"
 #define RESTART_FILE "/fs/tmpfs/aa_restart"
 #define ACK_MAX_MS 1000
+#define ACK_PACE_MS 150
+#define ACK_POLL_MS 5
 #define RECV_POLL_MS 20
 #define GPS_RETRY_MS 10000
 #define GPS_STALE_US 5000000
@@ -84,6 +86,11 @@ static struct {
 	unsigned acks_held;
 	unsigned acks_forced;
 	unsigned iom_idrs;
+	unsigned ack_aus;
+	unsigned meter_ms;
+	uint64_t meter_us;
+	unsigned meter_aus;
+	int total_backlog;
 
 	int hmi_fd;
 	pthread_mutex_t hmi_lock;
@@ -210,7 +217,7 @@ static int recv_cb(uint8_t *buf, size_t len)
 		FD_ZERO(&rs);
 		FD_SET(g.sock, &rs);
 		tv.tv_sec = 0;
-		tv.tv_usec = RECV_POLL_MS * 1000;
+		tv.tv_usec = (g.ack_wait_us ? ACK_POLL_MS : RECV_POLL_MS) * 1000;
 		if (select(g.sock + 1, &rs, NULL, NULL, &tv) == 0)
 			return 0;
 	}
@@ -340,8 +347,10 @@ static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 		write(g.dump_fd, p, n);
 	if (pause_video(p, n))
 		return;
-	if (ts)
+	if (ts) {
 		video_rate(ts);
+		g.meter_aus++;
+	}
 	if (g.vlog)
 		logmsg("vau %u B ts %u ms delay %d ms", (unsigned)n, (unsigned)(ts / 1000),
 		       ts && g.vr_start_us ? (int)(((int64_t)(now_us(NULL) - ts) - g.vr_min_delay) / 1000) : -1);
@@ -860,28 +869,59 @@ static void request_idr(void)
 static void release_acks(void)
 {
 	uint64_t t = now_us(NULL);
-	unsigned lag, n = aa_video_unacked(g.aa);
+	unsigned lag = 0, dsp = 0, unread, age, n = aa_video_unacked(g.aa);
+	int hold = 0;
 
 	if (!n) {
 		g.ack_wait_us = 0;
 		return;
 	}
-	lag = feedrm_lag();
 	if (!g.ack_wait_us)
 		g.ack_wait_us = t;
-	if (lag >= g.ack_lag_ms && t - g.ack_wait_us < ACK_MAX_MS * 1000ULL) {
+	if (g.ack_lag_ms) {
+		lag = feedrm_lag();
+		hold = lag >= g.ack_lag_ms && t - g.ack_wait_us < ACK_MAX_MS * 1000ULL;
+	}
+	if (!hold && g.ack_aus) {
+		dsp = feedrm_undecoded(avclock_backlog(), &unread, &age);
+		hold = dsp > g.ack_aus && t - g.ack_wait_us < ACK_PACE_MS * 1000ULL;
+	}
+	if (hold) {
 		g.acks_held++;
 		return;
 	}
-	if (t - g.ack_wait_us >= ACK_MAX_MS * 1000ULL)
+	if (t - g.ack_wait_us >= (g.ack_lag_ms ? ACK_MAX_MS : ACK_PACE_MS) * 1000ULL)
 		g.acks_forced++;
 	while (aa_video_unacked(g.aa))
 		aa_video_ack(g.aa);
 	g.ack_wait_us = 0;
 	if (t - g.ack_log_us > 5000000ULL) {
 		g.ack_log_us = t;
-		logmsg("acks: reader lag %u ms, held %u, forced %u", lag, g.acks_held, g.acks_forced);
+		logmsg("acks: reader lag %u ms, %u pictures in the DSP, held %u, forced %u", lag, dsp, g.acks_held,
+		       g.acks_forced);
 	}
+}
+
+static void meter(void)
+{
+	struct avmeter m;
+	unsigned unread, age, n, span;
+	uint64_t t = now_us(NULL);
+
+	if (!g.meter_ms || t - g.meter_us < (uint64_t)g.meter_ms * 1000)
+		return;
+	span = (unsigned)((t - g.meter_us) / 1000);
+	g.meter_us = t;
+	avclock_meter(&m);
+	if (m.samples && m.state && g.video_started == 2) {
+		n = feedrm_undecoded(m.in_buf + m.cache + m.push, &unread, &age);
+		logmsg("dsp: %u B queued (in %u cache %u push %u, max %u avg %u KB), %u+%u pictures, oldest %u ms; decoding %u%% "
+		       "waiting for a frame %u%% idle %u%%; %u pictures in %u ms, dropped %u, last pts %d, channel %d",
+		       m.in_buf + m.cache + m.push, m.in_buf, m.cache, m.push, m.max, m.sum_kb / m.samples, n, unread, age,
+		       m.decode * 100 / m.samples, m.blocked * 100 / m.samples, m.idle * 100 / m.samples, g.meter_aus, span,
+		       m.dropped, m.last_video_pts, m.chan);
+	}
+	g.meter_aus = 0;
 }
 
 static void run_session(void)
@@ -898,7 +938,7 @@ static void run_session(void)
 	io.log = log_cb;
 	io.now_us = now_us;
 	io.entropy = entropy;
-	io.defer_video_ack = g.ack_lag_ms > 0 && g.tcp;
+	io.defer_video_ack = (g.ack_lag_ms > 0 && g.tcp) || g.ack_aus > 0;
 
 	if (!g.audio.media_offer)
 		cfg.features &= ~AA_FEAT_MEDIA_AUDIO;
@@ -912,6 +952,9 @@ static void run_session(void)
 	cfg.sensors = car_sensors();
 	cfg.video_fps_code = g.fps_code;
 	g.vr_start_us = 0;
+	g.meter_us = now_us(NULL);
+	g.meter_aus = 0;
+	g.ack_wait_us = 0;
 	g.pause_armed = 0;
 	g.warm_armed = 0;
 	g.warm_at_us = 0;
@@ -958,6 +1001,7 @@ static void run_session(void)
 			request_idr();
 		}
 		release_acks();
+		meter();
 		if (!aa_running(g.aa)) {
 			pthread_mutex_unlock(&g.aa_lock);
 			break;
@@ -1020,7 +1064,7 @@ int main(int argc, char **argv)
 {
 	static char url[300];
 	pthread_t t;
-	int i, seconds = 0;
+	int i, seconds = 0, meter_ms = -1;
 	uint64_t start;
 
 	g.graph_type = "trackplayer";
@@ -1037,6 +1081,7 @@ int main(int argc, char **argv)
 	g.pad_bytes = 0;
 	g.idr_cycle = 1;
 	g.jump_ms = 150;
+	g.meter_ms = 5000;
 	g.crop_l = -1;
 	g.gps_dev = "/dev/flexgps";
 	g.ch5_dev = "/dev/ipc/ioc/ch5";
@@ -1096,6 +1141,12 @@ int main(int argc, char **argv)
 			g.aud = 1;
 		else if (!strcmp(argv[i], "-V"))
 			g.vlog = 1;
+		else if (!strcmp(argv[i], "-m") && i + 1 < argc)
+			meter_ms = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-B") && i + 1 < argc)
+			g.ack_aus = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-E"))
+			g.total_backlog = 1;
 		else if (!strcmp(argv[i], "-X") && i + 1 < argc)
 			g.pad_bytes = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-F"))
@@ -1122,6 +1173,10 @@ int main(int argc, char **argv)
 		snprintf(url, sizeof(url), "file:%s", g.feed_path);
 		g.url = url;
 	}
+	if (meter_ms >= 0)
+		g.meter_ms = meter_ms;
+	else if (g.vlog)
+		g.meter_ms = 1000;
 
 	signal(SIGPIPE, SIG_IGN);
 	pthread_mutex_init(&g.aa_lock, NULL);
@@ -1138,6 +1193,9 @@ int main(int argc, char **argv)
 	       g.idr_cycle ? "focus cycle" : "focus resend", g.jump_ms);
 	if (avclock_start() < 0)
 		logmsg("avclock: no DSP debug area (%s)", strerror(errno));
+	avclock_total(g.total_backlog);
+	logmsg("DSP meter every %u ms, acks held above %u pictures in the DSP, in_buf published as %s", g.meter_ms,
+	       g.ack_aus, g.total_backlog ? "the whole DSP backlog" : "the decoder's buffer");
 	if (!g.audio_off) {
 		struct focus_io fio = { focus_hmi_line, focus_phone_state, logmsg };
 		int conn[FOCUS_SLOTS];

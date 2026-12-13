@@ -294,6 +294,39 @@ int main(int argc, char **argv)
 		check(!feed_crop(out, m, 720, -1, again), "crop", "a cropped SPS is left alone");
 		check(!feed_crop(sps800, sizeof(sps800), 800, -1, out), "crop", "no crop when the width already fits");
 	}
+	{
+		static const uint8_t cfg[] = { 0, 0, 0, 1, 0x67, 0x42, 0, 0, 0, 1, 0x68 };
+		static uint8_t pic[1000] = { 0, 0, 0, 1 };
+		struct feed_iov iov[FEED_IOV];
+		struct feed_reader r;
+		struct feed f;
+		unsigned unread, age;
+		int k;
+
+		memset(pic + 5, 0x55, sizeof(pic) - 5);
+		check(!feed_init(&f, 1 << 20), "meter", "feed");
+		feed_reset(&f);
+		feed_reader_init(&r);
+		feed_put(&f, cfg, sizeof(cfg), 0);
+		pic[4] = 0x65;
+		feed_put(&f, pic, sizeof(pic), 0);
+		pic[4] = 0x41;
+		for (s = 1; s <= 9; s++)
+			feed_put(&f, pic, sizeof(pic), 33 * s);
+		check(!feed_undecoded(&f, &r, 0, 330, 5000, 48, &unread, &age) && !unread && !age, "meter",
+		      "nothing before the reader starts");
+		check(feed_read(&f, &r, 0, 1011 + 3000, 330, iov, &k) == 4011, "meter", "reader took the prefix and 3 pictures");
+		check(!feed_undecoded(&f, &r, 4011, 330, 0, 48, &unread, &age) && unread == 6 && age == 198, "meter",
+		      "6 unread pictures, the oldest 198 ms old");
+		check(feed_undecoded(&f, &r, 4011, 330, 1, 48, &unread, &age) == 1 && age == 231, "meter", "1 byte is 1 picture");
+		check(feed_undecoded(&f, &r, 4011, 330, 2096, 48, &unread, &age) == 2 && unread == 6 && age == 264, "meter",
+		      "2096 bytes are 2 pictures");
+		check(feed_undecoded(&f, &r, 4011, 330, 2097, 48, &unread, &age) == 3 && age == 297, "meter",
+		      "2097 bytes are 3 pictures");
+		check(feed_undecoded(&f, &r, 4011, 330, 1 << 20, 48, &unread, &age) == 5 && age == 330, "meter",
+		      "bounded by what the reader took");
+		feed_reader_free(&r);
+	}
 	check(sims[3].r.overruns + sims[3].r.switches > 0, "slow", "slow reader caught up");
 	if (fails) {
 		printf("feed_test: %d failures\n", fails);

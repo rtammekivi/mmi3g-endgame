@@ -482,6 +482,39 @@ unsigned feed_reader_lag(const struct feed *f, const struct feed_reader *r, uint
 	return l > 0xffffffffULL ? 0xffffffffU : (unsigned)l;
 }
 
+unsigned feed_undecoded(const struct feed *f, const struct feed_reader *r, uint64_t pos, uint64_t ms, size_t behind,
+			size_t per_au, unsigned *unread, unsigned *age_ms)
+{
+	unsigned lo = f->naus > FEED_AUS ? f->naus - FEED_AUS : 0, u, k, n = 0, oldest;
+	uint64_t g, end, t;
+	size_t sz;
+	long i;
+
+	*unread = *age_ms = 0;
+	if (!r->synced || r->epoch != f->epoch || lo == f->naus)
+		return 0;
+	g = pos < r->base ? r->live : r->live + (pos - r->base);
+	i = au_find(f, g);
+	u = i < 0 ? lo : f->au[i % FEED_AUS].off == g ? (unsigned)i : (unsigned)i + 1;
+	*unread = f->naus - u;
+	oldest = u;
+	for (k = u; behind && k > lo; ) {
+		k--;
+		end = k + 1 < f->naus ? f->au[(k + 1) % FEED_AUS].off : f->head;
+		sz = (size_t)(end - f->au[k % FEED_AUS].off) + per_au;
+		n++;
+		oldest = k;
+		if (behind <= sz)
+			break;
+		behind -= sz;
+	}
+	if (oldest < f->naus) {
+		t = f->au[oldest % FEED_AUS].ms;
+		*age_ms = ms > t ? (unsigned)(ms - t) : 0;
+	}
+	return n;
+}
+
 void feed_reader_init(struct feed_reader *r)
 {
 	memset(r, 0, sizeof(*r));

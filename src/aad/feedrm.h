@@ -16,6 +16,7 @@ int feedrm_ready(void);
 int feedrm_want_idr(void);
 int feedrm_take_lost(void);
 unsigned feedrm_lag(void);
+unsigned feedrm_undecoded(unsigned behind, unsigned *unread, unsigned *age_ms);
 void feedrm_set_jump(unsigned ms);
 
 #endif

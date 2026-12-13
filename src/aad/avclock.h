@@ -13,8 +13,30 @@ struct avclock {
 	uint32_t ms;
 	uint32_t updates;
 	uint32_t in_buf;
+	uint32_t cache;
+	uint32_t push;
+	uint32_t state;
+};
+
+struct avmeter {
+	unsigned samples;
+	unsigned idle;
+	unsigned blocked;
+	unsigned decode;
+	unsigned max;
+	unsigned sum_kb;
+	unsigned in_buf;
+	unsigned cache;
+	unsigned push;
+	unsigned state;
+	unsigned dropped;
+	int last_video_pts;
+	int chan;
 };
 
 int avclock_start(void);
+void avclock_meter(struct avmeter *m);
+unsigned avclock_backlog(void);
+void avclock_total(int on);
 
 #endif

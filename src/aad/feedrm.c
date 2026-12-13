@@ -21,6 +21,7 @@ struct feed_ocb;
 #define TICK_MS 10
 #define LOG_OPS 16
 #define LIVE_READS 64
+#define DSP_AU_BYTES 48
 
 struct feed_ocb {
 	iofunc_ocb_t o;
@@ -333,6 +334,22 @@ unsigned feedrm_lag(void)
 			best = o;
 	if (best)
 		v = feed_reader_lag(&rm.f, &best->r, best->pos, now_ms());
+	pthread_mutex_unlock(&rm.lock);
+	return v;
+}
+
+unsigned feedrm_undecoded(unsigned behind, unsigned *unread, unsigned *age_ms)
+{
+	struct feed_ocb *o, *best = NULL;
+	unsigned v = 0;
+
+	*unread = *age_ms = 0;
+	pthread_mutex_lock(&rm.lock);
+	for (o = rm.ocbs; o; o = o->next)
+		if (o->reads && (!best || o->reads > best->reads))
+			best = o;
+	if (best)
+		v = feed_undecoded(&rm.f, &best->r, best->pos, now_ms(), behind, DSP_AU_BYTES, unread, age_ms);
 	pthread_mutex_unlock(&rm.lock);
 	return v;
 }
