@@ -1,4 +1,4 @@
-/* asmtree-syms: _ZN14CSensorPhalanxC2Ev=0x08071dbc _ZN14CSensorPhalanxD2Ev=0x0806f518 */
+/* asmtree-syms: _ZN14CSensorPhalanxC2Ev=0x08071dbc _ZN14CSensorPhalanxD2Ev=0x0806f518 _ZTV9CSenProxy=0x0809101c _ZN9CSenProxyC2Ev=0x08065380 _ZN9CSenProxyD2Ev=0x080653a4 _ZN9CSenProxyD1Ev=0x080653c4 _ZN9CSenProxyD0Ev=0x080653e4 _ZTV10CDrAdapter=0x08090f98 _ZN10CDrAdapterC1Ev=0x08065f3c _ZN10CDrAdapterD1Ev=0x08065410 _ZN10CDrAdapterD0Ev=0x08065430 _ZN11CDrLogCodecC1Ei=0x080650cc */
 #include <string.h>
 #include "GpsNormalizer.h"
 
@@ -36,10 +36,10 @@ public:
     virtual void v1() __asm__("FUN_080707b0");
     virtual void v2() __asm__("FUN_080713b8");
     virtual ~CSensorPhalanx();
-    virtual void p5() = 0;
-    virtual void p6() = 0;
-    virtual void p7() = 0;
-    virtual void p8() = 0;
+    virtual unsigned Now() = 0;
+    virtual void Load(void *p) = 0;
+    virtual void Save(void *p) = 0;
+    virtual void GetBuffer(char **p, int *n) = 0;
     virtual void v9() __asm__("FUN_08064d98");
     virtual void v10() __asm__("FUN_08064da6");
     virtual void v11() __asm__("FUN_08064db4");
@@ -114,6 +114,8 @@ void CSensorPhalanx::v23()
 
 class CSenProxy : public CSensorPhalanx {
 public:
+    CSenProxy();
+    virtual ~CSenProxy();
     virtual void SetX(int v) __asm__("FUN_08064f60");
     virtual void SetOdo(const SenOdo *o) __asm__("FUN_08064ee8");
     virtual void SetGps(const GpsData *g) __asm__("FUN_08064f24");
@@ -133,6 +135,14 @@ public:
 };
 
 void senTrace(void *t, int level, const char *fmt, ...) __asm__("FUN_08064e44");
+
+CSenProxy::CSenProxy()
+{
+}
+
+CSenProxy::~CSenProxy()
+{
+}
 
 void CSenProxy::SetDebugLevel(int level)
 {
@@ -220,4 +230,128 @@ unsigned short CSenProxy::crc16(const unsigned char *p, int n)
         }
     }
     return crc;
+}
+
+template <class T> struct Zeroed {
+    Zeroed() { memset(this, 0, sizeof *this); }
+    T d;
+};
+
+struct BitWriter {
+    BitWriter() : buf(0), pos(0), size(0), ok(0), acc(0), nbits(0) {}
+    char *buf;
+    int pos;
+    int size;
+    int ok;
+    int acc;
+    int nbits;
+};
+
+void bitWriterInit(BitWriter *w, char *buf, int size) __asm__("FUN_08080b18");
+void bitPut(BitWriter *w, int v, int n) __asm__("FUN_08080b4c");
+char *bitFinish(BitWriter *w) __asm__("FUN_08080bf8");
+char *rleEncode(char *s) __asm__("FUN_08080d54");
+
+class CDrLogCodec {
+public:
+    CDrLogCodec(int period);
+    void Begin(unsigned id, char *buf, int size) __asm__("FUN_08067250");
+    int Finish() __asm__("FUN_080672cc");
+
+    char *mOut;
+    int mSize;
+    BitWriter mBits;
+    Zeroed<char[0x200]> mPrev;
+    int mPrevLen;
+    int mCount;
+    int mPeriod;
+    int mStart;
+};
+
+struct CDrLog {
+    CDrLog(int ch) : m0(0), m4(0), mCodec(ch) {}
+    int m0;
+    int m4;
+    CDrLogCodec mCodec;
+};
+
+unsigned getTimeMs() __asm__("FUN_0804379c");
+
+class CDrAdapter : public CSenProxy {
+public:
+    CDrAdapter();
+    virtual ~CDrAdapter();
+    virtual unsigned Now() __asm__("FUN_08065354");
+    virtual void GetBuffer(char **p, int *n) __asm__("FUN_08065b4c");
+    virtual void v9() __asm__("FUN_08065b3c");
+    virtual void v11() __asm__("FUN_08065336");
+    virtual void v12() __asm__("FUN_08065344");
+    virtual void v13(int *p) __asm__("FUN_08065324");
+    virtual int v20() __asm__("FUN_08065314");
+    void SetMapFeedback(int on) __asm__("FUN_08065cec");
+    void RegisterCommands() __asm__("FUN_08065e84");
+
+    char m1056[0x10cc - 0x1056];
+    short m10cc;
+    int m10d0;
+    Zeroed<SenOdo> mOdo;
+    Zeroed<GpsData> mGps;
+    int m12cc;
+    int m12d0;
+    int m12d4;
+    int mMapFeedback;
+    CDrLog mLog;
+};
+
+static char drBuffer[2000] __asm__("d_0809b550");
+
+CDrAdapter::CDrAdapter()
+    : m10cc(0), m10d0(0), mOdo(), mGps(), m12cc(0), m12d0(0), m12d4(0), mMapFeedback(0), mLog(10)
+{
+    RegisterCommands();
+}
+
+CDrAdapter::~CDrAdapter()
+{
+}
+
+unsigned CDrAdapter::Now()
+{
+    return getTimeMs() / 10;
+}
+
+void CDrAdapter::GetBuffer(char **p, int *n)
+{
+    *p = drBuffer;
+    *n = 2000;
+}
+
+void CDrAdapter::v9()
+{
+}
+
+void CDrAdapter::v11()
+{
+}
+
+void CDrAdapter::v12()
+{
+}
+
+void CDrAdapter::v13(int *p)
+{
+    *p = 0;
+}
+
+int CDrAdapter::v20()
+{
+    return 0;
+}
+
+void CDrAdapter::SetMapFeedback(int on)
+{
+    if (on == 0)
+        mMapFeedback = on;
+    else if (on == 1)
+        mMapFeedback = on;
 }
