@@ -30,6 +30,7 @@ int isVal18(int v) __asm__("FUN_0896e560");
 class CSmsF {
 public:
     void f089712dc() __asm__("FUN_089712dc");
+    void f08970620() __asm__("FUN_08970620");
 
 private:
     char m_0[8];
@@ -47,3 +48,14 @@ void CSmsF::f089712dc()
     }
 }
 
+extern const CHBTraceInfo trace08970620 __asm__("d_09d05f04");
+extern const char msg08970620[] __asm__("s_096f0864");
+
+void CSmsF::f08970620()
+{
+    CHBTrace trace(&trace08970620);
+    if (!isVal18(getVal18()) || getObj18(m_8)->flag()) {
+        trace.info(msg08970620);
+        setErr18(getObj18(m_8), 0);
+    }
+}
