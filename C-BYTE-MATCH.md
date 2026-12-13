@@ -1647,6 +1647,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (a few `mov.l r0,@(N,rX)` after `new`, the rest in r8) declares each in its own block, `{ CSeAct *p = new ...;
   }`: one pseudo each, so reload spills only those live across a register-hungry stretch, in creation order. A
   single `p` reused through the function stays in one register throughout.
+- **Constant built from a neighbouring offset**: ours `add #16,r1` turning a member offset already in r1
+  (0x23c) into another (0x24c) where the original loads the second from the pool is an `if`/`else if` on a
+  member the original wrote as a `switch`: cse no longer carries r1 into the case blocks (ndr `replayCh5`).
+- **Loop counter started from a frame word**: `mov.l @(16,r14),rN` straight after storing 0 there, then a range
+  test before a jump table, is a counter initialised from an array element (`unsigned i = w[3]`, no `extu.b` on
+  the load) and stepped as `(unsigned char)(i + 1)` in a `do`/`while` whose `switch (i)` default falls through to
+  the step; an `unsigned char` counter adds `extu.b` to the first load (ndr `processREV`).
+- **Argument passed without `extu.b` to an `unsigned char` setter**: the caller's declaration took an `unsigned`
+  (the callee forwards r5 untouched); declare the address a second time with that type.
 - **Two separate `mov #0` registers storing adjacent frame words** at entry are one 8-byte field (`long long`) set
   to 0: the DImode move uses a register pair (bt_hciInitSeq's request struct).
 - **Check a crossjumped tail's callee**: a `bra` into another arm's call where ours shares the error tail means the
