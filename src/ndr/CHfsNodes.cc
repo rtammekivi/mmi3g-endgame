@@ -91,6 +91,7 @@ public:
     virtual HfsAttr *open(int write) __asm__("FUN_080865ac");
     void notifyRead(HfsAttr *a) __asm__("FUN_08086aa8");
     int read(int off, char *buf, int n, HfsAttr *a, int z) __asm__("FUN_080865c0");
+    int write(int off, const char *buf, int n, iofunc_attr_t *a) __asm__("FUN_08086744");
     void addNotify() __asm__("FUN_0808691c");
     void removeNotify() __asm__("FUN_08086994");
 

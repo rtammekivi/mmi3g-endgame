@@ -1144,9 +1144,47 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **`movt`/`or`/`tst` with or without `extu.b`**: fold turns `a == 0 || b < 1` into a bitwise or when the right
   side is simple. C++ then masks the `bool` with `extu.b`, C does not, which tells a file's language; nested `if`s
   keep the two branches.
+  In C++ the same test without `extu.b` is `if ((a != 0 && b > 7) != 0)`: the comparison against 0 turns the
+  `bool` back into the `int` test (ndr `CValue::setRaw`, `le`, 43 to 0 and 105 to 14). A side-effect call on one
+  side (`this != &v && type() == 11` with `type()` evaluated first) is a local set before the test.
+- **An array entry copied into a frame local, then compared against without a reload** (`mov.l @r2,r3; mov.l
+  r3,@r14`, then `cmp/gt r3,r5`): the copy is member-wise (`e.key = d[i].key; e.obj = d[i].obj;`); a struct copy
+  reloads the key from the frame. With three members the original went through a pointer (`p = &d[i]; e.key =
+  p->key; ...`) where the indexed form added a `mov`. The test written as `d[j - 1].key > e.key` keeps the
+  original's `cmp/gt` sense (ndr insertion sorts, 80 and 61 to 0).
+- **`movt`/`neg`/`and` for `if (f() != 0) ok = 0; return ok;`** where the original branches to a shared
+  `mov #0,rK`: the zeroing block has several predecessors, a `switch` case falling into `default: ok = 0;`
+  (`case 2: ...; if (stage3() == 0) break; default: ok = 0;`). With a single predecessor ifcvt turns it into
+  arithmetic (ndr `CStartup::run`, 102 to 0 with `s = 1;` ahead of the `assignInt(1)` call).
+- **A virtual call's vptr loaded before a local the call takes by address** (`mov.l @r8,r4` ahead of `mov.l
+  @r9,r5; mov.l r5,@r14`): the store is inside the argument, `o->onTimer((id = *h, &id));`; with `int id = *h;`
+  as a statement the store comes first (ndr timer `tick`, 6 to 0).
+- **A POD member's stores ahead of a later member's constructor call**: the member is initialized in the
+  mem-initializer list through a constructor of its own (`mInvalid(&invalid, -1, &errorObject), mMutex(2)`);
+  assignments in the body come after the `CMutex` call (ndr timer list, 21 to 0).
+- **`movnegt` (`cmp/eq; subc rN,rN; not`) for a flag cleared on a match**: `int u = 1; ... u &= -(a != b);`
+  (a `bool` with `&=` branches). `if (u && keep == 0)` becomes `negc`; the original's two branches are nested
+  `if`s (ndr timer `removeAt`, 61 to 0 with the copy loop in its own order).
+- **Vtable temporaries rotating through r1/r3/r8/r10 across `switch` case bodies** that each make one virtual
+  call: the order of the case bodies in the source sets regrename's choice even where the layout is the same;
+  sweep the permutations (ndr `CSensorReplay::reconstruct`, one of 24 orders matched).
+- **A result returned from a callee-saved register on both exits** (`mov r12,r0` after the fail arm's store
+  too): the arms join before `return r;` (`if (r == 1) { ... } else mKind = 0; return r;`); a `return` in the
+  success arm lets cse return the constant (ndr `CSensorReplay`).
+- **A stack argument popped right after the last call** (`add #4,r15` before `mov #1,r0` and the epilogue):
+  the call sits in an arm that joins the other one before a shared `return`; an early `return` in the arm drops
+  the pop into the frame restore (ndr `CThreadSupervision::threadRun`).
+- **Two reads of a 64-bit counter compared in a loop**: `do { ns = q->nsec; ns2 = q->nsec; } while (ns != ns2);`
+  keeps the first read in the register pair the code after the loop uses; `do ns = q->nsec; while (ns !=
+  q->nsec);` lets cse replace it with the second read (ndr `CValue` time stamp, 9 to 5; the last 5 are the
+  `cmp/eq` operand order, which every condition order and declaration order ties to the register choice).
 - **A guarded call block kept inline**: a then-block whose first block calls a function is predicted not taken
   (`PRED_CALL`) and moved out of line. An original that keeps it inline behind a plain `tst` (so no `> 0`, which
   `PRED_OPCODE_POSITIVE` would outweigh it with) is `if (x == 0) goto skip;`: `PRED_GOTO` cancels it (ndr `main`).
+  An unlikely arm laid out after the return instead (`bf.s body` with the return falling through) is
+  `__builtin_expect(p != 0, 0)` (ndr `CValue::touch`). An error arm placed after the main path with its own
+  epilogue copy is the `else` of a success-first test: `if (p != 0) { ... } else { error; }` (ndr `CValue::init`,
+  4 to 0).
 - **The same call sequence twice without cse between the copies** (each copy reloading the call addresses and
   constants that one block would share) is one tail that bb-reorder duplicated: write the paths as `break`s or
   `goto`s to a single tail (ndr `main`'s "process terminated").
