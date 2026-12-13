@@ -65,8 +65,10 @@ public:
     virtual CNode *v5() __asm__("FUN_08086358");
     virtual void dump(int level) __asm__("FUN_08086434");
     virtual HfsAttr *add(const char *name, int noFlags) __asm__("FUN_08086368");
-    CDirNode *lookup(const char *name) __asm__("FUN_080862b8");
+    CNode *lookup(const char *path) __asm__("FUN_080862b8");
+    const char *segment(const char *src, char *dst, int max) __asm__("FUN_08086064");
     CNode *at(int i) __asm__("FUN_080863a0");
+    CNode *child(const char *name) __asm__("FUN_080860e0");
 
     int mCount;
     CDirEntry *mEntries;
@@ -325,7 +327,7 @@ HfsAttr *CDirNode::add(const char *name, int noFlags)
 {
     if (name == 0)
         return 0;
-    CDirNode *d = lookup(name);
+    CNode *d = lookup(name);
     if (d == 0)
         return 0;
     return d->openAttr(noFlags);
@@ -480,4 +482,69 @@ void CDirEntry::dump(int level)
         mPrev->dump(level + 1);
     else
         traceOut(75, 2, "mp_node is NULL\n");
+}
+
+void CNode::dump(int level)
+{
+    char ind[20];
+    hfsIndent(level, ind, 20);
+    traceOut(75, 2, "%sCHBSisIDNameTreeNode ID = %ld @ 0x%p %s %s %s\n", ind, mId, this, mInfo.flags ? "Write" : "",
+             mInfo.b ? "FromStart" : "", mInfo.a ? "Text" : "");
+}
+
+void CIDNode::dump(int level)
+{
+    char ind[20];
+    hfsIndent(level, ind, 20);
+    CNode::dump(level);
+    traceOut(75, 2, "%sCHBSisIDNameTreeIDNode @ 0x%p : next 0x%p nrNotify %d\n", ind, this, mNext, m32);
+}
+
+void CDirNode::dump(int level)
+{
+    char ind[20];
+    hfsIndent(level, ind, 20);
+    CNode::dump(level);
+    traceOut(75, 2, "%sCHBSisIDNameTreeDirNode @ 0x%p : Nr = %ld\n", ind, this, mCount);
+    CDirEntry *e = mEntries;
+    for (int i = 0; i < mCount; i++) {
+        if (e != 0) {
+            e->dump(level + 1);
+            e = e->next();
+        } else {
+            traceOut(75, 2, "%s  mp_dirEntryList nr %d ptr is NULL\n", ind, i);
+        }
+    }
+}
+
+CNode *CDirNode::child(const char *name)
+{
+    if (mEntries == 0)
+        return 0;
+    CDirEntry *e = mEntries;
+    for (int i = 0; i < mCount; i++) {
+        if (e == 0)
+            return 0;
+        if (strcmp((const char *)e->dirent(), name) == 0)
+            return (CNode *)e->prev();
+        e = e->next();
+    }
+    return 0;
+}
+
+CNode *CDirNode::lookup(const char *path)
+{
+    char seg[256];
+    const char *p = segment(path, seg, 256);
+    if (p == 0)
+        return 0;
+    if (seg[0] == 0)
+        return this;
+    CNode *c = child(seg);
+    if (c == 0)
+        return 0;
+    CDirNode *d = (CDirNode *)c->v4();
+    if (d == 0)
+        return c;
+    return d->lookup(p + 1);
 }
