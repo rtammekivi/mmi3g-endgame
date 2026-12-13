@@ -67,6 +67,10 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   invalid object is the unit's static `CIOSSocket` 0x809b3a8), the port, backlog, peer address, a 16 KB receive
   buffer and the client count and limit (+0x4130). `CIOSSocket` (unit at 0x805fdec, 308 bytes) holds its client
   `CSocketBase` at +168.
+- `CDiagnosis` (`CDiagnosis.cc`, a `CSeAct`): a `TList<CIOSObject *>` (+112), three `CDiagState` components (+0x8c
+  Riz, +0x12c gyro, +0x1cc reverse gear; a `CComponent` with ok/fail values and a level, ctor 0x8088ce8), the Ch5
+  and GPS timer handles and periods (+0x26c-0x278) and the received/seen counters of 0x10c0002/4/3 (+0x27c). `init`
+  tests the Ch5 period twice (the GPS start checks `mCh5Ms`).
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
@@ -124,7 +128,12 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - `CServerSocketTask::threadRun` (0x8057914, the `select` loop): 387 of 448; the original keeps `this` in r11 and
   a frame of 56 bytes (ours r10 and 60: one more spill in the client loop), tests the first loop's bound through
   `@(r0,this)` before hoisting `this + 0x40fc`, and stores `tv_usec` through `&tv`. One `fd()` call for the accept
-  test (a local for `FD_ISSET`) is right; `tv` store orders and an initializer tried. Draft in git history only.
+  test (a local for `FD_ISSET`) is right; `tv` store orders and an initializer tried.
+- `CDiagnosis::onTimer` (0x8067740): 24 of 342 with `*handle == mCh5Timer` compared directly (a local swaps the
+  `cmp/eq` operands); the counter blocks load the `0x8c`/`0x12c`/`0x1cc` member offset into r5/r4/r7 ahead of the
+  `last = count` store where ours uses r2/r0/r5 after it. An inline helper per counter (references or pointers)
+  went to 315. The constructor (0x8067c7c, 1964 bytes, builds and registers the dynamic `CDiagState`s) is not
+  written.
 - `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.
