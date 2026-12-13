@@ -690,6 +690,18 @@ void CSensorPhalanx::SetGps2(GpsData *g)
     Step(0, 0);
 }
 
+void CSensorPhalanx::SetWheel(WheelIn *d)
+{
+    if (gSenCfg.mOdo != 0) {
+        register char *b __asm__("r0") = (char *)this + 0xfbc;
+        register unsigned short *pt __asm__("r4") = &mTick;
+        *(unsigned int *)(b + 12) += (unsigned short)(d->time - *pt);
+        *pt = d->time;
+        mKalman.Wheel((const WheelGyro *)d);
+        Step(1, 0);
+    }
+}
+
 void CSensorPhalanx::Reset()
 {
     Trace(2, "Reset SensorPhalanx");
@@ -1022,6 +1034,65 @@ const char *CSensorPhalanx::Info(const char *arg, int n)
         snprintf(mText, 80, "TC 2=%.2e 3=%.2e", c2, c3);
     } else {
         return 0;
+    }
+    return mText;
+}
+
+const char *CSensorPhalanx::Seb(const char *arg, int n)
+{
+    CmdParser p;
+    char key[32];
+    char val[100];
+    char *v;
+    if (arg != 0) {
+        p.init(arg + 1, 0, 0);
+        p.skipDelims();
+        if (p.expect("MILAGE")) {
+            if (p.expect("RESET")) {
+                mMilage2 = mMilage;
+            } else if (p.expect("TIMER")) {
+                mMilageStep = p.longValue() * 100;
+                mMilageNext = mTicks + mMilageStep;
+            }
+            snprintf(mText, 80, "DMILAGE=%d", mMilage - mMilage2);
+            senPhalanx->Trace(1, "PPD#SEB:MILAGE %d", mMilage - mMilage2);
+        } else if (p.expect("CLR")) {
+            if (p.expect("ALL")) {
+                mName.Set("");
+            } else {
+                char *k = p.word(key, 30);
+                mName.Remove(k);
+            }
+            strcpy(mText, "OK");
+        } else if (p.expect("ADD")) {
+            char *k = p.word(key, 30);
+            char *q = p.quoted(val, 100);
+            mName.Add(k, q);
+            strcpy(mText, "OK");
+        } else if (p.expect("GET")) {
+            char *k = p.word(key, 30);
+            if (mName.Find(k, &v))
+                snprintf(mText, 80, "SEB GET %s \"%s\"", k, v);
+            else
+                snprintf(mText, 80, "SEB GET %s", k);
+        } else if (p.expect("PRINT")) {
+            ReadConfig();
+            strcpy(mText, "OK");
+        } else if (p.expect("PLAN")) {
+            long id = p.longValue();
+            char *s = p.quoted(key, 100);
+            const char *t = s ? s : "";
+            (*(CSenPhalanx *volatile *)&senPhalanx)->Trace(1, "PPD#SEB:PLAN %d \"%s\"", id, t);
+            strcpy(mText, "OK");
+        } else if (p.expect("EVENT")) {
+            long id = p.longValue();
+            char *s = p.quoted(key, 100);
+            const char *t = s ? s : "";
+            (*(CSenPhalanx *volatile *)&senPhalanx)->Trace(1, "PPD#SEB:EVENT %d \"%s\"", id, t);
+            strcpy(mText, "OK");
+        } else {
+            strcpy(mText, "Unknown subcommand");
+        }
     }
     return mText;
 }

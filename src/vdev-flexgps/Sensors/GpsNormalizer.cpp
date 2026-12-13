@@ -5,7 +5,7 @@
 
 namespace Sensors {
 
-int nmeaChecksumInt(const char *s, int type, int ver) __asm__("FUN_08054280");
+int nmeaChecksumInt(const char *s, int type, int ver) __asm__("_ZN7Sensors12nmeaChecksumEPKcii");
 
 GpsNormalizer::GpsNormalizer() : m_dbg(0), m_sats(), m_satIndex(0), m_x1d6(0), m_quality(GPS_TQ_NONE), m_prevQuality(GPS_TQ_NONE),
     m_flags(0), m_type(GPS_TYPE_NONE), m_version(0), m_x1ec(0), m_x1f0(2), m_badCount(0), m_x1f8(0), m_x1fc(0), m_x200(0)

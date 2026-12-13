@@ -1,5 +1,5 @@
 /* asmtree-syms: _ZN5TListIP10CIOSObjectED1Ev=0x08054f70 _ZN5TListIP10CIOSObjectED0Ev=0x080551e8 _ZN5TListIP10CIOSObjectE3addEiS1_=0x080552e8 _ZN5TListIP10CIOSObjectE9removeObjES1_=0x08056198 _ZN5TListIP10CIOSObjectE6removeEiS1_=0x080561f6 _ZN5TListIP10CIOSObjectE7replaceES1_S1_=0x08056228 _ZN5TListIP10CIOSObjectE7replaceEiS1_S1_=0x08056276 _ZN5TListIP10CIOSObjectE7findKeyEi=0x080562b2 _ZN5TListIP10CIOSObjectE7findObjES1_=0x080562e8 _ZN5TListIP10CIOSObjectE8objOfKeyEi=0x08056322 _ZN5TListIP10CIOSObjectE5objAtEi=0x08054448 _ZN5TListIP10CIOSObjectE5keyAtEi=0x08056362 _ZN5TListIP10CIOSObjectE5countEv=0x08054438 _ZN5TListIP10CIOSObjectE5clearEv=0x08054bfc _ZN5TListIP10CIOSObjectE4findEiS1_=0x0805522c _ZN5TListIP10CIOSObjectE8removeAtEi=0x08056390 _ZN5TListIP10CIOSObjectE6setObjEiS1_=0x0805640c _ZN5TListIP10CIOSObjectE4initERKiS4_=0x08055f78 _ZN5TListIP10CIOSObjectE4growERKi=0x08055270 _ZN5TListIP10CIOSObjectE9freeIndexEv=0x08055214 _ZN5TListIP10CIOSObjectEC1ES1_RKiS4_=0x08055f98 _ZTV5TListIP10CIOSObjectE=0x0808ddb8 */
-/* asmtree-syms: _ZTV6CInLVM=0x0808d2b8 _ZN6CInLVMD1Ev=0x080550d0 _ZN6CInLVMD0Ev=0x08054fa0 _ZN6CValueC1Ejj=0x080487c0 _ZN6CValueC1EPKc=0x08048254 _ZN6CValueC1ERKS_=0x08047778 _ZN6CValueD1Ev=0x08046a20 _ZN10CContainerD2Ev=0x0804621c _ZN12CThreadOwnerD2Ev=0x080441d8 _ZN7CThreadD1Ev=0x0804419c */
+/* asmtree-syms: _ZTV6CInLVM=0x0808d2b8 _ZN6CInLVMC1EiPKcS1_ii=0x08055fbc _ZN6CInLVMD1Ev=0x080550d0 _ZN6CInLVMD0Ev=0x08054fa0 _ZN6CValueC1Ejj=0x080487c0 _ZN6CValueC1EPKc=0x08048254 _ZN6CValueC1ERKS_=0x08047778 _ZN6CValueD1Ev=0x08046a20 _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerD2Ev=0x0804621c _ZN12CThreadOwnerC2Ev=0x080441c0 _ZN12CThreadOwnerD2Ev=0x080441d8 _ZN7CThreadC1Eii=0x08043f58 _ZN7CThreadD1Ev=0x0804419c */
 #include <errno.h>
 #include <semaphore.h>
 #include <sys/neutrino.h>
@@ -142,6 +142,25 @@ template <> int TList<CIOSObject *>::findKey(int key);
 template <> CIOSObject *TList<CIOSObject *>::objOfKey(int key);
 template <> void TList<CIOSObject *>::removeAt(int i);
 template class TList<CIOSObject *>;
+
+extern CIOSObject inLVMInvalid __asm__("d_0809ac94");
+
+CInLVM::CInLVM(int id, const char *name, const char *b, int prio, int policy)
+    : CContainer(id, name, b), mThread(prio, policy), mFile(0), mFd(-1), mWrite(0), mRead(0), mf64(1),
+      mQueue(&inLVMInvalid, 10, 5), mPending(&inLVMInvalid, 10, 5), mfa0(0), mState(0), mfa8(0), mIdle(1), m18b0(0)
+{
+    memset(mdc, 0, sizeof(mdc));
+    memset(m15c, 0, sizeof(m15c));
+    memset(mLine, 0, sizeof(mLine));
+    memset(m182c, 0, sizeof(m182c));
+    int r = sem_init(&mSem, 0, 0);
+    if (r != 0)
+        debugErr("CInLVM::sem_init() error (%s)\n", strerror(r));
+    else
+        __asm__ volatile ("");
+    for (int i = 0; i < 20; i++)
+        memset(m55c[i], 0, sizeof(m55c[i]));
+}
 
 int CInLVM::requestPackage()
 {

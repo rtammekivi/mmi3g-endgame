@@ -222,7 +222,7 @@ struct UbxFrame {
 };
 
 void ubxChecksum(const unsigned char *data, short len, unsigned char *a, unsigned char *b);
-unsigned char nmeaChecksum(const char *s, int type, int ver) __asm__("FUN_08054280");
+unsigned char nmeaChecksum(const char *s, int type, int ver);
 
 enum GpsType { GPS_TYPE_NONE = 0, GPS_TYPE_MAX = 0x7fffffff };
 enum GpsFix { GPS_FIX_NONE = 0, GPS_FIX_MAX = 0x7fffffff };
@@ -318,7 +318,7 @@ public:
     void sendNmea(const char *s);
     void setTime(int quality, int time);
     void parseTime(int quality, Parser *p);
-    void parseFix(Parser *p, GpsData *d) __asm__("FUN_0804f5c0");
+    void parseFix(Parser *p, GpsData *d);
     void parseRmc(Parser *p);
     void parseZda(Parser *p);
     void parseGst(Parser *p);
@@ -341,7 +341,7 @@ public:
     void navPosllh(const UbxFrame *f);
     void navDop(const UbxFrame *f);
     void navSol(const UbxFrame *f);
-    void navTimeutc(const UbxFrame *f) __asm__("FUN_080525e0");
+    void navTimeutc(const UbxFrame *f);
     void navVelned(const UbxFrame *f);
     void navSvinfo(const UbxFrame *f) __asm__("FUN_08052e20");
     bool parseUbx(const UbxFrame *f, GpsData *out, int check);

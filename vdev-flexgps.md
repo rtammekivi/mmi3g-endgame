@@ -73,10 +73,10 @@ objects plus the asm generated from the firmware file for everything not yet in 
   (`GpsNormalizer.cpp`, `-fno-builtin`: the constructor calls `memset` for a 32-byte clear that
   the builtin expands; Ghidra misses `0x0804f240`, `0x0804f260` and `setTime` at `0x0804f3e0`). `sendNmea` calls the
   NMEA checksum through an `int`-returning declaration (no `extu.b` after the call), `checksum` through the
-  `unsigned char` one. `GpsNormalizer_rmc.cpp` (`0x0804fa60`), `GpsNormalizer_version.cpp` (`0x08050280`), `GpsNormalizer_nmea.cpp` (`0x080505c0`-`0x080514a0`:
+  `unsigned char` one. `GpsNormalizer_parseFix.cpp` (`0x0804f5c0`), `GpsNormalizer_rmc.cpp` (`0x0804fa60`), `GpsNormalizer_version.cpp` (`0x08050280`), `GpsNormalizer_nmea.cpp` (`0x080505c0`-`0x080514a0`:
   GGA, GSA, GSV, accuracy, antenna, format), `GpsNormalizer_sats.cpp` (`0x08051960`-`0x08051e20`, Ghidra misses
   `0x08051e00`), `GpsNormalizer_mon.cpp` (`0x08051fa0`, also missed), `GpsNormalizer_nav.cpp`
-  (`0x08052000`-`0x080525e0`: NAV-POSLLH, NAV-DOP, NAV-SOL), `GpsNormalizer_velned.cpp` (`0x08052920`),
+  (`0x08052000`-`0x080525e0`: NAV-POSLLH, NAV-DOP, NAV-SOL), `GpsNormalizer_navTimeutc.cpp` (`0x080525e0`), `GpsNormalizer_velned.cpp` (`0x08052920`),
   `GpsNormalizer_median.cpp` (`0x08052d40`, which Ghidra starts at `0x08052d48`), `GpsNormalizer_ubx.cpp`
   (`0x08053380`-`0x080539c0`: the NAV dispatcher `handleNav`, which Ghidra misses and the UBX dispatcher after it
   inlines, the UBX dispatcher with `0x08051fa0` inlined, and GRS with `median` inlined on a stack array) and
@@ -98,13 +98,11 @@ objects plus the asm generated from the firmware file for everything not yet in 
   single object included, puts the variable there. A constructor-attribute function writing the asm word gets a
   `_GLOBAL__I` wrapper of its own in GCC 3.4 C++ (7 of 32). The unit cannot be one object anyway while any of
   its functions is parked: unit-at-a-time emits every function of an object in its own order, and top-level asm
-  comes out ahead of them. In `0x0804f0c0`-`0x08054280` three functions are parked (`parseFix`, `navTimeutc`,
-  `navSvinfo`).
+  comes out ahead of them. In `0x0804f0c0`-`0x08054280` one function is parked (`navSvinfo`).
   `UbxGps`'s linkonce D1/D0 and `vf5` (`0x080541e0`-`0x08054240`) sit after the static init in the same asm
-  run. The static init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then the NMEA checksum
-  `0x08054280`, `ubxPackPoll` (`0x08054600`) and `GpsStreamDecoder::decode` (`0x08054680`). They are the
+  run. The static init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then `GpsStreamDecoder::decode` (`0x08054680`). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
-- `ubxFrame.cpp` (`ubxChecksum`, `ubxFrameOk`, `ubxPack`, `0x08054400`-`0x08054600`) is built
+- `ubxFrame.cpp` (`ubxChecksum`, `ubxFrameOk`, `ubxPack`, `ubxPackPoll`, `0x08054400`-`0x08054680`) is built
   `-fno-unit-at-a-time` like `GpsConfigurator.cpp`. `UbxFrame` has the checksum bytes at +6/+7 and a 256-byte payload.
 - `GpsConfigurator.cpp` is a whole unit built `-fno-unit-at-a-time` (functions in definition order, its non-virtual
   `poll`/`ubxReceived` between `setMessageList` and the other virtuals).
@@ -197,20 +195,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   == 0) nanosleep(...)` for an empty queue and `total += n` after the `Telegramm_Show` test. Left: reload
   registers (the original reuses dead callee-saved r11/r8/r10 for `ctp`, `nanosleep` and `free`), and the
   `resmgr_msgwrite` error block placed before the `iofunc_attr_lock` one.
-- `FUN_0804f5c0` (`GpsNormalizer::parseFix(Parser *, GpsData *)`, a whole fix record: draft
-  `src/vdev-flexgps/park/GpsNormalizer_parseFix.cpp`, not built), 334 of 592: control flow, constants and call
-  order match (`d->clear()`, two quality `switch`es, time, date, lat/lon with the hemisphere read first, the
-  date/time range check, `m_flags = 63`); global allocation gives the parser r9, the record r10 and `dec`'s address
-  r11 where the original has r10, r11 and r9. Tried the orders of the clear and the quality statements.
-- `FUN_080525e0` (`GpsNormalizer::navTimeutc`, UBX NAV-TIMEUTC with the GPS-UTC rollback of 14 seconds through
-  the date: draft `src/vdev-flexgps/park/GpsNormalizer_navTimeutc.cpp`, not built), 113 of 416. Matched so far:
-  the prologue (`const UbxFrame *const f`), the bit-2 test (`if (m_x8 == 0 || (v & 4)) ; else {...}`), the month as
-  `short m = m_x1e; m_x1e--; ... days[(m + 10) % 12]` and the leap test written out with `% 4`. Left: the cold
-  month block's registers. The original keeps the `% 12` magic in r9 (sched2 lifts it above the `memcpy` call),
-  `12` in r13 and `&days` in r11, and reloads the spilled `&m_x20` twice. Ours rematerialises the 12 and loads the
-  magic after the call into r14. regrename's ticks then differ through the function's last block. Tried the days
-  table at function or hour-block scope, an explicit `memcpy` from a static table, `int`/`short` index locals, a
-  post-decrement, `isLeap` helpers (`short`, `unsigned short`, `int` result).
 - `FUN_08052e20` (`GpsNormalizer::navSvinfo`, UBX NAV-SVINFO: per-channel elevation, azimuth, C/N0, flags, PRN
   and residual, quality counts, the residuals' `median` and mean: draft
   `src/vdev-flexgps/park/GpsNormalizer_navSvinfo.cpp`, not built), 480 of 688. The frame is 8 bytes larger than the
@@ -220,16 +204,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   Indexing the payload as `msg.getData()[12 * i + k]` instead of a channel pointer saved one hoisted pointer
   (224 to 216 bytes of frame). The elevation test is one `cmp/hi` (`e > 90 || e < 0` folded), the azimuth two
   (`> 359`, `< 0`).
-- `FUN_08054280` (NavLibs checksum of a string by protocol version: XOR from the second character, or a sum for
-  versions 200-399), 35 of 96: the original keeps `!(ver > 9999 || type == 4)` in a register and zero-extends the
-  character before the `xor`; ours keeps the flag itself and extends the result. Tried the flag inside the loop, as
-  a local (negated or not), `short i` before the loop, and `while`/`for` loops. Fresh drafts with
-  `if (ver == 0 || ver > 399 || type == 4) { ... } else if (ver >= 200 && ver <= 399)` scored 65-88 (`bool`/`int`
-  flag, `while`/`for`, `c` local or `*s` cast): the entry copies `type` to r3 where the original keeps r5.
-- `FUN_08054600` (`ubxPackPoll(buf, size, cls, id)`, a UBX poll message), 48 of 64: `return ubxPack(buf, size,
-  cls, id, 0, 0);` gives the original's tests and stores, but cse makes `buf + 2` from the `buf + 1` register
-  (`add #1`) where the original builds both from `buf` in r5. Tried the parameter types, a local for the result,
-  `&buf[2]` and the zeroing order in `ubxPack`, a hand-written body (70) and the cse/gcse/loop flags.
 - `FUN_08054680` (`GpsStreamDecoder::decode`), 168 of 736 (draft `src/vdev-flexgps/park/GpsStreamDecoder_decode.cpp`,
   not built; it heads `GpsStreamDecoder.cpp`'s unit, which then needs `-fno-unit-at-a-time`): the jump table and
   block layout match with the cases in order 0-10, `m_plainMode` `unsigned short`, the `<=` arms first (plain-mode

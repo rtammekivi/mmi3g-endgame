@@ -48,28 +48,6 @@ void CDrAdapter::Log(int kind, const char *fmt, va_list ap)
 }
 
 
-void SenOdo::Reset()
-{
-    m0 = 0;
-    m8 = 0;
-    ma = 0;
-    mc = 0;
-    m10 = 0;
-    m14[0] = 0.0f;
-    m14[1] = 0.0f;
-    m14[2] = 0.0f;
-    m14[3] = 0.0f;
-    m14[4] = 0.0f;
-    m14[5] = 0.0f;
-    m14[6] = 0.0f;
-    m14[7] = 0.0f;
-    m14[8] = 0.0f;
-    m14[9] = 0.0f;
-    m14[10] = 0.0f;
-    m14[11] = 0.0f;
-    m14[12] = 0.0f;
-}
-
 #define DR_FILE "/HBpersistency/DeadReckoning_Calibration.bin"
 
 void CDrAdapter::Save(const char *p, int n)
@@ -174,44 +152,6 @@ struct CDrLog {
     CDrLogCodec mCodec;
 };
 
-
-
-int cmdKalmanReset(const char *arg, const char *arg2)
-{
-    CDrCmd c;
-    if (gSensor != 0) {
-        CIOSObject *o = rootObject()->member(0x7c000003);
-        o->lock(-1);
-        traceOut(48, 2, "SEKR_aclineCmd : %s", arg ? arg : "?");
-        c.type = 2;
-        c.id = gResetId;
-        c.len = 0;
-        gSensor->dispatch(&c);
-        o->unlock();
-    } else {
-        traceOut(48, 2, "SEKR command ignored NULL SensorAdapter ptr");
-    }
-    return 0;
-}
-
-int cmdMismatch(const char *arg, const char *arg2)
-{
-    CDrCmd c;
-    if (gSensor != 0) {
-        CIOSObject *o = rootObject()->member(0x7c000003);
-        o->lock(-1);
-        traceOut(48, 2, "SEMISS_aclineCmd : %s", arg ? arg : "?");
-        c.type = 3;
-        c.id = gResetId;
-        c.len = 0;
-        c.i = 0;
-        gSensor->dispatch(&c);
-        o->unlock();
-    } else {
-        traceOut(48, 2, "SEMISS command ignored NULL SensorAdapter ptr");
-    }
-    return 0;
-}
 
 
 void CDrAdapter::Send(SenCmd *c)

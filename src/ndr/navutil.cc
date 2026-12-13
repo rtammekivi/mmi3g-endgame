@@ -12,6 +12,20 @@ void swap16(unsigned short *p)
     d[1] = s[0];
 }
 
+void swap32(unsigned long *p) __asm__("FUN_0808086a");
+void swap32(unsigned long *p)
+{
+    unsigned long t = *p;
+    unsigned char *s = (unsigned char *)&t;
+    unsigned char *d = (unsigned char *)p;
+    d[0] = s[3];
+    register unsigned char *d1 __asm__("r3") = d + 1;
+    *d1 = s[2];
+    d1++;
+    *d1 = s[1];
+    d[3] = s[0];
+}
+
 unsigned long get32(const void *p)
 {
     unsigned long v;

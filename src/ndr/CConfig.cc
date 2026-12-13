@@ -1,5 +1,6 @@
 /* asmtree-syms: _ZTV7CConfig=0x08091b04 _ZN7CConfigC1EiPKcS1_ii=0x0806908c _ZN7CConfigD1Ev=0x08069224 _ZN7CConfigD0Ev=0x08069328 _ZTV17CCommandProcessor=0x08091cf4 _ZN17CCommandProcessorC1Ei=0x080699b4 _ZN17CCommandProcessorD1Ev=0x08069a08 _ZN17CCommandProcessorD0Ev=0x08069a3c */
-/* asmtree-syms: _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerD2Ev=0x0804621c _ZN12CThreadOwnerC2Ev=0x080441c0 _ZN12CThreadOwnerD2Ev=0x080441d8 _ZN7CThreadC1Eii=0x08043f58 _ZN7CThreadD1Ev=0x0804419c _ZN10CSemaphoreC1Ev=0x08081b94 _ZN10CSemaphoreD1Ev=0x08081bf0 _ZN10CIOSObjectC2EiPKcS1_S1_=0x0804537c _ZN10CIOSObjectD2Ev=0x080450d0 _ZN14CParserFactoryC1Ev=0x0806b124 _ZN14CParserFactoryD1Ev=0x0806b144 */
+/* asmtree-syms: _ZN10CContainerC2EiPKcS1_=0x080464bc _ZN10CContainerD2Ev=0x0804621c _ZN12CThreadOwnerC2Ev=0x080441c0 _ZN12CThreadOwnerD2Ev=0x080441d8 _ZN7CThreadC1Eii=0x08043f58 _ZN7CThreadD1Ev=0x0804419c _ZN10CSemaphoreC1Ev=0x08081b94 _ZN10CSemaphoreD1Ev=0x08081bf0 _ZN10CIOSObjectC2EiPKcS1_S1_=0x0804537c _ZN10CIOSObjectD2Ev=0x080450d0 _ZN14CParserFactoryC1Ev=0x0806b124 _ZN14CParserFactoryD1Ev=0x0806b144 _ZN6CValueC1EjPKvi=0x08048894 _ZN6CValueD1Ev=0x08046a20 */
+#define CVALUE_IMPL
 #include <stdlib.h>
 #include <string.h>
 #include "CContainer.h"
@@ -7,6 +8,7 @@
 #include "CSemaphore.h"
 #include "CTrace.h"
 
+extern "C" char *ltoa(long v, char *buf, int radix);
 void *operator new(unsigned n) throw();
 void closeLog() __asm__("FUN_0806adfc");
 CContainer *rootObject() __asm__("FUN_08048abc");
@@ -237,6 +239,66 @@ int CCommandProcessor::processListener(int *t)
     }
     obj->addListener(root->member(t[2]), -1);
     CConfigLogger::print("processAddListener, id: 0x%lx, listener: 0x%lx\n", t[1], t[2]);
+    return -1;
+}
+
+class CDiagState : public CIOSObject {
+public:
+    CDiagState(int id, const char *name, const char *b, const char *c);
+    virtual int level() __asm__("FUN_08088dc0");
+    virtual void setLevel(unsigned level) __asm__("FUN_08088dd2");
+    virtual void setValues(const CValue &ok, const CValue &fail) __asm__("FUN_08088dec");
+    virtual void setDelay(int ms) __asm__("FUN_08088e1c");
+};
+
+int CCommandProcessor::processGroup(int *t)
+{
+    char missing[0x4000];
+    int count = -1;
+    memset(missing, 0, 0x4000);
+    CContainer *root = rootObject();
+    CContainer *group = (CContainer *)root->member(t[1]);
+    if (group->cast(&errorObjectClass) != 0) {
+        CConfigLogger::print("ERROR ! processGroup: id: 0x%lx not found\n", t[1]);
+        debugErr("CCommandProcessor: processGroup failed with unknown id (%08x)\n", t[1]);
+    } else {
+        int i = 0;
+        count = 0;
+        for (; i < t[2]; i++) {
+            CIOSObject *m = root->member(t[4 + i]);
+            if (m->cast(&errorObjectClass) != 0) {
+                strcat(missing, " 0x");
+                ltoa(t[4 + i], missing + strlen(missing), 16);
+            } else {
+                if (t[3] == 1)
+                    group->addMember(m, 1);
+                else
+                    group->addMember(m, 0);
+                count++;
+            }
+        }
+        CConfigLogger::print("processGroup, id: 0x%lx, %d elements\n", t[1], count);
+        if (t[2] != count)
+            CConfigLogger::print("ERROR: processGroup, id: 0x%lx, unknown ids: %s\n", t[1], missing);
+        __asm__("" : : "r"(i));
+    }
+    return count;
+}
+
+int CCommandProcessor::processMonitor(int *t)
+{
+    CIOSObject *obj = rootObject()->member(t[1]);
+    CDiagState *mon = (CDiagState *)obj;
+    register CIOSObject *o4 __asm__("r4") = obj;
+    if (o4->cast(&errorObjectClass) != 0) {
+        CConfigLogger::print("ERROR ! processMonitorConfig: id: 0x%lx not found\n", t[1]);
+        debugErr("CCommandProcessor: processMonitorConfig failed with unknown id (%08x)\n", t[1]);
+        return -1;
+    }
+    mon->setLevel(t[2]);
+    mon->setValues(CValue(t[3], &t[4], 1), CValue(t[68], &t[69], 1));
+    mon->setDelay(t[133]);
+    CConfigLogger::print("processMonitorConfig, id: 0x%lx, Type: %d \n", t[1], t[2]);
     return -1;
 }
 

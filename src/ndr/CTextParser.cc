@@ -118,6 +118,23 @@ CTextParser::~CTextParser()
         fclose(mOut);
 }
 
+int CTextParser::parse2(int *t, char *s)
+{
+    char *end;
+    int r = -1;
+    if (s == 0)
+        return r;
+    char *p = mPre.token(s, " ,{", 0);
+    if (p == 0)
+        return r;
+    t[1] = strtol(p, &end, 0);
+    p = mPre.token(0, " ,{", 0);
+    if (p == 0)
+        return r;
+    t[2] = strtol(p, &end, 0);
+    return 0;
+}
+
 int CTextParser::parse7(int *t, char *s)
 {
     char *end;
@@ -152,6 +169,40 @@ int CTextParser::parse7(int *t, char *s)
         return -1;
     t[7] = strtol(p, &end, 0);
     return -1;
+}
+
+int CTextParser::parsePair(int *t, char *s)
+{
+    char *end;
+    int r = -1;
+    if (s == 0)
+        return r;
+    char *p = mPre.token(s, " ,{", 0);
+    if (p == 0)
+        return r;
+    t[1] = strtol(p, &end, 0);
+    p = mPre.token(0, " ,{", 0);
+    if (p == 0)
+        return r;
+    t[2] = strtol(p, &end, 0);
+    return r;
+}
+
+int CTextParser::parsePair2(int *t, char *s)
+{
+    char *end;
+    int r = -1;
+    if (s == 0)
+        return r;
+    char *p = mPre.token(s, " ,{", 0);
+    if (p == 0)
+        return r;
+    t[1] = strtol(p, &end, 0);
+    p = mPre.token(0, " ,{", 0);
+    if (p == 0)
+        return r;
+    t[2] = strtol(p, &end, 0);
+    return r;
 }
 
 int CTextParser::insertIncludedConfig(int len, const char *text)

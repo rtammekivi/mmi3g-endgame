@@ -78,6 +78,41 @@ int CIFFDataBlock::IsValid()
     return r;
 }
 
+static inline void *getData(CIFFDataBlock *b)
+{
+    register void *r __asm__("r1");
+    if (b->mDecValid != 0) {
+        r = 0;
+        if (b->mCur != 0)
+            r = b->mCur + 1;
+    } else {
+        r = 0;
+    }
+    return r;
+}
+
+static inline unsigned short getLen(CIFFDataBlock *b)
+{
+    unsigned short r = 0;
+    if (b->mDecValid != 0 && b->mCur != 0)
+        r = b->mCur->len;
+    return r;
+}
+
+unsigned long CIFFDataBlock::GetULong()
+{
+    unsigned char *p = (unsigned char *)getData(this);
+    switch (getLen(this)) {
+    case 1:
+        return *p;
+    case 2:
+        return get16(p);
+    case 4:
+        return get32(p);
+    }
+    return 0;
+}
+
 float CIFFDataBlock::GetFloat()
 {
     float f;

@@ -8,7 +8,7 @@ extern const char s_080861a0[];
 
 namespace Sensors {
 
-int nmeaChecksumInt(const char *s, int type, int ver) __asm__("FUN_08054280");
+int nmeaChecksumInt(const char *s, int type, int ver) __asm__("_ZN7Sensors12nmeaChecksumEPKcii");
 
 inline void GpsNormalizer::sendNmea(const char *s)
 {

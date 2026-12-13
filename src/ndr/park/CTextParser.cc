@@ -24,22 +24,6 @@ int CTextParser::init()
     return r;
 }
 
-int CTextParser::parse2(int *t, char *s)
-{
-    char *end;
-    if (s == 0)
-        return -1;
-    char *p = mPre.token(s, " ,{", 0);
-    if (p == 0)
-        return -1;
-    t[1] = strtol(p, &end, 0);
-    p = mPre.token(0, " ,{", 0);
-    if (p == 0)
-        return -1;
-    t[2] = strtol(p, &end, 0);
-    return 0;
-}
-
 int CTextParser::parseList(int *t, char *s)
 {
     char *end;
@@ -70,22 +54,6 @@ int CTextParser::parseList(int *t, char *s)
     return r;
 }
 
-int CTextParser::parsePair(int *t, char *s)
-{
-    char *end;
-    if (s == 0)
-        return -1;
-    char *p = mPre.token(s, " ,{", 0);
-    if (p == 0)
-        return -1;
-    t[1] = strtol(p, &end, 0);
-    p = mPre.token(0, " ,{", 0);
-    if (p == 0)
-        return -1;
-    t[2] = strtol(p, &end, 0);
-    return -1;
-}
-
 int CTextParser::parseIdList(int *t, char *s)
 {
     char *end;
@@ -113,22 +81,6 @@ int CTextParser::parseIdList(int *t, char *s)
         }
     }
     return r;
-}
-
-int CTextParser::parsePair2(int *t, char *s)
-{
-    char *end;
-    if (s == 0)
-        return -1;
-    char *p = mPre.token(s, " ,{", 0);
-    if (p == 0)
-        return -1;
-    t[1] = strtol(p, &end, 0);
-    p = mPre.token(0, " ,{", 0);
-    if (p == 0)
-        return -1;
-    t[2] = strtol(p, &end, 0);
-    return -1;
 }
 
 char *cfgToken(struct CfgTokenizer *t, char *s, const char *delim, int mode)
