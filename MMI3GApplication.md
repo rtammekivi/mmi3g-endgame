@@ -462,7 +462,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
     `*(Fn *)(vt + disp)` (a plain absolute offset gives separate constants and no shared `r8`). The `Evnt_*` and
     `GetX` variants use plain `*(char **)callbacks() + off` (`add #64` plus `@(0,rN)` is the compiler's own split).
     `(result == 0 && gcf == 0)` tests merge to `or`; a second arm calls the same slot with a local `0`.
-  - `bthsPBGet*Numbers*` (0x8836a70 and five more, `bt/CBthsPhonebookGetNumbers.cc`): the proxy at `this + 20` is a
+  - `bthsPBGet*Numbers*` (0x8836a70, `bt/CBthsPhonebookGetNumbers.cc`; its five siblings are in `bt/CBthsPhonebookState.cc`): the proxy at `this + 20` is a
     `char *` and both state reads are `*(int *)(s + off)`, with `int w` read first and `char *k = s + 104` before
     the tests; a struct pointer with members folds the second load into `p + 0x13c`.
     `HandleResp_*`/`HandleEvnt_*` of the `CSGTelDev*Api` (about 180, 46-349 insns: message getters `FUN_08f71190`/

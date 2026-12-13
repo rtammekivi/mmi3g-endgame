@@ -20,11 +20,6 @@ public:
     virtual void v8(const int &numbers, const int &state);
     virtual void v9(const int &numbers, const int &state);
     void f08836a70() __asm__("FUN_08836a70");
-    void f08836afc() __asm__("FUN_08836afc");
-    void f08836b88() __asm__("FUN_08836b88");
-    void f08836c14() __asm__("FUN_08836c14");
-    void f08836ca0() __asm__("FUN_08836ca0");
-    void f08836d2c() __asm__("FUN_08836d2c");
 
 private:
     char m_4[16];
@@ -47,90 +42,5 @@ void CBthsPhonebookNumbers::f08836a70()
     if (*(int *)(s + 0x14c) == 2) {
         if (w == 2)
             v4(*(int *)k, w);
-    }
-}
-
-extern const CHBTraceInfo trace08836afc __asm__("d_09cfd394");
-extern const char msg08836afc[] __asm__("s_096631ec");
-
-void CBthsPhonebookNumbers::f08836afc()
-{
-    CHBTrace trace(&trace08836afc);
-    if (trace.isEnabled(64))
-        trace.debug(msg08836afc, m_hmi->bthsId());
-    char *s = m_14;
-    int w = *(int *)(s + 0x150);
-    char *k = s + 140;
-    if (*(int *)(s + 0x150) == 2) {
-        if (w == 2)
-            v5(*(int *)k, w);
-    }
-}
-
-extern const CHBTraceInfo trace08836b88 __asm__("d_09cfd388");
-extern const char msg08836b88[] __asm__("s_09663220");
-
-void CBthsPhonebookNumbers::f08836b88()
-{
-    CHBTrace trace(&trace08836b88);
-    if (trace.isEnabled(64))
-        trace.debug(msg08836b88, m_hmi->bthsId());
-    char *s = m_14;
-    int w = *(int *)(s + 0x154);
-    char *k = s + 176;
-    if (*(int *)(s + 0x154) == 2) {
-        if (w == 2)
-            v6(*(int *)k, w);
-    }
-}
-
-extern const CHBTraceInfo trace08836c14 __asm__("d_09cfd37c");
-extern const char msg08836c14[] __asm__("s_09663258");
-
-void CBthsPhonebookNumbers::f08836c14()
-{
-    CHBTrace trace(&trace08836c14);
-    if (trace.isEnabled(64))
-        trace.debug(msg08836c14, m_hmi->bthsId());
-    char *s = m_14;
-    int w = *(int *)(s + 0x158);
-    char *k = s + 212;
-    if (*(int *)(s + 0x158) == 2) {
-        if (w == 2)
-            v7(*(int *)k, w);
-    }
-}
-
-extern const CHBTraceInfo trace08836ca0 __asm__("d_09cfd370");
-extern const char msg08836ca0[] __asm__("s_09663290");
-
-void CBthsPhonebookNumbers::f08836ca0()
-{
-    CHBTrace trace(&trace08836ca0);
-    if (trace.isEnabled(64))
-        trace.debug(msg08836ca0, m_hmi->bthsId());
-    char *s = m_14;
-    int w = *(int *)(s + 0x160);
-    char *k = s + 248;
-    if (*(int *)(s + 0x160) == 2) {
-        if (w == 2)
-            v8(*(int *)k, w);
-    }
-}
-
-extern const CHBTraceInfo trace08836d2c __asm__("d_09cfd364");
-extern const char msg08836d2c[] __asm__("s_096632c0");
-
-void CBthsPhonebookNumbers::f08836d2c()
-{
-    CHBTrace trace(&trace08836d2c);
-    if (trace.isEnabled(64))
-        trace.debug(msg08836d2c, m_hmi->bthsId());
-    char *s = m_14;
-    int w = *(int *)(s + 0x15c);
-    char *k = s + 284;
-    if (*(int *)(s + 0x15c) == 2) {
-        if (w == 2)
-            v9(*(int *)k, w);
     }
 }
