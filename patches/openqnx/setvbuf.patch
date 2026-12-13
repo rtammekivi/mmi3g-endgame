@@ -1,0 +1,36 @@
+--- a/setvbuf.c
++++ b/setvbuf.c
+@@ -22,18 +22,14 @@
+ 		return (-1);
+ 		}
+ 
+-	if (INT_MAX < size)
+-		size = INT_MAX;	/* trim to largest usable size */
+-	else if (0 < size)
+-		;
+-	else if (buf == 0)
+-		size = BUFSIZ;	/* allocate default size if unspecified */
+-	else
++	if (size == 0)
+ 		{	/* supplied buffer too small, use default */
+ 		buf = &str->_Cbuf;
+ 		size = 1;
+ 		mode = _MNBF;
+ 		}
++	else if (INT_MAX < size)
++		size = INT_MAX;	/* trim to largest usable size */
+ 
+ 	if (buf != 0)
+ 		;
+@@ -53,11 +49,6 @@
+ 	str->_Next = buf;
+ 	str->_Rend = buf, str->_WRend = buf;
+ 	str->_Wend = buf, str->_WWend = buf;
+-#ifdef __QNXNTO__
+-	if ((str->_Mode & _MISTTY) == 0 && isatty(fileno(str)))
+-		str->_Mode |= _MISTTY;
+-#endif
+-	_Closreg();
+ 	_Unlockfileatomic(str);
+ 	return (0);
+ 	}
