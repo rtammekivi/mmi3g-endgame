@@ -252,6 +252,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the stored object is `const`: `const CSinkText p = { 0, 0, 0, "" };`. Scheduling flags and statement order do not move it;
   compare the order with the slot instruction put back where ours has it (MMI3GApplication TestSink payload
   sinks, seven functions, 5 to 0).
+  The `""` in that initializer is a real `.rodata` literal (one byte read, the rest `memset`), which a `split`
+  source cannot carry: `splitfuncs.py` stops with "switches section". Such functions go in a file of their own on
+  an address line with `.rodata=<literal address>`, together with the functions lying between them.
 - **A base-pointer adjustment (`this + 44`) copied from the callee-saved `this` where ours copies the incoming
   `r4`** (`mov r9,r10; add #44,r10` against `mov r4,r10`), in a destructor or constructor whose vptr stores use the
   same offset: ours shares the vptr store's address pseudo, the original computed the conversion again after
