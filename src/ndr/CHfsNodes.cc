@@ -87,6 +87,8 @@ public:
     virtual void dump(int level) __asm__("FUN_08086c38");
     virtual HfsAttr *open(int write) __asm__("FUN_080865ac");
     void notifyRead(HfsAttr *a) __asm__("FUN_08086aa8");
+    void addNotify() __asm__("FUN_0808691c");
+    void removeNotify() __asm__("FUN_08086994");
 
     CIDNode *mNext;
     CIOSObject *mObject;
@@ -549,4 +551,29 @@ CNode *CDirNode::lookup(const char *path)
     if (d == 0)
         return c;
     return d->lookup(p + 1);
+}
+
+void CIDNode::addNotify()
+{
+    if (m32 != 0) {
+        m32++;
+        return;
+    }
+    if (mObject == 0) {
+        traceOut(75, 1, "Add Notification failed: IDNode 0x%p - No Object", this);
+        return;
+    }
+    if (CHfsObject::instance()->listen(mObject, mId)) {
+        m32++;
+        return;
+    }
+    traceOut(75, 1, "Add Notification failed: IDNode 0x%p", this);
+}
+
+void CIDNode::removeNotify()
+{
+    if (m32 > 0) {
+        if (--m32 == 0 && mObject != 0)
+            CHfsObject::instance()->unlisten(mObject, mId);
+    }
 }
