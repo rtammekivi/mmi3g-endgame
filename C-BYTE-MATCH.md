@@ -270,6 +270,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   times the calls it crosses (`CALLER_SAVE_PROFITABLE`), else it spills to its own slot. Count refs in the `-dl`
   dump. A value the original keeps both in a slot (only as a call argument) and in a register (tests, fields) is two
   variables: `from = q + q->first; src = from;` with `memmove(dst, from, src->size + 12)` (MemMgr_GC).
+- **Bit test where the original has a jump table**: GCC 3.4 turns a switch with at most three distinct targets
+  over enough cases into `mov #1; shld; tst #mask` tests. One body per case label (`case 0: return 1; case 1:
+  return 1;`) counts each as its own target, gives the table, and cross-jumping still merges the bodies
+  (ndr `CIDNode::write`).
+- **64-bit store from an `int` in an even register pair**: an `int` stored to an `int64` field in both arms of an
+  `if`, where the original sign-extends from r2/r3 and ours from r1/r2, is a `long long` local assigned in each arm
+  and stored once (ndr `CIDNode::notifyRead`).
+- **Compare operand loaded into an argument register**: a field the original loads for a compare into r6 or r7,
+  where ours uses r4, is an argument of the next call that cse reuses from the compare: a format string with two
+  `%d` printed with one value is `debugErr(fmt, n, ocb->m36)` (ndr `sendReadReply`).
 - **A value in an argument register it was never passed in**: global's first pass skips registers that a
   conflicting pseudo prefers (`mem` copied from the incoming `r4` prefers `r4`) and callee-saved ones not used yet,
   so a pseudo lands in `r4` only in the second pass, once every register already in use conflicts. Ours taking `r8`
@@ -3704,6 +3714,24 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     `&DbgLvlInfo` get the same ref count, and a few insns of live length decide which one keeps a callee-saved
     register. The other one is reloaded at every call, and most of the function's registers follow from that
     choice. `-fno-function-cse` does not change it (FlexGPS_Manager, vdev-flexgps main, parked).
+  - SjLj parameter homes: the entry stores of the parameters to their frame slots are ordered by sched2 priority.
+    `this` (`T *const`) has an unchanging slot (`mem/u`). Any other parameter's slot has output dependences on the
+    function-context stores (personality, LSDA, jbuf), which raise its priority. A parameter the original stores
+    after those stores is declared `const` in the definition (`const UbxFrame *const f`). This matched
+    `navTimeutc`'s prologue, and `handleMonHw` went from 12 to 5.
+  - A flag-then-`switch` result: `if (fl & 1) { switch (t) { ...; default: v = 0; } } else v = 0;` where
+    `int v = 0; if (fl & 1) switch ...` gives `v` another register. That one also lets postreload's move2add turn
+    `d + 10` into `add #-1` on the `d + 11` register when both get the same hard register (`navSol`).
+  - A bit the original tests and branches past the block on (`shlr2; and #1; tst; bf`), where ours computes an
+    `xor #1` first, is a disjunction with an empty arm: `if (a == 0 || (x & 4)) ; else { ... }`, not
+    `if (a != 0 && !(x & 4)) { ... }` (`navTimeutc`).
+  - A field store whose address the original computes (and in SjLj code spills) before the call that makes the
+    value, with a fixup of the value in between, is an inline helper: `m.f = fix(call());`. A local fixed up and
+    stored after computes the address after the call (`navVelned`'s headings, `if (h < 0) h += 3600`).
+  - loop.c runs twice (`-frerun-loop-opt`). An invariant `this + C` that the first pass leaves in the loop can be
+    hoisted by the second, which costs a frame slot in SjLj code. The `-dL` dump lists each pass's `moved to`
+    lines. When the original keeps such addresses in the loop, compare its frame against
+    `-fno-rerun-loop-opt` (diagnosis only) to see which pass differs (`navSvinfo`, parked).
 
 - **Freeing a member**: a null path that stores only the other fields (`mCount`, `mCapacity`) while the `free` path
   stores the pointer as well, from a zero register of its own, is `if (p) { free(p); p = 0; } count = 0; cap = 0;`.

@@ -1,0 +1,158 @@
+--- a/xgetstr.c
++++ b/xgetstr.c
+@@ -23,7 +23,32 @@
+ #include <ctype.h>
+ #include <string.h>
+ #include "xwchar.h"
++#define _Sft _Sft_v5
++#define _Getfld _Getfld_v5
++#define _Getfloat _Getfloat_v5
++#define _Getint _Getint_v5
++#define _Getstr _Getstr_v5
+ #include "xstdio.h"
++#undef _Sft
++#undef _Getfld
++#undef _Getfloat
++#undef _Getint
++#undef _Getstr
++
++typedef struct
++	{
++	int (*pfn)(void *, int, int);
++	void *arg;
++	va_list ap;
++	const char *s;
++	int nchar, nget, width;
++	char noconv, qual, stored;
++	} _Sft;
++
++int _Getfld(_Sft *);
++int _Getfloat(_Sft *);
++int _Getint(_Sft *);
++int _Getstr(_Sft *, int);
+ _STD_BEGIN
+ 
+ static int ranmatch(const char *s, int c, size_t n)
+@@ -50,9 +75,9 @@
+ int _Getstr(_Sft *px, int sfl)
+ 	{	/* convert %[] (sfl < 0), %c (sfl == 0), else %s */
+ 	char comp, *s = NULL;
+-	char range = 0;
+-	char seen = 0;
+-	const char *pset, *t = NULL;
++	int range = 0;
++	int seen = 0;
++	const char *t = NULL;
+ 	int ch, nset = 0;
+ 	int wfl = px->qual == 'l';
+ 	wchar_t *p = NULL;
+@@ -65,9 +90,7 @@
+ 		if (t == 0)
+ 			return (0);
+ 		nset = t - px->s;
+-		pset = px->s;
+-		px->s = t;
+-		if (3 <= nset && memchr(pset + 1, '-', nset - 2))
++		if (3 <= nset && memchr(px->s + 1, '-', nset - 2))
+ 			range = 1;
+ 		}
+ 	px->nget = 0 < px->width ? px->width :
+@@ -85,27 +108,16 @@
+ 
+ 	while ((ch = GETN(px)) != EOF)
+ 		if (0 < sfl && isspace(ch) || sfl < 0
+-			&& (!range && (!comp && !memchr(pset, ch, nset)
+-					|| comp && memchr(pset, ch, nset))
+-				|| range && (!comp && !ranmatch(pset, ch, nset)
+-					|| comp && ranmatch(pset, ch, nset))))
++			&& (!range && (!comp && !memchr(px->s, ch, nset)
++					|| comp && memchr(px->s, ch, nset))
++				|| range && (!comp && !ranmatch(px->s, ch, nset)
++					|| comp && ranmatch(px->s, ch, nset))))
+ 			break;
+ 		else if (!wfl)
+ 			{	/* deliver a single byte */
+-			if (px->noconv)
+-				;
+-			else if (px->prec == 0)
+-				{	/* no room to store character, fail */
+-				seen = 1;
+-				break;
+-				}
+-			else
+-				{	/* enough room, store and count char */
+-				*s++ = (char)ch;
+-				px->stored = 1;
+-				--px->prec;
+-				}
+ 			seen = 2;
++			if (!px->noconv)
++				*s++ = (char)ch, px->stored = 1;
+ 			}
+ 		else
+ 			{	/* build a wchar_t */
+@@ -135,27 +147,13 @@
+ 
+ 				/* fall through */
+ 			default:
+-				if (n == -3)
+-					n = 0;
+ 				for (; n < nc; )	/* got a wchar_t, count and deliver */
+ 					{	/* return unused chars */
+ 					int ch3 = buf[--nc];
+ 					UNGETN(px, ch3);
+ 					}
+-
+-				if (px->noconv)
+-					;
+-				else if (px->prec == 0)
+-					{	/* no room to store character, fail */
+-					seen = 1;
+-					break;
+-					}
+-				else
+-					{	/* enough room, store and count char */
+-					*p++ = wc;
+-					px->stored = 1;
+-					--px->prec;
+-					}
++				if (!px->noconv)
++					*p++ = wc, px->stored = 1;
+ 				--px->width;
+ 				seen = 2;	/* whole wchar_t */
+ 				nc = 0;
+@@ -163,27 +161,23 @@
+ 			}
+ 	 }
+ 	UNGETN(px, ch);
+-	if (sfl != 0 && seen == 2)
+-		;	/* store terminating nul */
+-	else if (seen == 2)
+-		return (1);	/* success, delivered a character */
+-	else if ((seen & 1) != 0 || ch == EOF)
+-		return (EOF);	/* conversion or input failure */
+-	else
+-		return (0);	/* matching failure */
+-
++	if (sfl == 0 || seen != 0 && seen != 2)
++		return ((seen & 1) != 0 ? 0 : (seen & 2) != 0 ? 1 : EOF);
++	else if (seen == 0)
++		return (ch == EOF ? EOF : 0);
+ 	if (px->noconv)
+ 		;
+-	else if (px->prec == 0)
+-		return (0);	/* no room to store nul, fail */
+ 	else if (wfl)
+ 		*p = L'\0';
+ 	else
+ 		*s = '\0';
++	if (sfl < 0)
++		px->s = t;
+ 	return (1);
+ 	}
+ _STD_END
+ 
++
+ /*
+  * Copyright (c) 1992-2006 by P.J. Plauger.  ALL RIGHTS RESERVED.
+  * Consult your license regarding permissions and restrictions.

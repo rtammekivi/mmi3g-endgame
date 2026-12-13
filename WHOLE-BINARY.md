@@ -312,8 +312,17 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   without an include guard (`inc/connect.h`) is included with the tag renamed (`#define _connect_ctrl
   _connect_ctrl_64`), then the 6.3.2 structure is declared; a field the 6.3.2 SDK header lacks is reached through a
   wrapper structure (`_syspage_time`'s `nsec_stable` after `qtime_entry`); a type that only 6.4's version of a
-  header defines is declared after the 6.3.2 header (`__posix_typed_mem_info64` for `sys/memmsg.h`). The SDK's
-  `FD_SET`/`FD_ISSET` divide by an unsigned `sizeof`, while 6.3.2's libc was built with a signed bit count (`select`). `lib/c/string/sh` and `lib/c/atomic/sh` are
+  header defines is declared after the 6.3.2 header (`__posix_typed_mem_info64` for `sys/memmsg.h`). A typedef
+  used in a guarded header's prototypes (Dinkumware's `_Sft` in `xstdio.h`) is renamed with a `#define` of it and of
+  the functions taking it before the include, then the 6.3.2 typedef and prototypes follow. A function whose body
+  is a template header (`xxstod.h`, `xxxdtent.h`) gets the 6.3.2 body inlined in the patched `.c`. The SDK's
+  `FD_SET`/`FD_ISSET` divide by an unsigned `sizeof`, while 6.3.2's libc was built with a signed bit count (`select`).
+  6.3.2's Dinkumware C library is older than openQNX's V5.00 (no `%v`, secure-scanf or fixed-point paths, fewer
+  error and rounding checks, digits packed straight into words in `_Stoflt`/`_Stoxflt`): read each function from the
+  firmware asm rather than patching V5 line by line. The SDK headers have no `__NTO_va_copy`, so V5's `_Vacopy`
+  compiles to an implicit call; the old code assigns the `va_list`. On SH `long double` is `double`, so a `D`/`LD`
+  pair (`_Stodx`/`_Stoldx`, `_Dtentox`/`_LDtentox`) compiles alike: the callees (`_LDscale`, `_LInf`) tell which one
+  the firmware links. `lib/c/string/sh` and `lib/c/atomic/sh` are
   the `.s` sources of `strcmp`, `strcpy`, `memset` and the atomics (6.3.2's atomics have no `mov.li` path).
   The firmware's `libc.so.2` symbol list (`layout/so/libc.so.2`) is the 6.3.2 libc: its exports keep each unit's
   function order and sizes, and a gap between two exports is that unit's static functions. A function it lacks is a
@@ -3709,8 +3718,13 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
     functions after its last member mean unit-at-a-time: `-fno-unit-at-a-time` emits
     `__static_initialization_and_destruction_0` as a function of its own. A unit whose members come in definition
     order and inline nothing across each other matches either way, so only these show it (vdev-flexgps
-    `GpsNormalizer`). Such a unit's `.bss` can sit ahead of an earlier object's in the firmware; this link places a C
-    object's `.bss` in `.text` order, so that variable and its static init stay in asm until the unit is one object.
+    `GpsNormalizer`). Its file-static (`static const char *s = f();`) is `.local s; .comm s,4,4`, which gas
+    allocates in the object's own `.bss`. A variable the firmware places ahead of an earlier object's `.bss` is
+    therefore not in any object of the unit, and making the unit one object does not move it there.
+  - A unit-at-a-time unit can be one C object only when every function in it matches: the object's functions come
+    out in cgraph order, and top-level asm for a parked one is emitted ahead of all of them.
+  - A member the firmware has out of line just ahead of its only caller, which also inlines it (vdev-flexgps
+    `handleNav` before `parseUbx`), is a plain member defined before the caller in the same file.
   - A POD member zeroed by DImode store pairs (`r6`/`r5` alternating) ahead of a later member's vptr store is a
     value-initialised member in the mem-initializer list (`m_info()`). `memset` in the body stores after the
     members; a `memset` in the struct's own constructor loses the alignment and calls `memset`.
