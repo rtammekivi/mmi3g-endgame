@@ -134,7 +134,7 @@ UbxNavSVINFO::UbxNavSVINFO(const unsigned char *data, int len)
 {
 }
 
-int UbxNavSVINFO::azim(int i)
+int UbxNavSVINFO::prRes(int i)
 {
     return getLong(m_data + i * 12 + 16) / 100;
 }

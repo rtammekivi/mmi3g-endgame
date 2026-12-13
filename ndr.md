@@ -177,13 +177,18 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
 - NavLibs (`0x807d040`-`0x8081600`) is the Sensors 4.2.0 and Util library that vdev-flexgps links in a later
   version (`src/vdev-flexgps/Sensors`, `navlibs-util`): start from those sources, but RMC/GGA/GSV parsing differs.
   It was linked with `--gc-sections`, so a constructor or destructor has only its used clone. `navutil.cc` holds the
-  Util byte-order, bit-stream, RLE wrapper and parser helpers (`Parser`, the tokenizer's struct; `m_len`/`m_pos`
+  Util byte-order, bit-stream reader and writer, RLE wrapper and parser helpers (`Parser`, the tokenizer's struct; `m_len`/`m_pos`
   are `int` here). `UbxMessage.cc` has the UBX message classes (`UbxMsg`: payload pointer and length, a no-op
   `operator delete`; each class's accessors convert one payload field, `getName`/`getClass`/`getId` inline).
   `GpsNormalizer.cc` is the `CGpsState` unit (0x204 bytes: debug pointer, `GpsData` +4 with vdev-flexgps's layout,
   `GpsSats` +0x1b4, time quality and format state +0x1d4): it is built with `-fno-rerun-cse-after-loop
   -fno-inline` (its inline message destructors are called out of line, `m_data()` clears through `memset`), and
-  each `UbxMsg` D1 it calls is mapped there, not in `UbxMessage.cc`.
+  each `UbxMsg` D1 it calls is mapped there, not in `UbxMessage.cc`. Its `checksum` starts at 0x807d63c, inside what
+  `ndr.bodies` took for the constructor's pool. The version string and `nmeaChecksum` are C (`navsensors.c`).
+  The 4.2.0 RMC/GGA position is `deg + min / 60.0f` with its own `deg2`/`min2` locals for the longitude (one
+  reused pair keeps the degrees in a GPR instead of `fr12`), GSV does not clear `m_satCount`, and RMC's mode test
+  is `(a && b) != 0 && (c || d) != 0`. `getData` sets the default version with `if (t == 4) ...; if (t == 5) ...
+  else if (t == 0) ...` (the type is reread after the first store) and averages the elevation only for a 2D/3D fix.
 - `CTransTelBuffer` (`CTransTelBuffer.cc`, unit 0x806411c): a byte buffer (+4, read/write/size +20..+28), the
   telegram object (+8), an `Ndr::TCollection` (+40: invalid object, count,
   capacity, grow step, 8-byte entries +28; constructed inline with `int` arguments, so `init` gets references to
@@ -201,6 +206,42 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   the original's 0x200 frame with `this` spilled, but loop.c hoists the `next` address where the original
   hoists `~CValue` and the 0x1b4 offset. The "-40 C" format has a non-ASCII byte and is used as
   `d_0808fb94`.
+- The NavLibs dead-reckoning block (0x806f760-0x807c62c) is built like `GpsNormalizer.cc` but with inlining on:
+  `-fno-rerun-cse-after-loop` on top of the ndr flags (the `cflags` comment and the `layout/ndr.cobjects` line of
+  each of its sources). Single floats under `-m4` switch `fpscr` through `__fpscr_values` (0x809a92c); float
+  arguments arrive in fr5, fr4, fr7, fr6 order. Its persistent classes derive from a three-slot interface
+  (`Save`, `Clear`, `Load`; `GyroBiasKalman.cc`'s `CPersistent`), which a Kalman class carries as a second base:
+  GCC's `this`-adjusting thunks then sit in the previous function's pool and stay asm.
+- `CKalman<N>` (`Kalman.h`, a template; `CKalman<5>` vtable 0x8094950) is the filter base (P, the predicted P, the transition
+  A, the correction, Q, a 5x5 and a 5-vector); `CISGyroBiasKalman` (vtable 0x8094918, `CPersistent` at +0x1d0)
+  fits the gyro bias over temperature with a cubic (ids 0x4b0-0x4bd, end 0x50e). GyroKalman's 6-state base at
+  0x80770e8 is the same code with N = 6.
+- `CSensorPhalanx` (`SensorPhalanx.cc`, vtable 0x80940a8, 30 slots) is the NavLibs DR sensor base that Harman's
+  adapter (vtable 0x8090fa0) derives from; the global at 0x809a86c points to that object. Slots 5-8 are pure, slots
+  14-18 and 24-28 empty here (16 takes the GPS record, 17 sets the wheel direction), slot 0 is the inline 0x8064e2c
+  of the lower range; it holds the `CGpsCheck` at +0x234. `CSenLog` (vtable 0x8094128) is a one-slot varargs
+  logger (0x8071c9c, not written: it builds a `va_list` for slot 10 of the sensor object).
+- `CIFFEncoder`/`CIFFDecoder` (`IFFCoder.cc`, vtables 0x8094144/0x8094164) wrap `CIFFDataBlock` for one direction
+  each; `CCalibEncoder`/`CCalibDecoder` (vtables 0x8094134/0x8094154) derive from them for the calibration file.
+- `CGpsCheck` (`GpsCheck.cc`, vtable 0x80950ac, a `CPersistent` with a virtual destructor) holds the last GPS
+  record (a `GpsData` at +0x14, `GpsNormalizer.h`) and checks it: ranges, a three-sample height jump filter, the
+  fix time and the last good height (id 0x514). Its `Clear` (0x8079358) was an orphan range of FUN_080707b0 in
+  `layout/ndr.bodies` and now has its own start. The sensor object's slot 16 takes that record
+  (`CSenPhalanx`, `SenTrace.h`).
+- `GyroKalman` (`GyroKalman.cc`, `GyroKalman.h`; vtable 0x8094aa0, `CPersistent` at +0x28c) is the 6-state heading
+  filter on `CKalman<6>`; it holds a `CISGyroBiasKalman` at +0x4a0, the wheel-scale calibration at +0x6e4 and reset
+  request bits at +0x6fc, tested as `(mReset >> 3) & 1` and set with `|=` (bitfields give word accesses here, the
+  original uses bytes). `sinf`/`cosf` are `<math.h>`'s inline `_FSin(x, 0/1)`.
+- `CIFFDataBlock` (`CIFFDataBlock.cc`, vtable 0x80951f8) codes and decodes the persistent DR data: a 20-byte header
+  (checksum of the rest, version 100, header size, element count, total size) and 4-byte-aligned elements (id, length,
+  data). Its trace calls go through `senTrace` (0x8064e44, varargs) on the object at 0x809a86c (`SenTrace.h`). The
+  NavLibs DR code keeps a frame pointer and saves `pr` like the rest; its early-return style matters (`if (!buf)
+  return 0;` chains, the `a = (unsigned long)e & 1` alignment variable).
+- `CWheelPolarity` (`WheelPolarity.cc`, vtable 0x80953e8, a member of the sensor object at +0x4cc) learns the
+  wheel sensor's back polarity: `Save`/`Clear`/`Load` through `CIFFDataBlock` (ids 0x190/0x195), a -2..2 vote
+  counter and the direction it sets through the sensor object's slot 17. The sensor object (0x809a86c) has the
+  speed getter 0x80742f4. `IsReversed` is both out of line and inlined into `Apply`: the source keeps an inline
+  `reversed()` that both use.
 - `COutDeadReckoning` (`COutDeadReckoning.cc`, unit 0x8062540-0x80646b0 with `CGpsLog` and `CTransTelBuffer`) is a
   `COutBase` (the 0x805f31c class: `CContainer` plus a short at +0xa0, its virtual `send` slot 37) with a
   `sem_t` (+0xa8), a closed flag (+0xb0) and the NavLibs DR adapter (+0xb4, vtable 0x8090fa0). The adapter's
@@ -454,6 +495,34 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.
 
+- `CIFFDataBlock` (draft `src/ndr/park/CIFFDataBlock.cc`): `GetULong` (0x8079fb8) 9 of 66 with the in-class
+  accessors inlined (needs `-finline-functions`, which also inlines `GetULong` into `GetFloat`, or a `--param
+  max-inline-insns-auto` of 10-40); the data pointer's zero is r2 where the original puts it in r1 in a delay slot.
+  `Next` (0x807a2b0) 82 of 120: the original loads `mCur`'s zero into r0, the return value, and stores
+  `mDecValid = 0` from a fresh zero after the alignment join; `-fno-cse-skip-blocks` gives that, in the source an
+  `else mCur = e;` arm comes closest.
+- `CKalman` constructor (0x8073394, draft `src/ndr/park/GyroBiasKalman.cc`): 81 of 87; after the three `memset`s
+  the original stores integer zeros into the correction and Q vectors (three zero registers, elements 0/2, 1/3 and
+  4) before the float loop that clears everything again; the loop and memsets alone do not give those stores.
+- `CGpsCheck::Init` (0x80792b8) and `Reset` (0x80796d8, draft `src/ndr/park/GpsCheck.cc`): 36 of 80 and 45 of 54;
+  the original stores every zero, `short` and `long`, from one register, ours keeps a second zero for the `short`
+  members (and Init rotates the memset, base and -1 registers by one). A shared `int z`, assignment chains in both
+  orders and moving the `-1` store tried.
+- `GyroKalman::HeadingDeg` (0x806f40c, draft `src/ndr/park/GyroKalman.cc`): 13 of 52 with the gps test through an
+  inline `UseGps()` and `d = 90 - d` after the branch; the original reloads `__fpscr_values` for the mode restore
+  where ours reuses the pointer (`add #-4`/`add #4`). A `Compass()` helper and negated forms tried.
+  `CWScaleCalib::Init` (0x8074358) 55 of 88: the original stores the scale through the `mQuality` address minus 8
+  and reloads it for `fabsf`, ours passes the stored value (a local and the direct form tried). `CWScaleCalib::Set`
+  (0x8074e5c) 53 of 120 with `int ok = (v > 0.0f) & (q >= 1 && q <= 10)`; the original builds the range flag with
+  `subc`/`not`, ours with `cmp/hs`/`movt`, and stores the fields in another order. `GyroKalman::UpdateBias`
+  (0x8077804) 72 of 108 with a `CISGyroBiasKalman *k` local: the original reads `k->mValid` as `@(r0=k, r5=0x1d8)`,
+  ours `@(r0=0x1d8, k)`, and the registers shift from there; inline accessors tried.
+  `CAccum::Add` (0x8074158, a float accumulator returned by value): 23 of 46, the original copies `*this` out with
+  `mov.l` (a bitwise copy) where ours copies member by member with `fmov`.
+  `GyroKalman::Reinit` (0x8075374): 17 of 106, scheduling of the three sigma stores in the prologue only (the
+  original computes all three addresses first); the six store orders and constant locals tried.
+  `GyroKalman::InitNoise` (0x8074760): 140 of 144, the original stores every Q element `r0`-indexed from `this`
+  where ours keeps the element addresses in registers for the later reads; first draft only.
 - `main` (`0x80432c0`): structure matches (the loop exits `break` to one shared tail, `if (gCreateLink == 0) goto
   skip;` keeps the symlink block inline), 144 of 338 halfwords differ, all regrename register choices from the two
   `debugPrint` calls on (`r6`/`r0` in the original, `r10`/`r6` ours). Local copies of the arguments and `if`/`else`
@@ -469,22 +538,41 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `tokReadChar` 22 of 32 with an early `return 0` (the original is 36 halfwords: its char path branches back to the
   shared epilogue), `tokPeekChar` 11 of 17 (the char sits in its own register and is copied to `r0` in a delay
   slot; `t->mValid = c = 0` did not help), `tokSkip` 71 of 76 (a found flag, `pos + 1` spilled to the frame),
-  `tokReadFloat` 41 of 50 (the `0.0f` result comes from a pool constant kept in `fr12`).
+  `tokReadFloat` 41 of 50 (the `0.0f` result comes from a pool constant kept in `fr12`). `tokQuoted` (0x8081258)
+  and `tokToken` (0x80813cc, the 4.2.0 `quoted`/`token` without the null `dst` test; draft
+  `src/ndr/park/tokStrings.c`, an object of its own at 0x8081258): 163 of 184 and 76 of 112; the original reloads
+  `mPos` at the top of the quote scan and `mDelims` inside the delimiter loop where ours keeps both in registers
+  (the parked `tokSkip`/`skipDelims` pattern). `for`/`do` loops, a static delimiter helper and the vdev-flexgps
+  shape tried.
 
 - NavLibs Util (`navutil.cc` neighbours): `swap32` (0x808086a) 10 of 29, the loaded word and `d + 1` swap r2/r3
   (pointer, union, reference and temporary forms tried); `stricmp` (0x80807a4) 22 of 37, the original builds the
   folded first character in a new register (`mov #32; xor`) where ours xors in place; `strnicmp` (0x80807ee) 37 of
   44, `bitRead` (0x808094a) 81 of 100 and `rleDecode` (0x8080a12) 123 of 127 with the vdev-flexgps drafts;
   `skipDelims` (0x8080f8c) 50 of 58, ours keeps `m_buf` in r2 and copies it to r5 for the loop (loop forms tried).
+  `rleEncode` (0x8080c4c, draft `src/ndr/park/navutil_rleEncode.cc`): 132 of 134, 124 with `-fno-loop-optimize`;
+  the original neither hoists the constants nor strength-reduces `s + o` in the run loop and keeps a second copy of
+  `s` for the stores (r6); a separate `dst` pointer and the loop flags tried.
+- NavLibs Sensors C helpers (`navsensors.c`; the checksums are C, the same `||` in C++ adds a `bool` `extu.b`):
+  `nmeaChecksumOk` (0x808060c, draft `src/ndr/park/navsensors_checksumOk.c`) 74 of 88: the original carries the
+  character in its own register from the loop end to the next pass (`mov r6,r3` in the delay slot) where ours
+  reloads it; all orders of the three updates, `c` locals and `while`/`for` forms tried. `ubxFrameOk` (0x80806c0,
+  same draft) 104 of 113 at best: the original keeps the inlined checksum's `a`/`b` in the frame (+2/+3) and
+  rereads them after each store; `char`/`unsigned char`, array and pointer helper forms and C++ tried.
 - `GpsNormalizer::navTimeutc` (0x807fa38): 143 of 268; the structure matches with the UTC-valid bit read as
   `(unsigned)(char)b >> 2 & 1` and the leap-day test on `(short)(y % 100)`; the month block allocates other
-  registers (bitfield, `goto` and nested forms tried). `sendFormat` (0x807ece8): 36 of 98, the last version test
-  `(v >= 218 && v <= 299) || v > 400` is `movt`/`movt`/`or`/`tst` in the original, ours adds a `bool` `extu.b`
-  (`if`/`else if`, an `int` `|` and an early return tried). `parseSatellites` (0x807f23c): 7 of 112, the PRN and
-  elevation pointers swap r9/r10. `parseGsa` (0x807e7ec): 17 of 196 with the vdev-flexgps body minus its `m_x204`
-  test; the zero-fill loop counter is r3 in the original, ours r9 (separate loop variables tried). `parseRmc`
-  (0x807dbe0), `parseGga` (0x807e3bc), `parseGsv` (0x807e974), `navSvinfo` (0x807fd74), `getData` (0x807edac) and
-  `parseNmea` (0x807f31c) are not written: the vdev-flexgps 4.14 bodies are 191-499 halfwords off.
+  registers (bitfield, `goto` and nested forms tried). `parseSatellites` (0x807f23c, draft
+  `src/ndr/park/GpsNormalizer_parseSatellites.cc`): 7 of 112, the PRN and elevation pointers swap r9/r10;
+  `unsigned`/`short` indices, pointer locals, `while`/`do` loops and a temporary tried. `navSvinfo` (0x807fd74, draft `src/ndr/park/GpsNormalizer_navSvinfo.cc`; 4.2.0
+  keeps the largest residual instead of vdev-flexgps' median and counts `m_satCount` per channel): 285 of 364; the
+  original reads each channel's quality byte with `extu.b` and compares it signed (`cmp/pl`, `cmp/gt`) where ours
+  narrows to `tst`/`cmp/hi`, which shifts the registers after it. `int` locals and casts tried. Moving it into
+  `GpsNormalizer.cc` also moves `UbxNavSVINFO`'s D1 mapping there from `UbxMessage.cc`.
+  `parseTxt` (0x807e218, the `GPTXT` core version, receiver type and antenna status; draft
+  `src/ndr/park/GpsNormalizer_parseTxt.cc`): 209 of 216 with the right size and blocks; ours copies the failed
+  `expect` result (a known zero) into r11 and stores it as `m_type = 0`, the original loads `mov #0,r1` in a delay
+  slot. A local `t` for the type removes the copy but merges the duplicated store tail (148 of 216); `switch`,
+  `?:`, `else if` chains, nested `if`s, `bool` `expect` and the cse flags tried.
 - `CTransTelBuffer::append` (0x8064274): 120 of 126 with a `-1`/`0` result variable joined at one return and a
   `buf` local; the original keeps `mBuf` in r10 and the result in r13, one callee-saved register more than ours.
   `CTransTel::setHeader` (0x80646cc): 50 of 65, the original keeps the header pointer in r10 and builds `+4`,
