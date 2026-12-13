@@ -1368,6 +1368,7 @@ split src/MMI3GApplication/audio/createSendPair.cc
 split src/MMI3GApplication/hb/messagePostInst.cc
 split src/MMI3GApplication/audio/saRequestFrame.cc
 split src/MMI3GApplication/audio/arrayEqual.cc
+split src/MMI3GApplication/audio/fsmIsInState.cc
 split src/MMI3GApplication/audio/mixerListenerPost.cc
 split src/MMI3GApplication/audio/respNoGcse.cc
 split src/MMI3GApplication/audio/saRequestFlag.cc
