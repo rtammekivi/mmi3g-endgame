@@ -82,15 +82,18 @@ pull() {
 }
 
 push() {
-    local src=$1 dst=$2 crc size mode reply t0
+    local src=$1 dst=$2 crc size mode reply t0 snap
     if [ ! -f "$src" ]; then
         echo "$src: not a file" >&2
         return 1
     fi
-    read -r crc size < <(cksum < "$src")
+    snap=$(mktemp)
+    cp "$src" "$snap"
+    read -r crc size < <(cksum < "$snap")
     mode=$(stat -c %a "$src")
     t0=$(now)
-    reply=$({ printf 'push %s %s %s %s\n' "$size" "$crc" "$mode" "$dst"; cat "$src"; } | nc "$host" "$xfer_port") || true
+    reply=$({ printf 'push %s %s %s %s\n' "$size" "$crc" "$mode" "$dst"; cat "$snap"; } | nc "$host" "$xfer_port") || true
+    rm -f "$snap"
     if [ "$reply" = "ok $crc $size" ]; then
         echo "$dst: $size bytes, cksum $crc ok, $(rate "$size" "$t0")"
     else
