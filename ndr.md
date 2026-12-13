@@ -89,7 +89,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   limit (+4), dispatch handle (+8), timer (+156), devices in a `TList<CIOSObject *>` (+160, invalid object
   0x80a3a08), a pulse event (+0xbc) and a connection id (+0xc8). The run flag 0x809a8ec is `volatile`. A device
   attribute is an `iofunc_attr_t` (88 bytes) with three notify entries, its client count (+124) and its value
-  queue (+128); the OCB adds a queue read handle (+24). The OCB adds a reply id (+28) and a blocked flag (+32). The open,
+  queue (+128); the OCB adds a queue read handle (+24). The OCB adds a reply id (+28), a blocked counter (+32) and a
+  `CMutex` (+40); a device keeps its pulse code (+112), its OCBs in a `CArray` (+120) and its `CValueQueue` (+128). The open,
   close, notify, stat, unblock, pulse and `ENOSYS` callbacks and `findDevice` are C; read, write, devctl, OCB
   allocation, `init` and the device classes are not written.
 - `CInLVM` (`CInLVM.cc`, `CContainer` plus `CThreadOwner` at +140) talks to the LVM process: its `CThread`, a
@@ -226,6 +227,9 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `and`) where every form of ours (`?:`, `if`, `&= -(...)`, `* (...)`) branches. Its destructors (0x8087aec,
   0x8087a64): 43 of 64, the original recomputes `this + 124` for the loop; `while`, `do` and inline forms tried.
   `createReadHandle` (0x808742c): 108 of 116 on a first draft; the original keeps the handle in a stack slot.
+- `CResMgr` `timerTick` (0x808327c, the pulse handler that unblocks clients after 5 s): 140 of 164 on a draft;
+  the original fetches the virtual `count()` into r0 at each test where ours keeps it in a callee-saved register,
+  and keeps the device index in a stack slot. Reloading `mOcbs` at each use helped a little.
 - `CSocketBase::receive` (0x8087f6c): 6 of 110, regrename call-address registers only (`__get_errno_ptr` through
   r8, `strerror` r5, `debugInfo` r3 in the original); `e`/`retry` flags, `for` with `break`, both arm orders, a
   `fd` local and `*__get_errno_ptr()` tried. `namepos htonl` sits at its pool end because the next function is C.

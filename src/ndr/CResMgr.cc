@@ -45,7 +45,17 @@ struct DevOcb {
     iofunc_ocb_t ocb;
     int handle;
     int rcvid;
-    int blocked;
+    unsigned blocked;
+    int m36;
+    CMutex mutex;
+};
+
+class CArray {
+public:
+    unsigned count() __asm__("FUN_080846b0");
+    void *at(unsigned i) __asm__("FUN_08084764");
+    int lock() __asm__("FUN_08084790");
+    int unlock() __asm__("FUN_080847ac");
 };
 
 class CDevice {
@@ -55,7 +65,9 @@ public:
 
     char m0[112];
     int mPulseCode;
-    char m116[12];
+    int m116;
+    CArray *mOcbs;
+    int m124;
     CValueQueue mQueue;
 };
 
@@ -67,6 +79,7 @@ int onPulse(message_context_t *ctp, int code, unsigned flags, void *handle) __as
 int ioCloseOcb(resmgr_context_t *ctp, void *reserved, DevOcb *ocb) __asm__("FUN_08082a18");
 int ioUnblock(resmgr_context_t *ctp, io_pulse_t *msg, DevOcb *ocb) __asm__("FUN_080830a8");
 void freeOcb(DevOcb *ocb) __asm__("FUN_08082940");
+int timerTick(message_context_t *ctp, int code, unsigned flags, void *handle) __asm__("FUN_0808327c");
 
 extern volatile int resmgrRunning __asm__("d_0809a8ec");
 extern char resmgrGuard __asm__("d_080a3c38");
