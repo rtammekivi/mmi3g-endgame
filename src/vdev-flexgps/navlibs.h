@@ -233,7 +233,10 @@ struct GpsData {
             m_snr[i] = 0;
     }
 
-    char m_pad0[0x14];
+    int m_x0;
+    int m_x4;
+    char m_pad8[0x10 - 8];
+    int m_status;
     short m_timeQuality;
     int m_time;
     char m_pad1c[0x22 - 0x1c];
@@ -261,6 +264,10 @@ public:
     void sendNmea(const char *s);
     void setTime(int quality, int time);
     void parseTime(int quality, Parser *p);
+    int parseVersion(Parser *p, short *major, short *minor);
+    void parseTxt(Parser *p);
+    void parseAntenna(Parser *p);
+    void sendFormat();
 
 private:
     int m_x0;

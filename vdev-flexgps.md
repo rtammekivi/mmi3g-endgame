@@ -61,7 +61,10 @@ objects plus the asm generated from the firmware file for everything not yet in 
   (`GpsNormalizer.cpp`, `-fno-unit-at-a-time -fno-builtin`: the constructor calls `memset` for a 32-byte clear that
   the builtin expands; Ghidra misses `0x0804f240`, `0x0804f260` and `setTime` at `0x0804f3e0`). `sendNmea` calls the
   NMEA checksum through an `int`-returning declaration (no `extu.b` after the call), `checksum` through the
-  `unsigned char` one. The rest is NMEA and UBX parsing with floats (`fpscr` switched per function). It reads
+  `unsigned char` one. `GpsNormalizer_version.cpp` (`0x08050280`) and `GpsNormalizer_antenna.cpp`
+  (`0x08051160`-`0x080514a0`) are later runs compiled alone with the same flags: they define `inline` copies of the
+  members they inline (`setTime`, `sendNmea`) and take the literals of earlier runs as `s_<address>`. The rest is NMEA
+  and UBX parsing with floats (`fpscr` switched per function). It reads
   `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then the NMEA checksum
   `0x08054280`, `ubxPackPoll` (`0x08054600`) and `GpsStreamDecoder::decode` (`0x08054680`). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
@@ -199,6 +202,12 @@ objects plus the asm generated from the firmware file for everything not yet in 
   == 0) nanosleep(...)` for an empty queue and `total += n` after the `Telegramm_Show` test. Left: reload
   registers (the original reuses dead callee-saved r11/r8/r10 for `ctp`, `nanosleep` and `free`), and the
   `resmgr_msgwrite` error block placed before the `iofunc_attr_lock` one.
+- `FUN_08050320` (`GpsNormalizer::parseTxt`, GPTXT: ROM/EXT CORE version, ANTARIS chip, ANTSTATUS), 21 of 336: in the
+  three arms of the chip `switch` (case order `'0'`, `'x'`, default; the shared reset of `m_version`, `m_quality`,
+  `m_prevQuality`, `m_flags` tail-duplicated into each) the original loads the `0x1bc` anchor before `0x1e4` and
+  stores `m_version` before `m_type` in the `'0'`/`'x'` arms; ours loads and stores `m_type` first. Tried the
+  reset's 24 store orders, the reset before the `switch` or written into each case (`this` then moves to r11), an
+  if/else chain, a `char`/`int` local, a conditional expression and the six case orders.
 - `FUN_08054280` (NavLibs checksum of a string by protocol version: XOR from the second character, or a sum for
   versions 200-399), 35 of 96: the original keeps `!(ver > 9999 || type == 4)` in a register and zero-extends the
   character before the `xor`; ours keeps the flag itself and extends the result. Tried the flag inside the loop, as
