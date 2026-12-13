@@ -319,7 +319,9 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 
 aad: `-A <ms>` (default 0, off; two car runs with 150 lost the phone's USB link a few minutes in, cause unclear) holds the phone's video acks while io-media's reader is that far behind the live edge
 (TCP sessions; at most 1 s), so the phone throttles and skips frames itself instead of a backlog building up;
-`-F` asks for an IDR by cycling video focus (unfocus, focus) instead of resending it; `-f <code>` sends this
+`-X <bytes>` pads every picture to this size with a user-data SEI of 0xff bytes (UUID `AADpadMMI3Gh264!`;
+the DSP's H264BP task keeps about 140 KB queued whatever the bitrate, so at the phone's ~23 KB/s on a quiet screen
+that was ~6 s of delay); `-F` asks for an IDR by cycling video focus (unfocus, focus) instead of resending it; `-f <code>` sends this
 `video_fps` code in service discovery (default 2: the phone sends 30 fps for 2 and 60 for 1, the reverse of aasdk's
 proto; checked on the car with a Pixel 9a), and aad logs every 5 s how many frames the phone sent per 5 s of its own timestamps and how far arrival lags
 the phone's clock (`video: phone N frames in ...; delay N ms over the session minimum`); `-J <ms>` (default 1000) is the

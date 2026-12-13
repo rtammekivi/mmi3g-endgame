@@ -118,6 +118,29 @@ size_t feed_ts_sei(uint8_t *out, uint64_t us)
 	return FEED_SEI_LEN;
 }
 
+size_t feed_pad_sei(uint8_t *out, size_t total)
+{
+	static const uint8_t pad_uuid[16] = { 'A', 'A', 'D', 'p', 'a', 'd', 'M', 'M', 'I', '3', 'G', 'h', '2', '6', '4', '!' };
+	size_t body, k = 0, i;
+
+	if (total < 64)
+		return 0;
+	body = total - 8 - (total - 8) / 255 - 1;
+	memcpy(out, sc4, 4);
+	k = 4;
+	out[k++] = 0x06;
+	out[k++] = 5;
+	for (i = body; i >= 255; i -= 255)
+		out[k++] = 0xff;
+	out[k++] = (uint8_t)i;
+	memcpy(out + k, pad_uuid, 16);
+	k += 16;
+	memset(out + k, 0xff, body - 16);
+	k += body - 16;
+	out[k++] = 0x80;
+	return k;
+}
+
 int feed_has_picture(const uint8_t *p, size_t n)
 {
 	size_t pos = find_sc(p, n, 0), s, e;

@@ -56,6 +56,7 @@ static struct {
 	unsigned idr_min_ms;
 	unsigned ack_lag_ms;
 	int fps_code;
+	unsigned pad_bytes;
 	uint64_t vr_start_us;
 	uint64_t vr_last_ts;
 	uint64_t vr_ts0;
@@ -267,7 +268,7 @@ static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 {
 	static uint8_t *buf, *crop;
 	static size_t cap, crop_cap;
-	size_t m;
+	size_t m, pad;
 
 	(void)ctx;
 	if (g.level && n > 7 && p[0] == 0 && p[1] == 0 && p[2] == 0 && p[3] == 1 && (p[4] & 0x1f) == 7 &&
@@ -295,17 +296,20 @@ static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 			n = m;
 		}
 	}
-	if (ts && cap < n + FEED_SEI_LEN) {
-		uint8_t *b = realloc(buf, n + FEED_SEI_LEN);
+	pad = g.pad_bytes > n + FEED_SEI_LEN ? g.pad_bytes - n - FEED_SEI_LEN : 0;
+	if (ts && cap < n + FEED_SEI_LEN + pad) {
+		uint8_t *b = realloc(buf, n + FEED_SEI_LEN + pad);
 
 		if (b) {
 			buf = b;
-			cap = n + FEED_SEI_LEN;
+			cap = n + FEED_SEI_LEN + pad;
 		}
 	}
-	if (ts && cap >= n + FEED_SEI_LEN && feed_has_picture(p, n)) {
-		memcpy(buf + feed_ts_sei(buf, ts), p, n);
-		feedrm_put(buf, n + FEED_SEI_LEN);
+	if (ts && cap >= n + FEED_SEI_LEN + pad && feed_has_picture(p, n)) {
+		m = feed_ts_sei(buf, ts);
+		m += feed_pad_sei(buf + m, pad);
+		memcpy(buf + m, p, n);
+		feedrm_put(buf, m + n);
 	} else {
 		feedrm_put(p, n);
 	}
@@ -921,6 +925,8 @@ int main(int argc, char **argv)
 			g.ack_lag_ms = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-f") && i + 1 < argc)
 			g.fps_code = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-X") && i + 1 < argc)
+			g.pad_bytes = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-F"))
 			g.idr_cycle = 1;
 		else if (!strcmp(argv[i], "-J") && i + 1 < argc)
