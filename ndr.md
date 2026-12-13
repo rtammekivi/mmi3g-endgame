@@ -82,7 +82,6 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   queued object to the listeners. `CStorage` (same unit, a `CContainer`) keeps values in files: ten path parts
   (+140), the directory (+180, 1 KB) and two flags (+0x4b4). The unit has no `TList` copy of its own: it calls
   `CContainer.cc`'s, so the source declares `extern template class TList<CIOSObject *>;` and maps those members.
-  Its `threadInit` starts at 0x805650c, inside what `ndr.bodies` takes for the pool of the function before it.
 - `COutNotify` (`COutNotify.cc`, a `CContainer` with its clients in a `TList<CIOSObject *>` at +140) packs each
   changed value into a type-11 list value and sends it to `/dev/ndr` (`CResMgr::send`, device "NOTIFY").
   `sendData` (0x805ef14) is not written.
@@ -99,9 +98,8 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   version handlers (0x8053f20-0x8055fbc) and the constructor are not written.
 - The HFS side starts with `CHfsDevice.cc` (unit 0x808451c): `CArray` (count, element size, capacity, data,
   `CMutex` +16), the resmgr OCB (`CHfsOcb`, `iofunc_ocb_t` plus read handle, reply id, blocked flag and a
-  `CMutex` at +40) and `CHfsDevice` (a `CValueQueue` at +0x80, index +0x220, name +0x224 and its length). The
-  name-tree root (0x80a3d10, ctor 0x8084964 whose destructor 0x8084984 sits inside its `ndr.bodies` range) and the
-  `CHBSis*`, `CIDNode` and `CHfsObject` classes (0x8084a04-0x8087268) are not written.
+  `CMutex` at +40), `CHfsDevice` (a `CValueQueue` at +0x80, index +0x220, name +0x224 and its length) and the
+  name-tree root `CHfsTree` (0x80a3d10, its directory node at +4).
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the

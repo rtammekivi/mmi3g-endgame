@@ -83,6 +83,11 @@ CIOSObject *CStorageQueue::cast(const CClassInfo *info)
     return CContainer::cast(info);
 }
 
+int CStorageQueue::threadInit()
+{
+    return mThread.start((IRunnable *)(CThreadOwner *)this);
+}
+
 int CStorageQueue::threadRun()
 {
     if (mSem.wait(id()) != 0)

@@ -1,4 +1,4 @@
-/* asmtree-syms: _ZN6CArrayC1Eii=0x08084668 _ZN6CArrayD1Ev=0x08084614 _ZN7CHfsOcbC1Ev=0x080845d4 _ZN7CHfsOcbD1Ev=0x080845fc _ZN10CHfsDeviceC1Ei=0x080847c8 _ZN10CHfsDeviceC1EPKci=0x080848e8 _ZN10CHfsDeviceD1Ev=0x08084814 */
+/* asmtree-syms: _ZN6CArrayC1Eii=0x08084668 _ZN6CArrayD1Ev=0x08084614 _ZN7CHfsOcbC1Ev=0x080845d4 _ZN7CHfsOcbD1Ev=0x080845fc _ZN10CHfsDeviceC1Ei=0x080847c8 _ZN10CHfsDeviceC1EPKci=0x080848e8 _ZN10CHfsDeviceD1Ev=0x08084814 _ZTV8CHfsTree=0x08096a88 _ZN8CHfsTreeC1Ev=0x08084964 _ZN8CHfsTreeD1Ev=0x08084984 _ZN8CHfsTreeD0Ev=0x080849a4 _ZN8CDirNodeC1Ei=0x08085f90 _ZN8CDirNodeD1Ev=0x08085fc0 */
 /* asmtree-syms: _ZN6CMutexC1EPKc=0x08081f10 _ZN6CMutexD1Ev=0x08081ffc _ZN11CValueQueueC1EiPKcS1_i=0x08087b6c _ZN11CValueQueueD1Ev=0x08087aec */
 #include <stdlib.h>
 #include <string.h>
@@ -60,6 +60,70 @@ public:
     char *mName;
     int mNameLen;
 };
+
+void traceOut(int module, int kind, const char *fmt, ...) __asm__("FUN_0806ee38");
+
+class CDirNode {
+public:
+    CDirNode(int n);
+    ~CDirNode();
+    int find(int a, int b, int c) __asm__("FUN_08086170");
+    int add(int a, int b, int c) __asm__("FUN_08086368");
+    void dump(int indent) __asm__("FUN_08086434");
+    char mData[40];
+};
+
+class CIDNodeList {
+public:
+    static CIDNodeList *instance() __asm__("FUN_08085a3c");
+    void dump() __asm__("FUN_08085b6c");
+};
+
+class CAttribPool {
+public:
+    static CAttribPool *instance() __asm__("FUN_08085d04");
+    void dump() __asm__("FUN_08085e88");
+};
+
+class CHfsTree {
+public:
+    CHfsTree();
+    virtual ~CHfsTree();
+    int find(int a, int b, int c) __asm__("FUN_080849d4");
+    int add(int a, int b, int c) __asm__("FUN_080849ec");
+    void dump() __asm__("FUN_08084a04");
+
+    CDirNode mRoot;
+};
+
+CHfsTree::CHfsTree()
+    : mRoot(1)
+{
+}
+
+CHfsTree::~CHfsTree()
+{
+}
+
+int CHfsTree::find(int a, int b, int c)
+{
+    return mRoot.find(a, b, c);
+}
+
+int CHfsTree::add(int a, int b, int c)
+{
+    return mRoot.add(a, b, c);
+}
+
+void CHfsTree::dump()
+{
+    traceOut(75, 2, "ID Name Tree \n");
+    mRoot.dump(0);
+    traceOut(75, 2, "\n");
+    CIDNodeList::instance()->dump();
+    traceOut(75, 2, "\n");
+    CAttribPool::instance()->dump();
+}
 
 CHfsOcb::CHfsOcb()
     : mHandle(-1), mRcvid(-1), mBlocked(0), m36(0), mMutex("Ocb")
