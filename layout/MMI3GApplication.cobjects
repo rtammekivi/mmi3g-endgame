@@ -1372,6 +1372,7 @@ split src/MMI3GApplication/audio/fsmIsInState.cc
 split src/MMI3GApplication/audio/fsmEnterState.cc
 split src/MMI3GApplication/audio/fsmResetInitial.cc
 split src/MMI3GApplication/audio/hbListReserveAudio.cc
+split src/MMI3GApplication/audio/valueCtors.cc
 split src/MMI3GApplication/audio/mixerListenerPost.cc
 split src/MMI3GApplication/audio/respNoGcse.cc
 split src/MMI3GApplication/audio/saRequestFlag.cc
