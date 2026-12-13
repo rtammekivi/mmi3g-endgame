@@ -1,0 +1,26 @@
+--- a/_cleanup.c
++++ b/_cleanup.c
+@@ -35,13 +35,17 @@
+ 	FILE							*fp;
+ 
+ 	while(_atexit_list) {
+-		struct atexit_func      *pcurrent = _atexit_list;
+-		_atexit_list = _atexit_list->next;
+-		if(pcurrent->func) {
+-			pcurrent->func();
+-		} else if (pcurrent->cxa.func) {
+-			pcurrent->cxa.func(pcurrent->cxa.arg, 0);
++		void					(*func)(void);
++		void					(*cxa_func)(void *, int);
++
++		if((func = _atexit_list->func)) {
++			_atexit_list->func = 0;
++			func();
++		} else if ((cxa_func = _atexit_list->cxa.func)) {
++			_atexit_list->cxa.func = 0;
++			cxa_func(_atexit_list->cxa.arg, 0);
+ 		}
++		_atexit_list = _atexit_list->next;
+ 	}
+ 
+ 	for(fp = _Files[0]; fp; fp = fp->_NextFile) {

@@ -1,0 +1,11 @@
+--- a/xfrprep.c
++++ b/xfrprep.c
+@@ -32,7 +32,7 @@
+ #endif
+ 		return (-1);
+ 		}
+-	if ((str->_Mode & _MNBF) != 0
++	if ((str->_Mode & (_MNBF | _MLBF)) != 0
+ 		|| str->_Buf != &str->_Cbuf)
+ 		;
+ #ifdef __QNX__

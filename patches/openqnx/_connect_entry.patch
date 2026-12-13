@@ -1,0 +1,41 @@
+--- a/_connect_entry.c
++++ b/_connect_entry.c
+@@ -27,7 +27,38 @@
+ #include <string.h>
+ #include <sys/pathmgr.h>
+ #include <sys/pathmsg.h>
++#define _connect_ctrl _connect_ctrl_64
+ #include "connect.h"
++#undef _connect_ctrl
++
++struct _connect_ctrl {
++	int									base;
++	struct _io_connect					*msg;
++
++	union {
++		struct _io_connect_link_reply		link;
++		struct _io_connect_ftype_reply		ftype;
++	}									*reply;
++
++	struct _io_connect_entry			*entry;
++	const void							*extra;
++	int									status;
++	void								*response;
++	int (*send)(int coid, const iov_t *smsg, int sparts, const iov_t *rmsg, int rparts);
++	int									flags;
++	char								*path;
++	int									pathsize;
++	int									pathlen;
++	int									prefix_len;
++
++	uint16_t							fds_len;
++	uint16_t							fds_index;
++	int									*fds;
++	int									response_len;
++	uint32_t							nd;
++};
++
++int _connect_ctrl(struct _connect_ctrl *ctrl, const char *path, unsigned response_len, void *response);
+ 
+ #include "stkchk.h"
+ 

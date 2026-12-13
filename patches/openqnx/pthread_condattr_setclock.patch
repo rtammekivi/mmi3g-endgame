@@ -1,0 +1,13 @@
+--- a/pthread_condattr_setclock.c
++++ b/pthread_condattr_setclock.c
+@@ -23,8 +23,8 @@
+ #include <pthread.h> 
+ 
+ int pthread_condattr_setclock(pthread_condattr_t *attr, int id) {
+-	attr->__flags |= _NTO_ATTR_EXTRA_FLAG;
+-	attr->__clockid = id;
++	attr->flags |= _NTO_ATTR_EXTRA_FLAG;
++	attr->clockid = id;
+ 	return EOK;
+ }
+ 

@@ -1,0 +1,13 @@
+--- a/munmap.c
++++ b/munmap.c
+@@ -20,6 +20,10 @@
+ 
+ #include <inttypes.h>
+ #include <sys/mman.h>
++struct __posix_typed_mem_info64 {
++	_Uint64t			posix_tmi_length;
++	_Uint32t			__reserved[4];
++};
+ #include <sys/memmsg.h>
+ 
+ int 
