@@ -47,6 +47,7 @@ extends AbstractModelBank {
     public static final int AV_SOURCES_LIST = 20011;
     public static final int AV_VIDEO_FORMAT_CHOICE = 20013;
     public static final int BT_DEVICES_LIST = 20014;
+    public static final int BT_TRACK_PROGRESS_RANGE = 20361;
     public static final int CD_CHANGER_DISC_LIST = 20015;
     public static final int CD_DRIVE_DISC_LIST = 20016;
     public static final int CD_TEXT_SETTING_CHOICE = 20017;
@@ -364,6 +365,7 @@ extends AbstractModelBank {
     public LabelModelApp avSourceLabel = new LabelModel(20010);
     public ListModelApp avSourcesList = new ListModel(20011, 20027);
     public ChoiceModelApp avVideoFormatChoice = new ChoiceModel(20013);
+    public RangeModelApp btTrackProgressRange = new RangeModel(20361);
     public ListModelApp btDevicesList = new BufferedListModel(20014, 20027);
     public ListModelApp cdChangerDiscList = new BufferedListModel(20015, 20027);
     public ListModelApp cdDriveDiscList = new BufferedListModel(20016, 20027);
@@ -669,7 +671,7 @@ extends AbstractModelBank {
     public ButtonModelApp videofwFullscreenButton = new ButtonModel(20348, 20116);
 
     public MediaModelBank() {
-        super(2, 373, 318);
+        super(2, 373, 319);
         this.models[1] = (HMIModel)((Object)this.activeDiscLabel);
         this.models[2] = (HMIModel)((Object)this.activeDiscChoice);
         this.models[3] = (HMIModel)((Object)this.activeMediaChoice);
@@ -686,6 +688,7 @@ extends AbstractModelBank {
         this.models[11] = (HMIModel)((Object)this.avSourcesList);
         this.models[13] = (HMIModel)((Object)this.avVideoFormatChoice);
         this.models[14] = (HMIModel)((Object)this.btDevicesList);
+        this.models[361] = (HMIModel)((Object)this.btTrackProgressRange);
         this.models[15] = (HMIModel)((Object)this.cdChangerDiscList);
         this.models[16] = (HMIModel)((Object)this.cdDriveDiscList);
         this.models[17] = (HMIModel)((Object)this.cdTextSettingChoice);

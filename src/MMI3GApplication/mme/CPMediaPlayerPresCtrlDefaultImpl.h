@@ -282,6 +282,7 @@ public:
     void streamMediumReady();
     int isStream(const CPMediaSubCtrl *ctrl) const;
     CDMSFacade *streamDmsFacade() const;
+    int streamDuration() const;
     int mmePlayState() __asm__("FUN_08798808");
     void onPositionUpdate(const CMmePlaybackUpdate &update) __asm__("FUN_087989ac");
 

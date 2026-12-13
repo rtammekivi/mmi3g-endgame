@@ -364,7 +364,7 @@ int handle_iom_ev_time(struct cc *cc, int *ev)
             return 0;
         cc->iomtime = *t;
         cc->time.time = cc->iomtime.time;
-        if (cc->trk.playflags & 2) {
+        if ((cc->trk.playflags & 2) || bt_track(&cc->trk)) {
             cc->trk.x40 = cc->iomtime.duration;
         } else if (cc->trk.x40 == 0) {
             if (mediacopier_get_status(&st) == 0 && st.fid == cc->trk.fid) {

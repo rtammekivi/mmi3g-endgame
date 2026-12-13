@@ -79,6 +79,18 @@ int mutex_unlock_dbg(void *m, const char *name) __asm__("FUN_08062830");
 void iom_emit_event(void *owner, int type, void *data, int size) __asm__("FUN_0807b580");
 void nvaudio_on_end(struct graph *g) __asm__("FUN_0805d2b8");
 void nv_stop_request(void *x, int v) __asm__("FUN_0804c878");
+long long *MmGetResourceValue(void *o, const char *name);
+
+static void a2dp_phone_pos(void *filter, struct pos *p)
+{
+    long long *pos = MmGetResourceValue(filter, "Position");
+    long long *dur = MmGetResourceValue(filter, "Duration");
+
+    if (pos && dur && *dur > 0 && *pos >= 0) {
+        p->ptm = *pos < *dur ? *pos : *dur;
+        p->duration = *dur;
+    }
+}
 
 void nvaudio_on_ptm(struct graph *g, long long ptm) __asm__("FUN_080549a0");
 
@@ -121,9 +133,13 @@ void nvaudio_on_ptm(struct graph *g, long long ptm)
         }
         g->pos.ptm = ms;
         if (g->interval && ms - g->run.last >= g->interval) {
-            TRACE(4, msg_nvtrack_mme_track_id_lld_onptm_value, g->pos.track, ms, g->pos.duration);
+            struct pos p = g->pos;
+
+            if (g->filter)
+                a2dp_phone_pos(g->filter, &p);
+            TRACE(4, msg_nvtrack_mme_track_id_lld_onptm_value, p.track, p.ptm, p.duration);
             mutex_lock_dbg(g->event_mutex, msg_gr_event_mutex, src_file, 1281);
-            iom_emit_event(g->owner, 2, &g->pos, 32);
+            iom_emit_event(g->owner, 2, &p, 32);
             g->run.last = ms;
             mutex_unlock_dbg(g->event_mutex, msg_gr_event_mutex);
         }

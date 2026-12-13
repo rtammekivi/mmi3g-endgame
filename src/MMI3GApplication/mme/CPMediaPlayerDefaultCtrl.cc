@@ -86,7 +86,7 @@ static void streamDetailResult(char *tr, void *status, void *view)
 {
     detailTrResult(tr, status, view);
     if (*(long long *)(tr + TR_INFO) != -1)
-        (*(CPMediaPlayerDefaultCtrl **)(tr + TR_CTRL))->streamTrackInfo(*(const CPMediaTrackInfo *)(tr + TR_INFO));
+        (*(CPMediaPlayerDefaultCtrl **)(tr + TR_CTRL))->streamTrackInfo(*(CPMediaTrackInfo *)(tr + TR_INFO));
 }
 
 extern char presCtrlVtable[] __asm__("d_095fb50c");
@@ -145,11 +145,19 @@ void CPMediaPlayerDefaultCtrl::setActive(const int &)
 {
 }
 
-void CPMediaPlayerDefaultCtrl::streamTrackInfo(const CPMediaTrackInfo &info)
+void CPMediaPlayerDefaultCtrl::streamTrackInfo(CPMediaTrackInfo &info)
 {
     CPMediaPlayerPresCtrlDefaultImpl *owner = (CPMediaPlayerPresCtrlDefaultImpl *)((char *)this - 0x948);
-    if (owner->isStream(this))
+    if (owner->isStream(this)) {
+        info.m_64 = owner->streamDuration();
         m_responses->responseTrackInfo(info);
+    }
+}
+
+int CPMediaPlayerPresCtrlDefaultImpl::streamDuration() const
+{
+    int duration = m_player->m_trackPosition.m_12;
+    return duration > 0 ? duration : 0;
 }
 
 void CPMediaPlayerDefaultCtrl::requestTrackInfo(const long long &id)
@@ -172,8 +180,11 @@ void CPMediaPlayerDefaultCtrl::requestTrackInfo(const long long &id)
         *(CPMediaPlayerDefaultCtrl **)(tr + TR_CTRL) = this;
         m_8 = (int)tr;
     }
-    if (*(int *)(tr + TR_COOKIE) != 0 && *(long long *)(tr + TR_INFO) != -1)
-        m_responses->responseTrackInfo(*(const CPMediaTrackInfo *)(tr + TR_INFO));
+    if (*(int *)(tr + TR_COOKIE) != 0 && *(long long *)(tr + TR_INFO) != -1) {
+        CPMediaTrackInfo &info = *(CPMediaTrackInfo *)(tr + TR_INFO);
+        info.m_64 = owner->streamDuration();
+        m_responses->responseTrackInfo(info);
+    }
     detailTrStop(tr + TR_COOKIE);
     detailTrSetEntry(tr, id);
     detailTrStart(tr, facade);

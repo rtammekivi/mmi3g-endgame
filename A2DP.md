@@ -116,8 +116,24 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   request restarts it.
 - Java: `AudioStreamContent` asks on activation, on play state changes and when audio becomes audible, and shows title,
   artist and album on `ipodTitleLabel` (20126) and `trackNameLabel` (instrument cluster); text 27193 until a title
-  arrives. `AbstractLabelWidget.setWordWrap` wraps each line by pixel width into the 6 rows: spare rows go to the title,
+  arrives. `AbstractLabelWidget.setWordWrap` wraps each line by pixel width into the 5 rows: spare rows go to the title,
   then artist, then album, and "…" only ends a line that still does not fit.
+
+## Track progress
+
+- io-media `nvaudio_on_ptm`: on a graph with a `wms_control` filter, the time event (every MME interval) carries the
+  phone's position and length from the filter's `Position` and `Duration` resources (devctl `0x4008056e`, the stack's
+  AVRCP position, registered at 1 s, and GetMediaInfo length) instead of the DSP clock. With no length from the phone
+  it keeps the clock and length 0.
+- MME `handle_iom_ev_time`: for the Bluetooth track the duration follows io-media on every event (stock kept the
+  first one).
+- MMI3GApplication: the Bluetooth track info's playtime (`CPMediaTrackInfo::m_64`, the query's literal-0 column)
+  is the player's `CPlayerTrackPosition::m_12`, taken to be the MME time event's duration.
+- Java: `AudioStreamContent` puts position and length in seconds into range model 20361
+  (`btTrackProgressRange`); `TrackProgressWidgetEvolution` on `mediaMvAuxMain` draws elapsed time, a red bar with
+  a knob and the remaining time in the sixth row, so the track info word-wraps into five. It hides with no length.
+  The track info is asked again 2 s after a new title and while the position runs past the length or none is known
+  (3 times per title).
 
 ## Absolute volume
 
@@ -149,6 +165,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   disconnect while playing.
 - FF/REW: `nVAudio_send_command` accepts only next and previous; whether MME's speed change reaches `0x510`/`0x511` was
   not read. Group skip (`0x517`/`0x518`) has no stack case.
+- Track progress not yet confirmed on the car, including that `CPlayerTrackPosition::m_12` is the duration.
 - GCF monitoring (`psslog`) costs performance; set `MonitoringEnable = 0` once it is no longer needed.
 
 ## Trace
