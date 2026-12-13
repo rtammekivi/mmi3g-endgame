@@ -312,9 +312,26 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   without an include guard (`inc/connect.h`) is included with the tag renamed (`#define _connect_ctrl
   _connect_ctrl_64`), then the 6.3.2 structure is declared; a field the 6.3.2 SDK header lacks is reached through a
   wrapper structure (`_syspage_time`'s `nsec_stable` after `qtime_entry`); a type that only 6.4's version of a
-  header defines is declared after the 6.3.2 header (`__posix_typed_mem_info64` for `sys/memmsg.h`). The SDK's
-  `FD_SET`/`FD_ISSET` divide by an unsigned `sizeof`, while 6.3.2's libc was built with a signed bit count (`select`). `lib/c/string/sh` and `lib/c/atomic/sh` are
+  header defines is declared after the 6.3.2 header (`__posix_typed_mem_info64` for `sys/memmsg.h`). A typedef
+  used in a guarded header's prototypes (Dinkumware's `_Sft` in `xstdio.h`) is renamed with a `#define` of it and of
+  the functions taking it before the include, then the 6.3.2 typedef and prototypes follow. A function whose body
+  is a template header (`xxstod.h`, `xxxdtent.h`) gets the 6.3.2 body inlined in the patched `.c`. The SDK's
+  `FD_SET`/`FD_ISSET` divide by an unsigned `sizeof`, while 6.3.2's libc was built with a signed bit count (`select`).
+  6.3.2's Dinkumware C library is older than openQNX's V5.00 (no `%v`, secure-scanf or fixed-point paths, fewer
+  error and rounding checks, digits packed straight into words in `_Stoflt`/`_Stoxflt`): read each function from the
+  firmware asm rather than patching V5 line by line. The SDK headers have no `__NTO_va_copy`, so V5's `_Vacopy`
+  compiles to an implicit call; the old code assigns the `va_list`. On SH `long double` is `double`, so a `D`/`LD`
+  pair (`_Stodx`/`_Stoldx`, `_Dtentox`/`_LDtentox`) compiles alike: the callees (`_LDscale`, `_LInf`) tell which one
+  the firmware links. `lib/c/string/sh` and `lib/c/atomic/sh` are
   the `.s` sources of `strcmp`, `strcpy`, `memset` and the atomics (6.3.2's atomics have no `mov.li` path).
+  The firmware's `libc.so.2` symbol list (`layout/so/libc.so.2`) is the 6.3.2 libc: its exports keep each unit's
+  function order and sizes, and a gap between two exports is that unit's static functions. A function it lacks is a
+  static copy inside some unit, so a byte-identical member placed between one unit's functions belongs to that unit
+  (6.3.2's `malloc.c` has its own `getpagesize`; `dlist.c`'s empty `_list_gc` has `__main`'s bytes) and the unit's
+  line replaces it. Units 6.3.2 laid out differently (the thread pool's control functions in `thread_pool.c`,
+  malloc's arena caches and older band layout) are rewritten in their patch from the firmware asm; a structure under
+  a typedef that 6.4 changed (`Band`, `__BandArena`) is renamed with `#define` around the include, together with
+  the prototypes that use it, and declared again.
   `.S` sources that include `asmoff.def` (`1/sh/sigstub.S`) need the offsets openQNX generates from `asmoff.c`:
   compile it with the libc recipe and `utils/m/mkasmoff/public` (6.3.2's TLS field names, `patches/openqnx/asmoff.patch`)
   and turn the `value<line>____<NAME>` words into `.set` lines with `tools/mkasmoff.py` (mkasmoff's gas format).
@@ -4139,6 +4156,9 @@ where `add #imm` would fit is past 127: `! 104` is a 0x104-byte frame, `! 88` is
 
 ### QNX GCC 2.95 `-O1` (QNX MME code: mme-becker, iofs-pfs)
 
+- A constant test 2.95 keeps (`mov #-1,r1; cmp/pz r1` ahead of a call) is an `int` local initialised to `-1` at the
+  top of the function and tested in a later block, with the call's argument computed inside the `if` (6.3.2 libc
+  `_band_rlse`).
 - 2.95 weights each register reference by the loop depth of its loop notes, so a `for`/`while` around a few
   locals raises their global-alloc priority; an inner loop written as `label: ... if (--n != 0) goto label;` has no
   notes and leaves the outer loop's variables ahead (Gracenote `mp_exptmod`). A function address that cse shares

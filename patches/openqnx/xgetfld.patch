@@ -1,0 +1,53 @@
+--- a/xgetfld.c
++++ b/xgetfld.c
+@@ -1,7 +1,32 @@
+ /* _Getfld function */
+ #include <ctype.h>
+ #include <string.h>
++#define _Sft _Sft_v5
++#define _Getfld _Getfld_v5
++#define _Getfloat _Getfloat_v5
++#define _Getint _Getint_v5
++#define _Getstr _Getstr_v5
+ #include "xstdio.h"
++#undef _Sft
++#undef _Getfld
++#undef _Getfloat
++#undef _Getint
++#undef _Getstr
++
++typedef struct
++	{
++	int (*pfn)(void *, int, int);
++	void *arg;
++	va_list ap;
++	const char *s;
++	int nchar, nget, width;
++	char noconv, qual, stored;
++	} _Sft;
++
++int _Getfld(_Sft *);
++int _Getfloat(_Sft *);
++int _Getint(_Sft *);
++int _Getstr(_Sft *, int);
+ 
+  #if _HAS_FIXED_POINT
+  #include "fixed.h"		/* internal fixed-point header */
+@@ -44,7 +69,7 @@
+  #endif /* _HAS_FIXED_POINT */
+ 
+ 	case 'p':	/* convert a pointer */
+-		return (_Getint(px, 0));	/* convert an integer */
++		return (_Getint(px));	/* convert an integer */
+ 
+ 	case 'e': case 'E':
+ 	case 'g': case 'G':
+@@ -56,7 +81,7 @@
+ 			return (_Getfvec(px));
+  #endif /* _HAS_FIXED_POINT */
+ 
+-		return (_Getfloat(px, 0));	/* convert a floating */
++		return (_Getfloat(px));	/* convert a floating */
+ 
+  #if _HAS_FIXED_POINT
+ 	case 'k':	/* convert a fixed signed accumulator */
