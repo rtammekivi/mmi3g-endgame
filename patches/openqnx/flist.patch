@@ -1,0 +1,41 @@
+--- a/flist.c
++++ b/flist.c
+@@ -40,7 +40,6 @@
+ 	{ 0, &(__flist_avail_bins[5]),  &(__flist_avail_bins[5]) }, 
+ 	{ 0, &(__flist_avail_bins[6]),  &(__flist_avail_bins[6]) }, 
+ 	{ 0, &(__flist_avail_bins[7]),  &(__flist_avail_bins[7]) }, 
+-	{ 0, &(__flist_avail_bins[8]),  &(__flist_avail_bins[8]) }, 
+ };
+ 
+ FlinkBins  __flist_abins[] = {
+@@ -52,11 +51,10 @@
+   {0},
+   {0},
+   {0},
+-  {0},
+ };
+ 
+ extern fq_fptr_t __flist_queue_funcptr;
+-int __flist_nbins = 9;
++int __flist_nbins = 8;
+ extern int _min_free_list_size;
+ 
+ Flink *__malloc_getflistptr()
+@@ -133,9 +131,6 @@
+          cur != &(__flist_avail_bins[i]); 
+          cur = cur->f_next) {
+ 			over = 0;
+-    	if (DH_ISBUSY(cur)) {
+-      	panic("busy object on malloc free list");
+-			}
+ 			if (cur->f_size >= size) {  /* first-fit */
+       	void *vptr = (Dhead *)cur + 1;
+       	if (cur->f_size >= (size + _min_free_list_size + _MIN_FSIZE())) {
+@@ -172,7 +167,6 @@
+  	fit.pos = dlink;
+ 	fit.bin = foundbin;
+ 	fit.over = over;
+-	fit.list = NULL;
+  	return fit;
+ }
+ 

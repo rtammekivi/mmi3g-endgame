@@ -10,21 +10,24 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 | Part | Address range | Built with |
 |---|---|---|
-| crt1, crti/crtn (`SHARED` form), GCC 3.4 crtstuff | `.init`, `0x080400c0`-`0x08040220`, `0x0807f4a0`- | asm |
+| crt1, crti/crtn (`SHARED` form) | `.init`, `0x080400c0`-`0x08040140`, `.fini` | asm |
+| GCC 3.4 crtbegin/crtend (PIC) | `0x08040140`-`0x08040220`, `0x0807f4a0`-`0x0807f500` | srv-drvflsh's crtstuff recipe (`crtstuff:BEGIN`, `crtstuff:END`) |
 | Harman C (`FlexGPS.c` and siblings, hblog, main) | `0x08040220`-`0x0804e360` | GCC 3.4.4 PSP3 (`$GCC_3_4_4_SJLJ`) `-m4a -O3 -fno-regmove -fno-crossjumping -fdelayed-branch -fomit-frame-pointer`, QNX 6.3.2 headers, gas `--isa=sh4a --no-pad-data-sections` |
 | Harman C++ adapters (`FlexGps_NavLibUpdaterAdapt.cpp`, `GpsNavLibAdapter_drvd.cpp`) | `0x080480e0`-`0x08049400` | the Harman C flags as C++ (SjLj exceptions, RTTI on), QNX C++ headers |
 | QNX Dinkumware libcpp, no-exceptions build (`delop`, `newop`, `throw`, `gccex`) | `0x0804e360`-`0x0804e720` | `src/libcpp` with `$GCC_3_3_QNX` `-fno-exceptions -D_NO_EX` (`-libcpp`) |
 | NavLibs Sensors 4.14.0 (C++) | `0x0804e720`-`0x08059420` | asm |
 | NavLibs Util 1.40.4 (C++, `navlibs-util/`): string parser, bit reader, byte-order helpers, version, assert hook | `0x08059420`-`0x0805adc0`, the parked functions in asm | Harman's flags as C++ |
-| libsupc++ (PIC), cp-demangle, eh_type | `0x0805adc0`-`0x08062d00` | asm |
+| libsupc++ (PIC), cp-demangle, eh_type | `0x0805adc0`-`0x08062d00` | `$GCC_3_4_4_SRC` with srv-drvflsh's runtime flags (`-supcxx`): the `.cc` files with `-ffunction-sections -fdata-sections`, `-drop=<section>` for what the original's `--gc-sections` removed |
 | libgcc `lib1funcs` (`movstr_i4`, `sdivsi3_i4`, `set_fpscr`, `udivsi3_i4`) | `0x08062d00`-`0x08062d80`, `0x08063fe0` | the SDK's `lib1funcs-3.4.s` (`lib1funcs:<L_name>`, `--no-pad-sections`) |
 | libgcc `divdi.c` (`__divdi3_i4`, `__udivdi3_i4`) | `0x08062d80`-`0x08062e20` | QNX's 3.3 branch `config/sh/divdi.c` with `$GCC_3_4_4_SJLJ` `-O2 -fno-delayed-branch` (`-divdi`) |
 | GCC 3.4.4 `unwind-sjlj.c` (non-PIC) | `0x08062e20`-`0x08063960` | `$GCC_3_4_4_SJLJ` with srv-drvflsh's runtime flags (`-gccrt`) |
-| QNX libc.a members | `0x08062d80`-`0x0807f4a0` | `$OPENQNX` `lib/c` with `$GCC_2_95_3` `-O2 -fno-delayed-branch -msmallpools` (`-libc` in the cobjects list; `-patch=<name>` applies `patches/openqnx/<name>.patch` to a copy) and kernel-call stubs from `mkkercalls` (`kercall:<name>`), the rest asm |
+| GCC 3.4.4 `libgcc2.c` (`__udivmoddi4`, `__clz_tab`) | `0x08063960`-`0x08063fe0` | ndr's libgcc2 recipe (`libgcc2:<L_name>`) |
+| QNX libc.a members | `0x08062d80`-`0x0807f4a0` | `$OPENQNX` `lib/c` with `$GCC_2_95_3` `-O2 -fno-delayed-branch -msmallpools`, `lib/c/public` after the 6.3.2 headers (`-libc` in the cobjects list; `-patch=<name>` applies `patches/openqnx/<name>.patch` to a copy; SH `.s` sources are assembled as is), kernel-call stubs from `mkkercalls` (`kercall:<name>`), the rest asm |
 
 - Sections (`layout/vdev-flexgps.link`): `.init .text .fini .rodata`, then the data segment
-  `.gcc_except_table .ctors .dtors .jcr .data .got .bss`. The GOT (`0x0808e438`, 0x64 bytes) is the static link's
-  for the PIC runtime objects; `.bss` is 8-aligned (`align .bss 3`).
+  `.gcc_except_table .ctors .dtors .jcr .data.rel.ro .data .got .bss`. The GOT (`0x0808e438`, 0x64 bytes) is the static link's
+  for the PIC runtime objects (libsupc++ and crtbegin), laid out by ld (no `section` line): its slot order is ld's
+  hash-table order and comes out as the original's. `.bss` is 8-aligned (`align .bss 3`).
 - ld 2.17 `-static -e 0x080400c0` of `units/align.o` and the units/objects in text order, then
   `tools/qnx_info.py --paddr 0x0ce23000 --size 0x54000 --fill-bss --load-paddr --usage`.
 - libc functions the C code calls by name are `export` lines in the link description (address only).
@@ -71,22 +74,19 @@ objects plus the asm generated from the firmware file for everything not yet in 
   `UbxCreator::create`'s case order (linkonce text order); `getName` is defined in vtable order. The CFG case order
   in `create` is one that reproduces regrename's register cycle, not necessarily the original's. The asserts take
   their `__FILE__`/`__LINE__` from `#line`.
-- libsupc++ (PIC, `0x0805adc0`-`0x08062d00`: eh_personality, eh_terminate, eh_throw, pure, tinfo, eh_alloc, eh_catch,
-  eh_exception, eh_globals, vterminate, cp-demangle, eh_type). srv-drvflsh's runtime recipe (`layout/srv-drvflsh.runtime`)
-  gives eh_personality, eh_throw, pure, eh_alloc, eh_globals, vterminate, cp-demangle and eh_type identical at these
-  addresses. The other four lack functions nothing references (`set_terminate`, `set_unexpected`,
-  `uncaught_exception`, the `bad_cast`/`bad_typeid` destructors and more of tinfo, most of eh_exception), as if built
-  with `-ffunction-sections` and linked with `--gc-sections`; `-ffunction-sections` matches the remaining functions.
-  The GOT (`0x0808e438`, 22 slots) belongs to these objects only and asm reaches its slots by raw offset, so the
-  group moves to C in one step, with ld laying out the GOT (drop its `section` line) and the unused function
-  sections and their vtables removed from the four objects.
-- `__udivmoddi4` (`0x08063960`, 0x680 bytes): QNX's 3.3-branch `libgcc2.c` with `$GCC_3_4_4_SJLJ` comes out 0x600,
-  with `$GCC_3_3_QNX` 0x520. GCC 3.4.4's own `libgcc2.c` needs a `tm.h` shim that includes `config/sh/sh.h` and the
-  rest (`auto-host.h`, `BITS_PER_UNIT`); not tried further.
-- libc members still in asm differ from openQNX's 6.4 source (only `nanosleep` is backported so far):
-  malloc and the pthread, stdio (`_Printf`, `_Fspos`, ...) and string
-  routines (`memcpy`, `strcpy`), `div` (its unreferenced `fixneg` word in `.rodata` not yet placed), `ioctl` (`-O1` in libc's `common.mk`), and the stubs `atomic_*` (6.3.2 has no
-  `mov.li` path). The members at `0x08064020`-`0x08064280` take a third argument from two wrappers.
+- libc members still in asm differ from openQNX's 6.4 source. Compiling every `lib/c` file (with the backport
+  defines below) and comparing each function against every asm address finds the members that need only small
+  patches; what is left differs more:
+  - malloc (`alloc/malloc.c`, `dlist.c`, `band.c`: 6.3.2 has other functions and layouts; `flist.c` is done),
+  - the Dinkum stdio core (`_Printf`, `_Fspos`, `_Frprep`, `fclose`, `xsyslock.c`, ...) and `xmbtowc.c`,
+    `xgetstr.c`, `xstod.c`, `xdtento.c`: an older Dinkumware than openQNX's,
+  - `dispatch/message.c`, `dispatch/resmgr.c`, `confstr.c`, `poll.c`, `fcntl.c`, `_connect_ctrl.c`: some functions
+    identical, others reordered or changed,
+  - `memcpy` (`0x0806d210`): another algorithm than `string/sh/memcpy.s`,
+  - `ioctl` (`-O1` in libc's `common.mk`): needs `sys/dcmd_ip.h`, which neither openQNX nor the 6.3.2 headers have.
+- `_iofunc_lock.c` (`0x0807be00`): every function but `_iofunc_lock_scoid` matches. There the original keeps `pl`
+  and `cl` (both address-taken) in their stack slots across the scan loop; ours keeps `cl` in a register until the
+  break. Same control flow; not tried further.
 
 ## Parked
 
@@ -157,20 +157,25 @@ objects plus the asm generated from the firmware file for everything not yet in 
   locals, a shared `+5` after the join, and `msg + 3` before the test. The rest matches: `latchAntennaState`
   inlined five times as a static copy, `switch ((unsigned)model)` with 4/5, 6 and default, `strcpy(x, "")` for
   the two version-string bytes, `ver` set only from the ROM/EXT results (it then spills to `@(4,r15)`).
-- `FUN_0804d3a0` (main, 3776 bytes), `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes): no draft yet. main inlines
-  `hb_process_started`, three copies of usbPowerMonitor's `hb_get_info` over `_QNX_info` (`0x08085458`, 256 bytes,
-  `strncmp` at `0x0806d8a0`) and the signal loop of proc_scriptlauncher's main (table `0x0808d724`,
-  `hb_signal_handler`), then `calloc`/`malloc` of the four 128-byte name buffers, option parsing, the debug device
-  and the resmgr/thread-pool setup. The Manager (`void *(void *mode)`, frame 0x10c: a 24-byte `$PPLMN`
-  buffer at 0, `struct timespec` at 0x100, a wait-tick counter at 0x108) is a `for (;;)` over the state
-  `d_0808e4a4` (0-13, `FlexGPS_StateName`), storing it in `g_FlexGPS` +8 first: a `switch` of nanosleeps
-  (1: `d_08092c58`+4 ms, 3/4/11: 1 s, 8: 5 ms, default 10 ms; 1/3/4/11/8 print `errno` on failure), the action
-  `switch` 0-13 (default: state 0 and `$ERR ... default`), then, when +8 differs, the `Statechange` print with
-  both names inlined (bbro copies the print into every name arm). `FlexGPS_setUpdateMode`'s mode-change print
-  (`s_080815c8`) is inlined in cases 8 and 9 and in the reboot checks of case 7; cases call
-  `FlexGPS_ReleaseFwBuffer`, `FlexGPS_PrintStats`, `FlexGPS_ReadConfigVersion`, `FlexGPS_StartAntennaThread`,
-  `0x080433a0`, `0x08043b80`, the SIO timing/baudrate setters and the updater adapters
-  (`0x08048640`-`0x08048cc0`, `0x08049140`).
+- `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes), 1424 of 3296 (draft `src/vdev-flexgps/park/FlexGPS_Manager.c`, not built): same
+  size, jump tables, case-body order and string order as the original. It inlines static copies of
+  `FlexGPS_Timestamp`, `FlexGPS_StateName`, `FlexGPS_setUpdateMode`, `getCoreVersion` and `FlexGPS_Prepare` with
+  `s_<address>` literals. The arm orders that place the out-of-line blocks are `restartCnt <= 4` first in case 7,
+  the `StartAntennaThread() != 0` print first, and in case 4 the reset print before `state = 6`. After both
+  case-0 nanosleeps the original stores `ts.tv_sec = 1`. Left: global alloc gives r14 to `DbgLvlOut`'s address
+  and rematerialises `&DbgLvlInfo` at every call; the original does the reverse (r14 `&DbgLvlInfo`, r13 `&DbgFd`,
+  r12 `ret`, r11 the state). Both pseudos have 56 refs and differ by 4 insns of live length; most other register
+  differences follow from it. `-fno-function-cse` and `-fno-loop-optimize` change nothing. The cse/gcse flags and
+  an asm use of `&DbgLvlInfo` are worse. A statement-swap sweep over call-free statements gained one swap.
+- `FUN_0804d3a0` (main, 3776 bytes), 1178 of 1904 (draft `src/vdev-flexgps/park/main.c`, not built; 32 bytes
+  long): same string order. It inlines static copies of `hb_process_started`/`hb_process_terminated`,
+  `hb_version`, `hb_exit` and usbPowerMonitor's `hb_get_info` over `_QNX_info` (`s_08085458`), and
+  proc_scriptlauncher's signal loop. Arm order: `if (*cfgName == 0) hb_error(...); else { fopen ... }`. The
+  version strings print as `for (i = 11; v[i] != NULL; i++)`; a pointer loop goes out of line. `FILE *cfg = NULL`
+  at its declaration spills `cfg` to the original's frame slot (`0xc0`, frame 200); `cfg = NULL;` after `hb_info`
+  keeps it in r14. Left: callee-saved register choices from the first call on. The original reloads `DbgLvlOut`
+  at every call, and `&DbgLvlInfo`/`&DbgFd` live in r13/r14 (the Manager's tie again). Some blocks are 2-34 bytes
+  off from that.
 - `FUN_08049600` (`FlexGPS_TelegrammQueueElement_getLeer`), 20 of 192: found by `goto found` out of the loop (so
   loop.c hoists the `100`), `nr = g.telNr + 1; e->flags |= 0x10;` with `unsigned long` counters. The original
   sends the `nr != 0` edge through a cold `bra` block whose slot holds the join's `telNr` store and keeps

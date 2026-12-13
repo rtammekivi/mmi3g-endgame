@@ -1,0 +1,11 @@
+--- a/getpid.c
++++ b/getpid.c
+@@ -23,7 +23,7 @@
+ 
+ pid_t
+ getpid(void) {
+-	return LIBC_TLS()->__pid;
++	return LIBC_TLS()->pid;
+ }
+ 
+ __SRCVERSION("getpid.c $Rev: 153052 $");

@@ -1,0 +1,13 @@
+--- a/pthread_getspecific.c
++++ b/pthread_getspecific.c
+@@ -24,8 +24,8 @@
+ #undef pthread_getspecific
+ void *
+ pthread_getspecific(pthread_key_t key) {
+-	if(key < LIBC_TLS()->__numkeys)
+-		return( LIBC_TLS()->__keydata[key] );
++	if(key < LIBC_TLS()->numkeys)
++		return( LIBC_TLS()->keydata[key] );
+ 	return( NULL );
+ }
+ 

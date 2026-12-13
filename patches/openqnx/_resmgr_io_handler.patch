@@ -1,0 +1,12 @@
+--- a/_resmgr_io_handler.c
++++ b/_resmgr_io_handler.c
+@@ -107,9 +107,6 @@
+ 
+ 		ctp->status = 0;
+ 		msg = (resmgr_iomsgs_t *)((char *)msg + combine);
+-		if((n = resmgr_endian(ctp, msg)) != EOK) {
+-			break;
+-		}
+ 		n = EBADMSG;
+ 	}
+ 
