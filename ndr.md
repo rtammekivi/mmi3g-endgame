@@ -138,6 +138,16 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   capacity, grow step, 8-byte entries +28; constructed inline with `int` arguments, so `init` gets references to
   them) and a `CMutex` (+72). The telegram object `CTransTel` (`CTransTel.cc`, vtable 0x8090ee8) owns a malloc'd
   telegram (+8) and its size (+4): a 24-byte header of six `int`s read and written with `memcpy`, then the value.
+- `COutDeadReckoning` (`COutDeadReckoning.cc`, unit 0x8062540-0x80646b0 with `CGpsLog` and `CTransTelBuffer`) is a
+  `COutBase` (the 0x805f31c class: `CContainer` plus a short at +0xa0, its virtual `send` slot 37) with a
+  `sem_t` (+0xa8), a closed flag (+0xb0) and the NavLibs DR adapter (+0xb4, vtable 0x8090fa0). The adapter's
+  command methods at 0x80635f4-0x80636fc (ignition, Kalman values and resets, the `CDrCmd` dispatch) sit in this
+  unit; its Kalman sub-object (+0x5a4) is reached through inline setters. `CDrFrame` (vtable 0x8090d14) keeps the
+  sensor time offset; `CDrEngine` (0x8063518) wraps a 1 KB core object.
+- `CDiagState` (`CDiagState.cc`, vtable 0x8097bd8) also defines `CComponent::className`; `mTimer` (+0x98) is
+  started through `CTimerService`. `CDebug` (`CDebug.cc`) is the multicore output thread (`CContainer` plus
+  `CThreadOwner` at +0x8c, `CThread` +0x90): a function-local static object with its guard and `__tcf_0` mapped by
+  address; its `CThreadOwner` thunks stay in asm. `multicore.cc` holds the console reader and the CRC-16.
 - A `namepos` must stay inside an asm unit: when the function it points into becomes C, move it to the end of the
   nearest asm unit before it with no first sightings in between (`htonl`, `strcmp`).
 - Class info objects (`CClassInfo`, a name pointer) and type tokens are statics of each unit, constructed by the
@@ -348,3 +358,13 @@ libecpp-ne (no exceptions, no RTTI). `make ndr` links firmware asm with the C ob
   `+8`, ... in r10/r9 alternately where ours reloads `mData` (a pointer local and `p += 4` steps tried).
   `setValue` (0x8064b90, `realloc` and `debugCrit`) 49 of 80 and `append` (0x8064c80) 58 of 72: the result
   variable and argument registers are allocated differently (early-return and `int r` forms tried).
+- `CDrEngine::instance` (0x8063518, draft in `src/ndr/park/COutDeadReckoning.cc`): 56 of 58, the `new CDrCore`
+  null test lays the constructor call out of line as in the parked `CIDNodeList::add`. `COutDeadReckoning::send`
+  (0x80638d0) 33 of 58: the original stores the command header (type, then two zero halfwords from two
+  registers) in another order; store orders, `short` fields and an inline constructor tried. `CDrFrame::convert`
+  (0x8063f6c, the clock drift compensation) 183 of 194: same blocks, but the original spills `senTime` to a stack
+  slot and uses one register less for the result. `COutDeadReckoning::notify` (0x8063944) is not written.
+- The `CComponent`-unit operator functions (0x80884a0-0x80889a8, `self->value(-1)` combined over a
+  `TList<CIOSObject *>` of operands) and `CDiagState::check` (0x8088e94) need the `CValue` virtuals at slots
+  34/36/37/41 typed; not written.
+

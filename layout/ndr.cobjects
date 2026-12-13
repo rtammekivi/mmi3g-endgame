@@ -6,6 +6,7 @@ split src/ndr/UbxMessage.cc
 split src/ndr/COutDeadReckoning.cc
 split src/ndr/CDiagState.cc
 split src/ndr/CDebug.cc
+split src/ndr/multicore.cc
 split src/ndr/CTransTel.cc
 split src/ndr/CTransTelBuffer.cc
 split src/ndr/GpsNormalizer.cc -O2 -fno-gcse -frename-registers -fno-regmove -fno-align-jumps -fno-align-functions -fno-strict-aliasing -fno-zero-initialized-in-bss -fno-exceptions -fno-rtti -fno-builtin -fno-rerun-cse-after-loop -fno-inline
