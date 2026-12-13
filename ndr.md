@@ -785,10 +785,7 @@ A draft named here as `src/ndr/park/<file>` is the function as it scored, to pas
   `CSenName::Put` (0x8072c28, the key/value writer behind `Remove` 0x8072e0c and `Add` 0x8072e28): 103 of 242.
   The original sets `pos = 0`, `add = 1` and `buf[0] = 0` from three separate constant registers ahead of the parser
   `init`, all three spilled; ours shares the zero or stores `add` after the call (all 24 orders of the three stores
-  and the call, declaration initialisers and function-top declarations tried). The SEB subcommand handler
-  (0x8072e3c, `Acline`'s "B" key): 12 of 420, only sched2's order in the two PLAN/EVENT trace calls, where the
-  original stores the stack argument after loading the format and `senPhalanx`, ours first (`?:` in the call, a
-  temporary, `if (!s) s = ""`, if/else calls, a local `CSenPhalanx *` and `senTrace` tried).
+  and the call, declaration initialisers and function-top declarations tried).
   `Gyro` (0x8070cd4, the gyro sample with the GPS virtual wheel when `mNoWheel` is set): 425 of 458. The head and
   the shared `mKalman.Gyro(g); Step(1, run)` tail match once `run` is assigned in each arm (`run = mGpsLost == 0`);
   the virtual-wheel arm's block order and registers do not (if/else swaps of the 19999/2000 age tests tried). The
