@@ -31,7 +31,7 @@ done
 "$bu/binutils/ar" rc libgcc.a _udivsi3_i4.o _sdivsi3_i4.o _movstr_i4.o _udivmoddi4.o _ashldi3.o divdi.o
 
 libs=()
-for name in libusbdi.so.2 libsocket.so.2 libc.so.2; do
+for name in libusbdi.so.2 libsocket.so.2 libasound.so.2 libc.so.2; do
     python3 -I "$root/tools/sostub.py" "$root/layout/so/$name" "$name.s" > /dev/null
     "${as[@]}" -o "$name.o" "$name.s"
     "$ld" -EL -m shlelf_nto -shared -soname "$name" -o "$name" "$name.o"
@@ -50,7 +50,7 @@ done
 
 python3 -I "$root/tools/hu_cert.py" "$root/.cache/aasdk/src/Messenger/Cryptor.cpp" hu_cert.c
 compile hu_cert.c hu_cert
-for c in aa pb gps iom usb main feed feedrm iomplay vidctl aafeed vcapctl; do
+for c in aa pb gps iom usb main feed feedrm audio audiocfg focus resample aaudio iomplay vidctl aafeed vcapctl; do
     compile "$src/$c.c" $c -Wall
 done
 
@@ -60,8 +60,9 @@ link() {
     "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -s -o "$out/$bin" \
         crt1.o crti.o crtbegin.o "$@" libgcc.a "${libs[@]}" crtend.o crtn.o
 }
-link aad main.o usb.o aa.o pb.o gps.o iom.o feed.o feedrm.o hu_cert.o libmbedtls.a
+link aad main.o usb.o aa.o pb.o gps.o iom.o feed.o feedrm.o audio.o audiocfg.o focus.o resample.o hu_cert.o libmbedtls.a
 link iomplay iomplay.o iom.o
 link vidctl vidctl.o
 link aafeed aafeed.o
 link vcapctl vcapctl.o
+link aaudio aaudio.o

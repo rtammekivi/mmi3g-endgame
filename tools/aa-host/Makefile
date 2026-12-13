@@ -33,8 +33,8 @@ adb-%.o: $(ROOT)/src/adblink/%.c $(ROOT)/src/adblink/adb.h
 $(OUT)/adbfwd: adbfwd.o adb-adb.o adb-rsa.o
 	$(CC) -o $@ $^ $(USB_LIBS) -lpthread
 
-$(OUT)/aa_loop: aa_loop.o $(AA) $(TLS)
-	$(CC) -o $@ $^
+$(OUT)/aa_loop: aa_loop.o $(AA) focus.o audiocfg.o resample.o $(TLS)
+	$(CC) -o $@ $^ -lpthread
 
 $(OUT)/feed_test: feed_test.o feed.o
 	$(CC) -o $@ $^

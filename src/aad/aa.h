@@ -41,6 +41,17 @@ enum {
 	AA_FEAT_SYSTEM_AUDIO = 1 << 2,
 	AA_FEAT_TOUCH = 1 << 3,
 	AA_FEAT_MIC = 1 << 4,
+	AA_FEAT_DENY_MEDIA_FOCUS = 1 << 5,
+};
+
+enum aa_focus {
+	AA_FOCUS_GAIN = 1,
+	AA_FOCUS_GAIN_TRANSIENT = 2,
+	AA_FOCUS_LOSS = 3,
+	AA_FOCUS_LOSS_TRANSIENT_CAN_DUCK = 4,
+	AA_FOCUS_LOSS_TRANSIENT = 5,
+	AA_FOCUS_GAIN_MEDIA_ONLY = 6,
+	AA_FOCUS_GAIN_TRANSIENT_GUIDANCE_ONLY = 7,
 };
 
 enum aa_sensor {
@@ -113,5 +124,7 @@ int aa_set_speed(struct aa_session *s, int speed_mms);
 int aa_set_rpm(struct aa_session *s, int rpm);
 int aa_set_headlight(struct aa_session *s, int state);
 int aa_video_focus(struct aa_session *s, int focused);
+int aa_audio_focus(struct aa_session *s, int state);
+int aa_send_mic(struct aa_session *s, const uint8_t *pcm, size_t n, uint64_t ts);
 
 #endif

@@ -560,7 +560,10 @@ static int handle_control(struct aa_session *s, int id, const uint8_t *p, size_t
 		if (s->io.event)
 			s->io.event(s->io.ctx, "audio_focus", (int)v);
 		pbw_init(&w, b, sizeof(b));
-		pbw_uint(&w, 1, v == 4 ? 3 : v == 2 ? 2 : v == 3 ? 7 : 1);
+		if (v == 1 && (s->cfg.features & AA_FEAT_DENY_MEDIA_FOCUS))
+			pbw_uint(&w, 1, AA_FOCUS_LOSS);
+		else
+			pbw_uint(&w, 1, v == 4 ? 3 : v == 2 ? 2 : v == 3 ? 7 : 1);
 		return send_pb(s, AA_CH_CONTROL, MSG_AUDIO_FOCUS_RESPONSE, &w);
 	case MSG_NAVIGATION_FOCUS_REQUEST:
 		pbw_init(&w, b, sizeof(b));
@@ -590,6 +593,42 @@ static int av_ack(struct aa_session *s, int ch)
 	pbw_int(&w, 1, s->ch[ch].session);
 	pbw_uint(&w, 2, 1);
 	return send_pb(s, ch, MSG_AV_MEDIA_ACK, &w);
+}
+
+int aa_audio_focus(struct aa_session *s, int state)
+{
+	uint8_t b[8];
+	pbw w;
+
+	if (s->state != ST_RUNNING)
+		return 0;
+	aalog(s, "audio focus state %d", state);
+	pbw_init(&w, b, sizeof(b));
+	pbw_uint(&w, 1, state);
+	return send_pb(s, AA_CH_CONTROL, MSG_AUDIO_FOCUS_RESPONSE, &w);
+}
+
+int aa_send_mic(struct aa_session *s, const uint8_t *pcm, size_t n, uint64_t ts)
+{
+	uint8_t *m;
+	uint32_t hi, lo;
+	int i, rc;
+
+	if (s->state != ST_RUNNING || !s->ch[AA_CH_AV_INPUT].started)
+		return 0;
+	m = malloc(n + 8);
+	if (!m)
+		return -1;
+	hi = (uint32_t)(ts >> 32);
+	lo = (uint32_t)ts;
+	for (i = 0; i < 4; i++) {
+		m[i] = (uint8_t)(hi >> (24 - 8 * i));
+		m[4 + i] = (uint8_t)(lo >> (24 - 8 * i));
+	}
+	memcpy(m + 8, pcm, n);
+	rc = send_msg(s, AA_CH_AV_INPUT, 0, 1, MSG_AV_MEDIA_WITH_TIMESTAMP, m, n + 8);
+	free(m);
+	return rc;
 }
 
 int aa_video_focus(struct aa_session *s, int focused)
@@ -665,10 +704,19 @@ static int handle_av(struct aa_session *s, int ch, int id, const uint8_t *p, siz
 			s->io.event(s->io.ctx, "video_focus_request", (int)v);
 		return aa_video_focus(s, 1);
 	case MSG_AV_INPUT_OPEN_REQUEST:
+		pb_find_uint(p, n, 1, &v);
+		s->ch[ch].started = v != 0;
+		aalog(s, "channel %d input %s", ch, v ? "open" : "close");
 		pbw_init(&w, b, sizeof(b));
-		pbw_int(&w, 1, 0);
+		pbw_int(&w, 1, s->ch[ch].session);
 		pbw_uint(&w, 2, 0);
-		return send_pb(s, ch, MSG_AV_INPUT_OPEN_RESPONSE, &w);
+		if (send_pb(s, ch, MSG_AV_INPUT_OPEN_RESPONSE, &w) < 0)
+			return -1;
+		if (s->io.event)
+			s->io.event(s->io.ctx, "mic", v != 0);
+		return 0;
+	case MSG_AV_MEDIA_ACK:
+		return 0;
 	}
 	aalog(s, "av channel %d: unhandled message 0x%04x (%u bytes)", ch, id, (unsigned)n);
 	return 0;

@@ -1,7 +1,11 @@
 #include "aa.h"
+#include "audio.h"
+#include "focus.h"
+#include "resample.h"
 #include "gps.h"
 #include "pb.h"
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -51,6 +55,8 @@ struct phone {
 	int64_t lat, lon, speed, bearing, accuracy, altitude;
 	uint64_t time_ms;
 	int64_t night;
+	int audio_open, audio_setup, audio_acks, mic_open_resp, mic_bytes, focus_state[4], nfocus;
+	uint64_t mic_ts;
 	uint8_t rx[1 << 17];
 	size_t rx_len;
 } phone;
@@ -58,6 +64,8 @@ struct phone {
 static struct aa_session *hu;
 static size_t video_bytes;
 static uint8_t video_last[64];
+static size_t audio_bytes[AA_CH_MAX];
+static int mic_event = -1;
 
 static uint64_t now_us(void *ctx)
 {
@@ -93,6 +101,23 @@ static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 	(void)ts;
 	video_bytes += n;
 	memcpy(video_last, p, n < 64 ? n : 64);
+}
+
+static void audio_cb(void *ctx, int ch, const uint8_t *p, size_t n, uint64_t ts)
+{
+	(void)ctx;
+	(void)p;
+	(void)ts;
+	if (ch >= 0 && ch < AA_CH_MAX)
+		audio_bytes[ch] += n;
+}
+
+static void event_cb(void *ctx, const char *what, int value)
+{
+	(void)ctx;
+	printf("  hu event %s %d\n", what, value);
+	if (!strcmp(what, "mic"))
+		mic_event = value;
 }
 
 static int p_bio_send(void *ctx, const unsigned char *p, size_t n)
@@ -294,6 +319,27 @@ static void p_message(int ch, int flags, const uint8_t *m, size_t n)
 		}
 	} else if (ch == 3 && id == 0x8004) {
 		phone.acks++;
+	} else if (ch == 4 && id == 8) {
+		phone.audio_open = 1;
+	} else if (ch == 4 && id == 0x8003) {
+		phone.audio_setup = 1;
+	} else if (ch == 4 && id == 0x8004) {
+		phone.audio_acks++;
+	} else if (ch == 7 && id == 0x8006) {
+		phone.mic_open_resp = 1;
+	} else if (ch == 7 && id == 0 && n >= 8) {
+		int i;
+
+		phone.mic_ts = 0;
+		for (i = 0; i < 8; i++)
+			phone.mic_ts = phone.mic_ts << 8 | m[i];
+		phone.mic_bytes += (int)n - 8;
+	} else if (ch == 0 && id == 0x13) {
+		uint64_t st = 0;
+
+		pb_find_uint(m, n, 1, &st);
+		if (phone.nfocus < 4)
+			phone.focus_state[phone.nfocus++] = (int)st;
 	} else if (ch == 2 && id == 0x8003) {
 		pbr r, lr;
 		pbf f, lf;
@@ -423,6 +469,199 @@ static int gps_test(void)
 	       g.loc.time_ms == 1797078605000ULL && g.num_sv == 9 && aa_set_location(hu, &g.loc) == 0;
 }
 
+static void pump(void)
+{
+	int i;
+
+	for (i = 0; i < 100 && phone.in.off < phone.in.len; i++)
+		p_pump();
+}
+
+static int audio_test(void)
+{
+	uint8_t b[64], pcm[1928], mic[640];
+	pbw w;
+	size_t i;
+
+	pbw_init(&w, b, sizeof(b));
+	pbw_int(&w, 1, 0);
+	pbw_int(&w, 2, 3);
+	p_send(4, 1, 7, w.buf, w.len, 0x4000);
+	pump();
+	pbw_init(&w, b, sizeof(b));
+	pbw_uint(&w, 1, 0);
+	p_send(4, 0, 0x8000, w.buf, w.len, 0x4000);
+	pump();
+	pbw_init(&w, b, sizeof(b));
+	pbw_int(&w, 1, 9);
+	pbw_uint(&w, 2, 0);
+	p_send(4, 0, 0x8001, w.buf, w.len, 0x4000);
+	for (i = 0; i < sizeof(pcm); i++)
+		pcm[i] = (uint8_t)i;
+	memset(pcm, 0, 8);
+	p_send(4, 0, 0x0000, pcm, sizeof(pcm), 0x4000);
+	p_send(4, 0, 0x0000, pcm, sizeof(pcm), 0x4000);
+	pump();
+	pbw_init(&w, b, sizeof(b));
+	pbw_uint(&w, 1, 1);
+	p_send(0, 0, 0x12, w.buf, w.len, 0x4000);
+	pump();
+
+	pbw_init(&w, b, sizeof(b));
+	pbw_int(&w, 1, 0);
+	pbw_int(&w, 2, 3);
+	p_send(7, 1, 7, w.buf, w.len, 0x4000);
+	pump();
+	memset(mic, 0x11, sizeof(mic));
+	aa_send_mic(hu, mic, sizeof(mic), 123);
+	pbw_init(&w, b, sizeof(b));
+	pbw_bool(&w, 1, 1);
+	p_send(7, 0, 0x8005, w.buf, w.len, 0x4000);
+	pump();
+	aa_send_mic(hu, mic, sizeof(mic), 0x0102030405060708ULL);
+	aa_audio_focus(hu, AA_FOCUS_LOSS);
+	pump();
+	printf("audio: open=%d setup=%d acks=%d bytes=%zu focus=%d,%d mic: event=%d resp=%d bytes=%d ts=0x%llx\n",
+	       phone.audio_open, phone.audio_setup, phone.audio_acks, audio_bytes[AA_CH_MEDIA_AUDIO],
+	       phone.focus_state[0], phone.focus_state[1], mic_event, phone.mic_open_resp, phone.mic_bytes,
+	       (unsigned long long)phone.mic_ts);
+	return phone.audio_open && phone.audio_setup && phone.audio_acks == 2 &&
+	       audio_bytes[AA_CH_MEDIA_AUDIO] == 2 * (sizeof(pcm) - 8) && phone.nfocus == 2 &&
+	       phone.focus_state[0] == AA_FOCUS_GAIN && phone.focus_state[1] == AA_FOCUS_LOSS && mic_event == 1 &&
+	       phone.mic_open_resp && phone.mic_bytes == (int)sizeof(mic) && phone.mic_ts == 0x0102030405060708ULL;
+}
+
+static char hmi_lines[64][24];
+static int n_hmi, phone_states[8], n_phone;
+
+static void t_hmi(const char *line)
+{
+	if (n_hmi < 64)
+		snprintf(hmi_lines[n_hmi++], sizeof(hmi_lines[0]), "%.*s", (int)strcspn(line, "\n"), line);
+}
+
+static void t_phone(int st)
+{
+	if (n_phone < 8)
+		phone_states[n_phone++] = st;
+}
+
+static void t_log(const char *fmt, ...)
+{
+	va_list ap;
+
+	va_start(ap, fmt);
+	printf("  focus: ");
+	vprintf(fmt, ap);
+	printf("\n");
+	va_end(ap);
+}
+
+static int saw(const char *line)
+{
+	int i;
+
+	for (i = 0; i < n_hmi; i++)
+		if (!strcmp(hmi_lines[i], line))
+			return 1;
+	return 0;
+}
+
+static int resample_test(void)
+{
+	static int16_t in[4800 * 2], out[4410 * 2 + 8];
+	struct resample r;
+	size_t i, n = 0, k;
+	int ok = 1;
+
+	for (i = 0; i < 4800; i++) {
+		in[2 * i] = (int16_t)(i * 6);
+		in[2 * i + 1] = (int16_t)-(int)(i * 6);
+	}
+	resample_init(&r, 48000, 44100, 2);
+	for (k = 0; k < 4800; k += 480)
+		n += resample_run(&r, in + 2 * k, 480, out + 2 * n);
+	for (i = 1; i + 1 < n; i++) {
+		double want = (double)i * 48000 / 44100 - 1;
+		int d = out[2 * i] - (int)(want * 6);
+
+		if (d < -2 || d > 2 || out[2 * i + 1] + out[2 * i] < -1 || out[2 * i + 1] + out[2 * i] > 1)
+			ok = 0;
+	}
+	ok &= n >= 4409 && n <= 4411;
+	resample_init(&r, 11025, 16000, 1);
+	n = resample_run(&r, in, 1103, out);
+	ok &= n >= 1600 && n <= 1602;
+	printf("resample: %zu frames, %s\n", n, ok ? "ok" : "FAILED");
+	return ok;
+}
+
+static int focus_test(void)
+{
+	struct focus_io io = { t_hmi, t_phone, t_log };
+	int conn[FOCUS_SLOTS] = { 29, -1, 0, 113, 112 };
+	struct audio_cfg c;
+	int ok = 1;
+
+	audio_defaults(&c);
+	ok &= audio_cfg_line(&c, "media.conn 29") == 1 && audio_cfg_line(&c, "speech.dev 0,5") == 1 &&
+	      audio_cfg_line(&c, "mic.chan 1") == 1 && audio_cfg_line(&c, "media.gain 150") == 1 &&
+	      audio_cfg_line(&c, "bogus.key 1") < 0 && audio_cfg_line(&c, "# comment x") == 0;
+	ok &= c.out[AUDIO_MEDIA].conn == 29 && !strcmp(c.out[AUDIO_SPEECH].dev, "0,5") && c.mic_chan == 1 &&
+	      c.gain[AUDIO_MEDIA] == 150 && c.out[AUDIO_MEDIA].rate == 44100 && c.out[AUDIO_MEDIA].src_rate == 48000 &&
+	      c.out[AUDIO_SPEECH].vconn == 112 && c.mic_voices == 8 && audio_stream_of(5) == AUDIO_SPEECH;
+
+	focus_init(conn, 1, &io);
+	focus_hmi(1);
+	ok &= saw("AM N 0");
+	focus_am("AM NAV 116");
+	focus_session(1);
+	focus_phone(1);
+	ok &= saw("AM E 0") && saw("AM R 29") && focus_state(FOCUS_MEDIA) == 1;
+	focus_am("AM ENT 12");
+	focus_am("AM STOP 12");
+	focus_am("AM START 29");
+	ok &= saw("AM F 29") && focus_state(FOCUS_MEDIA) == 2 && !saw("AM D 12");
+	focus_am("AM FADED 29");
+	focus_active(FOCUS_MEDIA, 1);
+	focus_active(FOCUS_SPEECH, 1);
+	ok &= saw("AM R 116");
+	focus_am("AM START 116");
+	focus_am("AM PAUSE 29");
+	ok &= saw("AM F 116") && saw("AM D 29") && focus_state(FOCUS_MEDIA) == 4 && n_phone == 1 &&
+	      phone_states[0] == AA_FOCUS_LOSS_TRANSIENT;
+	focus_active(FOCUS_SPEECH, 0);
+	focus_am("AM STOP 116");
+	focus_am("AM START 29");
+	ok &= saw("AM X 116") && saw("AM D 116") && focus_state(FOCUS_MEDIA) == 2 && n_phone == 2 &&
+	      phone_states[1] == AA_FOCUS_GAIN;
+	focus_active(FOCUS_MIC, 1);
+	focus_active(FOCUS_VOICE, 1);
+	ok &= saw("AM R 113") && saw("AM R 112");
+	focus_am("AM START 113");
+	focus_am("AM START 112");
+	focus_am("AM PAUSE 29");
+	ok &= saw("AM F 113") && saw("AM F 112") && n_phone == 2 && focus_state(FOCUS_MEDIA) == 4;
+	focus_active(FOCUS_VOICE, 0);
+	focus_active(FOCUS_MIC, 0);
+	focus_am("AM START 29");
+	ok &= saw("AM X 112") && saw("AM X 113") && n_phone == 2 && focus_state(FOCUS_MEDIA) == 2;
+	n_hmi = 0;
+	focus_session(0);
+	ok &= saw("AM X 29") && saw("AM R 12") && focus_state(FOCUS_MEDIA) == 0;
+	n_hmi = 0;
+	focus_session(1);
+	focus_phone(1);
+	focus_am("AM START 29");
+	focus_am("AM STOP 29");
+	ok &= saw("AM D 29") && n_phone == 3 && phone_states[2] == AA_FOCUS_LOSS && focus_state(FOCUS_MEDIA) == 0;
+	n_hmi = 0;
+	focus_session(0);
+	ok &= !saw("AM X 29") && n_hmi == 0;
+	printf("focus: %s\n", ok ? "ok" : "FAILED");
+	return ok;
+}
+
 static void sensor_start(int type)
 {
 	uint8_t b[16];
@@ -436,9 +675,10 @@ static void sensor_start(int type)
 
 int main(void)
 {
-	struct aa_config cfg = { "MMI 3G", "test", 0, 140, 0, 0, 0, 800, 480, 1, 1u << AA_SENSOR_LOCATION };
+	struct aa_config cfg = { "MMI 3G", "test", 0, 140, 0, 0, AA_FEAT_MEDIA_AUDIO | AA_FEAT_MIC, 800, 480, 1,
+				 1u << AA_SENSOR_LOCATION };
 	struct aa_io io;
-	int rc, gps_ok, i;
+	int rc, gps_ok, audio_ok, focus_ok, i;
 	unsigned want_sensors = 1u << AA_SENSOR_LOCATION | 1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_DRIVING_STATUS;
 
 	mbedtls_ssl_init(&phone.ssl);
@@ -464,6 +704,8 @@ int main(void)
 	memset(&io, 0, sizeof(io));
 	io.send = hu_send;
 	io.video = video_cb;
+	io.audio = audio_cb;
+	io.event = event_cb;
 	io.log = log_cb;
 	io.now_us = now_us;
 	io.entropy = entropy;
@@ -487,7 +729,9 @@ int main(void)
 	       (long long)phone.accuracy, (long long)phone.altitude, (long long)phone.speed, (long long)phone.bearing,
 	       (unsigned long long)phone.time_ms);
 
-	rc = phone.got_version && phone.got_auth && phone.got_discovery && phone.video_channel_seen &&
+	audio_ok = audio_test();
+	focus_ok = focus_test() && resample_test();
+	rc = audio_ok && focus_ok && phone.got_version && phone.got_auth && phone.got_discovery && phone.video_channel_seen &&
 	     phone.got_open && phone.got_setup && phone.acks == 1 && video_bytes == 40000 && video_last[3] == 1 &&
 	     mbedtls_ssl_get_peer_cert(&phone.ssl) != NULL && gps_ok && phone.sensors == want_sensors &&
 	     phone.events == (1u << AA_SENSOR_NIGHT | 1u << AA_SENSOR_LOCATION) && phone.night == 1 &&

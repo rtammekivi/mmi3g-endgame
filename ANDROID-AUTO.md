@@ -24,7 +24,8 @@ and `slay aad` go back to the flashed one. The other tools are pushed with `mmi 
 
 `aad` options: `-c <host:port>` (TCP to a head unit server instead of USB accessory mode; reconnects every 5 s),
 `-t <graph type>` (default `trackplayer`), `-T` (no graph), `-o <output>` (default `mixer:DSPOUT_PCI1_RIPPER`),
-`-O` (no output), `-u <url>`, `-d <dump.264>`, `-s <seconds>`,
+`-O` (no output), `-u <url>`, `-d <dump.264>`, `-s <seconds>`, `-a '<key> <value>'` (audio setting, see "Audio"),
+`-A` (no audio),
 `-l <level>` (lower the SPS `level_idc`, e.g. `30`, if the decoder refuses 3.1), `-v` (switch to Android Auto as soon
 as the session starts), `-g <device>` (GPS records, default `/dev/flexgps`), `-G` (no GPS device), `-p <path>` (feed path,
 default `/dev/aad/video.264`), `-z <size>` (reported feed size, default 2000000000: io-media opens without
@@ -56,12 +57,12 @@ that was current before (`FwHMI.getCurrentScreenID`).
 
 Control socket: `aad` connects to `127.0.0.1:37001` and sends `SESSION 1`/`SESSION 0` around a phone session and
 `SHOW`/`HIDE`; the HMI sends `SHOWN 1|0` when the screen connects or disconnects (`aad` sets the video focus from it),
-key lines `K P|R <code>`, `K T <code> <direction> <clicks>`, `K M <code> <direction>`, and the car data lines in
-"Car data".
+key lines `K P|R <code>`, `K T <code> <direction> <clicks>`, `K M <code> <direction>`, the car data lines in
+"Car data", and the audio management lines in "Audio".
 
 | Key | During a session, Android Auto shown | During a session, stock shown | No session |
 |---|---|---|---|
-| NAV (5) | taken (`KeyEventDistributor` hook), stays | taken, opens Android Auto (screen 37) | stock |
+| NAV (5) | taken (`KeyEventDistributor` hook), stays; lit while shown | taken, opens Android Auto (screen 37) | stock |
 | Knob turn and press (17), BACK (15), soft keys (9-12), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, HOME/PHONE/play/voice | stock | stock |
 | Prev/next (13/14) | taken (hook): prev/next | stock | stock |
 | TUN, MED, TEL, CAR, SET (1, 2, 4, 7, 8) | closes Android Auto, then stock | stock | stock |
@@ -225,7 +226,7 @@ Card 1117 = 1116 (raw H.264 timing) plus `NvDspCodecs.elf` with the 800-wide pat
 1. Video: an io-media-nvidia change on `main` that gives `trackplayer` a video player for `.264` (and lifts the
    720×576 limit), fed live by `aafeed`-style resource manager in `aad`. Then why the phone stays on the splash.
 2. Route 2 (AOA).
-3. Audio (media, guidance, mic), the joystick as D-pad.
+3. Audio on the car (card 1120 test below), the joystick as D-pad.
 4. Car data on the car: the checks listed under "Car data".
 
 ## Firmware facts
@@ -429,15 +430,151 @@ video port to PAL for 30 fps content glitches at the top of the picture; NTSC do
 
 ## Audio
 
-- `io-audio -dhbfab` (FPGA `10ee:9308`) PCM devices, from `sss/general/default.cfg`:
-  `pcmC0D0p` ent3, `pcmC0D1p` **navi** (nav prompts, played by SSSProcess), `pcmC0D2p` SDS, `pcmC0D3p` BT-Tr (phone),
-  `pcmC0D4p` NAD, `pcmC0D5p` tones; capture `pcmC1D0c` **MicINRefBTNad** (mic + echo reference).
-- io-media mixer endpoints: `DSPOUT_TDM1_51(_SAD)`, `DSPOUT_TDM1/2/3_20(_SAD)`, `DSPOUT_PCI1/2`, `DSPIN_TDM1/2/3_20`.
-  Media audio goes `mixer:DSPOUT_TDM1_51_SAD`.
-- `libasound.so.2` is on the unit (QNX `snd_pcm_*`).
-- Android Auto mapping: media → io-media graph or `pcmC0D0p`; guidance → `pcmC0D1p` with the HMI announcing a nav
-  prompt (audiomanagement DSI) so the amplifier ducks music; voice input → `pcmC1D0c`. Open: concurrent opens next to
-  SSSProcess, and which audio source must be active for `ent3` to reach the speakers.
+### Firmware facts
+
+Audio management (`DSIAudioManagement`, served by `MMI3GApplication`) is a MOST resource manager: a connection is a
+logical source routed to an amplifier sink, and the amplifier mixes. io-audio has no routing of its own; PCM written
+to a device is only heard while a connection with that device as its source is active. Decoded from the
+`MMI3GApplication` tables (connection `0x09a3aa30`, source/sink `0x09a39e9c`, cross actions `0x094a71ec`):
+
+| Device | io-audio | Format | Stock writer | Connection |
+|---|---|---|---|---|
+| `ent3` | `pcmC0D0p` | stereo 44100 | none (designed for the PAL A2DP sink; A2DP here plays through io-media on 20) | 21 `MUBTDEVICE_AMP` (eSRC_BTDEV) |
+| `navi` | `pcmC0D1p` | mono 44100 | SSSProcess prompter 2 (nav, TMC TTS at 22050) | 116 / 117 (eSRC_NAVTTS) |
+| `SDS` | `pcmC0D2p` | mono 44100 | none found (WavePlayer?) | |
+| `BT-Tr` | `pcmC0D3p` | stereo 11025 | SSSProcess handsfree (ch 2 far end) | 104 |
+| `NAD` | `pcmC0D4p` | stereo 11025 | SSSProcess handsfree, built-in phone | 99 |
+| `tones1` | `pcmC0D5p` | mono 44100 | SSSProcess prompter 1 (SDS, SMS TTS at 22050) | 112 (eSRC_SDSTTS) |
+| `MicINRefBTNad` | `pcmC1D0c` | 8 ch 11025 | SSSProcess recognition and handsfree | (113 / 105 route the echo reference) |
+
+- hbfab takes S16_LE interleaved with exactly the device's channel count, at the native rate, /2 or /4 (44100, 22050,
+  11025): not 48000 or 16000, so `aad` resamples. Fragments must divide the 8 KB host page. One opener per device: a
+  second `params` fails until the first closes, so `aad` and SSSProcess can collide on `navi`, `tones1` and the mic.
+- Mic channels (1-based, SSS config): 6 microphone 1, 5 microphone 2, 1 echo reference (needs 113/105/100), 2
+  Bluetooth receive, 4 NAD receive.
+- Cross actions on a running entertainment connection: another entertainment connection STOPs it (the old client
+  gets `stopConnection` and stays off until it requests again); nav TTS 116/117 and system announcements leave it
+  ACTIVE and the amplifier lowers it; 112 SDS TTS, 113 SDS mic session, phone 98-105 and TIM pause it (DELAY) and it
+  comes back with `startConnection`.
+- Client protocol (media, tuner, navi, SDS all do this): `requestConnection(X)`; on `startConnection(X)`
+  `fadeToConnection(X)`; `fadedIn(X)` when audible; answer every `stopConnection`, `pauseConnection` and
+  `errorConnection` with `stopAudioDone(X)`; `releaseConnection(X)` to leave. SDS requests 113 before 112 and
+  releases 112 first. Every listener sees every connection's callbacks.
+- 27-30 (DVB-T, SDARS, TV, TIM) cannot be borrowed: their sources belong to MOST devices this car does not have.
+
+### Design
+
+| Android Auto | Device | Connection | Effect on the stock source |
+|---|---|---|---|
+| Media (channel 4, 48 kHz stereo) | `ent3` 44100 stereo | 21 | radio / media stopped, as with a source change |
+| Guidance (channel 5) | `navi` 22050 mono | 116 or 117, as the stock navigation | the current source keeps playing, lowered by the amplifier |
+| Assistant speech (channel 5 during a voice session or while the mic is open) | `tones1` 22050 mono | 112 | music paused |
+| System sounds (channel 6) | appended to the speech stream | | |
+| Mic (channel 7, 16 kHz) | `MicINRefBTNad` 8 ch 11025, channel index 5 | 113 | music paused |
+
+`aad` (`audio.c`) runs one thread per output with a ring buffer (`resample.c`: linear, 48000→44100 and
+16000→22050), opens the device when data arrives (after `prebuf` ms) and closes it after `idle` ms without data, so
+SSSProcess gets `navi` and `tones1` back between prompts. The mic thread opens the capture device while the phone
+has the mic open (`AV_INPUT_OPEN_REQUEST`), takes one channel, resamples 11025→16000 and sends it on channel 7.
+
+`focus.c` (portable, tested by `aa_loop`) drives the connections through the HMI. Media is requested when the phone
+asks for audio focus (`GAIN`) or media data arrives, and kept while paused. It is released when the phone releases
+focus with no media playing, or at session end; then `aad` asks the HMI for the connection that was active before
+(`activeEntertainmentConnectionChoice`, `restore 1`), so the radio or the media player comes back. Speech, voice and
+mic connections follow their device being open. Audio management callbacks go back to the phone as focus changes:
+STOP of media (the user picked another source) is `LOSS`, so the phone pauses; a PAUSE caused by someone else (call,
+SDS) is `LOSS_TRANSIENT` and the following START `GAIN`. A pause caused by `aad`'s own 113/112 is not passed on, since
+the Assistant holds the phone's focus then.
+
+Guidance shares 116/117 with the stock navigation (`navi/app/audio/AudioState`): its state machine ignores a start
+it did not request, acknowledges a stop as well, and releases the connection on a pause. A stock prompt while an
+Android Auto prompt holds `navi` cannot open the device (SSSProcess logs it); prompts are short, so this is left as is.
+
+HMI (`AndroidAutoLink`): proxies audio management for `aad` (lines below), releases whatever `aad` requested when it
+disconnects, and lights the NAV hard key while the Android Auto screen is shown (`setHKIlluminationExclusive(5)`),
+restoring the previous key lights when the screen goes.
+
+| `aad` → HMI | DSI call | HMI → `aad` | DSI callback |
+|---|---|---|---|
+| `AM R <c>` | `requestConnection` | `AM START <c>` | `startConnection` |
+| `AM F <c>` | `fadeToConnection` | `AM FADED <c>` | `fadedIn` |
+| `AM X <c>` | `releaseConnection` | `AM STOP <c>`, `AM PAUSE <c>` | `stopConnection`, `pauseConnection` |
+| `AM D <c>` | `stopAudioDone` | `AM ERROR <c> <e>` | `errorConnection` |
+| `AM Q <c>`, `AM A <c>` | `requestActive(Entertainment)Connection` | `AM ACTIVE`, `AM ACTIVEENT <c> <v>` | responses |
+| `AM E 0` | | `AM ENT <c>` | SysApp `activeEntertainmentConnectionChoice` |
+| `AM N 0` | | `AM NAV <c>` | the stock navigation's choice: 116 with "announcements during calls" on, else 117 |
+| | | `AM AVAIL <0\|1> <n>` | `updateAMAvailable` |
+
+The HMI logs every line and callback to `/tmp/aa-hmi.log`, including other clients' connections (what the radio and
+media player get when Android Auto takes over).
+
+### Settings
+
+Read at `aad` start from `/HBpersistence/aa_audio`, then `/fs/tmpfs/aa_audio`, then `-a '<key> <value>'` options;
+`-A` turns audio off. One `key value` per line, `#` comments. Restart `aad` (`slay aad`) to apply.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `media.dev`, `speech.dev`, `system.dev` | `0,0`, `0,1`, `=speech` | `card,device`, a device name, `none`, or `=<stream>` to append to another stream |
+| `speech.vdev`, `speech.vconn` | `0,5`, 112 | device and connection for speech during a voice session |
+| `<stream>.conn` | 21, -1, 0 | connection requested while the stream plays (0: none, -1: the stock navigation's 116/117) |
+| `<stream>.rate`, `.voices` | 44100/2, 22050/1 | device format (the phone's is fixed: 48000/2, 16000/1) |
+| `<stream>.prebuf`, `.buf`, `.idle` | 200/2000/3000 media, 100/1000/1000 | ms before starting, ring size, ms idle before closing |
+| `<stream>.frag`, `.gain` | 4096 stereo, 2048 mono; 100 | fragment bytes; software gain in % |
+| `mic.dev`, `mic.rate`, `mic.voices`, `mic.chan`, `mic.frag`, `mic.conn` | `1,0`, 11025, 8, 5, 256, 113 | capture device, format, 0-based channel, frames per read, connection |
+| `restore` | 1 | give the speakers back to the previous entertainment connection |
+| `media.offer` | 1 | 0: leave the media channel out of service discovery (the phone may keep its music on Bluetooth A2DP, or refuse the session) |
+| `media.focus` | 1 | 0: answer the phone's media focus request (`GAIN`) with `LOSS` (the phone pauses its music) |
+
+### Probe tool
+
+`/mnt/efs-system/bin/aaudio` plays a tone or a raw file on a device, or records one, while holding connections
+through the HMI socket (so `aad` must be held). It prints the device's capabilities, the setup and the `AM` lines:
+
+```sh
+aaudio -c 21 play 0,0 44100 2 5            # tone on ent3 under 21: is media audible, does the radio stop?
+aaudio -c 117 play 0,1 22050 1 3           # tone on navi under 117 (116 with announcements during calls), over the radio: lowered, not stopped?
+aaudio -c 113 -c 112 play 0,5 22050 1 3    # tone on tones1 under 112 with 113: radio paused?
+aaudio play 0,0 44100 2 3                  # without a connection: silent? does the write block?
+aaudio -c 113 rec 1,0 11025 8 5 /fs/tmpfs/mic.raw   # talk; prints each channel's peak
+```
+
+### Car test: audio (card 1120)
+
+Card 1119 has neither the HMI side nor `aaudio`: a new `aad` alone can only show whether the devices open and take
+the format (`audio speech: setup rate 22050 ...` in `/tmp/aad.log`) and whether anything is heard without a
+connection. Connections need card 1120. On 1119 a session takes the phone's music away from A2DP (the phone sends it
+on channel 4 and stock `aad` drops it). With the new `aad` on 1119, try in this order and note whether the session
+still starts and where the music plays: `-a 'media.offer 0'` (music should stay on A2DP), plain (music on `ent3`
+without a connection: heard or silent?), `-a 'media.focus 0'` (the phone should pause). Whichever keeps A2DP can go
+into `/HBpersistence/aa_audio` until card 1120.
+
+1. Flash card 1120. Check radio, A2DP and the Bluetooth phone as before.
+2. Probe, radio playing: `touch /tmp/aad.hold; slay aad`, then the `aaudio` lines above. Note for each: heard or
+   not, what the radio did, the `AM` lines (`START`, `FADED`, `ERROR`). The mic recording: the voice should peak on
+   index 5; `mmi pull /fs/tmpfs/mic.raw` (8 ch S16_LE 11025). Then `rm /tmp/aad.hold; slay aad`.
+3. Session: start the head unit server, let `aad` connect, open Android Auto (NAV). The NAV key lights; TUN, MED etc.
+   close Android Auto and light their own key.
+4. Prompts first, with the radio (then A2DP) playing and no Android Auto music: start a route in Maps. Prompts are
+   heard over the lowered radio, which comes back to full level after each. `/tmp/aad.log`: `focus: navigation
+   prompts use conn 117`, `focus speech conn 117: idle -> requested -> started -> audible`, `audio speech: setup
+   rate 22050 voices 1`, and after the prompt `audio speech: closed` and `-> idle`. `/tmp/aa-hmi.log`: `AM START
+   117`, `AM FADED 117`, and no `AM STOP` for the radio's 12. Android Auto's UI clicks (system sounds) go the same way.
+5. Music: play something in Android Auto. The radio stops, music comes from the speakers (`focus media conn 21`,
+   `audio media: setup rate 44100 ...`; few `underruns`, no `dropped` in the `closed` lines). Prompts duck it as
+   above. Volume knob and mute act on it. Press TUN: the radio plays, Android Auto pauses (phone focus `3` in the
+   log). Play again in Android Auto: it takes the speakers back.
+6. Assistant (soft key 12 or the phone): music pauses, the answer is heard (`focus voice conn 112`, `mic: first
+   read`), and the phone hears you. Receive a Bluetooth call: music pauses and comes back after the call.
+7. End the session (unplug or stop the server): the previous source comes back (`giving the speakers back to conn N`).
+8. Logs: `/tmp/aad.log`, `/tmp/aa-hmi.log` (every audio management callback), `sloginfo`.
+
+Adjusting without a flash: write settings to `/fs/tmpfs/aa_audio` (lost at reboot) or `/HBpersistence/aa_audio`, then
+`slay aad`. Examples: prompts only, no Android Auto music on the speakers: `media.dev none`; no media connection 21 on
+this car (`AM ERROR 21`): try `media.conn 20` (shares the media player's connection, untested); a fixed prompt
+connection: `speech.conn 116`; wrong mic channel: `mic.chan 4`; quiet media: `media.gain 150`. Recovery: `rm /HBpersistence/aa_audio` and
+`slay aad`; with audio misbehaving, `-a 'media.dev none'` or `aad -A`; if a connection stays held, `slay aad` makes the
+HMI release everything `aad` requested.
 
 ## Car data
 

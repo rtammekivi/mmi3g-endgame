@@ -2,14 +2,24 @@ package de.audi.tghu.fwhmi;
 
 import de.audi.atip.base.Framework;
 import de.audi.atip.hmi.HMIService;
+import de.audi.atip.hmi.KbdService;
+import de.audi.atip.sysapp.SysApp;
+import de.audi.tghu.navi.app.HMIListenerManager;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.Hashtable;
+import java.util.Vector;
+import org.dsi.ifc.audiomanagement.DSIAudioManagement;
+import org.dsi.ifc.audiomanagement.DSIAudioManagementListener;
+import org.dsi.ifc.base.DSIListener;
+import org.osgi.framework.BundleContext;
+import org.osgi.framework.ServiceReference;
 
-public class AndroidAutoLink implements Runnable {
+public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final int PORT = 37001;
     static final int TERMINAL = 0;
     static final int NAV = 5;
@@ -27,6 +37,10 @@ public class AndroidAutoLink implements Runnable {
     private volatile boolean session;
     private int savedScreen = -1;
     private OutputStream log;
+    private boolean amListening;
+    private DSIAudioManagement am;
+    private Vector held = new Vector();
+    private KbdService savedKeys;
 
     public static synchronized void start() {
         if (instance != null) {
@@ -70,7 +84,29 @@ public class AndroidAutoLink implements Runnable {
     static void screenShown(boolean bl) {
         AndroidAutoLink link = instance;
         if (link != null) {
+            link.keyLight(bl);
             link.send("SHOWN " + (bl ? 1 : 0));
+        }
+    }
+
+    private synchronized void keyLight(boolean bl) {
+        try {
+            KbdService kbdService = Framework.getKeyboardService();
+            if (kbdService == null) {
+                return;
+            }
+            if (bl) {
+                if (this.savedKeys == null) {
+                    this.savedKeys = kbdService.getKbdServiceHandler();
+                }
+                kbdService.setHKIlluminationExclusive(NAV, true);
+            } else if (this.savedKeys != null) {
+                kbdService.setKbdServiceHandler(this.savedKeys);
+                this.savedKeys = null;
+            }
+        }
+        catch (Throwable throwable) {
+            this.log("key light failed: " + throwable);
         }
     }
 
@@ -171,6 +207,7 @@ public class AndroidAutoLink implements Runnable {
             this.client = socket;
         }
         this.log("aad connected");
+        this.amListen();
         this.sendState();
         try {
             InputStream inputStream = socket.getInputStream();
@@ -193,6 +230,7 @@ public class AndroidAutoLink implements Runnable {
         }
         this.session = false;
         this.hide();
+        this.amReleaseAll();
         try {
             socket.close();
         }
@@ -212,7 +250,176 @@ public class AndroidAutoLink implements Runnable {
             this.show();
         } else if (string.equals("HIDE")) {
             this.hide();
+        } else if (string.startsWith("AM ")) {
+            this.amCommand(string);
         }
+    }
+
+    private void amListen() {
+        if (this.amListening) {
+            return;
+        }
+        try {
+            BundleContext bundleContext = Framework.getBundleContext();
+            Hashtable hashtable = new Hashtable();
+            hashtable.put("DEVICE_NAME", DSIAudioManagementListener.class.getName());
+            hashtable.put("DEVICE_INSTANCE", new Integer(0));
+            bundleContext.registerService(DSIListener.class.getName(), this, hashtable);
+            Framework.getJDSIAdmin().startDSIService(DSIAudioManagement.class.getName(), 0);
+            this.amListening = true;
+            this.log("audio management listener registered");
+        }
+        catch (Throwable throwable) {
+            this.log("audio management listener failed: " + throwable);
+        }
+    }
+
+    private DSIAudioManagement am() {
+        if (this.am == null) {
+            try {
+                BundleContext bundleContext = Framework.getBundleContext();
+                ServiceReference serviceReference = bundleContext.getServiceReference(DSIAudioManagement.class.getName());
+                if (serviceReference != null) {
+                    this.am = (DSIAudioManagement)bundleContext.getService(serviceReference);
+                }
+            }
+            catch (Throwable throwable) {
+                this.log("audio management lookup failed: " + throwable);
+            }
+        }
+        return this.am;
+    }
+
+    private void amCommand(String string) {
+        char c = string.length() > 3 ? string.charAt(3) : ' ';
+        int n;
+        try {
+            n = Integer.parseInt(string.substring(5).trim());
+        }
+        catch (Throwable throwable) {
+            return;
+        }
+        if (c == 'E') {
+            int n2 = -1;
+            try {
+                n2 = SysApp.getInstance().getModelBank().activeEntertainmentConnectionChoice.getValue();
+            }
+            catch (Throwable throwable) {
+            }
+            this.send("AM ENT " + n2);
+            return;
+        }
+        if (c == 'N') {
+            int n3 = 117;
+            try {
+                if (HMIListenerManager.getInstance().getSetupListener().announcementOnCall()) {
+                    n3 = 116;
+                }
+            }
+            catch (Throwable throwable) {
+            }
+            this.send("AM NAV " + n3);
+            return;
+        }
+        DSIAudioManagement dSIAudioManagement = this.am();
+        if (dSIAudioManagement == null) {
+            this.log("no audio management for " + string);
+            return;
+        }
+        try {
+            Integer integer = new Integer(n);
+            switch (c) {
+                case 'R': {
+                    if (!this.held.contains(integer)) {
+                        this.held.addElement(integer);
+                    }
+                    dSIAudioManagement.requestConnection(n);
+                    break;
+                }
+                case 'F': {
+                    dSIAudioManagement.fadeToConnection(n);
+                    break;
+                }
+                case 'X': {
+                    this.held.removeElement(integer);
+                    dSIAudioManagement.releaseConnection(n);
+                    break;
+                }
+                case 'D': {
+                    dSIAudioManagement.stopAudioDone(n);
+                    break;
+                }
+                case 'Q': {
+                    dSIAudioManagement.requestActiveConnection(n);
+                    break;
+                }
+                case 'A': {
+                    dSIAudioManagement.requestActiveEntertainmentConnection(n);
+                    break;
+                }
+            }
+        }
+        catch (Throwable throwable) {
+            this.log(string + " failed: " + throwable);
+        }
+    }
+
+    private void amReleaseAll() {
+        DSIAudioManagement dSIAudioManagement = this.am();
+        while (!this.held.isEmpty()) {
+            Integer integer = (Integer)this.held.elementAt(0);
+            this.held.removeElementAt(0);
+            this.log("releasing " + integer);
+            try {
+                if (dSIAudioManagement != null) {
+                    dSIAudioManagement.releaseConnection(integer.intValue());
+                }
+            }
+            catch (Throwable throwable) {
+                this.log("release failed: " + throwable);
+            }
+        }
+    }
+
+    private void amEvent(String string) {
+        this.log(string);
+        this.send(string);
+    }
+
+    public void updateAMAvailable(boolean bl, int n) {
+        this.amEvent("AM AVAIL " + (bl ? 1 : 0) + " " + n);
+    }
+
+    public void stopConnection(int n) {
+        this.amEvent("AM STOP " + n);
+    }
+
+    public void pauseConnection(int n) {
+        this.amEvent("AM PAUSE " + n);
+    }
+
+    public void startConnection(int n) {
+        this.amEvent("AM START " + n);
+    }
+
+    public void errorConnection(int n, int n2) {
+        this.amEvent("AM ERROR " + n + " " + n2);
+    }
+
+    public void fadedIn(int n) {
+        this.amEvent("AM FADED " + n);
+    }
+
+    public void responseActiveConnection(int n, int n2) {
+        this.amEvent("AM ACTIVE " + n + " " + n2);
+    }
+
+    public void responseActiveEntertainmentConnection(int n, int n2) {
+        this.amEvent("AM ACTIVEENT " + n + " " + n2);
+    }
+
+    public void asyncException(int n, String string, int n2) {
+        this.log("audio management exception " + n + " " + string + " " + n2);
     }
 
     private static HMIService hmiService() {

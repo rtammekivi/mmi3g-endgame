@@ -13,8 +13,10 @@
 #include <unistd.h>
 
 #include "aa.h"
+#include "audio.h"
 #include "feed.h"
 #include "feedrm.h"
+#include "focus.h"
 #include "gps.h"
 #include "iom.h"
 #include "usb.h"
@@ -78,6 +80,11 @@ static struct {
 	unsigned crop_w;
 	int crop_l;
 	unsigned long video_bytes;
+
+	struct audio_cfg audio;
+	int audio_off;
+	int voice_session;
+	int mic_open;
 } g;
 
 static uint64_t now_us(void *ctx)
@@ -330,10 +337,65 @@ static void *graph_thread(void *arg)
 	return NULL;
 }
 
+static void audio_cb(void *ctx, int channel, const uint8_t *p, size_t n, uint64_t ts)
+{
+	(void)ctx;
+	(void)ts;
+	audio_put(audio_stream_of(channel), p, n);
+}
+
+static void audio_state(int stream, int playing, int voice)
+{
+	logmsg("audio %d %s%s", stream, playing ? "playing" : "idle", voice ? " (voice)" : "");
+	focus_active(voice && stream == AUDIO_SPEECH ? FOCUS_VOICE : stream, playing);
+}
+
+static void voice_route(void)
+{
+	audio_voice(AUDIO_SPEECH, g.voice_session || g.mic_open);
+}
+
+static void mic_cb(const uint8_t *pcm, size_t len, uint64_t ts)
+{
+	pthread_mutex_lock(&g.aa_lock);
+	if (g.aa)
+		aa_send_mic(g.aa, pcm, len, ts);
+	pthread_mutex_unlock(&g.aa_lock);
+}
+
+static void focus_hmi_line(const char *line)
+{
+	logmsg("hmi < %.*s", (int)strcspn(line, "\n"), line);
+	hmi_send(line);
+}
+
+static void focus_phone_state(int state)
+{
+	pthread_mutex_lock(&g.aa_lock);
+	if (g.aa)
+		aa_audio_focus(g.aa, state);
+	pthread_mutex_unlock(&g.aa_lock);
+}
+
 static void event_cb(void *ctx, const char *what, int value)
 {
 	(void)ctx;
 	logmsg("event %s %d", what, value);
+	if (!strcmp(what, "audio_focus")) {
+		if (value != 1 || g.audio.media_focus)
+			focus_phone(value);
+	}
+	else if (!strcmp(what, "audio_stop"))
+		audio_end(audio_stream_of(value));
+	else if (!strcmp(what, "mic")) {
+		g.mic_open = value;
+		voice_route();
+		focus_active(FOCUS_MIC, value);
+		audio_mic(value);
+	} else if (!strcmp(what, "voice_session")) {
+		g.voice_session = value == 1;
+		voice_route();
+	}
 	if (!strcmp(what, "video_start") && g.graph_type && !g.video_started) {
 		g.video_started = 1;
 		if (strcmp(g.url + (strncmp(g.url, "file:", 5) ? 0 : 5), g.feed_path) || feedrm_ready()) {
@@ -552,6 +614,7 @@ static void *hmi_thread(void *arg)
 		if (g.aa)
 			hmi_send("SESSION 1\n");
 		pthread_mutex_unlock(&g.aa_lock);
+		focus_hmi(1);
 		for (;;) {
 			char ch;
 
@@ -575,11 +638,15 @@ static void *hmi_thread(void *arg)
 				hmi_key(line[2], code, x, y);
 			} else if (!strncmp(line, "SHOWN ", 6)) {
 				shown(atoi(line + 6) != 0);
+			} else if (!strncmp(line, "AM ", 3)) {
+				logmsg("hmi > %s", line);
+				focus_am(line);
 			} else {
 				car_line(line);
 			}
 		}
 		logmsg("HMI disconnected");
+		focus_hmi(0);
 		pthread_mutex_lock(&g.hmi_lock);
 		g.hmi_fd = -1;
 		pthread_mutex_unlock(&g.hmi_lock);
@@ -597,11 +664,16 @@ static void run_session(void)
 	memset(&io, 0, sizeof(io));
 	io.send = send_cb;
 	io.video = video_cb;
+	io.audio = audio_cb;
 	io.event = event_cb;
 	io.log = log_cb;
 	io.now_us = now_us;
 	io.entropy = entropy;
 
+	if (!g.audio.media_offer)
+		cfg.features &= ~AA_FEAT_MEDIA_AUDIO;
+	if (!g.audio.media_focus)
+		cfg.features |= AA_FEAT_DENY_MEDIA_FOCUS;
 	feedrm_reset();
 	unlink(IOM_WANT_IDR);
 	g.video_started = 0;
@@ -620,6 +692,7 @@ static void run_session(void)
 		return;
 	}
 	pthread_mutex_unlock(&g.aa_lock);
+	focus_session(1);
 
 	for (;;) {
 		uint8_t buf[XFER_SIZE];
@@ -666,6 +739,12 @@ static void run_session(void)
 	pthread_mutex_unlock(&g.aa_lock);
 	g.video_started = 0;
 	feedrm_stop();
+	focus_session(0);
+	g.voice_session = 0;
+	g.mic_open = 0;
+	voice_route();
+	audio_flush_all();
+	audio_stats();
 	logmsg("session ended, video bytes %lu", g.video_bytes);
 }
 
@@ -707,6 +786,11 @@ int main(int argc, char **argv)
 	g.dump_fd = -1;
 	g.hmi_fd = -1;
 	g.sock = -1;
+	audio_defaults(&g.audio);
+	if (audio_cfg_load(&g.audio, AUDIO_CFG_SAVED) > 0)
+		logmsg("audio: settings from %s", AUDIO_CFG_SAVED);
+	if (audio_cfg_load(&g.audio, AUDIO_CFG) > 0)
+		logmsg("audio: settings from %s", AUDIO_CFG);
 	for (i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "-t") && i + 1 < argc)
 			g.graph_type = argv[++i];
@@ -744,6 +828,11 @@ int main(int argc, char **argv)
 			g.crop_l = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-P") && i + 1 < argc)
 			g.pad_ms = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-a") && i + 1 < argc) {
+			if (audio_cfg_line(&g.audio, argv[++i]) < 0)
+				logmsg("audio: unknown setting '%s'", argv[i]);
+		} else if (!strcmp(argv[i], "-A"))
+			g.audio_off = 1;
 	}
 	if (!g.url) {
 		snprintf(url, sizeof(url), "file:%s", g.feed_path);
@@ -760,6 +849,19 @@ int main(int argc, char **argv)
 	       g.graph_type ? g.graph_type : "-", g.url);
 	if (feedrm_start(g.feed_path, g.feed_size, g.pad_ms) < 0)
 		logmsg("feed %s failed", g.feed_path);
+	if (!g.audio_off) {
+		struct focus_io fio = { focus_hmi_line, focus_phone_state, logmsg };
+		int conn[FOCUS_SLOTS];
+
+		for (i = 0; i < AUDIO_STREAMS; i++)
+			conn[i] = g.audio.out[i].conn;
+		if (g.audio.out[AUDIO_SYSTEM].dev[0] == '=')
+			conn[FOCUS_SYSTEM] = 0;
+		conn[FOCUS_MIC] = g.audio.mic_conn;
+		conn[FOCUS_VOICE] = g.audio.out[AUDIO_SPEECH].vconn;
+		focus_init(conn, g.audio.restore, &fio);
+		audio_start(&g.audio, audio_state, mic_cb);
+	}
 	pthread_create(&t, NULL, graph_thread, NULL);
 	pthread_create(&t, NULL, hmi_thread, NULL);
 	if (g.gps_dev)
