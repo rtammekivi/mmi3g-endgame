@@ -399,6 +399,7 @@
 0807aa00 $OPENQNX/trunk/lib/c/time/xtzset.c .data=0808e27c .bss=080929dc .rodata=0808bbd4 -libc -patch=xtzset
 0807b040 $OPENQNX/trunk/lib/c/unix/tcsetsid.c -libc
 0807b060 $OPENQNX/trunk/lib/c/xopen/fstat64.c -libc
+0807b0c0 $OPENQNX/trunk/lib/c/1a/confstr.c .rodata=0808bbfc -libc -patch=confstr
 0807b600 $OPENQNX/trunk/lib/c/ansi/_findenv.c .bss=08092a68 .rodata=0808bc0c -libc
 0807b740 $OPENQNX/trunk/lib/c/ansi/ldiv.c .rodata=0808bc10 -libc
 0807b780 $OPENQNX/trunk/lib/c/ansi/xldscale.c -libc
