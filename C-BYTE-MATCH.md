@@ -3931,6 +3931,28 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `CDiagState::startTimer`).
 - **A function-local static object** is matched with the object, its guard byte and the `atexit` destructor
   `__tcf_0` mapped by address in `asmtree-syms` (ndr `CDebug::instance`).
+- **A boolean return written as two returns**: `if (*out != 0) return 1; return 0;` where ours wrote
+  `return *out != 0;` (or `?:`, or an `if (*out == 0)` form) moved the loop index and a parameter into each other's
+  callee-saved registers over the whole function; the tail shape is worth a sweep even when the first difference
+  is at the top (ndr `mcFindCommand`, 56 to 0).
+- **A retry loop whose exit test is repeated after the wait** (`delay(10); r == 11; bt` back to the call, the
+  error messages as tail calls `jmp @r2`): the `switch` on the result sits inside the `do { } while (r == EAGAIN)`
+  with `return` in every other case; a `while` around the call with the `switch` after it gives the plain loop.
+  The case order then picks the registers of the per-case call addresses (ndr `mcLockOut`, 120 to 0).
+- **`add #imm` to a struct pointer before a far field load** (`mov.w #0xe8,r7; add r7,r8; mov.l @r8,r6`) where ours
+  splits the offset into an add and an `@(disp,rN)`: the field is read through a pointer local
+  (`unsigned *m = &b->marker; if (*m != ...)`). An `if (x > N) a++; else b[x]++;` laid out the other way round is
+  the reverse condition (ndr `mcLogBuffer`, 87 to 0).
+- **A `memcpy` call with a constant length in a C unit with builtins**: the length is a variable at tree level
+  (`len = 19; ... memcpy(buf, s, len)`, folded by cse later); a literal 19 is inlined as moves (ndr
+  `mcOpenChannel`). A destination of unknown alignment keeps a constant-length call too.
+- **A `char` parameter in two registers** (`exts.b r4,r8; mov r8,r10`, r10 shifted for an index): a block reads
+  an `int c = ch;` copy declared with the other locals (ndr `mcOpenChannel`).
+- **Two calls differing in one argument kept apart** (`if (h == 0) log(.., "none"); else log(.., h);` with each
+  call in its own block): crossjumping merges them into one call unless the test carries
+  `__builtin_expect` (ndr `mcCmdHelp`, 43 to 12).
+- **A character array initialised from a string literal in a block** (`char tmp[7] = "??????";`) copies from the
+  literal (`mov.l @r9+`, `mov.w`, `mov.b`) where `strcpy` or `memcpy` with builtins store immediates (ndr `mcName`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
