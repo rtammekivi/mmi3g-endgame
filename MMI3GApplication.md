@@ -1621,6 +1621,28 @@ Parked:
   which callers' declarations do). Variants it writes: a pointer variable that is only read (`tab.p = ptrP`, set by
   another table's function), a nonzero last word and constants loaded with `mov.w` or `add`.
 
+## Round mmi-audlo (audio and SPHSound 0x8365000-0x8387758)
+
+- Matched: `CAmpLCCtor.cc` (16 branch-free amplifier widget constructors lifted by `tools/genctorexpr.py <seg0> <out.cc>
+  addr...`, which bails on constructors that read `this` fields, branch, build a temporary functor or store bytes),
+  sound setting tables, `AudioManager` destructor and helpers, mixer slots, wrapper requests and channel sinks.
+- `08384dd8` (pointer-to-member call on element `i` of a 40-byte array): GCC 3.4 tests the virtual bit with
+  `xor #1`/`bf`; GCC 3.3 gets the branch right, but it loads the 16-bit index `extu.w` and the element base before
+  the delta (`unsigned short`, `int` and cast spellings, local copies of the PMF tried).
+- `0838553a` (`a == m_12 && b == m_16 && c == m_20` returning 1 when they differ): the firmware copies `self` to r1
+  before `add #20`, ours adds to r4 (early-return, bool, cast, nested-struct and pointer spellings tried).
+- `08377508` (amp value back to setting): value and result r8/r9 swap, `mov #0,r3` placed differently.
+- `083783dc` (reset one source): `bt` against `bt.s`, delay slot filled from the target's `mov r8,r1`.
+- `08379adc` (`&&` chain of const-ref temporaries): result kept in r10, firmware builds it in r0.
+- `0837cf24` (bit iterator with statics), `0837da6c` (singleton with a local static: its `__tcf_0` `0837d028` is
+  already in `leaf/calls.cc`), `0837e258` (list index: firmware computes `self + 20` before the compare).
+- `08381d78 08381e10` (sink table search): a do-while pointer loop leaves only the order of the first three
+  constants (0xf2, 0, table); `08381ea0` (`ok` in r12 against r9).
+- Separate zero registers for member stores: `08383a4c` (channel entry destructor), `08384e78 0838614e`
+  (constructors).
+- Not C: `083734c4 08373ca4` start with `add r1,r4` and are entries into the middle of a constructor.
+- Constructor lifter bails left: `083700dc 0837078c 08371b1c 08374940 08372a68`.
+
 ## Round mmi-audhi (audio/SA/SPH upper half 0x9058a94-0x91d0000, `sa/`)
 
 - Generators: `tools/genctormembers.py` (default constructors: member `T()` calls in offset order, an optional
