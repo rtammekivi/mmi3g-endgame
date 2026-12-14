@@ -124,6 +124,7 @@ static struct {
 	int graph_want;
 	int graph_busy;
 	int video_started;
+	int announced;
 	int graph_fd;
 	uint64_t restart_us;
 	int dump_fd;
@@ -962,7 +963,7 @@ static void *hmi_thread(void *arg)
 		pthread_mutex_unlock(&g.hmi_lock);
 		shown(0);
 		pthread_mutex_lock(&g.aa_lock);
-		if (g.aa)
+		if (g.announced)
 			hmi_send("SESSION 1\n");
 		pthread_mutex_unlock(&g.aa_lock);
 		focus_hmi(1);
@@ -1142,6 +1143,12 @@ static void run_session(void)
 			break;
 		}
 		aa_tick(g.aa);
+		if (!g.announced && aa_established(g.aa)) {
+			g.announced = 1;
+			hmi_send("SESSION 1\n");
+			if (g.autoshow)
+				hmi_send("SHOW\n");
+		}
 		if (feedrm_want_idr() && g.focus && now_us(NULL) - g.idr_req_us > IDR_RETRY_MS * 1000ULL) {
 			g.idr_req_us = now_us(NULL);
 			logmsg("feed: reader needs an IDR, %s", g.idr_cycle ? "cycling video focus" : "resending video focus");
@@ -1401,12 +1408,12 @@ int main(int argc, char **argv)
 			delay(g.tcp ? RECONNECT_MS : 200);
 			continue;
 		}
-		hmi_send("SESSION 1\n");
-		if (g.autoshow)
-			hmi_send("SHOW\n");
 		run_session();
 		transport_close();
-		hmi_send("SESSION 0\n");
+		if (g.announced) {
+			g.announced = 0;
+			hmi_send("SESSION 0\n");
+		}
 		nav_line(-1, "");
 		stop_graph();
 		shown(0);

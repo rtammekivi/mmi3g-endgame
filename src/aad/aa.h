@@ -198,6 +198,7 @@ int aa_start(struct aa_session *s);
 int aa_feed(struct aa_session *s, const uint8_t *data, size_t len);
 int aa_tick(struct aa_session *s);
 int aa_running(const struct aa_session *s);
+int aa_established(const struct aa_session *s);
 int aa_send_key(struct aa_session *s, int code, int pressed);
 int aa_send_rotary(struct aa_session *s, int delta);
 int aa_set_night(struct aa_session *s, int night);

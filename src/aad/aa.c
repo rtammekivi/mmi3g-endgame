@@ -1156,6 +1156,11 @@ int aa_running(const struct aa_session *s)
 	return s->state != ST_STOPPED;
 }
 
+int aa_established(const struct aa_session *s)
+{
+	return s->state == ST_RUNNING;
+}
+
 static int send_input(struct aa_session *s, const pbw *events, int field)
 {
 	uint8_t b[64];
