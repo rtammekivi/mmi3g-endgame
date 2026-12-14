@@ -69,6 +69,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `if (ev != 0)` block), not the parameter itself; the entry block's `mov r4,r9; tst r9,r9` then follows too.
   Asm uses, `self` copies and `-fno-cprop-registers` don't place the copy (SIMClient_callback, 13 to 0).
 - **`long long` vs two `int`s**: on SH-4, 64-bit arguments change register/stack splitting and live ranges (e.g. `CNvAudioNVTI::a5` dropped from 25/192 diffs to 0 once its `(int, int)` pair became the real `long long` used by its sibling `Submit`).
+- **A constant 0 second argument next to a field**: `mov.l @(f,r9),r5; mov #0,r6; jsr; mov r8,r4` on some calls of a
+  callee and `mov.l @(f,r9),r5; mov.l @(f+4,r9),r6` on others is one `unsigned long long` parameter: the first is an
+  `unsigned` field zero-extended (`op(p.m_8)` with `void op(unsigned long long)`), the second a 64-bit field. An
+  `(int, int)` prototype with a literal `0`, or a two-`int` struct by value, gives the same registers but another
+  insn order around the `bf.s` and the callee-address load on some calls (MMI3GApplication
+  `audio/saWriteWide.cc`, parked as a "hoisted `mov #0,r6`"). A reader whose low word alone is stored while the
+  result sits in a register pair across the next call (`mov r0,r8` with r9 saved and unused) returns `unsigned long
+  long` into a 64-bit local (`audio/saRead.cc`).
+- **Check that a parked function is still parked**: before working on a list from the notes, look for its asm file
+  in the build's tree (`out/build/<name>/asm`) or grep its label in `src/`. A later generator round may have matched
+  it, and a second definition only fails at the final link.
 - **Stack parameters**: take their types from a caller's prototype (a matched caller or another draft's) before
   sweeping store orders. Feed's four `int` stack arguments were `(long long off, void *cur, int seq)` in the
   process draft's call; with them, a `void` return and its stores in Ghidra's order it matched, where 5040 orders of
@@ -269,6 +280,79 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   test whose arms reach the end of the switch through their own `bra`): the source has empty cases (`case 0x71:
   case 0x72: break;`). GCC 3.4 drops cases whose label is the default's, so `default` needs a statement of its
   own (even a redundant `ret = len;`) for them to stay in the tree (ndr `CNdrSystem::iosWrite`).
+- **A parked draft's branch targets first**: before reading a scheduling difference, check where every `bra`/`bf`
+  of the original lands. The `setAttribute*` family was parked for "scheduling of `trace.info` around the nested
+  calls"; its first differing line was a `bra` to the trace call: the warning arm falls through to the common tail
+  (`if (a) warn1; else if (!f()) warn2; info; send;`), where the draft nested the tail in the `else`. With the tail
+  in both paths the varargs call is no longer in a conditional arm and its argument loads schedule as the original's.
+- **Two temporaries' address registers swapped** (`CHBStubClient(id, -1, CHBProcess())` with frame offsets past the
+  displacement range: client address in r8, process in r9, ours the other way): local-alloc ranks by references per
+  insn of life, so the shorter-lived address gets the first register. Written as nested temporaries the outer
+  object's address is computed first (argument 0 of its constructor) and lives across both calls. The original's
+  outer address is born after the inner constructor call although its frame slot comes first: an inline function
+  returning the object by value with the inner one a named local (`static inline T make(unsigned id) { P p; return
+  T(id, -1, p); }`). The return slot is allocated when the call is expanded, the local's slot and constructor call
+  next, the `this` of the return slot last. Naming or reference-binding either temporary in the caller fixes the
+  registers and breaks the slot order.
+- **An inline helper's parameter types set when its argument is evaluated**: a by-value `int id` parameter is loaded
+  before the body (into a call-saved register across the helper's first call), a `const int &id` computes the address
+  first, and `(const int *ids, int i)` with `ids[i]` at the use leaves the index arithmetic after that call, where
+  sched2 can only put part of it in the delay slot (`mov r11,r9; jsr; shll2 r9`). One helper shape then covers the
+  whole family (MMI3GApplication `hb/stubNotifyRequestInst.cc`, 60 handlers).
+- **A generated family's parked members by hand, plainly**: a draft written straight from the disassembly with plain
+  members and the obvious statements often matches where the family's generator shape (cast accessors, `!= ||`
+  conditions, pointer walks) did not: the change-notifying setters are `if (m_state == 2 && m_value == v) return;
+  m_value = v; notify(id);` on plain members (`hb/notifySetterPlain.cc`, 206 of them), the struct trace dumps
+  `trace.info(fmt, m_0, m_8, m_9)` with `unsigned char` members (`audio/structTraceDump.cc`), the traced SA
+  requests a `const H &h = p.m_head` reference for the fields read after the check (`audio/saRequestCheck.cc`).
+  A flag printed as one of two strings with the "false" string loaded first is `m == 0 ? strFalse : strTrue`.
+- **Two base registers for neighbouring `int` members are not two sub-objects**: SH-4 splits an SImode offset past
+  60 into a base that `add #imm` can reach and a displacement up to 60: `add #64` for offsets 64-124, `add #124` for
+  128-184. Members at 120/124 and 128/132 of one plain struct come out as `add #64; @(56)`, `@(60)` and `add #124;
+  @(4)`, `@(8)`; a value read as `add #-60,r1; mov.l @(60,r1)` right after the state at `@(36,r1)` is cse rewriting
+  the second base from the first (`this + 64` as `(this + 124) - 60`). Byte and word members get the full offset in
+  the `add`. Plain members first, before accessors, sub-structs or unions.
+- **`cmp/eq` operand order follows the members' signedness**: two byte or word members compared without an
+  extension (`mov.b @r1,r3; mov.b @r2,r1`) give `cmp/eq r1,r3` for `char`/`short` and `cmp/eq r3,r1` for `unsigned
+  char`/`unsigned short`, with the same source text `m_4 == o.m_4`. Sweep the member type before reordering the
+  operands (MMI3GApplication `audio/valueTypesDerived.cc`).
+- **A field of a stack object stored straight to the frame while the object's address sits in a register**
+  (`mov.l r8,@(8,r14)` next to `mov r14,r8; add #4,r8` for the neighbouring field and the call): every access to a
+  `BLKmode` local at a non-zero frame offset computes `&m` into a fresh pseudo. cse1 merges them, and gcse merges
+  them across blocks; combine folds only the first use after the definition (the only one with a log link), and cse
+  never folds `(fp + 4) + 4`, a `PLUS` of two equal powers of two (kept for auto-increment). So the direct store means
+  the unit has no gcse (`-fno-gcse`) and the store is the address's first use. Try the flag on a parked family
+  before reshaping the source (MMI3GApplication `audio/saRequestFlag.cc`, 18 functions parked through several
+  rounds).
+- **Three words copied load, load, store, load, store, store** (`mov.l @r5,r1; mov.l @(8,r5),r2; mov.l r1,@r4;
+  mov.l @(4,r5),r1; mov.l r2,@(8,r4); mov.l r1,@(4,r4)`): an `int` followed by a `long long` member, each assigned
+  on its own; three `int` members or a 12-byte struct copy give other orders or a `__movstrSI12_i4` call
+  (MMI3GApplication `audio/recordCopy.cc`).
+- **`add #N,r15` right after a call, ahead of plain stores**, where ours leaves the pop to the epilogue's `mov
+  r14,r15`: the statements after the call belong to an inlined function. Expanding an inlined body flushes the
+  pending stack adjustment even when the body is empty: a member with an inline empty constructor after a base
+  constructor call (MMI3GApplication `audio/proxyCtorNosib.cc`, 149 proxy constructors), an inline `setOwn(c, v, m)`
+  after the base `set(...)` call (`audio/recordSet.cc`).
+- **A self-assignment test's operand order is the source's**: `cmp/eq r4,r5` is `if (&o != this)`, `cmp/eq r5,r4`
+  `if (this != &o)`.
+- **A stack-passed pointer loaded ahead of the register stores** (`mov.l @(24,r14),r5` before two field stores,
+  ours in the call's delay slot): the parameter is `const` (`const void *const d`).
+- **FPU code in a split source**: `-m4` code switches precision through `__fpscr_values`; map it to its address in
+  `asmtree-syms` (`__fpscr_values=0x09a61230` in MMI3GApplication) or the compare tool sees no function at all.
+- **An argument holding an inlined call is evaluated first**: `expand_call` precomputes every argument whose tree has
+  a C++-specific node (`calls_function` gives up on them), and the body of an inlined function is one. So
+  `q.post(0, T())` with an inline `T()` runs the constructor before `this` and the other arguments are computed: a
+  value the original computes ahead of that call and keeps in a call-saved register (`mov.w K,r8; jsr ctor; add
+  r0,r8`) is a local declared before the statement (`Queue &queue = mixer->m_89c; int kind = 0;`). The inlined
+  constructor's `this` is also what keeps the temporary's address in one register for both calls (MMI3GApplication
+  `audio/mixerQueuePost.cc`).
+- **A named local built by an inline factory moves the temp slots**: `T any(make(id));` allocates `any`, then the
+  factory's local; `T any(id, -1, P());` takes the `P` temporary's slot first, out of the block the previous scope
+  freed, so the temporary lands 4 bytes lower (`+32` for `+36`) once freed slots of other sizes are split.
+- **A byte far inside a message addressed from the payload base** (`mov r9,r3; add #56,r3; mov.w #128,r0; mov.b
+  r1,@(r0,r3)`, ours `mov.w #184,r0; @(r0,r9)`): the payload is a real member struct (`msg->m_data`) and every field
+  is stored through its inline setters taking `const T &` (`msg->m_data.setC(c)`). A cast accessor to the payload
+  (`*(Data *)((char *)msg + 56)`) or direct member stores fold the two offsets.
 
 ## 4. Read C idioms directly from SH-4 patterns
 
@@ -3914,7 +3998,30 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   firmware's `this` one register higher than ours) use one function-level iterator, not a `for` declaration each
   (`Ctemicscpapi::executeSACReading`, 168 to 5 halfwords).
 - **Two separate zero registers among stack arguments** (`mov #0,r1; mov.l r1,@r15; mov #0,r2; mov.l r2,@(4,r15)`)
-  are one `long long` parameter (`FUN_09027a18`).
+  are one `long long` parameter (`FUN_09027a18`). The same holds when two adjacent `int` arguments land in
+  consecutive callee-saved registers ahead of `this` and earlier parameters (r6/r7 to r9/r10 while `this` gets r13):
+  a DImode pseudo has twice the allocation priority (MMI3GApplication `0x90658e8`).
+- **Callee-saved registers in the wrong order with identical instructions**: the allocator (`-dl`, `.lreg`: "used N
+  times across M insns") ranks pseudos by `floor_log2(refs) / length` before sched2 runs, ties in pseudo order. When
+  the firmware has the parameters in r8..r11 in order but its stores in another order, write the stores in parameter
+  order (`this` first): sched2 moves the stores that share a base register with a later load ahead of the others
+  afterwards. A stack parameter stored last loads ahead of an unrelated store when it is `const int`
+  (MMI3GApplication `0x838deb4`, 116 functions).
+- **A local's member stored fp-relative (`@(8,r14)`) while its address sits in a callee-saved register** for the
+  constructor, later calls and the field at offset 0: the local is a member of a frame struct that starts at fp + 0
+  (`struct { Trace trace; M m; } l;`, explicit `init`/`fini`), the calls go through `M &m = l.m;` and the stores
+  through `l.m.field`. Member accesses of a struct at fp + 0 expand as `fp + n`; those of a local at fp + 4 expand
+  as `(fp + 4) + n` and cse hands them the register that already holds `fp + 4`. The `.rtl` dump (`-da`) shows
+  which form an access starts as (MMI3GApplication `0x9098b4c`, 21 functions).
+- **`tst r1,r2` on two `negc` truth values** (no `and; extu.b; tst`): the pair is a named `bool valid = a && b;`
+  tested in the next `if`; `a && b` inside the condition keeps the QImode `and` and its zero-extension. A flag
+  cleared in a loop as `tst r0,r0; subc r1,r1; not r1,r1; and r1,rF` is `if (!call()) flag = false;`, not `flag &=
+  call()` (MMI3GApplication `0x9063018`).
+- **Each side of a 16-bit compare loaded before the other side's address is formed** (`mov r4,r1; add #2,r1; mov.w
+  @r1,r2; mov r5,r1; add #2,r1; mov.w @r1,r1`, two scratch registers): the fields are read through inline accessors
+  (`unsigned short b() const { return m_2; }`, `b() == o.b()`). Direct member compares form both addresses first
+  and need a third register. An `&&` chain whose first mismatch jumps to a trailing `mov #0,r0` while the others
+  use a preloaded r0 is `if (...) return true; else return false;` (MMI3GApplication `0x907b03a`, `0x836a704`).
 - **One load stored to two places** (`mov.l @r12,r1; mov.l r1,@(0,r2); mov.l r1,@(4,r14)`) is a chained assignment
   `info.sink = m_state = sink;`; two statements reload the reference after the first store.
 - **A byte loaded into the result and zero-extended only at the return** (`mov.b @r2,r10` in the arm, `extu.b

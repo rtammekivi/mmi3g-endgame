@@ -30,6 +30,18 @@ struct CHBStubClient {
     CHBProcess m_process;
 };
 
+static inline CHBStubClient anyClient(const int *ids, int i)
+{
+    CHBProcess process;
+    return CHBStubClient(ids[i], -1, process);
+}
+
+static inline CHBStubClient anyClient(unsigned id)
+{
+    CHBProcess process;
+    return CHBStubClient(id, -1, process);
+}
+
 struct CHBStubClientList {
     int find(const CHBStubClient &client) __asm__("FUN_08060c28");
     int insert(const CHBStubClient &client) __asm__("FUN_080615b8");
@@ -91,13 +103,13 @@ void S@A@::notify(const CNotifyRequest &msg)
         int n = @N@;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);

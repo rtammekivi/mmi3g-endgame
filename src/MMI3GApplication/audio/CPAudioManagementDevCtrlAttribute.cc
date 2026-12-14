@@ -90,14 +90,12 @@ void CPAudioManagementDevCtrl::setAttributeInputGain(const int &src, const short
     attr.m_source = -2;
     attr.m_sink = -2;
     attr.m_value = value;
-    if (src == -1) {
+    if (src == -1)
         trace.warning(msgInputGainNoSource);
-    } else {
-        if (!findMapping(src, attr.m_source, attr.m_sink))
-            trace.warning(msgInputGainNoMapping);
-        trace.info(msgInputGain, sourceName(attr.m_source), sinkName(attr.m_sink), value);
-        sendInputGain(attr);
-    }
+    else if (!findMapping(src, attr.m_source, attr.m_sink))
+        trace.warning(msgInputGainNoMapping);
+    trace.info(msgInputGain, sourceName(attr.m_source), sinkName(attr.m_sink), value);
+    sendInputGain(attr);
 }
 
 void CPAudioManagementDevCtrl::setAttributeSubwoofer(const int &src, const short &value)
@@ -107,14 +105,12 @@ void CPAudioManagementDevCtrl::setAttributeSubwoofer(const int &src, const short
     attr.m_source = -2;
     attr.m_sink = -2;
     attr.m_value = value;
-    if (src == -1) {
+    if (src == -1)
         trace.warning(msgSubwooferNoSource);
-    } else {
-        if (!findMapping(src, attr.m_source, attr.m_sink))
-            trace.warning(msgSubwooferNoMapping);
-        trace.info(msgSubwoofer, sourceName(attr.m_source), sinkName(attr.m_sink), value);
-        sendSubwoofer(attr);
-    }
+    else if (!findMapping(src, attr.m_source, attr.m_sink))
+        trace.warning(msgSubwooferNoMapping);
+    trace.info(msgSubwoofer, sourceName(attr.m_source), sinkName(attr.m_sink), value);
+    sendSubwoofer(attr);
 }
 
 void CPAudioManagementDevCtrl::setAttributeSurroundLevel(const int &src, const short &value)
@@ -124,14 +120,12 @@ void CPAudioManagementDevCtrl::setAttributeSurroundLevel(const int &src, const s
     attr.m_source = -2;
     attr.m_sink = -2;
     attr.m_value = value;
-    if (src == -1) {
+    if (src == -1)
         trace.warning(msgSurroundLevelNoSource);
-    } else {
-        if (!findMapping(src, attr.m_source, attr.m_sink))
-            trace.warning(msgSurroundLevelNoMapping);
-        trace.info(msgSurroundLevel, sourceName(attr.m_source), sinkName(attr.m_sink), value);
-        sendSurroundLevel(attr);
-    }
+    else if (!findMapping(src, attr.m_source, attr.m_sink))
+        trace.warning(msgSurroundLevelNoMapping);
+    trace.info(msgSurroundLevel, sourceName(attr.m_source), sinkName(attr.m_sink), value);
+    sendSurroundLevel(attr);
 }
 
 void CPAudioManagementDevCtrl::setAttributeVolumeLevel(const int &src, const short &value)
@@ -141,14 +135,12 @@ void CPAudioManagementDevCtrl::setAttributeVolumeLevel(const int &src, const sho
     attr.m_source = -2;
     attr.m_sink = -2;
     attr.m_value = value;
-    if (src == -1) {
+    if (src == -1)
         trace.warning(msgVolumeLevelNoSource);
-    } else {
-        if (!findMapping(src, attr.m_source, attr.m_sink))
-            trace.warning(msgVolumeLevelNoMapping);
-        trace.info(msgVolumeLevel, sourceName(attr.m_source), sinkName(attr.m_sink), value);
-        sendVolumeLevel(attr);
-    }
+    else if (!findMapping(src, attr.m_source, attr.m_sink))
+        trace.warning(msgVolumeLevelNoMapping);
+    trace.info(msgVolumeLevel, sourceName(attr.m_source), sinkName(attr.m_sink), value);
+    sendVolumeLevel(attr);
 }
 
 void CPAudioManagementDevCtrl::setAttributeSubwooferActivity(const int &src, const int &value)
@@ -158,14 +150,12 @@ void CPAudioManagementDevCtrl::setAttributeSubwooferActivity(const int &src, con
     attr.m_source = -2;
     attr.m_sink = -2;
     attr.m_value = value;
-    if (src == -1) {
+    if (src == -1)
         trace.warning(msgSubwooferActivityNoSource);
-    } else {
-        if (!findMapping(src, attr.m_source, attr.m_sink))
-            trace.warning(msgSubwooferActivityNoMapping);
-        trace.info(msgSubwooferActivity, sourceName(attr.m_source), sinkName(attr.m_sink), value);
-        sendSubwooferActivity(attr);
-    }
+    else if (!findMapping(src, attr.m_source, attr.m_sink))
+        trace.warning(msgSubwooferActivityNoMapping);
+    trace.info(msgSubwooferActivity, sourceName(attr.m_source), sinkName(attr.m_sink), value);
+    sendSubwooferActivity(attr);
 }
 
 void CPAudioManagementDevCtrl::setAttributeAudioPilot(const int &src, const int &value)
@@ -175,14 +165,12 @@ void CPAudioManagementDevCtrl::setAttributeAudioPilot(const int &src, const int 
     attr.m_source = -2;
     attr.m_sink = -2;
     attr.m_value = value;
-    if (src == -1) {
+    if (src == -1)
         trace.warning(msgAudioPilotNoSource);
-    } else {
-        if (!findMapping(src, attr.m_source, attr.m_sink))
-            trace.warning(msgAudioPilotNoMapping);
-        trace.info(msgAudioPilot, sourceName(attr.m_source), sinkName(attr.m_sink), value);
-        sendAudioPilot(attr);
-    }
+    else if (!findMapping(src, attr.m_source, attr.m_sink))
+        trace.warning(msgAudioPilotNoMapping);
+    trace.info(msgAudioPilot, sourceName(attr.m_source), sinkName(attr.m_sink), value);
+    sendAudioPilot(attr);
 }
 
 void CPAudioManagementDevCtrl::setAttributeSurroundOn(const int &src, const int &value)
@@ -192,12 +180,10 @@ void CPAudioManagementDevCtrl::setAttributeSurroundOn(const int &src, const int 
     attr.m_source = -2;
     attr.m_sink = -2;
     attr.m_value = value;
-    if (src == -1) {
+    if (src == -1)
         trace.warning(msgSurroundOnNoSource);
-    } else {
-        if (!findMapping(src, attr.m_source, attr.m_sink))
-            trace.warning(msgSurroundOnNoMapping);
-        trace.info(msgSurroundOn, sourceName(attr.m_source), sinkName(attr.m_sink), value);
-        sendSurroundOn(attr);
-    }
+    else if (!findMapping(src, attr.m_source, attr.m_sink))
+        trace.warning(msgSurroundOnNoMapping);
+    trace.info(msgSurroundOn, sourceName(attr.m_source), sinkName(attr.m_sink), value);
+    sendSurroundOn(attr);
 }

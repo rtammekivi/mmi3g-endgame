@@ -14,6 +14,18 @@ struct CHBStubClient {
     CHBProcess m_process;
 };
 
+static inline CHBStubClient anyClient(const int *ids, int i)
+{
+    CHBProcess process;
+    return CHBStubClient(ids[i], -1, process);
+}
+
+static inline CHBStubClient anyClient(unsigned id)
+{
+    CHBProcess process;
+    return CHBStubClient(id, -1, process);
+}
+
 struct CHBStubClientList {
     int find(const CHBStubClient &client) __asm__("FUN_08060c28");
     int insert(const CHBStubClient &client) __asm__("FUN_080615b8");
@@ -162,13 +174,13 @@ void S080616dc::notify(const CNotifyRequest &msg)
         int n = 28;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -340,13 +352,13 @@ void S080ee060::notify(const CNotifyRequest &msg)
         int n = 18;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -469,13 +481,13 @@ void S080efbb8::notify(const CNotifyRequest &msg)
         int n = 10;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -607,13 +619,13 @@ void S080f2610::notify(const CNotifyRequest &msg)
         int n = 16;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -782,13 +794,13 @@ void S0810e17c::notify(const CNotifyRequest &msg)
         int n = 13;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -844,6 +856,162 @@ void S0810e17c::notify(const CNotifyRequest &msg)
             if (m_s6 == 2) {
                 m = create0810e17c_0(this, &client);
                 m->m_data.set6(m_v6);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V0817d808_0817d378 {
+    V0817d808_0817d378 & operator=(const V0817d808_0817d378 &o) __asm__("FUN_0817d378");
+    char m_0[60];
+};
+
+struct D0817d808 {
+    int m_f1;
+    int m_f2;
+    int m_f3;
+    V0817d808_0817d378 m_f4;
+    int m_f5;
+    void set1(const int &v) { m_f1 = v; }
+    void set2(const int &v) { m_f2 = v; }
+    void set3(const int &v) { m_f3 = v; }
+    void set4(const V0817d808_0817d378 &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+};
+
+struct M0817d808 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0817d808 m_data;
+};
+
+M0817d808 *create0817d808_0(void *x, const CHBStubClient *c) __asm__("FUN_0817ca7c");
+
+class S0817d808 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0817d808");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    int m_v2;
+    int m_v3;
+    V0817d808_0817d378 m_v4;
+    int m_v5;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+};
+
+void S0817d808::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[34];
+        int n = 34;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0817d808 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0817d808_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000002:
+            if (m_s1 == 2) {
+                m = create0817d808_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s2 == 2) {
+                m = create0817d808_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s3 == 2) {
+                m = create0817d808_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000000:
+            if (m_s4 == 2) {
+                m = create0817d808_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s5 == 2) {
+                m = create0817d808_0(this, &client);
+                m->m_data.set5(m_v5);
             }
             break;
         }
@@ -962,13 +1130,13 @@ void S0817fd0c::notify(const CNotifyRequest &msg)
         int n = 27;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -1142,13 +1310,13 @@ void S081b2e30::notify(const CNotifyRequest &msg)
         int n = 13;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -1281,13 +1449,13 @@ void S0832d9bc::notify(const CNotifyRequest &msg)
         int n = 27;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -1386,13 +1554,13 @@ void S0832f2f0::notify(const CNotifyRequest &msg)
         int n = 28;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -1488,13 +1656,13 @@ void S0833099c::notify(const CNotifyRequest &msg)
         int n = 20;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -1520,6 +1688,637 @@ void S0833099c::notify(const CNotifyRequest &msg)
             if (m_s1 == 2) {
                 m = create0833099c_0(this, &client);
                 m->m_data.set1(m_v1);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V0839024c_0838e8b2 {
+    V0839024c_0838e8b2 & operator=(const V0839024c_0838e8b2 &o) __asm__("FUN_0838e8b2");
+    char m_0[12];
+};
+
+struct V0839024c_0838e902 {
+    V0839024c_0838e902 & operator=(const V0839024c_0838e902 &o) __asm__("FUN_0838e902");
+    char m_0[12];
+};
+
+struct V0839024c_0838e952 {
+    V0839024c_0838e952 & operator=(const V0839024c_0838e952 &o) __asm__("FUN_0838e952");
+    char m_0[12];
+};
+
+struct V0839024c_0838e9a2 {
+    V0839024c_0838e9a2 & operator=(const V0839024c_0838e9a2 &o) __asm__("FUN_0838e9a2");
+    char m_0[12];
+};
+
+struct V0839024c_0838e9f2 {
+    V0839024c_0838e9f2 & operator=(const V0839024c_0838e9f2 &o) __asm__("FUN_0838e9f2");
+    char m_0[12];
+};
+
+struct V0839024c_0838ea42 {
+    V0839024c_0838ea42 & operator=(const V0839024c_0838ea42 &o) __asm__("FUN_0838ea42");
+    char m_0[12];
+};
+
+struct V0839024c_0838ea88 {
+    V0839024c_0838ea88 & operator=(const V0839024c_0838ea88 &o) __asm__("FUN_0838ea88");
+    char m_0[12];
+};
+
+struct V0839024c_0838f674 {
+    V0839024c_0838f674 & operator=(const V0839024c_0838f674 &o) __asm__("FUN_0838f674");
+    char m_0[28];
+};
+
+struct D0839024c {
+    int m_f1;
+    V0839024c_0838ea88 m_f2;
+    V0839024c_0838e8b2 m_f3;
+    V0839024c_0838e902 m_f4;
+    V0839024c_0838e952 m_f5;
+    V0839024c_0838e9a2 m_f6;
+    V0839024c_0838e9f2 m_f7;
+    V0839024c_0838ea42 m_f8;
+    V0839024c_0838f674 m_f9;
+    void set1(const int &v) { m_f1 = v; }
+    void set2(const V0839024c_0838ea88 &v) { m_f2 = v; }
+    void set3(const V0839024c_0838e8b2 &v) { m_f3 = v; }
+    void set4(const V0839024c_0838e902 &v) { m_f4 = v; }
+    void set5(const V0839024c_0838e952 &v) { m_f5 = v; }
+    void set6(const V0839024c_0838e9a2 &v) { m_f6 = v; }
+    void set7(const V0839024c_0838e9f2 &v) { m_f7 = v; }
+    void set8(const V0839024c_0838ea42 &v) { m_f8 = v; }
+    void set9(const V0839024c_0838f674 &v) { m_f9 = v; }
+};
+
+struct M0839024c : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0839024c m_data;
+};
+
+M0839024c *create0839024c_0(void *x, const CHBStubClient *c) __asm__("FUN_0838f338");
+
+class S0839024c {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void vf50();
+    virtual void vf51();
+    virtual void vf52();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0839024c");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    V0839024c_0838ea88 m_v2;
+    V0839024c_0838e8b2 m_v3;
+    V0839024c_0838e902 m_v4;
+    V0839024c_0838e952 m_v5;
+    V0839024c_0838e9a2 m_v6;
+    V0839024c_0838e9f2 m_v7;
+    V0839024c_0838ea42 m_v8;
+    V0839024c_0838f674 m_v9;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+};
+
+void S0839024c::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[51];
+        int n = 51;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0839024c *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0839024c_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000005:
+            if (m_s1 == 2) {
+                m = create0839024c_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s2 == 2) {
+                m = create0839024c_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000000:
+            if (m_s3 == 2) {
+                m = create0839024c_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s4 == 2) {
+                m = create0839024c_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s5 == 2) {
+                m = create0839024c_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s6 == 2) {
+                m = create0839024c_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s7 == 2) {
+                m = create0839024c_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s8 == 2) {
+                m = create0839024c_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s9 == 2) {
+                m = create0839024c_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V08394b24_08392b3a {
+    V08394b24_08392b3a & operator=(const V08394b24_08392b3a &o) __asm__("FUN_08392b3a");
+    char m_0[4];
+};
+
+struct V08394b24_08392b7c {
+    V08394b24_08392b7c & operator=(const V08394b24_08392b7c &o) __asm__("FUN_08392b7c");
+    char m_0[16];
+};
+
+struct V08394b24_08392bce {
+    V08394b24_08392bce & operator=(const V08394b24_08392bce &o) __asm__("FUN_08392bce");
+    char m_0[12];
+};
+
+struct V08394b24_08392c1a {
+    V08394b24_08392c1a & operator=(const V08394b24_08392c1a &o) __asm__("FUN_08392c1a");
+    char m_0[12];
+};
+
+struct V08394b24_08392c5e {
+    V08394b24_08392c5e & operator=(const V08394b24_08392c5e &o) __asm__("FUN_08392c5e");
+    char m_0[12];
+};
+
+struct V08394b24_08392c9e {
+    V08394b24_08392c9e & operator=(const V08394b24_08392c9e &o) __asm__("FUN_08392c9e");
+    char m_0[4];
+};
+
+struct V08394b24_08392cda {
+    V08394b24_08392cda & operator=(const V08394b24_08392cda &o) __asm__("FUN_08392cda");
+    char m_0[4];
+};
+
+struct V08394b24_08392d30 {
+    V08394b24_08392d30 & operator=(const V08394b24_08392d30 &o) __asm__("FUN_08392d30");
+    char m_0[48];
+};
+
+struct D08394b24 {
+    V08394b24_08392b7c m_f1;
+    V08394b24_08392b3a m_f2;
+    V08394b24_08392c9e m_f3;
+    V08394b24_08392cda m_f4;
+    V08394b24_08392cda m_f5;
+    V08394b24_08392cda m_f6;
+    V08394b24_08392cda m_f7;
+    V08394b24_08392cda m_f8;
+    V08394b24_08392cda m_f9;
+    V08394b24_08392cda m_f10;
+    V08394b24_08392cda m_f11;
+    V08394b24_08392cda m_f12;
+    V08394b24_08392d30 m_f13;
+    int m_f14;
+    V08394b24_08392bce m_f15;
+    V08394b24_08392c1a m_f16;
+    V08394b24_08392c5e m_f17;
+    V08394b24_08392bce m_f18;
+    V08394b24_08392c1a m_f19;
+    V08394b24_08392bce m_f20;
+    V08394b24_08392bce m_f21;
+    V08394b24_08392c1a m_f22;
+    void set1(const V08394b24_08392b7c &v) { m_f1 = v; }
+    void set2(const V08394b24_08392b3a &v) { m_f2 = v; }
+    void set3(const V08394b24_08392c9e &v) { m_f3 = v; }
+    void set4(const V08394b24_08392cda &v) { m_f4 = v; }
+    void set5(const V08394b24_08392cda &v) { m_f5 = v; }
+    void set6(const V08394b24_08392cda &v) { m_f6 = v; }
+    void set7(const V08394b24_08392cda &v) { m_f7 = v; }
+    void set8(const V08394b24_08392cda &v) { m_f8 = v; }
+    void set9(const V08394b24_08392cda &v) { m_f9 = v; }
+    void set10(const V08394b24_08392cda &v) { m_f10 = v; }
+    void set11(const V08394b24_08392cda &v) { m_f11 = v; }
+    void set12(const V08394b24_08392cda &v) { m_f12 = v; }
+    void set13(const V08394b24_08392d30 &v) { m_f13 = v; }
+    void set14(const int &v) { m_f14 = v; }
+    void set15(const V08394b24_08392bce &v) { m_f15 = v; }
+    void set16(const V08394b24_08392c1a &v) { m_f16 = v; }
+    void set17(const V08394b24_08392c5e &v) { m_f17 = v; }
+    void set18(const V08394b24_08392bce &v) { m_f18 = v; }
+    void set19(const V08394b24_08392c1a &v) { m_f19 = v; }
+    void set20(const V08394b24_08392bce &v) { m_f20 = v; }
+    void set21(const V08394b24_08392bce &v) { m_f21 = v; }
+    void set22(const V08394b24_08392c1a &v) { m_f22 = v; }
+};
+
+struct M08394b24 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D08394b24 m_data;
+};
+
+M08394b24 *create08394b24_0(void *x, const CHBStubClient *c) __asm__("FUN_08393ad0");
+
+class S08394b24 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void vf50();
+    virtual void vf51();
+    virtual void vf52();
+    virtual void vf53();
+    virtual void vf54();
+    virtual void vf55();
+    virtual void vf56();
+    virtual void vf57();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_08394b24");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V08394b24_08392b7c m_v1;
+    V08394b24_08392b3a m_v2;
+    V08394b24_08392c9e m_v3;
+    V08394b24_08392cda m_v4;
+    V08394b24_08392cda m_v5;
+    V08394b24_08392cda m_v6;
+    V08394b24_08392cda m_v7;
+    V08394b24_08392cda m_v8;
+    V08394b24_08392cda m_v9;
+    V08394b24_08392cda m_v10;
+    V08394b24_08392cda m_v11;
+    V08394b24_08392cda m_v12;
+    V08394b24_08392d30 m_v13;
+    int m_v14;
+    V08394b24_08392bce m_v15;
+    V08394b24_08392c1a m_v16;
+    V08394b24_08392c5e m_v17;
+    V08394b24_08392bce m_v18;
+    V08394b24_08392c1a m_v19;
+    V08394b24_08392bce m_v20;
+    V08394b24_08392bce m_v21;
+    V08394b24_08392c1a m_v22;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+    int m_s21;
+    int m_s22;
+};
+
+void S08394b24::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[56];
+        int n = 56;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M08394b24 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create08394b24_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s3 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s4 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s5 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s6 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s7 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s8 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s9 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s10 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc0000014:
+            if (m_s11 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s12 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s13 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s14 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s15 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s16 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s17 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s18 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s19 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s20 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        case 0xc0000013:
+            if (m_s21 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set21(m_v21);
+            }
+            break;
+        case 0xc0000015:
+            if (m_s22 == 2) {
+                m = create08394b24_0(this, &client);
+                m->m_data.set22(m_v22);
             }
             break;
         }
@@ -1577,13 +2376,13 @@ void S08442504::notify(const CNotifyRequest &msg)
         int n = 7;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -1669,13 +2468,13 @@ void S084432ac::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -1707,6 +2506,509 @@ void S084432ac::notify(const CNotifyRequest &msg)
             if (m_s2 == 2) {
                 m = create084432ac_0(this, &client);
                 m->m_data.set2(m_v2);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V08444c7c_08f6c884 {
+    V08444c7c_08f6c884 & operator=(const V08444c7c_08f6c884 &o) __asm__("FUN_08f6c884");
+    char m_0[32];
+};
+
+struct D08444c7c {
+    V08444c7c_08f6c884 m_f1;
+    int m_f2;
+    void set1(const V08444c7c_08f6c884 &v) { m_f1 = v; }
+    void set2(const int &v) { m_f2 = v; }
+};
+
+struct M08444c7c : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D08444c7c m_data;
+};
+
+M08444c7c *create08444c7c_0(void *x, const CHBStubClient *c) __asm__("FUN_084442a8");
+
+class S08444c7c {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_08444c7c");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V08444c7c_08f6c884 m_v1;
+    int m_v2;
+    int m_s1;
+    int m_s2;
+};
+
+void S08444c7c::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[39];
+        int n = 39;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M08444c7c *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create08444c7c_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create08444c7c_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create08444c7c_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V08447730_080641d0 {
+    V08447730_080641d0 & operator=(const V08447730_080641d0 &o) __asm__("FUN_080641d0");
+    char m_0[4];
+};
+
+struct V08447730_08445dd0 {
+    V08447730_08445dd0 & operator=(const V08447730_08445dd0 &o) __asm__("FUN_08445dd0");
+    char m_0[80];
+};
+
+struct V08447730_08445f48 {
+    V08447730_08445f48 & operator=(const V08447730_08445f48 &o) __asm__("FUN_08445f48");
+    char m_0[52];
+};
+
+struct V08447730_08446024 {
+    V08447730_08446024 & operator=(const V08447730_08446024 &o) __asm__("FUN_08446024");
+    char m_0[20];
+};
+
+struct V08447730_08446a04 {
+    V08447730_08446a04 & operator=(const V08447730_08446a04 &o) __asm__("FUN_08446a04");
+    char m_0[60];
+};
+
+struct V08447730_08446a44 {
+    V08447730_08446a44 & operator=(const V08447730_08446a44 &o) __asm__("FUN_08446a44");
+    char m_0[64];
+};
+
+struct V08447730_08f6cbc8 {
+    V08447730_08f6cbc8 & operator=(const V08447730_08f6cbc8 &o) __asm__("FUN_08f6cbc8");
+    char m_0[8];
+};
+
+struct V08447730_08f6cf30 {
+    V08447730_08f6cf30 & operator=(const V08447730_08f6cf30 &o) __asm__("FUN_08f6cf30");
+    char m_0[48];
+};
+
+struct V08447730_m5 {
+    char m_0[5];
+};
+
+struct D08447730 {
+    V08447730_08445f48 m_f1;
+    int m_f2;
+    int m_f3;
+    V08447730_08446a04 m_f4;
+    int m_f5;
+    char m_f6;
+    char m_f7;
+    char m_pad0[2];
+    V08447730_080641d0 m_f8;
+    V08447730_08446a04 m_f9;
+    V08447730_08446a44 m_f10;
+    V08447730_08446024 m_f11;
+    int m_f12;
+    short m_f13;
+    char m_pad1[2];
+    V08447730_08445dd0 m_f14;
+    int m_f15;
+    V08447730_08f6cbc8 m_f16;
+    V08447730_m5 m_f17;
+    char m_pad2[3];
+    short m_f18;
+    char m_pad3[2];
+    int m_f19;
+    V08447730_08f6cf30 m_f20;
+    int m_f21;
+    void set1(const V08447730_08445f48 &v) { m_f1 = v; }
+    void set2(const int &v) { m_f2 = v; }
+    void set3(const int &v) { m_f3 = v; }
+    void set4(const V08447730_08446a04 &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+    void set6(const char &v) { m_f6 = v; }
+    void set7(const char &v) { m_f7 = v; }
+    void set8(const V08447730_080641d0 &v) { m_f8 = v; }
+    void set9(const V08447730_08446a04 &v) { m_f9 = v; }
+    void set10(const V08447730_08446a44 &v) { m_f10 = v; }
+    void set11(const V08447730_08446024 &v) { m_f11 = v; }
+    void set12(const int &v) { m_f12 = v; }
+    void set13(const short &v) { m_f13 = v; }
+    void set14(const V08447730_08445dd0 &v) { m_f14 = v; }
+    void set15(const int &v) { m_f15 = v; }
+    void set16(const V08447730_08f6cbc8 &v) { m_f16 = v; }
+    void set17(const V08447730_m5 &v) { m_f17 = v; }
+    void set18(const short &v) { m_f18 = v; }
+    void set19(const int &v) { m_f19 = v; }
+    void set20(const V08447730_08f6cf30 &v) { m_f20 = v; }
+    void set21(const int &v) { m_f21 = v; }
+};
+
+struct M08447730 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D08447730 m_data;
+};
+
+M08447730 *create08447730_0(void *x, const CHBStubClient *c) __asm__("FUN_08446578");
+
+class S08447730 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_08447730");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V08447730_08445f48 m_v1;
+    int m_v2;
+    int m_v3;
+    V08447730_08446a04 m_v4;
+    int m_v5;
+    char m_v6;
+    char m_v7;
+    char m_pad1[2];
+    V08447730_080641d0 m_v8;
+    V08447730_08446a04 m_v9;
+    V08447730_08446a44 m_v10;
+    V08447730_08446024 m_v11;
+    int m_v12;
+    short m_v13;
+    char m_pad2[2];
+    V08447730_08445dd0 m_v14;
+    int m_v15;
+    V08447730_08f6cbc8 m_v16;
+    V08447730_m5 m_v17;
+    char m_pad3[3];
+    short m_v18;
+    char m_pad4[2];
+    int m_v19;
+    V08447730_08f6cf30 m_v20;
+    int m_v21;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+    int m_s21;
+};
+
+void S08447730::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[43];
+        int n = 43;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M08447730 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create08447730_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s3 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s4 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s5 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s6 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s7 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s8 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s9 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000013:
+            if (m_s10 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s11 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s12 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc0000014:
+            if (m_s13 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s14 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s15 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s16 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s17 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s18 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s19 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s20 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s21 == 2) {
+                m = create08447730_0(this, &client);
+                m->m_data.set21(m_v21);
             }
             break;
         }
@@ -1768,13 +3070,13 @@ void S08449d98::notify(const CNotifyRequest &msg)
         int n = 21;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -1914,13 +3216,13 @@ void S0844c76c::notify(const CNotifyRequest &msg)
         int n = 21;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -2032,13 +3334,13 @@ void S0844e6a0::notify(const CNotifyRequest &msg)
         int n = 10;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -2124,13 +3426,13 @@ void S08450e58::notify(const CNotifyRequest &msg)
         int n = 16;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -2157,6 +3459,75 @@ void S08450e58::notify(const CNotifyRequest &msg)
                 m = create08450e58_0(this, &client);
                 m->m_data.set1(m_v1);
             }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D0845298c {
+};
+
+struct M0845298c : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0845298c m_data;
+};
+
+M0845298c *create0845298c_0(void *x, const CHBStubClient *c) __asm__("FUN_0845294c");
+
+class S0845298c {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0845298c");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S0845298c::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[3];
+        int n = 3;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0845298c *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0845298c_0(this, &client);
+            m->set(value());
             break;
         }
         if (m)
@@ -2208,13 +3579,13 @@ void S08453e8c::notify(const CNotifyRequest &msg)
         int n = 12;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -2292,13 +3663,13 @@ void S08455c48::notify(const CNotifyRequest &msg)
         int n = 13;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -2481,13 +3852,13 @@ void S0845890c::notify(const CNotifyRequest &msg)
         int n = 27;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -2599,6 +3970,183 @@ void S0845890c::notify(const CNotifyRequest &msg)
     }
 }
 
+struct V0845b978_0845ac78 {
+    V0845b978_0845ac78 & operator=(const V0845b978_0845ac78 &o) __asm__("FUN_0845ac78");
+    char m_0[24];
+};
+
+struct V0845b978_0845acb4 {
+    V0845b978_0845acb4 & operator=(const V0845b978_0845acb4 &o) __asm__("FUN_0845acb4");
+    char m_0[8];
+};
+
+struct V0845b978_m52 {
+    char m_0[52];
+};
+
+struct V0845b978_w2 {
+    int m_0[2];
+};
+
+struct D0845b978 {
+    V0845b978_m52 m_f1;
+    V0845b978_0845ac78 m_f2;
+    V0845b978_w2 m_f3;
+    int m_f4;
+    int m_f5;
+    V0845b978_0845acb4 m_f6;
+    void set1(const V0845b978_m52 &v) { m_f1 = v; }
+    void set2(const V0845b978_0845ac78 &v) { m_f2 = v; }
+    void set3(const V0845b978_w2 &v) { m_f3 = v; }
+    void set4(const int &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+    void set6(const V0845b978_0845acb4 &v) { m_f6 = v; }
+};
+
+struct M0845b978 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0845b978 m_data;
+};
+
+M0845b978 *create0845b978_0(void *x, const CHBStubClient *c) __asm__("FUN_0845b1b4");
+
+class S0845b978 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0845b978");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V0845b978_m52 m_v1;
+    V0845b978_0845ac78 m_v2;
+    V0845b978_w2 m_v3;
+    int m_v4;
+    int m_v5;
+    V0845b978_0845acb4 m_v6;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+};
+
+void S0845b978::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[32];
+        int n = 32;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0845b978 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0845b978_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create0845b978_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create0845b978_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s3 == 2) {
+                m = create0845b978_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s4 == 2) {
+                m = create0845b978_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s5 == 2) {
+                m = create0845b978_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s6 == 2) {
+                m = create0845b978_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
 struct V0845e7a0_w2 {
     int m_0[2];
 };
@@ -2660,13 +4208,13 @@ void S0845e7a0::notify(const CNotifyRequest &msg)
         int n = 12;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -2704,6 +4252,310 @@ void S0845e7a0::notify(const CNotifyRequest &msg)
             if (m_s3 == 2) {
                 m = create0845e7a0_0(this, &client);
                 m->m_data.set3(m_v3);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V08461974_0845fb82 {
+    V08461974_0845fb82 & operator=(const V08461974_0845fb82 &o) __asm__("FUN_0845fb82");
+    char m_0[8];
+};
+
+struct V08461974_0845fc0c {
+    V08461974_0845fc0c & operator=(const V08461974_0845fc0c &o) __asm__("FUN_0845fc0c");
+    char m_0[32];
+};
+
+struct V08461974_0845fcd0 {
+    V08461974_0845fcd0 & operator=(const V08461974_0845fcd0 &o) __asm__("FUN_0845fcd0");
+    char m_0[24];
+};
+
+struct V08461974_0845fd72 {
+    V08461974_0845fd72 & operator=(const V08461974_0845fd72 &o) __asm__("FUN_0845fd72");
+    char m_0[16];
+};
+
+struct V08461974_08f75db8 {
+    V08461974_08f75db8 & operator=(const V08461974_08f75db8 &o) __asm__("FUN_08f75db8");
+    char m_0[24];
+};
+
+struct V08461974_08f75f20 {
+    V08461974_08f75f20 & operator=(const V08461974_08f75f20 &o) __asm__("FUN_08f75f20");
+    char m_0[20];
+};
+
+struct V08461974_m20 {
+    char m_0[20];
+};
+
+struct V08461974_w2 {
+    int m_0[2];
+};
+
+struct D08461974 {
+    int m_f1;
+    V08461974_0845fb82 m_f2;
+    int m_f3;
+    V08461974_0845fc0c m_f4;
+    int m_f5;
+    int m_f6;
+    int m_f7;
+    V08461974_0845fcd0 m_f8;
+    V08461974_w2 m_f9;
+    V08461974_w2 m_f10;
+    V08461974_08f75f20 m_f11;
+    V08461974_08f75db8 m_f12;
+    V08461974_0845fd72 m_f13;
+    V08461974_m20 m_f14;
+    void set1(const int &v) { m_f1 = v; }
+    void set2(const V08461974_0845fb82 &v) { m_f2 = v; }
+    void set3(const int &v) { m_f3 = v; }
+    void set4(const V08461974_0845fc0c &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+    void set6(const int &v) { m_f6 = v; }
+    void set7(const int &v) { m_f7 = v; }
+    void set8(const V08461974_0845fcd0 &v) { m_f8 = v; }
+    void set9(const V08461974_w2 &v) { m_f9 = v; }
+    void set10(const V08461974_w2 &v) { m_f10 = v; }
+    void set11(const V08461974_08f75f20 &v) { m_f11 = v; }
+    void set12(const V08461974_08f75db8 &v) { m_f12 = v; }
+    void set13(const V08461974_0845fd72 &v) { m_f13 = v; }
+    void set14(const V08461974_m20 &v) { m_f14 = v; }
+};
+
+struct M08461974 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D08461974 m_data;
+};
+
+M08461974 *create08461974_0(void *x, const CHBStubClient *c) __asm__("FUN_08460730");
+
+class S08461974 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void vf50();
+    virtual void vf51();
+    virtual void vf52();
+    virtual void vf53();
+    virtual void vf54();
+    virtual void vf55();
+    virtual void vf56();
+    virtual void vf57();
+    virtual void vf58();
+    virtual void vf59();
+    virtual void vf60();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_08461974");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    V08461974_0845fb82 m_v2;
+    int m_v3;
+    V08461974_0845fc0c m_v4;
+    int m_v5;
+    int m_v6;
+    int m_v7;
+    V08461974_0845fcd0 m_v8;
+    V08461974_w2 m_v9;
+    V08461974_w2 m_v10;
+    V08461974_08f75f20 m_v11;
+    V08461974_08f75db8 m_v12;
+    V08461974_0845fd72 m_v13;
+    V08461974_m20 m_v14;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+};
+
+void S08461974::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[59];
+        int n = 59;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M08461974 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create08461974_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000007:
+            if (m_s1 == 2) {
+                m = create08461974_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s2 == 2) {
+                m = create08461974_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s3 == 2) {
+                m = create08461974_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000000:
+            if (m_s4 == 2) {
+                m = create08461974_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s5 == 2) {
+                m = create08461974_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s6 == 2) {
+                m = create08461974_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s7 == 2) {
+                m = create08461974_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s8 == 2) {
+                m = create08461974_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s9 == 2) {
+                m = create08461974_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s10 == 2) {
+                m = create08461974_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s11 == 2) {
+                m = create08461974_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s12 == 2) {
+                m = create08461974_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s13 == 2) {
+                m = create08461974_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s14 == 2) {
+                m = create08461974_0(this, &client);
+                m->m_data.set14(m_v14);
             }
             break;
         }
@@ -2803,13 +4655,13 @@ void S084656b0::notify(const CNotifyRequest &msg)
         int n = 28;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -2923,13 +4775,13 @@ void S08468464::notify(const CNotifyRequest &msg)
         int n = 5;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -2961,6 +4813,91 @@ void S08468464::notify(const CNotifyRequest &msg)
             if (m_s2 == 2) {
                 m = create08468464_0(this, &client);
                 m->m_data.set2(m_v2);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V0846a044_08469dd8 {
+    V0846a044_08469dd8 & operator=(const V0846a044_08469dd8 &o) __asm__("FUN_08469dd8");
+    char m_0[24];
+};
+
+struct D0846a044 {
+    V0846a044_08469dd8 m_f1;
+    void set1(const V0846a044_08469dd8 &v) { m_f1 = v; }
+};
+
+struct M0846a044 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0846a044 m_data;
+};
+
+M0846a044 *create0846a044_0(void *x, const CHBStubClient *c) __asm__("FUN_08469c10");
+
+class S0846a044 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0846a044");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V0846a044_08469dd8 m_v1;
+    int m_s1;
+};
+
+void S0846a044::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[3];
+        int n = 3;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0846a044 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0846a044_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create0846a044_0(this, &client);
+                m->m_data.set1(m_v1);
             }
             break;
         }
@@ -3029,13 +4966,13 @@ void S0846af08::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -3079,6 +5016,985 @@ void S0846af08::notify(const CNotifyRequest &msg)
             if (m_s4 == 2) {
                 m = create0846af08_0(this, &client);
                 m->m_data.set4(m_v4);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V0846ee30_080641d0 {
+    V0846ee30_080641d0 & operator=(const V0846ee30_080641d0 &o) __asm__("FUN_080641d0");
+    char m_0[4];
+};
+
+struct V0846ee30_08086194 {
+    V0846ee30_08086194 & operator=(const V0846ee30_08086194 &o) __asm__("FUN_08086194");
+    char m_0[16];
+};
+
+struct V0846ee30_080d6bd4 {
+    V0846ee30_080d6bd4 & operator=(const V0846ee30_080d6bd4 &o) __asm__("FUN_080d6bd4");
+    char m_0[16];
+};
+
+struct V0846ee30_0846b940 {
+    V0846ee30_0846b940 & operator=(const V0846ee30_0846b940 &o) __asm__("FUN_0846b940");
+    char m_0[8];
+};
+
+struct V0846ee30_0846b9d6 {
+    V0846ee30_0846b9d6 & operator=(const V0846ee30_0846b9d6 &o) __asm__("FUN_0846b9d6");
+    char m_0[12];
+};
+
+struct V0846ee30_0846bb0c {
+    V0846ee30_0846bb0c & operator=(const V0846ee30_0846bb0c &o) __asm__("FUN_0846bb0c");
+    char m_0[24];
+};
+
+struct V0846ee30_0846d860 {
+    V0846ee30_0846d860 & operator=(const V0846ee30_0846d860 &o) __asm__("FUN_0846d860");
+    char m_0[16];
+};
+
+struct V0846ee30_08f7e658 {
+    V0846ee30_08f7e658 & operator=(const V0846ee30_08f7e658 &o) __asm__("FUN_08f7e658");
+    char m_0[44];
+};
+
+struct V0846ee30_m16 {
+    char m_0[16];
+};
+
+struct V0846ee30_w2 {
+    int m_0[2];
+};
+
+struct D0846ee30 {
+    V0846ee30_08086194 m_f1;
+    char m_f2;
+    char m_pad0[3];
+    int m_f3;
+    int m_f4;
+    int m_f5;
+    int m_f6;
+    int m_f7;
+    int m_f8;
+    short m_f9;
+    char m_pad1[2];
+    V0846ee30_080641d0 m_f10;
+    int m_f11;
+    int m_f12;
+    int m_f13;
+    V0846ee30_08f7e658 m_f14;
+    V0846ee30_08f7e658 m_f15;
+    V0846ee30_08f7e658 m_f16;
+    V0846ee30_08f7e658 m_f17;
+    V0846ee30_08f7e658 m_f18;
+    V0846ee30_08f7e658 m_f19;
+    V0846ee30_080d6bd4 m_f20;
+    V0846ee30_080d6bd4 m_f21;
+    V0846ee30_0846b940 m_f22;
+    V0846ee30_0846d860 m_f23;
+    V0846ee30_0846b9d6 m_f24;
+    int m_f25;
+    V0846ee30_w2 m_f26;
+    int m_f27;
+    V0846ee30_080641d0 m_f28;
+    V0846ee30_0846bb0c m_f29;
+    V0846ee30_m16 m_f30;
+    char m_f31;
+    char m_pad2[3];
+    V0846ee30_080641d0 m_f32;
+    V0846ee30_080641d0 m_f33;
+    V0846ee30_080641d0 m_f34;
+    void set1(const V0846ee30_08086194 &v) { m_f1 = v; }
+    void set2(const char &v) { m_f2 = v; }
+    void set3(const int &v) { m_f3 = v; }
+    void set4(const int &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+    void set6(const int &v) { m_f6 = v; }
+    void set7(const int &v) { m_f7 = v; }
+    void set8(const int &v) { m_f8 = v; }
+    void set9(const short &v) { m_f9 = v; }
+    void set10(const V0846ee30_080641d0 &v) { m_f10 = v; }
+    void set11(const int &v) { m_f11 = v; }
+    void set12(const int &v) { m_f12 = v; }
+    void set13(const int &v) { m_f13 = v; }
+    void set14(const V0846ee30_08f7e658 &v) { m_f14 = v; }
+    void set15(const V0846ee30_08f7e658 &v) { m_f15 = v; }
+    void set16(const V0846ee30_08f7e658 &v) { m_f16 = v; }
+    void set17(const V0846ee30_08f7e658 &v) { m_f17 = v; }
+    void set18(const V0846ee30_08f7e658 &v) { m_f18 = v; }
+    void set19(const V0846ee30_08f7e658 &v) { m_f19 = v; }
+    void set20(const V0846ee30_080d6bd4 &v) { m_f20 = v; }
+    void set21(const V0846ee30_080d6bd4 &v) { m_f21 = v; }
+    void set22(const V0846ee30_0846b940 &v) { m_f22 = v; }
+    void set23(const V0846ee30_0846d860 &v) { m_f23 = v; }
+    void set24(const V0846ee30_0846b9d6 &v) { m_f24 = v; }
+    void set25(const int &v) { m_f25 = v; }
+    void set26(const V0846ee30_w2 &v) { m_f26 = v; }
+    void set27(const int &v) { m_f27 = v; }
+    void set28(const V0846ee30_080641d0 &v) { m_f28 = v; }
+    void set29(const V0846ee30_0846bb0c &v) { m_f29 = v; }
+    void set30(const V0846ee30_m16 &v) { m_f30 = v; }
+    void set31(const char &v) { m_f31 = v; }
+    void set32(const V0846ee30_080641d0 &v) { m_f32 = v; }
+    void set33(const V0846ee30_080641d0 &v) { m_f33 = v; }
+    void set34(const V0846ee30_080641d0 &v) { m_f34 = v; }
+};
+
+struct M0846ee30 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0846ee30 m_data;
+};
+
+M0846ee30 *create0846ee30_0(void *x, const CHBStubClient *c) __asm__("FUN_0846c11c");
+
+class S0846ee30 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void vf50();
+    virtual void vf51();
+    virtual void vf52();
+    virtual void vf53();
+    virtual void vf54();
+    virtual void vf55();
+    virtual void vf56();
+    virtual void vf57();
+    virtual void vf58();
+    virtual void vf59();
+    virtual void vf60();
+    virtual void vf61();
+    virtual void vf62();
+    virtual void vf63();
+    virtual void vf64();
+    virtual void vf65();
+    virtual void vf66();
+    virtual void vf67();
+    virtual void vf68();
+    virtual void vf69();
+    virtual void vf70();
+    virtual void vf71();
+    virtual void vf72();
+    virtual void vf73();
+    virtual void vf74();
+    virtual void vf75();
+    virtual void vf76();
+    virtual void vf77();
+    virtual void vf78();
+    virtual void vf79();
+    virtual void vf80();
+    virtual void vf81();
+    virtual void vf82();
+    virtual void vf83();
+    virtual void vf84();
+    virtual void vf85();
+    virtual void vf86();
+    virtual void vf87();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0846ee30");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V0846ee30_08086194 m_v1;
+    char m_v2;
+    char m_pad1[3];
+    int m_v3;
+    int m_v4;
+    int m_v5;
+    int m_v6;
+    int m_v7;
+    int m_v8;
+    short m_v9;
+    char m_pad2[2];
+    V0846ee30_080641d0 m_v10;
+    int m_v11;
+    int m_v12;
+    int m_v13;
+    V0846ee30_08f7e658 m_v14;
+    V0846ee30_08f7e658 m_v15;
+    V0846ee30_08f7e658 m_v16;
+    V0846ee30_08f7e658 m_v17;
+    V0846ee30_08f7e658 m_v18;
+    V0846ee30_08f7e658 m_v19;
+    V0846ee30_080d6bd4 m_v20;
+    V0846ee30_080d6bd4 m_v21;
+    V0846ee30_0846b940 m_v22;
+    V0846ee30_0846d860 m_v23;
+    V0846ee30_0846b9d6 m_v24;
+    int m_v25;
+    V0846ee30_w2 m_v26;
+    int m_v27;
+    V0846ee30_080641d0 m_v28;
+    V0846ee30_0846bb0c m_v29;
+    V0846ee30_m16 m_v30;
+    char m_v31;
+    char m_pad3[3];
+    V0846ee30_080641d0 m_v32;
+    V0846ee30_080641d0 m_v33;
+    V0846ee30_080641d0 m_v34;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+    int m_s21;
+    int m_s22;
+    int m_s23;
+    int m_s24;
+    int m_s25;
+    int m_s26;
+    int m_s27;
+    int m_s28;
+    int m_s29;
+    int m_s30;
+    int m_s31;
+    int m_s32;
+    int m_s33;
+    int m_s34;
+};
+
+void S0846ee30::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[86];
+        int n = 86;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0846ee30 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0846ee30_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000013:
+            if (m_s1 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s2 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000000:
+            if (m_s3 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s4 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s5 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s6 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s7 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s8 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s9 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s10 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s11 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s12 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s13 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s14 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc0000016:
+            if (m_s15 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s16 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s17 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s18 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s19 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s20 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s21 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set21(m_v21);
+            }
+            break;
+        case 0xc0000014:
+            if (m_s22 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set22(m_v22);
+            }
+            break;
+        case 0xc0000015:
+            if (m_s23 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set23(m_v23);
+            }
+            break;
+        case 0xc0000017:
+            if (m_s24 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set24(m_v24);
+            }
+            break;
+        case 0xc000001d:
+            if (m_s25 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set25(m_v25);
+            }
+            break;
+        case 0xc0000018:
+            if (m_s26 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set26(m_v26);
+            }
+            break;
+        case 0xc0000019:
+            if (m_s27 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set27(m_v27);
+            }
+            break;
+        case 0xc000001a:
+            if (m_s28 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set28(m_v28);
+            }
+            break;
+        case 0xc000001b:
+            if (m_s29 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set29(m_v29);
+            }
+            break;
+        case 0xc000001c:
+            if (m_s30 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set30(m_v30);
+            }
+            break;
+        case 0xc000001e:
+            if (m_s31 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set31(m_v31);
+            }
+            break;
+        case 0xc000001f:
+            if (m_s32 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set32(m_v32);
+            }
+            break;
+        case 0xc0000020:
+            if (m_s33 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set33(m_v33);
+            }
+            break;
+        case 0xc0000021:
+            if (m_s34 == 2) {
+                m = create0846ee30_0(this, &client);
+                m->m_data.set34(m_v34);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V08477758_0807d6b4 {
+    V08477758_0807d6b4 & operator=(const V08477758_0807d6b4 &o) __asm__("FUN_0807d6b4");
+    char m_0[24];
+};
+
+struct V08477758_08474bb8 {
+    V08477758_08474bb8 & operator=(const V08477758_08474bb8 &o) __asm__("FUN_08474bb8");
+    char m_0[76];
+};
+
+struct V08477758_08474cdc {
+    V08477758_08474cdc & operator=(const V08477758_08474cdc &o) __asm__("FUN_08474cdc");
+    char m_0[72];
+};
+
+struct V08477758_08474d1c {
+    V08477758_08474d1c & operator=(const V08477758_08474d1c &o) __asm__("FUN_08474d1c");
+    char m_0[16];
+};
+
+struct V08477758_084765ec {
+    V08477758_084765ec & operator=(const V08477758_084765ec &o) __asm__("FUN_084765ec");
+    char m_0[28];
+};
+
+struct V08477758_084767d4 {
+    V08477758_084767d4 & operator=(const V08477758_084767d4 &o) __asm__("FUN_084767d4");
+    char m_0[48];
+};
+
+struct V08477758_08476968 {
+    V08477758_08476968 & operator=(const V08477758_08476968 &o) __asm__("FUN_08476968");
+    char m_0[44];
+};
+
+struct V08477758_m12 {
+    int m_0[3];
+};
+
+struct V08477758_m6 {
+    char m_0[6];
+};
+
+struct V08477758_w2 {
+    int m_0[2];
+};
+
+struct D08477758 {
+    V08477758_08474bb8 m_f1;
+    int m_f2;
+    int m_f3;
+    int m_f4;
+    int m_f5;
+    V08477758_084765ec m_f6;
+    char m_f7;
+    char m_pad0[3];
+    V08477758_0807d6b4 m_f8;
+    char m_f9;
+    char m_pad1[3];
+    V08477758_0807d6b4 m_f10;
+    char m_f11;
+    char m_pad2[3];
+    int m_f12;
+    V08477758_w2 m_f13;
+    int m_f14;
+    int m_f15;
+    int m_f16;
+    char m_f17;
+    char m_pad3[3];
+    V08477758_084767d4 m_f18;
+    V08477758_08474cdc m_f19;
+    V08477758_m12 m_f20;
+    int m_f21;
+    V08477758_m6 m_f22;
+    char m_pad4[2];
+    V08477758_08474d1c m_f23;
+    V08477758_08476968 m_f24;
+    void set1(const V08477758_08474bb8 &v) { m_f1 = v; }
+    void set2(const int &v) { m_f2 = v; }
+    void set3(const int &v) { m_f3 = v; }
+    void set4(const int &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+    void set6(const V08477758_084765ec &v) { m_f6 = v; }
+    void set7(const char &v) { m_f7 = v; }
+    void set8(const V08477758_0807d6b4 &v) { m_f8 = v; }
+    void set9(const char &v) { m_f9 = v; }
+    void set10(const V08477758_0807d6b4 &v) { m_f10 = v; }
+    void set11(const char &v) { m_f11 = v; }
+    void set12(const int &v) { m_f12 = v; }
+    void set13(const V08477758_w2 &v) { m_f13 = v; }
+    void set14(const int &v) { m_f14 = v; }
+    void set15(const int &v) { m_f15 = v; }
+    void set16(const int &v) { m_f16 = v; }
+    void set17(const char &v) { m_f17 = v; }
+    void set18(const V08477758_084767d4 &v) { m_f18 = v; }
+    void set19(const V08477758_08474cdc &v) { m_f19 = v; }
+    void set20(const V08477758_m12 &v) { m_f20 = v; }
+    void set21(const int &v) { m_f21 = v; }
+    void set22(const V08477758_m6 &v) { m_f22 = v; }
+    void set23(const V08477758_08474d1c &v) { m_f23 = v; }
+    void set24(const V08477758_08476968 &v) { m_f24 = v; }
+};
+
+struct M08477758 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D08477758 m_data;
+};
+
+M08477758 *create08477758_0(void *x, const CHBStubClient *c) __asm__("FUN_08474ff8");
+
+class S08477758 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void vf50();
+    virtual void vf51();
+    virtual void vf52();
+    virtual void vf53();
+    virtual void vf54();
+    virtual void vf55();
+    virtual void vf56();
+    virtual void vf57();
+    virtual void vf58();
+    virtual void vf59();
+    virtual void vf60();
+    virtual void vf61();
+    virtual void vf62();
+    virtual void vf63();
+    virtual void vf64();
+    virtual void vf65();
+    virtual void vf66();
+    virtual void vf67();
+    virtual void vf68();
+    virtual void vf69();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_08477758");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V08477758_08474bb8 m_v1;
+    int m_v2;
+    int m_v3;
+    int m_v4;
+    int m_v5;
+    V08477758_084765ec m_v6;
+    char m_v7;
+    char m_pad1[3];
+    V08477758_0807d6b4 m_v8;
+    char m_v9;
+    char m_pad2[3];
+    V08477758_0807d6b4 m_v10;
+    char m_v11;
+    char m_pad3[3];
+    int m_v12;
+    V08477758_w2 m_v13;
+    int m_v14;
+    int m_v15;
+    int m_v16;
+    char m_v17;
+    char m_pad4[3];
+    V08477758_084767d4 m_v18;
+    V08477758_08474cdc m_v19;
+    V08477758_m12 m_v20;
+    int m_v21;
+    V08477758_m6 m_v22;
+    char m_pad5[2];
+    V08477758_08474d1c m_v23;
+    V08477758_08476968 m_v24;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+    int m_s21;
+    int m_s22;
+    int m_s23;
+    int m_s24;
+};
+
+void S08477758::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[68];
+        int n = 68;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M08477758 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create08477758_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000005:
+            if (m_s1 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000000:
+            if (m_s2 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s3 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s4 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s5 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s6 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s7 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s8 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s9 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s10 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s11 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s12 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s13 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s14 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s15 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s16 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s17 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s18 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s19 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc0000013:
+            if (m_s20 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        case 0xc0000014:
+            if (m_s21 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set21(m_v21);
+            }
+            break;
+        case 0xc0000015:
+            if (m_s22 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set22(m_v22);
+            }
+            break;
+        case 0xc0000016:
+            if (m_s23 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set23(m_v23);
+            }
+            break;
+        case 0xc0000017:
+            if (m_s24 == 2) {
+                m = create08477758_0(this, &client);
+                m->m_data.set24(m_v24);
             }
             break;
         }
@@ -3134,13 +6050,13 @@ void S0847ae3c::notify(const CNotifyRequest &msg)
         int n = 5;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -3166,6 +6082,131 @@ void S0847ae3c::notify(const CNotifyRequest &msg)
             if (m_s1 == 2) {
                 m = create0847ae3c_0(this, &client);
                 m->m_data.set1(m_v1);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V0847d8a4_0847d2a0 {
+    V0847d8a4_0847d2a0 & operator=(const V0847d8a4_0847d2a0 &o) __asm__("FUN_0847d2a0");
+    char m_0[16];
+};
+
+struct D0847d8a4 {
+    int m_f1;
+    V0847d8a4_0847d2a0 m_f2;
+    void set1(const int &v) { m_f1 = v; }
+    void set2(const V0847d8a4_0847d2a0 &v) { m_f2 = v; }
+};
+
+struct M0847d8a4 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0847d8a4 m_data;
+};
+
+M0847d8a4 *create0847d8a4_0(void *x, const CHBStubClient *c) __asm__("FUN_0847d100");
+
+class S0847d8a4 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0847d8a4");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    V0847d8a4_0847d2a0 m_v2;
+    int m_s1;
+    int m_s2;
+};
+
+void S0847d8a4::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[33];
+        int n = 33;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0847d8a4 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0847d8a4_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create0847d8a4_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create0847d8a4_0(this, &client);
+                m->m_data.set2(m_v2);
             }
             break;
         }
@@ -3232,13 +6273,13 @@ void S0848a250::notify(const CNotifyRequest &msg)
         int n = 26;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -3331,13 +6372,13 @@ void S0848e5a0::notify(const CNotifyRequest &msg)
         int n = 24;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -3369,6 +6410,196 @@ void S0848e5a0::notify(const CNotifyRequest &msg)
             if (m_s2 == 2) {
                 m = create0848e5a0_0(this, &client);
                 m->m_data.set2(m_v2);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D084c843c {
+    int m_f1;
+    void set1(const int &v) { m_f1 = v; }
+};
+
+struct M084c843c : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D084c843c m_data;
+};
+
+M084c843c *create084c843c_0(void *x, const CHBStubClient *c) __asm__("FUN_084c5eb0");
+
+class S084c843c {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void vf50();
+    virtual void vf51();
+    virtual void vf52();
+    virtual void vf53();
+    virtual void vf54();
+    virtual void vf55();
+    virtual void vf56();
+    virtual void vf57();
+    virtual void vf58();
+    virtual void vf59();
+    virtual void vf60();
+    virtual void vf61();
+    virtual void vf62();
+    virtual void vf63();
+    virtual void vf64();
+    virtual void vf65();
+    virtual void vf66();
+    virtual void vf67();
+    virtual void vf68();
+    virtual void vf69();
+    virtual void vf70();
+    virtual void vf71();
+    virtual void vf72();
+    virtual void vf73();
+    virtual void vf74();
+    virtual void vf75();
+    virtual void vf76();
+    virtual void vf77();
+    virtual void vf78();
+    virtual void vf79();
+    virtual void vf80();
+    virtual void vf81();
+    virtual void vf82();
+    virtual void vf83();
+    virtual void vf84();
+    virtual void vf85();
+    virtual void vf86();
+    virtual void vf87();
+    virtual void vf88();
+    virtual void vf89();
+    virtual void vf90();
+    virtual void vf91();
+    virtual void vf92();
+    virtual void vf93();
+    virtual void vf94();
+    virtual void vf95();
+    virtual void vf96();
+    virtual void vf97();
+    virtual void vf98();
+    virtual void vf99();
+    virtual void vf100();
+    virtual void vf101();
+    virtual void vf102();
+    virtual void vf103();
+    virtual void vf104();
+    virtual void vf105();
+    virtual void vf106();
+    virtual void vf107();
+    virtual void vf108();
+    virtual void vf109();
+    virtual void vf110();
+    virtual void vf111();
+    virtual void vf112();
+    virtual void vf113();
+    virtual void vf114();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_084c843c");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    int m_s1;
+};
+
+void S084c843c::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[113];
+        int n = 113;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M084c843c *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create084c843c_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create084c843c_0(this, &client);
+                m->m_data.set1(m_v1);
             }
             break;
         }
@@ -3431,13 +6662,13 @@ void S084cb490::notify(const CNotifyRequest &msg)
         int n = 12;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -3514,13 +6745,13 @@ void S084cc82c::notify(const CNotifyRequest &msg)
         int n = 11;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -3622,13 +6853,13 @@ void S084ce760::notify(const CNotifyRequest &msg)
         int n = 29;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -3666,6 +6897,157 @@ void S084ce760::notify(const CNotifyRequest &msg)
             if (m_s3 == 2) {
                 m = create084ce760_0(this, &client);
                 m->m_data.set3(m_v3);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D084d1f58 {
+    int m_f1;
+    int m_f2;
+    int m_f3;
+    int m_f4;
+    int m_f5;
+    void set1(const int &v) { m_f1 = v; }
+    void set2(const int &v) { m_f2 = v; }
+    void set3(const int &v) { m_f3 = v; }
+    void set4(const int &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+};
+
+struct M084d1f58 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D084d1f58 m_data;
+};
+
+M084d1f58 *create084d1f58_0(void *x, const CHBStubClient *c) __asm__("FUN_084d10cc");
+
+class S084d1f58 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_084d1f58");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    int m_v2;
+    int m_v3;
+    int m_v4;
+    int m_v5;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+};
+
+void S084d1f58::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[34];
+        int n = 34;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M084d1f58 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create084d1f58_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create084d1f58_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s2 == 2) {
+                m = create084d1f58_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s3 == 2) {
+                m = create084d1f58_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s4 == 2) {
+                m = create084d1f58_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s5 == 2) {
+                m = create084d1f58_0(this, &client);
+                m->m_data.set5(m_v5);
             }
             break;
         }
@@ -3723,13 +7105,13 @@ void S084db5cc::notify(const CNotifyRequest &msg)
         int n = 11;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -3805,13 +7187,13 @@ void S08524558::notify(const CNotifyRequest &msg)
         int n = 5;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -3917,13 +7299,13 @@ void S0852639c::notify(const CNotifyRequest &msg)
         int n = 25;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -4009,13 +7391,13 @@ void S085274f4::notify(const CNotifyRequest &msg)
         int n = 8;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -4091,13 +7473,13 @@ void S08529224::notify(const CNotifyRequest &msg)
         int n = 11;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -4181,13 +7563,13 @@ void S08537cb0::notify(const CNotifyRequest &msg)
         int n = 13;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -4214,6 +7596,290 @@ void S08537cb0::notify(const CNotifyRequest &msg)
                 m = create08537cb0_0(this, &client);
                 m->m_data.set1(m_v1);
             }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V0853c018_085393c0 {
+    V0853c018_085393c0 & operator=(const V0853c018_085393c0 &o) __asm__("FUN_085393c0");
+    char m_0[8];
+};
+
+struct V0853c018_08539438 {
+    V0853c018_08539438 & operator=(const V0853c018_08539438 &o) __asm__("FUN_08539438");
+    char m_0[8];
+};
+
+struct V0853c018_085395a8 {
+    V0853c018_085395a8 & operator=(const V0853c018_085395a8 &o) __asm__("FUN_085395a8");
+    char m_0[292];
+};
+
+struct V0853c018_08539a3a {
+    V0853c018_08539a3a & operator=(const V0853c018_08539a3a &o) __asm__("FUN_08539a3a");
+    char m_0[20];
+};
+
+struct D0853c018 {
+    int m_f1;
+    int m_f2;
+    V0853c018_08539438 m_f3;
+    V0853c018_085393c0 m_f4;
+    V0853c018_085395a8 m_f5;
+    int m_f6;
+    int m_f7;
+    V0853c018_08539a3a m_f8;
+    void set1(const int &v) { m_f1 = v; }
+    void set2(const int &v) { m_f2 = v; }
+    void set3(const V0853c018_08539438 &v) { m_f3 = v; }
+    void set4(const V0853c018_085393c0 &v) { m_f4 = v; }
+    void set5(const V0853c018_085395a8 &v) { m_f5 = v; }
+    void set6(const int &v) { m_f6 = v; }
+    void set7(const int &v) { m_f7 = v; }
+    void set8(const V0853c018_08539a3a &v) { m_f8 = v; }
+};
+
+struct M0853c018 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0853c018 m_data;
+};
+
+M0853c018 *create0853c018_0(void *x, const CHBStubClient *c) __asm__("FUN_0853a984");
+
+class S0853c018 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0853c018");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    int m_v2;
+    V0853c018_08539438 m_v3;
+    V0853c018_085393c0 m_v4;
+    V0853c018_085395a8 m_v5;
+    int m_v6;
+    int m_v7;
+    V0853c018_08539a3a m_v8;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+};
+
+void S0853c018::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[48];
+        int n = 48;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0853c018 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0853c018_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000002:
+            if (m_s1 == 2) {
+                m = create0853c018_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000000:
+            if (m_s2 == 2) {
+                m = create0853c018_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s3 == 2) {
+                m = create0853c018_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s4 == 2) {
+                m = create0853c018_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s5 == 2) {
+                m = create0853c018_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s6 == 2) {
+                m = create0853c018_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s7 == 2) {
+                m = create0853c018_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s8 == 2) {
+                m = create0853c018_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D0853f07c {
+};
+
+struct M0853f07c : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0853f07c m_data;
+};
+
+M0853f07c *create0853f07c_0(void *x, const CHBStubClient *c) __asm__("FUN_0853f03c");
+
+class S0853f07c {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0853f07c");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S0853f07c::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[3];
+        int n = 3;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0853f07c *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0853f07c_0(this, &client);
+            m->set(value());
             break;
         }
         if (m)
@@ -4259,13 +7925,13 @@ void S085429b4::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -4375,13 +8041,13 @@ void S085f1b44::notify(const CNotifyRequest &msg)
         int n = 14;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -4457,6 +8123,74 @@ void S085f1b44::notify(const CNotifyRequest &msg)
     }
 }
 
+struct D085f275c {
+};
+
+struct M085f275c : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D085f275c m_data;
+};
+
+M085f275c *create085f275c_0(void *x, const CHBStubClient *c) __asm__("FUN_085f271c");
+
+class S085f275c {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_085f275c");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S085f275c::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[2];
+        int n = 2;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M085f275c *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create085f275c_0(this, &client);
+            m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
 struct D085f3260 {
     int m_f1;
     void set1(const int &v) { m_f1 = v; }
@@ -4504,13 +8238,13 @@ void S085f3260::notify(const CNotifyRequest &msg)
         int n = 10;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -4537,6 +8271,105 @@ void S085f3260::notify(const CNotifyRequest &msg)
                 m = create085f3260_0(this, &client);
                 m->m_data.set1(m_v1);
             }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D085f50f8 {
+};
+
+struct M085f50f8 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D085f50f8 m_data;
+};
+
+M085f50f8 *create085f50f8_0(void *x, const CHBStubClient *c) __asm__("FUN_085f4928");
+
+class S085f50f8 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_085f50f8");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S085f50f8::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[33];
+        int n = 33;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M085f50f8 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create085f50f8_0(this, &client);
+            m->set(value());
             break;
         }
         if (m)
@@ -4607,13 +8440,13 @@ void S085f8804::notify(const CNotifyRequest &msg)
         int n = 12;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -4691,13 +8524,13 @@ void S085f9f60::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -4791,13 +8624,13 @@ void S086bf154::notify(const CNotifyRequest &msg)
         int n = 11;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -4843,6 +8676,75 @@ void S086bf154::notify(const CNotifyRequest &msg)
     }
 }
 
+struct D086bf88c {
+};
+
+struct M086bf88c : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D086bf88c m_data;
+};
+
+M086bf88c *create086bf88c_0(void *x, const CHBStubClient *c) __asm__("FUN_086bf84c");
+
+class S086bf88c {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_086bf88c");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S086bf88c::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[3];
+        int n = 3;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M086bf88c *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create086bf88c_0(this, &client);
+            m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
 struct D087035c8 {
 };
 
@@ -4879,13 +8781,13 @@ void S087035c8::notify(const CNotifyRequest &msg)
         int n = 4;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -4950,13 +8852,13 @@ void S08705668::notify(const CNotifyRequest &msg)
         int n = 5;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -5040,13 +8942,13 @@ void S08707dc0::notify(const CNotifyRequest &msg)
         int n = 5;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -5159,13 +9061,13 @@ void S087208c0::notify(const CNotifyRequest &msg)
         int n = 31;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -5244,13 +9146,13 @@ void S0872384c::notify(const CNotifyRequest &msg)
         int n = 13;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -5364,13 +9266,13 @@ void S08726544::notify(const CNotifyRequest &msg)
         int n = 14;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -5434,6 +9336,290 @@ void S08726544::notify(const CNotifyRequest &msg)
     }
 }
 
+struct V0872b4c8_080641d0 {
+    V0872b4c8_080641d0 & operator=(const V0872b4c8_080641d0 &o) __asm__("FUN_080641d0");
+    char m_0[4];
+};
+
+struct V0872b4c8_0832d5f8 {
+    V0872b4c8_0832d5f8 & operator=(const V0872b4c8_0832d5f8 &o) __asm__("FUN_0832d5f8");
+    char m_0[16];
+};
+
+struct V0872b4c8_08728218 {
+    V0872b4c8_08728218 & operator=(const V0872b4c8_08728218 &o) __asm__("FUN_08728218");
+    char m_0[36];
+};
+
+struct V0872b4c8_0872ac54 {
+    V0872b4c8_0872ac54 & operator=(const V0872b4c8_0872ac54 &o) __asm__("FUN_0872ac54");
+    char m_0[20];
+};
+
+struct D0872b4c8 {
+    V0872b4c8_0872ac54 m_f1;
+    V0872b4c8_0832d5f8 m_f2;
+    V0872b4c8_0832d5f8 m_f3;
+    int m_f4;
+    int m_f5;
+    int m_f6;
+    int m_f7;
+    int m_f8;
+    int m_f9;
+    V0872b4c8_08728218 m_f10;
+    V0872b4c8_080641d0 m_f11;
+    V0872b4c8_08728218 m_f12;
+    char m_f13;
+    void set1(const V0872b4c8_0872ac54 &v) { m_f1 = v; }
+    void set2(const V0872b4c8_0832d5f8 &v) { m_f2 = v; }
+    void set3(const V0872b4c8_0832d5f8 &v) { m_f3 = v; }
+    void set4(const int &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+    void set6(const int &v) { m_f6 = v; }
+    void set7(const int &v) { m_f7 = v; }
+    void set8(const int &v) { m_f8 = v; }
+    void set9(const int &v) { m_f9 = v; }
+    void set10(const V0872b4c8_08728218 &v) { m_f10 = v; }
+    void set11(const V0872b4c8_080641d0 &v) { m_f11 = v; }
+    void set12(const V0872b4c8_08728218 &v) { m_f12 = v; }
+    void set13(const char &v) { m_f13 = v; }
+};
+
+struct M0872b4c8 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0872b4c8 m_data;
+};
+
+M0872b4c8 *create0872b4c8_0(void *x, const CHBStubClient *c) __asm__("FUN_087297f4");
+
+class S0872b4c8 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void vf50();
+    virtual void vf51();
+    virtual void vf52();
+    virtual void vf53();
+    virtual void vf54();
+    virtual void vf55();
+    virtual void vf56();
+    virtual void vf57();
+    virtual void vf58();
+    virtual void vf59();
+    virtual void vf60();
+    virtual void vf61();
+    virtual void vf62();
+    virtual void vf63();
+    virtual void vf64();
+    virtual void vf65();
+    virtual void vf66();
+    virtual void vf67();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0872b4c8");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V0872b4c8_0872ac54 m_v1;
+    V0872b4c8_0832d5f8 m_v2;
+    V0872b4c8_0832d5f8 m_v3;
+    int m_v4;
+    int m_v5;
+    int m_v6;
+    int m_v7;
+    int m_v8;
+    int m_v9;
+    V0872b4c8_08728218 m_v10;
+    V0872b4c8_080641d0 m_v11;
+    V0872b4c8_08728218 m_v12;
+    char m_v13;
+    char m_pad1[3];
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+};
+
+void S0872b4c8::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[66];
+        int n = 66;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0872b4c8 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0872b4c8_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create0872b4c8_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create0872b4c8_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s3 == 2) {
+                m = create0872b4c8_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s4 == 2) {
+                m = create0872b4c8_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s5 == 2) {
+                m = create0872b4c8_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s6 == 2) {
+                m = create0872b4c8_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s7 == 2) {
+                m = create0872b4c8_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s8 == 2) {
+                m = create0872b4c8_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s9 == 2) {
+                m = create0872b4c8_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s10 == 2) {
+                m = create0872b4c8_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s11 == 2) {
+                m = create0872b4c8_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s12 == 2) {
+                m = create0872b4c8_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s13 == 2) {
+                m = create0872b4c8_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
 struct D088d280c {
 };
 
@@ -5470,13 +9656,13 @@ void S088d280c::notify(const CNotifyRequest &msg)
         int n = 4;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -5540,13 +9726,13 @@ void S088d3988::notify(const CNotifyRequest &msg)
         int n = 4;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -5623,13 +9809,13 @@ void S0896938c::notify(const CNotifyRequest &msg)
         int n = 12;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -5735,13 +9921,13 @@ void S089c2ba0::notify(const CNotifyRequest &msg)
         int n = 13;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -5793,6 +9979,74 @@ void S089c2ba0::notify(const CNotifyRequest &msg)
     }
 }
 
+struct D089c7fc4 {
+};
+
+struct M089c7fc4 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D089c7fc4 m_data;
+};
+
+M089c7fc4 *create089c7fc4_0(void *x, const CHBStubClient *c) __asm__("FUN_089c7f84");
+
+class S089c7fc4 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_089c7fc4");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S089c7fc4::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[2];
+        int n = 2;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M089c7fc4 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create089c7fc4_0(this, &client);
+            m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
 struct D089c9430 {
     int m_f1;
     void set1(const int &v) { m_f1 = v; }
@@ -5835,13 +10089,13 @@ void S089c9430::notify(const CNotifyRequest &msg)
         int n = 5;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -5926,13 +10180,13 @@ void S089cb400::notify(const CNotifyRequest &msg)
         int n = 9;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -5959,6 +10213,278 @@ void S089cb400::notify(const CNotifyRequest &msg)
                 m = create089cb400_0(this, &client);
                 m->m_data.set1(m_v1);
             }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D089d6c90 {
+};
+
+struct M089d6c90 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D089d6c90 m_data;
+};
+
+M089d6c90 *create089d6c90_0(void *x, const CHBStubClient *c) __asm__("FUN_089d6c50");
+
+class S089d6c90 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_089d6c90");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S089d6c90::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[2];
+        int n = 2;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M089d6c90 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create089d6c90_0(this, &client);
+            m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D089da24c {
+};
+
+struct M089da24c : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D089da24c m_data;
+};
+
+M089da24c *create089da24c_0(void *x, const CHBStubClient *c) __asm__("FUN_089da20c");
+
+class S089da24c {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_089da24c");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S089da24c::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[2];
+        int n = 2;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M089da24c *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create089da24c_0(this, &client);
+            m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D089dd35c {
+};
+
+struct M089dd35c : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D089dd35c m_data;
+};
+
+M089dd35c *create089dd35c_0(void *x, const CHBStubClient *c) __asm__("FUN_089dd31c");
+
+class S089dd35c {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_089dd35c");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S089dd35c::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[2];
+        int n = 2;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M089dd35c *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create089dd35c_0(this, &client);
+            m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D089ea3f0 {
+};
+
+struct M089ea3f0 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D089ea3f0 m_data;
+};
+
+M089ea3f0 *create089ea3f0_0(void *x, const CHBStubClient *c) __asm__("FUN_089ea3b0");
+
+class S089ea3f0 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_089ea3f0");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S089ea3f0::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[2];
+        int n = 2;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M089ea3f0 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create089ea3f0_0(this, &client);
+            m->set(value());
             break;
         }
         if (m)
@@ -6017,13 +10543,13 @@ void S089ee144::notify(const CNotifyRequest &msg)
         int n = 9;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -6050,6 +10576,142 @@ void S089ee144::notify(const CNotifyRequest &msg)
                 m = create089ee144_0(this, &client);
                 m->m_data.set1(m_v1);
             }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D08c55618 {
+};
+
+struct M08c55618 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D08c55618 m_data;
+};
+
+M08c55618 *create08c55618_0(void *x, const CHBStubClient *c) __asm__("FUN_08c555d8");
+
+class S08c55618 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_08c55618");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S08c55618::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[2];
+        int n = 2;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M08c55618 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create08c55618_0(this, &client);
+            m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D08c55fa0 {
+};
+
+struct M08c55fa0 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D08c55fa0 m_data;
+};
+
+M08c55fa0 *create08c55fa0_0(void *x, const CHBStubClient *c) __asm__("FUN_08c55f60");
+
+class S08c55fa0 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_08c55fa0");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S08c55fa0::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[2];
+        int n = 2;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M08c55fa0 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create08c55fa0_0(this, &client);
+            m->set(value());
             break;
         }
         if (m)
@@ -6110,13 +10772,13 @@ void S08c56c28::notify(const CNotifyRequest &msg)
         int n = 10;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -6149,6 +10811,75 @@ void S08c56c28::notify(const CNotifyRequest &msg)
                 m = create08c56c28_0(this, &client);
                 m->m_data.set2(m_v2);
             }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D08c74714 {
+};
+
+struct M08c74714 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D08c74714 m_data;
+};
+
+M08c74714 *create08c74714_0(void *x, const CHBStubClient *c) __asm__("FUN_08c746d4");
+
+class S08c74714 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_08c74714");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S08c74714::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[3];
+        int n = 3;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M08c74714 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create08c74714_0(this, &client);
+            m->set(value());
             break;
         }
         if (m)
@@ -6230,13 +10961,13 @@ void S08d24264::notify(const CNotifyRequest &msg)
         int n = 22;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -6329,13 +11060,13 @@ void S08d5ad24::notify(const CNotifyRequest &msg)
         int n = 15;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -6405,13 +11136,13 @@ void S08d5e7f4::notify(const CNotifyRequest &msg)
         int n = 10;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -6481,13 +11212,13 @@ void S08dcda64::notify(const CNotifyRequest &msg)
         int n = 10;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -6508,6 +11239,86 @@ void S08dcda64::notify(const CNotifyRequest &msg)
         case -2:
             m = create08dcda64_0(this, &client);
             m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D08dd38cc {
+    int m_f1;
+    void set1(const int &v) { m_f1 = v; }
+};
+
+struct M08dd38cc : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D08dd38cc m_data;
+};
+
+M08dd38cc *create08dd38cc_0(void *x, const CHBStubClient *c) __asm__("FUN_08dd37f4");
+
+class S08dd38cc {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_08dd38cc");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    int m_s1;
+};
+
+void S08dd38cc::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[3];
+        int n = 3;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M08dd38cc *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create08dd38cc_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create08dd38cc_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
             break;
         }
         if (m)
@@ -6569,13 +11380,13 @@ void S08de77e4::notify(const CNotifyRequest &msg)
         int n = 12;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -6691,13 +11502,13 @@ void S08de9d94::notify(const CNotifyRequest &msg)
         int n = 11;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -6858,13 +11669,13 @@ void S08dec3e0::notify(const CNotifyRequest &msg)
         int n = 18;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -7021,13 +11832,13 @@ void S08dee164::notify(const CNotifyRequest &msg)
         int n = 11;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -7131,13 +11942,13 @@ void S08df23f8::notify(const CNotifyRequest &msg)
         int n = 8;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -7208,13 +12019,13 @@ void S08e44e20::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -7318,13 +12129,13 @@ void S08e4b7d4::notify(const CNotifyRequest &msg)
         int n = 15;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -7421,13 +12232,13 @@ void S08e4d26c::notify(const CNotifyRequest &msg)
         int n = 10;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -7459,6 +12270,255 @@ void S08e4d26c::notify(const CNotifyRequest &msg)
             if (m_s2 == 2) {
                 m = create08e4d26c_0(this, &client);
                 m->m_data.set2(m_v2);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V08e4f600_081cbe30 {
+    V08e4f600_081cbe30 & operator=(const V08e4f600_081cbe30 &o) __asm__("FUN_081cbe30");
+    char m_0[28];
+};
+
+struct V08e4f600_081cbea4 {
+    V08e4f600_081cbea4 & operator=(const V08e4f600_081cbea4 &o) __asm__("FUN_081cbea4");
+    char m_0[4];
+};
+
+struct V08e4f600_081cbf18 {
+    V08e4f600_081cbf18 & operator=(const V08e4f600_081cbf18 &o) __asm__("FUN_081cbf18");
+    char m_0[12];
+};
+
+struct V08e4f600_081cc100 {
+    V08e4f600_081cc100 & operator=(const V08e4f600_081cc100 &o) __asm__("FUN_081cc100");
+    char m_0[20];
+};
+
+struct V08e4f600_081ccc2c {
+    V08e4f600_081ccc2c & operator=(const V08e4f600_081ccc2c &o) __asm__("FUN_081ccc2c");
+    char m_0[48];
+};
+
+struct V08e4f600_081ccc64 {
+    V08e4f600_081ccc64 & operator=(const V08e4f600_081ccc64 &o) __asm__("FUN_081ccc64");
+    char m_0[24];
+};
+
+struct V08e4f600_081ccc8c {
+    V08e4f600_081ccc8c & operator=(const V08e4f600_081ccc8c &o) __asm__("FUN_081ccc8c");
+    char m_0[24];
+};
+
+struct D08e4f600 {
+    char m_f1;
+    char m_pad0[3];
+    V08e4f600_081cbe30 m_f2;
+    V08e4f600_081ccc2c m_f3;
+    V08e4f600_081ccc2c m_f4;
+    V08e4f600_081ccc64 m_f5;
+    V08e4f600_081ccc8c m_f6;
+    V08e4f600_081cbea4 m_f7;
+    char m_f8;
+    char m_f9;
+    char m_pad1[2];
+    V08e4f600_081cc100 m_f10;
+    V08e4f600_081cbf18 m_f11;
+    void set1(const char &v) { m_f1 = v; }
+    void set2(const V08e4f600_081cbe30 &v) { m_f2 = v; }
+    void set3(const V08e4f600_081ccc2c &v) { m_f3 = v; }
+    void set4(const V08e4f600_081ccc2c &v) { m_f4 = v; }
+    void set5(const V08e4f600_081ccc64 &v) { m_f5 = v; }
+    void set6(const V08e4f600_081ccc8c &v) { m_f6 = v; }
+    void set7(const V08e4f600_081cbea4 &v) { m_f7 = v; }
+    void set8(const char &v) { m_f8 = v; }
+    void set9(const char &v) { m_f9 = v; }
+    void set10(const V08e4f600_081cc100 &v) { m_f10 = v; }
+    void set11(const V08e4f600_081cbf18 &v) { m_f11 = v; }
+};
+
+struct M08e4f600 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D08e4f600 m_data;
+};
+
+M08e4f600 *create08e4f600_0(void *x, const CHBStubClient *c) __asm__("FUN_08e4e8b0");
+
+class S08e4f600 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_08e4f600");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    char m_v1;
+    char m_pad1[3];
+    V08e4f600_081cbe30 m_v2;
+    V08e4f600_081ccc2c m_v3;
+    V08e4f600_081ccc2c m_v4;
+    V08e4f600_081ccc64 m_v5;
+    V08e4f600_081ccc8c m_v6;
+    V08e4f600_081cbea4 m_v7;
+    char m_v8;
+    char m_v9;
+    char m_pad2[2];
+    V08e4f600_081cc100 m_v10;
+    V08e4f600_081cbf18 m_v11;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+};
+
+void S08e4f600::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[33];
+        int n = 33;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M08e4f600 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create08e4f600_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create08e4f600_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create08e4f600_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s3 == 2) {
+                m = create08e4f600_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s4 == 2) {
+                m = create08e4f600_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s5 == 2) {
+                m = create08e4f600_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s6 == 2) {
+                m = create08e4f600_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s7 == 2) {
+                m = create08e4f600_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s8 == 2) {
+                m = create08e4f600_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s9 == 2) {
+                m = create08e4f600_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s10 == 2) {
+                m = create08e4f600_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s11 == 2) {
+                m = create08e4f600_0(this, &client);
+                m->m_data.set11(m_v11);
             }
             break;
         }
@@ -7542,13 +12602,13 @@ void S08e50590::notify(const CNotifyRequest &msg)
         int n = 18;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -7585,6 +12645,524 @@ void S08e50590::notify(const CNotifyRequest &msg)
         case 0xc0000002:
             if (m_s3 == 2) {
                 m = create08e50590_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V08e51de8_080641d0 {
+    V08e51de8_080641d0 & operator=(const V08e51de8_080641d0 &o) __asm__("FUN_080641d0");
+    char m_0[4];
+};
+
+struct V08e51de8_0807d6b4 {
+    V08e51de8_0807d6b4 & operator=(const V08e51de8_0807d6b4 &o) __asm__("FUN_0807d6b4");
+    char m_0[24];
+};
+
+struct V08e51de8_081cfbb4 {
+    V08e51de8_081cfbb4 & operator=(const V08e51de8_081cfbb4 &o) __asm__("FUN_081cfbb4");
+    char m_0[12];
+};
+
+struct V08e51de8_081cfc14 {
+    V08e51de8_081cfc14 & operator=(const V08e51de8_081cfc14 &o) __asm__("FUN_081cfc14");
+    char m_0[4];
+};
+
+struct V08e51de8_081cfd64 {
+    V08e51de8_081cfd64 & operator=(const V08e51de8_081cfd64 &o) __asm__("FUN_081cfd64");
+    char m_0[6];
+};
+
+struct V08e51de8_081cfdd0 {
+    V08e51de8_081cfdd0 & operator=(const V08e51de8_081cfdd0 &o) __asm__("FUN_081cfdd0");
+    char m_0[12];
+};
+
+struct V08e51de8_081cfe5c {
+    V08e51de8_081cfe5c & operator=(const V08e51de8_081cfe5c &o) __asm__("FUN_081cfe5c");
+    char m_0[28];
+};
+
+struct V08e51de8_081cfed4 {
+    V08e51de8_081cfed4 & operator=(const V08e51de8_081cfed4 &o) __asm__("FUN_081cfed4");
+    char m_0[28];
+};
+
+struct V08e51de8_081cff30 {
+    V08e51de8_081cff30 & operator=(const V08e51de8_081cff30 &o) __asm__("FUN_081cff30");
+    char m_0[16];
+};
+
+struct V08e51de8_081d0774 {
+    V08e51de8_081d0774 & operator=(const V08e51de8_081d0774 &o) __asm__("FUN_081d0774");
+    char m_0[52];
+};
+
+struct V08e51de8_081d115c {
+    V08e51de8_081d115c & operator=(const V08e51de8_081d115c &o) __asm__("FUN_081d115c");
+    char m_0[88];
+};
+
+struct D08e51de8 {
+    V08e51de8_081cfbb4 m_f1;
+    V08e51de8_080641d0 m_f2;
+    V08e51de8_080641d0 m_f3;
+    V08e51de8_080641d0 m_f4;
+    V08e51de8_080641d0 m_f5;
+    V08e51de8_0807d6b4 m_f6;
+    V08e51de8_0807d6b4 m_f7;
+    V08e51de8_081cfed4 m_f8;
+    V08e51de8_081cfc14 m_f9;
+    V08e51de8_081d115c m_f10;
+    V08e51de8_081d0774 m_f11;
+    short m_f12;
+    char m_f13;
+    char m_pad0[1];
+    int m_f14;
+    char m_f15;
+    char m_pad1[1];
+    V08e51de8_081cfd64 m_f16;
+    V08e51de8_081cfdd0 m_f17;
+    V08e51de8_081cfe5c m_f18;
+    V08e51de8_080641d0 m_f19;
+    V08e51de8_081cff30 m_f20;
+    V08e51de8_0807d6b4 m_f21;
+    void set1(const V08e51de8_081cfbb4 &v) { m_f1 = v; }
+    void set2(const V08e51de8_080641d0 &v) { m_f2 = v; }
+    void set3(const V08e51de8_080641d0 &v) { m_f3 = v; }
+    void set4(const V08e51de8_080641d0 &v) { m_f4 = v; }
+    void set5(const V08e51de8_080641d0 &v) { m_f5 = v; }
+    void set6(const V08e51de8_0807d6b4 &v) { m_f6 = v; }
+    void set7(const V08e51de8_0807d6b4 &v) { m_f7 = v; }
+    void set8(const V08e51de8_081cfed4 &v) { m_f8 = v; }
+    void set9(const V08e51de8_081cfc14 &v) { m_f9 = v; }
+    void set10(const V08e51de8_081d115c &v) { m_f10 = v; }
+    void set11(const V08e51de8_081d0774 &v) { m_f11 = v; }
+    void set12(const short &v) { m_f12 = v; }
+    void set13(const char &v) { m_f13 = v; }
+    void set14(const int &v) { m_f14 = v; }
+    void set15(const char &v) { m_f15 = v; }
+    void set16(const V08e51de8_081cfd64 &v) { m_f16 = v; }
+    void set17(const V08e51de8_081cfdd0 &v) { m_f17 = v; }
+    void set18(const V08e51de8_081cfe5c &v) { m_f18 = v; }
+    void set19(const V08e51de8_080641d0 &v) { m_f19 = v; }
+    void set20(const V08e51de8_081cff30 &v) { m_f20 = v; }
+    void set21(const V08e51de8_0807d6b4 &v) { m_f21 = v; }
+};
+
+struct M08e51de8 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D08e51de8 m_data;
+};
+
+M08e51de8 *create08e51de8_0(void *x, const CHBStubClient *c) __asm__("FUN_08e50e7c");
+
+class S08e51de8 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_08e51de8");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V08e51de8_081cfbb4 m_v1;
+    V08e51de8_080641d0 m_v2;
+    V08e51de8_080641d0 m_v3;
+    V08e51de8_080641d0 m_v4;
+    V08e51de8_080641d0 m_v5;
+    V08e51de8_0807d6b4 m_v6;
+    V08e51de8_0807d6b4 m_v7;
+    V08e51de8_081cfed4 m_v8;
+    V08e51de8_081cfc14 m_v9;
+    V08e51de8_081d115c m_v10;
+    V08e51de8_081d0774 m_v11;
+    short m_v12;
+    char m_v13;
+    char m_pad1[1];
+    int m_v14;
+    char m_v15;
+    char m_pad2[1];
+    V08e51de8_081cfd64 m_v16;
+    V08e51de8_081cfdd0 m_v17;
+    V08e51de8_081cfe5c m_v18;
+    V08e51de8_080641d0 m_v19;
+    V08e51de8_081cff30 m_v20;
+    V08e51de8_0807d6b4 m_v21;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+    int m_s21;
+};
+
+void S08e51de8::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[32];
+        int n = 32;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M08e51de8 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create08e51de8_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s3 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s4 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s5 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s6 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s7 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s8 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s9 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s10 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s11 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s12 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s13 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s14 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s15 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s16 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s17 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s18 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s19 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc0000013:
+            if (m_s20 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        case 0xc0000014:
+            if (m_s21 == 2) {
+                m = create08e51de8_0(this, &client);
+                m->m_data.set21(m_v21);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V08e539ec_081d2a8a {
+    V08e539ec_081d2a8a & operator=(const V08e539ec_081d2a8a &o) __asm__("FUN_081d2a8a");
+    char m_0[16];
+};
+
+struct V08e539ec_081d2c00 {
+    V08e539ec_081d2c00 & operator=(const V08e539ec_081d2c00 &o) __asm__("FUN_081d2c00");
+    char m_0[32];
+};
+
+struct D08e539ec {
+    V08e539ec_081d2a8a m_f1;
+    char m_f2;
+    char m_pad0[3];
+    V08e539ec_081d2c00 m_f3;
+    void set1(const V08e539ec_081d2a8a &v) { m_f1 = v; }
+    void set2(const char &v) { m_f2 = v; }
+    void set3(const V08e539ec_081d2c00 &v) { m_f3 = v; }
+};
+
+struct M08e539ec : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D08e539ec m_data;
+};
+
+M08e539ec *create08e539ec_0(void *x, const CHBStubClient *c) __asm__("FUN_08e52a54");
+
+class S08e539ec {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_08e539ec");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V08e539ec_081d2a8a m_v1;
+    char m_v2;
+    char m_pad1[3];
+    V08e539ec_081d2c00 m_v3;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+};
+
+void S08e539ec::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[41];
+        int n = 41;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M08e539ec *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create08e539ec_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create08e539ec_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create08e539ec_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s3 == 2) {
+                m = create08e539ec_0(this, &client);
                 m->m_data.set3(m_v3);
             }
             break;
@@ -7714,13 +13292,13 @@ void S08e54950::notify(const CNotifyRequest &msg)
         int n = 19;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -7879,13 +13457,13 @@ void S08e55d34::notify(const CNotifyRequest &msg)
         int n = 31;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -7973,13 +13551,13 @@ void S08e56478::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -8074,13 +13652,13 @@ void S08e56d58::notify(const CNotifyRequest &msg)
         int n = 10;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -8165,13 +13743,13 @@ void S08e576bc::notify(const CNotifyRequest &msg)
         int n = 13;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -8191,6 +13769,110 @@ void S08e576bc::notify(const CNotifyRequest &msg)
         switch (msg.m_attr) {
         case -2:
             m = create08e576bc_0(this, &client);
+            m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D08f63c9c {
+};
+
+struct M08f63c9c : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D08f63c9c m_data;
+};
+
+M08f63c9c *create08f63c9c_0(void *x, const CHBStubClient *c) __asm__("FUN_08f636d4");
+
+class S08f63c9c {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_08f63c9c");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S08f63c9c::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[38];
+        int n = 38;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M08f63c9c *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create08f63c9c_0(this, &client);
             m->set(value());
             break;
         }
@@ -8238,13 +13920,13 @@ void S08f808c8::notify(const CNotifyRequest &msg)
         int n = 7;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -8265,6 +13947,297 @@ void S08f808c8::notify(const CNotifyRequest &msg)
         case -2:
             m = create08f808c8_0(this, &client);
             m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V08fb2304_080641d0 {
+    V08fb2304_080641d0 & operator=(const V08fb2304_080641d0 &o) __asm__("FUN_080641d0");
+    char m_0[4];
+};
+
+struct V08fb2304_08f6e78c {
+    V08fb2304_08f6e78c & operator=(const V08fb2304_08f6e78c &o) __asm__("FUN_08f6e78c");
+    char m_0[20];
+};
+
+struct V08fb2304_08f6edea {
+    V08fb2304_08f6edea & operator=(const V08fb2304_08f6edea &o) __asm__("FUN_08f6edea");
+    char m_0[4];
+};
+
+struct V08fb2304_08fafddc {
+    V08fb2304_08fafddc & operator=(const V08fb2304_08fafddc &o) __asm__("FUN_08fafddc");
+    char m_0[16];
+};
+
+struct V08fb2304_08fafe78 {
+    V08fb2304_08fafe78 & operator=(const V08fb2304_08fafe78 &o) __asm__("FUN_08fafe78");
+    char m_0[12];
+};
+
+struct V08fb2304_08faff8c {
+    V08fb2304_08faff8c & operator=(const V08fb2304_08faff8c &o) __asm__("FUN_08faff8c");
+    char m_0[28];
+};
+
+struct V08fb2304_08fb19bc {
+    V08fb2304_08fb19bc & operator=(const V08fb2304_08fb19bc &o) __asm__("FUN_08fb19bc");
+    char m_0[40];
+};
+
+struct D08fb2304 {
+    int m_f1;
+    V08fb2304_08f6e78c m_f2;
+    int m_f3;
+    V08fb2304_080641d0 m_f4;
+    V08fb2304_08f6edea m_f5;
+    int m_f6;
+    int m_f7;
+    V08fb2304_08fafddc m_f8;
+    V08fb2304_08fafddc m_f9;
+    int m_f10;
+    V08fb2304_08fafe78 m_f11;
+    V08fb2304_08fb19bc m_f12;
+    V08fb2304_08faff8c m_f13;
+    void set1(const int &v) { m_f1 = v; }
+    void set2(const V08fb2304_08f6e78c &v) { m_f2 = v; }
+    void set3(const int &v) { m_f3 = v; }
+    void set4(const V08fb2304_080641d0 &v) { m_f4 = v; }
+    void set5(const V08fb2304_08f6edea &v) { m_f5 = v; }
+    void set6(const int &v) { m_f6 = v; }
+    void set7(const int &v) { m_f7 = v; }
+    void set8(const V08fb2304_08fafddc &v) { m_f8 = v; }
+    void set9(const V08fb2304_08fafddc &v) { m_f9 = v; }
+    void set10(const int &v) { m_f10 = v; }
+    void set11(const V08fb2304_08fafe78 &v) { m_f11 = v; }
+    void set12(const V08fb2304_08fb19bc &v) { m_f12 = v; }
+    void set13(const V08fb2304_08faff8c &v) { m_f13 = v; }
+};
+
+struct M08fb2304 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D08fb2304 m_data;
+};
+
+M08fb2304 *create08fb2304_0(void *x, const CHBStubClient *c) __asm__("FUN_08fb0690");
+
+class S08fb2304 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void vf50();
+    virtual void vf51();
+    virtual void vf52();
+    virtual void vf53();
+    virtual void vf54();
+    virtual void vf55();
+    virtual void vf56();
+    virtual void vf57();
+    virtual void vf58();
+    virtual void vf59();
+    virtual void vf60();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_08fb2304");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    V08fb2304_08f6e78c m_v2;
+    int m_v3;
+    V08fb2304_080641d0 m_v4;
+    V08fb2304_08f6edea m_v5;
+    int m_v6;
+    int m_v7;
+    V08fb2304_08fafddc m_v8;
+    V08fb2304_08fafddc m_v9;
+    int m_v10;
+    V08fb2304_08fafe78 m_v11;
+    V08fb2304_08fb19bc m_v12;
+    V08fb2304_08faff8c m_v13;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+};
+
+void S08fb2304::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[59];
+        int n = 59;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M08fb2304 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create08fb2304_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000008:
+            if (m_s1 == 2) {
+                m = create08fb2304_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create08fb2304_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000000:
+            if (m_s3 == 2) {
+                m = create08fb2304_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s4 == 2) {
+                m = create08fb2304_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s5 == 2) {
+                m = create08fb2304_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s6 == 2) {
+                m = create08fb2304_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s7 == 2) {
+                m = create08fb2304_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s8 == 2) {
+                m = create08fb2304_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s9 == 2) {
+                m = create08fb2304_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s10 == 2) {
+                m = create08fb2304_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s11 == 2) {
+                m = create08fb2304_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s12 == 2) {
+                m = create08fb2304_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s13 == 2) {
+                m = create08fb2304_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
             break;
         }
         if (m)
@@ -8340,13 +14313,13 @@ void S08fb5aa4::notify(const CNotifyRequest &msg)
         int n = 10;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -8440,13 +14413,13 @@ void S08fb9af0::notify(const CNotifyRequest &msg)
         int n = 4;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -8527,13 +14500,13 @@ void S08fbb1f4::notify(const CNotifyRequest &msg)
         int n = 21;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -8605,13 +14578,13 @@ void S08fd23ec::notify(const CNotifyRequest &msg)
         int n = 12;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -8683,13 +14656,13 @@ void S0902a0ec::notify(const CNotifyRequest &msg)
         int n = 7;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -8775,13 +14748,13 @@ void S0902c288::notify(const CNotifyRequest &msg)
         int n = 20;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -8801,6 +14774,144 @@ void S0902c288::notify(const CNotifyRequest &msg)
         switch (msg.m_attr) {
         case -2:
             m = create0902c288_0(this, &client);
+            m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D0902db88 {
+};
+
+struct M0902db88 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0902db88 m_data;
+};
+
+M0902db88 *create0902db88_0(void *x, const CHBStubClient *c) __asm__("FUN_0902db48");
+
+class S0902db88 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0902db88");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S0902db88::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[3];
+        int n = 3;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0902db88 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0902db88_0(this, &client);
+            m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D0902ec54 {
+};
+
+struct M0902ec54 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0902ec54 m_data;
+};
+
+M0902ec54 *create0902ec54_0(void *x, const CHBStubClient *c) __asm__("FUN_0902ec14");
+
+class S0902ec54 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0902ec54");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S0902ec54::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[3];
+        int n = 3;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0902ec54 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0902ec54_0(this, &client);
             m->set(value());
             break;
         }
@@ -8845,13 +14956,13 @@ void S0903134c::notify(const CNotifyRequest &msg)
         int n = 4;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -8918,13 +15029,13 @@ void S09032810::notify(const CNotifyRequest &msg)
         int n = 7;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -8992,13 +15103,13 @@ void S0905ea04::notify(const CNotifyRequest &msg)
         int n = 8;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -9099,13 +15210,13 @@ void S090602e8::notify(const CNotifyRequest &msg)
         int n = 14;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -9213,13 +15324,13 @@ void S09068fb8::notify(const CNotifyRequest &msg)
         int n = 7;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -9342,13 +15453,13 @@ void S0906ad1c::notify(const CNotifyRequest &msg)
         int n = 19;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -9463,13 +15574,13 @@ void S0906d324::notify(const CNotifyRequest &msg)
         int n = 7;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -9549,13 +15660,13 @@ void S0906eaa8::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -9633,13 +15744,13 @@ void S090702ac::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -9705,13 +15816,13 @@ void S09071c30::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -9732,6 +15843,86 @@ void S09071c30::notify(const CNotifyRequest &msg)
         case -2:
             m = create09071c30_0(this, &client);
             m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D0907fa08 {
+    int m_f1;
+    void set1(const int &v) { m_f1 = v; }
+};
+
+struct M0907fa08 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0907fa08 m_data;
+};
+
+M0907fa08 *create0907fa08_0(void *x, const CHBStubClient *c) __asm__("FUN_0907f920");
+
+class S0907fa08 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0907fa08");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    int m_s1;
+};
+
+void S0907fa08::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[3];
+        int n = 3;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0907fa08 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0907fa08_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create0907fa08_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
             break;
         }
         if (m)
@@ -9789,13 +15980,13 @@ void S090875cc::notify(const CNotifyRequest &msg)
         int n = 18;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -9859,13 +16050,13 @@ void S09121a64::notify(const CNotifyRequest &msg)
         int n = 4;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -9929,13 +16120,13 @@ void S091225ac::notify(const CNotifyRequest &msg)
         int n = 4;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -9956,6 +16147,182 @@ void S091225ac::notify(const CNotifyRequest &msg)
         case -2:
             m = create091225ac_0(this, &client);
             m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D091253c4 {
+    int m_f1;
+    int m_f2;
+    int m_f3;
+    int m_f4;
+    int m_f5;
+    void set1(const int &v) { m_f1 = v; }
+    void set2(const int &v) { m_f2 = v; }
+    void set3(const int &v) { m_f3 = v; }
+    void set4(const int &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+};
+
+struct M091253c4 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D091253c4 m_data;
+};
+
+M091253c4 *create091253c4_0(void *x, const CHBStubClient *c) __asm__("FUN_09123e88");
+
+class S091253c4 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void vf50();
+    virtual void vf51();
+    virtual void vf52();
+    virtual void vf53();
+    virtual void vf54();
+    virtual void vf55();
+    virtual void vf56();
+    virtual void vf57();
+    virtual void vf58();
+    virtual void vf59();
+    virtual void vf60();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_091253c4");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    int m_v2;
+    int m_v3;
+    int m_v4;
+    int m_v5;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+};
+
+void S091253c4::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[59];
+        int n = 59;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M091253c4 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create091253c4_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create091253c4_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create091253c4_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s3 == 2) {
+                m = create091253c4_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s4 == 2) {
+                m = create091253c4_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s5 == 2) {
+                m = create091253c4_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
             break;
         }
         if (m)
@@ -10052,13 +16419,13 @@ void S09128ec0::notify(const CNotifyRequest &msg)
         int n = 16;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -10293,13 +16660,13 @@ void S0912b648::notify(const CNotifyRequest &msg)
         int n = 31;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -10405,6 +16772,402 @@ void S0912b648::notify(const CNotifyRequest &msg)
     }
 }
 
+struct V0912ebb0_080641d0 {
+    V0912ebb0_080641d0 & operator=(const V0912ebb0_080641d0 &o) __asm__("FUN_080641d0");
+    char m_0[4];
+};
+
+struct V0912ebb0_09074994 {
+    V0912ebb0_09074994 & operator=(const V0912ebb0_09074994 &o) __asm__("FUN_09074994");
+    char m_0[16];
+};
+
+struct V0912ebb0_09074b7c {
+    V0912ebb0_09074b7c & operator=(const V0912ebb0_09074b7c &o) __asm__("FUN_09074b7c");
+    char m_0[16];
+};
+
+struct V0912ebb0_09074cdc {
+    V0912ebb0_09074cdc & operator=(const V0912ebb0_09074cdc &o) __asm__("FUN_09074cdc");
+    char m_0[28];
+};
+
+struct V0912ebb0_09074db0 {
+    V0912ebb0_09074db0 & operator=(const V0912ebb0_09074db0 &o) __asm__("FUN_09074db0");
+    char m_0[12];
+};
+
+struct V0912ebb0_09074f9e {
+    V0912ebb0_09074f9e & operator=(const V0912ebb0_09074f9e &o) __asm__("FUN_09074f9e");
+    char m_0[40];
+};
+
+struct V0912ebb0_09075076 {
+    V0912ebb0_09075076 & operator=(const V0912ebb0_09075076 &o) __asm__("FUN_09075076");
+    char m_0[16];
+};
+
+struct V0912ebb0_m11 {
+    char m_0[11];
+};
+
+struct V0912ebb0_m12 {
+    int m_0[3];
+};
+
+struct V0912ebb0_m28 {
+    char m_0[28];
+};
+
+struct V0912ebb0_m40 {
+    char m_0[40];
+};
+
+struct V0912ebb0_m44 {
+    char m_0[44];
+};
+
+struct D0912ebb0 {
+    int m_f1;
+    V0912ebb0_m12 m_f2;
+    V0912ebb0_m44 m_f3;
+    V0912ebb0_m11 m_f4;
+    char m_pad0[1];
+    V0912ebb0_m28 m_f5;
+    V0912ebb0_m40 m_f6;
+    V0912ebb0_09074994 m_f7;
+    int m_f8;
+    V0912ebb0_09074b7c m_f9;
+    int m_f10;
+    int m_f11;
+    V0912ebb0_080641d0 m_f12;
+    char m_f13;
+    char m_pad1[3];
+    int m_f14;
+    int m_f15;
+    V0912ebb0_09075076 m_f16;
+    char m_f17;
+    char m_pad2[3];
+    V0912ebb0_09074cdc m_f18;
+    V0912ebb0_080641d0 m_f19;
+    V0912ebb0_09074f9e m_f20;
+    V0912ebb0_09074db0 m_f21;
+    int m_f22;
+    int m_f23;
+    void set1(const int &v) { m_f1 = v; }
+    void set2(const V0912ebb0_m12 &v) { m_f2 = v; }
+    void set3(const V0912ebb0_m44 &v) { m_f3 = v; }
+    void set4(const V0912ebb0_m11 &v) { m_f4 = v; }
+    void set5(const V0912ebb0_m28 &v) { m_f5 = v; }
+    void set6(const V0912ebb0_m40 &v) { m_f6 = v; }
+    void set7(const V0912ebb0_09074994 &v) { m_f7 = v; }
+    void set8(const int &v) { m_f8 = v; }
+    void set9(const V0912ebb0_09074b7c &v) { m_f9 = v; }
+    void set10(const int &v) { m_f10 = v; }
+    void set11(const int &v) { m_f11 = v; }
+    void set12(const V0912ebb0_080641d0 &v) { m_f12 = v; }
+    void set13(const char &v) { m_f13 = v; }
+    void set14(const int &v) { m_f14 = v; }
+    void set15(const int &v) { m_f15 = v; }
+    void set16(const V0912ebb0_09075076 &v) { m_f16 = v; }
+    void set17(const char &v) { m_f17 = v; }
+    void set18(const V0912ebb0_09074cdc &v) { m_f18 = v; }
+    void set19(const V0912ebb0_080641d0 &v) { m_f19 = v; }
+    void set20(const V0912ebb0_09074f9e &v) { m_f20 = v; }
+    void set21(const V0912ebb0_09074db0 &v) { m_f21 = v; }
+    void set22(const int &v) { m_f22 = v; }
+    void set23(const int &v) { m_f23 = v; }
+};
+
+struct M0912ebb0 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0912ebb0 m_data;
+};
+
+M0912ebb0 *create0912ebb0_0(void *x, const CHBStubClient *c) __asm__("FUN_0912dde4");
+
+class S0912ebb0 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0912ebb0");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    V0912ebb0_m12 m_v2;
+    V0912ebb0_m44 m_v3;
+    V0912ebb0_m11 m_v4;
+    char m_pad1[1];
+    V0912ebb0_m28 m_v5;
+    V0912ebb0_m40 m_v6;
+    V0912ebb0_09074994 m_v7;
+    int m_v8;
+    V0912ebb0_09074b7c m_v9;
+    int m_v10;
+    int m_v11;
+    V0912ebb0_080641d0 m_v12;
+    char m_v13;
+    char m_pad2[3];
+    int m_v14;
+    int m_v15;
+    V0912ebb0_09075076 m_v16;
+    char m_v17;
+    char m_pad3[3];
+    V0912ebb0_09074cdc m_v18;
+    V0912ebb0_080641d0 m_v19;
+    V0912ebb0_09074f9e m_v20;
+    V0912ebb0_09074db0 m_v21;
+    int m_v22;
+    int m_v23;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+    int m_s21;
+    int m_s22;
+    int m_s23;
+};
+
+void S0912ebb0::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[38];
+        int n = 38;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0912ebb0 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0912ebb0_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc000000b:
+            if (m_s1 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s2 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s3 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s4 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s5 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s6 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s7 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s8 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s9 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s10 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc0000000:
+            if (m_s11 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s12 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s13 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s14 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s15 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s16 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s17 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s18 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s19 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc0000013:
+            if (m_s20 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        case 0xc0000014:
+            if (m_s21 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set21(m_v21);
+            }
+            break;
+        case 0xc0000015:
+            if (m_s22 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set22(m_v22);
+            }
+            break;
+        case 0xc0000016:
+            if (m_s23 == 2) {
+                m = create0912ebb0_0(this, &client);
+                m->m_data.set23(m_v23);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
 struct D091319f0 {
     int m_f1;
     void set1(const int &v) { m_f1 = v; }
@@ -10458,13 +17221,13 @@ void S091319f0::notify(const CNotifyRequest &msg)
         int n = 16;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -10572,13 +17335,13 @@ void S091393b8::notify(const CNotifyRequest &msg)
         int n = 24;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -10696,13 +17459,13 @@ void S0913b860::notify(const CNotifyRequest &msg)
         int n = 9;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -10752,6 +17515,175 @@ void S0913b860::notify(const CNotifyRequest &msg)
             if (m_s5 == 2) {
                 m = create0913b860_0(this, &client);
                 m->m_data.set5(m_v5);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V0913db44_080641d0 {
+    V0913db44_080641d0 & operator=(const V0913db44_080641d0 &o) __asm__("FUN_080641d0");
+    char m_0[4];
+};
+
+struct V0913db44_0913d74c {
+    V0913db44_0913d74c & operator=(const V0913db44_0913d74c &o) __asm__("FUN_0913d74c");
+    char m_0[32];
+};
+
+struct D0913db44 {
+    int m_f1;
+    V0913db44_080641d0 m_f2;
+    V0913db44_080641d0 m_f3;
+    int m_f4;
+    int m_f5;
+    V0913db44_0913d74c m_f6;
+    void set1(const int &v) { m_f1 = v; }
+    void set2(const V0913db44_080641d0 &v) { m_f2 = v; }
+    void set3(const V0913db44_080641d0 &v) { m_f3 = v; }
+    void set4(const int &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+    void set6(const V0913db44_0913d74c &v) { m_f6 = v; }
+};
+
+struct M0913db44 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0913db44 m_data;
+};
+
+M0913db44 *create0913db44_0(void *x, const CHBStubClient *c) __asm__("FUN_0913d158");
+
+class S0913db44 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0913db44");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    V0913db44_080641d0 m_v2;
+    V0913db44_080641d0 m_v3;
+    int m_v4;
+    int m_v5;
+    V0913db44_0913d74c m_v6;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+};
+
+void S0913db44::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[32];
+        int n = 32;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0913db44 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0913db44_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create0913db44_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create0913db44_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s3 == 2) {
+                m = create0913db44_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s4 == 2) {
+                m = create0913db44_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s5 == 2) {
+                m = create0913db44_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s6 == 2) {
+                m = create0913db44_0(this, &client);
+                m->m_data.set6(m_v6);
             }
             break;
         }
@@ -10828,13 +17760,13 @@ void S091402c4::notify(const CNotifyRequest &msg)
         int n = 9;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -10975,13 +17907,13 @@ void S091426a0::notify(const CNotifyRequest &msg)
         int n = 15;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -11055,6 +17987,1850 @@ void S091426a0::notify(const CNotifyRequest &msg)
             if (m_s9 == 2) {
                 m = create091426a0_0(this, &client);
                 m->m_data.set9(m_v9);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V0914dfe0_0914b04c {
+    V0914dfe0_0914b04c & operator=(const V0914dfe0_0914b04c &o) __asm__("FUN_0914b04c");
+    char m_0[32];
+};
+
+struct V0914dfe0_0914b110 {
+    V0914dfe0_0914b110 & operator=(const V0914dfe0_0914b110 &o) __asm__("FUN_0914b110");
+    char m_0[32];
+};
+
+struct V0914dfe0_0914b260 {
+    V0914dfe0_0914b260 & operator=(const V0914dfe0_0914b260 &o) __asm__("FUN_0914b260");
+    char m_0[40];
+};
+
+struct V0914dfe0_0914b31c {
+    V0914dfe0_0914b31c & operator=(const V0914dfe0_0914b31c &o) __asm__("FUN_0914b31c");
+    char m_0[24];
+};
+
+struct V0914dfe0_0914b3c0 {
+    V0914dfe0_0914b3c0 & operator=(const V0914dfe0_0914b3c0 &o) __asm__("FUN_0914b3c0");
+    char m_0[24];
+};
+
+struct V0914dfe0_0914b464 {
+    V0914dfe0_0914b464 & operator=(const V0914dfe0_0914b464 &o) __asm__("FUN_0914b464");
+    char m_0[24];
+};
+
+struct V0914dfe0_0914b506 {
+    V0914dfe0_0914b506 & operator=(const V0914dfe0_0914b506 &o) __asm__("FUN_0914b506");
+    char m_0[20];
+};
+
+struct V0914dfe0_0914b59a {
+    V0914dfe0_0914b59a & operator=(const V0914dfe0_0914b59a &o) __asm__("FUN_0914b59a");
+    char m_0[20];
+};
+
+struct V0914dfe0_0914b640 {
+    V0914dfe0_0914b640 & operator=(const V0914dfe0_0914b640 &o) __asm__("FUN_0914b640");
+    char m_0[56];
+};
+
+struct V0914dfe0_0914b750 {
+    V0914dfe0_0914b750 & operator=(const V0914dfe0_0914b750 &o) __asm__("FUN_0914b750");
+    char m_0[16];
+};
+
+struct V0914dfe0_0914b7e4 {
+    V0914dfe0_0914b7e4 & operator=(const V0914dfe0_0914b7e4 &o) __asm__("FUN_0914b7e4");
+    char m_0[8];
+};
+
+struct V0914dfe0_0914b864 {
+    V0914dfe0_0914b864 & operator=(const V0914dfe0_0914b864 &o) __asm__("FUN_0914b864");
+    char m_0[24];
+};
+
+struct D0914dfe0 {
+    V0914dfe0_0914b04c m_f1;
+    int m_f2;
+    int m_f3;
+    int m_f4;
+    int m_f5;
+    int m_f6;
+    int m_f7;
+    int m_f8;
+    int m_f9;
+    int m_f10;
+    int m_f11;
+    int m_f12;
+    int m_f13;
+    V0914dfe0_0914b110 m_f14;
+    V0914dfe0_0914b260 m_f15;
+    V0914dfe0_0914b31c m_f16;
+    V0914dfe0_0914b3c0 m_f17;
+    V0914dfe0_0914b464 m_f18;
+    V0914dfe0_0914b59a m_f19;
+    V0914dfe0_0914b506 m_f20;
+    int m_f21;
+    V0914dfe0_0914b640 m_f22;
+    int m_f23;
+    int m_f24;
+    int m_f25;
+    int m_f26;
+    V0914dfe0_0914b750 m_f27;
+    int m_f28;
+    int m_f29;
+    V0914dfe0_0914b7e4 m_f30;
+    V0914dfe0_0914b864 m_f31;
+    int m_f32;
+    int m_f33;
+    int m_f34;
+    int m_f35;
+    int m_f36;
+    int m_f37;
+    void set1(const V0914dfe0_0914b04c &v) { m_f1 = v; }
+    void set2(const int &v) { m_f2 = v; }
+    void set3(const int &v) { m_f3 = v; }
+    void set4(const int &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+    void set6(const int &v) { m_f6 = v; }
+    void set7(const int &v) { m_f7 = v; }
+    void set8(const int &v) { m_f8 = v; }
+    void set9(const int &v) { m_f9 = v; }
+    void set10(const int &v) { m_f10 = v; }
+    void set11(const int &v) { m_f11 = v; }
+    void set12(const int &v) { m_f12 = v; }
+    void set13(const int &v) { m_f13 = v; }
+    void set14(const V0914dfe0_0914b110 &v) { m_f14 = v; }
+    void set15(const V0914dfe0_0914b260 &v) { m_f15 = v; }
+    void set16(const V0914dfe0_0914b31c &v) { m_f16 = v; }
+    void set17(const V0914dfe0_0914b3c0 &v) { m_f17 = v; }
+    void set18(const V0914dfe0_0914b464 &v) { m_f18 = v; }
+    void set19(const V0914dfe0_0914b59a &v) { m_f19 = v; }
+    void set20(const V0914dfe0_0914b506 &v) { m_f20 = v; }
+    void set21(const int &v) { m_f21 = v; }
+    void set22(const V0914dfe0_0914b640 &v) { m_f22 = v; }
+    void set23(const int &v) { m_f23 = v; }
+    void set24(const int &v) { m_f24 = v; }
+    void set25(const int &v) { m_f25 = v; }
+    void set26(const int &v) { m_f26 = v; }
+    void set27(const V0914dfe0_0914b750 &v) { m_f27 = v; }
+    void set28(const int &v) { m_f28 = v; }
+    void set29(const int &v) { m_f29 = v; }
+    void set30(const V0914dfe0_0914b7e4 &v) { m_f30 = v; }
+    void set31(const V0914dfe0_0914b864 &v) { m_f31 = v; }
+    void set32(const int &v) { m_f32 = v; }
+    void set33(const int &v) { m_f33 = v; }
+    void set34(const int &v) { m_f34 = v; }
+    void set35(const int &v) { m_f35 = v; }
+    void set36(const int &v) { m_f36 = v; }
+    void set37(const int &v) { m_f37 = v; }
+};
+
+struct M0914dfe0 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0914dfe0 m_data;
+};
+
+M0914dfe0 *create0914dfe0_0(void *x, const CHBStubClient *c) __asm__("FUN_0914c85c");
+
+class S0914dfe0 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void vf50();
+    virtual void vf51();
+    virtual void vf52();
+    virtual void vf53();
+    virtual void vf54();
+    virtual void vf55();
+    virtual void vf56();
+    virtual void vf57();
+    virtual void vf58();
+    virtual void vf59();
+    virtual void vf60();
+    virtual void vf61();
+    virtual void vf62();
+    virtual void vf63();
+    virtual void vf64();
+    virtual void vf65();
+    virtual void vf66();
+    virtual void vf67();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0914dfe0");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V0914dfe0_0914b04c m_v1;
+    int m_v2;
+    int m_v3;
+    int m_v4;
+    int m_v5;
+    int m_v6;
+    int m_v7;
+    int m_v8;
+    int m_v9;
+    int m_v10;
+    int m_v11;
+    int m_v12;
+    int m_v13;
+    V0914dfe0_0914b110 m_v14;
+    V0914dfe0_0914b260 m_v15;
+    V0914dfe0_0914b31c m_v16;
+    V0914dfe0_0914b3c0 m_v17;
+    V0914dfe0_0914b464 m_v18;
+    V0914dfe0_0914b59a m_v19;
+    V0914dfe0_0914b506 m_v20;
+    int m_v21;
+    V0914dfe0_0914b640 m_v22;
+    int m_v23;
+    int m_v24;
+    int m_v25;
+    int m_v26;
+    V0914dfe0_0914b750 m_v27;
+    int m_v28;
+    int m_v29;
+    V0914dfe0_0914b7e4 m_v30;
+    V0914dfe0_0914b864 m_v31;
+    int m_v32;
+    int m_v33;
+    int m_v34;
+    int m_v35;
+    int m_v36;
+    int m_v37;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+    int m_s21;
+    int m_s22;
+    int m_s23;
+    int m_s24;
+    int m_s25;
+    int m_s26;
+    int m_s27;
+    int m_s28;
+    int m_s29;
+    int m_s30;
+    int m_s31;
+    int m_s32;
+    int m_s33;
+    int m_s34;
+    int m_s35;
+    int m_s36;
+    int m_s37;
+};
+
+void S0914dfe0::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[66];
+        int n = 66;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0914dfe0 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0914dfe0_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s3 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s4 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s5 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s6 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s7 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s8 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s9 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s10 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s11 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s12 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s13 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s14 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s15 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s16 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s17 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s18 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s19 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc0000013:
+            if (m_s20 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        case 0xc0000014:
+            if (m_s21 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set21(m_v21);
+            }
+            break;
+        case 0xc0000015:
+            if (m_s22 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set22(m_v22);
+            }
+            break;
+        case 0xc0000016:
+            if (m_s23 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set23(m_v23);
+            }
+            break;
+        case 0xc0000017:
+            if (m_s24 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set24(m_v24);
+            }
+            break;
+        case 0xc0000018:
+            if (m_s25 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set25(m_v25);
+            }
+            break;
+        case 0xc0000019:
+            if (m_s26 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set26(m_v26);
+            }
+            break;
+        case 0xc000001a:
+            if (m_s27 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set27(m_v27);
+            }
+            break;
+        case 0xc000001b:
+            if (m_s28 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set28(m_v28);
+            }
+            break;
+        case 0xc000001c:
+            if (m_s29 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set29(m_v29);
+            }
+            break;
+        case 0xc000001d:
+            if (m_s30 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set30(m_v30);
+            }
+            break;
+        case 0xc000001e:
+            if (m_s31 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set31(m_v31);
+            }
+            break;
+        case 0xc000001f:
+            if (m_s32 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set32(m_v32);
+            }
+            break;
+        case 0xc0000022:
+            if (m_s33 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set33(m_v33);
+            }
+            break;
+        case 0xc0000020:
+            if (m_s34 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set34(m_v34);
+            }
+            break;
+        case 0xc0000021:
+            if (m_s35 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set35(m_v35);
+            }
+            break;
+        case 0xc0000023:
+            if (m_s36 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set36(m_v36);
+            }
+            break;
+        case 0xc0000024:
+            if (m_s37 == 2) {
+                m = create0914dfe0_0(this, &client);
+                m->m_data.set37(m_v37);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V09151ef0_0915426c {
+    V09151ef0_0915426c & operator=(const V09151ef0_0915426c &o) __asm__("FUN_0915426c");
+    char m_0[16];
+};
+
+struct V09151ef0_091542f4 {
+    V09151ef0_091542f4 & operator=(const V09151ef0_091542f4 &o) __asm__("FUN_091542f4");
+    char m_0[24];
+};
+
+struct V09151ef0_09154394 {
+    V09151ef0_09154394 & operator=(const V09151ef0_09154394 &o) __asm__("FUN_09154394");
+    char m_0[16];
+};
+
+struct V09151ef0_09154414 {
+    V09151ef0_09154414 & operator=(const V09151ef0_09154414 &o) __asm__("FUN_09154414");
+    char m_0[8];
+};
+
+struct V09151ef0_09154476 {
+    V09151ef0_09154476 & operator=(const V09151ef0_09154476 &o) __asm__("FUN_09154476");
+    char m_0[4];
+};
+
+struct D09151ef0 {
+    V09151ef0_091542f4 m_f1;
+    int m_f2;
+    int m_f3;
+    int m_f4;
+    V09151ef0_0915426c m_f5;
+    int m_f6;
+    int m_f7;
+    int m_f8;
+    int m_f9;
+    V09151ef0_09154394 m_f10;
+    int m_f11;
+    int m_f12;
+    int m_f13;
+    V09151ef0_09154414 m_f14;
+    int m_f15;
+    int m_f16;
+    int m_f17;
+    int m_f18;
+    V09151ef0_09154476 m_f19;
+    int m_f20;
+    void set1(const V09151ef0_091542f4 &v) { m_f1 = v; }
+    void set2(const int &v) { m_f2 = v; }
+    void set3(const int &v) { m_f3 = v; }
+    void set4(const int &v) { m_f4 = v; }
+    void set5(const V09151ef0_0915426c &v) { m_f5 = v; }
+    void set6(const int &v) { m_f6 = v; }
+    void set7(const int &v) { m_f7 = v; }
+    void set8(const int &v) { m_f8 = v; }
+    void set9(const int &v) { m_f9 = v; }
+    void set10(const V09151ef0_09154394 &v) { m_f10 = v; }
+    void set11(const int &v) { m_f11 = v; }
+    void set12(const int &v) { m_f12 = v; }
+    void set13(const int &v) { m_f13 = v; }
+    void set14(const V09151ef0_09154414 &v) { m_f14 = v; }
+    void set15(const int &v) { m_f15 = v; }
+    void set16(const int &v) { m_f16 = v; }
+    void set17(const int &v) { m_f17 = v; }
+    void set18(const int &v) { m_f18 = v; }
+    void set19(const V09151ef0_09154476 &v) { m_f19 = v; }
+    void set20(const int &v) { m_f20 = v; }
+};
+
+struct M09151ef0 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D09151ef0 m_data;
+};
+
+M09151ef0 *create09151ef0_0(void *x, const CHBStubClient *c) __asm__("FUN_091512b0");
+
+class S09151ef0 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_09151ef0");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V09151ef0_091542f4 m_v1;
+    int m_v2;
+    int m_v3;
+    int m_v4;
+    V09151ef0_0915426c m_v5;
+    int m_v6;
+    int m_v7;
+    int m_v8;
+    int m_v9;
+    V09151ef0_09154394 m_v10;
+    int m_v11;
+    int m_v12;
+    int m_v13;
+    V09151ef0_09154414 m_v14;
+    int m_v15;
+    int m_v16;
+    int m_v17;
+    int m_v18;
+    V09151ef0_09154476 m_v19;
+    int m_v20;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+};
+
+void S09151ef0::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[37];
+        int n = 37;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M09151ef0 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create09151ef0_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000009:
+            if (m_s1 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s2 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s3 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s4 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s5 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s6 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s7 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s8 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s9 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s10 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc0000000:
+            if (m_s11 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s12 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s13 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s14 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s15 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s16 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s17 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s18 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s19 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc0000013:
+            if (m_s20 == 2) {
+                m = create09151ef0_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V0915711c_080641d0 {
+    V0915711c_080641d0 & operator=(const V0915711c_080641d0 &o) __asm__("FUN_080641d0");
+    char m_0[4];
+};
+
+struct V0915711c_0915485e {
+    V0915711c_0915485e & operator=(const V0915711c_0915485e &o) __asm__("FUN_0915485e");
+    char m_0[20];
+};
+
+struct V0915711c_091548f2 {
+    V0915711c_091548f2 & operator=(const V0915711c_091548f2 &o) __asm__("FUN_091548f2");
+    char m_0[20];
+};
+
+struct V0915711c_091549e8 {
+    V0915711c_091549e8 & operator=(const V0915711c_091549e8 &o) __asm__("FUN_091549e8");
+    char m_0[4];
+};
+
+struct V0915711c_09154a98 {
+    V0915711c_09154a98 & operator=(const V0915711c_09154a98 &o) __asm__("FUN_09154a98");
+    char m_0[8];
+};
+
+struct V0915711c_09154b6c {
+    V0915711c_09154b6c & operator=(const V0915711c_09154b6c &o) __asm__("FUN_09154b6c");
+    char m_0[28];
+};
+
+struct V0915711c_09154c46 {
+    V0915711c_09154c46 & operator=(const V0915711c_09154c46 &o) __asm__("FUN_09154c46");
+    char m_0[64];
+};
+
+struct V0915711c_09154e16 {
+    V0915711c_09154e16 & operator=(const V0915711c_09154e16 &o) __asm__("FUN_09154e16");
+    char m_0[12];
+};
+
+struct V0915711c_09154eb2 {
+    V0915711c_09154eb2 & operator=(const V0915711c_09154eb2 &o) __asm__("FUN_09154eb2");
+    char m_0[16];
+};
+
+struct V0915711c_09154f3a {
+    V0915711c_09154f3a & operator=(const V0915711c_09154f3a &o) __asm__("FUN_09154f3a");
+    char m_0[24];
+};
+
+struct V0915711c_09154fea {
+    V0915711c_09154fea & operator=(const V0915711c_09154fea &o) __asm__("FUN_09154fea");
+    char m_0[48];
+};
+
+struct V0915711c_0915510c {
+    V0915711c_0915510c & operator=(const V0915711c_0915510c &o) __asm__("FUN_0915510c");
+    char m_0[64];
+};
+
+struct D0915711c {
+    V0915711c_0915485e m_f1;
+    V0915711c_091548f2 m_f2;
+    V0915711c_091549e8 m_f3;
+    V0915711c_09154a98 m_f4;
+    V0915711c_09154b6c m_f5;
+    V0915711c_09154c46 m_f6;
+    V0915711c_09154e16 m_f7;
+    int m_f8;
+    int m_f9;
+    int m_f10;
+    int m_f11;
+    int m_f12;
+    int m_f13;
+    int m_f14;
+    int m_f15;
+    int m_f16;
+    int m_f17;
+    V0915711c_09154eb2 m_f18;
+    V0915711c_09154f3a m_f19;
+    V0915711c_09154fea m_f20;
+    V0915711c_0915510c m_f21;
+    V0915711c_080641d0 m_f22;
+    int m_f23;
+    void set1(const V0915711c_0915485e &v) { m_f1 = v; }
+    void set2(const V0915711c_091548f2 &v) { m_f2 = v; }
+    void set3(const V0915711c_091549e8 &v) { m_f3 = v; }
+    void set4(const V0915711c_09154a98 &v) { m_f4 = v; }
+    void set5(const V0915711c_09154b6c &v) { m_f5 = v; }
+    void set6(const V0915711c_09154c46 &v) { m_f6 = v; }
+    void set7(const V0915711c_09154e16 &v) { m_f7 = v; }
+    void set8(const int &v) { m_f8 = v; }
+    void set9(const int &v) { m_f9 = v; }
+    void set10(const int &v) { m_f10 = v; }
+    void set11(const int &v) { m_f11 = v; }
+    void set12(const int &v) { m_f12 = v; }
+    void set13(const int &v) { m_f13 = v; }
+    void set14(const int &v) { m_f14 = v; }
+    void set15(const int &v) { m_f15 = v; }
+    void set16(const int &v) { m_f16 = v; }
+    void set17(const int &v) { m_f17 = v; }
+    void set18(const V0915711c_09154eb2 &v) { m_f18 = v; }
+    void set19(const V0915711c_09154f3a &v) { m_f19 = v; }
+    void set20(const V0915711c_09154fea &v) { m_f20 = v; }
+    void set21(const V0915711c_0915510c &v) { m_f21 = v; }
+    void set22(const V0915711c_080641d0 &v) { m_f22 = v; }
+    void set23(const int &v) { m_f23 = v; }
+};
+
+struct M0915711c : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0915711c m_data;
+};
+
+M0915711c *create0915711c_0(void *x, const CHBStubClient *c) __asm__("FUN_0915621c");
+
+class S0915711c {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0915711c");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V0915711c_0915485e m_v1;
+    V0915711c_091548f2 m_v2;
+    V0915711c_091549e8 m_v3;
+    V0915711c_09154a98 m_v4;
+    V0915711c_09154b6c m_v5;
+    V0915711c_09154c46 m_v6;
+    V0915711c_09154e16 m_v7;
+    int m_v8;
+    int m_v9;
+    int m_v10;
+    int m_v11;
+    int m_v12;
+    int m_v13;
+    int m_v14;
+    int m_v15;
+    int m_v16;
+    int m_v17;
+    V0915711c_09154eb2 m_v18;
+    V0915711c_09154f3a m_v19;
+    V0915711c_09154fea m_v20;
+    V0915711c_0915510c m_v21;
+    V0915711c_080641d0 m_v22;
+    int m_v23;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+    int m_s21;
+    int m_s22;
+    int m_s23;
+};
+
+void S0915711c::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[43];
+        int n = 43;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0915711c *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0915711c_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s3 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s4 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s5 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s6 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s7 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s8 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s9 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s10 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s11 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s12 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s13 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s14 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s15 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s16 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s17 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s18 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s19 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc0000013:
+            if (m_s20 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        case 0xc0000014:
+            if (m_s21 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set21(m_v21);
+            }
+            break;
+        case 0xc0000015:
+            if (m_s22 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set22(m_v22);
+            }
+            break;
+        case 0xc0000016:
+            if (m_s23 == 2) {
+                m = create0915711c_0(this, &client);
+                m->m_data.set23(m_v23);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V0915ac3c_09159d40 {
+    V0915ac3c_09159d40 & operator=(const V0915ac3c_09159d40 &o) __asm__("FUN_09159d40");
+    char m_0[24];
+};
+
+struct V0915ac3c_09159dfc {
+    V0915ac3c_09159dfc & operator=(const V0915ac3c_09159dfc &o) __asm__("FUN_09159dfc");
+    char m_0[32];
+};
+
+struct D0915ac3c {
+    V0915ac3c_09159dfc m_f1;
+    int m_f2;
+    int m_f3;
+    int m_f4;
+    int m_f5;
+    int m_f6;
+    int m_f7;
+    int m_f8;
+    int m_f9;
+    V0915ac3c_09159d40 m_f10;
+    int m_f11;
+    int m_f12;
+    int m_f13;
+    int m_f14;
+    int m_f15;
+    int m_f16;
+    void set1(const V0915ac3c_09159dfc &v) { m_f1 = v; }
+    void set2(const int &v) { m_f2 = v; }
+    void set3(const int &v) { m_f3 = v; }
+    void set4(const int &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+    void set6(const int &v) { m_f6 = v; }
+    void set7(const int &v) { m_f7 = v; }
+    void set8(const int &v) { m_f8 = v; }
+    void set9(const int &v) { m_f9 = v; }
+    void set10(const V0915ac3c_09159d40 &v) { m_f10 = v; }
+    void set11(const int &v) { m_f11 = v; }
+    void set12(const int &v) { m_f12 = v; }
+    void set13(const int &v) { m_f13 = v; }
+    void set14(const int &v) { m_f14 = v; }
+    void set15(const int &v) { m_f15 = v; }
+    void set16(const int &v) { m_f16 = v; }
+};
+
+struct M0915ac3c : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0915ac3c m_data;
+};
+
+M0915ac3c *create0915ac3c_0(void *x, const CHBStubClient *c) __asm__("FUN_0915a2d0");
+
+class S0915ac3c {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0915ac3c");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V0915ac3c_09159dfc m_v1;
+    int m_v2;
+    int m_v3;
+    int m_v4;
+    int m_v5;
+    int m_v6;
+    int m_v7;
+    int m_v8;
+    int m_v9;
+    V0915ac3c_09159d40 m_v10;
+    int m_v11;
+    int m_v12;
+    int m_v13;
+    int m_v14;
+    int m_v15;
+    int m_v16;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+};
+
+void S0915ac3c::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[32];
+        int n = 32;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0915ac3c *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0915ac3c_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc000000d:
+            if (m_s1 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s2 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s3 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s4 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s5 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s6 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s7 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s8 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s9 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s10 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s11 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s12 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc0000000:
+            if (m_s13 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s14 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s15 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s16 == 2) {
+                m = create0915ac3c_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V0915dc20_0915c846 {
+    V0915dc20_0915c846 & operator=(const V0915dc20_0915c846 &o) __asm__("FUN_0915c846");
+    char m_0[28];
+};
+
+struct V0915dc20_0915c90c {
+    V0915dc20_0915c90c & operator=(const V0915dc20_0915c90c &o) __asm__("FUN_0915c90c");
+    char m_0[16];
+};
+
+struct V0915dc20_0915c990 {
+    V0915dc20_0915c990 & operator=(const V0915dc20_0915c990 &o) __asm__("FUN_0915c990");
+    char m_0[16];
+};
+
+struct V0915dc20_0915ca12 {
+    V0915dc20_0915ca12 & operator=(const V0915dc20_0915ca12 &o) __asm__("FUN_0915ca12");
+    char m_0[12];
+};
+
+struct D0915dc20 {
+    V0915dc20_0915c846 m_f1;
+    int m_f2;
+    int m_f3;
+    int m_f4;
+    int m_f5;
+    int m_f6;
+    int m_f7;
+    V0915dc20_0915c90c m_f8;
+    V0915dc20_0915c990 m_f9;
+    int m_f10;
+    int m_f11;
+    int m_f12;
+    V0915dc20_0915ca12 m_f13;
+    int m_f14;
+    int m_f15;
+    int m_f16;
+    void set1(const V0915dc20_0915c846 &v) { m_f1 = v; }
+    void set2(const int &v) { m_f2 = v; }
+    void set3(const int &v) { m_f3 = v; }
+    void set4(const int &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+    void set6(const int &v) { m_f6 = v; }
+    void set7(const int &v) { m_f7 = v; }
+    void set8(const V0915dc20_0915c90c &v) { m_f8 = v; }
+    void set9(const V0915dc20_0915c990 &v) { m_f9 = v; }
+    void set10(const int &v) { m_f10 = v; }
+    void set11(const int &v) { m_f11 = v; }
+    void set12(const int &v) { m_f12 = v; }
+    void set13(const V0915dc20_0915ca12 &v) { m_f13 = v; }
+    void set14(const int &v) { m_f14 = v; }
+    void set15(const int &v) { m_f15 = v; }
+    void set16(const int &v) { m_f16 = v; }
+};
+
+struct M0915dc20 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0915dc20 m_data;
+};
+
+M0915dc20 *create0915dc20_0(void *x, const CHBStubClient *c) __asm__("FUN_0915cff0");
+
+class S0915dc20 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0915dc20");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V0915dc20_0915c846 m_v1;
+    int m_v2;
+    int m_v3;
+    int m_v4;
+    int m_v5;
+    int m_v6;
+    int m_v7;
+    V0915dc20_0915c90c m_v8;
+    V0915dc20_0915c990 m_v9;
+    int m_v10;
+    int m_v11;
+    int m_v12;
+    V0915dc20_0915ca12 m_v13;
+    int m_v14;
+    int m_v15;
+    int m_v16;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+};
+
+void S0915dc20::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[36];
+        int n = 36;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0915dc20 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0915dc20_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s3 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s4 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s5 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s6 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s7 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s8 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s9 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s10 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s11 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s12 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s13 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s14 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s15 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s16 == 2) {
+                m = create0915dc20_0(this, &client);
+                m->m_data.set16(m_v16);
             }
             break;
         }
@@ -11251,13 +20027,13 @@ void S09161a9c::notify(const CNotifyRequest &msg)
         int n = 28;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -11435,6 +20211,331 @@ void S09161a9c::notify(const CNotifyRequest &msg)
     }
 }
 
+struct V091648d0_0916680c {
+    V091648d0_0916680c & operator=(const V091648d0_0916680c &o) __asm__("FUN_0916680c");
+    char m_0[48];
+};
+
+struct V091648d0_09166916 {
+    V091648d0_09166916 & operator=(const V091648d0_09166916 &o) __asm__("FUN_09166916");
+    char m_0[60];
+};
+
+struct D091648d0 {
+    V091648d0_0916680c m_f1;
+    int m_f2;
+    int m_f3;
+    int m_f4;
+    int m_f5;
+    int m_f6;
+    int m_f7;
+    int m_f8;
+    int m_f9;
+    int m_f10;
+    int m_f11;
+    int m_f12;
+    V091648d0_09166916 m_f13;
+    int m_f14;
+    int m_f15;
+    int m_f16;
+    int m_f17;
+    int m_f18;
+    int m_f19;
+    int m_f20;
+    int m_f21;
+    void set1(const V091648d0_0916680c &v) { m_f1 = v; }
+    void set2(const int &v) { m_f2 = v; }
+    void set3(const int &v) { m_f3 = v; }
+    void set4(const int &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+    void set6(const int &v) { m_f6 = v; }
+    void set7(const int &v) { m_f7 = v; }
+    void set8(const int &v) { m_f8 = v; }
+    void set9(const int &v) { m_f9 = v; }
+    void set10(const int &v) { m_f10 = v; }
+    void set11(const int &v) { m_f11 = v; }
+    void set12(const int &v) { m_f12 = v; }
+    void set13(const V091648d0_09166916 &v) { m_f13 = v; }
+    void set14(const int &v) { m_f14 = v; }
+    void set15(const int &v) { m_f15 = v; }
+    void set16(const int &v) { m_f16 = v; }
+    void set17(const int &v) { m_f17 = v; }
+    void set18(const int &v) { m_f18 = v; }
+    void set19(const int &v) { m_f19 = v; }
+    void set20(const int &v) { m_f20 = v; }
+    void set21(const int &v) { m_f21 = v; }
+};
+
+struct M091648d0 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D091648d0 m_data;
+};
+
+M091648d0 *create091648d0_0(void *x, const CHBStubClient *c) __asm__("FUN_09163c84");
+
+class S091648d0 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_091648d0");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V091648d0_0916680c m_v1;
+    int m_v2;
+    int m_v3;
+    int m_v4;
+    int m_v5;
+    int m_v6;
+    int m_v7;
+    int m_v8;
+    int m_v9;
+    int m_v10;
+    int m_v11;
+    int m_v12;
+    V091648d0_09166916 m_v13;
+    int m_v14;
+    int m_v15;
+    int m_v16;
+    int m_v17;
+    int m_v18;
+    int m_v19;
+    int m_v20;
+    int m_v21;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+    int m_s21;
+};
+
+void S091648d0::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[38];
+        int n = 38;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M091648d0 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create091648d0_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s3 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s4 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s5 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s6 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s7 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s8 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s9 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s10 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc0000013:
+            if (m_s11 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc0000014:
+            if (m_s12 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s13 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s14 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s15 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s16 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s17 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s18 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s19 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s20 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s21 == 2) {
+                m = create091648d0_0(this, &client);
+                m->m_data.set21(m_v21);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
 struct D091671f8 {
 };
 
@@ -11471,13 +20572,13 @@ void S091671f8::notify(const CNotifyRequest &msg)
         int n = 4;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -11498,6 +20599,821 @@ void S091671f8::notify(const CNotifyRequest &msg)
         case -2:
             m = create091671f8_0(this, &client);
             m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V09169c5c_080641d0 {
+    V09169c5c_080641d0 & operator=(const V09169c5c_080641d0 &o) __asm__("FUN_080641d0");
+    char m_0[4];
+};
+
+struct V09169c5c_09076084 {
+    V09169c5c_09076084 & operator=(const V09169c5c_09076084 &o) __asm__("FUN_09076084");
+    char m_0[16];
+};
+
+struct V09169c5c_09076178 {
+    V09169c5c_09076178 & operator=(const V09169c5c_09076178 &o) __asm__("FUN_09076178");
+    char m_0[28];
+};
+
+struct V09169c5c_090765f8 {
+    V09169c5c_090765f8 & operator=(const V09169c5c_090765f8 &o) __asm__("FUN_090765f8");
+    char m_0[16];
+};
+
+struct V09169c5c_09076748 {
+    V09169c5c_09076748 & operator=(const V09169c5c_09076748 &o) __asm__("FUN_09076748");
+    char m_0[8];
+};
+
+struct V09169c5c_09076800 {
+    V09169c5c_09076800 & operator=(const V09169c5c_09076800 &o) __asm__("FUN_09076800");
+    char m_0[40];
+};
+
+struct V09169c5c_09076ca8 {
+    V09169c5c_09076ca8 & operator=(const V09169c5c_09076ca8 &o) __asm__("FUN_09076ca8");
+    char m_0[36];
+};
+
+struct V09169c5c_09168a30 {
+    V09169c5c_09168a30 & operator=(const V09169c5c_09168a30 &o) __asm__("FUN_09168a30");
+    char m_0[28];
+};
+
+struct V09169c5c_09168b04 {
+    V09169c5c_09168b04 & operator=(const V09169c5c_09168b04 &o) __asm__("FUN_09168b04");
+    char m_0[48];
+};
+
+struct V09169c5c_09168bd8 {
+    V09169c5c_09168bd8 & operator=(const V09169c5c_09168bd8 &o) __asm__("FUN_09168bd8");
+    char m_0[40];
+};
+
+struct V09169c5c_09168cac {
+    V09169c5c_09168cac & operator=(const V09169c5c_09168cac &o) __asm__("FUN_09168cac");
+    char m_0[20];
+};
+
+struct V09169c5c_09168fe0 {
+    V09169c5c_09168fe0 & operator=(const V09169c5c_09168fe0 &o) __asm__("FUN_09168fe0");
+    char m_0[60];
+};
+
+struct D09169c5c {
+    V09169c5c_09076084 m_f1;
+    V09169c5c_09076ca8 m_f2;
+    V09169c5c_09076178 m_f3;
+    V09169c5c_09076748 m_f4;
+    V09169c5c_09168a30 m_f5;
+    V09169c5c_09168b04 m_f6;
+    V09169c5c_09168bd8 m_f7;
+    V09169c5c_09168fe0 m_f8;
+    V09169c5c_09168cac m_f9;
+    V09169c5c_090765f8 m_f10;
+    int m_f11;
+    char m_f12;
+    char m_pad0[3];
+    int m_f13;
+    int m_f14;
+    int m_f15;
+    short m_f16;
+    char m_pad1[2];
+    int m_f17;
+    int m_f18;
+    short m_f19;
+    char m_pad2[2];
+    V09169c5c_09076800 m_f20;
+    int m_f21;
+    V09169c5c_080641d0 m_f22;
+    void set1(const V09169c5c_09076084 &v) { m_f1 = v; }
+    void set2(const V09169c5c_09076ca8 &v) { m_f2 = v; }
+    void set3(const V09169c5c_09076178 &v) { m_f3 = v; }
+    void set4(const V09169c5c_09076748 &v) { m_f4 = v; }
+    void set5(const V09169c5c_09168a30 &v) { m_f5 = v; }
+    void set6(const V09169c5c_09168b04 &v) { m_f6 = v; }
+    void set7(const V09169c5c_09168bd8 &v) { m_f7 = v; }
+    void set8(const V09169c5c_09168fe0 &v) { m_f8 = v; }
+    void set9(const V09169c5c_09168cac &v) { m_f9 = v; }
+    void set10(const V09169c5c_090765f8 &v) { m_f10 = v; }
+    void set11(const int &v) { m_f11 = v; }
+    void set12(const char &v) { m_f12 = v; }
+    void set13(const int &v) { m_f13 = v; }
+    void set14(const int &v) { m_f14 = v; }
+    void set15(const int &v) { m_f15 = v; }
+    void set16(const short &v) { m_f16 = v; }
+    void set17(const int &v) { m_f17 = v; }
+    void set18(const int &v) { m_f18 = v; }
+    void set19(const short &v) { m_f19 = v; }
+    void set20(const V09169c5c_09076800 &v) { m_f20 = v; }
+    void set21(const int &v) { m_f21 = v; }
+    void set22(const V09169c5c_080641d0 &v) { m_f22 = v; }
+};
+
+struct M09169c5c : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D09169c5c m_data;
+};
+
+M09169c5c *create09169c5c_0(void *x, const CHBStubClient *c) __asm__("FUN_09168350");
+
+class S09169c5c {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_09169c5c");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V09169c5c_09076084 m_v1;
+    V09169c5c_09076ca8 m_v2;
+    V09169c5c_09076178 m_v3;
+    V09169c5c_09076748 m_v4;
+    V09169c5c_09168a30 m_v5;
+    V09169c5c_09168b04 m_v6;
+    V09169c5c_09168bd8 m_v7;
+    V09169c5c_09168fe0 m_v8;
+    V09169c5c_09168cac m_v9;
+    V09169c5c_090765f8 m_v10;
+    int m_v11;
+    char m_v12;
+    char m_pad1[3];
+    int m_v13;
+    int m_v14;
+    int m_v15;
+    short m_v16;
+    char m_pad2[2];
+    int m_v17;
+    int m_v18;
+    short m_v19;
+    char m_pad3[2];
+    V09169c5c_09076800 m_v20;
+    int m_v21;
+    V09169c5c_080641d0 m_v22;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+    int m_s21;
+    int m_s22;
+};
+
+void S09169c5c::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[39];
+        int n = 39;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M09169c5c *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create09169c5c_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s3 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s4 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s5 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s6 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s7 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s8 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s9 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s10 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s11 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s12 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s13 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s14 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s15 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc0000013:
+            if (m_s16 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc0000014:
+            if (m_s17 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s18 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc0000015:
+            if (m_s19 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s20 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s21 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set21(m_v21);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s22 == 2) {
+                m = create09169c5c_0(this, &client);
+                m->m_data.set22(m_v22);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V0916e384_0808ab5c {
+    V0916e384_0808ab5c & operator=(const V0916e384_0808ab5c &o) __asm__("FUN_0808ab5c");
+    char m_0[16];
+};
+
+struct V0916e384_0916d2d8 {
+    V0916e384_0916d2d8 & operator=(const V0916e384_0916d2d8 &o) __asm__("FUN_0916d2d8");
+    char m_0[20];
+};
+
+struct V0916e384_0916d3a4 {
+    V0916e384_0916d3a4 & operator=(const V0916e384_0916d3a4 &o) __asm__("FUN_0916d3a4");
+    char m_0[24];
+};
+
+struct V0916e384_0916d474 {
+    V0916e384_0916d474 & operator=(const V0916e384_0916d474 &o) __asm__("FUN_0916d474");
+    char m_0[60];
+};
+
+struct V0916e384_0916d548 {
+    V0916e384_0916d548 & operator=(const V0916e384_0916d548 &o) __asm__("FUN_0916d548");
+    char m_0[24];
+};
+
+struct V0916e384_m10 {
+    char m_0[10];
+};
+
+struct V0916e384_m12 {
+    char m_0[12];
+};
+
+struct V0916e384_m7 {
+    char m_0[7];
+};
+
+struct V0916e384_w2 {
+    int m_0[2];
+};
+
+struct D0916e384 {
+    int m_f1;
+    V0916e384_m10 m_f2;
+    char m_pad0[2];
+    V0916e384_m10 m_f3;
+    char m_pad1[2];
+    char m_f4;
+    char m_f5;
+    char m_pad2[2];
+    int m_f6;
+    V0916e384_m12 m_f7;
+    V0916e384_m7 m_f8;
+    char m_pad3[1];
+    V0916e384_0916d548 m_f9;
+    int m_f10;
+    int m_f11;
+    int m_f12;
+    int m_f13;
+    int m_f14;
+    V0916e384_w2 m_f15;
+    int m_f16;
+    V0916e384_0916d2d8 m_f17;
+    V0916e384_0916d3a4 m_f18;
+    V0916e384_0916d474 m_f19;
+    char m_f20;
+    char m_pad4[1];
+    short m_f21;
+    int m_f22;
+    short m_f23;
+    char m_pad5[2];
+    int m_f24;
+    short m_f25;
+    char m_pad6[2];
+    V0916e384_0808ab5c m_f26;
+    void set1(const int &v) { m_f1 = v; }
+    void set2(const V0916e384_m10 &v) { m_f2 = v; }
+    void set3(const V0916e384_m10 &v) { m_f3 = v; }
+    void set4(const char &v) { m_f4 = v; }
+    void set5(const char &v) { m_f5 = v; }
+    void set6(const int &v) { m_f6 = v; }
+    void set7(const V0916e384_m12 &v) { m_f7 = v; }
+    void set8(const V0916e384_m7 &v) { m_f8 = v; }
+    void set9(const V0916e384_0916d548 &v) { m_f9 = v; }
+    void set10(const int &v) { m_f10 = v; }
+    void set11(const int &v) { m_f11 = v; }
+    void set12(const int &v) { m_f12 = v; }
+    void set13(const int &v) { m_f13 = v; }
+    void set14(const int &v) { m_f14 = v; }
+    void set15(const V0916e384_w2 &v) { m_f15 = v; }
+    void set16(const int &v) { m_f16 = v; }
+    void set17(const V0916e384_0916d2d8 &v) { m_f17 = v; }
+    void set18(const V0916e384_0916d3a4 &v) { m_f18 = v; }
+    void set19(const V0916e384_0916d474 &v) { m_f19 = v; }
+    void set20(const char &v) { m_f20 = v; }
+    void set21(const short &v) { m_f21 = v; }
+    void set22(const int &v) { m_f22 = v; }
+    void set23(const short &v) { m_f23 = v; }
+    void set24(const int &v) { m_f24 = v; }
+    void set25(const short &v) { m_f25 = v; }
+    void set26(const V0916e384_0808ab5c &v) { m_f26 = v; }
+};
+
+struct M0916e384 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0916e384 m_data;
+};
+
+M0916e384 *create0916e384_0(void *x, const CHBStubClient *c) __asm__("FUN_0916cd74");
+
+class S0916e384 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0916e384");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    V0916e384_m10 m_v2;
+    char m_pad1[2];
+    V0916e384_m10 m_v3;
+    char m_pad2[2];
+    char m_v4;
+    char m_v5;
+    char m_pad3[2];
+    int m_v6;
+    V0916e384_m12 m_v7;
+    V0916e384_m7 m_v8;
+    char m_pad4[1];
+    V0916e384_0916d548 m_v9;
+    int m_v10;
+    int m_v11;
+    int m_v12;
+    int m_v13;
+    int m_v14;
+    V0916e384_w2 m_v15;
+    int m_v16;
+    V0916e384_0916d2d8 m_v17;
+    V0916e384_0916d3a4 m_v18;
+    V0916e384_0916d474 m_v19;
+    char m_v20;
+    char m_pad5[1];
+    short m_v21;
+    int m_v22;
+    short m_v23;
+    char m_pad6[2];
+    int m_v24;
+    short m_v25;
+    char m_pad7[2];
+    V0916e384_0808ab5c m_v26;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+    int m_s21;
+    int m_s22;
+    int m_s23;
+    int m_s24;
+    int m_s25;
+    int m_s26;
+};
+
+void S0916e384::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[41];
+        int n = 41;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0916e384 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0916e384_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc000000c:
+            if (m_s1 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s2 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s3 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s4 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s5 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s6 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s7 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s8 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s9 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s10 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s11 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s12 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s13 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc0000013:
+            if (m_s14 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s15 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc0000014:
+            if (m_s16 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc0000015:
+            if (m_s17 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc0000016:
+            if (m_s18 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc0000017:
+            if (m_s19 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc0000018:
+            if (m_s20 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        case 0xc0000000:
+            if (m_s21 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set21(m_v21);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s22 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set22(m_v22);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s23 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set23(m_v23);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s24 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set24(m_v24);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s25 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set25(m_v25);
+            }
+            break;
+        case 0xc0000019:
+            if (m_s26 == 2) {
+                m = create0916e384_0(this, &client);
+                m->m_data.set26(m_v26);
+            }
             break;
         }
         if (m)
@@ -11602,13 +21518,13 @@ void S09171bcc::notify(const CNotifyRequest &msg)
         int n = 24;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -11715,13 +21631,13 @@ void S09173a90::notify(const CNotifyRequest &msg)
         int n = 5;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -11856,13 +21772,13 @@ void S09175044::notify(const CNotifyRequest &msg)
         int n = 15;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -11968,6 +21884,104 @@ void S09175044::notify(const CNotifyRequest &msg)
     }
 }
 
+struct D09177614 {
+};
+
+struct M09177614 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D09177614 m_data;
+};
+
+M09177614 *create09177614_0(void *x, const CHBStubClient *c) __asm__("FUN_09176e78");
+
+class S09177614 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_09177614");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S09177614::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[32];
+        int n = 32;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M09177614 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create09177614_0(this, &client);
+            m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
 struct D09179388 {
 };
 
@@ -12006,13 +22020,13 @@ void S09179388::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -12103,13 +22117,13 @@ void S0917b080::notify(const CNotifyRequest &msg)
         int n = 31;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -12129,6 +22143,74 @@ void S0917b080::notify(const CNotifyRequest &msg)
         switch (msg.m_attr) {
         case -2:
             m = create0917b080_0(this, &client);
+            m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D0917cd90 {
+};
+
+struct M0917cd90 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0917cd90 m_data;
+};
+
+M0917cd90 *create0917cd90_0(void *x, const CHBStubClient *c) __asm__("FUN_0917cd50");
+
+class S0917cd90 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0917cd90");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S0917cd90::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[2];
+        int n = 2;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0917cd90 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0917cd90_0(this, &client);
             m->set(value());
             break;
         }
@@ -12209,13 +22291,13 @@ void S0917df8c::notify(const CNotifyRequest &msg)
         int n = 21;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -12248,6 +22330,75 @@ void S0917df8c::notify(const CNotifyRequest &msg)
                 m = create0917df8c_0(this, &client);
                 m->m_data.set2(m_v2);
             }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D0917fab4 {
+};
+
+struct M0917fab4 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0917fab4 m_data;
+};
+
+M0917fab4 *create0917fab4_0(void *x, const CHBStubClient *c) __asm__("FUN_0917fa74");
+
+class S0917fab4 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0917fab4");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S0917fab4::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[3];
+        int n = 3;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0917fab4 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0917fab4_0(this, &client);
+            m->set(value());
             break;
         }
         if (m)
@@ -12302,13 +22453,13 @@ void S09181070::notify(const CNotifyRequest &msg)
         int n = 5;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -12334,6 +22485,448 @@ void S09181070::notify(const CNotifyRequest &msg)
             if (m_s1 == 2) {
                 m = create09181070_0(this, &client);
                 m->m_data.set1(m_v1);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V09184c30_080641d0 {
+    V09184c30_080641d0 & operator=(const V09184c30_080641d0 &o) __asm__("FUN_080641d0");
+    char m_0[4];
+};
+
+struct V09184c30_080d6bd4 {
+    V09184c30_080d6bd4 & operator=(const V09184c30_080d6bd4 &o) __asm__("FUN_080d6bd4");
+    char m_0[16];
+};
+
+struct V09184c30_08780c34 {
+    V09184c30_08780c34 & operator=(const V09184c30_08780c34 &o) __asm__("FUN_08780c34");
+    char m_0[40];
+};
+
+struct V09184c30_087acd44 {
+    V09184c30_087acd44 & operator=(const V09184c30_087acd44 &o) __asm__("FUN_087acd44");
+    char m_0[28];
+};
+
+struct V09184c30_08928358 {
+    V09184c30_08928358 & operator=(const V09184c30_08928358 &o) __asm__("FUN_08928358");
+    char m_0[36];
+};
+
+struct V09184c30_08928458 {
+    V09184c30_08928458 & operator=(const V09184c30_08928458 &o) __asm__("FUN_08928458");
+    char m_0[44];
+};
+
+struct V09184c30_0918253e {
+    V09184c30_0918253e & operator=(const V09184c30_0918253e &o) __asm__("FUN_0918253e");
+    char m_0[12];
+};
+
+struct V09184c30_091825cc {
+    V09184c30_091825cc & operator=(const V09184c30_091825cc &o) __asm__("FUN_091825cc");
+    char m_0[12];
+};
+
+struct V09184c30_09182fd8 {
+    V09184c30_09182fd8 & operator=(const V09184c30_09182fd8 &o) __asm__("FUN_09182fd8");
+    char m_0[32];
+};
+
+struct V09184c30_m72 {
+    char m_0[72];
+};
+
+struct D09184c30 {
+    int m_f1;
+    int m_f2;
+    int m_f3;
+    int m_f4;
+    V09184c30_091825cc m_f5;
+    V09184c30_08780c34 m_f6;
+    V09184c30_08780c34 m_f7;
+    V09184c30_08928458 m_f8;
+    V09184c30_08928358 m_f9;
+    V09184c30_m72 m_f10;
+    V09184c30_0918253e m_f11;
+    V09184c30_087acd44 m_f12;
+    int m_f13;
+    int m_f14;
+    int m_f15;
+    int m_f16;
+    V09184c30_09182fd8 m_f17;
+    int m_f18;
+    V09184c30_080d6bd4 m_f19;
+    int m_f20;
+    V09184c30_080641d0 m_f21;
+    int m_f22;
+    int m_f23;
+    int m_f24;
+    int m_f25;
+    int m_f26;
+    void set1(const int &v) { m_f1 = v; }
+    void set2(const int &v) { m_f2 = v; }
+    void set3(const int &v) { m_f3 = v; }
+    void set4(const int &v) { m_f4 = v; }
+    void set5(const V09184c30_091825cc &v) { m_f5 = v; }
+    void set6(const V09184c30_08780c34 &v) { m_f6 = v; }
+    void set7(const V09184c30_08780c34 &v) { m_f7 = v; }
+    void set8(const V09184c30_08928458 &v) { m_f8 = v; }
+    void set9(const V09184c30_08928358 &v) { m_f9 = v; }
+    void set10(const V09184c30_m72 &v) { m_f10 = v; }
+    void set11(const V09184c30_0918253e &v) { m_f11 = v; }
+    void set12(const V09184c30_087acd44 &v) { m_f12 = v; }
+    void set13(const int &v) { m_f13 = v; }
+    void set14(const int &v) { m_f14 = v; }
+    void set15(const int &v) { m_f15 = v; }
+    void set16(const int &v) { m_f16 = v; }
+    void set17(const V09184c30_09182fd8 &v) { m_f17 = v; }
+    void set18(const int &v) { m_f18 = v; }
+    void set19(const V09184c30_080d6bd4 &v) { m_f19 = v; }
+    void set20(const int &v) { m_f20 = v; }
+    void set21(const V09184c30_080641d0 &v) { m_f21 = v; }
+    void set22(const int &v) { m_f22 = v; }
+    void set23(const int &v) { m_f23 = v; }
+    void set24(const int &v) { m_f24 = v; }
+    void set25(const int &v) { m_f25 = v; }
+    void set26(const int &v) { m_f26 = v; }
+};
+
+struct M09184c30 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D09184c30 m_data;
+};
+
+M09184c30 *create09184c30_0(void *x, const CHBStubClient *c) __asm__("FUN_09182b64");
+
+class S09184c30 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void vf50();
+    virtual void vf51();
+    virtual void vf52();
+    virtual void vf53();
+    virtual void vf54();
+    virtual void vf55();
+    virtual void vf56();
+    virtual void vf57();
+    virtual void vf58();
+    virtual void vf59();
+    virtual void vf60();
+    virtual void vf61();
+    virtual void vf62();
+    virtual void vf63();
+    virtual void vf64();
+    virtual void vf65();
+    virtual void vf66();
+    virtual void vf67();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_09184c30");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    int m_v2;
+    int m_v3;
+    int m_v4;
+    V09184c30_091825cc m_v5;
+    V09184c30_08780c34 m_v6;
+    V09184c30_08780c34 m_v7;
+    V09184c30_08928458 m_v8;
+    V09184c30_08928358 m_v9;
+    V09184c30_m72 m_v10;
+    V09184c30_0918253e m_v11;
+    V09184c30_087acd44 m_v12;
+    int m_v13;
+    int m_v14;
+    int m_v15;
+    int m_v16;
+    V09184c30_09182fd8 m_v17;
+    int m_v18;
+    V09184c30_080d6bd4 m_v19;
+    int m_v20;
+    V09184c30_080641d0 m_v21;
+    int m_v22;
+    int m_v23;
+    int m_v24;
+    int m_v25;
+    int m_v26;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+    int m_s21;
+    int m_s22;
+    int m_s23;
+    int m_s24;
+    int m_s25;
+    int m_s26;
+};
+
+void S09184c30::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[66];
+        int n = 66;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M09184c30 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create09184c30_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000007:
+            if (m_s1 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s2 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s3 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000000:
+            if (m_s4 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s5 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s6 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s7 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s8 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s9 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s10 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s11 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s12 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s13 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s14 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s15 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc0000013:
+            if (m_s16 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s17 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s18 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc0000014:
+            if (m_s19 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s20 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s21 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set21(m_v21);
+            }
+            break;
+        case 0xc0000015:
+            if (m_s22 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set22(m_v22);
+            }
+            break;
+        case 0xc0000016:
+            if (m_s23 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set23(m_v23);
+            }
+            break;
+        case 0xc0000017:
+            if (m_s24 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set24(m_v24);
+            }
+            break;
+        case 0xc0000018:
+            if (m_s25 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set25(m_v25);
+            }
+            break;
+        case 0xc0000019:
+            if (m_s26 == 2) {
+                m = create09184c30_0(this, &client);
+                m->m_data.set26(m_v26);
             }
             break;
         }
@@ -12395,13 +22988,13 @@ void S091888e8::notify(const CNotifyRequest &msg)
         int n = 8;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -12483,13 +23076,13 @@ void S09189e54::notify(const CNotifyRequest &msg)
         int n = 4;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -12555,13 +23148,13 @@ void S0918b2d4::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -12668,13 +23261,13 @@ void S0918d25c::notify(const CNotifyRequest &msg)
         int n = 11;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -12724,6 +23317,342 @@ void S0918d25c::notify(const CNotifyRequest &msg)
             if (m_s5 == 2) {
                 m = create0918d25c_0(this, &client);
                 m->m_data.set5(m_v5);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V091908d0_080641d0 {
+    V091908d0_080641d0 & operator=(const V091908d0_080641d0 &o) __asm__("FUN_080641d0");
+    char m_0[4];
+};
+
+struct V091908d0_08780c34 {
+    V091908d0_08780c34 & operator=(const V091908d0_08780c34 &o) __asm__("FUN_08780c34");
+    char m_0[40];
+};
+
+struct V091908d0_08928358 {
+    V091908d0_08928358 & operator=(const V091908d0_08928358 &o) __asm__("FUN_08928358");
+    char m_0[36];
+};
+
+struct V091908d0_08928458 {
+    V091908d0_08928458 & operator=(const V091908d0_08928458 &o) __asm__("FUN_08928458");
+    char m_0[44];
+};
+
+struct V091908d0_0918ec96 {
+    V091908d0_0918ec96 & operator=(const V091908d0_0918ec96 &o) __asm__("FUN_0918ec96");
+    char m_0[12];
+};
+
+struct V091908d0_0918ed14 {
+    V091908d0_0918ed14 & operator=(const V091908d0_0918ed14 &o) __asm__("FUN_0918ed14");
+    char m_0[24];
+};
+
+struct V091908d0_0918edb4 {
+    V091908d0_0918edb4 & operator=(const V091908d0_0918edb4 &o) __asm__("FUN_0918edb4");
+    char m_0[16];
+};
+
+struct V091908d0_0918ee58 {
+    V091908d0_0918ee58 & operator=(const V091908d0_0918ee58 &o) __asm__("FUN_0918ee58");
+    char m_0[32];
+};
+
+struct V091908d0_0918eee0 {
+    V091908d0_0918eee0 & operator=(const V091908d0_0918eee0 &o) __asm__("FUN_0918eee0");
+    char m_0[32];
+};
+
+struct V091908d0_0918ef7c {
+    V091908d0_0918ef7c & operator=(const V091908d0_0918ef7c &o) __asm__("FUN_0918ef7c");
+    char m_0[16];
+};
+
+struct D091908d0 {
+    V091908d0_08928358 m_f1;
+    V091908d0_08928458 m_f2;
+    int m_f3;
+    V091908d0_0918ec96 m_f4;
+    V091908d0_08780c34 m_f5;
+    int m_f6;
+    int m_f7;
+    int m_f8;
+    int m_f9;
+    V091908d0_0918ed14 m_f10;
+    V091908d0_080641d0 m_f11;
+    V091908d0_080641d0 m_f12;
+    V091908d0_0918edb4 m_f13;
+    V091908d0_0918ee58 m_f14;
+    V091908d0_0918eee0 m_f15;
+    V091908d0_0918ef7c m_f16;
+    int m_f17;
+    int m_f18;
+    void set1(const V091908d0_08928358 &v) { m_f1 = v; }
+    void set2(const V091908d0_08928458 &v) { m_f2 = v; }
+    void set3(const int &v) { m_f3 = v; }
+    void set4(const V091908d0_0918ec96 &v) { m_f4 = v; }
+    void set5(const V091908d0_08780c34 &v) { m_f5 = v; }
+    void set6(const int &v) { m_f6 = v; }
+    void set7(const int &v) { m_f7 = v; }
+    void set8(const int &v) { m_f8 = v; }
+    void set9(const int &v) { m_f9 = v; }
+    void set10(const V091908d0_0918ed14 &v) { m_f10 = v; }
+    void set11(const V091908d0_080641d0 &v) { m_f11 = v; }
+    void set12(const V091908d0_080641d0 &v) { m_f12 = v; }
+    void set13(const V091908d0_0918edb4 &v) { m_f13 = v; }
+    void set14(const V091908d0_0918ee58 &v) { m_f14 = v; }
+    void set15(const V091908d0_0918eee0 &v) { m_f15 = v; }
+    void set16(const V091908d0_0918ef7c &v) { m_f16 = v; }
+    void set17(const int &v) { m_f17 = v; }
+    void set18(const int &v) { m_f18 = v; }
+};
+
+struct M091908d0 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D091908d0 m_data;
+};
+
+M091908d0 *create091908d0_0(void *x, const CHBStubClient *c) __asm__("FUN_0918f558");
+
+class S091908d0 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_091908d0");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V091908d0_08928358 m_v1;
+    V091908d0_08928458 m_v2;
+    int m_v3;
+    V091908d0_0918ec96 m_v4;
+    V091908d0_08780c34 m_v5;
+    int m_v6;
+    int m_v7;
+    int m_v8;
+    int m_v9;
+    V091908d0_0918ed14 m_v10;
+    V091908d0_080641d0 m_v11;
+    V091908d0_080641d0 m_v12;
+    V091908d0_0918edb4 m_v13;
+    V091908d0_0918ee58 m_v14;
+    V091908d0_0918eee0 m_v15;
+    V091908d0_0918ef7c m_v16;
+    int m_v17;
+    int m_v18;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+};
+
+void S091908d0::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[39];
+        int n = 39;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M091908d0 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create091908d0_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000003:
+            if (m_s1 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s3 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000000:
+            if (m_s4 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s5 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s6 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s7 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s8 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s9 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s10 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s11 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s12 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s13 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s14 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s15 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s16 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s17 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s18 == 2) {
+                m = create091908d0_0(this, &client);
+                m->m_data.set18(m_v18);
             }
             break;
         }
@@ -12784,13 +23713,13 @@ void S09193358::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -12899,13 +23828,13 @@ void S09194c98::notify(const CNotifyRequest &msg)
         int n = 11;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -12951,6 +23880,74 @@ void S09194c98::notify(const CNotifyRequest &msg)
     }
 }
 
+struct D091964a0 {
+};
+
+struct M091964a0 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D091964a0 m_data;
+};
+
+M091964a0 *create091964a0_0(void *x, const CHBStubClient *c) __asm__("FUN_09196460");
+
+class S091964a0 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_091964a0");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S091964a0::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[2];
+        int n = 2;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M091964a0 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create091964a0_0(this, &client);
+            m->set(value());
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
 struct D09196e98 {
 };
 
@@ -12988,13 +23985,13 @@ void S09196e98::notify(const CNotifyRequest &msg)
         int n = 5;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -13058,13 +24055,13 @@ void S091983d8::notify(const CNotifyRequest &msg)
         int n = 4;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -13161,13 +24158,13 @@ void S0919a1f0::notify(const CNotifyRequest &msg)
         int n = 11;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -13225,6 +24222,117 @@ void S0919a1f0::notify(const CNotifyRequest &msg)
     }
 }
 
+struct D0919c668 {
+    int m_f1;
+    void set1(const int &v) { m_f1 = v; }
+};
+
+struct M0919c668 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0919c668 m_data;
+};
+
+M0919c668 *create0919c668_0(void *x, const CHBStubClient *c) __asm__("FUN_0919b9cc");
+
+class S0919c668 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0919c668");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    int m_s1;
+};
+
+void S0919c668::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[34];
+        int n = 34;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0919c668 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0919c668_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create0919c668_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
 struct D0919cf2c {
     int m_f1;
     void set1(const int &v) { m_f1 = v; }
@@ -13268,13 +24376,13 @@ void S0919cf2c::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -13300,6 +24408,214 @@ void S0919cf2c::notify(const CNotifyRequest &msg)
             if (m_s1 == 2) {
                 m = create0919cf2c_0(this, &client);
                 m->m_data.set1(m_v1);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V0919fc90_0919f6d0 {
+    V0919fc90_0919f6d0 & operator=(const V0919fc90_0919f6d0 &o) __asm__("FUN_0919f6d0");
+    char m_0[40];
+};
+
+struct D0919fc90 {
+    int m_f1;
+    int m_f2;
+    V0919fc90_0919f6d0 m_f3;
+    int m_f4;
+    int m_f5;
+    int m_f6;
+    int m_f7;
+    int m_f8;
+    int m_f9;
+    int m_f10;
+    void set1(const int &v) { m_f1 = v; }
+    void set2(const int &v) { m_f2 = v; }
+    void set3(const V0919fc90_0919f6d0 &v) { m_f3 = v; }
+    void set4(const int &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+    void set6(const int &v) { m_f6 = v; }
+    void set7(const int &v) { m_f7 = v; }
+    void set8(const int &v) { m_f8 = v; }
+    void set9(const int &v) { m_f9 = v; }
+    void set10(const int &v) { m_f10 = v; }
+};
+
+struct M0919fc90 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D0919fc90 m_data;
+};
+
+M0919fc90 *create0919fc90_0(void *x, const CHBStubClient *c) __asm__("FUN_0919edb4");
+
+class S0919fc90 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_0919fc90");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    int m_v2;
+    V0919fc90_0919f6d0 m_v3;
+    int m_v4;
+    int m_v5;
+    int m_v6;
+    int m_v7;
+    int m_v8;
+    int m_v9;
+    int m_v10;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+};
+
+void S0919fc90::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[36];
+        int n = 36;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M0919fc90 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create0919fc90_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create0919fc90_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create0919fc90_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s3 == 2) {
+                m = create0919fc90_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s4 == 2) {
+                m = create0919fc90_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s5 == 2) {
+                m = create0919fc90_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s6 == 2) {
+                m = create0919fc90_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s7 == 2) {
+                m = create0919fc90_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s8 == 2) {
+                m = create0919fc90_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s9 == 2) {
+                m = create0919fc90_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s10 == 2) {
+                m = create0919fc90_0(this, &client);
+                m->m_data.set10(m_v10);
             }
             break;
         }
@@ -13447,13 +24763,13 @@ void S091a2668::notify(const CNotifyRequest &msg)
         int n = 17;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -13624,13 +24940,13 @@ void S091a31ac::notify(const CNotifyRequest &msg)
         int n = 9;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -13729,13 +25045,13 @@ void S091a4ad8::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -13887,13 +25203,13 @@ void S091a7c44::notify(const CNotifyRequest &msg)
         int n = 31;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -13963,6 +25279,461 @@ void S091a7c44::notify(const CNotifyRequest &msg)
     }
 }
 
+struct V091ac5b0_091a9f40 {
+    V091ac5b0_091a9f40 & operator=(const V091ac5b0_091a9f40 &o) __asm__("FUN_091a9f40");
+    char m_0[12];
+};
+
+struct V091ac5b0_091a9f8c {
+    V091ac5b0_091a9f8c & operator=(const V091ac5b0_091a9f8c &o) __asm__("FUN_091a9f8c");
+    char m_0[8];
+};
+
+struct V091ac5b0_091a9fe4 {
+    V091ac5b0_091a9fe4 & operator=(const V091ac5b0_091a9fe4 &o) __asm__("FUN_091a9fe4");
+    char m_0[8];
+};
+
+struct V091ac5b0_091aa028 {
+    V091ac5b0_091aa028 & operator=(const V091ac5b0_091aa028 &o) __asm__("FUN_091aa028");
+    char m_0[8];
+};
+
+struct V091ac5b0_091aa06c {
+    V091ac5b0_091aa06c & operator=(const V091ac5b0_091aa06c &o) __asm__("FUN_091aa06c");
+    char m_0[8];
+};
+
+struct V091ac5b0_091aa0b0 {
+    V091ac5b0_091aa0b0 & operator=(const V091ac5b0_091aa0b0 &o) __asm__("FUN_091aa0b0");
+    char m_0[8];
+};
+
+struct V091ac5b0_091aa0f4 {
+    V091ac5b0_091aa0f4 & operator=(const V091ac5b0_091aa0f4 &o) __asm__("FUN_091aa0f4");
+    char m_0[8];
+};
+
+struct V091ac5b0_091aa138 {
+    V091ac5b0_091aa138 & operator=(const V091ac5b0_091aa138 &o) __asm__("FUN_091aa138");
+    char m_0[8];
+};
+
+struct V091ac5b0_091aa17c {
+    V091ac5b0_091aa17c & operator=(const V091ac5b0_091aa17c &o) __asm__("FUN_091aa17c");
+    char m_0[8];
+};
+
+struct V091ac5b0_091aa1c0 {
+    V091ac5b0_091aa1c0 & operator=(const V091ac5b0_091aa1c0 &o) __asm__("FUN_091aa1c0");
+    char m_0[8];
+};
+
+struct V091ac5b0_091aa202 {
+    V091ac5b0_091aa202 & operator=(const V091ac5b0_091aa202 &o) __asm__("FUN_091aa202");
+    char m_0[8];
+};
+
+struct V091ac5b0_091aa242 {
+    V091ac5b0_091aa242 & operator=(const V091ac5b0_091aa242 &o) __asm__("FUN_091aa242");
+    char m_0[8];
+};
+
+struct V091ac5b0_091aa286 {
+    V091ac5b0_091aa286 & operator=(const V091ac5b0_091aa286 &o) __asm__("FUN_091aa286");
+    char m_0[4];
+};
+
+struct V091ac5b0_091aa2f2 {
+    V091ac5b0_091aa2f2 & operator=(const V091ac5b0_091aa2f2 &o) __asm__("FUN_091aa2f2");
+    char m_0[48];
+};
+
+struct V091ac5b0_091aa362 {
+    V091ac5b0_091aa362 & operator=(const V091ac5b0_091aa362 &o) __asm__("FUN_091aa362");
+    char m_0[28];
+};
+
+struct D091ac5b0 {
+    V091ac5b0_091a9f40 m_f1;
+    V091ac5b0_091a9f8c m_f2;
+    V091ac5b0_091a9fe4 m_f3;
+    V091ac5b0_091aa028 m_f4;
+    V091ac5b0_091aa06c m_f5;
+    V091ac5b0_091aa0b0 m_f6;
+    V091ac5b0_091aa0f4 m_f7;
+    V091ac5b0_091aa138 m_f8;
+    V091ac5b0_091aa17c m_f9;
+    V091ac5b0_091aa1c0 m_f10;
+    V091ac5b0_091aa202 m_f11;
+    V091ac5b0_091aa242 m_f12;
+    V091ac5b0_091aa286 m_f13;
+    V091ac5b0_091aa286 m_f14;
+    V091ac5b0_091aa286 m_f15;
+    V091ac5b0_091aa286 m_f16;
+    V091ac5b0_091aa286 m_f17;
+    V091ac5b0_091aa286 m_f18;
+    V091ac5b0_091aa286 m_f19;
+    V091ac5b0_091aa286 m_f20;
+    int m_f21;
+    V091ac5b0_091aa2f2 m_f22;
+    V091ac5b0_091aa362 m_f23;
+    int m_f24;
+    void set1(const V091ac5b0_091a9f40 &v) { m_f1 = v; }
+    void set2(const V091ac5b0_091a9f8c &v) { m_f2 = v; }
+    void set3(const V091ac5b0_091a9fe4 &v) { m_f3 = v; }
+    void set4(const V091ac5b0_091aa028 &v) { m_f4 = v; }
+    void set5(const V091ac5b0_091aa06c &v) { m_f5 = v; }
+    void set6(const V091ac5b0_091aa0b0 &v) { m_f6 = v; }
+    void set7(const V091ac5b0_091aa0f4 &v) { m_f7 = v; }
+    void set8(const V091ac5b0_091aa138 &v) { m_f8 = v; }
+    void set9(const V091ac5b0_091aa17c &v) { m_f9 = v; }
+    void set10(const V091ac5b0_091aa1c0 &v) { m_f10 = v; }
+    void set11(const V091ac5b0_091aa202 &v) { m_f11 = v; }
+    void set12(const V091ac5b0_091aa242 &v) { m_f12 = v; }
+    void set13(const V091ac5b0_091aa286 &v) { m_f13 = v; }
+    void set14(const V091ac5b0_091aa286 &v) { m_f14 = v; }
+    void set15(const V091ac5b0_091aa286 &v) { m_f15 = v; }
+    void set16(const V091ac5b0_091aa286 &v) { m_f16 = v; }
+    void set17(const V091ac5b0_091aa286 &v) { m_f17 = v; }
+    void set18(const V091ac5b0_091aa286 &v) { m_f18 = v; }
+    void set19(const V091ac5b0_091aa286 &v) { m_f19 = v; }
+    void set20(const V091ac5b0_091aa286 &v) { m_f20 = v; }
+    void set21(const int &v) { m_f21 = v; }
+    void set22(const V091ac5b0_091aa2f2 &v) { m_f22 = v; }
+    void set23(const V091ac5b0_091aa362 &v) { m_f23 = v; }
+    void set24(const int &v) { m_f24 = v; }
+};
+
+struct M091ac5b0 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D091ac5b0 m_data;
+};
+
+M091ac5b0 *create091ac5b0_0(void *x, const CHBStubClient *c) __asm__("FUN_091ab500");
+
+class S091ac5b0 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void vf50();
+    virtual void vf51();
+    virtual void vf52();
+    virtual void vf53();
+    virtual void vf54();
+    virtual void vf55();
+    virtual void vf56();
+    virtual void vf57();
+    virtual void vf58();
+    virtual void vf59();
+    virtual void vf60();
+    virtual void vf61();
+    virtual void vf62();
+    virtual void vf63();
+    virtual void vf64();
+    virtual void vf65();
+    virtual void vf66();
+    virtual void vf67();
+    virtual void vf68();
+    virtual void vf69();
+    virtual void vf70();
+    virtual void vf71();
+    virtual void vf72();
+    virtual void vf73();
+    virtual void vf74();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_091ac5b0");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V091ac5b0_091a9f40 m_v1;
+    V091ac5b0_091a9f8c m_v2;
+    V091ac5b0_091a9fe4 m_v3;
+    V091ac5b0_091aa028 m_v4;
+    V091ac5b0_091aa06c m_v5;
+    V091ac5b0_091aa0b0 m_v6;
+    V091ac5b0_091aa0f4 m_v7;
+    V091ac5b0_091aa138 m_v8;
+    V091ac5b0_091aa17c m_v9;
+    V091ac5b0_091aa1c0 m_v10;
+    V091ac5b0_091aa202 m_v11;
+    V091ac5b0_091aa242 m_v12;
+    V091ac5b0_091aa286 m_v13;
+    V091ac5b0_091aa286 m_v14;
+    V091ac5b0_091aa286 m_v15;
+    V091ac5b0_091aa286 m_v16;
+    V091ac5b0_091aa286 m_v17;
+    V091ac5b0_091aa286 m_v18;
+    V091ac5b0_091aa286 m_v19;
+    V091ac5b0_091aa286 m_v20;
+    int m_v21;
+    V091ac5b0_091aa2f2 m_v22;
+    V091ac5b0_091aa362 m_v23;
+    int m_v24;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+    int m_s21;
+    int m_s22;
+    int m_s23;
+    int m_s24;
+};
+
+void S091ac5b0::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[73];
+        int n = 73;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M091ac5b0 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create091ac5b0_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000009:
+            if (m_s1 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000000:
+            if (m_s2 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s3 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s4 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s5 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s6 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s7 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s8 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s9 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s10 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s11 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s12 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s13 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s14 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s15 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s16 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s17 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s18 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s19 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc0000013:
+            if (m_s20 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        case 0xc0000014:
+            if (m_s21 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set21(m_v21);
+            }
+            break;
+        case 0xc0000015:
+            if (m_s22 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set22(m_v22);
+            }
+            break;
+        case 0xc0000016:
+            if (m_s23 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set23(m_v23);
+            }
+            break;
+        case 0xc0000017:
+            if (m_s24 == 2) {
+                m = create091ac5b0_0(this, &client);
+                m->m_data.set24(m_v24);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
 struct V091afebc_080b1208 {
     V091afebc_080b1208 & operator=(const V091afebc_080b1208 &o) __asm__("FUN_080b1208");
     char m_0[16];
@@ -14017,13 +25788,13 @@ void S091afebc::notify(const CNotifyRequest &msg)
         int n = 8;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -14165,13 +25936,13 @@ void S091b1bec::notify(const CNotifyRequest &msg)
         int n = 17;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -14277,6 +26048,407 @@ void S091b1bec::notify(const CNotifyRequest &msg)
     }
 }
 
+struct V091b49a0_080b1208 {
+    V091b49a0_080b1208 & operator=(const V091b49a0_080b1208 &o) __asm__("FUN_080b1208");
+    char m_0[16];
+};
+
+struct V091b49a0_08732f30 {
+    V091b49a0_08732f30 & operator=(const V091b49a0_08732f30 &o) __asm__("FUN_08732f30");
+    char m_0[44];
+};
+
+struct V091b49a0_0873307c {
+    V091b49a0_0873307c & operator=(const V091b49a0_0873307c &o) __asm__("FUN_0873307c");
+    char m_0[20];
+};
+
+struct V091b49a0_087366bc {
+    V091b49a0_087366bc & operator=(const V091b49a0_087366bc &o) __asm__("FUN_087366bc");
+    char m_0[16];
+};
+
+struct V091b49a0_0873678e {
+    V091b49a0_0873678e & operator=(const V091b49a0_0873678e &o) __asm__("FUN_0873678e");
+    char m_0[8];
+};
+
+struct V091b49a0_0873680a {
+    V091b49a0_0873680a & operator=(const V091b49a0_0873680a &o) __asm__("FUN_0873680a");
+    char m_0[8];
+};
+
+struct V091b49a0_0873688c {
+    V091b49a0_0873688c & operator=(const V091b49a0_0873688c &o) __asm__("FUN_0873688c");
+    char m_0[12];
+};
+
+struct V091b49a0_08736984 {
+    V091b49a0_08736984 & operator=(const V091b49a0_08736984 &o) __asm__("FUN_08736984");
+    char m_0[40];
+};
+
+struct V091b49a0_08736b08 {
+    V091b49a0_08736b08 & operator=(const V091b49a0_08736b08 &o) __asm__("FUN_08736b08");
+    char m_0[12];
+};
+
+struct V091b49a0_08736b74 {
+    V091b49a0_08736b74 & operator=(const V091b49a0_08736b74 &o) __asm__("FUN_08736b74");
+    char m_0[16];
+};
+
+struct V091b49a0_087371fc {
+    V091b49a0_087371fc & operator=(const V091b49a0_087371fc &o) __asm__("FUN_087371fc");
+    char m_0[88];
+};
+
+struct D091b49a0 {
+    V091b49a0_087366bc m_f1;
+    int m_f2;
+    V091b49a0_0873678e m_f3;
+    V091b49a0_0873680a m_f4;
+    int m_f5;
+    V091b49a0_08736b74 m_f6;
+    V091b49a0_0873688c m_f7;
+    int m_f8;
+    V091b49a0_08736984 m_f9;
+    V091b49a0_08732f30 m_f10;
+    V091b49a0_0873307c m_f11;
+    int m_f12;
+    int m_f13;
+    int m_f14;
+    int m_f15;
+    V091b49a0_087371fc m_f16;
+    V091b49a0_08736b08 m_f17;
+    int m_f18;
+    int m_f19;
+    V091b49a0_080b1208 m_f20;
+    int m_f21;
+    void set1(const V091b49a0_087366bc &v) { m_f1 = v; }
+    void set2(const int &v) { m_f2 = v; }
+    void set3(const V091b49a0_0873678e &v) { m_f3 = v; }
+    void set4(const V091b49a0_0873680a &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+    void set6(const V091b49a0_08736b74 &v) { m_f6 = v; }
+    void set7(const V091b49a0_0873688c &v) { m_f7 = v; }
+    void set8(const int &v) { m_f8 = v; }
+    void set9(const V091b49a0_08736984 &v) { m_f9 = v; }
+    void set10(const V091b49a0_08732f30 &v) { m_f10 = v; }
+    void set11(const V091b49a0_0873307c &v) { m_f11 = v; }
+    void set12(const int &v) { m_f12 = v; }
+    void set13(const int &v) { m_f13 = v; }
+    void set14(const int &v) { m_f14 = v; }
+    void set15(const int &v) { m_f15 = v; }
+    void set16(const V091b49a0_087371fc &v) { m_f16 = v; }
+    void set17(const V091b49a0_08736b08 &v) { m_f17 = v; }
+    void set18(const int &v) { m_f18 = v; }
+    void set19(const int &v) { m_f19 = v; }
+    void set20(const V091b49a0_080b1208 &v) { m_f20 = v; }
+    void set21(const int &v) { m_f21 = v; }
+};
+
+struct M091b49a0 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D091b49a0 m_data;
+};
+
+M091b49a0 *create091b49a0_0(void *x, const CHBStubClient *c) __asm__("FUN_091b25a0");
+
+class S091b49a0 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void vf50();
+    virtual void vf51();
+    virtual void vf52();
+    virtual void vf53();
+    virtual void vf54();
+    virtual void vf55();
+    virtual void vf56();
+    virtual void vf57();
+    virtual void vf58();
+    virtual void vf59();
+    virtual void vf60();
+    virtual void vf61();
+    virtual void vf62();
+    virtual void vf63();
+    virtual void vf64();
+    virtual void vf65();
+    virtual void vf66();
+    virtual void vf67();
+    virtual void vf68();
+    virtual void vf69();
+    virtual void vf70();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_091b49a0");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    V091b49a0_087366bc m_v1;
+    int m_v2;
+    V091b49a0_0873678e m_v3;
+    V091b49a0_0873680a m_v4;
+    int m_v5;
+    V091b49a0_08736b74 m_v6;
+    V091b49a0_0873688c m_v7;
+    int m_v8;
+    V091b49a0_08736984 m_v9;
+    V091b49a0_08732f30 m_v10;
+    V091b49a0_0873307c m_v11;
+    int m_v12;
+    int m_v13;
+    int m_v14;
+    int m_v15;
+    V091b49a0_087371fc m_v16;
+    V091b49a0_08736b08 m_v17;
+    int m_v18;
+    int m_v19;
+    V091b49a0_080b1208 m_v20;
+    int m_v21;
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+    int m_s21;
+};
+
+void S091b49a0::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[69];
+        int n = 69;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M091b49a0 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create091b49a0_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s2 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s3 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s4 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s5 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s6 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s7 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s8 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s9 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s10 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s11 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s12 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s13 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s14 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s15 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s16 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s17 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s18 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s19 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc0000013:
+            if (m_s20 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        case 0xc0000014:
+            if (m_s21 == 2) {
+                m = create091b49a0_0(this, &client);
+                m->m_data.set21(m_v21);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
 struct V091b57e8_080641d0 {
     V091b57e8_080641d0 & operator=(const V091b57e8_080641d0 &o) __asm__("FUN_080641d0");
     char m_0[4];
@@ -14339,13 +26511,13 @@ void S091b57e8::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -14442,13 +26614,13 @@ void S091b6ee0::notify(const CNotifyRequest &msg)
         int n = 4;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -14583,13 +26755,13 @@ void S091b890c::notify(const CNotifyRequest &msg)
         int n = 12;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -14705,13 +26877,13 @@ void S091ba83c::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -14813,13 +26985,13 @@ void S091bd730::notify(const CNotifyRequest &msg)
         int n = 8;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -14863,6 +27035,425 @@ void S091bd730::notify(const CNotifyRequest &msg)
             if (m_s4 == 2) {
                 m = create091bd730_0(this, &client);
                 m->m_data.set4(m_v4);
+            }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct V091c06d4_080641d0 {
+    V091c06d4_080641d0 & operator=(const V091c06d4_080641d0 &o) __asm__("FUN_080641d0");
+    char m_0[4];
+};
+
+struct V091c06d4_0832d5f8 {
+    V091c06d4_0832d5f8 & operator=(const V091c06d4_0832d5f8 &o) __asm__("FUN_0832d5f8");
+    char m_0[16];
+};
+
+struct V091c06d4_089b4644 {
+    V091c06d4_089b4644 & operator=(const V091c06d4_089b4644 &o) __asm__("FUN_089b4644");
+    char m_0[28];
+};
+
+struct V091c06d4_0907cba8 {
+    V091c06d4_0907cba8 & operator=(const V091c06d4_0907cba8 &o) __asm__("FUN_0907cba8");
+    char m_0[80];
+};
+
+struct V091c06d4_0907d3f4 {
+    V091c06d4_0907d3f4 & operator=(const V091c06d4_0907d3f4 &o) __asm__("FUN_0907d3f4");
+    char m_0[80];
+};
+
+struct V091c06d4_091bf6c0 {
+    V091c06d4_091bf6c0 & operator=(const V091c06d4_091bf6c0 &o) __asm__("FUN_091bf6c0");
+    char m_0[40];
+};
+
+struct V091c06d4_091bf794 {
+    V091c06d4_091bf794 & operator=(const V091c06d4_091bf794 &o) __asm__("FUN_091bf794");
+    char m_0[44];
+};
+
+struct D091c06d4 {
+    int m_f1;
+    V091c06d4_089b4644 m_f2;
+    V091c06d4_0907cba8 m_f3;
+    int m_f4;
+    int m_f5;
+    int m_f6;
+    int m_f7;
+    int m_f8;
+    int m_f9;
+    int m_f10;
+    int m_f11;
+    int m_f12;
+    V091c06d4_0832d5f8 m_f13;
+    V091c06d4_0832d5f8 m_f14;
+    int m_f15;
+    int m_f16;
+    int m_f17;
+    V091c06d4_091bf6c0 m_f18;
+    V091c06d4_0907d3f4 m_f19;
+    char m_f20;
+    char m_pad0[3];
+    int m_f21;
+    V091c06d4_080641d0 m_f22;
+    short m_f23;
+    char m_pad1[2];
+    V091c06d4_091bf794 m_f24;
+    int m_f25;
+    char m_f26;
+    void set1(const int &v) { m_f1 = v; }
+    void set2(const V091c06d4_089b4644 &v) { m_f2 = v; }
+    void set3(const V091c06d4_0907cba8 &v) { m_f3 = v; }
+    void set4(const int &v) { m_f4 = v; }
+    void set5(const int &v) { m_f5 = v; }
+    void set6(const int &v) { m_f6 = v; }
+    void set7(const int &v) { m_f7 = v; }
+    void set8(const int &v) { m_f8 = v; }
+    void set9(const int &v) { m_f9 = v; }
+    void set10(const int &v) { m_f10 = v; }
+    void set11(const int &v) { m_f11 = v; }
+    void set12(const int &v) { m_f12 = v; }
+    void set13(const V091c06d4_0832d5f8 &v) { m_f13 = v; }
+    void set14(const V091c06d4_0832d5f8 &v) { m_f14 = v; }
+    void set15(const int &v) { m_f15 = v; }
+    void set16(const int &v) { m_f16 = v; }
+    void set17(const int &v) { m_f17 = v; }
+    void set18(const V091c06d4_091bf6c0 &v) { m_f18 = v; }
+    void set19(const V091c06d4_0907d3f4 &v) { m_f19 = v; }
+    void set20(const char &v) { m_f20 = v; }
+    void set21(const int &v) { m_f21 = v; }
+    void set22(const V091c06d4_080641d0 &v) { m_f22 = v; }
+    void set23(const short &v) { m_f23 = v; }
+    void set24(const V091c06d4_091bf794 &v) { m_f24 = v; }
+    void set25(const int &v) { m_f25 = v; }
+    void set26(const char &v) { m_f26 = v; }
+};
+
+struct M091c06d4 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D091c06d4 m_data;
+};
+
+M091c06d4 *create091c06d4_0(void *x, const CHBStubClient *c) __asm__("FUN_091bed24");
+
+class S091c06d4 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void vf5();
+    virtual void vf6();
+    virtual void vf7();
+    virtual void vf8();
+    virtual void vf9();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void vf50();
+    virtual void vf51();
+    virtual void vf52();
+    virtual void vf53();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_091c06d4");
+    char m_4[12];
+    CHBStubClientList m_clients;
+    char m_pad0[56];
+    int m_v1;
+    V091c06d4_089b4644 m_v2;
+    V091c06d4_0907cba8 m_v3;
+    int m_v4;
+    int m_v5;
+    int m_v6;
+    int m_v7;
+    int m_v8;
+    int m_v9;
+    int m_v10;
+    int m_v11;
+    int m_v12;
+    V091c06d4_0832d5f8 m_v13;
+    V091c06d4_0832d5f8 m_v14;
+    int m_v15;
+    int m_v16;
+    int m_v17;
+    V091c06d4_091bf6c0 m_v18;
+    V091c06d4_0907d3f4 m_v19;
+    char m_v20;
+    char m_pad1[3];
+    int m_v21;
+    V091c06d4_080641d0 m_v22;
+    short m_v23;
+    char m_pad2[2];
+    V091c06d4_091bf794 m_v24;
+    int m_v25;
+    char m_v26;
+    char m_pad3[3];
+    int m_s1;
+    int m_s2;
+    int m_s3;
+    int m_s4;
+    int m_s5;
+    int m_s6;
+    int m_s7;
+    int m_s8;
+    int m_s9;
+    int m_s10;
+    int m_s11;
+    int m_s12;
+    int m_s13;
+    int m_s14;
+    int m_s15;
+    int m_s16;
+    int m_s17;
+    int m_s18;
+    int m_s19;
+    int m_s20;
+    int m_s21;
+    int m_s22;
+    int m_s23;
+    int m_s24;
+    int m_s25;
+    int m_s26;
+};
+
+void S091c06d4::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[52];
+        int n = 52;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M091c06d4 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create091c06d4_0(this, &client);
+            m->set(value());
+            break;
+        case 0xc0000000:
+            if (m_s1 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set1(m_v1);
+            }
+            break;
+        case 0xc0000001:
+            if (m_s2 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set2(m_v2);
+            }
+            break;
+        case 0xc0000002:
+            if (m_s3 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set3(m_v3);
+            }
+            break;
+        case 0xc0000003:
+            if (m_s4 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set4(m_v4);
+            }
+            break;
+        case 0xc0000004:
+            if (m_s5 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set5(m_v5);
+            }
+            break;
+        case 0xc0000005:
+            if (m_s6 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set6(m_v6);
+            }
+            break;
+        case 0xc0000013:
+            if (m_s7 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set7(m_v7);
+            }
+            break;
+        case 0xc0000011:
+            if (m_s8 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set8(m_v8);
+            }
+            break;
+        case 0xc0000006:
+            if (m_s9 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set9(m_v9);
+            }
+            break;
+        case 0xc0000012:
+            if (m_s10 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set10(m_v10);
+            }
+            break;
+        case 0xc0000007:
+            if (m_s11 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set11(m_v11);
+            }
+            break;
+        case 0xc0000008:
+            if (m_s12 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set12(m_v12);
+            }
+            break;
+        case 0xc000000c:
+            if (m_s13 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set13(m_v13);
+            }
+            break;
+        case 0xc0000009:
+            if (m_s14 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set14(m_v14);
+            }
+            break;
+        case 0xc000000a:
+            if (m_s15 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set15(m_v15);
+            }
+            break;
+        case 0xc000000b:
+            if (m_s16 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set16(m_v16);
+            }
+            break;
+        case 0xc000000d:
+            if (m_s17 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set17(m_v17);
+            }
+            break;
+        case 0xc000000f:
+            if (m_s18 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set18(m_v18);
+            }
+            break;
+        case 0xc0000010:
+            if (m_s19 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set19(m_v19);
+            }
+            break;
+        case 0xc000000e:
+            if (m_s20 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set20(m_v20);
+            }
+            break;
+        case 0xc0000014:
+            if (m_s21 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set21(m_v21);
+            }
+            break;
+        case 0xc0000015:
+            if (m_s22 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set22(m_v22);
+            }
+            break;
+        case 0xc0000016:
+            if (m_s23 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set23(m_v23);
+            }
+            break;
+        case 0xc0000017:
+            if (m_s24 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set24(m_v24);
+            }
+            break;
+        case 0xc0000018:
+            if (m_s25 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set25(m_v25);
+            }
+            break;
+        case 0xc0000019:
+            if (m_s26 == 2) {
+                m = create091c06d4_0(this, &client);
+                m->m_data.set26(m_v26);
             }
             break;
         }
@@ -14962,13 +27553,13 @@ void S091c4304::notify(const CNotifyRequest &msg)
         int n = 26;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -15096,13 +27687,13 @@ void S091c64b4::notify(const CNotifyRequest &msg)
         int n = 9;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -15179,13 +27770,13 @@ void S091c7f90::notify(const CNotifyRequest &msg)
         int n = 5;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -15256,13 +27847,13 @@ void S091c9580::notify(const CNotifyRequest &msg)
         int n = 6;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -15350,13 +27941,13 @@ void S091cb290::notify(const CNotifyRequest &msg)
         int n = 13;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -15446,13 +28037,13 @@ void S091cd2b8::notify(const CNotifyRequest &msg)
         int n = 13;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -15561,13 +28152,13 @@ void S091cf868::notify(const CNotifyRequest &msg)
         int n = 18;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -15667,13 +28258,13 @@ void S091d1464::notify(const CNotifyRequest &msg)
         int n = 4;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -15742,13 +28333,13 @@ void S091d290c::notify(const CNotifyRequest &msg)
         int n = 4;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
@@ -15775,6 +28366,75 @@ void S091d290c::notify(const CNotifyRequest &msg)
                 m = create091d290c_0(this, &client);
                 m->m_data.set1(m_v1);
             }
+            break;
+        }
+        if (m)
+            deliver(m);
+    }
+}
+
+struct D091d3b94 {
+};
+
+struct M091d3b94 : CHBMessage {
+    void set(const CHBData &d) __asm__("FUN_0806e900");
+    char m_0[56];
+    D091d3b94 m_data;
+};
+
+M091d3b94 *create091d3b94_0(void *x, const CHBStubClient *c) __asm__("FUN_091d3b54");
+
+class S091d3b94 {
+public:
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual CHBData value();
+    virtual void vf4();
+    virtual void first(const unsigned &id);
+    virtual void last(const unsigned &id);
+    void deliver(CHBMessage *msg) __asm__("FUN_0806ebec");
+    void attributesOf(const CHBProcess &p, int *ids, int &n) __asm__("FUN_0806f5a4");
+    void notify(const CNotifyRequest &msg) __asm__("FUN_091d3b94");
+    char m_4[12];
+    CHBStubClientList m_clients;
+};
+
+void S091d3b94::notify(const CNotifyRequest &msg)
+{
+    int kind = msg.m_kind;
+    if (kind == 0x104) {
+        int ids[3];
+        int n = 3;
+        attributesOf(msg.m_sender, ids, n);
+        for (int i = 0; i < n; i++) {
+            if (m_clients.find(anyClient(ids, i)) < 0)
+                last(ids[i]);
+        }
+        return;
+    }
+    CHBStubClient client(msg.m_attr, 0, msg.sender());
+    CHBStubClient any(anyClient(msg.m_attr));
+    if (kind == 0x102) {
+        if (m_clients.find(client) >= 0) {
+            m_clients.remove(client);
+            if (m_clients.find(any) < 0) {
+                unsigned id = msg.m_attr;
+                last(id);
+            }
+        }
+    }
+    if (kind == 0x101) {
+        if (m_clients.find(any) < 0) {
+            unsigned id = msg.m_attr;
+            first(id);
+        }
+        m_clients.insert(client);
+        M091d3b94 *m = 0;
+        switch (msg.m_attr) {
+        case -2:
+            m = create091d3b94_0(this, &client);
+            m->set(value());
             break;
         }
         if (m)
@@ -15868,13 +28528,13 @@ void S09217e70::notify(const CNotifyRequest &msg)
         int n = 15;
         attributesOf(msg.m_sender, ids, n);
         for (int i = 0; i < n; i++) {
-            if (m_clients.find(CHBStubClient(ids[i], -1, CHBProcess())) < 0)
+            if (m_clients.find(anyClient(ids, i)) < 0)
                 last(ids[i]);
         }
         return;
     }
     CHBStubClient client(msg.m_attr, 0, msg.sender());
-    CHBStubClient any(msg.m_attr, -1, CHBProcess());
+    CHBStubClient any(anyClient(msg.m_attr));
     if (kind == 0x102) {
         if (m_clients.find(client) >= 0) {
             m_clients.remove(client);
