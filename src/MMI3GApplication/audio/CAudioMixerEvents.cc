@@ -17,6 +17,8 @@ extern const char msgSettingsImmediateAfterFade[] __asm__("s_094a5ee8");
 extern const char msgStepDeactivate[] __asm__("s_094a5050");
 extern const char msgFadeOutFirst[] __asm__("s_094a5074");
 extern const char msgStepDeactivateResult[] __asm__("s_094a5094");
+extern const char msgStepSoundMode[] __asm__("s_094a58b8");
+extern const char msgStepSoundModeResult[] __asm__("s_094a58dc");
 extern const char msgWorking[] __asm__("s_094a4fd8");
 extern const char msgNothingToDo[] __asm__("s_094a4fe4");
 extern const char msgStepSetting[] __asm__("s_094a4fb4");
@@ -129,6 +131,8 @@ public:
     int runMixerStepVolume() __asm__("FUN_0837babc");
     int runMixerStepDeactivate() __asm__("FUN_08378fe4");
     int isActive(const int &channel) __asm__("FUN_08379180");
+    int isRunning(const int &channel) __asm__("FUN_08378ca4");
+    int verifySoundMode(const int &conn) __asm__("FUN_08379ef0");
 
 private:
     CMixerEntry m_entries[12];
@@ -522,4 +526,24 @@ void CAudioMixer::loadTransition(const unsigned char &entry)
         m_source = 1;
         t.info(msgInvalidSource, 1);
     }
+}
+
+int CAudioMixer::runMixerStepSoundMode()
+{
+    CHBTrace t(&traceMixer);
+    t.info(msgStepSoundMode);
+    int ret = 0;
+    for (int i = 0; i < 8; i++) {
+        int found = 0;
+        if (isRunning(i + 1) == 1) {
+            if (m_entries[i].m_resource == m_entries[i].m_12 && m_entries[i].m_16 == 1)
+                found = 1;
+        }
+        if (found) {
+            ret = verifySoundMode(m_entries[i].m_12);
+            break;
+        }
+    }
+    t.info(msgStepSoundModeResult, ret ? msgWorking : msgNothingToDo);
+    return ret;
 }

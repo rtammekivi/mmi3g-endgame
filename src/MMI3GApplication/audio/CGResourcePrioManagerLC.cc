@@ -81,20 +81,62 @@ extern const char msgInit[] __asm__("s_094e48bc");
 extern const char msgSendRequest[] __asm__("s_094e4e68");
 extern const char msgActNxt[] __asm__("s_094e47f8");
 
+extern const char msgJobWrongApp[] __asm__("s_094e4a04");
+extern const char msgJobUnknown[] __asm__("s_094e4a3c");
+extern const char msgJobNoListener[] __asm__("s_094e4a7c");
+extern const char msgJob0[] __asm__("s_094e4aa0");
+extern const char msgJob1[] __asm__("s_094e4ae0");
+extern const char msgJob2[] __asm__("s_094e4b1c");
+extern const char msgJob5[] __asm__("s_094e4b60");
+extern const char msgJob3[] __asm__("s_094e4ba0");
+extern const char msgJob4[] __asm__("s_094e4bdc");
+extern const char msgJob6[] __asm__("s_094e4c18");
+extern const char msgJob7[] __asm__("s_094e4c5c");
+extern const char msgJobDefault[] __asm__("s_094e4ca0");
+extern const char nameD80[] __asm__("s_094e4cec");
+extern const char nameD81[] __asm__("s_094e4cfc");
+extern const char nameD82[] __asm__("s_094e4d0c");
+extern const char nameD83[] __asm__("s_094e4d20");
+extern const char nameD84[] __asm__("s_094e4d34");
+extern const char nameOther[] __asm__("s_094e4d4c");
+extern const char kindA[] __asm__("s_094e4d58");
+extern const char kindB[] __asm__("s_094e4d64");
+extern const char kindC[] __asm__("s_094e4d74");
+extern const char kindD[] __asm__("s_094e4d84");
+extern const char kindE[] __asm__("s_094e4d8c");
+extern const char kindF[] __asm__("s_094e4d94");
+extern const char kindOther[] __asm__("s_094e4d9c");
+extern const char msgHandle[] __asm__("s_094e4da8");
+extern const char msgConnectFailed[] __asm__("s_094e4dc0");
+extern const char msgProxyWarning[] __asm__("s_094e4df8");
+struct RpmAttr;
+int rpmProxyAttach(char *m) __asm__("FUN_08c5d65c");
+int rpmProxyDetach(char *m) __asm__("FUN_08c5d4d0");
+unsigned rpmAttrU16(RpmAttr *a) __asm__("FUN_0809d2a8");
+unsigned rpmAttrState(RpmAttr *a) __asm__("FUN_0809d03c");
+struct RpmEvent {
+    char m_0[20];
+    int kind;
+    short m_24;
+    unsigned short id;
+};
+
 class RpmListener {
 public:
     virtual void v0();
     virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
+    virtual void jobGranted(unsigned channel);
+    virtual void jobSuspended(unsigned channel);
+    virtual void jobReleased(unsigned channel);
     virtual void requestTimeout(unsigned channel);
     virtual void requestFailed(unsigned channel);
+    virtual void jobBlocked(unsigned channel);
 };
 
 void staticInitRpm(int initialize, int priority) __asm__("FUN_083884b4");
 void staticFiniRpm() __asm__("FUN_08388534");
 
+struct RpmEvent;
 struct RpmTimerEvent {
     char m_0[20];
     CHBTimer *timer;
@@ -103,7 +145,7 @@ struct RpmTimerEvent {
 class RpmBase {
 public:
     virtual ~RpmBase();
-    virtual void handle(void *msg);
+    virtual void handle(RpmEvent *e);
     int m_4;
     int m_8;
     int m_12;
@@ -165,7 +207,7 @@ unsigned rpmAttrValue(RpmAttr *a) __asm__("FUN_0809d514");
 class CGResourcePrioManagerLC : public RpmBase, public RpmTimerBase {
 public:
     virtual ~CGResourcePrioManagerLC();
-    virtual void handle(void *msg) __asm__("FUN_083889ac");
+    virtual void handle(RpmEvent *e) __asm__("FUN_083889ac");
     void freeChannel(RpmNode *n) __asm__("FUN_0838795c");
     RpmNode *findByHandle(unsigned handle) __asm__("FUN_083879b0");
     RpmNode *getChannel(unsigned channel) __asm__("FUN_083879f0");
@@ -186,6 +228,7 @@ public:
                     unsigned char f) __asm__("FUN_08388f0c");
     void init(RpmListener *listener) __asm__("FUN_08388378");
     void restartTimer() __asm__("FUN_08387cc8");
+    void jobStateStatus() __asm__("FUN_083886ec");
     virtual void onTimer(RpmTimerEvent *e) __asm__("FUN_0838855c");
 
 private:
@@ -621,4 +664,151 @@ int rpmCheckNode(const char *name, RpmNode *n)
     if (t.isEnabled(2))
         traceErrorf(&t, msgInconsistent, name, n->channel);
     return 0;
+}
+
+void CGResourcePrioManagerLC::checkTimers(RpmNode *n, unsigned long long now)
+{
+    if (n->m_20 && n->m_20 <= now) {
+        CHBTrace t(&traceRpmLC);
+        t.warning(msgReqTimeout, n->channel, n->handle, (unsigned)((now - n->m_20) / 1000000));
+        n->m_20 = 0;
+        if (m_listener)
+            m_listener->requestTimeout(n->channel);
+        else
+            t.error(msgReqIgnored, n->channel, n->handle);
+    } else if (n->m_28 && n->m_28 <= now) {
+        CHBTrace t(&traceRpmLC);
+        t.warning(msgRetryTimeout, n->channel, n->handle, (unsigned)((now - n->m_28) / 1000000));
+        n->m_28 = 0;
+        retryRequest(n);
+    }
+}
+
+void CGResourcePrioManagerLC::handle(RpmEvent *const e)
+{
+    CHBTrace t(&traceRpmLCResult);
+    if (t.isEnabled(64)) {
+        const char *name;
+        const char *kind;
+        switch (e->id) {
+        case 0xd80: name = nameD80; break;
+        case 0xd81: name = nameD81; break;
+        case 0xd82: name = nameD82; break;
+        case 0xd84: name = nameD83; break;
+        case 0xd85: name = nameD84; break;
+        default: name = nameOther; break;
+        }
+        switch (e->kind) {
+        case 11: kind = kindA; break;
+        case 12: kind = kindB; break;
+        case 13: kind = kindC; break;
+        case 7: kind = kindD; break;
+        case 1: kind = kindE; break;
+        case 4: kind = kindF; break;
+        default: kind = kindOther; break;
+        }
+        t.debug(msgHandle, name, kind);
+    }
+    switch (e->kind) {
+    case 11:
+        if (rpmProxyAttach(rpmProxyJobStateMsg(m_proxy)))
+            m_connected = 1;
+        else
+            t.error(msgConnectFailed);
+        break;
+    case 12:
+        m_connected = 0;
+        rpmProxyDetach(rpmProxyJobStateMsg(m_proxy));
+        break;
+    case 13:
+        t.warning(msgProxyWarning);
+        break;
+    case 1:
+    case 4:
+    case 7:
+        switch (e->id) {
+        case 0xd80: requestResourceResult(); break;
+        case 0xd81: releaseResourceResult(); break;
+        case 0xd82: jobStateStatus(); break;
+        }
+        break;
+    }
+}
+
+void CGResourcePrioManagerLC::jobStateStatus()
+{
+    CHBTrace t(&traceRpmLCResult);
+    if (m_appId != (unsigned short)rpmAttrU16((RpmAttr *)(m_jobState + 0x1c0))) {
+        t.warning(msgJobWrongApp);
+        return;
+    }
+    unsigned handle = rpmAttrValue((RpmAttr *)(m_jobState + 0x1d8));
+    RpmNode *n = findByHandle(handle);
+    if (!n) {
+        t.warning(msgJobUnknown, handle);
+        return;
+    }
+    if (!m_listener) {
+        t.error(msgJobNoListener);
+        return;
+    }
+    switch (rpmAttrState((RpmAttr *)(m_jobState + 0x1a8))) {
+    case 0:
+        t.info(msgJob0, n->handle, n->channel);
+        startRetryTimer(n);
+        break;
+    case 1:
+        t.info(msgJob1, n->handle, n->channel);
+        n->m_16 = 3;
+        dumpList(msgActiveChannels, &m_active);
+        n->m_28 = 0;
+        n->m_20 = 0;
+        m_listener->jobGranted(n->channel);
+        break;
+    case 2:
+        t.info(msgJob2, n->handle, n->channel);
+        freeChannel(n);
+        dumpList(msgActiveChannels, &m_active);
+        m_listener->jobReleased(n->channel);
+        break;
+    case 5:
+        t.error(msgJob5, n->handle, n->channel);
+        freeChannel(n);
+        dumpList(msgActiveChannels, &m_active);
+        m_listener->jobBlocked(n->channel);
+        break;
+    case 3:
+        t.warning(msgJob3, n->handle, n->channel);
+        startRetryTimer(n);
+        break;
+    case 4:
+        t.warning(msgJob4, n->handle, n->channel);
+        n->m_28 = 0;
+        n->m_20 = 0;
+        m_listener->jobSuspended(n->channel);
+        dumpList(msgActiveChannels, &m_active);
+        break;
+    case 6:
+        t.error(msgJob6, n->handle, n->channel);
+        freeChannel(n);
+        dumpList(msgActiveChannels, &m_active);
+        m_listener->requestFailed(n->channel);
+        break;
+    case 7:
+        t.error(msgJob7, n->handle, n->channel);
+        if (m_requestMs && (unsigned)n->m_36 < (unsigned)m_maxRetries) {
+            n->m_36++;
+            startRequestTimer(n);
+        } else {
+            freeChannel(n);
+            m_listener->requestFailed(n->channel);
+        }
+        break;
+    default:
+        t.error(msgJobDefault, n->handle, n->channel);
+        freeChannel(n);
+        dumpList(msgActiveChannels, &m_active);
+        m_listener->requestFailed(n->channel);
+        break;
+    }
 }
