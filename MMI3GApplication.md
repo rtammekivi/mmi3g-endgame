@@ -1891,19 +1891,22 @@ Parked:
   - `requestGetMenuVolEntRange` (0x87e7f28) works on the member connection (`m_entConnection`), not a parameter:
     `findChannelMapping(m_entConnection, m_variant, getActiveCluster(&m_entConnection), sink, source)` like its
     siblings, then `switch (type)` with `case 1` before `case 0`.
+  - `onLogDevEvent` (0x87e4d28) compares `dev->id() == ev.id()` with `ev.id()` an inline `unsigned short` getter;
+    `responseAudioManagement` (0x87e530c) tests `stub->state() != 8` (`const int &` getter) and passes `stub->m_state`
+    to `stub->refreshState(const int &)` (forming `stub + 0x124` in `r5` and resolving the `r11`/`r12` swap), and reads
+    `r->m_dtcStatus` through `const int *`.
+  - `responseGetProfileDataOfProfile` (0x87ebd28) and `responseSetProfileDataOfProfile` (0x87ecc90) take reference
+    (`const CHBVersion &`, `CVMValue &`) and `const int` stack parameters, which GCC copies into new frame slots at
+    entry; `CHBVersion::major()`/`minor()` inline getters set the register order, and `do { trace.warning(...); }
+    while (0);` before the early `return` flushes `add #4,r15` ahead of `~CHBTrace`.
 - Parked:
-  - `087ecc90` (`responseSetProfileDataOfProfile`) and `087ebd28` (`responseGetProfileDataOfProfile`): the firmware
-    copies the stack parameters (`ok`, the version and data references) into new frame slots at entry and reads them
-    from there; ours reads the incoming slots. `bool`/`short`/`char` types, a local copy, an address-taken helper and
-    assigning the parameter tried. The `role != m_devCtrl || ...` test needs an `int` helper (`udeMismatch`) for the
-    `or` without `extu.b`; ebd28 is otherwise 454 = 454 instructions with stack order `v`, `buf`, `tmp[8]`, `n`.
-  - `087e8ae4` (`responseErrorAudioSource`): only the register of the `m_phoneConn` load differs (r2, firmware r3).
-    Operand orders, `CConn` `operator==`, a reference/pointer to the member and the retry test as one condition tried.
-  - `087e4d28` (log-device event): the event id `(m_hi << 8) | m_lo` gets its hi/lo bytes in the other registers
-    (hi r2, firmware r3) and the id load is scheduled later; `unsigned short` return and `hi()`/`lo()` accessors
-    for `registerSource` are right. `int`/`unsigned short`/reference locals for the id, `lo | hi << 8` tried.
-  - `087e530c` (`ResponseAudioManagement`): `m_available` pointer and the `+0x53c` base swap r11/r12, and the
-    sound stub's `+0x124` state is read `@(r0,r4)` where the firmware adds `0x124` into r5 first.
+  - `087e8ae4` (`responseErrorAudioSource`): passing `error` via `(unsigned)error` to `errorConnection(conn, const
+    unsigned &)` matches the rest of the 800-byte function; only the register of the `m_phoneConn` load differs
+    (`mov.l @(0,r10),r2; cmp/eq r1,r2`, firmware `r3`). Ruled out: operand orders, `CConn` `operator==`/`operator!=`/
+    `operator int`/by-value and ref `id()`/`equals` getters, `CConn` base/substruct/array/union, `const`/pointer/ref
+    locals for `m_phoneConn` or `conn`, `isRetryError` inline/member/`|`/`?:`/`bool`/`int` flags, `T *const` params,
+    `pure`/`const` and `int`/`void` callee return types, `-fno-gcse`/`-fno-regmove`/`-fno-cprop-registers`/
+    `-fno-rerun-cse-after-loop`/`-fstrict-aliasing`/`-fno-crossjumping`/`-frename-registers`/`-gcc=3.3`.
 - Untried: the constructor 0x87ea64c, destructors 0x87e9a14/0x87e9d64 (eleven bases, ten thunks) and the static
   initializer 0x87eaa4c (1493 instructions: trace-info groups mixed with `CHBString` and object globals, so
   `tools/genstaticmulti.py` finds nothing), and `CAMUserDataExport::readProfileData` (0x87ec92c).
