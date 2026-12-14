@@ -654,6 +654,18 @@ int CGResourcePrioManagerLC::sendRequest(unsigned char a, unsigned char b, unsig
     return rpmSend(m_reqResult);
 }
 
+extern const char msgInconsistent[] __asm__("s_094e4520");
+
+int rpmCheckNode(const char *name, RpmNode *n)
+{
+    if (n->prev->next == n && n->next->prev == n)
+        return 1;
+    CHBTrace t(&traceRpmLC);
+    if (t.isEnabled(2))
+        traceErrorf(&t, msgInconsistent, name, n->channel);
+    return 0;
+}
+
 void CGResourcePrioManagerLC::checkTimers(RpmNode *n, unsigned long long now)
 {
     if (n->m_20 && n->m_20 <= now) {

@@ -728,6 +728,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Parameters spilled only after the argument checks**: incoming `r6`/`r7`/stack arguments tested in place and stored
   to their spill slots past the last check (`mov.l r6,@(28,r14)` in a `bra` slot) are locals copied from the
   parameters once the checks pass (`buf = bf; fill = fl; tok = t;`), declared in slot order (PDI_ParseLines).
+- **Stack arguments copied to frame slots at entry**: stack-passed pointer parameters loaded from the incoming area
+  and stored to new frame slots in the prologue (`mov.l @(52,r14),r1; mov.l r1,@(4,r14)`) where ours reads the
+  incoming slots where used are reference parameters (`int &p3`), not pointers (`CAudioChannelContext::getChannel`).
 - **Loop written out once before itself**: `mov rP,r9` before the loop label and the same value reloaded into r9 in
   the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
   is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.
@@ -4513,6 +4516,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A backward search loop without strength reduction** (`i--; cmp/eq #-1; data[i << 2]` reloaded per pass) is a
   `goto` loop, `again: i--; if (i != -1 && v != m_data[i]) goto again;`; `for` and `while` forms get a moving
   pointer. The operand order of `!=` decides which load comes first (`087f159c`).
+- **A search loop whose hit and result share one callee-saved register** (`mov.l @r0,r11; tst r11,r11` in the loop,
+  `tst r11` again after it, the miss path straight to the not-found code) is one variable, `l = *at(i); if (l &&
+  match) break; l = 0;`. A separate `c` copied to `l` on the hit leaves `l` a pseudo of its own that loses its
+  register to a longer-lived local (`CSGAudioManagement::RegisterClientInterface`, 67 to 33).
+- **Validity tests without `extu.b`**: `s == -1` and `s == -3` as `movt`/`movt`/`or`/`tst`, then `s == -2` and a range test
+  on another value is an inline `int` helper over `const int &` (`int r = s == -1 || s == -3; return !(r || s ==
+  -2);`). The reference keeps the caller's loaded value for a later call where a by-value parameter copy reloads
+  it. A range test in its "invalid" form (`mov #1,r1; add #2,r2; cmp/hs r2,r1`) is `int r = s == -1 || s == -2;
+  return !r;`; `!(s == -1 || s == -2)` folds to `cmp/hi` (33 to 0).
+- **Pointer-to-member arguments loaded from `.rodata`** (`mov.l K,r1; mov.l @r1,r5; mov.l @(4,r1),r6`, `{fn, 0}`
+  words in first-use order, one per distinct method) are `&Class::method` literals, which GCC 3.4 emits as shared
+  constants. Declare each as `extern const Pmf k __asm__("d_<addr>")`; a null one (`mov #0,r5; mov #0,r6`) is a
+  literal `0`. A state-machine constructor that `new`s a transition into each state's table is then plain
+  statements, `m_a.m_trans[ev] = new ACTransition(k, &m_b);` (MMI3GApplication `audio/ACSinkCtor.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
