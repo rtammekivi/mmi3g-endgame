@@ -481,3 +481,141 @@ void f0838a0b8(char *self, const int *a, const int *b, const unsigned char *c, c
         trace.error(err0838a0b8);
     }
 }
+
+extern const char fmt0838aea0[] __asm__("s_094e5f5c");
+extern const char key0838aea0[] __asm__("s_094e5f8c");
+extern const char err0838aea0[] __asm__("s_094e5fa4");
+
+void f0838aea0(char *self, const int *a, const int *b, const unsigned char *c) __asm__("FUN_0838aea0");
+
+void f0838aea0(char *self, const int *a, const int *b, const unsigned char *c)
+{
+    CHBTrace trace(&infoMix);
+    trace.info(fmt0838aea0, nameA(*a), nameB(*b), *c);
+    if (!checkKey(self, key0838aea0))
+        return;
+    char *o = objOf(self);
+    int r = ((int (*)(char *, int, int))(*(int **)o)[0])(o, *a, *b);
+    if (r != -1) {
+        char *sink = *(char **)(self + 280);
+        ((void (*)(char *, int *, short))(*(int **)sink)[19])(sink, &r, (short)-*c);
+    } else {
+        trace.error(err0838aea0);
+    }
+}
+
+extern const char fmt0838b204[] __asm__("s_094e6150");
+extern const char key0838b204[] __asm__("s_094e6188");
+
+void f0838b204(char *self, const int *a, const int *b) __asm__("FUN_0838b204");
+
+void f0838b204(char *self, const int *a, const int *b)
+{
+    CHBTrace trace(&infoMix);
+    int x = nameA(*a);
+    int y = nameB(*b);
+    trace.info(fmt0838b204, x, y);
+    if (checkKey(self, key0838b204)) {
+        char *sink = *(char **)(self + 280);
+        ((void (*)(char *, int, int))(*(int **)sink)[26])(sink, *a, *b);
+    }
+}
+
+extern const CHBTraceInfo infoSG __asm__("d_09cd962c");
+void responseError(char *self, int a, int b, int error) __asm__("FUN_0838b5f4");
+
+extern const char fmt0838b6cc[] __asm__("s_094e6348");
+extern const char key0838b6cc[] __asm__("s_094e6380");
+extern const char err0838b6cc[] __asm__("s_094e63a0");
+
+void f0838b6cc(char *self, const int *a, const int *b) __asm__("FUN_0838b6cc");
+
+void f0838b6cc(char *self, const int *a, const int *b)
+{
+    CHBTrace trace(&infoSG);
+    int x = nameA(*a);
+    int y = nameB(*b);
+    trace.info(fmt0838b6cc, x, y);
+    if (!checkKey(self, key0838b6cc)) {
+        responseError(self, *a, *b, 2);
+        return;
+    }
+    char *o = objOf(self);
+    int r = ((int (*)(char *, int, int))(*(int **)o)[0])(o, *a, *b);
+    if (r != -1) {
+        char *sink = *(char **)(self + 280);
+        ((void (*)(char *, int *))(*(int **)sink)[7])(sink, &r);
+    } else {
+        trace.error(err0838b6cc);
+        responseError(self, *a, *b, 2);
+    }
+}
+
+extern const char fmt0838b7b4[] __asm__("s_094e63dc");
+extern const char key0838b7b4[] __asm__("s_094e640c");
+extern const char err0838b7b4[] __asm__("s_094e6428");
+
+void f0838b7b4(char *self, const int *a, const int *b) __asm__("FUN_0838b7b4");
+
+void f0838b7b4(char *self, const int *a, const int *b)
+{
+    CHBTrace trace(&infoSG);
+    int x = nameA(*a);
+    int y = nameB(*b);
+    trace.info(fmt0838b7b4, x, y);
+    if (!checkKey(self, key0838b7b4)) {
+        responseError(self, *a, *b, 2);
+        return;
+    }
+    char *o = objOf(self);
+    int r = ((int (*)(char *, int, int))(*(int **)o)[0])(o, *a, *b);
+    if (r != -1) {
+        char *sink = *(char **)(self + 280);
+        ((void (*)(char *, int *))(*(int **)sink)[6])(sink, &r);
+    } else {
+        trace.error(err0838b7b4);
+        responseError(self, *a, *b, 2);
+    }
+}
+
+extern const char fmt08389e10[] __asm__("s_094e562c");
+extern const char key08389e10[] __asm__("s_094e565c");
+extern const char err08389e10[] __asm__("s_094e5678");
+
+void f08389e10(char *self, const int *a, const int *b) __asm__("FUN_08389e10");
+
+void f08389e10(char *self, const int *a, const int *b)
+{
+    CHBTrace trace(&infoSG);
+    int x = nameA(*a);
+    int y = nameB(*b);
+    trace.info(fmt08389e10, x, y);
+    if (!checkKey(self, key08389e10)) {
+        ((void (*)(char *, const int *, const int *))(*(int **)self)[51])(self, a, b);
+        return;
+    }
+    char *o = objOf(self);
+    int r = ((int (*)(char *, int, int))(*(int **)o)[0])(o, *a, *b);
+    if (r != -1) {
+        char *sink = *(char **)(self + 280);
+        ((void (*)(char *, int *))(*(int **)sink)[8])(sink, &r);
+    } else {
+        trace.error(err08389e10);
+    }
+}
+
+extern const CHBTraceInfo infoSGSource __asm__("d_09cd9614");
+extern const char fmt0838b298[] __asm__("s_094e61a8");
+extern const char key0838b298[] __asm__("s_094e61e0");
+
+void f0838b298(char *self, const int *cluster) __asm__("FUN_0838b298");
+
+void f0838b298(char *self, const int *cluster)
+{
+    CHBTrace trace(&infoSGSource);
+    trace.info(fmt0838b298, *cluster);
+    if (checkKey(self, key0838b298)) {
+        char *sink = *(char **)(self + 280);
+        ((void (*)(char *, int))(*(int **)sink)[27])(sink, *cluster);
+    }
+}

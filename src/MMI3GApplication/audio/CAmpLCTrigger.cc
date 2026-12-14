@@ -5,6 +5,7 @@
 extern const CHBTraceInfo traceAmpLCTrigger __asm__("d_09cd9574");
 extern const char msgSendTriggerMixer[] __asm__("s_094e2530");
 extern const char msgSendMixerReady[] __asm__("s_094e254c");
+extern const char msgSendAmplifierType[] __asm__("s_094e24e0");
 
 struct CAmpTarget {
     virtual void s0();
@@ -25,6 +26,10 @@ class CAmpLC {
 public:
     void sendTriggerMixer() __asm__("FUN_08382208");
     void sendMixerReady() __asm__("FUN_08382278");
+    void sendAmplifierType(int type) __asm__("FUN_08382090");
+
+private:
+    void amplifierTypeSent() __asm__("FUN_08382020");
 };
 
 void CAmpLC::sendTriggerMixer()
@@ -41,4 +46,15 @@ void CAmpLC::sendMixerReady()
     trace.info(msgSendMixerReady);
     CAmpTrigger trigger(4, 0, 0);
     ampTarget(&trigger)->send();
+}
+
+void CAmpLC::sendAmplifierType(int type)
+{
+    CHBTrace trace(&traceAmpLCTrigger);
+    trace.info(msgSendAmplifierType, type);
+    {
+        CAmpTrigger trigger(38, (unsigned char)type, 0);
+        ampTarget(&trigger)->send();
+    }
+    amplifierTypeSent();
 }
