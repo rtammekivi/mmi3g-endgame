@@ -1,0 +1,50 @@
+//@family 0841a87c
+//@syms _ZN15CHBFormatStringC1EPKcz=0x0806dd60 _ZN15CHBFormatStringD1Ev=0x0806da00
+//@shared-begin
+#include "CHBTrace.h"
+#include "CHBString.h"
+
+void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
+void hbErrorMsg(int line, const char *file, const char *msg) __asm__("FUN_0807eebc");
+#define S(x) ((const char *)(x))
+//@shared-end
+extern const CHBTraceInfo tr@@A@@ __asm__("d_0@@'%x' % H10@@");
+extern const char *const names@@A@@[] __asm__("d_0@@'%x' % H92@@");
+class T@@A@@ {
+public:
+    char m_p0[@@I72@@];
+    char *m_owner;
+    char m_p1[@@60 - I72@@];
+    char m_s0[12];
+    int m_state;
+    int m_busy;
+    int check(int s) __asm__("FUN_0@@'%x' % H56@@");
+    void trigger() __asm__("FUN_@@A@@");
+};
+void T@@A@@::trigger()
+{
+    CHBTrace trace(&tr@@A@@);
+    trace.info(S(0x@@'%x' % H17@@), S(0x@@'%x' % H18@@));
+    if (m_state == @@I22@@) {
+        hbAssertFailed(@@H25@@, S(0x@@'%x' % H26@@));
+    } else if (m_busy) {
+        CHBFormatString msg(S(0x@@'%x' % H39@@), S(0x@@'%x' % H40@@), S(0x@@'%x' % H38@@));
+        hbErrorMsg(@@H47@@, S(0x@@'%x' % H26@@), msg.c_str());
+    } else {
+        bool done = false;
+        do {
+            m_busy = 1;
+            bool processed = true;
+            if (check(@@I59@@)) {
+                trace.info(S(0x@@'%x' % H69@@), S(0x@@'%x' % H66@@), S(0x@@'%x' % H66@@), S(0x@@'%x' % H65@@));
+                (*(void (**)(char *))(*(char **)m_owner + @@H73@@))(m_owner);
+            } else {
+                processed = false;
+            }
+            if (trace.isEnabled(8) && !processed)
+                trace.info(S(0x@@'%x' % H94@@), names@@A@@[m_state]);
+            m_busy = 0;
+            done = true;
+        } while (!done);
+    }
+}
