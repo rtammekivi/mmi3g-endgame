@@ -1611,7 +1611,11 @@ Parked:
   `B(name, k)` base with its own vtable, `CValueBase` vptr members, constant/argument stores, a final
   `reg(arg, this)`; one type per member constructor address so repeated calls share the pool word),
   `tools/gencopymembers.py` (member-wise copy constructors in the init list) and `tools/genctorassign.py` (copy
-  constructors that default-construct and assign in the body).
+  constructors that default-construct and assign in the body), `tools/genmsgq.py` (message senders
+  `m = create(self, kind); char *q = m + 56; stores; post(self, m)`, tries store orders and `const` stack parameters).
+- Message payloads: `char *q = m + 56; *(int *)(q + 64) = v;` gives the firmware's `@(0,rN)` store (an offset that is
+  a multiple of 64 is legitimized as `(plus sum 0)`) and also fixes some `self`/parameter register orders. Stack
+  parameters are `const int pN` in the definition only, so their load schedules early; stores follow parameter order.
 - Copy shapes: two words loaded before either store are one 8-byte member, `struct { int a, b; }` or `long long`
   (they schedule differently, try both); `0804d180` is `__movstrSI12_i4` (a 12-byte POD member) and `08049910`
   `memcpy` (`char[n]` member assigned with its implicit `operator=`); a member at 64 next to one at 80 gives
@@ -1621,12 +1625,11 @@ Parked:
 - `audio/respAV35*.cc` were committed without their `split` lines; they are registered now.
 - Parked:
   - Message senders whose `self` lands in a later callee-saved register than the parameters (`createMsg`, payload
-    stores, `post`): `0917b564 0917b5b0 09185604 09185764 091858d0 09185918 09185b14 0918d818 09191090 09191358
-    09191300 0918d768 0916a698 091911b4 0917e530 0917e47c 0916a628 0916a574 090721b4 091363c0 0913615c 091cfcfc
-    091cb71c`, the stack-argument ones `09125b44 09125dc0 091360b0 09185960 09185a78 09191110 091c48bc 091c4920
+    stores, `post`; `char *q = m + 56`, store orders and `const` stack parameters tried):
+    `09185604 09185764 091858d0 09185918 09185b14 0918d818 09191090 09191358 09191300 0918d768 0916a698
+    091911b4 0917e530 0917e47c 0916a628 0916a574 090721b4 091363c0 0913615c 091cfcfc 091cb71c`, the stack-argument ones `09125b44 09125dc0 091360b0 09185960 09185a78 09191110 091c48bc 091c4920
     091c4d0c 091c4da0 09135ef8 09135fd4`.
-  - `@(0,rN)` stores at +120 of a new message or object (`0914f030 0917e798 0917e7d0 0917b714 091c1234 0913d568`):
-    not a `float` member (gives `fmov`), a one-float struct, an int/float union or an inline `const int &` setter.
+  - `0913d568`: `@(0,rN)` store at +120 of a new object, not yet tried with a `q = p + 56` base pointer.
   - `09186db4`: copy constructor where `o` takes r8 and `this` r9; `0905d9a8`: the member call's address is loaded
     into r3 ahead of the vptr store; `0907cba8`: an `@(0,r1)` load.
   - Not functions (branch-target fragments): `0912eb4c 09129e80 091a23f6 091c9cf4 091c9cfe`.
