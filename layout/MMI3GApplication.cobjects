@@ -122,6 +122,7 @@ split src/MMI3GApplication/browser/CBrowserPresCtrlDebug.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlDebug2.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlDebug3.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlState.cc
+split src/MMI3GApplication/browser/CBrowserPresCtrlFileExists.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlFwd.cc
 split src/MMI3GApplication/browser/CBrowserPresCtrlTrace.cc
 split src/MMI3GApplication/browser/CSGBrowserImplCall.cc
@@ -504,6 +505,7 @@ split src/MMI3GApplication/bt/CSGTelDevApiCall.cc
 split src/MMI3GApplication/bt/CSGBluetoothApi.cc
 split src/MMI3GApplication/bt/CGBTStartupHandler.cc
 split src/MMI3GApplication/bt/CGBluetoothDevCtrl.cc
+split src/MMI3GApplication/bt/CGBluetoothDevCtrlCtor.cc
 split src/MMI3GApplication/bt/CGBluetoothDevRes.cc
 split src/MMI3GApplication/bt/CGBluetoothDevCtrlTestListener.cc
 split src/MMI3GApplication/bt/CGBluetoothDevCtrlTestFactory.cc
@@ -582,8 +584,10 @@ split src/MMI3GApplication/bt/CBSSEnums.cc
 split src/MMI3GApplication/bt/CBSSFactory.cc
 split src/MMI3GApplication/bt/CBTStreamList.cc
 split src/MMI3GApplication/bt/CSGBluetoothDeviceDtor.cc
+split src/MMI3GApplication/bt/CSGBluetoothDeviceCtor.cc
 split src/MMI3GApplication/bt/CSGBluetoothApiBase.cc
 split src/MMI3GApplication/bt/CGBluetoothDevCtrlTestSinks.cc
+08f8f124 src/MMI3GApplication/bt/CGBluetoothDevCtrlTestSinkTexts.cc .rodata=0993e8f0
 split src/MMI3GApplication/bt/CSGTelDevApiLift.cc
 split src/MMI3GApplication/bt/CTelDevListCopy.cc
 split src/MMI3GApplication/bt/CSGTelDevApiCallArg.cc
@@ -1214,6 +1218,7 @@ split src/MMI3GApplication/bt/CBTBt21A.cc
 split src/MMI3GApplication/bt/CBTBt21B.cc
 split src/MMI3GApplication/bt/CBTApiCtor21.cc
 split src/MMI3GApplication/bt/CBTBt21C.cc
+split src/MMI3GApplication/bt/CSGBluetoothApiConnectionHistoryEntryRemove.cc
 split src/MMI3GApplication/bt/CBTBt22A.cc
 split src/MMI3GApplication/bt/CBTBt22B.cc
 split src/MMI3GApplication/bt/CBTBt22C.cc
@@ -1310,6 +1315,10 @@ split src/MMI3GApplication/eng/CEngBt26D.cc
 split src/MMI3GApplication/bt/CBTBt27A.cc
 split src/MMI3GApplication/bt/CBTBt27B.cc
 split src/MMI3GApplication/bt/CBTBt27C.cc
+split src/MMI3GApplication/bt/CBTBt27D.cc
+split src/MMI3GApplication/bt/CBTBt27E.cc
+split src/MMI3GApplication/bt/CBthsSMSCtor.cc
+split src/MMI3GApplication/bt/CBthsPhonebookGetNumbers.cc
 split src/MMI3GApplication/eng/CEngBt27B.cc
 split src/MMI3GApplication/eng/CEngBt27C.cc
 split src/MMI3GApplication/eng/CEngBt27D.cc
