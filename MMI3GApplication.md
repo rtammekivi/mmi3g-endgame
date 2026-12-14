@@ -354,6 +354,22 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
     (129), an `enumName` local (123), `return` after the skip or already-present `info` (103, 200), `if (!skip)`
     with the arms swapped (layout changes), the call through a function-pointer local (same 2; pinned with `"+r"`
     or to r1 the frame changes), a `const int &` local for `element.service` (same 2).
+    It is not an extra reload: with the adding arm's `info` declared on another `__asm__` name (diagnosis only,
+    so GCSE cannot hoist it together with the skip arm's), every instruction matches. Our hoist puts the address in
+    a pseudo at the end of the skip-test block (`PRE/HOIST: end of bb 41` in `-da`); live across the adding arm's
+    calls, it is spilled and reloaded per use (r1, then r2), and the element destructor's reload after it takes r1
+    again. So the original did not hoist this address above `if (skip)`, although its final CFG is ours (one `bt`
+    into the adding arm): the difference is in the RTL that GCSE saw. Ruled out also (whole unit, fast compare): every GCC
+    3.4 `-f`/`-m` toggle and `--param max-cse-path-length`, `max-gcse-passes`, `max-pending-list-length`,
+    `max-delay-slot-*`, `max-gcse-memory` alone (179, best 2) and the 10 closest (3-73) paired with all
+    the others (1605, best 2); `info` returning `int`/`bool` (13), `const`, `nothrow` or `format` (2); `enumName`
+    returning `char *`, taking `unsigned`/`long`/`const int` (2), `pure`/`const` (41); `c_str()` as `&m_p[17]`,
+    cast or `char *` (2); `CReconnectElement::service` as `unsigned`/`long`, an inline destructor, no
+    `operator=` (2); `operator==` returning `int` (2); `operator=` returning `void` (4); `count()` by reference;
+    `isNotService` as `bool` (65), a macro (255), non-static, `const int &` or `unsigned` (2); `trusted`/`present`
+    as `int`, `skip` `const`/`unsigned`/`char`, the `list`, `i`, `trusted`, `count` declarations moved (2), and
+    pairs of all of these; the function alone in its unit, first, or in address order between `append` and
+    `reconnectListsRestore` (2). It is C++ (classes), so C is not an option.
 - The `CBthsHmiCtrl`/`CBthsPhonebook`/`CBthsSMS`/`CBluetoothPresCtrl` forwarders (`bt/CBthsHmiCtrl.cc` and
   siblings) read the stub at `this + 20`: `if (m_proxy) return m_proxy->req(this, a, ...); hbAssertFailed(line,
   file); return 0;` for `int` ones, `if (m_proxy == 0) hbAssertFailed(...); else m_proxy->req();` for `void` ones
