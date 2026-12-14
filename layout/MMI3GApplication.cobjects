@@ -2416,6 +2416,8 @@ split src/MMI3GApplication/sa/byteWriter.cc
 split src/MMI3GApplication/sa/copyCtors.cc
 split src/MMI3GApplication/sa/copyMembers.cc
 split src/MMI3GApplication/sa/ctorAssign.cc
+split src/MMI3GApplication/sa/msgPayload.cc
+split src/MMI3GApplication/sa/msgPayloadNosib.cc
 split src/MMI3GApplication/sa/ctorMembers.cc
 split src/MMI3GApplication/sa/handler1000.cc
 split src/MMI3GApplication/sa/listIo.cc
