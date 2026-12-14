@@ -1583,7 +1583,7 @@ public class MediaScreenBag1 {
         FishcanWidgetEvolution fishcanWidgetEvolution = new FishcanWidgetEvolution(0, 100, 60, 600, 362);
         fishcanWidgetEvolution.setBitmaps(new int[]{8121, 8122, 8123});
         fishcanWidgetEvolution.add(menuWidget);
-        TrackProgressWidgetEvolution trackProgressWidgetEvolution = new TrackProgressWidgetEvolution(155, 342, 490, 50);
+        TrackProgressWidgetEvolution trackProgressWidgetEvolution = new TrackProgressWidgetEvolution(170, 342, 440, 50);
         trackProgressWidgetEvolution.setModelID(20361);
         fishcanWidgetEvolution.add(trackProgressWidgetEvolution);
         LabelWidget labelWidget = CommonWidgetTemplatesEvolution.createEvolutionSKNELabel(27075, MediaScreenFactory.getPaintArray(3));
