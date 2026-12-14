@@ -4400,6 +4400,42 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (0x8362c50).
 - **Array member destructor**: `tst this; bt end`, `q = this + n * size` and a top-tested loop `q -= size; dtor(q)`
   is the compiler's own loop for an array member: `struct A { ~A(); E m[15]; }; A::~A() {}` (0x9079524).
+- **`mov rThis,rN; add #K,rN` where ours adds to the parameter register in place**: the pointer is `this` or a
+  `T *const self` parameter. Its pseudo is `RTX_UNCHANGING_P`, and regmove's `fixup_match_1` returns before tying
+  `self + K` to it. A free function with a plain `T *self` takes the tie (`0838553a`, `0837e258`); `-fno-regmove`
+  giving the firmware's code names the pass, the flag is not the answer when the unit's neighbours need regmove.
+- **`bt.s L; <copy of L's first insn>` against ours filling the slot from the fall-through**: reorg fills from the
+  target first when the branch is predicted taken. Read the `.bp` dump: a null test on a named pointer local adds
+  the pointer heuristic (19%), the same test on the expression (`if (tab[a][i]) { ... tab[a][i] - base ...}`) leaves
+  the call heuristic alone and the skip is predicted taken (`083783dc`).
+- **A result register cleared before a chain of calls and set to 1 after it** (ours) against `bt.s zero` per call
+  and `mov #1,r0; mov #0,r0` at the end: an `&&`/`||` chain whose calls bind `const int &` temporaries is one
+  full-expression with a cleanup point, which `do_jump` expands as a value. Nested `if (a(K1) != 6) if (a(K2) != 6)
+  ... return true; return false;` gives each test its own statement, the jumps and one frame slot per temporary;
+  early `return false` per test gives a `mov #0,r0` per test (`08379adc`).
+- **Zero registers by store width**: within a block cse reuses a zero register only for stores no wider than it, so
+  the registers follow the order of the first store of each width: a `char` first, then `int` (also taken by later
+  `short` stores), then the `(reg:HI)` zero of the first `short` for all later `char` stores. Three `mov #0` in a
+  constructor are plain member assignments in the firmware's order, not `const &` setters (`08384e78`: `m_10 = 0`,
+  the words, `m_0 = 0`, then the bytes). Two zeros for adjacent words are a `long long` member (`08383a4c`).
+- **A loop test `mov rOk,r0; xor #1,r0; movt r1; and r1,r0; tst r0,r0`** is an `int` built in two statements at the
+  bottom of a `do` loop: `more = last >= i; more &= !ok; } while (more);`. `!ok & (last >= i)` and `&&` in the
+  `while` both become two branches. The limit loaded before the counter and the table pointer is a local declared
+  first (`unsigned last = 242;`), and `e = p; i++; p++;` gives the `add #12` in the first branch's slot (`08381d78`).
+- **A store placed after the next call's argument load** (`jsr; mov.l @(24,r8),r4; jsr @r11; mov.l r0,@(20,r9)`)
+  where ours stores first: sched2 keeps a store ahead of a later load it cannot prove apart. `*(int *)(self + k)`
+  has no MEM_EXPR; the same accesses as members of one struct are disjoint, and the load, with the higher priority,
+  goes first. Write a constructor that reads back its own fields as a class with members (`083700dc`), raw offsets
+  only where the firmware reloads a byte it has just stored.
+- **`this`-relative byte addresses as `add #1,rN` steps with the last one from `this`**: regmove chains each
+  `this + k` off the previous dead address register, and the last one takes `this`'s register where it dies. Plain
+  member stores in order give it; a `p++` walk chains the last address as well.
+- **A static local declared after a `1`-initialised local** shares that register with the guard store (`mov #1,r7`
+  in the guard test's delay slot, `mov.b r7,@r5`). A static with a destructor emits `__tcf_0`: map it in
+  `asmtree-syms` and drop its lifted copy from `leaf/`.
+- **`clsdiff.py` printing `missing FUN_x`** means a relocation against a name that is no address (a destructor
+  declared with `__asm__`, which GCC ignores: add it to `asmtree-syms`). Count a variant as matched only on `match
+  FUN_x`: a sweep that counts `*` lines scores a missing function as 0.
 - **Callee-saved register order in a straight-line function**: local-alloc ranks the block's quantities by
   `floor_log2(refs) * refs / (death - birth)` in insns, ties to the older one, and hands out r8 upward. A `this` used
   for two calls (three references) ties exactly with a parameter stored right after the first call, so one insn

@@ -18,6 +18,9 @@ extern const CHBTraceInfo traceProjectSoundMap __asm__("d_09cd9244");
 extern const char msgMapIn[] __asm__("s_0949a6f4");
 extern const char msgMapBad[] __asm__("s_0949a738");
 extern const char msgMapOut[] __asm__("s_0949a788");
+extern const char msgToHmiIn[] __asm__("s_0949a7cc");
+extern const char msgToHmiBad[] __asm__("s_0949a810");
+extern const char msgToHmiOut[] __asm__("s_0949a860");
 
 struct PSMgr;
 extern PSMgr *g_psCheck __asm__("d_09a33538");
@@ -153,5 +156,46 @@ short psToAmp(PSTable *self, short value, int id)
     else if (self->range[id].max < result)
         result = self->range[id].max;
     trace.info(msgMapOut, id, result);
+    return result;
+}
+
+short psToHmi(PSTable *self, short value, int id) __asm__("FUN_08377508");
+short psToHmi(PSTable *self, short value, int id)
+{
+    CHBTrace trace(&traceProjectSoundMap);
+    short result = value;
+    trace.info(msgToHmiIn, id, value);
+    unsigned char i = 0;
+    if (id == 3)
+        value = -value;
+    if (self->range[id].table) {
+        for (; i < (unsigned)self->range[id].count; i++) {
+            result = i;
+            if (self->range[id].table[i] >= value)
+                break;
+        }
+    } else {
+        switch (id) {
+        case 11:
+        case 20:
+        case 35:
+            if (value != 0)
+                result = 1;
+            else
+                result = 0;
+            break;
+        case 13:
+        case 14:
+        case 15:
+        case 33:
+        case 34:
+            result = value;
+            break;
+        default:
+            result = value;
+            trace.error(msgToHmiBad);
+        }
+    }
+    trace.info(msgToHmiOut, id, result);
     return result;
 }

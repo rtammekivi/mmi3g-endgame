@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -fno-omit-frame-pointer */
-/* asmtree-syms: _ZN14AMPersistEntryD1Ev=0x0835cd58 _ZdaPv=0x0807e79c */
+/* asmtree-syms: _ZN14AMPersistEntryD1Ev=0x0835cd58 _ZdaPv=0x0807e79c _ZGVZ9amNextBitPvjiE6s_bits=0x09cd9520 _ZZ9amNextBitPvjiE6s_bits=0x09cd9530 _ZN7AMGuardD1Ev=0x0837cfec _ZN8AMSourceC1Ev=0x0837d89c _ZGVZ16amSourceInstancevE5guard=0x09cd9528 _ZZ16amSourceInstancevE5guard=0x09cd9534 atexit=0x0804bfac __tcf_0=0x0837d028 */
 struct AMPersistEntry {
     ~AMPersistEntry();
     int m_0[4];
@@ -102,4 +102,69 @@ const char *audioSourceName(int v)
     default:
         return audioSourceName_s_094e23c4;
     }
+}
+
+struct AMIntList {
+    int count;
+    int &at(int i) __asm__("FUN_08073230");
+};
+
+struct AMIndex {
+    char pad[20];
+    AMIntList list;
+    int get(const unsigned char &i) __asm__("FUN_0837e258");
+};
+
+int AMIndex::get(const unsigned char &i)
+{
+    AMIntList *l = &list;
+    int n = l->count;
+    if (i >= n)
+        return -1;
+    return l->at(i);
+}
+
+extern signed char g_amBitPos __asm__("d_09a36b74");
+
+int amNextBit(void *self, unsigned mask, int restart) __asm__("FUN_0837cf24");
+int amNextBit(void *self, unsigned mask, int restart)
+{
+    signed char pos = 1;
+    static unsigned s_bits = mask << 1;
+    if (restart) {
+        mask = s_bits >> 1;
+        pos = g_amBitPos + 1;
+    }
+    for (;;) {
+        if (mask & 1)
+            break;
+        mask >>= 1;
+        pos++;
+        if (!mask)
+            break;
+    }
+    s_bits = mask;
+    g_amBitPos = pos;
+    return mask ? pos : -1;
+}
+
+struct AMGuard {
+    ~AMGuard();
+};
+
+struct AMSource {
+    AMSource();
+    static void *operator new(unsigned) throw() __asm__("FUN_0807e738");
+    int m_0;
+    int m_4;
+};
+extern AMSource *g_amSource __asm__("d_09a336f0");
+
+AMSource *amSourceInstance() __asm__("FUN_0837da6c");
+AMSource *amSourceInstance()
+{
+    static AMGuard guard;
+    if (!g_amSource)
+        g_amSource = new AMSource;
+    return g_amSource;
 }
