@@ -48,6 +48,13 @@ public:
 
 int displayValue(char *p) __asm__("FUN_0809d03c");
 
+struct CLogDevEventR {
+    char m_pad[20];
+    int m_reason;
+    unsigned short m_id;
+    unsigned short id() const { return m_id; }
+};
+
 struct CLogDevR {
     char m_pad[4];
     unsigned char m_hi;
@@ -55,10 +62,16 @@ struct CLogDevR {
     short m_6;
     char m_pad8[56];
     unsigned char m_lo;
+    unsigned char hi() const { return m_hi; }
+    unsigned char lo() const { return m_lo; }
+    int isConnected() const { return m_6 != 0x7fff; }
     unsigned short id() const { return (m_hi << 8) | m_lo; }
 };
 
+char *ioStub(CLogDevR *p) __asm__("FUN_08754ea4");
 char *carStub(CLogDevR *p) __asm__("FUN_091f39b2");
+void attachListener(char *stub, void *listener) __asm__("FUN_08c6dc20");
+int registerNotify(char *stub) __asm__("FUN_08c5d65c");
 
 struct CAMDisplayR {
     CLogDevR *m_stub;
@@ -112,6 +125,8 @@ struct CAMSourceList {
 };
 
 struct CAMDevCtrlProxy {
+    void registerSource(const int &id, unsigned char fblock, unsigned char inst, unsigned char nr) __asm__("FUN_08390948");
+    void requestMuteTheftProtection(const int &a, const int &b) __asm__("FUN_08390ab4");
     void requestRevertToFactorySettings(const int &sink, const int &source) __asm__("FUN_083911ac");
     char m_pad[100];
     int m_available;
@@ -238,10 +253,11 @@ public:
     virtual void s23();
     virtual void s24();
     virtual void s25();
-    virtual void refreshState();
+    virtual void refreshState(const int &state);
     virtual void updateForeground(const CConn &conn);
     char m_pad[0x124 - 4];
     int m_state;
+    const int &state() const { return m_state; }
 };
 
 extern const char msgForeground[] __asm__("s_096302b8");
@@ -272,6 +288,19 @@ extern const char msgRevert[] __asm__("s_09631420");
 extern const char msgRevertNA[] __asm__("s_096308f0");
 extern const char msgCurrentEnt[] __asm__("s_09631f50");
 extern const char msgCurrentEntNA[] __asm__("s_09631f94");
+extern const char msgConnIO[] __asm__("s_096305a4");
+extern const char msgConnRUAux[] __asm__("s_096305c8");
+extern const char msgRegRUAux[] __asm__("s_096305e4");
+extern const char msgConnCar[] __asm__("s_09630608");
+extern const char msgDisconnIO[] __asm__("s_09630624");
+extern const char msgTheftActive[] __asm__("s_0963064c");
+extern const char msgTheftInactive[] __asm__("s_09630670");
+extern const char msgDispKin[] __asm__("s_09630698");
+extern const char msgUnknownReason[] __asm__("s_096306b8");
+extern const char strEmptyAM[] __asm__("s_096307ac");
+extern const char strNotAM[] __asm__("s_096307b0");
+extern const char msgResponseAM[] __asm__("s_096307b4");
+extern const char msgRetryTheftAM[] __asm__("s_096307fc");
 
 class CAMPresCtrlResp {
 public:
@@ -282,7 +311,9 @@ public:
     void responseCurrentEntAudioSource() __asm__("FUN_087ea0e0");
     void responseSetAudibleAudioSource(const int &sink, const int &source) __asm__("FUN_087e4a40");
     void onDisplayTurnMechStatus() __asm__("FUN_087e4ba8");
+    void onLogDevEvent(const CLogDevEventR &ev) __asm__("FUN_087e4d28");
     void onMMIState() __asm__("FUN_087e4ff0");
+    void responseAudioManagement() __asm__("FUN_087e530c");
     void requestRevertToFactorySettings(const CConn &conn) __asm__("FUN_087e7ad0");
     int getActiveCluster(const CConn &conn) __asm__("FUN_087e5250");
     CAudioRouterR *router() { return (CAudioRouterR *)((char *)this + 0x284); }
@@ -621,4 +652,102 @@ void CAMPresCtrlResp::requestRevertToFactorySettings(const CConn &conn)
         self()->revertDone(m_entConn, 0);
     } else
         trace.warning(msgRevertNA);
+}
+
+void CAMPresCtrlResp::onLogDevEvent(const CLogDevEventR &ev)
+{
+    CHBTrace trace((const CHBTraceInfo *)0x09cfb1bc);
+    switch (ev.m_reason) {
+    case 11:
+        if (m_ioController->id() == ev.id()) {
+            trace.info(msgConnIO);
+            attachListener(ioStub(m_ioController), m_logDevListener);
+            registerNotify(ioStub(m_ioController));
+        } else if (m_ruAuxIn->id() == ev.id()) {
+            trace.info(msgConnRUAux);
+            if (m_d8) {
+                trace.info(msgRegRUAux);
+                m_proxy->registerSource(149, m_ruAuxIn->hi(), m_ruAuxIn->lo(), 1);
+                m_proxy->registerSource(150, m_ruAuxIn->hi(), m_ruAuxIn->lo(), 2);
+            }
+        } else if (m_display.m_stub->id() == ev.id()) {
+            trace.info(msgConnCar);
+            attachListener(carStub(m_display.m_stub), m_logDevListener);
+            registerNotify(carStub(m_display.m_stub));
+        }
+        break;
+    case 12:
+        if (m_ioController->id() == ev.id())
+            trace.info(msgDisconnIO);
+        break;
+    case 1:
+        if (m_ioController->id() == ev.id()) {
+            if (displayValue(ioStub(m_ioController) + 0x1a8) == 1) {
+                trace.info(msgTheftActive);
+                m_display.m_flags |= 8;
+                if (m_display.m_590)
+                    self()->theftActive(6);
+            } else {
+                trace.info(msgTheftInactive);
+                m_display.m_flags &= ~8;
+                if (m_display.m_590)
+                    self()->startFailed(6);
+            }
+        } else if (m_display.m_stub->id() == ev.id()) {
+            if (!m_display.m_kinematics) {
+                trace.info(msgDispKin);
+                m_display.m_kinematics = 1;
+            }
+            onDisplayTurnMechStatus();
+        }
+        break;
+    default:
+        trace.info(msgUnknownReason, ev.m_reason);
+        break;
+    }
+}
+
+static inline int anyOne(int a, int b) { return a == 1 || b == 1; }
+
+void CAMPresCtrlResp::responseAudioManagement()
+{
+    CHBTrace trace((const CHBTraceInfo *)0x09cfaef8);
+    const int &avail = m_proxy->m_available;
+    trace.info(msgResponseAM, avail ? strEmptyAM : strNotAM);
+    if (!(m_display.m_flags & 1) && avail)
+        m_display.m_flags |= 1;
+    provider()->setAvailable(avail);
+    if (avail) {
+        CAMSoundStubR *stub = soundStub();
+        if (stub->state() != 8)
+            stub->refreshState(stub->m_state);
+        if (m_ruAuxIn->isConnected()) {
+            trace.info(msgRegRUAux);
+            m_proxy->registerSource(149, m_ruAuxIn->hi(), m_ruAuxIn->lo(), 1);
+            m_proxy->registerSource(150, m_ruAuxIn->hi(), m_ruAuxIn->lo(), 2);
+        }
+        if (((m_display.m_flags >> 3) & 1) && m_display.m_590) {
+            if (trace.isEnabled(64))
+                trace.debug(msgRetryTheftAM);
+            m_proxy->requestMuteTheftProtection(81, 0);
+        }
+    } else {
+        m_connRetries = 0;
+        m_phoneRetries = 0;
+        m_connTimer.stop();
+        m_phoneTimer.stop();
+    }
+    int dtc = avail == 1 ? 1 : 2;
+    if (anyOne(m_404, dtc)) {
+        CAudioRouterR *r = router();
+        const int *cur = &r->m_dtcStatus;
+        if (dtc != *cur) {
+            if (trace.isEnabled(64))
+                trace.debug(msgSetDTC, dtc);
+            r->setDTCStatus(dtc);
+        } else {
+            if (trace.isEnabled(64))
+                trace.debug(msgNoChangeDTC, dtc);
+        }
+    }
 }
