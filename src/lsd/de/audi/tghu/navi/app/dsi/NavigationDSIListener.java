@@ -1421,7 +1421,7 @@ public class NavigationDSIListener implements DSINavigationListener, NonDSIFunct
     public void updateSoPosPosition(final PosPosition posPosition, final int n) {
         Navigation.getDSILogChannel().log(10000000, 262855);
         if (n == 1) {
-            AndroidAutoLink.position(posPosition.latitude, posPosition.longitude);
+            AndroidAutoLink.position(posPosition.latitude, posPosition.longitude, posPosition.heading, posPosition.speed, posPosition.reliability);
             final CommandList peekActiveCommandList = this.queue.peekActiveCommandList();
             if (peekActiveCommandList != null) {
                 synchronized (peekActiveCommandList) {

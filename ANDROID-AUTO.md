@@ -964,8 +964,10 @@ new session. Service discovery advertises driving status and night always, and l
 | 17 light | `DSICarServiceListener.updateExternLightActive` (`SysAppActivator` now subscribes CarService attribute 18): headlight 2 on, 1 off | `LIGHT 0\|1` |
 
 - `PosPosition` coordinates are in 2^32 units per 360° (`Util.wgs84ToDegree`); `aad` converts them to degrees × 10^7.
-  Its `heading` (256 steps, apparently counter-clockwise; `Util.computeAbsoluteDirection`) and `speed` (unit unknown)
-  are not forwarded: the location from the HMI carries no speed or bearing.
+  `POS <lat> <lon> <heading> <speed> <reliability>`: the location's bearing is `heading` (256 steps, taken as
+  counter-clockwise from north as in `Util.computeAbsoluteDirection`), its speed the car's `SPEED`. `PosPosition.speed`
+  (unit unknown) is only logged: `aad` logs `pos: <lat> <lon> heading <h> speed <s> rel <r> car <mm/s>` on the first
+  position and every 60th, to check the heading's direction and the speed's unit against the speedometer.
 - `updateSoHeight` is taken as metres: the navigation's info list and map sidebar show it as a `Distance` of n / 1000
   km (`Util.formatHeight`, `GUIInterface.setHeight`); not confirmed on the car.
 - Velocity is taken as km/h (`aad` sends `n` × 1000 / 3.6 mm/s); `MMI3GApplication`'s CarService logs it as a plain

@@ -45,6 +45,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private static AndroidAutoLink instance;
     private static int lat;
     private static int lon;
+    private static int heading;
+    private static int posSpeed;
+    private static int reliability;
     private static boolean hasPos;
     private static int height;
     private static boolean hasHeight;
@@ -457,14 +460,17 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         return AndroidAutoLink.currentScreen() == AndroidAutoScreen.ID;
     }
 
-    public static void position(int n, int n2) {
+    public static void position(int n, int n2, int n3, int n4, int n5) {
         if (n == 0 && n2 == 0) {
             return;
         }
         lat = n;
         lon = n2;
+        heading = n3;
+        posSpeed = n4;
+        reliability = n5;
         hasPos = true;
-        AndroidAutoLink.post("POS " + n + " " + n2);
+        AndroidAutoLink.post("POS " + n + " " + n2 + " " + n3 + " " + n4 + " " + n5);
     }
 
     public static void height(int n) {
@@ -514,7 +520,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             this.send("ALT " + height);
         }
         if (hasPos) {
-            this.send("POS " + lat + " " + lon);
+            this.send("POS " + lat + " " + lon + " " + heading + " " + posSpeed + " " + reliability);
         }
         if (lights >= 0) {
             this.send("LIGHT " + lights);

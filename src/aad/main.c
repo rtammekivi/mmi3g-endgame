@@ -765,12 +765,17 @@ static void *ch5_thread(void *arg)
 	return NULL;
 }
 
-static void hmi_pos(int lat, int lon)
+static void hmi_pos(const long *v)
 {
+	static unsigned long n;
 	struct aa_location loc;
+	int lat = (int)v[0], lon = (int)v[1], heading = (int)v[2];
 
 	if (!lat && !lon)
 		return;
+	if (!n++ || !(n % 60))
+		logmsg("pos: %d %d heading %d speed %ld rel 0x%lx car %d mm/s (%lu)", lat, lon, heading, v[3],
+		       (unsigned long)v[4], g.car_have & CAR_SPEED ? g.speed_mms : -1, n);
 	if (g.gps_fix_us && now_us(NULL) - g.gps_fix_us < GPS_STALE_US)
 		return;
 	memset(&loc, 0, sizeof(loc));
@@ -780,6 +785,12 @@ static void hmi_pos(int lat, int lon)
 		loc.altitude_cm = g.alt_m * 100;
 		loc.has = AA_LOC_ALTITUDE;
 	}
+	loc.bearing_e6 = ((256 - heading) & 255) * 1406250;
+	loc.has |= AA_LOC_BEARING;
+	if (g.car_have & CAR_SPEED) {
+		loc.speed_mms = g.speed_mms;
+		loc.has |= AA_LOC_SPEED;
+	}
 	g.car_have |= CAR_POS;
 	set_location(&loc);
 }
@@ -787,7 +798,7 @@ static void hmi_pos(int lat, int lon)
 static void car_line(const char *line)
 {
 	char key[8];
-	long v[2] = { 0, 0 };
+	long v[5] = { 0, 0, 0, 0, 0 };
 	const char *p = line;
 	char *e;
 	int i, n = 0;
@@ -795,7 +806,7 @@ static void car_line(const char *line)
 	while (*p && *p != ' ' && n < (int)sizeof(key) - 1)
 		key[n++] = *p++;
 	key[n] = 0;
-	for (i = 0; i < 2 && *p; i++) {
+	for (i = 0; i < 5 && *p; i++) {
 		v[i] = strtol(p, &e, 10);
 		if (e == p)
 			break;
@@ -803,7 +814,7 @@ static void car_line(const char *line)
 	}
 	pthread_mutex_lock(&g.aa_lock);
 	if (!strcmp(key, "POS")) {
-		hmi_pos((int)v[0], (int)v[1]);
+		hmi_pos(v);
 	} else if (!strcmp(key, "ALT")) {
 		g.alt_m = (int)v[0];
 		g.car_have |= CAR_ALT;
