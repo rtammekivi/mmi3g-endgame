@@ -9,6 +9,7 @@ import de.audi.tghu.navi.app.HMIListenerManager;
 import de.audi.tghu.navi.app.command.DSIResponseContainer;
 import de.audi.tghu.navi.app.guidance.ClusterService;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -105,7 +106,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             link.send("K " + (bl ? "P " : "R ") + n);
             return true;
         }
-        if (n == VOLUME_PRESS && link.media) {
+        if (n == VOLUME_PRESS && link.media && new File("/fs/tmpfs/aa_volplay").exists()) {
             link.send("K " + (bl ? "P " : "R ") + n);
             return true;
         }

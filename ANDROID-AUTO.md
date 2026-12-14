@@ -79,7 +79,7 @@ every key release came late and in pairs.
 | Wheel: left roller (20 turn, press probably 19) | while Android Auto holds the speakers: the first turn opens its media list in the cluster (below) | same | cluster menu |
 | TUN, MED (no Android Auto music), TEL, CAR, SET (1, 2, 4, 7, 8) | stock: the active application is the navigation, so the key switches application as it does from the map, and the new application's screen replaces Android Auto | stock | stock |
 | Volume knob turn | stock | stock | stock |
-| Volume knob press (16) | while Android Auto holds the speakers: taken, play/pause (as in the Bluetooth view) | same | stock (mute) |
+| Volume knob press (16) | stock mute: audio management pauses the entertainment connection (`AM PAUSE`), `aad` tells the phone a transient focus loss so it pauses, and the unmute (press or volume up, `AM START`) gives focus back so it resumes, as Bluetooth audio does; with `/fs/tmpfs/aa_volplay` present it is taken instead and sent as play/pause while Android Auto holds the speakers | same | stock |
 
 If `aad` disconnects or the session ends, the HMI closes the screen. `KeyEventDistributor` hands BACK (15) to the current screen twice when the screen consumes it; the
 screen only forwards keys that are not consumed yet.
