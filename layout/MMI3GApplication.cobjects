@@ -2374,6 +2374,19 @@ split src/MMI3GApplication/media/CMediaProxyInit.cc
 split src/MMI3GApplication/media/CMediaFlagPublish.cc
 split src/MMI3GApplication/media/CMediaEntryAssign.cc
 split src/MMI3GApplication/media/CMediaIdRequest.cc
+split src/MMI3GApplication/audio/CAmpLCCtor.cc
+split src/MMI3GApplication/audio/AudioManagerDtor.cc
+split src/MMI3GApplication/audio/CProjectSoundSettingTable.cc
+split src/MMI3GApplication/audio/CSoundSettingTableReset.cc
+split src/MMI3GApplication/audio/CSoundSettingTableCtor.cc
+split src/MMI3GApplication/audio/CAmpLCSmall.cc
+split src/MMI3GApplication/audio/CAudioMngWrapperReq.cc
+split src/MMI3GApplication/audio/CAudioMixerSlots.cc
+split src/MMI3GApplication/audio/AudioManagerHelpers.cc
+split src/MMI3GApplication/audio/AudioManagerConnect.cc
+split src/MMI3GApplication/audio/AudioManagerConnectNosib.cc
+split src/MMI3GApplication/audio/CAmpLCChannels.cc
+split src/MMI3GApplication/audio/CAudioChannelSink.cc
 split src/MMI3GApplication/hb/staticTabInfo.cc
 split src/MMI3GApplication/audio/valueCtorsNosib.cc
 split src/MMI3GApplication/audio/ampTargetCreate.cc
@@ -2435,3 +2448,7 @@ split src/MMI3GApplication/sa/valueAssign2.cc
 split src/MMI3GApplication/sa/valueAssign.cc
 split src/MMI3GApplication/sa/valueEqual.cc
 split src/MMI3GApplication/sa/valueEqualPlain.cc
+split src/MMI3GApplication/med25/ExtMediaAV25A.cc
+split src/MMI3GApplication/med25/ExtMediaAV25D.cc
+split src/MMI3GApplication/med25/ExtMediaAV25E.cc
+split src/MMI3GApplication/med25/ExtMediaAV25G.cc
