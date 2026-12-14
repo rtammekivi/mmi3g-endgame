@@ -1673,6 +1673,12 @@ Parked:
   - `0837ddcc` (`CAudioTable::sameTransition`): `unsigned i = a;` ahead of the two range tests, and the three
     compares as `if (x && y && z) r = 1; else r = 0;` under them; the getters return `int`.
 
+## Round mmi-fading
+
+- Matched: `audio/CAudioMixerFading.cc` (`runMixerStepFading`): `isRunning` declared pure, block-local
+  `bool` flags for the stereo wait and the conflict/running tests, nested `if`s where a `const int &` temporary
+  would turn an `&&` into a flag, one `i` for the first two loops and one `j` for the two fade loops.
+
 ## Round mmi-audlo3 (mixer steps, transition handler, `CAudioChannel`)
 
 - Matched: `audio/CAudioMixerSteps.cc` (`runMixerStepActivate`, `runMixerStepConflict`), `audio/CAudioMixerCtor.cc`,
