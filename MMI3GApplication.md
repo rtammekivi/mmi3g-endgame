@@ -1621,6 +1621,36 @@ Parked:
   which callers' declarations do). Variants it writes: a pointer variable that is only read (`tab.p = ptrP`, set by
   another table's function), a nonzero last word and constants loaded with `mov.w` or `add`.
 
+## Round mmi-audhi (audio/SA/SPH upper half 0x9058a94-0x91d0000, `sa/`)
+
+- Generators: `tools/genctormembers.py` (default constructors: member `T()` calls in offset order, an optional
+  `B(name, k)` base with its own vtable, `CValueBase` vptr members, constant/argument stores, a final
+  `reg(arg, this)`; one type per member constructor address so repeated calls share the pool word),
+  `tools/gencopymembers.py` (member-wise copy constructors in the init list) and `tools/genctorassign.py` (copy
+  constructors that default-construct and assign in the body).
+- Copy shapes: two words loaded before either store are one 8-byte member, `struct { int a, b; }` or `long long`
+  (they schedule differently, try both); `0804d180` is `__movstrSI12_i4` (a 12-byte POD member) and `08049910`
+  `memcpy` (`char[n]` member assigned with its implicit `operator=`); a member at 64 next to one at 80 gives
+  `add #64` into a callee-saved register and `@(0,rN)`. List readers/writers (`sa/listIo.cc`): `int n = m_0;
+  io2(io1(s, &n), &m_12); for (i < m_0) io2(s, m_8 + i * E);`, readers `int n = 0;` with `reserve(n)` before the
+  loop and `m_0 = n` after it.
+- `audio/respAV35*.cc` were committed without their `split` lines; they are registered now.
+- Parked:
+  - Message senders whose `self` lands in a later callee-saved register than the parameters (`createMsg`, payload
+    stores, `post`): `0917b564 0917b5b0 09185604 09185764 091858d0 09185918 09185b14 0918d818 09191090 09191358
+    09191300 0918d768 0916a698 091911b4 0917e530 0917e47c 0916a628 0916a574 090721b4 091363c0 0913615c 091cfcfc
+    091cb71c`, the stack-argument ones `09125b44 09125dc0 091360b0 09185960 09185a78 09191110 091c48bc 091c4920
+    091c4d0c 091c4da0 09135ef8 09135fd4`.
+  - `@(0,rN)` stores at +120 of a new message or object (`0914f030 0917e798 0917e7d0 0917b714 091c1234 0913d568`):
+    not a `float` member (gives `fmov`), a one-float struct, an int/float union or an inline `const int &` setter.
+  - `09186db4`: copy constructor where `o` takes r8 and `this` r9; `0905d9a8`: the member call's address is loaded
+    into r3 ahead of the vptr store; `0907cba8`: an `@(0,r1)` load.
+  - Not functions (branch-target fragments): `0912eb4c 09129e80 091a23f6 091c9cf4 091c9cfe`.
+  - `0905d484` (one-arm `1000` handler): `char *h = p + 20` gives the registers but the code test then reads
+    `p + 22` in place, where the firmware copies `p` in the `bt.s` delay slot.
+  - Left for the stub-handler round: about 70 `08093a20` dispatchers, 50 `080604ec` request handlers and 70
+    `0806ee48`/`0806ed8c` notification setters (`09068f0c 09180f90 0905ff9c 0913b57c`).
+
 ## Hand2
 
 - Matched (about 480, `leaf/hand2/h2_a`..`h2_x`): clusters of near-miss functions from the high range grouped by normalized lift text, one hand-written C template per cluster, bulk-checked.
