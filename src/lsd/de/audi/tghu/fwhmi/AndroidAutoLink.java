@@ -67,6 +67,8 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private String savedTrack;
     private int savedTitle;
     private int savedScreen = -1;
+    private int lastStock = -1;
+    private int leaveSeq;
     private OutputStream log;
     private boolean amListening;
     private DSIAudioManagement am;
@@ -91,6 +93,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             return false;
         }
         boolean on = AndroidAutoLink.onScreen();
+        if (!on) {
+            link.noteStock(AndroidAutoLink.currentScreen());
+        }
         link.log("key " + n + (bl ? " P" : " R") + (on ? " shown" : "") + (link.media ? " media" : ""));
         if (n == PTT) {
             if (bl) {
@@ -469,6 +474,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         AndroidAutoLink link = instance;
         if (link != null) {
             link.send("SHOWN " + (bl ? 1 : 0));
+            if (bl && !link.session) {
+                link.leave();
+            }
         }
     }
 
@@ -613,7 +621,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         this.session = false;
         this.media = false;
         this.stockTitleRestore();
-        this.hide();
+        this.leave();
         this.clusterHide();
         AndroidAutoClusterScreen.reset();
         this.navEnd();
@@ -647,6 +655,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         }
         this.log(string);
         if (string.equals("SESSION 1")) {
+            this.noteStock(AndroidAutoLink.currentScreen());
             this.session = true;
             this.browse = true;
             this.listWanted = false;
@@ -667,7 +676,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             this.clusterHide();
             AndroidAutoClusterScreen.reset();
             AndroidAutoNowPlaying.reset();
-            this.hide();
+            this.leave();
             this.navEnd();
         } else if (string.equals("SHOW")) {
             this.show();
@@ -924,17 +933,46 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             return;
         }
         this.savedScreen = AndroidAutoLink.currentScreen();
+        this.noteStock(this.savedScreen);
         hMIService.showScreen(TERMINAL, AndroidAutoScreen.ID, false, false, new int[0]);
+    }
+
+    private synchronized void noteStock(int n) {
+        if (n > 0 && n != AndroidAutoScreen.ID) {
+            this.lastStock = n;
+        }
     }
 
     private synchronized void hide() {
         HMIService hMIService = AndroidAutoLink.hmiService();
-        int n = this.savedScreen;
-        this.savedScreen = -1;
-        if (hMIService == null || !AndroidAutoLink.onScreen() || n <= 0) {
+        if (hMIService == null || !AndroidAutoLink.onScreen()) {
             return;
         }
+        int n = this.savedScreen > 0 ? this.savedScreen : this.lastStock;
+        if (n <= 0 || n == AndroidAutoScreen.ID) {
+            this.log("hide: no stock screen to return to");
+            return;
+        }
+        this.savedScreen = -1;
+        this.log("back to screen " + n);
         hMIService.showScreen(TERMINAL, n, false, false, new int[0]);
+    }
+
+    private void leave() {
+        final int n = ++this.leaveSeq;
+        Thread thread = new Thread(){
+
+            public void run() {
+                for (int i = 0; i < 20 && n == AndroidAutoLink.this.leaveSeq && !AndroidAutoLink.this.session; ++i) {
+                    if (AndroidAutoLink.onScreen()) {
+                        AndroidAutoLink.this.hide();
+                    }
+                    AndroidAutoLink.sleep(500L);
+                }
+            }
+        };
+        thread.setDaemon(true);
+        thread.start();
     }
 
     private void send(String string) {

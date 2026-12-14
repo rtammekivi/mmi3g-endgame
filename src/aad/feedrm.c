@@ -29,6 +29,7 @@ struct feed_ocb {
 	struct feed_ocb *next;
 	int id;
 	int rcvid;
+	int eof;
 	size_t want;
 	unsigned reads;
 	unsigned ops;
@@ -48,7 +49,9 @@ static struct {
 	iofunc_funcs_t funcs;
 	dispatch_t *dpp;
 	const char *path;
+	int rid;
 	int lost;
+	int closing;
 } rm;
 
 static uint64_t now_ms(void)
@@ -119,6 +122,22 @@ static void serve(struct feed_ocb *o, uint64_t ms)
 	o->rcvid = -1;
 }
 
+static unsigned release_all(void)
+{
+	struct feed_ocb *o;
+	unsigned n = 0;
+
+	for (o = rm.ocbs; o; o = o->next) {
+		o->eof = 1;
+		if (o->rcvid != -1) {
+			MsgReply(o->rcvid, 0, NULL, 0);
+			o->rcvid = -1;
+			n++;
+		}
+	}
+	return n;
+}
+
 static void serve_all(void)
 {
 	struct feed_ocb *o;
@@ -148,6 +167,11 @@ static int do_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 	if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE)
 		return ENOSYS;
 	pthread_mutex_lock(&rm.lock);
+	if (rm.closing || o->eof) {
+		pthread_mutex_unlock(&rm.lock);
+		MsgReply(ctp->rcvid, 0, NULL, 0);
+		return _RESMGR_NOREPLY;
+	}
 	o->rcvid = ctp->rcvid;
 	o->want = msg->i.nbytes;
 	serve(o, now_ms());
@@ -210,7 +234,7 @@ static int do_close(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *o)
 		MsgReply(o->rcvid, 0, NULL, 0);
 		o->rcvid = -1;
 	}
-	if (o->reads >= LIVE_READS && rm.f.active)
+	if (o->reads >= LIVE_READS && rm.f.active && !o->eof && !rm.closing)
 		rm.lost = 1;
 	logmsg("feed %d: close at %lld, %u reads, %llu bytes, sync %u overrun %u jump %u switch %u far %u pad %u",
 	       o->id, (long long)o->pos, o->reads, o->bytes, o->r.resyncs, o->r.overruns, o->r.jumps,
@@ -276,7 +300,8 @@ int feedrm_start(const char *path, long long size, unsigned pad_ms)
 	iofunc_attr_init(&rm.attr, S_IFREG | 0444, NULL, NULL);
 	rm.attr.mount = &rm.mount;
 	rm.attr.nbytes = size;
-	if (resmgr_attach(rm.dpp, &rattr, path, _FTYPE_ANY, 0, &rm.cf, &rm.iof, &rm.attr) == -1) {
+	rm.rid = resmgr_attach(rm.dpp, &rattr, path, _FTYPE_ANY, 0, &rm.cf, &rm.iof, &rm.attr);
+	if (rm.rid == -1) {
 		logmsg("feed: resmgr_attach %s: %s", path, strerror(errno));
 		return -1;
 	}
@@ -380,4 +405,34 @@ int feedrm_want_idr(void)
 	v = feed_take_want_idr(&rm.f);
 	pthread_mutex_unlock(&rm.lock);
 	return v;
+}
+
+void feedrm_release(void)
+{
+	unsigned n;
+
+	if (!rm.dpp)
+		return;
+	pthread_mutex_lock(&rm.lock);
+	n = release_all();
+	pthread_mutex_unlock(&rm.lock);
+	if (n)
+		logmsg("feed: %u pending reads ended", n);
+}
+
+void feedrm_close(void)
+{
+	if (!rm.dpp)
+		return;
+	pthread_mutex_lock(&rm.lock);
+	rm.closing = 1;
+	feed_stop(&rm.f);
+	release_all();
+	pthread_mutex_unlock(&rm.lock);
+}
+
+void feedrm_detach(void)
+{
+	if (rm.dpp && rm.rid != -1 && resmgr_detach(rm.dpp, rm.rid, _RESMGR_DETACH_PATHNAME) == -1)
+		logmsg("feed: resmgr_detach %s: %s", rm.path, strerror(errno));
 }

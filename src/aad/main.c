@@ -26,6 +26,7 @@
 #include "gps.h"
 #include "iom.h"
 #include "usb.h"
+#include "wavrm.h"
 
 extern const char aa_hu_cert[];
 extern const char aa_hu_key[];
@@ -125,6 +126,7 @@ static struct {
 	int graph_busy;
 	int video_started;
 	int announced;
+	volatile int closing;
 	int graph_fd;
 	uint64_t restart_us;
 	int dump_fd;
@@ -269,7 +271,7 @@ static int tcp_open(const char *hostport)
 static void request_graph(void)
 {
 	pthread_mutex_lock(&g.graph_lock);
-	g.graph_want = 1;
+	g.graph_want = !g.closing;
 	pthread_cond_signal(&g.graph_cond);
 	pthread_mutex_unlock(&g.graph_lock);
 }
@@ -553,6 +555,7 @@ static void stop_graph(void)
 	while (g.graph_busy)
 		pthread_cond_wait(&g.graph_cond, &g.graph_lock);
 	if (g.graph_fd >= 0) {
+		feedrm_release();
 		iom_stop(g.graph_fd);
 		close(g.graph_fd);
 		g.graph_fd = -1;
@@ -571,7 +574,7 @@ static void *graph_thread(void *arg)
 		while (!g.graph_want)
 			pthread_cond_wait(&g.graph_cond, &g.graph_lock);
 		g.graph_want = 0;
-		if (g.graph_fd >= 0)
+		if (g.graph_fd >= 0 || g.closing)
 			continue;
 		g.graph_busy = 1;
 		pthread_mutex_unlock(&g.graph_lock);
@@ -1187,6 +1190,27 @@ static void run_session(void)
 	logmsg("session ended, video bytes %lu", g.video_bytes);
 }
 
+static void *signal_thread(void *arg)
+{
+	sigset_t *set = arg;
+	int sig = 0;
+
+	while (sigwait(set, &sig) != 0)
+		;
+	logmsg("signal %d, shutting down", sig);
+	g.closing = 1;
+	feedrm_close();
+	wavrm_close();
+	if (g.announced)
+		hmi_send("SESSION 0\n");
+	stop_graph();
+	feedrm_detach();
+	wavrm_detach();
+	logmsg("aad exit");
+	_exit(0);
+	return NULL;
+}
+
 static int transport_open(void)
 {
 	if (g.tcp)
@@ -1207,6 +1231,7 @@ static void transport_close(void)
 int main(int argc, char **argv)
 {
 	static char url[300];
+	static sigset_t sigs;
 	pthread_t t;
 	int i, seconds = 0, meter_ms = -1;
 	uint64_t start;
@@ -1369,6 +1394,11 @@ int main(int argc, char **argv)
 	}
 
 	signal(SIGPIPE, SIG_IGN);
+	sigemptyset(&sigs);
+	sigaddset(&sigs, SIGTERM);
+	sigaddset(&sigs, SIGINT);
+	sigaddset(&sigs, SIGHUP);
+	pthread_sigmask(SIG_BLOCK, &sigs, NULL);
 	pthread_mutex_init(&g.aa_lock, NULL);
 	pthread_mutex_init(&g.graph_lock, NULL);
 	pthread_cond_init(&g.graph_cond, NULL);
@@ -1400,6 +1430,7 @@ int main(int argc, char **argv)
 		focus_init(conn, g.audio.restore, &fio);
 		audio_start(&g.audio, audio_state, mic_cb);
 	}
+	pthread_create(&t, NULL, signal_thread, &sigs);
 	pthread_create(&t, NULL, graph_thread, NULL);
 	pthread_create(&t, NULL, hmi_thread, NULL);
 	if (g.gps_dev)
