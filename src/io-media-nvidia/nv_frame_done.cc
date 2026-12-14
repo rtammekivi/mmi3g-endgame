@@ -166,6 +166,7 @@ int nedl_aspect_fit(nv_cap *self, nvma_surf *s, nv_rect *src, nv_rect *dst, floa
 void nedl_render_black_bar(nv_cap *self, nvma_surf *s, const nv_rect *r) __asm__("FUN_0809e8e0");
 
 extern "C" int aa_weave(void *cap);
+extern "C" void aa_capstat(void *cap);
 int nv_frame_done(nv_cap *self, nvma_surf *v, bool f) __asm__("FUN_0809d4c0");
 
 static inline nv_trace *nv_trace_get(void)
@@ -197,6 +198,7 @@ int nv_frame_done(nv_cap *self, nvma_surf *v, bool f)
 {
     if (!self->running)
         return 0;
+    aa_capstat(self);
     nvma_surf *s = self->surfs[self->idx];
     int m = 1;
     if (!f)

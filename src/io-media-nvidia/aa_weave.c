@@ -45,3 +45,52 @@ int aa_weave(void *cap)
     aa_vfshift = on ? shift : 0;
     return on;
 }
+
+long time(long *t);
+int sprintf(char *s, const char *fmt, ...);
+void iom_dbg_line(const char *line, int len);
+
+void aa_capstat(void *cap);
+
+static struct {
+    long t;
+    unsigned sent, drop, renders, ticks;
+    int minfree, maxpend;
+} cs;
+
+void aa_capstat(void *cap)
+{
+    char *c = cap;
+    char *w = *(char **)(c + 0x210);
+    int fr = *(int *)(c + 0x360), pend = *(int *)(c + 0x330);
+    unsigned sent, drop;
+    long now;
+    char line[96];
+    if (*(char **)(c + 0x494) != c + 0x444 || !w)
+        return;
+    cs.renders++;
+    if (cs.renders == 1 || fr < cs.minfree)
+        cs.minfree = fr;
+    if (pend > cs.maxpend)
+        cs.maxpend = pend;
+    if (++cs.ticks & 15)
+        return;
+    now = time(0);
+    if (!cs.t) {
+        cs.t = now;
+        return;
+    }
+    if (now - cs.t < 5)
+        return;
+    sent = *(unsigned *)(w + 0x124);
+    drop = *(unsigned *)(w + 0xf0);
+    if (sent < cs.sent || drop < cs.drop)
+        cs.sent = cs.drop = 0;
+    iom_dbg_line(line, sprintf(line, "cap %lds sent %u drop %u renders %u minfree %d maxpend %d\n", now - cs.t,
+                               sent - cs.sent, drop - cs.drop, cs.renders, cs.minfree, cs.maxpend));
+    cs.t = now;
+    cs.sent = sent;
+    cs.drop = drop;
+    cs.renders = 0;
+    cs.maxpend = 0;
+}

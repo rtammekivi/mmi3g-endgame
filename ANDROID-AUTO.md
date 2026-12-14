@@ -520,6 +520,10 @@ Where the delay between a picture reaching io-media and the screen comes from (`
   per frame (card 1122) pinned 4, so after four frames every capture was dropped and the screen stayed black, and
   `aa_weave` re-reads its file only per rendered frame, so weave then stayed latched until enough restarts.
   The VIP writes field F0 into even rows and F1 into odd rows (RM control 13, subcommand 5).
+  Every ~5 s while source 1 renders, `iom_dbg.txt` logs `cap <s>s sent <n> drop <n> renders <n> minfree <n>
+  maxpend <n>`: frames the worker handed on and dropped for want of a second free buffer (worker +0x124, +0xf0),
+  renders (two per frame), the fewest free capture buffers seen at a render (cap +0x360) and the most captured
+  frames waiting to render (cap +0x330). The first line counts from the start of the capture.
 - The PAL that dev-videoctrl logs for VP1 does not matter: for source 1 io-media ignores the standard, rectangle
   and size of the `nMSDKIPC` VideoSelect message (`NvIpcCap::SwitchSource` 0x8111f20) and takes the capture standard
   from the decoder's own video mode, PAL for 25 fps or more than 480 lines, else NTSC. The PAL value is
