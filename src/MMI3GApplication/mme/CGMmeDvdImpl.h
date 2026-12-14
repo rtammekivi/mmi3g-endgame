@@ -22,6 +22,7 @@ class CDvdLanguage {
 public:
     CDvdLanguage() __asm__("FUN_083f2cd0");
     CDvdLanguage(char a, char b) { set(a, b); }
+    CDvdLanguage(const CDvdLanguage &o) { m_code = o.m_code; }
     void set(char a, char b) __asm__("FUN_083f2ce2");
     CDvdLanguage &operator=(const CDvdLanguage &other)
     {
@@ -107,10 +108,14 @@ struct CGMmeDvdStub {
     virtual void onDvdEvent(const int &event, const unsigned long long &data);
 
     void setInvalid(unsigned id) __asm__("FUN_08457bbc");
+    void setAllInvalid() __asm__("FUN_08457dc4");
+    void updateDefaultLanguage(const CDvdLanguage &lang) __asm__("FUN_083f49fc");
     void dvdAvailable(int available) __asm__("FUN_083f4778");
     void forbiddenUOpMask(int mask) __asm__("FUN_083f4ad4");
     void videoDomain(const int &domain) __asm__("FUN_083f4b30");
     void dvdEvent(const int &event, const unsigned long long &data) __asm__("FUN_083f4e58");
+    void notifyError(const int &type, const int &reason, const unsigned long long &data) __asm__("FUN_083f4dbc");
+    void discRegion(int region) __asm__("FUN_083f4edc");
 
     void dvdPlayPosition(const CDvdPlayPosition &position) __asm__("FUN_083f47e4");
     void availableAngles(int count) __asm__("FUN_083f49a0");
@@ -155,12 +160,31 @@ struct CGMmeDvdStub {
     CHBString m_name;
 };
 
+struct CMmeDvdApiState {
+    int m_pad0[4];
+    int m_connected;
+};
+
+int mmeDvdSetChapterInTitle(int handle, unsigned long long title, unsigned long long chapter) __asm__("FUN_08f98030");
+int mmeDvdGetDiscRegion(int handle, unsigned long long msid, unsigned *region) __asm__("FUN_08f98544");
+int mmeDvdSetAudioLanguage(int handle, const char *lang) __asm__("FUN_08f98e78");
+int mmeDvdGetAudioLanguage(int handle, char *lang) __asm__("FUN_08f98d80");
+int mmeDvdSetSubtitleLanguage(int handle, const char *lang, unsigned char show) __asm__("FUN_08f98270");
+
 struct CGMmeDvdImpl {
-    char m_pad0[12];
+    char m_pad0[8];
+    int mHandle;
     CGMmeDvdStub m_stub;
-    char m_pad158[0x164 - 0x158];
+    CDvdLanguage m_audioLang;
+    int m_15c;
+    CDvdLanguage m_subtitleLang;
     unsigned long long m_title;
+    void setAvailable(int available) __asm__("FUN_083f2dc8");
     void setTitle(const unsigned long long &title) { m_title = title; }
+    int isConnected() const { return ((const CMmeDvdApiState *)mHandle)->m_connected; }
+    void checkError(int err) __asm__("FUN_083ff8e8");
+    void setChapterInTitle(const int &title, const int &chapter) __asm__("FUN_083f3340");
+    void getRegionCode(const unsigned long long &msid) __asm__("FUN_083f33d8");
     void fn_35d0() __asm__("FUN_083f35d0");
     void onEvent2(const CEventPayload &p) __asm__("FUN_083f3654");
     void onEvent22(const CEventPayload &p) __asm__("FUN_083f2eb4");
