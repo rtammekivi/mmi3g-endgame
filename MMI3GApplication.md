@@ -759,7 +759,7 @@ Parked:
   `genlistdtor2.py`, `genassignlw.py`, `gencopyctor.py`, `gendefctor.py`, `genlocalstatic.py`, `genassignplain.py`, `genlockedser.py`,
   `genproxyctor.py`): each keeps only functions clscheck matches. A CHBProxy ctor needs a derived class with an out-of-line virtual over the
   base ctor, with `_ZTV` mapped to vptr-8 in `asmtree-syms`.
-- `tools/genmsgpost.py` (`hb/messagePostInst.cc`, 116): the 0x838deb4 message-post family, `m = create();
+- `tools/genmsgpost.py` (`hb/messagePostInst.cc`, 114): the 0x838deb4 message-post family, `m = create();
   m->m_data.m_0 = this; Data &s = m->m_data; s.m_8 = b; s.m_4 = c; s.m_12 = d; m->m_4 = e; m->post();` with `const int e`.
   The source stores `this` first; sched2 moves the three stores through `s` ahead of it.
 - Parked: 0x9077e78 `r6` equality family (about 20), 0x8344798 array equality (10; original folds the

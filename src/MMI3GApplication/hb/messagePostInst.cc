@@ -1734,40 +1734,6 @@ void C08f5fab4::f(int b, int c, int d, const int e)
     m->post();
 }
 
-struct C08f64b64 {
-    CMessagePost *create() __asm__("FUN_08f63fd4");
-    void f(int b, int c, int d, const int e) __asm__("FUN_08f64b64");
-};
-
-void C08f64b64::f(int b, int c, int d, const int e)
-{
-    CMessagePost *m = create();
-    m->m_data.m_0 = this;
-    CMessagePostData &s = m->m_data;
-    s.m_8 = b;
-    s.m_4 = c;
-    s.m_12 = d;
-    m->m_4 = e;
-    m->post();
-}
-
-struct C08f6a9e0 {
-    CMessagePost *create() __asm__("FUN_08f6a1c8");
-    void f(int b, int c, int d, const int e) __asm__("FUN_08f6a9e0");
-};
-
-void C08f6a9e0::f(int b, int c, int d, const int e)
-{
-    CMessagePost *m = create();
-    m->m_data.m_0 = this;
-    CMessagePostData &s = m->m_data;
-    s.m_8 = b;
-    s.m_4 = c;
-    s.m_12 = d;
-    m->m_4 = e;
-    m->post();
-}
-
 struct C08fad368 {
     CMessagePost *create() __asm__("FUN_08fad140");
     void f(int b, int c, int d, const int e) __asm__("FUN_08fad368");
