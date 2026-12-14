@@ -544,6 +544,9 @@ public:
     void statusResponseSurroundOnOff() __asm__("FUN_087efa4c");
     void setRegion(int region) __asm__("FUN_087f11b8");
     void setMutePin() __asm__("FUN_087ef88c");
+    void handDriveRead();
+    void regionCodeRead();
+    void variantRead(CAMMuteData *p);
     void statusResponseAudioPilot() __asm__("FUN_087f0124");
     void statusResponseSoundSet() __asm__("FUN_087f022c");
     void statusResponseSubwoofer() __asm__("FUN_087f0320");
@@ -1274,5 +1277,77 @@ void CPSoundSettingsHandler::menuVolumeRange()
             break;
         }
         m_owner->stub()->updateMenuVolumeRange(conn, info);
+    }
+}
+
+inline void CPSoundSettingsHandler::handDriveRead()
+{
+    CHBTrace trace(&traceMutePin);
+    if (*(const char *)&m_mute->intValue()) {
+        trace.info(msgRightHandCar);
+        m_data->setHandDrive(2);
+    } else {
+        trace.info(msgLeftHandCar);
+        m_data->setHandDrive(1);
+    }
+}
+
+inline void CPSoundSettingsHandler::regionCodeRead()
+{
+    CHBTrace trace(&traceMutePin);
+    unsigned char region = m_mute->intValue();
+    trace.info(msgRegionCode, region);
+    if (region == 2) {
+        m_owner->setAmpParam(12, ampRegion2A);
+        m_owner->setAmpParam(28, ampRegion2B);
+    } else if ((unsigned char)(region - 3) <= 1) {
+        m_owner->setAmpParam(29, ampRegion34A);
+        m_owner->setAmpParam(12, ampRegion34B);
+    }
+}
+
+inline void CPSoundSettingsHandler::variantRead(CAMMuteData *p)
+{
+    CPersistentData data(p->data());
+    if (data.count() > 0) {
+        CHBTrace trace(&traceMutePin);
+        int variant = (data.at(1) << 8 & 0xff00) | (unsigned char)data.at(2);
+        trace.info(msgVariantFound, variant);
+        setRegion(variant);
+        m_mute->requestReadInt(3, 0x11000f);
+    }
+}
+
+void CPSoundSettingsHandler::onPersistence(CHBMessage *msg)
+{
+    CAMMuteData *p = m_mute;
+    long long key = p->key();
+    unsigned id = ((CAMMessage *)msg)->id;
+    if (id == 0x80000001) {
+        switch (key) {
+        case 0x2062c:
+            if (p->result() == 0)
+                setMutePin();
+            break;
+        case 0x100002:
+            if (p->result() == 3)
+                handDriveRead();
+            break;
+        case 0x11000f:
+            if (p->result() == 3 && p->status() == 0)
+                regionCodeRead();
+            break;
+        case 0x40000:
+            if (p->result() == 4)
+                m_owner->m_volumeOffset1 = (unsigned char)p->intValue() * 100;
+            break;
+        case 0x40001:
+            if (p->result() == 4)
+                m_owner->m_volumeOffset2 = (unsigned char)p->intValue() * 100;
+            break;
+        }
+    } else if (id == 0x80000003) {
+        if (key == 18 && p->result() == 3)
+            variantRead(p);
     }
 }

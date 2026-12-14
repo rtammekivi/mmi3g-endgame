@@ -77,6 +77,27 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `audio/saWriteWide.cc`, parked as a "hoisted `mov #0,r6`"). A reader whose low word alone is stored while the
   result sits in a register pair across the next call (`mov r0,r8` with r9 saved and unused) returns `unsigned long
   long` into a 64-bit local (`audio/saRead.cc`).
+- **A `switch` index in an argument register**: a casesi index loaded into r5/r6/r7 where ours takes r2 (`mov.l
+  @(4,r8),r6; cmp/hi r1,r6; ... add r6,r6`), with nothing else different, is the `switch` value passed to a call in
+  the `default` arm: the range test jumps there with the register already set, so the arm has no load of its own.
+  Read the arm's format string: `trace.error(fmt, m_state)` with a `"%d"` in `fmt` (MMI3GApplication `executeCall`,
+  parked through pins, flags and condition shapes as a register-allocation tie).
+- **A pointer loaded into an argument register with no call next to it**: `mov.l @(4,r14),r6; mov.l @(4,r6),r0`
+  ahead of a compare chain, where ours loads into r1, is the value cse shares with a later call's argument: the
+  arms that pass it have no `mov` of their own, so an empty callee's unused parameter leaves no other trace. Give
+  the sibling virtuals the parameter list of the one whose argument is visible (MMI3GApplication
+  `executeSACReading`: `ctrlRegister(msg, gcf)`, parked as a spilled-pseudo shape). A hard-register local
+  (`register T *g __asm__("r6")`) confirms the register is all that differs before looking for the copy.
+- **A call result in its own variable**: a pointer that dies in the load of a function-level `int ret` inherits
+  `ret`'s hard-register preferences (global's `expand_preferences`), and `ret = f()` elsewhere gives it r0. The
+  pointer then takes r0 and a value that needs r0 for `cmp/eq #imm` is copied (`mov r1,r0`). Where the original
+  has no copy, the call result is another variable (`int read = f(); if (read != 1)`): read the `;; N preferences:`
+  lines of the `.greg` dump.
+- **Which of two equal registers cse stores**: after `if (a == b)`, cse's `make_regs_eqv` makes `b` the canonical
+  register only if its last use (by position in the function) is later than `a`'s. A store that uses the tested
+  value where ours uses the constant's variable means the variable has no later use in the source: write the later
+  tests and stores with the literal (MMI3GApplication `processEvent`: `m_state = state` kept once the reset arm
+  compared with `2`, not `opening`).
 - **Check that a parked function is still parked**: before working on a list from the notes, look for its asm file
   in the build's tree (`out/build/<name>/asm`) or grep its label in `src/`. A later generator round may have matched
   it, and a second definition only fails at the final link.
@@ -4348,6 +4369,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   keeps a local's address in a callee-saved register across its out-of-line constructor and keeps the empty loop
   before `delete[]`. An 8-byte local whose address is used by several calls needs a declared, never-defined copy
   constructor to stay in memory.
+  Objects of one class in sibling scopes share a slot unless the class has a `const` data member:
+  `assign_stack_temp_for_type` reuses a freed slot only when `objects_must_conflict_p` holds, and that is false
+  for any type with a readonly field. A frame with one slot per object in source order (three traces at 0, 4 and
+  24 where ours put all three at 0) is a `T *const m_x` member, not a scope or lifetime shape; a `const` object of
+  a class without one still shares. Check a header change like that against every source that includes it
+  (`CHBTrace::m_info`, 890 sources unchanged, MMI3GApplication `087f11f4`).
 - **A local stored once and reloaded from the last frame slot**: `const T &x = f();`. The reference's temporary
   gets its slot only when ADDRESSOF purges it after expansion, after all other temporaries. Use it when such a
   local takes the callee-saved register that a shared callee address needs: no priority tuning helps (a short,

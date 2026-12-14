@@ -231,3 +231,49 @@ CGcfCallback *CGcfApiCallback::clone() const
 {
     return new CGcfApiCallback(m_obj, m_fn);
 }
+
+int CGcfApiBase::executeCall(CGcfMessage *msg, int cookie, CGcfCallback &callback)
+{
+    CHBTrace trace(&traceGcfApiBase);
+    int failed;
+    CGcfMessage error;
+    int id = gcfInvalidId;
+    if ((failed = CHBString(gcfUnconfigured) == m_name || msg == 0 || msg->getType(0) != 1)) {
+        callback.invoke(&error, 3, cookie);
+    } else {
+        switch (m_state) {
+        case 0:
+            m_timer.start(60000, 1);
+            m_state = 1;
+        case 1: {
+            CGcfQueuedCall call;
+            call.msg = msg;
+            call.callback = callback.clone();
+            call.cookie = cookie;
+            m_queue.append(call);
+            return gcfInvalidId;
+        }
+        case 2: {
+            CGcfPending pending;
+            pending.callback = callback.clone();
+            pending.cookie = cookie;
+            pending.source = msg->getSource(0);
+            if (m_client->send(msg->gcf(), 0) != 1 || (id = msg->getId(0), m_pending.insert(id, pending) == 0)) {
+                callback.invoke(&error, 3, cookie);
+                id = gcfInvalidId;
+                delete pending.callback;
+            }
+            break;
+        }
+        case 3:
+            callback.invoke(&error, 2, cookie);
+            break;
+        default:
+            trace.error(gcfInvalidState, m_state);
+            break;
+        }
+    }
+    if (msg != 0)
+        delete msg;
+    return id;
+}

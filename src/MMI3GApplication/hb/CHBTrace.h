@@ -16,7 +16,7 @@ public:
     void debug(const char *fmt, ...) __asm__("FUN_08079b9c");
 
 private:
-    const CHBTraceInfo *m_info;
+    const CHBTraceInfo *const m_info;
 };
 
 #endif
