@@ -154,9 +154,14 @@ public:
     }
     void setPlayMode(int mode) { m_playMode = mode; }
     void setF8(int v) { m_f8 = v; }
+    const int &getF8() const { return m_f8; }
+    const int &getFc() const { return m_fc; }
     void resetDevicePlayState() { m_devicePlayState = 7; m_108 = 0; }
     void setFc(int v) { m_fc = v; }
     void set138(int v) { m_138 = v; }
+    void setBookmarkId(const unsigned long long &id) { m_resume.m_id = id; }
+    void setResumeMsid(const unsigned long long &msid) { m_resume.m_msid = msid; }
+    void prepareResume() __asm__("FUN_08406fa0");
     void set134(int v) { m_134 = v; }
     void set160(int v) { m_160 = v; }
     void setAutoPause(const int &v) { m_autoPause = v; }
@@ -214,7 +219,10 @@ public:
     int m_autoPause;
     int m_134;
     int m_138;
-    char m_pad13c[0x14c - 0x13c];
+    struct {
+        unsigned long long m_msid;
+        unsigned long long m_id;
+    } m_resume;
     unsigned long long m_nextFileId;
     unsigned long long m_playedFileId;
     int m_lastStopReceivedWasUnexpected;

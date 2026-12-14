@@ -400,6 +400,11 @@ split src/MMI3GApplication/mme/CGMmeDvdStub.cc
 split src/MMI3GApplication/mme/CGMmeExploreStub.cc
 split src/MMI3GApplication/mme/CGMmeZoneEventWorker.cc
 split src/MMI3GApplication/mme/CGMmePlaybackImpl.cc
+split src/MMI3GApplication/mme/CGMmePlaybackIfRequest.cc
+split src/MMI3GApplication/mme/CGMmeDevCtrlConsole.cc
+split src/MMI3GApplication/mme/CGMmeExploreIf.cc
+split src/MMI3GApplication/mme/CGMmeDvdIf.cc
+split src/MMI3GApplication/mme/CGMmeBrowseIf.cc
 split src/MMI3GApplication/mme/CMmeApi.cc
 split src/MMI3GApplication/mme/CGMmePlaybackNames.cc
 split src/MMI3GApplication/hb/hbFatalError.cc
@@ -2512,3 +2517,12 @@ split src/MMI3GApplication/mme/UserDataFileIO.cc
 split src/MMI3GApplication/mme/CAMUserDataExportIO.cc
 split src/MMI3GApplication/mme/CAMUserDataExportCtor.cc
 split src/MMI3GApplication/mme/CAudioManagementPresCtrlResponses.cc
+split src/MMI3GApplication/gcf/CtemicBthsApiFwd.cc
+split src/MMI3GApplication/bt/CTelephonyFSMTrigger.cc
+split src/MMI3GApplication/bt/CTelephonyFSMTriggerNoArm.cc
+split src/MMI3GApplication/bt/CFSMMainPhoneFSMTrigger.cc
+split src/MMI3GApplication/bt/CFSMMainPhoneFSMTriggerArg.cc
+split src/MMI3GApplication/bt/CFSMMainPhoneFSMTriggerN.cc
+split src/MMI3GApplication/bt/CTelFSMTriggerSub.cc
+split src/MMI3GApplication/bt/CTelFSMTransition.cc
+split src/MMI3GApplication/bt/CPhonebookDownloadCtrlFSMTrigger.cc

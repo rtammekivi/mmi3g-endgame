@@ -303,3 +303,65 @@ void CGMmeDvdImpl::notifyEvent(const CGMmeZoneNotifyEvent *ev)
         break;
     }
 }
+
+void CGMmeDvdImpl::setChapterInTitle(const int &title, const int &chapter)
+{
+    if (isConnected() != 0) {
+        int err = mmeDvdSetChapterInTitle(mHandle, (unsigned)title, (unsigned)chapter);
+        if (err != 0) {
+            checkError(err);
+            m_stub.notifyError(3, 0, 0ULL);
+        }
+    } else {
+        m_stub.notifyError(3, 1, 0ULL);
+    }
+}
+
+void CGMmeDvdImpl::getRegionCode(const unsigned long long &msid)
+{
+    if (isConnected() != 0) {
+        unsigned region = 0;
+        int err = mmeDvdGetDiscRegion(mHandle, msid, &region);
+        if (err == 0) {
+            m_stub.discRegion(region);
+        } else {
+            checkError(err);
+            m_stub.notifyError(3, 0, 0ULL);
+            m_stub.discRegion(-1);
+        }
+    } else {
+        m_stub.notifyError(3, 1, 0ULL);
+        m_stub.discRegion(-1);
+    }
+}
+
+extern const unsigned long long invalidTitle __asm__("d_095023ec");
+
+void CGMmeDvdImpl::setAvailable(int available)
+{
+    if (available != 0) {
+        char lang[3];
+        if (m_audioLang.m_code != 0) {
+            lang[0] = m_audioLang.m_chars[0];
+            lang[1] = m_audioLang.m_chars[1];
+            lang[2] = 0;
+            mmeDvdSetAudioLanguage(mHandle, lang);
+        }
+        if (mmeDvdGetAudioLanguage(mHandle, lang) == 0) {
+            CDvdLanguage current(lang[0], lang[1]);
+            m_audioLang.m_code = current.m_code;
+            m_stub.updateDefaultLanguage(m_audioLang);
+        }
+        if (m_subtitleLang.m_code != 0) {
+            char sub[3];
+            sub[0] = m_subtitleLang.m_chars[0];
+            sub[1] = m_subtitleLang.m_chars[1];
+            sub[2] = 0;
+            mmeDvdSetSubtitleLanguage(mHandle, sub, m_15c);
+        }
+        m_stub.dvdAvailable(0);
+    } else {
+        m_stub.setAllInvalid();
+        setTitle(invalidTitle);
+    }
+}
