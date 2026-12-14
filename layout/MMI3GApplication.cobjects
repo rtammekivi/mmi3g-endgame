@@ -2424,6 +2424,7 @@ split src/MMI3GApplication/audio/proxyFactoryAudio.cc
 split src/MMI3GApplication/audio/CAudioVectorOps.cc
 split src/MMI3GApplication/audio/CAudioMixerEvents.cc
 split src/MMI3GApplication/audio/CAudioMixerSteps.cc
+split src/MMI3GApplication/audio/CAudioMixerFading.cc
 split src/MMI3GApplication/audio/CAudioMixerCtor.cc
 split src/MMI3GApplication/audio/CAudioTransitionHandlerOps.cc
 split src/MMI3GApplication/audio/CAudioChannelRequest.cc
