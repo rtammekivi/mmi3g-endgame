@@ -1049,11 +1049,6 @@ Parked:
   false; if (this == &o || (...)) result = true;` (the `bt.s` to a shared `mov #1,r0`) or as a `movt` chain (`bool r
   = a == o.a; if (r) { r = ...; }`, first member `unsigned char`). In copy constructor `09105118` the two shorts
   are one-member structs: plain `short` members get the second `add #20` scheduled ahead of the first store.
-- Parked: `091bb818` (`first(a, b); return second(b, a);` gives `a` in r9 and `b` in r8, the firmware the other way:
-  in `.lreg` `b` dies two insns before `a`; member and free functions, references and a chained call tried),
-  `090b9940 091181e8` (constructors `Base(a)`, vptr, `M(a)` at +20: the firmware loads the callee into r3 ahead of
-  the vtable and stores the vptr in the call's delay slot; as a member ours stores the vptr first, as a second
-  base after the call).
 - `audio/valueEqual.cc` (`0907ac02 0907b03a 0836a704`): equality written `if (a && b && c) return true; else return
   false;` sends the first mismatch to a trailing `mov #0,r0`. Fields whose addresses are formed afresh per compare
   (`mov r4,r1; add #2,r1; mov.w @r1,r2; mov r5,r1; ...`) are read through inline accessors returning `unsigned
@@ -1065,7 +1060,7 @@ Parked:
 
 - Matched under `audio/FsmAV14A-F.cc`, `audio/CDiagnoseSpeechAV14A.cc`, `audio/AudioListAV14A.cc`, `tuner/CTVTunerPresCtrlAV14A/B.cc` (30): FSM trace actions in 0x835xxxx/0x8426xxx, `0860a56c` (vcall slot 17 through a `Vt{f[32]}` struct, `jsr @r0` means an `int` return), CTVTunerPresCtrl name switches (`CHBString` sret) and trace handlers.
 - Shapes: a `const int &` parameter gives the stack temporary, a by-value getter (`val()`) gives the register copy; a sub-object accessor returning a reference stops offset folding (`sub().m_1c` against `m_44.m_1c`); typed struct members instead of `char*+offset` change the r0/r1 allocation; a local read first forces the load order; a vptr local before a local store fixes the vcall setup; switch case order sets the arm layout (`0xc08` before `0xc02` in `08424710`).
-- Parked: `08362c50` (with `-fno-optimize-sibling-calls` and an inline `idle()` on the sub-object at +0x100 all but the first store match: the firmware keeps `m_8 + 0x870` and stores at `@(40)`, ours folds to `m_8 + 0x898` indexed by r0 with an inline `reset()`, a wrapped `int`, `volatile`, a bit-field, a pointer local and `float`), `0860a7d4`, `0860a3ac`, the 0x8425xxx forwarder family.
+- Parked: `0860a7d4`, `0860a3ac`, the 0x8425xxx forwarder family.
 - Candidates left: the mid and large 0x835e000-0x836fff FSM bodies, the 0x860xxxx handlers above 150 instructions and the larger 0x89bxxxx bodies.
 
 ## Audio/tuner/speech round 16 (mmi-av16)
@@ -1588,6 +1583,27 @@ Parked:
 
 - Hand-matched leaf near misses (`leaf/hand/`, 931 functions): the lifters spell memory as `*(int *)(a + K)`; the same body with a struct pointer (`struct { char p[K]; int fK; } *a`, globals as `extern S g __asm__("d_...")`) fixes register and schedule differences of one to three halfwords. A trailing literal pad of four zero bytes after a short leaf is only alignment (`same()` ignored it for one halfword). `asm volatile("" :: "r"(x))` after a call keeps a parameter live in its callee-saved register (`FUN_08062c44`: `B(a,b,c,d); a->f16 = b; asm(..a..)` swaps the r8/r9 copies). Left: about 440 candidates within three halfwords, mostly `mov.l @r4,r0` against `r1` call-address choices (`int` against `void` callee), `r14` push order before a first load, and `mov #0` constant hoisting in zero-store runs.
 
+
+## Audio parked and skipped retries (`audio/valueCtorsNosib.cc`, `fsmClearIdle.cc`, `hb/staticTabInfo.cc`)
+
+- `091bb818` (`valueCtorsNosib.cc`): a derived constructor `CValueRecordRead(CValueStream &s) { s.read(*this); }`.
+  The base constructor `091ba4f0` takes only `this`; passing it `b` was what swapped r8/r9.
+- `090b9940 091181e8`: `0804d180` is the `__movstrSI12_i4` import, so the "member constructor" at +20 is a 12-byte
+  struct member copied in the init list after the base constructor `08075b40()`.
+- `091a1420`: member with a constructor at +8, a `CValueBase` member (vptr only, inline empty constructor) at +76
+  and `init(b, this)` in the body.
+- `08362c50` (`fsmClearIdle.cc`): the owner has two instances of one class, at 0x84 and 0x7f4 (the `sub7f4` of
+  `08362ce8`); `m_7f4.set(0)` on the member at +0xa4 and by-value getters for +0x94/+0x98 give the `0x870`/`@(40)` and
+  `0x100`/`@(24)`/`@(28)` pairs.
+- `09079524` (`valueArrayDtor.cc`) is the destructor of a class with an array member of 15 20-byte elements,
+  `0836a484` (`ampTargetCreate.cc`) `new CAmpTarget(t)` with a `throw()` `operator new`, `091ba128`
+  (`valueInitRead.cc`) two calls with the second as a sibcall.
+- Lazy tables (`hb/staticTabInfo.cc`, 123 over the whole binary, `091b8f60 083911ec 091a8614` among them):
+  `staticTabAV15.cc`'s shape unchanged, whatever order the stores come out in (the early flag store in `091b8f60`
+  is only the shared constant 1). `tools/genstatictab.py` now reads the stores from the firmware and takes every
+  function left in asm (it used to want one instruction order and skipped addresses named anywhere in `src/`,
+  which callers' declarations do). Variants it writes: a pointer variable that is only read (`tab.p = ptrP`, set by
+  another table's function), a nonzero last word and constants loaded with `mov.w` or `add`.
 
 ## Hand2
 

@@ -4381,6 +4381,23 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   call on a static local that loads the vptr goes through an inline non-virtual member of the declaring base. Whole
   multiple-inheritance destructors match with dummy bases (virtual dtor plus enough virtuals for the `_ZTV+N` words),
   members at their offsets, `#pragma interface` in the `.cc`, and D0/D1/`_ZTV` in `asmtree-syms`.
+- **A parked two-call function, read the callees first**: what looks like an allocation tie is often a wrong
+  signature. Parameters in swapped callee-saved registers (`first(a, b); second(b, a)`, 0x91bb818): the first
+  callee was a default constructor that reads only `this`, so `b` is not live into it and the function is a derived
+  constructor `W::W(S &s) { s.read(*this); }`. A callee address in `r3` with `dst + N` in r4 and the parameter in r5
+  is no member constructor: check the address against the imports (`layout/MMI3GApplication.link`).
+  `__movstrSI12_i4` is a 12-byte struct member copied in the init list (`m_20(key)`), and the vptr store then
+  lands in its delay slot (0x90b9940, 0x91181e8).
+- **`add #K,rN; mov.l rM,@(40,rN)` with K a sub-object offset plus 124**: the member sits at +164 of a sub-object
+  (here at 0x7f4, giving 0x870) and is written through an inline setter with a by-value parameter
+  (`m_7f4.set(0)`): the address is the sub-object pointer plus 164, which the SH address legitimizer splits into
+  124 + 40, and combine folds the 124 into the sub-object offset. A plain member store, a reference or pointer
+  accessor and a parameterless inline `clear()` all fold to one `@(r0,rN)` store. The matching reads (`0x100`
+  with `@(24)`/`@(28)` for members 148/152 of a sub-object at 0x84) are inline by-value getters; when two
+  constants of one function differ by a multiple of the class's fields, they are two instances of one class
+  (0x8362c50).
+- **Array member destructor**: `tst this; bt end`, `q = this + n * size` and a top-tested loop `q -= size; dtor(q)`
+  is the compiler's own loop for an array member: `struct A { ~A(); E m[15]; }; A::~A() {}` (0x9079524).
 - **Generated families**: `fam2staticmixed.py` handles a unit's whole static initializer once the unit's own static
   object ctor/dtor are added as 1-argument init/fini; the assert file string after `_GLOBAL__I/D` names the next
   unit. `new` into a member with `hbAssertFailed(line, file)` on null is `m_x = new T; if (!m_x) ...` with a
