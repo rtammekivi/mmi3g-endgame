@@ -2442,3 +2442,7 @@ split src/MMI3GApplication/sa/valueAssign2.cc
 split src/MMI3GApplication/sa/valueAssign.cc
 split src/MMI3GApplication/sa/valueEqual.cc
 split src/MMI3GApplication/sa/valueEqualPlain.cc
+split src/MMI3GApplication/med25/ExtMediaAV25A.cc
+split src/MMI3GApplication/med25/ExtMediaAV25D.cc
+split src/MMI3GApplication/med25/ExtMediaAV25E.cc
+split src/MMI3GApplication/med25/ExtMediaAV25G.cc
