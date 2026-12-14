@@ -684,7 +684,8 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
 disconnected client (`int ids[N]`, then `last(id)` for each id nobody else listens to), 0x102 unregisters, 0x101
 registers and sends the value: `case -2` the stub's `value()` (vtable slot 3) through `FUN_0806e900`, every other
 `case 0xc00000NN` `if (m_sK == 2) m->m_data.setK(m_vK)`. The generator decodes the case tree by emulating the
-compares, walks each case body for the state, value and message-field offsets, and keeps the matches (200).
+compares (and `mov.w`/`braf` far jumps), walks each case body for the state, value and message-field offsets, and
+keeps the matches (216).
 - The "any process" clients come from inline factories with a named `CHBProcess process;` local that return
   `CHBStubClient(id, -1, process)` by value: `anyClient(ids, i)` (array and index, `ids[i]` read inside) in the 0x104
   loop and `CHBStubClient any(anyClient(msg.m_attr));` (by-value id) after it. Written as `CHBStubClient(ids[i], -1,
@@ -699,9 +700,17 @@ compares, walks each case body for the state, value and message-field offsets, a
   reference, through another register it is `void`. Fields sharing one `operator=` share one type, or the
   firmware's CSE of the function address is lost.
 - `switch` on `unsigned` attribute ids (`cmp/hi` in the tree); the attribute temporaries are `unsigned id = msg.m_attr`.
+- The walker seeds each case body with the constants the tree leaves in r8 and up: a `mov.w K,r9` in a tree delay
+  slot is the case's `this + K` base (`add r10,r9`). `float` fields are `fmov` copies. A vtable slot can come from
+  `@(r0,rN)` with the constant in either register, or from an `add rK` of a frame offset that GCC reused as the slot
+  offset. Past 127 ids the capacity is `0x104 - K` (`add #-K,r1` after the 0x104 compare constant).
 - Parked:
-  - Not generated: ten bodies the walker does not parse (other copy shapes), six with another vtable-slot pattern
-    and three without the `mov #N` capacity.
+  - `08168324`: one `operator=` arm stores through a message register the walker reads as `msg+56`, so the data
+    struct layout overlaps.
+  - `08c892b8`: its module is `-fomit-frame-pointer` (r15-based frame, like `hb/stubRequestInstNoFp.cc`). One arm
+    copies a struct of a short and 11+ words that the walker sees only in part; a member-wise inline `operator=`
+    gives the short-then-pairs copy order, but the struct is longer than 48 bytes.
+  - `08d2a77c`: a four-`float` struct copied with `fmov @r1+` pairs.
 
 ## Audio, tuner and CSPH/DAB stub generators
 
@@ -1025,8 +1034,15 @@ Parked:
 - `tools/genstubrequest.py` (`hb/stubRequestInst.cc`, 47): the stubs' request handlers with up to four requests,
   `CHBStubClient client(msg.m_id, 0, msg.sender()); if (msg.m_kind == 0x100) { switch (msg.m_id) { case 0: v5(msg data
   fields); break; ... } m_busy = 0; }`, a single request as `if (msg.m_id == 0)`, an arm guarded by
-  `check(client, 0x8000000N, msg.m_52)`; the cases are written in the order the firmware lays the arms out. Left:
-  about 150 with jump tables, by-value arguments or longer arms.
+  `check(client, 0x8000000N, msg.m_52)`; the cases are written in the order the firmware lays the arms out.
+  `tools/genstubrequest2.py` (`hb/stubRequestInst2.cc`, 149; `hb/stubRequestInstNoFp.cc` with `GEN_CFLAGS=-fomit-frame-pointer`
+  for the r15-frame module at 0x8c8xxxx) takes the rest. It runs every request id 0-255 through the firmware code
+  (compare trees, `mova`/`braf` byte and word tables), collects each arm's vtable call with the register and stack
+  arguments, and writes the arms in address order, the ids of a shared arm as stacked `case` labels. Arguments are
+  `msg.at(off)` references or `msg.get<T>(off)` by-value loads (`mov.b`/`mov.w` with `extu` give the unsigned types).
+  Far fields need the data-struct base: `msg.m_data.at(off - 56)` keeps `msg+56` in a register and adds to it, as the
+  firmware does. Parked: `084c55fc`, whose epilogue at 0x84c5e6a the bodies file gives to the separate entries
+  `084c5aa4`/`084c5d54`.
 - `audio/recordSet.cc` (`0907ae90 0907a64c 090761b8`): record setters with `unsigned char` parameters and members;
   `090761b8` calls the base `set` and stores its own three fields through an inline `setOwn(c, v, m)`, which gives
   the `add #4,r15` right after the call. `hb/staticInitString.cc` (`0835e820 08fdaf78 08fdb0a0`): static
