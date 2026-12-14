@@ -73,6 +73,13 @@ implements KeyListener {
         if (this.keyLogger != null) {
             this.keyLogger.keyPressed(keyEvent);
         }
+        if (DisplayOffKey.pressed(keyEvent)) {
+            return;
+        }
+        this.dispatchPressed(keyEvent);
+    }
+
+    private void dispatchPressed(KeyEvent keyEvent) {
         if (AndroidAutoLink.pressed(keyEvent.getKeyCode(), true)) {
             return;
         }
@@ -127,6 +134,13 @@ implements KeyListener {
         FwHMI.logATIPEvent.log(10000000, 2032342, (Object)keyEvent);
         if (this.keyLogger != null) {
             this.keyLogger.keyReleased(keyEvent);
+        }
+        KeyEvent keyEvent2 = DisplayOffKey.released(keyEvent);
+        if (keyEvent2 == null) {
+            return;
+        }
+        if (keyEvent2 != keyEvent) {
+            this.dispatchPressed(keyEvent2);
         }
         if (AndroidAutoLink.pressed(keyEvent.getKeyCode(), false)) {
             return;
