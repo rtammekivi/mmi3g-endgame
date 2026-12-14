@@ -9,6 +9,7 @@ extern const char msgRespStart[] __asm__("s_094e61fc");
 extern const char msgRespStop[] __asm__("s_094e623c");
 extern const char msgRespPause[] __asm__("s_094e627c");
 extern const char msgRespAudible[] __asm__("s_094e62bc");
+extern const char msgRespError[] __asm__("s_094e6300");
 extern const char msgRespVolume[] __asm__("s_094e6468");
 extern const char msgRespTreble[] __asm__("s_094e6550");
 extern const char msgRespBass[] __asm__("s_094e6518");
@@ -23,6 +24,7 @@ extern const char callAudible[] __asm__("d_094e62f8");
 
 const char *sourceName(int id) __asm__("FUN_083816d8");
 const char *sinkName(int id) __asm__("FUN_08381cb0");
+const char *errorText(int code) __asm__("FUN_0838c8c0");
 
 struct CListenerCall {
     void *m_fn;
@@ -88,6 +90,7 @@ struct CForegroundData {
 class CAudioListener {
 public:
     void invoke(int src, int sink, CListenerCall call) __asm__("FUN_08389830");
+    void error(int src, int sink, int err) __asm__("FUN_08389870");
 };
 
 struct CListenerNode {
@@ -154,11 +157,13 @@ public:
     virtual void onResponseStart(const unsigned &src, const unsigned &sink);
     virtual void onResponsePause(const unsigned &src, const unsigned &sink);
     virtual void onResponseStop(const unsigned &src, const unsigned &sink);
+    virtual void onResponseError(const unsigned &src, const unsigned &sink, const unsigned &err);
 
     void responseStart(int src, int sink) __asm__("FUN_0838b364");
     void responseStop(int src, int sink) __asm__("FUN_0838b408");
     void responsePause(int src, int sink) __asm__("FUN_0838b4ac");
     void responseSetAudible(int src, int sink) __asm__("FUN_0838b550");
+    void responseError(int src, int sink, int err) __asm__("FUN_0838b5f4");
     void responseVolume(int src, int sink, int value) __asm__("FUN_0838b89c");
     void responseTreble(int src, int sink, int value) __asm__("FUN_0838bb3c");
     void responseBass(int src, int sink, int value) __asm__("FUN_0838ba94");
@@ -299,4 +304,18 @@ void CSGAudioManagement::responseForeground(int src, int sink, int value)
     data.m_sink = sink;
     data.m_value = value;
     onResponseForeground(data);
+}
+
+void CSGAudioManagement::responseError(int src, int sink, int err)
+{
+    CHBTrace trace(&traceSG);
+    trace.error(msgRespError, sourceName(src), sinkName(sink), errorText(err), err);
+    CListenerNode *node = m_registry->find(src, sink);
+    if (node) {
+        do {
+            node->m_listener->error(src, sink, err);
+            node = node->m_next;
+        } while (node);
+    }
+    onResponseError(src, sink, err);
 }
