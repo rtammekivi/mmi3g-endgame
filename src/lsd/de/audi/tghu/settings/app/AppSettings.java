@@ -40,6 +40,7 @@ import de.audi.tghu.settings.app.LanguageProcessor;
 import de.audi.tghu.settings.app.ModelAccess;
 import de.audi.tghu.settings.app.SettingsModelBank;
 import de.audi.tghu.settings.app.ie.ExportPasswordHandler;
+import java.io.File;
 import java.util.Calendar;
 import org.dsi.ifc.carkombi.DSICarKombi;
 import de.audi.atip.metrics.Metrics;
@@ -57,6 +58,7 @@ PowerEventListener,
 RangeListener {
     static boolean SIMULATION = false;
     private static AppSettings instance;
+    private static final String NAVMAPS_OFF_FILE = "/HBpersistence/navmaps_off";
     public final LogChannel logSettingsHMI;
     public final LogChannel logSettingsMain;
     public final LogChannel logdefault;
@@ -97,6 +99,8 @@ RangeListener {
         this.modelPool.loggingActiveChoice.setChoiceListener(this);
         this.modelPool.androidAutoChoice.setChoiceListener(this);
         this.modelPool.androidAutoChoice.setValue(AndroidAutoLink.enabled() ? 1 : 0);
+        this.modelPool.navMapsChoice.setChoiceListener(this);
+        this.modelPool.navMapsChoice.setValue(new File(NAVMAPS_OFF_FILE).exists() ? 0 : 1);
         this.modelPool.settingsTimeMetrics.setMetricsListener(this);
         this.modelPool.settingsDateMetrics.setMetricsListener(this);
         this.modelPool.settingsTimeTimeSourceChoice.setChoiceListener(this);
@@ -327,6 +331,20 @@ RangeListener {
             case 110199: {
                 AndroidAutoLink.setEnabled(n2 == 1);
                 this.modelPool.androidAutoChoice.setValue(n2);
+                break;
+            }
+            case 110200: {
+                try {
+                    File file = new File(NAVMAPS_OFF_FILE);
+                    if (n2 == 1) {
+                        file.delete();
+                    } else {
+                        file.createNewFile();
+                    }
+                }
+                catch (Throwable throwable) {
+                }
+                this.modelPool.navMapsChoice.setValue(n2);
                 break;
             }
             case 110131: {
