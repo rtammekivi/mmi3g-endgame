@@ -235,6 +235,19 @@ Card 1117 = 1116 (raw H.264 timing) plus `NvDspCodecs.elf` with the 800-wide pat
 4. If `vid DSP clock ... using the host` appears or `dsp` does not follow dspwatch's Current Time, try
    `echo 2 > /fs/tmpfs/aa_vclock` (PTM-based) and restart aad; `echo 0` gives card 1118's behaviour.
 
+## Car test: weave default and 800 columns (card after 1123)
+
+1. Flash the card; `rm /fs/tmpfs/iom_dbg.txt`; no `aa_vweave` file. Start a session: weave is on (field shift 0),
+   `cap ...` lines as on card 1123 (drop 0, minfree 2). `echo 0 > /fs/tmpfs/aa_vweave` must give bob again within
+   about a second, `rm /fs/tmpfs/aa_vweave` weave.
+2. 800 wide: `/etc/NvDspCodecs800.elf` in place (cksum 3507705277) and rebooted, then
+   `echo 0 > /fs/tmpfs/aa_vcrop; echo 1 > /fs/tmpfs/aa_vcap800; touch /fs/tmpfs/aa_restart` (or restart aad).
+   `iom_dbg.txt`: `vmode 800x480 -> 800` followed by `vcap 800x480 vip 800`; the picture shows all 800 columns
+   with nothing cut on the right. Watch the `cap` lines for `minfree` 0 or a growing `drop`.
+3. `echo 0 > /fs/tmpfs/aa_vcap800` and restart aad: `vcap 800x480 vip 720` again.
+4. Hide and show Android Auto a few times and note aad's `dsp: ... oldest N ms` before and after (card 1123:
+   0.3-0.5 s, then 0.8-0.9 s and stuck; see "DSP latency").
+
 ## Open, in order
 
 1. Video: an io-media-nvidia change on `main` that gives `trackplayer` a video player for `.264` (and lifts the
@@ -328,9 +341,9 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vpull` | 1 | pull a lead above the target back by half per picture; with the low-water fix and the feed's fresh first IDR this removed the session-start variation (car, card 1121: "latency quite good") |
 | `aa_vlat` | 50 | target lead in ms (−5000…2000); a negative lead presents pictures as decoded |
 | `aa_vclock` 3 | | AVSync Current Time as dspwatch shows it, published by aad in `/dev/shmem/aa_avclock` |
-| `aa_vweave` | 0 | `1`: source 1 (Android Auto) captures render as whole frames (weave, all 480 lines) instead of bob fields. Read about once a second |
-| `aa_vfshift` | 0 | with weave, the VIP-to-NV12 copy takes the bottom field this many field lines later (negative: the top field), −3…3, for a field order or offset that combs |
-| `aa_vcap800` | 0 | `1`: the VIP captures source 1 at the decoder's width up to 800 instead of 720; `2` also takes a reported 720-799 as 800. Read at each capture setup (see 800 columns) |
+| `aa_vweave` | 1 | `1` or no file: source 1 (Android Auto) captures render as whole frames (weave, all 480 lines) instead of bob fields; `0` bob. Read about once a second. Car, card 1123: weave looks better than bob, capture healthy (sent ~150 per 5 s, drop 0, minfree 2) |
+| `aa_vfshift` | 0 | with weave, the VIP-to-NV12 copy takes the bottom field this many field lines later (negative: the top field), −3…3, for a field order or offset that combs. Car, card 1123: 0 is best, ±1 and 3 worse |
+| `aa_vcap800` | 0 | `1`: the VIP captures source 1 at the decoder's width up to 800 instead of 720; `2` also takes a reported 720-799 as 800. Read at each video mode (each aad start) and capture setup (see 800 columns) |
 | `aa_vbuf` | 0 | if set, stop pushing while the H264BP task's bitstream backlog (`inBufRemaining`, published by aad) is above this many bytes; io-media then stops reading the feed, and aad with `-J 150 -F` holds its reader and cycles video focus for a fresh IDR. On busy screens H264BP decodes a little below 30 fps; with 40000 the backlog stayed under ~25 KB on the car instead of growing past 120 KB, but screen changes froze the picture for seconds while the reader waited for an IDR, so it is off by default |
 | `aa_vleadmax` | 60 | re-anchor when five pictures in a row lead their target by more than this many ms (an anchor taken on a late picture otherwise keeps the excess for the whole session; 0 off) |
 | `aa_vlatemax` | 1000 | re-anchor when a picture falls more than this many ms behind its target lead (the video-mastered AVSync clock stands still while no picture is shown and can jump afterwards; 0 off) |
@@ -481,6 +494,15 @@ Switches for an 800-wide picture (car test pending):
 - `/fs/tmpfs/aa_vcap800` 1: the VIP takes the native width when it is 721-800 (otherwise 720); 2 also raises a
   720-799 mode width to 800. `iom_dbg.txt` logs each mode (`vmode WxH -> W`) and capture setup (`vcap WxH vip W`).
 
+Car, card 1123 (`NvDspCodecs800.elf` loaded, `aa_vcrop` 0, `aa_vcap800` 1, aad restarted): aad logged `video crop 0
+wide`, `iom_dbg.txt` `vid H264 800x480` and `vmode 800x480 -> 800` but no `vcap` line, and the right side of the
+picture was cut off or black. The demuxer reports the coded size, so the cropped stream of the session before was
+800x480 too: the mode did not change, nothing reconfigured the capture, and the VIP kept the 720 chosen when source 1
+was first set up (at boot, before `/fs/tmpfs` exists). Hiding and showing Android Auto does not set it up again. Each
+video mode now also reconfigures the capture when source 1 is shown in NTSC and the VIP width differs from what
+`aa_vcap800` asks for, so writing the switch and restarting aad takes effect (`vcap 800x480 vip 800`). With weave and
+800 the capture once showed `minfree 1`: an 800-wide VIP buffer is 11% larger, watch for drops.
+
 ### DSP latency
 
 Where the delay between a picture reaching io-media and the screen comes from (`NvDspCodecs.elf`, addresses in main
@@ -537,6 +559,10 @@ Where the delay between a picture reaching io-media and the screen comes from (`
   picture pushed until 741.6 s).
 - The display driver writes the pts, the frame's serial number and a tag as ASCII hex into the first 20 luma bytes
   of every frame it shows (0x80783244).
+- Car, card 1123: after hiding and showing Android Auto, aad's `dsp: ... oldest N ms` went from 0.3-0.5 s to
+  0.8-0.9 s and stayed there. That is the same mechanism: pictures without a time are shown one per frame period and
+  never dropped, so the backlog the phone's resume burst leaves in the DSP stays until the screen goes quiet. The
+  "newest frame" word below is the fix to try.
 
 Not on the car yet (2026-12-13), built as DSP images and modelled on an arrival trace from the car. The model's
 decoder buffer has the distribution of the car's `inbuf` samples for a decode time of about 10 ms + 3 ms per KB of

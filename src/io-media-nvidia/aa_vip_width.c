@@ -6,6 +6,7 @@ void iom_dbg_line(const char *line, int len);
 
 int aa_vip_w(int w, int h);
 int aa_vmode_w(int w, int h);
+int aa_vip_stale(int w);
 
 int aa_vip_width = 0;
 
@@ -27,6 +28,12 @@ int aa_vip_w(int w, int h)
     int r = vcap_mode() && w > 720 && w <= 800 ? w : 720;
     iom_dbg_line(line, sprintf(line, "vcap %dx%d vip %d\n", w, h, r));
     return r;
+}
+
+int aa_vip_stale(int w)
+{
+    int want = vcap_mode() && w > 720 && w <= 800 ? w : 720;
+    return want != (aa_vip_width ? aa_vip_width : 720);
 }
 
 int aa_vmode_w(int w, int h)
