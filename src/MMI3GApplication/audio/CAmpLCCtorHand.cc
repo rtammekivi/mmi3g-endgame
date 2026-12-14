@@ -147,6 +147,39 @@ void f08371b1c(char *self)
     ampFlag(self + 0x190, ampGroupCount(self + 0x100), 0);
 }
 
+extern char amp_d_09498914[] __asm__("d_09498914");
+void ampBase8(char *, int) __asm__("FUN_08c60388");
+void ampItem(char *) __asm__("FUN_08098974");
+struct AmpWidget {
+    char m_0[16];
+    int m_16;
+    int m_20;
+    short m_24;
+    int m_28;
+};
+void f08374940(char *self) __asm__("FUN_08374940");
+void f08374940(char *self)
+{
+    ampBase8(self, ampCreate(ampCtx(), ampSkin()->v2(), ampSkin()->v3(), 1000, ampSkin()->v5(), ampSkin()->v11(), ampSkin()->v12(), 1000, 2, ampSkin()->v15(), ampSkin()->v16(), 1000, 2, 1000, 2, 1000, 2, 0, 0, ampSkin()->v23(), ampSkin()->v24()));
+    *(char **)(self + 0) = amp_d_09498914;
+    ampItem(self + 0x1b8);
+    ampItem(self + 0x1c8);
+    ampItem(self + 0x1d8);
+    AmpWidget *w = (AmpWidget *)self;
+    w->m_16 = 1;
+    *(int *)(self + 0xe8) = 0;
+    w->m_24 = 0x467;
+    w->m_20 = 0;
+    *(unsigned char *)(self + 0x1a8) = 7;
+    *(unsigned char *)(self + 0x1a9) = 3;
+    *(int *)(self + 0x1ac) = 1;
+    w->m_28 = 0x9007;
+    ampFlag(self + 0x178, *(unsigned char *)(self + 0x1a8), 0);
+    ampFlag(self + 0x184, *(unsigned char *)(self + 0x1a8), 0);
+    ampFlag(self + 0x190, 1, 0);
+    ampFlag(self + 0x19c, 1, 0);
+}
+
 void ampSet(char *list, int i) __asm__("FUN_0809b566");
 int ampIsSet(char *list, int i) __asm__("FUN_0809b520");
 

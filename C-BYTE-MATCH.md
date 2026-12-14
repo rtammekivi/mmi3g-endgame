@@ -4473,6 +4473,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   has no MEM_EXPR; the same accesses as members of one struct are disjoint, and the load, with the higher priority,
   goes first. Write a constructor that reads back its own fields as a class with members (`083700dc`), raw offsets
   only where the firmware reloads a byte it has just stored.
+- **One store of a raw-offset run that sched2 places elsewhere**: a match under `-fstrict-aliasing` or
+  `-fsched2-use-superblocks` alone, which the unit's flags rule out, points at alias sets: make some stores members
+  of a struct and sweep which ones. `08374940` had its `self + 20` store off by four halfwords through every order;
+  the four header words (16-28) as `AmpWidget` members with the `0xe8` and byte stores raw matched, and 16 of the
+  256 member/raw mixes did (both of 20 and 24 members, `0xe8` and `0x1a8` raw).
 - **`this`-relative byte addresses as `add #1,rN` steps with the last one from `this`**: regmove chains each
   `this + k` off the previous dead address register, and the last one takes `this`'s register where it dies. Plain
   member stores in order give it; a `p++` walk chains the last address as well.

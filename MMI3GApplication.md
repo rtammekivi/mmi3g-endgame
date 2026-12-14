@@ -1631,12 +1631,8 @@ Parked:
 - Matched: `CAmpLCCtor.cc` (16 branch-free amplifier widget constructors lifted by `tools/genctorexpr.py <seg0> <out.cc>
   addr...`, which bails on constructors that read `this` fields, branch, build a temporary functor or store bytes),
   sound setting tables, `AudioManager` destructor and helpers, mixer slots, wrapper requests and channel sinks.
-- Parked: `08374940` (widget constructor, `audio/` draft not kept): everything matches but the place of the
-  `self + 20 = 0` store. The firmware order is `16, 0xe8, 24, 20, 0x1a8, 0x1a9, 0x1ac, 28` with the `0x1a8` byte
-  address (kept in r8 for the two reads after it) computed before the `20` store. Raw `*(T *)(self + k)` stores in
-  that order schedule the `20` store before `add r10,r8` (10 halfwords); `0x1a8` before `20` gives it after
-  `mov #3,r1` (4). A struct cast for the stores lets cse forward the stored byte (43), a named `unsigned char *`
-  for the byte in every position of the first six statements does not get below 4.
+- `08374940` (`CAmpLCCtorHand.cc`): the `self + 20` store lands after `24` only with the 16-28 header words
+  as struct members and the `0xe8`/byte stores raw.
 
 ## Round mmi-audlo2 (the parked audlo functions)
 
