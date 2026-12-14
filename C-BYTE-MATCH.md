@@ -4527,6 +4527,49 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A backward search loop without strength reduction** (`i--; cmp/eq #-1; data[i << 2]` reloaded per pass) is a
   `goto` loop, `again: i--; if (i != -1 && v != m_data[i]) goto again;`; `for` and `while` forms get a moving
   pointer. The operand order of `!=` decides which load comes first (`087f159c`).
+- **A parked function with no draft left**: write it again from the disassembly before working from the old note.
+  A fresh draft takes other shapes than the parked one, and eight audio functions parked at 4-125 halfwords all
+  matched that way.
+- **Every exit of a traced function jumps to one shared destructor call** (ours repeats the `~CHBTrace` call per
+  `return`): the loops leave with `break` and an `int found`, tested by `if (!found)` before the next loop and the
+  final message; gcse's jump bypass removes the tests (`08386c94`).
+- **`this + K` set before a loop's entry test** (`mov rThis,rN; cmp/ge; bt.s; add #K,rN`) where ours adds inside
+  the loop: a reference local declared ahead of the loop and used for the call only, `CList &l = m_list; for (...;
+  k < m_list.m_count; ...) l.at(k)`. A loop-hoisted address lands after the entry test (`08386f28`).
+- **A later loop that recomputes an address the loop before it kept in a register**: ours reuses it once the jump
+  pass threads `if (!found)` through the next `if (!found)`, which leaves the later loop with one predecessor.
+  `thread_jump` needs both tests equal rtx: `if (found != 1)` for the first and `if (!found)` after keeps them
+  apart, and bypass still removes both. `-fno-thread-jumps` matching names the pass (`083870a8`).
+- **`a == K1 || a == K2` as two `cmp/eq; bt` with the second compare in the first branch's delay slot** where ours
+  gives `movt; movt; or`: `fold_range_test` turns every `||` of tests on one operand into a non-short-circuit
+  `TRUTH_OR`, whatever the type. The operand is a call, `f(x) == 2 || f(x) == 10`: calls are not `operand_equal_p`
+  unless `const`, and cse merges them into the one `jsr` when `f` is pure. GCC marks a loop-free reader pure by
+  itself once it is defined earlier in the same file, so the getter goes into the unit ahead of its caller. An
+  inline `bool is(int s, int k)` gives the branches too, but 50% probabilities, and reorg then fills the delay
+  slots from the targets (`08385880`).
+- **`mov #K,r1; mul.l r1,rI; mov.l @(M,rThis),r1` where ours loads the base before the multiply**: a field read of
+  `p[i]` loads the pointer first, an address (`&p[i]`, the `this` of an inline getter, a store) multiplies first.
+  The read goes through an inline accessor of the element, `m_items[i].sink()` (`08385880`).
+- **`(a == 1) | (b == 3)` still extended with `extu.b` before the test**: add `!= 0` to the `|` (`08379b4c`).
+- **A `K * i` constant kept in a call-saved register through a chain of tests but loaded again in the block they
+  guard**: each test is `if (f(K)) { active = e == 1; }` followed by `if (!active)`. cse's skip-blocks path goes
+  around a guarded block only when the branch label has one use, which an inner `if (e == 1) active = 1;` takes
+  away (`08379b4c`).
+- **Two call-saved registers swapped through a whole function** (`this` r12 and a callee address r11): read the
+  `;; N regs to allocate` line of `.greg`. A local right behind `this` in that order that takes the register
+  `this` should have had is one variable in the firmware where ours has two: a clamp value declared once at
+  function scope and used by two sibling blocks has twice the references and comes ahead (`08379b4c`).
+- **A zero register set in the prologue and reused as loop counter and for byte stores** (`mov #0,r9` ... `cmp/hs
+  n,i`): the counter is declared after the value it is compared with and before the zeroed locals, `n = size / 5;
+  i = 0; a = 0; b = 0;`. Declared earlier it is live over the division's `DImode` product in r8:r9 and moves up a
+  register; `while (i < n) { i++; ... }` gives the `add #0`, `add #-1` at the top and `tst` at the bottom
+  (`0838318c`).
+- **A register pair in the wrong callee-saved registers with stores to one local struct**: permute the stores
+  first. The four fields of `sendCurrentEntertainmentSources`'s entry matched in 4 of 24 orders (`0838c234`).
+- **Pointer-to-member call with `mov #1,r1; and rFn,r1`** (ours `xor #1; and #1`): GCC 3.4 marks the vtable arm
+  constant, and fold then swaps the arms and inverts the test for every real member pointer. Written out on a
+  `{fn, adj}` struct, `(fn & 1) ? *(F *)(*(int *)(obj + adj) + fn - 1) : (F)fn`, with the object a `char *`
+  member, it is the firmware's code (`08389830`).
 - **A search loop whose hit and result share one callee-saved register** (`mov.l @r0,r11; tst r11,r11` in the loop,
   `tst r11` again after it, the miss path straight to the not-found code) is one variable, `l = *at(i); if (l &&
   match) break; l = 0;`. A separate `c` copied to `l` on the hit leaves `l` a pseudo of its own that loses its

@@ -2449,6 +2449,8 @@ split src/MMI3GApplication/audio/CSGAudioManagementRegister.cc
 split src/MMI3GApplication/audio/CEntSourceList.cc
 split src/MMI3GApplication/audio/CAudioErrorText.cc
 split src/MMI3GApplication/audio/AudioManagerEntSource.cc
+split src/MMI3GApplication/audio/CSGAudioManagementEntSources.cc
+split src/MMI3GApplication/audio/CAmpLCMixerStart.cc
 split src/MMI3GApplication/audio/CAudioTableSinks.cc
 split src/MMI3GApplication/sa/byteWriter.cc
 split src/MMI3GApplication/sa/copyCtors.cc

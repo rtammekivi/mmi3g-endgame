@@ -23,6 +23,26 @@ extern const char msgCalculateNewState[] __asm__("s_094e417c");
 extern const char msgBlackSourceFound[] __asm__("s_094e41a8");
 extern const char msgNoValidCrossAction[] __asm__("s_094e41f0");
 
+extern const char msgSetConnection[] __asm__("s_094e3d2c");
+extern const char msgSourceHas[] __asm__("s_094e3d5c");
+extern const char msgFoundSink[] __asm__("s_094e3d98");
+extern const char msgSinkActive[] __asm__("s_094e3dd8");
+extern const char msgFoundConnection[] __asm__("s_094e3e1c");
+extern const char msgFoundFree[] __asm__("s_094e3e68");
+extern const char msgChannelActive[] __asm__("s_094e3ebc");
+extern const char msgNoFreeChannel[] __asm__("s_094e3f04");
+
+extern const char msgSetSourceDelayed[] __asm__("s_094e3f44");
+extern const char msgDelayedFound[] __asm__("s_094e3f74");
+extern const char msgDelayedNoFree[] __asm__("s_094e3fb8");
+
+extern const char msgSetSourceActive[] __asm__("s_094e3ff8");
+extern const char msgActiveSource[] __asm__("s_094e4028");
+extern const char msgActiveSinkUsed[] __asm__("s_094e4068");
+extern const char msgActiveFound[] __asm__("s_094e40b8");
+extern const char msgActiveChanged[] __asm__("s_094e40f8");
+extern const char msgActiveNoFree[] __asm__("s_094e413c");
+
 const char *connectionName(const int &connection) __asm__("FUN_0837627c");
 void traceNotice(CHBTrace *trace, const char *fmt, ...) __asm__("FUN_08079ae4");
 
@@ -235,4 +255,168 @@ void CAudioTransitionHandler::calculateNewState()
     }
     for (int j = 0; j < m_vector->connectionCount(); j++)
         setConnection(m_vector->connection(j));
+}
+
+void CAudioTransitionHandler::setConnection(const int &conn)
+{
+    CHBTrace t(&traceTransition);
+    if (t.isEnabled(64))
+        t.debug(msgSetConnection, connectionName(conn));
+    m_table->getSinkNumbers(conn, m_sinks);
+    int found = 0;
+    if (m_sinks.m_count > 0) {
+        for (signed char i = 0; i < 8; i++) {
+            int same = m_vector->sameTransition(m_mixer->m_entries[i].m_resource, conn);
+            if (same == 1) {
+                if (m_mixer->m_entries[i].m_12 == -1) {
+                    m_mixer->m_entries[i].m_12 = conn;
+                    m_mixer->m_entries[i].m_24 = same;
+                    m_mixer->m_entries[i].m_16 = 0;
+                    t.info(msgSourceHas, i + 1);
+                }
+                found = 1;
+                break;
+            }
+        }
+        if (!found)
+        for (signed char j = 0; j < m_sinks.m_count; j++) {
+            signed char sink = *m_sinks.at(j);
+            if (m_mixer->m_entries[sink - 1].m_resource == -1) {
+                if (m_mixer->m_entries[sink - 1].m_16 != 1) {
+                    m_mixer->m_entries[sink - 1].m_12 = conn;
+                    m_mixer->m_entries[sink - 1].m_16 = 0;
+                    if (t.isEnabled(64))
+                        t.debug(msgFoundSink, sink, connectionName(conn));
+                    found = 1;
+                    break;
+                } else {
+                    if (t.isEnabled(64))
+                        t.debug(msgSinkActive, sink, connectionName(m_mixer->m_entries[sink - 1].m_12));
+                }
+            }
+        }
+    } else {
+        for (signed char i = 8; i < 12; i++) {
+            if (conn == m_mixer->m_entries[i].m_resource) {
+                m_mixer->m_entries[i].m_12 = conn;
+                m_mixer->m_entries[i].m_16 = 4;
+                m_vector->setAction(conn, 4);
+                if (t.isEnabled(64))
+                    t.debug(msgFoundConnection, connectionName(conn), i + 1);
+                found = 1;
+                break;
+            }
+        }
+        if (!found)
+        for (signed char k = 8; k < 12; k++) {
+            if (m_mixer->m_entries[k].m_resource == -1) {
+                if (m_mixer->m_entries[k].m_16 != 4) {
+                    m_mixer->m_entries[k].m_12 = conn;
+                    m_mixer->m_entries[k].m_16 = 4;
+                    m_vector->setAction(conn, 4);
+                    if (t.isEnabled(64))
+                        t.debug(msgFoundFree, k + 1, connectionName(conn));
+                    found = 1;
+                    break;
+                } else {
+                    if (t.isEnabled(64))
+                        t.debug(msgChannelActive, k + 1, connectionName(m_mixer->m_entries[k].m_12));
+                }
+            }
+        }
+    }
+    if (!found) {
+        m_4 = 1;
+        t.warning(msgNoFreeChannel);
+    }
+}
+
+void CAudioTransitionHandler::setSourceDelayed(const int &conn)
+{
+    CHBTrace t(&traceTransition);
+    if (t.isEnabled(64))
+        t.debug(msgSetSourceDelayed, connectionName(conn));
+    m_table->getSinkNumbers(conn, m_sinks);
+    int found = 0;
+    for (signed char j = 0; j < m_sinks.m_count; j++) {
+        signed char sink = *m_sinks.at(j);
+        if (m_vector->sameTransition(m_mixer->m_entries[sink - 1].m_resource, conn) == 1
+            || m_vector->sameTransition(m_mixer->m_entries[sink - 1].m_12, conn) == 1) {
+            if (m_mixer->m_entries[sink - 1].m_12 == -1) {
+                m_mixer->m_entries[sink - 1].m_12 = conn;
+                m_mixer->m_entries[sink - 1].m_24 = 1;
+                m_mixer->m_entries[sink - 1].m_16 = 3;
+            }
+            found = 1;
+            break;
+        }
+    }
+    if (!found) {
+        CAudioTransitions &sinks = m_sinks;
+        for (signed char k = 0; k < m_sinks.m_count; k++) {
+            signed char sink = *sinks.at(k);
+            if (m_mixer->m_entries[sink - 1].m_resource == -1 && m_mixer->m_entries[sink - 1].m_12 == -1) {
+                m_mixer->m_entries[sink - 1].m_12 = conn;
+                m_mixer->m_entries[sink - 1].m_16 = 3;
+                if (t.isEnabled(64))
+                    t.debug(msgDelayedFound, sink, connectionName(conn));
+                found = 1;
+                break;
+            }
+        }
+    }
+    if (!found)
+        t.info(msgDelayedNoFree);
+}
+
+void CAudioTransitionHandler::setSourceActive(const int &conn)
+{
+    CHBTrace t(&traceTransition);
+    if (t.isEnabled(64))
+        t.debug(msgSetSourceActive, connectionName(conn));
+    m_table->getSinkNumbers(conn, m_sinks);
+    int found = 0;
+    for (signed char j = 0; j < m_sinks.m_count; j++) {
+        signed char sink = *m_sinks.at(j);
+        int same = m_vector->sameTransition(m_mixer->m_entries[sink - 1].m_resource, conn);
+        if (same == 1) {
+            if (m_mixer->m_entries[sink - 1].m_12 == -1) {
+                m_mixer->m_entries[sink - 1].m_12 = conn;
+                m_mixer->m_entries[sink - 1].m_24 = same;
+                m_mixer->m_entries[sink - 1].m_16 = same;
+                t.info(msgActiveSource, sink);
+            } else
+                t.warning(msgActiveSinkUsed, sink);
+            found = 1;
+            break;
+        }
+    }
+    if (found != 1) {
+        CAudioTransitions &sinks = m_sinks;
+        for (signed char k = 0; k < m_sinks.m_count; k++) {
+            signed char sink = *sinks.at(k);
+            if (m_mixer->m_entries[sink - 1].m_resource == -1 && m_mixer->m_entries[sink - 1].m_12 == -1) {
+                m_mixer->m_entries[sink - 1].m_12 = conn;
+                m_mixer->m_entries[sink - 1].m_16 = 1;
+                if (t.isEnabled(64))
+                    t.debug(msgActiveFound, sink, connectionName(conn));
+                found = 1;
+                break;
+            }
+        }
+    }
+    if (!found)
+        for (signed char k = 0; k < m_sinks.m_count; k++) {
+            signed char sink = *m_sinks.at(k);
+            if (m_mixer->m_entries[sink - 1].m_16 != 1) {
+                m_mixer->m_entries[sink - 1].m_12 = conn;
+                m_mixer->m_entries[sink - 1].m_16 = 1;
+                if (t.isEnabled(64))
+                    t.debug(msgActiveChanged, sink, connectionName(conn));
+                found = 1;
+                break;
+            }
+        }
+    if (!found)
+        t.warning(msgActiveNoFree);
 }
