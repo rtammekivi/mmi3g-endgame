@@ -728,6 +728,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Parameters spilled only after the argument checks**: incoming `r6`/`r7`/stack arguments tested in place and stored
   to their spill slots past the last check (`mov.l r6,@(28,r14)` in a `bra` slot) are locals copied from the
   parameters once the checks pass (`buf = bf; fill = fl; tok = t;`), declared in slot order (PDI_ParseLines).
+- **Stack arguments copied to frame slots at entry**: stack-passed pointer parameters loaded from the incoming area
+  and stored to new frame slots in the prologue (`mov.l @(52,r14),r1; mov.l r1,@(4,r14)`) where ours reads the
+  incoming slots where used are reference parameters (`int &p3`), not pointers (`CAudioChannelContext::getChannel`).
 - **Loop written out once before itself**: `mov rP,r9` before the loop label and the same value reloaded into r9 in
   the back edge's delay slot (`bra L; mov.l @(20,r14),r9`, L at the `add` after it) is a loop whose first iteration
   is written before it: `last = p + off; ...; while (last->next != 0) { off = last->next; last = p + off; ... }`.
