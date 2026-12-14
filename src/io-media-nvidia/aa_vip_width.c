@@ -12,7 +12,7 @@ int aa_vip_width = 0;
 
 static int vcap_mode(void)
 {
-    char c = 0;
+    char c = '1';
     int fd = open("/fs/tmpfs/aa_vcap800", 0);
     if (fd >= 0) {
         if (read(fd, &c, 1) != 1)
