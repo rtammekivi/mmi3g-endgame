@@ -188,7 +188,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         if (n != 16) {
             link.log("turn " + n + " " + n2 + " " + n3 + " on screen " + n4);
         }
-        if (n != CLUSTER_ROLLER || !link.browse || !AndroidAutoLink.isAudioPage(n4)) {
+        if (n != CLUSTER_ROLLER || !AndroidAutoLink.isAudioPage(n4)) {
             return false;
         }
         link.log("cluster roller " + n2 + " " + n3 + " on screen " + n4 + ", showing Android Auto media");
@@ -315,6 +315,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         if (hMIService == null) {
             return;
         }
+        if (n0 == AndroidAutoClusterScreen.ID && !this.browse && !AndroidAutoClusterScreen.hasItems()) {
+            AndroidAutoClusterScreen.skipList();
+        }
         if (n0 == AndroidAutoClusterScreen.ID && !AndroidAutoClusterScreen.hasItems()) {
             if (this.browse && !this.listWanted) {
                 this.listWanted = true;
@@ -365,9 +368,23 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     }
 
     private synchronized void browserNone() {
+        boolean bl = this.listWanted;
         this.browse = false;
         this.listWanted = false;
         this.log("media browser not offered by the phone");
+        if (bl) {
+            this.clusterShow(AndroidAutoClusterScreen.ID);
+        }
+    }
+
+    static void skip(boolean bl) {
+        AndroidAutoLink link = instance;
+        if (link != null) {
+            int n = bl ? NEXT : PREV;
+            link.log("cluster list: " + (bl ? "next" : "previous") + " track");
+            link.send("K P " + n);
+            link.send("K R " + n);
+        }
     }
 
     private synchronized void browserReady() {

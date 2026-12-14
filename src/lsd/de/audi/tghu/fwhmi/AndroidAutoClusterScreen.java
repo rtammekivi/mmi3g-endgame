@@ -50,6 +50,19 @@ public class AndroidAutoClusterScreen extends CombiScreen {
         return path != null;
     }
 
+    static synchronized void skipList() {
+        items.removeAllElements();
+        stack.removeAllElements();
+        items.addElement(new String[]{"N", "", "Next track"});
+        items.addElement(new String[]{"P", "", "Previous track"});
+        path = "";
+        total = -1;
+        cursor = 0;
+        top = 0;
+        pending = false;
+        title = "Android Auto";
+    }
+
     static synchronized void node(String string, String string2, int n, int n2) {
         boolean bl = !string.equals(path);
         if (n == 0 || bl) {
@@ -142,7 +155,9 @@ public class AndroidAutoClusterScreen extends CombiScreen {
         synchronized (AndroidAutoClusterScreen.class) {
             if (cursor < items.size()) {
                 String[] stringArray = (String[])items.elementAt(cursor);
-                if (stringArray[0].equals("U")) {
+                if (stringArray[0].equals("N") || stringArray[0].equals("P")) {
+                    AndroidAutoLink.skip(stringArray[0].equals("N"));
+                } else if (stringArray[0].equals("U")) {
                     String string2 = stack.isEmpty() ? "" : (String)stack.lastElement();
                     if (!stack.isEmpty()) {
                         stack.removeElementAt(stack.size() - 1);
