@@ -235,3 +235,54 @@ void CMicHandler3::connect(const int &conn)
     trace.info(msgMicNotify);
     m_owner->listener()->connected(conn);
 }
+
+extern const char msgMicMuteOff110[] __asm__("s_09637864");
+extern const char msgMicMuteOff111[] __asm__("s_0963787c");
+extern const char textMicOn[] __asm__("s_09637894");
+extern const char textMicOff[] __asm__("s_09637898");
+extern const char msgMicMute110[] __asm__("s_0963789c");
+extern const char msgMicMute111[] __asm__("s_096378b8");
+class CMicHandler4;
+struct CMicMuteProxy {
+    int setMute(CMicHandler4 *client, const int &on) __asm__("FUN_091407d8");
+};
+class CMicHandler4 {
+public:
+    void setMute(const int &active, const int &conn, const int &on) __asm__("FUN_087f1604");
+    char m_pad[36];
+    CMicMuteProxy *m_proxy110;
+    CMicMuteProxy *m_proxy111;
+};
+void CMicHandler4::setMute(const int &active, const int &conn, const int &on)
+{
+    CHBTrace trace((const CHBTraceInfo *)0x09cfb318);
+    int muted;
+    if (on)
+        muted = 1;
+    else
+        muted = 0;
+    int value = muted;
+    if (active != 0 && on != 0) {
+        switch (active) {
+        case 110:
+            trace.info(msgMicMuteOff110);
+            m_proxy110->setMute(this, 0);
+            break;
+        case 111:
+            trace.info(msgMicMuteOff111);
+            m_proxy111->setMute(this, 0);
+            break;
+        }
+    } else {
+        switch (conn) {
+        case 110:
+            trace.info(msgMicMute110, on ? textMicOn : textMicOff);
+            m_proxy110->setMute(this, value);
+            break;
+        case 111:
+            trace.info(msgMicMute111, on ? textMicOn : textMicOff);
+            m_proxy111->setMute(this, value);
+            break;
+        }
+    }
+}
