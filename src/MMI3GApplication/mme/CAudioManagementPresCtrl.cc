@@ -431,6 +431,8 @@ public:
     void getInputGainOffset(const int &sink, const int &source) __asm__("FUN_0839578c");
     int getMenuVolumeRange(CAMRangeInfo &info, const int &sink, const int &source) __asm__("FUN_083958cc");
     int getInputGainOffsetRange(CAMRangeInfo &info, const int &sink, const int &source) __asm__("FUN_0839592c");
+    int getMenuVolEntRangeLow(CAMRangeInfo &info, const int &sink, const int &source) __asm__("FUN_083959ec");
+    int getMenuVolEntRangeHigh(CAMRangeInfo &info, const int &sink, const int &source) __asm__("FUN_0839598c");
     void setSurroundOnOff(const int &sink, const int &source, int on) __asm__("FUN_08395a4c");
     void setSoundSet(const int &sink, const int &source, const unsigned &soundSet) __asm__("FUN_083955f4");
     void getSoundSet(const int &sink, const int &source) __asm__("FUN_08395640");
@@ -986,6 +988,7 @@ public:
     void requestSetActiveDVDCCluster(const int &cluster) __asm__("FUN_087e832c");
     void requestSetActiveTheftProtection(const int &active) __asm__("FUN_087e8394");
     void requestGetMenuVolumeRange(const CConn &conn) __asm__("FUN_087e7c6c");
+    void requestGetMenuVolEntRange(const int &type) __asm__("FUN_087e7f28");
     void requestGetInputGainOffsetRange(const CConn &conn) __asm__("FUN_087e7d58");
     void requestSetSurroundOnOff(const CConn &conn, const int &on) __asm__("FUN_087e7e44");
     void requestSetSoundSet(const CConn &conn, const int &soundSet) __asm__("FUN_087e754c");
@@ -1100,6 +1103,15 @@ struct CRouteEntry {
 extern CChannelMapEntry g_channelMap[] __asm__("d_09a3aa30");
 extern CRouteEntry g_routes[] __asm__("d_09a39e9c");
 
+struct CConnRouteEntry {
+    int m_id;
+    int m_routeOn;
+    int m_routeOff;
+    int m_route;
+};
+
+extern CConnRouteEntry g_connRoutes[] __asm__("d_09a39d7c");
+
 int connectionZone(const CConn *conn) __asm__("FUN_087f25f0");
 bool findChannelMapping(const CConn &conn, const signed char &mode, const int &state, int &output, int &input)
     __asm__("FUN_087f24c8");
@@ -1126,6 +1138,95 @@ bool findChannelMapping(const CConn &conn, const signed char &mode, const int &s
                 route = g_channelMap[i].m_route;
                 break;
             }
+        }
+    }
+    if (route == 0)
+        return false;
+    for (unsigned i = 0; i < 247; i++) {
+        if (g_routes[i].m_route == route) {
+            output = g_routes[i].m_output;
+            input = g_routes[i].m_input;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool findConnection(const int &sink, const int &source, CConn &conn) __asm__("FUN_087f2570");
+bool findConnection(const int &sink, const int &source, CConn &conn)
+{
+    int route = 0;
+    for (unsigned i = 0; i < 247; i++) {
+        if (g_routes[i].m_output == sink && g_routes[i].m_input == source) {
+            route = g_routes[i].m_route;
+            break;
+        }
+    }
+    if (route == 0)
+        return false;
+    for (unsigned i = 0; i < 167; i++) {
+        if (g_channelMap[i].m_route == route) {
+            conn.m_id = g_channelMap[i].m_id;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool isConnectionRoute(const int &sink, const int &source) __asm__("FUN_087f2698");
+bool isConnectionRoute(const int &sink, const int &source)
+{
+    int route = 0;
+    for (unsigned i = 0; i < 247; i++) {
+        if (g_routes[i].m_output == sink && g_routes[i].m_input == source) {
+            route = g_routes[i].m_route;
+            break;
+        }
+    }
+    if (route == 0)
+        return false;
+    for (unsigned i = 0; i < 18; i++) {
+        if (g_connRoutes[i].m_routeOn == route || g_connRoutes[i].m_routeOff == route
+            || g_connRoutes[i].m_route == route)
+            return true;
+    }
+    return false;
+}
+
+bool findConnectionRoute(const CConn &conn, int &output, int &input) __asm__("FUN_087f270c");
+bool findConnectionRoute(const CConn &conn, int &output, int &input)
+{
+    int route = 0;
+    for (unsigned i = 0; i < 18; i++) {
+        if (g_connRoutes[i].m_id == conn.m_id) {
+            route = g_connRoutes[i].m_route;
+            break;
+        }
+    }
+    if (route == 0)
+        return false;
+    for (unsigned i = 0; i < 247; i++) {
+        if (g_routes[i].m_route == route) {
+            output = g_routes[i].m_output;
+            input = g_routes[i].m_input;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool findConnectionModeRoute(const CConn &conn, const signed char &mode, int &output, int &input)
+    __asm__("FUN_087f2774");
+bool findConnectionModeRoute(const CConn &conn, const signed char &mode, int &output, int &input)
+{
+    int route = 0;
+    for (unsigned i = 0; i < 18; i++) {
+        if (g_connRoutes[i].m_id == conn.m_id) {
+            if (mode == 1)
+                route = g_connRoutes[i].m_routeOn;
+            else
+                route = g_connRoutes[i].m_routeOff;
+            break;
         }
     }
     if (route == 0)
@@ -2264,4 +2365,27 @@ void CAudioManagementPresCtrl::requestSetSurroundOnOff(const CConn &conn, const 
         m_stub->setSurroundOnOff(sink, source, on);
     else
         trace.warning(msgNotAvailable);
+}
+
+extern const char msgGetMenuVolEntRange[] __asm__("s_09631538");
+
+void CAudioManagementPresCtrl::requestGetMenuVolEntRange(const int &type)
+{
+    CHBTrace trace((const CHBTraceInfo *)0x09cfaf70);
+    trace.info(msgGetMenuVolEntRange, type);
+    int source;
+    int sink = -2;
+    source = -2;
+    bool found = findChannelMapping(m_entConnection, m_variant, getActiveCluster(&m_entConnection), sink, source)
+        && sink != -2;
+    if (found) {
+        switch (type) {
+        case 1:
+            m_stub->getMenuVolEntRangeHigh(m_rangeInfo, sink, source);
+            break;
+        case 0:
+            m_stub->getMenuVolEntRangeLow(m_rangeInfo, sink, source);
+            break;
+        }
+    }
 }

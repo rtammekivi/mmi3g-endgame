@@ -1899,16 +1899,17 @@ Parked:
     `self + 12` from the parameter register instead of copying `this`'s.
   - `delete m_export; m_export = new CAMUserDataExport(...)` with a class `operator new` and a virtual destructor
     recomputes the member's address around the `new` call; free `opNew` + constructor calls keep one.
+  - The route lookups (0x87f2570-0x87f2774, tables at 0x9a39d7c/0x9a39e9c/0x9a3aa30) are plain index loops that
+    `break` with `route` set, then `if (route == 0) return false;` and a second index loop: the two-pointer loops and
+    the direct `return 0` come from that form (inline finders returning `&T[i]` keep a null test).
+  - `tst; subc r1,r1; add #1,r1` for a 0/1 value stored to an addressed local is an `if`/`else` into a register
+    local that is then copied (`int muted; if (on) muted = 1; else muted = 0; int value = muted;`, 0x87f1604):
+    if-conversion needs the register. `on != 0`, `?:` and `bool` expand to `mov #-1; negc` and keep `*on` in a saved
+    register; an `if`/`else` straight into the addressed local stays a branch.
+  - `requestGetMenuVolEntRange` (0x87e7f28) works on the member connection (`m_entConnection`), not a parameter:
+    `findChannelMapping(m_entConnection, m_variant, getActiveCluster(&m_entConnection), sink, source)` like its
+    siblings, then `switch (type)` with `case 1` before `case 0`.
 - Parked:
-  - `087f2570 087f2698 087f270c 087f2774` (table lookups over the 16-byte table at 0x9a39d7c and the 12/20-byte
-    tables at 0x9a39e9c/0x9a3aa30): inline finders returning `&T[i]` give the firmware's two-pointer loops but keep
-    a null test of the result. Index loops, cast and `extern` array tables and `bool` out-parameters tried.
-  - `087e7f28` (`requestGetMenuVolEntRange`): ours keeps `&max` (fp+4) in r12 across the range call, the firmware
-    recomputes it for the second update call. Declaration and case orders and nested `if`s tried; the
-    `getActiveCluster` argument and `int`-returning stub calls are needed.
-  - `087f1604` (microphone mute by connection 110/111): ours keeps `*on` in r8 across both switches, the firmware
-    loads it into r2 and reloads it in the second branch, so register allocation differs from the prologue on.
-    Spellings of `value = on != 0` (`!(on == 0)`, `?:`, `bool`) and the value scoped into the second branch tried.
   - `087ecc90` (`responseSetProfileDataOfProfile`) and `087ebd28` (`responseGetProfileDataOfProfile`): the firmware
     copies the stack parameters (`ok`, the version and data references) into new frame slots at entry and reads them
     from there; ours reads the incoming slots. `bool`/`short`/`char` types, a local copy, an address-taken helper and
