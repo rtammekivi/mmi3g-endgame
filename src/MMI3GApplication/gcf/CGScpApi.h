@@ -75,9 +75,9 @@ public:
                                     CtemicscpCallback *callback) = 0;
     virtual int send(GCFStruct *gcf, CtemicscpCallback *callback);
     virtual void registered();
-    virtual void ctrlRegister(const CHBString &msg);
+    virtual void ctrlRegister(const CHBString &msg, GCFStruct *gcf);
     virtual void ctrlReset(const CHBString &msg, GCFStruct *gcf);
-    virtual void ctrlUnregister(const CHBString &msg);
+    virtual void ctrlUnregister(const CHBString &msg, GCFStruct *gcf);
     void removeListener(CtemicscpapiListener *listener) __asm__("FUN_089eaf1c");
     void close() __asm__("FUN_089eb7e8");
     void setConnectionType(const char *type) __asm__("FUN_089eb700");

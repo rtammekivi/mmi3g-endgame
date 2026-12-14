@@ -1760,13 +1760,9 @@ Parked:
   `n * 2 + 2`). Two `new`s through one address register are the global `operator new` with `-fcheck-new`, not class
   `operator new`s. Raw `.rodata` words with no label (member-pointer constants 0x9932078, 0x9931fc8) can be named
   `d_...`: linkasm labels what the C objects need.
-- Parked: `08f735c8` (`executeCall`, 4 halfwords: the `switch (m_state)` index sits in r6 in the firmware, r2 in ours;
-  tried a local, a condition declaration, `unsigned`, a pointer, the inverted `if` and a `bool` flag; retried with
-  `if ((failed = CHBString(x) == m_name || msg == 0 || msg->getType(0) != 1))`, which reaches the same 4 halfwords
-  and keeps the condition temp's slot as the firmware does). In ours the casesi index pseudo conflicts only with r1
-  and has no preferences, so global takes r2 first; r6 needs a copy preference to r6, or r2, r3 and r7 preferred by
-  lower-priority conflicting allocnos (global's pass 0 skips those). A `register int __asm__("r6")` switch variable
-  changes nothing: casesi copies it into a new pseudo.
+- `executeCall` (0x8f735c8): its `default` arm is `trace.error(gcfInvalidState, m_state)` (the format ends in
+  `"%d"`). The varargs argument is the `switch` value still in r6 from the range test, so the arm loads nothing and
+  the only trace of it is the casesi index register.
 - `CSGTelephonyDevice` (`bt/CSGTelephonyDevice.h` under `#pragma interface`, so defining the destructor emits no
   vtable): the constructor's name getter goes through an inline `const char *const &` wrapper, and D1/D0 index the
   reader-thread table through an `int` copy of its address.
@@ -1782,24 +1778,16 @@ Parked:
   Shapes: `while ((a != 0 && b != 0) != 0)` and `while ((!found && node != 0) != 0 && m_stack != 0)` for the
   `negc`/`movt` loop tests that end in `tst r1,r2` or `and; tst` without `extu.b`; `strlen` through a non-builtin
   alias (the firmware reloads `m_name` after each call).
-- Parked: `089ebccc` (`executeSACReading(CHBString)`, 5 halfwords: the type-5 `ctrl` chain (an `if` chain on 10, 11,
-  12, 16, 8, not a `switch`) reads `gcf` into r6, which keeps the `bf` delay slot empty, and passes `ctrlReset` a
-  fresh `mov.l @(4,r14),r6`: the shape of a spilled pseudo with a `REG_EQUIV` to `gcf`'s slot, reloaded at each use.
-  A local `GCFStruct *g = gcf` passed on to `ctrlReset(msg, g)` gives the same code with r12; `gcf` used directly, an
-  `int ctrl` local, a `switch`, `GCFStruct *const g`, `GCFStruct *const &g = gcf` and a `*(GCFStruct *const *)&gcf`
-  copy load it into r1 and fill the `bf` slot; needs one function-level `node` for its three listener loops),
-  `089ec008` (`processEvent`, 7 halfwords, draft `out/wip/a2dp-path/Ctemicscpapi-processEvent.cc`: both open arms
-  match with `int state = m_proxy->m_openState; ret = m_proxy->openRetry(); if (state != opening)`; left is the
-  ret-nonzero arm's `m_state = 2`, which the firmware stores from the tested `state` (r0) and ours from `opening`
-  (cse makes the longer-lived `opening` canonical once the test merges them), and with it `opening` in r11 and the
-  0x80000001 arm's resend flag in r12, the other way round. `m_state = state`, `m_state = m_proxy->m_openState`,
-  comparing against a literal 2, a nested `==` form, a function-level `state`, a `const int opening`, all orders of
-  the four function-level declarations, the cse and gcse flags all tried; comparing the 0x80000002 arm's `state`
-  with 2 instead of `opening` moves the first arm's `state` out of r0. The rest matches with `int ret = 0; int opening = 2;` locals and `const int
-  &`/`const CHBString &` accessors for the proxy's +128, +132 and +136 fields, whose `mov.w #128,r0; mov.l
-  @(r0,rN)` loads are an address computed as a value, not a member
-  access). The proxy keeps the SAC answer `CHBString` at +100, its code at +104, the open state at +112, the retry
-  count at +124, the unsent-command flag at +128, the command at +132 and its resend flag at +136.
+- `executeSACReading` (0x89ebccc): the three `ctrl*` virtuals (slots 8-10) all take `(msg, gcf)`. `ctrlRegister`
+  and `ctrlUnregister` are empty, so their third argument shows only as the `gcf` load for `gcf->ctrl` sitting in
+  r6, with no `mov` before the two calls; `ctrlReset` comes after other calls and loads it again. The `ctrl` chain
+  is an `if` chain on 10, 11, 12, 16, 8 and the three listener loops share one function-level `node`.
+- `processEvent` (0x89ec008): function-level `int ret = 0; int opening = 2;`, with the `executeSACReading` result in
+  its own block-local `int`. The open arm is `if (state != opening) m_state = opening; else if (ret != 0) m_state =
+  state;` and the reset arm tests `state != 2`. The proxy's +128, +132 and +136 fields are read through `const int
+  &`/`const CHBString &` accessors (`mov.w #128,r0; mov.l @(r0,rN)`). The proxy keeps the SAC answer `CHBString` at
+  +100, its code at +104, the open state at +112, the retry count at +124, the unsent-command flag at +128, the
+  command at +132 and its resend flag at +136.
 
 ## Track info for the A2DP path (`mme/CPMMEDirectedSyncCtrl.cc`, `mme/CPMMEPlayerFolderCtrlActive.cc`)
 
@@ -1824,13 +1812,10 @@ Parked:
   the owner's `CSPHSoundStub` base sits at +0xe0. Bases: the audio-management client (0x8391a80, its message handler
   is 0x87efe88), the sound-settings client (0x83967d0, dispatcher 0x87f0f9c) and the persistence client (0x871a370,
   0x87f11f4); members at +48/+52/+56 are the three brokers, then `m_owner` and `m_state`.
-- Parked: `087f11f4` (persistence handler, draft `out/wip/a2dp-path/CPSoundSettingsHandler-onPersistence.cc`: the
-  firmware frame keeps every object in its own slot in source order (hand-drive trace 0, region trace 4, variant
-  data 8, variant trace 24, then the `ADDRESSOF` ints from 28) and ours reuses slot 0 for all three traces, so the
-  variant trace address is `r14` itself where the firmware keeps `r14+24` in r10, `this` in r11 and the data in r12.
-  GCC 3.4 frees a block's object slots when its scope pops; only the inliner's no-cleanup parameter scope keeps
-  them. Cases written out, as inline helpers and as `({ })` statement expressions tried. The variant is
-  `(data.at(1) << 8 & 0xff00) | (unsigned char)data.at(2)` (the firmware masks with a `0xff00` literal).)
+- The persistence handler (0x87f11f4) has its three cases as inline members, each with its own `CHBTrace`; the
+  setters get literals (`setHandDrive(2)`, `setAmpParam(12, ...)`) and the variant is `(data.at(1) << 8 & 0xff00) |
+  (unsigned char)data.at(2)`. Its frame has one slot per trace because `CHBTrace::m_info` is a `const` member
+  (`hb/CHBTrace.h`).
 
 
 ## RGI arrow: the cluster maneuver string (`nav/CRGWgtAudiManeuverDescriptor.cc`, `nav/CRGManeuver.cc`, `nav/CRGCauseOfUpdate.cc`, `nav/CRGFlags.cc`)
