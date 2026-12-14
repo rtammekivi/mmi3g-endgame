@@ -138,8 +138,7 @@ static struct {
 	int voice_session;
 	int mic_open;
 	const char *joy;
-	int home_key;
-	int nav_key;
+	int keymap[32];
 } g;
 
 static uint64_t now_us(void *ctx)
@@ -886,19 +885,8 @@ static void hmi_key(char type, int code, int a, int b)
 	} else if (type == 'P' || type == 'R') {
 		int down = type == 'P', k = 0;
 
-		switch (code) {
-		case 17: k = AA_KEY_ENTER; break;
-		case 15: k = AA_KEY_BACK; break;
-		case 9: k = g.home_key; break;
-		case 5: k = g.nav_key; break;
-		case 10: k = AA_KEY_PHONE; break;
-		case 11: k = AA_KEY_TOGGLE_PLAY; break;
-		case 12: k = AA_KEY_MIC; break;
-		case 18: k = AA_KEY_MIC; break;
-		case 21: k = AA_KEY_MIC; break;
-		case 13: k = AA_KEY_PREV; break;
-		case 14: k = AA_KEY_NEXT; break;
-		}
+		if (code >= 0 && code < 32)
+			k = g.keymap[code];
 		if (k)
 			aa_send_key(g.aa, k, down);
 	} else if (type == 'M' && g.joy[0] != '-') {
@@ -1244,8 +1232,18 @@ int main(int argc, char **argv)
 	g.fps_code = 2;
 	g.pad_bytes = 0;
 	g.joy = "UURRDDDL";
-	g.home_key = AA_KEY_HOME;
-	g.nav_key = AA_KEY_NAV;
+	g.keymap[17] = AA_KEY_ENTER;
+	g.keymap[15] = AA_KEY_BACK;
+	g.keymap[9] = AA_KEY_HOME;
+	g.keymap[10] = AA_KEY_PHONE;
+	g.keymap[11] = AA_KEY_TOGGLE_PLAY;
+	g.keymap[12] = AA_KEY_MIC;
+	g.keymap[5] = AA_KEY_NAV;
+	g.keymap[2] = AA_KEY_MEDIA;
+	g.keymap[18] = AA_KEY_MIC;
+	g.keymap[21] = AA_KEY_MIC;
+	g.keymap[13] = AA_KEY_PREV;
+	g.keymap[14] = AA_KEY_NEXT;
 	g.idr_cycle = 1;
 	g.jump_ms = 150;
 	g.meter_ms = 5000;
@@ -1309,9 +1307,22 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "-j") && i + 1 < argc)
 			g.joy = argv[++i];
 		else if (!strcmp(argv[i], "-H") && i + 1 < argc)
-			g.home_key = atoi(argv[++i]);
+			g.keymap[9] = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-N") && i + 1 < argc)
-			g.nav_key = atoi(argv[++i]);
+			g.keymap[5] = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-k") && i + 1 < argc) {
+			const char *p = argv[++i];
+			char *e;
+
+			while (*p) {
+				long c = strtol(p, &e, 10);
+
+				if (*e != '=' || c < 0 || c >= 32)
+					break;
+				g.keymap[c] = strtol(e + 1, &e, 10);
+				p = *e == ',' ? e + 1 : e;
+			}
+		}
 		else if (!strcmp(argv[i], "-V"))
 			g.vlog = 1;
 		else if (!strcmp(argv[i], "-n") && i + 1 < argc)

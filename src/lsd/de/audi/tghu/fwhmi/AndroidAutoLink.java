@@ -26,10 +26,12 @@ import org.osgi.framework.ServiceReference;
 public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final int PORT = 37001;
     static final int TERMINAL = 0;
+    static final int MEDIA = 2;
     static final int NAV = 5;
     static final int PREV = 13;
     static final int NEXT = 14;
     static final int PTT = 18;
+    static final int PTT_LONG = 23;
     static final int CLUSTER_ROLLER = 20;
     static final long CLUSTER_IDLE_MS = 15000L;
     static final int TRACK_NAME_LABEL = 20172;
@@ -66,6 +68,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private DSIAudioManagement am;
     private Vector held = new Vector();
     private int navSeq;
+    private boolean pttLong;
 
     public static synchronized void start() {
         if (instance != null) {
@@ -84,7 +87,27 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         }
         boolean on = AndroidAutoLink.onScreen();
         link.log("key " + n + (bl ? " P" : " R") + (on ? " shown" : "") + (link.media ? " media" : ""));
-        if (n == PTT || n == SDS) {
+        if (n == PTT) {
+            if (bl) {
+                link.pttLong = false;
+            } else if (!link.pttLong) {
+                link.send("K P " + n);
+                link.send("K R " + n);
+            }
+            return true;
+        }
+        if (n == PTT_LONG) {
+            link.pttLong = true;
+            return false;
+        }
+        if (n == SDS) {
+            link.send("K " + (bl ? "P " : "R ") + n);
+            return true;
+        }
+        if (n == MEDIA && link.media) {
+            if (bl && !on) {
+                link.show();
+            }
             link.send("K " + (bl ? "P " : "R ") + n);
             return true;
         }

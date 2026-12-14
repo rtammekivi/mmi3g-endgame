@@ -70,12 +70,14 @@ every key release came late and in pairs.
 
 | Key | During a session, Android Auto shown | During a session, stock shown | No session |
 |---|---|---|---|
-| NAV (5) | taken (`KeyEventDistributor` hook), stays | goes to the stock navigation, which becomes the active application and lights NAV; Android Auto (screen 37) is shown over it once the screen has changed (at most 1 s) | stock |
-| Knob turn and press (17), BACK (15), soft keys (9-12), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, HOME/PHONE/play/voice | stock | stock |
+| NAV (5) | taken (`KeyEventDistributor` hook): NAVIGATION (65538, `-N`), the phone's navigation | goes to the stock navigation, which becomes the active application and lights NAV; Android Auto (screen 37) is shown over it once the screen has changed (at most 1 s) | stock |
+| Knob turn and press (17), BACK (15), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, D-pad | stock | stock |
+| Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | the screen's key handlers: HOME, play/pause, PHONE, voice by default (`-k`) | stock | stock |
+| MED (2) | while Android Auto holds the speakers: taken, MEDIA (65537), the phone's media app | while Android Auto holds the speakers: taken, Android Auto is shown and gets MEDIA | stock |
 | Prev/next (13/14; the steering wheel's next/prev most likely arrive as these too) | taken (hook): prev/next | taken while Android Auto holds the speakers (`MEDIA 1` from `aad`), else stock | stock |
-| Push-to-talk on the wheel (18), SDS key (21) | taken: Android Auto's voice key (Assistant) | taken | stock |
+| Push-to-talk on the wheel (18), SDS key (21) | taken: a short press of 18 is sent on release as Android Auto's voice key (Assistant); a long press (23) is left to the stock voice control | same | stock |
 | Wheel: left roller (20 turn, press probably 19) | while Android Auto holds the speakers: the first turn opens its media list in the cluster (below) | same | cluster menu |
-| TUN, MED, TEL, CAR, SET (1, 2, 4, 7, 8) | stock: the active application is the navigation, so the key switches application as it does from the map, and the new application's screen replaces Android Auto | stock | stock |
+| TUN, MED (no Android Auto music), TEL, CAR, SET (1, 2, 4, 7, 8) | stock: the active application is the navigation, so the key switches application as it does from the map, and the new application's screen replaces Android Auto | stock | stock |
 | Volume knob (16) | stock | stock | stock |
 
 If `aad` disconnects or the session ends, the HMI closes the screen. `KeyEventDistributor` hands BACK (15) to the current screen twice when the screen consumes it; the
@@ -343,7 +345,7 @@ any time; the DSP keeps whatever delay the pictures of a graph pick up (see "DSP
 would start behind the live edge gets SPS/PPS only and waits for a fresh IDR (`-J`, focus cycle), so the first
 picture io-media sends is current. `-U` appends an access unit delimiter to every picture, so io-media's splitter closes the access unit at once
 instead of waiting for the next start code or the `-P` filler, `-V` logs every video message (`vau <size> B ts <phone ms> delay <ms over the session minimum>`; key and knob events
-are logged as `key ...`), `-H <code>` (default 3, HOME) is the Android Auto key code sent for soft key 9 (HOME opens the launcher and toggles back; try 2, MENU, for the main screen, or the car keys 65537 MEDIA, 65538 NAVIGATION, 65539 RADIO, 65540 TEL, which the head unit now advertises), `-N <code>` (default 65538, NAVIGATION, 0 off) is sent for the NAV hard key while Android Auto is shown, `-j <map>` (default `UURRDDDL`, `-j -` off) sends the knob joystick as D-pad keys: during a push it adds up how long each direction code 1-8 was held and on release sends one press for the longest, mapped by the n-th letter of `<map>` (`U`/`D`/`L`/`R`, `-` none), e.g. `-j UURRDDDL`; each push logs `joy: held ... -> code key`, `-X <bytes>` (default 0, off; not needed with the DSP image's low-water patch) pads every picture to this size with a user-data SEI of 0xff bytes (UUID `AADpadMMI3Gh264!`;
+are logged as `key ...`), `-k <hmi>=<aa>,...` maps HMI key codes (below 32) to Android Auto key codes, 0 for none (defaults: 17 ENTER, 15 BACK, 9 HOME, 11 play/pause, 10 PHONE, 12 voice, 5 NAVIGATION, 2 MEDIA, 18 and 21 voice, 13/14 prev/next), `-H <code>` is `-k 9=<code>` (3 HOME opens the launcher and toggles back; 2 MENU, or the car keys 65537 MEDIA, 65538 NAVIGATION, 65539 RADIO, 65540 TEL, which the head unit now advertises), `-N <code>` is `-k 5=<code>` (default 65538, NAVIGATION, 0 off), sent for the NAV hard key while Android Auto is shown, `-j <map>` (default `UURRDDDL`, `-j -` off) sends the knob joystick as D-pad keys: during a push it adds up how long each direction code 1-8 was held and on release sends one press for the longest, mapped by the n-th letter of `<map>` (`U`/`D`/`L`/`R`, `-` none), e.g. `-j UURRDDDL`; each push logs `joy: held ... -> code key`, `-X <bytes>` (default 0, off; not needed with the DSP image's low-water patch) pads every picture to this size with a user-data SEI of 0xff bytes (UUID `AADpadMMI3Gh264!`;
 the DSP's H264BP task keeps about 140 KB queued whatever the bitrate, so at the phone's ~23 KB/s on a quiet screen
 that was ~6 s of delay); `-F` (default; `-R` resends focus instead, which the phone ignores) asks for an IDR by cycling video focus (unfocus,
 focus); `-f <code>` sends this
@@ -784,7 +786,7 @@ into `/HBpersistence/aa_audio` until card 1120.
    `audio media: setup rate 44100 ...`; few `underruns`, no `dropped` in the `closed` lines). Prompts duck it as
    above. Volume knob and mute act on it. Press TUN: the radio plays, Android Auto pauses (phone focus `3` in the
    log). Play again in Android Auto: it takes the speakers back.
-6. Assistant (soft key 12 or the phone): music pauses, the answer is heard (`focus voice conn 112`, `mic: first
+6. Assistant (push-to-talk short press or the phone): music pauses, the answer is heard (`focus voice conn 112`, `mic: first
    read`), and the phone hears you. Receive a Bluetooth call: music pauses and comes back after the call.
 7. End the session (unplug or stop the server): the previous source comes back (`giving the speakers back to conn N`).
 8. Logs: `/tmp/aad.log`, `/tmp/aa-hmi.log` (every audio management callback), `sloginfo`.
