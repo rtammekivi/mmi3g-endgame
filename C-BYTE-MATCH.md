@@ -4513,6 +4513,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A stack-argument `add #-4,r15` before an earlier call**: that call is evaluated inside the argument list of the
   later one (`f(a, b, g(x), c, d)`, its result a `const int &` temporary); written as a local first, the stack
   adjustment follows it (MMI3GApplication `087e7f28`).
+- **An addressable local kept in a register across one call but reloaded after others**: the callee was defined
+  earlier in the original unit and GCC 3.4's unit-at-a-time marked it pure, so cse and gcse keep frame memory
+  valid across it. Declare it `__attribute__((pure))` after its `__asm__` label. `runMixerStepFading` (0837babc)
+  holds the loop index `i` (in memory, its address passed to `calculateTargetVolume`) in r8 across the pure
+  `isRunning(i + 1)` and reuses `i + 1` for the next trace; a `ch = i` copy only came within a register swap.
 - **A backward search loop without strength reduction** (`i--; cmp/eq #-1; data[i << 2]` reloaded per pass) is a
   `goto` loop, `again: i--; if (i != -1 && v != m_data[i]) goto again;`; `for` and `while` forms get a moving
   pointer. The operand order of `!=` decides which load comes first (`087f159c`).
@@ -4559,6 +4564,20 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   constant, and fold then swaps the arms and inverts the test for every real member pointer. Written out on a
   `{fn, adj}` struct, `(fn & 1) ? *(F *)(*(int *)(obj + adj) + fn - 1) : (F)fn`, with the object a `char *`
   member, it is the firmware's code (`08389830`).
+- **A search loop whose hit and result share one callee-saved register** (`mov.l @r0,r11; tst r11,r11` in the loop,
+  `tst r11` again after it, the miss path straight to the not-found code) is one variable, `l = *at(i); if (l &&
+  match) break; l = 0;`. A separate `c` copied to `l` on the hit leaves `l` a pseudo of its own that loses its
+  register to a longer-lived local (`CSGAudioManagement::RegisterClientInterface`, 67 to 33).
+- **Validity tests without `extu.b`**: `s == -1` and `s == -3` as `movt`/`movt`/`or`/`tst`, then `s == -2` and a range test
+  on another value is an inline `int` helper over `const int &` (`int r = s == -1 || s == -3; return !(r || s ==
+  -2);`). The reference keeps the caller's loaded value for a later call where a by-value parameter copy reloads
+  it. A range test in its "invalid" form (`mov #1,r1; add #2,r2; cmp/hs r2,r1`) is `int r = s == -1 || s == -2;
+  return !r;`; `!(s == -1 || s == -2)` folds to `cmp/hi` (33 to 0).
+- **Pointer-to-member arguments loaded from `.rodata`** (`mov.l K,r1; mov.l @r1,r5; mov.l @(4,r1),r6`, `{fn, 0}`
+  words in first-use order, one per distinct method) are `&Class::method` literals, which GCC 3.4 emits as shared
+  constants. Declare each as `extern const Pmf k __asm__("d_<addr>")`; a null one (`mov #0,r5; mov #0,r6`) is a
+  literal `0`. A state-machine constructor that `new`s a transition into each state's table is then plain
+  statements, `m_a.m_trans[ev] = new ACTransition(k, &m_b);` (MMI3GApplication `audio/ACSinkCtor.cc`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
