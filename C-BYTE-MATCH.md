@@ -1526,7 +1526,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   then merges it with the early `return -1`s.
 - **Reload register alternating r1/r2 between call sites**: a call through a spilled `REG_EQUIV` address pseudo
   takes the next spill register after the last reload (`last_spill_reg`), so one more or one fewer reload
-  anywhere before it flips the register (addReconnectTask in `MMI3GApplication.md`).
+  anywhere before it flips the register.
+  First check that the original spilled that address at all: at `-Os` gcse's code hoisting merges an expression
+  (a call's `symbol_ref` load too) that two or more blocks immediately dominated by one block compute, and the
+  hoisted pseudo lives across the arm's calls, is spilled and reloaded per call. Two arms that both load the callee
+  into r1, with other reloads alternating around them, were never hoisted: the arms were not `if`/`else` but a flag,
+  `bool add = true; if (skip) { trace.info(...); add = false; } if (add) { ... }`. The second arm then hangs
+  under the join block, hoisting does not see it, and jump bypassing after gcse threads the flag away without a
+  trace (addReconnectTask, 2 to 0; list the reloads and the pseudo of each call from the `-dg` dump).
   The rotation runs over the spill registers in register order, and a register joins them only when `find_reg`
   picks it for some insn (`-dg`: `Using reg N`). If the original's reloads cycle through `r0` as well as `r1`-`r3`,
   `r7`, an output reload of class `R0_REGS` puts it there: `{ register int z __asm__("r1"); __asm__ volatile (""
