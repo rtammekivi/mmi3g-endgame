@@ -57,3 +57,10 @@
 00000000 src/io-media-nvidia/aa_weave.c
 00000000 src/io-media-nvidia/aa_copy_field.c
 #: patch FUN_08154c80
+0809af20 src/io-media-nvidia/nedl_nvma_objects.c
+#: patch FUN_0809b1a0
+081561a0 src/io-media-nvidia/nvma_vip_create.cc
+#: patch FUN_081561a0
+00000000 src/io-media-nvidia/aa_vip_width.c
+0809c0e0 src/io-media-nvidia/nedl_video_mode.c
+#: patch FUN_0809c0e0

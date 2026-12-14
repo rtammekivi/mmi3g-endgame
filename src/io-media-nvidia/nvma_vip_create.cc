@@ -157,6 +157,7 @@ void nvma_vip_blit(nvma_vip *v, nvma_surf *s, void *dst, unsigned int len) __asm
 
 nvma_vip *nvma_vip_create(nvma_dev *dev, unsigned int sel, unsigned int fourcc, unsigned int mask)
     __asm__("FUN_081561a0");
+extern "C" int aa_vip_width;
 nvma_vip *nvma_vip_create(nvma_dev *dev, unsigned int sel, unsigned int fourcc, unsigned int mask)
 {
     int w, h;
@@ -170,7 +171,7 @@ nvma_vip *nvma_vip_create(nvma_dev *dev, unsigned int sel, unsigned int fourcc, 
     }
     switch (sel) {
     case 1:
-        w = 720;
+        w = aa_vip_width ? aa_vip_width : 720;
         h = 488;
         break;
     case 2:

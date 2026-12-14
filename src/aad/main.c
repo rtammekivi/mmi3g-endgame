@@ -37,6 +37,7 @@ extern const char aa_hu_key[];
 #define IDR_RETRY_MS 2000
 #define IOM_WANT_IDR "/fs/tmpfs/aa_want_idr"
 #define PAUSE_FILE "/fs/tmpfs/aa_pause"
+#define CROP_FILE "/fs/tmpfs/aa_vcrop"
 #define RESTART_FILE "/fs/tmpfs/aa_restart"
 #define ACK_MAX_MS 1000
 #define ACK_PACE_MS 150
@@ -1341,6 +1342,15 @@ int main(int argc, char **argv)
 		g.meter_ms = meter_ms;
 	else if (g.vlog)
 		g.meter_ms = 1000;
+	{
+		FILE *f = fopen(CROP_FILE, "r");
+		int w;
+		if (f) {
+			if (fscanf(f, "%d", &w) == 1 && w >= 0)
+				g.crop_w = w;
+			fclose(f);
+		}
+	}
 
 	signal(SIGPIPE, SIG_IGN);
 	pthread_mutex_init(&g.aa_lock, NULL);
@@ -1350,6 +1360,7 @@ int main(int argc, char **argv)
 
 	logmsg("aad starting: transport=%s graph=%s url=%s", g.tcp ? g.tcp : "usb",
 	       g.graph_type ? g.graph_type : "-", g.url);
+	logmsg("video crop %u wide", g.crop_w);
 	if (feedrm_start(g.feed_path, g.feed_size, g.pad_ms) < 0)
 		logmsg("feed %s failed", g.feed_path);
 	feedrm_set_jump(g.jump_ms);

@@ -119,6 +119,8 @@ int nedl_output_destroy(struct nedl *self) __asm__("FUN_0809af20");
 int nedl_surfaces_create(struct nedl *self) __asm__("FUN_0809af60");
 int nedl_surfaces_destroy(struct nedl *self) __asm__("FUN_0809b140");
 int nedl_mixer_create(struct nedl *self) __asm__("FUN_0809b1a0");
+extern int aa_vip_width;
+int aa_vip_w(int w, int h);
 int nedl_mixer_destroy(struct nedl *self) __asm__("FUN_0809b2a0");
 int nedl_subpic_create(struct nedl *self) __asm__("FUN_0809b2e0");
 int nedl_subpic_destroy(struct nedl *self) __asm__("FUN_0809b460");
@@ -175,6 +177,7 @@ int nedl_mixer_create(struct nedl *self)
 {
     struct nvma_state *s = &self->nvma;
     int f = s->dev->flags & 127;
+    aa_vip_width = aa_vip_w(self->video->width, self->video->height);
     s->mixer = nvma_mixer_create(s->dev, 0x3231564e, self->video->width, self->video->height, f);
     if (__builtin_expect(s->mixer == 0, 0)) {
         nv_trace_print(nv_trace_get(), 1, s_create_mixer_failed, nv_error_str(nv_get_error()));

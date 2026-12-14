@@ -33,7 +33,7 @@ as the session starts), `-g <device>` (GPS records, default `/dev/flexgps`), `-G
 default `/dev/aad/video.264`), `-z <size>` (reported feed size, default 2000000000: io-media opens without
 `O_LARGEFILE`, so `iofunc_open_default` refuses sizes above 2^31 - 1 with `EOVERFLOW`), `-P <ms>` (filler padding,
 default 40, 0 off), `-W <width>` (crop the phone's SPS to this width, default 720, 0 off; the phone gets the
-difference as `margin_width`, so it draws its UI in the middle columns). It serves the video as a resource manager on the feed path and attaches `file:<path>` to the graph once SPS, PPS
+difference as `margin_width`, so it draws its UI in the middle columns; `/fs/tmpfs/aa_vcrop` read at start overrides it). It serves the video as a resource manager on the feed path and attaches `file:<path>` to the graph once SPS, PPS
 and an IDR have arrived.
 
 Feed (`feed.c` portable, `feedrm.c` the resource manager, `tools/aa-host/feed_test.c` the host test): every open gets
@@ -327,6 +327,7 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vclock` 3 | | AVSync Current Time as dspwatch shows it, published by aad in `/dev/shmem/aa_avclock` |
 | `aa_vweave` | 0 | `1`: source 1 (Android Auto) captures render as whole frames (weave, all 480 lines) instead of bob fields. Read about once a second |
 | `aa_vfshift` | 0 | with weave, the VIP-to-NV12 copy takes the bottom field this many field lines later (negative: the top field), −3…3, for a field order or offset that combs |
+| `aa_vcap800` | 0 | `1`: the VIP captures source 1 at the decoder's width up to 800 instead of 720; `2` also takes a reported 720-799 as 800. Read at each capture setup (see 800 columns) |
 | `aa_vbuf` | 0 | if set, stop pushing while the H264BP task's bitstream backlog (`inBufRemaining`, published by aad) is above this many bytes; io-media then stops reading the feed, and aad with `-J 150 -F` holds its reader and cycles video focus for a fresh IDR. On busy screens H264BP decodes a little below 30 fps; with 40000 the backlog stayed under ~25 KB on the car instead of growing past 120 KB, but screen changes froze the picture for seconds while the reader waited for an IDR, so it is off by default |
 | `aa_vleadmax` | 60 | re-anchor when five pictures in a row lead their target by more than this many ms (an anchor taken on a late picture otherwise keeps the excess for the whole session; 0 off) |
 | `aa_vlatemax` | 1000 | re-anchor when a picture falls more than this many ms behind its target lead (the video-mastered AVSync clock stands still while no picture is shown and can jump afterwards; 0 off) |
@@ -452,6 +453,30 @@ by its last row is not known, so only cropped streams may be wider than 720: io-
 (the demuxers report the coded size, crop or not), and raw `.264` wider than 720 must carry the crop (aad adds it). Car test 2026-12-13 (DSP image swapped in
 `/etc`, see `DEBUGGING.md`): cropped 800x480 at 25 and 30 fps decodes and shows the middle 720 columns. Forcing the
 video port to PAL for 30 fps content glitches at the top of the picture; NTSC does not.
+
+### 800 columns
+
+Every stage after the decoder is 720 wide for NTSC: the H264BP output pitch (dynamic params displayWidth), the
+video port's frame pool and BT.656 active line (`NvMixer_VideoPortDriver.c`, TI VPORTDIS: halfword params at
+0x8081b708, cinit 0x80891d80: frame 858x525 at +40, field image size at +48/+56, horizontal blanking 720..856 at
++60, vertical blanking and field x at +64..+84, FIFO threshold in doublewords at +124, `numFrmBufs` at +128;
+`yPitch = (imgHSize + 7) & ~7`, `cPitch` half, a frame is `(yPitch + 2 cPitch) * lines`) and io-media's VIP, which
+`nvma_vip_create` sets to 720x488 (NTSC) or 720x576 whatever the source.
+
+io-media sizes the rest from the decoder's video mode (`nedl_cmd_set_video_mode` 0x809c0e0, nedl cmd 12): for
+source 1 it copies the mode's width and height into `cfgs[1]` (native size: mixer, the 5 NV12 surfaces, the rect
+read from them at 0x498) and reconfigures the capture when they change. The camera's config stays 720x480, and a
+source switch always reconfigures (`force`), so the camera gets its own VIP back.
+
+Switches for an 800-wide picture (car test pending):
+
+- `NvDspCodecs800.elf` in `/etc` (`src/NvDspCodecs/patches-800.txt` on top of `patches.txt`): NTSC video port
+  with 800 active samples of the 858 (blanking 800..856), frame pool pitch 800/400 and H264BP output pitch 800.
+  It applies to every NTSC picture the DSP shows, so 720-wide NTSC video (DVD) is wrong with it. Takes effect at
+  the next boot.
+- `/fs/tmpfs/aa_vcrop` 0: aad does not crop and asks for no margin, so the phone sends its 800x480 UI.
+- `/fs/tmpfs/aa_vcap800` 1: the VIP takes the native width when it is 721-800 (otherwise 720); 2 also raises a
+  720-799 mode width to 800. `iom_dbg.txt` logs each mode (`vmode WxH -> W`) and capture setup (`vcap WxH vip W`).
 
 ### DSP latency
 

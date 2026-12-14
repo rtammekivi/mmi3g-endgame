@@ -41,6 +41,7 @@ int nv_vip_reconfigure(void *self) __asm__("FUN_0809c9c0");
 int nv_set_display_mode(void *self) __asm__("FUN_0809cb60");
 
 int nedl_cmd_set_video_mode(void *self, struct nedl_msg *m) __asm__("FUN_0809c0e0");
+int aa_vmode_w(int w, int h);
 int nedl_cmd_nop_c260(void *self, struct nedl_msg *m) __asm__("FUN_0809c260");
 int nedl_cmd_nop_c280(void *self, struct nedl_msg *m) __asm__("FUN_0809c280");
 int nedl_cmd_nop_c2a0(void *self, struct nedl_msg *m) __asm__("FUN_0809c2a0");
@@ -60,6 +61,7 @@ int nedl_cmd_set_video_mode(void *self, struct nedl_msg *m)
     int changed;
     struct vmode *md = MD;
     *md = *(struct vmode *)&m->arg[1];
+    md->w = aa_vmode_w(md->w, md->h);
     changed = 0;
     s = *(struct vstate **)((char *)self + 0x494);
     if (s->state) {
