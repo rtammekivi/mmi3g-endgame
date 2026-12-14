@@ -4373,6 +4373,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the `extu.b` a folded `&&` leaves; a reference re-tested after a failed inner test is `if (k == 1 && ...) ...
   else if (k == 2)`; an int flag tested with `extu.b` after a `CHBString` temporary in the condition is `int ok = 0;
   { CHBString e(""); if (s == e || ...) ok = 1; } if (ok)`; dense cases 1..6 as a compare chain are an if/else chain.
+  A call taking a `const int &` temporary at the head of an `&&` chain (`f(i + 1) == 1 && a == b`) leaves the same
+  `extu.b` flag; the original nests the call's test in its own `if` (0x837a328).
 - **Registers**: one `int` declared at the top and shared by all cases keeps one register in a tail-calling
   switch; a constant 1 in a callee-saved register used by later compares is a dead `int one = 1` used earlier as an
   index; one loop counter shared by successive loops; siblings that differ only in tail calls go to a `_nosib` file.

@@ -2414,6 +2414,11 @@ split src/MMI3GApplication/audio/respAV35B.cc
 split src/MMI3GApplication/audio/respAV35.cc
 split src/MMI3GApplication/audio/respAV35C.cc
 split src/MMI3GApplication/audio/respAV35D.cc
+split src/MMI3GApplication/audio/CGResourcePrioManagerLC.cc
+split src/MMI3GApplication/audio/proxyFactoryAudio.cc
+split src/MMI3GApplication/audio/CAudioVectorOps.cc
+split src/MMI3GApplication/audio/CAudioMixerEvents.cc
+split src/MMI3GApplication/audio/CAudioTableSinks.cc
 split src/MMI3GApplication/sa/byteWriter.cc
 split src/MMI3GApplication/sa/copyCtors.cc
 split src/MMI3GApplication/sa/copyMembers.cc

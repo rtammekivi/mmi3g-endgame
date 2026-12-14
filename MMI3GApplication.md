@@ -1643,6 +1643,32 @@ Parked:
 - Not C: `083734c4 08373ca4` start with `add r1,r4` and are entries into the middle of a constructor.
 - Constructor lifter bails left: `083700dc 0837078c 08371b1c 08374940 08372a68`.
 
+## Round mmi-audlo2 (audio 0x8378000-0x838a000)
+
+- Matched: `audio/CAudioVectorOps.cc` (`CAudioVector` status handlers, vector add/delete, `RequestFadeIn`,
+  `RequestSource`), `audio/CAudioMixerEvents.cc` (mixer reset, `runMixer` and its steps, results, channel events,
+  transition dump), `audio/CAudioTableSinks.cc`, `audio/CGResourcePrioManagerLC.cc` (RPM list and timers) and
+  `audio/proxyFactoryAudio.cc`.
+- `tools/genproxyfactory.py <asm/seg0> <out.cc> get:create...` writes the proxy get/create factory pairs (assert,
+  type lookup, registry find, `new` + construct + register). The other pairs (tuner, BT, car; about 40 in all) are
+  untried.
+- `CAudioMixer` (0x1fc bytes): twelve 36-byte channel entries, then the sound mode, transition bytes at 0x1c0-0x1cd,
+  `int` state at 0x1c4/0x1d4/0x1d8, fade-in connection 0x1dc, APS volume `short` 0x1e4, then the table (0x1e8),
+  `CAudioVector` (0x1f0), channels (0x1f4), `CAmpLC` (0x1f8) and settings (0x1fc).
+- Parked:
+  - `08387ac0` (`CGResourcePrioManagerLC::checkTimers`): the firmware gives its two `CHBTrace` locals separate
+    slots and spills `this` to the frame; ours shares one slot (if/else and return variants tried).
+  - `083889ac` (`CGResourcePrioManagerLC::handle`, case order 11, 12, 13, then 1/4/7): one instruction, the 1/4/7
+    arm copies `e` before `add #26` where ours adds in place (pointer copy, `const` reference and cast tried).
+  - `083886ec` (`jobStateStatus`): 8-case switch with crossjumped tails, untried.
+  - `0837f98c 0837fb64` (`CAudioVector::RegisterSink`/`RegisterSource`): ours hoists `fp+4`/`fp+5` of the
+    connect call's `char` temporaries above the state switch (gcse code hoisting); the firmware builds them
+    after the stores (goto, flag, direct-field and cast spellings tried).
+  - `0837a328` (`runMixerStepSoundMode`): the firmware recomputes `i * 36` for the `verifySoundMode` argument after
+    the loop; ours keeps the entry address (break, goto, reference and `continue` loops tried).
+  - `0837ddcc` (`CAudioTable` compare of three transition bytes of two connections): the firmware sets `r0 = 0`
+    in the prologue for both range exits; ours sets it per exit (direct returns, flag, `bool`, `&&` chain tried).
+
 ## Round mmi-audhi (audio/SA/SPH upper half 0x9058a94-0x91d0000, `sa/`)
 
 - Generators: `tools/genctormembers.py` (default constructors: member `T()` calls in offset order, an optional
