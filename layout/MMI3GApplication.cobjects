@@ -2512,3 +2512,12 @@ split src/MMI3GApplication/mme/UserDataFileIO.cc
 split src/MMI3GApplication/mme/CAMUserDataExportIO.cc
 split src/MMI3GApplication/mme/CAMUserDataExportCtor.cc
 split src/MMI3GApplication/mme/CAudioManagementPresCtrlResponses.cc
+split src/MMI3GApplication/gcf/CtemicBthsApiFwd.cc
+split src/MMI3GApplication/bt/CTelephonyFSMTrigger.cc
+split src/MMI3GApplication/bt/CTelephonyFSMTriggerNoArm.cc
+split src/MMI3GApplication/bt/CFSMMainPhoneFSMTrigger.cc
+split src/MMI3GApplication/bt/CFSMMainPhoneFSMTriggerArg.cc
+split src/MMI3GApplication/bt/CFSMMainPhoneFSMTriggerN.cc
+split src/MMI3GApplication/bt/CTelFSMTriggerSub.cc
+split src/MMI3GApplication/bt/CTelFSMTransition.cc
+split src/MMI3GApplication/bt/CPhonebookDownloadCtrlFSMTrigger.cc
