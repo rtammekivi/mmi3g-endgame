@@ -1,0 +1,9 @@
+screen   NavMaps   Nav
+
+script
+	value sys 1 0x0100 "/scripts/navmaps_on.sh"
+	label "Maps on"
+
+script
+	value sys 1 0x0100 "/scripts/navmaps_off.sh"
+	label "Maps off"
