@@ -1,9 +1,11 @@
 #include "pcm.h"
+#include "mixroute.h"
 
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <pthread.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -140,6 +142,17 @@ static snd_pcm_t *open_dev(const char *dev, int capture, int rate, int voices, i
 	return h;
 }
 
+static void plog(const char *fmt, ...)
+{
+	va_list ap;
+
+	va_start(ap, fmt);
+	vprintf(fmt, ap);
+	va_end(ap);
+	printf("\n");
+	fflush(stdout);
+}
+
 static double now(void)
 {
 	struct timespec ts;
@@ -155,6 +168,9 @@ static void usage(void)
 	       "<dev> is card,device (0,0 ent3, 0,1 navi, 0,5 tones1, 1,0 mic) or a name; play without a file\n"
 	       "is a 440 Hz tone. -c requests the audio management connection through the HMI (aad must not be\n"
 	       "connected: touch /tmp/aad.hold; slay aad), -w waits after the request (default 1000 ms).\n"
+	       "-m <in> routes the DSP mixer input (0-4: TDM1_20 TDM1_20_SAD TDM2_20 TDM2_20_SAD TDM3_20) to -M <out>\n"
+	       "(default TDM1_51_SAD) while playing, through the HMI's mixer graph for that input (-O: a new graph).\n"
+	       "play none 0 0 <seconds> plays nothing: holds the connections and the route for <seconds>.\n"
 	       "aaudio hmi <seconds> <line>... sends control lines to the HMI (e.g. 'CLUSTER PROBE') and prints AM replies\n");
 }
 
@@ -166,7 +182,8 @@ int main(int argc, char **argv)
 	unsigned long peak[8];
 	snd_pcm_t *h;
 	short *buf;
-	const char *dev;
+	const char *dev, *mix_in = NULL, *mix_out = NULL;
+	int mix_own = 0;
 
 	while (i < argc && argv[i][0] == '-') {
 		if (!strcmp(argv[i], "-c") && i + 1 < argc && nconn < 8)
@@ -175,6 +192,12 @@ int main(int argc, char **argv)
 			wait_ms = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-f") && i + 1 < argc)
 			frag = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-m") && i + 1 < argc)
+			mix_in = argv[++i];
+		else if (!strcmp(argv[i], "-M") && i + 1 < argc)
+			mix_out = argv[++i];
+		else if (!strcmp(argv[i], "-O"))
+			mix_own = 1;
 		i++;
 	}
 	if (argc - i >= 3 && !strcmp(argv[i], "hmi")) {
@@ -218,9 +241,19 @@ int main(int argc, char **argv)
 	}
 	if (!frag)
 		frag = capture ? 128 * voices * 2 : voices > 1 ? 4096 : 2048;
+	if (!strcmp(dev, "none")) {
+		if (mix_in)
+			mix_route(mix_in, mix_out, mix_own, plog);
+		delay((unsigned)(secs * 1000));
+		if (mix_in)
+			mix_unroute(plog);
+		goto out;
+	}
 	h = open_dev(dev, capture, rate, voices, &frag);
 	if (!h)
 		goto out;
+	if (mix_in)
+		mix_route(mix_in, mix_out, mix_own, plog);
 	buf = malloc(frag);
 	memset(peak, 0, sizeof(peak));
 	t0 = now();
@@ -302,6 +335,8 @@ int main(int argc, char **argv)
 	if (!capture)
 		snd_pcm_plugin_playback_drain(h);
 	snd_pcm_close(h);
+	if (mix_in)
+		mix_unroute(plog);
 	printf("%s %lu bytes in %.2f s (%.0f bytes/s)\n", capture ? "recorded" : "played", bytes, now() - t0,
 	       bytes / (now() - t0));
 	if (capture)

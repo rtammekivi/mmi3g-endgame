@@ -647,6 +647,15 @@ to a device is only heard while a connection with that device as its source is a
   `fadeToConnection(X)`; `fadedIn(X)` when audible; answer every `stopConnection`, `pauseConnection` and
   `errorConnection` with `stopAudioDone(X)`; `releaseConnection(X)` to leave. SDS requests 113 before 112 and
   releases 112 first. Every listener sees every connection's callbacks.
+- Sources that enter the DSP over TDM are routed by io-media `mixer` graphs (`CAudioManagementPresCtrl::
+  updateMixerControl`, `CMixerControl` in `src/MMI3GApplication/mme/CAudioManagementPresCtrl.cc`). At boot the HMI
+  creates one graph per input, `/dev/io-media/graphs/mixer/<pid>_<n>` with input `mixer:DSPIN_<name>` (devctl
+  `0x80040fc0`), n 0-4: `TDM1_20`, `TDM1_20_SAD`, `TDM2_20`, `TDM2_20_SAD`, `TDM3_20` (io-media has no `_SAD` inputs,
+  so those two fail). Starting a connection attaches `mixer:DSPOUT_TDM1_51_SAD` to its input's graph and plays it;
+  stopping it stops and detaches. Map (`0x09a3b8a4`, mode 1, the one used): tuner 12-15, 22 and 25-34 input 0, 23
+  input 1, AUX 16/17 input 4. `TDM2_20` is used by no connection. 20 and 21 are not in the map: the media player's
+  `trackplayer` graphs play to `DSPOUT_TDM1_51_SAD` themselves, and nothing routes 21, which fits `ent3` being silent
+  under 21 (card 1123). Where the FPGA sends `ent3` (hbfab base `0x240000`), a DSP TDM input or MOST, is not known.
 - 27-30 (DVB-T, SDARS, TV, TIM) cannot be borrowed: their sources belong to MOST devices this car does not have.
 - During an Android Auto session the phone sends its media audio over Android Auto's media channel (4) instead of
   Bluetooth A2DP (`audio focus request 1`, `audio_start 4` in `aad.log`; seen on card 1119, where `aad` dropped it):
@@ -722,6 +731,8 @@ Read at `aad` start from `/HBpersistence/aa_audio`, then `/fs/tmpfs/aa_audio`, t
 | `restore` | 1 | give the speakers back to the previous entertainment connection |
 | `iom.out`, `iom.type`, `iom.hold` | `mixer:DSPOUT_TDM1_51_SAD`, `trackplayer`, 300 | `media.dev iom`: io-media graph output and type; ms a read waits for data before the rest is filled with silence |
 | `media.offer` | 1 | 0: leave the media channel out of service discovery (the phone may keep its music on Bluetooth A2DP, or refuse the session) |
+| `media.mix`, `mix.out`, `mix.own` | none, `TDM1_51_SAD`, 0 | while `media.dev` is open, attach `mix.out` to the HMI's mixer graph for DSP input `media.mix` (0-4 or a name as above) and play it; `mix.own 1`: a new graph on that input instead |
+| `iom.rate` | 0 | `media.dev iom`: WAV rate (0: the phone's 48000; 44100 resamples) |
 | `media.focus` | 1 | 0: answer the phone's media focus request (`GAIN`) with `LOSS` (the phone pauses its music) |
 
 ### Now playing and the media browser
@@ -786,7 +797,13 @@ aaudio -c 117 play 0,1 22050 1 3           # tone on navi under 117 (116 with an
 aaudio -c 113 -c 112 play 0,5 22050 1 3    # tone on tones1 under 112 with 113: radio paused?
 aaudio play 0,0 44100 2 3                  # without a connection: silent? does the write block?
 aaudio -c 113 rec 1,0 11025 8 5 /fs/tmpfs/mic.raw   # talk; prints each channel's peak
+aaudio -c 20 -m 2 play 0,0 44100 2 8       # tone on ent3 under 20, DSP input TDM2_20 routed to TDM1_51_SAD
+aaudio -c 20 -m 2 play none 0 0 30         # hold 20 and the route for 30 s, play nothing
 ```
+
+`-m <in>` routes a DSP mixer input to `-M <out>` (default `TDM1_51_SAD`) while playing, through the HMI's graph for
+that input (`-O`: a new graph); it prints `mix:` lines (`mixer/<pid>_<n> (DSPIN_...) -> mixer:DSPOUT_... (handle h),
+play: ok`, `detach ...: ok`).
 
 ### Car test: audio (card 1120)
 
@@ -831,12 +848,37 @@ Results so far (cards 1120/1121):
   `.wav`), probed with `iomplay -o mixer:DSPOUT_TDM1_51_SAD -s 8 file:/fs/tmpfs/tone48.wav` while `aaudio -c 20 ...`
   holds 20.
 
+- Card 1123, radio playing, `aad` held: `aaudio -c 21 play 0,0 44100 2 5` and `aaudio -c 20 play 0,0 44100 2 8`
+  get `START`/`FADED` and write fine, nothing is heard (under 20 the radio keeps playing). A session with 21 (granted,
+  cluster shows "Android Auto", 12 MB written to `ent3` in 70 s) is silent. `media.dev iom`, `media.conn 20`: io-media
+  opens the WAV, reads 77824 bytes (2 padded reads), then `wav: iom play: -1 Input/output error`; 20 is granted, silent
+  (`out/mmi/car-1214-pm/aad-iom-path.log`). `media.offer 0`: the phone plays on its own speaker (Bluetooth off).
+
 Adjusting without a flash: write settings to `/fs/tmpfs/aa_audio` (lost at reboot) or `/HBpersistence/aa_audio`, then
 `slay aad`. Examples: prompts only, no Android Auto music on the speakers: `media.dev none`; no media connection 21 on
 this car (`AM ERROR 21`): try `media.conn 20` (shares the media player's connection, untested); a fixed prompt
 connection: `speech.conn 116`; wrong mic channel: `mic.chan 4`; quiet media: `media.gain 150`. Recovery: `rm /HBpersistence/aa_audio` and
 `slay aad`; with audio misbehaving, `-a 'media.dev none'` or `aad -A`; if a connection stays held, `slay aad` makes the
 HMI release everything `aad` requested.
+
+### Car test: Android Auto music (card after 1123)
+
+Card 1123 showed `ent3` silent under 21 and 20, and the WAV path failing in `iom play`. Two levers: route a DSP mixer
+input to the output the media player uses (in case `ent3` reaches the DSP over TDM, which no stock connection uses),
+and the WAV path with logged io-media errors and a 44100 option. `aad` and `aaudio` only, no HMI change.
+
+1. Radio playing, `touch /tmp/aad.hold; slay aad`.
+2. Stock route first: `aaudio -c 16 play 0,0 44100 2 8` (AUX: the HMI itself routes input 4 `TDM3_20`). Then
+   `aaudio -c 20 -m 2 play 0,0 44100 2 8`, `-m 4`, `-m 0`, and the same with `-c 21`. Note for each: tone heard,
+   radio stopped, the `AM` and `mix:` lines. If a `mix: attach` fails, repeat with `-O`.
+3. If nothing is heard: `aaudio -c 20 -m 2 play none 0 0 30` and play a file from the media player (MED) meanwhile: does
+   the route break the media player's own audio? Then `sloginfo | grep -i mixer`.
+4. If a line was heard, put it into `/fs/tmpfs/aa_audio` (e.g. `media.conn 20` and `media.mix 2`, or `media.conn 21`
+   and `media.mix 2`), `rm /tmp/aad.hold; slay aad`, start a session and play music. `/tmp/aad.log`: `audio media:
+   mixer input 2 to mixer:DSPOUT_TDM1_51_SAD`, and at each open `mix: mixer/<pid>_2 (DSPIN_TDM2_20) -> ... play: ok`.
+5. WAV path: `/fs/tmpfs/aa_audio` with `media.dev iom` and `media.conn 20`, session, play music. On `wav: iom play:
+   -1` the log now has `wav: error info: ...` and `wav: event N: ...` lines. Then the same with `iom.rate 44100`.
+6. Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and `sloginfo`. Recovery: `rm /fs/tmpfs/aa_audio; slay aad`.
 
 ## Car data
 

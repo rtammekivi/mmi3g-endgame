@@ -49,6 +49,7 @@ void audio_defaults(struct audio_cfg *c)
 	strcpy(c->iom_type, "trackplayer");
 	c->iom_hold = 300;
 	c->media_focus = 1;
+	strcpy(c->mix_out, "mixer:DSPOUT_TDM1_51_SAD");
 }
 
 int audio_stream_of(int channel)
@@ -85,6 +86,18 @@ int audio_cfg_line(struct audio_cfg *c, const char *line)
 	}
 	if (!strcmp(key, "iom.hold")) {
 		c->iom_hold = (int)v;
+		return 1;
+	}
+	if (!strcmp(key, "iom.rate")) {
+		c->iom_rate = (int)v;
+		return 1;
+	}
+	if (!strcmp(key, "mix.out")) {
+		snprintf(c->mix_out, sizeof(c->mix_out), "%s", val);
+		return 1;
+	}
+	if (!strcmp(key, "mix.own")) {
+		c->mix_own = (int)v;
 		return 1;
 	}
 	if (!strcmp(key, "media.offer")) {
@@ -149,6 +162,8 @@ int audio_cfg_line(struct audio_cfg *c, const char *line)
 			s->frags = (int)v;
 		else if (!strcmp(k, "gain"))
 			c->gain[i] = (int)v;
+		else if (!strcmp(k, "mix"))
+			snprintf(s->mix, sizeof(s->mix), "%s", strcmp(val, "none") ? val : "");
 		else
 			return -1;
 		return 1;

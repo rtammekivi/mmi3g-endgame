@@ -43,6 +43,7 @@ static struct {
 	uint64_t wr;
 	uint8_t hdr[HDR];
 	unsigned hold_ms;
+	uint64_t put_ms;
 	unsigned back_ms;
 	size_t bytes_ms;
 	struct wav_ocb *ocbs;
@@ -135,12 +136,19 @@ static void ocb_free(IOFUNC_OCB_T *o)
 	free(o);
 }
 
+static int held(struct wav_ocb *o, uint64_t ms)
+{
+	uint64_t since = w.put_ms > o->wait_ms ? w.put_ms : o->wait_ms;
+
+	return ms - since < w.hold_ms;
+}
+
 static void serve(struct wav_ocb *o, uint64_t ms)
 {
-	iov_t iov[4];
-	size_t avail, n = 0, take, off, first, pad;
+	iov_t iov[12];
+	size_t avail, n = 0, take, off, first, pad, z;
 	int k = 0;
-	static uint8_t zero[8192];
+	static uint8_t zero[16384];
 
 	if (w.wr > o->pos + w.cap) {
 		o->pos = w.wr - w.cap / 2;
@@ -148,12 +156,12 @@ static void serve(struct wav_ocb *o, uint64_t ms)
 	}
 	avail = (size_t)(w.wr - o->pos);
 	if (o->hdr < HDR) {
-		if (avail + HDR - o->hdr < o->want && ms - o->wait_ms < w.hold_ms)
+		if (avail + HDR - o->hdr < o->want && held(o, ms))
 			return;
 		n = HDR - o->hdr < o->want ? HDR - o->hdr : o->want;
 		SETIOV(&iov[k++], w.hdr + o->hdr, n);
 		o->hdr += n;
-	} else if (avail < o->want && ms - o->wait_ms < w.hold_ms) {
+	} else if (avail < o->want && held(o, ms)) {
 		return;
 	}
 	take = o->want - n < avail ? o->want - n : avail;
@@ -166,13 +174,15 @@ static void serve(struct wav_ocb *o, uint64_t ms)
 	o->pos += take;
 	n += take;
 	pad = o->want - n;
-	if (pad > sizeof(zero))
-		pad = sizeof(zero);
 	if (pad) {
-		SETIOV(&iov[k++], zero, pad);
-		n += pad;
 		o->pads++;
-		o->silence += pad;
+		while (pad && k < (int)(sizeof(iov) / sizeof(iov[0]))) {
+			z = pad < sizeof(zero) ? pad : sizeof(zero);
+			SETIOV(&iov[k++], zero, z);
+			n += z;
+			pad -= z;
+			o->silence += z;
+		}
 	}
 	MsgReplyv(o->rcvid, n, iov, k);
 	o->o.offset += n;
@@ -287,6 +297,43 @@ static void *tick_thread(void *arg)
 	return NULL;
 }
 
+static void hex(const char *label, const uint8_t *p, int n)
+{
+	char line[200];
+	int i, len = 0;
+
+	for (i = 0; i < n && len < (int)sizeof(line) - 10; i++)
+		len += sprintf(line + len, "%s%02x", i % 4 ? "" : " ", p[i]);
+	line[len] = 0;
+	logmsg("wav: %s:%s", label, line);
+}
+
+static void log_error(int fd)
+{
+	static uint32_t buf[256];
+	uint8_t er[IOM_ERROR_SIZE];
+	int n, off;
+
+	memset(er, 0, sizeof(er));
+	if (iom_get(fd, IOM_DCMD_GET_ERROR, er, sizeof(er)) == 0)
+		hex("error info", er, sizeof(er));
+	else
+		logmsg("wav: error info: %s", strerror(errno));
+	while ((n = iom_read_events_nb(fd, buf, sizeof(buf))) > 7) {
+		for (off = 0; off + 8 <= n;) {
+			uint32_t *ev = (uint32_t *)((char *)buf + off);
+			int len = ev[0] < 8 ? 8 : (int)ev[0];
+			char label[32];
+
+			if (off + len > n)
+				len = n - off;
+			snprintf(label, sizeof(label), "event %u", (unsigned)ev[1]);
+			hex(label, (uint8_t *)(ev + 2), len - 8 > 48 ? 48 : len - 8);
+			off += (len + 7) & ~7;
+		}
+	}
+}
+
 static void *graph_thread(void *arg)
 {
 	(void)arg;
@@ -309,6 +356,8 @@ static void *graph_thread(void *arg)
 				logmsg("wav: iom attach %s: %d %s", w.url, rc, rc < 0 ? strerror(errno) : "");
 				rc = iom_play(fd);
 				logmsg("wav: iom play: %d %s", rc, rc < 0 ? strerror(errno) : "");
+				if (rc < 0)
+					log_error(fd);
 			}
 			pthread_mutex_lock(&w.lock);
 			if (fd < 0) {
@@ -393,6 +442,7 @@ void wavrm_put(const uint8_t *p, size_t n)
 		p += first;
 		n -= first;
 	}
+	w.put_ms = now_ms();
 	serve_all();
 	pthread_mutex_unlock(&w.lock);
 }
