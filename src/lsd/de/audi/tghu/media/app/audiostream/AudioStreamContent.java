@@ -26,6 +26,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     private int progressValue = -1;
     private int durationChecks;
     private int durationCheckPos;
+    private boolean a2dpConnected = true;
     
     public AudioStreamContent(final MediaPlayer mediaPlayer) {
         super(mediaPlayer, 7, "audio stream", true);
@@ -51,14 +52,33 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         super.modelBank.controlsEnabledChoice.setValue(0);
         super.controlsEnabled = this.isBluetooth();
         this.showTrack(null, null, null, 0L);
-        if (this.isBluetooth()) {
+        if (this.isBluetooth() && this.a2dpConnected) {
+            this.play();
+            this.requestTrack();
+        }
+    }
+
+    public void updateA2dpConnection(final boolean connected) {
+        if (connected == this.a2dpConnected) {
+            return;
+        }
+        this.a2dpConnected = connected;
+        super.logger.main.log(1000000, "[MC audio stream] A2DP connected %1", connected);
+        if (!this.isBluetooth()) {
+            return;
+        }
+        this.trackPosition = 0;
+        this.durationChecks = 0;
+        this.durationCheckPos = -1;
+        this.showTrack(null, null, null, 0L);
+        if (connected) {
             this.play();
             this.requestTrack();
         }
     }
 
     private void requestTrack() {
-        if (super.sourceDSI == null) {
+        if (super.sourceDSI == null || !this.a2dpConnected) {
             return;
         }
         try {
@@ -73,7 +93,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     }
 
     private void showTrack(String title, final String artist, final String album, final long playtime) {
-        if (title == null) {
+        if (title == null || !this.a2dpConnected) {
             title = "";
         }
         if (!title.equals(this.trackTitle)) {
@@ -81,7 +101,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
             this.durationChecks = 0;
             this.durationCheckPos = -1;
         }
-        this.trackDuration = playtime > 0L && playtime < Integer.MAX_VALUE ? (int)playtime : 0;
+        this.trackDuration = playtime > 0L && playtime < Integer.MAX_VALUE && this.a2dpConnected ? (int)playtime : 0;
         this.showProgress();
         if (this.isBluetooth() && title.length() > 0) {
             super.modelBank.ipodTitleLabel.setText(title + "\n" + (artist == null || artist.length() == 0 ? "-" : artist) + "\n" + (album == null || album.length() == 0 ? "-" : album));
@@ -113,7 +133,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     }
 
     private void updatePosition(final int position) {
-        if (position < 0) {
+        if (position < 0 || !this.a2dpConnected) {
             return;
         }
         this.trackPosition = position;
