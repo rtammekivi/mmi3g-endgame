@@ -3,7 +3,7 @@
 
 void hbAssertFailed(int, const char *) __asm__("FUN_08084cfc");
 extern const char file08879bdc[] __asm__("s_096808b0");
-void g08879bdc(char *) __asm__("d_091cfd4c");
+void g08879bdc(char *) __asm__("FUN_091cfd4c");
 void f08879bdc(char *self) __asm__("FUN_08879bdc");
 void f08879bdc(char *self)
 {

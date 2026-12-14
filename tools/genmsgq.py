@@ -1,7 +1,8 @@
 """Generate message senders `m = create(self, kind); char *q = m + 56; *(T *)(q + off) = arg or *arg; ...;
 post(self, m)` (post `FUN_08093164`, as a sibcall or not): genmsgq.py <out.cc> <address file or comma list>; the stores
 are walked symbolically (message + K, parameters in r5-r7 and on the stack, values loaded through a parameter) and
-tried in the firmware's order and in offset order; keeps functions that match."""
+tried in the firmware's order and in offset order, as casts or as fields of a data struct (through `m->d` or a late
+`D &d = m->d`), last with `self` in the firmware's register; keeps functions that match."""
 import contextlib
 import io
 import itertools
@@ -131,7 +132,12 @@ def src_is_val(t):
     return "*" not in t
 
 
-def render(a, info, order, form, cst=False):
+def self_reg(a):
+    m = re.search(r"mov r4,r(\d+)$", open(D + "FUN_%s.S" % a).read(), re.M)
+    return m.group(1) if m else None
+
+
+def render(a, info, order, form, cst=False, style="char", late=False, pin=False):
     create, kind, stores, sib = info
     if order == "offset":
         stores = sorted(stores, key=lambda s: s[0])
@@ -148,17 +154,53 @@ def render(a, info, order, form, cst=False):
     params = "".join(", %sp%d" % (ptype.get(i, "int "), i) for i in range(1, np + 1))
     dparams = "".join(", %s%sp%d" % ("const " if cst and i >= 4 and src_is_val(ptype.get(i, "int ")) else "",
                                        ptype.get(i, "int "), i) for i in range(1, np + 1))
-    body = "    char *m = create%s(self, %d);\n    char *q = m + 56;\n" % (a, kind)
+    s = "self"
+    body = ""
+    if pin:
+        r = self_reg(a)
+        if r is None:
+            return None
+        body += '    register void *s __asm__("r%s") = self;\n' % r
+        s = "s"
+    types = ""
+    if style == "struct":
+        pos = 0
+        fields = ""
+        for off, w, src in sorted(stores, key=lambda s: s[0]):
+            size = {"b": 1, "w": 2, "l": 4}[w]
+            if off - 56 < pos or (off - 56) % size:
+                return None
+            if off - 56 > pos:
+                fields += " char g%d[%d];" % (pos, off - 56 - pos)
+            fields += " %s f%d;" % ({"b": "char", "w": "short", "l": "int"}[w], off - 56)
+            pos = off - 56 + size
+        types = "struct D%s {%s };\nstruct M%s { char h[56]; D%s d; };\n" % (a, fields, a, a)
+        mt = "M%s *" % a
+        qdecl = "    D%s &d = m->d;\n" % a
+    else:
+        mt = "char *"
+        qdecl = "    char *q = m + 56;\n"
+    body += "    %sm = create%s(%s, %d);\n" % (mt, a, s, kind)
+    declared = False
+    if not late:
+        body += qdecl
+        declared = True
     for off, w, src in stores:
         ty = {"b": "char", "w": "short", "l": "int"}[w]
         val = "*p%d" % src[1] if src[0] == "d" else "p%d" % src[1] if src[0] == "p" else str(src[1])
-        if form == "q" or (form == "mix" and off >= 60):
+        useq = form == "q" or (form == "mix" and off >= 60) or (form == "mix2" and off > 60)
+        if useq and not declared:
+            body += qdecl
+            declared = True
+        if style == "struct":
+            body += "    %s.f%d = %s;\n" % ("d" if useq else "m->d", off - 56, val)
+        elif useq:
             body += "    *(%s *)(q + %d) = %s;\n" % (ty, off - 56, val)
         else:
             body += "    *(%s *)(m + %d) = %s;\n" % (ty, off, val)
-    body += "    post%s(self, m);\n" % a
-    src = 'char *create%s(void *self, int kind) __asm__("FUN_%s");\n' % (a, create)
-    src += 'void post%s(void *self, char *m) __asm__("FUN_%s");\n' % (a, POST)
+    body += "    post%s(%s, m);\n" % (a, s)
+    src = types + '%screate%s(void *self, int kind) __asm__("FUN_%s");\n' % (mt, a, create)
+    src += 'void post%s(void *self, %sm) __asm__("FUN_%s");\n' % (a, mt, POST)
     src += 'void f%s(void *self%s) __asm__("FUN_%s");\nvoid f%s(void *self%s)\n{\n%s}\n' % (a, params, a, a, dparams, body)
     return sib, src
 
@@ -172,8 +214,15 @@ for a in addrs:
     if not info:
         continue
     ok = None
-    for order, cst, form in itertools.product(("param", "offset", "asm"), (True, False), ("q", "mix", "m")):
-        sib, src = render(a, info, order, form, cst)
+    seen = set()
+    for pin, style, late, order, cst, form in itertools.product(
+            (False, True), ("char", "struct"), (False, True), ("param", "offset", "asm"), (True, False),
+            ("q", "mix", "mix2", "m")):
+        res = render(a, info, order, form, cst, style, late, pin)
+        if res is None or res[1] in seen:
+            continue
+        sib, src = res
+        seen.add(src)
         head = "/* cflags: %s%s */\n\n" % (FLAGS, "" if sib else " -fno-optimize-sibling-calls")
         open(out, "w").write(head + src)
         buf = io.StringIO()
