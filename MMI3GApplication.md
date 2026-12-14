@@ -1654,9 +1654,9 @@ Parked:
   `RequestSource`), `audio/CAudioMixerEvents.cc` (mixer reset, `runMixer` and its steps, results, channel events,
   transition dump), `audio/CAudioTableSinks.cc`, `audio/CGResourcePrioManagerLC.cc` (RPM list and timers) and
   `audio/proxyFactoryAudio.cc`.
-- `tools/genproxyfactory.py <asm/seg0> <out.cc> get:create...` writes the proxy get/create factory pairs (assert,
-  type lookup, registry find, `new` + construct + register). The other pairs (tuner, BT, car; about 40 in all) are
-  untried.
+- `tools/genproxyfactory.py <asm/seg0> <out.cc> get:create[:typed]...` writes the proxy get/create factory pairs
+  (assert, type lookup, registry find, `new` + construct + register); see the audio presentation-control round for
+  the other variants.
 - `CAudioMixer` (0x1fc bytes): twelve 36-byte channel entries, then the sound mode, transition bytes at 0x1c0-0x1cd,
   `int` state at 0x1c4/0x1d4/0x1d8, fade-in connection 0x1dc, APS volume `short` 0x1e4, then the table (0x1e8),
   `CAudioVector` (0x1f0), channels (0x1f4), `CAmpLC` (0x1f8) and settings (0x1fc).
@@ -1812,6 +1812,44 @@ Parked:
   (unsigned char)data.at(2)`. Its frame has one slot per trace because `CHBTrace::m_info` is a `const` member
   (`hb/CHBTrace.h`).
 
+
+## Round mmi-audpres (proxy factories, audio presentation control 0x87e4000-0x87f4000, `mme/`)
+
+- Proxy factories: `tools/genproxyfactory.py` matches every get/create pair (`tuner/proxyFactoryTuner.cc`,
+  `car/proxyFactoryCar.cc`, `irc/proxyFactoryRemote.cc`, `bt/proxyFactoryTel.cc`, `eng/proxyFactoryLogDev.cc`,
+  `hb/proxyFactoryMost.cc`, `mme/proxyFactoryMme.cc`, `usb/proxyFactoryUsb.cc`). Variants: a third function
+  `get:create:typed` (or `get:-:typed`) is the create that takes the type as its first parameter (`pfUseD(t)`, no
+  type lookup); `=addr:create` declares a get that is already C; a type id loaded as a `mov.w` constant (the MOST
+  dispatcher) replaces the `getB()` call; sizes come from `mov #N` or a pool word.
+- Matched in the presentation-control range: the AM console callbacks and timer dispatchers
+  (`mme/CAudioManagementPresCtrlCallbacks.cc`), event handlers and requests (`CAudioManagementPresCtrlEvents.cc`,
+  `CAudioManagementPresCtrlExport.cc`), `CPAMEngineering`'s constructor, `CPMutePinWorker`'s destructors, the
+  microphone handler's list helpers, mode switch, connect and deleting destructor (`CMicrophoneHandler.cc`), `UserDataFile`'s map
+  accessors, destructor and constructor (`UserDataFile*.cc`) and `CAMUserDataExport`'s small members.
+- Shapes:
+  - An `add #-4,r15` for a call's stack argument issued before another call is that call's outgoing area: the
+    earlier call is evaluated inside the argument list (`amMenuVolEntRange(conn, m_variant,
+    getActiveCluster(&conn), min, max)`, a `const int &` temporary).
+  - Raw pool words (no label) for trace infos, vtables and the AM worker globals are cast constants
+    (`(const CHBTraceInfo *)0x09cfae8c`, `*(T **)0x09a39d40`); a vptr store of one is `*(int *)self = 0x...`.
+  - The `UserDataFile` constructor (0x87f2d80) needs a real class with an init list (members `CHBString`, the map
+    with a `CHBString(udNull)` temporary, `CHBString(256u)`), mapped in `asmtree-syms`: the free-function form adds
+    `self + 12` from the parameter register instead of copying `this`'s.
+  - `delete m_export; m_export = new CAMUserDataExport(...)` with a class `operator new` and a virtual destructor
+    recomputes the member's address around the `new` call; free `opNew` + constructor calls keep one.
+- Parked:
+  - `087f2570 087f2698 087f270c 087f2774` (table lookups over the 16-byte table at 0x9a39d7c and the 12/20-byte
+    tables at 0x9a39e9c/0x9a3aa30): inline finders returning `&T[i]` give the firmware's two-pointer loops but keep
+    a null test of the result. Index loops, cast and `extern` array tables and `bool` out-parameters tried.
+  - `087e7f28` (`requestGetMenuVolEntRange`): ours keeps `&max` (fp+4) in r12 across the range call, the firmware
+    recomputes it for the second update call. Declaration and case orders and nested `if`s tried; the
+    `getActiveCluster` argument and `int`-returning stub calls are needed.
+  - `087f1604` (microphone mute by connection 110/111): ours keeps `*on` in r8 across both switches, the firmware
+    loads it into r2 and reloads it in the second branch, so register allocation differs from the prologue on.
+    Spellings of `value = on != 0` (`!(on == 0)`, `?:`, `bool`) and the value scoped into the second branch tried.
+- Untried: the large response handlers (0x87e4a40-0x87e9168), the constructor 0x87ea64c and static initializer
+  0x87eaa4c, `CAMUserDataExport`'s export/import members (0x87ebc10-0x87ecf30), the cluster-connection methods
+  (0x87ee188-0x87eeab8), the rest of the microphone handler (0x87f1e78-0x87f21f4) and `UserDataFile` load/store/hash.
 
 ## RGI arrow: the cluster maneuver string (`nav/CRGWgtAudiManeuverDescriptor.cc`, `nav/CRGManeuver.cc`, `nav/CRGCauseOfUpdate.cc`, `nav/CRGFlags.cc`)
 

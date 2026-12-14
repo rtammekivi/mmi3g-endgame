@@ -4507,6 +4507,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   unit. `new` into a member with `hbAssertFailed(line, file)` on null is `m_x = new T; if (!m_x) ...` with a
   `throw()` `operator new`. Case bodies after a `braf` table are dumped as `.long` in `asm/seg0`: disassemble the
   firmware range instead.
+- **A stack-argument `add #-4,r15` before an earlier call**: that call is evaluated inside the argument list of the
+  later one (`f(a, b, g(x), c, d)`, its result a `const int &` temporary); written as a local first, the stack
+  adjustment follows it (MMI3GApplication `087e7f28`).
+- **A backward search loop without strength reduction** (`i--; cmp/eq #-1; data[i << 2]` reloaded per pass) is a
+  `goto` loop, `again: i--; if (i != -1 && v != m_data[i]) goto again;`; `for` and `while` forms get a moving
+  pointer. The operand order of `!=` decides which load comes first (`087f159c`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
