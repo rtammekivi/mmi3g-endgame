@@ -201,6 +201,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   by all (ndr `CKalman::Measure`, 34 to 0); a later loop over another array may want a fresh name too.
 - **`negc`/`negc`/`tst rA,rB` for two flags** where ours has `and`, `extu.b`, `tst`: the C++ `&&` or `&` of two
   `bool`s is truncated to a byte; `if (((a != b) & (c != 0)) != 0)` keeps it in `int` (ndr `CISGyroBiasKalman`).
+  The `||` form (`cmp/eq; movt; cmp/eq; movt; or; tst` with no `extu.b`) came from an inline helper returning
+  `int` (`static inline int anyOne(int a, int b) { return a == 1 || b == 1; }`), spelled inline it is a `bool`
+  (MMI3GApplication `CAudioManagementPresCtrl` responses).
+- **A call's `const int &` temporary stored before its other arguments are loaded**, where the original loads the
+  other arguments (fields through a pointer member) first: those arguments came through inline accessors
+  (`dev->hi()` for `dev->m_hi`); an inline call in an argument is evaluated before the temporary is made.
 - **A converted value stored and read back** (`float` of the chosen bound stored to a member, then the member
   reloaded for the products): each arm assigned the member directly, `if (t < lo) mT = lo; else ... mT2 = mT * mT;`,
   not a `float t` local.

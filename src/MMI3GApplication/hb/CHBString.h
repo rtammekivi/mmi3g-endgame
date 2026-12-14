@@ -19,6 +19,7 @@ public:
         return *this;
     }
     int operator!=(const CHBStringIterator &it) const { return m_p != it.m_p; }
+    int operator==(const CHBStringIterator &it) const { return m_p == it.m_p; }
 #ifdef CHBSTRING_IMPL
     int operator*() const __asm__("FUN_080778b4");
 #else

@@ -2507,3 +2507,8 @@ split src/MMI3GApplication/mme/CPAMEngineering.cc
 split src/MMI3GApplication/mme/CAudioManagementPresCtrlEvents.cc
 split src/MMI3GApplication/mme/UserDataFileCtor.cc
 split src/MMI3GApplication/mme/CAudioManagementPresCtrlExport.cc
+split src/MMI3GApplication/mme/CPClusterConnection.cc
+split src/MMI3GApplication/mme/UserDataFileIO.cc
+split src/MMI3GApplication/mme/CAMUserDataExportIO.cc
+split src/MMI3GApplication/mme/CAMUserDataExportCtor.cc
+split src/MMI3GApplication/mme/CAudioManagementPresCtrlResponses.cc
