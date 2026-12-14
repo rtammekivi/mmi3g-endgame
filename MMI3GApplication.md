@@ -1857,10 +1857,23 @@ Parked:
   `CAudioManagementPresCtrlExport.cc`), `CPAMEngineering`'s constructor, `CPMutePinWorker`'s destructors, the
   microphone handler's list helpers, mode switch, connect and deleting destructor (`CMicrophoneHandler.cc`), `UserDataFile`'s map
   accessors, destructor and constructor (`UserDataFile*.cc`) and `CAMUserDataExport`'s small members.
+- Matched in the second pass: the cluster-connection methods and same-amp/same-MU table helpers
+  (`CPClusterConnection.cc`), the BTHS event, BTHS switch,
+  stop-audio-done and mic-mode switch of the microphone handler, `UserDataFile` readLine/hash/setUserData/load/store
+  (`UserDataFileIO.cc`), `CAMUserDataExport` export/import (`CAMUserDataExportIO.cc`) and its constructor, both
+  destructors and their thunks (`CAMUserDataExportCtor.cc`, a real class on `CSGPersistencyAdminClientBase`),
+  `CHBList<short>::insert` (0x87ec810, `hb/hbListInsertInst.cc`), and the responses foreground, set-audible,
+  current-ent, start, stop, display-turn-mech, MMI state and revert-to-factory
+  (`CAudioManagementPresCtrlResponses.cc`).
 - Shapes:
   - An `add #-4,r15` for a call's stack argument issued before another call is that call's outgoing area: the
     earlier call is evaluated inside the argument list (`amMenuVolEntRange(conn, m_variant,
     getActiveCluster(&conn), min, max)`, a `const int &` temporary).
+  - A `||` of two compares tested with `movt`/`or` and no `extu.b` is an `int`-returning inline helper
+    (`isOpening(state, v)`, `anyOne(m_404, dtc)`); spelled inline it is a `bool` and gets an `extu.b`.
+  - Arguments read through an inline accessor (`m_ruAuxIn->hi()`) are evaluated before the call's `const int &`
+    temporary is stored; read as fields the temporary store comes first.
+  - Switch arms come out in source order: the firmware's arm block order gives the `case` order.
   - Raw pool words (no label) for trace infos, vtables and the AM worker globals are cast constants
     (`(const CHBTraceInfo *)0x09cfae8c`, `*(T **)0x09a39d40`); a vptr store of one is `*(int *)self = 0x...`.
   - The `UserDataFile` constructor (0x87f2d80) needs a real class with an init list (members `CHBString`, the map
@@ -1878,9 +1891,25 @@ Parked:
   - `requestGetMenuVolEntRange` (0x87e7f28) works on the member connection (`m_entConnection`), not a parameter:
     `findChannelMapping(m_entConnection, m_variant, getActiveCluster(&m_entConnection), sink, source)` like its
     siblings, then `switch (type)` with `case 1` before `case 0`.
-- Untried: the large response handlers (0x87e4a40-0x87e9168), the constructor 0x87ea64c and static initializer
-  0x87eaa4c, `CAMUserDataExport`'s export/import members (0x87ebc10-0x87ecf30), the cluster-connection methods
-  (0x87ee188-0x87eeab8), the rest of the microphone handler (0x87f1e78-0x87f21f4) and `UserDataFile` load/store/hash.
+  - `onLogDevEvent` (0x87e4d28) compares `dev->id() == ev.id()` with `ev.id()` an inline `unsigned short` getter;
+    `responseAudioManagement` (0x87e530c) tests `stub->state() != 8` (`const int &` getter) and passes `stub->m_state`
+    to `stub->refreshState(const int &)` (forming `stub + 0x124` in `r5` and resolving the `r11`/`r12` swap), and reads
+    `r->m_dtcStatus` through `const int *`.
+  - `responseGetProfileDataOfProfile` (0x87ebd28) and `responseSetProfileDataOfProfile` (0x87ecc90) take reference
+    (`const CHBVersion &`, `CVMValue &`) and `const int` stack parameters, which GCC copies into new frame slots at
+    entry; `CHBVersion::major()`/`minor()` inline getters set the register order, and `do { trace.warning(...); }
+    while (0);` before the early `return` flushes `add #4,r15` ahead of `~CHBTrace`.
+- Parked:
+  - `087e8ae4` (`responseErrorAudioSource`): passing `error` via `(unsigned)error` to `errorConnection(conn, const
+    unsigned &)` matches the rest of the 800-byte function; only the register of the `m_phoneConn` load differs
+    (`mov.l @(0,r10),r2; cmp/eq r1,r2`, firmware `r3`). Ruled out: operand orders, `CConn` `operator==`/`operator!=`/
+    `operator int`/by-value and ref `id()`/`equals` getters, `CConn` base/substruct/array/union, `const`/pointer/ref
+    locals for `m_phoneConn` or `conn`, `isRetryError` inline/member/`|`/`?:`/`bool`/`int` flags, `T *const` params,
+    `pure`/`const` and `int`/`void` callee return types, `-fno-gcse`/`-fno-regmove`/`-fno-cprop-registers`/
+    `-fno-rerun-cse-after-loop`/`-fstrict-aliasing`/`-fno-crossjumping`/`-frename-registers`/`-gcc=3.3`.
+- Untried: the constructor 0x87ea64c, destructors 0x87e9a14/0x87e9d64 (eleven bases, ten thunks) and the static
+  initializer 0x87eaa4c (1493 instructions: trace-info groups mixed with `CHBString` and object globals, so
+  `tools/genstaticmulti.py` finds nothing), and `CAMUserDataExport::readProfileData` (0x87ec92c).
 
 ## RGI arrow: the cluster maneuver string (`nav/CRGWgtAudiManeuverDescriptor.cc`, `nav/CRGManeuver.cc`, `nav/CRGCauseOfUpdate.cc`, `nav/CRGFlags.cc`)
 
