@@ -55,6 +55,14 @@ extern const char msgStartFadingIn[] __asm__("s_094e0990");
 extern const char msgStartActive[] __asm__("s_094e09c4");
 extern const char msgStartReleased[] __asm__("s_094e09f4");
 extern const char msgStartRejected[] __asm__("s_094e0a28");
+extern const char msgRegSink[] __asm__("s_094e1040");
+extern const char msgRegNew[] __asm__("s_094e1070");
+extern const char msgRegKnown[] __asm__("s_094e10ac");
+extern const char msgRegSinkBadState[] __asm__("s_094e10e4");
+extern const char msgRegSource[] __asm__("s_094e112c");
+extern const char msgRegSourceNew[] __asm__("s_094e115c");
+extern const char msgRegSourceKnown[] __asm__("s_094e1198");
+extern const char msgRegSourceBadState[] __asm__("s_094e11d4");
 
 const char *connectionName(const int &connection) __asm__("FUN_0837627c");
 
@@ -84,7 +92,7 @@ public:
     int isActive(const int &conn) __asm__("FUN_08380944");
     void update() __asm__("FUN_0838092c");
     void connect(const int &conn, const char &a, const char &b, const char &c, const char &d, const char &e, const char &f) __asm__("FUN_083807d4");
-    int refuse(const int &conn, const char &kind, const char &reason) __asm__("FUN_083807e4");
+    void refuse(const int &conn, const char &kind, const char &reason) __asm__("FUN_083807e4");
 };
 
 class CAudioTable {
@@ -120,6 +128,8 @@ public:
     void RequestSource(const int &conn) __asm__("FUN_0837ff78");
     void RequestFadeIn(const int &conn) __asm__("FUN_0837f3a4");
     void StatusError(const int &conn, const int &error) __asm__("FUN_0837eda0");
+    int RegisterSink(const int &conn, const unsigned char &a, const unsigned char &b, const unsigned char &c) __asm__("FUN_0837f98c");
+    int RegisterSource(const int &conn, const unsigned char &a, const unsigned char &b, const unsigned char &c) __asm__("FUN_0837fb64");
 
 private:
     CAudioVectorEntry *m_data;
@@ -621,4 +631,96 @@ void CAudioVector::RequestSource(const int &conn)
         break;
     }
     process();
+}
+
+int CAudioVector::RegisterSink(const int &conn, const unsigned char &a, const unsigned char &b, const unsigned char &c)
+{
+    CHBTrace t(&traceStatus);
+    if (t.isEnabled(64))
+        t.debug(msgRegSink, connectionName(conn), a, b, c);
+    int ok = 0;
+    bool valid = false;
+    if (audioChannelCount > (unsigned)conn) {
+        switch (m_data[conn].state) {
+        case 0:
+            t.info(msgRegNew);
+            m_data[conn].state = 1;
+            valid = true;
+            break;
+        case 2:
+            t.info(msgRegKnown);
+            m_data[conn].state = 3;
+            valid = true;
+            break;
+        case 1:
+            t.info(msgRegNew);
+            valid = true;
+            break;
+        case 3:
+            t.info(msgRegKnown);
+            valid = true;
+            break;
+        default:
+            if (t.isEnabled(2))
+                traceErrorf(&t, msgRegSinkBadState, connectionName(conn));
+            break;
+        }
+    }
+    if (valid) {
+        m_data[conn].m_8[3] = a;
+        m_data[conn].m_8[4] = b;
+        m_data[conn].m_8[5] = c;
+        m_sources->connect(conn, m_data[conn].m_8[0], m_data[conn].m_8[1], m_data[conn].m_8[2], m_data[conn].m_8[3],
+                           m_data[conn].m_8[4], m_data[conn].m_8[5]);
+        ok = verifyStaticConnection(conn);
+    } else {
+        m_sources->refuse(conn, 32, 2);
+    }
+    return ok;
+}
+
+int CAudioVector::RegisterSource(const int &conn, const unsigned char &a, const unsigned char &b, const unsigned char &c)
+{
+    CHBTrace t(&traceStatus);
+    if (t.isEnabled(64))
+        t.debug(msgRegSource, connectionName(conn), a, b, c);
+    int ok = 0;
+    bool valid = false;
+    if (audioChannelCount > (unsigned)conn) {
+        switch (m_data[conn].state) {
+        case 0:
+            t.info(msgRegSourceNew);
+            m_data[conn].state = 2;
+            valid = true;
+            break;
+        case 2:
+            t.info(msgRegSourceNew);
+            valid = true;
+            break;
+        case 1:
+            t.info(msgRegSourceKnown);
+            m_data[conn].state = 3;
+            valid = true;
+            break;
+        case 3:
+            t.info(msgRegSourceKnown);
+            valid = true;
+            break;
+        default:
+            if (t.isEnabled(2))
+                traceErrorf(&t, msgRegSourceBadState, connectionName(conn));
+            break;
+        }
+    }
+    if (valid) {
+        m_data[conn].m_8[0] = a;
+        m_data[conn].m_8[1] = b;
+        m_data[conn].m_8[2] = c;
+        m_sources->connect(conn, m_data[conn].m_8[0], m_data[conn].m_8[1], m_data[conn].m_8[2], m_data[conn].m_8[3],
+                           m_data[conn].m_8[4], m_data[conn].m_8[5]);
+        ok = verifyStaticConnection(conn);
+    } else {
+        m_sources->refuse(conn, 32, 2);
+    }
+    return ok;
 }
