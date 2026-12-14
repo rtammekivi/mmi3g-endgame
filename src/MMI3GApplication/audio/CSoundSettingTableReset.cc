@@ -8,6 +8,8 @@ extern const char msgResetAll[] __asm__("s_094a4bf8");
 extern const char msgReset[] __asm__("s_094a4c24");
 extern const char msgModeChange[] __asm__("s_094a4c74");
 extern const char msgModeDefaults[] __asm__("s_094a4ca0");
+extern const char msgResetOne[] __asm__("s_094a4b84");
+extern const char msgResetOneBad[] __asm__("s_094a4bb4");
 
 struct SSEntry {
     SSEntry &operator=(const SSEntry &) __asm__("FUN_083778f8");
@@ -27,15 +29,34 @@ extern const SSSource g_ssSources[] __asm__("d_0949aac4");
 extern SSEntry g_ssDefaults[36] __asm__("d_09cd9250");
 
 struct SSTable {
-    void *vptr;
+    virtual void v0();
+    virtual void v1();
+    virtual void changed(unsigned short i, int source);
     SSEntry entry[36];
     short ***current;
     int mode;
+    void resetOne(const int &source) __asm__("FUN_083783dc");
 };
 
 void ssUpdate(SSTable *self) __asm__("FUN_08377a70");
 
-void ssResetOne(SSTable *self, const int &source) __asm__("FUN_083783dc");
+void SSTable::resetOne(const int &source)
+{
+    CHBTrace trace(&traceSoundTableReset);
+    trace.info(msgResetOne);
+    if (g_ssSourceCount > (unsigned)source) {
+        for (unsigned short i = 0; i <= 35; i++) {
+            if (current[source][i]) {
+                unsigned short idx = current[source][i] - entry[i].values;
+                entry[i].values[idx] = g_ssDefaults[i].values[idx];
+                changed(i, source);
+            }
+        }
+    } else {
+        trace.warning(msgResetOneBad);
+    }
+}
+
 void ssResetAll(SSTable *self) __asm__("FUN_083784a4");
 void ssResetAll(SSTable *self)
 {
@@ -43,7 +64,7 @@ void ssResetAll(SSTable *self)
     trace.info(msgResetAll);
     for (unsigned short i = 0; i < g_ssSourceCount; i++) {
         int id = g_ssSources[i].id;
-        ssResetOne(self, id);
+        self->resetOne(id);
     }
 }
 
@@ -53,7 +74,7 @@ void ssReset(SSTable *self, const int &source)
     CHBTrace trace(&traceSoundTableReset);
     trace.info(msgReset);
     if (source != -3)
-        ssResetOne(self, source);
+        self->resetOne(source);
     else
         ssResetAll(self);
 }

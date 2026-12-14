@@ -1626,22 +1626,26 @@ Parked:
 - Matched: `CAmpLCCtor.cc` (16 branch-free amplifier widget constructors lifted by `tools/genctorexpr.py <seg0> <out.cc>
   addr...`, which bails on constructors that read `this` fields, branch, build a temporary functor or store bytes),
   sound setting tables, `AudioManager` destructor and helpers, mixer slots, wrapper requests and channel sinks.
-- `08384dd8` (pointer-to-member call on element `i` of a 40-byte array): GCC 3.4 tests the virtual bit with
-  `xor #1`/`bf`; GCC 3.3 gets the branch right, but it loads the 16-bit index `extu.w` and the element base before
-  the delta (`unsigned short`, `int` and cast spellings, local copies of the PMF tried).
-- `0838553a` (`a == m_12 && b == m_16 && c == m_20` returning 1 when they differ): the firmware copies `self` to r1
-  before `add #20`, ours adds to r4 (early-return, bool, cast, nested-struct and pointer spellings tried).
-- `08377508` (amp value back to setting): value and result r8/r9 swap, `mov #0,r3` placed differently.
-- `083783dc` (reset one source): `bt` against `bt.s`, delay slot filled from the target's `mov r8,r1`.
-- `08379adc` (`&&` chain of const-ref temporaries): result kept in r10, firmware builds it in r0.
-- `0837cf24` (bit iterator with statics), `0837da6c` (singleton with a local static: its `__tcf_0` `0837d028` is
-  already in `leaf/calls.cc`), `0837e258` (list index: firmware computes `self + 20` before the compare).
-- `08381d78 08381e10` (sink table search): a do-while pointer loop leaves only the order of the first three
-  constants (0xf2, 0, table); `08381ea0` (`ok` in r12 against r9).
-- Separate zero registers for member stores: `08383a4c` (channel entry destructor), `08384e78 0838614e`
-  (constructors).
-- Not C: `083734c4 08373ca4` start with `add r1,r4` and are entries into the middle of a constructor.
-- Constructor lifter bails left: `083700dc 0837078c 08371b1c 08374940 08372a68`.
+- Parked: `08374940` (widget constructor, `audio/` draft not kept): everything matches but the place of the
+  `self + 20 = 0` store. The firmware order is `16, 0xe8, 24, 20, 0x1a8, 0x1a9, 0x1ac, 28` with the `0x1a8` byte
+  address (kept in r8 for the two reads after it) computed before the `20` store. Raw `*(T *)(self + k)` stores in
+  that order schedule the `20` store before `add r10,r8` (10 halfwords); `0x1a8` before `20` gives it after
+  `mov #3,r1` (4). A struct cast for the stores lets cse forward the stored byte (43), a named `unsigned char *`
+  for the byte in every position of the first six statements does not get below 4.
+
+## Round mmi-audlo2 (the parked audlo functions)
+
+- Matched (20): `08384dd8 0838553a 08384e78 0838614e` (`CAudioChannelSink.cc`), `08377508`, `083783dc`, `08379adc`,
+  `0837cf24 0837da6c 0837e258` (`AudioManagerHelpers.cc`), `08381d78 08381e10 08381ea0`
+  (`CAudioSourceSinkMapping.cc`), `08383a4c`, `083700dc` (`CAmpLCConstruct.cc`), `0837078c 08371b1c 08372a68
+  083734c0 08373ca0` (`CAmpLCCtorHand.cc`).
+- `083734c4 08373ca4` were no entries into a constructor: the function starts four bytes earlier, with `mov.w
+  off,r1; mov #0,r5` scheduled above the first push and swallowed by the pool before it. `layout/*.bodies` now has
+  them as `FUN_083734c0`/`FUN_08373ca0` (`ampSet(self + 0x184, 0); return 1;`). A function whose first instruction
+  after the push reads a register nobody set is the sign.
+- `0837da6c` (singleton with a guarded static): its `__tcf_0` came out of `leaf/calls.cc`, since the unit emits it.
+- The shapes are in `C-BYTE-MATCH.md` (HMI C++ classes): `T *const self`, `.bp` predictions, nested `if`s around
+  calls with `const int &` temporaries, zero registers per store width, members against raw casts in sched2.
 
 ## Round mmi-audhi (audio/SA/SPH upper half 0x9058a94-0x91d0000, `sa/`)
 

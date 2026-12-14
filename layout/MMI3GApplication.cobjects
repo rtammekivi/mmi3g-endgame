@@ -2385,6 +2385,9 @@ split src/MMI3GApplication/audio/AudioManagerConnect.cc
 split src/MMI3GApplication/audio/AudioManagerConnectNosib.cc
 split src/MMI3GApplication/audio/CAmpLCChannels.cc
 split src/MMI3GApplication/audio/CAudioChannelSink.cc
+split src/MMI3GApplication/audio/CAudioSourceSinkMapping.cc
+split src/MMI3GApplication/audio/CAmpLCConstruct.cc
+split src/MMI3GApplication/audio/CAmpLCCtorHand.cc
 split src/MMI3GApplication/hb/staticTabInfo.cc
 split src/MMI3GApplication/audio/valueCtorsNosib.cc
 split src/MMI3GApplication/audio/ampTargetCreate.cc
