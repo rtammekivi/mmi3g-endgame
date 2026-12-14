@@ -2431,6 +2431,7 @@ split src/MMI3GApplication/audio/CAudioChannelRequest.cc
 split src/MMI3GApplication/audio/CAudioChannelFifo.cc
 split src/MMI3GApplication/audio/CAudioChannelsCtor.cc
 split src/MMI3GApplication/audio/ACSinkSelect.cc
+split src/MMI3GApplication/audio/ACSinkCtor.cc
 split src/MMI3GApplication/audio/CAudioChannelContext.cc
 split src/MMI3GApplication/audio/CAudioChannelStore.cc
 split src/MMI3GApplication/audio/CAmpLCAudioSettings.cc
@@ -2444,6 +2445,7 @@ split src/MMI3GApplication/audio/CSGAudioManagementMapping.cc
 split src/MMI3GApplication/audio/CAudioManagerRegisterLog.cc
 split src/MMI3GApplication/audio/CNamedRegistration.cc
 split src/MMI3GApplication/audio/CSGAudioManagementCtor.cc
+split src/MMI3GApplication/audio/CSGAudioManagementRegister.cc
 split src/MMI3GApplication/audio/CEntSourceList.cc
 split src/MMI3GApplication/audio/CAudioErrorText.cc
 split src/MMI3GApplication/audio/AudioManagerEntSource.cc
