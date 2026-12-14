@@ -378,3 +378,27 @@ void f09120a64(char *self, char *p)
     }
     __asm__ volatile("" : : "r"(p));
 }
+
+extern const CHBTraceInfo t0905d484 __asm__("0x09d7df38");
+extern const char file0905d484[] __asm__("s_0998a850");
+extern const char fmt0905d484_0[] __asm__("s_0998aca4");
+int g0905d484_0(char *o, char *, int) __asm__("FUN_0906ef00");
+
+void f0905d484(char *self, char *p) __asm__("FUN_0905d484");
+void f0905d484(char *self, char *p)
+{
+    CHBTrace trace(&t0905d484);
+    char *h = p + 20;
+    if (chkH(self, h))
+        return;
+    short code = *(short *)(p + 22);
+    __asm__ volatile("" : : "r"(p));
+    if (code == 1000) {
+        int n = nameH(self);
+        SubH *s = (SubH *)(self + 124);
+        trace.info(fmt0905d484_0, n);
+        if (!s->m_56)
+            hbAssertFailed(409, file0905d484);
+        g0905d484_0(s->m_56, self + 148, *(int *)(h + 8));
+    }
+}

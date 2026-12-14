@@ -2281,6 +2281,8 @@ split src/MMI3GApplication/audio/CAudioVectorRelease.cc
 split src/MMI3GApplication/audio/CSoundSettingTable.cc
 split src/MMI3GApplication/audio/CAudioChannels.cc
 split src/MMI3GApplication/hb/stubNotifyRequestInst.cc
+split src/MMI3GApplication/hb/stubNotifyRequestNoFp.cc
+split src/MMI3GApplication/hb/stubNotifyRequestStructs.cc
 split src/MMI3GApplication/nav/CRGManeuver.cc
 split src/MMI3GApplication/nav/CRGWgtAudiManeuverDescriptor.cc
 split src/MMI3GApplication/nav/CRGCauseOfUpdate.cc
@@ -2420,6 +2422,13 @@ split src/MMI3GApplication/sa/copyMembers.cc
 split src/MMI3GApplication/sa/ctorAssign.cc
 split src/MMI3GApplication/sa/msgPayload.cc
 split src/MMI3GApplication/sa/msgPayloadNosib.cc
+split src/MMI3GApplication/sa/msgFactory.cc
+split src/MMI3GApplication/sa/msgFieldsNosib.cc
+split src/MMI3GApplication/sa/msgRequestNosib.cc
+split src/MMI3GApplication/sa/msgStackNosib.cc
+split src/MMI3GApplication/sa/assignMembers.cc
+split src/MMI3GApplication/sa/ctorBlockMember.cc
+split src/MMI3GApplication/sa/stubSendWord.cc
 split src/MMI3GApplication/sa/ctorMembers.cc
 split src/MMI3GApplication/sa/handler1000.cc
 split src/MMI3GApplication/sa/listIo.cc
