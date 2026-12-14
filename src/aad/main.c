@@ -891,36 +891,26 @@ static void hmi_key(char type, int code, int a, int b)
 			aa_send_key(g.aa, k, down);
 	} else if (type == 'M' && g.joy[0] != '-') {
 		static int cur;
-		static uint64_t since, held[9];
+		static uint64_t last;
 		uint64_t t = now_us(NULL);
-		int i, best = 0, k = 0;
+		int prev = cur, k = 0;
+		char c = '-';
 
-		if (cur > 0 && cur <= 8)
-			held[cur] += t - since;
 		cur = a;
-		since = t;
-		if (!a) {
-			for (i = 1; i <= 8; i++)
-				if (held[i] > held[best])
-					best = i;
-			if (best && (int)strlen(g.joy) >= best) {
-				switch (g.joy[best - 1]) {
-				case 'U': k = AA_KEY_UP; break;
-				case 'D': k = AA_KEY_DOWN; break;
-				case 'L': k = AA_KEY_LEFT; break;
-				case 'R': k = AA_KEY_RIGHT; break;
-				}
+		if (a >= 1 && a <= 8 && (int)strlen(g.joy) >= a && !(a == 8 && prev != 0) && t - last > 150000) {
+			c = g.joy[a - 1];
+			switch (c) {
+			case 'U': k = AA_KEY_UP; break;
+			case 'D': k = AA_KEY_DOWN; break;
+			case 'L': k = AA_KEY_LEFT; break;
+			case 'R': k = AA_KEY_RIGHT; break;
 			}
-			logmsg("joy: held 1=%u 2=%u 3=%u 4=%u 5=%u 6=%u 7=%u 8=%u ms -> %d %c",
-			       (unsigned)(held[1] / 1000), (unsigned)(held[2] / 1000), (unsigned)(held[3] / 1000),
-			       (unsigned)(held[4] / 1000), (unsigned)(held[5] / 1000), (unsigned)(held[6] / 1000),
-			       (unsigned)(held[7] / 1000), (unsigned)(held[8] / 1000), best,
-			       best && (int)strlen(g.joy) >= best ? g.joy[best - 1] : '-');
-			if (k) {
-				aa_send_key(g.aa, k, 1);
-				aa_send_key(g.aa, k, 0);
-			}
-			memset(held, 0, sizeof(held));
+		}
+		logmsg("joy: %d -> %d %c", prev, a, k ? c : '-');
+		if (k) {
+			last = t;
+			aa_send_key(g.aa, k, 1);
+			aa_send_key(g.aa, k, 0);
 		}
 	}
 	pthread_mutex_unlock(&g.aa_lock);

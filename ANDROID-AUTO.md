@@ -341,7 +341,7 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vpull` | 1 | pull a lead above the target back by half per picture; with the low-water fix and the feed's fresh first IDR this removed the session-start variation (car, card 1121: "latency quite good") |
 | `aa_vlat` | 50 | target lead in ms (−5000…2000); a negative lead presents pictures as decoded |
 | `aa_vclock` 3 | | AVSync Current Time as dspwatch shows it, published by aad in `/dev/shmem/aa_avclock` |
-| `aa_vweave` | 1 | `1` or no file: source 1 (Android Auto) captures render as whole frames (weave, all 480 lines) instead of bob fields; `0` bob. Read about once a second. Car, card 1123: weave looks better than bob, capture healthy (sent ~150 per 5 s, drop 0, minfree 2) |
+| `aa_vweave` | 1 | `1` or no file: source 1 (Android Auto) captures render as whole frames (weave, all 480 lines) instead of bob fields; `0` bob. Read about once a second. Car, card 1123: weave looks better than bob, capture healthy (sent ~150 per 5 s, drop 0, minfree 2). The DSP queued H264BP pictures bottom field first, so every capture paired the end of one picture with the start of the next and weave combed on motion; `patches.txt` sets top field first (`807b172c`, `807b1bd0`). Car 2026-12-15: sharp, no combing |
 | `aa_vfshift` | 0 | with weave, the VIP-to-NV12 copy takes the bottom field this many field lines later (negative: the top field), −3…3, for a field order or offset that combs. Car, card 1123: 0 is best, ±1 and 3 worse |
 | `aa_vcap800` | 1 (since card 1124) | `0` (or an empty file): 720 as stock; `1`: the VIP captures source 1 at the decoder's width up to 800 instead of 720; `2` also takes a reported 720-799 as 800. Read at each video mode (each aad start) and capture setup (see 800 columns) |
 | `aa_vbuf` | 0 | if set, stop pushing while the H264BP task's bitstream backlog (`inBufRemaining`, published by aad) is above this many bytes; io-media then stops reading the feed, and aad with `-J 150 -F` holds its reader and cycles video focus for a fresh IDR. On busy screens H264BP decodes a little below 30 fps; with 40000 the backlog stayed under ~25 KB on the car instead of growing past 120 KB, but screen changes froze the picture for seconds while the reader waited for an IDR, so it is off by default |
@@ -707,12 +707,23 @@ restoring the previous key lights when the screen goes.
 The HMI logs every line and callback to `/tmp/aa-hmi.log`, including other clients' connections (what the radio and
 media player get when Android Auto takes over).
 
-`media.dev iom` plays media the way MME and A2DP do: `aad` serves a live 48 kHz stereo WAV at `/dev/aad/media.wav`
-(`wavrm.c`: every open starts 200 ms behind the newest data with a fresh header; a read is held until it can be
-filled, or `iom.hold` ms, then completed with silence, since io-media ends a track on a short read) and runs a
-`trackplayer` graph on `iom.out` while media plays (the graph stops when the stream closes after `media.idle`).
-Use it with `media.conn 20`, the media player's connection; how the stock media player reacts to a start of 20 it did
-not request is not known yet.
+`media.dev iom` (default) plays media the way MME and A2DP do: `aad` serves a live 48 kHz stereo WAV at
+`/dev/aad/media.wav` and runs a `trackplayer` graph on `iom.out` under connection 21 while media plays. Car,
+2026-12-15: plays continuously at 48 kHz, about 1 s behind the phone; pause stops the graph at once, resume starts it
+again once `iom.back`/2 of fresh audio is buffered.
+
+- io-media's file reader reads whole 64 KB blocks, treats a short read as the end of the file, reads ahead as far as it
+  is given data and feeds the DSP from the same thread, so a read that waits too long starves the DSP and io-media
+  reports an internal error (event 8, error 0x00010004). `wavbuf.c` maps file offsets to the ring like a regular file
+  (offsets below 44 are the header, so io-media's format probe, three peeks with a `SEEK_CUR` back, reads the header
+  each time), starts a reader at the start of the fresh audio, answers reads at the live edge when data arrives, and
+  bounds io-media's lead to `iom.back`: a read is completed with silence only when the lead would drop below
+  `iom.back` (phone stalled for `iom.hold` ms) or `iom.back`/2.
+- A read answered later from another thread used `SETIOV(&iov[k++], ...)`; the macro evaluates its first argument
+  twice, so every deferred reply carried garbage parts and the client got `ESRVRFAULT` ("Server fault on msg pass").
+- `wav: no read for 2000 ms, graph lost` rebuilds the graph (5 tries); every reading open logs lead, padded reads and
+  silence every 5 s.
+- Connection 20 is refused by the HMI (`AM START 20`, then `AM STOP 20` and `AM ERROR 20 2`); 21 is audible.
 
 ### Settings
 
@@ -721,15 +732,15 @@ Read at `aad` start from `/HBpersistence/aa_audio`, then `/fs/tmpfs/aa_audio`, t
 
 | Key | Default | Meaning |
 |---|---|---|
-| `media.dev`, `speech.dev`, `system.dev` | `0,0`, `0,1`, `=speech` | `card,device`, a device name, `none` (also requests no connection), `=<stream>` to append to another stream, or `iom` (media only, below) |
-| `speech.vdev`, `speech.vconn` | `0,5`, 112 | device and connection for speech during a voice session |
+| `media.dev`, `speech.dev`, `system.dev` | `iom`, `0,1`, `=speech` | `card,device`, a device name, `none` (also requests no connection), `=<stream>` to append to another stream, or `iom` (media only, below) |
+| `speech.vdev`, `speech.vconn` | `0,1`, 117 | device and connection for speech during a voice session (on `0,5` under 112 the HMI stops 112 0.3 s after starting it, car 2026-12-14) |
 | `<stream>.conn` | 21, -1, 0 | connection requested while the stream plays (0: none, -1: the stock navigation's 116/117) |
 | `<stream>.rate`, `.voices` | 44100/2, 22050/1 | device format (the phone's is fixed: 48000/2, 16000/1) |
-| `<stream>.prebuf`, `.buf`, `.idle` | 200/2000/3000 media, 100/1000/1000 | ms before starting, ring size, ms idle before closing |
-| `<stream>.frag`, `.frags`, `.gain` | 4096/2 media, 2048/1 speech; 100 | `frag_size` and `frags_max` (hbfab makes one page of `frag × frags` bytes and keeps two, so speech buffers 4 KB = 93 ms, media 16 KB = 93 ms); software gain in % |
+| `<stream>.prebuf`, `.buf`, `.idle` | 200/2000/3000 media, 400/1000/1000 speech | ms before starting, ring size, ms idle before closing |
+| `<stream>.frag`, `.frags`, `.gain` | 4096/2 media, 2048/2 speech; 100 | `frag_size` and `frags_max` (hbfab makes one page of `frag × frags` bytes and keeps two, so speech buffers 4 KB = 93 ms, media 16 KB = 93 ms); software gain in % |
 | `mic.dev`, `mic.rate`, `mic.voices`, `mic.chan`, `mic.frag`, `mic.frags`, `mic.conn` | `1,0`, 11025, 8, 5, 128, 1, 113 | capture device, format, 0-based channel, frames per read (stock SSS: 128), `frags_max`, connection |
 | `restore` | 1 | give the speakers back to the previous entertainment connection |
-| `iom.out`, `iom.type`, `iom.hold` | `mixer:DSPOUT_TDM1_51_SAD`, `trackplayer`, 300 | `media.dev iom`: io-media graph output and type; ms a read waits for data before the rest is filled with silence |
+| `iom.out`, `iom.type`, `iom.hold`, `iom.back` | `mixer:DSPOUT_TDM1_51_SAD`, `trackplayer`, 300, 2000 | `media.dev iom`: io-media graph output and type; ms without data from the phone before a read at the live edge may be completed with silence; ms of lead io-media may hold (at least 800) |
 | `media.offer` | 1 | 0: leave the media channel out of service discovery (the phone may keep its music on Bluetooth A2DP, or refuse the session) |
 | `media.mix`, `mix.out`, `mix.own` | none, `TDM1_51_SAD`, 0 | while `media.dev` is open, attach `mix.out` to the HMI's mixer graph for DSP input `media.mix` (0-4 or a name as above) and play it; `mix.own 1`: a new graph on that input instead |
 | `iom.rate` | 0 | `media.dev iom`: WAV rate (0: the phone's 48000; 44100 resamples) |

@@ -31,3 +31,5 @@
 807b3bb8 0213e05b 008caa74 stw .D1T1 a1,*+a3[a5]: current low-water mark
 80786ef0 018000e8 01801028 video task data request threshold: mvkh .S1 65536,a3 -> mvk .S1 32,a3
 807a04f0 006b8120 00508120 presentation decision, frame without a time: bnop .S1 0x807a068c,4 (show) -> bnop .S1 0x807a0620,4 (count as late: dropped when a newer frame is queued, shown when alone)
+807b172c 0280a35a 0284a35a H264BP descriptor path 1: top_field_first 0 -> 1 (mvk .L2 0,b5 -> 1,b5)
+807b1bd0 0f80a35a 0f84a35a H264BP descriptor path 2: top_field_first 0 -> 1 (mvk .L2 0,b31 -> 1,b31)

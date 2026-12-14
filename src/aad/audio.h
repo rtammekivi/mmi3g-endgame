@@ -39,6 +39,7 @@ struct audio_cfg {
 	char iom_out[48];
 	char iom_type[48];
 	int iom_hold;
+	int iom_back;
 	int iom_rate;
 	int media_focus;
 	int gain[AUDIO_STREAMS];

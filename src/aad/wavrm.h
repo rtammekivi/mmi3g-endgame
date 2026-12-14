@@ -7,8 +7,9 @@
 #define WAVRM_PATH "/dev/aad/media.wav"
 #define WAVRM_SIZE 2000000000u
 
-int wavrm_start(const char *path, int rate, int voices, const char *type, const char *output, unsigned hold_ms);
+int wavrm_start(const char *path, int rate, int voices, const char *type, const char *output, unsigned hold_ms, unsigned back_ms);
 void wavrm_put(const uint8_t *p, size_t n);
 void wavrm_play(int on);
+void wavrm_pause(void);
 
 #endif

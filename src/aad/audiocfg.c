@@ -22,7 +22,7 @@ void audio_defaults(struct audio_cfg *c)
 		c->out[i].frags = 1;
 		c->gain[i] = 100;
 	}
-	strcpy(c->out[AUDIO_MEDIA].dev, "0,0");
+	strcpy(c->out[AUDIO_MEDIA].dev, "iom");
 	c->out[AUDIO_MEDIA].src_rate = 48000;
 	c->out[AUDIO_MEDIA].rate = 44100;
 	c->out[AUDIO_MEDIA].voices = 2;
@@ -33,8 +33,10 @@ void audio_defaults(struct audio_cfg *c)
 	c->out[AUDIO_MEDIA].frags = 2;
 	strcpy(c->out[AUDIO_SPEECH].dev, "0,1");
 	c->out[AUDIO_SPEECH].conn = -1;
-	strcpy(c->out[AUDIO_SPEECH].vdev, "0,5");
-	c->out[AUDIO_SPEECH].vconn = 112;
+	strcpy(c->out[AUDIO_SPEECH].vdev, "0,1");
+	c->out[AUDIO_SPEECH].vconn = 117;
+	c->out[AUDIO_SPEECH].prebuf_ms = 400;
+	c->out[AUDIO_SPEECH].frags = 2;
 	strcpy(c->out[AUDIO_SYSTEM].dev, "=speech");
 	strcpy(c->mic_dev, "1,0");
 	c->mic_rate = 11025;
@@ -48,6 +50,7 @@ void audio_defaults(struct audio_cfg *c)
 	strcpy(c->iom_out, "mixer:DSPOUT_TDM1_51_SAD");
 	strcpy(c->iom_type, "trackplayer");
 	c->iom_hold = 300;
+	c->iom_back = 2000;
 	c->media_focus = 1;
 	strcpy(c->mix_out, "mixer:DSPOUT_TDM1_51_SAD");
 }
@@ -86,6 +89,10 @@ int audio_cfg_line(struct audio_cfg *c, const char *line)
 	}
 	if (!strcmp(key, "iom.hold")) {
 		c->iom_hold = (int)v;
+		return 1;
+	}
+	if (!strcmp(key, "iom.back")) {
+		c->iom_back = (int)v;
 		return 1;
 	}
 	if (!strcmp(key, "iom.rate")) {
