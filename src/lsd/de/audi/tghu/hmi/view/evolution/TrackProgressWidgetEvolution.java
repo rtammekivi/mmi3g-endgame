@@ -17,7 +17,6 @@ import fi.hybrid.hwg.TextElement;
 
 public class TrackProgressWidgetEvolution
 extends AbstractRangeWidget {
-    private static final int TIME_WIDTH = 100;
     private static final int TIME_GAP = 14;
     private static final int BAR_HEIGHT = 6;
     private static final int KNOB_SIZE = 16;
@@ -113,17 +112,19 @@ extends AbstractRangeWidget {
             return;
         }
         int n2 = Math.max(0, Math.min(this.currentValue - this.minimum, n));
-        int n3 = this.width - 2 * TIME_WIDTH;
-        this.renderBar(n3, (int)((long)(n3 - KNOB_SIZE) * n2 / n));
-        composite.addDrawable(this.bar, 0);
-        this.bar.setPosition(TIME_WIDTH, 0);
         Font font = redrawContext.getCurrentFont();
         int n4 = redrawContext.getColor(this.getCurrentVisState());
         int n5 = this.terminal.getStringUtility().calculateBaselineY(this.height, font, 5);
+        this.remainingText = this.text(this.remainingText, font, n4, "-" + TrackProgressWidgetEvolution.toTime(n));
+        int n6 = Math.min(this.remainingText.getWidth() + TIME_GAP, (this.width - 4 * KNOB_SIZE) / 2);
+        this.remainingText.setString("-" + TrackProgressWidgetEvolution.toTime(n - n2));
         this.elapsedText = this.text(this.elapsedText, font, n4, TrackProgressWidgetEvolution.toTime(n2));
-        this.remainingText = this.text(this.remainingText, font, n4, "-" + TrackProgressWidgetEvolution.toTime(n - n2));
-        this.elapsedText.setPosition(Math.max(0, TIME_WIDTH - TIME_GAP - this.elapsedText.getWidth()), n5);
-        this.remainingText.setPosition(this.width - TIME_WIDTH + TIME_GAP, n5);
+        int n3 = this.width - 2 * n6;
+        this.renderBar(n3, (int)((long)(n3 - KNOB_SIZE) * n2 / n));
+        composite.addDrawable(this.bar, 0);
+        this.bar.setPosition(n6, 0);
+        this.elapsedText.setPosition(Math.max(0, n6 - TIME_GAP - this.elapsedText.getWidth()), n5);
+        this.remainingText.setPosition(Math.max(0, this.width - this.remainingText.getWidth()), n5);
         composite.addDrawable(this.elapsedText, 0);
         composite.addDrawable(this.remainingText, 0);
     }
@@ -142,7 +143,7 @@ extends AbstractRangeWidget {
 
     private void renderBar(int n, int n2) {
         if (this.bar == null) {
-            this.bar = this.terminal.getHWGManager().getBitmap(1, n, this.height);
+            this.bar = this.terminal.getHWGManager().getBitmap(1, this.width, this.height);
             this.path = new Path(16, 64);
             this.trackPaint = new SolidPaint(TRACK_COLOR);
             this.fillPaint = new SolidPaint(FILL_COLOR);
