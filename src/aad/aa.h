@@ -36,6 +36,10 @@ enum aa_key {
 	AA_KEY_NEXT = 0x57,
 	AA_KEY_PREV = 0x58,
 	AA_KEY_ROTARY = 65536,
+	AA_KEY_MEDIA = 65537,
+	AA_KEY_NAV = 65538,
+	AA_KEY_RADIO = 65539,
+	AA_KEY_TEL = 65540,
 };
 
 enum {

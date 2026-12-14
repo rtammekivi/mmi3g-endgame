@@ -139,6 +139,7 @@ static struct {
 	int mic_open;
 	const char *joy;
 	int home_key;
+	int nav_key;
 } g;
 
 static uint64_t now_us(void *ctx)
@@ -889,6 +890,7 @@ static void hmi_key(char type, int code, int a, int b)
 		case 17: k = AA_KEY_ENTER; break;
 		case 15: k = AA_KEY_BACK; break;
 		case 9: k = g.home_key; break;
+		case 5: k = g.nav_key; break;
 		case 10: k = AA_KEY_PHONE; break;
 		case 11: k = AA_KEY_TOGGLE_PLAY; break;
 		case 12: k = AA_KEY_MIC; break;
@@ -1243,6 +1245,7 @@ int main(int argc, char **argv)
 	g.pad_bytes = 0;
 	g.joy = "UURRDDDL";
 	g.home_key = AA_KEY_HOME;
+	g.nav_key = AA_KEY_NAV;
 	g.idr_cycle = 1;
 	g.jump_ms = 150;
 	g.meter_ms = 5000;
@@ -1307,6 +1310,8 @@ int main(int argc, char **argv)
 			g.joy = argv[++i];
 		else if (!strcmp(argv[i], "-H") && i + 1 < argc)
 			g.home_key = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "-N") && i + 1 < argc)
+			g.nav_key = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-V"))
 			g.vlog = 1;
 		else if (!strcmp(argv[i], "-n") && i + 1 < argc)

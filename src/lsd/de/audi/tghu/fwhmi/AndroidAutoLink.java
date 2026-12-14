@@ -90,6 +90,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         }
         if (n == NAV) {
             if (on) {
+                link.send("K " + (bl ? "P " : "R ") + n);
                 return true;
             }
             if (bl) {

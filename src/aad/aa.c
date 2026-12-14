@@ -373,7 +373,7 @@ static int send_service_discovery(struct aa_session *s)
 	static const int keys[] = {
 		AA_KEY_ROTARY, AA_KEY_ENTER, AA_KEY_BACK, AA_KEY_HOME, AA_KEY_UP, AA_KEY_DOWN, AA_KEY_LEFT,
 		AA_KEY_RIGHT, AA_KEY_PHONE, AA_KEY_CALL_END, AA_KEY_TOGGLE_PLAY, AA_KEY_NEXT, AA_KEY_PREV,
-		AA_KEY_MIC, AA_KEY_MENU,
+		AA_KEY_MIC, AA_KEY_MENU, AA_KEY_MEDIA, AA_KEY_NAV, AA_KEY_RADIO, AA_KEY_TEL,
 	};
 	unsigned sensors = s->cfg.sensors | 1u << AA_SENSOR_DRIVING_STATUS | 1u << AA_SENSOR_NIGHT;
 	uint8_t out[2048], db[256], cb[256], sb[64];
