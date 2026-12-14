@@ -28,6 +28,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final int TERMINAL = 0;
     static final int MEDIA = 2;
     static final int NAV = 5;
+    static final int VOLUME_PRESS = 16;
     static final int PREV = 13;
     static final int NEXT = 14;
     static final int PTT = 18;
@@ -101,6 +102,10 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             return false;
         }
         if (n == SDS) {
+            link.send("K " + (bl ? "P " : "R ") + n);
+            return true;
+        }
+        if (n == VOLUME_PRESS && link.media) {
             link.send("K " + (bl ? "P " : "R ") + n);
             return true;
         }
