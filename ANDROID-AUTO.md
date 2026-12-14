@@ -81,7 +81,7 @@ every key release came late and in pairs.
 |---|---|---|---|
 | NAV (5) | taken (`KeyEventDistributor` hook): NAVIGATION (65538, `-N`), the phone's navigation | goes to the stock navigation, which becomes the active application and lights NAV; Android Auto (screen 37) is shown over it once the screen has changed (at most 1 s) | stock |
 | Knob turn and press (17), BACK (15), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, D-pad | stock | stock |
-| Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | the screen's key handlers: HOME, play/pause, D-pad left and right (jump between screen areas) by default (`-k`) | stock | stock |
+| Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | the screen's key handlers: HOME, play/pause, D-pad left and right (jump between screen areas) by default (`-k`); 12 is sent on release, and held for 0.8 s it opens the sound menu (below) instead | stock | stock |
 | MED (2) | while Android Auto holds the speakers: taken, MEDIA (65537), the phone's media app | while Android Auto holds the speakers: taken, Android Auto is shown and gets MEDIA | stock |
 | Prev/next (13/14; the steering wheel's next/prev most likely arrive as these too) | taken (hook): prev/next | taken while Android Auto holds the speakers (`MEDIA 1` from `aad`), else stock | stock |
 | Push-to-talk on the wheel (18), SDS key (21) | taken: a short press of 18 is sent on release as Android Auto's voice key (Assistant); a long press (23) is left to the stock voice control | same | stock |
@@ -89,6 +89,14 @@ every key release came late and in pairs.
 | TUN, MED (no Android Auto music), TEL, CAR, SET (1, 2, 4, 7, 8) | stock: the active application is the navigation, so the key switches application as it does from the map, and the new application's screen replaces Android Auto | stock | stock |
 | Volume knob turn | stock | stock | stock |
 | Volume knob press (16) | stock mute: audio management pauses the entertainment connection (`AM PAUSE`), `aad` tells the phone a transient focus loss so it pauses, and the unmute (press or volume up, `AM START`) gives focus back so it resumes, as Bluetooth audio does; with `/fs/tmpfs/aa_volplay` present it is taken instead and sent as play/pause while Android Auto holds the speakers | same | stock |
+
+Sound menu: in the stock radio and media screens the bottom-right soft key (12, `SK_SE`) opens the sound menu
+(bass, treble, balance and the rest; the tone module's `AmplifierTLS`, included into the radio's or media's local setup
+slot) and BACK, or the key again, returns. On the Android Auto screen a long press of 12 fires SM event 40999, which
+the navigation's top-level state (`NaviSMM`, the application under Android Auto) takes into its own `AmplifierTLS`
+slot (40423). BACK out of the menu returns to the navigation (transition 40981), and the HMI shows Android
+Auto again (`sound: closed on screen <id>, showing Android Auto` in `/tmp/aa-hmi.log`). Over another application
+(Android Auto shown by MED or `-v` over the radio) the long press does nothing.
 
 If `aad` disconnects or the session ends, the HMI closes the screen. `KeyEventDistributor` hands BACK (15) to the current screen twice when the screen consumes it; the
 screen only forwards keys that are not consumed yet.

@@ -42,6 +42,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final int[] AUDIO_LISTS = new int[]{190005, 190006, 190007, 190017, 190077, 190078, 190079, 190080, 190082, 190083, 190096, 190098, AndroidAutoNowPlaying.ID};
     static final int SDS = 21;
     static final int BARGRAPH_METERS = 300;
+    public static final int SOUND = 40999;
+    static final int SOUND_KEY = 12;
+    static final long SOUND_LONG_MS = 800L;
     private static AndroidAutoLink instance;
     private static int lat;
     private static int lon;
@@ -79,6 +82,10 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private int navSeq;
     private boolean pttLong;
     private boolean pttDown;
+    private int soundSeq;
+    private boolean soundDown;
+    private boolean soundLong;
+    private volatile boolean soundOpen;
 
     public static synchronized void start() {
         if (instance != null) {
@@ -471,6 +478,80 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         if (link != null && link.session) {
             link.send(string);
         }
+    }
+
+    static boolean soundKey(int n, boolean bl) {
+        AndroidAutoLink link = instance;
+        if (link == null || n != SOUND_KEY) {
+            return false;
+        }
+        link.soundPress(bl);
+        return true;
+    }
+
+    private void soundPress(boolean bl) {
+        final int n;
+        synchronized (this) {
+            if (!bl) {
+                ++this.soundSeq;
+                boolean bl2 = this.soundDown && !this.soundLong;
+                this.soundDown = false;
+                if (bl2 && this.session) {
+                    this.send("K P " + SOUND_KEY);
+                    this.send("K R " + SOUND_KEY);
+                }
+                return;
+            }
+            this.soundDown = true;
+            this.soundLong = false;
+            n = ++this.soundSeq;
+        }
+        Thread thread = new Thread(){
+
+            public void run() {
+                AndroidAutoLink.sleep(SOUND_LONG_MS);
+                synchronized (AndroidAutoLink.this) {
+                    if (n != AndroidAutoLink.this.soundSeq || !AndroidAutoLink.this.soundDown) {
+                        return;
+                    }
+                    AndroidAutoLink.this.soundLong = true;
+                }
+                AndroidAutoLink.this.openSound();
+            }
+        };
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void openSound() {
+        HMIService hMIService = AndroidAutoLink.hmiService();
+        if (hMIService == null || !this.session || !AndroidAutoLink.onScreen()) {
+            return;
+        }
+        this.log("sound: opening the sound menu");
+        this.soundOpen = true;
+        hMIService.fireSMEvent(TERMINAL, SOUND);
+    }
+
+    public static void soundClosed() {
+        final AndroidAutoLink link = instance;
+        if (link == null || !link.soundOpen) {
+            return;
+        }
+        link.soundOpen = false;
+        Thread thread = new Thread(){
+
+            public void run() {
+                for (int i = 0; i < 20 && AndroidAutoLink.currentScreen() / 10000 == 10; ++i) {
+                    AndroidAutoLink.sleep(50L);
+                }
+                AndroidAutoLink.sleep(100L);
+                link.log("sound: closed on screen " + AndroidAutoLink.currentScreen() + ", showing Android Auto");
+                link.show();
+            }
+        };
+        thread.setDaemon(true);
+        thread.start();
     }
 
     static void screenShown(boolean bl) {
