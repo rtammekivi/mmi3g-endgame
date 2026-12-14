@@ -706,6 +706,10 @@ void CPMediaPlayerPresCtrlDefaultImpl::onPositionUpdate(const CMmePlaybackUpdate
             const CPlayerTrackPosition &position = m_player->m_trackPosition;
             m_position1098.m_id = position.m_fid;
             m_position1098.m_time = position.m_time / 1000 * 1000;
+            if (isStream(m_activeCtrl)) {
+                m_model->setPlayPosition(CPlayPosition(m_position1098));
+                return;
+            }
             if (m_tracksessions->isTracksessionSet() && m_state != 0) {
                 if (m_position1098.m_id == m_entryID || m_position1098.m_id != m_stamp) {
                     trace.info(msgPositionInvalidating);

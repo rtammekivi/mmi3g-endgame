@@ -28,6 +28,7 @@ struct wav_ocb {
 	struct wav_ocb *next;
 	int id;
 	int rcvid;
+	int eof;
 	size_t want;
 	int64_t base;
 	int started;
@@ -70,6 +71,9 @@ static struct {
 	uint64_t start_wr;
 	uint64_t pause_ms;
 	int paused;
+	int busy;
+	int closing;
+	int rid;
 } w = { PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER };
 
 static uint64_t now_ms(void)
@@ -200,6 +204,22 @@ static void serve_all(void)
 			serve(o, ms);
 }
 
+static unsigned release_all(void)
+{
+	struct wav_ocb *o;
+	unsigned n = 0;
+
+	for (o = w.ocbs; o; o = o->next) {
+		o->eof = 1;
+		if (o->rcvid != -1) {
+			MsgReply(o->rcvid, 0, NULL, 0);
+			o->rcvid = -1;
+			n++;
+		}
+	}
+	return n;
+}
+
 static int do_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 {
 	if (!(o->o.ioflag & _IO_FLAG_RD))
@@ -216,6 +236,11 @@ static int do_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 		return ENOSYS;
 	}
 	pthread_mutex_lock(&w.lock);
+	if (w.closing || o->eof) {
+		pthread_mutex_unlock(&w.lock);
+		MsgReply(ctp->rcvid, 0, NULL, 0);
+		return _RESMGR_NOREPLY;
+	}
 	if (o->xtype && o->seeks++ < 8)
 		logmsg("wav %d: pread at %llu", o->id, (unsigned long long)o->xoff);
 	o->rcvid = ctp->rcvid;
@@ -376,12 +401,16 @@ static void *graph_thread(void *arg)
 			if (w.want_play && w.fd >= 0 && now - w.play_ms > 2000 && now - w.read_ms > 2000) {
 				fd = w.fd;
 				w.fd = -1;
+				w.busy = 1;
+				release_all();
 				pthread_mutex_unlock(&w.lock);
 				logmsg("wav: no read for %u ms, graph lost (retry %d)", (unsigned)(now - w.read_ms), w.retries + 1);
 				log_error(fd);
 				iom_stop(fd);
 				close(fd);
 				pthread_mutex_lock(&w.lock);
+				w.busy = 0;
+				pthread_cond_broadcast(&w.cond);
 				if (++w.retries > 5) {
 					logmsg("wav: giving up");
 					w.want_play = 0;
@@ -407,7 +436,10 @@ static void *graph_thread(void *arg)
 				continue;
 			logmsg("wav: %u ms buffered after %u ms", (unsigned)((w.r.wr - w.start_wr) / w.bytes_ms),
 			       (unsigned)(now_ms() - t0));
+		} else if (release_all()) {
+			logmsg("wav: pending read ended");
 		}
+		w.busy = 1;
 		pthread_mutex_unlock(&w.lock);
 		if (want) {
 			fd = iom_create_graph(w.type, "mmi3gaa_media", 0);
@@ -426,6 +458,8 @@ static void *graph_thread(void *arg)
 					log_error(fd);
 			}
 			pthread_mutex_lock(&w.lock);
+			w.busy = 0;
+			pthread_cond_broadcast(&w.cond);
 			if (fd < 0) {
 				w.want_play = 0;
 				continue;
@@ -438,7 +472,9 @@ static void *graph_thread(void *arg)
 			close(fd);
 			logmsg("wav: iom stopped");
 			pthread_mutex_lock(&w.lock);
+			w.busy = 0;
 			w.fd = -1;
+			pthread_cond_broadcast(&w.cond);
 		}
 	}
 	return NULL;
@@ -483,7 +519,8 @@ int wavrm_start(const char *path, int rate, int voices, const char *type, const 
 	iofunc_attr_init(&w.attr, S_IFREG | 0444, NULL, NULL);
 	w.attr.mount = &w.mount;
 	w.attr.nbytes = WAVRM_SIZE;
-	if (resmgr_attach(w.dpp, &rattr, path, _FTYPE_ANY, 0, &w.cf, &w.iof, &w.attr) == -1) {
+	w.rid = resmgr_attach(w.dpp, &rattr, path, _FTYPE_ANY, 0, &w.cf, &w.iof, &w.attr);
+	if (w.rid == -1) {
 		logmsg("wav: resmgr_attach %s: %s", path, strerror(errno));
 		return -1;
 	}
@@ -500,6 +537,10 @@ int wavrm_start(const char *path, int rate, int voices, const char *type, const 
 void wavrm_put(const uint8_t *p, size_t n)
 {
 	pthread_mutex_lock(&w.lock);
+	if (w.closing) {
+		pthread_mutex_unlock(&w.lock);
+		return;
+	}
 	if (w.paused) {
 		if (now_ms() - w.pause_ms < 300) {
 			pthread_mutex_unlock(&w.lock);
@@ -521,6 +562,8 @@ void wavrm_put(const uint8_t *p, size_t n)
 void wavrm_play(int on)
 {
 	pthread_mutex_lock(&w.lock);
+	if (w.closing)
+		on = 0;
 	if (on && !w.want_play && w.fd < 0)
 		w.start_wr = w.r.wr;
 	if (!on)
@@ -541,4 +584,38 @@ void wavrm_pause(void)
 		pthread_cond_broadcast(&w.cond);
 	}
 	pthread_mutex_unlock(&w.lock);
+}
+
+void wavrm_close(void)
+{
+	uint64_t t0 = now_ms();
+
+	if (!w.dpp)
+		return;
+	pthread_mutex_lock(&w.lock);
+	w.closing = 1;
+	w.want_play = 0;
+	w.paused = 0;
+	release_all();
+	pthread_cond_broadcast(&w.cond);
+	while ((w.fd >= 0 || w.busy) && now_ms() - t0 < 5000) {
+		struct timespec ts;
+
+		clock_gettime(CLOCK_REALTIME, &ts);
+		ts.tv_nsec += 100000000;
+		if (ts.tv_nsec >= 1000000000) {
+			ts.tv_sec++;
+			ts.tv_nsec -= 1000000000;
+		}
+		pthread_cond_timedwait(&w.cond, &w.lock, &ts);
+	}
+	if (w.fd >= 0 || w.busy)
+		logmsg("wav: graph still open after %u ms", (unsigned)(now_ms() - t0));
+	pthread_mutex_unlock(&w.lock);
+}
+
+void wavrm_detach(void)
+{
+	if (w.dpp && w.rid != -1 && resmgr_detach(w.dpp, w.rid, _RESMGR_DETACH_PATHNAME) == -1)
+		logmsg("wav: resmgr_detach %s: %s", w.path, strerror(errno));
 }

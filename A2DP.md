@@ -45,10 +45,12 @@ All in `src/config/`, built into efs-system and ifs-root by `make fw`.
   state.
 - The SETUP key on that screen goes to the Bluetooth settings for source 11.
 - The `/dev/wms/player10` slot stays loaded when the phone disconnects, so MME sends the HMI nothing. The media app's
-  `A2dpConnectionListener` follows `DSIBluetooth` translate (service 1024 active on any device). On a change the
-  Bluetooth `ExternalSource` pauses MME on a disconnect and reruns its media list with the slot left out while A2DP is
-  down: the stock empty-device path sets content 1 and so deactivates `AudioStreamContent` (title, combi line and
-  progress bar cleared), and on reconnect `setMedia(0)` brings content 7 back, which plays and asks for the track info.
+  `A2dpConnectionListener` follows `DSIBluetooth` translate (service 1024 active on any device) and tells
+  `AudioStreamContent`, which stays the active content: while A2DP is down it shows text 27193, clears the cluster
+  title and the progress bar and ignores track info and positions; on reconnect it plays and asks for the track info.
+  MME, its graph and the track session stay as they were. Card 1124 ran the stock empty-device path instead (content
+  1, whose auto-play went to MME, and `setActiveMedia` again on reconnect): after the reconnect MME sent io-media no
+  transport command and the HMI no new title.
 
 ## Play
 
@@ -136,6 +138,10 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   every 5 s.
 - MME `handle_iom_ev_time`: for the Bluetooth track the duration follows io-media on every event (stock kept the
   first one).
+- MMI3GApplication `onPositionUpdate`: for the Bluetooth controller the position goes straight to the model
+  (`setPlayPosition`). Stock only passes it on when the model's folder path is valid (`m_20c == 2`), else asks the
+  controller to `restartAt` the track; the Bluetooth controller has no folder path, so on card 1124 the bar showed the
+  length and stayed at 0:00.
 - MMI3GApplication: the Bluetooth track info's playtime (`CPMediaTrackInfo::m_64`, the query's literal-0 column)
   is the player's `CPlayerTrackPosition::m_12`, taken to be the MME time event's duration.
 - Java: `AudioStreamContent` puts position and length in seconds into range model 20361
@@ -192,8 +198,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 | `trackchg`, `pos` | track event: position duration flush; position: position delta elapsed jump |
 | `50c`, `50e`, `514` ... | transport devctls with pid, tid and time |
 
-`/fs/tmpfs/iom_dbg.txt` (io-media, capped at 600 KB): `meta load`/`meta trackev`/`meta poll` (track info), `flush
-req` and `flush` (reason, bytes dropped, time taken), `dspfill` every 2 s (DSP ring and queue fill: latency is
+`/fs/tmpfs/iom_dbg.txt` (io-media, capped at 600 KB): `meta load`/`meta trackev`/`meta poll` (track info),
+`pos poll <ms> <length>` (the first position devctl after a start or failure, then every 10 s) and `pos down r=<error>`,
+`flush req` and `flush` (reason, bytes dropped, time taken), `dspfill` every 2 s (DSP ring and queue fill: latency is
 `(used + q) / byte rate`), `dspabort`, `latm` (AAC parser), `acmd`/`ccmd` (DSP avsync and codec commands), `send`
 and `dsp` for the first 8 KB after each codec reset.
 

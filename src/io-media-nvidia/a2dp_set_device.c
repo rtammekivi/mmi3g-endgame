@@ -235,20 +235,31 @@ static struct {
     void *filter;
     int pos;
     int dur;
+    int polls;
 } a2dp_time;
 
 int a2dp_poll_position(struct a2dp_trk *t)
 {
     struct wms_filter *f = t->filter;
     int tp[2];
+    char line[64];
+    int r;
 
-    if (!f || !f->dev || wms_dcmd(f->dev, 0x4008056e, tp, 8) != 0) {
+    r = !f || !f->dev ? -2 : wms_dcmd(f->dev, 0x4008056e, tp, 8);
+    if (r != 0) {
+        if (a2dp_time.polls >= 0)
+            iom_dbg_line(line, sprintf(line, "pos down r=%d\n", r));
+        a2dp_time.polls = -1;
         a2dp_time.filter = 0;
         return -1;
     }
     a2dp_time.pos = tp[0];
     a2dp_time.dur = tp[1];
     a2dp_time.filter = f;
+    if (a2dp_time.polls < 0)
+        a2dp_time.polls = 0;
+    if (a2dp_time.polls++ % 20 == 0)
+        iom_dbg_line(line, sprintf(line, "pos poll %d %d\n", tp[0], tp[1]));
     return 0;
 }
 
