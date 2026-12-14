@@ -4400,6 +4400,21 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (0x8362c50).
 - **Array member destructor**: `tst this; bt end`, `q = this + n * size` and a top-tested loop `q -= size; dtor(q)`
   is the compiler's own loop for an array member: `struct A { ~A(); E m[15]; }; A::~A() {}` (0x9079524).
+- **Callee-saved register order in a straight-line function**: local-alloc ranks the block's quantities by
+  `floor_log2(refs) * refs / (death - birth)` in insns, ties to the older one, and hands out r8 upward. A `this` used
+  for two calls (three references) ties exactly with a parameter stored right after the first call, so one insn
+  more or less between two stores decides where it lands. Count the insns in `.lreg` before trying flags, and
+  change the access paths: a field written through the object pointer needs no base insn, one through a
+  reference local puts its `add` where the reference is declared. Compiler-made pairs change the count too: a
+  `long long` member is two references of one quantity where a two-`int` struct is one DImode move
+  (MMI3GApplication `09191090`, `09186db4`).
+- **Stores that sched2 reorders in the original but not in ours**: two stores through different base registers
+  stay in source order unless their `MEM_EXPR`s are fields of one struct type, which are known not to overlap
+  whatever `-fno-strict-aliasing` says. Write the stores as fields of one message struct, not as `*(int *)(p +
+  n)` casts.
+- **`const` on a by-value parameter that lives in a frame slot**: its slot is unchanging, so a read after a call
+  is forwarded from the entry register (kept in a callee-saved register, the slot store left dead) and a load of
+  a `T *const` stack parameter moves ahead of earlier stores. Without `const` the read comes back from the slot.
 - **Generated families**: `fam2staticmixed.py` handles a unit's whole static initializer once the unit's own static
   object ctor/dtor are added as 1-argument init/fini; the assert file string after `_GLOBAL__I/D` names the next
   unit. `new` into a member with `hbAssertFailed(line, file)` on null is `m_x = new T; if (!m_x) ...` with a
