@@ -26,6 +26,10 @@ private:
 class CAudioTable {
 public:
     int isBlocked(const int &conn) __asm__("FUN_0837d600");
+    int getParam0(const int &conn) __asm__("FUN_0837dd48");
+    int getParam1(const int &conn) __asm__("FUN_0837dd74");
+    int getSource(const int &conn) __asm__("FUN_0837dda0");
+    int sameTransition(const int &a, const int &b) __asm__("FUN_0837ddcc");
 
 private:
     CAudioTableRow *m_rows;
@@ -46,4 +50,17 @@ int CAudioTable::isBlocked(const int &conn)
             ok = 0;
     }
     return ok;
+}
+
+int CAudioTable::sameTransition(const int &a, const int &b)
+{
+    int r = 0;
+    unsigned i = a;
+    if (audioTableCount > i && audioTableCount > (unsigned)b) {
+        if (getParam0(a) == getParam0(b) && getParam1(a) == getParam1(b) && getSource(a) == getSource(b))
+            r = 1;
+        else
+            r = 0;
+    }
+    return r;
 }

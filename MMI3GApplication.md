@@ -1660,19 +1660,18 @@ Parked:
 - `CAudioMixer` (0x1fc bytes): twelve 36-byte channel entries, then the sound mode, transition bytes at 0x1c0-0x1cd,
   `int` state at 0x1c4/0x1d4/0x1d8, fade-in connection 0x1dc, APS volume `short` 0x1e4, then the table (0x1e8),
   `CAudioVector` (0x1f0), channels (0x1f4), `CAmpLC` (0x1f8) and settings (0x1fc).
-- Parked:
-  - `08387ac0` (`CGResourcePrioManagerLC::checkTimers`): the firmware gives its two `CHBTrace` locals separate
-    slots and spills `this` to the frame; ours shares one slot (if/else and return variants tried).
-  - `083889ac` (`CGResourcePrioManagerLC::handle`, case order 11, 12, 13, then 1/4/7): one instruction, the 1/4/7
-    arm copies `e` before `add #26` where ours adds in place (pointer copy, `const` reference and cast tried).
-  - `083886ec` (`jobStateStatus`): 8-case switch with crossjumped tails, untried.
-  - `0837f98c 0837fb64` (`CAudioVector::RegisterSink`/`RegisterSource`): ours hoists `fp+4`/`fp+5` of the
-    connect call's `char` temporaries above the state switch (gcse code hoisting); the firmware builds them
-    after the stores (goto, flag, direct-field and cast spellings tried).
-  - `0837a328` (`runMixerStepSoundMode`): the firmware recomputes `i * 36` for the `verifySoundMode` argument after
-    the loop; ours keeps the entry address (break, goto, reference and `continue` loops tried).
-  - `0837ddcc` (`CAudioTable` compare of three transition bytes of two connections): the firmware sets `r0 = 0`
-    in the prologue for both range exits; ours sets it per exit (direct returns, flag, `bool`, `&&` chain tried).
+- The functions parked here are in C (shapes in `C-BYTE-MATCH.md`, HMI C++ classes):
+  - `08387ac0` (`checkTimers`): one slot per trace since `CHBTrace::m_info` is `const`; the plain if/else matches.
+  - `083889ac` (`handle`): the base's virtual takes the event type, and the definition has it `RpmEvent *const e`.
+    A `const` local cast from a `void *` parameter is not unchanging, the parameter itself is.
+  - `083886ec` (`jobStateStatus`): case bodies in the order 0, 1, 2, 5, 3, 4, 6, 7, default; the listener has a
+    slot per job state (granted +8, suspended +12, released +16, blocked +28) besides `requestFailed` (+24).
+  - `0837f98c 0837fb64` (`RegisterSink`/`RegisterSource`): a `bool valid` set in each good case, the stores and
+    `connect` under `if (valid)`, `refuse(conn, 32, 2)` in its `else`. `CAudioSourceList::refuse` is `void`.
+  - `0837a328` (`runMixerStepSoundMode`): a block-local `int found` set by the nested tests and tested in the loop
+    body (`if (found) { ret = verifySoundMode(m_entries[i].m_12); break; }`).
+  - `0837ddcc` (`CAudioTable::sameTransition`): `unsigned i = a;` ahead of the two range tests, and the three
+    compares as `if (x && y && z) r = 1; else r = 0;` under them; the getters return `int`.
 
 ## Round mmi-audhi (audio/SA/SPH upper half 0x9058a94-0x91d0000, `sa/`)
 

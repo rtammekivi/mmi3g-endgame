@@ -4431,6 +4431,25 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `T *const self` parameter. Its pseudo is `RTX_UNCHANGING_P`, and regmove's `fixup_match_1` returns before tying
   `self + K` to it. A free function with a plain `T *self` takes the tie (`0838553a`, `0837e258`); `-fno-regmove`
   giving the firmware's code names the pass, the flag is not the answer when the unit's neighbours need regmove.
+  Only the parameter's own pseudo is unchanging: a `T *const e = (T *)msg;` local is not (a local is only when
+  its initialiser is a constant), and cse keeps the local's pseudo. Give the parameter its real type, in the base
+  class's virtual too, and make it `T *const e` in the definition (`083889ac`).
+- **A loop exit that jumps past two tests** (`bf.s loop; bra end` with the found path at the callee in between),
+  the call's argument address recomputed from the index: the flag is tested inside the loop body, `int found = 0;
+  if (a) { if (b && c) found = 1; } if (found) { ret = f(e[i].x); break; }`. The join has several predecessors at
+  cse1, so `e[i]` is not reused, and gcse's bypass then sends the set edge to the call. The same flag tested after
+  the loop gets the recompute but leaves the `ret ? s1 : s2` test on the exit path: bypass turns the fallthrough
+  exit into a new jump block, and edges from new blocks are not bypassed a second time (the `.bypass` dump shows
+  the second "Bypass edge" for the dead block only). `break` with the call in the arm shares the address (`0837a328`).
+- **`const T &` temporaries of two calls in one frame**: each temporary is an ADDRESSOF pseudo that gets its own
+  slot in insn order when purged, stack arguments before register ones (`connect`'s six at 4-7, 8, 9, `refuse`'s
+  two at 10, 11). Named `char` locals or `const char &` locals for a call's constants get theirs at the
+  declaration, below every temporary. With the slots right and the callee address in `r0` loaded early against
+  `r1` loaded late, the callee is `void` (`0837f98c`).
+- **Range test loading the parameter before the global** (`mov.l @r5,r2; mov.l @r1,r3; cmp/hi r2,r3`): `unsigned i
+  = a;` first, then `count > i`; flipping the operands does not move the loads. A zero result set once in the
+  prologue with `mov #1,r0; mov #0,r0` at the end is `int r = 0; if (range) { if (x && y && z) r = 1; else r = 0;
+  }`; assigning the `&&` chain's value to `r` does not match (`0837ddcc`).
 - **`bt.s L; <copy of L's first insn>` against ours filling the slot from the fall-through**: reorg fills from the
   target first when the branch is predicted taken. Read the `.bp` dump: a null test on a named pointer local adds
   the pointer heuristic (19%), the same test on the expression (`if (tab[a][i]) { ... tab[a][i] - base ...}`) leaves
