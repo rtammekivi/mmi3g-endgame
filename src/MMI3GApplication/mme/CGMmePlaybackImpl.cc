@@ -169,13 +169,33 @@ struct CGMmeZoneConfig {
     int getEnhancedSkipEnabled() const { return m_enhancedSkipEnabled; }
 };
 
+class CGMmeDmsNotifier {
+public:
+    void tableChanged(const CHBString &table) __asm__("FUN_08f95918");
+};
+
 struct CGMmeDevCtrlRef {
     char m_pad0[20];
     int m_queue;
     char m_pad18[0x48 - 0x18];
     CGMmeZoneConfig *m_config;
+    char m_pad4c[0xa8 - 0x4c];
+    CGMmeDmsNotifier m_dms;
     const CGMmeZoneConfig &getConfig() const { return *m_config; }
 };
+
+extern const CHBString tableBookmarks __asm__("d_09d76aa0");
+extern const unsigned long long s_noRequestFileId __asm__("d_09503190");
+extern const CHBString s_noRequestPath __asm__("d_09a6b4c0");
+extern const CHBString tableTrackSessions __asm__("d_09d76ab4");
+extern const unsigned long long noTrackSession __asm__("d_09503180");
+int mmeResumeBookmark(int handle, unsigned long long id) __asm__("FUN_08f99fe0");
+int mmeSetTrackSession(int handle, unsigned long long id) __asm__("FUN_08f9bca4");
+int mmeCreateBookmark(int handle, int type, unsigned long long *id) __asm__("FUN_08f9a1f8");
+int mmeDeleteTrackSession(int handle, unsigned long long id) __asm__("FUN_08f9bba4");
+int mmeAttachOutput(int handle, unsigned long long id) __asm__("FUN_08f96834");
+int mmeDetachOutput(int handle, unsigned long long id) __asm__("FUN_08f9672c");
+int mmeDeleteBookmark(int handle, unsigned long long id, unsigned long long x) __asm__("FUN_08f9a0e0");
 
 struct CPlayStatus {
     char m_pad0[16];
@@ -247,6 +267,19 @@ public:
         m_skipCounter = 0;
     }
     void setSkipCounter(int c) { m_skipCounter = c; }
+    void setRequestFile(const unsigned long long &fid, const unsigned long long &noFileId, const CHBString &noPath)
+    {
+        m_70 = fid;
+        m_78 = -1;
+        m_7c = noFileId;
+        m_84 = noPath;
+        m_9c = 0;
+    }
+    void resetPosition(const unsigned long long &noFileId)
+    {
+        m_70 = noFileId;
+        m_88 = -1;
+    }
     void setA0(const int &v) { m_a0 = v; }
     const int &getSkipCounter() const { return m_skipCounter; }
 
@@ -268,7 +301,9 @@ private:
 public:
     unsigned long long m_68;
     unsigned long long m_70;
-    char m_pad78[0x88 - 0x78];
+    int m_78;
+    unsigned long long m_7c;
+    CHBString m_84;
     int m_88;
     unsigned long long m_fid;
     int m_94;
@@ -393,6 +428,7 @@ public:
     virtual void onNotifyListEvent(const int &kind, const unsigned long long &data);
 
     void setPlayState(const int &state) __asm__("FUN_083fd2c0");
+    void setPlayState(const int &state, int speed) __asm__("FUN_083fd22c");
     void updateTrackSession(const unsigned long long &id) __asm__("FUN_083fd5c0");
     void notifyError(const int &type, const int &reason, const unsigned long long &data) __asm__("FUN_083fda60");
     void notifyEvent(const int &event, const unsigned long long &fileId, const unsigned long long &playedFileId) __asm__("FUN_083fdc70");
@@ -405,11 +441,20 @@ public:
     void setAudioInfo(const CAudioInfo &info) __asm__("FUN_083fd6b8");
     void setVideoInfo(const CVideoInfo &info) __asm__("FUN_083fd628");
     void resetVideoInfo() __asm__("FUN_083fd94c");
+    void resetTimeInfo() __asm__("FUN_083fd894");
+    void resetAudioInfo() __asm__("FUN_083fd9a8");
     void notifyListEvent(const int &kind, const unsigned long long &data) __asm__("FUN_083fdd04");
 
     void setAutoPlayInfo(const CAutoPlayInfo &info) __asm__("FUN_083fd4e4");
     void sendUpdate(unsigned id) __asm__("FUN_08460808");
     void setPlayMode(const int &mode) __asm__("FUN_083fd1c0");
+    void bookmarkCreated(const unsigned long long &id) __asm__("FUN_08460c10");
+    struct CMediaInfoState {
+        int m_0[3];
+        int m_video;
+        int m_audio;
+    };
+    const CMediaInfoState &mediaInfoState() const { return *(const CMediaInfoState *)&m_13c; }
 
     int getState() const { return m_state; }
     const int &get70() const { return m_70; }
@@ -591,6 +636,29 @@ private:
 
 public:
     void init() __asm__("FUN_083fa000");
+    void restoreTrackSession(const unsigned long long &id) __asm__("FUN_083f907c");
+    int restore(const unsigned long long &id) __asm__("FUN_083f8ef4");
+    void attachOutput(const unsigned long long &id) __asm__("FUN_083f98fc");
+    void detachOutput(const unsigned long long &id) __asm__("FUN_083f9964");
+    void deleteBookmark(const unsigned long long &id) __asm__("FUN_083f9508");
+    void deleteTrackSession(const unsigned long long &id) __asm__("FUN_083f9234");
+    void resumeBookmark(const unsigned long long &id) __asm__("FUN_083f944c");
+    void resume(const unsigned long long &msid) __asm__("FUN_083f932c");
+    void createBookmark(int type) __asm__("FUN_083f93b8");
+    void errorNotPossible() __asm__("FUN_083f76d0");
+    void errorNotConnected() __asm__("FUN_083f7718");
+    void errorWrongState() __asm__("FUN_083f775c");
+    void setRequestedModes(const int &f8, const int &fc) __asm__("FUN_083f811c");
+    void showStopped() __asm__("FUN_083f8164");
+    void showPlaying() __asm__("FUN_083f81a4");
+    void showPlayingReset() __asm__("FUN_083f81e4");
+    void showPaused() __asm__("FUN_083f8234");
+    void markStopUnexpected() __asm__("FUN_083f8384");
+    void mark160() __asm__("FUN_083f83a8");
+    void showFastSlow() __asm__("FUN_083f82f4");
+    void showStoppedReset() __asm__("FUN_083f8268");
+    void requestFile(const unsigned long long &fid) __asm__("FUN_083f8a0c");
+    void setTrackSession(const unsigned long long &id) __asm__("FUN_083f9100");
 
 private:
     char m_pad0c[0x1c - 0x0c];
@@ -2850,4 +2918,231 @@ void CGMmePlaybackImpl::requestScanMode(const int &mode)
     if (mode == 1)
         value = mDevCtrl->getConfig().m_scanTime;
     checkError(mmeSetScan(mHandle, value));
+}
+
+void CGMmePlaybackImpl::restoreTrackSession(const unsigned long long &id)
+{
+    if (isConnected() != 0) {
+        mMainFSM.set138(4);
+        if (restore(id) == 0)
+            mPlaybackIf.notifyError(1, 10, id);
+    } else {
+        mPlaybackIf.notifyError(1, 1, 0ULL);
+    }
+}
+
+void CGMmePlaybackImpl::attachOutput(const unsigned long long &id)
+{
+    if (isConnected() != 0) {
+        int err = mmeAttachOutput(mHandle, id);
+        if (err != 0)
+            handleError(err);
+    } else {
+        mPlaybackIf.notifyError(1, 1, 0ULL);
+    }
+}
+
+void CGMmePlaybackImpl::detachOutput(const unsigned long long &id)
+{
+    if (isConnected() != 0) {
+        int err = mmeDetachOutput(mHandle, id);
+        if (err != 0)
+            handleError(err);
+    } else {
+        mPlaybackIf.notifyError(1, 1, 0ULL);
+    }
+}
+
+void CGMmePlaybackImpl::deleteBookmark(const unsigned long long &id)
+{
+    if (isConnected() != 0) {
+        int err = mmeDeleteBookmark(mHandle, id, 0ULL);
+        if (err == 0)
+            mDevCtrl->m_dms.tableChanged(tableBookmarks);
+        else
+            handleError(err);
+    } else {
+        mPlaybackIf.notifyError(1, 1, 0ULL);
+    }
+}
+
+void CGMmePlaybackImpl::deleteTrackSession(const unsigned long long &id)
+{
+    if (isConnected() != 0) {
+        if (id != mTrackSessionId || mMainFSM.getDevicePlayState() == 7 || mMainFSM.getRequestedPlayState() == 7) {
+            if (id == mTrackSessionId)
+                setTrackSession(noTrackSession);
+            int err = mmeDeleteTrackSession(mHandle, id);
+            if (err == 0)
+                mDevCtrl->m_dms.tableChanged(tableTrackSessions);
+            else
+                checkError(err);
+        } else {
+            mPlaybackIf.notifyError(1, 10, id);
+        }
+    } else {
+        mPlaybackIf.notifyError(1, 1, 0ULL);
+    }
+}
+
+void CGMmePlaybackImpl::resumeBookmark(const unsigned long long &id)
+{
+    if (mMainFSM.getDevicePlayState() == 7 || mMainFSM.getRequestedPlayState() == 7) {
+        mMainFSM.set138(6);
+        mMainFSM.setBookmarkId(id);
+    } else if (mMainFSM.getDevicePlayState() == 2 || mMainFSM.getRequestedPlayState() == 2) {
+        int err = mmeResumeBookmark(mHandle, id);
+        if (err != 0) {
+            mMainFSM.setRequestedPlayState(0);
+            handleError(err);
+        } else {
+            m_3f4 = 1;
+        }
+    } else {
+        mPlaybackIf.notifyError(1, 4, 0ULL);
+    }
+}
+
+void CGMmePlaybackImpl::resume(const unsigned long long &msid)
+{
+    mMainFSM.set138(5);
+    mMainFSM.setResumeMsid(msid);
+    if ((mMainFSM.getRequestedPlayState() == 0 && mMainFSM.getDevicePlayState() == 2) || mMainFSM.getRequestedPlayState() == 2) {
+        mMainFSM.prepareResume();
+        handleError(mmeStop(mHandle));
+    }
+    if ((mMainFSM.getRequestedPlayState() == 0 && mMainFSM.getDevicePlayState() == 3) || mMainFSM.getRequestedPlayState() == 3)
+        m_404 = 1;
+}
+
+void CGMmePlaybackImpl::setTrackSession(const unsigned long long &id)
+{
+    if (isConnected() != 0) {
+        mSkipFSM.resetPosition(s_noFileId);
+        mMainFSM.set138(0);
+        unsigned long long session = id;
+        if (session != 0) {
+            if (restore(id) == 0)
+                mPlaybackIf.notifyError(1, 10, id);
+        } else if (mMainFSM.getDevicePlayState() == 7 || mMainFSM.getRequestedPlayState() == 7) {
+            int err = mmeSetTrackSession(mHandle, 0ULL);
+            if (err == 0) {
+                mTrackSessionId = session;
+                mPlaybackIf.updateTrackSession(mTrackSessionId);
+            } else {
+                checkError(err);
+            }
+        } else {
+            mPlaybackIf.notifyError(1, 10, id);
+        }
+    } else {
+        mPlaybackIf.notifyError(1, 1, 0ULL);
+    }
+}
+
+void CGMmePlaybackImpl::createBookmark(int type)
+{
+    unsigned long long id = 0;
+    if (isConnected() != 0) {
+        int err = mmeCreateBookmark(mHandle, type, &id);
+        if (err != 0)
+            handleError(err);
+    } else {
+        mPlaybackIf.notifyError(1, 1, 0ULL);
+    }
+    mDevCtrl->m_dms.tableChanged(tableBookmarks);
+    mPlaybackIf.bookmarkCreated(id);
+}
+
+void CGMmePlaybackImpl::errorNotPossible()
+{
+    mPlaybackIf.notifyError(1, 3, 0ULL);
+}
+
+void CGMmePlaybackImpl::errorNotConnected()
+{
+    mPlaybackIf.notifyError(1, 1, 0ULL);
+}
+
+void CGMmePlaybackImpl::errorWrongState()
+{
+    mPlaybackIf.notifyError(1, 4, 0ULL);
+}
+
+void CGMmePlaybackImpl::setRequestedModes(const int &f8, const int &fc)
+{
+    mMainFSM.setF8(f8);
+    mMainFSM.setFc(fc);
+    if (mMainFSM.getRequestedPlayState() == 2) {
+        mMainFSM.setDeviceSpeed(1000);
+        m_420 = 1;
+    }
+}
+
+void CGMmePlaybackImpl::showStopped()
+{
+    if (m_410 == 0)
+        mPlaybackIf.setPlayState(0, 1000);
+}
+
+void CGMmePlaybackImpl::showPlaying()
+{
+    if (m_410 == 0)
+        mPlaybackIf.setPlayState(1, 0);
+}
+
+void CGMmePlaybackImpl::showPlayingReset()
+{
+    mPlaybackIf.setPlayState(1, 0);
+    mMainFSM.setRequestedPlayState(0);
+    mMainFSM.setLastStopReceivedWasUnexpected(0);
+    mMainFSM.set160(0);
+}
+
+void CGMmePlaybackImpl::showPaused()
+{
+    mPlaybackIf.setPlayState(2, 0);
+}
+
+void CGMmePlaybackImpl::markStopUnexpected()
+{
+    mMainFSM.setLastStopReceivedWasUnexpected(1);
+}
+
+void CGMmePlaybackImpl::mark160()
+{
+    mMainFSM.set160(1);
+}
+
+void CGMmePlaybackImpl::showFastSlow()
+{
+    if (mMainFSM.getF8() == 0) {
+        if ((unsigned)mMainFSM.getFc() > 999)
+            mPlaybackIf.setPlayState(3, mMainFSM.getFc());
+        else
+            mPlaybackIf.setPlayState(5, mMainFSM.getFc());
+    } else {
+        if ((unsigned)mMainFSM.getFc() > 999)
+            mPlaybackIf.setPlayState(4, mMainFSM.getFc());
+        else
+            mPlaybackIf.setPlayState(6, mMainFSM.getFc());
+    }
+}
+
+void CGMmePlaybackImpl::showStoppedReset()
+{
+    mPlaybackIf.setPlayState(2, 0);
+    mPlaybackIf.resetTimeInfo();
+    if (mPlaybackIf.mediaInfoState().m_video == 2)
+        mPlaybackIf.resetVideoInfo();
+    if (mPlaybackIf.mediaInfoState().m_audio == 2)
+        mPlaybackIf.resetAudioInfo();
+    mMainFSM.setRequestedPlayState(0);
+    mMainFSM.setLastStopReceivedWasUnexpected(0);
+    mMainFSM.set160(0);
+}
+
+void CGMmePlaybackImpl::requestFile(const unsigned long long &fid)
+{
+    mSkipFSM.setRequestFile(fid, s_noRequestFileId, s_noRequestPath);
 }
