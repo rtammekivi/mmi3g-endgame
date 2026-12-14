@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fcheck-new -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb -fno-omit-frame-pointer */
-/* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN14CtemicscpMutexC1Eii=0x08084800 _ZN14CtemicscpMutexD1Ev=0x08084844 _ZN21CtemicscpEventHandlerC2EPKc=0x089eec20 _ZN21CtemicscpEventHandlerD2Ev=0x089eec44 _ZN18CtemicstackelementC1EP17CtemicscpCallback=0x089ec878 _ZTV12Ctemicscpapi=0x09726aac _ZN12CtemicscpapiC2EPKc=0x089eab48 _ZN12CtemicscpapiD0Ev=0x089ec3b8 _ZN12CtemicscpapiD1Ev=0x089ec51c _ZN12CtemicscpapiD2Ev=0x089ec67c _ZN12Ctemicscpapi4sendEP9GCFStructP17CtemicscpCallback=0x089eb9f4 _ZN12Ctemicscpapi10registeredEv=0x089ebb18 _ZN12Ctemicscpapi12ctrlRegisterERK9CHBString=0x089ebb26 _ZN12Ctemicscpapi9ctrlResetERK9CHBStringP9GCFStruct=0x089ebb34 _ZN12Ctemicscpapi14ctrlUnregisterERK9CHBString=0x089ebbac */
+/* asmtree-syms: _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1ERKS_=0x08078b38 _ZN9CHBStringD1Ev=0x08077774 _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _Znwj=0x0807e738 _ZdlPv=0x0807e414 _ZN14CtemicscpMutexC1Eii=0x08084800 _ZN14CtemicscpMutexD1Ev=0x08084844 _ZN21CtemicscpEventHandlerC2EPKc=0x089eec20 _ZN21CtemicscpEventHandlerD2Ev=0x089eec44 _ZN18CtemicstackelementC1EP17CtemicscpCallback=0x089ec878 _ZTV12Ctemicscpapi=0x09726aac _ZN12CtemicscpapiC2EPKc=0x089eab48 _ZN12CtemicscpapiD0Ev=0x089ec3b8 _ZN12CtemicscpapiD1Ev=0x089ec51c _ZN12CtemicscpapiD2Ev=0x089ec67c _ZN12Ctemicscpapi4sendEP9GCFStructP17CtemicscpCallback=0x089eb9f4 _ZN12Ctemicscpapi10registeredEv=0x089ebb18 _ZN12Ctemicscpapi12ctrlRegisterERK9CHBStringP9GCFStruct=0x089ebb26 _ZN12Ctemicscpapi9ctrlResetERK9CHBStringP9GCFStruct=0x089ebb34 _ZN12Ctemicscpapi14ctrlUnregisterERK9CHBStringP9GCFStruct=0x089ebbac _ZN12Ctemicscpapi12processEventEP14CtemicscpEvent=0x089ec008 */
 #include "CHBString.h"
 #include "CHBTrace.h"
 #include "CGcfMessage.h"
@@ -20,6 +20,7 @@ int GCFCreator_FreeGCFMsg(char *msg) __asm__("FUN_0804a6d8");
 void hbAssertFailed(int line, const char *file) __asm__("FUN_08084cfc");
 void *hbMalloc(unsigned size) __asm__("FUN_0807e348");
 void hbFree(void *p) __asm__("FUN_0807e3c4");
+void hbSleep(int ms) __asm__("FUN_08080784");
 
 class CtemicscpCallback {
 public:
@@ -46,6 +47,22 @@ public:
     void removeListener(CtemicscpEventHandler *handler) __asm__("FUN_089ee4d8");
     int open(CtemicscpEventHandler *handler, const CHBString &type) __asm__("FUN_089ee540");
     int write(CtemicscpEventHandler *handler, const CHBString &cmd, const int &flags) __asm__("FUN_089ee5a4");
+    int reset(CtemicscpEventHandler *handler) __asm__("FUN_089ee61c");
+    const int &openRetry() const { return m_openRetry; }
+    const int &commandPending() const { return m_commandPending; }
+    const CHBString &command() const { return m_command; }
+    const int &resend() const { return m_resend; }
+
+    char m_0[100];
+    CHBString m_answer;
+    int m_answerCode;
+    int m_108;
+    int m_openState;
+    int m_116[2];
+    int m_openRetry;
+    int m_commandPending;
+    CHBString m_command;
+    int m_resend;
 };
 
 CtemicsacProxy *getSacProxy(const char *name) __asm__("FUN_089ee450");
@@ -96,6 +113,30 @@ extern const char sAliveSetEvent[] __asm__("s_097273c0");
 extern const char sAliveSetEventCall[] __asm__("s_097273d0");
 extern const char sAliveModeSet[] __asm__("s_0972741c");
 extern const char sAliveModeReset[] __asm__("s_0972742c");
+extern const char sReadParse[] __asm__("s_09727440");
+extern const char sReadNoService[] __asm__("s_09727484");
+extern const char sAliveGetState[] __asm__("s_097274c0");
+extern const char sAliveEvent[] __asm__("s_097274d0");
+extern const char sStartScp[] __asm__("s_097274dc");
+extern const char sError[] __asm__("s_097274e8");
+extern const char sSac[] __asm__("d_097274f0");
+extern const char sSacEvent[] __asm__("s_097274f4");
+extern const char sAnyService[] __asm__("d_09727530");
+extern const char sReadSend[] __asm__("s_09727534");
+extern const char sReadNoListener[] __asm__("s_09727574");
+extern const char sReadFree[] __asm__("s_097275cc");
+extern const char sEventAnswer[] __asm__("s_0972760c");
+extern const char sEventInvalid[] __asm__("s_09727660");
+extern const char sEventReadFailed[] __asm__("s_097276a0");
+extern const char sEventRetryOpen[] __asm__("s_097276d8");
+extern const char sEventOpenFailed[] __asm__("s_09727724");
+extern const char sEventOpenFailedFor[] __asm__("s_0972774c");
+extern const char sEventNotSent[] __asm__("s_09727788");
+extern const char sEventTried[] __asm__("s_097277c0");
+extern const char sEventRetryReset[] __asm__("s_097277fc");
+extern const char sEventResetFailed[] __asm__("s_0972784c");
+extern const char sEventResetFailedFor[] __asm__("s_09727878");
+extern const char sEventRegister[] __asm__("s_097278b4");
 extern const char sDeinitParser[] __asm__("s_097278e8");
 
 Ctemicscpapi::Ctemicscpapi(const char *threadName)
@@ -531,7 +572,7 @@ void Ctemicscpapi::registered()
 {
 }
 
-void Ctemicscpapi::ctrlRegister(const CHBString &msg)
+void Ctemicscpapi::ctrlRegister(const CHBString &msg, GCFStruct *gcf)
 {
 }
 
@@ -546,7 +587,7 @@ void Ctemicscpapi::ctrlReset(const CHBString &msg, GCFStruct *gcf)
     }
 }
 
-void Ctemicscpapi::ctrlUnregister(const CHBString &msg)
+void Ctemicscpapi::ctrlUnregister(const CHBString &msg, GCFStruct *gcf)
 {
 }
 
@@ -576,6 +617,176 @@ void Ctemicscpapi::setAliveEvent(int set)
         }
     }
 }
+
+int Ctemicscpapi::executeSACReading(CHBString msg)
+{
+    CHBTrace trace(&traceTemicscpapi);
+    Ctemicstackelement *element = 0;
+    GCFStruct *gcf = 0;
+    CtemicscpCallback *callback = 0;
+    CtemicscpListenerNode *node;
+    if (parseGCFMessage(msg.c_str(), &gcf) != 0) {
+        trace.error(sReadParse, msg.c_str());
+    } else {
+        if (name() == 0) {
+            trace.error(sReadNoService);
+        } else if (gcf->type == 2 && StarRec_PAL_strcmp(name(), gcf->src->name) == 0 &&
+                   (StarRec_PAL_strcmp(sAliveGetState, gcf->dest->name) == 0 ||
+                    StarRec_PAL_strcmp(sAliveSetEvent, gcf->dest->name) == 0)) {
+        } else if (gcf->type == 4 && StarRec_PAL_strcmp(sAliveEvent, gcf->name) == 0 &&
+                   StarRec_PAL_strcmp(name(), gcf->src->name) == 0) {
+        } else if (gcf->type == 4 && StarRec_PAL_strcmp(sStartScp, gcf->name) == 0 &&
+                   StarRec_PAL_strcmp(name(), gcf->src->name) == 0) {
+            m_registered = 1;
+            setAliveEvent(1);
+            registered();
+            m_listenerMutex.lock(-1);
+            for (node = m_listeners; node != 0; node = node->next)
+                node->listener->connected(this);
+            m_listenerMutex.unlock();
+        } else if (gcf->type == 4 && StarRec_PAL_strcmp(sError, gcf->name) == 0 &&
+                   StarRec_PAL_strcmp(sSac, gcf->src->name) == 0) {
+            trace.warning(sSacEvent, msg.c_str());
+        } else if (gcf->type == 5 &&
+                   (StarRec_PAL_strcmp(name(), gcf->name) == 0 || StarRec_PAL_strcmp(sAnyService, gcf->name) == 0)) {
+            if (gcf->ctrl == 10) {
+            } else if (gcf->ctrl == 11) {
+            } else if (gcf->ctrl == 12) {
+                m_listenerMutex.lock(-1);
+                for (node = m_listeners; node != 0; node = node->next)
+                    node->listener->disconnected(this);
+                m_listenerMutex.unlock();
+                ctrlReset(msg, gcf);
+            } else if (gcf->ctrl == 16) {
+                ctrlRegister(msg, gcf);
+            } else if (gcf->ctrl == 8) {
+                ctrlUnregister(msg, gcf);
+            }
+        } else {
+            trace.info(sReadSend, msg.c_str(), name());
+            node = m_listeners;
+            m_mutex.lock(-1);
+            checkOutgoingElementOnStack(gcf, &element);
+            m_mutex.unlock();
+            if (element != 0)
+                callback = element->callback();
+            m_listenerMutex.lock(-1);
+            for (; node != 0; node = node->next)
+                mapGCFMessageToApi(node->listener, msg, gcf, callback);
+            m_listenerMutex.unlock();
+            if (m_listeners == 0)
+                trace.warning(sReadNoListener);
+        }
+        if (element != 0)
+            delete element;
+        if (gcf != 0 && freeGCFStruct(gcf) != 0)
+            trace.error(sReadFree);
+    }
+    return 1;
+}
+
+void Ctemicscpapi::processEvent(CtemicscpEvent *event)
+{
+    CHBTrace trace(&traceTemicscpapi);
+    CHBString answer;
+    int ret = 0;
+    int opening = 2;
+    switch (event->id) {
+    case 0xc0000000:
+        if (m_proxy != 0) {
+            int code = m_proxy->m_answerCode;
+            answer = m_proxy->m_answer;
+            trace.info(sEventAnswer, answer.c_str());
+            if (code != 2)
+                trace.warning(sEventInvalid);
+            int read = executeSACReading(answer);
+            if (read != 1)
+                trace.error(sEventReadFailed);
+        }
+        break;
+    case 0x80000000:
+        if (m_proxy != 0) {
+            int state = m_proxy->m_openState;
+            ret = m_proxy->openRetry();
+            if (state != opening) {
+                m_state = opening;
+                trace.warning(sEventRetryOpen);
+                hbSleep(100);
+                m_proxy->open(this, CHBString(connectionType()));
+            } else if (ret != 0) {
+                m_state = state;
+                if (m_retries == 0) {
+                    if (m_name.length() == 0)
+                        trace.error(sEventOpenFailed);
+                    else
+                        trace.error(sEventOpenFailedFor, m_name.c_str());
+                }
+                hbSleep(100);
+                m_retries++;
+                m_proxy->open(this, CHBString(connectionType()));
+            } else {
+                m_retries = 0;
+                m_state = 1;
+            }
+        }
+        break;
+    case 0x80000001:
+        if (m_proxy != 0) {
+            m_openError = m_proxy->commandPending();
+            if (m_openError != 0) {
+                CHBString cmd(m_proxy->command());
+                int resend = m_proxy->resend();
+                trace.warning(sEventNotSent, cmd.c_str());
+                if (m_retries > 50) {
+                    trace.error(sEventTried, m_retries);
+                } else {
+                    if (m_state == 3) {
+                        m_state = 2;
+                        m_proxy->open(this, CHBString(connectionType()));
+                    } else if (m_state == 1) {
+                        m_state = 0;
+                        m_proxy->reset(this);
+                    }
+                    hbSleep(100);
+                    if (resend == 1)
+                        executeSSSCall(cmd, 1);
+                }
+            } else {
+                m_retries = 0;
+            }
+        }
+        break;
+    case 0x80000002:
+        if (m_proxy != 0) {
+            int state = m_proxy->m_openState;
+            ret = m_proxy->openRetry();
+            if (state != 2) {
+                m_state = 0;
+                hbSleep(100);
+                trace.warning(sEventRetryReset);
+                m_proxy->reset(this);
+            } else if (ret != 0) {
+                m_state = 0;
+                if (m_retries == 0) {
+                    if (m_name.length() == 0)
+                        trace.error(sEventResetFailed);
+                    else
+                        trace.error(sEventResetFailedFor, m_name.c_str());
+                }
+                hbSleep(100);
+                m_retries++;
+                m_proxy->reset(this);
+            } else {
+                m_retries = 0;
+                m_state = 1;
+                if (start() != 1)
+                    trace.error(sEventRegister);
+            }
+        }
+        break;
+    }
+}
+
 
 void Ctemicscpapi::setPriority(unsigned priority)
 {
