@@ -29,3 +29,5 @@
 807b3bb0 01bcc284 b0800028 [!a2] mvk .S1 0,a1: H264BP on a packet boundary decodes down to an empty buffer
 807b3bb4 00004000 00000000 nop: mid-packet the stock mark (a1 = c[36]) applies, so decoding cannot stall
 807b3bb8 0213e05b 008caa74 stw .D1T1 a1,*+a3[a5]: current low-water mark
+80786ef0 018000e8 01801028 video task data request threshold: mvkh .S1 65536,a3 -> mvk .S1 32,a3
+807a04f0 006b8120 00508120 presentation decision, frame without a time: bnop .S1 0x807a068c,4 (show) -> bnop .S1 0x807a0620,4 (count as late: dropped when a newer frame is queued, shown when alone)

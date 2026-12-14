@@ -18,7 +18,7 @@ tools/aa-host.sh all test         # out/aa-host/{aa-host,aa_loop,adbfwd}, then r
 
 `aad` builds like `adblink`: GCC 3.4.4 `-std=gnu99`, binutils 2.16.1, the SDK crt and libgcc pieces, stubs of the
 firmware's `libusbdi`, `libsocket` and `libc`. mbedTLS compiles unchanged with it. `aad` is in efs-system (`/mnt/efs-system/bin/aad`) and `PSSBSSProcess.sh` keeps it running as
-`aad -c 127.0.0.1:37005`, log `/tmp/aad.log` (last run only). To run a test build instead, push it to `/fs/tmpfs`,
+`aad -v -C 2 -P 1 -c 127.0.0.1:37005` (auto-show, ChaCha20 only, `-P 1`; car-tested 2026-12-14), log `/tmp/aad.log` (last run only). To run a test build instead, push it to `/fs/tmpfs`,
 `touch /tmp/aad.hold; slay aad` (the loop pauses while the file exists) and start the copy by hand; `rm /tmp/aad.hold`
 and `slay aad` go back to the flashed one. The other tools are pushed with `mmi push` as needed.
 
@@ -564,7 +564,7 @@ Where the delay between a picture reaching io-media and the screen comes from (`
   never dropped, so the backlog the phone's resume burst leaves in the DSP stays until the screen goes quiet. The
   "newest frame" word below is the fix to try.
 
-Not on the car yet (2026-12-13), built as DSP images and modelled on an arrival trace from the car. The model's
+In `patches.txt` since card 1124: car 2026-12-14 (`pfND`) took `oldest` from ~1.7 s to ~65 ms, at ~6 of 30 fps skipped. Built as DSP images and modelled on an arrival trace from the car. The model's
 decoder buffer has the distribution of the car's `inbuf` samples for a decode time of about 10 ms + 3 ms per KB of
 picture (12 ms for the typical 670 B picture, 67 ms for a 19 KB knob-click picture); with that the delay from aad
 to the display decision is about 1.2 s now on the traced 30 fps screen, 75 ms with both words, 50 ms with
