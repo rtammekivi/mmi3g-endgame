@@ -781,8 +781,8 @@ Cluster: `AndroidAutoClusterScreen` (combi screen 190097, a free ID in `CombiScr
 widget 2, style 2) writes its four lines (text elements 1-4), the title (13) and the cursor bar into
 `CombiElementBank` itself instead of binding widgets to models. While `aad` holds the speakers (`MEDIA 1`), the first
 left-roller turn (20) asks `aad` for the root (`B G 0 ` with an empty path) and shows it on terminal 1 once the
-phone's answer has ended (`AAB END`); `AAB NONE` turns the list off for the session. Without the list, a left-roller
-turn on an audio page skips a track instead (`K P/R 14` for direction 0, else 13; the turn that found out does too).
+phone's answer has ended (`AAB END`); `AAB NONE` turns the list off for the session. Without it, the roller shows a
+placeholder list instead: `Next track` and `Previous track`, which send `K P/R 14` and `K P/R 13` when pressed.
 In every car log so far the phone (Spotify) opens channel 10 but never channel 11, so the list stays off. Turning moves
 the cursor (more items are fetched near the end of a partial list), pressing (any key the cluster screen gets, 19 for
 the roller) opens a source or list (`B G 0 <path>`) or plays a song (`B I 5 <path>`), and `..` goes back up. After

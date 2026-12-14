@@ -63,7 +63,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private volatile long clusterUsed;
     private int clusterSeq;
     private volatile boolean browse = true;
-    private volatile int pendingSkip;
     private boolean listWanted;
     private int watchSeq;
     private int nowPlayingSaved = -1;
@@ -185,12 +184,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         if (n != CLUSTER_ROLLER || !AndroidAutoLink.isAudioPage(n4)) {
             return false;
         }
-        if (!link.browse) {
-            link.skip(n2 == 0 ? NEXT : PREV);
-            return true;
-        }
         link.log("cluster roller " + n2 + " " + n3 + " on screen " + n4 + ", showing Android Auto media");
-        link.pendingSkip = n2 == 0 ? NEXT : PREV;
         link.clusterShow(AndroidAutoClusterScreen.ID);
         return true;
     }
@@ -314,6 +308,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         if (hMIService == null) {
             return;
         }
+        if (n0 == AndroidAutoClusterScreen.ID && !this.browse && !AndroidAutoClusterScreen.hasItems()) {
+            AndroidAutoClusterScreen.skipList();
+        }
         if (n0 == AndroidAutoClusterScreen.ID && !AndroidAutoClusterScreen.hasItems()) {
             if (this.browse && !this.listWanted) {
                 this.listWanted = true;
@@ -368,16 +365,19 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         this.browse = false;
         this.listWanted = false;
         this.log("media browser not offered by the phone");
-        if (bl && this.pendingSkip != 0) {
-            this.skip(this.pendingSkip);
+        if (bl) {
+            this.clusterShow(AndroidAutoClusterScreen.ID);
         }
-        this.pendingSkip = 0;
     }
 
-    private void skip(int n) {
-        this.log("cluster roller: " + (n == NEXT ? "next" : "previous") + " track");
-        this.send("K P " + n);
-        this.send("K R " + n);
+    static void skip(boolean bl) {
+        AndroidAutoLink link = instance;
+        if (link != null) {
+            int n = bl ? NEXT : PREV;
+            link.log("cluster list: " + (bl ? "next" : "previous") + " track");
+            link.send("K P " + n);
+            link.send("K R " + n);
+        }
     }
 
     private synchronized void browserReady() {
