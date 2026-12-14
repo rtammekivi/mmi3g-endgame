@@ -26,8 +26,11 @@ const char *sourceName(int id) __asm__("FUN_083816d8");
 const char *sinkName(int id) __asm__("FUN_08381cb0");
 const char *errorText(int code) __asm__("FUN_0838c8c0");
 
+struct CListenerTarget;
+typedef void (*ListenerFn)(CListenerTarget *target, const int &src, const int &sink);
+
 struct CListenerCall {
-    void *m_fn;
+    int m_fn;
     int m_adj;
 };
 
@@ -91,6 +94,10 @@ class CAudioListener {
 public:
     void invoke(int src, int sink, CListenerCall call) __asm__("FUN_08389830");
     void error(int src, int sink, int err) __asm__("FUN_08389870");
+
+private:
+    int m_0;
+    char *m_target;
 };
 
 struct CListenerNode {
@@ -177,6 +184,15 @@ private:
     int m_4[68];
     CListenerRegistry *m_registry;
 };
+
+void CAudioListener::invoke(int src, int sink, CListenerCall call)
+{
+    if (m_target) {
+        ListenerFn fn = (call.m_fn & 1) ? *(ListenerFn *)(*(int *)(m_target + call.m_adj) + call.m_fn - 1)
+                                        : (ListenerFn)call.m_fn;
+        fn((CListenerTarget *)(m_target + call.m_adj), src, sink);
+    }
+}
 
 void CSGAudioManagement::notifyListeners(int src, int sink, CListenerCall call)
 {

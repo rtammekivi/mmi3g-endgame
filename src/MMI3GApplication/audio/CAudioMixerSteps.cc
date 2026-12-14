@@ -307,3 +307,82 @@ int CAudioMixer::runMixerStepConflict()
     t.info(msgStepConflictResult, ret ? msgWorking : msgNothingToDo);
     return ret;
 }
+
+void CAudioMixer::calculateTargetVolume(const int &ch)
+{
+    CHBTrace t(&traceVolume);
+    unsigned volume;
+    m_entries[ch].m_target = m_settings->getAmpValue(m_entries[ch].m_12, 0);
+    if (m_table->isMuted(m_entries[ch].m_12)) {
+        if (((m_step == 1) | (m_step == 3)) != 0) {
+            if (m_settings->clampToRange(m_entries[ch].m_12, 0)) {
+                t.info(msgLimitDemute);
+                m_entries[ch].m_target = m_settings->getAmpValue(m_entries[ch].m_12, 0);
+            }
+        }
+    }
+    if (stopAPS(m_entries[ch].m_12)) {
+        if (m_step == 0) {
+            if (m_1e0 != 0) {
+                if (noneIdle()) {
+                    unsigned limit = m_settings->getAmpValue(121, 0);
+                    if (m_entries[ch].m_target < limit) {
+                        t.info(msgLimitTA);
+                        m_entries[ch].m_target = limit;
+                    }
+                }
+            }
+        }
+    }
+    if (m_settings->isConfigured(m_entries[ch].m_12, 2)) {
+        int active = 0;
+        if (needsUpdate(18)) {
+            active = m_entries[m_channels->sinkOf(18) - 1].m_16 == 1;
+        }
+        if (!active) {
+            if (needsUpdate(16)) {
+                active = m_entries[m_channels->sinkOf(16) - 1].m_16 == 1;
+            }
+        }
+        if (!active) {
+            if (needsUpdate(21)) {
+                active = m_entries[m_channels->sinkOf(21) - 1].m_16 == 1;
+            }
+        }
+        if (active) {
+            volume = m_settings->getAmpValue(m_entries[ch].m_12, 2);
+            unsigned low = m_settings->getAmpValue(m_entries[ch].m_12, 28);
+            unsigned high = m_settings->getAmpValue(m_entries[ch].m_12, 29);
+            if (volume < low)
+                volume = low;
+            else if (volume > high)
+                volume = high;
+            if (volume < m_entries[ch].m_target) {
+                m_entries[ch].m_target = volume;
+                t.info(msgNavAttenuate, ch + 1, m_entries[ch].m_target);
+            }
+        }
+    }
+    if (m_settings->isConfigured(m_entries[ch].m_12, 1)) {
+        int active = 0;
+        if (m_states->state(7) == 5)
+            active = 1;
+        if (!active) {
+            if (m_states->state(239) == 5)
+                active = 1;
+        }
+        if (active) {
+            volume = m_settings->getAmpValue(m_entries[ch].m_12, 1);
+            unsigned low = m_settings->getAmpValue(m_entries[ch].m_12, 26);
+            unsigned high = m_settings->getAmpValue(m_entries[ch].m_12, 27);
+            if (volume < low)
+                volume = low;
+            else if (volume > high)
+                volume = high;
+            if (volume < m_entries[ch].m_target) {
+                m_entries[ch].m_target = volume;
+                t.info(msgAPSAttenuate, ch + 1, m_entries[ch].m_target);
+            }
+        }
+    }
+}

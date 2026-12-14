@@ -1686,35 +1686,17 @@ Parked:
   destructor), `CSGAudioManagementCtor.cc` (constructor, destructors, `UnregisterClientInterface`),
   `CEntSourceList.cc` (the cluster list's `remove`), `CAudioErrorText.cc`, `AudioManagerEntSource.cc`,
   `responseError` in `CSGAudioManagement.cc` and six handlers in `CAudioMixerReqAV9.cc`.
-- Parked:
-  - `08379b4c` (`CAudioMixer::calculateTargetVolume`): structure matches, 125 halfwords differ. `this` and the
-    `getAmpValue` address swap r11/r12, and ours cse's the NAV block's constant 36 into r9 where the firmware
-    rematerialises it (`-fno-cse-skip-blocks` fixes that block alone). if/else-if and ternary clamps, a pinned
-    `self`, named condition locals and a goto form tried.
-  - `08386f28 083870a8` (`CAudioTransitionHandler::setSourceDelayed`/`setSourceActive`, 9 and 32 halfwords): the
-    firmware hoists `this + 8` (the sink list) out of the second loop but not the third; ours hoists neither, and
-    `setSourceActive` also allocates differently (shared or earlier loop variable, `char`, a list reference tried).
-  - `08386c94` (`CAudioTransitionHandler::setConnection`, 16 halfwords): the firmware's `m_count > 0` test jumps
-    through a `bt.s then; bra else` trampoline and the second loop's entry test compares a separate constant 0
-    (shared `i`, a goto to the channel part, `char`, a separate `j` tried).
-  - `08385880` (`CAudioChannelContext::setSoundSettings`, 87 halfwords): a `switch` on the channel state and
-    `item != local` compares give the structure. The firmware keeps `ret` in r11, with `changed` (the feature mask)
-    in its own r10 set in the first call's delay slot; ours puts both in r10. The `int` loudness local is also
-    zeroed from its own register, apart from the byte locals' zero (`changed` as `int` or declared first, and an
-    uninitialised `ret` tried).
-  - `0838318c` (`CAmpLC::sendMixerStart`, 19-23 halfwords): five-byte records read with the `CValueStream`
-    `>>` operators. The firmware zeroes the counter `i` in the prologue (r9, also the zero for the byte locals) and
-    tests `cmp/hs n,i` at loop entry, then counts down with `add #-1`/`tst`. A `for (unsigned i = 0 ...)` folds the
-    entry test to `tst`; declaring `i` before the `CHBTrace` keeps the compare, but then the `0xe0` member offset
-    is hoisted into r9 and the count uses `dt` (`while`, `int i` and inline-swap variants tried).
-  - `08389830` (`CAudioListener::invoke`, 4 halfwords): a pointer-to-member call through the by-value
-    `{fn, adj}` pair. The firmware loads the target straight into r0 and tests `fn & 1` as `mov #1,r1; and r2,r1`; a
-    hand-written ternary gets the test but keeps the target in r4 (a real member pointer gives `xor #1`/`and #1`;
-    `if (T *t = ...)`, a separate `obj` and `!=`/negated forms tried).
-  - `0838c234` (`CSGAudioManagement::sendCurrentEntertainmentSources`, 14 halfwords): only the cluster loop's `i`
-    differs. The firmware gives it r10 (the dead `state` argument's register) and stores `state` and `cluster`
-    before `i = 0`, `src`/`sink` after; ours gives it r8. Store orders, an inline entry constructor, a `while` or
-    early `i`, an inline remove helper and both compare directions tried.
+- The functions parked here are in C (shapes in `C-BYTE-MATCH.md`, HMI C++ classes):
+  - `08379b4c` (`calculateTargetVolume`): one `unsigned volume` at function scope for the NAV and the APS block,
+    `active = entry == 1` under each `needsUpdate`, and `((m_step == 1) | (m_step == 3)) != 0`.
+  - `08386c94 08386f28 083870a8` (`setConnection`, `setSourceDelayed`, `setSourceActive`): an `int found` with
+    `break`, no `return` inside the loops; the free-sink loop reads the list through a reference local, and
+    `setSourceActive` tests `found != 1` after its first loop.
+  - `08385880` (`setSoundSettings`, `audio/CAudioChannels.cc`): the items are indexed by the channel,
+    not the source; `state()` (`08385710`) is defined ahead of it in the same file and called per comparison.
+  - `0838318c` (`sendMixerStart`): the count, then `i = 0`, then the byte locals; `while (i < n) { i++; ...`.
+  - `08389830` (`CAudioListener::invoke`): the member-pointer call written out by hand on `{fn, adj}`.
+  - `0838c234` (`sendCurrentEntertainmentSources`): the entry filled in the order src, sink, state, cluster.
 
 ## Round mmi-audhi (audio/SA/SPH upper half 0x9058a94-0x91d0000, `sa/`)
 
