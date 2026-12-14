@@ -469,7 +469,7 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   `83aa308(839c0b0(this + 0x3e4), a)`) is generated into `CSGBrowserImplMsg1.cc`. A `const int &` virtual argument
   from an int member makes no temporary: use an unsigned member. A trace scope followed by a virtual call needs its
   own `{}` block. `this + 124` setters need plain members, not `word(off)`. Parked: 0x8f694a4 (`@(0,r1)` store
-  with 0xc0000004), 0x913d568.
+  with 0xc0000004).
     `HandleEvnt_` Callwaiting 0x84af7dc, Clir 0x84af904, Suppservice 0x84b0074, Ussd 0x84b0164 (only `r10`/`r12`
     swapped) and `HandleResp_ReadSCA` 0x84a1eec (42 diff lines in every declaration order).
   - `HandleResp_*`/`HandleEvnt_*` (`bt/CSGTelDev*ApiHandle.cc`, `CTelDevApi.h`): `CHBTrace trace(&T); trace.info(fmt,
@@ -704,13 +704,18 @@ keeps the matches (216).
   slot is the case's `this + K` base (`add r10,r9`). `float` fields are `fmov` copies. A vtable slot can come from
   `@(r0,rN)` with the constant in either register, or from an `add rK` of a frame offset that GCC reused as the slot
   offset. Past 127 ids the capacity is `0x104 - K` (`add #-K,r1` after the 0x104 compare constant).
-- Parked:
-  - `08168324`: one `operator=` arm stores through a message register the walker reads as `msg+56`, so the data
-    struct layout overlaps.
-  - `08c892b8`: its module is `-fomit-frame-pointer` (r15-based frame, like `hb/stubRequestInstNoFp.cc`). One arm
-    copies a struct of a short and 11+ words that the walker sees only in part; a member-wise inline `operator=`
-    gives the short-then-pairs copy order, but the struct is longer than 48 bytes.
-  - `08d2a77c`: a four-`float` struct copied with `fmov @r1+` pairs.
+- Three handlers are the generator's output with a value type edited by hand (`hb/stubNotifyRequestStructs.cc`,
+  `hb/stubNotifyRequestNoFp.cc`):
+  - `08168324`: attribute `0xc000000b` assigns its value over the start of the data struct (`operator=` with
+    `msg + 56` as the destination, overlapping the other fields): its setter is `*(V *)this = v`. Its two-word
+    value is copied word by word through two base registers (load, store, load, store): a struct of two `int`
+    with an inline member-wise `operator=`; `int m_0[2]` is one 8-byte move that loads both words first.
+  - `08d2a77c`: `fmov @r1+,fr3; fmov @r1+,fr2; fmov fr2,@r2; fmov fr3,@-r2`, twice, is a struct of two `double`
+    with an inline member-wise `operator=`.
+  - `08c892b8` (`-fomit-frame-pointer` module): an 84-byte value with an inline member-wise `operator=`. Two words
+    loaded before either store are a two-`int` struct member, a new pair of base registers at `+44` is a nested
+    struct of four `int` with its own inline `operator=`, and `@(0,rN)` on a base of `+64` is a direct member at 64
+    (a nested struct there gives `@rN`).
 
 ## Audio, tuner and CSPH/DAB stub generators
 
@@ -1041,8 +1046,8 @@ Parked:
   arguments, and writes the arms in address order, the ids of a shared arm as stacked `case` labels. Arguments are
   `msg.at(off)` references or `msg.get<T>(off)` by-value loads (`mov.b`/`mov.w` with `extu` give the unsigned types).
   Far fields need the data-struct base: `msg.m_data.at(off - 56)` keeps `msg+56` in a register and adds to it, as the
-  firmware does. Parked: `084c55fc`, whose epilogue at 0x84c5e6a the bodies file gives to the separate entries
-  `084c5aa4`/`084c5d54`.
+  firmware does. `084c55fc` matched once the bodies file gave it its whole body: the layout had split
+  the far-branch islands at 0x84c5aa4 and 0x84c5d54 off as functions and listed 0x84c5d5e-0x84c5e6a as data.
 - `audio/recordSet.cc` (`0907ae90 0907a64c 090761b8`): record setters with `unsigned char` parameters and members;
   `090761b8` calls the base `set` and stores its own three fields through an inline `setOwn(c, v, m)`, which gives
   the `add #4,r15` right after the call. `hb/staticInitString.cc` (`0835e820 08fdaf78 08fdb0a0`): static
@@ -1628,7 +1633,8 @@ Parked:
   `reg(arg, this)`; one type per member constructor address so repeated calls share the pool word),
   `tools/gencopymembers.py` (member-wise copy constructors in the init list) and `tools/genctorassign.py` (copy
   constructors that default-construct and assign in the body), `tools/genmsgq.py` (message senders
-  `m = create(self, kind); char *q = m + 56; stores; post(self, m)`, tries store orders and `const` stack parameters).
+  `m = create(self, kind); char *q = m + 56; stores; post(self, m)`, tries store orders, `const` stack parameters,
+  data-struct fields through `m->d` or a late `D &d = m->d`, and `self` in a register local; `sa/msgFieldsNosib.cc`).
 - Message payloads: `char *q = m + 56; *(int *)(q + 64) = v;` gives the firmware's `@(0,rN)` store (an offset that is
   a multiple of 64 is legitimized as `(plus sum 0)`) and also fixes some `self`/parameter register orders. Stack
   parameters are `const int pN` in the definition only, so their load schedules early; stores follow parameter order.
@@ -1639,18 +1645,44 @@ Parked:
   io2(io1(s, &n), &m_12); for (i < m_0) io2(s, m_8 + i * E);`, readers `int n = 0;` with `reserve(n)` before the
   loop and `m_0 = n` after it.
 - `audio/respAV35*.cc` were committed without their `split` lines; they are registered now.
+- Message senders (`sa/msgFieldsNosib.cc`, `msgStackNosib.cc`, `msgRequestNosib.cc`, `msgFactory.cc`):
+  - The callee-saved registers follow local-alloc's priority, references over lifetime in insns: `self` (three
+    references) ties with a parameter stored right after `create` and wins the tie as the older quantity. Each
+    insn between two stores at allocation time moves that order, and so does every access path.
+  - The message is a struct with its data struct at +56, and the stores are field accesses: `m->d.f0 = p1;
+    m->d.f4 = p2; D &d = m->d; d.f8 = p3;` gives `@(56,r0)`, `@(60,r0)` and `@(8,r1)`. Field references of one
+    struct type are known not to overlap, so sched2 moves the `m->d` stores behind the `d.` one
+    (`-fno-strict-aliasing` only keeps `*(int *)` stores in order). Fields at +56/+60 written through `m` with the
+    rest through a late `D &d` puts `self` between the parameters (`09191090`); `D &d` declared first, then an
+    `m->d.f0` store, keeps `d` in a callee-saved register next to them (`090721b4`, `091c4920`).
+  - Two stack words loaded before either store are one `long long` parameter and field (`0918d768`, `091911b4`).
+    A stack pointer parameter loaded ahead of an earlier store is `const int *const p`: the load of an unchanging
+    slot does not wait for the stores.
+  - `char`/`short` register parameters with a frame slot go through `const T &` member setters of the data
+    struct (`m->d.set8(p)`). A parameter reloaded from its slot after `create` is plain, one kept in a callee-saved
+    register with its slot store still there is `const` (the slot is unchanging, so the read is forwarded from
+    the register); `const` on the first one also orders the two entry stores (`0916a698`, `0917e47c`).
+    `unsigned short`/`unsigned char` stack parameters are extended and written back to their slot at entry
+    (`0916a574`).
+  - Request senders (`proxyTrack(self, flags, ++self->m_16, a)`, `m->m_52 = self->m_16`, `return self->m_16`)
+    take the same data-struct shape; a field past +316 of the data gives the `mov.w`/`add r0` base (`09125b44`).
+  - Six senders of two or three register parameters with every field at +64 or above keep `self` in a
+    `register void *s __asm__("rN") = self;` local (`09185604 09185764 091858d0 09185918 09185b14 0918d818`): the
+    firmware has `self` after the first two parameters, which needs one more insn after the second store at
+    allocation time than any field, cast or setter shape gave.
+  - `091cfcfc` is the message factory `new M(address(), kind)`; the sender behind it at 0x91cfd4c had no entry in
+    the bodies file (its range was listed under 0x8879bdc).
+- `0913d568` (`sa/stubSendWord.cc`): the DSI stub sender template with `D &d = msg->d; d.f64 = p0;`.
+- `sa/assignMembers.cc`: member-wise `operator=` returning `*this`. `09186db4`: the 8-byte members are `long long`;
+  as two-`int` structs `this` and `o` swap registers and the high-word stores move. `0907cba8`: `if (&o != this)`
+  (operand order of the `cmp/eq`), a base `operator=` call, and two-`char` members whose inline `operator=` has
+  the same self test.
+- `0905d9a8` (`sa/ctorBlockMember.cc`): a base constructor call, then the 12-byte member in the init list
+  (`__movstrSI12_i4` through r3, the vptr store in its delay slot).
+- `0905d484` (`sa/handler1000.cc`): `short code = *(short *)(p + 22); __asm__ volatile("" : : "r"(p)); if (code ==
+  1000)` copies `p` in the `bt.s` delay slot instead of adding in place.
 - Parked:
-  - Message senders whose `self` lands in a later callee-saved register than the parameters (`createMsg`, payload
-    stores, `post`; `char *q = m + 56`, store orders and `const` stack parameters tried):
-    `09185604 09185764 091858d0 09185918 09185b14 0918d818 09191090 09191358 09191300 0918d768 0916a698
-    091911b4 0917e530 0917e47c 0916a628 0916a574 090721b4 091363c0 0913615c 091cfcfc 091cb71c`, the stack-argument ones `09125b44 09125dc0 091360b0 09185960 09185a78 09191110 091c48bc 091c4920
-    091c4d0c 091c4da0 09135ef8 09135fd4`.
-  - `0913d568`: `@(0,rN)` store at +120 of a new object, not yet tried with a `q = p + 56` base pointer.
-  - `09186db4`: copy constructor where `o` takes r8 and `this` r9; `0905d9a8`: the member call's address is loaded
-    into r3 ahead of the vptr store; `0907cba8`: an `@(0,r1)` load.
   - Not functions (branch-target fragments): `0912eb4c 09129e80 091a23f6 091c9cf4 091c9cfe`.
-  - `0905d484` (one-arm `1000` handler): `char *h = p + 20` gives the registers but the code test then reads
-    `p + 22` in place, where the firmware copies `p` in the `bt.s` delay slot.
   - Left for the stub-handler round: about 70 `08093a20` dispatchers, 50 `080604ec` request handlers and 70
     `0806ee48`/`0806ed8c` notification setters (`09068f0c 09180f90 0905ff9c 0913b57c`).
 

@@ -13466,3 +13466,301 @@ void S09217768::handle(const CStubRequest &msg)
     }
 }
 
+class S084c55fc {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7(const CStubField &);
+    virtual void v8(const CStubField &);
+    virtual void v9(const CStubField &, const CStubField &);
+    virtual void v10(const CStubField &);
+    virtual void v11(const CStubField &);
+    virtual void v12();
+    virtual void v13(const CStubField &);
+    virtual void v14(const CStubField &);
+    virtual void v15(const CStubField &);
+    virtual void v16(const CStubField &, const CStubField &, const CStubField &);
+    virtual void v17(const CStubField &, const CStubField &, const CStubField &);
+    virtual void v18(const CStubField &);
+    virtual void v19(const CStubField &);
+    virtual void v20(const CStubField &);
+    virtual void v21(const CStubField &);
+    virtual void v22(const CStubField &);
+    virtual void v23(const CStubField &, const CStubField &);
+    virtual void v24(const CStubField &, const CStubField &);
+    virtual void v25(const CStubField &, const CStubField &, const CStubField &);
+    virtual void v26(const CStubField &);
+    virtual void v27(const CStubField &);
+    virtual void v28();
+    virtual void v29();
+    virtual void v30(const CStubField &);
+    virtual void v31(const CStubField &, const CStubField &);
+    virtual void v32(const CStubField &);
+    virtual void v33(const CStubField &);
+    virtual void v34();
+    virtual void v35(const CStubField &, const CStubField &);
+    virtual void v36(const CStubField &, const CStubField &);
+    virtual void v37(const CStubField &);
+    virtual void v38(const CStubField &, const CStubField &, const CStubField &);
+    virtual void v39(const CStubField &, const CStubField &, const CStubField &, const CStubField &);
+    virtual void v40(const CStubField &);
+    virtual void v41(const CStubField &, const CStubField &);
+    virtual void v42(const CStubField &);
+    virtual void v43(const CStubField &, const CStubField &, const CStubField &);
+    virtual void v44();
+    virtual void v45();
+    virtual void v46(const CStubField &);
+    virtual void v47(const CStubField &, const CStubField &);
+    virtual void v48(const CStubField &, const CStubField &);
+    virtual void v49(const CStubField &, const CStubField &);
+    virtual void v50(const CStubField &, const CStubField &, const CStubField &);
+    virtual void v51(const CStubField &, const CStubField &, const CStubField &, const CStubField &);
+    virtual void v52(const CStubField &, const CStubField &, const CStubField &);
+    virtual void v53(const CStubField &, const CStubField &);
+    virtual void v54(const CStubField &, const CStubField &);
+    virtual void v55(const CStubField &);
+    virtual void v56(const CStubField &);
+    virtual void v57(const CStubField &, const CStubField &);
+    virtual void v58(const CStubField &, const CStubField &, const CStubField &);
+    virtual void v59();
+    int check084c559c(const CHBStubClient &client, unsigned id, int n) __asm__("FUN_084c559c");
+    void handle(const CStubRequest &msg) __asm__("FUN_084c55fc");
+    char m_4[96];
+    int m_busy;
+};
+
+void S084c55fc::handle(const CStubRequest &msg)
+{
+    CHBStubClient client(msg.m_id, 0, msg.sender());
+    if (msg.m_kind == 0x100) {
+        switch (msg.m_id) {
+        case 49:
+            if (check084c559c(client, 0x80000031, msg.m_52))
+                v45();
+            break;
+        case 12:
+            if (check084c559c(client, 0x8000000c, msg.m_52))
+                v44();
+            break;
+        case 38:
+            if (check084c559c(client, 0x80000026, msg.m_52))
+                v46(msg.m_data.at(68));
+            break;
+        case 54:
+            if (check084c559c(client, 0x80000036, msg.m_52))
+                v59();
+            break;
+        case 5:
+            if (check084c559c(client, 0x80000005, msg.m_52))
+                v10(msg.m_data.at(4));
+            break;
+        case 6:
+            if (check084c559c(client, 0x80000006, msg.m_52))
+                v11(msg.m_data.at(0));
+            break;
+        case 7:
+            if (check084c559c(client, 0x80000007, msg.m_52))
+                v12();
+            break;
+        case 2:
+            if (check084c559c(client, 0x80000002, msg.m_52))
+                v7(msg.m_data.at(0));
+            break;
+        case 0:
+            if (check084c559c(client, 0x80000000, msg.m_52))
+                v5();
+            break;
+        case 3:
+            if (check084c559c(client, 0x80000003, msg.m_52))
+                v8(msg.m_data.at(4));
+            break;
+        case 1:
+            if (check084c559c(client, 0x80000001, msg.m_52))
+                v6();
+            break;
+        case 4:
+            if (check084c559c(client, 0x80000004, msg.m_52))
+                v9(msg.m_data.at(0), msg.m_data.at(4));
+            break;
+        case 23:
+            if (check084c559c(client, 0x80000017, msg.m_52))
+                v25(msg.m_data.at(8), msg.m_data.at(24), msg.m_data.at(28));
+            break;
+        case 24:
+            if (check084c559c(client, 0x80000018, msg.m_52))
+                v26(msg.m_data.at(20));
+            break;
+        case 25:
+            if (check084c559c(client, 0x80000019, msg.m_52))
+                v27(msg.m_data.at(8));
+            break;
+        case 21:
+            if (check084c559c(client, 0x80000015, msg.m_52))
+                v22(msg.m_data.at(20));
+            break;
+        case 9:
+            if (check084c559c(client, 0x80000009, msg.m_52))
+                v20(msg.m_data.at(8));
+            break;
+        case 20:
+            if (check084c559c(client, 0x80000014, msg.m_52))
+                v21(msg.m_data.at(8));
+            break;
+        case 53:
+            if (check084c559c(client, 0x80000035, msg.m_52))
+                v23(msg.m_data.at(8), msg.m_data.at(24));
+            break;
+        case 22:
+            if (check084c559c(client, 0x80000016, msg.m_52))
+                v24(msg.m_data.at(20), msg.m_data.at(28));
+            break;
+        case 17:
+            if (check084c559c(client, 0x80000011, msg.m_52))
+                v17(msg.m_data.at(0), msg.m_data.at(12), msg.m_data.at(16));
+            break;
+        case 18:
+            if (check084c559c(client, 0x80000012, msg.m_52))
+                v18(msg.m_data.at(8));
+            break;
+        case 19:
+            if (check084c559c(client, 0x80000013, msg.m_52))
+                v19(msg.m_data.at(0));
+            break;
+        case 15:
+            if (check084c559c(client, 0x8000000f, msg.m_52))
+                v15(msg.m_data.at(8));
+            break;
+        case 8:
+            if (check084c559c(client, 0x80000008, msg.m_52))
+                v13(msg.m_data.at(0));
+            break;
+        case 14:
+            if (check084c559c(client, 0x8000000e, msg.m_52))
+                v14(msg.m_data.at(0));
+            break;
+        case 16:
+            if (check084c559c(client, 0x80000010, msg.m_52))
+                v16(msg.m_data.at(8), msg.m_data.at(12), msg.m_data.at(16));
+            break;
+        case 43:
+            if (check084c559c(client, 0x8000002b, msg.m_52))
+                v52(msg.m_data.at(40), msg.m_data.at(68), msg.m_data.at(76));
+            break;
+        case 44:
+            if (check084c559c(client, 0x8000002c, msg.m_52))
+                v53(msg.m_data.at(72), msg.m_data.at(68));
+            break;
+        case 45:
+            if (check084c559c(client, 0x8000002d, msg.m_52))
+                v55(msg.m_data.at(40));
+            break;
+        case 52:
+            if (check084c559c(client, 0x80000034, msg.m_52))
+                v54(msg.m_data.at(40), msg.m_data.at(68));
+            break;
+        case 40:
+            if (check084c559c(client, 0x80000028, msg.m_52))
+                v49(msg.m_data.at(72), msg.m_data.at(68));
+            break;
+        case 46:
+            if (check084c559c(client, 0x8000002e, msg.m_52))
+                v56(msg.m_data.at(40));
+            break;
+        case 13:
+            if (check084c559c(client, 0x8000000d, msg.m_52))
+                v47(msg.m_data.at(40), msg.m_data.at(68));
+            break;
+        case 47:
+            if (check084c559c(client, 0x8000002f, msg.m_52))
+                v57(msg.m_data.at(40), msg.m_data.at(68));
+            break;
+        case 48:
+            if (check084c559c(client, 0x80000030, msg.m_52))
+                v58(msg.m_data.at(40), msg.m_data.at(68), msg.m_data.at(76));
+            break;
+        case 39:
+            if (check084c559c(client, 0x80000027, msg.m_52))
+                v48(msg.m_data.at(40), msg.m_data.at(68));
+            break;
+        case 41:
+            if (check084c559c(client, 0x80000029, msg.m_52))
+                v50(msg.m_data.at(72), msg.m_data.at(68), msg.m_data.at(76));
+            break;
+        case 42:
+            if (check084c559c(client, 0x8000002a, msg.m_52))
+                v51(msg.m_data.at(72), msg.m_data.at(68), msg.m_data.at(92), msg.m_data.at(96));
+            break;
+        case 29:
+            if (check084c559c(client, 0x8000001d, msg.m_52))
+                v32(msg.m_data.at(36));
+            break;
+        case 30:
+            if (check084c559c(client, 0x8000001e, msg.m_52))
+                v33(msg.m_data.at(32));
+            break;
+        case 31:
+            if (check084c559c(client, 0x8000001f, msg.m_52))
+                v34();
+            break;
+        case 27:
+            if (check084c559c(client, 0x8000001b, msg.m_52))
+                v30(msg.m_data.at(32));
+            break;
+        case 10:
+            if (check084c559c(client, 0x8000000a, msg.m_52))
+                v28();
+            break;
+        case 26:
+            if (check084c559c(client, 0x8000001a, msg.m_52))
+                v29();
+            break;
+        case 28:
+            if (check084c559c(client, 0x8000001c, msg.m_52))
+                v31(msg.m_data.at(32), msg.m_data.at(36));
+            break;
+        case 35:
+            if (check084c559c(client, 0x80000023, msg.m_52))
+                v39(msg.m_data.at(8), msg.m_data.at(32), msg.m_data.at(16), msg.m_data.at(44));
+            break;
+        case 50:
+            if (check084c559c(client, 0x80000032, msg.m_52))
+                v42(msg.m_data.at(40));
+            break;
+        case 36:
+            if (check084c559c(client, 0x80000024, msg.m_52))
+                v40(msg.m_data.at(40));
+            break;
+        case 37:
+            if (check084c559c(client, 0x80000025, msg.m_52))
+                v41(msg.m_data.at(8), msg.m_data.at(32));
+            break;
+        case 33:
+            if (check084c559c(client, 0x80000021, msg.m_52))
+                v37(msg.m_data.at(40));
+            break;
+        case 11:
+            if (check084c559c(client, 0x8000000b, msg.m_52))
+                v35(msg.m_data.at(8), msg.m_data.at(32));
+            break;
+        case 32:
+            if (check084c559c(client, 0x80000020, msg.m_52))
+                v36(msg.m_data.at(8), msg.m_data.at(32));
+            break;
+        case 51:
+            if (check084c559c(client, 0x80000033, msg.m_52))
+                v43(msg.m_data.at(44), msg.m_data.at(48), msg.m_data.at(52));
+            break;
+        case 34:
+            if (check084c559c(client, 0x80000022, msg.m_52))
+                v38(msg.m_data.at(40), msg.m_data.at(16), msg.m_data.at(44));
+            break;
+        }
+        m_busy = 0;
+    }
+}
+
