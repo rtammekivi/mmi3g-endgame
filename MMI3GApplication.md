@@ -340,20 +340,11 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   (`CBTCarInfoNotificationHandler *self = this; m_onOff->detach(self);`), the second `this`. The copy's base
   conversion has a null check that is deleted later, and its join keeps cse from giving the second `this + 44`
   the pseudo of the vptr store, so it is computed after the trace constructor (from r9, not r4).
-- `src/MMI3GApplication/bt/parked.cc` (not in the build) holds the near-miss C++ of a function left in asm:
-  - `CReconnectListHandler::addReconnectTask` (0x8810dc4): matches 324/326 insns with `if (!trusted) ... else`,
-    `MAX_LIST_31 = 5`, `isNotService(...) & isNotService(...)`, and `int skip = ...;` before `if (skip) ... else`;
-    only `trace.info(msgAddAdding, ...)` reloads GCSE-hoisted `FUN_08079ddc` into `r2` instead of `r1` (reload
-    gives the one spilled address pseudo r1 in the skip arm and r2 here). Ruled out: `bool skip`, the enum name in
-    a `const char *` local, `element.service` before `element.address`, `service` for `element.service`,
-    `-fno-gcse`, `-fno-cse-follow-jumps`, `-fno-regmove`, `-fno-sched2-use-superblocks`.
-    The r1/r2 is reload's round-robin over the spill registers (`allocate_reload_reg` starts after
-    `last_spill_reg`; this function spills r1 and r2 only): the `CHBString` destructor calls of the skip test take
-    r1, r2, the skip arm's `info` r1, so ours gets r2. The original has one more spill-register reload between the
-    skip arm and this call that leaves no trace in the code. Ruled out also: `element` declared before `skip`
-    (129), an `enumName` local (123), `return` after the skip or already-present `info` (103, 200), `if (!skip)`
-    with the arms swapped (layout changes), the call through a function-pointer local (same 2; pinned with `"+r"`
-    or to r1 the frame changes), a `const int &` local for `element.service` (same 2).
+- `CReconnectListHandler::addReconnectTask` (0x8810dc4): the skip test is `bool add = true; if (skip) {
+  trace.info(...); add = false; } if (add) { ... }`, not `if (skip) ... else`. Code hoisting then leaves each
+  arm its own load of the `info` address (the last `info` in r1 like the skip arm's); the `else` form hoists
+  it into one spilled pseudo that reload gives r1 and then r2. Also `MAX_LIST_31 = 5`,
+  `isNotService(...) & isNotService(...)` and `int skip = ...;` before the test.
 - The `CBthsHmiCtrl`/`CBthsPhonebook`/`CBthsSMS`/`CBluetoothPresCtrl` forwarders (`bt/CBthsHmiCtrl.cc` and
   siblings) read the stub at `this + 20`: `if (m_proxy) return m_proxy->req(this, a, ...); hbAssertFailed(line,
   file); return 0;` for `int` ones, `if (m_proxy == 0) hbAssertFailed(...); else m_proxy->req();` for `void` ones
