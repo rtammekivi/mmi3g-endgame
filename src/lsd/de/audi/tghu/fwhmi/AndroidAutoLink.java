@@ -71,6 +71,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private Vector held = new Vector();
     private int navSeq;
     private boolean pttLong;
+    private boolean pttDown;
 
     public static synchronized void start() {
         if (instance != null) {
@@ -91,8 +92,13 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         link.log("key " + n + (bl ? " P" : " R") + (on ? " shown" : "") + (link.media ? " media" : ""));
         if (n == PTT) {
             if (bl) {
+                link.pttDown = true;
                 link.pttLong = false;
-            } else if (!link.pttLong) {
+            } else if (link.pttDown) {
+                link.pttDown = false;
+                if (link.pttLong) {
+                    return true;
+                }
                 link.send("K P " + n);
                 link.send("K R " + n);
             }
