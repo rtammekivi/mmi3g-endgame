@@ -5,10 +5,15 @@ void amFree(void *) __asm__("FUN_0805e7a0");
 
 struct AMChanEnt {
     ~AMChanEnt();
-    int m_0;
-    int m_4;
+    long long m_0;
     int m_8;
 };
+
+AMChanEnt::~AMChanEnt()
+{
+    m_8 = 0;
+    m_0 = 0;
+}
 
 class AMChanList {
 public:

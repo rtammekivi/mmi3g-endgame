@@ -45,3 +45,26 @@ void mixerResetSlots(MixerSlot *self)
         self[i].m_24 = 0;
     }
 }
+
+struct MXMgr {
+    int state(const int &conn) __asm__("FUN_0837dc20");
+};
+struct MXSub {
+    char pad[52];
+    MXMgr *mgr;
+
+};
+struct MX {
+    char pad[0x1bc];
+    MXSub sub;
+    bool noneIdle() __asm__("FUN_08379adc");
+};
+bool MX::noneIdle()
+{
+    if (sub.mgr->state(0xea) != 6)
+        if (sub.mgr->state(0xeb) != 6)
+            if (sub.mgr->state(0xd0) != 6)
+                if (sub.mgr->state(0xd1) != 6)
+                    return true;
+    return false;
+}
