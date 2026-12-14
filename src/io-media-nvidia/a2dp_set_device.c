@@ -84,6 +84,7 @@ int strcmp(const char *a, const char *b);
 int sprintf(char *buf, const char *fmt, ...);
 void iom_dbg_line(const char *line, int len);
 void nv_emit(void *owner, int what, void *data, int len) __asm__("FUN_0807b580");
+int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 
 struct meta_tags;
 
@@ -222,6 +223,45 @@ void a2dp_poll_metadata(struct a2dp_trk *t, int *sent)
     a2dp_emit_metadata(t);
     iom_dbg_line(line, sprintf(line, "meta poll evflags=%x path=%d title=%.40s artist=%.40s\n", t->ev_flags,
                                t->path != 0, t->frames[0].text, t->frames[1].text));
+}
+
+struct wms_filter {
+    int type;
+    char pad[12];
+    void *dev;
+};
+
+static struct {
+    void *filter;
+    int pos;
+    int dur;
+} a2dp_time;
+
+int a2dp_poll_position(struct a2dp_trk *t)
+{
+    struct wms_filter *f = t->filter;
+    int tp[2];
+
+    if (!f || !f->dev || wms_dcmd(f->dev, 0x4008056e, tp, 8) != 0) {
+        a2dp_time.filter = 0;
+        return -1;
+    }
+    a2dp_time.pos = tp[0];
+    a2dp_time.dur = tp[1];
+    a2dp_time.filter = f;
+    return 0;
+}
+
+int a2dp_phone_time(void *filter, long long *pos, long long *dur)
+{
+    int p = a2dp_time.pos;
+    int d = a2dp_time.dur;
+
+    if (!filter || a2dp_time.filter != filter || d <= 0 || p < 0)
+        return -1;
+    *pos = p < d ? p : d;
+    *dur = d;
+    return 0;
 }
 
 static void a2dp_track_event(void *obj, int ev, void *data, unsigned size, void *arg)

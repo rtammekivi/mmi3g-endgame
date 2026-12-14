@@ -122,9 +122,13 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 ## Track progress
 
 - io-media `nvaudio_on_ptm`: on a graph with a `wms_control` filter, the time event (every MME interval) carries the
-  phone's position and length from the filter's `Position` and `Duration` resources (devctl `0x4008056e`, the stack's
-  AVRCP position, registered at 1 s, and GetMediaInfo length) instead of the DSP clock. With no length from the phone
-  it keeps the clock and length 0.
+  phone's position and length instead of the DSP clock. With no length from the phone it keeps the clock and length 0.
+  The status thread reads them every 500 ms with devctl `0x4008056e` (the stack's AVRCP position, registered at 1 s,
+  and GetMediaInfo length) into a cache the time event reads. Never use the filter's `Position`/`Duration` resources:
+  `MmGetResourceValue` on `wms_control` also asks the phone for its four player settings (`0xc0080579`, a synchronous
+  AVRCP call with a 60 s timeout), which blocked the DSP time callback and the stack's read path, card 1122.
+- While a devctl fails (stream closed, status 89) the status thread stops the track info poll and retries the position
+  every 5 s.
 - MME `handle_iom_ev_time`: for the Bluetooth track the duration follows io-media on every event (stock kept the
   first one).
 - MMI3GApplication: the Bluetooth track info's playtime (`CPMediaTrackInfo::m_64`, the query's literal-0 column)

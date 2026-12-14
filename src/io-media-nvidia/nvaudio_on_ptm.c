@@ -79,16 +79,16 @@ int mutex_unlock_dbg(void *m, const char *name) __asm__("FUN_08062830");
 void iom_emit_event(void *owner, int type, void *data, int size) __asm__("FUN_0807b580");
 void nvaudio_on_end(struct graph *g) __asm__("FUN_0805d2b8");
 void nv_stop_request(void *x, int v) __asm__("FUN_0804c878");
-long long *MmGetResourceValue(void *o, const char *name);
+int a2dp_phone_time(void *filter, long long *pos, long long *dur);
 
 static void a2dp_phone_pos(void *filter, struct pos *p)
 {
-    long long *pos = MmGetResourceValue(filter, "Position");
-    long long *dur = MmGetResourceValue(filter, "Duration");
+    long long pos;
+    long long dur;
 
-    if (pos && dur && *dur > 0 && *pos >= 0) {
-        p->ptm = *pos < *dur ? *pos : *dur;
-        p->duration = *dur;
+    if (a2dp_phone_time(filter, &pos, &dur) == 0) {
+        p->ptm = pos;
+        p->duration = dur;
     }
 }
 
