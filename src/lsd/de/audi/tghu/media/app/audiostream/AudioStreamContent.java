@@ -160,11 +160,9 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         super.source = -1;
         super.sourceDSI = null;
         this.trackPosition = 0;
-        this.trackDuration = 0;
-        this.trackTitle = "";
         this.durationChecks = 0;
-        this.durationCheckPos = 0;
-        this.showProgress();
+        this.durationCheckPos = -1;
+        this.showTrack(null, null, null, 0L);
     }
     
     public void enableControls() {

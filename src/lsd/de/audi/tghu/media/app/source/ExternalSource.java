@@ -17,6 +17,8 @@ import org.dsi.ifc.media.MediaInfo;
 import de.audi.tghu.media.app.AudioManager;
 import de.audi.tghu.media.app.ContentManager;
 import de.audi.tghu.media.app.Logger;
+import org.dsi.ifc.base.DSIFatalException;
+import org.dsi.ifc.base.DSINonFatalException;
 
 public class ExternalSource
 extends AbstractMultiMediaSource
@@ -31,6 +33,7 @@ implements MediaChanger {
     private List extDeviceInfoList = new ArrayList();
     private int activeExtDevice = -1;
     private int activeContent;
+    static boolean a2dpConnected = true;
 
     public ExternalSource(MediaPlayer mediaPlayer, int n, String string, int n2) {
         super(mediaPlayer, n, string);
@@ -69,6 +72,22 @@ implements MediaChanger {
         if (list.size() > 0) {
             this.srcDSIListener.updateMediaList(null, 1);
         }
+    }
+
+    void updateA2dpConnection() {
+        if (this.source != 11) {
+            return;
+        }
+        if (!a2dpConnected && this.active && this.srcDSI != null) {
+            try {
+                this.srcDSI.pause();
+            }
+            catch (DSINonFatalException dSINonFatalException) {
+            }
+            catch (DSIFatalException dSIFatalException) {
+            }
+        }
+        this.srcDSIListener.updateMediaList(null, 1);
     }
 
     protected void initSourceDSIListener() {
@@ -341,6 +360,9 @@ implements MediaChanger {
             ExternalSource.this.extDeviceInfoList.clear();
             for (int n2 = 0; n2 < n3; ++n2) {
                 MediaSlot mediaSlot = (MediaSlot)list.get(n2);
+                if (ExternalSource.this.source == 11 && !a2dpConnected) {
+                    continue;
+                }
                 switch (mediaSlot.getState()) {
                     case 4:
                         ++n5;

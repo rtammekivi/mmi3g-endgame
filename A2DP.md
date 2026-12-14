@@ -44,6 +44,11 @@ All in `src/config/`, built into efs-system and ifs-root by `make fw`.
   `AudioStreamContent`: the AUX screen `mediaMvAuxMain`, no browsing, and c20 fades in without waiting for a playing
   state.
 - The SETUP key on that screen goes to the Bluetooth settings for source 11.
+- The `/dev/wms/player10` slot stays loaded when the phone disconnects, so MME sends the HMI nothing. The media app's
+  `A2dpConnectionListener` follows `DSIBluetooth` translate (service 1024 active on any device). On a change the
+  Bluetooth `ExternalSource` pauses MME on a disconnect and reruns its media list with the slot left out while A2DP is
+  down: the stock empty-device path sets content 1 and so deactivates `AudioStreamContent` (title, combi line and
+  progress bar cleared), and on reconnect `setMedia(0)` brings content 7 back, which plays and asks for the track info.
 
 ## Play
 
