@@ -10,13 +10,13 @@ static int weave;
 static int shift;
 static unsigned calls;
 
-static int read_int(const char *path)
+static int read_int(const char *path, int dflt)
 {
     char b[8];
     int fd = open(path, 0);
     int n, i, v = 0, neg = 0;
     if (fd < 0)
-        return 0;
+        return dflt;
     n = read(fd, b, sizeof b);
     close(fd);
     for (i = 0; i < n; i++) {
@@ -34,8 +34,8 @@ int aa_weave(void *cap)
 {
     int on;
     if (!(calls++ & 63)) {
-        weave = read_int("/fs/tmpfs/aa_vweave") == 1;
-        shift = read_int("/fs/tmpfs/aa_vfshift");
+        weave = read_int("/fs/tmpfs/aa_vweave", 1) == 1;
+        shift = read_int("/fs/tmpfs/aa_vfshift", 0);
         if (shift > 3)
             shift = 3;
         if (shift < -3)
