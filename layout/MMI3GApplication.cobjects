@@ -1393,6 +1393,8 @@ split src/MMI3GApplication/audio/mixerListenerPost.cc
 split src/MMI3GApplication/audio/respNoGcse.cc
 split src/MMI3GApplication/audio/saRequestFlag.cc
 split src/MMI3GApplication/hb/stubRequestInst.cc
+split src/MMI3GApplication/hb/stubRequestInst2.cc
+split src/MMI3GApplication/hb/stubRequestInstNoFp.cc
 split src/MMI3GApplication/hb/proxyCtorMembers.cc
 split src/MMI3GApplication/hb/proxyCtorEmptyMember.cc
 split src/MMI3GApplication/audio/proxyCtorVptrMembers.cc

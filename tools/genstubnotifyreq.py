@@ -136,7 +136,7 @@ void S@A@::notify(const CNotifyRequest &msg)
 """
 VARIANTS = 2
 HEADCALLS = [0x806f5a4, 0x8072630, 0x80604ec, 0x8060c28, 0x8072692, 0x80616a4, 0x80615b8]
-TYPES = {"l": ("int", 4), "w": ("short", 2), "b": ("char", 1)}
+TYPES = {"l": ("int", 4), "w": ("short", 2), "b": ("char", 1), "f": ("float", 4)}
 
 
 def funcs():
@@ -191,9 +191,17 @@ def slots(ins):
             out.append((vt["r0"] + cst[m.group(1)]) // 4)
             vt.pop(m.group(2), None)
             continue
+        if m and m.group(1) in vt and "r0" in cst:
+            out.append((vt[m.group(1)] + cst["r0"]) // 4)
+            vt.pop(m.group(2), None)
+            continue
         m = re.match(r"add #(-?\d+),(r\d+)$", x)
         if m and m.group(2) in vt:
             vt[m.group(2)] += int(m.group(1))
+            continue
+        m = re.match(r"add (r\d+),(r\d+)$", x)
+        if m and m.group(2) in vt and m.group(1) in cst:
+            vt[m.group(2)] += cst[m.group(1)]
             continue
         m = re.match(r"mov\.w 0x[0-9a-f]+,(r\d+)\s*! (?:0x)?([0-9a-f]+)", x)
         if m:
@@ -217,13 +225,26 @@ def imm(x):
     return v & 0xffffffff
 
 
+SEED = {}
+
+
 def tree(code, pc, v):
     r, t = {0: v & 0xffffffff}, False
+    res = tree1(code, pc, r, t)
+    if res:
+        SEED[res] = {k: x for k, x in r.items() if k >= 8}
+    return res
+
+
+def tree1(code, pc, r, t):
     for _ in range(200):
         x = code.get(pc)
         if x is None:
             return None
         op = x.split()[0]
+        if re.match(r"mov\.w 0x[0-9a-f]+,r0\b", x) and code.get(pc + 2) == "braf r0" and code.get(pc + 4) == "nop":
+            pc = (pc + 6 + imm(x)) & 0xffffffff
+            continue
         if op in ("bt", "bf", "bt.s", "bf.s", "bra"):
             dest = int(x.split()[1], 16)
             take = op == "bra" or (op[:2] == "bt") == t
@@ -252,7 +273,7 @@ def exits(code, tgt):
     x = code.get(pc, "")
     if re.match(r"mov\.w 0x[0-9a-f]+,r7", x) and tgt[0] is None:
         return code.get(pc + 2) == "add r7,r14"
-    return re.match(r"add #\d+,r14$", x) is not None or x == "add r7,r14"
+    return re.match(r"add #\d+,r1[45]$", x) is not None or x == "add r7,r14"
 
 
 def step(r, x, t):
@@ -277,7 +298,8 @@ def step(r, x, t):
 
 def body(code, tgt, this):
     """Symbolic walk of one case body: returns (state, fact, copy) or None."""
-    r = {this: ("this", 0)}
+    r = {k: ("const", x) for k, x in SEED.get(tgt, {}).items()}
+    r[this] = ("this", 0)
     ev = {"state": None, "fact": None, "copy": None, "set": False, "assign": None, "copies": []}
     if tgt[0] is not None and not sym(r, code[tgt[0]], ev):
         return None
@@ -326,6 +348,12 @@ def body(code, tgt, this):
 
 def sym(r, x, ev):
     x = x.strip()
+    m = re.match(r"fmov @(?:\(r0,r(\d+)\)|r(\d+)),fr(\d+)$", x)
+    if m:
+        x = "mov.f @%s,r%d" % ("(r0,r%s)" % m.group(1) if m.group(1) else "r" + m.group(2), 100 + int(m.group(3)))
+    m = re.match(r"fmov fr(\d+),@(?:\(r0,r(\d+)\)|r(\d+))$", x)
+    if m:
+        x = "mov.f r%d,@%s" % (100 + int(m.group(1)), "(r0,r%s)" % m.group(2) if m.group(2) else "r" + m.group(3))
     m = re.match(r"mov r(\d+),r(\d+)$", x)
     if m:
         r[int(m.group(2))] = r.get(int(m.group(1)))
@@ -354,7 +382,7 @@ def sym(r, x, ev):
             return True
         r[int(m.group(2))] = None
         return True
-    m = re.match(r"mov\.([lwb]) @(?:\((\d+),r(\d+)\)|\(r0,r(\d+)\)|r(\d+)),r(\d+)$", x)
+    m = re.match(r"mov\.([lwbf]) @(?:\((\d+),r(\d+)\)|\(r0,r(\d+)\)|r(\d+)),r(\d+)$", x)
     if m:
         if m.group(2):
             base, d = r.get(int(m.group(3))), int(m.group(2))
@@ -372,16 +400,16 @@ def sym(r, x, ev):
             ev["state"] = True
         r[int(m.group(6))] = ("load", base[1] + d, m.group(1))
         return True
-    m = re.match(r"mov\.([lwb]) r(\d+),@\(r0,r(\d+)\)$", x)
+    m = re.match(r"mov\.([lwbf]) r(\d+),@\(r0,r(\d+)\)$", x)
     if m:
         c = r.get(0)
         if not c or c[0] != "const":
             return False
         x = "mov.%s r%s,@(%d,r%s)" % (m.group(1), m.group(2), c[1], m.group(3))
-    m = re.match(r"mov\.([lwb]) r(\d+),@r(\d+)$", x)
+    m = re.match(r"mov\.([lwbf]) r(\d+),@r(\d+)$", x)
     if m:
         x = "mov.%s r%s,@(0,r%s)" % m.groups()
-    m = re.match(r"mov\.([lwb]) r(\d+),@\((-?\d+),r(\d+)\)$", x)
+    m = re.match(r"mov\.([lwbf]) r(\d+),@\((-?\d+),r(\d+)\)$", x)
     if m:
         v, base = r.get(int(m.group(2))), r.get(int(m.group(4)))
         if not v or v[0] != "load" or not base or base[0] != "msg" or v[2] != m.group(1):
@@ -432,12 +460,17 @@ def params(a, starts, ranges):
         if not any(lo <= q < hi for lo, hi in rs) and off(q) is not None:
             pool.append(struct.unpack_from("<I", fw, off(q))[0])
     calls = [p for p in pool if 0x8000000 <= p < 0x9400000]
-    if calls[:7] != HEADCALLS:
+    if calls[:7] != HEADCALLS and (calls[:5] != HEADCALLS[:5] or not set(HEADCALLS) <= set(calls)):
         return None
     seq = [code[k] for k in sorted(code)]
     ins = [x.split("!")[0].strip() for x in seq]
     this = next(re.match(r"mov r4,(r\d+)$", x).group(1) for x in ins if re.match(r"mov r4,(r\d+)$", x))
     n = next((int(m.group(1)) for m in (re.match(r"mov #(\d+),r1$", x) for x in ins[:30]) if m), None)
+    if n is None:
+        k = next((i for i, x in enumerate(seq[:30]) if re.match(r"mov\.w 0x[0-9a-f]+,r1\s*! 104$", x)), None)
+        m = k is not None and next((re.match(r"add #(-\d+),r1$", x) for x in ins[k + 1:k + 6] if x.startswith("add #-")), None)
+        if m:
+            n = 0x104 + int(m.group(1))
     sl = slots(seq)
     if n is None or len(sl) < 3 or sl[0] != sl[1] or sl[2] != sl[0] - 1:
         return None
