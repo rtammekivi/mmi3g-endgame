@@ -664,7 +664,7 @@ int aa_media_get(struct aa_session *s, const char *path, int start)
 	pbw w;
 
 	if (s->state != ST_RUNNING || !s->ch[AA_CH_MEDIA_BROWSER].open)
-		return 0;
+		return -1;
 	pbw_init(&w, b, sizeof(b));
 	pbw_str(&w, 1, path);
 	pbw_int(&w, 2, start);
@@ -679,7 +679,7 @@ int aa_media_input(struct aa_session *s, int action, const char *path)
 	pbw w, in;
 
 	if (s->state != ST_RUNNING || !s->ch[AA_CH_MEDIA_BROWSER].open)
-		return 0;
+		return -1;
 	pbw_init(&in, ib, sizeof(ib));
 	pbw_uint(&in, 1, action);
 	pbw_init(&w, b, sizeof(b));

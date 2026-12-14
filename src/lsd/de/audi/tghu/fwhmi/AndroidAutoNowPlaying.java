@@ -2,7 +2,6 @@ package de.audi.tghu.fwhmi;
 
 import de.audi.atip.hmi.combi.CombiElementBank;
 import de.audi.atip.hmi.combi.CombiSign;
-import de.audi.atip.hmi.combi.CombiTextElement;
 import de.audi.atip.hmi.event.KeyEvent;
 import de.audi.atip.hmi.event.WheelButtonEvent;
 import de.audi.atip.hmi.view.AbstractScreenFactory;
@@ -27,6 +26,7 @@ public class AndroidAutoNowPlaying extends CombiScreen {
     }
 
     public void connected(boolean bl) {
+        CombiElementBank.getInstance().setReceptionBarElementAvailable(true);
         super.connected(bl);
         shown = this;
         this.paint();
@@ -36,6 +36,7 @@ public class AndroidAutoNowPlaying extends CombiScreen {
         if (shown == this) {
             shown = null;
         }
+        CombiElementBank.getInstance().setReceptionBarElementAvailable(false);
         super.disconnecting();
     }
 
@@ -87,9 +88,7 @@ public class AndroidAutoNowPlaying extends CombiScreen {
     }
 
     private static void set(CombiElementBank combiElementBank, int n, String string) {
-        CombiTextElement combiTextElement = combiElementBank.getTextElementAt(n);
-        combiTextElement.text = string;
-        combiTextElement.dirty = true;
+        combiElementBank.getTextElementAt(n).setText(string);
     }
 
     public void keyTurned(WheelButtonEvent wheelButtonEvent) {
@@ -111,12 +110,12 @@ public class AndroidAutoNowPlaying extends CombiScreen {
     public void paint() {
         CombiElementBank combiElementBank = CombiElementBank.getInstance();
         synchronized (AndroidAutoNowPlaying.class) {
-            String string = "Android Auto";
+            String string = song.length() > 0 ? song : "Android Auto";
             if (state == 3) {
-                string = string + " " + CombiSignConverter.convertSign(CombiSign.SYMBOL_AUDIO_MUTE);
+                string = CombiSignConverter.convertSign(CombiSign.SYMBOL_AUDIO_MUTE) + " " + string;
             }
             AndroidAutoNowPlaying.set(combiElementBank, 9, string);
-            AndroidAutoNowPlaying.set(combiElementBank, 11, song.length() > 0 ? song : "Android Auto");
+            AndroidAutoNowPlaying.set(combiElementBank, 11, string);
             AndroidAutoNowPlaying.set(combiElementBank, 13, artist);
             AndroidAutoNowPlaying.set(combiElementBank, 12, AndroidAutoNowPlaying.bar());
         }

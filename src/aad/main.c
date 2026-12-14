@@ -457,17 +457,19 @@ static void media_cb(void *ctx, int ch, int id, const uint8_t *data, size_t len)
 static void media_request(const char *line)
 {
 	char path[512];
-	int action, start, kind = media_parse_request(line, &action, &start, path, sizeof(path));
+	int action, start, r = -1, kind = media_parse_request(line, &action, &start, path, sizeof(path));
 
 	if (kind < 0)
 		return;
 	logmsg("hmi > %s", line);
 	pthread_mutex_lock(&g.aa_lock);
 	if (g.aa && kind == 'G')
-		aa_media_get(g.aa, path, start);
+		r = aa_media_get(g.aa, path, start);
 	else if (g.aa)
-		aa_media_input(g.aa, action, path);
+		r = aa_media_input(g.aa, action, path);
 	pthread_mutex_unlock(&g.aa_lock);
+	if (r < 0)
+		hmi_send("AAB NONE\n");
 }
 
 static void nav_turn(const uint8_t *rgi, int n, const char *road)

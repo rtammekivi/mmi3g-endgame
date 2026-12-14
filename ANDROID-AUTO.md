@@ -761,6 +761,7 @@ turns them into control socket lines, tab-separated, UTF-8:
 | `AAB SOURCE <start> <total>\t<path>\t<name>`, `AAB I L\t<path>\t<name>\t<type>` per list, `AAB END` | source node `0x8002` |
 | `AAB LIST <start> <total>\t<path>\t<name>`, `AAB I M\t<path>\t<song>\t<artist>\t<album>` per song, `AAB END` | list node `0x8003` |
 | `AAB SONG <duration>\t<path>\t<song>\t<artist>\t<album>` | song node `0x8004` |
+| `AAB NONE` | reply to `B G`/`B I` while the phone has not opened channel 11 |
 
 The HMI asks with `B G <start> <path>` (get node `0x8005`, no album art) and `B I <action> <path>` (browse input
 `0x8006`: 1 up, 2 down, 3 left, 4 right, 5 enter, 6 back). Whether and how the phone fills the tree (which root
@@ -770,17 +771,22 @@ tree from every node received, all as `[media]` lines.
 Cluster: `AndroidAutoClusterScreen` (combi screen 190097, a free ID in `CombiScreenFactory`; list frame, logical
 widget 2, style 2) writes its four lines (text elements 1-4), the title (13) and the cursor bar into
 `CombiElementBank` itself instead of binding widgets to models. While `aad` holds the speakers (`MEDIA 1`), the first
-left-roller turn (20) shows it on terminal 1 and asks `aad` for the root (`B G 0 ` with an empty path); turning moves
+left-roller turn (20) asks `aad` for the root (`B G 0 ` with an empty path) and shows it on terminal 1 once the
+phone's answer has ended (`AAB END`); `AAB NONE` turns the list off for the session. In every car log so far the
+phone (Spotify) opens channel 10 but never channel 11, so the list stays off. Turning moves
 the cursor (more items are fetched near the end of a partial list), pressing (any key the cluster screen gets, 19 for
 the roller) opens a source or list (`B G 0 <path>`) or plays a song (`B I 5 <path>`), and `..` goes back up. After
 15 s without use, on `MEDIA 0` or at session end the previous cluster screen comes back. Untested on the car: the
 roller's direction and press code, the root path the phone expects, whether enter on a song plays it, and how the
-cluster renders a list frame it did not ask for. `/tmp/aa-hmi.log` logs `cluster turn|press ...` and every AAB line.
+cluster renders a list frame it did not ask for. `/tmp/aa-hmi.log` logs `cluster turn|press ...`, every AAB line and,
+while `aad` holds the speakers, every wheel turn but key 16 (`turn <key> <direction> <clicks> on screen <id>`).
 
 Now playing: while `aad` holds the speakers, a watcher replaces the stock audio status pages (media 190010, radio
 190075 and their wait/unavailable pages) with `AndroidAutoNowPlaying` (190095), the stock media page's status frame
-(logical widget 3, style 0): title (element 9) "Android Auto", plus the mute symbol while paused; centre line (11)
-the song; subtitle (13) the artist; element 12, which the phone page uses for its signal bars, a ten-segment position
+(logical widget 3, style 0). The status frame sends its top line either as the full-width title (element 9) or, while
+`CombiElementBank.isReceptionBarElementAvailable()` (set by the phone page's `CombiReceptionStrength`), as the centre
+title (11) with the signal bars (12); the page sets that flag while it is connected. Elements 9 and 11 hold the song
+("Android Auto" until one arrives, the mute symbol in front while paused), 13 the artist and 12 a ten-segment position
 bar of `FULL_FISHBONE`/`EMPTY_FISHBONE` symbols. Turning or pressing the roller on it opens the list. On `MEDIA 0` the
 replaced page comes back. The list marks sources and albums with `SYMBOL_AUDIO_ORDNER`, playlists with
 `SYMBOL_PLAYLIST_ORDNER`, stations with `SYMBOL_POD_CAST_ORDNER` and `..` with `SYMBOL_FOLDER_UP`.
