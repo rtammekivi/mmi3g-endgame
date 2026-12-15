@@ -1,5 +1,6 @@
 package de.audi.tghu.fwhmi;
 
+import de.audi.atip.base.Framework;
 import de.audi.atip.hmi.combi.CombiCursorBarElement;
 import de.audi.atip.hmi.combi.CombiElementBank;
 import de.audi.atip.hmi.combi.CombiSign;
@@ -14,6 +15,7 @@ import java.util.Vector;
 public class AndroidAutoClusterScreen extends CombiScreen {
     public static final int ID = 190097;
     static final int LINES = 4;
+    static final String[] DISPLAY_OFF = new String[]{"D", "", "Display off"};
     private static Vector items = new Vector();
     private static Vector stack = new Vector();
     private static String title = "Android Auto";
@@ -55,6 +57,7 @@ public class AndroidAutoClusterScreen extends CombiScreen {
         stack.removeAllElements();
         items.addElement(new String[]{"N", "", "Next track"});
         items.addElement(new String[]{"P", "", "Previous track"});
+        items.addElement(DISPLAY_OFF);
         path = "";
         total = -1;
         cursor = 0;
@@ -101,6 +104,11 @@ public class AndroidAutoClusterScreen extends CombiScreen {
     }
 
     static void end() {
+        synchronized (AndroidAutoClusterScreen.class) {
+            if (stack.isEmpty() && path != null && total <= received() && !items.contains(DISPLAY_OFF)) {
+                items.addElement(DISPLAY_OFF);
+            }
+        }
         AndroidAutoClusterScreen screen = shown;
         if (screen != null) {
             screen.paint();
@@ -119,7 +127,7 @@ public class AndroidAutoClusterScreen extends CombiScreen {
     }
 
     private static synchronized int received() {
-        return items.size() - (stack.isEmpty() ? 0 : 1);
+        return items.size() - (stack.isEmpty() ? 0 : 1) - (items.contains(DISPLAY_OFF) ? 1 : 0);
     }
 
     public void keyTurned(WheelButtonEvent wheelButtonEvent) {
@@ -155,7 +163,9 @@ public class AndroidAutoClusterScreen extends CombiScreen {
         synchronized (AndroidAutoClusterScreen.class) {
             if (cursor < items.size()) {
                 String[] stringArray = (String[])items.elementAt(cursor);
-                if (stringArray[0].equals("N") || stringArray[0].equals("P")) {
+                if (stringArray[0].equals("D")) {
+                    Framework.getPowerManager().displayButtonTyped();
+                } else if (stringArray[0].equals("N") || stringArray[0].equals("P")) {
                     AndroidAutoLink.skip(stringArray[0].equals("N"));
                 } else if (stringArray[0].equals("U")) {
                     String string2 = stack.isEmpty() ? "" : (String)stack.lastElement();

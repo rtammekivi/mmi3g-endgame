@@ -801,6 +801,8 @@ widget 2, style 2) writes its four lines (text elements 1-4), the title (13) and
 left-roller turn (20) asks `aad` for the root (`B G 0 ` with an empty path) and shows it on terminal 1 once the
 phone's answer has ended (`AAB END`); `AAB NONE` turns the list off for the session. Without it, the roller shows a
 placeholder list instead: `Next track` and `Previous track`, which send `K P/R 14` and `K P/R 13` when pressed.
+Both lists end with `Display off` (the phone's root once it is complete), which calls `displayButtonTyped()` like the
+display-off key.
 The same list stands in for the stock media list pages (190006, 190007, 190017, 190098) while the media
 source is Bluetooth (`SourceController.currentSourceType()` 11) and `aad` does not hold the speakers
 (`AndroidAutoLink.combiScreen`); its entries pass a PREV/NEXT press and release to the hard-key listeners.
