@@ -2,17 +2,10 @@
 #include <string.h>
 #include <errno.h>
 #include <sys/slog.h>
-#include <sys/queue.h>
 #include "mme-update.h"
 
 int pathmgr_symlink(const char *path, const char *symlink);
 int pathmgr_unlink(const char *path);
-
-struct link_entry {
-    TAILQ_ENTRY(link_entry) link;
-    char path[50];
-    char target[50];
-};
 
 extern TAILQ_HEAD(link_map, link_entry) link_map __asm__("d_0804a484");
 
@@ -53,7 +46,7 @@ struct link_entry *remove_from_link_map(const char *target)
     return NULL;
 }
 
-void link_created(const char *path, const char *target, int *count)
+void link_created(const char *path, const char *target, unsigned *count)
 {
     if (make_symlink(path, target) == 0) {
         (*count)++;
@@ -61,7 +54,7 @@ void link_created(const char *path, const char *target, int *count)
     }
 }
 
-void link_removed(const char *path, int *count)
+void link_removed(const char *path, unsigned *count)
 {
     if (remove_symlink(path) == 0) {
         (*count)--;
