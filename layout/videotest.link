@@ -1,0 +1,70 @@
+# videotest link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 080411fc 080433c0
+section .rodata 0804344c 08044130
+section .data 08045210 08045280
+section .bss 08045498 08045508
+object @LIBS .text 080433c0 080433c0 .rodata 08044130 08044130 .data 08045280 08045280 .bss 08045508 08045508
+hashorder split
+import close 08041164
+import TimerTimeout 08041148
+import gf_vcap_attach 0804112c
+import gf_vcap_enable 08041110
+import open 080410f4
+import __set_fpscr 080410d8
+import gf_layer_detach 080410bc
+import gf_layer_enable 080410a0
+import exit 08041084
+import gf_vcap_bind_to_layer 08041068
+import gf_vcap_update 0804104c
+# linker _end 08045508
+# linker _edata 0804534c
+import fwrite 08041030
+import fputc 08041014
+import _Stderr 08045448 size=80
+import scanf 08040ff8
+import getsubopt 08040fdc
+import atexit 08040fc0
+import fgetc 08040fa4
+# linker _fini 080433c0
+import delay 08040f88
+import srand 08040f6c
+export main 080424c0 function 3836
+import getopt 08040f50
+# linker __bss_start 0804534c
+import _init_libc 08040f34
+import gf_vcap_disable 08040f18
+# linker _btext 08041180
+import gf_layer_set_blending 08040efc
+import rand 08040ee0
+import gf_display_attach 08040ec4
+import devctl 08040ea8
+import __get_errno_ptr 08040e8c
+import ClockTime 08040e70
+import _Stdin 080453f8 size=80
+import fprintf 08040e54
+import _Multi_threaded 080453f0
+import strtol 08040e38
+# linker _init 08040bd8
+import fflush 08040e1c
+import _Files 080453b0 size=64
+import strtoul 08040e00
+import optarg 080453a8
+import sleep 08040de4
+import gf_dev_attach 08040dc8
+import puts 08040dac
+import _Touptab 080453a4
+import perror 08040d90
+import gf_vcap_detach 08040d74
+import gf_layer_set_dst_viewport 08040d58
+import usleep 08040d3c
+import errno 080453a0
+import _Stdout 08045350 size=80
+# linker _DYNAMIC 08045140
+import gf_layer_update 08040d20
+import gf_vcap_set_output_dimensions 08040d04
+import printf 08040ce8
+import gf_layer_disable 08040ccc
+import __sdivsi3_i4 08040cb0
+import clock_gettime 08040c94
+import putchar 08040c78
+import gf_layer_attach 08040c5c

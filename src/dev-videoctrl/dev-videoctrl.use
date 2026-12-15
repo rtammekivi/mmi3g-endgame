@@ -1,0 +1,16 @@
+#ifdef __USAGE
+%C is a recource manager to control the video inputs and it's pathes
+
+Call:
+%C [-c cfg_file] [-s sev_level] [-v[v...]]
+
+Options:
+ -c           specify config file
+ -v           increase verbosity
+ -s           set severity level for slog entries
+ 
+Examples:
+
+dev-videoctrl -c videoctrl-SHUP2.cfg -v 
+
+#endif

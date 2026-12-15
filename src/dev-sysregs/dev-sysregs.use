@@ -1,0 +1,35 @@
+#ifdef __USAGE
+%C is a recource manager for the general register set of H/B FPGA devices
+
+Call:
+%C -c cfg_file [-d load_dll] [-s sev_level] [-d] [-D delay] [-A adr,size] [-v[v...]]
+
+Options:
+ -c             specify config file
+ -d             specify dll to be added to the feature set (not supported yet)
+ -r             power on initialization mode (init register marked with POWERON)
+ -v             increase verbosity
+ -s             set severity level for slog entries
+ -b             suppress background (deamon) mode
+ -A             add additional adress area in Format 0xnnnnnnnnn,mK (K or M)
+ -D delay time  use DMA functions (started after delay time (ms), 0=immediate)
+ 
+Examples:
+ dev-sysregs -c /proc/boot/dev-sysreg.cfg -D                      --or--
+ dev-sysregs -c /proc/boot/dev-sysreg.cfg -D -vvvv                --or--
+ dev-sysregs -c /proc/boot/dev-sysreg.cfg -d shup2 -D 0 -s 5 -vvvv
+ dev-sysregs -c /proc/boot/dev-sysreg.cfg -d shup2 -D 0 -A 0x00A00000,128K
+---> -d shup2 would load the dll "sysregs-shup2.so"
+---> -A 0x00A00000,128K will add a 128K area from 0x00A00000 to 0x00A1FFFF
+
+Read/Write devices from Shell: 
+Read Example:
+ a)use cat
+    cat </dev/sysregs/device
+Write Example:
+ a)use echo
+    echo 0x0001 >/dev/sysregs/device
+
+
+
+#endif
