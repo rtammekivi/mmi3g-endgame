@@ -46,6 +46,7 @@ public class SourceController
     private int activeSource;
     MediaController mediaCtrl;
     private int toggleSource;
+    private int sourceBefore = -1;
     private int toggleMedia;
     private ModelListener modelListener;
     final ModelGroup sourceListGroup;
@@ -482,6 +483,9 @@ public class SourceController
         }
         this.sourceList[this.activeSource].deactivate();
         this.unmarkActiveSource();
+        if (activeSource == 12) {
+            this.sourceBefore = this.activeSource;
+        }
         this.activeSource = activeSource;
         this.mediaPlayer.modelBank.sourceChoice.setValue(this.activeSource);
         switch (this.activeSource) {
@@ -1058,6 +1062,18 @@ public class SourceController
         mediaSource.initDSIListeners(this.mediaPlayer.serviceMgr);
     }
     
+    boolean sourceEmptied(int n) {
+        if (n != this.activeSource || !this.sourceList[n].isStartUpFinished()) {
+            return false;
+        }
+        int n2 = this.sourceBefore;
+        if (n2 == -1 || n2 == n || !this.isSourceSelectable(n2)) {
+            n2 = this.getNextSource(n, false);
+        }
+        this.logger.main.log(1000000, "[SourceController] source %1 lost its media, back to source %2", n, n2);
+        return n2 != -1 && n2 != n && this.activateSource(n2);
+    }
+
     private boolean isSourceSelectable(int n) {
         if (!this.isSourceInitialised(n)) {
             return false;

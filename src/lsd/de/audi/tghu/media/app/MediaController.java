@@ -279,6 +279,10 @@ implements MediaChangerListener {
                     }
                 }
             }
+            if (n == 9 && list.isEmpty() && this.sourceCtrl.getActiveSourceType() == 12) {
+                this.mediaPlayer.contentMgr.setMixState(false);
+                this.sourceCtrl.sourceEmptied(12);
+            }
             if (this.isActiveSource(mediaChanger)) {
                 this.markActiveMedia(n, mediaChanger.isEmpty() ? -1 : mediaChanger.getActiveMedia());
             }

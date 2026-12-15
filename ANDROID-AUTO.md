@@ -457,8 +457,8 @@ creates (the new slot row). Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and `/fs/tmpf
    (`player: play`).
 7. Volume knob press (mute) and release; a phone call or the SDS key while Android Auto plays: paused and resumed
    like a stock source.
-8. Unplug the phone while it plays: `player: gone`, the row disappears, the MMI moves to another source without
-   hanging. Plug in again: the row is back.
+8. Unplug the phone while it plays: `player: gone`, the row disappears and the MMI goes back to the media source
+   that was active before Android Auto, without hanging. Plug in again: the row is back.
 9. Bluetooth A2DP with another phone, before and after an Android Auto session: plays, skips and shows its title
    as before (`iom_dbg.txt` has no `feed` line for `/dev/wms/player10`).
 10. If the phone does not start on step 3: `echo 'media.playkey 85' > /fs/tmpfs/aa_audio`, `slay aad`, repeat. If
@@ -1056,7 +1056,9 @@ The pieces:
   `mediaSourcesMain`) exists while the mediastore does, so only during a session. `AudioStreamContent` treats it as
   a player like Bluetooth (title, artist, album, progress, skip keys, volume lock) without the A2DP link state, and
   without the stock auto-play on a paused playback state (`isAutoPlay`), so a pause on the phone stays one. Source
-  toggling skips Android Auto while it has no media. The source icon choice (model 271) has entry 52.
+  toggling skips Android Auto while it has no media, and when the mediastore goes while it is the active source,
+  `SourceController.sourceEmptied` activates the media source that was active before it. The source icon choice
+  (model 271) has entry 52.
 
 Not yet: the source is not selected by itself when the phone starts music, and not restored after a restart (last
 mode points at a source without media until the phone is back); the cluster and the status line show what the stock
