@@ -210,9 +210,9 @@ int hddMgrIoInit(hddmgr_t *mgr)
     mgr->poolAttr.maximum = 10;
     if ((mgr->ioPool = thread_pool_create(&mgr->poolAttr, 0)) == NULL)
         return errno;
-    mgr->fcec = ret;
-    mgr->fce8 = ret;
-    mgr->fce4 = ret;
+    mgr->accessSup = ret;
+    mgr->accessAdv = ret;
+    mgr->accessDef = ret;
     return EOK;
 }
 int hddMgrConfigure(int argc, char *argv[]) __asm__("FUN_08050444");
@@ -1009,11 +1009,11 @@ int hddMgrProcAccess(hddmgr_t *mgr, resmgr_context_t *ctp, struct hddmgr_ocb *oc
             flags = f;
         }
         if (flags & 2)
-            ret = mgr->fcec;
+            ret = mgr->accessSup;
         else if (flags & 1)
-            ret = mgr->fce8;
+            ret = mgr->accessAdv;
         else
-            ret = mgr->fce4;
+            ret = mgr->accessDef;
     }
     if (pflags != NULL)
         *pflags = flags;
@@ -1373,11 +1373,11 @@ int hddMgrAccessMode(hddmgr_t *mgr, resmgr_context_t *ctp, const char *path, uns
                 return EOK;
         }
         if (flags & 2)
-            ret = mgr->fcec;
+            ret = mgr->accessSup;
         else if (flags & 1)
-            ret = mgr->fce8;
+            ret = mgr->accessAdv;
         else
-            ret = mgr->fce4;
+            ret = mgr->accessDef;
     }
     if (pflags != NULL)
         *pflags = flags;
@@ -1632,4 +1632,39 @@ int hddMgrPathAttached(const char *path)
 #line 3459
     assert(!errorLock);
     return ret;
+}
+
+int hddMgrQueueBlock(void *queue, int block) __asm__("FUN_08050b60");
+
+int hddMgrSetAccess(int sup, int adv, int def, int unblock) __asm__("FUN_08046c38");
+int hddMgrSetAccess(int sup, int adv, int def, int unblock)
+{
+    int tries;
+    int ret;
+    int errorLock;
+
+    errorLock = hddMgrLockMountpt(&hddMgr);
+#line 3473
+    assert(!errorLock);
+    hddMgr.accessSup = sup;
+    hddMgr.accessAdv = adv;
+    hddMgr.accessDef = def;
+    errorLock = hddMgrUnlockMountpt(&hddMgr);
+#line 3478
+    assert(!errorLock);
+    hddMgrLogInfo(0, "Set access. Sup:%u Adv:%u Def:%u.", sup, adv, def);
+    tries = 0;
+    for (;;) {
+        ret = hddMgrQueueBlock(hddMgrQueue, !unblock);
+        if (ret == EOK)
+            return 0;
+        if (ret != ETIMEDOUT)
+            break;
+        if (++tries > 3)
+            return 0;
+        hddMgrLogError(0, "Timedout blocking/unblocking input queue. Retrying.");
+    }
+    hddMgrLogError(0, "Fatal: Error blocking/unblocking input queue <%s>.", strerror(ret));
+    hddMgrPulseCount++;
+    return 0;
 }
