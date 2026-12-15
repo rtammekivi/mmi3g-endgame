@@ -2271,3 +2271,19 @@ int hddMgrMountUnlockOcb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *oc
         return EINVAL;
     return iofunc_unlock_ocb_default(ctp, NULL, ocb);
 }
+
+int hddMgrMountSync(resmgr_context_t *ctp, io_sync_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    int err;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    if ((msg->i.flag & O_SYNC ? fsync : fdatasync)(ocb->fd) == -1)
+        err = errno;
+    else
+        err = EOK;
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "SYNC accomplished with: %s.", strerror(err));
+    return err;
+}
