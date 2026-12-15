@@ -55,6 +55,7 @@
 - `mkprocsymlinks`: config-driven symlink creator
 - `srv-starter-ClientQNX`: srv-starter command and status client
 - `wrhex`: sysregs device value writer
+- `showtimes`: startup timestamp printer
 - `ejecthandler`: eject key to drive handler
 - `checkFreeMem`: free memory and CPU watchdog
 - `MMI3GPerfLoad`: free memory and CPU load logger
