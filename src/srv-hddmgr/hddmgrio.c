@@ -2222,3 +2222,52 @@ int hddMgrMountMmap(resmgr_context_t *ctp, io_mmap_t *msg, RESMGR_OCB_T *ocb)
     hddMgrTrace(mgr, 7, ctp, ocb->name, "MMAP accomplished with: %s.", strerror(ret < 0 ? 0 : ret));
     return ret;
 }
+
+int hddMgrMountMsg(resmgr_context_t *ctp, io_msg_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    hddMgrTrace(mgr, 5, ctp, ocb->name, "MSG.");
+    return ENOSYS;
+}
+
+int hddMgrMountDup(resmgr_context_t *ctp, io_dup_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    hddMgrTrace(mgr, 5, ctp, ocb->name, "DUP.");
+    return EOK;
+}
+
+int hddMgrMountCloseDup(resmgr_context_t *ctp, io_close_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    int ret;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    ret = iofunc_close_dup_default(ctp, msg, ocb);
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "CLOSE_DUP accomplished with: %s.", strerror(ret));
+    return ret;
+}
+
+int hddMgrMountLockOcb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb)
+{
+    if (ctp == NULL || ocb == NULL)
+        return EINVAL;
+    return iofunc_lock_ocb_default(ctp, NULL, ocb);
+}
+
+int hddMgrMountUnlockOcb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb)
+{
+    if (ctp == NULL || ocb == NULL)
+        return EINVAL;
+    return iofunc_unlock_ocb_default(ctp, NULL, ocb);
+}
