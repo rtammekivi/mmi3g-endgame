@@ -158,6 +158,8 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   missing from the block where the firmware library would put it means the link-time library was another
   version: give the firmware library's stub that version's symbols (`soshdr.py --undefine-from`, `--drop`, as
   io-media-nvidia's libasound).
+- crtbegin's `.fini` is 68 bytes and its `.data` 4 in a 6.3.0 link (mme-update), 96 and 8 with `SHARED=1`; the
+  `.rodata` start after `.fini` tells them apart.
 - `--gc-sections` (with `-ffunction-sections` objects): an empty `.text` range at address 0 in `.debug_aranges` (the
   relocation against a removed section), no `.note` output section although `crtn` has one, and an object's locals
   written before `crtbegin`'s although it comes later on the link line (its first kept section is `.text.<fn>`,
@@ -2175,6 +2177,8 @@ loaded data, appends `QNX_info`, the optional `QNX_usage` (`--usage <source>`) a
 headers, trims each `PT_LOAD` to its last non-empty section, reduces the empty `PT_NOTE` to type and alignment, and
 for executables zeroes `p_paddr` on `PT_PHDR` and the writable `PT_LOAD`. `--data-paddr` keeps the writable
 `PT_LOAD`'s physical address (vdev-logvolmgr, whose data segment also carries its bss: `--fill-bss`).
+`--no-final-newline` is for a `QNX_usage` that ends without one (mme-update ends in three spaces); `--usage-raw`
+would give the section alignment 0.
 Such executables have a file size that is not page-rounded (`--size`). `--pack` moves every `PT_LOAD` after the first
 up to the end of the data before it (readsmart: the data `PT_LOAD` 2 bytes up, to the end of `.rodata`) while
 `PT_DYNAMIC` keeps ld's offset, so tools that read the dynamic section must go through its vaddr (`sostub.py
