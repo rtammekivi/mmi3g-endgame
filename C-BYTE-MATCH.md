@@ -4663,6 +4663,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   first range crosses the pointer's, so the pointer can't share `r`'s register; a separate variable for each call
   frees it (SSSProcess `GDM_ParseResult`, 379 to 75). Read the conflicts in a `-dg` dump (`;; N conflicts:` in
   `.greg`) to find which pseudo blocks the register.
+- **An inlined helper's copy of a caller argument in a register or slot of its own**: the tree inliner copies each
+  argument into a new variable unless the argument is a `const` declaration that the parameter is also declared
+  `const` for; then it substitutes it. `const int id` on both the outer function's parameter and the helper's
+  dropped a frame slot and a move (SSSProcess `GDM_BuildEvent`, 291 to 279).
+- **A status copy `ret = r` that makes later zero stores use another register**: `if ((ret = helper()) == 0)` and
+  `r = helper(); if (r != 0) ret = r; else ...` give different pseudos for the result; with the second, `ret`
+  keeps its initial zero, which `cse` reuses for later zero stores (`GDM_BuildEvent`, 279 to 153).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
