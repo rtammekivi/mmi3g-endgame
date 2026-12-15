@@ -198,7 +198,7 @@ static void serve(struct wav_ocb *o, uint64_t ms)
 	static uint8_t zero[65536];
 	struct wav_seg seg[6];
 	iov_t iov[16];
-	uint64_t off = o->xtype ? o->xoff : (uint64_t)o->o.offset;
+	uint64_t off = o->xtype ? o->xoff : (uint64_t)o->o.offset, waited;
 	unsigned flags = 0;
 	size_t len, z, n;
 	int i, k, nseg, pad;
@@ -221,8 +221,9 @@ static void serve(struct wav_ocb *o, uint64_t ms)
 		len -= n;
 		o->silence += seg[i].n - n;
 	}
-	if (ms - o->wait_ms > o->max_wait)
-		o->max_wait = ms - o->wait_ms;
+	waited = ms > o->wait_ms ? ms - o->wait_ms : 0;
+	if (waited > o->max_wait)
+		o->max_wait = waited;
 	if (flags & WAV_PAD)
 		o->pads++;
 	if (flags & WAV_JUMP)
@@ -231,9 +232,9 @@ static void serve(struct wav_ocb *o, uint64_t ms)
 		o->fars++;
 	else if (off + len > o->hi)
 		o->hi = off + len;
-	if ((ms - o->wait_ms >= 500 || (flags & WAV_PAD)) && o->slow++ < 16)
+	if ((waited >= 500 || (flags & WAV_PAD)) && o->slow++ < 16)
 		logmsg("wav %d: read %u at %llu want %u waited %u ms%s, lead %d ms", o->id, o->reads,
-		       (unsigned long long)off, (unsigned)o->want, (unsigned)(ms - o->wait_ms),
+		       (unsigned long long)off, (unsigned)o->want, (unsigned)waited,
 		       flags & WAV_PAD ? ", padded" : "", (int)(level(o, 0, ms) / (int64_t)w.bytes_ms));
 	if ((flags & (WAV_JUMP | WAV_FAR)) && o->jumps + o->fars <= 4)
 		logmsg("wav %d: read %u at %llu want %u: %s%s", o->id, o->reads, (unsigned long long)off,
