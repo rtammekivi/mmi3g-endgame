@@ -1905,3 +1905,44 @@ int hddMgrMountMknod(resmgr_context_t *ctp, io_mknod_t *msg, RESMGR_HANDLE_T *ha
     hddMgrTrace(mgr, 7, ctp, name, "MKNOD accomplished with: %s.", strerror(err));
     return err;
 }
+
+int hddMgrMountLink(resmgr_context_t *ctp, io_link_t *msg, RESMGR_HANDLE_T *handle, io_link_extra_t *extra)
+{
+    hddmgr_t *mgr = (hddmgr_t *)handle;
+    char path[0x400];
+    char name[0x400];
+    IOFUNC_ATTR_T *dev;
+    int err;
+
+    if (ctp == NULL || msg == NULL || handle == NULL || extra == NULL)
+        return EINVAL;
+    if (!hddMgrConnectFits(mgr, &msg->connect))
+        return EMSGSIZE;
+    if ((dev = hddMgrGetDev(mgr, ((struct _io_connect *)ctp->msg)->handle)) == NULL)
+        return ENOSYS;
+    if (hddMgrMountPath(dev, &msg->connect, path) == NULL)
+        return ENOMEM;
+    if (hddMgrConnectPath(dev, &msg->connect, name, sizeof(name)) == NULL)
+        return ENOMEM;
+    hddMgrClientCred(mgr, ctp, msg->connect.ioflag);
+    switch (msg->connect.extra_type) {
+    case _IO_CONNECT_EXTRA_LINK:
+        if (flink(((IOFUNC_OCB_T *)extra->ocb)->fd, path) == -1)
+            err = errno;
+        else
+            err = EOK;
+        break;
+    case _IO_CONNECT_EXTRA_SYMLINK:
+        if (symlink(extra->path, path) == -1)
+            err = errno;
+        else
+            err = EOK;
+        break;
+    default:
+        err = ENOSYS;
+        break;
+    }
+    hddMgrClientCred(mgr, NULL, 0);
+    hddMgrTrace(mgr, 7, ctp, name, "LINK accomplished with: %s.", strerror(err));
+    return err;
+}

@@ -80,6 +80,7 @@ libsupc++'s `pure.cc` (QNX GCC 3.3.5 `-O2 -fPIC`) and libgcc between `libecpp-ne
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
 - `srv-starter-ClientQNX`: `main` in `layout/srv-starter-ClientQNX.park` (`srv-starter-ClientQNX.md`).
+- `showtimes`: `main` in `layout/showtimes.park` (`showtimes.md`).
 
 ## vdev-flexgps
 
@@ -186,8 +187,7 @@ to C unit by unit, with a `<name>.md` for its notes.
 
 - Harman resource managers and drivers: `dev-sysregs`, `rdhex`, `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`,
   `videotest`, `dev-nvram`, `if-test`, `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
-- Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`,
-  `showtimes`.
+- Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`.
 
 Out of scope: NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
 `libGLES_CM`, `libEGL`, `libned`), QNX builds (`USER=pspbuild`/`toolsbuild`/`oscomp`/`osbuild`: `devb-eide-hbfpga`,
