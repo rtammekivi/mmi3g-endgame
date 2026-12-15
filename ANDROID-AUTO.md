@@ -875,10 +875,10 @@ The same list stands in for the stock media list pages (190006, 190007, 190017, 
 source is Bluetooth (`SourceController.currentSourceType()` 11) and `aad` does not hold the speakers
 (`AndroidAutoLink.combiScreen`, other screens log `cluster screen <id> (Bluetooth)`); its entries pass a PREV/NEXT press and release to the hard-key listeners.
 In every car log so far the phone (Spotify) opens channel 10 but never channel 11, so the list stays off. Turning moves
-the cursor (more items are fetched near the end of a partial list), pressing (any key the cluster screen gets, 19 for
+the cursor (direction 1 down, 0 up; more items are fetched near the end of a partial list), pressing (any key the cluster screen gets, 19 for
 the roller) opens a source or list (`B G 0 <path>`) or plays a song (`B I 5 <path>`), and `..` goes back up. After
 15 s without use, on `MEDIA 0` or at session end the previous cluster screen comes back. Untested on the car: the
-roller's direction and press code, the root path the phone expects, whether enter on a song plays it, and how the
+roller's press code, the root path the phone expects, whether enter on a song plays it, and how the
 cluster renders a list frame it did not ask for. `/tmp/aa-hmi.log` logs `cluster turn|press ...`, every AAB line and,
 while `aad` holds the speakers, every wheel turn but key 16 (`turn <key> <direction> <clicks> on screen <id>`).
 
