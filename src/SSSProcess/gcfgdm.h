@@ -3,6 +3,12 @@ struct GdmEntry {
     const char *params;
 };
 
+struct GdmCall {
+    int id;
+    const char *name;
+    void *handler;
+};
+
 struct GdmState {
     void *call;
     void *recv;
@@ -11,10 +17,23 @@ struct GdmState {
     void *init;
 };
 
+struct GdmParams {
+    void *f0;
+    void *f4;
+    void *f8;
+    void *f12;
+    void *f16;
+    void *f20;
+    void *f24;
+    void *f28;
+    char **name;
+    int timeout;
+};
+
 struct GdmData {
     void *mutex;
     int handle;
-    void *params;
+    struct GdmParams *params;
     char **name;
     struct GdmEntry *entries;
     struct GdmState *states;
@@ -27,10 +46,11 @@ struct GdmData {
     void *parser;
     void *f52;
     void *f56;
-    void *f60;
+    int f60;
     void *f64;
     void *f68;
     int f72;
+    struct GdmCall *calls;
 };
 
 int StarRec_PAL_MutexWait(void *mutex);
