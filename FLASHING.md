@@ -30,6 +30,24 @@ from stock or an older build, step 4 still needs Retry once.
 
 The customer update (without the red menu) needs an `AudiUpdate.txt` and is not used.
 
+## Over the phone relay
+
+For quick iterations, `tools/mmi.sh flash [--no-reboot] [fw dir]` (default `out/build/fw`, after `make fw`) updates
+the running unit through the phone relay (`DEBUGGING.md`), with no card and one restart:
+
+1. ifs-root, when its `cksum` differs from `/mnt/persistence/endgame/ifs-root.cksum`: the image goes to the HDD
+   (`/mnt/persistence/endgame`), `tools/mmi_flash.ksh` runs there in the background and writes it with
+   `flashit -p /dev/fs0 -a 0x780000 -d` (erase, write, verify; up to 3 tries), and writes the marker on success. The
+   unit runs ifs-root from RAM, so writing it does not disturb the running system. A failed flash restarts nothing.
+2. efs-system: `mount -uw`, then every file of `efs.build` whose `cksum` differs from the unit's is pushed (a
+   checked push, renamed into place). A changed `mme/db/mme_data.sql` sets `/HBpersistence/rm_qdb_backup_flag`,
+   as `delMmeBackups` does.
+3. `shutdown` restarts the unit (the three-key restart if it hangs).
+
+It does not erase files a build no longer has, run the pre/post scripts or record the update in the SWDL history.
+Keep the ignition on while ifs-root is written. IPL, FPGA, ifs-emg and efs-persist are never written, so the
+emergency update stays available.
+
 Back to stock: the stock K0257_6 card with a version that differs from the installed one, same menu.
 
 ## What the flash resets
