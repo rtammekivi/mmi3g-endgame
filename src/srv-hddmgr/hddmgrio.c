@@ -1688,3 +1688,21 @@ int hddMgrConnectFits(hddmgr_t *mgr, struct _io_connect *msg)
         hddMgrLogError(0, "Received message size exceeds reserved space.");
     return ok;
 }
+
+char *hddMgrMountPath(struct hddmgr_attr *attr, struct _io_connect *msg, char *buf) __asm__("FUN_08046d98");
+char *hddMgrMountPath(struct hddmgr_attr *attr, struct _io_connect *msg, char *buf)
+{
+    int len;
+
+    if (attr == NULL || msg == NULL || buf == NULL)
+        return NULL;
+    if (msg->path[0] == '\0')
+        len = strlen(strcpy(buf, attr->path));
+    else
+        len = sprintf(buf, "%s/%s", attr->path, msg->path);
+    if (msg->eflag & _IO_CONNECT_EFLAG_DIR)
+        strcpy(buf + len++, "/");
+    if (msg->eflag & _IO_CONNECT_EFLAG_DOT)
+        strcpy(buf + len++, ".");
+    return buf;
+}
