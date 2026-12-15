@@ -91,7 +91,7 @@ every key release came late and in pairs.
 |---|---|---|---|
 | NAV (5) | taken (`KeyEventDistributor` hook): NAVIGATION (65538, `-N`), the phone's navigation | goes to the stock navigation, which becomes the active application and lights NAV; Android Auto (screen 37) is shown over it once the screen has changed (at most 1 s) | stock |
 | Knob turn and press (17), BACK (15), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, D-pad | stock | stock |
-| Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | 9 HOME (sent on release; held for 0.8 s it switches the display off on every screen, as SETUP's "Switch off display"), 11 the voice key (Assistant), 12 the sound menu (below) on a short press as on the stock screens, 10 Android Auto's phone screen (`-k` remaps) | stock (9 held: display off) | stock (9 held: display off) |
+| Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | 9 HOME, as `aa_home` says (below; sent on release; held for 0.8 s it switches the display off on every screen, as SETUP's "Switch off display"), 11 the voice key (Assistant), 12 the sound menu (below) on a short press as on the stock screens, 10 Android Auto's phone screen (`-k` remaps) | stock (9 held: display off) | stock (9 held: display off) |
 | MED (2) | while Android Auto holds the speakers: taken, MEDIA (65537), the phone's media app | while Android Auto holds the speakers: taken, Android Auto is shown and gets MEDIA | stock |
 | Prev/next (13/14; the steering wheel's next/prev most likely arrive as these too) | taken (hook): prev/next | taken while Android Auto holds the speakers (`MEDIA 1` from `aad`), else stock | stock |
 | Push-to-talk on the wheel (18), SDS key (21) | taken: a short press of 18 is sent on release as Android Auto's voice key (Assistant); a long press (23) is left to the stock voice control | same | stock |
@@ -102,11 +102,30 @@ every key release came late and in pairs.
 
 Sound menu: in the stock radio and media screens the bottom-right soft key (12, `SK_SE`) opens the sound menu
 (bass, treble, balance and the rest; the tone module's `AmplifierTLS`, included into the radio's or media's local setup
-slot) and BACK, or the key again, returns. On the Android Auto screen pressing 12 fires SM event 40999, which
-the navigation's top-level state (`NaviSMM`, the application under Android Auto) takes into its own `AmplifierTLS`
-slot (40423). BACK out of the menu returns to the navigation (transition 40981), and the HMI shows Android
-Auto again (`sound: closed on screen <id>, showing Android Auto` in `/tmp/aa-hmi.log`). Over another application
-(Android Auto shown by MED or `-v` over the radio) the key does nothing.
+slot) and BACK, or the key again, returns. On the Android Auto screen pressing 12 fires SM event 40999
+(`sound: opening the sound menu over screen <id>` in `/tmp/aa-hmi.log`). The state machine offers an event only to
+the active application's states, and Android Auto is a screen over whichever application was active when it was
+shown (the radio at session start, the navigation after NAV, the media player after MED). So the top-level states of
+the radio, the media player and the navigation each take the event into an `AmplifierTLS` slot of their own
+(`AbstractAppSMM.addSoundSlot`: state 10127, 20243, 40423). BACK out of the menu returns to that top-level state
+(transitions 10214, 20436, 40981), and the HMI shows Android Auto again (`sound: closed on screen <id>, showing
+Android Auto`). Card 1126 had the slot in the navigation only: Android Auto came up over the radio, the log
+had the `opening` line and no menu. Over TEL, CAR or SETUP as the active application the key still does nothing.
+
+Top-left key (9): Android Auto has no documented key for the split-screen dashboard; HOME (3) opens the launcher (card
+1126), and the dashboard button of the phone's own rail is drawn by the phone. `aad` reads `/fs/tmpfs/aa_home` at
+every press and logs `home: mode <n> (...)` when it changes:
+
+| `aa_home` | A press of 9 goes to the phone as |
+|---|---|
+| 0 | HOME (as before: the launcher) |
+| absent or 1 | HOME, and HOME again 350 ms later, in case the second HOME toggles launcher and dashboard as the rail button does |
+| 2 | HOME, and BACK 350 ms later, in case BACK from the launcher returns to the dashboard |
+| 3 | HOME with `long_press` set (ButtonEvent field 4), no release |
+| 4 | key 2 (advertised as MENU) |
+| 16 and up | that Android key code, if it is one of the advertised ones (`send_service_discovery`) |
+
+All of these are probes; none is confirmed on a phone.
 
 If `aad` disconnects or the session ends, the HMI closes the screen. `KeyEventDistributor` hands BACK (15) to the current screen twice when the screen consumes it; the
 screen only forwards keys that are not consumed yet.
@@ -341,6 +360,30 @@ Car test:
    Check the reverse camera once (source 0 keeps the stock loop).
 7. A 240 fps phone video of knob and screen gives the total; before these changes about 320 ms for a knob press.
    Film a turn on a stock list the same way: the difference is what the Android Auto path costs.
+
+## Car test: pause, sound menu, top-left key (after card 1126)
+
+Built 2026-12-15, not yet on the car. Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and `iom_dbg.txt` afterwards.
+
+1. Android Auto music playing, pause on the phone screen, wait 10 s, play: silence while paused, no repeating block,
+   and the music continues where it stopped. `aad.log`: the `wav:` lines of the table under "Audio", no `wav: iom
+   stopped` in between.
+2. Music playing, top-right key (Assistant), speak, let it answer: music stops at once and stays silent, the
+   Assistant is heard, music resumes. `AM R 113` / `AM R 117` in `aad.log` should be followed by `AM START` within
+   about 0.5 s (card 1126: seconds), and in `aa-hmi.log` an `AM` line should no longer sit behind `AAM STATE` lines.
+3. Assistant press and cancel at once (BACK): no stale 113/117 (`AM X` then no later `AM START` for it), music back.
+4. If a block still repeats at a pause: `echo 2 > /fs/tmpfs/aa_wavstop`, repeat 1 and 2, then `echo 0` (the old
+   path) to confirm the difference; `rm /fs/tmpfs/aa_wavstop` goes back. Note which modes repeat.
+5. Paused for a minute, then play: if nothing is heard, the log has `wav: iom speed 1000: -1` or `wav: no read for
+   2000 ms, graph lost` and the graph is rebuilt.
+6. Paused, then TUN: the radio plays (`wav: media connection gone, stopping the kept graph`, `wav: iom stopped`).
+   MED back to Android Auto and play: a new graph.
+7. Radio as the source, Android Auto shown: bottom-right key opens the sound menu, BACK returns to Android Auto
+   (`sound: opening the sound menu over screen <id>`, `sound: closed on screen <id>, showing Android Auto`). Repeat
+   after NAV (over the navigation) and after MED with a stock media source. Check the stock radio and media screens:
+   their own bottom-right key and setup menus as before.
+8. Top-left key: default (`home: mode 1 (HOME twice)`) and `echo <n> > /fs/tmpfs/aa_home` for 0, 2, 3, 4: note what
+   the phone shows from the map, from an app and from the launcher. Hold the key 0.8 s: display off, as before.
 
 ## Open, in order
 
@@ -786,7 +829,13 @@ Android Auto prompt holds `navi` cannot open the device (SSSProcess logs it); pr
 
 HMI (`AndroidAutoLink`): proxies audio management for `aad` (lines below), releases whatever `aad` requested when it
 disconnects, and lights the NAV hard key while the Android Auto screen is shown (`setHKIlluminationExclusive(5)`),
-restoring the previous key lights when the screen goes.
+restoring the previous key lights when the screen goes. The socket reader hands the lines that end in the cluster
+(`AAM`, `AAB`, `NAV*`) to a worker thread (`AndroidAutoCluster`), which keeps only the newest of consecutive `AAM STATE`
+lines. Card 1126: the reader painted the cluster's now-playing page for every `AAM STATE` (one a second while Android
+Auto plays, 0.1-2.8 s each), so `AM R 113` reached audio management 2.2 s after `aad` sent it, `AM X 113` 5.1 s and an
+`AM D 117` 8.6 s late: the Assistant's connections were granted seconds late, and a withdrawn request was still held
+when the music came back. Audio management itself answers within 0.2-0.5 s, as it did with the radio as the source
+(no `AAM STATE` lines then).
 
 | `aad` → HMI | DSI call | HMI → `aad` | DSI callback |
 |---|---|---|---|
@@ -804,8 +853,22 @@ media player get when Android Auto takes over).
 
 `media.dev iom` (default) plays media the way MME and A2DP do: `aad` serves a live 48 kHz stereo WAV at
 `/dev/aad/media.wav` and runs a `trackplayer` graph on `iom.out` under connection 21 while media plays. Car,
-2026-12-15: plays continuously at 48 kHz, about 1 s behind the phone; pause stops the graph at once, resume starts it
-again once `iom.back`/2 of fresh audio is buffered.
+2026-12-15: plays continuously at 48 kHz, about 1 s behind the phone.
+
+Pause (the phone stops channel 4: its own pause, the Assistant, a call): while `aad` holds the media connection the
+graph stays and is paused the way MME pauses a track, `DCMD_IOM_SET_PLAY_SPEED` 0 (the DSP clock's rate 0), with the
+pending read left waiting; the next media data sets speed 1000 and the audio buffered before the pause plays on.
+The graph is stopped when the media connection goes (another source, focus released, session end) or was not
+held at the pause. Card 1126 ended the WAV at a pause and tore the graph down with connection 21 still active: the
+user heard a stale block of audio repeat until another source was selected, only with Android Auto music as the
+source. Nothing else feeds `DSPOUT_TDM1_51_SAD` under 21, so the kept, paused graph is the fix tried; that the
+teardown was the cause is inferred from the logs, not measured. `/fs/tmpfs/aa_wavstop`, read at every pause:
+
+| `aa_wavstop` | At a pause |
+|---|---|
+| absent or 1 | speed 0, graph kept (`wav: pause, mode 1, graph kept at speed 0`, `wav: iom speed 0: 0`; at the resume `wav: resume, graph kept`, `wav: iom speed 1000: 0`; `wav: media connection gone, stopping the kept graph`) |
+| 2 | speed 0, then end of file and stop; resume builds a new graph once `iom.back`/2 of fresh audio is buffered |
+| 0 | as card 1126: end of file and stop at once |
 
 - io-media's file reader reads whole 64 KB blocks, treats a short read as the end of the file, reads ahead as far as it
   is given data and feeds the DSP from the same thread, so a read that waits too long starves the DSP and io-media
