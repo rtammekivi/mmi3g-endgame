@@ -6126,6 +6126,7 @@
 08235380 src/PSSBSSProcess/io-char/tti2.c
 08235840 src/PSSBSSProcess/io-char/wait.c
 08235c20 src/PSSBSSProcess/io-char/drain_check.c
+08235c60 src/PSSBSSProcess/io-char/tti_page.c
 08235d80 src/PSSBSSProcess/io-char/tti_unpage.c
 08235ea0 src/PSSBSSProcess/io-char/tto_checkclients.c
 08235f80 src/PSSBSSProcess/io-char/tcflush_dev.c

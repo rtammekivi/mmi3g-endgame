@@ -1,0 +1,16 @@
+#ifdef __USAGE
+%C - monitor filesystem activity
+
+%C [options]* [pathnames]*
+
+Options:
+  -c    Do not preserve process credentials (re-issue all operations as root)
+  -h    Emulate sloginfo display format (when not "-l slog")
+  -l    Specify log mechanism (stdout, stderr, slog, devtty, kev)
+  -o    Specify filesystem operations to log (open, read, write, ...)
+  -s    Non-invasive "sniff" mode (normally operates as filesystem server)
+
+Pathnames are names of files or directories to monitor (which should
+exist on a real underlying filesystem).  These can also be added at
+run-time using "mount -Tsnoopy pathname".
+#endif
