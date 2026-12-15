@@ -95,7 +95,12 @@ typedef struct hddmgr {
         int fc;
         struct hddmgr_proc *procs;
     } f4a8[1];
-    char f4bc[0xcbc - 0x4bc];
+    struct hddmgr_pcache {
+        struct hddmgr_proc *proc;
+        pid_t pid;
+        int nd;
+        unsigned time;
+    } pcache[128];
     timer_t timerId;
     iofunc_notify_t notify[3];
     int fcd8;
