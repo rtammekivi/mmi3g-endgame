@@ -2,6 +2,7 @@
 #include <string.h>
 #include <errno.h>
 #include <pthread.h>
+#include <sys/statvfs.h>
 #include "hddmgr.h"
 
 void *helperDiskCheckThread(void *arg) __asm__("FUN_08048fac");
@@ -87,4 +88,38 @@ int helperSetDiskCheckThreadState(hddmgr_ctl_t *ctl, int state)
         return -1;
     }
     return 0;
+}
+
+int helperLoadBitmaps(hddmgr_ctl_t *ctl) __asm__("FUN_0804975c");
+int helperLoadBitmaps(hddmgr_ctl_t *ctl)
+{
+    int ret;
+    hddmgr_t *mgr = &hddMgr;
+    struct statvfs st;
+    struct hddmgr_part *p;
+    int loaded;
+
+    ret = 0;
+    loaded = 0;
+    if (ctl == NULL)
+        return 0;
+    if (mgr->f4a8[0].parts == NULL) {
+        hddMgrLogWarning(0, "No partitions to load the bitmap are specified.");
+    } else {
+        p = mgr->f4a8[0].parts;
+        do {
+            if (p->dir != NULL && *p->dir != 0) {
+                ret = statvfs(p->dir, &st);
+                if (ret != 0) {
+                    hddMgrLogWarning(0, "Failed bitmap loading for <%s>, error: <%s>", p->dir, strerror(errno));
+                } else {
+                    hddMgrLogInfo(0, "Executed bitmap loading for <%s>", p->dir);
+                    loaded++;
+                }
+            }
+            p = p->next;
+        } while (p != NULL);
+        ret = (loaded == 0) * 2;
+    }
+    return ret;
 }
