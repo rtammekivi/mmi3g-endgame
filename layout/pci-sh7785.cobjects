@@ -3,3 +3,5 @@
 08041f20 src/pci-sh7785/dl_static.c .rodata=0804f0e4 -O2 -fomit-frame-pointer
 080420c0 src/pci-sh7785/config.c .rodata=0804f120 .data=0805205c -O2 -fomit-frame-pointer
 08042780 src/pci-sh7785/hbinfo.c .rodata=0804f500 -O2 -fomit-frame-pointer
+08042980 src/pci-sh7785/log.c -O2 -fomit-frame-pointer
+080432a0 src/pci-sh7785/pci_command.c -O2 -fomit-frame-pointer

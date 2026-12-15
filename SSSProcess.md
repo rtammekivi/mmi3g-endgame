@@ -21,3 +21,15 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   `ghidra-analyzeHeadless` with a project directory elsewhere.
 - `main` (`0804b2ac`, 1072 bytes) and the `.rodata` that starts with the `#-- HOSTAGENT` text have the shape of
   PSSBSSProcess's `main.c`.
+
+## Parked
+
+- `GcfGdmData_Create` (`0804dd7c`, malloc 80, mutex, params, timer, pending list): ahead of its own failure
+  blocks the original keeps `*out` (known zero), `d` and the `MutexInit` result in r10, r9 and r8 and loads the
+  `malloc` address afresh for each call. Early returns per failure give a different allocation; nesting the success
+  path inside the tests (one shared cleanup tail) gets the registers but `cse` keeps `malloc` in r13 and the tail
+  moves, 115 of 154 halfwords off. Not tried: a `goto` cleanup ladder.
+- `GcfGdmData_Open` (`0804ea54`, reads the gdd/gdb files through an inlined helper whose own `d == 0` test reuses
+  the entry test, then `GDM_Create` and the error text): all but the registers of `err` and `ds` (r11 and r12 in
+  the original, swapped in the draft), 14 of 210 halfwords. Launders on `err` before the lock, at `*err = 4` or at
+  the end, a local copy of `err` and `*err = r = ...` did not move them.

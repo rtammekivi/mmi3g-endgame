@@ -18,14 +18,14 @@ struct GdmState {
 };
 
 struct GdmParams {
-    void *f0;
-    void *f4;
-    void *f8;
-    void *f12;
-    void *f16;
-    void *f20;
-    void *f24;
-    void *f28;
+    char *f0;
+    char *f4;
+    char *f8;
+    char *f12;
+    char *f16;
+    char *f20;
+    unsigned int f24;
+    unsigned int f28;
     char **name;
     int timeout;
 };
