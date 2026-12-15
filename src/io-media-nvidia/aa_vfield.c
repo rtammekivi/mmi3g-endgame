@@ -48,7 +48,6 @@ struct nvma_vip_ops {
 
 extern struct nvma_vip_ops nvma_vip_ops_obj __asm__("d_082c5474");
 extern int nvma_error __asm__("d_0838215c");
-extern void *aa_vearly;
 extern unsigned aa_vearly_n;
 
 struct nvma_vip_buf *aa_vprev_src = 0;
@@ -60,6 +59,7 @@ static unsigned prev_ms;
 
 int clock_gettime(int id, void *ts);
 unsigned delay(unsigned ms);
+void aa_early_mark(void *surf, int on);
 int nvma_poll(int fd, unsigned long long ns) __asm__("FUN_08151e60");
 unsigned long long nv_parity64(unsigned long long x) __asm__("FUN_0814bde0");
 int nvma_vip_next(struct nvma_vip *v, unsigned long long *ts) __asm__("FUN_081567c0");
@@ -93,8 +93,7 @@ int aa_vip_read(struct nvma_vip *v, struct nvma_surf *s, unsigned long long time
         int r;
         if (nvma_vip_next(v, ts)) {
             v->waited = 0;
-            if (aa_vearly == s)
-                aa_vearly = 0;
+            aa_early_mark(s, 0);
             nvma_vip_blit(v, s, dst, len);
             v->misses = 0;
             v->wr = (v->wr + 1) % v->nbuf;
@@ -115,7 +114,7 @@ int aa_vip_read(struct nvma_vip *v, struct nvma_surf *s, unsigned long long time
             aa_vprev_src = &v->bufs[v->wr];
             nvma_vip_blit(v, s, dst, len);
             aa_vprev_src = 0;
-            aa_vearly = s;
+            aa_early_mark(s, 1);
             aa_vearly_n++;
             return 1;
         }

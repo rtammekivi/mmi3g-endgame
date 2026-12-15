@@ -150,7 +150,7 @@ static void dump_regs(void)
 		{ "DEVSTAT", 0x33f004 }, { "JTAGID", 0x33f008 },
 	};
 	static const volatile uint8_t *base;
-	static unsigned size;
+	static unsigned size, beat0, ms0;
 	struct nv_mem_param map;
 	char line[200];
 	unsigned i, prd, best = ~0u;
@@ -191,6 +191,14 @@ static void dump_regs(void)
 			best = b;
 	}
 	logmsg("dspregs: timer 0 counts %u in 200 us, CPU clock about %u kHz", best, best * 40);
+	invalidate(&dbg->heart_beat_period, 8);
+	i = now_ms();
+	if (ms0 && i != ms0)
+		logmsg("dspregs: %u heart beats of %u ms in %u ms, DSP time runs at %u per mille of ours",
+		       (unsigned)dbg->heart_beat - beat0, (unsigned)dbg->heart_beat_period, i - ms0,
+		       (unsigned)((uint64_t)(dbg->heart_beat - beat0) * dbg->heart_beat_period * 1000 / (i - ms0)));
+	beat0 = dbg->heart_beat;
+	ms0 = i;
 }
 
 static void *poll_thread(void *arg)

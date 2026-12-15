@@ -49,6 +49,7 @@ int nedl_worker_loop(struct nedl_worker *self) __asm__("FUN_0809f660");
 
 extern "C" {
 extern int aa_vstock;
+extern int aa_vsrc1;
 extern unsigned aa_cap_late;
 void aa_switches(void);
 void aa_lat_cap(void *worker);
@@ -85,7 +86,8 @@ int nedl_worker_loop(struct nedl_worker *self)
         char *cap = *(char **)((char *)self + 0x70);
         int src1 = cap && *(char **)(cap + 0x494) == cap + 0x444;
         int aa = !aa_vstock && src1;
-        if (src1 && !(turns++ & 255))
+        aa_vsrc1 = src1;
+        if (src1 && !(turns++ & 63))
             aa_switches();
         if (aa && miss <= 3)
             t0 = 1;

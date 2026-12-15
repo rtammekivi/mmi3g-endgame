@@ -8,6 +8,7 @@ int aa_weave(void *cap);
 void aa_switches(void);
 int aa_single(int first);
 int aa_early_skip(void *sink, void *surf);
+void aa_early_mark(void *surf, int on);
 void aa_wait_begin(void *sink);
 void aa_wait_end(void);
 void aa_lat_reset(void);
@@ -19,7 +20,6 @@ int aa_vstock = 0;
 int aa_vsingle = 0;
 int aa_vfield = 0;
 int aa_vsrc1 = 0;
-void *aa_vearly = 0;
 unsigned aa_vearly_n = 0;
 unsigned aa_cap_late = 0;
 
@@ -77,8 +77,7 @@ int aa_weave(void *cap)
     int on;
     if (!(calls++ & 63))
         aa_switches();
-    aa_vsrc1 = *(char **)((char *)cap + 0x494) == (char *)cap + 0x444;
-    on = weave && aa_vsrc1;
+    on = weave && *(char **)((char *)cap + 0x494) == (char *)cap + 0x444;
     aa_vfshift = on ? shift : 0;
     aa_vsingle = on && one;
     return on;
@@ -110,9 +109,32 @@ static int ring_queued(void *sink)
     return busy ? busy - 1 : 0;
 }
 
+static void *early[8];
+
+void aa_early_mark(void *surf, int on)
+{
+    unsigned i, at = 8;
+    for (i = 0; i < 8; i++) {
+        if (early[i] == surf) {
+            at = i;
+            break;
+        }
+        if (!early[i] && at == 8)
+            at = i;
+    }
+    if (at < 8)
+        early[at] = on ? surf : 0;
+}
+
 int aa_early_skip(void *sink, void *surf)
 {
-    if (surf != aa_vearly || ring_queued(sink) < 1)
+    unsigned i;
+    for (i = 0; i < 8 && early[i] != surf; i++)
+        ;
+    if (i == 8)
+        return 0;
+    early[i] = 0;
+    if (ring_queued(sink) < 1)
         return 0;
     skipped++;
     return 1;
@@ -143,8 +165,8 @@ int nv_parse_id(void *self, unsigned *a, unsigned *b, unsigned *c) __asm__("FUN_
 
 static struct {
     unsigned at[64];
-    unsigned pushed;
-    int ok, off;
+    unsigned pushed, prev, lone;
+    int armed, ok, off;
     unsigned last, seen, fresh, same, n, sum, min, max, moved;
 } ls;
 
@@ -152,17 +174,24 @@ void aa_lat_reset(void)
 {
     ls.pushed = 0;
     ls.ok = 0;
+    ls.armed = 0;
 }
 
 void aa_lat_push(unsigned k)
 {
-    ls.at[k & 63] = mono_ms();
+    unsigned now = mono_ms();
+    if (!k || now - ls.prev >= 300) {
+        ls.lone = k;
+        ls.armed = 1;
+    }
+    ls.prev = now;
+    ls.at[k & 63] = now;
     ls.pushed = k + 1;
 }
 
 void aa_lat_cap(void *worker)
 {
-    unsigned a, id, c, now, k, d, n = 0, cand = 0;
+    unsigned a, id, c, now, k, d;
     if (nv_parse_id(worker, &a, &id, &c) < 0)
         return;
     if (ls.seen && id == ls.last) {
@@ -173,17 +202,14 @@ void aa_lat_cap(void *worker)
     ls.last = id;
     ls.fresh++;
     now = mono_ms();
-    for (k = ls.pushed; k > 0 && ls.pushed - k < 16; k--) {
-        if (now - ls.at[(k - 1) & 63] > 300)
-            break;
-        n++;
-        cand = k - 1;
-    }
-    if (n == 1 && now - ls.at[cand & 63] >= 50) {
-        if (!ls.ok || ls.off != (int)(id - cand))
-            ls.moved++;
-        ls.off = id - cand;
-        ls.ok = 1;
+    if (ls.armed && now - ls.at[ls.lone & 63] >= 40) {
+        ls.armed = 0;
+        if (now - ls.at[ls.lone & 63] < 400) {
+            if (!ls.ok || ls.off != (int)(id - ls.lone))
+                ls.moved++;
+            ls.off = id - ls.lone;
+            ls.ok = 1;
+        }
     }
     if (!ls.ok)
         return;

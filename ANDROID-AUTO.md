@@ -361,6 +361,55 @@ Car test:
 7. A 240 fps phone video of knob and screen gives the total; before these changes about 320 ms for a knob press.
    Film a turn on a stock list the same way: the difference is what the Android Auto path costs.
 
+Video path (fourth desk pass, 2026-12-15, built, not on the car). Car logs of card 1126 put the head unit's key
+path at 1-6 ms and the phone plus USB at 45-156 ms, so the rest is the path from `aad` to the LCD. What it holds:
+
+| Stage | ms | Finding |
+|---|---|---|
+| Stamps and AV sync | 0 | no jitter buffer: `latein` in `vid stat` counts pictures stamped behind the clock, it is not a delay, and the DSP shows H264BP pictures as decoded (pts 0, newest-frame word) |
+| `aad` feed, io-media split and push | 1-7 | one picture per read, no batching. `vid stat` now ends in `put <ms> ms full <n>` (longest time inside the demux callback, pushes refused) |
+| DSP decode | 21-23 per picture, whatever its size | a DM642 at 500 MHz (BIOS clock 500000 kHz, timer period 62500) near its limit for 800x480: see "Decode hardware". `dsp:` now ends in `core <n>% longest <ms> ms` |
+| Field interrupt, EDMA lead, both fields on the video port | 0-33, 17, 33 | DSP display driver, not changed |
+| Capture hand-off | 0-2 | `aa_vpoll` |
+| Layer ring to the compositor | 0-17, plus 17 per waiting buffer (up to 3) | every captured frame is rendered into two layer buffers with the same picture (weave): 59.94 buffers a second into a compositor that takes one per 60 Hz refresh, so a buffer that waits once keeps every later one waiting until the phone sends fewer pictures. `aa_vone` renders once per capture |
+| First field | 17 | a picture is handed on when both fields are captured. `aa_vfield` hands it on after the first: even rows new, odd rows of the picture before, for one refresh |
+
+Switches (io-media, read every second or two, default 0 = as before):
+
+| File | 1 |
+|---|---|
+| `aa_vone` | one render per captured frame; its capture surface is released two renders later (as with two renders), not when the slot comes round, which is what emptied the pool on card 1122 |
+| `aa_vfield` | as `aa_vone`, and each picture is also handed on when its first field is in the VIP buffer (even slot done, odd slot in progress), 2 ms polls between. The early copy is dropped when a layer buffer is still waiting. Only with weave and `aa_vfshift` 0 |
+
+Log lines every ~5 s in `iom_dbg.txt`: `cap ... one <0|1> field <0|1> early <n> skip <n>` (first-field hand-offs,
+early copies dropped) and `lat <s>s new <n> same <n> push-cap <min>/<avg>/<max> ms of <n> (off <d>, moved <n>) ring
+<avg> max <n> wait <avg>/<max> ms of <n>`: time from the push into the decoder to the capture hand-off per picture,
+matched by the serial the DSP writes into each frame (`off` is serial minus push index, found when a picture arrives
+after a 0.3 s gap; `moved` counts its changes, a wrong `off` shifts the times by 33 ms until the next gap), `ring` the layer buffers still
+waiting for the compositor when a picture is rendered (-1: sink not recognised), `wait` the time blocked on a layer
+buffer.
+
+Car test (new card for io-media, new `aad`):
+
+1. Defaults: `cap ... one 0 field 0`, and `lat` lines. Note `push-cap` (expected 90-140 ms: decode 21, interrupt
+   0-33, lead 17, two fields 33) and `ring`: 0.0 means the ring never backs up and `aa_vone` gains nothing, 1.0 is
+   17 ms it gains, 2.0 is 33 ms.
+2. `echo 1 > /fs/tmpfs/aa_vone`: `one 1`, `renders` halves to ~150, `ring` 0.0, `minfree` 1 or 2, `drop` 0. Scroll
+   a list and a map: same picture as before, no black screen. Leave it on for a drive, hide and show Android Auto,
+   check the reverse camera (source 0 is not touched).
+3. `echo 1 > /fs/tmpfs/aa_vfield`: `field 1`, `sent` ~300, `early` ~150, `skip` small, `push-cap` about 17 ms lower.
+   Look for combing on a scrolling list or map (one refresh of mixed rows), flicker in the lower rows (then the
+   even-slot notifier fires before the field is complete: switch off), and CPU load of io-media. `early` 0 means
+   the VIP reports no field on its own and the switch equals `aa_vone`.
+4. `rm /fs/tmpfs/aa_vfield /fs/tmpfs/aa_vone` goes back within two seconds, also when nothing is rendered.
+5. `echo 1 > /fs/tmpfs/aa_dspregs`: `aad.log` gets `dspregs:` lines once (CCFG, MAR, EMIF, timer and device status
+   registers of the DM642, and its CPU clock measured from timer 0 against a 200 us spin). Send them back: CCFG
+   bits 2-0 are the L2 cache mode (7 = all 256 KB cache, 3 = 128 KB), the one setting that could still cost decode
+   time. A second `echo` a minute later adds the DSP's heart beat rate against the SH4's clock (1000 per mille when
+   the DSP runs at the 500 MHz its timer is set up for). If the line says the window is not mapped, nothing was
+   read. `dsp:` lines: `core` is the share of time inside the decoder library, `decoding` minus `core` the task's
+   own work around it, `longest` the longest unbroken decoding run (one large picture, or several back to back).
+
 ## Car test: pause, sound menu, top-left key (after card 1126)
 
 Built 2026-12-15, not yet on the car. Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and `iom_dbg.txt` afterwards.
@@ -421,6 +470,16 @@ Paths are relative to the 3G High K0257 images under `firmware/3gh-k0257/`.
 - `etc/videoctrl-Audi3G.cfg`: DM642 output → NVIDIA VCAP input 1 → display. VCAP input 0 is the ADV7180
   (rear-seat entertainment, camera A/B composite inputs).
 - GPU: NVIDIA PCI `10de:0187`, `devg-nv.so`. Display 3 is 800×480 ARGB8888 at 60 Hz (`etc/system/config/display.conf`).
+  It does not decode video: H.264 is software on the DSP.
+- The DSP is a C64x, not a C64x+ (the image's BIOS configuration: CPU clock 500000 kHz, 1 ms timer period 62500 =
+  500 MHz / 8 / 1000; 500 MHz is the slowest DM642 grade, 600 and 720 exist). Car, card 1126: about 22 ms per
+  800x480 picture whatever its size (`dsp:` decoding 67 % at 30 pictures a second, 28 % at 12), so about 45 pictures
+  a second at most: 11 million cycles per picture, 7400 per macroblock. Published figures: TI's table for the 600 MHz
+  DM642 has Baseline decode of VGA at 30 fps at 30 % (5000 cycles per macroblock, videophone streams) and Main at D1
+  up to 4 Mbit/s at 83 % (12300); TI's Baseline decoder for the C64x+ takes 336 MHz for D1 at 30 fps (8300); a
+  decoder ported from the reference code reaches 25 fps at D1. Scaled to 800x480 on 500 MHz that is 15-37 ms per
+  picture. The measured time is what the chip offers, not a slow mode. Not readable from the image: the L2 cache mode
+  (CCFG) and the SDRAM timing, hence `aa_dspregs`.
 - Limits seen in `io-media-nvidia`: *"Baseline profile H.264 bitstreams exceeding level 3 are not supported"*,
   plus "not supported" messages for Main/High/Extended. The DSP image has an MP decoder anyway; which path rejects what is open.
   `NvDspCodecs.elf` asserts `width < 720` in `NvMixer_Video.c`, which may or may not apply to the main video path.
@@ -480,6 +539,8 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vclock` 3 | | AVSync Current Time as dspwatch shows it, published by aad in `/dev/shmem/aa_avclock` |
 | `aa_vweave` | 1 | `1` or no file: source 1 (Android Auto) captures render as whole frames (weave, all 480 lines) instead of bob fields; `0` bob. Read about once a second. Car, card 1123: weave looks better than bob, capture healthy (sent ~150 per 5 s, drop 0, minfree 2). The DSP queued H264BP pictures bottom field first, so every capture paired the end of one picture with the start of the next and weave combed on motion; `patches.txt` sets top field first (`807b172c`, `807b1bd0`). Car 2026-12-15: sharp, no combing |
 | `aa_vpoll` | 1 | `1` or no file: after a source 1 frame the capture worker goes back into the VIP read after 1 ms instead of 22 ms, for at most four empty 10 ms reads; `0` the stock loop. Read about once a second |
+| `aa_vone` | 0 | `1`: with weave, one render per captured frame instead of two with the same picture. See "Latency: key to screen" |
+| `aa_vfield` | 0 | `1`: `aa_vone`, and a picture is also handed on after its first field. See "Latency: key to screen" |
 | `aa_vfshift` | 0 | with weave, the VIP-to-NV12 copy takes the bottom field this many field lines later (negative: the top field), −3…3, for a field order or offset that combs. Car, card 1123: 0 is best, ±1 and 3 worse |
 | `aa_vcap800` | 1 (since card 1124) | `0` (or an empty file): 720 as stock; `1`: the VIP captures source 1 at the decoder's width up to 800 instead of 720; `2` also takes a reported 720-799 as 800. Read at each video mode (each aad start) and capture setup (see 800 columns) |
 | `aa_vbuf` | 0 | if set, stop pushing while the H264BP task's bitstream backlog (`inBufRemaining`, published by aad) is above this many bytes; io-media then stops reading the feed, and aad with `-J 150 -F` holds its reader and cycles video focus for a fresh IDR. On busy screens H264BP decodes a little below 30 fps; with 40000 the backlog stayed under ~25 KB on the car instead of growing past 120 KB, but screen changes froze the picture for seconds while the reader waited for an IDR, so it is off by default |
@@ -524,7 +585,8 @@ and prints their speed there: `mmi push out/build/aad/tlsbench /fs/tmpfs/`, `mmi
 
 The first picture after play re-anchors, which drops the time between the first picture and play. Every second
 io-media logs `vid stat now N host N dsp N ptm N pts N in N/s out N skip N drop N anchor N pull N latein N late N`
-(90 kHz values; `in`/`out` access units per second received/pushed). aad asks for an IDR at most every `-I` ms
+(90 kHz values; `in`/`out` access units per second received/pushed; `latein` counts pictures whose stamp was already
+behind the clock, it is not a delay). aad asks for an IDR at most every `-I` ms
 (default 500) when io-media wants one (`io-media is behind, asking for an IDR`).
   else frame count / SPS frame rate (30 if absent). Without a known duration (`.264`, live) the track length is
   2^31 - 1 ms so it never ends by position; it ends at end of input via the decoder. Untested in the car: whether the Ittiam decoder and the DSP's mixer
