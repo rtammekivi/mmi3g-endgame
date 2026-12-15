@@ -2053,3 +2053,40 @@ int hddMgrUnblockMatch(resmgr_context_t *ctp, resmgr_context_t *queued, void *ar
     }
     return ret;
 }
+
+int hddMgrMountPathconf(resmgr_context_t *ctp, io_pathconf_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    long value;
+    int err;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    err = EOK;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    if ((value = fpathconf(ocb->fd, msg->i.name)) == -1)
+        err = errno;
+    _IO_SET_PATHCONF_VALUE(ctp, value);
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "PATHCONF accomplished with: %s.", strerror(err));
+    return err;
+}
+
+int hddMgrMountLseek(resmgr_context_t *ctp, io_lseek_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    int combine;
+    int err;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    combine = (msg->i.combine_len & _IO_COMBINE_FLAG) != 0;
+    err = EOK;
+    if ((int)(msg->o = lseek64(ocb->fd, msg->i.offset, msg->i.whence)) == -1)
+        err = errno;
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "LSEEK accomplished with: %s.", strerror(err));
+    if (combine || err != EOK)
+        return err;
+    SETIOV(ctp->iov, &msg->o, sizeof(msg->o));
+    return _RESMGR_NPARTS(1);
+}
