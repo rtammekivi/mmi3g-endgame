@@ -88,11 +88,19 @@ typedef struct hddmgr {
         char *name;
         unsigned flags;
     };
+    struct hddmgr_part {
+        struct hddmgr_part *next;
+        int f4;
+        char *name;
+        char *bitmap;
+        char pad10[0xb4 - 0x10];
+        unsigned flags;
+    };
     struct hddmgr_f4a8 {
         int f0;
         struct hddmgr_attr *devs;
-        int f8;
-        int fc;
+        struct hddmgr_proc *paths;
+        struct hddmgr_part *parts;
         struct hddmgr_proc *procs;
     } f4a8[1];
     struct hddmgr_pcache {
