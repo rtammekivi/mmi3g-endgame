@@ -1,0 +1,55 @@
+# srv-hddmgr
+
+The hard-drive resource manager (`usr/bin/srv-hddmgr`): intercepts the HDD paths, mounts and checks the partitions,
+and parks or detaches the drive by temperature, height and SMART state. C, built on Windows
+(`Q:\\platform\qnxapp\collect\srv-hddmgr\src\...`). `make srv-hddmgr` links firmware asm with the C objects of
+`layout/srv-hddmgr.cobjects`.
+
+## Build facts
+
+- Link order (from `.dynstr`): `crt1 crti crtbegin`, every Harman object (`0x804319c`-`0x8051180`), `libsocket.so.2
+  libecpp-ne.so.4` (nothing imported from it: a C++ driver link), libgcc (`lib1funcs-3.4.s` `movstr_i4`,
+  `sdivsi3_i4`, `udivsi3_i4`, `set_fpscr`, as ndr), `libc.so.2`, libc.a's `slog.o` (`slog-1.17-nopic`), `crtend
+  crtn`.
+- `pthread_cond_destroy` is in `.dynsym` without any relocation: `namepos` gives it its `.dynstr` place.
+- `QNX_usage` holds Windows-1252 dashes (`0x96`): `srv-hddmgr.use` is its bytes, packed with `qnx_info.py
+  --usage-raw`.
+- Harman's C is GCC 3.4.4 `-Os -fno-omit-frame-pointer -fno-strict-aliasing -fno-unit-at-a-time
+  -fno-crossjumping -fno-rerun-cse-after-loop` (the `hddflags` default in `src/srv-hddmgr/build.sh`): functions in
+  source order, `va_list` copies through `memcpy`, without strict aliasing the `va_start` stores wait for the
+  register save area, IoInit's identical `return errno` blocks stay apart, and Attach keeps `&hddMgrCfg` and the
+  constant 1 out of long-lived registers. Functions carry their address as
+  `__asm__("FUN_<address>")` in `hddmgr.h`.
+- `layout/srv-hddmgr.cobjects` `split` lines compile one object per function (as ndr), so C functions can sit
+  between asm ones. `main` is an export: `splitfuncs.py` names a split function after the export at its address.
+  `namepos` must point at a function still in asm.
+
+## Parked
+
+- `hddMgrRcvidListMark` (`0x8043ee4`), `hddMgrRcvidListCleanup` (`0x8043fa8`): the logic matches, but register
+  allocation doesn't, with the current flags too. Mark: the original counts in `r6` and keeps the last flags in `r12`,
+  while mine counts in `r9` and starts with `mov r4,r8`. Cleanup: the same kind of register difference.
+- The process-name cache lookup (`0x8044f60`): all but `mgr` and the result name match, which swap `r12` and `r11`.
+  Ruled out: declaration order (it does set the stack slots: `ppid`, `pflags`, `parent`, `slot`, `oldest`, `cache`),
+  a late `name = NULL`, one exit through `name`, a separate hit variable, `register`. The cache loops index
+  `cache[i]` (a pointer walk keeps the slot address in a call-saved register).
+- The device array grow (`0x80454cc`): the original's second loop strength-reduces `&devs[i].id` and
+  `&devs[i].ocbList` into two pointers (`@r3`, `@r2`, `@(4,r2)` for `attached`), and `realloc`'s result and `idx`
+  sit in `r9` and `r10`. Mine either multiplies every pass (`devs[i]`) or walks one `dev` pointer with `dev + 64`
+  bases; a `head = &devs[i].ocbList` pointer does match the original's `+ 92` stores in the first loop and the
+  in-range path.
+- The `/proc/mount` server lookup (`0x80455c4`): the original puts "Hasn't found server" after "Linked name is too
+  long", far from the `readdir` test, and the success `sprintf` behind both; it loads every call address from the
+  pool. Mine keeps the error blocks in source order and holds `hddMgrLogError` and `closedir` in `r9`/`r10` (a
+  `for (;;)` or `goto` loop; `while` rotates the `readdir` test to the bottom). The strings and argument order
+  match (`*path != '/' ? "/" : ""`).
+
+- The partition mount loop (`0x8045cd8`): all but the first `continue` branch (`mode == 1 && (*mask & bit)`)
+  matches, with `mgr = &hddMgr` for the `@(r0,r1)` `0x4b4` load and `bit <<= 1` in each branch. The original leaves
+  that branch's `bt` slot empty and fills its `bra` from the target (`add r11,r11; bra; mov.l @r8,r8`); mine fills
+  the `bt.s` with `mov r8,r1` and puts the `add` in the `bra` slot. Ruled out: `goto next`, `continue` after
+  `p = p->next` in either order, a `for` with `p = p->next, bit <<= 1`, `while` instead of `do`.
+- The partition unmount loop (`0x8045e9c`): all but the reload of `unmounted` for the final `if (unmounted)` (and the
+  same load in the "No paths" delay slot) match; the original loads it into `r0`, mine into `r1`. `strerror(*e)`
+  with `e = &errno` before the `?:` arguments gives the original's early `__get_errno_ptr` call. Ruled out: a `char`
+  return, swapping the two out-param stores, dropping the `head` copy.

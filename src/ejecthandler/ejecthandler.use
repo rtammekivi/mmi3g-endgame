@@ -1,0 +1,31 @@
+
+
+Ejecthandler
+============
+This small utilitiy implements the link between 'eject key'
+and command interface of the internal disk drive (controlled
+by srv_drivehandler). Ejecthandler is waiting for an eject key
+event on /dev/ipc/ch8 and sends an eject command to
+srv_drivehandler on /srv/hbsrv0.
+
+Required interfaces:
+        /dev/ipc
+        /srv/hbsrv0
+
+Provided interfaces:
+        /dev/shmem/ejecthandler_installed
+
+
+./eject arguments:
+
+  -h                    print this help
+  
+  -d                    activate debug outputs
+
+  -t value              Some disk drives do not automatically insert the 
+                        disk after ejecting (security feature). In this 
+                        case this security behaviour is implemtented by 
+                        the ejecthandler.
+                        With -t options the default insert time of 15s can be
+                        overwritten.
+                        

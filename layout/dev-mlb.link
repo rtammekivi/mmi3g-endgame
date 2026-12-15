@@ -1,0 +1,116 @@
+# dev-mlb link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 08041f9c 0804d120
+section .rodata 0804d5ec 0804f458
+section .data 0805053c 080505e0
+section .bss 0805077c 08051074
+object @ALIGN .text 0804d120 0804d120 .bss 08050780 08050780
+object @LIBS .text 0804d120 0804d120 .rodata 0804f458 0804f458 .data 080505e0 080505e0 .bss 08051074 08051074
+align .bss 3
+hashorder split
+import free 08041f04
+import dispatch_block 08041ee8
+import pthread_attr_getschedparam 08041ecc
+import close 08041eb0
+import TimerTimeout 08041e94
+import MsgReply 08041e78
+import pthread_attr_setschedparam 08041e5c
+import InterruptDetach 08041e40
+import strchr 08041e24
+import open 08041e08
+export __set_fpscr 0804c9a0 function 48
+import strlen 08041dec
+import pthread_mutex_init 08041dd0
+import pci_detach 08041db4
+import pthread_attr_setschedpolicy 08041d98
+import iofunc_unblock_default 08041d7c
+import exit 08041d60
+import iofunc_func_init 08041d44
+import pthread_mutex_lock 08041d28
+import pthread_mutex_destroy 08041d0c
+# linker _end 08051074
+# linker _edata 08050764
+import pthread_mutexattr_setrecursive 08041cf0
+import pthread_mutexattr_init 08041cd4
+export __udivdi3_i4 0804ca40 function 32
+import dispatch_create 08041cb8
+import resmgr_detach 08041c9c
+import ThreadCtl 08041c80
+import atexit 08041c64
+import sprintf 08041c48
+import iofunc_write_verify 08041c2c
+import pthread_mutex_unlock 08041c10
+import strcmp 08041bf4
+import MsgSendv 08041bd8
+import iofunc_read_verify 08041bbc
+import ChannelCreate 08041ba0
+import InterruptAttach 08041b84
+import TraceEvent 08041b68
+import fclose 08041b4c
+export main 080458e0 function 1340
+import memset 08041b30
+import getopt 08041b14
+# linker __bss_start 08050764
+import fopen 08041af8
+import _init_libc 08041adc
+import ChannelDestroy 08041ac0
+import dlsym 08041aa4
+import MsgReceivePulse 08041a88
+import pci_attach 08041a6c
+# linker _btext 08041f20
+import sscanf 08041a50
+import ConnectAttach 08041a34
+export __fpscr_values 080505d8 object 8
+import strtok 08041a18
+import dispatch_context_alloc 080419fc
+import iofunc_notify_remove 080419e0
+import realloc 080419c4
+import mmap_device_memory 080419a8
+import dlopen 0804198c
+import strncmp 08041970
+import signal 08041954
+import iofunc_notify 08041938
+import __get_errno_ptr 0804191c
+import optind 08050778
+export __divdi3_i4 0804c9c0 function 100
+import pthread_attr_setinheritsched 08041900
+import ConnectDetach 080418e4
+import message_connect 080418c8
+import MsgError 080418ac
+import write 08041890
+import iofunc_open_default 08041874
+import calloc 08041858
+import MsgSendPulse 0804183c
+export __udivsi3_i4 0804d0e0 function 48
+import pthread_detach 08041820
+import dlclose 08041804
+import pci_attach_device 080417e8
+import __stackavail 080417cc
+export __udivmoddi4 0804ca60 function 1644
+import vsnprintf 080417b0
+import optarg 08050774
+import sleep 08041794
+import resmgr_msgread 08041778
+import iofunc_notify_trigger 0804175c
+import malloc 08041740
+import pthread_mutexattr_destroy 08041724
+import perror 08041708
+import _syspage_ptr 08050770
+import resmgr_attach 080416ec
+import memcpy 080416d0
+import fgets 080416b4
+import usleep 08041698
+import pulse_attach 0804167c
+import errno 0805076c
+import iofunc_attr_init 08041660
+# linker _DYNAMIC 08050474
+import pthread_attr_init 08041644
+import strerror 08041628
+import pthread_create 0804160c
+import iofunc_devctl_default 080415f0
+import __shadow_imask 08050768
+import printf 080415d4
+import dlerror 080415b8
+import dispatch_handler 0804159c
+import strcpy 08041580
+import clock_gettime 08041564
+import putchar 08041548

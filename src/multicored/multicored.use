@@ -1,0 +1,30 @@
+#ifdef __USAGE
+%C Stream Multiplexer Deamon for Log/Trace Data
+
+Syntax:
+   multicored -m <mountpoint> [options] &
+
+Options:
+   -D <0-3>             Debuglevel in startphase
+   -F <0-3>             Fallback debuglevel
+   -L <p|w>             logmode, experimental - don't use, may be removed without notice
+   -M                   obsolete, ignored
+   -Q                   do not start CPU/process info thread
+   -c <opt>             obsolete, ignored
+   -d <device>          character device for own debug output, default /dev/ser1
+   -f <filename>        path to logfile (only supported if HAS_FILE_LOGGING)
+   -i <[if:]ipnum>      second target in RSE systems
+   -l <optstring>       verbosity options of multicored, messages to go into slog
+   -m <mountpoint>      mountpoint of multicored, up to 3 mountpoints can be given for RSE systems
+   -n <buffers>         number of buffers for multicored output queue
+   -o <optstring>       verbosity options of multicored, messages to go to sio
+   -p <portnum>         portnum for listener
+   -q                   quiet mode, multicored will only output 4 messages at startup
+   -s <bytes>           size of logfile, in bytes, must be multiple of 512 (only supported
+                        if HAS_FILE_LOGGING)
+   -t <secs>            duration of starthase, after timeout the fallback debuglevel '-F' will be set
+   -v                   verbosity of multicored, addional '-v' will raise up to 4, but see start
+                        message for supported levels.
+                        Will only have effect together with '-o' or '-l'.
+   -?                   Print version and help message and exit
+#endif

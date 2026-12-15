@@ -1,0 +1,11 @@
+#ifdef __USAGE
+%C - QNX INIC flasher
+
+%C [options]
+
+Options:
+ -l file       Hardware access library
+ -t value      Trace channel [0 == slog (default), 1 == printf]
+ -v            Be verbose
+
+#endif

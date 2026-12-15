@@ -6,7 +6,7 @@ Short field guide for turning a disassembled SH-4 function (or a parked near-mis
 
 Never iterate through full binary links. Compile the single translation unit with the exact flags from `src/<name>/build.sh` (or the file's `/* asmtree-cflags: ... */` header) and compare the function directly against the firmware binary with relocations masked out:
 
-- Executables with `.bodies` (`io-media-nvidia`, `PSSBSSProcess`, `mme-becker`): `tools/objmatch.py -v --bodies layout/<name>.bodies <firmware-bin> <unit.o> <addr> --dis <fn>` (or `tools/ccmatch.sh` / `tools/matchsrc.sh`).
+- Executables with `.bodies` (`io-media-nvidia`, `PSSBSSProcess`, `mme-becker`, `SSSProcess`): `tools/objmatch.py -v --bodies layout/<name>.bodies <firmware-bin> <unit.o> <addr> --dis <fn>` (or `tools/ccmatch.sh -b <name>` / `tools/matchsrc.sh`).
 - ndr: `tools/ndrcheck.py src/ndr/<file> [--dis FUN_x]` (split C++ units, literals checked by content; ours left).
 - Shared libraries with `-ffunction-sections` (`libhybrid`): extract `.text.<fn>` from `<unit.o>`, mask its `.rela.text.<fn>` slots, and diff halfwords against the firmware range in `layout/<name>.park`.
 
@@ -204,6 +204,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   The `||` form (`cmp/eq; movt; cmp/eq; movt; or; tst` with no `extu.b`) came from an inline helper returning
   `int` (`static inline int anyOne(int a, int b) { return a == 1 || b == 1; }`), spelled inline it is a `bool`
   (MMI3GApplication `CAudioManagementPresCtrl` responses).
+- **A branchy `a && b && c` test where ours folds `a && b` into `negc`/`movt`/`tst`** (and so hoists a `mov #-1`
+  into a register for the whole loop): fold merges two leading comparisons of plain locals into one bitwise test.
+  `a && (b && c)` keeps `a` as its own branch when `c` reads a global (pci-sh7785 `find_host_bridge`, 167 to 0
+  with a positive `if (x == k || any) { body }` around the rest of the loop body instead of `continue`).
 - **A call's `const int &` temporary stored before its other arguments are loaded**, where the original loads the
   other arguments (fields through a pointer member) first: those arguments came through inline accessors
   (`dev->hi()` for `dev->m_hi`); an inline call in an argument is evaluated before the temporary is made.
@@ -479,7 +483,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `CProcessCh5_hfs::reconstruct`, 53 to 17 with the `if`/`else` order). A counter the original copies from the
   register a branch just tested for zero (`mov r5,r10`) is folded to `mov #0` by cse's jump equivalence;
   `short i = tag; __asm__("" : "+r"(i));` keeps the copy.
-- **Loop bound kept as the constant itself (`cmp/hs` against `2` in a register)**: fold turns `i < 2` into `i <= 1` (`cmp/hi` against a `1` that loop opt may share with other stores); a local `unsigned int n = 2; for (i = 0; i < n; i++)` reaches RTL as `ltu i 2`, and cse substitutes the constant only after fold (io-media-nvidia `nvma_recs_init.c`, 37 to 7). The last 7 there were a callee-saved permutation from a `__builtin_expect` on the loop's `continue`, which made the body cold and lowered the count pointer's priority: with expects, check the block-frequency weighting first.
+- **Loop bound kept as the constant itself (`cmp/hs` against `2` in a register)**: fold turns `i < 2` into `i <= 1` (`cmp/hi` against a `1` that loop opt may share with other stores); a local `unsigned int n = 2; for (i = 0; i < n; i++)` reaches RTL as `ltu i 2`, and cse substitutes the constant only after fold (io-media-nvidia `nvma_recs_init.c`, 37 to 7). The last 7 there were a callee-saved permutation from a `__builtin_expect` on the loop's `continue`, which made the body cold and lowered the count pointer's priority: with expects, check the block-frequency weighting first. When the `mov #2,r7` sits inside the loop, the count is set before calls (`cnt = 2; list = calloc(cnt, 4); ...; for (i = 0; i < cnt; i++)`): live across calls with no callee-saved register left, it is spilled and reload rematerialises it at each use, the `calloc` arguments included (SSSProcess `GDM_GetVersion.c`).
 - **Loop argument loaded before the loop and again after the bottom test** (`mov.l @(8,r4),r1; mov r1,r4` on entry, `mov.l @(8,r11),r4` after the `bt` out, the callee's address loaded ahead of the entry test): the source reads the field inside the loop, `while (n) { recv(s->fd, ...); }`, with an earlier `int fd = s->fd;` used elsewhere (another arm). gcse's load PRE makes the in-loop read redundant on entry (the copy) and reloads it on the back edge; a hand-written `fd = s->fd;` at the end of the loop body gives the address load after the test instead (io-media-nvidia `nv_socket_recv.cc`).
 - **Loop counter copied before the entry test** (`mov r2,r3` ahead of `cmp/hs r7,r2; bt`, the loop counting in r3
   while r2 becomes the pointer giv): `unsigned q = k; if (k < end) { do { ...q...; q++; } while (q < end); k = q; }`.
@@ -493,6 +497,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the original moves a `const unsigned` table load across an `int` store in one path and an `unsigned long` store in
   another, neither type fits. An enum element type (`enum m { m_max = 0xffffffffu }; extern const m tab[];`) has an
   alias set of its own (`nv_bbits_get.cc` draft).
+- **Two out-parameter stores swapped**: `*out = 0; *kind = 0;` through `char **` and `int *` are in different alias
+  sets, so sched1 orders them freely and source order does nothing. Giving both the same pointee type (`int *out`)
+  keeps them in source order without `-fno-strict-aliasing`, which also pins the other loads behind stores
+  (SSSProcess `GDM_BuildCommand`).
 - **`or` tied to the wrong operand at a shared return**: `or r7,r6` with the result in the shifted operand where the
   original has `or r4,r7` into the accumulator: declare the result variable once before the `if`/`else` and end in
   one `return v;`, so the accumulator is the return pseudo; a `v` per arm with its own `return` lets local-alloc
@@ -827,6 +835,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `tst; subc r1,r1; add #1; neg; and` for the same `if (test) x = 0;` is ce1's raw sequence left uncombined, i.e.
   the conversion ran in ce2, after combine: the THEN value is a constant only after cse2/combine, e.g. `x = ret ==
   0;` with `ret` known to be 1 on that path (avrcpdev_write's RELEASE branch, where `x = 0` gives `not`).
+  The branch the mask replaces (`bf.s` with `mov rV,rX` in the slot, then `mov #0,rX`) is `x = v == -1 ? 0 : v;`
+  into a fresh variable: the else value is not `x` itself, so the mask does not apply (srv-hddmgr prefix add).
+- **A far global field as `mov.l sym,r1; mov.w #off,r0; mov.l @(r0,r1),rN`** where ours folds `sym+off-56` into the
+  pool and loads `@(56,r1)`: read it through a local `T *mgr = &global;` (srv-hddmgr mount loop).
 - **Constant kept across a call for a switch tree**: a `cmp/gt rN,r0` against a callee-saved register that an earlier
   `mov #12,rN; mul.l` (an array index) loaded, with one case body storing `rN` and another storing `r0`, is cse's path
   reaching the switch from the multiply: raise `--param max-cse-path-length` until it does (avrcpdev_write 4 to 5),
@@ -935,7 +947,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `if (ret != 0) goto end; if (f() != 103) {...}`, which predicts the jump at exactly 50% (MergePlugin_Start).
 - **`bf.s; <arg>; mov.l a,r5; bra; nop; mov.l b,r5` before one shared call**: two calls in an `if`/`else`
   (`if (ret == 0) f(x, a); else f(x, b);`) crossjumped after if-conversion; one call with `ret == 0 ? a : b`
-  is if-converted to `mov.l a,r5; bt; mov.l b,r5` (MergePlugin_Start).
+  is if-converted to `mov.l a,r5; bt; mov.l b,r5` (MergePlugin_Start). A local set in each arm and passed once
+  gives the same branches in a scratch register and a `mov r2,r5` at the call (SSSProcess `GDM_AppendValues`).
 - **Callee-saved registers permuted around a call after an `if`/`else`**: a value set in both arms and used by one
   call after the join (`&m`, computed per arm) is a global pseudo with a long range that global-alloc ranks last.
   The call written in each arm (`nvma_rm_free(12, m);` / `nvma_rm_free(10, m);`, crossjumped back into one tail)
@@ -985,6 +998,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   struct field (`h->len`, `h->type` with `h = (struct Hdr *)f`). `f[1]` and `*q` are both `char` stores with no
   MEM_EXPR, so sched2 keeps an output dependence between them that raises the first store's priority; two fields of
   one struct are proven apart (`nonoverlapping_component_refs_p`) and the store drops to the end (Psc_SendMsg).
+  The reverse holds for direct fields: stores the original keeps in source order behind other field stores (where
+  ours fill load stalls early) go through an element of a one-element struct array (`mgr->grp[0].x = 0`) or a
+  `*mgr->name = '\0'` on a `char` array member (srv-hddmgr IoInit, Attach).
 - **Memory access ordered against a stack store**: a stack slot of a named local (also its reload spill) carries the
   variable as its MEM_EXPR, so sched2 proves it apart from fields and globals and hoists a load above its store. A
   load the original keeps behind such a store (a `char` guard byte after a spilled result, a field after a spill
@@ -2026,6 +2042,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   field into a second 20-byte block and from there to the outgoing stack: the list went through an inline helper's
   by-value `va_list` parameter. Passing the target object as another helper parameter (`h(senPhalanx, fmt, ap)`)
   loads it at the entry as the original does (ndr `CSenGps::Log`, 65 to 23).
+- **A varargs frame 4 bytes larger, `__va_next_o` set to its top word**: the word is an address-taken scalar local
+  (an out-parameter whose value goes unused) handed to a call. Its slot is assigned when its address is first
+  expanded, after the register save area, and CSE shares the address with `__va_next_o` (srv-hddmgr trace).
 - **Greg ties by pseudo number**: global's priority is `floor_log2(refs) * refs / live_length`, and equal
   priorities go to the lower pseudo (allocno order). A local with 3 refs sorts against 2-ref parameter copies at a
   live length 1.5 times theirs; moving its last use earlier by one statement shortens it by one insn
@@ -2593,6 +2612,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
   holds `int`, so it may clobber the field the pointer came from; `volatile` reloads are placed differently
   (btser_event).
+- **Pointer load kept behind an `int` store**: a child-list pointer the original loads after `o->timeout = ...`,
+  where ours schedules it first, is an `int` field cast at the load (`list = (struct Node *)n->value`); the `int`
+  store then aliases it. `-fno-strict-aliasing` keeps that order too but moves call arguments elsewhere
+  (SSSProcess `GDM_BuildResult.c`).
+- **Out pointer stored as zero after freeing an address-taken local**: `mov.l @r14,r1` in the delay slot of the
+  `ret` test, then `mov #0,r1` after the free call and one `mov.l r1,@rOut`, is `res = g; if (ret != 0) {
+  Free(&g); res = 0; } *out = res;`. Assigning `g = 0` stores and reloads the slot, and separate `*out` stores in
+  both arms give two blocks (SSSProcess `GDM_Create.c`).
 - **Load lifted over byte stores**: a load sched2 issues before `mov.b` stores into a freshly allocated struct,
   where ours keeps it after them, needs the stores out of alias set 0: 8-bit bitfields (`unsigned cmd : 8;
   unsigned : 24;`) in a struct with no `char` members (one `char pad[]` makes the struct conflict with every load),
@@ -3704,6 +3731,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   length added) where ours adds into the dying index or the dying length is a post-increment just before it:
   `p->oa = k++; p->idx[11] = k + (b + 1u) / 2 + 1;` rather than `p->oa = k; ... = k + (b + 1u) / 2 + 2;`
   (SmsPdu_InitString).
+  The same holds for an address: `mov r8,r4; add r9,r4` (the dying length copied, the buffer added) where ours
+  copies the buffer is a dead post-increment on the last use, `strcpy(buf + len++, ".")`; operand order in the
+  source (`len + buf`, `&buf[len]`) changes nothing (srv-hddmgr connect path).
 - **Packed nibbles built in `r0` from a copy**: `mov r11,r0; shld r7,r0; or r3,r0; mov.b r0,@r1` where ours shifts
   the callee-saved `hi` in place is the shifted operand pinned: `register int v __asm__("r0") = hi; buf[n] = lo |
   v << 4;`; `lo` kept apart from the call's `r0` (`mov r0,r3` before the sign tests) is `register int lo
@@ -4024,6 +4054,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `const CHBString &` argument (`Ctemicscpapi::processEvent`). A local pointer copy (`T *p = m_p; p->x`) gives the
   same; a `long long` read through an accessor gives `mov.w K,r1; add rN,r1; mov.l @r1; mov.l @(4,r1)`, and values
   passed by `const int &` from such a field go through `int v = p->field();` copies (`CPSoundSettingsHandler`).
+- **Device registers through `<hw/inout.h>`**: in C drivers the same unsplit `mov.w 0x220,r1; add r1,r3; mov.l @r3`
+  is `in32(base + 0x220)`, while `mov.w 0x1c0,r0; mov.l r1,@(r0,r3)` is a direct `*(volatile uint32_t *)` store; one
+  function can mix both. An `out32` whose address is built after the value comes from the value in a variable first
+  (`v = ...; out32(addr, v);`). A 16-bit store of a constant loaded with `mov.l` (`0xfa60`, not `mov.w`) is
+  `out16()`, whose promoted `_Uint16t` parameter keeps it positive (pci-sh7785 `hw_config.c`).
 - **One register for several list walks**: three loops over the same list sharing one callee-saved register (and the
   firmware's `this` one register higher than ours) use one function-level iterator, not a `for` declaration each
   (`Ctemicscpapi::executeSACReading`, 168 to 5 halfwords).
@@ -4190,6 +4225,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   picked free register. Six candidates make a period-6 cycle over the case bodies; group the cases by the
   register the firmware shows and put the groups in cycle order. That matched vdev-flexgps
   `UbxCreator::create` (18 CFG cases) after a greedy order search stalled at 26 halfwords.
+- **Spilled flags stored as `@(r0,r14)` in some case blocks and as `mov.w X,rB; add r14,rB; mov.l rV,@(d,rB)` in
+  others** (GCC 3.4 `-O2`, large frame): reload hands out its spill registers round-robin over the whole function in
+  insn order, and postreload's reload_combine turns the base form into the `r0` form only where the stored value did
+  not land in r0. So the pattern follows the cases' order in the source; bb-reorder keeps the firmware layout
+  whatever that order is. A greedy move search over the case order found it (srv-starter-ClientQNX, 734 to 616).
+- **`(a == 0 && b == 0)` as `or`/`tst` versus two tests, or `!a && !b && c` grouped one way**: GCC 3.4's
+  `fold_truthop` merges two compares only when both operands have the same type, and with BRANCH_COST 2 (`-m4`)
+  `a && b` on simple operands becomes `&`. Flags of two types (`unsigned` and `int`) pin which pairs merge.
+- **A struct's fields loaded from the frame after a call (`mov.w @(r0,r14)`) where ours keeps its address in a
+  callee-saved register**: a 4-byte struct of two `unsigned short`s is BLKmode and its address gets CSEd; give it
+  4-byte alignment, so it gets SImode and an ADDRESSOF, and its uses become separate frame addresses after the
+  addressof pass. `-fno-rerun-cse-after-loop` keeps those apart where cse2 would merge them (address-taken `int`s).
 - **`if (a) return 0; if (b) return 0;`** where the firmware's early returns branch into the shared epilogue with
   `mov #0,r0` in the slot; `if (a || b) return 0;` got a duplicated epilogue (`createFromString`, 179 to 9).
 - **`*(p + n) = f();`** loads `p` before the call and adds `n` after; `p[n] = f();` indexes after the call.
@@ -4584,6 +4631,22 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   constants. Declare each as `extern const Pmf k __asm__("d_<addr>")`; a null one (`mov #0,r5; mov #0,r6`) is a
   literal `0`. A state-machine constructor that `new`s a transition into each state's table is then plain
   statements, `m_a.m_trans[ev] = new ACTransition(k, &m_b);` (MMI3GApplication `audio/ACSinkCtor.cc`).
+
+- **A `0` in a callee-saved register from the prologue**, later passed as `NULL` or stored (`running = 0`): a local
+  `int ret = 0;` whose only set is the initializer, and cse uses its register for every later `0`. A second
+  assignment on another path (`ret = insertDisc(fd);` before its `strerror(ret)`) keeps it live there and moves a
+  global's address off its register (ejecthandler).
+- **An `else if` that reloads a global's address and value** (`mov.l K,r13; mov.l @r13,r0; cmp/eq #1` after a `bra`
+  with a `nop`): the arm repeats the outer condition, `if (s == 6 && f == 0) ... else if (s == 6 && f == 1)`, so its
+  test is a join cse does not enter. Nested under one `if (s == 6)`, cse reuses the first load (ejecthandler).
+- **One `tst`/`bf` per flag where ours ORs them**: `a == 0 && b == 0` folds to `(a | b) == 0`; nested `if`s keep the
+  tests apart.
+- **A field loaded once and used in both arms** (`mov.l @(r0,r14),r1; mov r1,r0; and #4,r0` and `mov r1,r7` in the
+  `else`): a local copy before the test, `mask = info.mask; if (mask & 4) ... else ... mask`.
+- **An empty-string test with the struct pointer in r1 and the string in the next call's argument register**
+  (`mov.l @(8,r14),r1; tst r1,r1; mov.l @(20,r1),r5; mov.b @r5,r1`, ours loads both into r5) is
+  `strcmp(n->value, "") == 0`: GCC folds it to the same byte test, but `*n->value == 0`, `n->value[0]`, `strlen`, a
+  path local or a cast pointer tie the node to the string's register (SSSProcess `GDM_GetDbVersion`, 3 to 0).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

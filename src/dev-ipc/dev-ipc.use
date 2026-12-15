@@ -1,0 +1,27 @@
+#ifdef __USAGE
+%C - IPC resource manager.
+
+%C -V vendId -D devId -A addrOffs -c nChannels [-B bar] [-I intr] [-v] [-P prio] &
+
+Options:
+ -c nChannels  set the amount of channels
+ -t [0, 1]     Trace output select (0 == slog (default), 1 == printf)
+ -n name       Additional mount point name ('/dev/<name>/...)
+ -i instance   Driver instance. Used to make different trace output for each 
+               running driver instance (default: 0)
+ -p protocol   Protocol version (1 == V1.0 (default), 2 == V2.0).
+ -P prio       Thread priority (default: 21)
+ -V vendId     vendor id (in hex)
+ -D devId      device id (in hex)
+ -A addrOffs   address offset (in hex)
+ -B bar        base address register (in dec)
+ -I intr       interrupt number (in dec) for the Card Detect interrupt
+               (default: interrupt number provided by the PCI device)
+ -v            swiches verbose mode on; more "v" results in a more verbose
+               output.
+
+Example:
+ dev-ipc -V 0x10EE -D 0x7007 -A 0x4000000 -c 7 -I 11 &    --or--
+ dev-ipc -V10ee -D7007 -A4000000 -B0 -c7 -I11 &
+
+#endif

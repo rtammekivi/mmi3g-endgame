@@ -1,0 +1,14 @@
+
+Syntax:
+%C [-l <DLL path and name>] [-d <device number>] [-t <polling frequency>] [-v] 
+
+Options:            
+ -l  <DLL path and name>     Location of the DLL              
+ -d  <device number>         0 = cam0, 1 = cam1, etc. (default cam0)
+ -t  <polling frequency>     Polling frequency in ms (default 500ms) 
+ -v                          Verbose operation    
+
+      
+Example:
+%C -l /mnt/local/libmldr.so -d 0 -t 200 -v   
+
