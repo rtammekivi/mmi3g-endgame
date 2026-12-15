@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <unistd.h>
 #include <pthread.h>
+#include <atomic.h>
 #include "hddmgr.h"
 
 extern hddmgr_t hddMgr __asm__("d_08057088");
@@ -74,7 +75,6 @@ int hddMgrUnlockHandlers(hddmgr_t *mgr)
     return ret;
 }
 
-void hddMgrThreadBuffDestroy(void *buf) __asm__("FUN_08043404");
 void hddMgrThreadBuffDestroy(void *buf)
 {
     free(buf);
@@ -82,7 +82,129 @@ void hddMgrThreadBuffDestroy(void *buf)
         hddMgrLogError(0, "Failed to set thread_buff_ptr_key to NULL for thread #%d.", pthread_self());
 }
 
+extern volatile unsigned hddMgrFlags __asm__("d_08057080");
+extern char hddMgrQueue[] __asm__("d_08056e30");
+
 int hddMgrIoInit(hddmgr_t *mgr) __asm__("FUN_08043454");
+int hddMgrIoInit(hddmgr_t *mgr)
+{
+    int ret;
+
+    if (mgr == NULL)
+        return EFAULT;
+    memset(mgr, 0, sizeof(*mgr));
+    atomic_clr(&hddMgrFlags, ~0);
+    mgr->ocbFuncs.nfuncs = _IOFUNC_NFUNCS;
+    mgr->ocbFuncs.ocb_calloc = hddMgrOcbCalloc;
+    mgr->ocbFuncs.ocb_free = hddMgrOcbFree;
+    mgr->mount.funcs = &mgr->ocbFuncs;
+    iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &mgr->mountConnectFuncs, _RESMGR_IO_NFUNCS, &mgr->mountIoFuncs);
+    mgr->mountConnectFuncs.nfuncs = _RESMGR_CONNECT_NFUNCS;
+    mgr->mountConnectFuncs.open = hddMgrMountOpen;
+    mgr->mountConnectFuncs.unlink = hddMgrMountUnlink;
+    mgr->mountConnectFuncs.rename = hddMgrMountRename;
+    mgr->mountConnectFuncs.mknod = hddMgrMountMknod;
+    mgr->mountConnectFuncs.readlink = hddMgrMountReadlink;
+    mgr->mountConnectFuncs.link = hddMgrMountLink;
+    mgr->mountConnectFuncs.unblock = hddMgrMountConnectUnblock;
+    mgr->mountConnectFuncs.mount = hddMgrMountMount;
+    mgr->mountIoFuncs.nfuncs = _RESMGR_IO_NFUNCS;
+    mgr->mountIoFuncs.read = hddMgrMountRead;
+    mgr->mountIoFuncs.write = hddMgrMountWrite;
+    mgr->mountIoFuncs.close_ocb = hddMgrMountCloseOcb;
+    mgr->mountIoFuncs.stat = hddMgrMountStat;
+    mgr->mountIoFuncs.notify = hddMgrMountNotify;
+    mgr->mountIoFuncs.devctl = hddMgrMountDevctl;
+    mgr->mountIoFuncs.unblock = hddMgrMountUnblock;
+    mgr->mountIoFuncs.pathconf = hddMgrMountPathconf;
+    mgr->mountIoFuncs.lseek = hddMgrMountLseek;
+    mgr->mountIoFuncs.chmod = hddMgrMountChmod;
+    mgr->mountIoFuncs.chown = hddMgrMountChown;
+    mgr->mountIoFuncs.utime = hddMgrMountUtime;
+    mgr->mountIoFuncs.openfd = hddMgrMountOpenfd;
+    mgr->mountIoFuncs.fdinfo = hddMgrMountFdinfo;
+    mgr->mountIoFuncs.lock = hddMgrMountLock;
+    mgr->mountIoFuncs.space = hddMgrMountSpace;
+    mgr->mountIoFuncs.mmap = hddMgrMountMmap;
+    mgr->mountIoFuncs.msg = hddMgrMountMsg;
+    mgr->mountIoFuncs.dup = hddMgrMountDup;
+    mgr->mountIoFuncs.close_dup = hddMgrMountCloseDup;
+    mgr->mountIoFuncs.lock_ocb = hddMgrMountLockOcb;
+    mgr->mountIoFuncs.unlock_ocb = hddMgrMountUnlockOcb;
+    mgr->mountIoFuncs.sync = hddMgrMountSync;
+    iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &mgr->connectFuncs, _RESMGR_IO_NFUNCS, &mgr->ioFuncs);
+    mgr->connectFuncs.nfuncs = _RESMGR_CONNECT_NFUNCS;
+    mgr->connectFuncs.open = hddMgrOpen;
+    mgr->ioFuncs.nfuncs = _RESMGR_IO_NFUNCS;
+    mgr->ioFuncs.read = hddMgrRead;
+    mgr->ioFuncs.write = hddMgrWrite;
+    mgr->ioFuncs.close_ocb = hddMgrCloseOcb;
+    mgr->ioFuncs.notify = hddMgrNotify;
+    mgr->ioFuncs.stat = hddMgrStat;
+    mgr->ioFuncs.devctl = hddMgrDevctl;
+    mgr->ioFuncs.unblock = hddMgrUnblock;
+    mgr->fcf0 = 0;
+    mgr->f4a8[0].f8 = 0;
+    mgr->f4a8[0].f10 = 0;
+    mgr->f4a8[0].fc = 0;
+    mgr->f4a8[0].f4 = 0;
+    mgr->f4a8[0].f0 = -1;
+    mgr->fcdc = 0;
+    mgr->fcd8 = 0;
+    if ((ret = pthread_mutex_init(&mgr->mountptMutex, NULL)) != EOK)
+        return ret;
+    if ((ret = pthread_mutex_init(&mgr->handlersMutex, NULL)) != EOK)
+        return ret;
+    if ((ret = pthread_key_create(&mgr->threadBuffKey, hddMgrThreadBuffDestroy)) != EOK)
+        return ret;
+    if ((ret = pthread_key_create(&mgr->threadKey2, NULL)) != EOK)
+        return ret;
+    memset(&mgr->resmgrAttr, 0, sizeof(mgr->resmgrAttr));
+    mgr->resmgrAttr.nparts_max = 1;
+    mgr->resmgrAttr.msg_max_size = 0x82c;
+    if ((ret = hddMgrQueueInit(hddMgrQueue, 0x200, 0, 500000000)) != EOK)
+        return ret;
+    if ((mgr->dpp = dispatch_create()) == NULL)
+        return errno;
+    if (pthread_attr_init(&mgr->threadAttr) != EOK)
+        return errno;
+    if (pthread_attr_setdetachstate(&mgr->threadAttr, PTHREAD_CREATE_DETACHED) != EOK)
+        return errno;
+    if (pthread_attr_setstacksize(&mgr->threadAttr, 0x10000) != EOK)
+        return errno;
+    if ((ret = pthread_attr_setguardsize(&mgr->threadAttr, 0x1000)) != EOK)
+        return errno;
+    mgr->poolAttr.handle = mgr->dpp;
+    mgr->poolAttr.context_alloc = hddMgrContextAlloc;
+    mgr->poolAttr.context_free = hddMgrContextFree;
+    mgr->poolAttr.block_func = hddMgrBlock;
+    mgr->poolAttr.unblock_func = dispatch_unblock;
+    mgr->poolAttr.handler_func = hddMgrHandler;
+    mgr->poolAttr.lo_water = 2;
+    mgr->poolAttr.hi_water = 5;
+    mgr->poolAttr.increment = 2;
+    mgr->poolAttr.maximum = 10;
+    mgr->poolAttr.attr = &mgr->threadAttr;
+    if ((mgr->pool = thread_pool_create(&mgr->poolAttr, 0)) == NULL)
+        return errno;
+    mgr->poolAttr.handle = mgr->dpp;
+    mgr->poolAttr.context_alloc = hddMgrIoContextAlloc;
+    mgr->poolAttr.attr = &mgr->threadAttr;
+    mgr->poolAttr.context_free = hddMgrIoContextFree;
+    mgr->poolAttr.block_func = hddMgrIoBlock;
+    mgr->poolAttr.unblock_func = dispatch_unblock;
+    mgr->poolAttr.handler_func = hddMgrIoHandler;
+    mgr->poolAttr.lo_water = 2;
+    mgr->poolAttr.hi_water = 5;
+    mgr->poolAttr.increment = 2;
+    mgr->poolAttr.maximum = 10;
+    if ((mgr->ioPool = thread_pool_create(&mgr->poolAttr, 0)) == NULL)
+        return errno;
+    mgr->fcec = ret;
+    mgr->fce8 = ret;
+    mgr->fce4 = ret;
+    return EOK;
+}
 int hddMgrConfigure(int argc, char *argv[]) __asm__("FUN_08050444");
 int hddMgrAttach(void) __asm__("FUN_080438a8");
 int hddMgrRun(void *fsm) __asm__("FUN_080448a4");
