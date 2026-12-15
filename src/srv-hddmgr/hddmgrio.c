@@ -856,3 +856,21 @@ struct hddmgr_proc *hddMgrProcAdd(hddmgr_t *mgr, const char *name, unsigned flag
     errno = ENOMEM;
     return NULL;
 }
+
+char *hddMgrConnectPath(struct hddmgr_attr *attr, struct _io_connect *msg, char *buf, int size) __asm__("FUN_08044b70");
+char *hddMgrConnectPath(struct hddmgr_attr *attr, struct _io_connect *msg, char *buf, int size)
+{
+    int len;
+
+    if (attr == NULL || msg == NULL || buf == NULL)
+        return NULL;
+    if (msg->path[0] == '\0')
+        len = strlen(strncpy(buf, attr->f164, size - 2));
+    else
+        len = snprintf(buf, size - 2, "%s/%s", attr->f164, msg->path);
+    if (msg->eflag & _IO_CONNECT_EFLAG_DIR)
+        strcpy(buf + len++, "/");
+    if (msg->eflag & _IO_CONNECT_EFLAG_DOT)
+        strcpy(buf + len++, ".");
+    return buf;
+}
