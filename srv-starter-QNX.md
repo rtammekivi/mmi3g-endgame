@@ -10,3 +10,30 @@ the asm-first link (ld 2.16.1, `hashorder split`).
   srv-starter-ClientQNX, whose single function shows the compiler: GCC 3.4.4 C `-O2 -fno-omit-frame-pointer
   -falign-*=1 -fno-regmove -frename-registers -fno-gcse -fno-rerun-cse-after-loop -fno-cse-follow-jumps`
   (`srv-starter-ClientQNX.md`). The state-name tables in `.data` are the client's `hbsrvstr.h` arrays.
+- The C units take those flags plus `-fno-unit-at-a-time` (`layout/srv-starter-QNX.cobjects`). `utils.c` is one
+  source in the original (`utils_*` strings from `0x08049720` to `0x08049a40`); its matched runs are separate objects
+  for now, and `process.c` reaches spawnProcess's `"???"` as `s_08049888`.
+
+## Parked
+
+- `main` (`0x08041eb0`): 9 halfwords, the registers of the `-e` (`config.err = NULL`) and `-s` (`config.status = 1`)
+  cases swapped (r3/r2 against r8/r0). Case order `c d h o p v g s e` gives the firmware layout; `... g e s` fixes the
+  registers but lays `s` first (48). Sweeps over the positions of `s` and `e`, `continue`, and `default: break;` did
+  not beat 9. The frame is `char cfgfile[1025]` cleared with `memset(..., 1024)`; the loop is
+  `do { c = getopt(); switch (c) {...} } while (c != -1);`. The SIGTERM handler after it (`0x08042158`) shares its
+  `"%s"`, so it waits for `main`.
+- `utils_debug`/`utils_error` (`0x080421b0`/`0x08042294`): 23 halfwords each with `-fcse-follow-jumps
+  -fno-strict-aliasing` added (62 with the unit's flags), only in `va_start`: the firmware stores `next_o_limit` as
+  the `__builtin_saveregs` pointer plus 44 (`add #44,r0` after the FP saves), ours CSEs it to `next_o` plus 12.
+  `config.dbg != NULL` takes the fprintf path inline; `vslogf(_SLOGC_3RDPARTY_START, _SLOG_DEBUG1, fmt, ap)`.
+- `utils_joinProcess` (`0x08042464`): 43 halfwords. Direct returns with success inline (`if (ret >= 0) { 0 <= %d;
+  if (WIFEXITED && !WEXITSTATUS) { SUCCESS; return 0; } FAILURE; return 1; } -1; return -1;`) give the main path; the
+  cold blocks come out `FAILURE, 0 <=, SUCCESS, -1` where the firmware (and its string order) has `0 <=, -1 test,
+  FAILURE, -1, SUCCESS`. An `exitCode` variable with an if-chain or switch over it does not thread (95-103).
+- `utils_spawnProcess` (`0x08042568`): 303 halfwords, all after one point: the firmware stores `argv[0] = pcopy` and
+  then builds `argc` as `mov #0,r8` plus `add #1,r8` in the delay slot, unfolded, and every register after follows
+  from it. Matching so far: `struct inheritance` declared before `int fd_map[3]` (frame order), the space count as
+  `static __inline__ int countArgs(const char *s, int len) { int n = 3; if (s != NULL) while (len-- > 0) n += s[len]
+  == ' '; return n; }` (its copy of `args` is the firmware's `mov r11,r3`), `ALLOCA(s) ((s) ? alloca(s) : NULL)`,
+  `switch` on `utils_joinProcess` with cases 0, 1 and default. Tried for `argc`: `argc = 0` before the `if`, before
+  `strcpy`, `argv[argc++]` through an inline `addArg(argv, &argc, ...)`; `-fcse-follow-jumps`, `-fno-cse-skip-blocks`.
