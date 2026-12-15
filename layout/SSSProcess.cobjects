@@ -1,1 +1,3 @@
 # address source [flags]
+0804b2ac src/SSSProcess/main.c
+0804b6dc src/SSSProcess/Main_SamStopCB.c
