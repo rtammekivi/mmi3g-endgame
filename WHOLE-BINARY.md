@@ -497,7 +497,8 @@ FILE symbols under `/home/oscomp/cvs/` (HDDSpinDown, ircCtrl) are the QNX 6.3.2 
 QNX libc's shared-library `slog.o` (6.3, `-O2 -fPIC`) is built from C (`$QNX_SLOG/slog.s`, section 3) and
 assembled with `--no-pad-sections`. `slog-nopic.s` is the same object from libc.a for executables
 (readsmart), with absolute pool constants; `$QNX_SLOG/slog.c` without `-fPIC` and with `--no-pad-sections` gives
-it from C (io-media-nvidia).
+it from C (io-media-nvidia). Executables whose libc.a slog has `nop` delay slots and 32-byte aligned functions without
+aligned labels after barriers take `-O2 -fno-delayed-branch -msmallpools` and `--no-pad-sections` (mme-update).
 
 Executables built with GCC 3.3.5 take libgcc.a from QNX's 3.3 branch (`$GCC_3_3_QNX_SRC`, io-media-nvidia): the
 `libgcc2.c` members (`-DL_<name>`) and `unwind-sjlj.c` (`-DHAVE_GTHR_DEFAULT`, the branch's `fc_key_dtor`, direct
@@ -2139,7 +2140,9 @@ symbols defined in the library are `R_SH_RELATIVE` too and keep their real names
 them from the `export` lines.
 
 The common symbols of an executable get their `.bss` addresses in the same hash order, so the same order file and
-`--redefine-sym` arguments place them (`=__progname` for a common that libc also exports). A gap between commons
+`--redefine-sym` arguments place them (`=__progname` for a common that libc also exports). The walk takes one object's
+commons at a time, in link order: a common sorted among another object's commons was defined in that object, whatever
+its bucket (mme-update's `link_map` in `options.c`). A gap between commons
 that no code references is an unused common of that size. ld 2.16.1 resolves such a common to the shared
 definition, with an `R_SH_COPY`, unless that definition is in the library's bss. `sostub.py --bss` keeps objects in
 the stub's `.bss` where the firmware library has them, so the program's common stays (`__progname` in the program's
@@ -2326,7 +2329,8 @@ nto build does not, so a leaf function that keeps `pr` off the stack points to t
 A builtin `memcpy` that calls a renamed function means the object was renamed after compiling (`-redefine-sym`).
 A static library one binary already has in C is often in another one byte for byte: compile its sources and slide each
 object over the other binary's function starts with relocations masked (io-char and libpm from PSSBSSProcess are
-50 objects of devc-ser8250hb). Their cobjects lines name the first binary's files and `<name>.deps` its dirs. The
+50 objects of devc-ser8250hb). QNX's qdb client (`src/qdb`) is the same in mme-becker and mme-update: a
+span of the same size is a first hint. Their cobjects lines name the first binary's files and `<name>.deps` its dirs. The
 sources call still-asm code by the first binary's `FUN_`/`d_`/`s_` names: the second binary's relocated pool words
 at each reloc site give the new address of every name (minus the in-place addend), and `layout/<name>.redefine`
 (objcopy `--redefine-syms`, applied to every C object) maps old names to the new ones, to a static object's real name
@@ -2449,10 +2453,10 @@ In a non-PIC executable that links at the original's addresses (srv-starter-Clie
 firmware: halfwords as `.short`, each `mov.l` pool word as `.long <name>` when the C build's unstripped link (`as -L`,
 no `-s`) has a symbol there (`.LC` literals after `strorder.py`, imports at their PLT address, globals), so
 `--gc-sections` keeps what only the body references; the rest stays raw. `tools/parkexe.py <original> <start> <end>
-<unstripped elf>` writes that body for `parkspec.py`; the spec section is `== park/<function>` (showtimes). When the C
+<unstripped elf>` writes that body for `parkspec.py`; the spec section is `== park/<function>`. When the C
 function has another size, a first pass without the ELF names only the `.dynsym` symbols and, with `--literals
 <file.s>`, the strings by their text; the spliced build then has the original's layout, and a second pass on its
-unstripped link names the rest (rdhex, flashit). `strorder.py` then needs every literal the body uses named: one
+unstripped link names the rest (flashit). `strorder.py` then needs every literal the body uses named: one
 left raw is sorted wherever its text first occurs.
 A PIC function that calls only functions of the binary through `bsrf` and reaches data through GOT-relative
 words, with no GOT slot of its own, parks as one `@half <start> <end>` range: every word is position-relative and

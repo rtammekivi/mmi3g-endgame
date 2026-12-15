@@ -8,6 +8,23 @@
 #include "mme-update.h"
 
 int mode = 2;
+int use_qdb = 0;
+char *exclude = NULL;
+int exclude_set = 0;
+unsigned usb_links = 0;
+unsigned sd_links = 0;
+unsigned sd0_links = 0;
+unsigned sd1_links = 0;
+char *progname;
+unsigned max_sd0_links;
+TAILQ_HEAD(link_map, link_entry) link_map;
+qdb_hdl_t *db;
+int unused;
+char *signature;
+unsigned max_sd1_links;
+unsigned max_usb_links;
+unsigned max_sd_links;
+int fd;
 
 int parse_options(int argc, char *argv[])
 {

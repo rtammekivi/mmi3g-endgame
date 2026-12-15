@@ -2248,6 +2248,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `&progname` in r8 from the top, `mov.l r10,@r8` after `basename`): `g = f(x)` expands the call before the
   left-hand side, so the address loads after it into a scratch register and sched2 hoists the next constant into
   r8 instead. `char **name = &g; ... *name = f(x);` (or `g = ({ f(x); })`) takes the address first.
+- **A second callee-saved copy of one address used on one path only** (GCC 3.4, rdhex: `mov r12,r13` beside the
+  first `opts.verbose` test, `@r13` only after the devctl): cse1's path following (`skip_blocks`) reached that test
+  with the first pseudo, and gcse's reaching copy kept the rest. The source was a library inline (`ret = devctl(fd,
+  ..., &tmp, ...); if (ret == EOK) *value = tmp; return ret;`): its conditional store plus the caller's test of the
+  result give the single-use labels the path needs, and its `fd` parameter loads before `tmp = 0`. Hold the result
+  in a variable of its own (`int err = SysRegsRead(...)`): assigned to the `ret` another path also sets, the second
+  test of the same value is not threaded away and stays as a redundant `bf/s`.
 - **A store run whose base and constant registers swap (regrename) while sched2 sets the order**: same-alias-set
   stores through two bases keep their RTL order, so the order that gives regrename the original's picks (the
   constant's store after the last store through the other base, so the constant's chain renames first and takes

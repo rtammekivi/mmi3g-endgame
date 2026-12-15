@@ -3,7 +3,6 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 libc=$root/layout/so/libc.so.2
 src=$root/src/rdhex
-original=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/bin/rdhex
 sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir>}
 bu=$BINUTILS_2_16_1
@@ -48,13 +47,11 @@ add_abs _set_fpscr.o
 "${as[@]}" -o libc.o libc.s
 "$ld" -EL -m shlelf_nto -shared -soname libc.so.2 -o libc.so.2 libc.o
 
-python3 -I "$root/tools/parkgen.py" "$original" "$root/layout/rdhex.park" fw
 units=(hblog rdhex)
 for name in "${units[@]}"; do
     "$gcc344/xgcc" -B"$gcc344/" -m4 -ml -fno-leading-underscore -O2 -fomit-frame-pointer -fno-regmove -fno-gcse-lm \
         -I"$QNX_INCLUDE" -D__QNX__ -D__QNXNTO__ -D__SH__ -D__LITTLEENDIAN__ -D__unix__ \
         -D__ELF__ -S -o $name.s "$src/$name.c"
-    python3 -I "$root/tools/splicefn.py" $name.s fw/park
     "${as[@]}" --isa=sh3e -o $name.o $name.s
     add_abs $name.o
 done
