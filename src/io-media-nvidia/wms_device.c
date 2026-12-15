@@ -63,6 +63,8 @@ int *__get_errno_ptr(void);
 void AoLog(int level, const char *fmt, ...);
 int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 void *wms_poller(void *arg) __asm__("FUN_0808a020");
+void a2dp_flush_request(void *c, int reason);
+void a2dp_play_request(void);
 
 struct wms *wms_create(void) __asm__("FUN_08088ee0");
 int wms_destroy(struct wms *h) __asm__("FUN_08089040");
@@ -184,6 +186,7 @@ int wms_play(struct wms *h)
     h->priv->state = 3;
     h->priv->flags = 16;
     pthread_mutex_unlock(&h->priv->mutex);
+    a2dp_play_request();
     return 0;
 }
 
@@ -201,5 +204,6 @@ int wms_pause(struct wms *h)
     h->priv->state = 2;
     h->priv->flags = 64;
     pthread_mutex_unlock(&h->priv->mutex);
+    a2dp_flush_request(0, 9);
     return 0;
 }

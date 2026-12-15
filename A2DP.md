@@ -126,6 +126,17 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     for one too.
   - Gap: when no data arrives for twice the average read interval plus 150 ms (a pause, or the phone's gap between
     tracks), the status thread, polling every 50 ms, flushes once, so the starved DSP does not stutter.
+  - Car pause: `wms_pause` (MME's speed 0, also at a source change) asks for one after `0x50c` (`pause`).
+- After a car key the phone keeps sending the old audio until it has acted on the AVRCP command. Card 1126
+  (`car-1126/freeze/iom_dbg.txt`): 12-13 full AAC frames (260-300 ms) after NEXT, then 32-byte silent frames for 0.4 s,
+  then the new track; after a pause the last 10 frames (230 ms) came in one burst 0.28 s after the key, behind a gap
+  that had already flushed. The hold queued those frames and played them once it ended: a piece of the old track before
+  the new one, and a blip of music 0.3 s into the pause. So after a car NEXT, PREV or pause, `nv_bt_src_read` drops
+  what it reads for 600 ms from the key (`a2dp_count_rd`; `/fs/tmpfs/a2dp_drop` in ms, read at each key, 0: off, at
+  most 3000). A play request (`wms_play`) ends a pause's window. Trace: `flush req ... drop=<ms>` and `flush drop end
+  bytes=<dropped> after=<ms>` at the first read after the window. A skip or pause on the phone itself needs none: the
+  phone switches its own stream. Not covered: a burst the phone sends on its own while paused (1126: 140 ms of
+  audio between silent frames at 469.2 s, 100 s into a pause, likely a phone sound).
 
 ## Track info
 
@@ -189,6 +200,10 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 
 - Confirmed on card 1113: absolute volume both ways (knob → phone through `responseVolumeInfo`) and the flush on a
   seek. Not yet confirmed: the 1 s GetMediaInfo timeout and the flush on a skip.
+- Not yet on the car: the 600 ms drop after a car NEXT, PREV or pause. Bluetooth playing, NEXT and PREV on the car:
+  the new track starts without a piece of the old one. Pause on the car: silent at once, no blip of music after it;
+  play resumes. `iom_dbg.txt`: `flush req reason=next|prev|pause ... drop=600`, then `flush drop end bytes=<n>`. If
+  the start of the new track is cut, `echo 300 > /fs/tmpfs/a2dp_drop`; `echo 0` is the behaviour of card 1126.
 - First boot right after a flash: no reconnect and next/pause dead until a manual restart. No logs yet.
 - SBC plays about 6 dB quieter than AAC and SD. Candidate: +6 dB input gain on c20 only while the stream is SBC
   (`CPAudioManagementDevCtrl::setAttributeInputGain`, InputGainOffset -13..13).
@@ -224,7 +239,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 `pos poll <ms> <length>` (the first position devctl after a start or failure, then every 10 s) and `pos down r=<error>`,
 `phone state=<media state> flags=<old>-><new>` (the phone's play status) and `phone pause applied`, `bt status=<filter status> speed <old>-><new>
 state=<graph state>` (what io-media tells MME), `mme speed req=<speed> def=<MME's speed> state=<MME state>` (every speed
-request for the Bluetooth track; equal to `def` means MME drops it), `flush req` and `flush` (reason, bytes dropped, time taken), `dspfill` every 2 s (DSP ring and queue fill: latency is
+request for the Bluetooth track; equal to `def` means MME drops it), `flush req` (reason, drop window) and `flush` (reason, bytes dropped, time taken), `flush drop end`, `dspfill` every 2 s (DSP ring and queue fill: latency is
 `(used + q) / byte rate`), `dspabort`, `latm` (AAC parser), `acmd`/`ccmd` (DSP avsync and codec commands), `send`
 and `dsp` for the first 8 KB after each codec reset.
 
