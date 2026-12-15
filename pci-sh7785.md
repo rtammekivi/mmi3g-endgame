@@ -120,3 +120,30 @@ pointer in r8, `bus` in r12 and `reg` in r13 with a 72-byte frame (spills `is64`
 pseudo that CSE shares across the `check_range` call, and global alloc gives it r8. No difference from `~0xf`,
 `~0xfULL`, `-16LL`, separate variables for the ROM and the final dump loop, or `&dev->res[i]` instead of a pointer
 induction variable. `addr = bar;` before the 64-bit test (not an else) and no `upper = 0` are what the original has.
+
+## Parked: `errmon_thread` (`0x0804e680`)
+
+The PCI error monitor thread `errmon_start` creates: attaches `errmon_isr` to IRQ `0x2035`, pushes `errmon_finish` as
+a cleanup handler, unmasks the PCIC error interrupts (`0x43ff` at `regs + 0x118`, `0x380f` at `+ 0x134`) and loops on
+`InterruptWait`, reading IR/AIR/CIR (`+ 0x114`/`0x11c`/`0x120`) and AINT/BMIR (`+ 0x130`/`0x138`) and logging them
+through `bitmask_snprintf` with the tables at `d_08050bf0`, `d_08050bd4`, `d_08050bac`, `d_08050b80`. Literals
+`0x08050ec4`-`0x08050f77` follow `errmon.c`'s. The draft is 2 of 368 halfwords off: after `InterruptAttach` the
+original has `cmp/pz r0; add #4,r15; bt.s; mov.l r0,@(8,r12)` (the `em->id` store in the delay slot), ours `cmp/pz;
+mov.l r0,@(8,r12); bt.s; add #4,r15`. Ours expands the store before the deferred argument pop; the original's pop
+comes first. No difference from `em->id = ...; if (em->id < 0)`, a `ret` local, a block-local `id`, `?:`/`&& 1`
+around the test or `errno != EOK`; storing `em->id = ret` after the failure block moves it past the cleanup push.
+What matched the rest: `char bits1[256], bits2[256], msg[512]` declared inside the `for` (the cleanup handler sits
+at `sp + 0`), `bmir = cir = air = 0;`, and AIR and CIR read before IR is written back.
+
+## Parked: `sh7785_read` and `sh7785_write` (`0x0804d720`, `0x0804d820`)
+
+The SH7785 module's config space `read` and `write` hooks (`pci_hw_funcs` slots 16 and 20): reject `bus > 0xff`,
+device `(devfn >> 3) & 31 > 15` and function `devfn & 7 > 7` with -1, write `0x80000000 | bus << 16 | dev << 11 |
+func << 8 | reg` to PCIPAR (`regs + 0x1c0`) and read or merge PCIPDR (`+ 0x220`) per size 1/2/4; `write` takes the
+value itself as its last argument, shifts it for every size and masks with `0xff`/`0xffff` or all ones. The draft
+has the original's control flow but not its registers (32 and 90 of 128 halfwords): the original computes the
+device in the `devfn` register (`r6`, read) or a copy (`r3`), the function in `r0` with `and #7,r0` in the first
+branch's delay slot, keeps `0xff` in `r8` for both the bus test and the byte mask (write, one saved register where
+ours needs two), and addresses PCIPAR as `@(r0,r2)` with `regs` in `r0`, PCIPDR through one `regs + 0x220` pointer
+(write) or `@(r0,r3)` (read). No change from `in32`/`out32`, separate `func`/`dev` declarations or the function
+number assigned first.

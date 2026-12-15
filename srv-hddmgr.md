@@ -60,3 +60,15 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   `ret = 0` arm becomes its own `bra` block that the argument checks reuse. Ruled out: separate `return EINVAL`s, one
   `||` chain with `return`, `return ret`, `ret = 0` before the range check (that `ret` gets `r9` as the zero source
   for the `*block = 0` stores), the in-range arm first.
+- The per-thread buffer (`0x8046e44`): the logic matches (the `if (buf == NULL) size = 0;` mask, `e1 || e2` as
+  `or`), but the original keeps `size` in `r10`, `buf` in `r11` and the result in `r1` with `cur` left in `r0`;
+  mine swaps `r10`/`r11` and puts the result in `r0` (`cur` moves to `r2`). A `ret = NULL` initialiser makes `ret`
+  live across the calls (`r9`); early returns put each value straight in `r0`. Ruled out: `if (mgr == NULL) ret =
+  NULL; else`, declaration order.
+- The mount open handler (`0x8047188`): the checks, `ocb_calloc`, the `_connect` arguments (`(ioflag & ~3) |
+  ((ioflag - 1) & 3)`, `extra_type ? extra_len : 0`) and the trace match. The original keeps `handle` in `r12`, the
+  name buffer address in `r11` and `err` in `r11` after it, setting `err = 0` just before the `_connect` call with
+  every zero argument its own `mov #0,r1`; mine swaps `r11`/`r12` and the testcancel argument reuses `err`'s zero,
+  which pulls `err = 0` up to after `strdup(name)`. Setting `err` after the call (`?:`, `if`/`else`, a separate
+  `fd`, `int err = EOK`) costs a register: `dev` spills and the frame grows to `0x80c`. Ruled out: `err = 0` before
+  the `strdup`s, the `ocb_calloc` or the checks, using `handle` without a `mgr` local, declaration order.
