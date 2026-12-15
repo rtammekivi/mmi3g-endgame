@@ -515,6 +515,10 @@ definition only when that one is weak or a function, so the build makes the libc
 (TimeLogger). That binary's imports also needed `layout/so/sdk7.sizes`, sdk1 with `malloc` 40 and `gettimeofday`
 176.
 
+Harman 2.95 `-O3` (if-start): static helpers inlined without a copy, a public one inlined and also emitted after the
+last function, and `.rodata` in definition order of the functions, so strings of an inlined helper defined first
+sit ahead of those of every out-of-line function.
+
 An old-layout executable can still carry QNX 6.3.2's crt objects: `.data` holds `__dso_handle` and `.fini` is 0x8c
 bytes as in the shared libraries. Then all four of `crti crtn crtbegin crtend` take `SHARED=1` and only `crt1` stays
 the old-SDK one (test-dev-nvram, ipc-test).
