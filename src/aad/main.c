@@ -701,6 +701,8 @@ static void focus_hmi_line(const char *line)
 {
 	logmsg("hmi < %.*s", (int)strcspn(line, "\n"), line);
 	hmi_send(line);
+	if (!focus_state(FOCUS_MEDIA))
+		wavrm_drop();
 }
 
 static void focus_phone_state(int state)
