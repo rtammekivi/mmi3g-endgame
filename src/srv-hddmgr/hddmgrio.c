@@ -14,6 +14,7 @@
 #include <limits.h>
 #include <sys/netmgr.h>
 #include <sys/procfs.h>
+#include <sys/stat.h>
 #include "hddmgr.h"
 
 extern hddmgr_t hddMgr __asm__("d_08057088");
@@ -155,7 +156,7 @@ int hddMgrIoInit(hddmgr_t *mgr)
     mgr->fcf0 = 0;
     mgr->f4a8[0].paths = 0;
     mgr->f4a8[0].procs = NULL;
-    mgr->f4a8[0].fc = 0;
+    mgr->f4a8[0].parts = 0;
     mgr->f4a8[0].devs = NULL;
     mgr->f4a8[0].f0 = -1;
     mgr->fcdc = 0;
@@ -1169,4 +1170,54 @@ int hddMgrAttachPaths(void)
 #line 1199
     assert(!errorLock);
     return ret;
+}
+
+int hddMgrWaitForPartitions(int timeout, int *pending) __asm__("FUN_08045b14");
+int hddMgrWaitForPartitions(int timeout, int *pending)
+{
+    struct stat st;
+    struct timespec ts;
+    int count = 0;
+    long long limit = (long long)timeout * 1000000000;
+    struct hddmgr_part *head;
+    struct hddmgr_part *p;
+    unsigned long long start;
+    unsigned long long now;
+
+    head = hddMgr.f4a8[0].parts;
+    if (head != NULL) {
+        p = head;
+        do {
+            count++;
+            atomic_set(&p->flags, 4);
+            p = p->next;
+        } while (p != NULL);
+        if (clock_gettime(CLOCK_MONOTONIC, &ts) == -1)
+            return errno;
+        start = timespec2nsec(&ts);
+        while (count != 0) {
+            for (p = hddMgr.f4a8[0].parts; p != NULL; p = p->next) {
+                if (!(p->flags & 4))
+                    continue;
+                if (stat(p->name, &st) == -1) {
+                    if (errno != ENOENT)
+                        hddMgrLogWarning(0, "hddMgrWaitForPartitions: stat on <%s> failed with <%s>", p->name,
+                                         strerror(errno));
+                } else {
+                    atomic_clr(&p->flags, 4);
+                    count--;
+                    hddMgrLogInfo(0, "Detected partition <%s>", p->name);
+                }
+            }
+            if (clock_gettime(CLOCK_MONOTONIC, &ts) == -1)
+                return errno;
+            now = timespec2nsec(&ts);
+            if (now > start + limit)
+                break;
+            usleep(50000);
+        }
+    }
+    if (pending != NULL)
+        *pending = count;
+    return 0;
 }
