@@ -153,7 +153,7 @@ int hddMgrIoInit(hddmgr_t *mgr)
     mgr->ioFuncs.devctl = hddMgrDevctl;
     mgr->ioFuncs.unblock = hddMgrUnblock;
     mgr->fcf0 = 0;
-    mgr->f4a8[0].f8 = 0;
+    mgr->f4a8[0].paths = 0;
     mgr->f4a8[0].procs = NULL;
     mgr->f4a8[0].fc = 0;
     mgr->f4a8[0].devs = NULL;
@@ -1136,5 +1136,37 @@ int hddMgrAttachPath(hddmgr_t *mgr, const char *name, int attached, int lookup)
         resmgr_detach(mgr->dpp, id, 0);
         ret = ENOMEM;
     }
+    return ret;
+}
+
+int hddMgrAttachPaths(void) __asm__("FUN_08045a5c");
+int hddMgrAttachPaths(void)
+{
+    struct hddmgr_proc *head;
+    struct hddmgr_proc *p;
+    int ret = 0;
+    int err;
+    int errorLock;
+
+    errorLock = hddMgrLockMountpt(&hddMgr);
+#line 1179
+    assert(!errorLock);
+    head = hddMgr.f4a8[0].paths;
+    if (head != NULL) {
+        p = head;
+        do {
+            err = hddMgrAttachPath(&hddMgr, p->name, 1, 1);
+            if (err != 0) {
+                hddMgrLogError(0, "Unable to attach path <%s>.", p ? p->name : "");
+                ret = err;
+            }
+            p = p->next;
+        } while (p != NULL);
+    } else {
+        ret = -1;
+    }
+    errorLock = hddMgrUnlockMountpt(&hddMgr);
+#line 1199
+    assert(!errorLock);
     return ret;
 }
