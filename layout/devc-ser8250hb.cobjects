@@ -1,5 +1,7 @@
 08042ac0 src/devc-ser8250hb/dbg_thread.c .rodata=08050ccc -O2 -fomit-frame-pointer
 08042c80 src/devc-ser8250hb/fpga.c .rodata=08050d48 .bss=08053adc -O2 -fomit-frame-pointer
+080447c0 src/devc-ser8250hb/build_info.c .rodata=08051714 -O2 -fomit-frame-pointer
+08044aa0 src/devc-ser8250hb/stackdump_init.c -O2 -fomit-frame-pointer
 080454e0 src/PSSBSSProcess/io-char/ttc.c .data=080537c0 .rodata=08051828
 08046160 src/PSSBSSProcess/io-char/iochar_send_event.c
 08046220 src/PSSBSSProcess/io-char/tte.c .rodata=08051bd8
