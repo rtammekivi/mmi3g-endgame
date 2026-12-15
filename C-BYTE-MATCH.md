@@ -4718,6 +4718,41 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   come from reload's round-robin spill choice, which follows the block order: test a result separately
   (`if (n != rawsize) { if (n == 0) return ENOSPC; } else if (...) { ...; continue; }`) instead of an `||` chain,
   so jump threading builds the original's blocks (flashit `etfs_verify`).
+- **A function with phases is a row of static helpers**: GCC 3.4 `-O2` (unit-at-a-time) inlines every `static`
+  function called once, except one that calls `alloca`. Three signs in the caller: a call that pops its stack
+  argument right after the `jsr` (`tst r0,r0; add #4,r15; bt.s; mov r0,r8`, where a call in the function itself
+  defers the pop into the branch's delay slot), since an inlined body is expanded with deferred pops off; a
+  register copy of a caller variable ahead of the load of the next argument (`mov r0,r12` before `opts.verbose`),
+  which is the parameter list in order; and a counter that is that copy, so the helper counts its `size`
+  parameter down with no `left` local (flashit's `main`: the F3S phases are `f3s_erase`, `f3s_write`,
+  `f3s_verify`).
+- **A global's address reloaded where a callee-saved copy is live** (`mov.l opts,r2` at a block head while `r11`
+  holds `&opts` in the blocks before it) marks a block cse did not reach on its path: a join. `if (a == NULL || b)`
+  is a branch around one block, which cse follows; `if (a == NULL) flag = 1; else flag = b; if (flag)` ends the path
+  at the block, and the dead flag leaves the same code. The shorter live range also reorders global alloc (the
+  `&opts` pseudo and the `devctl` NULL zero swapped r10/r11).
+- **An address computed ahead of a call's stack adjustment** (`mov r15,r9` before `add #-4,r15`, so `add #72,r9`
+  where the draft has `add #76,r9`) is a pointer variable set before the call (`pf = &finfo; devctl(fd, cmd, pf,
+  ...)`), and the fields after it go through the pointer (`pf->size`).
+- **`a % b` for a multiple test**: `if (a / b * b != a)` tells cse the product equals `a` and the later uses take
+  the product's register; `if (a % b)` gives the same `mul.l`/`cmp/eq` and keeps `a` in its own register.
+- **A struct local set by an initializer**: `struct f3s_erase erase = { 0, 0, ss };` in the block that uses it,
+  with the remaining member assigned in the `for` init, against three member assignments: same stores, but the
+  address pseudo is made first, which swapped the `r2`/`r3` of `mov r15,r2; mov.w 0x100,r3; add r3,r2` and with it
+  every reload scratch register in the next hundred instructions.
+- **A loop the caller's test guards is a `do`/`while`**: `while (size != 0)` after `if (file != NULL && fsize != 0)`
+  keeps its entry test, because the `&&` of two locals is expanded branch-free and jump threading has nothing to
+  thread; where the guard is one jump it is removed, but the loop-header prediction it carried stays in the block
+  frequencies.
+- **Out-of-line block order is the branch prediction**: with the hot path identical and only the cold blocks
+  (error calls, verbose `printf`s) in another order, compare frequencies, not source order. `bb-reorder` places
+  what is left in its last round by descending block frequency (`-da`: `.bp` has the heuristics per branch, `.bbro`
+  the `Trace N: bb [freq]` list), frequencies are small integers there, and a `noreturn` call's block gets 1% of its
+  predecessor's, so two blocks swap when one rounds to another integer. List the original's order, find the pair
+  ours has reversed and look for the branch above it that needs another probability: flashit's erase phase had to
+  be likelier than the 50% of `if (flag) f3s_erase(...)`, and `if (!flag) goto program;` (the goto heuristic
+  predicts the branch to a `goto` not taken) put every cold block in place. `__builtin_expect` on the condition
+  is a quick way to test such a guess before looking for the source form.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

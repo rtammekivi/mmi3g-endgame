@@ -283,17 +283,117 @@ static int etfs_verify(int srcfd, int devfd, struct etfs_info *info, unsigned ad
     return 0;
 }
 
+static void f3s_erase(int devfd, struct f3s_info *info, unsigned addr, unsigned size, int verbose)
+{
+    unsigned ss = info->sectorsize;
+    int ret;
+    unsigned spin;
+    unsigned start = addr / ss * ss;
+
+    printf("*** erasing%s", verbose ? ":" : " ... ");
+    if (verbose)
+        printf("     0x%08X .. 0x%08X [%08X] ", start, (addr + size) - 1, ((addr + size) + ss - 1) / ss * ss - 1);
+    {
+        struct f3s_erase erase = { 0, 0, ss };
+
+        spin = 0;
+        for (erase.offset = start; erase.offset < (addr + size); erase.offset += ss) {
+            if ((ret = devctl(devfd, DCMD_F3S_ERASE, &erase, sizeof(erase), NULL)) != EOK) {
+                errno = ret;
+                err(1, "DCMD_F3S_ERASE failed");
+            }
+            if (verbose)
+                putchar('.');
+            else
+                printf("%c\b", spinner[spin++ & 3]);
+            fflush(stdout);
+        }
+    }
+    puts(" ");
+}
+
+static void f3s_write(int srcfd, int devfd, unsigned addr, unsigned size, int verbose)
+{
+    unsigned spin;
+    unsigned n;
+    int nread;
+    int done;
+
+    printf("*** programming%s", verbose ? ":" : " ... ");
+    if (verbose)
+        printf(" 0x%08X .. 0x%08X            ", addr, (addr + size) - 1);
+    if (lseek(devfd, addr, SEEK_SET) != addr)
+        err(1, "can't seek to 0x%x (?)", addr);
+    spin = 0;
+    do {
+        n = size > BUFSIZE ? BUFSIZE : size;
+        if ((nread = read(srcfd, srcbuf, n)) <= 0)
+            err(1, "can't read %d bytes (?)", n);
+        size -= nread;
+        done = 0;
+        do {
+            int ret;
+
+            if ((ret = write(devfd, srcbuf + done, nread - done)) <= 0)
+                err(1, "can't write %d bytes (?)", nread - done);
+            done += ret;
+        } while (done < nread);
+        if (verbose)
+            putchar('.');
+        else
+            printf("%c\b", spinner[spin++ & 3]);
+        fflush(stdout);
+    } while (size != 0);
+    puts(" ");
+}
+
+static void f3s_verify(int srcfd, int devfd, unsigned addr, unsigned size, int verbose)
+{
+    unsigned spin;
+    unsigned n;
+    int nread;
+
+    printf("*** verifying%s  ", verbose ? ":" : " ... ");
+    if (verbose)
+        printf(" 0x%08X .. 0x%08X            ", addr, (addr + size) - 1);
+    if (srcfd >= 0 && lseek(srcfd, 0, SEEK_SET) != 0)
+        err(1, "can't rewind (?)");
+    if (lseek(devfd, addr, SEEK_SET) != addr)
+        err(1, "can't seek to 0x%x (?)", addr);
+    if (srcfd < 0)
+        memset(srcbuf, 0xff, BUFSIZE);
+    spin = 0;
+    do {
+        n = size > BUFSIZE ? BUFSIZE : size;
+        nread = n;
+        if (srcfd >= 0 && (nread = read(srcfd, srcbuf, n)) <= 0)
+            err(1, "can't read %d bytes from src (?)", n);
+        if (read(devfd, devbuf, nread) != nread)
+            err(1, "can't read %d bytes from dev (?)", nread);
+        size -= nread;
+        if (memcmp(srcbuf, devbuf, nread))
+            errx(1, "FAILED!!!");
+        if (verbose)
+            putchar('.');
+        else
+            printf("%c\b", spinner[spin++ & 3]);
+        fflush(stdout);
+    } while (size != 0);
+    puts(" ");
+}
+
 int main(int argc, char *argv[])
 {
     struct stat st;
     struct f3s_info finfo;
     struct etfs_info einfo;
-    struct f3s_erase erase;
     int srcfd = -1;
     int devfd;
     unsigned fsize;
-    int done;
     int c;
+    int doerase;
+    struct f3s_info *pf;
+    struct etfs_info *pe;
 
     while ((c = getopt(argc, argv, "a:bde:f:i:l:p:s:vx")) != -1) {
         switch (c) {
@@ -347,143 +447,60 @@ int main(int argc, char *argv[])
     }
     if ((devfd = open(opts.device, O_RDWR)) < 0)
         err(1, "can't open %s", opts.device);
-    if (devctl(devfd, DCMD_F3S_PARTINFO, &finfo, sizeof(finfo), NULL) == EOK) {
+    pf = &finfo;
+    if (devctl(devfd, DCMD_F3S_PARTINFO, pf, sizeof(finfo), NULL) == EOK) {
         unsigned addr = opts.addr;
 
-        if (finfo.sectorsize == 0)
+        if (pf->sectorsize == 0)
             errx(1, "sector size is zero (?)");
-        if ((addr + fsize) > finfo.size)
+        if ((addr + fsize) > pf->size)
             errx(1, "address+size larger than total flash size");
         if (opts.verbose) {
             printf("%s\n--------\n", opts.device);
-            printf("Flash size: 0x%08x [= %d x 0x%x]\n", finfo.size, finfo.size / finfo.sectorsize, finfo.sectorsize);
+            printf("Flash size: 0x%08x [= %d x 0x%x]\n", pf->size, pf->size / pf->sectorsize, pf->sectorsize);
             printf("Base addr:  0x%08x\n", addr);
             printf("File size:  0x%08x (%d)\n", fsize, fsize);
             printf("End addr:   0x%08x\n", (addr + fsize));
         }
-        if (opts.file == NULL || opts.erase) {
-            unsigned ss = finfo.sectorsize;
-            int ret;
-            unsigned spin;
-            int verbose = opts.verbose;
-            unsigned start = addr / ss * ss;
-
-            printf("*** erasing%s", verbose ? ":" : " ... ");
-            if (verbose)
-                printf("     0x%08X .. 0x%08X [%08X] ", start, (addr + fsize) - 1, ((addr + fsize) + ss - 1) / ss * ss - 1);
-            erase.size = ss;
-            erase.status = 0;
-            spin = 0;
-            for (erase.offset = start; erase.offset < (addr + fsize); erase.offset += ss) {
-                if ((ret = devctl(devfd, DCMD_F3S_ERASE, &erase, sizeof(erase), NULL)) != EOK) {
-                    errno = ret;
-                    err(1, "DCMD_F3S_ERASE failed");
-                }
-                if (verbose)
-                    putchar('.');
-                else
-                    printf("%c\b", spinner[spin++ & 3]);
-                fflush(stdout);
-            }
-            puts(" ");
-        }
-        if (opts.file != NULL && fsize != 0) {
-            int verbose = opts.verbose;
-            unsigned spin;
-            unsigned left;
-            unsigned n;
-            int nread;
-
-            left = fsize;
-            printf("*** programming%s", verbose ? ":" : " ... ");
-            if (verbose)
-                printf(" 0x%08X .. 0x%08X            ", addr, (addr + fsize) - 1);
-            if (lseek(devfd, addr, SEEK_SET) != addr)
-                err(1, "can't seek to 0x%x (?)", addr);
-            spin = 0;
-            do {
-                n = left > BUFSIZE ? BUFSIZE : left;
-                if ((nread = read(srcfd, srcbuf, n)) <= 0)
-                    err(1, "can't read %d bytes (?)", n);
-                left -= nread;
-                done = 0;
-                do {
-                    int ret;
-
-                    if ((ret = write(devfd, srcbuf + done, nread - done)) <= 0)
-                        err(1, "can't write %d bytes (?)", nread - done);
-                    done += ret;
-                } while (done < nread);
-                if (verbose)
-                    putchar('.');
-                else
-                    printf("%c\b", spinner[spin++ & 3]);
-                fflush(stdout);
-            } while (left != 0);
-            puts(" ");
-        }
-        if (fsize != 0 && !opts.noverify) {
-            int verbose = opts.verbose;
-            unsigned spin;
-            unsigned left;
-            unsigned n;
-            int nread;
-
-            left = fsize;
-            printf("*** verifying%s  ", verbose ? ":" : " ... ");
-            if (verbose)
-                printf(" 0x%08X .. 0x%08X            ", addr, (addr + fsize) - 1);
-            if (srcfd >= 0 && lseek(srcfd, 0, SEEK_SET) != 0)
-                err(1, "can't rewind (?)");
-            if (lseek(devfd, addr, SEEK_SET) != addr)
-                err(1, "can't seek to 0x%x (?)", addr);
-            if (srcfd < 0)
-                memset(srcbuf, 0xff, BUFSIZE);
-            spin = 0;
-            do {
-                n = left > BUFSIZE ? BUFSIZE : left;
-                nread = n;
-                if (srcfd >= 0 && (nread = read(srcfd, srcbuf, n)) <= 0)
-                    err(1, "can't read %d bytes from src (?)", n);
-                if (read(devfd, devbuf, nread) != nread)
-                    err(1, "can't read %d bytes from dev (?)", nread);
-                left -= nread;
-                if (memcmp(srcbuf, devbuf, nread))
-                    errx(1, "FAILED!!!");
-                if (verbose)
-                    putchar('.');
-                else
-                    printf("%c\b", spinner[spin++ & 3]);
-                fflush(stdout);
-            } while (left != 0);
-            puts(" ");
-        }
+        if (opts.file == NULL)
+            doerase = 1;
+        else
+            doerase = opts.erase;
+        if (!doerase)
+            goto program;
+        f3s_erase(devfd, pf, addr, fsize, opts.verbose);
+program:
+        if (opts.file != NULL && fsize != 0)
+            f3s_write(srcfd, devfd, addr, fsize, opts.verbose);
+        if (fsize != 0 && !opts.noverify)
+            f3s_verify(srcfd, devfd, addr, fsize, opts.verbose);
     } else {
         unsigned blksize;
         int ret;
         unsigned addr;
 
-        if (devctl(devfd, DCMD_ETFS_INFO, &einfo, sizeof(einfo), NULL) != EOK)
+        pe = &einfo;
+        if (devctl(devfd, DCMD_ETFS_INFO, pe, sizeof(einfo), NULL) != EOK)
             errx(1, "%s: not a flash raw partition (neither F3S nor ETFS)", opts.device);
-        blksize = einfo.clusters2blk * einfo.clustersize;
+        blksize = pe->clustersize * pe->clusters2blk;
         addr = opts.addr;
-        if (addr / blksize * blksize != addr)
+        if (addr % blksize)
             errx(1, "address not at block boundary");
-        if (fsize + addr > einfo.numblks * blksize)
+        if (fsize + addr > pe->numblks * blksize)
             errx(1, "address+size larger than total flash size");
         if (opts.verbose) {
             printf("%s\n--------\n", opts.device);
-            printf("Flash size: 0x%08x [= %d x 0x%x]\n", einfo.numblks * einfo.clustersize * einfo.clusters2blk,
-                   einfo.numblks, einfo.clusters2blk * einfo.clustersize);
+            printf("Flash size: 0x%08x [= %d x 0x%x]\n", pe->numblks * pe->clustersize * pe->clusters2blk,
+                   pe->numblks, pe->clustersize * pe->clusters2blk);
             printf("Base addr:  0x%08x\n", addr);
             printf("File size:  0x%08x (%d)\n", fsize, fsize);
             printf("End addr:   0x%08x\n", fsize + addr);
         }
-        if ((ret = etfs_write(srcfd, devfd, &einfo, addr, fsize, opts.verbose, opts.fid, opts.seq)) != 0)
+        if ((ret = etfs_write(srcfd, devfd, pe, addr, fsize, opts.verbose, opts.fid, opts.seq)) != 0)
             errx(1, "FAILED! [%s]", strerror(ret));
         puts(" ");
         if (srcfd >= 0 && !opts.noverify) {
-            if ((ret = etfs_verify(srcfd, devfd, &einfo, addr, fsize, opts.verbose, opts.fid, opts.seq)) != 0)
+            if ((ret = etfs_verify(srcfd, devfd, pe, addr, fsize, opts.verbose, opts.fid, opts.seq)) != 0)
                 errx(1, "FAILED! [%s]", strerror(ret));
             puts(" ");
         }
