@@ -4,7 +4,7 @@ order, which the parked body's raw `@GOTOFF` pool words assume and the C version
 
 strorder.py <file.s> <original> <dir>: for every <dir>/<function>.s that <file.s> defines, sorts the `.LC` entries
 of the `.rodata.str1.4` (or plain `.rodata`) run right before the function by where their bytes, NUL-delimited, sit
-in <original>. An <original> named `*.strings` is a text list of the literals in the original's order, one C-escaped
+in <original> (of several places, the one nearest the run's unique strings). An <original> named `*.strings` is a text list of the literals in the original's order, one C-escaped
 string a line."""
 import os
 import re
@@ -66,15 +66,19 @@ def main():
                 l.startswith(("\t.string", "\t.ascii")) for l in e[2:]) for e in ents):
             continue
 
-        def key(e):
+        def places(e):
             s = b"".join(decode(re.fullmatch(r"\t\.(?:string|ascii)\t\"(.*)\"", l).group(1)) for l in e if
                          l.startswith(("\t.string", "\t.ascii")))
-            at = data.find(b"\0" + s + b"\0")
-            if at < 0:
+            found = [m.start() for m in re.finditer(re.escape(b"\0" + s + b"\0"), data)]
+            if not found:
                 sys.exit("strorder.py: %s: %r not in %s" % (name, s, orig))
-            return at
+            return found
 
-        ents.sort(key=key)
+        found = [places(e) for e in ents]
+        unique = sorted(f[0] for f in found if len(f) == 1)
+        anchor = unique[len(unique) // 2] if unique else 0
+        keys = [min(f, key=lambda a: abs(a - anchor)) for f in found]
+        ents = [e for _, e in sorted(zip(keys, ents), key=lambda t: t[0])]
         lines[start:stop] = [l for e in ents for l in e]
     open(path, "w").write("\n".join(lines))
 

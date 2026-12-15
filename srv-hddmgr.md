@@ -66,9 +66,41 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   live across the calls (`r9`); early returns put each value straight in `r0`. Ruled out: `if (mgr == NULL) ret =
   NULL; else`, declaration order.
 - The mount open handler (`0x8047188`): the checks, `ocb_calloc`, the `_connect` arguments (`(ioflag & ~3) |
-  ((ioflag - 1) & 3)`, `extra_type ? extra_len : 0`) and the trace match. The original keeps `handle` in `r12`, the
-  name buffer address in `r11` and `err` in `r11` after it, setting `err = 0` just before the `_connect` call with
-  every zero argument its own `mov #0,r1`; mine swaps `r11`/`r12` and the testcancel argument reuses `err`'s zero,
-  which pulls `err = 0` up to after `strdup(name)`. Setting `err` after the call (`?:`, `if`/`else`, a separate
-  `fd`, `int err = EOK`) costs a register: `dev` spills and the frame grows to `0x80c`. Ruled out: `err = 0` before
-  the `strdup`s, the `ocb_calloc` or the checks, using `handle` without a `mgr` local, declaration order.
+  ((ioflag - 1) & 3)`, `extra_type ? extra_len : 0`) and the trace match. `if (_connect(...) == -1) err = errno;
+  else err = EOK;` puts `err = 0` in the call's delay slot as in the original, but then the testcancel argument
+  reuses the null check's `||` result (known zero) as its zero, which keeps it live in `r13` and spills `dev`. The
+  original gives every zero argument its own `mov #0,r1`. With `err = 0` before the call, the argument reuses `err`
+  instead and `handle`/the name buffer swap `r11`/`r12`. Ruled out: `err = 0` before the `strdup`s, the
+  `ocb_calloc` or the checks, `?:`, a separate `fd`, `int err = EOK`, splitting the null check, no `mgr` local,
+  declaration order.
+- The mount readlink handler (`0x80476f8`): everything but the `r12`/`r13` choice matches, with `if (readlink(...)
+  == -1) err = errno; else err = EOK;` and `SETIOV(ctp->iov, &msg->link_reply, sizeof(msg->link_reply) +
+  (msg->link_reply.path_len = n) + 1)`. The original gives `handle` `r12` and `err` `r13`; mine swaps them. Ruled
+  out: no `mgr` local, `mgr == NULL` in the check, declaration order, `?:` for `err`, `if (err == EOK) {...}` at the
+  end, `err = EOK` before `hddMgrClientCred` or at the declaration (that also unspills `ctp`).
+- The mount handler (`0x80479c8`): the head matches with `ctp`/`msg`/`handle` in one `||` and `extra` in its own
+  `if` (four in one `||` pairs `handle | extra` instead), every exit through `ret` with `goto out`, and a separate
+  `err` for `mount` (`ret = err` after the trace), which puts `ret` in `r1`. The original spills `ctp` and keeps
+  `dir` in `r12` and `err` in `r8`; mine keeps `ctp` in `r13`, `dir` in `r8` (after `ocb` dies) and `err` in `r9`
+  (the null check's zero). Ruled out: no `mgr` local, `special` set after `close`, `err` declared first, `if`/`else`
+  for `err`, `dir` assigned in an `else`, `&&` checks.
+- The mount read handler (`0x8047b30`): a first draft is far off (308 of 328) in register allocation. The original
+  keeps `ctp`, `msg`, the header pointer, `hlen` and the `MsgSend_r` result in registers and spills `ocb`, `mgr`,
+  `nbytes`, `done`, `chunk` and `buf` (`r14+76`..`r14+96`, frame `100`); the draft spills `ctp` too (frame `104`).
+  The callee `0x8046eec` maps `_IO_XTYPE_*` to the xtype header size and takes an `unsigned` (the caller doesn't
+  `extu.b`).
+- The mount stat handler (`0x80480b8`): all but two registers match (`err = fstat(ocb->fd, &msg->o)`, the trace,
+  `SETIOV(ctp->iov, &msg->o, sizeof(msg->o))`, `_RESMGR_NPARTS(1)`). The original keeps `ocb` (then `ocb->name`)
+  in `r8` and `err` in `r9`; mine swaps them. Ruled out: declaration order, an `if (err == EOK) {...}` tail, a dead
+  `err = EOK`, `err = EINVAL; return err;` for the check.
+- The mount unblock handler (`0x8048344`): the loop matches as `for (;;)` with `ret == EOK` breaking out to
+  `state = 3; err = ret;` and the `-5` arm setting `err = MsgError_r(...)` and `where = "msg queue"` and jumping
+  straight to the trace. The original keeps an unsigned `state` (1 or 3) in `r0` and runs the label `switch`
+  (`case 1`, `case 3`, default) at run time, and puts the `-5` block between the argument checks and the
+  `iofunc_unblock_default` call; mine threads each constant `state` through the `switch` (no compare left) and
+  keeps the `-5` block in the loop. Ruled out: a signed `state`, `switch (ret)` in the loop, a `do`/`while`.
+- The mount fdinfo handler (`0x80488d4`): all but one delay slot matches, with `if ((n = iofdinfo(...)) == -1) err
+  = errno; else err = EOK;`, `_IO_SET_FDINFO_LEN(ctp, n)` and `pathlen < n ? pathlen : n` for the reply length.
+  The original fills the `bf.s` after `cmp/eq #-1,r0` with `mov r0,r9` (the copy to `n`) and keeps the argument pop
+  `add #4,r15` before it; mine swaps the two. Ruled out: `n = ...; if (n == -1)`, `err = n == -1 ? errno : EOK`,
+  `unsigned n`, `err = EOK` before the call, declaration order.

@@ -147,3 +147,18 @@ branch's delay slot, keeps `0xff` in `r8` for both the bus test and the byte mas
 ours needs two), and addresses PCIPAR as `@(r0,r2)` with `regs` in `r0`, PCIPDR through one `regs + 0x220` pointer
 (write) or `@(r0,r3)` (read). No change from `in32`/`out32`, separate `func`/`dev` declarations or the function
 number assigned first.
+
+## Parked: `sh7785_scan` (`0x0804dd80`)
+
+The SH7785 module's bus scan (`hw_funcs` calls it after `sh7785_pcic_init`): probes 16 devices (and functions 1-3
+when config byte 0x0e is nonzero) into `d_080525b8` (`uint8_t [16][4]`), writes all ones to every BAR, then assigns
+I/O BARs downwards from `0x200000` and memory BARs downwards from `0xe0000000` (above `0xc0000000` plus the host
+bridge's own BAR when `pci_default_board` is 0), largest first, and sets the latency timers from `d_080527fc`.
+Literals `0x08050c58`-`0x08050d68`. The draft (in the drafts branch) is 595 of 736 halfwords off and 48 halfwords
+short. What got it closer: the probe loop as `do { ... } while (++i <= 15)` (a `for` keeps the bound 15 in one
+pseudo for the copied top test and the latch, and loop.c hoists it), the function loops breaking at the first absent
+function, the memory test as `... && (v & 1) == 0` (gives the `xor #1`/`and #1` arm), `if/else` stores for the
+function flags. What differs: the original keeps `dev` of the BAR loops in memory at `sp + 0` (and `dev << 11` in r13),
+then top, best, best devfn/bar and the memory base at `sp + 4`-`sp + 20`; ours keeps `dev` in r2/r3 with
+caller-saves around each call. Declaration orders, `(void)&dev` and a `uint8_t` copy of the probe index made no
+difference.

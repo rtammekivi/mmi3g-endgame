@@ -2314,6 +2314,14 @@ header (`-include`), patched functions in an own file under `src/<library>/`. Th
 with a different compiler than the vendor's own: QNX's GCC 2.95 saves `pr` in every frame-pointer function, the
 nto build does not, so a leaf function that keeps `pr` off the stack points to the nto compiler (Gracenote zlib).
 A builtin `memcpy` that calls a renamed function means the object was renamed after compiling (`-redefine-sym`).
+A static library one binary already has in C is often in another one byte for byte: compile its sources and slide each
+object over the other binary's function starts with relocations masked (io-char and libpm from PSSBSSProcess are
+50 objects of devc-ser8250hb). Their cobjects lines name the first binary's files and `<name>.deps` its dirs. The
+sources call still-asm code by the first binary's `FUN_`/`d_`/`s_` names: the second binary's relocated pool words
+at each reloc site give the new address of every name (minus the in-place addend), and `layout/<name>.redefine`
+(objcopy `--redefine-syms`, applied to every C object) maps old names to the new ones, to a static object's real name
+(`slogf`) or, for a function the first binary has in C and the second still in asm, from its real name to `FUN_`.
+An object that only differs in the zero fill after its last function wants `-nopad` there.
 A library the vendor changed throughout goes in as a checked-in copy of the upstream files, edited to match
 (mme-becker's mpeg4ip in `src/mme-becker/mp4v2`). Code the binary lacks against a release is usually an older
 release, not a vendor deletion: date the base from the upstream history (CVS imports on GitHub keep per-file logs
@@ -2430,7 +2438,12 @@ firmware file with `tools/parkgen.py <original> layout/<name>.park fw` and splic
 In a non-PIC executable that links at the original's addresses (srv-starter-ClientQNX), write the body from the
 firmware: halfwords as `.short`, each `mov.l` pool word as `.long <name>` when the C build's unstripped link (`as -L`,
 no `-s`) has a symbol there (`.LC` literals after `strorder.py`, imports at their PLT address, globals), so
-`--gc-sections` keeps what only the body references; the rest stays raw.
+`--gc-sections` keeps what only the body references; the rest stays raw. `tools/parkexe.py <original> <start> <end>
+<unstripped elf>` writes that body for `parkspec.py`; the spec section is `== park/<function>` (showtimes). When the C
+function has another size, a first pass without the ELF names only the `.dynsym` symbols and, with `--literals
+<file.s>`, the strings by their text; the spliced build then has the original's layout, and a second pass on its
+unstripped link names the rest (rdhex, flashit). `strorder.py` then needs every literal the body uses named: one
+left raw is sorted wherever its text first occurs.
 A PIC function that calls only functions of the binary through `bsrf` and reaches data through GOT-relative
 words, with no GOT slot of its own, parks as one `@half <start> <end>` range: every word is position-relative and
 comes out right once the layout matches (libhybrid's JNI wrappers).

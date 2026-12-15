@@ -80,6 +80,9 @@ libsupc++'s `pure.cc` (QNX GCC 3.3.5 `-O2 -fPIC`) and libgcc between `libecpp-ne
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
 - `srv-starter-ClientQNX`: `main` in `layout/srv-starter-ClientQNX.park` (`srv-starter-ClientQNX.md`).
+- `showtimes`: `main` in `layout/showtimes.park` (`showtimes.md`).
+- `rdhex`: `main` in `layout/rdhex.park` (`rdhex.md`).
+- `flashit`: `etfs_write`, `etfs_verify`, `main` in `layout/flashit.park` (`flashit.md`).
 
 ## vdev-flexgps
 
@@ -184,10 +187,9 @@ Harman's display layer manager, 139 functions behind the asm-first link; functio
 verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `<name>.md` for its notes.
 
-- Harman resource managers and drivers: `dev-sysregs`, `rdhex`, `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`,
-  `videotest`, `dev-nvram`, `if-test`, `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
-- Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`,
-  `showtimes`.
+- Harman resource managers and drivers: `dev-sysregs`, `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`,
+  `videotest`, `dev-nvram`, `if-test`, `eject-cd` (`usr/bin`, `usr/sbin`).
+- Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`.
 
 Out of scope: NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
 `libGLES_CM`, `libEGL`, `libned`), QNX builds (`USER=pspbuild`/`toolsbuild`/`oscomp`/`osbuild`: `devb-eide-hbfpga`,
