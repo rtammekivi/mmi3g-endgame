@@ -50,3 +50,4 @@
 - `lnAll`: persistence and IPC symlink creator
 - `conditional_link`: first existing source linker
 - `TimeLogger`: benchmark timestamp slogger
+- `floater`: shared memory reserver
