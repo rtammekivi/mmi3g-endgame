@@ -115,8 +115,12 @@ typedef struct hddmgr {
     } pcache[128];
     timer_t timerId;
     iofunc_notify_t notify[3];
-    int fcd8;
-    int fcdc;
+    int prefixCount;
+    struct hddmgr_prefix {
+        char *path;
+        int len;
+        int value;
+    } *prefixes;
     unsigned fce0;
     int fce4;
     int fce8;
