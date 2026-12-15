@@ -1946,3 +1946,11 @@ int hddMgrMountLink(resmgr_context_t *ctp, io_link_t *msg, RESMGR_HANDLE_T *hand
     hddMgrTrace(mgr, 7, ctp, name, "LINK accomplished with: %s.", strerror(err));
     return err;
 }
+
+int hddMgrMountConnectUnblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_HANDLE_T *handle, void *reserved)
+{
+    if (ctp == NULL || msg == NULL || handle == NULL || reserved == NULL)
+        return EINVAL;
+    hddMgrTrace((hddmgr_t *)handle, 5, ctp, "", "UNBLOCK_CONNECT.");
+    return _RESMGR_NOREPLY;
+}
