@@ -4050,6 +4050,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `const CHBString &` argument (`Ctemicscpapi::processEvent`). A local pointer copy (`T *p = m_p; p->x`) gives the
   same; a `long long` read through an accessor gives `mov.w K,r1; add rN,r1; mov.l @r1; mov.l @(4,r1)`, and values
   passed by `const int &` from such a field go through `int v = p->field();` copies (`CPSoundSettingsHandler`).
+- **Device registers through `<hw/inout.h>`**: in C drivers the same unsplit `mov.w 0x220,r1; add r1,r3; mov.l @r3`
+  is `in32(base + 0x220)`, while `mov.w 0x1c0,r0; mov.l r1,@(r0,r3)` is a direct `*(volatile uint32_t *)` store; one
+  function can mix both. An `out32` whose address is built after the value comes from the value in a variable first
+  (`v = ...; out32(addr, v);`). A 16-bit store of a constant loaded with `mov.l` (`0xfa60`, not `mov.w`) is
+  `out16()`, whose promoted `_Uint16t` parameter keeps it positive (pci-sh7785 `hw_config.c`).
 - **One register for several list walks**: three loops over the same list sharing one callee-saved register (and the
   firmware's `this` one register higher than ours) use one function-level iterator, not a `for` declaration each
   (`Ctemicscpapi::executeSACReading`, 168 to 5 halfwords).
