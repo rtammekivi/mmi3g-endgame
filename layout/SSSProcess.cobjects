@@ -88,6 +88,7 @@
 0804f2bc src/SSSProcess/GcfGdmList_Set.c
 0804f2d2 src/SSSProcess/GcfGdmList_Count.c
 0804f314 src/SSSProcess/ParseBool.c
+0804f354 src/SSSProcess/GDM_IntToString.c
 0804f424 src/SSSProcess/GDM_AppendError.c
 0804f464 src/SSSProcess/GDM_CreateString.c
 0804f538 src/SSSProcess/GDM_GetIntField.c
