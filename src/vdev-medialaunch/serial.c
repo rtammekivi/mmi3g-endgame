@@ -50,8 +50,8 @@ int serial_start_driver(struct ml_dev *dev)
     ml_log(0x8000, 1, 4, "Starting %s driver - Vendor 0x%x ( %s ) - Device 0x%x (%s)", cfg->driver, dev->vid,
            dev->manufacturer ? dev->manufacturer : "", dev->did, dev->product ? dev->product : "");
     argv[argc++] = cfg->driver;
-    if (drvopts != NULL && drvopts->use_args == 0) {
-        argv[argc++] = drvopts->args;
+    if (drvopts != NULL && drvopts->serial_default == 0) {
+        argv[argc++] = drvopts->serial_args;
     } else {
         sprintf(args, "%s", cfg != NULL && cfg->args != NULL ? cfg->args : "");
         argv[argc++] = args;
