@@ -18,7 +18,7 @@ tools/aa-host.sh all test         # out/aa-host/{aa-host,aa_loop,adbfwd}, then r
 
 `aad` builds like `adblink`: GCC 3.4.4 `-std=gnu99`, binutils 2.16.1, the SDK crt and libgcc pieces, stubs of the
 firmware's `libusbdi`, `libsocket` and `libc`. mbedTLS compiles unchanged with it. `aad` is in efs-system (`/mnt/efs-system/bin/aad`) and `PSSBSSProcess.sh` keeps it running as
-`aad -v -C 2 -W 0 -c 127.0.0.1:37005` (auto-show, ChaCha20 only, uncropped 800x480 with the 800-wide DSP image that card 1124 ships as `/etc/NvDspCodecs.elf`, stock-width image as `/etc/NvDspCodecs720.elf`; `-P 1` stays off until stopping the head unit server with it is retested: the MMI froze once that way, 2026-12-14), log `/tmp/aad.log` (last run only). To run a test build instead, push it to `/fs/tmpfs`,
+`aad -v -C 2 -W 0 -c 127.0.0.1:37005` (auto-show, ChaCha20 only, uncropped 800x480 with the 800-wide DSP image that card 1124 ships as `/etc/NvDspCodecs.elf`, stock-width image as `/etc/NvDspCodecs720.elf`; the feed padding is 1 ms by default now, see "Latency: key to screen" for what to retest), log `/tmp/aad.log` (last run only). To run a test build instead, push it to `/fs/tmpfs`,
 `touch /tmp/aad.hold; slay aad` (the loop pauses while the file exists) and start the copy by hand; `rm /tmp/aad.hold`
 and `slay aad` go back to the flashed one. The other tools are pushed with `mmi push` as needed. `aad` blocks SIGTERM,
 SIGINT and SIGHUP and takes them in one thread: it answers every pending and new read on both feeds with EOF, stops the
@@ -42,7 +42,7 @@ as the session starts), `-g <device>` (GPS records, default `/dev/flexgps`), `-G
 `-p <path>` (feed path,
 default `/dev/aad/video.264`), `-z <size>` (reported feed size, default 2000000000: io-media opens without
 `O_LARGEFILE`, so `iofunc_open_default` refuses sizes above 2^31 - 1 with `EOVERFLOW`), `-P <ms>` (filler padding,
-default 40, 0 off), `-W <width>` (crop the phone's SPS to this width, default 720, 0 off; the phone gets the
+default 1, 0 off; `/fs/tmpfs/aa_vpad` read at start overrides it), `-W <width>` (crop the phone's SPS to this width, default 720, 0 off; the phone gets the
 difference as `margin_width`, so it draws its UI in the middle columns; `/fs/tmpfs/aa_vcrop` read at start overrides it). It serves the video as a resource manager on the feed path and attaches `file:<path>` to the graph once SPS, PPS
 and an IDR have arrived.
 
@@ -51,7 +51,7 @@ its own stream that starts with the retained SPS, PPS and newest IDR, then the l
 jumps to a new IDR (aad asks the phone for one by re-sending video focus); seeking to 0 restarts at SPS/PPS/IDR. Reads
 at the live edge are answered later (`_RESMGR_NOREPLY`), so the dispatch thread never blocks. io-media's
 `nv_file_read_buf` (`0x8171340`) reads 64 KB at a time and sets EOF for good on any short read, so a read is held until
-64 KB are there or 40 ms passed with data, and the rest is filled with one H.264 filler NAL (type 12). At session end
+64 KB are there or the `-P` time passed with data (1 ms: answered as soon as data is there; 40 ms was the default until 2026-12-15), and the rest is filled with one H.264 filler NAL (type 12). At session end
 pending reads get EOF before the graph is stopped, and every graph stop (video and wav) first ends the pending reads of
 the files the graph has open and answers later reads on them with EOF, so `iom_stop` never waits on a read that only
 new phone data would answer. Reads past 2^31 are served (aad keeps its own 64-bit position
@@ -79,7 +79,7 @@ screen covered it no longer leaves a black screen.
 
 Control socket: `aad` connects to `127.0.0.1:37001` and sends `SESSION 1`/`SESSION 0` around a phone session and
 `SHOW`/`HIDE`; the HMI sends `SHOWN 1|0` when the screen connects or disconnects (`aad` sets the video focus from it),
-key lines `K P|R <code>`, `K T <code> <direction> <clicks>`, `K M <code> <direction>`, the car data lines in
+key lines `K P|R <code>`, `K T <code> <direction> <clicks>`, `K M <code> <direction>` (`aad` sends the phone key down and up together on `K P` and ignores `K R`; `aad -r` forwards both as they come), the car data lines in
 "Car data", the audio management lines in "Audio", and `MEDIA 1|0` while Android Auto holds or loses the speakers. During a
 session the HMI logs every key code it sees (`key <code> P|R [shown] [media]`) to `/tmp/aa-hmi.log`. The HMI's socket has `TCP_NODELAY`, and `aad` answers every
 key line with a space (the HMI trims it): on card 1121 neither was there and a key line written while the previous
@@ -275,6 +275,38 @@ Card 1117 = 1116 (raw H.264 timing) plus `NvDspCodecs.elf` with the 800-wide pat
 4. Hide and show Android Auto a few times and note aad's `dsp: ... oldest N ms` before and after (card 1123:
    0.3-0.5 s, then 0.8-0.9 s and stuck; see "DSP latency").
 
+## Latency: key to screen
+
+Desk work of 2026-12-15, built but not yet on the car. Three changes, each with a switch back:
+
+| Change | Was | Now | Back to the old behaviour |
+|---|---|---|---|
+| Key presses (knob press, BACK, corner keys, NAV, MEDIA, prev/next, voice) | Android acts on the key release, the stock screens on the press: the phone got the down at `K P` and the up at `K R`, 100-250 ms later (the panel's 100 ms grid at least) | `aad` sends down and up together on `K P`. Knob turns and the joystick had no release to wait for. A long press no longer reaches the phone | `aad -r` |
+| Feed padding | a read was answered 40 ms after it started waiting (10 ms tick): 22 ms on average, up to 50 | answered as soon as a picture is there (`-P 1`), each picture padded to 64 KB | `echo 40 > /fs/tmpfs/aa_vpad; slay aad` |
+| Capture hand-off (io-media, needs a card) | the worker slept 22 ms between VIP reads: a finished frame waited 0-22 ms unless the loop happened to lock to the frames | after a frame it is back in the blocking read 1 ms later | `echo 0 > /fs/tmpfs/aa_vpoll` |
+
+Left alone, with the reason: the 100 ms key grid (IOC, the stock screens have it too), `max_unacked` 1 (acks take
+1-5 ms and it keeps a burst out of the decoder), the phone's video configuration (no field for latency, 60 fps is
+not decodable), the DSP's decode time and its 0-33 + 17 + 33 ms to the last line of the video port.
+
+Car test:
+
+1. `/tmp/aad.log` at start: `video crop 0 wide, keys tapped on the press` and `feed: ... pad 1 ms`.
+2. Press the knob, BACK and a corner key: the phone reacts at the press, not at the release. Every key logs
+   `key P <code> 0 0`; the next key (or 0.5 s) logs `key: picture after <ms> ms (<bytes> B), largest <bytes> B after
+   <ms> ms` for the one before: the time from the key going to the phone to the first picture and to the largest
+   one coming back (phone and USB only). `key: sent after <ms> ms` appears only when sending took over 5 ms.
+   Compare with `aad -r`.
+3. `dsp:` lines every 5 s: `oldest` (40 ms padding: 45-85 ms) and `dropped` (24-33 per 5 s) should both fall.
+   Watch the CPU load of io-media and aad: the padding is now 30 x 64 KB a second.
+4. Stop the head unit server on the phone and unplug during a session: the MMI froze once with `-P 1`
+   (2026-12-14, before the dying-`aad` deadlock was fixed). If it does again, `aa_vpad` 40.
+5. With the new card, `iom_dbg.txt`: `cap ... late <n> poll 1`, with `sent` ~150, `drop` 0 and `minfree` as
+   before. Then `echo 0 > /fs/tmpfs/aa_vpoll`: `poll 0`, and `late` tells what the change was worth: near 150 means
+   the stock loop found most frames already waiting (up to 22 ms each), near 0 that it was locked to them anyway.
+   Check the reverse camera once (source 0 keeps the stock loop).
+6. A 240 fps phone video of knob and screen gives the total; before these changes about 320 ms for a knob press.
+
 ## Open, in order
 
 1. Video: an io-media-nvidia change on `main` that gives `trackplayer` a video player for `.264` (and lifts the
@@ -369,6 +401,7 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vlat` | 50 | target lead in ms (−5000…2000); a negative lead presents pictures as decoded |
 | `aa_vclock` 3 | | AVSync Current Time as dspwatch shows it, published by aad in `/dev/shmem/aa_avclock` |
 | `aa_vweave` | 1 | `1` or no file: source 1 (Android Auto) captures render as whole frames (weave, all 480 lines) instead of bob fields; `0` bob. Read about once a second. Car, card 1123: weave looks better than bob, capture healthy (sent ~150 per 5 s, drop 0, minfree 2). The DSP queued H264BP pictures bottom field first, so every capture paired the end of one picture with the start of the next and weave combed on motion; `patches.txt` sets top field first (`807b172c`, `807b1bd0`). Car 2026-12-15: sharp, no combing |
+| `aa_vpoll` | 1 | `1` or no file: after a source 1 frame the capture worker goes back into the VIP read after 1 ms instead of 22 ms, for at most four empty 10 ms reads; `0` the stock loop. Read about once a second |
 | `aa_vfshift` | 0 | with weave, the VIP-to-NV12 copy takes the bottom field this many field lines later (negative: the top field), −3…3, for a field order or offset that combs. Car, card 1123: 0 is best, ±1 and 3 worse |
 | `aa_vcap800` | 1 (since card 1124) | `0` (or an empty file): 720 as stock; `1`: the VIP captures source 1 at the decoder's width up to 800 instead of 720; `2` also takes a reported 720-799 as 800. Read at each video mode (each aad start) and capture setup (see 800 columns) |
 | `aa_vbuf` | 0 | if set, stop pushing while the H264BP task's bitstream backlog (`inBufRemaining`, published by aad) is above this many bytes; io-media then stops reading the feed, and aad with `-J 150 -F` holds its reader and cycles video focus for a fresh IDR. On busy screens H264BP decodes a little below 30 fps; with 40000 the backlog stayed under ~25 KB on the car instead of growing past 120 KB, but screen changes froze the picture for seconds while the reader waited for an IDR, so it is off by default |
@@ -559,7 +592,7 @@ Where the delay between a picture reaching io-media and the screen comes from (`
   until the next field-1 interrupt.
 - Capture and compositing in io-media, devg-nv and libned take 52-97 ms (typically 72) from the first line of the
   top field to the start of scanout: both fields go into one of 5 VIP frame buffers (33 ms), the capture thread
-  polls with a 22 ms wait per loop (`nedl_worker_loop`, 0x809f660), a GPU blit copies the frame to one of 5 NV12
+  waits 22 ms for a command and then up to 10 ms in the VIP read per loop (`nedl_worker_loop`, 0x809f660, `nedl_worker_idle`; for source 1 it now re-enters the read after 1 ms, see "Latency: key to screen"), a GPU blit copies the frame to one of 5 NV12
   surfaces, the mixer renders it into one of 4 RGB layer buffers, and libned's compositor in io-display blits the
   layers once per refresh and flips at vblank. It is not an overlay. The reverse camera takes the same path and
   shows no visible lag. Deinterlacing is fixed bob: each captured frame is rendered twice, top field then bottom
@@ -573,9 +606,9 @@ Where the delay between a picture reaching io-media and the screen comes from (`
   `aa_weave` re-reads its file only per rendered frame, so weave then stayed latched until enough restarts.
   The VIP writes field F0 into even rows and F1 into odd rows (RM control 13, subcommand 5).
   Every ~5 s while source 1 renders, `iom_dbg.txt` logs `cap <s>s sent <n> drop <n> renders <n> minfree <n>
-  maxpend <n>`: frames the worker handed on and dropped for want of a second free buffer (worker +0x124, +0xf0),
+  maxpend <n> late <n> poll <0|1>`: frames the worker handed on and dropped for want of a second free buffer (worker +0x124, +0xf0),
   renders (two per frame), the fewest free capture buffers seen at a render (cap +0x360) and the most captured
-  frames waiting to render (cap +0x330). The first line counts from the start of the capture.
+  frames waiting to render (cap +0x330), `late` the frames that were already complete when the worker came to read them, `poll` 1 for the quick re-read loop. The first line counts from the start of the capture.
 - The PAL that dev-videoctrl logs for VP1 does not matter: for source 1 io-media ignores the standard, rectangle
   and size of the `nMSDKIPC` VideoSelect message (`NvIpcCap::SwitchSource` 0x8111f20) and takes the capture standard
   from the decoder's own video mode, PAL for 25 fps or more than 480 lines, else NTSC. The PAL value is
