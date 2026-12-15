@@ -57,6 +57,7 @@
 - `wrhex`: sysregs device value writer
 - `showtimes`: startup timestamp printer
 - `rdhex`: sysregs device value reader
+- `flashit`: raw flash partition programmer
 - `ejecthandler`: eject key to drive handler
 - `checkFreeMem`: free memory and CPU watchdog
 - `MMI3GPerfLoad`: free memory and CPU load logger

@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Write a function of a non-PIC executable as an asm body for tools/splicefn.py (then tools/parkspec.py):
-instructions as `.short`, literal pool words by symbol where the rebuilt link has one at that value (an import's PLT
-entry from the original's `.dynsym`, a label of the unstripped rebuilt ELF, assembled `-L` so `.LC` literals show),
-the rest raw.
+instructions as `.short`, literal pool words by symbol, the rest raw.
 
-parkexe.py <original> <start> <end> [<rebuilt.elf>] > body.s
+parkexe.py [--literals <file.s>] <original> <start> <end> [<rebuilt.elf>] > body.s
 
-Without the ELF only imports are named: a first pass for a function whose C is not the same size, so the
-spliced build has the original's layout and its unstripped link names the rest."""
+A pool word is named after the original's `.dynsym` (imports at their PLT entry, copy-relocated objects, exported
+functions), then a label of the unstripped rebuilt ELF at that value (assembled `-L` so `.LC` literals show; only
+right once the layouts agree), then the `.LC` or other label GCC gave the same string in <file.s>, when only one
+has it."""
 import argparse
+import re
 import struct
 import subprocess
 
@@ -42,11 +43,19 @@ def imports(d):
         tags[t] = v
     strtab, symtab = v2o(tags[5]), v2o(tags[6])
     n = struct.unpack_from("<I", d, v2o(tags[4]) + 4)[0]
+    copies = set()
+    for i in range(tags.get(8, 0) // 12):
+        off, info, _ = struct.unpack_from("<IIi", d, v2o(tags[7]) + 12 * i)
+        if info & 0xFF == 162:
+            copies.add(off)
     res = {}
     for i in range(1, n):
         nm, value, size, info, _, shndx = struct.unpack_from("<IIIBBH", d, symtab + 16 * i)
-        if shndx == 0 and value:
-            res[value] = d[strtab + nm:d.index(b"\0", strtab + nm)].decode()
+        name = d[strtab + nm:d.index(b"\0", strtab + nm)].decode()
+        if value in copies and size:
+            res[value] = name
+        elif shndx == 0 and value and value not in copies or shndx and size and info & 15 in (1, 2):
+            res.setdefault(value, name)
     return res, v2o
 
 
@@ -62,16 +71,41 @@ def labels(elf):
     return res
 
 
+def literals(path):
+    res = {}
+    label = None
+    for line in open(path):
+        m = re.match(r"([\w.]+):", line)
+        if m:
+            label = m.group(1)
+            continue
+        m = re.match(r'\t\.string\t"(.*)"$', line)
+        if m and label:
+            text = m.group(1).encode("latin-1").decode("unicode_escape").encode("latin-1")
+            res.setdefault(text, []).append(label)
+        label = None
+    return {k: v[0] for k, v in res.items() if len(v) == 1}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("original")
     ap.add_argument("start", type=lambda s: int(s, 16))
     ap.add_argument("end", type=lambda s: int(s, 16))
     ap.add_argument("elf", nargs="?")
+    ap.add_argument("--literals", help="GCC assembly whose .LC strings name pool words by content")
     args = ap.parse_args()
     d = open(args.original, "rb").read()
     imp, v2o = imports(d)
     lab = labels(args.elf) if args.elf else {}
+    lits = literals(args.literals) if args.literals else {}
+
+    def literal(w):
+        try:
+            o = v2o(w)
+        except StopIteration:
+            return None
+        return lits.get(d[o:d.index(b"\0", o)])
     base = v2o(args.start)
     code = d[base:base + args.end - args.start]
     pool = {}
@@ -91,7 +125,7 @@ def main():
         a = args.start + i
         if pool.get(a) == 4:
             w, = struct.unpack_from("<I", code, i)
-            name = imp.get(w) or lab.get(w)
+            name = imp.get(w) or lab.get(w) or literal(w)
             print("\t.long\t%s" % name if name else "\t.long 0x%08x" % w)
             i += 4
         else:
