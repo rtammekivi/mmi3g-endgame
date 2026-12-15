@@ -4670,6 +4670,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A status copy `ret = r` that makes later zero stores use another register**: `if ((ret = helper()) == 0)` and
   `r = helper(); if (r != 0) ret = r; else ...` give different pseudos for the result; with the second, `ret`
   keeps its initial zero, which `cse` reuses for later zero stores (`GDM_BuildEvent`, 279 to 153).
+- **Crossjumped tails keep the later block**: when an error call and a success call share one `jsr @r0` and the
+  original's error block loads its arguments inline and `bra`s into the success path's call, the error branch comes
+  first in the source (`if (ParseHeader(...) != 0) Error(...); else {...; Free(...);}`); with the arms the other way
+  round the success path jumps into the error's call instead (SSSProcess channel thread, 560 to 398).
+- **Zero-initialised locals in a large inlined body**: address-taken locals take frame slots in the order their
+  address is first taken, so a matching frame says nothing about the declaration order. The declaration order shows
+  in which known-zero register cse stores from: the first initialised register variable (`int r = 0;`) becomes the
+  zero source for every later `= 0` store, so order declarations by the original's store sequence and its zero
+  registers (SSSProcess channel thread).
+- **Spilled pointers stored right after the stores they address** (`mov.l r1,@r3; mov.l r3,@(28,r2)`), read back
+  only for some calls while the code after a join uses `r14 + K` again: pointer locals (`char **pmsg = &msg;`) or
+  an inlined helper's pointer parameters used in those calls, with the later code naming the locals directly.
 
 - **QNX `alloca` behind a zero test**: `cmp/eq #-1` on a `strlen` (or `tst` on a size) before the `__stackavail`
   compare and the `sub` from `r15` is `((s) ? alloca(s) : NULL)` around `<alloca.h>`'s `alloca`, with `s = len + 1`
