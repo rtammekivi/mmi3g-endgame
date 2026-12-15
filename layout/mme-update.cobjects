@@ -4,3 +4,5 @@
 080423a8 src/mme-update/linkmap.c .rodata=08048a04 -O0 -fomit-frame-pointer
 080426a0 src/mme-update/main.c .rodata=08048a70 -O0 -fomit-frame-pointer
 08042ee0 src/mme-update/symlink.c .rodata=08048c48 .data=0804a2cc -O0 -fomit-frame-pointer
+0804362c src/mme-update/sdcard.c .rodata=08048cc4 -O0 -fomit-frame-pointer
+08043b58 src/mme-update/usb.c .rodata=08048d70 -O0 -fomit-frame-pointer
