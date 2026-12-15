@@ -36,6 +36,8 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   deletes it. Reuse a literal the unit already has so `.rodata` does not grow.
 - Zero words in `.data` that no code references are unused initialized statics (`static int x = 0;` with
   `-fno-zero-initialized-in-bss`); GCC 3.4 emits them anyway, in definition order.
+- Referenced globals of a GCC 3.4 `-Os` unit come out in reverse definition order (ejecthandler: define them
+  last-first), zero ones in `.data` too with `-fno-zero-initialized-in-bss`.
 - `linkso.py` opens each unit with `.global` for the late `.dynstr` names up to the last one the unit uses, so a
   name ld met through an asm unit's PC-relative call (devn-mlb's `__hwi_find_string` before `strcmp`, defined in
   a unit after slog) still comes first.
@@ -418,6 +420,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
     -fdelayed-branch -fno-crossjumping -fno-strict-aliasing`. Temp stack slots are combined (only without strict
     aliasing), register allocation needs `-Os`'s flat block frequencies, and far branches fill the cbranch's own delay
     slot, which 3.3.5 cannot. The QNX 3.3.5 scheduler changes make it worse, so it keeps FSF behaviour.
+  - ejecthandler (C, frame pointer, HDDSpinDown's link and libraries): FSF GCC 3.4.4 `-Os
+    -fno-zero-initialized-in-bss -fno-crossjumping -fno-rerun-cse-after-loop -fno-strict-aliasing`; its
+    `QNX_usage` without `QNX_info` has alignment 0 (`qnx_info.py --usage-raw`).
   - io-media-nvidia graph code (`nv-audio.cc`): GCC 3.3.5 `-O0 -fomit-frame-pointer` (`-O0` with a frame pointer
     when the function uses `alloca`). `wms_control` is 3.3.5 `-O2` without block reordering, sibling calls or
     alignment, but QNX's scheduler puts pc-relative loads above the prologue pushes, which no FSF build does.

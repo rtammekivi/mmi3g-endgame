@@ -4627,6 +4627,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   literal `0`. A state-machine constructor that `new`s a transition into each state's table is then plain
   statements, `m_a.m_trans[ev] = new ACTransition(k, &m_b);` (MMI3GApplication `audio/ACSinkCtor.cc`).
 
+- **A `0` in a callee-saved register from the prologue**, later passed as `NULL` or stored (`running = 0`): a local
+  `int ret = 0;` whose only set is the initializer, and cse uses its register for every later `0`. A second
+  assignment on another path (`ret = insertDisc(fd);` before its `strerror(ret)`) keeps it live there and moves a
+  global's address off its register (ejecthandler).
+- **An `else if` that reloads a global's address and value** (`mov.l K,r13; mov.l @r13,r0; cmp/eq #1` after a `bra`
+  with a `nop`): the arm repeats the outer condition, `if (s == 6 && f == 0) ... else if (s == 6 && f == 1)`, so its
+  test is a join cse does not enter. Nested under one `if (s == 6)`, cse reuses the first load (ejecthandler).
+- **One `tst`/`bf` per flag where ours ORs them**: `a == 0 && b == 0` folds to `(a | b) == 0`; nested `if`s keep the
+  tests apart.
+- **A field loaded once and used in both arms** (`mov.l @(r0,r14),r1; mov r1,r0; and #4,r0` and `mov r1,r7` in the
+  `else`): a local copy before the test, `mask = info.mask; if (mask & 4) ... else ... mask`.
 - **An empty-string test with the struct pointer in r1 and the string in the next call's argument register**
   (`mov.l @(8,r14),r1; tst r1,r1; mov.l @(20,r1),r5; mov.b @r5,r1`, ours loads both into r5) is
   `strcmp(n->value, "") == 0`: GCC folds it to the same byte test, but `*n->value == 0`, `n->value[0]`, `strlen`, a
