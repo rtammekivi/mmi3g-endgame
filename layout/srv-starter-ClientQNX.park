@@ -1,0 +1,78 @@
+== park/main
+@half 838 8b4
+	.long memcpy
+	.long .LC34
+	.long getopt
+	.long .LC35
+@half 8c4 ac4
+	.long getopt
+	.long .LC35
+	.long .LC36
+	.long .LC37
+	.long open
+	.long .LC39
+	.long close
+	.long strtoul
+	.long optarg
+	.long printf
+	.long exit
+@half af0 ca0
+	.long devctl
+@word ca4
+	.long printf
+@word cac
+	.long .LC60
+	.long .LC61
+@word cb8
+	.long .LC58
+	.long .LC59
+@word cc4
+	.long .LC56
+	.long .LC57
+@word cd0
+	.long puts
+	.long .LC54
+@word cdc
+	.long .LC53
+	.long .LC43
+	.long .LC44
+	.long stateNames
+	.long .LC45
+	.long .LC46
+	.long entryActionNames
+	.long .LC47
+	.long .LC48
+	.long putchar
+	.long .LC55
+@word d0c
+	.long .LC52
+@half d14 eb4
+	.long putchar
+	.long read
+	.long printf
+	.long .LC41
+	.long .LC42
+	.long puts
+	.long .LC43
+	.long .LC44
+	.long stateNames
+	.long .LC45
+	.long .LC46
+	.long entryActionNames
+	.long .LC47
+	.long .LC48
+	.long devctl
+	.long interfaceStateNames
+	.long .LC49
+	.long .LC50
+	.long .LC51
+@word f00
+	.long exit
+	.long fopen
+	.long .LC62
+	.long .LC63
+	.long fgets
+	.long fclose
+@word f1c
+	.long .LC38
+	.long .LC40
