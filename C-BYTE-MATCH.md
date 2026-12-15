@@ -835,6 +835,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `tst; subc r1,r1; add #1; neg; and` for the same `if (test) x = 0;` is ce1's raw sequence left uncombined, i.e.
   the conversion ran in ce2, after combine: the THEN value is a constant only after cse2/combine, e.g. `x = ret ==
   0;` with `ret` known to be 1 on that path (avrcpdev_write's RELEASE branch, where `x = 0` gives `not`).
+  The branch the mask replaces (`bf.s` with `mov rV,rX` in the slot, then `mov #0,rX`) is `x = v == -1 ? 0 : v;`
+  into a fresh variable: the else value is not `x` itself, so the mask does not apply (srv-hddmgr prefix add).
+- **A far global field as `mov.l sym,r1; mov.w #off,r0; mov.l @(r0,r1),rN`** where ours folds `sym+off-56` into the
+  pool and loads `@(56,r1)`: read it through a local `T *mgr = &global;` (srv-hddmgr mount loop).
 - **Constant kept across a call for a switch tree**: a `cmp/gt rN,r0` against a callee-saved register that an earlier
   `mov #12,rN; mul.l` (an array index) loaded, with one case body storing `rN` and another storing `r0`, is cse's path
   reaching the switch from the multiply: raise `--param max-cse-path-length` until it does (avrcpdev_write 4 to 5),
