@@ -478,7 +478,7 @@ IOFUNC_OCB_T *hddMgrOcbCalloc(resmgr_context_t *ctp, IOFUNC_ATTR_T *attr)
         ocb->name = NULL;
         ocb->hdr.attr = attr;
         ocb->fd = -1;
-        ocb->isMount = ctp->id == mgr->resmgrId;
+        ocb->flags = ctp->id == mgr->resmgrId;
         errorLock = hddMgrLockMountpt(mgr);
 #line 1059
         assert(!errorLock);
@@ -958,5 +958,61 @@ int hddMgrProcParent(pid_t pid, int nd, pid_t *ppid)
             hddMgrLogError(0, "Path %s couldn't be opened for nd: %d, pid: %d. errno: %s", path, nd, pid, strerror(ret));
         }
     }
+    return ret;
+}
+
+struct hddmgr_proc *hddMgrProcFind(hddmgr_t *mgr, const char *name, unsigned *flags) __asm__("FUN_08044ee8");
+struct hddmgr_proc *hddMgrProcFind(hddmgr_t *mgr, const char *name, unsigned *flags)
+{
+    struct hddmgr_proc *proc;
+    struct hddmgr_proc *p;
+
+    if (mgr == NULL || name == NULL)
+        return NULL;
+    proc = mgr->f4a8[0].procs;
+    if (proc == NULL)
+        return NULL;
+    p = proc;
+    do {
+        if (strncmp(p->name, name, strlen(p->name)) == 0) {
+            if (flags != NULL)
+                *flags = p->flags;
+            goto found;
+        }
+    } while ((p = p->next) != NULL);
+    return NULL;
+found:
+    return p;
+}
+
+int hddMgrProcAccess(hddmgr_t *mgr, resmgr_context_t *ctp, struct hddmgr_ocb *ocb, unsigned *pflags) __asm__("FUN_080451d4");
+int hddMgrProcAccess(hddmgr_t *mgr, resmgr_context_t *ctp, struct hddmgr_ocb *ocb, unsigned *pflags)
+{
+    unsigned flags = 0;
+    unsigned f;
+    int ret;
+
+    if (mgr == NULL || ctp == NULL || ocb == NULL)
+        return EINVAL;
+    if (hddMgrProcCacheName(mgr, ctp->info.pid, ctp->info.nd, &flags) == NULL) {
+        ret = EOK;
+    } else {
+        if (flags & 4) {
+            flags = 0;
+            f = 0;
+            if (ocb->flags & 2)
+                f = 2;
+            f |= (ocb->flags >> 2) & 1;
+            flags = f;
+        }
+        if (flags & 2)
+            ret = mgr->fcec;
+        else if (flags & 1)
+            ret = mgr->fce8;
+        else
+            ret = mgr->fce4;
+    }
+    if (pflags != NULL)
+        *pflags = flags;
     return ret;
 }

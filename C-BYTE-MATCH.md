@@ -6,7 +6,7 @@ Short field guide for turning a disassembled SH-4 function (or a parked near-mis
 
 Never iterate through full binary links. Compile the single translation unit with the exact flags from `src/<name>/build.sh` (or the file's `/* asmtree-cflags: ... */` header) and compare the function directly against the firmware binary with relocations masked out:
 
-- Executables with `.bodies` (`io-media-nvidia`, `PSSBSSProcess`, `mme-becker`): `tools/objmatch.py -v --bodies layout/<name>.bodies <firmware-bin> <unit.o> <addr> --dis <fn>` (or `tools/ccmatch.sh` / `tools/matchsrc.sh`).
+- Executables with `.bodies` (`io-media-nvidia`, `PSSBSSProcess`, `mme-becker`, `SSSProcess`): `tools/objmatch.py -v --bodies layout/<name>.bodies <firmware-bin> <unit.o> <addr> --dis <fn>` (or `tools/ccmatch.sh -b <name>` / `tools/matchsrc.sh`).
 - ndr: `tools/ndrcheck.py src/ndr/<file> [--dis FUN_x]` (split C++ units, literals checked by content; ours left).
 - Shared libraries with `-ffunction-sections` (`libhybrid`): extract `.text.<fn>` from `<unit.o>`, mask its `.rela.text.<fn>` slots, and diff halfwords against the firmware range in `layout/<name>.park`.
 
@@ -204,6 +204,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   The `||` form (`cmp/eq; movt; cmp/eq; movt; or; tst` with no `extu.b`) came from an inline helper returning
   `int` (`static inline int anyOne(int a, int b) { return a == 1 || b == 1; }`), spelled inline it is a `bool`
   (MMI3GApplication `CAudioManagementPresCtrl` responses).
+- **A branchy `a && b && c` test where ours folds `a && b` into `negc`/`movt`/`tst`** (and so hoists a `mov #-1`
+  into a register for the whole loop): fold merges two leading comparisons of plain locals into one bitwise test.
+  `a && (b && c)` keeps `a` as its own branch when `c` reads a global (pci-sh7785 `find_host_bridge`, 167 to 0
+  with a positive `if (x == k || any) { body }` around the rest of the loop body instead of `continue`).
 - **A call's `const int &` temporary stored before its other arguments are loaded**, where the original loads the
   other arguments (fields through a pointer member) first: those arguments came through inline accessors
   (`dev->hi()` for `dev->m_hi`); an inline call in an argument is evaluated before the temporary is made.
@@ -479,7 +483,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `CProcessCh5_hfs::reconstruct`, 53 to 17 with the `if`/`else` order). A counter the original copies from the
   register a branch just tested for zero (`mov r5,r10`) is folded to `mov #0` by cse's jump equivalence;
   `short i = tag; __asm__("" : "+r"(i));` keeps the copy.
-- **Loop bound kept as the constant itself (`cmp/hs` against `2` in a register)**: fold turns `i < 2` into `i <= 1` (`cmp/hi` against a `1` that loop opt may share with other stores); a local `unsigned int n = 2; for (i = 0; i < n; i++)` reaches RTL as `ltu i 2`, and cse substitutes the constant only after fold (io-media-nvidia `nvma_recs_init.c`, 37 to 7). The last 7 there were a callee-saved permutation from a `__builtin_expect` on the loop's `continue`, which made the body cold and lowered the count pointer's priority: with expects, check the block-frequency weighting first.
+- **Loop bound kept as the constant itself (`cmp/hs` against `2` in a register)**: fold turns `i < 2` into `i <= 1` (`cmp/hi` against a `1` that loop opt may share with other stores); a local `unsigned int n = 2; for (i = 0; i < n; i++)` reaches RTL as `ltu i 2`, and cse substitutes the constant only after fold (io-media-nvidia `nvma_recs_init.c`, 37 to 7). The last 7 there were a callee-saved permutation from a `__builtin_expect` on the loop's `continue`, which made the body cold and lowered the count pointer's priority: with expects, check the block-frequency weighting first. When the `mov #2,r7` sits inside the loop, the count is set before calls (`cnt = 2; list = calloc(cnt, 4); ...; for (i = 0; i < cnt; i++)`): live across calls with no callee-saved register left, it is spilled and reload rematerialises it at each use, the `calloc` arguments included (SSSProcess `GDM_GetVersion.c`).
 - **Loop argument loaded before the loop and again after the bottom test** (`mov.l @(8,r4),r1; mov r1,r4` on entry, `mov.l @(8,r11),r4` after the `bt` out, the callee's address loaded ahead of the entry test): the source reads the field inside the loop, `while (n) { recv(s->fd, ...); }`, with an earlier `int fd = s->fd;` used elsewhere (another arm). gcse's load PRE makes the in-loop read redundant on entry (the copy) and reloads it on the back edge; a hand-written `fd = s->fd;` at the end of the loop body gives the address load after the test instead (io-media-nvidia `nv_socket_recv.cc`).
 - **Loop counter copied before the entry test** (`mov r2,r3` ahead of `cmp/hs r7,r2; bt`, the loop counting in r3
   while r2 becomes the pointer giv): `unsigned q = k; if (k < end) { do { ...q...; q++; } while (q < end); k = q; }`.
@@ -2596,6 +2600,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
   holds `int`, so it may clobber the field the pointer came from; `volatile` reloads are placed differently
   (btser_event).
+- **Pointer load kept behind an `int` store**: a child-list pointer the original loads after `o->timeout = ...`,
+  where ours schedules it first, is an `int` field cast at the load (`list = (struct Node *)n->value`); the `int`
+  store then aliases it. `-fno-strict-aliasing` keeps that order too but moves call arguments elsewhere
+  (SSSProcess `GDM_BuildResult.c`).
+- **Out pointer stored as zero after freeing an address-taken local**: `mov.l @r14,r1` in the delay slot of the
+  `ret` test, then `mov #0,r1` after the free call and one `mov.l r1,@rOut`, is `res = g; if (ret != 0) {
+  Free(&g); res = 0; } *out = res;`. Assigning `g = 0` stores and reloads the slot, and separate `*out` stores in
+  both arms give two blocks (SSSProcess `GDM_Create.c`).
 - **Load lifted over byte stores**: a load sched2 issues before `mov.b` stores into a freshly allocated struct,
   where ours keeps it after them, needs the stores out of alias set 0: 8-bit bitfields (`unsigned cmd : 8;
   unsigned : 24;`) in a struct with no `char` members (one `char pad[]` makes the struct conflict with every load),

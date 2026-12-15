@@ -92,9 +92,45 @@ struct pci_window {
     uint64_t r10[2];
 };
 
+struct pci_devinfo {
+    struct pci_devinfo *next;
+    uint32_t r04;
+    uint8_t bus;
+    uint8_t devfn;
+    uint8_t r0a[2];
+    uint32_t irq;
+    uint16_t vendor;
+    uint16_t device;
+    uint16_t subvendor;
+    uint16_t subdevice;
+    uint32_t class;
+    uint8_t r1c[0xf9];
+    uint8_t r115;
+    uint8_t r116[2];
+    uint8_t revision;
+};
+
+extern struct pci_devinfo *pci_devices __asm__("d_080524c8");
+
 extern struct pci_hw *pci_hw __asm__("d_080525f8");
 extern void *pci_hw_handle __asm__("d_080524dc");
 extern int pci_nwindows __asm__("d_08052478");
 extern struct pci_window *pci_windows __asm__("d_080524d4");
 extern uint64_t pci_io_alloc_base __asm__("d_080524a8");
 extern uint64_t pci_io_alloc_limit __asm__("d_080524b0");
+
+extern int PCI_read_config8(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf)
+    __asm__("FUN_08042ac0");
+extern int PCI_read_config16(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf)
+    __asm__("FUN_08042c20");
+extern int PCI_read_config32(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf)
+    __asm__("FUN_08042da0");
+extern int PCI_write_config8(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf)
+    __asm__("FUN_08042e80");
+extern int PCI_write_config16(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf)
+    __asm__("FUN_08043020");
+extern int PCI_write_config32(uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf)
+    __asm__("FUN_080431c0");
+extern struct pci_bus *alloc_bus(uint8_t pri, uint8_t sec) __asm__("FUN_08043480");
+extern int reserve_resource(uint64_t start, uint64_t end, unsigned flags, uint8_t bus) __asm__("reserve_resource");
+extern int check_range(uint64_t addr, uint64_t size, unsigned flags, uint8_t bus) __asm__("check_range");
