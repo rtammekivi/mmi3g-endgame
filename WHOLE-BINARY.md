@@ -2231,14 +2231,20 @@ regular object references it after a library defined or imported it. So a name s
 first library that defines or imports it among those linked after its first reference, unless an object after that
 library references it first: that object's names follow in its reference order. A run of names in text order that
 an earlier library imports (MMI3GApplication: `pthread_self lseek getpid`, imported by libned) placed behind a later
-library's soname therefore marks objects linked between libraries.
+library's soname therefore marks objects linked between libraries. Within a soname's block the names referenced
+before that library come in its own `.dynsym` order (the soshdr stub's), the ones an object after it references
+first follow at the end: dev-mv2trace's `fwrite` behind `free` was libsupc++'s PIC `__cxa_pure_virtual`, linked
+right after libsocket (its `GLOB_DAT` for `_Stderr` gives the extra `.rela.got`).
 With `--gc-sections` and `-ffunction-sections` objects, an import whose only references were removed stays in
 `.dynsym`, and a name can come before its first remaining reference in `.dynstr`. `gcname <name> <address> [n]`
 gives such a name a position (the address of the reference to sort it behind, `n`/1000 to order several there) and
 a reference in a `.text.gcref` section of the unit that owns the address, which the link removes. `align .data 3`
 with `linkasm.py --align-units` aligns the unit section that starts on that boundary instead of adding a separate
 section, which `--gc-sections` would drop. An executable needs `mkifs_strip.py --size`: the default size is meant
-for libraries linked at 0.
+for libraries linked at 0. An import whose name is a suffix of another shares its string and is missing from a
+`.dynstr` diff (dev-mv2trace's `wait` in `pthread_cond_wait`): compare `.dynsym` too. Units reach slog and libgcc
+through raw addresses, so under `--gc-sections` their globals need `-u` roots. Static constructors are
+`.ctors`/`.dtors` unit sections between crtbegin's `-1` and crtend's `0`.
 
 An executable with PIC objects linked in (srv-drvflsh: libsupc++, the SjLj unwinder and crtstuff, next to non-PIC
 Harman code) has `.rela.got` and PLT entries only those objects ask for. `linkasm.py --pic <original>` names their
