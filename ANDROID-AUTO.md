@@ -476,9 +476,11 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
 
 ## Car test: native source, cluster and status line
 
-1. Android Auto music playing, cluster on the audio page: first line the track title, second line the artist with
-   the stock category symbol, below it the progress bar, moving (HMI `cluster status screen <id> with the progress
-   bar` when the page opens). Note what the symbol looks like.
+1. Android Auto music playing, cluster on the audio page: first line the track title with the progress bar beside
+   it, moving, second line the artist with the stock category symbol (HMI `cluster status screen <id> with the
+   progress bar` when the page opens and `cluster status screen <id> title '<title>' beside the progress bar` for
+   every title). The same with the Android Auto screen and with a stock screen on the MMI. Note what the symbol
+   looks like and whether a long title is cut short beside the bar.
 2. Skip on the steering wheel: title, artist and bar follow within a second or two.
 3. Before the first title arrives, or with a player that sends none: first line "Android Auto", no second line.
 4. Cluster on the navigation page with Android Auto music: the stock page with the media header (190020), title in
@@ -1224,7 +1226,11 @@ The pieces:
   category). Progress: the stock audio status pages (190010, 190014-190016, 190075, 190085, 190086) are
   `AndroidAutoStatusScreen`, a `CombiScreen` that adds a ten-segment bar in text element 12 while
   `AudioStreamContent` reports a duration for source 12; for every other source it paints what `CombiScreen`
-  paints. The list pages (190006, 190007, 190017, 190096, 190098) cannot come from MME, which has one device track
+  paints. Element 12 is the reception bar: while it is available `CombiDriver.updateStatusFrame` sends the top line
+  from the centre title (element 11, `setStateLine(text, 1)`) and the bar, not from the complete title (element 9)
+  that the stock title labels write, so the screen copies element 9 into element 11 after the widgets have written
+  (`addDirtyCombiElements`) and marks the one in use dirty when the bar comes or goes. Without that the page had
+  the bar and no title. The list pages (190006, 190007, 190017, 190096, 190098) cannot come from MME, which has one device track
   and no list; for both stream sources `AndroidAutoLink.streamScreen` puts `AndroidAutoClusterScreen` in their
   place: the phone's media browser for Android Auto when the phone offers one, the previous/next list otherwise
   and for Bluetooth. Skip from that list is the stock hard key.
