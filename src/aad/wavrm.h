@@ -11,6 +11,7 @@ int wavrm_start(const char *path, int rate, int voices, const char *type, const 
 void wavrm_put(const uint8_t *p, size_t n);
 void wavrm_play(int on);
 void wavrm_pause(void);
+void wavrm_drop(void);
 void wavrm_close(void);
 void wavrm_detach(void);
 

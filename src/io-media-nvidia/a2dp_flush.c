@@ -19,6 +19,9 @@ struct a2dp {
 };
 
 int sprintf(char *s, const char *fmt, ...);
+int open(const char *path, int flags, ...);
+int read(int fd, void *buf, unsigned n);
+int close(int fd);
 int clock_gettime(int clock, struct timespec *ts);
 int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
@@ -40,6 +43,10 @@ static struct {
     int gap;
     int hold;
     long hold_ms;
+    long drop_ms;
+    int drop_len;
+    int drop_reason;
+    int drop_bytes;
 } fl;
 
 static long now_ms(void)
@@ -68,11 +75,36 @@ static const char *reason_name(int reason)
         return "seek";
     case 8:
         return "gap";
+    case 9:
+        return "pause";
     }
     return "?";
 }
 
-void a2dp_count_rd(unsigned len)
+static int drop_window(void)
+{
+    char b[8];
+    int fd = open("/fs/tmpfs/a2dp_drop", 0);
+    int n, i, v = 0;
+
+    if (fd < 0)
+        return 600;
+    n = read(fd, b, sizeof b);
+    close(fd);
+    for (i = 0; i < n && b[i] >= '0' && b[i] <= '9'; i++)
+        v = v * 10 + b[i] - '0';
+    return v > 3000 ? 3000 : v;
+}
+
+static void drop_end(long t)
+{
+    char line[64];
+
+    iom_dbg_line(line, sprintf(line, "flush drop end bytes=%d after=%ldms\n", fl.drop_bytes, t - fl.drop_ms));
+    fl.drop_ms = 0;
+}
+
+int a2dp_count_rd(unsigned len)
 {
     long t = now_ms();
     long d = t - fl.rd_ms;
@@ -81,10 +113,24 @@ void a2dp_count_rd(unsigned len)
         fl.iv = (3 * fl.iv + d) / 4;
     fl.rd_ms = t;
     fl.gap = 0;
+    if (fl.drop_ms) {
+        if (t - fl.drop_ms < fl.drop_len) {
+            fl.drop_bytes += len;
+            return 1;
+        }
+        drop_end(t);
+    }
     if (fl.hold && !fl.hold_ms)
         fl.hold_ms = t;
     fl.rd_bytes += len;
     fl.rd_bufs++;
+    return 0;
+}
+
+void a2dp_play_request(void)
+{
+    if (fl.drop_ms && fl.drop_reason == 9)
+        drop_end(now_ms());
 }
 
 void a2dp_count_tx(unsigned len)
@@ -106,8 +152,14 @@ void a2dp_flush_request(struct a2dp *c, int reason)
     fl.req = reason;
     if (!c)
         c = fl.ctx;
-    iom_dbg_line(line, sprintf(line, "flush req reason=%s graph=%d q=%d/%d\n", reason_name(reason), c != 0,
-                               fl.rd_bytes - fl.tx_bytes, fl.rd_bufs - fl.tx_bufs));
+    if (reason == 1 || reason == 2 || reason == 9) {
+        fl.drop_len = drop_window();
+        fl.drop_reason = reason;
+        fl.drop_bytes = 0;
+        fl.drop_ms = fl.drop_len ? fl.req_ms : 0;
+    }
+    iom_dbg_line(line, sprintf(line, "flush req reason=%s graph=%d q=%d/%d drop=%d\n", reason_name(reason), c != 0,
+                               fl.rd_bytes - fl.tx_bytes, fl.rd_bufs - fl.tx_bufs, fl.drop_ms ? fl.drop_len : 0));
     if (c && pthread_mutex_lock(c->bt_mutex) == 0) {
         pthread_cond_signal(c->cond);
         pthread_mutex_unlock(c->bt_mutex);
@@ -142,6 +194,7 @@ void a2dp_flush_run(struct a2dp *c)
         fl.rd_ms = 0;
         fl.gap = 0;
         fl.hold = 0;
+        fl.drop_ms = 0;
         return;
     }
     reason = fl.req;
@@ -158,7 +211,7 @@ void a2dp_flush_run(struct a2dp *c)
     fl.req = 0;
     if (pthread_mutex_lock(c->stop_mutex) != 0)
         return;
-    if ((c->state != 4 && (reason != 8 || c->state != 2)) || !c->graph || !c->graph->audio) {
+    if ((c->state != 4 && ((reason != 8 && reason != 9) || c->state != 2)) || !c->graph || !c->graph->audio) {
         iom_dbg_line(line, sprintf(line, "flush skip reason=%s state=%d audio=%d\n", reason_name(reason), c->state,
                                    c->graph && c->graph->audio));
         pthread_mutex_unlock(c->stop_mutex);
@@ -187,5 +240,6 @@ void a2dp_flush_end(struct a2dp *c)
         fl.rd_ms = 0;
         fl.gap = 0;
         fl.hold = 0;
+        fl.drop_ms = 0;
     }
 }

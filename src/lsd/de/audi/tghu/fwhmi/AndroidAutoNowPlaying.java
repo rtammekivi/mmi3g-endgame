@@ -40,16 +40,20 @@ public class AndroidAutoNowPlaying extends CombiScreen {
         super.disconnecting();
     }
 
-    static synchronized void status(int n, int n2) {
-        state = n;
-        seconds = n2;
+    static void status(int n, int n2) {
+        synchronized (AndroidAutoNowPlaying.class) {
+            state = n;
+            seconds = n2;
+        }
         AndroidAutoNowPlaying.repaint();
     }
 
-    static synchronized void metadata(String string, String string2, int n) {
-        song = string;
-        artist = string2;
-        duration = n;
+    static void metadata(String string, String string2, int n) {
+        synchronized (AndroidAutoNowPlaying.class) {
+            song = string;
+            artist = string2;
+            duration = n;
+        }
         AndroidAutoNowPlaying.repaint();
     }
 
