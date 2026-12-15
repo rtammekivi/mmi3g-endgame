@@ -114,3 +114,5 @@
 08052b04 src/SSSProcess/GDM_BuildVersionReply.c
 08052bdc src/SSSProcess/GdmDb_OpenMem.c
 08052c58 src/SSSProcess/GdmDb_OpenBStr.c
+08052d1c src/SSSProcess/GdmDb_Free.c
+08052f5c src/SSSProcess/GdmDb_OpenFile.c
