@@ -101,7 +101,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   car's own pause and start do (playing `0x100`, paused or stopped `0x40` once it has lasted 1.5 s; stock only kept
   it in `mode`). Phones report a pause for ~150 ms during a skip; passed on at once, the auto-play answered it with a
   PLAY that crossed the phone's play status in the stack, never got its reply and blocked io-media's devctl for the
-  stack's 60 s timeout, without audio. The status
+  stack's 60 s timeout, without audio. The stack also loses the phone's reply to a plain NEXT now and then
+  (`avrcpGcfCallback(): error when appending result`, a reply that matches no pending call), so
+  `MediaPlayer_BssAvrcpSendKeyCmd_Call` waits 3 s instead of 60. The status
   thread then sets speed and graph state (2 or 4, as 3G+ does) and emits the status event, so MME's `defspeed` and
   the HMI follow a phone that plays or pauses on its own. MME's `_msgsetspeed` drops a speed equal to `defspeed`, so
   before this the source change's pause (`audioReleased` → `pause()` → speed 0 → `0x50c`) was lost whenever MME

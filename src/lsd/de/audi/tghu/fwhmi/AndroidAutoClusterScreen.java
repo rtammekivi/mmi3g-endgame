@@ -138,7 +138,7 @@ public class AndroidAutoClusterScreen extends CombiScreen {
         AndroidAutoLink.clusterKey("turn " + wheelButtonEvent.getKeyCode() + " " + wheelButtonEvent.getDirection() + " " + n);
         String string = null;
         synchronized (AndroidAutoClusterScreen.class) {
-            cursor += wheelButtonEvent.getDirection() == 0 ? n : -n;
+            cursor += wheelButtonEvent.getDirection() == 0 ? -n : n;
             if (cursor >= items.size()) {
                 cursor = items.size() - 1;
             }

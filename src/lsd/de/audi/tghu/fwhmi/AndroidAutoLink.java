@@ -43,6 +43,8 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final int BLUETOOTH_SOURCE = 11;
     static final int[] AUDIO_STATUS = new int[]{190010, 190014, 190015, 190016, 190075, 190085, 190086};
     static final int[] AUDIO_LISTS = new int[]{190005, 190006, 190007, 190017, 190076, 190077, 190078, 190079, 190080, 190082, 190083, 190096, 190098};
+    static final int CLUSTER_NAV = 190019;
+    static final int CLUSTER_NAV_MEDIA = 190020;
     static final int SDS = 21;
     static final int BARGRAPH_METERS = 300;
     public static final int SOUND = 40999;
@@ -320,6 +322,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         if (AndroidAutoLink.contains(AUDIO_LISTS, n)) {
             return AndroidAutoClusterScreen.ID;
         }
+        if (n == CLUSTER_NAV) {
+            return CLUSTER_NAV_MEDIA;
+        }
         return n;
     }
 
@@ -341,7 +346,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         if (n3 == AndroidAutoClusterScreen.ID) {
             link.clusterSaved = -1;
             link.listContent();
-        } else if (n4 == AndroidAutoClusterScreen.ID && link.clusterSaved > 0) {
+        } else if (n3 != CLUSTER_NAV_MEDIA && n4 == AndroidAutoClusterScreen.ID && link.clusterSaved > 0) {
             link.clusterSaved = n3;
             link.log("cluster screen " + n2 + " kept on " + n4);
             return -1;
@@ -517,7 +522,8 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         } else if (this.media) {
             n = AndroidAutoLink.replacement(n);
         }
-        if (n <= 0 || n2 != AndroidAutoClusterScreen.ID && n2 != AndroidAutoClusterProbe.ID && n2 != AndroidAutoNowPlaying.ID) {
+        boolean bl = !this.media && n2 == CLUSTER_NAV_MEDIA && this.stockScreen == CLUSTER_NAV;
+        if (n <= 0 || !bl && n2 != AndroidAutoClusterScreen.ID && n2 != AndroidAutoClusterProbe.ID && n2 != AndroidAutoNowPlaying.ID) {
             return;
         }
         this.log("cluster back to screen " + n);

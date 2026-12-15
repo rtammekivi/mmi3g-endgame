@@ -80,7 +80,7 @@ screen covered it no longer leaves a black screen.
 Control socket: `aad` connects to `127.0.0.1:37001` and sends `SESSION 1`/`SESSION 0` around a phone session and
 `SHOW`/`HIDE`; the HMI sends `SHOWN 1|0` when the screen connects or disconnects (`aad` sets the video focus from it),
 key lines `K P|R <code>`, `K T <code> <direction> <clicks>`, `K M <code> <direction>` (`aad` sends the phone key down and up together on `K P` and ignores `K R`; `aad -r` forwards both as they come; the screen's own keys carry one more number, `K P <code> 0 0 <stamp>`, `K T <code> <direction> <clicks> <stamp>`, `K M <code> <direction> 0 <stamp>`: the time the HMI queued the event, `System.currentTimeMillis()` modulo 10^8, which `aad` compares with its own clock for the `ms in the HMI` figure of its key log line), the car data lines in
-"Car data", the audio management lines in "Audio", and `MEDIA 1|0` while Android Auto holds or loses the speakers. During a
+"Car data", the audio management lines in "Audio", and `MEDIA 1|0` while Android Auto holds or loses the speakers (a pause from the HMI, such as a mute, keeps `MEDIA 1`). During a
 session the HMI logs every key code it sees (`key <code> P|R [shown] [media]`) to `/tmp/aa-hmi.log`. The HMI's socket has `TCP_NODELAY`, and `aad` answers every
 key line with a space (the HMI trims it): on card 1121 neither was there and a key line written while the previous
 one was still unacknowledged waited for `aad`'s delayed ACK, about 200 ms (car log 2026-12-13: of 38 gaps between
@@ -938,10 +938,10 @@ The same list stands in for the stock media list pages (190006, 190007, 190017, 
 source is Bluetooth (`SourceController.currentSourceType()` 11) and `aad` does not hold the speakers
 (`AndroidAutoLink.combiScreen`, other screens log `cluster screen <id> (Bluetooth)`); its entries pass a PREV/NEXT press and release to the hard-key listeners.
 In every car log so far the phone (Spotify) opens channel 10 but never channel 11, so the list stays off. Turning moves
-the cursor (more items are fetched near the end of a partial list), pressing (any key the cluster screen gets, 19 for
+the cursor (direction 1 down, 0 up; more items are fetched near the end of a partial list), pressing (any key the cluster screen gets, 19 for
 the roller) opens a source or list (`B G 0 <path>`) or plays a song (`B I 5 <path>`), and `..` goes back up. After
 15 s without use, on `MEDIA 0` or at session end the previous cluster screen comes back. Untested on the car: the
-roller's direction and press code, the root path the phone expects, whether enter on a song plays it, and how the
+roller's press code, the root path the phone expects, whether enter on a song plays it, and how the
 cluster renders a list frame it did not ask for. `/tmp/aa-hmi.log` logs `cluster turn|press ...`, every AAB line and,
 while `aad` holds the speakers, every wheel turn but key 16 (`turn <key> <direction> <clicks> on screen <id>`).
 
@@ -979,6 +979,17 @@ The navigation page with audio (`kombiNavMedia` 190020) and the stock audio page
 `TRACK_NAME_LABEL` (20172), which A2DP fills from AVRCP. While Android Auto holds the speakers `AndroidAutoLink` does
 the same with the Android Auto song (re-applied every 500 ms in case the media app resets it) and puts the previous
 label and choice back on `MEDIA 0` or session end (`cluster title: was ...`/`restored` in `/tmp/aa-hmi.log`).
+
+The navigation status context (`CombiSMM` state 114) picks its page by the main audio source (model 12): 190020 for
+media, 190019 (`kombiNav`) for the radio, whose top line is the station name (text 197077 with the tuner's
+`combiStationNameLabel` 10018), as on the radio status page 190075. Android Auto is not a source, so with the radio
+underneath the cluster kept the station ("Rock FM") above the arrow (car 1126). While Android Auto holds the speakers,
+190019 becomes 190020 (`cluster screen 190019 -> 190020`, `... (watch)` when it is already up at `MEDIA 1`), which
+shows the song through the title above; the state machine stays in its navigation state, a roller-opened list does not
+hold it back, and `MEDIA 0` or session end puts 190019 back (`cluster back to screen 190019`). The pages for a phone
+call (190022) and a traffic announcement (190021) are left alone. On the car, check with the radio as the last stock
+source: Maps guiding and music playing shows the song above the arrow; pausing from the phone keeps it, switching to
+the radio (`MEDIA 0`) brings the station back; MODE cycles phone, audio list, navigation as before.
 
 The cluster's symbols are private-use characters in its font. `CombiSign` names 38 of them (signal bars 1-6,
 fishbone 7/8, handset 9, mute 12, demute 16, submenu 17, TP 18, TMC 19, phone categories 20-28, folders 31-38) and
@@ -1193,6 +1204,10 @@ protos (aa-proxy-rs `src/protos/protos.proto`); aasdk has only the descriptor.
 
 The newer pair (0x8006/0x8007) is reported to need protocol 1.6 or later (`-n 6`); with 1.1 expect 0x8004/0x8005
 (no destination distance, ETA or current road). Lines go to the HMI only when they change; road names are UTF-8.
+A changed `NAVSTATUS` forgets the other lines, so guidance that starts again sends its turn even when it is the same
+one: `ClusterService` drops the arrow when guidance ends and switches the cluster to navigation only once it has
+one again. Car 1126, standing still: `NAVSTATUS 2`, `NAVSTATUS 1` and no `NAVTURN` (the first turn was still
+`13,192 Linnu tee`), so the cluster stayed on the audio page and MODE cycled past navigation.
 Media status (0x8001 state, 0x8003 song, artist, album, duration) is only logged.
 
 `AndroidAutoLink` feeds `navi/app/guidance/ClusterService`, the class the stock navigation fills the cluster through
@@ -1236,7 +1251,10 @@ maneuvers inside the roundabout use the last one seen.
 On the car, check: `/tmp/aad.log` shows `nav status`, `nav turn 0x8004`/`0x8006` lines while Maps guides (with
 `-n 1` and `-n 6`); the cluster switches to its navigation screen with the street, distance, ETA and destination
 distance; the arrows against the maneuvers Maps shows (roundabout exit direction and count, ramps, forks); that the
-cluster returns to normal when guidance or the session ends.
+cluster returns to normal when guidance or the session ends; that stopping and starting guidance without moving
+brings the navigation page back (`/tmp/aa-hmi.log`: `NAVSTATUS 1`, a `NAVTURN` line, then `cluster screen 190019`,
+with music `190019 -> 190020`; if `/tmp/aad.log` has no `nav turn` after the second `nav status 1`, the phone does
+not repeat it and `aad` has to).
 
 ## Java runtime
 
