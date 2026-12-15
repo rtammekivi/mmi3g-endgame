@@ -227,8 +227,17 @@ def main():
         pltrel = [n for off, t, n, _ in dyn.relas(23, 2)]
         o = dyn.d
         osecs = sections(o)
-        pltbase = next(s[4] for s in osecs if s[0] == ".plt")
-        plt = {pltbase + 28 * (i + 1): n for i, n in enumerate(pltrel)}
+        pltbase = next((s[4] for s in osecs if s[0] == ".plt"), None)
+        if pltbase is not None:
+            plt = {pltbase + 28 * (i + 1): n for i, n in enumerate(pltrel)}
+        else:
+            init = dyn.tags[12]
+            slots = {off: n for off, t, n, _ in dyn.relas(23, 2)}
+            plt = {}
+            for a in range(init & ~3, init + 28 * (len(slots) + 8) + 0x200, 4):
+                n = slots.get(struct.unpack_from("<I", o, dyn.at(a))[0])
+                if n is not None and n not in plt.values():
+                    plt[a - 20] = n
         for u, g in gaps.items():
             if ".text" in g:
                 a, b = g[".text"]

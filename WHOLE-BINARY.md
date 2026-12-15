@@ -509,6 +509,16 @@ Binaries whose `main` is GCC 3.4 get their libgcc from QNX's GCC 3.4 `lib1funcs.
 `objcopy --strip-symbol`). Unlike FSF's, `__fpscr_values` is initialised in `.data`; `__set_fpscr` has `.size` 48
 for 28 bytes of code (set explicitly, origin unknown).
 
+A `__fpscr_values` in the executable's `.bss` (exported, no `R_SH_COPY`, `.data` 8 bytes shorter) is the 2.95
+branch's own `L_set_fpscr` (`qnx/libgcc/_set_fpscr.s`: a `.comm`, `.size` 28). ld keeps a common against a shared
+definition only when that one is weak or a function, so the build makes the libc stub's `__fpscr_values` `.weak`
+(TimeLogger). That binary's imports also needed `layout/so/sdk7.sizes`, sdk1 with `malloc` 40 and `gettimeofday`
+176.
+
+Harman 2.95 `-O3` (if-start): static helpers inlined without a copy, a public one inlined and also emitted after the
+last function, and `.rodata` in definition order of the functions, so strings of an inlined helper defined first
+sit ahead of those of every out-of-line function.
+
 An old-layout executable can still carry QNX 6.3.2's crt objects: `.data` holds `__dso_handle` and `.fini` is 0x8c
 bytes as in the shared libraries. Then all four of `crti crtn crtbegin crtend` take `SHARED=1` and only `crt1` stays
 the old-SDK one (test-dev-nvram, ipc-test).
@@ -2153,7 +2163,8 @@ struct copies all go to `__movstr_i4_even`. Archive it after `libgcc1.o` and lin
 ifs-root files with `QNX_info` (libmamacfilter, test-dev-nvram) use `tools/qnx_info.py` instead: it keeps the
 loaded data, appends `QNX_info`, the optional `QNX_usage` (`--usage <source>`) and `.shstrtab` with their section
 headers, trims each `PT_LOAD` to its last non-empty section, reduces the empty `PT_NOTE` to type and alignment, and
-for executables zeroes `p_paddr` on `PT_PHDR` and the writable `PT_LOAD`.
+for executables zeroes `p_paddr` on `PT_PHDR` and the writable `PT_LOAD`. `--data-paddr` keeps the writable
+`PT_LOAD`'s physical address (vdev-logvolmgr, whose data segment also carries its bss: `--fill-bss`).
 Such executables have a file size that is not page-rounded (`--size`). `--pack` moves every `PT_LOAD` after the first
 up to the end of the data before it (readsmart: the data `PT_LOAD` 2 bytes up, to the end of `.rodata`) while
 `PT_DYNAMIC` keeps ld's offset, so tools that read the dynamic section must go through its vaddr (`sostub.py
@@ -2216,8 +2227,9 @@ for libraries linked at 0.
 An executable with PIC objects linked in (srv-drvflsh: libsupc++, the SjLj unwinder and crtstuff, next to non-PIC
 Harman code) has `.rela.got` and PLT entries only those objects ask for. `linkasm.py --pic <original>` names their
 pool words like linkso does (`sym@GOT` from the original's `GLOB_DAT` slots, `bsrf` targets as `sym@PLT`), and
-`hashorder split` then counts those references for the name order. With ld 2.17 an import goes into `.dynstr` when
-an object references it after `libc.so.2` was loaded, in the object's symbol order, and when the library is
+`hashorder split` then counts those references for the name order. An ifs-root original has no `.plt` section header:
+linkasm then finds each PLT entry by its GOT slot word 20 bytes in (devb-sdc-hbfpga). With ld 2.17 an import goes
+into `.dynstr` when an object references it after `libc.so.2` was loaded, in the object's symbol order, and when the library is
 loaded, in the library's order, for names seen before it: the PSP3 link has `libc.so.2` right after `crtbegin.o`
 (`errno __cxa_finalize _init_libc main atexit __set_fpscr` open its `.dynstr`). `-E` exports go in by hash bucket,
 newest entry first, so their order is the order in which ld first saw each name. `--object-refs` counts a word

@@ -103,6 +103,26 @@ Harman's 8250 serial driver on io-char (`usr/bin/devc-ser8250hb`), GCC 3.4.4 `-m
 asm-first link (ld 2.16.1, `hashorder split`, `.data` 8-aligned by `units/align.o`). The code from `0x08050120` (the
 `_Salloc_*` allocator helpers) and QNX's static slog are linked behind `libc.so.2`.
 
+## vdev-logvolmgr
+
+Harman's logical volume manager (`usr/bin/vdev-logvolmgr`), GCC 3.4.4 `-m4`, 297 functions behind the asm-first
+link (ld 2.16.1, `hashorder split`). libgcc's objects sit between `libsocket.so.2` and `libc.so.2` on the link line
+(`@SOCKET`, `@LIBC`), QNX's static slog behind `libc.so.2`.
+
+## multicored
+
+Harman's multicore logging daemon (`usr/bin/multicored`, QNX 6.3.0 SP2 PSP10 runtime: crt objects without
+`SHARED`), GCC 3.4.4 `-m4a`, 225 functions behind the asm-first link (ld 2.16.1, `hashorder split`). libgcc sits
+between `libsocket.so.2` and `libc.so.2` (`@SOCKET`, `@LIBC`); the slog object behind `libc.so.2` is an older build
+than `qnx/slog/slog-nopic.s` (the same functions, other scheduling) and stays asm.
+
+## devb-sdc-hbfpga
+
+Harman's SD card block driver on io-blk/CAM (`usr/bin/devb-sdc-hbfpga`), GCC 3.4.4 `-m4a`, 174 functions behind the
+asm-first link (ld 2.16.1, `hashorder split`, `linkasm.py --pic`). Its PCI DMA code (`pciDma_alloc_opts`,
+`_pcidma_conf`) is PIC with `.data.rel.ro` tables, likely deva-ctrl-hbfab's `pcidma*.c`; the PIC code from
+`0x08056280` (the `getenv` user) is linked between `libcam.so.2` and `libc.so.2` (`@CAM`, `@LIBC`).
+
 ## srv_drivehandler
 
 The CAM disc drive handler, HB framework C++ (`HBOperatingSystemQNX`, `CSGDriveHandlerStub`, `CSPLoaderControl*`),
@@ -120,13 +140,12 @@ behind the asm-first link (ndr's layout); C++ goes to source unit by unit (`dev-
 verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `<name>.md` for its notes.
 
-- Harman resource managers and drivers: `vdev-logvolmgr`, `multicored`, `devb-sdc-hbfpga`,
-  `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
+- Harman resource managers and drivers: `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
   `vdev-medialaunch`, `mme-update`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`, `wrhex`,
   `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,
-  `if-start`, `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
+  `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
 - Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`, `checkFreeMem`, `MMI3GPerfLoad`,
-  `showtimes`, `usr/apps/bench/TimeLogger`, `usr/apps/floater`,
+  `showtimes`,
   `proc/boot/mkprocsymlinks`.
 
 Out of scope: NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,

@@ -1,0 +1,132 @@
+# devb-sdc-hbfpga link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 080423dc 08056e00
+section .rodata 08056e8c 0805a6b0
+section .data.rel.ro 0805b6c0 0805b888
+section .data 0805b958 0805c8bc
+section .bss 0805cad8 0805cd44
+object @CAM .text 08056280 08056280 .rodata 0805a6b0 0805a6b0 .data.rel.ro 0805b888 0805b888 .data 0805c8bc 0805c8bc .bss 0805cd44 0805cd44
+object @LIBC .text 08056e00 08056e00 .rodata 0805a6b0 0805a6b0 .data.rel.ro 0805b888 0805b888 .data 0805c8bc 0805c8bc .bss 0805cd44 0805cd44
+hashorder split
+import free 0804232c
+import close 08042310
+import pthread_cond_timedwait 080422f4
+import pthread_sleepon_lock 080422d8
+import pthread_attr_setdetachstate 080422bc
+import pthread_attr_setschedparam 080422a0
+import simq_init 08042284
+import InterruptDetach 08042268
+import open 0804224c
+export __set_fpscr 08056660 function 48
+import strlen 08042230
+import pthread_mutex_init 08042214
+import pthread_attr_setschedpolicy 080421f8
+import atoi 080421dc
+import pthread_sleepon_broadcast 080421c0
+import exit 080421a4
+import pthread_sleepon_unlock 08042188
+import simq_dinit 0804216c
+import pthread_cond_wait 08042150
+import xpt_bus_register 08042134
+import pthread_mutex_lock 08042118
+import munmap_device_io 080420fc
+# linker _end 0805cd44
+import _edata 0805ca70
+import fwrite 080420e0
+import simq_scsi_reset 080420c4
+export __udivdi3_i4 08056760 function 32
+import simq_ccb_dequeue 080420a8
+import _Stderr 0805ca88 size=80
+import rsrcdbmgr_attach 0804208c
+import InterruptWait_r 08042070
+import getsubopt 08042054
+import ThreadCtl 08042038
+import atexit 0804201c
+import simq_post_ccb 08042000
+import sprintf 08041fe4
+import xpt_async 08041fc8
+import cache_init 08041fac
+# linker _fini 08056e00
+import delay 08041f90
+import pthread_mutex_unlock 08041f74
+import strcmp 08041f58
+import pthread_sleepon_wait 08041f3c
+import time 08041f20
+import ChannelCreate 08041f04
+import MsgReplyv 08041ee8
+import InterruptAttach 08041ecc
+export main 0804ed60 function 3128
+import memset 08041eb0
+import getopt 08041e94
+import __bss_start 0805ca70
+import _init_libc 08041e78
+import ChannelDestroy 08041e5c
+import strdup 08041e40
+import slogf 08041e24
+import pci_attach 08041e08
+import simq_ccb_enqueue 08041dec
+# linker _btext 08042360
+import ConnectAttach 08041dd0
+import sched_get_priority_min 08041db4
+import simq_ccb_state 08041d98
+export __fpscr_values 0805c8b4 object 8
+import pthread_cond_init 08041d7c
+import atomic_set_value 08041d60
+import realloc 08041d44
+import atoh 08041d28
+import sched_get_priority_max 08041d0c
+import getprio 08041cf0
+import strncpy 08041cd4
+import mmap_device_memory 08041cb8
+import strncmp 08041c9c
+import pthread_attr_setstacksize 08041c80
+export pciDma_alloc_opts 08053140 function 516
+import __progname 0805ca80
+import devctl 08041c64
+import __get_errno_ptr 08041c48
+import optind 0805ca7c
+export __divdi3_i4 080566e0 function 100
+import MsgReceivev 08041c2c
+import pthread_attr_setinheritsched 08041c10
+import nanospin_ns 08041bf4
+import ConnectDetach 08041bd8
+import mem_offset64 08041bbc
+import simq_rel_simq 08041ba0
+import calloc 08041b84
+export fmod_KNOWN_VERSIONS 0805a4fc object 180
+import MsgSendPulse 08041b68
+import xpt_bus_deregister 08041b4c
+import vslogf 08041b30
+# linker _init 080417b8
+import __udivsi3_i4 08041b14
+import InterruptWait 08041af8
+import abort 08041adc
+import mmap 08041ac0
+import pci_attach_device 08041aa4
+export __udivmoddi4 08056780 function 1644
+import atomic_clr_value 08041a88
+import strtoul 08041a6c
+import mmap_device_io 08041a50
+import optarg 0805ca78
+import malloc 08041a34
+import nanospin_calibrate 08041a18
+import _syspage_ptr 0805ca74
+import pthread_cancel 080419fc
+import InterruptUnmask 080419e0
+import getpid 080419c4
+import errno 0805ca70
+import pci_detach_device 080419a8
+import getenv 0804198c
+# linker _DYNAMIC 0805b888
+import sim_alloc_hba 08041970
+import munmap 08041954
+import snprintf 08041938
+export _pcidma_conf 0805bef4 object 12
+import pthread_attr_init 0804191c
+import strerror 08041900
+import rsrcdbmgr_detach 080418e4
+import pthread_create 080418c8
+import simq_reset_dev 080418ac
+import InterruptMask 08041890
+import pthread_cond_signal 08041874
+import cam_configure 08041858
+import strcpy 0804183c
