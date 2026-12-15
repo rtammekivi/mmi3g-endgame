@@ -79,6 +79,11 @@ The u-blox GPS driver, a static executable: Harman C (GCC 3.4.4 PSP3 `-O3 -fno-r
 C++, libstdc++/libsupc++, QNX libc. Harman functions go to C one file each; then the C++ adapters and NavLibs
 (`vdev-flexgps.md`).
 
+## srv-hddmgr
+
+The HDD resource manager, C, about 220 functions. Links from firmware asm with C objects by address in
+`layout/srv-hddmgr.cobjects`; GCC 3.4.4 `-O3 -fno-regmove` with the frame pointer (`srv-hddmgr.md`).
+
 ## pci-sh7785
 
 The SH7785 PCI server (`usr/bin/pci-sh7785`, `PL_qnx_pci-sh7785`), GCC 3.4.4 `-m4a`, 89 functions behind the
@@ -99,13 +104,13 @@ to C unit by unit, with a `<name>.md` for its notes.
 
 - `usr/bin/SSSProcess`: speech services process (C, GCF services, audio matrix, memo recorder), 1.3 MB.
 - HB framework C++ (`HBOperatingSystemQNX`, `CHBTrace`): `usr/bin/srv_drivehandler`, `usr/apps/dev-irc`.
-- Harman resource managers and drivers: `srv-hddmgr`, `vdev-logvolmgr`, `multicored`, `devb-sdc-hbfpga`,
+- Harman resource managers and drivers: `vdev-logvolmgr`, `multicored`, `devb-sdc-hbfpga`,
   `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
   `vdev-medialaunch`, `mme-update`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`, `wrhex`,
   `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,
   `if-start`, `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
 - Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`, `checkFreeMem`, `MMI3GPerfLoad`,
-  `showtimes`, `conditional_link`, `usr/apps/bench/TimeLogger`, `usr/apps/floater`,
+  `showtimes`, `usr/apps/bench/TimeLogger`, `usr/apps/floater`,
   `proc/boot/mkprocsymlinks`.
 
 Out of scope: NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
