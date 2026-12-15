@@ -1,0 +1,128 @@
+# vdev-medialaunch link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 0804249c 0804ecbc
+section .rodata 0804f1cc 08052120
+section .data 0805322c 08053590
+section .bss 080537c0 080539b0
+object @LIBS .text 0804ecbc 0804ecbc .rodata 08052120 08052120 .data 08053590 08053590 .bss 080539b0 080539b0
+hashorder split
+import fopen64 08042400
+import free 080423e4
+import dispatch_block 080423c8
+import usbd_urb_status 080423ac
+import close 08042390
+import TimerTimeout 08042374
+import usbd_open_pipe 08042358
+import MsgReply 0804233c
+import usbd_io 08042320
+import MsgDeliverEvent 08042304
+import usbd_setup_vendor 080422e8
+import open 080422cc
+import pthread_mutexattr_setprotocol 080422b0
+# linker __set_fpscr 0804eccc
+import strlen 08042294
+import pthread_mutex_init 08042278
+import usbd_close_pipe 0804225c
+import atoi 08042240
+import inet_ntop 08042224
+import exit 08042208
+import iofunc_func_init 080421ec
+import usbd_parse_descriptors 080421d0
+import ultoa 080421b4
+import pthread_mutex_lock 08042198
+import pthread_mutex_destroy 0804217c
+# linker _end 080539b0
+import spawnle 08042160
+# linker _edata 0805375c
+import access 08042144
+import usbd_alloc_urb 08042128
+import usbd_free 0804210c
+import pthread_mutexattr_init 080420f0
+import usbd_free_urb 080420d4
+import usbd_disconnect 080420b8
+import socket 0804209c
+import _Stderr 08053770 size=80
+import dispatch_create 08042080
+import umount 08042064
+import getsubopt 08042048
+import atexit 0804202c
+import setprio 08042010
+import sprintf 08041ff4
+import iofunc_write_verify 08041fd8
+# linker _fini 0804f140
+import delay 08041fbc
+import sigqueue 08041fa0
+import iofunc_close_ocb_default 08041f84
+import pthread_mutex_unlock 08041f68
+import strcmp 08041f4c
+import mount 08041f30
+import pthread_mutexattr_setpshared 08041f14
+import MsgSendv 08041ef8
+import iofunc_read_verify 08041edc
+import pthread_mutexattr_settype 08041ec0
+import fclose 08041ea4
+import usbd_interface_descriptor 08041e88
+export main 0804e710 function 1452
+import memset 08041e6c
+import getopt 08041e50
+# linker __bss_start 0805375c
+import _init_libc 08041e34
+import procmgr_event_notify 08041e18
+import strdup 08041dfc
+import strncat 08041de0
+# linker _btext 08042420
+import usbd_reset_device 08041dc4
+import memcmp 08041da8
+# linker __fpscr_values 08053590
+import iofunc_notify_remove 08041d8c
+import dispatch_context_alloc 08041d70
+import procmgr_daemon 08041d54
+import strncpy 08041d38
+import strncmp 08041d1c
+import signal 08041d00
+import iofunc_notify 08041ce4
+import strstr 08041cc8
+import __progname 08053768
+import __get_errno_ptr 08041cac
+import strcat 08041c90
+import message_connect 08041c74
+import kill 08041c58
+import fprintf 08041c3c
+import usbd_attach 08041c20
+import write 08041c04
+import iofunc_open_default 08041be8
+import calloc 08041bcc
+import usbd_detach 08041bb0
+import spawn 08041b94
+import strtol 08041b78
+# linker _init 08041800
+import usbd_topology_ext 08041b5c
+import usbd_alloc 08041b40
+import __stackavail 08041b24
+import usbd_connect 08041b08
+import strtoul 08041aec
+import vsnprintf 08041ad0
+import optarg 08053764
+import resmgr_msgread 08041ab4
+import malloc 08041a98
+import perror 08041a7c
+import resmgr_attach 08041a60
+import memcpy 08041a44
+import fgets 08041a28
+import getpid 08041a0c
+import pulse_attach 080419f0
+import errno 08053760
+import iofunc_attr_init 080419d4
+# linker _DYNAMIC 0805313c
+import snprintf 080419b8
+import stat64 0804199c
+import strerror 08041980
+import pthread_create 08041964
+import usbd_string 08041948
+import iofunc_devctl_default 0804192c
+import ioctl 08041910
+import waitpid 080418f4
+# linker __sdivsi3_i4 0804ecbc
+import dispatch_handler 080418d8
+import strcpy 080418bc
+import usbd_device_descriptor 080418a0
+import clock_gettime 08041884
