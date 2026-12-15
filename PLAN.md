@@ -38,6 +38,13 @@ Links with ld 2.15. Graph code (`nv-audio.cc`) is GCC 3.3.5 `-O0 -fomit-frame-po
 
 The Harman code in C; SQLite 3.3.7 is built from its source. The Harman code is GCC 3.4.4 `-Os -fno-gcse`.
 
+## SSSProcess
+
+The speech services process (`usr/bin/SSSProcess`), C, about 2270 functions: GCF services, audio matrix, memo
+recorder, uni audio reader. It links from firmware asm with `tools/linkasm.py` (`hashorder split`); C objects go into
+`layout/SSSProcess.cobjects` one function at a time. Looks like PSSBSSProcess's GCC 3.4.4 `-Os -fno-gcse` and shares
+its `main.c` skeleton (`SSSProcess.md`).
+
 ## libhybrid
 
 Hybrid Graphics' JNI library (`lsd/libhybrid.so`), about 1200 functions. The JNI wrappers are C; left are the
@@ -102,7 +109,6 @@ asm-first link (ld 2.16.1, `hashorder split`, `.data` 8-aligned by `units/align.
 verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `<name>.md` for its notes.
 
-- `usr/bin/SSSProcess`: speech services process (C, GCF services, audio matrix, memo recorder), 1.3 MB.
 - HB framework C++ (`HBOperatingSystemQNX`, `CHBTrace`): `usr/bin/srv_drivehandler`, `usr/apps/dev-irc`.
 - Harman resource managers and drivers: `vdev-logvolmgr`, `multicored`, `devb-sdc-hbfpga`,
   `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
