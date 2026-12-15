@@ -1318,8 +1318,8 @@ int hddMgrPrefixAdd(hddmgr_t *mgr, const char *path, int value)
     return EOK;
 }
 
-int hddMgrPrefixFind(hddmgr_t *mgr, const char *path, int *value) __asm__("FUN_080461a8");
-int hddMgrPrefixFind(hddmgr_t *mgr, const char *path, int *value)
+int hddMgrPrefixFind(hddmgr_t *mgr, const char *path, unsigned *value) __asm__("FUN_080461a8");
+int hddMgrPrefixFind(hddmgr_t *mgr, const char *path, unsigned *value)
 {
     int len;
     int n;
@@ -1348,4 +1348,38 @@ int hddMgrPrefixFind(hddmgr_t *mgr, const char *path, int *value)
         return -1;
     }
     return EOK;
+}
+
+int hddMgrAccessMode(hddmgr_t *mgr, resmgr_context_t *ctp, const char *path, unsigned *pflags) __asm__("FUN_08046280");
+int hddMgrAccessMode(hddmgr_t *mgr, resmgr_context_t *ctp, const char *path, unsigned *pflags)
+{
+    unsigned flags = 0;
+    int ret = 0;
+    int errorLock;
+
+    if (mgr == NULL || ctp == NULL)
+        return EINVAL;
+    if (hddMgrProcCacheName(mgr, ctp->info.pid, ctp->info.nd, &flags) != NULL) {
+        if (flags & 4) {
+            errorLock = hddMgrLockMountpt(mgr);
+#line 3533
+            assert(!errorLock);
+            flags = 0;
+            ret = hddMgrPrefixFind(mgr, path, &flags);
+            errorLock = hddMgrUnlockMountpt(mgr);
+#line 3537
+            assert(!errorLock);
+            if (ret != 0)
+                return EOK;
+        }
+        if (flags & 2)
+            ret = mgr->fcec;
+        else if (flags & 1)
+            ret = mgr->fce8;
+        else
+            ret = mgr->fce4;
+    }
+    if (pflags != NULL)
+        *pflags = flags;
+    return ret;
 }
