@@ -3,7 +3,6 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 libc=$root/layout/so/libc.so.2
 src=$root/src/showtimes
-original=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/sbin/showtimes
 sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir>}
 bu=$BINUTILS_2_16_1
@@ -36,8 +35,6 @@ sdk_obj _udivsi3_i4 --isa=sh4
 
 "$gcc295/xgcc" -B"$gcc295/" -m4 -ml -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" \
     -D__QNX__ -D__QNXNTO__ -D__unix__ -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__ -O2 -S -o showtimes.s "$src/showtimes.c"
-python3 -I "$root/tools/parkgen.py" "$original" "$root/layout/showtimes.park" fw
-python3 -I "$root/tools/splicefn.py" showtimes.s fw/park
 "${as[@]}" --isa=sh4 -o showtimes.o showtimes.s
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -s -o showtimes.ld \
