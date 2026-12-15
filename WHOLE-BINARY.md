@@ -2264,6 +2264,8 @@ first follow at the end: dev-mv2trace's `fwrite` behind `free` was libsupc++'s P
 right after libsocket (its `GLOB_DAT` for `_Stderr` gives the extra `.rela.got`).
 A stub that sostub writes and ld links gets ld's own `.dynsym` order, which can swap two names of a block
 (dev-inic-flasher's `iofunc_notify_remove`/`dispatch_context_alloc`); soshdr keeps the library's table as it is.
+A soshdr stub keeps the library's `.gnu.version_d`, so imports of its versioned names (libsocket's `getifaddrs`,
+`freeifaddrs`, `inet_ntoa_r`) get their `.gnu.version_r` entry without more (if-test).
 With `--gc-sections` and `-ffunction-sections` objects, an import whose only references were removed stays in
 `.dynsym`, and a name can come before its first remaining reference in `.dynstr`. `gcname <name> <address> [n]`
 gives such a name a position (the address of the reference to sort it behind, `n`/1000 to order several there) and
