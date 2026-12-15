@@ -57,6 +57,7 @@ while read -r addr src rest; do
         esac
     done
     src=${src//\$OPENQNX/$OPENQNX}
+    src=${src//\$QNX_SLOG/$QNX_SLOG}
     case $src in /*) path=$src ;; *) path=$root/$src ;; esac
     [ -n "$flags" ] || flags=$(sed -n 's|^/\* cflags: \(.*\) \*/$|\1|p' "$path" | head -1)
     cc=$GCC_3_4_4/gcc
