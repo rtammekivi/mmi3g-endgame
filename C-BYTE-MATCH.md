@@ -835,6 +835,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `tst; subc r1,r1; add #1; neg; and` for the same `if (test) x = 0;` is ce1's raw sequence left uncombined, i.e.
   the conversion ran in ce2, after combine: the THEN value is a constant only after cse2/combine, e.g. `x = ret ==
   0;` with `ret` known to be 1 on that path (avrcpdev_write's RELEASE branch, where `x = 0` gives `not`).
+  The branch the mask replaces (`bf.s` with `mov rV,rX` in the slot, then `mov #0,rX`) is `x = v == -1 ? 0 : v;`
+  into a fresh variable: the else value is not `x` itself, so the mask does not apply (srv-hddmgr prefix add).
+- **A far global field as `mov.l sym,r1; mov.w #off,r0; mov.l @(r0,r1),rN`** where ours folds `sym+off-56` into the
+  pool and loads `@(56,r1)`: read it through a local `T *mgr = &global;` (srv-hddmgr mount loop).
 - **Constant kept across a call for a switch tree**: a `cmp/gt rN,r0` against a callee-saved register that an earlier
   `mov #12,rN; mul.l` (an array index) loaded, with one case body storing `rN` and another storing `r0`, is cse's path
   reaching the switch from the multiply: raise `--param max-cse-path-length` until it does (avrcpdev_write 4 to 5),
@@ -4628,6 +4632,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   literal `0`. A state-machine constructor that `new`s a transition into each state's table is then plain
   statements, `m_a.m_trans[ev] = new ACTransition(k, &m_b);` (MMI3GApplication `audio/ACSinkCtor.cc`).
 
+- **A `0` in a callee-saved register from the prologue**, later passed as `NULL` or stored (`running = 0`): a local
+  `int ret = 0;` whose only set is the initializer, and cse uses its register for every later `0`. A second
+  assignment on another path (`ret = insertDisc(fd);` before its `strerror(ret)`) keeps it live there and moves a
+  global's address off its register (ejecthandler).
+- **An `else if` that reloads a global's address and value** (`mov.l K,r13; mov.l @r13,r0; cmp/eq #1` after a `bra`
+  with a `nop`): the arm repeats the outer condition, `if (s == 6 && f == 0) ... else if (s == 6 && f == 1)`, so its
+  test is a join cse does not enter. Nested under one `if (s == 6)`, cse reuses the first load (ejecthandler).
+- **One `tst`/`bf` per flag where ours ORs them**: `a == 0 && b == 0` folds to `(a | b) == 0`; nested `if`s keep the
+  tests apart.
+- **A field loaded once and used in both arms** (`mov.l @(r0,r14),r1; mov r1,r0; and #4,r0` and `mov r1,r7` in the
+  `else`): a local copy before the test, `mask = info.mask; if (mask & 4) ... else ... mask`.
 - **An empty-string test with the struct pointer in r1 and the string in the next call's argument register**
   (`mov.l @(8,r14),r1; tst r1,r1; mov.l @(20,r1),r5; mov.b @r5,r1`, ours loads both into r5) is
   `strcmp(n->value, "") == 0`: GCC folds it to the same byte test, but `*n->value == 0`, `n->value[0]`, `strlen`, a
