@@ -612,9 +612,7 @@ static int handle_control(struct aa_session *s, int id, const uint8_t *p, size_t
 		if (s->io.event)
 			s->io.event(s->io.ctx, "audio_focus", (int)v);
 		pbw_init(&w, b, sizeof(b));
-		if (v == 1 && (s->cfg.features & AA_FEAT_DENY_MEDIA_FOCUS))
-			pbw_uint(&w, 1, AA_FOCUS_LOSS);
-		else if (v == 1 && s->io.media_focus && (deny = s->io.media_focus(s->io.ctx)))
+		if (v == 1 && s->io.media_focus && (deny = s->io.media_focus(s->io.ctx)))
 			pbw_uint(&w, 1, deny);
 		else
 			pbw_uint(&w, 1, v == 4 ? 3 : v == 2 ? 2 : v == 3 ? 7 : 1);

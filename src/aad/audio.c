@@ -82,7 +82,6 @@ static snd_pcm_t *out_open(struct out *o, int *frag)
 	snd_pcm_t *h;
 
 	if (o->iom) {
-		wavrm_play(1);
 		*frag = 4096;
 		o->opens++;
 		return (snd_pcm_t *)o;
@@ -95,10 +94,8 @@ static snd_pcm_t *out_open(struct out *o, int *frag)
 
 static void out_close(struct out *o, snd_pcm_t *h, int drain)
 {
-	if (o->iom) {
-		wavrm_play(0);
+	if (o->iom)
 		return;
-	}
 	if (drain)
 		snd_pcm_plugin_playback_drain(h);
 	snd_pcm_close(h);
@@ -380,7 +377,7 @@ void audio_end(int stream)
 	o->ended = 1;
 	if (o->iom) {
 		o->len = 0;
-		wavrm_pause();
+		wavrm_end();
 	}
 	pthread_cond_signal(&o->cond);
 	pthread_mutex_unlock(&o->lock);
@@ -594,7 +591,7 @@ void audio_start(const struct audio_cfg *c, audio_state_cb state, audio_mic_cb m
 		}
 		if (!strcmp(o->cfg.dev, "iom")) {
 			o->cfg.rate = c->iom_rate > 0 ? c->iom_rate : o->cfg.src_rate;
-			if (wavrm_start(WAVRM_PATH, o->cfg.rate, o->cfg.voices, c->iom_type, c->iom_out, c->iom_hold, c->iom_back, c->iom_lead) < 0) {
+			if (wavrm_start(WAVRM_PATH, o->cfg.rate, o->cfg.voices, c->iom_hold, c->iom_lead) < 0) {
 				logmsg("audio %s: no io-media feed", names[i]);
 				continue;
 			}

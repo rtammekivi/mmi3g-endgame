@@ -34,16 +34,10 @@ struct audio_cfg {
 	int mic_conn;
 	int mic_frag;
 	int mic_frags;
-	int restore;
 	int media_offer;
-	char iom_out[48];
-	char iom_type[48];
 	int iom_hold;
-	int iom_back;
 	int iom_lead;
 	int iom_rate;
-	int media_focus;
-	int media_native;
 	int media_playkey;
 	int media_skipdrop;
 	int gain[AUDIO_STREAMS];

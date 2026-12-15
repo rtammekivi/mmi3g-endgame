@@ -2,8 +2,6 @@ package de.audi.tghu.fwhmi;
 
 import de.audi.atip.base.Framework;
 import de.audi.atip.hmi.HMIService;
-import de.audi.atip.hmi.modelaccess.ChoiceModelApp;
-import de.audi.atip.hmi.modelaccess.LabelModelApp;
 import de.audi.atip.sysapp.SysApp;
 import de.audi.tghu.media.app.SourceController;
 import de.audi.tghu.navi.app.HMIListenerManager;
@@ -28,24 +26,15 @@ import org.osgi.framework.ServiceReference;
 public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final int PORT = 37001;
     static final int TERMINAL = 0;
-    static final int MEDIA = 2;
     static final int NAV = 5;
-    static final int VOLUME_PRESS = 16;
     static final int PREV = 13;
     static final int NEXT = 14;
     static final int PTT = 18;
     static final int PTT_LONG = 23;
-    static final int CLUSTER_ROLLER = 20;
     static final long CLUSTER_IDLE_MS = 15000L;
-    static final int TRACK_NAME_LABEL = 20172;
-    static final int TITLE_TRACKNAME = 13;
     static final int[] MEDIA_LISTS = new int[]{190006, 190007, 190017, 190096, 190098};
     static final int BLUETOOTH_SOURCE = 11;
     static final int ANDROID_AUTO_SOURCE = 12;
-    static final int[] AUDIO_STATUS = new int[]{190010, 190014, 190015, 190016, 190075, 190085, 190086};
-    static final int[] AUDIO_LISTS = new int[]{190005, 190006, 190007, 190017, 190076, 190077, 190078, 190079, 190080, 190082, 190083, 190096, 190098};
-    static final int CLUSTER_NAV = 190019;
-    static final int CLUSTER_NAV_MEDIA = 190020;
     static final int SDS = 21;
     static final int BARGRAPH_METERS = 300;
     public static final int SOUND = 40999;
@@ -70,17 +59,12 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private static int rpm = -1;
     private volatile Socket client;
     private volatile boolean session;
-    private volatile boolean media;
     private volatile int clusterSaved = -1;
     private volatile long clusterUsed;
     private int clusterSeq;
     private volatile boolean browse = true;
     private volatile boolean listWanted;
-    private int watchSeq;
     private volatile int stockScreen = -1;
-    private boolean titleSaved;
-    private String savedTrack;
-    private int savedTitle;
     private int savedScreen = -1;
     private int lastStock = -1;
     private int leaveSeq;
@@ -116,12 +100,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
 
     private void clusterLine(String string) {
         synchronized (this.clusterLines) {
-            int n = this.clusterLines.size();
-            if (n > 0 && string.startsWith("AAM STATE ") && ((String)this.clusterLines.elementAt(n - 1)).startsWith("AAM STATE ")) {
-                this.clusterLines.setElementAt(string, n - 1);
-            } else {
-                this.clusterLines.addElement(string);
-            }
+            this.clusterLines.addElement(string);
             this.clusterLines.notify();
         }
     }
@@ -151,7 +130,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             try {
                 if (string.equals(CLUSTER_RESET)) {
                     AndroidAutoClusterScreen.reset();
-                    AndroidAutoNowPlaying.reset();
                     this.navEnd();
                 } else if (string.startsWith("NAV")) {
                     this.navCommand(string);
@@ -206,7 +184,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         if (!on) {
             link.noteStock(AndroidAutoLink.currentScreen());
         }
-        link.log("key " + n + (bl ? " P" : " R") + (on ? " shown" : "") + (link.media ? " media" : ""));
+        link.log("key " + n + (bl ? " P" : " R") + (on ? " shown" : ""));
         if (n == PTT) {
             if (bl) {
                 link.pttDown = true;
@@ -229,17 +207,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             link.send("K " + (bl ? "P " : "R ") + n);
             return true;
         }
-        if (n == VOLUME_PRESS && link.media && new File("/fs/tmpfs/aa_volplay").exists()) {
-            link.send("K " + (bl ? "P " : "R ") + n);
-            return true;
-        }
-        if (n == MEDIA && link.media) {
-            if (bl && !on) {
-                link.show();
-            }
-            link.send("K " + (bl ? "P " : "R ") + n);
-            return true;
-        }
         if (n == NAV) {
             if (on) {
                 link.send("K " + (bl ? "P " : "R ") + n);
@@ -249,10 +216,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
                 link.showOverNavigation();
             }
             return false;
-        }
-        if ((on || link.media) && (n == PREV || n == NEXT)) {
-            link.send("K " + (bl ? "P " : "R ") + n);
-            return true;
         }
         return false;
     }
@@ -275,25 +238,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         };
         thread.setDaemon(true);
         thread.start();
-    }
-
-
-
-    public static boolean turned(int n, int n2, int n3) {
-        AndroidAutoLink link = instance;
-        if (link == null || !link.session || !link.media) {
-            return false;
-        }
-        int n4 = AndroidAutoLink.currentScreen(1);
-        if (n == CLUSTER_ROLLER) {
-            link.log("turn " + n + " " + n2 + " " + n3 + " on screen " + n4);
-        }
-        if (n != CLUSTER_ROLLER || !AndroidAutoLink.isAudioPage(n4)) {
-            return false;
-        }
-        link.log("cluster roller " + n2 + " " + n3 + " on screen " + n4 + ", showing Android Auto media");
-        link.clusterShow(AndroidAutoClusterScreen.ID);
-        return true;
     }
 
     private int streamScreen(int n) {
@@ -322,10 +266,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         return AndroidAutoClusterScreen.ID;
     }
 
-    private static boolean isAudioPage(int n) {
-        return n == AndroidAutoNowPlaying.ID || AndroidAutoLink.contains(AUDIO_STATUS, n) || AndroidAutoLink.contains(AUDIO_LISTS, n);
-    }
-
     private static boolean contains(int[] nArray, int n) {
         for (int i = 0; i < nArray.length; ++i) {
             if (nArray[i] == n) {
@@ -335,48 +275,13 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         return false;
     }
 
-    private static int replacement(int n) {
-        if (AndroidAutoLink.contains(AUDIO_STATUS, n)) {
-            return AndroidAutoNowPlaying.ID;
-        }
-        if (AndroidAutoLink.contains(AUDIO_LISTS, n)) {
-            return AndroidAutoClusterScreen.ID;
-        }
-        if (n == CLUSTER_NAV) {
-            return CLUSTER_NAV_MEDIA;
-        }
-        return n;
-    }
-
     public static int combiScreen(int n, int n2) {
         AndroidAutoLink link = instance;
         if (link == null || n != 1) {
             return n2;
         }
         link.stockScreen = n2;
-        if (!link.session || !link.media) {
-            return link.streamScreen(n2);
-        }
-        int n3 = AndroidAutoLink.replacement(n2);
-        int n4 = AndroidAutoLink.currentScreen(1);
-        if (n3 == n2) {
-            link.log("cluster screen " + n2);
-            return n2;
-        }
-        if (n3 == AndroidAutoClusterScreen.ID) {
-            link.clusterSaved = -1;
-            link.listContent();
-        } else if (n3 != CLUSTER_NAV_MEDIA && n4 == AndroidAutoClusterScreen.ID && link.clusterSaved > 0) {
-            link.clusterSaved = n3;
-            link.log("cluster screen " + n2 + " kept on " + n4);
-            return -1;
-        }
-        if (n4 == n3) {
-            link.log("cluster screen " + n2 + " kept on " + n4);
-            return -1;
-        }
-        link.log("cluster screen " + n2 + " -> " + n3);
-        return n3;
+        return link.streamScreen(n2);
     }
 
     private void listContent() {
@@ -389,100 +294,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             this.listWanted = true;
             this.send("B G 0 ");
         }
-    }
-
-    static void openClusterList() {
-        AndroidAutoLink link = instance;
-        if (link != null && link.session && link.browse) {
-            link.clusterShow(AndroidAutoClusterScreen.ID);
-        }
-    }
-
-    private void clusterWatch() {
-        final int n = ++this.watchSeq;
-        Thread thread = new Thread(){
-
-            public void run() {
-                while (n == AndroidAutoLink.this.watchSeq && AndroidAutoLink.this.media && AndroidAutoLink.this.session) {
-                    AndroidAutoLink.this.stockTitle();
-                    AndroidAutoLink.this.clusterTakeOver();
-                    AndroidAutoLink.sleep(500L);
-                }
-            }
-        };
-        thread.setDaemon(true);
-        thread.start();
-    }
-
-    private static LabelModelApp trackLabel() {
-        HMIService hMIService = Framework.getHMIService();
-        Object object = hMIService == null ? null : hMIService.getModel(TRACK_NAME_LABEL);
-        return object instanceof LabelModelApp ? (LabelModelApp)object : null;
-    }
-
-    private synchronized void stockTitle() {
-        if (!this.media) {
-            return;
-        }
-        try {
-            LabelModelApp labelModelApp = AndroidAutoLink.trackLabel();
-            ChoiceModelApp choiceModelApp = SysApp.getInstance().getModelBank().combiMediaTitleChoice;
-            if (labelModelApp == null) {
-                return;
-            }
-            String string = AndroidAutoNowPlaying.song();
-            if (string == null || string.length() == 0) {
-                string = "Android Auto";
-            }
-            if (!this.titleSaved) {
-                this.savedTrack = labelModelApp.getText();
-                this.savedTitle = choiceModelApp.getValue();
-                this.titleSaved = true;
-                this.log("cluster title: was " + this.savedTitle + " '" + this.savedTrack + "'");
-            }
-            if (!string.equals(labelModelApp.getText())) {
-                labelModelApp.setText(string);
-            }
-            if (choiceModelApp.getValue() != TITLE_TRACKNAME) {
-                choiceModelApp.setValue(TITLE_TRACKNAME);
-            }
-        }
-        catch (Throwable throwable) {
-            this.log("cluster title failed: " + throwable);
-        }
-    }
-
-    private synchronized void stockTitleRestore() {
-        if (!this.titleSaved) {
-            return;
-        }
-        this.titleSaved = false;
-        try {
-            LabelModelApp labelModelApp = AndroidAutoLink.trackLabel();
-            if (labelModelApp != null) {
-                labelModelApp.setText(this.savedTrack != null ? this.savedTrack : "");
-            }
-            SysApp.getInstance().getModelBank().combiMediaTitleChoice.setValue(this.savedTitle);
-            this.log("cluster title restored to " + this.savedTitle);
-        }
-        catch (Throwable throwable) {
-            this.log("cluster title restore failed: " + throwable);
-        }
-    }
-
-    private void clusterTakeOver() {
-        HMIService hMIService = AndroidAutoLink.hmiService();
-        int n = AndroidAutoLink.currentScreen(1);
-        int n2 = AndroidAutoLink.replacement(n);
-        if (hMIService == null || !this.media || n2 == n) {
-            return;
-        }
-        if (n2 == AndroidAutoClusterScreen.ID) {
-            this.clusterSaved = -1;
-            this.listContent();
-        }
-        this.log("cluster screen " + n + " -> " + n2 + " (watch)");
-        hMIService.showScreen(1, n2, false, false, new int[0]);
     }
 
     private static int currentScreen(int n) {
@@ -537,13 +348,10 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         if (hMIService == null) {
             return;
         }
-        if (!this.media && this.stockScreen > 0) {
+        if (this.stockScreen > 0) {
             n = this.stockScreen;
-        } else if (this.media) {
-            n = AndroidAutoLink.replacement(n);
         }
-        boolean bl = !this.media && n2 == CLUSTER_NAV_MEDIA && this.stockScreen == CLUSTER_NAV;
-        if (n <= 0 || !bl && n2 != AndroidAutoClusterScreen.ID && n2 != AndroidAutoClusterProbe.ID && n2 != AndroidAutoNowPlaying.ID) {
+        if (n <= 0 || n2 != AndroidAutoClusterScreen.ID && n2 != AndroidAutoClusterProbe.ID) {
             return;
         }
         this.log("cluster back to screen " + n);
@@ -568,12 +376,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         if (link != null) {
             int n = bl ? NEXT : PREV;
             link.log("cluster list: " + (bl ? "next" : "previous") + " track");
-            if (!link.session || !link.media) {
-                KeyEventDistributor.hardkey(n);
-                return;
-            }
-            link.send("K P " + n);
-            link.send("K R " + n);
+            KeyEventDistributor.hardkey(n);
         }
     }
 
@@ -606,23 +409,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         this.log(string);
         String[] stringArray = AndroidAutoLink.split(string);
         String string2 = stringArray[0];
-        if (string2.startsWith("AAM STATE ")) {
-            String[] stringArray3 = AndroidAutoLink.words(string2);
-            try {
-                AndroidAutoNowPlaying.status(Integer.parseInt(stringArray3[2]), Integer.parseInt(stringArray3[3]));
-            }
-            catch (Throwable throwable) {
-            }
-        } else if (string2.startsWith("AAM META ")) {
-            int n3 = 0;
-            try {
-                n3 = Integer.parseInt(string2.substring(9).trim());
-            }
-            catch (Throwable throwable) {
-            }
-            AndroidAutoNowPlaying.metadata(stringArray.length > 1 ? stringArray[1] : "", stringArray.length > 2 ? stringArray[2] : "", n3);
-            this.stockTitle();
-        } else if (string2.startsWith("AAB I ") && stringArray.length >= 3) {
+        if (string2.startsWith("AAB I ") && stringArray.length >= 3) {
             String string3 = stringArray[2];
             int n4 = 0;
             if (string2.equals("AAB I M") && stringArray.length >= 4 && stringArray[3].length() > 0) {
@@ -892,8 +679,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             this.client = null;
         }
         this.session = false;
-        this.media = false;
-        this.stockTitleRestore();
         this.leave();
         this.clusterHide();
         this.clusterReset();
@@ -907,7 +692,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     }
 
     private void command(String string) {
-        if (string.startsWith("NAV") || string.startsWith("AAB ") || string.startsWith("AAM ")) {
+        if (string.startsWith("NAV") || string.startsWith("AAB ")) {
             this.clusterLine(string);
             return;
         }
@@ -922,7 +707,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             return;
         }
         this.log(string);
-        if (off && (string.equals("SESSION 1") || string.equals("SHOW") || string.equals("MEDIA 1") || string.equals("SRC 1"))) {
+        if (off && (string.equals("SESSION 1") || string.equals("SHOW") || string.equals("SRC 1"))) {
             return;
         }
         if (string.equals("SESSION 1")) {
@@ -930,20 +715,10 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             this.session = true;
             this.browse = true;
             this.listWanted = false;
-        } else if (string.equals("MEDIA 1")) {
-            this.media = true;
-            this.stockTitle();
-            this.clusterWatch();
-        } else if (string.equals("MEDIA 0")) {
-            this.media = false;
-            this.stockTitleRestore();
-            this.clusterHide();
         } else if (string.equals("SESSION 0")) {
             this.session = false;
-            this.media = false;
             this.browse = true;
             this.listWanted = false;
-            this.stockTitleRestore();
             this.clusterHide();
             this.clusterReset();
             this.leave();
@@ -1071,16 +846,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             n = Integer.parseInt(string.substring(5).trim());
         }
         catch (Throwable throwable) {
-            return;
-        }
-        if (c == 'E') {
-            int n2 = -1;
-            try {
-                n2 = SysApp.getInstance().getModelBank().activeEntertainmentConnectionChoice.getValue();
-            }
-            catch (Throwable throwable) {
-            }
-            this.send("AM ENT " + n2);
             return;
         }
         if (c == 'N') {

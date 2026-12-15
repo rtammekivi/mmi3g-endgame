@@ -575,8 +575,10 @@ static void media_line(void *ctx, const char *line)
 	char buf[720];
 
 	(void)ctx;
-	if (g.native)
+	if (!strncmp(line, "AAM ", 4)) {
 		media_player(line);
+		return;
+	}
 	snprintf(buf, sizeof(buf), "%s\n", line);
 	hmi_send(buf);
 }
@@ -800,16 +802,6 @@ static void focus_hmi_line(const char *line)
 {
 	logmsg("hmi < %.*s", (int)strcspn(line, "\n"), line);
 	hmi_send(line);
-	if (!focus_state(FOCUS_MEDIA))
-		wavrm_drop();
-}
-
-static void focus_phone_state(int state)
-{
-	pthread_mutex_lock(&g.aa_lock);
-	if (g.aa)
-		aa_audio_focus(g.aa, state);
-	pthread_mutex_unlock(&g.aa_lock);
 }
 
 static void event_cb(void *ctx, const char *what, int value)
@@ -819,8 +811,6 @@ static void event_cb(void *ctx, const char *what, int value)
 	if (!strcmp(what, "audio_focus")) {
 		if (g.native && value == 4)
 			source_want(0);
-		if (value != 1 || g.audio.media_focus)
-			focus_phone(value);
 	}
 	else if (!strcmp(what, "audio_stop")) {
 		if (g.native && value == AA_CH_MEDIA_AUDIO && g.media_flow) {
@@ -1440,8 +1430,6 @@ static void run_session(void)
 
 	if (!g.audio.media_offer)
 		cfg.features &= ~AA_FEAT_MEDIA_AUDIO;
-	if (!g.audio.media_focus)
-		cfg.features |= AA_FEAT_DENY_MEDIA_FOCUS;
 	feedrm_reset();
 	unlink(IOM_WANT_IDR);
 	g.video_started = 0;
@@ -1800,7 +1788,7 @@ int main(int argc, char **argv)
 	logmsg("DSP meter every %u ms, acks held above %u pictures in the DSP, in_buf published as %s", g.meter_ms,
 	       g.ack_aus, g.total_backlog ? "the whole DSP backlog" : "the decoder's buffer");
 	if (!g.audio_off) {
-		struct focus_io fio = { focus_hmi_line, focus_phone_state, logmsg };
+		struct focus_io fio = { focus_hmi_line, logmsg };
 		int conn[FOCUS_SLOTS];
 
 		for (i = 0; i < AUDIO_STREAMS; i++)
@@ -1809,17 +1797,16 @@ int main(int argc, char **argv)
 			conn[FOCUS_SYSTEM] = 0;
 		conn[FOCUS_MIC] = g.audio.mic_conn;
 		conn[FOCUS_VOICE] = g.audio.out[AUDIO_SPEECH].vconn;
-		g.native = g.audio.media_native && !strcmp(g.audio.out[AUDIO_MEDIA].dev, "iom");
+		g.native = !strcmp(g.audio.out[AUDIO_MEDIA].dev, "iom");
 		if (g.native) {
 			struct player_io pio = { player_command, logmsg };
 
 			conn[FOCUS_MEDIA] = 0;
-			wavrm_native(1);
 			if (player_start(PLAYER_PATH, WAVRM_PATH,
 					 g.audio.iom_rate > 0 ? g.audio.iom_rate : g.audio.out[AUDIO_MEDIA].src_rate, &pio) < 0)
 				logmsg("player %s failed", PLAYER_PATH);
 		}
-		focus_init(conn, g.audio.restore, &fio);
+		focus_init(conn, &fio);
 		audio_start(&g.audio, audio_state, mic_cb);
 	}
 	pthread_create(&t, NULL, signal_thread, &sigs);

@@ -47,16 +47,6 @@ void wav_ring_put(struct wav_ring *r, const uint8_t *p, size_t n)
 	}
 }
 
-int64_t wav_ring_base(const struct wav_ring *r, size_t back)
-{
-	uint64_t b;
-
-	if (back > r->cap / 2)
-		back = r->cap / 2;
-	b = r->wr > back ? r->wr - back : 0;
-	return (int64_t)(b - b % 4);
-}
-
 static int add(struct wav_seg *seg, int k, int max, const uint8_t *p, size_t n)
 {
 	if (!n || k >= max)

@@ -1,5 +1,4 @@
 #include "focus.h"
-#include "aa.h"
 
 #include <pthread.h>
 #include <stdio.h>
@@ -16,16 +15,11 @@ static struct {
 	int conn[FOCUS_SLOTS];
 	int state[FOCUS_SLOTS];
 	int active[FOCUS_SLOTS];
-	int restore;
-	int prev;
-	int told_loss;
 	int navconn;
 	int session;
 	int hmi;
 	char out[8][24];
 	int nout;
-	int phone[4];
-	int nphone;
 } f = { PTHREAD_MUTEX_INITIALIZER };
 
 static void out(const char *fmt, int a)
@@ -34,29 +28,17 @@ static void out(const char *fmt, int a)
 		snprintf(f.out[f.nout++], sizeof(f.out[0]), fmt, a);
 }
 
-static void phone(int state)
-{
-	if (f.nphone < 4)
-		f.phone[f.nphone++] = state;
-}
-
 static void flush(void)
 {
 	char lines[8][24];
-	int phones[4];
-	int i, n = f.nout, np = f.nphone;
+	int i, n = f.nout;
 
 	memcpy(lines, f.out, sizeof(lines));
-	memcpy(phones, f.phone, sizeof(phones));
 	f.nout = 0;
-	f.nphone = 0;
 	pthread_mutex_unlock(&f.lock);
 	for (i = 0; i < n; i++)
 		if (f.io.hmi)
 			f.io.hmi(lines[i]);
-	for (i = 0; i < np; i++)
-		if (f.io.phone)
-			f.io.phone(phones[i]);
 }
 
 static int conn_of(int slot)
@@ -64,20 +46,8 @@ static int conn_of(int slot)
 	return f.conn[slot] < 0 ? f.navconn : f.conn[slot];
 }
 
-static int holds(int st)
-{
-	return st == S_STARTED || st == S_AUDIBLE;
-}
-
-static int shown(int st)
-{
-	return holds(st) || st == S_PAUSED;
-}
-
 static void set(int slot, int st)
 {
-	if (slot == FOCUS_MEDIA && shown(st) != shown(f.state[slot]) && f.hmi)
-		out("MEDIA %d\n", shown(st));
 	if (f.state[slot] != st && f.io.log)
 		f.io.log("focus %s conn %d: %s -> %s", slot_names[slot], conn_of(slot), state_names[f.state[slot]],
 			 state_names[st]);
@@ -94,20 +64,12 @@ static int slot_of(int conn)
 	return -1;
 }
 
-static int own_busy(void)
-{
-	return (conn_of(FOCUS_MIC) && f.state[FOCUS_MIC] != S_IDLE) ||
-	       (conn_of(FOCUS_VOICE) && f.state[FOCUS_VOICE] != S_IDLE);
-}
-
 static void request(int slot)
 {
 	if (!conn_of(slot) || !f.hmi || !f.session)
 		return;
 	if (f.state[slot] != S_IDLE)
 		return;
-	if (slot == FOCUS_MEDIA && f.restore)
-		out("AM E %d\n", 0);
 	out("AM R %d\n", conn_of(slot));
 	set(slot, S_REQUESTED);
 }
@@ -119,18 +81,12 @@ static void release(int slot)
 	if (f.hmi)
 		out("AM X %d\n", conn_of(slot));
 	set(slot, S_IDLE);
-	if (slot == FOCUS_MEDIA && f.restore && f.prev > 0 && f.prev != conn_of(slot) && f.hmi) {
-		if (f.io.log)
-			f.io.log("focus: giving the speakers back to conn %d", f.prev);
-		out("AM R %d\n", f.prev);
-	}
 }
 
-void focus_init(const int conn[FOCUS_SLOTS], int restore, const struct focus_io *io)
+void focus_init(const int conn[FOCUS_SLOTS], const struct focus_io *io)
 {
 	pthread_mutex_lock(&f.lock);
 	memcpy(f.conn, conn, sizeof(f.conn));
-	f.restore = restore;
 	f.navconn = 117;
 	f.io = *io;
 	pthread_mutex_unlock(&f.lock);
@@ -147,7 +103,6 @@ void focus_session(int on)
 			f.active[i] = 0;
 			release(i);
 		}
-		f.prev = 0;
 	}
 	flush();
 }
@@ -172,27 +127,16 @@ void focus_hmi(int connected)
 	flush();
 }
 
-void focus_phone(int type)
-{
-	pthread_mutex_lock(&f.lock);
-	if (type == 1 && f.session)
-		request(FOCUS_MEDIA);
-	else if (type == 4 && !f.active[FOCUS_MEDIA])
-		release(FOCUS_MEDIA);
-	flush();
-}
-
 void focus_active(int slot, int on)
 {
 	if (slot < 0 || slot >= FOCUS_SLOTS)
 		return;
 	pthread_mutex_lock(&f.lock);
 	f.active[slot] = on;
-	if (on) {
+	if (on)
 		request(slot);
-	} else if (slot != FOCUS_MEDIA) {
+	else
 		release(slot);
-	}
 	flush();
 }
 
@@ -218,14 +162,6 @@ void focus_am(const char *line)
 		flush();
 		return;
 	}
-	if (!strcmp(ev, "ENT")) {
-		if (conn > 0 && slot_of(conn) < 0)
-			f.prev = conn;
-		if (f.io.log)
-			f.io.log("focus: active entertainment conn %d, restore to %d", conn, f.prev);
-		flush();
-		return;
-	}
 	slot = slot_of(conn);
 	if (slot < 0) {
 		flush();
@@ -233,37 +169,20 @@ void focus_am(const char *line)
 	}
 	if (!strcmp(ev, "START")) {
 		if (f.state[slot] != S_IDLE) {
-			int was_paused = f.state[slot] == S_PAUSED;
-
 			out("AM F %d\n", conn);
 			set(slot, S_STARTED);
-			if (slot == FOCUS_MEDIA && was_paused && f.told_loss)
-				phone(AA_FOCUS_GAIN);
-			if (slot == FOCUS_MEDIA)
-				f.told_loss = 0;
 		}
 	} else if (!strcmp(ev, "FADED")) {
 		if (f.state[slot] != S_IDLE)
 			set(slot, S_AUDIBLE);
 	} else if (!strcmp(ev, "PAUSE")) {
 		out("AM D %d\n", conn);
-		if (f.state[slot] != S_IDLE) {
+		if (f.state[slot] != S_IDLE)
 			set(slot, S_PAUSED);
-			if (slot == FOCUS_MEDIA && !own_busy()) {
-				phone(AA_FOCUS_LOSS_TRANSIENT);
-				f.told_loss = 1;
-			}
-		}
 	} else if (!strcmp(ev, "STOP") || !strcmp(ev, "ERROR")) {
 		out("AM D %d\n", conn);
-		if (f.state[slot] != S_IDLE) {
+		if (f.state[slot] != S_IDLE)
 			set(slot, S_IDLE);
-			if (slot == FOCUS_MEDIA) {
-				f.prev = 0;
-				f.told_loss = 0;
-				phone(AA_FOCUS_LOSS);
-			}
-		}
 	}
 	flush();
 }

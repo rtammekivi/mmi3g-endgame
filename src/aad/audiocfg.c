@@ -45,15 +45,9 @@ void audio_defaults(struct audio_cfg *c)
 	c->mic_conn = 113;
 	c->mic_frag = 128;
 	c->mic_frags = 1;
-	c->restore = 1;
 	c->media_offer = 1;
-	strcpy(c->iom_out, "mixer:DSPOUT_TDM1_51_SAD");
-	strcpy(c->iom_type, "trackplayer");
 	c->iom_hold = 300;
-	c->iom_back = 2000;
 	c->iom_lead = 600;
-	c->media_focus = 1;
-	c->media_native = 1;
 	c->media_playkey = AA_KEY_PLAY;
 	c->media_skipdrop = 250;
 	strcpy(c->mix_out, "mixer:DSPOUT_TDM1_51_SAD");
@@ -79,24 +73,8 @@ int audio_cfg_line(struct audio_cfg *c, const char *line)
 	if (sscanf(line, " %31s %47s", key, val) != 2 || key[0] == '#')
 		return 0;
 	v = strtol(val, NULL, 0);
-	if (!strcmp(key, "restore")) {
-		c->restore = (int)v;
-		return 1;
-	}
-	if (!strcmp(key, "iom.out")) {
-		snprintf(c->iom_out, sizeof(c->iom_out), "%s", val);
-		return 1;
-	}
-	if (!strcmp(key, "iom.type")) {
-		snprintf(c->iom_type, sizeof(c->iom_type), "%s", val);
-		return 1;
-	}
 	if (!strcmp(key, "iom.hold")) {
 		c->iom_hold = (int)v;
-		return 1;
-	}
-	if (!strcmp(key, "iom.back")) {
-		c->iom_back = (int)v;
 		return 1;
 	}
 	if (!strcmp(key, "iom.lead")) {
@@ -117,14 +95,6 @@ int audio_cfg_line(struct audio_cfg *c, const char *line)
 	}
 	if (!strcmp(key, "media.offer")) {
 		c->media_offer = (int)v;
-		return 1;
-	}
-	if (!strcmp(key, "media.focus")) {
-		c->media_focus = (int)v;
-		return 1;
-	}
-	if (!strcmp(key, "media.native")) {
-		c->media_native = (int)v;
 		return 1;
 	}
 	if (!strcmp(key, "media.playkey")) {
