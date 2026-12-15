@@ -165,6 +165,10 @@ int hddMgrIoHandler(THREAD_POOL_PARAM_T *ctp) __asm__("FUN_0804677c");
 void hddMgrThreadBuffDestroy(void *buf) __asm__("FUN_08043404");
 int hddMgrQueueInit(void *queue, int count, int arg, int timeout) __asm__("FUN_080509fc");
 int hddMgrFsmInit(void *fsm, void *table) __asm__("FUN_0804afec");
+dispatch_context_t *hddMgrEventGetContext(void *queue) __asm__("FUN_08050818");
+void hddMgrEventFreeContext(void *queue, dispatch_context_t *ctp) __asm__("FUN_080508cc");
+int hddMgrQueueGet(void *queue, void *msg, void *arg, int *type) __asm__("FUN_08050d7c");
+void hddMgrEndProcess(int status) __asm__("FUN_08043258");
 int hddMgrEventInit(void *queue, dispatch_t *dpp, int arg) __asm__("FUN_08050958");
 int hddMgrTimerPulse(message_context_t *ctp, int code, unsigned flags, void *handle) __asm__("FUN_08044a20");
 
