@@ -9,6 +9,7 @@ import de.audi.atip.hmi.model.ChoiceListener;
 import de.audi.atip.hmi.modelaccess.ButtonModelApp;
 import de.audi.atip.hmi.modelaccess.ChoiceModelApp;
 import de.audi.atip.hmi.modelaccess.LabelModelApp;
+import de.audi.atip.thread.ATIPThreadPool;
 import de.audi.tghu.swdl.app.SwdlApp;
 import de.audi.tghu.swdl.app.SwdlProgressDSIHandler;
 import de.audi.tghu.swdl.app.Utilities;
@@ -34,6 +35,7 @@ ChoiceListener {
     int expectHide = 0;
     SwdlProgressDSIHandler progressDSIHandler;
     boolean allowPopups = true;
+    int metainfoRetries = 0;
 
     public PopupHandler(SwdlProgressDSIHandler swdlProgressDSIHandler) {
         this.progressDSIHandler = swdlProgressDSIHandler;
@@ -352,6 +354,15 @@ ChoiceListener {
             SwdlApp.modelPool.swdlRestartApplicationLabel.setText(Utilities.formatMessage(PopupHandler.getPopupTemplateText(n), new String[]{"", string3}));
             Framework.getHMIService().fireSMEvent(0, 170026);
             this.indicateDismissPopUp(1, "");
+        } else if (n == 10 && n2 == 0 && this.metainfoRetries < 15) {
+            ++this.metainfoRetries;
+            final String id = string;
+            ATIPThreadPool.getDefault().execute(new Runnable() {
+                public void run() {
+                    Utilities.sleep(2000L);
+                    PopupHandler.this.progressDSIHandler.doHandleUserSelection(10, id, 3);
+                }
+            });
         } else if (this.allowPopups) {
             new SwdlPopup(n, string, by, n2, n3, string3).doShow();
         } else {
