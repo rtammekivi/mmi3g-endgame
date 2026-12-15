@@ -2992,6 +2992,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **A byte loaded into a third register at 2.95 `-O0`** (`mov.b @r1,r3; mov r3,r2; mov r2,r1; add r3,r1` for a
   `short` table index): the source dereferences the array name, `isdigit(*ent->d_name)`; `ent->d_name[0]` loads into
   the address register (`mov.b @r2,r1; mov r1,r2; add r2,r1`, checkFreeMem).
+- **A call result stored straight from `r0` at 2.95 `-O0`** where ours copies it to `r1` first: the variable is not
+  `void *`; `void *p = malloc(n)` adds the `mov r0,r1`, `char *p` does not (MMI3GPerfLoad).
 - **A conditional branch to an unconditional `bra` at 2.95 `-O0`** at a loop test: the loop condition is an `&&`,
   `while (!found && (ent = readdir(dir)) != NULL)`, whose false label jumps on to the loop exit (checkFreeMem).
 - **Large field offset in r0**: `mov.w #off,r0; mov.l @(r0,rP),rN` repeated per use, where ours splits the offset

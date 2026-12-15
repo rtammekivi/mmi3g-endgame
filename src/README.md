@@ -57,3 +57,4 @@
 - `wrhex`: sysregs device value writer
 - `ejecthandler`: eject key to drive handler
 - `checkFreeMem`: free memory and CPU watchdog
+- `MMI3GPerfLoad`: free memory and CPU load logger
