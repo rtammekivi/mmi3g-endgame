@@ -1,0 +1,12 @@
+# dev-mv2trace
+
+Harman's MV2 trace resource manager (`usr/bin/dev-mv2trace`), C++ (libecpp-ne), 601 functions behind the asm-first
+link (ld 2.16.1, `hashorder split`, `--gc-sections`).
+
+- Link: `crt1 crti crtbegin <units> libsocket.so.2 <libsupc++ __cxa_pure_virtual> libecpp-ne.so.4 <libgcc>
+  libc.so.2 slog crtend crtn`, crt objects with `SHARED=1`. `__cxa_pure_virtual` (`0x0804d160`, its string at
+  `0x0804ed80`) is PIC: `linkasm.py --pic` names its `_Stderr@GOT` and `fwrite`/`_ZSt9terminatev` PLT words.
+- `.ctors`/`.dtors` hold static constructors and destructors, unit sections of their own.
+- 43 imports were referenced only by collected code (`gcname`; `wait` shares `pthread_cond_wait`'s string).
+- slog's globals are `-u` roots: the units reach it through raw addresses, so `--gc-sections` would drop it.
+- `qnx_info.py --load-paddr --fill-bss`, `QNX_usage` only (`--usage-raw`).
