@@ -339,7 +339,9 @@ def main():
     if aligns:
         with open(os.path.join(args.outdir, "align.s"), "w") as out:
             for name, power in aligns:
-                out.write('\t.section %s,"aw",@%s\n\t.p2align %d\n' % (name, "nobits" if name == ".bss" else "progbits", power))
+                out.write('\t.section %s,"%s",@%s\n\t.p2align %d\n' % (
+                    name, {".rodata": "a", ".text": "ax"}.get(name, "aw"), "nobits" if name == ".bss" else "progbits",
+                    power))
     print("%d units, %d symbolic words, %d cross-unit labels" % (nunits, len(refs), len(globl)))
 
 

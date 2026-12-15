@@ -535,6 +535,10 @@ definition only when that one is weak or a function, so the build makes the libc
 (TimeLogger). That binary's imports also needed `layout/so/sdk7.sizes`, sdk1 with `malloc` 40 and `gettimeofday`
 176.
 
+2.95 executables converting `long long` to floating point link `__floatdidf`/`__floatdisf` (frame pointer, scheduled,
+ahead of `__sdivsi3_i4`): the branch's `libgcc2.c` with `-DL_floatdidf`/`-DL_floatdisf` and mme-becker's libgcc
+flags and `src/mme-becker/libgcc` headers (MMI3GPerfLoad).
+
 Harman 2.95 `-O3` (if-start): static helpers inlined without a copy, a public one inlined and also emitted after the
 last function, and `.rodata` in definition order of the functions, so strings of an inlined helper defined first
 sit ahead of those of every out-of-line function.
@@ -2192,7 +2196,9 @@ loaded data, appends `QNX_info`, the optional `QNX_usage` (`--usage <source>`) a
 headers, trims each `PT_LOAD` to its last non-empty section, reduces the empty `PT_NOTE` to type and alignment, and
 for executables zeroes `p_paddr` on `PT_PHDR` and the writable `PT_LOAD`. `--data-paddr` keeps the writable
 `PT_LOAD`'s physical address (vdev-logvolmgr, whose data segment also carries its bss: `--fill-bss`).
-`--no-final-newline` is for a `QNX_usage` that ends without one (mme-update ends in three spaces); `--usage-raw`
+A `PT_NOTE` with no address that points at the first 4-byte boundary after the loaded data, where the section headers
+start (a note the final strip wrote over), is `--note-size <its p_filesz>`; with `--usemsg` the other headers lose
+`p_paddr` (checkFreeMem, MMI3GPerfLoad). `--no-final-newline` is for a `QNX_usage` that ends without one (mme-update ends in three spaces); `--usage-raw`
 would give the section alignment 0.
 Such executables have a file size that is not page-rounded (`--size`). `--pack` moves every `PT_LOAD` after the first
 up to the end of the data before it (readsmart: the data `PT_LOAD` 2 bytes up, to the end of `.rodata`) while
@@ -2222,7 +2228,11 @@ object that are not exports. Symbols the original first saw after a library (sta
 there. Weak imports (`tolower` behind ctype macros) stay weak only when every reference is weak: linkasm marks them
 `.weak` in every unit and keeps them in unit0 with `.set .Lweak_<name>, <name>` (gas drops an unreferenced
 undefined `.weak`). `align .data 3` adds an empty aligned section when the output section is more aligned than any
-unit. `tools/qnx_info.py --usemsg` covers the ifs-root usemsg'd form (paddr zeroed outside `PT_LOAD`, empty
+unit. An 8-aligned `.rodata` start (dev-nvram, behind a `.fini` ending on a 4-byte boundary) takes `align
+.rodata 3` with `units/align.o` linked ahead of the units (last, the empty section pads the end); linkasm gives it
+flags `"a"`, so the text segment stays `R E`. A 32-aligned `.text` start behind the PLT (dev-videoctrl) takes
+`align .text 5` with `units/align.o` linked ahead of `crt1.o`. `tools/qnx_info.py --usemsg` covers the ifs-root
+usemsg'd form (paddr zeroed outside `PT_LOAD`, empty
 `PT_NOTE` zeroed, `QNX_info` alignment 0).
 
 Executables without `-E` whose objects interleave with libraries (io-media-nvidia) take `hashorder split`: each
@@ -2308,6 +2318,14 @@ header (`-include`), patched functions in an own file under `src/<library>/`. Th
 with a different compiler than the vendor's own: QNX's GCC 2.95 saves `pr` in every frame-pointer function, the
 nto build does not, so a leaf function that keeps `pr` off the stack points to the nto compiler (Gracenote zlib).
 A builtin `memcpy` that calls a renamed function means the object was renamed after compiling (`-redefine-sym`).
+A static library one binary already has in C is often in another one byte for byte: compile its sources and slide each
+object over the other binary's function starts with relocations masked (io-char and libpm from PSSBSSProcess are
+50 objects of devc-ser8250hb). Their cobjects lines name the first binary's files and `<name>.deps` its dirs. The
+sources call still-asm code by the first binary's `FUN_`/`d_`/`s_` names: the second binary's relocated pool words
+at each reloc site give the new address of every name (minus the in-place addend), and `layout/<name>.redefine`
+(objcopy `--redefine-syms`, applied to every C object) maps old names to the new ones, to a static object's real name
+(`slogf`) or, for a function the first binary has in C and the second still in asm, from its real name to `FUN_`.
+An object that only differs in the zero fill after its last function wants `-nopad` there.
 A library the vendor changed throughout goes in as a checked-in copy of the upstream files, edited to match
 (mme-becker's mpeg4ip in `src/mme-becker/mp4v2`). Code the binary lacks against a release is usually an older
 release, not a vendor deletion: date the base from the upstream history (CVS imports on GitHub keep per-file logs
@@ -2424,7 +2442,12 @@ firmware file with `tools/parkgen.py <original> layout/<name>.park fw` and splic
 In a non-PIC executable that links at the original's addresses (srv-starter-ClientQNX), write the body from the
 firmware: halfwords as `.short`, each `mov.l` pool word as `.long <name>` when the C build's unstripped link (`as -L`,
 no `-s`) has a symbol there (`.LC` literals after `strorder.py`, imports at their PLT address, globals), so
-`--gc-sections` keeps what only the body references; the rest stays raw.
+`--gc-sections` keeps what only the body references; the rest stays raw. `tools/parkexe.py <original> <start> <end>
+<unstripped elf>` writes that body for `parkspec.py`; the spec section is `== park/<function>` (showtimes). When the C
+function has another size, a first pass without the ELF names only the `.dynsym` symbols and, with `--literals
+<file.s>`, the strings by their text; the spliced build then has the original's layout, and a second pass on its
+unstripped link names the rest (rdhex, flashit). `strorder.py` then needs every literal the body uses named: one
+left raw is sorted wherever its text first occurs.
 A PIC function that calls only functions of the binary through `bsrf` and reaches data through GOT-relative
 words, with no GOT slot of its own, parks as one `@half <start> <end>` range: every word is position-relative and
 comes out right once the layout matches (libhybrid's JNI wrappers).

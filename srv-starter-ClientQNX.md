@@ -28,6 +28,7 @@ What it took to get there:
   for the waitAll block puts the success arm out of line.
 - The case order in the source (`p e b I c s P i v r h`) sets reload's round-robin over r0-r2, which decides whether
   a flag store is `@(r0,r14)` (reload_combine) or `@(disp,base)`; bb-reorder keeps the firmware layout regardless.
-Ruled out: GCC 3.3.5 and QNX 3.3.6 (1052/1142 lines), `-O1` plus O2 flags, `-O3`/`-fweb`, dropping
+Ruled out: GCC 3.3.5 and QNX 3.3.6 (1052/1142 lines), `-O1` plus O2 flags, `-fno-strict-aliasing` (which
+srv-starter-QNX's `resmgr.c` takes; same 927 differing bytes), `-O3`/`-fweb`, dropping
 `-frename-registers` or `-fno-regmove`, `_Bool`/`int` for execute/shutdown, `volatile` or block-scoped counts,
 `while ((c = getopt()) != -1)`, greedy searches over case order and over single flags.

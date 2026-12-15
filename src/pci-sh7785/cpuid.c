@@ -1,16 +1,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <sys/mman.h>
-#include <hw/inout.h>
-
-struct sh_cpu {
-    uint32_t pvr;
-    uint32_t pvr_mask;
-    uint32_t prr;
-    uint32_t prr_mask;
-    uint32_t flags;
-    const char *name;
-};
+#include "sh7785.h"
 
 const struct sh_cpu sh_cpus[] = {
     { 0x10200600, 0xffffff00, 0x900, 0xfffffff0, 0xe40, "SH7780 (1st cut)" },

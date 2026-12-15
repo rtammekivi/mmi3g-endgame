@@ -219,6 +219,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Byte flag tests as `extu.b; shlr2; shlr; xor #1; and #1`** with `mov.b`/`or #13`/`mov.b` for the sets: an
   `unsigned char` member and explicit shifts, `if (!((f >> 3) & 1))` and `f |= 13`. `unsigned char` bitfields give
   `mov.l` accesses under SH's `SLOW_BYTE_ACCESS` (ndr `GyroKalman`).
+- **A 32-bit bit test as `shlr8; shlr2; xor #1; and #1; tst`**: an `int` local, `int fto = !(x & 0x400); if (fto)`;
+  `if (!((x >> 10) & 1))` and `== 0` forms give `and #1; tst` and branch the other way (pci-sh7785 `check_pcicr`).
 - **A comparison materialised with `negc` and tested again with `tst`** where ours branches on the load: the test
   came from an inline member returning `int` (`int UseGps() { return mGpsMode != 0; }`).
 - **Loads of several members ahead of an unrelated constant store** (the products stored after it): the source read
@@ -2987,6 +2989,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `volatile`: a `volatile T *b` parameter, with `a`'s field plain (io-media-nvidia `discplayer_volume.cc`).
 - **Infinite loop at `-O0`**: `while (1)` emits a `nop` after its label, `for (;;)` does not (dp_shutdown,
   discplayer_shutdown.cc).
+- **A byte loaded into a third register at 2.95 `-O0`** (`mov.b @r1,r3; mov r3,r2; mov r2,r1; add r3,r1` for a
+  `short` table index): the source dereferences the array name, `isdigit(*ent->d_name)`; `ent->d_name[0]` loads into
+  the address register (`mov.b @r2,r1; mov r1,r2; add r2,r1`, checkFreeMem).
+- **A call result stored straight from `r0` at 2.95 `-O0`** where ours copies it to `r1` first: the variable is not
+  `void *`; `void *p = malloc(n)` adds the `mov r0,r1`, `char *p` does not (MMI3GPerfLoad).
+- **A conditional branch to an unconditional `bra` at 2.95 `-O0`** at a loop test: the loop condition is an `&&`,
+  `while (!found && (ent = readdir(dir)) != NULL)`, whose false label jumps on to the loop exit (checkFreeMem).
 - **Large field offset in r0**: `mov.w #off,r0; mov.l @(r0,rP),rN` repeated per use, where ours splits the offset
   into `add #K; mov.l @(d,rN)`, is an index the front end could not fold: `int k = 37; ((T **)p)[k]`. The address
   stays reg+reg and reload rematerialises the constant at each use (nv_h264p_nbr_nonaff.cc).
@@ -4647,6 +4656,41 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`mov.l @(8,r14),r1; tst r1,r1; mov.l @(20,r1),r5; mov.b @r5,r1`, ours loads both into r5) is
   `strcmp(n->value, "") == 0`: GCC folds it to the same byte test, but `*n->value == 0`, `n->value[0]`, `strlen`, a
   path local or a cast pointer tie the node to the string's register (SSSProcess `GDM_GetDbVersion`, 3 to 0).
+
+- **Every register of an inlined helper one higher than the original's** (a pointer the original loads into r8
+  in r9, the caller's locals shifted with it): one status variable assigned by two calls whose ranges overlap a
+  third value. A helper that tests `r = GetResult(...)` and later `r = GetNext(...)` gives `r` one pseudo whose
+  first range crosses the pointer's, so the pointer can't share `r`'s register; a separate variable for each call
+  frees it (SSSProcess `GDM_ParseResult`, 379 to 75). Read the conflicts in a `-dg` dump (`;; N conflicts:` in
+  `.greg`) to find which pseudo blocks the register.
+- **An inlined helper's copy of a caller argument in a register or slot of its own**: the tree inliner copies each
+  argument into a new variable unless the argument is a `const` declaration that the parameter is also declared
+  `const` for; then it substitutes it. `const int id` on both the outer function's parameter and the helper's
+  dropped a frame slot and a move (SSSProcess `GDM_BuildEvent`, 291 to 279).
+- **A status copy `ret = r` that makes later zero stores use another register**: `if ((ret = helper()) == 0)` and
+  `r = helper(); if (r != 0) ret = r; else ...` give different pseudos for the result; with the second, `ret`
+  keeps its initial zero, which `cse` reuses for later zero stores (`GDM_BuildEvent`, 279 to 153).
+- **Crossjumped tails keep the later block**: when an error call and a success call share one `jsr @r0` and the
+  original's error block loads its arguments inline and `bra`s into the success path's call, the error branch comes
+  first in the source (`if (ParseHeader(...) != 0) Error(...); else {...; Free(...);}`); with the arms the other way
+  round the success path jumps into the error's call instead (SSSProcess channel thread, 560 to 398).
+- **Zero-initialised locals in a large inlined body**: address-taken locals take frame slots in the order their
+  address is first taken, so a matching frame says nothing about the declaration order. The declaration order shows
+  in which known-zero register cse stores from: the first initialised register variable (`int r = 0;`) becomes the
+  zero source for every later `= 0` store, so order declarations by the original's store sequence and its zero
+  registers (SSSProcess channel thread).
+- **Spilled pointers stored right after the stores they address** (`mov.l r1,@r3; mov.l r3,@(28,r2)`), read back
+  only for some calls while the code after a join uses `r14 + K` again: pointer locals (`char **pmsg = &msg;`) or
+  an inlined helper's pointer parameters used in those calls, with the later code naming the locals directly.
+
+- **QNX `alloca` behind a zero test**: `cmp/eq #-1` on a `strlen` (or `tst` on a size) before the `__stackavail`
+  compare and the `sub` from `r15` is `((s) ? alloca(s) : NULL)` around `<alloca.h>`'s `alloca`, with `s = len + 1`
+  folded to `len != -1`; a NULL result stays in the frame slot the later `&&` tests read (srv-starter-QNX
+  `utils_spawnProcess`, `io_write_starter`).
+- **Counting down with the old index**: a guard `cmp/pl len`, the index preset to `len - 1`, and in the loop a copy of
+  the index before its decrement that the closing `cmp/pl` tests, is `while (i-- > 0) ... s[i] ...` with `i = len`;
+  `for (i = len - 1; i >= 0; i--)` tests the new index with `cmp/pz`, and `s[i - 1]` with `i > 0` strength-reduces to
+  a pointer (srv-starter-QNX `countArgs`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

@@ -1,0 +1,58 @@
+080454e0 src/PSSBSSProcess/io-char/ttc.c .data=080537c0 .rodata=08051828
+08046160 src/PSSBSSProcess/io-char/iochar_send_event.c
+08046220 src/PSSBSSProcess/io-char/tte.c .rodata=08051bd8
+08046dc0 src/PSSBSSProcess/io-char/check_drain.c
+08046f20 src/PSSBSSProcess/io-char/tti_flags.c
+080471e0 src/PSSBSSProcess/io-char/tti.c
+080478e0 src/PSSBSSProcess/io-char/tti2.c
+08047f20 src/PSSBSSProcess/io-char/wait.c
+08048420 src/PSSBSSProcess/io-char/tti_unpage.c
+08048540 src/PSSBSSProcess/io-char/tto_checkclients.c
+08048620 src/PSSBSSProcess/io-char/tcflush_dev.c
+080486e0 src/PSSBSSProcess/io-char/iochar_init_power.c .rodata=08051ef4
+08048ac0 src/PSSBSSProcess/io-char/iochar_pm_activate.c
+08048b40 src/PSSBSSProcess/io-char/iochar_setpower.c .rodata=08052040
+08049080 src/PSSBSSProcess/io-char/iochar_power_thread.c .rodata=08052218
+08049360 src/PSSBSSProcess/io-char/io_close_dup.c
+08049560 src/PSSBSSProcess/io-char/io_close_ocb.c
+08049860 src/PSSBSSProcess/io-char/devctl_wait_power.c
+08049b60 src/PSSBSSProcess/io-char/iochar_endian_swap.c
+08049f00 src/PSSBSSProcess/io-char/io_devctl.c
+0804b260 src/PSSBSSProcess/io-char/io_notify.c
+0804b460 src/PSSBSSProcess/io-char/io_pathconf.c
+0804b540 src/PSSBSSProcess/io-char/io_read.c
+0804b960 src/PSSBSSProcess/io-char/tto_findchar.c
+0804b9c0 src/PSSBSSProcess/io-char/tti_raw.c
+0804bc40 src/PSSBSSProcess/io-char/tti_canon.c
+0804bd60 src/PSSBSSProcess/io-char/tti_pty.c
+0804bda0 src/PSSBSSProcess/io-char/io_unblock.c .rodata=0805225c
+0804c540 src/PSSBSSProcess/io-char/tx_inject.c
+0804c680 src/PSSBSSProcess/io-char/job.c
+0804c7c0 src/PSSBSSProcess/io-char/pstore_create.c
+0804c880 src/PSSBSSProcess/io-char/pstore_delete.c
+0804c900 src/PSSBSSProcess/io-char/pstore_save_state.c .rodata=08052320
+0804ca40 src/PSSBSSProcess/io-char/pstore_restore_state.c .rodata=0805235c
+0804cca0 src/PSSBSSProcess/io-char/pstore.c .rodata=08052470
+0804cec0 src/PSSBSSProcess/io-char/timer_queue.c
+0804d140 src/PSSBSSProcess/io-char/timer_tick.c .rodata=080524d0
+0804d4c0 src/PSSBSSProcess/io-char/tto_echo.c
+0804d780 src/PSSBSSProcess/io-char/tti_edit.c
+0804df60 src/PSSBSSProcess/libpm/_pm_connect.c -gcc=nto2.95 -O -fno-function-cse -nopad
+0804e060 src/PSSBSSProcess/libpm/pm_valid_hdl.c
+0804e080 src/PSSBSSProcess/libpm/_pm_pathname.c .rodata=08052504
+0804e140 src/PSSBSSProcess/libpm/pmd_activate.c
+0804e220 src/PSSBSSProcess/libpm/pmd_attach.c
+0804e3c0 src/PSSBSSProcess/libpm/pmd_power_null.c
+0804e3e0 src/PSSBSSProcess/libpm/pmd_attr.c
+0804e5c0 src/PSSBSSProcess/libpm/pmd_lock.c
+0804ea40 src/PSSBSSProcess/libpm/pmd_handler.c
+0804eb80 src/PSSBSSProcess/libpm/pmd_power.c
+0804ed60 src/PSSBSSProcess/libpm/pmd_setmode.c
+0804ef40 src/PSSBSSProcess/libps/drv_ps_obj_id.c .rodata=08052514
+0804f220 src/PSSBSSProcess/libps/ps_obj_close.c
+0804f320 src/PSSBSSProcess/libps/ps_connect.c .data=080537f0 .rodata=0805254c
+0804f440 src/PSSBSSProcess/libps/ps_obj_load.c
+0804f540 src/PSSBSSProcess/libps/ps_obj_loadable.c
+0804f620 src/PSSBSSProcess/libps/ps_obj_store.c
+0804f700 src/PSSBSSProcess/libps/ps_obj_open.c
+0804f860 src/PSSBSSProcess/libps/ps_obj_unlink.c

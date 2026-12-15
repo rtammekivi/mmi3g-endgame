@@ -1,0 +1,74 @@
+# dev-adjmanager link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 080412dc 08047320
+section .rodata 080477ec 0804a324
+section .data 0804b408 0804b410
+section .bss 0804b558 0804b74c
+object @LIBS .text 08047320 08047320 .rodata 0804a324 0804a324 .data 0804b410 0804b410 .bss 0804b74c 0804b74c
+align .bss 3
+hashorder split
+import free 08041238
+import dispatch_block 0804121c
+import close 08041200
+import open 080411e4
+export __set_fpscr 08046bd0 function 48
+import strlen 080411c8
+import exit 080411ac
+import iofunc_func_init 08041190
+import pthread_mutex_lock 08041174
+# linker _end 0804b74c
+# linker _edata 0804b4f4
+import fwrite 08041158
+export __udivdi3_i4 08046c80 function 32
+import _Stderr 0804b508 size=80
+import dispatch_create 0804113c
+import ThreadCtl 08041120
+import atexit 08041104
+import sprintf 080410e8
+import delay 080410cc
+import pthread_mutex_unlock 080410b0
+import MsgSendv 08041094
+import fclose 08041078
+export main 080450c0 function 1576
+import getopt 0804105c
+# linker __bss_start 0804b4f4
+import fopen 08041040
+import _init_libc 08041024
+import fread 08041008
+# linker _btext 08041260
+import memcmp 08040fec
+export __fpscr_values 0804b408 object 8
+import dispatch_context_alloc 08040fd0
+import atoh 08040fb4
+import mmap_device_memory 08040f98
+import strncmp 08040f7c
+import signal 08040f60
+import ferror 08040f44
+import __get_errno_ptr 08040f28
+import fseek 08040f0c
+export __divdi3_i4 08046c00 function 100
+import fprintf 08040ef0
+import write 08040ed4
+import calloc 08040eb8
+import basename 08040e9c
+export __udivsi3_i4 08046ba0 function 48
+import __stackavail 08040e80
+export __udivmoddi4 08046ca0 function 1644
+import vsnprintf 08040e64
+import optarg 0804b500
+import malloc 08040e48
+import feof 08040e2c
+import system 08040e10
+import puts 08040df4
+import perror 08040dd8
+import _syspage_ptr 0804b4fc
+import resmgr_attach 08040dbc
+import getpid 08040da0
+import errno 0804b4f8
+import iofunc_attr_init 08040d84
+# linker _DYNAMIC 0804b340
+import snprintf 08040d68
+import strerror 08040d4c
+import iofunc_devctl_default 08040d30
+import printf 08040d14
+import dispatch_handler 08040cf8
+import strcpy 08040cdc

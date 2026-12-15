@@ -59,6 +59,16 @@ typedef struct hddmgr_cfg {
     unsigned flags;
 } hddmgr_cfg_t;
 
+typedef struct hddmgr_ctl {
+    int f0;
+    unsigned stop;
+    void *arg;
+    int f12[6];
+    int f36;
+    int f40;
+    int state;
+    pthread_mutex_t mutex;
+} hddmgr_ctl_t;
 
 typedef struct hddmgr {
     iofunc_mount_t mount;
@@ -88,6 +98,11 @@ typedef struct hddmgr {
         char *name;
         unsigned flags;
     };
+    struct hddmgr_path {
+        struct hddmgr_path *next;
+        struct hddmgr_path **prev;
+        char *name;
+    };
     struct hddmgr_part {
         struct hddmgr_part *next;
         struct hddmgr_part **prev;
@@ -103,7 +118,7 @@ typedef struct hddmgr {
     struct hddmgr_f4a8 {
         int f0;
         struct hddmgr_attr *devs;
-        struct hddmgr_proc *paths;
+        struct hddmgr_path *paths;
         struct hddmgr_part *parts;
         struct hddmgr_proc *procs;
     } f4a8[1];
@@ -122,9 +137,9 @@ typedef struct hddmgr {
         int value;
     } *prefixes;
     unsigned fce0;
-    int fce4;
-    int fce8;
-    int fcec;
+    int accessDef;
+    int accessAdv;
+    int accessSup;
     int fcf0;
     int fcf4;
 } hddmgr_t;

@@ -80,6 +80,9 @@ libsupc++'s `pure.cc` (QNX GCC 3.3.5 `-O2 -fPIC`) and libgcc between `libecpp-ne
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
 - `srv-starter-ClientQNX`: `main` in `layout/srv-starter-ClientQNX.park` (`srv-starter-ClientQNX.md`).
+- `showtimes`: `main` in `layout/showtimes.park` (`showtimes.md`).
+- `rdhex`: `main` in `layout/rdhex.park` (`rdhex.md`).
+- `flashit`: `etfs_write`, `etfs_verify`, `main` in `layout/flashit.park` (`flashit.md`).
 
 ## vdev-flexgps
 
@@ -178,16 +181,44 @@ file each (`dev-mlb.md`).
 Harman's display layer manager, 139 functions behind the asm-first link; functions go to C one file each
 (`layermanager.md`).
 
+## dev-nvram
+
+Harman's NVRAM resource manager, GCC 3.4.4 `-m4a` C, 30 functions behind the asm-first link (ld 2.15, old
+layout); functions go to C one file each (`dev-nvram.md`).
+
+## dev-i2c-hbfpga
+
+Harman's FPGA I2C resource manager, GCC 3.4.4 `-m4a` C, 71 functions behind the asm-first link (multicored's
+layout); functions go to C one file each (`dev-i2c-hbfpga.md`).
+
+## dev-adjmanager
+
+Harman's adjust data resource manager, GCC 3.4.4 `-m4` C, 24 functions behind the asm-first link (dev-ipc's
+layout); functions go to C one file each (`dev-adjmanager.md`).
+
+## dev-sysregs
+
+Harman's FPGA register set resource manager, GCC 3.4.4 `-m4a` C, 93 functions behind the asm-first link
+(dev-ipc's layout plus devb-sdc-hbfpga's PIC DMA code); functions go to C one file each (`dev-sysregs.md`).
+
+## videotest
+
+Harman's dev-videoctrl test tool against libgf.so.1, GCC 3.4.4 C, 15 functions behind the asm-first link;
+functions go to C one file each (`videotest.md`).
+
+## dev-videoctrl
+
+Harman's video input resource manager against libgf.so.1, GCC 3.4.4 `-m4a` C, 24 functions behind the asm-first
+link; functions go to C one file each (`dev-videoctrl.md`).
+
 ## Harman ifs-root binaries still copied from stock
 
 `make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
 verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `<name>.md` for its notes.
 
-- Harman resource managers and drivers: `dev-sysregs`, `rdhex`, `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`,
-  `videotest`, `dev-nvram`, `if-test`, `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
-- Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`, `checkFreeMem`, `MMI3GPerfLoad`,
-  `showtimes`.
+- Harman resource managers and drivers: `if-test`, `eject-cd` (`usr/bin`, `usr/sbin`).
+- Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`.
 
 Out of scope: NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
 `libGLES_CM`, `libEGL`, `libned`), QNX builds (`USER=pspbuild`/`toolsbuild`/`oscomp`/`osbuild`: `devb-eide-hbfpga`,
