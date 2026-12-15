@@ -488,6 +488,23 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
 8. Android Auto switched off in the MMI (`aa_off`) or the HMI not answering: 8 s after the request `source: the MMI
    did not select Android Auto in 8000 ms, the phone loses the media focus`, the phone stops.
 
+## Car test: native source, cluster and status line
+
+`media.native 1`; the old now-playing page (190095) must not appear in `aa-hmi.log`.
+
+1. Android Auto music playing, cluster on the audio page: first line the track title, second line the artist with
+   the stock category symbol, below it the progress bar, moving (HMI `cluster status screen <id> with the progress
+   bar` when the page opens). Note what the symbol looks like.
+2. Skip on the steering wheel: title, artist and bar follow within a second or two.
+3. Before the first title arrives, or with a player that sends none: first line "Android Auto", no second line.
+4. Cluster on the navigation page with Android Auto music: the stock page with the media header (190020), title in
+   the header; with the radio as the source the stock radio header.
+5. Roll the cluster wheel on the audio page: HMI `cluster screen <id> -> 190097 (Android Auto), media browser`, the
+   phone's browse tree; choosing an entry plays it. With a phone without browser: `... skip list`, previous/next.
+6. Switch to SD or Jukebox with the audio page open: the bar goes, title and folder line are the stock ones (the
+   folder line shows the folder again after the next track change at the latest). Bluetooth: title only, no bar.
+7. MMI status line (top of any screen): the Android Auto icon and the track title.
+
 ## Car test: native source, last mode
 
 1. Android Auto music playing (selected by hand or by the phone), ignition off with the phone left connected.
@@ -1117,7 +1134,20 @@ The pieces:
   phone's request does; MME's play gives the phone the focus and the play key. Until then the stock last mode
   plays. A wish that is not met in the 3 minutes is dropped with the file.
 
-Not yet: the cluster and the status line show what the stock code shows for a stream source; a skip plays out the
+- Cluster and status line come from the stock pages, fed by the media application's models. With source 12
+  active the media application has the audio focus and the cluster's audio source choice is 1, so the cluster
+  state machine shows its media pages and the navigation page with the media header by itself. Title line: the
+  track name label, "Android Auto" while there is no title. Subtitle line: the artist, shown through the stock
+  folder line (subtitle choice 13, `folderNameLabel`, folder symbol 32, the one the stock uses for an artist
+  category). Progress: the stock audio status pages (190010, 190014-190016, 190075, 190085, 190086) are
+  `AndroidAutoStatusScreen`, a `CombiScreen` that adds a ten-segment bar in text element 12 while
+  `AudioStreamContent` reports a duration for source 12; for every other source it paints what `CombiScreen`
+  paints. The list pages (190006, 190007, 190017, 190096, 190098) cannot come from MME, which has one device track
+  and no list; for both stream sources `AndroidAutoLink.streamScreen` puts `AndroidAutoClusterScreen` in their
+  place: the phone's media browser for Android Auto when the phone offers one, the previous/next list otherwise
+  and for Bluetooth. Skip from that list is the stock hard key.
+
+Not yet: a skip plays out the
 audio io-media has buffered (about 1 s). With the radio screen itself showing while the phone has taken the
 source, tuning does not take the audio back; MEDIA and RADIO do.
 

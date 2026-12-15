@@ -3,6 +3,7 @@
  */
 package de.audi.tghu.media.app;
 
+import de.audi.tghu.media.app.audiostream.AudioStreamContent;
 import de.audi.atip.hmi.model.ButtonListener;
 import de.audi.atip.hmi.model.ModelGroup;
 import de.audi.atip.hmi.modelaccess.ChoiceModelApp;
@@ -177,8 +178,11 @@ implements ButtonListener {
                 } else {
                     switch (this.mediaPlayer.contentMgr.getActiveContentType()) {
                         case 6:
-                        case 7:
                             i = 0;
+                            break;
+                        case 7:
+                            MediaContent mediaContent = this.mediaPlayer.contentMgr.getActiveContent();
+                            i = mediaContent instanceof AudioStreamContent && ((AudioStreamContent)mediaContent).hasArtist() ? 13 : 0;
                             break;
                         default:
                             boolean z = this.mediaPlayer.contentMgr.getActiveContentType() != 1 || this.mediaPlayer.modelBank.folderDepthChoice.getValue() == 0;

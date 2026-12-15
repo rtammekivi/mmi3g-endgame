@@ -9,6 +9,7 @@ import org.dsi.ifc.base.DSINonFatalException;
 import org.dsi.ifc.media.EntryInfo;
 import org.dsi.ifc.media.ListEntry;
 import de.audi.tghu.media.app.ATIPServices;
+import de.audi.tghu.fwhmi.AndroidAutoStatusScreen;
 import de.audi.atip.hmi.model.ButtonListener;
 import de.audi.tghu.media.app.MediaSource;
 import de.audi.tghu.media.app.MediaPlayer;
@@ -28,6 +29,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     private int durationChecks;
     private int durationCheckPos;
     private boolean a2dpConnected = true;
+    private boolean artistShown;
     
     public AudioStreamContent(final MediaPlayer mediaPlayer) {
         super(mediaPlayer, 7, "audio stream", true);
@@ -44,6 +46,22 @@ public class AudioStreamContent extends AbstractMultiMediaContent
 
     protected boolean isAutoPlay() {
         return super.source != ANDROID_AUTO;
+    }
+
+    public boolean hasArtist() {
+        return this.artistShown;
+    }
+
+    private void showArtist(final String artist) {
+        if (artist.length() > 0) {
+            super.modelBank.folderNameLabel.setText(artist);
+            super.modelBank.combiDataFolderSymbolChoice.setValue(32);
+            this.artistShown = true;
+        } else if (this.artistShown) {
+            super.modelBank.folderNameLabel.setText("---");
+            super.modelBank.combiDataFolderSymbolChoice.setValue(31);
+            this.artistShown = false;
+        }
     }
     
     public void initSettings() {
@@ -117,7 +135,9 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         } else {
             super.modelBank.ipodTitleLabel.setText(ATIPServices.getHMIService().getText(TEXT_EXTERNAL_SOURCE));
         }
-        super.modelBank.trackNameLabel.setText(this.isPlayer() ? title : "");
+        final boolean aa = super.source == ANDROID_AUTO;
+        super.modelBank.trackNameLabel.setText(this.isPlayer() ? (aa && title.length() == 0 ? "Android Auto" : title) : "");
+        this.showArtist(aa && title.length() > 0 && artist != null ? artist : "");
         if (super.mediaPlayer.combiHandler != null) {
             super.mediaPlayer.combiHandler.updateTitleLines();
         }
@@ -130,6 +150,8 @@ public class AudioStreamContent extends AbstractMultiMediaContent
             max = this.trackDuration / 1000;
             value = Math.min(this.trackPosition, this.trackDuration) / 1000;
         }
+        final boolean aa = super.source == ANDROID_AUTO;
+        AndroidAutoStatusScreen.progress(aa ? value : 0, aa ? max : 0);
         if (max != this.progressMax) {
             this.progressMax = max;
             this.progressValue = value;

@@ -3,6 +3,7 @@
  */
 package de.audi.tghu.combi.hmi;
 
+import de.audi.tghu.fwhmi.AndroidAutoStatusScreen;
 import de.audi.atip.base.Framework;
 import de.audi.atip.hmi.HMIService;
 import de.audi.atip.hmi.model.ChoiceModel;
@@ -504,7 +505,7 @@ extends AbstractScreenFactory {
         combiController.add(combiChoiceLabel2);
         combiController.add(combiChoiceLabel3);
         combiController.add(combiChoiceLabel4);
-        CombiScreen combiScreen = new CombiScreen(190010);
+        CombiScreen combiScreen = new AndroidAutoStatusScreen(190010);
         combiScreen.setViews(new HMIView[]{combiChoiceLabel, combiChoiceLabel2, combiChoiceLabel3, combiChoiceLabel4});
         combiScreen.add(combiController);
         combiScreen.setLogicalWidgetID(3);
@@ -655,7 +656,7 @@ extends AbstractScreenFactory {
         combiController.add(combiChoiceLabel2);
         combiController.add(combiLabel2);
         combiController.add(combiMenu);
-        CombiScreen combiScreen = new CombiScreen(190014);
+        CombiScreen combiScreen = new AndroidAutoStatusScreen(190014);
         combiScreen.setViews(new HMIView[]{combiChoiceLabel, combiChoiceLabel2});
         combiScreen.add(combiController);
         combiScreen.setLogicalWidgetID(2);
@@ -690,7 +691,7 @@ extends AbstractScreenFactory {
         combiController.add(combiChoiceLabel);
         combiController.add(combiChoiceLabel2);
         combiController.add(combiLabel2);
-        CombiScreen combiScreen = new CombiScreen(190015);
+        CombiScreen combiScreen = new AndroidAutoStatusScreen(190015);
         combiScreen.setViews(new HMIView[]{combiChoiceLabel, combiChoiceLabel2});
         combiScreen.add(combiController);
         combiScreen.setLogicalWidgetID(3);
@@ -738,7 +739,7 @@ extends AbstractScreenFactory {
         combiController.add(combiChoiceLabel2);
         combiController.add(combiChoiceLabel3);
         combiController.add(combiChoiceLabel4);
-        CombiScreen combiScreen = new CombiScreen(190016);
+        CombiScreen combiScreen = new AndroidAutoStatusScreen(190016);
         combiScreen.setViews(new HMIView[]{combiChoiceLabel, combiChoiceLabel2, combiChoiceLabel3, combiChoiceLabel4});
         combiScreen.add(combiController);
         combiScreen.setLogicalWidgetID(2);
@@ -3845,7 +3846,7 @@ extends AbstractScreenFactory {
         combiController.add(combiChoiceLabel);
         combiController.add(combiChoiceLabel2);
         combiController.add(combiChoiceLabel3);
-        CombiScreen combiScreen = new CombiScreen(190075);
+        CombiScreen combiScreen = new AndroidAutoStatusScreen(190075);
         combiScreen.setViews(new HMIView[]{combiChoiceLabel, combiChoiceLabel2, combiChoiceLabel3});
         combiScreen.add(combiController);
         combiScreen.setLogicalWidgetID(3);
@@ -4544,7 +4545,7 @@ extends AbstractScreenFactory {
         combiController.add(combiChoiceLabel);
         combiController.add(combiChoiceLabel2);
         combiController.add(combiLabel2);
-        CombiScreen combiScreen = new CombiScreen(190085);
+        CombiScreen combiScreen = new AndroidAutoStatusScreen(190085);
         combiScreen.setViews(new HMIView[]{combiChoiceLabel, combiChoiceLabel2});
         combiScreen.add(combiController);
         combiScreen.setLogicalWidgetID(3);
@@ -4588,7 +4589,7 @@ extends AbstractScreenFactory {
         combiController.add(combiChoiceLabel2);
         combiController.add(combiLabel2);
         combiController.add(combiMenu);
-        CombiScreen combiScreen = new CombiScreen(190086);
+        CombiScreen combiScreen = new AndroidAutoStatusScreen(190086);
         combiScreen.setViews(new HMIView[]{combiChoiceLabel, combiChoiceLabel2});
         combiScreen.add(combiController);
         combiScreen.setLogicalWidgetID(2);

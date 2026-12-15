@@ -41,6 +41,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final int TITLE_TRACKNAME = 13;
     static final int[] MEDIA_LISTS = new int[]{190006, 190007, 190017, 190096, 190098};
     static final int BLUETOOTH_SOURCE = 11;
+    static final int ANDROID_AUTO_SOURCE = 12;
     static final int[] AUDIO_STATUS = new int[]{190010, 190014, 190015, 190016, 190075, 190085, 190086};
     static final int[] AUDIO_LISTS = new int[]{190005, 190006, 190007, 190017, 190076, 190077, 190078, 190079, 190080, 190082, 190083, 190096, 190098};
     static final int CLUSTER_NAV = 190019;
@@ -52,6 +53,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final String OFF_FILE = "/HBpersistence/aa_off";
     private static final String CLUSTER_RESET = "RESET";
     private static AndroidAutoLink instance;
+    private boolean skipShown;
     private static volatile boolean off = new File(OFF_FILE).exists();
     private static int lat;
     private static int lon;
@@ -294,19 +296,30 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         return true;
     }
 
-    private int bluetoothScreen(int n) {
-        if (SourceController.currentSourceType() != BLUETOOTH_SOURCE) {
+    private int streamScreen(int n) {
+        int n2 = SourceController.currentSourceType();
+        if (n2 != BLUETOOTH_SOURCE && n2 != ANDROID_AUTO_SOURCE) {
             return n;
         }
-        for (int i = 0; i < MEDIA_LISTS.length; ++i) {
-            if (MEDIA_LISTS[i] == n) {
-                this.log("cluster screen " + n + " -> " + AndroidAutoClusterScreen.ID + " (Bluetooth)");
-                AndroidAutoClusterScreen.skipList();
-                return AndroidAutoClusterScreen.ID;
-            }
+        String string = n2 == BLUETOOTH_SOURCE ? " (Bluetooth)" : " (Android Auto)";
+        if (!AndroidAutoLink.contains(MEDIA_LISTS, n)) {
+            this.log("cluster screen " + n + string);
+            return n;
         }
-        this.log("cluster screen " + n + " (Bluetooth)");
-        return n;
+        if (n2 == ANDROID_AUTO_SOURCE && this.session && this.browse) {
+            if (this.skipShown) {
+                this.skipShown = false;
+                AndroidAutoClusterScreen.reset();
+            }
+            this.clusterSaved = -1;
+            this.listContent();
+            this.log("cluster screen " + n + " -> " + AndroidAutoClusterScreen.ID + string + ", media browser");
+        } else {
+            this.skipShown = true;
+            AndroidAutoClusterScreen.skipList();
+            this.log("cluster screen " + n + " -> " + AndroidAutoClusterScreen.ID + string + ", skip list");
+        }
+        return AndroidAutoClusterScreen.ID;
     }
 
     private static boolean isAudioPage(int n) {
@@ -342,7 +355,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         }
         link.stockScreen = n2;
         if (!link.session || !link.media) {
-            return link.bluetoothScreen(n2);
+            return link.streamScreen(n2);
         }
         int n3 = AndroidAutoLink.replacement(n2);
         int n4 = AndroidAutoLink.currentScreen(1);
