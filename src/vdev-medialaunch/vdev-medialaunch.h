@@ -3,6 +3,7 @@
 
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
+#include <sys/queue.h>
 
 struct ml_ctrl {
     int pad0[2];
@@ -15,12 +16,58 @@ struct ml_ctrl {
 struct ml_attr {
     iofunc_attr_t attr;
     iofunc_notify_t notify[3];
-    char pad[0xbc - 0x70];
+    char pad0[0x94 - 0x70];
+    int serial_free;
+    char pad1[0xbc - 0x98];
     struct ml_ctrl ctrl;
 };
 
+struct ml_cfg {
+    char pad0[0x4c];
+    char *driver;
+    char *args;
+};
+
+struct ml_dev {
+    int pad0[2];
+    unsigned flags;
+    pid_t pid;
+    int pad1[2];
+    struct ml_cfg *cfg;
+    int pad2[2];
+    unsigned char busno;
+    unsigned char devno;
+    unsigned vid;
+    unsigned did;
+    char pad3[0x4c - 0x30];
+    char *manufacturer;
+    char *product;
+};
+
+struct ml_drvopts {
+    int pad0[4];
+    char *args;
+    unsigned char use_args;
+};
+
+struct ml_interest {
+    struct ml_dev *dev;
+    int pad0;
+    LIST_ENTRY(ml_interest) link;
+};
+
+struct ml_client {
+    char pad0[0x2c];
+    LIST_HEAD(, ml_interest) interests;
+    int pad1;
+    LIST_ENTRY(ml_client) link;
+};
+
 extern char *progname __asm__("d_08053854");
+extern struct ml_drvopts *drvopts __asm__("d_08053858");
 extern int terminate __asm__("d_0805385c");
+extern unsigned serial_delay __asm__("d_08053860");
+extern LIST_HEAD(ml_clients, ml_client) clients __asm__("d_08053998");
 extern pthread_mutex_t massctrl_mutex __asm__("d_08053894");
 extern struct ml_attr ml_attr __asm__("d_080538a0");
 extern pthread_mutex_t dev_attr_mutex __asm__("d_080539a8");
@@ -42,5 +89,10 @@ int io_write(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb) __asm__(
 int io_notify(resmgr_context_t *ctp, io_notify_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08045060");
 int io_close_ocb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb) __asm__("FUN_08045024");
 int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_080465fc");
+
+int add_mount(struct ml_dev *dev, int flags, const char *opts, const char *type, const char *path, int ro) __asm__("FUN_08049034");
+int add_removal_event(struct ml_interest *n, struct ml_dev *dev) __asm__("FUN_08047004");
+void report_event(int type, int sub, struct ml_dev *dev, int extra, const char *fmt, ...) __asm__("FUN_080471b8");
+int stop_driver(pid_t pid) __asm__("FUN_08046aa4");
 
 #endif
