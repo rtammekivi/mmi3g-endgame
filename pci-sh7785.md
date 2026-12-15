@@ -134,3 +134,16 @@ comes first. No difference from `em->id = ...; if (em->id < 0)`, a `ret` local, 
 around the test or `errno != EOK`; storing `em->id = ret` after the failure block moves it past the cleanup push.
 What matched the rest: `char bits1[256], bits2[256], msg[512]` declared inside the `for` (the cleanup handler sits
 at `sp + 0`), `bmir = cir = air = 0;`, and AIR and CIR read before IR is written back.
+
+## Parked: `sh7785_read` and `sh7785_write` (`0x0804d720`, `0x0804d820`)
+
+The SH7785 module's config space `read` and `write` hooks (`pci_hw_funcs` slots 16 and 20): reject `bus > 0xff`,
+device `(devfn >> 3) & 31 > 15` and function `devfn & 7 > 7` with -1, write `0x80000000 | bus << 16 | dev << 11 |
+func << 8 | reg` to PCIPAR (`regs + 0x1c0`) and read or merge PCIPDR (`+ 0x220`) per size 1/2/4; `write` takes the
+value itself as its last argument, shifts it for every size and masks with `0xff`/`0xffff` or all ones. The draft
+has the original's control flow but not its registers (32 and 90 of 128 halfwords): the original computes the
+device in the `devfn` register (`r6`, read) or a copy (`r3`), the function in `r0` with `and #7,r0` in the first
+branch's delay slot, keeps `0xff` in `r8` for both the bus test and the byte mask (write, one saved register where
+ours needs two), and addresses PCIPAR as `@(r0,r2)` with `regs` in `r0`, PCIPDR through one `regs + 0x220` pointer
+(write) or `@(r0,r3)` (read). No change from `in32`/`out32`, separate `func`/`dev` declarations or the function
+number assigned first.
