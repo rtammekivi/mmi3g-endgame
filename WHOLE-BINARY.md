@@ -2456,7 +2456,7 @@ no `-s`) has a symbol there (`.LC` literals after `strorder.py`, imports at thei
 <unstripped elf>` writes that body for `parkspec.py`; the spec section is `== park/<function>`. When the C
 function has another size, a first pass without the ELF names only the `.dynsym` symbols and, with `--literals
 <file.s>`, the strings by their text; the spliced build then has the original's layout, and a second pass on its
-unstripped link names the rest (flashit). `strorder.py` then needs every literal the body uses named: one
+unstripped link names the rest. `strorder.py` then needs every literal the body uses named: one
 left raw is sorted wherever its text first occurs.
 A PIC function that calls only functions of the binary through `bsrf` and reaches data through GOT-relative
 words, with no GOT slot of its own, parks as one `@half <start> <end>` range: every word is position-relative and
