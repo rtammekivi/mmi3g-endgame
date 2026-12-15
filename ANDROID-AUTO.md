@@ -1226,6 +1226,8 @@ The pieces:
   unit had no media until a restart (`pidin`: io-media threads 14 and 15 `READY`, 13 `MUTEX` on 14, 1 and 19 on
   13). The poller now ends on `EBADF` the way it does when a devctl fails (`iom_dbg.txt` `player poller: device
   gone, thread ends`).
+- Source list: stock `unmarkActiveSource` had no case for Bluetooth, so its row stayed marked after Android Auto
+  was picked in the list; source 11 now clears `btDevicesList`.
 - Screen: activating a source makes the media state machine show that source's screen, which replaced the Android
   Auto screen when the media application was the one under it. `select` and `leaveSource` call
   `AndroidAutoLink.keepShown`; for 15 s, or until a key or `hide`, `FwHMI.showScreen` (through `combiScreen`)

@@ -1199,6 +1199,10 @@ public class SourceController
                 this.mediaPlayer.modelBank.avList.setSelected(-1);
                 break;
             }
+            case 11: {
+                this.mediaPlayer.modelBank.btDevicesList.setSelected(-1);
+                break;
+            }
             case 12: {
                 this.mediaPlayer.modelBank.aaDevicesList.setSelected(-1);
                 break;
