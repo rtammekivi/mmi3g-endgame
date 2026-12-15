@@ -488,6 +488,21 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
 8. Android Auto switched off in the MMI (`aa_off`) or the HMI not answering: 8 s after the request `source: the MMI
    did not select Android Auto in 8000 ms, the phone loses the media focus`, the phone stops.
 
+## Car test: native source, last mode
+
+1. Android Auto music playing (selected by hand or by the phone), ignition off with the phone left connected.
+   Before: `ls /HBpersistence/aa_last` exists (HMI `source: Android Auto is the last source`). Start again: the
+   media source before (or the radio, if the phone had taken over from it) plays first; once the phone is connected
+   HMI `source: Android Auto was the last source, selecting it again` and `source: last source: source <n> -> 12,
+   ...`, `player: play`, the phone's music starts by itself.
+2. The same, but start without the phone: the stock source keeps playing; after 3 minutes the next check logs
+   `source: Android Auto was the last source, the phone did not come back in time`, the file is gone, and a phone
+   connected later does not take the source.
+3. Android Auto playing, pick SD in the source list, restart with the phone: `source: Android Auto is no longer the
+   last source` at the pick, SD after the restart, no switch.
+4. Android Auto playing, unplug and plug in again within 3 minutes without touching the MMI: back on Android Auto
+   (`... selecting it again`).
+
 ## Open, in order
 
 1. Video: an io-media-nvidia change on `main` that gives `trackplayer` a video player for `.264` (and lifts the
@@ -1093,8 +1108,16 @@ The pieces:
   `SourceController.sourceEmptied` activates the media source that was active before it. The source icon choice
   (model 271) has entry 52.
 
-Not yet: the source is not restored after a restart (last mode points at a source without media until the phone is
-back); the cluster and the status line show what the stock code shows for a stream source; a skip plays out the
+- Last mode: the stock last-mode setting (media setting 0) never holds source 12, since that source has no media
+  until the phone is back; it keeps the media source before. That Android Auto was the last source is the file
+  `/HBpersistence/aa_last`: written when source 12 is activated, removed when the user picks another source,
+  switches to the radio, or the phone releases a source it chose. The end of a session keeps it. After a start, or
+  after the mediastore went, `SourceController.resumeLast` waits up to 3 minutes for the Android Auto mediastore
+  (and for the media application or the tuner to have the audio focus) and then selects source 12 the way the
+  phone's request does; MME's play gives the phone the focus and the play key. Until then the stock last mode
+  plays. A wish that is not met in the 3 minutes is dropped with the file.
+
+Not yet: the cluster and the status line show what the stock code shows for a stream source; a skip plays out the
 audio io-media has buffered (about 1 s). With the radio screen itself showing while the phone has taken the
 source, tuning does not take the audio back; MEDIA and RADIO do.
 
