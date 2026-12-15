@@ -91,7 +91,7 @@ every key release came late and in pairs.
 | NAV (5) | taken (`KeyEventDistributor` hook): NAVIGATION (65538, `-N`), the phone's navigation | taken: Android Auto is shown over the stock screen and gets NAVIGATION; the stock navigation is not opened | stock |
 | MED (2) | taken: MEDIA (65537), the phone's media app, whether or not Android Auto is the playing source | taken: Android Auto is shown and gets MEDIA; the stock media screen is not opened during a session | stock |
 | Knob turn and press (17), BACK (15), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, D-pad | stock | stock |
-| Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | 9 HOME (sent on release; held for 0.8 s it switches the display off on every screen, as SETUP's "Switch off display"), 11 the voice key (Assistant), 12 the sound menu (below) on a short press as on the stock screens, 10 Android Auto's phone screen (`-k` remaps) | stock (9 held: display off) | stock (9 held: display off) |
+| Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | 9 HOME (sent on release; held for 0.8 s it switches the display off on every screen, as SETUP's "Switch off display"), 11 the voice key (Assistant), 12 the sound menu (below) on a short press as on the stock screens; 10 is not taken and `aad` has no mapping for it: it is the stock key of the application under Android Auto, and the phone is on the stock TEL key | stock (9 held: display off) | stock (9 held: display off) |
 | Prev/next (13/14; the steering wheel's next/prev most likely arrive as these too) | stock: the active source skips; with Android Auto as the source that is MME's next/previous on `/dev/aad/player` (`player: next` in `aad.log`) | same | stock |
 | Push-to-talk on the wheel (18), SDS key (21) | taken: a short press of 18 is sent on release as Android Auto's voice key (Assistant); a long press (23) is left to the stock voice control | same | stock |
 | Wheel: left roller (20 turn, press probably 19) | stock cluster menu; with Android Auto or Bluetooth as the source its media list pages are Android Auto's list (below) | same | cluster menu |
@@ -604,7 +604,9 @@ the phone.
 7. The same start, but leave Android Auto with BACK or another way so the radio screen is up while the phone's
    music still plays. Press the knob on a station in the list (key 17): the same `source:` lines, the station
    plays. TUN there instead: the same, and the key is used up for it.
-8. No session (unplugged, or Android Auto off in SETUP): NAV, MED and TUN are the stock keys.
+8. Bottom-left soft key (10) with Android Auto shown: the stock function of the application under it (no `K P 10`
+   in `aad.log`).
+9. No session (unplugged, or Android Auto off in SETUP): NAV, MED and TUN are the stock keys.
 
 With MED taken, no key opens the stock media screen during a session, and the Android Auto row of its source list
 exists only during one. So in the other "native source" tests, where a step says to select the row, to open the
