@@ -56,3 +56,4 @@
 - `srv-starter-ClientQNX`: srv-starter command and status client
 - `wrhex`: sysregs device value writer
 - `ejecthandler`: eject key to drive handler
+- `checkFreeMem`: free memory and CPU watchdog

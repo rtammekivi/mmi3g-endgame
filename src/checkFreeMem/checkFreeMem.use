@@ -1,0 +1,10 @@
+checkFreeMem - checks continously free cpu and mem and takes some action if necessary
+
+Usage:
+checkFreeMem [-i check interval in seconds] [-w memory limit in bytes]
+additional parameter: [-h for activating hogs - parameter are tresh (treshold in %% CPU), cycles (number of cycles)]
+[-e aborting application if memory falls under limit for n cycles - parameter limit (memory limit), cycles (number of cycles)]
+[-s silent mode - don't log information until critical limit is reached
+     parameter: cachesize (nbr of cached values (def 10), printed when critical limit is reached]
+
+checkFreeMem -i 5 -w 5242880 -h tresh=95,cycles=8 -e limit=2097152,cycles=8 -s cachesize=20
