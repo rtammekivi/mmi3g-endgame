@@ -2285,3 +2285,16 @@ int hddMgrMountSync(resmgr_context_t *ctp, io_sync_t *msg, RESMGR_OCB_T *ocb)
     hddMgrTrace(mgr, 7, ctp, ocb->name, "SYNC accomplished with: %s.", strerror(err));
     return err;
 }
+
+int hddMgrDevctlHandler(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08049b64");
+
+int hddMgrDevctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
+{
+    int ret;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return ENOSYS;
+    if ((ret = iofunc_devctl_default(ctp, msg, &ocb->hdr)) != _RESMGR_DEFAULT)
+        return ret;
+    return hddMgrDevctlHandler(ctp, msg, ocb);
+}
