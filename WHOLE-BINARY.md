@@ -2207,7 +2207,9 @@ Executables without `-E` whose objects interleave with libraries (io-media-nvidi
 unit declares only the names first referenced or defined in it, in order of first reference, so that `.dynstr`
 records them where the original objects did (section 2) and `.dynsym` keeps their hash-table order. Zero-size
 `object @<NAME>` lines with a span in every unit section put each library between the units, and data spans at
-the section ends keep all data in the unit before them. `textalign <n>` caps the alignment a unit's `.text` takes from its start
+the section ends keep all data in the unit before them. libgcc names in `.dynstr` inside a library's block
+(`__sdivsi3_i4` after `libecpp-ne.so.4`) mean libgcc.a was linked behind that library: end the units before its
+code and data and link the archive there (srv-starter-QNX). `textalign <n>` caps the alignment a unit's `.text` takes from its start
 address, as in linkso (SSSProcess: a library marker on a 32-byte boundary). Copy-relocated imports carry `size=N`, so words pointing
 inside them (`_ZTVN10__cxxabiv117__class_type_infoE+8` in a typeinfo) stay symbolic. Ghidra body ranges that
 swallow literal pool words hide those words from linkasm: `tools/bodies_pools.py <binary> <bodies>` cuts the

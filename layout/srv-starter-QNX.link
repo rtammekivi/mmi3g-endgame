@@ -1,0 +1,107 @@
+# srv-starter-QNX link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 08041d9c 08048ecc
+section .rodata 0804940c 0804cfc8
+section .data 0804e0bc 0804e1bc
+section .bss 0804e438 0804e604
+object @LIBS .text 08048ecc 08048ecc .rodata 0804cfc8 0804cfc8 .data 0804e1bc 0804e1bc .bss 0804e604 0804e604
+hashorder split
+import free 08041cf4
+import dispatch_block 08041cd8
+import vfprintf 08041cbc
+import close 08041ca0
+import pthread_attr_setdetachstate 08041c84
+import MsgReply 08041c68
+import open 08041c4c
+import strlen 08041c30
+import iofunc_unblock_default 08041c14
+import atoi 08041bf8
+import exit 08041bdc
+import iofunc_func_init 08041bc0
+import nsec2timespec 08041ba4
+import pthread_mutex_lock 08041b88
+import freopen 08041b6c
+import rewind 08041b50
+# linker _end 0804e604
+# linker _edata 0804e334
+import fwrite 08041b34
+import stat 08041b18
+import pthread_self 08041afc
+import fputc 08041ae0
+import _Stderr 0804e3e8 size=80
+import spawnp 08041ac4
+import dispatch_create 08041aa8
+import atexit 08041a8c
+import sprintf 08041a70
+import iofunc_write_verify 08041a54
+# linker _fini 08049380
+import pthread_mutex_unlock 08041a38
+import strcmp 08041a1c
+import sigtimedwait 08041a00
+import MsgSendv 080419e4
+import iofunc_read_verify 080419c8
+import TraceEvent 080419ac
+import fclose 08041990
+import ftell 08041974
+export main 08041eb0 function 680
+import memset 08041958
+import getopt 0804193c
+# linker __bss_start 0804e334
+import fopen 08041920
+import _init_libc 08041904
+import procmgr_event_notify 080418e8
+import SchedGet 080418cc
+import strdup 080418b0
+import fread 08041894
+import sigaction 08041878
+# linker _btext 08041d20
+import sscanf 0804185c
+import strtok 08041840
+import dispatch_context_alloc 08041824
+import procmgr_daemon 08041808
+import strncmp 080417ec
+import signal 080417d0
+import strstr 080417b4
+import __get_errno_ptr 08041798
+import pthread_setschedparam 0804177c
+import fseek 08041760
+import chdir 08041744
+import _Stdin 0804e398 size=80
+import message_connect 08041728
+import fprintf 0804170c
+import MsgError 080416f0
+import environ 0804e390
+import write 080416d4
+import calloc 080416b8
+import pthread_getschedparam 0804169c
+import MsgSendPulse 08041680
+import SignalKill 08041664
+# linker _init 08041340
+import sigaddset 08041648
+import __stackavail 0804162c
+export resmgr_start 080439c0 function 148
+import itoa 08041610
+import strtoul 080415f4
+import vsnprintf 080415d8
+import optarg 0804e38c
+import SignalProcmask 080415bc
+import resmgr_msgread 080415a0
+import malloc 08041584
+import resmgr_attach 08041568
+import memcpy 0804154c
+import getpid 08041530
+import pulse_attach 08041514
+import errno 0804e388
+import iofunc_attr_init 080414f8
+import _Stdout 0804e338 size=80
+# linker _DYNAMIC 0804dfe4
+import snprintf 080414dc
+import pthread_attr_init 080414c0
+import strerror 080414a4
+import sigemptyset 08041488
+import pthread_create 0804146c
+import iofunc_devctl_default 08041450
+import pthread_attr_destroy 08041434
+import printf 08041418
+import waitpid 080413fc
+import dispatch_handler 080413e0
+import strcpy 080413c4
