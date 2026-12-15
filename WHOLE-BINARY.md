@@ -2189,10 +2189,16 @@ Executables without `-E` whose objects interleave with libraries (io-media-nvidi
 unit declares only the names first referenced or defined in it, in order of first reference, so that `.dynstr`
 records them where the original objects did (section 2) and `.dynsym` keeps their hash-table order. Zero-size
 `object @<NAME>` lines with a span in every unit section put each library between the units, and data spans at
-the section ends keep all data in the unit before them. Copy-relocated imports carry `size=N`, so words pointing
+the section ends keep all data in the unit before them. `textalign <n>` caps the alignment a unit's `.text` takes from its start
+address, as in linkso (SSSProcess: a library marker on a 32-byte boundary). Copy-relocated imports carry `size=N`, so words pointing
 inside them (`_ZTVN10__cxxabiv117__class_type_infoE+8` in a typeinfo) stay symbolic. Ghidra body ranges that
 swallow literal pool words hide those words from linkasm: `tools/bodies_pools.py <binary> <bodies>` cuts the
 targets of PC-relative loads out of the code ranges.
+The opposite case: a Ghidra range that ends 2 bytes short of a word boundary (a `mov.w` constant left out) starts
+the pool after it as a data region at a halfword address, whose words asmsrc writes as `.ualong`, which linkasm
+does not name; a PLT word there drops its import's first reference (devc-ser8250hb's `dispatch_block` moved in
+`.dynstr`). Extend such a range by the halfword. Ghidra refuses a project path with a component starting with `.`
+(a worktree under `~/.t3`): run `ghidra-analyzeHeadless` with a project directory elsewhere.
 A name goes into `.dynstr` when a library defines or imports it after a regular object referenced it, and when a
 regular object references it after a library defined or imported it. So a name sits right after the soname of the
 first library that defines or imports it among those linked after its first reference, unless an object after that

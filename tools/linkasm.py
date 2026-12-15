@@ -54,6 +54,7 @@ def load_regions(gendir):
 interior = {}
 gcnames = {}
 namepos = {}
+textalign = [5]
 
 
 def load_config(path):
@@ -62,6 +63,7 @@ def load_config(path):
     interior.clear()
     gcnames.clear()
     namepos.clear()
+    textalign[0] = 5
     for line in open(path):
         p = line.split("#", 1)[0].split()
         if not p:
@@ -91,6 +93,8 @@ def load_config(path):
             weak.add(None)
             if "split" in p[1:]:
                 weak.add("")
+        elif p[0] == "textalign":
+            textalign[0] = int(p[1])
         elif p[0] == "gcref":
             gcrefs.setdefault(int(p[1]), []).extend(p[2:])
         elif p[0] == "namepos":
@@ -287,7 +291,8 @@ def main():
             out.write("".join("\t.weak %s\n" % n for n in imports.values() if n in weak))
         for name, (a, b) in g.items():
             flags = {".text": '"ax",@progbits', ".init": '"ax",@progbits', ".fini": '"ax",@progbits', ".bss": '"aw",@nobits'}.get(name, '"a",@progbits' if name == ".rodata" else '"aw",@progbits')
-            align = next(k for k in ((5, 4, 3, 2, 1, 0) if name in (".text", ".fini") else (2, 1, 0)) if a % (1 << k) == 0)
+            align = next(k for k in (range(textalign[0], -1, -1) if name in (".text", ".fini") else (2, 1, 0))
+                         if a % (1 << k) == 0)
             if args.align_units and a % (1 << dict(aligns).get(name, 0)) == 0:
                 align = max(align, dict(aligns).get(name, 0))
             out.write('\n\t.section %s,%s\n\t.p2align %d\n' % (name, flags, align))
