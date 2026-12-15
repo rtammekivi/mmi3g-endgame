@@ -2178,3 +2178,21 @@ int hddMgrMountOpenfd(resmgr_context_t *ctp, io_openfd_t *msg, RESMGR_OCB_T *ocb
     hddMgrTrace(mgr, 7, ctp, ocb->name, "OPENFD accomplished with: %s.", strerror(err));
     return err;
 }
+
+int hddMgrMountLock(resmgr_context_t *ctp, io_lock_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    int err;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    err = EOK;
+    if (fcntl(ocb->fd, msg->i.subtype, (struct flock *)(&msg->i + 1)) == -1)
+        err = errno;
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "LOCK accomplished with: %s.", strerror(err));
+    if (err != EOK)
+        return err;
+    SETIOV(ctp->iov, msg, sizeof(msg->o) + sizeof(struct flock));
+    return _RESMGR_NPARTS(1);
+}
