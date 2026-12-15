@@ -35,26 +35,25 @@ struct DdsTransport {
     struct DdsCfg *cfg;
 };
 
-int StarRec_PAL_strcmp(const char *a, const char *b) __asm__("FUN_08049ca4");
-unsigned int StarRec_PAL_strlen(const char *s) __asm__("FUN_08047cb4");
-int StarRec_PAL_printf(const char *fmt, ...) __asm__("FUN_08048830");
-void *StarRec_PAL_memset(void *d, int c, unsigned int n) __asm__("FUN_080487dc");
-char *StarRec_PAL_strcpy(char *d, const char *s) __asm__("FUN_0804a628");
-int strtoi(const char *s, int len, int *value) __asm__("strtoi");
-int dynstring_init(dynstring_t **ds) __asm__("FUN_08049010");
-int dynstring_sprintf(dynstring_t *ds, const char *fmt, ...) __asm__("FUN_08048520");
-int dynstring_free(dynstring_t **ds) __asm__("FUN_0804b214");
-int StarRec_PAL_SemaInit(void **s, int n) __asm__("FUN_080487a4");
-int StarRec_PAL_SemaWait(void *sema) __asm__("FUN_080497f0");
-int StarRec_PAL_SemaDeInit(void **s) __asm__("FUN_08049bc4");
-int SAM_Init(void **sam, struct SamConfig *cfg) __asm__("FUN_08047abc");
-int SAM_Run(void *sam) __asm__("FUN_080496bc");
-int SAM_Stop(void *sam) __asm__("FUN_08049940");
-int SAM_DeInit(void **sam) __asm__("FUN_0804af20");
-int SSSConfigMgr_Request(const char *file, void **cfg) __asm__("FUN_080496a0");
-int SSSConfigMgr_Free(void **cfg) __asm__("FUN_080493ac");
-int ConfigMgr_SetValueStringElem(void *cfg, const char *section, const char *key, const char *value)
-    __asm__("FUN_0804a98c");
+int StarRec_PAL_strcmp(const char *a, const char *b);
+unsigned int StarRec_PAL_strlen(const char *s);
+int StarRec_PAL_printf(const char *fmt, ...);
+void *StarRec_PAL_memset(void *d, int c, unsigned int n);
+char *StarRec_PAL_strcpy(char *d, const char *s);
+int strtoi(const char *s, int len, int *value);
+int dynstring_init(dynstring_t **ds);
+int dynstring_append(dynstring_t *ds, const char *fmt, ...);
+int dynstring_deInit(dynstring_t **ds);
+int StarRec_PAL_SemaInit(void **s, int n);
+int StarRec_PAL_SemaWait(void *sema);
+int StarRec_PAL_SemaDeInit(void **s);
+int SAM_Init(void **sam, struct SamConfig *cfg);
+int SAM_Run(void *sam);
+int SAM_Stop(void *sam);
+int SAM_DeInit(void **sam);
+int SSSConfigMgr_Request(const char *file, void **cfg);
+int SSSConfigMgr_Free(void **cfg);
+int ConfigMgr_SetValueString(void *cfg, const char *section, const char *key, const char *value);
 
 extern struct SamConfig sam_config __asm__("d_0817e9e0");
 extern struct DdsTransport dds_transport __asm__("d_0817f4b4");
@@ -164,10 +163,10 @@ static int Main_SetChannels(char **argv, int i)
                     int r;
                     if (j == i) {
                         register dynstring_t **p __asm__("r2") = &channel_names;
-                        r = dynstring_sprintf(*p, fmt_first, argv[j]);
+                        r = dynstring_append(*p, fmt_first, argv[j]);
                     }
                     else
-                        r = dynstring_sprintf(channel_names, fmt_next, argv[j]);
+                        r = dynstring_append(channel_names, fmt_next, argv[j]);
                     if (r != 0)
                         err = -1;
                     if (err == 0)
@@ -180,7 +179,7 @@ static int Main_SetChannels(char **argv, int i)
             j++;
         }
         if (err != 0)
-            dynstring_free(names);
+            dynstring_deInit(names);
     }
     return err;
 }
@@ -237,7 +236,7 @@ int main(int argc, char **argv)
                 if (SSSConfigMgr_Request(config_file, &cfg) != 0) {
                     StarRec_PAL_printf(msg_cfgRequestFailed);
                     ret = -1;
-                } else if (ConfigMgr_SetValueStringElem(cfg, str_sam, str_channelNames, channel_names->str) != 0) {
+                } else if (ConfigMgr_SetValueString(cfg, str_sam, str_channelNames, channel_names->str) != 0) {
                     StarRec_PAL_printf(msg_cfgSetFailed);
                     ret = -1;
                 }
@@ -272,7 +271,7 @@ int main(int argc, char **argv)
         StarRec_PAL_printf(msg_cfgFreeFailed);
         ret = -1;
     }
-    if (channel_names != 0 && dynstring_free(&channel_names) != 0) {
+    if (channel_names != 0 && dynstring_deInit(&channel_names) != 0) {
         StarRec_PAL_printf(msg_dynFreeFailed);
         ret = -1;
     }
