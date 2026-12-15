@@ -1,0 +1,55 @@
+
+%C is a dynamic resource manager for the MoCCAv2 TraceServer
+
+Call:
+%C [-D <DeviceName1>] ... [-D <DeviceNameN>] [-w <sec>] [-p <port>] [-b <num>] [-m socket | multicored] [-c <sec>] [-v[v][v][v]] &
+Options:
+ -D <DevName>
+      immediately attach Device named <DevName> after startup
+
+ -w <sec>
+      time to wait in seconds before we can use io-net
+      defaults to 0 seconds
+
+ -p <port>
+      port where to listen for incoming connections,
+      defaults to 65200
+
+ -b <num>
+      number of messages to be buffered at maximum after startup,
+      defaults to 10000
+
+ -m socket | multicored
+      Switches between supported output media.
+      defaults to 'socket'.
+
+ -c <sec>
+      Cyclically transmit process information messages after <sec>
+      seconds. If no trace messages occur during that interval,
+      process information messages will not be created either (in
+      order to avoid unnecessary traffic).
+
+ -f
+      Forces the trace server to send trace messages as soon as an
+      output stream is available. This avoids the necessity for a
+      trace client handshake and is particularly useful for things
+      like writing traces to a device.
+
+ -v
+      switches verbose mode on;
+      more "v" results in a more verbose output.
+      Hint: any "v" is a performance killer!
+
+ -V
+      Print version information and exit
+
+Example:
+ dev-mv2trace -D FirstTestDevice -D SecondTestDevice -p 65242 -v &  --or--
+ dev-mv2trace -D FirstTestDevice -vvvv &
+
+The Dynamic Recourcemanager
+takes over following devices:
+/dev/mv2trace/register
+/dev/mv2trace/FirstTestDevice
+/dev/mv2trace/SecondTestDevice
+/dev/mv2trace/....

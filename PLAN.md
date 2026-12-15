@@ -152,15 +152,19 @@ one file each (`mme-update.md`).
 Harman's USB media device launcher, GCC 3.4.4 `-m4a`, 98 functions behind the asm-first link; functions go to C one
 file each (`vdev-medialaunch.md`).
 
+## dev-mv2trace
+
+Harman's MV2 trace resource manager, C++ (libecpp-ne), 601 functions behind the asm-first link; functions go to C++
+one file each (`dev-mv2trace.md`).
+
 ## Harman ifs-root binaries still copied from stock
 
 `make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
 verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `<name>.md` for its notes.
 
-- Harman resource managers and drivers: `layermanager`, `dev-mv2trace`,
-  `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`,
-  `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,
+- Harman resource managers and drivers: `layermanager`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`,
+  `rdhex`, `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,
   `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
 - Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`, `checkFreeMem`, `MMI3GPerfLoad`,
   `showtimes`.
