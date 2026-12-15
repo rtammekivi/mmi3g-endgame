@@ -1707,20 +1707,20 @@ char *hddMgrMountPath(struct hddmgr_attr *attr, struct _io_connect *msg, char *b
     return buf;
 }
 
-int hddMgrMountErrno(unsigned char code) __asm__("FUN_08046eec");
-int hddMgrMountErrno(unsigned char code)
+int hddMgrXtypeSize(unsigned xtype) __asm__("FUN_08046eec");
+int hddMgrXtypeSize(unsigned xtype)
 {
     int ret;
 
-    switch ((unsigned)code) {
-    case 0:
-        ret = EOK;
+    switch (xtype & _IO_XTYPE_MASK) {
+    case _IO_XTYPE_NONE:
+        ret = 0;
         break;
-    case 1:
-        ret = ENOMEM;
+    case _IO_XTYPE_READCOND:
+        ret = sizeof(struct _xtype_readcond);
         break;
-    case 5:
-        ret = ENOEXEC;
+    case _IO_XTYPE_OFFSET:
+        ret = sizeof(struct _xtype_offset);
         break;
     default:
         ret = -1;
@@ -1945,4 +1945,50 @@ int hddMgrMountLink(resmgr_context_t *ctp, io_link_t *msg, RESMGR_HANDLE_T *hand
     hddMgrClientCred(mgr, NULL, 0);
     hddMgrTrace(mgr, 7, ctp, name, "LINK accomplished with: %s.", strerror(err));
     return err;
+}
+
+int hddMgrMountConnectUnblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_HANDLE_T *handle, void *reserved)
+{
+    if (ctp == NULL || msg == NULL || handle == NULL || reserved == NULL)
+        return EINVAL;
+    hddMgrTrace((hddmgr_t *)handle, 5, ctp, "", "UNBLOCK_CONNECT.");
+    return _RESMGR_NOREPLY;
+}
+
+int hddMgrMountCloseOcb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    int err;
+
+    err = EOK;
+    if (ctp == NULL || ocb == NULL) {
+        hddMgrLogError(0, "hddmgr_close_ocb: INVALID pointer.");
+        return EINVAL;
+    }
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    iofunc_ocb_detach(ctp, ocb);
+    if (!(ocb->hdr.flags & IOFUNC_OCB_MMAP) && ocb->fd != -1) {
+        if (close(ocb->fd) == -1)
+            err = errno;
+    }
+    if (ctp->rcvid == 0) {
+        hddMgrTrace(mgr, 7, ctp, ocb->name, "CLOSE_OCB ( delayed ) accomplished with: %s.", strerror(err));
+        err = _RESMGR_NOREPLY;
+    } else {
+        hddMgrTrace(mgr, 7, ctp, ocb->name, "CLOSE_OCB accomplished with: %s.", strerror(err));
+    }
+    ocb->fd = -1;
+    mgr->mount.funcs->ocb_free(ocb);
+    return err;
+}
+
+int hddMgrMountNotify(resmgr_context_t *ctp, io_notify_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "NOTIFY accomplished with: %s.", strerror(EOK));
+    return EOK;
 }

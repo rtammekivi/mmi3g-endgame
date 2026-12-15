@@ -28,3 +28,5 @@
 0804d600 src/pci-sh7785/hw_funcs.c -O2 -fomit-frame-pointer
 0804da60 src/pci-sh7785/hw_irq.c -O2 -fomit-frame-pointer
 0804d920 src/pci-sh7785/hw_xlate.c .rodata=08050b4c -O2 -fomit-frame-pointer
+0804cd20 src/pci-sh7785/sh7785_setup.c .rodata=0805097c -O2 -fomit-frame-pointer
+0804d0a0 src/pci-sh7785/sh7785_pcic_init.c .rodata=08050ab0 -O2 -fomit-frame-pointer

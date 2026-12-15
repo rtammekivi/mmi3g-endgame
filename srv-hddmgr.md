@@ -78,3 +78,18 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   (msg->link_reply.path_len = n) + 1)`. The original gives `handle` `r12` and `err` `r13`; mine swaps them. Ruled
   out: no `mgr` local, `mgr == NULL` in the check, declaration order, `?:` for `err`, `if (err == EOK) {...}` at the
   end, `err = EOK` before `hddMgrClientCred` or at the declaration (that also unspills `ctp`).
+- The mount handler (`0x80479c8`): the head matches with `ctp`/`msg`/`handle` in one `||` and `extra` in its own
+  `if` (four in one `||` pairs `handle | extra` instead), every exit through `ret` with `goto out`, and a separate
+  `err` for `mount` (`ret = err` after the trace), which puts `ret` in `r1`. The original spills `ctp` and keeps
+  `dir` in `r12` and `err` in `r8`; mine keeps `ctp` in `r13`, `dir` in `r8` (after `ocb` dies) and `err` in `r9`
+  (the null check's zero). Ruled out: no `mgr` local, `special` set after `close`, `err` declared first, `if`/`else`
+  for `err`, `dir` assigned in an `else`, `&&` checks.
+- The mount read handler (`0x8047b30`): a first draft is far off (308 of 328) in register allocation. The original
+  keeps `ctp`, `msg`, the header pointer, `hlen` and the `MsgSend_r` result in registers and spills `ocb`, `mgr`,
+  `nbytes`, `done`, `chunk` and `buf` (`r14+76`..`r14+96`, frame `100`); the draft spills `ctp` too (frame `104`).
+  The callee `0x8046eec` maps `_IO_XTYPE_*` to the xtype header size and takes an `unsigned` (the caller doesn't
+  `extu.b`).
+- The mount stat handler (`0x80480b8`): all but two registers match (`err = fstat(ocb->fd, &msg->o)`, the trace,
+  `SETIOV(ctp->iov, &msg->o, sizeof(msg->o))`, `_RESMGR_NPARTS(1)`). The original keeps `ocb` (then `ocb->name`)
+  in `r8` and `err` in `r9`; mine swaps them. Ruled out: declaration order, an `if (err == EOK) {...}` tail, a dead
+  `err = EOK`, `err = EINVAL; return err;` for the check.
