@@ -84,3 +84,18 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   `dir` in `r12` and `err` in `r8`; mine keeps `ctp` in `r13`, `dir` in `r8` (after `ocb` dies) and `err` in `r9`
   (the null check's zero). Ruled out: no `mgr` local, `special` set after `close`, `err` declared first, `if`/`else`
   for `err`, `dir` assigned in an `else`, `&&` checks.
+- The mount read handler (`0x8047b30`): a first draft is far off (308 of 328) in register allocation. The original
+  keeps `ctp`, `msg`, the header pointer, `hlen` and the `MsgSend_r` result in registers and spills `ocb`, `mgr`,
+  `nbytes`, `done`, `chunk` and `buf` (`r14+76`..`r14+96`, frame `100`); the draft spills `ctp` too (frame `104`).
+  The callee `0x8046eec` maps `_IO_XTYPE_*` to the xtype header size and takes an `unsigned` (the caller doesn't
+  `extu.b`).
+- The mount stat handler (`0x80480b8`): all but two registers match (`err = fstat(ocb->fd, &msg->o)`, the trace,
+  `SETIOV(ctp->iov, &msg->o, sizeof(msg->o))`, `_RESMGR_NPARTS(1)`). The original keeps `ocb` (then `ocb->name`)
+  in `r8` and `err` in `r9`; mine swaps them. Ruled out: declaration order, an `if (err == EOK) {...}` tail, a dead
+  `err = EOK`, `err = EINVAL; return err;` for the check.
+- The mount unblock handler (`0x8048344`): the loop matches as `for (;;)` with `ret == EOK` breaking out to
+  `state = 3; err = ret;` and the `-5` arm setting `err = MsgError_r(...)` and `where = "msg queue"` and jumping
+  straight to the trace. The original keeps an unsigned `state` (1 or 3) in `r0` and runs the label `switch`
+  (`case 1`, `case 3`, default) at run time, and puts the `-5` block between the argument checks and the
+  `iofunc_unblock_default` call; mine threads each constant `state` through the `switch` (no compare left) and
+  keeps the `-5` block in the loop. Ruled out: a signed `state`, `switch (ret)` in the loop, a `do`/`while`.
