@@ -181,6 +181,13 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         }
     }
 
+    public static void tell(String string) {
+        AndroidAutoLink link = instance;
+        if (link != null) {
+            link.send(string);
+        }
+    }
+
     public static boolean pressed(int n, boolean bl) {
         AndroidAutoLink link = instance;
         if (link == null || !link.session) {
@@ -723,6 +730,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         }
         this.log(string);
         if (off && (string.equals("SESSION 1") || string.equals("SHOW") || string.equals("SRC 1"))) {
+            this.log("Android Auto is switched off, " + string + " ignored");
             return;
         }
         if (string.equals("SESSION 1")) {

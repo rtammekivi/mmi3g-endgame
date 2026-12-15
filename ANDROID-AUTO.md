@@ -79,7 +79,7 @@ screen covered it no longer leaves a black screen.
 Control socket: `aad` connects to `127.0.0.1:37001` and sends `SESSION 1`/`SESSION 0` around a phone session and
 `SHOW`/`HIDE`; the HMI sends `SHOWN 1|0` when the screen connects or disconnects (`aad` sets the video focus from it),
 key lines `K P|R <code>`, `K T <code> <direction> <clicks>`, `K M <code> <direction>` (`aad` sends the phone key down and up together on `K P` and ignores `K R`; `aad -r` forwards both as they come; the screen's own keys carry one more number, `K P <code> 0 0 <stamp>`, `K T <code> <direction> <clicks> <stamp>`, `K M <code> <direction> 0 <stamp>`: the time the HMI queued the event, `System.currentTimeMillis()` modulo 10^8, which `aad` compares with its own clock for the `ms in the HMI` figure of its key log line), the car data lines in
-"Car data", the audio management lines in "Audio", and `SRC 1|0` when the phone starts or gives up its media playback ("Native source"). During a
+"Car data", the audio management lines in "Audio", and `SRC 1|0` when the phone starts or gives up its media playback, which the HMI answers with `SRC LOADING` (wish kept, source not there yet) or `SRC OK` (it is the source already) when it does not select the source at once ("Native source"). During a
 session the HMI logs every key code it sees (`key <code> P|R [shown]`) to `/tmp/aa-hmi.log`. The HMI's socket has `TCP_NODELAY`, and `aad` answers every
 key line with a space (the HMI trims it): on card 1121 neither was there and a key line written while the previous
 one was still unacknowledged waited for `aad`'s delayed ACK, about 200 ms (car log 2026-12-13: of 38 gaps between
@@ -473,6 +473,15 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
    `player: opened by pid <io-media>`, `player: pid <n> asks for the feed, session 1`, `player: play` and `source:
    Android Auto selected <ms> ms after the phone asked` with up to 15000 ms or so; the music plays. Card
    `0c62558b9c` gave up after 8 s here and the radio came back.
+10. The same after the car stood for a while (cold start: `slog` `mmelauncher starting` near 54 s, `MME started
+   successfully` near 92 s). HMI `source: the phone plays, the media application is not started yet`, then `source:
+   the phone's wish 1 came before the media application, handling it now` and `source: the phone plays, Android
+   Auto source not loaded yet`; `aad.log` `source: the MMI has not loaded the Android Auto source yet, waiting up to
+   180000 ms`. The radio plays until MME has the mediastore (`slog` `Inserted as active media store ...
+   androidauto`, near 103 s), then HMI `source: Android Auto source loaded, the phone waits for it` and `source: the
+   phone plays: source <n> -> 12`, `aad.log` `player: play` and `source: Android Auto selected <ms> ms after the
+   phone asked`. No key is needed for it. Card `7ed209376d` lost the first wish (no HMI line at all) and gave up
+   after 30 s.
 
 ## Car test: native source, cluster and status line
 
@@ -600,7 +609,11 @@ the phone.
    is the stock application without the audio, the tuner takes the audio`, `back to screen <id>`, `source: the
    radio is operated while source 12 plays, the tuner takes the audio`, `source: tuner connection <n> requested`,
    then `AM STOP 20` and `AM START <n>`; `aad.log` `player: pause`. The radio screen and the radio's audio. MED:
-   Android Auto's media app, and the music comes back only when the phone plays again.
+   Android Auto's media app, and the music comes back only when the phone plays again: press play there, `aad.log`
+   `source: the phone plays, asking the MMI for the Android Auto source`, HMI `source: the phone plays: source 12
+   -> 12, audio focus media false tuner true`, `aad.log` `player: play`, the music plays and the radio is silent.
+   Card `7ed209376d` did not ask (no `source:` line, `player: clock running` and `clock stopped` in turns, radio
+   audible).
 7. The same start, but leave Android Auto with BACK or another way so the radio screen is up while the phone's
    music still plays. Press the knob on a station in the list (key 17): the same `source:` lines, the station
    plays. TUN there instead: the same, and the key is used up for it.
@@ -1181,8 +1194,15 @@ The pieces:
   track is answered with `GAIN` and `aad` sends the HMI `SRC 1`. `SourceController.phoneMedia` activates source 12
   on the media application's timer thread, without a screen event: when the tuner has the audio focus it loses it
   the way the MEDIA key takes it (`TunerActionProxyImpl.audioFocusLost` and `releaseAudio`, media `setAudioFocus`,
-  cluster audio source choice 1). When the mediastore is not there yet the wish waits for it. `aad` gives the HMI
-  30 s (`SRC_WAIT_MS`) to make MME play; after that the phone gets `LOSS` and the HMI `SRC 0`. The HMI sends
+  cluster audio source choice 1). When the mediastore is not there yet the wish waits for it
+  (`SourceController.sourceFilled`), and a wish that comes before the media application exists (it starts near 58 s
+  after a cold start, the phone can ask at 43 s) is kept in a static and handled from `init`; the HMI answers both
+  with `SRC LOADING`. `aad` asks whenever MME does not have the player in play, so also after a pause MME sent
+  because the tuner took the audio (the HMI answers `SRC OK` when source 12 still has the media audio focus, and
+  `aad` stops waiting). `aad` gives the HMI
+  30 s (`SRC_WAIT_MS`) to make MME play, 180 s (`SRC_LOAD_MS`) after `SRC LOADING`: on a cold start mmelauncher
+  starts near 54 s, MME is up near 92 s and inserts the mediastore near 103 s, as late as every other media source.
+  After that the phone gets `LOSS` and the HMI `SRC 0`. The HMI sends
   `resume` only when MMI3GApplication reports the source ready (playback state 1; until then `[MC audio stream] not
   ready to play`): 2.4 s after `setActiveMedia` on an idle unit, 11.7 s during the start (`CPU: 100 %`), which the
   first limit of 8 s cut off (`source 12 ends, the tuner gets the audio back`, then state 1 and `not audible`).

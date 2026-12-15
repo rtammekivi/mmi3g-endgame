@@ -55,6 +55,7 @@ extern const char aa_hu_key[];
 #define TURN_FILE "/fs/tmpfs/aa_turn"
 #define TURN_MAX 8
 #define SRC_WAIT_MS 30000
+#define SRC_LOAD_MS 180000
 #define SRC_LINGER_MS 1500
 #define STAMP_MOD 100000000L
 
@@ -154,6 +155,7 @@ static struct {
 	int media_flow;
 	uint64_t src_ask_us;
 	uint64_t src_drop_us;
+	int src_loading;
 	const char *joy;
 	int keymap[32];
 	int key_hold;
@@ -723,22 +725,38 @@ static void source_want(int on)
 		g.src_drop_us = now_us(NULL) + SRC_LINGER_MS * 1000ULL;
 		return;
 	}
-	if (player_wanted() || g.src_ask_us)
+	if (player_wanted() == 1 || g.src_ask_us)
 		return;
 	logmsg("source: the phone plays, asking the MMI for the Android Auto source");
+	g.src_loading = 0;
 	g.src_ask_us = now_us(NULL);
 	hmi_send("SRC 1\n");
+}
+
+static void source_answer(const char *s)
+{
+	if (!g.src_ask_us)
+		return;
+	if (!strcmp(s, "LOADING")) {
+		if (!g.src_loading)
+			logmsg("source: the MMI has not loaded the Android Auto source yet, waiting up to %d ms", SRC_LOAD_MS);
+		g.src_loading = 1;
+	} else if (!strcmp(s, "OK")) {
+		logmsg("source: Android Auto is the MMI's source already");
+		g.src_ask_us = 0;
+	}
 }
 
 static void source_tick(void)
 {
 	uint64_t now = now_us(NULL);
+	int limit = g.src_loading ? SRC_LOAD_MS : SRC_WAIT_MS;
 
-	if (g.src_ask_us && player_wanted()) {
+	if (g.src_ask_us && player_wanted() == 1) {
 		logmsg("source: Android Auto selected %u ms after the phone asked", (unsigned)((now - g.src_ask_us) / 1000));
 		g.src_ask_us = 0;
-	} else if (g.src_ask_us && now - g.src_ask_us > SRC_WAIT_MS * 1000ULL) {
-		logmsg("source: the MMI did not select Android Auto in %d ms, the phone loses the media focus", SRC_WAIT_MS);
+	} else if (g.src_ask_us && now - g.src_ask_us > limit * 1000ULL) {
+		logmsg("source: the MMI did not select Android Auto in %d ms, the phone loses the media focus", limit);
 		g.src_ask_us = 0;
 		g.src_drop_us = 0;
 		aa_audio_focus(g.aa, AA_FOCUS_LOSS);
@@ -1240,6 +1258,8 @@ static void hmi_line(char *line)
 	} else if (!strncmp(line, "AM ", 3)) {
 		logmsg("hmi > %s", line);
 		focus_am(line);
+	} else if (!strncmp(line, "SRC ", 4)) {
+		source_answer(line + 4);
 	} else if (line[0] == 'B' && line[1] == ' ') {
 		media_request(line);
 	} else {
