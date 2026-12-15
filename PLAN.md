@@ -72,6 +72,7 @@ libsupc++'s `pure.cc` (QNX GCC 3.3.5 `-O2 -fPIC`) and libgcc between `libecpp-ne
 ## Parked functions in otherwise finished binaries
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
+- `srv-starter-ClientQNX`: `main` in `layout/srv-starter-ClientQNX.park` (`srv-starter-ClientQNX.md`).
 
 ## vdev-flexgps
 
@@ -88,7 +89,7 @@ to C unit by unit, with a `<name>.md` for its notes.
 - `usr/bin/SSSProcess`: speech services process (C, GCF services, audio matrix, memo recorder), 1.3 MB.
 - HB framework C++ (`HBOperatingSystemQNX`, `CHBTrace`): `usr/bin/srv_drivehandler`, `usr/apps/dev-irc`.
 - Harman resource managers and drivers: `srv-hddmgr`, `vdev-logvolmgr`, `multicored`, `devb-sdc-hbfpga`,
-  `devc-ser8250hb`, `pci-sh7785`, `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
+  `devc-ser8250hb`, `pci-sh7785`, `layermanager`, `dev-mv2trace`, `srv-starter-QNX`,
   `vdev-medialaunch`, `mme-update`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`, `wrhex`,
   `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,
   `if-start`, `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).

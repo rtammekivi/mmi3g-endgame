@@ -4190,6 +4190,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   picked free register. Six candidates make a period-6 cycle over the case bodies; group the cases by the
   register the firmware shows and put the groups in cycle order. That matched vdev-flexgps
   `UbxCreator::create` (18 CFG cases) after a greedy order search stalled at 26 halfwords.
+- **Spilled flags stored as `@(r0,r14)` in some case blocks and as `mov.w X,rB; add r14,rB; mov.l rV,@(d,rB)` in
+  others** (GCC 3.4 `-O2`, large frame): reload hands out its spill registers round-robin over the whole function in
+  insn order, and postreload's reload_combine turns the base form into the `r0` form only where the stored value did
+  not land in r0. So the pattern follows the cases' order in the source; bb-reorder keeps the firmware layout
+  whatever that order is. A greedy move search over the case order found it (srv-starter-ClientQNX, 734 to 616).
+- **`(a == 0 && b == 0)` as `or`/`tst` versus two tests, or `!a && !b && c` grouped one way**: GCC 3.4's
+  `fold_truthop` merges two compares only when both operands have the same type, and with BRANCH_COST 2 (`-m4`)
+  `a && b` on simple operands becomes `&`. Flags of two types (`unsigned` and `int`) pin which pairs merge.
+- **A struct's fields loaded from the frame after a call (`mov.w @(r0,r14)`) where ours keeps its address in a
+  callee-saved register**: a 4-byte struct of two `unsigned short`s is BLKmode and its address gets CSEd; give it
+  4-byte alignment, so it gets SImode and an ADDRESSOF, and its uses become separate frame addresses after the
+  addressof pass. `-fno-rerun-cse-after-loop` keeps those apart where cse2 would merge them (address-taken `int`s).
 - **`if (a) return 0; if (b) return 0;`** where the firmware's early returns branch into the shared epilogue with
   `mov #0,r0` in the slot; `if (a || b) return 0;` got a duplicated epilogue (`createFromString`, 179 to 9).
 - **`*(p + n) = f();`** loads `p` before the call and adds `n` after; `p[n] = f();` indexes after the call.

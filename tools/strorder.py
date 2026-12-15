@@ -3,8 +3,9 @@
 order, which the parked body's raw `@GOTOFF` pool words assume and the C version's block layout does not give.
 
 strorder.py <file.s> <original> <dir>: for every <dir>/<function>.s that <file.s> defines, sorts the `.LC` entries
-of the `.rodata.str1.4` run right before the function by where their bytes, NUL-delimited, sit in <original>. An
-<original> named `*.strings` is a text list of the literals in the original's order, one C-escaped string a line."""
+of the `.rodata.str1.4` (or plain `.rodata`) run right before the function by where their bytes, NUL-delimited, sit
+in <original>. An <original> named `*.strings` is a text list of the literals in the original's order, one C-escaped
+string a line."""
 import os
 import re
 import sys
@@ -41,11 +42,16 @@ def main():
         name = entry[:-2]
         if not entry.endswith(".s") or "%s:" % name not in lines:
             continue
-        sec = lines.index("%s:" % name)
+        at = lines.index("%s:" % name)
+        sec = at
         while sec > 0 and not lines[sec].startswith(("\t.section\t.rodata.str1.4", "\t.size\t")):
             sec -= 1
         if not lines[sec].startswith("\t.section\t.rodata.str1.4"):
-            continue
+            sec = at
+            while sec > 0 and not lines[sec].startswith(("\t.section", "\t.size\t")):
+                sec -= 1
+            if lines[sec] != "\t.section\t.rodata":
+                continue
         start = sec + 1
         stop = start
         while stop < len(lines) and not lines[stop].startswith(("\t.section", "\t.text", "\t.data")):
@@ -56,10 +62,13 @@ def main():
                 ents.append([line])
             else:
                 ents[-1].append(line)
+        if not all(len(e) > 2 and re.fullmatch(r"\.LC\d+:", e[1]) and all(
+                l.startswith(("\t.string", "\t.ascii")) for l in e[2:]) for e in ents):
+            continue
 
         def key(e):
-            s = b"".join(decode(re.fullmatch(r"\t\.string\t\"(.*)\"", l).group(1)) for l in e if
-                         l.startswith("\t.string"))
+            s = b"".join(decode(re.fullmatch(r"\t\.(?:string|ascii)\t\"(.*)\"", l).group(1)) for l in e if
+                         l.startswith(("\t.string", "\t.ascii")))
             at = data.find(b"\0" + s + b"\0")
             if at < 0:
                 sys.exit("strorder.py: %s: %r not in %s" % (name, s, orig))

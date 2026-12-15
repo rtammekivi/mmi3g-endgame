@@ -47,3 +47,4 @@
 - `iofs-pfs.so`: MTP Play for Sure filesystem driver
 - `proc_scriptlauncher`: SD/USB copie_scr.sh launcher
 - `srv-drvflsh`: disc drive firmware updater
+- `srv-starter-ClientQNX`: srv-starter command and status client
