@@ -38,6 +38,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final int PTT_LONG = 23;
     static final long CLUSTER_IDLE_MS = 15000L;
     static final long KEEP_MS = 15000L;
+    static final long MEDIA_LONG_MS = 800L;
     static final int[] MEDIA_LISTS = new int[]{190006, 190007, 190017, 190096, 190098};
     static final int BLUETOOTH_SOURCE = 11;
     static final int ANDROID_AUTO_SOURCE = 12;
@@ -81,6 +82,10 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private DSIAudioManagement am;
     private Vector held = new Vector();
     private int leaveKey = -1;
+    private long mediaDown;
+    private boolean mediaLong;
+    private boolean mediaUnder;
+    private volatile int stockKey = -1;
     private boolean pttLong;
     private boolean pttDown;
     private volatile boolean soundOpen;
@@ -225,7 +230,10 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             link.send("K " + (bl ? "P " : "R ") + n);
             return true;
         }
-        if (n == NAV || n == MEDIA) {
+        if (n == MEDIA) {
+            return link.media(bl, on);
+        }
+        if (n == NAV) {
             if (bl && !on) {
                 link.log("key " + n + ": showing Android Auto over screen " + AndroidAutoLink.currentScreen());
                 link.show();
@@ -253,6 +261,73 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             return true;
         }
         return false;
+    }
+
+    public static boolean stockPress(int n) {
+        AndroidAutoLink link = instance;
+        if (link == null || link.stockKey != n) {
+            return false;
+        }
+        link.stockKey = -1;
+        return true;
+    }
+
+    private boolean media(boolean bl, boolean on) {
+        if (bl) {
+            final long l = System.currentTimeMillis();
+            synchronized (this) {
+                this.mediaDown = l;
+                this.mediaLong = false;
+            }
+            Thread thread = new Thread(){
+
+                public void run() {
+                    AndroidAutoLink.sleep(MEDIA_LONG_MS);
+                    AndroidAutoLink.this.mediaHeld(l);
+                }
+            };
+            thread.setDaemon(true);
+            thread.start();
+            return true;
+        }
+        boolean bl2;
+        boolean bl3;
+        synchronized (this) {
+            if (this.mediaDown == 0L) {
+                return true;
+            }
+            this.mediaDown = 0L;
+            bl2 = this.mediaLong;
+            bl3 = this.mediaUnder;
+        }
+        if (!bl2) {
+            if (!on) {
+                this.log("key " + MEDIA + ": showing Android Auto over screen " + AndroidAutoLink.currentScreen());
+                this.show();
+            }
+            this.send("K P " + MEDIA);
+            this.send("K R " + MEDIA);
+            return true;
+        }
+        if (bl3) {
+            return true;
+        }
+        this.log("key " + MEDIA + " held: the stock media key");
+        this.stockKey = MEDIA;
+        return false;
+    }
+
+    private void mediaHeld(long l) {
+        synchronized (this) {
+            if (this.mediaDown != l) {
+                return;
+            }
+            this.mediaLong = true;
+            int n = AndroidAutoLink.onScreen() ? (this.savedScreen > 0 ? this.savedScreen : this.lastStock) : AndroidAutoLink.currentScreen();
+            this.mediaUnder = n >= 20000 && n <= 29999;
+            this.log("key " + MEDIA + " held for " + MEDIA_LONG_MS + " ms: the stock media view, screen under Android Auto " + n);
+        }
+        this.hide();
     }
 
     private static int activeApplication() {
