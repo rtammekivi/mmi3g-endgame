@@ -1,0 +1,33 @@
+#ifdef __USAGE
+%C Manager for non volatile RAM management
+
+Call:
+%C [-d] [-v[v...]] [-V vid -D did -B bar -A offs -m mask]
+   name=name,size=size[,global] [name=name,size=size[,global]]... &
+
+Options:
+   -d       Debug mode: slog entries will be displayed at the console	
+   -v	    Increase verbosity
+   -V vid   Vendor ID of FPGA containing signalling register.
+   -D did   Device ID of FPGA containing signalling register.
+   -B bar   Base Address Register of FPGA containing signalling register.
+   -A offs  Address offset of signalling register inside FPGA.
+   -m mask  Bit mask for signalling register.
+	
+Parameters:
+	
+   name    Name of the segment
+   size    Size of the segment in kilobyte
+   global  If set, the driver uses the SHMCTL_GLOBAL flag in addition
+           when creating the shm object.
+	
+Example:
+   dev-nvram -v -V0x10ee -D0x7050 -B0 -A0x20000 -m 0x1 name=navi,size=7500 name=sds,size=200,global &
+
+startup-... is to be called with the -n option to reserve an appropriate
+amount of RAM for NVRAM use.
+Each NVRAM area must be page size aligned and a multiple of a page size in
+length.  Eventually, the size is rounded up.
+ATTENTION: The driver uses 4k (one page) of the reserved memory area used as an indication
+that self refresh mode was entered in the past.
+#endif
