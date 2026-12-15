@@ -2297,6 +2297,7 @@ public class FwHMI extends AbstractFrameworkActivator implements HMIService, I18
             else {
                 FwHMI.logHMIServiceHMI.log(10000000, 2032302);
             }
+            AndroidAutoScreen.popinsChanged(this.currentConnectedScreens[n].screen);
             ((PopinScreen)screen).showPopin(FwHMI.popinListeners[n], true);
         }
     }
@@ -2407,6 +2408,7 @@ public class FwHMI extends AbstractFrameworkActivator implements HMIService, I18
             this.currentConnectedScreens[n].screen = screen2;
             this.currentConnectedScreens[n].id = id;
         }
+        AndroidAutoScreen.popinsChanged(this.currentConnectedScreens[n].screen);
         final HMIApplication hmiApplication = this.getHMIApplication(n2);
         if (hmiApplication != null) {
             FwHMI.logHMIServiceHMI.log(10000000, 2032312, n2);

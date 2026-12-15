@@ -66,7 +66,11 @@ Screen: Android Auto is an HMI screen, `AndroidAutoScreen` (system module, scree
 `SystemScreenFactory`). Its `DisplayControllerWidget` returns display context 6 (`CONTEXT_DVD_VIDEO`, displayable 25
 only). On every repaint `HWGManager.handleContextSwitch` switches the display to the current screen's context, so the
 video shows exactly while this screen is current: popups (rear camera context 11, parking sensors, calls) cover it and
-the HMI returns to it when they close. `AndroidAutoLink` opens it with `showScreen` over the navigation (NAV first activates the stock navigation, so the
+the HMI returns to it when they close. Popins (the climate panel's temperature, fan and air distribution overlays,
+`ScreenWidgetPopin`) are not screens: they add a composite to the HMI graphics (displayable 16) and leave the current
+screen as it is, so in context 6 they were not visible. While a popin is shown, screen 37 uses context 5
+(`CONTEXT_HMI_DVD_VIDEO`, 16 over 25, as the stock video settings screen), where the HMI layer is transparent except
+for the popin; `FwHMI` switches when a popin is shown and when its hide animation ends. `AndroidAutoLink` opens it with `showScreen` over the navigation (NAV first activates the stock navigation, so the
 HMI's own application switching, key lights and app keys behave as on the map) and closes it by showing the screen
 that was current before (`FwHMI.getCurrentScreenID`), the navigation's, or else the last stock screen seen during the
 session. For 10 s after `SESSION 0` or the end of the control connection, and whenever screen 37 connects without a

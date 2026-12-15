@@ -5,6 +5,7 @@ import de.audi.atip.hmi.event.JoystickEvent;
 import de.audi.atip.hmi.event.KeyEvent;
 import de.audi.atip.hmi.event.WheelButtonEvent;
 import de.audi.atip.hmi.view.AbstractScreenFactory;
+import de.audi.atip.hmi.view.Screen;
 import de.audi.tghu.hmi.view.DisplayControllerWidget;
 import de.audi.tghu.hmi.view.ScreenWidget;
 
@@ -55,13 +56,20 @@ public class AndroidAutoScreen extends ScreenWidget {
         joystickEvent.consume();
     }
 
+    static void popinsChanged(Screen screen) {
+        if (screen instanceof AndroidAutoScreen) {
+            ((AndroidAutoScreen)screen).getDisplayController().switchToModelContext();
+        }
+    }
+
     private static boolean takes(int n) {
         return n == 17 || n == 15 || n == 9 || n == 10 || n == 11 || n == 12;
     }
 
     static class Video extends DisplayControllerWidget {
         public int getModelContextID() {
-            return HMIService.CONTEXT_DVD_VIDEO;
+            FwHMI fwHMI = FwHMI.getHMIServiceImpl();
+            return fwHMI != null && !fwHMI.popins.isEmpty() ? HMIService.CONTEXT_HMI_DVD_VIDEO : HMIService.CONTEXT_DVD_VIDEO;
         }
     }
 }
