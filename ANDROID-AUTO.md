@@ -791,9 +791,9 @@ widget 2, style 2) writes its four lines (text elements 1-4), the title (13) and
 left-roller turn (20) asks `aad` for the root (`B G 0 ` with an empty path) and shows it on terminal 1 once the
 phone's answer has ended (`AAB END`); `AAB NONE` turns the list off for the session. Without it, the roller shows a
 placeholder list instead: `Next track` and `Previous track`, which send `K P/R 14` and `K P/R 13` when pressed.
-The same list opens on Bluetooth: a roller turn on the media status page (190010) while the media source is Bluetooth
-(`SourceController.currentSourceType()` 11) and `aad` does not hold the speakers; its entries pass a PREV/NEXT
-press and release to the hard-key listeners.
+The same list stands in for the stock media list pages (190005, 190006, 190007, 190017, 190098) while the media
+source is Bluetooth (`SourceController.currentSourceType()` 11) and `aad` does not hold the speakers
+(`AndroidAutoLink.combiScreen`); its entries pass a PREV/NEXT press and release to the hard-key listeners.
 In every car log so far the phone (Spotify) opens channel 10 but never channel 11, so the list stays off. Turning moves
 the cursor (more items are fetched near the end of a partial list), pressing (any key the cluster screen gets, 19 for
 the roller) opens a source or list (`B G 0 <path>`) or plays a song (`B I 5 <path>`), and `..` goes back up. After
