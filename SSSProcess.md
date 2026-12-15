@@ -61,3 +61,12 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   `!from`, a `const` `from` or `slot`, helper parameter orders, field builder declaration orders, an early-return or
   single-exit field builder, the field builder written inline in the outer (170 and 285 off), a `void` helper with
   `int *pret` (640).
+- Channel thread (`0804ce84`, 2.6 KB: receive loop, an `INTERNAL_` handler with a call timeout scan, the message
+  handler with the response and event checks, then the command step loop): 166 structural differences (opd) out of
+  about 1300 halfwords; the draft is `GcfGdm_ChanThread.c` on `t3/sss-gdm-buildevent-draft`. The frame layout and
+  block order match. Left: the `INTERNAL_` handler stores `reply`/`mode` from the receive status register where
+  the original uses the `strncmp` result; the timeout scan returns its result through `c` on the null path (the
+  draft's `if (c != 0) {...}` lets GCC fold `done == 1 ? 2 : 1` into `done + 1`); the step keeps `ret` in a frame
+  slot and `d` in r12 where the original spills `d` and keeps `ret` in r11. Ruled out for the step: an inlined helper
+  with pointer parameters for all eight outputs (the `ret = 2` stores sit before the `r` test in the original, which
+  needs one function), every position of `d`, `ret` and `r` among the locals, and `default:`/`case 5:` arms.
