@@ -73,3 +73,28 @@ struct pci_res {
     unsigned flags;
 };
 extern const char s_failed[] __asm__("s_0804f870");
+
+struct pci_hw_funcs {
+    void *r00[4];
+    int (*read)(void *hdl, uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf);
+    int (*write)(void *hdl, uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf);
+    void *r18[3];
+    int (*xlate)(void *hdl, uint64_t addr, uint64_t *out, unsigned flags);
+};
+
+struct pci_hw {
+    const struct pci_hw_funcs *funcs;
+};
+
+struct pci_window {
+    uint64_t start;
+    uint64_t end;
+    uint64_t r10[2];
+};
+
+extern struct pci_hw *pci_hw __asm__("d_080525f8");
+extern void *pci_hw_handle __asm__("d_080524dc");
+extern int pci_nwindows __asm__("d_08052478");
+extern struct pci_window *pci_windows __asm__("d_080524d4");
+extern uint64_t pci_io_alloc_base __asm__("d_080524a8");
+extern uint64_t pci_io_alloc_limit __asm__("d_080524b0");
