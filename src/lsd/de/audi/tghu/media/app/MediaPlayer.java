@@ -224,6 +224,7 @@ PowerEventListener {
             this.audioMgr.demute();
         }
         ATIPServices.getSystemApp().getModelBank().combiCurrentAudioSourceChoice.setValue(1);
+        this.sourceCtrl.mediaShown();
         this.reinit();
         this.contentMgr.setHMIVisible(0, true);
         this.transCtrl.setHMIVisible(true);
@@ -248,6 +249,7 @@ PowerEventListener {
 
     public void audioFocusLost() {
         this.logger.sm.log(1000000, 131355);
+        this.sourceCtrl.focusLost();
         this.audioMgr.setAudioFocus(false);
     }
 

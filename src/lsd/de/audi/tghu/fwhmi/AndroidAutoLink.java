@@ -188,6 +188,13 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         }
     }
 
+    public static void note(String string) {
+        AndroidAutoLink link = instance;
+        if (link != null) {
+            link.log(string);
+        }
+    }
+
     public static boolean pressed(int n, boolean bl) {
         AndroidAutoLink link = instance;
         if (link == null || !link.session) {
@@ -902,7 +909,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             return;
         }
         this.log(string);
-        if (off && (string.equals("SESSION 1") || string.equals("SHOW") || string.equals("MEDIA 1"))) {
+        if (off && (string.equals("SESSION 1") || string.equals("SHOW") || string.equals("MEDIA 1") || string.equals("SRC 1"))) {
             return;
         }
         if (string.equals("SESSION 1")) {
@@ -927,6 +934,10 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             this.clusterHide();
             this.clusterReset();
             this.leave();
+        } else if (string.equals("SRC 1")) {
+            SourceController.phoneMedia(true);
+        } else if (string.equals("SRC 0")) {
+            SourceController.phoneMedia(false);
         } else if (string.equals("SHOW")) {
             this.show();
         } else if (string.equals("HIDE")) {

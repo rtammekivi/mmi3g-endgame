@@ -56,6 +56,8 @@ extern const char aa_hu_key[];
 #define TURN_MAX 8
 #define HOME_FILE "/fs/tmpfs/aa_home"
 #define HOME_GAP_US 350000
+#define SRC_WAIT_MS 8000
+#define SRC_LINGER_MS 1500
 #define STAMP_MOD 100000000L
 
 enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3, CAR_FUEL = 1 << 4,
@@ -152,6 +154,8 @@ static struct {
 	int native;
 	int phone_state;
 	int media_flow;
+	uint64_t src_ask_us;
+	uint64_t src_drop_us;
 	const char *joy;
 	int keymap[32];
 	int key_hold;
@@ -713,12 +717,53 @@ static void *graph_thread(void *arg)
 	return NULL;
 }
 
+static void source_want(int on)
+{
+	g.src_drop_us = 0;
+	if (!on) {
+		g.src_drop_us = now_us(NULL) + SRC_LINGER_MS * 1000ULL;
+		return;
+	}
+	if (player_wanted() || g.src_ask_us)
+		return;
+	logmsg("source: the phone plays, asking the MMI for the Android Auto source");
+	g.src_ask_us = now_us(NULL);
+	hmi_send("SRC 1\n");
+}
+
+static void source_tick(void)
+{
+	uint64_t now = now_us(NULL);
+
+	if (g.src_ask_us && player_wanted()) {
+		logmsg("source: Android Auto selected %u ms after the phone asked", (unsigned)((now - g.src_ask_us) / 1000));
+		g.src_ask_us = 0;
+	} else if (g.src_ask_us && now - g.src_ask_us > SRC_WAIT_MS * 1000ULL) {
+		logmsg("source: the MMI did not select Android Auto in %d ms, the phone loses the media focus", SRC_WAIT_MS);
+		g.src_ask_us = 0;
+		g.src_drop_us = 0;
+		aa_audio_focus(g.aa, AA_FOCUS_LOSS);
+		hmi_send("SRC 0\n");
+	}
+	if (g.src_drop_us && now >= g.src_drop_us) {
+		g.src_drop_us = 0;
+		if (g.media_flow) {
+			logmsg("source: the phone released the media focus but still plays, source kept");
+		} else {
+			logmsg("source: the phone released the media focus, the MMI may go back to the source before");
+			g.src_ask_us = 0;
+			hmi_send("SRC 0\n");
+		}
+	}
+}
+
 static void audio_cb(void *ctx, int channel, const uint8_t *p, size_t n, uint64_t ts)
 {
 	(void)ctx;
 	(void)ts;
 	if (g.native && channel == AA_CH_MEDIA_AUDIO && !g.media_flow) {
 		g.media_flow = 1;
+		source_want(1);
 		player_playing(1);
 	}
 	audio_put(audio_stream_of(channel), p, n);
@@ -727,10 +772,9 @@ static void audio_cb(void *ctx, int channel, const uint8_t *p, size_t n, uint64_
 static int media_focus_cb(void *ctx)
 {
 	(void)ctx;
-	if (!g.native || player_wanted())
-		return 0;
-	logmsg("media focus denied: Android Auto is not the playing source");
-	return AA_FOCUS_LOSS;
+	if (g.native)
+		source_want(1);
+	return 0;
 }
 
 static void audio_state(int stream, int playing, int voice)
@@ -773,6 +817,8 @@ static void event_cb(void *ctx, const char *what, int value)
 	(void)ctx;
 	logmsg("event %s %d", what, value);
 	if (!strcmp(what, "audio_focus")) {
+		if (g.native && value == 4)
+			source_want(0);
 		if (value != 1 || g.audio.media_focus)
 			focus_phone(value);
 	}
@@ -1453,6 +1499,8 @@ static void run_session(void)
 		release_acks();
 		meter();
 		key_tick();
+		if (g.native)
+			source_tick();
 		if (!aa_running(g.aa)) {
 			pthread_mutex_unlock(&g.aa_lock);
 			break;
@@ -1486,6 +1534,8 @@ static void run_session(void)
 	g.video_started = 0;
 	g.phone_state = 0;
 	g.media_flow = 0;
+	g.src_ask_us = 0;
+	g.src_drop_us = 0;
 	player_session(0);
 	wavrm_clock(1);
 	feedrm_stop();

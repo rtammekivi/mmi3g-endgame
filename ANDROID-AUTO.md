@@ -443,8 +443,7 @@ creates (the new slot row). Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and `/fs/tmpf
    `player: serving /dev/aad/player, feed /dev/aad/media.wav at 48000 Hz` and `wav: read by the media player, no
    graph of its own`. Radio, SD, Jukebox and Bluetooth audio play and switch as before.
 2. Connect the phone with the radio playing: `player: available`; within a few seconds the source list has an
-   "Android Auto" row with its own icon. The radio keeps playing. Starting music on the phone does nothing yet
-   (`media focus denied: Android Auto is not the playing source`).
+   "Android Auto" row with its own icon. The radio keeps playing as long as the phone plays nothing.
 3. Select the row: the radio stops, `player: play`, the phone starts its music (`player: phone plays`), heard on the
    speakers. `iom_dbg.txt`: `feed /dev/aad/player plays /dev/aad/media.wav`. The media screen shows title, artist,
    album and the progress bar; the status line shows the Android Auto icon.
@@ -464,6 +463,30 @@ creates (the new slot row). Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and `/fs/tmpf
 10. If the phone does not start on step 3: `echo 'media.playkey 85' > /fs/tmpfs/aa_audio`, `slay aad`, repeat. If
    the row never appears: check that `aad.log` has `player: available` and note whether the MME log names the slot
    `/dev/aad/player` and the plugin `androidauto`.
+
+## Car test: native source, selected by the phone
+
+Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
+
+1. Radio playing, any screen but the radio's own, phone connected and silent. Start music on the phone (or in the
+   Android Auto screen): `aad.log` `source: the phone plays, asking the MMI for the Android Auto source`, HMI `SRC 1`
+   and `source: the phone plays: source <n> -> 12, audio focus media false tuner true`, then `player: play` and
+   `source: Android Auto selected <ms> ms after the phone asked`. The radio stops, the music plays, the screen stays.
+2. Pause on the phone: after about 1.5 s `source: the phone released the media focus, the MMI may go back to the
+   source before`, HMI `SRC 0` and `source: source 12 ends, the tuner gets the audio back`; the radio plays again.
+   If the phone's player keeps the focus while paused there is no release and the source stays, paused.
+3. The same from SD or Jukebox instead of the radio: `audio focus media true tuner false`, and on the release
+   `source: source 12 ends, back to source <n>`, the SD track continues.
+4. Phone music playing by the phone's choice, unplug: `player: gone`, HMI `source: source 12 lost its media` and the
+   line of step 2 or 3; the source before plays.
+5. Select Android Auto in the source list by hand, pause on the phone: `source: the phone released the media focus,
+   source 12 stays`.
+6. Phone music playing by the phone's choice, press RADIO: radio, the phone pauses, HMI `source: media lost the
+   audio focus, source 12 is no longer the phone's choice`. Start music on the phone again: step 1 again.
+7. Connect a phone that is already playing: the source is selected as in step 1 once the row exists (`source: the
+   phone plays, Android Auto source not loaded yet` may come first).
+8. Android Auto switched off in the MMI (`aa_off`) or the HMI not answering: 8 s after the request `source: the MMI
+   did not select Android Auto in 8000 ms, the phone loses the media focus`, the phone stops.
 
 ## Open, in order
 
@@ -1043,11 +1066,21 @@ The pieces:
   replacement, MEDIA key hook) stay idle. `wavrm` pads silence only while io-media's clock runs and not for 1 s
   after the phone ended its stream. The media state follows the PCM: the first media packet is playing,
   the phone's stream end is paused. `AAM STATE` supplies the position, `AAM META` title, artist, album and duration.
-- Focus and transport: the phone's media focus request is answered with `GAIN` only while MME plays the Android
-  Auto track; otherwise `LOSS` (`media focus denied: Android Auto is not the playing source`), so the phone's music
-  starts when the source is selected, not by itself. Play from MME gives the phone focus (`GAIN`) and, when no PCM
-  is flowing, taps `media.playkey` (KEYCODE_MEDIA_PLAY 126); pause is `LOSS_TRANSIENT`, stop or a closed handle
-  `LOSS`, next and previous are key taps.
+- Focus and transport: play from MME gives the phone focus (`GAIN`) and, when no PCM is flowing, taps
+  `media.playkey` (KEYCODE_MEDIA_PLAY 126); pause is `LOSS_TRANSIENT`, stop or a closed handle `LOSS`, next and
+  previous are key taps.
+- Source selection by the phone: a media focus request (or media PCM) while MME does not play the Android Auto
+  track is answered with `GAIN` and `aad` sends the HMI `SRC 1`. `SourceController.phoneMedia` activates source 12
+  on the media application's timer thread, without a screen event: when the tuner has the audio focus it loses it
+  the way the MEDIA key takes it (`TunerActionProxyImpl.audioFocusLost` and `releaseAudio`, media `setAudioFocus`,
+  cluster audio source choice 1). When the mediastore is not there yet the wish waits for it. `aad` gives the HMI
+  8 s (`SRC_WAIT_MS`) to make MME play; after that the phone gets `LOSS` and the HMI `SRC 0`.
+- Back to the source before: the phone's focus release (request 4) is passed on as `SRC 0` after 1.5 s without a new
+  request and without PCM. If the phone chose the source, the HMI leaves it: the tuner gets its audio channel and
+  focus back (media `setAudioFocus(false)` and `releaseAudio`, `TunerAudioMgmt.requestAudioChannel`), or the media
+  source that was active before is activated. The same happens when the mediastore goes at the end of a session.
+  A source the user picked in the MMI stays on a release. The phone's choice ends when the user picks another
+  source, opens the media screen (then the way back is a media source) or switches to the radio.
 - MMI3GApplication: the device list handler (`FUN_08771638`, firmware asm) is replaced by `media_list_devices.cc`,
   the same code with slot type 10 → device type 12. `media_list.cc` maps storage type 30 like Bluetooth's and slot
   type 10 to media type 9, controller 1. Both are in `layout/MMI3GApplication.pinned`.
@@ -1060,9 +1093,10 @@ The pieces:
   `SourceController.sourceEmptied` activates the media source that was active before it. The source icon choice
   (model 271) has entry 52.
 
-Not yet: the source is not selected by itself when the phone starts music, and not restored after a restart (last
-mode points at a source without media until the phone is back); the cluster and the status line show what the stock
-code shows for a stream source; a skip plays out the audio io-media has buffered (about 1 s).
+Not yet: the source is not restored after a restart (last mode points at a source without media until the phone is
+back); the cluster and the status line show what the stock code shows for a stream source; a skip plays out the
+audio io-media has buffered (about 1 s). With the radio screen itself showing while the phone has taken the
+source, tuning does not take the audio back; MEDIA and RADIO do.
 
 `media.native 0` goes back to the path beside the stock source: `aad` does not serve `/dev/aad/player`, the slot stays
 empty and the source row never appears.
