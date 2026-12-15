@@ -2033,6 +2033,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   field into a second 20-byte block and from there to the outgoing stack: the list went through an inline helper's
   by-value `va_list` parameter. Passing the target object as another helper parameter (`h(senPhalanx, fmt, ap)`)
   loads it at the entry as the original does (ndr `CSenGps::Log`, 65 to 23).
+- **A varargs frame 4 bytes larger, `__va_next_o` set to its top word**: the word is an address-taken scalar local
+  (an out-parameter whose value goes unused) handed to a call. Its slot is assigned when its address is first
+  expanded, after the register save area, and CSE shares the address with `__va_next_o` (srv-hddmgr trace).
 - **Greg ties by pseudo number**: global's priority is `floor_log2(refs) * refs / live_length`, and equal
   priorities go to the lower pseudo (allocno order). A local with 3 refs sorts against 2-ref parameter copies at a
   live length 1.5 times theirs; moving its last use earlier by one statement shortens it by one insn
