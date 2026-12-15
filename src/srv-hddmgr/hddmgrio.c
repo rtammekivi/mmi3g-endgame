@@ -14,6 +14,7 @@
 #include <limits.h>
 #include <sys/netmgr.h>
 #include <sys/procfs.h>
+#include <sys/stat.h>
 #include "hddmgr.h"
 
 extern hddmgr_t hddMgr __asm__("d_08057088");
@@ -153,9 +154,9 @@ int hddMgrIoInit(hddmgr_t *mgr)
     mgr->ioFuncs.devctl = hddMgrDevctl;
     mgr->ioFuncs.unblock = hddMgrUnblock;
     mgr->fcf0 = 0;
-    mgr->f4a8[0].f8 = 0;
+    mgr->f4a8[0].paths = 0;
     mgr->f4a8[0].procs = NULL;
-    mgr->f4a8[0].fc = 0;
+    mgr->f4a8[0].parts = 0;
     mgr->f4a8[0].devs = NULL;
     mgr->f4a8[0].f0 = -1;
     mgr->fcdc = 0;
@@ -1082,4 +1083,141 @@ void hddMgrClientCred(hddmgr_t *mgr, resmgr_context_t *ctp, int ioflag)
 #line 2280
         assert(!errlock);
     }
+}
+
+int hddMgrDevAlloc(hddmgr_t *mgr, int id) __asm__("FUN_080454cc");
+int hddMgrFindServer(const char *path, pid_t pid, char *buf, int size, void *arg) __asm__("FUN_080455c4");
+
+int hddMgrAttachPath(hddmgr_t *mgr, const char *name, int attached, int lookup) __asm__("FUN_08045858");
+int hddMgrAttachPath(hddmgr_t *mgr, const char *name, int attached, int lookup)
+{
+    char path[0x100];
+    char prefix[0x100];
+    struct hddmgr_attr *dev;
+    int len;
+    int id;
+    int ret;
+
+    memset(path, 0, sizeof(path));
+    memset(prefix, 0, sizeof(prefix));
+    if (mgr == NULL || name == NULL)
+        return EINVAL;
+    if (strlen(name) > sizeof(path) - 3) {
+        hddMgrLogError(0, "hddmgr_attach_to_path_ error: %s.\n", strerror(ENAMETOOLONG));
+        return ENAMETOOLONG;
+    }
+    len = sprintf(path, "%s%s", *name != '/' ? "/" : "", name);
+    if (len != 1 && path[len - 1] == '/')
+        path[len - 1] = 0;
+    if (lookup && (mgr->fce0 & 2)) {
+        ret = hddMgrFindServer(name, getpid(), prefix, sizeof(prefix), NULL);
+        if (ret != 0) {
+            hddMgrLogError(0, "Hasn't found server for <%s>. The path <%s> is not attached.", prefix, name);
+            return ret;
+        }
+    } else {
+        strncpy(prefix, path, sizeof(prefix));
+    }
+    id = resmgr_attach(mgr->dpp, &mgr->resmgrAttr, path, _FTYPE_ANY, ((mgr->fce0 >> 2) & 1) | _RESMGR_FLAG_DIR,
+                       &mgr->mountConnectFuncs, &mgr->mountIoFuncs, mgr);
+    if (id == -1)
+        return errno;
+    if (hddMgrDevAlloc(mgr, id)) {
+        dev = &mgr->f4a8[0].devs[id];
+        iofunc_attr_init(&dev->attr, 0, NULL, NULL);
+        dev->attr.mount = (void *)mgr;
+        dev->id = id;
+        dev->ocbList = NULL;
+        dev->attached = attached;
+        strncpy(dev->path, prefix, sizeof(dev->path));
+        strncpy(dev->f164, path, sizeof(dev->f164));
+        hddMgrLogWarning(0, "Hddmgr attached to path <%s> for <%s> ", prefix, path);
+        ret = 0;
+    } else {
+        resmgr_detach(mgr->dpp, id, 0);
+        ret = ENOMEM;
+    }
+    return ret;
+}
+
+int hddMgrAttachPaths(void) __asm__("FUN_08045a5c");
+int hddMgrAttachPaths(void)
+{
+    struct hddmgr_proc *head;
+    struct hddmgr_proc *p;
+    int ret = 0;
+    int err;
+    int errorLock;
+
+    errorLock = hddMgrLockMountpt(&hddMgr);
+#line 1179
+    assert(!errorLock);
+    head = hddMgr.f4a8[0].paths;
+    if (head != NULL) {
+        p = head;
+        do {
+            err = hddMgrAttachPath(&hddMgr, p->name, 1, 1);
+            if (err != 0) {
+                hddMgrLogError(0, "Unable to attach path <%s>.", p ? p->name : "");
+                ret = err;
+            }
+            p = p->next;
+        } while (p != NULL);
+    } else {
+        ret = -1;
+    }
+    errorLock = hddMgrUnlockMountpt(&hddMgr);
+#line 1199
+    assert(!errorLock);
+    return ret;
+}
+
+int hddMgrWaitForPartitions(int timeout, int *pending) __asm__("FUN_08045b14");
+int hddMgrWaitForPartitions(int timeout, int *pending)
+{
+    struct stat st;
+    struct timespec ts;
+    int count = 0;
+    long long limit = (long long)timeout * 1000000000;
+    struct hddmgr_part *head;
+    struct hddmgr_part *p;
+    unsigned long long start;
+    unsigned long long now;
+
+    head = hddMgr.f4a8[0].parts;
+    if (head != NULL) {
+        p = head;
+        do {
+            count++;
+            atomic_set(&p->flags, 4);
+            p = p->next;
+        } while (p != NULL);
+        if (clock_gettime(CLOCK_MONOTONIC, &ts) == -1)
+            return errno;
+        start = timespec2nsec(&ts);
+        while (count != 0) {
+            for (p = hddMgr.f4a8[0].parts; p != NULL; p = p->next) {
+                if (!(p->flags & 4))
+                    continue;
+                if (stat(p->name, &st) == -1) {
+                    if (errno != ENOENT)
+                        hddMgrLogWarning(0, "hddMgrWaitForPartitions: stat on <%s> failed with <%s>", p->name,
+                                         strerror(errno));
+                } else {
+                    atomic_clr(&p->flags, 4);
+                    count--;
+                    hddMgrLogInfo(0, "Detected partition <%s>", p->name);
+                }
+            }
+            if (clock_gettime(CLOCK_MONOTONIC, &ts) == -1)
+                return errno;
+            now = timespec2nsec(&ts);
+            if (now > start + limit)
+                break;
+            usleep(50000);
+        }
+    }
+    if (pending != NULL)
+        *pending = count;
+    return 0;
 }
