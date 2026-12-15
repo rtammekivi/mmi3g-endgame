@@ -221,6 +221,11 @@ each (`snoopy.md`).
 The SPOT top CPU thread monitor, GCC 3.4.4 C++ against libecpp-ne behind the asm-first link; functions go to C++ one file
 each (`thogs.md`).
 
+## proc_tracker
+
+The thread tracker over direct serial output, GCC 3.4.4 `-O2` with the frame pointer, against libecpp-ne,
+behind the asm-first link; functions go to C one file each (`proc_tracker.md`).
+
 ## Harman ifs-root binaries still copied from stock
 
 `make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
@@ -228,7 +233,7 @@ verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one fi
 to C unit by unit, with a `<name>.md` for its notes.
 
 - Harman resource managers and drivers: `if-test`, `eject-cd` (`usr/bin`, `usr/sbin`).
-- Small Harman tools: `proc_tracker`, `PrintTime`.
+- Small Harman tools: `PrintTime`.
 
 Out of scope: NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
 `libGLES_CM`, `libEGL`, `libned`), QNX builds (`USER=pspbuild`/`toolsbuild`/`oscomp`/`osbuild`: `devb-eide-hbfpga`,
