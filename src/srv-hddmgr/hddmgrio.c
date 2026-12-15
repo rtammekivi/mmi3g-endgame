@@ -2144,3 +2144,37 @@ int hddMgrMountUtime(resmgr_context_t *ctp, io_utime_t *msg, RESMGR_OCB_T *ocb)
     hddMgrTrace(mgr, 7, ctp, ocb->name, "UTIME accomplished with: %s.", strerror(err));
     return err;
 }
+
+int hddMgrMountOpenfd(resmgr_context_t *ctp, io_openfd_t *msg, RESMGR_OCB_T *ocb)
+{
+    struct _io_connect connect;
+    hddmgr_t *mgr;
+    IOFUNC_OCB_T *nocb;
+    int err;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    memset(&connect, 0, sizeof(connect));
+    connect.ioflag = msg->i.ioflag & (_IO_FLAG_RD | _IO_FLAG_WR | O_APPEND | O_DSYNC | O_SYNC | O_RSYNC | O_NONBLOCK |
+                                      O_TRUNC | O_LARGEFILE);
+    connect.sflag = msg->i.sflag;
+    connect.access = ocb->hdr.ioflag & (_IO_FLAG_RD | _IO_FLAG_WR);
+    if ((nocb = mgr->mount.funcs->ocb_calloc(ctp, ocb->hdr.attr)) == NULL)
+        return ENFILE;
+    nocb->f20 = strdup(ocb->f20);
+    nocb->name = strdup(ocb->name);
+    nocb->flags = ocb->flags;
+    hddMgrClientCred(mgr, ctp, ocb->hdr.ioflag);
+    if ((nocb->fd = sopenfd(ocb->fd, (msg->i.ioflag & ~3) | ((msg->i.ioflag - 1) & 3), msg->i.sflag)) == -1)
+        err = errno;
+    else
+        err = EOK;
+    hddMgrClientCred(mgr, NULL, 0);
+    if (err == EOK)
+        err = iofunc_ocb_attach(ctp, (io_open_t *)&connect, nocb, ocb->hdr.attr, NULL);
+    else
+        mgr->mount.funcs->ocb_free(nocb);
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "OPENFD accomplished with: %s.", strerror(err));
+    return err;
+}
