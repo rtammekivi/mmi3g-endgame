@@ -1,7 +1,13 @@
 #!/bin/ksh
 
+SBC=$(/mnt/efs-system/bin/pstget 4 0x20002 2>/dev/null)
+if test -n "$SBC" ; then
+    rm -f /HBpersistence/a2dp_sbc
+elif test -a /HBpersistence/a2dp_sbc ; then
+    SBC=1
+fi
 CFG=/mnt/efs-system/etc/pss_aac.cfg
-if test -a /HBpersistence/a2dp_sbc || ! test -a $CFG ; then
+if test "${SBC:-0}" != 0 || ! test -a $CFG ; then
     CFG=/mnt/efs-system/etc/pss.cfg
 fi
 if test -a $CFG ; then 
