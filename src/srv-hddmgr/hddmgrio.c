@@ -1954,3 +1954,80 @@ int hddMgrMountConnectUnblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_HAN
     hddMgrTrace((hddmgr_t *)handle, 5, ctp, "", "UNBLOCK_CONNECT.");
     return _RESMGR_NOREPLY;
 }
+
+int hddMgrMountCloseOcb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    int err;
+
+    err = EOK;
+    if (ctp == NULL || ocb == NULL) {
+        hddMgrLogError(0, "hddmgr_close_ocb: INVALID pointer.");
+        return EINVAL;
+    }
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    iofunc_ocb_detach(ctp, ocb);
+    if (!(ocb->hdr.flags & IOFUNC_OCB_MMAP) && ocb->fd != -1) {
+        if (close(ocb->fd) == -1)
+            err = errno;
+    }
+    if (ctp->rcvid == 0) {
+        hddMgrTrace(mgr, 7, ctp, ocb->name, "CLOSE_OCB ( delayed ) accomplished with: %s.", strerror(err));
+        err = _RESMGR_NOREPLY;
+    } else {
+        hddMgrTrace(mgr, 7, ctp, ocb->name, "CLOSE_OCB accomplished with: %s.", strerror(err));
+    }
+    ocb->fd = -1;
+    mgr->mount.funcs->ocb_free(ocb);
+    return err;
+}
+
+int hddMgrMountNotify(resmgr_context_t *ctp, io_notify_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "NOTIFY accomplished with: %s.", strerror(EOK));
+    return EOK;
+}
+
+void *hddMgrThreadBuffer(hddmgr_t *mgr, unsigned size) __asm__("FUN_08046e44");
+
+int hddMgrMountDevctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    int combine;
+    unsigned dcmd;
+    void *data;
+    int ret;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    dcmd = msg->i.dcmd;
+    combine = (msg->i.combine_len & _IO_COMBINE_FLAG) != 0;
+    if (msg->i.nbytes > ctp->msg_max_size - ctp->offset - sizeof(msg->i)) {
+        if ((data = hddMgrThreadBuffer(mgr, msg->i.nbytes)) == NULL)
+            return ENOMEM;
+        if (dcmd & DEVDIR_TO) {
+            if (resmgr_msgread(ctp, data, msg->i.nbytes, sizeof(msg->i)) == -1)
+                return errno;
+        }
+    } else {
+        data = _DEVCTL_DATA(msg->i);
+    }
+    hddMgrClientCred(mgr, ctp, ocb->hdr.ioflag);
+    ret = devctl(ocb->fd, dcmd, data, msg->i.nbytes, &msg->o.ret_val);
+    hddMgrClientCred(mgr, NULL, 0);
+    if (ret == EOK && (dcmd & DEVDIR_FROM)) {
+        if (resmgr_msgwrite(ctp, data, msg->i.nbytes, sizeof(msg->o)) == -1)
+            return errno;
+    }
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "DEVCTL (0x%x) accomplished with: %s.", msg->i.dcmd, strerror(ret));
+    if (combine || ret != EOK)
+        return ret;
+    SETIOV(ctp->iov, &msg->o, sizeof(msg->o));
+    return _RESMGR_NPARTS(1);
+}
