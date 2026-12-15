@@ -79,6 +79,12 @@ The u-blox GPS driver, a static executable: Harman C (GCC 3.4.4 PSP3 `-O3 -fno-r
 C++, libstdc++/libsupc++, QNX libc. Harman functions go to C one file each; then the C++ adapters and NavLibs
 (`vdev-flexgps.md`).
 
+## pci-sh7785
+
+The SH7785 PCI server (`usr/bin/pci-sh7785`, `PL_qnx_pci-sh7785`), GCC 3.4.4 `-m4a`, 89 functions behind the
+asm-first link (ld 2.16.1, `hashorder split`); QNX's static slog object (`slog-1.17-nopic.s`) is linked behind
+`libc.so.2`. Functions go to C unit by unit.
+
 ## Harman ifs-root binaries still copied from stock
 
 `make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
@@ -88,7 +94,7 @@ to C unit by unit, with a `<name>.md` for its notes.
 - `usr/bin/SSSProcess`: speech services process (C, GCF services, audio matrix, memo recorder), 1.3 MB.
 - HB framework C++ (`HBOperatingSystemQNX`, `CHBTrace`): `usr/bin/srv_drivehandler`, `usr/apps/dev-irc`.
 - Harman resource managers and drivers: `srv-hddmgr`, `vdev-logvolmgr`, `multicored`, `devb-sdc-hbfpga`,
-  `devc-ser8250hb`, `pci-sh7785`, `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
+  `devc-ser8250hb`, `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
   `vdev-medialaunch`, `mme-update`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`, `wrhex`,
   `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,
   `if-start`, `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
