@@ -17,7 +17,7 @@ All in `src/config/`, built into efs-system and ifs-root by `make fw`.
 | `pss.cfg` → `etc/pss.cfg` | `Bluetooth.Services` lists A2DP and AVRCP; raw SBC to io-media (`UseInternalSbcDecoder = NO`), decoded by the DSP's `SBCDEC`; MediaRm device `player10`; own device list `/HBpersistence/bss_a2dp.ddb` (phones pair again once); `MonitorService.MonitoringEnable = 1` writes the GCF trace to `/tmp/psslog*` |
 | `pss_aac.cfg` | `pss.cfg` plus an AAC endpoint (`AdditionalDecoders ..., 2, 0x80018C83E800`: MPEG-2 AAC LC, 44.1/48 kHz, VBR) |
 | `PSSBSSProcess.sh` | starts the stack with `pss.cfg` (SBC only) when persistence key 4/0x00020002 is nonzero, else with `pss_aac.cfg`; while the key was never written, an old `/HBpersistence/a2dp_sbc` still means SBC, and the file is deleted once the key exists; starts adblink |
-| `A2DP.esd` | green menu screen "A2DP" under Bluetooth: `choice` row on key 4/0x00020002, checked = SBC only (applies on the next start) |
+| `A2DP.esd` | green menu screen "A2DP" under Bluetooth: `choice` row "SD audio (SBC only, after MMI restart)" on key 4/0x00020002, checked = SBC only, unset or unchecked = AAC (applies on the next start) |
 | `src/pstget` → `bin/pstget` | `pstget <ns> <key>` prints an int from the persistence DB `/HBpersistence/DataPST.db` (`tb_intvalues`), exit 1 when unset |
 | `mme_data.sql` | slot `/dev/wms/player10`, type 9 |
 | `lsd.sh` | `-Dmedia.config.bt=installed`, media and Bluetooth log channels |
@@ -26,7 +26,8 @@ Green menu `per 4` is MMI3GApplication's DATABASE namespace (`CDatabaseAccessPre
 storage paths `{4, 0, 0, 0, 0, 0, group, n}` = `0x00GG00NN`-style; group 2 is Bluetooth (0x20000 SPD record, 0x20001
 speed lock). While running, the DB lives in `/mnt/hmisql/DataPST.db`, a partition `flashctl` erases at every boot;
 `/HBpersistence/DataPST.db` gets it back only on `requestStoreDB`/`requestSetMedium(FLASH)`, so a toggle is safe after
-the unit shut down normally.
+the unit shut down normally. Defaults come only from the fixed 28-entry table in `handleDefaultIntValue`
+(`FUN_088ffe14`, data at 0x096ba974); any other key reads as unset, so its `choice` row starts grey and unchecked.
 
 `Media1.ControllerAutoConnect` is 0: with 1 the stack's own AVRCP connect collides with the HMI's
 (`BSS_GAP_ERROR_DEFAULT`) and Java drops A2DP.
