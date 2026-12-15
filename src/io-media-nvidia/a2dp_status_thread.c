@@ -68,6 +68,8 @@ void a2dp_poll_metadata(struct a2dp *c, int *sent);
 int a2dp_poll_position(struct a2dp *c);
 void a2dp_flush_run(struct a2dp *c);
 void a2dp_flush_end(struct a2dp *c);
+int sprintf(char *s, const char *fmt, ...);
+void iom_dbg_line(const char *line, int len);
 
 void *a2dp_status_thread(void *arg) __asm__("FUN_08050cf4");
 
@@ -79,6 +81,8 @@ void *a2dp_status_thread(void *arg)
     int state;
     int status;
     int speed;
+    int cur;
+    char line[80];
     void *filter;
     int tick = 0;
     int sent = 0;
@@ -87,7 +91,7 @@ void *a2dp_status_thread(void *arg)
     while ((filter = c->filter)) {
         a2dp_flush_run(c);
         state = 4;
-        speed = c->speed;
+        cur = speed = c->speed;
         status = MmStatus(filter);
         switch (status) {
         case 1:
@@ -122,6 +126,17 @@ void *a2dp_status_thread(void *arg)
             io_log(str_a2dp_player, 2, msg_strange_filter_status_d, status);
             break;
         }
+        if (speed != c->speed) {
+            mutex_lock_dbg(c->stop_mutex, msg_gr_stop_mutex, src_file, 544);
+            if (c->speed == cur) {
+                iom_dbg_line(line, sprintf(line, "bt status=%x speed %d->%d state=%d\n", status, cur, speed, c->state));
+                c->speed = speed;
+                if (c->state == 2 || c->state == 4)
+                    c->state = speed ? 4 : 2;
+                nvaudio_emit_status(c);
+            }
+            mutex_unlock_dbg(c->stop_mutex, msg_gr_stop_mutex);
+        }
         if (state != c->state) {
             if (state == 1) {
                 TRACE(9, fmt_trace, msg_bt_state_reports_stopped_onend_cb_wi);
@@ -138,10 +153,6 @@ void *a2dp_status_thread(void *arg)
                 nv_track_open(c, 0);
                 mutex_unlock_dbg(c->stop_mutex, msg_gr_stop_mutex);
             }
-        }
-        if (speed != c->speed) {
-            c->speed = speed;
-            nvaudio_emit_status(c);
         }
         if (state == 4) {
             if (++tick % (down ? 100 : 10) == 0)

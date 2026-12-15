@@ -21,7 +21,9 @@ struct wms_priv {
     int media;
     int system;
     int battery;
-    char pad[0x854 - 0x828];
+    char pad[0x834 - 0x828];
+    int flags;
+    char pad838[0x854 - 0x838];
     int params;
 };
 
@@ -58,6 +60,8 @@ int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 void wms_notify(struct wms *h, int ev, int a, int b) __asm__("FUN_08088dc0");
 int wms_get_params(void *graph, int *params) __asm__("FUN_080959e0");
 void a2dp_flush_request(void *c, int reason);
+int sprintf(char *s, const char *fmt, ...);
+void iom_dbg_line(const char *line, int len);
 
 void *wms_poller(struct wms *h) __asm__("FUN_0808a020");
 
@@ -71,6 +75,8 @@ void *wms_poller(struct wms *h)
     int batt;
     int sys;
     int r;
+    int old;
+    char line[64];
 
     for (;;) {
         tv.tv_sec = 0;
@@ -132,7 +138,13 @@ void *wms_poller(struct wms *h)
                     return 0;
                 }
                 h->priv->media = media;
+                old = h->priv->flags;
+                if (media == 1)
+                    h->priv->flags = 0x100;
+                else if (media == 2 || media == 3)
+                    h->priv->flags = 64;
                 pthread_mutex_unlock(&h->priv->mutex);
+                iom_dbg_line(line, sprintf(line, "phone state=%d flags=%x->%x\n", media, old, h->priv->flags));
             }
             if (state & 64) {
                 AoLog(2, msg_battery);
