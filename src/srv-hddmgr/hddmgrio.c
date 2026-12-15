@@ -9,6 +9,8 @@
 #include <devctl.h>
 #include <signal.h>
 #include <stdio.h>
+#include <stdarg.h>
+#include <sys/slog.h>
 #include <limits.h>
 #include <sys/netmgr.h>
 #include <sys/procfs.h>
@@ -1015,4 +1017,32 @@ int hddMgrProcAccess(hddmgr_t *mgr, resmgr_context_t *ctp, struct hddmgr_ocb *oc
     if (pflags != NULL)
         *pflags = flags;
     return ret;
+}
+
+extern int hddMgrTraceLevel __asm__("d_08056858");
+extern unsigned char hddMgrVerbosity __asm__("d_0805685c");
+
+void hddMgrTrace(hddmgr_t *mgr, int level, resmgr_context_t *ctp, const char *path, const char *fmt, ...)
+    __asm__("FUN_08045280");
+void hddMgrTrace(hddmgr_t *mgr, int level, resmgr_context_t *ctp, const char *path, const char *fmt, ...)
+{
+    va_list ap;
+    char buf[0x408];
+    const char *name;
+    unsigned len;
+    unsigned flags;
+
+    if (mgr == NULL || ctp == NULL || path == NULL || fmt == NULL || hddMgrVerbosity <= 4 ||
+        hddMgrTraceLevel < level)
+        return;
+    va_start(ap, fmt);
+    if ((name = hddMgrProcCacheName(mgr, ctp->info.pid, ctp->info.nd, &flags)) == NULL)
+        name = "";
+    len = snprintf(buf, sizeof(buf) - 4, "pid: %d, tid: %d, nd: %d, proc: %s, path: %s : ", ctp->info.pid,
+                   ctp->info.tid, ctp->info.nd, name, path);
+    if (len < sizeof(buf) - 4)
+        len += vsnprintf(buf + len, sizeof(buf) - 4 - len, fmt, ap);
+    if (len > sizeof(buf) - 4)
+        strcpy(buf + len - 3, "...");
+    slogf(HDDMGR_SLOG_CODE(2), _SLOG_INFO, "%s", buf);
 }
