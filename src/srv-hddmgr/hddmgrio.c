@@ -1877,3 +1877,31 @@ int hddMgrMountRename(resmgr_context_t *ctp, io_rename_t *msg, RESMGR_HANDLE_T *
     hddMgrTrace(mgr, 7, ctp, path, "to: %s RENAME accomplished with: %s.", to, strerror(err));
     return err;
 }
+
+int hddMgrMountMknod(resmgr_context_t *ctp, io_mknod_t *msg, RESMGR_HANDLE_T *handle, void *reserved)
+{
+    hddmgr_t *mgr = (hddmgr_t *)handle;
+    char path[0x400];
+    char name[0x400];
+    IOFUNC_ATTR_T *dev;
+    int err;
+
+    if (ctp == NULL || msg == NULL || handle == NULL)
+        return EINVAL;
+    if (!hddMgrConnectFits(mgr, &msg->connect))
+        return EMSGSIZE;
+    if ((dev = hddMgrGetDev(mgr, ((struct _io_connect *)ctp->msg)->handle)) == NULL)
+        return ENOSYS;
+    if (hddMgrMountPath(dev, &msg->connect, path) == NULL)
+        return ENOMEM;
+    if (hddMgrConnectPath(dev, &msg->connect, name, sizeof(name)) == NULL)
+        return ENOMEM;
+    hddMgrClientCred(mgr, ctp, msg->connect.ioflag);
+    if (mknod(path, msg->connect.mode, msg->connect.file_type) == -1)
+        err = errno;
+    else
+        err = EOK;
+    hddMgrClientCred(mgr, NULL, 0);
+    hddMgrTrace(mgr, 7, ctp, name, "MKNOD accomplished with: %s.", strerror(err));
+    return err;
+}
