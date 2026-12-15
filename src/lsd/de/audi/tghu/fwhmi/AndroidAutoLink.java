@@ -295,6 +295,12 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         }
         this.send("K P " + MEDIA);
         this.send("K R " + MEDIA);
+        if (SourceController.sourceLoaded()) {
+            this.log("key " + MEDIA + ": the Android Auto source gets the audio");
+            SourceController.mediaKey();
+        } else {
+            this.log("key " + MEDIA + ": Android Auto source not loaded, the audio stays");
+        }
         return true;
     }
 

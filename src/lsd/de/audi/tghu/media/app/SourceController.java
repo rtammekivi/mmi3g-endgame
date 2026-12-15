@@ -62,6 +62,8 @@ public class SourceController
     private Timer audioTimer;
     private static volatile int phoneWant = -1;
     private volatile boolean radioWant;
+    private volatile boolean keyWant;
+    private boolean byKey;
     private Timer phoneTimer;
     private static final String LAST_FILE = "/HBpersistence/aa_last";
     private static final long RESUME_MS = 180000L;
@@ -136,6 +138,20 @@ public class SourceController
         sourceController.phoneTimer.restart();
     }
 
+    public static boolean sourceLoaded() {
+        SourceController sourceController = instance;
+        return sourceController != null && sourceController.isSourceSelectable(12);
+    }
+
+    public static void mediaKey() {
+        SourceController sourceController = instance;
+        if (sourceController == null) {
+            return;
+        }
+        sourceController.keyWant = true;
+        sourceController.phoneTimer.restart();
+    }
+
     public static String trackTitle() {
         SourceController sourceController = instance;
         String string = sourceController == null ? null : sourceController.mediaPlayer.modelBank.trackNameLabel.getText();
@@ -207,6 +223,11 @@ public class SourceController
         }
         this.phoneWaits = false;
         this.resumeUntil = 0L;
+        if (this.byKey && this.audioWaits && this.activeSource == 12) {
+            this.note("the phone plays, MED selected Android Auto already");
+            AndroidAutoLink.tell("SRC OK");
+            return;
+        }
         if (this.mediaPlayer.audioMgr.hasAudioFocus() && this.activeSource == 12) {
             this.note("the phone plays, Android Auto is the source already");
             AndroidAutoLink.tell("SRC OK");
@@ -219,10 +240,29 @@ public class SourceController
         this.select(true);
     }
 
+    private void keyPlays() {
+        if (!this.isSourceSelectable(12)) {
+            this.note("MED pressed, Android Auto source not loaded");
+            return;
+        }
+        this.phoneWaits = false;
+        this.resumeUntil = 0L;
+        if (this.mediaPlayer.audioMgr.hasAudioFocus() && this.activeSource == 12) {
+            this.note("MED pressed, Android Auto is the source already");
+            return;
+        }
+        this.select(false, true);
+    }
+
     private void select(boolean bl3) {
+        this.select(bl3, false);
+    }
+
+    private void select(boolean bl3, boolean bl5) {
         boolean bl = this.mediaPlayer.audioMgr.hasAudioFocus();
         boolean bl2 = !bl && TunerStatus.hasAudioFocus;
-        this.note((bl3 ? "the phone plays" : "last source") + ": source " + this.activeSource + " -> 12, audio focus media " + bl + " tuner " + bl2);
+        this.byKey = bl5;
+        this.note((bl5 ? "MED pressed" : bl3 ? "the phone plays" : "last source") + ": source " + this.activeSource + " -> 12, audio focus media " + bl + " tuner " + bl2);
         boolean bl4 = bl2 && !(this.activeSource == 12 && AbstractMultiMediaContent.ready());
         if (bl4) {
             this.audioWaits = true;
@@ -230,6 +270,8 @@ public class SourceController
             this.note("the tuner keeps the audio until source 12 is ready to play");
         } else if (!bl) {
             this.mediaTakesAudio();
+        } else if (bl5) {
+            this.keyLight(2);
         }
         AndroidAutoLink.keepShown();
         if (this.activeSource == 12) {
@@ -237,8 +279,8 @@ public class SourceController
         } else if (!this.activateSource(12)) {
             this.note("source 12 not activated");
         }
-        this.byPhone = bl3 || bl2;
-        this.tunerBefore = bl2;
+        this.byPhone = !bl5 && (bl3 || bl2);
+        this.tunerBefore = !bl5 && bl2;
         if (this.activeSource == 12) {
             this.lastMode(true);
         }
@@ -333,14 +375,15 @@ public class SourceController
     }
 
     private void keyLight(int n) {
-        if (!TunerStatus.hmiActive) {
+        boolean bl = n == 2 && this.byKey;
+        if (!TunerStatus.hmiActive && !bl) {
             return;
         }
         try {
             KbdService kbdService = Framework.getKeyboardService();
             if (kbdService != null) {
                 kbdService.setHKIlluminationExclusive(n, true);
-                this.note("key " + n + " lit, the radio is the stock application and " + (n == 2 ? "media" : "the tuner") + " has the audio");
+                this.note("key " + n + " lit, " + (bl ? "MED pressed" : "the radio is the stock application") + " and " + (n == 2 ? "media" : "the tuner") + " has the audio");
             }
         }
         catch (Throwable throwable) {
@@ -1426,6 +1469,10 @@ public class SourceController
                 if (SourceController.this.radioWant) {
                     SourceController.this.radioWant = false;
                     SourceController.this.radioTakes();
+                }
+                if (SourceController.this.keyWant) {
+                    SourceController.this.keyWant = false;
+                    SourceController.this.keyPlays();
                 }
                 int n = phoneWant;
                 phoneWant = -1;

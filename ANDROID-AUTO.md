@@ -89,7 +89,7 @@ every key release came late and in pairs.
 | Key | During a session, Android Auto shown | During a session, stock shown | No session |
 |---|---|---|---|
 | NAV (5) | taken (`KeyEventDistributor` hook): NAVIGATION (65538, `-N`), the phone's navigation | taken: Android Auto is shown over the stock screen and gets NAVIGATION; the stock navigation is not opened | stock |
-| MED (2) | taken, sent on release: MEDIA (65537), the phone's media app, whether or not Android Auto is the playing source. Held for 0.8 s: with a media screen under Android Auto that screen comes back; otherwise the HMI posts a MED press and release of its own that go to stock, which opens the stock media view (to pick the Jukebox or another source). The real release is used up | taken: on release Android Auto is shown and gets MEDIA. Held for 0.8 s: the stock key, as posted by the HMI | stock |
+| MED (2) | taken, sent on release: MEDIA (65537), the phone's media app, and the Android Auto source gets the entertainment audio the way stock MED gives it to the media application (below); with the mediastore not loaded only the phone's media app opens. Held for 0.8 s: with a media screen under Android Auto that screen comes back; otherwise the HMI posts a MED press and release of its own that go to stock, which opens the stock media view (to pick the Jukebox or another source). The real release is used up | taken: on release Android Auto is shown and gets MEDIA, and the Android Auto source gets the audio. Held for 0.8 s: the stock key, as posted by the HMI | stock |
 | Knob turn and press (17), BACK (15), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, D-pad | stock | stock |
 | Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | 9 HOME (sent on release; held for 0.8 s it switches the display off on every screen, as SETUP's "Switch off display"), 11 the voice key (Assistant), 12 the sound menu (below) on a short press as on the stock screens; 10 is not taken and `aad` has no mapping for it: it is the stock key of the application under Android Auto, and the phone is on the stock TEL key | stock (9 held: display off) | stock (9 held: display off) |
 | Prev/next (13/14; the steering wheel's next/prev most likely arrive as these too) | stock: the active source skips; with Android Auto as the source that is MME's next/previous on `/dev/aad/player` (`player: next` in `aad.log`) | same | stock |
@@ -613,10 +613,14 @@ the phone.
    Auto appears with the phone's navigation; the stock map is never shown. NAV again: stays, the phone gets
    NAVIGATION again.
 2. MED from the radio screen and from Android Auto's map, with the radio as the playing source: Android Auto with
-   the phone's media app; the stock media screen does not appear and the radio keeps playing until the phone starts
-   music (then "selected by the phone").
-3. The same two keys with Android Auto music as the source, and with SD as the source: the same screens; the source
-   does not change by the key.
+   the phone's media app; the stock media screen does not appear. HMI `key 2: the Android Auto source gets the
+   audio`, `source: MED pressed: source <n> -> 12, audio focus media false tuner true`, `source: the tuner keeps
+   the audio until source 12 is ready to play`, a few seconds later `source: source 12 is ready to play, media takes
+   the audio` and `source: key 2 lit, ...`; `aad.log` `player: play`; the radio stops, the phone's music plays and
+   MED is lit. Pause on the phone: `source: the phone released the media focus, source 12 stays`.
+3. MED with Android Auto music as the source: the phone's media app, `source: MED pressed, Android Auto is the
+   source already`, nothing else changes (paused stays paused). With SD as the source: `source: MED pressed: source
+   <n> -> 12, audio focus media true tuner false`, Android Auto plays instead of SD. NAV never changes the source.
 4. TUN with Android Auto shown over the radio (step 1): HMI `key 1: its application is under Android Auto, leaving
    Android Auto` and `back to screen <id>`, the radio screen. TUN again: the radio's own TUN action, as stock.
 5. TEL with Android Auto shown: the phone application's screen. NAV: Android Auto over it. TEL again: `key 4: its
@@ -1237,6 +1241,14 @@ The pieces:
   first limit of 8 s cut off (`source 12 ends, the tuner gets the audio back`, then state 1 and `not audible`).
   `player.c` logs who opens and closes `/dev/aad/player` and who asks for the feed (`player: opened by pid <n>`,
   `player: pid <n> asks for the feed, session <0|1>`, `player: closed by pid <n>[, the player]`).
+- MED selects the source: a short MED during a session (`AndroidAutoLink.media`) also asks the media application
+  for source 12 (`SourceController.mediaKey`, on its timer thread like the phone's wish): `source: MED pressed:
+  source <n> -> 12`, the tuner keeps the audio until the source is ready to play as above, then media takes it,
+  key 2 is lit whatever application is under Android Auto, and MME's play makes `aad` give the phone the focus and
+  tap play. It counts as the user's choice: the source stays when the phone pauses (`the phone released the media
+  focus, source 12 stays`). Android Auto already the source: nothing (`MED pressed, Android Auto is the source
+  already`; a pause stays a pause). Mediastore not loaded: `key 2: Android Auto source not loaded, the audio
+  stays`. While Android Auto is held back there is no session and MED is the stock key.
 - Media system not up: after a restart of the unit `aad` starts near 23 s and had its session near 30 s, but MME
   comes late: MMI3GApplication asks the service starter for package MME only when its own services are up (44 to
   64 s), then `io-fs-media`, mmelauncher, QDB (restore into tmpfs and ICU, 21 to 39 s) and MME (7 to 13 s) run with
