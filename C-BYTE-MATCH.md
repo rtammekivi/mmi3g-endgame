@@ -4600,6 +4600,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   literal `0`. A state-machine constructor that `new`s a transition into each state's table is then plain
   statements, `m_a.m_trans[ev] = new ACTransition(k, &m_b);` (MMI3GApplication `audio/ACSinkCtor.cc`).
 
+- **A `0` in a callee-saved register from the prologue**, later passed as `NULL` or stored (`running = 0`): a local
+  `int ret = 0;` whose only set is the initializer, and cse uses its register for every later `0`. A second
+  assignment on another path (`ret = insertDisc(fd);` before its `strerror(ret)`) keeps it live there and moves a
+  global's address off its register (ejecthandler).
+- **An `else if` that reloads a global's address and value** (`mov.l K,r13; mov.l @r13,r0; cmp/eq #1` after a `bra`
+  with a `nop`): the arm repeats the outer condition, `if (s == 6 && f == 0) ... else if (s == 6 && f == 1)`, so its
+  test is a join cse does not enter. Nested under one `if (s == 6)`, cse reuses the first load (ejecthandler).
+- **One `tst`/`bf` per flag where ours ORs them**: `a == 0 && b == 0` folds to `(a | b) == 0`; nested `if`s keep the
+  tests apart.
+- **A field loaded once and used in both arms** (`mov.l @(r0,r14),r1; mov r1,r0; and #4,r0` and `mov r1,r7` in the
+  `else`): a local copy before the test, `mask = info.mask; if (mask & 4) ... else ... mask`.
+
 ## 5. Sweep small hypotheses instead of guessing one by one
 
 When a function is within a few dozen halfwords and 5–10 plausible C shapes exist (return/argument types, signedness, inline boundary, local scope), script a quick sweep in `out/` that compiles all variants and prints each variant's diff count from `objmatch.py`. Sweep the file flags too (`-fno-cse-skip-blocks`, `-fno-cse-follow-jumps`, `--param max-cse-path-length=1..30`, `-fno-crossjumping`, `-fno-if-conversion2`, `-fno-strict-aliasing`, `-fno-rerun-cse-after-loop`, `-fno-defer-pop` for SjLj frames with stack arguments): a tail the original keeps separate where ours is crossjumped matched with `-fno-crossjumping` (callOppCloseCb). When the flag also splits tails the original merges, an empty `__asm__ volatile ("")` after the one block's last store keeps just that block apart (io-media-nvidia `nv_gdc_decode.cc`). Sweep far-off drafts too: `--param max-cse-path-length=4` took avrcpdev_write from 1296 to 288 of 2148. Run the flag sweep before a statement-order sweep, and redo the order sweep under any flag that moves the count: AC75_SetAudioParam sat at 6 over all 5040 local orders, `-fno-strict-aliasing` took it to 3, and with the flag the plain `a, b, c, d, e` order of the argument loads matched (the field loads may then pass the spill stores). One 3-second sweep tells you immediately which lever moves the compiler in the right direction—and when none does, park the function with a concise note of what differs and what was ruled out (`CLAUDE.md`) and move on.
