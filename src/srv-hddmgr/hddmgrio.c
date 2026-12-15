@@ -12,7 +12,6 @@
 
 extern hddmgr_t hddMgr __asm__("d_08057088");
 
-void hddMgrEndProcess(int status) __asm__("FUN_08043258");
 void hddMgrEndProcess(int status)
 {
     slogf(HB_SLOG_CODE(2), _SLOG_INFO, "process terminated PID=%x", getpid());
@@ -676,4 +675,69 @@ void hddMgrIoContextFree(THREAD_POOL_PARAM_T *ctp)
 
 void hddMgrContextFree(THREAD_POOL_PARAM_T *ctp)
 {
+}
+
+THREAD_POOL_PARAM_T *hddMgrIoBlock(THREAD_POOL_PARAM_T *ctp)
+{
+    dispatch_context_t *c;
+    dispatch_context_t *n;
+    int done = 0;
+    int err;
+
+    if ((c = hddMgrEventGetContext(hddMgrEventQueue)) == NULL) {
+        hddMgrLogError(0, "Fatal: error allocating dispatch context <%s>.", strerror(errno));
+        hddMgrEndProcess(1);
+    }
+    do {
+        if ((n = dispatch_block(c)) == NULL) {
+            if ((err = errno) != EINTR) {
+                done++;
+                hddMgrLogError(0, "Blocking error <%s>.", strerror(err));
+            }
+        } else {
+            if (n != c)
+                hddMgrEventFreeContext(hddMgrEventQueue, c);
+            done++;
+            c = n;
+        }
+    } while (!done);
+    return c;
+}
+
+THREAD_POOL_PARAM_T *hddMgrBlock(THREAD_POOL_PARAM_T *ctp)
+{
+    dispatch_context_t *c = NULL;
+    int arg;
+    int type;
+    int ret;
+
+    for (;;) {
+        if ((ret = hddMgrQueueGet(hddMgrQueue, &c, &arg, &type)) == EOK) {
+            if (type == 1) {
+                hddMgrEventFreeContext(hddMgrEventQueue, c);
+                continue;
+            }
+            if (type == 2)
+                c->resmgr_context.rcvid = ret;
+            break;
+        }
+        if (ret != EINTR) {
+            hddMgrLogError(0, "Fatal: Error retrieving message from queue <%s>.", strerror(ret));
+            hddMgrEndProcess(1);
+        }
+    }
+    return c;
+}
+
+int hddMgrHandler(THREAD_POOL_PARAM_T *ctp)
+{
+    int ret;
+
+    if (ctp == NULL)
+        return 0;
+    atomic_add(&hddMgrFlags, 1);
+    ret = dispatch_handler(ctp);
+    atomic_sub(&hddMgrFlags, 1);
+    hddMgrEventFreeContext(hddMgrEventQueue, ctp);
+    return ret;
 }
