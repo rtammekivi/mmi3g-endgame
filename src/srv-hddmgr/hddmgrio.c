@@ -1485,3 +1485,74 @@ int hddMgrPrefixSet(hddmgr_t *mgr, const char *path, int value)
     hddMgrLogWarning(0, "Setting path access rights to 0x%x for path <%s>", value, mgr->prefixes[found].path);
     return EOK;
 }
+
+int hddMgrAddProc(const char *name, unsigned flags) __asm__("FUN_0804688c");
+int hddMgrAddProc(const char *name, unsigned flags)
+{
+    int ok;
+    int errorLock;
+
+    if (name == NULL)
+        return 0;
+    errorLock = hddMgrLockMountpt(&hddMgr);
+#line 3297
+    assert(!errorLock);
+    ok = hddMgrProcAdd(&hddMgr, name, flags) != NULL;
+    errorLock = hddMgrUnlockMountpt(&hddMgr);
+#line 3300
+    assert(!errorLock);
+    return ok;
+}
+
+int hddMgrAddPrefix(const char *path, int value) __asm__("FUN_0804690c");
+int hddMgrAddPrefix(const char *path, int value)
+{
+    int ret;
+    int errorLock;
+
+    if (path == NULL)
+        return EINVAL;
+    errorLock = hddMgrLockMountpt(&hddMgr);
+#line 3316
+    assert(!errorLock);
+    ret = hddMgrPrefixAdd(&hddMgr, path, value);
+    errorLock = hddMgrUnlockMountpt(&hddMgr);
+#line 3319
+    assert(!errorLock);
+    return ret;
+}
+
+int hddMgrQueueQuery(void *queue, int what, int *value) __asm__("FUN_08050a8c");
+
+int hddMgrWaitQueueIdle(int tries) __asm__("FUN_0804698c");
+int hddMgrWaitQueueIdle(int tries)
+{
+    int n = 0;
+    int ret = ETIMEDOUT;
+
+    do {
+        if (hddMgrQueueQuery(hddMgrQueue, 2, &n) == EOK && n == 0) {
+            ret = EOK;
+            break;
+        }
+        tries--;
+        usleep(1000);
+    } while (tries > 0);
+    return ret;
+}
+
+int hddMgrWaitHandlersIdle(int tries) __asm__("FUN_080469e8");
+int hddMgrWaitHandlersIdle(int tries)
+{
+    int ret = ETIMEDOUT;
+
+    do {
+        if (atomic_set_value(&hddMgrFlags, 0) == 0) {
+            ret = EOK;
+            break;
+        }
+        tries--;
+        usleep(1000);
+    } while (tries > 0);
+    return ret;
+}
