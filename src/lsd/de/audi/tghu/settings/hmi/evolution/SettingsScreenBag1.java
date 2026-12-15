@@ -18,6 +18,7 @@ import de.audi.tghu.hmi.view.MenuWidget;
 import de.audi.tghu.hmi.view.MultilineLabelWidget;
 import de.audi.tghu.hmi.view.ScreenWidget;
 import de.audi.tghu.hmi.view.SubmenuWidget;
+import de.audi.tghu.hmi.view.TextCheckBoxWidget;
 import de.audi.tghu.hmi.view.evolution.CommonWidgetTemplatesEvolution;
 import de.audi.tghu.hmi.view.evolution.CursorBarWidgetEvolution;
 import de.audi.tghu.hmi.view.evolution.FishcanWidgetEvolution;
@@ -87,6 +88,8 @@ public class SettingsScreenBag1 {
         submenuWidget9.setMulticolorBitmaps(new int[][]{{-1, 8140, 8103, 8104}, {8041, 8096, 8097, 8098}});
         submenuWidget9.setModelID(110151);
         submenuWidget9.setEnabled(false);
+        TextCheckBoxWidget textCheckBoxWidget = new TextCheckBoxWidget("Android Auto");
+        textCheckBoxWidget.setModelID(110199);
         MenuWidget menuWidget = new MenuWidget(59, 92, 594, 321);
         menuWidget.setVisibleRows(6);
         menuWidget.setToolTipTime(10000);
@@ -103,6 +106,7 @@ public class SettingsScreenBag1 {
         menuWidget.add(submenuWidget7);
         menuWidget.add(submenuWidget8);
         menuWidget.add(submenuWidget9);
+        menuWidget.add(textCheckBoxWidget);
         FishcanWidgetEvolution fishcanWidgetEvolution = new FishcanWidgetEvolution(0, 100, 60, 600, 362);
         fishcanWidgetEvolution.setMulticolorBitmaps(new int[][]{{8124, 8125, 8126}, {8010, 8011, 8012}});
         fishcanWidgetEvolution.add(menuWidget);
@@ -117,7 +121,7 @@ public class SettingsScreenBag1 {
         screenWidget.setColorModelId(110102);
         screenWidget.setFonts(FontFactory.getFonts(0));
         screenWidget.setPaints(SettingsScreenFactory.getPaintArray(0));
-        screenWidget.setViews(new HMIView[]{checkBoxWidget, submenuWidget9, SettingsScreenFactory.refWidgets[7], SettingsScreenFactory.refWidgets[8], SettingsScreenFactory.refWidgets[9], SettingsScreenFactory.refWidgets[10], SettingsScreenFactory.refWidgets[11], SettingsScreenFactory.refWidgets[12], SettingsScreenFactory.refWidgets[13], SettingsScreenFactory.refWidgets[14], SettingsScreenFactory.refWidgets[15], SettingsScreenFactory.refWidgets[16], SettingsScreenFactory.refWidgets[17], SettingsScreenFactory.refWidgets[18], SettingsScreenFactory.refWidgets[19], SettingsScreenFactory.refWidgets[20]});
+        screenWidget.setViews(new HMIView[]{checkBoxWidget, submenuWidget9, SettingsScreenFactory.refWidgets[7], SettingsScreenFactory.refWidgets[8], SettingsScreenFactory.refWidgets[9], SettingsScreenFactory.refWidgets[10], SettingsScreenFactory.refWidgets[11], SettingsScreenFactory.refWidgets[12], SettingsScreenFactory.refWidgets[13], SettingsScreenFactory.refWidgets[14], SettingsScreenFactory.refWidgets[15], SettingsScreenFactory.refWidgets[16], SettingsScreenFactory.refWidgets[17], SettingsScreenFactory.refWidgets[18], SettingsScreenFactory.refWidgets[19], SettingsScreenFactory.refWidgets[20], textCheckBoxWidget});
         screenWidget.setConditionWidgets(new int[]{-1, 61, 65, 67, 79, 86, 292, 304, 60017, 60021, 110143}, new AbstractWidget[][]{{SettingsScreenFactory.refWidgets[4], SettingsScreenFactory.refWidgets[3], submenuWidget9, submenuWidget7, submenuWidget4}, {SettingsScreenFactory.refWidgets[0]}, {SettingsScreenFactory.refWidgets[19]}, {submenuWidget9, submenuWidget}, {SettingsScreenFactory.refWidgets[1], SettingsScreenFactory.refWidgets[0]}, {SettingsScreenFactory.refWidgets[19], SettingsScreenFactory.refWidgets[19], SettingsScreenFactory.refWidgets[19]}, {submenuWidget9, submenuWidget}, {submenuWidget4}, {submenuWidget6}, {submenuWidget6}, {submenuWidget2, submenuWidget2}});
         screenWidget.setReplacementWidgets(new int[]{68}, new AbstractWidget[]{SettingsScreenFactory.getRefWidget(16)});
         screenWidget.add(labelWidget);

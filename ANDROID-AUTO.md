@@ -26,6 +26,12 @@ wav graph, sends `SESSION 0`, stops the video graph, detaches the paths and exit
 before this), a dying `aad` blocked in io-media while io-media's reader waited on `aad`'s dead resource manager, and the
 whole media side hung until reboot (car 2026-12-14/15).
 
+On/off: SETUP MMI's main menu ends with an "Android Auto" checkbox (model 110199, on by default). Unchecked, the HMI
+creates `/HBpersistence/aa_off` and sends `QUIT` on the control socket, which `aad` takes as SIGTERM (the shutdown
+above); the `PSSBSSProcess.sh` loop does not start `aad` while the file exists, and the HMI answers any `aad` that
+connects anyway with `QUIT` and ignores its `SESSION 1`, `SHOW` and `MEDIA 1`. adblink runs either way. Checked, the
+file is removed and the loop starts `aad` within 5 s.
+
 `aad` options: `-c <host:port>` (TCP to a head unit server instead of USB accessory mode; reconnects every 5 s),
 `-t <graph type>` (default `trackplayer`), `-T` (no graph), `-o <output>` (default `mixer:DSPOUT_PCI1_RIPPER`),
 `-O` (no output), `-u <url>`, `-d <dump.264>`, `-s <seconds>`, `-a '<key> <value>'` (audio setting, see "Audio"),

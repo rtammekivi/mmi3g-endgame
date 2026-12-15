@@ -48,7 +48,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     public static final int SOUND = 40999;
     static final int SOUND_KEY = 12;
     static final long SOUND_LONG_MS = 800L;
+    static final String OFF_FILE = "/HBpersistence/aa_off";
     private static AndroidAutoLink instance;
+    private static volatile boolean off = new File(OFF_FILE).exists();
     private static int lat;
     private static int lon;
     private static int heading;
@@ -98,6 +100,31 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         Thread thread = new Thread(instance, "AndroidAutoLink");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    public static boolean enabled() {
+        return !off;
+    }
+
+    public static void setEnabled(boolean bl) {
+        off = !bl;
+        try {
+            File file = new File(OFF_FILE);
+            if (bl) {
+                file.delete();
+            } else {
+                file.createNewFile();
+            }
+        }
+        catch (Throwable throwable) {
+        }
+        AndroidAutoLink link = instance;
+        if (link != null) {
+            link.log("android auto " + (bl ? "on" : "off"));
+            if (!bl) {
+                link.send("QUIT");
+            }
+        }
     }
 
     public static boolean pressed(int n, boolean bl) {
@@ -721,6 +748,11 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         catch (Throwable throwable) {
             this.log("no TCP_NODELAY: " + throwable);
         }
+        off = new File(OFF_FILE).exists();
+        if (off) {
+            this.log("android auto off, QUIT");
+            this.send("QUIT");
+        }
         this.amListen();
         this.sendState();
         try {
@@ -778,6 +810,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             return;
         }
         this.log(string);
+        if (off && (string.equals("SESSION 1") || string.equals("SHOW") || string.equals("MEDIA 1"))) {
+            return;
+        }
         if (string.equals("SESSION 1")) {
             this.noteStock(AndroidAutoLink.currentScreen());
             this.session = true;

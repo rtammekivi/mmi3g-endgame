@@ -32,6 +32,7 @@ import de.audi.atip.power.PowerEventListener;
 import de.audi.atip.sysapp.SysApp;
 import de.audi.atip.timer.Timer;
 import de.audi.atip.timer.TimerListener;
+import de.audi.tghu.fwhmi.AndroidAutoLink;
 import de.audi.tghu.settings.app.Activator;
 import de.audi.tghu.settings.app.CombiProcessor;
 import de.audi.tghu.settings.app.DiagnosisHandler;
@@ -94,6 +95,8 @@ RangeListener {
         this.modelPool.dlCustInitCustomerUpdateButton.setButtonListener(this);
         this.modelPool.skinList.setListListener(this);
         this.modelPool.loggingActiveChoice.setChoiceListener(this);
+        this.modelPool.androidAutoChoice.setChoiceListener(this);
+        this.modelPool.androidAutoChoice.setValue(AndroidAutoLink.enabled() ? 1 : 0);
         this.modelPool.settingsTimeMetrics.setMetricsListener(this);
         this.modelPool.settingsDateMetrics.setMetricsListener(this);
         this.modelPool.settingsTimeTimeSourceChoice.setChoiceListener(this);
@@ -319,6 +322,11 @@ RangeListener {
                     default:
                 }
                 this.setLoggingModelValue(n2);
+                break;
+            }
+            case 110199: {
+                AndroidAutoLink.setEnabled(n2 == 1);
+                this.modelPool.androidAutoChoice.setValue(n2);
                 break;
             }
             case 110131: {

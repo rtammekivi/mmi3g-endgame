@@ -214,6 +214,7 @@ extends AbstractModelBank {
     public static final int TIME_SOURCE_AVAILABEL_CHOICE = 110142;
     public ButtonModelApp abortSetLanguageButton = new ButtonModel(110001, 110104);
     public ChoiceModelApp adbSDSLoadingChoice = new ChoiceModel(110190);
+    public ChoiceModelApp androidAutoChoice = new ChoiceModel(110199);
     public ChoiceModelApp bluetoothMainCursorposChoice = new ChoiceModel(110002);
     public ButtonModelApp btAudioSearchButton = new ButtonModel(110003, 110032);
     public ChoiceModelApp btBondingCodeChoice = new ChoiceModel(110004);
@@ -399,9 +400,10 @@ extends AbstractModelBank {
     public ChoiceModelApp timeSourceAvailabelChoice = new ChoiceModel(110142);
 
     public SettingsModelBank() {
-        super(11, 199, 185);
+        super(11, 200, 186);
         this.models[1] = (HMIModel)((Object)this.abortSetLanguageButton);
         this.models[190] = (HMIModel)((Object)this.adbSDSLoadingChoice);
+        this.models[199] = (HMIModel)((Object)this.androidAutoChoice);
         this.models[2] = (HMIModel)((Object)this.bluetoothMainCursorposChoice);
         this.models[3] = (HMIModel)((Object)this.btAudioSearchButton);
         this.models[4] = (HMIModel)((Object)this.btBondingCodeChoice);

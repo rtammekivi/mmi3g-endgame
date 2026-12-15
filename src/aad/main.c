@@ -985,6 +985,9 @@ static void *hmi_thread(void *arg)
 				if (*e)
 					y = strtol(e, &e, 10);
 				hmi_key(line[2], code, x, y);
+			} else if (!strcmp(line, "QUIT")) {
+				logmsg("hmi > QUIT");
+				kill(getpid(), SIGTERM);
 			} else if (!strncmp(line, "SHOWN ", 6)) {
 				shown(atoi(line + 6) != 0);
 			} else if (!strncmp(line, "AM ", 3)) {
