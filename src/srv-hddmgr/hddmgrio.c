@@ -1143,8 +1143,8 @@ int hddMgrAttachPath(hddmgr_t *mgr, const char *name, int attached, int lookup)
 int hddMgrAttachPaths(void) __asm__("FUN_08045a5c");
 int hddMgrAttachPaths(void)
 {
-    struct hddmgr_proc *head;
-    struct hddmgr_proc *p;
+    struct hddmgr_path *head;
+    struct hddmgr_path *p;
     int ret = 0;
     int err;
     int errorLock;
@@ -1554,5 +1554,82 @@ int hddMgrWaitHandlersIdle(int tries)
         tries--;
         usleep(1000);
     } while (tries > 0);
+    return ret;
+}
+
+int hddMgrAddPath(const char *name) __asm__("FUN_08046a34");
+int hddMgrAddPath(const char *name)
+{
+    struct hddmgr_path *node;
+    struct hddmgr_path *p;
+    struct hddmgr_path *last = NULL;
+    int errorLock;
+
+    if (name == NULL) {
+        errno = EINVAL;
+        return 0;
+    }
+    node = calloc(1, sizeof(*node));
+    if (node != NULL) {
+        if ((node->name = strdup(name)) == NULL) {
+            hddMgrLogError(0, "Error adding path name <%s> : insufficient memory.", name);
+            free(node);
+            errno = ENOMEM;
+            return 0;
+        }
+        errorLock = hddMgrLockMountpt(&hddMgr);
+#line 3403
+        assert(!errorLock);
+        p = hddMgr.f4a8[0].paths;
+        if (p == NULL) {
+            node->next = NULL;
+            hddMgr.f4a8[0].paths = node;
+            node->prev = &hddMgr.f4a8[0].paths;
+        } else {
+            do {
+                last = p;
+                p = p->next;
+            } while (p != NULL);
+            if ((node->next = last->next) != NULL)
+                last->next->prev = &node->next;
+            last->next = node;
+            node->prev = &last->next;
+        }
+        errorLock = hddMgrUnlockMountpt(&hddMgr);
+#line 3417
+        assert(!errorLock);
+        hddMgrLogInfo(0, "Added path name: <%s>", name);
+        return 1;
+    }
+    errno = ENOMEM;
+    return 0;
+}
+
+int hddMgrPathAttached(const char *path) __asm__("FUN_08046b54");
+int hddMgrPathAttached(const char *path)
+{
+    hddmgr_t *mgr = &hddMgr;
+    int ret;
+    int i;
+    int errorLock;
+
+    if (path == NULL) {
+        errno = EINVAL;
+        return 0;
+    }
+    ret = -1;
+    errorLock = hddMgrLockMountpt(mgr);
+#line 3444
+    assert(!errorLock);
+    for (i = 0; i <= mgr->f4a8[0].f0; i++) {
+        if (mgr->f4a8[0].devs[i].id != -1 &&
+            strncmp(mgr->f4a8[0].devs[i].f164, path, strlen(mgr->f4a8[0].devs[i].f164)) == 0) {
+            ret = 0;
+            break;
+        }
+    }
+    errorLock = hddMgrUnlockMountpt(mgr);
+#line 3459
+    assert(!errorLock);
     return ret;
 }

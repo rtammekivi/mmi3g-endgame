@@ -88,6 +88,11 @@ typedef struct hddmgr {
         char *name;
         unsigned flags;
     };
+    struct hddmgr_path {
+        struct hddmgr_path *next;
+        struct hddmgr_path **prev;
+        char *name;
+    };
     struct hddmgr_part {
         struct hddmgr_part *next;
         struct hddmgr_part **prev;
@@ -103,7 +108,7 @@ typedef struct hddmgr {
     struct hddmgr_f4a8 {
         int f0;
         struct hddmgr_attr *devs;
-        struct hddmgr_proc *paths;
+        struct hddmgr_path *paths;
         struct hddmgr_part *parts;
         struct hddmgr_proc *procs;
     } f4a8[1];
