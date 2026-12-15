@@ -32,8 +32,8 @@ def main():
                     "address too, other headers as without it")
     ap.add_argument("--usemsg", action="store_true", help="headers as usemsg left them: no p_paddr outside PT_LOAD, "
                     "the empty PT_NOTE zeroed")
-    ap.add_argument("--note-size", type=lambda v: int(v, 0), help="the PT_NOTE points at a note of this size right "
-                    "after the loaded data, which the section headers then overwrite")
+    ap.add_argument("--note-size", type=lambda v: int(v, 0), help="the PT_NOTE points at a note of this size at the "
+                    "first 4-byte boundary after the loaded data, which the section headers then overwrite")
     ap.add_argument("--no-trim", action="store_true", help="keep ld's PT_LOAD sizes instead of trimming each to "
                     "its last non-empty section")
     ap.add_argument("--e-flags", type=lambda v: int(v, 0), help="ELF header e_flags, where the firmware linker's ISA "
@@ -82,7 +82,7 @@ def main():
         struct.pack_into("<8I", d, at, *p)
 
     if note_at is not None:
-        struct.pack_into("<8I", d, note_at, PT_NOTE, len(packed), 0, 0, args.note_size, 0, 0, 4)
+        struct.pack_into("<8I", d, note_at, PT_NOTE, (len(packed) + 3) & ~3, 0, 0, args.note_size, 0, 0, 4)
     sections = [(b"QNX_info", 1, "".join(kv + "\n" for kv in args.info).encode(), 0 if args.usemsg else 1)] if args.info else []
     if args.usage_raw:
         sections.append((b"QNX_usage", 1, open(args.usage_raw, "rb").read(), 0))
