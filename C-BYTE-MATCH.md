@@ -4269,6 +4269,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   insn order, and postreload's reload_combine turns the base form into the `r0` form only where the stored value did
   not land in r0. So the pattern follows the cases' order in the source; bb-reorder keeps the firmware layout
   whatever that order is. A greedy move search over the case order found it (srv-starter-ClientQNX, 734 to 616).
+- **A frame struct's address in the next callee-saved register (r10) where the original has the first (r8), with a
+  block's call addresses and tables in r8/r9 instead** (GCC 3.4 `-O2`): the address pseudo is live from the block
+  that fills the struct and calls with it into the block that prints it, so global-alloc gives it a register only
+  after local-alloc handed r8, r9 to that block's own pseudos, in order of birth when the block is cold (every
+  priority rounds to 0). The original reads the struct through a pointer variable that is initialised at its
+  declaration and assigned in the printing block: `package_info *pInfo = 0; ... else { pInfo = &info; ...
+  pInfo->name ...}`. cse's `make_regs_eqv` makes the copy's destination the canonical register when it is first
+  used before the current path (the dead initialiser) or last used after it, so the block's accesses keep `pInfo`
+  where a pointer declared in the block is replaced by the older address pseudo. Flow then deletes the
+  initialiser, `pInfo` is local to the block and born first, takes r8, and the address pseudo dies at the copy and
+  gets r8 by copy preference. One pointer assigned in two blocks is a two-block pseudo again: give each block its
+  own (srv-starter-ClientQNX `main`, 65 to 0; every other block's r8/r9/r10 rotation came from regrename's ticks).
 - **`(a == 0 && b == 0)` as `or`/`tst` versus two tests, or `!a && !b && c` grouped one way**: GCC 3.4's
   `fold_truthop` merges two compares only when both operands have the same type, and with BRANCH_COST 2 (`-m4`)
   `a && b` on simple operands becomes `&`. Flags of two types (`unsigned` and `int`) pin which pairs merge.

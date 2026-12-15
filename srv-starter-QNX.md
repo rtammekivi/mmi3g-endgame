@@ -8,7 +8,7 @@ the asm-first link (ld 2.16.1, `hashorder split`).
   from `lib1funcs-3.4.s`, `slog-1.17-nopic` (`0x08048f40`-`0x08049380`). `mkifs_strip.py --fill-bss`.
 - libsocket's stub drops `_DYNAMIC` (`soshdr.py --drop`): `.dynstr` has it after `libecpp-ne.so.4`, as
   srv-starter-ClientQNX, whose single function shows the compiler: GCC 3.4.4 C `-O2 -fno-omit-frame-pointer
-  -falign-*=1 -fno-regmove -frename-registers -fno-gcse -fno-rerun-cse-after-loop` (`srv-starter-ClientQNX.md`). The state-name tables in `.data` are the client's `hbsrvstr.h` arrays.
+  -falign-*=1 -fno-regmove -frename-registers -fno-gcse -fno-rerun-cse-after-loop` (`src/srv-starter-ClientQNX/build.sh`). The state-name tables in `.data` are the client's `hbsrvstr.h` arrays.
 - The C units take those flags plus `-fno-cse-follow-jumps -fno-unit-at-a-time` (`layout/srv-starter-QNX.cobjects`);
   they compile the same without `-fno-cse-follow-jumps`. `utils.c` is one
   source in the original (`utils_*` strings from `0x08049720` to `0x08049a40`); its matched runs are separate objects
