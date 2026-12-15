@@ -2250,7 +2250,9 @@ through raw addresses, so under `--gc-sections` their globals need `-u` roots. S
 Commons follow every object's `.bss`: a slog `__slog_mux` below the end of `.bss` puts slog into the library span
 (`object @LIBS ... .bss <mux> <mux+8>`, `@LIBS` expanding to `libc.so.2 slog.o`) with the commons as a unit after it.
 An 8-aligned `.bss` above a 4-aligned `__bss_start` takes `align .bss 3`; linked first, `units/align.o` pads behind
-`.dynbss`, so link it last when `.bss` ends on an 8-byte boundary (dev-ipc).
+`.dynbss`, so link it last when `.bss` ends on an 8-byte boundary (dev-ipc), else between units at an 8-aligned
+address: `object @ALIGN .text <units' .text end> <same> .bss <a> <a>` ahead of `@LIBS` (link_order sorts objects by
+`.text` start, stable) with `@ALIGN` expanding to `units/align.o` (dev-mlb).
 
 An executable with PIC objects linked in (srv-drvflsh: libsupc++, the SjLj unwinder and crtstuff, next to non-PIC
 Harman code) has `.rela.got` and PLT entries only those objects ask for. `linkasm.py --pic <original>` names their
