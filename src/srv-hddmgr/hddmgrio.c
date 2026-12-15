@@ -1383,3 +1383,68 @@ int hddMgrAccessMode(hddmgr_t *mgr, resmgr_context_t *ctp, const char *path, uns
         *pflags = flags;
     return ret;
 }
+
+int hddMgrCheckBlock(hddmgr_t *mgr, resmgr_context_t *ctp, int *block, int *self, char *path, int size) __asm__("FUN_08046370");
+int hddMgrQueuePut(void *queue, void *ctp, int prio, int arg) __asm__("FUN_08050c08");
+int hddMgrQueueHandoff(void *queue, void *ctp, int prio, int arg) __asm__("FUN_08050ce4");
+
+int hddMgrDispatch(hddmgr_t *mgr, dispatch_context_t *ctp) __asm__("FUN_08046590");
+int hddMgrDispatch(hddmgr_t *mgr, dispatch_context_t *ctp)
+{
+    char path[0x400];
+    int block = 0;
+    int self = 0;
+    int (*put)(void *, void *, int, int);
+    unsigned short type;
+    int ret;
+    int rc;
+
+    if (mgr == NULL || ctp == NULL)
+        return EINVAL;
+    if (ctp->resmgr_context.rcvid == 0) {
+        ret = dispatch_handler(ctp);
+        hddMgrEventFreeContext(hddMgrEventQueue, ctp);
+        return ret;
+    }
+    if (ctp->resmgr_context.info.msglen < 2) {
+        hddMgrLogError(0, "Received msg length is too short. Rejecting message.");
+        if ((ret = MsgError_r(ctp->resmgr_context.rcvid, EINVAL)) != EOK)
+            hddMgrLogError(0, "MsgError_r returned <%s>.", strerror(ret));
+        hddMgrEventFreeContext(hddMgrEventQueue, ctp);
+        return ret;
+    }
+    type = *(unsigned short *)ctp->resmgr_context.msg;
+    if ((unsigned short)(type - _IO_BASE) > 26) {
+        ret = dispatch_handler(ctp);
+        hddMgrEventFreeContext(hddMgrEventQueue, ctp);
+        return ret;
+    }
+    rc = hddMgrCheckBlock(mgr, &ctp->resmgr_context, &block, &self, path, sizeof(path));
+    if (self) {
+        ret = dispatch_handler(ctp);
+        hddMgrEventFreeContext(hddMgrEventQueue, ctp);
+        return ret;
+    }
+    put = hddMgrQueueHandoff;
+    if (rc != EOK) {
+        put = hddMgrQueuePut;
+        if (!block) {
+            if ((rc = MsgError_r(ctp->resmgr_context.rcvid, rc)) != EOK)
+                hddMgrLogError(0, "Error rejecting msg. MsgError_r returned <%s>.", strerror(rc));
+            else
+                hddMgrTrace(mgr, 5, &ctp->resmgr_context, path, "<%s> denied.", hddMgrMsgName(type));
+            hddMgrEventFreeContext(hddMgrEventQueue, ctp);
+            return rc;
+        }
+    }
+    do
+        ret = put(hddMgrQueue, ctp, 92, 0);
+    while (ret == EINTR);
+    if (ret == EOK)
+        return EOK;
+    hddMgrLogError(0, "Error putting message to queue <%s>.", strerror(ret));
+    if ((rc = MsgError_r(ctp->resmgr_context.rcvid, ret)) != EOK)
+        hddMgrLogError(0, "MsgError_r returned <%s>.", strerror(rc));
+    hddMgrEventFreeContext(hddMgrEventQueue, ctp);
+    return ret;
+}
