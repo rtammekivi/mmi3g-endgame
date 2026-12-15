@@ -1,0 +1,1 @@
+08042780 src/pci-sh7785/hbinfo.c .rodata=0804f500 -O2 -fomit-frame-pointer

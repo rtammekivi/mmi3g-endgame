@@ -515,6 +515,10 @@ definition only when that one is weak or a function, so the build makes the libc
 (TimeLogger). That binary's imports also needed `layout/so/sdk7.sizes`, sdk1 with `malloc` 40 and `gettimeofday`
 176.
 
+Harman 2.95 `-O3` (if-start): static helpers inlined without a copy, a public one inlined and also emitted after the
+last function, and `.rodata` in definition order of the functions, so strings of an inlined helper defined first
+sit ahead of those of every out-of-line function.
+
 An old-layout executable can still carry QNX 6.3.2's crt objects: `.data` holds `__dso_handle` and `.fini` is 0x8c
 bytes as in the shared libraries. Then all four of `crti crtn crtbegin crtend` take `SHARED=1` and only `crt1` stays
 the old-SDK one (test-dev-nvram, ipc-test).
@@ -2223,8 +2227,9 @@ for libraries linked at 0.
 An executable with PIC objects linked in (srv-drvflsh: libsupc++, the SjLj unwinder and crtstuff, next to non-PIC
 Harman code) has `.rela.got` and PLT entries only those objects ask for. `linkasm.py --pic <original>` names their
 pool words like linkso does (`sym@GOT` from the original's `GLOB_DAT` slots, `bsrf` targets as `sym@PLT`), and
-`hashorder split` then counts those references for the name order. With ld 2.17 an import goes into `.dynstr` when
-an object references it after `libc.so.2` was loaded, in the object's symbol order, and when the library is
+`hashorder split` then counts those references for the name order. An ifs-root original has no `.plt` section header:
+linkasm then finds each PLT entry by its GOT slot word 20 bytes in (devb-sdc-hbfpga). With ld 2.17 an import goes
+into `.dynstr` when an object references it after `libc.so.2` was loaded, in the object's symbol order, and when the library is
 loaded, in the library's order, for names seen before it: the PSP3 link has `libc.so.2` right after `crtbegin.o`
 (`errno __cxa_finalize _init_libc main atexit __set_fpscr` open its `.dynstr`). `-E` exports go in by hash bucket,
 newest entry first, so their order is the order in which ld first saw each name. `--object-refs` counts a word
