@@ -27,7 +27,13 @@ struct errmon {
 struct sh7785 {
 	uint32_t r00;
 	uint8_t *regs;
-	uint8_t r08[0x34 - 0x08];
+	uint32_t r08;
+	uint32_t r0c;
+	uint64_t cfg_base;
+	uint64_t io_base;
+	uint64_t io_pci;
+	uint64_t mem_base;
+	uint32_t r30;
 	struct errmon *errmon;
 };
 
