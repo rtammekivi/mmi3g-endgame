@@ -82,12 +82,18 @@ typedef struct hddmgr {
     int mountId;
     int f23c;
     struct hddmgr_attr attr;
+    struct hddmgr_proc {
+        struct hddmgr_proc *next;
+        struct hddmgr_proc **prev;
+        char *name;
+        unsigned flags;
+    };
     struct hddmgr_f4a8 {
         int f0;
         struct hddmgr_attr *devs;
         int f8;
         int fc;
-        int f10;
+        struct hddmgr_proc *procs;
     } f4a8[1];
     char f4bc[0xcbc - 0x4bc];
     timer_t timerId;
