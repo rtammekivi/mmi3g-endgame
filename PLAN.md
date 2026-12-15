@@ -145,8 +145,7 @@ to C unit by unit, with a `<name>.md` for its notes.
   `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,
   `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
 - Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`, `checkFreeMem`, `MMI3GPerfLoad`,
-  `showtimes`,
-  `proc/boot/mkprocsymlinks`.
+  `showtimes`.
 
 Out of scope: NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
 `libGLES_CM`, `libEGL`, `libned`), QNX builds (`USER=pspbuild`/`toolsbuild`/`oscomp`/`osbuild`: `devb-eide-hbfpga`,
