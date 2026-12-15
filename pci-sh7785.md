@@ -106,3 +106,17 @@ These made no difference: declaration orders, `traverse_back` after its caller o
 `do`/`while (++dev < 32)` or `<= 31`, and `return ret` for the bus-count exit. `unsigned` locals in `traverse_back`
 or a `uint8_t devfn` are worse. Shapes that got it there: `if (br->sec) secbus = br->sec; else secbus = pci_last_bus;`,
 the ternary for the CardBus default, `cur` declared after `pdevfn`.
+
+## Parked: `scan_windows` (`0x08044f80`)
+
+Sizes the six BARs (one for a CardBus header) and the ROM with `bar_size`, adds them to the bus totals in
+`struct pci_bus` (`io_size` 0x18, `mem_size` 0x20, `pmem_size` 0x28), range-checks with `check_range` and either
+writes the BARs back masked (`alloc == 0`, from the decode bits `pci_disable_decode` returned) or translates and
+`alloc_resource`s them. Literals `0x0804fae0`-`0x0804fcac`: the IO and ROM checks pass `(uint64_t)bar & 0xfffffffc`
+and `& 0xfffffffe` (the DImode constants at `0x0804fc9c`/`0x0804fca4`). The draft has the original's control flow
+and literals but is ~1110 of 1296 halfwords off on register allocation: the original keeps `i` in r14, the `res`
+pointer in r8, `bus` in r12 and `reg` in r13 with a 72-byte frame (spills `is64`, `alloc`, `nbars`, `cls`, `cmd`,
+`b` at 48-68). Ours spills `i` as well (76 bytes): the high word of the DImode `addr & ~0xf` masks expands to a `-1`
+pseudo that CSE shares across the `check_range` call, and global alloc gives it r8. No difference from `~0xf`,
+`~0xfULL`, `-16LL`, separate variables for the ROM and the final dump loop, or `&dev->res[i]` instead of a pointer
+induction variable. `addr = bar;` before the 64-bit test (not an else) and no `upper = 0` are what the original has.
