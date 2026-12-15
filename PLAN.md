@@ -123,13 +123,23 @@ asm-first link (ld 2.16.1, `hashorder split`, `linkasm.py --pic`). Its PCI DMA c
 `_pcidma_conf`) is PIC with `.data.rel.ro` tables, likely deva-ctrl-hbfab's `pcidma*.c`; the PIC code from
 `0x08056280` (the `getenv` user) is linked between `libcam.so.2` and `libc.so.2` (`@CAM`, `@LIBC`).
 
+## srv_drivehandler
+
+The CAM disc drive handler, HB framework C++ (`HBOperatingSystemQNX`, `CSGDriveHandlerStub`, `CSPLoaderControl*`),
+about 2300 functions behind the asm-first link (ndr's layout); C++ goes to source unit by unit as `split` lines
+(`srv_drivehandler.md`). MMI3GApplication's HB classes (`CHBTrace`) are the reference for shared code.
+
+## dev-irc
+
+The InfotainmentRecorder (slog filter into buffer, log files and clients), HB framework C++, about 1800 functions
+behind the asm-first link (ndr's layout); C++ goes to source unit by unit (`dev-irc.md`).
+
 ## Harman ifs-root binaries still copied from stock
 
 `make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
 verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `<name>.md` for its notes.
 
-- HB framework C++ (`HBOperatingSystemQNX`, `CHBTrace`): `usr/bin/srv_drivehandler`, `usr/apps/dev-irc`.
 - Harman resource managers and drivers: `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
   `vdev-medialaunch`, `mme-update`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`, `wrhex`,
   `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,

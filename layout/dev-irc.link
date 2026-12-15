@@ -1,0 +1,265 @@
+# dev-irc link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 08042f3c 0806e200
+section .rodata 0806e28c 08073a1c
+section .ctors 08074a20 08074a6c
+section .dtors 08074a74 08074ac0
+section .data 08074b9c 08075334
+section .bss 080755b4 08076424
+object @LIBS .text 0806d5a0 0806d5a0 .rodata 080738f4 080738f4 .ctors 08074a6c 08074a6c .dtors 08074ac0 08074ac0 .data 08075320 08075320 .bss 08076424 08076424
+object @LIBE .text 0806d5e0 0806ddc0 .rodata 08073910 08073a10 .ctors 08074a6c 08074a6c .dtors 08074ac0 08074ac0 .data 08075320 08075328 .bss 08076424 08076424
+object @LIBC .text 0806ddc0 0806e200 .rodata 08073a10 08073a1c .ctors 08074a6c 08074a6c .dtors 08074ac0 08074ac0 .data 08075328 08075334 .bss 08076424 08076424
+hashorder split
+namepos __cxa_pure_virtual 08042f3c
+namepos strcat 08042f3c
+namepos __sdivsi3_i4 08042f3c
+namepos clock_gettime 08042f3c
+namepos waitpid 08042f3c
+namepos pthread_cond_signal 08042f3c
+namepos MsgSend 08042f3c
+namepos ConnectDetach_r 08042f3c
+namepos pthread_exit 08042f3c
+namepos pthread_condattr_setpshared 08042f3c
+namepos pthread_setname_np 08042f3c
+namepos pthread_condattr_init 08042f3c
+namepos fscanf 08042f3c
+namepos spawnlp 08042f3c
+namepos pthread_key_delete 08042f3c
+namepos _syspage_ptr 08042f3c
+namepos MsgSend_r 08042f3c
+namepos TimerDestroy 08042f3c
+namepos feof 08042f3c
+namepos SignalKill 08042f3c
+namepos pthread_getschedparam 08042f3c
+namepos strrchr 08042f3c
+namepos pthread_condattr_destroy 08042f3c
+namepos MsgError 08042f3c
+namepos ConnectDetach 08042f3c
+namepos fseek 08042f3c
+namepos pthread_setschedparam 08042f3c
+namepos pthread_key_create 08042f3c
+namepos wait 08042f3c
+namepos pthread_kill 08042f3c
+namepos pthread_cond_init 08042f3c
+namepos strtok 08042f3c
+namepos TimerTimeout_r 08042f3c
+namepos ConnectAttach 08042f3c
+namepos sigaction 08042f3c
+namepos fread 08042f3c
+namepos MsgReceivePulse 08042f3c
+namepos ChannelDestroy 08042f3c
+namepos strtoull 08042f3c
+namepos fopen 08042f3c
+namepos ChannelDestroy_r 08042f3c
+namepos fclose 08042f3c
+namepos ChannelCreate 08042f3c
+namepos TimerDestroy_r 08042f3c
+namepos delay 08042f3c
+namepos MsgReceive 08042f3c
+namepos sigismember 08042f3c
+namepos pthread_cond_wait 08042f3c
+namepos SignalProcmask_r 08042f3c
+namepos pthread_mutex_trylock 08042f3c
+namepos ClockId 08042f3c
+namepos pthread_cond_destroy 08042f3c
+namepos pthread_attr_setschedparam 08042f3c
+namepos pthread_join 08042f3c
+namepos TimerTimeout 08042f3c
+namepos pthread_attr_getschedparam 08042f3c
+namepos pthread_setspecific 08042f3c
+import free 08042ea4
+import dispatch_block 08042e88
+import pthread_setspecific 00000000
+import vfprintf 08042e6c
+export _ZnajRKSt9nothrow_t 0806a4ac function 20
+import pthread_attr_getschedparam 00000000
+export __movstrSI12_i4 0806d620 function 14
+import close 08042e50
+import mkdir 08042e34
+import TimerTimeout 00000000
+import pthread_join 00000000
+import MsgReply 08042e18
+import pthread_attr_setschedparam 00000000
+import TimerSettime 08042dfc
+import _argc 080755b0
+import open 08042de0
+export __set_fpscr 0806d680 function 48
+import strlen 08042dc4
+import pthread_mutex_init 08042da8
+export _ZnwjRKSt9nothrow_t 0806a484 function 20
+import pthread_attr_setschedpolicy 08042d8c
+import iofunc_unblock_default 08042d70
+import pthread_cond_destroy 00000000
+import ClockId 00000000
+import atoi 08042d54
+export _ZdlPvRKSt9nothrow_t 0806a4c0 function 20
+import pthread_mutex_trylock 00000000
+import SignalProcmask_r 00000000
+import exit 08042d38
+import iofunc_func_init 08042d1c
+export _Znwj 0806a470 function 20
+import pthread_cond_wait 00000000
+import pthread_mutex_lock 08042d00
+import pthread_mutex_destroy 08042ce4
+export _ZSt7nothrow 08072c78 object 1
+# linker _end 08076424
+import _edata 080754f8
+import fwrite 08042cc8
+import stat 08042cac
+import pthread_mutexattr_setrecursive 08042c90
+import pthread_mutexattr_init 08042c74
+export __udivdi3_i4 0806d720 function 32
+import pthread_self 08042c58
+import strnicmp 08042c3c
+import _Stderr 08075560 size=80
+import sigismember 00000000
+import sched_setparam 08042c20
+import dispatch_create 08042c04
+import strsep 08042be8
+import MsgReceive 00000000
+import ThreadCtl 08042bcc
+import atexit 08042bb0
+import sprintf 08042b94
+import iofunc_write_verify 08042b78
+# linker _fini 0806e200
+import delay 00000000
+import pthread_mutex_unlock 08042b5c
+import strcmp 08042b40
+import TimerDestroy_r 00000000
+export _ZdaPvRKSt9nothrow_t 0806a4e8 function 20
+import pthread_mutexattr_setpshared 08042b24
+import MsgSendv 08042b08
+import iofunc_read_verify 08042aec
+import ChannelCreate 00000000
+import TraceEvent 08042ad0
+import fclose 00000000
+export _ZdaPv 0806a4d4 function 20
+import ChannelDestroy_r 00000000
+import TimerCreate 08042ab4
+export main 08042f3c function 192
+import memset 08042a98
+import getopt 08042a7c
+import __bss_start 080754f8
+import fopen 00000000
+import _init_libc 08042a60
+import strtoull 00000000
+import ChannelDestroy 00000000
+import dlsym 08042a44
+import MsgReceivePulse 00000000
+import fread 00000000
+import sigaction 00000000
+# linker _btext 08042ec0
+import sscanf 08042a28
+import ConnectAttach 00000000
+import TimerTimeout_r 00000000
+import memcmp 08042a0c
+export __fpscr_values 08075320 object 8
+import strtok 00000000
+import message_attach 080429f0
+import pthread_cond_init 00000000
+import dispatch_context_alloc 080429d4
+import procmgr_daemon 080429b8
+import unlink 0804299c
+import strncpy 08042980
+import atomic_add_value 08042964
+import strncmp 08042948
+import pthread_attr_setstacksize 0804292c
+import read 08042910
+import signal 080428f4
+import pthread_kill 00000000
+export __cxa_pure_virtual 0806d5a0 function 60 weak
+import SyncMutexLock_r 080428d8
+import __progname 08075558
+import devctl 080428bc
+import __get_errno_ptr 080428a0
+import wait 00000000
+import pthread_key_create 00000000
+import pthread_setschedparam 00000000
+import fseek 00000000
+export __divdi3_i4 0806d6a0 function 100
+import atomic_sub_value 08042884
+import ClockTime 08042868
+import pthread_attr_setinheritsched 0804284c
+import vprintf 08042830
+import __tls 08042814
+import strcat 080427f8
+import SyncMutexUnlock_r 080427dc
+import ConnectDetach 00000000
+import message_connect 080427c0
+import fprintf 080427a4
+import fstat 08042788
+import MsgError 00000000
+import stricmp 0804276c
+import write 08042750
+import pthread_condattr_destroy 00000000
+import iofunc_open_default 08042734
+import calloc 08042718
+import strrchr 00000000
+import pthread_getschedparam 00000000
+import _ZSt9terminatev 080426fc
+import SignalKill 00000000
+import strtol 080426e0
+# linker _init 0804226c
+import iofunc_stat_default 080426c4
+export __udivsi3_i4 0806d650 function 48
+import eof 080426a8
+import abort 0804268c
+export _ZdlPv 0806a364 function 20
+import sigaddset 08042670
+import lseek 08042654
+import __stackavail 08042638
+import select 0804261c
+export __udivmoddi4 0806d740 function 1644
+import itoa 08042600
+import strtoul 080425e4
+import vsnprintf 080425c8
+import optarg 08075554
+import sleep 080425ac
+import SignalProcmask 08042590
+import resmgr_msgread 08042574
+import malloc 08042558
+import feof 00000000
+import TimerDestroy 00000000
+import MsgSend_r 00000000
+import creat 0804253c
+import pthread_mutexattr_destroy 08042520
+import _syspage_ptr 00000000
+export __movstr_i4_odd 0806d5ee function 42
+import resmgr_attach 08042504
+import atomic_add 080424e8
+import memcpy 080424cc
+import pthread_key_delete 00000000
+import spawnlp 00000000
+import fscanf 00000000
+import getpid 080424b0
+import pthread_condattr_init 00000000
+import pthread_setname_np 00000000
+import pulse_attach 08042494
+import errno 08075550
+import iofunc_attr_init 08042478
+import _Stdout 08075500 size=80
+import getenv 0804245c
+import pthread_condattr_setpshared 00000000
+# linker _DYNAMIC 08074ac4
+import sched_getparam 08042440
+import snprintf 08042424
+import pthread_exit 00000000
+import memmove 08042408
+import pthread_attr_init 080423ec
+import strerror 080423d0
+import pthread_getspecific 080423b4
+import sigemptyset 08042398
+import pthread_create 0804237c
+import ConnectDetach_r 00000000
+import iofunc_devctl_default 08042360
+import pthread_attr_destroy 08042344
+export __movstr_i4_even 0806d5e8 function 48
+import MsgSend 00000000
+import printf 08042328
+import pthread_cond_signal 00000000
+import waitpid 00000000
+export __sdivsi3_i4 0806d640 function 14
+import dispatch_handler 0804230c
+export _Znaj 0806a498 function 20
+import strcpy 080422f0
+import _argv 080754f8
+import clock_gettime 00000000
