@@ -1844,3 +1844,36 @@ int hddMgrMountUnlink(resmgr_context_t *ctp, io_unlink_t *msg, RESMGR_HANDLE_T *
     hddMgrTrace(mgr, 7, ctp, name, "UNLINK accomplished with: %s.", strerror(err));
     return err;
 }
+
+int hddMgrMountRename(resmgr_context_t *ctp, io_rename_t *msg, RESMGR_HANDLE_T *handle, io_rename_extra_t *extra)
+{
+    hddmgr_t *mgr = (hddmgr_t *)handle;
+    char path[0x400];
+    char to[0x400];
+    IOFUNC_ATTR_T *dev;
+    int err;
+
+    if (ctp == NULL || msg == NULL || handle == NULL || extra == NULL)
+        return EINVAL;
+    if (!hddMgrConnectFits(mgr, &msg->connect))
+        return EMSGSIZE;
+    if ((dev = hddMgrGetDev(mgr, ((struct _io_connect *)ctp->msg)->handle)) == NULL)
+        return ENOSYS;
+    sprintf(path, *extra->path == 0 ? "%s" : "%s/%s", dev->f164, extra->path);
+    if ((err = hddMgrAccessMode(mgr, ctp, path, NULL)) != EOK) {
+        hddMgrTrace(mgr, 5, ctp, path, "RENAME. denied.");
+        return err;
+    }
+    sprintf(path, *extra->path == 0 ? "%s" : "%s/%s", dev->path, extra->path);
+    if (hddMgrMountPath(dev, &msg->connect, to) == NULL)
+        return ENOMEM;
+    hddMgrClientCred(mgr, ctp, msg->connect.ioflag);
+    if (rename(path, to) == -1)
+        err = errno;
+    else
+        err = EOK;
+    hddMgrClientCred(mgr, NULL, 0);
+    sprintf(path, *extra->path == 0 ? "%s" : "%s/%s", dev->f164, extra->path);
+    hddMgrTrace(mgr, 7, ctp, path, "to: %s RENAME accomplished with: %s.", to, strerror(err));
+    return err;
+}
