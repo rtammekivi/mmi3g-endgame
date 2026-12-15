@@ -2,7 +2,6 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 libc=$root/layout/so/libc.so.2
-original=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/bin/srv-starter-ClientQNX
 src=$root/src/srv-starter-ClientQNX
 sdk=$("$root/tools/qnxsdk.sh")
 out=${1:?usage: build.sh <outdir>}
@@ -47,11 +46,8 @@ done
 
 "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$gcc/ginclude" -I"$src" "${qnxdefs[@]}" \
     -O2 -fno-omit-frame-pointer -falign-functions=1 -falign-jumps=1 -falign-labels=1 -falign-loops=1 -fno-regmove \
-    -frename-registers -fno-gcse -fno-rerun-cse-after-loop -fno-cse-follow-jumps -fno-unit-at-a-time -fdata-sections \
+    -frename-registers -fno-gcse -fno-rerun-cse-after-loop -fno-strict-aliasing -fno-unit-at-a-time -fdata-sections \
     -S -o srvStarterClient.s "$src/srvStarterClient.c"
-python3 -I "$root/tools/parkgen.py" "$original" "$root/layout/srv-starter-ClientQNX.park" fw
-python3 -I "$root/tools/strorder.py" srvStarterClient.s "$original" fw/park
-python3 -I "$root/tools/splicefn.py" srvStarterClient.s fw/park
 "${as[@]}" --isa=sh4 -o srvStarterClient.o srvStarterClient.s
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc --gc-sections -s -o srv-starter-ClientQNX.ld \

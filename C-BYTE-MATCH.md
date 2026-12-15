@@ -1424,6 +1424,25 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `register int ret __asm__("r9");` costs no insns, so the range holds (btlink_devctl's pair helper, `ret = -1`
   before the `s == 0` test: 6 halfwords to 0).
 - **Switch arms left as full copies**: at `-Os` block reordering is off (`-fno-reorder-blocks` changes nothing), so arms sit in source order and only cfgcleanup's block merging moves them. Identical arms the original keeps as separate copies, each reloading the same values into a rotating set of registers, share a spilled pseudo: the reloads differ per copy, so crossjumping cannot merge them. Ours merges them while that value has a hard register (PDI_ParseLines). The rotation (`r7 r3 r0 r4 r1 r6 r2` for successive copies of a `mov #0` stored to the slot) is reload's spill-register round robin, so it identifies the spilled variable; the flags do not cause it.
+- **Case stores to spilled flags in the wrong registers**: `case 'x': flag = 1; break;` with `flag` in a frame slot
+  takes two reload registers (the slot base, the `1`), handed out by reload's round robin over the spill registers
+  (r0-r2) in insn order, restarting after the `casesi`'s forced r0. Which registers a case gets, whether its store
+  comes out `@(r0,r14)` or `@(disp,rB)`, and whether its tail crossjumps with an identical one (and so escapes
+  regrename) all follow from the number of reloads in the cases before it in source order; `-dg` prints the
+  sequence. The block layout barely depends on case order, so classify each firmware case by the round-robin slot
+  its registers imply, enumerate every case order (a store is one pair, two flags two, `strtoul`/`exit` cases none)
+  that gives those slots, and compile only those: srv-starter-ClientQNX's getopt loop matched with
+  `p b e P c i I s v r h` out of 2808 candidates, where greedy and two-move order sweeps stalled.
+- **`exit()` in the last case loaded after the call before it**: an insn right after a NOTE_INSN_LOOP_END is a
+  scheduling barrier, so in `for (;;) { c = getopt(); if (c == -1) break; switch (c) { ... case 'h': printf(); exit(0);
+  } }` the `exit` address cannot move above `printf`'s `jsr`. `while ((c = getopt(...)) != -1) { switch ... }` puts
+  the rotated test between the last case and the loop end (srv-starter-ClientQNX).
+- **A loop's struct base in a callee-saved register, the pre-loop stores through a second copy of it**: `mov r8,r6`
+  for `&s` in the call of a `while (call(&s) == 0)` loop and `@(4,r8)` field reads, but `mov.w K,r7; add r14,r7`
+  for the stores before the loop, is loop.c hoisting the frame address out of the loop with
+  `-fno-rerun-cse-after-loop` keeping the two apart; a pointer local or an `interface_check *` for a member makes cse
+  merge them. Plain `s.field` everywhere gives it, and a `&s.member` the original keeps in a spill slot comes from the
+  same hoisting (srv-starter-ClientQNX).
 - **A last call in a `void` function that is not a sibcall**: `jsr` and the plain epilogue, with the callee
   address in `r0` (an `int` callee), is a dead store after the call (`f(0, p, n); p = 0;` on a by-value
   parameter), which takes the call out of tail position (ndr `freeBuffer`). Callee types alone (variadic, `float`
@@ -4250,6 +4269,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   insn order, and postreload's reload_combine turns the base form into the `r0` form only where the stored value did
   not land in r0. So the pattern follows the cases' order in the source; bb-reorder keeps the firmware layout
   whatever that order is. A greedy move search over the case order found it (srv-starter-ClientQNX, 734 to 616).
+- **A frame struct's address in the next callee-saved register (r10) where the original has the first (r8), with a
+  block's call addresses and tables in r8/r9 instead** (GCC 3.4 `-O2`): the address pseudo is live from the block
+  that fills the struct and calls with it into the block that prints it, so global-alloc gives it a register only
+  after local-alloc handed r8, r9 to that block's own pseudos, in order of birth when the block is cold (every
+  priority rounds to 0). The original reads the struct through a pointer variable that is initialised at its
+  declaration and assigned in the printing block: `package_info *pInfo = 0; ... else { pInfo = &info; ...
+  pInfo->name ...}`. cse's `make_regs_eqv` makes the copy's destination the canonical register when it is first
+  used before the current path (the dead initialiser) or last used after it, so the block's accesses keep `pInfo`
+  where a pointer declared in the block is replaced by the older address pseudo. Flow then deletes the
+  initialiser, `pInfo` is local to the block and born first, takes r8, and the address pseudo dies at the copy and
+  gets r8 by copy preference. One pointer assigned in two blocks is a two-block pseudo again: give each block its
+  own (srv-starter-ClientQNX `main`, 65 to 0; every other block's r8/r9/r10 rotation came from regrename's ticks).
 - **`(a == 0 && b == 0)` as `or`/`tst` versus two tests, or `!a && !b && c` grouped one way**: GCC 3.4's
   `fold_truthop` merges two compares only when both operands have the same type, and with BRANCH_COST 2 (`-m4`)
   `a && b` on simple operands becomes `&`. Flags of two types (`unsigned` and `int`) pin which pairs merge.
