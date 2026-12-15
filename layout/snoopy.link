@@ -1,0 +1,137 @@
+# snoopy link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 080424dc 08045220
+section .rodata 080456ec 08045e88
+section .data 08046f74 08046f7c
+section .bss 0804720c 08047210
+object @ECPP .text 080451ec 080451ec .rodata 08045e88 08045e88 .data 08046f74 08046f74 .bss 08047210 08047210
+object @LIBC .text 08045220 08045220 .rodata 08045e88 08045e88 .data 08046f7c 08046f7c .bss 08047210 08047210
+hashorder split
+import sigprocmask 08042430
+import free 08042414
+import pthread_setspecific 080423f8
+import iofunc_client_info 080423dc
+import vfprintf 080423c0
+import close 080423a4
+import pwrite 08042388
+import _resmgr_ocb 0804236c
+import fcntl 08042350
+import pthread_attr_setdetachstate 08042334
+import setegid 08042318
+import strchr 080422fc
+import futime 080422e0
+import sopenfd 080422c4
+import open 080422a8
+export __set_fpscr 080451fc function 48
+import strlen 0804228c
+import pthread_mutex_init 08042270
+import _readx 08042254
+import exit 08042238
+import thread_pool_start 0804221c
+import pthread_mutex_lock 08042200
+import flink 080421e4
+import resmgr_msgwrite 080421c8
+# linker _end 08047210
+import iofunc_power_default 080421ac
+# linker _edata 08047154
+import strftime 08042190
+import localtime_r 08042174
+import MsgInfo 08042158
+import pthread_self 0804213c
+import pread 08042120
+import optopt 08047208
+import fputc 08042104
+import strnicmp 080420e8
+import fsync 080420cc
+import _Stderr 080471b8 size=80
+import dispatch_create 080420b0
+import SignalWaitinfo 08042094
+import resmgr_detach 08042078
+import atexit 0804205c
+import sprintf 08042040
+# linker _fini 08045660
+import resmgr_context_free 08042024
+import ConnectServerInfo 08042008
+import dup 08041fec
+import pthread_mutex_unlock 08041fd0
+import strcmp 08041fb4
+import seteuid 08041f98
+import MsgSendv 08041f7c
+import time 08041f60
+import TraceEvent 08041f44
+export main 08044e18 function 980
+import memset 08041f28
+import getopt 08041f0c
+# linker __bss_start 08047154
+import fopen 08041ef0
+import _init_libc 08041ed4
+import symlink 08041eb8
+import strdup 08041e9c
+import iofunc_close_dup_default 08041e80
+import iofdinfo 08041e64
+# linker _btext 08042460
+import iofunc_ocb_attach 08041e48
+import sigfillset 08041e2c
+export __fpscr_values 08046f74 object 8
+import _writex 08041e10
+import resmgr_unblock 08041df4
+import realloc 08041dd8
+import procmgr_daemon 08041dbc
+import unlink 08041da0
+import pthread_attr_setstacksize 08041d84
+import read 08041d68
+import iofunc_attr_unlock 08041d4c
+import __progname 080471b4
+import devctl 08041d30
+import __get_errno_ptr 08041d14
+import pthread_key_create 08041cf8
+import optind 080471b0
+import iofunc_attr_lock 08041cdc
+import fprintf 08041cc0
+import fstat 08041ca4
+import fdatasync 08041c88
+import thread_pool_destroy 08041c6c
+import write 08041c50
+import _connect 08041c34
+import calloc 08041c18
+import strrchr 08041bfc
+import rename 08041be0
+import MsgSendPulse 08041bc4
+import strtol 08041ba8
+# linker _init 080417a4
+import resmgr_block 08041b8c
+import sigaddset 08041b70
+import lseek 08041b54
+import __stackavail 08041b38
+import setgroups 08041b1c
+import readcond 08041b00
+import rmdir 08041ae4
+import vsnprintf 08041ac8
+import optarg 080471ac
+import resmgr_msgread 08041aac
+import malloc 08041a90
+import readlink 08041a74
+import iofunc_mmap 08041a58
+import resmgr_attach 08041a3c
+import iofunc_ocb_detach 08041a20
+import memcpy 08041a04
+import thread_pool_create 080419e8
+import resmgr_handler 080419cc
+import resmgr_context_alloc 080419b0
+import fchown 08041994
+import getpid 08041978
+import errno 080471a8
+import iofunc_attr_init 0804195c
+import _Stdout 08047158 size=80
+import fchmod 08041940
+import mknod 08041924
+# linker _DYNAMIC 08046ea4
+import snprintf 08041908
+import pthread_attr_init 080418ec
+import fpathconf 080418d0
+import strerror 080418b4
+import pthread_getspecific 08041898
+import sigemptyset 0804187c
+import netmgr_ndtostr 08041860
+import MsgSend 08041844
+export __sdivsi3_i4 080451ec function 14
+import strcpy 08041828
