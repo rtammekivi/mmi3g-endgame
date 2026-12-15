@@ -1448,3 +1448,40 @@ int hddMgrDispatch(hddmgr_t *mgr, dispatch_context_t *ctp)
     hddMgrEventFreeContext(hddMgrEventQueue, ctp);
     return ret;
 }
+
+int hddMgrIoHandler(THREAD_POOL_PARAM_T *ctp)
+{
+    if (ctp == NULL)
+        return 0;
+    return hddMgrDispatch(&hddMgr, ctp);
+}
+
+int hddMgrPrefixSet(hddmgr_t *mgr, const char *path, int value) __asm__("FUN_080467a8");
+int hddMgrPrefixSet(hddmgr_t *mgr, const char *path, int value)
+{
+    int len;
+    int n;
+    int i;
+    int found;
+
+    if (mgr == NULL || path == NULL)
+        return EINVAL;
+    len = strlen(path);
+    if (len > 0xfd)
+        return ENAMETOOLONG;
+    if (len == 0)
+        return EINVAL;
+    if (mgr->prefixCount == 0)
+        return EINVAL;
+    found = -1;
+    for (i = 0; i < mgr->prefixCount; i++) {
+        n = mgr->prefixes[i].len;
+        if (strncmp(mgr->prefixes[i].path, path, n) == 0 && (found != -1 || mgr->prefixes[found].len < n))
+            found = i;
+    }
+    if (found == -1)
+        return -1;
+    mgr->prefixes[found].value = value;
+    hddMgrLogWarning(0, "Setting path access rights to 0x%x for path <%s>", value, mgr->prefixes[found].path);
+    return EOK;
+}
