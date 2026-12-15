@@ -1263,7 +1263,11 @@ The pieces:
   running unit: 2 s at most).
 - Power stages: MMI3GApplication's on/off state machine (`COnOffFSMHandler`) has timers `StandByTimer`, `Off1Timer`,
   `Off2Timer`, `Off2PowerDownDelayTimer` and `PowerDownDelayTimer` (values from the general system settings
-  dataset) before the final shutdown, and the HMI logs `OnOff new system state is <n>` (1 is on; 20, 35, 4, 14, 6
+  dataset) before the final shutdown. The engineering screen `engdefs/OnOffTimer.esd` (efs) shows and sets them:
+  OFF 1 delay (s) per 3 `0x00140035`, OFF 2 delay (s) per 3 `0x00140036`, Standby delay (min) per 3 `0x00140037`,
+  Power down delay (min) per 3 `0x00140038`, Off2 power down delay (s) per 4 `0x00002001`, BEM shutdown delay (min)
+  per 3 `0x00130002`, Transport delay (s) per 0 `0x0002059d`; MMI3GApplication logs them as `+++ Off1Value = <n>`
+  and so on when a timer starts at ignition off. The HMI logs `OnOff new system state is <n>` (1 is on; 20, 35, 4, 14, 6
   pass during a start). Seen in the car: shortly after ignition off playback is back at once; after a few hours
   parked the start takes a while; the 100 to 150 s above are from restarts by relay or flash. Every `slog` captured
   so far begins at 0 s, so which stage stops or restarts MME is not known. To find out, after a few hours parked:
