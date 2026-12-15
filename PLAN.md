@@ -80,7 +80,6 @@ libsupc++'s `pure.cc` (QNX GCC 3.3.5 `-O2 -fPIC`) and libgcc between `libecpp-ne
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
 - `srv-starter-ClientQNX`: `main` in `layout/srv-starter-ClientQNX.park` (`srv-starter-ClientQNX.md`).
-- `showtimes`: `main` in `layout/showtimes.park` (`showtimes.md`).
 - `rdhex`: `main` in `layout/rdhex.park` (`rdhex.md`).
 - `flashit`: `etfs_write`, `etfs_verify`, `main` in `layout/flashit.park` (`flashit.md`).
 

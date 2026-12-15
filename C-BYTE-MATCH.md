@@ -2244,6 +2244,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   written in place at each store, the base starts after it (`nv_gr_init.cc`). A constant that must already be in
   a call-saved register before the call can't come from a `void *ld = f;` local before it: one set and one use
   make it `REG_EQUIV`, and `update_equiv_regs` moves the set back next to its use.
+- **A global's address in a call-saved register across the call whose result it stores** (GCC 2.95, showtimes:
+  `&progname` in r8 from the top, `mov.l r10,@r8` after `basename`): `g = f(x)` expands the call before the
+  left-hand side, so the address loads after it into a scratch register and sched2 hoists the next constant into
+  r8 instead. `char **name = &g; ... *name = f(x);` (or `g = ({ f(x); })`) takes the address first.
 - **A store run whose base and constant registers swap (regrename) while sched2 sets the order**: same-alias-set
   stores through two bases keep their RTL order, so the order that gives regrename the original's picks (the
   constant's store after the last store through the other base, so the constant's chain renames first and takes
