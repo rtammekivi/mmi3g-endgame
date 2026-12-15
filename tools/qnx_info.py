@@ -27,6 +27,8 @@ def main():
     ap.add_argument("--usage-raw", help="file whose bytes are the QNX_usage section")
     ap.add_argument("--fill-bss", action="store_true", help="store each PT_LOAD's bss in the file")
     ap.add_argument("--load-paddr", action="store_true", help="every PT_LOAD gets a physical address, other headers 0")
+    ap.add_argument("--data-paddr", action="store_true", help="the writable PT_LOAD of an executable gets a physical "
+                    "address too, other headers as without it")
     ap.add_argument("--usemsg", action="store_true", help="headers as usemsg left them: no p_paddr outside PT_LOAD, "
                     "the empty PT_NOTE zeroed")
     ap.add_argument("--no-trim", action="store_true", help="keep ld's PT_LOAD sizes instead of trimming each to "
@@ -65,7 +67,7 @@ def main():
                 p[1] = len(packed) - p[4]
             else:
                 packed[len(packed):] = d[len(packed):p[1] + p[4]]
-            p[3] = 0 if exe and p[6] & PF_W and not args.load_paddr else args.paddr + p[1]
+            p[3] = 0 if exe and p[6] & PF_W and not (args.load_paddr or args.data_paddr) else args.paddr + p[1]
             vend = max(vend, p[2] + p[5])
         elif p[0] == PT_NOTE and not p[5]:
             p = [0] * 8 if args.usemsg else [PT_NOTE, 0, 0, 0, 0, 0, 0, 4]
