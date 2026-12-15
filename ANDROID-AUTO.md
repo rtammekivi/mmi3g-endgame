@@ -482,6 +482,12 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
    phone plays: source <n> -> 12`, `aad.log` `player: play` and `source: Android Auto selected <ms> ms after the
    phone asked`. No key is needed for it. Card `7ed209376d` lost the first wish (no HMI line at all) and gave up
    after 30 s.
+11. Android Auto shown over a stock media screen (Bluetooth or another media source active, MED LED on), music
+   started on the phone: HMI `the media source changes, Android Auto stays in front`, `source: the phone plays:
+   source <n> -> 12`, `media screen <id> stays under Android Auto`; the Android Auto picture stays (`aad.log` has
+   no `display stock`). BACK then shows the Android Auto media screen of the stock application. The same when
+   the phone gives the source back (`source 12 ends, back to source <n>`). Card `7ed209376d` jumped to the stock
+   media view.
 
 ## Car test: native source, cluster and status line
 
@@ -1214,6 +1220,11 @@ The pieces:
   first limit of 8 s cut off (`source 12 ends, the tuner gets the audio back`, then state 1 and `not audible`).
   `player.c` logs who opens and closes `/dev/aad/player` and who asks for the feed (`player: opened by pid <n>`,
   `player: pid <n> asks for the feed, session <0|1>`, `player: closed by pid <n>[, the player]`).
+- Screen: activating a source makes the media state machine show that source's screen, which replaced the Android
+  Auto screen when the media application was the one under it. `select` and `leaveSource` call
+  `AndroidAutoLink.keepShown`; for 15 s, or until a key or `hide`, `FwHMI.showScreen` (through `combiScreen`)
+  drops a media screen (20000-29999) asked for terminal 0 while the Android Auto screen is up and the link keeps
+  it as the screen to go back to.
 - The radio under Android Auto: taking the source for the phone leaves the tuner's state machine where it was, so
   the radio can be the active stock application (`TunerStatus.hmiActive`) without the audio focus. Stock only asks
   for the tuner's connection when that application is entered, so TUN and a station select did nothing there.

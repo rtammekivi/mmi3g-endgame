@@ -37,6 +37,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final int PTT = 18;
     static final int PTT_LONG = 23;
     static final long CLUSTER_IDLE_MS = 15000L;
+    static final long KEEP_MS = 15000L;
     static final int[] MEDIA_LISTS = new int[]{190006, 190007, 190017, 190096, 190098};
     static final int BLUETOOTH_SOURCE = 11;
     static final int ANDROID_AUTO_SOURCE = 12;
@@ -71,6 +72,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private volatile boolean listWanted;
     private volatile int stockScreen = -1;
     private int savedScreen = -1;
+    private volatile long keepUntil;
     private int lastStock = -1;
     private int leaveSeq;
     private OutputStream log;
@@ -198,6 +200,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             link.noteStock(AndroidAutoLink.currentScreen());
         }
         link.log("key " + n + (bl ? " P" : " R") + (on ? " shown" : ""));
+        if (bl) {
+            link.keepUntil = 0L;
+        }
         if (n == PTT) {
             if (bl) {
                 link.pttDown = true;
@@ -294,8 +299,29 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         return false;
     }
 
+    public static void keepShown() {
+        AndroidAutoLink link = instance;
+        if (link != null && link.session && AndroidAutoLink.onScreen()) {
+            link.keepUntil = System.currentTimeMillis() + KEEP_MS;
+            link.log("the media source changes, Android Auto stays in front");
+        }
+    }
+
+    private int kept(int n) {
+        if (!this.session || n < 20000 || n > 29999 || System.currentTimeMillis() >= this.keepUntil || !AndroidAutoLink.onScreen()) {
+            return n;
+        }
+        this.savedScreen = n;
+        this.noteStock(n);
+        this.log("media screen " + n + " stays under Android Auto");
+        return -1;
+    }
+
     public static int combiScreen(int n, int n2) {
         AndroidAutoLink link = instance;
+        if (link != null && n == TERMINAL) {
+            return link.kept(n2);
+        }
         if (link == null || n != 1) {
             return n2;
         }
@@ -1015,6 +1041,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             return;
         }
         this.savedScreen = -1;
+        this.keepUntil = 0L;
         this.log("back to screen " + n);
         hMIService.showScreen(TERMINAL, n, false, false, new int[0]);
     }

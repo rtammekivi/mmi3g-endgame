@@ -226,6 +226,7 @@ public class SourceController
             this.mediaPlayer.audioMgr.demute();
             ATIPServices.getSystemApp().getModelBank().combiCurrentAudioSourceChoice.setValue(1);
         }
+        AndroidAutoLink.keepShown();
         if (this.activeSource == 12) {
             this.reactivateSource();
         } else if (!this.activateSource(12)) {
@@ -271,6 +272,7 @@ public class SourceController
             n2 = this.getNextSource(n, false);
         }
         this.note("source " + n + " ends, back to source " + n2);
+        AndroidAutoLink.keepShown();
         return n2 != -1 && n2 != n && this.activateSource(n2);
     }
 
