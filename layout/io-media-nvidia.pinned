@@ -64,3 +64,5 @@
 00000000 src/io-media-nvidia/aa_vip_width.c
 0809c0e0 src/io-media-nvidia/nedl_video_mode.c
 #: patch FUN_0809c0e0
+0809f660 src/io-media-nvidia/nedl_worker_loop.cc
+#: patch FUN_0809f660

@@ -47,6 +47,27 @@ int nedl_worker_idle(struct nedl_worker *self) __asm__("FUN_0809fba0");
 
 int nedl_worker_loop(struct nedl_worker *self) __asm__("FUN_0809f660");
 
+extern "C" {
+extern int aa_vstock;
+extern unsigned aa_cap_late;
+int clock_gettime(int id, void *ts);
+}
+
+struct nedl_ts {
+    long sec;
+    long nsec;
+};
+
+static inline int nedl_ms(const nedl_ts *a, const nedl_ts *b)
+{
+    return (b->sec - a->sec) * 1000 + (b->nsec - a->nsec) / 1000000;
+}
+
+static inline unsigned nedl_handed(struct nedl_worker *self)
+{
+    return *(unsigned *)((char *)self + 0x124) + *(unsigned *)((char *)self + 0xf0);
+}
+
 int nedl_worker_loop(struct nedl_worker *self)
 {
     struct nedl_wcmd c;
@@ -55,8 +76,13 @@ int nedl_worker_loop(struct nedl_worker *self)
     c.done = 0;
     c.x32 = 0;
     c.arg = 0;
+    int miss = 4;
     do {
         unsigned int t0 = 1000.0 / ((double)self->rate * 1.5);
+        char *cap = *(char **)((char *)self + 0x70);
+        int aa = !aa_vstock && cap && *(char **)(cap + 0x494) == cap + 0x444;
+        if (aa && miss <= 3)
+            t0 = 1;
         unsigned int t = t0;
         if (self->queue.poll == 0)
             t = -1;
@@ -68,8 +94,21 @@ int nedl_worker_loop(struct nedl_worker *self)
             if (c.done)
                 nedl_done_post(c.done);
         }
-        if (self->queue.poll)
+        if (self->queue.poll && aa) {
+            nedl_ts a, b;
+            unsigned n = nedl_handed(self);
+            clock_gettime(2, &a);
             nedl_worker_idle(self);
+            clock_gettime(2, &b);
+            if (nedl_handed(self) != n) {
+                aa_cap_late += nedl_ms(&a, &b) < 2;
+                miss = 0;
+            } else if (miss <= 3) {
+                miss++;
+            }
+        } else if (self->queue.poll) {
+            nedl_worker_idle(self);
+        }
     } while (!r);
     return 0;
 }
