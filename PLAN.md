@@ -97,6 +97,12 @@ The SH7785 PCI server (`usr/bin/pci-sh7785`, `PL_qnx_pci-sh7785`), GCC 3.4.4 `-m
 asm-first link (ld 2.16.1, `hashorder split`); QNX's static slog object (`slog-1.17-nopic.s`) is linked behind
 `libc.so.2`. Functions go to C unit by unit.
 
+## devc-ser8250hb
+
+Harman's 8250 serial driver on io-char (`usr/bin/devc-ser8250hb`), GCC 3.4.4 `-m4a`, 151 functions behind the
+asm-first link (ld 2.16.1, `hashorder split`, `.data` 8-aligned by `units/align.o`). The code from `0x08050120` (the
+`_Salloc_*` allocator helpers) and QNX's static slog are linked behind `libc.so.2`.
+
 ## Harman ifs-root binaries still copied from stock
 
 `make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
@@ -105,7 +111,7 @@ to C unit by unit, with a `<name>.md` for its notes.
 
 - HB framework C++ (`HBOperatingSystemQNX`, `CHBTrace`): `usr/bin/srv_drivehandler`, `usr/apps/dev-irc`.
 - Harman resource managers and drivers: `vdev-logvolmgr`, `multicored`, `devb-sdc-hbfpga`,
-  `devc-ser8250hb`, `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
+  `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
   `vdev-medialaunch`, `mme-update`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`, `wrhex`,
   `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,
   `if-start`, `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
