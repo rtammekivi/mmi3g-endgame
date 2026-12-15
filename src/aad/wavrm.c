@@ -22,6 +22,7 @@ struct wav_ocb;
 void logmsg(const char *fmt, ...);
 
 #define TICK_MS 10
+#define STOP_FILE "/fs/tmpfs/aa_wavstop"
 
 struct wav_ocb {
 	iofunc_ocb_t o;
@@ -71,6 +72,11 @@ static struct {
 	uint64_t start_wr;
 	uint64_t pause_ms;
 	int paused;
+	int keep;
+	int speed;
+	int stop_mode;
+	int stopping;
+	uint64_t kept_ms;
 	int busy;
 	int closing;
 	int rid;
@@ -125,6 +131,8 @@ static int may_pad(struct wav_ocb *o, uint64_t off, uint64_t ms)
 {
 	int64_t back = (int64_t)w.back_ms * (int64_t)w.bytes_ms;
 
+	if (w.keep || !w.speed)
+		return 0;
 	return level(o, off + o->want, ms) <= (ms - w.put_ms >= w.hold_ms ? back : back / 2);
 }
 
@@ -247,7 +255,7 @@ static int do_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 	o->want = msg->i.nbytes;
 	o->wait_ms = now_ms();
 	w.read_ms = o->wait_ms;
-	if (!o->started || level(o, 0, o->wait_ms) < 0) {
+	if (!o->started || (w.speed && !w.keep && level(o, 0, o->wait_ms) < 0)) {
 		o->started = 1;
 		o->stat_ms = o->wait_ms;
 		o->t0_ms = o->wait_ms - o->hi / w.bytes_ms;
@@ -377,14 +385,72 @@ static void log_error(int fd)
 	}
 }
 
+static int stop_mode(void)
+{
+	FILE *f = fopen(STOP_FILE, "r");
+	int m = 1;
+
+	if (f) {
+		if (fscanf(f, "%d", &m) != 1 || m < 0 || m > 2)
+			m = 1;
+		fclose(f);
+	}
+	return m;
+}
+
+static int speed_due(void)
+{
+	return w.fd >= 0 && w.want_play && w.speed != (w.keep ? 0 : 1000);
+}
+
+static int set_speed(int fd, int speed)
+{
+	int rc = iom_set(fd, IOM_DCMD_SET_PLAY_SPEED, &speed, sizeof(speed));
+
+	logmsg("wav: iom speed %d: %d %s", speed, rc, rc < 0 ? strerror(errno) : "");
+	return rc;
+}
+
+static void change_speed(void)
+{
+	int speed = w.keep ? 0 : 1000, rc;
+	struct wav_ocb *o;
+	uint64_t now;
+
+	w.busy = 1;
+	pthread_mutex_unlock(&w.lock);
+	rc = set_speed(w.fd, speed);
+	pthread_mutex_lock(&w.lock);
+	w.busy = 0;
+	now = now_ms();
+	if (rc < 0) {
+		w.keep = 0;
+		w.want_play = 0;
+		w.paused = 1;
+		w.pause_ms = now;
+	} else if (!speed) {
+		w.kept_ms = now;
+		w.speed = 0;
+	} else {
+		for (o = w.ocbs; o; o = o->next) {
+			o->t0_ms += now - w.kept_ms;
+			o->wait_ms += now - w.kept_ms;
+		}
+		w.play_ms = now;
+		w.read_ms = now;
+		w.speed = speed;
+	}
+	pthread_cond_broadcast(&w.cond);
+}
+
 static void *graph_thread(void *arg)
 {
 	(void)arg;
 	pthread_mutex_lock(&w.lock);
 	for (;;) {
-		int want, fd, rc;
+		int want, fd, rc, pause_first = 0;
 
-		while (w.want_play == (w.fd >= 0)) {
+		while (w.want_play == (w.fd >= 0) && !speed_due()) {
 			struct timespec ts;
 			uint64_t now;
 
@@ -398,7 +464,8 @@ static void *graph_thread(void *arg)
 			if (!w.want_play)
 				w.retries = 0;
 			now = now_ms();
-			if (w.want_play && w.fd >= 0 && now - w.play_ms > 2000 && now - w.read_ms > 2000) {
+			if (w.want_play && w.fd >= 0 && w.speed && !w.keep && now - w.play_ms > 2000 &&
+			    now - w.read_ms > 2000) {
 				fd = w.fd;
 				w.fd = -1;
 				w.busy = 1;
@@ -416,6 +483,10 @@ static void *graph_thread(void *arg)
 					w.want_play = 0;
 				}
 			}
+		}
+		if (speed_due()) {
+			change_speed();
+			continue;
 		}
 		want = w.want_play;
 		fd = w.fd;
@@ -436,8 +507,11 @@ static void *graph_thread(void *arg)
 				continue;
 			logmsg("wav: %u ms buffered after %u ms", (unsigned)((w.r.wr - w.start_wr) / w.bytes_ms),
 			       (unsigned)(now_ms() - t0));
-		} else if (release_all()) {
-			logmsg("wav: pending read ended");
+		} else {
+			pause_first = w.stop_mode == 2 && w.speed;
+			w.stopping = 1;
+			if (!pause_first && release_all())
+				logmsg("wav: pending read ended");
 		}
 		w.busy = 1;
 		pthread_mutex_unlock(&w.lock);
@@ -465,15 +539,25 @@ static void *graph_thread(void *arg)
 				continue;
 			}
 			w.fd = fd;
+			w.speed = 1000;
 			w.play_ms = now_ms();
 			w.read_ms = w.play_ms;
 		} else {
+			if (pause_first) {
+				set_speed(fd, 0);
+				pthread_mutex_lock(&w.lock);
+				release_all();
+				pthread_mutex_unlock(&w.lock);
+			}
 			iom_stop(fd);
 			close(fd);
 			logmsg("wav: iom stopped");
 			pthread_mutex_lock(&w.lock);
 			w.busy = 0;
 			w.fd = -1;
+			w.stopping = 0;
+			w.keep = 0;
+			w.speed = 1000;
 			pthread_cond_broadcast(&w.cond);
 		}
 	}
@@ -492,6 +576,8 @@ int wavrm_start(const char *path, int rate, int voices, const char *type, const 
 	w.hold_ms = hold_ms;
 	w.back_ms = back_ms < 800 ? 800 : back_ms;
 	w.fd = -1;
+	w.speed = 1000;
+	w.stop_mode = 1;
 	w.bytes_ms = (size_t)rate * voices * 2 / 1000;
 	w.r.cap = (size_t)rate * voices * 2 * 4;
 	w.r.cap -= w.r.cap % 4;
@@ -541,15 +627,21 @@ void wavrm_put(const uint8_t *p, size_t n)
 		pthread_mutex_unlock(&w.lock);
 		return;
 	}
-	if (w.paused) {
-		if (now_ms() - w.pause_ms < 300) {
+	if (w.paused && now_ms() - w.pause_ms < 300) {
+		if (!w.keep) {
 			pthread_mutex_unlock(&w.lock);
 			return;
 		}
+	} else if (w.paused) {
+		int kept = w.keep;
+
 		w.paused = 0;
-		w.start_wr = w.r.wr;
-		w.want_play = 1;
-		logmsg("wav: resume");
+		w.keep = 0;
+		if (!kept) {
+			w.start_wr = w.r.wr;
+			w.want_play = 1;
+		}
+		logmsg("wav: resume%s", kept ? ", graph kept" : "");
 		pthread_cond_broadcast(&w.cond);
 	}
 	wav_ring_put(&w.r, p, n);
@@ -564,10 +656,16 @@ void wavrm_play(int on)
 	pthread_mutex_lock(&w.lock);
 	if (w.closing)
 		on = 0;
+	if (!on && w.keep && !w.closing) {
+		pthread_mutex_unlock(&w.lock);
+		return;
+	}
 	if (on && !w.want_play && w.fd < 0)
 		w.start_wr = w.r.wr;
-	if (!on)
+	if (!on) {
 		w.paused = 0;
+		w.keep = 0;
+	}
 	w.want_play = on;
 	pthread_cond_broadcast(&w.cond);
 	pthread_mutex_unlock(&w.lock);
@@ -575,12 +673,30 @@ void wavrm_play(int on)
 
 void wavrm_pause(void)
 {
+	int mode = stop_mode(), held = focus_state(FOCUS_MEDIA) != 0;
+
 	pthread_mutex_lock(&w.lock);
-	if (w.want_play) {
-		w.want_play = 0;
+	if (w.want_play && !w.paused) {
 		w.paused = 1;
 		w.pause_ms = now_ms();
-		logmsg("wav: pause");
+		w.stop_mode = mode;
+		if (mode == 1 && held && !w.stopping && (w.fd >= 0 || w.busy))
+			w.keep = 1;
+		else
+			w.want_play = 0;
+		logmsg("wav: pause, mode %d%s", mode, w.keep ? ", graph kept at speed 0" : "");
+		pthread_cond_broadcast(&w.cond);
+	}
+	pthread_mutex_unlock(&w.lock);
+}
+
+void wavrm_drop(void)
+{
+	pthread_mutex_lock(&w.lock);
+	if (w.keep) {
+		w.keep = 0;
+		w.want_play = 0;
+		logmsg("wav: media connection gone, stopping the kept graph");
 		pthread_cond_broadcast(&w.cond);
 	}
 	pthread_mutex_unlock(&w.lock);
@@ -596,6 +712,7 @@ void wavrm_close(void)
 	w.closing = 1;
 	w.want_play = 0;
 	w.paused = 0;
+	w.keep = 0;
 	release_all();
 	pthread_cond_broadcast(&w.cond);
 	while ((w.fd >= 0 || w.busy) && now_ms() - t0 < 5000) {

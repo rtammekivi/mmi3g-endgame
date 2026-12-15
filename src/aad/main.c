@@ -53,6 +53,8 @@ extern const char aa_hu_key[];
 #define KEY_CHANGED 64
 #define TURN_FILE "/fs/tmpfs/aa_turn"
 #define TURN_MAX 8
+#define HOME_FILE "/fs/tmpfs/aa_home"
+#define HOME_GAP_US 350000
 #define STAMP_MOD 100000000L
 
 enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3, CAR_FUEL = 1 << 4,
@@ -154,6 +156,7 @@ static struct {
 	unsigned key_n;
 	int turn_mode;
 	uint64_t turn_read_us;
+	int home_mode;
 	unsigned key_first_ms;
 	unsigned key_first_n;
 	unsigned key_big_ms;
@@ -702,6 +705,8 @@ static void focus_hmi_line(const char *line)
 {
 	logmsg("hmi < %.*s", (int)strcspn(line, "\n"), line);
 	hmi_send(line);
+	if (!focus_state(FOCUS_MEDIA))
+		wavrm_drop();
 }
 
 static void focus_phone_state(int state)
@@ -992,6 +997,45 @@ static void turn_mode(uint64_t t)
 	g.turn_mode = m;
 }
 
+static void tap(int k)
+{
+	aa_send_key(g.aa, k, 1);
+	aa_send_key(g.aa, k, 0);
+}
+
+static void *home_thread(void *arg)
+{
+	usleep(HOME_GAP_US);
+	pthread_mutex_lock(&g.aa_lock);
+	if (g.aa)
+		tap((int)(intptr_t)arg);
+	pthread_mutex_unlock(&g.aa_lock);
+	return NULL;
+}
+
+static void home_key(void)
+{
+	static const char *const names[] = { "HOME", "HOME twice", "HOME, then BACK", "HOME as a long press", "key 2" };
+	int m = (int)tune(HOME_FILE, 1), next = 0;
+	pthread_t t;
+
+	if (m < 0 || (m > 4 && m < 16))
+		m = 1;
+	if (m != g.home_mode)
+		logmsg("home: mode %d (%s)", m, m < 16 ? names[m] : "that key code");
+	g.home_mode = m;
+	if (m == 3)
+		aa_send_key_long(g.aa, AA_KEY_HOME);
+	else
+		tap(m >= 16 ? m : m == 4 ? AA_KEY_MENU : AA_KEY_HOME);
+	if (m == 1)
+		next = AA_KEY_HOME;
+	else if (m == 2)
+		next = AA_KEY_BACK;
+	if (next && pthread_create(&t, NULL, home_thread, (void *)(intptr_t)next) == 0)
+		pthread_detach(t);
+}
+
 static void hmi_key(char type, int code, int a, int b, long stamp)
 {
 	uint64_t t0 = now_us(NULL), t1;
@@ -1027,8 +1071,10 @@ static void hmi_key(char type, int code, int a, int b, long stamp)
 			aa_send_key(g.aa, k, down);
 			sent = 1;
 		} else if (k && down) {
-			aa_send_key(g.aa, k, 1);
-			aa_send_key(g.aa, k, 0);
+			if (k == AA_KEY_HOME)
+				home_key();
+			else
+				tap(k);
 			sent = 1;
 		}
 	} else if (type == 'M' && g.joy[0] != '-') {
@@ -1450,6 +1496,7 @@ int main(int argc, char **argv)
 	g.graph_fd = -1;
 	g.dump_fd = -1;
 	g.hmi_fd = -1;
+	g.home_mode = -1;
 	g.sock = -1;
 	audio_defaults(&g.audio);
 	if (audio_cfg_load(&g.audio, AUDIO_CFG_SAVED) > 0)

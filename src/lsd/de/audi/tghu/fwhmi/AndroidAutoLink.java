@@ -50,6 +50,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     public static final int SOUND = 40999;
     static final int SOUND_KEY = 12;
     static final String OFF_FILE = "/HBpersistence/aa_off";
+    private static final String CLUSTER_RESET = "RESET";
     private static AndroidAutoLink instance;
     private static volatile boolean off = new File(OFF_FILE).exists();
     private static int lat;
@@ -90,6 +91,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private boolean pttLong;
     private boolean pttDown;
     private volatile boolean soundOpen;
+    private final Vector clusterLines = new Vector();
 
     public static synchronized void start() {
         if (instance != null) {
@@ -99,6 +101,66 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         Thread thread = new Thread(instance, "AndroidAutoLink");
         thread.setDaemon(true);
         thread.start();
+        final AndroidAutoLink link = instance;
+        Thread thread2 = new Thread("AndroidAutoCluster"){
+
+            public void run() {
+                link.clusterLines();
+            }
+        };
+        thread2.setDaemon(true);
+        thread2.start();
+    }
+
+    private void clusterLine(String string) {
+        synchronized (this.clusterLines) {
+            int n = this.clusterLines.size();
+            if (n > 0 && string.startsWith("AAM STATE ") && ((String)this.clusterLines.elementAt(n - 1)).startsWith("AAM STATE ")) {
+                this.clusterLines.setElementAt(string, n - 1);
+            } else {
+                this.clusterLines.addElement(string);
+            }
+            this.clusterLines.notify();
+        }
+    }
+
+    private void clusterReset() {
+        synchronized (this.clusterLines) {
+            this.clusterLines.removeAllElements();
+            this.clusterLines.addElement(CLUSTER_RESET);
+            this.clusterLines.notify();
+        }
+    }
+
+    private void clusterLines() {
+        while (true) {
+            String string;
+            synchronized (this.clusterLines) {
+                while (this.clusterLines.isEmpty()) {
+                    try {
+                        this.clusterLines.wait();
+                    }
+                    catch (InterruptedException interruptedException) {
+                    }
+                }
+                string = (String)this.clusterLines.elementAt(0);
+                this.clusterLines.removeElementAt(0);
+            }
+            try {
+                if (string.equals(CLUSTER_RESET)) {
+                    AndroidAutoClusterScreen.reset();
+                    AndroidAutoNowPlaying.reset();
+                    this.navEnd();
+                } else if (string.startsWith("NAV")) {
+                    this.navCommand(string);
+                } else {
+                    this.mediaCommand(string);
+                }
+            }
+            catch (Throwable throwable) {
+                this.log("cluster line failed: " + string + ": " + throwable);
+            }
+        }
     }
 
     public static boolean enabled() {
@@ -627,7 +689,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         if (hMIService == null || !this.session || !AndroidAutoLink.onScreen()) {
             return;
         }
-        this.log("sound: opening the sound menu");
+        this.log("sound: opening the sound menu over screen " + (this.savedScreen > 0 ? this.savedScreen : this.lastStock));
         this.soundOpen = true;
         hMIService.fireSMEvent(TERMINAL, SOUND);
     }
@@ -814,8 +876,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
         this.stockTitleRestore();
         this.leave();
         this.clusterHide();
-        AndroidAutoClusterScreen.reset();
-        this.navEnd();
+        this.clusterReset();
         this.amReleaseAll();
         try {
             socket.close();
@@ -826,12 +887,8 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     }
 
     private void command(String string) {
-        if (string.startsWith("NAV")) {
-            this.navCommand(string);
-            return;
-        }
-        if (string.startsWith("AAB ") || string.startsWith("AAM ")) {
-            this.mediaCommand(string);
+        if (string.startsWith("NAV") || string.startsWith("AAB ") || string.startsWith("AAM ")) {
+            this.clusterLine(string);
             return;
         }
         if (string.equals("CLUSTER PROBE")) {
@@ -868,10 +925,8 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             this.listWanted = false;
             this.stockTitleRestore();
             this.clusterHide();
-            AndroidAutoClusterScreen.reset();
-            AndroidAutoNowPlaying.reset();
+            this.clusterReset();
             this.leave();
-            this.navEnd();
         } else if (string.equals("SHOW")) {
             this.show();
         } else if (string.equals("HIDE")) {
