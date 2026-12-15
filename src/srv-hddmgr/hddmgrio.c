@@ -159,8 +159,8 @@ int hddMgrIoInit(hddmgr_t *mgr)
     mgr->f4a8[0].parts = 0;
     mgr->f4a8[0].devs = NULL;
     mgr->f4a8[0].f0 = -1;
-    mgr->fcdc = 0;
-    mgr->fcd8 = 0;
+    mgr->prefixes = 0;
+    mgr->prefixCount = 0;
     if ((ret = pthread_mutex_init(&mgr->mountptMutex, NULL)) != EOK)
         return ret;
     if ((ret = pthread_mutex_init(&mgr->handlersMutex, NULL)) != EOK)
@@ -1237,4 +1237,149 @@ int hddMgrClearPartitions(void)
         } while (p != NULL);
     }
     return 0;
+}
+
+int hddMgrAddPartition(const struct hddmgr_part *src) __asm__("FUN_08045fd0");
+int hddMgrAddPartition(const struct hddmgr_part *src)
+{
+    struct hddmgr_part *part;
+    struct hddmgr_part *last;
+    struct hddmgr_part *p;
+    int ret = EOK;
+    int errorLock;
+
+    if (src == NULL)
+        return EINVAL;
+    part = calloc(1, sizeof(*part));
+    if (part != NULL) {
+        memcpy(part, src, sizeof(*part));
+        part->flags = 0;
+        errorLock = hddMgrLockMountpt(&hddMgr);
+#line 3107
+        assert(!errorLock);
+        p = hddMgr.f4a8[0].parts;
+        if (p == NULL) {
+            part->next = NULL;
+            hddMgr.f4a8[0].parts = part;
+            part->prev = &hddMgr.f4a8[0].parts;
+        } else {
+            do {
+                last = p;
+                p = p->next;
+            } while (p != NULL);
+            if ((part->next = last->next) != NULL)
+                last->next->prev = &part->next;
+            last->next = part;
+            part->prev = &last->next;
+        }
+        errorLock = hddMgrUnlockMountpt(&hddMgr);
+#line 3121
+        assert(!errorLock);
+        hddMgrLogInfo(0, "Added mount path of <%s> to <%s>, type <%s>, data <%s>", part->name ? part->name : "",
+                      part->dir ? part->dir : "", part->type ? part->type : "",
+                      part->data && part->datalen == -1 ? part->data : "");
+        ret = EOK;
+    } else {
+        ret = ENOMEM;
+    }
+    return ret;
+}
+
+int hddMgrPrefixAdd(hddmgr_t *mgr, const char *path, int value) __asm__("FUN_080460e4");
+int hddMgrPrefixAdd(hddmgr_t *mgr, const char *path, int value)
+{
+    struct hddmgr_prefix *tab;
+    char *dup;
+    int len;
+    int n;
+    int v;
+
+    if (mgr == NULL || path == NULL)
+        return EINVAL;
+    len = strlen(path);
+    if (len > 0xfd)
+        return ENAMETOOLONG;
+    if (len == 0)
+        return EINVAL;
+    v = value == -1 ? 0 : value;
+    n = mgr->prefixCount;
+    tab = realloc(mgr->prefixes, (n + 1) * sizeof(*tab));
+    if (tab == NULL)
+        return ENOMEM;
+    mgr->prefixes = tab;
+    dup = strdup(path);
+    if (dup == NULL)
+        return ENOMEM;
+    memset(&mgr->prefixes[n], 0, sizeof(*tab));
+    mgr->prefixes[n].path = dup;
+    mgr->prefixes[n].value = v;
+    mgr->prefixes[n].len = len;
+    mgr->prefixCount = n + 1;
+    return EOK;
+}
+
+int hddMgrPrefixFind(hddmgr_t *mgr, const char *path, unsigned *value) __asm__("FUN_080461a8");
+int hddMgrPrefixFind(hddmgr_t *mgr, const char *path, unsigned *value)
+{
+    int len;
+    int n;
+    int i;
+    int found;
+
+    if (mgr == NULL || path == NULL)
+        return EINVAL;
+    len = strlen(path);
+    if (len > 0xfd)
+        return ENAMETOOLONG;
+    if (len == 0)
+        return EINVAL;
+    if (mgr->prefixCount == 0)
+        return EINVAL;
+    found = -1;
+    for (i = 0; i < mgr->prefixCount; i++) {
+        n = mgr->prefixes[i].len;
+        if (strncmp(mgr->prefixes[i].path, path, n) == 0 && (found != -1 || mgr->prefixes[found].len < n))
+            found = i;
+    }
+    if (found != -1) {
+        if (value != NULL)
+            *value = mgr->prefixes[found].value;
+    } else {
+        return -1;
+    }
+    return EOK;
+}
+
+int hddMgrAccessMode(hddmgr_t *mgr, resmgr_context_t *ctp, const char *path, unsigned *pflags) __asm__("FUN_08046280");
+int hddMgrAccessMode(hddmgr_t *mgr, resmgr_context_t *ctp, const char *path, unsigned *pflags)
+{
+    unsigned flags = 0;
+    int ret = 0;
+    int errorLock;
+
+    if (mgr == NULL || ctp == NULL)
+        return EINVAL;
+    if (hddMgrProcCacheName(mgr, ctp->info.pid, ctp->info.nd, &flags) != NULL) {
+        if (flags & 4) {
+            errorLock = hddMgrLockMountpt(mgr);
+#line 3533
+            assert(!errorLock);
+            flags = 0;
+            ret = hddMgrPrefixFind(mgr, path, &flags);
+            errorLock = hddMgrUnlockMountpt(mgr);
+#line 3537
+            assert(!errorLock);
+            if (ret != 0)
+                return EOK;
+        }
+        if (flags & 2)
+            ret = mgr->fcec;
+        else if (flags & 1)
+            ret = mgr->fce8;
+        else
+            ret = mgr->fce4;
+    }
+    if (pflags != NULL)
+        *pflags = flags;
+    return ret;
 }

@@ -36,6 +36,8 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   deletes it. Reuse a literal the unit already has so `.rodata` does not grow.
 - Zero words in `.data` that no code references are unused initialized statics (`static int x = 0;` with
   `-fno-zero-initialized-in-bss`); GCC 3.4 emits them anyway, in definition order.
+- Referenced globals of a GCC 3.4 `-Os` unit come out in reverse definition order (ejecthandler: define them
+  last-first), zero ones in `.data` too with `-fno-zero-initialized-in-bss`.
 - `linkso.py` opens each unit with `.global` for the late `.dynstr` names up to the last one the unit uses, so a
   name ld met through an asm unit's PC-relative call (devn-mlb's `__hwi_find_string` before `strcmp`, defined in
   a unit after slog) still comes first.
@@ -146,6 +148,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   `libc.so.2` (the driver's `-lecpp-ne -lgcc -lc` order).
 - `QNX_usage` is the `__USAGE` block byte for byte, including a leading empty line, tab indents, tab-only lines and
   trailing spaces: copy it from the original's section instead of retyping it.
+- A C function or global with the name of something a linked library exports goes into the executable's
+  `.dynsym` (ld exports a regular definition that a shared library also defines): mme-update's helper
+  `pathmgr_link` clashed with libc's. Name such helpers something the libraries do not export.
 - Every `DT_NEEDED` library counts, not only libc: `_init`/`_fini` in `.dynsym` come from a library that defines them,
   and `.dynstr` lists names in the order ld meets them, library by library (HDDSpinDown: `libgf.so.1`, then the
   libgf imports the program shares, ..., then `libc.so.2` and the rest). Link a `sostub.py` stub of each firmware
@@ -418,6 +423,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
     -fdelayed-branch -fno-crossjumping -fno-strict-aliasing`. Temp stack slots are combined (only without strict
     aliasing), register allocation needs `-Os`'s flat block frequencies, and far branches fill the cbranch's own delay
     slot, which 3.3.5 cannot. The QNX 3.3.5 scheduler changes make it worse, so it keeps FSF behaviour.
+  - ejecthandler (C, frame pointer, HDDSpinDown's link and libraries): FSF GCC 3.4.4 `-Os
+    -fno-zero-initialized-in-bss -fno-crossjumping -fno-rerun-cse-after-loop -fno-strict-aliasing`; its
+    `QNX_usage` without `QNX_info` has alignment 0 (`qnx_info.py --usage-raw`).
   - io-media-nvidia graph code (`nv-audio.cc`): GCC 3.3.5 `-O0 -fomit-frame-pointer` (`-O0` with a frame pointer
     when the function uses `alloca`). `wms_control` is 3.3.5 `-O2` without block reordering, sibling calls or
     alignment, but QNX's scheduler puts pc-relative loads above the prologue pushes, which no FSF build does.
@@ -1211,6 +1219,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
      *p`; `for (i = 0; i < strlen(s); i++)` gives `cmp/hs r2,r1; bt` with `int i` and `cmp/hi r1,r2; bf` with
      `unsigned i`; `_SLOG_SETCODE(major, minor)` is `major | (minor << 20)` (the left operand's address is loaded
      first, the field read last); `len = prefixlen + len + 1` but `buf = buf + prefixlen + 1`.
+   - GCC 3.4 `-O0` temporaries come after every declared local, the innermost first: a `switch` index nested in
+     another `switch` gets a lower slot than the outer one's, and a call whose argument holds `?:` first stores
+     all its arguments to fresh slots in order (mme-update's `sprintf(path, "/fs/sd%c", c == '1' ? '0' : '1')`).
+     A `return x;` inside a `switch` case in a function with locals goes through a return slot above them all.
    - `char status[100] = { 0 };` as a declaration after statements clears through the `memset` libcall, which loads
      the size into a register before moving the arguments (`mov #100,r2 ... mov r2,r6`); an explicit `memset(status,
      0, 100)` puts `100` straight into `r6`.
