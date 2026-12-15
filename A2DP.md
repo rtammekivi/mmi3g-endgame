@@ -95,8 +95,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   the HMI follow a phone that plays or pauses on its own. MME's `_msgsetspeed` drops a speed equal to `defspeed`, so
   before this the source change's pause (`audioReleased` → `pause()` → speed 0 → `0x50c`) was lost whenever MME
   thought the phone was paused, and the resume on return whenever it thought it played.
-- `AudioStreamContent` does not auto-play when the phone leaves playing on its own (playback state 4-7 after
-  playing), so a pause on the phone stays; a car pause is a mute and never auto-played.
+- A pause on the phone while Bluetooth is the audible source is undone by the stock auto-play (playback state 4-7,
+  up to 5 times), as the car does for other players.
 - `AudioStreamContent` holds the volume lock (connection 5) while Bluetooth is suspended, so a mute and the volume knob
   release the mute without resetting the level.
 - A skip or seek drops the audio io-media and the DSP already buffered (`a2dp_flush.c`, `nv_file_audio_flush.cc`): clock

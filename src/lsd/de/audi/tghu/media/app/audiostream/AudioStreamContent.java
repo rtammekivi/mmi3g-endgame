@@ -259,12 +259,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     {
         public void updatePlaybackState(final int n, final int n2) {
             if (AudioStreamContent.this.isBluetooth()) {
-                if (AudioStreamContent.this.playing && n >= 4 && n <= 7) {
-                    AudioStreamContent.this.playing = false;
-                    AudioStreamContent.this.logger.main.log(1000000, "[MC %1] phone left playing (%2), no auto-play", AudioStreamContent.this.CONTENT_NAME, n);
-                } else {
-                    super.updatePlaybackState(n, n2);
-                }
+                super.updatePlaybackState(n, n2);
                 AudioStreamContent.this.requestTrack();
             }
         }
