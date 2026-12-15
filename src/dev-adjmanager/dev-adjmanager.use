@@ -1,0 +1,30 @@
+#ifdef __USAGE
+%C - Adjust Data Recource Manager 
+
+%C -f flashsize -s segsize [-b baseaddr] [-m access_mode] [-c] [-v] &
+Options:
+ -f flashsize  size of the flash device, must include the whole	address
+               range of the flash device on board
+ -s segsize     size of a single flash segment of the flash on board
+ -d data_with   width of data bus for flash access
+                valid values: 0x20->32Bit, 0x10->16Bit
+ -b baseaddr    optional: base address where the flash is mapped in the 
+                system. If not given the base address will be set as
+                default: 0x00000000
+ -m access_mode 1: start devive with direct access to flash
+                0: start device with flash access via ffs
+                   default if -m not given is '0'
+ -c             use cache:
+                adjust data will be read into cache on start of device
+ -v             switches verbose mode on: more "v" results mor verbose
+                output. Hint: any "v" is a performance killer!
+                Steps for verbos output:
+                -v   debug output of dev-adjmanager control program only
+                -vv  add also all internal outputs from adjmanager
+                -vvv add also all outputs fron called subfunctions
+
+Example:
+ dev-adjmanager -f0x04000000 -s0x00020000 -d0x20 -v       --or--
+ dev-adjmanager -f4000000 -s20000 -d0x20 -m1 -c -v
+
+#endif
