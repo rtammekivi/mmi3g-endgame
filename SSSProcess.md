@@ -51,3 +51,13 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   at the bottom of the string-list loop, a `for (...; i < n && ret == 0;)` with the reset failure in an `if`/`else`
   for the ident list, and `FreeFV(fv); ret = 4;` for the attribute and child failures. Not moved by: launders on
   either, a local copy of `ds`, passing `&ds`, parameter or declaration orders, `num == 1` folded into the local.
+- `GDM_BuildEvent` (`08052048`, `GCFStruct_Init`, `GdmDb_GetCommandName`, an inlined header fill, then by command
+  name an inlined prompt, recog or recog_ex builder or the field builder, `GCFCreator_Create`): 111 of 1098
+  halfwords. The header's `from == 0` test reuses the flag the entry test stored at frame 48: the original tests it
+  with `tst`/`bt`, the draft with `cmp/pl`/`bf`. In the field builder the original coalesces its `ret` with the
+  outer `ret` (r9) and its value c‍ursor with `target` (r12); the draft keeps `ret` in r13 with a copy out and copies
+  `target` to r10. The draft (local branch `t3/sss-gdm-buildevent-draft`) needs `const int id` on the outer and on
+  the field builder and `r = header; if (r != 0) ret = r; else if ...`. Not moved by: header test orders, `id == 0`,
+  `!from`, a `const` `from` or `slot`, helper parameter orders, field builder declaration orders, an early-return or
+  single-exit field builder, the field builder written inline in the outer (170 and 285 off), a `void` helper with
+  `int *pret` (640).

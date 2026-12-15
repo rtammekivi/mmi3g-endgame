@@ -65,3 +65,11 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   mine swaps `r10`/`r11` and puts the result in `r0` (`cur` moves to `r2`). A `ret = NULL` initialiser makes `ret`
   live across the calls (`r9`); early returns put each value straight in `r0`. Ruled out: `if (mgr == NULL) ret =
   NULL; else`, declaration order.
+- The mount open handler (`0x8047188`): the checks, `ocb_calloc`, the `_connect` arguments (`(ioflag & ~3) |
+  ((ioflag - 1) & 3)`, `extra_type ? extra_len : 0`) and the trace match. `if (_connect(...) == -1) err = errno;
+  else err = EOK;` puts `err = 0` in the call's delay slot as in the original, but then the testcancel argument
+  reuses the null check's `||` result (known zero) as its zero, which keeps it live in `r13` and spills `dev`. The
+  original gives every zero argument its own `mov #0,r1`. With `err = 0` before the call, the argument reuses `err`
+  instead and `handle`/the name buffer swap `r11`/`r12`. Ruled out: `err = 0` before the `strdup`s, the
+  `ocb_calloc` or the checks, `?:`, a separate `fd`, `int err = EOK`, splitting the null check, no `mgr` local,
+  declaration order.
