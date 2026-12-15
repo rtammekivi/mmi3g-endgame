@@ -10,6 +10,7 @@ import org.dsi.ifc.media.EntryInfo;
 import org.dsi.ifc.media.ListEntry;
 import de.audi.tghu.media.app.ATIPServices;
 import de.audi.tghu.fwhmi.AndroidAutoStatusScreen;
+import de.audi.tghu.fwhmi.AndroidAutoClusterScreen;
 import de.audi.atip.hmi.model.ButtonListener;
 import de.audi.tghu.media.app.MediaSource;
 import de.audi.tghu.media.app.MediaPlayer;
@@ -141,6 +142,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         if (super.mediaPlayer.combiHandler != null) {
             super.mediaPlayer.combiHandler.updateTitleLines();
         }
+        AndroidAutoClusterScreen.trackChanged();
     }
     
     private void showProgress() {

@@ -125,6 +125,12 @@ public class SourceController
         sourceController.phoneTimer.restart();
     }
 
+    public static String trackTitle() {
+        SourceController sourceController = instance;
+        String string = sourceController == null ? null : sourceController.mediaPlayer.modelBank.trackNameLabel.getText();
+        return string == null ? "" : string;
+    }
+
     public static boolean radioOperated() {
         SourceController sourceController = instance;
         if (sourceController == null || !TunerStatus.hmiActive || TunerStatus.hasAudioFocus || !sourceController.mediaPlayer.audioMgr.hasAudioFocus()) {

@@ -487,6 +487,9 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
    the header; with the radio as the source the stock radio header.
 5. Roll the cluster wheel on the audio page: HMI `cluster screen <id> -> 190097 (Android Auto), media browser`, the
    phone's browse tree; choosing an entry plays it. With a phone without browser: `... skip list`, previous/next.
+   Top line of the page: the track title (HMI `cluster list header '<title>' (Android Auto)`), empty before the
+   first title; line under it "Android Auto" or the browser folder. With Bluetooth as the source: the Bluetooth
+   track title on top (`... (Bluetooth)`, never a left-over "Telephone") and "Bluetooth" under it.
 6. Switch to SD or Jukebox with the audio page open: the bar goes, title and folder line are the stock ones (the
    folder line shows the folder again after the next track change at the latest). Bluetooth: title only, no bar.
 7. MMI status line (top of any screen): the Android Auto icon and the track title.
@@ -1302,8 +1305,10 @@ path, unsolicited nodes) is checked with `aa-host -B` on the laptop: `g`/`G` ask
 tree from every node received, all as `[media]` lines.
 
 Cluster: `AndroidAutoClusterScreen` (combi screen 190097, a free ID in `CombiScreenFactory`; list frame, logical
-widget 2, style 2) writes its four lines (text elements 1-4), the title (13) and the cursor bar into
-`CombiElementBank` itself instead of binding widgets to models. It stands in for the stock media list pages (190006,
+widget 2, style 2) writes its four lines (text elements 1-4), the top line (9: the media application's track
+name, marked dirty when the page opens so a line another page left there, such as the phone's "Telephone", is
+replaced), the line under it (13: the browser folder, else "Android Auto" or "Bluetooth" by source) and the cursor
+bar into `CombiElementBank` itself instead of binding widgets to models. It stands in for the stock media list pages (190006,
 190007, 190017, 190096, 190098), which MME cannot fill for a source with one device track: `FwHMI.showScreen` (the
 state machines' path) passes every combi screen through `AndroidAutoLink.combiScreen`, and while the media source is
 Android Auto or Bluetooth (`SourceController.currentSourceType()` 12 or 11) a list page becomes 190097. Every other
