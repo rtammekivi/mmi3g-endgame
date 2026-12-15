@@ -1,0 +1,102 @@
+# pci-sh7785 link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 08041b1c 0804ea60
+section .rodata 0804ef2c 08050f78
+section .data 0805205c 080520e0
+section .bss 08052298 08052a00
+object @LIBS .text 0804ea60 0804ea60 .rodata 08050f78 08050f78 .data 080520e0 080520e0 .bss 08052a00 08052a00
+hashorder split
+import free 08041a84
+import vfprintf 08041a68
+export __movstrSI12_i4 0804e9a0 function 14
+import close 08041a4c
+import pthread_join 08041a30
+import pthread_attr_setdetachstate 08041a14
+import pthread_attr_setschedparam 080419f8
+import InterruptDetach 080419dc
+import strchr 080419c0
+import open 080419a4
+export __set_fpscr 0804e9d0 function 48
+import strlen 08041988
+import pthread_attr_setschedpolicy 0804196c
+import atoi 08041950
+import exit 08041934
+import iofunc_func_init 08041918
+import pthread_mutex_lock 080418fc
+import munmap_device_io 080418e0
+# linker _end 08052a00
+# linker _edata 0805222c
+import fwrite 080418c4
+import fputc 080418a8
+import _Stderr 08052248 size=80
+import dispatch_create 0804188c
+import rsrcdbmgr_attach 08041870
+import munmap_device_memory 08041854
+import getsubopt 08041838
+import ThreadCtl 0804181c
+import atexit 08041800
+import sprintf 080417e4
+import delay 080417c8
+import pthread_mutex_unlock 080417ac
+import strcmp 08041790
+import MsgSendv 08041774
+import MsgReplyv 08041758
+import InterruptAttach 0804173c
+import fclose 08041720
+export main 0804a660 function 9708
+import memset 08041704
+import getopt 080416e8
+# linker __bss_start 0805222c
+import fopen 080416cc
+import _init_libc 080416b0
+import dlsym 08041694
+# linker _btext 08041aa0
+export __fpscr_values 080520d8 object 8
+import procmgr_daemon 08041678
+import mmap_device_memory 0804165c
+import rsrcdbmgr_query 08041640
+import dlopen 08041624
+import strncmp 08041608
+import pthread_attr_setstacksize 080415ec
+import signal 080415d0
+import ferror 080415b4
+import __get_errno_ptr 08041598
+import optind 08052244
+import pthread_attr_setinheritsched 0804157c
+import __tls 08041560
+import strcat 08041544
+import write 08041528
+import calloc 0804150c
+import strtol 080414f0
+import resmgr_block 080414d4
+import InterruptWait 080414b8
+import dlclose 0804149c
+import rsrcdbmgr_create 08041480
+import __stackavail 08041464
+import mmap_device_io 08041448
+import vsnprintf 0804142c
+import optarg 08052240
+import feof 08041410
+import perror 080413f4
+import _syspage_ptr 0805223c
+export __movstr_i4_odd 0804e96e function 42
+import resmgr_attach 080413d8
+import pthread_cancel 080413bc
+import memcpy 080413a0
+import InterruptUnmask 08041384
+import resmgr_handler 08041368
+import resmgr_context_alloc 0804134c
+import fgets 08041330
+import _Ctype 08052238
+import errno 08052234
+import iofunc_attr_init 08041314
+# linker _DYNAMIC 08051f94
+import snprintf 080412f8
+import pthread_attr_init 080412dc
+import strerror 080412c0
+import rsrcdbmgr_detach 080412a4
+import pthread_create 08041288
+export __movstr_i4_even 0804e968 function 48
+import __shadow_imask 08052230
+import InterruptMask 0804126c
+export __sdivsi3_i4 0804e9c0 function 14
+import strcpy 08041250

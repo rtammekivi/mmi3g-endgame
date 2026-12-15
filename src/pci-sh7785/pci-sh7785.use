@@ -1,0 +1,10 @@
+#ifdef __USAGE
+%C    [-b busses] [-c cfg_file] [-w time] [-v]
+Where:
+ -b busses   Number of PCI busses to scan. Default: 1
+ -c cfg_file Configuration file name. Default: /proc/boot/pci.cfg
+ -w time     time in milliseconds the server waits before configuration space access
+             (default/maximum: 1000 according to PCI spec for 33MHz PCI clock)
+ -v          verbosity: Display detailed information on console
+
+#endif
