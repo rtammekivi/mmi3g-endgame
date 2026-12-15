@@ -7,7 +7,7 @@ efs=$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_efs-system_41
 out=${1:?usage: build.sh <outdir>}
 rm -rf "$out"
 mkdir -p "$out"
-cp "$src/lsd.sh" "$src/mme_data.sql" "$src/PSSBSSProcess.sh" "$src/pss.cfg" "$src/A2DP.esd" "$src/a2dp_aac_on.sh" "$src/a2dp_aac_off.sh" "$out/"
+cp "$src/lsd.sh" "$src/mme_data.sql" "$src/PSSBSSProcess.sh" "$src/pss.cfg" "$src/A2DP.esd" "$out/"
 sed 's/^BSS_A2DP.AdditionalDecoders = 0, 0x[0-9A-F]*$/&, 2, 0x80018C83E800/' "$src/pss.cfg" > "$out/pss_aac.cfg"
 grep -qx 'BSS_A2DP.AdditionalDecoders = 0, 0x[0-9A-F]*, 2, 0x80018C83E800' "$out/pss_aac.cfg"
 iv=$(sed -n 's/^ifs-root=//p' "$root/version.txt")
