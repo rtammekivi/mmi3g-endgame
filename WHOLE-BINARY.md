@@ -2186,6 +2186,8 @@ to the next file in the image) or, by default, to `max(p_vaddr + p_memsz)` round
 the file's address in the IFS. `--fill-bss` raises each `PT_LOAD`'s `p_filesz` to `p_memsz` and pads with zeros,
 for executables whose `.bss` mkifs stored in the file (checkPersistence).
 `--zero-rw-paddr` leaves the writable `PT_LOAD`'s `p_paddr` 0 (lnAll, srv-starter-ClientQNX).
+`--note-size <n>` points `PT_NOTE` at the first 4-byte boundary after the loaded data with `p_filesz` n, alignment 4
+and everything else 0, as `qnx_info.py --note-size` does (PrintTime).
 
 A 2.95 libgcc object linked although nothing calls it: lnAll has the old `__movstr`/`__movstrSI<n>` block copy
 (`qnx/libgcc/_movstr.s`, 2.95's `lib1funcs.asm` `L_movstr`, zero fill after it) behind `__set_fpscr`, while its
