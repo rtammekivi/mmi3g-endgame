@@ -16,7 +16,12 @@ struct ml_ctrl {
 struct ml_attr {
     iofunc_attr_t attr;
     iofunc_notify_t notify[3];
-    char pad0[0x94 - 0x70];
+    int net_ready;
+    int pad0;
+    int dhcp;
+    int net_pending;
+    int net_free;
+    char pad2[0x94 - 0x84];
     int serial_free;
     char pad1[0xbc - 0x98];
     struct ml_ctrl ctrl;
@@ -30,13 +35,17 @@ struct ml_cfg {
     char *driver;
     char *args;
     char *type;
+    int en_start;
+    char *ip;
+    char *netmask;
 };
 
 struct ml_dev {
     int pad0[2];
     unsigned flags;
     pid_t pid;
-    int pad1[2];
+    int unit;
+    int pad1;
     struct ml_cfg *cfg;
     int pad2[2];
     unsigned char busno;
@@ -52,14 +61,22 @@ struct ml_dev {
 
 struct ml_drvopts {
     int pad0[4];
-    char *args;
-    unsigned char use_args;
+    char *serial_args;
+    unsigned char serial_default;
+    char *net_args;
+    char pad1[0x44 - 0x1c];
+    unsigned char net_custom;
 };
 
 struct ml_interest {
     struct ml_dev *dev;
     int pad0;
     LIST_ENTRY(ml_interest) link;
+};
+
+struct ml_pending {
+    TAILQ_ENTRY(ml_pending) link;
+    struct ml_dev *dev;
 };
 
 struct ml_client {
@@ -73,6 +90,7 @@ extern char *progname __asm__("d_08053854");
 extern struct ml_drvopts *drvopts __asm__("d_08053858");
 extern int terminate __asm__("d_0805385c");
 extern unsigned serial_delay __asm__("d_08053860");
+extern TAILQ_HEAD(ml_pendings, ml_pending) pending __asm__("d_08053928");
 extern LIST_HEAD(ml_clients, ml_client) clients __asm__("d_08053998");
 extern pthread_mutex_t massctrl_mutex __asm__("d_08053894");
 extern struct ml_attr ml_attr __asm__("d_080538a0");
@@ -104,5 +122,7 @@ int stop_driver(pid_t pid) __asm__("FUN_08046aa4");
 
 struct ml_cfg *find_config(unsigned vendor, unsigned device, const char *type) __asm__("FUN_08048614");
 char *spaces_to_commas(char *s) __asm__("FUN_08046a08");
+
+int net_add_pending(struct ml_dev *dev) __asm__("FUN_0804bbb6");
 
 #endif

@@ -61,7 +61,13 @@ typedef struct hddmgr_cfg {
 
 typedef struct hddmgr_ctl {
     int f0;
-    unsigned f4;
+    unsigned stop;
+    void *arg;
+    int f12[6];
+    int f36;
+    int f40;
+    int state;
+    pthread_mutex_t mutex;
 } hddmgr_ctl_t;
 
 typedef struct hddmgr {

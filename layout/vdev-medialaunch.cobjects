@@ -1,3 +1,4 @@
+0804bcac src/vdev-medialaunch/net.c .rodata=08051760 -O0 -fomit-frame-pointer
 0804ccc0 src/vdev-medialaunch/pfs.c .rodata=08051a94 -O0 -fomit-frame-pointer
 0804d92c src/vdev-medialaunch/serial.c .rodata=08051c6c -O0 -fomit-frame-pointer
 0804df90 src/vdev-medialaunch/hblog.c .rodata=08051db8 .data=08053570 -O0 -fomit-frame-pointer

@@ -1813,7 +1813,7 @@ int hddMgrCtlStop(hddmgr_ctl_t *ctl)
 {
     if (ctl == NULL)
         return EINVAL;
-    atomic_set(&ctl->f4, 1);
+    atomic_set(&ctl->stop, 1);
     return EOK;
 }
 
