@@ -75,7 +75,10 @@ struct pci_res {
 extern const char s_failed[] __asm__("s_0804f870");
 
 struct pci_hw_funcs {
-    void *r00[4];
+    void *r00;
+    int (*init)(const char *opts, void **hdl);
+    int (*shutdown)(void *hdl);
+    void *r0c;
     int (*read)(void *hdl, uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf);
     int (*write)(void *hdl, uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf);
     void *r18[3];
@@ -84,6 +87,8 @@ struct pci_hw_funcs {
 
 struct pci_hw {
     const struct pci_hw_funcs *funcs;
+    void *handle;
+    struct pci_hw *next;
 };
 
 struct pci_window {

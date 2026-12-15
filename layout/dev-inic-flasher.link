@@ -1,0 +1,81 @@
+# dev-inic-flasher link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 08041240 08046120
+section .rodata 08046194 08047166
+section .data 0804816c 080481bc
+section .bss 08048394 080486e8
+object @LIBS .text 08045d20 08046120 .rodata 0804715c 08047166 .data 080481b8 080481bc .bss 08048608 08048610
+hashorder split
+import free 080411b0
+import dispatch_block 080411a4
+import close 08041198
+import MsgReply 0804118c
+import open 08041180
+export __set_fpscr 08045cf0 function 28
+import strlen 08041174
+import pthread_mutex_init 08041168
+import iofunc_unblock_default 0804115c
+import exit 08041150
+import iofunc_func_init 08041144
+import pthread_mutex_lock 08041138
+import pthread_mutex_destroy 0804112c
+# linker _end 080486e8
+# linker _GLOBAL_OFFSET_TABLE_ 08048288
+import _edata 08048388
+import pthread_mutexattr_setrecursive 08041120
+import pthread_mutexattr_init 08041114
+import dispatch_create 08041108
+import resmgr_detach 080410fc
+import ThreadCtl 080410f0
+import atexit 080410e4
+import sprintf 080410d8
+import iofunc_write_verify 080410cc
+import fgetc 080410c0
+import pthread_mutex_unlock 080410b4
+import MsgSendv 080410a8
+import iofunc_read_verify 0804109c
+import fclose 08041090
+export main 08043640 function 680
+import memset 08041084
+import getopt 08041078
+import __bss_start 08048388
+import fopen 0804106c
+import _init_libc 08041060
+import dlsym 08041054
+# linker _btext 080411c0
+import sscanf 08041048
+export __fpscr_values 080481b0 object 8
+import dispatch_context_alloc 0804103c
+import iofunc_notify_remove 08041030
+import realloc 08041024
+import dlopen 08041018
+import strncmp 0804100c
+import signal 08041000
+import iofunc_notify 08040ff4
+import __get_errno_ptr 08040fe8
+import optind 08048390
+import message_connect 08040fdc
+import MsgError 08040fd0
+import write 08040fc4
+import iofunc_open_default 08040fb8
+import calloc 08040fac
+import MsgSendPulse 08040fa0
+import dlclose 08040f94
+import __stackavail 08040f88
+import vsnprintf 08040f7c
+import optarg 0804838c
+import malloc 08040f70
+import perror 08040f64
+import resmgr_attach 08040f58
+import memcpy 08040f4c
+import usleep 08040f40
+import pulse_attach 08040f34
+import errno 08048388
+import iofunc_attr_init 08040f28
+# linker _DYNAMIC 080481c0
+import strerror 08040f1c
+import iofunc_devctl_default 08040f10
+import printf 08040f04
+import dlerror 08040ef8
+export __sdivsi3_i4 08045ce0 function 14
+import dispatch_handler 08040eec
+import clock_gettime 08040ee0
