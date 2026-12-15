@@ -20,6 +20,8 @@ int main(int argc, char *argv[])
     int dumpStatus = -1;
     int c;
     package_info info;
+    package_info *pInfo = 0;
+    package_info *pInfoBlk = 0;
     package_info_blk infoBlk;
     interface_info iface;
     core_version version;
@@ -135,12 +137,13 @@ int main(int argc, char *argv[])
         if (devctl(fd, DCMD_HBSRVSTR_GET_PACKAGE_INFO, &info, sizeof(info), 0) != 0) {
             puts("devctl error: DCMD_HBSRVSTR_GET_PACKAGE_INFO");
         } else {
+            pInfo = &info;
             puts("** Package Info **");
-            printf("Package[%u] Name: %s\n", package, info.name);
-            printf("[%u] Requested State: %s\n", package, stateNames[info.requested]);
-            printf("[%u] Package State: %s\n", package, stateNames[info.state]);
-            printf("[%u] Entry Action: %s %s\n", package, entryActionNames[info.entryAction], info.entryArg);
-            printf("[%u] Exit Action: %s %s\n", package, entryActionNames[info.exitAction], info.exitArg);
+            printf("Package[%u] Name: %s\n", package, pInfo->name);
+            printf("[%u] Requested State: %s\n", package, stateNames[pInfo->requested]);
+            printf("[%u] Package State: %s\n", package, stateNames[pInfo->state]);
+            printf("[%u] Entry Action: %s %s\n", package, entryActionNames[pInfo->entryAction], pInfo->entryArg);
+            printf("[%u] Exit Action: %s %s\n", package, entryActionNames[pInfo->exitAction], pInfo->exitArg);
             putchar('\n');
             unsigned index = 0;
             iface.package = package;
@@ -161,13 +164,13 @@ int main(int argc, char *argv[])
         infoBlk.package = package;
         infoBlk.blocking = blocking;
         if (devctl(fd, DCMD_HBSRVSTR_GET_PACKAGE_INFO_BLK, &infoBlk, sizeof(infoBlk), 0) == 0) {
-            package_info *p = (package_info *)&infoBlk;
+            pInfoBlk = (package_info *)&infoBlk;
             puts("** Package Info **");
-            printf("Package[%u] Name: %s\n", package, p->name);
-            printf("[%u] Requested State: %s\n", package, stateNames[p->requested]);
-            printf("[%u] Package State: %s\n", package, stateNames[p->state]);
-            printf("[%u] Entry Action: %s %s\n", package, entryActionNames[p->entryAction], p->entryArg);
-            printf("[%u] Exit Action: %s %s\n", package, entryActionNames[p->exitAction], p->exitArg);
+            printf("Package[%u] Name: %s\n", package, pInfoBlk->name);
+            printf("[%u] Requested State: %s\n", package, stateNames[pInfoBlk->requested]);
+            printf("[%u] Package State: %s\n", package, stateNames[pInfoBlk->state]);
+            printf("[%u] Entry Action: %s %s\n", package, entryActionNames[pInfoBlk->entryAction], pInfoBlk->entryArg);
+            printf("[%u] Exit Action: %s %s\n", package, entryActionNames[pInfoBlk->exitAction], pInfoBlk->exitArg);
             putchar('\n');
         } else {
             puts("devctl error: DCMD_HBSRVSTR_GET_PACKAGE_INFO_BLK");
