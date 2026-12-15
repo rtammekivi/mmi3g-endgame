@@ -123,3 +123,15 @@
 08052c58 src/SSSProcess/GdmDb_OpenBStr.c
 08052d1c src/SSSProcess/GdmDb_Free.c
 08052f5c src/SSSProcess/GdmDb_OpenFile.c
+080535d0 src/SSSProcess/GdmDb_GetCommandName.c
+08053606 src/SSSProcess/GdmDb_GetSlot.c
+0805363c src/SSSProcess/GdmDb_GetF20.c
+08053652 src/SSSProcess/GdmDb_GetF24.c
+08053668 src/SSSProcess/GdmDb_GetF28.c
+0805367e src/SSSProcess/GdmDb_Loaded.c
+08053694 src/SSSProcess/GdmDb_GetFieldCount.c
+080536ca src/SSSProcess/GdmDb_GetParamCount.c
+08053700 src/SSSProcess/GdmDb_GetFieldEntry.c
+0805375a src/SSSProcess/GdmDb_GetFieldName.c
+080537b4 src/SSSProcess/GdmDb_GetParamEntry.c
+0805380e src/SSSProcess/GdmDb_GetParamName.c

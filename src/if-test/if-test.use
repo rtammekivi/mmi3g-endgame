@@ -1,0 +1,101 @@
+#ifdef __USAGE
+%C [options] [test] command [arg...]
+%C [options] -d
+
+Options:
+
+    -v           be verbose
+    -c config    use this config file to determine $SERVER
+    -i ifname    use ifname to determine $IP
+    -n           execute command if test fails
+    -d           display variable settings
+    
+Tests:
+
+    -B board     hardware type matches board
+    -C class     a PCI device of this class exists
+    -D vid:did   a PCI device (identified by vendor, device id) exists
+    -F flashsize flash size matches given size (in MB)
+    -f file      the file exists
+    -s val[,msk] The BootMasterBoard DIP switch has the value val. msk can
+                 specify the bits that are to be compared.
+
+Variables:
+
+The command arguments may contain variables in Bourne shell syntax (i.e. $var
+or ${var}); these are substituted by their values prior to command execution.
+The following variables are defined by %C:
+
+    IP     IP address configured on the first network interface (usually en0),
+           or the interface specified with the -i option.  Empty if no network
+           is available.
+           
+    OS     OS release level (similar to 'uname -r', with dots removed).
+    
+    SERVER IP address of a target server, determined by the first line in the
+           config file matching $IP. [Config file entries are (network,server)
+           address tuples, e.g "172.16.42.0/23 172.16.42.31"].  Empty if no
+           server matches.
+
+    DIP    DIP switch setting of the BootMasterBoard. It's value is 0x100 if
+           no BMB is connected.
+          
+Other variables defined by the BootMasterBoard in the form <name>=<value> can
+be accessed as well. The above mentioned variables are overwritten if they
+are redefined by the BMB.
+
+Additionally, %C provides some information from the startup header info
+via the following variables:
+
+    BOARD      Board type (and optionally -revision) as identified by the IPL.
+
+    FLASHSTART Start of Flash as hex value.
+    FLASHSIZE  Flash size in MB as identified by the IPL.
+    
+    CORE_CLK   Core (CPU) clock frequency (in Hz).
+    PERI_CLK   Peripherial (I/O device) clock frequency.
+
+    IFS_TAG    Tag (as set by the PatchIfsHeader tool) of the IFS booted;
+               not defined if the IFS was unmarked.
+
+Note that these variables are only defined if the IPL actually passed the
+corresponding info records to the startup.
+
+Other (undefined) variables are replaced by the empty string.
+
+Examples:
+
+%C -C 20000 netboot
+    execute 'netboot' if an Ethernet device (class 20000) is present
+
+%C -D 10ec:8139 io-net -drtl -ptcpip-v4
+    if a Realtek Ethernet device is present, start adriver for it
+
+%C -f /dev/io-net/en0 dhcp.client -unb
+    if an Ethernet interface exists, get an IP address (via DHCP) for it
+
+%C ping $IP
+    make a ping to myself
+              
+%C fs-nfs3 -r ${SERVER}:/HBexport /HBexport
+    mount a file system from the configured target server
+
+%C devf-generic -s ${FLASHSTART},${FLASHSIZE}M
+    starts the flash filesystem driver
+
+%C -s 0x2 netboot
+    execute 'netboot' if the BootMasterBoard DIP switch is set to 0x2
+    
+%C -s 0x1,0x3 netboot
+    execute 'netboot' if the BootMasterBoard DIP switch 0 is set to 1 and
+    DIP switch 1 is set to 0. All other DIP switches are ignored.
+
+%C echo Board: $BOARD Speed: $CORE_CLK
+   show hardware type and clock frequency
+   
+%C -B 6426 program
+    execute 'program' if running on RNEG (6426) hardware
+   
+%C -n -B 6426.B program
+    do not run 'program' on the first RNEG sample.
+#endif
