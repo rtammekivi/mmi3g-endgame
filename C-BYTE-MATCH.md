@@ -3707,6 +3707,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   length added) where ours adds into the dying index or the dying length is a post-increment just before it:
   `p->oa = k++; p->idx[11] = k + (b + 1u) / 2 + 1;` rather than `p->oa = k; ... = k + (b + 1u) / 2 + 2;`
   (SmsPdu_InitString).
+  The same holds for an address: `mov r8,r4; add r9,r4` (the dying length copied, the buffer added) where ours
+  copies the buffer is a dead post-increment on the last use, `strcpy(buf + len++, ".")`; operand order in the
+  source (`len + buf`, `&buf[len]`) changes nothing (srv-hddmgr connect path).
 - **Packed nibbles built in `r0` from a copy**: `mov r11,r0; shld r7,r0; or r3,r0; mov.b r0,@r1` where ours shifts
   the callee-saved `hi` in place is the shifted operand pinned: `register int v __asm__("r0") = hi; buf[n] = lo |
   v << 4;`; `lo` kept apart from the call's `r0` (`mov r0,r3` before the sign tests) is `register int lo
