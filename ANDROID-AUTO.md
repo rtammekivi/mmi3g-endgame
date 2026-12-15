@@ -802,14 +802,26 @@ roller's direction and press code, the root path the phone expects, whether ente
 cluster renders a list frame it did not ask for. `/tmp/aa-hmi.log` logs `cluster turn|press ...`, every AAB line and,
 while `aad` holds the speakers, every wheel turn but key 16 (`turn <key> <direction> <clicks> on screen <id>`).
 
-Now playing: while `aad` holds the speakers, a watcher replaces the stock audio status pages (media 190010, radio
-190075 and their wait/unavailable pages) with `AndroidAutoNowPlaying` (190095), the stock media page's status frame
+Now playing: while `aad` holds the speakers, the cluster's audio pages are Android Auto's. `FwHMI.showScreen` (the
+state machines' path) passes every combi screen through `AndroidAutoLink.combiScreen`: the stock audio status pages
+(media 190010, radio 190075 and their wait/unavailable pages) become `AndroidAutoNowPlaying` (190095), the radio and
+media list pages (band menu 190078 and the other bands 190079-190083, presets 190077, update 190076, the media lists)
+become the list (190097, the phone's tree or the next/previous placeholder, `...` until `aad` answers). A screen that
+is already showing is not shown again. The combi state machine (`CombiSMM`) stays in its own states: `MFL_MODE` (150,
+the wheel's MODE key) moves from the status context (state 117: audio status 102 or navigation 114) into the audio
+lists (125/75) and back, and state 102 re-enters itself whenever the TP memo status (`KOMBI_TPMEMO_STATUS_CHANGED`,
+model 23) or the main audio source (`KOMBI_BC_MAIN_AUDIO_CHANGED`, model 12) changes, which re-showed 190075 every
+40-70 s on car 1125. `/tmp/aa-hmi.log` logs `cluster screen <stock> -> <ours>`, `cluster screen <stock> kept on
+<ours>` and every other combi screen (`cluster screen <id>`) while `aad` holds the speakers; a watcher replaces a
+stock audio page already up at `MEDIA 1` (`... (watch)`). On `MEDIA 0` and at session end the screen the state
+machine last asked for comes back. `AndroidAutoNowPlaying` is the stock media page's status frame
 (logical widget 3, style 0). The status frame sends its top line either as the full-width title (element 9) or, while
 `CombiElementBank.isReceptionBarElementAvailable()` (set by the phone page's `CombiReceptionStrength`), as the centre
 title (11) with the signal bars (12); the page sets that flag while it is connected. Elements 9 and 11 hold the song
 ("Android Auto" until one arrives, the mute symbol in front while paused), 13 the artist and 12 a ten-segment position
-bar of `FULL_FISHBONE`/`EMPTY_FISHBONE` symbols. Turning or pressing the roller on it opens the list. On `MEDIA 0` the
-replaced page comes back. The list marks sources and albums with `SYMBOL_AUDIO_ORDNER`, playlists with
+bar of `FULL_FISHBONE`/`EMPTY_FISHBONE` symbols. Turning or pressing the roller on it opens the list (it does not
+send the stock status page's auto-exit event `KOMBI_MFL`, so the state machine stays on the status page and the
+list's 15 s idle timeout returns to now playing; a list opened by the state machine stays until MODE). The list marks sources and albums with `SYMBOL_AUDIO_ORDNER`, playlists with
 `SYMBOL_PLAYLIST_ORDNER`, stations with `SYMBOL_POD_CAST_ORDNER` and `..` with `SYMBOL_FOLDER_UP`.
 
 The navigation page with audio (`kombiNavMedia` 190020) and the stock audio pages take their top line from
