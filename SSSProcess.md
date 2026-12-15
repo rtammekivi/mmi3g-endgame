@@ -44,3 +44,10 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   the original, swapped in the draft), 12 of 118 halfwords. That needs a launder on the error code before its
   return; without it `ret`, `err` and `id` permute too (18 off). Not moved by: declaration orders, parameter orders
   of the helper, splitting its `||` tests, a launder on `target` (66 off) or on `ret`, store order.
+- `GDM_AppendValues` (`08051b9c`, recursive: per value a `switch` on `GdmDict_GetType` appending an int,
+  true/false, enum name, UTF-8 string, ranges or a nested list): all but the true/false and enum-name pointer,
+  which the original builds in r5 (the call's argument) and the draft in r2 with a `mov r2,r5` at the shared call,
+  21 of 254 halfwords. The draft is a `for (i = 0; i < n && ret == 0;)` with `i++` at the body end (the `-1` entry
+  `continue`s past it), cases 0, 4 and 7 written out, and `name = str_false; if (v) name = str_true;` sharing `name`
+  with the enum case. Not moved by: a ternary or `if`/`else` (155-157 off), a second local for true/false, a shared
+  `goto` label for the append, `register`, declaration order.
