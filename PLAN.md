@@ -142,6 +142,11 @@ behind the asm-first link (ndr's layout); C++ goes to source unit by unit (`dev-
 Harman's process launch manager, C (GCC 3.4.4 `-O2`, srv-starter-ClientQNX's flags), 93 functions behind the
 asm-first link; functions go to C one file each (`srv-starter-QNX.md`).
 
+## mme-update
+
+Harman's MME database updater, unoptimized GCC 3.4.4 C, 93 functions behind the asm-first link; functions go to C
+one file each (`mme-update.md`).
+
 ## Harman ifs-root binaries still copied from stock
 
 `make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
@@ -149,7 +154,7 @@ verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one fi
 to C unit by unit, with a `<name>.md` for its notes.
 
 - Harman resource managers and drivers: `layermanager`, `dev-mv2trace`,
-  `vdev-medialaunch`, `mme-update`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`,
+  `vdev-medialaunch`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`,
   `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,
   `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
 - Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`, `checkFreeMem`, `MMI3GPerfLoad`,
