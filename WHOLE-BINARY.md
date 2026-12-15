@@ -2144,6 +2144,11 @@ to the next file in the image) or, by default, to `max(p_vaddr + p_memsz)` round
 11 Harman libraries in ifs-root; libpal_bt, libpal_core and libtools need `--size`). The first `PT_LOAD`'s paddr is
 the file's address in the IFS. `--fill-bss` raises each `PT_LOAD`'s `p_filesz` to `p_memsz` and pads with zeros,
 for executables whose `.bss` mkifs stored in the file (checkPersistence).
+`--zero-rw-paddr` leaves the writable `PT_LOAD`'s `p_paddr` 0 (lnAll).
+
+A 2.95 libgcc object linked although nothing calls it: lnAll has the old `__movstr`/`__movstrSI<n>` block copy
+(`qnx/libgcc/_movstr.s`, 2.95's `lib1funcs.asm` `L_movstr`, zero fill after it) behind `__set_fpscr`, while its
+struct copies all go to `__movstr_i4_even`. Archive it after `libgcc1.o` and link with `-u __movstr`.
 
 ifs-root files with `QNX_info` (libmamacfilter, test-dev-nvram) use `tools/qnx_info.py` instead: it keeps the
 loaded data, appends `QNX_info`, the optional `QNX_usage` (`--usage <source>`) and `.shstrtab` with their section
