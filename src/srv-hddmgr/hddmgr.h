@@ -90,7 +90,7 @@ typedef struct hddmgr {
     };
     struct hddmgr_part {
         struct hddmgr_part *next;
-        int f4;
+        struct hddmgr_part **prev;
         char *name;
         char *dir;
         int mflags;
