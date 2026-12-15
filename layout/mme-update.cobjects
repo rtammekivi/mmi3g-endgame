@@ -6,3 +6,6 @@
 08042ee0 src/mme-update/symlink.c .rodata=08048c48 .data=0804a2cc -O0 -fomit-frame-pointer
 0804362c src/mme-update/sdcard.c .rodata=08048cc4 -O0 -fomit-frame-pointer
 08043b58 src/mme-update/usb.c .rodata=08048d70 -O0 -fomit-frame-pointer
+08043f00 src/qdb/qdb_connect.c .rodata=08048e04 -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+080443a0 src/qdb/qdb.c .rodata=08048e14 -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+080463e0 src/qdb/printf.c .rodata=08048fcc -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
