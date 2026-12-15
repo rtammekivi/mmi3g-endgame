@@ -871,9 +871,9 @@ phone's answer has ended (`AAB END`); `AAB NONE` turns the list off for the sess
 placeholder list instead: `Next track` and `Previous track`, which send `K P/R 14` and `K P/R 13` when pressed.
 Both lists end with `Display off` (the phone's root once it is complete), which calls `displayButtonTyped()` like the
 display-off key.
-The same list stands in for the stock media list pages (190006, 190007, 190017, 190098) while the media
+The same list stands in for the stock media list pages (190006, 190007, 190017, 190096, 190098) while the media
 source is Bluetooth (`SourceController.currentSourceType()` 11) and `aad` does not hold the speakers
-(`AndroidAutoLink.combiScreen`); its entries pass a PREV/NEXT press and release to the hard-key listeners.
+(`AndroidAutoLink.combiScreen`, other screens log `cluster screen <id> (Bluetooth)`); its entries pass a PREV/NEXT press and release to the hard-key listeners.
 In every car log so far the phone (Spotify) opens channel 10 but never channel 11, so the list stays off. Turning moves
 the cursor (more items are fetched near the end of a partial list), pressing (any key the cluster screen gets, 19 for
 the roller) opens a source or list (`B G 0 <path>`) or plays a song (`B I 5 <path>`), and `..` goes back up. After

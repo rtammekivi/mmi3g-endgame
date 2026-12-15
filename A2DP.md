@@ -98,7 +98,10 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   `MM_WMS_NEXT`/`PREV` → devctl `0x50e`/`0x50f` → AVRCP forward/backward. Pause is `0x50c` from MME's speed 0.
 - Play state: the phone's AVRCP play status (stack `MediaPlayer` → MediaRm `MEDIA_STATE` 1 playing, 2 paused, 3
   stopped, 4 seeking → `0x4004051f`) reaches io-media's `wms_poller`, which sets the `wms_control` status like the
-  car's own pause and start do (playing `0x100`, paused or stopped `0x40`; stock only kept it in `mode`). The status
+  car's own pause and start do (playing `0x100`, paused or stopped `0x40` once it has lasted 1.5 s; stock only kept
+  it in `mode`). Phones report a pause for ~150 ms during a skip; passed on at once, the auto-play answered it with a
+  PLAY that crossed the phone's play status in the stack, never got its reply and blocked io-media's devctl for the
+  stack's 60 s timeout, without audio. The status
   thread then sets speed and graph state (2 or 4, as 3G+ does) and emits the status event, so MME's `defspeed` and
   the HMI follow a phone that plays or pauses on its own. MME's `_msgsetspeed` drops a speed equal to `defspeed`, so
   before this the source change's pause (`audioReleased` → `pause()` → speed 0 → `0x50c`) was lost whenever MME
@@ -217,7 +220,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 
 `/fs/tmpfs/iom_dbg.txt` (io-media, capped at 600 KB): `meta load`/`meta trackev`/`meta poll` (track info),
 `pos poll <ms> <length>` (the first position devctl after a start or failure, then every 10 s) and `pos down r=<error>`,
-`phone state=<media state> flags=<old>-><new>` (the phone's play status), `bt status=<filter status> speed <old>-><new>
+`phone state=<media state> flags=<old>-><new>` (the phone's play status) and `phone pause applied`, `bt status=<filter status> speed <old>-><new>
 state=<graph state>` (what io-media tells MME), `mme speed req=<speed> def=<MME's speed> state=<MME state>` (every speed
 request for the Bluetooth track; equal to `def` means MME drops it), `flush req` and `flush` (reason, bytes dropped, time taken), `dspfill` every 2 s (DSP ring and queue fill: latency is
 `(used + q) / byte rate`), `dspabort`, `latm` (AAC parser), `acmd`/`ccmd` (DSP avsync and codec commands), `send`

@@ -63,6 +63,39 @@ void a2dp_flush_request(void *c, int reason);
 int sprintf(char *s, const char *fmt, ...);
 void iom_dbg_line(const char *line, int len);
 
+struct timespec {
+    long tv_sec;
+    long tv_nsec;
+};
+
+int clock_gettime(int clock, struct timespec *ts);
+
+static long pause_due;
+
+static long mono_ms(void)
+{
+    struct timespec ts;
+
+    if (clock_gettime(2, &ts) != 0)
+        return -1;
+    return ts.tv_sec * 1000 + ts.tv_nsec / 1000000 + 1;
+}
+
+static void pause_apply(struct wms *h)
+{
+    long t;
+    char line[64];
+
+    if (!pause_due || ((t = mono_ms()) != -1 && t < pause_due))
+        return;
+    pause_due = 0;
+    pthread_mutex_lock(&h->priv->mutex);
+    if (h->priv->media == 2 || h->priv->media == 3)
+        h->priv->flags = 64;
+    pthread_mutex_unlock(&h->priv->mutex);
+    iom_dbg_line(line, sprintf(line, "phone pause applied flags=%x\n", h->priv->flags));
+}
+
 void *wms_poller(struct wms *h) __asm__("FUN_0808a020");
 
 void *wms_poller(struct wms *h)
@@ -79,6 +112,7 @@ void *wms_poller(struct wms *h)
     char line[64];
 
     for (;;) {
+        pause_apply(h);
         tv.tv_sec = 0;
         tv.tv_usec = 200;
         state = 0;
@@ -139,10 +173,13 @@ void *wms_poller(struct wms *h)
                 }
                 h->priv->media = media;
                 old = h->priv->flags;
-                if (media == 1)
+                if (media == 1) {
+                    pause_due = 0;
                     h->priv->flags = 0x100;
-                else if (media == 2 || media == 3)
-                    h->priv->flags = 64;
+                } else if ((media == 2 || media == 3) && !pause_due && h->priv->flags != 64) {
+                    pause_due = mono_ms();
+                    pause_due = pause_due == -1 ? 1 : pause_due + 1500;
+                }
                 pthread_mutex_unlock(&h->priv->mutex);
                 iom_dbg_line(line, sprintf(line, "phone state=%d flags=%x->%x\n", media, old, h->priv->flags));
             }

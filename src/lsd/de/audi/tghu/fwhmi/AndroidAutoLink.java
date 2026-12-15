@@ -39,7 +39,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final long CLUSTER_IDLE_MS = 15000L;
     static final int TRACK_NAME_LABEL = 20172;
     static final int TITLE_TRACKNAME = 13;
-    static final int[] MEDIA_LISTS = new int[]{190006, 190007, 190017, 190098};
+    static final int[] MEDIA_LISTS = new int[]{190006, 190007, 190017, 190096, 190098};
     static final int BLUETOOTH_SOURCE = 11;
     static final int[] AUDIO_STATUS = new int[]{190010, 190014, 190015, 190016, 190075, 190085, 190086};
     static final int[] AUDIO_LISTS = new int[]{190005, 190006, 190007, 190017, 190076, 190077, 190078, 190079, 190080, 190082, 190083, 190096, 190098};
@@ -234,6 +234,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
                 return AndroidAutoClusterScreen.ID;
             }
         }
+        this.log("cluster screen " + n + " (Bluetooth)");
         return n;
     }
 
