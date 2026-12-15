@@ -96,8 +96,8 @@ The HDD resource manager, C, about 220 functions. Links from firmware asm with C
 
 The SH7785 PCI server (`usr/bin/pci-sh7785`, `PL_qnx_pci-sh7785`), GCC 3.4.4 `-m4a -O2 -fomit-frame-pointer`, behind
 the asm-first link (ld 2.16.1, `hashorder split`); QNX's static slog object (`slog-1.17-nopic.s`) is linked behind
-`libc.so.2`. The config-file commands (`0x080420c0`-`0x08042780`) and the PCI server unit from `0x08042980` to
-`main` (one translation unit: literals shared up to `main`) go to C next.
+`libc.so.2`. The PCI server unit from `0x08042980` to `main` (one translation unit: literals shared up to `main`)
+goes to C next; the parked config-file loader is in `pci-sh7785.md`.
 
 ## devc-ser8250hb
 

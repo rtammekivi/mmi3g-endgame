@@ -18,6 +18,12 @@
 0804bba0 src/SSSProcess/GcfGdm_ChanInit.c
 0804bc98 src/SSSProcess/GcfGdm_ChanReinit.c
 0804bcb0 src/SSSProcess/GcfGdm_ChanConfig.c
+0804c24c src/SSSProcess/GcfGdm_RunInit.c
+0804c298 src/SSSProcess/GcfGdm_Reset.c
+0804c350 src/SSSProcess/GcfGdm_AddPending.c
+0804c488 src/SSSProcess/GcfGdm_SetStateName.c
+0804c568 src/SSSProcess/GcfGdm_ReportError.c
+0804c5c4 src/SSSProcess/GcfGdm_Connect.c
 0804e030 src/SSSProcess/GcfGdmData_SetEntries.c
 0804e07c src/SSSProcess/GcfGdmData_GetEntries.c
 0804e0d4 src/SSSProcess/GcfGdmData_SetStates.c
@@ -55,3 +61,9 @@
 0804f0a8 src/SSSProcess/GcfGdmData_GetF68.c
 0804f104 src/SSSProcess/GcfGdmData_SetF72.c
 0804f148 src/SSSProcess/GcfGdmData_GetF72.c
+0804f198 src/SSSProcess/GcfGdmData_SetCalls.c
+0804f20c src/SSSProcess/GcfGdmData_GetCalls.c
+0804f25c src/SSSProcess/GcfGdmData_GetCallId.c
+0804f2bc src/SSSProcess/GcfGdmList_Set.c
+0804f2d2 src/SSSProcess/GcfGdmList_Count.c
+0804f314 src/SSSProcess/ParseBool.c
