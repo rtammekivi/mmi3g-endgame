@@ -3,8 +3,25 @@
 #include <string.h>
 #include <sys/neutrino.h>
 #include <sys/slog.h>
+#include <sys/syspage.h>
 #include "server.h"
 #include "sh7785.h"
+
+struct kdbg_private {
+	unsigned flags;
+	void **actives;
+	void *r08[3];
+	unsigned short vector_ver;
+	unsigned short th_tid_off;
+	unsigned short th_reg_off;
+	unsigned short th_process_off;
+	unsigned short pr_pid_off;
+};
+
+struct kdbg_info {
+	void *r00[5];
+	const struct kdbg_private *kdbg_private;
+};
 
 extern void *errmon_thread(void *arg) __asm__("FUN_0804e680");
 
@@ -56,4 +73,19 @@ void errmon_finish(struct sh7785 *h)
 	*(volatile uint32_t *)(h->regs + 0x134) = 0;
 	InterruptDetach(em->id);
 	pci_slogf(SLOGC_PCI, _SLOG_INFO, "PCI error monitor thread finished.");
+}
+
+const struct sigevent *errmon_isr(void *area, int id)
+{
+	struct sh7785 *h = area;
+	struct errmon *em = h->errmon;
+	const struct kdbg_private *kp = ((struct kdbg_info *)SYSPAGE_ENTRY(system_private)->kdebug_info)->kdbg_private;
+	char *active = *(char **)kp->actives;
+
+	char *process = *(char **)&active[kp->th_process_off];
+
+	em->pid = *(int *)&process[kp->pr_pid_off];
+	em->tid1 = *(int *)&active[kp->th_tid_off] + 1;
+	InterruptMask(em->irq, em->id);
+	return &em->event;
 }
