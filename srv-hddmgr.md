@@ -89,3 +89,7 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   `nbytes`, `done`, `chunk` and `buf` (`r14+76`..`r14+96`, frame `100`); the draft spills `ctp` too (frame `104`).
   The callee `0x8046eec` maps `_IO_XTYPE_*` to the xtype header size and takes an `unsigned` (the caller doesn't
   `extu.b`).
+- The mount stat handler (`0x80480b8`): all but two registers match (`err = fstat(ocb->fd, &msg->o)`, the trace,
+  `SETIOV(ctp->iov, &msg->o, sizeof(msg->o))`, `_RESMGR_NPARTS(1)`). The original keeps `ocb` (then `ocb->name`)
+  in `r8` and `err` in `r9`; mine swaps them. Ruled out: declaration order, an `if (err == EOK) {...}` tail, a dead
+  `err = EOK`, `err = EINVAL; return err;` for the check.
