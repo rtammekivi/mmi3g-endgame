@@ -497,6 +497,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the original moves a `const unsigned` table load across an `int` store in one path and an `unsigned long` store in
   another, neither type fits. An enum element type (`enum m { m_max = 0xffffffffu }; extern const m tab[];`) has an
   alias set of its own (`nv_bbits_get.cc` draft).
+- **Two out-parameter stores swapped**: `*out = 0; *kind = 0;` through `char **` and `int *` are in different alias
+  sets, so sched1 orders them freely and source order does nothing. Giving both the same pointee type (`int *out`)
+  keeps them in source order without `-fno-strict-aliasing`, which also pins the other loads behind stores
+  (SSSProcess `GDM_BuildCommand`).
 - **`or` tied to the wrong operand at a shared return**: `or r7,r6` with the result in the shifted operand where the
   original has `or r4,r7` into the accumulator: declare the result variable once before the `if`/`else` and end in
   one `return v;`, so the accumulator is the return pseudo; a `v` per arm with its own `return` lets local-alloc
