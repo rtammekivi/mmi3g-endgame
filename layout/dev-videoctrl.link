@@ -1,0 +1,87 @@
+# dev-videoctrl link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 080417dc 08045880
+section .rodata 0804590c 080472a4
+section .data 08048384 08048544
+section .bss 080486c0 08049bc0
+object @LIBS .text 08045880 08045880 .rodata 080472a4 080472a4 .data 08048544 08048544 .bss 08049bc0 08049bc0
+align .text 5
+hashorder split
+import free 08041730
+import dispatch_block 08041714
+import gf_vcap_set_input_dimensions 080416f8
+import gf_vcap_attach 080416dc
+import gf_vcap_set_input_source 080416c0
+import gf_vcap_enable 080416a4
+import open 08041688
+import __set_fpscr 0804166c
+import strlen 08041650
+import gf_i2c_writeread 08041634
+import iofunc_unblock_default 08041618
+import exit 080415fc
+import gf_vcap_update 080415e0
+import iofunc_func_init 080415c4
+# linker _end 08049bc0
+# linker _edata 0804865c
+import pthread_self 080415a8
+import strnicmp 0804158c
+import _Stderr 08048670 size=80
+import dispatch_create 08041570
+import gf_vcap_set_input_viewport 08041554
+import getsubopt 08041538
+import ThreadCtl 0804151c
+import atexit 08041500
+# linker _fini 08045880
+import fclose 080414e4
+export main 08044700 function 4452
+import memset 080414c8
+import getopt 080414ac
+# linker __bss_start 0804865c
+import fopen 08041490
+import _init_libc 08041474
+import gf_vcap_disable 08041458
+import pci_attach 0804143c
+# linker _btext 08041760
+import dispatch_context_alloc 08041420
+import gf_i2c_write 08041404
+import strncpy 080413e8
+import mmap_device_memory 080413cc
+import strncmp 080413b0
+import gf_vcap_set_brightness 08041394
+import signal 08041378
+import gf_vcap_set_contrast 0804135c
+import __progname 0804866c
+import devctl 08041340
+import __get_errno_ptr 08041324
+import pthread_setschedparam 08041308
+import slogb 080412ec
+import gf_vcap_set_saturation 080412d0
+import fprintf 080412b4
+import pthread_getschedparam 08041298
+import slogi 0804127c
+import vslogf 08041260
+import strtol 08041244
+# linker _init 08040f90
+import pci_attach_device 08041228
+import strtoul 0804120c
+import gf_vcap_set_flags 080411f0
+import optarg 08048668
+import gf_dev_attach 080411d4
+import malloc 080411b8
+import perror 0804119c
+import __movstr_i4_odd 08041180
+import gf_vcap_set_sync_values 08041164
+import resmgr_attach 08041148
+import memcpy 0804112c
+import fgets 08041110
+import _Ctype 08048664
+import getpid 080410f4
+import usleep 080410d8
+import errno 08048660
+import iofunc_attr_init 080410bc
+# linker _DYNAMIC 080482b4
+import gf_vcap_set_output_dimensions 080410a0
+import strerror 08041084
+import iofunc_devctl_default 08041068
+import __movstr_i4_even 0804104c
+import dispatch_handler 08041030
+import strcpy 08041014

@@ -1,0 +1,56 @@
+#ifdef __USAGE
+%C is an executable for testing the device videoctrl
+
+Call:
+%C -i -I -v [0..n] -l [0..1] -g [0..1] -d [x1=[1..n],y1=[1..n],y2=[1..n],x2=[1..n]] 
+-d [xi1=[1..n],yi1=[1..n],xi2=[1..n],yi2=[1..n]] -d [debug] -D [0..1] 
+-w -p [0..n] -n [NTSC,PAL] -a [0..n] -b [-128..127] -c [-128..127] 
+-C [-128..127] -h [-128..127] -s [0..n] -u -m [BOB,WEAVE,ODD_ONLY] -S -x -t -T[0..n]
+-f
+
+
+
+Options:
+
+-i                initalizes GF display and capture unit
+-I                initalizes GF immediately
+
+-v 0..n           set the video layer number
+-l 0..1           enable/disable video layer
+-g 0..1           enable/disable capture unit
+
+-d x1=1..n,y1=1..n,x2=1..n,y2=1..n
+
+                  set the size of the video viewport
+                  e.g.x1=20,y2=20,x2=380,y2=220
+                  
+-d xi1=1..n,yi1=1..n,xi2=1..n,yi2=1..n
+
+                  set the size of the video input viewport
+                  e.g.xi1=20,yi2=20,xi2=720,yi2=576
+                  
+-d debug          set the size of the video viewport
+                  via the stdins
+                  
+-D 0..1           set display controller
+
+-w                wait for v-sync on update
+-p 0..n           videoprocessor
+-n NTSC,PAL       set norm/standard
+-a <aspect>       set aspect ratio (e.g. 4:3, 16:9, 16:10, 2.35, etc.)
+-b -128..127      set Brightness
+-c -128..127      set Contrast
+-C -128..127      set ColorSaturation
+-h -128..127      set Hue
+-s 0..n           set Source (7113)
+-m BOB,WEAVE,     set bob or weave mode
+	ODD_ONLY
+-u                force update call
+-S                get Status
+-x                scan inputs
+-t                testprogamm (ramps,...)
+-f                fade video in/out
+-T <seconds>      Show video for a certain time, then disable video
+
+ 
+#endif
