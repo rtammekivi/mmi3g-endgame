@@ -89,3 +89,20 @@ What differs is block placement: the original keeps the `attach == 0` path inlin
 clearing body (from `zero = 0`), `d->attach--`, the IRQ free, the decode-disable call and the ROM write out of line
 behind the main path; ours keeps the BAR body inline. Swapping the `if (n)` arms and nesting the four conditions
 differently did not move it.
+
+## Parked: `setup_pci2pci_bridges` (`0x080464c0`)
+
+Walks the devices on `bus`, and for each PCI-PCI bridge (class `0x06`, header 1) finds or adds its entry in the bridge
+list (`d_08052450`, count `d_08052454`, 12-byte entries with the class at 8), calls `configure_bridge` with the
+secondary bus (the entry's, else `pci_last_bus`), or for a CardBus bridge (header 2) reads it from config byte 0x19
+(zero: `pci_cur_bus ? (func > 1 ? d_0805246a : pci_cur_bus) : pci_last_bus`), then `scan_device` and a recursive
+call; when that returns 0 it runs `traverse_back` (a static function inlined here: its `__FUNCTION__` is
+`0x0804fe74`), which fixes the parent bridge's bus numbers in dword 0x18 and the `sub` of every bus up the chain.
+Literals `0x0804fe5c`-`0x0804feee`; the traverse log format is `s_0804f9e8`, shared with `configure_bridge`. The
+draft is 102 of 720 halfwords off with the same frame, block layout and spill slots; what is left is register choice
+alone: the original loads `pci_verbose`'s address into r1 and the constant 2 after it, keeps `dev` in r0 across its
+increment and compare, and uses r2/r6/r7/r0 for the stack-address and zero temporaries where ours picks r1/r6/r7.
+These made no difference: declaration orders, `traverse_back` after its caller or `inline`, the `dev` loop as
+`do`/`while (++dev < 32)` or `<= 31`, and `return ret` for the bus-count exit. `unsigned` locals in `traverse_back`
+or a `uint8_t devfn` are worse. Shapes that got it there: `if (br->sec) secbus = br->sec; else secbus = pci_last_bus;`,
+the ternary for the CardBus default, `cur` declared after `pdevfn`.
