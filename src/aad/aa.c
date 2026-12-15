@@ -1189,6 +1189,21 @@ int aa_send_key(struct aa_session *s, int code, int pressed)
 	return send_input(s, &l, 4);
 }
 
+int aa_send_key_long(struct aa_session *s, int code)
+{
+	uint8_t eb[16], lb[24];
+	pbw e, l;
+
+	pbw_init(&e, eb, sizeof(eb));
+	pbw_uint(&e, 1, code);
+	pbw_bool(&e, 2, 1);
+	pbw_uint(&e, 3, 0);
+	pbw_bool(&e, 4, 1);
+	pbw_init(&l, lb, sizeof(lb));
+	pbw_msg(&l, 1, &e);
+	return send_input(s, &l, 4);
+}
+
 int aa_send_rotary(struct aa_session *s, int delta)
 {
 	uint8_t eb[24], lb[32];
