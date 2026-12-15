@@ -37,3 +37,10 @@ the asm-first link (ld 2.16.1, `hashorder split`).
   == ' '; return n; }` (its copy of `args` is the firmware's `mov r11,r3`), `ALLOCA(s) ((s) ? alloca(s) : NULL)`,
   `switch` on `utils_joinProcess` with cases 0, 1 and default. Tried for `argc`: `argc = 0` before the `if`, before
   `strcpy`, `argv[argc++]` through an inline `addArg(argv, &argc, ...)`; `-fcse-follow-jumps`, `-fno-cse-skip-blocks`.
+- `io_read_starter`/`io_write_starter` (`0x08043a54`/`0x08043b54`, after `resmgr.c`, whose unit takes
+  `-fno-strict-aliasing`: `resmgr_packageChanged` reloads `resmgr_info` after its field store): 95 and 106
+  halfwords. `io_read_starter` keeps the firmware's flow (`nbytes` from the attr at 264 before
+  `iofunc_read_verify`, `_RESMGR_NOREPLY` after the reply or the blocked `rcvid`, `MsgError(ENOSYS)` otherwise) but
+  allocates ctp/status/ocb to r10/r11/r9 against the firmware's r9/r10/r11, which also keeps `ocb` in r5 before r11;
+  a separate `pOcb` local did not change it. `io_write_starter` additionally lays the xtype failure and the
+  `FUN_08045144` call the other way round.
