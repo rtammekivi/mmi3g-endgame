@@ -216,6 +216,10 @@ public class SourceController
             this.note("the phone released the media focus, source " + this.activeSource + " stays");
             return;
         }
+        if (!this.tunerBefore && this.sourceBefore == 11) {
+            this.note("the phone released the media focus, the source before is Bluetooth audio, source 12 stays");
+            return;
+        }
         this.leaveSource(12);
     }
 
@@ -737,6 +741,7 @@ public class SourceController
             this.mediaPlayer.storage.storeSetting(0, this.activeSource);
             this.mediaPlayer.storage.flush();
         }
+        AndroidAutoLink.sourceChanged();
         return true;
     }
     

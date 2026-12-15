@@ -549,6 +549,36 @@ A leftover `media.native`, `media.focus`, `restore` or `iom.back` line in `/HBpe
 8. Radio playing, session without phone music, Maps guiding: prompts over the radio as before (`focus speech conn
    117`), nothing selects Android Auto.
 
+## Car test: native source and Bluetooth audio
+
+Phone A on USB with Android Auto and paired for Bluetooth audio; phone B, if there is one, paired for Bluetooth
+audio only. `iom_dbg.txt` is the witness of which input a graph got.
+
+1. No session, Bluetooth audio from A: plays, skips and shows its title as on the stock firmware; `iom_dbg.txt` has
+   `flush req reason=next` on a skip and no `feed` line.
+2. Start the session with A while its Bluetooth audio plays: the music moves to Android Auto: `aad.log` `source:
+   the phone plays, asking the MMI for the Android Auto source`, HMI `source: the phone plays: source 11 -> 12`,
+   `iom_dbg.txt` `feed /dev/aad/player plays /dev/aad/media.wav` and from there `feed clock` lines instead of
+   `flush` lines. No gap longer than the source change, no doubled audio.
+3. Pause on the phone: HMI `source: the phone released the media focus, the source before is Bluetooth audio,
+   source 12 stays`; it stays paused. Play: it continues.
+4. In the source list pick Bluetooth during the session: within a few seconds the source is Android Auto again
+   (`source 11 -> 12`) and the music plays; no loop of source changes in `aa-hmi.log`.
+5. Unplug A while Android Auto plays and the source before was Bluetooth: `source: source 12 ends, back to source
+   11`, the music continues over Bluetooth (`iom_dbg.txt` has no `feed` line for the new graph, `feed clock` lines
+   stop).
+6. Phone B playing over Bluetooth as the source, A connected with Android Auto and silent: B keeps playing. Start
+   music on A: source 12, B's player is paused by the stock source change. Pick Bluetooth again: B plays, A
+   pauses (`player: stop`).
+7. Change between Bluetooth and Android Auto with the cluster on the audio page: the progress bar and the artist
+   line are there only for Android Auto, the title is the active source's.
+8. Cluster on the media list with Bluetooth as the source (previous/next list), then start Android Auto music:
+   the list becomes the phone's browser, or stays previous/next without one. Change to SD: `cluster list: the
+   source has its own, screen <id>` and the stock track list. End the session with the list up: no empty page
+   stays.
+9. A call on A over Bluetooth hands-free while Android Auto music plays: `player: pause`, the call, then
+   `player: play`.
+
 ## Open, in order
 
 1. Video: an io-media-nvidia change on `main` that gives `trackplayer` a video player for `.264` (and lifts the
@@ -1179,6 +1209,24 @@ The pieces:
   took=<ms>ms`; `aad.log`: `wav: skip, ...`, `player: flushing`, `player: flushed`, `wav <n>: skip, reader flushed
   at <off> after <ms> ms`. Without a flush within 1.5 s the reader goes on at the live edge (`no flush seen`).
 
+- Bluetooth audio beside it: both sources are MME device tracks played by an `a2dp_player` graph under the media
+  application's connection 20, and MME plays one track at a time, so there is one such graph. io-media decides per
+  track which it is: `nv_track_prepare` sets `a2dp_feed` from the device's answer to `0x40500530` every time a
+  `wms:` track is prepared (`feed <device> plays <file>` in `iom_dbg.txt` for Android Auto, nothing for
+  `/dev/wms/player10`), the status thread's end clears the feed and the flush state (`a2dp_flush_end`), and a status
+  thread that runs before its track is prepared finds no audio object and does nothing in either mode. In the HMI
+  both are `AudioStreamContent`: a change between them deactivates the content first, which takes the progress bar
+  and the artist line off the cluster and resets title and position. A phone that is connected both ways sends its
+  music over Android Auto while the session runs, so Bluetooth audio from it is silent then: selecting the
+  Bluetooth source makes the stock content send play, the phone plays over Android Auto, asks for the focus, and
+  the source becomes Android Auto (`source: the phone plays: source 11 -> 12`). For the same reason a source the
+  phone took over from Bluetooth is not given back when the phone releases the focus (`source: ... the source
+  before is Bluetooth audio, source 12 stays`): going back would send play again and undo the pause. At the end of
+  the session the Bluetooth source comes back like any source before. The cluster list stand-in follows the source:
+  `SourceController.activateSource` calls `AndroidAutoLink.sourceChanged`, which swaps browser and skip list or
+  shows the stock list page of a source that has one (`cluster list: the source has its own, screen <id>`); the end
+  of a session and a phone without browser go the same way.
+
 Not yet: with the radio screen itself showing while the phone has taken the
 source, tuning does not take the audio back; MEDIA and RADIO do.
 
@@ -1220,7 +1268,8 @@ root once it is complete), which calls `displayButtonTyped()` like the display-o
 In every car log so far the phone (Spotify) opens channel 10 but never channel 11, so the browser stays off. Turning
 moves the cursor (direction 1 down, 0 up; more items are fetched near the end of a partial list), pressing (any key
 the cluster screen gets, 19 for the roller) opens a source or list (`B G 0 <path>`) or plays a song (`B I 5 <path>`),
-and `..` goes back up. Untested on the car: the roller's press code, the root path the phone expects, and whether
+and `..` goes back up. When the source changes while the list is up, `sourceChanged` re-evaluates it (above).
+Untested on the car: the roller's press code, the root path the phone expects, and whether
 enter on a song plays it. `/tmp/aa-hmi.log` logs `cluster turn|press ...` and every AAB line.
 
 Stock audio cluster pages (texts from `resources/combi/strings_en_GB.data`): radio 190075 status; 190078 FM, 190082
