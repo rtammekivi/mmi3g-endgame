@@ -18,11 +18,16 @@ struct pci_resv {
     uint16_t r0e;
 };
 
+struct pci_dev {
+    uint8_t r00[10];
+    uint8_t hdr_type;
+};
+
 struct pci_bus {
     struct pci_bus *child;
     struct pci_bus *parent;
     struct pci_bus *next;
-    int r0c;
+    struct pci_dev *dev;
     uint8_t pri;
     uint8_t bus;
     uint8_t sub;
@@ -57,3 +62,14 @@ extern uint8_t pci_max_bus __asm__("d_08052469");
 extern const struct pci_resv pci_resv_default __asm__("d_0804f664");
 extern char pci_rsrc_name[] __asm__("d_080524e0");
 extern int make_name(unsigned flags, uint8_t bus) __asm__("make_name");
+extern uint64_t pci_mem_base __asm__("d_08052498");
+extern uint64_t pci_mem_limit __asm__("d_080524a0");
+extern uint64_t pci_io_base __asm__("d_080524b8");
+extern uint64_t pci_io_limit __asm__("d_080524c0");
+
+struct pci_res {
+    uint64_t addr;
+    uint64_t size;
+    unsigned flags;
+};
+extern const char s_failed[] __asm__("s_0804f870");
