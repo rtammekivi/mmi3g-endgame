@@ -27,21 +27,21 @@ struct link_entry {
 };
 
 extern int mode;
-extern int use_qdb __asm__("d_0804a458");
-extern char *exclude __asm__("d_0804a45c");
-extern int exclude_set __asm__("d_0804a460");
-extern unsigned usb_links __asm__("d_0804a464");
-extern unsigned sd_links __asm__("d_0804a468");
-extern unsigned sd0_links __asm__("d_0804a46c");
-extern unsigned sd1_links __asm__("d_0804a470");
-extern char *progname __asm__("d_0804a47c");
-extern unsigned max_sd0_links __asm__("d_0804a480");
-extern qdb_hdl_t *db __asm__("d_0804a48c");
-extern char *signature __asm__("d_0804a494");
-extern unsigned max_sd1_links __asm__("d_0804a498");
-extern unsigned max_usb_links __asm__("d_0804a49c");
-extern unsigned max_sd_links __asm__("d_0804a4a0");
-extern int fd __asm__("d_0804a4a4");
+extern int use_qdb;
+extern char *exclude;
+extern int exclude_set;
+extern unsigned usb_links;
+extern unsigned sd_links;
+extern unsigned sd0_links;
+extern unsigned sd1_links;
+extern char *progname;
+extern unsigned max_sd0_links;
+extern qdb_hdl_t *db;
+extern char *signature;
+extern unsigned max_sd1_links;
+extern unsigned max_usb_links;
+extern unsigned max_sd_links;
+extern int fd;
 
 int update_device(int action, struct device *dev);
 int parse_options(int argc, char *argv[]);
