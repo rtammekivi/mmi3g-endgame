@@ -100,7 +100,10 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   symbols in `.dynsym` (`.debug_*`).
 - Harman's logging helpers (`hb_slog*`, `hb_error/warning/info`, process start/stop events, the `QNX_info` lookup;
   `src/readsmart/hblog.c`, GCC 2.95.3 `-O0 -g`) are shared by many 3G High binaries (dev-videoctrl, srv-hddmgr,
-  vdev-flexgps, ...): compare the first functions of the next binary against it.
+  vdev-flexgps, ...): compare the first functions of the next binary against it. The 3.4.4 `-O2` copy
+  (`src/proc_scriptlauncher/hblog.c`) also sits in 2008 QNX 6.3.2 tools (wrhex), there with `-fno-regmove`,
+  `-fno-gcse-lm` for `main`, QNX's later `slog-1.17-nopic.s`, `SHARED=1` crt objects and the firmware libc's
+  own import sizes (`sdk2.sizes`).
 
 ## 2. Read the object structure from the symbol table
 
@@ -158,7 +161,11 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
 - `--gc-sections` (with `-ffunction-sections` objects): an empty `.text` range at address 0 in `.debug_aranges` (the
   relocation against a removed section), no `.note` output section although `crtn` has one, and an object's locals
   written before `crtbegin`'s although it comes later on the link line (its first kept section is `.text.<fn>`,
-  `crtbegin`'s is `.fini`).
+  `crtbegin`'s is `.fini`). With `-fdata-sections` only: the strings of a global table nothing uses sit in
+  `.rodata` without the table (srv-starter-ClientQNX's state-name arrays).
+- `_DYNAMIC` after the second library's soname instead of inside the first library's block: the link-time copy of
+  the first library had no `_DYNAMIC` in `.dynsym`. ld 2.17 leaves it out of a stub (srv-starter-ClientQNX's
+  libsocket).
 
 ## 3. Toolchain
 
@@ -2157,7 +2164,7 @@ to the next file in the image) or, by default, to `max(p_vaddr + p_memsz)` round
 11 Harman libraries in ifs-root; libpal_bt, libpal_core and libtools need `--size`). The first `PT_LOAD`'s paddr is
 the file's address in the IFS. `--fill-bss` raises each `PT_LOAD`'s `p_filesz` to `p_memsz` and pads with zeros,
 for executables whose `.bss` mkifs stored in the file (checkPersistence).
-`--zero-rw-paddr` leaves the writable `PT_LOAD`'s `p_paddr` 0 (lnAll).
+`--zero-rw-paddr` leaves the writable `PT_LOAD`'s `p_paddr` 0 (lnAll, srv-starter-ClientQNX).
 
 A 2.95 libgcc object linked although nothing calls it: lnAll has the old `__movstr`/`__movstrSI<n>` block copy
 (`qnx/libgcc/_movstr.s`, 2.95's `lib1funcs.asm` `L_movstr`, zero fill after it) behind `__set_fpscr`, while its
@@ -2379,6 +2386,10 @@ object's pre-rename names into `<outdir>/park/<function>.s`. Run it on freshly c
 `tools/parkspec.py <original> park/<function> <body.s>` writes it as a section of `layout/<name>.park`, its raw
 `.short`/`.long`/`.byte` runs as `@half`/`@word`/`@byte` file-offset ranges. The build expands the spec from the
 firmware file with `tools/parkgen.py <original> layout/<name>.park fw` and splices from `fw/park`.
+In a non-PIC executable that links at the original's addresses (srv-starter-ClientQNX), write the body from the
+firmware: halfwords as `.short`, each `mov.l` pool word as `.long <name>` when the C build's unstripped link (`as -L`,
+no `-s`) has a symbol there (`.LC` literals after `strorder.py`, imports at their PLT address, globals), so
+`--gc-sections` keeps what only the body references; the rest stays raw.
 A PIC function that calls only functions of the binary through `bsrf` and reaches data through GOT-relative
 words, with no GOT slot of its own, parks as one `@half <start> <end>` range: every word is position-relative and
 comes out right once the layout matches (libhybrid's JNI wrappers).
