@@ -2196,3 +2196,29 @@ int hddMgrMountLock(resmgr_context_t *ctp, io_lock_t *msg, RESMGR_OCB_T *ocb)
     SETIOV(ctp->iov, msg, sizeof(msg->o) + sizeof(struct flock));
     return _RESMGR_NPARTS(1);
 }
+
+int hddMgrMountMmap(resmgr_context_t *ctp, io_mmap_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    IOFUNC_OCB_T *nocb;
+    int ret;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    ret = iofunc_mmap(ctp, msg, ocb, &ocb->hdr.attr->attr);
+    if (ret <= 0) {
+        free(ocb->hdr.attr->attr.mmap_list);
+        ocb->hdr.attr->attr.mmap_list = NULL;
+        if ((nocb = _resmgr_ocb(ctp, &ctp->info)) != NULL) {
+            free(nocb->f20);
+            free(nocb->name);
+            nocb->f20 = strdup(ocb->f20);
+            nocb->name = strdup(ocb->name);
+            nocb->fd = ocb->fd;
+            nocb->flags = ocb->flags;
+        }
+    }
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "MMAP accomplished with: %s.", strerror(ret < 0 ? 0 : ret));
+    return ret;
+}
