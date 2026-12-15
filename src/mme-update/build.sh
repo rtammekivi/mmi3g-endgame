@@ -45,6 +45,10 @@ sdk_obj crtend abs note "${pic[@]}" "${variant[@]}"
 : > cplace.txt
 qnxdefs=(-D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ELF__ -D__SH__ -D__SH4__ -D__sh__ -D__LITTLEENDIAN__)
 inc=$QNX_INCLUDE
+g34=$GCC_3_4_4/gcc
+lgflags=(-m4 -ml -fno-leading-underscore -nostdinc -I"$root/src/ndr/libgcc" -I"$GCC_3_4_4_SRC/gcc"
+         -I"$GCC_3_4_4_SRC/gcc/config" -I"$GCC_3_4_4_SRC/include" -isystem "$g34/ginclude" -I"$inc" "${qnxdefs[@]}"
+         -DIN_GCC -DIN_LIBGCC2 -D__GCC_FLOAT_NOT_NEEDED -Dinhibit_libc -O2 -fno-delayed-branch -fno-regmove -w)
 while read -r addr src rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr
@@ -58,6 +62,32 @@ while read -r addr src rest; do
     done
     src=${src//\$OPENQNX/$OPENQNX}
     src=${src//\$QNX_SLOG/$QNX_SLOG}
+    case $src in
+        libgcc2:*) src=${src//+/ } ;;
+    esac
+    case $src in
+        lib1funcs:*)
+            printf '\t.set\t%s,1\n' "${src#lib1funcs:}" | cat - "$sdk/lib1funcs-3.4.s" > "c/$name.s"
+            "${as[@]}" --isa=sh4 --no-pad-sections -o "c/$name.o" "c/$name.s"
+            echo "$name c/$name.o $addr$sections" >> cplace.txt
+            continue ;;
+        divdi)
+            "$g34/xgcc" -B"$g34/" "${lgflags[@]}" -S -o "c/$name.s" "$GCC_3_3_QNX_SRC/gcc/config/sh/divdi.c"
+            "${as[@]}" --isa=sh4 -o "c/$name.o" "c/$name.s"
+            echo "$name c/$name.o $addr$sections" >> cplace.txt
+            continue ;;
+        libgcc2:*)
+            parts=()
+            for l in ${src#libgcc2:}; do
+                "$g34/xgcc" -B"$g34/" "${lgflags[@]}" -DL_$l -S -o "c/${name}_$l.s" "$GCC_3_4_4_SRC/gcc/libgcc2.c"
+                "${as[@]}" --isa=sh4 -o "c/${name}_$l.o" "c/${name}_$l.s"
+                parts+=("c/${name}_$l.o")
+            done
+            "$ld" -EL -r -o "c/$name.o" "${parts[@]}"
+            rm "${parts[@]}"
+            echo "$name c/$name.o $addr$sections" >> cplace.txt
+            continue ;;
+    esac
     case $src in /*) path=$src ;; *) path=$root/$src ;; esac
     [ -n "$flags" ] || flags=$(sed -n 's|^/\* cflags: \(.*\) \*/$|\1|p' "$path" | head -1)
     cc=$GCC_3_4_4/gcc
