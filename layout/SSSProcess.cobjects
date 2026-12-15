@@ -101,6 +101,7 @@
 08050104 src/SSSProcess/GDM_Create.c
 08050270 src/SSSProcess/GDM_SetPositions.c
 0805042c src/SSSProcess/GDM_SetPositions2.c
+08050848 src/SSSProcess/GDM_GetVersion.c
 0805133c src/SSSProcess/GDM_CheckList.c
 08051380 src/SSSProcess/GDM_IsComplete.c
 080513e8 src/SSSProcess/GDM_FreeMsg.c
