@@ -7,6 +7,7 @@ import de.audi.tghu.media.app.SourceController;
 import de.audi.tghu.navi.app.HMIListenerManager;
 import de.audi.tghu.navi.app.command.DSIResponseContainer;
 import de.audi.tghu.navi.app.guidance.ClusterService;
+import de.audi.tghu.tuner.app.TunerStatus;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -26,7 +27,10 @@ import org.osgi.framework.ServiceReference;
 public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final int PORT = 37001;
     static final int TERMINAL = 0;
+    static final int TUNER = 1;
+    static final int MEDIA = 2;
     static final int NAV = 5;
+    static final int[] APP_KEYS = new int[]{1, 3, 4, 6, 7, 8};
     static final int PREV = 13;
     static final int NEXT = 14;
     static final int PTT = 18;
@@ -73,7 +77,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private boolean amListening;
     private DSIAudioManagement am;
     private Vector held = new Vector();
-    private int navSeq;
+    private int leaveKey = -1;
     private boolean pttLong;
     private boolean pttDown;
     private volatile boolean soundOpen;
@@ -208,37 +212,38 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             link.send("K " + (bl ? "P " : "R ") + n);
             return true;
         }
-        if (n == NAV) {
-            if (on) {
-                link.send("K " + (bl ? "P " : "R ") + n);
-                return true;
+        if (n == NAV || n == MEDIA) {
+            if (bl && !on) {
+                link.log("key " + n + ": showing Android Auto over screen " + AndroidAutoLink.currentScreen());
+                link.show();
             }
-            if (bl) {
-                link.showOverNavigation();
+            link.send("K " + (bl ? "P " : "R ") + n);
+            return true;
+        }
+        if (!bl && n == link.leaveKey) {
+            link.leaveKey = -1;
+            return true;
+        }
+        if (bl && on && AndroidAutoLink.contains(APP_KEYS, n) && AndroidAutoLink.activeApplication() == n) {
+            boolean pass = n == TUNER && !TunerStatus.hasAudioFocus;
+            link.log("key " + n + ": its application is under Android Auto, leaving Android Auto" + (pass ? ", the radio gets the key for the audio" : ""));
+            link.hide();
+            if (pass) {
+                return false;
             }
-            return false;
+            link.leaveKey = n;
+            return true;
         }
         return false;
     }
 
-    private void showOverNavigation() {
-        final int n = ++this.navSeq;
-        final int n2 = AndroidAutoLink.currentScreen();
-        Thread thread = new Thread(){
-
-            public void run() {
-                for (int i = 0; i < 20 && AndroidAutoLink.currentScreen() == n2; ++i) {
-                    AndroidAutoLink.sleep(50L);
-                }
-                AndroidAutoLink.sleep(100L);
-                if (n == AndroidAutoLink.this.navSeq) {
-                    AndroidAutoLink.this.log("NAV: screen " + n2 + " -> " + AndroidAutoLink.currentScreen() + ", showing Android Auto");
-                    AndroidAutoLink.this.show();
-                }
-            }
-        };
-        thread.setDaemon(true);
-        thread.start();
+    private static int activeApplication() {
+        try {
+            return SysApp.getInstance().getModelBank().activeApplicationChoiceChoice.getValue();
+        }
+        catch (Throwable throwable) {
+            return -1;
+        }
     }
 
     private int streamScreen(int n) {
