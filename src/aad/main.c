@@ -57,6 +57,9 @@ extern const char aa_hu_key[];
 #define SRC_WAIT_MS 30000
 #define SRC_LOAD_MS 180000
 #define SRC_LINGER_MS 1500
+#define HOLD_MS 180000
+#define HOLD_FRESH_MS 6000
+#define HOLD_POLL_MS 200
 #define STAMP_MOD 100000000L
 
 enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3, CAR_FUEL = 1 << 4,
@@ -1566,6 +1569,33 @@ static unsigned tune(const char *path, unsigned v)
 	return v;
 }
 
+static int mme_asks(void)
+{
+	long ms = player_asked_ms();
+
+	return ms >= 0 && ms < HOLD_FRESH_MS;
+}
+
+static void media_hold(void)
+{
+	uint64_t t0 = now_us(NULL);
+	unsigned ms = 0;
+
+	if (!g.native || mme_asks())
+		return;
+	logmsg("hold: Android Auto held back, MME does not ask for the player (media system not up), at most %d ms",
+	       HOLD_MS);
+	while (!mme_asks()) {
+		ms = (unsigned)((now_us(NULL) - t0) / 1000);
+		if (ms >= HOLD_MS) {
+			logmsg("hold: MME did not ask for the player in %d ms, Android Auto starts without it", HOLD_MS);
+			return;
+		}
+		delay(HOLD_POLL_MS);
+	}
+	logmsg("hold: MME asks for the player after %u ms, Android Auto starts", ms);
+}
+
 static int transport_open(void)
 {
 	if (g.tcp)
@@ -1802,6 +1832,7 @@ int main(int argc, char **argv)
 	for (;;) {
 		if (seconds && now_us(NULL) - start > (uint64_t)seconds * 1000000)
 			break;
+		media_hold();
 		if (transport_open() < 0) {
 			delay(g.tcp ? RECONNECT_MS : 200);
 			continue;

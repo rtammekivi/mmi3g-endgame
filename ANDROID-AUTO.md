@@ -481,15 +481,18 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
    `player: opened by pid <io-media>`, `player: pid <n> asks for the feed, session 1`, `player: play` and `source:
    Android Auto selected <ms> ms after the phone asked` with up to 15000 ms or so; the music plays. Card
    `0c62558b9c` gave up after 8 s here and the radio came back.
-10. The same after the car stood for a while (cold start: `slog` `mmelauncher starting` near 54 s, `MME started
-   successfully` near 92 s). HMI `source: the phone plays, the media application is not started yet`, then `source:
-   the phone's wish 1 came before the media application, handling it now` and `source: the phone plays, Android
-   Auto source not loaded yet`; `aad.log` `source: the MMI has not loaded the Android Auto source yet, waiting up to
-   180000 ms`. The radio plays until MME has the mediastore (`slog` `Inserted as active media store ...
-   androidauto`, near 103 s), then HMI `source: Android Auto source loaded, the phone waits for it` and `source: the
-   phone plays: source <n> -> 12`, `aad.log` `player: play` and `source: Android Auto selected <ms> ms after the
-   phone asked`. No key is needed for it. Card `7ed209376d` lost the first wish (no HMI line at all) and gave up
-   after 30 s.
+10. The same after a restart of the unit (`slog` `mmelauncher starting` near 54 s, `MME started successfully` near
+   92 s). `aad.log` `hold: Android Auto held back, MME does not ask for the player (media system not up), at most
+   180000 ms` and no `connected to 127.0.0.1:37005`: the phone does not show Android Auto, the MMI has no Android
+   Auto screen and the radio plays. Near 103 to 143 s `player: pid <mme-becker> asks for the player for the first
+   time, session 0`, `hold: MME asks for the player after <ms> ms, Android Auto starts`, then the session as on a
+   running unit: `player: available`, `player: opened by pid <mme-becker>` within 2 s or so, and music started on
+   the phone selects the source within seconds (step 1; `source: the phone plays, Android Auto source not loaded
+   yet` may come first). Without MME: `hold: MME did not ask for the player in 180000 ms, Android Auto starts
+   without it`. Ignition off and on again shortly after, and unplugging and plugging the phone on a running unit:
+   no `hold:` line, Android Auto at once. `slay aad` on a running unit: the hold ends within 2 s. After a few hours
+   parked: note the `hold:` lines and the `sloginfo` clock (see Power stages). Cards before this one started the
+   session near 30 s and the phone played unheard until the source came (`0c62558b9c`: 103 to 146 s).
 11. Android Auto shown over a stock media screen (Bluetooth or another media source active, MED LED on), music
    started on the phone: HMI `the media source changes, Android Auto stays in front`, `source: the phone plays:
    source <n> -> 12`, `media screen <id> stays under Android Auto`; the Android Auto picture stays (`aad.log` has
@@ -1234,6 +1237,25 @@ The pieces:
   first limit of 8 s cut off (`source 12 ends, the tuner gets the audio back`, then state 1 and `not audible`).
   `player.c` logs who opens and closes `/dev/aad/player` and who asks for the feed (`player: opened by pid <n>`,
   `player: pid <n> asks for the feed, session <0|1>`, `player: closed by pid <n>[, the player]`).
+- Media system not up: after a restart of the unit `aad` starts near 23 s and had its session near 30 s, but MME
+  comes late: MMI3GApplication asks the service starter for package MME only when its own services are up (44 to
+  64 s), then `io-fs-media`, mmelauncher, QDB (restore into tmpfs and ICU, 21 to 39 s) and MME (7 to 13 s) run with
+  the CPU at 100 % (the HMI starts until about 155 s), and the Android Auto mediastore came at 103 to 146 s. Until
+  then the phone played and the radio was what the car played. Disk dirty bits are not the cause (one `chkfsys`,
+  2 s). `aad` now holds Android Auto back before every session (`media_hold`): it does not connect to the phone
+  unless something asked for `/dev/aad/player` in the last 6 s (`HOLD_FRESH_MS`). MME's pathmonitor has a thread
+  per slot that tries the slot's path every 2 s while the slot is empty and `fstat`s its handle every 2 s while the
+  mediastore is in (`pathmonitor.c`), so a recent request is MME being up and at the slot, whatever made it start.
+  The wait ends after 180 s (`HOLD_MS`) at the latest; with MME running there is no wait (`aad` started on a
+  running unit: 2 s at most).
+- Power stages: MMI3GApplication's on/off state machine (`COnOffFSMHandler`) has timers `StandByTimer`, `Off1Timer`,
+  `Off2Timer`, `Off2PowerDownDelayTimer` and `PowerDownDelayTimer` (values from the general system settings
+  dataset) before the final shutdown, and the HMI logs `OnOff new system state is <n>` (1 is on; 20, 35, 4, 14, 6
+  pass during a start). Seen in the car: shortly after ignition off playback is back at once; after a few hours
+  parked the start takes a while; the 100 to 150 s above are from restarts by relay or flash. Every `slog` captured
+  so far begins at 0 s, so which stage stops or restarts MME is not known. To find out, after a few hours parked:
+  `sloginfo` (a clock near 0 s is a full start; `mmelauncher starting` and `MME started successfully` give MME's
+  times) and `aad.log` (`aad starting` again or not, the `hold:` lines).
 - `aad` gone while MME plays its track (killed or crashed): io-media's player poller (`wms_poller.c`) got `EBADF`
   from `select` on the dead device, logged it and went round without a pause; the console output held the log
   lock, the status thread waited for it with the player mutex, and the main thread and MME behind that, so the

@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include <devctl.h>
 #include <sys/neutrino.h>
@@ -46,6 +47,8 @@ static struct {
 	struct player_io io;
 	int on;
 	int gen;
+	int asked;
+	unsigned long asked_ms;
 	unsigned mask;
 	int state;
 	int flow;
@@ -115,10 +118,28 @@ static int live(const struct player_ocb *o)
 	return p.on && o->gen == p.gen;
 }
 
+static unsigned long mono_ms(void)
+{
+	struct timespec t;
+
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return (unsigned long)t.tv_sec * 1000UL + t.tv_nsec / 1000000;
+}
+
+static void asked(resmgr_context_t *ctp)
+{
+	p.asked_ms = mono_ms();
+	if (!p.asked) {
+		p.asked = 1;
+		logmsg("player: pid %d asks for the player for the first time, session %d", (int)ctp->info.pid, p.on);
+	}
+}
+
 static int do_open(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handle, void *extra)
 {
 	int r;
 
+	asked(ctp);
 	if (!p.on)
 		return ENOENT;
 	r = iofunc_open_default(ctp, msg, handle, extra);
@@ -128,6 +149,7 @@ static int do_open(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handl
 
 static int do_stat(resmgr_context_t *ctp, io_stat_t *msg, RESMGR_OCB_T *o)
 {
+	asked(ctp);
 	if (!live(o))
 		return EBADF;
 	return iofunc_stat_default(ctp, msg, &o->o);
@@ -450,6 +472,15 @@ void player_meta(const char *title, const char *artist, const char *album, int s
 int player_wanted(void)
 {
 	return p.on ? p.want : 0;
+}
+
+long player_asked_ms(void)
+{
+	if (!p.dpp)
+		return 0;
+	if (!p.asked)
+		return -1;
+	return (long)(mono_ms() - p.asked_ms);
 }
 
 void player_detach(void)
