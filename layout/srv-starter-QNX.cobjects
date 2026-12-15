@@ -1,0 +1,1 @@
+08041d9c src/srv-starter-QNX/main.c .rodata=0804940c -O2 -fno-omit-frame-pointer -falign-functions=1 -falign-jumps=1 -falign-labels=1 -falign-loops=1 -fno-regmove -frename-registers -fno-gcse -fno-rerun-cse-after-loop -fno-cse-follow-jumps -fno-unit-at-a-time

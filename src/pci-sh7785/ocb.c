@@ -1,12 +1,6 @@
 #include "server.h"
 
-struct pci_ocb {
-	uint8_t r00[0x20];
-	void *devs[20];
-	uint8_t r70[0];
-};
-
-extern int detach_device(void *dev, struct pci_ocb *ocb, int force) __asm__("FUN_080474c0");
+extern int detach_device(struct pci_devinfo *dev, struct pci_ocb *ocb, int force) __asm__("FUN_080474c0");
 
 void *PCI_OcbCalloc(int *ctp)
 {
@@ -25,13 +19,13 @@ void *PCI_OcbCalloc(int *ctp)
 void PCI_OcbFree(struct pci_ocb *ocb)
 {
 	int i;
-	void **d;
+	struct pci_devinfo **d;
 
 	if (pci_verbose)
 		pci_slogf(SLOGC_PCI, _SLOG_INFO, "io_close_ocb");
 	d = ocb->devs;
 	for (i = 20; i; i--) {
-		void *dev = *d++;
+		struct pci_devinfo *dev = *d++;
 		if (dev)
 			detach_device(dev, ocb, 1);
 	}

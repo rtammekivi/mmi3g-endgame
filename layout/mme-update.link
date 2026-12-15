@@ -87,3 +87,9 @@ import printf 08040fbc
 export __sdivsi3_i4 08047a40 function 14
 import dispatch_handler 08040fa0
 import strcpy 08040f84
+export slogb 080482e0 function 64
+export slogi 08048320 function 256
+export vslogf 08048420 function 352
+export qdb_connect 080440a0 function 384
+export qdb_statement 08044560 function 256
+export slogf 08048580 function 128

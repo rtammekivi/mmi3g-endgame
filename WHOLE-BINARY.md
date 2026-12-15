@@ -36,6 +36,8 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   deletes it. Reuse a literal the unit already has so `.rodata` does not grow.
 - Zero words in `.data` that no code references are unused initialized statics (`static int x = 0;` with
   `-fno-zero-initialized-in-bss`); GCC 3.4 emits them anyway, in definition order.
+- Referenced globals of a GCC 3.4 `-Os` unit come out in reverse definition order (ejecthandler: define them
+  last-first), zero ones in `.data` too with `-fno-zero-initialized-in-bss`.
 - `linkso.py` opens each unit with `.global` for the late `.dynstr` names up to the last one the unit uses, so a
   name ld met through an asm unit's PC-relative call (devn-mlb's `__hwi_find_string` before `strcmp`, defined in
   a unit after slog) still comes first.
@@ -146,6 +148,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   `libc.so.2` (the driver's `-lecpp-ne -lgcc -lc` order).
 - `QNX_usage` is the `__USAGE` block byte for byte, including a leading empty line, tab indents, tab-only lines and
   trailing spaces: copy it from the original's section instead of retyping it.
+- A C function or global with the name of something a linked library exports goes into the executable's
+  `.dynsym` (ld exports a regular definition that a shared library also defines): mme-update's helper
+  `pathmgr_link` clashed with libc's. Name such helpers something the libraries do not export.
 - Every `DT_NEEDED` library counts, not only libc: `_init`/`_fini` in `.dynsym` come from a library that defines them,
   and `.dynstr` lists names in the order ld meets them, library by library (HDDSpinDown: `libgf.so.1`, then the
   libgf imports the program shares, ..., then `libc.so.2` and the rest). Link a `sostub.py` stub of each firmware
@@ -380,6 +385,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   did not: deva-ctrl-hbfacb says sh4a-nofpu (0x11) although its own `__sdivsi3_i4` is FPU code and `-m4a-nofpu`
   compiles to the same assembly as `-m4a`. Assemble with `--isa=sh4a` and write the header word with
   `qnx_info.py --e-flags`.
+- `e_flags` 0x17 (sh2a-or-sh4, layermanager) or 0xc (sh4a, vdev-medialaunch, dev-ipc, dev-mlb) on an asm-first
+  build: assemble the units with that `--isa` (`--isa=sh2a-or-sh4` is accepted); the crt objects' SH1/SH2 do not
+  change the merge. mkifs_strip.py has no `--e-flags`.
 - A literal that several objects of a GCC 3.4 `-O2` library use but that `.rodata` holds only once, in the first
   of them, means the firmware's cc1 put literals in `.rodata.str1.4` (`"aMS"`), which ld merges across objects.
   The repo's cc1 has no assembler to detect, so it writes plain `.rodata`: `tools/mergestr.py <file.s>` moves the
@@ -415,6 +423,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
     -fdelayed-branch -fno-crossjumping -fno-strict-aliasing`. Temp stack slots are combined (only without strict
     aliasing), register allocation needs `-Os`'s flat block frequencies, and far branches fill the cbranch's own delay
     slot, which 3.3.5 cannot. The QNX 3.3.5 scheduler changes make it worse, so it keeps FSF behaviour.
+  - ejecthandler (C, frame pointer, HDDSpinDown's link and libraries): FSF GCC 3.4.4 `-Os
+    -fno-zero-initialized-in-bss -fno-crossjumping -fno-rerun-cse-after-loop -fno-strict-aliasing`; its
+    `QNX_usage` without `QNX_info` has alignment 0 (`qnx_info.py --usage-raw`).
   - io-media-nvidia graph code (`nv-audio.cc`): GCC 3.3.5 `-O0 -fomit-frame-pointer` (`-O0` with a frame pointer
     when the function uses `alloca`). `wms_control` is 3.3.5 `-O2` without block reordering, sibling calls or
     alignment, but QNX's scheduler puts pc-relative loads above the prologue pushes, which no FSF build does.
@@ -523,6 +534,10 @@ branch's own `L_set_fpscr` (`qnx/libgcc/_set_fpscr.s`: a `.comm`, `.size` 28). l
 definition only when that one is weak or a function, so the build makes the libc stub's `__fpscr_values` `.weak`
 (TimeLogger). That binary's imports also needed `layout/so/sdk7.sizes`, sdk1 with `malloc` 40 and `gettimeofday`
 176.
+
+2.95 executables converting `long long` to floating point link `__floatdidf`/`__floatdisf` (frame pointer, scheduled,
+ahead of `__sdivsi3_i4`): the branch's `libgcc2.c` with `-DL_floatdidf`/`-DL_floatdisf` and mme-becker's libgcc
+flags and `src/mme-becker/libgcc` headers (MMI3GPerfLoad).
 
 Harman 2.95 `-O3` (if-start): static helpers inlined without a copy, a public one inlined and also emitted after the
 last function, and `.rodata` in definition order of the functions, so strings of an inlined helper defined first
@@ -1208,6 +1223,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
      *p`; `for (i = 0; i < strlen(s); i++)` gives `cmp/hs r2,r1; bt` with `int i` and `cmp/hi r1,r2; bf` with
      `unsigned i`; `_SLOG_SETCODE(major, minor)` is `major | (minor << 20)` (the left operand's address is loaded
      first, the field read last); `len = prefixlen + len + 1` but `buf = buf + prefixlen + 1`.
+   - GCC 3.4 `-O0` temporaries come after every declared local, the innermost first: a `switch` index nested in
+     another `switch` gets a lower slot than the outer one's, and a call whose argument holds `?:` first stores
+     all its arguments to fresh slots in order (mme-update's `sprintf(path, "/fs/sd%c", c == '1' ? '0' : '1')`).
+     A `return x;` inside a `switch` case in a function with locals goes through a return slot above them all.
    - `char status[100] = { 0 };` as a declaration after statements clears through the `memset` libcall, which loads
      the size into a register before moving the arguments (`mov #100,r2 ... mov r2,r6`); an explicit `memset(status,
      0, 100)` puts `100` straight into `r6`.
@@ -2177,7 +2196,9 @@ loaded data, appends `QNX_info`, the optional `QNX_usage` (`--usage <source>`) a
 headers, trims each `PT_LOAD` to its last non-empty section, reduces the empty `PT_NOTE` to type and alignment, and
 for executables zeroes `p_paddr` on `PT_PHDR` and the writable `PT_LOAD`. `--data-paddr` keeps the writable
 `PT_LOAD`'s physical address (vdev-logvolmgr, whose data segment also carries its bss: `--fill-bss`).
-`--no-final-newline` is for a `QNX_usage` that ends without one (mme-update ends in three spaces); `--usage-raw`
+A `PT_NOTE` with no address that points at the first 4-byte boundary after the loaded data, where the section headers
+start (a note the final strip wrote over), is `--note-size <its p_filesz>`; with `--usemsg` the other headers lose
+`p_paddr` (checkFreeMem, MMI3GPerfLoad). `--no-final-newline` is for a `QNX_usage` that ends without one (mme-update ends in three spaces); `--usage-raw`
 would give the section alignment 0.
 Such executables have a file size that is not page-rounded (`--size`). `--pack` moves every `PT_LOAD` after the first
 up to the end of the data before it (readsmart: the data `PT_LOAD` 2 bytes up, to the end of `.rodata`) while
@@ -2231,14 +2252,28 @@ regular object references it after a library defined or imported it. So a name s
 first library that defines or imports it among those linked after its first reference, unless an object after that
 library references it first: that object's names follow in its reference order. A run of names in text order that
 an earlier library imports (MMI3GApplication: `pthread_self lseek getpid`, imported by libned) placed behind a later
-library's soname therefore marks objects linked between libraries.
+library's soname therefore marks objects linked between libraries. Within a soname's block the names referenced
+before that library come in its own `.dynsym` order (the soshdr stub's), the ones an object after it references
+first follow at the end: dev-mv2trace's `fwrite` behind `free` was libsupc++'s PIC `__cxa_pure_virtual`, linked
+right after libsocket (its `GLOB_DAT` for `_Stderr` gives the extra `.rela.got`).
+A stub that sostub writes and ld links gets ld's own `.dynsym` order, which can swap two names of a block
+(dev-inic-flasher's `iofunc_notify_remove`/`dispatch_context_alloc`); soshdr keeps the library's table as it is.
 With `--gc-sections` and `-ffunction-sections` objects, an import whose only references were removed stays in
 `.dynsym`, and a name can come before its first remaining reference in `.dynstr`. `gcname <name> <address> [n]`
 gives such a name a position (the address of the reference to sort it behind, `n`/1000 to order several there) and
 a reference in a `.text.gcref` section of the unit that owns the address, which the link removes. `align .data 3`
 with `linkasm.py --align-units` aligns the unit section that starts on that boundary instead of adding a separate
 section, which `--gc-sections` would drop. An executable needs `mkifs_strip.py --size`: the default size is meant
-for libraries linked at 0.
+for libraries linked at 0. An import whose name is a suffix of another shares its string and is missing from a
+`.dynstr` diff (dev-mv2trace's `wait` in `pthread_cond_wait`): compare `.dynsym` too. Units reach slog and libgcc
+through raw addresses, so under `--gc-sections` their globals need `-u` roots. Static constructors are
+`.ctors`/`.dtors` unit sections between crtbegin's `-1` and crtend's `0`.
+Commons follow every object's `.bss`: a slog `__slog_mux` below the end of `.bss` puts slog into the library span
+(`object @LIBS ... .bss <mux> <mux+8>`, `@LIBS` expanding to `libc.so.2 slog.o`) with the commons as a unit after it.
+An 8-aligned `.bss` above a 4-aligned `__bss_start` takes `align .bss 3`; linked first, `units/align.o` pads behind
+`.dynbss`, so link it last when `.bss` ends on an 8-byte boundary (dev-ipc), else between units at an 8-aligned
+address: `object @ALIGN .text <units' .text end> <same> .bss <a> <a>` ahead of `@LIBS` (link_order sorts objects by
+`.text` start, stable) with `@ALIGN` expanding to `units/align.o` (dev-mlb).
 
 An executable with PIC objects linked in (srv-drvflsh: libsupc++, the SjLj unwinder and crtstuff, next to non-PIC
 Harman code) has `.rela.got` and PLT entries only those objects ask for. `linkasm.py --pic <original>` names their

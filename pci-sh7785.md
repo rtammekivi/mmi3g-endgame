@@ -68,3 +68,82 @@ store registers the original takes from the window's own value registers (`mov #
 r6/r7 for I/O), where ours loads a fresh zero pair into r1/r2 and fills the `bf` delay slot with it; the register
 choice for `upper` follows from that. `b->x = b->y = 0`, two statements in both orders, `memset` and `0ULL` gave
 the same code.
+
+## Parked: `detach_device` (`0x080474c0`)
+
+Drops one attach of a device (the `0x114` count, an ocb's `nattach`), and when the last one goes: zeroes its BARs
+and ROM in config space, frees the bridge windows (`0xf8`, `0xc8`, `0xe0` through `pci_free_resource`) and the IRQ
+(unless the parent bus is a CardBus bridge, class `0x60700`), clears the ocb's slots, turns off decoding
+(`pci_disable_decode`, `0x08043340`) and powers the device down through its PM capability (`0x11d`/`0x11e`, logs
+`"Powered down bus %x - devfunc %x"`, `0x08050000`). It returns `0x86` (`PCI_DEVICE_NOT_FOUND`) when `dev` is not in
+the device list. The draft is 501 of 608 halfwords off with the same registers and frame (16 bytes: two command
+copies, the PM word, the zero word, the prefetch accumulator). These shapes fixed parts of it:
+
+- the body inside the search loop (`for (d = ...) { if (d != dev) continue; ...; return ret; } return ret;` with
+  `int ret = 0x86;` and `ret = 0` before the ocb clear), which gives the duplicated entry test and the shared exit;
+- `!d->r119 && cls && ...` (the right operand plain, so fold merges the first two into `movt`/`negc`/`and`), the same
+  for `!d->r119 && !keep` and `(pm & 3) && (!d->r119 && cls)`;
+- a `struct pci_res *` walking `d->res` beside `i` and `reg` in the BAR loop.
+
+What differs is block placement: the original keeps the `attach == 0` path inline and moves the other arm, the BAR
+clearing body (from `zero = 0`), `d->attach--`, the IRQ free, the decode-disable call and the ROM write out of line
+behind the main path; ours keeps the BAR body inline. Swapping the `if (n)` arms and nesting the four conditions
+differently did not move it.
+
+## Parked: `setup_pci2pci_bridges` (`0x080464c0`)
+
+Walks the devices on `bus`, and for each PCI-PCI bridge (class `0x06`, header 1) finds or adds its entry in the bridge
+list (`d_08052450`, count `d_08052454`, 12-byte entries with the class at 8), calls `configure_bridge` with the
+secondary bus (the entry's, else `pci_last_bus`), or for a CardBus bridge (header 2) reads it from config byte 0x19
+(zero: `pci_cur_bus ? (func > 1 ? d_0805246a : pci_cur_bus) : pci_last_bus`), then `scan_device` and a recursive
+call; when that returns 0 it runs `traverse_back` (a static function inlined here: its `__FUNCTION__` is
+`0x0804fe74`), which fixes the parent bridge's bus numbers in dword 0x18 and the `sub` of every bus up the chain.
+Literals `0x0804fe5c`-`0x0804feee`; the traverse log format is `s_0804f9e8`, shared with `configure_bridge`. The
+draft is 102 of 720 halfwords off with the same frame, block layout and spill slots; what is left is register choice
+alone: the original loads `pci_verbose`'s address into r1 and the constant 2 after it, keeps `dev` in r0 across its
+increment and compare, and uses r2/r6/r7/r0 for the stack-address and zero temporaries where ours picks r1/r6/r7.
+These made no difference: declaration orders, `traverse_back` after its caller or `inline`, the `dev` loop as
+`do`/`while (++dev < 32)` or `<= 31`, and `return ret` for the bus-count exit. `unsigned` locals in `traverse_back`
+or a `uint8_t devfn` are worse. Shapes that got it there: `if (br->sec) secbus = br->sec; else secbus = pci_last_bus;`,
+the ternary for the CardBus default, `cur` declared after `pdevfn`.
+
+## Parked: `scan_windows` (`0x08044f80`)
+
+Sizes the six BARs (one for a CardBus header) and the ROM with `bar_size`, adds them to the bus totals in
+`struct pci_bus` (`io_size` 0x18, `mem_size` 0x20, `pmem_size` 0x28), range-checks with `check_range` and either
+writes the BARs back masked (`alloc == 0`, from the decode bits `pci_disable_decode` returned) or translates and
+`alloc_resource`s them. Literals `0x0804fae0`-`0x0804fcac`: the IO and ROM checks pass `(uint64_t)bar & 0xfffffffc`
+and `& 0xfffffffe` (the DImode constants at `0x0804fc9c`/`0x0804fca4`). The draft has the original's control flow
+and literals but is ~1110 of 1296 halfwords off on register allocation: the original keeps `i` in r14, the `res`
+pointer in r8, `bus` in r12 and `reg` in r13 with a 72-byte frame (spills `is64`, `alloc`, `nbars`, `cls`, `cmd`,
+`b` at 48-68). Ours spills `i` as well (76 bytes): the high word of the DImode `addr & ~0xf` masks expands to a `-1`
+pseudo that CSE shares across the `check_range` call, and global alloc gives it r8. No difference from `~0xf`,
+`~0xfULL`, `-16LL`, separate variables for the ROM and the final dump loop, or `&dev->res[i]` instead of a pointer
+induction variable. `addr = bar;` before the 64-bit test (not an else) and no `upper = 0` are what the original has.
+
+## Parked: `errmon_thread` (`0x0804e680`)
+
+The PCI error monitor thread `errmon_start` creates: attaches `errmon_isr` to IRQ `0x2035`, pushes `errmon_finish` as
+a cleanup handler, unmasks the PCIC error interrupts (`0x43ff` at `regs + 0x118`, `0x380f` at `+ 0x134`) and loops on
+`InterruptWait`, reading IR/AIR/CIR (`+ 0x114`/`0x11c`/`0x120`) and AINT/BMIR (`+ 0x130`/`0x138`) and logging them
+through `bitmask_snprintf` with the tables at `d_08050bf0`, `d_08050bd4`, `d_08050bac`, `d_08050b80`. Literals
+`0x08050ec4`-`0x08050f77` follow `errmon.c`'s. The draft is 2 of 368 halfwords off: after `InterruptAttach` the
+original has `cmp/pz r0; add #4,r15; bt.s; mov.l r0,@(8,r12)` (the `em->id` store in the delay slot), ours `cmp/pz;
+mov.l r0,@(8,r12); bt.s; add #4,r15`. Ours expands the store before the deferred argument pop; the original's pop
+comes first. No difference from `em->id = ...; if (em->id < 0)`, a `ret` local, a block-local `id`, `?:`/`&& 1`
+around the test or `errno != EOK`; storing `em->id = ret` after the failure block moves it past the cleanup push.
+What matched the rest: `char bits1[256], bits2[256], msg[512]` declared inside the `for` (the cleanup handler sits
+at `sp + 0`), `bmir = cir = air = 0;`, and AIR and CIR read before IR is written back.
+
+## Parked: `sh7785_read` and `sh7785_write` (`0x0804d720`, `0x0804d820`)
+
+The SH7785 module's config space `read` and `write` hooks (`pci_hw_funcs` slots 16 and 20): reject `bus > 0xff`,
+device `(devfn >> 3) & 31 > 15` and function `devfn & 7 > 7` with -1, write `0x80000000 | bus << 16 | dev << 11 |
+func << 8 | reg` to PCIPAR (`regs + 0x1c0`) and read or merge PCIPDR (`+ 0x220`) per size 1/2/4; `write` takes the
+value itself as its last argument, shifts it for every size and masks with `0xff`/`0xffff` or all ones. The draft
+has the original's control flow but not its registers (32 and 90 of 128 halfwords): the original computes the
+device in the `devfn` register (`r6`, read) or a copy (`r3`), the function in `r0` with `and #7,r0` in the first
+branch's delay slot, keeps `0xff` in `r8` for both the bus test and the byte mask (write, one saved register where
+ours needs two), and addresses PCIPAR as `@(r0,r2)` with `regs` in `r0`, PCIPDR through one `regs + 0x220` pointer
+(write) or `@(r0,r3)` (read). No change from `in32`/`out32`, separate `func`/`dev` declarations or the function
+number assigned first.

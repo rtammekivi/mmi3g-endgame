@@ -32,7 +32,7 @@ struct hddmgr_ocb {
     char *f20;
     char *name;
     int fd;
-    int isMount;
+    int flags;
     rcvid_item_t *head;
     pthread_mutex_t mutex;
     unsigned nextId;
@@ -59,6 +59,10 @@ typedef struct hddmgr_cfg {
     unsigned flags;
 } hddmgr_cfg_t;
 
+typedef struct hddmgr_ctl {
+    int f0;
+    unsigned f4;
+} hddmgr_ctl_t;
 
 typedef struct hddmgr {
     iofunc_mount_t mount;
@@ -88,11 +92,28 @@ typedef struct hddmgr {
         char *name;
         unsigned flags;
     };
+    struct hddmgr_path {
+        struct hddmgr_path *next;
+        struct hddmgr_path **prev;
+        char *name;
+    };
+    struct hddmgr_part {
+        struct hddmgr_part *next;
+        struct hddmgr_part **prev;
+        char *name;
+        char *dir;
+        int mflags;
+        char *type;
+        char *data;
+        int datalen;
+        char pad20[0xb4 - 0x20];
+        unsigned flags;
+    };
     struct hddmgr_f4a8 {
         int f0;
         struct hddmgr_attr *devs;
-        int f8;
-        int fc;
+        struct hddmgr_path *paths;
+        struct hddmgr_part *parts;
         struct hddmgr_proc *procs;
     } f4a8[1];
     struct hddmgr_pcache {
@@ -103,12 +124,16 @@ typedef struct hddmgr {
     } pcache[128];
     timer_t timerId;
     iofunc_notify_t notify[3];
-    int fcd8;
-    int fcdc;
+    int prefixCount;
+    struct hddmgr_prefix {
+        char *path;
+        int len;
+        int value;
+    } *prefixes;
     unsigned fce0;
-    int fce4;
-    int fce8;
-    int fcec;
+    int accessDef;
+    int accessAdv;
+    int accessSup;
     int fcf0;
     int fcf4;
 } hddmgr_t;
@@ -185,6 +210,7 @@ int hddMgrFsmRun(void *fsm) __asm__("FUN_0804c718");
 int hddMgrFsmSetEvent(void *fsm, int event) __asm__("FUN_0804d29c");
 int hddMgrFsmChanged(void *fsm) __asm__("FUN_0804cebc");
 int hddMgrEventInit(void *queue, dispatch_t *dpp, int arg) __asm__("FUN_08050958");
+char *hddMgrProcCacheName(hddmgr_t *mgr, pid_t pid, int nd, unsigned *flags) __asm__("FUN_08044f60");
 int hddMgrTimerPulse(message_context_t *ctp, int code, unsigned flags, void *handle) __asm__("FUN_08044a20");
 
 time_t getTimestamp(void) __asm__("FUN_08050f78");

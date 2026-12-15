@@ -54,8 +54,6 @@ extern const char aa_hu_key[];
 #define KEY_CHANGED 64
 #define TURN_FILE "/fs/tmpfs/aa_turn"
 #define TURN_MAX 8
-#define HOME_FILE "/fs/tmpfs/aa_home"
-#define HOME_GAP_US 350000
 #define SRC_WAIT_MS 8000
 #define SRC_LINGER_MS 1500
 #define STAMP_MOD 100000000L
@@ -164,7 +162,6 @@ static struct {
 	unsigned key_n;
 	int turn_mode;
 	uint64_t turn_read_us;
-	int home_mode;
 	unsigned key_first_ms;
 	unsigned key_first_n;
 	unsigned key_big_ms;
@@ -1095,39 +1092,6 @@ static void tap(int k)
 	aa_send_key(g.aa, k, 0);
 }
 
-static void *home_thread(void *arg)
-{
-	usleep(HOME_GAP_US);
-	pthread_mutex_lock(&g.aa_lock);
-	if (g.aa)
-		tap((int)(intptr_t)arg);
-	pthread_mutex_unlock(&g.aa_lock);
-	return NULL;
-}
-
-static void home_key(void)
-{
-	static const char *const names[] = { "HOME", "HOME twice", "HOME, then BACK", "HOME as a long press", "key 2" };
-	int m = (int)tune(HOME_FILE, 1), next = 0;
-	pthread_t t;
-
-	if (m < 0 || (m > 4 && m < 16))
-		m = 1;
-	if (m != g.home_mode)
-		logmsg("home: mode %d (%s)", m, m < 16 ? names[m] : "that key code");
-	g.home_mode = m;
-	if (m == 3)
-		aa_send_key_long(g.aa, AA_KEY_HOME);
-	else
-		tap(m >= 16 ? m : m == 4 ? AA_KEY_MENU : AA_KEY_HOME);
-	if (m == 1)
-		next = AA_KEY_HOME;
-	else if (m == 2)
-		next = AA_KEY_BACK;
-	if (next && pthread_create(&t, NULL, home_thread, (void *)(intptr_t)next) == 0)
-		pthread_detach(t);
-}
-
 static void media_skip(void)
 {
 	if (!g.native || !player_wanted())
@@ -1209,10 +1173,7 @@ static void hmi_key(char type, int code, int a, int b, long stamp)
 		} else if (k && down) {
 			if (k == AA_KEY_NEXT || k == AA_KEY_PREV)
 				media_skip();
-			if (k == AA_KEY_HOME)
-				home_key();
-			else
-				tap(k);
+			tap(k);
 			sent = 1;
 		}
 	} else if (type == 'M' && g.joy[0] != '-') {
@@ -1644,7 +1605,6 @@ int main(int argc, char **argv)
 	g.graph_fd = -1;
 	g.dump_fd = -1;
 	g.hmi_fd = -1;
-	g.home_mode = -1;
 	g.sock = -1;
 	audio_defaults(&g.audio);
 	if (audio_cfg_load(&g.audio, AUDIO_CFG_SAVED) > 0)

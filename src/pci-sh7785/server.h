@@ -31,7 +31,10 @@ struct pci_bus {
     uint8_t pri;
     uint8_t bus;
     uint8_t sub;
-    uint8_t r13[0x30 - 0x13];
+    uint8_t r13[5];
+    uint64_t io_size;
+    uint64_t mem_size;
+    uint64_t pmem_size;
     uint64_t mem_base;
     uint64_t mem_limit;
     uint64_t io_base;
@@ -72,26 +75,6 @@ struct pci_res {
     uint64_t size;
     unsigned flags;
 };
-extern const char s_failed[] __asm__("s_0804f870");
-
-struct pci_hw_funcs {
-    void *r00[4];
-    int (*read)(void *hdl, uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf);
-    int (*write)(void *hdl, uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf);
-    void *r18[3];
-    int (*xlate)(void *hdl, uint64_t addr, uint64_t *out, unsigned flags);
-};
-
-struct pci_hw {
-    const struct pci_hw_funcs *funcs;
-};
-
-struct pci_window {
-    uint64_t start;
-    uint64_t end;
-    uint64_t r10[2];
-};
-
 struct pci_devinfo {
     struct pci_devinfo *next;
     uint32_t r04;
@@ -104,13 +87,59 @@ struct pci_devinfo {
     uint16_t subvendor;
     uint16_t subdevice;
     uint32_t class;
-    uint8_t r1c[0xf9];
+    uint32_t r1c;
+    struct pci_res res[6];
+    struct pci_res rom;
+    struct pci_res io_window;
+    struct pci_res mem_window;
+    struct pci_res pmem_window;
+    uint32_t r110;
+    uint8_t attach;
     uint8_t r115;
     uint8_t r116[2];
     uint8_t revision;
+    uint8_t r119;
+    uint8_t r11a;
+    uint8_t r11b;
+    uint8_t r11c;
+    uint8_t pm_cap;
+    uint16_t pm_ctl;
 };
 
+extern const char s_failed[] __asm__("s_0804f870");
+
+struct pci_hw_funcs {
+    void *r00;
+    int (*init)(const char *opts, void **hdl);
+    int (*shutdown)(void *hdl);
+    void *r0c;
+    int (*read)(void *hdl, uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, void *buf);
+    int (*write)(void *hdl, uint8_t bus, uint8_t devfn, unsigned offset, unsigned count, const void *buf);
+    void *r18[3];
+    int (*xlate)(void *hdl, uint64_t addr, uint64_t *out, unsigned flags);
+};
+
+struct pci_hw {
+    const struct pci_hw_funcs *funcs;
+    void *handle;
+    struct pci_hw *next;
+};
+
+struct pci_window {
+    uint64_t start;
+    uint64_t end;
+    uint64_t r10[2];
+};
+
+
 extern struct pci_devinfo *pci_devices __asm__("d_080524c8");
+
+struct pci_ocb {
+    uint8_t r00[0x18];
+    int ndevs;
+    int nattach;
+    struct pci_devinfo *devs[20];
+};
 
 extern struct pci_hw *pci_hw __asm__("d_080525f8");
 extern void *pci_hw_handle __asm__("d_080524dc");

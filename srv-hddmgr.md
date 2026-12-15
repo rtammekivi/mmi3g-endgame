@@ -33,3 +33,35 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   Ruled out: declaration order (it does set the stack slots: `ppid`, `pflags`, `parent`, `slot`, `oldest`, `cache`),
   a late `name = NULL`, one exit through `name`, a separate hit variable, `register`. The cache loops index
   `cache[i]` (a pointer walk keeps the slot address in a call-saved register).
+- The device array grow (`0x80454cc`): the original's second loop strength-reduces `&devs[i].id` and
+  `&devs[i].ocbList` into two pointers (`@r3`, `@r2`, `@(4,r2)` for `attached`), and `realloc`'s result and `idx`
+  sit in `r9` and `r10`. Mine either multiplies every pass (`devs[i]`) or walks one `dev` pointer with `dev + 64`
+  bases; a `head = &devs[i].ocbList` pointer does match the original's `+ 92` stores in the first loop and the
+  in-range path.
+- The `/proc/mount` server lookup (`0x80455c4`): the original puts "Hasn't found server" after "Linked name is too
+  long", far from the `readdir` test, and the success `sprintf` behind both; it loads every call address from the
+  pool. Mine keeps the error blocks in source order and holds `hddMgrLogError` and `closedir` in `r9`/`r10` (a
+  `for (;;)` or `goto` loop; `while` rotates the `readdir` test to the bottom). The strings and argument order
+  match (`*path != '/' ? "/" : ""`).
+
+- The partition mount loop (`0x8045cd8`): all but the first `continue` branch (`mode == 1 && (*mask & bit)`)
+  matches, with `mgr = &hddMgr` for the `@(r0,r1)` `0x4b4` load and `bit <<= 1` in each branch. The original leaves
+  that branch's `bt` slot empty and fills its `bra` from the target (`add r11,r11; bra; mov.l @r8,r8`); mine fills
+  the `bt.s` with `mov r8,r1` and puts the `add` in the `bra` slot. Ruled out: `goto next`, `continue` after
+  `p = p->next` in either order, a `for` with `p = p->next, bit <<= 1`, `while` instead of `do`.
+- The partition unmount loop (`0x8045e9c`): all but the reload of `unmounted` for the final `if (unmounted)` (and the
+  same load in the "No paths" delay slot) match; the original loads it into `r0`, mine into `r1`. `strerror(*e)`
+  with `e = &errno` before the `?:` arguments gives the original's early `__get_errno_ptr` call. Ruled out: a `char`
+  return, swapping the two out-param stores, dropping the `head` copy.
+- The blocking check (`0x8046370`): the switch body matches (the `_IO_CONNECT` arm, `(ioflag - 1) & 3`, the ocb arm
+  as `if (ocb != NULL) {...} else { log; break; }`). The head doesn't: the original sets `r0 = 22` first, the
+  argument checks fall into a `bra` trampoline right after them, and the `> 26` range check branches back to it with
+  `mov #0,r0` in the slot. An `int ret = EINVAL` with an empty then-arm gives the early `r0`, but the range check's
+  `ret = 0` arm becomes its own `bra` block that the argument checks reuse. Ruled out: separate `return EINVAL`s, one
+  `||` chain with `return`, `return ret`, `ret = 0` before the range check (that `ret` gets `r9` as the zero source
+  for the `*block = 0` stores), the in-range arm first.
+- The per-thread buffer (`0x8046e44`): the logic matches (the `if (buf == NULL) size = 0;` mask, `e1 || e2` as
+  `or`), but the original keeps `size` in `r10`, `buf` in `r11` and the result in `r1` with `cur` left in `r0`;
+  mine swaps `r10`/`r11` and puts the result in `r0` (`cur` moves to `r2`). A `ret = NULL` initialiser makes `ret`
+  live across the calls (`r9`); early returns put each value straight in `r0`. Ruled out: `if (mgr == NULL) ret =
+  NULL; else`, declaration order.
