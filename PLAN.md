@@ -103,13 +103,23 @@ Harman's 8250 serial driver on io-char (`usr/bin/devc-ser8250hb`), GCC 3.4.4 `-m
 asm-first link (ld 2.16.1, `hashorder split`, `.data` 8-aligned by `units/align.o`). The code from `0x08050120` (the
 `_Salloc_*` allocator helpers) and QNX's static slog are linked behind `libc.so.2`.
 
+## srv_drivehandler
+
+The CAM disc drive handler, HB framework C++ (`HBOperatingSystemQNX`, `CSGDriveHandlerStub`, `CSPLoaderControl*`),
+about 2300 functions behind the asm-first link (ndr's layout); C++ goes to source unit by unit as `split` lines
+(`srv_drivehandler.md`). MMI3GApplication's HB classes (`CHBTrace`) are the reference for shared code.
+
+## dev-irc
+
+The InfotainmentRecorder (slog filter into buffer, log files and clients), HB framework C++, about 1800 functions
+behind the asm-first link (ndr's layout); C++ goes to source unit by unit (`dev-irc.md`).
+
 ## Harman ifs-root binaries still copied from stock
 
 `make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
 verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `<name>.md` for its notes.
 
-- HB framework C++ (`HBOperatingSystemQNX`, `CHBTrace`): `usr/bin/srv_drivehandler`, `usr/apps/dev-irc`.
 - Harman resource managers and drivers: `vdev-logvolmgr`, `multicored`, `devb-sdc-hbfpga`,
   `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
   `vdev-medialaunch`, `mme-update`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`, `wrhex`,

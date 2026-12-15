@@ -1,0 +1,17 @@
+%C is the InfotainmentRecorder.
+
+   The InfotainmentRecorder reads from slog and writes the filtered 
+   message to buffer, logs and clients.
+
+Options
+ -v                   verbose level 0 to 10 are supported
+                      -       nothing but fatal program aborts.
+                      - v     plus errors 
+                      - vv    plus warnings
+                      - vvv   plus additional important messages
+                      - vvvv  plus infos about program flow.
+                      - vvvvvvvvvv Everything, don't use!
+
+-c config          config file.
+
+-p prio            task priority (overides global value in config file).
