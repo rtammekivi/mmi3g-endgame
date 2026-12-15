@@ -91,7 +91,7 @@ every key release came late and in pairs.
 |---|---|---|---|
 | NAV (5) | taken (`KeyEventDistributor` hook): NAVIGATION (65538, `-N`), the phone's navigation | goes to the stock navigation, which becomes the active application and lights NAV; Android Auto (screen 37) is shown over it once the screen has changed (at most 1 s) | stock |
 | Knob turn and press (17), BACK (15), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, D-pad | stock | stock |
-| Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | the screen's key handlers: HOME, play/pause, D-pad left and right (jump between screen areas) by default (`-k`); 9 and 12 are sent on release; held for 0.8 s, 9 switches the display off (on every screen, as SETUP's "Switch off display") and 12 opens the sound menu (below) instead | stock (9 held: display off) | stock (9 held: display off) |
+| Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | 9 HOME (sent on release; held for 0.8 s it switches the display off on every screen, as SETUP's "Switch off display"), 11 the voice key (Assistant), 12 the sound menu (below) on a short press as on the stock screens, 10 unused (`-k` remaps) | stock (9 held: display off) | stock (9 held: display off) |
 | MED (2) | while Android Auto holds the speakers: taken, MEDIA (65537), the phone's media app | while Android Auto holds the speakers: taken, Android Auto is shown and gets MEDIA | stock |
 | Prev/next (13/14; the steering wheel's next/prev most likely arrive as these too) | taken (hook): prev/next | taken while Android Auto holds the speakers (`MEDIA 1` from `aad`), else stock | stock |
 | Push-to-talk on the wheel (18), SDS key (21) | taken: a short press of 18 is sent on release as Android Auto's voice key (Assistant); a long press (23) is left to the stock voice control | same | stock |
@@ -102,11 +102,11 @@ every key release came late and in pairs.
 
 Sound menu: in the stock radio and media screens the bottom-right soft key (12, `SK_SE`) opens the sound menu
 (bass, treble, balance and the rest; the tone module's `AmplifierTLS`, included into the radio's or media's local setup
-slot) and BACK, or the key again, returns. On the Android Auto screen a long press of 12 fires SM event 40999, which
+slot) and BACK, or the key again, returns. On the Android Auto screen pressing 12 fires SM event 40999, which
 the navigation's top-level state (`NaviSMM`, the application under Android Auto) takes into its own `AmplifierTLS`
 slot (40423). BACK out of the menu returns to the navigation (transition 40981), and the HMI shows Android
 Auto again (`sound: closed on screen <id>, showing Android Auto` in `/tmp/aa-hmi.log`). Over another application
-(Android Auto shown by MED or `-v` over the radio) the long press does nothing.
+(Android Auto shown by MED or `-v` over the radio) the key does nothing.
 
 If `aad` disconnects or the session ends, the HMI closes the screen. `KeyEventDistributor` hands BACK (15) to the current screen twice when the screen consumes it; the
 screen only forwards keys that are not consumed yet.

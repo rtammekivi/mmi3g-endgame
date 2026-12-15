@@ -47,7 +47,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final int BARGRAPH_METERS = 300;
     public static final int SOUND = 40999;
     static final int SOUND_KEY = 12;
-    static final long SOUND_LONG_MS = 800L;
     static final String OFF_FILE = "/HBpersistence/aa_off";
     private static AndroidAutoLink instance;
     private static volatile boolean off = new File(OFF_FILE).exists();
@@ -88,9 +87,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private int navSeq;
     private boolean pttLong;
     private boolean pttDown;
-    private int soundSeq;
-    private boolean soundDown;
-    private boolean soundLong;
     private volatile boolean soundOpen;
 
     public static synchronized void start() {
@@ -614,37 +610,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     }
 
     private void soundPress(boolean bl) {
-        final int n;
-        synchronized (this) {
-            if (!bl) {
-                ++this.soundSeq;
-                boolean bl2 = this.soundDown && !this.soundLong;
-                this.soundDown = false;
-                if (bl2 && this.session) {
-                    this.send("K P " + SOUND_KEY);
-                    this.send("K R " + SOUND_KEY);
-                }
-                return;
-            }
-            this.soundDown = true;
-            this.soundLong = false;
-            n = ++this.soundSeq;
+        if (bl) {
+            this.openSound();
         }
-        Thread thread = new Thread(){
-
-            public void run() {
-                AndroidAutoLink.sleep(SOUND_LONG_MS);
-                synchronized (AndroidAutoLink.this) {
-                    if (n != AndroidAutoLink.this.soundSeq || !AndroidAutoLink.this.soundDown) {
-                        return;
-                    }
-                    AndroidAutoLink.this.soundLong = true;
-                }
-                AndroidAutoLink.this.openSound();
-            }
-        };
-        thread.setDaemon(true);
-        thread.start();
     }
 
     private void openSound() {

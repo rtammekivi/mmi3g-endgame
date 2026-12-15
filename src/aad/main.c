@@ -1266,9 +1266,7 @@ int main(int argc, char **argv)
 	g.keymap[17] = AA_KEY_ENTER;
 	g.keymap[15] = AA_KEY_BACK;
 	g.keymap[9] = AA_KEY_HOME;
-	g.keymap[10] = AA_KEY_LEFT;
-	g.keymap[11] = AA_KEY_TOGGLE_PLAY;
-	g.keymap[12] = AA_KEY_RIGHT;
+	g.keymap[11] = AA_KEY_MIC;
 	g.keymap[16] = AA_KEY_TOGGLE_PLAY;
 	g.keymap[5] = AA_KEY_NAV;
 	g.keymap[2] = AA_KEY_MEDIA;
