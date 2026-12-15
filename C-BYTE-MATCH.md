@@ -1424,6 +1424,25 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `register int ret __asm__("r9");` costs no insns, so the range holds (btlink_devctl's pair helper, `ret = -1`
   before the `s == 0` test: 6 halfwords to 0).
 - **Switch arms left as full copies**: at `-Os` block reordering is off (`-fno-reorder-blocks` changes nothing), so arms sit in source order and only cfgcleanup's block merging moves them. Identical arms the original keeps as separate copies, each reloading the same values into a rotating set of registers, share a spilled pseudo: the reloads differ per copy, so crossjumping cannot merge them. Ours merges them while that value has a hard register (PDI_ParseLines). The rotation (`r7 r3 r0 r4 r1 r6 r2` for successive copies of a `mov #0` stored to the slot) is reload's spill-register round robin, so it identifies the spilled variable; the flags do not cause it.
+- **Case stores to spilled flags in the wrong registers**: `case 'x': flag = 1; break;` with `flag` in a frame slot
+  takes two reload registers (the slot base, the `1`), handed out by reload's round robin over the spill registers
+  (r0-r2) in insn order, restarting after the `casesi`'s forced r0. Which registers a case gets, whether its store
+  comes out `@(r0,r14)` or `@(disp,rB)`, and whether its tail crossjumps with an identical one (and so escapes
+  regrename) all follow from the number of reloads in the cases before it in source order; `-dg` prints the
+  sequence. The block layout barely depends on case order, so classify each firmware case by the round-robin slot
+  its registers imply, enumerate every case order (a store is one pair, two flags two, `strtoul`/`exit` cases none)
+  that gives those slots, and compile only those: srv-starter-ClientQNX's getopt loop matched with
+  `p b e P c i I s v r h` out of 2808 candidates, where greedy and two-move order sweeps stalled.
+- **`exit()` in the last case loaded after the call before it**: an insn right after a NOTE_INSN_LOOP_END is a
+  scheduling barrier, so in `for (;;) { c = getopt(); if (c == -1) break; switch (c) { ... case 'h': printf(); exit(0);
+  } }` the `exit` address cannot move above `printf`'s `jsr`. `while ((c = getopt(...)) != -1) { switch ... }` puts
+  the rotated test between the last case and the loop end (srv-starter-ClientQNX).
+- **A loop's struct base in a callee-saved register, the pre-loop stores through a second copy of it**: `mov r8,r6`
+  for `&s` in the call of a `while (call(&s) == 0)` loop and `@(4,r8)` field reads, but `mov.w K,r7; add r14,r7`
+  for the stores before the loop, is loop.c hoisting the frame address out of the loop with
+  `-fno-rerun-cse-after-loop` keeping the two apart; a pointer local or an `interface_check *` for a member makes cse
+  merge them. Plain `s.field` everywhere gives it, and a `&s.member` the original keeps in a spill slot comes from the
+  same hoisting (srv-starter-ClientQNX).
 - **A last call in a `void` function that is not a sibcall**: `jsr` and the plain epilogue, with the callee
   address in `r0` (an `int` callee), is a dead store after the call (`f(0, p, n); p = 0;` on a by-value
   parameter), which takes the call out of tail position (ndr `freeBuffer`). Callee types alone (variadic, `float`

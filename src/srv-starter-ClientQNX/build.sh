@@ -47,7 +47,7 @@ done
 
 "$gcc/xgcc" -B"$gcc/" -m4 -ml -fno-leading-underscore -nostdinc -I"$gcc/ginclude" -I"$src" "${qnxdefs[@]}" \
     -O2 -fno-omit-frame-pointer -falign-functions=1 -falign-jumps=1 -falign-labels=1 -falign-loops=1 -fno-regmove \
-    -frename-registers -fno-gcse -fno-rerun-cse-after-loop -fno-cse-follow-jumps -fno-unit-at-a-time -fdata-sections \
+    -frename-registers -fno-gcse -fno-rerun-cse-after-loop -fno-strict-aliasing -fno-unit-at-a-time -fdata-sections \
     -S -o srvStarterClient.s "$src/srvStarterClient.c"
 python3 -I "$root/tools/parkgen.py" "$original" "$root/layout/srv-starter-ClientQNX.park" fw
 python3 -I "$root/tools/strorder.py" srvStarterClient.s "$original" fw/park
