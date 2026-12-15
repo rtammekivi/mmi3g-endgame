@@ -56,5 +56,5 @@ python3 -I "$root/tools/splicefn.py" srvStarterClient.s fw/park
 
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc --gc-sections -s -o srv-starter-ClientQNX.ld \
     crt1.o crti.o crtbegin.o srvStarterClient.o libsocket.so.2 libecpp-ne.so.4 libgcc.a libc.so.2 crtend.o crtn.o
-"$root/tools/mkifs_strip.py" --paddr 0x0d1d1000 --size 0x2b0c --bss-paddr-zero srv-starter-ClientQNX.ld \
+"$root/tools/mkifs_strip.py" --paddr 0x0d1d1000 --size 0x2b0c --zero-rw-paddr srv-starter-ClientQNX.ld \
     srv-starter-ClientQNX

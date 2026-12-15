@@ -54,6 +54,7 @@ def load_regions(gendir):
 interior = {}
 gcnames = {}
 namepos = {}
+textalign = [5]
 
 
 def load_config(path):
@@ -62,6 +63,7 @@ def load_config(path):
     interior.clear()
     gcnames.clear()
     namepos.clear()
+    textalign[0] = 5
     for line in open(path):
         p = line.split("#", 1)[0].split()
         if not p:
@@ -91,6 +93,8 @@ def load_config(path):
             weak.add(None)
             if "split" in p[1:]:
                 weak.add("")
+        elif p[0] == "textalign":
+            textalign[0] = int(p[1])
         elif p[0] == "gcref":
             gcrefs.setdefault(int(p[1]), []).extend(p[2:])
         elif p[0] == "namepos":
@@ -223,8 +227,17 @@ def main():
         pltrel = [n for off, t, n, _ in dyn.relas(23, 2)]
         o = dyn.d
         osecs = sections(o)
-        pltbase = next(s[4] for s in osecs if s[0] == ".plt")
-        plt = {pltbase + 28 * (i + 1): n for i, n in enumerate(pltrel)}
+        pltbase = next((s[4] for s in osecs if s[0] == ".plt"), None)
+        if pltbase is not None:
+            plt = {pltbase + 28 * (i + 1): n for i, n in enumerate(pltrel)}
+        else:
+            init = dyn.tags[12]
+            slots = {off: n for off, t, n, _ in dyn.relas(23, 2)}
+            plt = {}
+            for a in range(init & ~3, init + 28 * (len(slots) + 8) + 0x200, 4):
+                n = slots.get(struct.unpack_from("<I", o, dyn.at(a))[0])
+                if n is not None and n not in plt.values():
+                    plt[a - 20] = n
         for u, g in gaps.items():
             if ".text" in g:
                 a, b = g[".text"]
@@ -287,7 +300,8 @@ def main():
             out.write("".join("\t.weak %s\n" % n for n in imports.values() if n in weak))
         for name, (a, b) in g.items():
             flags = {".text": '"ax",@progbits', ".init": '"ax",@progbits', ".fini": '"ax",@progbits', ".bss": '"aw",@nobits'}.get(name, '"a",@progbits' if name == ".rodata" else '"aw",@progbits')
-            align = next(k for k in ((5, 4, 3, 2, 1, 0) if name in (".text", ".fini") else (2, 1, 0)) if a % (1 << k) == 0)
+            align = next(k for k in (range(textalign[0], -1, -1) if name in (".text", ".fini") else (2, 1, 0))
+                         if a % (1 << k) == 0)
             if args.align_units and a % (1 << dict(aligns).get(name, 0)) == 0:
                 align = max(align, dict(aligns).get(name, 0))
             out.write('\n\t.section %s,%s\n\t.p2align %d\n' % (name, flags, align))

@@ -985,6 +985,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   struct field (`h->len`, `h->type` with `h = (struct Hdr *)f`). `f[1]` and `*q` are both `char` stores with no
   MEM_EXPR, so sched2 keeps an output dependence between them that raises the first store's priority; two fields of
   one struct are proven apart (`nonoverlapping_component_refs_p`) and the store drops to the end (Psc_SendMsg).
+  The reverse holds for direct fields: stores the original keeps in source order behind other field stores (where
+  ours fill load stalls early) go through an element of a one-element struct array (`mgr->grp[0].x = 0`) or a
+  `*mgr->name = '\0'` on a `char` array member (srv-hddmgr IoInit, Attach).
 - **Memory access ordered against a stack store**: a stack slot of a named local (also its reload spill) carries the
   variable as its MEM_EXPR, so sched2 proves it apart from fields and globals and hoists a load above its store. A
   load the original keeps behind such a store (a `char` guard byte after a spilled result, a field after a spill
