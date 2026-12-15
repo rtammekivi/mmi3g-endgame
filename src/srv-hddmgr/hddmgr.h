@@ -4,6 +4,11 @@
 #include <time.h>
 #include <pthread.h>
 #include <sys/slog.h>
+
+struct hddmgr_attr;
+struct hddmgr_ocb;
+#define IOFUNC_ATTR_T struct hddmgr_attr
+#define IOFUNC_OCB_T struct hddmgr_ocb
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
 
@@ -20,12 +25,40 @@ typedef struct rcvid_item {
     unsigned id;
 } rcvid_item_t;
 
-typedef struct rcvid_list {
-    char pad0[0x30];
+struct hddmgr_ocb {
+    iofunc_ocb_t hdr;
+    struct hddmgr_ocb *next;
+    struct hddmgr_ocb **prev;
+    char *f20;
+    char *name;
+    int fd;
+    int isMount;
     rcvid_item_t *head;
     pthread_mutex_t mutex;
     unsigned nextId;
-} rcvid_list_t;
+    unsigned serial;
+    int f44;
+};
+
+typedef struct hddmgr_ocb rcvid_list_t;
+
+struct hddmgr_attr {
+    iofunc_attr_t attr;
+    int id;
+    struct hddmgr_ocb *ocbList;
+    int attached;
+    char path[0x100];
+    char f164[0x100];
+    int f264;
+};
+
+typedef struct hddmgr_cfg {
+    int f0;
+    char *path;
+    char pad8[0x74 - 0x8];
+    unsigned flags;
+} hddmgr_cfg_t;
+
 
 typedef struct hddmgr {
     iofunc_mount_t mount;
@@ -48,15 +81,10 @@ typedef struct hddmgr {
     int resmgrId;
     int mountId;
     int f23c;
-    iofunc_attr_t attr;
-    int attrId;
-    int f29c;
-    int f2a0;
-    char f2a4[0x100];
-    char f3a4[0x4a8 - 0x3a4];
+    struct hddmgr_attr attr;
     struct hddmgr_f4a8 {
         int f0;
-        int f4;
+        struct hddmgr_attr *devs;
         int f8;
         int fc;
         int f10;
@@ -136,6 +164,9 @@ THREAD_POOL_PARAM_T *hddMgrIoBlock(THREAD_POOL_PARAM_T *ctp) __asm__("FUN_080446
 int hddMgrIoHandler(THREAD_POOL_PARAM_T *ctp) __asm__("FUN_0804677c");
 void hddMgrThreadBuffDestroy(void *buf) __asm__("FUN_08043404");
 int hddMgrQueueInit(void *queue, int count, int arg, int timeout) __asm__("FUN_080509fc");
+int hddMgrFsmInit(void *fsm, void *table) __asm__("FUN_0804afec");
+int hddMgrEventInit(void *queue, dispatch_t *dpp, int arg) __asm__("FUN_08050958");
+int hddMgrTimerPulse(message_context_t *ctp, int code, unsigned flags, void *handle) __asm__("FUN_08044a20");
 
 time_t getTimestamp(void) __asm__("FUN_08050f78");
 time_t loadTimestamp(void) __asm__("FUN_08050f90");
