@@ -48,3 +48,11 @@
 0804ea40 src/PSSBSSProcess/libpm/pmd_handler.c
 0804eb80 src/PSSBSSProcess/libpm/pmd_power.c
 0804ed60 src/PSSBSSProcess/libpm/pmd_setmode.c
+0804ef40 src/PSSBSSProcess/libps/drv_ps_obj_id.c .rodata=08052514
+0804f220 src/PSSBSSProcess/libps/ps_obj_close.c
+0804f320 src/PSSBSSProcess/libps/ps_connect.c .data=080537f0 .rodata=0805254c
+0804f440 src/PSSBSSProcess/libps/ps_obj_load.c
+0804f540 src/PSSBSSProcess/libps/ps_obj_loadable.c
+0804f620 src/PSSBSSProcess/libps/ps_obj_store.c
+0804f700 src/PSSBSSProcess/libps/ps_obj_open.c
+0804f860 src/PSSBSSProcess/libps/ps_obj_unlink.c
