@@ -79,7 +79,7 @@ screen covered it no longer leaves a black screen.
 
 Control socket: `aad` connects to `127.0.0.1:37001` and sends `SESSION 1`/`SESSION 0` around a phone session and
 `SHOW`/`HIDE`; the HMI sends `SHOWN 1|0` when the screen connects or disconnects (`aad` sets the video focus from it),
-key lines `K P|R <code>`, `K T <code> <direction> <clicks>`, `K M <code> <direction>` (`aad` sends the phone key down and up together on `K P` and ignores `K R`; `aad -r` forwards both as they come), the car data lines in
+key lines `K P|R <code>`, `K T <code> <direction> <clicks>`, `K M <code> <direction>` (`aad` sends the phone key down and up together on `K P` and ignores `K R`; `aad -r` forwards both as they come; the screen's own keys carry one more number, `K P <code> 0 0 <stamp>`, `K T <code> <direction> <clicks> <stamp>`, `K M <code> <direction> 0 <stamp>`: the time the HMI queued the event, `System.currentTimeMillis()` modulo 10^8, which `aad` compares with its own clock for the `ms in the HMI` figure of its key log line), the car data lines in
 "Car data", the audio management lines in "Audio", and `MEDIA 1|0` while Android Auto holds or loses the speakers. During a
 session the HMI logs every key code it sees (`key <code> P|R [shown] [media]`) to `/tmp/aa-hmi.log`. The HMI's socket has `TCP_NODELAY`, and `aad` answers every
 key line with a space (the HMI trims it): on card 1121 neither was there and a key line written while the previous
@@ -277,7 +277,8 @@ Card 1117 = 1116 (raw H.264 timing) plus `NvDspCodecs.elf` with the 800-wide pat
 
 ## Latency: key to screen
 
-Desk work of 2026-12-15, built but not yet on the car. Three changes, each with a switch back:
+Desk work of 2026-12-15, built but not yet on the car. Three changes, each with a switch back (knob turns: see
+"Knob turns" below):
 
 | Change | Was | Now | Back to the old behaviour |
 |---|---|---|---|
@@ -289,23 +290,57 @@ Left alone, with the reason: the 100 ms key grid (IOC, the stock screens have it
 1-5 ms and it keeps a burst out of the decoder), the phone's video configuration (no field for latency, 60 fps is
 not decodable), the DSP's decode time and its 0-33 + 17 + 33 ms to the last line of the video port.
 
+Knob turns (second desk pass, 2026-12-15): nothing on the head unit holds a turn back. Where its time goes:
+
+| Stage | ms | Basis |
+|---|---|---|
+| Panel and IOC to the HMI event | 0-100, 50 on average | turns sit on the same 100 ms grid as presses (65 `key T` lines of car-1214/1215: one phase per run, 40-79 ms modulo 100 for 62 of them, and gaps of 100 or 200 ms within a turn), a faster turn arrives as one event with a click count (8 of the 65); the stock screens get the same events |
+| HMI: event queue, `KeyEventDistributor`, `AndroidAutoScreen.keyTurned`, socket write | 1-3 expected | the thread and call path of the stock rotary widgets; no timer, no acceleration, no merging, and the write does not wait for `aad`'s reply byte. Logged now: `ms in the HMI` |
+| `aad`: line, session lock, one TLS record, one `send` | under 1, a few behind a video chunk | `TCP_NODELAY`; the lock is shared with the receive loop for one 16 KB chunk at most. Logged now: `sent in` |
+| adblink and USB | 1-5 | forwards on receipt, no flush timer; a write waits for the phone's OKAY of the one before (a video ack, 30 a second) |
+| Phone: rotary event to the first changed picture | not known, 60 assumed | the phone sends a picture every 33 ms also when nothing changes (10-11 bytes). Logged now: `key: changed picture after` |
+| `aad` to the LCD | about 150 | feed, io-media, DSP decode, video port, capture, compositor: see above |
+
+So a turn shows after about 270-290 ms where a stock list should answer in about 100 ms (grid plus one HMI repaint,
+estimated, not measured), and the difference is the phone and the video path, not the turn. What is turn-specific is on the phone, which the head unit can only probe: `aad` re-reads
+`/fs/tmpfs/aa_turn` (at start, then after a turn, at most once a second) and sends a turn as
+
+| `aa_turn` | A turn of n clicks goes to the phone as |
+|---|---|
+| absent or 0 | one rotary event with delta ±n (as before) |
+| 1 | n rotary events with delta ±1, in case the phone moves one step per event whatever the delta |
+| 2 | n taps of D-pad down (right turn) or up (left turn): the focus path of the joystick instead of the scroll path. Wrong in horizontal rows; a probe, not a default |
+
+The log line `turns: mode <n> (...)` marks every change. The HMI no longer writes a `turn` line to `/tmp/aa-hmi.log` for the
+main knob while Android Auto plays music (one file write per turn on the event thread, before the turn was handed on);
+the cluster roller still logs.
+
 Car test:
 
 1. `/tmp/aad.log` at start: `video crop 0 wide, keys tapped on the press` and `feed: ... pad 1 ms`.
 2. Press the knob, BACK and a corner key: the phone reacts at the press, not at the release. Every key logs
-   `key P <code> 0 0`; the next key (or 0.5 s) logs `key: picture after <ms> ms (<bytes> B), largest <bytes> B after
-   <ms> ms` for the one before: the time from the key going to the phone to the first picture and to the largest
-   one coming back (phone and USB only). `key: sent after <ms> ms` appears only when sending took over 5 ms.
-   Compare with `aad -r`.
-3. `dsp:` lines every 5 s: `oldest` (40 ms padding: 45-85 ms) and `dropped` (24-33 per 5 s) should both fall.
+   `key P <code> 0 0: <ms> ms in the HMI, sent in <ms> ms`: from the HMI queuing the event to `aad` reading its
+   line (with the new `lsd.jxe` only), and from there to the end of the write towards the phone. A key that
+   comes while the picture has been still for 0.3 s is measured: 0.5 s later (or at the next key after that)
+   `key: changed picture after <ms> ms (<bytes> B), largest <bytes> B after <ms> ms, <n> keys` gives the time
+   from the write to the first picture over 64 bytes and to the largest one (phone and USB only; `<n>` keys came
+   within the 0.5 s), or `key: no changed picture within <ms> ms`. Compare with `aad -r`.
+3. Knob turns, on a screen that stands still (a list or the launcher, not a moving map): turn one click, wait a
+   second, repeat ten times each way. `key T 17 <direction> 1: <a> ms in the HMI, sent in <b> ms` and `key:
+   changed picture after <c> ms`: a + b is the head unit's share (expected under 10 ms), c the phone's (plus USB). Then
+   `echo 1 > /fs/tmpfs/aa_turn` and `echo 2 > /fs/tmpfs/aa_turn` (effective from the second turn after it, `turns: mode`
+   in the log): compare c and the feel; with 1, also whether a fast turn (`key T 17 <direction> 2`) now moves two
+   steps where it moved one. `rm /fs/tmpfs/aa_turn` goes back.
+4. `dsp:` lines every 5 s: `oldest` (40 ms padding: 45-85 ms) and `dropped` (24-33 per 5 s) should both fall.
    Watch the CPU load of io-media and aad: the padding is now 30 x 64 KB a second.
-4. Stop the head unit server on the phone and unplug during a session: the MMI froze once with `-P 1`
+5. Stop the head unit server on the phone and unplug during a session: the MMI froze once with `-P 1`
    (2026-12-14, before the dying-`aad` deadlock was fixed). If it does again, `aa_vpad` 40.
-5. With the new card, `iom_dbg.txt`: `cap ... late <n> poll 1`, with `sent` ~150, `drop` 0 and `minfree` as
+6. With the new card, `iom_dbg.txt`: `cap ... late <n> poll 1`, with `sent` ~150, `drop` 0 and `minfree` as
    before. Then `echo 0 > /fs/tmpfs/aa_vpoll`: `poll 0`, and `late` tells what the change was worth: near 150 means
    the stock loop found most frames already waiting (up to 22 ms each), near 0 that it was locked to them anyway.
    Check the reverse camera once (source 0 keeps the stock loop).
-6. A 240 fps phone video of knob and screen gives the total; before these changes about 320 ms for a knob press.
+7. A 240 fps phone video of knob and screen gives the total; before these changes about 320 ms for a knob press.
+   Film a turn on a stock list the same way: the difference is what the Android Auto path costs.
 
 ## Open, in order
 
