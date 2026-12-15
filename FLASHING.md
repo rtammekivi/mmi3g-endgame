@@ -23,10 +23,10 @@ How a card built here gets onto the 3G High (K0257).
 6. Device summary: with every device updated and none failed it shows for 8 s, then Continue and Abort documentation
    run by themselves and the unit restarts into the normal MMI. A failed device keeps the summary on screen: Continue,
    then "Start Diagnosis Tester: Main Unit/ Version Update": Abort documentation.
+7. Over serial: `cat /etc/version/ifs-root-version.txt` shows the card's version.
 
 Steps 4 and 6 run in the HMI of the firmware doing them: step 4 in the installed one, step 6 in the card's. Flashing
 from stock or an older build, step 4 still needs Retry once.
-7. Over serial: `cat /etc/version/ifs-root-version.txt` shows the card's version.
 
 The customer update (without the red menu) needs an `AudiUpdate.txt` and is not used.
 
