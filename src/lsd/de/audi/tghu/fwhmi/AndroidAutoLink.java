@@ -212,7 +212,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             return false;
         }
         int n4 = AndroidAutoLink.currentScreen(1);
-        if (n != 16) {
+        if (n == CLUSTER_ROLLER) {
             link.log("turn " + n + " " + n2 + " " + n3 + " on screen " + n4);
         }
         if (n != CLUSTER_ROLLER || !AndroidAutoLink.isAudioPage(n4)) {

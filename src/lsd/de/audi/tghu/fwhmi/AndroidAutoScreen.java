@@ -29,14 +29,14 @@ public class AndroidAutoScreen extends ScreenWidget {
     }
 
     public void keyTurned(WheelButtonEvent wheelButtonEvent) {
-        AndroidAutoLink.screenKey("K T " + wheelButtonEvent.getKeyCode() + " " + wheelButtonEvent.getDirection() + " " + wheelButtonEvent.getClickCount());
+        AndroidAutoLink.screenKey("K T " + wheelButtonEvent.getKeyCode() + " " + wheelButtonEvent.getDirection() + " " + wheelButtonEvent.getClickCount() + AndroidAutoScreen.posted(wheelButtonEvent));
         wheelButtonEvent.consume();
     }
 
     public void keyPressed(KeyEvent keyEvent) {
         if (!keyEvent.isConsumed() && AndroidAutoScreen.takes(keyEvent.getKeyCode())) {
             if (!AndroidAutoLink.soundKey(keyEvent.getKeyCode(), true)) {
-                AndroidAutoLink.screenKey("K P " + keyEvent.getKeyCode());
+                AndroidAutoLink.screenKey("K P " + keyEvent.getKeyCode() + " 0 0" + AndroidAutoScreen.posted(keyEvent));
             }
             keyEvent.consume();
         }
@@ -52,7 +52,7 @@ public class AndroidAutoScreen extends ScreenWidget {
     }
 
     public void keyMoved(JoystickEvent joystickEvent) {
-        AndroidAutoLink.screenKey("K M " + joystickEvent.getKeyCode() + " " + joystickEvent.getDirection());
+        AndroidAutoLink.screenKey("K M " + joystickEvent.getKeyCode() + " " + joystickEvent.getDirection() + " 0" + AndroidAutoScreen.posted(joystickEvent));
         joystickEvent.consume();
     }
 
@@ -60,6 +60,11 @@ public class AndroidAutoScreen extends ScreenWidget {
         if (screen instanceof AndroidAutoScreen) {
             ((AndroidAutoScreen)screen).getDisplayController().switchToModelContext();
         }
+    }
+
+    private static String posted(KeyEvent keyEvent) {
+        long l = keyEvent.getPosted();
+        return l > 0L ? " " + l % 100000000L : "";
     }
 
     private static boolean takes(int n) {

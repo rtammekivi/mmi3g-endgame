@@ -49,7 +49,11 @@ extern const char aa_hu_key[];
 #define GPS_STALE_US 5000000
 #define GRAPH_RESTART_MS 10000
 #define KEY_WINDOW_US 500000
-#define KEY_SLOW_US 5000
+#define KEY_QUIET_US 300000
+#define KEY_CHANGED 64
+#define TURN_FILE "/fs/tmpfs/aa_turn"
+#define TURN_MAX 8
+#define STAMP_MOD 100000000L
 
 enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3, CAR_FUEL = 1 << 4,
        CAR_GEAR = 1 << 5, CAR_ALT = 1 << 6 };
@@ -146,6 +150,10 @@ static struct {
 	int keymap[32];
 	int key_hold;
 	uint64_t key_us;
+	uint64_t pic_us;
+	unsigned key_n;
+	int turn_mode;
+	uint64_t turn_read_us;
 	unsigned key_first_ms;
 	unsigned key_first_n;
 	unsigned key_big_ms;
@@ -355,44 +363,65 @@ static void key_report(void)
 	if (!g.key_us)
 		return;
 	if (g.key_first_n)
-		logmsg("key: picture after %u ms (%u B), largest %u B after %u ms", g.key_first_ms, g.key_first_n,
-		       g.key_big_n, g.key_big_ms);
+		logmsg("key: changed picture after %u ms (%u B), largest %u B after %u ms, %u keys", g.key_first_ms,
+		       g.key_first_n, g.key_big_n, g.key_big_ms, g.key_n);
 	else
-		logmsg("key: no picture within %u ms", (unsigned)((now_us(NULL) - g.key_us) / 1000));
+		logmsg("key: no changed picture within %u ms, %u keys", (unsigned)((now_us(NULL) - g.key_us) / 1000),
+		       g.key_n);
 	g.key_us = 0;
+}
+
+static void key_tick(void)
+{
+	if (g.key_us && now_us(NULL) - g.key_us > KEY_WINDOW_US)
+		key_report();
 }
 
 static void key_picture(size_t n)
 {
-	uint64_t d;
+	uint64_t t = now_us(NULL);
 
+	key_tick();
+	if (n <= KEY_CHANGED)
+		return;
+	g.pic_us = t;
 	if (!g.key_us)
 		return;
-	d = now_us(NULL) - g.key_us;
-	if (d > KEY_WINDOW_US && g.key_first_n) {
-		key_report();
-		return;
-	}
 	if (!g.key_first_n) {
-		g.key_first_ms = (unsigned)(d / 1000);
+		g.key_first_ms = (unsigned)((t - g.key_us) / 1000);
 		g.key_first_n = (unsigned)n;
 	}
 	if (n > g.key_big_n) {
-		g.key_big_ms = (unsigned)(d / 1000);
+		g.key_big_ms = (unsigned)((t - g.key_us) / 1000);
 		g.key_big_n = (unsigned)n;
 	}
 }
 
-static void key_sent(uint64_t t0)
+static void key_sent(uint64_t t)
 {
-	uint64_t t = now_us(NULL);
-
-	if (t - t0 > KEY_SLOW_US)
-		logmsg("key: sent after %u ms", (unsigned)((t - t0) / 1000));
-	key_report();
+	key_tick();
+	if (g.key_us) {
+		g.key_n++;
+		return;
+	}
+	if (t - g.pic_us < KEY_QUIET_US)
+		return;
 	g.key_us = t;
+	g.key_n = 1;
 	g.key_first_n = g.key_big_n = 0;
 	g.key_first_ms = g.key_big_ms = 0;
+}
+
+static int hmi_age(long stamp)
+{
+	struct timespec ts;
+	long now;
+
+	if (stamp < 0)
+		return -1;
+	clock_gettime(CLOCK_REALTIME, &ts);
+	now = (long)(((uint64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000) % STAMP_MOD);
+	return (int)((now - stamp + STAMP_MOD) % STAMP_MOD);
 }
 
 static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
@@ -943,19 +972,50 @@ static unsigned car_sensors(void)
 	return m;
 }
 
-static void hmi_key(char type, int code, int a, int b)
-{
-	uint64_t t0 = now_us(NULL);
-	int sent = 0;
+static unsigned tune(const char *path, unsigned v);
 
-	logmsg("key %c %d %d %d", type, code, a, b);
+static void turn_mode(uint64_t t)
+{
+	static const char *const names[] = { "rotary, clicks in one event", "rotary, one event per click",
+					     "D-pad down and up" };
+	int m;
+
+	if (g.turn_read_us && t - g.turn_read_us < 1000000)
+		return;
+	g.turn_read_us = t;
+	m = (int)tune(TURN_FILE, 0);
+	if (m > 2)
+		m = 0;
+	if (m != g.turn_mode)
+		logmsg("turns: mode %d (%s)", m, names[m]);
+	g.turn_mode = m;
+}
+
+static void hmi_key(char type, int code, int a, int b, long stamp)
+{
+	uint64_t t0 = now_us(NULL), t1;
+	int age = hmi_age(stamp), sent = 0;
+
 	pthread_mutex_lock(&g.aa_lock);
 	if (!g.aa) {
 		pthread_mutex_unlock(&g.aa_lock);
+		logmsg("key %c %d %d %d: no session", type, code, a, b);
 		return;
 	}
 	if (type == 'T') {
-		aa_send_rotary(g.aa, a == 0 ? (b ? b : 1) : -(b ? b : 1));
+		int n = b <= 0 ? 1 : b > TURN_MAX ? TURN_MAX : b, i;
+
+		if (g.turn_mode == 2) {
+			for (i = 0; i < n; i++) {
+				aa_send_key(g.aa, a == 0 ? AA_KEY_DOWN : AA_KEY_UP, 1);
+				aa_send_key(g.aa, a == 0 ? AA_KEY_DOWN : AA_KEY_UP, 0);
+			}
+		} else if (g.turn_mode == 1) {
+			for (i = 0; i < n; i++)
+				aa_send_rotary(g.aa, a == 0 ? 1 : -1);
+		} else {
+			aa_send_rotary(g.aa, a == 0 ? (b ? b : 1) : -(b ? b : 1));
+		}
 		sent = 1;
 	} else if (type == 'P' || type == 'R') {
 		int down = type == 'P', k = 0;
@@ -995,9 +1055,20 @@ static void hmi_key(char type, int code, int a, int b)
 			sent = 1;
 		}
 	}
+	t1 = now_us(NULL);
 	if (sent)
-		key_sent(t0);
+		key_sent(t1);
 	pthread_mutex_unlock(&g.aa_lock);
+	if (!sent)
+		logmsg("key %c %d %d %d", type, code, a, b);
+	else if (age < 0)
+		logmsg("key %c %d %d %d: sent in %u.%u ms", type, code, a, b, (unsigned)((t1 - t0) / 1000),
+		       (unsigned)((t1 - t0) / 100 % 10));
+	else
+		logmsg("key %c %d %d %d: %d ms in the HMI, sent in %u.%u ms", type, code, a, b, age,
+		       (unsigned)((t1 - t0) / 1000), (unsigned)((t1 - t0) / 100 % 10));
+	if (type == 'T')
+		turn_mode(t1);
 }
 
 static void hmi_line(char *line)
@@ -1005,13 +1076,16 @@ static void hmi_line(char *line)
 	if (line[0] == 'K' && line[1] == ' ') {
 		char *p = line + 4, *e;
 		int code = strtol(p, &e, 10), x = 0, y = 0;
+		long stamp = -1;
 
 		hmi_send(" ");
 		if (*e)
 			x = strtol(e, &e, 10);
 		if (*e)
 			y = strtol(e, &e, 10);
-		hmi_key(line[2], code, x, y);
+		if (*e)
+			stamp = strtol(e, &e, 10);
+		hmi_key(line[2], code, x, y, stamp);
 	} else if (!strcmp(line, "QUIT")) {
 		logmsg("hmi > QUIT");
 		kill(getpid(), SIGTERM);
@@ -1182,6 +1256,7 @@ static void run_session(void)
 	cfg.version_minor = g.version_minor;
 	g.vr_start_us = 0;
 	g.key_us = 0;
+	g.pic_us = 0;
 	g.meter_us = now_us(NULL);
 	g.meter_aus = 0;
 	g.ack_wait_us = 0;
@@ -1238,6 +1313,7 @@ static void run_session(void)
 		}
 		release_acks();
 		meter();
+		key_tick();
 		if (!aa_running(g.aa)) {
 			pthread_mutex_unlock(&g.aa_lock);
 			break;
@@ -1503,6 +1579,7 @@ int main(int argc, char **argv)
 	logmsg("aad starting: transport=%s graph=%s url=%s", g.tcp ? g.tcp : "usb",
 	       g.graph_type ? g.graph_type : "-", g.url);
 	logmsg("video crop %u wide, keys %s", g.crop_w, g.key_hold ? "as pressed and released" : "tapped on the press");
+	turn_mode(now_us(NULL));
 	if (feedrm_start(g.feed_path, g.feed_size, g.pad_ms) < 0)
 		logmsg("feed %s failed", g.feed_path);
 	feedrm_set_jump(g.jump_ms);
