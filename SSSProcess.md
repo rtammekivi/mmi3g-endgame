@@ -33,3 +33,9 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   the entry test, then `GDM_Create` and the error text): all but the registers of `err` and `ds` (r11 and r12 in
   the original, swapped in the draft), 14 of 210 halfwords. Launders on `err` before the lock, at `*err = 4` or at
   the end, a local copy of `err` and `*err = r = ...` did not move them.
+- `GDM_SetScope` (`080505e8`, the "scope" handler: GLOBAL/DIALOG/STEP/EVENT/FUNCTION by `strncmp`, then
+  "position" and "type", `FUN_080a52b0` and the reply): the original keeps `pool`, `scope` and `type` in frame
+  slots 16, 20 and 24 with zero stores at entry, `scope = n` merged into one store, and `out` in r13. Plain locals
+  give `scope` r13 and spill `out` instead, 244 of 312 halfwords. Ruled out: declaration orders, `volatile` (reloads
+  `pool` for the null test), a struct of the three (memset or slot 0), `(void)&x` and an inlined helper taking
+  `&scope` (both leave the code unchanged), and `-fno-strict-aliasing`, `-O2` or gcse on.
