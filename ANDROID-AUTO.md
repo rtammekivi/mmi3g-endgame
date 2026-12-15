@@ -613,7 +613,10 @@ the phone.
    `source: the phone plays, asking the MMI for the Android Auto source`, HMI `source: the phone plays: source 12
    -> 12, audio focus media false tuner true`, `aad.log` `player: play`, the music plays and the radio is silent.
    Card `7ed209376d` did not ask (no `source:` line, `player: clock running` and `clock stopped` in turns, radio
-   audible).
+   audible), and `slog` had `[MS Android Auto] device playback state is s3`, `pause playing as no audio is
+   available`, `s5` in turns up to 25 times a second; after two minutes of that io-media hung. Neither may appear
+   now; if the phone plays while MME holds a pause, `aad.log` has `player: phone plays while MME holds the pause,
+   state kept` once.
 7. The same start, but leave Android Auto with BACK or another way so the radio screen is up while the phone's
    music still plays. Press the knob on a station in the list (key 17): the same `source:` lines, the station
    plays. TUN there instead: the same, and the key is used up for it.
@@ -1198,8 +1201,11 @@ The pieces:
   (`SourceController.sourceFilled`), and a wish that comes before the media application exists (it starts near 58 s
   after a cold start, the phone can ask at 43 s) is kept in a static and handled from `init`; the HMI answers both
   with `SRC LOADING`. `aad` asks whenever MME does not have the player in play, so also after a pause MME sent
-  because the tuner took the audio (the HMI answers `SRC OK` when source 12 still has the media audio focus, and
-  `aad` stops waiting). `aad` gives the HMI
+  because the tuner took the audio (the HMI answers `SRC OK` when source 12 still has the media audio focus,
+  calls the content's `play`, and `aad` stops waiting). While MME holds a pause, `player.c` does not report the
+  phone's playing state: MME followed it, the HMI paused again for want of audio (`pause playing as no audio is
+  available`) and the two went round up to 25 times a second until io-media hung (a thread blocked writing to the
+  console with a mutex held, MME and `aad` blocked on io-media behind it). `aad` gives the HMI
   30 s (`SRC_WAIT_MS`) to make MME play, 180 s (`SRC_LOAD_MS`) after `SRC LOADING`: on a cold start mmelauncher
   starts near 54 s, MME is up near 92 s and inserts the mediastore near 103 s, as late as every other media source.
   After that the phone gets `LOSS` and the HMI `SRC 0`. The HMI sends

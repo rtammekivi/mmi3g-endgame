@@ -4,6 +4,7 @@
 
 package de.audi.tghu.media.app;
 
+import de.audi.tghu.media.app.content.AbstractMultiMediaContent;
 import de.audi.tghu.media.app.source.AVSource;
 import de.audi.tghu.media.app.source.TVTunerSource;
 import de.audi.tghu.media.app.source.HDDSource;
@@ -203,6 +204,10 @@ public class SourceController
         if (this.mediaPlayer.audioMgr.hasAudioFocus() && this.activeSource == 12) {
             this.note("the phone plays, Android Auto is the source already");
             AndroidAutoLink.tell("SRC OK");
+            MediaContent mediaContent = this.mediaPlayer.contentMgr.getActiveContent();
+            if (mediaContent instanceof AbstractMultiMediaContent) {
+                ((AbstractMultiMediaContent)mediaContent).play();
+            }
             return;
         }
         this.select(true);

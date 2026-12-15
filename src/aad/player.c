@@ -399,7 +399,9 @@ void player_playing(int on)
 		return;
 	iofunc_attr_lock(&p.attr);
 	p.flow = on;
-	if (p.on && p.want && st != p.state) {
+	if (p.on && p.want == 2 && on && st != p.state) {
+		logmsg("player: phone plays while MME holds the pause, state kept");
+	} else if (p.on && p.want && st != p.state) {
 		logmsg("player: phone %s", on ? "plays" : "paused");
 		p.state = st;
 		event(EV_STATE);
