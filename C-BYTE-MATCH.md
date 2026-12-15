@@ -219,6 +219,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Byte flag tests as `extu.b; shlr2; shlr; xor #1; and #1`** with `mov.b`/`or #13`/`mov.b` for the sets: an
   `unsigned char` member and explicit shifts, `if (!((f >> 3) & 1))` and `f |= 13`. `unsigned char` bitfields give
   `mov.l` accesses under SH's `SLOW_BYTE_ACCESS` (ndr `GyroKalman`).
+- **A 32-bit bit test as `shlr8; shlr2; xor #1; and #1; tst`**: an `int` local, `int fto = !(x & 0x400); if (fto)`;
+  `if (!((x >> 10) & 1))` and `== 0` forms give `and #1; tst` and branch the other way (pci-sh7785 `check_pcicr`).
 - **A comparison materialised with `negc` and tested again with `tst`** where ours branches on the load: the test
   came from an inline member returning `int` (`int UseGps() { return mGpsMode != 0; }`).
 - **Loads of several members ahead of an unrelated constant store** (the products stored after it): the source read
