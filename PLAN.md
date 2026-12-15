@@ -119,8 +119,8 @@ link (ld 2.16.1, `hashorder split`). libgcc's objects sit between `libsocket.so.
 
 Harman's multicore logging daemon (`usr/bin/multicored`, QNX 6.3.0 SP2 PSP10 runtime: crt objects without
 `SHARED`), GCC 3.4.4 `-m4a`, 225 functions behind the asm-first link (ld 2.16.1, `hashorder split`). libgcc sits
-between `libsocket.so.2` and `libc.so.2` (`@SOCKET`, `@LIBC`); the slog object behind `libc.so.2` is an older build
-than `qnx/slog/slog-nopic.s` (the same functions, other scheduling) and stays asm.
+between `libsocket.so.2` and `libc.so.2` (`@SOCKET`, `@LIBC`); the slog object behind `libc.so.2` builds from
+`$QNX_SLOG/slog.c` (2.95 `-O2 -msmallpools`, no `-fPIC`, no delay slots).
 
 ## devb-sdc-hbfpga
 
