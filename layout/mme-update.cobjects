@@ -6,3 +6,12 @@
 08042ee0 src/mme-update/symlink.c .rodata=08048c48 .data=0804a2cc -O0 -fomit-frame-pointer
 0804362c src/mme-update/sdcard.c .rodata=08048cc4 -O0 -fomit-frame-pointer
 08043b58 src/mme-update/usb.c .rodata=08048d70 -O0 -fomit-frame-pointer
+08043f00 src/qdb/qdb_connect.c .rodata=08048e04 -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+080443a0 src/qdb/qdb.c .rodata=08048e14 -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+080463e0 src/qdb/printf.c .rodata=08048fcc -gcc=2.95 -O1 -fno-function-cse -fno-delayed-branch
+08047a40 lib1funcs:L_sdivsi3_i4
+08047a50 lib1funcs:L_set_fpscr .data=0804a2d8
+08047a80 divdi
+08047b20 libgcc2:udivmoddi4+clz .rodata=080490e4
+080481a0 lib1funcs:L_udivsi3_i4
+080481e0 $QNX_SLOG/slog.c .rodata=080491e4 .data=0804a2e0 .bss=0804a474 -gcc=2.95 -O2 -fno-delayed-branch -msmallpools -nopad

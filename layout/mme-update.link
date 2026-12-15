@@ -3,7 +3,7 @@ section .text 0804171c 08048600
 section .rodata 08048674 080491ee
 section .data 0804a2c4 0804a2e4
 section .bss 0804a458 0804a4b8
-object @LIBS .text 080481d0 080481d0 .rodata 080491e4 080491e4 .data 0804a2e0 0804a2e0 .bss 0804a474 0804a474
+object @LIBS .text 080481e0 080481e0 .rodata 080491e4 080491e4 .data 0804a2e0 0804a2e0 .bss 0804a474 0804a474
 hashorder split
 import free 08041684
 import dispatch_block 08041668
@@ -87,9 +87,3 @@ import printf 08040fbc
 export __sdivsi3_i4 08047a40 function 14
 import dispatch_handler 08040fa0
 import strcpy 08040f84
-export slogb 080482e0 function 64
-export slogi 08048320 function 256
-export vslogf 08048420 function 352
-export qdb_connect 080440a0 function 384
-export qdb_statement 08044560 function 256
-export slogf 08048580 function 128
