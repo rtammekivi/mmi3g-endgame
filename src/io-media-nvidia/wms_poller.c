@@ -121,7 +121,13 @@ void *wms_poller(struct wms *h)
         FD_SET(h->priv->fd, &fds);
         r = select(h->priv->fd + 1, 0, 0, &fds, &tv);
         if (r == -1) {
-            AoLog(2, msg_select, h->priv->path, *__get_errno_ptr());
+            r = *__get_errno_ptr();
+            AoLog(2, msg_select, h->priv->path, r);
+            if (r == 9) {
+                iom_dbg_line(line, sprintf(line, "player poller: device gone, thread ends\n"));
+                AoLog(2, msg_thread_exit);
+                return 0;
+            }
             if (h->priv->quit == 0)
                 continue;
             return 0;

@@ -1220,6 +1220,12 @@ The pieces:
   first limit of 8 s cut off (`source 12 ends, the tuner gets the audio back`, then state 1 and `not audible`).
   `player.c` logs who opens and closes `/dev/aad/player` and who asks for the feed (`player: opened by pid <n>`,
   `player: pid <n> asks for the feed, session <0|1>`, `player: closed by pid <n>[, the player]`).
+- `aad` gone while MME plays its track (killed or crashed): io-media's player poller (`wms_poller.c`) got `EBADF`
+  from `select` on the dead device, logged it and went round without a pause; the console output held the log
+  lock, the status thread waited for it with the player mutex, and the main thread and MME behind that, so the
+  unit had no media until a restart (`pidin`: io-media threads 14 and 15 `READY`, 13 `MUTEX` on 14, 1 and 19 on
+  13). The poller now ends on `EBADF` the way it does when a devctl fails (`iom_dbg.txt` `player poller: device
+  gone, thread ends`).
 - Screen: activating a source makes the media state machine show that source's screen, which replaced the Android
   Auto screen when the media application was the one under it. `select` and `leaveSource` call
   `AndroidAutoLink.keepShown`; for 15 s, or until a key or `hide`, `FwHMI.showScreen` (through `combiScreen`)
