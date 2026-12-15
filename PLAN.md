@@ -79,6 +79,7 @@ libsupc++'s `pure.cc` (QNX GCC 3.3.5 `-O2 -fPIC`) and libgcc between `libecpp-ne
 ## Parked functions in otherwise finished binaries
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
+- `srv-starter-ClientQNX`: `main` in `layout/srv-starter-ClientQNX.park` (`srv-starter-ClientQNX.md`).
 
 ## vdev-flexgps
 
@@ -136,14 +137,29 @@ about 2300 functions behind the asm-first link (ndr's layout); C++ goes to sourc
 The InfotainmentRecorder (slog filter into buffer, log files and clients), HB framework C++, about 1800 functions
 behind the asm-first link (ndr's layout); C++ goes to source unit by unit (`dev-irc.md`).
 
+## srv-starter-QNX
+
+Harman's process launch manager, C (GCC 3.4.4 `-O2`, srv-starter-ClientQNX's flags), 93 functions behind the
+asm-first link; functions go to C one file each (`srv-starter-QNX.md`).
+
+## mme-update
+
+Harman's MME database updater, unoptimized GCC 3.4.4 C, 93 functions behind the asm-first link; functions go to C
+one file each (`mme-update.md`).
+
+## vdev-medialaunch
+
+Harman's USB media device launcher, GCC 3.4.4 `-m4a`, 98 functions behind the asm-first link; functions go to C one
+file each (`vdev-medialaunch.md`).
+
 ## Harman ifs-root binaries still copied from stock
 
 `make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
 verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `<name>.md` for its notes.
 
-- Harman resource managers and drivers: `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
-  `vdev-medialaunch`, `mme-update`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`, `wrhex`,
+- Harman resource managers and drivers: `layermanager`, `dev-mv2trace`,
+  `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`,
   `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,
   `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
 - Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`, `checkFreeMem`, `MMI3GPerfLoad`,

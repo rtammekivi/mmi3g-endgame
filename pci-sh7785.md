@@ -42,3 +42,29 @@ value on the stack. They return `PCI_BUFFER_TOO_SMALL` when more than 256 bytes 
 - The 8- and 16-bit accessors need `int words = (count + 3) >> 2` (`shlr2`, then signed compares). The original
   then jumps to the loop test at the bottom (`bra`). Ours duplicates the test in front of the loop. Moving the
   `offset & ~3` into the `for` init or before the clamp made no difference, and neither did a `while` loop.
+
+## Parked: `alloc_bus` (`0x08043480`)
+
+Allocates a bus and its resource block (`calloc(1, 16)`, `calloc(1, 0x70)`), links it under `find_bus(pri)` or
+as the root, matches it against the bridge list and names it `bus%02d`. Its literals are `0x0804f74c`-`0x0804f76a`.
+The best draft is 62 of 320 halfwords off: everything matches except the walk to the last sibling
+(`p = p->child; while (p->next) p = p->next; p->next = bus;`). The original keeps the entry test in its own block
+(`mov.l @(8,r0),r1; tst r1,r1; mov r1,r0`) and jumps back to its `bt` from the body, with the exit block placed after
+the not-found branch; every shape here gives the one-block loop `mov r0,r9; mov.l @(8,r0),r0; tst r0,r0; bf`. Tried:
+`for`/`while`/`do`, `goto` loops, `for (;;) { if (...) break; }`, a separate `q`, `-fno-crossjumping` (worse
+elsewhere). `p` is one variable for the root, the parent and the walk (r9), `last_bus + 1` is compared as
+`(uint8_t)(pci_last_bus + 1) < sec` and stored by `pci_last_bus++`.
+
+## Parked: `configure_bridge` (`0x080443e0`)
+
+Sets up a PCI-PCI bridge: bus numbers in config dword 0x18, bus master, then the I/O, memory and prefetchable windows
+(0x1c/0x30/0x32, 0x20, 0x24/0x28/0x2c) into the bus's `io_*`, `mem_*` and `pmem_*`, checked with `check_range` and
+reserved with `reserve_resource`. Literals `0x0804f9bc`-`0x0804fa8f` (the last 8 bytes are the DImode
+`0xfff00000ULL` mask from the constant pool). The draft is 242 of 1024 halfwords off with the same block layout:
+the whole header-type-1 part is inside `if (hdr == 1) { ... } return 0;` (an early `return 0` moves the verbose
+block), the window compares are `limit >= base`, and the prefetchable upper dwords go through a separate `tmp`
+(`upper = 0; if (dw & 0xf) { read(&tmp); upper = tmp; }`). What differs: the `else` branches that zero a window
+store registers the original takes from the window's own value registers (`mov #0,r6..r9` for the memory window,
+r6/r7 for I/O), where ours loads a fresh zero pair into r1/r2 and fills the `bf` delay slot with it; the register
+choice for `upper` follows from that. `b->x = b->y = 0`, two statements in both orders, `memset` and `0ULL` gave
+the same code.

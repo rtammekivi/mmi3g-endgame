@@ -1,0 +1,47 @@
+#ifdef __USAGE
+
+%C Client program to update the MME databases.
+
+Call:
+%C &
+
+Options:
+   -u  USB database.
+   
+   -c  Clear database
+   
+   -M  USB Mass Storage notification
+   
+   
+   -S  static[dynamic]  SDCARD notification
+   
+         static    -   map the left slot to sd0 and right slot to sd1
+                       [number of mountpoints/links is limited to 1 per sdcard ]
+                      
+         dynamic   -   create sdcard slots for mme dynamically (default)
+        
+   -n  number   Number of mountpoints / links to support for USB devices
+                [Depends upon the entries in slots table in mme_main database]
+                
+   -N  number   Number of mountpoints / links to support for SDCard devices
+                [Depends upon the entries in slots table in mme_main database]
+                [-N option only work when -S dynamic is used]
+                
+   -s  serial   Serial string (if no serial exist. default: NOSERIAL+VID+DID+LUN+FS_number)        
+   
+   -E  filename Exclude disk if this signature is found [Do not notify MME if this file is found]   
+	
+Example:
+	./mme-update -M -u /dev/qdb/usb -c 
+	./mme-update -M -S -u /dev/qdb/usb -c -E __SWDL_Disk 
+	./mme-update -M -S static -u /dev/qdb/usb -c
+   ./mme-update -M -S static
+		
+This program works as a client of the vdev-medialaunch resource manager.
+It updates the USB database with the information about the inserted USB device
+and creates links to entries [/fs/usb*] defined in the slot database.
+
+If usb database is not specified then only links in /fs are created. 
+This is compatible with MME 12.5 onwards.
+   
+#endif

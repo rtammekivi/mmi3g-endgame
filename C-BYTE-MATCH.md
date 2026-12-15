@@ -6,7 +6,7 @@ Short field guide for turning a disassembled SH-4 function (or a parked near-mis
 
 Never iterate through full binary links. Compile the single translation unit with the exact flags from `src/<name>/build.sh` (or the file's `/* asmtree-cflags: ... */` header) and compare the function directly against the firmware binary with relocations masked out:
 
-- Executables with `.bodies` (`io-media-nvidia`, `PSSBSSProcess`, `mme-becker`): `tools/objmatch.py -v --bodies layout/<name>.bodies <firmware-bin> <unit.o> <addr> --dis <fn>` (or `tools/ccmatch.sh` / `tools/matchsrc.sh`).
+- Executables with `.bodies` (`io-media-nvidia`, `PSSBSSProcess`, `mme-becker`, `SSSProcess`): `tools/objmatch.py -v --bodies layout/<name>.bodies <firmware-bin> <unit.o> <addr> --dis <fn>` (or `tools/ccmatch.sh -b <name>` / `tools/matchsrc.sh`).
 - ndr: `tools/ndrcheck.py src/ndr/<file> [--dis FUN_x]` (split C++ units, literals checked by content; ours left).
 - Shared libraries with `-ffunction-sections` (`libhybrid`): extract `.text.<fn>` from `<unit.o>`, mask its `.rela.text.<fn>` slots, and diff halfwords against the firmware range in `layout/<name>.park`.
 
@@ -479,7 +479,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `CProcessCh5_hfs::reconstruct`, 53 to 17 with the `if`/`else` order). A counter the original copies from the
   register a branch just tested for zero (`mov r5,r10`) is folded to `mov #0` by cse's jump equivalence;
   `short i = tag; __asm__("" : "+r"(i));` keeps the copy.
-- **Loop bound kept as the constant itself (`cmp/hs` against `2` in a register)**: fold turns `i < 2` into `i <= 1` (`cmp/hi` against a `1` that loop opt may share with other stores); a local `unsigned int n = 2; for (i = 0; i < n; i++)` reaches RTL as `ltu i 2`, and cse substitutes the constant only after fold (io-media-nvidia `nvma_recs_init.c`, 37 to 7). The last 7 there were a callee-saved permutation from a `__builtin_expect` on the loop's `continue`, which made the body cold and lowered the count pointer's priority: with expects, check the block-frequency weighting first.
+- **Loop bound kept as the constant itself (`cmp/hs` against `2` in a register)**: fold turns `i < 2` into `i <= 1` (`cmp/hi` against a `1` that loop opt may share with other stores); a local `unsigned int n = 2; for (i = 0; i < n; i++)` reaches RTL as `ltu i 2`, and cse substitutes the constant only after fold (io-media-nvidia `nvma_recs_init.c`, 37 to 7). The last 7 there were a callee-saved permutation from a `__builtin_expect` on the loop's `continue`, which made the body cold and lowered the count pointer's priority: with expects, check the block-frequency weighting first. When the `mov #2,r7` sits inside the loop, the count is set before calls (`cnt = 2; list = calloc(cnt, 4); ...; for (i = 0; i < cnt; i++)`): live across calls with no callee-saved register left, it is spilled and reload rematerialises it at each use, the `calloc` arguments included (SSSProcess `GDM_GetVersion.c`).
 - **Loop argument loaded before the loop and again after the bottom test** (`mov.l @(8,r4),r1; mov r1,r4` on entry, `mov.l @(8,r11),r4` after the `bt` out, the callee's address loaded ahead of the entry test): the source reads the field inside the loop, `while (n) { recv(s->fd, ...); }`, with an earlier `int fd = s->fd;` used elsewhere (another arm). gcse's load PRE makes the in-loop read redundant on entry (the copy) and reloads it on the back edge; a hand-written `fd = s->fd;` at the end of the loop body gives the address load after the test instead (io-media-nvidia `nv_socket_recv.cc`).
 - **Loop counter copied before the entry test** (`mov r2,r3` ahead of `cmp/hs r7,r2; bt`, the loop counting in r3
   while r2 becomes the pointer giv): `unsigned q = k; if (k < end) { do { ...q...; q++; } while (q < end); k = q; }`.
@@ -2596,6 +2596,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the stored fields are bitfields (`unsigned state : 16;`). A bitfield store takes the struct's alias set, which
   holds `int`, so it may clobber the field the pointer came from; `volatile` reloads are placed differently
   (btser_event).
+- **Pointer load kept behind an `int` store**: a child-list pointer the original loads after `o->timeout = ...`,
+  where ours schedules it first, is an `int` field cast at the load (`list = (struct Node *)n->value`); the `int`
+  store then aliases it. `-fno-strict-aliasing` keeps that order too but moves call arguments elsewhere
+  (SSSProcess `GDM_BuildResult.c`).
+- **Out pointer stored as zero after freeing an address-taken local**: `mov.l @r14,r1` in the delay slot of the
+  `ret` test, then `mov #0,r1` after the free call and one `mov.l r1,@rOut`, is `res = g; if (ret != 0) {
+  Free(&g); res = 0; } *out = res;`. Assigning `g = 0` stores and reloads the slot, and separate `*out` stores in
+  both arms give two blocks (SSSProcess `GDM_Create.c`).
 - **Load lifted over byte stores**: a load sched2 issues before `mov.b` stores into a freshly allocated struct,
   where ours keeps it after them, needs the stores out of alias set 0: 8-bit bitfields (`unsigned cmd : 8;
   unsigned : 24;`) in a struct with no `char` members (one `char pad[]` makes the struct conflict with every load),
@@ -3707,6 +3715,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   length added) where ours adds into the dying index or the dying length is a post-increment just before it:
   `p->oa = k++; p->idx[11] = k + (b + 1u) / 2 + 1;` rather than `p->oa = k; ... = k + (b + 1u) / 2 + 2;`
   (SmsPdu_InitString).
+  The same holds for an address: `mov r8,r4; add r9,r4` (the dying length copied, the buffer added) where ours
+  copies the buffer is a dead post-increment on the last use, `strcpy(buf + len++, ".")`; operand order in the
+  source (`len + buf`, `&buf[len]`) changes nothing (srv-hddmgr connect path).
 - **Packed nibbles built in `r0` from a copy**: `mov r11,r0; shld r7,r0; or r3,r0; mov.b r0,@r1` where ours shifts
   the callee-saved `hi` in place is the shifted operand pinned: `register int v __asm__("r0") = hi; buf[n] = lo |
   v << 4;`; `lo` kept apart from the call's `r0` (`mov r0,r3` before the sign tests) is `register int lo
@@ -4193,6 +4204,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   picked free register. Six candidates make a period-6 cycle over the case bodies; group the cases by the
   register the firmware shows and put the groups in cycle order. That matched vdev-flexgps
   `UbxCreator::create` (18 CFG cases) after a greedy order search stalled at 26 halfwords.
+- **Spilled flags stored as `@(r0,r14)` in some case blocks and as `mov.w X,rB; add r14,rB; mov.l rV,@(d,rB)` in
+  others** (GCC 3.4 `-O2`, large frame): reload hands out its spill registers round-robin over the whole function in
+  insn order, and postreload's reload_combine turns the base form into the `r0` form only where the stored value did
+  not land in r0. So the pattern follows the cases' order in the source; bb-reorder keeps the firmware layout
+  whatever that order is. A greedy move search over the case order found it (srv-starter-ClientQNX, 734 to 616).
+- **`(a == 0 && b == 0)` as `or`/`tst` versus two tests, or `!a && !b && c` grouped one way**: GCC 3.4's
+  `fold_truthop` merges two compares only when both operands have the same type, and with BRANCH_COST 2 (`-m4`)
+  `a && b` on simple operands becomes `&`. Flags of two types (`unsigned` and `int`) pin which pairs merge.
+- **A struct's fields loaded from the frame after a call (`mov.w @(r0,r14)`) where ours keeps its address in a
+  callee-saved register**: a 4-byte struct of two `unsigned short`s is BLKmode and its address gets CSEd; give it
+  4-byte alignment, so it gets SImode and an ADDRESSOF, and its uses become separate frame addresses after the
+  addressof pass. `-fno-rerun-cse-after-loop` keeps those apart where cse2 would merge them (address-taken `int`s).
 - **`if (a) return 0; if (b) return 0;`** where the firmware's early returns branch into the shared epilogue with
   `mov #0,r0` in the slot; `if (a || b) return 0;` got a duplicated epilogue (`createFromString`, 179 to 9).
 - **`*(p + n) = f();`** loads `p` before the call and adds `n` after; `p[n] = f();` indexes after the call.

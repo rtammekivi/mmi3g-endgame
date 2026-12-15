@@ -100,7 +100,10 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   symbols in `.dynsym` (`.debug_*`).
 - Harman's logging helpers (`hb_slog*`, `hb_error/warning/info`, process start/stop events, the `QNX_info` lookup;
   `src/readsmart/hblog.c`, GCC 2.95.3 `-O0 -g`) are shared by many 3G High binaries (dev-videoctrl, srv-hddmgr,
-  vdev-flexgps, ...): compare the first functions of the next binary against it.
+  vdev-flexgps, ...): compare the first functions of the next binary against it. The 3.4.4 `-O2` copy
+  (`src/proc_scriptlauncher/hblog.c`) also sits in 2008 QNX 6.3.2 tools (wrhex), there with `-fno-regmove`,
+  `-fno-gcse-lm` for `main`, QNX's later `slog-1.17-nopic.s`, `SHARED=1` crt objects and the firmware libc's
+  own import sizes (`sdk2.sizes`).
 
 ## 2. Read the object structure from the symbol table
 
@@ -155,10 +158,16 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   missing from the block where the firmware library would put it means the link-time library was another
   version: give the firmware library's stub that version's symbols (`soshdr.py --undefine-from`, `--drop`, as
   io-media-nvidia's libasound).
+- crtbegin's `.fini` is 68 bytes and its `.data` 4 in a 6.3.0 link (mme-update), 96 and 8 with `SHARED=1`; the
+  `.rodata` start after `.fini` tells them apart.
 - `--gc-sections` (with `-ffunction-sections` objects): an empty `.text` range at address 0 in `.debug_aranges` (the
   relocation against a removed section), no `.note` output section although `crtn` has one, and an object's locals
   written before `crtbegin`'s although it comes later on the link line (its first kept section is `.text.<fn>`,
-  `crtbegin`'s is `.fini`).
+  `crtbegin`'s is `.fini`). With `-fdata-sections` only: the strings of a global table nothing uses sit in
+  `.rodata` without the table (srv-starter-ClientQNX's state-name arrays).
+- `_DYNAMIC` after the second library's soname instead of inside the first library's block: the link-time copy of
+  the first library had no `_DYNAMIC` in `.dynsym`. ld 2.17 leaves it out of a stub (srv-starter-ClientQNX's
+  libsocket).
 
 ## 3. Toolchain
 
@@ -2157,7 +2166,7 @@ to the next file in the image) or, by default, to `max(p_vaddr + p_memsz)` round
 11 Harman libraries in ifs-root; libpal_bt, libpal_core and libtools need `--size`). The first `PT_LOAD`'s paddr is
 the file's address in the IFS. `--fill-bss` raises each `PT_LOAD`'s `p_filesz` to `p_memsz` and pads with zeros,
 for executables whose `.bss` mkifs stored in the file (checkPersistence).
-`--zero-rw-paddr` leaves the writable `PT_LOAD`'s `p_paddr` 0 (lnAll).
+`--zero-rw-paddr` leaves the writable `PT_LOAD`'s `p_paddr` 0 (lnAll, srv-starter-ClientQNX).
 
 A 2.95 libgcc object linked although nothing calls it: lnAll has the old `__movstr`/`__movstrSI<n>` block copy
 (`qnx/libgcc/_movstr.s`, 2.95's `lib1funcs.asm` `L_movstr`, zero fill after it) behind `__set_fpscr`, while its
@@ -2168,6 +2177,8 @@ loaded data, appends `QNX_info`, the optional `QNX_usage` (`--usage <source>`) a
 headers, trims each `PT_LOAD` to its last non-empty section, reduces the empty `PT_NOTE` to type and alignment, and
 for executables zeroes `p_paddr` on `PT_PHDR` and the writable `PT_LOAD`. `--data-paddr` keeps the writable
 `PT_LOAD`'s physical address (vdev-logvolmgr, whose data segment also carries its bss: `--fill-bss`).
+`--no-final-newline` is for a `QNX_usage` that ends without one (mme-update ends in three spaces); `--usage-raw`
+would give the section alignment 0.
 Such executables have a file size that is not page-rounded (`--size`). `--pack` moves every `PT_LOAD` after the first
 up to the end of the data before it (readsmart: the data `PT_LOAD` 2 bytes up, to the end of `.rodata`) while
 `PT_DYNAMIC` keeps ld's offset, so tools that read the dynamic section must go through its vaddr (`sostub.py
@@ -2203,7 +2214,9 @@ Executables without `-E` whose objects interleave with libraries (io-media-nvidi
 unit declares only the names first referenced or defined in it, in order of first reference, so that `.dynstr`
 records them where the original objects did (section 2) and `.dynsym` keeps their hash-table order. Zero-size
 `object @<NAME>` lines with a span in every unit section put each library between the units, and data spans at
-the section ends keep all data in the unit before them. `textalign <n>` caps the alignment a unit's `.text` takes from its start
+the section ends keep all data in the unit before them. libgcc names in `.dynstr` inside a library's block
+(`__sdivsi3_i4` after `libecpp-ne.so.4`) mean libgcc.a was linked behind that library: end the units before its
+code and data and link the archive there (srv-starter-QNX). `textalign <n>` caps the alignment a unit's `.text` takes from its start
 address, as in linkso (SSSProcess: a library marker on a 32-byte boundary). Copy-relocated imports carry `size=N`, so words pointing
 inside them (`_ZTVN10__cxxabiv117__class_type_infoE+8` in a typeinfo) stay symbolic. Ghidra body ranges that
 swallow literal pool words hide those words from linkasm: `tools/bodies_pools.py <binary> <bodies>` cuts the
@@ -2379,6 +2392,10 @@ object's pre-rename names into `<outdir>/park/<function>.s`. Run it on freshly c
 `tools/parkspec.py <original> park/<function> <body.s>` writes it as a section of `layout/<name>.park`, its raw
 `.short`/`.long`/`.byte` runs as `@half`/`@word`/`@byte` file-offset ranges. The build expands the spec from the
 firmware file with `tools/parkgen.py <original> layout/<name>.park fw` and splices from `fw/park`.
+In a non-PIC executable that links at the original's addresses (srv-starter-ClientQNX), write the body from the
+firmware: halfwords as `.short`, each `mov.l` pool word as `.long <name>` when the C build's unstripped link (`as -L`,
+no `-s`) has a symbol there (`.LC` literals after `strorder.py`, imports at their PLT address, globals), so
+`--gc-sections` keeps what only the body references; the rest stays raw.
 A PIC function that calls only functions of the binary through `bsrf` and reaches data through GOT-relative
 words, with no GOT slot of its own, parks as one `@half <start> <end>` range: every word is position-relative and
 comes out right once the layout matches (libhybrid's JNI wrappers).

@@ -5,3 +5,16 @@
 08042780 src/pci-sh7785/hbinfo.c .rodata=0804f500 -O2 -fomit-frame-pointer
 08042980 src/pci-sh7785/log.c -O2 -fomit-frame-pointer
 080432a0 src/pci-sh7785/pci_command.c -O2 -fomit-frame-pointer
+08043720 src/pci-sh7785/make_name.c .rodata=0804f76c -O2 -fomit-frame-pointer
+080438a0 src/pci-sh7785/reserve_resource.c .rodata=0804f7c8 -O2 -fomit-frame-pointer
+080439c0 src/pci-sh7785/check_range.c .rodata=0804f830 -O2 -fomit-frame-pointer
+08044300 src/pci-sh7785/pci_free_irq.c .rodata=0804f98c -O2 -fomit-frame-pointer
+08044be0 src/pci-sh7785/alloc_resource.c .rodata=0804fa90 -O2 -fomit-frame-pointer
+08044020 src/pci-sh7785/pci_free_resource.c .rodata=0804f910 -O2 -fomit-frame-pointer
+08043ba0 src/pci-sh7785/pci_alloc_resource.c .rodata=0804f870 -O2 -fomit-frame-pointer
+08046e40 src/pci-sh7785/lookups.c -O2 -fomit-frame-pointer
+08046f60 src/pci-sh7785/irq_probe.c -O2 -fomit-frame-pointer
+08047940 src/pci-sh7785/ocb.c .rodata=08050024 -O2 -fomit-frame-pointer
+08047120 src/pci-sh7785/translations.c .rodata=0804ffa0 -O2 -fomit-frame-pointer
+080473e0 src/pci-sh7785/dev_info.c -O2 -fomit-frame-pointer
+08046d00 src/pci-sh7785/dump_devices.c .rodata=0804ff70 -O2 -fomit-frame-pointer
