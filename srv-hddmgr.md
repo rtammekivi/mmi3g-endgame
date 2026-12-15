@@ -33,3 +33,9 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   Ruled out: declaration order (it does set the stack slots: `ppid`, `pflags`, `parent`, `slot`, `oldest`, `cache`),
   a late `name = NULL`, one exit through `name`, a separate hit variable, `register`. The cache loops index
   `cache[i]` (a pointer walk keeps the slot address in a call-saved register).
+- The device array grow (`0x80454cc`): the original's second loop strength-reduces `&devs[i].id` and
+  `&devs[i].ocbList` into two pointers (`@r3`, `@r2`, `@(4,r2)` for `attached`), and `realloc`'s result and `idx`
+  sit in `r9` and `r10`. Mine either multiplies every pass (`devs[i]`) or walks one `dev` pointer with `dev + 64`
+  bases; a `head = &devs[i].ocbList` pointer does match the original's `+ 92` stores in the first loop and the
+  in-range path.
+
