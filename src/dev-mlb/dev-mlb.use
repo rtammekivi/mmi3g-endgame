@@ -1,0 +1,23 @@
+#ifdef __USAGE
+%C - QNX MLB Driver
+
+%C [options]
+
+Options:
+ -q value      Number of queue elements provided for each module
+ -t [0, 1]     Trace output select (0 == slog (default), 1 == printf)
+ -m value      Number of maximal supported FPGA modules (default: 10)
+ -w flags      Workaround flags (only used for special cases)
+ -i instance   Driver instance. Used to make different trace output for each 
+               running driver instance (default: 0)
+ -n name       Mount point name (default: '/dev/mlb/...')
+ -P value      Thread priority (default: 21)
+ -V value      Vendor ID of the PCI card
+ -D value      Device ID of the PCI card
+ -A value      Address offset of the IPC core
+ -B value      Bar
+ -I value      Interrupt vector
+ -v            Swiches verbose mode on; more "v" results in a more verbose
+               output.
+
+#endif
