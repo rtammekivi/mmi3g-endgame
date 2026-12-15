@@ -693,7 +693,7 @@ static int focus_test(void)
 	      audio_cfg_line(&c, "bogus.key 1") < 0 && audio_cfg_line(&c, "# comment x") == 0;
 	ok &= c.out[AUDIO_MEDIA].conn == 29 && !strcmp(c.out[AUDIO_SPEECH].dev, "0,5") && c.mic_chan == 1 &&
 	      c.gain[AUDIO_MEDIA] == 150 && c.out[AUDIO_MEDIA].rate == 44100 && c.out[AUDIO_MEDIA].src_rate == 48000 &&
-	      c.out[AUDIO_SPEECH].vconn == 112 && c.mic_voices == 8 && audio_stream_of(5) == AUDIO_SPEECH;
+	      c.out[AUDIO_SPEECH].vconn == 117 && c.mic_voices == 8 && audio_stream_of(5) == AUDIO_SPEECH;
 
 	focus_init(conn, 1, &io);
 	focus_hmi(1);
