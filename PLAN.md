@@ -116,6 +116,13 @@ Harman's multicore logging daemon (`usr/bin/multicored`, QNX 6.3.0 SP2 PSP10 run
 between `libsocket.so.2` and `libc.so.2` (`@SOCKET`, `@LIBC`); the slog object behind `libc.so.2` is an older build
 than `qnx/slog/slog-nopic.s` (the same functions, other scheduling) and stays asm.
 
+## devb-sdc-hbfpga
+
+Harman's SD card block driver on io-blk/CAM (`usr/bin/devb-sdc-hbfpga`), GCC 3.4.4 `-m4a`, 174 functions behind the
+asm-first link (ld 2.16.1, `hashorder split`, `linkasm.py --pic`). Its PCI DMA code (`pciDma_alloc_opts`,
+`_pcidma_conf`) is PIC with `.data.rel.ro` tables, likely deva-ctrl-hbfab's `pcidma*.c`; the PIC code from
+`0x08056280` (the `getenv` user) is linked between `libcam.so.2` and `libc.so.2` (`@CAM`, `@LIBC`).
+
 ## Harman ifs-root binaries still copied from stock
 
 `make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
@@ -123,8 +130,7 @@ verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one fi
 to C unit by unit, with a `<name>.md` for its notes.
 
 - HB framework C++ (`HBOperatingSystemQNX`, `CHBTrace`): `usr/bin/srv_drivehandler`, `usr/apps/dev-irc`.
-- Harman resource managers and drivers: `devb-sdc-hbfpga`,
-  `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
+- Harman resource managers and drivers: `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
   `vdev-medialaunch`, `mme-update`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`, `wrhex`,
   `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,
   `if-start`, `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
