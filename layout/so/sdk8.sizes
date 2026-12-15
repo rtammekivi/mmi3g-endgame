@@ -188,3 +188,5 @@ write 84
 writev 200
 spawnvpe 164
 strtok 44
+pathmgr_symlink 128
+pathmgr_unlink 104
