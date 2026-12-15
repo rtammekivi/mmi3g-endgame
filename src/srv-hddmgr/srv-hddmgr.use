@@ -1,0 +1,24 @@
+srv-hddmgr is the QNX resource manager to control the hard drive.
+
+Call:
+srv-hddmgr [-c ConfigFile ] [-v Verbosity] [-s Severity] [-e Number] [-p]
+
+Options:
+   -c <fname>  <fname> specifies the configuration file name,
+   -p          the option tells the srv-hddmgr not to park the drive on exit,
+               while absence of this option forces the manager to park the 
+               hard  drive heads on exit;
+   -v<number>  decimal value representing verbosity level in range 0-7;
+   -s<number>  decimal value representing slog severity level in range 0-7;
+   -e<number>  where the <number> is: 
+                  1 – enable the manager, 
+                  0 – disable the manager;
+   This option allows to enable and disable the manager functionality 
+   on-the-fly via the command line. When disabled the manager stays resident,
+   proceeds to control intercepted paths, but the access is granted to all 
+   clients with arbitrary path. Enabling the srv-hddmgr will put it back to 
+   normal operation mode.
+
+Example:
+  srv-hddmgr -c hddmgr.conf -v7 -s7 -p &
+
