@@ -227,7 +227,7 @@ case ${1:-} in
         fi
 
         sed -n 's/^\[type=file [^]]*perms=\([0-7]*\)[^]]*\] \([^=]*\)=\(.*\)$/\1 \2 \3/p' "$build" > "$tmp/files"
-        cut -d' ' -f2 "$tmp/files" | split -l 150 - "$tmp/chunk."
+        cut -d' ' -f2 "$tmp/files" | split -l 20 - "$tmp/chunk."
         for c in "$tmp"/chunk.*; do
             run "cd /mnt/efs-system && cksum $(tr '\n' ' ' < "$c")" 2> /dev/null || true
         done | awk 'NF == 3 && $1 ~ /^[0-9]+$/ {print $3, $1, $2}' > "$tmp/car"
