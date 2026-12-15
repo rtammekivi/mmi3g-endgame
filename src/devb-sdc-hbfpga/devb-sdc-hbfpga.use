@@ -1,0 +1,57 @@
+#ifdef __USAGE
+%C Driver for H/B SDC/MMC FPGA core.
+
+Syntax:
+%C [options...][cam cam_options][blk io-blk_options...]
+
+Options: control the drivers interface to SDC:
+
+    -d              debug mode: also print messages to stderr.
+    -v              switches verbose mode on; each "v" increases verbosity.
+    -n              notify medialauncher /dev/medialaunch about card
+                    insertion/removal.
+                    if medialauncher option is used, you have to specify
+                    the 'disk name=<diskname>' option and must _not_
+                    specify 'disk automount'
+
+    -V vend_id      vendor id (hex)
+    -D dev_id       device id (hex)
+    -A addr_offs    address offset (hex)
+    -B bar          base address register (decimal, default 0)
+    -I irq          interrupt (decimal)
+    -C dma_ch       DMA channel to use (default: use PIO)
+                    DMA channels <  0x100 are CPU DMA channels
+                    DMA channels >= 0x100 are FPGA initiator channels, please
+                    specify '-F ...' option if necessary.
+                    DMA channels >= 0x200 reserved for future use
+    -F fd_offset    address of DMA initiator module in FPGA
+                    (default: PCI:0x1800, PCIex:0x2000)
+    -c wbfreq       Wishbone clock frequency (decimal, default: 66000000)
+    -m max_frq      Maximum frequency allowed for SDClock (default: unlimited)
+    -p prio         Priority of the interrupt thread (default: 21)
+
+cam options: 
+
+    quiet           Be quiet: don't display any information on startup. 
+    verbose         Be verbose: display full information about units (devices)
+                    on startup.
+    pnp             Enable CAM plug and play (i.e. don't exit at startup when
+                    no devices are found). The default is off. 
+
+blk options:
+
+    The blk options control the drivers interface to the filesystem layer. In
+    particular, the "cache=" option can be used to control the amount of buffer
+    cache memory allocated for the sdc driver, and the "automount=" option
+    controls automatic device mounting. See io-blk.so documentation for details.
+
+Note that cam and block options are separated by commas.
+
+Examples:
+- Run the driver for an already initialized part (Audi NG3 platform):
+    devb-sdc -V10ee -D9300 -A400 -I10 blk cache=128k
+- Wait until a card is inserted, mount DOS partion at /disk
+    devb-sdc -V10ee -D9300 -A400 -I10 cam pnp blk cache=128k disk automount=hd0t6:/disk
+- Use medialauncher for mounting the device, use DMA channel 0
+    devb-sdc -V10ee -D9300 -A400 -I10 -C0 cam pnp blk cache=128k disk name=sdcard0
+#endif
