@@ -17,3 +17,5 @@
 08047940 src/pci-sh7785/ocb.c .rodata=08050024 -O2 -fomit-frame-pointer
 08047120 src/pci-sh7785/translations.c .rodata=0804ffa0 -O2 -fomit-frame-pointer
 080473e0 src/pci-sh7785/dev_info.c -O2 -fomit-frame-pointer
+08046d00 src/pci-sh7785/dump_devices.c .rodata=0804ff70 -O2 -fomit-frame-pointer
+08046a60 src/pci-sh7785/find_host_bridge.c .rodata=0804fef0 -O2 -fomit-frame-pointer
