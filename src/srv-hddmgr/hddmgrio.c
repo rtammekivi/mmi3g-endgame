@@ -7,6 +7,7 @@
 #include <assert.h>
 #include <fcntl.h>
 #include <devctl.h>
+#include <signal.h>
 #include "hddmgr.h"
 
 extern hddmgr_t hddMgr __asm__("d_08057088");
@@ -590,4 +591,89 @@ int hddMgrDetachAttr(hddmgr_t *mgr, IOFUNC_ATTR_T *attr)
         }
     }
     return ret;
+}
+
+int hddMgrDetachAll(void) __asm__("FUN_08044464");
+int hddMgrDetachAll(void)
+{
+    hddmgr_t *mgr = &hddMgr;
+    int ret = 0;
+    int r;
+    int i;
+
+    if (mgr->f4a8[0].f0 >= 0 && mgr->f4a8[0].devs != NULL) {
+        for (i = 0; i <= mgr->f4a8[0].f0; i++)
+            if ((r = hddMgrDetachAttr(&hddMgr, &mgr->f4a8[0].devs[i])) != EOK)
+                ret = r;
+    }
+    return ret;
+}
+
+IOFUNC_ATTR_T *hddMgrGetDev(hddmgr_t *mgr, int idx) __asm__("FUN_080444d0");
+IOFUNC_ATTR_T *hddMgrGetDev(hddmgr_t *mgr, int idx)
+{
+    IOFUNC_ATTR_T *dev;
+    int errorLock;
+
+    if (mgr == NULL)
+        return NULL;
+    errorLock = hddMgrLockMountpt(mgr);
+#line 3618
+    assert(!errorLock);
+    if (idx >= 0 && idx <= mgr->f4a8[0].f0 && mgr->f4a8[0].devs[idx].attached)
+        dev = &mgr->f4a8[0].devs[idx];
+    else
+        dev = NULL;
+    errorLock = hddMgrUnlockMountpt(mgr);
+#line 3623
+    assert(!errorLock);
+    return dev;
+}
+
+extern const char *hddMgrMsgNameNone __asm__("d_08056884");
+extern const char *hddMgrMsgNameUnknown __asm__("d_08056888");
+extern const char *hddMgrIoMsgNames[] __asm__("d_0805688c");
+
+const char *hddMgrMsgName(unsigned short type) __asm__("FUN_08044564");
+const char *hddMgrMsgName(unsigned short type)
+{
+    if (type == 0)
+        return hddMgrMsgNameNone;
+    if ((unsigned short)(type - _IO_BASE) <= 26)
+        return hddMgrIoMsgNames[type - _IO_BASE];
+    return hddMgrMsgNameUnknown;
+}
+
+THREAD_POOL_PARAM_T *hddMgrContextAlloc(THREAD_POOL_HANDLE_T *handle)
+{
+    sigset_t set;
+    int ret;
+
+    sigfillset(&set);
+    if ((ret = pthread_sigmask(SIG_BLOCK, &set, NULL)) != EOK) {
+        hddMgrLogError(0, "Error blocking signal set <%s> for thread: %u.", strerror(ret), pthread_self());
+        return NULL;
+    }
+    return (THREAD_POOL_PARAM_T *)12345678;
+}
+
+THREAD_POOL_PARAM_T *hddMgrIoContextAlloc(THREAD_POOL_HANDLE_T *handle)
+{
+    sigset_t set;
+    int ret;
+
+    sigfillset(&set);
+    if ((ret = pthread_sigmask(SIG_BLOCK, &set, NULL)) != EOK) {
+        hddMgrLogError(0, "Error blocking signal set <%s> for thread: %u.", strerror(ret), pthread_self());
+        return NULL;
+    }
+    return (THREAD_POOL_PARAM_T *)12345678;
+}
+
+void hddMgrIoContextFree(THREAD_POOL_PARAM_T *ctp)
+{
+}
+
+void hddMgrContextFree(THREAD_POOL_PARAM_T *ctp)
+{
 }
