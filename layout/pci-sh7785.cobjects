@@ -14,3 +14,4 @@
 08043ba0 src/pci-sh7785/pci_alloc_resource.c .rodata=0804f870 -O2 -fomit-frame-pointer
 08046e40 src/pci-sh7785/lookups.c -O2 -fomit-frame-pointer
 08046f60 src/pci-sh7785/irq_probe.c -O2 -fomit-frame-pointer
+08047940 src/pci-sh7785/ocb.c .rodata=08050024 -O2 -fomit-frame-pointer
