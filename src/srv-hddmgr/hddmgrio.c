@@ -17,8 +17,6 @@
 #include <sys/stat.h>
 #include "hddmgr.h"
 
-extern hddmgr_t hddMgr __asm__("d_08057088");
-
 void hddMgrEndProcess(int status)
 {
     slogf(HB_SLOG_CODE(2), _SLOG_INFO, "process terminated PID=%x", getpid());

@@ -144,6 +144,8 @@ typedef struct hddmgr {
     int fcf4;
 } hddmgr_t;
 
+extern hddmgr_t hddMgr __asm__("d_08057088");
+
 int hddMgrInit(void) __asm__("FUN_0804388c");
 int hddMgrRcvidListInit(rcvid_list_t *list) __asm__("FUN_08043cfc");
 int hddMgrRcvidListAddItem(rcvid_list_t *list, int rcvid, unsigned *id) __asm__("FUN_08043d28");
