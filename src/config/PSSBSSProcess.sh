@@ -1,5 +1,9 @@
 #!/bin/ksh
 
+if test -a /HBpersistence/mme_early ; then
+    /usr/bin/srv-starter-ClientQNX -p 7 -e > /tmp/mme_early.log 2>&1 &
+fi
+
 SBC=$(/mnt/efs-system/bin/pstget 4 0x20002 2>/dev/null)
 if test -n "$SBC" ; then
     rm -f /HBpersistence/a2dp_sbc

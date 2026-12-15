@@ -1256,6 +1256,14 @@ The pieces:
   so far begins at 0 s, so which stage stops or restarts MME is not known. To find out, after a few hours parked:
   `sloginfo` (a clock near 0 s is a full start; `mmelauncher starting` and `MME started successfully` give MME's
   times) and `aad.log` (`aad starting` again or not, the `hold:` lines).
+- Early MME, a switch for measuring only: with `/HBpersistence/mme_early` present, `PSSBSSProcess.sh` (package
+  PHONE, near 24 s) asks the service starter for package 7, MME (`srv-starter-ClientQNX -p 7 -e`, output in
+  `/tmp/mme_early.log`), instead of leaving it to MMI3GApplication at 44 to 64 s. Off without the file. To measure:
+  `touch /HBpersistence/mme_early`, restart the unit, and compare in `sloginfo` `controlPackages: Package MME
+  started`, `QDB started successfully`, `MME started successfully`, `Inserted as active media store ...
+  androidauto`, and when the HMI and the radio came (`[SourceController.init]`, the first `AM START` in
+  `/tmp/aa-hmi.log`) with a start without the file; `aad.log` `hold: MME asks for the player after <ms> ms`. The
+  same CPU work moves earlier, so the HMI may come later. `rm /HBpersistence/mme_early` afterwards.
 - `aad` gone while MME plays its track (killed or crashed): io-media's player poller (`wms_poller.c`) got `EBADF`
   from `select` on the dead device, logged it and went round without a pause; the console output held the log
   lock, the status thread waited for it with the player mutex, and the main thread and MME behind that, so the
