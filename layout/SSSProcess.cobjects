@@ -55,3 +55,9 @@
 0804f0a8 src/SSSProcess/GcfGdmData_GetF68.c
 0804f104 src/SSSProcess/GcfGdmData_SetF72.c
 0804f148 src/SSSProcess/GcfGdmData_GetF72.c
+0804f198 src/SSSProcess/GcfGdmData_SetCalls.c
+0804f20c src/SSSProcess/GcfGdmData_GetCalls.c
+0804f25c src/SSSProcess/GcfGdmData_GetCallId.c
+0804f2bc src/SSSProcess/GcfGdmList_Set.c
+0804f2d2 src/SSSProcess/GcfGdmList_Count.c
+0804f314 src/SSSProcess/ParseBool.c
