@@ -93,3 +93,9 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   `SETIOV(ctp->iov, &msg->o, sizeof(msg->o))`, `_RESMGR_NPARTS(1)`). The original keeps `ocb` (then `ocb->name`)
   in `r8` and `err` in `r9`; mine swaps them. Ruled out: declaration order, an `if (err == EOK) {...}` tail, a dead
   `err = EOK`, `err = EINVAL; return err;` for the check.
+- The mount unblock handler (`0x8048344`): the loop matches as `for (;;)` with `ret == EOK` breaking out to
+  `state = 3; err = ret;` and the `-5` arm setting `err = MsgError_r(...)` and `where = "msg queue"` and jumping
+  straight to the trace. The original keeps an unsigned `state` (1 or 3) in `r0` and runs the label `switch`
+  (`case 1`, `case 3`, default) at run time, and puts the `-5` block between the argument checks and the
+  `iofunc_unblock_default` call; mine threads each constant `state` through the `switch` (no compare left) and
+  keeps the `-5` block in the loop. Ruled out: a signed `state`, `switch (ret)` in the loop, a `do`/`while`.

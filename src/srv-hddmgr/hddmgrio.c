@@ -2031,3 +2031,25 @@ int hddMgrMountDevctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb
     SETIOV(ctp->iov, &msg->o, sizeof(msg->o));
     return _RESMGR_NPARTS(1);
 }
+
+int hddMgrUnblockMatch(resmgr_context_t *ctp, resmgr_context_t *queued, void *arg, int *where)
+    __asm__("FUN_080482f4");
+int hddMgrUnblockMatch(resmgr_context_t *ctp, resmgr_context_t *queued, void *arg, int *where)
+{
+    int ret = EOK;
+    int rcvid;
+
+    if (ctp == NULL || queued == NULL || arg == NULL || where == NULL) {
+        ret = EINVAL;
+    } else {
+        rcvid = ctp->rcvid;
+        if (queued->rcvid == rcvid) {
+            if (((struct _io_connect *)queued->msg)->type == _IO_CLOSE)
+                *where = 2;
+            else
+                *where = 1;
+            ret = -5;
+        }
+    }
+    return ret;
+}
