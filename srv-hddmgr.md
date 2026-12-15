@@ -53,3 +53,10 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   same load in the "No paths" delay slot) match; the original loads it into `r0`, mine into `r1`. `strerror(*e)`
   with `e = &errno` before the `?:` arguments gives the original's early `__get_errno_ptr` call. Ruled out: a `char`
   return, swapping the two out-param stores, dropping the `head` copy.
+- The blocking check (`0x8046370`): the switch body matches (the `_IO_CONNECT` arm, `(ioflag - 1) & 3`, the ocb arm
+  as `if (ocb != NULL) {...} else { log; break; }`). The head doesn't: the original sets `r0 = 22` first, the
+  argument checks fall into a `bra` trampoline right after them, and the `> 26` range check branches back to it with
+  `mov #0,r0` in the slot. An `int ret = EINVAL` with an empty then-arm gives the early `r0`, but the range check's
+  `ret = 0` arm becomes its own `bra` block that the argument checks reuse. Ruled out: separate `return EINVAL`s, one
+  `||` chain with `return`, `return ret`, `ret = 0` before the range check (that `ret` gets `r9` as the zero source
+  for the `*block = 0` stores), the in-range arm first.
