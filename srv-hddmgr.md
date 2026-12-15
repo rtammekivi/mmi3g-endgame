@@ -18,3 +18,14 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   default in `src/srv-hddmgr/build.sh`): functions in source order, `va_list` copies through `memcpy`, and without
   strict aliasing the `va_start` stores wait for the register save area. Functions carry their address as
   `__asm__("FUN_<address>")` in `hddmgr.h`.
+- `layout/srv-hddmgr.cobjects` `split` lines compile one object per function (as ndr), so C functions can sit
+  between asm ones. `main` is an export: `splitfuncs.py` names a split function after the export at its address.
+  `namepos` must point at a function still in asm.
+
+## Parked
+
+- `hddMgrRcvidListCheckRemove` (`0x8043e18`), `hddMgrRcvidListMark` (`0x8043ee4`), `hddMgrRcvidListCleanup`
+  (`0x8043fa8`): the logic matches, but register allocation doesn't. CheckRemove: the original keeps `rcvid`/`id`/`flags` in
+  `r12`/`r11`/`r13` with no stack slot and `prev` in `r8`; mine spills one local (54 of 100 words differ with
+  `prev = NULL` after the lock). Mark: the original counts in `r6` and keeps the last flags in `r12`, while mine counts
+  in `r9` and starts with `mov r4,r8`. Cleanup: the same kind of register difference.
