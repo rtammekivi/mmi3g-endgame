@@ -48,3 +48,4 @@
 - `proc_scriptlauncher`: SD/USB copie_scr.sh launcher
 - `srv-drvflsh`: disc drive firmware updater
 - `lnAll`: persistence and IPC symlink creator
+- `conditional_link`: first existing source linker
