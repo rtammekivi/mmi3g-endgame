@@ -52,3 +52,4 @@
 - `TimeLogger`: benchmark timestamp slogger
 - `floater`: shared memory reserver
 - `if-start`: config-filtered component launcher
+- `mkprocsymlinks`: config-driven symlink creator
