@@ -8,14 +8,18 @@ data in the image (--paddr, the file's address in the IFS, plus p_offset); the o
 p_paddr = p_vaddr. The file is zero-padded to --size, the distance to the next file in the image; without it, to the
 end of the highest segment in memory (p_vaddr + p_memsz) rounded up to a page, which is what most shared libraries
 in the 3G High ifs-root show. With --fill-bss each PT_LOAD's p_filesz is raised to its p_memsz, so the zero-filled
-.bss is part of the stored data, as mkifs does for some executables.
+.bss is part of the stored data, as mkifs does for some executables. --zero-rw-paddr leaves p_paddr 0 on the writable
+PT_LOAD (lnAll). --legacy also gives the headers the older usemsg pass left: PT_PHDR's p_paddr 0 and the empty PT_NOTE
+reduced to its type and an alignment of 4 (conditional_link).
 
-usage: mkifs_strip.py --paddr ADDR [--size N] [--fill-bss] <in> <out>
+usage: mkifs_strip.py --paddr ADDR [--size N] [--fill-bss] [--zero-rw-paddr] [--legacy] <in> <out>
 """
 import argparse
 import struct
 
 PT_LOAD = 1
+PT_NOTE = 4
+PT_PHDR = 6
 PAGE = 0x1000
 
 
@@ -24,6 +28,8 @@ def main():
     ap.add_argument("--paddr", type=lambda v: int(v, 0), required=True)
     ap.add_argument("--size", type=lambda v: int(v, 0))
     ap.add_argument("--fill-bss", action="store_true")
+    ap.add_argument("--zero-rw-paddr", action="store_true")
+    ap.add_argument("--legacy", action="store_true")
     ap.add_argument("input")
     ap.add_argument("output")
     args = ap.parse_args()
@@ -36,10 +42,15 @@ def main():
     end = fend = vend = 0
     for i in range(phnum):
         at = phoff + phentsize * i
-        p_type, p_offset, p_vaddr, _, p_filesz, p_memsz = struct.unpack_from("<6I", d, at)
+        p_type, p_offset, p_vaddr, _, p_filesz, p_memsz, p_flags = struct.unpack_from("<7I", d, at)
+        if args.legacy and p_type == PT_PHDR:
+            struct.pack_into("<I", d, at + 12, 0)
+        if args.legacy and p_type == PT_NOTE and not p_memsz:
+            struct.pack_into("<8I", d, at, PT_NOTE, 0, 0, 0, 0, 0, 0, 4)
         if p_type != PT_LOAD:
             continue
-        struct.pack_into("<I", d, at + 12, args.paddr + p_offset)
+        rw = (args.zero_rw_paddr or args.legacy) and p_flags & 2
+        struct.pack_into("<I", d, at + 12, 0 if rw else args.paddr + p_offset)
         if args.fill_bss:
             struct.pack_into("<I", d, at + 16, p_memsz)
         end = max(end, p_offset + p_filesz)
