@@ -68,8 +68,9 @@ int main(int argc, char *argv[])
     unsigned long t8 = -(ClockCycles() >> 32);
     unsigned long tpms = (unsigned long)(SYSPAGE_ENTRY(qtime)->cycles_per_sec >> 32) / 1000;
     unsigned long *t;
+    char **name = &progname;
 
-    progname = basename(__progname);
+    *name = basename(__progname);
     printf("%s: %s\n", progname, info_version(buf, sizeof(buf)));
     if (ThreadCtl(_NTO_TCTL_IO, 0) == -1) {
         fprintf(stderr, "Cannot get I/O privity!\n");

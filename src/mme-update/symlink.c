@@ -22,7 +22,7 @@ struct link_info {
     int id;
 };
 
-extern struct entry link_head __asm__("d_0804a4a8");
+struct entry link_head;
 static struct entry *link_list = &link_head;
 pthread_mutex_t link_mutex = PTHREAD_MUTEX_INITIALIZER;
 

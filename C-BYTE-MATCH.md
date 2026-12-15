@@ -2263,6 +2263,17 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   written in place at each store, the base starts after it (`nv_gr_init.cc`). A constant that must already be in
   a call-saved register before the call can't come from a `void *ld = f;` local before it: one set and one use
   make it `REG_EQUIV`, and `update_equiv_regs` moves the set back next to its use.
+- **A global's address in a call-saved register across the call whose result it stores** (GCC 2.95, showtimes:
+  `&progname` in r8 from the top, `mov.l r10,@r8` after `basename`): `g = f(x)` expands the call before the
+  left-hand side, so the address loads after it into a scratch register and sched2 hoists the next constant into
+  r8 instead. `char **name = &g; ... *name = f(x);` (or `g = ({ f(x); })`) takes the address first.
+- **A second callee-saved copy of one address used on one path only** (GCC 3.4, rdhex: `mov r12,r13` beside the
+  first `opts.verbose` test, `@r13` only after the devctl): cse1's path following (`skip_blocks`) reached that test
+  with the first pseudo, and gcse's reaching copy kept the rest. The source was a library inline (`ret = devctl(fd,
+  ..., &tmp, ...); if (ret == EOK) *value = tmp; return ret;`): its conditional store plus the caller's test of the
+  result give the single-use labels the path needs, and its `fd` parameter loads before `tmp = 0`. Hold the result
+  in a variable of its own (`int err = SysRegsRead(...)`): assigned to the `ret` another path also sets, the second
+  test of the same value is not threaded away and stays as a redundant `bf/s`.
 - **A store run whose base and constant registers swap (regrename) while sched2 sets the order**: same-alias-set
   stores through two bases keep their RTL order, so the order that gives regrename the original's picks (the
   constant's store after the last store through the other base, so the constant's chain renames first and takes
@@ -4716,6 +4727,16 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   separate `e` keeps `ret` live across it in another register. When the error value is 0 the `else ret = 0` is
   redundant after the zero test and cse's jump following drops it; the original's separate `mov #0,r0` then needs
   `-fno-cse-follow-jumps` in the file's flags (SSSProcess GdmDb accessors).
+
+- **Spill slots name the variables**: reload lays out spill slots by pseudo number, and gcse temporaries are
+  numbered after every user variable. A value whose slot sits after those of the original's locals is an
+  expression, not a variable (`addr + fsize` written out instead of an `end` local); one numbered among the locals
+  is a variable. A value the original keeps in a different register in two branches is a variable declared per
+  branch (`unsigned addr = opts.addr;` in each), and a short-lived call result is a block-local `ret`.
+- **Reload scratch registers that rotate against the original** (`r1`/`r2`/`r3` shifted by one through a loop)
+  come from reload's round-robin spill choice, which follows the block order: test a result separately
+  (`if (n != rawsize) { if (n == 0) return ENOSPC; } else if (...) { ...; continue; }`) instead of an `||` chain,
+  so jump threading builds the original's blocks (flashit `etfs_verify`).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

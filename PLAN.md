@@ -80,8 +80,6 @@ libsupc++'s `pure.cc` (QNX GCC 3.3.5 `-O2 -fPIC`) and libgcc between `libecpp-ne
 
 - `libpdiparser`: the bodies in `layout/libpdiparser.park`.
 - `srv-starter-ClientQNX`: `main` in `layout/srv-starter-ClientQNX.park` (`srv-starter-ClientQNX.md`).
-- `showtimes`: `main` in `layout/showtimes.park` (`showtimes.md`).
-- `rdhex`: `main` in `layout/rdhex.park` (`rdhex.md`).
 - `flashit`: `etfs_write`, `etfs_verify`, `main` in `layout/flashit.park` (`flashit.md`).
 
 ## vdev-flexgps
@@ -144,12 +142,6 @@ behind the asm-first link (ndr's layout); C++ goes to source unit by unit (`dev-
 
 Harman's process launch manager, C (GCC 3.4.4 `-O2`, srv-starter-ClientQNX's flags), 93 functions behind the
 asm-first link; functions go to C one file each (`srv-starter-QNX.md`).
-
-## mme-update
-
-Harman's MME database updater; its Harman code is C. Left: QNX's statically linked qdb client (SQLite's
-`printf.c` among it, QNX 2.95 `-O2` style), libgcc and slog, then the `.bss` commons as C definitions
-(`mme-update.md`).
 
 ## vdev-medialaunch
 
