@@ -102,12 +102,17 @@
 08050270 src/SSSProcess/GDM_SetPositions.c
 0805042c src/SSSProcess/GDM_SetPositions2.c
 08050848 src/SSSProcess/GDM_GetVersion.c
+08050e04 src/SSSProcess/GDM_BuildCommand.c
 0805133c src/SSSProcess/GDM_CheckList.c
 08051380 src/SSSProcess/GDM_IsComplete.c
 080513e8 src/SSSProcess/GDM_FreeMsg.c
 0805141c src/SSSProcess/GDM_GetBuffers.c
 0805144a src/SSSProcess/GDM_GetErrorText.c
 08051464 src/SSSProcess/GDM_ToUtf8.c
+080514ec src/SSSProcess/GDM_AppendVersionList.c
+080519c4 src/SSSProcess/GDM_AppendRanges.c
+08051b9c src/SSSProcess/GDM_AppendValues.c
+08051d98 src/SSSProcess/GDM_AppendField.c
 080528d8 src/SSSProcess/GDM_BuildErrorReply.c
 08052970 src/SSSProcess/GDM_BuildStatusReply.c
 08052a08 src/SSSProcess/GDM_BuildScopeReply.c

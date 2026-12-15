@@ -9,6 +9,8 @@
 #include <devctl.h>
 #include <signal.h>
 #include <stdio.h>
+#include <stdarg.h>
+#include <sys/slog.h>
 #include <limits.h>
 #include <sys/netmgr.h>
 #include <sys/procfs.h>
@@ -151,7 +153,7 @@ int hddMgrIoInit(hddmgr_t *mgr)
     mgr->ioFuncs.devctl = hddMgrDevctl;
     mgr->ioFuncs.unblock = hddMgrUnblock;
     mgr->fcf0 = 0;
-    mgr->f4a8[0].f8 = 0;
+    mgr->f4a8[0].paths = 0;
     mgr->f4a8[0].procs = NULL;
     mgr->f4a8[0].fc = 0;
     mgr->f4a8[0].devs = NULL;
@@ -1014,5 +1016,157 @@ int hddMgrProcAccess(hddmgr_t *mgr, resmgr_context_t *ctp, struct hddmgr_ocb *oc
     }
     if (pflags != NULL)
         *pflags = flags;
+    return ret;
+}
+
+extern int hddMgrTraceLevel __asm__("d_08056858");
+extern unsigned char hddMgrVerbosity __asm__("d_0805685c");
+
+void hddMgrTrace(hddmgr_t *mgr, int level, resmgr_context_t *ctp, const char *path, const char *fmt, ...)
+    __asm__("FUN_08045280");
+void hddMgrTrace(hddmgr_t *mgr, int level, resmgr_context_t *ctp, const char *path, const char *fmt, ...)
+{
+    va_list ap;
+    char buf[0x408];
+    const char *name;
+    unsigned len;
+    unsigned flags;
+
+    if (mgr == NULL || ctp == NULL || path == NULL || fmt == NULL || hddMgrVerbosity <= 4 ||
+        hddMgrTraceLevel < level)
+        return;
+    va_start(ap, fmt);
+    if ((name = hddMgrProcCacheName(mgr, ctp->info.pid, ctp->info.nd, &flags)) == NULL)
+        name = "";
+    len = snprintf(buf, sizeof(buf) - 4, "pid: %d, tid: %d, nd: %d, proc: %s, path: %s : ", ctp->info.pid,
+                   ctp->info.tid, ctp->info.nd, name, path);
+    if (len < sizeof(buf) - 4)
+        len += vsnprintf(buf + len, sizeof(buf) - 4 - len, fmt, ap);
+    if (len > sizeof(buf) - 4)
+        strcpy(buf + len - 3, "...");
+    slogf(HDDMGR_SLOG_CODE(2), _SLOG_INFO, "%s", buf);
+}
+
+void hddMgrClientCred(hddmgr_t *mgr, resmgr_context_t *ctp, int ioflag) __asm__("FUN_080453c8");
+void hddMgrClientCred(hddmgr_t *mgr, resmgr_context_t *ctp, int ioflag)
+{
+    struct _client_info info;
+    int errlock;
+
+    if (mgr == NULL)
+        return;
+    if (mgr->fce0 & 1) {
+        if (ctp != NULL) {
+            errlock = hddMgrLockHandlers(mgr);
+#line 2251
+            assert(!errlock);
+            if (iofunc_client_info(ctp, ioflag, &info) == EOK) {
+                setgroups(info.cred.ngroups, info.cred.grouplist);
+                setegid(info.cred.egid);
+                seteuid(info.cred.euid);
+            }
+        } else {
+            seteuid(0);
+            setegid(0);
+            setgroups(0, NULL);
+            errlock = hddMgrUnlockHandlers(mgr);
+#line 2267
+            assert(!errlock);
+        }
+    } else if (ctp != NULL) {
+        errlock = hddMgrLockHandlers(mgr);
+#line 2275
+        assert(!errlock);
+    } else {
+        errlock = hddMgrUnlockHandlers(mgr);
+#line 2280
+        assert(!errlock);
+    }
+}
+
+int hddMgrDevAlloc(hddmgr_t *mgr, int id) __asm__("FUN_080454cc");
+int hddMgrFindServer(const char *path, pid_t pid, char *buf, int size, void *arg) __asm__("FUN_080455c4");
+
+int hddMgrAttachPath(hddmgr_t *mgr, const char *name, int attached, int lookup) __asm__("FUN_08045858");
+int hddMgrAttachPath(hddmgr_t *mgr, const char *name, int attached, int lookup)
+{
+    char path[0x100];
+    char prefix[0x100];
+    struct hddmgr_attr *dev;
+    int len;
+    int id;
+    int ret;
+
+    memset(path, 0, sizeof(path));
+    memset(prefix, 0, sizeof(prefix));
+    if (mgr == NULL || name == NULL)
+        return EINVAL;
+    if (strlen(name) > sizeof(path) - 3) {
+        hddMgrLogError(0, "hddmgr_attach_to_path_ error: %s.\n", strerror(ENAMETOOLONG));
+        return ENAMETOOLONG;
+    }
+    len = sprintf(path, "%s%s", *name != '/' ? "/" : "", name);
+    if (len != 1 && path[len - 1] == '/')
+        path[len - 1] = 0;
+    if (lookup && (mgr->fce0 & 2)) {
+        ret = hddMgrFindServer(name, getpid(), prefix, sizeof(prefix), NULL);
+        if (ret != 0) {
+            hddMgrLogError(0, "Hasn't found server for <%s>. The path <%s> is not attached.", prefix, name);
+            return ret;
+        }
+    } else {
+        strncpy(prefix, path, sizeof(prefix));
+    }
+    id = resmgr_attach(mgr->dpp, &mgr->resmgrAttr, path, _FTYPE_ANY, ((mgr->fce0 >> 2) & 1) | _RESMGR_FLAG_DIR,
+                       &mgr->mountConnectFuncs, &mgr->mountIoFuncs, mgr);
+    if (id == -1)
+        return errno;
+    if (hddMgrDevAlloc(mgr, id)) {
+        dev = &mgr->f4a8[0].devs[id];
+        iofunc_attr_init(&dev->attr, 0, NULL, NULL);
+        dev->attr.mount = (void *)mgr;
+        dev->id = id;
+        dev->ocbList = NULL;
+        dev->attached = attached;
+        strncpy(dev->path, prefix, sizeof(dev->path));
+        strncpy(dev->f164, path, sizeof(dev->f164));
+        hddMgrLogWarning(0, "Hddmgr attached to path <%s> for <%s> ", prefix, path);
+        ret = 0;
+    } else {
+        resmgr_detach(mgr->dpp, id, 0);
+        ret = ENOMEM;
+    }
+    return ret;
+}
+
+int hddMgrAttachPaths(void) __asm__("FUN_08045a5c");
+int hddMgrAttachPaths(void)
+{
+    struct hddmgr_proc *head;
+    struct hddmgr_proc *p;
+    int ret = 0;
+    int err;
+    int errorLock;
+
+    errorLock = hddMgrLockMountpt(&hddMgr);
+#line 1179
+    assert(!errorLock);
+    head = hddMgr.f4a8[0].paths;
+    if (head != NULL) {
+        p = head;
+        do {
+            err = hddMgrAttachPath(&hddMgr, p->name, 1, 1);
+            if (err != 0) {
+                hddMgrLogError(0, "Unable to attach path <%s>.", p ? p->name : "");
+                ret = err;
+            }
+            p = p->next;
+        } while (p != NULL);
+    } else {
+        ret = -1;
+    }
+    errorLock = hddMgrUnlockMountpt(&hddMgr);
+#line 1199
+    assert(!errorLock);
     return ret;
 }

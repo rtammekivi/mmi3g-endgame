@@ -497,6 +497,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the original moves a `const unsigned` table load across an `int` store in one path and an `unsigned long` store in
   another, neither type fits. An enum element type (`enum m { m_max = 0xffffffffu }; extern const m tab[];`) has an
   alias set of its own (`nv_bbits_get.cc` draft).
+- **Two out-parameter stores swapped**: `*out = 0; *kind = 0;` through `char **` and `int *` are in different alias
+  sets, so sched1 orders them freely and source order does nothing. Giving both the same pointee type (`int *out`)
+  keeps them in source order without `-fno-strict-aliasing`, which also pins the other loads behind stores
+  (SSSProcess `GDM_BuildCommand`).
 - **`or` tied to the wrong operand at a shared return**: `or r7,r6` with the result in the shifted operand where the
   original has `or r4,r7` into the accumulator: declare the result variable once before the `if`/`else` and end in
   one `return v;`, so the accumulator is the return pseudo; a `v` per arm with its own `return` lets local-alloc
@@ -939,7 +943,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `if (ret != 0) goto end; if (f() != 103) {...}`, which predicts the jump at exactly 50% (MergePlugin_Start).
 - **`bf.s; <arg>; mov.l a,r5; bra; nop; mov.l b,r5` before one shared call**: two calls in an `if`/`else`
   (`if (ret == 0) f(x, a); else f(x, b);`) crossjumped after if-conversion; one call with `ret == 0 ? a : b`
-  is if-converted to `mov.l a,r5; bt; mov.l b,r5` (MergePlugin_Start).
+  is if-converted to `mov.l a,r5; bt; mov.l b,r5` (MergePlugin_Start). A local set in each arm and passed once
+  gives the same branches in a scratch register and a `mov r2,r5` at the call (SSSProcess `GDM_AppendValues`).
 - **Callee-saved registers permuted around a call after an `if`/`else`**: a value set in both arms and used by one
   call after the join (`&m`, computed per arm) is a global pseudo with a long range that global-alloc ranks last.
   The call written in each arm (`nvma_rm_free(12, m);` / `nvma_rm_free(10, m);`, crossjumped back into one tail)
@@ -2033,6 +2038,9 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   field into a second 20-byte block and from there to the outgoing stack: the list went through an inline helper's
   by-value `va_list` parameter. Passing the target object as another helper parameter (`h(senPhalanx, fmt, ap)`)
   loads it at the entry as the original does (ndr `CSenGps::Log`, 65 to 23).
+- **A varargs frame 4 bytes larger, `__va_next_o` set to its top word**: the word is an address-taken scalar local
+  (an out-parameter whose value goes unused) handed to a call. Its slot is assigned when its address is first
+  expanded, after the register save area, and CSE shares the address with `__va_next_o` (srv-hddmgr trace).
 - **Greg ties by pseudo number**: global's priority is `floor_log2(refs) * refs / live_length`, and equal
   priorities go to the lower pseudo (allocno order). A local with 3 refs sorts against 2-ref parameter copies at a
   live length 1.5 times theirs; moving its last use earlier by one statement shortens it by one insn

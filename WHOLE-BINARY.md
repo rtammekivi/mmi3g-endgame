@@ -380,6 +380,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   did not: deva-ctrl-hbfacb says sh4a-nofpu (0x11) although its own `__sdivsi3_i4` is FPU code and `-m4a-nofpu`
   compiles to the same assembly as `-m4a`. Assemble with `--isa=sh4a` and write the header word with
   `qnx_info.py --e-flags`.
+- `e_flags` 0x17 (sh2a-or-sh4, layermanager) or 0xc (sh4a, vdev-medialaunch, dev-ipc, dev-mlb) on an asm-first
+  build: assemble the units with that `--isa` (`--isa=sh2a-or-sh4` is accepted); the crt objects' SH1/SH2 do not
+  change the merge. mkifs_strip.py has no `--e-flags`.
 - A literal that several objects of a GCC 3.4 `-O2` library use but that `.rodata` holds only once, in the first
   of them, means the firmware's cc1 put literals in `.rodata.str1.4` (`"aMS"`), which ld merges across objects.
   The repo's cc1 has no assembler to detect, so it writes plain `.rodata`: `tools/mergestr.py <file.s>` moves the
@@ -2235,6 +2238,8 @@ library's soname therefore marks objects linked between libraries. Within a sona
 before that library come in its own `.dynsym` order (the soshdr stub's), the ones an object after it references
 first follow at the end: dev-mv2trace's `fwrite` behind `free` was libsupc++'s PIC `__cxa_pure_virtual`, linked
 right after libsocket (its `GLOB_DAT` for `_Stderr` gives the extra `.rela.got`).
+A stub that sostub writes and ld links gets ld's own `.dynsym` order, which can swap two names of a block
+(dev-inic-flasher's `iofunc_notify_remove`/`dispatch_context_alloc`); soshdr keeps the library's table as it is.
 With `--gc-sections` and `-ffunction-sections` objects, an import whose only references were removed stays in
 `.dynsym`, and a name can come before its first remaining reference in `.dynstr`. `gcname <name> <address> [n]`
 gives such a name a position (the address of the reference to sort it behind, `n`/1000 to order several there) and
@@ -2245,6 +2250,12 @@ for libraries linked at 0. An import whose name is a suffix of another shares it
 `.dynstr` diff (dev-mv2trace's `wait` in `pthread_cond_wait`): compare `.dynsym` too. Units reach slog and libgcc
 through raw addresses, so under `--gc-sections` their globals need `-u` roots. Static constructors are
 `.ctors`/`.dtors` unit sections between crtbegin's `-1` and crtend's `0`.
+Commons follow every object's `.bss`: a slog `__slog_mux` below the end of `.bss` puts slog into the library span
+(`object @LIBS ... .bss <mux> <mux+8>`, `@LIBS` expanding to `libc.so.2 slog.o`) with the commons as a unit after it.
+An 8-aligned `.bss` above a 4-aligned `__bss_start` takes `align .bss 3`; linked first, `units/align.o` pads behind
+`.dynbss`, so link it last when `.bss` ends on an 8-byte boundary (dev-ipc), else between units at an 8-aligned
+address: `object @ALIGN .text <units' .text end> <same> .bss <a> <a>` ahead of `@LIBS` (link_order sorts objects by
+`.text` start, stable) with `@ALIGN` expanding to `units/align.o` (dev-mlb).
 
 An executable with PIC objects linked in (srv-drvflsh: libsupc++, the SjLj unwinder and crtstuff, next to non-PIC
 Harman code) has `.rela.got` and PLT entries only those objects ask for. `linkasm.py --pic <original>` names their

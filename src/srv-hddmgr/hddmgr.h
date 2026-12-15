@@ -91,7 +91,7 @@ typedef struct hddmgr {
     struct hddmgr_f4a8 {
         int f0;
         struct hddmgr_attr *devs;
-        int f8;
+        struct hddmgr_proc *paths;
         int fc;
         struct hddmgr_proc *procs;
     } f4a8[1];
