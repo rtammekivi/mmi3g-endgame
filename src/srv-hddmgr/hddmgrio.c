@@ -148,7 +148,7 @@ int hddMgrIoInit(hddmgr_t *mgr)
     mgr->ioFuncs.unblock = hddMgrUnblock;
     mgr->fcf0 = 0;
     mgr->f4a8[0].f8 = 0;
-    mgr->f4a8[0].f10 = 0;
+    mgr->f4a8[0].procs = NULL;
     mgr->f4a8[0].fc = 0;
     mgr->f4a8[0].devs = NULL;
     mgr->f4a8[0].f0 = -1;
@@ -740,4 +740,119 @@ int hddMgrHandler(THREAD_POOL_PARAM_T *ctp)
     atomic_sub(&hddMgrFlags, 1);
     hddMgrEventFreeContext(hddMgrEventQueue, ctp);
     return ret;
+}
+
+extern int hddMgrPulseCount __asm__("d_08056a58");
+
+int hddMgrSendPulse(void) __asm__("FUN_08044834");
+int hddMgrSendPulse(void)
+{
+    int ret;
+
+    hddMgrPulseCount++;
+    if ((ret = MsgSendPulse_r(hddMgr.timerEvent.sigev_coid, sched_get_priority_max(SCHED_RR),
+                              hddMgr.timerEvent.sigev_code, hddMgr.timerEvent.sigev_value.sival_int)) != EOK)
+        hddMgrLogError(0, "Sending pulse failed with <%s>", strerror(ret));
+    return 0;
+}
+
+int hddMgrSignalLoop(const int *sigs) __asm__("FUN_080448a4");
+int hddMgrSignalLoop(const int *sigs)
+{
+    siginfo_t info;
+    struct sigaction act;
+    sigset_t set;
+    int ret;
+    int i;
+
+    if (sigs == NULL)
+        return EINVAL;
+    {
+        sigfillset(&set);
+        if ((ret = pthread_sigmask(SIG_BLOCK, &set, NULL)) != EOK) {
+            hddMgrLogError(0, "Error setting thread's signal mask <%s> (tid: %u).", strerror(ret), pthread_self());
+            return ret;
+        }
+        act.sa_handler = (void (*)(int))hddMgrNop;
+        i = 0;
+        act.sa_flags = SA_SIGINFO;
+        sigemptyset(&act.sa_mask);
+        for (; *sigs != 0; sigs++, i++) {
+            if (sigaction(*sigs, &act, NULL) != 0)
+                hddMgrLogError(0, "Could not attach signal %d (entry %d) errno %d <%s>", *sigs, i, errno,
+                               strerror(errno));
+        }
+        sigfillset(&set);
+        i = 0;
+        do {
+            while (SignalWaitinfo(&set, &info) == -1)
+                ;
+            switch (info.si_signo) {
+            case SIGALRM:
+                i = hddMgrReturnZero();
+                break;
+            case SIGINT:
+            case SIGQUIT:
+            case SIGABRT:
+            case SIGTERM:
+                i = hddMgrSendPulse();
+                break;
+            case SIGCHLD:
+                i = hddMgrCountOpen();
+                break;
+            case SIGSEGV:
+                hddMgrLogError(0, "srv-hddmgr: got SIGSEGV ...");
+                exit(1);
+            default:
+                hddMgrLogError(0, "srv-hddmgr: got signal %d", info.si_signo);
+                break;
+            }
+        } while (i == 0);
+    }
+    return EOK;
+}
+
+extern struct { int f0; int f4; unsigned time; } hddMgrFsmData __asm__("d_08056998");
+
+int hddMgrTimerPulse(message_context_t *ctp, int code, unsigned flags, void *handle)
+{
+    hddmgr_t *mgr = &hddMgr;
+
+    hddMgrFsmData.time = hddMgrTime();
+    if (hddMgrFsmRun(hddMgrFsmState) != 0) {
+        hddMgrLogError(0, "FSM call failed");
+        return -1;
+    }
+    hddMgrFsmSetEvent(hddMgrFsmState, 0);
+    if (hddMgrFsmChanged(hddMgrFsmState) != 0)
+        iofunc_notify_trigger(mgr->notify, 1, IOFUNC_NOTIFY_OBAND);
+    return 0;
+}
+
+struct hddmgr_proc *hddMgrProcAdd(hddmgr_t *mgr, const char *name, unsigned flags) __asm__("FUN_08044a9c");
+struct hddmgr_proc *hddMgrProcAdd(hddmgr_t *mgr, const char *name, unsigned flags)
+{
+    struct hddmgr_proc *proc = NULL;
+
+    if (mgr == NULL || name == NULL) {
+        errno = EINVAL;
+        return NULL;
+    }
+    if ((proc = calloc(1, sizeof(*proc))) != NULL) {
+        if ((proc->name = strdup(name)) != NULL) {
+            proc->flags = flags;
+            if ((proc->next = mgr->f4a8[0].procs) != NULL)
+                mgr->f4a8[0].procs->prev = &proc->next;
+            mgr->f4a8[0].procs = proc;
+            proc->prev = &mgr->f4a8[0].procs;
+            hddMgrLogInfo(0, "Process <%s> added to process list with flags 0x%x.", name, flags);
+            return proc;
+        }
+        hddMgrLogError(0, "Error adding process <%s> to process list: insufficient memory.", name);
+        free(proc);
+        errno = ENOMEM;
+        return NULL;
+    }
+    errno = ENOMEM;
+    return NULL;
 }
