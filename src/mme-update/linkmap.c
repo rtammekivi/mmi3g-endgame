@@ -7,7 +7,7 @@
 int pathmgr_symlink(const char *path, const char *symlink);
 int pathmgr_unlink(const char *path);
 
-extern TAILQ_HEAD(link_map, link_entry) link_map __asm__("d_0804a484");
+extern TAILQ_HEAD(link_map, link_entry) link_map;
 
 void init_link_map(void)
 {
