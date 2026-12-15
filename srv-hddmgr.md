@@ -73,8 +73,3 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   instead and `handle`/the name buffer swap `r11`/`r12`. Ruled out: `err = 0` before the `strdup`s, the
   `ocb_calloc` or the checks, `?:`, a separate `fd`, `int err = EOK`, splitting the null check, no `mgr` local,
   declaration order.
-- The mount readlink handler (`0x80476f8`): everything but the `r12`/`r13` choice matches, with `if (readlink(...)
-  == -1) err = errno; else err = EOK;` and `SETIOV(ctp->iov, &msg->link_reply, sizeof(msg->link_reply) +
-  (msg->link_reply.path_len = n) + 1)`. The original gives `handle` `r12` and `err` `r13`; mine swaps them. Ruled
-  out: no `mgr` local, `mgr == NULL` in the check, declaration order, `?:` for `err`, `if (err == EOK) {...}` at the
-  end, `err = EOK` before `hddMgrClientCred` or at the declaration (that also unspills `ctp`).

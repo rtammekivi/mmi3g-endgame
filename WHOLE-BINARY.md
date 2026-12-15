@@ -2431,7 +2431,9 @@ In a non-PIC executable that links at the original's addresses (srv-starter-Clie
 firmware: halfwords as `.short`, each `mov.l` pool word as `.long <name>` when the C build's unstripped link (`as -L`,
 no `-s`) has a symbol there (`.LC` literals after `strorder.py`, imports at their PLT address, globals), so
 `--gc-sections` keeps what only the body references; the rest stays raw. `tools/parkexe.py <original> <start> <end>
-<unstripped elf>` writes that body for `parkspec.py`; the spec section is `== park/<function>` (showtimes).
+<unstripped elf>` writes that body for `parkspec.py`; the spec section is `== park/<function>` (showtimes). When the C
+function has another size, a first pass without the ELF names only the imports; the spliced build then has the
+original's layout, and a second pass on its unstripped link names the literals (rdhex).
 A PIC function that calls only functions of the binary through `bsrf` and reaches data through GOT-relative
 words, with no GOT slot of its own, parks as one `@half <start> <end>` range: every word is position-relative and
 comes out right once the layout matches (libhybrid's JNI wrappers).
