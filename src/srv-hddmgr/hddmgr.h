@@ -127,9 +127,9 @@ typedef struct hddmgr {
         int value;
     } *prefixes;
     unsigned fce0;
-    int fce4;
-    int fce8;
-    int fcec;
+    int accessDef;
+    int accessAdv;
+    int accessSup;
     int fcf0;
     int fcf4;
 } hddmgr_t;
