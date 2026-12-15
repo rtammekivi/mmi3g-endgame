@@ -444,6 +444,11 @@ creates (the new slot row). Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and `/fs/tmpf
 10. If the phone does not start on step 3: `echo 'media.playkey 85' > /fs/tmpfs/aa_audio`, `slay aad`, repeat. If
    the row never appears: check that `aad.log` has `player: available` and note whether the MME log names the slot
    `/dev/aad/player` and the plugin `androidauto`.
+11. Android Auto playing as the source, `slay aad` (it is started again): `iom_dbg.txt` has `player poller: device
+   gone, thread ends`, `player stop: device does not answer, stopped anyway` and after it the stop's `acmd
+   cmd=4007` and `dspabort`; the row disappears, the new `aad.log` has `iom create trackplayer` and the Android
+   Auto screen comes back, the row is back and music from the phone selects the source again. If not: `pidin`,
+   `iom_dbg.txt`, `sloginfo`.
 
 ## Car test: native source, selected by the phone
 
@@ -1234,7 +1239,13 @@ The pieces:
   lock, the status thread waited for it with the player mutex, and the main thread and MME behind that, so the
   unit had no media until a restart (`pidin`: io-media threads 14 and 15 `READY`, 13 `MUTEX` on 14, 1 and 19 on
   13). The poller now ends on `EBADF` the way it does when a devctl fails (`iom_dbg.txt` `player poller: device
-  gone, thread ends`).
+  gone, thread ends`). The stop MME sends next hung as well: the player filter's stop (`wms_device.c`) returned
+  when its stop devctl (`0x514`) failed and left the filter playing, and the graph's stop (`graph_stop`) waits
+  with the track's stop lock until every filter reports stopped (`pidin`: thread 1 `CONDVAR` on the graph, 13, 17
+  and 19 `MUTEX` on 1, MME `REPLY` on io-media; the last `iom_dbg.txt` line is the LPCM decoder's `ccmd type=100
+  cmd=4009`). So MME never got to eject the mediastore and the new `aad` blocked opening its video graph. Stop
+  and pause now end the filter's state when the device does not answer (`player stop: device does not answer,
+  stopped anyway`).
 - Source list: stock `unmarkActiveSource` had no case for Bluetooth, so its row stayed marked after Android Auto
   was picked in the list; source 11 now clears `btDevicesList`.
 - Screen: activating a source makes the media state machine show that source's screen, which replaced the Android
