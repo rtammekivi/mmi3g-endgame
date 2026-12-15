@@ -48,7 +48,7 @@ done
 : > extern.txt
 : > placement.txt
 : > cplace.txt
-hddflags=(-O3 -fno-regmove -fno-omit-frame-pointer)
+hddflags=(-Os -fno-omit-frame-pointer -fno-strict-aliasing -fno-unit-at-a-time)
 while read -r addr file rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr
