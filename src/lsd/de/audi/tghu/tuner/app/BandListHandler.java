@@ -25,6 +25,7 @@ import org.dsi.ifc.amfmtuner.WavebandInfo;
 
 public class BandListHandler
 extends AbstractListHandler {
+    public static final int DISPLAY_OFF = 8;
     private int dabIndex;
     private int drmIndex;
     private int fmIndex;
@@ -445,6 +446,8 @@ extends AbstractListHandler {
                 return;
             }
         }
+        this.removeFromBandList(DISPLAY_OFF);
+        AbstractTuner.getModelPool().combiBandList.addRow(new ListCell[]{new IntegerListCell(DISPLAY_OFF)});
     }
 
     public void removeFromBandList(final int n) {

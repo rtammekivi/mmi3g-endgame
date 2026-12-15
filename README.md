@@ -12,7 +12,8 @@ the features are changes to that source. `FLASHING.md` describes getting a card 
 - **adblink**: a shell and file transfers on the MMI through an Android phone on the car's USB.
 - **Log card**: an SD card that copies the debug logs off the MMI, without a PC.
 - **Display off key**: holding the top-left soft key for 0.8 s on any screen switches the display off, as SETUP's
-  "Switch off display" does; holding it again, or an application key, switches it back on.
+  "Switch off display" does; holding it again, or an application key, switches it back on. The radio's band rows
+  in the instrument cluster end with "Display off", which does the same.
 
 `A2DP.md` has the details.
 

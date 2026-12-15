@@ -801,7 +801,7 @@ widget 2, style 2) writes its four lines (text elements 1-4), the title (13) and
 left-roller turn (20) asks `aad` for the root (`B G 0 ` with an empty path) and shows it on terminal 1 once the
 phone's answer has ended (`AAB END`); `AAB NONE` turns the list off for the session. Without it, the roller shows a
 placeholder list instead: `Next track` and `Previous track`, which send `K P/R 14` and `K P/R 13` when pressed.
-The same list stands in for the stock media list pages (190005, 190006, 190007, 190017, 190098) while the media
+The same list stands in for the stock media list pages (190006, 190007, 190017, 190098) while the media
 source is Bluetooth (`SourceController.currentSourceType()` 11) and `aad` does not hold the speakers
 (`AndroidAutoLink.combiScreen`); its entries pass a PREV/NEXT press and release to the hard-key listeners.
 In every car log so far the phone (Spotify) opens channel 10 but never channel 11, so the list stays off. Turning moves
@@ -811,6 +811,13 @@ the roller) opens a source or list (`B G 0 <path>`) or plays a song (`B I 5 <pat
 roller's direction and press code, the root path the phone expects, whether enter on a song plays it, and how the
 cluster renders a list frame it did not ask for. `/tmp/aa-hmi.log` logs `cluster turn|press ...`, every AAB line and,
 while `aad` holds the speakers, every wheel turn but key 16 (`turn <key> <direction> <clicks> on screen <id>`).
+
+Stock audio cluster pages (texts from `resources/combi/strings_en_GB.data`): radio 190075 status; 190078 FM, 190082
+MW, 190083 LW, 190080 DAB, 190079 Sirius are one menu each: the band rows (`TunerModelBank.combiBandList`, ending
+with "Display off"), "Memory" and that band's station list; 190077 the same with the memory list, 190076 "Updating
+station list... / Cancel". Media has no options page: 190010 status, 190006 track list (data content, also
+Bluetooth), 190007 CD tracks, 190017 "No playable data found / Go up", 190098 fast scroll, 190096 "No selection
+available." (Aux and other content), 190005 "Media screens in preparation. / OK" (only from a phone state).
 
 Now playing: while `aad` holds the speakers, the cluster's audio pages are Android Auto's. `FwHMI.showScreen` (the
 state machines' path) passes every combi screen through `AndroidAutoLink.combiScreen`: the stock audio status pages

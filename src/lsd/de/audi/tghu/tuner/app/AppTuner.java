@@ -3,6 +3,7 @@
  */
 package de.audi.tghu.tuner.app;
 
+import de.audi.atip.base.Framework;
 import de.audi.atip.hmi.HMIApplication;
 import de.audi.atip.hmi.model.ButtonListener;
 import de.audi.atip.hmi.model.ChoiceListener;
@@ -610,6 +611,10 @@ ChoiceListener {
                 break;
             }
             case 10012: {
+                if (((IntegerListCell)AbstractTuner.getModelPool().combiBandList.getCell(n2, 0)).getValue() == BandListHandler.DISPLAY_OFF) {
+                    Framework.getPowerManager().displayButtonTyped();
+                    break;
+                }
                 TunerStatus.bandChangeTriggeredByCombi = true;
                 AbstractTuner.getBandState().switchBand(((IntegerListCell)AbstractTuner.getModelPool().combiBandList.getCell(n2, 0)).getValue(), false, false, false);
                 AbstractTuner.getModelPool().combiBandList.fireEvent(1);

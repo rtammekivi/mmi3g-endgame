@@ -40,6 +40,7 @@ public class CombiScreenFactory
 extends AbstractScreenFactory {
     private static final int MODULE_ID = 19;
     private static final int SIZE = 103;
+    static final int DISPLAY_OFF_TEXT = 197999;
     private static HMIService hmiService;
     private static CombiScreenFactory screenFactory;
 
@@ -75,6 +76,10 @@ extends AbstractScreenFactory {
 
     public String getName() {
         return "combi";
+    }
+
+    public String getText(int n) {
+        return n == DISPLAY_OFF_TEXT ? "Display off" : super.getText(n);
     }
 
     public static Screen kombiAudioTP(CombiScreenFactory combiScreenFactory) {
@@ -3933,7 +3938,7 @@ extends AbstractScreenFactory {
         ListLineDescription[] listLineDescriptionArray = new ListLineDescription[]{listLineDescription};
         CombiList combiList = new CombiList();
         combiList.setLineDescriptions(listLineDescriptionArray);
-        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167});
+        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167, DISPLAY_OFF_TEXT});
         combiList.setWidgetID(0);
         combiList.setModelID(10012);
         CombiAction combiAction = new CombiAction();
@@ -4027,7 +4032,7 @@ extends AbstractScreenFactory {
         ListLineDescription[] listLineDescriptionArray = new ListLineDescription[]{listLineDescription};
         CombiList combiList = new CombiList();
         combiList.setLineDescriptions(listLineDescriptionArray);
-        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167});
+        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167, DISPLAY_OFF_TEXT});
         combiList.setWidgetID(0);
         combiList.setModelID(10012);
         CombiAction combiAction = new CombiAction();
@@ -4150,7 +4155,7 @@ extends AbstractScreenFactory {
         ListLineDescription[] listLineDescriptionArray = new ListLineDescription[]{listLineDescription};
         CombiList combiList = new CombiList();
         combiList.setLineDescriptions(listLineDescriptionArray);
-        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167});
+        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167, DISPLAY_OFF_TEXT});
         combiList.setWidgetID(0);
         combiList.setModelID(10012);
         CombiAction combiAction = new CombiAction();
@@ -4221,7 +4226,7 @@ extends AbstractScreenFactory {
         ListLineDescription[] listLineDescriptionArray = new ListLineDescription[]{listLineDescription};
         CombiList combiList = new CombiList();
         combiList.setLineDescriptions(listLineDescriptionArray);
-        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167});
+        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167, DISPLAY_OFF_TEXT});
         combiList.setWidgetID(0);
         combiList.setModelID(10012);
         CombiAction combiAction = new CombiAction();
@@ -4367,7 +4372,7 @@ extends AbstractScreenFactory {
         ListLineDescription[] listLineDescriptionArray = new ListLineDescription[]{listLineDescription};
         CombiList combiList = new CombiList();
         combiList.setLineDescriptions(listLineDescriptionArray);
-        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167});
+        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167, DISPLAY_OFF_TEXT});
         combiList.setWidgetID(0);
         combiList.setModelID(10012);
         CombiAction combiAction = new CombiAction();
@@ -4465,7 +4470,7 @@ extends AbstractScreenFactory {
         ListLineDescription[] listLineDescriptionArray = new ListLineDescription[]{listLineDescription};
         CombiList combiList = new CombiList();
         combiList.setLineDescriptions(listLineDescriptionArray);
-        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167});
+        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167, DISPLAY_OFF_TEXT});
         combiList.setWidgetID(0);
         combiList.setModelID(10012);
         CombiAction combiAction = new CombiAction();
@@ -4627,7 +4632,7 @@ extends AbstractScreenFactory {
         ListLineDescription[] listLineDescriptionArray = new ListLineDescription[]{listLineDescription};
         CombiList combiList = new CombiList();
         combiList.setLineDescriptions(listLineDescriptionArray);
-        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167});
+        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167, DISPLAY_OFF_TEXT});
         combiList.setModelID(10012);
         CombiMultiline combiMultiline = new CombiMultiline();
         combiMultiline.setTextId(197170);
@@ -4694,7 +4699,7 @@ extends AbstractScreenFactory {
         ListLineDescription[] listLineDescriptionArray = new ListLineDescription[]{listLineDescription};
         CombiList combiList = new CombiList();
         combiList.setLineDescriptions(listLineDescriptionArray);
-        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167});
+        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167, DISPLAY_OFF_TEXT});
         combiList.setModelID(10012);
         CombiMultiline combiMultiline = new CombiMultiline();
         combiMultiline.setTextId(197170);
@@ -4761,7 +4766,7 @@ extends AbstractScreenFactory {
         ListLineDescription[] listLineDescriptionArray = new ListLineDescription[]{listLineDescription};
         CombiList combiList = new CombiList();
         combiList.setLineDescriptions(listLineDescriptionArray);
-        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167});
+        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167, DISPLAY_OFF_TEXT});
         combiList.setModelID(10012);
         CombiMultiline combiMultiline = new CombiMultiline();
         combiMultiline.setTextId(197170);
@@ -4828,7 +4833,7 @@ extends AbstractScreenFactory {
         ListLineDescription[] listLineDescriptionArray = new ListLineDescription[]{listLineDescription};
         CombiList combiList = new CombiList();
         combiList.setLineDescriptions(listLineDescriptionArray);
-        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167});
+        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167, DISPLAY_OFF_TEXT});
         combiList.setModelID(10012);
         CombiMultiline combiMultiline = new CombiMultiline();
         combiMultiline.setTextId(197170);
@@ -4895,7 +4900,7 @@ extends AbstractScreenFactory {
         ListLineDescription[] listLineDescriptionArray = new ListLineDescription[]{listLineDescription};
         CombiList combiList = new CombiList();
         combiList.setLineDescriptions(listLineDescriptionArray);
-        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167});
+        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167, DISPLAY_OFF_TEXT});
         combiList.setModelID(10012);
         CombiMultiline combiMultiline = new CombiMultiline();
         combiMultiline.setTextId(197170);
@@ -4962,7 +4967,7 @@ extends AbstractScreenFactory {
         ListLineDescription[] listLineDescriptionArray = new ListLineDescription[]{listLineDescription};
         CombiList combiList = new CombiList();
         combiList.setLineDescriptions(listLineDescriptionArray);
-        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167});
+        combiList.setLabelData(new int[]{197171, 197161, 197172, 197163, 197173, 197165, 197166, 197167, DISPLAY_OFF_TEXT});
         combiList.setModelID(10012);
         CombiMultiline combiMultiline = new CombiMultiline();
         combiMultiline.setTextId(197170);
