@@ -39,6 +39,7 @@ void iom_dbg_line(const char *line, int len);
 int nv_file_audio_flush(void *audio);
 int nv_file_audio_resume(void *audio);
 int nv_file_audio_run(void *audio, int run);
+int nv_file_audio_restart(void *audio);
 int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 
 int a2dp_feed = 0;
@@ -47,6 +48,8 @@ static struct {
     void *audio;
     int stopped;
     int told;
+    int flush;
+    struct a2dp *ctx;
 } feed;
 
 static struct {
@@ -176,6 +179,29 @@ static void feed_tell(struct a2dp *c, int run)
     iom_dbg_line(line, sprintf(line, "feed clock %d\n", run));
 }
 
+static void feed_note(struct a2dp *c, int what)
+{
+    struct wms_filter *f = c->filter;
+
+    if (f && f->dev)
+        wms_dcmd(f->dev, 0x80040531, &what, 4);
+}
+
+static void feed_flush(struct a2dp *c, void *audio)
+{
+    char line[80];
+    long t0 = now_ms();
+    int seek;
+    int live = -1;
+
+    feed_note(c, 3);
+    seek = nv_file_audio_restart(audio);
+    if (seek != 0 && (live = nv_file_audio_flush(audio)) == 0)
+        nv_file_audio_resume(audio);
+    feed_note(c, 2);
+    iom_dbg_line(line, sprintf(line, "feed flush seek=%d live=%d took=%ldms\n", seek, live, now_ms() - t0));
+}
+
 static void feed_clock(struct a2dp *c)
 {
     void *audio;
@@ -183,11 +209,17 @@ static void feed_clock(struct a2dp *c)
 
     if (pthread_mutex_lock(c->stop_mutex) != 0)
         return;
+    feed.ctx = c;
     audio = c->graph ? c->graph->audio : 0;
     run = c->speed != 0;
     if (audio != feed.audio) {
         feed.audio = audio;
         feed.stopped = 0;
+    }
+    if (feed.flush) {
+        feed.flush = 0;
+        if (audio)
+            feed_flush(c, audio);
     }
     if (audio && run == feed.stopped && nv_file_audio_run(audio, run) == 0)
         feed.stopped = !run;
@@ -199,8 +231,17 @@ void a2dp_flush_request(struct a2dp *c, int reason)
 {
     char line[96];
 
-    if (a2dp_feed)
+    if (a2dp_feed) {
+        if (reason == 3) {
+            feed.flush = 1;
+            c = feed.ctx;
+            if (c && pthread_mutex_lock(c->bt_mutex) == 0) {
+                pthread_cond_signal(c->cond);
+                pthread_mutex_unlock(c->bt_mutex);
+            }
+        }
         return;
+    }
     fl.req_ms = now_ms();
     fl.req = reason;
     if (!c)
@@ -294,6 +335,8 @@ void a2dp_flush_end(struct a2dp *c)
     feed.audio = 0;
     feed.stopped = 0;
     feed.told = 0;
+    feed.flush = 0;
+    feed.ctx = 0;
     if (fl.ctx == c) {
         fl.ctx = 0;
         fl.req = 0;

@@ -66,7 +66,7 @@ static int add(struct wav_seg *seg, int k, int max, const uint8_t *p, size_t n)
 	return k + 1;
 }
 
-int wav_map(const struct wav_ring *r, int64_t *base, uint64_t off, size_t want, int may_pad,
+int wav_map(const struct wav_ring *r, int64_t *base, uint64_t off, size_t want, int may_pad, int64_t floor,
             struct wav_seg *seg, int max, size_t *len, unsigned *flags)
 {
 	int64_t p, wr = (int64_t)r->wr, cap = (int64_t)r->cap, jump;
@@ -89,6 +89,17 @@ int wav_map(const struct wav_ring *r, int64_t *base, uint64_t off, size_t want, 
 		return k;
 	}
 	p = *base + (int64_t)(off - WAV_HDR);
+	if (p < floor) {
+		size_t gap = floor > p + (int64_t)rest ? rest : (size_t)(floor - p);
+
+		k = add(seg, k, max, NULL, gap);
+		p += (int64_t)gap;
+		rest -= gap;
+		if (!rest) {
+			*len = want;
+			return k;
+		}
+	}
 	if (p < 0 || p < wr - cap) {
 		jump = wr > cap / 2 ? wr - cap / 2 : 0;
 		jump -= jump % 4;

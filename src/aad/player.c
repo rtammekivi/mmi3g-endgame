@@ -21,7 +21,7 @@ void logmsg(const char *fmt, ...);
 #define TEXT 256
 #define QUEUE 8
 
-enum { EV_CONNECT = 1, EV_STATE = 2, EV_TRACK = 16, EV_POSITION = 32, EV_READ = 16 | 32 | 256 | 512 };
+enum { EV_CONNECT = 1, EV_STATE = 2, EV_TRACK = 16, EV_POSITION = 32, EV_FLUSH = 256, EV_READ = 16 | 32 | 256 | 512 };
 enum { ST_PLAYING = 1, ST_PAUSED = 2, ST_STOPPED = 3 };
 
 struct player_ocb {
@@ -62,7 +62,7 @@ static struct {
 } p = { .rid = -1, .state = ST_STOPPED, .qlock = PTHREAD_MUTEX_INITIALIZER, .qcond = PTHREAD_COND_INITIALIZER };
 
 static const char *const cmd_names[] = { "?", "play", "stop", "pause", "next", "previous", "closed", "clock stopped",
-					  "clock running" };
+					  "clock running", "flushing", "flushed" };
 
 static void queue(int cmd)
 {
@@ -236,8 +236,11 @@ static int do_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o)
 	case PLAYER_DCMD_CLOCK:
 		if (msg->i.nbytes < 4)
 			return EINVAL;
-		if (on)
-			queue(*(int *)_DEVCTL_DATA(msg->i) ? PLAYER_CLOCK_ON : PLAYER_CLOCK_OFF);
+		if (on) {
+			int v = *(int *)_DEVCTL_DATA(msg->i);
+
+			queue(v == 3 ? PLAYER_FLUSHING : v == 2 ? PLAYER_FLUSHED : v ? PLAYER_CLOCK_ON : PLAYER_CLOCK_OFF);
+		}
 		memset(&msg->o, 0, sizeof(msg->o));
 		return _RESMGR_PTR(ctp, &msg->o, sizeof(msg->o));
 	default:
@@ -395,6 +398,16 @@ void player_playing(int on)
 		p.state = st;
 		event(EV_STATE);
 	}
+	iofunc_attr_unlock(&p.attr);
+}
+
+void player_flush(void)
+{
+	if (!p.dpp)
+		return;
+	iofunc_attr_lock(&p.attr);
+	if (p.on && p.want)
+		event(EV_FLUSH);
 	iofunc_attr_unlock(&p.attr);
 }
 

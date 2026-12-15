@@ -40,10 +40,12 @@ struct audio_cfg {
 	char iom_type[48];
 	int iom_hold;
 	int iom_back;
+	int iom_lead;
 	int iom_rate;
 	int media_focus;
 	int media_native;
 	int media_playkey;
+	int media_skipdrop;
 	int gain[AUDIO_STREAMS];
 	char mix_out[48];
 	int mix_own;

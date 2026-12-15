@@ -22,6 +22,9 @@ struct wav_ocb;
 void logmsg(const char *fmt, ...);
 
 #define TICK_MS 10
+#define LOW_MS 120
+#define SKIP_WAIT_MS 1500
+#define SKIP_BURST 3
 #define STOP_FILE "/fs/tmpfs/aa_wavstop"
 
 struct wav_ocb {
@@ -33,6 +36,14 @@ struct wav_ocb {
 	size_t want;
 	int64_t base;
 	int started;
+	int anchored;
+	unsigned flow;
+	int skip;
+	int burst;
+	int sought;
+	uint64_t seq;
+	int64_t floor;
+	int64_t p0;
 	uint64_t t0_ms;
 	uint64_t hi;
 	uint64_t stat_ms;
@@ -82,6 +93,12 @@ static struct {
 	int rid;
 	int native;
 	uint64_t end_ms;
+	unsigned lead_ms;
+	int ended;
+	unsigned flow;
+	uint64_t flow_wr;
+	uint64_t skip_ms;
+	uint64_t drop_until;
 } w = { PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER };
 
 static uint64_t now_ms(void)
@@ -101,9 +118,7 @@ static IOFUNC_OCB_T *ocb_calloc(resmgr_context_t *ctp, IOFUNC_ATTR_T *attr)
 		return NULL;
 	o->rcvid = -1;
 	pthread_mutex_lock(&w.lock);
-	if (w.native)
-		o->base = wav_ring_base(&w.r, now_ms() - w.put_ms < 300 ? w.back_ms * w.bytes_ms / 2 : 0);
-	else
+	if (!w.native)
 		o->base = wav_ring_base(&w.r, (size_t)(w.r.wr - w.start_wr));
 	o->id = ++w.ids;
 	o->next = w.ocbs;
@@ -127,9 +142,73 @@ static void ocb_free(IOFUNC_OCB_T *o)
 	free(o);
 }
 
+static uint64_t clock_ms(uint64_t ms)
+{
+	return w.native && !w.speed && ms > w.kept_ms ? w.kept_ms : ms;
+}
+
 static int64_t level(struct wav_ocb *o, uint64_t end, uint64_t ms)
 {
-	return (int64_t)(end > o->hi ? end : o->hi) - (int64_t)((ms - o->t0_ms) * w.bytes_ms);
+	return (int64_t)(end > o->hi ? end : o->hi) - (int64_t)((clock_ms(ms) - o->t0_ms) * w.bytes_ms);
+}
+
+static int64_t data_off(uint64_t off)
+{
+	return off < WAV_HDR ? 0 : (int64_t)(off - WAV_HDR);
+}
+
+static void anchor(struct wav_ocb *o, uint64_t off, uint64_t ms)
+{
+	int64_t lead = (int64_t)w.lead_ms * (int64_t)w.bytes_ms, have = level(o, off, ms);
+	int flowing = !w.ended && ms - w.put_ms < w.hold_ms;
+
+	if (have > 0)
+		lead = have < lead ? lead - have : 0;
+	o->p0 = (int64_t)w.r.wr - lead;
+	o->p0 -= ((o->p0 % 4) + 4) % 4;
+	o->floor = flowing ? (int64_t)w.flow_wr : (int64_t)w.r.wr;
+	o->base = o->p0 - data_off(off);
+	o->flow = w.flow;
+	if (!o->anchored || o->p0 < o->floor)
+		logmsg("wav %d: at %llu, %d ms behind live, %d ms of it silence%s", o->id, (unsigned long long)off,
+		       (int)(((int64_t)w.r.wr - o->p0) / (int64_t)w.bytes_ms),
+		       o->p0 < o->floor ? (int)((o->floor - o->p0) / (int64_t)w.bytes_ms) : 0, flowing ? ", phone playing" : "");
+	o->anchored = 1;
+}
+
+static int native_map(struct wav_ocb *o, uint64_t off, uint64_t ms, int64_t *floor, int *pad)
+{
+	int low = w.speed && level(o, off, ms) <= (int64_t)LOW_MS * (int64_t)w.bytes_ms;
+
+	if (o->skip == 1 && (o->sought || off != o->seq || ms - w.skip_ms >= SKIP_WAIT_MS)) {
+		logmsg("wav %d: skip, %s at %llu after %u ms", o->id,
+		       o->sought || off != o->seq ? "reader flushed" : "no flush seen", (unsigned long long)off,
+		       (unsigned)(ms - w.skip_ms));
+		o->hi = off;
+		o->t0_ms = clock_ms(ms) - off / w.bytes_ms;
+		o->sought = 0;
+		anchor(o, off, ms);
+		o->skip = 2;
+	} else if (o->skip == 1) {
+		if (!o->burst && !low)
+			return 0;
+		if (o->burst)
+			o->burst--;
+		*floor = INT64_MAX;
+		*pad = 0;
+		return 1;
+	} else if (o->skip == 2) {
+		if (off != o->seq)
+			o->base = o->p0 - data_off(off);
+		else if (off >= WAV_HDR)
+			o->skip = 0;
+	}
+	if (!o->anchored || (o->flow != w.flow && !o->skip && o->base + data_off(off) >= (int64_t)w.flow_wr))
+		anchor(o, off, ms);
+	o->flow = w.flow;
+	*floor = o->floor;
+	*pad = low;
+	return 1;
 }
 
 static int may_pad(struct wav_ocb *o, uint64_t off, uint64_t ms)
@@ -137,8 +216,6 @@ static int may_pad(struct wav_ocb *o, uint64_t off, uint64_t ms)
 	int64_t back = (int64_t)w.back_ms * (int64_t)w.bytes_ms;
 
 	if (w.keep || !w.speed)
-		return 0;
-	if (w.native && ms - w.end_ms < 1000)
 		return 0;
 	return level(o, off + o->want, ms) <= (ms - w.put_ms >= w.hold_ms ? back : back / 2);
 }
@@ -157,9 +234,14 @@ static void serve(struct wav_ocb *o, uint64_t ms)
 	uint64_t off = o->xtype ? o->xoff : (uint64_t)o->o.offset;
 	unsigned flags = 0;
 	size_t len, z, n;
-	int i, k, nseg;
+	int i, k, nseg, pad;
+	int64_t floor = INT64_MIN;
 
-	nseg = wav_map(&w.r, &o->base, off, o->want, may_pad(o, off, ms), seg, 6, &len, &flags);
+	if (!w.native)
+		pad = may_pad(o, off, ms);
+	else if (!native_map(o, off, ms, &floor, &pad))
+		return;
+	nseg = wav_map(&w.r, &o->base, off, o->want, pad, floor, seg, 6, &len, &flags);
 	if (nseg == WAV_WAIT)
 		return;
 	for (i = k = 0; i < nseg; i++) {
@@ -197,6 +279,7 @@ static void serve(struct wav_ocb *o, uint64_t ms)
 		       (unsigned)len, k, strerror(errno));
 	if (!o->xtype)
 		o->o.offset += len;
+	o->seq = off + len;
 	o->bytes += len;
 	o->reads++;
 	o->rcvid = -1;
@@ -265,7 +348,7 @@ static int do_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 	if (!o->started || (w.speed && !w.keep && level(o, 0, o->wait_ms) < 0)) {
 		o->started = 1;
 		o->stat_ms = o->wait_ms;
-		o->t0_ms = o->wait_ms - o->hi / w.bytes_ms;
+		o->t0_ms = clock_ms(o->wait_ms) - o->hi / w.bytes_ms;
 	}
 	if (!o->want) {
 		MsgReply(o->rcvid, 0, NULL, 0);
@@ -298,6 +381,8 @@ static int do_lseek(resmgr_context_t *ctp, io_lseek_t *msg, RESMGR_OCB_T *o)
 	int rc = iofunc_lseek_default(ctp, msg, &o->o);
 
 	pthread_mutex_lock(&w.lock);
+	if (o->skip == 1)
+		o->sought = 1;
 	if (o->seeks++ < 8)
 		logmsg("wav %d: lseek %lld whence %d: %lld -> %lld (%d)", o->id, by, whence, from,
 		       (long long)o->o.offset, rc);
@@ -571,7 +656,8 @@ static void *graph_thread(void *arg)
 	return NULL;
 }
 
-int wavrm_start(const char *path, int rate, int voices, const char *type, const char *output, unsigned hold_ms, unsigned back_ms)
+int wavrm_start(const char *path, int rate, int voices, const char *type, const char *output, unsigned hold_ms, unsigned back_ms,
+                unsigned lead_ms)
 {
 	resmgr_attr_t rattr;
 	dispatch_context_t *ctp;
@@ -582,6 +668,7 @@ int wavrm_start(const char *path, int rate, int voices, const char *type, const 
 	w.output = output;
 	w.hold_ms = hold_ms;
 	w.back_ms = back_ms < 800 ? 800 : back_ms;
+	w.lead_ms = lead_ms < 400 ? 400 : lead_ms > 2000 ? 2000 : lead_ms;
 	w.fd = -1;
 	w.speed = 1000;
 	w.stop_mode = 1;
@@ -623,7 +710,8 @@ int wavrm_start(const char *path, int rate, int voices, const char *type, const 
 	pthread_create(&t, NULL, dispatch_thread, ctp);
 	pthread_create(&t, NULL, tick_thread, NULL);
 	pthread_create(&t, NULL, graph_thread, NULL);
-	logmsg("wav: serving %s, %d Hz %d ch, %s on %s, hold %u ms, back %u ms", path, rate, voices, type, output, hold_ms, back_ms);
+	logmsg("wav: serving %s, %d Hz %d ch, %s on %s, hold %u ms, back %u ms, lead %u ms", path, rate, voices, type, output,
+	       hold_ms, back_ms, w.lead_ms);
 	return 0;
 }
 
@@ -633,6 +721,21 @@ void wavrm_put(const uint8_t *p, size_t n)
 	if (w.closing) {
 		pthread_mutex_unlock(&w.lock);
 		return;
+	}
+	if (w.native) {
+		uint64_t now = now_ms();
+
+		if (w.drop_until && now < w.drop_until) {
+			pthread_mutex_unlock(&w.lock);
+			return;
+		}
+		w.drop_until = 0;
+		if (w.ended || now - w.put_ms >= w.hold_ms) {
+			w.ended = 0;
+			w.flow++;
+			w.flow_wr = w.r.wr;
+			logmsg("wav: phone audio %u starts", w.flow);
+		}
 	}
 	if (w.paused && now_ms() - w.pause_ms < 300) {
 		if (!w.keep) {
@@ -687,6 +790,8 @@ void wavrm_pause(void)
 	if (w.native) {
 		pthread_mutex_lock(&w.lock);
 		w.end_ms = now_ms();
+		w.ended = 1;
+		w.drop_until = 0;
 		pthread_mutex_unlock(&w.lock);
 		return;
 	}
@@ -771,6 +876,42 @@ void wavrm_clock(int running)
 		}
 		w.speed = running ? 1000 : 0;
 	}
+	pthread_mutex_unlock(&w.lock);
+}
+
+void wavrm_skip(unsigned drop_ms)
+{
+	struct wav_ocb *o;
+
+	pthread_mutex_lock(&w.lock);
+	if (w.native && !w.closing) {
+		w.skip_ms = now_ms();
+		w.drop_until = drop_ms ? w.skip_ms + drop_ms : 0;
+		w.ended = 1;
+		for (o = w.ocbs; o; o = o->next) {
+			o->skip = 1;
+			o->burst = 0;
+			o->sought = 0;
+		}
+		logmsg("wav: skip, phone audio ignored for %u ms or until its stream restarts", drop_ms);
+	}
+	pthread_mutex_unlock(&w.lock);
+}
+
+void wavrm_flush(int done)
+{
+	struct wav_ocb *o;
+
+	pthread_mutex_lock(&w.lock);
+	for (o = w.ocbs; o; o = o->next) {
+		if (o->skip != 1)
+			continue;
+		if (done)
+			o->sought = 1;
+		else
+			o->burst = SKIP_BURST;
+	}
+	serve_all();
 	pthread_mutex_unlock(&w.lock);
 }
 

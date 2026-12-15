@@ -51,9 +51,11 @@ void audio_defaults(struct audio_cfg *c)
 	strcpy(c->iom_type, "trackplayer");
 	c->iom_hold = 300;
 	c->iom_back = 2000;
+	c->iom_lead = 600;
 	c->media_focus = 1;
 	c->media_native = 1;
 	c->media_playkey = AA_KEY_PLAY;
+	c->media_skipdrop = 250;
 	strcpy(c->mix_out, "mixer:DSPOUT_TDM1_51_SAD");
 }
 
@@ -97,6 +99,10 @@ int audio_cfg_line(struct audio_cfg *c, const char *line)
 		c->iom_back = (int)v;
 		return 1;
 	}
+	if (!strcmp(key, "iom.lead")) {
+		c->iom_lead = (int)v;
+		return 1;
+	}
 	if (!strcmp(key, "iom.rate")) {
 		c->iom_rate = (int)v;
 		return 1;
@@ -123,6 +129,10 @@ int audio_cfg_line(struct audio_cfg *c, const char *line)
 	}
 	if (!strcmp(key, "media.playkey")) {
 		c->media_playkey = (int)v;
+		return 1;
+	}
+	if (!strcmp(key, "media.skipdrop")) {
+		c->media_skipdrop = (int)v;
 		return 1;
 	}
 	if (!strncmp(key, "mic.", 4)) {

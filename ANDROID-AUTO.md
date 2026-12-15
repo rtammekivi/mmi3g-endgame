@@ -505,6 +505,23 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
    folder line shows the folder again after the next track change at the latest). Bluetooth: title only, no bar.
 7. MMI status line (top of any screen): the Android Auto icon and the track title.
 
+## Car test: native source, skip and start
+
+1. Phone playing by its own choice (step 1 of "selected by the phone"): the music is heard without a silent second
+   before it; `aad.log` `wav 1: at 0, 600 ms behind live, 0 ms of it silence, phone playing`. Selected in the source
+   list with the phone silent: `... <ms> ms of it silence`, then `wav: phone audio <n> starts`.
+2. Play for a few minutes: no dropouts, no `padded` lines beyond the start, `wav <n>: ... lead <ms> ms` in the 5 s
+   statistics stays near 600. Dropouts or `graph lost`: `echo 'iom.lead 900' > /fs/tmpfs/aa_audio`, `slay aad`; if
+   it is clean, try 450.
+3. Skip with the steering wheel or the MMI keys: the old track stops at once, the new one starts from its first
+   note within about a second. Logs as listed under "Skip". Note `took=` and whether `seek=0`.
+4. Skip several times quickly; skip while paused; skip from the Android Auto screen: no stuck silence, the last
+   track plays.
+5. If the start of the new track is clipped: `media.skipdrop 100`; if a bit of the old track is heard after the
+   skip: `media.skipdrop 400`.
+6. Pause and resume on the phone a few times: resumes without added delay (`wav <n>: ... ms behind live` in the
+   statistics does not grow).
+
 ## Car test: native source, last mode
 
 1. Android Auto music playing (selected by hand or by the phone), ignition off with the phone left connected.
@@ -1053,6 +1070,8 @@ Read at `aad` start from `/HBpersistence/aa_audio`, then `/fs/tmpfs/aa_audio`, t
 | `media.focus` | 1 | 0: answer the phone's media focus request (`GAIN`) with `LOSS` (the phone pauses its music) |
 | `media.native` | 1 | 1 with `media.dev iom`: Android Auto is an MMI source ("Native source" below); 0: `aad` plays the media itself under connection 21 |
 | `media.playkey` | 126 | native source: key tapped when the MMI starts playback and the phone sends no media (126 KEYCODE_MEDIA_PLAY, 85 play/pause toggle, 0 none) |
+| `iom.lead` | 600 | native source: ms of audio io-media holds ahead of the DSP (400-2000); the start silence and the delay behind the phone follow it |
+| `media.skipdrop` | 250 | native source: ms of phone audio ignored after a skip (0: none) |
 
 ### Native source
 
@@ -1095,8 +1114,7 @@ The pieces:
   passed to MME after 300 ms (Bluetooth: 1.5 s).
 - `aad`: no graph of its own (`wav: read by the media player, no graph of its own`) and no connection 21, so the HMI
   sees no `MEDIA 1` and the workarounds for the beside-the-source path (title save and restore, cluster page
-  replacement, MEDIA key hook) stay idle. `wavrm` pads silence only while io-media's clock runs and not for 1 s
-  after the phone ended its stream. The media state follows the PCM: the first media packet is playing,
+  replacement, MEDIA key hook) stay idle. The media state follows the PCM: the first media packet is playing,
   the phone's stream end is paused. `AAM STATE` supplies the position, `AAM META` title, artist, album and duration.
 - Focus and transport: play from MME gives the phone focus (`GAIN`) and, when no PCM is flowing, taps
   `media.playkey` (KEYCODE_MEDIA_PLAY 126); pause is `LOSS_TRANSIENT`, stop or a closed handle `LOSS`, next and
@@ -1147,8 +1165,29 @@ The pieces:
   place: the phone's media browser for Android Auto when the phone offers one, the previous/next list otherwise
   and for Bluetooth. Skip from that list is the stock hard key.
 
-Not yet: a skip plays out the
-audio io-media has buffered (about 1 s). With the radio screen itself showing while the phone has taken the
+- Lead and start (`wavrm.c`, native mode): io-media reads 64 KB blocks (341 ms) and must hold more audio than one
+  block or the DSP runs dry while the next block fills. Each reader is anchored `iom.lead` ms (default 600) behind
+  the live edge of the ring, once, instead of being padded with silence block by block up to `iom.back`/2 (the
+  1 s of silence at every start). When the phone already plays (it does when it chose the source) the reader starts
+  inside the buffered music and there is no silence at all; otherwise the part of the lead that lies before the
+  phone's first sample is silence (`wav <n>: at <off>, 600 ms behind live, <ms> ms of it silence`). The audible
+  delay behind the phone is the lead plus io-media's own, about 0.3 s less than before. Silence is added later only
+  when the audio a reader got runs out within 120 ms while io-media's clock runs (phone stalled or silent), and a
+  reader that had caught up is given its lead back when the phone's audio starts again (`wav: phone audio <n>
+  starts`). The fill estimate stands still while io-media's clock is stopped, so pause and resume add nothing.
+- Skip: `player: next`/`previous` (and the skip keys sent while the Android Auto screen is shown) call
+  `wavrm_skip` and raise the player's stream event 256, the one MediaRm raises for a track change. `wavrm` drops
+  the phone's audio for `media.skipdrop` ms (default 250) or until the phone restarts its stream, whichever is
+  first: that is the old track still arriving. io-media's poller turns the event into a flush of the feed graph
+  (`a2dp_flush.c`, `nv_file_audio_restart`): the stock seek to the clock's current time, which stops the clock and
+  the demuxer, flushes the encoder and DSP queue and starts both again; if the file is not seekable, the live
+  flush Bluetooth uses. Around it io-media tells `aad` `0x80040531` 3 (flushing: pending reads are released with
+  silence so the demuxer can stop) and 2 (flushed). The reader's first read after the flush is anchored like a new
+  reader: lead of silence, then the new track from its first sample. `iom_dbg.txt`: `feed flush seek=0 live=-1
+  took=<ms>ms`; `aad.log`: `wav: skip, ...`, `player: flushing`, `player: flushed`, `wav <n>: skip, reader flushed
+  at <off> after <ms> ms`. Without a flush within 1.5 s the reader goes on at the live edge (`no flush seen`).
+
+Not yet: with the radio screen itself showing while the phone has taken the
 source, tuning does not take the audio back; MEDIA and RADIO do.
 
 `media.native 0` goes back to the path beside the stock source: `aad` does not serve `/dev/aad/player`, the slot stays

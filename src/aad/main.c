@@ -1138,8 +1138,20 @@ static void home_key(void)
 		pthread_detach(t);
 }
 
+static void media_skip(void)
+{
+	if (!g.native || !player_wanted())
+		return;
+	wavrm_skip(g.audio.media_skipdrop);
+	player_flush();
+}
+
 static void player_command(int cmd)
 {
+	if (cmd == PLAYER_NEXT || cmd == PLAYER_PREV)
+		media_skip();
+	else if (cmd == PLAYER_FLUSHING || cmd == PLAYER_FLUSHED)
+		wavrm_flush(cmd == PLAYER_FLUSHED);
 	pthread_mutex_lock(&g.aa_lock);
 	if (g.aa) {
 		switch (cmd) {
@@ -1205,6 +1217,8 @@ static void hmi_key(char type, int code, int a, int b, long stamp)
 			aa_send_key(g.aa, k, down);
 			sent = 1;
 		} else if (k && down) {
+			if (k == AA_KEY_NEXT || k == AA_KEY_PREV)
+				media_skip();
 			if (k == AA_KEY_HOME)
 				home_key();
 			else

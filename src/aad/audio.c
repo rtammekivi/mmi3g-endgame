@@ -594,7 +594,7 @@ void audio_start(const struct audio_cfg *c, audio_state_cb state, audio_mic_cb m
 		}
 		if (!strcmp(o->cfg.dev, "iom")) {
 			o->cfg.rate = c->iom_rate > 0 ? c->iom_rate : o->cfg.src_rate;
-			if (wavrm_start(WAVRM_PATH, o->cfg.rate, o->cfg.voices, c->iom_type, c->iom_out, c->iom_hold, c->iom_back) < 0) {
+			if (wavrm_start(WAVRM_PATH, o->cfg.rate, o->cfg.voices, c->iom_type, c->iom_out, c->iom_hold, c->iom_back, c->iom_lead) < 0) {
 				logmsg("audio %s: no io-media feed", names[i]);
 				continue;
 			}

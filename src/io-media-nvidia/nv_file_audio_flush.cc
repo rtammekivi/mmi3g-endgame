@@ -10,6 +10,21 @@ int nv_file_audio_flush(NvFileAudio *f)
     return 0;
 }
 
+int nv_file_audio_set_position(NvFileAudio *const f, long long pos) __asm__("FUN_080ce340");
+
+extern "C" int nv_file_audio_restart(NvFileAudio *f);
+int nv_file_audio_restart(NvFileAudio *f)
+{
+    int r;
+
+    if (!f->running)
+        return 1;
+    r = nv_file_audio_set_position(f, f->clock->Time());
+    if (r == 0)
+        f->clock->SetRate(f->speed);
+    return r;
+}
+
 extern "C" int nv_file_audio_run(NvFileAudio *f, int run);
 int nv_file_audio_run(NvFileAudio *f, int run)
 {
