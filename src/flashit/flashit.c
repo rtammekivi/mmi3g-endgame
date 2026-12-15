@@ -152,7 +152,6 @@ static int etfs_write(int srcfd, int devfd, struct etfs_info *info, unsigned add
     struct etfs_trans *trans = (struct etfs_trans *)(buf + info->clustersize);
     unsigned nclusters = (size + csize - 1) / csize;
     unsigned i;
-    unsigned off;
     unsigned last;
     int n;
 
@@ -160,8 +159,8 @@ static int etfs_write(int srcfd, int devfd, struct etfs_info *info, unsigned add
     if (verbose)
         printf(" 0x%08X .. 0x%08X [%08X] ", addr, addr + size - 1, (addr + size + blksize - 1) / blksize * blksize - 1);
     i = 0;
-    off = addr / csize * rawsize;
-    lseek(devfd, off, SEEK_SET);
+    addr = addr / csize * rawsize;
+    lseek(devfd, addr, SEEK_SET);
     while (i < nclusters) {
         memset(buf, 0xff, rawsize);
         if (srcfd >= 0) {
@@ -185,7 +184,7 @@ static int etfs_write(int srcfd, int devfd, struct etfs_info *info, unsigned add
         n = write(devfd, buf, rawsize);
         if (n == rawsize) {
             i++;
-            off += rawsize;
+            addr += rawsize;
             if (i % 128 == 0) {
                 if (verbose)
                     putchar('.');
@@ -200,8 +199,10 @@ static int etfs_write(int srcfd, int devfd, struct etfs_info *info, unsigned add
             fflush(stdout);
             i = i / info->clusters2blk * info->clusters2blk;
             lseek(srcfd, i * csize, SEEK_SET);
-            off = (off / rawsize / info->clusters2blk * info->clusters2blk + info->clusters2blk) * rawsize;
-            lseek(devfd, off, SEEK_SET);
+            addr = addr / rawsize / info->clusters2blk * info->clusters2blk;
+            addr += info->clusters2blk;
+            addr *= rawsize;
+            lseek(devfd, addr, SEEK_SET);
         }
     }
     return 0;
@@ -232,23 +233,26 @@ static int etfs_verify(int srcfd, int devfd, struct etfs_info *info, unsigned ad
     while (i < nclusters) {
         memset(buf, 0xff, rawsize);
         n = read(srcfd, buf, csize);
-        if (n <= 0) {
-            if (n != 0)
-                return errno;
-            srcfd = -1;
-        } else {
+        if (n > 0) {
             last = (i + cpb) / cpb * cpb;
             if (last > nclusters)
                 last = nclusters;
+            trans->fid = fid;
+            trans->cluster = i;
             trans->nclusters = last - i;
             trans->tacode = 0;
             trans->dacode = 0;
-            trans->fid = fid;
-            trans->cluster = i;
             trans->sequence = seq;
+        } else {
+            if (n != 0)
+                return errno;
+            srcfd = -1;
         }
         n = read(devfd, dbuf, rawsize);
-        if (n == rawsize && dtrans->tacode != 7) {
+        if (n != rawsize) {
+            if (n == 0)
+                return ENOSPC;
+        } else if (dtrans->tacode != 7) {
             if (dtrans->dacode == 1) {
                 dtrans->dacode = 0;
                 putchar('c');
@@ -265,16 +269,16 @@ static int etfs_verify(int srcfd, int devfd, struct etfs_info *info, unsigned ad
                     printf("%c\b", spinner[(i >> 4) & 3]);
                 fflush(stdout);
             }
-        } else {
-            if (n == 0)
-                return ENOSPC;
+            continue;
+        }
             putchar('B');
             fflush(stdout);
             i = i / info->clusters2blk * info->clusters2blk;
             lseek(srcfd, i * csize, SEEK_SET);
-            addr = (addr / rawsize / info->clusters2blk * info->clusters2blk + info->clusters2blk) * rawsize;
+            addr = addr / rawsize / info->clusters2blk * info->clusters2blk;
+            addr += info->clusters2blk;
+            addr *= rawsize;
             lseek(devfd, addr, SEEK_SET);
-        }
     }
     return 0;
 }
