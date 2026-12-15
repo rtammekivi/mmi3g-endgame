@@ -92,8 +92,12 @@ typedef struct hddmgr {
         struct hddmgr_part *next;
         int f4;
         char *name;
-        char *bitmap;
-        char pad10[0xb4 - 0x10];
+        char *dir;
+        int mflags;
+        char *type;
+        char *data;
+        int datalen;
+        char pad20[0xb4 - 0x20];
         unsigned flags;
     };
     struct hddmgr_f4a8 {
