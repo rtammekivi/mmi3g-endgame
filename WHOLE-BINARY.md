@@ -518,6 +518,9 @@ definition only when that one is weak or a function, so the build makes the libc
 Harman 2.95 `-O3` (if-start): static helpers inlined without a copy, a public one inlined and also emitted after the
 last function, and `.rodata` in definition order of the functions, so strings of an inlined helper defined first
 sit ahead of those of every out-of-line function.
+A 2.95 `-O0` call that computes its address argument before the dead `mov r15,rN` (`mov r14,r1; mov r14,r3; add
+#N,r3; mov r3,r2`) is `__builtin_memset`: the builtin wraps its arguments in `SAVE_EXPR`s before falling back to the
+library call (mkprocsymlinks).
 
 An old-layout executable can still carry QNX 6.3.2's crt objects: `.data` holds `__dso_handle` and `.fini` is 0x8c
 bytes as in the shared libraries. Then all four of `crti crtn crtbegin crtend` take `SHARED=1` and only `crt1` stays
