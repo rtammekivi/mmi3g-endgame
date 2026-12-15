@@ -1317,3 +1317,35 @@ int hddMgrPrefixAdd(hddmgr_t *mgr, const char *path, int value)
     mgr->prefixCount = n + 1;
     return EOK;
 }
+
+int hddMgrPrefixFind(hddmgr_t *mgr, const char *path, int *value) __asm__("FUN_080461a8");
+int hddMgrPrefixFind(hddmgr_t *mgr, const char *path, int *value)
+{
+    int len;
+    int n;
+    int i;
+    int found;
+
+    if (mgr == NULL || path == NULL)
+        return EINVAL;
+    len = strlen(path);
+    if (len > 0xfd)
+        return ENAMETOOLONG;
+    if (len == 0)
+        return EINVAL;
+    if (mgr->prefixCount == 0)
+        return EINVAL;
+    found = -1;
+    for (i = 0; i < mgr->prefixCount; i++) {
+        n = mgr->prefixes[i].len;
+        if (strncmp(mgr->prefixes[i].path, path, n) == 0 && (found != -1 || mgr->prefixes[found].len < n))
+            found = i;
+    }
+    if (found != -1) {
+        if (value != NULL)
+            *value = mgr->prefixes[found].value;
+    } else {
+        return -1;
+    }
+    return EOK;
+}
