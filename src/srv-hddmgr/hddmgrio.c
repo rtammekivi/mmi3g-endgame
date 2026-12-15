@@ -4,6 +4,9 @@
 #include <unistd.h>
 #include <pthread.h>
 #include <atomic.h>
+#include <assert.h>
+#include <fcntl.h>
+#include <devctl.h>
 #include "hddmgr.h"
 
 extern hddmgr_t hddMgr __asm__("d_08057088");
@@ -232,6 +235,129 @@ int hddMgrInit(void)
     return hddMgrIoInit(&hddMgr);
 }
 
+extern int hddMgrEnable __asm__("d_08056854");
+extern hddmgr_cfg_t hddMgrCfg __asm__("d_08056a74");
+extern char hddMgrFsmState[] __asm__("d_0805691c");
+extern char hddMgrFsmTable[] __asm__("d_08056b84");
+extern char hddMgrEventQueue[] __asm__("d_08056e64");
+
+int hddMgrAttach(void)
+{
+    hddmgr_t *mgr = &hddMgr;
+    int fd;
+    int ret;
+    int errorLock;
+    unsigned flags;
+    struct itimerspec its;
+    union {
+        struct {
+            int disable;
+            int pad[3];
+        } set;
+        struct {
+            int f0;
+            int f4;
+            int pad[5];
+        } state;
+    } req;
+
+    fd = open(hddMgrCfg.path, O_RDWR);
+    if (hddMgrEnable > 1) {
+        if (fd != -1) {
+            hddMgrLogError(0, "Unable to attach resmgr's own mountpoint: already exists.");
+            close(fd);
+            return 1;
+        }
+    } else if (fd != -1) {
+        req.set.disable = hddMgrEnable == 0;
+        if ((ret = devctl(fd, __DIOT(_DCMD_MISC, 0xd0, req.set), &req, sizeof(req.set), NULL)) != EOK) {
+            hddMgrLogError(0, "Unable to set the hddmgr requested state.");
+            close(fd);
+            return 1;
+        }
+        req.state.f0 = 0;
+        req.state.f4 = 0;
+        if ((ret = devctl(fd, __DIOT(_DCMD_MISC, 0xd1, req.state), &req, sizeof(req.state), NULL)) != EOK) {
+            hddMgrLogError(0, "Unable to set the hddmgr requested state.");
+            close(fd);
+            return 1;
+        }
+        hddMgrLogInfo(0, "The srv-hddmgr is < %s >", hddMgrEnable ? "Enabled" : "Disabled");
+        close(fd);
+        return -1;
+    } else {
+        hddMgrLogInfo(0, "The srv-hddmgr < %s > is requested", hddMgrEnable ? "Enabling" : "Disabling");
+    }
+    errorLock = hddMgrLockMountpt(&hddMgr);
+#line 554 "Q:\\\\platform\\qnxapp\\collect\\srv-hddmgr\\src\\common\\private\\hddmgrio.c"
+    assert(!errorLock);
+    flags = hddMgrCfg.flags;
+    if (flags & 2)
+        mgr->fce0 |= 1;
+    if (flags & 16)
+        mgr->fce0 |= 2;
+    if (flags & 32)
+        mgr->fce0 |= 4;
+    errorLock = hddMgrUnlockMountpt(&hddMgr);
+#line 568
+    assert(!errorLock);
+    if ((ret = hddMgrFsmInit(hddMgrFsmState, hddMgrFsmTable)) != EOK) {
+        hddMgrLogError(0, "Error <%s> initializing FSM.", strerror(ret));
+        return 1;
+    }
+    iofunc_attr_init(&mgr->attr, S_IFNAM | 0666, NULL, NULL);
+    mgr->attr.mount = &mgr->mount;
+    mgr->f29c = 0;
+    *mgr->f2a4 = '\0';
+    mgr->f2a0 = 1;
+    *mgr->f3a4 = '\0';
+    mgr->resmgrId = mgr->attrId = resmgr_attach(mgr->dpp, &mgr->resmgrAttr, hddMgrCfg.path, _FTYPE_ANY,
+                                                    _RESMGR_FLAG_BEFORE, &mgr->connectFuncs, &mgr->ioFuncs,
+                                                    mgr);
+    if (mgr->resmgrId == -1) {
+        hddMgrLogError(0, "Unable to attach resmgr's own mountpoint. Error <%s>.", strerror(errno));
+        return 1;
+    }
+    mgr->mountId = resmgr_attach(mgr->dpp, &hddMgr.resmgrAttr, NULL, _FTYPE_MOUNT,
+                                   _RESMGR_FLAG_DIR | _RESMGR_FLAG_FTYPEONLY, &mgr->mountConnectFuncs, NULL,
+                                   mgr);
+    if (mgr->mountId == -1) {
+        hddMgrLogError(0, "Unable to attach resmgr's _FTYPE_MOUNT mountpoint. Error <%s>.", strerror(errno));
+        return 1;
+    }
+    if ((ret = hddMgrEventInit(hddMgrEventQueue, mgr->dpp, 0)) != EOK)
+        return 1;
+    memset(&mgr->timerEvent, 0, sizeof(mgr->timerEvent));
+    if ((mgr->timerEvent.sigev_code = pulse_attach(mgr->dpp, MSG_FLAG_ALLOC_PULSE, 0, hddMgrTimerPulse, NULL)) == -1) {
+        hddMgrLogError(0, "Unable to attach timer pulse.");
+        return 1;
+    }
+    if ((mgr->timerEvent.sigev_coid = message_connect(mgr->dpp, MSG_FLAG_SIDE_CHANNEL)) == -1) {
+        hddMgrLogError(0, "Unable to attach to channel.");
+        return 1;
+    }
+    mgr->timerEvent.sigev_notify = SIGEV_PULSE;
+    mgr->timerEvent.sigev_value.sival_int = 0;
+    mgr->timerEvent.sigev_priority = -1;
+    if (timer_create(CLOCK_MONOTONIC, &mgr->timerEvent, &mgr->timerId) != 0) {
+        hddMgrLogError(0, "Unable to create timer <%s>.", strerror(errno));
+        return 1;
+    }
+    its.it_value.tv_sec = 0;
+    its.it_value.tv_nsec = 100000000;
+    its.it_interval.tv_sec = 1;
+    its.it_interval.tv_nsec = 0;
+    if (timer_settime(mgr->timerId, 0, &its, NULL) != 0) {
+        hddMgrLogError(0, "Unable to set time <%s>.", strerror(errno));
+        return 1;
+    }
+    if ((ret = thread_pool_start(mgr->pool)) != EOK)
+        return 1;
+    if ((ret = thread_pool_start(mgr->ioPool)) != EOK)
+        return 1;
+    return ret;
+}
+
 extern int hddMgrOpenCount __asm__("d_08056880");
 
 void hddMgrNop(void) __asm__("FUN_08043cc0");
@@ -289,3 +415,41 @@ int hddMgrRcvidListAddItem(rcvid_list_t *list, int rcvid, unsigned *id)
         hddMgrLogError(0, "hddMgrRcvidListAddItem: error unlocking mutex <%s>", strerror(ret));
     return 1;
 }
+
+int hddMgrRcvidListCheckRemove(rcvid_list_t *list, int rcvid, unsigned id)
+{
+    rcvid_item_t *item;
+    rcvid_item_t *prev;
+    int flags = 0;
+    int ret;
+
+    if (list == NULL)
+        return -EINVAL;
+    if ((ret = pthread_mutex_lock(&list->mutex)) != EOK) {
+        hddMgrLogError(0, "hddMgrRcvidListCheckRemove: error locking mutex <%s>", strerror(ret));
+        return -ret;
+    }
+    prev = NULL;
+    item = list->head;
+    while (item != NULL) {
+        if (item->rcvid == rcvid && id == item->id) {
+            flags = item->flags;
+            if (prev == NULL) {
+                list->head = item->next;
+                free(item);
+                item = list->head;
+            } else {
+                prev->next = item->next;
+                free(item);
+                item = prev->next;
+            }
+        } else {
+            prev = item;
+            item = item->next;
+        }
+    }
+    if ((ret = pthread_mutex_unlock(&list->mutex)) != EOK)
+        hddMgrLogError(0, "hddMgrRcvidListCheckRemove: error unlocking mutex <%s>", strerror(ret));
+    return flags;
+}
+
