@@ -41,6 +41,7 @@ public class SourceController
     static final int DSI_TV_INST = 0;
     private MediaPlayer mediaPlayer;
     private Logger logger;
+    private static SourceController instance;
     private MediaSource[] sourceList;
     private int activeSource;
     MediaController mediaCtrl;
@@ -86,6 +87,12 @@ public class SourceController
         this.mediaPlayer = mediaPlayer;
         this.logger = mediaPlayer.logger;
         this.mediaCtrl = new MediaController(mediaPlayer, this);
+        instance = this;
+    }
+
+    public static int currentSourceType() {
+        SourceController sourceController = instance;
+        return sourceController == null ? -1 : sourceController.activeSource;
     }
     
     public void init() {

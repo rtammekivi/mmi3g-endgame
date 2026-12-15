@@ -21,11 +21,34 @@ implements KeyListener {
     private KeyListener keyLogger;
     private IRootWindowImpl rootWindow;
     private IRootWindow rootWindowCombi;
+    private static KeyEventDistributor instance;
 
     public KeyEventDistributor(Vector vector, IRootWindowImpl iRootWindowImpl) {
         this.hardkeyListeners = vector;
         this.rootWindow = iRootWindowImpl;
         AndroidAutoLink.start();
+        instance = this;
+    }
+
+    static void hardkey(int n) {
+        KeyEventDistributor keyEventDistributor = instance;
+        if (keyEventDistributor == null) {
+            return;
+        }
+        Vector vector = keyEventDistributor.hardkeyListeners;
+        if (vector == null) {
+            return;
+        }
+        KeyEvent keyEvent = new KeyEvent(keyEventDistributor.rootWindow, KeyEvent.KEY_PRESSED, n);
+        KeyEvent keyEvent2 = new KeyEvent(keyEventDistributor.rootWindow, KeyEvent.KEY_RELEASED, n);
+        Enumeration enumeration = vector.elements();
+        while (enumeration.hasMoreElements()) {
+            ((KeyListener)enumeration.nextElement()).keyPressed(keyEvent);
+        }
+        enumeration = vector.elements();
+        while (enumeration.hasMoreElements()) {
+            ((KeyListener)enumeration.nextElement()).keyReleased(keyEvent2);
+        }
     }
 
     public void setKeyLogger(KeyListener keyListener) {
