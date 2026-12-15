@@ -509,6 +509,12 @@ Binaries whose `main` is GCC 3.4 get their libgcc from QNX's GCC 3.4 `lib1funcs.
 `objcopy --strip-symbol`). Unlike FSF's, `__fpscr_values` is initialised in `.data`; `__set_fpscr` has `.size` 48
 for 28 bytes of code (set explicitly, origin unknown).
 
+A `__fpscr_values` in the executable's `.bss` (exported, no `R_SH_COPY`, `.data` 8 bytes shorter) is the 2.95
+branch's own `L_set_fpscr` (`qnx/libgcc/_set_fpscr.s`: a `.comm`, `.size` 28). ld keeps a common against a shared
+definition only when that one is weak or a function, so the build makes the libc stub's `__fpscr_values` `.weak`
+(TimeLogger). That binary's imports also needed `layout/so/sdk7.sizes`, sdk1 with `malloc` 40 and `gettimeofday`
+176.
+
 An old-layout executable can still carry QNX 6.3.2's crt objects: `.data` holds `__dso_handle` and `.fini` is 0x8c
 bytes as in the shared libraries. Then all four of `crti crtn crtbegin crtend` take `SHARED=1` and only `crt1` stays
 the old-SDK one (test-dev-nvram, ipc-test).
