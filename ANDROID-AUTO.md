@@ -91,7 +91,7 @@ every key release came late and in pairs.
 |---|---|---|---|
 | NAV (5) | taken (`KeyEventDistributor` hook): NAVIGATION (65538, `-N`), the phone's navigation | goes to the stock navigation, which becomes the active application and lights NAV; Android Auto (screen 37) is shown over it once the screen has changed (at most 1 s) | stock |
 | Knob turn and press (17), BACK (15), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, D-pad | stock | stock |
-| Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | 9 HOME, as `aa_home` says (below; sent on release; held for 0.8 s it switches the display off on every screen, as SETUP's "Switch off display"), 11 the voice key (Assistant), 12 the sound menu (below) on a short press as on the stock screens, 10 Android Auto's phone screen (`-k` remaps) | stock (9 held: display off) | stock (9 held: display off) |
+| Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | 9 HOME (sent on release; held for 0.8 s it switches the display off on every screen, as SETUP's "Switch off display"), 11 the voice key (Assistant), 12 the sound menu (below) on a short press as on the stock screens, 10 Android Auto's phone screen (`-k` remaps) | stock (9 held: display off) | stock (9 held: display off) |
 | MED (2) | while Android Auto holds the speakers: taken, MEDIA (65537), the phone's media app | while Android Auto holds the speakers: taken, Android Auto is shown and gets MEDIA | stock |
 | Prev/next (13/14; the steering wheel's next/prev most likely arrive as these too) | taken (hook): prev/next | taken while Android Auto holds the speakers (`MEDIA 1` from `aad`), else stock | stock |
 | Push-to-talk on the wheel (18), SDS key (21) | taken: a short press of 18 is sent on release as Android Auto's voice key (Assistant); a long press (23) is left to the stock voice control | same | stock |
@@ -112,20 +112,9 @@ the radio, the media player and the navigation each take the event into an `Ampl
 Android Auto`). Card 1126 had the slot in the navigation only: Android Auto came up over the radio, the log
 had the `opening` line and no menu. Over TEL, CAR or SETUP as the active application the key still does nothing.
 
-Top-left key (9): Android Auto has no documented key for the split-screen dashboard; HOME (3) opens the launcher (card
-1126), and the dashboard button of the phone's own rail is drawn by the phone. `aad` reads `/fs/tmpfs/aa_home` at
-every press and logs `home: mode <n> (...)` when it changes:
-
-| `aa_home` | A press of 9 goes to the phone as |
-|---|---|
-| 0 | HOME (as before: the launcher) |
-| absent or 1 | HOME, and HOME again 350 ms later, in case the second HOME toggles launcher and dashboard as the rail button does |
-| 2 | HOME, and BACK 350 ms later, in case BACK from the launcher returns to the dashboard |
-| 3 | HOME with `long_press` set (ButtonEvent field 4), no release |
-| 4 | key 2 (advertised as MENU) |
-| 16 and up | that Android key code, if it is one of the advertised ones (`send_service_discovery`) |
-
-All of these are probes; none is confirmed on a phone.
+Top-left key (9): HOME, which opens the launcher. Android Auto has no key for the split-screen dashboard: HOME twice,
+HOME then BACK, a long-press HOME and MENU (2) were tried on the car (2026-12-15); the HOME variants all open the
+launcher and the phone ignores MENU.
 
 If `aad` disconnects or the session ends, the HMI closes the screen. `KeyEventDistributor` hands BACK (15) to the current screen twice when the screen consumes it; the
 screen only forwards keys that are not consumed yet.
@@ -431,8 +420,7 @@ Built 2026-12-15, not yet on the car. Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and
    (`sound: opening the sound menu over screen <id>`, `sound: closed on screen <id>, showing Android Auto`). Repeat
    after NAV (over the navigation) and after MED with a stock media source. Check the stock radio and media screens:
    their own bottom-right key and setup menus as before.
-8. Top-left key: default (`home: mode 1 (HOME twice)`) and `echo <n> > /fs/tmpfs/aa_home` for 0, 2, 3, 4: note what
-   the phone shows from the map, from an app and from the launcher. Hold the key 0.8 s: display off, as before.
+8. Top-left key: the launcher. Hold the key 0.8 s: display off, as before.
 
 ## Open, in order
 
