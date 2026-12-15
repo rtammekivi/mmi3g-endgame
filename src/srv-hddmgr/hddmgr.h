@@ -91,7 +91,7 @@ typedef struct hddmgr {
     } f4a8[1];
     char f4bc[0xcbc - 0x4bc];
     timer_t timerId;
-    char fcc0[0xcd8 - 0xcc0];
+    iofunc_notify_t notify[3];
     int fcd8;
     int fcdc;
     unsigned fce0;
@@ -169,6 +169,10 @@ dispatch_context_t *hddMgrEventGetContext(void *queue) __asm__("FUN_08050818");
 void hddMgrEventFreeContext(void *queue, dispatch_context_t *ctp) __asm__("FUN_080508cc");
 int hddMgrQueueGet(void *queue, void *msg, void *arg, int *type) __asm__("FUN_08050d7c");
 void hddMgrEndProcess(int status) __asm__("FUN_08043258");
+unsigned hddMgrTime(void) __asm__("FUN_08050f90");
+int hddMgrFsmRun(void *fsm) __asm__("FUN_0804c718");
+int hddMgrFsmSetEvent(void *fsm, int event) __asm__("FUN_0804d29c");
+int hddMgrFsmChanged(void *fsm) __asm__("FUN_0804cebc");
 int hddMgrEventInit(void *queue, dispatch_t *dpp, int arg) __asm__("FUN_08050958");
 int hddMgrTimerPulse(message_context_t *ctp, int code, unsigned flags, void *handle) __asm__("FUN_08044a20");
 
