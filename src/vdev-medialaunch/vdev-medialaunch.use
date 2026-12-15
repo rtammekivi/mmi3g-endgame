@@ -1,0 +1,95 @@
+#ifdef __USAGE
+%C Media/Device Launcher
+
+Syntax:
+     vdev-medialaunch [options] &
+
+Options:
+    -A               Autorun enable. 
+                     ( /mountpoint/autorun will be executed. )
+
+    -a               Don't automount partitions. 
+                     (Just start driver)
+
+    -d               Use DHCP to configure network interface
+                     ( default static ipaddress )        
+
+    -f "*.cfg"       ASCII configuration file containg list of devices
+                     ( default "/etc/config/umass-enum.cfg")
+
+    -H [ poll=X,disable_doh,hub_detect ]   Enable HUB detection 
+                     'poll' interval between scans in milliseconds                        
+                     'disable_doh' Disable device connected over hub
+                     'hub_detect' Enable hub detection.
+                     (default poll=2000ms,devices over hubs enabled,hub detection disabled) 
+
+    -I [opt1,opt2,...] Disable/Ignore support for specified devices 
+                     ( Options: usbpfs,usbmsd,sdcard,usbser,usbnet )
+                     ( default 'support for all devices enabled' )
+    
+    -l number        Number of lun's to support.
+                     ( default 4 )
+
+    -m prefix        specify device prefix 
+                     ( default "usb" - see cam-disk.so )
+    
+    -n number        Maximum number of mass storage devices to allow.
+                     ( default 50 )    
+    
+    -N number        Maximum number of ethernet devices to allow.    
+                     ( default 1 )
+    
+    -p prio          Priority at which vdev-medialauncher should run.
+    
+    -P delay (ms)    Introduce delay in prolific cable handling.          
+    
+    -R               Mount devices read-only.
+                     (default read write )           
+    
+    -s "stack"       Name of stack to attach to (default /dev/io-usb/io-usb).
+
+    -T               Enable TimeStamps        
+    
+    -v               Be verbose. 
+    
+    -w sec           Wait 'sec' seconds for USB stack (default 60 seconds).    
+    
+                 
+Examples:
+    vdev-medialaunch -f /home/Nikhil/umass-enum.cfg &
+
+
+-------------------------------------------------------------------------------------------
+  
+CONFIG FILE:
+It is required to place the umass-enum.cfg file in /etc/config/ 
+or pass the file location as argument. 
+
+IGNORE Codes [defined in medialauncher.h]
+
+#define IGN_CODE_DEV_MAX            1  // Maximum device limit reached
+#define IGN_CODE_DEV_UNSUPPORTED    2  // Unknown device
+#define IGN_CODE_DEV_BAD            3  // cannot be supported by devb-umass
+#define IGN_CODE_DEV_BAD_FS         4  // Corrupted Filesystems
+#define IGN_CODE_DEV_UNSUPPORTED_FS 5  // Unsupported Filesystems
+#define IGN_CODE_SYS                6  // Standard System Error Codes follow
+#define IGN_CODE_DRIVER_NOTFOUND    7  // Driver not found
+#define IGN_CODE_DEVICE_OVER_HUB    8  //< Device connected over HUB
+
+Examples of messages received from vdev-medialaunch
+
+   ADD_USB_MSD_/mnt/umass10t11
+   ADD_USB_MSD_/mnt/umass20t6
+   ADD_USB_ETH_en5:172.16.42.207:255.255.254.0
+   ADD_USB_MSD_IGN_5_BUS_2_DEV_1
+   ADD_USB_MSD_IGN_1_BUS_0_DEV_2
+   ADD_SDC_MSD_/mnt/sdcard10t6
+   ADD_USB_HUB_BUS_2_DEV_1
+
+   REM_USB_MSD_/mnt/umass10t11
+   REM_USB_ETH_en5:172.16.42.207:255.255.254.0
+   REM_USB_MSD_IGN_5_BUS_2_DEV_1
+   REM_USB_MSD_IGN_1_BUS_0_DEV_2
+   REM_SDC_MSD_/mnt/sdcard10t6
+   REM_USB_HUB_BUS_2_DEV_1
+#endif

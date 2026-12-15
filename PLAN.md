@@ -147,6 +147,11 @@ asm-first link; functions go to C one file each (`srv-starter-QNX.md`).
 Harman's MME database updater, unoptimized GCC 3.4.4 C, 93 functions behind the asm-first link; functions go to C
 one file each (`mme-update.md`).
 
+## vdev-medialaunch
+
+Harman's USB media device launcher, GCC 3.4.4 `-m4a`, 98 functions behind the asm-first link; functions go to C one
+file each (`vdev-medialaunch.md`).
+
 ## Harman ifs-root binaries still copied from stock
 
 `make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
@@ -154,7 +159,7 @@ verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one fi
 to C unit by unit, with a `<name>.md` for its notes.
 
 - Harman resource managers and drivers: `layermanager`, `dev-mv2trace`,
-  `vdev-medialaunch`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`,
+  `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`,
   `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,
   `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
 - Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`, `checkFreeMem`, `MMI3GPerfLoad`,
