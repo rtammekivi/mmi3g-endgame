@@ -1,0 +1,132 @@
+# layermanager link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 08042528 08051140
+section .rodata 080511cc 080531cc
+section .data 080542c4 080544a0
+section .bss 08054678 0805af18
+object @LIBS .text 08051140 08051140 .rodata 080531cc 080531cc .data 080544a0 080544a0 .bss 0805af18 0805af18
+textalign 2
+hashorder split
+import free 08042490
+import dispatch_block 08042474
+import img_load_file 08042458
+import gf_context_set_fgcolor_native 0804243c
+import gf_dev_select_zone 08042420
+import __movstrSI12_i4 08042404
+import pthread_join 080423e8
+import gf_draw_finish 080423cc
+import MsgReply 080423b0
+import gf_vcap_attach 08042394
+import gf_layer_set_chroma 08042378
+import strchr 0804235c
+import gf_vcap_enable 08042340
+import __set_fpscr 08042324
+import strlen 08042308
+import gf_layer_detach 080422ec
+import iofunc_unblock_default 080422d0
+import gf_draw_end 080422b4
+import gf_layer_enable 08042298
+import exit 0804227c
+import gf_vcap_bind_to_layer 08042260
+import gf_vcap_update 08042244
+import iofunc_func_init 08042228
+import gf_context_set_surface 0804220c
+import gf_context_free 080421f0
+import pthread_cond_wait 080421d4
+import gf_surface_create_layer 080421b8
+import pthread_mutex_lock 0804219c
+import gf_surface_attach 08042180
+# linker _end 0805af18
+import _edata 08054660
+import gf_context_disable_chroma 08042164
+import img_lib_attach 08042148
+import pthread_self 0804212c
+import dispatch_create 08042110
+import atexit 080420f4
+import sprintf 080420d8
+import iofunc_write_verify 080420bc
+# linker _fini 08051140
+import pthread_mutex_unlock 080420a0
+import strcmp 08042084
+import iofunc_read_verify 08042068
+import TraceEvent 0804204c
+import fclose 08042030
+import gf_context_set_rop 08042014
+export main 08042fa4 function 2036
+import memset 08041ff8
+import getopt 08041fdc
+import __bss_start 08054660
+import fopen 08041fc0
+import _init_libc 08041fa4
+import gf_vcap_disable 08041f88
+import gf_surface_create 08041f6c
+# linker _btext 080424ac
+import __fpscr_values 08054670 size=8
+import dispatch_context_alloc 08041f50
+import strncpy 08041f34
+import gf_layer_set_blending 08041f18
+import signal 08041efc
+import gf_display_attach 08041ee0
+import gf_display_set_layer_order 08041ec4
+import gf_surface_attach_by_sid 08041ea8
+import gf_display_detach 08041e8c
+import __progname 08054668
+import __get_errno_ptr 08041e70
+import pthread_setschedparam 08041e54
+import slogb 00000000
+import gf_context_disable_alpha 08041e38
+import strcat 08041e1c
+import gf_context_create 08041e00
+import calloc 08041de4
+import pthread_getschedparam 08041dc8
+import img_lib_detach 08041dac
+import slogi 00000000
+import strtol 08041d90
+import vslogf 08041d74
+import gf_surface_free 08041d58
+# linker _init 08041858
+import mmap 08041d3c
+import gf_display_snapshot 08041d20
+import gf_layer_set_src_viewport 08041d04
+import gf_layer_update_multi 08041ce8
+import itoa 08041ccc
+import gf_dev_detach 08041cb0
+import gf_draw_begin 08041c94
+import gf_context_set_alpha 08041c78
+import optarg 08054664
+import gf_surface_get_info 08041c5c
+import gf_dev_attach 08041c40
+import resmgr_msgread 08041c24
+import gf_layer_set_surfaces 08041c08
+import puts 08041bec
+import gf_draw_rect 08041bd0
+import perror 08041bb4
+import resmgr_attach 08041b98
+import memcpy 08041b7c
+import gf_vcap_detach 08041b60
+import fgets 08041b44
+import gf_context_unset_surface 08041b28
+import getpid 08041b0c
+import gf_layer_set_dst_viewport 08041af0
+import errno 08054660
+import iofunc_attr_init 08041ad4
+import img_write_file 08041ab8
+# linker _DYNAMIC 080541dc
+import gf_layer_update 08041a9c
+import munmap 08041a80
+import gf_vcap_set_output_dimensions 08041a64
+import gf_display_set_mode 08041a48
+import strerror 08041a2c
+import pthread_create 08041a10
+import iofunc_devctl_default 080419f4
+import sysconf 080419d8
+import gf_context_set_fgcolor 080419bc
+import gf_draw_flush 080419a0
+import pthread_cond_signal 08041984
+import gf_layer_disable 08041968
+import gf_draw_blit2 0804194c
+import dispatch_handler 08041930
+import strcpy 08041914
+import gf_context_set_chroma 080418f8
+import gf_layer_attach 080418dc
+gcname slogi 08050e88 1
+gcname slogb 08045214 1

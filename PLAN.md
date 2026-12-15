@@ -137,16 +137,54 @@ about 2300 functions behind the asm-first link (ndr's layout); C++ goes to sourc
 The InfotainmentRecorder (slog filter into buffer, log files and clients), HB framework C++, about 1800 functions
 behind the asm-first link (ndr's layout); C++ goes to source unit by unit (`dev-irc.md`).
 
+## srv-starter-QNX
+
+Harman's process launch manager, C (GCC 3.4.4 `-O2`, srv-starter-ClientQNX's flags), 93 functions behind the
+asm-first link; functions go to C one file each (`srv-starter-QNX.md`).
+
+## mme-update
+
+Harman's MME database updater, unoptimized GCC 3.4.4 C, 93 functions behind the asm-first link; functions go to C
+one file each (`mme-update.md`).
+
+## vdev-medialaunch
+
+Harman's USB media device launcher, GCC 3.4.4 `-m4a`, 98 functions behind the asm-first link; functions go to C one
+file each (`vdev-medialaunch.md`).
+
+## dev-mv2trace
+
+Harman's MV2 trace resource manager, C++ (libecpp-ne), 601 functions behind the asm-first link; functions go to C++
+one file each (`dev-mv2trace.md`).
+
+## dev-inic-flasher
+
+Harman's INIC flash resource manager, GCC 2.95.3 C, 58 functions behind the asm-first link; functions go to C one
+file each (`dev-inic-flasher.md`).
+
+## dev-ipc
+
+Harman's IPC resource manager, GCC 3.4.4 `-m4a` C, 173 functions behind the asm-first link; functions go to C one
+file each (`dev-ipc.md`).
+
+## dev-mlb
+
+Harman's MLB resource manager, GCC 3.4.4 `-m4a` C, 133 functions behind the asm-first link; functions go to C one
+file each (`dev-mlb.md`).
+
+## layermanager
+
+Harman's display layer manager, 139 functions behind the asm-first link; functions go to C one file each
+(`layermanager.md`).
+
 ## Harman ifs-root binaries still copied from stock
 
 `make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
 verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `<name>.md` for its notes.
 
-- Harman resource managers and drivers: `layermanager`, `dev-mv2trace`, `srv-starter-QNX`,
-  `vdev-medialaunch`, `mme-update`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`,
-  `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `if-test`,
-  `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
+- Harman resource managers and drivers: `dev-sysregs`, `rdhex`, `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`,
+  `videotest`, `dev-nvram`, `if-test`, `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
 - Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`, `checkFreeMem`, `MMI3GPerfLoad`,
   `showtimes`.
 

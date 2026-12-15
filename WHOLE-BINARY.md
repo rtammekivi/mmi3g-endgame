@@ -160,6 +160,8 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   missing from the block where the firmware library would put it means the link-time library was another
   version: give the firmware library's stub that version's symbols (`soshdr.py --undefine-from`, `--drop`, as
   io-media-nvidia's libasound).
+- crtbegin's `.fini` is 68 bytes and its `.data` 4 in a 6.3.0 link (mme-update), 96 and 8 with `SHARED=1`; the
+  `.rodata` start after `.fini` tells them apart.
 - `--gc-sections` (with `-ffunction-sections` objects): an empty `.text` range at address 0 in `.debug_aranges` (the
   relocation against a removed section), no `.note` output section although `crtn` has one, and an object's locals
   written before `crtbegin`'s although it comes later on the link line (its first kept section is `.text.<fn>`,
@@ -380,6 +382,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   did not: deva-ctrl-hbfacb says sh4a-nofpu (0x11) although its own `__sdivsi3_i4` is FPU code and `-m4a-nofpu`
   compiles to the same assembly as `-m4a`. Assemble with `--isa=sh4a` and write the header word with
   `qnx_info.py --e-flags`.
+- `e_flags` 0x17 (sh2a-or-sh4, layermanager) or 0xc (sh4a, vdev-medialaunch, dev-ipc, dev-mlb) on an asm-first
+  build: assemble the units with that `--isa` (`--isa=sh2a-or-sh4` is accepted); the crt objects' SH1/SH2 do not
+  change the merge. mkifs_strip.py has no `--e-flags`.
 - A literal that several objects of a GCC 3.4 `-O2` library use but that `.rodata` holds only once, in the first
   of them, means the firmware's cc1 put literals in `.rodata.str1.4` (`"aMS"`), which ld merges across objects.
   The repo's cc1 has no assembler to detect, so it writes plain `.rodata`: `tools/mergestr.py <file.s>` moves the
@@ -2180,6 +2185,8 @@ loaded data, appends `QNX_info`, the optional `QNX_usage` (`--usage <source>`) a
 headers, trims each `PT_LOAD` to its last non-empty section, reduces the empty `PT_NOTE` to type and alignment, and
 for executables zeroes `p_paddr` on `PT_PHDR` and the writable `PT_LOAD`. `--data-paddr` keeps the writable
 `PT_LOAD`'s physical address (vdev-logvolmgr, whose data segment also carries its bss: `--fill-bss`).
+`--no-final-newline` is for a `QNX_usage` that ends without one (mme-update ends in three spaces); `--usage-raw`
+would give the section alignment 0.
 Such executables have a file size that is not page-rounded (`--size`). `--pack` moves every `PT_LOAD` after the first
 up to the end of the data before it (readsmart: the data `PT_LOAD` 2 bytes up, to the end of `.rodata`) while
 `PT_DYNAMIC` keeps ld's offset, so tools that read the dynamic section must go through its vaddr (`sostub.py
@@ -2215,7 +2222,9 @@ Executables without `-E` whose objects interleave with libraries (io-media-nvidi
 unit declares only the names first referenced or defined in it, in order of first reference, so that `.dynstr`
 records them where the original objects did (section 2) and `.dynsym` keeps their hash-table order. Zero-size
 `object @<NAME>` lines with a span in every unit section put each library between the units, and data spans at
-the section ends keep all data in the unit before them. `textalign <n>` caps the alignment a unit's `.text` takes from its start
+the section ends keep all data in the unit before them. libgcc names in `.dynstr` inside a library's block
+(`__sdivsi3_i4` after `libecpp-ne.so.4`) mean libgcc.a was linked behind that library: end the units before its
+code and data and link the archive there (srv-starter-QNX). `textalign <n>` caps the alignment a unit's `.text` takes from its start
 address, as in linkso (SSSProcess: a library marker on a 32-byte boundary). Copy-relocated imports carry `size=N`, so words pointing
 inside them (`_ZTVN10__cxxabiv117__class_type_infoE+8` in a typeinfo) stay symbolic. Ghidra body ranges that
 swallow literal pool words hide those words from linkasm: `tools/bodies_pools.py <binary> <bodies>` cuts the
@@ -2230,14 +2239,28 @@ regular object references it after a library defined or imported it. So a name s
 first library that defines or imports it among those linked after its first reference, unless an object after that
 library references it first: that object's names follow in its reference order. A run of names in text order that
 an earlier library imports (MMI3GApplication: `pthread_self lseek getpid`, imported by libned) placed behind a later
-library's soname therefore marks objects linked between libraries.
+library's soname therefore marks objects linked between libraries. Within a soname's block the names referenced
+before that library come in its own `.dynsym` order (the soshdr stub's), the ones an object after it references
+first follow at the end: dev-mv2trace's `fwrite` behind `free` was libsupc++'s PIC `__cxa_pure_virtual`, linked
+right after libsocket (its `GLOB_DAT` for `_Stderr` gives the extra `.rela.got`).
+A stub that sostub writes and ld links gets ld's own `.dynsym` order, which can swap two names of a block
+(dev-inic-flasher's `iofunc_notify_remove`/`dispatch_context_alloc`); soshdr keeps the library's table as it is.
 With `--gc-sections` and `-ffunction-sections` objects, an import whose only references were removed stays in
 `.dynsym`, and a name can come before its first remaining reference in `.dynstr`. `gcname <name> <address> [n]`
 gives such a name a position (the address of the reference to sort it behind, `n`/1000 to order several there) and
 a reference in a `.text.gcref` section of the unit that owns the address, which the link removes. `align .data 3`
 with `linkasm.py --align-units` aligns the unit section that starts on that boundary instead of adding a separate
 section, which `--gc-sections` would drop. An executable needs `mkifs_strip.py --size`: the default size is meant
-for libraries linked at 0.
+for libraries linked at 0. An import whose name is a suffix of another shares its string and is missing from a
+`.dynstr` diff (dev-mv2trace's `wait` in `pthread_cond_wait`): compare `.dynsym` too. Units reach slog and libgcc
+through raw addresses, so under `--gc-sections` their globals need `-u` roots. Static constructors are
+`.ctors`/`.dtors` unit sections between crtbegin's `-1` and crtend's `0`.
+Commons follow every object's `.bss`: a slog `__slog_mux` below the end of `.bss` puts slog into the library span
+(`object @LIBS ... .bss <mux> <mux+8>`, `@LIBS` expanding to `libc.so.2 slog.o`) with the commons as a unit after it.
+An 8-aligned `.bss` above a 4-aligned `__bss_start` takes `align .bss 3`; linked first, `units/align.o` pads behind
+`.dynbss`, so link it last when `.bss` ends on an 8-byte boundary (dev-ipc), else between units at an 8-aligned
+address: `object @ALIGN .text <units' .text end> <same> .bss <a> <a>` ahead of `@LIBS` (link_order sorts objects by
+`.text` start, stable) with `@ALIGN` expanding to `units/align.o` (dev-mlb).
 
 An executable with PIC objects linked in (srv-drvflsh: libsupc++, the SjLj unwinder and crtstuff, next to non-PIC
 Harman code) has `.rela.got` and PLT entries only those objects ask for. `linkasm.py --pic <original>` names their

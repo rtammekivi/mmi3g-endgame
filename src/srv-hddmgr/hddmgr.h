@@ -32,7 +32,7 @@ struct hddmgr_ocb {
     char *f20;
     char *name;
     int fd;
-    int isMount;
+    int flags;
     rcvid_item_t *head;
     pthread_mutex_t mutex;
     unsigned nextId;
@@ -82,18 +82,45 @@ typedef struct hddmgr {
     int mountId;
     int f23c;
     struct hddmgr_attr attr;
+    struct hddmgr_proc {
+        struct hddmgr_proc *next;
+        struct hddmgr_proc **prev;
+        char *name;
+        unsigned flags;
+    };
+    struct hddmgr_part {
+        struct hddmgr_part *next;
+        struct hddmgr_part **prev;
+        char *name;
+        char *dir;
+        int mflags;
+        char *type;
+        char *data;
+        int datalen;
+        char pad20[0xb4 - 0x20];
+        unsigned flags;
+    };
     struct hddmgr_f4a8 {
         int f0;
         struct hddmgr_attr *devs;
-        int f8;
-        int fc;
-        int f10;
+        struct hddmgr_proc *paths;
+        struct hddmgr_part *parts;
+        struct hddmgr_proc *procs;
     } f4a8[1];
-    char f4bc[0xcbc - 0x4bc];
+    struct hddmgr_pcache {
+        struct hddmgr_proc *proc;
+        pid_t pid;
+        int nd;
+        unsigned time;
+    } pcache[128];
     timer_t timerId;
-    char fcc0[0xcd8 - 0xcc0];
-    int fcd8;
-    int fcdc;
+    iofunc_notify_t notify[3];
+    int prefixCount;
+    struct hddmgr_prefix {
+        char *path;
+        int len;
+        int value;
+    } *prefixes;
     unsigned fce0;
     int fce4;
     int fce8;
@@ -165,7 +192,16 @@ int hddMgrIoHandler(THREAD_POOL_PARAM_T *ctp) __asm__("FUN_0804677c");
 void hddMgrThreadBuffDestroy(void *buf) __asm__("FUN_08043404");
 int hddMgrQueueInit(void *queue, int count, int arg, int timeout) __asm__("FUN_080509fc");
 int hddMgrFsmInit(void *fsm, void *table) __asm__("FUN_0804afec");
+dispatch_context_t *hddMgrEventGetContext(void *queue) __asm__("FUN_08050818");
+void hddMgrEventFreeContext(void *queue, dispatch_context_t *ctp) __asm__("FUN_080508cc");
+int hddMgrQueueGet(void *queue, void *msg, void *arg, int *type) __asm__("FUN_08050d7c");
+void hddMgrEndProcess(int status) __asm__("FUN_08043258");
+unsigned hddMgrTime(void) __asm__("FUN_08050f90");
+int hddMgrFsmRun(void *fsm) __asm__("FUN_0804c718");
+int hddMgrFsmSetEvent(void *fsm, int event) __asm__("FUN_0804d29c");
+int hddMgrFsmChanged(void *fsm) __asm__("FUN_0804cebc");
 int hddMgrEventInit(void *queue, dispatch_t *dpp, int arg) __asm__("FUN_08050958");
+char *hddMgrProcCacheName(hddmgr_t *mgr, pid_t pid, int nd, unsigned *flags) __asm__("FUN_08044f60");
 int hddMgrTimerPulse(message_context_t *ctp, int code, unsigned flags, void *handle) __asm__("FUN_08044a20");
 
 time_t getTimestamp(void) __asm__("FUN_08050f78");
