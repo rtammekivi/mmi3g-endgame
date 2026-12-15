@@ -925,3 +925,38 @@ char *hddMgrProcName(pid_t pid, int nd)
         name = strdup(name);
     return name;
 }
+
+int hddMgrProcParent(pid_t pid, int nd, pid_t *ppid) __asm__("FUN_08044da0");
+int hddMgrProcParent(pid_t pid, int nd, pid_t *ppid)
+{
+    char path[0x100];
+    procfs_info info;
+    int ret = EOK;
+    int fd;
+
+    memset(path, 0, sizeof(path));
+    if (pid == 1) {
+        if (ppid != NULL)
+            *ppid = pid;
+    } else {
+        if (ND_NODE_CMP(nd, ND_LOCAL_NODE) == 0) {
+            sprintf(path, "/proc/%d", pid);
+        } else {
+            if (netmgr_ndtostr(ND2S_DIR_SHOW | ND2S_QOS_SHOW | ND2S_NAME_SHOW | ND2S_DOMAIN_SHOW, nd, path,
+                               sizeof(path) - 16) == -1) {
+                hddMgrLogError(0, "Remote access from nd: %d couldn't be resolved. errno: %s", nd, strerror(errno));
+                return errno;
+            }
+            sprintf(path + strlen(path), "/proc/%d", pid);
+        }
+        if ((fd = open(path, O_ACCMODE | O_NOCTTY | O_CLOEXEC)) != -1) {
+            if ((ret = devctl(fd, DCMD_PROC_INFO, &info, sizeof(info), NULL)) == EOK && ppid != NULL)
+                *ppid = info.parent;
+            close(fd);
+        } else {
+            ret = errno;
+            hddMgrLogError(0, "Path %s couldn't be opened for nd: %d, pid: %d. errno: %s", path, nd, pid, strerror(ret));
+        }
+    }
+    return ret;
+}
