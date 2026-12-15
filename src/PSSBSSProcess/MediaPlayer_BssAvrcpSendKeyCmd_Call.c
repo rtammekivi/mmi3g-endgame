@@ -83,7 +83,7 @@ int MediaPlayer_BssAvrcpSendKeyCmd_Call(struct MediaPlayer *mp, int key, int act
         if (ret != 0)
             CDispatcher_SendError2Router(mp->owner, msg_initFailed);
         else {
-            ret = SysCallMgr_Send(mp->sysCallMgr, &sc, 60);
+            ret = SysCallMgr_Send(mp->sysCallMgr, &sc, 3);
             switch (ret) {
             case 0:
                 *reason = resp.reason;
