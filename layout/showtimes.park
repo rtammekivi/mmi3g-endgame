@@ -1,0 +1,37 @@
+== park/main
+@half 880 958
+@word 958
+@word 95c
+	.long	progname
+	.long	_syspage_ptr
+	.long	__udivsi3_i4
+	.long	__progname
+	.long	basename
+	.long	info_version
+	.long	.LC8
+	.long	printf
+	.long	ThreadCtl
+	.long	fprintf
+	.long	_Stderr
+	.long	.LC9
+	.long	.LC10
+	.long	mmap_device_memory
+	.long	perror
+	.long	.LC11
+@half 9a0 c28
+	.long	.LC12
+@half c2c c34
+	.long	__fpscr_values
+	.long	.LC13
+	.long	.LC14
+	.long	.LC15
+	.long	.LC16
+	.long	.LC17
+	.long	.LC18
+	.long	.LC19
+	.long	.LC20
+	.long	.LC21
+	.long	.LC22
+	.long	.LC23
+	.long	.LC24
+	.long	.LC25
