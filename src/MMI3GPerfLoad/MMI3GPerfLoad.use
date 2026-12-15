@@ -1,0 +1,20 @@
+
+%C is a MMI3G Projectspecific
+Performance measurement Tool.
+
+Call:
+%C [-q] [-d <delay>] [-l <limit-for-print>] [-t] [-p] &
+Options:
+ -q                   quiet, if not given, ramguard will print every time minFree is changed
+ -d delay             delay time between checks (in millisec, default 1000)
+ -l limit-for-print   ramguard gets active below this limit (in kB)
+ -s                   write in SysLogger
+ -S                   do not write in SysLogger
+ -t                   show timestamps
+ -T                   hide timestamps
+ -m                   memory probe mode (eat memory until nothing is left)
+ -p                   -p priority          the qnx priority to use
+
+Example:
+ %C &             --or--
+ %C -d 500 & (every 500 msec one printout)

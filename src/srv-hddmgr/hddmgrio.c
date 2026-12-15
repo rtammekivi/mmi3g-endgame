@@ -1782,3 +1782,37 @@ int hddMgrStat(resmgr_context_t *ctp, io_stat_t *msg, RESMGR_OCB_T *ocb)
         return ENOSYS;
     return iofunc_stat_default(ctp, msg, ocb);
 }
+
+int hddMgrUnblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_OCB_T *ocb)
+{
+    int ret;
+    int err;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    hddMgrLogInfo(0, "Unblocking. rcvid: %d, pulse < code: %d, sigval: 0x%x, scoid: 0x%x >", ctp->rcvid, msg->code, msg->value.sival_int, msg->scoid);
+    if (iofunc_unblock_default(ctp, msg, ocb) == _RESMGR_DEFAULT) {
+        ret = hddMgrRcvidListMark(ocb, msg->value.sival_int);
+        if (ret > 0) {
+            if (ret & 2) {
+                err = ETIMEDOUT;
+                if (msg->code != _PULSE_CODE_UNBLOCK)
+                    err = EINTR;
+                MsgError_r(ctp->rcvid, err);
+                hddMgrLogInfo(0, "Unblocked rcvid: %d, with <%s>", ctp->rcvid, strerror(err));
+            }
+        } else if (ret < 0) {
+            hddMgrLogError(0, "List error <%s> unblocking rcvid: %d. ", strerror(-ret), ctp->rcvid);
+        }
+    }
+    return _RESMGR_NOREPLY;
+}
+
+int hddMgrCtlStop(hddmgr_ctl_t *ctl) __asm__("FUN_08047164");
+int hddMgrCtlStop(hddmgr_ctl_t *ctl)
+{
+    if (ctl == NULL)
+        return EINVAL;
+    atomic_set(&ctl->f4, 1);
+    return EOK;
+}

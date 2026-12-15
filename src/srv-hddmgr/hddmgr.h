@@ -59,6 +59,10 @@ typedef struct hddmgr_cfg {
     unsigned flags;
 } hddmgr_cfg_t;
 
+typedef struct hddmgr_ctl {
+    int f0;
+    unsigned f4;
+} hddmgr_ctl_t;
 
 typedef struct hddmgr {
     iofunc_mount_t mount;
