@@ -39,6 +39,7 @@ extern const char aa_hu_key[];
 #define IOM_WANT_IDR "/fs/tmpfs/aa_want_idr"
 #define PAUSE_FILE "/fs/tmpfs/aa_pause"
 #define CROP_FILE "/fs/tmpfs/aa_vcrop"
+#define PAD_FILE "/fs/tmpfs/aa_vpad"
 #define RESTART_FILE "/fs/tmpfs/aa_restart"
 #define ACK_MAX_MS 1000
 #define ACK_PACE_MS 150
@@ -47,6 +48,8 @@ extern const char aa_hu_key[];
 #define GPS_RETRY_MS 10000
 #define GPS_STALE_US 5000000
 #define GRAPH_RESTART_MS 10000
+#define KEY_WINDOW_US 500000
+#define KEY_SLOW_US 5000
 
 enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3, CAR_FUEL = 1 << 4,
        CAR_GEAR = 1 << 5, CAR_ALT = 1 << 6 };
@@ -141,6 +144,12 @@ static struct {
 	int mic_open;
 	const char *joy;
 	int keymap[32];
+	int key_hold;
+	uint64_t key_us;
+	unsigned key_first_ms;
+	unsigned key_first_n;
+	unsigned key_big_ms;
+	unsigned key_big_n;
 } g;
 
 static uint64_t now_us(void *ctx)
@@ -341,6 +350,51 @@ static int pause_video(const uint8_t *p, size_t n)
 
 static const uint8_t aud[6] = { 0, 0, 0, 1, 0x09, 0xf0 };
 
+static void key_report(void)
+{
+	if (!g.key_us)
+		return;
+	if (g.key_first_n)
+		logmsg("key: picture after %u ms (%u B), largest %u B after %u ms", g.key_first_ms, g.key_first_n,
+		       g.key_big_n, g.key_big_ms);
+	else
+		logmsg("key: no picture within %u ms", (unsigned)((now_us(NULL) - g.key_us) / 1000));
+	g.key_us = 0;
+}
+
+static void key_picture(size_t n)
+{
+	uint64_t d;
+
+	if (!g.key_us)
+		return;
+	d = now_us(NULL) - g.key_us;
+	if (d > KEY_WINDOW_US && g.key_first_n) {
+		key_report();
+		return;
+	}
+	if (!g.key_first_n) {
+		g.key_first_ms = (unsigned)(d / 1000);
+		g.key_first_n = (unsigned)n;
+	}
+	if (n > g.key_big_n) {
+		g.key_big_ms = (unsigned)(d / 1000);
+		g.key_big_n = (unsigned)n;
+	}
+}
+
+static void key_sent(uint64_t t0)
+{
+	uint64_t t = now_us(NULL);
+
+	if (t - t0 > KEY_SLOW_US)
+		logmsg("key: sent after %u ms", (unsigned)((t - t0) / 1000));
+	key_report();
+	g.key_us = t;
+	g.key_first_n = g.key_big_n = 0;
+	g.key_first_ms = g.key_big_ms = 0;
+}
+
 static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 {
 	static uint8_t *buf, *crop;
@@ -361,6 +415,7 @@ static void video_cb(void *ctx, const uint8_t *p, size_t n, uint64_t ts)
 	if (ts) {
 		video_rate(ts);
 		g.meter_aus++;
+		key_picture(n);
 	}
 	if (g.vlog)
 		logmsg("vau %u B ts %u ms delay %d ms", (unsigned)n, (unsigned)(ts / 1000),
@@ -890,6 +945,9 @@ static unsigned car_sensors(void)
 
 static void hmi_key(char type, int code, int a, int b)
 {
+	uint64_t t0 = now_us(NULL);
+	int sent = 0;
+
 	logmsg("key %c %d %d %d", type, code, a, b);
 	pthread_mutex_lock(&g.aa_lock);
 	if (!g.aa) {
@@ -898,13 +956,20 @@ static void hmi_key(char type, int code, int a, int b)
 	}
 	if (type == 'T') {
 		aa_send_rotary(g.aa, a == 0 ? (b ? b : 1) : -(b ? b : 1));
+		sent = 1;
 	} else if (type == 'P' || type == 'R') {
 		int down = type == 'P', k = 0;
 
 		if (code >= 0 && code < 32)
 			k = g.keymap[code];
-		if (k)
+		if (k && g.key_hold) {
 			aa_send_key(g.aa, k, down);
+			sent = 1;
+		} else if (k && down) {
+			aa_send_key(g.aa, k, 1);
+			aa_send_key(g.aa, k, 0);
+			sent = 1;
+		}
 	} else if (type == 'M' && g.joy[0] != '-') {
 		static int cur;
 		static uint64_t last;
@@ -927,9 +992,39 @@ static void hmi_key(char type, int code, int a, int b)
 			last = t;
 			aa_send_key(g.aa, k, 1);
 			aa_send_key(g.aa, k, 0);
+			sent = 1;
 		}
 	}
+	if (sent)
+		key_sent(t0);
 	pthread_mutex_unlock(&g.aa_lock);
+}
+
+static void hmi_line(char *line)
+{
+	if (line[0] == 'K' && line[1] == ' ') {
+		char *p = line + 4, *e;
+		int code = strtol(p, &e, 10), x = 0, y = 0;
+
+		hmi_send(" ");
+		if (*e)
+			x = strtol(e, &e, 10);
+		if (*e)
+			y = strtol(e, &e, 10);
+		hmi_key(line[2], code, x, y);
+	} else if (!strcmp(line, "QUIT")) {
+		logmsg("hmi > QUIT");
+		kill(getpid(), SIGTERM);
+	} else if (!strncmp(line, "SHOWN ", 6)) {
+		shown(atoi(line + 6) != 0);
+	} else if (!strncmp(line, "AM ", 3)) {
+		logmsg("hmi > %s", line);
+		focus_am(line);
+	} else if (line[0] == 'B' && line[1] == ' ') {
+		media_request(line);
+	} else {
+		car_line(line);
+	}
 }
 
 static void *hmi_thread(void *arg)
@@ -964,40 +1059,19 @@ static void *hmi_thread(void *arg)
 		pthread_mutex_unlock(&g.aa_lock);
 		focus_hmi(1);
 		for (;;) {
-			char ch;
+			char in[256];
+			int i, n = recv(s, in, sizeof(in), 0);
 
-			if (recv(s, &ch, 1, 0) != 1)
+			if (n <= 0)
 				break;
-			if (ch != '\n') {
-				if (len < (int)sizeof(line) - 1)
-					line[len++] = ch;
-				continue;
-			}
-			line[len] = 0;
-			len = 0;
-			if (line[0] == 'K' && line[1] == ' ') {
-				char *p = line + 4, *e;
-				int code = strtol(p, &e, 10), x = 0, y = 0;
-
-				hmi_send(" ");
-				if (*e)
-					x = strtol(e, &e, 10);
-				if (*e)
-					y = strtol(e, &e, 10);
-				hmi_key(line[2], code, x, y);
-			} else if (!strcmp(line, "QUIT")) {
-				logmsg("hmi > QUIT");
-				kill(getpid(), SIGTERM);
-			} else if (!strncmp(line, "SHOWN ", 6)) {
-				shown(atoi(line + 6) != 0);
-			} else if (!strncmp(line, "AM ", 3)) {
-				logmsg("hmi > %s", line);
-				focus_am(line);
-			} else if (line[0] == 'B' && line[1] == ' ') {
-				media_request(line);
-			} else {
-				car_line(line);
-			}
+			for (i = 0; i < n; i++)
+				if (in[i] == '\n') {
+					line[len] = 0;
+					len = 0;
+					hmi_line(line);
+				} else if (len < (int)sizeof(line) - 1) {
+					line[len++] = in[i];
+				}
 		}
 		logmsg("HMI disconnected");
 		focus_hmi(0);
@@ -1107,6 +1181,7 @@ static void run_session(void)
 	cfg.tls_chacha = g.tls_chacha;
 	cfg.version_minor = g.version_minor;
 	g.vr_start_us = 0;
+	g.key_us = 0;
 	g.meter_us = now_us(NULL);
 	g.meter_aus = 0;
 	g.ack_wait_us = 0;
@@ -1225,6 +1300,19 @@ static void *signal_thread(void *arg)
 	return NULL;
 }
 
+static unsigned tune(const char *path, unsigned v)
+{
+	FILE *f = fopen(path, "r");
+	int n;
+
+	if (f) {
+		if (fscanf(f, "%d", &n) == 1 && n >= 0)
+			v = n;
+		fclose(f);
+	}
+	return v;
+}
+
 static int transport_open(void)
 {
 	if (g.tcp)
@@ -1255,7 +1343,7 @@ int main(int argc, char **argv)
 	g.url = NULL;
 	g.feed_path = FEED_PATH;
 	g.feed_size = FEED_SIZE;
-	g.pad_ms = 40;
+	g.pad_ms = 1;
 	g.crop_w = 720;
 	g.idr_min_ms = 500;
 	g.pause_after_s = 10;
@@ -1356,6 +1444,8 @@ int main(int argc, char **argv)
 		}
 		else if (!strcmp(argv[i], "-V"))
 			g.vlog = 1;
+		else if (!strcmp(argv[i], "-r"))
+			g.key_hold = 1;
 		else if (!strcmp(argv[i], "-n") && i + 1 < argc)
 			g.version_minor = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-m") && i + 1 < argc)
@@ -1396,15 +1486,8 @@ int main(int argc, char **argv)
 		g.meter_ms = meter_ms;
 	else if (g.vlog)
 		g.meter_ms = 1000;
-	{
-		FILE *f = fopen(CROP_FILE, "r");
-		int w;
-		if (f) {
-			if (fscanf(f, "%d", &w) == 1 && w >= 0)
-				g.crop_w = w;
-			fclose(f);
-		}
-	}
+	g.crop_w = tune(CROP_FILE, g.crop_w);
+	g.pad_ms = tune(PAD_FILE, g.pad_ms);
 
 	signal(SIGPIPE, SIG_IGN);
 	sigemptyset(&sigs);
@@ -1419,7 +1502,7 @@ int main(int argc, char **argv)
 
 	logmsg("aad starting: transport=%s graph=%s url=%s", g.tcp ? g.tcp : "usb",
 	       g.graph_type ? g.graph_type : "-", g.url);
-	logmsg("video crop %u wide", g.crop_w);
+	logmsg("video crop %u wide, keys %s", g.crop_w, g.key_hold ? "as pressed and released" : "tapped on the press");
 	if (feedrm_start(g.feed_path, g.feed_size, g.pad_ms) < 0)
 		logmsg("feed %s failed", g.feed_path);
 	feedrm_set_jump(g.jump_ms);

@@ -381,7 +381,7 @@ int feed_init(struct feed *f, size_t size)
 	if (!f->ring)
 		return -1;
 	f->size = size;
-	f->pad_ms = 40;
+	f->pad_ms = 1;
 	f->lag_ms = 1000;
 	f->far = 16 << 20;
 	return 0;
@@ -704,7 +704,7 @@ long feed_read(struct feed *f, struct feed_reader *r, uint64_t off, size_t want,
 			r->waiting = 1;
 			r->wait_ms = ms;
 		}
-		if (!total || !f->pad_ms || ms - r->wait_ms < f->pad_ms || pad(f, want - total, iov, &k) < 0)
+		if (!total || !f->pad_ms || ms - r->wait_ms + 1 < f->pad_ms || pad(f, want - total, iov, &k) < 0)
 			return FEED_WAIT;
 		r->pads++;
 		r->base += want - total;
