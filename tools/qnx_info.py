@@ -23,6 +23,7 @@ def main():
     ap.add_argument("--size", type=lambda v: int(v, 0))
     ap.add_argument("--usage")
     ap.add_argument("--crlf", action="store_true", help="QNX_usage lines end in CRLF, as written on Windows")
+    ap.add_argument("--no-final-newline", action="store_true", help="QNX_usage does not end in a newline")
     ap.add_argument("--pack", action="store_true")
     ap.add_argument("--usage-raw", help="file whose bytes are the QNX_usage section")
     ap.add_argument("--fill-bss", action="store_true", help="store each PT_LOAD's bss in the file")
@@ -79,7 +80,8 @@ def main():
     if args.usage_raw:
         sections.append((b"QNX_usage", 1, open(args.usage_raw, "rb").read(), 0))
     elif args.usage:
-        sections.append((b"QNX_usage", 1, usage_text(args.usage, True, "\r\n" if args.crlf else "\n"), 1))
+        text = usage_text(args.usage, not args.no_final_newline, "\r\n" if args.crlf else "\n")
+        sections.append((b"QNX_usage", 1, text, 1))
     names = b"\0.shstrtab\0" + b"".join(name + b"\0" for name, _, _, _ in sections)
     sections.append((b".shstrtab", 3, names, 1))
     struct.pack_into("<%dI" % (phnum * 8), packed, phoff, *struct.unpack_from("<%dI" % (phnum * 8), d, phoff))

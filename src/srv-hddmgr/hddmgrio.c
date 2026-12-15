@@ -8,6 +8,10 @@
 #include <fcntl.h>
 #include <devctl.h>
 #include <signal.h>
+#include <stdio.h>
+#include <limits.h>
+#include <sys/netmgr.h>
+#include <sys/procfs.h>
 #include "hddmgr.h"
 
 extern hddmgr_t hddMgr __asm__("d_08057088");
@@ -855,4 +859,104 @@ struct hddmgr_proc *hddMgrProcAdd(hddmgr_t *mgr, const char *name, unsigned flag
     }
     errno = ENOMEM;
     return NULL;
+}
+
+char *hddMgrConnectPath(struct hddmgr_attr *attr, struct _io_connect *msg, char *buf, int size) __asm__("FUN_08044b70");
+char *hddMgrConnectPath(struct hddmgr_attr *attr, struct _io_connect *msg, char *buf, int size)
+{
+    int len;
+
+    if (attr == NULL || msg == NULL || buf == NULL)
+        return NULL;
+    if (msg->path[0] == '\0')
+        len = strlen(strncpy(buf, attr->f164, size - 2));
+    else
+        len = snprintf(buf, size - 2, "%s/%s", attr->f164, msg->path);
+    if (msg->eflag & _IO_CONNECT_EFLAG_DIR)
+        strcpy(buf + len++, "/");
+    if (msg->eflag & _IO_CONNECT_EFLAG_DOT)
+        strcpy(buf + len++, ".");
+    return buf;
+}
+
+char *hddMgrProcName(pid_t pid, int nd) __asm__("FUN_08044c30");
+char *hddMgrProcName(pid_t pid, int nd)
+{
+    char path[0x100];
+    struct {
+        procfs_debuginfo info;
+        char buff[_POSIX_PATH_MAX];
+    } map;
+    char *name;
+    int fd;
+
+    memset(path, 0, sizeof(path));
+    if (pid == 1) {
+        strcpy(path, "procnto");
+        name = path;
+    } else {
+        if (ND_NODE_CMP(nd, ND_LOCAL_NODE) == 0) {
+            sprintf(path, "/proc/%d", pid);
+        } else {
+            if (netmgr_ndtostr(ND2S_DIR_SHOW | ND2S_QOS_SHOW | ND2S_NAME_SHOW | ND2S_DOMAIN_SHOW, nd, path,
+                               sizeof(path) - 16) == -1) {
+                hddMgrLogError(0, "Remote access from nd: %d couldn't be resolved. errno: %s", nd, strerror(errno));
+                return NULL;
+            }
+            sprintf(path + strlen(path), "/proc/%d", pid);
+        }
+        if ((fd = open(path, O_ACCMODE | O_NOCTTY | O_CLOEXEC)) != -1) {
+            if (devctl(fd, DCMD_PROC_MAPDEBUG_BASE, &map, sizeof(map), NULL) != EOK) {
+                close(fd);
+                return NULL;
+            }
+            if ((name = strrchr(map.info.path, '/')) != NULL)
+                name++;
+            else
+                name = map.info.path;
+            close(fd);
+        } else {
+            hddMgrLogError(0, "Path %s couldn't be opened for nd: %d, pid: %d. errno: %s", path, nd, pid,
+                           strerror(errno));
+            return NULL;
+        }
+    }
+    if (name != NULL)
+        name = strdup(name);
+    return name;
+}
+
+int hddMgrProcParent(pid_t pid, int nd, pid_t *ppid) __asm__("FUN_08044da0");
+int hddMgrProcParent(pid_t pid, int nd, pid_t *ppid)
+{
+    char path[0x100];
+    procfs_info info;
+    int ret = EOK;
+    int fd;
+
+    memset(path, 0, sizeof(path));
+    if (pid == 1) {
+        if (ppid != NULL)
+            *ppid = pid;
+    } else {
+        if (ND_NODE_CMP(nd, ND_LOCAL_NODE) == 0) {
+            sprintf(path, "/proc/%d", pid);
+        } else {
+            if (netmgr_ndtostr(ND2S_DIR_SHOW | ND2S_QOS_SHOW | ND2S_NAME_SHOW | ND2S_DOMAIN_SHOW, nd, path,
+                               sizeof(path) - 16) == -1) {
+                hddMgrLogError(0, "Remote access from nd: %d couldn't be resolved. errno: %s", nd, strerror(errno));
+                return errno;
+            }
+            sprintf(path + strlen(path), "/proc/%d", pid);
+        }
+        if ((fd = open(path, O_ACCMODE | O_NOCTTY | O_CLOEXEC)) != -1) {
+            if ((ret = devctl(fd, DCMD_PROC_INFO, &info, sizeof(info), NULL)) == EOK && ppid != NULL)
+                *ppid = info.parent;
+            close(fd);
+        } else {
+            ret = errno;
+            hddMgrLogError(0, "Path %s couldn't be opened for nd: %d, pid: %d. errno: %s", path, nd, pid, strerror(ret));
+        }
+    }
+    return ret;
 }
