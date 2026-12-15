@@ -5,3 +5,9 @@
 08042780 src/pci-sh7785/hbinfo.c .rodata=0804f500 -O2 -fomit-frame-pointer
 08042980 src/pci-sh7785/log.c -O2 -fomit-frame-pointer
 080432a0 src/pci-sh7785/pci_command.c -O2 -fomit-frame-pointer
+08043720 src/pci-sh7785/make_name.c .rodata=0804f76c -O2 -fomit-frame-pointer
+080438a0 src/pci-sh7785/reserve_resource.c .rodata=0804f7c8 -O2 -fomit-frame-pointer
+080439c0 src/pci-sh7785/check_range.c .rodata=0804f830 -O2 -fomit-frame-pointer
+08044300 src/pci-sh7785/pci_free_irq.c .rodata=0804f98c -O2 -fomit-frame-pointer
+08044be0 src/pci-sh7785/alloc_resource.c .rodata=0804fa90 -O2 -fomit-frame-pointer
+08044020 src/pci-sh7785/pci_free_resource.c .rodata=0804f910 -O2 -fomit-frame-pointer

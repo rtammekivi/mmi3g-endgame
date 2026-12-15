@@ -1,0 +1,75 @@
+#include <stdint.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/slog.h>
+
+#define SLOGC_PCI 17
+
+struct pci_resv {
+    uint32_t r00;
+    uint32_t r04;
+    uint8_t r08;
+    uint8_t r09;
+    uint8_t r0a;
+    uint8_t r0b;
+    uint8_t bus;
+    uint8_t r0d;
+    uint16_t r0e;
+};
+
+struct pci_dev {
+    uint8_t r00[10];
+    uint8_t hdr_type;
+};
+
+struct pci_bus {
+    struct pci_bus *child;
+    struct pci_bus *parent;
+    struct pci_bus *next;
+    struct pci_dev *dev;
+    uint8_t pri;
+    uint8_t bus;
+    uint8_t sub;
+    uint8_t r13[0x30 - 0x13];
+    uint64_t mem_base;
+    uint64_t mem_limit;
+    uint64_t io_base;
+    uint64_t io_limit;
+    uint64_t pmem_base;
+    uint64_t pmem_limit;
+    char name[8];
+    struct pci_resv *resv;
+    int r6c;
+};
+
+struct pci_bridge {
+    struct pci_bridge *next;
+    uint8_t pri;
+    uint8_t r05;
+    uint8_t sec;
+    uint8_t sub;
+};
+
+extern int pci_slogf(int code, int severity, const char *fmt, ...) __asm__("FUN_08042980");
+extern struct pci_bus *find_bus(uint8_t bus) __asm__("FUN_080433c0");
+
+extern int pci_verbose __asm__("d_0805243c");
+extern struct pci_bridge *pci_bridges __asm__("d_08052450");
+extern struct pci_bus *pci_root __asm__("d_080524d0");
+extern uint8_t pci_last_bus __asm__("d_08052468");
+extern uint8_t pci_max_bus __asm__("d_08052469");
+extern const struct pci_resv pci_resv_default __asm__("d_0804f664");
+extern char pci_rsrc_name[] __asm__("d_080524e0");
+extern int make_name(unsigned flags, uint8_t bus) __asm__("make_name");
+extern uint64_t pci_mem_base __asm__("d_08052498");
+extern uint64_t pci_mem_limit __asm__("d_080524a0");
+extern uint64_t pci_io_base __asm__("d_080524b8");
+extern uint64_t pci_io_limit __asm__("d_080524c0");
+
+struct pci_res {
+    uint64_t addr;
+    uint64_t size;
+    unsigned flags;
+};
+extern const char s_failed[] __asm__("s_0804f870");

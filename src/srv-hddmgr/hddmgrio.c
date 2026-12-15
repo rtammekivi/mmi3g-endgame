@@ -7,11 +7,11 @@
 #include <assert.h>
 #include <fcntl.h>
 #include <devctl.h>
+#include <signal.h>
 #include "hddmgr.h"
 
 extern hddmgr_t hddMgr __asm__("d_08057088");
 
-void hddMgrEndProcess(int status) __asm__("FUN_08043258");
 void hddMgrEndProcess(int status)
 {
     slogf(HB_SLOG_CODE(2), _SLOG_INFO, "process terminated PID=%x", getpid());
@@ -150,7 +150,7 @@ int hddMgrIoInit(hddmgr_t *mgr)
     mgr->f4a8[0].f8 = 0;
     mgr->f4a8[0].f10 = 0;
     mgr->f4a8[0].fc = 0;
-    mgr->f4a8[0].f4 = 0;
+    mgr->f4a8[0].devs = NULL;
     mgr->f4a8[0].f0 = -1;
     mgr->fcdc = 0;
     mgr->fcd8 = 0;
@@ -305,13 +305,13 @@ int hddMgrAttach(void)
         hddMgrLogError(0, "Error <%s> initializing FSM.", strerror(ret));
         return 1;
     }
-    iofunc_attr_init(&mgr->attr, S_IFNAM | 0666, NULL, NULL);
-    mgr->attr.mount = &mgr->mount;
-    mgr->f29c = 0;
-    *mgr->f2a4 = '\0';
-    mgr->f2a0 = 1;
-    *mgr->f3a4 = '\0';
-    mgr->resmgrId = mgr->attrId = resmgr_attach(mgr->dpp, &mgr->resmgrAttr, hddMgrCfg.path, _FTYPE_ANY,
+    iofunc_attr_init(&mgr->attr.attr, S_IFNAM | 0666, NULL, NULL);
+    mgr->attr.attr.mount = &mgr->mount;
+    mgr->attr.ocbList = NULL;
+    *mgr->attr.path = '\0';
+    mgr->attr.attached = 1;
+    *mgr->attr.f164 = '\0';
+    mgr->resmgrId = mgr->attr.id = resmgr_attach(mgr->dpp, &mgr->resmgrAttr, hddMgrCfg.path, _FTYPE_ANY,
                                                     _RESMGR_FLAG_BEFORE, &mgr->connectFuncs, &mgr->ioFuncs,
                                                     mgr);
     if (mgr->resmgrId == -1) {
@@ -453,3 +453,378 @@ int hddMgrRcvidListCheckRemove(rcvid_list_t *list, int rcvid, unsigned id)
     return flags;
 }
 
+
+IOFUNC_OCB_T *hddMgrOcbCalloc(resmgr_context_t *ctp, IOFUNC_ATTR_T *attr)
+{
+    hddmgr_t *mgr;
+    IOFUNC_OCB_T *ocb = NULL;
+    int errorLock;
+
+    if (attr == NULL || ctp == NULL) {
+        errno = EINVAL;
+        return NULL;
+    }
+    mgr = (hddmgr_t *)attr->attr.mount;
+    if ((ocb = calloc(1, sizeof(*ocb))) != NULL) {
+        if (hddMgrRcvidListInit(ocb) != EOK) {
+            free(ocb);
+            return NULL;
+        }
+        ocb->f20 = NULL;
+        ocb->name = NULL;
+        ocb->hdr.attr = attr;
+        ocb->fd = -1;
+        ocb->isMount = ctp->id == mgr->resmgrId;
+        errorLock = hddMgrLockMountpt(mgr);
+#line 1059
+        assert(!errorLock);
+        if ((ocb->next = attr->ocbList) != NULL)
+            attr->ocbList->prev = &ocb->next;
+        attr->ocbList = ocb;
+        ocb->prev = &attr->ocbList;
+        ocb->serial = ++mgr->fcf0;
+        errorLock = hddMgrUnlockMountpt(mgr);
+#line 1063
+        assert(!errorLock);
+    } else {
+        errno = ENFILE;
+    }
+    return ocb;
+}
+
+void hddMgrOcbFree(IOFUNC_OCB_T *ocb)
+{
+    IOFUNC_ATTR_T *attr;
+    hddmgr_t *mgr;
+    int errorLock;
+    int n;
+
+    if (ocb == NULL) {
+        errno = EINVAL;
+        hddMgrLogError(0, "hddmgr_free_ocb: INVALID pointer to ocb.");
+        return;
+    }
+    attr = ocb->hdr.attr;
+    mgr = (hddmgr_t *)attr->attr.mount;
+    errorLock = hddMgrLockMountpt(mgr);
+#line 1097
+    assert(!errorLock);
+    if (attr->ocbList == ocb)
+        attr->ocbList = ocb->next;
+    if (ocb->next != NULL)
+        ocb->next->prev = ocb->prev;
+    *ocb->prev = ocb->next;
+    errorLock = hddMgrUnlockMountpt(mgr);
+#line 1114
+    assert(!errorLock);
+    if ((n = hddMgrRcvidListCleanup(ocb)) != 0)
+        hddMgrLogWarning(0, "hddMgrFreeOCB: ocb for <%s> has %d not served operations.", ocb->name, n);
+    if (ocb->fd != -1)
+        close(ocb->fd);
+    free(ocb->f20);
+    free(ocb->name);
+    free(ocb);
+}
+
+int hddMgrCountDevs(void) __asm__("FUN_08044270");
+int hddMgrCountDevs(void)
+{
+    int n = 0;
+    int i;
+    int errorLock;
+
+    if (hddMgr.f4a8[0].f0 >= 0 && hddMgr.f4a8[0].devs != NULL) {
+        errorLock = hddMgrLockMountpt(&hddMgr);
+#line 1148
+        assert(!errorLock);
+        for (i = 0; i <= hddMgr.f4a8[0].f0; i++)
+            if (hddMgr.f4a8[0].devs[i].id != -1)
+                n++;
+        errorLock = hddMgrUnlockMountpt(&hddMgr);
+#line 1157
+        assert(!errorLock);
+    }
+    return n;
+}
+
+int hddMgrDetachAttr(hddmgr_t *mgr, IOFUNC_ATTR_T *attr) __asm__("FUN_08044310");
+int hddMgrDetachAttr(hddmgr_t *mgr, IOFUNC_ATTR_T *attr)
+{
+    int ret;
+    int errlock;
+    const char *path;
+    IOFUNC_OCB_T *ocb;
+
+    if (mgr == NULL || attr == NULL)
+        return EINVAL;
+    ret = EINVAL;
+    errlock = hddMgrLockMountpt(mgr);
+#line 1249
+    assert(!errlock);
+    if (attr->id == -1 && attr->attached == 0)
+        ret = EOK;
+    errlock = hddMgrUnlockMountpt(mgr);
+#line 1255
+    assert(!errlock);
+    if (ret == EOK)
+        return EOK;
+    ret = EOK;
+    if (resmgr_detach(mgr->dpp, attr->id, 0) != 0)
+        ret = errno;
+    path = attr->path ? attr->path : attr->f164;
+    hddMgrLogWarning(0, "Hddmgr detach from path <%s> accomplished with: %s", path, strerror(ret));
+    if (ret == EOK) {
+        errlock = hddMgrLockMountpt(mgr);
+#line 1271
+        assert(!errlock);
+        attr->attached = 0;
+        attr->id = -1;
+        errlock = hddMgrUnlockMountpt(mgr);
+#line 1275
+        assert(!errlock);
+        if (attr->ocbList != NULL) {
+            hddMgrLogError(0, "Hddmgr detach from path <%s> ... closing descriptors abnormally.", path);
+            for (ocb = attr->ocbList; ocb != NULL; ocb = ocb->next)
+                mgr->mount.funcs->ocb_free(ocb);
+            ret = EOK;
+        }
+    }
+    return ret;
+}
+
+int hddMgrDetachAll(void) __asm__("FUN_08044464");
+int hddMgrDetachAll(void)
+{
+    hddmgr_t *mgr = &hddMgr;
+    int ret = 0;
+    int r;
+    int i;
+
+    if (mgr->f4a8[0].f0 >= 0 && mgr->f4a8[0].devs != NULL) {
+        for (i = 0; i <= mgr->f4a8[0].f0; i++)
+            if ((r = hddMgrDetachAttr(&hddMgr, &mgr->f4a8[0].devs[i])) != EOK)
+                ret = r;
+    }
+    return ret;
+}
+
+IOFUNC_ATTR_T *hddMgrGetDev(hddmgr_t *mgr, int idx) __asm__("FUN_080444d0");
+IOFUNC_ATTR_T *hddMgrGetDev(hddmgr_t *mgr, int idx)
+{
+    IOFUNC_ATTR_T *dev;
+    int errorLock;
+
+    if (mgr == NULL)
+        return NULL;
+    errorLock = hddMgrLockMountpt(mgr);
+#line 3618
+    assert(!errorLock);
+    if (idx >= 0 && idx <= mgr->f4a8[0].f0 && mgr->f4a8[0].devs[idx].attached)
+        dev = &mgr->f4a8[0].devs[idx];
+    else
+        dev = NULL;
+    errorLock = hddMgrUnlockMountpt(mgr);
+#line 3623
+    assert(!errorLock);
+    return dev;
+}
+
+extern const char *hddMgrMsgNameNone __asm__("d_08056884");
+extern const char *hddMgrMsgNameUnknown __asm__("d_08056888");
+extern const char *hddMgrIoMsgNames[] __asm__("d_0805688c");
+
+const char *hddMgrMsgName(unsigned short type) __asm__("FUN_08044564");
+const char *hddMgrMsgName(unsigned short type)
+{
+    if (type == 0)
+        return hddMgrMsgNameNone;
+    if ((unsigned short)(type - _IO_BASE) <= 26)
+        return hddMgrIoMsgNames[type - _IO_BASE];
+    return hddMgrMsgNameUnknown;
+}
+
+THREAD_POOL_PARAM_T *hddMgrContextAlloc(THREAD_POOL_HANDLE_T *handle)
+{
+    sigset_t set;
+    int ret;
+
+    sigfillset(&set);
+    if ((ret = pthread_sigmask(SIG_BLOCK, &set, NULL)) != EOK) {
+        hddMgrLogError(0, "Error blocking signal set <%s> for thread: %u.", strerror(ret), pthread_self());
+        return NULL;
+    }
+    return (THREAD_POOL_PARAM_T *)12345678;
+}
+
+THREAD_POOL_PARAM_T *hddMgrIoContextAlloc(THREAD_POOL_HANDLE_T *handle)
+{
+    sigset_t set;
+    int ret;
+
+    sigfillset(&set);
+    if ((ret = pthread_sigmask(SIG_BLOCK, &set, NULL)) != EOK) {
+        hddMgrLogError(0, "Error blocking signal set <%s> for thread: %u.", strerror(ret), pthread_self());
+        return NULL;
+    }
+    return (THREAD_POOL_PARAM_T *)12345678;
+}
+
+void hddMgrIoContextFree(THREAD_POOL_PARAM_T *ctp)
+{
+}
+
+void hddMgrContextFree(THREAD_POOL_PARAM_T *ctp)
+{
+}
+
+THREAD_POOL_PARAM_T *hddMgrIoBlock(THREAD_POOL_PARAM_T *ctp)
+{
+    dispatch_context_t *c;
+    dispatch_context_t *n;
+    int done = 0;
+    int err;
+
+    if ((c = hddMgrEventGetContext(hddMgrEventQueue)) == NULL) {
+        hddMgrLogError(0, "Fatal: error allocating dispatch context <%s>.", strerror(errno));
+        hddMgrEndProcess(1);
+    }
+    do {
+        if ((n = dispatch_block(c)) == NULL) {
+            if ((err = errno) != EINTR) {
+                done++;
+                hddMgrLogError(0, "Blocking error <%s>.", strerror(err));
+            }
+        } else {
+            if (n != c)
+                hddMgrEventFreeContext(hddMgrEventQueue, c);
+            done++;
+            c = n;
+        }
+    } while (!done);
+    return c;
+}
+
+THREAD_POOL_PARAM_T *hddMgrBlock(THREAD_POOL_PARAM_T *ctp)
+{
+    dispatch_context_t *c = NULL;
+    int arg;
+    int type;
+    int ret;
+
+    for (;;) {
+        if ((ret = hddMgrQueueGet(hddMgrQueue, &c, &arg, &type)) == EOK) {
+            if (type == 1) {
+                hddMgrEventFreeContext(hddMgrEventQueue, c);
+                continue;
+            }
+            if (type == 2)
+                c->resmgr_context.rcvid = ret;
+            break;
+        }
+        if (ret != EINTR) {
+            hddMgrLogError(0, "Fatal: Error retrieving message from queue <%s>.", strerror(ret));
+            hddMgrEndProcess(1);
+        }
+    }
+    return c;
+}
+
+int hddMgrHandler(THREAD_POOL_PARAM_T *ctp)
+{
+    int ret;
+
+    if (ctp == NULL)
+        return 0;
+    atomic_add(&hddMgrFlags, 1);
+    ret = dispatch_handler(ctp);
+    atomic_sub(&hddMgrFlags, 1);
+    hddMgrEventFreeContext(hddMgrEventQueue, ctp);
+    return ret;
+}
+
+extern int hddMgrPulseCount __asm__("d_08056a58");
+
+int hddMgrSendPulse(void) __asm__("FUN_08044834");
+int hddMgrSendPulse(void)
+{
+    int ret;
+
+    hddMgrPulseCount++;
+    if ((ret = MsgSendPulse_r(hddMgr.timerEvent.sigev_coid, sched_get_priority_max(SCHED_RR),
+                              hddMgr.timerEvent.sigev_code, hddMgr.timerEvent.sigev_value.sival_int)) != EOK)
+        hddMgrLogError(0, "Sending pulse failed with <%s>", strerror(ret));
+    return 0;
+}
+
+int hddMgrSignalLoop(const int *sigs) __asm__("FUN_080448a4");
+int hddMgrSignalLoop(const int *sigs)
+{
+    siginfo_t info;
+    struct sigaction act;
+    sigset_t set;
+    int ret;
+    int i;
+
+    if (sigs == NULL)
+        return EINVAL;
+    {
+        sigfillset(&set);
+        if ((ret = pthread_sigmask(SIG_BLOCK, &set, NULL)) != EOK) {
+            hddMgrLogError(0, "Error setting thread's signal mask <%s> (tid: %u).", strerror(ret), pthread_self());
+            return ret;
+        }
+        act.sa_handler = (void (*)(int))hddMgrNop;
+        i = 0;
+        act.sa_flags = SA_SIGINFO;
+        sigemptyset(&act.sa_mask);
+        for (; *sigs != 0; sigs++, i++) {
+            if (sigaction(*sigs, &act, NULL) != 0)
+                hddMgrLogError(0, "Could not attach signal %d (entry %d) errno %d <%s>", *sigs, i, errno,
+                               strerror(errno));
+        }
+        sigfillset(&set);
+        i = 0;
+        do {
+            while (SignalWaitinfo(&set, &info) == -1)
+                ;
+            switch (info.si_signo) {
+            case SIGALRM:
+                i = hddMgrReturnZero();
+                break;
+            case SIGINT:
+            case SIGQUIT:
+            case SIGABRT:
+            case SIGTERM:
+                i = hddMgrSendPulse();
+                break;
+            case SIGCHLD:
+                i = hddMgrCountOpen();
+                break;
+            case SIGSEGV:
+                hddMgrLogError(0, "srv-hddmgr: got SIGSEGV ...");
+                exit(1);
+            default:
+                hddMgrLogError(0, "srv-hddmgr: got signal %d", info.si_signo);
+                break;
+            }
+        } while (i == 0);
+    }
+    return EOK;
+}
+
+extern struct { int f0; int f4; unsigned time; } hddMgrFsmData __asm__("d_08056998");
+
+int hddMgrTimerPulse(message_context_t *ctp, int code, unsigned flags, void *handle)
+{
+    hddmgr_t *mgr = &hddMgr;
+
+    hddMgrFsmData.time = hddMgrTime();
+    if (hddMgrFsmRun(hddMgrFsmState) != 0) {
+        hddMgrLogError(0, "FSM call failed");
+        return -1;
+    }
+    hddMgrFsmSetEvent(hddMgrFsmState, 0);
+    if (hddMgrFsmChanged(hddMgrFsmState) != 0)
+        iofunc_notify_trigger(mgr->notify, 1, IOFUNC_NOTIFY_OBAND);
+    return 0;
+}
