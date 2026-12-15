@@ -2186,6 +2186,8 @@ to the next file in the image) or, by default, to `max(p_vaddr + p_memsz)` round
 the file's address in the IFS. `--fill-bss` raises each `PT_LOAD`'s `p_filesz` to `p_memsz` and pads with zeros,
 for executables whose `.bss` mkifs stored in the file (checkPersistence).
 `--zero-rw-paddr` leaves the writable `PT_LOAD`'s `p_paddr` 0 (lnAll, srv-starter-ClientQNX).
+`--note-size <n>` points `PT_NOTE` at the first 4-byte boundary after the loaded data with `p_filesz` n, alignment 4
+and everything else 0, as `qnx_info.py --note-size` does (PrintTime).
 
 A 2.95 libgcc object linked although nothing calls it: lnAll has the old `__movstr`/`__movstrSI<n>` block copy
 (`qnx/libgcc/_movstr.s`, 2.95's `lib1funcs.asm` `L_movstr`, zero fill after it) behind `__set_fpscr`, while its
@@ -2262,6 +2264,8 @@ first follow at the end: dev-mv2trace's `fwrite` behind `free` was libsupc++'s P
 right after libsocket (its `GLOB_DAT` for `_Stderr` gives the extra `.rela.got`).
 A stub that sostub writes and ld links gets ld's own `.dynsym` order, which can swap two names of a block
 (dev-inic-flasher's `iofunc_notify_remove`/`dispatch_context_alloc`); soshdr keeps the library's table as it is.
+A soshdr stub keeps the library's `.gnu.version_d`, so imports of its versioned names (libsocket's `getifaddrs`,
+`freeifaddrs`, `inet_ntoa_r`) get their `.gnu.version_r` entry without more (if-test).
 With `--gc-sections` and `-ffunction-sections` objects, an import whose only references were removed stays in
 `.dynsym`, and a name can come before its first remaining reference in `.dynstr`. `gcname <name> <address> [n]`
 gives such a name a position (the address of the reference to sort it behind, `n`/1000 to order several there) and
@@ -2274,6 +2278,8 @@ through raw addresses, so under `--gc-sections` their globals need `-u` roots. S
 `.ctors`/`.dtors` unit sections between crtbegin's `-1` and crtend's `0`.
 Commons follow every object's `.bss`: a slog `__slog_mux` below the end of `.bss` puts slog into the library span
 (`object @LIBS ... .bss <mux> <mux+8>`, `@LIBS` expanding to `libc.so.2 slog.o`) with the commons as a unit after it.
+A slog placed from `$QNX_SLOG/slog.c` by `cobjects` does the same with the library markers' `.bss` set to the mux
+address (multicored).
 An 8-aligned `.bss` above a 4-aligned `__bss_start` takes `align .bss 3`; linked first, `units/align.o` pads behind
 `.dynbss`, so link it last when `.bss` ends on an 8-byte boundary (dev-ipc), else between units at an 8-aligned
 address: `object @ALIGN .text <units' .text end> <same> .bss <a> <a>` ahead of `@LIBS` (link_order sorts objects by

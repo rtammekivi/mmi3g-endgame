@@ -17,8 +17,6 @@
 #include <sys/stat.h>
 #include "hddmgr.h"
 
-extern hddmgr_t hddMgr __asm__("d_08057088");
-
 void hddMgrEndProcess(int status)
 {
     slogf(HB_SLOG_CODE(2), _SLOG_INFO, "process terminated PID=%x", getpid());
@@ -2286,4 +2284,17 @@ int hddMgrMountSync(resmgr_context_t *ctp, io_sync_t *msg, RESMGR_OCB_T *ocb)
         err = EOK;
     hddMgrTrace(mgr, 7, ctp, ocb->name, "SYNC accomplished with: %s.", strerror(err));
     return err;
+}
+
+int hddMgrDevctlHandler(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08049b64");
+
+int hddMgrDevctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
+{
+    int ret;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return ENOSYS;
+    if ((ret = iofunc_devctl_default(ctp, msg, &ocb->hdr)) != _RESMGR_DEFAULT)
+        return ret;
+    return hddMgrDevctlHandler(ctp, msg, ocb);
 }

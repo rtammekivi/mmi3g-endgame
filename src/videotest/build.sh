@@ -124,6 +124,6 @@ for x in $order; do
 done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o videotest.elf \
     crt1.o crti.o crtbegin.o "${inputs[@]}" crtend.o crtn.o
-python3 "$root/tools/qnx_info.py" --paddr 0x0d1e2000 --size 23435  --usage "$root/src/videotest/videotest.use" \
+python3 "$root/tools/qnx_info.py" --paddr 0x0d1e2000 --size 23435 --usage "$root/src/videotest/videotest.use" \
     videotest.elf videotest \
     NAME=videotest DATE=2008/04/08_08-15-28_UTC HOST=OEVSN224 USER=HSaier PLABEL=PL_qnx_dev-videoctrl_08152A QNX_VERSION=632 QNX_LABEL=RL_qnx_os_632_PSP3_08134A GCC_VERSION=3.4.4 CPU=sh

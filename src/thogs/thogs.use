@@ -1,0 +1,16 @@
+#ifdef __USAGE
+
+Usage:
+   thogs v1.0 - display and update information about top cpu threads
+   
+   by SPOT group
+   
+   thogs [-c] [-d (delay)] [-l (loadLimit)] [-r (refreshTime)] [-t]
+   
+   Options:
+      -c             - cyclic mode
+      -d delay       - delay(msec) for update output (default: 3000)
+      -l loadLimit   - min load of a thread to be printed (default: 0.1)
+      -r n           - update of the process and thread list after n cycles (def: 10)
+      -t             - print threadnames
+#endif

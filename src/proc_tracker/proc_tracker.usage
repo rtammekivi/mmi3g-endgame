@@ -1,0 +1,31 @@
+proc_tracker - keep track of the active thread by installing a timer IR
+               and using direct serial output.
+               use this to hunt system freezes by chance using serial output
+               that does not go through a driver but uses direct HW output.
+
+proc_tracker [-n num_ticks] [-i useconds]
+Options:
+ -n num_ticks - dump active thread every # timer ticks, default is 2000
+ -i useconds  - optional new value for clockperiod to use
+ -noidle      - be silent about IDLE thread
+ -nonames     - do not report process names
+ -x           - only dump thread sturcture field offsets
+ -z           - add secure data access for active thread to verify result
+
+Output:
+'[track(prc) <name> <pid> <tid> <piro> <ip>]'
+'[track(cli) <name> <pid> <tid> <piro> <ip>]'
+Output without names:
+'[track(prc) <pid> <tid> <piro> <ip>]'
+'[track(cli) <pid> <tid> <piro> <ip>]'
+where:
+   (prc) - is the current active process/thread on this timer IR
+   (cli) - is the thread on behalf which (prc) is working (e.g. a MsgSend)
+
+NOTE:
+   -x and -z are for testing purpose only
+   You'll see output only on the serial console
+
+Do not use a 'num_ticks' that is too small, direct HW output is expensive
+and doing too much of it may throw out interrupt timings.
+This is not for productive/delivery releases!
