@@ -100,7 +100,10 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   symbols in `.dynsym` (`.debug_*`).
 - Harman's logging helpers (`hb_slog*`, `hb_error/warning/info`, process start/stop events, the `QNX_info` lookup;
   `src/readsmart/hblog.c`, GCC 2.95.3 `-O0 -g`) are shared by many 3G High binaries (dev-videoctrl, srv-hddmgr,
-  vdev-flexgps, ...): compare the first functions of the next binary against it.
+  vdev-flexgps, ...): compare the first functions of the next binary against it. The 3.4.4 `-O2` copy
+  (`src/proc_scriptlauncher/hblog.c`) also sits in 2008 QNX 6.3.2 tools (wrhex), there with `-fno-regmove`,
+  `-fno-gcse-lm` for `main`, QNX's later `slog-1.17-nopic.s`, `SHARED=1` crt objects and the firmware libc's
+  own import sizes (`sdk2.sizes`).
 
 ## 2. Read the object structure from the symbol table
 
