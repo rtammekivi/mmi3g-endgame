@@ -116,12 +116,12 @@ python3 "$root/tools/soshdr.py" --sizes-from "$original" "$ifs/proc/boot/libc.so
 inputs=()
 for x in $order; do
     case $x in
-        @LIBS) inputs+=(libc.so.2 slog.o) ;;
+        @LIBS) inputs+=(libc.so.2) ;;
         *) inputs+=("$x") ;;
     esac
 done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o pci-sh7785.elf \
-    crt1.o crti.o crtbegin.o "${inputs[@]}" crtend.o crtn.o
+    crt1.o crti.o crtbegin.o "${inputs[@]}" slog.o crtend.o crtn.o
 python3 "$root/tools/qnx_info.py" --paddr 0x0d156000 --size 75060 --usage "$root/src/pci-sh7785/pci-sh7785.use" \
     pci-sh7785.elf pci-sh7785 NAME=pci-sh7785 DATE=2007/07/13_14-34-49_UTC HOST=OEKAN22I USER=BAchauer \
     PLABEL=PL_qnx_pci-sh7785_07285A QNX_VERSION=632 QNX_LABEL=RL_qnx_os_632a_PSP3_07283A GCC_VERSION=3.4.4 CPU=sh
