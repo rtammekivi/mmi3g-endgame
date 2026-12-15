@@ -14,9 +14,10 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
 - `pthread_cond_destroy` is in `.dynsym` without any relocation: `namepos` gives it its `.dynstr` place.
 - `QNX_usage` holds Windows-1252 dashes (`0x96`): `srv-hddmgr.use` is its bytes, packed with `qnx_info.py
   --usage-raw`.
-- Harman's C is GCC 3.4.4 `-Os -fno-omit-frame-pointer -fno-strict-aliasing -fno-unit-at-a-time` (the `hddflags`
-  default in `src/srv-hddmgr/build.sh`): functions in source order, `va_list` copies through `memcpy`, and without
-  strict aliasing the `va_start` stores wait for the register save area. Functions carry their address as
+- Harman's C is GCC 3.4.4 `-Os -fno-omit-frame-pointer -fno-strict-aliasing -fno-unit-at-a-time
+  -fno-crossjumping` (the `hddflags` default in `src/srv-hddmgr/build.sh`): functions in source order, `va_list`
+  copies through `memcpy`, without strict aliasing the `va_start` stores wait for the register save area, and
+  IoInit's identical `return errno` blocks stay apart. Functions carry their address as
   `__asm__("FUN_<address>")` in `hddmgr.h`.
 - `layout/srv-hddmgr.cobjects` `split` lines compile one object per function (as ndr), so C functions can sit
   between asm ones. `main` is an export: `splitfuncs.py` names a split function after the export at its address.

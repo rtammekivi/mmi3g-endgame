@@ -4,6 +4,8 @@
 #include <time.h>
 #include <pthread.h>
 #include <sys/slog.h>
+#include <sys/iofunc.h>
+#include <sys/dispatch.h>
 
 #define HB_SLOG_MAJOR 20001
 #define HB_SLOG_CODE(minor) ((minor) << 20 | HB_SLOG_MAJOR)
@@ -26,11 +28,50 @@ typedef struct rcvid_list {
 } rcvid_list_t;
 
 typedef struct hddmgr {
-    char pad0[0x18];
+    iofunc_mount_t mount;
     pthread_mutex_t mountptMutex;
     pthread_mutex_t handlersMutex;
-    char pad28[0x20c - 0x28];
+    dispatch_t *dpp;
+    pthread_attr_t threadAttr;
+    thread_pool_t *pool;
+    thread_pool_t *ioPool;
+    thread_pool_attr_t poolAttr;
+    struct sigevent timerEvent;
+    resmgr_connect_funcs_t mountConnectFuncs;
+    resmgr_connect_funcs_t connectFuncs;
+    resmgr_io_funcs_t mountIoFuncs;
+    resmgr_io_funcs_t ioFuncs;
+    iofunc_funcs_t ocbFuncs;
     pthread_key_t threadBuffKey;
+    pthread_key_t threadKey2;
+    resmgr_attr_t resmgrAttr;
+    int resmgrId;
+    int mountId;
+    int f23c;
+    iofunc_attr_t attr;
+    int attrId;
+    int f29c;
+    int f2a0;
+    char f2a4[0x100];
+    char f3a4[0x4a8 - 0x3a4];
+    struct hddmgr_f4a8 {
+        int f0;
+        int f4;
+        int f8;
+        int fc;
+        int f10;
+    } f4a8[1];
+    char f4bc[0xcbc - 0x4bc];
+    timer_t timerId;
+    char fcc0[0xcd8 - 0xcc0];
+    int fcd8;
+    int fcdc;
+    unsigned fce0;
+    int fce4;
+    int fce8;
+    int fcec;
+    int fcf0;
+    int fcf4;
 } hddmgr_t;
 
 int hddMgrInit(void) __asm__("FUN_0804388c");
@@ -43,6 +84,58 @@ int hddMgrLockMountpt(hddmgr_t *mgr) __asm__("FUN_0804328c");
 int hddMgrUnlockMountpt(hddmgr_t *mgr) __asm__("FUN_08043300");
 int hddMgrLockHandlers(hddmgr_t *mgr) __asm__("FUN_08043348");
 int hddMgrUnlockHandlers(hddmgr_t *mgr) __asm__("FUN_080433bc");
+
+IOFUNC_OCB_T *hddMgrOcbCalloc(resmgr_context_t *ctp, IOFUNC_ATTR_T *attr) __asm__("FUN_0804406c");
+void hddMgrOcbFree(IOFUNC_OCB_T *ocb) __asm__("FUN_08044178");
+int hddMgrMountOpen(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handle, void *extra) __asm__("FUN_08047188");
+int hddMgrMountUnlink(resmgr_context_t *ctp, io_unlink_t *msg, RESMGR_HANDLE_T *handle, void *reserved) __asm__("FUN_08047350");
+int hddMgrMountRename(resmgr_context_t *ctp, io_rename_t *msg, RESMGR_HANDLE_T *handle, io_rename_extra_t *extra) __asm__("FUN_08047474");
+int hddMgrMountMknod(resmgr_context_t *ctp, io_mknod_t *msg, RESMGR_HANDLE_T *handle, void *reserved) __asm__("FUN_080475f8");
+int hddMgrMountReadlink(resmgr_context_t *ctp, io_readlink_t *msg, RESMGR_HANDLE_T *handle, void *reserved) __asm__("FUN_080476f8");
+int hddMgrMountLink(resmgr_context_t *ctp, io_link_t *msg, RESMGR_HANDLE_T *handle, io_link_extra_t *extra) __asm__("FUN_08047830");
+int hddMgrMountConnectUnblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_HANDLE_T *handle, void *reserved) __asm__("FUN_08047974");
+int hddMgrMountMount(resmgr_context_t *ctp, io_mount_t *msg, RESMGR_HANDLE_T *handle, io_mount_extra_t *extra) __asm__("FUN_080479c8");
+int hddMgrMountRead(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08047b30");
+int hddMgrMountWrite(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08047dac");
+int hddMgrMountCloseOcb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb) __asm__("FUN_08047fcc");
+int hddMgrMountStat(resmgr_context_t *ctp, io_stat_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_080480b8");
+int hddMgrMountNotify(resmgr_context_t *ctp, io_notify_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08048144");
+int hddMgrMountDevctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_080481a4");
+int hddMgrMountUnblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08048344");
+int hddMgrMountPathconf(resmgr_context_t *ctp, io_pathconf_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08048450");
+int hddMgrMountLseek(resmgr_context_t *ctp, io_lseek_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_080484e4");
+int hddMgrMountChmod(resmgr_context_t *ctp, io_chmod_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_080485a0");
+int hddMgrMountChown(resmgr_context_t *ctp, io_chown_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08048644");
+int hddMgrMountUtime(resmgr_context_t *ctp, io_utime_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_080486ec");
+int hddMgrMountOpenfd(resmgr_context_t *ctp, io_openfd_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_0804879c");
+int hddMgrMountFdinfo(resmgr_context_t *ctp, io_fdinfo_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_080488d4");
+int hddMgrMountLock(resmgr_context_t *ctp, io_lock_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_080489a4");
+int hddMgrMountSpace(resmgr_context_t *ctp, io_space_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08048a44");
+int hddMgrMountMmap(resmgr_context_t *ctp, io_mmap_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08048afc");
+int hddMgrMountMsg(resmgr_context_t *ctp, io_msg_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08048bcc");
+int hddMgrMountDup(resmgr_context_t *ctp, io_dup_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08048c10");
+int hddMgrMountCloseDup(resmgr_context_t *ctp, io_close_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08048c54");
+int hddMgrMountLockOcb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb) __asm__("FUN_08048cc4");
+int hddMgrMountUnlockOcb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb) __asm__("FUN_08048cf4");
+int hddMgrMountSync(resmgr_context_t *ctp, io_sync_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08048d24");
+int hddMgrOpen(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handle, void *extra) __asm__("FUN_08046f14");
+int hddMgrRead(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08046f4c");
+int hddMgrWrite(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08046f94");
+int hddMgrCloseOcb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb) __asm__("FUN_08046fa4");
+int hddMgrNotify(resmgr_context_t *ctp, io_notify_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08047004");
+int hddMgrStat(resmgr_context_t *ctp, io_stat_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08047048");
+int hddMgrDevctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_0804af88");
+int hddMgrUnblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_OCB_T *ocb) __asm__("FUN_08047078");
+THREAD_POOL_PARAM_T *hddMgrContextAlloc(THREAD_POOL_HANDLE_T *handle) __asm__("FUN_080445ac");
+void hddMgrContextFree(THREAD_POOL_PARAM_T *ctp) __asm__("FUN_08044692");
+THREAD_POOL_PARAM_T *hddMgrBlock(THREAD_POOL_PARAM_T *ctp) __asm__("FUN_08044754");
+int hddMgrHandler(THREAD_POOL_PARAM_T *ctp) __asm__("FUN_080447dc");
+THREAD_POOL_PARAM_T *hddMgrIoContextAlloc(THREAD_POOL_HANDLE_T *handle) __asm__("FUN_08044618");
+void hddMgrIoContextFree(THREAD_POOL_PARAM_T *ctp) __asm__("FUN_08044684");
+THREAD_POOL_PARAM_T *hddMgrIoBlock(THREAD_POOL_PARAM_T *ctp) __asm__("FUN_080446a0");
+int hddMgrIoHandler(THREAD_POOL_PARAM_T *ctp) __asm__("FUN_0804677c");
+void hddMgrThreadBuffDestroy(void *buf) __asm__("FUN_08043404");
+int hddMgrQueueInit(void *queue, int count, int arg, int timeout) __asm__("FUN_080509fc");
 
 time_t getTimestamp(void) __asm__("FUN_08050f78");
 time_t loadTimestamp(void) __asm__("FUN_08050f90");
