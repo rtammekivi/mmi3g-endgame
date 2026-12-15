@@ -943,7 +943,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `if (ret != 0) goto end; if (f() != 103) {...}`, which predicts the jump at exactly 50% (MergePlugin_Start).
 - **`bf.s; <arg>; mov.l a,r5; bra; nop; mov.l b,r5` before one shared call**: two calls in an `if`/`else`
   (`if (ret == 0) f(x, a); else f(x, b);`) crossjumped after if-conversion; one call with `ret == 0 ? a : b`
-  is if-converted to `mov.l a,r5; bt; mov.l b,r5` (MergePlugin_Start).
+  is if-converted to `mov.l a,r5; bt; mov.l b,r5` (MergePlugin_Start). A local set in each arm and passed once
+  gives the same branches in a scratch register and a `mov r2,r5` at the call (SSSProcess `GDM_AppendValues`).
 - **Callee-saved registers permuted around a call after an `if`/`else`**: a value set in both arms and used by one
   call after the join (`&m`, computed per arm) is a global pseudo with a long range that global-alloc ranks last.
   The call written in each arm (`nvma_rm_free(12, m);` / `nvma_rm_free(10, m);`, crossjumped back into one tail)
