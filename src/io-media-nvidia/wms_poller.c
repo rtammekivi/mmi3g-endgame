@@ -60,6 +60,7 @@ int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 void wms_notify(struct wms *h, int ev, int a, int b) __asm__("FUN_08088dc0");
 int wms_get_params(void *graph, int *params) __asm__("FUN_080959e0");
 void a2dp_flush_request(void *c, int reason);
+extern int a2dp_feed;
 int sprintf(char *s, const char *fmt, ...);
 void iom_dbg_line(const char *line, int len);
 
@@ -120,7 +121,13 @@ void *wms_poller(struct wms *h)
         FD_SET(h->priv->fd, &fds);
         r = select(h->priv->fd + 1, 0, 0, &fds, &tv);
         if (r == -1) {
-            AoLog(2, msg_select, h->priv->path, *__get_errno_ptr());
+            r = *__get_errno_ptr();
+            AoLog(2, msg_select, h->priv->path, r);
+            if (r == 9) {
+                iom_dbg_line(line, sprintf(line, "player poller: device gone, thread ends\n"));
+                AoLog(2, msg_thread_exit);
+                return 0;
+            }
             if (h->priv->quit == 0)
                 continue;
             return 0;
@@ -178,7 +185,7 @@ void *wms_poller(struct wms *h)
                     h->priv->flags = 0x100;
                 } else if ((media == 2 || media == 3) && !pause_due && h->priv->flags != 64) {
                     pause_due = mono_ms();
-                    pause_due = pause_due == -1 ? 1 : pause_due + 1500;
+                    pause_due = pause_due == -1 ? 1 : pause_due + (a2dp_feed ? 300 : 1500);
                 }
                 pthread_mutex_unlock(&h->priv->mutex);
                 iom_dbg_line(line, sprintf(line, "phone state=%d flags=%x->%x\n", media, old, h->priv->flags));

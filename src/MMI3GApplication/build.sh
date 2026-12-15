@@ -164,6 +164,7 @@ awk '$1=="export" {print $2}' "$link" | sort -u > exports.txt
 while read -r addr src rest; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr
+    [ "$addr" != 00000000 ] || { name=${src##*/}; name=c_new_${name%.*}; }
     sections=
     flags=
     for f in $rest; do

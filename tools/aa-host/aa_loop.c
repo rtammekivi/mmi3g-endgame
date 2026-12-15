@@ -550,18 +550,12 @@ static int audio_test(void)
 }
 
 static char hmi_lines[64][24];
-static int n_hmi, phone_states[8], n_phone;
+static int n_hmi;
 
 static void t_hmi(const char *line)
 {
 	if (n_hmi < 64)
 		snprintf(hmi_lines[n_hmi++], sizeof(hmi_lines[0]), "%.*s", (int)strcspn(line, "\n"), line);
-}
-
-static void t_phone(int st)
-{
-	if (n_phone < 8)
-		phone_states[n_phone++] = st;
 }
 
 static void t_log(const char *fmt, ...)
@@ -682,7 +676,7 @@ static int media_test(void)
 
 static int focus_test(void)
 {
-	struct focus_io io = { t_hmi, t_phone, t_log };
+	struct focus_io io = { t_hmi, t_log };
 	int conn[FOCUS_SLOTS] = { 29, -1, 0, 113, 112 };
 	struct audio_cfg c;
 	int ok = 1;
@@ -695,50 +689,43 @@ static int focus_test(void)
 	      c.gain[AUDIO_MEDIA] == 150 && c.out[AUDIO_MEDIA].rate == 44100 && c.out[AUDIO_MEDIA].src_rate == 48000 &&
 	      c.out[AUDIO_SPEECH].vconn == 117 && c.mic_voices == 8 && audio_stream_of(5) == AUDIO_SPEECH;
 
-	focus_init(conn, 1, &io);
+	focus_init(conn, &io);
 	focus_hmi(1);
 	ok &= saw("AM N 0");
 	focus_am("AM NAV 116");
 	focus_session(1);
-	focus_phone(1);
-	ok &= saw("AM E 0") && saw("AM R 29") && focus_state(FOCUS_MEDIA) == 1;
-	focus_am("AM ENT 12");
-	focus_am("AM STOP 12");
-	focus_am("AM START 29");
-	ok &= saw("AM F 29") && focus_state(FOCUS_MEDIA) == 2 && !saw("AM D 12") && saw("MEDIA 1");
-	focus_am("AM FADED 29");
 	focus_active(FOCUS_MEDIA, 1);
+	ok &= saw("AM R 29") && focus_state(FOCUS_MEDIA) == 1;
+	focus_am("AM START 29");
+	ok &= saw("AM F 29") && focus_state(FOCUS_MEDIA) == 2;
+	focus_am("AM FADED 29");
 	focus_active(FOCUS_SPEECH, 1);
 	ok &= saw("AM R 116");
 	focus_am("AM START 116");
 	focus_am("AM PAUSE 29");
-	ok &= saw("AM F 116") && saw("AM D 29") && focus_state(FOCUS_MEDIA) == 4 && n_phone == 1 &&
-	      phone_states[0] == AA_FOCUS_LOSS_TRANSIENT;
+	ok &= saw("AM F 116") && saw("AM D 29") && focus_state(FOCUS_MEDIA) == 4;
 	focus_active(FOCUS_SPEECH, 0);
 	focus_am("AM STOP 116");
 	focus_am("AM START 29");
-	ok &= saw("AM X 116") && saw("AM D 116") && focus_state(FOCUS_MEDIA) == 2 && n_phone == 2 &&
-	      phone_states[1] == AA_FOCUS_GAIN;
+	ok &= saw("AM X 116") && saw("AM D 116") && focus_state(FOCUS_MEDIA) == 2;
 	focus_active(FOCUS_MIC, 1);
 	focus_active(FOCUS_VOICE, 1);
 	ok &= saw("AM R 113") && saw("AM R 112");
 	focus_am("AM START 113");
 	focus_am("AM START 112");
-	focus_am("AM PAUSE 29");
-	ok &= saw("AM F 113") && saw("AM F 112") && n_phone == 2 && focus_state(FOCUS_MEDIA) == 4;
+	ok &= saw("AM F 113") && saw("AM F 112");
 	focus_active(FOCUS_VOICE, 0);
 	focus_active(FOCUS_MIC, 0);
-	focus_am("AM START 29");
-	ok &= saw("AM X 112") && saw("AM X 113") && n_phone == 2 && focus_state(FOCUS_MEDIA) == 2;
+	ok &= saw("AM X 112") && saw("AM X 113");
 	n_hmi = 0;
 	focus_session(0);
-	ok &= saw("AM X 29") && saw("AM R 12") && saw("MEDIA 0") && focus_state(FOCUS_MEDIA) == 0;
+	ok &= saw("AM X 29") && !saw("AM R 12") && focus_state(FOCUS_MEDIA) == 0;
 	n_hmi = 0;
 	focus_session(1);
-	focus_phone(1);
+	focus_active(FOCUS_MEDIA, 1);
 	focus_am("AM START 29");
 	focus_am("AM STOP 29");
-	ok &= saw("AM D 29") && n_phone == 3 && phone_states[2] == AA_FOCUS_LOSS && focus_state(FOCUS_MEDIA) == 0;
+	ok &= saw("AM D 29") && focus_state(FOCUS_MEDIA) == 0;
 	n_hmi = 0;
 	focus_session(0);
 	ok &= !saw("AM X 29") && n_hmi == 0;

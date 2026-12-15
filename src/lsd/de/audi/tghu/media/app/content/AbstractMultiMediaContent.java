@@ -13,6 +13,7 @@ import de.audi.tghu.media.app.MediaModelBank;
 import de.audi.tghu.media.app.MediaPlayer;
 import de.audi.tghu.media.app.MediaSource;
 import de.audi.tghu.media.app.MediaStorage;
+import de.audi.tghu.media.app.SourceController;
 import de.audi.tghu.media.app.VMOptions;
 import java.io.PrintStream;
 import org.dsi.ifc.base.DSIFatalException;
@@ -225,6 +226,14 @@ implements MediaContent {
 
     protected boolean isReadyToPlay() {
         return readyToPlay;
+    }
+
+    public static boolean ready() {
+        return readyToPlay;
+    }
+
+    protected boolean isAutoPlay() {
+        return true;
     }
 
     public void play() {
@@ -1211,6 +1220,9 @@ implements MediaContent {
                 case 1: {
                     AbstractMultiMediaContent.this.playing = false;
                     AbstractMultiMediaContent.readyToPlay = true;
+                    if (AbstractMultiMediaContent.this.isActive()) {
+                        SourceController.sourceReady();
+                    }
                     AbstractMultiMediaContent.this.play();
                     break;
                 }
@@ -1222,7 +1234,7 @@ implements MediaContent {
                     AbstractMultiMediaContent.readyToPlay = true;
                     final boolean b = AbstractMultiMediaContent.this.audioMgr.isAudioAudible(AbstractMultiMediaContent.this.source) || AbstractMultiMediaContent.AUDIO_INDEPENDENT;
                     final boolean b2 = AbstractMultiMediaContent.this.autoPlayRetries < 5;
-                    if (b && b2) {
+                    if (b && b2 && AbstractMultiMediaContent.this.isAutoPlay()) {
                         final boolean b3 = AbstractMultiMediaContent.this.CONTENT_TYPE == 4;
                         final boolean b4 = AbstractMultiMediaContent.this.mediaSrc.getError() == 2;
                         if (b3 && b4) {

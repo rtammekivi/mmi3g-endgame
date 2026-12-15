@@ -8,7 +8,7 @@ import org.dsi.ifc.base.DSIBase;
 import org.dsi.ifc.base.DSIListener;
 
 public interface MediaSource {
-    public static final int MEDIA_SOURCES = 12;
+    public static final int MEDIA_SOURCES = 13;
     public static final int MS_UNDEFINED = -1;
     public static final int MS_CD_SINGLE = 0;
     public static final int MS_CD_CHANGER = 1;
@@ -22,6 +22,7 @@ public interface MediaSource {
     public static final int MS_AUX_IN = 9;
     public static final int MS_USB = 10;
     public static final int MS_BT = 11;
+    public static final int MS_AA = 12;
     public static final int ERR_NONE = 0;
     public static final int ERR_WRONG_REGION_CODE = 1;
     public static final int ERR_CHILDLOCK = 2;

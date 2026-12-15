@@ -63,6 +63,14 @@ implements MediaChanger {
                 this.mediaType = 6;
                 break;
             }
+            case 12: {
+                this.AUDIO_CONNECTION_GENERIC = 20;
+                this.AUDIO_CONNECTION_DATA = this.AUDIO_CONNECTION_GENERIC;
+                this.audioMgr.registerConnection(this.source, this.AUDIO_CONNECTION_GENERIC);
+                this.DEFAULT_CONTENT = 1;
+                this.mediaType = 7;
+                break;
+            }
             default: {
                 throw new IllegalArgumentException("[MME MS] MS-" + this.source + " " + this.srcName + " is no valid external source");
             }
@@ -364,7 +372,7 @@ implements MediaChanger {
                         ExternalSource.this.extDeviceInfoList.add(mediaSlot);
                         break;
                     case 2:
-                        if (ExternalSource.this.source != 11 && !ExternalSource.this.mediaPlayer.getConfiguration().isAMIEnabled() && mediaSlot.getMediaType() == 13) {
+                        if (ExternalSource.this.source != 11 && ExternalSource.this.source != 12 && !ExternalSource.this.mediaPlayer.getConfiguration().isAMIEnabled() && mediaSlot.getMediaType() == 13) {
                             MediaSlot mediaSlot2 = new MediaSlot();
                             mediaSlot2.setUnreadable(mediaSlot.getDSDeviceID(), mediaSlot.getDSMediaID());
                             ++n5;
@@ -417,7 +425,7 @@ implements MediaChanger {
                     }
                     int n6 = ExternalSource.this.activeContent;
                     ExternalSource.this.setMedia(0);
-                    if (ExternalSource.this.source == 11 && n6 == ExternalSource.this.activeContent) {
+                    if ((ExternalSource.this.source == 11 || ExternalSource.this.source == 12) && n6 == ExternalSource.this.activeContent) {
                         ExternalSource.this.contentTypeChanged();
                     }
                 } else if (ExternalSource.this.startupLoadingTimer.isRunning()) {
@@ -490,7 +498,7 @@ implements MediaChanger {
                     ExternalSource.this.updateActiveMediaModel();
                     MediaSlot mediaSlot = (MediaSlot)ExternalSource.this.extDeviceInfoList.get(ExternalSource.this.activeExtDevice);
                     ExternalSource.this.setError(mediaSlot);
-                    if (ExternalSource.this.source == 11 && ExternalSource.this.isActive() && ExternalSource.this.getError() == 0 && ExternalSource.this.audioMgr.isMuted()) {
+                    if ((ExternalSource.this.source == 11 || ExternalSource.this.source == 12) && ExternalSource.this.isActive() && ExternalSource.this.getError() == 0 && ExternalSource.this.audioMgr.isMuted()) {
                         ExternalSource.this.audioMgr.demute();
                     }
                     if (!ExternalSource.this.changeActiveContentType(mediaSlot.getContentType()) && ExternalSource.this.srcListener != null) {

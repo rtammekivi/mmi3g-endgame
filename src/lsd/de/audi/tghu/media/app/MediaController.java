@@ -35,8 +35,8 @@ implements MediaChangerListener {
     private MediaPlayer mediaPlayer;
     private Logger logger;
     private SourceController sourceCtrl;
-    private MediaChanger[] changerList = new MediaChanger[9];
-    private ListModelApp[] changerMediaList = new ListModelApp[9];
+    private MediaChanger[] changerList = new MediaChanger[10];
+    private ListModelApp[] changerMediaList = new ListModelApp[10];
     private ModelListener modelListener = new ModelListener();
 
     public MediaController(MediaPlayer mediaPlayer, SourceController sourceController) {
@@ -52,6 +52,7 @@ implements MediaChangerListener {
         this.changerMediaList[6] = this.mediaPlayer.modelBank.usbDeviceList;
         this.changerMediaList[7] = this.mediaPlayer.modelBank.auxDevicesList;
         this.changerMediaList[8] = this.mediaPlayer.modelBank.btDevicesList;
+        this.changerMediaList[9] = this.mediaPlayer.modelBank.aaDevicesList;
     }
 
     private void initModels() {
@@ -79,6 +80,9 @@ implements MediaChangerListener {
         this.mediaPlayer.modelBank.btDevicesList.setMaxColumns(8);
         this.mediaPlayer.modelBank.btDevicesList.setMaxRows(3);
         this.mediaPlayer.modelBank.btDevicesList.setListListener(this.modelListener);
+        this.mediaPlayer.modelBank.aaDevicesList.setMaxColumns(8);
+        this.mediaPlayer.modelBank.aaDevicesList.setMaxRows(1);
+        this.mediaPlayer.modelBank.aaDevicesList.setListListener(this.modelListener);
         this.mediaPlayer.modelBank.discNameLabel.setText("");
         this.mediaPlayer.modelBank.mediaNameLabel.setText("");
     }
@@ -275,6 +279,13 @@ implements MediaChangerListener {
                     }
                 }
             }
+            if (n == 9 && list.isEmpty() && this.sourceCtrl.getActiveSourceType() == 12) {
+                this.mediaPlayer.contentMgr.setMixState(false);
+                this.sourceCtrl.sourceEmptied(12);
+            }
+            if (n == 9 && !list.isEmpty()) {
+                this.sourceCtrl.sourceFilled(12);
+            }
             if (this.isActiveSource(mediaChanger)) {
                 this.markActiveMedia(n, mediaChanger.isEmpty() ? -1 : mediaChanger.getActiveMedia());
             }
@@ -324,6 +335,10 @@ implements MediaChangerListener {
                 mediaChanger = this.changerList[8];
                 break;
             }
+            case 12: {
+                mediaChanger = this.changerList[9];
+                break;
+            }
             default: {
                 return null;
             }
@@ -368,6 +383,10 @@ implements MediaChangerListener {
             }
             case 11: {
                 mediaChanger = this.changerList[8];
+                break;
+            }
+            case 12: {
+                mediaChanger = this.changerList[9];
                 break;
             }
             default: {
@@ -416,6 +435,10 @@ implements MediaChangerListener {
                 mediaChanger = this.changerList[8];
                 break;
             }
+            case 12: {
+                mediaChanger = this.changerList[9];
+                break;
+            }
             default: {
                 return null;
             }
@@ -443,7 +466,7 @@ implements MediaChangerListener {
         if (s == null || s.length() == 0) {
             return false;
         }
-        for (int i = 0; i < 9; ++i) {
+        for (int i = 0; i < 10; ++i) {
             final MediaChanger mediaChanger = this.changerList[i];
             if (mediaChanger != null && mediaChanger.isInitialised()) {
                 for (int slots = mediaChanger.slots(), j = 0; j < slots; ++j) {
@@ -469,7 +492,7 @@ implements MediaChangerListener {
     }
 
     public boolean setMediaByID(final int n, final String s) {
-        for (int i = 0; i < 9; ++i) {
+        for (int i = 0; i < 10; ++i) {
             final MediaChanger mediaChanger = this.changerList[i];
             if (mediaChanger != null && mediaChanger.isInitialised()) {
                 for (int slots = mediaChanger.slots(), j = 0; j < slots; ++j) {
@@ -657,6 +680,10 @@ implements MediaChangerListener {
                 mediaChanger = this.changerList[8];
                 break;
             }
+            case 12: {
+                mediaChanger = this.changerList[9];
+                break;
+            }
             default: {
                 for (int i = 0; i < this.changerList.length; ++i) {
                     mediaChanger = this.changerList[i];
@@ -674,7 +701,7 @@ implements MediaChangerListener {
     private MediaChanger getNextChanger(MediaChanger mediaChanger) {
         int n = mediaChanger.getChangerID();
         MediaChanger mediaChanger2 = null;
-        for (int i = 0; i < 9 && mediaChanger2 == null; ++i) {
+        for (int i = 0; i < 10 && mediaChanger2 == null; ++i) {
             switch (n) {
                 case 5: {
                     n = 2;
@@ -709,6 +736,10 @@ implements MediaChangerListener {
                     break;
                 }
                 case 8: {
+                    n = 9;
+                    break;
+                }
+                case 9: {
                     n = 5;
                     break;
                 }
@@ -728,7 +759,7 @@ implements MediaChangerListener {
     private MediaChanger getPrevChanger(MediaChanger mediaChanger) {
         int n = mediaChanger.getChangerID();
         MediaChanger mediaChanger2 = null;
-        for (int i = 0; i < 9 && mediaChanger2 == null; ++i) {
+        for (int i = 0; i < 10 && mediaChanger2 == null; ++i) {
             switch (n) {
                 case 7: {
                     n = 8;
@@ -763,6 +794,10 @@ implements MediaChangerListener {
                     break;
                 }
                 case 5: {
+                    n = 9;
+                    break;
+                }
+                case 9: {
                     n = 7;
                     break;
                 }
@@ -896,6 +931,10 @@ implements MediaChangerListener {
                 }
                 case 20014: {
                     mediaChanger = MediaController.this.changerList[8];
+                    break;
+                }
+                case 20362: {
+                    mediaChanger = MediaController.this.changerList[9];
                     break;
                 }
                 default: {

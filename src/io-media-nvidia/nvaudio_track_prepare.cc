@@ -153,6 +153,9 @@ unsigned *vec_at(struct vec *v, unsigned i) __asm__("FUN_08062d6c");
 
 int nv_track_prepare(struct nv_track *t, int x) __asm__("FUN_0805eaf8");
 extern "C" int nv_video_prepare(void *graph, const char *url, int fmt, unsigned long long *dur);
+extern "C" int wms_feed_url(const char *url, char *out);
+extern "C" int nv_feed_type(const char *path, int *type);
+extern "C" int a2dp_feed;
 
 int nv_track_prepare(struct nv_track *t, int x)
 {
@@ -165,6 +168,7 @@ int nv_track_prepare(struct nv_track *t, int x)
     int rate;
     int retries;
     long long unused;
+    char feed[80];
 
     TRACE(0, fmt_s, msg_prep);
     conf.a = 0;
@@ -178,8 +182,13 @@ int nv_track_prepare(struct nv_track *t, int x)
             return 0x40001;
         free(t->a.bt_path);
         t->a.bt_path = strdup(t->a.next_path);
-        url = (char *)alloca(__builtin_strlen(t->a.next_path) + 20);
-        sprintf(url, fmt_bt_url, rate, mode == 3 ? "AAC" : bt_codecs[mode], t->a.next_path);
+        a2dp_feed = wms_feed_url(t->a.next_path, feed) && nv_feed_type(feed, &fmt) == 0;
+        if (a2dp_feed) {
+            url = feed;
+        } else {
+            url = (char *)alloca(__builtin_strlen(t->a.next_path) + 20);
+            sprintf(url, fmt_bt_url, rate, mode == 3 ? "AAC" : bt_codecs[mode], t->a.next_path);
+        }
         t->b.format = 40;
         TRACE(0, fmt_s, url);
     }

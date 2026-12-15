@@ -1248,7 +1248,7 @@ public class MediaScreenBag4 {
         labelCellWidget.setTextId(27076);
         labelCellWidget.setAlignment(2, 0, 0, -1);
         ChoiceImageCellWidget choiceImageCellWidget = new ChoiceImageCellWidget();
-        choiceImageCellWidget.setBitmaps(new int[]{8041, -1, 8209, 8210, 8211, 8212, 8213, 8214, 8215, 8216, 8217, 8218, 8219, 8220, 8221, 8222, 8223, 8224, 8225, 8226, 8227, 8209, 8210, 8211, 8212, 8213, 8214, 8215, 8216, 8217, 8218, 8219, 8220, 8221, 8222, 8223, 8224, 8225, 8226, 8228, 8229, 8230, 8231, 8231, 8232, 8233, 8234, 8235, 8236, 28189, 8238, 28190});
+        choiceImageCellWidget.setBitmaps(new int[]{8041, -1, 8209, 8210, 8211, 8212, 8213, 8214, 8215, 8216, 8217, 8218, 8219, 8220, 8221, 8222, 8223, 8224, 8225, 8226, 8227, 8209, 8210, 8211, 8212, 8213, 8214, 8215, 8216, 8217, 8218, 8219, 8220, 8221, 8222, 8223, 8224, 8225, 8226, 8228, 8229, 8230, 8231, 8231, 8232, 8233, 8234, 8235, 8236, 28189, 8238, 28190, 28209});
         choiceImageCellWidget.setAlignment(2, 0, 0, -1);
         choiceImageCellWidget.setModelID(20249);
         ContainerCellWidget containerCellWidget = new ContainerCellWidget(236, 4, 328, 50);

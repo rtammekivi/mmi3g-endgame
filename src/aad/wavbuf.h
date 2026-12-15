@@ -26,8 +26,7 @@ struct wav_seg {
 
 void wav_header(struct wav_ring *r, int rate, int voices, uint32_t size);
 void wav_ring_put(struct wav_ring *r, const uint8_t *p, size_t n);
-int64_t wav_ring_base(const struct wav_ring *r, size_t back);
-int wav_map(const struct wav_ring *r, int64_t *base, uint64_t off, size_t want, int may_pad,
+int wav_map(const struct wav_ring *r, int64_t *base, uint64_t off, size_t want, int may_pad, int64_t floor,
             struct wav_seg *seg, int max, size_t *len, unsigned *flags);
 
 #endif

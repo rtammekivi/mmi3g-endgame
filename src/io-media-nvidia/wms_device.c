@@ -65,6 +65,7 @@ int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 void *wms_poller(void *arg) __asm__("FUN_0808a020");
 void a2dp_flush_request(void *c, int reason);
 void a2dp_play_request(void);
+void iom_dbg_line(const char *line, int len);
 
 struct wms *wms_create(void) __asm__("FUN_08088ee0");
 int wms_destroy(struct wms *h) __asm__("FUN_08089040");
@@ -170,6 +171,7 @@ int wms_open(struct wms *h)
 int wms_play(struct wms *h)
 {
     int err;
+    char line[64];
 
     pthread_mutex_lock(&h->priv->mutex);
     if (h->priv->fd == -1) {
@@ -178,10 +180,8 @@ int wms_play(struct wms *h)
     }
     if (h->priv->connected == 1) {
         err = wms_dcmd(h->priv, 0x514, 0, 0);
-        if (err) {
-            pthread_mutex_unlock(&h->priv->mutex);
-            return err;
-        }
+        if (err)
+            iom_dbg_line(line, sprintf(line, "player stop: device does not answer, stopped anyway\n"));
     }
     h->priv->state = 3;
     h->priv->flags = 16;
@@ -192,13 +192,17 @@ int wms_play(struct wms *h)
 
 int wms_pause(struct wms *h)
 {
+    char line[64];
+
     pthread_mutex_lock(&h->priv->mutex);
     if (h->priv->fd == -1) {
         pthread_mutex_unlock(&h->priv->mutex);
         return 0xfcc;
     }
     if (h->priv->connected == 1 && wms_dcmd(h->priv, 0x50c, 0, 0)) {
+        h->priv->flags = 64;
         pthread_mutex_unlock(&h->priv->mutex);
+        iom_dbg_line(line, sprintf(line, "player pause: device does not answer, paused anyway\n"));
         return -1;
     }
     h->priv->state = 2;

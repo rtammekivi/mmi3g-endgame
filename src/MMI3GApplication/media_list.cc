@@ -159,6 +159,7 @@ int FUN_0876dd54(MediaList *self, ResultSet *const rs, const Device *const dev, 
                     case 623: out->type = 7; break;
                     case 12: out->type = 9; break;
                     case 20: out->type = 9; break;
+                    case 30: out->type = 9; break;
                     case 18: out->type = 7; break;
                     case 9: case 10: case 15: case 16: case 17: break;
                     default: out->type = 0; break;
@@ -186,7 +187,7 @@ int FUN_0876dd54(MediaList *self, ResultSet *const rs, const Device *const dev, 
                         break;
                     case 5: case 6: case 7: out->mediatype = 2; out->controller = 1; break;
                     case 8: out->mediatype = 6; out->controller = 0; break;
-                    case 9: out->mediatype = 9; out->controller = 1; break;
+                    case 9: case 10: out->mediatype = 9; out->controller = 1; break;
                     default: out->mediatype = 0; out->controller = 0; break;
                     }
                     if (flags > 0) {

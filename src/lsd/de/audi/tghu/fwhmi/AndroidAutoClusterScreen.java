@@ -10,6 +10,7 @@ import de.audi.atip.hmi.event.WheelButtonEvent;
 import de.audi.atip.hmi.view.AbstractScreenFactory;
 import de.audi.tghu.hmi.view.combi.CombiScreen;
 import de.audi.tghu.hmi.view.combi.CombiSignConverter;
+import de.audi.tghu.media.app.SourceController;
 import java.util.Vector;
 
 public class AndroidAutoClusterScreen extends CombiScreen {
@@ -18,13 +19,14 @@ public class AndroidAutoClusterScreen extends CombiScreen {
     static final String[] DISPLAY_OFF = new String[]{"D", "", "Display off"};
     private static Vector items = new Vector();
     private static Vector stack = new Vector();
-    private static String title = "Android Auto";
+    private static String title;
     private static String path = null;
     private static int total = -1;
     private static int cursor;
     private static int top;
     private static boolean pending;
     private static AndroidAutoClusterScreen shown;
+    private boolean header;
 
     public AndroidAutoClusterScreen(AbstractScreenFactory abstractScreenFactory) {
         super(ID);
@@ -35,6 +37,7 @@ public class AndroidAutoClusterScreen extends CombiScreen {
 
     public void connected(boolean bl) {
         super.connected(bl);
+        this.header = true;
         shown = this;
         AndroidAutoLink.clusterShown(true);
         this.paint();
@@ -63,7 +66,7 @@ public class AndroidAutoClusterScreen extends CombiScreen {
         cursor = 0;
         top = 0;
         pending = false;
-        title = "Android Auto";
+        title = null;
     }
 
     static synchronized void node(String string, String string2, int n, int n2) {
@@ -80,7 +83,7 @@ public class AndroidAutoClusterScreen extends CombiScreen {
         if (string2 != null && string2.length() > 0) {
             title = string2;
         } else if (stack.isEmpty()) {
-            title = "Android Auto";
+            title = null;
         }
         if (bl) {
             cursor = 0;
@@ -115,6 +118,13 @@ public class AndroidAutoClusterScreen extends CombiScreen {
         }
     }
 
+    public static void trackChanged() {
+        AndroidAutoClusterScreen screen = shown;
+        if (screen != null) {
+            screen.paint();
+        }
+    }
+
     static synchronized void reset() {
         items.removeAllElements();
         stack.removeAllElements();
@@ -123,7 +133,7 @@ public class AndroidAutoClusterScreen extends CombiScreen {
         cursor = 0;
         top = 0;
         pending = false;
-        title = "Android Auto";
+        title = null;
     }
 
     private static synchronized int received() {
@@ -208,8 +218,20 @@ public class AndroidAutoClusterScreen extends CombiScreen {
                 combiTextElement.text = n < items.size() ? ((String[])items.elementAt(n))[2] : (i == 0 && path == null ? "..." : "");
                 combiTextElement.dirty = true;
             }
-            CombiTextElement combiTextElement = combiElementBank.getTextElementAt(13);
-            combiTextElement.text = title;
+            boolean bl = SourceController.currentSourceType() == 11;
+            String string = SourceController.trackTitle();
+            if (!bl && string.equals("Android Auto")) {
+                string = "";
+            }
+            CombiTextElement combiTextElement = combiElementBank.getTextElementAt(9);
+            if (this.header || !string.equals(combiTextElement.text)) {
+                AndroidAutoLink.note("cluster list header '" + string + "'" + (bl ? " (Bluetooth)" : " (Android Auto)"));
+                this.header = false;
+                combiTextElement.text = string;
+                combiTextElement.dirty = true;
+            }
+            combiTextElement = combiElementBank.getTextElementAt(13);
+            combiTextElement.text = title != null ? title : (bl ? "Bluetooth" : "Android Auto");
             combiTextElement.dirty = true;
             CombiCursorBarElement combiCursorBarElement = combiElementBank.getCursorBarElement();
             combiCursorBarElement.position = cursor - top;
