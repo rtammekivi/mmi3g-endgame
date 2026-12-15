@@ -32,6 +32,8 @@ public class EngineeringProgressManager extends AbstractProgressManager implemen
     int swdlProgressValid;
     boolean detailSelected;
     private String[][] lostDevList;
+    boolean autoFinish;
+    boolean autoPending;
     
     public EngineeringProgressManager(final SwdlApp swdlApp) {
         super(swdlApp);
@@ -157,6 +159,7 @@ public class EngineeringProgressManager extends AbstractProgressManager implemen
             case 2: {
                 SwdlApp.logHMI.log(10000000, 1114473, n);
                 Framework.getHMIService().fireSMEvent(0, 170025);
+                this.autoFinish = true;
                 break;
             }
             case 3: {
@@ -174,6 +177,37 @@ public class EngineeringProgressManager extends AbstractProgressManager implemen
                 break;
             }
         }
+    }
+    
+    void summaryReady(final int[] array) {
+        if (!this.autoFinish) {
+            return;
+        }
+        boolean updated = false;
+        for (int i = 0; i < array.length; ++i) {
+            if (array[i] == 3) {
+                this.autoFinish = false;
+                return;
+            }
+            updated |= array[i] == 2 || array[i] == 4;
+        }
+        if (!updated) {
+            return;
+        }
+        this.autoFinish = false;
+        this.autoPending = true;
+        ATIPThreadPool.getDefault().execute(new Runnable() {
+            public void run() {
+                Utilities.sleep(8000L);
+                if (!EngineeringProgressManager.this.autoPending) {
+                    return;
+                }
+                EngineeringProgressManager.this.keyTyped(170136);
+                Utilities.sleep(3000L);
+                EngineeringProgressManager.this.getProgressDSIHandler().updateTriggerPanel(1, 1);
+                EngineeringProgressManager.this.getSwdlApp().getSelectionDSIHandler().abortVersionUpload();
+            }
+        });
     }
     
     public void updateLostDevices(final String[] array) {
@@ -399,11 +433,13 @@ public class EngineeringProgressManager extends AbstractProgressManager implemen
         SwdlApp.logHMI.log(1000000, 1114292, n);
         switch (n) {
             case 170139: {
+                this.autoPending = false;
                 this.getDeviceInfoManager().doGetDevices(1, "Retry Download", true);
                 this.getSummaryRetryButton().fireEvent(0);
                 break;
             }
             case 170136: {
+                this.autoPending = false;
                 this.getSelectionManager().doStartVersionUpload();
                 this.getSummaryContinueButton().fireEvent(0);
                 break;

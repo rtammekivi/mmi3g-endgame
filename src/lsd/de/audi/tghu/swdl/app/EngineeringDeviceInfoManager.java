@@ -182,6 +182,9 @@ public class EngineeringDeviceInfoManager extends AbstractDeviceInfoManager impl
             SwdlApp.logMain.log(100000, 1114283);
             this.getSummmaryOkChoice().setValue(1);
         }
+        if (this.getAccessType() == 2 && this.getSwdlApp().getProgressManager() instanceof EngineeringProgressManager) {
+            ((EngineeringProgressManager)this.getSwdlApp().getProgressManager()).summaryReady(array2);
+        }
     }
     
     public void doSelectDevice(final int n) {

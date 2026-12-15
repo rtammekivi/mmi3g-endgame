@@ -32,6 +32,8 @@ struct avmeter {
 	unsigned dropped;
 	int last_video_pts;
 	int chan;
+	unsigned core;
+	unsigned longest;
 };
 
 int avclock_start(void);

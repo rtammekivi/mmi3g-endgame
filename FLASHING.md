@@ -17,14 +17,36 @@ How a card built here gets onto the 3G High (K0257).
 2. Red engineering menu (hold SETUP + RETURN) → Update → SD1 → Standard. The main unit's `ifs-root` and
    `efs-system` are pre-selected.
 3. Start download. The unit restarts into the update.
-4. "Unable to read Metainfo, Errorcode 0" after that restart: Retry. The SD card was not mounted yet; code 0 gets
-   no automatic retry.
+4. "Unable to read Metainfo, Errorcode 0" (the SD card is not mounted yet) is retried every 2 s, up to 15 times,
+   without a popup.
 5. The unit flashes and restarts by itself.
-6. Device summary: Continue. "Start Diagnosis Tester: Main Unit/ Version Update": Abort documentation. It waits
-   for a dealer tester's version upload; stock cards show it too.
+6. Device summary: with every device updated and none failed it shows for 8 s, then Continue and Abort documentation
+   run by themselves and the unit restarts into the normal MMI. A failed device keeps the summary on screen: Continue,
+   then "Start Diagnosis Tester: Main Unit/ Version Update": Abort documentation.
 7. Over serial: `cat /etc/version/ifs-root-version.txt` shows the card's version.
 
+Steps 4 and 6 run in the HMI of the firmware doing them: step 4 in the installed one, step 6 in the card's. Flashing
+from stock or an older build, step 4 still needs Retry once.
+
 The customer update (without the red menu) needs an `AudiUpdate.txt` and is not used.
+
+## Over the phone relay
+
+For quick iterations, `tools/mmi.sh flash [--no-reboot] [fw dir]` (default `out/build/fw`, after `make fw`) updates
+the running unit through the phone relay (`DEBUGGING.md`), with no card and one restart:
+
+1. ifs-root, when its `cksum` differs from `/mnt/persistence/endgame/ifs-root.cksum`: the image goes to the HDD
+   (`/mnt/persistence/endgame`), `tools/mmi_flash.ksh` runs there in the background and writes it with
+   `flashit -p /dev/fs0 -a 0x780000 -d` (erase, write, verify; up to 3 tries), and writes the marker on success. The
+   unit runs ifs-root from RAM, so writing it does not disturb the running system. A failed flash restarts nothing.
+2. efs-system: `mount -uw`, then every file of `efs.build` whose `cksum` differs from the unit's is pushed (a
+   checked push, renamed into place). A changed `mme/db/mme_data.sql` sets `/HBpersistence/rm_qdb_backup_flag`,
+   as `delMmeBackups` does.
+3. `shutdown` restarts the unit (the three-key restart if it hangs).
+
+It does not erase files a build no longer has, run the pre/post scripts or record the update in the SWDL history.
+Keep the ignition on while ifs-root is written. IPL, FPGA, ifs-emg and efs-persist are never written, so the
+emergency update stays available.
 
 Back to stock: the stock K0257_6 card with a version that differs from the installed one, same menu.
 

@@ -167,6 +167,10 @@ void nedl_render_black_bar(nv_cap *self, nvma_surf *s, const nv_rect *r) __asm__
 
 extern "C" int aa_weave(void *cap);
 extern "C" void aa_capstat(void *cap);
+extern "C" int aa_single(int first);
+extern "C" int aa_early_skip(void *sink, void *surf);
+extern "C" void aa_wait_begin(void *sink);
+extern "C" void aa_wait_end(void);
 int nv_frame_done(nv_cap *self, nvma_surf *v, bool f) __asm__("FUN_0809d4c0");
 
 static inline nv_trace *nv_trace_get(void)
@@ -198,12 +202,20 @@ int nv_frame_done(nv_cap *self, nvma_surf *v, bool f)
 {
     if (!self->running)
         return 0;
+    int weave = aa_weave(self);
+    int one = aa_single(f);
+    if (one && !f)
+        return 0;
+    if (one && self->shown && self->sink && aa_early_skip(self->sink, v)) {
+        nv_iqueue_put(self->iq, (void *const *)&v, -1);
+        return 0;
+    }
     aa_capstat(self);
     nvma_surf *s = self->surfs[self->idx];
     int m = 1;
     if (!f)
         m = 2;
-    v->mode = aa_weave(self) ? 0 : m;
+    v->mode = weave ? 0 : m;
     self->mixer->dirty = 1;
     nvma_surf *fill = 0;
     nv_rect sub;
@@ -226,10 +238,21 @@ int nv_frame_done(nv_cap *self, nvma_surf *v, bool f)
     } else if (self->sink) {
         if (self->prof && self->prof_id != -1)
             self->prof->vt->notify(self->prof, self->prof_id, 8);
+        if (f)
+            aa_wait_begin(self->sink);
         self->sink->vt->frame(self->sink, self->idx);
+        if (f)
+            aa_wait_end();
     }
     if (self->prof && self->prof_id != -1)
         self->prof->vt->notify(self->prof, self->prof_id, 3);
+    if (one) {
+        nv_slot *o = &self->slots[(self->idx + 2) & 3];
+        if (o->surf && o->pending) {
+            nv_iqueue_put(self->iq, (void *const *)o, -1);
+            o->pending = 0;
+        }
+    }
     if (self->slots[self->idx].surf && self->slots[self->idx].pending)
         nv_iqueue_put(self->iq, (void *const *)&self->slots[self->idx], -1);
     if (nv_rect_state_mode(&self->bars)) {
@@ -258,7 +281,7 @@ int nv_frame_done(nv_cap *self, nvma_surf *v, bool f)
         nedl_render_black_bar(self, s, &b);
     }
     self->slots[self->idx].surf = v;
-    self->slots[self->idx].pending = !f;
+    self->slots[self->idx].pending = one || !f;
     if (!nvma_mixer_render(self->mixer, s, &self->src, v, &self->dst, fill, &sub))
         nv_trace_print(nv_trace_get(), 1, s_render_failed, nv_error_str(nv_get_error()));
     if (!self->shown)

@@ -23,6 +23,8 @@ struct VidSrc {
 };
 
 extern int aa_vfshift;
+extern struct VidSrc *aa_vprev_src;
+extern unsigned aa_vprev_off;
 
 void pb_make_room(struct Pb *pb, int n) __asm__("FUN_081518e0");
 void nv_gr_copy_rect(struct Pb *pb, unsigned src, unsigned short w, unsigned dst_handle, unsigned dst,
@@ -46,7 +48,7 @@ void nv_gr_copy_field(struct Pb *pb, struct VidSrc *src, unsigned short w, struc
     if (interlaced) {
         int k = aa_vfshift;
         unsigned top = src->offset;
-        unsigned bottom = src->offset + w;
+        unsigned bottom = (src == aa_vprev_src ? aa_vprev_off : src->offset) + w;
         if (k > 0)
             bottom += k * 2 * w;
         else

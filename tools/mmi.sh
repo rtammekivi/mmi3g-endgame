@@ -6,7 +6,7 @@ host=${MMI_HOST:-}
 shell_port=${MMI_SHELL_PORT:-2333}
 xfer_port=${MMI_XFER_PORT:-2336}
 dir=$root/out/mmi
-usage="usage: mmi.sh shell | run '<command>' | log | pull <path>... | push <local>... <remote> | bench [MB] [remote dir] | relay | serve [port] | adb
+usage="usage: mmi.sh shell | run '<command>' | log | pull <path>... | push <local>... <remote> | bench [MB] [remote dir] | flash [--no-reboot] [fw dir] | relay | serve [port] | adb
 MMI_HOST is the phone (found among the Wi-Fi neighbours by its open relay port when unset); MMI_SHELL_PORT/MMI_XFER_PORT the relay ports ($shell_port/$xfer_port).
 With adb forward from the laptop: MMI_HOST=localhost MMI_SHELL_PORT=2323 MMI_XFER_PORT=2326."
 
@@ -88,7 +88,7 @@ pull() {
 }
 
 push() {
-    local src=$1 dst=$2 crc size mode reply t0 snap
+    local src=$1 dst=$2 mode=${3:-} crc size reply t0 snap
     if [ ! -f "$src" ]; then
         echo "$src: not a file" >&2
         return 1
@@ -96,7 +96,7 @@ push() {
     snap=$(mktemp)
     cp "$src" "$snap"
     read -r crc size < <(cksum < "$snap")
-    mode=$(stat -c %a "$src")
+    [ -n "$mode" ] || mode=$(stat -c %a "$src")
     t0=$(now)
     reply=$({ printf 'push %s %s %s %s\n' "$size" "$crc" "$mode" "$dst"; cat "$snap"; } | nc "$host" "$xfer_port") || true
     rm -f "$snap"
@@ -174,6 +174,87 @@ case ${1:-} in
         pull "$rdir/mmi-bench" "$tmp/back"
         cmp "$tmp/mmi-bench" "$tmp/back" && echo "round trip identical"
         run "rm $rdir/mmi-bench"
+        ;;
+    flash)
+        shift
+        reboot=1
+        if [ "${1:-}" = --no-reboot ]; then
+            reboot=0
+            shift
+        fi
+        fw=${1:-$root/out/build/fw}
+        ifs=$fw/card/MU9308/ifs-root/41/default/ifs-root.ifs
+        build=$fw/efs/efs.build
+        stage=/mnt/persistence/endgame
+        [ -f "$ifs" ] && [ -f "$build" ] || { echo "$fw: no make fw output" >&2; exit 1; }
+        [ "$(head -c 4 "$ifs" | od -An -tx1 | tr -d ' \n')" = eb7eff00 ] || { echo "$ifs: not an IFS image" >&2; exit 1; }
+        [ "$(stat -c %s "$ifs")" -le 50855936 ] || { echo "$ifs: larger than ifs-root" >&2; exit 1; }
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        changed=0
+
+        cksum < "$ifs" > "$tmp/want"
+        if [ "$(run "cat $stage/ifs-root.cksum" 2> /dev/null)" = "$(cat "$tmp/want")" ]; then
+            echo "ifs-root: already flashed"
+        else
+            run "mkdir $stage" > /dev/null 2>&1 || true
+            push "$ifs" "$stage/ifs-root.ifs"
+            push "$tmp/want" "$stage/ifs-root.want"
+            push "$root/tools/mmi_flash.ksh" "$stage/flash.ksh"
+            run "ksh $stage/flash.ksh < /dev/null > /dev/null 2>&1 &"
+            echo "ifs-root: flashing, keep the ignition on"
+            t0=$(now)
+            while :; do
+                sleep 5
+                log=$(run "cat $stage/flash.log" 2> /dev/null) || true
+                case $log in
+                    *flash-done*)
+                        echo "ifs-root: flashed and verified, $(rate "$(stat -c %s "$ifs")" "$t0")"
+                        break
+                        ;;
+                    *flash-failed*)
+                        echo "$log" >&2
+                        echo "ifs-root: flash failed; not restarted, the unit runs from RAM until the next restart" >&2
+                        exit 1
+                        ;;
+                esac
+                if [ "$(awk -v t0="$t0" -v t1="$(now)" 'BEGIN {print int(t1 - t0)}')" -gt 1200 ]; then
+                    echo "ifs-root: no result after 20 min, see $stage/flash.log" >&2
+                    exit 1
+                fi
+            done
+            changed=1
+        fi
+
+        sed -n 's/^\[type=file [^]]*perms=\([0-7]*\)[^]]*\] \([^=]*\)=\(.*\)$/\1 \2 \3/p' "$build" > "$tmp/files"
+        cut -d' ' -f2 "$tmp/files" | split -l 150 - "$tmp/chunk."
+        for c in "$tmp"/chunk.*; do
+            run "cd /mnt/efs-system && cksum $(tr '\n' ' ' < "$c")" 2> /dev/null || true
+        done | awk 'NF == 3 && $1 ~ /^[0-9]+$/ {print $3, $1, $2}' > "$tmp/car"
+        declare -A car
+        while read -r p c n; do
+            car[$p]="$c $n"
+        done < "$tmp/car"
+        n=0
+        while read -r mode p src; do
+            [ "$(cksum < "$src")" != "${car[$p]:-}" ] || continue
+            if [ $n -eq 0 ]; then
+                run 'mount -uw /mnt/efs-system'
+            fi
+            [ -n "${car[$p]:-}" ] || run "mkdir /mnt/efs-system/$(dirname "$p")" > /dev/null 2>&1 || true
+            push "$src" "/mnt/efs-system/$p" "$mode"
+            [ "$p" != mme/db/mme_data.sql ] || run ': > /HBpersistence/rm_qdb_backup_flag'
+            n=$((n + 1))
+        done < "$tmp/files"
+        echo "efs-system: $n of $(wc -l < "$tmp/files") files replaced"
+        [ $n -eq 0 ] || changed=1
+
+        if [ $changed -eq 0 ]; then
+            echo "nothing to do"
+        elif [ $reboot -eq 1 ]; then
+            run '(sleep 2; shutdown) < /dev/null > /dev/null 2>&1 &'
+            echo "restarting"
+        fi
         ;;
     relay)
         cat <<EOF

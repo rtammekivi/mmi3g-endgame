@@ -50,7 +50,7 @@ On the phone (Termux):
 To update `mmi` later, run `tools/mmi.sh serve` on the laptop and `mmi update` in Termux. If the phone can't reach
 the laptop, plug it into the laptop's USB instead and repeat steps 3 and 4.
 
-On the laptop, with `mmi relay` running on the phone: `tools/mmi.sh shell|run|log|pull|push|bench` (output in
+On the laptop, with `mmi relay` running on the phone: `tools/mmi.sh shell|run|log|pull|push|bench|flash` (output in
 `out/mmi/`). On the same Wi-Fi it finds the phone by itself; over a VPN set `MMI_HOST=<phone's tunnel address>`. The
 laptop needs no adb, only TCP to the phone. `run`, `log`, `pull`, `push` and `bench` use adblink's transfer port
 (2326): a push lands in `<path>.part`, is read back and renamed only when its length and `cksum` match. A read-only

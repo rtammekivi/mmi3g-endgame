@@ -21,6 +21,8 @@ int close(int fd);
 int atoi(const char *s);
 void iom_dbg_line(const char *line, int len);
 int nv_video_prepare(void *graph, const char *url, int fmt, unsigned long long *dur);
+void aa_lat_reset(void);
+void aa_lat_push(unsigned k);
 }
 
 inline void *operator new(unsigned, void *p) { return p; }
@@ -226,7 +228,7 @@ struct CFileVideo {
 
     int Configure(const char *url, int fmt, NvVReq *r);
     void Log(const char *fmt, int a = 0, int b = 0, int c = 0, int d = 0, int e = 0, int f = 0, int g = 0, int h = 0,
-             int i = 0, int j = 0, int k = 0, int l = 0, int m = 0);
+             int i = 0, int j = 0, int k = 0, int l = 0, int m = 0, int n = 0, int o = 0);
     long long Now();
     long long AvNow();
     long long HostNow();
@@ -314,6 +316,9 @@ struct CFileVideo {
     long long t0_ms;
     int stopping;
     int raw;
+    unsigned lat_k;
+    unsigned put_ms;
+    unsigned stat_full;
 };
 
 struct NvTimespec {
@@ -473,9 +478,11 @@ long long CFileVideo::Stamp(int *drop)
         last_pts = pts;
     if (running && ms - stat_ms >= 1000) {
         Log("vid stat now %d dsp %d av %d inbuf %d pts %d in %u/s out %u skip %u drop %u anchor %u latein %u "
-            "thr %u bufw %u\n",
+            "thr %u bufw %u put %u ms full %u\n",
             (int)now, (int)DspNow(), (int)AvNow(), av ? (int)av->in_buf : -1, (int)last_pts, aus - stat_aus, pushed,
-            skips, skipped, reanchors, lates, throttled, buf_waits);
+            skips, skipped, reanchors, lates, throttled, buf_waits, put_ms, full - stat_full);
+        put_ms = 0;
+        stat_full = full;
         stat_ms = ms;
         stat_aus = aus;
         pushed = 0;
@@ -679,6 +686,8 @@ int CFileVideo::Flush()
             return r;
         if (r < 0)
             Log("vid push au failed %x\n", r);
+        else if (raw)
+            aa_lat_push(lat_k++);
         VidBuf *b = head;
         head = b->next;
         if (!head)
@@ -704,10 +713,10 @@ void CFileVideo::Drop()
 }
 
 void CFileVideo::Log(const char *fmt, int a, int b, int c, int d, int e, int f, int g, int h, int i, int j, int k,
-                     int l, int m)
+                     int l, int m, int n, int o)
 {
     char buf[256];
-    iom_dbg_line(buf, sprintf(buf, fmt, a, b, c, d, e, f, g, h, i, j, k, l, m));
+    iom_dbg_line(buf, sprintf(buf, fmt, a, b, c, d, e, f, g, h, i, j, k, l, m, n, o));
 }
 
 int CFileVideo::AddRef()
@@ -833,6 +842,8 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
         Log("vid decoder configure failed %x\n", ret);
         return ret;
     }
+    lat_k = 0;
+    aa_lat_reset();
     int n = read_tune("/fs/tmpfs/aa_vrate", 500, 4000);
     if (n > 0)
         scale = n / 1000.0f;
@@ -933,6 +944,7 @@ int VidDemuxCb::Put(void *buf)
             v->Log("vid first data %x\n", r);
         return r;
     }
+    unsigned t = (unsigned)mono_ms();
     if (v->Flush() == (int)0x80000012) {
         v->full++;
         return 0x80000012;
@@ -940,6 +952,9 @@ int VidDemuxCb::Put(void *buf)
     VidBuf *b = (VidBuf *)buf;
     v->Feed(b->pos, b->len);
     v->Flush();
+    t = (unsigned)mono_ms() - t;
+    if (t > v->put_ms)
+        v->put_ms = t;
     if (v->puts++ == 0)
         v->Log("vid first data %u\n", b->len);
     return 0;

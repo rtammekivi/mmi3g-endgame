@@ -49,7 +49,10 @@ int nedl_worker_loop(struct nedl_worker *self) __asm__("FUN_0809f660");
 
 extern "C" {
 extern int aa_vstock;
+extern int aa_vsrc1;
 extern unsigned aa_cap_late;
+void aa_switches(void);
+void aa_lat_cap(void *worker);
 int clock_gettime(int id, void *ts);
 }
 
@@ -77,10 +80,15 @@ int nedl_worker_loop(struct nedl_worker *self)
     c.x32 = 0;
     c.arg = 0;
     int miss = 4;
+    unsigned turns = 0;
     do {
         unsigned int t0 = 1000.0 / ((double)self->rate * 1.5);
         char *cap = *(char **)((char *)self + 0x70);
-        int aa = !aa_vstock && cap && *(char **)(cap + 0x494) == cap + 0x444;
+        int src1 = cap && *(char **)(cap + 0x494) == cap + 0x444;
+        int aa = !aa_vstock && src1;
+        aa_vsrc1 = src1;
+        if (src1 && !(turns++ & 63))
+            aa_switches();
         if (aa && miss <= 3)
             t0 = 1;
         unsigned int t = t0;
@@ -102,12 +110,16 @@ int nedl_worker_loop(struct nedl_worker *self)
             clock_gettime(2, &b);
             if (nedl_handed(self) != n) {
                 aa_cap_late += nedl_ms(&a, &b) < 2;
+                aa_lat_cap(self);
                 miss = 0;
             } else if (miss <= 3) {
                 miss++;
             }
         } else if (self->queue.poll) {
+            unsigned n = nedl_handed(self);
             nedl_worker_idle(self);
+            if (src1 && nedl_handed(self) != n)
+                aa_lat_cap(self);
         }
     } while (!r);
     return 0;

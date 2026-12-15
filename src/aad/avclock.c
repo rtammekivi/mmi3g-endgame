@@ -1,6 +1,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
+#include <stdio.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -17,6 +18,9 @@
 #define CHANNELS 32
 #define CHAN_PUSH 4
 #define SCAN_WORDS 0xfffff
+#define REGS_FILE "/fs/tmpfs/aa_dspregs"
+#define TIMER0_PRD 0x140004
+#define TIMER0_CNT 0x140008
 
 enum { ST_WAIT_DATA = 2, ST_GOT_DATA = 3, ST_WAIT_FRAME = 6, ST_GOT_FRAME = 7, ST_DECODE = 12, ST_DECODED = 13,
        ST_CORE = 14, ST_CORE_DONE = 15 };
@@ -76,6 +80,7 @@ static uint32_t prev_in;
 static int primed;
 static int publish_total;
 static volatile unsigned backlog;
+static unsigned client;
 
 void logmsg(const char *fmt, ...);
 
@@ -127,13 +132,89 @@ static int video_channel(uint32_t in_buf)
 	return chan;
 }
 
+static uint32_t reg(const volatile uint8_t *base, unsigned off)
+{
+	const volatile uint32_t *p = (const volatile uint32_t *)(base + off);
+
+	invalidate(p, 4);
+	return *p;
+}
+
+static void dump_regs(void)
+{
+	static const unsigned last[] = { 0x33ffff, 0x1fffff, 0x4ffff };
+	static const struct { const char *name; unsigned off; } r[] = {
+		{ "GBLCTL", 0x0 }, { "CECTL0", 0x8 }, { "SDCTL", 0x18 }, { "SDTIM", 0x1c }, { "SDEXT", 0x20 },
+		{ "CCFG", 0x40000 }, { "MAR128", 0x48200 }, { "MAR129", 0x48204 }, { "T0CTL", 0x140000 },
+		{ "T0PRD", TIMER0_PRD }, { "T1CTL", 0x180000 }, { "T1PRD", 0x180004 }, { "PERCFG", 0x33f000 },
+		{ "DEVSTAT", 0x33f004 }, { "JTAGID", 0x33f008 },
+	};
+	static const volatile uint8_t *base;
+	static unsigned size, beat0, ms0;
+	struct nv_mem_param map;
+	char line[200];
+	unsigned i, prd, best = ~0u;
+	int n = 0;
+
+	for (i = 0; !base && i < sizeof(last) / sizeof(last[0]); i++) {
+		memset(&map, 0, sizeof(map));
+		map.handle = client;
+		map.x = DSP_DEV;
+		map.kind = 1;
+		map.id = 49 + i;
+		map.last = last[i];
+		if (!NvTSAlloc(7, &map, sizeof(map)) && map.addr) {
+			base = (const volatile uint8_t *)map.addr;
+			size = last[i];
+		}
+	}
+	if (!base) {
+		logmsg("dspregs: the DSP register window is not mapped");
+		return;
+	}
+	for (i = 0; i < sizeof(r) / sizeof(r[0]); i++) {
+		if (r[i].off < size)
+			n += snprintf(line + n, sizeof(line) - n, " %s %08x", r[i].name, (unsigned)reg(base, r[i].off));
+		if (n > 120 || (n && i + 1 == sizeof(r) / sizeof(r[0]))) {
+			logmsg("dspregs:%s", line);
+			n = 0;
+		}
+	}
+	prd = reg(base, TIMER0_PRD);
+	for (i = 0; i < 16; i++) {
+		uint32_t a = reg(base, TIMER0_CNT), b;
+
+		nanospin_ns(200000);
+		b = reg(base, TIMER0_CNT);
+		b = b >= a ? b - a : b + prd - a;
+		if (b < best)
+			best = b;
+	}
+	logmsg("dspregs: timer 0 counts %u in 200 us, CPU clock about %u kHz", best, best * 40);
+	invalidate(&dbg->heart_beat_period, 8);
+	i = now_ms();
+	if (ms0 && i != ms0)
+		logmsg("dspregs: %u heart beats of %u ms in %u ms, DSP time runs at %u per mille of ours",
+		       (unsigned)dbg->heart_beat - beat0, (unsigned)dbg->heart_beat_period, i - ms0,
+		       (unsigned)((uint64_t)(dbg->heart_beat - beat0) * dbg->heart_beat_period * 1000 / (i - ms0)));
+	beat0 = dbg->heart_beat;
+	ms0 = i;
+}
+
 static void *poll_thread(void *arg)
 {
+	unsigned turns = 0, run_ms = 0;
+	int run = 0;
+
 	(void)arg;
 	for (;;) {
 		uint32_t state, in_buf, cache = 0, push = 0, total;
 		int c = -1;
 
+		if (!(++turns % 200) && !access(REGS_FILE, F_OK)) {
+			unlink(REGS_FILE);
+			dump_regs();
+		}
 		invalidate(&dbg->frames_dropped, 6 * 4);
 		invalidate(&dbg->task[TASK_H264BP][0], 11 * 4);
 		state = dbg->task[TASK_H264BP][TASK_STATE];
@@ -165,8 +246,17 @@ static void *poll_thread(void *arg)
 			meter.idle++;
 		else if (state == ST_WAIT_FRAME)
 			meter.blocked++;
-		else if (state == ST_GOT_FRAME || (state >= ST_DECODE && state <= ST_CORE_DONE))
+		else if (state == ST_GOT_FRAME || (state >= ST_DECODE && state <= ST_CORE_DONE)) {
 			meter.decode++;
+			meter.core += state == ST_CORE;
+			if (!run)
+				run_ms = out->ms;
+			run = 1;
+			if (out->ms - run_ms > meter.longest)
+				meter.longest = out->ms - run_ms;
+		}
+		if (state == ST_WAIT_DATA || state == ST_GOT_DATA || state == ST_WAIT_FRAME)
+			run = 0;
 		if (total > meter.max)
 			meter.max = total;
 		meter.sum_kb += total >> 10;
@@ -188,6 +278,7 @@ void avclock_meter(struct avmeter *m)
 	pthread_mutex_lock(&meter_lock);
 	*m = meter;
 	meter.samples = meter.idle = meter.blocked = meter.decode = meter.max = meter.sum_kb = 0;
+	meter.core = meter.longest = 0;
 	pthread_mutex_unlock(&meter_lock);
 }
 
@@ -222,6 +313,7 @@ int avclock_start(void)
 	memset(&ca, 0, sizeof(ca));
 	if (NvTSAlloc(1, &ca, sizeof(ca)))
 		return -1;
+	client = ca.client;
 	da.client = ca.client;
 	da.dev = DSP_DEV;
 	if (NvTSAlloc(2, &da, sizeof(da)))
