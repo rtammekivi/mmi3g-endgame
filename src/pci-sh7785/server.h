@@ -56,3 +56,4 @@ extern uint8_t pci_last_bus __asm__("d_08052468");
 extern uint8_t pci_max_bus __asm__("d_08052469");
 extern const struct pci_resv pci_resv_default __asm__("d_0804f664");
 extern char pci_rsrc_name[] __asm__("d_080524e0");
+extern int make_name(unsigned flags, uint8_t bus) __asm__("make_name");
