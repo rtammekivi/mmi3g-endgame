@@ -1,0 +1,5 @@
+# PrintTime link: output section ranges, then the objects built from source with their section spans.
+section .text 08040120 0804a0e0
+section .rodata 0804a154 0804a8f4
+section .data 0804b8f8 0804bf10
+section .bss 0804bf30 0804c5b8
