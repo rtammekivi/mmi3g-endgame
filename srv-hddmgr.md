@@ -60,3 +60,8 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   `ret = 0` arm becomes its own `bra` block that the argument checks reuse. Ruled out: separate `return EINVAL`s, one
   `||` chain with `return`, `return ret`, `ret = 0` before the range check (that `ret` gets `r9` as the zero source
   for the `*block = 0` stores), the in-range arm first.
+- The per-thread buffer (`0x8046e44`): the logic matches (the `if (buf == NULL) size = 0;` mask, `e1 || e2` as
+  `or`), but the original keeps `size` in `r10`, `buf` in `r11` and the result in `r1` with `cur` left in `r0`;
+  mine swaps `r10`/`r11` and puts the result in `r0` (`cur` moves to `r2`). A `ret = NULL` initialiser makes `ret`
+  live across the calls (`r9`); early returns put each value straight in `r0`. Ruled out: `if (mgr == NULL) ret =
+  NULL; else`, declaration order.
