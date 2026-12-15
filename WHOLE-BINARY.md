@@ -2159,7 +2159,8 @@ struct copies all go to `__movstr_i4_even`. Archive it after `libgcc1.o` and lin
 ifs-root files with `QNX_info` (libmamacfilter, test-dev-nvram) use `tools/qnx_info.py` instead: it keeps the
 loaded data, appends `QNX_info`, the optional `QNX_usage` (`--usage <source>`) and `.shstrtab` with their section
 headers, trims each `PT_LOAD` to its last non-empty section, reduces the empty `PT_NOTE` to type and alignment, and
-for executables zeroes `p_paddr` on `PT_PHDR` and the writable `PT_LOAD`.
+for executables zeroes `p_paddr` on `PT_PHDR` and the writable `PT_LOAD`. `--data-paddr` keeps the writable
+`PT_LOAD`'s physical address (vdev-logvolmgr, whose data segment also carries its bss: `--fill-bss`).
 Such executables have a file size that is not page-rounded (`--size`). `--pack` moves every `PT_LOAD` after the first
 up to the end of the data before it (readsmart: the data `PT_LOAD` 2 bytes up, to the end of `.rodata`) while
 `PT_DYNAMIC` keeps ld's offset, so tools that read the dynamic section must go through its vaddr (`sostub.py
