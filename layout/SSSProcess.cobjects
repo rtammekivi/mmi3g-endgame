@@ -1,1 +1,15 @@
 # address source [flags]
+0804b2ac src/SSSProcess/main.c
+0804b6dc src/SSSProcess/Main_SamStopCB.c
+0804b700 src/SSSProcess/GcfGdm_ChanDeInit.c
+0804b7a0 src/SSSProcess/GcfGdm_ChanNotSupported.c
+0804b7b0 src/SSSProcess/GcfGdm_ChanCall.c
+0804b7ec src/SSSProcess/GcfGdm_ChanStart.c
+0804b820 src/SSSProcess/GcfGdm_ChanStop.c
+0804b840 src/SSSProcess/GcfGdm_ChanRecv.c
+0804b874 src/SSSProcess/GcfGdm_ChanOk.c
+0804b884 src/SSSProcess/GcfGdm_ChanNotSupported2.c
+0804ba84 src/SSSProcess/GcfGdm_ChanTimer.c
+0804bab8 src/SSSProcess/GcfGdm_ChanNotSupported3.c
+0804bac8 src/SSSProcess/GcfGdm_ChanSend.c
+0804bb04 src/SSSProcess/GcfGdm_ChanNotSupported4.c

@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage="usage: ccmatch.sh [-g 3.3|3.4|q3.3|2.95|nto2.95] [-d function]... [-v] <source.c> <address> [cflags...]
-Compiles source.c with function sections and compares each function, in source order, with the PSSBSSProcess
-firmware starting at address (hex). Default compiler: the patched GCC 3.3.5; cflags default to the Harman set."
+usage="usage: ccmatch.sh [-g 3.3|3.4|q3.3|2.95|nto2.95] [-b binary] [-d function]... [-v] <source.c> <address> [cflags...]
+Compiles source.c with function sections and compares each function, in source order, with the firmware binary
+(a component with layout/<binary>.bodies, default PSSBSSProcess) starting at address (hex). Default compiler: the
+patched GCC 3.3.5; cflags default to the Harman set."
 root=$(cd "$(dirname "$0")/.." && pwd)
 if ! command -v sh4-unknown-linux-gnu-objcopy >/dev/null; then
     exec nix develop "$root" -c bash "$0" "$@"
 fi
 gcc=3.3
+bin=PSSBSSProcess
 dis=()
 verbose=
-while getopts g:d:vh opt; do
+while getopts g:b:d:vh opt; do
     case $opt in
         g) gcc=$OPTARG ;;
+        b) bin=$OPTARG ;;
         d) dis+=(--dis "$OPTARG") ;;
         v) verbose=-v ;;
         *) echo "$usage" >&2; exit 1 ;;
@@ -40,5 +43,6 @@ trap 'rm -rf "$tmp"' EXIT
 "$G/xgcc" -B"$G/" -m4 -ml -fno-leading-underscore "${inc[@]}" -ffunction-sections -fdelayed-branch "$@" \
     -S -o "$tmp/f.s" "$src"
 "$BINUTILS_2_16_1/gas/as-new" --isa=sh4 -little -o "$tmp/f.o" "$tmp/f.s"
-python3 -I "$root/tools/objmatch.py" $verbose "${dis[@]}" --bodies "$root/layout/PSSBSSProcess.bodies" \
-    "$root/firmware/3gh-k0257/0257_6---5th_3_MU9308_ifs-root_41/mnt/ifs-root/usr/bin/PSSBSSProcess" "$tmp/f.o" "$addr"
+orig=$(sed -n "s/^$bin\.orig := //p" "$root"/src/*/build.mk)
+python3 -I "$root/tools/objmatch.py" $verbose "${dis[@]}" --bodies "$root/layout/$bin.bodies" \
+    "$root/firmware/$orig" "$tmp/f.o" "$addr"
