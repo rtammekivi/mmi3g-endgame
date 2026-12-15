@@ -88,7 +88,7 @@ every key release came late and in pairs.
 
 | Key | During a session, Android Auto shown | During a session, stock shown | No session |
 |---|---|---|---|
-| NAV (5) | taken (`KeyEventDistributor` hook): NAVIGATION (65538, `-N`), the phone's navigation | taken: Android Auto is shown over the stock screen and gets NAVIGATION; the stock navigation is not opened | stock |
+| NAV (5) | taken (`KeyEventDistributor` hook), sent on release: NAVIGATION (65538, `-N`), the phone's navigation. Held for 0.8 s: as MED, with a navigation screen (40000 to 49999) under Android Auto that screen comes back; otherwise the HMI posts a NAV press and release of its own that go to stock, which opens the stock navigation. The real release is used up | taken: on release Android Auto is shown over the stock screen and gets NAVIGATION. Held for 0.8 s: the stock key, as posted by the HMI | stock |
 | MED (2) | taken, sent on release: MEDIA (65537), the phone's media app, and the Android Auto source gets the entertainment audio the way stock MED gives it to the media application (below); with the mediastore not loaded only the phone's media app opens. Held for 0.8 s: with a media screen under Android Auto that screen comes back; otherwise the HMI posts a MED press and release of its own that go to stock, which opens the stock media view (to pick the Jukebox or another source). The real release is used up | taken: on release Android Auto is shown and gets MEDIA, and the Android Auto source gets the audio. Held for 0.8 s: the stock key, as posted by the HMI | stock |
 | Knob turn and press (17), BACK (15), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, D-pad | stock | stock |
 | Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | 9 HOME (sent on release; held for 0.8 s it switches the display off on every screen, as SETUP's "Switch off display"), 11 the voice key (Assistant), 12 the sound menu (below) on a short press as on the stock screens; 10 is not taken and `aad` has no mapping for it: it is the stock key of the application under Android Auto, and the phone is on the stock TEL key | stock (9 held: display off) | stock (9 held: display off) |
@@ -609,9 +609,9 @@ audio only. `iom_dbg.txt` is the witness of which input a graph got.
 `/tmp/aa-hmi.log` has every key as `key <code> P|R [shown]`; `aad.log` has `key P <code> ...` for the ones sent to
 the phone.
 
-1. Session running, radio screen up, radio playing. NAV: HMI `key 5: showing Android Auto over screen <id>`, Android
-   Auto appears with the phone's navigation; the stock map is never shown. NAV again: stays, the phone gets
-   NAVIGATION again.
+1. Session running, radio screen up, radio playing. NAV, short: on release HMI `key 5: showing Android Auto over
+   screen <id>`, Android Auto appears with the phone's navigation; the stock map is not shown. NAV again: stays, the
+   phone gets NAVIGATION again.
 2. MED from the radio screen and from Android Auto's map, with the radio as the playing source: Android Auto with
    the phone's media app; the stock media screen does not appear. HMI `key 2: the Android Auto source gets the
    audio`, `source: MED pressed: source <n> -> 12, audio focus media false tuner true`, `source: the tuner keeps
@@ -649,14 +649,15 @@ the phone.
    ms: media screen <id> is under Android Auto` and `back to screen <id>`. A short MED still opens Android Auto's
    media app (on release). Card `1763361414` closed Android Auto at 0.8 s and waited for the release, which the
    screen change swallowed, so the radio stayed in front.
-10. No session (unplugged, or Android Auto off in SETUP): NAV, MED and TUN are the stock keys.
+10. NAV held during a session, Android Auto shown over the radio: after 0.8 s, still holding, HMI `key 5 held for
+   800 ms: the stock navigation key over screen <id>`, `key 5 P shown`, `key 5 R` and the stock navigation; no `K P
+   5` in `aad.log`. Shown over the stock map: `key 5 held for 800 ms: navigation screen <id> is under Android Auto`
+   and `back to screen <id>`. A short NAV from the stock navigation shows Android Auto's again.
+11. No session (unplugged, or Android Auto off in SETUP): NAV, MED and TUN are the stock keys.
 
-With MED taken, no key opens the stock media screen during a session, and the Android Auto row of its source list
-exists only during one. So in the other "native source" tests, where a step says to select the row, to open the
-media screen or to pick SD or Jukebox during a session, that step cannot be done by key: start music on the phone
-instead (step 1 of "selected by the phone"), and pick the other source before the session. A source picked by hand
-(step 5 of "selected by the phone", step 3 of "last mode", the change to SD in step 8 of "Bluetooth audio") is not
-testable until there is a way to the stock media screen during a session.
+MED and NAV held for 0.8 s are the way to the stock media screen and the stock navigation during a session. In the
+other "native source" tests, where a step says to select the Android Auto row, to open the media screen or to pick
+SD or Jukebox during a session, hold MED for it.
 
 ## Open, in order
 
