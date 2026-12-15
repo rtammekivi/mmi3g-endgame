@@ -1238,3 +1238,49 @@ int hddMgrClearPartitions(void)
     }
     return 0;
 }
+
+int hddMgrAddPartition(const struct hddmgr_part *src) __asm__("FUN_08045fd0");
+int hddMgrAddPartition(const struct hddmgr_part *src)
+{
+    struct hddmgr_part *part;
+    struct hddmgr_part *last;
+    struct hddmgr_part *p;
+    int ret = EOK;
+    int errorLock;
+
+    if (src == NULL)
+        return EINVAL;
+    part = calloc(1, sizeof(*part));
+    if (part != NULL) {
+        memcpy(part, src, sizeof(*part));
+        part->flags = 0;
+        errorLock = hddMgrLockMountpt(&hddMgr);
+#line 3107
+        assert(!errorLock);
+        p = hddMgr.f4a8[0].parts;
+        if (p == NULL) {
+            part->next = NULL;
+            hddMgr.f4a8[0].parts = part;
+            part->prev = &hddMgr.f4a8[0].parts;
+        } else {
+            do {
+                last = p;
+                p = p->next;
+            } while (p != NULL);
+            if ((part->next = last->next) != NULL)
+                last->next->prev = &part->next;
+            last->next = part;
+            part->prev = &last->next;
+        }
+        errorLock = hddMgrUnlockMountpt(&hddMgr);
+#line 3121
+        assert(!errorLock);
+        hddMgrLogInfo(0, "Added mount path of <%s> to <%s>, type <%s>, data <%s>", part->name ? part->name : "",
+                      part->dir ? part->dir : "", part->type ? part->type : "",
+                      part->data && part->datalen == -1 ? part->data : "");
+        ret = EOK;
+    } else {
+        ret = ENOMEM;
+    }
+    return ret;
+}
