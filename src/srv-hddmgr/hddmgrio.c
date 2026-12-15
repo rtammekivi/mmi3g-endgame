@@ -1707,20 +1707,20 @@ char *hddMgrMountPath(struct hddmgr_attr *attr, struct _io_connect *msg, char *b
     return buf;
 }
 
-int hddMgrMountErrno(unsigned char code) __asm__("FUN_08046eec");
-int hddMgrMountErrno(unsigned char code)
+int hddMgrXtypeSize(unsigned xtype) __asm__("FUN_08046eec");
+int hddMgrXtypeSize(unsigned xtype)
 {
     int ret;
 
-    switch ((unsigned)code) {
-    case 0:
-        ret = EOK;
+    switch (xtype & _IO_XTYPE_MASK) {
+    case _IO_XTYPE_NONE:
+        ret = 0;
         break;
-    case 1:
-        ret = ENOMEM;
+    case _IO_XTYPE_READCOND:
+        ret = sizeof(struct _xtype_readcond);
         break;
-    case 5:
-        ret = ENOEXEC;
+    case _IO_XTYPE_OFFSET:
+        ret = sizeof(struct _xtype_offset);
         break;
     default:
         ret = -1;
