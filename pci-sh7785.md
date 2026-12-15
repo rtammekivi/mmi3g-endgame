@@ -25,3 +25,20 @@ What still differs:
   - `any++`, `any |= 1`, `any = 0` before the first call, `j <= 6`;
   - the print loop as a static function (inlined, but `i`/`j` no longer shared with the init loop);
   - the print loop after the main loop.
+
+## Parked: the config space accessors (`0x08042ac0`-`0x080432a0`) and `find_bus` (`0x080433c0`)
+
+These are `PCI_read_config8/16/32`, `PCI_write_config8/16/32` and `find_bus`. Their literals (`0x0804f6b0`-`0x0804f74c`)
+are each function's `__FUNCTION__` followed by its format (`"%s: status %x"` once, after `PCI_read_config8`).
+`pci_command.c` sits between them, so they become two C files around it, or one once both match. The accessors call
+`pci_hw->funcs->read/write` (`d_080525f8`, offsets 16 and 20) with the handle `d_080524dc`, `4` and a buffer or
+value on the stack. They return `PCI_BUFFER_TOO_SMALL` when more than 256 bytes are asked for, and
+`PCI_BAD_REGISTER_NUMBER` for a misaligned offset.
+
+- `PCI_read_config32` is 9 halfwords off: `status` and the buffer pointer swap r8/r9, and the pointer increment
+  falls after the `cmp/hs` instead of before it. The closest shape is `&buf[i]` with `offset += 4` in the `for`.
+  These were worse: `buf++` in the header or the body, a local pointer, `offset + i * 4`, a signed `count` and
+  `unsigned` bus/devfn.
+- The 8- and 16-bit accessors need `int words = (count + 3) >> 2` (`shlr2`, then signed compares). The original
+  then jumps to the loop test at the bottom (`bra`). Ours duplicates the test in front of the loop. Moving the
+  `offset & ~3` into the `for` init or before the clamp made no difference, and neither did a `while` loop.
