@@ -1083,3 +1083,58 @@ void hddMgrClientCred(hddmgr_t *mgr, resmgr_context_t *ctp, int ioflag)
         assert(!errlock);
     }
 }
+
+int hddMgrDevAlloc(hddmgr_t *mgr, int id) __asm__("FUN_080454cc");
+int hddMgrFindServer(const char *path, pid_t pid, char *buf, int size, void *arg) __asm__("FUN_080455c4");
+
+int hddMgrAttachPath(hddmgr_t *mgr, const char *name, int attached, int lookup) __asm__("FUN_08045858");
+int hddMgrAttachPath(hddmgr_t *mgr, const char *name, int attached, int lookup)
+{
+    char path[0x100];
+    char prefix[0x100];
+    struct hddmgr_attr *dev;
+    int len;
+    int id;
+    int ret;
+
+    memset(path, 0, sizeof(path));
+    memset(prefix, 0, sizeof(prefix));
+    if (mgr == NULL || name == NULL)
+        return EINVAL;
+    if (strlen(name) > sizeof(path) - 3) {
+        hddMgrLogError(0, "hddmgr_attach_to_path_ error: %s.\n", strerror(ENAMETOOLONG));
+        return ENAMETOOLONG;
+    }
+    len = sprintf(path, "%s%s", *name != '/' ? "/" : "", name);
+    if (len != 1 && path[len - 1] == '/')
+        path[len - 1] = 0;
+    if (lookup && (mgr->fce0 & 2)) {
+        ret = hddMgrFindServer(name, getpid(), prefix, sizeof(prefix), NULL);
+        if (ret != 0) {
+            hddMgrLogError(0, "Hasn't found server for <%s>. The path <%s> is not attached.", prefix, name);
+            return ret;
+        }
+    } else {
+        strncpy(prefix, path, sizeof(prefix));
+    }
+    id = resmgr_attach(mgr->dpp, &mgr->resmgrAttr, path, _FTYPE_ANY, ((mgr->fce0 >> 2) & 1) | _RESMGR_FLAG_DIR,
+                       &mgr->mountConnectFuncs, &mgr->mountIoFuncs, mgr);
+    if (id == -1)
+        return errno;
+    if (hddMgrDevAlloc(mgr, id)) {
+        dev = &mgr->f4a8[0].devs[id];
+        iofunc_attr_init(&dev->attr, 0, NULL, NULL);
+        dev->attr.mount = (void *)mgr;
+        dev->id = id;
+        dev->ocbList = NULL;
+        dev->attached = attached;
+        strncpy(dev->path, prefix, sizeof(dev->path));
+        strncpy(dev->f164, path, sizeof(dev->f164));
+        hddMgrLogWarning(0, "Hddmgr attached to path <%s> for <%s> ", prefix, path);
+        ret = 0;
+    } else {
+        resmgr_detach(mgr->dpp, id, 0);
+        ret = ENOMEM;
+    }
+    return ret;
+}
