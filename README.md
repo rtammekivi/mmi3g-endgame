@@ -14,8 +14,11 @@ the features are changes to that source. `FLASHING.md` describes getting a card 
 - **Display off key**: holding the top-left soft key for 0.8 s on any screen switches the display off, as SETUP's
   "Switch off display" does; holding it again, or an application key, switches it back on. The radio's band rows
   in the instrument cluster end with "Display off", which does the same.
+- **Unattended update**: after Start download the update needs no more presses. The restart into the update retries
+  the SD card until it is mounted, and a clean update leaves the summary by itself and restarts into the MMI
+  (`FLASHING.md`).
 
-`A2DP.md` has the details.
+`A2DP.md` has the A2DP details, `FLASHING.md` the update's.
 
 ## Build
 

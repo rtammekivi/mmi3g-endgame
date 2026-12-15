@@ -25,6 +25,9 @@ How a card built here gets onto the 3G High (K0257).
    then "Start Diagnosis Tester: Main Unit/ Version Update": Abort documentation.
 7. Over serial: `cat /etc/version/ifs-root-version.txt` shows the card's version.
 
+Steps 4 and 6 run in the HMI of the firmware doing them: step 4 in the installed one, step 6 in the card's. Flashing
+from stock or an older build, step 4 still needs Retry once.
+
 The customer update (without the red menu) needs an `AudiUpdate.txt` and is not used.
 
 Back to stock: the stock K0257_6 card with a version that differs from the installed one, same menu.
