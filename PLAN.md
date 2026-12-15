@@ -78,3 +78,24 @@ libsupc++'s `pure.cc` (QNX GCC 3.3.5 `-O2 -fPIC`) and libgcc between `libecpp-ne
 The u-blox GPS driver, a static executable: Harman C (GCC 3.4.4 PSP3 `-O3 -fno-regmove -fno-crossjumping`), NavLibs
 C++, libstdc++/libsupc++, QNX libc. Harman functions go to C one file each; then the C++ adapters and NavLibs
 (`vdev-flexgps.md`).
+
+## Harman ifs-root binaries still copied from stock
+
+`make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
+verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one first links from firmware asm and goes
+to C unit by unit, with a `<name>.md` for its notes.
+
+- `usr/bin/SSSProcess`: speech services process (C, GCF services, audio matrix, memo recorder), 1.3 MB.
+- HB framework C++ (`HBOperatingSystemQNX`, `CHBTrace`): `usr/bin/srv_drivehandler`, `usr/apps/dev-irc`.
+- Harman resource managers and drivers: `srv-hddmgr`, `vdev-logvolmgr`, `multicored`, `devb-sdc-hbfpga`,
+  `devc-ser8250hb`, `pci-sh7785`, `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
+  `vdev-medialaunch`, `mme-update`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`, `wrhex`,
+  `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,
+  `if-start`, `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
+- Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`, `checkFreeMem`, `MMI3GPerfLoad`,
+  `showtimes`, `conditional_link`, `bin/lnAll`, `usr/apps/bench/TimeLogger`, `usr/apps/floater`,
+  `proc/boot/mkprocsymlinks`.
+
+Out of scope: NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
+`libGLES_CM`, `libEGL`, `libned`), QNX builds (`USER=pspbuild`/`toolsbuild`/`oscomp`/`osbuild`: `devb-eide-hbfpga`,
+`devf-generic`, `devf-ram`, `netstat`, `devc-sersci`; openQNX's `showmem`), IBM J9 and third-party libraries.
