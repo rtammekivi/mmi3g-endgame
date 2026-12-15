@@ -469,7 +469,10 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
 8. Android Auto switched off in the MMI (`aa_off`) or the HMI not answering: 30 s after the request `source: the MMI
    did not select Android Auto in 30000 ms, the phone loses the media focus`, the phone stops.
 9. Start the car with the phone connected and music playing on it, so the request comes while the unit still starts
-   (`slog` `CPU: 100 %`): HMI `source: the phone plays: source <n> -> 12`, some seconds of silence, then `aad.log`
+   (`slog` `CPU: 100 %`): HMI `source: the phone plays: source <n> -> 12`, `source: the tuner keeps the audio until
+   source 12 is ready to play`; the radio goes on for up to 12 s; then `source: source 12 is ready to play, media
+   takes the audio` (or `is not ready after 15 s`), `source: key 2 lit, ...`, a short gap for the audio connection
+   (`AM STOP <tuner>`, `AM START 20`) and `aad.log`
    `player: opened by pid <io-media>`, `player: pid <n> asks for the feed, session 1`, `player: play` and `source:
    Android Auto selected <ms> ms after the phone asked` with up to 15000 ms or so; the music plays. Card
    `0c62558b9c` gave up after 8 s here and the radio came back.
@@ -1238,6 +1241,14 @@ The pieces:
   `AndroidAutoLink.keepShown`; for 15 s, or until a key or `hide`, `FwHMI.showScreen` (through `combiScreen`)
   drops a media screen (20000-29999) asked for terminal 0 while the Android Auto screen is up and the link keeps
   it as the screen to go back to.
+- Silence at the switch: MMI3GApplication reports a newly activated source ready (playback state 1) 2.4 s after
+  `setActiveMedia` on an idle unit and 12 s while the unit starts, and the HMI resumes only then. Taking the audio
+  at the select left the car silent for that long. With the tuner as the audio source `select` now activates
+  source 12 without the audio focus (`audioWaits`); `AbstractMultiMediaContent` calls `SourceController.sourceReady`
+  on state 1, which takes the focus from the tuner and establishes connection 20 (`mediaTakesAudio`,
+  `establishAudio`), and the content's `audioEstablished` resumes. A timer does the same after 15 s without state
+  1. A source 12 that is already active and ready (the radio taken in between) gets the audio at once. The wait
+  ends without the audio when the tuner or the media screen is entered or the phone gives the source back.
 - Key lights: stock lights TUN or MED when the tuner's or the media state machine is entered (`TunerSMM`,
   `MediaSMM`: `setHKIlluminationExclusive`), which does not happen when the phone takes or gives back the audio
   under the Android Auto screen. With the radio as the stock application `select` lights MED (2) and

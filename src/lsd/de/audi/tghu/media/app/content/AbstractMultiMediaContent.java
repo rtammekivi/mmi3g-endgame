@@ -13,6 +13,7 @@ import de.audi.tghu.media.app.MediaModelBank;
 import de.audi.tghu.media.app.MediaPlayer;
 import de.audi.tghu.media.app.MediaSource;
 import de.audi.tghu.media.app.MediaStorage;
+import de.audi.tghu.media.app.SourceController;
 import de.audi.tghu.media.app.VMOptions;
 import java.io.PrintStream;
 import org.dsi.ifc.base.DSIFatalException;
@@ -224,6 +225,10 @@ implements MediaContent {
     }
 
     protected boolean isReadyToPlay() {
+        return readyToPlay;
+    }
+
+    public static boolean ready() {
         return readyToPlay;
     }
 
@@ -1215,6 +1220,9 @@ implements MediaContent {
                 case 1: {
                     AbstractMultiMediaContent.this.playing = false;
                     AbstractMultiMediaContent.readyToPlay = true;
+                    if (AbstractMultiMediaContent.this.isActive()) {
+                        SourceController.sourceReady();
+                    }
                     AbstractMultiMediaContent.this.play();
                     break;
                 }
