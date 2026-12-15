@@ -102,6 +102,7 @@
 08050270 src/SSSProcess/GDM_SetPositions.c
 0805042c src/SSSProcess/GDM_SetPositions2.c
 08050848 src/SSSProcess/GDM_GetVersion.c
+08050a2c src/SSSProcess/GDM_GetDbVersion.c
 08050e04 src/SSSProcess/GDM_BuildCommand.c
 0805133c src/SSSProcess/GDM_CheckList.c
 08051380 src/SSSProcess/GDM_IsComplete.c

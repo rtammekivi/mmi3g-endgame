@@ -44,3 +44,10 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   the original, swapped in the draft), 12 of 118 halfwords. That needs a launder on the error code before its
   return; without it `ret`, `err` and `id` permute too (18 off). Not moved by: declaration orders, parameter orders
   of the helper, splitting its `||` tests, a launder on `target` (66 off) or on `ret`, store order.
+- `GDM_AppendFvList` (`08051640`, recursive over a node list: an inlined name resolver (UTF-8, "INVALID" test,
+  inlined atoi, `GdmDict_GetName`) fills the dynstring, then an ident list, a string list or a child list per node
+  type): all but the resolver's `ds` and `GdmDict_IsNumeric` result (r11 and r10 in the original, swapped in the
+  draft), 8 of 450 halfwords. The draft has `char *s`, `fv`, `ds` declared in that order, `vl = n->values` reloaded
+  at the bottom of the string-list loop, a `for (...; i < n && ret == 0;)` with the reset failure in an `if`/`else`
+  for the ident list, and `FreeFV(fv); ret = 4;` for the attribute and child failures. Not moved by: launders on
+  either, a local copy of `ds`, passing `&ds`, parameter or declaration orders, `num == 1` folded into the local.
