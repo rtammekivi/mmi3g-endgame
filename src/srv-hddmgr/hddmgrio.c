@@ -960,3 +960,27 @@ int hddMgrProcParent(pid_t pid, int nd, pid_t *ppid)
     }
     return ret;
 }
+
+struct hddmgr_proc *hddMgrProcFind(hddmgr_t *mgr, const char *name, unsigned *flags) __asm__("FUN_08044ee8");
+struct hddmgr_proc *hddMgrProcFind(hddmgr_t *mgr, const char *name, unsigned *flags)
+{
+    struct hddmgr_proc *proc;
+    struct hddmgr_proc *p;
+
+    if (mgr == NULL || name == NULL)
+        return NULL;
+    proc = mgr->f4a8[0].procs;
+    if (proc == NULL)
+        return NULL;
+    p = proc;
+    do {
+        if (strncmp(p->name, name, strlen(p->name)) == 0) {
+            if (flags != NULL)
+                *flags = p->flags;
+            goto found;
+        }
+    } while ((p = p->next) != NULL);
+    return NULL;
+found:
+    return p;
+}
