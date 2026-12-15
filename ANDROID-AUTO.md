@@ -26,6 +26,12 @@ wav graph, sends `SESSION 0`, stops the video graph, detaches the paths and exit
 before this), a dying `aad` blocked in io-media while io-media's reader waited on `aad`'s dead resource manager, and the
 whole media side hung until reboot (car 2026-12-14/15).
 
+On/off: SETUP MMI's main menu ends with an "Android Auto" checkbox (model 110199, on by default). Unchecked, the HMI
+creates `/HBpersistence/aa_off` and sends `QUIT` on the control socket, which `aad` takes as SIGTERM (the shutdown
+above); the `PSSBSSProcess.sh` loop does not start `aad` while the file exists, and the HMI answers any `aad` that
+connects anyway with `QUIT` and ignores its `SESSION 1`, `SHOW` and `MEDIA 1`. adblink runs either way. Checked, the
+file is removed and the loop starts `aad` within 5 s.
+
 `aad` options: `-c <host:port>` (TCP to a head unit server instead of USB accessory mode; reconnects every 5 s),
 `-t <graph type>` (default `trackplayer`), `-T` (no graph), `-o <output>` (default `mixer:DSPOUT_PCI1_RIPPER`),
 `-O` (no output), `-u <url>`, `-d <dump.264>`, `-s <seconds>`, `-a '<key> <value>'` (audio setting, see "Audio"),
@@ -791,9 +797,9 @@ widget 2, style 2) writes its four lines (text elements 1-4), the title (13) and
 left-roller turn (20) asks `aad` for the root (`B G 0 ` with an empty path) and shows it on terminal 1 once the
 phone's answer has ended (`AAB END`); `AAB NONE` turns the list off for the session. Without it, the roller shows a
 placeholder list instead: `Next track` and `Previous track`, which send `K P/R 14` and `K P/R 13` when pressed.
-The same list opens on Bluetooth: a roller turn on the media status page (190010) while the media source is Bluetooth
-(`SourceController.currentSourceType()` 11) and `aad` does not hold the speakers; its entries pass a PREV/NEXT
-press and release to the hard-key listeners.
+The same list stands in for the stock media list pages (190005, 190006, 190007, 190017, 190098) while the media
+source is Bluetooth (`SourceController.currentSourceType()` 11) and `aad` does not hold the speakers
+(`AndroidAutoLink.combiScreen`); its entries pass a PREV/NEXT press and release to the hard-key listeners.
 In every car log so far the phone (Spotify) opens channel 10 but never channel 11, so the list stays off. Turning moves
 the cursor (more items are fetched near the end of a partial list), pressing (any key the cluster screen gets, 19 for
 the roller) opens a source or list (`B G 0 <path>`) or plays a song (`B I 5 <path>`), and `..` goes back up. After
@@ -802,14 +808,26 @@ roller's direction and press code, the root path the phone expects, whether ente
 cluster renders a list frame it did not ask for. `/tmp/aa-hmi.log` logs `cluster turn|press ...`, every AAB line and,
 while `aad` holds the speakers, every wheel turn but key 16 (`turn <key> <direction> <clicks> on screen <id>`).
 
-Now playing: while `aad` holds the speakers, a watcher replaces the stock audio status pages (media 190010, radio
-190075 and their wait/unavailable pages) with `AndroidAutoNowPlaying` (190095), the stock media page's status frame
+Now playing: while `aad` holds the speakers, the cluster's audio pages are Android Auto's. `FwHMI.showScreen` (the
+state machines' path) passes every combi screen through `AndroidAutoLink.combiScreen`: the stock audio status pages
+(media 190010, radio 190075 and their wait/unavailable pages) become `AndroidAutoNowPlaying` (190095), the radio and
+media list pages (band menu 190078 and the other bands 190079-190083, presets 190077, update 190076, the media lists)
+become the list (190097, the phone's tree or the next/previous placeholder, `...` until `aad` answers). A screen that
+is already showing is not shown again. The combi state machine (`CombiSMM`) stays in its own states: `MFL_MODE` (150,
+the wheel's MODE key) moves from the status context (state 117: audio status 102 or navigation 114) into the audio
+lists (125/75) and back, and state 102 re-enters itself whenever the TP memo status (`KOMBI_TPMEMO_STATUS_CHANGED`,
+model 23) or the main audio source (`KOMBI_BC_MAIN_AUDIO_CHANGED`, model 12) changes, which re-showed 190075 every
+40-70 s on car 1125. `/tmp/aa-hmi.log` logs `cluster screen <stock> -> <ours>`, `cluster screen <stock> kept on
+<ours>` and every other combi screen (`cluster screen <id>`) while `aad` holds the speakers; a watcher replaces a
+stock audio page already up at `MEDIA 1` (`... (watch)`). On `MEDIA 0` and at session end the screen the state
+machine last asked for comes back. `AndroidAutoNowPlaying` is the stock media page's status frame
 (logical widget 3, style 0). The status frame sends its top line either as the full-width title (element 9) or, while
 `CombiElementBank.isReceptionBarElementAvailable()` (set by the phone page's `CombiReceptionStrength`), as the centre
 title (11) with the signal bars (12); the page sets that flag while it is connected. Elements 9 and 11 hold the song
 ("Android Auto" until one arrives, the mute symbol in front while paused), 13 the artist and 12 a ten-segment position
-bar of `FULL_FISHBONE`/`EMPTY_FISHBONE` symbols. Turning or pressing the roller on it opens the list. On `MEDIA 0` the
-replaced page comes back. The list marks sources and albums with `SYMBOL_AUDIO_ORDNER`, playlists with
+bar of `FULL_FISHBONE`/`EMPTY_FISHBONE` symbols. Turning or pressing the roller on it opens the list (it does not
+send the stock status page's auto-exit event `KOMBI_MFL`, so the state machine stays on the status page and the
+list's 15 s idle timeout returns to now playing; a list opened by the state machine stays until MODE). The list marks sources and albums with `SYMBOL_AUDIO_ORDNER`, playlists with
 `SYMBOL_PLAYLIST_ORDNER`, stations with `SYMBOL_POD_CAST_ORDNER` and `..` with `SYMBOL_FOLDER_UP`.
 
 The navigation page with audio (`kombiNavMedia` 190020) and the stock audio pages take their top line from
