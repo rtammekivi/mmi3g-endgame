@@ -54,3 +54,17 @@ the not-found branch; every shape here gives the one-block loop `mov r0,r9; mov.
 `for`/`while`/`do`, `goto` loops, `for (;;) { if (...) break; }`, a separate `q`, `-fno-crossjumping` (worse
 elsewhere). `p` is one variable for the root, the parent and the walk (r9), `last_bus + 1` is compared as
 `(uint8_t)(pci_last_bus + 1) < sec` and stored by `pci_last_bus++`.
+
+## Parked: `configure_bridge` (`0x080443e0`)
+
+Sets up a PCI-PCI bridge: bus numbers in config dword 0x18, bus master, then the I/O, memory and prefetchable windows
+(0x1c/0x30/0x32, 0x20, 0x24/0x28/0x2c) into the bus's `io_*`, `mem_*` and `pmem_*`, checked with `check_range` and
+reserved with `reserve_resource`. Literals `0x0804f9bc`-`0x0804fa8f` (the last 8 bytes are the DImode
+`0xfff00000ULL` mask from the constant pool). The draft is 242 of 1024 halfwords off with the same block layout:
+the whole header-type-1 part is inside `if (hdr == 1) { ... } return 0;` (an early `return 0` moves the verbose
+block), the window compares are `limit >= base`, and the prefetchable upper dwords go through a separate `tmp`
+(`upper = 0; if (dw & 0xf) { read(&tmp); upper = tmp; }`). What differs: the `else` branches that zero a window
+store registers the original takes from the window's own value registers (`mov #0,r6..r9` for the memory window,
+r6/r7 for I/O), where ours loads a fresh zero pair into r1/r2 and fills the `bf` delay slot with it; the register
+choice for `upper` follows from that. `b->x = b->y = 0`, two statements in both orders, `memset` and `0ULL` gave
+the same code.
