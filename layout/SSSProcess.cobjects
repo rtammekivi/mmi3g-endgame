@@ -98,6 +98,9 @@
 0804fbfc src/SSSProcess/GDM_ParseValue.c
 0804fff0 src/SSSProcess/GDM_SetParseError.c
 08050070 src/SSSProcess/GDM_Free.c
+08050104 src/SSSProcess/GDM_Create.c
+08050270 src/SSSProcess/GDM_SetPositions.c
+0805042c src/SSSProcess/GDM_SetPositions2.c
 0805133c src/SSSProcess/GDM_CheckList.c
 08051380 src/SSSProcess/GDM_IsComplete.c
 080513e8 src/SSSProcess/GDM_FreeMsg.c
