@@ -54,3 +54,4 @@
 - `if-start`: config-filtered component launcher
 - `mkprocsymlinks`: config-driven symlink creator
 - `srv-starter-ClientQNX`: srv-starter command and status client
+- `wrhex`: sysregs device value writer
