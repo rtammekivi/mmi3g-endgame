@@ -2270,6 +2270,8 @@ through raw addresses, so under `--gc-sections` their globals need `-u` roots. S
 `.ctors`/`.dtors` unit sections between crtbegin's `-1` and crtend's `0`.
 Commons follow every object's `.bss`: a slog `__slog_mux` below the end of `.bss` puts slog into the library span
 (`object @LIBS ... .bss <mux> <mux+8>`, `@LIBS` expanding to `libc.so.2 slog.o`) with the commons as a unit after it.
+A slog placed from `$QNX_SLOG/slog.c` by `cobjects` does the same with the library markers' `.bss` set to the mux
+address (multicored).
 An 8-aligned `.bss` above a 4-aligned `__bss_start` takes `align .bss 3`; linked first, `units/align.o` pads behind
 `.dynbss`, so link it last when `.bss` ends on an 8-byte boundary (dev-ipc), else between units at an 8-aligned
 address: `object @ALIGN .text <units' .text end> <same> .bss <a> <a>` ahead of `@LIBS` (link_order sorts objects by

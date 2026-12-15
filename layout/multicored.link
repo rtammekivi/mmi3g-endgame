@@ -3,8 +3,8 @@ section .text 08042c7c 0805a820
 section .rodata 0805a894 0805ea12
 section .data 0805fb08 0805fb4c
 section .bss 0805fdc8 080606f0
-object @SOCKET .text 08059ba8 08059ba8 .rodata 0805e908 0805e908 .data 0805fb40 0805fb40 .bss 080606f0 080606f0
-object @LIBC .text 0805a400 0805a400 .rodata 0805ea08 0805ea08 .data 0805fb48 0805fb48 .bss 080606f0 080606f0
+object @SOCKET .text 08059ba8 08059ba8 .rodata 0805e908 0805e908 .data 0805fb40 0805fb40 .bss 08060028 08060028
+object @LIBC .text 0805a400 0805a400 .rodata 0805ea08 0805ea08 .data 0805fb48 0805fb48 .bss 08060028 08060028
 hashorder split
 import sigprocmask 08042bdc
 import free 08042bc0
