@@ -31,7 +31,10 @@ struct pci_bus {
     uint8_t pri;
     uint8_t bus;
     uint8_t sub;
-    uint8_t r13[0x30 - 0x13];
+    uint8_t r13[5];
+    uint64_t io_size;
+    uint64_t mem_size;
+    uint64_t pmem_size;
     uint64_t mem_base;
     uint64_t mem_limit;
     uint64_t io_base;
