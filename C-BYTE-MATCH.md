@@ -219,6 +219,8 @@ Before rewriting control flow or shuffling locals, verify every callee and param
 - **Byte flag tests as `extu.b; shlr2; shlr; xor #1; and #1`** with `mov.b`/`or #13`/`mov.b` for the sets: an
   `unsigned char` member and explicit shifts, `if (!((f >> 3) & 1))` and `f |= 13`. `unsigned char` bitfields give
   `mov.l` accesses under SH's `SLOW_BYTE_ACCESS` (ndr `GyroKalman`).
+- **A 32-bit bit test as `shlr8; shlr2; xor #1; and #1; tst`**: an `int` local, `int fto = !(x & 0x400); if (fto)`;
+  `if (!((x >> 10) & 1))` and `== 0` forms give `and #1; tst` and branch the other way (pci-sh7785 `check_pcicr`).
 - **A comparison materialised with `negc` and tested again with `tst`** where ours branches on the load: the test
   came from an inline member returning `int` (`int UseGps() { return mGpsMode != 0; }`).
 - **Loads of several members ahead of an unrelated constant store** (the products stored after it): the source read
@@ -4054,6 +4056,11 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `const CHBString &` argument (`Ctemicscpapi::processEvent`). A local pointer copy (`T *p = m_p; p->x`) gives the
   same; a `long long` read through an accessor gives `mov.w K,r1; add rN,r1; mov.l @r1; mov.l @(4,r1)`, and values
   passed by `const int &` from such a field go through `int v = p->field();` copies (`CPSoundSettingsHandler`).
+- **Device registers through `<hw/inout.h>`**: in C drivers the same unsplit `mov.w 0x220,r1; add r1,r3; mov.l @r3`
+  is `in32(base + 0x220)`, while `mov.w 0x1c0,r0; mov.l r1,@(r0,r3)` is a direct `*(volatile uint32_t *)` store; one
+  function can mix both. An `out32` whose address is built after the value comes from the value in a variable first
+  (`v = ...; out32(addr, v);`). A 16-bit store of a constant loaded with `mov.l` (`0xfa60`, not `mov.w`) is
+  `out16()`, whose promoted `_Uint16t` parameter keeps it positive (pci-sh7785 `hw_config.c`).
 - **One register for several list walks**: three loops over the same list sharing one callee-saved register (and the
   firmware's `this` one register higher than ours) use one function-level iterator, not a `for` declaration each
   (`Ctemicscpapi::executeSACReading`, 168 to 5 halfwords).
@@ -4642,6 +4649,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   (`mov.l @(8,r14),r1; tst r1,r1; mov.l @(20,r1),r5; mov.b @r5,r1`, ours loads both into r5) is
   `strcmp(n->value, "") == 0`: GCC folds it to the same byte test, but `*n->value == 0`, `n->value[0]`, `strlen`, a
   path local or a cast pointer tie the node to the string's register (SSSProcess `GDM_GetDbVersion`, 3 to 0).
+
+- **Every register of an inlined helper one higher than the original's** (a pointer the original loads into r8
+  in r9, the caller's locals shifted with it): one status variable assigned by two calls whose ranges overlap a
+  third value. A helper that tests `r = GetResult(...)` and later `r = GetNext(...)` gives `r` one pseudo whose
+  first range crosses the pointer's, so the pointer can't share `r`'s register; a separate variable for each call
+  frees it (SSSProcess `GDM_ParseResult`, 379 to 75). Read the conflicts in a `-dg` dump (`;; N conflicts:` in
+  `.greg`) to find which pseudo blocks the register.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
