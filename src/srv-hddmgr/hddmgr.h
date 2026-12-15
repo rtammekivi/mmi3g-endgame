@@ -46,9 +46,10 @@ struct hddmgr_attr {
     iofunc_attr_t attr;
     int id;
     struct hddmgr_ocb *ocbList;
-    int f2a0;
-    char f2a4[0x100];
-    char f3a4[0x4a8 - 0x3a4];
+    int attached;
+    char path[0x100];
+    char f164[0x100];
+    int f264;
 };
 
 typedef struct hddmgr_cfg {
@@ -83,7 +84,7 @@ typedef struct hddmgr {
     struct hddmgr_attr attr;
     struct hddmgr_f4a8 {
         int f0;
-        int f4;
+        struct hddmgr_attr *devs;
         int f8;
         int fc;
         int f10;

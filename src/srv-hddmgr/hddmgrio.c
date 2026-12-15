@@ -150,7 +150,7 @@ int hddMgrIoInit(hddmgr_t *mgr)
     mgr->f4a8[0].f8 = 0;
     mgr->f4a8[0].f10 = 0;
     mgr->f4a8[0].fc = 0;
-    mgr->f4a8[0].f4 = 0;
+    mgr->f4a8[0].devs = NULL;
     mgr->f4a8[0].f0 = -1;
     mgr->fcdc = 0;
     mgr->fcd8 = 0;
@@ -308,9 +308,9 @@ int hddMgrAttach(void)
     iofunc_attr_init(&mgr->attr.attr, S_IFNAM | 0666, NULL, NULL);
     mgr->attr.attr.mount = &mgr->mount;
     mgr->attr.ocbList = NULL;
-    *mgr->attr.f2a4 = '\0';
-    mgr->attr.f2a0 = 1;
-    *mgr->attr.f3a4 = '\0';
+    *mgr->attr.path = '\0';
+    mgr->attr.attached = 1;
+    *mgr->attr.f164 = '\0';
     mgr->resmgrId = mgr->attr.id = resmgr_attach(mgr->dpp, &mgr->resmgrAttr, hddMgrCfg.path, _FTYPE_ANY,
                                                     _RESMGR_FLAG_BEFORE, &mgr->connectFuncs, &mgr->ioFuncs,
                                                     mgr);
@@ -524,4 +524,70 @@ void hddMgrOcbFree(IOFUNC_OCB_T *ocb)
     free(ocb->f20);
     free(ocb->name);
     free(ocb);
+}
+
+int hddMgrCountDevs(void) __asm__("FUN_08044270");
+int hddMgrCountDevs(void)
+{
+    int n = 0;
+    int i;
+    int errorLock;
+
+    if (hddMgr.f4a8[0].f0 >= 0 && hddMgr.f4a8[0].devs != NULL) {
+        errorLock = hddMgrLockMountpt(&hddMgr);
+#line 1148
+        assert(!errorLock);
+        for (i = 0; i <= hddMgr.f4a8[0].f0; i++)
+            if (hddMgr.f4a8[0].devs[i].id != -1)
+                n++;
+        errorLock = hddMgrUnlockMountpt(&hddMgr);
+#line 1157
+        assert(!errorLock);
+    }
+    return n;
+}
+
+int hddMgrDetachAttr(hddmgr_t *mgr, IOFUNC_ATTR_T *attr) __asm__("FUN_08044310");
+int hddMgrDetachAttr(hddmgr_t *mgr, IOFUNC_ATTR_T *attr)
+{
+    int ret;
+    int errlock;
+    const char *path;
+    IOFUNC_OCB_T *ocb;
+
+    if (mgr == NULL || attr == NULL)
+        return EINVAL;
+    ret = EINVAL;
+    errlock = hddMgrLockMountpt(mgr);
+#line 1249
+    assert(!errlock);
+    if (attr->id == -1 && attr->attached == 0)
+        ret = EOK;
+    errlock = hddMgrUnlockMountpt(mgr);
+#line 1255
+    assert(!errlock);
+    if (ret == EOK)
+        return EOK;
+    ret = EOK;
+    if (resmgr_detach(mgr->dpp, attr->id, 0) != 0)
+        ret = errno;
+    path = attr->path ? attr->path : attr->f164;
+    hddMgrLogWarning(0, "Hddmgr detach from path <%s> accomplished with: %s", path, strerror(ret));
+    if (ret == EOK) {
+        errlock = hddMgrLockMountpt(mgr);
+#line 1271
+        assert(!errlock);
+        attr->attached = 0;
+        attr->id = -1;
+        errlock = hddMgrUnlockMountpt(mgr);
+#line 1275
+        assert(!errlock);
+        if (attr->ocbList != NULL) {
+            hddMgrLogError(0, "Hddmgr detach from path <%s> ... closing descriptors abnormally.", path);
+            for (ocb = attr->ocbList; ocb != NULL; ocb = ocb->next)
+                mgr->mount.funcs->ocb_free(ocb);
+            ret = EOK;
+        }
+    }
+    return ret;
 }
