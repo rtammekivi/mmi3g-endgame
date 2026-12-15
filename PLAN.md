@@ -162,15 +162,29 @@ one file each (`dev-mv2trace.md`).
 Harman's INIC flash resource manager, GCC 2.95.3 C, 58 functions behind the asm-first link; functions go to C one
 file each (`dev-inic-flasher.md`).
 
+## dev-ipc
+
+Harman's IPC resource manager, GCC 3.4.4 `-m4a` C, 173 functions behind the asm-first link; functions go to C one
+file each (`dev-ipc.md`).
+
+## dev-mlb
+
+Harman's MLB resource manager, GCC 3.4.4 `-m4a` C, 133 functions behind the asm-first link; functions go to C one
+file each (`dev-mlb.md`).
+
+## layermanager
+
+Harman's display layer manager, 139 functions behind the asm-first link; functions go to C one file each
+(`layermanager.md`).
+
 ## Harman ifs-root binaries still copied from stock
 
 `make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
 verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `<name>.md` for its notes.
 
-- Harman resource managers and drivers: `layermanager`, `dev-ipc`, `dev-mlb`, `dev-sysregs`,
-  `rdhex`, `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,
-  `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
+- Harman resource managers and drivers: `dev-sysregs`, `rdhex`, `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`,
+  `videotest`, `dev-nvram`, `ejecthandler`, `if-test`, `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
 - Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`, `checkFreeMem`, `MMI3GPerfLoad`,
   `showtimes`.
 
