@@ -104,6 +104,7 @@
 08050848 src/SSSProcess/GDM_GetVersion.c
 08050a2c src/SSSProcess/GDM_GetDbVersion.c
 08050e04 src/SSSProcess/GDM_BuildCommand.c
+08050f74 src/SSSProcess/GDM_ParseResult.c
 0805133c src/SSSProcess/GDM_CheckList.c
 08051380 src/SSSProcess/GDM_IsComplete.c
 080513e8 src/SSSProcess/GDM_FreeMsg.c
