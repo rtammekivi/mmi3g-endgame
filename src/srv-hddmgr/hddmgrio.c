@@ -159,8 +159,8 @@ int hddMgrIoInit(hddmgr_t *mgr)
     mgr->f4a8[0].parts = 0;
     mgr->f4a8[0].devs = NULL;
     mgr->f4a8[0].f0 = -1;
-    mgr->fcdc = 0;
-    mgr->fcd8 = 0;
+    mgr->prefixes = 0;
+    mgr->prefixCount = 0;
     if ((ret = pthread_mutex_init(&mgr->mountptMutex, NULL)) != EOK)
         return ret;
     if ((ret = pthread_mutex_init(&mgr->handlersMutex, NULL)) != EOK)
@@ -1283,4 +1283,37 @@ int hddMgrAddPartition(const struct hddmgr_part *src)
         ret = ENOMEM;
     }
     return ret;
+}
+
+int hddMgrPrefixAdd(hddmgr_t *mgr, const char *path, int value) __asm__("FUN_080460e4");
+int hddMgrPrefixAdd(hddmgr_t *mgr, const char *path, int value)
+{
+    struct hddmgr_prefix *tab;
+    char *dup;
+    int len;
+    int n;
+    int v;
+
+    if (mgr == NULL || path == NULL)
+        return EINVAL;
+    len = strlen(path);
+    if (len > 0xfd)
+        return ENAMETOOLONG;
+    if (len == 0)
+        return EINVAL;
+    v = value == -1 ? 0 : value;
+    n = mgr->prefixCount;
+    tab = realloc(mgr->prefixes, (n + 1) * sizeof(*tab));
+    if (tab == NULL)
+        return ENOMEM;
+    mgr->prefixes = tab;
+    dup = strdup(path);
+    if (dup == NULL)
+        return ENOMEM;
+    memset(&mgr->prefixes[n], 0, sizeof(*tab));
+    mgr->prefixes[n].path = dup;
+    mgr->prefixes[n].value = v;
+    mgr->prefixes[n].len = len;
+    mgr->prefixCount = n + 1;
+    return EOK;
 }
