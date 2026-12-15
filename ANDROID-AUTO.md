@@ -80,7 +80,7 @@ screen covered it no longer leaves a black screen.
 Control socket: `aad` connects to `127.0.0.1:37001` and sends `SESSION 1`/`SESSION 0` around a phone session and
 `SHOW`/`HIDE`; the HMI sends `SHOWN 1|0` when the screen connects or disconnects (`aad` sets the video focus from it),
 key lines `K P|R <code>`, `K T <code> <direction> <clicks>`, `K M <code> <direction>` (`aad` sends the phone key down and up together on `K P` and ignores `K R`; `aad -r` forwards both as they come; the screen's own keys carry one more number, `K P <code> 0 0 <stamp>`, `K T <code> <direction> <clicks> <stamp>`, `K M <code> <direction> 0 <stamp>`: the time the HMI queued the event, `System.currentTimeMillis()` modulo 10^8, which `aad` compares with its own clock for the `ms in the HMI` figure of its key log line), the car data lines in
-"Car data", the audio management lines in "Audio", and `MEDIA 1|0` while Android Auto holds or loses the speakers. During a
+"Car data", the audio management lines in "Audio", and `MEDIA 1|0` while Android Auto holds or loses the speakers (a pause from the HMI, such as a mute, keeps `MEDIA 1`). During a
 session the HMI logs every key code it sees (`key <code> P|R [shown] [media]`) to `/tmp/aa-hmi.log`. The HMI's socket has `TCP_NODELAY`, and `aad` answers every
 key line with a space (the HMI trims it): on card 1121 neither was there and a key line written while the previous
 one was still unacknowledged waited for `aad`'s delayed ACK, about 200 ms (car log 2026-12-13: of 38 gaps between

@@ -69,10 +69,15 @@ static int holds(int st)
 	return st == S_STARTED || st == S_AUDIBLE;
 }
 
+static int shown(int st)
+{
+	return holds(st) || st == S_PAUSED;
+}
+
 static void set(int slot, int st)
 {
-	if (slot == FOCUS_MEDIA && holds(st) != holds(f.state[slot]) && f.hmi)
-		out("MEDIA %d\n", holds(st));
+	if (slot == FOCUS_MEDIA && shown(st) != shown(f.state[slot]) && f.hmi)
+		out("MEDIA %d\n", shown(st));
 	if (f.state[slot] != st && f.io.log)
 		f.io.log("focus %s conn %d: %s -> %s", slot_names[slot], conn_of(slot), state_names[f.state[slot]],
 			 state_names[st]);
