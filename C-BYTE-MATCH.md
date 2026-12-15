@@ -4691,6 +4691,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the index before its decrement that the closing `cmp/pl` tests, is `while (i-- > 0) ... s[i] ...` with `i = len`;
   `for (i = len - 1; i >= 0; i--)` tests the new index with `cmp/pz`, and `s[i - 1]` with `i > 0` strength-reduces to
   a pointer (srv-starter-QNX `countArgs`).
+- **Entry pointer and result in one register**: a guarded lookup whose loaded entry, field value and error constant all
+  live in `r0` (`mov.l @(r0,r1),r0; tst r0,r0; bt L; mov.l @(28,r0),r0; bra out; nop; L: mov #-1,r0`) is one variable
+  reused for all three: `ret = (int)db->cmds[id]; if (ret != 0) ret = ((struct Ent *)ret)->slot; else ret = -1;`. A
+  separate `e` keeps `ret` live across it in another register. When the error value is 0 the `else ret = 0` is
+  redundant after the zero test and cse's jump following drops it; the original's separate `mov #0,r0` then needs
+  `-fno-cse-follow-jumps` in the file's flags (SSSProcess GdmDb accessors).
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 

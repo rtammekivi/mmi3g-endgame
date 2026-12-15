@@ -221,14 +221,28 @@ each (`snoopy.md`).
 The SPOT top CPU thread monitor, GCC 3.4.4 C++ against libecpp-ne behind the asm-first link; functions go to C++ one file
 each (`thogs.md`).
 
+## proc_tracker
+
+The thread tracker over direct serial output, GCC 3.4.4 `-O2` with the frame pointer, against libecpp-ne,
+behind the asm-first link; functions go to C one file each (`proc_tracker.md`).
+
+## PrintTime
+
+The boot-time stamp printer, a static executable with QNX's libc linked in, behind the asm-first link; its own
+functions go to C one file each, the static libc stays in asm (`PrintTime.md`).
+
+## if-test
+
+The conditional command runner (board, PCI device, file tests; `$IP`/`$SERVER` substitution), GCC 3.4.4 against
+libsocket and libc, behind the asm-first link; functions go to C one file each (`if-test.md`).
+
 ## Harman ifs-root binaries still copied from stock
 
 `make fw` packs these from the firmware file. Each one becomes its own component under `src/<name>/`, built and
 verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `<name>.md` for its notes.
 
-- Harman resource managers and drivers: `if-test`, `eject-cd` (`usr/bin`, `usr/sbin`).
-- Small Harman tools: `proc_tracker`, `PrintTime`.
+- Harman resource managers and drivers: `eject-cd` (`usr/sbin`).
 
 Out of scope: NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
 `libGLES_CM`, `libEGL`, `libned`), QNX builds (`USER=pspbuild`/`toolsbuild`/`oscomp`/`osbuild`: `devb-eide-hbfpga`,

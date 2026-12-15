@@ -1,0 +1,72 @@
+# if-test link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 08040f00 08042960
+section .rodata 080429ec 08042f0c
+section .data 08043f14 08044350
+section .bss 08044568 08044970
+object @SOCK .text 08042900 08042900 .rodata 08042f0c 08042f0c .data 08044348 08044348 .bss 08044970 08044970
+object @LIBC .text 08042960 08042960 .rodata 08042f0c 08042f0c .data 08044350 08044350 .bss 08044970 08044970
+align .text 5
+hashorder split
+import free 08040e74
+import warn 08040e68
+import strchr 08040e5c
+export __set_fpscr 08042940 function 48
+import strlen 08040e50
+import pci_detach 08040e44
+import exit 08040e38
+# linker _end 08044970
+# linker _GLOBAL_OFFSET_TABLE_ 0804443c
+import pci_find_class 08040e2c
+# linker _edata 080444fc
+import access 08040e20
+import fwrite 08040e14
+import _Stderr 08044518 size=80
+import ltoa 08040e08
+import atexit 08040dfc
+import inet_ntoa_r 08040df0
+import strcmp 08040de4
+export main 08040f00 function 1276
+import err 08040dd8
+import getopt 08040dcc
+# linker __bss_start 080444fc
+import fopen 08040dc0
+import _init_libc 08040db4
+import inet_aton 08040da8
+import strdup 08040d9c
+import pci_attach 08040d90
+# linker _btext 08040e80
+import sscanf 08040d84
+export __fpscr_values 08044348 object 8
+import pci_find_device 08040d78
+import realloc 08040d6c
+import htonl 08040d60
+import strncmp 08040d54
+import getifaddrs 08040d48
+import __get_errno_ptr 08040d3c
+import optind 08044514
+import fprintf 08040d30
+import environ 08044510
+import calloc 08040d24
+export __udivsi3_i4 08042910 function 48
+import spawnvpe 08040d18
+import mmap 08040d0c
+import putenv 08040d00
+import strtoul 08040cf4
+import optarg 0804450c
+import confstr 08040ce8
+import malloc 08040cdc
+import errx 08040cd0
+import puts 08040cc4
+import perror 08040cb8
+import _syspage_ptr 08044508
+import memcpy 08040cac
+import freeifaddrs 08040ca0
+import fgets 08040c94
+import _Ctype 08044504
+import errno 08044500
+# linker _DYNAMIC 08044354
+import snprintf 08040c88
+import strerror 08040c7c
+import printf 08040c70
+export __sdivsi3_i4 08042900 function 14
+import putchar 08040c64
