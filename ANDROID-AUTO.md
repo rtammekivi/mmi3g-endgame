@@ -466,8 +466,13 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
    audio focus, source 12 is no longer the phone's choice`. Start music on the phone again: step 1 again.
 7. Connect a phone that is already playing: the source is selected as in step 1 once the row exists (`source: the
    phone plays, Android Auto source not loaded yet` may come first).
-8. Android Auto switched off in the MMI (`aa_off`) or the HMI not answering: 8 s after the request `source: the MMI
-   did not select Android Auto in 8000 ms, the phone loses the media focus`, the phone stops.
+8. Android Auto switched off in the MMI (`aa_off`) or the HMI not answering: 30 s after the request `source: the MMI
+   did not select Android Auto in 30000 ms, the phone loses the media focus`, the phone stops.
+9. Start the car with the phone connected and music playing on it, so the request comes while the unit still starts
+   (`slog` `CPU: 100 %`): HMI `source: the phone plays: source <n> -> 12`, some seconds of silence, then `aad.log`
+   `player: opened by pid <io-media>`, `player: pid <n> asks for the feed, session 1`, `player: play` and `source:
+   Android Auto selected <ms> ms after the phone asked` with up to 15000 ms or so; the music plays. Card
+   `0c62558b9c` gave up after 8 s here and the radio came back.
 
 ## Car test: native source, cluster and status line
 
@@ -1165,7 +1170,12 @@ The pieces:
   on the media application's timer thread, without a screen event: when the tuner has the audio focus it loses it
   the way the MEDIA key takes it (`TunerActionProxyImpl.audioFocusLost` and `releaseAudio`, media `setAudioFocus`,
   cluster audio source choice 1). When the mediastore is not there yet the wish waits for it. `aad` gives the HMI
-  8 s (`SRC_WAIT_MS`) to make MME play; after that the phone gets `LOSS` and the HMI `SRC 0`.
+  30 s (`SRC_WAIT_MS`) to make MME play; after that the phone gets `LOSS` and the HMI `SRC 0`. The HMI sends
+  `resume` only when MMI3GApplication reports the source ready (playback state 1; until then `[MC audio stream] not
+  ready to play`): 2.4 s after `setActiveMedia` on an idle unit, 11.7 s during the start (`CPU: 100 %`), which the
+  first limit of 8 s cut off (`source 12 ends, the tuner gets the audio back`, then state 1 and `not audible`).
+  `player.c` logs who opens and closes `/dev/aad/player` and who asks for the feed (`player: opened by pid <n>`,
+  `player: pid <n> asks for the feed, session <0|1>`, `player: closed by pid <n>[, the player]`).
 - Back to the source before: the phone's focus release (request 4) is passed on as `SRC 0` after 1.5 s without a new
   request and without PCM. If the phone chose the source, the HMI leaves it: the tuner gets its audio channel and
   focus back (media `setAudioFocus(false)` and `releaseAudio`, `TunerAudioMgmt.requestAudioChannel`), or the media

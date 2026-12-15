@@ -54,7 +54,7 @@ extern const char aa_hu_key[];
 #define KEY_CHANGED 64
 #define TURN_FILE "/fs/tmpfs/aa_turn"
 #define TURN_MAX 8
-#define SRC_WAIT_MS 8000
+#define SRC_WAIT_MS 30000
 #define SRC_LINGER_MS 1500
 #define STAMP_MOD 100000000L
 

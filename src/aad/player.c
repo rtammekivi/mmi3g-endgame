@@ -117,9 +117,13 @@ static int live(const struct player_ocb *o)
 
 static int do_open(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handle, void *extra)
 {
+	int r;
+
 	if (!p.on)
 		return ENOENT;
-	return iofunc_open_default(ctp, msg, handle, extra);
+	r = iofunc_open_default(ctp, msg, handle, extra);
+	logmsg("player: opened by pid %d (%d)", (int)ctp->info.pid, r);
+	return r;
 }
 
 static int do_stat(resmgr_context_t *ctp, io_stat_t *msg, RESMGR_OCB_T *o)
@@ -230,6 +234,7 @@ static int do_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o)
 		nbytes = 4;
 		break;
 	case PLAYER_DCMD_FEED:
+		logmsg("player: pid %d asks for the feed, session %d", (int)ctp->info.pid, on);
 		snprintf(out.s, sizeof(out.s), "%s", p.feed);
 		nbytes = strlen(out.s) + 1;
 		break;
@@ -289,6 +294,7 @@ static int do_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o)
 static int do_close(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *o)
 {
 	iofunc_notify_remove(ctp, p.notify);
+	logmsg("player: closed by pid %d%s", (int)ctp->info.pid, o->player ? ", the player" : "");
 	if (o->player && live(o) && p.want) {
 		p.want = 0;
 		queue(PLAYER_CLOSED);
