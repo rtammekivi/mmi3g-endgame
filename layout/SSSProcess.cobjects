@@ -18,6 +18,12 @@
 0804bba0 src/SSSProcess/GcfGdm_ChanInit.c
 0804bc98 src/SSSProcess/GcfGdm_ChanReinit.c
 0804bcb0 src/SSSProcess/GcfGdm_ChanConfig.c
+0804c24c src/SSSProcess/GcfGdm_RunInit.c
+0804c298 src/SSSProcess/GcfGdm_Reset.c
+0804c350 src/SSSProcess/GcfGdm_AddPending.c
+0804c488 src/SSSProcess/GcfGdm_SetStateName.c
+0804c568 src/SSSProcess/GcfGdm_ReportError.c
+0804c5c4 src/SSSProcess/GcfGdm_Connect.c
 0804e030 src/SSSProcess/GcfGdmData_SetEntries.c
 0804e07c src/SSSProcess/GcfGdmData_GetEntries.c
 0804e0d4 src/SSSProcess/GcfGdmData_SetStates.c
