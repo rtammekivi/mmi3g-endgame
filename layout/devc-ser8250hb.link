@@ -1,0 +1,154 @@
+# devc-ser8250hb link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 0804297c 08050800
+section .rodata 08050ccc 08052660
+section .data 08053748 08053804
+section .bss 08053adc 08053d2c
+object @LIBS .text 08050120 08050120 .rodata 08052660 08052660 .data 08053804 08053804 .bss 08053d2c 08053d2c
+align .data 3
+hashorder split
+import free 080428d8
+import dispatch_block 080428bc
+import _amblksiz 08053ad8
+import atomic_set 080428a0
+export __movstrSI12_i4 0804f9a0 function 14
+import close 08042884
+import pthread_sleepon_lock 08042868
+import pthread_attr_setdetachstate 0804284c
+import MsgReply 08042830
+import resmgr_msgreadv 08042814
+import strchr 080427f8
+import TimerSettime 080427dc
+import open 080427c0
+export __set_fpscr 0804f9e0 function 48
+import strlen 080427a4
+import _mmap 08042788
+import MsgSendvs 0804276c
+import pthread_atfork 08042750
+import resmgr_msg_again 08042734
+import pthread_sleepon_broadcast 08042718
+import exit 080426fc
+import pthread_sleepon_unlock 080426e0
+import iofunc_func_init 080426c4
+import pthread_mutex_lock 080426a8
+# linker _end 08053d2c
+# linker _edata 080539f4
+export __udivdi3_i4 0804fa80 function 32
+import _Stderr 08053a88 size=80
+import _Salloc_once 08053a78 size=12
+import dispatch_create 0804268c
+import SignalWaitinfo 08042670
+import resmgr_detach 08042654
+import procmgr_session 08042638
+import getsubopt 0804261c
+import ThreadCtl 08042600
+import atexit 080425e4
+import iofunc_ocb_free 080425c8
+import sprintf 080425ac
+import iofunc_write_verify 08042590
+import _Sfree_list 08053a70
+import delay 08042574
+export pmd_power 0804eb80 function 464
+import pthread_mutex_unlock 08042558
+import strcmp 0804253c
+import pthread_sleepon_wait 08042520
+import MsgSendPulse_r 08042504
+import MsgSendsv 080424e8
+import atomic_sub 080424cc
+import MsgSendv 080424b0
+import pthread_sleepon_signal 08042494
+import iofunc_read_verify 08042478
+import InterruptAttach 0804245c
+import TimerCreate 08042440
+export main 08043ee0 function 668
+import memset 08042424
+import getopt 08042408
+# linker __bss_start 080539f4
+import _init_libc 080423ec
+import strtoull 080423d0
+import pci_attach 080423b4
+import sigaction 08042398
+# linker _btext 08042900
+import memcmp 0804237c
+export __fpscr_values 080537fc object 8
+import rsrcdbmgr_devno_attach 08042360
+import dispatch_context_alloc 08042344
+import iofunc_notify_remove 08042328
+import atoh 0804230c
+import rsrcdbmgr_devno_detach 080422f0
+import procmgr_daemon 080422d4
+import resmgr_msgwritev 080422b8
+import strncpy 0804229c
+import iofunc_pathconf_default 08042280
+import mmap_device_memory 08042264
+import strncmp 08042248
+import signal 0804222c
+import iofunc_notify 08042210
+import iofunc_attr_unlock 080421f4
+import __progname 08053a6c
+import __get_errno_ptr 080421d8
+import optind 08053a68
+export __divdi3_i4 0804fa00 function 100
+import atomic_sub_value 080421bc
+import pthread_once 080421a0
+import iofunc_attr_lock 08042184
+import __tls 08042168
+import strcat 0804214c
+import message_connect 08042130
+import fprintf 08042114
+import MsgError 080420f8
+import write 080420dc
+import _connect 080420c0
+import atomic_clr 080420a4
+import calloc 08042088
+import basename 0804206c
+import MsgSendPulse 08042050
+import ConnectClientInfo_r 08042034
+export __udivsi3_i4 0804f9b0 function 48
+import mmap 08042018
+import pci_attach_device 08041ffc
+import sigaddset 08041fe0
+import __stackavail 08041fc4
+import fflush 08041fa8
+import _Salloc_mutex 08053a60 size=8
+export __udivmoddi4 0804faa0 function 1644
+import strtoul 08041f8c
+import vsnprintf 08041f70
+import optarg 08053a5c
+import iofunc_notify_trigger 08041f54
+import malloc 08041f38
+import _curbrk 08053a58
+import getuid 08041f1c
+import puts 08041f00
+import _syspage_ptr 08053a54
+export __movstr_i4_odd 0804f96e function 42
+import resmgr_attach 08041ee4
+import atomic_add 08041ec8
+import iofunc_ocb_detach 08041eac
+import memcpy 08041e90
+import InterruptUnmask 08041e74
+import getpid 08041e58
+import resmgr_devino 08041e3c
+import pulse_attach 08041e20
+import errno 08053a50
+import iofunc_attr_init 08041e04
+import _Stdout 08053a00 size=80
+import pci_detach_device 08041de8
+# linker _DYNAMIC 0805367c
+import ConnectClientInfo 08041dcc
+import munmap 08041db0
+import snprintf 08041d94
+import pthread_attr_init 08041d78
+import strerror 08041d5c
+import sigemptyset 08041d40
+import pthread_create 08041d24
+import iofunc_devctl_default 08041d08
+export __movstr_i4_even 0804f968 function 48
+import __shadow_imask 080539f8
+import atomic_toggle 08041cec
+import MsgSend 08041cd0
+import InterruptMask 08041cb4
+import printf 08041c98
+import getgid 08041c7c
+import dispatch_handler 08041c60
+import strcpy 08041c44
+import putchar 08041c28

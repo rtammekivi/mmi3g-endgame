@@ -38,6 +38,13 @@ Links with ld 2.15. Graph code (`nv-audio.cc`) is GCC 3.3.5 `-O0 -fomit-frame-po
 
 The Harman code in C; SQLite 3.3.7 is built from its source. The Harman code is GCC 3.4.4 `-Os -fno-gcse`.
 
+## SSSProcess
+
+The speech services process (`usr/bin/SSSProcess`), C, about 2270 functions: GCF services, audio matrix, memo
+recorder, uni audio reader. It links from firmware asm with `tools/linkasm.py` (`hashorder split`); C objects go into
+`layout/SSSProcess.cobjects` one function at a time. Looks like PSSBSSProcess's GCC 3.4.4 `-Os -fno-gcse` and shares
+its `main.c` skeleton (`SSSProcess.md`).
+
 ## libhybrid
 
 Hybrid Graphics' JNI library (`lsd/libhybrid.so`), about 1200 functions. The JNI wrappers are C; left are the
@@ -82,13 +89,52 @@ C++, libstdc++/libsupc++, QNX libc. Harman functions go to C one file each; then
 ## srv-hddmgr
 
 The HDD resource manager, C, about 220 functions. Links from firmware asm with C objects by address in
-`layout/srv-hddmgr.cobjects`; GCC 3.4.4 `-O3 -fno-regmove` with the frame pointer (`srv-hddmgr.md`).
+`layout/srv-hddmgr.cobjects`; GCC 3.4.4 `-Os -fno-omit-frame-pointer -fno-strict-aliasing -fno-crossjumping
+-fno-rerun-cse-after-loop` (`srv-hddmgr.md`).
 
 ## pci-sh7785
 
-The SH7785 PCI server (`usr/bin/pci-sh7785`, `PL_qnx_pci-sh7785`), GCC 3.4.4 `-m4a`, 89 functions behind the
-asm-first link (ld 2.16.1, `hashorder split`); QNX's static slog object (`slog-1.17-nopic.s`) is linked behind
-`libc.so.2`. Functions go to C unit by unit.
+The SH7785 PCI server (`usr/bin/pci-sh7785`, `PL_qnx_pci-sh7785`), GCC 3.4.4 `-m4a -O2 -fomit-frame-pointer`, behind
+the asm-first link (ld 2.16.1, `hashorder split`); QNX's static slog object (`slog-1.17-nopic.s`) is linked behind
+`libc.so.2`. The PCI server unit from `0x08042980` to `main` (one translation unit: literals shared up to `main`)
+goes to C next; the parked config-file loader is in `pci-sh7785.md`.
+
+## devc-ser8250hb
+
+Harman's 8250 serial driver on io-char (`usr/bin/devc-ser8250hb`), GCC 3.4.4 `-m4a`, 151 functions behind the
+asm-first link (ld 2.16.1, `hashorder split`, `.data` 8-aligned by `units/align.o`). The code from `0x08050120` (the
+`_Salloc_*` allocator helpers) and QNX's static slog are linked behind `libc.so.2`.
+
+## vdev-logvolmgr
+
+Harman's logical volume manager (`usr/bin/vdev-logvolmgr`), GCC 3.4.4 `-m4`, 297 functions behind the asm-first
+link (ld 2.16.1, `hashorder split`). libgcc's objects sit between `libsocket.so.2` and `libc.so.2` on the link line
+(`@SOCKET`, `@LIBC`), QNX's static slog behind `libc.so.2`.
+
+## multicored
+
+Harman's multicore logging daemon (`usr/bin/multicored`, QNX 6.3.0 SP2 PSP10 runtime: crt objects without
+`SHARED`), GCC 3.4.4 `-m4a`, 225 functions behind the asm-first link (ld 2.16.1, `hashorder split`). libgcc sits
+between `libsocket.so.2` and `libc.so.2` (`@SOCKET`, `@LIBC`); the slog object behind `libc.so.2` is an older build
+than `qnx/slog/slog-nopic.s` (the same functions, other scheduling) and stays asm.
+
+## devb-sdc-hbfpga
+
+Harman's SD card block driver on io-blk/CAM (`usr/bin/devb-sdc-hbfpga`), GCC 3.4.4 `-m4a`, 174 functions behind the
+asm-first link (ld 2.16.1, `hashorder split`, `linkasm.py --pic`). Its PCI DMA code (`pciDma_alloc_opts`,
+`_pcidma_conf`) is PIC with `.data.rel.ro` tables, likely deva-ctrl-hbfab's `pcidma*.c`; the PIC code from
+`0x08056280` (the `getenv` user) is linked between `libcam.so.2` and `libc.so.2` (`@CAM`, `@LIBC`).
+
+## srv_drivehandler
+
+The CAM disc drive handler, HB framework C++ (`HBOperatingSystemQNX`, `CSGDriveHandlerStub`, `CSPLoaderControl*`),
+about 2300 functions behind the asm-first link (ndr's layout); C++ goes to source unit by unit as `split` lines
+(`srv_drivehandler.md`). MMI3GApplication's HB classes (`CHBTrace`) are the reference for shared code.
+
+## dev-irc
+
+The InfotainmentRecorder (slog filter into buffer, log files and clients), HB framework C++, about 1800 functions
+behind the asm-first link (ndr's layout); C++ goes to source unit by unit (`dev-irc.md`).
 
 ## Harman ifs-root binaries still copied from stock
 
@@ -96,16 +142,12 @@ asm-first link (ld 2.16.1, `hashorder split`); QNX's static slog object (`slog-1
 verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one first links from firmware asm and goes
 to C unit by unit, with a `<name>.md` for its notes.
 
-- `usr/bin/SSSProcess`: speech services process (C, GCF services, audio matrix, memo recorder), 1.3 MB.
-- HB framework C++ (`HBOperatingSystemQNX`, `CHBTrace`): `usr/bin/srv_drivehandler`, `usr/apps/dev-irc`.
-- Harman resource managers and drivers: `vdev-logvolmgr`, `multicored`, `devb-sdc-hbfpga`,
-  `devc-ser8250hb`, `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
+- Harman resource managers and drivers: `layermanager`, `dev-mv2trace`, `srv-starter-QNX`, `srv-starter-ClientQNX`,
   `vdev-medialaunch`, `mme-update`, `dev-ipc`, `dev-mlb`, `dev-inic-flasher`, `dev-sysregs`, `rdhex`, `wrhex`,
   `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`, `videotest`, `dev-nvram`, `ejecthandler`, `if-test`,
-  `if-start`, `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
+  `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
 - Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`, `checkFreeMem`, `MMI3GPerfLoad`,
-  `showtimes`, `usr/apps/bench/TimeLogger`, `usr/apps/floater`,
-  `proc/boot/mkprocsymlinks`.
+  `showtimes`.
 
 Out of scope: NVIDIA's driver and GL builds (`devg-NVMiniRM`, `devg-NVMEM`, `devg-NVTS`, `NvElfLoader`, `GPIOSet`,
 `libGLES_CM`, `libEGL`, `libned`), QNX builds (`USER=pspbuild`/`toolsbuild`/`oscomp`/`osbuild`: `devb-eide-hbfpga`,

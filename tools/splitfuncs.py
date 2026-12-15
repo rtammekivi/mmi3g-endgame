@@ -83,7 +83,7 @@ def main():
         addr = m.group(1)
         if any(l.startswith("\t.section") for l in body[1:]):
             sys.exit("%s: FUN_%s switches section; give it its own cobjects line" % (src, addr))
-        name = "FUN_" + addr
+        name = named.get(addr, "FUN_" + addr)
         path = os.path.join(outdir, "c_%s.s" % addr)
         with open(path, "w") as f:
             f.write("\n".join(head + body) + "\n")

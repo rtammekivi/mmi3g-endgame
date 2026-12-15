@@ -63,10 +63,12 @@ while read -r addr src rest; do
     cc=$GCC_3_4_4/gcc
     cflags=()
     asflags=()
+    redef=()
     for f in $flags; do
         case $f in
             -gcc=2.95) cc=$GCC_2_95_3/gcc ;;
             -nopad) asflags=(--no-pad-sections) ;;
+            -redefine-sym=*) redef+=("--redefine-sym=${f#-redefine-sym=}") ;;
             *) cflags+=("$f") ;;
         esac
     done
@@ -77,11 +79,12 @@ while read -r addr src rest; do
     "$cc/xgcc" -B"$cc/" -m4a -ml -fno-leading-underscore "${qnxdefs[@]}" -I"$(dirname "$path")" "${cflags[@]}" \
         -S -o "c/$name.s" "$path"
     "${as[@]}" --isa=sh4a "${asflags[@]}" -o "c/$name.o" "c/$name.s"
-    sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "c/$name.o"
+    sh4-unknown-linux-gnu-objcopy -R .comment -R .ident "${redef[@]}" "c/$name.o"
     echo "$name c/$name.o $addr$sections" >> cplace.txt
 done < <(cat "$cobjects" 2>/dev/null || true)
 if [ -s cplace.txt ]; then
-    python3 -I "$root/tools/cplace.py" "$link" cplace.txt c
+    sh4-unknown-linux-gnu-nm -g --defined-only slog.o | awk 'NF==3 {print $3}' > real.txt
+    python3 -I "$root/tools/cplace.py" --real real.txt "$link" cplace.txt c
     while read -r name obj rest; do
         grep '^object ' "c/$name.place" >> cobjects.txt
         awk '$1=="place" {print $2, $3, $4}' "c/$name.place" >> placement.txt
@@ -116,12 +119,12 @@ python3 "$root/tools/soshdr.py" --sizes-from "$original" "$ifs/proc/boot/libc.so
 inputs=()
 for x in $order; do
     case $x in
-        @LIBS) inputs+=(libc.so.2 slog.o) ;;
+        @LIBS) inputs+=(libc.so.2) ;;
         *) inputs+=("$x") ;;
     esac
 done
 "$ld" -EL -m shlelf_nto -dynamic-linker /usr/lib/ldqnx.so.2 -z now -z nocombreloc -o pci-sh7785.elf \
-    crt1.o crti.o crtbegin.o "${inputs[@]}" crtend.o crtn.o
+    crt1.o crti.o crtbegin.o "${inputs[@]}" slog.o crtend.o crtn.o
 python3 "$root/tools/qnx_info.py" --paddr 0x0d156000 --size 75060 --usage "$root/src/pci-sh7785/pci-sh7785.use" \
     pci-sh7785.elf pci-sh7785 NAME=pci-sh7785 DATE=2007/07/13_14-34-49_UTC HOST=OEKAN22I USER=BAchauer \
     PLABEL=PL_qnx_pci-sh7785_07285A QNX_VERSION=632 QNX_LABEL=RL_qnx_os_632a_PSP3_07283A GCC_VERSION=3.4.4 CPU=sh
