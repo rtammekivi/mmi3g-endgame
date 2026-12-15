@@ -17,10 +17,10 @@ int parse_options(int argc, char *argv[])
     char buf[20];
     int clear = 0;
 
-    g_49c = 2;
-    g_4a0 = 2;
-    g_498 = 1;
-    g_480 = 1;
+    max_usb_links = 2;
+    max_sd_links = 2;
+    max_sd1_links = 1;
+    max_sd0_links = 1;
     mode = 2;
     while ((c = getopt(argc, argv, "MS:u:s:E:n:N:cP:")) != -1) {
         memset(buf, 0, sizeof(buf));
@@ -52,11 +52,11 @@ int parse_options(int argc, char *argv[])
             break;
         case 'n':
             if (optarg)
-                g_49c = strtol(optarg, NULL, 0);
+                max_usb_links = strtol(optarg, NULL, 0);
             break;
         case 'N':
             if (optarg)
-                g_4a0 = strtol(optarg, NULL, 0);
+                max_sd_links = strtol(optarg, NULL, 0);
             break;
         case 's':
             if (optarg)
