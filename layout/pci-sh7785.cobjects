@@ -11,3 +11,4 @@
 08044300 src/pci-sh7785/pci_free_irq.c .rodata=0804f98c -O2 -fomit-frame-pointer
 08044be0 src/pci-sh7785/alloc_resource.c .rodata=0804fa90 -O2 -fomit-frame-pointer
 08044020 src/pci-sh7785/pci_free_resource.c .rodata=0804f910 -O2 -fomit-frame-pointer
+08043ba0 src/pci-sh7785/pci_alloc_resource.c .rodata=0804f870 -O2 -fomit-frame-pointer
