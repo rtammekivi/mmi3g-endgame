@@ -1238,6 +1238,10 @@ The pieces:
   `AndroidAutoLink.keepShown`; for 15 s, or until a key or `hide`, `FwHMI.showScreen` (through `combiScreen`)
   drops a media screen (20000-29999) asked for terminal 0 while the Android Auto screen is up and the link keeps
   it as the screen to go back to.
+- Key lights: stock lights TUN or MED when the tuner's or the media state machine is entered (`TunerSMM`,
+  `MediaSMM`: `setHKIlluminationExclusive`), which does not happen when the phone takes or gives back the audio
+  under the Android Auto screen. With the radio as the stock application `select` lights MED (2) and
+  `tunerTakesAudio` lights TUN (1): HMI `source: key <n> lit, ...`.
 - The radio under Android Auto: taking the source for the phone leaves the tuner's state machine where it was, so
   the radio can be the active stock application (`TunerStatus.hmiActive`) without the audio focus. Stock only asks
   for the tuner's connection when that application is entered, so TUN and a station select did nothing there.

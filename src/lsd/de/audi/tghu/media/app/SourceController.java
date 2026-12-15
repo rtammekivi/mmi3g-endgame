@@ -15,6 +15,8 @@ import org.dsi.ifc.tvtuner.DSITVTuner;
 import org.dsi.ifc.media.DSIMedia;
 import org.dsi.ifc.base.DSIBase;
 import java.io.File;
+import de.audi.atip.base.Framework;
+import de.audi.atip.hmi.KbdService;
 import java.io.FileOutputStream;
 import de.audi.atip.hmi.modelaccess.HMIModelApp;
 import de.audi.atip.hmi.model.TextListCell;
@@ -225,6 +227,7 @@ public class SourceController
             this.mediaPlayer.audioMgr.setAudioFocus(true);
             this.mediaPlayer.audioMgr.demute();
             ATIPServices.getSystemApp().getModelBank().combiCurrentAudioSourceChoice.setValue(1);
+            this.keyLight(2);
         }
         AndroidAutoLink.keepShown();
         if (this.activeSource == 12) {
@@ -286,6 +289,23 @@ public class SourceController
         tunerAudioMgmt.requestAudioChannel(n);
         tunerAudioMgmt.demute();
         ATIPServices.getSystemApp().getModelBank().combiCurrentAudioSourceChoice.setValue(0);
+        this.keyLight(1);
+    }
+
+    private void keyLight(int n) {
+        if (!TunerStatus.hmiActive) {
+            return;
+        }
+        try {
+            KbdService kbdService = Framework.getKeyboardService();
+            if (kbdService != null) {
+                kbdService.setHKIlluminationExclusive(n, true);
+                this.note("key " + n + " lit, the radio is the stock application and " + (n == 2 ? "media" : "the tuner") + " has the audio");
+            }
+        }
+        catch (Throwable throwable) {
+            this.note("key light: " + throwable);
+        }
     }
 
     private void radioTakes() {
