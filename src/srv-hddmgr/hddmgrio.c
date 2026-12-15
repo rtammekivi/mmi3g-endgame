@@ -1221,3 +1221,20 @@ int hddMgrWaitForPartitions(int timeout, int *pending)
         *pending = count;
     return 0;
 }
+
+int hddMgrClearPartitions(void) __asm__("FUN_08045e60");
+int hddMgrClearPartitions(void)
+{
+    struct hddmgr_part *head;
+    struct hddmgr_part *p;
+
+    head = hddMgr.f4a8[0].parts;
+    if (head != NULL) {
+        p = head;
+        do {
+            atomic_clr(&p->flags, 3);
+            p = p->next;
+        } while (p != NULL);
+    }
+    return 0;
+}
