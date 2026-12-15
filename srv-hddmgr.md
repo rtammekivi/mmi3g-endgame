@@ -99,3 +99,12 @@ and parks or detaches the drive by temperature, height and SMART state. C, built
   (`case 1`, `case 3`, default) at run time, and puts the `-5` block between the argument checks and the
   `iofunc_unblock_default` call; mine threads each constant `state` through the `switch` (no compare left) and
   keeps the `-5` block in the loop. Ruled out: a signed `state`, `switch (ret)` in the loop, a `do`/`while`.
+- The mount fdinfo handler (`0x80488d4`): all but one delay slot matches, with `if ((n = iofdinfo(...)) == -1) err
+  = errno; else err = EOK;`, `_IO_SET_FDINFO_LEN(ctp, n)` and `pathlen < n ? pathlen : n` for the reply length.
+  The original fills the `bf.s` after `cmp/eq #-1,r0` with `mov r0,r9` (the copy to `n`) and keeps the argument pop
+  `add #4,r15` before it; mine swaps the two. Ruled out: `n = ...; if (n == -1)`, `err = n == -1 ? errno : EOK`,
+  `unsigned n`, `err = EOK` before the call, declaration order.
+- The mount space handler (`0x8048a44`): all but the `msg`/`combine` registers match (`MsgSend(ocb->fd, msg,
+  sizeof(msg->i), &msg->o, sizeof(msg->o))`, the combine flag as in lseek). The original keeps `msg` in `r10` and
+  `combine` in `r11`; mine swaps them. Ruled out: `err = EOK` before the call, before `mgr` or before the checks
+  (the lseek and lock shapes), `combine` before `mgr`, declaration order.

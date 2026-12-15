@@ -2314,6 +2314,14 @@ header (`-include`), patched functions in an own file under `src/<library>/`. Th
 with a different compiler than the vendor's own: QNX's GCC 2.95 saves `pr` in every frame-pointer function, the
 nto build does not, so a leaf function that keeps `pr` off the stack points to the nto compiler (Gracenote zlib).
 A builtin `memcpy` that calls a renamed function means the object was renamed after compiling (`-redefine-sym`).
+A static library one binary already has in C is often in another one byte for byte: compile its sources and slide each
+object over the other binary's function starts with relocations masked (io-char and libpm from PSSBSSProcess are
+50 objects of devc-ser8250hb). Their cobjects lines name the first binary's files and `<name>.deps` its dirs. The
+sources call still-asm code by the first binary's `FUN_`/`d_`/`s_` names: the second binary's relocated pool words
+at each reloc site give the new address of every name (minus the in-place addend), and `layout/<name>.redefine`
+(objcopy `--redefine-syms`, applied to every C object) maps old names to the new ones, to a static object's real name
+(`slogf`) or, for a function the first binary has in C and the second still in asm, from its real name to `FUN_`.
+An object that only differs in the zero fill after its last function wants `-nopad` there.
 A library the vendor changed throughout goes in as a checked-in copy of the upstream files, edited to match
 (mme-becker's mpeg4ip in `src/mme-becker/mp4v2`). Code the binary lacks against a release is usually an older
 release, not a vendor deletion: date the base from the upstream history (CVS imports on GitHub keep per-file logs
