@@ -27,6 +27,14 @@ typedef struct rcvid_list {
     unsigned nextId;
 } rcvid_list_t;
 
+typedef struct hddmgr_cfg {
+    int f0;
+    char *path;
+    char pad8[0x74 - 0x8];
+    unsigned flags;
+} hddmgr_cfg_t;
+
+
 typedef struct hddmgr {
     iofunc_mount_t mount;
     pthread_mutex_t mountptMutex;
@@ -136,6 +144,9 @@ THREAD_POOL_PARAM_T *hddMgrIoBlock(THREAD_POOL_PARAM_T *ctp) __asm__("FUN_080446
 int hddMgrIoHandler(THREAD_POOL_PARAM_T *ctp) __asm__("FUN_0804677c");
 void hddMgrThreadBuffDestroy(void *buf) __asm__("FUN_08043404");
 int hddMgrQueueInit(void *queue, int count, int arg, int timeout) __asm__("FUN_080509fc");
+int hddMgrFsmInit(void *fsm, void *table) __asm__("FUN_0804afec");
+int hddMgrEventInit(void *queue, dispatch_t *dpp, int arg) __asm__("FUN_08050958");
+int hddMgrTimerPulse(message_context_t *ctp, int code, unsigned flags, void *handle) __asm__("FUN_08044a20");
 
 time_t getTimestamp(void) __asm__("FUN_08050f78");
 time_t loadTimestamp(void) __asm__("FUN_08050f90");
