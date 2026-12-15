@@ -1,0 +1,159 @@
+# multicored link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 08042c7c 0805a820
+section .rodata 0805a894 0805ea12
+section .data 0805fb08 0805fb4c
+section .bss 0805fdc8 080606f0
+object @SOCKET .text 08059ba8 08059ba8 .rodata 0805e908 0805e908 .data 0805fb40 0805fb40 .bss 080606f0 080606f0
+object @LIBC .text 0805a400 0805a400 .rodata 0805ea08 0805ea08 .data 0805fb48 0805fb48 .bss 080606f0 080606f0
+hashorder split
+import sigprocmask 08042bdc
+import free 08042bc0
+import dispatch_block 08042ba4
+export __movstrSI12_i4 08059be0 function 14
+import close 08042b88
+import pthread_cond_timedwait 08042b6c
+import sched_yield 08042b50
+import fcntl 08042b34
+import pthread_attr_setdetachstate 08042b18
+import MsgReply 08042afc
+import div 08042ae0
+import open 08042ac4
+export __set_fpscr 08059c40 function 48
+import strlen 08042aa8
+import ClockTime_r 08042a8c
+import pthread_mutex_init 08042a70
+import MsgReadv 08042a54
+import _exit 08042a38
+import listen 08042a1c
+import iofunc_unblock_default 08042a00
+import atoi 080429e4
+import pthread_mutex_trylock 080429c8
+import sigdelset 080429ac
+import ClockId_r 08042990
+import exit 08042974
+import iofunc_func_init 08042958
+import pthread_cond_wait 0804293c
+import pthread_mutex_lock 08042920
+import pthread_mutex_destroy 08042904
+import htons 080428e8
+# linker _end 080606f0
+# linker _edata 0805fd5c
+import access 080428cc
+import fwrite 080428b0
+import strftime 08042894
+import pthread_mutexattr_init 08042878
+export __udivdi3_i4 08059d60 function 32
+import pthread_self 0804285c
+import socket 08042840
+import _Stderr 0805fd78 size=80
+import dispatch_create 08042824
+import resmgr_detach 08042808
+import vfork 080427ec
+import fstatvfs64 080427d0
+import atexit 080427b4
+import iofunc_ocb_free 08042798
+import delay 0804277c
+import pthread_mutex_unlock 08042760
+import strcmp 08042744
+import MsgSendv 08042728
+import time 0804270c
+import iofunc_read_verify 080426f0
+import tcgetattr 080426d4
+import ntohs 080426b8
+export main 08046900 function 1440
+import memset 0804269c
+import localtime 08042680
+import getopt 08042664
+# linker __bss_start 0805fd5c
+import _init_libc 08042648
+import procmgr_event_notify 0804262c
+import recvfrom 08042610
+import strdup 080425f4
+import sigaction 080425d8
+# linker _btext 08042c00
+import sigfillset 080425bc
+export __fpscr_values 0805fb40 object 8
+import pthread_cond_init 080425a0
+import dispatch_context_alloc 08042584
+import iofunc_notify_remove 08042568
+import realloc 0804254c
+import pthread_sigmask 08042530
+import htonl 08042514
+import accept 080424f8
+import strncpy 080424dc
+import strncmp 080424c0
+import read 080424a4
+import iofunc_notify 08042488
+import iofunc_attr_unlock 0804246c
+import getifaddrs 08042450
+import __progname 0805fd74
+import sendto 08042434
+import devctl 08042418
+import __get_errno_ptr 080423fc
+import dispatch_destroy 080423e0
+import cfsetospeed 080423c4
+import pthread_setschedparam 080423a8
+export __divdi3_i4 08059ce0 function 100
+import pthread_attr_setinheritsched 0804238c
+import chdir 08042370
+import pthread_once 08042354
+import iofunc_attr_lock 08042338
+import ntohl 0804231c
+import inet_addr 08042300
+import fprintf 080422e4
+import fstat 080422c8
+import environ 0805fd70
+import write 080422ac
+import iofunc_open_default 08042290
+import calloc 08042274
+import rename 08042258
+import cfsetispeed 0804223c
+import pthread_getschedparam 08042220
+import getpgrp 08042204
+import fstat64 080421e8
+export __udivsi3_i4 08059c10 function 48
+import lseek 080421cc
+import ftruncate 080421b0
+import __stackavail 08042194
+import SignalKill_r 08042178
+import select 0804215c
+export __udivmoddi4 08059d80 function 1644
+import strtoul 08042140
+import vsnprintf 08042124
+import optarg 0805fd6c
+import getprotobyname 08042108
+import resmgr_msgread 080420ec
+import cfgetispeed 080420d0
+import iofunc_notify_trigger 080420b4
+import malloc 08042098
+import dup2 0804207c
+import perror 08042060
+import _syspage_ptr 0805fd68
+export __movstr_i4_odd 08059bae function 42
+import resmgr_attach 08042044
+import iofunc_ocb_detach 08042028
+import memcpy 0804200c
+import freeifaddrs 08041ff0
+import shutdown 08041fd4
+import MsgWritev 08041fb8
+import _Ctype 0805fd64
+import getpid 08041f9c
+import execve 08041f80
+import errno 0805fd60
+import iofunc_attr_init 08041f64
+import setsockopt 08041f48
+# linker _DYNAMIC 0805fa24
+import bind 08041f2c
+import snprintf 08041f10
+import pthread_attr_init 08041ef4
+import strerror 08041ed8
+import pthread_create 08041ebc
+import iofunc_devctl_default 08041ea0
+export __movstr_i4_even 08059ba8 function 48
+import cfgetospeed 08041e84
+import pthread_cond_signal 08041e68
+import waitpid 08041e4c
+export __sdivsi3_i4 08059c00 function 14
+import dispatch_handler 08041e30
+import strcpy 08041e14
+import clock_gettime 08041df8

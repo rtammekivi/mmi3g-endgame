@@ -509,6 +509,12 @@ Binaries whose `main` is GCC 3.4 get their libgcc from QNX's GCC 3.4 `lib1funcs.
 `objcopy --strip-symbol`). Unlike FSF's, `__fpscr_values` is initialised in `.data`; `__set_fpscr` has `.size` 48
 for 28 bytes of code (set explicitly, origin unknown).
 
+A `__fpscr_values` in the executable's `.bss` (exported, no `R_SH_COPY`, `.data` 8 bytes shorter) is the 2.95
+branch's own `L_set_fpscr` (`qnx/libgcc/_set_fpscr.s`: a `.comm`, `.size` 28). ld keeps a common against a shared
+definition only when that one is weak or a function, so the build makes the libc stub's `__fpscr_values` `.weak`
+(TimeLogger). That binary's imports also needed `layout/so/sdk7.sizes`, sdk1 with `malloc` 40 and `gettimeofday`
+176.
+
 An old-layout executable can still carry QNX 6.3.2's crt objects: `.data` holds `__dso_handle` and `.fini` is 0x8c
 bytes as in the shared libraries. Then all four of `crti crtn crtbegin crtend` take `SHARED=1` and only `crt1` stays
 the old-SDK one (test-dev-nvram, ipc-test).
@@ -2153,7 +2159,8 @@ struct copies all go to `__movstr_i4_even`. Archive it after `libgcc1.o` and lin
 ifs-root files with `QNX_info` (libmamacfilter, test-dev-nvram) use `tools/qnx_info.py` instead: it keeps the
 loaded data, appends `QNX_info`, the optional `QNX_usage` (`--usage <source>`) and `.shstrtab` with their section
 headers, trims each `PT_LOAD` to its last non-empty section, reduces the empty `PT_NOTE` to type and alignment, and
-for executables zeroes `p_paddr` on `PT_PHDR` and the writable `PT_LOAD`.
+for executables zeroes `p_paddr` on `PT_PHDR` and the writable `PT_LOAD`. `--data-paddr` keeps the writable
+`PT_LOAD`'s physical address (vdev-logvolmgr, whose data segment also carries its bss: `--fill-bss`).
 Such executables have a file size that is not page-rounded (`--size`). `--pack` moves every `PT_LOAD` after the first
 up to the end of the data before it (readsmart: the data `PT_LOAD` 2 bytes up, to the end of `.rodata`) while
 `PT_DYNAMIC` keeps ld's offset, so tools that read the dynamic section must go through its vaddr (`sostub.py
@@ -2194,6 +2201,11 @@ address, as in linkso (SSSProcess: a library marker on a 32-byte boundary). Copy
 inside them (`_ZTVN10__cxxabiv117__class_type_infoE+8` in a typeinfo) stay symbolic. Ghidra body ranges that
 swallow literal pool words hide those words from linkasm: `tools/bodies_pools.py <binary> <bodies>` cuts the
 targets of PC-relative loads out of the code ranges.
+The opposite case: a Ghidra range that ends 2 bytes short of a word boundary (a `mov.w` constant left out) starts
+the pool after it as a data region at a halfword address, whose words asmsrc writes as `.ualong`, which linkasm
+does not name; a PLT word there drops its import's first reference (devc-ser8250hb's `dispatch_block` moved in
+`.dynstr`). Extend such a range by the halfword. Ghidra refuses a project path with a component starting with `.`
+(a worktree under `~/.t3`): run `ghidra-analyzeHeadless` with a project directory elsewhere.
 A name goes into `.dynstr` when a library defines or imports it after a regular object referenced it, and when a
 regular object references it after a library defined or imported it. So a name sits right after the soname of the
 first library that defines or imports it among those linked after its first reference, unless an object after that
