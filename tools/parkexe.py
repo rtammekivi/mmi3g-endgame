@@ -4,7 +4,10 @@ instructions as `.short`, literal pool words by symbol where the rebuilt link ha
 entry from the original's `.dynsym`, a label of the unstripped rebuilt ELF, assembled `-L` so `.LC` literals show),
 the rest raw.
 
-parkexe.py <original> <start> <end> <rebuilt.elf> > body.s"""
+parkexe.py <original> <start> <end> [<rebuilt.elf>] > body.s
+
+Without the ELF only imports are named: a first pass for a function whose C is not the same size, so the
+spliced build has the original's layout and its unstripped link names the rest."""
 import argparse
 import struct
 import subprocess
@@ -64,11 +67,11 @@ def main():
     ap.add_argument("original")
     ap.add_argument("start", type=lambda s: int(s, 16))
     ap.add_argument("end", type=lambda s: int(s, 16))
-    ap.add_argument("elf")
+    ap.add_argument("elf", nargs="?")
     args = ap.parse_args()
     d = open(args.original, "rb").read()
     imp, v2o = imports(d)
-    lab = labels(args.elf)
+    lab = labels(args.elf) if args.elf else {}
     base = v2o(args.start)
     code = d[base:base + args.end - args.start]
     pool = {}
