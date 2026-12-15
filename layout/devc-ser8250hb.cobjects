@@ -6,6 +6,7 @@
 080471e0 src/PSSBSSProcess/io-char/tti.c
 080478e0 src/PSSBSSProcess/io-char/tti2.c
 08047f20 src/PSSBSSProcess/io-char/wait.c
+08048300 src/PSSBSSProcess/io-char/tti_page.c
 08048420 src/PSSBSSProcess/io-char/tti_unpage.c
 08048540 src/PSSBSSProcess/io-char/tto_checkclients.c
 08048620 src/PSSBSSProcess/io-char/tcflush_dev.c
