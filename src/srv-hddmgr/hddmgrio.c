@@ -1668,3 +1668,23 @@ int hddMgrSetAccess(int sup, int adv, int def, int unblock)
     hddMgrPulseCount++;
     return 0;
 }
+
+int hddMgrConnectFits(hddmgr_t *mgr, struct _io_connect *msg) __asm__("FUN_08046d34");
+int hddMgrConnectFits(hddmgr_t *mgr, struct _io_connect *msg)
+{
+    unsigned len;
+    unsigned max;
+    int ok;
+
+    if (mgr == NULL || msg == NULL)
+        return 0;
+    len = msg->path_len + sizeof(*msg);
+    max = mgr->resmgrAttr.msg_max_size;
+    if (msg->extra_type != _IO_CONNECT_EXTRA_NONE)
+        ok = len + msg->extra_len <= max;
+    else
+        ok = len <= max;
+    if (!ok)
+        hddMgrLogError(0, "Received message size exceeds reserved space.");
+    return ok;
+}
