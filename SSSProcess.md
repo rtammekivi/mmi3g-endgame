@@ -1,0 +1,23 @@
+# SSSProcess
+
+Build facts and open functions of the SSSProcess whole link (`PLAN.md`). The procedure and the general source shapes
+are in `WHOLE-BINARY.md`.
+
+## Build
+
+`make SSSProcess` links the firmware file (ifs-root executable, 1.3 MB) byte for byte from the asm generated from the
+firmware file plus the C objects in `layout/SSSProcess.cobjects`.
+
+- Link order: `crt1 crti crtbegin unit0 libpal_core libpal_audio libtools libparsercreator libsac libscp_core unit1
+  libsvox libsse libm libasound libsocket libc crtend crtn`, ld 2.16.1 `-z now --gc-sections`. unit0 is `main.c`
+  (`.text` up to `0804b700`) with its config tables (`.rodata` up to `0811b8d0`, `.data` up to `0817f4d0`): only its
+  names stand in `.dynstr` before the libraries' blocks. Everything else is unit1, whose imports follow
+  `libscp_core.so` in reference order (`hashorder split`).
+- Five imports without a PLT slot (`read_nr4`, `write_ni[124]`, `write_nr4`) had their only references in sections
+  `--gc-sections` dropped: `gcname` lines place them.
+- `layout/SSSProcess.bodies` is Ghidra's function bodies (FindFunctions, FuncBodies) cut by `tools/bodies_pools.py`,
+  with the entries of `FUN_0808eec8` and `FUN_08093e28` put back (the cut took their first halfword as a pool word).
+  `tools/ghidra.sh` refuses a project under a path with a `.` component (`.t3` worktrees): run
+  `ghidra-analyzeHeadless` with a project directory elsewhere.
+- `main` (`0804b2ac`, 1072 bytes) and the `.rodata` that starts with the `#-- HOSTAGENT` text have the shape of
+  PSSBSSProcess's `main.c`.
