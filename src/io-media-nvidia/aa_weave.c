@@ -2,15 +2,41 @@ int open(const char *path, int flags, ...);
 int read(int fd, void *buf, unsigned n);
 int close(int fd);
 
+int clock_gettime(int id, void *ts);
+
 int aa_weave(void *cap);
+void aa_switches(void);
+int aa_single(int first);
+int aa_early_skip(void *sink, void *surf);
+void aa_wait_begin(void *sink);
+void aa_wait_end(void);
+void aa_lat_reset(void);
+void aa_lat_push(unsigned k);
+void aa_lat_cap(void *worker);
 
 int aa_vfshift = 0;
 int aa_vstock = 0;
+int aa_vsingle = 0;
+int aa_vfield = 0;
+int aa_vsrc1 = 0;
+void *aa_vearly = 0;
+unsigned aa_vearly_n = 0;
 unsigned aa_cap_late = 0;
 
 static int weave;
 static int shift;
+static int one;
+static int field;
+static int single;
 static unsigned calls;
+static unsigned skipped;
+
+static unsigned mono_ms(void)
+{
+    long ts[2];
+    clock_gettime(2, ts);
+    return (unsigned)ts[0] * 1000 + ts[1] / 1000000;
+}
 
 static int read_int(const char *path, int dflt)
 {
@@ -32,21 +58,147 @@ static int read_int(const char *path, int dflt)
     return neg ? -v : v;
 }
 
+void aa_switches(void)
+{
+    weave = read_int("/fs/tmpfs/aa_vweave", 1) == 1;
+    shift = read_int("/fs/tmpfs/aa_vfshift", 0);
+    if (shift > 3)
+        shift = 3;
+    if (shift < -3)
+        shift = -3;
+    aa_vstock = read_int("/fs/tmpfs/aa_vpoll", 1) == 0;
+    field = read_int("/fs/tmpfs/aa_vfield", 0) == 1;
+    one = field || read_int("/fs/tmpfs/aa_vone", 0) == 1;
+    aa_vfield = field && weave && shift == 0;
+}
+
 int aa_weave(void *cap)
 {
     int on;
-    if (!(calls++ & 63)) {
-        weave = read_int("/fs/tmpfs/aa_vweave", 1) == 1;
-        shift = read_int("/fs/tmpfs/aa_vfshift", 0);
-        if (shift > 3)
-            shift = 3;
-        if (shift < -3)
-            shift = -3;
-        aa_vstock = read_int("/fs/tmpfs/aa_vpoll", 1) == 0;
-    }
-    on = weave && *(char **)((char *)cap + 0x494) == (char *)cap + 0x444;
+    if (!(calls++ & 63))
+        aa_switches();
+    aa_vsrc1 = *(char **)((char *)cap + 0x494) == (char *)cap + 0x444;
+    on = weave && aa_vsrc1;
     aa_vfshift = on ? shift : 0;
+    aa_vsingle = on && one;
     return on;
+}
+
+int aa_single(int first)
+{
+    if (first)
+        single = aa_vsingle;
+    return single;
+}
+
+static struct {
+    unsigned t0, n, queued, queuedmax, wait, waitmax, unknown;
+} rs;
+
+static int ring_queued(void *sink)
+{
+    char *b;
+    unsigned i, n, busy = 0;
+    if (**(void ***)sink != (void *)0x08112400)
+        return -1;
+    b = *(char **)((char *)sink + 256);
+    n = *(unsigned *)((char *)sink + 260);
+    if (!b || n > 4)
+        return -1;
+    for (i = 0; i < n; i++)
+        busy += *(int *)(b + i * 20 + 12) <= 0;
+    return busy ? busy - 1 : 0;
+}
+
+int aa_early_skip(void *sink, void *surf)
+{
+    if (surf != aa_vearly || ring_queued(sink) < 1)
+        return 0;
+    skipped++;
+    return 1;
+}
+
+void aa_wait_begin(void *sink)
+{
+    int q = ring_queued(sink);
+    rs.t0 = mono_ms();
+    rs.unknown += q < 0;
+    if (q > 0) {
+        rs.queued += q;
+        if ((unsigned)q > rs.queuedmax)
+            rs.queuedmax = q;
+    }
+}
+
+void aa_wait_end(void)
+{
+    unsigned d = mono_ms() - rs.t0;
+    rs.n++;
+    rs.wait += d;
+    if (d > rs.waitmax)
+        rs.waitmax = d;
+}
+
+int nv_parse_id(void *self, unsigned *a, unsigned *b, unsigned *c) __asm__("FUN_080a0400");
+
+static struct {
+    unsigned at[64];
+    unsigned pushed;
+    int ok, off;
+    unsigned last, seen, fresh, same, n, sum, min, max, moved;
+} ls;
+
+void aa_lat_reset(void)
+{
+    ls.pushed = 0;
+    ls.ok = 0;
+}
+
+void aa_lat_push(unsigned k)
+{
+    ls.at[k & 63] = mono_ms();
+    ls.pushed = k + 1;
+}
+
+void aa_lat_cap(void *worker)
+{
+    unsigned a, id, c, now, k, d, n = 0, cand = 0;
+    if (nv_parse_id(worker, &a, &id, &c) < 0)
+        return;
+    if (ls.seen && id == ls.last) {
+        ls.same++;
+        return;
+    }
+    ls.seen = 1;
+    ls.last = id;
+    ls.fresh++;
+    now = mono_ms();
+    for (k = ls.pushed; k > 0 && ls.pushed - k < 16; k--) {
+        if (now - ls.at[(k - 1) & 63] > 300)
+            break;
+        n++;
+        cand = k - 1;
+    }
+    if (n == 1 && now - ls.at[cand & 63] >= 50) {
+        if (!ls.ok || ls.off != (int)(id - cand))
+            ls.moved++;
+        ls.off = id - cand;
+        ls.ok = 1;
+    }
+    if (!ls.ok)
+        return;
+    k = id - ls.off;
+    if (k >= ls.pushed || ls.pushed - k > 60)
+        return;
+    d = now - ls.at[k & 63];
+    if (d > 2000)
+        return;
+    if (!ls.n || d < ls.min)
+        ls.min = d;
+    if (d > ls.max)
+        ls.max = d;
+    ls.sum += d;
+    ls.n++;
 }
 
 long time(long *t);
@@ -57,7 +209,7 @@ void aa_capstat(void *cap);
 
 static struct {
     long t;
-    unsigned sent, drop, renders, ticks, late;
+    unsigned sent, drop, renders, ticks, late, early, skip;
     int minfree, maxpend;
 } cs;
 
@@ -68,7 +220,7 @@ void aa_capstat(void *cap)
     int fr = *(int *)(c + 0x360), pend = *(int *)(c + 0x330);
     unsigned sent, drop, late;
     long now;
-    char line[128];
+    char line[192];
     if (*(char **)(c + 0x494) != c + 0x444 || !w)
         return;
     cs.renders++;
@@ -90,9 +242,21 @@ void aa_capstat(void *cap)
     late = aa_cap_late;
     if (sent < cs.sent || drop < cs.drop)
         cs.sent = cs.drop = 0;
-    iom_dbg_line(line, sprintf(line, "cap %lds sent %u drop %u renders %u minfree %d maxpend %d late %u poll %d\n",
+    iom_dbg_line(line, sprintf(line, "cap %lds sent %u drop %u renders %u minfree %d maxpend %d late %u poll %d "
+                                     "one %d field %d early %u skip %u\n",
                                now - cs.t, sent - cs.sent, drop - cs.drop, cs.renders, cs.minfree, cs.maxpend,
-                               late - cs.late, !aa_vstock));
+                               late - cs.late, !aa_vstock, aa_vsingle, aa_vfield, aa_vearly_n - cs.early,
+                               skipped - cs.skip));
+    iom_dbg_line(line, sprintf(line, "lat %lds new %u same %u push-cap %u/%u/%u ms of %u (off %d, moved %u) "
+                                     "ring %d.%u max %u wait %u/%u ms of %u\n",
+                               now - cs.t, ls.fresh, ls.same, ls.min, ls.n ? ls.sum / ls.n : 0, ls.max, ls.n,
+                               ls.off, ls.moved, rs.unknown ? -1 : rs.n ? (int)(rs.queued / rs.n) : 0,
+                               rs.n ? rs.queued * 10 / rs.n % 10 : 0, rs.queuedmax, rs.n ? rs.wait / rs.n : 0,
+                               rs.waitmax, rs.n));
+    ls.fresh = ls.same = ls.n = ls.sum = ls.min = ls.max = 0;
+    rs.n = rs.queued = rs.queuedmax = rs.wait = rs.waitmax = rs.unknown = 0;
+    cs.early = aa_vearly_n;
+    cs.skip = skipped;
     cs.t = now;
     cs.sent = sent;
     cs.drop = drop;

@@ -70,6 +70,11 @@ int nvma_vip_get(nvma_vip *v, unsigned char x, int *out)
     return 1;
 }
 
+extern "C" int aa_vfield;
+extern "C" int aa_vsrc1;
+extern "C" int aa_vip_read(nvma_vip *v, nvma_surf *s, unsigned long long timeout, unsigned long long *ts, void *dst,
+                           unsigned int len);
+
 int nvma_vip_read(nvma_vip *v, nvma_surf *s, unsigned long long timeout, unsigned long long *ts, void *dst,
                   unsigned int len) __asm__("FUN_08156420");
 int nvma_vip_read(nvma_vip *v, nvma_surf *s, unsigned long long timeout, unsigned long long *ts, void *dst,
@@ -79,6 +84,8 @@ int nvma_vip_read(nvma_vip *v, nvma_surf *s, unsigned long long timeout, unsigne
         nvma_error = 101;
         return 0;
     }
+    if (aa_vfield && aa_vsrc1)
+        return aa_vip_read(v, s, timeout, ts, dst, len);
     return nvma_vip_capture(v, s, timeout, ts, dst, len);
 }
 

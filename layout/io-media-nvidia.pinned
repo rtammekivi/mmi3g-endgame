@@ -57,6 +57,9 @@
 00000000 src/io-media-nvidia/aa_weave.c
 00000000 src/io-media-nvidia/aa_copy_field.c
 #: patch FUN_08154c80
+00000000 src/io-media-nvidia/aa_vfield.c
+08156340 src/io-media-nvidia/nvma_vip_ops.cc
+#: patch FUN_08156420
 0809af20 src/io-media-nvidia/nedl_nvma_objects.c
 #: patch FUN_0809b1a0
 081561a0 src/io-media-nvidia/nvma_vip_create.cc
