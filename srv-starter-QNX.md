@@ -8,9 +8,9 @@ the asm-first link (ld 2.16.1, `hashorder split`).
   from `lib1funcs-3.4.s`, `slog-1.17-nopic` (`0x08048f40`-`0x08049380`). `mkifs_strip.py --fill-bss`.
 - libsocket's stub drops `_DYNAMIC` (`soshdr.py --drop`): `.dynstr` has it after `libecpp-ne.so.4`, as
   srv-starter-ClientQNX, whose single function shows the compiler: GCC 3.4.4 C `-O2 -fno-omit-frame-pointer
-  -falign-*=1 -fno-regmove -frename-registers -fno-gcse -fno-rerun-cse-after-loop -fno-cse-follow-jumps`
-  (`srv-starter-ClientQNX.md`). The state-name tables in `.data` are the client's `hbsrvstr.h` arrays.
-- The C units take those flags plus `-fno-unit-at-a-time` (`layout/srv-starter-QNX.cobjects`). `utils.c` is one
+  -falign-*=1 -fno-regmove -frename-registers -fno-gcse -fno-rerun-cse-after-loop` (`srv-starter-ClientQNX.md`). The state-name tables in `.data` are the client's `hbsrvstr.h` arrays.
+- The C units take those flags plus `-fno-cse-follow-jumps -fno-unit-at-a-time` (`layout/srv-starter-QNX.cobjects`);
+  they compile the same without `-fno-cse-follow-jumps`. `utils.c` is one
   source in the original (`utils_*` strings from `0x08049720` to `0x08049a40`); its matched runs are separate objects
   for now, and `process.c` reaches spawnProcess's `"???"` as `s_08049888`.
 
@@ -19,7 +19,8 @@ the asm-first link (ld 2.16.1, `hashorder split`).
 - `main` (`0x08041eb0`): 9 halfwords, the registers of the `-e` (`config.err = NULL`) and `-s` (`config.status = 1`)
   cases swapped (r3/r2 against r8/r0). Case order `c d h o p v g s e` gives the firmware layout; `... g e s` fixes the
   registers but lays `s` first (48). Sweeps over the positions of `s` and `e`, `continue`, and `default: break;` did
-  not beat 9. The frame is `char cfgfile[1025]` cleared with `memset(..., 1024)`; the loop is
+  not beat 9. The swapped registers look like reload's round robin over the case stores (C-BYTE-MATCH.md): enumerate
+  the case orders that give each case its firmware slot. The frame is `char cfgfile[1025]` cleared with `memset(..., 1024)`; the loop is
   `do { c = getopt(); switch (c) {...} } while (c != -1);`. The SIGTERM handler after it (`0x08042158`) shares its
   `"%s"`, so it waits for `main`.
 - `utils_debug`/`utils_error` (`0x080421b0`/`0x08042294`): 23 halfwords each with `-fcse-follow-jumps

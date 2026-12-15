@@ -44,38 +44,35 @@ int main(int argc, char *argv[])
     int packageCount;
     int interfaceCount;
 
-    for (;;) {
-        c = getopt(argc, argv, "ceiIsp:rvPbh");
-        if (c == -1)
-            break;
+    while ((c = getopt(argc, argv, "ceiIsp:rvPbh")) != -1) {
         switch (c) {
         case 'p':
             package = strtoul(optarg, &optarg, 0);
+            break;
+        case 'b':
+            blocking = 1;
             break;
         case 'e':
             action = 1;
             execute = 1;
             cmd = 2;
             break;
-        case 'b':
-            blocking = 1;
-            break;
-        case 'I':
-            getInfoBlk = 1;
+        case 'P':
+            waitAll = 1;
             break;
         case 'c':
             getCount = 1;
+            break;
+        case 'i':
+            getInfo = 1;
+            break;
+        case 'I':
+            getInfoBlk = 1;
             break;
         case 's':
             action = 1;
             shutdown = 1;
             cmd = 3;
-            break;
-        case 'P':
-            waitAll = 1;
-            break;
-        case 'i':
-            getInfo = 1;
             break;
         case 'v':
             getVersion = 1;
@@ -135,7 +132,9 @@ int main(int argc, char *argv[])
 
     if (getInfo) {
         info.requested = package;
-        if (devctl(fd, DCMD_HBSRVSTR_GET_PACKAGE_INFO, &info, sizeof(info), 0) == 0) {
+        if (devctl(fd, DCMD_HBSRVSTR_GET_PACKAGE_INFO, &info, sizeof(info), 0) != 0) {
+            puts("devctl error: DCMD_HBSRVSTR_GET_PACKAGE_INFO");
+        } else {
             puts("** Package Info **");
             printf("Package[%u] Name: %s\n", package, info.name);
             printf("[%u] Requested State: %s\n", package, stateNames[info.requested]);
@@ -143,7 +142,6 @@ int main(int argc, char *argv[])
             printf("[%u] Entry Action: %s %s\n", package, entryActionNames[info.entryAction], info.entryArg);
             printf("[%u] Exit Action: %s %s\n", package, entryActionNames[info.exitAction], info.exitArg);
             putchar('\n');
-            interface_check *check = &iface.check;
             unsigned index = 0;
             iface.package = package;
             iface.index = index;
@@ -151,13 +149,11 @@ int main(int argc, char *argv[])
                 printf("ProvidedInterface[%u]: %s\n", iface.package, iface.name);
                 index++;
                 printf("[%u] Interface State: %s\n", iface.package, interfaceStateNames[iface.index]);
-                printf("[%u] Check Interval: %d\n", iface.package, check->interval);
+                printf("[%u] Check Interval: %d\n", iface.package, iface.check.interval);
                 putchar('\n');
                 iface.package = package;
                 iface.index = index;
             }
-        } else {
-            puts("devctl error: DCMD_HBSRVSTR_GET_PACKAGE_INFO");
         }
     }
 
