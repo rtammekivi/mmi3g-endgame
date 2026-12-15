@@ -1,0 +1,37 @@
+#ifdef __USAGE
+Recource Manager for H/B FPGA devices
+
+%C [hb-fpga options] [generic options]
+
+HB-FPGA options: 
+
+-v[vvv]		  verbosity level
+-D device   PCI device ID 					   (hex, Default: 0x9900)
+-V vendor   PCI vendor ID 					   (hex, Default: 0x10ee)
+-A addr     Adress of i2c Core in FPGA (hex, Default: 0x48000)
+-I int      Interrupt 						     (dec, Default: 5)
+-B bar      base address register 		 (dec, Default: 0)
+-P          Interrupt thread priority  (dec, Default: 24)
+
+
+Generic options:
+
+--b bus_speed       Default bus speed. (Default: 100000)
+--m max_msg_len     Minimum length of resmgr receive buffer.
+                    (Default: 128 bytes)
+--n nparts          Minimum number of iov_t's in resmgr context.
+                    (Default: 2)
+--u unit            Unit number. Number to append to device name
+                    prefix (/dev/i2c). (Default: 0)
+                    
+Examples:
+
+Start i2c-device for a Shinwa RTX drive on Shup2 (f=100kHz):
+dev-i2c-hbfpga -v -D 0x9900 -A 0x490000 -B 0 -I 5 -V 0x10ee --b 100000 
+
+Start i2c-device for a Philips CDM-M8  on Shup2 (f=100kHz, device should appear under /dev/i2c1):
+dev-i2c-hbfpga -v -D 0x9900 -A 0x490000 -B 0 -I 5 -V 0x10ee --b 100000 --u 1
+
+Start driver for OS81050 INIC on Shup2
+dev-i2c-hbfpga -v -D 0x9900 -A 0x480000 -B 0 -I 5 -V 0x10ee --b 100000 --u 1
+#endif

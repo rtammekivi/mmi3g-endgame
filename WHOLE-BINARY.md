@@ -2228,7 +2228,11 @@ object that are not exports. Symbols the original first saw after a library (sta
 there. Weak imports (`tolower` behind ctype macros) stay weak only when every reference is weak: linkasm marks them
 `.weak` in every unit and keeps them in unit0 with `.set .Lweak_<name>, <name>` (gas drops an unreferenced
 undefined `.weak`). `align .data 3` adds an empty aligned section when the output section is more aligned than any
-unit. `tools/qnx_info.py --usemsg` covers the ifs-root usemsg'd form (paddr zeroed outside `PT_LOAD`, empty
+unit. An 8-aligned `.rodata` start (dev-nvram, behind a `.fini` ending on a 4-byte boundary) takes `align
+.rodata 3` with `units/align.o` linked ahead of the units (last, the empty section pads the end); linkasm gives it
+flags `"a"`, so the text segment stays `R E`. A 32-aligned `.text` start behind the PLT (dev-videoctrl) takes
+`align .text 5` with `units/align.o` linked ahead of `crt1.o`. `tools/qnx_info.py --usemsg` covers the ifs-root
+usemsg'd form (paddr zeroed outside `PT_LOAD`, empty
 `PT_NOTE` zeroed, `QNX_info` alignment 0).
 
 Executables without `-E` whose objects interleave with libraries (io-media-nvidia) take `hashorder split`: each
