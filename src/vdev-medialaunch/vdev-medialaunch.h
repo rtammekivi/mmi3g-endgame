@@ -23,9 +23,13 @@ struct ml_attr {
 };
 
 struct ml_cfg {
-    char pad0[0x4c];
+    int pad0[4];
+    unsigned vendor;
+    unsigned device;
+    char pad1[0x4c - 0x18];
     char *driver;
     char *args;
+    char *type;
 };
 
 struct ml_dev {
@@ -39,7 +43,9 @@ struct ml_dev {
     unsigned char devno;
     unsigned vid;
     unsigned did;
-    char pad3[0x4c - 0x30];
+    char pad3[0x40 - 0x30];
+    int iface;
+    int pad4[2];
     char *manufacturer;
     char *product;
 };
@@ -73,6 +79,7 @@ extern struct ml_attr ml_attr __asm__("d_080538a0");
 extern pthread_mutex_t dev_attr_mutex __asm__("d_080539a8");
 extern resmgr_connect_funcs_t connect_funcs __asm__("d_080537c4");
 extern resmgr_io_funcs_t io_funcs __asm__("d_080537e8");
+extern unsigned char ms_os_signature[16] __asm__("d_080534dc");
 extern iofunc_mount_t ml_mount __asm__("d_08053558");
 
 int ml_log(int code, int severity, unsigned level, const char *fmt, ...) __asm__("FUN_08047308");
@@ -94,5 +101,8 @@ int add_mount(struct ml_dev *dev, int flags, const char *opts, const char *type,
 int add_removal_event(struct ml_interest *n, struct ml_dev *dev) __asm__("FUN_08047004");
 void report_event(int type, int sub, struct ml_dev *dev, int extra, const char *fmt, ...) __asm__("FUN_080471b8");
 int stop_driver(pid_t pid) __asm__("FUN_08046aa4");
+
+struct ml_cfg *find_config(unsigned vendor, unsigned device, const char *type) __asm__("FUN_08048614");
+char *spaces_to_commas(char *s) __asm__("FUN_08046a08");
 
 #endif
