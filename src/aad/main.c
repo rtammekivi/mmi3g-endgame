@@ -1215,10 +1215,11 @@ static void meter(void)
 	if (m.samples && m.state && g.video_started == 2) {
 		n = feedrm_undecoded(m.in_buf + m.cache + m.push, &unread, &age);
 		logmsg("dsp: %u B queued (in %u cache %u push %u, max %u avg %u KB), %u+%u pictures, oldest %u ms; decoding %u%% "
-		       "waiting for a frame %u%% idle %u%%; %u pictures in %u ms, dropped %u, last pts %d, channel %d",
+		       "waiting for a frame %u%% idle %u%%; %u pictures in %u ms, dropped %u, last pts %d, channel %d, core %u%% "
+		       "longest %u ms",
 		       m.in_buf + m.cache + m.push, m.in_buf, m.cache, m.push, m.max, m.sum_kb / m.samples, n, unread, age,
 		       m.decode * 100 / m.samples, m.blocked * 100 / m.samples, m.idle * 100 / m.samples, g.meter_aus, span,
-		       m.dropped, m.last_video_pts, m.chan);
+		       m.dropped, m.last_video_pts, m.chan, m.core * 100 / m.samples, m.longest);
 	}
 	g.meter_aus = 0;
 }
