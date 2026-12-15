@@ -47,6 +47,10 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
 
 - MME probes `/dev/wms/player10` and makes one library row with `ftype = 5` (`mss_bluetooth_*`). The ftype stays 5: it
   keeps the stream out of every browse and track list.
+- Nothing names the path: `mss_bluetooth_probe` claims any path containing `wms/player`, MME hands the slot path to
+  io-media (`iom_set_device`), and MMI3GApplication makes one device per `slots` row with device ID = slot ID
+  (`FUN_08771638`: slot type 9 → DSI Bluetooth device, an unknown type → AUX). Only the mediastore ID
+  (`mss_bluetooth_getid`, constant `01234 bluetooth`) is the same for every such path.
 - `SysConstManager` defaults `media.config.bt` to installed.
 - `MediaSlot.getContentType()` maps slot type 13 (only the Bluetooth slot reports it) to content 7,
   `AudioStreamContent`: the AUX screen `mediaMvAuxMain`, no browsing, and c20 fades in without waiting for a playing
