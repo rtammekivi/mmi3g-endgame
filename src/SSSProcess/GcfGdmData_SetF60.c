@@ -1,9 +1,9 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse -fno-omit-frame-pointer */
 #include "gcfgdm.h"
 
-int GcfGdmData_SetF60(struct GdmData *d, void *v) __asm__("FUN_0804eeb4");
+int GcfGdmData_SetF60(struct GdmData *d, int v) __asm__("FUN_0804eeb4");
 
-int GcfGdmData_SetF60(struct GdmData *d, void *v)
+int GcfGdmData_SetF60(struct GdmData *d, int v)
 {
     int ret = 0;
 
