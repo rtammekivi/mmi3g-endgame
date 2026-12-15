@@ -1,21 +1,5 @@
 #include "server.h"
 
-struct pci_devinfo {
-	struct pci_devinfo *next;
-	uint32_t r04;
-	uint8_t bus;
-	uint8_t devfn;
-	uint8_t r0a[6];
-	uint16_t vendor;
-	uint16_t device;
-	uint32_t r14;
-	uint32_t class;
-	uint8_t r1c[0xf9];
-	uint8_t r115;
-};
-
-extern struct pci_devinfo *pci_devices __asm__("d_080524c8");
-
 struct pci_devinfo *find_class(uint32_t class, int index)
 {
 	struct pci_devinfo *d;

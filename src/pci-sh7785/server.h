@@ -92,6 +92,26 @@ struct pci_window {
     uint64_t r10[2];
 };
 
+struct pci_devinfo {
+    struct pci_devinfo *next;
+    uint32_t r04;
+    uint8_t bus;
+    uint8_t devfn;
+    uint8_t r0a[2];
+    uint32_t irq;
+    uint16_t vendor;
+    uint16_t device;
+    uint16_t subvendor;
+    uint16_t subdevice;
+    uint32_t class;
+    uint8_t r1c[0xf9];
+    uint8_t r115;
+    uint8_t r116[2];
+    uint8_t revision;
+};
+
+extern struct pci_devinfo *pci_devices __asm__("d_080524c8");
+
 extern struct pci_hw *pci_hw __asm__("d_080525f8");
 extern void *pci_hw_handle __asm__("d_080524dc");
 extern int pci_nwindows __asm__("d_08052478");
