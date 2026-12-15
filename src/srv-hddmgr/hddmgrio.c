@@ -148,7 +148,7 @@ int hddMgrIoInit(hddmgr_t *mgr)
     mgr->ioFuncs.unblock = hddMgrUnblock;
     mgr->fcf0 = 0;
     mgr->f4a8[0].f8 = 0;
-    mgr->f4a8[0].f10 = 0;
+    mgr->f4a8[0].procs = NULL;
     mgr->f4a8[0].fc = 0;
     mgr->f4a8[0].devs = NULL;
     mgr->f4a8[0].f0 = -1;
@@ -827,4 +827,32 @@ int hddMgrTimerPulse(message_context_t *ctp, int code, unsigned flags, void *han
     if (hddMgrFsmChanged(hddMgrFsmState) != 0)
         iofunc_notify_trigger(mgr->notify, 1, IOFUNC_NOTIFY_OBAND);
     return 0;
+}
+
+struct hddmgr_proc *hddMgrProcAdd(hddmgr_t *mgr, const char *name, unsigned flags) __asm__("FUN_08044a9c");
+struct hddmgr_proc *hddMgrProcAdd(hddmgr_t *mgr, const char *name, unsigned flags)
+{
+    struct hddmgr_proc *proc = NULL;
+
+    if (mgr == NULL || name == NULL) {
+        errno = EINVAL;
+        return NULL;
+    }
+    if ((proc = calloc(1, sizeof(*proc))) != NULL) {
+        if ((proc->name = strdup(name)) != NULL) {
+            proc->flags = flags;
+            if ((proc->next = mgr->f4a8[0].procs) != NULL)
+                mgr->f4a8[0].procs->prev = &proc->next;
+            mgr->f4a8[0].procs = proc;
+            proc->prev = &mgr->f4a8[0].procs;
+            hddMgrLogInfo(0, "Process <%s> added to process list with flags 0x%x.", name, flags);
+            return proc;
+        }
+        hddMgrLogError(0, "Error adding process <%s> to process list: insufficient memory.", name);
+        free(proc);
+        errno = ENOMEM;
+        return NULL;
+    }
+    errno = ENOMEM;
+    return NULL;
 }
