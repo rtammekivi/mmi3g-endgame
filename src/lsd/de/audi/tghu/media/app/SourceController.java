@@ -56,6 +56,7 @@ public class SourceController
     private boolean tunerBefore;
     private boolean phoneWaits;
     private volatile int phoneWant = -1;
+    private volatile boolean radioWant;
     private Timer phoneTimer;
     private static final String LAST_FILE = "/HBpersistence/aa_last";
     private static final long RESUME_MS = 180000L;
@@ -122,6 +123,16 @@ public class SourceController
         }
         sourceController.phoneWant = bl ? 1 : 0;
         sourceController.phoneTimer.restart();
+    }
+
+    public static boolean radioOperated() {
+        SourceController sourceController = instance;
+        if (sourceController == null || !TunerStatus.hmiActive || TunerStatus.hasAudioFocus || !sourceController.mediaPlayer.audioMgr.hasAudioFocus()) {
+            return false;
+        }
+        sourceController.radioWant = true;
+        sourceController.phoneTimer.restart();
+        return true;
     }
 
     private void note(String string) {
@@ -235,13 +246,7 @@ public class SourceController
         }
         if (bl) {
             this.note("source " + n + " ends, the tuner gets the audio back");
-            this.mediaPlayer.audioMgr.setAudioFocus(false);
-            this.mediaPlayer.audioMgr.releaseAudio();
-            TunerStatus.hasAudioFocus = true;
-            TunerAudioMgmt tunerAudioMgmt = TunerAudioMgmt.getInstance();
-            tunerAudioMgmt.requestAudioChannel(tunerAudioMgmt.getConnectionForActiveTuner());
-            tunerAudioMgmt.demute();
-            ATIPServices.getSystemApp().getModelBank().combiCurrentAudioSourceChoice.setValue(0);
+            this.tunerTakesAudio();
             return true;
         }
         int n2 = this.sourceBefore;
@@ -250,6 +255,30 @@ public class SourceController
         }
         this.note("source " + n + " ends, back to source " + n2);
         return n2 != -1 && n2 != n && this.activateSource(n2);
+    }
+
+    private void tunerTakesAudio() {
+        this.mediaPlayer.audioMgr.setAudioFocus(false);
+        this.mediaPlayer.audioMgr.releaseAudio();
+        TunerStatus.hasAudioFocus = true;
+        TunerAudioMgmt tunerAudioMgmt = TunerAudioMgmt.getInstance();
+        int n = tunerAudioMgmt.getConnectionForActiveTuner();
+        this.note("tuner connection " + n + " requested");
+        tunerAudioMgmt.requestAudioChannel(n);
+        tunerAudioMgmt.demute();
+        ATIPServices.getSystemApp().getModelBank().combiCurrentAudioSourceChoice.setValue(0);
+    }
+
+    private void radioTakes() {
+        if (TunerStatus.hasAudioFocus || !this.mediaPlayer.audioMgr.hasAudioFocus()) {
+            return;
+        }
+        this.note("the radio is operated while source " + this.activeSource + " plays, the tuner takes the audio");
+        this.byPhone = false;
+        this.tunerBefore = false;
+        this.phoneWaits = false;
+        this.lastMode(false);
+        this.tunerTakesAudio();
     }
 
     void sourceFilled(int n) {
@@ -1301,6 +1330,10 @@ public class SourceController
                 SourceController.this.resumeLast();
             }
             else if (timer == SourceController.this.phoneTimer) {
+                if (SourceController.this.radioWant) {
+                    SourceController.this.radioWant = false;
+                    SourceController.this.radioTakes();
+                }
                 int n = SourceController.this.phoneWant;
                 SourceController.this.phoneWant = -1;
                 if (n == 1) {

@@ -33,6 +33,7 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     static final int[] APP_KEYS = new int[]{1, 3, 4, 6, 7, 8};
     static final int PREV = 13;
     static final int NEXT = 14;
+    static final int SELECT = 17;
     static final int PTT = 18;
     static final int PTT_LONG = 23;
     static final long CLUSTER_IDLE_MS = 15000L;
@@ -224,13 +225,18 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             link.leaveKey = -1;
             return true;
         }
-        if (bl && on && AndroidAutoLink.contains(APP_KEYS, n) && AndroidAutoLink.activeApplication() == n) {
-            boolean pass = n == TUNER && !TunerStatus.hasAudioFocus;
-            link.log("key " + n + ": its application is under Android Auto, leaving Android Auto" + (pass ? ", the radio gets the key for the audio" : ""));
-            link.hide();
-            if (pass) {
+        if (bl && (n == TUNER || n == SELECT && !on) && SourceController.radioOperated()) {
+            link.log("key " + n + ": the radio is the stock application without the audio, the tuner takes the audio");
+            if (n != TUNER) {
                 return false;
             }
+            link.hide();
+            link.leaveKey = n;
+            return true;
+        }
+        if (bl && on && AndroidAutoLink.contains(APP_KEYS, n) && (AndroidAutoLink.activeApplication() == n || n == TUNER && TunerStatus.hmiActive)) {
+            link.log("key " + n + ": its application is under Android Auto, leaving Android Auto");
+            link.hide();
             link.leaveKey = n;
             return true;
         }
