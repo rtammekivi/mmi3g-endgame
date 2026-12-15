@@ -2090,3 +2090,57 @@ int hddMgrMountLseek(resmgr_context_t *ctp, io_lseek_t *msg, RESMGR_OCB_T *ocb)
     SETIOV(ctp->iov, &msg->o, sizeof(msg->o));
     return _RESMGR_NPARTS(1);
 }
+
+int hddMgrMountChmod(resmgr_context_t *ctp, io_chmod_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    int err;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    hddMgrClientCred(mgr, ctp, ocb->hdr.ioflag);
+    if (fchmod(ocb->fd, msg->i.mode) == -1)
+        err = errno;
+    else
+        err = EOK;
+    hddMgrClientCred(mgr, NULL, 0);
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "CHMOD accomplished with: %s.", strerror(err));
+    return err;
+}
+
+int hddMgrMountChown(resmgr_context_t *ctp, io_chown_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    int err;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    hddMgrClientCred(mgr, ctp, ocb->hdr.ioflag);
+    if (fchown(ocb->fd, msg->i.uid, msg->i.gid) == -1)
+        err = errno;
+    else
+        err = EOK;
+    hddMgrClientCred(mgr, NULL, 0);
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "CHOWN accomplished with: %s.", strerror(err));
+    return err;
+}
+
+int hddMgrMountUtime(resmgr_context_t *ctp, io_utime_t *msg, RESMGR_OCB_T *ocb)
+{
+    hddmgr_t *mgr;
+    int err;
+
+    if (ctp == NULL || msg == NULL || ocb == NULL)
+        return EINVAL;
+    mgr = (hddmgr_t *)ocb->hdr.attr->attr.mount;
+    hddMgrClientCred(mgr, ctp, ocb->hdr.ioflag);
+    if (futime(ocb->fd, msg->i.cur_flag ? NULL : &msg->i.times) == -1)
+        err = errno;
+    else
+        err = EOK;
+    hddMgrClientCred(mgr, NULL, 0);
+    hddMgrTrace(mgr, 7, ctp, ocb->name, "UTIME accomplished with: %s.", strerror(err));
+    return err;
+}
