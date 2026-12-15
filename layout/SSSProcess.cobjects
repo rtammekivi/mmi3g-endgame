@@ -71,6 +71,8 @@
 0804e9fc src/SSSProcess/GcfGdmData_GetF52.c
 0804ebf8 src/SSSProcess/GcfGdmData_GetHandle.c
 0804ec44 src/SSSProcess/GcfGdmData_FreeHandle.c
+0804eca0 src/SSSProcess/GcfGdmData_SetGddName.c
+0804edb8 src/SSSProcess/GcfGdmData_LoadConfig.c
 0804eeb4 src/SSSProcess/GcfGdmData_SetF60.c
 0804eef4 src/SSSProcess/GcfGdmData_GetF56F60.c
 0804ef50 src/SSSProcess/GcfGdmData_SetName.c

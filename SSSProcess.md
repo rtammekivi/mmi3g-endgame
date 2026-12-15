@@ -29,3 +29,7 @@ firmware file plus the C objects in `layout/SSSProcess.cobjects`.
   `malloc` address afresh for each call. Early returns per failure give a different allocation; nesting the success
   path inside the tests (one shared cleanup tail) gets the registers but `cse` keeps `malloc` in r13 and the tail
   moves, 115 of 154 halfwords off. Not tried: a `goto` cleanup ladder.
+- `GcfGdmData_Open` (`0804ea54`, reads the gdd/gdb files through an inlined helper whose own `d == 0` test reuses
+  the entry test, then `GDM_Create` and the error text): all but the registers of `err` and `ds` (r11 and r12 in
+  the original, swapped in the draft), 14 of 210 halfwords. Launders on `err` before the lock, at `*err = 4` or at
+  the end, a local copy of `err` and `*err = r = ...` did not move them.
