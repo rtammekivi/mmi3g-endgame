@@ -95,6 +95,7 @@ pthread_cond_signal 40
 pthread_cond_wait 76
 pthread_create 92
 pthread_detach 36
+pthread_getschedparam 60
 pthread_getspecific 64
 pthread_join 36
 pthread_key_create 316
@@ -107,6 +108,7 @@ pthread_mutexattr_destroy 12
 pthread_mutexattr_init 28
 pthread_mutexattr_setrecursive 26
 pthread_self 40
+pthread_setschedparam 48
 pthread_setspecific 440
 pthread_sigmask 64
 pthread_sleepon_broadcast 56
@@ -128,6 +130,8 @@ readv 100
 realloc 36
 rsrcdbmgr_attach 156
 rsrcdbmgr_detach 152
+sched_get_priority_max 52
+sched_get_priority_min 52
 shm_open 64
 shm_unlink 44
 sigfillset 18
