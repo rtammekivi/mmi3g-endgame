@@ -144,8 +144,9 @@ asm-first link; functions go to C one file each (`srv-starter-QNX.md`).
 
 ## mme-update
 
-Harman's MME database updater, unoptimized GCC 3.4.4 C, 93 functions behind the asm-first link; functions go to C
-one file each (`mme-update.md`).
+Harman's MME database updater; its Harman code is C. Left: QNX's statically linked qdb client (SQLite's
+`printf.c` among it, QNX 2.95 `-O2` style), libgcc and slog, then the `.bss` commons as C definitions
+(`mme-update.md`).
 
 ## vdev-medialaunch
 

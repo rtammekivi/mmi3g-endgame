@@ -146,6 +146,9 @@ each has a file of its own for build facts and parked functions (`PSSBSSProcess.
   `libc.so.2` (the driver's `-lecpp-ne -lgcc -lc` order).
 - `QNX_usage` is the `__USAGE` block byte for byte, including a leading empty line, tab indents, tab-only lines and
   trailing spaces: copy it from the original's section instead of retyping it.
+- A C function or global with the name of something a linked library exports goes into the executable's
+  `.dynsym` (ld exports a regular definition that a shared library also defines): mme-update's helper
+  `pathmgr_link` clashed with libc's. Name such helpers something the libraries do not export.
 - Every `DT_NEEDED` library counts, not only libc: `_init`/`_fini` in `.dynsym` come from a library that defines them,
   and `.dynstr` lists names in the order ld meets them, library by library (HDDSpinDown: `libgf.so.1`, then the
   libgf imports the program shares, ..., then `libc.so.2` and the rest). Link a `sostub.py` stub of each firmware
@@ -1211,6 +1214,10 @@ the old-SDK one (test-dev-nvram, ipc-test).
      *p`; `for (i = 0; i < strlen(s); i++)` gives `cmp/hs r2,r1; bt` with `int i` and `cmp/hi r1,r2; bf` with
      `unsigned i`; `_SLOG_SETCODE(major, minor)` is `major | (minor << 20)` (the left operand's address is loaded
      first, the field read last); `len = prefixlen + len + 1` but `buf = buf + prefixlen + 1`.
+   - GCC 3.4 `-O0` temporaries come after every declared local, the innermost first: a `switch` index nested in
+     another `switch` gets a lower slot than the outer one's, and a call whose argument holds `?:` first stores
+     all its arguments to fresh slots in order (mme-update's `sprintf(path, "/fs/sd%c", c == '1' ? '0' : '1')`).
+     A `return x;` inside a `switch` case in a function with locals goes through a return slot above them all.
    - `char status[100] = { 0 };` as a declaration after statements clears through the `memset` libcall, which loads
      the size into a register before moving the arguments (`mov #100,r2 ... mov r2,r6`); an explicit `memset(status,
      0, 100)` puts `100` straight into `r6`.
