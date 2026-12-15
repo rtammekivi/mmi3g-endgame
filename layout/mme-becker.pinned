@@ -7,3 +7,5 @@
 #: patch FUN_081b8d00
 #: patch FUN_081b0100
 #: patch FUN_081b09c0
+#: patch FUN_081b6780
+00000000 src/mme-becker/bt_speed_dbg.c -gcc=2.95 -qnx -O1

@@ -2380,6 +2380,8 @@ void _msgsetrepeat(struct cc *cc, int rcvid, unsigned flags, void *m)
 
 int _restoreinput(struct cc *cc) __asm__("FUN_081b8d00");
 
+void bt_speed_dbg(int speed, int def, int state);
+
 void _msgsetspeed(struct cc *cc, int rcvid, unsigned flags, void *m)
 {
     struct cc_genmsg *msg = m;
@@ -2387,6 +2389,8 @@ void _msgsetspeed(struct cc *cc, int rcvid, unsigned flags, void *m)
     int speed;
 
     speed = msg->a;
+    if (bt_track(&cc->trk))
+        bt_speed_dbg(speed, cc->defspeed, cc->state);
     if (cc->transition != 0 && speed < 0) {
         MsgError(rcvid, ENOTSUP);
         return;
