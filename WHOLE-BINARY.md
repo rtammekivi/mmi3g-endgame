@@ -535,6 +535,10 @@ definition only when that one is weak or a function, so the build makes the libc
 (TimeLogger). That binary's imports also needed `layout/so/sdk7.sizes`, sdk1 with `malloc` 40 and `gettimeofday`
 176.
 
+2.95 executables converting `long long` to floating point link `__floatdidf`/`__floatdisf` (frame pointer, scheduled,
+ahead of `__sdivsi3_i4`): the branch's `libgcc2.c` with `-DL_floatdidf`/`-DL_floatdisf` and mme-becker's libgcc
+flags and `src/mme-becker/libgcc` headers (MMI3GPerfLoad).
+
 Harman 2.95 `-O3` (if-start): static helpers inlined without a copy, a public one inlined and also emitted after the
 last function, and `.rodata` in definition order of the functions, so strings of an inlined helper defined first
 sit ahead of those of every out-of-line function.
@@ -2192,9 +2196,9 @@ loaded data, appends `QNX_info`, the optional `QNX_usage` (`--usage <source>`) a
 headers, trims each `PT_LOAD` to its last non-empty section, reduces the empty `PT_NOTE` to type and alignment, and
 for executables zeroes `p_paddr` on `PT_PHDR` and the writable `PT_LOAD`. `--data-paddr` keeps the writable
 `PT_LOAD`'s physical address (vdev-logvolmgr, whose data segment also carries its bss: `--fill-bss`).
-A `PT_NOTE` with no address that points at the end of the loaded data, where the section headers start (a note the
-final strip wrote over), is `--note-size <its p_filesz>`; with `--usemsg` the other headers lose `p_paddr`
-(checkFreeMem). `--no-final-newline` is for a `QNX_usage` that ends without one (mme-update ends in three spaces); `--usage-raw`
+A `PT_NOTE` with no address that points at the first 4-byte boundary after the loaded data, where the section headers
+start (a note the final strip wrote over), is `--note-size <its p_filesz>`; with `--usemsg` the other headers lose
+`p_paddr` (checkFreeMem, MMI3GPerfLoad). `--no-final-newline` is for a `QNX_usage` that ends without one (mme-update ends in three spaces); `--usage-raw`
 would give the section alignment 0.
 Such executables have a file size that is not page-rounded (`--size`). `--pack` moves every `PT_LOAD` after the first
 up to the end of the data before it (readsmart: the data `PT_LOAD` 2 bytes up, to the end of `.rodata`) while
