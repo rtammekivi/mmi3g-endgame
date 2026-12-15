@@ -4,6 +4,11 @@
 #include <time.h>
 #include <pthread.h>
 #include <sys/slog.h>
+
+struct hddmgr_attr;
+struct hddmgr_ocb;
+#define IOFUNC_ATTR_T struct hddmgr_attr
+#define IOFUNC_OCB_T struct hddmgr_ocb
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
 
@@ -20,12 +25,31 @@ typedef struct rcvid_item {
     unsigned id;
 } rcvid_item_t;
 
-typedef struct rcvid_list {
-    char pad0[0x30];
+struct hddmgr_ocb {
+    iofunc_ocb_t hdr;
+    struct hddmgr_ocb *next;
+    struct hddmgr_ocb **prev;
+    char *f20;
+    char *name;
+    int fd;
+    int isMount;
     rcvid_item_t *head;
     pthread_mutex_t mutex;
     unsigned nextId;
-} rcvid_list_t;
+    unsigned serial;
+    int f44;
+};
+
+typedef struct hddmgr_ocb rcvid_list_t;
+
+struct hddmgr_attr {
+    iofunc_attr_t attr;
+    int id;
+    struct hddmgr_ocb *ocbList;
+    int f2a0;
+    char f2a4[0x100];
+    char f3a4[0x4a8 - 0x3a4];
+};
 
 typedef struct hddmgr_cfg {
     int f0;
@@ -56,12 +80,7 @@ typedef struct hddmgr {
     int resmgrId;
     int mountId;
     int f23c;
-    iofunc_attr_t attr;
-    int attrId;
-    int f29c;
-    int f2a0;
-    char f2a4[0x100];
-    char f3a4[0x4a8 - 0x3a4];
+    struct hddmgr_attr attr;
     struct hddmgr_f4a8 {
         int f0;
         int f4;
