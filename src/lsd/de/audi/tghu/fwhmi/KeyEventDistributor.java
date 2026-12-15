@@ -21,7 +21,6 @@ implements KeyListener {
     private KeyListener keyLogger;
     private IRootWindowImpl rootWindow;
     private IRootWindow rootWindowCombi;
-    private KeyEvent heldPress;
     private static KeyEventDistributor instance;
 
     public KeyEventDistributor(Vector vector, IRootWindowImpl iRootWindowImpl) {
@@ -102,13 +101,8 @@ implements KeyListener {
 
     private void dispatchPressed(KeyEvent keyEvent) {
         if (AndroidAutoLink.pressed(keyEvent.getKeyCode(), true)) {
-            this.heldPress = keyEvent;
             return;
         }
-        this.dispatchStock(keyEvent);
-    }
-
-    private void dispatchStock(KeyEvent keyEvent) {
         int n = keyEvent.getKeyCode();
         if (LogManager.logDebug) {
             System.out.println("LOG: Event = KeyPressed, key = " + KbdHandlerDSI.keyCodeToAudiText(keyEvent.getKeyCode()));
@@ -170,11 +164,6 @@ implements KeyListener {
         }
         if (AndroidAutoLink.pressed(keyEvent.getKeyCode(), false)) {
             return;
-        }
-        KeyEvent keyEvent3 = this.heldPress;
-        if (AndroidAutoLink.stockPress(keyEvent.getKeyCode()) && keyEvent3 != null && keyEvent3.getKeyCode() == keyEvent.getKeyCode()) {
-            this.heldPress = null;
-            this.dispatchStock(keyEvent3);
         }
         int n = keyEvent.getKeyCode();
         if (LogManager.logDebug) {
