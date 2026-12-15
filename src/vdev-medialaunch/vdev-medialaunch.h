@@ -4,6 +4,8 @@
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
 #include <sys/queue.h>
+#include <time.h>
+#include <sys/usbdi.h>
 
 struct ml_ctrl {
     int pad0[2];
@@ -11,6 +13,8 @@ struct ml_ctrl {
     char **argv;
     int pad1;
     int chid;
+    char pad2[0x30 - 0x18];
+    int dev_ign_off;
 };
 
 struct ml_attr {
@@ -23,7 +27,12 @@ struct ml_attr {
     int net_free;
     char pad2[0x94 - 0x84];
     int serial_free;
-    char pad1[0xbc - 0x98];
+    unsigned char mtp_ignore;
+    char pad1[0xa4 - 0x99];
+    int umass_free;
+    char pad3[0xb0 - 0xa8];
+    int umass_ignored;
+    char pad4[0xbc - 0xb4];
     struct ml_ctrl ctrl;
 };
 
@@ -41,22 +50,31 @@ struct ml_cfg {
 };
 
 struct ml_dev {
-    int pad0[2];
+    TAILQ_ENTRY(ml_dev) link;
     unsigned flags;
     pid_t pid;
     int unit;
-    int pad1;
+    int type;
     struct ml_cfg *cfg;
-    int pad2[2];
+    struct timespec inserted;
     unsigned char busno;
     unsigned char devno;
+    unsigned short generation;
     unsigned vid;
     unsigned did;
-    char pad3[0x40 - 0x30];
+    unsigned dclass;
+    unsigned subclass;
+    unsigned protocol;
+    unsigned config;
     int iface;
-    int pad4[2];
+    unsigned alternate;
+    unsigned char hub_port;
+    unsigned char hub_devno;
+    unsigned char port_speed;
     char *manufacturer;
     char *product;
+    char *serial;
+    TAILQ_HEAD(, ml_mnt) mounts;
 };
 
 struct ml_drvopts {
@@ -80,7 +98,9 @@ struct ml_pending {
 };
 
 struct ml_client {
-    char pad0[0x2c];
+    char pad0[0x18];
+    unsigned flags;
+    char pad2[0x2c - 0x1c];
     LIST_HEAD(, ml_interest) interests;
     int pad1;
     LIST_ENTRY(ml_client) link;
@@ -90,6 +110,7 @@ extern char *progname __asm__("d_08053854");
 extern struct ml_drvopts *drvopts __asm__("d_08053858");
 extern int terminate __asm__("d_0805385c");
 extern unsigned serial_delay __asm__("d_08053860");
+extern TAILQ_HEAD(ml_devs, ml_dev) devs __asm__("d_08053870");
 extern TAILQ_HEAD(ml_pendings, ml_pending) pending __asm__("d_08053928");
 extern LIST_HEAD(ml_clients, ml_client) clients __asm__("d_08053998");
 extern pthread_mutex_t massctrl_mutex __asm__("d_08053894");
@@ -119,6 +140,10 @@ int add_mount(struct ml_dev *dev, int flags, const char *opts, const char *type,
 int add_removal_event(struct ml_interest *n, struct ml_dev *dev) __asm__("FUN_08047004");
 void report_event(int type, int sub, struct ml_dev *dev, int extra, const char *fmt, ...) __asm__("FUN_080471b8");
 int stop_driver(pid_t pid) __asm__("FUN_08046aa4");
+void ml_trigger_notify(int trig, int count, int index) __asm__("FUN_080487a4");
+int start_device(struct ml_dev *dev) __asm__("FUN_0804af30");
+int is_pfs_device(usbd_device_instance_t *inst, struct usbd_device *device) __asm__("FUN_0804d0f4");
+void remove_mounts(struct ml_dev *dev) __asm__("FUN_080490ec");
 
 struct ml_cfg *find_config(unsigned vendor, unsigned device, const char *type) __asm__("FUN_08048614");
 char *spaces_to_commas(char *s) __asm__("FUN_08046a08");
