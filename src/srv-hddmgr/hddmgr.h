@@ -61,7 +61,13 @@ typedef struct hddmgr_cfg {
 
 typedef struct hddmgr_ctl {
     int f0;
-    unsigned f4;
+    unsigned stop;
+    void *arg;
+    int f12[6];
+    int f36;
+    int f40;
+    int state;
+    pthread_mutex_t mutex;
 } hddmgr_ctl_t;
 
 typedef struct hddmgr {
@@ -137,6 +143,8 @@ typedef struct hddmgr {
     int fcf0;
     int fcf4;
 } hddmgr_t;
+
+extern hddmgr_t hddMgr __asm__("d_08057088");
 
 int hddMgrInit(void) __asm__("FUN_0804388c");
 int hddMgrRcvidListInit(rcvid_list_t *list) __asm__("FUN_08043cfc");

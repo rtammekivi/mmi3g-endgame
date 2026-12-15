@@ -1,0 +1,101 @@
+# dev-sysregs link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 08041b5c 0804a9c0
+section .rodata 0804ae8c 0804da5c
+section .data.rel.ro 0804ea78 0804ec40
+section .data 0804ed08 0804f6fc
+section .bss 0804f86c 0804fb14
+object @LIBS .text 0804a9c0 0804a9c0 .rodata 0804da5c 0804da5c .data.rel.ro 0804ec40 0804ec40 .data 0804f6fc 0804f6fc .bss 0804fb14 0804fb14
+hashorder split
+import free 08041ab4
+import dispatch_block 08041a98
+import InterruptAttachEvent 08041a7c
+import close 08041a60
+import pthread_attr_setdetachstate 08041a44
+import MsgReply 08041a28
+import InterruptDetach 08041a0c
+import open 080419f0
+export __set_fpscr 0804a940 function 48
+import strlen 080419d4
+import pci_detach 080419b8
+import exit 0804199c
+import iofunc_func_init 08041980
+import pthread_mutex_lock 08041964
+import munmap_device_io 08041948
+# linker _end 0804fb14
+# linker _edata 0804f858
+import dispatch_create 0804192c
+import rsrcdbmgr_attach 08041910
+import munmap_device_memory 080418f4
+import InterruptWait_r 080418d8
+import resmgr_detach 080418bc
+import ThreadCtl 080418a0
+import atexit 08041884
+import setprio 08041868
+import sprintf 0804184c
+import iofunc_write_verify 08041830
+import delay 08041814
+import pthread_mutex_unlock 080417f8
+import strcmp 080417dc
+import MsgSendv 080417c0
+import iofunc_read_verify 080417a4
+import InterruptAttach 08041788
+import TraceEvent 0804176c
+export main 08042660 function 2208
+import memset 08041750
+import getopt 08041734
+# linker __bss_start 0804f858
+import _init_libc 08041718
+import dlsym 080416fc
+# linker slogf 0804ad80
+import pci_attach 080416e0
+# linker _btext 08041ae0
+export __fpscr_values 0804f6f4 object 8
+import dispatch_context_alloc 080416c4
+import sched_get_priority_max 080416a8
+import procmgr_daemon 0804168c
+import mmap_device_memory 08041670
+import dlopen 08041654
+import strncmp 08041638
+import read 0804161c
+import signal 08041600
+export pciDma_alloc_opts 08047a80 function 436
+import __progname 0804f868
+import __get_errno_ptr 080415e4
+import nanospin_ns 080415c8
+import write 080415ac
+import iofunc_open_default 08041590
+import calloc 08041574
+import InterruptWait 08041558
+import strncasecmp 0804153c
+import pci_attach_device 08041520
+import rsrcdbmgr_create 08041504
+import __stackavail 080414e8
+import sched_getscheduler 080414cc
+import strtoul 080414b0
+import mmap_device_io 08041494
+import vsnprintf 08041478
+import optarg 0804f864
+import resmgr_msgread 0804145c
+import malloc 08041440
+import nanospin_calibrate 08041424
+import _Touptab 0804f860
+import perror 08041408
+import resmgr_attach 080413ec
+import memcpy 080413d0
+import InterruptUnmask 080413b4
+import _Ctype 0804f85c
+import getpid 08041398
+import errno 0804f858
+import iofunc_attr_init 0804137c
+import pci_detach_device 08041360
+import getenv 08041344
+# linker _DYNAMIC 0804ec40
+import snprintf 08041328
+export _pcidma_conf 0804ed34 object 12
+import pthread_attr_init 0804130c
+import strerror 080412f0
+import rsrcdbmgr_detach 080412d4
+import pthread_create 080412b8
+import iofunc_devctl_default 0804129c
+import dispatch_handler 08041280
+import strcpy 08041264

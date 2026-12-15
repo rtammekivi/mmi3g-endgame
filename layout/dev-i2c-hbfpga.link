@@ -1,0 +1,94 @@
+# dev-i2c-hbfpga link: unit section ranges, then the symbols it exports and imports, newest .dynsym entry last.
+section .text 080419dc 08047040
+section .rodata 080470b4 08048a7a
+section .data 08049b50 08049b68
+section .bss 08049d00 08049d20
+object @LIBC .text 08046c40 08046c40 .rodata 08048a70 08048a70 .data 08049b64 08049b64 .bss 08049d20 08049d20
+hashorder split
+import free 08041928
+import InterruptAttachEvent 0804190c
+import atomic_set 080418f0
+import close 080418d4
+import TimerTimeout 080418b8
+import pthread_attr_setdetachstate 0804189c
+import MsgReply 08041880
+import InterruptDetach 08041864
+import open 08041848
+export __set_fpscr 08046c00 function 48
+import strlen 0804182c
+import pci_detach 08041810
+import iofunc_unblock_default 080417f4
+import exit 080417d8
+import iofunc_func_init 080417bc
+import pthread_mutex_lock 080417a0
+# linker _end 08049d20
+# linker _edata 08049ca0
+import fwrite 08041784
+import _Stderr 08049cb0 size=80
+import dispatch_create 08041768
+import ThreadCtl 0804174c
+import atexit 08041730
+import setprio 08041714
+import sprintf 080416f8
+import delay 080416dc
+import iofunc_close_ocb_default 080416c0
+import pthread_mutex_unlock 080416a4
+import MsgSendv 08041688
+import ChannelCreate 0804166c
+import TraceEvent 08041650
+export main 08045c00 function 284
+import memset 08041634
+import getopt 08041618
+# linker __bss_start 08049ca0
+import _init_libc 080415fc
+import ChannelDestroy 080415e0
+import MsgReceivePulse 080415c4
+import pci_attach 080415a8
+import sigaction 0804158c
+# linker _btext 08041960
+import sscanf 08041570
+import ConnectAttach 08041554
+export __fpscr_values 08049b5c object 8
+import atoh 08041538
+import procmgr_daemon 0804151c
+import mmap_device_memory 08041500
+import strncmp 080414e4
+import iofunc_attr_unlock 080414c8
+import __progname 08049cac
+import __get_errno_ptr 080414ac
+import optind 08049ca8
+import iofunc_attr_lock 08041490
+import ConnectDetach 08041474
+import fprintf 08041458
+import write 0804143c
+import calloc 08041420
+import MsgSendPulse 08041404
+import resmgr_block 080413e8
+import InterruptWait 080413cc
+import pci_attach_device 080413b0
+import sigaddset 08041394
+import __stackavail 08041378
+import strtoul 0804135c
+import vsnprintf 08041340
+import optarg 08049ca4
+import resmgr_msgread 08041324
+import malloc 08041308
+import perror 080412ec
+import resmgr_attach 080412d0
+import pthread_cancel 080412b4
+import InterruptUnmask 08041298
+import resmgr_handler 0804127c
+import resmgr_context_alloc 08041260
+import getpid 08041244
+import errno 08049ca0
+import iofunc_attr_init 08041228
+import strtoimax 0804120c
+# linker _DYNAMIC 08049a8c
+import snprintf 080411f0
+import pthread_attr_init 080411d4
+import strerror 080411b8
+import sigemptyset 0804119c
+import pthread_create 08041180
+import iofunc_devctl_default 08041164
+import printf 08041148
+import strcpy 0804112c
