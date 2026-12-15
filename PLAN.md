@@ -185,7 +185,7 @@ verified as the finished small binaries were (`WHOLE-BINARY.md`); a large one fi
 to C unit by unit, with a `<name>.md` for its notes.
 
 - Harman resource managers and drivers: `dev-sysregs`, `rdhex`, `dev-adjmanager`, `dev-i2c-hbfpga`, `dev-videoctrl`,
-  `videotest`, `dev-nvram`, `ejecthandler`, `if-test`, `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
+  `videotest`, `dev-nvram`, `if-test`, `flashit`, `eject-cd` (`usr/bin`, `usr/sbin`).
 - Small Harman tools: `thogs`, `snoopy`, `proc_tracker`, `PrintTime`, `checkFreeMem`, `MMI3GPerfLoad`,
   `showtimes`.
 
