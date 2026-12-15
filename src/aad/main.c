@@ -515,14 +515,15 @@ static void nav_line(int kind, const char *line)
 {
 	static char last[5][300];
 
-	if (kind >= 0) {
-		if (!strcmp(last[kind], line))
-			return;
-		snprintf(last[kind], sizeof(last[kind]), "%s", line);
-	} else {
+	if (kind < 0) {
 		memset(last, 0, sizeof(last));
 		return;
 	}
+	if (!strcmp(last[kind], line))
+		return;
+	if (kind == 0)
+		memset(last, 0, sizeof(last));
+	snprintf(last[kind], sizeof(last[kind]), "%s", line);
 	hmi_send(line);
 }
 

@@ -1130,6 +1130,10 @@ protos (aa-proxy-rs `src/protos/protos.proto`); aasdk has only the descriptor.
 
 The newer pair (0x8006/0x8007) is reported to need protocol 1.6 or later (`-n 6`); with 1.1 expect 0x8004/0x8005
 (no destination distance, ETA or current road). Lines go to the HMI only when they change; road names are UTF-8.
+A changed `NAVSTATUS` forgets the other lines, so guidance that starts again sends its turn even when it is the same
+one: `ClusterService` drops the arrow when guidance ends and switches the cluster to navigation only once it has
+one again. Car 1126, standing still: `NAVSTATUS 2`, `NAVSTATUS 1` and no `NAVTURN` (the first turn was still
+`13,192 Linnu tee`), so the cluster stayed on the audio page and MODE cycled past navigation.
 Media status (0x8001 state, 0x8003 song, artist, album, duration) is only logged.
 
 `AndroidAutoLink` feeds `navi/app/guidance/ClusterService`, the class the stock navigation fills the cluster through
@@ -1173,7 +1177,10 @@ maneuvers inside the roundabout use the last one seen.
 On the car, check: `/tmp/aad.log` shows `nav status`, `nav turn 0x8004`/`0x8006` lines while Maps guides (with
 `-n 1` and `-n 6`); the cluster switches to its navigation screen with the street, distance, ETA and destination
 distance; the arrows against the maneuvers Maps shows (roundabout exit direction and count, ramps, forks); that the
-cluster returns to normal when guidance or the session ends.
+cluster returns to normal when guidance or the session ends; that stopping and starting guidance without moving
+brings the navigation page back (`/tmp/aa-hmi.log`: `NAVSTATUS 1`, a `NAVTURN` line, then `cluster screen 190019`,
+with music `190019 -> 190020`; if `/tmp/aad.log` has no `nav turn` after the second `nav status 1`, the phone does
+not repeat it and `aad` has to).
 
 ## Java runtime
 
