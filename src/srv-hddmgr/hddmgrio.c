@@ -305,13 +305,13 @@ int hddMgrAttach(void)
         hddMgrLogError(0, "Error <%s> initializing FSM.", strerror(ret));
         return 1;
     }
-    iofunc_attr_init(&mgr->attr, S_IFNAM | 0666, NULL, NULL);
-    mgr->attr.mount = &mgr->mount;
-    mgr->f29c = 0;
-    *mgr->f2a4 = '\0';
-    mgr->f2a0 = 1;
-    *mgr->f3a4 = '\0';
-    mgr->resmgrId = mgr->attrId = resmgr_attach(mgr->dpp, &mgr->resmgrAttr, hddMgrCfg.path, _FTYPE_ANY,
+    iofunc_attr_init(&mgr->attr.attr, S_IFNAM | 0666, NULL, NULL);
+    mgr->attr.attr.mount = &mgr->mount;
+    mgr->attr.ocbList = NULL;
+    *mgr->attr.f2a4 = '\0';
+    mgr->attr.f2a0 = 1;
+    *mgr->attr.f3a4 = '\0';
+    mgr->resmgrId = mgr->attr.id = resmgr_attach(mgr->dpp, &mgr->resmgrAttr, hddMgrCfg.path, _FTYPE_ANY,
                                                     _RESMGR_FLAG_BEFORE, &mgr->connectFuncs, &mgr->ioFuncs,
                                                     mgr);
     if (mgr->resmgrId == -1) {
@@ -453,3 +453,75 @@ int hddMgrRcvidListCheckRemove(rcvid_list_t *list, int rcvid, unsigned id)
     return flags;
 }
 
+
+IOFUNC_OCB_T *hddMgrOcbCalloc(resmgr_context_t *ctp, IOFUNC_ATTR_T *attr)
+{
+    hddmgr_t *mgr;
+    IOFUNC_OCB_T *ocb = NULL;
+    int errorLock;
+
+    if (attr == NULL || ctp == NULL) {
+        errno = EINVAL;
+        return NULL;
+    }
+    mgr = (hddmgr_t *)attr->attr.mount;
+    if ((ocb = calloc(1, sizeof(*ocb))) != NULL) {
+        if (hddMgrRcvidListInit(ocb) != EOK) {
+            free(ocb);
+            return NULL;
+        }
+        ocb->f20 = NULL;
+        ocb->name = NULL;
+        ocb->hdr.attr = attr;
+        ocb->fd = -1;
+        ocb->isMount = ctp->id == mgr->resmgrId;
+        errorLock = hddMgrLockMountpt(mgr);
+#line 1059
+        assert(!errorLock);
+        if ((ocb->next = attr->ocbList) != NULL)
+            attr->ocbList->prev = &ocb->next;
+        attr->ocbList = ocb;
+        ocb->prev = &attr->ocbList;
+        ocb->serial = ++mgr->fcf0;
+        errorLock = hddMgrUnlockMountpt(mgr);
+#line 1063
+        assert(!errorLock);
+    } else {
+        errno = ENFILE;
+    }
+    return ocb;
+}
+
+void hddMgrOcbFree(IOFUNC_OCB_T *ocb)
+{
+    IOFUNC_ATTR_T *attr;
+    hddmgr_t *mgr;
+    int errorLock;
+    int n;
+
+    if (ocb == NULL) {
+        errno = EINVAL;
+        hddMgrLogError(0, "hddmgr_free_ocb: INVALID pointer to ocb.");
+        return;
+    }
+    attr = ocb->hdr.attr;
+    mgr = (hddmgr_t *)attr->attr.mount;
+    errorLock = hddMgrLockMountpt(mgr);
+#line 1097
+    assert(!errorLock);
+    if (attr->ocbList == ocb)
+        attr->ocbList = ocb->next;
+    if (ocb->next != NULL)
+        ocb->next->prev = ocb->prev;
+    *ocb->prev = ocb->next;
+    errorLock = hddMgrUnlockMountpt(mgr);
+#line 1114
+    assert(!errorLock);
+    if ((n = hddMgrRcvidListCleanup(ocb)) != 0)
+        hddMgrLogWarning(0, "hddMgrFreeOCB: ocb for <%s> has %d not served operations.", ocb->name, n);
+    if (ocb->fd != -1)
+        close(ocb->fd);
+    free(ocb->f20);
+    free(ocb->name);
+    free(ocb);
+}
