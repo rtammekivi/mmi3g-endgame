@@ -44,6 +44,17 @@ internally "rdhex" basically does:
 
 #define DCMD_SYSREGS_READ __DIOF(_DCMD_MISC, 1, uint32_t)
 
+static inline int SysRegsRead(int fd, uint32_t *value)
+{
+    uint32_t tmp = 0;
+    int ret;
+
+    ret = devctl(fd, DCMD_SYSREGS_READ, &tmp, sizeof(tmp), NULL);
+    if (ret == EOK)
+        *value = tmp;
+    return ret;
+}
+
 static struct {
     int fd;
     unsigned long nbytes;
@@ -100,7 +111,6 @@ int options(int argc, char *argv[])
 int main(int argc, char *argv[])
 {
     uint32_t value;
-    uint32_t tmp;
     int ret;
 
     if (!options(argc, argv)) {
@@ -117,12 +127,10 @@ int main(int argc, char *argv[])
         if (opts.verbose)
             printf("Read bytes= %d of %d bytes from read (Val:0x%08X)\n", ret, opts.nbytes, value);
     } else {
-        tmp = 0;
-        ret = devctl(opts.fd, DCMD_SYSREGS_READ, &tmp, sizeof(tmp), NULL);
-        if (ret != EOK)
-            printf("Devctl failed <%s>\n", strerror(ret));
-        else
-            value = tmp;
+        int err = SysRegsRead(opts.fd, &value);
+
+        if (err != EOK)
+            printf("Devctl failed <%s>\n", strerror(err));
         if (opts.verbose)
             printf("Read value 0x%08X\n", value);
     }
