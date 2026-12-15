@@ -68,3 +68,4 @@
 #: patch FUN_0809c0e0
 0809f660 src/io-media-nvidia/nedl_worker_loop.cc
 #: patch FUN_0809f660
+00000000 src/io-media-nvidia/wms_feed.c

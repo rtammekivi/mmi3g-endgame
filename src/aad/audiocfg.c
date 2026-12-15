@@ -52,6 +52,8 @@ void audio_defaults(struct audio_cfg *c)
 	c->iom_hold = 300;
 	c->iom_back = 2000;
 	c->media_focus = 1;
+	c->media_native = 1;
+	c->media_playkey = AA_KEY_PLAY;
 	strcpy(c->mix_out, "mixer:DSPOUT_TDM1_51_SAD");
 }
 
@@ -113,6 +115,14 @@ int audio_cfg_line(struct audio_cfg *c, const char *line)
 	}
 	if (!strcmp(key, "media.focus")) {
 		c->media_focus = (int)v;
+		return 1;
+	}
+	if (!strcmp(key, "media.native")) {
+		c->media_native = (int)v;
+		return 1;
+	}
+	if (!strcmp(key, "media.playkey")) {
+		c->media_playkey = (int)v;
 		return 1;
 	}
 	if (!strncmp(key, "mic.", 4)) {

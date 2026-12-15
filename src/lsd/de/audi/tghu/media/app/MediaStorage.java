@@ -29,7 +29,7 @@ public class MediaStorage {
     public static final int[] ROOT_NODE_DISPLAY = new int[]{1550256158, 1, 3};
     private static final int[] ADDRESS_REGION_CODE_CHANGES_LEFT = new int[]{0, 0, 0, 0, 0, 0, 2, 846};
     private StorageManager storageMgr;
-    private boolean[] sourceStorageInitialised = new boolean[12];
+    private boolean[] sourceStorageInitialised = new boolean[13];
     private boolean[] contentStorageInitialised = new boolean[10];
     private Logger logger;
 

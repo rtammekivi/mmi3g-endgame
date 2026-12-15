@@ -35,7 +35,7 @@ public abstract class AbstractMultiMediaSource
 extends AbstractMediaSource {
     protected static final boolean AUDIO_INDEPENDENT = System.getProperty("media.workaround.audioindependent", "false").equalsIgnoreCase("true");
     protected static final long STARTUP_WAIT_TIME = 8000L;
-    private static final int MULTI_MEDIA_SOURCES = 10;
+    private static final int MULTI_MEDIA_SOURCES = 11;
     private static final int MMS_CD_DRIVE = 0;
     private static final int MMS_CD_CHANGER = 1;
     private static final int MMS_DVD_DRIVE = 2;
@@ -46,6 +46,7 @@ extends AbstractMediaSource {
     private static final int MMS_USB = 7;
     private static final int MMS_AUX_IN = 8;
     private static final int MMS_BT = 9;
+    private static final int MMS_AA = 10;
     protected static final long ENTRY_ID_INVALID = 0L;
     private static MediaConfiguration configuration;
     private static AbstractMultiMediaSource[] multiMediaSource;
@@ -121,6 +122,10 @@ extends AbstractMediaSource {
             }
             case 11: {
                 this.mmSource = 9;
+                break;
+            }
+            case 12: {
+                this.mmSource = 10;
                 break;
             }
             default: {
@@ -225,7 +230,7 @@ extends AbstractMediaSource {
     }
 
     private static int getMultiMediaSource(long l) {
-        for (int i = 0; i < 10; ++i) {
+        for (int i = 0; i < 11; ++i) {
             List list = devices[i];
             int n = list.size();
             for (int j = 0; j < n; ++j) {
@@ -443,9 +448,9 @@ extends AbstractMediaSource {
     }
 
     static {
-        multiMediaSource = new AbstractMultiMediaSource[10];
-        devices = new List[10];
-        medias = new List[10];
+        multiMediaSource = new AbstractMultiMediaSource[11];
+        devices = new List[11];
+        medias = new List[11];
         activeMedia = -1L;
         changingMedia = false;
         currentPlaybackState = 0;
@@ -461,6 +466,7 @@ extends AbstractMediaSource {
         AbstractMultiMediaSource.devices[7] = new ArrayList(4);
         AbstractMultiMediaSource.devices[8] = new ArrayList(4);
         AbstractMultiMediaSource.devices[9] = new ArrayList(4);
+        AbstractMultiMediaSource.devices[10] = new ArrayList(1);
         AbstractMultiMediaSource.medias[0] = new ArrayList(1);
         AbstractMultiMediaSource.medias[1] = new ArrayList(12);
         AbstractMultiMediaSource.medias[2] = new ArrayList(1);
@@ -471,6 +477,7 @@ extends AbstractMediaSource {
         AbstractMultiMediaSource.medias[7] = new ArrayList(4);
         AbstractMultiMediaSource.medias[8] = new ArrayList(4);
         AbstractMultiMediaSource.medias[9] = new ArrayList(4);
+        AbstractMultiMediaSource.medias[10] = new ArrayList(1);
     }
 
     private class TimerEventListener
@@ -901,6 +908,10 @@ extends AbstractMediaSource {
                     }
                     case 10: {
                         devices[9].add(deviceInfo);
+                        continue block14;
+                    }
+                    case 12: {
+                        devices[10].add(deviceInfo);
                         continue block14;
                     }
                     case 9: {
@@ -1389,7 +1400,7 @@ extends AbstractMediaSource {
         }
 
         private int getMMSource(final long n) {
-            for (int i = 0; i < 10; ++i) {
+            for (int i = 0; i < 11; ++i) {
                 final List list = AbstractMultiMediaSource.devices[i];
                 for (int size = list.size(), j = 0; j < size; ++j) {
                     if (((DeviceInfo)list.get(j)).getDeviceID() == n) {

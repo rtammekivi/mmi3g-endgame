@@ -25,6 +25,7 @@
 #include "rgi.h"
 #include "gps.h"
 #include "iom.h"
+#include "player.h"
 #include "usb.h"
 #include "wavrm.h"
 
@@ -148,6 +149,9 @@ static struct {
 	int audio_off;
 	int voice_session;
 	int mic_open;
+	int native;
+	int phone_state;
+	int media_flow;
 	const char *joy;
 	int keymap[32];
 	int key_hold;
@@ -530,11 +534,45 @@ static void nav_line(int kind, const char *line)
 	hmi_send(line);
 }
 
+static const char *tab_field(char **p)
+{
+	char *s = *p, *e = strchr(s, '\t');
+
+	if (e) {
+		*e = 0;
+		*p = e + 1;
+	} else {
+		*p = s + strlen(s);
+	}
+	return s;
+}
+
+static void media_player(const char *line)
+{
+	char buf[720], *p = buf;
+	const char *song, *artist, *album;
+	int state, seconds;
+
+	if (sscanf(line, "AAM STATE %d %d", &state, &seconds) == 2) {
+		g.phone_state = state;
+		player_position(seconds);
+	} else if (!strncmp(line, "AAM META ", 9)) {
+		snprintf(buf, sizeof(buf), "%s", line + 9);
+		seconds = atoi(tab_field(&p));
+		song = tab_field(&p);
+		artist = tab_field(&p);
+		album = tab_field(&p);
+		player_meta(song, artist, album, seconds);
+	}
+}
+
 static void media_line(void *ctx, const char *line)
 {
 	char buf[720];
 
 	(void)ctx;
+	if (g.native)
+		media_player(line);
 	snprintf(buf, sizeof(buf), "%s\n", line);
 	hmi_send(buf);
 }
@@ -679,7 +717,20 @@ static void audio_cb(void *ctx, int channel, const uint8_t *p, size_t n, uint64_
 {
 	(void)ctx;
 	(void)ts;
+	if (g.native && channel == AA_CH_MEDIA_AUDIO && !g.media_flow) {
+		g.media_flow = 1;
+		player_playing(1);
+	}
 	audio_put(audio_stream_of(channel), p, n);
+}
+
+static int media_focus_cb(void *ctx)
+{
+	(void)ctx;
+	if (!g.native || player_wanted())
+		return 0;
+	logmsg("media focus denied: Android Auto is not the playing source");
+	return AA_FOCUS_LOSS;
 }
 
 static void audio_state(int stream, int playing, int voice)
@@ -725,8 +776,13 @@ static void event_cb(void *ctx, const char *what, int value)
 		if (value != 1 || g.audio.media_focus)
 			focus_phone(value);
 	}
-	else if (!strcmp(what, "audio_stop"))
+	else if (!strcmp(what, "audio_stop")) {
+		if (g.native && value == AA_CH_MEDIA_AUDIO && g.media_flow) {
+			g.media_flow = 0;
+			player_playing(0);
+		}
 		audio_end(audio_stream_of(value));
+	}
 	else if (!strcmp(what, "mic")) {
 		g.mic_open = value;
 		voice_route();
@@ -1036,6 +1092,38 @@ static void home_key(void)
 		pthread_detach(t);
 }
 
+static void player_command(int cmd)
+{
+	pthread_mutex_lock(&g.aa_lock);
+	if (g.aa) {
+		switch (cmd) {
+		case PLAYER_PLAY:
+			aa_audio_focus(g.aa, AA_FOCUS_GAIN);
+			if (!g.media_flow && g.audio.media_playkey)
+				tap(g.audio.media_playkey);
+			break;
+		case PLAYER_PAUSE:
+			aa_audio_focus(g.aa, AA_FOCUS_LOSS_TRANSIENT);
+			break;
+		case PLAYER_STOP:
+		case PLAYER_CLOSED:
+			aa_audio_focus(g.aa, AA_FOCUS_LOSS);
+			break;
+		case PLAYER_NEXT:
+			tap(AA_KEY_NEXT);
+			break;
+		case PLAYER_PREV:
+			tap(AA_KEY_PREV);
+			break;
+		}
+	}
+	pthread_mutex_unlock(&g.aa_lock);
+	if (cmd == PLAYER_CLOCK_OFF)
+		wavrm_clock(0);
+	else if (cmd == PLAYER_CLOCK_ON || cmd == PLAYER_STOP || cmd == PLAYER_CLOSED)
+		wavrm_clock(1);
+}
+
 static void hmi_key(char type, int code, int a, int b, long stamp)
 {
 	uint64_t t0 = now_us(NULL), t1;
@@ -1283,6 +1371,7 @@ static void run_session(void)
 	io.event = event_cb;
 	io.nav = nav_cb;
 	io.media = media_cb;
+	io.media_focus = media_focus_cb;
 	io.log = log_cb;
 	io.now_us = now_us;
 	io.entropy = entropy;
@@ -1341,6 +1430,8 @@ static void run_session(void)
 		aa_tick(g.aa);
 		if (!g.announced && aa_established(g.aa)) {
 			g.announced = 1;
+			if (g.native)
+				player_session(1);
 			hmi_send("SESSION 1\n");
 			if (g.autoshow)
 				hmi_send("SHOW\n");
@@ -1392,6 +1483,10 @@ static void run_session(void)
 	g.aa = NULL;
 	pthread_mutex_unlock(&g.aa_lock);
 	g.video_started = 0;
+	g.phone_state = 0;
+	g.media_flow = 0;
+	player_session(0);
+	wavrm_clock(1);
 	feedrm_stop();
 	focus_session(0);
 	g.voice_session = 0;
@@ -1418,6 +1513,7 @@ static void *signal_thread(void *arg)
 	stop_graph();
 	feedrm_detach();
 	wavrm_detach();
+	player_detach();
 	logmsg("aad exit");
 	_exit(0);
 	return NULL;
@@ -1648,6 +1744,16 @@ int main(int argc, char **argv)
 			conn[FOCUS_SYSTEM] = 0;
 		conn[FOCUS_MIC] = g.audio.mic_conn;
 		conn[FOCUS_VOICE] = g.audio.out[AUDIO_SPEECH].vconn;
+		g.native = g.audio.media_native && !strcmp(g.audio.out[AUDIO_MEDIA].dev, "iom");
+		if (g.native) {
+			struct player_io pio = { player_command, logmsg };
+
+			conn[FOCUS_MEDIA] = 0;
+			wavrm_native(1);
+			if (player_start(PLAYER_PATH, WAVRM_PATH,
+					 g.audio.iom_rate > 0 ? g.audio.iom_rate : g.audio.out[AUDIO_MEDIA].src_rate, &pio) < 0)
+				logmsg("player %s failed", PLAYER_PATH);
+		}
 		focus_init(conn, g.audio.restore, &fio);
 		audio_start(&g.audio, audio_state, mic_cb);
 	}

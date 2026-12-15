@@ -17,6 +17,7 @@ import de.audi.tghu.media.app.content.AbstractMultiMediaContent;
 public class AudioStreamContent extends AbstractMultiMediaContent
 {
     private static final int BLUETOOTH = 11;
+    private static final int ANDROID_AUTO = 12;
     private static final int TEXT_EXTERNAL_SOURCE = 27193;
     private final ButtonListener btKeys = new BtKeys();
     private String trackTitle = "";
@@ -33,8 +34,16 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         super.sourceListener = new SourceListener();
     }
     
-    private boolean isBluetooth() {
-        return super.source == BLUETOOTH;
+    private boolean isPlayer() {
+        return super.source == BLUETOOTH || super.source == ANDROID_AUTO;
+    }
+
+    private boolean isLinked() {
+        return super.source == ANDROID_AUTO || this.a2dpConnected;
+    }
+
+    protected boolean isAutoPlay() {
+        return super.source != ANDROID_AUTO;
     }
     
     public void initSettings() {
@@ -50,9 +59,9 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         super.activate(mediaSource);
         super.mediaSrc.setDataState(false, true);
         super.modelBank.controlsEnabledChoice.setValue(0);
-        super.controlsEnabled = this.isBluetooth();
+        super.controlsEnabled = this.isPlayer();
         this.showTrack(null, null, null, 0L);
-        if (this.isBluetooth() && this.a2dpConnected) {
+        if (this.isPlayer() && this.isLinked()) {
             this.play();
             this.requestTrack();
         }
@@ -64,7 +73,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         }
         this.a2dpConnected = connected;
         super.logger.main.log(1000000, "[MC audio stream] A2DP connected %1", connected);
-        if (!this.isBluetooth()) {
+        if (super.source != BLUETOOTH) {
             return;
         }
         this.trackPosition = 0;
@@ -78,7 +87,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     }
 
     private void requestTrack() {
-        if (super.sourceDSI == null || !this.a2dpConnected) {
+        if (super.sourceDSI == null || !this.isLinked()) {
             return;
         }
         try {
@@ -93,7 +102,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     }
 
     private void showTrack(String title, final String artist, final String album, final long playtime) {
-        if (title == null || !this.a2dpConnected) {
+        if (title == null || !this.isLinked()) {
             title = "";
         }
         if (!title.equals(this.trackTitle)) {
@@ -101,14 +110,14 @@ public class AudioStreamContent extends AbstractMultiMediaContent
             this.durationChecks = 0;
             this.durationCheckPos = -1;
         }
-        this.trackDuration = playtime > 0L && playtime < Integer.MAX_VALUE && this.a2dpConnected ? (int)playtime : 0;
+        this.trackDuration = playtime > 0L && playtime < Integer.MAX_VALUE && this.isLinked() ? (int)playtime : 0;
         this.showProgress();
-        if (this.isBluetooth() && title.length() > 0) {
+        if (this.isPlayer() && title.length() > 0) {
             super.modelBank.ipodTitleLabel.setText(title + "\n" + (artist == null || artist.length() == 0 ? "-" : artist) + "\n" + (album == null || album.length() == 0 ? "-" : album));
         } else {
             super.modelBank.ipodTitleLabel.setText(ATIPServices.getHMIService().getText(TEXT_EXTERNAL_SOURCE));
         }
-        super.modelBank.trackNameLabel.setText(this.isBluetooth() ? title : "");
+        super.modelBank.trackNameLabel.setText(this.isPlayer() ? title : "");
         if (super.mediaPlayer.combiHandler != null) {
             super.mediaPlayer.combiHandler.updateTitleLines();
         }
@@ -117,7 +126,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     private void showProgress() {
         int max = 0;
         int value = 0;
-        if (this.isBluetooth() && this.trackDuration >= 1000) {
+        if (this.isPlayer() && this.trackDuration >= 1000) {
             max = this.trackDuration / 1000;
             value = Math.min(this.trackPosition, this.trackDuration) / 1000;
         }
@@ -133,7 +142,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     }
 
     private void updatePosition(final int position) {
-        if (position < 0 || !this.a2dpConnected) {
+        if (position < 0 || !this.isLinked()) {
             return;
         }
         this.trackPosition = position;
@@ -151,20 +160,20 @@ public class AudioStreamContent extends AbstractMultiMediaContent
 
     public void audioSuspended(final int n) {
         super.audioSuspended(n);
-        if (n == super.source && this.isBluetooth()) {
+        if (n == super.source && this.isPlayer()) {
             super.audioMgr.requestVolumelock();
         }
     }
 
     public void audioResumed(final int n) {
-        if (n == super.source && this.isBluetooth()) {
+        if (n == super.source && this.isPlayer()) {
             super.audioMgr.releaseVolumelock();
         }
         super.audioResumed(n);
     }
 
     public void audioAudible(final int n) {
-        if (n == super.source && this.isBluetooth()) {
+        if (n == super.source && this.isPlayer()) {
             super.audioMgr.releaseVolumelock();
             this.requestTrack();
         }
@@ -173,7 +182,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
 
     public void deactivate() {
         super.logger.main.log(1000000, 131465, super.CONTENT_NAME);
-        if (this.isBluetooth()) {
+        if (this.isPlayer()) {
             super.audioMgr.releaseVolumelock();
         }
         super.controlsEnabled = false;
@@ -195,7 +204,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     }
     
     public ButtonListener getHardKeyListener() {
-        return this.isBluetooth() ? this.btKeys : null;
+        return this.isPlayer() ? this.btKeys : null;
     }
     
     public boolean hasTrack(final int n) {
@@ -239,7 +248,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         }
         
         public void keyReleased(final int n) {
-            if (!AudioStreamContent.this.isBluetooth()) {
+            if (!AudioStreamContent.this.isPlayer()) {
                 return;
             }
             switch (n) {
@@ -258,14 +267,14 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     private class SourceListener extends MultiMediaDSIListener
     {
         public void updatePlaybackState(final int n, final int n2) {
-            if (AudioStreamContent.this.isBluetooth()) {
+            if (AudioStreamContent.this.isPlayer()) {
                 super.updatePlaybackState(n, n2);
                 AudioStreamContent.this.requestTrack();
             }
         }
         
         public void updatePlayPosition(final long n, final int n2, final int n3) {
-            if (!AudioStreamContent.this.isBluetooth()) {
+            if (!AudioStreamContent.this.isPlayer()) {
                 return;
             }
             if (n != AudioStreamContent.this.currentTrackID) {
@@ -276,7 +285,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         }
 
         public void responseDetailInfo(final EntryInfo entryInfo) {
-            if (AudioStreamContent.this.isBluetooth()) {
+            if (AudioStreamContent.this.isPlayer()) {
                 AudioStreamContent.this.showTrack(entryInfo.getTitle(), entryInfo.getArtist(), entryInfo.getAlbum(), entryInfo.getPlaytime());
             }
         }

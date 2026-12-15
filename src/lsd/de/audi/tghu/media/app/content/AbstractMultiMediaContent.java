@@ -227,6 +227,10 @@ implements MediaContent {
         return readyToPlay;
     }
 
+    protected boolean isAutoPlay() {
+        return true;
+    }
+
     public void play() {
         this.logger.main.log(1000000, 131599, (Object)this.CONTENT_NAME);
         if (!this.isActive()) {
@@ -1222,7 +1226,7 @@ implements MediaContent {
                     AbstractMultiMediaContent.readyToPlay = true;
                     final boolean b = AbstractMultiMediaContent.this.audioMgr.isAudioAudible(AbstractMultiMediaContent.this.source) || AbstractMultiMediaContent.AUDIO_INDEPENDENT;
                     final boolean b2 = AbstractMultiMediaContent.this.autoPlayRetries < 5;
-                    if (b && b2) {
+                    if (b && b2 && AbstractMultiMediaContent.this.isAutoPlay()) {
                         final boolean b3 = AbstractMultiMediaContent.this.CONTENT_TYPE == 4;
                         final boolean b4 = AbstractMultiMediaContent.this.mediaSrc.getError() == 2;
                         if (b3 && b4) {

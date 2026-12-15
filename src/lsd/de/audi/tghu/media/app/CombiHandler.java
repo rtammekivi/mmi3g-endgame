@@ -168,7 +168,7 @@ implements ButtonListener {
                     i = 14;
                     break;
                 } else if (choiceModelApp.getValue() < 0) {
-                    if (this.mediaPlayer.sourceCtrl.getActiveSourceType() == 9 || this.mediaPlayer.sourceCtrl.getActiveSourceType() == 10 || this.mediaPlayer.sourceCtrl.getActiveSourceType() == 11) {
+                    if (this.mediaPlayer.sourceCtrl.getActiveSourceType() == 9 || this.mediaPlayer.sourceCtrl.getActiveSourceType() == 10 || this.mediaPlayer.sourceCtrl.getActiveSourceType() == 11 || this.mediaPlayer.sourceCtrl.getActiveSourceType() == 12) {
                         i = 7;
                     } else {
                         i = 1;

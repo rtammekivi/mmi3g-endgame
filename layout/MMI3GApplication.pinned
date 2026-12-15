@@ -14,3 +14,7 @@
 08f70d1c src/MMI3GApplication/gcf/CGScpApiDispatch.cc
 #: patch FUN_08f70d1c
 00000000 src/MMI3GApplication/bt/CSGAvrcpVolumeApi.cc
+0876dd54 src/MMI3GApplication/media_list.cc
+#: patch FUN_0876dd54
+00000000 src/MMI3GApplication/media_list_devices.cc
+#: patch FUN_08771638

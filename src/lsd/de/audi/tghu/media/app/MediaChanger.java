@@ -6,7 +6,7 @@ package de.audi.tghu.media.app;
 import de.audi.tghu.media.app.MediaChangerListener;
 
 public interface MediaChanger {
-    public static final int MEDIA_CHANGERS = 9;
+    public static final int MEDIA_CHANGERS = 10;
     public static final int MC_DVD_CHANGER = 0;
     public static final int MC_CD_CHANGER = 1;
     public static final int MC_DVD_DRIVE = 2;
@@ -16,12 +16,14 @@ public interface MediaChanger {
     public static final int MC_USB_STORAGE = 6;
     public static final int MC_AUX_AUDIO = 7;
     public static final int MC_BT = 8;
+    public static final int MC_AA = 9;
     public static final int DMT_CD = 1;
     public static final int DMT_DVD = 2;
     public static final int DMT_SD = 3;
     public static final int DMT_USB = 4;
     public static final int DMT_AUX = 5;
     public static final int DMT_BT = 6;
+    public static final int DMT_AA = 7;
 
     public int getChangerID();
 

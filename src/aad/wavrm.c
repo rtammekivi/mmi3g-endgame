@@ -80,6 +80,8 @@ static struct {
 	int busy;
 	int closing;
 	int rid;
+	int native;
+	uint64_t end_ms;
 } w = { PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER };
 
 static uint64_t now_ms(void)
@@ -99,7 +101,10 @@ static IOFUNC_OCB_T *ocb_calloc(resmgr_context_t *ctp, IOFUNC_ATTR_T *attr)
 		return NULL;
 	o->rcvid = -1;
 	pthread_mutex_lock(&w.lock);
-	o->base = wav_ring_base(&w.r, (size_t)(w.r.wr - w.start_wr));
+	if (w.native)
+		o->base = wav_ring_base(&w.r, now_ms() - w.put_ms < 300 ? w.back_ms * w.bytes_ms / 2 : 0);
+	else
+		o->base = wav_ring_base(&w.r, (size_t)(w.r.wr - w.start_wr));
 	o->id = ++w.ids;
 	o->next = w.ocbs;
 	w.ocbs = o;
@@ -132,6 +137,8 @@ static int may_pad(struct wav_ocb *o, uint64_t off, uint64_t ms)
 	int64_t back = (int64_t)w.back_ms * (int64_t)w.bytes_ms;
 
 	if (w.keep || !w.speed)
+		return 0;
+	if (w.native && ms - w.end_ms < 1000)
 		return 0;
 	return level(o, off + o->want, ms) <= (ms - w.put_ms >= w.hold_ms ? back : back / 2);
 }
@@ -653,6 +660,8 @@ void wavrm_put(const uint8_t *p, size_t n)
 
 void wavrm_play(int on)
 {
+	if (w.native)
+		return;
 	pthread_mutex_lock(&w.lock);
 	if (w.closing)
 		on = 0;
@@ -675,6 +684,12 @@ void wavrm_pause(void)
 {
 	int mode = stop_mode(), held = focus_state(FOCUS_MEDIA) != 0;
 
+	if (w.native) {
+		pthread_mutex_lock(&w.lock);
+		w.end_ms = now_ms();
+		pthread_mutex_unlock(&w.lock);
+		return;
+	}
 	pthread_mutex_lock(&w.lock);
 	if (w.want_play && !w.paused) {
 		w.paused = 1;
@@ -728,6 +743,34 @@ void wavrm_close(void)
 	}
 	if (w.fd >= 0 || w.busy)
 		logmsg("wav: graph still open after %u ms", (unsigned)(now_ms() - t0));
+	pthread_mutex_unlock(&w.lock);
+}
+
+void wavrm_native(int on)
+{
+	w.native = on;
+	logmsg("wav: %s", on ? "read by the media player, no graph of its own" : "own graph");
+}
+
+void wavrm_clock(int running)
+{
+	struct wav_ocb *o;
+	uint64_t now = now_ms();
+
+	pthread_mutex_lock(&w.lock);
+	if (w.native && !running != !w.speed) {
+		if (running) {
+			for (o = w.ocbs; o; o = o->next) {
+				o->t0_ms += now - w.kept_ms;
+				o->wait_ms += now - w.kept_ms;
+			}
+			logmsg("wav: clock runs again after %u ms", (unsigned)(now - w.kept_ms));
+		} else {
+			w.kept_ms = now;
+			logmsg("wav: clock stopped");
+		}
+		w.speed = running ? 1000 : 0;
+	}
 	pthread_mutex_unlock(&w.lock);
 }
 

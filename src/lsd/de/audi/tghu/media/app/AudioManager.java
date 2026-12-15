@@ -38,7 +38,7 @@ public class AudioManager
     
     AudioManager() {
         this.audioMgrReady = false;
-        this.connStateList = new ConnectionState[12];
+        this.connStateList = new ConnectionState[13];
         this.amListener = new AudioManagementListener();
         this.hasAudioFocus = false;
         this.standbyMuted = false;

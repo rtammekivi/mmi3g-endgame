@@ -385,6 +385,37 @@ Built 2026-12-15, not yet on the car. Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and
 8. Top-left key: default (`home: mode 1 (HOME twice)`) and `echo <n> > /fs/tmpfs/aa_home` for 0, 2, 3, 4: note what
    the phone shows from the map, from an app and from the launcher. Hold the key 0.8 s: display off, as before.
 
+## Car test: native source, milestone 1
+
+Branch `t3/aa-native-source`, built 2026-12-15, not yet on the car. The MME database must be the one the flash
+creates (the new slot row). Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and `/fs/tmpfs/iom_dbg.txt` afterwards.
+
+1. Boot without the phone: the source list (MEDIA, source softkey) is as before, no Android Auto row. `aad.log` has
+   `player: serving /dev/aad/player, feed /dev/aad/media.wav at 48000 Hz` and `wav: read by the media player, no
+   graph of its own`. Radio, SD, Jukebox and Bluetooth audio play and switch as before.
+2. Connect the phone with the radio playing: `player: available`; within a few seconds the source list has an
+   "Android Auto" row with its own icon. The radio keeps playing. Starting music on the phone does nothing yet
+   (`media focus denied: Android Auto is not the playing source`).
+3. Select the row: the radio stops, `player: play`, the phone starts its music (`player: phone plays`), heard on the
+   speakers. `iom_dbg.txt`: `feed /dev/aad/player plays /dev/aad/media.wav`. The media screen shows title, artist,
+   album and the progress bar; the status line shows the Android Auto icon.
+4. Skip keys on the stock media screen (Android Auto not shown): `player: next` / `player: previous`, the phone
+   changes track, the title follows. About 1 s of the old track is still heard.
+5. Pause on the phone screen: silence, `player: phone paused`, then `feed clock 0` in `iom_dbg.txt` and `wav: clock
+   stopped`. It stays paused (no auto-play). Play on the phone: `player: phone plays`, `feed clock 1`, `wav: clock
+   runs again after <ms> ms`, the music continues where it stopped.
+6. TUN: the radio plays and the phone pauses (`player: pause` or `player: stop`). MED back: Android Auto resumes
+   (`player: play`).
+7. Volume knob press (mute) and release; a phone call or the SDS key while Android Auto plays: paused and resumed
+   like a stock source.
+8. Unplug the phone while it plays: `player: gone`, the row disappears, the MMI moves to another source without
+   hanging. Plug in again: the row is back.
+9. Bluetooth A2DP with another phone, before and after an Android Auto session: plays, skips and shows its title
+   as before (`iom_dbg.txt` has no `feed` line for `/dev/wms/player10`).
+10. If the phone does not start on step 3: `echo 'media.playkey 85' > /fs/tmpfs/aa_audio`, `slay aad`, repeat. If
+   the row never appears: check that `aad.log` has `player: available` and note whether the MME log names the slot
+   `/dev/aad/player` and the plugin `androidauto`.
+
 ## Open, in order
 
 1. Video: an io-media-nvidia change on `main` that gives `trackplayer` a video player for `.264` (and lifts the
@@ -903,6 +934,74 @@ Read at `aad` start from `/HBpersistence/aa_audio`, then `/fs/tmpfs/aa_audio`, t
 | `media.mix`, `mix.out`, `mix.own` | none, `TDM1_51_SAD`, 0 | while `media.dev` is open, attach `mix.out` to the HMI's mixer graph for DSP input `media.mix` (0-4 or a name as above) and play it; `mix.own 1`: a new graph on that input instead |
 | `iom.rate` | 0 | `media.dev iom`: WAV rate (0: the phone's 48000; 44100 resamples) |
 | `media.focus` | 1 | 0: answer the phone's media focus request (`GAIN`) with `LOSS` (the phone pauses its music) |
+| `media.native` | 1 | 1 with `media.dev iom`: Android Auto is an MMI source ("Native source" below); 0: `aad` plays the media itself under connection 21 |
+| `media.playkey` | 126 | native source: key tapped when the MMI starts playback and the phone sends no media (126 KEYCODE_MEDIA_PLAY, 85 play/pause toggle, 0 none) |
+
+### Native source
+
+With `media.native 1` (default) and `media.dev iom`, Android Auto is a media source of its own in the MMI instead of
+audio that `aad` plays beside the stock sources. The audio path is the one above: the phone's PCM goes through
+`wavrm` as `/dev/aad/media.wav` into io-media's file reader and WAV demux, unconverted. What changes is who owns the
+graph and the controls.
+
+| Layer | Android Auto | Bluetooth, for comparison |
+|---|---|---|
+| Device | `/dev/aad/player`, served by `aad` (`player.c`) | `/dev/wms/player10`, MediaRm |
+| MME slot (`mme_data.sql`) | slot type 10 | 9 |
+| MME plugin (`mss_androidauto.c`) | `androidauto`, storage type 30, ID `01234 androidauto`, name `Android Auto` | `bluetooth`, 12 |
+| MME library, graph | one device track (`ftype` 5), `a2dp_player` | the same |
+| io-media input | `/dev/aad/media.wav` (file reader, WAV demux, LPCM) | `BT@...` reader, SBC or AAC decoder |
+| MMI3GApplication device type (DSI) | 12 (`media_list_devices.cc`) | 10 |
+| MMI3GApplication media type, controller | 9, 1: stream session, skip through the player | the same |
+| HMI source, changer, list model | 12, 9, 20362 | 11, 8, 20014 |
+| HMI audio connection | 20 | 20 |
+| Source list icons | 28209-28211 (`src/aad/icons.py`) | 8235, 8433, 8434 |
+
+The pieces:
+
+- `player.c` is a resource manager with MediaRm's player interface, as far as io-media's `wms_control` filter and
+  MME's `pathmonitor` use it: `open` fails with `ENOENT` outside a session (the slot stays empty), `fstat` fails on a
+  handle from an ended session (MME ejects the mediastore), `select` on the exception set reports events, and the
+  devctls are play `0x50a`/`0x50d`, pause `0x50c`, stop `0x514`, next `0x50e`, previous `0x50f`, connected
+  `0x4004051e`, media state `0x4004051f` (1 playing, 2 paused), stream format `0x400c0520` (48000), event mask
+  `0x400405c8`, title, artist, album `0x40010564`-`66`, position and duration `0x4008056e`. Two devctls are new:
+  `0x40500530` returns the path of the audio (80 bytes), `0x80040531` takes io-media's clock state (0 stopped, 1
+  running). MediaRm answers both with an error, which is how io-media tells the two players apart.
+- MME: `msstable` has no room for a twelfth plugin, so `mss_androidauto.c` carries a copy of the table with
+  `androidauto` appended and the three literal pools that hold the table's address point at the copy
+  (`layout/mme-becker.pinned`). The plugin rates only slot type 10 and borrows the Bluetooth plugin's sync (one
+  library row for the device) and graph type. The slot comes with the MME database a flash creates.
+- io-media (`nvaudio_track_prepare.cc`, `wms_feed.c`): a `wms:` track whose device answers `0x40500530` gets the
+  returned file as its input instead of the `BT@` URL; the container type is probed as for any file. In this feed
+  mode (`a2dp_flush.c`) the Bluetooth flush is off and the status thread stops and starts the file-audio clock
+  with the speed MME sets (`nv_file_audio_run`), telling `aad` with `0x80040531`. A pause the phone reports is
+  passed to MME after 300 ms (Bluetooth: 1.5 s).
+- `aad`: no graph of its own (`wav: read by the media player, no graph of its own`) and no connection 21, so the HMI
+  sees no `MEDIA 1` and the workarounds for the beside-the-source path (title save and restore, cluster page
+  replacement, MEDIA key hook) stay idle. `wavrm` pads silence only while io-media's clock runs and not for 1 s
+  after the phone ended its stream. The media state follows the PCM: the first media packet is playing,
+  the phone's stream end is paused. `AAM STATE` supplies the position, `AAM META` title, artist, album and duration.
+- Focus and transport: the phone's media focus request is answered with `GAIN` only while MME plays the Android
+  Auto track; otherwise `LOSS` (`media focus denied: Android Auto is not the playing source`), so the phone's music
+  starts when the source is selected, not by itself. Play from MME gives the phone focus (`GAIN`) and, when no PCM
+  is flowing, taps `media.playkey` (KEYCODE_MEDIA_PLAY 126); pause is `LOSS_TRANSIENT`, stop or a closed handle
+  `LOSS`, next and previous are key taps.
+- MMI3GApplication: the device list handler (`FUN_08771638`, firmware asm) is replaced by `media_list_devices.cc`,
+  the same code with slot type 10 → device type 12. `media_list.cc` maps storage type 30 like Bluetooth's and slot
+  type 10 to media type 9, controller 1. Both are in `layout/MMI3GApplication.pinned`.
+- HMI (`de/audi/tghu/media/app`): source 12 (`MS_AA`) is an `ExternalSource` on changer 9 with multi-media source
+  10, fed by device type 12. Its row in the source list (`aaDevicesList`, a `ListWidget` of its own in
+  `mediaSourcesMain`) exists while the mediastore does, so only during a session. `AudioStreamContent` treats it as
+  a player like Bluetooth (title, artist, album, progress, skip keys, volume lock) without the A2DP link state, and
+  without the stock auto-play on a paused playback state (`isAutoPlay`), so a pause on the phone stays one. Source
+  toggling skips Android Auto while it has no media. The source icon choice (model 271) has entry 52.
+
+Not yet: the source is not selected by itself when the phone starts music, and not restored after a restart (last
+mode points at a source without media until the phone is back); the cluster and the status line show what the stock
+code shows for a stream source; a skip plays out the audio io-media has buffered (about 1 s).
+
+`media.native 0` goes back to the path beside the stock source: `aad` does not serve `/dev/aad/player`, the slot stays
+empty and the source row never appears.
 
 ### Now playing and the media browser
 

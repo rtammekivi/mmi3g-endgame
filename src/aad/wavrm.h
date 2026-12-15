@@ -14,5 +14,7 @@ void wavrm_pause(void);
 void wavrm_drop(void);
 void wavrm_close(void);
 void wavrm_detach(void);
+void wavrm_native(int on);
+void wavrm_clock(int running);
 
 #endif

@@ -33,6 +33,8 @@ enum aa_key {
 	AA_KEY_ENTER = 0x17,
 	AA_KEY_MIC = 0x54,
 	AA_KEY_TOGGLE_PLAY = 0x55,
+	AA_KEY_PLAY = 0x7e,
+	AA_KEY_PAUSE = 0x7f,
 	AA_KEY_NEXT = 0x57,
 	AA_KEY_PREV = 0x58,
 	AA_KEY_ROTARY = 65536,
@@ -184,6 +186,7 @@ struct aa_io {
 	void (*event)(void *ctx, const char *what, int value);
 	void (*nav)(void *ctx, const struct aa_nav *nav);
 	void (*media)(void *ctx, int channel, int id, const uint8_t *data, size_t len);
+	int (*media_focus)(void *ctx);
 	void (*log)(void *ctx, const char *msg);
 	uint64_t (*now_us)(void *ctx);
 	int (*entropy)(void *ctx, uint8_t *buf, size_t len);

@@ -6,7 +6,7 @@ package de.audi.tghu.media.app;
 import de.audi.atip.sysapp.SysConst;
 
 public class MediaConfiguration {
-    private boolean[] installedList = new boolean[12];
+    private boolean[] installedList = new boolean[13];
     private boolean rippingEnabled = false;
     private boolean fileImportEnabled = false;
     private int systemVariant;
@@ -24,6 +24,7 @@ public class MediaConfiguration {
         this.installedList[9] = SysConst.getSysConst(42) == 1;
         this.installedList[8] = SysConst.getSysConst(46) == 1;
         this.installedList[11] = SysConst.getSysConst(59) == 1;
+        this.installedList[12] = true;
         String string = System.getProperty("media.config.aux", "");
         if (string.length() > 0) {
             if (string.equalsIgnoreCase("installed")) {

@@ -631,6 +631,10 @@ implements MediaSource {
                 n4 = 47;
                 break;
             }
+            case 12: {
+                n4 = 52;
+                break;
+            }
             default: {
                 n4 = 0;
             }

@@ -373,6 +373,7 @@ static int send_service_discovery(struct aa_session *s)
 	static const int keys[] = {
 		AA_KEY_ROTARY, AA_KEY_ENTER, AA_KEY_BACK, AA_KEY_HOME, AA_KEY_UP, AA_KEY_DOWN, AA_KEY_LEFT,
 		AA_KEY_RIGHT, AA_KEY_PHONE, AA_KEY_CALL_END, AA_KEY_TOGGLE_PLAY, AA_KEY_NEXT, AA_KEY_PREV,
+		AA_KEY_PLAY, AA_KEY_PAUSE,
 		AA_KEY_MIC, AA_KEY_MENU, AA_KEY_MEDIA, AA_KEY_NAV, AA_KEY_RADIO, AA_KEY_TEL,
 	};
 	unsigned sensors = s->cfg.sensors | 1u << AA_SENSOR_DRIVING_STATUS | 1u << AA_SENSOR_NIGHT;
@@ -580,6 +581,7 @@ static int handle_control(struct aa_session *s, int id, const uint8_t *p, size_t
 	uint64_t v = 0;
 	uint8_t b[32];
 	pbw w;
+	int deny;
 
 	switch (id) {
 	case MSG_VERSION_RESPONSE:
@@ -612,6 +614,8 @@ static int handle_control(struct aa_session *s, int id, const uint8_t *p, size_t
 		pbw_init(&w, b, sizeof(b));
 		if (v == 1 && (s->cfg.features & AA_FEAT_DENY_MEDIA_FOCUS))
 			pbw_uint(&w, 1, AA_FOCUS_LOSS);
+		else if (v == 1 && s->io.media_focus && (deny = s->io.media_focus(s->io.ctx)))
+			pbw_uint(&w, 1, deny);
 		else
 			pbw_uint(&w, 1, v == 4 ? 3 : v == 2 ? 2 : v == 3 ? 7 : 1);
 		return send_pb(s, AA_CH_CONTROL, MSG_AUDIO_FOCUS_RESPONSE, &w);

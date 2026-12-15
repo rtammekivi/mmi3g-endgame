@@ -57,7 +57,7 @@ public class SourceController
     private volatile boolean isStartupDSITVTriggered;
     
     SourceController() {
-        this.sourceList = new MediaSource[12];
+        this.sourceList = new MediaSource[13];
         this.activeSource = -1;
         this.toggleSource = -1;
         this.toggleMedia = -1;
@@ -72,7 +72,7 @@ public class SourceController
     }
     
     public SourceController(final MediaPlayer mediaPlayer) {
-        this.sourceList = new MediaSource[12];
+        this.sourceList = new MediaSource[13];
         this.activeSource = -1;
         this.toggleSource = -1;
         this.toggleMedia = -1;
@@ -97,7 +97,7 @@ public class SourceController
     
     public void init() {
         this.logger.main.log(10000000, "[SourceController.init] Initialize media sources.");
-        for (int i = 0; i < 12; ++i) {
+        for (int i = 0; i < 13; ++i) {
             if (this.mediaPlayer.getConfiguration().isSourceInstalled(i)) {
                 this.loadSource(i);
             }
@@ -269,6 +269,7 @@ public class SourceController
         this.sourceListGroup.add(this.mediaPlayer.modelBank.usbDeviceList);
         this.sourceListGroup.add(this.mediaPlayer.modelBank.auxDevicesList);
         this.sourceListGroup.add(this.mediaPlayer.modelBank.btDevicesList);
+        this.sourceListGroup.add(this.mediaPlayer.modelBank.aaDevicesList);
         this.sourceListGroup.add(this.mediaPlayer.modelBank.tvList);
         this.sourceListGroup.add(this.mediaPlayer.modelBank.avList);
         ATIPServices.getSystemModelBank().sourceIconChoice.setValue(AbstractMediaSource.getSourceIcon(value, -1, 0));
@@ -298,7 +299,7 @@ public class SourceController
     }
     
     void initSources() {
-        for (int i = 0; i < 12; ++i) {
+        for (int i = 0; i < 13; ++i) {
             if (this.mediaPlayer.config.isSourceInstalled(i)) {
                 this.loadSource(i);
             }
@@ -341,6 +342,7 @@ public class SourceController
                 bl |= this.registerSourceDSI(5, dSIBase);
                 bl |= this.registerSourceDSI(9, dSIBase);
                 bl |= this.registerSourceDSI(11, dSIBase);
+                bl |= this.registerSourceDSI(12, dSIBase);
             }
             this.mediaPlayer.factorySettings.register((DSIMedia)dSIBase);
             this.mediaPlayer.languageController.register((DSIMedia)dSIBase);
@@ -525,6 +527,10 @@ public class SourceController
                 this.mediaPlayer.modelBank.sourceLabel.setText("BT");
                 break;
             }
+            case 12: {
+                this.mediaPlayer.modelBank.sourceLabel.setText("Android Auto");
+                break;
+            }
             default:
         }
         this.sourceList[this.activeSource].activate();
@@ -584,7 +590,7 @@ public class SourceController
     private int getNextSource(final int n, final boolean b) {
         int n2 = n;
         int n3 = 0;
-        for (int n4 = 0; n4 < 12 && n3 == 0; ++n4) {
+        for (int n4 = 0; n4 < 13 && n3 == 0; ++n4) {
             switch (n2) {
                 case 6: {
                     n2 = 5;
@@ -623,6 +629,10 @@ public class SourceController
                     break;
                 }
                 case 11: {
+                    n2 = 12;
+                    break;
+                }
+                case 12: {
                     n2 = (b ? 6 : 7);
                     break;
                 }
@@ -639,7 +649,7 @@ public class SourceController
                     break;
                 }
             }
-            if (this.isSourceInitialised(n2)) {
+            if (this.isSourceSelectable(n2)) {
                 n3 = 1;
             }
         }
@@ -652,14 +662,14 @@ public class SourceController
     private int getPrevSource(final int n, final boolean b) {
         int n2 = n;
         int n3 = 0;
-        for (int n4 = 0; n4 < 12 && n3 == 0; ++n4) {
+        for (int n4 = 0; n4 < 13 && n3 == 0; ++n4) {
             switch (n2) {
                 case 7: {
-                    n2 = (b ? 11 : 8);
+                    n2 = (b ? 12 : 8);
                     break;
                 }
                 case 6: {
-                    n2 = (b ? 11 : 7);
+                    n2 = (b ? 12 : 7);
                     break;
                 }
                 case 5: {
@@ -698,8 +708,12 @@ public class SourceController
                     n2 = 10;
                     break;
                 }
-                case 8: {
+                case 12: {
                     n2 = 11;
+                    break;
+                }
+                case 8: {
+                    n2 = 12;
                     break;
                 }
                 default: {
@@ -707,7 +721,7 @@ public class SourceController
                     break;
                 }
             }
-            if (this.isSourceInitialised(n2)) {
+            if (this.isSourceSelectable(n2)) {
                 n3 = 1;
             }
         }
@@ -728,7 +742,7 @@ public class SourceController
             }
         }
         int n = this.getNextSource(this.activeSource, true);
-        for (int n2 = 0; n != -1 && n2 < 12; ++n2) {
+        for (int n2 = 0; n != -1 && n2 < 13; ++n2) {
             if (this.isMediaChanger(n)) {
                 final MediaChanger mediaChanger2 = (MediaChanger)this.sourceList[n];
                 final int changerID2 = mediaChanger2.getChangerID();
@@ -757,7 +771,7 @@ public class SourceController
             }
         }
         int n2 = this.getPrevSource(this.activeSource, true);
-        for (int n = 0; n2 != -1 && n < 12; ++n) {
+        for (int n = 0; n2 != -1 && n < 13; ++n) {
             if (this.isMediaChanger(n2)) {
                 MediaChanger mediaChanger = (MediaChanger)((Object)this.sourceList[n2]);
                 int n4 = mediaChanger.getChangerID();
@@ -806,7 +820,7 @@ public class SourceController
             this.toggleSource = this.getNextSource(this.toggleSource, false);
             this.toggleMedia = -1;
             n = 0;
-            for (int n2 = 0; this.toggleSource != -1 && n2 < 12 && this.isMediaChanger(this.toggleSource); ++n2) {
+            for (int n2 = 0; this.toggleSource != -1 && n2 < 13 && this.isMediaChanger(this.toggleSource); ++n2) {
                 final MediaChanger mediaChanger2 = (MediaChanger)this.sourceList[this.toggleSource];
                 final int slots2 = mediaChanger2.slots();
                 this.toggleMedia = -1;
@@ -929,6 +943,10 @@ public class SourceController
                 this.mediaPlayer.modelBank.avList.setSelected(-1);
                 break;
             }
+            case 12: {
+                this.mediaPlayer.modelBank.aaDevicesList.setSelected(-1);
+                break;
+            }
             default:
         }
     }
@@ -1026,6 +1044,12 @@ public class SourceController
                     this.sourceList[n] = externalSource3;
                     this.mediaCtrl.addChanger(externalSource3);
                     break;
+                case 12:
+                    final ExternalSource externalSource4 = new ExternalSource(this.mediaPlayer, n, "Android Auto", 9);
+                    mediaSource = externalSource4;
+                    this.sourceList[n] = externalSource4;
+                    this.mediaCtrl.addChanger(externalSource4);
+                    break;
                 default:
                     this.logger.main.log(10000, 131270, n);
                     return;
@@ -1034,6 +1058,13 @@ public class SourceController
         mediaSource.initDSIListeners(this.mediaPlayer.serviceMgr);
     }
     
+    private boolean isSourceSelectable(int n) {
+        if (!this.isSourceInitialised(n)) {
+            return false;
+        }
+        return n != 12 || this.sourceList[n].isLoaded();
+    }
+
     boolean isSourceInitialised(int n) {
         MediaSource mediaSource = this.sourceList[n];
         if (mediaSource == null) {
