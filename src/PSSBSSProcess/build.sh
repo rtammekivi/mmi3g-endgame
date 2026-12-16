@@ -92,6 +92,7 @@ cp "$root/layout/PSSBSSProcess.placement" placement.txt
 while read -r addr src sections; do
     case $addr in ''|'#'*) continue ;; esac
     name=c_$addr
+    [ "$addr" != 00000000 ] || { name=${src##*/}; name=c_new_${name%.*}; }
     if [ "${src##*.}" = s ]; then
         flags=$(sed -n 's|^/\* asflags: \(.*\) \*/$|\1|p' "$root/$src" | head -1)
         "${as[@]}" -I "$sdk" $flags -o "c/$name.o" "$root/$src"

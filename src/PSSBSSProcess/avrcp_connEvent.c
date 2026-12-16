@@ -82,6 +82,7 @@ void avrcp_connNotify(struct avrcp_ep_conn *c, void *ev) __asm__("FUN_081dc910")
 int avrcp_keyName(const unsigned short *key, const char **name) __asm__("FUN_081dab44");
 
 void avrcp_connEvent(struct avrcp_bt_ev *ev, struct avrcp_ep_conn *ctx) __asm__("FUN_081dc940");
+void *avrcp_keyTake(void *conn, int ev);
 
 #define OK(evt) \
     { \
@@ -104,9 +105,12 @@ void avrcp_connEvent(struct avrcp_bt_ev *ev, struct avrcp_ep_conn *ctx)
     struct a2dp_slot *arr = 0;
     void *list = 0;
     unsigned int k;
+    void *key;
 
     if (ctx == 0)
         return;
+    if ((key = avrcp_keyTake(ctx, ev->type)) != 0)
+        ctx->id = (int)key;
     switch (t = ev->type) {
     case 48:
         if (ctx->type == 0) {

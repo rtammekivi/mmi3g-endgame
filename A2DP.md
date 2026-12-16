@@ -106,11 +106,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - Play state: the phone's AVRCP play status (stack `MediaPlayer` → MediaRm `MEDIA_STATE` 1 playing, 2 paused, 3
   stopped, 4 seeking → `0x4004051f`) reaches io-media's `wms_poller`, which sets the `wms_control` status like the
   car's own pause and start do (playing `0x100`, paused or stopped `0x40` once it has lasted 1.5 s; stock only kept
-  it in `mode`). Phones report a pause for ~150 ms during a skip; passed on at once, the auto-play answered it with a
-  PLAY that crossed the phone's play status in the stack, never got its reply and blocked io-media's devctl for the
-  stack's 60 s timeout, without audio. The stack also loses the phone's reply to a plain NEXT now and then
-  (`avrcpGcfCallback(): error when appending result`, a reply that matches no pending call), so
-  `MediaPlayer_BssAvrcpSendKeyCmd_Call` waits 3 s instead of 60. The status
+  it in `mode`). Phones report a pause for ~150 ms during a skip; the 1.5 s keep that from the HMI, whose auto-play would
+  answer it with a PLAY in the middle of the phone's track change. The status
   thread then sets speed and graph state (2 or 4, as 3G+ does) and emits the status event, so MME's `defspeed` and
   the HMI follow a phone that plays or pauses on its own. MME's `_msgsetspeed` drops a speed equal to `defspeed`, so
   before this the source change's pause (`audioReleased` → `pause()` → speed 0 → `0x50c`) was lost whenever MME
@@ -152,8 +149,19 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 ## Track info
 
 - Stack: the metadata devctls never block. With no valid data they answer empty and `MediaRm_FetchThread` calls
-  `BSS_AVRCP_GetMediaInfo` with a 1 s timeout, repeating a failed or stale call up to 3 times; success raises the track
-  bit. A new AVRCP connection also raises it.
+  `BSS_AVRCP_GetMediaInfo` (stock 60 s limit); success raises the track bit. A call that fails (AVCTP carries one
+  command at a time and rejects a second one) is repeated when the next AVCTP event has come (`avctp_idle.c`,
+  signalled at the end of `avrcp_connAvctpEvent`, which lets the waiting fetch go before its own pending
+  registrations), a stale one (the artist was asked again meanwhile) at once, three calls at most. The fetch flag
+  is tested and set under the device mutex. A new AVRCP connection also raises the track bit.
+- Stack: a GCF call's reply finds its call by a key the AVRCP device layer keeps. Stock kept one key per
+  connection (`avrcpdev_write` stored it, `avrcp_connNotify` cleared it after every event it passed up), so an
+  AVRCP notification between a call and its reply, or a second call, left the reply without its call
+  (`avrcpGcfCallback(): error when appending result`) and the caller waiting for its limit: io-media's devctl
+  for a key 60 s without audio, the track info for good. `avrcp_keys.c` keeps a key per command and connection:
+  `avrcpdev_write` stores it when the command went out, `avrcp_connEvent` puts it back for the reply of that
+  command, a disconnect drops them. Trace: `avrcpkey overlap <command>` when a command went out while its kind
+  still waited for a reply. The 3 s and 1 s limits that worked around the lost replies are the stock 60 s again.
 - Stack: every AVRCP notification is registered again after it fires. AVCTP carries one command at a time, so that
   register can meet the GetMediaInfo the track change starts and fail busy (11); stock then dropped the event for the
   rest of the connection. `avrcp_connAvctpEvent` keeps it pending and retries after each AVCTP event (trace
@@ -210,7 +218,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 ## Open
 
 - Confirmed on card 1113: absolute volume both ways (knob → phone through `responseVolumeInfo`) and the flush on a
-  seek. Not yet confirmed: the 1 s GetMediaInfo timeout and the flush on a skip.
+  seek. Not yet confirmed: the flush on a skip.
 - Not yet on the car: the event-driven reader (cushion, flush, discard until the device's event), for Bluetooth
   and Android Auto alike. Bluetooth playing, NEXT and PREV on the car: the new track starts without a piece of the
   old one and its start is not cut. Pause on the car: silent at once, no blip of music after it; play resumes. Skip
@@ -220,8 +228,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - First boot right after a flash: no reconnect and next/pause dead until a manual restart. No logs yet.
 - SBC plays about 6 dB quieter than AAC and SD. Candidate: +6 dB input gain on c20 only while the stream is SBC
   (`CPAudioManagementDevCtrl::setAttributeInputGain`, InputGainOffset -13..13).
-- The stack's `avrcpGcfCallback` drops a GetMediaInfo reply when an AVRCP event arrives between the call and its reply
-  ("error when appending result"). The timeout and retries work around it; the fix needs the callback in C.
+- Not yet on the car: the reply keys (`avrcp_keys.c`). `a2dp_dbg.txt`: `metafetch 0 1 1` after each track change
+  (result, calls, valid), and `sloginfo` has no `error when appending result`. Skip twenty times with music
+  playing: no silence of a minute. If one comes back: `pidin` of io-media and PSSBSSProcess, `a2dp_dbg.txt`.
 - A second A2DP connection in one boot can fail (configured, then released with no open). The
   `gapconn`/`gaprej`/`conn48`/`a2dpopen` trace lines show where.
 - No `A2DP_SINK` reconnect list in `CBluetoothPresCtrl`: after an ignition cycle A2DP comes back only if the phone

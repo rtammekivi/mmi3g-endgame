@@ -148,7 +148,7 @@ int MediaRm_BssAvrcpGetMediaInfo_Call(struct MediaRm *m)
         if (ret != 0)
             CDispatcher_SendError2Router(m->owner, msg_initFailed);
         else {
-            ret = SysCallMgr_Send(m->sysCallMgr, &sc, 1);
+            ret = SysCallMgr_Send(m->sysCallMgr, &sc, 60);
             switch (ret) {
             case 0:
                 if (resp.result != 0) {

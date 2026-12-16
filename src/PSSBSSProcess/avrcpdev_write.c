@@ -214,6 +214,7 @@ int avrcp_connGetAttrText(struct avrcp_conn *c, unsigned int n, int *ids) __asm_
 int avrcp_connRegisterEvents(struct avrcp_conn *c) __asm__("FUN_0820a2ac");
 
 int avrcpdev_write(struct bt_ioh *h, struct avrcp_wmsg *msg) __asm__("FUN_081db620");
+void avrcp_keyPut(void *conn, int command, void *key);
 
 static __inline__ int avrcp_writeConnect(struct avrcp_wmsg *msg, struct a2dp_ref *ref)
 {
@@ -1170,6 +1171,12 @@ int avrcpdev_write(struct bt_ioh *h, struct avrcp_wmsg *msg)
     default:
         ret = -1;
         break;
+    }
+    if (ret == 1) {
+        if (ref->type == 0)
+            avrcp_keyPut(avrcp_tgStreams[ref->idx].active, msg->type, msg->resp);
+        else if (ref->type == 1)
+            avrcp_keyPut(avrcp_ctStreams[ref->idx].active, msg->type, msg->resp);
     }
     return ret;
 }

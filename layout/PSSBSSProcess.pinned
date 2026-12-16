@@ -47,9 +47,10 @@
 #: patch FUN_081d945c
 0822ac34 src/PSSBSSProcess/MCtrl_GcfMsgMgr_Event_ServiceConnectCB.c
 #: patch FUN_0822ac34
-08230664 src/PSSBSSProcess/MediaRm_BssAvrcpGetMediaInfo_Call.c
-#: patch FUN_08230664
 0820a3f4 src/PSSBSSProcess/avrcp_connAvctpEvent.c
 #: patch FUN_0820a3f4
-0822edb0 src/PSSBSSProcess/MediaPlayer_BssAvrcpSendKeyCmd_Call.c
-#: patch FUN_0822edb0
+081db620 src/PSSBSSProcess/avrcpdev_write.c
+#: patch FUN_081db620
+081dc940 src/PSSBSSProcess/avrcp_connEvent.c
+#: patch FUN_081dc940
+00000000 src/PSSBSSProcess/avrcp_keys.c
