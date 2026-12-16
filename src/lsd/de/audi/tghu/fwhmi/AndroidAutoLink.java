@@ -31,13 +31,11 @@ import org.osgi.framework.ServiceReference;
 public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, TimerListener {
     static final int PORT = 37001;
     static final int TERMINAL = 0;
-    static final int TUNER = 1;
     static final int MEDIA = 2;
     static final int NAV = 5;
     static final int PTT = 18;
     static final int PTT_LONG = 23;
     static final long KEY_LONG_MS = 800L;
-    static final int BLUETOOTH_SOURCE = 11;
     static final int ANDROID_AUTO_SOURCE = 12;
     static final int SDS = 21;
     static final int BARGRAPH_METERS = 300;
@@ -777,14 +775,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
                 }
                 case 'D': {
                     dSIAudioManagement.stopAudioDone(n);
-                    break;
-                }
-                case 'Q': {
-                    dSIAudioManagement.requestActiveConnection(n);
-                    break;
-                }
-                case 'A': {
-                    dSIAudioManagement.requestActiveEntertainmentConnection(n);
                     break;
                 }
             }
