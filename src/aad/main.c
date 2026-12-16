@@ -63,7 +63,6 @@ extern const char aa_hu_key[];
 #define SRC_LINGER_MS 1500
 #define HOLD_MS 180000
 #define HOLD_FRESH_MS 6000
-#define HOLD_POLL_MS 200
 #define TRAIL_SWITCH "/HBpersistence/aa_trail"
 #define TRAIL_FILE "/HBpersistence/aad_trail.log"
 #define TRAIL_OLD "/HBpersistence/aad_trail.old"
@@ -167,6 +166,7 @@ static struct {
 	int media_conn;
 	volatile int play_held;
 	uint64_t src_ask_us;
+	int src_answered;
 	uint64_t src_drop_us;
 	int src_loading;
 	const char *joy;
@@ -777,6 +777,7 @@ static void source_want(int on)
 		return;
 	logmsg("source: the phone plays, asking the MMI for the Android Auto source");
 	g.src_loading = 0;
+	g.src_answered = 0;
 	g.src_ask_us = now_us(NULL);
 	hmi_send("SRC 1\n");
 }
@@ -842,14 +843,35 @@ static void source_answer(const char *s)
 	}
 	if (!g.src_ask_us)
 		return;
+	g.src_answered = 1;
 	if (!strcmp(s, "LOADING")) {
 		if (!g.src_loading)
-			logmsg("source: the MMI has not loaded the Android Auto source yet, waiting up to %d ms", SRC_LOAD_MS);
+			logmsg("source: the MMI has not loaded the Android Auto source yet, it selects it when it has");
 		g.src_loading = 1;
 	} else if (!strcmp(s, "OK")) {
+		logmsg("source: the MMI selects Android Auto");
+		g.src_loading = 0;
+		g.src_ask_us = now_us(NULL);
+	} else if (!strcmp(s, "SELECTED")) {
 		logmsg("source: Android Auto is the MMI's source already");
 		g.src_ask_us = 0;
+	} else if (!strcmp(s, "FAIL")) {
+		logmsg("source: the MMI does not select Android Auto, the phone loses the media focus");
+		g.src_ask_us = 0;
+		g.src_drop_us = 0;
+		pthread_mutex_lock(&g.aa_lock);
+		if (g.aa)
+			aa_audio_focus(g.aa, AA_FOCUS_LOSS);
+		pthread_mutex_unlock(&g.aa_lock);
 	}
+}
+
+static void source_played(void)
+{
+	if (!g.src_ask_us)
+		return;
+	logmsg("source: Android Auto plays %u ms after the MMI's answer", (unsigned)((now_us(NULL) - g.src_ask_us) / 1000));
+	g.src_ask_us = 0;
 }
 
 static void source_tick(void)
@@ -857,11 +879,9 @@ static void source_tick(void)
 	uint64_t now = now_us(NULL);
 	int limit = g.src_loading ? SRC_LOAD_MS : SRC_WAIT_MS;
 
-	if (g.src_ask_us && player_wanted() == 1) {
-		logmsg("source: Android Auto selected %u ms after the phone asked", (unsigned)((now - g.src_ask_us) / 1000));
-		g.src_ask_us = 0;
-	} else if (g.src_ask_us && now - g.src_ask_us > limit * 1000ULL) {
-		logmsg("source: the MMI did not select Android Auto in %d ms, the phone loses the media focus", limit);
+	if (g.src_ask_us && now - g.src_ask_us > limit * 1000ULL) {
+		logmsg("source: backstop, the MMI %s in %d ms, the phone loses the media focus",
+		       g.src_answered ? "did not make the player play" : "did not answer", limit);
 		g.src_ask_us = 0;
 		g.src_drop_us = 0;
 		aa_audio_focus(g.aa, AA_FOCUS_LOSS);
@@ -1233,6 +1253,7 @@ static void player_command(int cmd)
 	if (g.aa) {
 		switch (cmd) {
 		case PLAYER_PLAY:
+			source_played();
 			if (!g.media_conn) {
 				g.play_held = PLAY_HELD;
 				logmsg("player: play before the media connection, the phone's audio focus waits for it");
@@ -1409,6 +1430,10 @@ static void *hmi_thread(void *arg)
 		pthread_mutex_lock(&g.aa_lock);
 		if (g.announced)
 			hmi_send("SESSION 1\n");
+		if (g.announced && g.src_ask_us && !g.src_answered) {
+			logmsg("source: the phone asked before the HMI was connected, asking now");
+			hmi_send("SRC 1\n");
+		}
 		pthread_mutex_unlock(&g.aa_lock);
 		focus_hmi(1);
 		for (;;) {
@@ -1680,31 +1705,18 @@ static unsigned tune(const char *path, unsigned v)
 	return v;
 }
 
-static int mme_asks(void)
-{
-	long ms = player_asked_ms();
-
-	return ms >= 0 && ms < HOLD_FRESH_MS;
-}
-
 static void media_hold(void)
 {
-	uint64_t t0 = now_us(NULL);
-	unsigned ms = 0;
+	long ms;
 
-	if (!g.native || mme_asks())
+	if (!g.native || player_await(HOLD_FRESH_MS, 0) >= 0)
 		return;
-	logmsg("hold: Android Auto held back, MME does not ask for the player (media system not up), at most %d ms",
-	       HOLD_MS);
-	while (!mme_asks()) {
-		ms = (unsigned)((now_us(NULL) - t0) / 1000);
-		if (ms >= HOLD_MS) {
-			logmsg("hold: MME did not ask for the player in %d ms, Android Auto starts without it", HOLD_MS);
-			return;
-		}
-		delay(HOLD_POLL_MS);
-	}
-	logmsg("hold: MME asks for the player after %u ms, Android Auto starts", ms);
+	logmsg("hold: Android Auto held back until MME asks for the player (media system not up)");
+	ms = player_await(HOLD_FRESH_MS, HOLD_MS);
+	if (ms < 0)
+		logmsg("hold: backstop, MME did not ask for the player in %d ms, Android Auto starts without it", HOLD_MS);
+	else
+		logmsg("hold: MME asks for the player after %ld ms, Android Auto starts", ms);
 }
 
 static int transport_open(void)

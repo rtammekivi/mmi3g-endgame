@@ -77,7 +77,7 @@ Auto's screen without a session, leaving it (SM event 1082)`).
 Control socket: `aad` connects to `127.0.0.1:37001` and sends `SESSION 1`/`SESSION 0` around a phone session and
 `SHOW`/`HIDE`; the HMI sends `SHOWN 1|0` when the screen connects or disconnects (`aad` sets the video focus from it),
 key lines `K P|R <code>`, `K T <code> <direction> <clicks>`, `K M <code> <direction>` (`aad` sends the phone key down and up together on `K P` and ignores `K R`; `aad -r` forwards both as they come; the screen's own keys carry one more number, `K P <code> 0 0 <stamp>`, `K T <code> <direction> <clicks> <stamp>`, `K M <code> <direction> 0 <stamp>`: the time the HMI queued the event, `System.currentTimeMillis()` modulo 10^8, which `aad` compares with its own clock for the `ms in the HMI` figure of its key log line), the car data lines in
-"Car data", the audio management lines in "Audio", and `SRC 1|0` when the phone starts or gives up its media playback, which the HMI answers with `SRC LOADING` (wish kept, source not there yet) or `SRC OK` (it is the source already) when it does not select the source at once ("Native source"). During a
+"Car data", the audio management lines in "Audio", and `SRC 1|0` when the phone starts or gives up its media playback, which the HMI answers each time: `SRC OK` (it selects the source, MME's play follows), `SRC SELECTED` (it is the source already), `SRC LOADING` (wish kept, source not there yet, `SRC OK` follows when it is) or `SRC FAIL` (Android Auto switched off or the source not activated: the phone loses the media focus at once) ("Native source"). `PLAYS` and its answer `SRC AUDIO` belong to the handover from the radio. During a
 session the HMI logs every key code it sees (`key <code> P|R [shown]`) to `/tmp/aa-hmi.log`. The HMI's socket has `TCP_NODELAY`, and `aad` answers every
 key line with a space (the HMI trims it): on card 1121 neither was there and a key line written while the previous
 one was still unacknowledged waited for `aad`'s delayed ACK, about 200 ms (car log 2026-12-13: of 38 gaps between
@@ -535,8 +535,8 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
 
 1. Radio playing, any screen but the radio's own, phone connected and silent. Start music on the phone (or in the
    Android Auto screen): `aad.log` `source: the phone plays, asking the MMI for the Android Auto source`, HMI `SRC 1`
-   and `source: the phone plays: source <n> -> 12, audio focus media false tuner true`, then `player: play` and
-   `source: Android Auto selected <ms> ms after the phone asked`. The radio stops, the music plays, the screen stays.
+   and `source: the phone plays: source <n> -> 12, audio focus media false tuner true`, `aad.log` `source: the MMI selects Android Auto`, then `player: play` and
+   `source: Android Auto plays <ms> ms after the MMI's answer`. The radio stops, the music plays, the screen stays.
 2. Pause on the phone: after about 1.5 s `source: the phone released the media focus, the MMI may go back to the
    source before`, HMI `SRC 0` and `source: source 12 ends, the tuner gets the audio back`; the radio plays again.
    If the phone's player keeps the focus while paused there is no release and the source stays, paused.
@@ -550,8 +550,11 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
    audio focus, source 12 is no longer the phone's choice`. Start music on the phone again: step 1 again.
 7. Connect a phone that is already playing: the source is selected as in step 1 once the row exists (`source: the
    phone plays, Android Auto source not loaded yet` may come first).
-8. Android Auto switched off in the MMI (`aa_off`) or the HMI not answering: 30 s after the request `source: the MMI
-   did not select Android Auto in 30000 ms, the phone loses the media focus`, the phone stops.
+8. Android Auto switched off in the MMI (`aa_off`): HMI `Android Auto is switched off, SRC 1 ignored`, `aad.log`
+   at once `source: the MMI does not select Android Auto, the phone loses the media focus`, the phone stops. Only
+   an HMI that does not answer or an MME that does not play gets the limit: 30 s after the request `source:
+   backstop, the MMI did not answer in 30000 ms, the phone loses the media focus` (or `did not make the player
+   play`).
 9. Start the car with the phone connected and music playing on it, so the request comes while the unit still starts
    (`slog` `CPU: 100 %`): HMI `source: the phone plays: source <n> -> 12`, `source: the tuner keeps the audio until
    source 12 is ready to play`; the radio goes on for up to 12 s; then `source: source 12 is ready to play, media
@@ -559,17 +562,16 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
    has the audio focus, source 12 gets its connection`, a short gap for the audio connection
    (`AM STOP <tuner>`, `AM START 20`) and `aad.log`
    `player: opened by pid <io-media>`, `player: pid <n> asks for the feed, session 1`, `player: play` and `source:
-   Android Auto selected <ms> ms after the phone asked` with up to 15000 ms or so; the music plays. Card
+   Android Auto plays <ms> ms after the MMI's answer` with up to 15000 ms or so; the music plays. Card
    `0c62558b9c` gave up after 8 s here and the radio came back.
 10. The same after a restart of the unit (`slog` `mmelauncher starting` near 54 s, `MME started successfully` near
-   92 s). `aad.log` `hold: Android Auto held back, MME does not ask for the player (media system not up), at most
-   180000 ms` and no `connected to 127.0.0.1:37005`: the phone does not show Android Auto, the MMI has no Android
+   92 s). `aad.log` `hold: Android Auto held back until MME asks for the player (media system not up)` and no `connected to 127.0.0.1:37005`: the phone does not show Android Auto, the MMI has no Android
    Auto screen and the radio plays. Near 103 to 143 s `player: pid <mme-becker> asks for the player for the first
    time, session 0`, `hold: MME asks for the player after <ms> ms, Android Auto starts`, then the session as on a
    running unit: `player: available`, `player: opened by pid <mme-becker>` within 2 s or so, and music started on
    the phone selects the source within seconds (step 1; `source: the phone plays, Android Auto source not loaded
-   yet` may come first). Without MME: `hold: MME did not ask for the player in 180000 ms, Android Auto starts
-   without it`. Ignition off and on again shortly after, and unplugging and plugging the phone on a running unit:
+   yet` may come first). Without MME: `hold: backstop, MME did not ask for the player in 180000 ms, Android Auto
+   starts without it`. Ignition off and on again shortly after, and unplugging and plugging the phone on a running unit:
    no `hold:` line, Android Auto at once. `slay aad` on a running unit: the hold ends within 2 s. After a few hours
    parked: note the `hold:` lines and the `sloginfo` clock (see Power stages). Cards before this one started the
    session near 30 s and the phone played unheard until the source came (`0c62558b9c`: 103 to 146 s).
@@ -1396,14 +1398,19 @@ The pieces:
   (`SourceController.sourceFilled`), and a wish that comes before the media application exists (it starts near 58 s
   after a cold start, the phone can ask at 43 s) is kept in a static and handled from `init`; the HMI answers both
   with `SRC LOADING`. `aad` asks whenever MME does not have the player in play, so also after a pause MME sent
-  because the tuner took the audio (the HMI answers `SRC OK` when source 12 still has the media audio focus,
+  because the tuner took the audio (the HMI answers `SRC SELECTED` when source 12 still has the media audio focus,
   calls the content's `play`, and `aad` stops waiting). While MME holds a pause, `player.c` does not report the
   phone's playing state: MME followed it, the HMI paused again for want of audio (`pause playing as no audio is
   available`) and the two went round up to 25 times a second until io-media hung (a thread blocked writing to the
-  console with a mutex held, MME and `aad` blocked on io-media behind it). `aad` gives the HMI
-  30 s (`SRC_WAIT_MS`) to make MME play, 180 s (`SRC_LOAD_MS`) after `SRC LOADING`: on a cold start mmelauncher
-  starts near 54 s, MME is up near 92 s and inserts the mediastore near 103 s, as late as every other media source.
-  After that the phone gets `LOSS` and the HMI `SRC 0`. The HMI sends
+  console with a mutex held, MME and `aad` blocked on io-media behind it). The HMI answers every `SRC 1`
+  (`OK`, `SELECTED`, `LOADING`, `FAIL`, see "Control socket"), and `aad` asks again when the HMI connects after
+  the phone asked. `FAIL` takes the phone's focus at once and MME's `play` ends the request (`source: Android Auto
+  plays <ms> ms after the MMI's answer`). The times are backstops for an HMI or MME that does nothing: 30 s
+  (`SRC_WAIT_MS`) after the request or `SRC OK`, 180 s (`SRC_LOAD_MS`) after `SRC LOADING` (on a cold start
+  mmelauncher starts near 54 s, MME is up near 92 s and inserts the mediastore near 103 s, as late as every other
+  media source); then the phone gets `LOSS` and the HMI `SRC 0`, logged as `source: backstop, ...`. The 1.5 s
+  between the phone's focus release and `SRC 0` stay: the phone releases and asks again when it changes track or
+  app and has no message that tells the two apart. The HMI sends
   `resume` only when MMI3GApplication reports the source ready (playback state 1; until then `[MC audio stream] not
   ready to play`): 2.4 s after `setActiveMedia` on an idle unit, 11.7 s during the start (`CPU: 100 %`), which the
   first limit of 8 s cut off (`source 12 ends, the tuner gets the audio back`, then state 1 and `not audible`).
@@ -1446,8 +1453,9 @@ The pieces:
   unless something asked for `/dev/aad/player` in the last 6 s (`HOLD_FRESH_MS`). MME's pathmonitor has a thread
   per slot that tries the slot's path every 2 s while the slot is empty and `fstat`s its handle every 2 s while the
   mediastore is in (`pathmonitor.c`), so a recent request is MME being up and at the slot, whatever made it start.
-  The wait ends after 180 s (`HOLD_MS`) at the latest; with MME running there is no wait (`aad` started on a
-  running unit: 2 s at most).
+  `aad` sleeps on the request itself (`player_await`: a condition the player's open and stat handlers signal, on
+  the monotonic clock), nothing polls. 180 s (`HOLD_MS`) are the backstop for a unit without MME; with MME running
+  there is no wait (`aad` started on a running unit: 2 s at most).
 - Power stages: MMI3GApplication's on/off state machine (`COnOffFSMHandler`) has timers `StandByTimer`, `Off1Timer`,
   `Off2Timer`, `Off2PowerDownDelayTimer` and `PowerDownDelayTimer` (values from the general system settings
   dataset) before the final shutdown. The engineering screen `engdefs/OnOffTimer.esd` (efs) shows and sets them:

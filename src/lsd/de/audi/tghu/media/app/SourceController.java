@@ -178,14 +178,14 @@ public class SourceController
         }
         if (this.mediaPlayer.audioMgr.hasAudioFocus() && this.activeSource == 12) {
             this.note("the phone plays, Android Auto is the source already");
-            AndroidAutoLink.tell("SRC OK");
+            AndroidAutoLink.tell("SRC SELECTED");
             MediaContent mediaContent = this.mediaPlayer.contentMgr.getActiveContent();
             if (mediaContent instanceof AbstractMultiMediaContent) {
                 ((AbstractMultiMediaContent)mediaContent).play();
             }
             return;
         }
-        this.select(true);
+        AndroidAutoLink.tell(this.select(true, false) ? "SRC OK" : "SRC FAIL");
     }
 
     private void keyPlays() {
@@ -201,11 +201,11 @@ public class SourceController
         this.select(false, true);
     }
 
-    private void select(boolean bl3) {
-        this.select(bl3, false);
+    private boolean select(boolean bl3) {
+        return this.select(bl3, false);
     }
 
-    private void select(boolean bl3, boolean bl5) {
+    private boolean select(boolean bl3, boolean bl5) {
         boolean bl = this.mediaPlayer.audioMgr.hasAudioFocus();
         boolean bl2 = !bl && TunerStatus.hasAudioFocus;
         this.byKey = bl5;
@@ -220,13 +220,16 @@ public class SourceController
         } else if (!bl) {
             this.audioToMedia();
         }
+        boolean bl6 = true;
         if (this.activeSource == 12) {
             this.reactivateSource();
         } else if (!this.activateSource(12)) {
             this.note("source 12 not activated");
+            bl6 = false;
         }
         this.byPhone = !bl5 && (bl3 || bl2);
         this.tunerBefore = bl2;
+        return bl6;
     }
 
     private void audioToMedia() {

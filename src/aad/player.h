@@ -20,7 +20,7 @@ void player_flush(void);
 void player_position(int seconds);
 void player_meta(const char *title, const char *artist, const char *album, int seconds);
 int player_wanted(void);
-long player_asked_ms(void);
+long player_await(unsigned fresh_ms, unsigned limit_ms);
 void player_detach(void);
 
 #endif

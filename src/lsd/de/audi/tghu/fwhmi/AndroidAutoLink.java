@@ -770,6 +770,9 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         this.log(string);
         if (off && (string.equals("SESSION 1") || string.equals("SHOW") || string.equals("SRC 1"))) {
             this.log("Android Auto is switched off, " + string + " ignored");
+            if (string.equals("SRC 1")) {
+                this.send("SRC FAIL");
+            }
             return;
         }
         if (string.equals("SESSION 1")) {

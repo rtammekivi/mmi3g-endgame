@@ -49,6 +49,8 @@ static struct {
 	int gen;
 	int asked;
 	unsigned long asked_ms;
+	pthread_mutex_t alock;
+	pthread_cond_t acond;
 	unsigned mask;
 	int state;
 	int flow;
@@ -62,7 +64,8 @@ static struct {
 	pthread_cond_t qcond;
 	int q[QUEUE];
 	int qn;
-} p = { .rid = -1, .state = ST_STOPPED, .qlock = PTHREAD_MUTEX_INITIALIZER, .qcond = PTHREAD_COND_INITIALIZER };
+} p = { .rid = -1, .state = ST_STOPPED, .qlock = PTHREAD_MUTEX_INITIALIZER, .qcond = PTHREAD_COND_INITIALIZER,
+	.alock = PTHREAD_MUTEX_INITIALIZER };
 
 static const char *const cmd_names[] = { "?", "play", "stop", "pause", "next", "previous", "closed", "clock stopped",
 					  "clock running", "flushing", "flushed" };
@@ -128,11 +131,16 @@ static unsigned long mono_ms(void)
 
 static void asked(resmgr_context_t *ctp)
 {
+	int first;
+
+	pthread_mutex_lock(&p.alock);
 	p.asked_ms = mono_ms();
-	if (!p.asked) {
-		p.asked = 1;
+	first = !p.asked;
+	p.asked = 1;
+	pthread_cond_broadcast(&p.acond);
+	pthread_mutex_unlock(&p.alock);
+	if (first)
 		logmsg("player: pid %d asks for the player for the first time, session %d", (int)ctp->info.pid, p.on);
-	}
 }
 
 static int do_open(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *handle, void *extra)
@@ -352,8 +360,12 @@ int player_start(const char *path, const char *feed, int rate, const struct play
 {
 	resmgr_attr_t rattr;
 	dispatch_context_t *ctp;
+	pthread_condattr_t ca;
 	pthread_t t;
 
+	pthread_condattr_init(&ca);
+	pthread_condattr_setclock(&ca, CLOCK_MONOTONIC);
+	pthread_cond_init(&p.acond, &ca);
 	p.path = path;
 	p.rate = rate;
 	p.io = *io;
@@ -474,13 +486,24 @@ int player_wanted(void)
 	return p.on ? p.want : 0;
 }
 
-long player_asked_ms(void)
+long player_await(unsigned fresh_ms, unsigned limit_ms)
 {
+	unsigned long t0 = mono_ms();
+	struct timespec t;
+
 	if (!p.dpp)
 		return 0;
-	if (!p.asked)
-		return -1;
-	return (long)(mono_ms() - p.asked_ms);
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	t.tv_sec += limit_ms / 1000;
+	pthread_mutex_lock(&p.alock);
+	while (!p.asked || mono_ms() - p.asked_ms >= fresh_ms) {
+		if (pthread_cond_timedwait(&p.acond, &p.alock, &t)) {
+			pthread_mutex_unlock(&p.alock);
+			return -1;
+		}
+	}
+	pthread_mutex_unlock(&p.alock);
+	return (long)(mono_ms() - t0);
 }
 
 void player_detach(void)
