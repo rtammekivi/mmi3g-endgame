@@ -740,6 +740,7 @@ static void avrcp_onResponse(struct avrcp_conn *c, struct avrcp_ev *e)
         unsigned int r;
         const char *fmt;
         register unsigned int t __asm__("r0");
+        a2dp_dbg_conn("avrcprsp", c->event, e->err, c->active);
         t = c->event;
         ev = t;
         if (c->active != 1)
@@ -877,6 +878,7 @@ static void avrcp_onNotify(struct avrcp_conn *c, struct avrcp_ev *e)
 {
     unsigned int i;
 
+    a2dp_dbg_conn("avrcpnot", e->u.notif.id, e->u.notif.u.i, c->event);
     switch (e->u.notif.id) {
     case 1:
         c->msg.status = 0x50;

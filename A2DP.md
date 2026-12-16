@@ -288,6 +288,9 @@ state=<graph state>` (what io-media tells MME), `flush req` (reason, discard sta
 `(used + q) / byte rate`), `dspabort`, `latm` (AAC parser), `acmd`/`ccmd` (DSP avsync and codec commands), `send`
 and `dsp` for the first 8 KB after each codec reset.
 
+| `avrcpreg` | event, result, pending mask: a notification register that failed busy and its retries |
+| `avrcprsp` | a register-notification reply: the event registered last, error, chain active |
+| `avrcpnot` | a notification that fired: event, value, the event registered last |
 `slog` has the HMI's media channels from `lsd.sh` (`hmi_trace`).
 `/tmp/psslog_0*.log` has every GCF call and AVRCP event with the phone's answers (and phonebook entries: keep it
 out of commits).
