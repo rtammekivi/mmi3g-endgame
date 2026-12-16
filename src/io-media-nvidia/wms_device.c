@@ -201,12 +201,8 @@ int wms_pause(struct wms *h)
         pthread_mutex_unlock(&h->priv->mutex);
         return 0xfcc;
     }
-    if (h->priv->connected == 1 && wms_dcmd(h->priv, 0x50c, 0, 0)) {
-        h->priv->flags = 64;
-        pthread_mutex_unlock(&h->priv->mutex);
+    if (h->priv->connected == 1 && wms_dcmd(h->priv, 0x50c, 0, 0))
         iom_dbg_line(line, sprintf(line, "player pause: device does not answer, paused anyway\n"));
-        return -1;
-    }
     h->priv->state = 2;
     h->priv->flags = 64;
     pthread_mutex_unlock(&h->priv->mutex);
