@@ -106,7 +106,7 @@ struct NvMpegPsStreamParser {
     unsigned cnt;
     int x0e8;
     int x0ec;
-    int x0f0[3];
+    long x0f0[3];
     int x0fc[3];
     int en[3];
     unsigned misses;
@@ -186,14 +186,14 @@ int NvMpegPsStreamParser:: Audio()
     if (!en[1] || id1[1] != (code & 0xff))
         return Skip();
     int k = 0xf4;
-    register int v __asm__("r7") = *(int *)((char *)this + k);
+    register int v __asm__("r7") = *(long *)((char *)this + k);
     if (v) {
         if (!x128)
             return Skip();
+        *(long *)((char *)this + k) = 0;
         NvAudioInfo info;
         __builtin_memset(&info, 0, sizeof info);
         unsigned l = limit;
-        *(int *)((char *)this + k) = 0;
         int ff = fmt;
         info.bitrate = l;
         int f = 2;
