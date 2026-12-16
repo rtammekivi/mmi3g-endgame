@@ -1178,12 +1178,6 @@ it scored nothing; it was not started this round.
   where ours uses registers; a struct of those locals (837) and the early `return 1` through `ret` (728) don't move it.
 - RemoteCtrl_Init (080fd574, 900 of 900 insns, `if (m != 0)` guards around each error send): 430 aligned lines differ; the original
   holds info/owner/cfg in r10/r11/r12 and pc in a frame slot, ours owner r10, info r11, cfg in the frame (pinning them is 494).
-- btmgr_onEvent (082012dc, `btmgr.h` types, `btmgr_notify` loop as a macro rather than an inline so `&ev` stays `r14`, per-case
-  `owner`/`state` locals, `struct bt_cod2 {u16, u16}` argument at +0xe, status `int`): 1070 of 1070 insns, 298 aligned lines
-  differ, almost all register swaps (the original's `btmgr` base in r10 where ours is r11, status r9 and the dev loop index r12);
-  pinning status/index to r9/r12 is 509. Fourth pass (C in out/wip/ns4/bt2_statusr9.c): moving the `0x65..0x68` cases before
-  `0x11` (the original's body order) and `register int status __asm__("r9")` give 227; left: the base pointer lands in r11 (the
-  original reuses r10, whose zero dies after `ev.type`), and pinning the loop index to r12 as well is 393.
 - sVCardDyn_ExportCmd (080a4800, C in out/wip/ns4/a4800b.c, 932 insns both): 667 aligned lines differ; the original keeps `ret` in
   r12 for the early returns (`register int ret __asm__("r12")`, 682 to 667) and a 0x10c frame where ours is 0x108.
 - sVCardDyn_Property (080a3b14, C in out/wip/ns4/a3b14.c, 1286 insns both, `photoFree` as an always_inline static): 884 aligned
