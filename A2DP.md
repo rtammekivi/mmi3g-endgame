@@ -59,15 +59,23 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   `AudioStreamContent`: the AUX screen `mediaMvAuxMain`, no browsing, and c20 fades in without waiting for a playing
   state.
 - The SETUP key on that screen goes to the Bluetooth settings for source 11.
-- The `/dev/wms/player10` slot stays loaded when the phone disconnects, so MME sends the HMI nothing. The media app's
-  `A2dpConnectionListener` follows `DSIBluetooth` translate (service 1024 active on any device) and tells
-  `AudioStreamContent`, which stays the active content: while A2DP is down it shows text 27193, clears the cluster
-  title and the progress bar and ignores track info and positions; on reconnect it plays and asks for the track info.
-  MME, its graph and the track session stay as they were. Card 1124 ran the stock empty-device path instead (content
-  1, whose auto-play went to MME, and `setActiveMedia` again on reconnect): after the reconnect MME sent io-media no
-  transport command and the HMI no new title. In Media > Source the Bluetooth row is the grey no-device row while
-  A2DP is down (`MediaController.updateSlotInfo` reads `ExternalSource.isA2dpConnected`), and the source is no
-  target for source toggling or for falling back from another source then; the source and its slot are untouched.
+- The `/dev/wms/player10` slot follows the phone's media audio link, the way `/dev/aad/player` follows the Android
+  Auto session: MediaRm's resource manager answers MME's `pathmonitor` (one try every 2 s) by the stack's link
+  state, the one its transport devctls already check (`MediaRm` state 1, trace `connstate`). `open` fails with
+  `ENOENT` while no phone has A2DP up, so the slot is empty; `fstat` on a handle fails with `EBADF` once the link is
+  gone, so MME ejects the mediastore (`MediaRm_io_open`, `MediaRm_io_stat` in front of the `iofunc` defaults, set by
+  `MediaRm_ResMgr_Init` for the player device only; trace `slot <0|1>` when the answer changes). Handles io-media
+  holds keep working for devctls and reads until MME closes them.
+- The HMI gets the stock media list updates for it and has no link state of its own. Without the mediastore
+  `ExternalSource` keeps one empty slot: the Bluetooth row in Media > Source is the grey no-device row and cannot be
+  chosen (`isSourceSelectable` is `isLoaded`), source toggling skips it. When the mediastore goes while Bluetooth is
+  the active source the stock empty-device path runs (`updateMediaList`: content 1, audio released, controls off),
+  the same state the source has after a start without the phone; it stays the active source, silent, and
+  `updateMediaList` sets its medium active when the mediastore is back (`change to device (d0)`), which plays.
+  Until card `f96b69d19a` the slot was always loaded and the HMI followed `DSIBluetooth` translate itself
+  (`A2dpConnectionListener`, a flag in `ExternalSource`, text 27193 in `AudioStreamContent`); card 1124 had run the
+  empty-device path from that flag with the mediastore still loaded in MME, which left MME without a transport
+  command after the reconnect.
 
 ## Play
 
@@ -251,6 +259,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - First boot right after a flash: no reconnect and next/pause dead until a manual restart. No logs yet.
 - SBC plays about 6 dB quieter than AAC and SD. Candidate: +6 dB input gain on c20 only while the stream is SBC
   (`CPAudioManagementDevCtrl::setAttributeInputGain`, InputGainOffset -13..13).
+- Not yet on the car: the slot following the A2DP link (Source) and the position clock (Track progress); the
+  tests are in `ANDROID-AUTO.md`: step 4 of "session end, mute, source list rows" and step 7 of "native rework".
 - Not yet on the car: the reply keys (`avrcp_keys.c`). `a2dp_dbg.txt`: `metafetch 0 1 1` after each track change
   (result, calls, valid), and `sloginfo` has no `error when appending result`. Skip twenty times with music
   playing: no silence of a minute. If one comes back: `pidin` of io-media and PSSBSSProcess, `a2dp_dbg.txt`.
@@ -278,6 +288,10 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 | `gapconn`, `gaprej` | every GAP service connect (0 passed on, 1 busy, 4 record already there) and reject |
 | `a2dpopen`, `avrcpopen` | instance index busy count |
 | `connstate` | AVRCP state, handle, up |
+| `slot` | what MediaRm answers MME's slot check now: 1 the phone's media audio is up, 0 no device |
+| `avrcpreg` | event, result, pending mask: a notification register that failed busy and its retries |
+| `avrcprsp` | a register-notification reply: the event registered last, error, chain active |
+| `avrcpnot` | a notification that fired: event, value, the event registered last |
 | `meta`, `metafetch` | metadata devctl handle valid; fetch result calls valid (result 1 is a failed call) |
 | `50c`, `50e`, `514` ... | transport devctls with pid, tid and time |
 
@@ -288,9 +302,6 @@ state=<graph state>` (what io-media tells MME), `flush req` (reason, discard sta
 `(used + q) / byte rate`), `dspabort`, `latm` (AAC parser), `acmd`/`ccmd` (DSP avsync and codec commands), `send`
 and `dsp` for the first 8 KB after each codec reset.
 
-| `avrcpreg` | event, result, pending mask: a notification register that failed busy and its retries |
-| `avrcprsp` | a register-notification reply: the event registered last, error, chain active |
-| `avrcpnot` | a notification that fired: event, value, the event registered last |
 `slog` has the HMI's media channels from `lsd.sh` (`hmi_trace`).
 `/tmp/psslog_0*.log` has every GCF call and AVRCP event with the phone's answers (and phonebook entries: keep it
 out of commits).

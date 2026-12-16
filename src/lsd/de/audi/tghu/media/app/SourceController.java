@@ -1443,10 +1443,7 @@ public class SourceController
         if (!this.isSourceInitialised(n)) {
             return false;
         }
-        if (n == 11 && !ExternalSource.isA2dpConnected()) {
-            return false;
-        }
-        return n != 12 || this.sourceList[n].isLoaded();
+        return n != 11 && n != 12 || this.sourceList[n].isLoaded();
     }
 
     boolean isSourceInitialised(int n) {

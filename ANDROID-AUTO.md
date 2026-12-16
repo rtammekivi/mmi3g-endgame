@@ -851,11 +851,14 @@ and near 300 s after the start: the buffer holds about 200 s and `out/mmi/car-na
    between. `sloginfo`: `[MC audio stream] audio suspended again, Android Auto is paused already` for each
    `pauseConnection( 20 )` after the first. Card `08045d807a`: three plays, two stops and four pauses in 10 s.
 4. Media > Source list with no phone over Bluetooth: the Bluetooth row is grey with the text the AMI row has
-   without a device and cannot be chosen; HMI `source: Bluetooth audio not connected, its row shows no device`
-   when the link goes. Connect a phone with media audio: `source: Bluetooth audio connected, its row can be
-   selected`, the row is as before and plays when chosen. With Bluetooth as the active source the row turns grey
-   when the phone disconnects and the source stays (text "not connected" on the audio screen as before);
-   reconnect: it plays again.
+   without a device and cannot be chosen. Connect a phone with media audio: within about 2 s `a2dp_dbg.txt`
+   `slot 1`, `sloginfo` `[MS Bluetooth] received media list update`, the row is the phone's and plays when chosen.
+   With Bluetooth playing as the active source turn Bluetooth off on the phone: `connstate 0 -1 0`, within 2 s
+   `slot 0`, MME ejects the mediastore, the music stops, the screen is the one Bluetooth has as the last source
+   after a start without the phone (note what it shows), the row is grey, Bluetooth stays the source. Turn
+   Bluetooth on again without touching the unit: `slot 1`, `[MS Bluetooth] change to device (d0)`, it plays again
+   with title and progress. Start the unit with Bluetooth as the last source and the phone's Bluetooth off, then
+   turn it on: the same.
 5. The same list without an Android Auto session: an Android Auto row, grey, with the no-device text, not
    selectable. Start a session: the row is the phone's and can be chosen. End it: grey again. With Android Auto as
    the silent last source after a start without the phone (last mode step 2) its grey row is the marked one.
@@ -1647,9 +1650,7 @@ The pieces:
   does for Bluetooth, and `MediaController.updateSlotInfo` turns a list of empty slots into the row with state 0,
   which the list widget draws grey with its no-device text and which cannot be chosen (the AMI row without a device
   is the same row, added by `updateSlotInfo` itself). The Bluetooth row is that row too while no phone has media
-  audio connected (`ExternalSource.isA2dpConnected`, from `A2dpConnectionListener`): MME keeps the `/dev/wms/player10`
-  slot loaded, so only the row and `isSourceSelectable(11)` follow the link and the source itself stays as it is
-  (see A2DP.md for why the empty-device path is not used for it). The mediastore going is an edge
+  audio connected: its slot follows the A2DP link (A2DP.md, Source). The mediastore going is an edge
   (`SourceController.filled`), so list updates while source 12 waits without media do nothing. `AudioStreamContent`
   treats it as
   a player like Bluetooth (title, artist, album, progress, skip keys, volume lock) without the A2DP link state, and

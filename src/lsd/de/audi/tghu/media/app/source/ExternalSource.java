@@ -3,7 +3,6 @@
  */
 package de.audi.tghu.media.app.source;
 
-import de.audi.tghu.fwhmi.AndroidAutoLink;
 import de.audi.tghu.media.app.ATIPServices;
 import de.audi.tghu.media.app.MediaChanger;
 import de.audi.tghu.media.app.MediaChangerListener;
@@ -19,8 +18,6 @@ import org.dsi.ifc.media.MediaInfo;
 import de.audi.tghu.media.app.AudioManager;
 import de.audi.tghu.media.app.ContentManager;
 import de.audi.tghu.media.app.Logger;
-import de.audi.tghu.media.app.MediaContent;
-import de.audi.tghu.media.app.audiostream.AudioStreamContent;
 
 public class ExternalSource
 extends AbstractMultiMediaSource
@@ -35,7 +32,6 @@ implements MediaChanger {
     private List extDeviceInfoList = new ArrayList();
     private int activeExtDevice = -1;
     private int activeContent;
-    static boolean a2dpConnected = true;
 
     public ExternalSource(MediaPlayer mediaPlayer, int n, String string, int n2) {
         super(mediaPlayer, n, string);
@@ -82,23 +78,6 @@ implements MediaChanger {
         if (list.size() > 0) {
             this.srcDSIListener.updateMediaList(null, 1);
         }
-    }
-
-    public static boolean isA2dpConnected() {
-        return a2dpConnected;
-    }
-
-    void updateA2dpConnection() {
-        if (this.source != 11) {
-            return;
-        }
-        AndroidAutoLink.note("source: Bluetooth audio " + (a2dpConnected ? "connected, its row can be selected" : "not connected, its row shows no device"));
-        MediaContent mediaContent = this.contentMgr.getContent(7);
-        if (mediaContent instanceof AudioStreamContent) {
-            ((AudioStreamContent)mediaContent).updateA2dpConnection(a2dpConnected);
-        }
-        this.notifyChangerListener(this.extDeviceInfoList);
-        this.mediaPlayer.sourceCtrl.flushSourceListGroup();
     }
 
     protected void initSourceDSIListener() {

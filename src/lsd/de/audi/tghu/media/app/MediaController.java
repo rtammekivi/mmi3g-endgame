@@ -13,7 +13,6 @@ import de.audi.tghu.media.app.MediaChanger;
 import de.audi.tghu.media.app.MediaChangerListener;
 import de.audi.tghu.media.app.MediaPlayer;
 import de.audi.tghu.media.app.MediaSlot;
-import de.audi.tghu.media.app.source.ExternalSource;
 import de.audi.tghu.media.app.MediaSource;
 import de.audi.tghu.media.app.SourceController;
 import java.util.List;
@@ -132,9 +131,6 @@ implements MediaChangerListener {
             block14: for (int n2 = 0; n2 < n3; ++n2) {
                 MediaSlot mediaSlot = (MediaSlot)list.get(n2);
                 int n12 = mediaSlot.getState();
-                if (n == 8 && !ExternalSource.isA2dpConnected()) {
-                    n12 = 0;
-                }
                 int n13 = mediaSlot.getMediaType();
                 int n14 = mediaSlot.getContentType();
                 String string = mediaSlot.getMediaName();

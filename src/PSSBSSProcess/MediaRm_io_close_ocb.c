@@ -24,6 +24,7 @@ int StarRec_PAL_MutexSignal(void *m) __asm__("FUN_08048b7c");
 
 int MediaRm_io_close_ocb(struct resmgr_context *ctp, void *reserved, struct MediaRm_ocb *ocb) __asm__("FUN_081ff894");
 void a2dp_absvol_stream(int on);
+void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 
 static int MediaRm_DropParked(struct MediaRm_dev *dev, struct resmgr_context *ctp, int same_rcvid)
 {
@@ -39,6 +40,44 @@ static int MediaRm_DropParked(struct MediaRm_dev *dev, struct resmgr_context *ct
     }
     StarRec_PAL_MutexSignal(dev->mutex);
     return rcvid;
+}
+
+static int (*open_default)(struct resmgr_context *ctp, void *msg, struct MediaRm_dev *dev, void *extra);
+static int (*stat_default)(struct resmgr_context *ctp, void *msg, struct MediaRm_ocb *ocb);
+
+static int slot_shown;
+
+static int MediaRm_Linked(struct MediaRm_dev *dev)
+{
+    int up = dev != 0 && dev->buf != 0 && dev->buf->state == 1;
+
+    if (slot_shown != up + 1) {
+        slot_shown = up + 1;
+        a2dp_dbg_conn("slot", up, 0, 0);
+    }
+    return up;
+}
+
+static int MediaRm_io_open(struct resmgr_context *ctp, void *msg, struct MediaRm_dev *dev, void *extra)
+{
+    if (!MediaRm_Linked(dev))
+        return 2;
+    return open_default(ctp, msg, dev, extra);
+}
+
+static int MediaRm_io_stat(struct resmgr_context *ctp, void *msg, struct MediaRm_ocb *ocb)
+{
+    if (ocb == 0 || !MediaRm_Linked(ocb->attr))
+        return 9;
+    return stat_default(ctp, msg, ocb);
+}
+
+void MediaRm_FollowLink(void **open, void **stat)
+{
+    open_default = *open;
+    stat_default = *stat;
+    *open = MediaRm_io_open;
+    *stat = MediaRm_io_stat;
 }
 
 int MediaRm_io_unblock(struct resmgr_context *ctp, void *msg, struct MediaRm_ocb *ocb)

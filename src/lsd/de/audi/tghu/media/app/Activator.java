@@ -10,9 +10,6 @@ import de.audi.atip.statemachine.ActionProxy;
 import de.audi.atip.hmi.HMIApplication;
 import de.audi.atip.power.PowerEventListener;
 import org.dsi.ifc.tvtuner.DSITVTuner;
-import org.dsi.ifc.bluetooth.DSIBluetooth;
-import org.dsi.ifc.bluetooth.DSIBluetoothListener;
-import de.audi.tghu.media.app.source.A2dpConnectionListener;
 import org.dsi.ifc.media.DSIMedia;
 import de.audi.atip.sds.SDSService;
 import org.dsi.ifc.mediarecorder.DSIMediaRecorder;
@@ -41,7 +38,6 @@ public class Activator extends AbstractAppActivator implements DSIServiceManager
     private ServiceTrackerCustomizer dsiDispatcher;
     private ServiceTracker sdsServiceTracker;
     private ServiceTrackerCustomizer sdsDispatcher;
-    private ServiceTracker btServiceTracker;
     private MediaPlayer mediaPlayer;
     private ServiceRegistration mediaPlayerSvcReg;
     private ServiceRegistration sdsHandlerSvcReg;
@@ -70,10 +66,6 @@ public class Activator extends AbstractAppActivator implements DSIServiceManager
             this.dsiServiceTracker.open();
             this.sdsServiceTracker = new ServiceTracker(super.bundleContext, SDSService.class.getName(), this.sdsDispatcher);
             this.sdsServiceTracker.open();
-            final A2dpConnectionListener a2dpListener = new A2dpConnectionListener(this.mediaPlayer, super.bundleContext);
-            this.registerDSIListener(DSIBluetoothListener.class.getName(), 0, a2dpListener);
-            this.btServiceTracker = new ServiceTracker(super.bundleContext, DSIBluetooth.class.getName(), a2dpListener);
-            this.btServiceTracker.open();
             this.mediaPlayerSvcReg = super.bundleContext.registerService(Activator.MEDIA_PLAYER_SVC, this.mediaPlayer, this.createServiceProperties());
             this.diagnosisGW = new MediaDiagnosis(this.mediaPlayer);
             this.diagnosisGWSvcReg = super.bundleContext.registerService(SwDiagnosisGateway.class.getName(), this.diagnosisGW, null);
@@ -128,8 +120,6 @@ public class Activator extends AbstractAppActivator implements DSIServiceManager
         this.dsiServiceTracker = null;
         this.sdsServiceTracker.close();
         this.sdsServiceTracker = null;
-        this.btServiceTracker.close();
-        this.btServiceTracker = null;
         this.mediaPlayer.getSDSHandler().cleanUp();
         this.mediaPlayer = null;
         ATIPServices.deinit();
