@@ -3,6 +3,8 @@ int read(int fd, void *buf, unsigned n);
 int close(int fd);
 
 int clock_gettime(int id, void *ts);
+int pthread_mutex_lock(void *m);
+int pthread_mutex_unlock(void *m);
 
 int aa_weave(void *cap);
 void aa_switches(void);
@@ -110,10 +112,15 @@ static int ring_queued(void *sink)
 }
 
 static void *early[8];
+static struct {
+    int count;
+    unsigned owner;
+} early_lock;
 
 void aa_early_mark(void *surf, int on)
 {
     unsigned i, at = 8;
+    pthread_mutex_lock(&early_lock);
     for (i = 0; i < 8; i++) {
         if (early[i] == surf) {
             at = i;
@@ -124,16 +131,20 @@ void aa_early_mark(void *surf, int on)
     }
     if (at < 8)
         early[at] = on ? surf : 0;
+    pthread_mutex_unlock(&early_lock);
 }
 
 int aa_early_skip(void *sink, void *surf)
 {
     unsigned i;
+    pthread_mutex_lock(&early_lock);
     for (i = 0; i < 8 && early[i] != surf; i++)
         ;
+    if (i < 8)
+        early[i] = 0;
+    pthread_mutex_unlock(&early_lock);
     if (i == 8)
         return 0;
-    early[i] = 0;
     if (ring_queued(sink) < 1)
         return 0;
     skipped++;
