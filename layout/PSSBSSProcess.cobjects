@@ -1325,6 +1325,7 @@
 080c0c2c src/PSSBSSProcess/DA_ItemList_RemoveId.c
 080c0cbc src/PSSBSSProcess/DA_ItemList_Find.c
 080c0d44 src/PSSBSSProcess/DA_ItemList_Add.c
+080c0ddc src/PSSBSSProcess/ObjectAccessCore_Blob_Add.c
 080c1094 src/PSSBSSProcess/sDataBase_GetPlugin.c
 080c10cc src/PSSBSSProcess/sDB_OutputUniDBError.c
 080c1300 src/PSSBSSProcess/DB_GcfMsgMgr_Call_PluginExecCB.c
@@ -1433,6 +1434,7 @@
 080fd2bc src/PSSBSSProcess/sRemoteCtrl_SendGcfSrvMsg.c
 080fd3e0 src/PSSBSSProcess/RemoteCtrl_SendGcfMsg.c
 080fd4f0 src/PSSBSSProcess/RemoteCtrl_SendGCFResp.c
+080fd574 src/PSSBSSProcess/RemoteCtrl_Init.c
 080fdd44 src/PSSBSSProcess/sRemoteCtrl_ProcessThread.c
 080fddec src/PSSBSSProcess/RemoteCtrl_DownloadAbort.c
 080fdf20 src/PSSBSSProcess/sRemoteCtrl_ReadFunc.c

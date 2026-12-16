@@ -1391,12 +1391,8 @@ they wait for a separate agent with a fresh approach.
 
 ## DSP health monitor (0x81409e0 on)
 
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `dsp_health_monitor_thread_proc.cc` (`FUN_08141b80`, `CNvDspHealthMonitorThread::ThreadProc`:
-  queue wait with a 0x1400 timeout, member-pointer dispatch, DSP crash recovery that reruns `NvElfLoader` and
-  `devg-NVTS`; 134 halfwords left with `-fno-strict-aliasing` (149 without). Blocks, frame and cold trace-init
-  blocks match; left are rename-register choices for call addresses and sched order (the `strcat` literal loads
-  after `s_codecs`, `fp_dsp_boot` loads before the trace call). Store orders, `done` type and loop form, the
-  recovery as an inline function, QNX headers for the libc calls and a 36-flag sweep don't fix it).
+- `dsp_health_monitor_thread_proc.cc` (`FUN_08141b80`) matched: `DspPlayer::Stop()` and `dsp_boot_request_shutdown()`
+  return `int` (not `void`), and the default path uses capital `N` (`"/etc/NvDspCodecs.elf"`).
 
 ## NVIDIA DSP decoder and mixer classes (0x81439c0 on)
 
@@ -2782,21 +2778,9 @@ they wait for a separate agent with a fresh approach.
 - `nv_file_cache_thread.cc` (ThreadFunc 0x824aca0): the pointer-to-member call reads the index through a reference
   to the message (`c.cmd`, `NvNetFileCacheCmdBlock &c = m`) and passes `&m`. Plain `m.cmd` lets gcse's PRE drop the
   index reload after the virtual-call join; `&c` as the argument keeps the reference in r5 from before the join.
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `nv_h264dec_buf_release.cc` (0x824ce60: `i`/`this` in r8/r9). The file
+- The file
   cache destructor (D2, D1, D0 at 0x824a520) is `nv_file_cache_dtor.cc`; its SjLj ctors (0x8249fe0, 0x824a280) are
   left in asm.
-- **Hard-parked.** Rounds h2, h4, h13. Parked `park/nv_h264dec_pool_alloc.cc` (`hc_Pool` slot 2 at 0x824c7c0, 451 of 688 halfwords): one arm per pool
-  (sizes 10, 0x1c4, 0xf64) that hands out the half kept in `last`, or takes an index from the queue, reallocates on
-  a size change and memsets. The prologue, frame and instruction sequence match with the fresh-buffer path first
-  (`if (last == -1) { ... } else { ... }`; reuse first puts the `mov #1` in r2) and the free as an inline
-  `hc_Buf::release()` (the `&b[c]` pointer kept across the free call). Left: registers throughout; the reuse path's
-  two `*out` stores share one register before reload in ours, so crossjumping merges them, and regrename differs from
-  there on. Ruled out: `switch`, arm orders, the sum's operand order and an `unsigned` base.
-  Swap and flip sweeps: `nv_h264dec_pool_alloc.cc` 451 to 445.
-  h13: the merge happens in the flow2 cfg cleanup, before regrename: local-alloc gives every arm's `*out` value r1,
-  so the stores are identical and crossjump; the original's arms already differ there. `-fno-crossjumping` (q3.3 has
-  it) is 505 and `max-crossjump-edges=1` 500 against 413; a `base` local, an `hc_Buf *` local, an `int l = last0`
-  copy, `&base[...]`, the arms negated and an early return in the `flags & 1` arm are 413-582.
 
 ## VP1 DXVA2 prediction (0x824e000 on)
 

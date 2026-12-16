@@ -406,6 +406,9 @@ split src/MMI3GApplication/mme/CGMmeExploreIf.cc
 split src/MMI3GApplication/mme/CGMmeDvdIf.cc
 split src/MMI3GApplication/mme/CGMmeBrowseIf.cc
 split src/MMI3GApplication/mme/CMmeApi.cc
+split src/MMI3GApplication/mme/CGQdbApi.cc
+split src/MMI3GApplication/mme/CMmeApiHelpers.cc
+split src/MMI3GApplication/mme/CMmeApiWrappers.cc
 split src/MMI3GApplication/mme/CGMmePlaybackNames.cc
 split src/MMI3GApplication/hb/hbFatalError.cc
 split src/MMI3GApplication/mme/CGMmeEventNames.cc

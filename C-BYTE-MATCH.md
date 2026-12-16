@@ -5457,6 +5457,19 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   aliasing): if a store before the `memset` uses a type with a different alias set from the struct's fields (e.g. `long`
   against `int` fields), `rnreg` closes the preceding store's chain first (giving it the later/different register) while
   `sched2` freely reorders the `memset` stores ahead of it (`nv_ps_stream_audio.cc`, 5 to 0).
+- **A `const unsigned char &` parameter passed an `int` loop counter** (`q.put(i, -1)`) creates a compiler temporary on
+  the stack per call site (giving distinct `@(0,r15)` / `@(1,r15)` / `@(2,r15)` slots) and keeps `i` in `r8` ahead of
+  `this` in `r9` under plain `-O2`, where an explicit `unsigned char c = i; put(&c, -1)` local shifts loop allocation
+  (`nv_h264dec_buf_release.cc`, 104 to 0).
+- **Stopping `flow2` cross-jumping from merging `*out = b[i].base` and `*out = b[i].base + (b[i].size >> 1) * k`**: in
+  the single expression GCC evaluates the complex right operand first so `base` is loaded last and reuses `r1` (matching
+  the first arm's `r1` store). Loading `unsigned char *p = b[i].base;` before `*out = p + (b[i].size >> 1) * k;` keeps
+  `p` live across the multiply in a distinct register so the two stores differ and do not cross-jump
+  (`nv_h264dec_pool_alloc.cc`, 451 to 0, also dropping spurious `memset` calls in pools 1 and 2).
+- **Void vs `int` return type on callees whose return value is ignored** (GCC 3.3.5 `-frename-registers`): changing
+  `calli` (`void`) to `call_valuei` (`int`, which writes `r0`) alters regrename's `r0` chain termination and can fix
+  call-target register choices and `sched2` call-address hoisting across an entire function
+  (`dsp_health_monitor_thread_proc.cc`, 122 to 0 with `virtual int Stop()` and `int dsp_boot_request_shutdown()`).
 - **Expanding `goto nomem` / `||` error chains into separate `else if` arms (GCC 3.4.4 `-Os -fno-gcse`)**: each separate
   `else if` arm that sets `ok = 0` adds a reference to `ok` (raising it across a `floor_log2` priority boundary so it
   wins a callee-saved register without a pin) and breaks `max-cse-path-length` tracking for repeated base pointers like
@@ -5474,3 +5487,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   its first explicit read is after a later `buf = calloc(...)`. Assignments tested inline (`if ((p->f = alloc(...)) ==
   0)`) compute `p` into a callee-saved base before the call and test `r0` directly without reloading `p->f`
   (PSSBSSProcess `DataAccess_Call_OpenCB`).
+- **Local zero-init stores scheduled in the wrong order in `sched2` (GCC 3.4.4 `-Os -fno-gcse`)**: when `int tmp = 0;`
+  is scheduled after `const char *value = 0; unsigned long len = 0; const char *value2 = 0; unsigned long len2 = 0;`,
+  strict-aliasing gives `value`/`value2` and `len`/`len2` output-dependency chains of length 2 while `tmp` (`int`) has
+  no output dependency on `unsigned long`; typing `len`/`len2` as `unsigned int` puts `tmp -> len -> len2` in one alias
+  set so `tmp` has the longest critical path and schedules first (PSSBSSProcess `RemoteCtrl_Init`).

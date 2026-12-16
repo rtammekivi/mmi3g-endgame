@@ -1191,6 +1191,7 @@
 08140460 src/io-media-nvidia/mp4_avcc_serialize.c
 08140700 src/io-media-nvidia/mp4_avcc_read.c
 081409e0 src/io-media-nvidia/dsp_health_monitor.cc .gcc_except_table=0837c3fe
+08141b80 src/io-media-nvidia/dsp_health_monitor_thread_proc.cc
 081422c0 src/io-media-nvidia/dsp_iface_crash.cc
 081423c0 src/io-media-nvidia/dsp_iface_cmds.cc
 08142520 src/io-media-nvidia/dsp_health_monitor_send.cc .gcc_except_table=0837c460
@@ -2261,6 +2262,8 @@
 0824ba40 src/io-media-nvidia/nv_msleep.cc
 0824bae0 src/io-media-nvidia/nv_mutex_handle.cc
 0824bbe0 src/io-media-nvidia/nv_h264dec_pool.cc
+0824c7c0 src/io-media-nvidia/nv_h264dec_pool_alloc.cc
+0824ce60 src/io-media-nvidia/nv_h264dec_buf_release.cc
 0824d080 src/io-media-nvidia/nv_h264dec_buf_queue_dtor.cc
 0824d1c0 src/io-media-nvidia/nv_byte_queue_put.cc
 0824d520 src/io-media-nvidia/nv_byte_queue.cc
