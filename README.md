@@ -32,7 +32,9 @@ make fw                # the card in out/build/fw/card: metainfo2.txt, MU9307, M
 - `version.txt` sets the `ifs-root` and `efs-system` versions. The car only offers a module whose version differs
   from the installed one, so bump it for every card you flash.
 - The first build makes the adb key in `.cache/adbkey` (`tools/adbkey.py`) and puts it into efs-system. Keep it and
-  build cards where it is: a card with another key makes the phone ask "Allow USB debugging?" again.
+  build cards where it is: a phone that knows only that key asks "Allow USB debugging?" again for a card with
+  another one. The unit also makes its own key in `/HBpersistence/adbkey`; once the phones know that one,
+  `make fw ADBLINK_EFS_KEY=0` leaves the card's key out (`DEBUGGING.md`, "The key adblink logs in with").
 - A changed function in a binary that is still partly in asm only takes effect when its object is listed in
   `layout/<binary>.pinned` and the stock function gets a `#: patch FUN_<addr>` line there (`WHOLE-BINARY.md`
   section 9).
