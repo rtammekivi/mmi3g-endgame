@@ -5453,3 +5453,20 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **A constructor whose late scalar fields are stored before `vptr`, `owner` and 64-bit zeroed sub-objects**: those
   scalars are in the initializer list while the 64-bit zero runs are inlined `memset`s in the constructor body
   (`nv_hli_ctor.cc`, 46 to 0).
+- **Expanding `goto nomem` / `||` error chains into separate `else if` arms (GCC 3.4.4 `-Os -fno-gcse`)**: each separate
+  `else if` arm that sets `ok = 0` adds a reference to `ok` (raising it across a `floor_log2` priority boundary so it
+  wins a callee-saved register without a pin) and breaks `max-cse-path-length` tracking for repeated base pointers like
+  `s + 64`, while `crossjumping` merges the identical error arms back together after register allocation (PSSBSSProcess
+  `sSimService_OpenCallback`).
+- **Stopping a 2-insn `mov #0,r1; mov.l r1,@(4,r14); bra` leaf from crossjumping into a shared zero-store block (GCC
+  3.4.4 `-Os -fno-gcse`)**: `volatile` stores still match in `flow2`'s `old_insns_match_p` (`rtx_equal_p` ignores
+  `MEM_VOLATILE_P`). Hoisting `register int z __asm__("r1") = 0;` ahead of the preceding branch leaves only 1 insn
+  (`mov.l r1,@(4,r14)`) in the fallthrough block, which `try_crossjump_to_edge` refuses to split out of a multi-insn
+  target; `dbr` then moves `mov #0,r1` into the branch's delay slot and the store into `bra`'s delay slot (PSSBSSProcess
+  `btmgr_onEvent`).
+- **Prologue `mov #0,r10` reused for early zero stores before `r10` receives a later call result (GCC 3.4.4 `-Os
+  -fno-gcse`)**: `cse` runs before dead-code elimination, so a local initialized to `0` at the top (`void *buf = 0;`)
+  stays live and takes a callee-saved register when `cse` reuses it for earlier `0` stores across a call, even though
+  its first explicit read is after a later `buf = calloc(...)`. Assignments tested inline (`if ((p->f = alloc(...)) ==
+  0)`) compute `p` into a callee-saved base before the call and test `r0` directly without reloading `p->f`
+  (PSSBSSProcess `DataAccess_Call_OpenCB`).
