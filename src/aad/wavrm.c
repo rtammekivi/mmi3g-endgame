@@ -22,7 +22,6 @@ void logmsg(const char *fmt, ...);
 #define TICK_MS 10
 #define LOW_MS 120
 #define SKIP_WAIT_MS 1500
-#define SKIP_BURST 3
 
 struct wav_ocb {
 	iofunc_ocb_t o;
@@ -36,6 +35,7 @@ struct wav_ocb {
 	int anchored;
 	unsigned flow;
 	int skip;
+	int flush;
 	int burst;
 	int sought;
 	uint64_t seq;
@@ -156,28 +156,26 @@ static int place(struct wav_ocb *o, uint64_t off, uint64_t ms, int64_t *floor, i
 {
 	int low = w.speed && level(o, off, ms) <= (int64_t)LOW_MS * (int64_t)w.bytes_ms;
 
-	if (o->skip == 1 && (o->sought || off != o->seq || ms - w.skip_ms >= SKIP_WAIT_MS)) {
+	if ((o->skip == 1 && (o->sought || off != o->seq || (!o->flush && ms - w.skip_ms >= SKIP_WAIT_MS))) ||
+	    (o->skip == 2 && off != o->seq)) {
 		logmsg("wav %d: skip, %s at %llu after %u ms", o->id,
-		       o->sought || off != o->seq ? "reader flushed" : "no flush seen", (unsigned long long)off,
-		       (unsigned)(ms - w.skip_ms));
+		       o->skip == 2 ? "reader sought again" : o->sought || off != o->seq ? "reader flushed" : "no flush seen",
+		       (unsigned long long)off, (unsigned)(ms - w.skip_ms));
 		o->hi = off;
 		o->t0_ms = clock_ms(ms) - off / w.bytes_ms;
 		o->sought = 0;
+		o->flush = 0;
 		anchor(o, off, ms);
 		o->skip = 2;
 	} else if (o->skip == 1) {
 		if (!o->burst && !low)
 			return 0;
-		if (o->burst)
-			o->burst--;
+		o->burst = 0;
 		*floor = INT64_MAX;
 		*pad = 0;
 		return 1;
-	} else if (o->skip == 2) {
-		if (off != o->seq)
-			o->base = o->p0 - data_off(off);
-		else if (off >= WAV_HDR)
-			o->skip = 0;
+	} else if (o->skip == 2 && off >= WAV_HDR) {
+		o->skip = 0;
 	}
 	if (!o->anchored || (o->flow != w.flow && !o->skip && o->base + data_off(off) >= (int64_t)w.flow_wr))
 		anchor(o, off, ms);
@@ -266,6 +264,15 @@ static void serve_all(void)
 	for (o = w.ocbs; o; o = o->next)
 		if (o->rcvid != -1)
 			serve(o, ms);
+}
+
+static void flush_turn(void)
+{
+	struct wav_ocb *o;
+
+	for (o = w.ocbs; o; o = o->next)
+		if (o->skip == 1 && o->flush)
+			o->burst = 1;
 }
 
 static unsigned release_all(void)
@@ -399,6 +406,7 @@ static void *tick_thread(void *arg)
 	for (;;) {
 		delay(TICK_MS);
 		pthread_mutex_lock(&w.lock);
+		flush_turn();
 		serve_all();
 		pthread_mutex_unlock(&w.lock);
 	}
@@ -529,6 +537,7 @@ void wavrm_skip(unsigned drop_ms)
 		w.ended = 1;
 		for (o = w.ocbs; o; o = o->next) {
 			o->skip = 1;
+			o->flush = 0;
 			o->burst = 0;
 			o->sought = 0;
 		}
@@ -548,8 +557,9 @@ void wavrm_flush(int done)
 		if (done)
 			o->sought = 1;
 		else
-			o->burst = SKIP_BURST;
+			o->flush = 1;
 	}
+	flush_turn();
 	serve_all();
 	pthread_mutex_unlock(&w.lock);
 }
