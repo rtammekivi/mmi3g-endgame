@@ -305,7 +305,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the first call. An earlier conversion in the function went through a pointer copy (`T *self = this;
   a->detach(self); b->detach(this);`): the copy is not known non-null, its conversion gets a null test that is
   deleted later, and the join it leaves ends the cse block, so the next conversion finds no earlier `this + 44`.
-  The copy on both calls keeps the second test (`~CBTCarInfoNotificationHandler`, 4 to 0).
+  The copy on both calls keeps the second test (`~CBTCarInfoNotificationHandler`, 4 to 0). In large multi-base destructors (`CAudioManagementPresCtrl::~CAudioManagementPresCtrl`), placing `{ T *p = this; m->detach(p); }` on the last secondary-base conversion before a branch/member-stop sequence likewise ends the entry CSE block, folding secondary vptr stores into `@(r0,r4)` + `move2add` and cutting frame spills.
 - **Masked pool words in `ndrcheck --dis`**: lines with a relocation are starred even when they match, so a small
   count can hide among them; print the differing offsets (compare `want` and the halfwords the way `compare` does)
   instead of reading the listing.
@@ -386,6 +386,31 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   r1,@(r0,r3)`, ours `mov.w #184,r0; @(r0,r9)`): the payload is a real member struct (`msg->m_data`) and every field
   is stored through its inline setters taking `const T &` (`msg->m_data.setC(c)`). A cast accessor to the payload
   (`*(Data *)((char *)msg + 56)`) or direct member stores fold the two offsets.
+- **`new T[n]` in a constructor's member initializer list with `-fcheck-new`**: `bt` (not `bt.s`) skipping the array
+  cookie store and element constructor loop, followed by later member constructors, is `C::C() : m_data(new E[m_count]) {}`
+  compiled with `-fcheck-new` (plus `-fno-optimize-sibling-calls` when the last member constructor uses `jsr` instead of `jmp`;
+  MMI3GApplication `audio/audioParkedNewArr.cc`).
+- **Real C++ class members instead of `char *` pointer arithmetic in code-switch handlers**: replacing raw
+  `SubH *s = (SubH *)(self + 124)` and `char *p` with a real class member `T *m_stub` at offset 180, `const R &p`,
+  `const H &h = p.m_head`, and `long long` for 64-bit payload fields lets SH-4 `legitimize_address` and register
+  allocation naturally assign `this`/`this+124`/`p`/`h` (and `add r1,r9` for 64-bit loads), matching all 14 parked
+  `mmi-av32` DSI handlers (`audio/AV32B.cc`).
+- **Byte-stream big-endian decoder storing the same word twice** (`mov.b @r1+,r2; shll8 r2; mov.l r2,@r9; mov.b @r1,r1; add r1,r2; mov.l r2,@r9`):
+  `m_0 = p[0] << 8; m_0 += p[1]; p += 2;` followed by `*p++` advances for the remaining bytes (`audio/audioParkedXmlList.cc`).
+- **`mov.l r1,@(0,r3)` (`0x1310`) vs `mov.l r1,@r3` (`0x2312`)**: SH-4 encodes displacement 0 differently from bare `@rN`.
+  A displacement-0 store after `add #120,r3` comes from a member at offset 64 inside a sub-struct at offset 56
+  (`struct Data { char pad[64]; Pair p; inline void set(const Pair &v) { p = v; } };` at offset 56 of `Msg`),
+  not a bare field at offset 120 (`audio/audioParkedAv47.cc` `08465dec`).
+- **`const unsigned char &rb = b;` temporary binding**: when a virtual call passes a `const unsigned char &`
+  argument computed from an `int` call result and the byte store precedes the `m_obj` load (without hoisting the
+  stack slot address across an earlier call), bind `int b = f(); const unsigned char &rb = b; m_obj->v(a, rb);`
+  (`audio/audioDspDevCtrl.cc` `0835c5d8`).
+- **Inline `count()` + declaration order for zero-initialized loop locals**: an inline `int count() const { return m_cnt; }`
+  keeps `i < m_list.count() && !found` as two branches (instead of `xor`/`movt`/`and`) and keeps `&m_list`
+  addressing (`add #68`) instead of `add #64; @(4)`; declaring `bool found = false; int i = 0;` lets CSE pick
+  `found`'s register (`r10`) for the initial `0 >= count` test (`audio/audioParkedRetries.cc` `0842bcf0`, `084353fc`).
+- **`if (p[i] <= 255) cnt++;` vs `cnt += (p[i] <= 255);`**: the `if` form if-converts to `cmp/gt; subc; add #1; add`,
+  while `cnt += (...)` emits `cmp/ge; movt; add` (`audio/audioParkedXmlList.cc` `0907d7d0`).
 
 ## 4. Read C idioms directly from SH-4 patterns
 

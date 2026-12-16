@@ -2536,3 +2536,12 @@ split src/MMI3GApplication/mme/CAudioManagementPresCtrlCtor.cc
 split src/MMI3GApplication/mme/CAudioManagementPresCtrlStaticInit.cc
 split src/MMI3GApplication/audio/CSingletonListDtor.cc
 split src/MMI3GApplication/audio/audioParkedRetries.cc
+split src/MMI3GApplication/audio/AV32B.cc
+split src/MMI3GApplication/audio/audioParkedXmlList.cc
+split src/MMI3GApplication/audio/audioParkedCtors.cc
+split src/MMI3GApplication/tuner/tunerParkedRetries.cc
+split src/MMI3GApplication/audio/audioDspDevCtrl.cc
+split src/MMI3GApplication/audio/audioParkedAv47.cc
+split src/MMI3GApplication/audio/audioParkedDtorArr.cc
+split src/MMI3GApplication/audio/audioParkedDtorNoGcse.cc
+split src/MMI3GApplication/audio/audioParkedLowerBound.cc
