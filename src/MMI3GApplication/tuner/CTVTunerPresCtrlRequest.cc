@@ -21,7 +21,19 @@ extern const char msgErrorColorSet[] __asm__("s_097162fc");
 extern const char msgErrorTintSet[] __asm__("s_09716330");
 extern const char msgErrorVideoStandardSet[] __asm__("s_09716364");
 extern const char msgErrorVideoViewportSet[] __asm__("s_097163a0");
+extern const char strVideoStdDefault[] __asm__("s_0971612c");
+extern const char strVideoStd0[] __asm__("s_09716150");
+extern const char strVideoStd1[] __asm__("s_0971615c");
+extern const char msgVideoStandardInfo[] __asm__("s_09716168");
+extern const CHBTraceInfo traceSwitchSource __asm__("d_09d08838");
+extern const char msgSwitchSourceOk[] __asm__("s_09718218");
+extern const char msgSwitchSourceBad1[] __asm__("s_09718270");
+extern const char msgSwitchSourceBad2[] __asm__("s_097182ac");
 const char *errorName(const int &code) __asm__("FUN_08429668");
+
+struct TVDevSwitch {
+    void switchSrc(unsigned char src) __asm__("FUN_08478220");
+};
 
 class CTVTunerPresCtrl {
 public:
@@ -43,6 +55,28 @@ public:
     void requestErrorTintSet(const unsigned char &a, const unsigned char &b, const int &c) __asm__("FUN_089b2bc8");
     void requestErrorVideoStandardSet(const unsigned char &a, const unsigned char &b, const int &c) __asm__("FUN_089b2c54");
     void requestErrorVideoViewportSet(const unsigned char &a, const unsigned char &b, const int &c) __asm__("FUN_089b2ce0");
+    void requestVideoStandardInfo(const unsigned char &a, const unsigned char &b, const int &c) __asm__("FUN_089b2804");
+};
+
+class CTVTunerPresCtrlSwitch {
+public:
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43();
+    virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
+    virtual void v48(); virtual void v49();
+    virtual void notifyFail(const int &v);
+    void requestSwitchSource(const int &src) __asm__("FUN_089b672c");
+    char m_pad[0x36c - 4];
+    TVDevSwitch *m_dev;
 };
 
 void CTVTunerPresCtrl::requestStartVideoSource(const unsigned char &a, const unsigned char &b)
@@ -158,4 +192,35 @@ void CTVTunerPresCtrl::requestErrorVideoViewportSet(const unsigned char &a, cons
     CHBTrace trace(&traceTVTuner);
     if (trace.isEnabled(64))
         trace.debug(msgErrorVideoViewportSet, a, b, errorName(c));
+}
+
+void CTVTunerPresCtrl::requestVideoStandardInfo(const unsigned char &a, const unsigned char &b, const int &c)
+{
+    CHBTrace trace(&traceTVTuner);
+    if (trace.isEnabled(64)) {
+        const char *s = strVideoStdDefault;
+        switch (c) {
+        case 0: s = strVideoStd0; break;
+        case 1: s = strVideoStd1; break;
+        }
+        trace.debug(msgVideoStandardInfo, a, b, s);
+    }
+}
+
+void CTVTunerPresCtrlSwitch::requestSwitchSource(const int &src)
+{
+    CHBTrace trace(&traceSwitchSource);
+    bool ok = true;
+    if ((unsigned)src <= 2) {
+        unsigned char s = (unsigned char)src;
+        trace.info(msgSwitchSourceOk, s);
+        m_dev->switchSrc(s);
+    } else {
+        trace.info(msgSwitchSourceBad1);
+        ok = false;
+    }
+    if (!ok) {
+        trace.info(msgSwitchSourceBad2);
+        notifyFail(0);
+    }
 }
