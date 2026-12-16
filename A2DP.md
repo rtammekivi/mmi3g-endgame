@@ -171,9 +171,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 
 - Stack: the metadata devctls never block. With no valid data they answer empty and `MediaRm_FetchThread` calls
   `BSS_AVRCP_GetMediaInfo` (stock 60 s limit); success raises the track bit. A call that fails (AVCTP carries one
-  command at a time and rejects a second one) is repeated when the next AVCTP event has come (`avctp_idle.c`,
-  signalled at the end of `avrcp_connAvctpEvent`, which lets the waiting fetch go before its own pending
-  registrations), a stale one (the artist was asked again meanwhile) at once, three calls at most. The fetch flag
+  command at a time and rejects a second one) is repeated when the next AVCTP event has come or after 2 s
+  without one (`avctp_idle.c`, signalled at the end of `avrcp_connAvctpEvent`, which lets the waiting fetch go
+  before its own pending registrations), a stale one (the artist was asked again meanwhile) at once, three calls at most. The fetch flag
   is tested and set under the device mutex. A new AVRCP connection also raises the track bit.
 - Stack: a GCF call's reply finds its call by a key the AVRCP device layer keeps. Stock kept one key per
   connection (`avrcpdev_write` stored it, `avrcp_connNotify` cleared it after every event it passed up), so an
