@@ -64,7 +64,7 @@ struct adb {
 	uint32_t maxdata;
 	uint32_t version;
 	int online;
-	int sig_sent;
+	int sig_done;
 	const char *const *reverse;
 	int nreverse;
 	uint8_t hdr[ADB_HEADER];
@@ -621,19 +621,19 @@ static int handle(struct adb *a)
 	case A_AUTH:
 		if (arg0 != AUTH_TOKEN)
 			break;
-		if (!a->sig_sent && a->ops.sign) {
+		if (!a->sig_done && a->ops.sign) {
 			uint8_t sig[512];
 			int n = a->ops.sign(a->ops.ctx, d, len, sig);
 
-			a->sig_sent = 1;
 			if (n > 0) {
 				logf_(a, "AUTH token, sending signature");
 				return send_msg(a, A_AUTH, AUTH_SIGNATURE, 0, sig, n);
 			}
+			a->sig_done = 1;
 		}
 		if (!a->ops.pubkey)
 			return -1;
-		logf_(a, "AUTH token again, sending public key: allow USB debugging on the phone");
+		logf_(a, "AUTH token, sending public key: allow USB debugging on the phone");
 		return send_msg(a, A_AUTH, AUTH_RSAPUBLICKEY, 0, a->ops.pubkey, strlen(a->ops.pubkey) + 1);
 	case A_CNXN: {
 		char banner[96];

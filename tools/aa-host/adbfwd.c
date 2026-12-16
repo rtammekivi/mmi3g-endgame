@@ -21,6 +21,7 @@ static struct {
 	unsigned mps;
 	uint8_t key[768];
 	char pubkey[1024];
+	int signed_once;
 	struct adb *adb;
 	int port;
 	const char *dest;
@@ -67,6 +68,9 @@ static int t_send(void *ctx, const void *p, size_t len)
 static int t_sign(void *ctx, const uint8_t *token, size_t n, uint8_t *sig)
 {
 	(void)ctx;
+	if (g.signed_once)
+		return 0;
+	g.signed_once = 1;
 	return rsa_sign_sha1(g.key, token, n, sig);
 }
 

@@ -35,7 +35,7 @@ for name in libusbdi.so.2 libsocket.so.2 libc.so.2; do
 done
 
 objs=()
-for c in adb chan cksum rsa main; do
+for c in adb chan cksum rsa keygen sha256 entropy auth main; do
     "$cc/xgcc" -B"$cc/" -m4 -ml -O2 -Wall -fno-leading-underscore -nostdinc -I"$QNX_INCLUDE" "${qnxdefs[@]}" \
         -I"$src" -S -o $c.s "$src/$c.c"
     "${as[@]}" --isa=sh4 -o $c.o $c.s

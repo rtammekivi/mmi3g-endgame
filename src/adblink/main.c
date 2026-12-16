@@ -3,7 +3,9 @@
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <pthread.h>
+#include <sched.h>
 #include <signal.h>
+#include <spawn.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,6 +13,7 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/usbdi.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -18,7 +21,7 @@
 
 #define MAX_SVC 8
 #define MAX_FWD 4
-#define KEY_SIZE 768
+#define KEYGEN_PRIO 5
 #define USB_CHUNK 16384
 #define ATTACH_TRIES 3
 #define TCP_NODELAY 0x01
@@ -56,45 +59,13 @@ static struct {
 	int nfwd;
 	struct adb *adb;
 	pthread_mutex_t adb_lock;
-	uint8_t key[KEY_SIZE];
-	char *pubkey;
+	const char *self;
 } g;
+
+extern char **environ;
 
 static struct devslot devs[128];
 static pthread_mutex_t dev_lock = PTHREAD_MUTEX_INITIALIZER;
-
-
-static char *slurp(const char *path, size_t *len)
-{
-	int fd = open(path, O_RDONLY);
-	size_t cap = 4096, n = 0;
-	char *p;
-
-	if (fd < 0)
-		return NULL;
-	p = malloc(cap + 1);
-	while (p) {
-		ssize_t r = read(fd, p + n, cap - n);
-
-		if (r <= 0)
-			break;
-		n += r;
-		if (n == cap) {
-			char *q = realloc(p, cap * 2 + 1);
-
-			if (!q)
-				free(p);
-			p = q;
-			cap *= 2;
-		}
-	}
-	close(fd);
-	if (!p)
-		return NULL;
-	p[n] = 0;
-	*len = n;
-	return p;
-}
 
 static void urb_cb(struct usbd_urb *urb, struct usbd_pipe *pipe, void *handle)
 {
@@ -179,12 +150,6 @@ static int t_send(void *ctx, const void *p, size_t len)
 		}
 	}
 	return (int)len;
-}
-
-static int t_sign(void *ctx, const uint8_t *token, size_t n, uint8_t *sig)
-{
-	(void)ctx;
-	return rsa_sign_sha1(g.key, token, n, sig);
 }
 
 static void t_log(void *ctx, const char *msg)
@@ -414,13 +379,13 @@ static void run_session(void)
 	struct adb_ops ops;
 	const char *rev[MAX_SVC];
 	struct adb *a;
-	int i, heard = 0;
+	int i, heard = 0, online = 0;
 
 	memset(&ops, 0, sizeof(ops));
 	ops.mps = g.mps;
-	ops.pubkey = g.pubkey;
+	ops.pubkey = auth_begin();
 	ops.send = t_send;
-	ops.sign = t_sign;
+	ops.sign = auth_sign;
 	ops.open = chan_open;
 	ops.shut = chan_shut;
 	ops.stop = chan_stop;
@@ -467,6 +432,10 @@ static void run_session(void)
 			logmsg("protocol error");
 			break;
 		}
+		if (!online && adb_online(a)) {
+			online = 1;
+			auth_accepted();
+		}
 	}
 	pthread_mutex_lock(&g.adb_lock);
 	g.adb = NULL;
@@ -475,9 +444,114 @@ static void run_session(void)
 	logmsg("usb: %u transfers, %u completed without a callback", g.xfers, g.polled);
 }
 
+static int put(const char *path, const void *data, size_t n, int mode)
+{
+	char tmp[256];
+	int fd, ok;
+
+	snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+	fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, mode);
+	ok = fd >= 0 && write(fd, data, n) == (ssize_t)n && fsync(fd) == 0;
+	if (fd >= 0)
+		close(fd);
+	if (ok && rename(tmp, path) == 0)
+		return 0;
+	logmsg("keygen: writing %s failed: %s", path, strerror(errno));
+	unlink(tmp);
+	return -1;
+}
+
+static unsigned ms_since(const struct timespec *t0)
+{
+	struct timespec t;
+
+	clock_gettime(CLOCK_REALTIME, &t);
+	return (t.tv_sec - t0->tv_sec) * 1000 + (t.tv_nsec - t0->tv_nsec) / 1000000;
+}
+
+static int generate(const char *path)
+{
+	struct pool pool;
+	struct timespec t0;
+	uint8_t key[RSA_KEY], token[20], sig[4 * RSA_WORDS];
+	char pub[RSA_PUB + 2], pubpath[256], sources[160];
+	unsigned tried, tested, ms;
+	int prio = getprio(0);
+	clock_t cpu;
+
+	setprio(0, KEYGEN_PRIO);
+	logmsg("keygen: making an RSA-2048 key for %s at priority %d", path, getprio(0));
+	clock_gettime(CLOCK_REALTIME, &t0);
+	memset(&pool, 0, sizeof(pool));
+	pool_seed(&pool, sources, sizeof(sources));
+	logmsg("keygen: random numbers from %s, gathered in %u ms", sources, ms_since(&t0));
+	clock_gettime(CLOCK_REALTIME, &t0);
+	cpu = clock();
+	if (rsa_generate(key, pool_random, &pool, &tried, &tested) < 0) {
+		logmsg("keygen: no key came out, nothing written");
+		return 1;
+	}
+	ms = ms_since(&t0);
+	cpu = clock() - cpu;
+	logmsg("keygen: key made in %u.%03u s, %u ms of CPU: %u numbers tried, %u prime tests", ms / 1000, ms % 1000,
+	       (unsigned)(cpu / (CLOCKS_PER_SEC / 1000)), tried, tested);
+	clock_gettime(CLOCK_REALTIME, &t0);
+	pool_random(&pool, token, sizeof(token));
+	if (rsa_sign_sha1(key, token, sizeof(token), sig) != sizeof(sig) || rsa_verify_sha1(key, token, sig) < 0 ||
+	    rsa_public(key, pub, RSA_PUB) < 0) {
+		logmsg("keygen: the new key does not sign, nothing written");
+		return 1;
+	}
+	logmsg("keygen: signed and checked with the new key in %u ms", ms_since(&t0));
+	setprio(0, prio);
+	if (auth_is_key(path)) {
+		logmsg("keygen: %s is there by now, kept", path);
+		return 0;
+	}
+	strcat(pub, "\n");
+	snprintf(pubpath, sizeof(pubpath), "%s.pub", path);
+	if (put(pubpath, pub, strlen(pub), 0644) < 0 || put(path, key, sizeof(key), 0600) < 0)
+		return 1;
+	logmsg("keygen: %s and %s written", path, pubpath);
+	return 0;
+}
+
+static void *keygen_wait(void *arg)
+{
+	pid_t pid = (pid_t)(intptr_t)arg;
+	int st = 0;
+
+	while (waitpid(pid, &st, 0) < 0 && errno == EINTR)
+		;
+	if (WIFEXITED(st))
+		logmsg("keygen: process %d ended with %d", (int)pid, WEXITSTATUS(st));
+	else
+		logmsg("keygen: process %d died, status 0x%x", (int)pid, st);
+	return NULL;
+}
+
+static void keygen_start(const char *path)
+{
+	char *argv[] = { (char *)g.self, "-g", (char *)path, NULL };
+	struct inheritance inh;
+	pthread_t t;
+	pid_t pid;
+
+	memset(&inh, 0, sizeof(inh));
+	pid = spawnp(g.self, 0, NULL, &inh, argv, environ);
+	if (pid <= 0) {
+		logmsg("keygen: cannot start %s: %s", g.self, strerror(errno));
+		return;
+	}
+	logmsg("keygen: no key in %s, process %d makes one", path, (int)pid);
+	pthread_create(&t, NULL, keygen_wait, (void *)(intptr_t)pid);
+}
+
 static void usage(void)
 {
-	logmsg("usage: adblink [-k adbkey] [-r phoneport=pty|sh|xfer|mmiport]... [-f mmiport=tcp:phoneport]...");
+	logmsg("usage: adblink [-d device key] [-k efs key] [-r phoneport=pty|sh|xfer|mmiport]..."
+	       " [-f mmiport=tcp:phoneport]...");
+	logmsg("       adblink -g <new key file>");
 	exit(2);
 }
 
@@ -489,17 +563,19 @@ int main(int argc, char **argv)
 	};
 	usbd_funcs_t funcs = { _USBDI_NFUNCS, insertion, removal, event };
 	usbd_connect_parm_t parm;
-	const char *keypath = "/mnt/efs-system/etc/adbkey";
-	char pubpath[256];
-	size_t klen = 0, plen = 0;
+	const char *device = "/HBpersistence/adbkey", *efs = "/mnt/efs-system/etc/adbkey";
 	struct stat st;
 	unsigned gen;
-	char *key;
 	int i, rc, usbfd, tick;
 
+	if (argc == 3 && !strcmp(argv[1], "-g"))
+		return generate(argv[2]);
+	g.self = argv[0];
 	for (i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "-k") && i + 1 < argc)
-			keypath = argv[++i];
+			efs = argv[++i];
+		else if (!strcmp(argv[i], "-d") && i + 1 < argc)
+			device = argv[++i];
 		else if (!strcmp(argv[i], "-r") && i + 1 < argc && g.nsvc < MAX_SVC) {
 			if (adb_service_parse(&g.svc[g.nsvc], argv[++i]) < 0)
 				usage();
@@ -516,22 +592,10 @@ int main(int argc, char **argv)
 		adb_service_parse(&g.svc[g.nsvc++], "2324=sh");
 		adb_service_parse(&g.svc[g.nsvc++], "2326=xfer");
 	}
-	key = slurp(keypath, &klen);
-	snprintf(pubpath, sizeof(pubpath), "%s.pub", keypath);
-	g.pubkey = slurp(pubpath, &plen);
-	if (!key || !g.pubkey || !plen) {
-		logmsg("cannot read %s and %s", keypath, pubpath);
-		return 1;
-	}
-	if (klen != KEY_SIZE) {
-		logmsg("%s: %u bytes, want %u", keypath, (unsigned)klen, KEY_SIZE);
-		return 1;
-	}
-	memcpy(g.key, key, KEY_SIZE);
-	free(key);
-	g.pubkey[strcspn(g.pubkey, "\n")] = 0;
-
 	signal(SIGPIPE, SIG_IGN);
+	if (auth_start(device, efs))
+		keygen_start(device);
+
 	cksum_init();
 	chan_services(g.svc, g.nsvc);
 	pthread_mutex_init(&g.usb_lock, NULL);
@@ -566,6 +630,10 @@ int main(int argc, char **argv)
 		if (usbfd >= 0 && tick % 25 == 0 && fstat(usbfd, &st) < 0) {
 			logmsg("io-usb went away (%s), exiting", strerror(errno));
 			return 1;
+		}
+		if (!auth_ready() && (tick % 25 || !auth_refresh())) {
+			delay(200);
+			continue;
 		}
 		if (!pick(&gen)) {
 			delay(200);
