@@ -208,7 +208,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   INTERIM with the car's volume, SetAbsoluteVolume answers ACCEPTED. Two GCF calls added to the AVRCP table:
   `BSS_AVRCP_RegisterAbsoluteVolume` (where events go) and `BSS_AVRCP_SetAbsoluteVolume` (the car's volume, sent to the
   phone as CHANGED while streaming); the phone's volume comes back as `BSS_AVRCP_ABSOLUTE_VOLUME`. The state hangs off
-  the MediaRm device at `dev + 0x21c`.
+  the MediaRm device's extension record (`mediarm_ext.h`: one struct for the trace counters, the fetch flags and
+  the volume state, reached through `MediaRm_Ext`).
 - MMI3GApplication: `CSGAvrcpVolumeApi` (`bt/CSGAvrcpVolumeApi.cc`) on the Bluetooth SCP link (`BluetoothMOCCADevice`),
   created and registered at link-up. Car → phone: hooks in `CPSoundSettingsHandler::responseVolumeInfo` (`FUN_087ef91c`)
   and `statusResponseVolumeLevel` (only for an external amplifier sink) map the entertainment volume to 0-127;

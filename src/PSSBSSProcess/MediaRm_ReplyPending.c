@@ -1,5 +1,6 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse */
 #include "mediarm_io.h"
+#include "mediarm_ext.h"
 
 int MsgReply(int rcvid, int status, const void *msg, int size) __asm__("FUN_08049110");
 int StarRec_PAL_MutexWait(void *m) __asm__("FUN_08046ca4");
@@ -23,34 +24,12 @@ struct a2dp_ring {
     unsigned int tail;
 };
 
-struct a2dp_dbg {
-    int t;
-    unsigned int notify;
-    unsigned int idle;
-    unsigned int replies;
-    unsigned int bytes;
-    unsigned int eof;
-    unsigned int reads;
-    unsigned int direct;
-    unsigned int parked;
-    unsigned int depth;
-    unsigned int maxdepth;
-    unsigned int size;
-    int rpid;
-    int rtid;
-    unsigned int stk[8];
-    int stk_t;
-    int fetch;
-    int stale;
-    void *absvol;
-};
-
-static struct a2dp_dbg *a2dp_dbg_get(struct MediaRm_dev *dev)
+struct MediaRm_ext *MediaRm_Ext(void *dev)
 {
-    struct a2dp_dbg **p = (struct a2dp_dbg **)((char *)dev + 0x21c);
+    struct MediaRm_ext **p = (struct MediaRm_ext **)((char *)dev + 0x21c);
 
     if (*p == 0)
-        *p = internStarRec_PAL_calloc(1, sizeof(struct a2dp_dbg));
+        *p = internStarRec_PAL_calloc(1, sizeof(struct MediaRm_ext));
     return *p;
 }
 
@@ -67,7 +46,7 @@ static int a2dp_dbg_on(void)
     return on == 1;
 }
 
-static int a2dp_dbg_line(struct MediaRm_dev *dev, struct a2dp_dbg *d, char *line)
+static int a2dp_dbg_line(struct MediaRm_dev *dev, struct MediaRm_ext *d, char *line)
 {
     int t;
 
@@ -102,11 +81,11 @@ void a2dp_dbg_stack(void *ring, int kind, unsigned int n)
 {
     char line[160];
     struct MediaRm_dev *dev;
-    struct a2dp_dbg *d;
+    struct MediaRm_ext *d;
     int t;
     int len;
 
-    if (ring == 0 || (dev = *(struct MediaRm_dev **)((char *)ring + 0x38)) == 0 || (d = a2dp_dbg_get(dev)) == 0)
+    if (ring == 0 || (dev = *(struct MediaRm_dev **)((char *)ring + 0x38)) == 0 || (d = MediaRm_Ext(dev)) == 0)
         return;
     if (kind == 0 || kind == 3) {
         d->stk[kind]++;
@@ -169,7 +148,7 @@ int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line)
 
 int a2dp_dbg_read(struct MediaRm_dev *dev, int parked, int pid, int tid, char *line)
 {
-    struct a2dp_dbg *d = a2dp_dbg_get(dev);
+    struct MediaRm_ext *d = MediaRm_Ext(dev);
 
     if (d == 0)
         return 0;
@@ -190,13 +169,13 @@ void MediaRm_ReplyPending(struct MediaRm_dev *dev)
     int n;
     struct MediaRm_buf *buf;
     struct resmgr_context ctp;
-    struct a2dp_dbg *d;
+    struct MediaRm_ext *d;
     struct a2dp_ring *r;
     char line[256];
 
     if (dev == 0 || (buf = dev->buf) == 0 || StarRec_PAL_MutexWait(dev->mutex) != 0)
         return;
-    d = a2dp_dbg_get(dev);
+    d = MediaRm_Ext(dev);
     r = buf->ring;
     if (d != 0) {
         d->notify++;

@@ -101,6 +101,7 @@ int avrcp_playStatusMap(unsigned char s) __asm__("FUN_0820a23c");
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 int avrcp_reqAttrText(struct avrcp_conn *c, unsigned char mask) __asm__("FUN_08222430");
 
+int avctp_idleSignal(void);
 static unsigned int avrcp_retry;
 
 static void avrcp_retryAdd(int ev)
@@ -112,7 +113,6 @@ static void avrcp_retryAdd(int ev)
 static void avrcp_retryRun(struct avrcp_conn *c)
 {
     int ev;
-    int *st;
     unsigned int r;
 
     for (ev = 1; ev <= 8; ev++)
@@ -125,8 +125,32 @@ static void avrcp_retryRun(struct avrcp_conn *c)
     if (r != 2)
         return;
     avrcp_retry &= ~(1u << ev);
-    st = &c->evPlayStatus + 3 * (ev - 1) + (ev >= 6);
-    st[1] = 1;
+    switch (ev) {
+    case 1:
+        c->evPlayStatusReg = 1;
+        break;
+    case 2:
+        c->evTrackReg = 1;
+        break;
+    case 3:
+        c->evTrackEndReg = 1;
+        break;
+    case 4:
+        c->evTrackStartReg = 1;
+        break;
+    case 5:
+        c->evPosReg = 1;
+        break;
+    case 6:
+        c->evBatteryReg = 1;
+        break;
+    case 7:
+        c->evSystemReg = 1;
+        break;
+    case 8:
+        c->evAppSettingReg = 1;
+        break;
+    }
 }
 
 static void avrcp_onConnectInd(struct avrcp_conn *c, struct avrcp_ev *e)
@@ -1049,6 +1073,6 @@ void avrcp_connAvctpEvent(struct avrcp_conn *c, struct avrcp_ev *e)
     }
     if (e->type == 3)
         avrcp_retry = 0;
-    else if (avrcp_retry)
+    if (!avctp_idleSignal() && avrcp_retry)
         avrcp_retryRun(c);
 }

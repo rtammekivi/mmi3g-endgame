@@ -38,6 +38,7 @@ static inline int registerCallbacks(struct avrcp *self)
 
 int AVRCP_GcfInit(struct avrcp **out, void *owner, void *config, void **dispatcher) __asm__("FUN_081cd324");
 int a2dp_absvol_gcfInit(struct avrcp *self);
+void avctp_idleInit(void);
 
 int AVRCP_GcfInit(struct avrcp **out, void *owner, void *config, void **dispatcher)
 {
@@ -145,6 +146,7 @@ int AVRCP_GcfInit(struct avrcp **out, void *owner, void *config, void **dispatch
         goto done;
     }
     a2dp_absvol_gcfInit(self);
+    avctp_idleInit();
     *out = self;
 done:
     return ret;

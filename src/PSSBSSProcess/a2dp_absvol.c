@@ -1,6 +1,7 @@
 /* asmtree-cflags: -gcc=3.4 -Os -fno-gcse */
 #include "pss.h"
 #include "avctp.h"
+#include "mediarm_ext.h"
 
 struct a2dp_absvol {
     struct avctp *c;
@@ -12,11 +13,6 @@ struct a2dp_absvol {
     char *dest;
     struct avctp_req req;
     unsigned char buf[2];
-};
-
-struct a2dp_shared {
-    char pad0[100];
-    struct a2dp_absvol *absvol;
 };
 
 struct MediaRm_ringHead {
@@ -50,13 +46,13 @@ static const char str_volume[] = "volume";
 static struct a2dp_absvol *absvol_get(void)
 {
     struct MediaRm_ringHead *r;
-    struct a2dp_shared *s;
+    struct MediaRm_ext *s;
     int i;
 
     for (i = 0; i < 16; i++) {
         r = MediaRm_rings[i];
         if (r != 0 && r->notify == MediaRm_ReplyPending) {
-            s = *(struct a2dp_shared **)((char *)r->notifyArg + 0x21c);
+            s = MediaRm_Ext(r->notifyArg);
             return s != 0 ? s->absvol : 0;
         }
     }
@@ -238,16 +234,14 @@ int a2dp_absvol_gcfInit(struct avrcp *self)
 
 void a2dp_absvol_init(void *dev)
 {
-    struct a2dp_shared **p = (struct a2dp_shared **)((char *)dev + 0x21c);
+    struct MediaRm_ext *x = MediaRm_Ext(dev);
     struct a2dp_absvol *a;
 
-    if (*p == 0)
-        *p = internStarRec_PAL_calloc(1, sizeof(struct a2dp_shared));
-    if (*p == 0 || (*p)->absvol != 0)
+    if (x == 0 || x->absvol != 0)
         return;
     a = internStarRec_PAL_calloc(1, sizeof(*a));
     if (a == 0)
         return;
     a->vol = 64;
-    (*p)->absvol = a;
+    x->absvol = a;
 }

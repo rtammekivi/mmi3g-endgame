@@ -110,12 +110,7 @@ static __inline__ int MediaRm_SendCommand(struct MediaRm *m, int dcmd)
     return err;
 }
 
-struct MediaRm_fetch {
-    char pad0[92];
-    int fetch;
-    int stale;
-    void *absvol;
-};
+#include "mediarm_ext.h"
 
 void *internStarRec_PAL_calloc(unsigned int n, unsigned int size) __asm__("FUN_08046d14");
 int MediaRm_ResMgr_StatusChange(struct MediaRm *m, int status) __asm__("FUN_081ffd38");
@@ -123,29 +118,29 @@ int pthread_attr_init(void *attr);
 int pthread_attr_setdetachstate(void *attr, int state);
 int pthread_create(int *tid, void *attr, void *(*fn)(void *), void *arg);
 
-static struct MediaRm_fetch *MediaRm_FetchState(struct MediaRm_dev *dev)
-{
-    struct MediaRm_fetch **p = (struct MediaRm_fetch **)((char *)dev + 0x21c);
-
-    if (*p == 0)
-        *p = internStarRec_PAL_calloc(1, sizeof(struct MediaRm_fetch));
-    return *p;
-}
+void avctp_idleWait(void);
 
 static void *MediaRm_FetchThread(void *arg)
 {
     struct MediaRm_dev *dev = arg;
-    struct MediaRm_fetch *st = MediaRm_FetchState(dev);
+    struct MediaRm_ext *st = MediaRm_Ext(dev);
     int r;
     int n = 0;
+    int again;
 
     do {
-        st->stale = 0;
         r = MediaRm_BssAvrcpGetMediaInfo_Call(dev->rm);
         n++;
-    } while ((r != 0 || st->stale) && n < 3);
+        if (r != 0 && n < 3)
+            avctp_idleWait();
+        StarRec_PAL_MutexWait(dev->mutex);
+        again = (r != 0 || st->stale) && n < 3;
+        st->stale = 0;
+        if (!again)
+            st->fetch = 0;
+        StarRec_PAL_MutexSignal(dev->mutex);
+    } while (again);
     a2dp_dbg_conn("metafetch", r, n, dev->rm->valid);
-    st->fetch = 0;
     if (r == 0)
         MediaRm_ResMgr_StatusChange(dev->rm, 16);
     return 0;
@@ -153,25 +148,31 @@ static void *MediaRm_FetchThread(void *arg)
 
 static int MediaRm_InfoReady(struct MediaRm_dev *dev, int dcmd)
 {
-    struct MediaRm_fetch *st = MediaRm_FetchState(dev);
+    struct MediaRm_ext *st = MediaRm_Ext(dev);
     int attr[64];
     int tid;
+    int ready = 0;
+    int start = 0;
 
-    if (st == 0)
+    if (st == 0 || StarRec_PAL_MutexWait(dev->mutex) != 0)
         return 0;
     if (st->fetch) {
         if (dcmd == 0x40010565)
             st->stale = 1;
-        return 0;
+    } else if (dev->rm->valid)
+        ready = 1;
+    else {
+        st->fetch = 1;
+        start = 1;
     }
-    if (dev->rm->valid)
-        return 1;
-    st->fetch = 1;
-    pthread_attr_init(attr);
-    pthread_attr_setdetachstate(attr, 1);
-    if (pthread_create(&tid, attr, MediaRm_FetchThread, dev) != 0)
-        st->fetch = 0;
-    return 0;
+    StarRec_PAL_MutexSignal(dev->mutex);
+    if (start) {
+        pthread_attr_init(attr);
+        pthread_attr_setdetachstate(attr, 1);
+        if (pthread_create(&tid, attr, MediaRm_FetchThread, dev) != 0)
+            st->fetch = 0;
+    }
+    return ready;
 }
 
 static __inline__ int MediaRm_GetInfoString(struct MediaRm_dev *dev, int dcmd, char **out)
