@@ -5453,6 +5453,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **A constructor whose late scalar fields are stored before `vptr`, `owner` and 64-bit zeroed sub-objects**: those
   scalars are in the initializer list while the 64-bit zero runs are inlined `memset`s in the constructor body
   (`nv_hli_ctor.cc`, 46 to 0).
+- **Inlined `__builtin_memset` on a local struct gets the struct's alias set, not alias set 0** (under GCC 3.3.5 strict
+  aliasing): if a store before the `memset` uses a type with a different alias set from the struct's fields (e.g. `long`
+  against `int` fields), `rnreg` closes the preceding store's chain first (giving it the later/different register) while
+  `sched2` freely reorders the `memset` stores ahead of it (`nv_ps_stream_audio.cc`, 5 to 0).
 - **Expanding `goto nomem` / `||` error chains into separate `else if` arms (GCC 3.4.4 `-Os -fno-gcse`)**: each separate
   `else if` arm that sets `ok = 0` adds a reference to `ok` (raising it across a `floor_log2` priority boundary so it
   wins a callee-saved register without a pin) and breaks `max-cse-path-length` tracking for repeated base pointers like
