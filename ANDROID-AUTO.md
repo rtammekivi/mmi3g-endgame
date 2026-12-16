@@ -182,8 +182,9 @@ the press is kept, the release sends the voice key unless the stock long code 23
 
 Threads. Every line from `aad` except the audio management ones is handled on the event thread
 (`EventQueue.invokeLater`), in the order it arrived; so are the media application's notices to the Android Auto
-logic that come from DSI threads (`sourceFilled`, `sourceEmptied`, `sourceReady`, `audioUp`) and the 15 s limit of
-the audio wait (`TimerSyncer`).
+logic that come from DSI threads (`sourceFilled`, `sourceEmptied`, `audioUp`) and the 15 s limit of the audio wait
+(`TimerSyncer`). `sourceReady` is the exception: it moves the handover on the DSI thread itself, because the
+content's `play()` right after it asks whether the source may start ahead of the audio.
 
 Host test: `tools/sm-host.sh` (after `make lsd`; `SM_CLASSES=<dir>:out/lsd/classes` puts newer classes in front)
 runs the firmware's own state machine interpreter (`de.audi.tghu.smi`) with the system, tuner, media, navigation,

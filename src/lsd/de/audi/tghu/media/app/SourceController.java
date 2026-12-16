@@ -276,18 +276,13 @@ public class SourceController
     }
 
     public static void sourceReady() {
-        AndroidAutoLink.later(new Runnable(){
-
-            public void run() {
-                SourceController sourceController = instance;
-                if (sourceController != null) {
-                    sourceController.ready();
-                }
-            }
-        });
+        SourceController sourceController = instance;
+        if (sourceController != null) {
+            sourceController.ready();
+        }
     }
 
-    private void ready() {
+    private synchronized void ready() {
         if (this.handover == WAITS && this.activeSource == 12) {
             this.handover = AHEAD;
             this.note("source 12 is ready to play, it starts while the tuner keeps the audio");
