@@ -148,10 +148,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
     (`sMediaRm_EvntMediaTrackChange` and `sMediaRm_EvntMediaPositionChange` are stock).
 - The status thread is the stock one, every 500 ms or when a flush request wakes it. Position and duration come
   with the device's events: `wms_poller` reads `0x4008056e` on event 16 or 32 into the device record
-  (`a2dp_phone_time`, trace `pos event <ms> <length>`); the track info comes with the track event
-  (`a2dp_track_event`).
-- The device record (`struct wms_priv`) is 12 bytes longer than the firmware's: position, length and the time a
-  phone's pause is due follow the stock 0x870 bytes. `wms_create` allocates it, so that function is ours too
+  (trace `pos event <ms> <length>`); the track info comes with the track event (`a2dp_track_event`).
+- The device record (`struct wms_priv`) is 16 bytes longer than the firmware's: position, length, the time a
+  phone's pause is due and the clock offset of the position follow the stock 0x870 bytes. `wms_create` allocates it, so that function is ours too
   (`#: patch FUN_08088ee0`). Until card `f96b69d19a` the firmware's `wms_create` ran and the three fields lay behind
   the block: the length landed on the size word of the next heap block, and io-media died in `free` when that
   block was released (`run fault ... ip` in libc's `__flist_dequeue_bin`, Android Auto's video reader at an unplug
@@ -198,7 +197,16 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - io-media `nvaudio_on_ptm`: on a graph with a `wms_control` filter, the time event (every MME interval) carries the
   phone's position and length instead of the DSP clock. With no length from the phone it keeps the clock and length 0.
   `wms_poller` reads them with devctl `0x4008056e` (the stack's AVRCP position, registered at 1 s, and GetMediaInfo
-  length) when the device raises its position or track event, into the device record the time event reads. Never use the filter's `Position`/`Duration` resources:
+  length) when the device raises its position or track event, into the device record the time event reads.
+  Between two positions from the phone the position runs with the monotonic clock while the device reports playing
+  (`a2dp_phone_time`: the offset to the clock is taken at each position read and when the play state turns to
+  playing, the position is frozen when it leaves playing) and stops at the length. Car, `out/mmi/car-native13`
+  (`iom5.txt`): the phone over Bluetooth sent no position notification at all, the only positions were the play
+  status ones at a track start (`pos event 0 0`, then `pos event 53 <length>`) and at play and pause, so the bar
+  stood still. Why the notification does not come is open: the stack registers the eight AVRCP events as a chain,
+  each from the reply to the one before (`avrcp_onResponse` case 0x31 while `active` is 1), so a reply that does
+  not come that way stops it before event 5; traces `avrcprsp` and `avrcpnot` show it. A seek on the phone is
+  only seen with the next position the phone sends. Never use the filter's `Position`/`Duration` resources:
   `MmGetResourceValue` on `wms_control` also asks the phone for its four player settings (`0xc0080579`, a synchronous
   AVRCP call with a 60 s timeout), which blocked the DSP time callback and the stack's read path, card 1122.
 - When the devctl fails (stream closed, status 89) the length is 0 and the time event keeps the clock.

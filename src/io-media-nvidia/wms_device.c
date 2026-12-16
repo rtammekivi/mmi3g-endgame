@@ -32,6 +32,7 @@ struct wms_priv {
     int pos;
     int dur;
     long pause_due;
+    long base;
 };
 
 struct wms {

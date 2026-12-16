@@ -29,6 +29,7 @@ struct wms_priv {
     int pos;
     int dur;
     long pause_due;
+    long base;
 };
 
 struct wms {
@@ -110,6 +111,7 @@ static void position(struct wms *h)
     if (r == 0) {
         h->priv->pos = tp[0];
         h->priv->dur = tp[1];
+        h->priv->base = tp[0] - mono_ms();
     } else
         h->priv->dur = 0;
     pthread_mutex_unlock(&h->priv->mutex);
@@ -117,6 +119,23 @@ static void position(struct wms *h)
         iom_dbg_line(line, sprintf(line, "pos event %d %d\n", tp[0], tp[1]));
     else
         iom_dbg_line(line, sprintf(line, "pos event r=%d\n", r));
+}
+
+int a2dp_phone_time(void *filter, long long *pos, long long *dur)
+{
+    struct wms *h = filter;
+    int p;
+    int d;
+
+    if (!h || !h->priv)
+        return -1;
+    d = h->priv->dur;
+    p = h->priv->media == 1 ? h->priv->base + mono_ms() : h->priv->pos;
+    if (d <= 0 || p < 0)
+        return -1;
+    *pos = p < d ? p : d;
+    *dur = d;
+    return 0;
 }
 
 static void poller_wait(long usec)
@@ -213,6 +232,10 @@ void *wms_poller(struct wms *h)
                     pthread_mutex_unlock(&h->priv->mutex);
                     return 0;
                 }
+                if (media == 1 && h->priv->media != 1)
+                    h->priv->base = h->priv->pos - mono_ms();
+                else if (media != 1 && h->priv->media == 1)
+                    h->priv->pos = h->priv->base + mono_ms();
                 h->priv->media = media;
                 old = h->priv->flags;
                 if (media == 1) {

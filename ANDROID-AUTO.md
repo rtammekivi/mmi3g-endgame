@@ -542,8 +542,10 @@ block 9.
    end skip: the device reports the new track`; the new track starts without a piece of the old one and is not
    cut. Car pause and play: `discard=2`, `discard end pause: play`. Skip and seek on the phone: about a quarter
    second of the old audio plays out, nothing is flushed. Title, artist and album follow each track (`meta
-   trackev`), the progress bar moves (`pos event <ms> <length>` about once a second with a phone that reports
-   its position; with one that does not, note what the bar does). Pause on the phone: the MMI shows it
+   trackev`), the progress bar moves: with a phone that reports its position `pos event <ms> <length>` about once
+   a second, with one that does not the bar runs on the unit's clock from the position at the track start, stops
+   at a pause and goes on at play (`a2dp_dbg.txt` then has `avrcprsp` and `avrcpnot` lines to send in: the last
+   `avrcprsp` shows where the register chain ended). Pause on the phone: the MMI shows it
    after 1.5 s. A click at a Bluetooth start with SBC at 48 kHz points at the stack's 20-packet ring ("Transport
    and flush" in `A2DP.md`).
 8. Cluster. Audio page with Android Auto music: title, progress bar and artist; with Bluetooth: title only; with

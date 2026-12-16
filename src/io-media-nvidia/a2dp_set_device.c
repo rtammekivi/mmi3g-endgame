@@ -202,35 +202,6 @@ static void a2dp_emit_metadata(struct a2dp_trk *t)
     nv_emit(t->owner, 14, &e, sizeof e);
 }
 
-struct wms_dev {
-    char pad[0x870];
-    int pos;
-    int dur;
-};
-
-struct wms_filter {
-    int type;
-    char pad[12];
-    struct wms_dev *dev;
-};
-
-int a2dp_phone_time(void *filter, long long *pos, long long *dur)
-{
-    struct wms_filter *f = filter;
-    int p;
-    int d;
-
-    if (!f || !f->dev)
-        return -1;
-    p = f->dev->pos;
-    d = f->dev->dur;
-    if (d <= 0 || p < 0)
-        return -1;
-    *pos = p < d ? p : d;
-    *dur = d;
-    return 0;
-}
-
 static void a2dp_track_event(void *obj, int ev, void *data, unsigned size, void *arg)
 {
     struct a2dp_trk *t = arg;
