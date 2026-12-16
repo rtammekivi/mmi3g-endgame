@@ -67,6 +67,7 @@ public class SourceController
     private boolean fallback;
     private boolean covered;
     private boolean mediaAwaited;
+    private boolean filled;
     private int toggleMedia;
     private ModelListener modelListener;
     final ModelGroup sourceListGroup;
@@ -358,6 +359,7 @@ public class SourceController
         if (n != 12 || !this.isSourceSelectable(12)) {
             return;
         }
+        this.filled = true;
         if (this.mediaAwaited && this.activeSource == 12) {
             this.mediaAwaited = false;
             this.note("Android Auto is the last source and has its media now");
@@ -1384,7 +1386,9 @@ public class SourceController
     }
     
     boolean sourceEmptied(int n) {
-        if (n != this.activeSource || !this.sourceList[n].isStartUpFinished()) {
+        boolean bl2 = this.filled;
+        this.filled = false;
+        if (!bl2 || n != this.activeSource || !this.sourceList[n].isStartUpFinished()) {
             return false;
         }
         this.note("source " + n + " lost its media");
@@ -1396,6 +1400,9 @@ public class SourceController
 
     private boolean isSourceSelectable(int n) {
         if (!this.isSourceInitialised(n)) {
+            return false;
+        }
+        if (n == 11 && !ExternalSource.isA2dpConnected()) {
             return false;
         }
         return n != 12 || this.sourceList[n].isLoaded();
