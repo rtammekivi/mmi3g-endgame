@@ -1156,14 +1156,6 @@ it scored nothing; it was not started this round.
   Retry (unpark-pss-b27): `ret = 0;` at the top of the BEGIN-success block is 205, and `ret` left uninitialised with
   that assignment 218.
 
-- ObjectAccessCore_Blob_Add (080c0ddc, 338 halfwords, frame 0x230, draft shaped on ObjectAccessCore_DevGroup_Add):
-  `else if` chain for the null checks (core, data, itemId) and `ret` r12 / `core` r13 match, and the size matches (338),
-  but 288 halfwords differ. The original holds one zero in r8 from the prologue (`mov #0,r8`) for the `err`, `rows`,
-  `res` and `cols` stores, keeps `&err` in a frame slot (0x22c) and copies the stack argument `itemId` to 0x224;
-  ours puts `&err`, `&res`, `&rows`, `&cols` in r8-r11 and zeroes through r1/r2. Chain assignments of the four zeros,
-  declaration/store orders, `char **perr = &err` (first GetTable and its FreeResult), `int *const itemId` (copies it, frame
-  0x22c) and `max-cse-path-length` 1/2 did not give the shared zero register.
-
 - sPDIPropertyEventComposeFunc (080bc69c, 922 of 1052 halfwords, C in out/wip/pss-ns2, `else if` null chain, block-local
   `s0..s6` per case, `ent = p->e` beside `p`): ours is 130 halfwords short; the original keeps `ret` in r10 and `valid`
   in r11 (ours r11/r12) and loads each loop entry with `mov r3,r0; shld r1,r0; mov.l @(r0,r8)`.
