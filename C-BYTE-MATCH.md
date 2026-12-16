@@ -5466,6 +5466,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   the first arm's `r1` store). Loading `unsigned char *p = b[i].base;` before `*out = p + (b[i].size >> 1) * k;` keeps
   `p` live across the multiply in a distinct register so the two stores differ and do not cross-jump
   (`nv_h264dec_pool_alloc.cc`, 451 to 0, also dropping spurious `memset` calls in pools 1 and 2).
+- **Void vs `int` return type on callees whose return value is ignored** (GCC 3.3.5 `-frename-registers`): changing
+  `calli` (`void`) to `call_valuei` (`int`, which writes `r0`) alters regrename's `r0` chain termination and can fix
+  call-target register choices and `sched2` call-address hoisting across an entire function
+  (`dsp_health_monitor_thread_proc.cc`, 122 to 0 with `virtual int Stop()` and `int dsp_boot_request_shutdown()`).
 - **Expanding `goto nomem` / `||` error chains into separate `else if` arms (GCC 3.4.4 `-Os -fno-gcse`)**: each separate
   `else if` arm that sets `ok = 0` adds a reference to `ok` (raising it across a `floor_log2` priority boundary so it
   wins a callee-saved register without a pin) and breaks `max-cse-path-length` tracking for repeated base pointers like
