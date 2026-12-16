@@ -521,7 +521,8 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
    phone's browse tree; choosing an entry plays it. With a phone without browser: `... skip list`, previous/next.
    Top line of the page: the track title (HMI `cluster list header '<title>' (Android Auto)`), empty before the
    first title; line under it "Android Auto" or the browser folder. With Bluetooth as the source: the Bluetooth
-   track title on top (`... (Bluetooth)`, never a left-over "Telephone") and "Bluetooth" under it.
+   track title on top (`... (Bluetooth)`, never a left-over "Telephone") and "Bluetooth" under it. Card
+   `fd8d5020a8`: the track title on top as described.
 6. Switch to SD or Jukebox with the audio page open: the bar goes, title and folder line are the stock ones (the
    folder line shows the folder again after the next track change at the latest). Bluetooth: title only, no bar.
 7. MMI status line (top of any screen): the Android Auto icon and the track title.
