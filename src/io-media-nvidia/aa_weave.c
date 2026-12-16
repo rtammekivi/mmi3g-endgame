@@ -69,7 +69,7 @@ void aa_switches(void)
     if (shift < -3)
         shift = -3;
     aa_vstock = read_int("/fs/tmpfs/aa_vpoll", 1) == 0;
-    field = read_int("/fs/tmpfs/aa_vfield", 1) == 1;
+    field = read_int("/fs/tmpfs/aa_vfield", 0) == 1;
     one = field || read_int("/fs/tmpfs/aa_vone", 1) == 1;
     aa_vfield = field && weave && shift == 0;
 }
