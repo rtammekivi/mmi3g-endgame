@@ -25,16 +25,20 @@ static void throw_obj(J2cThread *t, jobj e)
 
 
 static uint32_t hash_seed = 0x2545F491u;
+static pthread_mutex_t hash_lock = PTHREAD_MUTEX_INITIALIZER;
 
 jint M_java_lang_Object__hashCode___4I(J2cThread *t, jobj o)
 {
     (void)t;
+    if (o->hash) return (jint)o->hash;
+    pthread_mutex_lock(&hash_lock);
     while (!o->hash) {
         hash_seed ^= hash_seed << 13;
         hash_seed ^= hash_seed >> 17;
         hash_seed ^= hash_seed << 5;
         o->hash = hash_seed & 0x7fffffff;
     }
+    pthread_mutex_unlock(&hash_lock);
     return (jint)o->hash;
 }
 

@@ -379,10 +379,13 @@ static void ref_handler(J2cThread *t)
         j2c_enter_native(t);
         pthread_mutex_lock(&ref_lock);
         while (!npending) pthread_cond_wait(&ref_cond, &ref_lock);
-        r = pending[--npending];
         pthread_mutex_unlock(&ref_lock);
         j2c_leave_native(t);
+        pthread_mutex_lock(&ref_lock);
+        r = npending ? pending[--npending] : 0;
         t->keep[0] = r;
+        pthread_mutex_unlock(&ref_lock);
+        if (!r) continue;
         j2c_call_ref_enqueue(t, r);
         t->keep[0] = 0;
         t->exc = 0;

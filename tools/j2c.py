@@ -99,6 +99,10 @@ def mname(m):
     return "M_%s__%s__%s" % (cid(m.owner.name), mangle(m.name), mangle(m.desc))
 
 
+def sync_native(m):
+    return m.flags & ACC_NATIVE and m.flags & ACC_SYNCHRONIZED
+
+
 def package(name):
     return name.rsplit("/", 1)[0] if "/" in name else ""
 
@@ -607,6 +611,8 @@ class MethodGen:
         self.retpoints = []
         self.labels = set()
         self.loops = set()
+        self.joins = set()
+        self.this_vars = set()
         self.cur = 0
         self.rk = kind(parse_desc(m.desc)[1])
 
@@ -622,17 +628,20 @@ class MethodGen:
             post = self.effect(ins, st)
             if ins.op in ("jsr", "jsr_w"):
                 succ.append((ins.targets[0], st + ["R"]))
+                self.joins.add(ins.targets[0])
                 succ.append((ins.next, st))
                 if ins.next not in self.retpoints:
                     self.retpoints.append(ins.next)
             else:
                 for tgt in ins.targets:
                     succ.append((tgt, post))
+                    self.joins.add(tgt)
                 if ins.op not in NOFALL:
                     succ.append((ins.next, post))
             for (s, e, h, _) in handlers:
                 if s <= pc < e:
                     succ.append((h, ["A"]))
+                    self.joins.add(h)
             for tgt, s in succ:
                 if tgt in states:
                     if states[tgt] != s:
@@ -666,6 +675,11 @@ class MethodGen:
     def out(self, s):
         if self.code is not None:
             self.code.append("  " + s)
+            m = re.match(r"(s\d+_a) = (\w+);$", s)
+            for v in re.findall(r"\b(s\d+_a) = ", s):
+                self.this_vars.discard(v)
+            if m and (m.group(2) == "l0_a" or m.group(2) in self.this_vars):
+                self.this_vars.add(m.group(1))
 
     def xlabel(self):
         pc = self.cur
@@ -681,7 +695,7 @@ class MethodGen:
         self.out("J2C_CHK(%s);" % self.xlabel())
 
     def nullchk(self, v):
-        if v == "l0_a" and not self.m.static and not self.this_stored:
+        if (v == "l0_a" or v in self.this_vars) and not self.m.static and not self.this_stored:
             return
         xl = self.xlabel()
         self.npes.add(xl)
@@ -1100,6 +1114,8 @@ class MethodGen:
             if ins.pc not in self.states:
                 continue
             self.st = list(self.states[ins.pc])
+            if ins.pc in self.joins or ins.pc in self.retpoints:
+                self.this_vars = set()
             body.append(("L", ins.pc))
             self.emit_ins(ins)
             if ins.op not in NOFALL and ins.next in self.states:
@@ -1165,7 +1181,23 @@ class Gen:
         self.fieldnames = {}
 
     def fn(self, m):
-        return mname(m)
+        return ("MS" + mname(m)[1:]) if sync_native(m) else mname(m)
+
+    def sync_wrapper(self, m):
+        rt, ps = sig_c(m)
+        named = ["J2cThread *t"] + ["%s a%d" % (x, i) for i, x in enumerate(ps[1:])]
+        args = "".join(", a%d" % i for i in range(len(ps) - 1))
+        lock = "j2c_class_object(t, &K_%s)" % cid(m.owner.name) if m.static else "a0"
+        out = ["%s %s(%s) {" % (rt, self.fn(m), ", ".join(named)), "  jobj lock = %s;" % lock]
+        if rt != "void":
+            out.append("  %s r;" % rt)
+        out.append("  if (!lock) return%s;" % ("" if rt == "void" else " 0"))
+        out.append("  j2c_monitor_enter(t, lock);")
+        out.append("  %s%s(t%s);" % ("" if rt == "void" else "r = ", mname(m), args))
+        out.append("  j2c_monitor_exit(t, lock);")
+        out.append("  return%s;" % ("" if rt == "void" else " r"))
+        out.append("}")
+        return "\n".join(out)
 
     def literal(self, units):
         key = tuple(units)
@@ -1281,7 +1313,7 @@ class Gen:
         ftype = "%s (*)(void *, jobj%s)" % (jret, "".join(", " + x for x in jargs))
         call = "((%s)%s)((void *)&t->jni, c%s)" % (ftype, fp, "".join(
             ", (%s)a%d" % (x, i + n0) for i, x in enumerate(jargs)))
-        out = ["static void *%s;" % fp, "%s %s(%s) {" % (rt, self.fn(m), ", ".join(named))]
+        out = ["static void *%s;" % fp, "%s %s(%s) {" % (rt, mname(m), ", ".join(named))]
         out.append("  jobj c = %s;" % ("j2c_class_object(t, &K_%s)" % cid(m.owner.name) if m.static else "a0"))
         out.append("  volatile jobj keep[%d];" % (len(objs) + 1))
         if rt != "void":
@@ -1393,6 +1425,8 @@ class Gen:
         for m in methods:
             rt, ps = sig_c(m)
             h.append("%s %s(%s);" % (rt, self.fn(m), ", ".join(ps)))
+            if sync_native(m):
+                h.append("%s %s(%s);" % (rt, mname(m), ", ".join(ps)))
         for n, desc in ROOT_CTORS:
             h.append("jobj j2c_new_%s(J2cThread *t%s);" % (n.rsplit("/", 1)[1], ctor_params(desc)))
         h.append("extern jobj j2c_lits[];")
@@ -1420,6 +1454,8 @@ class Gen:
         c.append("")
         fake = ['#include "j2c.h"', "static int fake_handle;"]
         for m in natives:
+            if sync_native(m):
+                c.append(self.sync_wrapper(m))
             if is_jni(m.owner.name):
                 c.append(self.jni_wrapper(m))
                 fake.append(self.jni_fake(m))
@@ -1427,7 +1463,7 @@ class Gen:
             rt, ps = sig_c(m)
             named = ["J2cThread *t"] + ["%s a%d" % (x, i) for i, x in enumerate(ps[1:])]
             c.append("__attribute__((weak)) %s %s(%s) { j2c_unimplemented(t, \"%s.%s%s\"); return%s; }" % (
-                rt, self.fn(m), ", ".join(named), m.owner.name, m.name, m.desc, "" if rt == "void" else " 0"))
+                rt, mname(m), ", ".join(named), m.owner.name, m.name, m.desc, "" if rt == "void" else " 0"))
         for n, desc in ROOT_CTORS:
             m = p.find_method(n, "<init>", desc)
             args = ctor_args(desc)
@@ -1613,7 +1649,7 @@ def main():
     with open(os.path.join(a.out, "natives.txt"), "w") as f:
         for m in natives:
             rt, ps = sig_c(m)
-            f.write("%s %s(%s);  /* %s.%s%s */\n" % (rt, g.fn(m), ", ".join(ps), m.owner.name, m.name, m.desc))
+            f.write("%s %s(%s);  /* %s.%s%s */\n" % (rt, mname(m), ", ".join(ps), m.owner.name, m.name, m.desc))
     with open(os.path.join(a.out, "linkage.txt"), "w") as f:
         f.write("".join("%s.%s: %s\n" % e for e in sorted(reach.linkerrs)))
         f.write("".join("reflected, unresolvable: %s\n" % n for n in sorted(reach.unresolved)))

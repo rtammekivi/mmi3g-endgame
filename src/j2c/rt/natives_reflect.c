@@ -282,7 +282,7 @@ static int public_virtual(J2cClass *c, const J2cMember **out, int max)
             const J2cMember *m = &k->methods[i];
             int dup = 0;
             if (!(m->access & 1) || (m->access & 8) || is_ctor(m) || is_clinit(m)) continue;
-            for (j = 0; j < n && !dup; j++) dup = !strcmp(out[j]->name, m->name) && !strcmp(out[j]->desc, m->desc);
+            for (j = 0; j < n && j < max && !dup; j++) dup = !strcmp(out[j]->name, m->name) && !strcmp(out[j]->desc, m->desc);
             if (dup) continue;
             if (n < max) out[n] = m;
             n++;

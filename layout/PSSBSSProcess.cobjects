@@ -1434,6 +1434,7 @@
 080fd2bc src/PSSBSSProcess/sRemoteCtrl_SendGcfSrvMsg.c
 080fd3e0 src/PSSBSSProcess/RemoteCtrl_SendGcfMsg.c
 080fd4f0 src/PSSBSSProcess/RemoteCtrl_SendGCFResp.c
+080fd574 src/PSSBSSProcess/RemoteCtrl_Init.c
 080fdd44 src/PSSBSSProcess/sRemoteCtrl_ProcessThread.c
 080fddec src/PSSBSSProcess/RemoteCtrl_DownloadAbort.c
 080fdf20 src/PSSBSSProcess/sRemoteCtrl_ReadFunc.c
@@ -1484,6 +1485,7 @@
 08101cc4 src/PSSBSSProcess/xmodem_sendBlock.c
 08101d64 src/PSSBSSProcess/xmodem_send.c
 08101e80 src/PSSBSSProcess/RcCtrl_DeInit.c
+08102038 src/PSSBSSProcess/RcCtrl_Init.c .rodata=082f0040
 08102a88 src/PSSBSSProcess/GcfEnum_FromString.c
 08102ae8 src/PSSBSSProcess/GcfEnum_ToString.c
 08102b24 src/PSSBSSProcess/GcfEnum.c

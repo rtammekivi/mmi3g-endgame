@@ -4,6 +4,7 @@
 #include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <unistd.h>
 
 #ifdef J2C_HAS_java_util_zip_Inflater
@@ -321,11 +322,12 @@ void M_java_util_zip_Deflater__setLevelsImpl__IIJ_4V(J2cThread *t, jobj o, jint 
 {
     Stream *st = STREAM(h);
     unsigned char dummy;
+    int r;
     (void)o;
     st->s.next_out = &dummy;
     st->s.avail_out = 0;
-    if (z.deflateParams(&st->s, level, strategy) != Z_OK && z.deflateParams(&st->s, level, strategy) != Z_BUF_ERROR)
-        throw_iae(t);
+    r = z.deflateParams(&st->s, level, strategy);
+    if (r != Z_OK && r != Z_BUF_ERROR) throw_iae(t);
 }
 
 jint M_java_util_zip_Deflater__deflateImpl___3BIIJI_4I(J2cThread *t, jobj o, jobj b, jint off, jint len, jlong h,
@@ -655,6 +657,36 @@ jobj M_java_util_zip_ZipFile__inflateEntryImpl2__JLjava_lang_String_2_4_3B(J2cTh
     }
     return out;
 }
+
+#ifdef J2C_HAS_java_util_jar_JarFile
+static int is_meta(Zip *zp, int k)
+{
+    const unsigned char *e = zp->cd + zp->off[k];
+    return u16(e + 28) > 9 && !strncasecmp((const char *)e + 46, "META-INF/", 9);
+}
+
+jobj M_java_util_jar_JarFile__getMetaEntriesImpl___3B_4_3Ljava_util_zip_ZipEntry_2(J2cThread *t, jobj o, jobj b)
+{
+    S_java_util_jar_JarFile *jf = (S_java_util_jar_JarFile *)o;
+    Zip *zp = (Zip *)(intptr_t)jf->f_descriptor;
+    int k, n = 0, i = 0;
+    jobj a;
+    (void)b;
+    if (jf->f_descriptor == -1) return 0;
+    for (k = 0; k < zp->n; k++) n += is_meta(zp, k);
+    if (!n) return 0;
+    if (!(a = j2c_newarray(t, &K_java_util_zip_ZipEntry, n))) return 0;
+    t->keep[2] = a;
+    for (k = 0; k < zp->n && i < n; k++) {
+        jobj e;
+        if (!is_meta(zp, k)) continue;
+        if (!(e = make_entry(t, zp, k))) break;
+        J2C_AELEM(a, jobj, i++) = e;
+    }
+    t->keep[2] = 0;
+    return t->exc ? 0 : a;
+}
+#endif
 
 #ifdef J2C_HAS_java_util_zip_ZipFile_00024ZFEnum
 jlong M_java_util_zip_ZipFile_00024ZFEnum__resetZip__J_4J(J2cThread *t, jobj o, jlong d)
