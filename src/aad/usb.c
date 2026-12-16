@@ -9,6 +9,7 @@
 
 #define GOOGLE_VID 0x18d1
 #define CHUNK 16384
+#define URB_ABORT_MS 1000
 
 struct devslot {
 	int present;
@@ -127,6 +128,38 @@ static unsigned long usb_ms(void)
 	return (unsigned long)t.tv_sec * 1000UL + t.tv_nsec / 1000000;
 }
 
+static void urb_wait(volatile int *flag, int ms)
+{
+	struct timespec ts;
+
+	pthread_mutex_lock(&u.lock);
+	if (!*flag) {
+		clock_gettime(CLOCK_REALTIME, &ts);
+		ts.tv_nsec += ms * 1000000;
+		if (ts.tv_nsec >= 1000000000) {
+			ts.tv_sec++;
+			ts.tv_nsec -= 1000000000;
+		}
+		pthread_cond_timedwait(&u.cond, &u.lock, &ts);
+	}
+	pthread_mutex_unlock(&u.lock);
+}
+
+static void urb_abort(struct usbd_pipe *pipe, struct usbd_urb *urb, volatile int *flag)
+{
+	uint32_t status, n;
+	unsigned long t0 = usb_ms();
+
+	usbd_abort_pipe(pipe);
+	while (!*flag && usbd_urb_status(urb, &status, &n) == EBUSY) {
+		if (usb_ms() - t0 >= URB_ABORT_MS) {
+			logmsg("usb: an aborted transfer did not end in %u ms", URB_ABORT_MS);
+			return;
+		}
+		urb_wait(flag, 10);
+	}
+}
+
 static int bulk(struct usbd_pipe *pipe, struct usbd_urb *urb, volatile int *flag, uint32_t dir, void *buf,
 		uint32_t len, uint32_t *got, int timeout_ms)
 {
@@ -141,26 +174,14 @@ static int bulk(struct usbd_pipe *pipe, struct usbd_urb *urb, volatile int *flag
 	if (rc != EOK)
 		return rc;
 	for (;;) {
-		struct timespec ts;
-
-		pthread_mutex_lock(&u.lock);
-		if (!*flag) {
-			clock_gettime(CLOCK_REALTIME, &ts);
-			ts.tv_nsec += step * 1000000;
-			if (ts.tv_nsec >= 1000000000) {
-				ts.tv_sec++;
-				ts.tv_nsec -= 1000000000;
-			}
-			pthread_cond_timedwait(&u.cond, &u.lock, &ts);
-		}
-		pthread_mutex_unlock(&u.lock);
+		urb_wait(flag, step);
 		rc = usbd_urb_status(urb, &status, &n);
 		if (rc != EBUSY)
 			break;
 		if (step < 32)
 			step *= 2;
 		if (u.gone || (timeout_ms && usb_ms() - t0 >= (unsigned long)timeout_ms)) {
-			usbd_abort_pipe(pipe);
+			urb_abort(pipe, urb, flag);
 			return u.gone ? -1 : EBUSY;
 		}
 	}
