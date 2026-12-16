@@ -2431,6 +2431,7 @@
 08155368 src/PSSBSSProcess/sSimService_RegEvntCallback.c
 081555f8 src/PSSBSSProcess/sSimService_DeRegEvntCallbck.c
 081557e4 src/PSSBSSProcess/sSimService_CloseCallback.c
+08155aac src/PSSBSSProcess/sSimService_OpenCallback.c
 08156104 src/PSSBSSProcess/sSimService_GetVersCallback.c
 081562ac src/PSSBSSProcess/sSimService_DummyCallback.c
 08156350 src/PSSBSSProcess/sSimService_SendReadCall.c
