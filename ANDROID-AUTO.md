@@ -493,6 +493,12 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
    no `hold:` line, Android Auto at once. `slay aad` on a running unit: the hold ends within 2 s. After a few hours
    parked: note the `hold:` lines and the `sloginfo` clock (see Power stages). Cards before this one started the
    session near 30 s and the phone played unheard until the source came (`0c62558b9c`: 103 to 146 s).
+   Card `fd8d5020a8` after the flash, the unit left in media with Bluetooth as the media source: `hold:` at 23 s,
+   MME asks after 33858 ms (57.5 s), `SRC 1` at 65.0 s, `player: play` at 76.6 s. The media application restored
+   the Bluetooth source at 50.5 s (the tuner connection stopped at 41.2 s), so nothing was heard until 76.6 s; that
+   is the stock media last mode, not the hold. Of the 11.6 s from `SRC 1` to play, 6.3 s is the HMI and
+   MMI3GApplication activating source 12 and 5.3 s MME and io-media starting the track, at 83-98 % CPU. Short MED,
+   TUN and MED held 0.8 s worked as in step 9 and "Keys" (`out/mmi/car-native9`).
 11. Android Auto shown over a stock media screen (Bluetooth or another media source active, MED LED on), music
    started on the phone: HMI `the media source changes, Android Auto stays in front`, `source: the phone plays:
    source <n> -> 12`, `media screen <id> stays under Android Auto`; the Android Auto picture stays (`aad.log` has
