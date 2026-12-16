@@ -53,10 +53,15 @@ static struct {
     long iv;
 } fl;
 
+static struct {
+    int count;
+    unsigned owner;
+} fl_lock;
+
 static long now_ms(void)
 {
     struct timespec ts;
-    clock_gettime(0, &ts);
+    clock_gettime(2, &ts);
     return ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
@@ -155,8 +160,6 @@ void a2dp_flush_request(struct a2dp *c, int reason)
 {
     char line[96];
 
-    if (!c)
-        c = fl.ctx;
     if (reason == TRACK) {
         if (fl.discard == SKIPPING)
             discard_end("the device reports the new track");
@@ -168,11 +171,20 @@ void a2dp_flush_request(struct a2dp *c, int reason)
         fl.discard_ms = now_ms();
         fl.discard = reason == PAUSE ? PAUSED : SKIPPING;
     }
+    pthread_mutex_lock(&fl_lock);
+    if (!c)
+        c = fl.ctx;
     fl.req_ms = now_ms();
     fl.req = reason;
+    wake(c);
+    pthread_mutex_unlock(&fl_lock);
     iom_dbg_line(line, sprintf(line, "flush req reason=%s graph=%d q=%d/%d discard=%d\n", reason_name(reason), c != 0,
                                fl.rd_bytes - fl.tx_bytes, fl.rd_bufs - fl.tx_bufs, fl.discard));
-    wake(c);
+}
+
+int a2dp_flush_pending(void)
+{
+    return fl.req != 0;
 }
 
 void a2dp_play_request(void)
@@ -199,8 +211,10 @@ void a2dp_flush_run(struct a2dp *c)
     long t0;
 
     if (fl.ctx != c) {
+        pthread_mutex_lock(&fl_lock);
         fl.ctx = c;
         fl.req = 0;
+        pthread_mutex_unlock(&fl_lock);
         return;
     }
     reason = fl.req;
@@ -233,6 +247,7 @@ void a2dp_flush_run(struct a2dp *c)
 
 void a2dp_flush_end(struct a2dp *c)
 {
+    pthread_mutex_lock(&fl_lock);
     if (fl.ctx == c) {
         fl.ctx = 0;
         fl.req = 0;
@@ -241,4 +256,5 @@ void a2dp_flush_end(struct a2dp *c)
         fl.cushion = 0;
         fl.primed = 0;
     }
+    pthread_mutex_unlock(&fl_lock);
 }

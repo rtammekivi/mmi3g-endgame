@@ -33,6 +33,7 @@ class CPClusterConnectionR {
 public:
     void stopClusterConnection(const int &sink, const int &source) __asm__("FUN_087ee7e0");
     void startClusterConnection(const int &sink, const int &source) __asm__("FUN_087ee528");
+    void errorClusterConnection(const int &sink, const int &source, const int &err) __asm__("FUN_087eeab8");
 };
 
 class CAMConnTrackerR {
@@ -44,6 +45,7 @@ public:
 class CMicHandlerR {
 public:
     void startAudio(const CConn &conn) __asm__("FUN_087f1d68");
+    void stopAudio(const CConn &conn) __asm__("FUN_087f21f4");
 };
 
 int displayValue(char *p) __asm__("FUN_0809d03c");
@@ -158,7 +160,7 @@ public:
     virtual void stopConnection(const CConn &conn);
     virtual void p12();
     virtual void startAudio(const CConn &conn);
-    virtual void errorConnection(const CConn &conn, const int &error);
+    virtual void errorConnection(const CConn &conn, const unsigned &error);
     virtual void setAudible(const CConn &conn);
     virtual void startConnection(const CConn &conn, const int &mode);
     virtual void startEntConnection(const CConn &conn, const int &mode);
@@ -301,6 +303,14 @@ extern const char strEmptyAM[] __asm__("s_096307ac");
 extern const char strNotAM[] __asm__("s_096307b0");
 extern const char msgResponseAM[] __asm__("s_096307b4");
 extern const char msgRetryTheftAM[] __asm__("s_096307fc");
+extern const char msgErrAudioSrc[] __asm__("s_09631a8c");
+extern const char msgErrRetryEnt[] __asm__("s_09631ad8");
+extern const char msgErrMaxEnt[] __asm__("s_09631af0");
+extern const char msgErrRetryPhone[] __asm__("s_09631b14");
+extern const char msgErrMaxPhone[] __asm__("s_09631b38");
+extern const char msgErrMutePin[] __asm__("s_09631b64");
+
+static inline int isRetryError(int e) { return e == 1 || e == 3; }
 
 class CAMPresCtrlResp {
 public:
@@ -319,6 +329,7 @@ public:
     CAudioRouterR *router() { return (CAudioRouterR *)((char *)this + 0x284); }
     void responseStartAudio(const int &sink, const int &source) __asm__("FUN_087e9168");
     void responseStopAudioSource(const int &sink, const int &source) __asm__("FUN_087e8e04");
+    void responseErrorAudioSource(const int &sink, const int &source, const int &error) __asm__("FUN_087e8ae4");
     bool updateMixerControl(const CConn &conn, const signed char &mode, bool start) __asm__("FUN_087e86c4");
     char m_pad[0xd8];
     int m_d8;
@@ -749,5 +760,82 @@ void CAMPresCtrlResp::responseAudioManagement()
             if (trace.isEnabled(64))
                 trace.debug(msgNoChangeDTC, dtc);
         }
+    }
+}
+
+void CAMPresCtrlResp::responseErrorAudioSource(const int &sink, const int &source, const int &error)
+{
+    CHBTrace trace((const CHBTraceInfo *)0x09cfb180);
+    CConn conn;
+    conn.m_id = 0;
+    if (isClusterConnection(sink, source)) {
+        m_cluster.errorClusterConnection(sink, source, error);
+        return;
+    }
+    if (amFindConnection(sink, source, conn) && conn.m_id) {
+        if (trace.isEnabled(64))
+            trace.debug(msgErrAudioSrc, connectionName(conn), error);
+        int zone = connectionZone(&conn);
+        if (zone == 0 && isRetryError(error)) {
+            if (m_connRetries <= 99) {
+                if (!m_connTimer.isActive()) {
+                    m_connTimer.start(500, 1);
+                    m_connRetries++;
+                    trace.info(msgErrRetryEnt);
+                }
+                return;
+            }
+            trace.info(msgErrMaxEnt);
+            m_connRetries = zone;
+            m_connTimer.stop();
+        }
+        register int pc __asm__("r3") = m_phoneConn.m_id;
+        if (pc == conn.m_id && isRetryError(error)) {
+            if (m_phoneRetries <= 99) {
+                if (!m_phoneTimer.isActive()) {
+                    m_phoneTimer.start(500, 1);
+                    m_phoneRetries++;
+                    trace.info(msgErrRetryPhone);
+                }
+                return;
+            }
+            trace.info(msgErrMaxPhone);
+            m_phoneRetries = 0;
+            m_phoneTimer.stop();
+            m_phoneConn.m_id = 0;
+        }
+        switch (conn.m_id) {
+        case 100:
+        case 105:
+        case 113:
+            conn = m_lastConn;
+            m_lastConn.m_id = 0;
+            break;
+        case 86: case 87: case 88: case 89: case 90:
+        case 98:
+        case 103:
+        case 112:
+        case 114: case 115:
+            m_mic.stopAudio(conn);
+            break;
+        case 16:
+        case 17:
+            if (updateMixerControl(conn, 1, false)) {
+            } else
+                trace.info(msgStopMixerErrorR);
+            break;
+        case 96:
+            if (m_mutePinSink != sink) {
+                if (trace.isEnabled(64))
+                    trace.debug(msgErrMutePin, amSinkName(m_mutePinSink));
+                return;
+            }
+            m_mutePinSink = -2;
+            break;
+        }
+        m_tracker.connectionStopped(&conn);
+        provider()->errorConnection(conn, (unsigned)error);
+        if (connectionZone(&conn) == 1)
+            errorMemoryUpdate(conn.m_id, 0, 0, 0, 0);
     }
 }

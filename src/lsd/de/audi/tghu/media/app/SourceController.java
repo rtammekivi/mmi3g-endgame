@@ -224,16 +224,20 @@ public class SourceController
         } else if (!bl) {
             this.audioToMedia();
         }
-        boolean bl6 = true;
         if (this.activeSource == 12) {
             this.reactivateSource();
         } else if (!this.activateSource(12)) {
             this.note("source 12 not activated");
-            bl6 = false;
+            this.handover = 0;
+            this.audioTimer.cancel();
+            if (bl2 && !bl4) {
+                this.audioToTuner();
+            }
+            return false;
         }
         this.byPhone = !bl5 && (bl3 || bl2);
         this.tunerBefore = bl2;
-        return bl6;
+        return true;
     }
 
     private void audioToMedia() {
@@ -276,18 +280,13 @@ public class SourceController
     }
 
     public static void sourceReady() {
-        AndroidAutoLink.later(new Runnable(){
-
-            public void run() {
-                SourceController sourceController = instance;
-                if (sourceController != null) {
-                    sourceController.ready();
-                }
-            }
-        });
+        SourceController sourceController = instance;
+        if (sourceController != null) {
+            sourceController.ready();
+        }
     }
 
-    private void ready() {
+    private synchronized void ready() {
         if (this.handover == WAITS && this.activeSource == 12) {
             this.handover = AHEAD;
             this.note("source 12 is ready to play, it starts while the tuner keeps the audio");

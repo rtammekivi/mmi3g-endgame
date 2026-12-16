@@ -13,6 +13,7 @@ int pthread_mutex_unlock(void *m);
 int clock_gettime(int id, void *ts);
 int shm_open(const char *name, int oflag, int mode);
 void *mmap(void *addr, unsigned len, int prot, int flags, int fd, long off);
+int munmap(void *addr, unsigned len);
 unsigned delay(unsigned ms);
 int sprintf(char *s, const char *fmt, ...);
 int open(const char *path, int flags, ...);
@@ -335,19 +336,19 @@ static long long mono_ms()
     return (long long)ts.sec * 1000 + ts.nsec / 1000000;
 }
 
-static int read_tune(const char *path, int lo, int hi)
+static int read_tune(const char *path, int lo, int hi, int def)
 {
     int fd = open(path, 0);
     if (fd < 0)
-        return -1;
+        return def;
     char b[16];
     int n = read(fd, b, sizeof(b) - 1);
     close(fd);
     if (n <= 0)
-        return -1;
+        return def;
     b[n] = 0;
     n = atoi(b);
-    return n >= lo && n <= hi ? n : -1;
+    return n >= lo && n <= hi ? n : def;
 }
 
 long long CFileVideo::HostNow()
@@ -734,6 +735,8 @@ int CFileVideo::Release()
         nv_demux_free(&demux);
         if (clock)
             clock->Release();
+        if (av)
+            munmap((void *)av, sizeof(AvClock));
         free(this);
     }
     return n;
@@ -844,34 +847,20 @@ int CFileVideo::Configure(const char *url, int fmt, NvVReq *r)
     }
     lat_k = 0;
     aa_lat_reset();
-    int n = read_tune("/fs/tmpfs/aa_vrate", 500, 4000);
-    if (n > 0)
-        scale = n / 1000.0f;
-    scale_pm = n > 0 ? n : 1000;
-    n = read_tune("/fs/tmpfs/aa_vlat", -5000, 2000);
-    lat = (n != -1 ? n : 50) * 90;
-    n = read_tune("/fs/tmpfs/aa_vclock", 0, 3);
-    cfg_clock = n >= 0 ? n : 3;
-    n = read_tune("/fs/tmpfs/aa_vdrop", 0, 1);
-    cfg_drop = n >= 0 ? n : 0;
-    n = read_tune("/fs/tmpfs/aa_vskip", 50, 5000);
-    cfg_skip = n >= 0 ? n : 300;
-    n = read_tune("/fs/tmpfs/aa_vgap", 0, 5000);
-    cfg_gap = n >= 0 ? n : 200;
-    n = read_tune("/fs/tmpfs/aa_vskipmax", 100, 30000);
-    cfg_skipmax = n >= 0 ? n : 2000;
-    n = read_tune("/fs/tmpfs/aa_vleadmax", 0, 10000);
-    cfg_leadmax = n >= 0 ? n : 60;
-    n = read_tune("/fs/tmpfs/aa_vlatemax", 0, 10000);
-    cfg_latemax = n >= 0 ? n : 1000;
-    n = read_tune("/fs/tmpfs/aa_vnots", 0, 1);
-    cfg_nots = n > 0;
-    n = read_tune("/fs/tmpfs/aa_vbuf", 0, 1000000);
-    cfg_buf = n >= 0 ? n : 0;
-    n = read_tune("/fs/tmpfs/aa_vqueue", 0, 5000);
-    cfg_queue = n >= 0 ? n : 0;
-    n = read_tune("/fs/tmpfs/aa_vpull", 0, 1);
-    cfg_pull = n >= 0 ? n : 1;
+    scale_pm = read_tune("/fs/tmpfs/aa_vrate", 500, 4000, 1000);
+    scale = scale_pm / 1000.0f;
+    lat = read_tune("/fs/tmpfs/aa_vlat", -5000, 2000, 50) * 90;
+    cfg_clock = read_tune("/fs/tmpfs/aa_vclock", 0, 3, 3);
+    cfg_drop = read_tune("/fs/tmpfs/aa_vdrop", 0, 1, 0);
+    cfg_skip = read_tune("/fs/tmpfs/aa_vskip", 50, 5000, 300);
+    cfg_gap = read_tune("/fs/tmpfs/aa_vgap", 0, 5000, 200);
+    cfg_skipmax = read_tune("/fs/tmpfs/aa_vskipmax", 100, 30000, 2000);
+    cfg_leadmax = read_tune("/fs/tmpfs/aa_vleadmax", 0, 10000, 60);
+    cfg_latemax = read_tune("/fs/tmpfs/aa_vlatemax", 0, 10000, 1000);
+    cfg_nots = read_tune("/fs/tmpfs/aa_vnots", 0, 1, 0);
+    cfg_buf = read_tune("/fs/tmpfs/aa_vbuf", 0, 1000000, 0);
+    cfg_queue = read_tune("/fs/tmpfs/aa_vqueue", 0, 5000, 0);
+    cfg_pull = read_tune("/fs/tmpfs/aa_vpull", 0, 1, 1);
     rate100 = (int)(r->rate * 100);
     if (rate100 < 100 || rate100 > 12000)
         rate100 = 3000;

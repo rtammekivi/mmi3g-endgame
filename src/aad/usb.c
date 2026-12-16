@@ -119,11 +119,20 @@ static void urb_cb(struct usbd_urb *urb, struct usbd_pipe *pipe, void *handle)
 	pthread_mutex_unlock(&u.lock);
 }
 
+static unsigned long usb_ms(void)
+{
+	struct timespec t;
+
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return (unsigned long)t.tv_sec * 1000UL + t.tv_nsec / 1000000;
+}
+
 static int bulk(struct usbd_pipe *pipe, struct usbd_urb *urb, volatile int *flag, uint32_t dir, void *buf,
 		uint32_t len, uint32_t *got, int timeout_ms)
 {
 	uint32_t status = 0, n = 0;
-	int waited = 0, step = 1, rc;
+	unsigned long t0 = usb_ms();
+	int step = 1, rc;
 
 	*flag = 0;
 	rc = usbd_setup_bulk(urb, dir, buf, len);
@@ -148,10 +157,9 @@ static int bulk(struct usbd_pipe *pipe, struct usbd_urb *urb, volatile int *flag
 		rc = usbd_urb_status(urb, &status, &n);
 		if (rc != EBUSY)
 			break;
-		waited += step;
 		if (step < 32)
 			step *= 2;
-		if (u.gone || (timeout_ms && waited >= timeout_ms)) {
+		if (u.gone || (timeout_ms && usb_ms() - t0 >= (unsigned long)timeout_ms)) {
 			usbd_abort_pipe(pipe);
 			return u.gone ? -1 : EBUSY;
 		}

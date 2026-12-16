@@ -121,6 +121,15 @@ static void position(struct wms *h)
         iom_dbg_line(line, sprintf(line, "pos event r=%d\n", r));
 }
 
+void wms_media_set(struct wms *h, int media)
+{
+    if (media == 1 && h->priv->media != 1)
+        h->priv->base = h->priv->pos - mono_ms();
+    else if (media != 1 && h->priv->media == 1)
+        h->priv->pos = h->priv->base + mono_ms();
+    h->priv->media = media;
+}
+
 int a2dp_phone_time(void *filter, long long *pos, long long *dur)
 {
     struct wms *h = filter;
@@ -232,11 +241,7 @@ void *wms_poller(struct wms *h)
                     pthread_mutex_unlock(&h->priv->mutex);
                     return 0;
                 }
-                if (media == 1 && h->priv->media != 1)
-                    h->priv->base = h->priv->pos - mono_ms();
-                else if (media != 1 && h->priv->media == 1)
-                    h->priv->pos = h->priv->base + mono_ms();
-                h->priv->media = media;
+                wms_media_set(h, media);
                 old = h->priv->flags;
                 if (media == 1) {
                     h->priv->pause_due = 0;

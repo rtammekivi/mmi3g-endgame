@@ -171,9 +171,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 
 - Stack: the metadata devctls never block. With no valid data they answer empty and `MediaRm_FetchThread` calls
   `BSS_AVRCP_GetMediaInfo` (stock 60 s limit); success raises the track bit. A call that fails (AVCTP carries one
-  command at a time and rejects a second one) is repeated when the next AVCTP event has come (`avctp_idle.c`,
-  signalled at the end of `avrcp_connAvctpEvent`, which lets the waiting fetch go before its own pending
-  registrations), a stale one (the artist was asked again meanwhile) at once, three calls at most. The fetch flag
+  command at a time and rejects a second one) is repeated when the next AVCTP event has come or after 2 s
+  without one (`avctp_idle.c`, signalled at the end of `avrcp_connAvctpEvent`, which lets the waiting fetch go
+  before its own pending registrations), a stale one (the artist was asked again meanwhile) at once, three calls at most. The fetch flag
   is tested and set under the device mutex. A new AVRCP connection also raises the track bit.
 - Stack: a GCF call's reply finds its call by a key the AVRCP device layer keeps. Stock kept one key per
   connection (`avrcpdev_write` stored it, `avrcp_connNotify` cleared it after every event it passed up), so an
@@ -237,7 +237,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - Stack (`avctp_vendorCmd`, `a2dp_absvol.c`): GetCapabilities lists event `0x0d`; RegisterNotification `0x0d` answers
   INTERIM with the car's volume, SetAbsoluteVolume answers ACCEPTED. Two GCF calls added to the AVRCP table:
   `BSS_AVRCP_RegisterAbsoluteVolume` (where events go) and `BSS_AVRCP_SetAbsoluteVolume` (the car's volume, sent to the
-  phone as CHANGED while streaming); the phone's volume comes back as `BSS_AVRCP_ABSOLUTE_VOLUME`. The state hangs off
+  phone as CHANGED while streaming); the phone's volume comes back as `BSS_AVRCP_ABSOLUTE_VOLUME`. Streaming starts
+  with the first audio read and ends at the car's pause or stop (also the pause of a source change) and when
+  the reader closes, so the volume of another source never goes to the phone or comes from it. The state hangs off
   the MediaRm device's extension record (`mediarm_ext.h`: one struct for the trace counters, the fetch flags and
   the volume state, reached through `MediaRm_Ext`).
 - MMI3GApplication: `CSGAvrcpVolumeApi` (`bt/CSGAvrcpVolumeApi.cc`) on the Bluetooth SCP link (`BluetoothMOCCADevice`),

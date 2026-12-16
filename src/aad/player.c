@@ -407,14 +407,8 @@ void player_pcm(const uint8_t *pcm, size_t n)
 	pthread_mutex_unlock(&d.lock);
 }
 
-static int do_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
+static int read_park(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 {
-	if (!(o->o.ioflag & _IO_FLAG_RD))
-		return EBADF;
-	if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE)
-		return ENOSYS;
-	if (p.io.reading)
-		p.io.reading();
 	pthread_mutex_lock(&d.lock);
 	if (!live(o) || !d.ring || !msg->i.nbytes) {
 		pthread_mutex_unlock(&d.lock);
@@ -440,6 +434,30 @@ static int do_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 	pcm_serve(d.wait_ms);
 	pthread_mutex_unlock(&d.lock);
 	return _RESMGR_NOREPLY;
+}
+
+static int do_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
+{
+	int ret;
+
+	if (!(o->o.ioflag & _IO_FLAG_RD))
+		return EBADF;
+	if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE)
+		return ENOSYS;
+	ret = read_park(ctp, msg, o);
+	if (p.io.reading)
+		p.io.reading();
+	return ret;
+}
+
+int player_reading(void)
+{
+	int r;
+
+	pthread_mutex_lock(&d.lock);
+	r = d.rcvid != -1;
+	pthread_mutex_unlock(&d.lock);
+	return r;
 }
 
 static int do_unblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_OCB_T *o)

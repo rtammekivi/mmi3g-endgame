@@ -182,8 +182,9 @@ the press is kept, the release sends the voice key unless the stock long code 23
 
 Threads. Every line from `aad` except the audio management ones is handled on the event thread
 (`EventQueue.invokeLater`), in the order it arrived; so are the media application's notices to the Android Auto
-logic that come from DSI threads (`sourceFilled`, `sourceEmptied`, `sourceReady`, `audioUp`) and the 15 s limit of
-the audio wait (`TimerSyncer`).
+logic that come from DSI threads (`sourceFilled`, `sourceEmptied`, `audioUp`) and the 15 s limit of the audio wait
+(`TimerSyncer`). `sourceReady` is the exception: it moves the handover on the DSI thread itself, because the
+content's `play()` right after it asks whether the source may start ahead of the audio.
 
 Host test: `tools/sm-host.sh` (after `make lsd`; `SM_CLASSES=<dir>:out/lsd/classes` puts newer classes in front)
 runs the firmware's own state machine interpreter (`de.audi.tghu.smi`) with the system, tuner, media, navigation,
@@ -381,7 +382,7 @@ path at 1-6 ms and the phone plus USB at 45-156 ms, so the rest is the path from
 | Layer ring to the compositor | 0-17, plus 17 per waiting buffer (up to 3) | every captured frame is rendered into two layer buffers with the same picture (weave): 59.94 buffers a second into a compositor that takes one per 60 Hz refresh, so a buffer that waits once keeps every later one waiting until the phone sends fewer pictures. `aa_vone` renders once per capture |
 | First field | 17 | a picture is handed on when both fields are captured. `aa_vfield` hands it on after the first: even rows new, odd rows of the picture before, for one refresh |
 
-Switches (io-media, read every second or two, default 0 = as before):
+Switches (io-media, read every 64 captured pictures, about two seconds; no file is 1, `echo 0` turns one off):
 
 | File | 1 |
 |---|---|
@@ -391,16 +392,18 @@ Switches (io-media, read every second or two, default 0 = as before):
 Log lines every ~5 s in `iom_dbg.txt`: `cap ... one <0|1> field <0|1> early <n> skip <n>` (first-field hand-offs,
 early copies dropped) and `lat <s>s new <n> same <n> push-cap <min>/<avg>/<max> ms of <n> (off <d>, moved <n>) ring
 <avg> max <n> wait <avg>/<max> ms of <n>`: time from the push into the decoder to the capture hand-off per picture,
-matched by the serial the DSP writes into each frame (`off` is serial minus push index, found when a picture arrives
-after a 0.3 s gap; `moved` counts its changes, a wrong `off` shifts the times by 33 ms until the next gap), `ring` the layer buffers still
+matched by the serial the DSP writes into each frame (`off` is serial minus push index, set when a picture is pushed
+after a 0.3 s gap from the serial still on screen, which belongs to the picture pushed before the gap; until the
+first such gap it comes from the first new serial after the session's first push, which is one too high when the
+DSP dropped that picture; `moved` counts its changes, a wrong `off` shifts the times by 33 ms), `ring` the layer buffers still
 waiting for the compositor when a picture is rendered (-1: sink not recognised), `wait` the time blocked on a layer
 buffer.
 
 Car test (new card for io-media, new `aad`):
 
-1. Defaults: `cap ... one 0 field 0`, and `lat` lines. Note `push-cap` (expected 90-140 ms: decode 21, interrupt
-   0-33, lead 17, two fields 33) and `ring`: 0.0 means the ring never backs up and `aa_vone` gains nothing, 1.0 is
-   17 ms it gains, 2.0 is 33 ms.
+1. Both off for the reference: `echo 0 > /fs/tmpfs/aa_vfield; echo 0 > /fs/tmpfs/aa_vone`: `cap ... one 0 field 0`,
+   and `lat` lines. Note `push-cap` (expected 90-140 ms: decode 21, interrupt 0-33, lead 17, two fields 33) and
+   `ring`: 0.0 means the ring never backs up and `aa_vone` gains nothing, 1.0 is 17 ms it gains, 2.0 is 33 ms.
 2. `echo 1 > /fs/tmpfs/aa_vone`: `one 1`, `renders` halves to ~150, `ring` 0.0, `minfree` 1 or 2, `drop` 0. Scroll
    a list and a map: same picture as before, no black screen. Leave it on for a drive, hide and show Android Auto,
    check the reverse camera (source 0 is not touched).
@@ -408,7 +411,8 @@ Car test (new card for io-media, new `aad`):
    Look for combing on a scrolling list or map (one refresh of mixed rows), flicker in the lower rows (then the
    even-slot notifier fires before the field is complete: switch off), and CPU load of io-media. `early` 0 means
    the VIP reports no field on its own and the switch equals `aa_vone`.
-4. `rm /fs/tmpfs/aa_vfield /fs/tmpfs/aa_vone` goes back within two seconds, also when nothing is rendered.
+4. `rm /fs/tmpfs/aa_vfield /fs/tmpfs/aa_vone` goes to the defaults (both on) within two seconds, also when nothing
+   is rendered.
 5. `echo 1 > /fs/tmpfs/aa_dspregs`: `aad.log` gets `dspregs:` lines once (CCFG, MAR, EMIF, timer and device status
    registers of the DM642, and its CPU clock measured from timer 0 against a 200 us spin). Send them back: CCFG
    bits 2-0 are the L2 cache mode (7 = all 256 KB cache, 3 = 128 KB), the one setting that could still cost decode
@@ -933,8 +937,8 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vclock` 3 | | AVSync Current Time as dspwatch shows it, published by aad in `/dev/shmem/aa_avclock` |
 | `aa_vweave` | 1 | `1` or no file: source 1 (Android Auto) captures render as whole frames (weave, all 480 lines) instead of bob fields; `0` bob. Read about once a second. Car, card 1123: weave looks better than bob, capture healthy (sent ~150 per 5 s, drop 0, minfree 2). The DSP queued H264BP pictures bottom field first, so every capture paired the end of one picture with the start of the next and weave combed on motion; `patches.txt` sets top field first (`807b172c`, `807b1bd0`). Car 2026-12-15: sharp, no combing |
 | `aa_vpoll` | 1 | `1` or no file: after a source 1 frame the capture worker goes back into the VIP read after 1 ms instead of 22 ms, for at most four empty 10 ms reads; `0` the stock loop. Read about once a second |
-| `aa_vone` | 0 | `1`: with weave, one render per captured frame instead of two with the same picture. See "Latency: key to screen" |
-| `aa_vfield` | 0 | `1`: `aa_vone`, and a picture is also handed on after its first field. See "Latency: key to screen" |
+| `aa_vone` | 1 | `1` or no file: with weave, one render per captured frame instead of two with the same picture; `0` two renders (also needs `aa_vfield` 0). See "Latency: key to screen" |
+| `aa_vfield` | 1 | `1` or no file: `aa_vone`, and a picture is also handed on after its first field; `0` whole frames only. See "Latency: key to screen" |
 | `aa_vfshift` | 0 | with weave, the VIP-to-NV12 copy takes the bottom field this many field lines later (negative: the top field), −3…3, for a field order or offset that combs. Car, card 1123: 0 is best, ±1 and 3 worse |
 | `aa_vcap800` | 1 (since card 1124) | `0` (or an empty file): 720 as stock; `1`: the VIP captures source 1 at the decoder's width up to 800 instead of 720; `2` also takes a reported 720-799 as 800. Read at each video mode (each aad start) and capture setup (see 800 columns) |
 | `aa_vbuf` | 0 | if set, stop pushing while the H264BP task's bitstream backlog (`inBufRemaining`, published by aad) is above this many bytes; io-media then stops reading the feed, and aad with `-J 150 -F` holds its reader and cycles video focus for a fresh IDR. On busy screens H264BP decodes a little below 30 fps; with 40000 the backlog stayed under ~25 KB on the car instead of growing past 120 KB, but screen changes froze the picture for seconds while the reader waited for an IDR, so it is off by default |
@@ -943,7 +947,7 @@ delay grew without bound. Switches in `/fs/tmpfs`, read when the graph starts:
 | `aa_vnots` | 0 | 1: send live pictures without a time (`valid=0`), so the DSP presents them as decoded |
 | `aa_vqueue` | 0 | if set, keep at most this many ms of pictures queued in the DSP beyond the last shown one (aad's `last video PTS`); the demux waits, which backs up into aad's feed |
 
-aad: `-A <ms>` (default 0, off; two car runs with 150 lost the phone's USB link a few minutes in, cause unclear) holds the phone's video acks while io-media's reader is that far behind the live edge
+aad: `-Y <ms>` (default 0, off; two car runs with 150 lost the phone's USB link a few minutes in, cause unclear) holds the phone's video acks while io-media's reader is that far behind the live edge
 (TCP sessions; at most 1 s), so the phone throttles and skips frames itself instead of a backlog building up;
 `-Q <ms>` (default 0, off) stops forwarding video for that long once, `-q` s (default 10) after the session starts, and on every
 `touch /fs/tmpfs/aa_pause`, then asks for an IDR and drops pictures until it arrives (a drain test for the DSP's

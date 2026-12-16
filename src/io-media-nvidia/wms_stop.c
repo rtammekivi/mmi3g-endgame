@@ -40,19 +40,23 @@ int pthread_mutex_unlock(void *m);
 int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 
 void a2dp_play_request(void);
+void wms_media_set(struct wms *h, int media);
 
 int wms_stop(struct wms *h) __asm__("FUN_08089480");
 
 int wms_stop(struct wms *h)
 {
+    int media;
+
     pthread_mutex_lock(&h->priv->mutex);
     if (h->priv->fd == -1) {
         pthread_mutex_unlock(&h->priv->mutex);
         return 0xfcc;
     }
-    if (wms_dcmd(h->priv, 0x4004051f, &h->priv->mode, 4) != 0)
-        h->priv->mode = 0;
-    if (h->priv->mode != 4)
+    if (wms_dcmd(h->priv, 0x4004051f, &media, 4) != 0)
+        media = 0;
+    wms_media_set(h, media);
+    if (media != 4)
         wms_dcmd(h->priv, 0x50a, 0, 0);
     else
         wms_dcmd(h->priv, 0x50d, 0, 0);

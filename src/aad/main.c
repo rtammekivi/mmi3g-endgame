@@ -181,6 +181,19 @@ static struct {
 	unsigned key_big_n;
 } g;
 
+static pthread_mutex_t play_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static int play_take(int to)
+{
+	int was;
+
+	pthread_mutex_lock(&play_lock);
+	was = g.play_held;
+	g.play_held = to;
+	pthread_mutex_unlock(&play_lock);
+	return was;
+}
+
 static uint64_t now_us(void *ctx)
 {
 	struct timespec ts;
@@ -791,13 +804,12 @@ static void media_conn(int up, const char *why)
 		pthread_mutex_unlock(&g.aa_lock);
 		return;
 	}
-	if (g.play_held && g.aa) {
+	if (play_take(0) && g.aa) {
 		logmsg("player: the media connection is up, the phone gets the audio focus");
 		aa_audio_focus(g.aa, AA_FOCUS_GAIN);
 		if (!g.media_flow && g.audio.media_playkey)
 			tap(g.audio.media_playkey);
 	}
-	g.play_held = 0;
 	pthread_mutex_unlock(&g.aa_lock);
 }
 
@@ -820,12 +832,12 @@ static void media_read(void)
 
 	if (g.play_held != PLAY_HELD)
 		return;
-	pthread_mutex_lock(&g.aa_lock);
+	pthread_mutex_lock(&play_lock);
 	if (g.play_held == PLAY_HELD) {
 		g.play_held = PLAY_ASKED;
 		send = 1;
 	}
-	pthread_mutex_unlock(&g.aa_lock);
+	pthread_mutex_unlock(&play_lock);
 	if (send) {
 		logmsg("player: io-media reads, asking the MMI for the media connection");
 		hmi_send("PLAYS\n");
@@ -838,8 +850,11 @@ static void source_answer(const char *s)
 		media_conn(1, "the MMI's answer");
 		return;
 	}
-	if (!g.src_ask_us)
+	pthread_mutex_lock(&g.aa_lock);
+	if (!g.src_ask_us) {
+		pthread_mutex_unlock(&g.aa_lock);
 		return;
+	}
 	g.src_answered = 1;
 	if (!strcmp(s, "LOADING")) {
 		if (!g.src_loading)
@@ -856,11 +871,10 @@ static void source_answer(const char *s)
 		logmsg("source: the MMI does not select Android Auto, the phone loses the media focus");
 		g.src_ask_us = 0;
 		g.src_drop_us = 0;
-		pthread_mutex_lock(&g.aa_lock);
 		if (g.aa)
 			aa_audio_focus(g.aa, AA_FOCUS_LOSS);
-		pthread_mutex_unlock(&g.aa_lock);
 	}
+	pthread_mutex_unlock(&g.aa_lock);
 }
 
 static void source_played(void)
@@ -1247,8 +1261,10 @@ static void player_command(int cmd)
 		case PLAYER_PLAY:
 			source_played();
 			if (!g.media_conn) {
-				g.play_held = PLAY_HELD;
+				play_take(PLAY_HELD);
 				logmsg("player: play before the media connection, the phone's audio focus waits for it");
+				if (player_reading())
+					media_read();
 				break;
 			}
 			aa_audio_focus(g.aa, AA_FOCUS_GAIN);
@@ -1256,12 +1272,12 @@ static void player_command(int cmd)
 				tap(g.audio.media_playkey);
 			break;
 		case PLAYER_PAUSE:
-			g.play_held = 0;
+			play_take(0);
 			aa_audio_focus(g.aa, AA_FOCUS_LOSS_TRANSIENT);
 			break;
 		case PLAYER_STOP:
 		case PLAYER_CLOSED:
-			g.play_held = 0;
+			play_take(0);
 			aa_audio_focus(g.aa, AA_FOCUS_LOSS);
 			break;
 		case PLAYER_NEXT:
@@ -1639,12 +1655,12 @@ static void run_session(void)
 	pthread_mutex_lock(&g.aa_lock);
 	aa_free(g.aa);
 	g.aa = NULL;
+	g.src_ask_us = 0;
+	g.src_drop_us = 0;
 	pthread_mutex_unlock(&g.aa_lock);
 	g.video_started = 0;
 	g.media_flow = 0;
-	g.play_held = 0;
-	g.src_ask_us = 0;
-	g.src_drop_us = 0;
+	play_take(0);
 	player_session(0);
 	feedrm_stop();
 	focus_session(0);
@@ -1668,6 +1684,7 @@ static void *signal_thread(void *arg)
 	feedrm_close();
 	if (g.announced)
 		hmi_send("SESSION 0\n");
+	player_session(0);
 	stop_graph();
 	feedrm_detach();
 	player_detach();
@@ -1801,7 +1818,7 @@ int main(int argc, char **argv)
 			g.feed_path = argv[++i];
 		else if (!strcmp(argv[i], "-z") && i + 1 < argc)
 			g.feed_size = strtoll(argv[++i], NULL, 0);
-		else if (!strcmp(argv[i], "-A") && i + 1 < argc)
+		else if (!strcmp(argv[i], "-Y") && i + 1 < argc)
 			g.ack_lag_ms = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-f") && i + 1 < argc)
 			g.fps_code = atoi(argv[++i]);

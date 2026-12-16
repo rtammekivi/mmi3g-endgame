@@ -153,7 +153,7 @@ int nvma_layer_surf_done(nvma_surf *s, nvma_layer *l, unsigned long long *out) _
 int nvma_layer_surf_poll(nvma_surf *s, nvma_layer *l, int *busy, unsigned long long *out) __asm__("FUN_0814d0a0");
 int nvma_mixer_render(nvma_mixer *m, nvma_surf *src, const nv_rect *srect, nvma_surf *dst, const nv_rect *drect,
                       nvma_surf *sub, const nv_rect *subrect) __asm__("FUN_08148a40");
-void nv_iqueue_put(void *q, void *const *v, int timeout) __asm__("FUN_080a2160");
+int nv_iqueue_put(void *q, void *const *v, int timeout) __asm__("FUN_080a2160");
 void nv_rect_state_set_mode(nv_rect_state *s, int mode) __asm__("FUN_080a0b20");
 int nv_rect_state_mode(const nv_rect_state *s) __asm__("FUN_080a0b40");
 void nv_rect_state_set_a(nv_rect_state *s, int x, int y, int w, int h) __asm__("FUN_080a0ba0");
@@ -162,7 +162,7 @@ const nv_rect *nv_rect_state_a(nv_rect_state *s) __asm__("FUN_080a0c20");
 const nv_rect *nv_rect_state_b(nv_rect_state *s) __asm__("FUN_080a0c40");
 int nv_rect_state_pending(nv_rect_state *s) __asm__("FUN_080a0c80");
 int nedl_aspect_fit(nv_cap *self, nvma_surf *s, nv_rect *src, nv_rect *dst, float out_aspect, float aspect, urect a,
-                    urect b, fit_mode m) __asm__("FUN_0809e420");
+                    urect b, int m0, int m1) __asm__("FUN_0809e420");
 void nedl_render_black_bar(nv_cap *self, nvma_surf *s, const nv_rect *r) __asm__("FUN_0809e8e0");
 
 extern "C" int aa_weave(void *cap);
@@ -221,28 +221,31 @@ int nv_frame_done(nv_cap *self, nvma_surf *v, bool f)
     nv_rect sub;
     {
         nv_rect t;
-        t.p0.x = 0;
-        t.p0.y = 0;
-        nv_point *q1 = &t.p1;
-        q1->x = self->lines;
-        q1->y = self->x218;
+        short *q0 = &t.p0.x;
+        q0[0] = 0;
+        q0[1] = 0;
+        short *q1 = &t.p1.x;
+        q1[0] = self->lines;
+        q1[1] = self->x218;
         memcpy(&sub, &t, 8);
     }
     if (__builtin_expect(self->dirty && self->x224 && self->std->x0 == 1, 1))
         fill = self->fill_surf;
-    if (!self->shown) {
+    if (self->shown) {
+        if (self->sink) {
+            if (self->prof && self->prof_id != -1)
+                self->prof->vt->notify(self->prof, self->prof_id, 8);
+            if (f)
+                aa_wait_begin(self->sink);
+            self->sink->vt->frame(self->sink, self->idx);
+            if (f)
+                aa_wait_end();
+        }
+    } else {
         int busy = 0;
         nvma_layer_surf_poll(s, self->layer, &busy, 0);
         if (busy == 1)
             nvma_layer_surf_done(s, self->layer, 0);
-    } else if (self->sink) {
-        if (self->prof && self->prof_id != -1)
-            self->prof->vt->notify(self->prof, self->prof_id, 8);
-        if (f)
-            aa_wait_begin(self->sink);
-        self->sink->vt->frame(self->sink, self->idx);
-        if (f)
-            aa_wait_end();
     }
     if (self->prof && self->prof_id != -1)
         self->prof->vt->notify(self->prof, self->prof_id, 3);
@@ -269,7 +272,7 @@ int nv_frame_done(nv_cap *self, nvma_surf *v, bool f)
             nv_rect_state_set_b(&self->bars, 0, self->h >> 1, self->w, self->h);
         } else
             nedl_aspect_fit(self, s, &self->src, &self->dst, self->out_aspect, self->aspect, self->rect_a,
-                            self->rect_b, self->fit);
+                            self->rect_b, self->fit.on, self->fit.x4);
         nv_rect_state_set_mode(&self->bars, 0);
     }
     if (nv_rect_state_pending(&self->bars)) {
