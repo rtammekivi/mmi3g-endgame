@@ -1818,7 +1818,7 @@ int main(int argc, char **argv)
 			g.feed_path = argv[++i];
 		else if (!strcmp(argv[i], "-z") && i + 1 < argc)
 			g.feed_size = strtoll(argv[++i], NULL, 0);
-		else if (!strcmp(argv[i], "-A") && i + 1 < argc)
+		else if (!strcmp(argv[i], "-Y") && i + 1 < argc)
 			g.ack_lag_ms = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-f") && i + 1 < argc)
 			g.fps_code = atoi(argv[++i]);
