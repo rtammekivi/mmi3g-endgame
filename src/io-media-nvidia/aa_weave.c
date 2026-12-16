@@ -199,10 +199,10 @@ void aa_lat_reset(void)
 void aa_lat_push(unsigned k)
 {
     unsigned now = mono_ms();
-    if (k && now - ls.prev >= 300 && ls.seen && ls.last_ms - ls.prev < now - ls.prev && now - ls.last_ms >= 100) {
+    if (k && now - ls.prev >= 500 && ls.seen && ls.last_ms - ls.prev < now - ls.prev && now - ls.last_ms >= 100) {
         lat_calibrate(ls.last - (k - 1));
         ls.armed = 0;
-    } else if (!k || (!ls.ok && now - ls.prev >= 300)) {
+    } else if (!k || (!ls.ok && now - ls.prev >= 500)) {
         ls.lone = k;
         ls.armed = 1;
     }
