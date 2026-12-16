@@ -26,6 +26,7 @@
 #include "gps.h"
 #include "iom.h"
 #include "player.h"
+#include "stall.h"
 #include "usb.h"
 #include "wavrm.h"
 
@@ -1865,6 +1866,8 @@ int main(int argc, char **argv)
 		pthread_create(&t, NULL, gps_thread, NULL);
 	if (g.ch5_dev)
 		pthread_create(&t, NULL, ch5_thread, NULL);
+	if (trail_fd >= 0)
+		stall_start();
 	if (!g.tcp && usb_start() < 0)
 		return 1;
 
