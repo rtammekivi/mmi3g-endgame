@@ -1899,6 +1899,13 @@ Parked:
     (`const CHBVersion &`, `CVMValue &`) and `const int` stack parameters, which GCC copies into new frame slots at
     entry; `CHBVersion::major()`/`minor()` inline getters set the register order, and `do { trace.warning(...); }
     while (0);` before the early `return` flushes `add #4,r15` ahead of `~CHBTrace`.
+  - `CAudioManagementPresCtrl` constructor `0x87ea64c`, destructors `0x87e9a14`/`0x87e9d64` with all 20
+    secondary-base thunks (`CAudioManagementPresCtrlCtor.cc`), and static initializer `0x87eaa4c`
+    (`CAudioManagementPresCtrlStaticInit.cc`): in the destructor, the last `detach` (`m_574->detach(p)`) converts
+    a local copy `CAudioManagementPresCtrl *p = this`, inserting a deleted null-check join that ends the entry
+    CSE block before `m_timer1..3.stop()` (so vptr stores fold to `@(r0,r4)` and `m_timer1..3` stay CSE'd across
+    `if (!closeMuteReg(m_594))`). `CAMUserDataExport::readProfileData` (`0x87ec92c`, `CAMUserDataExportIO.cc`)
+    streams into `data.m_stream` (`CVMValue + 4`) with `CAMShortList` (`0x87ec7ac`/`0x87ec2a8`).
 - Parked:
   - `087e8ae4` (`responseErrorAudioSource`): passing `error` via `(unsigned)error` to `errorConnection(conn, const
     unsigned &)` matches the rest of the 800-byte function; only the register of the `m_phoneConn` load differs
@@ -1907,9 +1914,6 @@ Parked:
     locals for `m_phoneConn` or `conn`, `isRetryError` inline/member/`|`/`?:`/`bool`/`int` flags, `T *const` params,
     `pure`/`const` and `int`/`void` callee return types, `-fno-gcse`/`-fno-regmove`/`-fno-cprop-registers`/
     `-fno-rerun-cse-after-loop`/`-fstrict-aliasing`/`-fno-crossjumping`/`-frename-registers`/`-gcc=3.3`.
-- Untried: the constructor 0x87ea64c, destructors 0x87e9a14/0x87e9d64 (eleven bases, ten thunks) and the static
-  initializer 0x87eaa4c (1493 instructions: trace-info groups mixed with `CHBString` and object globals, so
-  `tools/genstaticmulti.py` finds nothing), and `CAMUserDataExport::readProfileData` (0x87ec92c).
 
 ## RGI arrow: the cluster maneuver string (`nav/CRGWgtAudiManeuverDescriptor.cc`, `nav/CRGManeuver.cc`, `nav/CRGCauseOfUpdate.cc`, `nav/CRGFlags.cc`)
 
