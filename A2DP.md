@@ -62,7 +62,9 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   title and the progress bar and ignores track info and positions; on reconnect it plays and asks for the track info.
   MME, its graph and the track session stay as they were. Card 1124 ran the stock empty-device path instead (content
   1, whose auto-play went to MME, and `setActiveMedia` again on reconnect): after the reconnect MME sent io-media no
-  transport command and the HMI no new title.
+  transport command and the HMI no new title. In Media > Source the Bluetooth row is the grey no-device row while
+  A2DP is down (`MediaController.updateSlotInfo` reads `ExternalSource.isA2dpConnected`), and the source is no
+  target for source toggling or for falling back from another source then; the source and its slot are untouched.
 
 ## Play
 

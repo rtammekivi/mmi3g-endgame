@@ -687,6 +687,39 @@ MED and NAV held for 0.8 s are the way to the stock media screen and the stock n
 other "native source" tests, where a step says to select the Android Auto row, to open the media screen or to pick
 SD or Jukebox during a session, hold MED for it.
 
+## Car test: native source, session end, mute, source list rows
+
+Logs: `/tmp/aa-hmi.log`, `/tmp/aad.log`, `sloginfo`. For a start that takes long, pull `sloginfo` twice, near 150 s
+and near 300 s after the start: the buffer holds about 200 s and `out/mmi/car-native10` lost 0 to 158 s.
+
+1. Radio playing, session running, short MED (Android Auto gets the audio, MED lit), then unplug: HMI `source:
+   source 12 lost its media`, `source: source 12 ends, the tuner gets the audio back`, `source: tuner connection
+   <n> requested`, `source: key 1 lit, ...`; the radio screen, the radio's audio, TUN lit, the cluster on the
+   radio. Card `08045d807a` went to the media source before instead (`back to source 11`): radio screen, Bluetooth
+   in the cluster, silence. The same with the stock navigation under Android Auto: the radio plays and `source: key
+   5 lit, the stock application's key after MED and the tuner has the audio`.
+2. A media source playing (MED lit, stock media screen under Android Auto), the phone starts to play, unplug: `...
+   back to source <n>, Android Auto stays the last source`, that source plays. With Bluetooth as the source before
+   and no phone connected over Bluetooth: the next source with media, never the Bluetooth row.
+3. Android Auto music playing, press the volume knob (mute), wait 20 s, press again: `aad.log` has one `player:
+   pause` and, after the second press, one `player: play`; no `player: stop` and no second `player: play` in
+   between. `sloginfo`: `[MC audio stream] audio suspended again, Android Auto is paused already` for each
+   `pauseConnection( 20 )` after the first. Card `08045d807a`: three plays, two stops and four pauses in 10 s.
+4. Media > Source list with no phone over Bluetooth: the Bluetooth row is grey with the text the AMI row has
+   without a device and cannot be chosen; HMI `source: Bluetooth audio not connected, its row shows no device`
+   when the link goes. Connect a phone with media audio: `source: Bluetooth audio connected, its row can be
+   selected`, the row is as before and plays when chosen. With Bluetooth as the active source the row turns grey
+   when the phone disconnects and the source stays (text "not connected" on the audio screen as before);
+   reconnect: it plays again.
+5. The same list without an Android Auto session: an Android Auto row, grey, with the no-device text, not
+   selectable. Start a session: the row is the phone's and can be chosen. End it: grey again. With Android Auto as
+   the silent last source after a start without the phone (last mode step 2) its grey row is the marked one.
+6. Trail for a hang: `touch /HBpersistence/aa_trail`, restart the unit, drive the case. After a hang and the reset
+   `/HBpersistence/aad_trail.log` and `/HBpersistence/aa-hmi_trail.log` (and `.old` of each) hold the lines up to
+   the hang. `rm /HBpersistence/aa_trail /HBpersistence/aad_trail.* /HBpersistence/aa-hmi_trail.*` afterwards.
+   Card `08045d807a` hung the whole unit at the second unplug of a run (navigation active on the phone, the audio
+   taken from the radio by the phone) and left nothing behind.
+
 ## Open, in order
 
 1. Video: an io-media-nvidia change on `main` that gives `trackplayer` a video player for `.264` (and lifts the
@@ -1275,7 +1308,10 @@ The pieces:
   source <n> -> 12`, the tuner keeps the audio until the source is ready to play as above, then media takes it,
   key 2 is lit whatever application is under Android Auto, and MME's play makes `aad` give the phone the focus and
   tap play. It counts as the user's choice: the source stays when the phone pauses (`the phone released the media
-  focus, source 12 stays`). Android Auto already the source: nothing (`MED pressed, Android Auto is the source
+  focus, source 12 stays`). When the mediastore goes, the tuner gets the audio back if it had it when source 12
+  took it, by MED or by the phone (`tunerBefore`; opening the stock media screen clears it), and the key of the
+  stock application under Android Auto is lit again (`StartupManager.getLastmode`, the key numbers are the
+  application numbers). Android Auto already the source: nothing (`MED pressed, Android Auto is the source
   already`; a pause stays a pause). Mediastore not loaded: `key 2: Android Auto source not loaded, the audio
   stays`. While Android Auto is held back there is no session and MED is the stock key.
 - Media system not up: after a restart of the unit `aad` starts near 23 s and had its session near 30 s, but MME
@@ -1301,6 +1337,26 @@ The pieces:
   so far begins at 0 s, so which stage stops or restarts MME is not known. To find out, after a few hours parked:
   `sloginfo` (a clock near 0 s is a full start; `mmelauncher starting` and `MME started successfully` give MME's
   times) and `aad.log` (`aad starting` again or not, the `hold:` lines).
+- Mute: with connection 8 active the audio management answers every `fadeToConnection(20)` with
+  `pauseConnection(20)`, and the stock `ExternalSource` asks for the fade at every playback state other than
+  stopped, so each state update while muted paused the content again. For Bluetooth a second pause is nothing; for
+  the Android Auto track MMI3GApplication and MME answered a pause of a paused track with a stop and a new play or
+  with a resume (`aad.log` `player: stop`, `player: play` with no `call resume` in `sloginfo`), which changed the
+  state and went round again (`out/mmi/car-native10`, 158 to 168 s). `AudioStreamContent.audioSuspended` now pauses
+  the Android Auto track once per suspension (`audioPaused`, cleared when the audio is resumed or audible). Where
+  MMI3GApplication or MME turns the second pause into a play is not found yet.
+- Trail, a switch for hangs only: with `/HBpersistence/aa_trail` present at its start `aad` also appends every log
+  line to `/HBpersistence/aad_trail.log`, and the HMI every `aa-hmi.log` line to `/HBpersistence/aa-hmi_trail.log`,
+  each written through to the flash at once (`fsync`), 128 KB per file with one `.old` before it. Off without the
+  file: it writes to the persistence flash about 300 KB an hour and a log call waits for the flash.
+- Start with the radio as the last application (`out/mmi/car-native10`): MME asked for the player at 39.2 s, so
+  the hold ended after 0.4 s and the session ran from 39.4 s; the HMI had source 12 at 58.3 s but single HMI calls
+  took 3 to 7 s, the audio management's start-up rounds (`AM STOP 104`, `105`, `99` ... three times) came at 88
+  to 124 s instead of the 32 to 53 s of the other starts, connection 20 started at 117 s and io-media opened the
+  player at 134.8 s (`player: play` 139.6 s, 85 s after the phone asked). `sloginfo` of that time was lost. In the
+  six starts logged so far the source played within 12 s only when the session began after those rounds
+  (`car-native9`), and at 95 to 147 s when it began before or during them, so the hold probably has to wait for
+  more than MME; what to wait for needs a `sloginfo` of 0 to 150 s.
 - Early MME, a switch for measuring only: with `/HBpersistence/mme_early` present, `PSSBSSProcess.sh` (package
   PHONE, near 24 s) asks the service starter for package 7, MME (`srv-starter-ClientQNX -p 7 -e`, output in
   `/tmp/mme_early.log`), instead of leaving it to MMI3GApplication at 44 to 64 s. Off without the file. To measure:
@@ -1359,7 +1415,15 @@ The pieces:
   type 10 to media type 9, controller 1. Both are in `layout/MMI3GApplication.pinned`.
 - HMI (`de/audi/tghu/media/app`): source 12 (`MS_AA`) is an `ExternalSource` on changer 9 with multi-media source
   10, fed by device type 12. Its row in the source list (`aaDevicesList`, a `ListWidget` of its own in
-  `mediaSourcesMain`) exists while the mediastore does, so only during a session. `AudioStreamContent` treats it as
+  `mediaSourcesMain`) is always there: without the mediastore `ExternalSource` keeps one empty slot for it, as stock
+  does for Bluetooth, and `MediaController.updateSlotInfo` turns a list of empty slots into the row with state 0,
+  which the list widget draws grey with its no-device text and which cannot be chosen (the AMI row without a device
+  is the same row, added by `updateSlotInfo` itself). The Bluetooth row is that row too while no phone has media
+  audio connected (`ExternalSource.isA2dpConnected`, from `A2dpConnectionListener`): MME keeps the `/dev/wms/player10`
+  slot loaded, so only the row and `isSourceSelectable(11)` follow the link and the source itself stays as it is
+  (see A2DP.md for why the empty-device path is not used for it). The mediastore going is an edge
+  (`SourceController.filled`), so list updates while source 12 waits without media do nothing. `AudioStreamContent`
+  treats it as
   a player like Bluetooth (title, artist, album, progress, skip keys, volume lock) without the A2DP link state, and
   without the stock auto-play on a paused playback state (`isAutoPlay`), so a pause on the phone stays one. Source
   toggling skips Android Auto while it has no media, and when the mediastore goes while it is the active source,
