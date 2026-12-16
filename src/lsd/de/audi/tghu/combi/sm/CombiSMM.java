@@ -223,7 +223,7 @@ extends AbstractSysSMM {
 
     private void initMediators() {
         this.mediatorList = new EventMediator[45];
-        this.mediatorList[1] = new ChangeMediator((MediatorManager)this, 20043, new int[]{20030});
+        this.mediatorList[1] = new ChangeMediator((MediatorManager)this, 20043, new int[]{20030, 20167});
         this.mediatorList[2] = new ChangeMediator((MediatorManager)this, 20108, new int[]{20153});
         this.mediatorList[3] = new DataUpdateMediator(this, 20024, 20022, 20023, 20025, 20003);
         this.mediatorList[4] = new ChangeMediator((MediatorManager)this, 30002, new int[]{301});
@@ -560,10 +560,24 @@ extends AbstractSysSMM {
         this.transTrgtFlagList[148] = this.transTrgtFlagList[1];
         this.transTrgtFlagList[149] = this.transTrgtFlagList[1];
         this.transTrgtFlagList[150] = this.transTrgtFlagList[1];
+        this.initStreamList();
+    }
+
+    private void initStreamList() {
+        int n = this.addState(9, 190097, 0, null, null);
+        this.transTrgtStateList[10] = new int[]{n, 8, 4, 11, 2, 7, 130, 130};
+        this.transTrgtFlagList[10] = new int[]{64, 64, 64, 64, 64, 0, 64, 64};
     }
 
     public boolean checkGuard(int n, int n2) {
         try {
+            if (n == 10) {
+                if (n2 == 0) {
+                    int n3 = ((ChoiceModel)this.getModel(20167)).getValue();
+                    return n3 == 11 || n3 == 12;
+                }
+                --n2;
+            }
             switch (n) {
                 case 4: {
                     switch (n2) {

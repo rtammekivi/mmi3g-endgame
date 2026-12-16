@@ -9,8 +9,6 @@ import org.dsi.ifc.base.DSINonFatalException;
 import org.dsi.ifc.media.EntryInfo;
 import org.dsi.ifc.media.ListEntry;
 import de.audi.tghu.media.app.ATIPServices;
-import de.audi.tghu.fwhmi.AndroidAutoStatusScreen;
-import de.audi.tghu.fwhmi.AndroidAutoClusterScreen;
 import de.audi.atip.hmi.model.ButtonListener;
 import de.audi.tghu.media.app.MediaSource;
 import de.audi.tghu.media.app.MediaPlayer;
@@ -162,7 +160,6 @@ public class AudioStreamContent extends AbstractMultiMediaContent
         if (super.mediaPlayer.combiHandler != null) {
             super.mediaPlayer.combiHandler.updateTitleLines();
         }
-        AndroidAutoClusterScreen.trackChanged();
     }
     
     private void showProgress() {
@@ -173,7 +170,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
             value = Math.min(this.trackPosition, this.trackDuration) / 1000;
         }
         final boolean aa = super.source == ANDROID_AUTO;
-        AndroidAutoStatusScreen.progress(aa ? value : 0, aa ? max : 0);
+        super.modelBank.combiProgressChoice.setValue(aa && max > 0 ? 1 + Math.min(10, value * 10 / max) : 0);
         if (max != this.progressMax) {
             this.progressMax = max;
             this.progressValue = value;

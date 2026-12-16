@@ -10,3 +10,4 @@ rm -rf "$out"
 mkdir -p "$out"
 javac -nowarn -cp "$classes" -d "$out" $(find "$root/tools/sm-host" -name '*.java')
 java -Xverify:none -cp "$out:$classes:$root/out/lsd/lib.jar" de.audi.tghu.smi.SmTest "$@"
+java -Xverify:none -cp "$out:$classes:$root/out/lsd/lib.jar" de.audi.tghu.smi.CombiTest

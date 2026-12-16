@@ -20,6 +20,7 @@ import de.audi.atip.hmi.modelaccess.HMIModelApp;
 import de.audi.atip.hmi.model.TextListCell;
 import de.audi.atip.hmi.model.IntegerListCell;
 import de.audi.atip.hmi.model.ListListener;
+import de.audi.atip.hmi.model.ButtonListener;
 import de.audi.atip.hmi.model.ListCell;
 import de.audi.atip.hmi.model.ChoiceListener;
 import de.audi.atip.sysapp.SysConst;
@@ -145,10 +146,13 @@ public class SourceController
         }
     }
 
-    public static String trackTitle() {
+    public static void skip(boolean bl) {
         SourceController sourceController = instance;
-        String string = sourceController == null ? null : sourceController.mediaPlayer.modelBank.trackNameLabel.getText();
-        return string == null ? "" : string;
+        MediaContent mediaContent = sourceController == null ? null : sourceController.mediaPlayer.contentMgr.getActiveContent();
+        ButtonListener buttonListener = mediaContent == null ? null : mediaContent.getHardKeyListener();
+        if (buttonListener != null) {
+            buttonListener.keyReleased(bl ? 20107 : 20108);
+        }
     }
 
     private void note(String string) {
@@ -889,7 +893,6 @@ public class SourceController
             this.mediaPlayer.storage.storeSetting(0, this.activeSource);
             this.mediaPlayer.storage.flush();
         }
-        AndroidAutoLink.sourceChanged();
         return true;
     }
     

@@ -7,14 +7,18 @@ import de.audi.atip.hmi.combi.CombiSign;
 import de.audi.atip.hmi.combi.CombiTextElement;
 import de.audi.atip.hmi.event.KeyEvent;
 import de.audi.atip.hmi.event.WheelButtonEvent;
+import de.audi.atip.hmi.model.ChoiceModel;
 import de.audi.atip.hmi.view.AbstractScreenFactory;
+import de.audi.atip.hmi.view.HMIView;
+import de.audi.tghu.hmi.view.combi.CombiLabel;
 import de.audi.tghu.hmi.view.combi.CombiScreen;
 import de.audi.tghu.hmi.view.combi.CombiSignConverter;
-import de.audi.tghu.media.app.SourceController;
 import java.util.Vector;
 
 public class AndroidAutoClusterScreen extends CombiScreen {
     public static final int ID = 190097;
+    static final int SOURCE_CHOICE = 20167;
+    static final int TRACK_NAME_LABEL = 20172;
     static final int LINES = 4;
     static final String[] DISPLAY_OFF = new String[]{"D", "", "Display off"};
     private static Vector items = new Vector();
@@ -26,10 +30,14 @@ public class AndroidAutoClusterScreen extends CombiScreen {
     private static int top;
     private static boolean pending;
     private static AndroidAutoClusterScreen shown;
-    private boolean header;
 
     public AndroidAutoClusterScreen(AbstractScreenFactory abstractScreenFactory) {
         super(ID);
+        Title title = new Title();
+        title.setLogicalWidgetID(9);
+        title.setModelID(TRACK_NAME_LABEL);
+        this.setViews(new HMIView[]{title});
+        this.add(title);
         this.setLogicalWidgetID(2);
         this.setStyle(2);
         this.setScreenFactory(abstractScreenFactory);
@@ -37,10 +45,27 @@ public class AndroidAutoClusterScreen extends CombiScreen {
 
     public void connected(boolean bl) {
         super.connected(bl);
-        this.header = true;
         shown = this;
         AndroidAutoLink.clusterShown(true);
+        AndroidAutoLink.clusterList();
         this.paint();
+    }
+
+    private static boolean bluetooth() {
+        try {
+            return ((ChoiceModel)Framework.getHMIService().getModel(SOURCE_CHOICE)).getValue() == 11;
+        }
+        catch (Throwable throwable) {
+            return false;
+        }
+    }
+
+    static void refresh() {
+        AndroidAutoClusterScreen screen = shown;
+        if (screen != null) {
+            AndroidAutoLink.clusterList();
+            screen.paint();
+        }
     }
 
     public void disconnecting() {
@@ -112,13 +137,6 @@ public class AndroidAutoClusterScreen extends CombiScreen {
                 items.addElement(DISPLAY_OFF);
             }
         }
-        AndroidAutoClusterScreen screen = shown;
-        if (screen != null) {
-            screen.paint();
-        }
-    }
-
-    public static void trackChanged() {
         AndroidAutoClusterScreen screen = shown;
         if (screen != null) {
             screen.paint();
@@ -218,20 +236,8 @@ public class AndroidAutoClusterScreen extends CombiScreen {
                 combiTextElement.text = n < items.size() ? ((String[])items.elementAt(n))[2] : (i == 0 && path == null ? "..." : "");
                 combiTextElement.dirty = true;
             }
-            boolean bl = SourceController.currentSourceType() == 11;
-            String string = SourceController.trackTitle();
-            if (!bl && string.equals("Android Auto")) {
-                string = "";
-            }
-            CombiTextElement combiTextElement = combiElementBank.getTextElementAt(9);
-            if (this.header || !string.equals(combiTextElement.text)) {
-                AndroidAutoLink.note("cluster list header '" + string + "'" + (bl ? " (Bluetooth)" : " (Android Auto)"));
-                this.header = false;
-                combiTextElement.text = string;
-                combiTextElement.dirty = true;
-            }
-            combiTextElement = combiElementBank.getTextElementAt(13);
-            combiTextElement.text = title != null ? title : (bl ? "Bluetooth" : "Android Auto");
+            CombiTextElement combiTextElement = combiElementBank.getTextElementAt(13);
+            combiTextElement.text = title != null ? title : (AndroidAutoClusterScreen.bluetooth() ? "Bluetooth" : "Android Auto");
             combiTextElement.dirty = true;
             CombiCursorBarElement combiCursorBarElement = combiElementBank.getCursorBarElement();
             combiCursorBarElement.position = cursor - top;
@@ -241,5 +247,16 @@ public class AndroidAutoClusterScreen extends CombiScreen {
             combiCursorBarElement.dirty = true;
         }
         super.paint();
+    }
+
+    private static class Title extends CombiLabel {
+        protected void updateText() {
+            super.updateText();
+            boolean bl = AndroidAutoClusterScreen.bluetooth();
+            if (this.text == null || !bl && this.text.equals("Android Auto")) {
+                this.text = "";
+            }
+            AndroidAutoLink.note("cluster list header '" + this.text + "'" + (bl ? " (Bluetooth)" : " (Android Auto)"));
+        }
     }
 }

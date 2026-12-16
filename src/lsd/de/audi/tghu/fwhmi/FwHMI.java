@@ -531,11 +531,7 @@ public class FwHMI extends AbstractFrameworkActivator implements HMIService, I18
         FwHMI.logHMIServiceHMI.log(10000000, 2032095, b);
         FwHMI.logHMIServiceHMI.log(10000000, 2032096, b2);
         FwHMI.logHMIServiceHMI.log(10000000, 2032097, b3);
-        final int n3 = AndroidAutoLink.combiScreen(n, n2);
-        if (n3 < 0) {
-            return;
-        }
-        this.doShowScreen(n, n3, b, b2, array, b3);
+        this.doShowScreen(n, n2, b, b2, array, b3);
     }
     
     void animationFinished(final int n, final int n2) {
@@ -1362,10 +1358,6 @@ public class FwHMI extends AbstractFrameworkActivator implements HMIService, I18
     
     public int getCurrentPopup() {
         return this.getCurrentPopup(0);
-    }
-    
-    public int getCurrentScreenID(final int n) {
-        return this.currentScreens[n].id;
     }
     
     public int getCurrentPopup(final int n) {

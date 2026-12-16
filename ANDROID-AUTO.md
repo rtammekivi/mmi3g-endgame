@@ -590,16 +590,15 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
 ## Car test: native source, cluster and status line
 
 1. Android Auto music playing, cluster on the audio page: first line the track title with the progress bar beside
-   it, moving, second line the artist with the stock category symbol (HMI `cluster status screen <id> with the
-   progress bar` when the page opens and `cluster status screen <id> title '<title>' beside the progress bar` for
-   every title). The same with the Android Auto screen and with a stock screen on the MMI. Note what the symbol
+   it, moving, second line the artist with the stock category symbol (nothing in `/tmp/aa-hmi.log`; the HMI trace has `CombiProgressBar#updateValue() - bar shown: true`). The same with the Android Auto screen and with a stock screen on the MMI. Note what the symbol
    looks like and whether a long title is cut short beside the bar.
 2. Skip on the steering wheel: title, artist and bar follow within a second or two.
 3. Before the first title arrives, or with a player that sends none: first line "Android Auto", no second line.
 4. Cluster on the navigation page with Android Auto music: the stock page with the media header (190020), title in
    the header; with the radio as the source the stock radio header.
-5. Roll the cluster wheel on the audio page: HMI `cluster screen <id> -> 190097 (Android Auto), media browser`, the
-   phone's browse tree; choosing an entry plays it. With a phone without browser: `... skip list`, previous/next.
+5. Roll the cluster wheel on the audio page: HMI `cluster media list shown`, `cluster list: media browser`, the
+   phone's browse tree; choosing an entry plays it. With a phone without browser: `cluster list: skip list`,
+   previous/next.
    Top line of the page: the track title (HMI `cluster list header '<title>' (Android Auto)`), empty before the
    first title; line under it "Android Auto" or the browser folder. With Bluetooth as the source: the Bluetooth
    track title on top (`... (Bluetooth)`, never a left-over "Telephone") and "Bluetooth" under it. Card
@@ -678,8 +677,8 @@ A leftover `media.native`, `media.focus`, `restore` or `iom.back` line in `/HBpe
 6. Assistant (top-right key or push-to-talk) with Android Auto music: `AM R 113`, `player: pause`, the Assistant is
    heard and hears; afterwards `player: play` and the music continues. A navigation prompt lowers the music and
    does not pause it.
-7. Left roller on the cluster's audio page: the stock menu steps; on a media list page `cluster screen <id> ->
-   190097 (Android Auto), ...`.
+7. Left roller on the cluster's audio page: the stock menu steps; on a media list page `cluster media list shown`
+   and `cluster list: ...`.
 8. Radio playing, session without phone music, Maps guiding: prompts over the radio as before (`focus speech conn
    117`), nothing selects Android Auto.
 
@@ -1619,17 +1618,19 @@ The pieces:
   state machine shows its media pages and the navigation page with the media header by itself. Title line: the
   track name label, "Android Auto" while there is no title. Subtitle line: the artist, shown through the stock
   folder line (subtitle choice 13, `folderNameLabel`, folder symbol 32, the one the stock uses for an artist
-  category). Progress: the stock audio status pages (190010, 190014-190016, 190075, 190085, 190086) are
-  `AndroidAutoStatusScreen`, a `CombiScreen` that adds a ten-segment bar in text element 12 while
-  `AudioStreamContent` reports a duration for source 12; for every other source it paints what `CombiScreen`
-  paints. Element 12 is the reception bar: while it is available `CombiDriver.updateStatusFrame` sends the top line
-  from the centre title (element 11, `setStateLine(text, 1)`) and the bar, not from the complete title (element 9)
-  that the stock title labels write, so the screen copies element 9 into element 11 after the widgets have written
-  (`addDirtyCombiElements`) and marks the one in use dirty when the bar comes or goes. Without that the page had
-  the bar and no title. The list pages (190006, 190007, 190017, 190096, 190098) cannot come from MME, which has one device track
-  and no list; for both stream sources `AndroidAutoLink.streamScreen` puts `AndroidAutoClusterScreen` in their
-  place: the phone's media browser for Android Auto when the phone offers one, the previous/next list otherwise
-  and for Bluetooth. Skip from that list is the stock hard key.
+  category). Progress: the stock audio status pages (190010, 190014-190016, 190075, 190085, 190086) carry one
+  more widget, `CombiProgressBar` (`hmi/view/combi`, the shape of the stock `CombiReceptionStrength`), bound to the
+  media model `combiProgressChoice` (20363: 0 no bar, 1 to 11 for 0 to 10 segments), which `AudioStreamContent`
+  sets while it has a duration for source 12. The widget writes a ten-segment bar into text element 12 and switches
+  the reception bar flag with it. Element 12 is the reception bar: while it is available
+  `CombiDriver.updateStatusFrame` sends the top line from the centre title (element 11, `setStateLine(text, 1)`)
+  and the bar, not from the complete title (element 9) that the stock title labels write, so the widget, added
+  after them, copies element 9 into element 11 (`addDirtyCombiElements`) and marks the one in use dirty when the bar
+  comes or goes. Without that the page had  the bar and no title. The list pages (190006, 190007, 190017, 190096, 190098) cannot come from MME, which has one device track
+  and no list; for both stream sources the cluster state machine goes to a state of its own with `AndroidAutoClusterScreen`
+  (below): the phone's media browser for Android Auto when the phone offers one, the previous/next list otherwise
+  and for Bluetooth. Skip from that list is the content's hard key listener (`SourceController.skip`: button 20107
+  or 20108, what the stock next and previous buttons send it).
 
 - Lead and start (`wavrm.c`, native mode): io-media reads 64 KB blocks (341 ms) and must hold more audio than one
   block or the DSP runs dry while the next block fills. Each reader is anchored `iom.lead` ms (default 600) behind
@@ -1675,10 +1676,9 @@ The pieces:
   the source becomes Android Auto (`source: the phone plays: source 11 -> 12`). For the same reason a source the
   phone took over from Bluetooth is not given back when the phone releases the focus (`source: ... the source
   before is Bluetooth audio, source 12 stays`): going back would send play again and undo the pause. At the end of
-  the session the Bluetooth source comes back like any source before. The cluster list stand-in follows the source:
-  `SourceController.activateSource` calls `AndroidAutoLink.sourceChanged`, which swaps browser and skip list or
-  shows the stock list page of a source that has one (`cluster list: the source has its own, screen <id>`); the end
-  of a session and a phone without browser go the same way.
+  the session the Bluetooth source comes back like any source before. The cluster list follows the source through the
+  cluster state machine (below); the end of a session and a phone without browser refill the page that is up
+  (`AndroidAutoClusterScreen.refresh`).
 
 Not yet: with the radio screen itself showing while the phone has taken the source, the steering wheel's station
 keys do not take the audio back (the tuner ignores them without the focus); TUN and a station select do.
@@ -1707,23 +1707,31 @@ path, unsolicited nodes) is checked with `aa-host -B` on the laptop: `g`/`G` ask
 tree from every node received, all as `[media]` lines.
 
 Cluster: `AndroidAutoClusterScreen` (combi screen 190097, a free ID in `CombiScreenFactory`; list frame, logical
-widget 2, style 2) writes its four lines (text elements 1-4), the top line (9: the media application's track
-name, marked dirty when the page opens so a line another page left there, such as the phone's "Telephone", is
-replaced), the line under it (13: the browser folder, else "Android Auto" or "Bluetooth" by source) and the cursor
-bar into `CombiElementBank` itself instead of binding widgets to models. It stands in for the stock media list pages (190006,
-190007, 190017, 190096, 190098), which MME cannot fill for a source with one device track: `FwHMI.showScreen` (the
-state machines' path) passes every combi screen through `AndroidAutoLink.combiScreen`, and while the media source is
-Android Auto or Bluetooth (`SourceController.currentSourceType()` 12 or 11) a list page becomes 190097. Every other
-screen is the stock one (`cluster screen <id> (Android Auto)` or `(Bluetooth)` in `/tmp/aa-hmi.log`). For Android
+widget 2, style 2) writes its four lines (text elements 1-4), the line under the top line (13: the browser folder,
+else "Android Auto" or "Bluetooth" by the source model 20167) and the cursor bar into `CombiElementBank` itself;
+the top line (9) is a `CombiLabel` bound to the media application's track name label (20172). The rows are not a
+`CombiList` on a list model: the phone's browser is a tree fetched piece by piece on request, and a list model for
+it (window requests, list handles) is not written. It stands in for the stock media list pages (190006, 190007,
+190017, 190096, 190098), which MME cannot fill for a source with one device track. The cluster state machine picks
+it the way it picks those: `CombiSMM` state 9 (the media list) chooses its child by guards on the content type
+(model 20030); a new first choice with the guard "media source (model 20167) is 11 or 12" leads to a new state with
+screen 190097 (`CombiSMM.initStreamList`), and the stock mediator that re-enters state 9 when the content type
+changes (`ChangeMediator`, event 20043) also watches the source model, so a source change while the list is up
+picks again. `FwHMI.showScreen` is the stock code again. The page decides what it lists when it connects
+(`AndroidAutoLink.clusterList`: `cluster list: media browser` or `cluster list: skip list` in `/tmp/aa-hmi.log`).
+The `AAB` and `NAV` lines from `aad`, the page's keys and its painting all run on the HMI's event thread; the
+separate cluster thread is gone. `tools/sm-host.sh` also runs the cluster state machine on the laptop
+(`CombiTest`: 200000 random events and source changes; the page is 190097 exactly while the source is 11 or 12).
+For Android
 Auto in a session the list is the phone's media browser: the HMI asks `aad` for the root (`B G 0 ` with an empty
 path) and the page fills when the phone's answer has ended (`AAB END`); `AAB NONE` turns the browser off for the
-session. Without a browser, and for Bluetooth, it is `Next track` and `Previous track`, which pass a PREV/NEXT press
-and release to the hard-key listeners, so the active source skips. Both lists end with `Display off` (the phone's
+session. Without a browser, and for Bluetooth, it is `Next track` and `Previous track`, which go to the active content's
+hard key listener (`SourceController.skip`), so the active source skips. Both lists end with `Display off` (the phone's
 root once it is complete), which calls `displayButtonTyped()` like the display-off key.
 In every car log so far the phone (Spotify) opens channel 10 but never channel 11, so the browser stays off. Turning
 moves the cursor (direction 1 down, 0 up; more items are fetched near the end of a partial list), pressing (any key
 the cluster screen gets, 19 for the roller) opens a source or list (`B G 0 <path>`) or plays a song (`B I 5 <path>`),
-and `..` goes back up. When the source changes while the list is up, `sourceChanged` re-evaluates it (above).
+and `..` goes back up. When the source changes while the list is up, the state machine picks the page again (above).
 Untested on the car: the roller's press code, the root path the phone expects, and whether
 enter on a song plays it. `/tmp/aa-hmi.log` logs `cluster turn|press ...` and every AAB line.
 
@@ -1740,7 +1748,7 @@ whenever the TP memo status (`KOMBI_TPMEMO_STATUS_CHANGED`, model 23) or the mai
 (`KOMBI_BC_MAIN_AUDIO_CHANGED`, model 12) changes, which re-showed 190075 every 40-70 s on car 1125. The status
 frame (logical widget 3, style 0) sends its top line either as the full-width title (element 9) or, while
 `CombiElementBank.isReceptionBarElementAvailable()` (set by the phone page's `CombiReceptionStrength`), as the centre
-title (11) with the signal bars (12); `AndroidAutoStatusScreen` sets that flag while it shows the progress bar in 12.
+title (11) with the signal bars (12); `CombiProgressBar` sets that flag while it shows the progress bar in 12.
 
 The navigation page with audio (`kombiNavMedia` 190020) and the stock audio pages take their top line from
 `SystemModelBank.combiMediaTitleChoice` (model 15); choice 13 (track name) pulls in the media app's
