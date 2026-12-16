@@ -823,7 +823,9 @@ static void source_answer(const char *s)
 		pthread_mutex_unlock(&g.aa_lock);
 		return;
 	}
-	if (!strcmp(s, "AUDIO")) {
+	if (!strcmp(s, "AUDIO") || !strcmp(s, "BEHIND")) {
+		if (s[0] == 'B')
+			logmsg("source: the MMI no longer starts the player ahead of the audio");
 		play_release();
 		return;
 	}

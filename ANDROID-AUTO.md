@@ -1351,7 +1351,9 @@ The pieces:
   now starts the source at once (`SourceController.playsAhead` opens both checks for source 12 only, HMI `SRC
   AHEAD` to `aad`). `aad` holds the phone's audio focus and play tap at MME's `play`, reports io-media's first read
   of `media.wav` as `PLAYS`, and the HMI then gives media the audio as before; the established connection of
-  source 12 (`SRC AUDIO`) releases the focus and the tap. Without `PLAYS` the 15 s limit of the wait still ends it.
+  source 12 (`SRC AUDIO`) releases the focus and the tap, and so does `SRC BEHIND`, sent when the HMI drops the wait
+  before the connection (another selection, the phone or the media screen ending it). `PLAYS` is handled on the
+  timer thread like the phone's other events. Without `PLAYS` the 15 s limit of the wait still ends it.
 - Media system not up: after a restart of the unit `aad` starts near 23 s and had its session near 30 s, but MME
   comes late: MMI3GApplication asks the service starter for package MME only when its own services are up (44 to
   64 s), then `io-fs-media`, mmelauncher, QDB (restore into tmpfs and ICU, 21 to 39 s) and MME (7 to 13 s) run with

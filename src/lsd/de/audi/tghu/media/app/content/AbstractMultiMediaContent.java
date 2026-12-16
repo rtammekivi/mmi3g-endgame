@@ -970,8 +970,10 @@ implements MediaContent {
     }
 
     public void audioEstablished(int n) {
-        if (n == this.source && this.isActive()) {
+        if (n == this.source) {
             SourceController.audioUp(n);
+        }
+        if (n == this.source && this.isActive()) {
             this.play();
         }
     }
