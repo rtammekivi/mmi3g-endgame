@@ -14,9 +14,10 @@ All in `src/config/`, built into efs-system and ifs-root by `make fw`.
 
 | File | Change |
 |---|---|
-| `pss.cfg` → `etc/pss.cfg` | `Bluetooth.Services` lists A2DP and AVRCP; raw SBC to io-media (`UseInternalSbcDecoder = NO`), decoded by the DSP's `SBCDEC`; MediaRm device `player10`; own device list `/HBpersistence/bss_a2dp.ddb` (phones pair again once); `MonitorService.MonitoringEnable = 1` writes the GCF trace to `/tmp/psslog*` |
+| `pss.cfg` → `etc/pss.cfg` | `Bluetooth.Services` lists A2DP and AVRCP; raw SBC to io-media (`UseInternalSbcDecoder = NO`), decoded by the DSP's `SBCDEC`; MediaRm device `player10`; own device list `/HBpersistence/bss_a2dp.ddb` (phones pair again once); the monitor service is off as in stock |
+| `pss_mon.cfg`, `pss_aac_mon.cfg` | the two above with `MonitorService.MonitoringEnable = 1` and the GCF trace in `/tmp/psslog*` |
 | `pss_aac.cfg` | `pss.cfg` plus an AAC endpoint (`AdditionalDecoders ..., 2, 0x80018C83E800`: MPEG-2 AAC LC, 44.1/48 kHz, VBR) |
-| `PSSBSSProcess.sh` | starts the stack with `pss.cfg` (SBC only) when persistence key 4/0x00020002 is nonzero, else with `pss_aac.cfg`; while the key was never written, an old `/HBpersistence/a2dp_sbc` still means SBC, and the file is deleted once the key exists; starts adblink |
+| `PSSBSSProcess.sh` | starts the stack with `pss.cfg` (SBC only) when persistence key 4/0x00020002 is nonzero, else with `pss_aac.cfg`; the `_mon` variant of either when `/HBpersistence/pss_monitor` exists; while the key was never written, an old `/HBpersistence/a2dp_sbc` still means SBC, and the file is deleted once the key exists; starts adblink |
 | `A2DP.esd` | green menu screen "A2DP" under Bluetooth: `choice` row "SD audio (SBC only, after MMI restart)" on key 4/0x00020002, checked = SBC only, unset or unchecked = AAC (applies on the next start) |
 | `src/pstget` → `bin/pstget` | `pstget <ns> <key>` prints an int from the persistence DB `/HBpersistence/DataPST.db` (`tb_intvalues`), exit 1 when unset |
 | `mme_data.sql` | slot `/dev/wms/player10`, type 9 |
@@ -224,9 +225,11 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - FF/REW: `nVAudio_send_command` accepts only next and previous; whether MME's speed change reaches `0x510`/`0x511` was
   not read. Group skip (`0x517`/`0x518`) has no stack case.
 - Track progress not yet confirmed on the car, including that `CPlayerTrackPosition::m_12` is the duration.
-- GCF monitoring (`psslog`) costs performance; set `MonitoringEnable = 0` once it is no longer needed.
 
 ## Trace
+
+All of it is off unless its switch file exists when the process starts (`DEBUGGING.md`): `/HBpersistence/a2dp_dbg`,
+`/HBpersistence/iom_dbg`, `/HBpersistence/pss_monitor`, `/HBpersistence/hmi_trace`.
 
 `/fs/tmpfs/a2dp_dbg.txt` (stack, capped at 1 MB; `rm` restarts it), lines `t= <tag> <a> <b> <c>`:
 
@@ -244,11 +247,10 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 `/fs/tmpfs/iom_dbg.txt` (io-media, capped at 600 KB): `meta load`/`meta trackev`/`meta poll` (track info),
 `pos poll <ms> <length>` (the first position devctl after a start or failure, then every 10 s) and `pos down r=<error>`,
 `phone state=<media state> flags=<old>-><new>` (the phone's play status) and `phone pause applied`, `bt status=<filter status> speed <old>-><new>
-state=<graph state>` (what io-media tells MME), `mme speed req=<speed> def=<MME's speed> state=<MME state>` (every speed
-request for the Bluetooth track; equal to `def` means MME drops it), `flush req` (reason, drop window) and `flush` (reason, bytes dropped, time taken), `flush drop end`, `dspfill` every 2 s (DSP ring and queue fill: latency is
+state=<graph state>` (what io-media tells MME), `flush req` (reason, drop window) and `flush` (reason, bytes dropped, time taken), `flush drop end`, `dspfill` every 2 s (DSP ring and queue fill: latency is
 `(used + q) / byte rate`), `dspabort`, `latm` (AAC parser), `acmd`/`ccmd` (DSP avsync and codec commands), `send`
 and `dsp` for the first 8 KB after each codec reset.
 
-`slog` has `avrcp car` and `avrcp send` on every knob step and the HMI's media channels from `lsd.sh`.
+`slog` has the HMI's media channels from `lsd.sh` (`hmi_trace`).
 `/tmp/psslog_0*.log` has every GCF call and AVRCP event with the phone's answers (and phonebook entries: keep it
 out of commits).

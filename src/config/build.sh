@@ -10,6 +10,15 @@ mkdir -p "$out"
 cp "$src/lsd.sh" "$src/mme_data.sql" "$src/PSSBSSProcess.sh" "$src/pss.cfg" "$src/A2DP.esd" "$out/"
 sed 's/^BSS_A2DP.AdditionalDecoders = 0, 0x[0-9A-F]*$/&, 2, 0x80018C83E800/' "$src/pss.cfg" > "$out/pss_aac.cfg"
 grep -qx 'BSS_A2DP.AdditionalDecoders = 0, 0x[0-9A-F]*, 2, 0x80018C83E800' "$out/pss_aac.cfg"
+for c in pss pss_aac; do
+    sed -e 's/^MonitorService.LogFileSize = -1$/MonitorService.LogFileSize = 600000\nMonitorService.LogFileCount = 5/' \
+        -e 's|^MonitorService.LogFileName = /hbsystem/multicore/temic/0$|MonitorService.LogFileName = /tmp/psslog|' \
+        -e 's/^MonitorService.MonitoringEnable = 0$/MonitorService.MonitoringEnable = 1/' "$out/$c.cfg" > "$out/${c}_mon.cfg"
+    grep -qx 'MonitorService.LogFileSize = 600000' "$out/${c}_mon.cfg"
+    grep -qx 'MonitorService.LogFileCount = 5' "$out/${c}_mon.cfg"
+    grep -qx 'MonitorService.LogFileName = /tmp/psslog' "$out/${c}_mon.cfg"
+    grep -qx 'MonitorService.MonitoringEnable = 1' "$out/${c}_mon.cfg"
+done
 iv=$(sed -n 's/^ifs-root=//p' "$root/version.txt")
 ev=$(sed -n 's/^efs-system=//p' "$root/version.txt")
 sed "s/^version = 1076\$/version = $iv/" "$ifs/mnt/ifs-root/etc/version/ifs-root-version.txt" > "$out/ifs-root-version.txt"

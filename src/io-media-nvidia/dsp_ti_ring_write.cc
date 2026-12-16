@@ -157,11 +157,24 @@ void dsp_wait_init(DspWait *t, int a, unsigned int n) __asm__("FUN_08159880");
 int dsp_msg_wait(DspWatch *w, int id, int ctx, DspWait *t) __asm__("FUN_08159640");
 void dsp_sum(const void *p, unsigned int n, char *sum) __asm__("FUN_08159ba0");
 
+extern "C" int iom_dbg_on(void)
+{
+    static int on;
+
+    if (on == 0) {
+        int fd = open("/HBpersistence/iom_dbg", 0);
+        on = fd >= 0 ? 1 : 2;
+        if (fd >= 0)
+            close(fd);
+    }
+    return on == 1;
+}
+
 extern "C" void iom_dbg_line(const char *line, int len)
 {
     int fd;
 
-    if (len <= 0)
+    if (len <= 0 || !iom_dbg_on())
         return;
     fd = open("/fs/tmpfs/iom_dbg.txt", 01 | 010 | 0400, 0666);
     if (fd < 0)

@@ -10,6 +10,19 @@ The logs live in RAM on the MMI and a restart wipes them, so fetch them before r
 | `/tmp/psslog_0*.log` | The Bluetooth stack's own log (holds phonebook entries: keep it out of commits) |
 | `/tmp/adblink.log` | adblink's USB and session log |
 
+Three of them are off unless a switch file exists; each is read once when its process starts, so create the file
+and restart the unit:
+
+| Switch | Turns on |
+|---|---|
+| `/HBpersistence/a2dp_dbg` | `/fs/tmpfs/a2dp_dbg.txt` |
+| `/HBpersistence/iom_dbg` | `/fs/tmpfs/iom_dbg.txt` |
+| `/HBpersistence/pss_monitor` | `/tmp/psslog_0*.log`: the stack starts with `pss_mon.cfg` or `pss_aac_mon.cfg` (GCF monitoring costs performance) |
+| `/HBpersistence/hmi_trace` | the HMI's media, Bluetooth and tone channels in `sloginfo` (`[MC audio stream]` and the like) |
+
+`touch /HBpersistence/a2dp_dbg /HBpersistence/iom_dbg /HBpersistence/pss_monitor /HBpersistence/hmi_trace` before a
+test session, `rm` them after it.
+
 Two ways to get them:
 
 - Through the phone: `tools/mmi.sh log` (or `mmi log` in Termux) saves sloginfo, pidin, the adblink log and the

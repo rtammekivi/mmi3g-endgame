@@ -14,6 +14,9 @@ CFG=/mnt/efs-system/etc/pss_aac.cfg
 if test "${SBC:-0}" != 0 || ! test -a $CFG ; then
     CFG=/mnt/efs-system/etc/pss.cfg
 fi
+if test -a /HBpersistence/pss_monitor && test -a ${CFG%.cfg}_mon.cfg ; then
+    CFG=${CFG%.cfg}_mon.cfg
+fi
 if test -a $CFG ; then 
     /usr/bin/PSSBSSProcess -f $CFG &
 else

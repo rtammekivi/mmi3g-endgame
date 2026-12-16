@@ -8,7 +8,6 @@
 #: patch FUN_081b0100
 #: patch FUN_081b09c0
 #: patch FUN_081b6780
-00000000 src/mme-becker/bt_speed_dbg.c -gcc=2.95 -qnx -O1
 00000000 src/mme-becker/mss_androidauto.c -gcc=2.95 -qnx -O1
 #: word 0818b68c msstable_androidauto
 #: word 0818bf54 msstable_androidauto

@@ -54,11 +54,24 @@ static struct a2dp_dbg *a2dp_dbg_get(struct MediaRm_dev *dev)
     return *p;
 }
 
+static int a2dp_dbg_on(void)
+{
+    static int on;
+
+    if (on == 0) {
+        int fd = open("/HBpersistence/a2dp_dbg", 0);
+        on = fd >= 0 ? 1 : 2;
+        if (fd >= 0)
+            close(fd);
+    }
+    return on == 1;
+}
+
 static int a2dp_dbg_line(struct MediaRm_dev *dev, struct a2dp_dbg *d, char *line)
 {
     int t;
 
-    if (d == 0)
+    if (d == 0 || !a2dp_dbg_on())
         return 0;
     t = time(0);
     if (t == d->t)
@@ -75,7 +88,7 @@ void a2dp_dbg_write(const char *line, int n)
 {
     int fd;
 
-    if (n <= 0)
+    if (n <= 0 || !a2dp_dbg_on())
         return;
     fd = open("/fs/tmpfs/a2dp_dbg.txt", 01 | 010 | 0400, 0666);
     if (fd < 0)
@@ -100,6 +113,8 @@ void a2dp_dbg_stack(void *ring, int kind, unsigned int n)
         d->stk[kind + 1] += n;
     } else
         d->stk[kind]++;
+    if (!a2dp_dbg_on())
+        return;
     t = time(0);
     if (t == d->stk_t)
         return;
@@ -114,6 +129,8 @@ void a2dp_dbg_ev(int type, int status)
     char line[64];
     int len;
 
+    if (!a2dp_dbg_on())
+        return;
     len = sprintf(line, "t=%d avdtp ev=%d status=%d\n", time(0), type, status);
     a2dp_dbg_write(line, len > 0 ? len : 0);
 }
@@ -123,6 +140,8 @@ void a2dp_dbg_conn(const char *tag, int a, int b, int c)
     char line[80];
     int len;
 
+    if (!a2dp_dbg_on())
+        return;
     len = sprintf(line, "t=%d %s %d %d %d\n", time(0), tag, a, b, c);
     a2dp_dbg_write(line, len > 0 ? len : 0);
 }
@@ -132,6 +151,8 @@ void a2dp_dbg_gap(const char *tag, int code, int handle, const char *service)
     char line[96];
     int len;
 
+    if (!a2dp_dbg_on())
+        return;
     len = sprintf(line, "t=%d %s %d %d %.40s\n", time(0), tag, code, handle, service ? service : "");
     a2dp_dbg_write(line, len > 0 ? len : 0);
 }
@@ -140,6 +161,8 @@ int a2dp_dbg_cmd(int dcmd, int pid, int tid, int start, int status, char *line)
 {
     int n;
 
+    if (!a2dp_dbg_on())
+        return 0;
     n = sprintf(line, "t=%d cmd=%x %s %d/%d status=%d\n", time(0), dcmd, start ? "start" : "end", pid, tid, status);
     return n > 0 ? n : 0;
 }

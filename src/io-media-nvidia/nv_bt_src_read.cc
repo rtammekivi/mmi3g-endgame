@@ -164,10 +164,8 @@ bool nv_bt_src_read(NvBtSrc *s)
     s->ptr->len = 0;
     if (s->codec == 32)
         r = nv_bt_latm_read(s->file.fp, (unsigned char *)s->ptr->data, 0x10000, &s->ptr->len);
-    else {
+    else
         r = s->file.read(s->ptr->data, 0x2000, &s->ptr->len);
-        fprintf(NV_STDERR, "a2dp_dbg bt read r=%x len=%u\n", r, s->ptr->len);
-    }
     if (__builtin_expect(NV_FAILED(r), 1)) {
         nv_trace_print(nv_trace_get(), 1, s_bt_read_failed);
         s->ptr.release();

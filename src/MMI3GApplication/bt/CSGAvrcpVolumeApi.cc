@@ -63,14 +63,12 @@ void CSGAvrcpVolumeApi::onApiConnected()
 
 void CSGAvrcpVolumeApi::sendVolume(int volume)
 {
-    slogf(10000, 2, "avrcp send volume=%d state=%d", volume, m_state);
     if (m_state != 2)
         return;
     CGcfMessage *msg = createCall("SetAbsoluteVolume");
-    slogf(10000, 2, "avrcp send msg=%p", msg);
     if (msg != 0) {
         if (msg->setInt("volume", volume))
-            slogf(10000, 2, "avrcp send rc=%d", m_client->send(msg->gcf(), 0));
+            m_client->send(msg->gcf(), 0);
         delete msg;
     }
 }
@@ -91,7 +89,6 @@ void CSGAvrcpVolumeApi::phoneVolume(int volume)
     int level = min + (volume * range + 63) / 127;
     avrcpPhoneVolume = volume;
     avrcpPhoneLevel = level + 1;
-    slogf(10000, 2, "avrcp phone volume=%d conn=%d level=%d", volume, conn, level);
     sphSoundSetVolume(avrcpProxy, &conn, level);
 }
 
@@ -122,9 +119,6 @@ void avrcpVolumeOwner(char *owner, const short *range)
 
 void avrcpVolumeCar(int conn, int level)
 {
-    slogf(10000, 2, "avrcp car conn=%d level=%d ent=%d range=%d..%d api=%p", conn, level,
-          avrcpOwner != 0 ? *(int *)(avrcpOwner + 0x3b8) : -1, avrcpRange != 0 ? avrcpRange[0] : -1,
-          avrcpRange != 0 ? avrcpRange[1] : -1, avrcpVolumeApi);
     if (avrcpOwner == 0 || avrcpRange == 0 || conn != *(int *)(avrcpOwner + 0x3b8))
         return;
     int min = avrcpRange[0];
