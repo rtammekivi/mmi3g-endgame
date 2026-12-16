@@ -561,6 +561,7 @@ class MethodGen:
         self.at = {i.pc: i for i in self.ins}
         self.vars = set()
         self.xblocks = {}
+        self.npes = set()
         self.retpoints = []
         self.labels = set()
         self.rk = kind(parse_desc(m.desc)[1])
@@ -638,7 +639,9 @@ class MethodGen:
     def nullchk(self, v):
         if v == "l0_a" and not self.m.static and not self.this_stored:
             return
-        self.out("J2C_NULLCHK(%s, %s);" % (v, self.xlabel()))
+        xl = self.xlabel()
+        self.npes.add(xl)
+        self.out("if (J2C_UNLIKELY(!%s)) goto N%s;" % (v, xl))
 
     def goto(self, pc):
         self.labels.add(pc)
@@ -1085,6 +1088,8 @@ class MethodGen:
             else:
                 lines.append(item)
         lines += tail
+        for xl in sorted(self.npes):
+            lines.append("N%s: j2c_throw_npe(t); goto %s;" % (xl, xl))
         lines.append("XP:")
         if m.flags & ACC_SYNCHRONIZED:
             lines.append("  j2c_monitor_exit(t, lock);")

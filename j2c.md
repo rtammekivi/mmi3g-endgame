@@ -35,6 +35,28 @@ If J9 rejects the jar, `J9BOOT=/lsd/lsd.jxe` puts the firmware's jxe on the boot
   `S_<class>` structs, `K_<class>` class records with vtable, flattened interface list and itables.
 - Natives are `src/j2c/rt/natives.c`, named as the translator names them; a reached native with no implementation
   is a weak stub that stops with `native not implemented`.
+- Reflection: a reached string constant that names a class, or a package ending in `.` (every class below it), makes
+  the class a root: initialised and, with a `()V` constructor, instantiated for `Class.newInstance` (`ctor0` in the
+  class record). Properties files that reached code names (`"resources/bundles"`) are read for such names too.
+- A reference to a class, method or field the image lacks throws `NoClassDefFoundError`, `NoSuchMethodError` or
+  `NoSuchFieldError` where it runs, as J9 does; `linkage.txt` lists them.
+- Bodies go to `gen_NNN.c` chunks of about 2 MB; null checks of one handler range share one throw block.
+
+## The HMI
+
+`nix develop -c python3 tools/j2c.py --cp out/lsd/orig.jar --main de/dreisoft/lsd/LSD --out out/j2c/lsd` (startup
+class from the jxe manifest; about 2 minutes) reaches 3545 classes and 36823 methods, 678 of the classes through
+reflection, mostly the bundle activators in `resources/bundles.properties`. The 63 linkage errors are J9's too:
+`initCause` in javac's `class$` helpers (not in J9's Foundation `Throwable`), the Windows simulator's `java.awt`
+root window, `NLSTranscoder` and `SystemOutLogChannel`. `tools/j2c_sh4.sh out/j2c/lsd <exe>` builds it (devbox,
+`J2C_JOBS=4`, under 3 minutes): 26.6 MB of SH4 code at `-Os`, the default (43.8 MB at `-O2` before the shared null
+checks; `J2C_OPT` overrides).
+
+The 366 reached natives: about 250 are J9 class library (`java.lang` and reflection, `java.io`, `java.util.zip`,
+`java.net`, `com.ibm.oti.vm` jxe and resource access, threads); 95 are libhybrid's graphics (`fi.hybrid.hwg`,
+`a2dg`, `commons`), 3 libsysutil (`mocca` trace) and 1 libjprof. DSI needs none: `QMPTransport` opens `/dev/dsi`
+paths with `FileInputStream` and `FileOutputStream`. libhybrid, libsysutil and libjprof are JNI libraries we
+have the source of, so a JNI function table in the runtime can call them unchanged.
 
 ## Facts to take from J9 on the car
 
