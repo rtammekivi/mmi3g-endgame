@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce= -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -linkonce= */
 /* asmtree-syms: memset=0x08045954 */
 __asm__(".set _ZTV4CHli, 0x082c1000 - 8");
 
@@ -14,11 +14,8 @@ struct CBase {
     virtual void o3();
 };
 
-struct hl_range {
-    long long a;
-    long long b;
-    long long c;
-    hl_range() : a(0), b(0), c(0) {}
+struct hl_gi {
+    unsigned char d[24];
 };
 
 struct hl_btn {
@@ -26,20 +23,19 @@ struct hl_btn {
 };
 
 struct CHli : CBase {
-    hl_range r1;
-    hl_range r2;
+    hl_gi gi;
+    unsigned colit[3][2];
     hl_btn btn[36];
-    unsigned g;
-    unsigned h;
+    unsigned valid;
+    unsigned shown;
     CHli(sr_title *o);
     virtual void k();
 };
 
-CHli::CHli(sr_title *o) : CBase(o)
+CHli::CHli(sr_title *o) : CBase(o), valid(0), shown(0)
 {
-    unsigned *p = &g;
-    p[0] = 0;
-    p[1] = 0;
+    memset(&gi, 0, sizeof gi);
+    memset(colit, 0, sizeof colit);
     memset(btn, 0, sizeof btn);
 }
 
