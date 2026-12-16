@@ -66,6 +66,7 @@ public class SourceController
     private Timer phoneTimer;
     private boolean fallback;
     private boolean covered;
+    private boolean mediaAwaited;
     private int toggleMedia;
     private ModelListener modelListener;
     final ModelGroup sourceListGroup;
@@ -168,17 +169,7 @@ public class SourceController
     }
 
     private void lastSource() {
-        if (this.activeSource == 12) {
-            MediaSource mediaSource = this.sourceList[12];
-            if (mediaSource != null && mediaSource.isStartUpFinished() && !mediaSource.isLoaded() && this.mediaPlayer.audioMgr.hasAudioFocus()) {
-                this.note("Android Auto is the last source and has no media");
-                this.fallback = true;
-                this.leaveSource(12);
-                this.fallback = false;
-            }
-            return;
-        }
-        if (this.covered && this.isSourceSelectable(12) && this.mediaPlayer.audioMgr.hasAudioFocus()) {
+        if (this.activeSource != 12 && this.covered && this.isSourceSelectable(12) && this.mediaPlayer.audioMgr.hasAudioFocus()) {
             this.note("Android Auto is the last source and has its media again, selecting it");
             this.select(false);
         }
@@ -364,6 +355,11 @@ public class SourceController
     void sourceFilled(int n) {
         if (n != 12 || !this.isSourceSelectable(12)) {
             return;
+        }
+        if (this.mediaAwaited && this.activeSource == 12) {
+            this.mediaAwaited = false;
+            this.note("Android Auto is the last source and has its media now");
+            AndroidAutoLink.keepShown();
         }
         if (this.phoneWaits) {
             this.note("Android Auto source loaded, the phone waits for it");
@@ -698,7 +694,8 @@ public class SourceController
         if (n == this.activeSource && this.startUpUnfinished) {
             this.startUpUnfinished = false;
             if (n == 12) {
-                this.note("Android Auto is the last source, its startup wait is over with media " + (this.sourceList[12].isLoaded() ? "loaded" : "not loaded"));
+                this.mediaAwaited = !this.sourceList[12].isLoaded();
+                this.note("Android Auto is the last source, its startup wait is over with media " + (this.mediaAwaited ? "not loaded, it stays the source" : "loaded"));
                 AndroidAutoLink.keepShown();
             }
             this.reactivateSource();
@@ -853,6 +850,7 @@ public class SourceController
         this.sourceListGroup.flush();
         this.mediaPlayer.audioMgr.releaseTA();
         this.covered = this.fallback;
+        this.mediaAwaited = false;
         if (!this.fallback) {
             this.mediaPlayer.storage.storeSetting(0, this.activeSource);
             this.mediaPlayer.storage.flush();
