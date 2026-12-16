@@ -1325,6 +1325,7 @@
 080c0c2c src/PSSBSSProcess/DA_ItemList_RemoveId.c
 080c0cbc src/PSSBSSProcess/DA_ItemList_Find.c
 080c0d44 src/PSSBSSProcess/DA_ItemList_Add.c
+080c0ddc src/PSSBSSProcess/ObjectAccessCore_Blob_Add.c
 080c1094 src/PSSBSSProcess/sDataBase_GetPlugin.c
 080c10cc src/PSSBSSProcess/sDB_OutputUniDBError.c
 080c1300 src/PSSBSSProcess/DB_GcfMsgMgr_Call_PluginExecCB.c
