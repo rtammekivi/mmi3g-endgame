@@ -238,8 +238,9 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   INTERIM with the car's volume, SetAbsoluteVolume answers ACCEPTED. Two GCF calls added to the AVRCP table:
   `BSS_AVRCP_RegisterAbsoluteVolume` (where events go) and `BSS_AVRCP_SetAbsoluteVolume` (the car's volume, sent to the
   phone as CHANGED while streaming); the phone's volume comes back as `BSS_AVRCP_ABSOLUTE_VOLUME`. Streaming starts
-  with the first audio read and ends at the car's pause or stop (also the pause of a source change) and when
-  the reader closes, so the volume of another source never goes to the phone or comes from it. The state hangs off
+  with the car's play (`0x50a`/`0x50d`) and ends at its pause or stop (also the pause of a source change) and when
+  the reader closes, so the volume of another source never goes to the phone or comes from it. A play started on
+  the phone alone does not start it; the next play from the car does. The state hangs off
   the MediaRm device's extension record (`mediarm_ext.h`: one struct for the trace counters, the fetch flags and
   the volume state, reached through `MediaRm_Ext`).
 - MMI3GApplication: `CSGAvrcpVolumeApi` (`bt/CSGAvrcpVolumeApi.cc`) on the Bluetooth SCP link (`BluetoothMOCCADevice`),

@@ -297,7 +297,9 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                 else if (MediaRm_SendCommand(m, msg->i.dcmd) != 0)
                     status = 14;
                 a2dp_dbg_write(line, a2dp_dbg_cmd(msg->i.dcmd, pid, tid, 0, status, line));
-                if (msg->i.dcmd == 0x50c || msg->i.dcmd == 0x514)
+                if (msg->i.dcmd == 0x50a || msg->i.dcmd == 0x50d)
+                    a2dp_absvol_stream(1);
+                else if (msg->i.dcmd == 0x50c || msg->i.dcmd == 0x514)
                     a2dp_absvol_stream(0);
             }
             break;
