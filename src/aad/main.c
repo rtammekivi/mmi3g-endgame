@@ -181,6 +181,19 @@ static struct {
 	unsigned key_big_n;
 } g;
 
+static pthread_mutex_t play_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static int play_take(int to)
+{
+	int was;
+
+	pthread_mutex_lock(&play_lock);
+	was = g.play_held;
+	g.play_held = to;
+	pthread_mutex_unlock(&play_lock);
+	return was;
+}
+
 static uint64_t now_us(void *ctx)
 {
 	struct timespec ts;
@@ -791,13 +804,12 @@ static void media_conn(int up, const char *why)
 		pthread_mutex_unlock(&g.aa_lock);
 		return;
 	}
-	if (g.play_held && g.aa) {
+	if (play_take(0) && g.aa) {
 		logmsg("player: the media connection is up, the phone gets the audio focus");
 		aa_audio_focus(g.aa, AA_FOCUS_GAIN);
 		if (!g.media_flow && g.audio.media_playkey)
 			tap(g.audio.media_playkey);
 	}
-	g.play_held = 0;
 	pthread_mutex_unlock(&g.aa_lock);
 }
 
@@ -820,12 +832,12 @@ static void media_read(void)
 
 	if (g.play_held != PLAY_HELD)
 		return;
-	pthread_mutex_lock(&g.aa_lock);
+	pthread_mutex_lock(&play_lock);
 	if (g.play_held == PLAY_HELD) {
 		g.play_held = PLAY_ASKED;
 		send = 1;
 	}
-	pthread_mutex_unlock(&g.aa_lock);
+	pthread_mutex_unlock(&play_lock);
 	if (send) {
 		logmsg("player: io-media reads, asking the MMI for the media connection");
 		hmi_send("PLAYS\n");
@@ -1247,7 +1259,7 @@ static void player_command(int cmd)
 		case PLAYER_PLAY:
 			source_played();
 			if (!g.media_conn) {
-				g.play_held = PLAY_HELD;
+				play_take(PLAY_HELD);
 				logmsg("player: play before the media connection, the phone's audio focus waits for it");
 				break;
 			}
@@ -1256,12 +1268,12 @@ static void player_command(int cmd)
 				tap(g.audio.media_playkey);
 			break;
 		case PLAYER_PAUSE:
-			g.play_held = 0;
+			play_take(0);
 			aa_audio_focus(g.aa, AA_FOCUS_LOSS_TRANSIENT);
 			break;
 		case PLAYER_STOP:
 		case PLAYER_CLOSED:
-			g.play_held = 0;
+			play_take(0);
 			aa_audio_focus(g.aa, AA_FOCUS_LOSS);
 			break;
 		case PLAYER_NEXT:
@@ -1642,7 +1654,7 @@ static void run_session(void)
 	pthread_mutex_unlock(&g.aa_lock);
 	g.video_started = 0;
 	g.media_flow = 0;
-	g.play_held = 0;
+	play_take(0);
 	g.src_ask_us = 0;
 	g.src_drop_us = 0;
 	player_session(0);
