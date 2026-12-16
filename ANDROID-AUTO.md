@@ -501,13 +501,16 @@ block 9.
    it`.
 2. Android Auto music through the live input. Radio playing, connect the phone, start music on it: `aad.log`
    `source: the phone plays, asking the MMI for the Android Auto source`, `player: play`, `pcm: pid <io-media>
-   reads the phone's media audio, <ms> ms from before dropped`; `iom_dbg.txt` `cushion 250ms before <n> bytes, the
-   source was dry`; HMI `source: media takes the audio (SM event 1084)`, `source: media has the audio focus,
-   source 12 gets its connection`. The radio plays until the music does. Listen for five minutes: same pitch and
-   quality as before, no dropouts, no crackle. Every 5 s `pcm: <n> reads, ... <ms> ms waiting, 0 ms lost in 0
-   overruns, longest wait <ms> ms`: `waiting` stays under 100, `longest wait` near the phone's packet time. A
-   `pcm: nobody read for 1000 ms, dropped` line means io-media stopped reading: pull `iom_dbg.txt` and `pidin`.
-   A repeated `cushion ... the source was dry` while music plays means the DSP ran empty: note how often.
+   reads the phone's media audio, <ms> ms from before dropped`; `iom_dbg.txt` one `reader held <ms>ms by the
+   decoder` line within the first second (the DSP starting) and no `cushion` line; HMI `source: media takes the
+   audio (SM event 1084)`, `source: media has the audio focus, source 12 gets its connection`. The radio plays
+   until the music does, and the first seconds are whole: no gap, no repeat. Listen for five minutes: same pitch
+   and quality as before, no dropouts, no crackle. Every 5 s `pcm: <n> reads, ... <ms> ms waiting, 0 ms lost in 0
+   overruns, longest wait <ms> ms`: `waiting` settles at what the DSP's start cost (400 to 800 ms) and stays
+   there, `longest wait` near the phone's packet time. A `pcm: nobody read for 3000 ms, dropped` line means
+   io-media stopped reading: pull `iom_dbg.txt` and `pidin`. A `cushion ... the source was dry` line while music
+   plays means the phone sent nothing for a quarter second: note how often. The same after a pause from the
+   volume knob and its resume: one `cushion ... after a flush`, one `reader held`, no `nobody read`.
 3. Pause and play on the phone: silence at once, HMI and cluster show the pause after about 1.5 s (`iom_dbg.txt`
    `phone state=2`, then `phone pause applied`), play continues with one `cushion` line. Pause with the volume
    knob: `player: pause`, `flush req reason=pause ... discard=2`, `pcm: <ms> ms not read dropped, the player
@@ -534,8 +537,8 @@ block 9.
    in again: the session, and music selects the source again. Restart the unit with the phone connected and
    playing (step 9 of "selected by the phone"): the radio until the phone's music plays. `slay aad` during music
    (it starts again): no hang, the source comes back.
-7. Bluetooth audio on the same reader (no Android Auto session). Play from a phone: `cushion 250ms before <n>
-   bytes, the source was dry`, clean start. Car NEXT/PREV: `flush req reason=next|prev ... discard=1`, `discard
+7. Bluetooth audio on the same reader (no Android Auto session). Play from a phone: `reader held <ms>ms by the
+   decoder`, clean start. Car NEXT/PREV: `flush req reason=next|prev ... discard=1`, `discard
    end skip: the device reports the new track`; the new track starts without a piece of the old one and is not
    cut. Car pause and play: `discard=2`, `discard end pause: play`. Skip and seek on the phone: about a quarter
    second of the old audio plays out, nothing is flushed. Title, artist and album follow each track (`meta
@@ -1361,8 +1364,8 @@ media player get when Android Auto takes over).
 the Android Auto source ("Native source"). `aad` runs no graph and requests no connection for media.
 
 - `player.c` answers a read with what the phone has sent since the last one, at most the size asked for, and holds
-  the read while there is nothing (`pcm:` lines in `aad.log`). The ring holds 1 s; audio nobody reads for that long
-  is dropped (`pcm: nobody read for <ms> ms, dropped`), as is what arrived before a reader's first read and what is
+  the read while there is nothing (`pcm:` lines in `aad.log`). The ring holds 3 s (what io-media's decoder start
+  leaves unread stays in it, see the cushion in `A2DP.md`); audio nobody reads for that long is dropped (`pcm: nobody read for <ms> ms, dropped`), as is what arrived before a reader's first read and what is
   left at a pause or stop. Outside MME's play nothing is kept. Every 5 s of reading logs the counts and the longest
   wait.
 - A read answered later from another thread used `SETIOV(&iov[k++], ...)`; the macro evaluates its first argument
@@ -1697,8 +1700,8 @@ The pieces:
   or 20108, what the stock next and previous buttons send it).
 
 - Start, skip and pause of the audio are io-media's live reader's (`a2dp_flush.c`), the same for Bluetooth; `aad`
-  adds nothing. The reader waits 250 ms before it passes on the first block after it ran dry (the start, a pause,
-  the phone stalling), so the DSP has a cushion; a skip from the car (`0x50e`, `0x50f`) or a screen key mapped to
+  adds nothing. The reader waits 250 ms before it passes on the first block after a flush or after the phone sent
+  nothing for a quarter second, so the DSP has a cushion; a skip from the car (`0x50e`, `0x50f`) or a screen key mapped to
   next or previous with `-k` (the player's event 256) flushes what is buffered and discards the phone's audio
   until the player reports the new track (event 16 from `AAM META`), at most 600 ms; MME's pause discards until
   its play. `iom_dbg.txt`: `cushion ...`, `flush req reason=...`, `flush reason=...`, `discard end ...`. A skip

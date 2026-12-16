@@ -161,7 +161,7 @@ int dsp_send_data(DspWatch *w, DspCodec *c, const void *src, unsigned int len, b
     int rc = 0;
     unsigned int pos = *c->s.wrp;
     int hdr[2];
-    if (c->type == 0x1300 || c->type == 0x1600)
+    if (c->type == 0x1300 || c->type == 0x1600 || c->type == 0x100)
         a2dp_count_tx(len);
     if ((unsigned int)c->s.x94 < 0x2000) {
         char line[160];

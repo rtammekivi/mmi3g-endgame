@@ -119,10 +119,15 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 - The live reader (`nv_bt_src_read`, `a2dp_flush.c`) is the same for Bluetooth and Android Auto. Its state belongs
   to the one graph MME plays (`a2dp_flush_run` binds it, `a2dp_flush_end` clears it); the reader itself has no link
   to its graph in the stock classes, so the state is one record, not a member.
-  - Cushion: the reader passes a block on 250 ms late when it comes after the source ran dry (the first block, or
-    one that took longer than twice the average read interval plus 150 ms) and after a flush, so the DSP holds
-    250 ms again; played as they arrive, the phone's jitter underran it. Trace: `cushion 250ms before <n> bytes, the
-    source was dry|after a flush`.
+  - Cushion: the reader passes a block on 250 ms late when the source ran dry (the read itself took longer than
+    twice the average read plus 150 ms) and after a flush, so the DSP holds 250 ms again; played as they arrive,
+    the phone's jitter underran it. Only the time inside the read counts: the time the reader stands behind a full
+    decoder is not the source's (`reader held <ms>ms by the decoder`, logged over 200 ms). The DSP takes about
+    0.8 s to start playing after its first data and its ring holds a third of a second, so at every start and
+    after every flush the reader is held for about half a second and the source keeps that much ahead from then
+    on (`aad`'s `waiting`, the stack's ring for Bluetooth). Counting that as dry added 250 ms waits on top and
+    `aad`'s 1 s ring ran over twice at each start (card `f96b69d19a`). Trace: `cushion 250ms before <n> bytes,
+    the source was dry|after a flush`.
   - Flush (`nv_file_audio_flush.cc`): clock stop, decoder flush (DSP codec abort and reset), clock start, asked by a
     command and done by the status thread, which the request wakes. Trace: `flush req reason=...`, `flush
     reason=... dropped=<bytes>`.
@@ -143,13 +148,6 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   with the device's events: `wms_poller` reads `0x4008056e` on event 16 or 32 into the device record
   (`a2dp_phone_time`, trace `pos event <ms> <length>`); the track info comes with the track event
   (`a2dp_track_event`).
-- The event mask read (`0x400405c8`) clears the events that have no devctl of their own (4, 8, 16, 32, 256, 512);
-  stock left 4, 8 and 32 set, which would send `wms_poller` round without a wait.
-
-## Track info
-
-- Stack: the metadata devctls never block. With no valid data they answer empty and `MediaRm_FetchThread` calls
-  `BSS_AVRCP_GetMediaInfo` (stock 60 s limit); success raises the track bit. A call that fails (AVCTP carries one
 - The device record (`struct wms_priv`) is 12 bytes longer than the firmware's: position, length and the time a
   phone's pause is due follow the stock 0x870 bytes. `wms_create` allocates it, so that function is ours too
   (`#: patch FUN_08088ee0`). Until card `f96b69d19a` the firmware's `wms_create` ran and the three fields lay behind
@@ -159,6 +157,13 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   size in the card's binary against `sizeof` in the source.
   command at a time and rejects a second one) is repeated when the next AVCTP event has come (`avctp_idle.c`,
   signalled at the end of `avrcp_connAvctpEvent`, which lets the waiting fetch go before its own pending
+- The event mask read (`0x400405c8`) clears the events that have no devctl of their own (4, 8, 16, 32, 256, 512);
+  stock left 4, 8 and 32 set, which would send `wms_poller` round without a wait.
+
+## Track info
+
+- Stack: the metadata devctls never block. With no valid data they answer empty and `MediaRm_FetchThread` calls
+  `BSS_AVRCP_GetMediaInfo` (stock 60 s limit); success raises the track bit. A call that fails (AVCTP carries one
   registrations), a stale one (the artist was asked again meanwhile) at once, three calls at most. The fetch flag
   is tested and set under the device mutex. A new AVRCP connection also raises the track bit.
 - Stack: a GCF call's reply finds its call by a key the AVRCP device layer keeps. Stock kept one key per

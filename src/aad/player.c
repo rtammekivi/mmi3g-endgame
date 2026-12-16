@@ -22,7 +22,7 @@ void logmsg(const char *fmt, ...);
 
 #define TEXT 256
 #define QUEUE 8
-#define PCM_MS 1000
+#define PCM_MS 3000
 #define PCM_STAT_MS 5000
 
 enum { EV_CONNECT = 1, EV_STATE = 2, EV_TRACK = 16, EV_POSITION = 32, EV_FLUSH = 256, EV_READ = 4 | 8 | 16 | 32 | 256 | 512 };

@@ -43,6 +43,8 @@ static struct {
     long discard_ms;
     int discard_bytes;
     int cushion;
+    int primed;
+    long begin_ms;
     int rd_bytes;
     int rd_bufs;
     int tx_bytes;
@@ -101,29 +103,38 @@ static void wake(struct a2dp *c)
     }
 }
 
+void a2dp_read_begin(void)
+{
+    fl.begin_ms = now_ms();
+}
+
 int a2dp_count_rd(unsigned len)
 {
-    char line[80];
+    char line[96];
     long t = now_ms();
-    long d = t - fl.rd_ms;
-    int starved = !fl.rd_ms || d > 2 * fl.iv + 150;
+    long wait = t - fl.begin_ms;
+    long held = fl.rd_ms ? fl.begin_ms - fl.rd_ms : 0;
+    int dry = fl.primed && wait > 2 * fl.iv + 150;
 
-    if (fl.rd_ms && d < 1000)
-        fl.iv = (3 * fl.iv + d) / 4;
-    fl.rd_ms = t;
+    if (wait < 1000)
+        fl.iv = (3 * fl.iv + wait) / 4;
+    if (held > 200)
+        iom_dbg_line(line, sprintf(line, "reader held %ldms by the decoder before %u bytes\n", held, len));
     if (fl.discard == SKIPPING && t - fl.discard_ms >= SKIP_MS)
         discard_end("backstop, the device reported no new track");
     if (fl.discard) {
         fl.discard_bytes += len;
+        fl.rd_ms = t;
         return 1;
     }
-    if (starved || fl.cushion) {
+    if (dry || fl.cushion) {
         iom_dbg_line(line, sprintf(line, "cushion %dms before %u bytes, %s\n", CUSHION_MS, len,
                                    fl.cushion ? "after a flush" : "the source was dry"));
         fl.cushion = 0;
         delay(CUSHION_MS);
-        fl.rd_ms = now_ms();
     }
+    fl.primed = 1;
+    fl.rd_ms = now_ms();
     fl.rd_bytes += len;
     fl.rd_bufs++;
     return 0;
@@ -211,6 +222,7 @@ void a2dp_flush_run(struct a2dp *c)
     if (r == 0) {
         nv_file_audio_resume(c->graph->audio);
         fl.cushion = 1;
+        fl.rd_ms = 0;
     }
     fl.tx_bytes = fl.rd_bytes;
     fl.tx_bufs = fl.rd_bufs;
@@ -227,5 +239,6 @@ void a2dp_flush_end(struct a2dp *c)
         fl.rd_ms = 0;
         fl.discard = 0;
         fl.cushion = 0;
+        fl.primed = 0;
     }
 }
