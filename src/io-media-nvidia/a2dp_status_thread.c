@@ -66,6 +66,7 @@ void nv_track_open(struct a2dp *c, int x) __asm__("FUN_08059164");
 void nvaudio_emit_status(struct a2dp *c) __asm__("FUN_08050a24");
 void a2dp_flush_run(struct a2dp *c);
 void a2dp_flush_end(struct a2dp *c);
+int a2dp_flush_pending(void);
 int sprintf(char *s, const char *fmt, ...);
 void iom_dbg_line(const char *line, int len);
 
@@ -154,7 +155,8 @@ void *a2dp_status_thread(void *arg)
         ts.tv_nsec = ns % 1000000000;
         ts.tv_sec += ns / 1000000000;
         mutex_lock_dbg(c->bt_mutex, msg_gr_bt_mutex, src_file, 571);
-        pthread_cond_timedwait(c->cond, c->bt_mutex, &ts);
+        if (c->filter && !a2dp_flush_pending())
+            pthread_cond_timedwait(c->cond, c->bt_mutex, &ts);
         mutex_unlock_dbg(c->bt_mutex, msg_gr_bt_mutex);
     }
     a2dp_flush_end(c);
