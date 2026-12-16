@@ -13,6 +13,7 @@ int pthread_mutex_unlock(void *m);
 int clock_gettime(int id, void *ts);
 int shm_open(const char *name, int oflag, int mode);
 void *mmap(void *addr, unsigned len, int prot, int flags, int fd, long off);
+int munmap(void *addr, unsigned len);
 unsigned delay(unsigned ms);
 int sprintf(char *s, const char *fmt, ...);
 int open(const char *path, int flags, ...);
@@ -734,6 +735,8 @@ int CFileVideo::Release()
         nv_demux_free(&demux);
         if (clock)
             clock->Release();
+        if (av)
+            munmap((void *)av, sizeof(AvClock));
         free(this);
     }
     return n;
