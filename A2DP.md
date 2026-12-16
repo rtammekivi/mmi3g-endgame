@@ -14,7 +14,7 @@ All in `src/config/`, built into efs-system and ifs-root by `make fw`.
 
 | File | Change |
 |---|---|
-| `pss.cfg` → `etc/pss.cfg` | `Bluetooth.Services` lists A2DP and AVRCP; raw SBC to io-media (`UseInternalSbcDecoder = NO`), decoded by the DSP's `SBCDEC`; MediaRm device `player10`; own device list `/HBpersistence/bss_a2dp.ddb` (phones pair again once); the monitor service is off as in stock |
+| `pss.cfg` → `etc/pss.cfg` | `Bluetooth.Services` lists A2DP and AVRCP; raw SBC to io-media (`UseInternalSbcDecoder = NO`), decoded by the DSP's `SBCDEC`; MediaRm device `player10`; the monitor service is off as in stock |
 | `pss_mon.cfg`, `pss_aac_mon.cfg` | the two above with `MonitorService.MonitoringEnable = 1` and the GCF trace in `/tmp/psslog*` |
 | `pss_aac.cfg` | `pss.cfg` plus an AAC endpoint (`AdditionalDecoders ..., 2, 0x80018C83E800`: MPEG-2 AAC LC, 44.1/48 kHz, VBR) |
 | `PSSBSSProcess.sh` | starts the stack with `pss.cfg` (SBC only) when persistence key 4/0x00020002 is nonzero, else with `pss_aac.cfg`; the `_mon` variant of either when `/HBpersistence/pss_monitor` exists; while the key was never written, an old `/HBpersistence/a2dp_sbc` still means SBC, and the file is deleted once the key exists; starts adblink |
