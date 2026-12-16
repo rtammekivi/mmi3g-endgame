@@ -34,6 +34,7 @@ struct avmeter {
 	int chan;
 	unsigned core;
 	unsigned longest;
+	unsigned gap;
 };
 
 int avclock_start(void);

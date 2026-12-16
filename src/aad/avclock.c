@@ -203,7 +203,7 @@ static void dump_regs(void)
 
 static void *poll_thread(void *arg)
 {
-	unsigned turns = 0, run_ms = 0;
+	unsigned turns = 0, run_ms = 0, last_ms = 0;
 	int run = 0;
 
 	(void)arg;
@@ -242,6 +242,9 @@ static void *poll_thread(void *arg)
 		backlog = total;
 		pthread_mutex_lock(&meter_lock);
 		meter.samples++;
+		if (last_ms && out->ms - last_ms > meter.gap)
+			meter.gap = out->ms - last_ms;
+		last_ms = out->ms;
 		if (state == ST_WAIT_DATA || state == ST_GOT_DATA)
 			meter.idle++;
 		else if (state == ST_WAIT_FRAME)
@@ -278,7 +281,7 @@ void avclock_meter(struct avmeter *m)
 	pthread_mutex_lock(&meter_lock);
 	*m = meter;
 	meter.samples = meter.idle = meter.blocked = meter.decode = meter.max = meter.sum_kb = 0;
-	meter.core = meter.longest = 0;
+	meter.core = meter.longest = meter.gap = 0;
 	pthread_mutex_unlock(&meter_lock);
 }
 
