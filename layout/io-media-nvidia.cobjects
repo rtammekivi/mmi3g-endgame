@@ -357,6 +357,7 @@
 0809d220 src/io-media-nvidia/nv_capture_set.c
 0809d280 src/io-media-nvidia/nv_capture_cb_loop.cc .gcc_except_table=0837a928
 0809d420 src/io-media-nvidia/nv_stop_all.cc
+0809d4c0 src/io-media-nvidia/nv_frame_done.cc
 0809da20 src/io-media-nvidia/nv_render_frame.cc .gcc_except_table=0837a92e
 0809e240 src/io-media-nvidia/nv_surf_fourcc.cc
 0809e420 src/io-media-nvidia/nedl_aspect_fit.c
@@ -2381,6 +2382,7 @@
 0826c620 src/io-media-nvidia/nv_pci_get.cc
 0826c6a0 src/io-media-nvidia/nv_pci_sector.cc
 0826c700 src/io-media-nvidia/nv_pci_dtor.cc
+0826c740 src/io-media-nvidia/nv_hli_ctor.cc
 0826c800 src/io-media-nvidia/nv_hli_load.cc .gcc_except_table=0837f624
 0826ca80 src/io-media-nvidia/nv_hli_update.cc
 0826ccc0 src/io-media-nvidia/nv_hli_btn_hit.cc
