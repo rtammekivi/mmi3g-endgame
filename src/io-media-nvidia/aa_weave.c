@@ -167,8 +167,16 @@ static struct {
     unsigned at[64];
     unsigned pushed, prev, lone;
     int armed, ok, off;
-    unsigned last, seen, fresh, same, n, sum, min, max, moved;
+    unsigned last, last_ms, seen, fresh, same, n, sum, min, max, moved;
 } ls;
+
+static void lat_calibrate(int off)
+{
+    if (!ls.ok || ls.off != off)
+        ls.moved++;
+    ls.off = off;
+    ls.ok = 1;
+}
 
 void aa_lat_reset(void)
 {
@@ -180,7 +188,10 @@ void aa_lat_reset(void)
 void aa_lat_push(unsigned k)
 {
     unsigned now = mono_ms();
-    if (!k || now - ls.prev >= 300) {
+    if (k && now - ls.prev >= 300 && ls.seen && ls.last_ms - ls.prev < now - ls.prev && now - ls.last_ms >= 100) {
+        lat_calibrate(ls.last - (k - 1));
+        ls.armed = 0;
+    } else if (!k || (!ls.ok && now - ls.prev >= 300)) {
         ls.lone = k;
         ls.armed = 1;
     }
@@ -202,14 +213,11 @@ void aa_lat_cap(void *worker)
     ls.last = id;
     ls.fresh++;
     now = mono_ms();
+    ls.last_ms = now;
     if (ls.armed && now - ls.at[ls.lone & 63] >= 40) {
         ls.armed = 0;
-        if (now - ls.at[ls.lone & 63] < 400) {
-            if (!ls.ok || ls.off != (int)(id - ls.lone))
-                ls.moved++;
-            ls.off = id - ls.lone;
-            ls.ok = 1;
-        }
+        if (now - ls.at[ls.lone & 63] < 400)
+            lat_calibrate(id - ls.lone);
     }
     if (!ls.ok)
         return;

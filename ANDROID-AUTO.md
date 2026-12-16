@@ -392,8 +392,10 @@ Switches (io-media, read every second or two, default 0 = as before):
 Log lines every ~5 s in `iom_dbg.txt`: `cap ... one <0|1> field <0|1> early <n> skip <n>` (first-field hand-offs,
 early copies dropped) and `lat <s>s new <n> same <n> push-cap <min>/<avg>/<max> ms of <n> (off <d>, moved <n>) ring
 <avg> max <n> wait <avg>/<max> ms of <n>`: time from the push into the decoder to the capture hand-off per picture,
-matched by the serial the DSP writes into each frame (`off` is serial minus push index, found when a picture arrives
-after a 0.3 s gap; `moved` counts its changes, a wrong `off` shifts the times by 33 ms until the next gap), `ring` the layer buffers still
+matched by the serial the DSP writes into each frame (`off` is serial minus push index, set when a picture is pushed
+after a 0.3 s gap from the serial still on screen, which belongs to the picture pushed before the gap; until the
+first such gap it comes from the first new serial after the session's first push, which is one too high when the
+DSP dropped that picture; `moved` counts its changes, a wrong `off` shifts the times by 33 ms), `ring` the layer buffers still
 waiting for the compositor when a picture is rendered (-1: sink not recognised), `wait` the time blocked on a layer
 buffer.
 
