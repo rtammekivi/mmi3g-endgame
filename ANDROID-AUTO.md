@@ -478,6 +478,82 @@ Car test (new card for io-media, new `aad`):
    same drop count as the others (median 17 against 19) but twice the largest queue (median 72 KB against 37 KB;
    115 KB for the 718 ms at 998.8 s, just after the guidance ended and the map was drawn anew).
 
+## Car test: native rework (card of 2026-12-16)
+
+One card with everything since `08045d807a`: Android Auto as a state of the HMI state machine, the media audio
+through io-media's live PCM input, the reader that Bluetooth audio shares with it, event-driven position and track
+info, the cluster pages from the cluster state machine, traces behind switch files. Nothing of it has been on the
+car. Riskiest first; stop at the first step that fails and pull the logs. The older "Car test: native source"
+sections below hold the detail of behaviour that is meant to be unchanged.
+
+Before: `touch /HBpersistence/iom_dbg /HBpersistence/a2dp_dbg /HBpersistence/hmi_trace` and restart the unit, or
+`/fs/tmpfs/iom_dbg.txt`, `/fs/tmpfs/a2dp_dbg.txt` and the HMI's media lines in `sloginfo` stay empty
+(`/HBpersistence/pss_monitor` only for a stack problem: it slows the stack and logs the phonebook). Pull
+`/tmp/aad.log`, `/tmp/aa-hmi.log`, `/fs/tmpfs/iom_dbg.txt`, `/fs/tmpfs/a2dp_dbg.txt`, `/tmp/adblink.log` and
+`sloginfo` after each block. The flashed `adblink` is the one of `08045d807a`; the new one is tried from RAM in
+block 9.
+
+1. Start without the phone. The unit comes up on the last source, the relay answers, `/tmp/aa-hmi.log` exists.
+   A mistake in the added state machine tables or the system constant would show here as an HMI that restarts
+   (`FatalSystemError` in `sloginfo`). RADIO, MEDIA, NAV, CAR, SETUP, the source list and the cluster's audio
+   and list pages work as stock; the Android Auto row is in the source list, grey; the Bluetooth row is grey
+   without a phone. `aad.log`: `player: serving /dev/aad/player, read for 48000 Hz 2 ch PCM as the phone sends
+   it`.
+2. Android Auto music through the live input. Radio playing, connect the phone, start music on it: `aad.log`
+   `source: the phone plays, asking the MMI for the Android Auto source`, `player: play`, `pcm: pid <io-media>
+   reads the phone's media audio, <ms> ms from before dropped`; `iom_dbg.txt` `cushion 250ms before <n> bytes, the
+   source was dry`; HMI `source: media takes the audio (SM event 1084)`, `source: media has the audio focus,
+   source 12 gets its connection`. The radio plays until the music does. Listen for five minutes: same pitch and
+   quality as before, no dropouts, no crackle. Every 5 s `pcm: <n> reads, ... <ms> ms waiting, 0 ms lost in 0
+   overruns, longest wait <ms> ms`: `waiting` stays under 100, `longest wait` near the phone's packet time. A
+   `pcm: nobody read for 1000 ms, dropped` line means io-media stopped reading: pull `iom_dbg.txt` and `pidin`.
+   A repeated `cushion ... the source was dry` while music plays means the DSP ran empty: note how often.
+3. Pause and play on the phone: silence at once, HMI and cluster show the pause after about 1.5 s (`iom_dbg.txt`
+   `phone state=2`, then `phone pause applied`), play continues with one `cushion` line. Pause with the volume
+   knob: `player: pause`, `flush req reason=pause ... discard=2`, `pcm: <ms> ms not read dropped, the player
+   stops`; press again: `player: play`, `discard end pause: play` (or `the device plays`), music within half a
+   second. Ten times in a row: it always comes back.
+4. Skip. NEXT and PREV on the MMI or wheel with the stock media screen in front: `player: next`, `flush req
+   reason=next ... discard=1`, `flush reason=next dropped=<n> ...`, `discard end skip: the device reports the new
+   track` and a `cushion ... after a flush` line; the old track stops at once and the new one starts from its
+   first note. `discard end skip: backstop, the device reported no new track` means the phone sent no track
+   info within 600 ms; note whether the start was cut or old audio came through. Skip from the Android Auto
+   picture and on the phone: `flush req reason=device`. Skip five times quickly, skip while paused: no stuck
+   silence.
+5. State machine. From the radio a short MED: Android Auto comes to the front (`key 2: Android Auto's key,
+   Android Auto comes to the front`, `state machine: Android Auto entered`), its music gets the audio, MED lit.
+   MED again in front: stays, Android Auto's media view. MED held 0.8 s: `key 2 held for 800 ms: the stock key`,
+   the stock media screen. Short NAV: Android Auto's map; NAV held: the stock navigation. TUN: the radio screen
+   and the radio's audio, `player: pause` or `stop`. BACK or the hide key from Android Auto: the application
+   that was under it, or the stock media screen of the Android Auto source when its music plays over the radio.
+   SETUP in front of Android Auto: the setup of the application under it. Bottom-right key: the sound menu
+   (`sound: opening the sound menu (SM event 1083)`), BACK returns to Android Auto. No screen flashes in
+   between and no key acts twice.
+6. Session end and start. Unplug while Android Auto music plays over the radio: `state machine: Android Auto
+   left`, `pcm: reader closed after <n> reads`, the radio plays within a second or two, the row goes grey. Plug
+   in again: the session, and music selects the source again. Restart the unit with the phone connected and
+   playing (step 9 of "selected by the phone"): the radio until the phone's music plays. `slay aad` during music
+   (it starts again): no hang, the source comes back.
+7. Bluetooth audio on the same reader (no Android Auto session). Play from a phone: `cushion 250ms before <n>
+   bytes, the source was dry`, clean start. Car NEXT/PREV: `flush req reason=next|prev ... discard=1`, `discard
+   end skip: the device reports the new track`; the new track starts without a piece of the old one and is not
+   cut. Car pause and play: `discard=2`, `discard end pause: play`. Skip and seek on the phone: about a quarter
+   second of the old audio plays out, nothing is flushed. Title, artist and album follow each track (`meta
+   trackev`), the progress bar moves (`pos event <ms> <length>` about once a second with a phone that reports
+   its position; with one that does not, note what the bar does). Pause on the phone: the MMI shows it
+   after 1.5 s. A click at a Bluetooth start with SBC at 48 kHz points at the stack's 20-packet ring ("Transport
+   and flush" in `A2DP.md`).
+8. Cluster. Audio page with Android Auto music: title, progress bar and artist; with Bluetooth: title only; with
+   SD: the stock lines. Wheel on the audio page: the list page with the track title on top (`cluster media list
+   shown`), the phone's browser or previous/next; change the source with the list up: the stock list for SD,
+   no empty page. Navigation page: the stock page with the media header.
+9. Traces off. `rm /HBpersistence/iom_dbg /HBpersistence/a2dp_dbg /HBpersistence/hmi_trace`, restart: the two
+   trace files are not written, Android Auto and Bluetooth play as in 2 and 7.
+10. The new `adblink` from RAM ("adblink from RAM" in `DEBUGGING.md`): push `out/build/fw/adblink-ram` and
+   `tools/adblink-ram.sh`, start it, check that the relay answers again and `/tmp/adblink.log` has `idle:
+   waiting for a USB device` only when the state changes, not every 200 ms. Unplug and plug the phone: `woken for
+   devno <n> gen <n>`. A restart of the unit returns to the flashed one.
+
 ## Car test: pause, sound menu, top-left key (after card 1126)
 
 Built 2026-12-15, not yet on the car. Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and `iom_dbg.txt` afterwards.
@@ -500,18 +576,17 @@ Branch `t3/aa-native-source`, built 2026-12-15, not yet on the car. The MME data
 creates (the new slot row). Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and `/fs/tmpfs/iom_dbg.txt` afterwards.
 
 1. Boot without the phone: the source list (MEDIA, source softkey) is as before, no Android Auto row. `aad.log` has
-   `player: serving /dev/aad/player, feed /dev/aad/media.wav at 48000 Hz` and `wav: serving /dev/aad/media.wav, 48000
-   Hz 2 ch, read by the media player, hold 300 ms, lead 600 ms`. Radio, SD, Jukebox and Bluetooth audio play and switch as before.
+   `player: serving /dev/aad/player, read for 48000 Hz 2 ch PCM as the phone sends it`. Radio, SD, Jukebox and Bluetooth audio play and switch as before.
 2. Connect the phone with the radio playing: `player: available`; within a few seconds the source list has an
    "Android Auto" row with its own icon. The radio keeps playing as long as the phone plays nothing.
 3. Select the row: the radio stops, `player: play`, the phone starts its music (`player: phone plays`), heard on the
-   speakers. `iom_dbg.txt`: `feed /dev/aad/player plays /dev/aad/media.wav`. The media screen shows title, artist,
+   speakers. `aad.log`: `pcm: pid <io-media> reads the phone's media audio`. The media screen shows title, artist,
    album and the progress bar; the status line shows the Android Auto icon.
 4. Skip keys on the stock media screen (Android Auto not shown): `player: next` / `player: previous`, the phone
-   changes track, the title follows. About 1 s of the old track is still heard.
-5. Pause on the phone screen: silence, `player: phone paused`, then `feed clock 0` in `iom_dbg.txt` and `wav: clock
-   stopped`. It stays paused (no auto-play). Play on the phone: `player: phone plays`, `feed clock 1`, `wav: clock
-   runs again after <ms> ms`, the music continues where it stopped.
+   changes track, the title follows; the old track stops at once (step 4 of "native rework").
+5. Pause on the phone screen: silence, `player: phone paused`, then `phone state=2` and `phone pause applied` in
+   `iom_dbg.txt`. It stays paused (no auto-play). Play on the phone: `player: phone plays`, `phone state=1`, the
+   music continues where it stopped.
 6. TUN: the radio plays and the phone pauses (`player: pause` or `player: stop`). MED back: Android Auto resumes
    (`player: play`).
 7. Volume knob press (mute) and release; a phone call or the SDS key while Android Auto plays: paused and resumed
@@ -561,7 +636,7 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
    takes the audio` (or `is not ready after 15 s`), `source: media takes the audio (SM event 1084)`, `source: media
    has the audio focus, source 12 gets its connection`, a short gap for the audio connection
    (`AM STOP <tuner>`, `AM START 20`) and `aad.log`
-   `player: opened by pid <io-media>`, `player: pid <n> asks for the feed, session 1`, `player: play` and `source:
+   `player: opened by pid <io-media>`, `pcm: pid <n> reads the phone's media audio`, `player: play` and `source:
    Android Auto plays <ms> ms after the MMI's answer` with up to 15000 ms or so; the music plays. Card
    `0c62558b9c` gave up after 8 s here and the radio came back.
 10. The same after a restart of the unit (`slog` `mmelauncher starting` near 54 s, `MME started successfully` near
@@ -606,23 +681,6 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
 6. Switch to SD or Jukebox with the audio page open: the bar goes, title and folder line are the stock ones (the
    folder line shows the folder again after the next track change at the latest). Bluetooth: title only, no bar.
 7. MMI status line (top of any screen): the Android Auto icon and the track title.
-
-## Car test: native source, skip and start
-
-1. Phone playing by its own choice (step 1 of "selected by the phone"): the music is heard without a silent second
-   before it; `aad.log` `wav 1: at 0, 600 ms behind live, 0 ms of it silence, phone playing`. Selected in the source
-   list with the phone silent: `... <ms> ms of it silence`, then `wav: phone audio <n> starts`.
-2. Play for a few minutes: no dropouts, no `padded` lines beyond the start, `wav <n>: ... lead <ms> ms` in the 5 s
-   statistics stays near 600. Dropouts or `graph lost`: `echo 'iom.lead 900' > /fs/tmpfs/aa_audio`, `slay aad`; if
-   it is clean, try 450.
-3. Skip with the steering wheel or the MMI keys: the old track stops at once, the new one starts from its first
-   note within about a second. Logs as listed under "Skip". Note `took=` and whether `seek=0`.
-4. Skip several times quickly; skip while paused; skip from the Android Auto screen: no stuck silence, the last
-   track plays.
-5. If the start of the new track is clipped: `media.skipdrop 100`; if a bit of the old track is heard after the
-   skip: `media.skipdrop 400`.
-6. Pause and resume on the phone a few times: resumes without added delay (`wav <n>: ... ms behind live` in the
-   statistics does not grow).
 
 ## Car test: native source, last mode
 
@@ -669,7 +727,7 @@ A leftover `media.native`, `media.focus`, `restore` or `iom.back` line in `/HBpe
    `AM R 21` and no `MEDIA` line. `aa-hmi.log` has no `MEDIA`, `AAM`, `cluster title:`, `(watch)` or `-> 190095`
    line.
 2. Android Auto shown, its music playing, next and previous on the MMI and on the wheel: `aa-hmi.log` `key 14 P
-   shown`, `aad.log` `player: next` (not `key P 14`), the track changes with the flush of "skip and start".
+   shown`, `aad.log` `player: next` (not `key P 14`), the track changes with the flush of step 4 of "native rework".
 3. Android Auto shown with the radio as the source (phone silent): next and previous change the station; the phone
    is not touched.
 4. Keys: "NAV, MED and TUN during a session" below.
@@ -685,21 +743,20 @@ A leftover `media.native`, `media.focus`, `restore` or `iom.back` line in `/HBpe
 ## Car test: native source and Bluetooth audio
 
 Phone A on USB with Android Auto and paired for Bluetooth audio; phone B, if there is one, paired for Bluetooth
-audio only. `iom_dbg.txt` is the witness of which input a graph got.
+audio only. `aad.log`'s `pcm:` lines tell when io-media reads Android Auto's audio.
 
 1. No session, Bluetooth audio from A: plays, skips and shows its title as on the stock firmware; `iom_dbg.txt` has
-   `flush req reason=next` on a skip and no `feed` line.
+   `flush req reason=next` on a skip.
 2. Start the session with A while its Bluetooth audio plays: the music moves to Android Auto: `aad.log` `source:
    the phone plays, asking the MMI for the Android Auto source`, HMI `source: the phone plays: source 11 -> 12`,
-   `iom_dbg.txt` `feed /dev/aad/player plays /dev/aad/media.wav` and from there `feed clock` lines instead of
-   `flush` lines. No gap longer than the source change, no doubled audio.
+   `aad.log` `pcm: pid <io-media> reads the phone's media audio`. No gap longer than the source change, no doubled
+   audio.
 3. Pause on the phone: HMI `source: the phone released the media focus, the source before is Bluetooth audio,
    source 12 stays`; it stays paused. Play: it continues.
 4. In the source list pick Bluetooth during the session: within a few seconds the source is Android Auto again
    (`source 11 -> 12`) and the music plays; no loop of source changes in `aa-hmi.log`.
 5. Unplug A while Android Auto plays and the source before was Bluetooth: `source: source 12 ends, back to source
-   11, Android Auto stays the last source`, the music continues over Bluetooth (`iom_dbg.txt` has no `feed` line for the new graph, `feed clock` lines
-   stop).
+   11, Android Auto stays the last source`, the music continues over Bluetooth (`aad.log` `pcm: reader closed after <n> reads`).
 6. Phone B playing over Bluetooth as the source, A connected with Android Auto and silent: B keeps playing. Start
    music on A: source 12, B's player is paused by the stock source change. Pick Bluetooth again: B plays, A
    pauses (`player: stop`).

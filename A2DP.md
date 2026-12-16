@@ -215,7 +215,7 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   and Android Auto alike. Bluetooth playing, NEXT and PREV on the car: the new track starts without a piece of the
   old one and its start is not cut. Pause on the car: silent at once, no blip of music after it; play resumes. Skip
   on the phone: the old track plays out for about a quarter second, then the new one. `iom_dbg.txt`: `cushion 250ms`
-  at the start, `flush req reason=1|2|9 ...`, `flush reason=...`, `discard end skip: the device reports the new
+  at the start, `flush req reason=next|prev|pause ...`, `flush reason=...`, `discard end skip: the device reports the new
   track` (`backstop` means the phone sent no track event within 600 ms), `discard end pause: play`.
 - First boot right after a flash: no reconnect and next/pause dead until a manual restart. No logs yet.
 - SBC plays about 6 dB quieter than AAC and SD. Candidate: +6 dB input gain on c20 only while the stream is SBC
