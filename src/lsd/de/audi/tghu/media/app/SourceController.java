@@ -239,7 +239,7 @@ public class SourceController
             this.note("source 12 not activated");
         }
         this.byPhone = !bl5 && (bl3 || bl2);
-        this.tunerBefore = !bl5 && bl2;
+        this.tunerBefore = bl2;
     }
 
     private void mediaTakesAudio() {
@@ -288,7 +288,7 @@ public class SourceController
     }
 
     private boolean leaveSource(int n) {
-        boolean bl = this.byPhone && this.tunerBefore;
+        boolean bl = this.tunerBefore;
         boolean bl2 = this.audioWaits;
         this.audioWaits = false;
         this.byPhone = false;
@@ -326,14 +326,16 @@ public class SourceController
 
     private void keyLight(int n) {
         boolean bl = n == 2 && this.byKey;
-        if (!TunerStatus.hmiActive && !bl) {
+        boolean bl2 = n == 1 && this.byKey && !TunerStatus.hmiActive;
+        if (!TunerStatus.hmiActive && !bl && !bl2) {
             return;
         }
         try {
             KbdService kbdService = Framework.getKeyboardService();
             if (kbdService != null) {
-                kbdService.setHKIlluminationExclusive(n, true);
-                this.note("key " + n + " lit, " + (bl ? "MED pressed" : "the radio is the stock application") + " and " + (n == 2 ? "media" : "the tuner") + " has the audio");
+                int n2 = bl2 ? Framework.getStartupManager().getLastmode() : n;
+                kbdService.setHKIlluminationExclusive(n2, true);
+                this.note("key " + n2 + " lit, " + (bl ? "MED pressed" : bl2 ? "the stock application's key after MED" : "the radio is the stock application") + " and " + (n == 2 ? "media" : "the tuner") + " has the audio");
             }
         }
         catch (Throwable throwable) {
