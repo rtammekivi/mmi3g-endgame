@@ -304,7 +304,7 @@ int MediaRm_io_devctl(struct resmgr_context *ctp, io_devctl_t *msg, struct Media
                 status = 14;
             else {
                 DATA[0] = dev->avail;
-                dev->avail &= ~(16 | 32 | 256 | 512);
+                dev->avail &= ~(4 | 8 | 16 | 32 | 256 | 512);
                 if (StarRec_PAL_MutexSignal(dev->mutex) != 0)
                     status = 14;
                 else

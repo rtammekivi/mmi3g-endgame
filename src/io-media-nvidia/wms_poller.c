@@ -99,6 +99,26 @@ static void pause_apply(struct wms *h)
     iom_dbg_line(line, sprintf(line, "phone pause applied flags=%x\n", h->priv->flags));
 }
 
+static void position(struct wms *h)
+{
+    int tp[2];
+    char line[64];
+    int r;
+
+    pthread_mutex_lock(&h->priv->mutex);
+    r = wms_dcmd(h->priv, 0x4008056e, tp, 8);
+    if (r == 0) {
+        h->priv->pos = tp[0];
+        h->priv->dur = tp[1];
+    } else
+        h->priv->dur = 0;
+    pthread_mutex_unlock(&h->priv->mutex);
+    if (r == 0)
+        iom_dbg_line(line, sprintf(line, "pos event %d %d\n", tp[0], tp[1]));
+    else
+        iom_dbg_line(line, sprintf(line, "pos event r=%d\n", r));
+}
+
 static void poller_wait(long usec)
 {
     struct timeval tv;
@@ -121,7 +141,6 @@ void *wms_poller(struct wms *h)
     int sys;
     int r;
     int old;
-    int empty = 0;
     char line[80];
 
     for (;;) {
@@ -158,19 +177,12 @@ void *wms_poller(struct wms *h)
                 return 0;
             }
             pthread_mutex_unlock(&h->priv->mutex);
-            if (state) {
-                empty = 0;
-            } else if (++empty > 8) {
-                if (empty == 9)
-                    iom_dbg_line(line, sprintf(line, "player poller: signalled without an event, polling every 20 ms\n"));
-                else
-                    empty = 10;
-                poller_wait(20000);
-            }
             if (state & 4)
                 AoLog(2, msg_stream);
             if (state & 32)
                 AoLog(2, msg_position);
+            if (state & (16 | 32))
+                position(h);
             if (state & 8)
                 AoLog(2, msg_command);
             if (state & 16) {

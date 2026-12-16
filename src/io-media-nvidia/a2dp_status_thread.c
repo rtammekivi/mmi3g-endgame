@@ -64,8 +64,6 @@ void io_log(const char *module, int level, const char *fmt, ...) __asm__("FUN_08
 int wms_bt_rate(const char *url, int x) __asm__("FUN_0805e828");
 void nv_track_open(struct a2dp *c, int x) __asm__("FUN_08059164");
 void nvaudio_emit_status(struct a2dp *c) __asm__("FUN_08050a24");
-void a2dp_poll_metadata(struct a2dp *c, int *sent);
-int a2dp_poll_position(struct a2dp *c);
 void a2dp_flush_run(struct a2dp *c);
 void a2dp_flush_end(struct a2dp *c);
 int sprintf(char *s, const char *fmt, ...);
@@ -84,9 +82,6 @@ void *a2dp_status_thread(void *arg)
     int cur;
     char line[80];
     void *filter;
-    int tick = 0;
-    int sent = 0;
-    int down = 0;
 
     while ((filter = c->filter)) {
         a2dp_flush_run(c);
@@ -154,14 +149,8 @@ void *a2dp_status_thread(void *arg)
                 mutex_unlock_dbg(c->stop_mutex, msg_gr_stop_mutex);
             }
         }
-        if (state == 4) {
-            if (++tick % (down ? 100 : 10) == 0)
-                down = a2dp_poll_position(c) != 0;
-            if (!down && tick % 40 == 0)
-                a2dp_poll_metadata(c, &sent);
-        }
         clock_gettime(0, &ts);
-        ns = ts.tv_nsec + 50000000;
+        ns = ts.tv_nsec + 500000000;
         ts.tv_nsec = ns % 1000000000;
         ts.tv_sec += ns / 1000000000;
         mutex_lock_dbg(c->bt_mutex, msg_gr_bt_mutex, src_file, 571);

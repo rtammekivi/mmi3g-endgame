@@ -202,73 +202,29 @@ static void a2dp_emit_metadata(struct a2dp_trk *t)
     nv_emit(t->owner, 14, &e, sizeof e);
 }
 
-void a2dp_poll_metadata(struct a2dp_trk *t, int *sent)
-{
-    char old[2][256];
-    char line[160];
-    int r;
-
-    pthread_mutex_lock(t->file_mutex);
-    memcpy(old[0], t->frames[0].text, 256);
-    memcpy(old[1], t->frames[1].text, 256);
-    pthread_mutex_unlock(t->file_mutex);
-    r = a2dp_load_tags(t, 0, 1);
-    if (r != 0)
-        return;
-    if (*sent && strcmp(old[0], t->frames[0].text) == 0 && strcmp(old[1], t->frames[1].text) == 0)
-        return;
-    if (!t->path || !(t->ev_flags & 2))
-        return;
-    *sent = 1;
-    a2dp_emit_metadata(t);
-    iom_dbg_line(line, sprintf(line, "meta poll evflags=%x path=%d title=%.40s artist=%.40s\n", t->ev_flags,
-                               t->path != 0, t->frames[0].text, t->frames[1].text));
-}
+struct wms_dev {
+    char pad[0x870];
+    int pos;
+    int dur;
+};
 
 struct wms_filter {
     int type;
     char pad[12];
-    void *dev;
+    struct wms_dev *dev;
 };
-
-static struct {
-    void *filter;
-    int pos;
-    int dur;
-    int polls;
-} a2dp_time;
-
-int a2dp_poll_position(struct a2dp_trk *t)
-{
-    struct wms_filter *f = t->filter;
-    int tp[2];
-    char line[64];
-    int r;
-
-    r = !f || !f->dev ? -2 : wms_dcmd(f->dev, 0x4008056e, tp, 8);
-    if (r != 0) {
-        if (a2dp_time.polls >= 0)
-            iom_dbg_line(line, sprintf(line, "pos down r=%d\n", r));
-        a2dp_time.polls = -1;
-        a2dp_time.filter = 0;
-        return -1;
-    }
-    a2dp_time.pos = tp[0];
-    a2dp_time.dur = tp[1];
-    a2dp_time.filter = f;
-    if (a2dp_time.polls < 0)
-        a2dp_time.polls = 0;
-    if (a2dp_time.polls++ % 20 == 0)
-        iom_dbg_line(line, sprintf(line, "pos poll %d %d\n", tp[0], tp[1]));
-    return 0;
-}
 
 int a2dp_phone_time(void *filter, long long *pos, long long *dur)
 {
-    int p = a2dp_time.pos;
-    int d = a2dp_time.dur;
+    struct wms_filter *f = filter;
+    int p;
+    int d;
 
-    if (!filter || a2dp_time.filter != filter || d <= 0 || p < 0)
+    if (!f || !f->dev)
+        return -1;
+    p = f->dev->pos;
+    d = f->dev->dur;
+    if (d <= 0 || p < 0)
         return -1;
     *pos = p < d ? p : d;
     *dur = d;
