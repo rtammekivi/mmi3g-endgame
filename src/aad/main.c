@@ -936,8 +936,8 @@ static void *gps_thread(void *arg)
 		for (;;) {
 			ssize_t n = read(fd, rec, sizeof(rec));
 
-			if (n < 0) {
-				logmsg("gps: read: %s", strerror(errno));
+			if (n <= 0) {
+				logmsg("gps: read: %s", n ? strerror(errno) : "end of file");
 				break;
 			}
 			if (gps_record(&gps, rec, n) != 1)
