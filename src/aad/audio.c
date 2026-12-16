@@ -2,7 +2,6 @@
 #include "pcm.h"
 #include "resample.h"
 #include "player.h"
-#include "mixroute.h"
 
 #include <errno.h>
 #include <pthread.h>
@@ -48,8 +47,6 @@ static struct {
 	pthread_cond_t mic_cond;
 	int mic_want;
 	unsigned long mic_reads;
-	char mix_out[48];
-	int mix_own;
 	int started;
 } a;
 
@@ -79,17 +76,12 @@ static snd_pcm_t *pcm_out_open(struct out *o, int *frag);
 
 static snd_pcm_t *out_open(struct out *o, int *frag)
 {
-	snd_pcm_t *h;
-
 	if (o->iom) {
 		*frag = 4096;
 		o->opens++;
 		return (snd_pcm_t *)o;
 	}
-	h = pcm_out_open(o, frag);
-	if (h && o->cfg.mix[0])
-		mix_route(o->cfg.mix, a.mix_out, a.mix_own, logmsg);
-	return h;
+	return pcm_out_open(o, frag);
 }
 
 static void out_close(struct out *o, snd_pcm_t *h, int drain)
@@ -99,8 +91,6 @@ static void out_close(struct out *o, snd_pcm_t *h, int drain)
 	if (drain)
 		snd_pcm_plugin_playback_drain(h);
 	snd_pcm_close(h);
-	if (o->cfg.mix[0])
-		mix_unroute(logmsg);
 }
 
 static snd_pcm_t *pcm_out_open(struct out *o, int *frag)
@@ -565,8 +555,6 @@ void audio_start(const struct audio_cfg *c, audio_state_cb state, audio_mic_cb m
 		return;
 	a.state = state;
 	a.mic_cb = mic;
-	snprintf(a.mix_out, sizeof(a.mix_out), "%s", c->mix_out);
-	a.mix_own = c->mix_own;
 	for (i = 0; i < AUDIO_STREAMS; i++) {
 		struct out *o = &a.out[i];
 
@@ -598,9 +586,6 @@ void audio_start(const struct audio_cfg *c, audio_state_cb state, audio_mic_cb m
 		logmsg("audio %s: %s (voice %s) %d Hz %d ch, conn %d/%d, prebuf %u ms, buf %u ms, idle %u ms, gain %d%%", names[i],
 		       o->cfg.dev, o->cfg.vdev[0] ? o->cfg.vdev : "-", o->cfg.rate, o->cfg.voices, o->cfg.conn, o->cfg.vconn, o->cfg.prebuf_ms, o->cfg.buf_ms,
 		       o->cfg.idle_ms, o->gain);
-		if (o->cfg.mix[0])
-			logmsg("audio %s: mixer input %s to %s%s", names[i], o->cfg.mix, c->mix_out,
-			       c->mix_own ? ", own graph" : "");
 		pthread_create(&t, NULL, out_thread, o);
 	}
 	for (i = 0; i < AUDIO_STREAMS; i++) {

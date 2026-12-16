@@ -160,7 +160,6 @@ static struct {
 	int voice_session;
 	int mic_open;
 	int native;
-	int phone_state;
 	int media_flow;
 	int media_conn;
 	volatile int play_held;
@@ -604,7 +603,6 @@ static void media_player(const char *line)
 	int state, seconds;
 
 	if (sscanf(line, "AAM STATE %d %d", &state, &seconds) == 2) {
-		g.phone_state = state;
 		player_position(seconds);
 	} else if (!strncmp(line, "AAM META ", 9)) {
 		snprintf(buf, sizeof(buf), "%s", line + 9);
@@ -1643,7 +1641,6 @@ static void run_session(void)
 	g.aa = NULL;
 	pthread_mutex_unlock(&g.aa_lock);
 	g.video_started = 0;
-	g.phone_state = 0;
 	g.media_flow = 0;
 	g.play_held = 0;
 	g.src_ask_us = 0;
@@ -1820,8 +1817,6 @@ int main(int argc, char **argv)
 			g.joy = argv[++i];
 		else if (!strcmp(argv[i], "-H") && i + 1 < argc)
 			g.keymap[9] = atoi(argv[++i]);
-		else if (!strcmp(argv[i], "-N") && i + 1 < argc)
-			g.keymap[5] = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-k") && i + 1 < argc) {
 			const char *p = argv[++i];
 			char *e;

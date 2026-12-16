@@ -22,7 +22,6 @@ struct audio_stream_cfg {
 	unsigned idle_ms;
 	int frag;
 	int frags;
-	char mix[24];
 };
 
 struct audio_cfg {
@@ -38,8 +37,6 @@ struct audio_cfg {
 	int iom_rate;
 	int media_playkey;
 	int gain[AUDIO_STREAMS];
-	char mix_out[48];
-	int mix_own;
 };
 
 void audio_defaults(struct audio_cfg *c);

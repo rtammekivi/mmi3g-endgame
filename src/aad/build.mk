@@ -1,6 +1,6 @@
 COMPONENTS += aad
 aad.out := aad
-$O/aad/aaudio $O/aad/iomplay $O/aad/vidctl $O/aad/aafeed $O/aad/vcapctl $O/aad/tlsbench: $O/aad/aad ;
+$O/aad/aaudio $O/aad/iomplay $O/aad/vidctl $O/aad/vcapctl $O/aad/tlsbench: $O/aad/aad ;
 $O/aad/28209.png $O/aad/28210.png $O/aad/28211.png: $O/aad/aad ;
 FW_EXTRA += efs+:bin/aad=$O/aad/aad efs+:bin/vcapctl=$O/aad/vcapctl efs+:bin/aaudio=$O/aad/aaudio
 FW_EXTRA += $(foreach n,28209 28210 28211,efs+:lsd/images/HMIMediaEvolution/$n.png=$O/aad/$n.png)
