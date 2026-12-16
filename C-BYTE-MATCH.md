@@ -5464,3 +5464,9 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   (`mov.l r1,@(4,r14)`) in the fallthrough block, which `try_crossjump_to_edge` refuses to split out of a multi-insn
   target; `dbr` then moves `mov #0,r1` into the branch's delay slot and the store into `bra`'s delay slot (PSSBSSProcess
   `btmgr_onEvent`).
+- **Prologue `mov #0,r10` reused for early zero stores before `r10` receives a later call result (GCC 3.4.4 `-Os
+  -fno-gcse`)**: `cse` runs before dead-code elimination, so a local initialized to `0` at the top (`void *buf = 0;`)
+  stays live and takes a callee-saved register when `cse` reuses it for earlier `0` stores across a call, even though
+  its first explicit read is after a later `buf = calloc(...)`. Assignments tested inline (`if ((p->f = alloc(...)) ==
+  0)`) compute `p` into a callee-saved base before the call and test `r0` directly without reloading `p->f`
+  (PSSBSSProcess `DataAccess_Call_OpenCB`).

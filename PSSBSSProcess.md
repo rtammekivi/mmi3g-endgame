@@ -1168,9 +1168,6 @@ it scored nothing; it was not started this round.
   `s0..s6` per case, `ent = p->e` beside `p`): ours is 130 halfwords short; the original keeps `ret` in r10 and `valid`
   in r11 (ours r11/r12) and loads each loop entry with `mov r3,r0; shld r1,r0; mov.l @(r0,r8)`.
 - 08048b0c is a PLT-style jump stub, not C.
-- DataAccess_Call_OpenCB (080ba5f0, 778 of 778 halfwords, twin of DataAccess_Call_CloseCB, `ctx->m->` style): 140 aligned lines
-  differ with `register const char *str __asm__("r13")` (177 without); the original holds `ctx->type` in r12 (stores it as the
-  constant 1 inside the `type == 1` arm) and `mov #0,r10` in the prologue.
 - smlp_Process (080b2200, 848 of 848 insns): 491 aligned lines differ; frame 0x25c against the original's 0x28c, the original keeps
   more locals in the frame and its `ret` zero in r11.
 - RcCtrl_Init (08102038, `DataCtrl_Init` shape with the inlined `sRcCtrl_CheckDefValues` as a static inline, 1090 of 1090 insns):
