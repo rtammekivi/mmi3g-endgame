@@ -5756,6 +5756,10 @@ falls into the image into a symbol, constants included. So a changed binary is n
   `#: sym <name> <address>` defines a name the objects need, `#: word <address> <symbol or value>` writes a word.
 - A data section with an address on the object line is not copied; it must come out equal to the stock bytes
   there, so the object cannot add or reorder statics. Without the address, read-only data moves with the code.
+  New zeroed statics (`.bss`) go after the stock `.bss`. Other new writable data must be put in a `.newdata`
+  section (`__attribute__((section(".newdata")))`, e.g. a `PTHREAD_MUTEX_INITIALIZER`: a zeroed QNX mutex is not
+  created by the kernel on contention); it follows the new `.bss`, and the data segment's file part grows over
+  the stock `.bss` to hold it.
   `.eh_frame` and LSDAs are dropped: no exception may pass through a moved function.
 - `tools/pack_fw.sh` takes `efs+:<path>=<file>` for a file the stock efs-system does not have, and `FW_EXTRA`
   in a `build.mk` adds entries to `make fw`.

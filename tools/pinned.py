@@ -105,7 +105,7 @@ def main():
             objs.append((p[1], int(p[2], 16), {k: int(v, 16) for k, v in (x.split("=") for x in p[3:])}))
 
     defined, undefined = set(), set()
-    fixed, body, bss = [], [], []
+    fixed, body, bss, newdata = [], [], [], []
     for path, addr, given in objs:
         o = open(path, "rb").read()
         secs = sections(o)
@@ -128,6 +128,8 @@ def main():
                 body.append((path, name))
             elif typ == 8:
                 bss.append((path, name))
+            elif name == ".newdata":
+                newdata.append((path, name))
             else:
                 sys.exit("%s: writable section %s needs its stock address" % (path, name))
     missing = []
@@ -155,6 +157,11 @@ def main():
             if bss:
                 f.write("  .newbss 0x%08x (NOLOAD) : {\n" % bss_base)
                 for path, name in bss:
+                    f.write("    %s(%s)\n" % (path, name))
+                f.write("  }\n")
+            if newdata:
+                f.write("  .newdata %s : {\n" % ("ALIGN(8)" if bss else "0x%08x" % bss_base))
+                for path, name in newdata:
                     f.write("    %s(%s)\n" % (path, name))
                 f.write("  }\n")
             f.write("  .patch 0x%08x : {\n" % base)
@@ -218,6 +225,28 @@ def main():
                 p[5] = end - p[2]
                 struct.pack_into("<8I", image, img.phoff + 32 * i, *p)
                 changed.append("%08x %5d bytes of new .bss after the data segment" % (bss_base, end - bss_base))
+    if ".newdata" in secs:
+        at, n, blob = secs[".newdata"]
+        img = Elf(image)
+        cut = data[1] + data[4]
+        grow = at + n - data[2] - data[4]
+        for i, p in enumerate(img.phdrs()):
+            if p[:4] == data[:4]:
+                p[4] += grow
+                p[5] = max(p[5], p[4])
+            elif p[0] != 0 and p[1] >= cut:
+                p[1] += grow
+            struct.pack_into("<8I", image, img.phoff + 32 * i, *p)
+        if img.shoff:
+            for i in range(struct.unpack_from("<H", image, 0x30)[0]):
+                o = img.shoff + 40 * i + 16
+                off = struct.unpack_from("<I", image, o)[0]
+                if off >= cut:
+                    struct.pack_into("<I", image, o, off + grow)
+            if img.shoff >= cut:
+                struct.pack_into("<I", image, 0x20, img.shoff + grow)
+        image[cut:cut] = bytes(grow - n) + blob
+        changed.append("%08x %5d bytes of new initialized data after the .bss" % (at, n))
     if shift:
         head = bytearray(image[:HEAD])
         hdr = Elf(head)

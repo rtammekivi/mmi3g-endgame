@@ -115,7 +115,7 @@ static void *early[8];
 static struct {
     int count;
     unsigned owner;
-} early_lock;
+} early_lock __attribute__((section(".newdata"))) = { 0x80000000, 0xffffffff };
 
 void aa_early_mark(void *surf, int on)
 {

@@ -56,7 +56,7 @@ static struct {
 static struct {
     int count;
     unsigned owner;
-} fl_lock;
+} fl_lock __attribute__((section(".newdata"))) = { 0x80000000, 0xffffffff };
 
 static long now_ms(void)
 {
@@ -210,17 +210,16 @@ void a2dp_flush_run(struct a2dp *c)
     int r;
     long t0;
 
+    pthread_mutex_lock(&fl_lock);
     if (fl.ctx != c) {
-        pthread_mutex_lock(&fl_lock);
         fl.ctx = c;
         fl.req = 0;
-        pthread_mutex_unlock(&fl_lock);
-        return;
     }
     reason = fl.req;
+    fl.req = 0;
+    pthread_mutex_unlock(&fl_lock);
     if (!reason)
         return;
-    fl.req = 0;
     if (pthread_mutex_lock(c->stop_mutex) != 0)
         return;
     if ((c->state != 4 && (reason != PAUSE || c->state != 2)) || !c->graph || !c->graph->audio) {
