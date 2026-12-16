@@ -1684,6 +1684,7 @@ static void *signal_thread(void *arg)
 	feedrm_close();
 	if (g.announced)
 		hmi_send("SESSION 0\n");
+	player_session(0);
 	stop_graph();
 	feedrm_detach();
 	player_detach();
