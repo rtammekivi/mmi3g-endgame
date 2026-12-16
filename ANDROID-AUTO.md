@@ -1362,6 +1362,7 @@ unconverted. MME owns the graph and the controls.
 | MMI3GApplication device type (DSI) | 12 (`media_list_devices.cc`) | 10 |
 | MMI3GApplication media type, controller | 9, 1: stream session, skip through the player | the same |
 | HMI source, changer, list model | 12, 9, 20362 | 11, 8, 20014 |
+| HMI installed flag (`MediaConfiguration`) | `SysConst` 63, default 1, no coding behind it | `SysConst` 59 |
 | HMI audio connection | 20 | 20 |
 | Source list icons | 28209-28211 (`src/aad/icons.py`) | 8235, 8433, 8434 |
 

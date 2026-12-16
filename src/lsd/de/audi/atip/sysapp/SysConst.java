@@ -51,6 +51,7 @@ public class SysConst {
     public static final int EOLFLAG_JOYSTICK_INDEX = 50;
     public static final int EOLFLAG_MEDIA_INDEX = 22;
     public static final int EOLFLAG_MEDIA_DEVICES_BLUETOOTH_INDEX = 59;
+    public static final int EOLFLAG_MEDIA_DEVICES_ANDROIDAUTO_INDEX = 63;
     public static final int EOLFLAG_MEDIA_DEVICES_USB_INDEX = 60;
     public static final int EOLFLAG_MEDIA_FILE_IMPORT_INDEX = 57;
     public static final int EOLFLAG_MEDIA_RIPPING_INDEX = 58;
@@ -296,6 +297,7 @@ public class SysConst {
         SysConst.data[50] = 1;
         SysConst.data[22] = 1;
         SysConst.data[59] = 1;
+        SysConst.data[63] = 1;
         SysConst.data[60] = 1;
         SysConst.data[57] = 1;
         SysConst.data[58] = 1;
