@@ -1,6 +1,9 @@
 #include "gen.h"
 #include "rt.h"
 #include <errno.h>
+#ifdef __GLIBC__
+#include <execinfo.h>
+#endif
 #include <fcntl.h>
 #include <math.h>
 #include <stdio.h>
@@ -169,6 +172,16 @@ jobj M_java_lang_System__getEncoding__I_4Ljava_lang_String_2(J2cThread *t, jint 
 
 jobj M_java_lang_Throwable__fillInStackTrace___4Ljava_lang_Throwable_2(J2cThread *t, jobj e)
 {
+#ifdef __GLIBC__
+    static int trace = -1;
+    if (trace < 0) trace = getenv("J2C_TRACE") != 0;
+    if (trace) {
+        void *pc[24];
+        int n = backtrace(pc, 24);
+        fprintf(stderr, "j2c: new %s\n", e->cls->name);
+        backtrace_symbols_fd(pc + 1, n - 1, 2);
+    }
+#endif
     (void)t;
     return e;
 }

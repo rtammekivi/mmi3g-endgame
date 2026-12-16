@@ -31,7 +31,7 @@ done
 "$bu/binutils/ar" rc libgcc.a _udivsi3_i4.o _sdivsi3_i4.o _movstr_i4.o _ashldi3.o _floatdisf.o libgcc2.o
 
 libs=()
-for name in libm.so.2 libc.so.2; do
+for name in libsocket.so.2 libm.so.2 libc.so.2; do
     python3 -I "$root/tools/sostub.py" "$root/layout/so/$name" "$name.s" > /dev/null
     "${as[@]}" -o "$name.o" "$name.s"
     "$ld" -EL -m shlelf_nto -shared -soname "$name" -o "$name" "$name.o"

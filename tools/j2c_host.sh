@@ -13,4 +13,4 @@ printf '%s\n' "$rt"/*.c "$gen"/gen*.c "$gen"/jni_fake.c | xargs -P "${J2C_JOBS:-
     h=$(cat "$s" "$rt"/*.h "$gen"/gen.h | sha1sum | cut -c1-16)
     o=$obj/$(basename "$s" .c).$h.o
     [ -e "$o" ] || { rm -f "$obj/$(basename "$s" .c)".*.o; gcc -c ${J2C_CFLAGS:--O1 -g} -std=gnu99 -fwrapv -fno-strict-aliasing -w -I"$rt" -I"$gen" -I"$root/src/libsysutil/include" "$s" -o "$o.tmp" && mv "$o.tmp" "$o"; }'
-gcc "$obj"/*.o -lm -pthread -ldl -rdynamic -o "$exe"
+gcc "$obj"/*.o -lm -lz -pthread -ldl -rdynamic -o "$exe"

@@ -30,6 +30,23 @@ static jobj bytes_of(J2cThread *t, const char *s, size_t n)
     return a;
 }
 
+void j2c_throw_msg(J2cThread *t, J2cClass *c, const char *msg)
+{
+    jobj s = 0, e;
+    if (t->exc) return;
+    if (msg && !(s = j2c_string_utf8(t, msg))) return;
+    t->keep[3] = s;
+    j2c_init_class(t, c);
+    e = t->exc ? 0 : j2c_new(t, c);
+    t->keep[3] = 0;
+    if (!e) return;
+    ((S_java_lang_Throwable *)e)->f_detailMessage = s;
+    t->keep[3] = e;
+    M_java_lang_Throwable__fillInStackTrace___4Ljava_lang_Throwable_2(t, e);
+    t->keep[3] = 0;
+    if (!t->exc) t->exc = e;
+}
+
 void j2c_throw_io(J2cThread *t, const char *msg)
 {
     jobj s = msg ? j2c_string_utf8(t, msg) : 0;

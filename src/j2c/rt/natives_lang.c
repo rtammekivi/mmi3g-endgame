@@ -421,7 +421,7 @@ void M_java_lang_J9VMInternals__initializeImpl__Ljava_lang_Class_2_4V(J2cThread 
 jobj M_java_util_TimeZone__getCustomTimeZone___3I_3Z_4Ljava_lang_String_2(J2cThread *t, jobj ints, jobj ok)
 {
     const char *tz = getenv("TZ");
-    if (!tz || !*tz) return 0;
+    if (!tz || !*tz) return j2c_string_utf8(t, "GMT");
     tzset();
     J2C_AELEM(ints, jint, 0) = (jint)(-timezone * 1000);
     J2C_AELEM(ints, jint, 1) = 0;

@@ -167,6 +167,13 @@ static jlong now_ns(void)
     return (jlong)ts.tv_sec * 1000000000 + ts.tv_nsec;
 }
 
+static jlong after(jlong ms, jint ns)
+{
+    jlong now = now_ns();
+    if (ms >= (0x7fffffffffffffffLL - now) / 1000000 - 1) return 0;
+    return now + ms * 1000000 + ns;
+}
+
 static void deadline(struct timespec *ts, jlong at)
 {
     ts->tv_sec = (time_t)(at / 1000000000);
@@ -290,7 +297,7 @@ void j2c_monitor_wait(J2cThread *t, jobj o, jlong ms, jint ns)
     t->notified = 0;
     t->wait_mon = m;
     pthread_mutex_unlock(&t->wlock);
-    if (ms || ns) until = now_ns() + ms * 1000000 + ns;
+    if (ms || ns) until = after(ms, ns);
     t->wnext = 0;
     for (w = &m->waiters; *w; w = &(*w)->wnext) ;
     *w = t;
@@ -347,7 +354,7 @@ void j2c_thread_sleep(J2cThread *t, jlong ms, jint ns)
         return;
     }
     j2c_enter_native(t);
-    if (ms || ns) wait_flag(t, &never, now_ns() + ms * 1000000 + ns);
+    if (ms || ns) wait_flag(t, &never, after(ms, ns));
     else sched_yield();
     j2c_leave_native(t);
     pthread_mutex_lock(&t->wlock);

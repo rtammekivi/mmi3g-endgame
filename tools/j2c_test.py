@@ -45,7 +45,7 @@ def one(name):
         return "ERROR %s: translate (see %s/j2c.log)" % (name, d)
     exe = os.path.join(d, "a.out")
     if run(["gcc"] + CFLAGS + ["-I" + RT, "-I" + d, "-I" + JNI_H] + glob.glob(os.path.join(RT, "*.c")) +
-           glob.glob(os.path.join(d, "gen*.c")) + [os.path.join(d, "jni_fake.c"), "-lm", "-pthread", "-ldl",
+           glob.glob(os.path.join(d, "gen*.c")) + [os.path.join(d, "jni_fake.c"), "-lm", "-lz", "-pthread", "-ldl",
                                                     "-rdynamic", "-o", exe], os.path.join(d, "cc.log"), timeout=600):
         return "ERROR %s: cc (see %s/cc.log)" % (name, d)
     try:

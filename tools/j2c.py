@@ -52,6 +52,7 @@ ROOT_CTORS = [
     ("java/io/IOException", "(Ljava/lang/String;)V"),
     ("java/lang/NumberFormatException", "(Ljava/lang/String;)V"),
     ("java/lang/NoSuchFieldException", "(Ljava/lang/String;)V"),
+    ("java/util/zip/DataFormatException", "(Ljava/lang/String;)V"),
 ]
 CHUNK = 2000000
 FIELD_OPS = ("getstatic", "putstatic", "getfield", "putfield")
