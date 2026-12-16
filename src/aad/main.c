@@ -850,8 +850,11 @@ static void source_answer(const char *s)
 		media_conn(1, "the MMI's answer");
 		return;
 	}
-	if (!g.src_ask_us)
+	pthread_mutex_lock(&g.aa_lock);
+	if (!g.src_ask_us) {
+		pthread_mutex_unlock(&g.aa_lock);
 		return;
+	}
 	g.src_answered = 1;
 	if (!strcmp(s, "LOADING")) {
 		if (!g.src_loading)
@@ -868,11 +871,10 @@ static void source_answer(const char *s)
 		logmsg("source: the MMI does not select Android Auto, the phone loses the media focus");
 		g.src_ask_us = 0;
 		g.src_drop_us = 0;
-		pthread_mutex_lock(&g.aa_lock);
 		if (g.aa)
 			aa_audio_focus(g.aa, AA_FOCUS_LOSS);
-		pthread_mutex_unlock(&g.aa_lock);
 	}
+	pthread_mutex_unlock(&g.aa_lock);
 }
 
 static void source_played(void)
@@ -1653,12 +1655,12 @@ static void run_session(void)
 	pthread_mutex_lock(&g.aa_lock);
 	aa_free(g.aa);
 	g.aa = NULL;
+	g.src_ask_us = 0;
+	g.src_drop_us = 0;
 	pthread_mutex_unlock(&g.aa_lock);
 	g.video_started = 0;
 	g.media_flow = 0;
 	play_take(0);
-	g.src_ask_us = 0;
-	g.src_drop_us = 0;
 	player_session(0);
 	feedrm_stop();
 	focus_session(0);
