@@ -5446,3 +5446,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   `@(r0,rN)` addressing; a void versus int callee return decides `jsr @r0` against `jsr @r1`.
 - **Spurious `extu.b` in `||` conditions** disappears when the file is compiled as C instead of C++ (bool typing).
 - **Array-delete loops** come from `delete[]` on a class whose element destructor has an empty body.
+- **An 8-byte by-value struct argument whose original loads word 0 before word 1** (where ours splits a `DImode` load
+  high-word first, overwriting the base register on the low word and shifting regrename ticks in the block and every
+  following block): the caller passes two separate `int` arguments, not an 8-byte struct (`nv_frame_done.cc`:
+  `nedl_aspect_fit(..., int m0, int m1)` plus `if (self->shown)` first and `short *` stores into `t.p0`/`t.p1`, 78 to 0).
+- **A constructor whose late scalar fields are stored before `vptr`, `owner` and 64-bit zeroed sub-objects**: those
+  scalars are in the initializer list while the 64-bit zero runs are inlined `memset`s in the constructor body
+  (`nv_hli_ctor.cc`, 46 to 0).
