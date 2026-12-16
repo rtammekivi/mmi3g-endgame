@@ -1485,6 +1485,7 @@
 08101cc4 src/PSSBSSProcess/xmodem_sendBlock.c
 08101d64 src/PSSBSSProcess/xmodem_send.c
 08101e80 src/PSSBSSProcess/RcCtrl_DeInit.c
+08102038 src/PSSBSSProcess/RcCtrl_Init.c .rodata=082f0040
 08102a88 src/PSSBSSProcess/GcfEnum_FromString.c
 08102ae8 src/PSSBSSProcess/GcfEnum_ToString.c
 08102b24 src/PSSBSSProcess/GcfEnum.c

@@ -5492,3 +5492,9 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   strict-aliasing gives `value`/`value2` and `len`/`len2` output-dependency chains of length 2 while `tmp` (`int`) has
   no output dependency on `unsigned long`; typing `len`/`len2` as `unsigned int` puts `tmp -> len -> len2` in one alias
   set so `tmp` has the longest critical path and schedules first (PSSBSSProcess `RemoteCtrl_Init`).
+- **Stopping `cse` + `rnreg` from turning `mov #0,r7` into `mov r11,r7` after a redundant null check (GCC 3.4.4 `-Os
+  -fno-gcse`)**: when an outer check `if (... || cfg == 0 || ...)` saves `(cfg == 0)` in `r11` and an inlined helper
+  checks `if (cfg == 0) { err = 1; ... } else { call(..., 0, ...); }`, `cse` knows `t == 0` on the `bf.s` edge and
+  replaces `(const_int 0)` with `(reg t)`, which `rnreg` turns into `mov r11,r7`. Writing `else if (err == 0)` keeps
+  the same control flow (since `err` is folded as 0) while breaking `t == 0` propagation in `cse`, leaving `mov #0,r7`
+  (PSSBSSProcess `RcCtrl_Init`).
