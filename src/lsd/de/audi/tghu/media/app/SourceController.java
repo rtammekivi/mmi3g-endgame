@@ -213,7 +213,6 @@ public class SourceController
     private boolean select(boolean bl3, boolean bl5) {
         boolean bl = this.mediaPlayer.audioMgr.hasAudioFocus();
         boolean bl2 = !bl && TunerStatus.hasAudioFocus;
-        this.byKey = bl5;
         this.note((bl5 ? "MED pressed" : bl3 ? "the phone plays" : "last source") + ": source " + this.activeSource + " -> 12, audio focus media " + bl + " tuner " + bl2);
         boolean bl4 = bl2 && !(this.activeSource == 12 && AbstractMultiMediaContent.ready());
         this.setHandover(bl4 ? WAITS : 0);
@@ -230,11 +229,9 @@ public class SourceController
             this.note("source 12 not activated");
             this.setHandover(0);
             this.audioTimer.cancel();
-            if (bl2 && !bl4) {
-                this.audioToTuner();
-            }
             return false;
         }
+        this.byKey = bl5;
         this.byPhone = !bl5 && (bl3 || bl2);
         this.tunerBefore = bl2;
         return true;
