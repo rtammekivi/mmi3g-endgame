@@ -2798,17 +2798,8 @@ they wait for a separate agent with a fresh approach.
 - `nv_ptl_mait.cc` (`CPtl_Mait::load`, 0x8269a20) matched once `seek` took one `long long`.
 - `nv_pgc_angle_index.cc` (0x826b6a0): `j = c` set before the test, `i = c` in the first arm of an inverted
   test (`!= 1`), and `c -= i; return c + 1;` so the result is computed in `c`'s register.
-- The `CHli` unit (0x826c740..0x826d500) is in C except its C2/C1. Parked `park/nv_hli_ctor.cc` (C2/C1, vtable 0x82c1000): the original stores the
-  two words at 0x308/0x30c first, ahead of the vptr and the owner; ours stores them after the six 8-byte
-  zeroings. Assigning them in the body, or the 8-byte words through an inline `clear()`, reorders the rest.
-  b28: zeroed through `unsigned *p = &g; p[0] = 0; p[1] = 0;` in the body, 23 of 48 (they still go last); a
-  struct pair, `int`/`long`/`void *` types and strict aliasing (29) don't move them up. b29: as fields (`g = 0;`
-  or `g(0)`) they take the original's `this + 0x2fc` base (`@(12,r3)`) where `p[0]` gives `this + 0x308`, 25;
-  the base then lands in r0 and its anti-dependence on the ranges' r0 keeps the stores last. In the body ahead
-  of plain range stores (no `hl_range` ctor) they issue first but the ranges lose their `this + 8` base (37);
-  `-fschedule-insns`, every body order with and without the ctor, and single/paired `-fno-*` flags don't help.
-  b31: `clear()` forms, the owner set in `CHli`, and other body orders are 25-26, and r0-r14 pins stay at 23; the
-  original's pool loads the vptr before `memset`.
+- The `CHli` unit (0x826c740..0x826d500) is in C (`nv_hli_ctor.cc` zeroes `gi`, `colit` and `btn` with `memset` in the
+  body after `valid(0), shown(0)` in the initializer list).
 - The ATS and DVD-Audio IFO classes (`CAtt_Srpt`, `CAott_Srpt`, `CAtsi`, `CAts_Pgcit`, `CAts_Pgci`, `CSappt`)
   follow the `CTt_Srpt` pattern. In the `CAtt_Srpt`/`CAott_Srpt` loaders the entry stores keep the loop's
   frame-slot loads behind them: the entry arrays sit in an anonymous union (alias set 0).
