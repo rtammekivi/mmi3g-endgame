@@ -1,10 +1,10 @@
 #include "gen.h"
+#include "rt.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-extern J2cClass *j2c_all_classes[];
 extern const J2cLitDesc j2c_lit_desc[];
 extern const char *const j2c_adesc[];
 void j2c_main(J2cThread *t, jobj args);
@@ -46,24 +46,6 @@ static void throw(J2cThread *t, jobj e)
     if (e) t->exc = e;
 }
 
-static size_t heap_used, heap_limit;
-
-static void *j2c_alloc(J2cThread *t, size_t n)
-{
-    void *p;
-    if (heap_used + n > heap_limit) {
-        fprintf(stderr, "j2c: heap limit of %lu bytes reached\n", (unsigned long)heap_limit);
-        exit(3);
-    }
-    p = calloc(1, n);
-    if (p) heap_used += n;
-    if (!p) {
-        jobj e = j2c_new_OutOfMemoryError(t);
-        if (e) t->exc = e;
-    }
-    return p;
-}
-
 jobj j2c_new(J2cThread *t, J2cClass *c)
 {
     J2cObject *o = j2c_alloc(t, c->size);
@@ -81,12 +63,20 @@ static void desc_of(J2cClass *c, char *buf, size_t n)
         snprintf(buf, n, "L%s;", c->name);
 }
 
+static pthread_mutex_t aclass_lock = PTHREAD_MUTEX_INITIALIZER;
+static J2cClass *aclasses;
+
 J2cClass *j2c_array_class(J2cClass *elem)
 {
-    static J2cClass *ifaces[2];
+    static J2cClass *ifaces[3];
     J2cClass *a;
     char buf[512];
     if (elem->arrayclass) return elem->arrayclass;
+    pthread_mutex_lock(&aclass_lock);
+    if (elem->arrayclass) {
+        pthread_mutex_unlock(&aclass_lock);
+        return elem->arrayclass;
+    }
     ifaces[0] = &K_java_lang_Cloneable;
     ifaces[1] = &K_java_io_Serializable;
     a = calloc(1, sizeof *a);
@@ -99,11 +89,15 @@ J2cClass *j2c_array_class(J2cClass *elem)
     a->access = 0x411;
     a->ifaces = ifaces;
     a->nifaces = 2;
+    a->direct = (const J2cClass *const *)ifaces;
     a->vtable = K_java_lang_Object.vtable;
     a->elem = elem;
     a->esize = (elem->flags & J2C_PRIMITIVE) ? elem->esize : (int)sizeof(jobj);
     a->init_state = 2;
+    a->init_thread = (J2cThread *)aclasses;
+    aclasses = a;
     elem->arrayclass = a;
+    pthread_mutex_unlock(&aclass_lock);
     return a;
 }
 
@@ -243,33 +237,39 @@ void j2c_aastore(J2cThread *t, jobj a, jint i, jobj v)
 
 void j2c_init_class(J2cThread *t, J2cClass *c)
 {
-    if (c->init_state == 2 || c->init_state == 1) return;
-    if (c->init_state == 3) {
+    int st;
+    if (c->init_state == 2) return;
+    st = j2c_init_begin(t, c);
+    if (st == 2 || st == 1) return;
+    if (st == 3) {
         throw(t, j2c_new_NoClassDefFoundError(t, j2c_string_utf8(t, c->name)));
         return;
     }
-    c->init_state = 1;
     if (c->super && !(c->flags & J2C_INTERFACE)) {
         j2c_init_class(t, c->super);
         if (t->exc) {
-            c->init_state = 3;
+            j2c_init_end(t, c, 3);
             return;
         }
     }
     if (c->init) c->init(t);
     if (t->exc) {
         jobj e = t->exc;
-        c->init_state = 3;
         if (!j2c_subclass(e->cls, &K_java_lang_Error)) {
             jobj w;
             t->exc = 0;
+            t->keep[0] = e;
             w = j2c_new_ExceptionInInitializerError(t, e);
+            t->keep[0] = 0;
             if (w) t->exc = w;
         }
+        j2c_init_end(t, c, 3);
         return;
     }
-    c->init_state = 2;
+    j2c_init_end(t, c, 2);
 }
+
+static pthread_mutex_t classobj_lock = PTHREAD_MUTEX_INITIALIZER;
 
 jobj j2c_class_object(J2cThread *t, J2cClass *c)
 {
@@ -277,13 +277,12 @@ jobj j2c_class_object(J2cThread *t, J2cClass *c)
         jobj o = j2c_new(t, &K_java_lang_Class);
         if (!o) return 0;
         ((S_java_lang_Class *)o)->vmclass = c;
-        c->classobj = o;
+        pthread_mutex_lock(&classobj_lock);
+        if (!c->classobj) c->classobj = o;
+        pthread_mutex_unlock(&classobj_lock);
     }
     return c->classobj;
 }
-
-void j2c_monitor_enter(J2cThread *t, jobj o) { (void)t; o->lock++; }
-void j2c_monitor_exit(J2cThread *t, jobj o) { (void)t; o->lock--; }
 
 void j2c_throw_npe(J2cThread *t) { throw(t, j2c_new_NullPointerException(t)); }
 void j2c_throw_aioobe(J2cThread *t, jint i)
@@ -356,36 +355,69 @@ static const jchar *str_units(jobj s, int *n)
     return (const jchar *)J2C_ADATA(x->f_value) + x->f_offset;
 }
 
-jobj j2c_intern_units(J2cThread *t, const jchar *u, int n, jobj existing)
+static pthread_mutex_t intern_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static void intern_grow(void)
 {
-    unsigned h, i;
-    if (intern_n * 2 >= intern_cap) {
-        unsigned oc = intern_cap, j;
-        jobj *old = intern_tab;
-        intern_cap = oc ? oc * 2 : 1024;
-        intern_tab = calloc(intern_cap, sizeof(jobj));
-        intern_n = 0;
-        for (j = 0; j < oc; j++)
-            if (old[j]) {
-                int m;
-                const jchar *v = str_units(old[j], &m);
-                for (i = str_hash(v, m) & (intern_cap - 1); intern_tab[i]; i = (i + 1) & (intern_cap - 1)) ;
-                intern_tab[i] = old[j];
-                intern_n++;
-            }
-        free(old);
-    }
-    h = str_hash(u, n);
-    for (i = h & (intern_cap - 1); intern_tab[i]; i = (i + 1) & (intern_cap - 1)) {
+    unsigned oc = intern_cap, j, i;
+    jobj *old = intern_tab;
+    intern_cap = oc ? oc * 2 : 1024;
+    intern_tab = calloc(intern_cap, sizeof(jobj));
+    intern_n = 0;
+    for (j = 0; j < oc; j++)
+        if (old[j]) {
+            int m;
+            const jchar *v = str_units(old[j], &m);
+            for (i = str_hash(v, m) & (intern_cap - 1); intern_tab[i]; i = (i + 1) & (intern_cap - 1)) ;
+            intern_tab[i] = old[j];
+            intern_n++;
+        }
+    free(old);
+}
+
+static jobj intern_find(const jchar *u, int n, jobj add)
+{
+    unsigned i;
+    if (intern_n * 2 >= intern_cap) intern_grow();
+    for (i = str_hash(u, n) & (intern_cap - 1); intern_tab[i]; i = (i + 1) & (intern_cap - 1)) {
         int m;
         const jchar *v = str_units(intern_tab[i], &m);
         if (m == n && !memcmp(u, v, n * sizeof(jchar))) return intern_tab[i];
     }
+    if (add) {
+        intern_tab[i] = add;
+        intern_n++;
+    }
+    return add;
+}
+
+jobj j2c_intern_units(J2cThread *t, const jchar *u, int n, jobj existing)
+{
+    jobj r;
+    pthread_mutex_lock(&intern_lock);
+    r = intern_find(u, n, 0);
+    pthread_mutex_unlock(&intern_lock);
+    if (r) return r;
     if (!existing) existing = j2c_string(t, u, n);
     if (!existing) return 0;
-    intern_tab[i] = existing;
-    intern_n++;
-    return existing;
+    pthread_mutex_lock(&intern_lock);
+    r = intern_find(u, n, existing);
+    pthread_mutex_unlock(&intern_lock);
+    return r;
+}
+
+void j2c_rt_roots(void (*mark)(void *))
+{
+    unsigned i;
+    J2cClass *a;
+    J2cClass *prims[] = { &j2c_prim_Z, &j2c_prim_B, &j2c_prim_C, &j2c_prim_S, &j2c_prim_I, &j2c_prim_J,
+                          &j2c_prim_F, &j2c_prim_D };
+    for (i = 0; i < intern_cap; i++)
+        if (intern_tab[i]) mark(intern_tab[i]);
+    for (a = aclasses; a; a = (J2cClass *)a->init_thread)
+        if (a->classobj) mark(a->classobj);
+    for (i = 0; i < 8; i++)
+        if (prims[i]->classobj) mark(prims[i]->classobj);
 }
 
 jobj j2c_intern(J2cThread *t, jobj s)
@@ -402,46 +434,89 @@ jobj j2c_make_lit(J2cThread *t, int n)
     return s;
 }
 
+J2cThread *j2c_main_thread;
+
 static void uncaught(J2cThread *t)
 {
-    jobj e = t->exc, s;
+    jobj e = t->exc;
     t->exc = 0;
-    s = j2c_throwable_tostring(t, e);
-    fprintf(stderr, "Exception in thread \"main\" ");
-    if (s && !t->exc) {
-        int n, i;
-        const jchar *u = str_units(s, &n);
-        for (i = 0; i < n; i++) fputc(u[i] < 128 ? u[i] : '?', stderr);
-    } else {
-        fprintf(stderr, "%s", e->cls->name);
+    if (t->jthread) {
+        t->keep[1] = e;
+        j2c_call_thread_uncaught(t, t->jthread, e);
+        t->keep[1] = 0;
+        if (!t->exc) return;
+        e = t->exc;
+        t->exc = 0;
     }
-    fputc('\n', stderr);
+    fprintf(stderr, "j2c: uncaught %s\n", e->cls->name);
 }
 
-J2cThread *j2c_main_thread;
+void j2c_thread_run(J2cThread *t)
+{
+    j2c_call_thread_run(t, t->jthread);
+    if (t->exc) uncaught(t);
+    j2c_call_thread_cleanup(t, t->jthread);
+    t->exc = 0;
+}
+
+static void boot_thread(J2cThread *t)
+{
+    jobj g, th;
+    j2c_init_class(t, &K_java_lang_ThreadGroup);
+    if (t->exc) return;
+    g = j2c_new(t, &K_java_lang_ThreadGroup);
+    if (!g) return;
+    t->keep[0] = g;
+    j2c_call_threadgroup_init(t, g);
+    if (t->exc) return;
+    j2c_init_class(t, &K_java_lang_Thread);
+    if (t->exc) return;
+    G_java_lang_Thread__systemThreadGroup = g;
+    th = j2c_new(t, &K_java_lang_Thread);
+    if (!th) return;
+    t->jthread = th;
+    ((S_java_lang_Thread *)th)->f_threadRef = (jlong)(intptr_t)t;
+    ((S_java_lang_Thread *)th)->f_started = 1;
+    j2c_call_thread_init(t, th, 0, 0, 5, 0);
+    t->keep[0] = 0;
+}
 
 int main(int argc, char **argv)
 {
-    static J2cThread th;
-    J2cThread *t = &th;
+    J2cThread *t;
     jobj args;
     const char *lim = getenv("J2C_HEAP_MB");
-    int i;
-    heap_limit = (size_t)(lim ? atoi(lim) : 16) << 20;
+    int i, first, rc = 0;
+    char top;
+    j2c_heap_init((size_t)(lim ? atoi(lim) : 20) << 20);
+    first = j2c_parse_args(argc, argv);
+    t = j2c_thread_main(&top);
     j2c_main_thread = t;
     j2c_init_class(t, &K_java_lang_String);
+    if (!t->exc) {
+        jobj e = j2c_new_OutOfMemoryError(t);
+        if (e) j2c_gc_set_oome(e);
+    }
+    if (!t->exc) boot_thread(t);
     if (!t->exc) j2c_init_class(t, &K_java_lang_System);
     if (t->exc) {
         uncaught(t);
         return 1;
     }
-    args = j2c_newarray(t, &K_java_lang_String, argc - 1);
-    for (i = 1; i < argc && !t->exc; i++) ((jobj *)J2C_ADATA(args))[i - 1] = j2c_string_utf8(t, argv[i]);
+    args = j2c_newarray(t, &K_java_lang_String, argc - first);
+    t->keep[2] = args;
+    for (i = first; i < argc && !t->exc; i++) {
+        jobj s = j2c_string_utf8(t, argv[i]);
+        if (s) ((jobj *)J2C_ADATA(args))[i - first] = s;
+    }
     if (!t->exc) j2c_main(t, args);
-    if (getenv("J2C_STATS")) fprintf(stderr, "j2c heap used %lu bytes\n", (unsigned long)heap_used);
+    t->keep[2] = 0;
     if (t->exc) {
         uncaught(t);
-        return 1;
+        rc = 1;
     }
-    return 0;
+    j2c_call_thread_cleanup(t, t->jthread);
+    t->exc = 0;
+    j2c_wait_nondaemon(t);
+    return rc;
 }

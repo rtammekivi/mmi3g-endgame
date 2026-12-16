@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <pthread.h>
+#include <setjmp.h>
 
 typedef int32_t jint;
 typedef int64_t jlong;
@@ -27,9 +29,27 @@ typedef struct J2cArray {
     jlong data[];
 } J2cArray;
 
+typedef struct J2cMonitor J2cMonitor;
+
 typedef struct J2cThread {
     jobj exc;
     jobj jthread;
+    const void *jni;
+    volatile int state;
+    char *sp;
+    char *top;
+    jmp_buf regs;
+    struct J2cThread *next;
+    pthread_t pt;
+    pthread_mutex_t wlock;
+    pthread_cond_t wcond;
+    int interrupted;
+    int notified;
+    J2cMonitor *wait_mon;
+    struct J2cThread *wnext;
+    int daemon;
+    int id;
+    jobj keep[4];
 } J2cThread;
 
 typedef struct J2cItab {
@@ -65,10 +85,16 @@ struct J2cClass {
     jobj classobj;
     J2cClass *arrayclass;
     void (*ctor0)(struct J2cThread *, jobj);
+    struct J2cThread *init_thread;
+    const J2cClass *const *direct;
 };
 
 #define J2C_LIKELY(x) __builtin_expect(!!(x), 1)
 #define J2C_UNLIKELY(x) __builtin_expect(!!(x), 0)
+
+extern volatile int j2c_gc_pending;
+void j2c_safepoint(struct J2cThread *t);
+#define J2C_POLL() do { if (J2C_UNLIKELY(j2c_gc_pending)) j2c_safepoint(t); } while (0)
 
 #define J2C_CHK(l) do { if (J2C_UNLIKELY(t->exc != 0)) goto l; } while (0)
 #define J2C_NULLCHK(o, l) do { if (J2C_UNLIKELY((o) == 0)) { j2c_throw_npe(t); goto l; } } while (0)
@@ -161,6 +187,10 @@ void **j2c_itable(J2cThread *t, jobj o, J2cClass *iface);
 void j2c_aastore(J2cThread *t, jobj a, jint i, jobj v);
 void j2c_init_class(J2cThread *t, J2cClass *c);
 jobj j2c_class_object(J2cThread *t, J2cClass *c);
+void j2c_enter_native(J2cThread *t);
+void j2c_leave_native(J2cThread *t);
+void j2c_gc_collect(J2cThread *t);
+void *j2c_alloc(J2cThread *t, size_t n);
 void j2c_monitor_enter(J2cThread *t, jobj o);
 void j2c_monitor_exit(J2cThread *t, jobj o);
 void j2c_throw_npe(J2cThread *t);

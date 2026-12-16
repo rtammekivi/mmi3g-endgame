@@ -38,7 +38,7 @@ for name in libm.so.2 libc.so.2; do
     libs+=("$name")
 done
 
-srcs=("$rt/rt.c" "$rt/natives.c" "$gen"/gen*.c)
+srcs=("$rt"/*.c "$gen"/gen*.c)
 export cc
 printf '%s\n' "${srcs[@]}" | xargs -P "${J2C_JOBS:-$(nproc)}" -I{} bash -c '
     b=$(basename {} .c)

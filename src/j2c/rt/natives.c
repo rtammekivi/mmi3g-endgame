@@ -1,4 +1,5 @@
 #include "gen.h"
+#include "rt.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <math.h>
@@ -9,7 +10,6 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-jobj j2c_intern(J2cThread *t, jobj s);
 
 #define STR(o) ((S_java_lang_String *)(o))
 #define STR_CHARS(o) ((jchar *)J2C_ADATA(STR(o)->f_value) + STR(o)->f_offset)
@@ -20,15 +20,6 @@ static void throw_obj(J2cThread *t, jobj e)
     if (e) t->exc = e;
 }
 
-static char *cstring(jobj bytes)
-{
-    jint n = J2C_ALEN(bytes);
-    char *s = malloc(n + 1);
-    memcpy(s, J2C_ADATA(bytes), n);
-    s[n] = 0;
-    if (n && s[n - 1] == 0) n--;
-    return s;
-}
 
 static uint32_t hash_seed = 0x2545F491u;
 
@@ -63,11 +54,8 @@ jobj M_java_lang_Object__clone___4Ljava_lang_Object_2(J2cThread *t, jobj o)
         }
         size = c->size;
     }
-    r = malloc(size);
-    if (!r) {
-        throw_obj(t, j2c_new_OutOfMemoryError(t));
-        return 0;
-    }
+    r = j2c_alloc(t, size);
+    if (!r) return 0;
     memcpy(r, o, size);
     r->lock = 0;
     r->hash = 0;
@@ -177,33 +165,7 @@ jobj M_java_lang_System__getEncoding__I_4Ljava_lang_String_2(J2cThread *t, jint 
     return 0;
 }
 
-static const char *const props[] = {
-    "java.vendor", "IBM Corporation",
-    "java.vm.name", "j2c",
-    "os.name", "QNX",
-    "os.arch", "sh",
-    "file.separator", "/",
-    "path.separator", ":",
-    "line.separator", "\n",
-    "user.dir", "/",
-    "java.home", "/j9",
-    0
-};
 
-jobj M_java_lang_System__getPropertyList___4_3Ljava_lang_String_2(J2cThread *t)
-{
-    int n = 0, i;
-    jobj a;
-    while (props[n]) n++;
-    a = j2c_newarray(t, &K_java_lang_String, n);
-    if (!a) return 0;
-    for (i = 0; i < n; i++) {
-        jobj s = j2c_string_utf8(t, props[i]);
-        if (!s) return 0;
-        J2C_AELEM(a, jobj, i) = s;
-    }
-    return a;
-}
 
 jobj M_java_lang_Throwable__fillInStackTrace___4Ljava_lang_Throwable_2(J2cThread *t, jobj e)
 {
@@ -252,12 +214,6 @@ jint M_java_lang_Class__getClassDepth___4I(J2cThread *t, jobj c)
     return d;
 }
 
-jobj M_java_lang_Class__getClassLoaderImpl___4Ljava_lang_ClassLoader_2(J2cThread *t, jobj c)
-{
-    (void)t;
-    (void)c;
-    return 0;
-}
 
 jobj M_java_lang_Class__getComponentType___4Ljava_lang_Class_2(J2cThread *t, jobj c)
 {
@@ -296,31 +252,9 @@ jint M_java_lang_Class__isPrimitive___4Z(J2cThread *t, jobj c)
     return (VMCLASS(c)->flags & J2C_PRIMITIVE) != 0;
 }
 
-jobj M_java_lang_ClassLoader__getStackClassLoader__I_4Ljava_lang_ClassLoader_2(J2cThread *t, jint depth)
-{
-    (void)t;
-    (void)depth;
-    return 0;
-}
 
-jobj M_com_ibm_oti_vm_VM__getStackClassLoader__I_4Ljava_lang_ClassLoader_2(J2cThread *t, jint depth)
-{
-    (void)t;
-    (void)depth;
-    return 0;
-}
 
-jint M_com_ibm_oti_vm_VM__isBootstrapClassLoader__Ljava_lang_ClassLoader_2_4Z(J2cThread *t, jobj l)
-{
-    (void)t;
-    return l == 0;
-}
 
-jint M_com_ibm_oti_vm_VM__useNativesImpl___4Z(J2cThread *t)
-{
-    (void)t;
-    return 0;
-}
 
 void M_com_ibm_oti_vm_VM__dumpString__Ljava_lang_String_2_4V(J2cThread *t, jobj s)
 {
@@ -354,10 +288,6 @@ jint M_com_ibm_oti_util_BinarySearch__binarySearchRange__Ljava_lang_String_2C_4I
     return mid - (value < middle ? 1 : 0);
 }
 
-void M_java_io_File__oneTimeInitialization___4V(J2cThread *t) { (void)t; }
-void M_java_io_FileDescriptor__oneTimeInitialization___4V(J2cThread *t) { (void)t; }
-void M_java_io_FileInputStream__oneTimeInitialization___4V(J2cThread *t) { (void)t; }
-void M_java_io_FileOutputStream__oneTimeInitialization___4V(J2cThread *t) { (void)t; }
 void M_java_security_AccessController__initializeInternal___4V(J2cThread *t) { (void)t; }
 void M_java_lang_ref_Reference__initReferenceImpl__Ljava_lang_Object_2_4V(J2cThread *t, jobj r, jobj o)
 {
@@ -366,125 +296,15 @@ void M_java_lang_ref_Reference__initReferenceImpl__Ljava_lang_Object_2_4V(J2cThr
     (void)o;
 }
 
-jint M_java_io_File__isCaseSensitiveImpl___4Z(J2cThread *t)
-{
-    (void)t;
-    return 1;
-}
 
-jint M_java_io_File__existsImpl___3B_4Z(J2cThread *t, jobj f, jobj path)
-{
-    struct stat st;
-    char *p = cstring(path);
-    int r = stat(p, &st) == 0;
-    (void)t;
-    (void)f;
-    free(p);
-    return r;
-}
 
-jint M_java_io_File__isAbsoluteImpl___3B_4Z(J2cThread *t, jobj f, jobj path)
-{
-    (void)t;
-    (void)f;
-    return J2C_ALEN(path) > 0 && J2C_AELEM(path, jbyte, 0) == '/';
-}
 
-jobj M_java_io_File__properPathImpl___3B_4_3B(J2cThread *t, jobj path)
-{
-    char cwd[4096];
-    jint n = J2C_ALEN(path), m;
-    jobj r;
-    if (n > 0 && J2C_AELEM(path, jbyte, 0) == '/') return path;
-    if (!getcwd(cwd, sizeof cwd)) strcpy(cwd, "/");
-    m = (jint)strlen(cwd);
-    r = j2c_newarray(t, &j2c_prim_B, m + 1 + n);
-    if (!r) return 0;
-    memcpy(J2C_ADATA(r), cwd, m);
-    J2C_AELEM(r, jbyte, m) = '/';
-    memcpy((char *)J2C_ADATA(r) + m + 1, J2C_ADATA(path), n);
-    return r;
-}
 
-void M_java_io_FileOutputStream__writeImpl___3BIIJ_4V(J2cThread *t, jobj s, jobj buf, jint off, jint len, jlong fd)
-{
-    const char *p;
-    (void)s;
-    if (!buf) {
-        j2c_throw_npe(t);
-        return;
-    }
-    if (off < 0 || len < 0 || off > J2C_ALEN(buf) - len) {
-        throw_obj(t, j2c_new_ArrayIndexOutOfBoundsException(t, 0));
-        return;
-    }
-    p = (const char *)J2C_ADATA(buf) + off;
-    while (len > 0) {
-        ssize_t w = write((int)fd, p, len);
-        if (w < 0) {
-            if (errno == EINTR) continue;
-            return;
-        }
-        p += w;
-        len -= (jint)w;
-    }
-}
 
-jint M_java_io_FileInputStream__openImpl___3B_4I(J2cThread *t, jobj s, jobj path)
-{
-    char *p = cstring(path);
-    int fd = open(p, O_RDONLY);
-    (void)t;
-    free(p);
-    if (fd < 0) return -1;
-#ifdef J2C_HAS_java_io_FileInputStream
-    ((S_java_io_FileDescriptor *)((S_java_io_FileInputStream *)s)->f_fd)->f_descriptor = fd;
-#endif
-    return 0;
-}
 
-jint M_java_io_FileInputStream__readImpl___3BIIJ_4I(J2cThread *t, jobj s, jobj buf, jint off, jint len, jlong fd)
-{
-    ssize_t r;
-    (void)s;
-    if (!buf) {
-        j2c_throw_npe(t);
-        return 0;
-    }
-    if (off < 0 || len < 0 || off > J2C_ALEN(buf) - len) {
-        throw_obj(t, j2c_new_ArrayIndexOutOfBoundsException(t, 0));
-        return 0;
-    }
-    if (len == 0) return 0;
-    do r = read((int)fd, (char *)J2C_ADATA(buf) + off, len); while (r < 0 && errno == EINTR);
-    return r <= 0 ? -1 : (jint)r;
-}
 
-jint M_java_io_FileInputStream__available___4I(J2cThread *t, jobj s)
-{
-    (void)t;
-    (void)s;
-    return 0;
-}
 
-void M_java_io_FileInputStream__closeImpl___4V(J2cThread *t, jobj s)
-{
-    (void)t;
-#ifdef J2C_HAS_java_io_FileInputStream
-    {
-        S_java_io_FileDescriptor *fd = (S_java_io_FileDescriptor *)((S_java_io_FileInputStream *)s)->f_fd;
-        if (fd && fd->f_descriptor > 2) close((int)fd->f_descriptor);
-        if (fd) fd->f_descriptor = -1;
-    }
-#endif
-}
 
-void M_java_util_Arrays__fillImpl___3CIIC_4V(J2cThread *t, jobj a, jint from, jint to, jint v)
-{
-    jint i;
-    (void)t;
-    for (i = from; i < to; i++) J2C_AELEM(a, jchar, i) = (jchar)v;
-}
 
 #ifdef J2C_HAS_java_lang_Float
 jint M_java_lang_Float__floatToIntBits__F_4I(J2cThread *t, jfloat f)

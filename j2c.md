@@ -41,6 +41,20 @@ If J9 rejects the jar, `J9BOOT=/lsd/lsd.jxe` puts the firmware's jxe on the boot
 - A reference to a class, method or field the image lacks throws `NoClassDefFoundError`, `NoSuchMethodError` or
   `NoSuchFieldError` where it runs, as J9 does; `linkage.txt` lists them.
 - Bodies go to `gen_NNN.c` chunks of about 2 MB; null checks of one handler range share one throw block.
+- Threads are pthreads (`thread.c`), one `J2cThread` each; `Thread.start` runs `run()`, then
+  `uncaughtException` and `J9VMInternals.threadCleanup` as J9 does, and `main` waits for the non-daemon threads.
+  Monitors are a mutex per object, allocated on first use (the object's `lock` word indexes the table);
+  `wait`/`notify` keep a FIFO of waiters with a condition variable per thread, on the monotonic clock.
+- GC (`gc.c`): non-moving mark-sweep over one heap of `J2C_HEAP_MB` (default 20, J9 runs the HMI with
+  `-Xmx18432k`), size classes in 4 KB pages, large objects in page runs. Roots are the static reference fields
+  (`j2c_static_refs`), literals, class objects, interned strings and every thread's registers and stack, scanned
+  conservatively; objects are scanned conservatively, reference arrays exactly. Stop-the-world: loop heads poll
+  `j2c_gc_pending`, and code that blocks (I/O, `sleep`, `wait`, contended monitors, class init) runs in the
+  native state, which the collector does not wait for.
+- Boot as J9: `String`, the system `ThreadGroup`, the main `Thread` (which runs `System.completeInitialization`
+  and the class loaders), then `main`. J9 options are accepted: `-D` become system properties, `-jxe:<file>`
+  (or `J2C_JXE`) loads the jxe's resources (everything but `rom.classes`) for the bootstrap loader's `Jxe`
+  class path entry, `-X`, `-jcl:` and `-cp` are ignored.
 
 ## The HMI
 
@@ -70,8 +84,7 @@ have the source of, so a JNI function table in the runtime can call them unchang
 
 0. Translator, single-threaded runtime without GC, J9 class library, tests against the host JDK on x86-64 Linux.
 1. Bytecode and class library coverage: more tests, random program generation, the class library's natives.
-2. Threads and monitors on QNX pthreads, `wait`/`notify`, priorities; GC (non-moving mark-sweep, conservative stacks);
-   run in the QNX 6.3 VM (`../qnx-vm`).
+2. Threads and monitors on QNX pthreads, `wait`/`notify`, priorities; GC (non-moving mark-sweep, conservative stacks).
 3. The HMI in the VM against a fake `/dev/dsi` server replaying recorded traffic; reflection and `Class.forName`
    tables from the image.
 4. SH-4A build with the QNX GCC, run on the car beside stock J9 (selected from `lsd.sh`), replay compared.

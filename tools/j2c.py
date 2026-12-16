@@ -21,7 +21,8 @@ OPK = {"i": "I", "l": "J", "f": "F", "d": "D", "a": "A"}
 CAT2 = ("J", "D")
 
 ROOT_CLASSES = ["java/lang/Object", "java/lang/String", "java/lang/Class", "java/lang/Cloneable",
-                "java/io/Serializable", "java/lang/System", "java/lang/Throwable", "java/lang/Error"]
+                "java/io/Serializable", "java/lang/System", "java/lang/Throwable", "java/lang/Error",
+                "java/lang/Thread", "java/lang/ThreadGroup", "java/lang/StackTraceElement"]
 ROOT_CTORS = [
     ("java/lang/NullPointerException", "()V"),
     ("java/lang/ArrayIndexOutOfBoundsException", "(Ljava/lang/String;)V"),
@@ -41,11 +42,22 @@ ROOT_CTORS = [
     ("java/lang/InstantiationException", "(Ljava/lang/String;)V"),
     ("java/lang/NoSuchMethodError", "(Ljava/lang/String;)V"),
     ("java/lang/NoSuchFieldError", "(Ljava/lang/String;)V"),
+    ("java/lang/IllegalArgumentException", "()V"),
+    ("java/lang/IllegalThreadStateException", "()V"),
+    ("java/io/IOException", "(Ljava/lang/String;)V"),
+    ("java/lang/NumberFormatException", "(Ljava/lang/String;)V"),
 ]
 CHUNK = 2000000
 FIELD_OPS = ("getstatic", "putstatic", "getfield", "putfield")
 CLASS_OPS = ("new", "anewarray", "multianewarray", "checkcast", "instanceof")
 ROOT_METHODS = [("java/lang/Throwable", "toString", "()Ljava/lang/String;")]
+ROOT_CALLS = [
+    ("java/lang/Thread", "run", "()V", "j2c_call_thread_run", True),
+    ("java/lang/Thread", "uncaughtException", "(Ljava/lang/Throwable;)V", "j2c_call_thread_uncaught", False),
+    ("java/lang/J9VMInternals", "threadCleanup", "(Ljava/lang/Thread;)V", "j2c_call_thread_cleanup", False),
+    ("java/lang/Thread", "<init>", "(Ljava/lang/String;Ljava/lang/Object;IZ)V", "j2c_call_thread_init", False),
+    ("java/lang/ThreadGroup", "<init>", "()V", "j2c_call_threadgroup_init", False),
+]
 
 
 @functools.lru_cache(maxsize=None)
@@ -564,6 +576,8 @@ class MethodGen:
         self.npes = set()
         self.retpoints = []
         self.labels = set()
+        self.loops = set()
+        self.cur = 0
         self.rk = kind(parse_desc(m.desc)[1])
 
     def flow(self):
@@ -645,6 +659,8 @@ class MethodGen:
 
     def goto(self, pc):
         self.labels.add(pc)
+        if pc <= self.cur:
+            self.loops.add(pc)
         return "goto L%d;" % pc
 
     def ret_stmt(self, v):
@@ -1085,6 +1101,8 @@ class MethodGen:
             if isinstance(item, tuple):
                 if item[1] in self.labels:
                     lines.append("L%d:;" % item[1])
+                if item[1] in self.loops:
+                    lines.append("  J2C_POLL();")
             else:
                 lines.append(item)
         lines += tail
@@ -1306,6 +1324,12 @@ class Gen:
                     itabs.append("{ &K_%s, T_%s__%s }" % (cid(i), cid(n), cid(i)))
             if ifs:
                 c.append("static J2cClass *IF_%s[] = { %s };" % (cid(n), ", ".join("&K_" + cid(i) for i in ifs)))
+            direct = [i for i in cl.interfaces if i in r.used]
+            extra = ""
+            if direct:
+                c.append("static const J2cClass *const DI_%s[] = { %s0 };" % (
+                    cid(n), "".join("&K_%s, " % cid(i) for i in direct)))
+                extra = ", .direct = DI_%s" % cid(n)
             if itabs:
                 c.append("static J2cItab IT_%s[] = { %s };" % (cid(n), ", ".join(itabs)))
             has_init = bool(self.static_consts(cl) or [m for m in cl.methods if m.name == "<clinit>"
@@ -1321,7 +1345,7 @@ class Gen:
                 "I_%s" % cid(n) if has_init else "0",
                 "IF_%s" % cid(n) if ifs else "0", len(ifs),
                 "IT_%s" % cid(n) if itabs else "0", len(itabs),
-                "V_%s" % cid(n) if ents else "0", self.ctor0(n)))
+                "V_%s" % cid(n) if ents else "0", self.ctor0(n) + extra))
         c.append("J2cClass *j2c_all_classes[] = { %s0 };" % "".join("&K_%s, " % cid(n) for n in used))
         c.append("jobj *j2c_static_refs[] = { %s0 };" % "".join("&%s, " % s for s in statics))
         for units, k in sorted(self.lits.items(), key=lambda x: x[1]):
@@ -1338,6 +1362,18 @@ class Gen:
         c.append("  j2c_init_class(t, &K_%s); if (t->exc) return;" % cid(main_class))
         c.append("  %s(t, args);" % self.fn(mm))
         c.append("}")
+        for cn, n, d, fname, virt in ROOT_CALLS:
+            m = p.find_method(cn, n, d)
+            rt, ps = sig_c(m)
+            named = ["J2cThread *t"] + ["%s a%d" % (x, i) for i, x in enumerate(ps[1:])]
+            args = ", ".join(["t"] + ["a%d" % i for i in range(len(ps) - 1)])
+            if virt:
+                target = "((%s (*)(%s))J2C_VT(a0)[%d])" % (rt, ", ".join(ps), p.vindex(m))
+            else:
+                target = self.fn(m)
+            h.insert(-1, "%s %s(%s);" % (rt, fname, ", ".join(named)))
+            c.append("%s %s(%s) { %s%s(%s); }" % (rt, fname, ", ".join(named), "" if rt == "void" else "return ",
+                                                 target, args))
         c.append("jobj j2c_throwable_tostring(J2cThread *t, jobj e) { return ((jobj (*)(J2cThread*, jobj))"
                  "J2C_VT(e)[%d])(t, e); }" % p.vindex(p.find_method("java/lang/Throwable", "toString",
                                                                   "()Ljava/lang/String;")))
@@ -1385,11 +1421,20 @@ def main():
     reach.init("java/lang/System")
     reach.instantiate("java/lang/String")
     reach.instantiate("java/lang/Class")
+    reach.instantiate("java/lang/Thread")
+    reach.instantiate("java/lang/ThreadGroup")
     for n, desc in ROOT_CTORS:
         reach.instantiate(n)
         reach.method(prog.find_method(n, "<init>", desc))
     for cn, n, d in ROOT_METHODS:
         reach.vcall(prog.find_method(cn, n, d))
+    for cn, n, d, _, virt in ROOT_CALLS:
+        reach.use(cn)
+        m = prog.find_method(cn, n, d)
+        if virt:
+            reach.vcall(m)
+        else:
+            reach.method(m)
     reach.init(a.main)
     reach.method(prog.find_method(a.main, "main", "([Ljava/lang/String;)V"))
     reach.run()
