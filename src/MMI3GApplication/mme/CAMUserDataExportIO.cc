@@ -1,5 +1,5 @@
 /* cflags: -gcc=3.4 -Os -fdelayed-branch -fno-crossjumping -fno-exceptions -fno-rtti -fno-strict-aliasing -fno-rerun-cse-after-loop -Isrc/MMI3GApplication/hb */
-/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1Ej=0x08079034 _ZN8CVMValueC1Ev=0x0807dd08 _ZN8CVMValueD1Ev=0x0807d524 */
+/* asmtree-syms: _ZN8CHBTraceC1EPK12CHBTraceInfo=0x08079758 _ZN8CHBTraceD1Ev=0x0807970c _ZN9CHBStringD1Ev=0x08077774 _ZN9CHBStringC1EPKc=0x08078040 _ZN9CHBStringC1Ej=0x08079034 _ZN8CVMValueC1Ev=0x0807dd08 _ZN8CVMValueD1Ev=0x0807d524 _ZN12CAMShortListC1Ei=0x087ec7ac _ZN12CAMShortListD1Ev=0x087ec2a8 sscanf=0x0804b4d8 */
 #define CHBSTRING_IMPL
 #include "CHBTrace.h"
 #include "CHBString.h"
@@ -12,16 +12,41 @@ struct CHBVersion {
     bool operator==(const CHBVersion &o) const __asm__("FUN_0836a704");
 };
 
+class CValueStream {
+};
+
+CValueStream &operator<<(CValueStream &s, const int &v) __asm__("FUN_0805e9f6");
+CValueStream &operator<<(CValueStream &s, const short &v) __asm__("FUN_0810f3ba");
+
 class CVMValue {
 public:
     CVMValue();
     ~CVMValue();
+    void clear() __asm__("FUN_0807a1cc");
     int readU32(unsigned &n) __asm__("FUN_0805e9d8");
     void readS16(short &v) __asm__("FUN_0810f39c");
-    char m_data[16];
+    int m_0;
+    CValueStream m_stream;
+    char m_pad[11];
     int m_size;
     int m_20;
 };
+
+class CAMShortList {
+public:
+    explicit CAMShortList(int capacity);
+    ~CAMShortList();
+    void append(const short &v) __asm__("FUN_087ec910");
+    short &at(int i) __asm__("FUN_087ec7dc");
+    int m_count;
+    int m_capacity;
+    short *m_data;
+    short m_default;
+};
+
+int sscanf(const char *s, const char *fmt, ...) __asm__("FUN_0804b4d8");
+void udTruncate(CHBString &s, const CHBStringIterator &at) __asm__("FUN_08078750");
+CHBStringIterator udFind(const CHBString &self, const CHBString &s, CHBStringIterator from) __asm__("FUN_087eba88");
 
 class UserDataFile {
 public:
@@ -382,4 +407,62 @@ void CAMUserDataExport::responseSetProfileDataOfProfile(const CHBString &role, u
             m_owner->soundStub()->responseImportFile(m_profile, m_184);
     } else
         trace.error(msgSetIgnored);
+}
+
+extern const char msgWriteDataSet[] __asm__("s_09634070");
+extern const char msgValueList[] __asm__("s_096340a0");
+extern const char strNull[] __asm__("s_096340d8");
+extern const char strSpace[] __asm__("s_096340e0");
+extern const char msgStreamInt[] __asm__("s_096340e4");
+extern const char msgStreamShort[] __asm__("s_09634124");
+extern const char msgVersionMismatch[] __asm__("s_09634164");
+extern const char msgSetTooBig[] __asm__("s_096341c4");
+extern const char msgKeyNotFound[] __asm__("s_09634218");
+
+bool CAMUserDataExport::readProfileData(int index, CVMValue &data)
+{
+    CHBTrace trace((const CHBTraceInfo *)0x09cfb1c8);
+    trace.info(msgWriteDataSet, index);
+    CAMShortList list((int)m_entries[index]->m_count + 1);
+    short value;
+    CHBString valueList(256u);
+    CHBStringIterator it;
+    valueList = m_file.getUserDataValue(m_entries[index]->m_key);
+    if (trace.isEnabled(64))
+        trace.debug(msgValueList, valueList.c_str());
+    if (valueList != CHBString(strNull)) {
+        int i = 0;
+        it = udFind(valueList, CHBString(strSpace), valueList.end());
+        while (it != valueList.end()) {
+            sscanf(valueList.mid(it).c_str(), fmtDec, &value);
+            i++;
+            list.append(value);
+            udTruncate(valueList, it);
+            it = udFind(valueList, CHBString(strSpace), valueList.end());
+            if (i >= (int)m_entries[index]->m_count + 1) {
+                trace.warning(msgSetTooBig, (int)m_entries[index]->m_count + 1);
+                return false;
+            }
+        }
+        sscanf(valueList.c_str(), fmtDec, &value);
+        list.append(value);
+        int a = m_version;
+        int b = list.at(list.m_count - 1);
+        if (a == b) {
+            data.clear();
+            CValueStream &s = data.m_stream;
+            s << list.m_count * 2;
+            if (trace.isEnabled(64))
+                trace.debug(msgStreamInt, list.m_count * 2);
+            for (i = list.m_count; i > 0; i--) {
+                s << list.at(i - 1);
+                trace.info(msgStreamShort, list.at(i - 1));
+            }
+            return true;
+        }
+        short &got = list.at(0);
+        trace.warning(msgVersionMismatch, m_version, got);
+    } else
+        trace.warning(msgKeyNotFound);
+    return false;
 }

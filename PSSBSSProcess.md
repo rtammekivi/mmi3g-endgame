@@ -1164,9 +1164,6 @@ it scored nothing; it was not started this round.
   declaration/store orders, `char **perr = &err` (first GetTable and its FreeResult), `int *const itemId` (copies it, frame
   0x22c) and `max-cse-path-length` 1/2 did not give the shared zero register.
 
-- sSimService_OpenCallback (08155aac, 808 of 816 halfwords, C in out/wip/pss-ns2): in the SimService callback style with
-  `register int ok __asm__("r11") = 0` the shared zero register and the frame slots for `msg`/`result` appear (op diff
-  84 to 59); left: the original has two alternating error tails (`dddc` loaded into r1 or r2) where ours merges them into one.
 - sPDIPropertyEventComposeFunc (080bc69c, 922 of 1052 halfwords, C in out/wip/pss-ns2, `else if` null chain, block-local
   `s0..s6` per case, `ent = p->e` beside `p`): ours is 130 halfwords short; the original keeps `ret` in r10 and `valid`
   in r11 (ours r11/r12) and loads each loop entry with `mov r3,r0; shld r1,r0; mov.l @(r0,r8)`.
