@@ -1391,12 +1391,8 @@ they wait for a separate agent with a fresh approach.
 
 ## DSP health monitor (0x81409e0 on)
 
-- Parked in `park/`: **Hard-parked.** Rounds m3, m5, m6, m8, m9. `dsp_health_monitor_thread_proc.cc` (`FUN_08141b80`, `CNvDspHealthMonitorThread::ThreadProc`:
-  queue wait with a 0x1400 timeout, member-pointer dispatch, DSP crash recovery that reruns `NvElfLoader` and
-  `devg-NVTS`; 134 halfwords left with `-fno-strict-aliasing` (149 without). Blocks, frame and cold trace-init
-  blocks match; left are rename-register choices for call addresses and sched order (the `strcat` literal loads
-  after `s_codecs`, `fp_dsp_boot` loads before the trace call). Store orders, `done` type and loop form, the
-  recovery as an inline function, QNX headers for the libc calls and a 36-flag sweep don't fix it).
+- `dsp_health_monitor_thread_proc.cc` (`FUN_08141b80`) matched: `DspPlayer::Stop()` and `dsp_boot_request_shutdown()`
+  return `int` (not `void`), and the default path uses capital `N` (`"/etc/NvDspCodecs.elf"`).
 
 ## NVIDIA DSP decoder and mixer classes (0x81439c0 on)
 
