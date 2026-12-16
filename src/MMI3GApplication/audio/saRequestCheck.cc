@@ -170,3 +170,84 @@ void C09100134::f(const R09100134 &p)
         m_stub->put(p.m_head.m_8, p.m_head.m_12);
     }
 }
+
+extern const CHBTraceInfo t090e84ec __asm__("d_09d7f4f8");
+extern const char msg090e84ec[] __asm__("s_099b8f5c");
+extern const char file090e84ec[] __asm__("s_099b8af0");
+
+struct H090e84ec {
+    short m_0;
+    short m_code;
+    int m_4;
+    int m_8;
+    int m_12;
+    int m_16;
+};
+struct R090e84ec {
+    char m_0[20];
+    H090e84ec m_head;
+};
+struct T090e84ec {
+    void put(const int &a, const int &b, const int &c) __asm__("FUN_0919727c");
+};
+struct C090e84ec {
+    int check(const H090e84ec &h) __asm__("FUN_086fd83c");
+    const char *name() __asm__("FUN_086fcfd8");
+    void f(const R090e84ec &p) __asm__("FUN_090e84ec");
+    char m_0[180];
+    T090e84ec *m_stub;
+};
+
+void C090e84ec::f(const R090e84ec &p)
+{
+    CHBTrace trace(&t090e84ec);
+    if (check(p.m_head))
+        return;
+    if (p.m_head.m_code == 1000) {
+        trace.info(msg090e84ec, name());
+        if (!m_stub)
+            hbAssertFailed(0x184, file090e84ec);
+        m_stub->put(p.m_head.m_8, p.m_head.m_12, p.m_head.m_16);
+    }
+}
+
+extern const CHBTraceInfo t090eeb38 __asm__("d_09d7f6cc");
+extern const char file090eeb38[] __asm__("s_099bb444");
+extern const char msg090eeb38[] __asm__("s_099bb9f0");
+
+struct Msg090eeb38 {
+    short m_0;
+    short m_2;
+    int m_4;
+    int m_8;
+    void send() __asm__("FUN_090eeb18");
+};
+struct Req090eeb38 {
+    char m_pad[36];
+    short m_code;
+};
+struct C090eeb38 {
+    short id() __asm__("FUN_086fcf76");
+    const char *name() __asm__("FUN_086fcfd8");
+    int respond(const Req090eeb38 *p) __asm__("FUN_090eeb38");
+};
+
+int C090eeb38::respond(const Req090eeb38 *p)
+{
+    CHBTrace trace(&t090eeb38);
+    if (!p)
+        hbAssertFailed(0x1ab, file090eeb38);
+    short code = p->m_code;
+    Msg090eeb38 m;
+    Msg090eeb38 *pm = &m;
+    pm->m_0 = id();
+    m.m_2 = code;
+    if (code == 1000) goto ok;
+    if (code == 1001) goto ok;
+    if (code == 1002) goto ok;
+    trace.error(msg090eeb38, name(), code);
+    return 0;
+ok:
+    pm->send();
+    return 1;
+}
