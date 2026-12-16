@@ -31,6 +31,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     private int durationCheckPos;
     private boolean a2dpConnected = true;
     private boolean artistShown;
+    private boolean audioPaused;
     
     public AudioStreamContent(final MediaPlayer mediaPlayer) {
         super(mediaPlayer, 7, "audio stream", true);
@@ -76,6 +77,7 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     
     public void activate(final MediaSource mediaSource) {
         super.activate(mediaSource);
+        this.audioPaused = false;
         super.mediaSrc.setDataState(false, true);
         super.modelBank.controlsEnabledChoice.setValue(0);
         super.controlsEnabled = this.isPlayer();
@@ -183,13 +185,21 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     }
 
     public void audioSuspended(final int n) {
-        super.audioSuspended(n);
+        if (n == super.source && super.source == ANDROID_AUTO && this.audioPaused) {
+            super.logger.main.log(1000000, "[MC audio stream] audio suspended again, Android Auto is paused already");
+        } else {
+            this.audioPaused = n == super.source && this.isActive();
+            super.audioSuspended(n);
+        }
         if (n == super.source && this.isPlayer()) {
             super.audioMgr.requestVolumelock();
         }
     }
 
     public void audioResumed(final int n) {
+        if (n == super.source) {
+            this.audioPaused = false;
+        }
         if (n == super.source && this.isPlayer()) {
             super.audioMgr.releaseVolumelock();
         }
@@ -197,6 +207,9 @@ public class AudioStreamContent extends AbstractMultiMediaContent
     }
 
     public void audioAudible(final int n) {
+        if (n == super.source) {
+            this.audioPaused = false;
+        }
         if (n == super.source && this.isPlayer()) {
             super.audioMgr.releaseVolumelock();
             this.requestTrack();
