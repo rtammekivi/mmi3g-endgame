@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """j2c: whole-program translator from Java bytecode to C, run by the runtime in src/j2c/rt."""
 import argparse
+import glob
+import functools
+import bisect
 import os
 import re
 import struct
@@ -35,10 +38,17 @@ ROOT_CTORS = [
     ("java/lang/ClassNotFoundException", "(Ljava/lang/String;)V"),
     ("java/lang/IllegalMonitorStateException", "()V"),
     ("java/lang/InterruptedException", "()V"),
+    ("java/lang/InstantiationException", "(Ljava/lang/String;)V"),
+    ("java/lang/NoSuchMethodError", "(Ljava/lang/String;)V"),
+    ("java/lang/NoSuchFieldError", "(Ljava/lang/String;)V"),
 ]
+CHUNK = 2000000
+FIELD_OPS = ("getstatic", "putstatic", "getfield", "putfield")
+CLASS_OPS = ("new", "anewarray", "multianewarray", "checkcast", "instanceof")
 ROOT_METHODS = [("java/lang/Throwable", "toString", "()Ljava/lang/String;")]
 
 
+@functools.lru_cache(maxsize=None)
 def mangle(s):
     out = []
     for ch in s:
@@ -191,6 +201,7 @@ class Program:
         self.classes = {}
         self.vt = {}
         self.sub = {}
+        self.res = {}
 
     def load(self, name):
         if name in self.classes:
@@ -249,6 +260,41 @@ class Program:
         if a[0] in "L[" and b[0] in "L[":
             return self.subtype(a[1:-1] if a[0] == "L" else a, b[1:-1] if b[0] == "L" else b)
         return a == b
+
+    def resolvable(self, name):
+        if name.startswith("["):
+            e = name.lstrip("[")
+            return not e.startswith("L") or self.resolvable(e[1:-1])
+        if name not in self.res:
+            self.res[name] = True
+            try:
+                c = self.load(name)
+                self.res[name] = all(self.resolvable(x) for x in ([c.super] if c.super else []) + c.interfaces)
+            except KeyError:
+                self.res[name] = False
+        return self.res[name]
+
+    def broken(self, cf, ins):
+        op = ins.op
+        if op in FIELD_OPS:
+            cname, name, desc = cf.ref(ins.a)
+        elif op.startswith("invoke"):
+            cname, name, desc = cf.ref(ins.a)
+        elif op in CLASS_OPS or (op in ("ldc", "ldc_w") and cf.cp[ins.a][0] == "class"):
+            cname, name = cf.cname(ins.a), None
+        else:
+            return None
+        if not self.resolvable(cname):
+            return 0, cname
+        if name is None:
+            return None
+        try:
+            r = self.find_field(cname, name, desc) if op in FIELD_OPS else self.find_method(cname, name, desc)
+        except KeyError:
+            return (2 if op in FIELD_OPS else 1), name
+        if not self.resolvable(r.owner.name):
+            return 0, r.owner.name
+        return None
 
     def find_method(self, cname, name, desc):
         if cname.startswith("["):
@@ -333,6 +379,11 @@ class Reach:
         self.vcalls = {}
         self.inited = set()
         self.used = set()
+        self.reflected = set()
+        self.unresolved = set()
+        self.linkerrs = set()
+        self.names = None
+        self.strings = set()
 
     def use(self, name):
         if name.startswith("["):
@@ -388,6 +439,43 @@ class Reach:
         if decl.owner.name == "java/lang/Object":
             self.method(self.p.impl("java/lang/Object", decl))
 
+    def reflect(self, name):
+        if name in self.reflected:
+            return
+        self.reflected.add(name)
+        if not self.p.resolvable(name):
+            self.unresolved.add(name)
+            return
+        self.init(name)
+        c = self.p.load(name)
+        if c.flags & (ACC_INTERFACE | ACC_ABSTRACT):
+            return
+        for m in c.methods:
+            if m.name == "<init>" and m.desc == "()V":
+                self.instantiate(name)
+                self.method(m)
+
+    def string(self, s):
+        if s in self.strings or not 3 < len(s) < 200 or " " in s:
+            return
+        self.strings.add(s)
+        if self.names is None:
+            self.names = self.p.cp.names()
+            self.nameset = set(self.names)
+        n = s.replace(".", "/")
+        data = self.p.cp.resource(s + ".properties") if "/" in s else None
+        if data:
+            for line in data.decode("latin-1").splitlines():
+                if "=" in line and not line.lstrip().startswith("#"):
+                    self.string(line.split("=", 1)[1].strip())
+        if n in self.nameset:
+            self.reflect(n)
+        elif n.endswith("/") and n.count("/") > 1:
+            i = bisect.bisect_left(self.names, n)
+            while i < len(self.names) and self.names[i].startswith(n):
+                self.reflect(self.names[i])
+                i += 1
+
     def run(self):
         while self.work:
             m = self.work.pop()
@@ -396,6 +484,9 @@ class Reach:
             cf = m.owner
             for ins in decode(m.code):
                 op = ins.op
+                if self.p.broken(cf, ins):
+                    self.linkerrs.add((cf.name, m.name, self.p.broken(cf, ins)[1]))
+                    continue
                 if op == "new":
                     self.instantiate(cf.cname(ins.a))
                 elif op in ("getstatic", "putstatic"):
@@ -419,10 +510,11 @@ class Reach:
                     self.use(cf.cname(ins.a))
                 elif op in ("ldc", "ldc_w") and cf.cp[ins.a][0] == "string":
                     self.instantiate("java/lang/String")
+                    self.string(cf.utf(cf.cp[ins.a][1]))
                 elif op in ("ldc", "ldc_w") and cf.cp[ins.a][0] == "class":
                     self.use(cf.cname(ins.a))
             for h in m.handlers:
-                if h[3]:
+                if h[3] and self.p.resolvable(h[3]):
                     self.use(h[3])
 
 
@@ -532,7 +624,8 @@ class MethodGen:
 
     def xlabel(self):
         pc = self.cur
-        hs = tuple((h, ct) for (s, e, h, ct) in self.m.handlers if s <= pc < e)
+        hs = tuple((h, ct) for (s, e, h, ct) in self.m.handlers
+                   if s <= pc < e and (ct is None or self.p.resolvable(ct)))
         if not hs:
             return "XP"
         if hs not in self.xblocks:
@@ -567,6 +660,10 @@ class MethodGen:
         o = self.out
         self.cur = ins.pc
         if op == "nop":
+            return
+        err = self.p.broken(cf, ins)
+        if err:
+            self.emit_broken(ins, err)
             return
         if op == "aconst_null":
             o("%s = 0;" % self.push("A")); return
@@ -796,6 +893,27 @@ class MethodGen:
             self.chk(); return
         raise ValueError("unhandled opcode " + op)
 
+    def emit_broken(self, ins, err):
+        op = ins.op
+        push = None
+        if op in FIELD_OPS:
+            desc = self.cf.ref(ins.a)[2]
+            pops = {"getstatic": 0, "putstatic": 1, "getfield": 1, "putfield": 2}[op]
+            if op.startswith("get"):
+                push = kind(desc)
+        elif op.startswith("invoke"):
+            args, ret = parse_desc(self.cf.ref(ins.a)[2])
+            pops = len(args) + (op != "invokestatic")
+            push = kind(ret) if ret != "V" else None
+        else:
+            pops = {"new": 0, "anewarray": 1, "multianewarray": ins.b, "checkcast": 1, "instanceof": 1}.get(op, 0)
+            push = "I" if op == "instanceof" else "A"
+        for _ in range(pops):
+            self.pop()
+        self.out("j2c_throw_linkage(t, %d, \"%s\"); goto %s;" % (err[0], err[1], self.xlabel()))
+        if push:
+            self.out("%s = 0;" % self.push(push))
+
     def initchk(self, cname):
         if cname == self.cf.name:
             return
@@ -987,6 +1105,8 @@ def long_lit(v):
 class Gen:
     def __init__(self, prog, reach):
         self.p, self.reach = prog, reach
+        self.devirts = {}
+        self.instsub = None
         self.lits = {}
         self.arefs = {}
         self.fieldnames = {}
@@ -1006,6 +1126,14 @@ class Gen:
         if name not in self.arefs:
             self.arefs[name] = len(self.arefs)
         return "J2C_ACLASS(%d)" % self.arefs[name]
+
+    def ctor0(self, n):
+        if n not in self.reach.inst:
+            return ""
+        for m in self.p.load(n).methods:
+            if m.name == "<init>" and m.desc == "()V" and id(m) in self.reach.methods:
+                return ", .ctor0 = %s" % self.fn(m)
+        return ""
 
     def needs_init(self, name):
         for c in self.p.supers(name):
@@ -1030,18 +1158,27 @@ class Gen:
         return self.fieldnames[key]
 
     def devirt(self, m):
+        if id(m) not in self.devirts:
+            self.devirts[id(m)] = self.devirt1(m)
+        return self.devirts[id(m)]
+
+    def devirt1(self, m):
         if m.flags & ACC_FINAL or m.owner.flags & ACC_FINAL:
             return m
+        if self.instsub is None:
+            self.instsub = {}
+            for c in self.reach.inst:
+                for s in set(x.name for x in self.p.supers(c)) | set(self.p.interfaces(c)):
+                    self.instsub.setdefault(s, []).append(c)
         impls = set()
         target = None
         if m.owner.name == "java/lang/Object":
             target = self.p.impl("java/lang/Object", m)
             impls.add(id(target))
-        for c in self.reach.inst:
-            if self.p.subtype(c, m.owner.name):
-                im = self.p.impl(c, m)
-                impls.add(id(im))
-                target = im
+        for c in self.instsub.get(m.owner.name, ()):
+            im = self.p.impl(c, m)
+            impls.add(id(im))
+            target = im
         if len(impls) == 1 and target is not None and not target.flags & ACC_ABSTRACT:
             return target
         return None
@@ -1105,10 +1242,9 @@ class Gen:
                     elif f.const and f.const[0] == "double":
                         init = dbits(f.const[1])
                     c.append("%s %s = %s;" % (FTYPE[f.desc[0]], self.static_name(f), init))
+                    h.insert(-1, "extern %s %s;" % (FTYPE[f.desc[0]], self.static_name(f)))
                     if f.desc[0] in "L[":
                         statics.append(self.static_name(f))
-        c.append("")
-        c += bodies
         c.append("")
         for m in natives:
             rt, ps = sig_c(m)
@@ -1174,13 +1310,13 @@ class Gen:
                 flags.append("J2C_INTERFACE")
             if cl.flags & ACC_ABSTRACT:
                 flags.append("J2C_ABSTRACT")
-            c.append("J2cClass K_%s = { \"%s\", %s, %s, %s, %d, %s, %s, %d, %s, %d, %s };" % (
+            c.append("J2cClass K_%s = { \"%s\", %s, %s, %s, %d, %s, %s, %d, %s, %d, %s%s };" % (
                 cid(n), n.replace("/", "."), "&K_" + cid(cl.super) if cl.super else "0",
                 " | ".join(flags) or "0", "sizeof(S_%s)" % cid(n), cl.flags,
                 "I_%s" % cid(n) if has_init else "0",
                 "IF_%s" % cid(n) if ifs else "0", len(ifs),
                 "IT_%s" % cid(n) if itabs else "0", len(itabs),
-                "V_%s" % cid(n) if ents else "0"))
+                "V_%s" % cid(n) if ents else "0", self.ctor0(n)))
         c.append("J2cClass *j2c_all_classes[] = { %s0 };" % "".join("&K_%s, " % cid(n) for n in used))
         c.append("jobj *j2c_static_refs[] = { %s0 };" % "".join("&%s, " % s for s in statics))
         for units, k in sorted(self.lits.items(), key=lambda x: x[1]):
@@ -1201,6 +1337,18 @@ class Gen:
                  "J2C_VT(e)[%d])(t, e); }" % p.vindex(p.find_method("java/lang/Throwable", "toString",
                                                                   "()Ljava/lang/String;")))
         os.makedirs(outdir, exist_ok=True)
+        for old in glob.glob(os.path.join(outdir, "gen_*.c")):
+            os.remove(old)
+        chunks, size = [[]], 0
+        for b in bodies:
+            if size > CHUNK:
+                chunks.append([])
+                size = 0
+            chunks[-1].append(b)
+            size += len(b)
+        for i, ch in enumerate(chunks):
+            with open(os.path.join(outdir, "gen_%03d.c" % i), "w") as f:
+                f.write('#include "gen.h"\n\n' + "\n".join(ch) + "\n")
         with open(os.path.join(outdir, "gen.h"), "w") as f:
             f.write("\n".join(h) + "\n")
         with open(os.path.join(outdir, "gen.c"), "w") as f:
@@ -1246,7 +1394,11 @@ def main():
         for m in natives:
             rt, ps = sig_c(m)
             f.write("%s %s(%s);  /* %s.%s%s */\n" % (rt, g.fn(m), ", ".join(ps), m.owner.name, m.name, m.desc))
-    print("j2c: %d classes, %d methods, %d natives" % (len(reach.used), len(reach.methods), len(natives)))
+    with open(os.path.join(a.out, "linkage.txt"), "w") as f:
+        f.write("".join("%s.%s: %s\n" % e for e in sorted(reach.linkerrs)))
+        f.write("".join("reflected, unresolvable: %s\n" % n for n in sorted(reach.unresolved)))
+    print("j2c: %d classes, %d methods, %d natives, %d reflected, %d linkage errors" % (
+        len(reach.used), len(reach.methods), len(natives), len(reach.reflected), len(reach.linkerrs)))
 
 
 if __name__ == "__main__":

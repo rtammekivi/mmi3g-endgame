@@ -64,6 +64,7 @@ struct J2cClass {
     int init_state;
     jobj classobj;
     J2cClass *arrayclass;
+    void (*ctor0)(struct J2cThread *, jobj);
 };
 
 #define J2C_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -166,6 +167,7 @@ void j2c_throw_npe(J2cThread *t);
 void j2c_throw_aioobe(J2cThread *t, jint i);
 void j2c_throw_div0(J2cThread *t);
 void j2c_throw_cce(J2cThread *t, jobj o, J2cClass *c);
+void j2c_throw_linkage(J2cThread *t, int kind, const char *what);
 void j2c_unimplemented(J2cThread *t, const char *what);
 void j2c_missing_method(void);
 void j2c_fatal(const char *msg);

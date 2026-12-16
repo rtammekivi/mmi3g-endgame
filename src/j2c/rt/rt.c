@@ -294,6 +294,14 @@ void j2c_throw_aioobe(J2cThread *t, jint i)
 }
 void j2c_throw_div0(J2cThread *t) { throw(t, j2c_new_ArithmeticException(t, j2c_string_utf8(t, "/ by zero"))); }
 void j2c_throw_cce(J2cThread *t, jobj o, J2cClass *c) { (void)o; (void)c; throw(t, j2c_new_ClassCastException(t)); }
+void j2c_throw_linkage(J2cThread *t, int kind, const char *what)
+{
+    jobj s = j2c_string_utf8(t, what);
+    if (t->exc) return;
+    if (kind == 1) throw(t, j2c_new_NoSuchMethodError(t, s));
+    else if (kind == 2) throw(t, j2c_new_NoSuchFieldError(t, s));
+    else throw(t, j2c_new_NoClassDefFoundError(t, s));
+}
 
 jobj j2c_string(J2cThread *t, const jchar *units, int len)
 {

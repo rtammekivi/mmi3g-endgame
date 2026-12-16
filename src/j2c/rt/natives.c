@@ -553,3 +553,19 @@ jdouble M_java_lang_Math__sqrt__D_4D(J2cThread *t, jdouble x)
     (void)t;
     return sqrt(x);
 }
+
+jobj M_java_lang_Class__newInstanceImpl___4Ljava_lang_Object_2(J2cThread *t, jobj co)
+{
+    J2cClass *c = VMCLASS(co);
+    jobj o;
+    if (!c->ctor0 || (c->flags & (J2C_INTERFACE | J2C_ABSTRACT | J2C_ARRAY | J2C_PRIMITIVE))) {
+        throw_obj(t, j2c_new_InstantiationException(t, j2c_string_utf8(t, c->name)));
+        return 0;
+    }
+    j2c_init_class(t, c);
+    if (t->exc) return 0;
+    o = j2c_new(t, c);
+    if (!o) return 0;
+    c->ctor0(t, o);
+    return t->exc ? 0 : o;
+}

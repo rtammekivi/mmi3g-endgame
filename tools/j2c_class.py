@@ -167,6 +167,30 @@ class ClassPath:
                     pass
         return None
 
+    def names(self):
+        out = []
+        for e in self.entries:
+            if isinstance(e, str):
+                for d, _, fs in os.walk(e):
+                    out += [os.path.relpath(os.path.join(d, f), e)[:-6] for f in fs if f.endswith(".class")]
+            else:
+                out += [n[:-6] for n in e.namelist() if n.endswith(".class")]
+        return sorted(set(out))
+
+    def resource(self, name):
+        for e in self.entries:
+            if isinstance(e, str):
+                p = os.path.join(e, name)
+                if os.path.isfile(p):
+                    with open(p, "rb") as f:
+                        return f.read()
+            else:
+                try:
+                    return e.read(name)
+                except KeyError:
+                    pass
+        return None
+
 
 def parse_desc(desc):
     def one(s, i):

@@ -44,7 +44,7 @@ def one(name):
         return "ERROR %s: translate (see %s/j2c.log)" % (name, d)
     exe = os.path.join(d, "a.out")
     if run(["gcc"] + CFLAGS + ["-I" + RT, "-I" + d] + glob.glob(os.path.join(RT, "*.c")) +
-           [os.path.join(d, "gen.c"), "-lm", "-o", exe], os.path.join(d, "cc.log"), timeout=600):
+           glob.glob(os.path.join(d, "gen*.c")) + ["-lm", "-o", exe], os.path.join(d, "cc.log"), timeout=600):
         return "ERROR %s: cc (see %s/cc.log)" % (name, d)
     try:
         got = subprocess.run([exe], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
