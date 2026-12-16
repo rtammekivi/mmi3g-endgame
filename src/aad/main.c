@@ -1261,6 +1261,8 @@ static void player_command(int cmd)
 			if (!g.media_conn) {
 				play_take(PLAY_HELD);
 				logmsg("player: play before the media connection, the phone's audio focus waits for it");
+				if (player_reading())
+					media_read();
 				break;
 			}
 			aa_audio_focus(g.aa, AA_FOCUS_GAIN);
