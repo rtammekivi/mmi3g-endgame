@@ -54,8 +54,10 @@ public class SourceController
     private boolean byPhone;
     private boolean tunerBefore;
     private boolean phoneWaits;
-    private boolean audioWaits;
-    private volatile boolean ahead;
+    private static final int WAITS = 1;
+    private static final int AHEAD = 2;
+    private static final int TAKES = 3;
+    private volatile int handover;
     private Timer audioTimer;
     private static volatile int phoneWant = -1;
     private boolean byKey;
@@ -169,7 +171,7 @@ public class SourceController
             return;
         }
         this.phoneWaits = false;
-        if (this.byKey && this.audioWaits && this.activeSource == 12) {
+        if (this.byKey && this.waits() && this.activeSource == 12) {
             this.note("the phone plays, MED selected Android Auto already");
             AndroidAutoLink.tell("SRC OK");
             return;
@@ -209,9 +211,10 @@ public class SourceController
         this.byKey = bl5;
         this.note((bl5 ? "MED pressed" : bl3 ? "the phone plays" : "last source") + ": source " + this.activeSource + " -> 12, audio focus media " + bl + " tuner " + bl2);
         boolean bl4 = bl2 && !(this.activeSource == 12 && AbstractMultiMediaContent.ready());
-        this.dropAhead();
+        this.handover = 0;
+        this.audioTimer.cancel();
         if (bl4) {
-            this.audioWaits = true;
+            this.handover = WAITS;
             this.audioTimer.restart();
             this.note("the tuner keeps the audio until source 12 is ready to play");
         } else if (!bl) {
@@ -236,9 +239,29 @@ public class SourceController
         ATIPServices.getHMIService().fireSMEvent(0, 1085);
     }
 
-    void audioTaken() {
-        this.audioWaits = false;
+    private boolean waits() {
+        return this.handover == WAITS || this.handover == AHEAD;
+    }
+
+    private boolean audible() {
+        return this.mediaPlayer.audioMgr.isAudioEstablished(this.activeSource) && !this.mediaPlayer.audioMgr.isAudioSuspended(this.activeSource);
+    }
+
+    private void endHandover(boolean bl) {
+        boolean bl2 = this.handover >= AHEAD && this.activeSource == 12;
+        this.handover = bl && bl2 ? TAKES : 0;
         this.audioTimer.cancel();
+        if (bl2 && !bl && !this.audible()) {
+            this.note("source 12 started ahead of the audio and does not get it, pausing it");
+            MediaContent mediaContent = this.mediaPlayer.contentMgr.getActiveContent();
+            if (mediaContent instanceof AbstractMultiMediaContent) {
+                ((AbstractMultiMediaContent)mediaContent).pause();
+            }
+        }
+    }
+
+    void audioTaken() {
+        this.endHandover(true);
         this.note("media has the audio focus, source " + this.activeSource + " gets its connection");
         if (this.activeSource != -1 && this.sourceList[this.activeSource] != null) {
             this.sourceList[this.activeSource].establishAudio();
@@ -258,62 +281,51 @@ public class SourceController
     }
 
     private void ready() {
-        if (!this.audioWaits) {
-            return;
-        }
-        if (this.activeSource != 12) {
-            this.audioAfterWait("is ready to play");
-            return;
-        }
-        if (!this.ahead) {
-            this.ahead = true;
+        if (this.handover == WAITS && this.activeSource == 12) {
+            this.handover = AHEAD;
             this.note("source 12 is ready to play, it starts while the tuner keeps the audio");
-            AndroidAutoLink.tell("SRC AHEAD");
         }
     }
 
-    public static boolean playsAhead(int n) {
+    public static boolean startsAhead() {
         SourceController sourceController = instance;
-        return n == 12 && sourceController != null && sourceController.ahead && sourceController.activeSource == 12;
+        return sourceController != null && sourceController.handover >= AHEAD && sourceController.activeSource == 12;
     }
 
     public static void playerPlays() {
         SourceController sourceController = instance;
-        if (sourceController != null && sourceController.ahead && sourceController.audioWaits) {
-            sourceController.audioAfterWait("plays");
-        }
-    }
-
-    private void dropAhead() {
-        if (this.ahead) {
-            this.ahead = false;
-            AndroidAutoLink.tell("SRC BEHIND");
-        }
-    }
-
-    public static void audioUp(final int n) {
-        if (n != 12) {
+        if (sourceController == null) {
             return;
         }
+        if (sourceController.handover == AHEAD) {
+            sourceController.audioAfterWait("plays");
+        } else if (sourceController.activeSource == 12 && sourceController.audible()) {
+            sourceController.note("the player plays and source 12 has its audio connection");
+            AndroidAutoLink.tell("SRC AUDIO");
+        } else {
+            sourceController.note("the player plays, source " + sourceController.activeSource + " has no audio connection, handover " + sourceController.handover);
+        }
+    }
+
+    public static void audioUp() {
         AndroidAutoLink.later(new Runnable(){
 
             public void run() {
-                if (instance != null) {
-                    instance.ahead = false;
+                SourceController sourceController = instance;
+                if (sourceController != null && sourceController.handover == TAKES) {
+                    sourceController.handover = 0;
+                    sourceController.note("source 12 has its audio connection, the handover is over");
                 }
-                AndroidAutoLink.tell("SRC AUDIO");
             }
         });
     }
 
     private void audioAfterWait(String string) {
-        if (!this.audioWaits) {
+        if (!this.waits()) {
             return;
         }
-        this.audioWaits = false;
-        this.audioTimer.cancel();
         if (this.activeSource != 12 || this.mediaPlayer.audioMgr.hasAudioFocus()) {
-            this.dropAhead();
+            this.endHandover(false);
             return;
         }
         this.note("source 12 " + string + ", media takes the audio");
@@ -335,10 +347,8 @@ public class SourceController
 
     private boolean leaveSource(int n) {
         boolean bl = this.tunerBefore;
-        boolean bl2 = this.audioWaits;
-        this.audioWaits = false;
-        this.audioTimer.cancel();
-        this.dropAhead();
+        boolean bl2 = this.waits();
+        this.endHandover(false);
         this.byPhone = false;
         this.tunerBefore = false;
         if (bl && bl2) {
@@ -391,16 +401,12 @@ public class SourceController
         this.byPhone = false;
         this.tunerBefore = false;
         this.phoneWaits = false;
-        this.audioWaits = false;
-        this.audioTimer.cancel();
-        this.dropAhead();
+        this.endHandover(false);
     }
 
     void mediaShown() {
         this.tunerBefore = false;
-        this.audioWaits = false;
-        this.audioTimer.cancel();
-        this.dropAhead();
+        this.endHandover(true);
         this.lastSource();
     }
     

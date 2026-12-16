@@ -13,7 +13,6 @@ import de.audi.tghu.media.app.MediaModelBank;
 import de.audi.tghu.media.app.MediaPlayer;
 import de.audi.tghu.media.app.MediaSource;
 import de.audi.tghu.media.app.MediaStorage;
-import de.audi.tghu.media.app.SourceController;
 import de.audi.tghu.media.app.VMOptions;
 import java.io.PrintStream;
 import org.dsi.ifc.base.DSIFatalException;
@@ -236,6 +235,13 @@ implements MediaContent {
         return true;
     }
 
+    protected boolean audioIndependent() {
+        return AUDIO_INDEPENDENT;
+    }
+
+    protected void sourceReady() {
+    }
+
     public void play() {
         this.logger.main.log(1000000, 131599, (Object)this.CONTENT_NAME);
         if (!this.isActive()) {
@@ -250,7 +256,7 @@ implements MediaContent {
             return;
         }
         this.stopSeeking();
-        if (!(this.audioMgr.isAudioEstablished(this.source) && !this.audioMgr.isAudioSuspended(this.source) || AUDIO_INDEPENDENT || SourceController.playsAhead(this.source))) {
+        if (!(this.audioMgr.isAudioEstablished(this.source) && !this.audioMgr.isAudioSuspended(this.source) || this.audioIndependent())) {
             this.logger.main.log(10000000, 131602, (Object)this.CONTENT_NAME);
             return;
         }
@@ -970,9 +976,6 @@ implements MediaContent {
     }
 
     public void audioEstablished(int n) {
-        if (n == this.source) {
-            SourceController.audioUp(n);
-        }
         if (n == this.source && this.isActive()) {
             this.play();
         }
@@ -1224,7 +1227,7 @@ implements MediaContent {
                     AbstractMultiMediaContent.this.playing = false;
                     AbstractMultiMediaContent.readyToPlay = true;
                     if (AbstractMultiMediaContent.this.isActive()) {
-                        SourceController.sourceReady();
+                        AbstractMultiMediaContent.this.sourceReady();
                     }
                     AbstractMultiMediaContent.this.play();
                     break;

@@ -818,10 +818,11 @@ and near 300 s after the start: the buffer holds about 200 s and `out/mmi/car-na
    `ksh` at priority 13 first, and `aad.log` `stall over: ...`.
 10. Handover from the radio: radio playing, session running, music started on the phone (or short MED). HMI `source:
    the tuner keeps the audio until source 12 is ready to play`, `source 12 is ready to play, it starts while the
-   tuner keeps the audio`; `aad.log` `source: the MMI starts the player while the tuner keeps the audio`, `player:
-   play`, `player: play before the media connection, the phone's audio focus waits for it`, `player: io-media
-   reads, the MMI may switch the audio`; HMI `source 12 plays, media takes the audio`, then `AM STOP <tuner>`, `AM
-   START 20` and `aad.log` `player: the media connection is up, the phone gets the audio focus`. The radio plays
+   tuner keeps the audio`; `aad.log` `player: play`, `player: play before the media connection, the phone's audio
+   focus waits for it`, `player: io-media reads, asking the MMI for the media connection`; HMI `source 12 plays,
+   media takes the audio`, then `AM STOP <tuner>`, `AM START 20` and `aad.log` `source: the media connection is up
+   (AM START 20)`, `player: the media connection is up, the phone gets the audio focus`, HMI `source: source 12 has
+   its audio connection, the handover is over`. The radio plays
    until the switch; the silence is the switch of the two connections only (about 1 s; card `08045d807a`: 2.8 s
    from `AM STOP 12` to the first read in `out/mmi/car-native11`). The same with the phone paused and MED: the
    track starts from where it was paused, nothing of it lost.
@@ -1421,12 +1422,21 @@ The pieces:
 - Handover order: the stock media application switches the audio connection first and resumes the source only when
   the connection is established (`AbstractMultiMediaContent.play` and the playing-state check in
   `AbstractMultiMediaSource` pause a source without an established connection), so the radio stopped about 3 s
-  before Android Auto was heard. While the tuner keeps the audio for source 12 (`audioWaits`), playback state 1
-  now starts the source at once (`SourceController.playsAhead` opens both checks for source 12 only, HMI `SRC
-  AHEAD` to `aad`). `aad` holds the phone's audio focus and play tap at MME's `play`, reports io-media's first read
-  of `media.wav` as `PLAYS`, and the HMI then gives media the audio as before; the established connection of
-  source 12 (`SRC AUDIO`) releases the focus and the tap, and so does `SRC BEHIND`, sent when the HMI drops the wait
-  before the connection (another selection, the phone or the media screen ending it). Without `PLAYS` the 15 s limit of the wait still ends it.
+  before Android Auto was heard. Stock has a switch for a source that plays without the connection
+  (`media.workaround.audioindependent`); both checks now ask an overridable `audioIndependent()`, which
+  `AudioStreamContent` and `ExternalSource` answer for source 12 from the handover state of `SourceController`
+  (one field, changed on the event thread only: `WAITS` the tuner keeps the audio and the source loads, `AHEAD`
+  playback state 1 came and the source runs without the connection, `TAKES` media asked for the connection, 0
+  otherwise). The content's `sourceReady()` hook reports state 1 and its `audioEstablished` ends `TAKES`; the
+  generic classes name no source. `aad` keeps one fact of its own, whether the media connection 20 is up, from the
+  audio management events the HMI passes on anyway (`AM START 20`, `AM STOP|PAUSE|ERROR 20`; the tone module
+  keeps its connection store the same way). MME's `play` without the connection is held (`play_held`): the
+  phone's audio focus and play tap wait, io-media's first read of `media.wav` goes to the HMI as `PLAYS`, the HMI
+  gives media the audio and `AM START 20` releases focus and tap. If the HMI is not handing over and source 12
+  has its connection (`aad` connected after the event), it answers `SRC AUDIO`. A handover that ends without the
+  audio (the tuner entered, the phone giving the source back) pauses the source (`source 12 started ahead of the
+  audio and does not get it, pausing it`), which reaches `aad` as MME's pause and drops the hold. Without `PLAYS`
+  the 15 s limit of the wait still ends it. `SRC AHEAD` and `SRC BEHIND` of card `6f70b45d11` are gone.
 - Media system not up: after a restart of the unit `aad` starts near 23 s and had its session near 30 s, but MME
   comes late: MMI3GApplication asks the service starter for package MME only when its own services are up (44 to
   64 s), then `io-fs-media`, mmelauncher, QDB (restore into tmpfs and ICU, 21 to 39 s) and MME (7 to 13 s) run with
@@ -1539,7 +1549,7 @@ The pieces:
 - Silence at the switch: MMI3GApplication reports a newly activated source ready (playback state 1) 2.4 s after
   `setActiveMedia` on an idle unit and 12 s while the unit starts, and the HMI resumes only then. Taking the audio
   at the select left the car silent for that long. With the tuner as the audio source `select` now activates
-  source 12 without the audio focus (`audioWaits`); `AbstractMultiMediaContent` calls `SourceController.sourceReady`
+  source 12 without the audio focus (handover `WAITS`); the content's `sourceReady` hook tells `SourceController`
   on state 1, which takes the focus from the tuner and establishes connection 20 (SM event 1084,
   `MediaPlayer.takeAudio`, `establishAudio`), and the content's `audioEstablished` resumes. A timer does the same after 15 s without state
   1. A source 12 that is already active and ready (the radio taken in between) gets the audio at once. The wait

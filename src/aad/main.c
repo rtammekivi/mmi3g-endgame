@@ -55,6 +55,9 @@ extern const char aa_hu_key[];
 #define KEY_CHANGED 64
 #define TURN_FILE "/fs/tmpfs/aa_turn"
 #define TURN_MAX 8
+#define MEDIA_CONN 20
+#define PLAY_HELD 1
+#define PLAY_ASKED 2
 #define SRC_WAIT_MS 30000
 #define SRC_LOAD_MS 180000
 #define SRC_LINGER_MS 1500
@@ -161,9 +164,8 @@ static struct {
 	int native;
 	int phone_state;
 	int media_flow;
-	int ahead;
-	int play_held;
-	volatile int plays_wanted;
+	int media_conn;
+	volatile int play_held;
 	uint64_t src_ask_us;
 	uint64_t src_drop_us;
 	int src_loading;
@@ -781,11 +783,16 @@ static void source_want(int on)
 
 static void tap(int k);
 
-static void play_release(void)
+static void media_conn(int up, const char *why)
 {
 	pthread_mutex_lock(&g.aa_lock);
-	g.ahead = 0;
-	g.plays_wanted = 0;
+	if (g.media_conn != up)
+		logmsg("source: the media connection is %s (%s)", up ? "up" : "down", why);
+	g.media_conn = up;
+	if (!up) {
+		pthread_mutex_unlock(&g.aa_lock);
+		return;
+	}
 	if (g.play_held && g.aa) {
 		logmsg("player: the media connection is up, the phone gets the audio focus");
 		aa_audio_focus(g.aa, AA_FOCUS_GAIN);
@@ -796,37 +803,41 @@ static void play_release(void)
 	pthread_mutex_unlock(&g.aa_lock);
 }
 
+static void media_am(const char *line)
+{
+	char ev[16];
+	int conn = 0;
+
+	if (sscanf(line, "AM %15s %d", ev, &conn) != 2 || conn != MEDIA_CONN)
+		return;
+	if (!strcmp(ev, "START"))
+		media_conn(1, line);
+	else if (!strcmp(ev, "STOP") || !strcmp(ev, "PAUSE") || !strcmp(ev, "ERROR"))
+		media_conn(0, line);
+}
+
 static void media_read(void)
 {
 	int send = 0;
 
-	if (!g.plays_wanted)
+	if (g.play_held != PLAY_HELD)
 		return;
 	pthread_mutex_lock(&g.aa_lock);
-	if (g.plays_wanted) {
-		g.plays_wanted = 0;
+	if (g.play_held == PLAY_HELD) {
+		g.play_held = PLAY_ASKED;
 		send = 1;
 	}
 	pthread_mutex_unlock(&g.aa_lock);
 	if (send) {
-		logmsg("player: io-media reads, the MMI may switch the audio");
+		logmsg("player: io-media reads, asking the MMI for the media connection");
 		hmi_send("PLAYS\n");
 	}
 }
 
 static void source_answer(const char *s)
 {
-	if (!strcmp(s, "AHEAD")) {
-		logmsg("source: the MMI starts the player while the tuner keeps the audio");
-		pthread_mutex_lock(&g.aa_lock);
-		g.ahead = 1;
-		pthread_mutex_unlock(&g.aa_lock);
-		return;
-	}
-	if (!strcmp(s, "AUDIO") || !strcmp(s, "BEHIND")) {
-		if (s[0] == 'B')
-			logmsg("source: the MMI no longer starts the player ahead of the audio");
-		play_release();
+	if (!strcmp(s, "AUDIO")) {
+		media_conn(1, "the MMI's answer");
 		return;
 	}
 	if (!g.src_ask_us)
@@ -1222,9 +1233,8 @@ static void player_command(int cmd)
 	if (g.aa) {
 		switch (cmd) {
 		case PLAYER_PLAY:
-			if (g.ahead) {
-				g.play_held = 1;
-				g.plays_wanted = 1;
+			if (!g.media_conn) {
+				g.play_held = PLAY_HELD;
 				logmsg("player: play before the media connection, the phone's audio focus waits for it");
 				break;
 			}
@@ -1234,14 +1244,11 @@ static void player_command(int cmd)
 			break;
 		case PLAYER_PAUSE:
 			g.play_held = 0;
-			g.plays_wanted = 0;
 			aa_audio_focus(g.aa, AA_FOCUS_LOSS_TRANSIENT);
 			break;
 		case PLAYER_STOP:
 		case PLAYER_CLOSED:
-			g.ahead = 0;
 			g.play_held = 0;
-			g.plays_wanted = 0;
 			aa_audio_focus(g.aa, AA_FOCUS_LOSS);
 			break;
 		case PLAYER_NEXT:
@@ -1362,6 +1369,7 @@ static void hmi_line(char *line)
 		shown(atoi(line + 6) != 0);
 	} else if (!strncmp(line, "AM ", 3)) {
 		logmsg("hmi > %s", line);
+		media_am(line);
 		focus_am(line);
 	} else if (!strncmp(line, "SRC ", 4)) {
 		source_answer(line + 4);
@@ -1622,9 +1630,7 @@ static void run_session(void)
 	g.video_started = 0;
 	g.phone_state = 0;
 	g.media_flow = 0;
-	g.ahead = 0;
 	g.play_held = 0;
-	g.plays_wanted = 0;
 	g.src_ask_us = 0;
 	g.src_drop_us = 0;
 	player_session(0);

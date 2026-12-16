@@ -9,6 +9,7 @@ import de.audi.tghu.media.app.MediaChanger;
 import de.audi.tghu.media.app.MediaChangerListener;
 import de.audi.tghu.media.app.MediaPlayer;
 import de.audi.tghu.media.app.MediaSlot;
+import de.audi.tghu.media.app.SourceController;
 import de.audi.tghu.media.app.source.AbstractMultiMediaSource;
 import java.util.ArrayList;
 import java.util.List;
@@ -115,6 +116,10 @@ implements MediaChanger {
 
     public int getActiveContentType() {
         return this.activeContent;
+    }
+
+    protected boolean audioIndependent() {
+        return super.audioIndependent() || this.source == 12 && SourceController.startsAhead();
     }
 
     protected boolean activateDevice() {

@@ -14,6 +14,7 @@ import de.audi.tghu.fwhmi.AndroidAutoClusterScreen;
 import de.audi.atip.hmi.model.ButtonListener;
 import de.audi.tghu.media.app.MediaSource;
 import de.audi.tghu.media.app.MediaPlayer;
+import de.audi.tghu.media.app.SourceController;
 import de.audi.tghu.media.app.content.AbstractMultiMediaContent;
 
 public class AudioStreamContent extends AbstractMultiMediaContent
@@ -48,6 +49,23 @@ public class AudioStreamContent extends AbstractMultiMediaContent
 
     protected boolean isAutoPlay() {
         return super.source != ANDROID_AUTO;
+    }
+
+    protected boolean audioIndependent() {
+        return super.audioIndependent() || super.source == ANDROID_AUTO && SourceController.startsAhead();
+    }
+
+    protected void sourceReady() {
+        if (super.source == ANDROID_AUTO) {
+            SourceController.sourceReady();
+        }
+    }
+
+    public void audioEstablished(final int n) {
+        if (n == super.source && super.source == ANDROID_AUTO) {
+            SourceController.audioUp();
+        }
+        super.audioEstablished(n);
     }
 
     public boolean hasArtist() {
