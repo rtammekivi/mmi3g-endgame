@@ -1753,9 +1753,9 @@ machine shows 190020 with the song by itself; the pages for a phone call (190022
 
 The cluster's symbols are private-use characters in its font. `CombiSign` names 38 of them (signal bars 1-6,
 fishbone 7/8, handset 9, mute 12, demute 16, submenu 17, TP 18, TMC 19, phone categories 20-28, folders 31-38) and
-`CombiSignConverter` maps them to U+E000... per sign-set version (version 1 clusters lack several). The probe page
-(190094) lists `S<n> [glyph]` for all 38 and `E0xx [glyph]` for U+E000-U+E03F; with `aad` held:
-`aaudio hmi 120 'CLUSTER PROBE'` shows it for 120 s (the roller scrolls it), `CLUSTER OFF` closes it.
+`CombiSignConverter` maps them to U+E000... per sign-set version (version 1 clusters lack several). The probe
+page that listed them on the cluster (190094, `CLUSTER PROBE`) was removed after card `6f70b45d11`; it is in the
+history (`AndroidAutoClusterProbe.java`).
 
 ### Probe tool
 

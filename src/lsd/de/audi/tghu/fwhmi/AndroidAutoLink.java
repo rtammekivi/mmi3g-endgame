@@ -38,7 +38,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     static final int NEXT = 14;
     static final int PTT = 18;
     static final int PTT_LONG = 23;
-    static final long CLUSTER_IDLE_MS = 15000L;
     static final long KEY_LONG_MS = 800L;
     static final int[] MEDIA_LISTS = new int[]{190006, 190007, 190017, 190096, 190098};
     static final int BLUETOOTH_SOURCE = 11;
@@ -66,9 +65,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     private static int rpm = -1;
     private volatile Socket client;
     private volatile boolean session;
-    private volatile int clusterSaved = -1;
-    private volatile long clusterUsed;
-    private int clusterSeq;
     private volatile boolean browse = true;
     private volatile boolean listWanted;
     private volatile int stockScreen = -1;
@@ -335,7 +331,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
                 this.skipShown = false;
                 AndroidAutoClusterScreen.reset();
             }
-            this.clusterSaved = -1;
             this.listContent();
             this.log("cluster screen " + n + " -> " + AndroidAutoClusterScreen.ID + string + ", media browser");
         } else {
@@ -379,53 +374,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     private static int currentScreen(int n) {
         HMIService hMIService = Framework.getHMIService();
         return hMIService instanceof FwHMI ? ((FwHMI)hMIService).getCurrentScreenID(n) : -1;
-    }
-
-    private synchronized void clusterShow(final int n0) {
-        HMIService hMIService = AndroidAutoLink.hmiService();
-        if (hMIService == null) {
-            return;
-        }
-        int n1 = AndroidAutoLink.currentScreen(1);
-        if (n1 != AndroidAutoClusterScreen.ID && n1 != AndroidAutoClusterProbe.ID) {
-            this.clusterSaved = n1;
-        }
-        this.clusterUsed = System.currentTimeMillis();
-        hMIService.showScreen(1, n0, false, false, new int[0]);
-        final int n = ++this.clusterSeq;
-        Thread thread = new Thread(){
-
-            public void run() {
-                while (n == AndroidAutoLink.this.clusterSeq && AndroidAutoLink.currentScreen(1) == n0) {
-                    AndroidAutoLink.sleep(1000L);
-                    if (System.currentTimeMillis() - AndroidAutoLink.this.clusterUsed > CLUSTER_IDLE_MS) {
-                        AndroidAutoLink.this.clusterHide();
-                        break;
-                    }
-                }
-            }
-        };
-        thread.setDaemon(true);
-        thread.start();
-    }
-
-    private synchronized void clusterHide() {
-        HMIService hMIService = AndroidAutoLink.hmiService();
-        int n = this.clusterSaved;
-        int n2 = AndroidAutoLink.currentScreen(1);
-        this.clusterSaved = -1;
-        ++this.clusterSeq;
-        if (hMIService == null || n2 != AndroidAutoClusterProbe.ID) {
-            return;
-        }
-        if (this.stockScreen > 0) {
-            n = this.streamScreen(this.stockScreen);
-        }
-        if (n <= 0) {
-            return;
-        }
-        this.log("cluster back to screen " + n);
-        hMIService.showScreen(1, n, false, false, new int[0]);
     }
 
     public static void sourceChanged() {
@@ -475,7 +423,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     static void clusterShown(boolean bl) {
         AndroidAutoLink link = instance;
         if (link != null) {
-            link.clusterUsed = System.currentTimeMillis();
             link.log("cluster media list " + (bl ? "shown" : "gone"));
         }
     }
@@ -483,7 +430,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     static void clusterKey(String string) {
         AndroidAutoLink link = instance;
         if (link != null) {
-            link.clusterUsed = System.currentTimeMillis();
             link.log("cluster " + string);
         }
     }
@@ -740,16 +686,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
     private void command(String string) {
         if (string.startsWith("NAV") || string.startsWith("AAB ")) {
             this.clusterLine(string);
-            return;
-        }
-        if (string.equals("CLUSTER PROBE")) {
-            this.log(string);
-            this.clusterShow(AndroidAutoClusterProbe.ID);
-            return;
-        }
-        if (string.equals("CLUSTER OFF")) {
-            this.log(string);
-            this.clusterHide();
             return;
         }
         if (string.startsWith("AM ")) {
@@ -1048,7 +984,6 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener, Ti
         this.pending = null;
         this.keyTimer.cancel();
         this.pttDown = false;
-        this.clusterHide();
         this.clusterReset();
         if (bl || this.entered) {
             this.log("session over" + (this.entered ? ", leaving Android Auto (SM event " + SMEvent.ANDROID_AUTO_END + ")" : ""));
