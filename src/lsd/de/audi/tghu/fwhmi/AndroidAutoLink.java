@@ -851,6 +851,8 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             SourceController.phoneMedia(true);
         } else if (string.equals("SRC 0")) {
             SourceController.phoneMedia(false);
+        } else if (string.equals("PLAYS")) {
+            SourceController.playerPlays();
         } else if (string.equals("SHOW")) {
             this.show();
         } else if (string.equals("HIDE")) {

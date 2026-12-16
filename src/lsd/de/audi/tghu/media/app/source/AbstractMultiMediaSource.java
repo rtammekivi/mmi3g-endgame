@@ -12,6 +12,7 @@ import de.audi.tghu.media.app.Logger;
 import de.audi.tghu.media.app.MediaConfiguration;
 import de.audi.tghu.media.app.MediaPlayer;
 import de.audi.tghu.media.app.MediaSlot;
+import de.audi.tghu.media.app.SourceController;
 import de.audi.tghu.media.app.VMOptions;
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -670,7 +671,7 @@ extends AbstractMediaSource {
                 case 8: 
                 case 9: 
                 case 10: {
-                    if (!(AbstractMultiMediaSource.this.audioMgr.isAudioEstablished(AbstractMultiMediaSource.this.source) && !AbstractMultiMediaSource.this.audioMgr.isAudioSuspended(AbstractMultiMediaSource.this.source) || AUDIO_INDEPENDENT)) {
+                    if (!(AbstractMultiMediaSource.this.audioMgr.isAudioEstablished(AbstractMultiMediaSource.this.source) && !AbstractMultiMediaSource.this.audioMgr.isAudioSuspended(AbstractMultiMediaSource.this.source) || AUDIO_INDEPENDENT || SourceController.playsAhead(AbstractMultiMediaSource.this.source))) {
                         ((AbstractMultiMediaSource)AbstractMultiMediaSource.this).logger.main.log(1000000, 131878, (Object)AbstractMultiMediaSource.this.srcName);
                         AbstractMultiMediaSource.this.pause();
                     }

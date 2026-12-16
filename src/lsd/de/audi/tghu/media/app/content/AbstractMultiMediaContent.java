@@ -250,7 +250,7 @@ implements MediaContent {
             return;
         }
         this.stopSeeking();
-        if (!(this.audioMgr.isAudioEstablished(this.source) && !this.audioMgr.isAudioSuspended(this.source) || AUDIO_INDEPENDENT)) {
+        if (!(this.audioMgr.isAudioEstablished(this.source) && !this.audioMgr.isAudioSuspended(this.source) || AUDIO_INDEPENDENT || SourceController.playsAhead(this.source))) {
             this.logger.main.log(10000000, 131602, (Object)this.CONTENT_NAME);
             return;
         }
@@ -971,6 +971,7 @@ implements MediaContent {
 
     public void audioEstablished(int n) {
         if (n == this.source && this.isActive()) {
+            SourceController.audioUp(n);
             this.play();
         }
     }

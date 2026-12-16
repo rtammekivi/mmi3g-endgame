@@ -161,6 +161,9 @@ static struct {
 	int native;
 	int phone_state;
 	int media_flow;
+	int ahead;
+	int play_held;
+	volatile int plays_wanted;
 	uint64_t src_ask_us;
 	uint64_t src_drop_us;
 	int src_loading;
@@ -776,8 +779,54 @@ static void source_want(int on)
 	hmi_send("SRC 1\n");
 }
 
+static void tap(int k);
+
+static void play_release(void)
+{
+	pthread_mutex_lock(&g.aa_lock);
+	g.ahead = 0;
+	g.plays_wanted = 0;
+	if (g.play_held && g.aa) {
+		logmsg("player: the media connection is up, the phone gets the audio focus");
+		aa_audio_focus(g.aa, AA_FOCUS_GAIN);
+		if (!g.media_flow && g.audio.media_playkey)
+			tap(g.audio.media_playkey);
+	}
+	g.play_held = 0;
+	pthread_mutex_unlock(&g.aa_lock);
+}
+
+static void media_read(void)
+{
+	int send = 0;
+
+	if (!g.plays_wanted)
+		return;
+	pthread_mutex_lock(&g.aa_lock);
+	if (g.plays_wanted) {
+		g.plays_wanted = 0;
+		send = 1;
+	}
+	pthread_mutex_unlock(&g.aa_lock);
+	if (send) {
+		logmsg("player: io-media reads, the MMI may switch the audio");
+		hmi_send("PLAYS\n");
+	}
+}
+
 static void source_answer(const char *s)
 {
+	if (!strcmp(s, "AHEAD")) {
+		logmsg("source: the MMI starts the player while the tuner keeps the audio");
+		pthread_mutex_lock(&g.aa_lock);
+		g.ahead = 1;
+		pthread_mutex_unlock(&g.aa_lock);
+		return;
+	}
+	if (!strcmp(s, "AUDIO")) {
+		play_release();
+		return;
+	}
 	if (!g.src_ask_us)
 		return;
 	if (!strcmp(s, "LOADING")) {
@@ -1171,15 +1220,26 @@ static void player_command(int cmd)
 	if (g.aa) {
 		switch (cmd) {
 		case PLAYER_PLAY:
+			if (g.ahead) {
+				g.play_held = 1;
+				g.plays_wanted = 1;
+				logmsg("player: play before the media connection, the phone's audio focus waits for it");
+				break;
+			}
 			aa_audio_focus(g.aa, AA_FOCUS_GAIN);
 			if (!g.media_flow && g.audio.media_playkey)
 				tap(g.audio.media_playkey);
 			break;
 		case PLAYER_PAUSE:
+			g.play_held = 0;
+			g.plays_wanted = 0;
 			aa_audio_focus(g.aa, AA_FOCUS_LOSS_TRANSIENT);
 			break;
 		case PLAYER_STOP:
 		case PLAYER_CLOSED:
+			g.ahead = 0;
+			g.play_held = 0;
+			g.plays_wanted = 0;
 			aa_audio_focus(g.aa, AA_FOCUS_LOSS);
 			break;
 		case PLAYER_NEXT:
@@ -1560,6 +1620,9 @@ static void run_session(void)
 	g.video_started = 0;
 	g.phone_state = 0;
 	g.media_flow = 0;
+	g.ahead = 0;
+	g.play_held = 0;
+	g.plays_wanted = 0;
 	g.src_ask_us = 0;
 	g.src_drop_us = 0;
 	player_session(0);
@@ -1852,6 +1915,7 @@ int main(int argc, char **argv)
 			struct player_io pio = { player_command, logmsg };
 
 			conn[FOCUS_MEDIA] = 0;
+			wavrm_reader(media_read);
 			if (player_start(PLAYER_PATH, WAVRM_PATH,
 					 g.audio.iom_rate > 0 ? g.audio.iom_rate : g.audio.out[AUDIO_MEDIA].src_rate, &pio) < 0)
 				logmsg("player %s failed", PLAYER_PATH);

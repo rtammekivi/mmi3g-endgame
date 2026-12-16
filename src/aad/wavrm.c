@@ -291,10 +291,19 @@ static unsigned release_all(void)
 	return n;
 }
 
+static void (*read_cb)(void);
+
+void wavrm_reader(void (*cb)(void))
+{
+	read_cb = cb;
+}
+
 static int do_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
 {
 	if (!(o->o.ioflag & _IO_FLAG_RD))
 		return EBADF;
+	if (read_cb)
+		read_cb();
 	switch (msg->i.xtype & _IO_XTYPE_MASK) {
 	case _IO_XTYPE_NONE:
 		o->xtype = 0;

@@ -15,5 +15,6 @@ void wavrm_detach(void);
 void wavrm_clock(int running);
 void wavrm_skip(unsigned drop_ms);
 void wavrm_flush(int done);
+void wavrm_reader(void (*cb)(void));
 
 #endif

@@ -740,6 +740,15 @@ and near 300 s after the start: the buffer holds about 200 s and `out/mmi/car-na
    are not checked). Expected: the HMI stands, the relay does not answer, USB is slow, all back after 20 s;
    `/HBpersistence/aa_stall.log` has `stall at <s> s: threads at priority 11 got no CPU for 5000 ms` with the
    `ksh` at priority 13 first, and `aad.log` `stall over: ...`.
+10. Handover from the radio: radio playing, session running, music started on the phone (or short MED). HMI `source:
+   the tuner keeps the audio until source 12 is ready to play`, `source 12 is ready to play, it starts while the
+   tuner keeps the audio`; `aad.log` `source: the MMI starts the player while the tuner keeps the audio`, `player:
+   play`, `player: play before the media connection, the phone's audio focus waits for it`, `player: io-media
+   reads, the MMI may switch the audio`; HMI `source 12 plays, media takes the audio`, then `AM STOP <tuner>`, `AM
+   START 20` and `aad.log` `player: the media connection is up, the phone gets the audio focus`. The radio plays
+   until the switch; the silence is the switch of the two connections only (about 1 s; card `08045d807a`: 2.8 s
+   from `AM STOP 12` to the first read in `out/mmi/car-native11`). The same with the phone paused and MED: the
+   track starts from where it was paused, nothing of it lost.
 
 ## Open, in order
 
@@ -1335,6 +1344,14 @@ The pieces:
   application numbers). Android Auto already the source: nothing (`MED pressed, Android Auto is the source
   already`; a pause stays a pause). Mediastore not loaded: `key 2: Android Auto source not loaded, the audio
   stays`. While Android Auto is held back there is no session and MED is the stock key.
+- Handover order: the stock media application switches the audio connection first and resumes the source only when
+  the connection is established (`AbstractMultiMediaContent.play` and the playing-state check in
+  `AbstractMultiMediaSource` pause a source without an established connection), so the radio stopped about 3 s
+  before Android Auto was heard. While the tuner keeps the audio for source 12 (`audioWaits`), playback state 1
+  now starts the source at once (`SourceController.playsAhead` opens both checks for source 12 only, HMI `SRC
+  AHEAD` to `aad`). `aad` holds the phone's audio focus and play tap at MME's `play`, reports io-media's first read
+  of `media.wav` as `PLAYS`, and the HMI then gives media the audio as before; the established connection of
+  source 12 (`SRC AUDIO`) releases the focus and the tap. Without `PLAYS` the 15 s limit of the wait still ends it.
 - Media system not up: after a restart of the unit `aad` starts near 23 s and had its session near 30 s, but MME
   comes late: MMI3GApplication asks the service starter for package MME only when its own services are up (44 to
   64 s), then `io-fs-media`, mmelauncher, QDB (restore into tmpfs and ICU, 21 to 39 s) and MME (7 to 13 s) run with
