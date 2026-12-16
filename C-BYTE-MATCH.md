@@ -134,7 +134,13 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   return makes them equal) was 211 of 368; Ghidra's test and arm order was 125 (`nv_nav_spu.cc`). An early-out
   that Ghidra shows inside one arm (`if (r) { clamp; if (empty) return 1; }`) placed after the join instead
   changes the layout and size (`nvma_bsurf_upload.cc`, 241 to 200).
-- **`static` linkage in the same TU**: GCC 3.3's `mark_constant_function()` automatically infers `pure`/`const` on already-defined `static` functions. Without `static`, `calls.c` assumes a nested call can clobber addressable stack locals (`&x, &y`) and hoists them into callee-saved registers before the call (e.g. making `HWGDrawable_getFadeWidth` `static` eliminated an extra `r13` save and matched `HWGDrawable_drawShadow` byte for byte).
+- **`static` linkage or `__attribute__((pure))` for same-TU helpers**: GCC 3.3/3.4's `mark_constant_function()` automatically infers `pure`/`const` on already-defined functions in the same TU. Without `static` (or `__attribute__((pure))` on an external declaration in a split file), `calls.c` assumes a nested call can clobber addressable stack locals (`&x, &y`) and hoists them into callee-saved registers before the call (e.g. making `HWGDrawable_getFadeWidth` `static` eliminated an extra `r13` save and matched `HWGDrawable_drawShadow` byte for byte), and `sched2` adds an anti-dependence from an earlier vptr load to the call, hoisting the vptr load out of the call's delay slot (`CSGTextToSpeechDevice::Resp_prompt_*` calling same-TU `mapResult` 0x8486f7c).
+- **Callee return type `int` vs `void` steering `r0` and `bt.s`**: on SH-4 GCC 3.4 `-Os`, declaring a callee as returning `int` instead of `void` causes GCC to load the function pointer into `r0` (`mov.l ...,r0; jsr @r0`, `CSGTelDevPhone` ctor's 9 register calls) and puts that `r0` load first at a join target, blocking `reorg` from hoisting `mov #1,r1` into a preceding `bt`'s delay slot (`CBthsPhoneBook::onProfileInfoUpdate` / `onActiveProfileUpdate`).
+- **Array-index `while` loop vs pointer walk**: `int i = 0; while (tab[i].in != val && ...) i++;` lets GCC 3.4 `-Os` strength-reduce `&tab[i]` into `r0` with `bra enter; mov r9,r0` and hoist sentinel constants cleanly, whereas `const Entry *p = tab; while (...) p++;` peels the first iteration (`CBthsConverter::fromBthsConverter` 0x08835f9c).
+- **`unsigned long long` argument zero-extension across a following argument call**: when a function passes an `unsigned int a` to an `unsigned long long` parameter followed by a call argument (`f(p, a, g(...))`), GCC zero-extends `a` into `(rA, rB=0)` before calling `g`, leaving `mov #0, rB` in a callee-saved register across `g` (`CBthsPhoneBook::onAddressBookWindow` 0x088376dc). Similarly, a `long long` first member in a struct interleaves the first two word loads (`mov.l @r5,r1; mov.l @(4,r5),r2`) in a copy constructor (`0x08837ef0`).
+- **Key method on classes with external vtables (`_ZTV...` in `asmtree-syms`)**: in a `split` `.cc` file, if a polymorphic class has no out-of-line virtual declared on itself (or defines its first declared virtual in the TU, such as `~T()`), GCC 3.4 emits `.gnu.linkonce.r.d_xxxxxxxx`, which fails `cplace.py` at full link. Declare an out-of-line virtual override (e.g. `virtual void v0();` before `~T()`) on the class without defining it in the TU so no vtable comdat is emitted.
+- **Multiple inheritance bases vs flat member structs in ctors/dtors**: writing secondary vtable bases as real base classes with matching virtual slot counts lets GCC emit the exact multi-vptr stores, register allocation, and `mov r15,r14` delay-slot placement (`0x084a6fe4`, `0x08988080`, `0x0898cd2c`, `0x0897e3ec`, `0x089767cc`).
+- **`if (*p != 0) cnt++;` vs `cnt += (*p != 0);` and `switch` on `unsigned long long`**: on SH-4 GCC 3.4 `-Os`, `if (*p != 0) cnt++;` emits `tst; subc; add #1; add` (`0x0897e8a8`), while `cnt += (*p != 0)` emits `mov #-1; negc`. A `switch` on `unsigned long long` checks both cases before entering either body (`0x089875c8`), whereas `if / else if` emits the first body inline.
 - **Recheck a rewritten draft, not only the first one**: compile every parked draft with `-Wall -W` and rerun the
   callee-prototype comparison after each rewrite. sppcrd_write's free-slot loop tested an uninitialised `j` for
   four rounds (83 to 53 once it was `i`), and SMS_GcfMsgMgr_Call_DownloadCB called ObjectAccessCore_Device_Delete
@@ -305,7 +311,7 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   the first call. An earlier conversion in the function went through a pointer copy (`T *self = this;
   a->detach(self); b->detach(this);`): the copy is not known non-null, its conversion gets a null test that is
   deleted later, and the join it leaves ends the cse block, so the next conversion finds no earlier `this + 44`.
-  The copy on both calls keeps the second test (`~CBTCarInfoNotificationHandler`, 4 to 0).
+  The copy on both calls keeps the second test (`~CBTCarInfoNotificationHandler`, 4 to 0). In large multi-base destructors (`CAudioManagementPresCtrl::~CAudioManagementPresCtrl`), placing `{ T *p = this; m->detach(p); }` on the last secondary-base conversion before a branch/member-stop sequence likewise ends the entry CSE block, folding secondary vptr stores into `@(r0,r4)` + `move2add` and cutting frame spills.
 - **Masked pool words in `ndrcheck --dis`**: lines with a relocation are starred even when they match, so a small
   count can hide among them; print the differing offsets (compare `want` and the halfwords the way `compare` does)
   instead of reading the listing.
@@ -386,6 +392,31 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   r1,@(r0,r3)`, ours `mov.w #184,r0; @(r0,r9)`): the payload is a real member struct (`msg->m_data`) and every field
   is stored through its inline setters taking `const T &` (`msg->m_data.setC(c)`). A cast accessor to the payload
   (`*(Data *)((char *)msg + 56)`) or direct member stores fold the two offsets.
+- **`new T[n]` in a constructor's member initializer list with `-fcheck-new`**: `bt` (not `bt.s`) skipping the array
+  cookie store and element constructor loop, followed by later member constructors, is `C::C() : m_data(new E[m_count]) {}`
+  compiled with `-fcheck-new` (plus `-fno-optimize-sibling-calls` when the last member constructor uses `jsr` instead of `jmp`;
+  MMI3GApplication `audio/audioParkedNewArr.cc`).
+- **Real C++ class members instead of `char *` pointer arithmetic in code-switch handlers**: replacing raw
+  `SubH *s = (SubH *)(self + 124)` and `char *p` with a real class member `T *m_stub` at offset 180, `const R &p`,
+  `const H &h = p.m_head`, and `long long` for 64-bit payload fields lets SH-4 `legitimize_address` and register
+  allocation naturally assign `this`/`this+124`/`p`/`h` (and `add r1,r9` for 64-bit loads), matching all 14 parked
+  `mmi-av32` DSI handlers (`audio/AV32B.cc`).
+- **Byte-stream big-endian decoder storing the same word twice** (`mov.b @r1+,r2; shll8 r2; mov.l r2,@r9; mov.b @r1,r1; add r1,r2; mov.l r2,@r9`):
+  `m_0 = p[0] << 8; m_0 += p[1]; p += 2;` followed by `*p++` advances for the remaining bytes (`audio/audioParkedXmlList.cc`).
+- **`mov.l r1,@(0,r3)` (`0x1310`) vs `mov.l r1,@r3` (`0x2312`)**: SH-4 encodes displacement 0 differently from bare `@rN`.
+  A displacement-0 store after `add #120,r3` comes from a member at offset 64 inside a sub-struct at offset 56
+  (`struct Data { char pad[64]; Pair p; inline void set(const Pair &v) { p = v; } };` at offset 56 of `Msg`),
+  not a bare field at offset 120 (`audio/audioParkedAv47.cc` `08465dec`).
+- **`const unsigned char &rb = b;` temporary binding**: when a virtual call passes a `const unsigned char &`
+  argument computed from an `int` call result and the byte store precedes the `m_obj` load (without hoisting the
+  stack slot address across an earlier call), bind `int b = f(); const unsigned char &rb = b; m_obj->v(a, rb);`
+  (`audio/audioDspDevCtrl.cc` `0835c5d8`).
+- **Inline `count()` + declaration order for zero-initialized loop locals**: an inline `int count() const { return m_cnt; }`
+  keeps `i < m_list.count() && !found` as two branches (instead of `xor`/`movt`/`and`) and keeps `&m_list`
+  addressing (`add #68`) instead of `add #64; @(4)`; declaring `bool found = false; int i = 0;` lets CSE pick
+  `found`'s register (`r10`) for the initial `0 >= count` test (`audio/audioParkedRetries.cc` `0842bcf0`, `084353fc`).
+- **`if (p[i] <= 255) cnt++;` vs `cnt += (p[i] <= 255);`**: the `if` form if-converts to `cmp/gt; subc; add #1; add`,
+  while `cnt += (...)` emits `cmp/ge; movt; add` (`audio/audioParkedXmlList.cc` `0907d7d0`).
 
 ## 4. Read C idioms directly from SH-4 patterns
 
