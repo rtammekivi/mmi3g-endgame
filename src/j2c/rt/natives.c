@@ -1,10 +1,12 @@
 #include "gen.h"
 #include <errno.h>
 #include <fcntl.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 jobj j2c_intern(J2cThread *t, jobj s);
@@ -537,3 +539,17 @@ jdouble M_java_lang_Double__longBitsToDouble__J_4D(J2cThread *t, jlong l)
     return u.d;
 }
 #endif
+
+jlong M_java_lang_System__currentTimeMillis___4J(J2cThread *t)
+{
+    struct timeval tv;
+    (void)t;
+    gettimeofday(&tv, 0);
+    return (jlong)tv.tv_sec * 1000 + tv.tv_usec / 1000;
+}
+
+jdouble M_java_lang_Math__sqrt__D_4D(J2cThread *t, jdouble x)
+{
+    (void)t;
+    return sqrt(x);
+}

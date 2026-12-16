@@ -13,6 +13,16 @@ with the host GCC and run; stdout and exit code must match. One line per test, l
 (`natives.txt` lists the natives the program reaches). Tests print only what J9 and the JDK agree on: class names,
 not exception messages; numbers, not non-ASCII text (J9's default converter is ISO 8859-1 and prints `?`).
 
+## On the car
+
+`nix develop -c tools/j2c_car.sh [Name...]` builds the tests for the MMI (GCC 3.4.4, SH4, firmware `libc.so.2` and
+`libm.so.2`) into `out/j2c/car/j2c/`, with `tests.jar`, `boot.jar` (the `java`, `javax` and `com/ibm` classes of
+`orig.jar`) and `run.sh`. Push the files to `/fs/tmpfs/j2c/` and run `ksh /fs/tmpfs/j2c/run.sh`: each test runs
+translated and on the car's J9 (`-jcl:foun10 -Xbootclasspath:boot.jar`), both under `nice -n 5`, and the outputs
+are compared with each other and with the JDK; everything lands in `/fs/tmpfs/j2c/results/`. Nothing on the unit is
+replaced and a reboot removes it. The translated binaries stop with exit 3 at `J2C_HEAP_MB` (default 16) of heap.
+If J9 rejects the jar, `J9BOOT=/lsd/lsd.jxe` puts the firmware's jxe on the boot class path instead.
+
 ## Design
 
 - Reachability is RTA from `main`, class initialisers and the runtime's roots (`ROOT_*` in `tools/j2c.py`): only

@@ -10,15 +10,15 @@ extern const char *const j2c_adesc[];
 void j2c_main(J2cThread *t, jobj args);
 jobj j2c_throwable_tostring(J2cThread *t, jobj e);
 
-#define PRIM(n, l, size) J2cClass j2c_prim_##l = { n, 0, J2C_PRIMITIVE, 0, #l[0], 0, 0, 0, 0, 0, 0, 0, size, 2 }
-PRIM("boolean", Z, 1);
-PRIM("byte", B, 1);
-PRIM("char", C, 2);
-PRIM("short", S, 2);
-PRIM("int", I, 4);
-PRIM("long", J, 8);
-PRIM("float", F, 4);
-PRIM("double", D, 8);
+#define PRIM(n, l, c, size) J2cClass j2c_prim_##l = { n, 0, J2C_PRIMITIVE, 0, c, 0, 0, 0, 0, 0, 0, 0, size, 2 }
+PRIM("boolean", Z, 'Z', 1);
+PRIM("byte", B, 'B', 1);
+PRIM("char", C, 'C', 2);
+PRIM("short", S, 'S', 2);
+PRIM("int", I, 'I', 4);
+PRIM("long", J, 'J', 8);
+PRIM("float", F, 'F', 4);
+PRIM("double", D, 'D', 8);
 
 void j2c_fatal(const char *msg)
 {
@@ -46,9 +46,17 @@ static void throw(J2cThread *t, jobj e)
     if (e) t->exc = e;
 }
 
+static size_t heap_used, heap_limit;
+
 static void *j2c_alloc(J2cThread *t, size_t n)
 {
-    void *p = calloc(1, n);
+    void *p;
+    if (heap_used + n > heap_limit) {
+        fprintf(stderr, "j2c: heap limit of %lu bytes reached\n", (unsigned long)heap_limit);
+        exit(3);
+    }
+    p = calloc(1, n);
+    if (p) heap_used += n;
     if (!p) {
         jobj e = j2c_new_OutOfMemoryError(t);
         if (e) t->exc = e;
@@ -409,8 +417,9 @@ int main(int argc, char **argv)
     static J2cThread th;
     J2cThread *t = &th;
     jobj args;
-    (void)argc;
-    (void)argv;
+    const char *lim = getenv("J2C_HEAP_MB");
+    int i;
+    heap_limit = (size_t)(lim ? atoi(lim) : 16) << 20;
     j2c_main_thread = t;
     j2c_init_class(t, &K_java_lang_String);
     if (!t->exc) j2c_init_class(t, &K_java_lang_System);
@@ -418,8 +427,10 @@ int main(int argc, char **argv)
         uncaught(t);
         return 1;
     }
-    args = j2c_newarray(t, &K_java_lang_String, 0);
-    j2c_main(t, args);
+    args = j2c_newarray(t, &K_java_lang_String, argc - 1);
+    for (i = 1; i < argc && !t->exc; i++) ((jobj *)J2C_ADATA(args))[i - 1] = j2c_string_utf8(t, argv[i]);
+    if (!t->exc) j2c_main(t, args);
+    if (getenv("J2C_STATS")) fprintf(stderr, "j2c heap used %lu bytes\n", (unsigned long)heap_used);
     if (t->exc) {
         uncaught(t);
         return 1;
