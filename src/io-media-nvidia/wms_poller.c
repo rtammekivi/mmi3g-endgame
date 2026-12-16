@@ -97,6 +97,15 @@ static void pause_apply(struct wms *h)
     iom_dbg_line(line, sprintf(line, "phone pause applied flags=%x\n", h->priv->flags));
 }
 
+static void poller_wait(long usec)
+{
+    struct timeval tv;
+
+    tv.tv_sec = 0;
+    tv.tv_usec = usec;
+    select(0, 0, 0, 0, &tv);
+}
+
 void *wms_poller(struct wms *h) __asm__("FUN_0808a020");
 
 void *wms_poller(struct wms *h)
@@ -110,7 +119,8 @@ void *wms_poller(struct wms *h)
     int sys;
     int r;
     int old;
-    char line[64];
+    int empty = 0;
+    char line[80];
 
     for (;;) {
         pause_apply(h);
@@ -128,9 +138,10 @@ void *wms_poller(struct wms *h)
                 AoLog(2, msg_thread_exit);
                 return 0;
             }
-            if (h->priv->quit == 0)
-                continue;
-            return 0;
+            if (h->priv->quit != 0)
+                return 0;
+            poller_wait(100000);
+            continue;
         } else if (r == 0) {
             if (h->priv->quit == 0)
                 continue;
@@ -145,6 +156,15 @@ void *wms_poller(struct wms *h)
                 return 0;
             }
             pthread_mutex_unlock(&h->priv->mutex);
+            if (state) {
+                empty = 0;
+            } else if (++empty > 8) {
+                if (empty == 9)
+                    iom_dbg_line(line, sprintf(line, "player poller: signalled without an event, polling every 20 ms\n"));
+                else
+                    empty = 10;
+                poller_wait(20000);
+            }
             if (state & 4)
                 AoLog(2, msg_stream);
             if (state & 32)
@@ -219,5 +239,6 @@ void *wms_poller(struct wms *h)
         return 0;
 notset:
         AoLog(2, msg_not_set);
+        poller_wait(100000);
     }
 }
