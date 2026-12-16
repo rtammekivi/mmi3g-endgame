@@ -51,6 +51,12 @@ If J9 rejects the jar, `J9BOOT=/lsd/lsd.jxe` puts the firmware's jxe on the boot
   conservatively; objects are scanned conservatively, reference arrays exactly. Stop-the-world: loop heads poll
   `j2c_gc_pending`, and code that blocks (I/O, `sleep`, `wait`, contended monitors, class init) runs in the
   native state, which the collector does not wait for.
+- References: a `WeakReference` or `PhantomReference` does not keep its referent alive; the collector clears it and
+  a daemon thread enqueues it. A `SoftReference` is cleared only by the last collection before `OutOfMemoryError`.
+- Member reflection: every used class carries its field table (`MF_`), and reflected or serializable classes their
+  method table (`MM_`) with an invoker per signature shape that unboxes the arguments. Natives of classes outside
+  the class library are JNI: the wrapper finds `Java_...` with `dlsym` in the libraries `System.loadLibrary`
+  opened and calls it with the runtime's JNI function table (`jni.c`).
 - Boot as J9: `String`, the system `ThreadGroup`, the main `Thread` (which runs `System.completeInitialization`
   and the class loaders), then `main`. J9 options are accepted: `-D` become system properties, `-jxe:<file>`
   (or `J2C_JXE`) loads the jxe's resources (everything but `rom.classes`) for the bootstrap loader's `Jxe`

@@ -1,3 +1,5 @@
+import java.lang.ref.ReferenceQueue;
+import java.lang.ref.WeakReference;
 import java.util.Hashtable;
 import java.util.Vector;
 
@@ -17,7 +19,28 @@ public class Gc {
 
     static Vector keep = new Vector();
 
-    public static void main(String[] args) {
+    static WeakReference[] makeRefs(ReferenceQueue q) {
+        WeakReference[] r = new WeakReference[100];
+        for (int i = 0; i < r.length; i++) r[i] = new WeakReference(new Node(null, i), q);
+        return r;
+    }
+
+    static void weak() throws InterruptedException {
+        ReferenceQueue q = new ReferenceQueue();
+        WeakReference[] r = makeRefs(q);
+        Node strong = (Node) r[5].get();
+        for (int i = 0; i < 3; i++) {
+            System.gc();
+            Thread.sleep(50);
+        }
+        int cleared = 0, queued = 0;
+        for (int i = 0; i < r.length; i++) if (r[i].get() == null) cleared++;
+        while (q.poll() != null) queued++;
+        System.out.println("weak " + (cleared >= 90) + " " + (queued >= 90) + " " + (r[5].get() == strong));
+    }
+
+    public static void main(String[] args) throws InterruptedException {
+        weak();
         Hashtable h = new Hashtable();
         long check = 0;
         for (int round = 0; round < 40; round++) {

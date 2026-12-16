@@ -186,20 +186,15 @@ extern J2cClass *j2c_all_classes[];
 jobj M_java_lang_Class__forNameImpl__Ljava_lang_String_2ZLjava_lang_ClassLoader_2_4Ljava_lang_Class_2(
     J2cThread *t, jobj name, jint init, jobj loader)
 {
-    J2cClass **c;
-    jint n = STR(name)->f_count, i;
-    const jchar *u = STR_CHARS(name);
+    J2cClass *c = j2c_class_named(name);
     (void)loader;
-    for (c = j2c_all_classes; *c; c++) {
-        const char *cn = (*c)->name;
-        for (i = 0; i < n && cn[i] && cn[i] == u[i]; i++) ;
-        if (i == n && !cn[i]) {
-            if (init) {
-                j2c_init_class(t, *c);
-                if (t->exc) return 0;
-            }
-            return j2c_class_object(t, *c);
+    if (c && (c->flags & J2C_PRIMITIVE)) c = 0;
+    if (c) {
+        if (init) {
+            j2c_init_class(t, c);
+            if (t->exc) return 0;
         }
+        return j2c_class_object(t, c);
     }
     throw_obj(t, j2c_new_ClassNotFoundException(t, name));
     return 0;
@@ -292,8 +287,7 @@ void M_java_security_AccessController__initializeInternal___4V(J2cThread *t) { (
 void M_java_lang_ref_Reference__initReferenceImpl__Ljava_lang_Object_2_4V(J2cThread *t, jobj r, jobj o)
 {
     (void)t;
-    (void)r;
-    (void)o;
+    ((S_java_lang_ref_Reference *)r)->f_referent = o;
 }
 
 

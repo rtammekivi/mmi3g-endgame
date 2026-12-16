@@ -148,11 +148,26 @@ jint M_com_ibm_oti_vm_VM__getCPIndexImpl__Ljava_lang_Class_2_4I(J2cThread *t, jo
     return res ? 0 : -1;
 }
 
-static J2cClass *class_named(jobj name)
+J2cClass *j2c_class_named(jobj name)
 {
     J2cClass **c;
     jint n = STR(name)->f_count, i;
     const jchar *u = STR_CHARS(name);
+    if (n > 1 && u[0] == '[') {
+        char buf[512];
+        int k = 0;
+        if (n >= (jint)sizeof buf) return 0;
+        while (k < n && u[k] == '[') buf[k] = '[', k++;
+        if (k == n) return 0;
+        if (u[k] == 'L') {
+            if (u[n - 1] != ';' || n - k < 3) return 0;
+        } else if (k != n - 1) return 0;
+        for (i = k; i < n; i++) {
+            if (u[i] > 0x7f || u[i] == '/') return 0;
+            buf[i] = (char)u[i];
+        }
+        return j2c_class_by_desc(buf, n);
+    }
     for (c = j2c_all_classes; *c; c++) {
         const char *cn = (*c)->name;
         for (i = 0; i < n && cn[i] && cn[i] == u[i]; i++) ;
@@ -164,7 +179,7 @@ static J2cClass *class_named(jobj name)
 jobj M_com_ibm_oti_vm_VM__findClassOrNull__Ljava_lang_String_2Ljava_lang_ClassLoader_2_4Ljava_lang_Class_2(
     J2cThread *t, jobj name, jobj l)
 {
-    J2cClass *c = name ? class_named(name) : 0;
+    J2cClass *c = name ? j2c_class_named(name) : 0;
     (void)l;
     return c ? j2c_class_object(t, c) : 0;
 }
@@ -172,7 +187,7 @@ jobj M_com_ibm_oti_vm_VM__findClassOrNull__Ljava_lang_String_2Ljava_lang_ClassLo
 jobj M_java_lang_ClassLoader__findLoadedClass__Ljava_lang_String_2_4Ljava_lang_Class_2(J2cThread *t, jobj l,
                                                                                        jobj name)
 {
-    J2cClass *c = name ? class_named(name) : 0;
+    J2cClass *c = name ? j2c_class_named(name) : 0;
     (void)l;
     return c ? j2c_class_object(t, c) : 0;
 }
@@ -251,15 +266,6 @@ jobj M_com_ibm_oti_vm_VM__getHttpProxyImpl___4_3Ljava_lang_String_2(J2cThread *t
     return 0;
 }
 
-jobj M_java_lang_ClassLoader__loadLibraryWithPath___3BLjava_lang_ClassLoader_2_3B_4_3B(J2cThread *t, jobj name,
-                                                                                         jobj loader, jobj path)
-{
-    (void)t;
-    (void)name;
-    (void)loader;
-    (void)path;
-    return 0;
-}
 
 static const char *const base_props[] = {
     "java.vendor", "IBM Corporation",

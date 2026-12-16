@@ -36,6 +36,11 @@ static size_t msp, mcap;
 static int gc_count, stats;
 static long gc_ms;
 static jobj oome;
+static jobj *wrefs, *pending;
+static size_t nwrefs, wcap, npending, pcap;
+static int clear_soft, classes_flagged;
+static pthread_mutex_t ref_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t ref_cond = PTHREAD_COND_INITIALIZER;
 
 void j2c_heap_init(size_t size)
 {
@@ -150,7 +155,9 @@ void *j2c_alloc(J2cThread *t, size_t n)
         p = raw_alloc(n);
     }
     if (!p) {
+        clear_soft = 1;
         j2c_gc_collect(t);
+        clear_soft = 0;
         p = raw_alloc(n);
     }
     if (!p) {
@@ -211,9 +218,38 @@ static void mark_range(void *lo, void *hi)
     for (; a + sizeof(void *) <= (uintptr_t)hi; a += sizeof(void *)) mark(*(void **)a);
 }
 
+static void push(jobj **a, size_t *n, size_t *cap, jobj o)
+{
+    if (*n == *cap) {
+        *cap = *cap ? *cap * 2 : 256;
+        *a = realloc(*a, *cap * sizeof(jobj));
+        if (!*a) j2c_fatal("reference list");
+    }
+    (*a)[(*n)++] = o;
+}
+
+static int is_marked(jobj o)
+{
+    size_t pi = (size_t)((char *)o - heap_lo) >> PSHIFT;
+    Page *pg = &pages[pi];
+    unsigned slot = pg->kind == LARGE ? 0 : (unsigned)(((char *)o - page_addr(pi)) / sizes[pg->kind]);
+    return (pg->mark[slot >> 5] >> (slot & 31)) & 1;
+}
+
 static void scan(jobj o)
 {
     J2cClass *c = o->cls;
+#ifdef J2C_HAS_java_lang_ref_Reference
+    if (c->flags & (J2C_WEAK | J2C_SOFT)) {
+        jobj *r = &((S_java_lang_ref_Reference *)o)->f_referent;
+        if (*r && ((c->flags & J2C_WEAK) || clear_soft)) {
+            push(&wrefs, &nwrefs, &wcap, o);
+            mark_range((char *)o + sizeof(J2cObject), r);
+            mark_range(r + 1, (char *)o + c->size);
+            return;
+        }
+    }
+#endif
     if (c->flags & J2C_ARRAY) {
         jint n, i;
         jobj *d;
@@ -293,6 +329,74 @@ static void sweep(void)
     page_hint = 0;
 }
 
+static void flag_classes(void)
+{
+#ifdef J2C_HAS_java_lang_ref_Reference
+    int i;
+    for (i = 0; j2c_all_classes[i]; i++) {
+        J2cClass *c = j2c_all_classes[i], *s;
+        for (s = c; s; s = s->super) {
+#ifdef J2C_HAS_java_lang_ref_SoftReference
+            if (s == &K_java_lang_ref_SoftReference) c->flags |= J2C_SOFT;
+#endif
+#ifdef J2C_HAS_java_lang_ref_WeakReference
+            if (s == &K_java_lang_ref_WeakReference) c->flags |= J2C_WEAK;
+#endif
+#ifdef J2C_HAS_java_lang_ref_PhantomReference
+            if (s == &K_java_lang_ref_PhantomReference) c->flags |= J2C_WEAK;
+#endif
+        }
+    }
+#endif
+    classes_flagged = 1;
+}
+
+static void process_refs(void)
+{
+#ifdef J2C_HAS_java_lang_ref_Reference
+    size_t i, n = 0;
+    for (i = 0; i < nwrefs; i++) {
+        S_java_lang_ref_Reference *r = (S_java_lang_ref_Reference *)wrefs[i];
+        if (!r->f_referent || is_marked(r->f_referent)) continue;
+        r->f_referent = 0;
+        if (r->f_queue && !r->f_enqueued) {
+            pthread_mutex_lock(&ref_lock);
+            push(&pending, &npending, &pcap, (jobj)r);
+            pthread_mutex_unlock(&ref_lock);
+            n++;
+        }
+    }
+    nwrefs = 0;
+    if (n) pthread_cond_signal(&ref_cond);
+#endif
+}
+
+static void ref_handler(J2cThread *t)
+{
+#ifdef J2C_HAS_java_lang_ref_Reference
+    for (;;) {
+        jobj r;
+        j2c_enter_native(t);
+        pthread_mutex_lock(&ref_lock);
+        while (!npending) pthread_cond_wait(&ref_cond, &ref_lock);
+        r = pending[--npending];
+        pthread_mutex_unlock(&ref_lock);
+        j2c_leave_native(t);
+        t->keep[0] = r;
+        j2c_call_ref_enqueue(t, r);
+        t->keep[0] = 0;
+        t->exc = 0;
+    }
+#else
+    (void)t;
+#endif
+}
+
+void j2c_refs_start(J2cThread *t)
+{
+    j2c_thread_spawn(t, 0, ref_handler, 1, 5);
+}
+
 static void mark_roots(void)
 {
     jobj **s;
@@ -305,6 +409,9 @@ static void mark_roots(void)
     for (i = 0; j2c_all_classes[i]; i++)
         if (j2c_all_classes[i]->classobj) mark(j2c_all_classes[i]->classobj);
     if (oome) mark(oome);
+    pthread_mutex_lock(&ref_lock);
+    for (i = 0; i < (int)npending; i++) mark(pending[i]);
+    pthread_mutex_unlock(&ref_lock);
     j2c_rt_roots(mark);
     for (t = j2c_threads; t; t = t->next) {
         mark(t->exc);
@@ -323,7 +430,9 @@ void j2c_gc_collect(J2cThread *t)
     if (!j2c_stop_world(t)) return;
     if (stats) gettimeofday(&a, 0);
     pthread_mutex_lock(&heap_lock);
+    if (!classes_flagged) flag_classes();
     mark_roots();
+    process_refs();
     sweep();
     pthread_mutex_unlock(&heap_lock);
     gc_count++;

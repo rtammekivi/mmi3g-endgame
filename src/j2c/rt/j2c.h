@@ -50,6 +50,7 @@ typedef struct J2cThread {
     int daemon;
     int id;
     jobj keep[4];
+    void (*body)(struct J2cThread *);
 } J2cThread;
 
 typedef struct J2cItab {
@@ -62,10 +63,31 @@ typedef struct J2cLitDesc {
     int len;
 } J2cLitDesc;
 
+typedef union J2cValue {
+    jint i;
+    jlong j;
+    jfloat f;
+    jdouble d;
+    jobj l;
+} J2cValue;
+
+typedef struct J2cMember {
+    const char *name;
+    const char *desc;
+    int access;
+    int vindex;
+    void *fn;
+    void (*inv)(struct J2cThread *t, void *fn, jobj r, jobj *a, J2cValue *v);
+    void *addr;
+    int offset;
+} J2cMember;
+
 #define J2C_INTERFACE 1
 #define J2C_ABSTRACT 2
 #define J2C_ARRAY 4
 #define J2C_PRIMITIVE 8
+#define J2C_WEAK 16
+#define J2C_SOFT 32
 
 struct J2cClass {
     const char *name;
@@ -87,6 +109,10 @@ struct J2cClass {
     void (*ctor0)(struct J2cThread *, jobj);
     struct J2cThread *init_thread;
     const J2cClass *const *direct;
+    const J2cMember *fields;
+    int nfields;
+    const J2cMember *methods;
+    int nmethods;
 };
 
 #define J2C_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -169,7 +195,8 @@ static inline jint j2c_dcmpg(jdouble a, jdouble b) { return a < b ? -1 : a == b 
 jfloat j2c_frem(jfloat a, jfloat b);
 jdouble j2c_drem(jdouble a, jdouble b);
 
-extern J2cClass j2c_prim_Z, j2c_prim_B, j2c_prim_C, j2c_prim_S, j2c_prim_I, j2c_prim_J, j2c_prim_F, j2c_prim_D;
+extern J2cClass j2c_prim_Z, j2c_prim_B, j2c_prim_C, j2c_prim_S, j2c_prim_I, j2c_prim_J, j2c_prim_F, j2c_prim_D,
+    j2c_prim_V;
 extern jobj j2c_lits[];
 extern J2cClass *j2c_aclasses[];
 
@@ -199,6 +226,8 @@ void j2c_throw_div0(J2cThread *t);
 void j2c_throw_cce(J2cThread *t, jobj o, J2cClass *c);
 void j2c_throw_linkage(J2cThread *t, int kind, const char *what);
 void j2c_unimplemented(J2cThread *t, const char *what);
+void *j2c_jni_lookup(const char *name, const char *longname);
+void j2c_throw_unsatisfied(J2cThread *t, const char *what);
 void j2c_missing_method(void);
 void j2c_fatal(const char *msg);
 

@@ -12,6 +12,8 @@ extern const int j2c_nlits;
 
 J2cThread *j2c_thread_main(void *top);
 J2cThread *j2c_thread_start(J2cThread *t, jobj jthread, int daemon, int prio);
+J2cThread *j2c_thread_spawn(J2cThread *t, jobj jthread, void (*body)(J2cThread *), int daemon, int prio);
+void j2c_refs_start(J2cThread *t);
 void j2c_thread_run(J2cThread *t);
 void j2c_thread_end(J2cThread *t);
 void j2c_wait_nondaemon(J2cThread *t);
@@ -37,5 +39,7 @@ size_t j2c_heap_free(void);
 size_t j2c_heap_total(void);
 void j2c_rt_roots(void (*mark)(void *));
 jobj j2c_intern(J2cThread *t, jobj s);
+J2cClass *j2c_class_named(jobj name);
+J2cClass *j2c_class_by_desc(const char *d, int len);
 
 #endif

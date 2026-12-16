@@ -22,7 +22,12 @@ CAT2 = ("J", "D")
 
 ROOT_CLASSES = ["java/lang/Object", "java/lang/String", "java/lang/Class", "java/lang/Cloneable",
                 "java/io/Serializable", "java/lang/System", "java/lang/Throwable", "java/lang/Error",
-                "java/lang/Thread", "java/lang/ThreadGroup", "java/lang/StackTraceElement"]
+                "java/lang/Thread", "java/lang/ThreadGroup", "java/lang/StackTraceElement",
+                "java/lang/Boolean", "java/lang/Byte", "java/lang/Character", "java/lang/Short", "java/lang/Integer",
+                "java/lang/Long", "java/lang/Float", "java/lang/Double"]
+REFLECT_CLASSES = ["java/lang/reflect/Method", "java/lang/reflect/Field", "java/lang/reflect/Constructor"]
+SERIAL_HOOKS = [("readObject", "(Ljava/io/ObjectInputStream;)V"), ("writeObject", "(Ljava/io/ObjectOutputStream;)V"),
+                ("readResolve", "()Ljava/lang/Object;"), ("writeReplace", "()Ljava/lang/Object;")]
 ROOT_CTORS = [
     ("java/lang/NullPointerException", "()V"),
     ("java/lang/ArrayIndexOutOfBoundsException", "(Ljava/lang/String;)V"),
@@ -46,6 +51,7 @@ ROOT_CTORS = [
     ("java/lang/IllegalThreadStateException", "()V"),
     ("java/io/IOException", "(Ljava/lang/String;)V"),
     ("java/lang/NumberFormatException", "(Ljava/lang/String;)V"),
+    ("java/lang/NoSuchFieldException", "(Ljava/lang/String;)V"),
 ]
 CHUNK = 2000000
 FIELD_OPS = ("getstatic", "putstatic", "getfield", "putfield")
@@ -57,6 +63,7 @@ ROOT_CALLS = [
     ("java/lang/J9VMInternals", "threadCleanup", "(Ljava/lang/Thread;)V", "j2c_call_thread_cleanup", False),
     ("java/lang/Thread", "<init>", "(Ljava/lang/String;Ljava/lang/Object;IZ)V", "j2c_call_thread_init", False),
     ("java/lang/ThreadGroup", "<init>", "()V", "j2c_call_threadgroup_init", False),
+    ("java/lang/ref/Reference", "enqueueImpl", "()Z", "j2c_call_ref_enqueue", False),
 ]
 
 
@@ -436,9 +443,25 @@ class Reach:
             return
         self.inst.add(name)
         self.init(name)
+        if self.p.subtype(name, "java/io/Serializable"):
+            self.serializable(name)
         for decl in list(self.vcalls.values()):
             if self.p.subtype(name, decl.owner.name):
                 self.method(self.p.impl(name, decl))
+
+    def serializable(self, name):
+        for cn in self.p.supers(name):
+            c = cn if isinstance(cn, str) else cn.name
+            k = self.p.load(c)
+            if not self.p.subtype(c, "java/io/Serializable"):
+                for m in k.methods:
+                    if m.name == "<init>" and m.desc == "()V":
+                        self.method(m)
+                break
+            for n, d in SERIAL_HOOKS:
+                for m in k.methods:
+                    if m.name == n and m.desc == d:
+                        self.method(m)
 
     def vcall(self, decl):
         if id(decl) in self.vcalls:
@@ -460,12 +483,18 @@ class Reach:
             return
         self.init(name)
         c = self.p.load(name)
-        if c.flags & (ACC_INTERFACE | ACC_ABSTRACT):
-            return
+        concrete = not c.flags & (ACC_INTERFACE | ACC_ABSTRACT)
         for m in c.methods:
-            if m.name == "<init>" and m.desc == "()V":
-                self.instantiate(name)
+            if m.name == "<clinit>" or m.flags & ACC_ABSTRACT:
+                continue
+            if m.name == "<init>":
+                if concrete:
+                    self.instantiate(name)
+                    self.method(m)
+            elif m.static or m.flags & ACC_PRIVATE:
                 self.method(m)
+            else:
+                self.vcall(m)
 
     def string(self, s):
         if s in self.strings or not 3 < len(s) < 200 or " " in s:
@@ -1158,6 +1187,125 @@ class Gen:
                 return ", .ctor0 = %s" % self.fn(m)
         return ""
 
+    def meta_classes(self):
+        r, p = self.reach, self.p
+        base = set(n for n in r.reflected if n in r.used)
+        base |= set(n for n in r.inst if p.subtype(n, "java/io/Serializable"))
+        out = set()
+        for n in base:
+            for k in p.supers(n):
+                out.add(k.name)
+            out |= set(p.interfaces(n))
+        return out & r.used
+
+    def invoker(self, m, c):
+        args, ret = parse_desc(m.desc)
+        inst = not m.static
+        key = (inst, tuple(a[0] if a[0] != "[" else "L" for a in args), ret[0] if ret != "V" else "V")
+        if key in self.invokers:
+            return self.invokers[key]
+        name = "INV_%d" % len(self.invokers)
+        self.invokers[key] = name
+        ps = ["J2cThread *"] + (["jobj"] if inst else []) + [CTYPE[kind(a)] for a in args]
+        rk = kind(ret)
+        xs = ["t"] + (["r"] if inst else [])
+        for i, ch in enumerate(key[1]):
+            if ch == "L":
+                xs.append("a[%d]" % i)
+            else:
+                box = BOXES[ch]
+                f = self.p.find_field(box, "value", ch)
+                xs.append("((S_%s *)a[%d])->%s" % (cid(box), i, self.field_name(f)))
+        call = "((%s (*)(%s))fn)(%s)" % (CTYPE[rk], ", ".join(ps), ", ".join(xs))
+        lhs = "" if rk == "V" else "v->%s = " % {"I": "i", "J": "j", "F": "f", "D": "d", "A": "l"}[rk]
+        c.append("static void %s(J2cThread *t, void *fn, jobj r, jobj *a, J2cValue *v) { (void)r; (void)a; "
+                 "(void)v; %s%s; }" % (name, lhs, call))
+        return name
+
+    def members(self, n, c, meta):
+        p, r = self.p, self.reach
+        cl = p.load(n)
+        out = ""
+        fs = []
+        for f in cl.fields:
+            if f.static:
+                fs.append('{ "%s", "%s", %d, -1, 0, 0, &%s, 0 }' % (f.name, f.desc, f.flags, self.static_name(f)))
+            else:
+                fs.append('{ "%s", "%s", %d, -1, 0, 0, 0, offsetof(S_%s, %s) }' % (
+                    f.name, f.desc, f.flags, cid(n), self.field_name(f)))
+        if fs:
+            c.append("static const J2cMember MF_%s[] = { %s };" % (cid(n), ", ".join(fs)))
+            out += ", .fields = MF_%s, .nfields = %d" % (cid(n), len(fs))
+        if n not in meta:
+            return out
+        iface = cl.flags & ACC_INTERFACE
+        ms = []
+        vt = [] if iface else p.vtable(n)
+        ims = p.imethods(n) if iface else []
+        for m in cl.methods:
+            if m.name == "<clinit>":
+                ms.append('{ "<clinit>", "()V", %d, -1, 0, 0, 0, 0 }' % m.flags)
+                continue
+            fn = self.fn(m) if id(m) in r.methods and not m.flags & ACC_ABSTRACT else "0"
+            vi = -1
+            if not m.static and not m.flags & ACC_PRIVATE and m.name != "<init>":
+                if iface:
+                    vi = next((i for i, x in enumerate(ims) if x is m), -1)
+                else:
+                    vi = next((i for i, x in enumerate(vt) if x is m), -1)
+            inv = self.invoker(m, c)
+            ms.append('{ "%s", "%s", %d, %d, (void *)%s, %s, 0, 0 }' % (m.name, m.desc, m.flags, vi, fn, inv))
+        c.append("static const J2cMember MM_%s[] = { %s };" % (cid(n), ", ".join(ms) or "{ 0 }"))
+        return out + ", .methods = MM_%s, .nmethods = %d" % (cid(n), len(ms))
+
+    def jni_names(self, m):
+        base = "Java_%s_%s" % (mangle(m.owner.name), mangle(m.name))
+        args = m.desc[1:m.desc.index(")")]
+        long = "%s__%s" % (base, mangle(args))
+        overloaded = sum(1 for x in m.owner.methods if x.name == m.name and x.flags & ACC_NATIVE) > 1
+        return (long, base) if overloaded else (base, long)
+
+    def jni_types(self, m):
+        args, ret = parse_desc(m.desc)
+        return [JNITYPE.get(a[0], "jobj") for a in args], JNITYPE.get(ret[0], "jobj") if ret != "V" else "void"
+
+    def jni_wrapper(self, m):
+        rt, ps = sig_c(m)
+        named = ["J2cThread *t"] + ["%s a%d" % (x, i) for i, x in enumerate(ps[1:])]
+        jargs, jret = self.jni_types(m)
+        first, second = self.jni_names(m)
+        n0 = 0 if m.static else 1
+        objs = ["a%d" % (i + n0) for i, x in enumerate(jargs) if x == "jobj"]
+        fp = "JP_%s" % self.fn(m)
+        ftype = "%s (*)(void *, jobj%s)" % (jret, "".join(", " + x for x in jargs))
+        call = "((%s)%s)((void *)&t->jni, c%s)" % (ftype, fp, "".join(
+            ", (%s)a%d" % (x, i + n0) for i, x in enumerate(jargs)))
+        out = ["static void *%s;" % fp, "%s %s(%s) {" % (rt, self.fn(m), ", ".join(named))]
+        out.append("  jobj c = %s;" % ("j2c_class_object(t, &K_%s)" % cid(m.owner.name) if m.static else "a0"))
+        out.append("  volatile jobj keep[%d];" % (len(objs) + 1))
+        if rt != "void":
+            out.append("  %s r;" % rt)
+        out.append("  if (!c) return%s;" % ("" if rt == "void" else " 0"))
+        for i, o in enumerate(objs + ["c"]):
+            out.append("  keep[%d] = %s;" % (i, o))
+        out.append("  if (!%s) %s = j2c_jni_lookup(\"%s\", \"%s\");" % (fp, fp, first, second))
+        out.append("  if (!%s) { j2c_throw_unsatisfied(t, \"%s\"); return%s; }" % (
+            fp, first, "" if rt == "void" else " 0"))
+        out.append("  j2c_enter_native(t);")
+        out.append("  %s%s;" % ("" if rt == "void" else "r = (%s)" % rt, call))
+        out.append("  j2c_leave_native(t);")
+        out.append("  (void)keep[0];")
+        out.append("  return%s;" % ("" if rt == "void" else " r"))
+        out.append("}")
+        return "\n".join(out)
+
+    def jni_fake(self, m):
+        jargs, jret = self.jni_types(m)
+        first, _ = self.jni_names(m)
+        body = "" if jret == "void" else (" return ++fake_handle;" if jret == "jint" else " return 0;")
+        return "%s %s(void *env, jobj c%s) {%s }" % (jret, first, "".join(
+            ", %s a%d" % (x, i) for i, x in enumerate(jargs)), body)
+
     def needs_init(self, name):
         for c in self.p.supers(name):
             if any(m.name == "<clinit>" for m in c.methods) or self.static_consts(c):
@@ -1250,7 +1398,7 @@ class Gen:
         h.append("extern J2cClass *j2c_aclasses[];")
         h.append("#endif")
 
-        c = ['#include "gen.h"', "#include <string.h>", ""]
+        c = ['#include "gen.h"', "#include <stddef.h>", "#include <string.h>", ""]
         statics = []
         for n in used:
             for f in p.load(n).fields:
@@ -1269,7 +1417,12 @@ class Gen:
                     if f.desc[0] in "L[":
                         statics.append(self.static_name(f))
         c.append("")
+        fake = ['#include "j2c.h"', "static int fake_handle;"]
         for m in natives:
+            if is_jni(m.owner.name):
+                c.append(self.jni_wrapper(m))
+                fake.append(self.jni_fake(m))
+                continue
             rt, ps = sig_c(m)
             named = ["J2cThread *t"] + ["%s a%d" % (x, i) for i, x in enumerate(ps[1:])]
             c.append("__attribute__((weak)) %s %s(%s) { j2c_unimplemented(t, \"%s.%s%s\"); return%s; }" % (
@@ -1298,6 +1451,8 @@ class Gen:
             for m in clinit:
                 c.append("  %s(t);" % self.fn(m))
             c.append("}")
+        meta = self.meta_classes()
+        self.invokers = {}
         for n in used:
             cl = p.load(n)
             iface = bool(cl.flags & ACC_INTERFACE)
@@ -1325,11 +1480,11 @@ class Gen:
             if ifs:
                 c.append("static J2cClass *IF_%s[] = { %s };" % (cid(n), ", ".join("&K_" + cid(i) for i in ifs)))
             direct = [i for i in cl.interfaces if i in r.used]
-            extra = ""
+            extra = self.members(n, c, meta)
             if direct:
                 c.append("static const J2cClass *const DI_%s[] = { %s0 };" % (
                     cid(n), "".join("&K_%s, " % cid(i) for i in direct)))
-                extra = ", .direct = DI_%s" % cid(n)
+                extra += ", .direct = DI_%s" % cid(n)
             if itabs:
                 c.append("static J2cItab IT_%s[] = { %s };" % (cid(n), ", ".join(itabs)))
             has_init = bool(self.static_consts(cl) or [m for m in cl.methods if m.name == "<clinit>"
@@ -1394,7 +1549,19 @@ class Gen:
             f.write("\n".join(h) + "\n")
         with open(os.path.join(outdir, "gen.c"), "w") as f:
             f.write("\n".join(c) + "\n")
+        with open(os.path.join(outdir, "jni_fake.c"), "w") as f:
+            f.write("\n".join(fake) + "\n")
         return natives
+
+
+BOXES = {"Z": "java/lang/Boolean", "B": "java/lang/Byte", "C": "java/lang/Character", "S": "java/lang/Short",
+         "I": "java/lang/Integer", "J": "java/lang/Long", "F": "java/lang/Float", "D": "java/lang/Double"}
+JNITYPE = {"Z": "uint8_t", "B": "int8_t", "C": "uint16_t", "S": "int16_t", "I": "jint", "J": "jlong",
+           "F": "jfloat", "D": "jdouble"}
+
+
+def is_jni(cname):
+    return not cname.startswith(("java/", "javax/", "com/ibm/"))
 
 
 def ctor_params(desc):
@@ -1422,6 +1589,8 @@ def main():
     reach.instantiate("java/lang/String")
     reach.instantiate("java/lang/Class")
     reach.instantiate("java/lang/Thread")
+    for n in REFLECT_CLASSES:
+        reach.instantiate(n)
     reach.instantiate("java/lang/ThreadGroup")
     for n, desc in ROOT_CTORS:
         reach.instantiate(n)

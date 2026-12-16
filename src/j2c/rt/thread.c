@@ -107,9 +107,12 @@ void j2c_start_world(J2cThread *t)
     pthread_mutex_unlock(&vm_lock);
 }
 
+const void *j2c_jni_table(void);
+
 static void thread_setup(J2cThread *t)
 {
     pthread_condattr_t ca;
+    t->jni = j2c_jni_table();
     pthread_condattr_init(&ca);
 #ifdef CLOCK_MONOTONIC
     pthread_condattr_setclock(&ca, CLOCK_MONOTONIC);
@@ -427,7 +430,8 @@ static void *thread_start(void *arg)
     t->sp = &top;
     pthread_mutex_unlock(&vm_lock);
     j2c_leave_native(t);
-    j2c_thread_run(t);
+    if (t->body) t->body(t);
+    else j2c_thread_run(t);
     j2c_thread_end(t);
     pthread_mutex_destroy(&t->wlock);
     pthread_cond_destroy(&t->wcond);
@@ -443,10 +447,16 @@ static size_t stack_size(void)
 
 J2cThread *j2c_thread_start(J2cThread *t, jobj jthread, int daemon, int prio)
 {
+    return j2c_thread_spawn(t, jthread, 0, daemon, prio);
+}
+
+J2cThread *j2c_thread_spawn(J2cThread *t, jobj jthread, void (*body)(J2cThread *), int daemon, int prio)
+{
     J2cThread *n = calloc(1, sizeof *n);
     pthread_attr_t a;
     int r;
     thread_setup(n);
+    n->body = body;
     n->jthread = jthread;
     n->daemon = daemon;
     n->state = NATIVE;

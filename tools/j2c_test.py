@@ -11,6 +11,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TESTS = os.path.join(ROOT, "src/j2c/tests")
 RT = os.path.join(ROOT, "src/j2c/rt")
+JNI_H = os.path.join(ROOT, "src/libsysutil/include")
 OUT = os.path.join(ROOT, "out/j2c")
 LIB = os.path.join(ROOT, "out/lsd/orig.jar")
 JDK14 = os.environ.get("SUN_JDK_1_4_2", "")
@@ -43,8 +44,9 @@ def one(name):
             "--out", d], os.path.join(d, "j2c.log")):
         return "ERROR %s: translate (see %s/j2c.log)" % (name, d)
     exe = os.path.join(d, "a.out")
-    if run(["gcc"] + CFLAGS + ["-I" + RT, "-I" + d] + glob.glob(os.path.join(RT, "*.c")) +
-           glob.glob(os.path.join(d, "gen*.c")) + ["-lm", "-pthread", "-o", exe], os.path.join(d, "cc.log"), timeout=600):
+    if run(["gcc"] + CFLAGS + ["-I" + RT, "-I" + d, "-I" + JNI_H] + glob.glob(os.path.join(RT, "*.c")) +
+           glob.glob(os.path.join(d, "gen*.c")) + [os.path.join(d, "jni_fake.c"), "-lm", "-pthread", "-ldl",
+                                                    "-rdynamic", "-o", exe], os.path.join(d, "cc.log"), timeout=600):
         return "ERROR %s: cc (see %s/cc.log)" % (name, d)
     try:
         got = subprocess.run([exe], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)

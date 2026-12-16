@@ -19,6 +19,7 @@ PRIM("int", I, 'I', 4);
 PRIM("long", J, 'J', 8);
 PRIM("float", F, 'F', 4);
 PRIM("double", D, 'D', 8);
+PRIM("void", V, 'V', 0);
 
 void j2c_fatal(const char *msg)
 {
@@ -109,12 +110,12 @@ static J2cClass *class_by_name(const char *dotted)
     return 0;
 }
 
-static J2cClass *class_by_desc(const char *d, int len)
+J2cClass *j2c_class_by_desc(const char *d, int len)
 {
     char buf[512];
     int i;
     if (d[0] == '[') {
-        J2cClass *e = class_by_desc(d + 1, len - 1);
+        J2cClass *e = j2c_class_by_desc(d + 1, len - 1);
         return e ? j2c_array_class(e) : 0;
     }
     if (d[0] == 'L') {
@@ -139,7 +140,7 @@ static J2cClass *class_by_desc(const char *d, int len)
 J2cClass *j2c_make_aclass(J2cThread *t, int n)
 {
     const char *d = j2c_adesc[n];
-    J2cClass *c = class_by_desc(d, strlen(d));
+    J2cClass *c = j2c_class_by_desc(d, strlen(d));
     (void)t;
     if (!c) j2c_fatal(d);
     j2c_aclasses[n] = c;
@@ -411,12 +412,12 @@ void j2c_rt_roots(void (*mark)(void *))
     unsigned i;
     J2cClass *a;
     J2cClass *prims[] = { &j2c_prim_Z, &j2c_prim_B, &j2c_prim_C, &j2c_prim_S, &j2c_prim_I, &j2c_prim_J,
-                          &j2c_prim_F, &j2c_prim_D };
+                          &j2c_prim_F, &j2c_prim_D, &j2c_prim_V };
     for (i = 0; i < intern_cap; i++)
         if (intern_tab[i]) mark(intern_tab[i]);
     for (a = aclasses; a; a = (J2cClass *)a->init_thread)
         if (a->classobj) mark(a->classobj);
-    for (i = 0; i < 8; i++)
+    for (i = 0; i < 9; i++)
         if (prims[i]->classobj) mark(prims[i]->classobj);
 }
 
@@ -498,6 +499,7 @@ int main(int argc, char **argv)
         if (e) j2c_gc_set_oome(e);
     }
     if (!t->exc) boot_thread(t);
+    if (!t->exc) j2c_refs_start(t);
     if (!t->exc) j2c_init_class(t, &K_java_lang_System);
     if (t->exc) {
         uncaught(t);
