@@ -5461,6 +5461,11 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   the stack per call site (giving distinct `@(0,r15)` / `@(1,r15)` / `@(2,r15)` slots) and keeps `i` in `r8` ahead of
   `this` in `r9` under plain `-O2`, where an explicit `unsigned char c = i; put(&c, -1)` local shifts loop allocation
   (`nv_h264dec_buf_release.cc`, 104 to 0).
+- **Stopping `flow2` cross-jumping from merging `*out = b[i].base` and `*out = b[i].base + (b[i].size >> 1) * k`**: in
+  the single expression GCC evaluates the complex right operand first so `base` is loaded last and reuses `r1` (matching
+  the first arm's `r1` store). Loading `unsigned char *p = b[i].base;` before `*out = p + (b[i].size >> 1) * k;` keeps
+  `p` live across the multiply in a distinct register so the two stores differ and do not cross-jump
+  (`nv_h264dec_pool_alloc.cc`, 451 to 0, also dropping spurious `memset` calls in pools 1 and 2).
 - **Expanding `goto nomem` / `||` error chains into separate `else if` arms (GCC 3.4.4 `-Os -fno-gcse`)**: each separate
   `else if` arm that sets `ok = 0` adds a reference to `ok` (raising it across a `floor_log2` priority boundary so it
   wins a callee-saved register without a pin) and breaks `max-cse-path-length` tracking for repeated base pointers like

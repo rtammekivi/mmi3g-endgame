@@ -2261,6 +2261,7 @@
 0824ba40 src/io-media-nvidia/nv_msleep.cc
 0824bae0 src/io-media-nvidia/nv_mutex_handle.cc
 0824bbe0 src/io-media-nvidia/nv_h264dec_pool.cc
+0824c7c0 src/io-media-nvidia/nv_h264dec_pool_alloc.cc
 0824ce60 src/io-media-nvidia/nv_h264dec_buf_release.cc
 0824d080 src/io-media-nvidia/nv_h264dec_buf_queue_dtor.cc
 0824d1c0 src/io-media-nvidia/nv_byte_queue_put.cc
