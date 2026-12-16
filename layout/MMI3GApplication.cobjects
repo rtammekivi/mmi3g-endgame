@@ -2532,3 +2532,8 @@ split src/MMI3GApplication/gcf/CtemicBthsApiGen.cc
 split src/MMI3GApplication/gcf/CtemicPhoneApiGen.cc
 split src/MMI3GApplication/bt/CBTListOpsGen.cc
 split src/MMI3GApplication/bt/CBTMsgFactoryGen.cc
+split src/MMI3GApplication/bt/CGBTStartupSet.cc
+split src/MMI3GApplication/bt/CBthsSMSGetStates.cc
+split src/MMI3GApplication/bt/CSGTextToSpeechResp.cc
+split src/MMI3GApplication/bt/CSGTelDevPhoneResp3.cc
+split src/MMI3GApplication/bt/CSGObjectAccessReserve.cc
