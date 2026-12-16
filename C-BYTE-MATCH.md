@@ -5483,3 +5483,8 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   its first explicit read is after a later `buf = calloc(...)`. Assignments tested inline (`if ((p->f = alloc(...)) ==
   0)`) compute `p` into a callee-saved base before the call and test `r0` directly without reloading `p->f`
   (PSSBSSProcess `DataAccess_Call_OpenCB`).
+- **Local zero-init stores scheduled in the wrong order in `sched2` (GCC 3.4.4 `-Os -fno-gcse`)**: when `int tmp = 0;`
+  is scheduled after `const char *value = 0; unsigned long len = 0; const char *value2 = 0; unsigned long len2 = 0;`,
+  strict-aliasing gives `value`/`value2` and `len`/`len2` output-dependency chains of length 2 while `tmp` (`int`) has
+  no output dependency on `unsigned long`; typing `len`/`len2` as `unsigned int` puts `tmp -> len -> len2` in one alias
+  set so `tmp` has the longest critical path and schedules first (PSSBSSProcess `RemoteCtrl_Init`).
