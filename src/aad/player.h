@@ -1,19 +1,21 @@
 #ifndef AAD_PLAYER_H
 #define AAD_PLAYER_H
 
-#define PLAYER_PATH "/dev/aad/player"
-#define PLAYER_DCMD_FEED 0x40500530
-#define PLAYER_DCMD_CLOCK 0x80040531
+#include <stddef.h>
+#include <stdint.h>
 
-enum { PLAYER_PLAY = 1, PLAYER_STOP, PLAYER_PAUSE, PLAYER_NEXT, PLAYER_PREV, PLAYER_CLOSED, PLAYER_CLOCK_OFF, PLAYER_CLOCK_ON,
-       PLAYER_FLUSHING, PLAYER_FLUSHED };
+#define PLAYER_PATH "/dev/aad/player"
+
+enum { PLAYER_PLAY = 1, PLAYER_STOP, PLAYER_PAUSE, PLAYER_NEXT, PLAYER_PREV, PLAYER_CLOSED };
 
 struct player_io {
 	void (*command)(int cmd);
 	void (*log)(const char *fmt, ...);
+	void (*reading)(void);
 };
 
-int player_start(const char *path, const char *feed, int rate, const struct player_io *io);
+int player_start(const char *path, int rate, int voices, const struct player_io *io);
+void player_pcm(const uint8_t *pcm, size_t n);
 void player_session(int on);
 void player_playing(int on);
 void player_flush(void);

@@ -1,7 +1,7 @@
 #include "audio.h"
 #include "pcm.h"
 #include "resample.h"
-#include "wavrm.h"
+#include "player.h"
 #include "mixroute.h"
 
 #include <errno.h>
@@ -301,7 +301,7 @@ static void *out_thread(void *arg)
 		if (o->gain != 100)
 			apply_gain(buf, n, o->gain);
 		if (o->iom) {
-			wavrm_put(buf, n);
+			player_pcm(buf, n);
 		} else if (out_write(o, h, buf, frag) < 0) {
 			logmsg("audio %s: write failed, reopening", names[o->index]);
 			out_close(o, h, 0);
@@ -375,10 +375,8 @@ void audio_end(int stream)
 	o = &a.out[a.out[stream].target];
 	pthread_mutex_lock(&o->lock);
 	o->ended = 1;
-	if (o->iom) {
+	if (o->iom)
 		o->len = 0;
-		wavrm_end();
-	}
 	pthread_cond_signal(&o->cond);
 	pthread_mutex_unlock(&o->lock);
 }
@@ -591,10 +589,6 @@ void audio_start(const struct audio_cfg *c, audio_state_cb state, audio_mic_cb m
 		}
 		if (!strcmp(o->cfg.dev, "iom")) {
 			o->cfg.rate = c->iom_rate > 0 ? c->iom_rate : o->cfg.src_rate;
-			if (wavrm_start(WAVRM_PATH, o->cfg.rate, o->cfg.voices, c->iom_hold, c->iom_lead) < 0) {
-				logmsg("audio %s: no io-media feed", names[i]);
-				continue;
-			}
 			o->iom = 1;
 		}
 		o->cap = o->cfg.buf_ms * bytes_per_ms(&o->cfg);

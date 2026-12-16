@@ -28,7 +28,6 @@
 #include "player.h"
 #include "stall.h"
 #include "usb.h"
-#include "wavrm.h"
 
 extern const char aa_hu_cert[];
 extern const char aa_hu_key[];
@@ -1239,16 +1238,11 @@ static void media_skip(void)
 {
 	if (!g.native || !player_wanted())
 		return;
-	wavrm_skip(g.audio.media_skipdrop);
 	player_flush();
 }
 
 static void player_command(int cmd)
 {
-	if (cmd == PLAYER_NEXT || cmd == PLAYER_PREV)
-		media_skip();
-	else if (cmd == PLAYER_FLUSHING || cmd == PLAYER_FLUSHED)
-		wavrm_flush(cmd == PLAYER_FLUSHED);
 	pthread_mutex_lock(&g.aa_lock);
 	if (g.aa) {
 		switch (cmd) {
@@ -1281,10 +1275,6 @@ static void player_command(int cmd)
 		}
 	}
 	pthread_mutex_unlock(&g.aa_lock);
-	if (cmd == PLAYER_CLOCK_OFF)
-		wavrm_clock(0);
-	else if (cmd == PLAYER_CLOCK_ON || cmd == PLAYER_STOP || cmd == PLAYER_CLOSED)
-		wavrm_clock(1);
 }
 
 static void hmi_key(char type, int code, int a, int b, long stamp)
@@ -1659,7 +1649,6 @@ static void run_session(void)
 	g.src_ask_us = 0;
 	g.src_drop_us = 0;
 	player_session(0);
-	wavrm_clock(1);
 	feedrm_stop();
 	focus_session(0);
 	g.voice_session = 0;
@@ -1680,12 +1669,10 @@ static void *signal_thread(void *arg)
 	logmsg("signal %d, shutting down", sig);
 	g.closing = 1;
 	feedrm_close();
-	wavrm_close();
 	if (g.announced)
 		hmi_send("SESSION 0\n");
 	stop_graph();
 	feedrm_detach();
-	wavrm_detach();
 	player_detach();
 	logmsg("aad exit");
 	_exit(0);
@@ -1932,12 +1919,11 @@ int main(int argc, char **argv)
 		conn[FOCUS_VOICE] = g.audio.out[AUDIO_SPEECH].vconn;
 		g.native = !strcmp(g.audio.out[AUDIO_MEDIA].dev, "iom");
 		if (g.native) {
-			struct player_io pio = { player_command, logmsg };
+			struct player_io pio = { player_command, logmsg, media_read };
 
 			conn[FOCUS_MEDIA] = 0;
-			wavrm_reader(media_read);
-			if (player_start(PLAYER_PATH, WAVRM_PATH,
-					 g.audio.iom_rate > 0 ? g.audio.iom_rate : g.audio.out[AUDIO_MEDIA].src_rate, &pio) < 0)
+			if (player_start(PLAYER_PATH, g.audio.iom_rate > 0 ? g.audio.iom_rate : g.audio.out[AUDIO_MEDIA].src_rate,
+					 g.audio.out[AUDIO_MEDIA].voices, &pio) < 0)
 				logmsg("player %s failed", PLAYER_PATH);
 		}
 		focus_init(conn, &fio);

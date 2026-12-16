@@ -29,6 +29,9 @@ struct wms_priv {
     char pad840[0x868 - 0x840];
     struct wms_attr *attrs;
     int pad86c;
+    int pos;
+    int dur;
+    long pause_due;
 };
 
 struct wms {
@@ -64,7 +67,6 @@ void AoLog(int level, const char *fmt, ...);
 int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 void *wms_poller(void *arg) __asm__("FUN_0808a020");
 void a2dp_flush_request(void *c, int reason);
-void a2dp_play_request(void);
 void iom_dbg_line(const char *line, int len);
 
 struct wms *wms_create(void) __asm__("FUN_08088ee0");
@@ -186,7 +188,6 @@ int wms_play(struct wms *h)
     h->priv->state = 3;
     h->priv->flags = 16;
     pthread_mutex_unlock(&h->priv->mutex);
-    a2dp_play_request();
     return 0;
 }
 

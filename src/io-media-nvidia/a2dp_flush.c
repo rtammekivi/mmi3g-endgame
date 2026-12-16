@@ -8,15 +8,9 @@ struct a2dp_graph {
     void *audio;
 };
 
-struct wms_filter {
-    int type;
-    char pad[12];
-    void *dev;
-};
-
 struct a2dp {
     char pad0[0x10];
-    struct wms_filter *filter;
+    void *filter;
     char stop_mutex[0x18];
     char bt_mutex[8];
     char cond[0x1c];
@@ -27,48 +21,34 @@ struct a2dp {
     int speed;
 };
 
+enum { NEXT = 1, PREV, DEVICE, FF, REW, SCANEND, SEEK, PAUSE = 9, TRACK };
+enum { SKIPPING = 1, PAUSED };
+enum { CUSHION_MS = 250, SKIP_MS = 600 };
+
 int sprintf(char *s, const char *fmt, ...);
-int open(const char *path, int flags, ...);
-int read(int fd, void *buf, unsigned n);
-int close(int fd);
 int clock_gettime(int clock, struct timespec *ts);
+unsigned delay(unsigned ms);
 int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
 int pthread_cond_signal(void *c);
 void iom_dbg_line(const char *line, int len);
 int nv_file_audio_flush(void *audio);
 int nv_file_audio_resume(void *audio);
-int nv_file_audio_run(void *audio, int run);
-int nv_file_audio_restart(void *audio);
-int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
-
-int a2dp_feed = 0;
-
-static struct {
-    void *audio;
-    int stopped;
-    int told;
-    int flush;
-    struct a2dp *ctx;
-} feed;
 
 static struct {
     struct a2dp *ctx;
     int req;
     long req_ms;
+    int discard;
+    long discard_ms;
+    int discard_bytes;
+    int cushion;
     int rd_bytes;
     int rd_bufs;
     int tx_bytes;
     int tx_bufs;
     long rd_ms;
     long iv;
-    int gap;
-    int hold;
-    long hold_ms;
-    long drop_ms;
-    int drop_len;
-    int drop_reason;
-    int drop_bytes;
 } fl;
 
 static long now_ms(void)
@@ -81,78 +61,72 @@ static long now_ms(void)
 static const char *reason_name(int reason)
 {
     switch (reason) {
-    case 1:
+    case NEXT:
         return "next";
-    case 2:
+    case PREV:
         return "prev";
-    case 3:
-        return "trackchg";
-    case 4:
+    case DEVICE:
+        return "device";
+    case FF:
         return "ff";
-    case 5:
+    case REW:
         return "rew";
-    case 6:
+    case SCANEND:
         return "scanend";
-    case 7:
+    case SEEK:
         return "seek";
-    case 8:
-        return "gap";
-    case 9:
+    case PAUSE:
         return "pause";
     }
     return "?";
 }
 
-static int drop_window(void)
+static void discard_end(const char *why)
 {
-    char b[8];
-    int fd = open("/fs/tmpfs/a2dp_drop", 0);
-    int n, i, v = 0;
+    char line[96];
+    int was = fl.discard;
 
-    if (fd < 0)
-        return 600;
-    n = read(fd, b, sizeof b);
-    close(fd);
-    for (i = 0; i < n && b[i] >= '0' && b[i] <= '9'; i++)
-        v = v * 10 + b[i] - '0';
-    return v > 3000 ? 3000 : v;
+    if (!was)
+        return;
+    fl.discard = 0;
+    iom_dbg_line(line, sprintf(line, "discard end %s: %s, %d bytes in %ldms\n", was == PAUSED ? "pause" : "skip", why,
+                               fl.discard_bytes, now_ms() - fl.discard_ms));
 }
 
-static void drop_end(long t)
+static void wake(struct a2dp *c)
 {
-    char line[64];
-
-    iom_dbg_line(line, sprintf(line, "flush drop end bytes=%d after=%ldms\n", fl.drop_bytes, t - fl.drop_ms));
-    fl.drop_ms = 0;
+    if (c && pthread_mutex_lock(c->bt_mutex) == 0) {
+        pthread_cond_signal(c->cond);
+        pthread_mutex_unlock(c->bt_mutex);
+    }
 }
 
 int a2dp_count_rd(unsigned len)
 {
+    char line[80];
     long t = now_ms();
     long d = t - fl.rd_ms;
+    int starved = !fl.rd_ms || d > 2 * fl.iv + 150;
 
     if (fl.rd_ms && d < 1000)
         fl.iv = (3 * fl.iv + d) / 4;
     fl.rd_ms = t;
-    fl.gap = 0;
-    if (fl.drop_ms) {
-        if (t - fl.drop_ms < fl.drop_len) {
-            fl.drop_bytes += len;
-            return 1;
-        }
-        drop_end(t);
+    if (fl.discard == SKIPPING && t - fl.discard_ms >= SKIP_MS)
+        discard_end("backstop, the device reported no new track");
+    if (fl.discard) {
+        fl.discard_bytes += len;
+        return 1;
     }
-    if (fl.hold && !fl.hold_ms)
-        fl.hold_ms = t;
+    if (starved || fl.cushion) {
+        iom_dbg_line(line, sprintf(line, "cushion %dms before %u bytes, %s\n", CUSHION_MS, len,
+                                   fl.cushion ? "after a flush" : "the source was dry"));
+        fl.cushion = 0;
+        delay(CUSHION_MS);
+        fl.rd_ms = now_ms();
+    }
     fl.rd_bytes += len;
     fl.rd_bufs++;
     return 0;
-}
-
-void a2dp_play_request(void)
-{
-    if (fl.drop_ms && fl.drop_reason == 9)
-        drop_end(now_ms());
 }
 
 void a2dp_count_tx(unsigned len)
@@ -166,111 +140,42 @@ int a2dp_queued(void)
     return fl.rd_bytes - fl.tx_bytes;
 }
 
-static void feed_tell(struct a2dp *c, int run)
-{
-    struct wms_filter *f = c->filter;
-    char line[48];
-
-    if (feed.told == !run)
-        return;
-    if (!f || !f->dev || wms_dcmd(f->dev, 0x80040531, &run, 4) != 0)
-        return;
-    feed.told = !run;
-    iom_dbg_line(line, sprintf(line, "feed clock %d\n", run));
-}
-
-static void feed_note(struct a2dp *c, int what)
-{
-    struct wms_filter *f = c->filter;
-
-    if (f && f->dev)
-        wms_dcmd(f->dev, 0x80040531, &what, 4);
-}
-
-static void feed_flush(struct a2dp *c, void *audio)
-{
-    char line[80];
-    long t0 = now_ms();
-    int seek;
-    int live = -1;
-
-    feed_note(c, 3);
-    seek = nv_file_audio_restart(audio);
-    if (seek != 0 && (live = nv_file_audio_flush(audio)) == 0)
-        nv_file_audio_resume(audio);
-    feed_note(c, 2);
-    iom_dbg_line(line, sprintf(line, "feed flush seek=%d live=%d took=%ldms\n", seek, live, now_ms() - t0));
-}
-
-static void feed_clock(struct a2dp *c)
-{
-    void *audio;
-    int run;
-
-    if (pthread_mutex_lock(c->stop_mutex) != 0)
-        return;
-    feed.ctx = c;
-    audio = c->graph ? c->graph->audio : 0;
-    run = c->speed != 0;
-    if (audio != feed.audio) {
-        feed.audio = audio;
-        feed.stopped = 0;
-    }
-    if (feed.flush) {
-        feed.flush = 0;
-        if (audio)
-            feed_flush(c, audio);
-    }
-    if (audio && run == feed.stopped && nv_file_audio_run(audio, run) == 0)
-        feed.stopped = !run;
-    feed_tell(c, !feed.stopped);
-    pthread_mutex_unlock(c->stop_mutex);
-}
-
 void a2dp_flush_request(struct a2dp *c, int reason)
 {
     char line[96];
 
-    if (a2dp_feed) {
-        if (reason == 3) {
-            feed.flush = 1;
-            c = feed.ctx;
-            if (c && pthread_mutex_lock(c->bt_mutex) == 0) {
-                pthread_cond_signal(c->cond);
-                pthread_mutex_unlock(c->bt_mutex);
-            }
-        }
+    if (!c)
+        c = fl.ctx;
+    if (reason == TRACK) {
+        if (fl.discard == SKIPPING)
+            discard_end("the device reports the new track");
         return;
+    }
+    if (reason == NEXT || reason == PREV || reason == DEVICE || reason == PAUSE) {
+        discard_end("superseded");
+        fl.discard_bytes = 0;
+        fl.discard_ms = now_ms();
+        fl.discard = reason == PAUSE ? PAUSED : SKIPPING;
     }
     fl.req_ms = now_ms();
     fl.req = reason;
-    if (!c)
-        c = fl.ctx;
-    if (reason == 1 || reason == 2 || reason == 9) {
-        fl.drop_len = drop_window();
-        fl.drop_reason = reason;
-        fl.drop_bytes = 0;
-        fl.drop_ms = fl.drop_len ? fl.req_ms : 0;
-    }
-    iom_dbg_line(line, sprintf(line, "flush req reason=%s graph=%d q=%d/%d drop=%d\n", reason_name(reason), c != 0,
-                               fl.rd_bytes - fl.tx_bytes, fl.rd_bufs - fl.tx_bufs, fl.drop_ms ? fl.drop_len : 0));
-    if (c && pthread_mutex_lock(c->bt_mutex) == 0) {
-        pthread_cond_signal(c->cond);
-        pthread_mutex_unlock(c->bt_mutex);
-    }
+    iom_dbg_line(line, sprintf(line, "flush req reason=%s graph=%d q=%d/%d discard=%d\n", reason_name(reason), c != 0,
+                               fl.rd_bytes - fl.tx_bytes, fl.rd_bufs - fl.tx_bufs, fl.discard));
+    wake(c);
 }
 
-static void a2dp_hold_end(struct a2dp *c)
+void a2dp_play_request(void)
 {
-    char line[64];
-    int r;
+    if (fl.discard == PAUSED)
+        discard_end("play");
+}
 
-    if (pthread_mutex_lock(c->stop_mutex) != 0)
-        return;
-    r = c->graph && c->graph->audio ? nv_file_audio_resume(c->graph->audio) : -1;
-    fl.hold = 0;
-    iom_dbg_line(line, sprintf(line, "flush resume r=%d held=%ldms\n", r, now_ms() - fl.hold_ms));
-    pthread_mutex_unlock(c->stop_mutex);
+void a2dp_phone_plays(void)
+{
+    if (fl.discard == PAUSED)
+        discard_end("the device plays");
+    else if (fl.discard == SKIPPING)
+        a2dp_flush_request(0, TRACK);
 }
 
 void a2dp_flush_run(struct a2dp *c)
@@ -282,34 +187,18 @@ void a2dp_flush_run(struct a2dp *c)
     int r;
     long t0;
 
-    if (a2dp_feed) {
-        feed_clock(c);
-        return;
-    }
     if (fl.ctx != c) {
         fl.ctx = c;
         fl.req = 0;
-        fl.rd_ms = 0;
-        fl.gap = 0;
-        fl.hold = 0;
-        fl.drop_ms = 0;
         return;
     }
     reason = fl.req;
-    if (!reason && !fl.gap && fl.rd_ms && now_ms() - fl.rd_ms > 2 * fl.iv + 150) {
-        reason = 8;
-        fl.gap = 1;
-        fl.req_ms = fl.rd_ms;
-    }
-    if (!reason) {
-        if (fl.hold && fl.hold_ms && now_ms() - fl.hold_ms >= 250)
-            a2dp_hold_end(c);
+    if (!reason)
         return;
-    }
     fl.req = 0;
     if (pthread_mutex_lock(c->stop_mutex) != 0)
         return;
-    if ((c->state != 4 && ((reason != 8 && reason != 9) || c->state != 2)) || !c->graph || !c->graph->audio) {
+    if ((c->state != 4 && (reason != PAUSE || c->state != 2)) || !c->graph || !c->graph->audio) {
         iom_dbg_line(line, sprintf(line, "flush skip reason=%s state=%d audio=%d\n", reason_name(reason), c->state,
                                    c->graph && c->graph->audio));
         pthread_mutex_unlock(c->stop_mutex);
@@ -320,8 +209,8 @@ void a2dp_flush_run(struct a2dp *c)
     t0 = now_ms();
     r = nv_file_audio_flush(c->graph->audio);
     if (r == 0) {
-        fl.hold = 1;
-        fl.hold_ms = 0;
+        nv_file_audio_resume(c->graph->audio);
+        fl.cushion = 1;
     }
     fl.tx_bytes = fl.rd_bytes;
     fl.tx_bufs = fl.rd_bufs;
@@ -332,17 +221,11 @@ void a2dp_flush_run(struct a2dp *c)
 
 void a2dp_flush_end(struct a2dp *c)
 {
-    feed.audio = 0;
-    feed.stopped = 0;
-    feed.told = 0;
-    feed.flush = 0;
-    feed.ctx = 0;
     if (fl.ctx == c) {
         fl.ctx = 0;
         fl.req = 0;
         fl.rd_ms = 0;
-        fl.gap = 0;
-        fl.hold = 0;
-        fl.drop_ms = 0;
+        fl.discard = 0;
+        fl.cushion = 0;
     }
 }

@@ -25,6 +25,10 @@ struct wms_priv {
     int flags;
     char pad838[0x854 - 0x838];
     int params;
+    char pad858[0x870 - 0x858];
+    int pos;
+    int dur;
+    long pause_due;
 };
 
 struct wms {
@@ -60,7 +64,7 @@ int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 void wms_notify(struct wms *h, int ev, int a, int b) __asm__("FUN_08088dc0");
 int wms_get_params(void *graph, int *params) __asm__("FUN_080959e0");
 void a2dp_flush_request(void *c, int reason);
-extern int a2dp_feed;
+void a2dp_phone_plays(void);
 int sprintf(char *s, const char *fmt, ...);
 void iom_dbg_line(const char *line, int len);
 
@@ -70,8 +74,6 @@ struct timespec {
 };
 
 int clock_gettime(int clock, struct timespec *ts);
-
-static long pause_due;
 
 static long mono_ms(void)
 {
@@ -87,9 +89,9 @@ static void pause_apply(struct wms *h)
     long t;
     char line[64];
 
-    if (!pause_due || ((t = mono_ms()) != -1 && t < pause_due))
+    if (!h->priv->pause_due || ((t = mono_ms()) != -1 && t < h->priv->pause_due))
         return;
-    pause_due = 0;
+    h->priv->pause_due = 0;
     pthread_mutex_lock(&h->priv->mutex);
     if (h->priv->media == 2 || h->priv->media == 3)
         h->priv->flags = 64;
@@ -174,6 +176,7 @@ void *wms_poller(struct wms *h)
             if (state & 16) {
                 AoLog(2, msg_track);
                 wms_notify(h, 4, 0, 0);
+                a2dp_flush_request(0, 10);
             }
             if (state & 256)
                 a2dp_flush_request(0, 3);
@@ -201,13 +204,15 @@ void *wms_poller(struct wms *h)
                 h->priv->media = media;
                 old = h->priv->flags;
                 if (media == 1) {
-                    pause_due = 0;
+                    h->priv->pause_due = 0;
                     h->priv->flags = 0x100;
-                } else if ((media == 2 || media == 3) && !pause_due && h->priv->flags != 64) {
-                    pause_due = mono_ms();
-                    pause_due = pause_due == -1 ? 1 : pause_due + (a2dp_feed ? 300 : 1500);
+                } else if ((media == 2 || media == 3) && !h->priv->pause_due && h->priv->flags != 64) {
+                    h->priv->pause_due = mono_ms();
+                    h->priv->pause_due = h->priv->pause_due == -1 ? 1 : h->priv->pause_due + 1500;
                 }
                 pthread_mutex_unlock(&h->priv->mutex);
+                if (media == 1)
+                    a2dp_phone_plays();
                 iom_dbg_line(line, sprintf(line, "phone state=%d flags=%x->%x\n", media, old, h->priv->flags));
             }
             if (state & 64) {

@@ -1,6 +1,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,8 +22,10 @@ void logmsg(const char *fmt, ...);
 
 #define TEXT 256
 #define QUEUE 8
+#define PCM_MS 1000
+#define PCM_STAT_MS 5000
 
-enum { EV_CONNECT = 1, EV_STATE = 2, EV_TRACK = 16, EV_POSITION = 32, EV_FLUSH = 256, EV_READ = 16 | 32 | 256 | 512 };
+enum { EV_CONNECT = 1, EV_STATE = 2, EV_TRACK = 16, EV_POSITION = 32, EV_FLUSH = 256, EV_READ = 4 | 8 | 16 | 32 | 256 | 512 };
 enum { ST_PLAYING = 1, ST_PAUSED = 2, ST_STOPPED = 3 };
 
 struct player_ocb {
@@ -30,7 +33,20 @@ struct player_ocb {
 	int gen;
 	int told;
 	int player;
+	int reads;
 };
+
+static struct {
+	pthread_mutex_t lock;
+	uint8_t *ring;
+	size_t cap, rd, len, ms;
+	int rcvid;
+	size_t want;
+	struct player_ocb *reader;
+	unsigned long wait_ms, stat_ms, max_wait;
+	unsigned long long put, got, lost;
+	unsigned reads, overruns;
+} d = { .lock = PTHREAD_MUTEX_INITIALIZER, .rcvid = -1 };
 
 static struct {
 	resmgr_connect_funcs_t cf;
@@ -42,7 +58,6 @@ static struct {
 	dispatch_t *dpp;
 	const char *path;
 	int rid;
-	char feed[80];
 	int rate;
 	struct player_io io;
 	int on;
@@ -67,8 +82,7 @@ static struct {
 } p = { .rid = -1, .state = ST_STOPPED, .qlock = PTHREAD_MUTEX_INITIALIZER, .qcond = PTHREAD_COND_INITIALIZER,
 	.alock = PTHREAD_MUTEX_INITIALIZER };
 
-static const char *const cmd_names[] = { "?", "play", "stop", "pause", "next", "previous", "closed", "clock stopped",
-					  "clock running", "flushing", "flushed" };
+static const char *const cmd_names[] = { "?", "play", "stop", "pause", "next", "previous", "closed" };
 
 static void queue(int cmd)
 {
@@ -172,6 +186,8 @@ static int do_notify(resmgr_context_t *ctp, io_notify_t *msg, RESMGR_OCB_T *o)
 	return iofunc_notify(ctp, msg, p.notify, trig, NULL, NULL);
 }
 
+static void pcm_clear(const char *why);
+
 static int do_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o)
 {
 	union {
@@ -263,21 +279,6 @@ static int do_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o)
 	case 0x4004057b:
 		nbytes = 4;
 		break;
-	case PLAYER_DCMD_FEED:
-		logmsg("player: pid %d asks for the feed, session %d", (int)ctp->info.pid, on);
-		snprintf(out.s, sizeof(out.s), "%s", p.feed);
-		nbytes = strlen(out.s) + 1;
-		break;
-	case PLAYER_DCMD_CLOCK:
-		if (msg->i.nbytes < 4)
-			return EINVAL;
-		if (on) {
-			int v = *(int *)_DEVCTL_DATA(msg->i);
-
-			queue(v == 3 ? PLAYER_FLUSHING : v == 2 ? PLAYER_FLUSHED : v ? PLAYER_CLOCK_ON : PLAYER_CLOCK_OFF);
-		}
-		memset(&msg->o, 0, sizeof(msg->o));
-		return _RESMGR_PTR(ctp, &msg->o, sizeof(msg->o));
 	default:
 		return ENOTTY;
 	}
@@ -293,6 +294,8 @@ static int do_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o)
 		} else if (cmd == PLAYER_STOP) {
 			p.want = 0;
 		}
+		if (cmd == PLAYER_PAUSE || cmd == PLAYER_STOP)
+			pcm_clear("the player stops");
 		queue(cmd);
 	}
 	if (text) {
@@ -321,9 +324,145 @@ static int do_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *o)
 	return _RESMGR_PTR(ctp, &msg->o, sizeof(msg->o) + nbytes);
 }
 
+static void pcm_clear(const char *why)
+{
+	pthread_mutex_lock(&d.lock);
+	if (d.len)
+		logmsg("pcm: %u ms not read dropped, %s", (unsigned)(d.len / d.ms), why);
+	d.len = 0;
+	d.rd = 0;
+	pthread_mutex_unlock(&d.lock);
+}
+
+static void pcm_serve(unsigned long now)
+{
+	iov_t iov[2];
+	size_t n = d.len < d.want ? d.len : d.want, first;
+	unsigned long waited;
+	int k = 1;
+
+	if (d.rcvid == -1 || !n)
+		return;
+	first = d.cap - d.rd < n ? d.cap - d.rd : n;
+	SETIOV(&iov[0], d.ring + d.rd, first);
+	if (first < n) {
+		SETIOV(&iov[1], d.ring, n - first);
+		k = 2;
+	}
+	if (MsgReplyv(d.rcvid, n, iov, k) == -1)
+		logmsg("pcm: read %u: reply of %u: %s", d.reads, (unsigned)n, strerror(errno));
+	d.rcvid = -1;
+	d.rd = (d.rd + n) % d.cap;
+	d.len -= n;
+	d.got += n;
+	d.reads++;
+	waited = now - d.wait_ms;
+	if (waited > d.max_wait)
+		d.max_wait = waited;
+	if (now - d.stat_ms >= PCM_STAT_MS) {
+		logmsg("pcm: %u reads, %llu bytes from the phone, %llu read, %u ms waiting, %u ms lost in %u overruns, "
+		       "longest wait %lu ms",
+		       d.reads, d.put, d.got, (unsigned)(d.len / d.ms), (unsigned)(d.lost / d.ms), d.overruns, d.max_wait);
+		d.stat_ms = now;
+		d.max_wait = 0;
+	}
+}
+
+static void pcm_end(struct player_ocb *o, int error)
+{
+	pthread_mutex_lock(&d.lock);
+	if (d.rcvid != -1 && (!o || d.reader == o)) {
+		if (error)
+			MsgError(d.rcvid, error);
+		else
+			MsgReply(d.rcvid, 0, NULL, 0);
+		d.rcvid = -1;
+	}
+	pthread_mutex_unlock(&d.lock);
+}
+
+void player_pcm(const uint8_t *pcm, size_t n)
+{
+	size_t wr, first;
+
+	pthread_mutex_lock(&d.lock);
+	if (!d.ring || !p.on || !p.want || n > d.cap) {
+		pthread_mutex_unlock(&d.lock);
+		return;
+	}
+	if (d.len + n > d.cap) {
+		d.lost += d.len;
+		d.overruns++;
+		logmsg("pcm: nobody read for %u ms, dropped", (unsigned)(d.len / d.ms));
+		d.len = 0;
+		d.rd = 0;
+	}
+	wr = (d.rd + d.len) % d.cap;
+	first = d.cap - wr < n ? d.cap - wr : n;
+	memcpy(d.ring + wr, pcm, first);
+	memcpy(d.ring, pcm + first, n - first);
+	d.len += n;
+	d.put += n;
+	pcm_serve(mono_ms());
+	pthread_mutex_unlock(&d.lock);
+}
+
+static int do_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *o)
+{
+	if (!(o->o.ioflag & _IO_FLAG_RD))
+		return EBADF;
+	if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE)
+		return ENOSYS;
+	if (p.io.reading)
+		p.io.reading();
+	pthread_mutex_lock(&d.lock);
+	if (!live(o) || !d.ring || !msg->i.nbytes) {
+		pthread_mutex_unlock(&d.lock);
+		MsgReply(ctp->rcvid, 0, NULL, 0);
+		return _RESMGR_NOREPLY;
+	}
+	if (d.rcvid != -1) {
+		pthread_mutex_unlock(&d.lock);
+		return EBUSY;
+	}
+	d.wait_ms = mono_ms();
+	if (!o->reads++) {
+		logmsg("pcm: pid %d reads the phone's media audio, %u ms from before dropped", (int)ctp->info.pid,
+		       (unsigned)(d.len / d.ms));
+		d.len = 0;
+		d.rd = 0;
+		d.stat_ms = d.wait_ms;
+		d.max_wait = 0;
+	}
+	d.rcvid = ctp->rcvid;
+	d.want = msg->i.nbytes;
+	d.reader = o;
+	pcm_serve(d.wait_ms);
+	pthread_mutex_unlock(&d.lock);
+	return _RESMGR_NOREPLY;
+}
+
+static int do_unblock(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_OCB_T *o)
+{
+	int ours;
+
+	pthread_mutex_lock(&d.lock);
+	ours = d.rcvid != -1 && d.rcvid == ctp->rcvid;
+	if (ours) {
+		logmsg("pcm: read %u unblocked after %lu ms", d.reads, mono_ms() - d.wait_ms);
+		MsgError(d.rcvid, EINTR);
+		d.rcvid = -1;
+	}
+	pthread_mutex_unlock(&d.lock);
+	return ours ? _RESMGR_NOREPLY : iofunc_unblock_default(ctp, msg, &o->o);
+}
+
 static int do_close(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *o)
 {
 	iofunc_notify_remove(ctp, p.notify);
+	pcm_end(o, 0);
+	if (o->reads)
+		logmsg("pcm: reader closed after %d reads", o->reads);
 	logmsg("player: closed by pid %d%s", (int)ctp->info.pid, o->player ? ", the player" : "");
 	if (o->player && live(o) && p.want) {
 		p.want = 0;
@@ -356,7 +495,7 @@ static void copy(char *dst, const char *src)
 	snprintf(dst, TEXT, "%s", src ? src : "");
 }
 
-int player_start(const char *path, const char *feed, int rate, const struct player_io *io)
+int player_start(const char *path, int rate, int voices, const struct player_io *io)
 {
 	resmgr_attr_t rattr;
 	dispatch_context_t *ctp;
@@ -369,7 +508,11 @@ int player_start(const char *path, const char *feed, int rate, const struct play
 	p.path = path;
 	p.rate = rate;
 	p.io = *io;
-	snprintf(p.feed, sizeof(p.feed), "%s", feed);
+	d.ms = (size_t)rate * voices * 2 / 1000;
+	d.cap = d.ms * PCM_MS;
+	d.ring = malloc(d.cap);
+	if (!d.ring)
+		return -1;
 	IOFUNC_NOTIFY_INIT(p.notify);
 	p.dpp = dispatch_create();
 	if (!p.dpp)
@@ -379,6 +522,8 @@ int player_start(const char *path, const char *feed, int rate, const struct play
 	rattr.msg_max_size = 2048;
 	iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &p.cf, _RESMGR_IO_NFUNCS, &p.iof);
 	p.cf.open = do_open;
+	p.iof.read = do_read;
+	p.iof.unblock = do_unblock;
 	p.iof.stat = do_stat;
 	p.iof.notify = do_notify;
 	p.iof.devctl = do_devctl;
@@ -399,7 +544,7 @@ int player_start(const char *path, const char *feed, int rate, const struct play
 		return -1;
 	pthread_create(&t, NULL, dispatch_thread, ctp);
 	pthread_create(&t, NULL, command_thread, NULL);
-	logmsg("player: serving %s, feed %s at %d Hz", path, feed, rate);
+	logmsg("player: serving %s, read for %d Hz %d ch PCM as the phone sends it", path, rate, voices);
 	return 0;
 }
 
@@ -423,6 +568,10 @@ void player_session(int on)
 		logmsg("player: %s", on ? "available" : "gone");
 	}
 	iofunc_attr_unlock(&p.attr);
+	if (!on) {
+		pcm_end(NULL, 0);
+		pcm_clear("the session ended");
+	}
 }
 
 void player_playing(int on)

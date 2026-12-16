@@ -1259,7 +1259,7 @@ to a device is only heard while a connection with that device as its source is a
 
 | Android Auto | Device | Connection | Effect on the stock source |
 |---|---|---|---|
-| Media (channel 4, 48 kHz stereo) | `/dev/aad/media.wav`, read by io-media for MME | 20, the media application's | a media source of its own ("Native source") |
+| Media (channel 4, 48 kHz stereo) | `/dev/aad/player`, read by io-media for MME | 20, the media application's | a media source of its own ("Native source") |
 | Guidance (channel 5) | `navi` 22050 mono | 116 or 117, as the stock navigation | the current source keeps playing, lowered by the amplifier |
 | Assistant speech (channel 5 during a voice session or while the mic is open) | `tones1` 22050 mono | 112 | music paused |
 | System sounds (channel 6) | appended to the speech stream | | |
@@ -1300,21 +1300,21 @@ restoring the previous key lights when the screen goes. The socket reader hands 
 The HMI logs every line and callback to `/tmp/aa-hmi.log`, including other clients' connections (what the radio and
 media player get when Android Auto takes over).
 
-`media.dev iom` (default): `aad` serves the phone's media PCM as a live 48 kHz stereo WAV at `/dev/aad/media.wav`
-(`wavrm.c`, `wavbuf.c`), and the graph MME builds for the Android Auto source reads it ("Native source"). `aad` runs
-no graph and requests no connection for media.
+`media.dev iom` (default): io-media reads the phone's media PCM from `/dev/aad/player`, the device MME plays for
+the Android Auto source ("Native source"). `aad` runs no graph and requests no connection for media.
 
-- io-media's file reader reads whole 64 KB blocks, treats a short read as the end of the file, reads ahead as far as it
-  is given data and feeds the DSP from the same thread, so a read that waits too long starves the DSP and io-media
-  reports an internal error (event 8, error 0x00010004). `wavbuf.c` maps file offsets to the ring like a regular file
-  (offsets below 44 are the header, so io-media's format probe, three peeks with a `SEEK_CUR` back, reads the header
-  each time) and answers reads at the live edge when data arrives; where a reader starts and when a read is completed
-  with silence is under "Lead and start" below.
+- `player.c` answers a read with what the phone has sent since the last one, at most the size asked for, and holds
+  the read while there is nothing (`pcm:` lines in `aad.log`). The ring holds 1 s; audio nobody reads for that long
+  is dropped (`pcm: nobody read for <ms> ms, dropped`), as is what arrived before a reader's first read and what is
+  left at a pause or stop. Outside MME's play nothing is kept. Every 5 s of reading logs the counts and the longest
+  wait.
 - A read answered later from another thread used `SETIOV(&iov[k++], ...)`; the macro evaluates its first argument
   twice, so every deferred reply carried garbage parts and the client got `ESRVRFAULT` ("Server fault on msg pass").
-- Every reading open logs lead, padded reads and silence every 5 s.
 - Any other `media.dev` (a `card,device`) writes the PCM to that io-audio device under `media.conn`: a probe only,
   `ent3` under 21 is silent on this car and has no source in the MMI.
+- Until 2026-12-16 the PCM went to io-media as an endless WAV file (`/dev/aad/media.wav`, `wavrm.c`), which needed
+  pacing against io-media's clock, a lead of silence, private devctls and a skip protocol; the live input replaced
+  it ("Native source").
 - Until 2026-12-15 `aad` played the WAV itself, in a `trackplayer` graph under connection 21 beside the stock
   sources (cards 1123-1126), with the HMI told `MEDIA 1|0`. That path and what it needed are gone: `aad`'s graph and
   its pause modes (`aa_wavstop`), the hand-back of the speakers to the entertainment connection before (`restore`,
@@ -1338,19 +1338,16 @@ Read at `aad` start from `/HBpersistence/aa_audio`, then `/fs/tmpfs/aa_audio`, t
 | `<stream>.prebuf`, `.buf`, `.idle` | 200/2000/3000 media, 400/1000/1000 speech | ms before starting, ring size, ms idle before closing |
 | `<stream>.frag`, `.frags`, `.gain` | 4096/2 media, 2048/2 speech; 100 | `frag_size` and `frags_max` (hbfab makes one page of `frag × frags` bytes and keeps two, so speech buffers 4 KB = 93 ms, media 16 KB = 93 ms); software gain in % |
 | `mic.dev`, `mic.rate`, `mic.voices`, `mic.chan`, `mic.frag`, `mic.frags`, `mic.conn` | `1,0`, 11025, 8, 5, 128, 1, 113 | capture device, format, 0-based channel, frames per read (stock SSS: 128), `frags_max`, connection |
-| `iom.hold` | 300 | `media.dev iom`: ms without data from the phone after which its next audio counts as a new start (`wav: phone audio <n> starts`) |
 | `media.offer` | 1 | 0: leave the media channel out of service discovery (the phone may keep its music on Bluetooth A2DP, or refuse the session) |
 | `media.mix`, `mix.out`, `mix.own` | none, `TDM1_51_SAD`, 0 | while `media.dev` is open, attach `mix.out` to the HMI's mixer graph for DSP input `media.mix` (0-4 or a name as above) and play it; `mix.own 1`: a new graph on that input instead |
-| `iom.rate` | 0 | `media.dev iom`: WAV rate (0: the phone's 48000; 44100 resamples) |
+| `iom.rate` | 0 | `media.dev iom`: rate of the PCM io-media reads (0: the phone's 48000, unconverted; 44100 resamples) |
 | `media.playkey` | 126 | key tapped when the MMI starts playback and the phone sends no media (126 KEYCODE_MEDIA_PLAY, 85 play/pause toggle, 0 none) |
-| `iom.lead` | 600 | ms of audio io-media holds ahead of the DSP (400-2000); the start silence and the delay behind the phone follow it |
-| `media.skipdrop` | 250 | ms of phone audio ignored after a skip (0: none) |
 
 ### Native source
 
 With `media.dev iom` (default) Android Auto is a media source of its own in the MMI. The audio path is the one
-above: the phone's PCM goes through `wavrm` as `/dev/aad/media.wav` into io-media's file reader and WAV demux,
-unconverted. MME owns the graph and the controls.
+above: io-media reads the phone's PCM from the player device through its live input, the one Bluetooth audio
+uses, unconverted. MME owns the graph and the controls.
 
 | Layer | Android Auto | Bluetooth, for comparison |
 |---|---|---|
@@ -1358,7 +1355,7 @@ unconverted. MME owns the graph and the controls.
 | MME slot (`mme_data.sql`) | slot type 10 | 9 |
 | MME plugin (`mss_androidauto.c`) | `androidauto`, storage type 30, ID `01234 androidauto`, name `Android Auto` | `bluetooth`, 12 |
 | MME library, graph | one device track (`ftype` 5), `a2dp_player` | the same |
-| io-media input | `/dev/aad/media.wav` (file reader, WAV demux, LPCM) | `BT@...` reader, SBC or AAC decoder |
+| io-media input | `BT@48000.16.2.PCM:/dev/aad/player` (live reader, LPCM) | `BT@<rate>.16.2.<SBC\|AAC>:/dev/wms/player10`, SBC or AAC decoder |
 | MMI3GApplication device type (DSI) | 12 (`media_list_devices.cc`) | 10 |
 | MMI3GApplication media type, controller | 9, 1: stream session, skip through the player | the same |
 | HMI source, changer, list model | 12, 9, 20362 | 11, 8, 20014 |
@@ -1373,18 +1370,18 @@ The pieces:
   handle from an ended session (MME ejects the mediastore), `select` on the exception set reports events, and the
   devctls are play `0x50a`/`0x50d`, pause `0x50c`, stop `0x514`, next `0x50e`, previous `0x50f`, connected
   `0x4004051e`, media state `0x4004051f` (1 playing, 2 paused), stream format `0x400c0520` (48000), event mask
-  `0x400405c8`, title, artist, album `0x40010564`-`66`, position and duration `0x4008056e`. Two devctls are new:
-  `0x40500530` returns the path of the audio (80 bytes), `0x80040531` takes io-media's clock state (0 stopped, 1
-  running). MediaRm answers both with an error, which is how io-media tells the two players apart.
+  `0x400405c8`, title, artist, album `0x40010564`-`66`, position and duration `0x4008056e`. A read returns the
+  phone's PCM. The stream format names PCM (mode 0), which MediaRm reports when the stack decodes SBC itself.
 - MME: `msstable` has no room for a twelfth plugin, so `mss_androidauto.c` carries a copy of the table with
   `androidauto` appended and the three literal pools that hold the table's address point at the copy
   (`layout/mme-becker.pinned`). The plugin rates only slot type 10 and borrows the Bluetooth plugin's sync (one
   library row for the device) and graph type. The slot comes with the MME database a flash creates.
-- io-media (`nvaudio_track_prepare.cc`, `wms_feed.c`): a `wms:` track whose device answers `0x40500530` gets the
-  returned file as its input instead of the `BT@` URL; the container type is probed as for any file. In this feed
-  mode (`a2dp_flush.c`) the Bluetooth flush is off and the status thread stops and starts the file-audio clock
-  with the speed MME sets (`nv_file_audio_run`), telling `aad` with `0x80040531`. A pause the phone reports is
-  passed to MME after 300 ms (Bluetooth: 1.5 s).
+- io-media: nothing of its own for Android Auto. Stock `nv_track_prepare` asks a `wms:` device for its stream
+  format (`0x400c0520`) and builds the live input's name from it, `BT@<rate>.16.2.<PCM|SBC>:<device>`
+  (`bt_codecs`); `PCM` is type 31, the LPCM type CD audio and WAV files use, and the reader passes 48000 Hz, 16 bit
+  and 2 channels on as the WAV demux did (the same record but for the bit rate, which the live reader leaves 0 for
+  every codec). Flush, cushion, pause and position are the live reader's, shared with Bluetooth (`A2DP.md`,
+  "Transport and flush").
 - `aad`: the media state follows the PCM: the first media packet is playing, the phone's stream end is paused. The
   phone's playback status lines stay in `aad`: `AAM STATE` supplies the position, `AAM META` title, artist, album
   and duration for the player's devctls.
@@ -1414,8 +1411,8 @@ The pieces:
   `resume` only when MMI3GApplication reports the source ready (playback state 1; until then `[MC audio stream] not
   ready to play`): 2.4 s after `setActiveMedia` on an idle unit, 11.7 s during the start (`CPU: 100 %`), which the
   first limit of 8 s cut off (`source 12 ends, the tuner gets the audio back`, then state 1 and `not audible`).
-  `player.c` logs who opens and closes `/dev/aad/player` and who asks for the feed (`player: opened by pid <n>`,
-  `player: pid <n> asks for the feed, session <0|1>`, `player: closed by pid <n>[, the player]`).
+  `player.c` logs who opens, reads and closes `/dev/aad/player` (`player: opened by pid <n>`, `pcm: pid <n> reads the phone's
+  media audio`, `pcm: reader closed after <n> reads`, `player: closed by pid <n>`).
 - MED selects the source: a short MED during a session (`AndroidAutoLink.media`) also asks the media application
   for source 12 (`SourceController.mediaKey`): `source: MED pressed:
   source <n> -> 12`, the tuner keeps the audio until the source is ready to play as above, then media takes it,
@@ -1438,7 +1435,7 @@ The pieces:
   generic classes name no source. `aad` keeps one fact of its own, whether the media connection 20 is up, from the
   audio management events the HMI passes on anyway (`AM START 20`, `AM STOP|PAUSE|ERROR 20`; the tone module
   keeps its connection store the same way). MME's `play` without the connection is held (`play_held`): the
-  phone's audio focus and play tap wait, io-media's first read of `media.wav` goes to the HMI as `PLAYS`, the HMI
+  phone's audio focus and play tap wait, io-media's first read of the player goes to the HMI as `PLAYS`, the HMI
   gives media the audio and `AM START 20` releases focus and tap. If the HMI is not handing over and source 12
   has its connection (`aad` connected after the event), it answers `SRC AUDIO`. A handover that ends without the
   audio (the tuner entered, the phone giving the source back) pauses the source (`source 12 started ahead of the
@@ -1490,21 +1487,21 @@ The pieces:
   `devf-generic` works at its client's priority and `dumper -d /HBpersistence/core` writes a dead process's
   memory there. Read for a loop without a wait at session end, store eject and USB loss, and found none: adblink
   (`bulk`, `run_session`, the pumps, the forward thread, kill and reap of its shells), `aad` (session loop and
-  end, `recv_cb`, player, wav and feed resource managers and their tick threads, command thread, audio output
+  end, `recv_cb`, the player and video feed resource managers, command thread, audio output
   and microphone threads, DSP meter, ch5, HMI link, focus, mixer route), io-media (player poller, status
-  thread, feed flush, player filter), the HMI (`AndroidAutoLink` threads, `SESSION 0`, cluster lines and screens,
+  thread, flush, player filter), the HMI (`AndroidAutoLink` threads, `SESSION 0`, cluster lines and screens,
   `navEnd`, `ClusterService.setExternalGuidance`, `showScreen` hook, `leaveSource`, the audio handover). `aad` sets
   no priorities; its resource manager threads work at their client's.
 - Guards from that reading. io-media's player poller (priority 12) went straight round again when `select` failed
-  with anything but `EBADF`, logging to the console each time, and when the device signalled with no event bit
-  set; it now waits 100 ms after a failed `select` and, from the ninth signal in a row without an event, 20 ms
-  per round (`iom_dbg.txt` `player poller: signalled without an event, polling every 20 ms`). `aad`'s GPS thread
+  with anything but `EBADF`, logging to the console each time; it now waits 100 ms after a failed `select`. A
+  device that signals with no event bit set would send it round as well; that cannot last, since the player's
+  event mask read (`0x400405c8`) clears every bit that has no devctl of its own (4, 8, 16, 32, 256, 512; stock
+  MediaRm left 4, 8 and 32 set for good), so the guard that polled every 20 ms after nine such rounds is gone.
+  `aad`'s GPS thread
   read on without a wait when the device returned 0 bytes; it now closes and opens again after the retry time.
   Left as they are: adblink's `bulk` takes a completion flag set by a late callback of an aborted transfer as its
   own and then polls the transfer's state without waiting until it completes or `timeout_ms` is counted down
-  (priority 11, ends by itself, changing it costs every transfer a wait if callbacks come before the state); a
-  read of `media.wav` more than the ring beyond live is answered with silence at once and not paced (seen only
-  for the three bytes MME reads at the end of the file).
+  (priority 11, ends by itself, changing it costs every transfer a wait if callbacks come before the state).
 - Stall recorder, with the trail switch only: `aad` (`stall.c`) runs a thread at its own priority that counts
   every 500 ms and one at priority 40 that looks at the count every second. When the count stands for 4 s it reads
   every thread's CPU time from `/proc/<pid>/as` (`DCMD_PROC_TIDSTATUS`), again 1 s later, and appends the ten
@@ -1633,43 +1630,19 @@ The pieces:
   and for Bluetooth. Skip from that list is the content's hard key listener (`SourceController.skip`: button 20107
   or 20108, what the stock next and previous buttons send it).
 
-- Lead and start (`wavrm.c`, native mode): io-media reads 64 KB blocks (341 ms) and must hold more audio than one
-  block or the DSP runs dry while the next block fills. Each reader is anchored `iom.lead` ms (default 600) behind
-  the live edge of the ring, once (the graph `aad` ran itself padded with silence block by block, 1 s of it at
-  every start). When the phone already plays (it does when it chose the source) the reader starts
-  inside the buffered music and there is no silence at all; otherwise the part of the lead that lies before the
-  phone's first sample is silence (`wav <n>: at <off>, 600 ms behind live, <ms> ms of it silence`). The audible
-  delay behind the phone is the lead plus io-media's own, about 0.3 s less than before. Silence is added later only
-  when the audio a reader got runs out within 120 ms while io-media's clock runs (phone stalled or silent), and a
-  reader that had caught up is given its lead back when the phone's audio starts again (`wav: phone audio <n>
-  starts`). The fill estimate stands still while io-media's clock is stopped, so pause and resume add nothing.
-- Skip: `player: next`/`previous` (and a screen key mapped to next or previous with `-k`) call
-  `wavrm_skip` and raise the player's stream event 256, the one MediaRm raises for a track change. `wavrm` drops
-  the phone's audio for `media.skipdrop` ms (default 250) or until the phone restarts its stream, whichever is
-  first: that is the old track still arriving. io-media's poller turns the event into a flush of the feed graph
-  (`a2dp_flush.c`, `nv_file_audio_restart`): the stock seek to the clock's current time, which stops the clock and
-  the demuxer, flushes the encoder and DSP queue and starts both again; if the file is not seekable, the live
-  flush Bluetooth uses. Around it io-media tells `aad` `0x80040531` 3 (flushing) and 2 (flushed). The stock seek
-  stops the demuxer (`nv_demux_stop`), and that waits until the demuxer's read of `media.wav` returns; `aad` holds
-  that read during a skip. So from "flushing" until the seek or "flushed" arrives `wavrm` answers the reader's
-  reads with silence, the pending one at once and then one per 10 ms tick, and does not give up on the flush. The
-  reader's first read after the flush is anchored like a new reader: lead of silence, then the new track from its
-  first sample; a seek after that anchors again (`reader sought again`). `iom_dbg.txt`: `feed flush seek=0 live=-1
-  took=<ms>ms`; `aad.log`: `wav: skip, ...`, `player: flushing`, `player: flushed`, `wav <n>: skip, reader flushed
-  at <off> after <ms> ms`. Without a "flushing" within 1.5 s the reader goes on at the live edge (`no flush seen`).
-  Card `08045d807a` released three reads at "flushing" and held the fourth. In 3 of 7 skips
-  (`out/mmi/car-native11/aad-later.log`, 510.4, 640.5 and 1057.4 s) "flushing" came after 31 ms as always but no
-  `lseek` followed until `aad` gave up after 1.5 s (`no flush seen ... after 1508 ms`); the `lseek` then came 46 ms
-  after the read was answered, so the seek had been waiting for that read (the three released ones gone before it
-  asked the demuxer to stop; the reads themselves are not logged). The seek that came after the anchor left the
-  reader with 70 to 115 ms of lead: six or seven padded reads and audible gaps for 1.2 s after the track change.
+- Start, skip and pause of the audio are io-media's live reader's (`a2dp_flush.c`), the same for Bluetooth; `aad`
+  adds nothing. The reader waits 250 ms before it passes on the first block after it ran dry (the start, a pause,
+  the phone stalling), so the DSP has a cushion; a skip from the car (`0x50e`, `0x50f`) or a screen key mapped to
+  next or previous with `-k` (the player's event 256) flushes what is buffered and discards the phone's audio
+  until the player reports the new track (event 16 from `AAM META`), at most 600 ms; MME's pause discards until
+  its play. `iom_dbg.txt`: `cushion ...`, `flush req reason=...`, `flush reason=...`, `discard end ...`. A skip
+  made on the phone's own screen is not known to anyone: the old track plays out of the cushion.
 
 - Bluetooth audio beside it: both sources are MME device tracks played by an `a2dp_player` graph under the media
   application's connection 20, and MME plays one track at a time, so there is one such graph. io-media decides per
-  track which it is: `nv_track_prepare` sets `a2dp_feed` from the device's answer to `0x40500530` every time a
-  `wms:` track is prepared (`feed <device> plays <file>` in `iom_dbg.txt` for Android Auto, nothing for
-  `/dev/wms/player10`), the status thread's end clears the feed and the flush state (`a2dp_flush_end`), and a status
-  thread that runs before its track is prepared finds no audio object and does nothing in either mode. In the HMI
+  track which it is: `nv_track_prepare` builds the input's name from the device's stream format every time a `wms:`
+  track is prepared (`PCM` for `/dev/aad/player`, `SBC` or `AAC` for `/dev/wms/player10`); the status thread's end
+  clears the flush state (`a2dp_flush_end`). In the HMI
   both are `AudioStreamContent`: a change between them deactivates the content first, which takes the progress bar
   and the artist line off the cluster and resets title and position. A phone that is connected both ways sends its
   music over Android Auto while the session runs, so Bluetooth audio from it is silent then: selecting the

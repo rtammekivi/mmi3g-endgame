@@ -39,6 +39,8 @@ int pthread_mutex_lock(void *m);
 int pthread_mutex_unlock(void *m);
 int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 
+void a2dp_play_request(void);
+
 int wms_stop(struct wms *h) __asm__("FUN_08089480");
 
 int wms_stop(struct wms *h)
@@ -57,5 +59,6 @@ int wms_stop(struct wms *h)
     h->priv->state = 1;
     h->priv->flags = 0x100;
     pthread_mutex_unlock(&h->priv->mutex);
+    a2dp_play_request();
     return 0;
 }
