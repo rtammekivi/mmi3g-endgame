@@ -69,6 +69,7 @@ int wms_dcmd(void *fd, int dcmd, void *data, int size) __asm__("FUN_08088b60");
 void *wms_poller(void *arg) __asm__("FUN_0808a020");
 void a2dp_flush_request(void *c, int reason);
 void iom_dbg_line(const char *line, int len);
+void wms_media_set(struct wms *h, int media);
 
 struct wms *wms_create(void) __asm__("FUN_08088ee0");
 int wms_destroy(struct wms *h) __asm__("FUN_08089040");
@@ -158,14 +159,13 @@ int wms_open(struct wms *h)
     }
     if ((err = wms_dcmd(h->priv, 0x4004051e, &h->priv->connected, 4)) == 0
         && (err = wms_dcmd(h->priv, 0x400c0520, h->priv->info, 12)) == 0) {
-        err = wms_dcmd(h->priv, 0x4004051f, &mode, 4) == 0;
-        if (err) {
-        h->priv->mode = mode;
+        if (wms_dcmd(h->priv, 0x4004051f, &mode, 4) != 0)
+            mode = 0;
+        wms_media_set(h, mode);
         h->priv->state = 3;
         h->priv->flags = 64;
         pthread_mutex_unlock(&h->priv->mutex);
         return 0;
-        }
     }
     pthread_mutex_unlock(&h->priv->mutex);
     return err;
