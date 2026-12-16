@@ -60,6 +60,10 @@ extern const char aa_hu_key[];
 #define HOLD_MS 180000
 #define HOLD_FRESH_MS 6000
 #define HOLD_POLL_MS 200
+#define TRAIL_SWITCH "/HBpersistence/aa_trail"
+#define TRAIL_FILE "/HBpersistence/aad_trail.log"
+#define TRAIL_OLD "/HBpersistence/aad_trail.old"
+#define TRAIL_MAX 131072
 #define STAMP_MOD 100000000L
 
 enum { CAR_POS = 1 << 0, CAR_SPEED = 1 << 1, CAR_RPM = 1 << 2, CAR_LIGHT = 1 << 3, CAR_FUEL = 1 << 4,
@@ -182,17 +186,52 @@ static uint64_t now_us(void *ctx)
 	return (uint64_t)ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
 }
 
+static pthread_mutex_t trail_lock = PTHREAD_MUTEX_INITIALIZER;
+static int trail_fd = -1;
+static long trail_len;
+
+static void trail_open(void)
+{
+	if (access(TRAIL_SWITCH, F_OK))
+		return;
+	trail_fd = open(TRAIL_FILE, O_WRONLY | O_CREAT | O_APPEND, 0644);
+	if (trail_fd >= 0)
+		trail_len = lseek(trail_fd, 0, SEEK_END);
+}
+
+static void trail(const char *line, int len)
+{
+	pthread_mutex_lock(&trail_lock);
+	if (trail_fd >= 0 && trail_len + len > TRAIL_MAX) {
+		close(trail_fd);
+		rename(TRAIL_FILE, TRAIL_OLD);
+		trail_fd = open(TRAIL_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+		trail_len = 0;
+	}
+	if (trail_fd >= 0) {
+		if (write(trail_fd, line, len) == len)
+			trail_len += len;
+		fsync(trail_fd);
+	}
+	pthread_mutex_unlock(&trail_lock);
+}
+
 void logmsg(const char *fmt, ...)
 {
-	char msg[300];
+	char msg[300], line[340];
 	va_list ap;
 	uint64_t t = now_us(NULL);
+	int len;
 
 	va_start(ap, fmt);
 	vsnprintf(msg, sizeof(msg), fmt, ap);
 	va_end(ap);
-	printf("%lu.%03lu %s\n", (unsigned long)(t / 1000000), (unsigned long)(t / 1000 % 1000), msg);
+	len = snprintf(line, sizeof(line), "%lu.%03lu %s\n", (unsigned long)(t / 1000000),
+		       (unsigned long)(t / 1000 % 1000), msg);
+	fputs(line, stdout);
 	fflush(NULL);
+	if (trail_fd >= 0)
+		trail(line, len);
 }
 
 static void log_cb(void *ctx, const char *msg)
@@ -1621,6 +1660,7 @@ int main(int argc, char **argv)
 	int i, seconds = 0, meter_ms = -1;
 	uint64_t start;
 
+	trail_open();
 	g.graph_type = "trackplayer";
 	g.output = "mixer:DSPOUT_PCI1_RIPPER";
 	g.url = NULL;

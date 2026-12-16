@@ -78,6 +78,13 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
     private int lastStock = -1;
     private int leaveSeq;
     private OutputStream log;
+    private static final String TRAIL_SWITCH = "/HBpersistence/aa_trail";
+    private static final String TRAIL_FILE = "/HBpersistence/aa-hmi_trail.log";
+    private static final String TRAIL_OLD = "/HBpersistence/aa-hmi_trail.old";
+    private static final long TRAIL_MAX = 131072L;
+    private FileOutputStream trail;
+    private long trailLen;
+    private boolean trailChecked;
     private final Object logLock = new Object();
     private boolean amListening;
     private DSIAudioManagement am;
@@ -1166,8 +1173,38 @@ public class AndroidAutoLink implements Runnable, DSIAudioManagementListener {
             if (this.log == null) {
                 this.log = new FileOutputStream("/tmp/aa-hmi.log", true);
             }
-            this.log.write((System.currentTimeMillis() + " " + string + "\n").getBytes());
+            byte[] byArray = (System.currentTimeMillis() + " " + string + "\n").getBytes();
+            this.log.write(byArray);
             this.log.flush();
+            this.trail(byArray);
+        }
+        catch (Throwable throwable) {
+        }
+    }
+
+    private void trail(byte[] byArray) {
+        try {
+            if (!this.trailChecked) {
+                this.trailChecked = true;
+                if (new File(TRAIL_SWITCH).exists()) {
+                    this.trailLen = new File(TRAIL_FILE).length();
+                    this.trail = new FileOutputStream(TRAIL_FILE, true);
+                }
+            }
+            if (this.trail == null) {
+                return;
+            }
+            if (this.trailLen + (long)byArray.length > TRAIL_MAX) {
+                this.trail.close();
+                File file = new File(TRAIL_OLD);
+                file.delete();
+                new File(TRAIL_FILE).renameTo(file);
+                this.trail = new FileOutputStream(TRAIL_FILE);
+                this.trailLen = 0L;
+            }
+            this.trail.write(byArray);
+            this.trailLen += (long)byArray.length;
+            this.trail.getFD().sync();
         }
         catch (Throwable throwable) {
         }
