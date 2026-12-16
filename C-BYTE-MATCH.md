@@ -1424,6 +1424,25 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   `register int ret __asm__("r9");` costs no insns, so the range holds (btlink_devctl's pair helper, `ret = -1`
   before the `s == 0` test: 6 halfwords to 0).
 - **Switch arms left as full copies**: at `-Os` block reordering is off (`-fno-reorder-blocks` changes nothing), so arms sit in source order and only cfgcleanup's block merging moves them. Identical arms the original keeps as separate copies, each reloading the same values into a rotating set of registers, share a spilled pseudo: the reloads differ per copy, so crossjumping cannot merge them. Ours merges them while that value has a hard register (PDI_ParseLines). The rotation (`r7 r3 r0 r4 r1 r6 r2` for successive copies of a `mov #0` stored to the slot) is reload's spill-register round robin, so it identifies the spilled variable; the flags do not cause it.
+- **Case stores to spilled flags in the wrong registers**: `case 'x': flag = 1; break;` with `flag` in a frame slot
+  takes two reload registers (the slot base, the `1`), handed out by reload's round robin over the spill registers
+  (r0-r2) in insn order, restarting after the `casesi`'s forced r0. Which registers a case gets, whether its store
+  comes out `@(r0,r14)` or `@(disp,rB)`, and whether its tail crossjumps with an identical one (and so escapes
+  regrename) all follow from the number of reloads in the cases before it in source order; `-dg` prints the
+  sequence. The block layout barely depends on case order, so classify each firmware case by the round-robin slot
+  its registers imply, enumerate every case order (a store is one pair, two flags two, `strtoul`/`exit` cases none)
+  that gives those slots, and compile only those: srv-starter-ClientQNX's getopt loop matched with
+  `p b e P c i I s v r h` out of 2808 candidates, where greedy and two-move order sweeps stalled.
+- **`exit()` in the last case loaded after the call before it**: an insn right after a NOTE_INSN_LOOP_END is a
+  scheduling barrier, so in `for (;;) { c = getopt(); if (c == -1) break; switch (c) { ... case 'h': printf(); exit(0);
+  } }` the `exit` address cannot move above `printf`'s `jsr`. `while ((c = getopt(...)) != -1) { switch ... }` puts
+  the rotated test between the last case and the loop end (srv-starter-ClientQNX).
+- **A loop's struct base in a callee-saved register, the pre-loop stores through a second copy of it**: `mov r8,r6`
+  for `&s` in the call of a `while (call(&s) == 0)` loop and `@(4,r8)` field reads, but `mov.w K,r7; add r14,r7`
+  for the stores before the loop, is loop.c hoisting the frame address out of the loop with
+  `-fno-rerun-cse-after-loop` keeping the two apart; a pointer local or an `interface_check *` for a member makes cse
+  merge them. Plain `s.field` everywhere gives it, and a `&s.member` the original keeps in a spill slot comes from the
+  same hoisting (srv-starter-ClientQNX).
 - **A last call in a `void` function that is not a sibcall**: `jsr` and the plain epilogue, with the callee
   address in `r0` (an `int` callee), is a dead store after the call (`f(0, p, n); p = 0;` on a by-value
   parameter), which takes the call out of tail position (ndr `freeBuffer`). Callee types alone (variadic, `float`
@@ -4250,6 +4269,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   insn order, and postreload's reload_combine turns the base form into the `r0` form only where the stored value did
   not land in r0. So the pattern follows the cases' order in the source; bb-reorder keeps the firmware layout
   whatever that order is. A greedy move search over the case order found it (srv-starter-ClientQNX, 734 to 616).
+- **A frame struct's address in the next callee-saved register (r10) where the original has the first (r8), with a
+  block's call addresses and tables in r8/r9 instead** (GCC 3.4 `-O2`): the address pseudo is live from the block
+  that fills the struct and calls with it into the block that prints it, so global-alloc gives it a register only
+  after local-alloc handed r8, r9 to that block's own pseudos, in order of birth when the block is cold (every
+  priority rounds to 0). The original reads the struct through a pointer variable that is initialised at its
+  declaration and assigned in the printing block: `package_info *pInfo = 0; ... else { pInfo = &info; ...
+  pInfo->name ...}`. cse's `make_regs_eqv` makes the copy's destination the canonical register when it is first
+  used before the current path (the dead initialiser) or last used after it, so the block's accesses keep `pInfo`
+  where a pointer declared in the block is replaced by the older address pseudo. Flow then deletes the
+  initialiser, `pInfo` is local to the block and born first, takes r8, and the address pseudo dies at the copy and
+  gets r8 by copy preference. One pointer assigned in two blocks is a two-block pseudo again: give each block its
+  own (srv-starter-ClientQNX `main`, 65 to 0; every other block's r8/r9/r10 rotation came from regrename's ticks).
 - **`(a == 0 && b == 0)` as `or`/`tst` versus two tests, or `!a && !b && c` grouped one way**: GCC 3.4's
   `fold_truthop` merges two compares only when both operands have the same type, and with BRANCH_COST 2 (`-m4`)
   `a && b` on simple operands becomes `&`. Flags of two types (`unsigned` and `int`) pin which pairs merge.
@@ -4718,6 +4749,41 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   come from reload's round-robin spill choice, which follows the block order: test a result separately
   (`if (n != rawsize) { if (n == 0) return ENOSPC; } else if (...) { ...; continue; }`) instead of an `||` chain,
   so jump threading builds the original's blocks (flashit `etfs_verify`).
+- **A function with phases is a row of static helpers**: GCC 3.4 `-O2` (unit-at-a-time) inlines every `static`
+  function called once, except one that calls `alloca`. Three signs in the caller: a call that pops its stack
+  argument right after the `jsr` (`tst r0,r0; add #4,r15; bt.s; mov r0,r8`, where a call in the function itself
+  defers the pop into the branch's delay slot), since an inlined body is expanded with deferred pops off; a
+  register copy of a caller variable ahead of the load of the next argument (`mov r0,r12` before `opts.verbose`),
+  which is the parameter list in order; and a counter that is that copy, so the helper counts its `size`
+  parameter down with no `left` local (flashit's `main`: the F3S phases are `f3s_erase`, `f3s_write`,
+  `f3s_verify`).
+- **A global's address reloaded where a callee-saved copy is live** (`mov.l opts,r2` at a block head while `r11`
+  holds `&opts` in the blocks before it) marks a block cse did not reach on its path: a join. `if (a == NULL || b)`
+  is a branch around one block, which cse follows; `if (a == NULL) flag = 1; else flag = b; if (flag)` ends the path
+  at the block, and the dead flag leaves the same code. The shorter live range also reorders global alloc (the
+  `&opts` pseudo and the `devctl` NULL zero swapped r10/r11).
+- **An address computed ahead of a call's stack adjustment** (`mov r15,r9` before `add #-4,r15`, so `add #72,r9`
+  where the draft has `add #76,r9`) is a pointer variable set before the call (`pf = &finfo; devctl(fd, cmd, pf,
+  ...)`), and the fields after it go through the pointer (`pf->size`).
+- **`a % b` for a multiple test**: `if (a / b * b != a)` tells cse the product equals `a` and the later uses take
+  the product's register; `if (a % b)` gives the same `mul.l`/`cmp/eq` and keeps `a` in its own register.
+- **A struct local set by an initializer**: `struct f3s_erase erase = { 0, 0, ss };` in the block that uses it,
+  with the remaining member assigned in the `for` init, against three member assignments: same stores, but the
+  address pseudo is made first, which swapped the `r2`/`r3` of `mov r15,r2; mov.w 0x100,r3; add r3,r2` and with it
+  every reload scratch register in the next hundred instructions.
+- **A loop the caller's test guards is a `do`/`while`**: `while (size != 0)` after `if (file != NULL && fsize != 0)`
+  keeps its entry test, because the `&&` of two locals is expanded branch-free and jump threading has nothing to
+  thread; where the guard is one jump it is removed, but the loop-header prediction it carried stays in the block
+  frequencies.
+- **Out-of-line block order is the branch prediction**: with the hot path identical and only the cold blocks
+  (error calls, verbose `printf`s) in another order, compare frequencies, not source order. `bb-reorder` places
+  what is left in its last round by descending block frequency (`-da`: `.bp` has the heuristics per branch, `.bbro`
+  the `Trace N: bb [freq]` list), frequencies are small integers there, and a `noreturn` call's block gets 1% of its
+  predecessor's, so two blocks swap when one rounds to another integer. List the original's order, find the pair
+  ours has reversed and look for the branch above it that needs another probability: flashit's erase phase had to
+  be likelier than the 50% of `if (flag) f3s_erase(...)`, and `if (!flag) goto program;` (the goto heuristic
+  predicts the branch to a `goto` not taken) put every cold block in place. `__builtin_expect` on the condition
+  is a quick way to test such a guess before looking for the source form.
 
 ## 5. Sweep small hypotheses instead of guessing one by one
 
