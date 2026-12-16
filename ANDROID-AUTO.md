@@ -51,7 +51,7 @@ its own stream that starts with the retained SPS, PPS and newest IDR, then the l
 jumps to a new IDR (aad asks the phone for one by re-sending video focus); seeking to 0 restarts at SPS/PPS/IDR. Reads
 at the live edge are answered later (`_RESMGR_NOREPLY`), so the dispatch thread never blocks. io-media's
 `nv_file_read_buf` (`0x8171340`) reads 64 KB at a time and sets EOF for good on any short read, so a read is held until
-64 KB are there or the `-P` time passed with data (1 ms: answered as soon as data is there; 40 ms was the default until 2026-12-15), and the rest is filled with one H.264 filler NAL (type 12). At session end
+64 KB are there or the `-P` time passed with data (1 ms: answered as soon as data is there), and the rest is filled with one H.264 filler NAL (type 12). At session end
 pending reads get EOF before the graph is stopped, and the video graph's stop first ends the pending reads of
 the file the graph has open and answers later reads on them with EOF, so `iom_stop` never waits on a read that only
 new phone data would answer. Reads past 2^31 are served (aad keeps its own 64-bit position
@@ -86,7 +86,7 @@ every key release came late and in pairs.
 
 | Key | During a session, Android Auto shown | During a session, stock shown | No session |
 |---|---|---|---|
-| NAV (5) | held back by the HMI until release or 0.8 s. Released before 0.8 s: Android Auto's key, NAVIGATION (65538, `-N`), the phone's navigation; Android Auto stays in front. Still held at 0.8 s: the original key event goes to the stock dispatcher, which opens the stock navigation as on any screen | the same: a short press brings Android Auto to the front with NAVIGATION, a press of 0.8 s is the stock key | stock |
+| NAV (5) | held back by the HMI until release or 0.8 s. Released before 0.8 s: Android Auto's key, NAVIGATION (65538), the phone's navigation; Android Auto stays in front. Still held at 0.8 s: the original key event goes to the stock dispatcher, which opens the stock navigation as on any screen | the same: a short press brings Android Auto to the front with NAVIGATION, a press of 0.8 s is the stock key | stock |
 | MED (2) | held back the same way. Released before 0.8 s: MEDIA (65537), the phone's media app, Android Auto stays in front, the Android Auto source gets the entertainment audio (below) and MED is lit once it has it; with the mediastore not loaded only the phone's media app opens. Still held at 0.8 s: the stock key, the stock media screen (to pick the Jukebox or another source) | the same: a short press brings Android Auto to the front with MEDIA and gives its source the audio, 0.8 s is the stock key | stock |
 | Knob turn and press (17), BACK (15), joystick (22) | the screen's own key handlers: rotary, ENTER, BACK, D-pad | stock | stock |
 | Soft keys (9 top-left, 11 top-right, 10 bottom-left, 12 bottom-right; the Android Auto view shows no corner labels) | 9 HOME (sent on release; held for 0.8 s it switches the display off on every screen, as SETUP's "Switch off display"), 11 the voice key (Assistant), 12 the sound menu (below) on a short press as on the stock screens; 10 is not taken, `aad` has no mapping for it and the Android Auto state has no transition for it: it does nothing (the phone is on the stock TEL key) | stock (9 held: display off) | stock (9 held: display off) |
@@ -183,7 +183,7 @@ the press is kept, the release sends the voice key unless the stock long code 23
 Threads. Every line from `aad` except the audio management ones is handled on the event thread
 (`EventQueue.invokeLater`), in the order it arrived; so are the media application's notices to the Android Auto
 logic that come from DSI threads (`sourceFilled`, `sourceEmptied`, `sourceReady`, `audioUp`) and the 15 s limit of
-the audio wait (`TimerSyncer`). The 20 ms timer with its request flags is gone.
+the audio wait (`TimerSyncer`).
 
 Host test: `tools/sm-host.sh` (after `make lsd`; `SM_CLASSES=<dir>:out/lsd/classes` puts newer classes in front)
 runs the firmware's own state machine interpreter (`de.audi.tghu.smi`) with the system, tuner, media, navigation,
@@ -298,63 +298,9 @@ Results 2026-12-13 with card 1115 flashed:
   firmware (`NvDspCodecs.elf`), not only in `nv_codec_open`; 800x480 is Android Auto's smallest mode.
 - Raw `.264` (file or the live feed) has no timestamps (`send ... valid=0 ts=0`): the DSP takes it all at once, reports
   the end and the track stops after about 0.4 s. MP4 sends timestamps (`valid=1`) and plays at real time.
-- The live feed needs `aad -z 2000000000`: io-media's later opens lack `O_LARGEFILE` and the default 2^40 size fails
-  them with `EOVERFLOW`.
 - A2DP is not involved in the 0.4 s stop (same result with Bluetooth off).
 - Video can't be tested on an io-media swapped in from RAM (`DEBUGGING.md`): the swap loses the startup video setup,
   the reverse camera goes black too, and a reboot restores it.
-
-## Car test: raw and live H.264 timing (card 1116)
-
-1. Flash card 1116. Check A2DP. An io-media copied to `/fs/tmpfs` and restarted shows no video at all (nor the
-   reverse camera) until a reboot, so video changes need a card.
-2. `iomplay -o mixer:DSPOUT_PCI1_RIPPER -s 25 file:/fs/tmpfs/h720.264` with the Android Auto screen open: picture
-   for 15 s at normal speed. `/fs/tmpfs/iom_dbg.txt` shows `vid au N len L pts P now T aa 0` with `pts` 3000 apart,
-   `send ... valid=1 ts=...`, and `vid decoder end` at the end of the clip.
-3. Live: push the new `aad` to `/fs/tmpfs`, `slay aad`, on the phone Android Auto ⋮ → "Start head unit server", then
-   `mmi run '/fs/tmpfs/aad -c 127.0.0.1:37005 > /tmp/aad.log 2>&1 </dev/null &'` (no `-z`) and press NAV. `vid au ... aa 1`
-   lines and one `vid anchor` line, `late` counts in `vid close`. `pts - now` is the queueing margin; raise
-   `/fs/tmpfs/aa_vlat` (ms) if frames come late, lower it for less latency.
-4. The track must keep running: no `vid close` until the session ends. `feed: io-media's reader closed mid-session`
-   in `/tmp/aad.log` means io-media stopped reading (for instance at the reported size); aad then restarts the graph.
-5. 800x480 still shows nothing until the DSP width limit is solved; to check the timing path visually use an
-   `aad -T -d` dump re-encoded to 720 wide, or `h720.264`.
-
-## Car test: live Android Auto (card 1117)
-
-Card 1117 = 1116 (raw H.264 timing) plus `NvDspCodecs.elf` with the 800-wide patches (cksum 1156515905 in efs-system).
-
-1. Flash card 1117; check radio and A2DP. `cksum /etc/NvDspCodecs.elf` gives 1156515905.
-2. Push the new `aad` to `/fs/tmpfs`, `chmod +x` it, `slay aad`.
-3. On the phone, Android Auto ⋮ → "Start head unit server", then
-   `mmi run '/fs/tmpfs/aad -c 127.0.0.1:37005 > /tmp/aad.log 2>&1 </dev/null &'` and press NAV.
-4. `/tmp/aad.log`: `video: SPS cropped to 720 wide`, `iom ... play: 0`. `/fs/tmpfs/iom_dbg.txt`: `vid H264 800x480`,
-   `vid au N ... aa 1`, one `vid anchor`, `send ... valid=1`, no `vid close` while the session runs.
-5. The phone's UI should fill the screen with its 80 px margin cut off. dspwatch `dc`: H264BP decoding, no new
-   Fatal/MD5 counts.
-
-## Car test: live latency (card 1119)
-
-1. Flash 1119; `rm /fs/tmpfs/iom_dbg.txt` (the log stops at 600 KB); push the new `aad`; start a session as before.
-2. Defaults first (`aa_vclock` 1, `aa_vdrop` 1). In `iom_dbg.txt`: `vid vclock 1 vdrop 1 ...`, then `vid stat` lines
-   with `now` = `dsp` and `pts - now` around 9000 (100 ms). If `skip` grows, the decoder is behind: aad logs `io-media is
-   behind, asking for an IDR` and the picture jumps forward. Compare `dsp` with dspwatch's Current Time.
-3. If the picture freezes for 2 s at a time, the phone ignores the IDR request: try `echo 600 > /fs/tmpfs/aa_vskip`.
-4. If `vid DSP clock ... using the host` appears or `dsp` does not follow dspwatch's Current Time, try
-   `echo 2 > /fs/tmpfs/aa_vclock` (PTM-based) and restart aad; `echo 0` gives card 1118's behaviour.
-
-## Car test: weave default and 800 columns (card after 1123)
-
-1. Flash the card; `rm /fs/tmpfs/iom_dbg.txt`; no `aa_vweave` file. Start a session: weave is on (field shift 0),
-   `cap ...` lines as on card 1123 (drop 0, minfree 2). `echo 0 > /fs/tmpfs/aa_vweave` must give bob again within
-   about a second, `rm /fs/tmpfs/aa_vweave` weave.
-2. 800 wide: `/etc/NvDspCodecs800.elf` in place (cksum 3507705277) and rebooted, then
-   `echo 0 > /fs/tmpfs/aa_vcrop; echo 1 > /fs/tmpfs/aa_vcap800; touch /fs/tmpfs/aa_restart` (or restart aad).
-   `iom_dbg.txt`: `vmode 800x480 -> 800` followed by `vcap 800x480 vip 800`; the picture shows all 800 columns
-   with nothing cut on the right. Watch the `cap` lines for `minfree` 0 or a growing `drop`.
-3. `echo 0 > /fs/tmpfs/aa_vcap800` and restart aad: `vcap 800x480 vip 720` again.
-4. Hide and show Android Auto a few times and note aad's `dsp: ... oldest N ms` before and after (card 1123:
-   0.3-0.5 s, then 0.8-0.9 s and stuck; see "DSP latency").
 
 ## Latency: key to screen
 
@@ -392,9 +338,8 @@ estimated, not measured), and the difference is the phone and the video path, no
 | 1 | n rotary events with delta ±1, in case the phone moves one step per event whatever the delta |
 | 2 | n taps of D-pad down (right turn) or up (left turn): the focus path of the joystick instead of the scroll path. Wrong in horizontal rows; a probe, not a default |
 
-The log line `turns: mode <n> (...)` marks every change. The HMI no longer writes a `turn` line to `/tmp/aa-hmi.log` for the
-main knob while Android Auto plays music (one file write per turn on the event thread, before the turn was handed on);
-the cluster roller still logs.
+The log line `turns: mode <n> (...)` marks every change. The HMI writes no `turn` line to `/tmp/aa-hmi.log` for the
+main knob while Android Auto plays music; the cluster roller logs.
 
 Car test:
 
@@ -561,10 +506,9 @@ block 9.
 
 ## Car test: pause, sound menu, top-left key (after card 1126)
 
-Built 2026-12-15, not yet on the car. Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and `iom_dbg.txt` afterwards.
+Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and `iom_dbg.txt` afterwards.
 
-1. Pause and resume: step 5 of "native source, milestone 1" (the graph `aad` kept paused under connection 21, with
-   its `aa_wavstop` modes, is gone).
+1. Pause and resume: step 5 of "native source, milestone 1".
 2. Music playing, top-right key (Assistant), speak, let it answer: music stops at once and stays silent, the
    Assistant is heard, music resumes. `AM R 113` / `AM R 117` in `aad.log` should be followed by `AM START` within
    about 0.5 s (card 1126: seconds).
@@ -577,13 +521,14 @@ Built 2026-12-15, not yet on the car. Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and
 
 ## Car test: native source, milestone 1
 
-Branch `t3/aa-native-source`, built 2026-12-15, not yet on the car. The MME database must be the one the flash
-creates (the new slot row). Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and `/fs/tmpfs/iom_dbg.txt` afterwards.
+The MME database must be the one the flash creates (the new slot row). Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and
+`/fs/tmpfs/iom_dbg.txt` afterwards.
 
-1. Boot without the phone: the source list (MEDIA, source softkey) is as before, no Android Auto row. `aad.log` has
-   `player: serving /dev/aad/player, read for 48000 Hz 2 ch PCM as the phone sends it`. Radio, SD, Jukebox and Bluetooth audio play and switch as before.
-2. Connect the phone with the radio playing: `player: available`; within a few seconds the source list has an
-   "Android Auto" row with its own icon. The radio keeps playing as long as the phone plays nothing.
+1. Boot without the phone: the source list (MEDIA, source softkey) is as before, with a grey Android Auto row.
+   `aad.log` has `player: serving /dev/aad/player, read for 48000 Hz 2 ch PCM as the phone sends it`. Radio, SD,
+   Jukebox and Bluetooth audio play and switch as before.
+2. Connect the phone with the radio playing: `player: available`; within a few seconds the "Android Auto" row
+   with its own icon can be chosen. The radio keeps playing as long as the phone plays nothing.
 3. Select the row: the radio stops, `player: play`, the phone starts its music (`player: phone plays`), heard on the
    speakers. `aad.log`: `pcm: pid <io-media> reads the phone's media audio`. The media screen shows title, artist,
    album and the progress bar; the status line shows the Android Auto icon.
@@ -596,18 +541,18 @@ creates (the new slot row). Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and `/fs/tmpf
    (`player: play`).
 7. Volume knob press (mute) and release; a phone call or the SDS key while Android Auto plays: paused and resumed
    like a stock source.
-8. Unplug the phone while it plays: `player: gone`, the row disappears and the MMI goes back to the media source
-   that was active before Android Auto, without hanging. Plug in again: the row is back.
+8. Unplug the phone while it plays: `player: gone`, the row goes grey and the audio goes back as in steps 1 and 2
+   of "session end, mute, source list rows", without hanging. Plug in again: the row can be chosen again.
 9. Bluetooth A2DP with another phone, before and after an Android Auto session: plays, skips and shows its title
-   as before (`iom_dbg.txt` has no `feed` line for `/dev/wms/player10`).
+   as before.
 10. If the phone does not start on step 3: `echo 'media.playkey 85' > /fs/tmpfs/aa_audio`, `slay aad`, repeat. If
-   the row never appears: check that `aad.log` has `player: available` and note whether the MME log names the slot
+   the row stays grey: check that `aad.log` has `player: available` and note whether the MME log names the slot
    `/dev/aad/player` and the plugin `androidauto`.
 11. Android Auto playing as the source, `slay aad` (it is started again): `iom_dbg.txt` has `player poller: device
    gone, thread ends`, `player stop: device does not answer, stopped anyway` and after it the stop's `acmd
-   cmd=4007` and `dspabort`; the row disappears, the new `aad.log` has `iom create trackplayer` and the Android
-   Auto screen comes back, the row is back and music from the phone selects the source again. If not: `pidin`,
-   `iom_dbg.txt`, `sloginfo`.
+   cmd=4007` and `dspabort`; the row goes grey, the new `aad.log` has `iom create trackplayer` and the Android
+   Auto screen comes back, the row can be chosen again and music from the phone selects the source again. If not:
+   `pidin`, `iom_dbg.txt`, `sloginfo`.
 
 ## Car test: native source, selected by the phone
 
@@ -689,8 +634,7 @@ Same logs. The HMI lines are in `/tmp/aa-hmi.log`, prefixed `source:`.
 
 ## Car test: native source, last mode
 
-Once before these: `rm /HBpersistence/aa_last` (left by earlier cards, no longer read). Logs: `/tmp/aa-hmi.log`,
-`/tmp/aad.log`, `sloginfo`.
+Logs: `/tmp/aa-hmi.log`, `/tmp/aad.log`, `sloginfo`.
 
 1. Restart with the phone. Android Auto music playing with media as the application (MED lit), then restart the
    unit (relay or flash) with the phone connected. `sloginfo`: `[SourceController.getLastModeSource]
@@ -723,26 +667,20 @@ Once before these: `rm /HBpersistence/aa_last` (left by earlier cards, no longer
    again without another source in between; note which of the lines above appear (a running HMI covers and
    selects, a restarted one restores and waits).
 
-## Car test: native source, without the path beside it
+## Car test: native source, keys, mute and prompts
 
-The graph `aad` ran itself, connection 21 and the HMI's stand-ins for a source are removed ("Audio", `media.dev iom`).
-A leftover `media.native`, `media.focus`, `restore` or `iom.back` line in `/HBpersistence/aa_audio` is ignored.
-
-1. A session with music, a pause, a skip, a prompt and an unplug: `aad.log` has no `focus media conn` line, no
-   `AM R 21` and no `MEDIA` line. `aa-hmi.log` has no `MEDIA`, `AAM`, `cluster title:`, `(watch)` or `-> 190095`
-   line.
-2. Android Auto shown, its music playing, next and previous on the MMI and on the wheel: `aa-hmi.log` `key 14 P
+1. Android Auto shown, its music playing, next and previous on the MMI and on the wheel: `aa-hmi.log` `key 14 P
    shown`, `aad.log` `player: next` (not `key P 14`), the track changes with the flush of step 4 of "native rework".
-3. Android Auto shown with the radio as the source (phone silent): next and previous change the station; the phone
+2. Android Auto shown with the radio as the source (phone silent): next and previous change the station; the phone
    is not touched.
-4. Keys: "NAV, MED and TUN during a session" below.
-5. Volume knob press with Android Auto music: `player: pause`, silence; press again: `player: play`, music.
-6. Assistant (top-right key or push-to-talk) with Android Auto music: `AM R 113`, `player: pause`, the Assistant is
+3. Keys: "NAV, MED and TUN during a session" below.
+4. Volume knob press with Android Auto music: `player: pause`, silence; press again: `player: play`, music.
+5. Assistant (top-right key or push-to-talk) with Android Auto music: `AM R 113`, `player: pause`, the Assistant is
    heard and hears; afterwards `player: play` and the music continues. A navigation prompt lowers the music and
    does not pause it.
-7. Left roller on the cluster's audio page: the stock menu steps; on a media list page `cluster media list shown`
+6. Left roller on the cluster's audio page: the stock menu steps; on a media list page `cluster media list shown`
    and `cluster list: ...`.
-8. Radio playing, session without phone music, Maps guiding: prompts over the radio as before (`focus speech conn
+7. Radio playing, session without phone music, Maps guiding: prompts over the radio as before (`focus speech conn
    117`), nothing selects Android Auto.
 
 ## Car test: native source and Bluetooth audio
@@ -893,13 +831,10 @@ and near 300 s after the start: the buffer holds about 200 s and `out/mmi/car-na
    from `AM STOP 12` to the first read in `out/mmi/car-native11`). The same with the phone paused and MED: the
    track starts from where it was paused, nothing of it lost.
 
-## Open, in order
+## Open
 
-1. Video: an io-media-nvidia change on `main` that gives `trackplayer` a video player for `.264` (and lifts the
-   720×576 limit), fed live by `aafeed`-style resource manager in `aad`. Then why the phone stays on the splash.
-2. Route 2 (AOA).
-3. Audio on the car (card 1120 test below), the joystick as D-pad.
-4. Car data on the car: the checks listed under "Car data".
+1. Route 2 (AOA).
+2. Car data on the car: the checks listed under "Car data".
 
 ## Firmware facts
 
@@ -1318,7 +1253,8 @@ to a device is only heard while a connection with that device as its source is a
 - 27-30 (DVB-T, SDARS, TV, TIM) cannot be borrowed: their sources belong to MOST devices this car does not have.
 - During an Android Auto session the phone sends its media audio over Android Auto's media channel (4) instead of
   Bluetooth A2DP (`audio focus request 1`, `audio_start 4` in `aad.log`; seen on card 1119, where `aad` dropped it):
-  a running session silences A2DP until `aad` plays the media (card 1120) or the stopgaps below keep it on Bluetooth.
+  a running session takes the phone's music off A2DP, and it plays as the Android Auto source (`media.offer 0`
+  leaves the channel out).
 
 ### Design
 
@@ -1345,12 +1281,8 @@ Guidance shares 116/117 with the stock navigation (`navi/app/audio/AudioState`):
 it did not request, acknowledges a stop as well, and releases the connection on a pause. A stock prompt while an
 Android Auto prompt holds `navi` cannot open the device (SSSProcess logs it); prompts are short, so this is left as is.
 
-HMI (`AndroidAutoLink`): proxies audio management for `aad` (lines below), releases whatever `aad` requested when it
-disconnects, and lights the NAV hard key while the Android Auto screen is shown (`setHKIlluminationExclusive(5)`),
-restoring the previous key lights when the screen goes. The socket reader hands the lines that end in the cluster
-(`AAB`, `NAV*`) to a worker thread (`AndroidAutoCluster`), so painting the cluster never holds up an `AM` line. Card
-1126 painted in the reader: `AM R 113` reached audio management 2.2 s after `aad` sent it, `AM X 113` 5.1 s and an
-`AM D 117` 8.6 s late. Audio management itself answers within 0.2-0.5 s.
+HMI (`AndroidAutoLink`): proxies audio management for `aad` (lines below) and releases whatever `aad` requested when
+it disconnects. Audio management itself answers within 0.2-0.5 s.
 
 | `aad` → HMI | DSI call | HMI → `aad` | DSI callback |
 |---|---|---|---|
@@ -1358,7 +1290,6 @@ restoring the previous key lights when the screen goes. The socket reader hands 
 | `AM F <c>` | `fadeToConnection` | `AM FADED <c>` | `fadedIn` |
 | `AM X <c>` | `releaseConnection` | `AM STOP <c>`, `AM PAUSE <c>` | `stopConnection`, `pauseConnection` |
 | `AM D <c>` | `stopAudioDone` | `AM ERROR <c> <e>` | `errorConnection` |
-| `AM Q <c>`, `AM A <c>` | `requestActive(Entertainment)Connection` | `AM ACTIVE`, `AM ACTIVEENT <c> <v>` | responses |
 | `AM N 0` | | `AM NAV <c>` | the stock navigation's choice: 116 with "announcements during calls" on, else 117 |
 | | | `AM AVAIL <0\|1> <n>` | `updateAMAvailable` |
 
@@ -1377,17 +1308,8 @@ the Android Auto source ("Native source"). `aad` runs no graph and requests no c
   twice, so every deferred reply carried garbage parts and the client got `ESRVRFAULT` ("Server fault on msg pass").
 - Any other `media.dev` (a `card,device`) writes the PCM to that io-audio device under `media.conn`: a probe only,
   `ent3` under 21 is silent on this car and has no source in the MMI.
-- Until 2026-12-16 the PCM went to io-media as an endless WAV file (`/dev/aad/media.wav`, `wavrm.c`), which needed
-  pacing against io-media's clock, a lead of silence, private devctls and a skip protocol; the live input replaced
-  it ("Native source").
-- Until 2026-12-15 `aad` played the WAV itself, in a `trackplayer` graph under connection 21 beside the stock
-  sources (cards 1123-1126), with the HMI told `MEDIA 1|0`. That path and what it needed are gone: `aad`'s graph and
-  its pause modes (`aa_wavstop`), the hand-back of the speakers to the entertainment connection before (`restore`,
-  `AM E`), the phone focus answers of `focus.c`, the settings `iom.out`, `iom.type`, `iom.back`, `media.focus` and
-  `media.native`, and in the HMI the cluster page replacement with the now-playing page (190095), the title save
-  and restore, and the key hooks for MED, previous/next, the volume press and the cluster roller. A connection 20
-  requested by `aad` was refused by the HMI (`AM START 20`, then `AM STOP 20` and `AM ERROR 20 2`); the source
-  uses 20 as the media application's own.
+- A connection 20 requested by `aad` was refused by the HMI (`AM START 20`, then `AM STOP 20` and `AM ERROR 20 2`);
+  the source uses 20 as the media application's own.
 
 ### Settings
 
@@ -1404,7 +1326,6 @@ Read at `aad` start from `/HBpersistence/aa_audio`, then `/fs/tmpfs/aa_audio`, t
 | `<stream>.frag`, `.frags`, `.gain` | 4096/2 media, 2048/2 speech; 100 | `frag_size` and `frags_max` (hbfab makes one page of `frag × frags` bytes and keeps two, so speech buffers 4 KB = 93 ms, media 16 KB = 93 ms); software gain in % |
 | `mic.dev`, `mic.rate`, `mic.voices`, `mic.chan`, `mic.frag`, `mic.frags`, `mic.conn` | `1,0`, 11025, 8, 5, 128, 1, 113 | capture device, format, 0-based channel, frames per read (stock SSS: 128), `frags_max`, connection |
 | `media.offer` | 1 | 0: leave the media channel out of service discovery (the phone may keep its music on Bluetooth A2DP, or refuse the session) |
-| `media.mix`, `mix.out`, `mix.own` | none, `TDM1_51_SAD`, 0 | while `media.dev` is open, attach `mix.out` to the HMI's mixer graph for DSP input `media.mix` (0-4 or a name as above) and play it; `mix.own 1`: a new graph on that input instead |
 | `iom.rate` | 0 | `media.dev iom`: rate of the PCM io-media reads (0: the phone's 48000, unconverted; 44100 resamples) |
 | `media.playkey` | 126 | key tapped when the MMI starts playback and the phone sends no media (126 KEYCODE_MEDIA_PLAY, 85 play/pause toggle, 0 none) |
 
@@ -1505,7 +1426,7 @@ The pieces:
   has its connection (`aad` connected after the event), it answers `SRC AUDIO`. A handover that ends without the
   audio (the tuner entered, the phone giving the source back) pauses the source (`source 12 started ahead of the
   audio and does not get it, pausing it`), which reaches `aad` as MME's pause and drops the hold. Without `PLAYS`
-  the 15 s limit of the wait still ends it. `SRC AHEAD` and `SRC BEHIND` of card `6f70b45d11` are gone.
+  the 15 s limit of the wait still ends it.
 - Media system not up: after a restart of the unit `aad` starts near 23 s and had its session near 30 s, but MME
   comes late: MMI3GApplication asks the service starter for package MME only when its own services are up (44 to
   64 s), then `io-fs-media`, mmelauncher, QDB (restore into tmpfs and ICU, 21 to 39 s) and MME (7 to 13 s) run with
@@ -1570,7 +1491,7 @@ The pieces:
   with anything but `EBADF`, logging to the console each time; it now waits 100 ms after a failed `select`. A
   device that signals with no event bit set would send it round as well; that cannot last, since the player's
   event mask read (`0x400405c8`) clears every bit that has no devctl of its own (4, 8, 16, 32, 256, 512; stock
-  MediaRm left 4, 8 and 32 set for good), so the guard that polled every 20 ms after nine such rounds is gone.
+  MediaRm left 4, 8 and 32 set for good).
   `aad`'s GPS thread
   read on without a wait when the device returned 0 bytes; it now closes and opens again after the retry time.
   Left as they are: adblink's `bulk` takes a completion flag set by a late callback of an aborted transfer as its
@@ -1681,7 +1602,7 @@ The pieces:
   phone's request does; MME's play gives the phone the focus and the play key. There is no time limit: picking a
   source by hand, or the phone releasing a source it chose, stores that source. The radio taking the audio leaves
   the media source alone, as in stock: after a restart the radio plays and Android Auto gets the audio when the
-  phone plays or MED is pressed. `/HBpersistence/aa_last` and its 3 minute wait are gone.
+  phone plays or MED is pressed.
 
 - Cluster and status line come from the stock pages, fed by the media application's models. With source 12
   active the media application has the audio focus and the cluster's audio source choice is 1, so the cluster
@@ -1765,8 +1686,8 @@ screen 190097 (`CombiSMM.initStreamList`), and the stock mediator that re-enters
 changes (`ChangeMediator`, event 20043) also watches the source model, so a source change while the list is up
 picks again. `FwHMI.showScreen` is the stock code again. The page decides what it lists when it connects
 (`AndroidAutoLink.clusterList`: `cluster list: media browser` or `cluster list: skip list` in `/tmp/aa-hmi.log`).
-The `AAB` and `NAV` lines from `aad`, the page's keys and its painting all run on the HMI's event thread; the
-separate cluster thread is gone. `tools/sm-host.sh` also runs the cluster state machine on the laptop
+The `AAB` and `NAV` lines from `aad`, the page's keys and its painting all run on the HMI's event thread.
+`tools/sm-host.sh` also runs the cluster state machine on the laptop
 (`CombiTest`: 200000 random events and source changes; the page is 190097 exactly while the source is 11 or 12).
 For Android
 Auto in a session the list is the phone's media browser: the HMI asks `aad` for the root (`B G 0 ` with an empty
@@ -1807,9 +1728,7 @@ machine shows 190020 with the song by itself; the pages for a phone call (190022
 
 The cluster's symbols are private-use characters in its font. `CombiSign` names 38 of them (signal bars 1-6,
 fishbone 7/8, handset 9, mute 12, demute 16, submenu 17, TP 18, TMC 19, phone categories 20-28, folders 31-38) and
-`CombiSignConverter` maps them to U+E000... per sign-set version (version 1 clusters lack several). The probe
-page that listed them on the cluster (190094, `CLUSTER PROBE`) was removed after card `6f70b45d11`; it is in the
-history (`AndroidAutoClusterProbe.java`).
+`CombiSignConverter` maps them to U+E000... per sign-set version (version 1 clusters lack several).
 
 ### Probe tool
 
@@ -1830,79 +1749,24 @@ aaudio -c 20 -m 2 play none 0 0 30         # hold 20 and the route for 30 s, pla
 that input (`-O`: a new graph); it prints `mix:` lines (`mixer/<pid>_<n> (DSPIN_...) -> mixer:DSPOUT_... (handle h),
 play: ok`, `detach ...: ok`).
 
-### Car test: audio (card 1120)
-
-Card 1119 has neither the HMI side nor `aaudio`: a new `aad` alone can only show whether the devices open and take
-the format (`audio speech: setup rate 22050 ...` in `/tmp/aad.log`) and whether anything is heard without a
-connection. Connections need card 1120. On 1119 a session takes the phone's music away from A2DP (the phone sends it
-on channel 4 and stock `aad` drops it). With the new `aad` on 1119, try in this order and note whether the session
-still starts and where the music plays: `-a 'media.offer 0'` (music should stay on A2DP), plain (music on `ent3`
-without a connection: heard or silent?), `-a 'media.focus 0'` (the phone should pause). Whichever keeps A2DP can go
-into `/HBpersistence/aa_audio` until card 1120.
-
-1. Flash card 1120. Check radio, A2DP and the Bluetooth phone as before.
-2. Probe, radio playing: `touch /tmp/aad.hold; slay aad`, then the `aaudio` lines above. Note for each: heard or
-   not, what the radio did, the `AM` lines (`START`, `FADED`, `ERROR`). The mic recording: the voice should peak on
-   index 5; `mmi pull /fs/tmpfs/mic.raw` (8 ch S16_LE 11025). Then `rm /tmp/aad.hold; slay aad`.
-3. Session: start the head unit server, let `aad` connect, open Android Auto (NAV). The NAV key lights; TUN, MED etc.
-   close Android Auto and light their own key.
-4. Prompts first, with the radio (then A2DP) playing and no Android Auto music: start a route in Maps. Prompts are
-   heard over the lowered radio, which comes back to full level after each. `/tmp/aad.log`: `focus: navigation
-   prompts use conn 117`, `focus speech conn 117: idle -> requested -> started -> audible`, `audio speech: setup
-   rate 22050 voices 1`, and after the prompt `audio speech: closed` and `-> idle`. `/tmp/aa-hmi.log`: `AM START
-   117`, `AM FADED 117`, and no `AM STOP` for the radio's 12. Android Auto's UI clicks (system sounds) go the same way.
-5. Music: play something in Android Auto. The radio stops, music comes from the speakers (`focus media conn 21`,
-   `audio media: setup rate 44100 ...`; few `underruns`, no `dropped` in the `closed` lines). Prompts duck it as
-   above. Volume knob and mute act on it. Press TUN: the radio plays, Android Auto pauses (phone focus `3` in the
-   log). Play again in Android Auto: it takes the speakers back.
-6. Assistant (push-to-talk short press or the phone): music pauses, the answer is heard (`focus voice conn 112`, `mic: first
-   read`), and the phone hears you. Receive a Bluetooth call: music pauses and comes back after the call.
-7. End the session (unplug or stop the server): the previous source comes back (`giving the speakers back to conn N`).
-8. Logs: `/tmp/aad.log`, `/tmp/aa-hmi.log` (every audio management callback), `sloginfo`.
-
-Results so far (cards 1120/1121):
+### Probe results (cards 1120 to 1123)
 
 - `aaudio -c 117 play 0,1 22050 1 3` over the radio: `START`, `FADED 117`, the tone is heard, the radio's 12 is never
   stopped (ACTIVE, as the table says). Whether the radio was lowered was not clear; the depth is the user setting
   "Lowered Entertainment Volume (Navi)" (`DSISound.setLoweringEntertainment`, type 0 nav, 1 parking aid), so compare
   with a stock prompt.
-- Media in a session: 21 is granted (`START`, `FADED 21`), the radio stops, `ent3` opens at 44100 stereo, but nothing is
-  heard. Either 21's source (eSRC_BTDEV) is not fed from `ent3` on this car, or `ent3` needs a route that stock never
-  sets up. Next: `ent3` under other connections (`aaudio -c 20|16 play 0,0 44100 2 8`), and the io-media path that A2DP
-  and SD use (a WAV stream into `trackplayer` on `mixer:DSPOUT_TDM1_51_SAD` under 20: io-media has an LPCM decoder for
-  `.wav`), probed with `iomplay -o mixer:DSPOUT_TDM1_51_SAD -s 8 file:/fs/tmpfs/tone48.wav` while `aaudio -c 20 ...`
-  holds 20.
-
-- Card 1123, radio playing, `aad` held: `aaudio -c 21 play 0,0 44100 2 5` and `aaudio -c 20 play 0,0 44100 2 8`
-  get `START`/`FADED` and write fine, nothing is heard (under 20 the radio keeps playing). A session with 21 (granted,
-  cluster shows "Android Auto", 12 MB written to `ent3` in 70 s) is silent. `media.dev iom`, `media.conn 20`: io-media
-  opens the WAV, reads 77824 bytes (2 padded reads), then `wav: iom play: -1 Input/output error`; 20 is granted, silent
-  (`out/mmi/car-1214-pm/aad-iom-path.log`). `media.offer 0`: the phone plays on its own speaker (Bluetooth off).
+- Media in a session on `ent3` under 21: 21 is granted (`START`, `FADED 21`), the radio stops, `ent3` opens at 44100
+  stereo, but nothing is heard. Either 21's source (eSRC_BTDEV) is not fed from `ent3` on this car, or `ent3` needs a
+  route that stock never sets up.
+- Radio playing, `aad` held: `aaudio -c 21 play 0,0 44100 2 5` and `aaudio -c 20 play 0,0 44100 2 8` get
+  `START`/`FADED` and write fine, nothing is heard (under 20 the radio keeps playing). A session with 21 (granted,
+  12 MB written to `ent3` in 70 s) is silent. `media.offer 0`: the phone plays on its own speaker (Bluetooth off).
 
 Adjusting without a flash: write settings to `/fs/tmpfs/aa_audio` (lost at reboot) or `/HBpersistence/aa_audio`, then
 `slay aad`. Examples: prompts only, no Android Auto music on the speakers: `media.dev none`; a fixed prompt
 connection: `speech.conn 116`; wrong mic channel: `mic.chan 4`; quiet media: `media.gain 150`. Recovery: `rm /HBpersistence/aa_audio` and
 `slay aad`; with audio misbehaving, `-a 'media.dev none'` or `aad -A`; if a connection stays held, `slay aad` makes the
 HMI release everything `aad` requested.
-
-### Car test: Android Auto music (card after 1123)
-
-Card 1123 showed `ent3` silent under 21 and 20, and the WAV path failing in `iom play`. Two levers: route a DSP mixer
-input to the output the media player uses (in case `ent3` reaches the DSP over TDM, which no stock connection uses),
-and the WAV path with logged io-media errors and a 44100 option. `aad` and `aaudio` only, no HMI change.
-
-1. Radio playing, `touch /tmp/aad.hold; slay aad`.
-2. Stock route first: `aaudio -c 16 play 0,0 44100 2 8` (AUX: the HMI itself routes input 4 `TDM3_20`). Then
-   `aaudio -c 20 -m 2 play 0,0 44100 2 8`, `-m 4`, `-m 0`, and the same with `-c 21`. Note for each: tone heard,
-   radio stopped, the `AM` and `mix:` lines. If a `mix: attach` fails, repeat with `-O`.
-3. If nothing is heard: `aaudio -c 20 -m 2 play none 0 0 30` and play a file from the media player (MED) meanwhile: does
-   the route break the media player's own audio? Then `sloginfo | grep -i mixer`.
-4. If a line was heard, put it into `/fs/tmpfs/aa_audio` (e.g. `media.conn 20` and `media.mix 2`, or `media.conn 21`
-   and `media.mix 2`), `rm /tmp/aad.hold; slay aad`, start a session and play music. `/tmp/aad.log`: `audio media:
-   mixer input 2 to mixer:DSPOUT_TDM1_51_SAD`, and at each open `mix: mixer/<pid>_2 (DSPIN_TDM2_20) -> ... play: ok`.
-5. WAV path: `/fs/tmpfs/aa_audio` with `media.dev iom` and `media.conn 20`, session, play music. On `wav: iom play:
-   -1` the log now has `wav: error info: ...` and `wav: event N: ...` lines. Then the same with `iom.rate 44100`.
-6. Pull `/tmp/aad.log`, `/tmp/aa-hmi.log` and `sloginfo`. Recovery: `rm /fs/tmpfs/aa_audio; slay aad`.
 
 ## Car data
 
