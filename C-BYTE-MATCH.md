@@ -5466,6 +5466,10 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   the first arm's `r1` store). Loading `unsigned char *p = b[i].base;` before `*out = p + (b[i].size >> 1) * k;` keeps
   `p` live across the multiply in a distinct register so the two stores differ and do not cross-jump
   (`nv_h264dec_pool_alloc.cc`, 451 to 0, also dropping spurious `memset` calls in pools 1 and 2).
+- **Void vs `int` return type on callees whose return value is ignored** (GCC 3.3.5 `-frename-registers`): changing
+  `calli` (`void`) to `call_valuei` (`int`, which writes `r0`) alters regrename's `r0` chain termination and can fix
+  call-target register choices and `sched2` call-address hoisting across an entire function
+  (`dsp_health_monitor_thread_proc.cc`, 122 to 0 with `virtual int Stop()` and `int dsp_boot_request_shutdown()`).
 - **Expanding `goto nomem` / `||` error chains into separate `else if` arms (GCC 3.4.4 `-Os -fno-gcse`)**: each separate
   `else if` arm that sets `ok = 0` adds a reference to `ok` (raising it across a `floor_log2` priority boundary so it
   wins a callee-saved register without a pin) and breaks `max-cse-path-length` tracking for repeated base pointers like
@@ -5488,3 +5492,9 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   strict-aliasing gives `value`/`value2` and `len`/`len2` output-dependency chains of length 2 while `tmp` (`int`) has
   no output dependency on `unsigned long`; typing `len`/`len2` as `unsigned int` puts `tmp -> len -> len2` in one alias
   set so `tmp` has the longest critical path and schedules first (PSSBSSProcess `RemoteCtrl_Init`).
+- **Stopping `cse` + `rnreg` from turning `mov #0,r7` into `mov r11,r7` after a redundant null check (GCC 3.4.4 `-Os
+  -fno-gcse`)**: when an outer check `if (... || cfg == 0 || ...)` saves `(cfg == 0)` in `r11` and an inlined helper
+  checks `if (cfg == 0) { err = 1; ... } else { call(..., 0, ...); }`, `cse` knows `t == 0` on the `bf.s` edge and
+  replaces `(const_int 0)` with `(reg t)`, which `rnreg` turns into `mov r11,r7`. Writing `else if (err == 0)` keeps
+  the same control flow (since `err` is folded as 0) while breaking `t == 0` propagation in `cse`, leaving `mov #0,r7`
+  (PSSBSSProcess `RcCtrl_Init`).
