@@ -397,7 +397,13 @@ Car test (new card for io-media, new `aad`):
    time. A second `echo` a minute later adds the DSP's heart beat rate against the SH4's clock (1000 per mille when
    the DSP runs at the 500 MHz its timer is set up for). If the line says the window is not mapped, nothing was
    read. `dsp:` lines: `core` is the share of time inside the decoder library, `decoding` minus `core` the task's
-   own work around it, `longest` the longest unbroken decoding run (one large picture, or several back to back).
+   own work around it, `longest` the longest unbroken decoding run (one large picture, or several back to back),
+   `<n> polls <ms> ms apart at most` how often `aad` looked in the window and its longest pause between two looks:
+   the task state is sampled every 5 ms by a thread at priority 11, so with a pause of the size of `longest` the
+   run is the SH4 not letting `aad` look, not the DSP decoding. In `out/mmi/car-native11/aad-later.log` (no poll
+   count yet) the 30 windows of 238 with `longest` of 300 ms and more had the same 150 pictures in 5 s and the
+   same drop count as the others (median 17 against 19) but twice the largest queue (median 72 KB against 37 KB;
+   115 KB for the 718 ms at 998.8 s, just after the guidance ended and the map was drawn anew).
 
 ## Car test: pause, sound menu, top-left key (after card 1126)
 
@@ -719,6 +725,21 @@ and near 300 s after the start: the buffer holds about 200 s and `out/mmi/car-na
    the hang. `rm /HBpersistence/aa_trail /HBpersistence/aad_trail.* /HBpersistence/aa-hmi_trail.*` afterwards.
    Card `08045d807a` hung the whole unit at the second unplug of a run (navigation active on the phone, the audio
    taken from the radio by the phone) and left nothing behind.
+7. The hang itself, with the trail on (step 6; the same file starts the stall recorder, `aad.log` `stall: watching
+   at priority 40 ...`): radio playing, session running, music and a route guidance on the phone (turn arrow in the
+   cluster), unplug; plug in again after 30 s, a few rounds. If the unit hangs, leave it for a minute before the
+   reset, then read `/HBpersistence/aa_stall.log` (the threads that had the CPU, with process, priority and
+   address), the two trails and `ls -la /HBpersistence/core` (the firmware's `dumper` writes there: a core of the
+   time of the hang names a process that died).
+8. The same end of a session without touching the cable: `(sleep 2; slay adblink) &` from the relay shell. `aad`
+   loses its connection as on an unplug (`connection closed`, `player: gone`, HMI `SESSION 0`), `PSSBSSProcess.sh`
+   starts adblink again after 5 s and the session comes back. With guidance running on the phone this is the case
+   of step 7 at the desk, as often as needed.
+9. What a busy thread just above adblink looks like, and a check of the recorder: a loop that ends by itself at
+   priority 13 for 20 s (`on -p 13 ksh -c 'while [ $SECONDS -lt 20 ]; do :; done'`; `on` and its `-p` on the unit
+   are not checked). Expected: the HMI stands, the relay does not answer, USB is slow, all back after 20 s;
+   `/HBpersistence/aa_stall.log` has `stall at <s> s: threads at priority 11 got no CPU for 5000 ms` with the
+   `ksh` at priority 13 first, and `aad.log` `stall over: ...`.
 
 ## Open, in order
 
@@ -1349,6 +1370,47 @@ The pieces:
   line to `/HBpersistence/aad_trail.log`, and the HMI every `aa-hmi.log` line to `/HBpersistence/aa-hmi_trail.log`,
   each written through to the flash at once (`fsync`), 128 KB per file with one `.old` before it. Off without the
   file: it writes to the persistence flash about 300 KB an hour and a log call waits for the flash.
+- Hang of the whole unit at an unplug (`out/mmi/car-native10`, no logs of it): not explained. The user saw the
+  unit standing, USB enumerating slowly and adblink not answering for 150 s. In a process list of this unit
+  (`out/mmi/car-1215/pidin-deadlock.txt`) adblink, `aad`, the shells, 38 threads of MMI3GApplication, 53 of
+  PSSBSSProcess and three of io-usb run at priority 11; above them are io-media's player threads (12 and 15), the
+  HMI's j9 threads at 14 to 16, MMI3GApplication at 12 to 18, io-usb's other four at 21 and MME's dispatcher at 30.
+  One thread that does not block at 12 to 20 gives exactly that picture (io-usb still enumerates with its
+  priority 21 threads, its priority 11 ones and adblink never run); so does a flash write that takes long, since
+  `devf-generic` works at its client's priority and `dumper -d /HBpersistence/core` writes a dead process's
+  memory there. Read for a loop without a wait at session end, store eject and USB loss, and found none: adblink
+  (`bulk`, `run_session`, the pumps, the forward thread, kill and reap of its shells), `aad` (session loop and
+  end, `recv_cb`, player, wav and feed resource managers and their tick threads, command thread, audio output
+  and microphone threads, DSP meter, ch5, HMI link, focus, mixer route), io-media (player poller, status
+  thread, feed flush, player filter), the HMI (`AndroidAutoLink` threads, `SESSION 0`, cluster lines and screens,
+  `navEnd`, `ClusterService.setExternalGuidance`, `showScreen` hook, `leaveSource`, `tunerTakesAudio`). `aad` sets
+  no priorities; its resource manager threads work at their client's.
+- Guards from that reading. io-media's player poller (priority 12) went straight round again when `select` failed
+  with anything but `EBADF`, logging to the console each time, and when the device signalled with no event bit
+  set; it now waits 100 ms after a failed `select` and, from the ninth signal in a row without an event, 20 ms
+  per round (`iom_dbg.txt` `player poller: signalled without an event, polling every 20 ms`). `aad`'s GPS thread
+  read on without a wait when the device returned 0 bytes; it now closes and opens again after the retry time.
+  Left as they are: adblink's `bulk` takes a completion flag set by a late callback of an aborted transfer as its
+  own and then polls the transfer's state without waiting until it completes or `timeout_ms` is counted down
+  (priority 11, ends by itself, changing it costs every transfer a wait if callbacks come before the state); a
+  read of `media.wav` more than the ring beyond live is answered with silence at once and not paced (seen only
+  for the three bytes MME reads at the end of the file).
+- Stall recorder, with the trail switch only: `aad` (`stall.c`) runs a thread at its own priority that counts
+  every 500 ms and one at priority 40 that looks at the count every second. When the count stands for 4 s it reads
+  every thread's CPU time from `/proc/<pid>/as` (`DCMD_PROC_TIDSTATUS`), again 1 s later, and appends the ten
+  threads that ran most in that second to `/HBpersistence/aa_stall.log` (`fsync`, 64 KB at most) and to `aad.log`:
+  `stall at <s> s: threads at priority 11 got no CPU for <ms> ms; all threads ran <ms> ms of the last 1000 ms,
+  most of it:` and per thread `<ms> ms pid <p> tid <t> priority <n><r|f|o> <state>[ on pid <p>] ip 0x<address>
+  <path>`. The address is the thread's program counter, to look up in the binary's layout. Again every 15 s while
+  it lasts, six records per run of `aad`, then `stall over: threads at priority 11 run again after <ms> ms`. A
+  thread at 40 or above that never blocks is not seen by it.
+- Start without the phone (`out/mmi/car-native11`, card `08045d807a`): source 12 stayed the silent last source at
+  30.5 s as meant, then went to the Jukebox at 45.6 s with no session ever there (`source 12 lost its media`,
+  `back to source 6`): on that card every list update of changer 9 with no medium was taken for the medium
+  going. `sourceEmptied` is an edge since `9d795d7909` (`filled`), so the source stays. The audio rounds at 61.8
+  to 73.6 s followed from the Jukebox: its disk was still being scanned (`[MS Jukebox] set error 5`, `no playable
+  files`), each time the media screen came to the front it asked for connection 20, found `[MC data] not ready to
+  play`, released it and the tuner took the audio back.
 - Start with the radio as the last application (`out/mmi/car-native10`): MME asked for the player at 39.2 s, so
   the hold ended after 0.4 s and the session ran from 39.4 s; the HMI had source 12 at 58.3 s but single HMI calls
   took 3 to 7 s, the audio management's start-up rounds (`AM STOP 104`, `105`, `99` ... three times) came at 88
@@ -1487,11 +1549,20 @@ The pieces:
   first: that is the old track still arriving. io-media's poller turns the event into a flush of the feed graph
   (`a2dp_flush.c`, `nv_file_audio_restart`): the stock seek to the clock's current time, which stops the clock and
   the demuxer, flushes the encoder and DSP queue and starts both again; if the file is not seekable, the live
-  flush Bluetooth uses. Around it io-media tells `aad` `0x80040531` 3 (flushing: pending reads are released with
-  silence so the demuxer can stop) and 2 (flushed). The reader's first read after the flush is anchored like a new
-  reader: lead of silence, then the new track from its first sample. `iom_dbg.txt`: `feed flush seek=0 live=-1
+  flush Bluetooth uses. Around it io-media tells `aad` `0x80040531` 3 (flushing) and 2 (flushed). The stock seek
+  stops the demuxer (`nv_demux_stop`), and that waits until the demuxer's read of `media.wav` returns; `aad` holds
+  that read during a skip. So from "flushing" until the seek or "flushed" arrives `wavrm` answers the reader's
+  reads with silence, the pending one at once and then one per 10 ms tick, and does not give up on the flush. The
+  reader's first read after the flush is anchored like a new reader: lead of silence, then the new track from its
+  first sample; a seek after that anchors again (`reader sought again`). `iom_dbg.txt`: `feed flush seek=0 live=-1
   took=<ms>ms`; `aad.log`: `wav: skip, ...`, `player: flushing`, `player: flushed`, `wav <n>: skip, reader flushed
-  at <off> after <ms> ms`. Without a flush within 1.5 s the reader goes on at the live edge (`no flush seen`).
+  at <off> after <ms> ms`. Without a "flushing" within 1.5 s the reader goes on at the live edge (`no flush seen`).
+  Card `08045d807a` released three reads at "flushing" and held the fourth. In 3 of 7 skips
+  (`out/mmi/car-native11/aad-later.log`, 510.4, 640.5 and 1057.4 s) "flushing" came after 31 ms as always but no
+  `lseek` followed until `aad` gave up after 1.5 s (`no flush seen ... after 1508 ms`); the `lseek` then came 46 ms
+  after the read was answered, so the seek had been waiting for that read (the three released ones gone before it
+  asked the demuxer to stop; the reads themselves are not logged). The seek that came after the anchor left the
+  reader with 70 to 115 ms of lead: six or seven padded reads and audible gaps for 1.2 s after the track change.
 
 - Bluetooth audio beside it: both sources are MME device tracks played by an `a2dp_player` graph under the media
   application's connection 20, and MME plays one track at a time, so there is one such graph. io-media decides per
