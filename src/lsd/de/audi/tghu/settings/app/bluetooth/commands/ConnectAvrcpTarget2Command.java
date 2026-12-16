@@ -7,12 +7,14 @@ import de.audi.atip.log.LogChannel;
 import de.audi.tghu.commandlist.CommandList;
 import de.audi.tghu.settings.app.bluetooth.BluetoothApplication;
 import de.audi.tghu.settings.app.bluetooth.BluetoothDefaultListener;
+import de.audi.tghu.settings.app.bluetooth.DeviceAddressProfileMap;
 import de.audi.tghu.settings.app.bluetooth.commands.BluetoothCommand;
 import org.dsi.ifc.bluetooth.TranslateElement;
 
 public class ConnectAvrcpTarget2Command
 extends BluetoothCommand {
     private String btDeviceAddress;
+    private int tries;
 
     public ConnectAvrcpTarget2Command(BluetoothApplication bluetoothApplication, LogChannel logChannel, String string) {
         super(bluetoothApplication, logChannel);
@@ -42,6 +44,11 @@ extends BluetoothCommand {
             }
             default: {
                 this.logger.log(10000000, 721763);
+                DeviceAddressProfileMap deviceAddressProfileMap = this.btApp.getDeviceAddressProfileMap();
+                if (++this.tries < 3 && deviceAddressProfileMap.isAudioSourceConnected(this.btDeviceAddress) && !deviceAddressProfileMap.isAvrcpTargetConnected(this.btDeviceAddress)) {
+                    this.execute();
+                    return;
+                }
             }
         }
         this.getCommandList().commandFinished();

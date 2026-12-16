@@ -11,8 +11,6 @@ import de.audi.atip.hmi.modelaccess.TextfieldModelApp;
 import de.audi.atip.interapp.PhoneService;
 import de.audi.atip.log.LogChannel;
 import de.audi.atip.sysapp.SysConst;
-import de.audi.atip.timer.Timer;
-import de.audi.atip.timer.TimerListener;
 import de.audi.tghu.settings.app.ModelAccess;
 import de.audi.tghu.settings.app.SettingsModelBank;
 import de.audi.tghu.settings.app.bluetooth.BluetoothApplication;
@@ -26,7 +24,6 @@ import de.audi.tghu.settings.app.bluetooth.commands.ConnectAudioSource2Command;
 import de.audi.tghu.settings.app.bluetooth.commands.ConnectAvrcpTarget2Command;
 import de.audi.tghu.settings.app.bluetooth.commands.DisconnectAudioSourceCommand;
 import de.audi.tghu.settings.app.bluetooth.commands.DisconnectAvrcpTargetCommand;
-import java.io.File;
 import java.util.HashMap;
 import org.dsi.ifc.bluetooth.DSIBluetoothListener;
 import org.dsi.ifc.bluetooth.DiscoveredDevice;
@@ -38,8 +35,7 @@ import org.dsi.ifc.bluetooth.TranslateElement;
 import org.dsi.ifc.bluetooth.TrustedDevice;
 
 public class BluetoothDefaultListener
-implements DSIBluetoothListener,
-TimerListener {
+implements DSIBluetoothListener {
     private final int btPIN = 1234;
     private LogChannel logger;
     private BluetoothApplication btApp;
@@ -47,9 +43,6 @@ TimerListener {
     private PhoneService phoneService;
     private HashMap audioProfileDevices;
     private HashMap avrcpProfileDevices;
-    private Timer avrcpTimer;
-    private String avrcpAddress;
-    private int avrcpTries;
 
     public BluetoothDefaultListener(LogChannel logChannel, BluetoothApplication bluetoothApplication, BluetoothHMIApplication bluetoothHMIApplication) {
         this.btApp = bluetoothApplication;
@@ -57,7 +50,6 @@ TimerListener {
         this.logger = logChannel;
         this.audioProfileDevices = new HashMap();
         this.avrcpProfileDevices = new HashMap();
-        this.avrcpTimer = new Timer(5000L, true, this);
         SettingsModelBank settingsModelBank = ModelAccess.getModels();
         settingsModelBank.btPinTextfield.setText1("" + this.btPIN);
         settingsModelBank.btPinSpeller.setText("" + this.btPIN);
@@ -94,7 +86,6 @@ TimerListener {
     }
 
     public void stop() {
-        this.avrcpTimer.cancel();
         this.btApp = null;
         this.logger = null;
     }
@@ -191,10 +182,8 @@ TimerListener {
             }
             final boolean audioSourceConnected = array[i].getServiceType() == 1024 && array[i].getServiceActive() == 2 && !deviceAddressProfileMap.isAudioSourceConnected(array[i].getDeviceAddress());
             deviceAddressProfileMap.addProfile(array[i].getDeviceAddress(), array[i].getServiceType(), array[i].getServiceActive());
-            if (audioSourceConnected) {
-                this.avrcpAddress = array[i].getDeviceAddress();
-                this.avrcpTries = 0;
-                this.avrcpTimer.restart();
+            if (audioSourceConnected && !b && !deviceAddressProfileMap.isAvrcpTargetConnected(array[i].getDeviceAddress())) {
+                this.checkAudioProfile(array[i].getDeviceAddress(), 1024, 2);
             }
             this.logger.log(10000000, 721275, array[i].getDeviceAddress(), array[i].getServiceType(), array[i].getServiceActive());
             if (array[i].getDeviceAddress().equals(currentTrustedDeviceAddress)) {
@@ -242,28 +231,6 @@ TimerListener {
         }
         this.btApp.getStatusLineManager().connectionStateChanged();
         this.btApp.getItemManager().enableDisableProfilesInTrustedProfileList();
-    }
-
-    public void fireTimer(Timer timer) {
-        BluetoothApplication bluetoothApplication = this.btApp;
-        LogChannel logChannel = this.logger;
-        String string = this.avrcpAddress;
-        if (bluetoothApplication == null || logChannel == null || string == null) {
-            return;
-        }
-        DeviceAddressProfileMap deviceAddressProfileMap = bluetoothApplication.getDeviceAddressProfileMap();
-        if (!deviceAddressProfileMap.isAudioSourceConnected(string) || deviceAddressProfileMap.isAvrcpTargetConnected(string) || !deviceAddressProfileMap.supportsProfile(string, 262144) || new File("/HBpersistence/a2dp_noavrcp").exists()) {
-            return;
-        }
-        if (++this.avrcpTries < 3) {
-            this.avrcpTimer.restart();
-        }
-        if (bluetoothApplication.getCmdListManager().getActiveCommandList() == null) {
-            ConnectAvrcpTarget2Command.createConnectAvrcpTarget2Cmd(bluetoothApplication, logChannel, string);
-        }
-    }
-
-    public void cancelTimer(Timer timer) {
     }
 
     private void checkAudioProfile(String string, int n, int n2) {

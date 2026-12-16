@@ -37,9 +37,11 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
 
 - The HMI accepts AVRCP from the phone: `BluetoothItemManager.updateSupportedBTProfiles` adds `0x400 | 0x40000` to the
   HMI mask under AMI.
-- `BluetoothDefaultListener` connects AVRCP itself (`ConnectAvrcpTarget2Command`) 5 s after the phone's audio source
-  connects without it, up to 3 tries. `/HBpersistence/a2dp_noavrcp` turns it off. Until AVRCP is up, play, skip and
-  track info answer 89 in the stack.
+- `BluetoothDefaultListener` connects AVRCP when the phone's audio source becomes active without it, through the
+  stock `checkAudioProfile` (the one the profile commands' own updates leave out), so a link the phone opened is
+  followed up too; no timer. `ConnectAvrcpTarget2Command` repeats its request up to 3 times when the stack answers
+  with a failure and the audio source is still there without AVRCP. Until AVRCP is up, play, skip and track info
+  answer 89 in the stack.
 - The stack's SDP record says AVRCP 1.4 with the amplifier category, so phones send metadata and use absolute volume.
 - `history_event.c` keeps A2DP and AVRCP out of the connection history.
 - Stack: `a2dp_connEvent` case 48 and `openA2dpDevice`/`openAvrcpDevice` reject when their slot table is full.
@@ -155,8 +157,6 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
   block was released (`run fault ... ip` in libc's `__flist_dequeue_bin`, Android Auto's video reader at an unplug
   with music playing, `out/mmi/car-native12`). A field added to a record needs its allocation checked: `calloc`
   size in the card's binary against `sizeof` in the source.
-  command at a time and rejects a second one) is repeated when the next AVCTP event has come (`avctp_idle.c`,
-  signalled at the end of `avrcp_connAvctpEvent`, which lets the waiting fetch go before its own pending
 - The event mask read (`0x400405c8`) clears the events that have no devctl of their own (4, 8, 16, 32, 256, 512);
   stock left 4, 8 and 32 set, which would send `wms_poller` round without a wait.
 
@@ -164,6 +164,8 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 
 - Stack: the metadata devctls never block. With no valid data they answer empty and `MediaRm_FetchThread` calls
   `BSS_AVRCP_GetMediaInfo` (stock 60 s limit); success raises the track bit. A call that fails (AVCTP carries one
+  command at a time and rejects a second one) is repeated when the next AVCTP event has come (`avctp_idle.c`,
+  signalled at the end of `avrcp_connAvctpEvent`, which lets the waiting fetch go before its own pending
   registrations), a stale one (the artist was asked again meanwhile) at once, three calls at most. The fetch flag
   is tested and set under the device mutex. A new AVRCP connection also raises the track bit.
 - Stack: a GCF call's reply finds its call by a key the AVRCP device layer keeps. Stock kept one key per
