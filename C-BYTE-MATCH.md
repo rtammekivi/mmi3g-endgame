@@ -5498,3 +5498,17 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   strict-aliasing gives `value`/`value2` and `len`/`len2` output-dependency chains of length 2 while `tmp` (`int`) has
   no output dependency on `unsigned long`; typing `len`/`len2` as `unsigned int` puts `tmp -> len -> len2` in one alias
   set so `tmp` has the longest critical path and schedules first (PSSBSSProcess `RemoteCtrl_Init`).
+- **Stopping `cse` + `rnreg` from turning `mov #0,r7` into `mov r11,r7` after a redundant null check (GCC 3.4.4 `-Os
+  -fno-gcse`)**: when an outer check `if (... || cfg == 0 || ...)` saves `(cfg == 0)` in `r11` and an inlined helper
+  checks `if (cfg == 0) { err = 1; ... } else { call(..., 0, ...); }`, `cse` knows `t == 0` on the `bf.s` edge and
+  replaces `(const_int 0)` with `(reg t)`, which `rnreg` turns into `mov r11,r7`. Writing `else if (err == 0)` keeps
+  the same control flow (since `err` is folded as 0) while breaking `t == 0` propagation in `cse`, leaving `mov #0,r7`
+  (PSSBSSProcess `RcCtrl_Init`).
+- **Separate identical `switch` case bodies and `if (x != K) { big } else { v = 1; }` (GCC 3.4.4 `-Os -fno-gcse`)**:
+  writing each `case` in numerical order with its own copy of a repeated body raises `n_refs` on outer variables
+  (`ret`, `valid`) in `global.c` above short-lived inner pseudos before `flow2` crossjumps the identical arms back into
+  one block. Writing `if (e->status != 2) { ... switch ... } else valid = 1;` puts `valid = 1;` at a distant label
+  after the `switch`, so `split_branches` splits `bt else_label` into `bf +4; bra else_label` with a distinct
+  `dest_uid` from the post-`if` join; a later far `switch` default then redirects forward to `case 0/1`'s `bra` instead
+  of backward to `e->status == 2`'s `bra`, and `dbr` steals `mov #1,r11` into `bra`'s slot (PSSBSSProcess
+  `sPDIPropertyEventComposeFunc`).

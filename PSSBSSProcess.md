@@ -1156,15 +1156,9 @@ it scored nothing; it was not started this round.
   Retry (unpark-pss-b27): `ret = 0;` at the top of the BEGIN-success block is 205, and `ret` left uninitialised with
   that assignment 218.
 
-- sPDIPropertyEventComposeFunc (080bc69c, 922 of 1052 halfwords, C in out/wip/pss-ns2, `else if` null chain, block-local
-  `s0..s6` per case, `ent = p->e` beside `p`): ours is 130 halfwords short; the original keeps `ret` in r10 and `valid`
-  in r11 (ours r11/r12) and loads each loop entry with `mov r3,r0; shld r1,r0; mov.l @(r0,r8)`.
 - 08048b0c is a PLT-style jump stub, not C.
 - smlp_Process (080b2200, 848 of 848 insns): 491 aligned lines differ; frame 0x25c against the original's 0x28c, the original keeps
   more locals in the frame and its `ret` zero in r11.
-- RcCtrl_Init (08102038, `DataCtrl_Init` shape with the inlined `sRcCtrl_CheckDefValues` as a static inline, 1090 of 1090 insns):
-  the prologue matches, then 730 aligned lines differ: the original keeps pp, owner, ret, m, cfg, err, nrc and j in frame slots
-  where ours uses registers; a struct of those locals (837) and the early `return 1` through `ret` (728) don't move it.
 - sVCardDyn_ExportCmd (080a4800, C in out/wip/ns4/a4800b.c, 932 insns both): 667 aligned lines differ; the original keeps `ret` in
   r12 for the early returns (`register int ret __asm__("r12")`, 682 to 667) and a 0x10c frame where ours is 0x108.
 - sVCardDyn_Property (080a3b14, C in out/wip/ns4/a3b14.c, 1286 insns both, `photoFree` as an always_inline static): 884 aligned
