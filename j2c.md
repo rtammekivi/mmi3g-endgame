@@ -23,6 +23,15 @@ are compared with each other and with the JDK; everything lands in `/fs/tmpfs/j2
 replaced and a reboot removes it. The translated binaries stop with exit 3 at `J2C_HEAP_MB` (default 16) of heap.
 If J9 rejects the jar, `J9BOOT=/lsd/lsd.jxe` puts the firmware's jxe on the boot class path instead.
 
+The HMI: `nix develop -c tools/j2c_hmi.sh` (after `tools/lsd.py gen --no-decompile`; 2 minutes on devbox) builds
+`out/j2c/hmi/lsd-j2c`, 30 MB, too big for efs-system (20 MB, full) or the spare ifs-root slot, so it lives on the
+HDD (`/mnt/persistence/j2c/`) or an SD card (`/fs/sd0/j2c/`, `/fs/sd1/j2c/`). `src/config/lsd.sh` starts it in
+place of J9 only when `/HBpersistence/j2c-once` (removed before the start: the next boot is J9 again) or
+`/HBpersistence/j2c-on` exists and `/HBpersistence/j2c-failed` does not; it waits up to 60 s for the HDD or card.
+When it exits, `j2c-failed` records the exit code and J9 starts as usual; its output is `lsd-j2c.log` beside it.
+It takes the J9 options: `-D` properties, `-jxe:/lsd/lsd.jxe` for the resources, `-Xmx` (heap 5/4 of it). On the
+host the HMI boots through every bundle and the JDSI registrations, then waits on DSI services nothing answers.
+
 ## Design
 
 - Reachability is RTA from `main`, class initialisers and the runtime's roots (`ROOT_*` in `tools/j2c.py`): only

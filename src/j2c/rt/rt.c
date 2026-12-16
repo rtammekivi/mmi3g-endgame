@@ -489,8 +489,8 @@ int main(int argc, char **argv)
     const char *lim = getenv("J2C_HEAP_MB");
     int i, first, rc = 0;
     char top;
-    j2c_heap_init((size_t)(lim ? atoi(lim) : 20) << 20);
     first = j2c_parse_args(argc, argv);
+    j2c_heap_init(lim ? (size_t)atoi(lim) << 20 : j2c_xmx ? j2c_xmx / 4 * 5 : (size_t)20 << 20);
     t = j2c_thread_main(&top);
     j2c_main_thread = t;
     j2c_init_class(t, &K_java_lang_String);

@@ -13,6 +13,7 @@
 const char **j2c_props;
 int j2c_nprops;
 const char *j2c_jxe_path;
+size_t j2c_xmx;
 static unsigned char *res;
 static size_t res_len;
 
@@ -82,6 +83,12 @@ int j2c_parse_args(int argc, char **argv)
                 j2c_props[n++] = a + 2;
                 j2c_props[n++] = "";
             }
+        } else if (!strncmp(a, "-Xmx", 4)) {
+            char *e;
+            unsigned long v = strtoul(a + 4, &e, 10);
+            if (*e == 'k' || *e == 'K') v <<= 10;
+            else if (*e == 'm' || *e == 'M') v <<= 20;
+            j2c_xmx = v;
         } else if (!strncmp(a, "-jxe:", 5)) {
             j2c_jxe_path = a + 5;
         } else if (!strcmp(a, "-cp") || !strcmp(a, "-classpath")) {

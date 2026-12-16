@@ -32,6 +32,7 @@ int j2c_init_begin(J2cThread *t, J2cClass *c);
 void j2c_init_end(J2cThread *t, J2cClass *c, int st);
 
 int j2c_parse_args(int argc, char **argv);
+extern size_t j2c_xmx;
 void j2c_throw_io(J2cThread *t, const char *msg);
 void j2c_throw_msg(J2cThread *t, J2cClass *c, const char *msg);
 void j2c_heap_init(size_t size);
