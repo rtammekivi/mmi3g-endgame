@@ -1635,5 +1635,11 @@ public interface SMEvent {
     public static final int RC_HK_RETURN = 1069;
     public static final int SYSTEM_DIRECT_JUMP_CUST_DL = 1070;
     public static final int PTT_MAIN_LEAVE = 1071;
+    public static final int ANDROID_AUTO_SHOW = 1080;
+    public static final int ANDROID_AUTO_HIDE = 1081;
+    public static final int ANDROID_AUTO_END = 1082;
+    public static final int ANDROID_AUTO_SOUND = 1083;
+    public static final int AUDIO_TO_MEDIA = 1084;
+    public static final int AUDIO_TO_TUNER = 1085;
 }
 

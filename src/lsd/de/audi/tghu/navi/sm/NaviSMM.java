@@ -55,8 +55,7 @@ extends AbstractAppSMM {
         this.initStates();
         this.initMediators();
         this.initTransitions();
-        this.reqExtStateLabelList = new String[]{null, null, null, "SETTINGS_BLUETOOTH", "INCLUDE_DISPLAY", "SETTINGS", "TIME", "AmplifierTLS"};
-        this.addSoundSlot(-7);
+        this.reqExtStateLabelList = new String[]{null, null, null, "SETTINGS_BLUETOOTH", "INCLUDE_DISPLAY", "SETTINGS", "TIME"};
     }
 
     /*
@@ -3353,9 +3352,6 @@ extends AbstractAppSMM {
     }
 
     public void execTransitionAction(SMServices sMServices, int n, int n2) {
-        if (this.soundClosed(n)) {
-            return;
-        }
         switch (n) {
             case 40003: {
                 try {

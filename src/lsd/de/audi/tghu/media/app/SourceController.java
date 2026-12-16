@@ -15,8 +15,7 @@ import org.dsi.ifc.tvtuner.DSITVTuner;
 import org.dsi.ifc.media.DSIMedia;
 import org.dsi.ifc.base.DSIBase;
 import java.io.File;
-import de.audi.atip.base.Framework;
-import de.audi.atip.hmi.KbdService;
+import de.audi.atip.hmi.event.TimerSyncer;
 import de.audi.atip.hmi.modelaccess.HMIModelApp;
 import de.audi.atip.hmi.model.TextListCell;
 import de.audi.atip.hmi.model.IntegerListCell;
@@ -37,8 +36,6 @@ import de.audi.tghu.media.app.MediaPlayer;
 import de.audi.tghu.media.app.MediaSlot;
 import de.audi.tghu.fwhmi.AndroidAutoLink;
 import de.audi.tghu.media.app.MediaSource;
-import de.audi.tghu.tuner.app.TunerActionProxyImpl;
-import de.audi.tghu.tuner.app.TunerAudioMgmt;
 import de.audi.tghu.tuner.app.TunerStatus;
 
 public class SourceController
@@ -57,15 +54,11 @@ public class SourceController
     private boolean byPhone;
     private boolean tunerBefore;
     private boolean phoneWaits;
-    private volatile boolean audioWaits;
+    private boolean audioWaits;
     private volatile boolean ahead;
     private Timer audioTimer;
     private static volatile int phoneWant = -1;
-    private volatile boolean radioWant;
-    private volatile boolean keyWant;
-    private volatile boolean playsWant;
     private boolean byKey;
-    private Timer phoneTimer;
     private boolean fallback;
     private boolean covered;
     private boolean mediaAwaited;
@@ -90,8 +83,7 @@ public class SourceController
         this.activeMediaGroup = new ModelGroup();
         this.timerListener = new TimerEventListener();
         this.toggleTimer = new Timer("mediaSourceToggleTimer", 5, null, this.timerListener, 2000L, true);
-        this.phoneTimer = new Timer("mediaSourcePhoneTimer", 5, null, this.timerListener, 20L, true);
-        this.audioTimer = new Timer("mediaSourceAudioTimer", 5, null, this.timerListener, 15000L, true);
+        this.audioTimer = new Timer("mediaSourceAudioTimer", 5, null, new TimerSyncer(this.timerListener), 15000L, true);
         this.startUpUnfinished = true;
         this.isStartupDSIMediaTriggered = false;
         this.isStartupDSITVTriggered = false;
@@ -107,8 +99,7 @@ public class SourceController
         this.activeMediaGroup = new ModelGroup();
         this.timerListener = new TimerEventListener();
         this.toggleTimer = new Timer("mediaSourceToggleTimer", 5, null, this.timerListener, 2000L, true);
-        this.phoneTimer = new Timer("mediaSourcePhoneTimer", 5, null, this.timerListener, 20L, true);
-        this.audioTimer = new Timer("mediaSourceAudioTimer", 5, null, this.timerListener, 15000L, true);
+        this.audioTimer = new Timer("mediaSourceAudioTimer", 5, null, new TimerSyncer(this.timerListener), 15000L, true);
         this.startUpUnfinished = true;
         this.isStartupDSIMediaTriggered = false;
         this.isStartupDSITVTriggered = false;
@@ -124,16 +115,20 @@ public class SourceController
     }
 
     public static void phoneMedia(boolean bl) {
-        phoneWant = bl ? 1 : 0;
         SourceController sourceController = instance;
         if (sourceController == null) {
+            phoneWant = bl ? 1 : 0;
             AndroidAutoLink.note("source: the phone " + (bl ? "plays" : "released the media focus") + ", the media application is not started yet");
             if (bl) {
                 AndroidAutoLink.tell("SRC LOADING");
             }
             return;
         }
-        sourceController.phoneTimer.restart();
+        if (bl) {
+            sourceController.phonePlays();
+        } else {
+            sourceController.phoneReleased();
+        }
     }
 
     public static boolean sourceLoaded() {
@@ -143,27 +138,15 @@ public class SourceController
 
     public static void mediaKey() {
         SourceController sourceController = instance;
-        if (sourceController == null) {
-            return;
+        if (sourceController != null) {
+            sourceController.keyPlays();
         }
-        sourceController.keyWant = true;
-        sourceController.phoneTimer.restart();
     }
 
     public static String trackTitle() {
         SourceController sourceController = instance;
         String string = sourceController == null ? null : sourceController.mediaPlayer.modelBank.trackNameLabel.getText();
         return string == null ? "" : string;
-    }
-
-    public static boolean radioOperated() {
-        SourceController sourceController = instance;
-        if (sourceController == null || !TunerStatus.hmiActive || TunerStatus.hasAudioFocus || !sourceController.mediaPlayer.audioMgr.hasAudioFocus()) {
-            return false;
-        }
-        sourceController.radioWant = true;
-        sourceController.phoneTimer.restart();
-        return true;
     }
 
     private void note(String string) {
@@ -232,11 +215,8 @@ public class SourceController
             this.audioTimer.restart();
             this.note("the tuner keeps the audio until source 12 is ready to play");
         } else if (!bl) {
-            this.mediaTakesAudio();
-        } else if (bl5) {
-            this.keyLight(2);
+            this.audioToMedia();
         }
-        AndroidAutoLink.keepShown();
         if (this.activeSource == 12) {
             this.reactivateSource();
         } else if (!this.activateSource(12)) {
@@ -246,29 +226,48 @@ public class SourceController
         this.tunerBefore = bl2;
     }
 
-    private void mediaTakesAudio() {
-        if (TunerStatus.hasAudioFocus) {
-            TunerActionProxyImpl.getInstance().audioFocusLost();
-            TunerActionProxyImpl.getInstance().releaseAudio();
+    private void audioToMedia() {
+        this.note("media takes the audio (SM event " + 1084 + ")");
+        ATIPServices.getHMIService().fireSMEvent(0, 1084);
+    }
+
+    private void audioToTuner() {
+        this.note("the tuner takes the audio (SM event " + 1085 + ")");
+        ATIPServices.getHMIService().fireSMEvent(0, 1085);
+    }
+
+    void audioTaken() {
+        this.audioWaits = false;
+        this.audioTimer.cancel();
+        this.note("media has the audio focus, source " + this.activeSource + " gets its connection");
+        if (this.activeSource != -1 && this.sourceList[this.activeSource] != null) {
+            this.sourceList[this.activeSource].establishAudio();
         }
-        this.mediaPlayer.audioMgr.setAudioFocus(true);
-        this.mediaPlayer.audioMgr.demute();
-        ATIPServices.getSystemApp().getModelBank().combiCurrentAudioSourceChoice.setValue(1);
-        this.keyLight(2);
     }
 
     public static void sourceReady() {
-        SourceController sourceController = instance;
-        if (sourceController == null || !sourceController.audioWaits) {
+        AndroidAutoLink.later(new Runnable(){
+
+            public void run() {
+                SourceController sourceController = instance;
+                if (sourceController != null) {
+                    sourceController.ready();
+                }
+            }
+        });
+    }
+
+    private void ready() {
+        if (!this.audioWaits) {
             return;
         }
-        if (sourceController.activeSource != 12) {
-            sourceController.audioAfterWait("is ready to play");
+        if (this.activeSource != 12) {
+            this.audioAfterWait("is ready to play");
             return;
         }
-        if (!sourceController.ahead) {
-            sourceController.ahead = true;
-            sourceController.note("source 12 is ready to play, it starts while the tuner keeps the audio");
+        if (!this.ahead) {
+            this.ahead = true;
+            this.note("source 12 is ready to play, it starts while the tuner keeps the audio");
             AndroidAutoLink.tell("SRC AHEAD");
         }
     }
@@ -280,11 +279,9 @@ public class SourceController
 
     public static void playerPlays() {
         SourceController sourceController = instance;
-        if (sourceController == null) {
-            return;
+        if (sourceController != null && sourceController.ahead && sourceController.audioWaits) {
+            sourceController.audioAfterWait("plays");
         }
-        sourceController.playsWant = true;
-        sourceController.phoneTimer.restart();
     }
 
     private void dropAhead() {
@@ -294,16 +291,22 @@ public class SourceController
         }
     }
 
-    public static void audioUp(int n) {
-        if (n == 12) {
-            if (instance != null) {
-                instance.ahead = false;
-            }
-            AndroidAutoLink.tell("SRC AUDIO");
+    public static void audioUp(final int n) {
+        if (n != 12) {
+            return;
         }
+        AndroidAutoLink.later(new Runnable(){
+
+            public void run() {
+                if (instance != null) {
+                    instance.ahead = false;
+                }
+                AndroidAutoLink.tell("SRC AUDIO");
+            }
+        });
     }
 
-    private synchronized void audioAfterWait(String string) {
+    private void audioAfterWait(String string) {
         if (!this.audioWaits) {
             return;
         }
@@ -314,8 +317,7 @@ public class SourceController
             return;
         }
         this.note("source 12 " + string + ", media takes the audio");
-        this.mediaTakesAudio();
-        this.sourceList[12].establishAudio();
+        this.audioToMedia();
     }
 
     private void phoneReleased() {
@@ -335,6 +337,7 @@ public class SourceController
         boolean bl = this.tunerBefore;
         boolean bl2 = this.audioWaits;
         this.audioWaits = false;
+        this.audioTimer.cancel();
         this.dropAhead();
         this.byPhone = false;
         this.tunerBefore = false;
@@ -344,7 +347,7 @@ public class SourceController
         }
         if (bl) {
             this.note("source " + n + " ends, the tuner gets the audio back");
-            this.tunerTakesAudio();
+            this.audioToTuner();
             return true;
         }
         int n2 = this.sourceBefore;
@@ -352,54 +355,19 @@ public class SourceController
             n2 = this.getNextSource(n, false);
         }
         this.note("source " + n + " ends, back to source " + n2 + (this.fallback ? ", Android Auto stays the last source" : ""));
-        AndroidAutoLink.keepShown();
         return n2 != -1 && n2 != n && this.activateSource(n2);
     }
 
-    private void tunerTakesAudio() {
-        this.mediaPlayer.audioMgr.setAudioFocus(false);
-        this.mediaPlayer.audioMgr.releaseAudio();
-        TunerStatus.hasAudioFocus = true;
-        TunerAudioMgmt tunerAudioMgmt = TunerAudioMgmt.getInstance();
-        int n = tunerAudioMgmt.getConnectionForActiveTuner();
-        this.note("tuner connection " + n + " requested");
-        tunerAudioMgmt.requestAudioChannel(n);
-        tunerAudioMgmt.demute();
-        ATIPServices.getSystemApp().getModelBank().combiCurrentAudioSourceChoice.setValue(0);
-        this.keyLight(1);
-    }
+    void sourceFilled(final int n) {
+        AndroidAutoLink.later(new Runnable(){
 
-    private void keyLight(int n) {
-        boolean bl = n == 2 && this.byKey;
-        boolean bl2 = n == 1 && this.byKey && !TunerStatus.hmiActive;
-        if (!TunerStatus.hmiActive && !bl && !bl2) {
-            return;
-        }
-        try {
-            KbdService kbdService = Framework.getKeyboardService();
-            if (kbdService != null) {
-                int n2 = bl2 ? Framework.getStartupManager().getLastmode() : n;
-                kbdService.setHKIlluminationExclusive(n2, true);
-                this.note("key " + n2 + " lit, " + (bl ? "MED pressed" : bl2 ? "the stock application's key after MED" : "the radio is the stock application") + " and " + (n == 2 ? "media" : "the tuner") + " has the audio");
+            public void run() {
+                SourceController.this.mediaFilled(n);
             }
-        }
-        catch (Throwable throwable) {
-            this.note("key light: " + throwable);
-        }
+        });
     }
 
-    private void radioTakes() {
-        if (TunerStatus.hasAudioFocus || !this.mediaPlayer.audioMgr.hasAudioFocus()) {
-            return;
-        }
-        this.note("the radio is operated while source " + this.activeSource + " plays, the tuner takes the audio");
-        this.byPhone = false;
-        this.tunerBefore = false;
-        this.phoneWaits = false;
-        this.tunerTakesAudio();
-    }
-
-    void sourceFilled(int n) {
+    private void mediaFilled(int n) {
         if (n != 12 || !this.isSourceSelectable(12)) {
             return;
         }
@@ -407,7 +375,6 @@ public class SourceController
         if (this.mediaAwaited && this.activeSource == 12) {
             this.mediaAwaited = false;
             this.note("Android Auto is the last source and has its media now");
-            AndroidAutoLink.keepShown();
         }
         if (this.phoneWaits) {
             this.note("Android Auto source loaded, the phone waits for it");
@@ -425,12 +392,14 @@ public class SourceController
         this.tunerBefore = false;
         this.phoneWaits = false;
         this.audioWaits = false;
+        this.audioTimer.cancel();
         this.dropAhead();
     }
 
     void mediaShown() {
         this.tunerBefore = false;
         this.audioWaits = false;
+        this.audioTimer.cancel();
         this.dropAhead();
         this.lastSource();
     }
@@ -443,8 +412,15 @@ public class SourceController
             }
         }
         if (phoneWant != -1) {
-            this.note("the phone's wish " + phoneWant + " came before the media application, handling it now");
-            this.phoneTimer.restart();
+            AndroidAutoLink.later(new Runnable(){
+
+                public void run() {
+                    int n = phoneWant;
+                    phoneWant = -1;
+                    SourceController.this.note("the phone's wish " + n + " came before the media application, handling it now");
+                    SourceController.phoneMedia(n == 1);
+                }
+            });
         }
         final int lastModeSource = this.getLastModeSource();
         this.logger.main.log(10000000, "[SourceController.init] Initialize last mode source %1.", lastModeSource);
@@ -746,7 +722,6 @@ public class SourceController
             if (n == 12) {
                 this.mediaAwaited = !this.sourceList[12].isLoaded();
                 this.note("Android Auto is the last source, its startup wait is over with media " + (this.mediaAwaited ? "not loaded, it stays the source" : "loaded"));
-                AndroidAutoLink.keepShown();
             }
             this.reactivateSource();
             final MediaSource source = this.getSource(this.activeSource);
@@ -1431,17 +1406,25 @@ public class SourceController
         mediaSource.initDSIListeners(this.mediaPlayer.serviceMgr);
     }
     
-    boolean sourceEmptied(int n) {
-        boolean bl2 = this.filled;
+    void sourceEmptied(final int n) {
+        AndroidAutoLink.later(new Runnable(){
+
+            public void run() {
+                SourceController.this.mediaEmptied(n);
+            }
+        });
+    }
+
+    private void mediaEmptied(int n) {
+        boolean bl = this.filled;
         this.filled = false;
-        if (!bl2 || n != this.activeSource || !this.sourceList[n].isStartUpFinished()) {
-            return false;
+        if (!bl || n != this.activeSource || !this.sourceList[n].isStartUpFinished()) {
+            return;
         }
         this.note("source " + n + " lost its media");
         this.fallback = true;
-        boolean bl = this.leaveSource(n);
+        this.leaveSource(n);
         this.fallback = false;
-        return bl;
     }
 
     private boolean isSourceSelectable(int n) {
@@ -1474,29 +1457,6 @@ public class SourceController
         public void fireTimer(final Timer timer) {
             if (timer == SourceController.this.audioTimer) {
                 SourceController.this.audioAfterWait("is not ready after 15 s");
-            }
-            else if (timer == SourceController.this.phoneTimer) {
-                if (SourceController.this.radioWant) {
-                    SourceController.this.radioWant = false;
-                    SourceController.this.radioTakes();
-                }
-                if (SourceController.this.keyWant) {
-                    SourceController.this.keyWant = false;
-                    SourceController.this.keyPlays();
-                }
-                if (SourceController.this.playsWant) {
-                    SourceController.this.playsWant = false;
-                    if (SourceController.this.ahead && SourceController.this.audioWaits) {
-                        SourceController.this.audioAfterWait("plays");
-                    }
-                }
-                int n = phoneWant;
-                phoneWant = -1;
-                if (n == 1) {
-                    SourceController.this.phonePlays();
-                } else if (n == 0) {
-                    SourceController.this.phoneReleased();
-                }
             }
             else if (timer == SourceController.this.toggleTimer) {
                 SourceController.this.logger.main.log(1000000, 131271);

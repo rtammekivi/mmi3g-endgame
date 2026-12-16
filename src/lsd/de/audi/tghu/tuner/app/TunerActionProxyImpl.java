@@ -263,6 +263,16 @@ implements TunerActionProxy {
                 TunerProxyManager.getInstance().getDABTuner().setComponentUsage(false);
             }
         }
+        this.requestAudio();
+    }
+
+    public void takeAudio() {
+        AbstractTuner.logTunerSM.log(1000000, "AP#takeAudio");
+        Utilities.getSysApp().getModelBank().combiCurrentAudioSourceChoice.setValue(0);
+        this.requestAudio();
+    }
+
+    private void requestAudio() {
         if (TunerAudioMgmt.initialized) {
             TunerAudioMgmt tunerAudioMgmt = TunerAudioMgmt.getInstance();
             AbstractTuner.logTunerMain.log(10000000, 65733);

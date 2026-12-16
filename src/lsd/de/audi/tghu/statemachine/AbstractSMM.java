@@ -125,6 +125,56 @@ MediatorManager {
 
     protected abstract void init();
 
+    protected int addState(int n, int n2, int n3, int[] nArray, int[] nArray2) {
+        int n4 = this.stateSuperstateList.length;
+        this.stateSuperstateList = AbstractSMM.add(this.stateSuperstateList, n);
+        this.stateDHSList = AbstractSMM.add(this.stateDHSList, n2);
+        this.stateFlagList = AbstractSMM.add(this.stateFlagList, n3);
+        this.stateTriggerEventList = AbstractSMM.add(this.stateTriggerEventList, nArray);
+        this.stateOutTransList = AbstractSMM.add(this.stateOutTransList, nArray2);
+        if (this.stateMediatorList != null) {
+            this.stateMediatorList = AbstractSMM.add(this.stateMediatorList, null);
+        }
+        return this.moduleID * 10000 + n4;
+    }
+
+    protected int addIncludeSlot(int n, int n2, int[] nArray, int[] nArray2) {
+        int n3 = this.addState(n, -1, 593, nArray, nArray2);
+        this.incSlotList = AbstractSMM.add(this.incSlotList, n3);
+        this.incSlotStateIDList = AbstractSMM.add(this.incSlotStateIDList, n2);
+        return n3;
+    }
+
+    protected int addTransition(int n, int[] nArray, int[] nArray2) {
+        int n2 = this.transFlagList.length;
+        this.transFlagList = AbstractSMM.add(this.transFlagList, n);
+        this.transTrgtStateList = AbstractSMM.add(this.transTrgtStateList, nArray);
+        this.transTrgtFlagList = AbstractSMM.add(this.transTrgtFlagList, nArray2);
+        return this.moduleID * 10000 + n2;
+    }
+
+    protected void addTrigger(int n, int n2, int n3) {
+        int n4 = this.id2ArrayIdx(n);
+        int[] nArray = this.stateTriggerEventList[n4];
+        int[] nArray2 = this.stateOutTransList[n4];
+        this.stateTriggerEventList[n4] = AbstractSMM.add(nArray == null ? EMPTY_INT_LIST : nArray, n2);
+        this.stateOutTransList[n4] = AbstractSMM.add(nArray2 == null ? EMPTY_INT_LIST : nArray2, n3);
+    }
+
+    private static int[] add(int[] nArray, int n) {
+        int[] nArray2 = new int[nArray.length + 1];
+        System.arraycopy(nArray, 0, nArray2, 0, nArray.length);
+        nArray2[nArray.length] = n;
+        return nArray2;
+    }
+
+    private static int[][] add(int[][] nArray, int[] nArray2) {
+        int[][] nArray3 = new int[nArray.length + 1][];
+        System.arraycopy(nArray, 0, nArray3, 0, nArray.length);
+        nArray3[nArray.length] = nArray2;
+        return nArray3;
+    }
+
     public ActionProxy addActionProxy(int n, ActionProxy actionProxy) {
         return null;
     }

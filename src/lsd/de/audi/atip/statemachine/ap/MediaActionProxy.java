@@ -30,6 +30,8 @@ extends ActionProxy {
 
     public void releaseAudio();
 
+    public void takeAudio();
+
     public void functionWheelActivated(int var1);
 
     public void functionWheelDeactivated();

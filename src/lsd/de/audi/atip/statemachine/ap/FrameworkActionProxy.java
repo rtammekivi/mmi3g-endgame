@@ -10,5 +10,7 @@ extends ActionProxy {
     public void hkSetupDuringPowerPopup();
 
     public void activeApplication(int var1);
+
+    public void activeAudio(int var1);
 }
 

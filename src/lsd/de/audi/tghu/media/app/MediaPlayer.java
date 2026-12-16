@@ -219,11 +219,7 @@ PowerEventListener {
 
     public void hmiActivated() {
         this.logger.sm.log(1000000, 131351);
-        if (!this.audioMgr.hasAudioFocus()) {
-            this.audioMgr.setAudioFocus(true);
-            this.audioMgr.demute();
-        }
-        ATIPServices.getSystemApp().getModelBank().combiCurrentAudioSourceChoice.setValue(1);
+        this.requestAudio();
         this.sourceCtrl.mediaShown();
         this.reinit();
         this.contentMgr.setHMIVisible(0, true);
@@ -256,6 +252,20 @@ PowerEventListener {
     public void releaseAudio() {
         this.logger.sm.log(1000000, 131356);
         this.audioMgr.releaseAudio();
+    }
+
+    public void takeAudio() {
+        this.logger.sm.log(1000000, "AP#takeAudio");
+        this.requestAudio();
+        this.sourceCtrl.audioTaken();
+    }
+
+    private void requestAudio() {
+        if (!this.audioMgr.hasAudioFocus()) {
+            this.audioMgr.setAudioFocus(true);
+            this.audioMgr.demute();
+        }
+        ATIPServices.getSystemApp().getModelBank().combiCurrentAudioSourceChoice.setValue(1);
     }
 
     public void reinit() {

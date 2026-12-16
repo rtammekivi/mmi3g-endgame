@@ -100,9 +100,20 @@ implements KeyListener {
     }
 
     private void dispatchPressed(KeyEvent keyEvent) {
-        if (AndroidAutoLink.pressed(keyEvent.getKeyCode(), true)) {
+        if (AndroidAutoLink.pressed(keyEvent)) {
             return;
         }
+        this.pressed(keyEvent);
+    }
+
+    static void stockPressed(KeyEvent keyEvent) {
+        KeyEventDistributor keyEventDistributor = instance;
+        if (keyEventDistributor != null) {
+            keyEventDistributor.pressed(keyEvent);
+        }
+    }
+
+    private void pressed(KeyEvent keyEvent) {
         int n = keyEvent.getKeyCode();
         if (LogManager.logDebug) {
             System.out.println("LOG: Event = KeyPressed, key = " + KbdHandlerDSI.keyCodeToAudiText(keyEvent.getKeyCode()));
@@ -162,7 +173,7 @@ implements KeyListener {
         if (keyEvent2 != keyEvent) {
             this.dispatchPressed(keyEvent2);
         }
-        if (AndroidAutoLink.pressed(keyEvent.getKeyCode(), false)) {
+        if (AndroidAutoLink.released(keyEvent)) {
             return;
         }
         int n = keyEvent.getKeyCode();

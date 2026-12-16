@@ -14,6 +14,7 @@ import de.audi.atip.statemachine.ap.NavAsiaActionProxy;
 import de.audi.atip.statemachine.ap.SettingsActionProxy;
 import de.audi.atip.statemachine.ap.TunerActionProxy;
 import de.audi.atip.sysapp.SysConst;
+import de.audi.tghu.fwhmi.AndroidAutoLink;
 import de.audi.tghu.statemachine.AbstractSysSMM;
 import de.audi.tghu.statemachine.mediator.ChangeMediator;
 import de.audi.tghu.statemachine.mediator.WaitSyncMediator;
@@ -30,6 +31,12 @@ extends AbstractSysSMM {
     private SettingsActionProxy ap2;
     private TunerActionProxy ap3;
     private MediaActionProxy ap4;
+    private int androidAuto;
+    private int androidAutoHide;
+    private int androidAutoSetup;
+    private int audioToMedia;
+    private int audioToTuner;
+    private boolean androidAutoActive;
 
     public SystemSMM() {
         super(0, TERMINAL_NAME, 0, SMM_NAME);
@@ -54,6 +61,71 @@ extends AbstractSysSMM {
         this.initMediators();
         this.initTransitions();
         this.reqExtStateLabelList = new String[]{null, null, null, "AdrTLS", "AmplifierTLS", "CarTLS", "DevelopmentTLS", "EngineeringTLS", "InfoTLS", "InfoAsiaTLS", "MediaTLS", "NavJP", "NavigationTLS", "INCLUDE_DISPLAY", "SwdlTLS", "TelephoneTLS", "TunerTLS", "SETTINGS_BLUETOOTH", "SETTINGS", "TIME", "TelephoneCenter", "ADR_EDIT_INC_PROXY", "ADR_TEL_MAIN", "TEL_MEM_RECIEVED", "NAV_MAP", "MEDIA_DEKSTOP_TYPES", "NavigationDest", "TEL_MEM_DIALED_PROXY", "NAV_RG_CONFIRM", "NAV_RG_CALC_WAIT", "TUN_SELECT", "NAV_ADD_DEST_FORM_PROXY", "TUN_MEMORY_LOAD", "TEL_MEM_MISSED_ISEMPTY", "TUN_FUNC_DAB_TEXT", "TUN_FUNC_FM_TEXT", "INFO_MAIN_MENU", "AdrDetailMain", "INFO_TP_MEMO_LIST", "SK_BLUETOOTH_PROXY", "NAV_RP_CALC_LIST", "CAR_MAIN", "MEDIA_DESKTOP_TYPES_SELECT_DESKTOP", "INFO_DESKTOP_NAR_EU", "TUN_CENTER", "ADR_MAIN", "CAR_SETUP_SETTINGS_PROXY", "NAV_MEM_TOPX_LIST", "NAV_MEM_LAST_SEL", "MEDIA_SETUP_SETTINGS_PROXY", "TUN_SETUP_SETTINGS_PROXY"};
+        this.initAndroidAuto();
+    }
+
+    private void initAndroidAuto() {
+        int n = this.stateSuperstateList.length;
+        int n2 = this.addTransition(0, new int[]{n}, new int[]{0});
+        int n3 = this.addTransition(0, new int[]{n + 1}, new int[]{0});
+        int n4 = this.addTransition(0, new int[]{n + 2}, new int[]{0});
+        int n5 = this.addTransition(1, new int[]{-4}, new int[]{0});
+        int n6 = this.addTransition(0, new int[]{92}, new int[]{16});
+        this.androidAutoHide = this.addTransition(4, new int[]{45, 56, 92}, new int[]{0, 0, 16});
+        this.androidAutoSetup = this.addTransition(8, new int[]{92}, new int[]{16});
+        this.audioToMedia = this.addTransition(12, new int[]{n, 91}, new int[]{0, 16});
+        this.audioToTuner = this.addTransition(4, new int[]{56, 91}, new int[]{0, 24});
+        this.androidAuto = this.addState(91, -1, 7, new int[]{1, 1081, 1082, 111}, new int[]{n3, this.androidAutoHide, n6, this.androidAutoSetup});
+        this.addState(n, 37, 0, new int[]{1083}, new int[]{n4});
+        this.addIncludeSlot(n, -4, new int[]{1, 2, 3, 134}, new int[]{n5, n2, n2, n2});
+        this.addTrigger(91, 1080, n2);
+        this.addTrigger(91, 1084, this.audioToMedia);
+        this.addTrigger(91, 1085, this.audioToTuner);
+    }
+
+    private boolean under(int n) {
+        return this.getHistory(92) / 10000 == n;
+    }
+
+    private boolean mediaAudio() {
+        return ((ChoiceModel)this.getModel(12)).getValue() == 1;
+    }
+
+    private void audioTo(SMServices sMServices, int n, boolean bl) {
+        if (n == 2) {
+            if (this.ap3 != null) {
+                this.ap3.audioFocusLost();
+                this.ap3.releaseAudio();
+            }
+            if (this.ap4 != null) {
+                this.ap4.takeAudio();
+            }
+        } else {
+            if (this.ap4 != null) {
+                this.ap4.audioFocusLost();
+                this.ap4.releaseAudio();
+            }
+            if (this.ap3 != null) {
+                this.ap3.takeAudio();
+            }
+        }
+        if (this.ap0 != null) {
+            if (bl) {
+                this.ap0.activeApplication(n);
+            } else {
+                this.ap0.activeAudio(n);
+            }
+        }
+        if (this.androidAutoActive) {
+            this.androidAutoLight(sMServices);
+        }
+    }
+
+    private void androidAutoLight(SMServices sMServices) {
+        int n = this.mediaAudio() ? 2 : ((ChoiceModel)this.getModel(294)).getValue();
+        if (n >= 1 && n <= 7) {
+            sMServices.getKeyboardService().setHKIlluminationExclusive(n, true);
+        }
     }
 
     private void initStates() {
@@ -795,6 +867,16 @@ extends AbstractSysSMM {
     }
 
     public boolean checkGuard(int n, int n2) {
+        if (n == this.androidAutoHide) {
+            boolean bl = this.mediaAudio();
+            return n2 == 0 ? bl && this.under(1) : n2 == 1 ? !bl && this.under(2) : true;
+        }
+        if (n == this.audioToMedia) {
+            return n2 == 1 || !this.androidAutoActive && this.under(1) && AndroidAutoLink.inSession();
+        }
+        if (n == this.audioToTuner) {
+            return n2 == 1 || !this.androidAutoActive && this.under(2);
+        }
         try {
             switch (n) {
                 case 41: {
@@ -1417,6 +1499,18 @@ extends AbstractSysSMM {
     }
 
     public void execTransitionAction(SMServices sMServices, int n, int n2) {
+        if (n == this.audioToMedia) {
+            this.audioTo(sMServices, 2, this.under(1) && (this.androidAutoActive || n2 == 0));
+            return;
+        }
+        if (n == this.audioToTuner) {
+            this.audioTo(sMServices, 1, this.androidAutoActive && this.under(1));
+            return;
+        }
+        if (n == this.androidAutoSetup) {
+            this.fireEvent(111);
+            return;
+        }
         switch (n) {
             case 139: {
                 try {
@@ -1474,6 +1568,12 @@ extends AbstractSysSMM {
     }
 
     public void execEnterAction(SMServices sMServices, int n) {
+        if (n == this.androidAuto) {
+            this.androidAutoActive = true;
+            this.androidAutoLight(sMServices);
+            AndroidAutoLink.entered(true);
+            return;
+        }
         switch (n) {
             case 19: {
                 try {
@@ -1579,6 +1679,11 @@ extends AbstractSysSMM {
     }
 
     public void execExitAction(SMServices sMServices, int n) {
+        if (n == this.androidAuto) {
+            this.androidAutoActive = false;
+            AndroidAutoLink.entered(false);
+            return;
+        }
         switch (n) {
             case 71: {
                 sMServices.getKeyboardService().setHKIllumination(8, false);

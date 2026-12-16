@@ -64,6 +64,12 @@ BundleActivator {
         }
     }
 
+    public void activeAudio(int n) {
+        LogChannel logChannel = Framework.getLogChannel("Fw.Framework");
+        logChannel.log(1000000, "FrameworkActionProxy.activeAudio(%1)", (long)n);
+        Framework.getStartupManager().setLastmodeAudio(n, true);
+    }
+
     static {
         int n = SysConst.getSysConst(30);
         isB8orQ5 = n == 3 || n == 4;
