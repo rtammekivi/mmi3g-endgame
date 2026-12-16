@@ -17,7 +17,6 @@ import org.dsi.ifc.base.DSIBase;
 import java.io.File;
 import de.audi.atip.base.Framework;
 import de.audi.atip.hmi.KbdService;
-import java.io.FileOutputStream;
 import de.audi.atip.hmi.modelaccess.HMIModelApp;
 import de.audi.atip.hmi.model.TextListCell;
 import de.audi.atip.hmi.model.IntegerListCell;
@@ -65,11 +64,8 @@ public class SourceController
     private volatile boolean keyWant;
     private boolean byKey;
     private Timer phoneTimer;
-    private static final String LAST_FILE = "/HBpersistence/aa_last";
-    private static final long RESUME_MS = 180000L;
-    private long resumeUntil;
     private boolean fallback;
-    private Timer resumeTimer;
+    private boolean covered;
     private int toggleMedia;
     private ModelListener modelListener;
     final ModelGroup sourceListGroup;
@@ -91,7 +87,6 @@ public class SourceController
         this.timerListener = new TimerEventListener();
         this.toggleTimer = new Timer("mediaSourceToggleTimer", 5, null, this.timerListener, 2000L, true);
         this.phoneTimer = new Timer("mediaSourcePhoneTimer", 5, null, this.timerListener, 20L, true);
-        this.resumeTimer = new Timer("mediaSourceResumeTimer", 5, null, this.timerListener, 1000L, true);
         this.audioTimer = new Timer("mediaSourceAudioTimer", 5, null, this.timerListener, 15000L, true);
         this.startUpUnfinished = true;
         this.isStartupDSIMediaTriggered = false;
@@ -109,7 +104,6 @@ public class SourceController
         this.timerListener = new TimerEventListener();
         this.toggleTimer = new Timer("mediaSourceToggleTimer", 5, null, this.timerListener, 2000L, true);
         this.phoneTimer = new Timer("mediaSourcePhoneTimer", 5, null, this.timerListener, 20L, true);
-        this.resumeTimer = new Timer("mediaSourceResumeTimer", 5, null, this.timerListener, 1000L, true);
         this.audioTimer = new Timer("mediaSourceAudioTimer", 5, null, this.timerListener, 15000L, true);
         this.startUpUnfinished = true;
         this.isStartupDSIMediaTriggered = false;
@@ -173,45 +167,21 @@ public class SourceController
         AndroidAutoLink.note("source: " + string);
     }
 
-    private void lastMode(boolean bl) {
-        File file = new File(LAST_FILE);
-        try {
-            if (bl && !file.exists()) {
-                new FileOutputStream(file).close();
-                this.note("Android Auto is the last source");
-            } else if (!bl && file.exists()) {
-                file.delete();
-                this.note("Android Auto is no longer the last source");
+    private void lastSource() {
+        if (this.activeSource == 12) {
+            MediaSource mediaSource = this.sourceList[12];
+            if (mediaSource != null && mediaSource.isStartUpFinished() && !mediaSource.isLoaded() && this.mediaPlayer.audioMgr.hasAudioFocus()) {
+                this.note("Android Auto is the last source and has no media");
+                this.fallback = true;
+                this.leaveSource(12);
+                this.fallback = false;
             }
-        }
-        catch (Throwable throwable) {
-            this.note("last source file: " + throwable);
-        }
-        if (!bl) {
-            this.resumeUntil = 0L;
-        }
-    }
-
-    private void resumeLast() {
-        if (this.resumeUntil == 0L) {
             return;
         }
-        if (System.currentTimeMillis() > this.resumeUntil) {
-            this.note("Android Auto was the last source, the phone did not come back in time");
-            this.lastMode(false);
-            return;
+        if (this.covered && this.isSourceSelectable(12) && this.mediaPlayer.audioMgr.hasAudioFocus()) {
+            this.note("Android Auto is the last source and has its media again, selecting it");
+            this.select(false);
         }
-        boolean bl = this.mediaPlayer.audioMgr.hasAudioFocus();
-        if (!this.isSourceSelectable(12) || !bl && !TunerStatus.hasAudioFocus) {
-            this.resumeTimer.restart();
-            return;
-        }
-        this.resumeUntil = 0L;
-        if (bl && this.activeSource == 12) {
-            return;
-        }
-        this.note("Android Auto was the last source, selecting it again");
-        this.select(false);
     }
 
     private void phonePlays() {
@@ -222,7 +192,6 @@ public class SourceController
             return;
         }
         this.phoneWaits = false;
-        this.resumeUntil = 0L;
         if (this.byKey && this.audioWaits && this.activeSource == 12) {
             this.note("the phone plays, MED selected Android Auto already");
             AndroidAutoLink.tell("SRC OK");
@@ -246,7 +215,6 @@ public class SourceController
             return;
         }
         this.phoneWaits = false;
-        this.resumeUntil = 0L;
         if (this.mediaPlayer.audioMgr.hasAudioFocus() && this.activeSource == 12) {
             this.note("MED pressed, Android Auto is the source already");
             return;
@@ -281,9 +249,6 @@ public class SourceController
         }
         this.byPhone = !bl5 && (bl3 || bl2);
         this.tunerBefore = !bl5 && bl2;
-        if (this.activeSource == 12) {
-            this.lastMode(true);
-        }
     }
 
     private void mediaTakesAudio() {
@@ -337,12 +302,6 @@ public class SourceController
         this.audioWaits = false;
         this.byPhone = false;
         this.tunerBefore = false;
-        if (this.fallback) {
-            this.resumeUntil = System.currentTimeMillis() + RESUME_MS;
-            this.resumeTimer.restart();
-        } else {
-            this.lastMode(false);
-        }
         if (bl && bl2) {
             this.note("source " + n + " ends before it had the audio, the tuner keeps it");
             return true;
@@ -356,7 +315,7 @@ public class SourceController
         if (n2 == -1 || n2 == n || !this.isSourceSelectable(n2)) {
             n2 = this.getNextSource(n, false);
         }
-        this.note("source " + n + " ends, back to source " + n2);
+        this.note("source " + n + " ends, back to source " + n2 + (this.fallback ? ", Android Auto stays the last source" : ""));
         AndroidAutoLink.keepShown();
         return n2 != -1 && n2 != n && this.activateSource(n2);
     }
@@ -399,7 +358,6 @@ public class SourceController
         this.byPhone = false;
         this.tunerBefore = false;
         this.phoneWaits = false;
-        this.lastMode(false);
         this.tunerTakesAudio();
     }
 
@@ -411,14 +369,11 @@ public class SourceController
             this.note("Android Auto source loaded, the phone waits for it");
             this.phonePlays();
         } else {
-            this.resumeLast();
+            this.lastSource();
         }
     }
 
     void focusLost() {
-        if (this.mediaPlayer.audioMgr.hasAudioFocus()) {
-            this.lastMode(false);
-        }
         if (this.byPhone) {
             this.note("media lost the audio focus, source 12 is no longer the phone's choice");
         }
@@ -431,6 +386,7 @@ public class SourceController
     void mediaShown() {
         this.tunerBefore = false;
         this.audioWaits = false;
+        this.lastSource();
     }
     
     public void init() {
@@ -440,11 +396,6 @@ public class SourceController
                 this.loadSource(i);
             }
         }
-        if (new File(LAST_FILE).exists()) {
-            this.resumeUntil = System.currentTimeMillis() + RESUME_MS;
-            this.resumeTimer.restart();
-            this.logger.main.log(1000000, "[SourceController.init] Android Auto was the last source, waiting for the phone.");
-        }
         if (phoneWant != -1) {
             this.note("the phone's wish " + phoneWant + " came before the media application, handling it now");
             this.phoneTimer.restart();
@@ -453,6 +404,9 @@ public class SourceController
         this.logger.main.log(10000000, "[SourceController.init] Initialize last mode source %1.", lastModeSource);
         this.initModels(lastModeSource);
         this.activeSource = lastModeSource;
+        if (lastModeSource == 12) {
+            this.note("Android Auto is the last source, the media application waits for its media");
+        }
         this.logger.main.log(10000000, "[SourceController.init] Start DSI service for last mode source '%1'.", lastModeSource);
         switch (this.activeSource) {
             case 7:
@@ -602,6 +556,10 @@ public class SourceController
                 this.mediaPlayer.modelBank.sourceLabel.setText("ext. Audio");
                 break;
             }
+            case 12: {
+                this.mediaPlayer.modelBank.sourceLabel.setText("Android Auto");
+                break;
+            }
             default: {
                 this.logger.main.log(1000, 131260);
                 break;
@@ -739,6 +697,10 @@ public class SourceController
     void sourceStartUpFinished(final int n) {
         if (n == this.activeSource && this.startUpUnfinished) {
             this.startUpUnfinished = false;
+            if (n == 12) {
+                this.note("Android Auto is the last source, its startup wait is over with media " + (this.sourceList[12].isLoaded() ? "loaded" : "not loaded"));
+                AndroidAutoLink.keepShown();
+            }
             this.reactivateSource();
             final MediaSource source = this.getSource(this.activeSource);
             if (!source.isLoaded() || source.getError() != 0) {
@@ -890,12 +852,8 @@ public class SourceController
         this.markActiveSource();
         this.sourceListGroup.flush();
         this.mediaPlayer.audioMgr.releaseTA();
-        if (this.activeSource == 12) {
-            this.lastMode(true);
-        } else {
-            if (!this.fallback) {
-                this.lastMode(false);
-            }
+        this.covered = this.fallback;
+        if (!this.fallback) {
             this.mediaPlayer.storage.storeSetting(0, this.activeSource);
             this.mediaPlayer.storage.flush();
         }
@@ -920,6 +878,7 @@ public class SourceController
                 this.activateNextSource();
             }
         }
+        this.lastSource();
     }
     
     void reactivateSource() {
@@ -942,6 +901,7 @@ public class SourceController
         else {
             this.markActiveSource();
         }
+        this.lastSource();
     }
     
     private void activateNextSource() {
@@ -1459,10 +1419,7 @@ public class SourceController
         }
         
         public void fireTimer(final Timer timer) {
-            if (timer == SourceController.this.resumeTimer) {
-                SourceController.this.resumeLast();
-            }
-            else if (timer == SourceController.this.audioTimer) {
+            if (timer == SourceController.this.audioTimer) {
                 SourceController.this.audioAfterWait("is not ready after 15 s");
             }
             else if (timer == SourceController.this.phoneTimer) {
