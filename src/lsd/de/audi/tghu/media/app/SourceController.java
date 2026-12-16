@@ -224,16 +224,20 @@ public class SourceController
         } else if (!bl) {
             this.audioToMedia();
         }
-        boolean bl6 = true;
         if (this.activeSource == 12) {
             this.reactivateSource();
         } else if (!this.activateSource(12)) {
             this.note("source 12 not activated");
-            bl6 = false;
+            this.handover = 0;
+            this.audioTimer.cancel();
+            if (bl2 && !bl4) {
+                this.audioToTuner();
+            }
+            return false;
         }
         this.byPhone = !bl5 && (bl3 || bl2);
         this.tunerBefore = bl2;
-        return bl6;
+        return true;
     }
 
     private void audioToMedia() {
