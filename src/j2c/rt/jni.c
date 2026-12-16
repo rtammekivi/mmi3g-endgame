@@ -1,5 +1,6 @@
 #include <jni.h>
 #include <dlfcn.h>
+#include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -261,15 +262,17 @@ static void JNICALL ExceptionClear(JNIEnv *env)
     j2c_jni_exc(env, 1);
 }
 
-static void **libs;
-static int nlibs;
+static void *libs[64];
+static volatile int nlibs;
+static pthread_mutex_t libs_lock = PTHREAD_MUTEX_INITIALIZER;
 
 int j2c_jni_open(const char *path)
 {
     void *h = dlopen(path, RTLD_NOW | RTLD_GLOBAL);
     if (!h) return 0;
-    libs = realloc(libs, (nlibs + 1) * sizeof(void *));
-    libs[nlibs++] = h;
+    pthread_mutex_lock(&libs_lock);
+    if (nlibs < 64) libs[nlibs] = h, nlibs++;
+    pthread_mutex_unlock(&libs_lock);
     return 1;
 }
 

@@ -170,7 +170,7 @@ static jlong now_ns(void)
 static jlong after(jlong ms, jint ns)
 {
     jlong now = now_ns();
-    if (ms >= (0x7fffffffffffffffLL - now) / 1000000 - 1) return 0;
+    if (ms >= 0x40000000LL * 1000 - now / 1000000) return 0;
     return now + ms * 1000000 + ns;
 }
 
@@ -265,7 +265,10 @@ static int wait_flag(J2cThread *t, int *flag, jlong until)
     pthread_mutex_lock(&t->wlock);
     if (until) deadline(&ts, until);
     while (!*flag && !t->interrupted && !timed_out) {
-        if (until) timed_out = pthread_cond_timedwait(&t->wcond, &t->wlock, &ts) == ETIMEDOUT;
+        if (until) {
+            int e = pthread_cond_timedwait(&t->wcond, &t->wlock, &ts);
+            timed_out = e && e != EINTR;
+        }
         else pthread_cond_wait(&t->wcond, &t->wlock);
     }
     pthread_mutex_unlock(&t->wlock);

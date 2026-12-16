@@ -80,6 +80,10 @@ public class Reflect {
         } catch (NoSuchMethodException e) {
             System.out.println("nsme");
         }
+        Method[] ms = c.getMethods();
+        StringBuffer own = new StringBuffer();
+        for (int i = 0; i < ms.length; i++) if (ms[i].getDeclaringClass() == c) own.append(ms[i].getName().length());
+        System.out.println("methods " + own.length());
         Field f = c.getField("count");
         System.out.println(f.getName() + " " + f.getType() + " " + f.getInt(o2));
         System.out.println(c.getField("VERSION_MAJOR").getInt(null));
