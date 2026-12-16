@@ -150,6 +150,13 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 
 - Stack: the metadata devctls never block. With no valid data they answer empty and `MediaRm_FetchThread` calls
   `BSS_AVRCP_GetMediaInfo` (stock 60 s limit); success raises the track bit. A call that fails (AVCTP carries one
+- The device record (`struct wms_priv`) is 12 bytes longer than the firmware's: position, length and the time a
+  phone's pause is due follow the stock 0x870 bytes. `wms_create` allocates it, so that function is ours too
+  (`#: patch FUN_08088ee0`). Until card `f96b69d19a` the firmware's `wms_create` ran and the three fields lay behind
+  the block: the length landed on the size word of the next heap block, and io-media died in `free` when that
+  block was released (`run fault ... ip` in libc's `__flist_dequeue_bin`, Android Auto's video reader at an unplug
+  with music playing, `out/mmi/car-native12`). A field added to a record needs its allocation checked: `calloc`
+  size in the card's binary against `sizeof` in the source.
   command at a time and rejects a second one) is repeated when the next AVCTP event has come (`avctp_idle.c`,
   signalled at the end of `avrcp_connAvctpEvent`, which lets the waiting fetch go before its own pending
   registrations), a stale one (the artist was asked again meanwhile) at once, three calls at most. The fetch flag

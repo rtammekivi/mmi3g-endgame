@@ -1534,7 +1534,16 @@ The pieces:
   line to `/HBpersistence/aad_trail.log`, and the HMI every `aa-hmi.log` line to `/HBpersistence/aa-hmi_trail.log`,
   each written through to the flash at once (`fsync`), 128 KB per file with one `.old` before it. Off without the
   file: it writes to the persistence flash about 300 KB an hour and a log call waits for the flash.
-- Hang of the whole unit at an unplug (`out/mmi/car-native10`, no logs of it): not explained. The user saw the
+- io-media dies at an unplug with music playing (`out/mmi/car-native12`: `run fault pid <io-media> tid 1 signal 11
+  code 2 ip 0x7032502a`, core in `/HBpersistence/core`): the player device record was 12 bytes short of its fields
+  and the track length overwrote the next heap block's size (`A2DP.md`, device record), since `dd48eed3e8` (2026-12-14); the
+  block behind it was the video reader's, freed at session end. Nothing starts io-media again: until a reboot
+  `/dev/io-media/graphs` is gone, `aad` logs `iom create trackplayer: -1 No such file or directory` and MME
+  `_getgraph: Could not create graph`, so no video and no audio. Reading a core: `ip` minus 0x70300000 is the
+  offset in `proc/boot/libc.so.2` (the first shared object), its dynamic symbol table names the function; the
+  thread's stack is in the core, return addresses 0x0804xxxx to 0x0828xxxx are io-media's.
+- Hang of the whole unit at an unplug (`out/mmi/car-native10`, no logs of it): most likely the same overrun (the
+  card had it, the audio came from the phone), not proven: no core of that time is left. The user saw the
   unit standing, USB enumerating slowly and adblink not answering for 150 s. In a process list of this unit
   (`out/mmi/car-1215/pidin-deadlock.txt`) adblink, `aad`, the shells, 38 threads of MMI3GApplication, 53 of
   PSSBSSProcess and three of io-usb run at priority 11; above them are io-media's player threads (12 and 15), the
