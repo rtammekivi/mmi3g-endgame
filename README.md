@@ -35,6 +35,8 @@ make fw                # the card in out/build/fw/card: metainfo2.txt, MU9307, M
   build cards where it is: a phone that knows only that key asks "Allow USB debugging?" again for a card with
   another one. The unit also makes its own key in `/HBpersistence/adbkey`; once the phones know that one,
   `make fw ADBLINK_EFS_KEY=0` leaves the card's key out (`DEBUGGING.md`, "The key adblink logs in with").
+  `make fw ADBLINK_BIN=<file>` packs that adblink instead of the one built from `src/adblink`: a card keeps the
+  adblink already proven on the car until the new one ran there from RAM (`DEBUGGING.md`, "adblink from RAM").
 - A changed function in a binary that is still partly in asm only takes effect when its object is listed in
   `layout/<binary>.pinned` and the stock function gets a `#: patch FUN_<addr>` line there (`WHOLE-BINARY.md`
   section 9).

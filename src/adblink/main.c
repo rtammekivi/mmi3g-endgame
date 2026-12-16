@@ -25,6 +25,7 @@
 #define USB_CHUNK 16384
 #define ATTACH_TRIES 3
 #define TCP_NODELAY 0x01
+#define USB_ALIVE_S 5
 
 struct forward {
 	int port;
@@ -66,6 +67,8 @@ extern char **environ;
 
 static struct devslot devs[128];
 static pthread_mutex_t dev_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t dev_cond = PTHREAD_COND_INITIALIZER;
+static int key_made;
 
 static void urb_cb(struct usbd_urb *urb, struct usbd_pipe *pipe, void *handle)
 {
@@ -240,6 +243,7 @@ static void insertion(struct usbd_connection *c, usbd_device_instance_t *inst)
 		d->inst = *inst;
 	} else if (is_adb(inst) && !is_adb(&d->inst))
 		d->inst = *inst;
+	pthread_cond_signal(&dev_cond);
 	pthread_mutex_unlock(&dev_lock);
 }
 
@@ -262,22 +266,43 @@ static void event(struct usbd_connection *c, usbd_device_instance_t *inst, uint1
 	(void)type;
 }
 
-static int pick(unsigned *gen)
+static int pick(unsigned *gen, int usbfd)
 {
-	int i;
+	struct timespec ts;
+	struct stat st;
+	int i, idle = 0;
 
 	pthread_mutex_lock(&dev_lock);
-	for (i = 0; i < 128; i++)
-		if (devs[i].present && devs[i].failed_gen != devs[i].gen)
+	for (;;) {
+		if (key_made) {
+			key_made = 0;
+			auth_refresh();
+		}
+		for (i = 0; i < 128; i++)
+			if (devs[i].present && devs[i].failed_gen != devs[i].gen)
+				break;
+		if (i < 128 && auth_ready())
 			break;
-	if (i < 128) {
-		g.inst = devs[i].inst;
-		g.active_devno = g.inst.devno;
-		g.gone = 0;
-		*gen = devs[i].gen;
+		if (usbfd >= 0 && fstat(usbfd, &st) < 0) {
+			pthread_mutex_unlock(&dev_lock);
+			return 0;
+		}
+		if (!idle)
+			logmsg(i < 128 ? "idle: a device is there, waiting for the first key" :
+					 "idle: waiting for a USB device");
+		idle = 1;
+		clock_gettime(CLOCK_REALTIME, &ts);
+		ts.tv_sec += USB_ALIVE_S;
+		pthread_cond_timedwait(&dev_cond, &dev_lock, &ts);
 	}
+	g.inst = devs[i].inst;
+	g.active_devno = g.inst.devno;
+	g.gone = 0;
+	*gen = devs[i].gen;
 	pthread_mutex_unlock(&dev_lock);
-	return i < 128;
+	if (idle)
+		logmsg("woken for devno %u gen %u", g.inst.devno, *gen);
+	return 1;
 }
 
 static void attempt_failed(unsigned gen, int permanent)
@@ -527,6 +552,10 @@ static void *keygen_wait(void *arg)
 		logmsg("keygen: process %d ended with %d", (int)pid, WEXITSTATUS(st));
 	else
 		logmsg("keygen: process %d died, status 0x%x", (int)pid, st);
+	pthread_mutex_lock(&dev_lock);
+	key_made = 1;
+	pthread_cond_signal(&dev_cond);
+	pthread_mutex_unlock(&dev_lock);
 	return NULL;
 }
 
@@ -564,9 +593,8 @@ int main(int argc, char **argv)
 	usbd_funcs_t funcs = { _USBDI_NFUNCS, insertion, removal, event };
 	usbd_connect_parm_t parm;
 	const char *device = "/HBpersistence/adbkey", *efs = "/mnt/efs-system/etc/adbkey";
-	struct stat st;
 	unsigned gen;
-	int i, rc, usbfd, tick;
+	int i, rc, usbfd;
 
 	if (argc == 3 && !strcmp(argv[1], "-g"))
 		return generate(argv[2]);
@@ -626,18 +654,10 @@ int main(int argc, char **argv)
 	if (usbfd >= 0)
 		fcntl(usbfd, F_SETFD, FD_CLOEXEC);
 
-	for (tick = 0;; tick++) {
-		if (usbfd >= 0 && tick % 25 == 0 && fstat(usbfd, &st) < 0) {
+	for (;;) {
+		if (!pick(&gen, usbfd)) {
 			logmsg("io-usb went away (%s), exiting", strerror(errno));
 			return 1;
-		}
-		if (!auth_ready() && (tick % 25 || !auth_refresh())) {
-			delay(200);
-			continue;
-		}
-		if (!pick(&gen)) {
-			delay(200);
-			continue;
 		}
 		rc = open_adb();
 		if (rc == 0) {

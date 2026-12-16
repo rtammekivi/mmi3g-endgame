@@ -92,6 +92,38 @@ the test and leaves through Linux's exit (`mov #1,r3; trapa #0x10`, result in `r
 functions it uses, then run it with `nix shell nixpkgs#qemu-user -c qemu-sh4 <file>`; the exit status is the test's
 result. `aad`'s mbedTLS objects were checked this way (AES-128-GCM and ChaCha20-Poly1305 against known sums).
 
+### adblink from RAM
+
+adblink is the way in, so a new one is tried from RAM before a card carries it. `tools/adblink-ram.sh` runs on the
+unit: it reads adblink's process id and its parent from `pidin -p adblink -F "%a %e"` (the parent is the `ksh` of the
+start loop in `PSSBSSProcess.sh`; `pidin family` shows the same tree), checks that the parent is a shell, kills the
+loop's shell and then adblink, and starts the copy with the loop's arguments, environment and log. When the copy
+exits for any reason the script runs the flashed adblink in the same loop as the start script, so only a copy that
+hangs costs the link, and a restart of the unit brings back the flashed one in every case.
+
+```sh
+tools/mmi.sh push out/build/fw/adblink-ram /fs/tmpfs/adblink
+tools/mmi.sh push tools/adblink-ram.sh /tmp/adblink-ram.sh
+tools/mmi.sh run 'sh /tmp/adblink-ram.sh /fs/tmpfs/adblink > /dev/null 2>&1 < /dev/null &'
+```
+
+The link drops for a few seconds and comes back on the copy. Check with `tools/mmi.sh run 'pidin -p adblink arg;
+cat /tmp/adblink-ram.log; tail -20 /tmp/adblink.log'`: the running adblink is `/fs/tmpfs/adblink`,
+`adblink-ram.log` has `adblink is process <pid>, started by <loop pid>`, and `adblink.log` has `adblink-ram: start
+loop <pid> and adblink <pid> stopped, starting /fs/tmpfs/adblink` followed by the copy's own start lines. The script
+changes nothing when it finds no adblink or the parent is not a shell (`adblink-ram.log` says which).
+
+What to look for in `/tmp/adblink.log` with the adblink after card 08045d807a:
+
+- `keygen: no key in /HBpersistence/adbkey, process <pid> makes one` on its first start, then `keygen: key made in
+  ...` and `keygen: /HBpersistence/adbkey and /HBpersistence/adbkey.pub written`. The phone still logs in with the
+  card's key; add `-d ''` to the arguments in the script to leave the unit's own key out of the test.
+- Unplug the phone: `usb remove`, `session ended`, `idle: waiting for a USB device` once and nothing after it (the
+  loop sleeps until io-usb reports a device). Plug it in: `usb insert ...`, `woken for devno <n> gen <n>`, `session
+  start`, and the link is back within the time it took before.
+- `pidin -p adblink` while idle: the main thread is in `CONDVAR`, with no thread waking five times a second
+  (`pidin -p adblink -F "%a %b %J %B"` twice a few seconds apart shows the same state).
+
 ## How the log card works
 
 `proc_scriptlauncher` decodes `copie_scr.sh` from the root of an inserted card into `/HBpersistence/copie_scr.sh`
@@ -115,7 +147,9 @@ screen at all means the script did not run; blue and nothing after it means a co
 
 `efs-system/bin/adblink` (`src/adblink`) is an adb host on `libusbdi`. `PSSBSSProcess.sh` starts it at boot with
 `devc-pty` and restarts it 5 s after it exits; it exits when `/dev/io-usb/io-usb` stops answering (io-usb
-restarted). It takes any USB device with an `ff/42/01` interface (a phone with USB debugging on) and signs the
+restarted). Its main thread sleeps until io-usb reports a device or the key process ends; every 5 s without a
+session it checks that io-usb still answers (`libusbdi` owns the process's server-death pulse, so there is no event
+for that). It takes any USB device with an `ff/42/01` interface (a phone with USB debugging on) and signs the
 phone's token with its keys; a phone that knows neither gets a public key for the "Allow USB debugging?" prompt
 ("The key adblink logs in with" below). Then it asks adbd for reverse forwards: the phone's `localhost:2323` is
 `ksh -i` on a pty, `2324` `ksh` on pipes, `2325` the unit's telnetd and `2326` the transfer service. Its log is
