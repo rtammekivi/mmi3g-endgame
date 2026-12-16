@@ -413,6 +413,9 @@ split src/MMI3GApplication/mme/CMmeWorker.cc
 split src/MMI3GApplication/mme/CMmeMetadataXml.cc
 split src/MMI3GApplication/media/CMedParkedA.cc
 split src/MMI3GApplication/media/CMedParkedB.cc
+split src/MMI3GApplication/media/CMedParkedC.cc
+split src/MMI3GApplication/media/CMedParkedSync.cc
+split src/MMI3GApplication/media/CMedParkedPmf.cc
 split src/MMI3GApplication/mme/CGMmePlaybackNames.cc
 split src/MMI3GApplication/hb/hbFatalError.cc
 split src/MMI3GApplication/mme/CGMmeEventNames.cc
