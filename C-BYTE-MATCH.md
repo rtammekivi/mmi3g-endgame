@@ -5453,6 +5453,19 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
 - **A constructor whose late scalar fields are stored before `vptr`, `owner` and 64-bit zeroed sub-objects**: those
   scalars are in the initializer list while the 64-bit zero runs are inlined `memset`s in the constructor body
   (`nv_hli_ctor.cc`, 46 to 0).
+- **Inlined `__builtin_memset` on a local struct gets the struct's alias set, not alias set 0** (under GCC 3.3.5 strict
+  aliasing): if a store before the `memset` uses a type with a different alias set from the struct's fields (e.g. `long`
+  against `int` fields), `rnreg` closes the preceding store's chain first (giving it the later/different register) while
+  `sched2` freely reorders the `memset` stores ahead of it (`nv_ps_stream_audio.cc`, 5 to 0).
+- **A `const unsigned char &` parameter passed an `int` loop counter** (`q.put(i, -1)`) creates a compiler temporary on
+  the stack per call site (giving distinct `@(0,r15)` / `@(1,r15)` / `@(2,r15)` slots) and keeps `i` in `r8` ahead of
+  `this` in `r9` under plain `-O2`, where an explicit `unsigned char c = i; put(&c, -1)` local shifts loop allocation
+  (`nv_h264dec_buf_release.cc`, 104 to 0).
+- **Stopping `flow2` cross-jumping from merging `*out = b[i].base` and `*out = b[i].base + (b[i].size >> 1) * k`**: in
+  the single expression GCC evaluates the complex right operand first so `base` is loaded last and reuses `r1` (matching
+  the first arm's `r1` store). Loading `unsigned char *p = b[i].base;` before `*out = p + (b[i].size >> 1) * k;` keeps
+  `p` live across the multiply in a distinct register so the two stores differ and do not cross-jump
+  (`nv_h264dec_pool_alloc.cc`, 451 to 0, also dropping spurious `memset` calls in pools 1 and 2).
 - **Expanding `goto nomem` / `||` error chains into separate `else if` arms (GCC 3.4.4 `-Os -fno-gcse`)**: each separate
   `else if` arm that sets `ok = 0` adds a reference to `ok` (raising it across a `floor_log2` priority boundary so it
   wins a callee-saved register without a pin) and breaks `max-cse-path-length` tracking for repeated base pointers like
@@ -5464,3 +5477,14 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   (`mov.l r1,@(4,r14)`) in the fallthrough block, which `try_crossjump_to_edge` refuses to split out of a multi-insn
   target; `dbr` then moves `mov #0,r1` into the branch's delay slot and the store into `bra`'s delay slot (PSSBSSProcess
   `btmgr_onEvent`).
+- **Prologue `mov #0,r10` reused for early zero stores before `r10` receives a later call result (GCC 3.4.4 `-Os
+  -fno-gcse`)**: `cse` runs before dead-code elimination, so a local initialized to `0` at the top (`void *buf = 0;`)
+  stays live and takes a callee-saved register when `cse` reuses it for earlier `0` stores across a call, even though
+  its first explicit read is after a later `buf = calloc(...)`. Assignments tested inline (`if ((p->f = alloc(...)) ==
+  0)`) compute `p` into a callee-saved base before the call and test `r0` directly without reloading `p->f`
+  (PSSBSSProcess `DataAccess_Call_OpenCB`).
+- **Local zero-init stores scheduled in the wrong order in `sched2` (GCC 3.4.4 `-Os -fno-gcse`)**: when `int tmp = 0;`
+  is scheduled after `const char *value = 0; unsigned long len = 0; const char *value2 = 0; unsigned long len2 = 0;`,
+  strict-aliasing gives `value`/`value2` and `len`/`len2` output-dependency chains of length 2 while `tmp` (`int`) has
+  no output dependency on `unsigned long`; typing `len`/`len2` as `unsigned int` puts `tmp -> len -> len2` in one alias
+  set so `tmp` has the longest critical path and schedules first (PSSBSSProcess `RemoteCtrl_Init`).
