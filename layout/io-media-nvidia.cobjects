@@ -1191,6 +1191,7 @@
 08140460 src/io-media-nvidia/mp4_avcc_serialize.c
 08140700 src/io-media-nvidia/mp4_avcc_read.c
 081409e0 src/io-media-nvidia/dsp_health_monitor.cc .gcc_except_table=0837c3fe
+08141b80 src/io-media-nvidia/dsp_health_monitor_thread_proc.cc
 081422c0 src/io-media-nvidia/dsp_iface_crash.cc
 081423c0 src/io-media-nvidia/dsp_iface_cmds.cc
 08142520 src/io-media-nvidia/dsp_health_monitor_send.cc .gcc_except_table=0837c460

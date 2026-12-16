@@ -73,13 +73,13 @@ struct DspCmdQueue {
 };
 
 struct DspPlayer {
-    virtual void Stop();
-    virtual void Start();
+    virtual int Stop();
+    virtual int Start();
 };
 
 struct DspBoot;
 DspBoot *dsp_boot_instance() __asm__("FUN_081433c0");
-void dsp_boot_request_shutdown(DspBoot *d) __asm__("FUN_081438e0");
+int dsp_boot_request_shutdown(DspBoot *d) __asm__("FUN_081438e0");
 int fp_dsp_boot(DspBoot *d) __asm__("FUN_081434c0");
 void *dsp_boot_state(DspBoot *d) __asm__("FUN_08143900");
 int dsp_watch_alive(void *w) __asm__("FUN_081456c0");
@@ -134,14 +134,14 @@ int health_monitor_thread_proc(HealthMonitor *m)
                 strcpy(fw, fwdir);
                 strcat(fw, s_codecs);
             } else {
-                strcpy(fw, "/etc/nvDspCodecs.elf");
+                strcpy(fw, "/etc/NvDspCodecs.elf");
             }
             if (loader) {
                 strcpy(cmd, loader);
                 strcat(cmd, s_loader_cmd);
                 strcat(cmd, fw);
             } else {
-                strcpy(cmd, "/sbin/NvElfLoader -f /etc/nvDspCodecs.elf");
+                strcpy(cmd, "/sbin/NvElfLoader -f /etc/NvDspCodecs.elf");
             }
             nv_trace_print(nv_trace_get(), 3, cmd);
             nv_trace_print(nv_trace_get(), 3, s_nl);
