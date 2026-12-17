@@ -83,7 +83,6 @@ export _ZTVN10__cxxabiv120__si_class_type_infoE 0808dbb4 object 0
 export _ZTVN7Sensors10UbxCreatorE 08088f30 object 0
 export _ZN7Sensors10GpsUpdaterC1Ev 08056e80 function 0
 export _ZN7Sensors14AtmelGpsUpdate3runEv 08057820 function 0
-export _ZTIN7Sensors9GpsUpdateE 08086340 object 0
 export _ZN7Sensors16GpsStreamDecoderC2Ev 08054c20 function 0
 export _Ctype 0808e220 object 0
 export _Fgpos 0806b8e0 function 0
@@ -189,8 +188,6 @@ export div 0807e9c0 function 0
 export access 08064240 function 0
 export isatty 080643e0 function 0
 export strcmp 0806d780 function 0
-export _ZTVN7Sensors6UbxGpsE 08086158 object 0
-export _ZTIN7Sensors6UbxGpsE 08086178 object 0
 export sscanf 0806b680 function 0
 export strchr 0806d740 function 0
 export _Tzset 0807afe0 function 0

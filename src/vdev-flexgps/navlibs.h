@@ -71,7 +71,7 @@ public:
     virtual const char *getName() = 0;
     virtual int getClass() = 0;
     virtual int getId() = 0;
-    virtual int vf5() __asm__("FUN_08054220");
+    virtual int vf5() { return 0; }
 
     char *toString(char *buf, int size, int verbose);
     const unsigned char *getData() { return m_data; }
@@ -196,9 +196,6 @@ public:
     static void tx();
     static void rx();
     static void sendUbx(unsigned char cls, unsigned char id, const void *data, short len);
-
-    static int (*s_rx)(const char *, int);
-    static int (*s_tx)(const char *, int);
 
 private:
     UbxMsgEntry *m_list;
