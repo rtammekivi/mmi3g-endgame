@@ -1157,10 +1157,6 @@ it scored nothing; it was not started this round.
   that assignment 218.
 
 - 08048b0c is a PLT-style jump stub, not C.
-- sVCardDyn_Property (080a3b14, C in out/wip/ns4/a3b14.c, 1286 insns both, `photoFree` as an always_inline static): 884 aligned
-  lines differ; the original holds m/c in r9/r13 and `ret = 1` in r11 across the whole function (ours folds it and spills c).
-- sDD_AnalyzeKey (0808f2f8, C in out/wip/ns4/f2f8b.c, 1074 insns both, single `ret = 1` at the top): 670 aligned lines differ;
-  the original has m/c/ret in r8/r9/r10 and an 84 byte frame (ours 92), early errors `ret = 5; goto end` did not help (692).
 - MergePlugin_CreateMerged (080a8c98, C in out/wip/ns4/a8c98c.c, 1448 insns both): 750 aligned lines differ; the original zeroes
   the locals through r2/r3 as frame slots including `ret`, ours keeps `ret` zero in r13.
 - dproto_Decode (080b0fac, the vCard decode loop after dproto_Parse/dproto_ParseNode, C in out/wip/ns5/dproto_Decode_080b0fac.c;
