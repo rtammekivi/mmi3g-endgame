@@ -7,7 +7,7 @@ int AudioMatrix_ResetCounters(struct AmxMatrix *m)
 {
     struct AmxInChan *in;
     struct AmxOutChan *out;
-    struct AmxNode *n;
+    struct AmxExOutChan *n;
     int ret = 0;
 
     if (m == 0)
@@ -22,7 +22,7 @@ int AudioMatrix_ResetCounters(struct AmxMatrix *m)
             out->f68 = 0;
             out->f72 = 0;
         }
-        for (n = m->nodes; n != 0; n = n->next) {
+        for (n = m->exoutputs; n != 0; n = n->next) {
             n->f36 = 0;
             n->f40 = 0;
         }
