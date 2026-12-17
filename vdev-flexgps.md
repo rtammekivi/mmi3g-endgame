@@ -62,10 +62,11 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 ## Open
 
-- Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`,
-  `FlexGPS_NMEA_HandleTXT` at `0x080407e0`, the UBX receive at `0x08041ee0`, the devctl handler at `0x0804a9e0`,
-  the read handler at `0x0804baa0`, the queue's `getLeer` at `0x08049600`), `TimeAccess_HiResTim`
-  (`0x0804c2c0`) and option parsing (`0x0804c720`).
+- Harman C still in asm: the large functions (`FlexGPS_Manager` at `0x08044ca0`, main at `0x0804d3a0`, the UBX
+  receive at `0x08041ee0`, the devctl handler at `0x0804a9e0`, the read handler at `0x0804baa0`), the version
+  query at `0x08042940` (inlines `getCoreVersion`, the version request and a config-version read), the observer at
+  `0x080433a0`, `FlexGPS_Reset` at `0x08043b80`, the RX task at `0x08046b00`, the config file reader at
+  `0x08047700`, `initFlexGPS` at `0x08047ae0`, and the parked ones below.
 - NavLibs Sensors still in asm: the `GpsNormalizer` unit
   (`0x0804f0c0`-`0x08054280`, static init at `0x080541c0`; its linkonce tail is `UbxGps`'s D1/D0 and `vf5`,
   so `UbxGps`'s vtable and typeinfo at `0x08086158`/`0x08086178` are its `.rodata`, up to `0x08086360` with the
@@ -163,19 +164,27 @@ objects plus the asm generated from the firmware file for everything not yet in 
   values) comes out as `(d == 0) & (ca != 0)` with `bf`, and two separate exit tests stay two branches. Also tried
   `unsigned` and `unsigned char` locals and an inline fold helper.
 
-- `FUN_08040220` (`DbgLvlOutput(fd, lvl, fmt, va_list)`), 114 of 224: the `fd == 0` (puts/vprintf) and `lvl > 10`
-  (vsyslog) arms come out in the other order and `(DbgLvl > lvl) & (lvl != 3)` takes the other `and` operand order.
-  Tried eight if-chain shapes and a `goto` to the common `return n`.
-- `FUN_0804c220` (`qtime` nanoseconds divided by 10000000; its sibling `FUN_0804c160` is in C), 17 of 96: the two loads of
-  `qtime->nsec` in the re-read loop come out in the other registers.
-- `FUN_0804c2c0` (`TimeAccess_HiResTim`), 71 of 128: the two timer registers (`0x7bff8014`/`0x7bff8018`) come from
-  two literals into r0/r2 in the original; ours loads one and reads `@r1+`, `@r1` (local-alloc moves the second
-  address next to its load, so both share r1). The init path matches with `(qt->cycles_per_sec >> 30)` and the read
-  as `(unsigned long long)d << 32 >> 30`. Tried locals, `in32()`, non-volatile pointers, `<< 2` (dmulu).
-- `FUN_0804c720` (option parsing, getopt), 78 of 544: structure matches (cases in ASCII order, nested
-  `while (optind < argc) while ((c = getopt(...)) != -1)`, `-t` with one `hb_error` after the if/else); global
-  alloc gives `&opts` r12 and `getopt` r11 where the original has r11/r12, and regrename follows. Tried the init
-  store orders, `ret` placement, a local struct pointer, the `-r` assignment inside the call.
+- Harman C drafts of the parked functions below are in `src/vdev-flexgps/park/` (not built).
+- `FUN_08042de0` (`FlexGPS_GPS_AntennenStatusAbfragen`), 90 of 208: an if-order that matches the layout gives a
+  `g_FlexGPS + 0x13c` anchor the original does not have. Tried the anchor if-orders, byte-read forms and five
+  return/result shapes. Left: r2/r3 picks and where `errno`'s pointer is computed and kept.
+- `FUN_080468e0` (`doSelectRead`), 147 of 272: the original shares one `0x400` constant between the read size and
+  `&rfds`, and has `DbgLvlOut`/`&DbgFd` in r13/r12 where ours swaps them. Tried `for (;;)` with `break`,
+  declaration and statement orders (an `nfds` local), a pointer to `rfds` and an `else if`.
+- `FUN_080471c0` (`SetFlexGPS_Managerstate_from_driver`), 36 of 256: swapping the arms in case 11 matches the
+  layout. Left: `&MgrHold` loaded before the call in the HW-defect arm and register picks in the case-11 arms.
+  Tried direct returns, an if-chain instead of the `switch`, a shared tail, case orders and `unsigned` types.
+- `FUN_0804c2c0` (`TimeAccess_HiResTim`), 35 of 144: the two timer registers declared as `extern volatile`
+  symbols `d_7bff8014`/`d_7bff8018` (which need `export` lines) give the original's two literals; the read is
+  `d = TimerCount; d -= TimerStart; return ((uint64_t)d << 32 >> 30) / hiResDiv;`. Left: scheduling and the r8
+  use in the shift sequence. Tried the 64-bit shift forms, the subtraction forms, `in32()`, locals and
+  non-volatile pointers.
+- `FUN_0804c720` (option parsing, getopt), 65 of 544: cases in ASCII order, nested `while (optind < argc) while
+  ((c = getopt(...)) != -1)`, `if (p != NULL) { strcpy; hb_info } else { hb_error; ret = -1; }` per path option,
+  `-r`'s second print passes the stored value, `-D` prints the config name (the original's bug). `getopt` pinned
+  to r12 (`register ... __asm__("r12")`) fixes the r11/r12 swap; a `volatile` store of the NMEA mode keeps it
+  ahead of the call. Left: the init stores scheduled before the `getopt` load, `DbgLvl`'s increment in r10 (the
+  original r1/r2) and per-case scratch picks. Tried pinning the struct pointer to r11 (87) and `c` to r12 (91).
 - `FUN_08044ca0` (`FlexGPS_Manager`, 6592 bytes), 1424 of 3296 (draft `src/vdev-flexgps/park/FlexGPS_Manager.c`, not built): same
   size, jump tables, case-body order and string order as the original. It inlines static copies of
   `FlexGPS_Timestamp`, `FlexGPS_StateName`, `FlexGPS_setUpdateMode`, `getCoreVersion` and `FlexGPS_Prepare` with
