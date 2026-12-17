@@ -98,7 +98,7 @@ asm generated from the firmware file for the code not yet in C.
   pseudo's priority above the table base (r2/r3 swap).
 - AC75_GetParam: a call address the original loads into r3 instead of r0 is `register char *(*f)(...) __asm__("r3")`,
   with an empty `__asm__ volatile ("")` after the call to get the argument order.
-- `tools/fnrefs.py` lists the functions not yet converted. Not started in the channel code: 081f4ba0.
+- `tools/fnrefs.py` lists the functions not yet converted.
 
 ## Names
 

@@ -5172,6 +5172,7 @@
 081eabb8 src/PSSBSSProcess/bt_coreTxDone.c
 081eac08 src/PSSBSSProcess/bt_coreRxQueue.c
 081eb12c src/PSSBSSProcess/bt_coreRxTask.c
+081eb2cc src/PSSBSSProcess/bt_coreRun.c
 081eb864 src/PSSBSSProcess/bt_connFind.c
 081eb8c4 src/PSSBSSProcess/bt_connNewHandle.c
 081eb924 src/PSSBSSProcess/bt_connAdd.c
@@ -5389,6 +5390,7 @@
 081f4768 src/PSSBSSProcess/bt_chSendRls.c
 081f489c src/PSSBSSProcess/bt_chSendMscSig.c
 081f49d8 src/PSSBSSProcess/bt_chSendPn.c
+081f4ba0 src/PSSBSSProcess/bt_muxRxCmd.c
 081f55e0 src/PSSBSSProcess/bt_chMuxEvent.c
 081f5654 src/PSSBSSProcess/bt_muxL2Event.c
 081f5704 src/PSSBSSProcess/bt_muxXmit.c

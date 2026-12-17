@@ -7,7 +7,8 @@ Short field guide for turning a disassembled SH-4 function (or a parked near-mis
 Never iterate through full binary links. Compile the single translation unit with the exact flags from `src/<name>/build.sh` (or the file's `/* asmtree-cflags: ... */` header) and compare the function directly against the firmware binary with relocations masked out:
 
 - Executables with `.bodies` (`io-media-nvidia`, `PSSBSSProcess`, `mme-becker`, `SSSProcess`): `tools/objmatch.py -v --bodies layout/<name>.bodies <firmware-bin> <unit.o> <addr> --dis <fn>` (or `tools/ccmatch.sh -b <name>` / `tools/matchsrc.sh`).
-- ndr: `tools/ndrcheck.py src/ndr/<file> [--dis FUN_x]` (split C++ units, literals checked by content; ours left).
+- ndr: `tools/ndrcheck.py src/ndr/<file> [--dis FUN_x]` (split C++ units, literals checked by content; ours left);
+  `--bin <name>` for the other binaries on ndr's layout (srv_drivehandler).
 - Shared libraries with `-ffunction-sections` (`libhybrid`): extract `.text.<fn>` from `<unit.o>`, mask its `.rela.text.<fn>` slots, and diff halfwords against the firmware range in `layout/<name>.park`.
 
 Run `make <name>-verify` only after the single function hits 0 halfword diffs (and for SjLj C++, `.gcc_except_table` matches the firmware LSDA bytes referenced from the function's literal pool).
@@ -213,6 +214,12 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   The `||` form (`cmp/eq; movt; cmp/eq; movt; or; tst` with no `extu.b`) came from an inline helper returning
   `int` (`static inline int anyOne(int a, int b) { return a == 1 || b == 1; }`), spelled inline it is a `bool`
   (MMI3GApplication `CAudioManagementPresCtrl` responses).
+  In C, `if (ret == 0 || ret == 3) { body }` gives `movt`/`or`; the original's `negc`/`negc`/`tst; bf` over the
+  body is `if ((ret != 0) & (ret != 3)) {} else { body }` (`&&`, `!(a && b)` and `== 0 | == 3` all give `movt`/`or`;
+  SSSProcess AudioMatrix_Remove*Channel).
+- **A parameter copied to a stack slot inside a block while the outer function keeps it in a register** (`mov.l
+  r4,@(4,r14)` mid-function, reloaded as an argument in a loop there): a `static` helper inlined at that point, its
+  parameters fresh pseudos (SSSProcess AudioMatrix_RemoveOutputChannel, the input-link loop).
 - **A branchy `a && b && c` test where ours folds `a && b` into `negc`/`movt`/`tst`** (and so hoists a `mov #-1`
   into a register for the whole loop): fold merges two leading comparisons of plain locals into one bitwise test.
   `a && (b && c)` keeps `a` as its own branch when `c` reads a global (pci-sh7785 `find_host_bridge`, 167 to 0
@@ -259,6 +266,33 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   that are freed at the block end, and under `-fno-strict-aliasing` adjacent freed slots are combined, so a later
   block's struct lands at the lowest free offset. One at a higher offset sat beside a slot that was still live (a
   function-scope local) or shared a variable with the earlier block.
+  Two `if`/`else` arms each with their own `int m[24]` after a smaller freed block: the arm expanded first gets a
+  new slot above it, the second the combined one at the bottom, so the arm order in the source picks which arm
+  gets which offset (io-media-nvidia `park/nvma_heap_alloc_pitched.cc`: `if (id == 1)` first).
+- **Byte members compared as one masked word**: `mov.l @(8,r4); and 0xffff` on both sides of an `operator==` is
+  two adjacent `unsigned m : 8;` bitfields (fold merges their compares; three give `0xffffff`). The same
+  bitfields copy byte by byte where `char` members of a three-byte tail fold into a `dt` copy loop
+  (MMI3GApplication `usb/usbDeviceRecord.cc`).
+- **An 8-byte argument above two `int` temporaries in the frame**: an aggregate local or temporary always gets the
+  lowest slot, whatever the declaration order; scalars whose address is taken get theirs later, in argument
+  evaluation order. When the two words of a `const &` argument sit above the scalar temporaries (`{36, 0}` at
+  `@(12)`/`@(16)` above `0` and `3`), the argument is a `long long` temporary: `o->req(3, 36LL, &m, 0)`
+  (MMI3GApplication `eng/levelRequest.cc`).
+- **A `short` parameter stored to `@r15` at entry and reloaded with `mov.w`/`extu.w` at each use**: its address
+  is taken by an inline that takes a reference, `template <class T> void nv_align(T &v, unsigned m) { v = (v + m) &
+  ~m; }`; both masks are computed into locals before the first call when the original loads both fields before
+  the first store (io-media-nvidia `park/nvma_heap_alloc_pitched.cc`).
+- **A table base in a register with `add #16`/`add #17` for an entry's fields** (`mov.l tab,r3; mov r3,r7; add
+  #16,r7`, then `mov r3,r6; add #17,r6` in each arm) where ours loads `tab+16` as one constant: the index is a
+  variable (`int heap = 2; e = &tab[heap];`) and the unit has `-fno-gcse`; gcse's constant propagation folds the
+  `reg + 16` back into one constant.
+- **A value read before a call that may write memory** (`mov.l @r13,r12` ahead of a `memset` whose message gets it
+  later) is read into a local before the call in the source: `int hv = *h; memset(m, 0, sizeof m); ... m[13] = hv;`
+  (io-media-nvidia `nvma_rm_pool_alloc.cc`, 84 to 50).
+- **A `switch` whose call cases share `jsr @r0; tst r0,r0; mov r0,r7; bf out`**: each case writes `ret = f(); if
+  (!ret) err = 3;` and `break`s to a plain `return ret;`, and crossjumping merges the copies. One shared `if (!ret)`
+  after the `switch` tests the copy (`mov r0,r7; tst r7,r7`) and makes the flag-setting cases jump back to it
+  (io-media-nvidia `nvma_layer_ctl.cc`, with each bit test `__builtin_expect(..., 0)` for the out-of-line call).
 - **A virtual call's vptr loaded before a temporary's constructor** (`mov.l @r0,r8` right after the object's
   getter, the constructor call next, then `add #64,r8` and the slot load): the temporary's address is written in
   the argument list, `e.setElement(&CValue(t[i]), i)` (GCC 3.4 only warns "taking address of temporary"). A
@@ -438,6 +472,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     r10,r7` before each) where ours reloads it from the pool per call is an inline parameter passed that constant
     (`PDI_Decode(..., 0x800, ...)` with `size` in the calls): a non-`const` parameter keeps its own pseudo. Fields
     loaded ahead of the inline's first tests are locals initialised from them at its top (PDI_ParseLines).
+  - One callee-saved register holding a different variable in each phase of a function (`ret` in a receive loop,
+    the dequeued command in the next loop, the index in the last) is one inlined helper per phase with its own
+    locals; declaration orders and shared variables stay off by a register (bt_coreRun, 457 to 0 halfwords).
+  - Frame addresses (`mov r14,r5; add #28,r5`) set up before a block's first test and used as pointers later are an
+    inline helper's out-parameters, and that test is inside the helper (bt_muxRxCmd's frame parse with its length
+    check). The parameter order follows the order the addresses are set up.
+  - A parameter copy (`mov r8,r10`) made on one branch whose uses in that branch's extended block still read the
+    original register is the same inline-parameter copy: cse canonicalises it to the older register, so only uses
+    past a join show the copy (bt_muxRxCmd's PN command helper).
   - An address-taken local the original loads ahead of a final `a && b` test (in the first test's delay slot) and
     stores in its body is an inline's argument: `putRx(m, rx, buf, len)` with both tests inside. Written in place,
     no dummy or flag reached it, and the dummies that came close were stale once the inline was in
@@ -455,6 +498,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   spellings. A step repeated at the loop bottom before the test (`n--; p++; cmp/pl` at entry and again before the
   back branch) is the step in the `for` header, `for (n--, p++; n > 0; n--, p++)`, not `n--; p++; if (n < 1) break;`
   inside `for (;;)` (PDI_ParseLines).
+- **Unsigned clamp without `extu`**: `mov.w @r3,r2; cmp/hi #127; bf; mov #127,r2; mov.w r2,@r3` on a field is
+  `short v = c->mtu; if (v < 0 || v > 127) v = 127; c->mtu = v;` (fold makes the range test unsigned). As a
+  one-armed `if` cse skips the block and keeps the struct pointer for a following call; the ternary `x > 127 ?
+  127 : x` builds a diamond and ours recomputed the pointer, and a conditional store reloaded it (bt_muxRxCmd, 32
+  to 0).
+- **`mul.l` against `mulu.w` for a `ushort` index**: `&g.conn[g.idx]` gives `mulu.w` with its own `mov #28`, while
+  field accesses `g.conn[g.idx].f` that share one `mov #28` give `extu.w` and `mul.l`; a `conn` pointer local for
+  some fields and indexed accesses for others reproduces a mix (bt_coreRun).
 - **Case ranges in a byte test**: `cmp/ge K; bf ok; cmp/gt K+1; bf hit; add #-L; cmp/hi #M; bt ok` on an `extu.b`
   value is a `switch` with consecutive labels (`case 0xc0: case 0xc1: case 0xf5: ... case 0xff:`), which GCC merges
   into ranges. A case that jumps past the default's flag test straight to its store repeats that store in its own
@@ -1068,6 +1119,10 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   copy is emitted after `NOTE_INSN_FUNCTION_BEG`, where alias analysis no longer gives the argument register its
   base value, so `base_alias_check` cannot tell the store from the frame and sched2 keeps the order. It costs no
   code (MotHfp15_Poll, Hfp10Clcc_Poll).
+  The copy also moves a pointer parameter's callee-saved register against another value's (the parameter in r12
+  and a call result in r11 where the original has them the other way round, declaration orders and a named local
+  for the result no help): `struct X *d = c;` at the top, every access through `d` (SSSProcess
+  sAmxOutputChannel_CbGetNodeState, 8 to 0).
 - **A local struct's field reloaded after every store through a parameter**: where the original re-reads a word of a
   local message (`mov.l @(4,r3),r0` per bit-field, `r3` = `&msg + 16`) and ours loads it once, the reads go through a
   pointer local that is set twice (`struct S *s = 0;` at the top, `s = (struct S *)&m->f;` in the arm): a pseudo set
@@ -2167,6 +2222,14 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   union contains, so a pointer load the original hoists above an `int` store sits after it in ours when the union
   also holds that pointer type. Write the overlapping member as plain fields and reach the other view through a
   cast pointer (capture start's stats against its notifier, `nv_capture.cc`, 25 to 15).
+- **An array modelled inside a header union**: a load through a member of an anonymous union conflicts with every
+  store into the containing global, so ours reloads a table's pointer (`mov.l @r4,r4`) after a `short` store
+  through it where the original reuses it. A file-local non-union view of the same symbol with the real nesting
+  (`mux[m].dlc[j]` for btstack.h's union `dlc[m][j]`) fixes it, and GCC still folds `m * 0x760 + j * 16` into
+  `(m * 118 + j) << 4` (bt_muxRxCmd).
+- **Stores swapped by sched2**: a store to a `void *` field of a local event struct and one through an `unsigned
+  char *` field of a packet have different alias sets, so the scheduler may swap them; giving the event field the
+  same pointer type keeps the source order (bt_coreRun's `ev.p`).
 - **One field in alias set 0**: when a stack struct's stores sit in the wrong order against neighbouring loads, a
   union around the whole struct can order all its stores too strictly. Wrapping only the one field
   (`union { void *p; } buf;`) puts just that store in alias set 0 (BssSppcrd_WT_CB_Reject, which also took a `zero`
@@ -3458,6 +3521,18 @@ Before rewriting control flow or shuffling locals, verify every callee and param
     `memcpy` call.
   - A value loaded into `r7` before a test (`mov.l @r11,r7; cmp/gt r10,r7`) is an extra variadic argument of a later
     trace call on a path with no call in between (`trace.warning(fmt, i, n)`), not a spare register.
+  - Two words stored into a frame local that is then passed by reference, all as `@(d,r14)` with the `&local`
+    `add #4,rN` in the call's delay slot, are one 8-byte value, not two `int` stores (those get rewritten to
+    `@(4,rN)` off the early `&local`): a by-value `struct { int a, b; }` parameter copied as a whole
+    (`p.m_cb = cb`), or a zero high word, `unsigned long long r = (unsigned)m_c8` for a `const unsigned long long &`.
+  - `i < l.count()` through an inline accessor gives `mov rA,r4; mov.l @rA` (the list address copied for the later
+    `at(i)` call) where `i < l.m_count` folds the load into `@(r0,rN)`.
+  - A 6-word argument split between `r7` and five stack words is six scalar arguments; a 24-byte struct by value goes
+    to the stack whole.
+  - Vtable loads `@(20,r12)` next to a `this + 20` register used for a non-virtual call are a second base class at
+    offset 20 (`class X : public A, public B`); a `B *b = (B *)((char *)this + 20)` local loads them through `@b`.
+  - `mov.w @r1,r0; shlr2 r0; and #1,r0` is `(m_8 >> 2) & 1` on an `unsigned short`; a 1-bit bitfield gives
+    `mov #4; and`.
   - Loads that happen after several `at(l, i)` calls (pointer spilled or kept in `r11`, `@(16,r11)` read at push time)
     are `const T &r = *(T *)(at(l, i) + K);` locals handed to the varargs call; value locals (`+ 17` strings)
     are computed at the call.
@@ -4504,6 +4579,15 @@ Before rewriting control flow or shuffling locals, verify every callee and param
   member gives `add #64; @(36,..)` goes through an inline `const int &` accessor; a constant store with the zero in
   another register likewise through an inline setter taking `const int &`. A store through a fully computed
   address instead of `@(r0,rN)` is `int z = 0; a[i] = z;`.
+- **Which base a split field offset gets**: the base register of a field past `@(60,rN)` names the source spelling.
+  GCC's own split (`add #64; @(52)`/`@(56)` for a 64-bit field at 116) comes from a plain member
+  (`char pad[116]; long long m_f;`). A cast reference (`*(long long *)((char *)this + 116)`) gives a folded
+  `add #116; @r1`. A base the compiler would not choose (`add #124; @(16,r1)`, `0xbc + @(12)`) is an explicit
+  sub-struct: `((int *)((char *)this + 124))[4]`, `((Sub *)((char *)this + 0xbc))->v`. A `long long` written as
+  `((long long *)((char *)this + K))[0] = *(const long long *)&v` keeps the DImode split
+  (`((K + 4) & ~60) - 4` base, so `0xfc + @(40)` for 0x124 and `@(0,r1)` for 0x1fc). Member-wise
+  `o.x = v.x; o.y = v.y;` reuses one register for both words where a struct copy loads both first (MMI3GApplication
+  `hb/guardSetterObj.cc`).
 - **Locals and frame slots**: class-type locals get their slot at the declaration, addressable scalars when their
   address is first taken; temporaries reuse one slot, named locals keep their own. A POD local small enough for a
   register sits after locals with destructors unless it gets an empty inline `~T() {}`; the same empty destructor
