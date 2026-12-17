@@ -105,14 +105,12 @@ objects plus the asm generated from the firmware file for everything not yet in 
   vtable, the typeinfo or any code of its own that uses them, and the two empty functions after them. The static
   init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
-- `Sensors::AtmelGpsUpdate` (`0x08056de0`-`0x080593c0`): the constructors, `waitString` and `send`/`command`
-  are in C++ (`src/vdev-flexgps/Sensors/AtmelGpsUpdate*.cpp`); `start`, `getProgress`, `waitBytes`, `writeBlock`
-  and the state machine `run` stay asm (Parked). The adapter models the class as `GpsUpdater` in `navlibs.h` and
-  binds its C1 constructor by an `export` line; the C constructors reference the vtable (`0x08089158`, in the asm
-  run's `.rodata` with the typeinfo `0x0808916c`, base `GpsUpdate` typeinfo `0x08086340`, and the `UPD:` strings
-  `0x08089194`-`0x08089534`) by an `export` line too. Once `start` (the key function) is in C, the
-  `0x08056de0` object takes `.rodata=08089158` and the vtable export goes. The whole unit must end up in one
-  object: `run` inlines `send`, `command` and `waitString`/`waitBytes`.
+- `Sensors::AtmelGpsUpdate` (`0x08056de0`-`0x080593c0`, built with `-m4`): the constructors, `start` (with the
+  vtable/typeinfo at `0x08089158`-`0x08089194`), `getProgress`, `waitString`, `waitBytes` and `send`/`command`
+  are in C++ (`src/vdev-flexgps/Sensors/AtmelGpsUpdate*.cpp`); `writeBlock` and the state machine `run` stay asm
+  (Parked). The adapter models the class as `GpsUpdater` in `navlibs.h` and binds its C1 constructor by an `export`
+  line; the vtable references `run` (`0x08057820`) and base `GpsUpdate` typeinfo (`0x08086340`) by `export` lines.
+  The whole unit must end up in one object: `run` inlines `send`, `command` and `waitString`/`waitBytes`.
 - `ubxFrame.cpp` (`ubxChecksum`, `ubxFrameOk`, `ubxPack`, `ubxPackPoll`, `0x08054400`-`0x08054680`) is built
   `-fno-unit-at-a-time` like `GpsConfigurator.cpp`. `UbxFrame` has the checksum bytes at +6/+7 and a 256-byte payload.
 - `GpsConfigurator.cpp` is a whole unit built `-fno-unit-at-a-time` (functions in definition order, its non-virtual
@@ -127,17 +125,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
 
 - `Sensors::AtmelGpsUpdate` drafts are in `src/vdev-flexgps/park/AtmelGpsUpdate.cpp` (the whole unit, not built;
   the matched members are the committed ones).
-  - `start` (`0x08056f20`), 7 of 96: the stores after the print in the order `m_loader`, `m_loaderLen`, `m_state`,
-    `m_fw`, `m_result`, `m_pos`, `m_fwLen`, `m_lastPos` and the chunk minimum as `n = 1024; if (m_txSize - 12 < n)
-    n = m_txSize - 12;`. Left: sched2 puts the `m_lastPos` store after the `+28`/`+16` stores ahead of the
-    `getTxBuffSize` call. A sweep over all 40320 orders of the eight stores found nothing better; the `if (n >
-    1024)` form is 17.
-  - `getProgress` (`0x08056fe0`), 10 of 32 with `if (m_state == 0 || m_fwLen == 0) return 0; return m_pos * 100 /
-    m_fwLen;`: only registers (the original has the result and call address in r7, `this + 64` in r3, `m_pos`
-    in r2). Tried a `p` local (25), nested ifs and ternaries.
-  - `waitBytes` (`0x080570a0`), 10 of 64 with the deadline in a local stored last: sched2 order of the last three
-    stores. Tried every order of those stores (best 14), `waitString` inlined plus the count, and if/else for the
-    deadline (32).
   - `writeBlock` (`0x08057280`, 1.4 KB), 210 of 736: erase, write and magic paths in that order, `n + 12 <= left`
     with the NOWRITE print in the else, the magic checksum loop over `unsigned int i`. Left: register allocation
     (the loop index in r13 vs ours r11, `m_dbg` in r2 vs r4) and 32 bytes less code. Tried the write path ahead of
