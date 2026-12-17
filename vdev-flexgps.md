@@ -105,8 +105,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
   vtable, the typeinfo or any code of its own that uses them, and the two empty functions after them. The static
   init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
-- `Sensors::AtmelGpsUpdate` (`0x08056de0`-`0x080593c0`): the constructors, `waitString` and `send`/`command`
-  are in C++ (`src/vdev-flexgps/Sensors/AtmelGpsUpdate*.cpp`); `start`, `getProgress`, `waitBytes`, `writeBlock`
+- `Sensors::AtmelGpsUpdate` (`0x08056de0`-`0x080593c0`, built with `-m4`): the constructors, `getProgress`, `waitString` and `send`/`command`
+  are in C++ (`src/vdev-flexgps/Sensors/AtmelGpsUpdate*.cpp`); `start`, `waitBytes`, `writeBlock`
   and the state machine `run` stay asm (Parked). The adapter models the class as `GpsUpdater` in `navlibs.h` and
   binds its C1 constructor by an `export` line; the C constructors reference the vtable (`0x08089158`, in the asm
   run's `.rodata` with the typeinfo `0x0808916c`, base `GpsUpdate` typeinfo `0x08086340`, and the `UPD:` strings
@@ -132,9 +132,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
     n = m_txSize - 12;`. Left: sched2 puts the `m_lastPos` store after the `+28`/`+16` stores ahead of the
     `getTxBuffSize` call. A sweep over all 40320 orders of the eight stores found nothing better; the `if (n >
     1024)` form is 17.
-  - `getProgress` (`0x08056fe0`), 10 of 32 with `if (m_state == 0 || m_fwLen == 0) return 0; return m_pos * 100 /
-    m_fwLen;`: only registers (the original has the result and call address in r7, `this + 64` in r3, `m_pos`
-    in r2). Tried a `p` local (25), nested ifs and ternaries.
   - `waitBytes` (`0x080570a0`), 10 of 64 with the deadline in a local stored last: sched2 order of the last three
     stores. Tried every order of those stores (best 14), `waitString` inlined plus the count, and if/else for the
     deadline (32).
