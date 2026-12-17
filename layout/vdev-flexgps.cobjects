@@ -20,6 +20,7 @@
 080426e0 src/vdev-flexgps/FlexGPS_DatenAusserh_TelegrEmpf.c .rodata=08080458
 08042860 src/vdev-flexgps/FlexGPS_GPS_SendVersionRequest.c .rodata=080804d4
 080428a0 src/vdev-flexgps/FlexGPS_GetUbxConfig.c .rodata=080804f8
+08042940 src/vdev-flexgps/FlexGPS_GPS_VersionenAbfragen.c .rodata=08080518
 08042cc0 src/vdev-flexgps/FlexGPS_GPS_HWStatusAbfragen.c .rodata=08080664
 08042de0 src/vdev-flexgps/FlexGPS_GPS_AntennenStatusAbfragen.c .rodata=080806cc
 08042f80 src/vdev-flexgps/FlexGPS_getGPSFlashStatus.c .rodata=080807a4
