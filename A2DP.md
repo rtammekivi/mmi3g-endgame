@@ -69,12 +69,15 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   mono, VBR if the phone has it, the phone's bit rate up to 256000; six bytes, the phone's capabilities against
   the endpoint's `80 01 8C 83 E8 00`), start. When a step fails it connects again with SBC as before; a
   connection that got past its connect is disconnected first (the one stream slot), also when SBC is the one that
-  fails. No SBC try after an AAC connect that ended in a page timeout (reason 4): the phone is not there. A
+  fails. No SBC try when the link to the phone did not open for the AAC connect (`btp_linkEvent` with an error,
+  kept in `a2dp_linkError`): the phone is not there and a second connect would page it again. The stack's own
+  reason for a failed connect says nothing, `a2dp_evReleased` always gives 254. A
   failed connect does not count the device's connections down: `a2dp_connEvent` sends the stack's disconnected
   notification for a connect that never sent connected, and stock counted it. The AAC one is not sent at all,
   the SBC one is forwarded and `history_event` leaves the count alone for it.
   Media open then carries codec type 2 and MediaRm reports AAC as it does for a link the phone opened. Trace:
-  `a2dpcodec <codec> <step that failed, 0 none> <AAC connect reason>`, `connfail <seid> <reason> <type>`. Not
+  `a2dpcodec <codec> <step that failed, 0 none> <link error>`, `btplink <error> <status>`,
+  `connfail <seid> <reason> <type>`. Not
   on the car yet; open there: a phone without AAC (whether SBC connects right after the failed AAC connect, or
   needs a pause), the car and the phone connecting at the same moment.
 - Stack: `a2dp_connEvent` case 48 and `openA2dpDevice`/`openAvrcpDevice` reject when their slot table is full.
@@ -390,7 +393,8 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 | Tag | Fields |
 |---|---|
 | `connev`, `conn48` | `a2dp_connEvent`: type status state; index busy count |
-| `a2dpcodec` | the car's own A2DP connect: codec type (2 AAC, 0 SBC), the step that failed (0 none, 1 connect, 2 no common configuration, 3 configure, 4 start), the stack's reason of a failed AAC connect |
+| `a2dpcodec` | the car's own A2DP connect: codec type (2 AAC, 0 SBC), the step that failed (0 none, 1 connect, 2 no common configuration, 3 configure, 4 start), the error of the link open when the phone was not reached |
+| `btplink` | the result of opening the link to the phone for an A2DP connect: 0 when it opened, else 1; the link's status byte |
 | `connfail` | a connect the stack could not complete: endpoint seid, reason, type |
 | `swrite`, `iocb` | `a2dp_streamWrite` command slot result; `a2dp_ioCallback` type status active |
 | `gapconn`, `gaprej` | every GAP service connect (0 passed on, 1 busy, 4 record already there) and reject |

@@ -72,9 +72,9 @@ struct a2dp_endpointConn {
 
 extern void *a2dp_srcItems __asm__("d_083b8b68");
 extern void *a2dp_sinkItems __asm__("d_083b8b6c");
-extern int a2dp_aacConnectReason;
+extern int a2dp_linkError;
 
-enum { CODEC_SBC = 0, CODEC_AAC = 2, SERVICE_A2DP_SOURCE = 2, REASON_PAGE_TIMEOUT = 4 };
+enum { CODEC_SBC = 0, CODEC_AAC = 2, SERVICE_A2DP_SOURCE = 2 };
 int MCtrl_BssAvrcpAccept_Call(struct MCtrl *m, struct MCtrl_inst *inst, int *out) __asm__("FUN_0822ce30");
 int MCtrl_BssAvrcpConnect_Call(struct MCtrl *m, struct MCtrl_inst *inst) __asm__("FUN_0822d128");
 int MCtrl_MediaOpen_Call(struct MCtrl *m, struct MCtrl_inst *inst, int reopen) __asm__("FUN_0822d640");
@@ -232,7 +232,7 @@ static int sMCtrl_A2dpOpen(struct MCtrl *m, struct MCtrl_inst *pInst, int codec)
     int step = 1;
 
     pInst->codecType = codec;
-    a2dp_aacConnectReason = 0;
+    a2dp_linkError = 0;
     if (MCtrl_BssA2dpConnect_Call(m, pInst) == 0) {
         step = 2;
         if (sMctrl_CalculateBestFeatureMatch(m, pInst) == 0) {
@@ -248,7 +248,7 @@ static int sMCtrl_A2dpOpen(struct MCtrl *m, struct MCtrl_inst *pInst, int codec)
             pInst->a2dpHandle = -1;
         }
     }
-    a2dp_dbg_conn("a2dpcodec", codec, step, a2dp_aacConnectReason);
+    a2dp_dbg_conn("a2dpcodec", codec, step, a2dp_linkError);
     return step;
 }
 
@@ -427,7 +427,7 @@ static int sMCtrl_Connect(struct MCtrl *m, const char *BTAddress, const char *pS
                 if (svcType == SERVICE_A2DP_SOURCE &&
                     (sMCtrl_HasAacEndpoint(a2dp_srcItems) || sMCtrl_HasAacEndpoint(a2dp_sinkItems))) {
                     step = sMCtrl_A2dpOpen(m, pInst, CODEC_AAC);
-                    reached = step != 1 || a2dp_aacConnectReason != REASON_PAGE_TIMEOUT;
+                    reached = step != 1 || a2dp_linkError == 0;
                 }
                 if (step != 0 && reached)
                     step = sMCtrl_A2dpOpen(m, pInst, CODEC_SBC);

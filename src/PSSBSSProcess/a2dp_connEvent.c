@@ -110,7 +110,6 @@ char a2dp_mapReason(unsigned char reason) __asm__("FUN_081da374");
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 void a2dp_connEvent(struct a2dp_bt_ev *ev, struct a2dp_ep_conn *ctx) __asm__("FUN_081da514");
 
-int a2dp_aacConnectReason = 0;
 int a2dp_connectFailed = 0;
 
 #define STATUS(ev, evt) \
@@ -262,9 +261,7 @@ void a2dp_connEvent(struct a2dp_bt_ev *ev, struct a2dp_ep_conn *ctx)
                 ntf.list = list;
                 e = &evt;
                 a2dp_dbg_conn("connfail", ctx->seid, ev->reason, ctx->type);
-                if (ctx->seid == 2)
-                    a2dp_aacConnectReason = ev->reason;
-                else {
+                if (ctx->seid != 2) {
                     a2dp_connectFailed = 1;
                     a2dpctrl_notify(&ntf);
                     a2dp_connectFailed = 0;
