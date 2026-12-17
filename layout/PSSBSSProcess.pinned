@@ -30,6 +30,7 @@
 #: patch FUN_081ccab0
 082300b0 src/PSSBSSProcess/MediaRm_GcfMsgMgr_Event_ConnectionStateCB.c
 #: patch FUN_082300b0
+#: patch FUN_08230120
 081b304c src/PSSBSSProcess/BssGap_CallServiceConnectCB.c
 #: patch FUN_081b304c
 081b06e0 src/PSSBSSProcess/BssGap_CallServiceRejectCB.c
