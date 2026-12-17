@@ -51,7 +51,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - NavLibs Util splits around its parked functions: `parser.cpp` ends with `peekChar`, `parser-strings.cpp`
   (`quoted`, `token`, `compare`) defines `skipDelims`/`skipToken` again as `inline` for the copies it inlines, and
   `parser-pos.cpp` takes the delimiter literal as `s_08089614`. C calls into the parked asm functions by asm label
-  (`FUN_0805ac00` for `strnicmp`, `FUN_0805a920`, `FUN_0805aa40`). Ghidra misses `compare` (`0x0805a3a0`), the
+  (`FUN_0805a920`, `FUN_0805aa40`). Ghidra misses `compare` (`0x0805a3a0`), the
   bit reader's constructor pair (`0x0805a620`/`0x0805a640`), the byte swaps (`0x0805a6a0`/`0x0805a6c0`), the bit
   stream's init and ok (`0x0805a8e0`/`0x0805a900`), the decoder wrapper (`0x0805ab60`), the two `stricmp` copies
   (`0x0805ab80`/`0x0805abc0`), the hook setter (`0x0805ad00`) and the parser's default constructor pair
@@ -105,7 +105,7 @@ objects plus the asm generated from the firmware file for everything not yet in 
   two empty functions at `0x08054240`/`0x08054260` that nothing references (no pool word or vtable slot holds
   their address). A C run for `0x080541e0`-`0x08054280` has to emit the three UbxGps functions without the
   vtable, the typeinfo or any code of its own that uses them, and the two empty functions after them. The static
-  init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). Then `GpsStreamDecoder::decode` (`0x08054680`). They are the
+  init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
 - `Sensors::AtmelGpsUpdate` (`0x08056e80`-`0x080593c0`, all asm; the adapter models it as `GpsUpdater` in
   `navlibs.h` and binds its constructor by an `export` line): the firmware updater for the ATR062x receivers, the
@@ -139,12 +139,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
 ## Parked
 
 - NavLibs Util drafts are in `src/vdev-flexgps/park/navlibs-util.cpp` (not built).
-- `0x0805a420` (Util parser `expect`: compare a word at the position with `compare`, skip it and the delimiters),
-  55 of 128: the original keeps the `compare` call out of line and falls through on a null position. Tried early
-  returns, one nested `if (s)`, a result local, `compare(...) == 0`, `m_buf + m_pos &&` in the caller, `current()`,
-  six `compare` shapes together with three `expect` shapes (none keeps `compare` matching and moves the call), and
-  the strncmp/strnicmp choice written out in `expect`. `-fno-guess-branch-probability` and `-fno-reorder-blocks`
-  are worse (75 of 112).
 - `0x0805a920` (Util bit stream read of `n` bits, 7 per character from `%`), 46 of 144: block layout matches with
   `for (;;) { if (have >= n) break; ... }` (a `while` duplicates the test and hoists `s->p`) and
   `s->nbits = have + 7; have = s->nbits;`; the draft's order (`s->p++` first at the end of the body) puts `have`
@@ -157,12 +151,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
   original has r10 and the `0xa9` constant in r9, and the 0xa9 arm's two loads. Tried `while (cnt-- > 0)` loops,
   early returns, a result local, a `switch` on the byte, a `char c` local for the dispatch, `src[i++]`,
   `i[src]`/`*(i + src)` and `unsigned char` casts of the pointer.
-- `0x0805ab80`-`0x0805acc0` (Util `stricmp` and `strnicmp`, two copies each), 20 of 32 and 28 of 48: the first
-  character is folded as `int` and narrowed to `unsigned char` after the `xor` (`extu.b r0,r2`), the second not, and
-  the loop leaves on `(d != 0) | (ca == 0)` as `negc`/`movt`/`or` with `bt` back to the top; every single-test form
-  (`do`/`while`, `for (;;)` with `break` or `return`, a `done` flag, a pre-tested `while` with constant initial
-  values) comes out as `(d == 0) & (ca != 0)` with `bf`, and two separate exit tests stay two branches. Also tried
-  `unsigned` and `unsigned char` locals and an inline fold helper.
 
 - Harman C drafts of the parked functions below are in `src/vdev-flexgps/park/` (not built).
 - `FUN_08042de0` (`FlexGPS_GPS_AntennenStatusAbfragen`), 90 of 208: an if-order that matches the layout gives a
@@ -232,11 +220,3 @@ objects plus the asm generated from the firmware file for everything not yet in 
   the six count zero stores ahead of the loop (720 builds) gave 480 to 445 with `m_satQ7` first and `m_satQ5`
   ahead of `m_satQ3`/`m_satQ4`; the five count tests in other orders get 441 (the original tests them in source order, `> 0` to `== 7`),
   and the frame stays 8 bytes larger in all of them.
-- `FUN_08054680` (`GpsStreamDecoder::decode`), 168 of 736 (draft `src/vdev-flexgps/park/GpsStreamDecoder_decode.cpp`,
-  not built; it heads `GpsStreamDecoder.cpp`'s unit, which then needs `-fno-unit-at-a-time`): the jump table and
-  block layout match with the cases in order 0-10, `m_plainMode` `unsigned short`, the `<=` arms first (plain-mode
-  store, UBX payload store) and the NMEA end test written as one `||` chain with an empty then-arm. What is left is
-  regrename's register choice per case (the original's `c` reloads and field addresses in r8/r10, `this + 21` built
-  in r4 itself); `-fno-rename-registers` gives 433. A greedy case-order sweep got 136 with an unnatural order
-  (regrename's ticks follow the pre-reorder block order); statement swaps found nothing that keeps each store on
-  its side of the calls. The file flags (gcse, cse, scheduling, if-conversion, reorder) are no better.
