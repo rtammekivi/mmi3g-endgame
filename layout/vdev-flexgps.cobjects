@@ -121,6 +121,7 @@
 08057020 src/vdev-flexgps/Sensors/AtmelGpsUpdate_waitString.cpp
 080570a0 src/vdev-flexgps/Sensors/AtmelGpsUpdate_waitBytes.cpp -m4
 08057120 src/vdev-flexgps/Sensors/AtmelGpsUpdate_send.cpp
+08057280 src/vdev-flexgps/Sensors/AtmelGpsUpdate_writeBlock.cpp .rodata=080891cc -m4
 080593c0 src/vdev-flexgps/Sensors/version.cpp .rodata=0808953c
 08059420 src/vdev-flexgps/navlibs-util/parser.cpp .rodata=08089614
 08059ea0 src/vdev-flexgps/navlibs-util/parser-strings.cpp -fno-builtin
