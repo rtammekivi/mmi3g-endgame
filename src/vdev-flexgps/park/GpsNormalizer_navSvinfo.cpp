@@ -12,7 +12,7 @@ inline void GpsNormalizer::setTime(int quality, int time)
 {
     if ((m_prevQuality > 15 || m_quality > 15) && quality <= 15) {
         if (m_badCount++ > 15)
-            m_prevQuality = 0;
+            m_prevQuality = GPS_TQ_NONE;
         return;
     }
     m_badCount = 0;
@@ -21,7 +21,7 @@ inline void GpsNormalizer::setTime(int quality, int time)
         m_data.m_time = time;
         m_prevQuality = m_quality;
     }
-    m_quality = quality;
+    m_quality = (GpsTimeQuality)quality;
 }
 
 inline int GpsNormalizer::median(int *a, int n)
@@ -47,12 +47,12 @@ void GpsNormalizer::navSvinfo(const UbxFrame *const f)
     m_data.m_satValid = 1;
     m_data.m_resMode = 0;
     m_data.m_satCount = msg.getData()[4];
+    m_data.m_satQ7 = 0;
     m_data.m_x2a = 0;
     m_data.m_x2c = 0;
+    m_data.m_satQ5 = 0;
     m_data.m_satQ3 = 0;
     m_data.m_satQ4 = 0;
-    m_data.m_satQ5 = 0;
-    m_data.m_satQ7 = 0;
     for (int i = 0; i < msg.getData()[4]; i++) {
         if (i > 15)
             break;
