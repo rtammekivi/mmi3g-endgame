@@ -1008,8 +1008,9 @@ they wait for a separate agent with a fresh approach.
   the default arm's zeros written bitrate, channels, frame, rate (18 of the 24 orders) give the original store
   order (72); left are `err` in r6 against r7, the fresh zero and the AMR arms' renames, and the `@(4,r9)` store
   sinking into the join; `err` declaration order or type, an `if`-set -2 and `!= 0` tests don't move them; a
-  second pointer `q` for the DSI bytes and `err` pinned to r7 take it to 52, greedy pin stacking on top doesn't; hp23: the draft without its pins is 65, with `mp4_video_info.cc`'s `-fno-optimize-sibling-calls` 27; hp29: the virtual-base sweep, strict (57 without) or not, stays 27), **Hard-parked.** Rounds m3, m5, m6, m8, m9. `FUN_0812f080` (`park/mp4_rd_read_prev.cc`: duplicated `*flags` reload).
+  second pointer `q` for the DSI bytes and `err` pinned to r7 take it to 52, greedy pin stacking on top doesn't; hp23: the draft without its pins is 65, with `mp4_video_info.cc`'s `-fno-optimize-sibling-calls` 27; hp29: the virtual-base sweep, strict (57 without) or not, stays 27).
   `mp4_rd_fill.cc` (`FUN_0812ea20`): `-fno-strict-aliasing`, `u64 d = r->scale * dur / r->timescale;` before `mp4_media_find`, and `r->scale` on the left of all three 64-bit multiplies (`r->scale * (r->start + dur)`, `r->scale * dur`, `r->scale * r->start`).
+  `mp4_rd_read_prev.cc` (`FUN_0812f080`): `-fno-optimize-sibling-calls -fno-strict-aliasing` (as in `mp4_reader.cc`), `if (e) goto read;` inside `do { ... } while (f & 1);` so GCSE PRE duplicates `*flags` onto both loop-exit edges (`0x812f112` and `0x812f2a0`), and `first:` ordered before `if (dur)` so `regrename` picks `r10` in `first:` and `r3`/`r14`/`r2` in `if (dur)`.
   Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
   take other registers). Under it `x->f & m` expands with the register first (`tst r3,r0`); a block-local `u32 s =
   x->f;` inside the loop gives `tst r0,r3`. A pointer that should lose global allocation to a later byte value is

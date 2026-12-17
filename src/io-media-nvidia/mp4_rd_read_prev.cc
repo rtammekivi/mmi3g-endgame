@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -fno-defer-pop */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing -fno-optimize-sibling-calls */
 /* asmtree-syms: __udivdi3_i4=0x08045bac memcpy=0x0804524c */
 typedef unsigned u32;
 typedef unsigned long long u64;
@@ -105,25 +105,25 @@ int mp4_rd_read_prev(Mp4Rd *r, void *buf, u32 *len, u32 *flags, u32 *cts, u32 *d
         goto out;
     if (!r->smp && r->cur > r->nsamples)
         goto out;
-    if (__builtin_expect(*flags & 1, 1)) {
+    if (*flags & 1) {
         do {
             e = mp4_media_sync(r->media, r->cur, &l8, len, &n, &f, &r->x68, 0);
-            __asm__ volatile ("" : : "r" (e));
             if (f & 1) {
                 r->cur--;
                 if (r->cur == 0)
                     goto first;
             }
-        } while (!e && (f & 1));
+            if (e)
+                goto read;
+        } while (f & 1);
     }
+read:
     f = *flags;
     e = mp4_media_read(r->media, r->cur, buf, len, &t, &off, &d, &f, &r->x68);
     if (e)
         goto out;
     if (r->mode) {
-        { register int k_l __asm__("r4") = 0x6d706f64;
-        e = mp4_track_atom(r->track, k_l, &atom);
-        }
+        e = mp4_track_atom(r->track, 0x6d706f64, &atom);
         if (e)
             goto out;
         if (atom) {
@@ -154,13 +154,14 @@ int mp4_rd_read_prev(Mp4Rd *r, void *buf, u32 *len, u32 *flags, u32 *cts, u32 *d
             }
         }
     }
-    if (dur)
-        *dur = d;
-    goto out;
+    goto do_dur;
 first:
     r->cur = 1;
     e = 1;
-    __asm__ volatile ("" : : "r" (e));
+    goto out;
+do_dur:
+    if (dur)
+        *dur = d;
 out:
     return e;
 }
