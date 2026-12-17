@@ -5595,3 +5595,21 @@ places it where the original has it (io-media-nvidia `nv_ts_section_packet.cc`, 
   b0(); char pad[16]; }; struct C : Base, Sub {};`) — the primary base must declare a `virtual` method so Itanium ABI
   keeps `Sub` at `+20` rather than promoting it to offset 0 — and bind `Sub *sub = this;` in the branch where the
   firmware keeps `this + 20` in a callee-saved register (MMI3GApplication `089bfdb8`, `089b7a94`).
+- **Preloaded default `switch` inside a variadic trace argument**: an inline helper `const char *s = s_def; switch (v)
+  { case 0: s = s_0; break; case 1: s = s_1; break; } return s;` called inside `t.info(..., nm(f(this)))` loads `s_def`
+  before `tst r0,r0`, branches to `s_0`/`s_1` with `bt.s`, and lets `dbr` steal `add #-4,r15` into the branch delay
+  slots (MMI3GApplication `08434a54`).
+- **`bool found = false;` declared right before `for (unsigned char i = 0; i < N && !found; i++)`**: using C++ `bool`
+  instead of `int` keeps the loop's bottom test as two branches (`cmp/hs; bt.s; tst; bt.s`) instead of `xor/movt/and`,
+  declaring `found` after an earlier `t.info` shortens its live range so `global.c` places it in `r8` ahead of a
+  parameter in `r9`, and `extern const unsigned char N` lets `loop.c` hoist the bound into `r7` from `r1`
+  (MMI3GApplication `084271bc`).
+- **Keeping a temporary alive across a deferred member-pointer call**: when `m_10->set(send(this, x, makeS()))` reloads
+  `m_10` *after* `send(...)` while keeping the temporary `S` alive until *after* `m_10->set(...)`, wrap the inner pair
+  in an inline helper `static inline void set(Self *self, int x, const S &s) { int r = send(self, x, s); self->m_10->set(r); }`
+  so the caller owns `S`'s temporary lifetime while `self->m_10` is loaded after `send` (MMI3GApplication `08424798`).
+- **Loop-bottom list-pointer recomputation (`mov.w K,r10; add self,r10`)**: when a loop over `self + K` computes
+  `r1 = self + K; mov r1,r10; mov.l @r1,r1` at entry and recomputes `r10 = self + K` at the bottom instead of keeping
+  one hoisted pointer, bind `register int *lp0 __asm__("r1") = (int *)(self + K); int *lp = lp0; if (... < *lp0)` at
+  entry and reassign `lp = (int *)(self + K); __asm__("" : "+r"(lp));` at the loop bottom (MMI3GApplication `084381d4`,
+  `0860dae0`, `0860dbf8`, `08439034`).

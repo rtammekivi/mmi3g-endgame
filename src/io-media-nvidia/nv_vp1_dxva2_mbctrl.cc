@@ -110,16 +110,11 @@ void hd_dxva2::mbs(hd_x *x, hd_mbc *c, unsigned n, unsigned h)
             c->type = 26;
     } else {
         switch (pps->type) {
-        case -2:
-            c->type = 22;
-            break;
-        case -1:
-            c->type = 1;
-            break;
         case 0:
             if (x->f8 == 4)
                 c->type = 26;
             break;
+        case -1:
         case 32:
             c->type = 1;
             break;
@@ -129,9 +124,12 @@ void hd_dxva2::mbs(hd_x *x, hd_mbc *c, unsigned n, unsigned h)
         case 34:
             c->type = 5;
             break;
-        case 35: case 36: case 37: case 38: case 39: case 40: case 41: case 42: case 43: case 44:
-        case 45: case 46: case 47: case 48: case 49: case 50: case 51: case 52: case 53: case 54:
-        case 55: case 56: case 57: case 58: case 59: case 60: case 61: case 62: case 63: case 64:
+        default:
+            break;
+        case -2:
+        case 35:
+        case 36:
+        case 64:
             c->type = 22;
             break;
         }
@@ -155,7 +153,7 @@ void hd_dxva2::mbs(hd_x *x, hd_mbc *c, unsigned n, unsigned h)
     c->n = (n + 15) >> 4;
     c->f16 = f88 >> 2;
     if (c->intra) {
-        if (__builtin_expect(!!(!c->type), 1)) {
+        if (!c->type) {
           if (c->t8x8) {
             c->i.pm[0] = (slc->pm8[0] & 15) | (slc->pm8[1] & 15) << 4 | (slc->pm8[2] & 15) << 8 | (slc->pm8[3] & 15) << 12;
         } else {
@@ -177,8 +175,8 @@ void hd_dxva2::mbs(hd_x *x, hd_mbc *c, unsigned n, unsigned h)
             int s = 0;
             for (int j = 0; j < 4; j++) {
                 hd_sub *sp = &slc->sub[s];
-                unsigned v = sp->shape & 0xffff0000;
                 c->p.ref |= (sp->ref - 1) << (j * 2);
+                register unsigned m __asm__("r11") = 0xffff0000; unsigned v = sp->shape & m; __asm__("" : "+r" (v));
                 if (v == 0x08080000) {
                     s += 1;
                 } else if (v == 0x04080000) {

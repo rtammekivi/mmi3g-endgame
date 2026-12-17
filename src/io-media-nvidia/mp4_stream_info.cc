@@ -1,4 +1,4 @@
-/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-strict-aliasing */
+/* asmtree-cflags: -gcc=q3.3 -O2 -fomit-frame-pointer -frename-registers -fno-optimize-sibling-calls -fno-strict-aliasing */
 /* asmtree-syms: __movstr_i4_even=0x0804506c */
 typedef unsigned u32;
 
@@ -80,7 +80,7 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out) __asm__("FUN_08130b80");
 int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
 {
     Mp4Rates rates = mp4_aac_rates;
-    register int err __asm__("r7");
+    int err;
     Mp4Entry *e;
     err = -2;
     if (out == 0)
@@ -92,24 +92,20 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
     case 0x6d703461: {
             Mp4Mp4vEntry *a = (Mp4Mp4vEntry *)e;
             Mp4DecCfg *cfg = a->esds->esd->cfg;
-            register u32 br __asm__("r5") = cfg->bitrate;
             Mp4Dsi *dsi = cfg->dsi;
-            register char *p __asm__("r3");
+            char *p;
             unsigned char idx;
-            if (br == 0)
-                { br = 3000; }
-            out->bitrate = br;
+            out->bitrate = cfg->bitrate ? cfg->bitrate : 3000;
             p = dsi->data;
             idx = ((p[0] & 7) << 1) | ((p[1] & 0x80) >> 7);
             if (idx == 15) {
                 out->channels = (p[4] & 0x78) >> 3;
-                char *q = dsi->data + 1;
-                {
-                    char a0 = *q++;
-                    char a1 = *q++;
-                    char a2 = *q++;
-                    out->rate = ((unsigned char)(a0 << 1) << 16) | (a1 << 9) | (a2 << 1) | ((*q & 0x80) >> 7);
-                }
+                register char *q __asm__("r2") = dsi->data + 1;
+                u32 rate = (unsigned char)(*q++ << 1) << 16;
+                rate |= *q++ << 9;
+                rate |= *q++ << 1;
+                rate |= (*q & 0x80) >> 7;
+                out->rate = rate;
             } else {
                 u32 ch = (p[1] & 0x78) >> 3;
                 out->channels = ch;
@@ -121,8 +117,8 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
     case 0x73616d72: {
             Mp4Amr *amr = ((Mp4SamrEntry *)e)->amr;
             amr->frame = 16;
-            out->channels = err;
-            out->rate = err;
+            out->channels = 0;
+            out->rate = 0;
             switch (amr->mode) {
             case 0:
                 out->bitrate = 4750;
@@ -153,8 +149,8 @@ int mp4_rd_audio_info(void *r, Mp4AudioInfo *out)
                 out->frame = amr->frame * 27;
                 break;
             default:
-                out->bitrate = err;
-                out->frame = err;
+                out->bitrate = 0;
+                out->frame = 0;
                 break;
             }
         break;

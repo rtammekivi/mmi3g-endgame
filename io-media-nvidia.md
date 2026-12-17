@@ -989,21 +989,19 @@ they wait for a separate agent with a fresh approach.
   (`p->e[i].b`). MP4 (libisomediafile) track helpers (`mp4_track_*.cc`): an unused stack slot is reproduced with an
   unused local and `__asm__("" : : "m"(x))` after the call.
   The library is err/goto-bail C; split parameter checks (`if (!t) return -2; if (!a) return -2;`) give the branchy
-  form, `||` gives movt/or; `-fno-strict-aliasing` for load-before-store order. Parked: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11. `FUN_0812d2c0`
-  (`park/mp4_track_add_udta.cc`): the original's `!a && !b` is `movt; movt; and; tst`, ours folds it (`(a == 0) &
-  (b == 0)`, `int`/`u32` `z`, `z &= !b`, an `else` arm instead of `goto mdat` and split parameter tests don't
-  keep the `and`), and it keeps `t` in r8 and `n` in r9, ours the other way round;
+  form, `||` gives movt/or; `-fno-strict-aliasing` for load-before-store order.
+  `mp4_track_add_udta.cc` (`FUN_0812d2c0`, 352B): matches with the sibling `-fno-optimize-sibling-calls -fno-strict-aliasing`
+  flags (dropping `-fno-regmove` and the 3 old asms); `z = !a && !b; __asm__("" : "+r" (z) : : "r1");` keeps
+  `and r6,r5; tst r5,r5` uncombined and bumps `r1`'s `regrename` tick so `!b` takes `r6`, `t->udta` takes `r7`, and
+  `t->add_atom` takes `r4`.
   `mp4_open.cc` and `mp4_open_avc.cc` take their a/b parameter registers from a volatile `__asm__ ("" : : "r" (b))`
   after `init(0)`; `mp4_track_map_time.cc` has one on `time` before `mp4_track_media`.
   The library (0x812c000-0x8130900) and the plain-C reader/file layer above it need `-fno-optimize-sibling-calls`
-  (no sibcalls in the original except the 0x8130de0 wrapper) and often `-fno-strict-aliasing`. Parked: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11, m12, hp6, hp23, hp29. `FUN_08130b80` (audio info,
-  `park/mp4_stream_info.cc`: fresh zero on the
-  "neither" path where ours stores the known-zero `err`; a hard-register zero is CSEd back to it, and expect or
-  nesting on the `err` test and the single `-f` flags don't help; a `switch` on the type takes it from 85 to 76 and
-  the default arm's zeros written bitrate, channels, frame, rate (18 of the 24 orders) give the original store
-  order (72); left are `err` in r6 against r7, the fresh zero and the AMR arms' renames, and the `@(4,r9)` store
-  sinking into the join; `err` declaration order or type, an `if`-set -2 and `!= 0` tests don't move them; a
-  second pointer `q` for the DSI bytes and `err` pinned to r7 take it to 52, greedy pin stacking on top doesn't; hp23: the draft without its pins is 65, with `mp4_video_info.cc`'s `-fno-optimize-sibling-calls` 27; hp29: the virtual-base sweep, strict (57 without) or not, stays 27).
+  (no sibcalls in the original except the 0x8130de0 wrapper) and often `-fno-strict-aliasing`.
+  `mp4_stream_info.cc` (`FUN_08130b80`, audio info, 608B): `-fno-optimize-sibling-calls -fno-strict-aliasing`;
+  accumulating `out->rate` sequentially (`u32 rate = ...; rate |= *q++ << 9; ...`) avoids spilling `a1` into `r7` in
+  `local-alloc` (freeing `r7` for `err` naturally without pins), `out->bitrate = cfg->bitrate ? cfg->bitrate : 3000;`
+  matches the `esds->esd->cfg` chain, and `register char *q __asm__("r2") = dsi->data + 1;` puts `#9` in `r1` and `a1` in `r2`.
   `mp4_rd_fill.cc` (`FUN_0812ea20`): `-fno-strict-aliasing`, `u64 d = r->scale * dur / r->timescale;` before `mp4_media_find`, and `r->scale` on the left of all three 64-bit multiplies (`r->scale * (r->start + dur)`, `r->scale * dur`, `r->scale * r->start`).
   `mp4_rd_read_prev.cc` (`FUN_0812f080`): `-fno-optimize-sibling-calls -fno-strict-aliasing` (as in `mp4_reader.cc`), `if (e) goto read;` inside `do { ... } while (f & 1);` so GCSE PRE duplicates `*flags` onto both loop-exit edges (`0x812f112` and `0x812f2a0`), and `first:` ordered before `if (dur)` so `regrename` picks `r10` in `first:` and `r3`/`r14`/`r2` in `if (dur)`.
   Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
@@ -2787,16 +2785,10 @@ they wait for a separate agent with a fresh approach.
 - `nv_vp1_dxva2_slice.cc` (0x824e820): the 0x360-byte slice record is a packed struct written through a
   `put16(unsigned char *, unsigned short)` helper, except the first `top` store, which is a plain packed field
   assignment; `o--; o->cnt++` for the repeat path and a separate `int i` per loop.
-- Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_vp1_dxva2_mbctrl.cc` (0x824ecc0, the 32-byte macroblock control record; 133 of 816
-  halfwords). Levers: the mb type tests and the switch read `pps->type` directly (a `short` local drops the
-  `extu.w`/`exts.w`), and the byte-1 bitfields are `unsigned short` (an `unsigned char` `type` narrows the load to
-  `mov.b`). Left: in the B_8x8 sub loop the original stores `c->p.ref` before loading `sp->shape` into r2, so
-  ifcvt hoists the `mov #1,r1`. Reading the shape first gets the hoist but schedules the load above the store.
-  Reading it after the store puts it in r1 and blocks the hoist. The loop constants also take other global
-  registers. The switch's empty default block lands after `case 0`, not after `case 34`; source label order and
-  explicit `case 1..31` don't move it. The `ri` byte copy renames differently. Ruled out: a switch for the
-  sub-shapes (it gives a decision tree), `int`/`~0xffff` masks, a `sh = j * 2` local, `v` declared earlier,
-  byte-pointer stores.
+- `nv_vp1_dxva2_mbctrl.cc` (0x824ecc0, 1632B): the `switch (pps->type)` only maps `-2, 35, 36, 64` to `c->type = 22`
+  (37..63 fall through to `default: break;`, matching the jump table and placing `default:` after `case 34:`);
+  writing `c->p.ref` before `register unsigned m __asm__("r11") = 0xffff0000; unsigned v = sp->shape & m; __asm__("" : "+r" (v));`
+  matches `v` in `r2`, the `mov #1,r1` crossjump hoist, and `r10..r14` (`#3`, `0xffff0000`, `0x08080000`, `104`, `0x5c0`) without `__builtin_expect`.
 - Parked **Hard-parked.** Rounds m3, m5, m6, m8, m9. `park/nv_vp1_dec_p.cc` (`CNvH264PredVP1::dec_p`, 0x8250600; 94 of 704 halfwords after a statement-order sweep). Levers: the luma
   `put` is vtable slot 0 (`put4`, as in `dec_b`), both `put` offsets as their own `int o` statement, one `k`
   declared with `i` at the top and reused as the chroma block counter, `unsigned x`, the chroma `ring[3]` updates
