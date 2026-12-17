@@ -1,2 +1,6 @@
 080743e0 $GCC_3_3_QNX_SRC/libstdc++-v3/libsupc++/pure.cc .rodata.str1.4=0807e000 -gcc=q3.3 -Isrc/ndr/supc++ -I$GCC_3_3_QNX_SRC/libstdc++-v3/libsupc++ -I$CC/include -O2 -fno-delayed-branch -fPIC -weak=__cxa_pure_virtual
 split src/srv_drivehandler/hb/CHBString.cc
+split src/srv_drivehandler/hb/CHBTrace.cc
+split src/srv_drivehandler/hb/CHBTracer.cc
+split src/srv_drivehandler/hb/CHBTraceStream.cc
+split src/srv_drivehandler/hb/CHBFormatString.cc

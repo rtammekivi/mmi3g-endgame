@@ -76,6 +76,7 @@ while read -r addr src rest; do
     done
     src=${src//\$GCC_3_3_QNX_SRC/$GCC_3_3_QNX_SRC}
     case $src in /*) path=$src ;; *) path=$root/$src ;; esac
+    [ -n "$flags" ] || flags=$(sed -n 's|^/\* cflags: \(.*\) \*/$|\1|p' "$path" | head -1)
     if [ -z "$flags" ]; then
         flags="${dhflags[*]}"
         case $path in *.cc) flags+=" -fno-exceptions -fno-rtti -fno-builtin" ;; esac
@@ -89,6 +90,7 @@ while read -r addr src rest; do
         case $f in
             -gcc=2.95) cc=$GCC_2_95_3/gcc ;;
             -gcc=q3.3) cc=$GCC_3_3_QNX/gcc ;;
+            -gcc=3.4) ;;
             -I\$GCC_3_3_QNX_SRC/*) incs+=("-I$GCC_3_3_QNX_SRC/${f#-I\$GCC_3_3_QNX_SRC/}") ;;
             -I\$CC/*) incs+=("-I$cc/${f#-I\$CC/}") ;;
             -I*) incs+=("-I$root/${f#-I}") ;;
