@@ -405,6 +405,13 @@ static int sMCtrl_Connect(struct MCtrl *m, const char *BTAddress, const char *pS
                 if (svcType == SERVICE_A2DP_SOURCE && a2dp_aacSink) {
                     step = sMCtrl_A2dpOpen(m, pInst, CODEC_AAC);
                     reached = step != 1 || a2dp_linkError == 0;
+                    if (step != 0 && reached) {
+                        int accepted = MCtrl_BssA2dpAccept_Call(m, pInst, &a2dpAcc) == 0;
+
+                        a2dp_dbg_conn("a2dpaccept", accepted, a2dpAcc, 0);
+                        if (accepted)
+                            step = 0;
+                    }
                 }
                 if (step != 0 && reached)
                     step = sMCtrl_A2dpOpen(m, pInst, CODEC_SBC);

@@ -68,7 +68,9 @@ the unit shut down normally. Defaults come only from the fixed 28-entry table in
   the phone's audio source: connect with codec type 2 (the stack then looks for an AAC endpoint on the phone),
   the configuration from `sMctrl_CalculateBestFeatureMatch` (MPEG-2 AAC LC, 44.1 before 48 kHz, stereo before
   mono, VBR if the phone has it, the phone's bit rate up to 256000; six bytes, the phone's capabilities against
-  the endpoint's `80 01 8C 83 E8 00`), start. When a step fails it connects again with SBC as before; a
+  the endpoint's `80 01 8C 83 E8 00`), start. When a step fails it first asks the stack again for a connection
+  the phone opened meanwhile (`MCtrl_BssA2dpAccept_Call`, as state 5 does; trace `a2dpaccept <accepted> <reason>`)
+  and takes that one with the phone's codec; otherwise it connects again with SBC as before; a
   connection that got past its connect is disconnected first (the one stream slot), also when SBC is the one that
   fails. No SBC try when the link to the phone did not open for the AAC connect (`btp_linkEvent` with an error,
   kept in `a2dp_linkError`): the phone is not there and a second connect would page it again. The stack's own
@@ -396,6 +398,7 @@ All of it is off unless its switch file exists when the process starts (`DEBUGGI
 | `connev`, `conn48` | `a2dp_connEvent`: type status state; index busy count |
 | `a2dpcodec` | the car's own A2DP connect: codec type (2 AAC, 0 SBC), the step that failed (0 none, 1 connect, 2 no common configuration, 3 configure, 4 start), the error of the link open when the phone was not reached |
 | `btplink` | the result of opening the link to the phone for an A2DP connect: 0 when it opened, else 1; the link's status byte |
+| `a2dpaccept` | after a failed AAC connect: 1 when the phone had opened a connection itself and it was accepted, the stack's reason |
 | `connfail` | a connect the stack could not complete: endpoint seid, reason, type |
 | `swrite`, `iocb` | `a2dp_streamWrite` command slot result; `a2dp_ioCallback` type status active |
 | `gapconn`, `gaprej` | every GAP service connect (0 passed on, 1 busy, 4 record already there) and reject |
