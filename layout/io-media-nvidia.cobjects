@@ -1085,6 +1085,7 @@
 08130680 src/io-media-nvidia/mp4_movie_od.cc
 08130960 src/io-media-nvidia/mp4_open_avc.cc
 081309e0 src/io-media-nvidia/mp4_video_info.cc
+08130b80 src/io-media-nvidia/mp4_stream_info.cc
 08130de0 src/io-media-nvidia/mp4_movie_iod_default.cc
 08130e00 src/io-media-nvidia/mp4_movie_set.cc
 08130e40 src/io-media-nvidia/mp4_open.cc

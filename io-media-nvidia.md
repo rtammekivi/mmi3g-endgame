@@ -996,14 +996,11 @@ they wait for a separate agent with a fresh approach.
   `mp4_open.cc` and `mp4_open_avc.cc` take their a/b parameter registers from a volatile `__asm__ ("" : : "r" (b))`
   after `init(0)`; `mp4_track_map_time.cc` has one on `time` before `mp4_track_media`.
   The library (0x812c000-0x8130900) and the plain-C reader/file layer above it need `-fno-optimize-sibling-calls`
-  (no sibcalls in the original except the 0x8130de0 wrapper) and often `-fno-strict-aliasing`. Parked: **Hard-parked.** Rounds m3, m5, m6, m8, m9, m10, m11, m12, hp6, hp23, hp29. `FUN_08130b80` (audio info,
-  `park/mp4_stream_info.cc`: fresh zero on the
-  "neither" path where ours stores the known-zero `err`; a hard-register zero is CSEd back to it, and expect or
-  nesting on the `err` test and the single `-f` flags don't help; a `switch` on the type takes it from 85 to 76 and
-  the default arm's zeros written bitrate, channels, frame, rate (18 of the 24 orders) give the original store
-  order (72); left are `err` in r6 against r7, the fresh zero and the AMR arms' renames, and the `@(4,r9)` store
-  sinking into the join; `err` declaration order or type, an `if`-set -2 and `!= 0` tests don't move them; a
-  second pointer `q` for the DSI bytes and `err` pinned to r7 take it to 52, greedy pin stacking on top doesn't; hp23: the draft without its pins is 65, with `mp4_video_info.cc`'s `-fno-optimize-sibling-calls` 27; hp29: the virtual-base sweep, strict (57 without) or not, stays 27).
+  (no sibcalls in the original except the 0x8130de0 wrapper) and often `-fno-strict-aliasing`.
+  `mp4_stream_info.cc` (`FUN_08130b80`, audio info, 608B): `-fno-optimize-sibling-calls -fno-strict-aliasing`;
+  accumulating `out->rate` sequentially (`u32 rate = ...; rate |= *q++ << 9; ...`) avoids spilling `a1` into `r7` in
+  `local-alloc` (freeing `r7` for `err` naturally without pins), `out->bitrate = cfg->bitrate ? cfg->bitrate : 3000;`
+  matches the `esds->esd->cfg` chain, and `register char *q __asm__("r2") = dsi->data + 1;` puts `#9` in `r1` and `a1` in `r2`.
   `mp4_rd_fill.cc` (`FUN_0812ea20`): `-fno-strict-aliasing`, `u64 d = r->scale * dur / r->timescale;` before `mp4_media_find`, and `r->scale` on the left of all three 64-bit multiplies (`r->scale * (r->start + dur)`, `r->scale * dur`, `r->scale * r->start`).
   `mp4_rd_read_prev.cc` (`FUN_0812f080`): `-fno-optimize-sibling-calls -fno-strict-aliasing` (as in `mp4_reader.cc`), `if (e) goto read;` inside `do { ... } while (f & 1);` so GCSE PRE duplicates `*flags` onto both loop-exit edges (`0x812f112` and `0x812f2a0`), and `first:` ordered before `if (dur)` so `regrename` picks `r10` in `first:` and `r3`/`r14`/`r2` in `if (dur)`.
   Audio info (`mp4_track_audio_info.cc`) needs `-fno-force-mem` (with `-fforce-mem` `err` and both stack parameters
