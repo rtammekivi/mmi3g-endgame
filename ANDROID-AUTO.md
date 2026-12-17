@@ -239,7 +239,11 @@ clients attach different interfaces of one device (untested). It follows adblink
 - Insertion callbacks only record the device per devno and generation; the main loop tries each insert once: an
   accessory is opened, anything else that is not a hub, Apple (`05ac`) or ASIX (`0b95`) gets the AOA probe.
 - Bulk transfers poll `usbd_urb_status` with 1-32 ms backoff (completions sometimes come without the callback), and
-  removal of the active device aborts the pipe.
+  removal of the active device aborts the pipe and wakes the waiting transfer. A transfer claims its URB under the
+  lock before it touches the transfer buffer, so a send that finds the last one still running leaves that one's
+  data alone. Closing a pipe and detaching are tried for up to 100 ms while io-usb answers busy (a transfer that
+  was just aborted); after that the memory or the attachment is kept (`usb: a pipe stays busy`, `usb: the device
+  stays busy`).
 - A zero-length packet follows a bulk OUT that is a multiple of the max packet size.
 - The control pipe is opened from the interface's endpoint-0 descriptor (`bmAttributes` 0), as `iofs-usb-ipod` and
   `iofs-pfs` do, falling back to the device descriptor.

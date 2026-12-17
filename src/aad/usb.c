@@ -11,6 +11,7 @@
 #define GOOGLE_VID 0x18d1
 #define CHUNK 16384
 #define URB_ABORT_MS 1000
+#define CLOSE_BUSY_MS 100
 
 struct devslot {
 	int present;
@@ -78,6 +79,9 @@ static void removal(struct usbd_connection *c, usbd_device_instance_t *inst)
 	if ((int)inst->devno == u.active_devno)
 		u.gone = 1;
 	pthread_mutex_unlock(&dev_lock);
+	pthread_mutex_lock(&u.lock);
+	pthread_cond_broadcast(&u.cond);
+	pthread_mutex_unlock(&u.lock);
 }
 
 static void event(struct usbd_connection *c, usbd_device_instance_t *inst, uint16_t type)
@@ -95,10 +99,14 @@ int usb_start(void)
 	};
 	usbd_funcs_t funcs = { _USBDI_NFUNCS, insertion, removal, event };
 	usbd_connect_parm_t parm;
+	pthread_condattr_t attr;
 	int rc;
 
 	pthread_mutex_init(&u.lock, NULL);
-	pthread_cond_init(&u.cond, NULL);
+	pthread_condattr_init(&attr);
+	pthread_condattr_setclock(&attr, CLOCK_MONOTONIC);
+	pthread_cond_init(&u.cond, &attr);
+	pthread_condattr_destroy(&attr);
 	u.active_devno = -1;
 	memset(&parm, 0, sizeof(parm));
 	parm.vusb = USB_VERSION;
@@ -135,7 +143,7 @@ static void urb_wait(volatile int *busy, int ms)
 
 	pthread_mutex_lock(&u.lock);
 	if (*busy) {
-		clock_gettime(CLOCK_REALTIME, &ts);
+		clock_gettime(CLOCK_MONOTONIC, &ts);
 		ts.tv_nsec += ms * 1000000;
 		if (ts.tv_nsec >= 1000000000) {
 			ts.tv_sec++;
@@ -161,16 +169,26 @@ static int urb_abort(struct usbd_pipe *pipe, volatile int *busy)
 	return 0;
 }
 
-static int bulk(struct usbd_pipe *pipe, struct usbd_urb *urb, volatile int *busy, uint32_t dir, void *buf,
-		uint32_t len, uint32_t *got, int timeout_ms)
+static int urb_claim(volatile int *busy)
+{
+	int rc = EOK;
+
+	pthread_mutex_lock(&u.lock);
+	if (*busy)
+		rc = EBUSY;
+	else
+		*busy = 1;
+	pthread_mutex_unlock(&u.lock);
+	return rc;
+}
+
+static int bulk_claimed(struct usbd_pipe *pipe, struct usbd_urb *urb, volatile int *busy, uint32_t dir, void *buf,
+			uint32_t len, uint32_t *got, int timeout_ms)
 {
 	uint32_t status = 0, n = 0;
 	unsigned long t0 = usb_ms();
 	int step = 1, rc;
 
-	if (*busy)
-		return EBUSY;
-	*busy = 1;
 	rc = usbd_setup_bulk(urb, dir, buf, len);
 	if (rc == EOK)
 		rc = usbd_io(urb, pipe, urb_cb, (void *)busy, USBD_TIME_INFINITY);
@@ -194,6 +212,14 @@ static int bulk(struct usbd_pipe *pipe, struct usbd_urb *urb, volatile int *busy
 	if (got)
 		*got = n;
 	return (status & USBD_URB_STATUS_MASK) == USBD_STATUS_CMP ? EOK : (int)status;
+}
+
+static int bulk(struct usbd_pipe *pipe, struct usbd_urb *urb, volatile int *busy, uint32_t dir, void *buf,
+		uint32_t len, uint32_t *got, int timeout_ms)
+{
+	int rc = urb_claim(busy);
+
+	return rc == EOK ? bulk_claimed(pipe, urb, busy, dir, buf, len, got, timeout_ms) : rc;
 }
 
 static usbd_descriptors_t *control_endpoint(struct usbd_device *dev)
@@ -385,8 +411,11 @@ int usb_send(const uint8_t *data, size_t len)
 	while (done < len) {
 		uint32_t n = len - done > CHUNK ? CHUNK : len - done;
 
-		memcpy(u.buf_out, data + done, n);
-		rc = bulk(u.out, u.urb_out, u.out_busy, URB_DIR_OUT, u.buf_out, n, NULL, 5000);
+		rc = urb_claim(u.out_busy);
+		if (rc == EOK) {
+			memcpy(u.buf_out, data + done, n);
+			rc = bulk_claimed(u.out, u.urb_out, u.out_busy, URB_DIR_OUT, u.buf_out, n, NULL, 5000);
+		}
 		if (rc != EOK) {
 			logmsg("bulk out failed: %d", rc);
 			return -1;
@@ -421,9 +450,28 @@ int usb_recv(uint8_t *buf, size_t len)
 	return (int)got;
 }
 
+static int close_retry(int (*fn)(void *), void *p)
+{
+	int rc, i;
+
+	for (i = 0; (rc = fn(p)) == EBUSY && i < CLOSE_BUSY_MS; i++)
+		delay(1);
+	return rc;
+}
+
+static int close_pipe(void *p)
+{
+	return usbd_close_pipe(p);
+}
+
+static int detach(void *p)
+{
+	return usbd_detach(p);
+}
+
 static void pipe_close(struct usbd_pipe *pipe, struct usbd_urb *urb, uint8_t *buf, volatile int *busy)
 {
-	if (pipe && usbd_close_pipe(pipe) == EBUSY) {
+	if (pipe && close_retry(close_pipe, pipe) == EBUSY) {
 		logmsg("usb: a pipe stays busy, its transfer memory is kept");
 		return;
 	}
@@ -442,8 +490,8 @@ void usb_close(void)
 {
 	pipe_close(u.in, u.urb_in, u.buf_in, u.in_busy);
 	pipe_close(u.out, u.urb_out, u.buf_out, u.out_busy);
-	if (u.dev)
-		usbd_detach(u.dev);
+	if (u.dev && close_retry(detach, u.dev) == EBUSY)
+		logmsg("usb: the device stays busy, its attachment is kept");
 	u.in = u.out = NULL;
 	u.urb_in = u.urb_out = NULL;
 	u.buf_in = u.buf_out = NULL;
