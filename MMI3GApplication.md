@@ -637,7 +637,9 @@ The procedure and the general source shapes are in `WHOLE-BINARY.md`.
   0x89b2324/0x89b3794 (not tried), 0x8363a3c, 0x8363a78,
   0x8363ba8, 0x8363b78, 0x8363d74 (request struct built after the base pointer in the firmware, ours before), 0x89b21d8
   (30 halfwords: the firmware computes `p+64`, then `add #36` and loads `@r1` in a delay slot, ours folds `add #100`; a preloaded
-  local, a sub-object accessor, a reference local and a reference to the field tried).
+  local, a sub-object accessor, a reference local and a reference to the field tried), 0x89b9cc0 (hex dump: the firmware
+  reads the count at `+144` as `mov.w 0x90,r0; mov.l @(r0,r12)` in the loop, ours hoists an `add #124` base, and `n`/`i`
+  are swapped; a `self + 128` base for the entry read tried).
   Also parked: `CHBList<12-byte>::remove` 0x8788a10 (firmware takes `&m_data[i]` before
   `&m_data[j]`, `base + r6` in the delay slot; struct, pointer and temporary spellings all keep the `j` address first).
 - iPod notes: a pointer to a member function is `{pfn, delta}` with the virtual bit in `pfn & 1`: spell it as raw
@@ -849,6 +851,11 @@ Parked:
   `genstubnotify.py` emit `hb/saTraceSwitchInst.cc`, `dsiStubSpillInst.cc`, `fsmSingleArmInst.cc`, `staticInitMultiInst.cc`,
   `listEqInst.cc`, `listCopyCtorInst.cc`, `dsiStubNotifyInst.cc` (functions that compile identical; the rest are skipped).
 - Parked: 0x917d230 family (a load is placed differently), the 45-instruction trace-plus-vcall family at 0x8426408 (delay slot),
+  0x8436758 (state dump: the `bt.s` delay slot holds `mov r9,r4` from the fall-through, ours takes the counter copy from
+  the increment; `continue`, `while`, `++i`, an `int` counter, an int-typed test and empty-then tried), 0x843641c (`self`
+  and `on` in r10/r9 swapped; `ret` placement, `bool`/`unsigned char` flag, a member function and a device local tried),
+  0x843d3b8 (`m_64` read through `mov r8,r1; add #64,r1; @(0,r1)`, ours adds to the dead `r8`; a sub-struct, a local
+  and pinned `r1`/`r4` registers tried),
   58-instruction array equality, FSM single-arm variants of 120/151+ instructions, 0x902-0x906 local-static leftovers.
 - Untried: 38-instruction proxy request senders 0x91489d4, 0x9148a28, 0x9148a7c, 0x9148ad0 (`newMsg(self, 33)`, four int stores at
   +120+8..+20, sibcall `FUN_08093164`); other DSI stub senders; small 0x842 families; CDiagnoseSpeech and CTVTunerPresCtrl.
