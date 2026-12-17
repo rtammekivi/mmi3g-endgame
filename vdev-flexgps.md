@@ -153,14 +153,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
 - `FUN_080468e0` (`doSelectRead`), 147 of 272: the original shares one `0x400` constant between the read size and
   `&rfds`, and has `DbgLvlOut`/`&DbgFd` in r13/r12 where ours swaps them. Tried `for (;;)` with `break`,
   declaration and statement orders (an `nfds` local), a pointer to `rfds` and an `else if`.
-- `FUN_080471c0` (`SetFlexGPS_Managerstate_from_driver`), 36 of 256: swapping the arms in case 11 matches the
-  layout. Left: `&MgrHold` loaded before the call in the HW-defect arm and register picks in the case-11 arms.
-  Tried direct returns, an if-chain instead of the `switch`, a shared tail, case orders and `unsigned` types.
-- `FUN_0804c2c0` (`TimeAccess_HiResTim`), 35 of 144: the two timer registers declared as `extern volatile`
-  symbols `d_7bff8014`/`d_7bff8018` (which need `export` lines) give the original's two literals; the read is
-  `d = TimerCount; d -= TimerStart; return ((uint64_t)d << 32 >> 30) / hiResDiv;`. Left: scheduling and the r8
-  use in the shift sequence. Tried the 64-bit shift forms, the subtraction forms, `in32()`, locals and
-  non-volatile pointers.
 - `FUN_0804c720` (option parsing, getopt), 65 of 544: cases in ASCII order, nested `while (optind < argc) while
   ((c = getopt(...)) != -1)`, `if (p != NULL) { strcpy; hb_info } else { hb_error; ret = -1; }` per path option,
   `-r`'s second print passes the stored value, `-D` prints the config name (the original's bug). `getopt` pinned

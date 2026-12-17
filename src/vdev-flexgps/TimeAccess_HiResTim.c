@@ -1,14 +1,13 @@
+#include <sys/neutrino.h>
 #include <sys/syspage.h>
 #include <inttypes.h>
 #include "flexgps.h"
 
 extern unsigned long hiResDiv __asm__("d_0808e630");
-extern volatile unsigned long TimerCount __asm__("d_7bff8014");
-extern volatile unsigned long TimerStart __asm__("d_7bff8018");
 
 unsigned int TimeAccess_HiResTim(void)
 {
-    unsigned long d;
+    uint64_t cc;
 
     if (hiResDiv == 0) {
         struct qtime_entry *qt = SYSPAGE_ENTRY(qtime);
@@ -17,7 +16,6 @@ unsigned int TimeAccess_HiResTim(void)
         DbgLvlOut(DbgFd, DbgLvlInfo + 1, " init HiResTim: %lu, %llu, %lu\n", hiResDiv, qt->cycles_per_sec,
                   qt->timer_rate);
     }
-    d = TimerCount;
-    d -= TimerStart;
-    return ((uint64_t)d << 32 >> 30) / hiResDiv;
+    cc = ClockCycles();
+    return (cc >> 30) / hiResDiv;
 }
