@@ -26,9 +26,8 @@ public:
     virtual void onApiConnected();
     void phoneVolume(int volume);
     void sendVolume(int volume);
+    void sendStop();
 };
-
-enum { CONNECTION_MEDIA = 20 };
 
 static CSGAvrcpVolumeApi *avrcpVolumeApi;
 static char *avrcpOwner;
@@ -41,6 +40,7 @@ static int avrcpCarVolume;
 void avrcpVolumeLink(CGScpApi *link);
 void avrcpVolumeOwner(char *owner, const short *range);
 void avrcpVolumeCar(int conn, int level);
+void avrcpVolumeStop();
 
 CSGAvrcpVolumeApi::CSGAvrcpVolumeApi(CGScpApi *link) : CGcfApiBase(link, CHBString("BSS_AVRCP_"), 0)
 {
@@ -75,6 +75,17 @@ void CSGAvrcpVolumeApi::sendVolume(int volume)
     }
 }
 
+void CSGAvrcpVolumeApi::sendStop()
+{
+    if (m_state != 2)
+        return;
+    CGcfMessage *msg = createCall("StopAbsoluteVolume");
+    if (msg != 0) {
+        m_client->send(msg->gcf(), 0);
+        delete msg;
+    }
+}
+
 void CSGAvrcpVolumeApi::phoneVolume(int volume)
 {
     if (avrcpOwner == 0 || avrcpRange == 0 || volume < 0 || volume > 127)
@@ -82,7 +93,7 @@ void CSGAvrcpVolumeApi::phoneVolume(int volume)
     int conn = *(int *)(avrcpOwner + 0x3b8);
     int min = avrcpRange[0];
     int range = avrcpRange[1] - min;
-    if (conn != CONNECTION_MEDIA || range <= 0)
+    if (conn == 0 || range <= 0)
         return;
     if (avrcpProxy == 0)
         avrcpProxy = getProxySPHSound("AudioManagementPresCtrl");
@@ -121,7 +132,7 @@ void avrcpVolumeOwner(char *owner, const short *range)
 
 void avrcpVolumeCar(int conn, int level)
 {
-    if (avrcpOwner == 0 || avrcpRange == 0 || conn != CONNECTION_MEDIA || conn != *(int *)(avrcpOwner + 0x3b8))
+    if (avrcpOwner == 0 || avrcpRange == 0 || conn != *(int *)(avrcpOwner + 0x3b8))
         return;
     int min = avrcpRange[0];
     int range = avrcpRange[1] - min;
@@ -141,4 +152,10 @@ void avrcpVolumeCar(int conn, int level)
     avrcpCarVolume = volume + 1;
     if (avrcpVolumeApi != 0)
         avrcpVolumeApi->sendVolume(volume);
+}
+
+void avrcpVolumeStop()
+{
+    if (avrcpVolumeApi != 0)
+        avrcpVolumeApi->sendStop();
 }

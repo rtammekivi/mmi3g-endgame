@@ -36,12 +36,15 @@ int a2dp_absvol_set(int v);
 void a2dp_absvol_init(void *dev);
 void a2dp_absvol_car(void *mgr, unsigned int dcmd);
 void a2dp_absvol_phone(int state);
+void a2dp_absvol_stop(void);
 int a2dp_absvol_gcfInit(struct avrcp *self);
 
 static const char str_register[] = "BSS_AVRCP_RegisterAbsoluteVolume";
 static const char str_registerArgs[] = "destination:STRING";
 static const char str_set[] = "BSS_AVRCP_SetAbsoluteVolume";
 static const char str_setArgs[] = "volume:INT";
+static const char str_stop[] = "BSS_AVRCP_StopAbsoluteVolume";
+static const char str_empty[] = "";
 static const char str_result[] = "result:[BSS_AVRCP_OK, BSS_AVRCP_ERROR], reason:STRING";
 static const char str_event[] = "BSS_AVRCP_ABSOLUTE_VOLUME";
 static const char str_destination[] = "destination";
@@ -189,11 +192,28 @@ void a2dp_absvol_phone(int state)
 
     bss_lock();
     a = absvol_get();
-    if (a != 0 && a->car && state == 1)
-        sent = absvol_stream(a, 1);
+    if (a != 0 && a->car) {
+        if (state == 1)
+            sent = absvol_stream(a, 1);
+        else if (state == 2 || state == 3)
+            absvol_stream(a, 0);
+    }
     bss_unlock();
     if (sent)
         BSS_NotifyEvm();
+}
+
+void a2dp_absvol_stop(void)
+{
+    struct a2dp_absvol *a;
+
+    bss_lock();
+    a = absvol_get();
+    if (a != 0) {
+        a->car = 0;
+        absvol_stream(a, 0);
+    }
+    bss_unlock();
 }
 
 static int absvol_respond(struct avrcp *self, void *req, const char *error, const char *reason)
@@ -278,13 +298,40 @@ static int absvol_callSet(struct avrcp *self, void *req)
     return ret;
 }
 
+static int absvol_callStop(struct avrcp *self, void *req)
+{
+    struct a2dp_absvol *a;
+    const char *error = BSS_AVRCP_ERROR;
+    const char *reason = BSS_AVRCP_REASON_NO_RESOURCES;
+    int ret;
+
+    bss_lock();
+    if (avrcp_CheckInstance(self, req) != 0) {
+        bss_unlock();
+        return 1;
+    }
+    a = absvol_get();
+    if (a != 0) {
+        a->car = 0;
+        absvol_stream(a, 0);
+        error = BSS_AVRCP_OK;
+        reason = BSS_AVRCP_REASON_DEFAULT;
+    }
+    ret = absvol_respond(self, req, error, reason);
+    bss_unlock();
+    return ret;
+}
+
 int a2dp_absvol_gcfInit(struct avrcp *self)
 {
     if (CDispatcher_AddCallMsgListener(self->owner, *self->dispatcher, (int)str_register, (int)str_registerArgs,
                                        (int)str_result, (int)absvol_callRegister, self) != 0)
         return 1;
-    return CDispatcher_AddCallMsgListener(self->owner, *self->dispatcher, (int)str_set, (int)str_setArgs,
-                                          (int)str_result, (int)absvol_callSet, self) != 0;
+    if (CDispatcher_AddCallMsgListener(self->owner, *self->dispatcher, (int)str_set, (int)str_setArgs,
+                                       (int)str_result, (int)absvol_callSet, self) != 0)
+        return 1;
+    return CDispatcher_AddCallMsgListener(self->owner, *self->dispatcher, (int)str_stop, (int)str_empty,
+                                          (int)str_result, (int)absvol_callStop, self) != 0;
 }
 
 void a2dp_absvol_init(void *dev)

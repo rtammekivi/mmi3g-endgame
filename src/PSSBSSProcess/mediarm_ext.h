@@ -24,6 +24,7 @@ struct MediaRm_ext {
     int stale;
     struct a2dp_absvol *absvol;
     int ended;
+    void *reader;
 };
 
 struct MediaRm_ext *MediaRm_Ext(void *dev);

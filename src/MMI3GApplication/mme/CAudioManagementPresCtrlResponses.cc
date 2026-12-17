@@ -11,6 +11,7 @@ int amFindConnection(const int &sink, const int &source, CConn &conn) __asm__("F
 int connectionZone(const CConn *conn) __asm__("FUN_087f25f0");
 void errorMemoryEntry(int a, int b, int c, unsigned char d, long long e, int g, int h) __asm__("FUN_09027a18");
 void errorMemoryUpdate(int conn, unsigned char zone, int a, int b, int c) __asm__("FUN_09027a74");
+void avrcpVolumeStop();
 
 struct CAMSourcePair {
     int sink;
@@ -393,6 +394,8 @@ void CAMPresCtrlResp::responseCurrentEntAudioSource()
                 if (amFindConnection(list[i].sink, list[i].source, conn) && conn.m_id) {
                     if (trace.isEnabled(64))
                         trace.debug(msgCurrentEnt, connectionName(conn));
+                    if (m_entConn.m_id == 20 && conn.m_id != 20)
+                        avrcpVolumeStop();
                     m_entConn = conn;
                     provider()->startEntConnection(m_entConn, 1);
                 } else
@@ -467,6 +470,8 @@ void CAMPresCtrlResp::responseStopAudioSource(const int &sink, const int &source
         }
         m_tracker.connectionStopped(&conn);
         provider()->stopConnection(conn);
+        if (conn.m_id == 20)
+            avrcpVolumeStop();
         if (trace.isEnabled(64))
             trace.debug(msgStopResponse, connectionName(conn));
         int zone = connectionZone(&conn);

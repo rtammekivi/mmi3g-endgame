@@ -293,28 +293,32 @@ decoder (`SBCDEC` or `AACDEC`) → c20, the same mixer path as SD and USB.
 ## Absolute volume
 
 - Stack (`avctp_vendorCmd`, `a2dp_absvol.c`): GetCapabilities lists event `0x0d`; RegisterNotification `0x0d` answers
-  INTERIM with the car's volume, SetAbsoluteVolume answers ACCEPTED. Two GCF calls added to the AVRCP table:
-  `BSS_AVRCP_RegisterAbsoluteVolume` (where events go) and `BSS_AVRCP_SetAbsoluteVolume` (the car's volume, sent to the
-  phone as CHANGED while streaming); the phone's volume comes back as `BSS_AVRCP_ABSOLUTE_VOLUME`. Streaming starts
-  with the car's play (`0x50a`/`0x50d`) that succeeds, and with the phone's play state turning to playing while
-  Bluetooth is the car's source (from its last play until its stop or the reader's close). It ends at the car's
-  pause (also the pause of a source change), stop and the reader's close, so the volume of another source does not
-  go to the phone or come from it. A SetAbsoluteVolume while not streaming leaves the car's volume and answers with
+  INTERIM with the car's volume, SetAbsoluteVolume answers ACCEPTED. Three GCF calls added to the AVRCP table:
+  `BSS_AVRCP_RegisterAbsoluteVolume` (where events go), `BSS_AVRCP_SetAbsoluteVolume` (the car's volume, sent to the
+  phone as CHANGED while streaming), and `BSS_AVRCP_StopAbsoluteVolume` (the HMI telling the stack that media
+  connection 20 is no longer the active entertainment source); the phone's volume comes back as
+  `BSS_AVRCP_ABSOLUTE_VOLUME`. Streaming starts with the car's play (`0x50a`/`0x50d`, while A2DP is up) and toggles
+  with the phone's play/pause/stop state (`MediaRm_GcfMsgMgr_Event_MediaStateCB` → `a2dp_absvol_phone`) only while
+  Bluetooth is the car's active source (`a->car`). `a->car` is set by `0x50a`/`0x50d` and cleared by `0x514` (even if
+  AVRCP fails), by the audio reader's close (`MediaRm_io_read` records the reader OCB; `MediaRm_io_close_ocb` clears
+  it so long-lived control fds on `/dev/wms/player10` do not hide the close), by A2DP link loss
+  (`MediaRm_GcfMsgMgr_Event_ConnectionStateCB` → `a2dp_absvol_stop`), and by `BSS_AVRCP_StopAbsoluteVolume` on a
+  BT → tuner switch (which only reaches MediaRm as `0x50c` pause). Streaming also pauses on `0x50c` while leaving
+  `a->car` set. A SetAbsoluteVolume while not streaming leaves the car's volume and answers with
   it. All of it changes under the stack lock; the car's play, pause and stop and the reader's close are passed from
   the device's handlers to the GCF message thread first (`a2dp_absvol_car` → `GCFMsgMgr_InsertEvent`, the close as
   a stop, so they take effect in the order they came), because the handlers run with the device's
   attribute lock held and the stack's worker holds the stack lock while it waits for the play thread, which takes
-  the attribute lock to answer a parked read. The phone's play state comes from
-  `MediaRm_GcfMsgMgr_Event_MediaStateCB` (`a2dp_absvol_phone`). The state hangs off
-  the MediaRm device's extension record (`mediarm_ext.h`: one struct for the trace counters, the fetch flags and
-  the volume state, reached through `MediaRm_Ext`).
+  the attribute lock to answer a parked read. The state hangs off
+  the MediaRm device's extension record (`mediarm_ext.h`: one struct for the trace counters, the fetch flags, the
+  reader/ended state and the volume state, reached through `MediaRm_Ext`).
 - MMI3GApplication: `CSGAvrcpVolumeApi` (`bt/CSGAvrcpVolumeApi.cc`) on the Bluetooth SCP link (`BluetoothMOCCADevice`),
   created and registered at link-up. Car → phone: hooks in `CPSoundSettingsHandler::responseVolumeInfo` (`FUN_087ef91c`)
   and `statusResponseVolumeLevel` (only for an external amplifier sink) map the entertainment volume to 0-127;
   `volumeRange` gives the range. Phone → car: the event goes to the `SPHSound` proxy's `setVolume`, the request the
-  HMI's volume makes. Both directions only act while the active entertainment connection is 20 (media): after a
-  change to the tuner the car's source flag is still set, and a phone that starts playing by itself turns streaming
-  on. Another media source on connection 20 (SD, USB, Android Auto) is not told apart there.
+  HMI's volume makes. `CAudioManagementPresCtrl::requestRequestConnection` (`FUN_087e5538`),
+  `CAMPresCtrlResp::responseCurrentEntAudioSource` (`FUN_087ea0e0`) and `responseStopAudioSource` (`FUN_087e8e04`)
+  call `avrcpVolumeStop` (`BSS_AVRCP_StopAbsoluteVolume`) whenever entertainment connection 20 stops or switches away.
 
 ## Open
 

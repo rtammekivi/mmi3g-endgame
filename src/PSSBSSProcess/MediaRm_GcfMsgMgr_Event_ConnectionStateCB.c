@@ -39,6 +39,7 @@ void MediaRm_EndParked(void *dev);
 void MediaRm_GcfMsgMgr_Event_ConnectionStateCB(void *arg, int ok) __asm__("FUN_082300b0");
 void MediaRm_GcfMsgMgr_Event_MediaStateCB(void *arg, int ok) __asm__("FUN_08230120");
 void a2dp_absvol_phone(int state);
+void a2dp_absvol_stop(void);
 void MediaRm_GcfMsgMgr_Event_StartupCB(void *arg, int ok) __asm__("FUN_08230180");
 void MediaRm_GcfMsgMgr_Event_MediaCommandCB(void *arg, int ok) __asm__("FUN_082301e0");
 
@@ -57,8 +58,10 @@ void MediaRm_GcfMsgMgr_Event_ConnectionStateCB(void *arg, int ok)
             evt->rm->f23c = evt->f8;
             evt->rm->f26c = evt->f10;
             a2dp_dbg_conn("connstate", evt->f4, evt->f10, up);
-            if (evt->f4 != 1)
+            if (evt->f4 != 1) {
                 MediaRm_EndParked(evt->rm->dev);
+                a2dp_absvol_stop();
+            }
             if (up)
                 evt->rm->valid = 0;
             MediaRm_ResMgr_StatusChange(evt->rm, up ? 1 | 16 : 1);

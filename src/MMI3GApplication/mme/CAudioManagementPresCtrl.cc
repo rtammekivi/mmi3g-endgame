@@ -1467,6 +1467,8 @@ extern const char msgSetActiveDVDCCluster[] __asm__("s_09631714");
 extern const char msgTheftActive[] __asm__("s_09631754");
 extern const char msgTheftInactive[] __asm__("s_09631774");
 
+void avrcpVolumeStop();
+
 void CAudioManagementPresCtrl::requestRequestConnection(const CConn &conn)
 {
     CHBTrace trace(&traceRequestConnection);
@@ -1488,6 +1490,8 @@ void CAudioManagementPresCtrl::requestRequestConnection(const CConn &conn)
         int zone = connectionZone(&conn);
         if (zone == 0) {
             if (m_entConnection.m_id != conn.m_id) {
+                if (m_entConnection.m_id == 20)
+                    avrcpVolumeStop();
                 if (m_stopTimer.isActive()) {
                     if (trace.isEnabled(TRACE_INFO))
                         trace.debug(msgStopTimer, connectionName(m_entConnection));

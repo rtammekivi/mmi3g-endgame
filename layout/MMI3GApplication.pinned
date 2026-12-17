@@ -25,3 +25,8 @@
 #: patch FUN_0880f968
 00000000 src/MMI3GApplication/bt/reconnect_update.cc
 #: patch FUN_08809a60
+087e5538 src/MMI3GApplication/mme/CAudioManagementPresCtrl.cc
+#: patch FUN_087e5538
+087ea0e0 src/MMI3GApplication/mme/CAudioManagementPresCtrlResponses.cc
+#: patch FUN_087ea0e0
+#: patch FUN_087e8e04

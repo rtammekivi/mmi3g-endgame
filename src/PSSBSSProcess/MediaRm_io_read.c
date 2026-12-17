@@ -60,12 +60,15 @@ int MediaRm_io_read(struct resmgr_context *ctp, struct io_read *msg, struct Medi
         goto out;
     }
     st = MediaRm_Ext(dev);
-    if (st != 0 && st->ended) {
-        StarRec_PAL_MutexSignal(dev->mutex);
-        a2dp_dbg_eof(dev, 0, ((int *)ctp)[3], ((int *)ctp)[4]);
-        ctp->status = 0;
-        ret = 0;
-        goto out;
+    if (st != 0) {
+        st->reader = ocb;
+        if (st->ended) {
+            StarRec_PAL_MutexSignal(dev->mutex);
+            a2dp_dbg_eof(dev, 0, ((int *)ctp)[3], ((int *)ctp)[4]);
+            ctp->status = 0;
+            ret = 0;
+            goto out;
+        }
     }
     if (MediaRm_RingGet(buf->ring, &data, msg->nbytes, &len) == 14) {
         StarRec_PAL_MutexSignal(dev->mutex);

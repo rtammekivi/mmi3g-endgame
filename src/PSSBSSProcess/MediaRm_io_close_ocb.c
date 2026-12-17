@@ -29,14 +29,19 @@ void a2dp_absvol_car(void *mgr, unsigned int dcmd);
 void a2dp_dbg_conn(const char *tag, int a, int b, int c);
 void a2dp_dbg_eof(struct MediaRm_dev *dev, int parked, int pid, int tid);
 
-static int MediaRm_DropParked(struct MediaRm_dev *dev, struct resmgr_context *ctp, int same_rcvid)
+static int MediaRm_DropParked(struct MediaRm_dev *dev, struct resmgr_context *ctp, int same_rcvid, void *ocb, int *was_reader)
 {
     struct ctp_info *a = (struct ctp_info *)&dev->ctp;
     struct ctp_info *b = (struct ctp_info *)ctp;
+    struct MediaRm_ext *st;
     int rcvid = 0;
 
     if (StarRec_PAL_MutexWait(dev->mutex) != 0)
         return 0;
+    if (was_reader != 0 && (st = MediaRm_Ext(dev)) != 0 && st->reader == ocb) {
+        st->reader = 0;
+        *was_reader = 1;
+    }
     if (dev->pending != 0 && (same_rcvid ? a->rcvid == b->rcvid : a->scoid == b->scoid && a->coid == b->coid)) {
         rcvid = a->rcvid;
         dev->pending = 0;
@@ -142,7 +147,7 @@ int MediaRm_io_unblock(struct resmgr_context *ctp, void *msg, struct MediaRm_ocb
     struct MediaRm_dev *dev;
     int rcvid;
 
-    if (ocb != 0 && ctp != 0 && (dev = ocb->attr) != 0 && (rcvid = MediaRm_DropParked(dev, ctp, 1)) != 0)
+    if (ocb != 0 && ctp != 0 && (dev = ocb->attr) != 0 && (rcvid = MediaRm_DropParked(dev, ctp, 1, 0, 0)) != 0)
         MsgError(rcvid, 4);
     return 0x80000000;
 }
@@ -152,6 +157,7 @@ int MediaRm_io_close_ocb(struct resmgr_context *ctp, void *reserved, struct Medi
     int (*close_ocb)(struct resmgr_context *, void *, struct MediaRm_ocb *) = iofunc_close_ocb_default;
     struct MediaRm_dev *dev;
     int rcvid;
+    int was_reader = 0;
 
     if (ocb == 0)
         return 22;
@@ -161,11 +167,11 @@ int MediaRm_io_close_ocb(struct resmgr_context *ctp, void *reserved, struct Medi
         return 22;
     if (ctp == 0)
         return 22;
-    if ((rcvid = MediaRm_DropParked(dev, ctp, 0)) != 0)
+    if ((rcvid = MediaRm_DropParked(dev, ctp, 0, ocb, &was_reader)) != 0)
         MsgError(rcvid, 9);
     iofunc_notify_remove(ctp, dev->notify);
     rcvid = close_ocb(ctp, reserved, ocb);
-    if (dev->buf->wring == 0 && *(unsigned short *)((char *)dev + 16) == 0)
+    if (dev->buf->wring == 0 && (was_reader || *(unsigned short *)((char *)dev + 16) == 0))
         a2dp_absvol_car(dev->buf->gcfMsgMgr, 0x514);
     return rcvid;
 }
