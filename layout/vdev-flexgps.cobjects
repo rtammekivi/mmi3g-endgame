@@ -26,6 +26,7 @@
 08043140 src/vdev-flexgps/FlexGPS_GPS_TestStoergen.c .rodata=08080aa4
 080431c0 src/vdev-flexgps/FlexGPS_GPS_TestStoergenRxModifiz.c .rodata=08080b10
 08043300 src/vdev-flexgps/FlexGPS_GPS_Reset.c .rodata=08080bf6
+080433a0 src/vdev-flexgps/FlexGPS_Telegramm_observe.c .rodata=08080c00
 08043aa0 src/vdev-flexgps/FlexGPS_WriteSimResetTag.c .rodata=080810a8
 08043b80 src/vdev-flexgps/FlexGPS_Reset.c .rodata=0808112c
 08044440 src/vdev-flexgps/FlexGPS_getVersionInfo.c .rodata=08081580
