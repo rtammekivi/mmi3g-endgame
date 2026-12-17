@@ -105,8 +105,8 @@ objects plus the asm generated from the firmware file for everything not yet in 
   vtable, the typeinfo or any code of its own that uses them, and the two empty functions after them. The static
   init reads `GpsConfigurator::s_tx`/`s_rx` (`0x0808e6e8`/`0x0808e6e4`, public static members). They are the
   Harman C++ compiler and flags; a non-virtual function compiles alone under `src/vdev-flexgps/Sensors/`.
-- `Sensors::AtmelGpsUpdate` (`0x08056de0`-`0x080593c0`, built with `-m4`): the constructors, `getProgress`, `waitString` and `send`/`command`
-  are in C++ (`src/vdev-flexgps/Sensors/AtmelGpsUpdate*.cpp`); `start`, `waitBytes`, `writeBlock`
+- `Sensors::AtmelGpsUpdate` (`0x08056de0`-`0x080593c0`, built with `-m4`): the constructors, `getProgress`, `waitString`, `waitBytes` and `send`/`command`
+  are in C++ (`src/vdev-flexgps/Sensors/AtmelGpsUpdate*.cpp`); `start`, `writeBlock`
   and the state machine `run` stay asm (Parked). The adapter models the class as `GpsUpdater` in `navlibs.h` and
   binds its C1 constructor by an `export` line; the C constructors reference the vtable (`0x08089158`, in the asm
   run's `.rodata` with the typeinfo `0x0808916c`, base `GpsUpdate` typeinfo `0x08086340`, and the `UPD:` strings
@@ -132,9 +132,6 @@ objects plus the asm generated from the firmware file for everything not yet in 
     n = m_txSize - 12;`. Left: sched2 puts the `m_lastPos` store after the `+28`/`+16` stores ahead of the
     `getTxBuffSize` call. A sweep over all 40320 orders of the eight stores found nothing better; the `if (n >
     1024)` form is 17.
-  - `waitBytes` (`0x080570a0`), 10 of 64 with the deadline in a local stored last: sched2 order of the last three
-    stores. Tried every order of those stores (best 14), `waitString` inlined plus the count, and if/else for the
-    deadline (32).
   - `writeBlock` (`0x08057280`, 1.4 KB), 210 of 736: erase, write and magic paths in that order, `n + 12 <= left`
     with the NOWRITE print in the else, the magic checksum loop over `unsigned int i`. Left: register allocation
     (the loop index in r13 vs ours r11, `m_dbg` in r2 vs r4) and 32 bytes less code. Tried the write path ahead of
