@@ -197,10 +197,10 @@ def main():
     for i, (path, name, at, progbits) in enumerate(fixed):
         if not progbits:
             continue
-        addr, n, data = secs[".fixed%d" % i]
+        addr, n, blob = secs[".fixed%d" % i]
         if name.startswith((".text", ".gnu.linkonce.t")):
-            write(at, data, "%s %s in place" % (os.path.basename(path), name))
-        elif bytes(image[stock.offset(at, n):][:n]) != data:
+            write(at, blob, "%s %s in place" % (os.path.basename(path), name))
+        elif bytes(image[stock.offset(at, n):][:n]) != blob:
             sys.exit("%s: %s differs from the stock bytes at %08x: drop its address to move it" % (path, name, at))
     for name, at in patch:
         if name not in syms:
